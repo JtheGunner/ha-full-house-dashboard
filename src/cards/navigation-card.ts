@@ -118,6 +118,11 @@ export class NavigationCard extends FullHouseCard<NavigationCardConfig> {
     return config.pages.filter((page) => isVisible(page, hass));
   }
 
+  /** Takes no space in a view of columns. */
+  override getCardSize(): number {
+    return 0;
+  }
+
   override getGridOptions(): Record<string, unknown> {
     return { columns: "full", rows: "auto" };
   }

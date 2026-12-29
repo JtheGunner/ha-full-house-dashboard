@@ -49,7 +49,7 @@ Home Assistant calls `generate(config, hass)` and shows the dashboard configurat
 - `window.customStrategies` lists the dashboard under "Community dashboards" (since 2026.5).
 - `getConfigElement` provides a visual editor for the strategy.
 - There is no native action to open a popup with own content, so the popup is an own element.
-- The frontend's internal components are not a supported interface for custom cards and change almost monthly. Use as few as possible; at present `ha-icon` and `window.loadCardHelpers`; in the popup editor `hui-card-picker`, `hui-card-element-editor`, `ha-form` and `ha-yaml-editor`, each with a fallback; `hui-root`, whose bar and gaps `src/core/page.ts` adapts while the dashboard is shown, and `hui-view-container`, which gets space for the bar at the bottom; plus the names of Home Assistant's colour variables in `src/core/ha-theme.ts`.
+- The frontend's internal components are not a supported interface for custom cards and change almost monthly. Use as few as possible; at present `ha-icon` and `window.loadCardHelpers`; in the popup editor `hui-card-picker`, `hui-card-element-editor`, `ha-form` and `ha-yaml-editor`, each with a fallback; `hui-root`, whose bar and gaps `src/core/page.ts` adapts while the dashboard is shown, and `hui-view-container`, which gets space for the bar at the bottom; `--ha-sidebar-width`, by which the bar finds the middle of the page; plus the names of Home Assistant's colour variables in `src/core/ha-theme.ts`.
 - The popup is attached inside the shadow root of `<home-assistant>`. Built-in cards find their data only there, and their events reach Home Assistant only from there.
 
 ## Popup editor

@@ -145,6 +145,70 @@ const ownViews = (config: FullHouseConfig): OwnView[] =>
     path: viewPath(view, index),
   }));
 
+type Item = Record<string, unknown>;
+
+/** Whether an item is shown whatever the states are; the bar must not go with one that hides. */
+const isSteady = (item: unknown): item is Item =>
+  typeof item === "object" &&
+  item !== null &&
+  !("visibility" in item) &&
+  !("strategy" in item) &&
+  !("disabled" in item) &&
+  (item as Item).type !== "conditional";
+
+/** Replaces the last item that fits, or appends one when none does. */
+function changeLast<T>(
+  items: T[],
+  fits: (item: T) => boolean,
+  change: (item: T) => T,
+  extra: T,
+): T[] {
+  const last = items.map(fits).lastIndexOf(true);
+  return last < 0
+    ? [...items, extra]
+    : items.map((item, index) => (index === last ? change(item) : item));
+}
+
+/**
+ * Puts the bar on a page of the user without a place of its own: a section or card more would add a
+ * column on a wide screen and move the content of the page.
+ */
+function withBar(view: OwnView, bar: LovelaceCardConfig, isAlone: boolean): OwnView {
+  if (!view.sections)
+    return {
+      ...view,
+      cards: changeLast(
+        view.cards ?? [],
+        isSteady,
+        (card) => ({
+          type: "vertical-stack",
+          ...(card.view_layout !== undefined && { view_layout: card.view_layout }),
+          cards: [card, bar],
+        }),
+        bar,
+      ),
+    };
+  const cardsOf = (section: object): unknown[] => {
+    const { cards } = section as Item;
+    return Array.isArray(cards) ? cards : [];
+  };
+  return {
+    ...view,
+    sections: changeLast(
+      view.sections,
+      (section) => isSteady(section) && cardsOf(section).some(isSteady),
+      (section) => ({ ...section, cards: [...cardsOf(section), bar] }),
+      { type: "grid", cards: [bar] },
+    ),
+    ...(!isAlone &&
+      typeof view.sidebar === "object" &&
+      view.sidebar !== null && {
+        // With these, Home Assistant puts a switch of its own where the bar is on a phone.
+        sidebar: { ...view.sidebar, content_label: undefined, sidebar_label: undefined },
+      }),
+  };
+}
+
 /**
  * Adds the bar to every page. To Home Assistant the pages of the user are subviews, so that it shows
  * a title at the top instead of the same tabs again.
@@ -174,11 +238,8 @@ function withNavigation(
       ),
     })),
     ...own.map((view) => ({
-      ...view,
+      ...withBar(view, bar(view.path), isAlone),
       subview: true,
-      ...(view.sections
-        ? { sections: [...view.sections, { type: "grid", cards: [bar(view.path)] }] }
-        : { cards: [...(view.cards ?? []), bar(view.path)] }),
     })),
   ];
 }

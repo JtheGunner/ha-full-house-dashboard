@@ -3,7 +3,7 @@ import { fixtureHass } from "../../test/fixture";
 import "../../test/mount";
 import type { FullHouseConfig, ViewConfig } from "../core/config";
 import { buildHome } from "../core/home-model";
-import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
+import type { HomeAssistant } from "../core/types";
 import { generateDashboard, type GeneratedView } from "./dashboard";
 
 const CONFIG: FullHouseConfig = { type: "custom:full-house" };
@@ -190,18 +190,14 @@ describe("pages of the user", () => {
   const GARDEN: ViewConfig = { title: "Garden", path: "garden", sections: [{ type: "grid" }] };
   const views = (...list: ViewConfig[]) =>
     generateDashboard({ ...CONFIG, views: list }, home()).views;
-  const bars = (view: object): { current: string; pages: { path: string }[] }[] =>
-    JSON.stringify(view)
-      .split("fh-navigation-card")
-      .slice(1)
-      .map(() => {
-        const { cards = [], sections = [] } = view as Partial<GeneratedView> & {
-          cards?: LovelaceCardConfig[];
-        };
-        return [...cards, ...sections.flatMap((section) => section.cards ?? [])].find(
-          (card) => card.type === "custom:fh-navigation-card",
-        ) as unknown as { current: string; pages: { path: string }[] };
-      });
+  type Bar = { type: string; current: string; pages: { path: string }[] };
+  const bars = (item: unknown): Bar[] => {
+    if (typeof item !== "object" || item === null) return [];
+    const isBar = (item as Bar).type === "custom:fh-navigation-card";
+    return isBar ? [item as Bar] : Object.values(item).flatMap(bars);
+  };
+  const page = (view: object): ViewConfig =>
+    views({ title: "A", ...view }, GARDEN).at(-2) as unknown as ViewConfig;
 
   it("shows no bar while there is only one page, whatever the number of rooms", () => {
     expect(views().flatMap(bars)).toEqual([]);
@@ -236,8 +232,47 @@ describe("pages of the user", () => {
 
   it("keeps the content of the page and adds only what is missing", () => {
     const [energy, garden] = views({ ...ENERGY, background: "red" }, GARDEN).slice(-2);
-    expect(energy).toMatchObject({ background: "red", cards: [{ type: "gauge" }, {}] });
+    expect(energy).toMatchObject({
+      background: "red",
+      cards: [{ cards: [{ type: "gauge" }, {}] }],
+    });
     expect(garden).toMatchObject({ type: "sections", background: "var(--fh-background)" });
+  });
+
+  it("adds no section or card that would take a column on a wide screen", () => {
+    const tile = { type: "tile" };
+    const hidden = { visibility: [{ condition: "screen" }] };
+    const sections = page({
+      sections: [
+        { type: "grid", cards: [tile] },
+        { type: "grid", cards: [tile], ...hidden },
+        { type: "grid", cards: [{ ...tile, ...hidden }, { type: "conditional" }] },
+      ],
+    }).sections!;
+    expect(sections.map((section) => bars(section).length)).toEqual([1, 0, 0]);
+    const placed = { type: "gauge", view_layout: { position: "sidebar" } };
+    const cards = page({ cards: [tile, placed, { ...tile, ...hidden }] }).cards!;
+    expect(cards.map((card) => [card.type, bars(card).length])).toEqual([
+      ["tile", 0],
+      ["vertical-stack", 1],
+      ["tile", 0],
+    ]);
+    expect(cards[1]).toMatchObject({ view_layout: placed.view_layout, cards: [placed, {}] });
+  });
+
+  it("gives the bar a place of its own only when nothing on the page is always shown", () => {
+    expect(page({ cards: [] }).cards!.map((card) => card.type)).toEqual([
+      "custom:fh-navigation-card",
+    ]);
+    expect(page({ sections: [{ type: "grid", cards: [] }] }).sections).toHaveLength(2);
+  });
+
+  it("leaves the place of the bar free of Home Assistant's switch for a sidebar", () => {
+    const sidebar = { sections: [], content_label: "Content", sidebar_label: "More" };
+    const view = { sections: [{ type: "grid", cards: [{ type: "tile" }] }], sidebar };
+    expect(page(view).sidebar).toEqual({ sections: [] });
+    const alone = views({ title: "A", subview: true, ...view }).at(-1) as unknown as ViewConfig;
+    expect(alone.sidebar).toEqual(sidebar);
   });
 
   it.each<[string, unknown, RegExp]>([

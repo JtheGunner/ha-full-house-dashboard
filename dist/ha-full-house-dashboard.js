@@ -2647,6 +2647,9 @@ var zn = (e, t, n) => n.rooms.flatMap(t).filter((t) => N(e.states[t])), Bn = cla
 		let { hass: e, config: t } = this;
 		return !e || !t ? [] : t.pages.filter((t) => Un(t, e));
 	}
+	getCardSize() {
+		return 0;
+	}
 	getGridOptions() {
 		return {
 			columns: "full",
@@ -5271,8 +5274,41 @@ var ji = (e) => (e.views ?? []).map((e, t) => ({
 	...e.sections && { type: "sections" },
 	...e,
 	path: wt(e, t)
-}));
-function Mi(e, t, n) {
+})), Mi = (e) => typeof e == "object" && !!e && !("visibility" in e) && !("strategy" in e) && !("disabled" in e) && e.type !== "conditional";
+function Ni(e, t, n, r) {
+	let i = e.map(t).lastIndexOf(!0);
+	return i < 0 ? [...e, r] : e.map((e, t) => t === i ? n(e) : e);
+}
+function Pi(e, t, n) {
+	if (!e.sections) return {
+		...e,
+		cards: Ni(e.cards ?? [], Mi, (e) => ({
+			type: "vertical-stack",
+			...e.view_layout !== void 0 && { view_layout: e.view_layout },
+			cards: [e, t]
+		}), t)
+	};
+	let r = (e) => {
+		let { cards: t } = e;
+		return Array.isArray(t) ? t : [];
+	};
+	return {
+		...e,
+		sections: Ni(e.sections, (e) => Mi(e) && r(e).some(Mi), (e) => ({
+			...e,
+			cards: [...r(e), t]
+		}), {
+			type: "grid",
+			cards: [t]
+		}),
+		...!n && typeof e.sidebar == "object" && e.sidebar !== null && { sidebar: {
+			...e.sidebar,
+			content_label: void 0,
+			sidebar_label: void 0
+		} }
+	};
+}
+function Fi(e, t, n) {
 	let r = [...t, ...n].filter((e) => !e.subview).map(({ title: e, path: t, icon: n, visible: r }) => ({
 		title: e,
 		path: t,
@@ -5291,23 +5327,19 @@ function Mi(e, t, n) {
 			cards: [...e.cards, i(Qe)]
 		} : e)
 	})), ...n.map((e) => ({
-		...e,
-		subview: !0,
-		...e.sections ? { sections: [...e.sections, {
-			type: "grid",
-			cards: [i(e.path)]
-		}] } : { cards: [...e.cards ?? [], i(e.path)] }
+		...Pi(e, i(e.path), a),
+		subview: !0
 	}))];
 }
-function Ni(e, t) {
+function Ii(e, t) {
 	jt(e, t);
 	let { rooms: n } = zt(t, e), r = [ki(t, e, n), ...n.map((n) => Ai(t, e, n))];
 	return {
 		title: e.title ?? j(t, "home"),
-		views: Mi(e, r, ji(e))
+		views: Fi(e, r, ji(e))
 	};
 }
-var Pi = class extends HTMLElement {
+var Li = class extends HTMLElement {
 	static {
 		this.noEditor = !0;
 	}
@@ -5318,9 +5350,9 @@ var Pi = class extends HTMLElement {
 		};
 	}
 	static async generate(e, t) {
-		return Ni(e, t);
+		return Ii(e, t);
 	}
-}, Fi = {
+}, Ri = {
 	"fh-slider": lr,
 	"fh-switch": xn,
 	"fh-dial": or,
@@ -5337,11 +5369,11 @@ var Pi = class extends HTMLElement {
 	"fh-devices-card": pn,
 	"fh-navigation-card": Wn,
 	"fh-active-card": fn,
-	"ll-strategy-dashboard-full-house": Pi
+	"ll-strategy-dashboard-full-house": Li
 };
-function Ii() {
+function zi() {
 	bt(), customElements.get("fh-popup") || _r();
-	for (let [e, t] of Object.entries(Fi)) customElements.get(e) || customElements.define(e, t);
+	for (let [e, t] of Object.entries(Ri)) customElements.get(e) || customElements.define(e, t);
 	window.customStrategies = window.customStrategies ?? [], window.customStrategies.some((e) => e.type === "full-house") || window.customStrategies.push({
 		type: "full-house",
 		strategyType: "dashboard",
@@ -5351,5 +5383,5 @@ function Ii() {
 		}
 	});
 }
-Ii();
-export { Ii as register };
+zi();
+export { zi as register };
