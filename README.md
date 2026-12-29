@@ -91,6 +91,12 @@ A vacuum often brings hundreds of entities. For Dreame, Roborock, Ecovacs, Xiaom
 
 ---
 
+## 🌬️ Air purifiers
+
+For Xiaomi air purifiers, including Airfresh, the popup shows how long the filters last, fine dust, temperature, humidity and CO2, and leaves out technical values. [What is recognised](docs/configuration.md#air-purifiers)
+
+---
+
 ## 🤝 Contributing
 
 Issues and pull requests are welcome. To run the project locally:

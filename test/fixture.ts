@@ -10,6 +10,8 @@ export interface FixtureEntity {
   /** The key and the name the integration gives the entity. */
   key?: string;
   name?: string;
+  /** The integration it comes from. */
+  platform?: string;
   attributes?: Record<string, unknown>;
 }
 
@@ -37,6 +39,7 @@ export function fixtureHass(
       hidden: entity.hidden,
       translation_key: entity.key,
       name: entity.name,
+      platform: entity.platform,
     };
     hass.states[entity.id] = {
       entity_id: entity.id,

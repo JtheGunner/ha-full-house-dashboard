@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
-import { isAlerting, partLevels, vacuumPreset } from "./vacuum-preset";
+import { partLevels } from "./preset";
+import { isAlerting, vacuumPreset } from "./vacuum-preset";
 
 const robot: FixtureEntity = { id: "vacuum.a", state: "docked", device: "robot" };
 const own = (id: string, key: string, state = "unknown", unit?: string): FixtureEntity => ({

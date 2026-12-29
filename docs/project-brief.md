@@ -66,7 +66,9 @@ A change the dashboard could not show is not handed over; the editor says why an
 
 ## Presets for integrations
 
-Some devices bring hundreds of entities. A preset says which of them matter and what for. It recognises them by `translation_key`, the integration's own key, which Home Assistant hands to the frontend together with each entity. So it depends neither on names nor on the language. Where nothing is recognised, the popup shows what it can without a preset.
+Some devices bring hundreds of entities. A preset says which of them matter and what for. It recognises them by `translation_key`, the integration's own key, which Home Assistant hands to the frontend together with each entity. So it depends neither on names nor on the language. Where nothing is recognised, the popup shows what it can without a preset. `src/core/device-preset.ts` picks the preset for a kind of device; `src/core/preset.ts` holds what the presets share.
+
+There is one exception: a sensor without a `translation_key` is recognised by its `device_class`, but only if it belongs to the same device and comes from the same integration (`platform`) as the main entity. Integrations often give common readings such as temperature and humidity no key, because Home Assistant names them by their `device_class`; without the exception they would be missing. The integration has to match because others can add sensors to the same device. A sensor with a key the preset does not know is never recognised by its class.
 
 **Robot vacuums** (`src/core/vacuum-preset.ts`), with the keys of Dreame (community integration), Roborock, Ecovacs, Xiaomi and Roomba:
 
@@ -82,6 +84,21 @@ Some devices bring hundreds of entities. A preset says which of them matter and 
 - An entity the user has hidden is not replaced by a similar one.
 - Roborock's Q10 reports how long a part has been used, not what is left. That does not tell when it is due, so it has no upkeep.
 - The keys were read from the source of the integrations. Only the invented home has been tried, not a vacuum of each make.
+
+**Air purifiers** (`src/core/air-purifier-preset.ts`), entities of the kind `fan` with the keys of `xiaomi_miio`, including Airfresh VA2, VA4, A1 and T2017:
+
+| Part of the popup     | Content                                                                                                                                                        |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Controls              | Speed and preset, as for every fan. No child lock, display or buzzer                                                                                           |
+| Upkeep                | What is left of `filter_life_remaining`, `dust_filter_life_remaining` and `upper_filter_life_remaining`; the last two with their reset button, if there is one |
+| More from this device | PM2.5, PM10, temperature, humidity and CO2, only when a filter and a reading are known; otherwise the first twelve entities                                    |
+
+- PM2.5 has the key `aqi` on most models and none on Airfresh A1 and T2017, where its `device_class` tells. The integration sets `aqi` in its source (read in Home Assistant 2026.12.2), but its text files do not contain it.
+- The days that are left are not shown; the percentage is enough.
+- A fan without a known filter is not taken for a purifier, whatever it measures.
+- A filter that reports nothing when the popup opens has a line with a dash, so that nothing moves when its value arrives.
+- IKEA's purifiers (`tradfri`) use the keys `aqi` and `filter_life_remaining` as well and are recognised, too. They report the filter in hours.
+- The keys were read from the source. The preset has not been tried on a real purifier.
 
 ## Popup editor
 
@@ -119,7 +136,7 @@ These elements are internal and may change with any release. So `src/popup/edito
 2. **Everyday use:** all common device types with their own popups, a simple popup editor in the UI, tested with a real home.
 3. **Extension:** full visual editor, more integrations (presets as in House of Cards), documentation, release.
 
-The maintainer has released stage 3. The visual editor, the first preset, for robot vacuums, and everything a release needs exist; further presets follow, each on its own. About 80–90 % of a home should be right without configuration; the rest needs simple settings that survive updates.
+The maintainer has released stage 3. The visual editor, the presets for robot vacuums and air purifiers, and everything a release needs exist; further presets follow, each on its own. About 80–90 % of a home should be right without configuration; the rest needs simple settings that survive updates.
 
 ## What exists
 
@@ -130,6 +147,8 @@ Stage 1 is finished and its layout approved by the maintainer. The device popups
 | `src/core/home-model.ts`                       | Selection: turns registries and states into rooms                                              |
 | `src/core/config.ts`                           | Configuration, its validation, and which popup applies to an entity                            |
 | `src/core/vacuum-preset.ts`, `vacuum-rooms.ts` | What matters on a robot vacuum, and the rooms it can clean one by one                          |
+| `src/core/air-purifier-preset.ts`              | What matters on an air purifier                                                                |
+| `src/core/device-preset.ts`, `preset.ts`       | Which preset applies to a device, and what the presets share                                   |
 | `src/core/names.ts`, `state.ts`                | Short names within a room; icon, colour and text of a state                                    |
 | `src/core/tokens.ts`, `fonts.ts`               | Design values of both styles for light and dark, fonts; explained in [DESIGN.md](../DESIGN.md) |
 | `src/core/page.ts`                             | Home Assistant's bar and card gaps in the look of the dashboard                                |
@@ -253,5 +272,6 @@ Missing:
 
 - [ ] Presets for further integrations: which ones, and what they show
 - [ ] The preset for vacuums on real devices of each make
+- [ ] The preset for air purifiers on a real device
 - [ ] The first release, see [Release](#release)
 - [ ] Going public (HFHD-4)
