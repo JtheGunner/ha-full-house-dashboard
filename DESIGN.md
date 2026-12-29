@@ -100,7 +100,7 @@ Digits are tabular, so that changing values do not jitter. The fonts are part of
 ## Components
 
 - **Icons:** Material Design Icons, always the `-outline` variant where one exists. Plain signs such as close, plus and those for playback stay as they are, because their outlines are hard to read.
-- **Room tile** (`fh-room-card`): the automatic buttons are one per kind of thing, at most three, on a wide tile five. Own buttons all show, in their order; what does not fit wraps to a further row and the tile grows. The button of an entity that is gone stays, faint, with a warning icon. A tile that cannot show its room says why, on the surface colour of its style; the header of a room that no longer exists does the same.
+- **Room tile** (`fh-room-card`): the automatic buttons are one per kind of thing, at most three, on a wide tile five. Own buttons all show, in their order; what does not fit wraps to a further row and the tile grows. The button of something that is neither on nor off, such as a sensor, never looks switched on. The button of an entity that is gone stays, faint, with a warning icon. A tile that cannot show its room says why, on the surface colour of its style; the header of a room that no longer exists does the same.
 - **Switch** (`fh-switch`): for everything that can be on or off, at the top right of the card and in the header of the popup. There is no second button "Turn on". It moves at once and returns if the device does not follow.
 - **Slider** (`fh-slider`): 6 px on cards, `size-bar` in the popup, always with a white knob. Sends the value once the user lets go.
 - **Ring** (`fh-dial`): for one target temperature, with minus and plus beside it. Only the ring takes the finger, so the page still scrolls.
@@ -111,7 +111,7 @@ Digits are tabular, so that changing values do not jitter. The fonts are part of
 - **Bar** (`fh-navigation-card`): only when the dashboard has more than one page. It floats at the bottom in the middle, in every style, with an icon and a word per page. The current page lies on `control` and has the full text colour; not the accent, because a page is not "on". The page keeps space for it at the end.
 - **Settings** (`fh-settings-editor`): inside Home Assistant's own dialog, whose frame and buttons stay as they are. The groups lie on `popup` and fold; what can be sorted or changed is a row on `surface`, as in the popup editor. Fields for text, icons, colours and entities are Home Assistant's, in our colours.
 - **Cards that are not ours**, in a popup or on an own page, get colours, corners, shadow and font through Home Assistant's own variables (`src/core/ha-theme.ts`). Their structure stays as it is.
-- **Targets for a finger** are at least 44 px, small device icons on a room tile at least 36 px. On a phone narrower than 360 px both may shrink further, the temperature buttons to 30 px in width. Where a control looks smaller, such as switch and chip, the area around it takes the finger, too.
+- **Targets for a finger** are at least 44 px. The small device icons on a room tile are 40 px; own buttons keep at least 36 px on a narrow tile, automatic ones shrink on a tile narrower than the default width, so that three fit in a row. On a phone narrower than 360 px all of these may shrink further, the temperature buttons to 30 px in width. Where a control looks smaller, such as switch and chip, the area around it takes the finger, too.
 
 ## Motion
 

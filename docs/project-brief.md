@@ -80,7 +80,11 @@ A card without a `dashboard` of its own asks for the saved dashboard of its page
 | Does the page of a room exist? | With the strategy: yes. Else only if a view has the path `room-<area id>`             |
 | Can popups be saved?           | Only with the strategy                                                                |
 
-Until the answer is there, such a card leaves the style of the page alone. Without an answer (an error, or silence for 15 seconds) it uses the defaults.
+Until the answer is there, such a card leaves the style of the page alone. Without an answer (an error, or silence for 15 seconds) it uses the defaults, but a header leaves Home Assistant's bar alone: the dashboard may be one of another kind.
+
+The previews in the card picker follow the same answer. Where no room has a device, they show the first light, else the first device of a kind that has a popup.
+
+What is neither on nor off, such as a sensor or a choice, does not look switched on as a button of a room tile (`hasOnOff` in `src/core/state.ts`). On a device card and in popups it still does, because the dashboard shows low batteries that way.
 
 ## Presets for integrations
 
@@ -178,10 +182,10 @@ Stage 1 is finished and its layout approved by the maintainer. The device popups
 | `src/core/settings-edit.ts`                    | What the settings change in the configuration                                                 |
 | `src/strategy/dashboard.ts`                    | Home view, one subview per room, the user's own pages and the bar on them                     |
 | `src/cards/`                                   | Header, headings, room tile, device card and list, "active now", bar at the bottom            |
-| `src/cards/editor/`, `picker.ts`               | The visual editor of the cards, and their entries in the card picker                          |
+| `src/cards/editor/`, `src/cards/picker.ts`     | The visual editor of the cards, and their entries in the card picker                          |
 | `src/core/shown-dashboard.ts`, `answer.ts`     | What the saved dashboard says about the cards on it; a time limit for answers                 |
 | `src/core/card-options.ts`, `card-actions.ts`  | Checks of the card options, and what a tap does                                               |
-| `src/core/room-groups.ts`                      | The devices of a room by kind                                                                 |
+| `src/core/room-groups.ts`, `main-room.ts`      | The devices of a room by kind, and which room leads the dashboard                             |
 | `src/components/`                              | Slider, switch and temperature ring                                                           |
 | `src/popup/`                                   | Popup frame, back button, embedding of other cards in the dashboard's colours                 |
 | `src/popup/controls/`                          | Own controls per kind of device                                                               |
