@@ -9,6 +9,7 @@ import { friendlyName } from "../core/names";
 import { modeOf, styleOf } from "../core/tokens";
 import { watchEvents } from "../core/topics/event-store";
 import { dayWords, nextDays, timeOfEvent, type CalendarEvent } from "../core/topics/events";
+import type { FeedState } from "../core/topics/feed";
 import { dueText, readableOnly, setDone, watchTasks, type ListTasks } from "../core/topics/tasks";
 import type { HomeAssistant } from "../core/types";
 import { saidStyles } from "../popup/controls/ask-controller";
