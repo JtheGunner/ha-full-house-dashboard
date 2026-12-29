@@ -137,13 +137,14 @@ const room: CardDescription = {
     {
       name: "room",
       label: "room",
+      helper: "room_note",
       selector: { select: { mode: "dropdown", options: rooms(home) } },
       required: true,
     },
     flag("wide", "wide"),
     { name: "name", label: "name", helper: "as_room", selector: { text: {} } },
     { name: "icon", label: "icon", helper: "as_room", selector: { icon: {} } },
-    { name: "color", label: "room_color", helper: "as_room", selector: { color_rgb: {} } },
+    { name: "color", label: "room_color", helper: "room_color_note", selector: { color_rgb: {} } },
     { name: "subtitle", label: "subtitle", helper: "subtitle_note", selector: { text: {} } },
     ...valueFields(
       config,

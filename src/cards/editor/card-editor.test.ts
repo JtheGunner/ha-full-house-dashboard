@@ -2,6 +2,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { fixtureHass } from "../../../test/fixture";
 import { find, findAll, mount, textOf } from "../../../test/mount";
 import { parseColor } from "../../core/color";
+import { de } from "../../core/locales/de";
+import { en } from "../../core/locales/en";
 import { forgetDashboards } from "../../core/shown-dashboard";
 import { KINDS } from "../../core/tokens";
 import type { HomeAssistant } from "../../core/types";
@@ -310,6 +312,44 @@ describe("the editor of the room card", () => {
     expect(Object.keys(fields)).toEqual(["entity", "icon", "tap_action"]);
     expect(fields.icon!.label).toBe("Symbol");
     expect(fields.entity!.required).toBe(true);
+  });
+});
+
+describe("the help beside a field", () => {
+  const helperOf = async (
+    card: "room" | "entity",
+    name: string,
+    language: string,
+  ): Promise<string> => {
+    const element = await editor(card, { room: "bath", entity: "light.a" }, home(language));
+    return form(element).computeHelper(field(element, name))!;
+  };
+
+  /** The name of a style in the settings, without its explanation. */
+  const nameOf = (style: string): string => style.split(" – ")[0]!;
+
+  it.each([
+    ["en", en, /^Without a choice: /],
+    ["de", de, /^Ohne Auswahl: /],
+  ])("tells what a colour field shows without a choice: %s", async (language, texts, start) => {
+    const [ofRoom, ofDevice] = [
+      await helperOf("room", "color", language),
+      await helperOf("entity", "color", language),
+    ];
+    expect(ofRoom).toMatch(start);
+    expect(ofRoom).toContain(nameOf(texts.style_sky));
+    expect(ofRoom).toContain(nameOf(texts.style_focus));
+    expect(ofDevice).toMatch(start);
+    expect(ofDevice).toContain(nameOf(texts.style_focus));
+  });
+
+  it("tells what counts as a room", async () => {
+    expect(await helperOf("room", "room", "en")).toBe(
+      "Rooms are the areas with devices in Home Assistant",
+    );
+    expect(await helperOf("room", "room", "de")).toBe(
+      "Räume sind die Bereiche mit Geräten in Home Assistant",
+    );
   });
 });
 

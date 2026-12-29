@@ -328,6 +328,13 @@ describe("a room tile that cannot show its room", () => {
     }
   });
 
+  it("says so for a room that the dashboard hides", async () => {
+    const dashboard = { ...OURS, rooms: { living: { hide: true } } };
+    expect(textOf(find(await tile({ dashboard }), ".surface.notice"))).toBe(
+      "This room is hidden or has no devices to show",
+    );
+  });
+
   it("shows the room once it exists", async () => {
     const card = await tile({ room: "online" });
     card.hass = fixtureHass({ online: "Online" }, [{ id: "light.a", area: "online" }]);
