@@ -4,7 +4,7 @@ import type { Rated } from "../discovery/rating";
 import { areaName, areaRank } from "../home-model";
 import { asTitle, t, type LocaleKey } from "../i18n";
 import { friendlyName, nameInRoom, nameOfDevice } from "../names";
-import { lookOf, reportedState, stateText } from "../state";
+import { lookOf, openIcon, reportedState, stateText } from "../state";
 import type { HomeAssistant } from "../types";
 import type { Line } from "./household";
 
@@ -181,19 +181,19 @@ function openingOf(hass: HomeAssistant, thing: Thing, lead: Fact, contact?: Fact
     ...(isContactSilent ? [silent("door_contact")] : []),
   ];
   const known = isUnreachable ? notReachable(hass) : stateText(hass, hass.states[lead.id]);
-  const lockIcon = isDoorOpen
-    ? "mdi:door-open"
-    : isLeadOpen
-      ? (OPEN_LOCK_ICONS[state] ?? "mdi:lock-open-variant-outline")
-      : isUnreachable
-        ? "mdi:lock-question"
-        : undefined;
+  const iconWhenOpen = !isLock
+    ? openIcon(lead.deviceClass)
+    : isDoorOpen
+      ? "mdi:door-open"
+      : (OPEN_LOCK_ICONS[state ?? ""] ?? "mdi:lock-open-variant-outline");
+  const iconWhenSilent = isLock ? "mdi:lock-question" : "mdi:help-circle-outline";
+  const iconNow = isOpen ? iconWhenOpen : isUnreachable ? iconWhenSilent : undefined;
   return {
     ...watched(hass, thing, lead),
     isWrong: isOpen,
     isUnreachable,
     text: isOpen ? texts.join(" · ") : known,
-    icon: (isLock ? lockIcon : undefined) ?? lookOf(hass.states[lead.id]).icon,
+    icon: iconNow ?? lookOf(hass.states[lead.id]).icon,
     isWarning: isOpen && isLock,
   };
 }

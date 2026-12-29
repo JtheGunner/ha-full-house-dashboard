@@ -43,6 +43,8 @@ export class UpkeepControls extends DeviceControls {
     askStyles,
     css`
       .part {
+        /* Holds what only a screen reader finds, else it would lie outside of the list that scrolls. */
+        position: relative;
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;

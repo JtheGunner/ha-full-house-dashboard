@@ -95,6 +95,34 @@ describe("the icon of a lock", () => {
   });
 });
 
+describe("the icon of anything else that can be open", () => {
+  const own = (entity: FixtureEntity): FixtureEntity => ({
+    ...entity,
+    attributes: { ...entity.attributes, icon: "mdi:own" },
+  });
+  const gate = (state: string): FixtureEntity =>
+    single("cover", "gate", undefined, { state, attributes: { device_class: "gate" } });
+  const pane = (state: string): FixtureEntity => ({ ...detector("window", "pane"), state });
+  const iconOf = (...entities: FixtureEntity[]): string => view(entities).groups[0]!.lines[0]!.icon;
+
+  it.each<[string, FixtureEntity, string]>([
+    ["a closed window", pane("off"), "mdi:window-closed-variant"],
+    ["an open window", pane("on"), "mdi:window-open-variant"],
+    ["an open door", contact("Door", "on"), "mdi:door-open"],
+    ["an open garage door", garage("open"), "mdi:garage-open"],
+    ["a gate on its way", gate("closing"), "mdi:gate-open"],
+    ["a silent window", pane("unavailable"), "mdi:help-circle-outline"],
+    ["a silent gate", gate("unknown"), "mdi:help-circle-outline"],
+    ["an open window with an icon of its own", own(pane("on")), "mdi:window-open-variant"],
+    ["a closed window with an icon of its own", own(pane("off")), "mdi:own"],
+  ])("of %s", (_, entity, icon) => expect(iconOf(entity)).toBe(icon));
+
+  it("shows an open door also when only its contact says so", () => {
+    const door = { ...detector("door", "garage"), id: "binary_sensor.garage_contact", state: "on" };
+    expect(iconOf(garage("closed"), door)).toBe("mdi:garage-open");
+  });
+});
+
 describe("a lock among several contacts", () => {
   it("has a line of its own, and so has each contact", () => {
     const wired = (id: string, state: string): FixtureEntity => ({

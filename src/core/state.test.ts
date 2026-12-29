@@ -87,6 +87,22 @@ describe("lookOf", () => {
     expect(iconOf("person.a")).toBe("mdi:account-outline");
   });
 
+  it.each([
+    ["binary_sensor.a", "window", "off", "mdi:window-closed-variant"],
+    ["binary_sensor.a", "window", "on", "mdi:window-open-variant"],
+    ["binary_sensor.a", "door", "on", "mdi:door-open"],
+    ["binary_sensor.a", "opening", "on", "mdi:door-open"],
+    ["binary_sensor.a", "garage_door", "on", "mdi:garage-open"],
+    ["cover.a", "garage", "opening", "mdi:garage-open"],
+    ["cover.a", "gate", "open", "mdi:gate-open"],
+    ["cover.a", "door", "closed", "mdi:door"],
+    ["cover.a", "gate", "unknown", "mdi:gate"],
+    ["cover.a", "blind", "open", "mdi:blinds"],
+  ])("shows whether %s of the class %s is open: %s", (id, device_class, state, icon) => {
+    expect(lookOf(entity(id, state, { device_class })).icon).toBe(icon);
+    expect(lookOf(entity(id, state, { device_class, icon: "mdi:own" })).icon).toBe("mdi:own");
+  });
+
   it("sorts devices into kinds", () => {
     const kindOf = (id: string, attributes = {}) => lookOf(entity(id, "on", attributes)).kind;
     for (const id of ["cover.a", "vacuum.a", "fan.a", "plant.a"]) expect(kindOf(id)).toBe("cover");

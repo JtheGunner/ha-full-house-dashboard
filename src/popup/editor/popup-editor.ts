@@ -336,10 +336,13 @@ export class PopupEditor extends LitElement {
     return availableSections(entity, !!hass && hasControls(hass, entity, dashboard));
   }
 
-  private draft(sections: PopupSection[]): DraftItem[] {
+  private readonly complete = (sections: PopupSection[]): PopupSection[] => {
     const { hass, entity, dashboard } = this;
-    const shown = hass ? withNeededControls(hass, entity, dashboard, sections) : sections;
-    return draftOf(shown, this.available());
+    return hass ? withNeededControls(hass, entity, dashboard, sections) : sections;
+  };
+
+  private draft(sections: PopupSection[]): DraftItem[] {
+    return draftOf(this.complete(sections), this.available());
   }
 
   private load(): void {
@@ -421,7 +424,7 @@ export class PopupEditor extends LitElement {
     }
     const sections = visibleSections(this.items);
     const change = (popups: PopupsConfig | undefined): PopupsConfig | undefined =>
-      applySections(popups, this.entity, this.scope, sections, this.available());
+      applySections(popups, this.entity, this.scope, sections, this.available(), this.complete);
     this.isSaving = true;
     try {
       this.finish(await savePopups(hass, this.urlPath, change));

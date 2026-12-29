@@ -82,13 +82,29 @@ const CLASS_LOOK: Record<string, { icon: string; kind: KindName }> = {
   battery: { icon: "mdi:battery-alert-variant-outline", kind: "media" },
 };
 
-/** What only the state tells: an air conditioner cools, and a lock is open. */
+const OPEN_ICONS: Record<string, string> = {
+  window: "mdi:window-open-variant",
+  door: "mdi:door-open",
+  opening: "mdi:door-open",
+  garage_door: "mdi:garage-open",
+  garage: "mdi:garage-open",
+  gate: "mdi:gate-open",
+};
+
+/** The icon of something in the building that stands open, by its class. */
+export const openIcon = (deviceClass: unknown): string | undefined =>
+  typeof deviceClass === "string" ? OPEN_ICONS[deviceClass] : undefined;
+
+/** What only the state tells: an air conditioner cools, and a lock or a window is open. */
 function lookOfState(
   state: HassEntityState | undefined,
 ): Partial<{ icon: string; kind: KindName }> {
   const domain = domainOf(state?.entity_id ?? "");
   if (domain === "lock" && state?.state === "unlocked")
     return { icon: "mdi:lock-open-variant-outline" };
+  const opened = ["binary_sensor", "cover"].includes(domain) && isActive(state);
+  const icon = opened ? openIcon(state?.attributes.device_class) : undefined;
+  if (icon) return { icon };
   const modes = state?.attributes.hvac_modes;
   if (domain !== "climate" || !Array.isArray(modes) || !modes.includes("cool")) return {};
   const isCooling = state?.attributes.hvac_action === "cooling" || state?.state === "cool";
