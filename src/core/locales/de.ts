@@ -205,7 +205,7 @@ export const de: Record<LocaleKey, string> = {
   tap_room_note:
     "Standard: öffnet die Seite des Raums, oder ein Pop-up mit seinen Geräten, wenn es keine Seite gibt",
   tap_button_note:
-    "Standard: schaltet ein Licht, führt eine Szene, ein Skript oder eine Taste aus und öffnet bei allem anderen das Pop-up. Gedrückt halten öffnet immer das Pop-up.",
+    "Standard: schaltet ein Licht, führt eine Szene, ein Skript oder eine Taste aus und öffnet bei allem anderen das Pop-up. Gedrückt halten öffnet das Pop-up in Browsern, die es melden.",
   tap_device_note: "Standard: öffnet das Pop-up",
   device_name_note: "Leer: der Name des Geräts, ohne den seines Raums",
   full_name: "Vollen Namen anzeigen",

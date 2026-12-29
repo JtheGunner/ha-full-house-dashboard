@@ -201,7 +201,7 @@ export const en = {
   tap_room_note:
     "Default: opens the page of the room, or a popup with its devices where there is no page",
   tap_button_note:
-    "Default: switches a light, runs a scene, a script or a button, and opens the popup of everything else. Holding always opens the popup.",
+    "Default: switches a light, runs a scene, a script or a button, and opens the popup of everything else. Holding opens the popup in browsers that report it.",
   tap_device_note: "Default: opens the popup",
   device_name_note: "Empty: the name of the device, without that of its room",
   full_name: "Show the full name",

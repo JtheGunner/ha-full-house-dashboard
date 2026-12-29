@@ -19,6 +19,7 @@ interface Field {
   selector: Record<string, Values>;
   context?: Values;
 }
+type NestedField = Field & { label: string; description?: string };
 type Form = HTMLElement & {
   data: Values;
   schema: Field[];
@@ -97,8 +98,8 @@ const press = async (element: CardEditor, label: string): Promise<void> => {
 };
 const optionsOf = ({ selector }: Field): { value: string; label: string }[] =>
   selector.select!.options as { value: string; label: string }[];
-const nested = ({ selector }: Field): Record<string, Field & { label: string }> =>
-  selector.object!.fields as Record<string, Field & { label: string }>;
+const nested = ({ selector }: Field): Record<string, NestedField> =>
+  selector.object!.fields as Record<string, NestedField>;
 
 const TAKE_OVER = "Use automatic selection as a start";
 const AUTOMATIC = "Back to automatic";
@@ -341,6 +342,16 @@ describe("the help beside a field", () => {
     expect(ofRoom).toContain(nameOf(texts.style_focus));
     expect(ofDevice).toMatch(start);
     expect(ofDevice).toContain(nameOf(texts.style_focus));
+  });
+
+  it.each([
+    ["en", /holding/i, /always/i],
+    ["de", /gedrückt halten/i, /immer/i],
+  ])("does not promise that holding works everywhere: %s", async (language, holding, promise) => {
+    const element = await editor("room", { room: "bath" }, home(language));
+    const { description } = nested(field(element, "buttons")).tap_action!;
+    expect(description).toMatch(holding);
+    expect(description).not.toMatch(promise);
   });
 
   it("tells what counts as a room", async () => {
