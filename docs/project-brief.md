@@ -190,7 +190,7 @@ npm install
 npm run format:check && npm run lint && npm run typecheck && npm test && npm run build
 ```
 
-`.github/workflows/ci.yaml` runs the same checks on every pull request and on `main`, and fails when `dist/` is not what the build produces. While the repository is private, GitHub does not block a merge on a red check.
+`.github/workflows/ci.yaml` runs the same checks on every pull request and on `main`, and fails when `dist/` is not what the build produces. While the repository is private, GitHub does not block a merge on a red check; see [Going public](#going-public).
 
 Dependabot (`.github/dependabot.yml`) opens grouped pull requests once a month: npm minor and patch updates, npm major updates, GitHub Actions. An update of Lit, Vite or the fonts can change the built file. The check then fails until `dist/` is rebuilt on that branch:
 
@@ -277,6 +277,62 @@ Do not test in a real home by copying files into its configuration folder.
 - **HACS:** `.github/workflows/hacs.yaml` checks the repository as soon as it is public. Before, HACS cannot see it, and the check is skipped.
 - **Pictures in the README** (`docs/images/`) show the invented home with English names, in a copy outside the repository. No picture of a real home.
 
+## Going public
+
+The whole history becomes public, and with it the texts of pull requests and the logs of all workflow runs. GitHub keeps the commits of pull requests even when their branch is gone, so rewriting the history does not remove anything for certain. If private data is found, publish a new repository instead.
+
+1. Right before the switch, search all of it for credentials (`gitleaks`) and for the names and ids of the real home. The list of those names and the script that compares them stay outside the repository; the script prints places, never a name.
+2. Make the repository public.
+3. Protect `main`. GitHub offers rulesets for this repository only once it is public:
+
+   ```bash
+   repo=JtheGunner/ha-full-house-dashboard
+
+   gh api "repos/$repo/rulesets" --input - <<'JSON'
+   {
+     "name": "main-block-force-push",
+     "target": "branch",
+     "enforcement": "active",
+     "conditions": { "ref_name": { "include": ["refs/heads/main"], "exclude": [] } },
+     "rules": [{ "type": "non_fast_forward" }, { "type": "deletion" }]
+   }
+   JSON
+
+   gh api "repos/$repo/rulesets" --input - <<'JSON'
+   {
+     "name": "main-required-checks",
+     "target": "branch",
+     "enforcement": "active",
+     "conditions": { "ref_name": { "include": ["refs/heads/main"], "exclude": [] } },
+     "bypass_actors": [{ "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request" }],
+     "rules": [
+       {
+         "type": "required_status_checks",
+         "parameters": {
+           "strict_required_status_checks_policy": false,
+           "required_status_checks": [
+             { "context": "check", "integration_id": 15368 },
+             { "context": "hacs", "integration_id": 15368 },
+             { "context": "browser-tests", "integration_id": 15368 }
+           ]
+         }
+       }
+     ]
+   }
+   JSON
+   ```
+
+   `15368` is GitHub Actions; no other app can report these checks. Role `5` is the repository administrator, who can merge a pull request despite a red check but cannot push past it.
+
+4. Show the sponsor button. `.github/FUNDING.yml` names the account; the feature has to be switched on as well:
+
+   ```bash
+   id=$(gh api "repos/$repo" --jq .node_id)
+   gh api graphql -f id="$id" -f query='mutation($id: ID!) { updateRepository(input: { repositoryId: $id, hasSponsorshipsEnabled: true }) { repository { hasSponsorshipsEnabled } } }'
+   ```
+
+5. Start the HACS check by hand (`gh workflow run hacs.yaml`). Until then it was skipped, so this is its first real run.
+
 ## Open points
 
 To decide by the maintainer:
@@ -298,4 +354,4 @@ Missing:
 - [ ] The preset for vacuums on real devices of each make
 - [ ] The preset for air purifiers on a real device
 - [ ] The first release, see [Release](#release)
-- [ ] Going public (HFHD-4)
+- [ ] Going public (HFHD-4), see [Going public](#going-public)
