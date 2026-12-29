@@ -101,6 +101,8 @@ npm run format:check && npm run lint && npm run typecheck && npm test
 npm run build   # writes dist/ha-full-house-dashboard.js
 ```
 
+`npm run test:e2e` checks the dashboard in a browser against a real Home Assistant; the [project brief](docs/project-brief.md#browser-tests) says what it needs.
+
 Commit the rebuilt `dist/` together with your change. The [project brief](docs/project-brief.md) explains the decisions and how to start a local Home Assistant with an invented home; [DESIGN.md](DESIGN.md) describes how everything looks. Please never include names, ids or screenshots of a real home.
 
 ---
