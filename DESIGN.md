@@ -138,225 +138,225 @@ Short and plain, in English and German. "2 lights on", not "Status: 2 active". S
 
 ### Values of `lamplight`
 
-| Token | Value |
-| --- | --- |
-| `icon-rest` | `var(--fh-text-soft)` |
-| `round-on` | `#fff` |
-| `font` | `"Full House Figtree", system-ui, sans-serif` |
-| `weight-title` | `700` |
-| `gap` | `14px` |
-| `radius` | `22px` |
-| `radius-control` | `14px` |
-| `radius-icon` | `50%` |
-| `radius-small` | `50%` |
-| `radius-popup` | `30px` |
-| `size-bar` | `46px` |
-| `size-scale` | `46px` |
-| `radius-bar` | `14px` |
-| `size-dial` | `7px` |
-| `dial-rest` | `var(--fh-track)` |
-| `size-dial-knob` | `27px` |
-| `opacity-dial-ticks` | `1` |
-| `accent` | `var(--fh-text)` |
-| `accent-text` | `var(--fh-text)` |
-| `on-accent` | `var(--fh-surface-solid)` |
-| `fill` | `var(--fh-text)` |
-| `switch-on` | `var(--fh-text)` |
-| `switch-knob` | `var(--fh-surface-solid)` |
-| `icon-on` | `var(--fh-text)` |
-| `shadow-accent` | `none` |
+| Token                | Value                                         |
+| -------------------- | --------------------------------------------- |
+| `icon-rest`          | `var(--fh-text-soft)`                         |
+| `round-on`           | `#fff`                                        |
+| `font`               | `"Full House Figtree", system-ui, sans-serif` |
+| `weight-title`       | `700`                                         |
+| `gap`                | `14px`                                        |
+| `radius`             | `22px`                                        |
+| `radius-control`     | `14px`                                        |
+| `radius-icon`        | `50%`                                         |
+| `radius-small`       | `50%`                                         |
+| `radius-popup`       | `30px`                                        |
+| `size-bar`           | `46px`                                        |
+| `size-scale`         | `46px`                                        |
+| `radius-bar`         | `14px`                                        |
+| `size-dial`          | `7px`                                         |
+| `dial-rest`          | `var(--fh-track)`                             |
+| `size-dial-knob`     | `27px`                                        |
+| `opacity-dial-ticks` | `1`                                           |
+| `accent`             | `var(--fh-text)`                              |
+| `accent-text`        | `var(--fh-text)`                              |
+| `on-accent`          | `var(--fh-surface-solid)`                     |
+| `fill`               | `var(--fh-text)`                              |
+| `switch-on`          | `var(--fh-text)`                              |
+| `switch-knob`        | `var(--fh-surface-solid)`                     |
+| `icon-on`            | `var(--fh-text)`                              |
+| `shadow-accent`      | `none`                                        |
 
-| Token | Light | Dark |
-| --- | --- | --- |
-| `surface` | `#fff` | `#191c20` |
-| `surface-solid` | `#fff` | `#191c20` |
-| `popup` | `#f5f6f8` | `#15181b` |
-| `control` | `#f1f3f5` | `#262a30` |
-| `track` | `#d9dde2` | `#3a4048` |
-| `text` | `#15181c` | `#f2f4f6` |
-| `text-soft` | `#626a74` | `#a0a8b2` |
-| `line` | `#eaecef` | `#23272c` |
-| `tint-white` | `0%` | `45%` |
-| `shadow` | `0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent), 0 8px 20px -14px rgba(0, 0, 0, 0.2)` | `0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent), 0 8px 20px -14px rgba(0, 0, 0, 0.2)` |
-| `shadow-solid` | `0 0 0 1px #e9ebee` | `0 0 0 1px #272b31` |
-| `shadow-popup` | `0 20px 60px rgba(10, 20, 30, 0.22)` | `0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 60px rgba(0, 0, 0, 0.5)` |
-| `backdrop` | `rgba(12, 18, 24, 0.32)` | `rgba(0, 0, 0, 0.55)` |
-| `accent-foreign` | `#4f6791` | `#8fa5c9` |
-| `surface-rest` | `rgba(255, 255, 255, 0.58)` | `rgba(26, 29, 34, 0.7)` |
-| `shadow-rest` | `0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent)` | `0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent)` |
-| `surface-on` | `#fff` | `#2a2f37` |
-| `text-on` | `#15181c` | `#f2f4f6` |
-| `text-soft-on` | `#5b636d` | `#b0b8c2` |
-| `control-on` | `#eef1f4` | `rgba(255, 255, 255, 0.1)` |
-| `track-on` | `#d5dae0` | `rgba(255, 255, 255, 0.2)` |
-| `shadow-on` | `0 0 0 1px rgba(20, 32, 44, 0.05), 0 14px 30px -16px rgba(20, 32, 44, 0.35)` | `inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 30px -18px #000` |
+| Token            | Light                                                                                               | Dark                                                                                                         |
+| ---------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `surface`        | `#fff`                                                                                              | `#191c20`                                                                                                    |
+| `surface-solid`  | `#fff`                                                                                              | `#191c20`                                                                                                    |
+| `popup`          | `#f5f6f8`                                                                                           | `#15181b`                                                                                                    |
+| `control`        | `#f1f3f5`                                                                                           | `#262a30`                                                                                                    |
+| `track`          | `#d9dde2`                                                                                           | `#3a4048`                                                                                                    |
+| `text`           | `#15181c`                                                                                           | `#f2f4f6`                                                                                                    |
+| `text-soft`      | `#626a74`                                                                                           | `#a0a8b2`                                                                                                    |
+| `line`           | `#eaecef`                                                                                           | `#23272c`                                                                                                    |
+| `tint-white`     | `0%`                                                                                                | `45%`                                                                                                        |
+| `shadow`         | `0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent), 0 8px 20px -14px rgba(0, 0, 0, 0.2)` | `0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent), 0 8px 20px -14px rgba(0, 0, 0, 0.2)`          |
+| `shadow-solid`   | `0 0 0 1px #e9ebee`                                                                                 | `0 0 0 1px #272b31`                                                                                          |
+| `shadow-popup`   | `0 20px 60px rgba(10, 20, 30, 0.22)`                                                                | `0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 60px rgba(0, 0, 0, 0.5)`                                         |
+| `backdrop`       | `rgba(12, 18, 24, 0.32)`                                                                            | `rgba(0, 0, 0, 0.55)`                                                                                        |
+| `accent-foreign` | `#4f6791`                                                                                           | `#8fa5c9`                                                                                                    |
+| `surface-rest`   | `rgba(255, 255, 255, 0.58)`                                                                         | `rgba(26, 29, 34, 0.7)`                                                                                      |
+| `shadow-rest`    | `0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent)`                                      | `0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent)`                                               |
+| `surface-on`     | `#fff`                                                                                              | `#2a2f37`                                                                                                    |
+| `text-on`        | `#15181c`                                                                                           | `#f2f4f6`                                                                                                    |
+| `text-soft-on`   | `#5b636d`                                                                                           | `#b0b8c2`                                                                                                    |
+| `control-on`     | `#eef1f4`                                                                                           | `rgba(255, 255, 255, 0.1)`                                                                                   |
+| `track-on`       | `#d5dae0`                                                                                           | `rgba(255, 255, 255, 0.2)`                                                                                   |
+| `shadow-on`      | `0 0 0 1px rgba(20, 32, 44, 0.05), 0 14px 30px -16px rgba(20, 32, 44, 0.35)`                        | `inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 30px -18px #000` |
 
 ### Values of `rooms`
 
-| Token | Value |
-| --- | --- |
-| `icon-rest` | `var(--fh-text-soft)` |
-| `round-on` | `#fff` |
-| `font` | `"Full House Figtree", system-ui, sans-serif` |
-| `weight-title` | `700` |
-| `gap` | `14px` |
-| `radius` | `22px` |
-| `radius-control` | `14px` |
-| `radius-icon` | `50%` |
-| `radius-small` | `50%` |
-| `radius-popup` | `30px` |
-| `size-bar` | `46px` |
-| `size-scale` | `46px` |
-| `radius-bar` | `14px` |
-| `size-dial` | `7px` |
-| `dial-rest` | `var(--fh-track)` |
-| `size-dial-knob` | `27px` |
-| `opacity-dial-ticks` | `1` |
-| `accent` | `var(--fh-text)` |
-| `accent-text` | `var(--fh-text)` |
-| `on-accent` | `var(--fh-surface-solid)` |
-| `fill` | `var(--fh-text)` |
-| `switch-on` | `var(--fh-text)` |
-| `switch-knob` | `var(--fh-surface-solid)` |
-| `icon-on` | `var(--fh-text)` |
-| `shadow-accent` | `none` |
+| Token                | Value                                         |
+| -------------------- | --------------------------------------------- |
+| `icon-rest`          | `var(--fh-text-soft)`                         |
+| `round-on`           | `#fff`                                        |
+| `font`               | `"Full House Figtree", system-ui, sans-serif` |
+| `weight-title`       | `700`                                         |
+| `gap`                | `14px`                                        |
+| `radius`             | `22px`                                        |
+| `radius-control`     | `14px`                                        |
+| `radius-icon`        | `50%`                                         |
+| `radius-small`       | `50%`                                         |
+| `radius-popup`       | `30px`                                        |
+| `size-bar`           | `46px`                                        |
+| `size-scale`         | `46px`                                        |
+| `radius-bar`         | `14px`                                        |
+| `size-dial`          | `7px`                                         |
+| `dial-rest`          | `var(--fh-track)`                             |
+| `size-dial-knob`     | `27px`                                        |
+| `opacity-dial-ticks` | `1`                                           |
+| `accent`             | `var(--fh-text)`                              |
+| `accent-text`        | `var(--fh-text)`                              |
+| `on-accent`          | `var(--fh-surface-solid)`                     |
+| `fill`               | `var(--fh-text)`                              |
+| `switch-on`          | `var(--fh-text)`                              |
+| `switch-knob`        | `var(--fh-surface-solid)`                     |
+| `icon-on`            | `var(--fh-text)`                              |
+| `shadow-accent`      | `none`                                        |
 
-| Token | Light | Dark |
-| --- | --- | --- |
-| `surface` | `#fff` | `#191c20` |
-| `surface-solid` | `#fff` | `#191c20` |
-| `popup` | `#f5f6f8` | `#15181b` |
-| `control` | `#f1f3f5` | `#262a30` |
-| `track` | `#d9dde2` | `#3a4048` |
-| `text` | `#15181c` | `#f2f4f6` |
-| `text-soft` | `#626a74` | `#a0a8b2` |
-| `line` | `#eaecef` | `#23272c` |
-| `tint-white` | `0%` | `45%` |
-| `shadow` | `0 0 0 1px #e9ebee` | `0 0 0 1px #272b31` |
-| `shadow-solid` | `0 0 0 1px #e9ebee` | `0 0 0 1px #272b31` |
-| `shadow-popup` | `0 20px 60px rgba(10, 20, 30, 0.22)` | `0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 60px rgba(0, 0, 0, 0.5)` |
-| `backdrop` | `rgba(12, 18, 24, 0.32)` | `rgba(0, 0, 0, 0.55)` |
-| `accent-foreign` | `#4f6791` | `#8fa5c9` |
-| `surface-rest` | `rgba(255, 255, 255, 0.58)` | `rgba(26, 29, 34, 0.7)` |
-| `shadow-rest` | `0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent)` | `0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent)` |
-| `surface-on` | `#fff` | `#2a2f37` |
-| `text-on` | `#15181c` | `#f2f4f6` |
-| `text-soft-on` | `#5b636d` | `#b0b8c2` |
-| `control-on` | `#eef1f4` | `rgba(255, 255, 255, 0.1)` |
-| `track-on` | `#d5dae0` | `rgba(255, 255, 255, 0.2)` |
-| `shadow-on` | `0 0 0 1px rgba(20, 32, 44, 0.05), 0 14px 30px -16px rgba(20, 32, 44, 0.35)` | `inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 30px -18px #000` |
+| Token            | Light                                                                        | Dark                                                                                                         |
+| ---------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `surface`        | `#fff`                                                                       | `#191c20`                                                                                                    |
+| `surface-solid`  | `#fff`                                                                       | `#191c20`                                                                                                    |
+| `popup`          | `#f5f6f8`                                                                    | `#15181b`                                                                                                    |
+| `control`        | `#f1f3f5`                                                                    | `#262a30`                                                                                                    |
+| `track`          | `#d9dde2`                                                                    | `#3a4048`                                                                                                    |
+| `text`           | `#15181c`                                                                    | `#f2f4f6`                                                                                                    |
+| `text-soft`      | `#626a74`                                                                    | `#a0a8b2`                                                                                                    |
+| `line`           | `#eaecef`                                                                    | `#23272c`                                                                                                    |
+| `tint-white`     | `0%`                                                                         | `45%`                                                                                                        |
+| `shadow`         | `0 0 0 1px #e9ebee`                                                          | `0 0 0 1px #272b31`                                                                                          |
+| `shadow-solid`   | `0 0 0 1px #e9ebee`                                                          | `0 0 0 1px #272b31`                                                                                          |
+| `shadow-popup`   | `0 20px 60px rgba(10, 20, 30, 0.22)`                                         | `0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 60px rgba(0, 0, 0, 0.5)`                                         |
+| `backdrop`       | `rgba(12, 18, 24, 0.32)`                                                     | `rgba(0, 0, 0, 0.55)`                                                                                        |
+| `accent-foreign` | `#4f6791`                                                                    | `#8fa5c9`                                                                                                    |
+| `surface-rest`   | `rgba(255, 255, 255, 0.58)`                                                  | `rgba(26, 29, 34, 0.7)`                                                                                      |
+| `shadow-rest`    | `0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent)`               | `0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent)`                                               |
+| `surface-on`     | `#fff`                                                                       | `#2a2f37`                                                                                                    |
+| `text-on`        | `#15181c`                                                                    | `#f2f4f6`                                                                                                    |
+| `text-soft-on`   | `#5b636d`                                                                    | `#b0b8c2`                                                                                                    |
+| `control-on`     | `#eef1f4`                                                                    | `rgba(255, 255, 255, 0.1)`                                                                                   |
+| `track-on`       | `#d5dae0`                                                                    | `rgba(255, 255, 255, 0.2)`                                                                                   |
+| `shadow-on`      | `0 0 0 1px rgba(20, 32, 44, 0.05), 0 14px 30px -16px rgba(20, 32, 44, 0.35)` | `inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 30px -18px #000` |
 
 ### Values of `sky`
 
-| Token | Value |
-| --- | --- |
-| `icon-rest` | `var(--fh-text-soft)` |
-| `round-on` | `#fff` |
-| `font` | `"Full House Figtree", system-ui, sans-serif` |
-| `weight-title` | `700` |
-| `gap` | `14px` |
-| `radius` | `22px` |
-| `radius-control` | `14px` |
-| `radius-icon` | `50%` |
-| `radius-small` | `50%` |
-| `radius-popup` | `30px` |
-| `size-bar` | `46px` |
-| `size-scale` | `46px` |
-| `radius-bar` | `14px` |
-| `size-dial` | `7px` |
-| `dial-rest` | `var(--fh-track)` |
-| `size-dial-knob` | `27px` |
-| `opacity-dial-ticks` | `1` |
-| `accent` | `var(--fh-text)` |
-| `accent-text` | `var(--fh-text)` |
-| `on-accent` | `var(--fh-surface-solid)` |
-| `fill` | `var(--fh-text)` |
-| `switch-on` | `var(--fh-text)` |
-| `switch-knob` | `var(--fh-surface-solid)` |
-| `icon-on` | `var(--fh-text)` |
-| `shadow-accent` | `none` |
+| Token                | Value                                         |
+| -------------------- | --------------------------------------------- |
+| `icon-rest`          | `var(--fh-text-soft)`                         |
+| `round-on`           | `#fff`                                        |
+| `font`               | `"Full House Figtree", system-ui, sans-serif` |
+| `weight-title`       | `700`                                         |
+| `gap`                | `14px`                                        |
+| `radius`             | `22px`                                        |
+| `radius-control`     | `14px`                                        |
+| `radius-icon`        | `50%`                                         |
+| `radius-small`       | `50%`                                         |
+| `radius-popup`       | `30px`                                        |
+| `size-bar`           | `46px`                                        |
+| `size-scale`         | `46px`                                        |
+| `radius-bar`         | `14px`                                        |
+| `size-dial`          | `7px`                                         |
+| `dial-rest`          | `var(--fh-track)`                             |
+| `size-dial-knob`     | `27px`                                        |
+| `opacity-dial-ticks` | `1`                                           |
+| `accent`             | `var(--fh-text)`                              |
+| `accent-text`        | `var(--fh-text)`                              |
+| `on-accent`          | `var(--fh-surface-solid)`                     |
+| `fill`               | `var(--fh-text)`                              |
+| `switch-on`          | `var(--fh-text)`                              |
+| `switch-knob`        | `var(--fh-surface-solid)`                     |
+| `icon-on`            | `var(--fh-text)`                              |
+| `shadow-accent`      | `none`                                        |
 
-| Token | Light | Dark |
-| --- | --- | --- |
-| `surface` | `rgba(255, 255, 255, 0.4)` | `rgba(255, 255, 255, 0.08)` |
-| `surface-solid` | `#fff` | `#191c20` |
-| `popup` | `#f5f6f8` | `#15181b` |
-| `control` | `color-mix(in srgb, var(--fh-text) 14%, transparent)` | `color-mix(in srgb, var(--fh-text) 14%, transparent)` |
-| `track` | `color-mix(in srgb, var(--fh-text) 28%, transparent)` | `color-mix(in srgb, var(--fh-text) 28%, transparent)` |
-| `text` | `#15181c` | `#fff` |
-| `text-soft` | `color-mix(in srgb, var(--fh-text) 88%, transparent)` | `color-mix(in srgb, var(--fh-text) 88%, transparent)` |
-| `line` | `color-mix(in srgb, var(--fh-text) 14%, transparent)` | `color-mix(in srgb, var(--fh-text) 14%, transparent)` |
-| `tint-white` | `0%` | `45%` |
-| `shadow` | `inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.09)` | `inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.09)` |
-| `shadow-solid` | `0 0 0 1px #e9ebee` | `0 0 0 1px #272b31` |
-| `shadow-popup` | `0 20px 60px rgba(10, 20, 30, 0.22)` | `0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 60px rgba(0, 0, 0, 0.5)` |
-| `backdrop` | `rgba(12, 18, 24, 0.32)` | `rgba(0, 0, 0, 0.55)` |
-| `accent-foreign` | `#4f6791` | `#8fa5c9` |
-| `surface-rest` | `var(--fh-surface)` | `var(--fh-surface)` |
-| `shadow-rest` | `var(--fh-shadow)` | `var(--fh-shadow)` |
-| `surface-on` | `rgba(255, 255, 255, 0.95)` | `rgba(255, 255, 255, 0.21)` |
-| `text-on` | `#15181c` | `#fff` |
-| `text-soft-on` | `#5b636d` | `rgba(255, 255, 255, 0.88)` |
-| `control-on` | `#eef1f4` | `rgba(255, 255, 255, 0.14)` |
-| `track-on` | `#d5dae0` | `rgba(255, 255, 255, 0.25)` |
-| `shadow-on` | `0 16px 34px -14px rgba(0, 0, 0, 0.4)` | `inset 0 1px 0 rgba(255, 255, 255, 0.31), inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 16px 34px -18px #000` |
+| Token            | Light                                                                                | Dark                                                                                                         |
+| ---------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `surface`        | `rgba(255, 255, 255, 0.4)`                                                           | `rgba(255, 255, 255, 0.08)`                                                                                  |
+| `surface-solid`  | `#fff`                                                                               | `#191c20`                                                                                                    |
+| `popup`          | `#f5f6f8`                                                                            | `#15181b`                                                                                                    |
+| `control`        | `color-mix(in srgb, var(--fh-text) 14%, transparent)`                                | `color-mix(in srgb, var(--fh-text) 14%, transparent)`                                                        |
+| `track`          | `color-mix(in srgb, var(--fh-text) 28%, transparent)`                                | `color-mix(in srgb, var(--fh-text) 28%, transparent)`                                                        |
+| `text`           | `#15181c`                                                                            | `#fff`                                                                                                       |
+| `text-soft`      | `color-mix(in srgb, var(--fh-text) 88%, transparent)`                                | `color-mix(in srgb, var(--fh-text) 88%, transparent)`                                                        |
+| `line`           | `color-mix(in srgb, var(--fh-text) 14%, transparent)`                                | `color-mix(in srgb, var(--fh-text) 14%, transparent)`                                                        |
+| `tint-white`     | `0%`                                                                                 | `45%`                                                                                                        |
+| `shadow`         | `inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.09)` | `inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.09)`                         |
+| `shadow-solid`   | `0 0 0 1px #e9ebee`                                                                  | `0 0 0 1px #272b31`                                                                                          |
+| `shadow-popup`   | `0 20px 60px rgba(10, 20, 30, 0.22)`                                                 | `0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 60px rgba(0, 0, 0, 0.5)`                                         |
+| `backdrop`       | `rgba(12, 18, 24, 0.32)`                                                             | `rgba(0, 0, 0, 0.55)`                                                                                        |
+| `accent-foreign` | `#4f6791`                                                                            | `#8fa5c9`                                                                                                    |
+| `surface-rest`   | `var(--fh-surface)`                                                                  | `var(--fh-surface)`                                                                                          |
+| `shadow-rest`    | `var(--fh-shadow)`                                                                   | `var(--fh-shadow)`                                                                                           |
+| `surface-on`     | `rgba(255, 255, 255, 0.95)`                                                          | `rgba(255, 255, 255, 0.21)`                                                                                  |
+| `text-on`        | `#15181c`                                                                            | `#fff`                                                                                                       |
+| `text-soft-on`   | `#5b636d`                                                                            | `rgba(255, 255, 255, 0.88)`                                                                                  |
+| `control-on`     | `#eef1f4`                                                                            | `rgba(255, 255, 255, 0.14)`                                                                                  |
+| `track-on`       | `#d5dae0`                                                                            | `rgba(255, 255, 255, 0.25)`                                                                                  |
+| `shadow-on`      | `0 16px 34px -14px rgba(0, 0, 0, 0.4)`                                               | `inset 0 1px 0 rgba(255, 255, 255, 0.31), inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 16px 34px -18px #000` |
 
 ### Values of `focus`
 
-| Token | Value |
-| --- | --- |
-| `icon-rest` | `var(--fh-text-soft)` |
-| `round-on` | `#fff` |
-| `font` | `"Full House Figtree", system-ui, sans-serif` |
-| `weight-title` | `700` |
-| `gap` | `14px` |
-| `radius` | `22px` |
-| `radius-control` | `14px` |
-| `radius-icon` | `50%` |
-| `radius-small` | `50%` |
-| `radius-popup` | `30px` |
-| `size-bar` | `46px` |
-| `size-scale` | `46px` |
-| `radius-bar` | `14px` |
-| `size-dial` | `7px` |
-| `dial-rest` | `var(--fh-track)` |
-| `size-dial-knob` | `27px` |
-| `opacity-dial-ticks` | `1` |
-| `accent` | `var(--fh-accent-base)` |
-| `on-accent` | `#fff` |
-| `fill` | `var(--fh-accent-base)` |
-| `switch-on` | `var(--fh-accent-base)` |
-| `switch-knob` | `#fff` |
-| `icon-on` | `var(--fh-accent-base)` |
-| `shadow-accent` | `0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)` |
-| `accent-text` | `var(--fh-accent-base)` |
+| Token                | Value                                                                         |
+| -------------------- | ----------------------------------------------------------------------------- |
+| `icon-rest`          | `var(--fh-text-soft)`                                                         |
+| `round-on`           | `#fff`                                                                        |
+| `font`               | `"Full House Figtree", system-ui, sans-serif`                                 |
+| `weight-title`       | `700`                                                                         |
+| `gap`                | `14px`                                                                        |
+| `radius`             | `22px`                                                                        |
+| `radius-control`     | `14px`                                                                        |
+| `radius-icon`        | `50%`                                                                         |
+| `radius-small`       | `50%`                                                                         |
+| `radius-popup`       | `30px`                                                                        |
+| `size-bar`           | `46px`                                                                        |
+| `size-scale`         | `46px`                                                                        |
+| `radius-bar`         | `14px`                                                                        |
+| `size-dial`          | `7px`                                                                         |
+| `dial-rest`          | `var(--fh-track)`                                                             |
+| `size-dial-knob`     | `27px`                                                                        |
+| `opacity-dial-ticks` | `1`                                                                           |
+| `accent`             | `var(--fh-accent-base)`                                                       |
+| `on-accent`          | `#fff`                                                                        |
+| `fill`               | `var(--fh-accent-base)`                                                       |
+| `switch-on`          | `var(--fh-accent-base)`                                                       |
+| `switch-knob`        | `#fff`                                                                        |
+| `icon-on`            | `var(--fh-accent-base)`                                                       |
+| `shadow-accent`      | `0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)` |
+| `accent-text`        | `var(--fh-accent-base)`                                                       |
 
-| Token | Light | Dark |
-| --- | --- | --- |
-| `background` | `#fbfbfc` | `#101215` |
-| `header` | `#fbfbfc` | `#101215` |
-| `surface` | `#fff` | `#191c20` |
-| `surface-solid` | `#fff` | `#191c20` |
-| `popup` | `#f5f6f8` | `#15181b` |
-| `control` | `#f1f3f5` | `#262a30` |
-| `track` | `#d9dde2` | `#3a4048` |
-| `text` | `#15181c` | `#f2f4f6` |
-| `text-soft` | `#626a74` | `#a0a8b2` |
-| `line` | `#eaecef` | `#23272c` |
-| `tint-white` | `0%` | `45%` |
-| `shadow` | `0 0 0 1px #e9ebee` | `0 0 0 1px #272b31` |
-| `shadow-solid` | `0 0 0 1px #e9ebee` | `0 0 0 1px #272b31` |
-| `shadow-popup` | `0 20px 60px rgba(10, 20, 30, 0.22)` | `0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 60px rgba(0, 0, 0, 0.5)` |
-| `backdrop` | `rgba(12, 18, 24, 0.32)` | `rgba(0, 0, 0, 0.55)` |
-| `accent-foreign` | `var(--fh-accent-text)` | `var(--fh-accent-text)` |
-| `surface-rest` | `var(--fh-surface)` | `var(--fh-surface)` |
-| `shadow-rest` | `var(--fh-shadow)` | `var(--fh-shadow)` |
-| `surface-on` | `var(--fh-accent-base)` | `var(--fh-accent-base)` |
-| `text-on` | `#fff` | `#fff` |
-| `text-soft-on` | `rgba(255, 255, 255, 0.86)` | `rgba(255, 255, 255, 0.86)` |
-| `control-on` | `rgba(255, 255, 255, 0.18)` | `rgba(255, 255, 255, 0.18)` |
-| `track-on` | `rgba(255, 255, 255, 0.34)` | `rgba(255, 255, 255, 0.34)` |
-| `shadow-on` | `0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)` | `0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)` |
+| Token            | Light                                                                         | Dark                                                                          |
+| ---------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `background`     | `#fbfbfc`                                                                     | `#101215`                                                                     |
+| `header`         | `#fbfbfc`                                                                     | `#101215`                                                                     |
+| `surface`        | `#fff`                                                                        | `#191c20`                                                                     |
+| `surface-solid`  | `#fff`                                                                        | `#191c20`                                                                     |
+| `popup`          | `#f5f6f8`                                                                     | `#15181b`                                                                     |
+| `control`        | `#f1f3f5`                                                                     | `#262a30`                                                                     |
+| `track`          | `#d9dde2`                                                                     | `#3a4048`                                                                     |
+| `text`           | `#15181c`                                                                     | `#f2f4f6`                                                                     |
+| `text-soft`      | `#626a74`                                                                     | `#a0a8b2`                                                                     |
+| `line`           | `#eaecef`                                                                     | `#23272c`                                                                     |
+| `tint-white`     | `0%`                                                                          | `45%`                                                                         |
+| `shadow`         | `0 0 0 1px #e9ebee`                                                           | `0 0 0 1px #272b31`                                                           |
+| `shadow-solid`   | `0 0 0 1px #e9ebee`                                                           | `0 0 0 1px #272b31`                                                           |
+| `shadow-popup`   | `0 20px 60px rgba(10, 20, 30, 0.22)`                                          | `0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 60px rgba(0, 0, 0, 0.5)`          |
+| `backdrop`       | `rgba(12, 18, 24, 0.32)`                                                      | `rgba(0, 0, 0, 0.55)`                                                         |
+| `accent-foreign` | `var(--fh-accent-text)`                                                       | `var(--fh-accent-text)`                                                       |
+| `surface-rest`   | `var(--fh-surface)`                                                           | `var(--fh-surface)`                                                           |
+| `shadow-rest`    | `var(--fh-shadow)`                                                            | `var(--fh-shadow)`                                                            |
+| `surface-on`     | `var(--fh-accent-base)`                                                       | `var(--fh-accent-base)`                                                       |
+| `text-on`        | `#fff`                                                                        | `#fff`                                                                        |
+| `text-soft-on`   | `rgba(255, 255, 255, 0.86)`                                                   | `rgba(255, 255, 255, 0.86)`                                                   |
+| `control-on`     | `rgba(255, 255, 255, 0.18)`                                                   | `rgba(255, 255, 255, 0.18)`                                                   |
+| `track-on`       | `rgba(255, 255, 255, 0.34)`                                                   | `rgba(255, 255, 255, 0.34)`                                                   |
+| `shadow-on`      | `0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)` | `0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)` |
 
 <!-- /values -->
 
