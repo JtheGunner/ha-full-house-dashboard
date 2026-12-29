@@ -21,7 +21,7 @@ import {
 import { modeOf, styleOf } from "../core/tokens";
 import type { HassEntityState, HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
-import { shownRooms } from "./picker";
+import { anyDevice, shownRooms } from "./picker";
 
 export interface EntityCardConfig extends FullHouseCardConfig {
   entity: string;
@@ -119,7 +119,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
   /** The first light, else the first device; a room without both still has something to show. */
   static getStubConfig(hass: HomeAssistant): object {
     const rooms = shownRooms(hass);
-    const [entity = ""] = [
+    const [entity = anyDevice(hass) ?? ""] = [
       ...rooms.flatMap((room) => [...room.lights, ...room.devices]),
       ...rooms.flatMap(roomGroups).flatMap((group) => group.entities),
     ];

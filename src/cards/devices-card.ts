@@ -5,7 +5,7 @@ import { roomGroups } from "../core/room-groups";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { deviceList, deviceListStyles, type DeviceItem } from "./device-list";
-import { shownRooms } from "./picker";
+import { anyDevice, shownRooms } from "./picker";
 
 export interface DevicesCardConfig extends FullHouseCardConfig {
   entities: DeviceItem[];
@@ -25,7 +25,8 @@ export class DevicesCard extends FullHouseCard<DevicesCardConfig> {
     const lists = room
       ? [room.lights, room.devices, ...roomGroups(room).map((group) => group.entities)]
       : [];
-    const entities = lists.find((list) => list.length > 0) ?? [];
+    const entities =
+      lists.find((list) => list.length > 0) ?? [anyDevice(hass)].filter((id) => id !== undefined);
     return { entities: entities.slice(0, PREVIEWED_DEVICES) };
   }
 

@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import "../../test/mount";
+import { forgetDashboards, shownDashboard } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
 import { register } from "../index";
 
@@ -32,13 +33,28 @@ const stubOf = (card: string, hass: HomeAssistant): Record<string, unknown> =>
 const ours = () => (window.customCards ?? []).filter(({ type }) => type.startsWith("fh-"));
 const entryOf = (card: string) => ours().find(({ type }) => type === `fh-${card}-card`)!;
 
+/** A home whose dashboard has already told its configuration. */
+async function homeOn(strategy: object, hass = home()): Promise<HomeAssistant> {
+  hass.callWS = (async () => ({
+    strategy: { type: "custom:full-house", ...strategy },
+  })) as HomeAssistant["callWS"];
+  shownDashboard(hass);
+  await new Promise((resolve) => setTimeout(resolve));
+  return hass;
+}
+
+beforeEach(() => {
+  window.customCards = undefined;
+  window.customStrategies = undefined;
+  register();
+});
 afterEach(() => {
   document.documentElement.lang = "";
+  forgetDashboards();
 });
 
 describe("card picker", () => {
   it("offers the six cards once, also when the file is loaded again", () => {
-    register();
     register();
     expect(ours().map(({ type }) => type)).toEqual(TYPES);
   });
@@ -46,7 +62,9 @@ describe("card picker", () => {
   it("keeps the entries of others and does not depend on the strategy being new", () => {
     const other = { type: "other-card", name: "Other", description: "", preview: false };
     window.customCards = [other];
+    expect(window.customStrategies).toHaveLength(1);
     register();
+    expect(window.customStrategies).toHaveLength(1);
     expect(window.customCards).toContain(other);
     expect(ours().map(({ type }) => type)).toEqual(TYPES);
   });
@@ -89,6 +107,36 @@ describe("stub configurations", () => {
     const hass = home([{ id: "climate.heating", area: "living" }]);
     expect(stubOf("entity", hass)).toEqual({ entity: "climate.heating" });
     expect(stubOf("devices", hass)).toEqual({ entities: ["climate.heating"] });
+  });
+
+  it("shows the room that leads the dashboard with its settings", async () => {
+    const hass = await homeOn({ rooms: { living: { hide: true } } });
+    expect(stubOf("room", hass)).toEqual({ room: "bath" });
+    expect(stubOf("entity", hass)).toEqual({ entity: "light.bath" });
+    expect(stubOf("devices", hass)).toEqual({ entities: ["light.bath"] });
+  });
+
+  it("follows the order of the rooms in the settings", async () => {
+    expect(stubOf("room", await homeOn({ room_order: ["bath"] }))).toEqual({ room: "bath" });
+  });
+
+  it.each([
+    ["the first light", ["sensor.a", "switch.a", "light.b", "light.a"], "light.b"],
+    ["another device without a light", ["sensor.a", "fan.a", "switch.a"], "fan.a"],
+  ])("shows %s where no device has an area", (_, ids, expected) => {
+    const hass = fixtureHass(
+      {},
+      ids.map((id) => ({ id })),
+    );
+    expect(stubOf("entity", hass)).toEqual({ entity: expected });
+    expect(stubOf("devices", hass)).toEqual({ entities: [expected] });
+    expect(stubOf("room", hass)).toEqual({});
+  });
+
+  it("stays empty in a home without a device that the cards support", () => {
+    const hass = fixtureHass({}, [{ id: "sensor.a" }]);
+    expect(stubOf("entity", hass)).toEqual({ entity: "" });
+    expect(stubOf("devices", hass)).toEqual({ entities: [] });
   });
 
   it("lists the lights of the first room", () => {

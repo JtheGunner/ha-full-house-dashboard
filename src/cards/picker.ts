@@ -1,7 +1,9 @@
-import type { Room } from "../core/home-model";
+import { POPUP_DOMAINS, type Room } from "../core/home-model";
 import { t } from "../core/i18n";
+import { withMainRoom } from "../core/main-room";
+import { shownDashboard } from "../core/shown-dashboard";
+import { domainOf } from "../core/state";
 import type { HomeAssistant } from "../core/types";
-import { withMainRoom } from "../strategy/dashboard";
 import { EMPTY_CONFIG, homeOf } from "./base-card";
 
 /** The navigation card is missing: it only works with the pages that the dashboard builds. */
@@ -41,8 +43,18 @@ export function registerCards(): void {
   }
 }
 
-/** The rooms in the order in which a dashboard without options shows them, for the previews. */
+/** The rooms in the order in which the dashboard shows them, for the previews. */
 export function shownRooms(hass: HomeAssistant): Room[] {
-  const { rooms } = homeOf(hass, EMPTY_CONFIG);
-  return withMainRoom(EMPTY_CONFIG, rooms).map(({ room }) => room);
+  const answer = shownDashboard(hass);
+  const config = (typeof answer === "object" && answer.config) || EMPTY_CONFIG;
+  return withMainRoom(config, homeOf(hass, config).rooms).map(({ room }) => room);
+}
+
+/** A device for the previews of a home whose devices are in no room yet: a light if there is one. */
+export function anyDevice(hass: HomeAssistant): string | undefined {
+  const ids = Object.keys(hass.states);
+  return (
+    ids.find((id) => domainOf(id) === "light") ??
+    ids.find((id) => POPUP_DOMAINS.includes(domainOf(id)))
+  );
 }
