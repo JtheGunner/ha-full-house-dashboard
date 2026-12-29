@@ -158,6 +158,19 @@ describe("watchTasks", () => {
     expect(card.last()).toEqual([["ready", "a"]]);
   });
 
+  it("subscribes once more when a list comes back, and keeps what is known until then", () => {
+    const card = watch([HOME]);
+    connection.last(HOME).pushItems([item("a")]);
+    const away = { ...hass.states[HOME]!, state: "unavailable" };
+    watch([HOME], { ...hass, states: { ...hass.states, [HOME]: away } });
+    expect(connection.of(HOME)).toHaveLength(1);
+    watch([HOME]);
+    expect(connection.of(HOME)).toHaveLength(2);
+    expect(card.last()).toEqual([["ready", "a"]]);
+    connection.last(HOME).pushItems([item("b")]);
+    expect(card.last()).toEqual([["ready", "b"]]);
+  });
+
   it("has failed with an answer that is no list", () => {
     const card = watch([HOME]);
     connection.last(HOME).pushItems(null);

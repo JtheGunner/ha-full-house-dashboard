@@ -134,6 +134,15 @@ describe("fh-today-card", () => {
     check("The calendar cannot be read");
   });
 
+  it("gives an empty part the height of its line, so that a row does not grow", async () => {
+    const element = await card(homeWith(CALENDARS));
+    for (const part of [".when", ".name", ".label"]) {
+      const { lineHeight, minHeight, fontSize } = getComputedStyle(find(element, part));
+      expect(Number(lineHeight), part).toBeGreaterThan(1);
+      expect(minHeight, part).toBe(`calc(${lineHeight} * ${fontSize})`);
+    }
+  });
+
   it("speaks German", async () => {
     const element = await card(homeWith([...CALENDARS, ...LISTS], "de"));
     for (const { push } of connection.subscriptions) push([]);
@@ -194,6 +203,7 @@ describe("fh-today-card", () => {
       await update(element, withState(element.hass!, GARDEN, "unavailable"));
       expect(rows(element)).toEqual(["The tasks cannot be read"]);
       await update(element, withState(element.hass!, GARDEN, "0"));
+      connection.last(GARDEN).pushItems([]);
       connection.last(GARDEN).pushItems(null);
       await element.updateComplete;
       expect(rows(element)).toEqual(["The tasks cannot be read"]);
@@ -576,6 +586,85 @@ describe("fh-today-page-card", () => {
       expect(lines(element)[1]).toBe("[ ] Task a");
     });
 
+    it("returns to what was saved before, although the list has not reported it", async () => {
+      const { element, hass } = await listed(items("a"));
+      const open = slowCalls(hass);
+      boxes(element)[0]!.click();
+      open[0]!.answer();
+      await settle(element);
+      boxes(element)[0]!.click();
+      open[1]!.fail();
+      await settle(element);
+      expect(lines(element)[1]).toBe("[x] Task a | Not saved");
+    });
+
+    it("follows the list again after an undo that failed", async () => {
+      const { element, hass } = await listed(items("a"));
+      const open = slowCalls(hass);
+      const box = boxes(element)[0]!;
+      box.click();
+      box.click();
+      open[0]!.answer();
+      await settle(element);
+      open[1]!.fail();
+      await settle(element);
+      await push(element, [done("a")]);
+      expect(lines(element)[1]).toBe("[x] Task a | Not saved");
+      await push(element, items("a"));
+      expect([lines(element)[1], said(element)]).toEqual(["[ ] Task a", ""]);
+    });
+
+    it("forgets that a tick failed once the item is done elsewhere", async () => {
+      const { element, hass } = await listed(items("a"));
+      const open = slowCalls(hass);
+      boxes(element)[0]!.click();
+      open[0]!.fail();
+      await settle(element);
+      expect(lines(element)[1]).toBe("[ ] Task a | Not saved");
+      await push(element, [done("a")]);
+      expect(lines(element)[1]).toBe("[x] Task a");
+      await push(element, items("a"));
+      expect(lines(element)[1]).toBe("[ ] Task a");
+    });
+
+    describe("when both of two fast presses are saved before the list reports", () => {
+      async function pressedTwice() {
+        const { element } = await listed(items("a"));
+        const box = boxes(element)[0]!;
+        box.click();
+        box.click();
+        await settle(element);
+        expect(lines(element)[1]).toBe("[ ] Task a");
+        return element;
+      }
+
+      it("does not tick the item for a late report of the first", async () => {
+        const element = await pressedTwice();
+        await push(element, [done("a")]);
+        expect(lines(element)[1]).toBe("[ ] Task a");
+        await push(element, items("a"));
+        await push(element, [done("a")]);
+        expect(lines(element)[1]).toBe("[x] Task a");
+      });
+
+      it("follows the list again after a while, also if it had nothing to report", async () => {
+        const element = await pressedTwice();
+        await vi.advanceTimersByTimeAsync(2 * MINUTE);
+        await push(element, [done("a")]);
+        expect(lines(element)[1]).toBe("[x] Task a");
+      });
+    });
+
+    it("stays ticked while a slow list has reported nothing, then its report counts", async () => {
+      const { element } = await listed(items("a"));
+      boxes(element)[0]!.click();
+      await settle(element);
+      await vi.advanceTimersByTimeAsync(10 * MINUTE);
+      expect(lines(element)[1]).toBe("[x] Task a");
+      await push(element, items("a"));
+      expect(lines(element)[1]).toBe("[ ] Task a");
+    });
+
     it("may be answered after the page was left", async () => {
       const { element, hass } = await listed(items("a"));
       const open = slowCalls(hass);
@@ -585,6 +674,38 @@ describe("fh-today-page-card", () => {
       await vi.advanceTimersByTimeAsync(0);
       expect(vi.getTimerCount()).toBe(0);
     });
+  });
+
+  it("subscribes anew when a calendar and a list come back, and keeps what is known", async () => {
+    const element = await page(homeWith([CALENDARS[0]!, LISTS[0]!]));
+    for (const { confirm } of connection.subscriptions) confirm();
+    connection.last(FAMILY).push([film]);
+    connection.last(HOME).pushItems(items("a"));
+    await settle(element);
+    const before = lines(element);
+    const all = element.hass!;
+    const away = withState(withState(all, FAMILY, "unavailable"), HOME, "unavailable");
+    await update(element, away);
+    expect(connection.subscriptions).toHaveLength(2);
+    expect(lines(element).slice(0, 2)).toEqual(before.slice(0, 2));
+    await update(element, all);
+    await settle(element);
+    expect(lines(element)).toEqual(before);
+    for (const id of [FAMILY, HOME]) {
+      expect(connection.of(id)).toHaveLength(2);
+      expect(connection.of(id)[0]!.end).toHaveBeenCalledTimes(1);
+      expect(connection.last(id).end).not.toHaveBeenCalled();
+    }
+    connection.last(FAMILY).push([dentist]);
+    connection.last(HOME).pushItems(items("b", "a"));
+    await element.updateComplete;
+    expect(lines(element)).toEqual([
+      "# Tomorrow",
+      "15:00 | Dentist | Family",
+      "# Household",
+      "[ ] Task a",
+      "[ ] Task b",
+    ]);
   });
 
   it("drops a list that is gone while the page is open", async () => {

@@ -1,3 +1,4 @@
+import { isUnavailable } from "../state";
 import type { HomeAssistant } from "../types";
 
 export type FeedState = "loading" | "ready" | "failed";
@@ -32,7 +33,7 @@ export class Feeds<T> {
 
   /**
    * Tells the listener at once what is known, in the order of `ids`, and again after every change
-   * until the returned function is called.
+   * until the returned function is called. To be called again when an entity comes back, see `follow`.
    */
   watch(
     hass: HomeAssistant,
@@ -44,7 +45,7 @@ export class Feeds<T> {
     this.feedsOf.set(connection, feeds);
     const watched = ids.map((id) => {
       const feed = feeds.get(id) ?? new Feed(this.source, hass, connection, id);
-      feed.hass = hass;
+      feed.follow(hass);
       feeds.set(id, feed);
       return { id, feed };
     });
@@ -75,7 +76,7 @@ class Feed<T> {
   private subscription: Promise<() => Promise<void>> | undefined;
   /** Counts the subscriptions, so that an earlier one is not listened to any more. */
   private turn = 0;
-  /** Whether the connection was lost and the entity has not answered since. */
+  /** Whether the connection or the entity was gone, and the entity has not answered since. */
   private isReturning = false;
   private retry: ReturnType<typeof setTimeout> | undefined;
   private renewal: ReturnType<typeof setTimeout> | undefined;
@@ -83,11 +84,23 @@ class Feed<T> {
   constructor(
     private readonly source: Source<T>,
     /** That of the newest card, for the next subscription. */
-    public hass: HomeAssistant,
+    private hass: HomeAssistant,
     private readonly connection: Connection,
     private readonly id: string,
   ) {
     connection.addEventListener?.("ready", this.onReady);
+    this.start();
+  }
+
+  /**
+   * Takes a newer `hass`. When an integration is loaded again, the subscription stays with an entity
+   * that is gone, and nobody tells. Only its state shows that there is a new one to subscribe to.
+   */
+  follow(hass: HomeAssistant): void {
+    const wasGone = isUnavailable(this.hass.states[this.id]);
+    this.hass = hass;
+    if (!wasGone || isUnavailable(hass.states[this.id])) return;
+    this.isReturning = true;
     this.start();
   }
 
@@ -146,7 +159,7 @@ class Feed<T> {
   private fail(): void {
     clearTimeout(this.retry);
     this.retry = setTimeout(() => this.start(), RETRY_MS);
-    // After a restart the entity may only need a moment, so what is known stays for one more try.
+    // After a restart or a reload the entity may only need a moment, so what is known stays for one more try.
     const mayRecover = this.isReturning && this.known.state === "ready";
     this.isReturning = false;
     if (!mayRecover) this.tell({ state: "failed", entries: [] });

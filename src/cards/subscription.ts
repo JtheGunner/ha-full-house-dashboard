@@ -1,4 +1,5 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
+import { isUnavailable } from "../core/state";
 import type { HomeAssistant } from "../core/types";
 
 /** Tells the listener what is known of the entities until the returned function is called. */
@@ -38,7 +39,9 @@ export class Subscription<T> implements ReactiveController {
     const { hass } = this.host;
     const ids = hass && this.idsOf(hass);
     if (!ids) return;
-    const key = [hass.config?.time_zone, ...ids].join();
+    // Also when an entity comes back, because its subscription has to begin anew then.
+    const states = ids.map((id) => `${id} ${isUnavailable(hass.states[id])}`);
+    const key = [hass.config?.time_zone, ...states].join();
     // Without a connection nobody tells of a change, so what is known is read anew.
     if (key === this.key && hass.connection) return;
     this.key = key;

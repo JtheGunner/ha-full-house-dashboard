@@ -106,8 +106,8 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
 
   protected override watched(hass: HomeAssistant): string[] {
     const { calendars = [], lists = [] } = this.today(hass) ?? {};
-    // With a connection, the calendars tell of their events themselves.
-    return hass.connection ? lists : [...calendars, ...lists];
+    // The calendars tell of their events themselves, but not when they are gone and come back.
+    return [...calendars, ...lists];
   }
 
   protected override render(): TemplateResult | typeof nothing {

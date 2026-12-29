@@ -61,6 +61,7 @@ export class TodayCard extends FullHouseCard<FullHouseCardConfig> {
         list-style: none;
       }
       li {
+        --line: 1.35;
         display: grid;
         grid-template: "when name" "when label" / 92px minmax(0, 1fr);
         column-gap: 12px;
@@ -72,22 +73,23 @@ export class TodayCard extends FullHouseCard<FullHouseCardConfig> {
         border-color: transparent;
       }
       /* One line each and always there, so that every row has the same height. */
-      li > span {
-        min-height: 1.35em;
+      li > :is(.when, .name, .label) {
+        line-height: var(--line);
+        min-height: calc(var(--line) * 1em);
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
       .when {
+        /* As high as the larger name beside it, so that both stand on one line. */
+        --line: 1.5;
         grid-area: when;
         font-size: 14px;
-        line-height: 1.5;
         font-weight: 600;
         color: var(--fh-text-soft);
       }
       .name {
         grid-area: name;
-        line-height: 1.35;
       }
       .label {
         grid-area: label;
@@ -143,8 +145,8 @@ export class TodayCard extends FullHouseCard<FullHouseCardConfig> {
 
   protected override watched(hass: HomeAssistant): string[] {
     const { calendars = [], lists = [] } = this.today(hass) ?? {};
-    // With a connection, the calendars tell of their events themselves.
-    return hass.connection ? lists : [...calendars, ...lists];
+    // The calendars tell of their events themselves, but not when they are gone and come back.
+    return [...calendars, ...lists];
   }
 
   protected override render(): TemplateResult | typeof nothing {

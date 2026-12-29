@@ -292,6 +292,55 @@ describe("a calendar that fails", () => {
   });
 });
 
+describe("a calendar whose integration is loaded again", () => {
+  const without = (state?: string): HomeAssistant => ({
+    ...hass,
+    states: state ? { ...hass.states, [FAMILY]: { ...hass.states[FAMILY]!, state } } : {},
+  });
+
+  it.each([
+    ["unavailable", "unavailable"],
+    ["missing", undefined],
+  ])("is subscribed once more when it was %s, and keeps its events", async (_name, state) => {
+    const [first, second] = [watch(), watch()];
+    const old = connection.last(FAMILY);
+    old.confirm();
+    old.push([dentist]);
+    watch([FAMILY], without(state));
+    watch([FAMILY], without(state));
+    expect(connection.of(FAMILY)).toHaveLength(1);
+    watch();
+    watch();
+    expect(connection.of(FAMILY)).toHaveLength(2);
+    await settle();
+    expect(old.end).toHaveBeenCalledTimes(1);
+    for (const card of [first, second]) expect(card.last()).toEqual(["ready", "Dentist"]);
+    connection.last(FAMILY).push([paper]);
+    for (const card of [first, second]) expect(card.last()).toEqual(["ready", "Paper"]);
+  });
+
+  it("is asked at once when it appears, not only after 30 seconds", async () => {
+    watch([FAMILY], without());
+    connection.last(FAMILY).refuse();
+    await settle();
+    watch();
+    expect(connection.of(FAMILY)).toHaveLength(2);
+    connection.last(FAMILY).push([dentist]);
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    expect(connection.of(FAMILY)).toHaveLength(2);
+  });
+
+  it("keeps its events for one more try when it is not ready yet", async () => {
+    const card = watch();
+    connection.last(FAMILY).push([dentist]);
+    watch([FAMILY], without("unavailable"));
+    watch();
+    connection.last(FAMILY).refuse();
+    await settle();
+    expect(card.last()).toEqual(["ready", "Dentist"]);
+  });
+});
+
 describe("a connection that is lost", () => {
   /** A card with the dentist, whose subscription is confirmed. */
   async function shown() {
