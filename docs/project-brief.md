@@ -47,10 +47,22 @@ It is for the maintainer's own home first and is meant to be offered to others l
 Home Assistant calls `generate(config, hass)` and shows the dashboard configuration it gets back. Selection, order, views, cards, popups and design are entirely up to this project. References: [custom strategies](https://developers.home-assistant.io/docs/frontend/custom-ui/custom-strategy), [custom cards](https://developers.home-assistant.io/docs/frontend/custom-ui/custom-card).
 
 - `window.customStrategies` lists the dashboard under "Community dashboards" (since 2026.5).
-- `getConfigElement` provides a visual editor for the strategy.
+- `getConfigElement` provides the visual editor of the strategy, an official interface. Home Assistant shows it in its own dialog ("Edit dashboard"), hands over the configuration with `setConfig`, takes changes from `config-changed`, saves and offers the YAML code. Its "Cancel" drops changes without asking. When `setConfig` throws, it shows the code. With `noEditor` there would be no dialog at all.
 - There is no native action to open a popup with own content, so the popup is an own element.
-- The frontend's internal components are not a supported interface for custom cards and change almost monthly. Use as few as possible; at present `ha-icon` and `window.loadCardHelpers`; in the popup editor `hui-card-picker`, `hui-card-element-editor`, `ha-form` and `ha-yaml-editor`, each with a fallback; `hui-root`, whose bar and gaps `src/core/page.ts` adapts while the dashboard is shown, and `hui-view-container`, which gets space for the bar at the bottom; `--ha-sidebar-width`, by which the bar finds the middle of the page; plus the names of Home Assistant's colour variables in `src/core/ha-theme.ts`.
+- The frontend's internal components are not a supported interface for custom cards and change almost monthly. Use as few as possible; at present `ha-icon` and `window.loadCardHelpers`; in the popup editor and the settings `hui-card-picker`, `hui-card-element-editor`, `ha-form` and `ha-yaml-editor`, each with a fallback; `hui-root`, whose bar and gaps `src/core/page.ts` adapts while the dashboard is shown, and `hui-view-container`, which gets space for the bar at the bottom; `--ha-sidebar-width`, by which the bar finds the middle of the page; plus the names of Home Assistant's colour variables in `src/core/ha-theme.ts`.
 - The popup is attached inside the shadow root of `<home-assistant>`. Built-in cards find their data only there, and their events reach Home Assistant only from there.
+
+## Settings of the dashboard
+
+"Edit dashboard" in the menu of the dashboard opens them (`src/strategy/settings-editor.ts`; what each change does to the configuration is in `src/core/settings-edit.ts`):
+
+- Title, style and weather
+- Rooms: order, name, icon, colour, hidden or not
+- Hidden devices
+- Own pages: add, sort, remove, title, icon, address and cards. A page made of `sections` keeps its content, which can only be changed in the code
+- Popups: title and icon for a device or a kind, and back to the default. Their content is changed in the popup itself
+
+A change the dashboard could not show is not handed over; the editor says why and keeps what was typed. The style is not previewed, because the dashboard behind the dialog sets it. Pages without a `path` get the one they have had so far as soon as pages are added, sorted or removed, so that every page keeps its address.
 
 ## Popup editor
 
@@ -61,7 +73,7 @@ Home Assistant calls `generate(config, hass)` and shows the dashboard configurat
 - Scope: this device only, or all devices of its kind. A change for the kind also replaces the own content of the device it is made on; other devices with own content keep it, and the editor says how many there are
 - Leaving with unsaved changes asks first, whichever way: "Cancel", close, Escape, back button, a page change or a reload. Browsers allow a page to prevent Escape and Android's back gesture only once in a while, so the popup opens again when it was closed from outside
 - Card code that is not valid blocks saving. The preview of a card cannot be operated
-- Reset to the default. Title and icon from the configuration stay, because the editor does not show them
+- Reset to the default. Title and icon stay; they are in the settings of the dashboard
 
 How saving works (`src/core/dashboard-store.ts`):
 
@@ -88,7 +100,7 @@ These elements are internal and may change with any release. So `src/popup/edito
 2. **Everyday use:** all common device types with their own popups, a simple popup editor in the UI, tested with a real home.
 3. **Extension:** full visual editor, more integrations (presets as in House of Cards), documentation, release.
 
-The maintainer has released stage 2. About 80–90 % of a home should be right without configuration; the rest needs simple settings that survive updates.
+The maintainer has released stage 3. Its first part, the visual editor, exists; the presets and the release follow, each on its own. About 80–90 % of a home should be right without configuration; the rest needs simple settings that survive updates.
 
 ## What exists
 
@@ -102,6 +114,8 @@ Stage 1 is finished and its layout approved by the maintainer. The device popups
 | `src/core/tokens.ts`, `fonts.ts`               | Design values of both styles for light and dark, fonts; explained in [DESIGN.md](../DESIGN.md) |
 | `src/core/page.ts`                             | Home Assistant's bar and card gaps in the look of the dashboard                                |
 | `src/core/locales/`                            | German and English texts                                                                       |
+| `src/strategy/settings-editor.ts`              | The settings of the dashboard, shown by Home Assistant                                         |
+| `src/core/settings-edit.ts`                    | What the settings change in the configuration                                                  |
 | `src/strategy/dashboard.ts`                    | Home view, one subview per room, the user's own pages and the bar on them                      |
 | `src/cards/`                                   | Header, headings, room tile, device card and list, "active now", bar at the bottom             |
 | `src/components/`                              | Slider, switch and temperature ring                                                            |
@@ -131,7 +145,7 @@ Everything is optional.
 ```yaml
 strategy:
   type: custom:full-house
-  title: Home
+  title: Home # at the top of the home view
   style: focus # or air, see DESIGN.md
   weather: weather.home
   room_order: [living_room, kitchen]
@@ -225,4 +239,5 @@ Not checked yet:
 
 Missing:
 
-- [ ] README, CHANGELOG, CI and release workflow
+- [ ] Presets for integrations: which ones, and what they show
+- [ ] README, CHANGELOG, CI and release workflow, licence texts of the fonts and of Lit

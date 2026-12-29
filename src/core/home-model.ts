@@ -31,6 +31,7 @@ export interface Home {
 
 const OPENING_CLASSES = ["window", "door", "garage_door", "opening"];
 const PRESENCE_CLASSES = ["occupancy", "presence", "motion"];
+/** Kinds that appear in a room among its devices, besides switches. */
 const DEVICE_DOMAINS = ["vacuum", "lawn_mower", "fan", "humidifier", "lock", "plant", "camera"];
 /** A switch or contact on a device of these domains is a setting of that device. */
 const LEADING_DOMAINS = [
@@ -48,6 +49,17 @@ const LEADING_DOMAINS = [
 /** Raw readings that presence sensors offer next to their result. */
 const RAW_PRESENCE = /module|target|_pin|moving|still|zone/;
 const LOW_BATTERY = 20;
+
+/** The kinds of devices that appear in rooms and therefore have a popup. */
+export const POPUP_DOMAINS = [
+  "light",
+  "climate",
+  "cover",
+  "media_player",
+  ...DEVICE_DOMAINS,
+  "switch",
+  "binary_sensor",
+];
 
 const domainOf = (entityId: string): string => entityId.split(".")[0] ?? "";
 

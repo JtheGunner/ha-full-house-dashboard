@@ -74,3 +74,49 @@ export const editorStyles = css`
     outline-offset: 2px;
   }
 `;
+
+/** Rows that can be sorted by a handle, see `SortController`. */
+export const listStyles = css`
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  li {
+    padding: 6px;
+    border-radius: var(--fh-radius);
+    background: var(--fh-surface);
+    box-shadow: var(--fh-shadow);
+  }
+  li.dragged {
+    box-shadow: var(--fh-shadow-popup);
+  }
+  li .row {
+    flex-wrap: nowrap;
+  }
+  .grow {
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .hidden .grow {
+    font-weight: 400;
+    color: var(--fh-text-soft);
+  }
+  .handle {
+    cursor: grab;
+    touch-action: none;
+  }
+  li button {
+    background: none;
+  }
+  .announcement {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+`;

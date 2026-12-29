@@ -454,6 +454,17 @@ describe("fh-cards-editor", () => {
       expect(reports.slice(2)).toEqual([false, false]);
     });
 
+    it("takes readable code without a proper type for no card", async () => {
+      const { element, changes } = await cards([{ type: "gauge" }]);
+      await vi.waitFor(() => find(element, "hui-card-element-editor"));
+      find(element, "hui-card-element-editor").dispatchEvent(
+        new CustomEvent("config-changed", { detail: { config: { type: [] } } }),
+      );
+      await element.updateComplete;
+      expect(changes).toEqual([[{ type: "gauge" }]]);
+      expect(find<HTMLButtonElement>(element, "button.code").disabled).toBe(true);
+    });
+
     it("picks, changes, adds and removes cards", async () => {
       const { element, changes } = await cards([]);
       const send = async (tag: string, detail: object): Promise<void> => {

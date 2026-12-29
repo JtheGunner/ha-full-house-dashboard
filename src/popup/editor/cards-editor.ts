@@ -140,7 +140,7 @@ export class CardsEditor extends LitElement {
         @config-changed=${(event: CardEvent) => {
           event.stopPropagation();
           const { config, error } = event.detail;
-          if (config && !error) change(config);
+          if (isCard(config) && !error) change(config);
           else this.reportInvalid();
         }}
       ></hui-card-element-editor>

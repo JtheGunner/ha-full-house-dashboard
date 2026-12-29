@@ -18,6 +18,7 @@ import { PopupEditor } from "./popup/editor/popup-editor";
 import { SectionEditor } from "./popup/editor/section-editor";
 import { FullHousePopup } from "./popup/popup";
 import { FullHouseStrategy } from "./strategy/dashboard";
+import { SettingsEditor } from "./strategy/settings-editor";
 
 interface CustomStrategy {
   type: string;
@@ -41,6 +42,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-popup-editor": PopupEditor,
   "fh-section-editor": SectionEditor,
   "fh-cards-editor": CardsEditor,
+  "fh-settings-editor": SettingsEditor,
   "fh-embedded-card": EmbeddedCard,
   "fh-popup": FullHousePopup,
   "fh-entity-card": EntityCard,

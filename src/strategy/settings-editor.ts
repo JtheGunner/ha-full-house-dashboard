@@ -1,0 +1,653 @@
+import { css, html, LitElement, nothing, unsafeCSS, type TemplateResult } from "lit";
+import { repeat } from "lit/directives/repeat.js";
+import {
+  entityIdOf,
+  validateConfig,
+  viewPath,
+  type FullHouseConfig,
+  type ViewConfig,
+} from "../core/config";
+import { HA_THEME_CSS } from "../core/ha-theme";
+import { POPUP_DOMAINS } from "../core/home-model";
+import { t, type LocaleKey } from "../core/i18n";
+import { friendlyName } from "../core/names";
+import { moveItem, type EditScope } from "../core/popup-edit";
+import {
+  addPage,
+  changePage,
+  changePages,
+  changePopup,
+  changeRoom,
+  changeSettings,
+  hideEntities,
+  orderRooms,
+  popupEntries,
+  removePopup,
+  roomEntries,
+  withoutEmptyPopups,
+  type RoomEntry,
+} from "../core/settings-edit";
+import { applyLook, STYLE_NAMES, styleOf } from "../core/tokens";
+import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
+import { editorStyles, listStyles } from "../popup/editor/editor-styles";
+import { loadEditorElements } from "../popup/editor/ha-elements";
+import { SortController } from "../popup/editor/sort-controller";
+
+interface Field {
+  name: string;
+  label: LocaleKey;
+  selector: object;
+}
+
+type Values = Record<string, unknown>;
+type CardsChanged = CustomEvent<{ cards: LovelaceCardConfig[]; isValid: boolean }>;
+
+/**
+ * What was typed. The field gets it back at once, so a space at the end has to stay: the next word
+ * may follow. Only spaces are nothing.
+ */
+const text = (value: unknown): string =>
+  typeof value === "string" && value.trim() !== "" ? value : "";
+
+const PARSERS: Record<string, (value: unknown) => unknown> = {
+  title: text,
+  name: text,
+  icon: text,
+  path: (value) => text(value).trim(),
+  weather: text,
+  color: (value) => fromRgb(value),
+};
+
+/** The changed fields of a form as they are stored. */
+const stored = (changed: Values): Values =>
+  Object.fromEntries(
+    Object.entries(changed).map(([name, value]) => [name, PARSERS[name]?.(value) ?? value]),
+  );
+
+/** "90, 160, 110" as the list that Home Assistant's colour field uses, and back. */
+const toRgb = (color: string | undefined): number[] | undefined => color?.split(",").map(Number);
+const fromRgb = (value: unknown): string | undefined =>
+  Array.isArray(value) ? value.join(", ") : undefined;
+
+/**
+ * The settings of the whole dashboard. Home Assistant shows them in its own dialog, which also
+ * saves and offers the code.
+ */
+export class SettingsEditor extends LitElement {
+  static override properties = {
+    hass: { attribute: false },
+    config: { state: true },
+    opened: { state: true },
+    hasForm: { state: true },
+    message: { state: true },
+    announcement: { state: true },
+  };
+
+  static override styles = [
+    editorStyles,
+    listStyles,
+    css`
+      :host {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+        color: var(--fh-text);
+        font-family: var(--fh-font);
+        ${unsafeCSS(HA_THEME_CSS)}
+      }
+      details {
+        border-radius: var(--fh-radius);
+        background: var(--fh-popup);
+      }
+      summary {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 52px;
+        padding: 0 16px;
+        border-radius: var(--fh-radius);
+        font-size: 17px;
+        font-weight: 600;
+        cursor: pointer;
+        list-style: none;
+        --mdc-icon-size: 22px;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      summary .arrow {
+        margin-inline-start: auto;
+        transition: transform 0.2s;
+      }
+      details[open] .arrow {
+        transform: rotate(180deg);
+      }
+      .content,
+      .form {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+      }
+      .content {
+        padding: 4px 12px 16px;
+      }
+      .form {
+        padding: 12px 8px 8px;
+      }
+      li ha-icon.room {
+        flex: none;
+        color: var(--fh-text-soft);
+        --mdc-icon-size: 22px;
+      }
+      li.plain .row {
+        padding-inline-start: 10px;
+      }
+      .kind {
+        display: block;
+        font-size: 14px;
+        font-weight: 400;
+        color: var(--fh-text-soft);
+      }
+      .problem {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        margin: 0;
+        padding: 12px 16px;
+        font-size: 14px;
+        line-height: 1.5;
+        border-radius: var(--fh-radius-control);
+        background: color-mix(in srgb, rgb(var(--fh-red)) 14%, var(--fh-surface-solid));
+      }
+      @media (prefers-reduced-motion: reduce) {
+        summary .arrow {
+          transition: none;
+        }
+      }
+    `,
+  ];
+
+  declare hass: HomeAssistant | undefined;
+  /** What is on screen; it may contain something that cannot be saved yet. */
+  declare config: FullHouseConfig | undefined;
+  /** The row whose details are shown, such as "rooms/kitchen". */
+  declare opened: string | undefined;
+  /** Whether Home Assistant's form is there; unknown while it loads. */
+  declare hasForm: boolean | undefined;
+  /** Why the latest change does not count yet. */
+  declare message: string;
+  declare announcement: string;
+
+  /** What Home Assistant has, as text; it hands every change back. */
+  private known = "";
+  private isCodeInvalid = false;
+  /** One per page; neither place nor address stays the same while a page is changed. */
+  private pageKeys: number[] = [];
+  private lastPageKey = 0;
+  private readonly sort = new SortController(this, (list, from, to) =>
+    list === "rooms" ? this.moveRoom(from, to) : this.movePage(from, to),
+  );
+
+  constructor() {
+    super();
+    this.message = "";
+    this.announcement = "";
+  }
+
+  /** Throws for a configuration that is not valid; Home Assistant then shows its code. */
+  setConfig(config: FullHouseConfig): void {
+    validateConfig(config, this.hass);
+    const known = JSON.stringify(config);
+    if (known === this.known) return;
+    this.known = known;
+    this.config = config;
+    this.pageKeys = (config.views ?? []).map(() => this.newPageKey());
+    this.opened = undefined;
+    this.message = "";
+    this.isCodeInvalid = false;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    void loadEditorElements().then(({ form }) => (this.hasForm = form));
+  }
+
+  protected override willUpdate(): void {
+    // The dashboard behind the dialog sets the look; only one that shows an error does not.
+    if (this.hass && this.config && !document.documentElement.dataset.fhStyle)
+      applyLook(this.hass, this.config);
+  }
+
+  protected override render(): TemplateResult | typeof nothing {
+    const { hass, config } = this;
+    if (!hass || !config) return nothing;
+    if (this.hasForm === undefined) return html`<p class="note">${t(hass, "loading")}</p>`;
+    if (!this.hasForm) return html`<p class="note">${t(hass, "no_form")}</p>`;
+    return html`${this.message ? html`<p class="problem" role="alert">${this.message}</p>` : nothing}
+      ${this.group("general", "mdi:tune-variant", this.general(hass, config), true)}
+      ${this.group("rooms", "mdi:floor-plan", this.rooms(hass, config))}
+      ${this.group("hidden_devices", "mdi:eye-off-outline", this.hiddenDevices(hass, config))}
+      ${this.group("pages", "mdi:file-document-multiple-outline", this.pages(hass, config))}
+      ${this.group("popups", "mdi:card-text-outline", this.popups(hass, config))}
+      <div class="announcement" aria-live="polite">${this.announcement}</div>`;
+  }
+
+  private group(
+    title: LocaleKey,
+    icon: string,
+    content: TemplateResult,
+    isOpen = false,
+  ): TemplateResult {
+    return html`<details data-group=${title} ?open=${isOpen}>
+      <summary>
+        <ha-icon .icon=${icon}></ha-icon>${t(this.hass!, title)}
+        <ha-icon class="arrow" icon="mdi:chevron-down"></ha-icon>
+      </summary>
+      <div class="content">${content}</div>
+    </details>`;
+  }
+
+  private general(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
+    const styles = STYLE_NAMES.map((value) => ({ value, label: t(hass, `style_${value}`) }));
+    return this.form(
+      [
+        { name: "title", label: "title", selector: { text: {} } },
+        {
+          name: "style",
+          label: "style",
+          selector: { select: { mode: "dropdown", options: styles } },
+        },
+        {
+          name: "weather",
+          label: "weather",
+          selector: { entity: { filter: { domain: "weather" } } },
+        },
+      ],
+      { title: config.title, style: styleOf(config), weather: config.weather },
+      (changed) => {
+        // The default is not worth an entry.
+        const isDefault = changed.style === styleOf({});
+        this.change(
+          changeSettings(config, { ...stored(changed), ...(isDefault && { style: undefined }) }),
+        );
+      },
+    );
+  }
+
+  private rooms(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
+    const rooms = roomEntries(hass, config);
+    return html`<p class="note">${t(hass, rooms.length > 0 ? "rooms_note" : "no_rooms")}</p>
+      <ul data-list="rooms" @keydown=${this.sort.onKey}>
+        ${repeat(
+          rooms,
+          ({ id }) => id,
+          (room) => this.room(hass, config, room),
+        )}
+      </ul>
+      ${
+        config.room_order
+          ? html`<button
+              class="reset-order"
+              @click=${() => this.change(changeSettings(config, { room_order: undefined }))}
+            >
+              <ha-icon icon="mdi:sort-alphabetical-ascending"></ha-icon>${t(hass, "sort_by_name")}
+            </button>`
+          : nothing
+      }`;
+  }
+
+  private room(hass: HomeAssistant, config: FullHouseConfig, room: RoomEntry): TemplateResult {
+    const own = config.rooms?.[room.id];
+    const values = { name: own?.name, icon: own?.icon, color: toRgb(room.color) };
+    return this.row({
+      list: "rooms",
+      key: room.id,
+      label: room.name,
+      isHidden: room.isHidden,
+      isSortable: true,
+      head: html`<ha-icon class="room" .icon=${room.icon}></ha-icon>`,
+      tools: this.tool(
+        room.isHidden ? "mdi:eye-off-outline" : "mdi:eye-outline",
+        room.isHidden ? "show" : "hide",
+        room.name,
+        () => this.change(changeRoom(config, room.id, { hide: !room.isHidden })),
+      ),
+      details: () =>
+        html`${this.form(
+          [
+            { name: "name", label: "name", selector: { text: {} } },
+            { name: "icon", label: "icon", selector: { icon: {} } },
+            { name: "color", label: "room_color", selector: { color_rgb: {} } },
+          ],
+          values,
+          (changed) => this.change(changeRoom(config, room.id, stored(changed))),
+        )}
+        ${
+          own?.color
+            ? html`<button
+                class="reset-color"
+                @click=${() => this.change(changeRoom(config, room.id, { color: undefined }))}
+              >
+                ${t(hass, "automatic_color")}
+              </button>`
+            : nothing
+        }`,
+    });
+  }
+
+  private hiddenDevices(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
+    return html`<p class="note">${t(hass, "hidden_note")}</p>
+      ${this.form(
+        [{ name: "hide", label: "entities", selector: { entity: { multiple: true } } }],
+        { hide: (config.hide ?? []).map(entityIdOf) },
+        ({ hide }) => this.change(hideEntities(config, Array.isArray(hide) ? hide : [])),
+      )}`;
+  }
+
+  private pages(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
+    const views = config.views ?? [];
+    return html`<p class="note">${t(hass, "pages_note")}</p>
+      <ul data-list="pages" @keydown=${this.sort.onKey}>
+        ${repeat(
+          views,
+          (_, index) => this.pageKeys[index],
+          (view, index) => this.page(hass, config, view, index),
+        )}
+      </ul>
+      <button class="add-page" @click=${this.addPage}>
+        <ha-icon icon="mdi:plus"></ha-icon>${t(hass, "add_page")}
+      </button>`;
+  }
+
+  private page(
+    hass: HomeAssistant,
+    config: FullHouseConfig,
+    view: ViewConfig,
+    index: number,
+  ): TemplateResult {
+    const key = String(this.pageKeys[index]);
+    return this.row({
+      list: "pages",
+      key,
+      label: text(view.title) || t(hass, "new_page"),
+      isSortable: true,
+      head: view.icon ? html`<ha-icon class="room" .icon=${view.icon}></ha-icon>` : nothing,
+      tools: this.tool("mdi:delete-outline", "remove", view.title, () =>
+        this.removePage(config, index),
+      ),
+      details: () =>
+        html`${this.form(
+          [
+            { name: "title", label: "title", selector: { text: {} } },
+            { name: "icon", label: "icon", selector: { icon: {} } },
+            { name: "path", label: "path", selector: { text: {} } },
+          ],
+          { title: view.title, icon: view.icon, path: viewPath(view, index) },
+          (changed) => this.change(changePage(config, index, stored(changed))),
+        )}
+        ${
+          view.sections
+            ? html`<p class="note">${t(hass, "sections_note")}</p>`
+            : html`<fh-cards-editor
+                .hass=${hass}
+                .cards=${view.cards ?? []}
+                @fh-cards-changed=${(event: CardsChanged) => {
+                  this.isCodeInvalid = !event.detail.isValid;
+                  this.change(changePage(this.config!, index, { cards: event.detail.cards }));
+                }}
+              ></fh-cards-editor>`
+        }`,
+    });
+  }
+
+  private popups(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
+    const kinds = POPUP_DOMAINS.filter((kind) => !(kind in (config.popups?.domains ?? {}))).map(
+      (value) => ({ value, label: this.kind(hass, value) }),
+    );
+    const add = (scope: EditScope, id: string): void => {
+      if (!id || !this.open(`popups/${scope}/${id}`)) return;
+      this.change(changePopup(config, scope, id, {}));
+    };
+    return html`<p class="note">${t(hass, "popups_note")}</p>
+      <ul data-list="popups">
+        ${repeat(
+          popupEntries(config.popups),
+          ({ scope, id }) => `${scope}/${id}`,
+          ({ scope, id, popup }) =>
+            this.row({
+              list: "popups",
+              key: `${scope}/${id}`,
+              label: scope === "domains" ? this.kind(hass, id) : friendlyName(hass.states[id], id),
+              note: t(hass, scope === "domains" ? "all_of_kind" : "only_this_device"),
+              tools: this.tool(
+                "mdi:delete-outline",
+                "reset",
+                scope === "domains" ? this.kind(hass, id) : friendlyName(hass.states[id], id),
+                () => this.change(removePopup(config, scope, id)),
+              ),
+              details: () =>
+                html`${this.form(
+                  [
+                    { name: "title", label: "title", selector: { text: {} } },
+                    { name: "icon", label: "icon", selector: { icon: {} } },
+                  ],
+                  { title: popup.title, icon: popup.icon },
+                  (changed) => this.change(changePopup(config, scope, id, stored(changed))),
+                )}
+                ${
+                  popup.sections || popup.add
+                    ? html`<button
+                        class="reset-content"
+                        @click=${() =>
+                          this.change(
+                            changePopup(config, scope, id, { sections: undefined, add: undefined }),
+                          )}
+                      >
+                        <ha-icon icon="mdi:restore"></ha-icon>${t(hass, "reset_content")}
+                      </button>`
+                    : nothing
+                }`,
+            }),
+        )}
+      </ul>
+      ${this.form(
+        [
+          { name: "entity", label: "add_popup_device", selector: { entity: {} } },
+          {
+            name: "kind",
+            label: "add_popup_kind",
+            selector: { select: { mode: "dropdown", options: kinds } },
+          },
+        ],
+        {},
+        ({ entity, kind }) => (entity ? add("entities", text(entity)) : add("domains", text(kind))),
+      )}`;
+  }
+
+  private row({
+    list,
+    key,
+    label,
+    note,
+    isHidden = false,
+    isSortable = false,
+    head = nothing,
+    tools,
+    details,
+  }: {
+    list: string;
+    key: string;
+    label: string;
+    note?: string;
+    isHidden?: boolean;
+    isSortable?: boolean;
+    head?: TemplateResult | typeof nothing;
+    tools: TemplateResult;
+    details: () => TemplateResult;
+  }): TemplateResult {
+    const id = `${list}/${key}`;
+    const isOpen = this.opened === id;
+    const classes = [
+      isHidden && "hidden",
+      !isSortable && "plain",
+      this.sort.isDragged(list, key) && "dragged",
+    ];
+    return html`<li data-key=${key} class=${classes.filter(Boolean).join(" ")}>
+      <div class="row">
+        ${
+          isSortable
+            ? html`<button
+                class="icon handle"
+                aria-label="${t(this.hass!, "move")}: ${label}"
+                title=${t(this.hass!, "move")}
+                @pointerdown=${this.sort.start}
+              >
+                <ha-icon icon="mdi:drag-horizontal-variant"></ha-icon>
+              </button>`
+            : nothing
+        }
+        ${head}
+        <span class="grow"
+          >${label}${note ? html`<span class="kind">${note}</span>` : nothing}</span
+        >
+        ${tools}
+        ${this.tool(
+          isOpen ? "mdi:chevron-up" : "mdi:pencil-outline",
+          "edit",
+          label,
+          () => this.open(isOpen ? undefined : id),
+          isOpen,
+        )}
+      </div>
+      ${isOpen ? html`<div class="form">${details()}</div>` : nothing}
+    </li>`;
+  }
+
+  private tool(
+    icon: string,
+    action: LocaleKey,
+    label: string,
+    run: () => void,
+    isExpanded?: boolean,
+  ): TemplateResult {
+    return html`<button
+      class="icon"
+      aria-label="${t(this.hass!, action)}: ${label}"
+      title=${t(this.hass!, action)}
+      aria-expanded=${isExpanded ?? nothing}
+      @click=${run}
+    >
+      <ha-icon .icon=${icon}></ha-icon>
+    </button>`;
+  }
+
+  /**
+   * Home Assistant's own fields; they bring the pickers for entities, icons and colours. Only the
+   * fields that differ are handed on: the others may show what is automatic.
+   */
+  private form(fields: Field[], data: Values, change: (values: Values) => void): TemplateResult {
+    const labels = Object.fromEntries(fields.map(({ name, label }) => [name, label]));
+    return html`<ha-form
+      .hass=${this.hass}
+      .data=${data}
+      .schema=${fields.map(({ name, selector }) => ({ name, selector }))}
+      .computeLabel=${({ name }: { name: string }) => t(this.hass!, labels[name]!)}
+      @value-changed=${(event: CustomEvent<{ value: Values }>) => {
+        event.stopPropagation();
+        const { value } = event.detail;
+        const changed = fields
+          .map(({ name }) => name)
+          .filter((name) => JSON.stringify(value[name]) !== JSON.stringify(data[name]));
+        if (changed.length > 0)
+          change(Object.fromEntries(changed.map((name) => [name, value[name]])));
+      }}
+    ></ha-form>`;
+  }
+
+  private kind(hass: HomeAssistant, domain: string): string {
+    return hass.localize?.(`component.${domain}.entity_component._.name`) || domain;
+  }
+
+  private moveRoom(from: number, to: number): void {
+    const { hass, config } = this;
+    if (!hass || !config) return;
+    const rooms = moveItem(roomEntries(hass, config), from, to);
+    this.announce(rooms[to]!.name, to, rooms.length);
+    this.change(
+      orderRooms(
+        config,
+        rooms.map(({ id }) => id),
+      ),
+    );
+  }
+
+  private movePage(from: number, to: number): void {
+    const { config } = this;
+    if (!config) return;
+    this.announce(config.views![from]!.title, to, config.views!.length);
+    this.pageKeys = moveItem(this.pageKeys, from, to);
+    this.change(changePages(config, (views) => moveItem(views, from, to)));
+  }
+
+  private removePage(config: FullHouseConfig, index: number): void {
+    // Whatever is wrong with the code of this page goes with it.
+    if (this.opened === `pages/${this.pageKeys[index]}`) {
+      this.isCodeInvalid = false;
+      this.opened = undefined;
+    }
+    this.pageKeys = this.pageKeys.filter((_, other) => other !== index);
+    this.change(changePages(config, (views) => views.filter((_, other) => other !== index)));
+  }
+
+  private readonly addPage = (): void => {
+    const { hass, config } = this;
+    if (!hass || !config) return;
+    const key = this.newPageKey();
+    if (!this.open(`pages/${key}`)) return;
+    this.pageKeys = [...this.pageKeys, key];
+    this.change(addPage(config, t(hass, "new_page")));
+  };
+
+  private newPageKey(): number {
+    this.lastPageKey += 1;
+    return this.lastPageKey;
+  }
+
+  private announce(label: string, place: number, count: number): void {
+    this.announcement = `${label}: ${place + 1} / ${count}`;
+  }
+
+  /** Opens another row, unless code would be lost that is not valid yet. */
+  private open(row: string | undefined): boolean {
+    if (this.isCodeInvalid) return false;
+    this.opened = row;
+    return true;
+  }
+
+  /** Hands a change to Home Assistant, but only one that the dashboard can show. */
+  private change(config: FullHouseConfig): void {
+    const { hass } = this;
+    if (!hass) return;
+    this.config = config;
+    const next = withoutEmptyPopups(config);
+    try {
+      if (this.isCodeInvalid) throw new Error(t(hass, "code_invalid"));
+      validateConfig(next, hass);
+    } catch (error) {
+      const details = error instanceof Error ? error.message : String(error);
+      this.message = `${t(hass, "not_applied")} ${details.replace(/^Full House Dashboard: /, "")}`;
+      return;
+    }
+    this.message = "";
+    const known = JSON.stringify(next);
+    if (known === this.known) return;
+    this.known = known;
+    this.dispatchEvent(
+      new CustomEvent("config-changed", {
+        detail: { config: next },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+  }
+}
