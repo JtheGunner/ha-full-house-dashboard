@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { version } from "../package.json";
@@ -33,5 +34,18 @@ describe("the notes of a release", () => {
 
   it("exist for the version in package.json", () => {
     expect(releaseNotes(readFileSync("CHANGELOG.md", "utf8"), version)).not.toBe("");
+  });
+
+  it("are printed the way the release workflow asks for them", () => {
+    const run = (tag: string) =>
+      spawnSync("node", ["scripts/release-notes.ts", tag], { encoding: "utf8" });
+    const known = run(`v${version}`);
+    expect(known.status).toBe(0);
+    expect(known.stdout.trim()).toBe(
+      releaseNotes(readFileSync("CHANGELOG.md", "utf8"), `v${version}`),
+    );
+    const unknown = run("v999.0.0");
+    expect(unknown.status).not.toBe(0);
+    expect(unknown.stdout).toBe("");
   });
 });

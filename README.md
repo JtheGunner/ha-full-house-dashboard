@@ -35,6 +35,8 @@ Add the dashboard and it is ready: a home view, a view for every room, and a pop
 <img src="docs/images/popup-heating.png" alt="Popup of a thermostat" width="24%">
 <img src="docs/images/room.png" alt="View of a room in dark" width="24%">
 <img src="docs/images/popup-vacuum.png" alt="Popup of a robot vacuum in dark" width="24%">
+<br>
+<sub>An invented home. The history of the thermostat is hidden here, one of the things you can change.</sub>
 </div>
 
 ---
