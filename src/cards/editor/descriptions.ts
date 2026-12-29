@@ -79,6 +79,14 @@ const deviceList = (
   },
 });
 
+/** The field of a list shows entries only, so a plain id becomes one. */
+const listToForm = (config: Values, name: string): Values => {
+  const list = config[name];
+  if (!Array.isArray(list)) return config;
+  const entries = list.map((item: unknown) => (typeof item === "string" ? { entity: item } : item));
+  return { ...config, [name]: entries };
+};
+
 /**
  * Home Assistant's colour field works with a list and cannot be emptied. Without a colour it would
  * be black, so it shows the automatic one.
@@ -168,7 +176,10 @@ const room: CardDescription = {
     },
   ],
   toForm: (_hass, config, home) =>
-    colorToForm(config, home.rooms.find(({ id }) => id === config.room)?.color),
+    colorToForm(
+      listToForm(config, "buttons"),
+      home.rooms.find(({ id }) => id === config.room)?.color,
+    ),
   fromForm: (hass, changed, config) => {
     const withValue = withoutLostAttribute(hass, colorFromForm(changed), config, "value");
     return withoutLostAttribute(hass, withValue, config, "subtitle");
@@ -218,14 +229,7 @@ const devices: CardDescription = {
     },
     flag("full_name", "full_name", "full_name_note"),
   ],
-  toForm: (_hass, config) => {
-    const { entities } = config;
-    if (!Array.isArray(entities)) return config;
-    const entries = entities.map((entry: unknown) =>
-      typeof entry === "string" ? { entity: entry } : entry,
-    );
-    return { ...config, entities: entries };
-  },
+  toForm: (_hass, config) => listToForm(config, "entities"),
   fromForm: (_hass, changed) => {
     if (!("entities" in changed)) return changed;
     const entries = Array.isArray(changed.entities) ? cleanEntries(changed.entities) : [];

@@ -7,6 +7,7 @@ const RULES: Record<string, OptionKind | { listOf: readonly string[] }> = {
   hide_value: "flag",
   value_entity: "entity",
   entities: "entities",
+  devices: "devices",
   color: "color",
   areas: "areas",
   tap_action: "action",
@@ -30,6 +31,9 @@ describe("checkOptions", () => {
     { entities: ["light.a", { entity: "light.b", name: "B", icon: "mdi:x" }] },
     { areas: ["living"], tap_action: { action: "none" }, hide_chips: ["lights"] },
     { buttons: [{ entity: "scene.a", icon: "mdi:x", tap_action: { action: "toggle" } }] },
+    { buttons: ["light.kitchen", { entity: "scene.a" }] },
+    { buttons: [{ entity: "scene.a", icon: null, tap_action: null }] },
+    { devices: ["light.a", { entity: "light.b", name: null, icon: null }] },
     { grid_options: { columns: 6 } },
   ])("accepts %j", (config) => {
     expect(check(config)).not.toThrow();
@@ -47,6 +51,9 @@ describe("checkOptions", () => {
     ["areas", "living", "needs a list of area ids"],
     ["tap_action", "toggle", "needs an action such as action: toggle"],
     ["buttons", "light.lamp", "needs a list of entries with an entity"],
+    ["buttons", ["lamp"], "needs a list of entries with an entity"],
+    ["buttons", [null], "needs a list of entries with an entity"],
+    ["devices", [{ entity: "light.a", name: 1 }], "needs a list of entities such as light.kitchen"],
     ["buttons", [{ icon: "mdi:x" }], "needs a list of entries with an entity"],
     ["buttons", [{ entity: "light.a", icon: 1 }], "needs a list of entries with an entity"],
     [

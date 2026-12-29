@@ -313,6 +313,19 @@ describe("the editor of the room card", () => {
   });
 });
 
+describe("plain ids among the buttons", () => {
+  it("are shown as entries and kept", async () => {
+    const element = await editor("room", { room: "bath", buttons: ["light.a", "light.b"] });
+    const entries = [{ entity: "light.a" }, { entity: "light.b" }];
+    expect(form(element).data.buttons).toEqual(entries);
+    expect(buttons(element)).toEqual([AUTOMATIC]);
+    await fill(element, { name: "Spa" });
+    expect(saved.at(-1)!.buttons).toEqual(["light.a", "light.b"]);
+    await fill(element, { buttons: [...entries, { entity: "light.c", icon: "mdi:lamp" }] });
+    expect(saved.at(-1)!.buttons).toEqual([...entries, { entity: "light.c", icon: "mdi:lamp" }]);
+  });
+});
+
 describe("the editor of the devices card", () => {
   const devices = "custom:fh-devices-card";
 

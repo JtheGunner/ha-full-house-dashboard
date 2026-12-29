@@ -659,6 +659,20 @@ describe("fh-devices-card", () => {
 
   it("can show full names, except where an entry has its own", async () => {
     const hass = withState(home(), "light.lamp", "on", { friendly_name: "Living room lamp" });
+  it("treats null in an entry like an option that is not there", async () => {
+    const element = document.createElement("fh-devices-card") as DevicesCard;
+    const entry = { entity: "light.lamp", name: null, icon: null };
+    element.setConfig({ type: "", entities: [entry] } as never);
+    element.hass = home();
+    document.body.append(element);
+    await element.updateComplete;
+    expect(await names(element)).toEqual(["Light.lamp"]);
+    const [card] = await inner(element);
+    expect(find<HTMLElement & { icon?: string }>(card!, ".icon ha-icon").icon).toBe(
+      "mdi:lightbulb-outline",
+    );
+  });
+
     const element = await devices();
     element.hass = hass;
     await element.updateComplete;

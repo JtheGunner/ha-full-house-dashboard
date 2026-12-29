@@ -138,6 +138,37 @@ describe("fh-room-card options", () => {
     expect(button!.classList.contains("active")).toBe(isDrawnActive);
   });
 
+  it("takes plain ids as buttons", async () => {
+    const hass = home();
+    const calls = recordCalls(hass);
+    const card = await tile({ buttons: ["light.spot", { entity: "sensor.outside" }] }, hass);
+    expect(names(card)).toEqual(["light.spot", "sensor.outside"]);
+    buttons(card)[0]!.click();
+    expect(calls).toEqual([
+      { domain: "light", service: "toggle", data: { entity_id: "light.spot" } },
+    ]);
+    card.hass = withState(card.hass!, "sensor.outside", "7");
+    await card.updateComplete;
+    expect(buttons(card)[1]!.getAttribute("aria-label")).toBe("sensor.outside: 7");
+  });
+
+  it("treats null like an option that is not there", async () => {
+    const hass = home();
+    const calls = recordCalls(hass);
+    const card = document.createElement("fh-room-card") as RoomCard;
+    const button = { entity: "light.spot", icon: null, tap_action: null };
+    card.setConfig({ type: "", room: "living", buttons: [button] } as never);
+    card.hass = hass;
+    document.body.append(card);
+    await card.updateComplete;
+    expect(iconOf(buttons(card)[0]!)).toBe("mdi:lightbulb-outline");
+    buttons(card)[0]!.click();
+    expect(calls).toHaveLength(1);
+    card.setConfig({ type: "", room: "living", buttons: null } as never);
+    await card.updateComplete;
+    expect(names(card)).toHaveLength(3);
+  });
+
   it("wraps only its own buttons; the automatic ones keep their row", () => {
     const css = RoomCard.styles.map(({ cssText }) => cssText).join("");
     const rule = (selector: string): string =>

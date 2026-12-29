@@ -12,6 +12,8 @@ type ListRule = { listOf: readonly string[] };
 export const colorText = (color: string | number[] | undefined): string | undefined =>
   Array.isArray(color) ? color.join(", ") : color;
 
+const isAbsent = (value: unknown): boolean => value === undefined || value === null;
+
 const isText = (value: unknown): boolean => typeof value === "string";
 
 const isEntityId = (value: unknown): boolean => isText(value) && isEntityItem(value);
@@ -30,14 +32,14 @@ const isAction = (value: unknown): boolean => isRecord(value) && isText(value.ac
 /** An id, or an entry that may name itself. */
 const isDevice = (value: unknown): boolean =>
   isEntityItem(value) &&
-  (!isRecord(value) ||
-    [value.name, value.icon].every((text) => text === undefined || isText(text)));
+  (!isRecord(value) || [value.name, value.icon].every((text) => isAbsent(text) || isText(text)));
 
+/** An id, or an entry that may have an icon and an action. */
 const isButton = (value: unknown): boolean =>
-  isRecord(value) &&
-  isEntityId(value.entity) &&
-  (value.icon === undefined || isText(value.icon)) &&
-  (value.tap_action === undefined || isAction(value.tap_action));
+  isEntityItem(value) &&
+  (!isRecord(value) ||
+    ((isAbsent(value.icon) || isText(value.icon)) &&
+      (isAbsent(value.tap_action) || isAction(value.tap_action))));
 
 const KINDS: Record<OptionKind, { isValid: (value: unknown) => boolean; reason: LocaleKey }> = {
   text: { isValid: isText, reason: "config_text" },
@@ -60,7 +62,7 @@ const fail = (option: string, reason: LocaleKey, detail = ""): never => {
 /** For what a card cannot do without; `checkOptions` passes over absent options. */
 export function requireOption(config: object, option: string): void {
   const value = (config as Record<string, unknown>)[option];
-  if (value === undefined || value === null) fail(option, "config_required");
+  if (isAbsent(value)) fail(option, "config_required");
 }
 
 /** Throws "Full House: <option> <reason>" in the language of the page. */
@@ -68,7 +70,7 @@ export function checkOptions(config: object, rules: Record<string, OptionKind | 
   const values = config as Record<string, unknown>;
   for (const [option, rule] of Object.entries(rules)) {
     const value = values[option];
-    if (value === undefined || value === null) continue;
+    if (isAbsent(value)) continue;
     if (typeof rule === "string") {
       const { isValid, reason } = KINDS[rule];
       if (!isValid(value)) fail(option, reason);

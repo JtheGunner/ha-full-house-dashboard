@@ -2,6 +2,7 @@ import { css, html, nothing, type TemplateResult } from "lit";
 import { accentStyle, deviceColor } from "../core/accent";
 import { runTap, automaticTap, type CardAction, type TileButton } from "../core/card-actions";
 import { checkOptions, colorText, valueText } from "../core/card-options";
+import { entityIdOf } from "../core/config";
 import type { Room } from "../core/home-model";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
 import { friendlyName } from "../core/names";
@@ -13,8 +14,8 @@ import { modeOf, styleOf } from "../core/tokens";
 import {
   brightnessPercent,
   formatDegrees,
-  isActive,
   hasOnOff,
+  isActive,
   lookOf,
   stateText,
   temperatureOf,
@@ -39,8 +40,8 @@ export interface RoomCardConfig extends FullHouseCardConfig {
   value_entity?: string;
   value_attribute?: string;
   hide_value?: boolean;
-  /** All of them are shown; an empty list means the automatic choice. */
-  buttons?: TileButton[];
+  /** All of them are shown, plain ids too; an empty list means the automatic choice. */
+  buttons?: (string | TileButton)[];
   hide_buttons?: boolean;
   tap_action?: CardAction;
 }
@@ -264,8 +265,8 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
   protected override watched(hass: HomeAssistant): string[] {
     const room = this.room(hass);
     if (!room) return [];
-    const { value_entity, subtitle_entity, buttons = [] } = this.config!;
-    const chosen = [value_entity, subtitle_entity, ...buttons.map((button) => button.entity)];
+    const { value_entity, subtitle_entity, buttons } = this.config!;
+    const chosen = [value_entity, subtitle_entity, ...(buttons ?? []).map(entityIdOf)];
     const air = [room.temperature, room.humidity];
     return [...kindsOf(room).flat(), ...runningDevices(room), ...air, ...chosen].filter(
       (id) => id !== undefined,
@@ -357,8 +358,11 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
 
   private icons(hass: HomeAssistant, room: Room, isLit: boolean): TemplateResult {
     const { buttons, wide } = this.config!;
-    const isOwn = Boolean(buttons?.length);
-    const shown = isOwn ? buttons! : automaticButtons(hass, room, wide === true);
+    const own = (buttons ?? []).map((button) =>
+      typeof button === "string" ? { entity: button } : button,
+    );
+    const isOwn = own.length > 0;
+    const shown = isOwn ? own : automaticButtons(hass, room, wide === true);
     // On a lit tile the small icons lie on white, also in the dark.
     const mode = isLit && styleOf(this.dashboard) !== "sky" ? "light" : modeOf(hass);
     return html`<div class="icons ${isOwn ? "own" : ""}">
