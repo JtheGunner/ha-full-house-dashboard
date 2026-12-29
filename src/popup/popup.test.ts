@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fixtureHass } from "../../test/fixture";
+import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import type { FullHouseConfig, PopupsConfig, PopupSection } from "../core/config";
 import type { HomeAssistant, LovelaceCard, LovelaceCardConfig } from "../core/types";
@@ -8,6 +8,7 @@ import type { FullHouseSwitch } from "../components/switch";
 import type { EntityCard } from "../cards/entity-card";
 import type { EmbeddedCard } from "./embedded-card";
 import type { LightControls } from "./controls/light-controls";
+import type { UpkeepControls } from "./controls/upkeep-controls";
 import type { PopupEditor } from "./editor/popup-editor";
 import type { FullHousePopup } from "./popup";
 
@@ -532,4 +533,88 @@ describe("the popup of a vacuum", () => {
       expect(rows(popup)).toEqual(before);
     }
   });
+});
+
+describe("the popup of an air purifier", () => {
+  const own = { area: "living", device: "purifier", platform: "xiaomi_miio" };
+  const fan = { id: "fan.a", state: "on", ...own };
+  const reading = (id: string, deviceClass: string, name: string, state = "20") => ({
+    id,
+    state,
+    name,
+    attributes: { device_class: deviceClass },
+    ...own,
+  });
+  const filter: FixtureEntity = {
+    id: "sensor.filter",
+    key: "filter_life_remaining",
+    state: "42",
+    name: "Filter",
+    category: "diagnostic",
+    attributes: { unit_of_measurement: "%" },
+    ...own,
+  };
+  const temperature = reading("sensor.temperature", "temperature", "Temperature");
+  const humidity = reading("sensor.humidity", "humidity", "Humidity", "unavailable");
+  const buzzer = { id: "switch.buzzer", key: "buzzer", ...own };
+  const purifier = (...entities: FixtureEntity[]): HomeAssistant =>
+    fixtureHass({ living: "Living room" }, [fan, ...entities]);
+  const rows = (popup: Element): unknown =>
+    findAll<EmbeddedCard>(popup, "fh-embedded-card")
+      .map((card) => card.config as LovelaceCardConfig)
+      .find((config) => config.type === "entities")?.entities;
+  const levels = async (popup: Element): Promise<string[]> => {
+    const upkeep = find<UpkeepControls>(popup, "fh-upkeep-controls");
+    await upkeep.updateComplete;
+    return findAll(upkeep, ".caption").map(textOf);
+  };
+
+  it("shows upkeep and the readings that matter", async () => {
+    const popup = await open(purifier(buzzer, filter, temperature), { entityId: "fan.a" });
+    expect(headings(popup)).toEqual(["Upkeep", "History", "More from this device"]);
+    expect(await levels(popup)).toEqual(["Filter42"]);
+    expect(rows(popup)).toEqual([{ entity: "sensor.temperature", name: "Temperature" }]);
+  });
+
+  it("shows what it has when no filter is known", async () => {
+    const popup = await open(purifier(buzzer, temperature, humidity), { entityId: "fan.a" });
+    expect(headings(popup)).toEqual(["History", "More from this device"]);
+    expect(rows(popup)).toEqual(["switch.buzzer", "sensor.temperature", "sensor.humidity"]);
+  });
+
+  it("keeps the other entities when no reading is known", async () => {
+    const odd = { id: "sensor.odd", key: "something", ...own };
+    const popup = await open(purifier(buzzer, filter, odd), { entityId: "fan.a" });
+    expect(headings(popup)).toEqual(["Upkeep", "History", "More from this device"]);
+    expect((rows(popup) as { entity: string }[]).map(({ entity }) => entity)).toEqual([
+      "switch.buzzer",
+      "sensor.odd",
+    ]);
+  });
+
+  it("keeps its rows when a reading without a key drops out or comes back", async () => {
+    const popup = await open(purifier(filter, temperature, humidity), { entityId: "fan.a" });
+    const before = rows(popup);
+    expect(before).toEqual([{ entity: "sensor.temperature", name: "Temperature" }]);
+    for (const [id, state] of [
+      ["sensor.temperature", "unavailable"],
+      ["sensor.humidity", "45"],
+      ["sensor.temperature", "21"],
+    ] as const) {
+      popup.hass = withState(popup.hass!, id, state);
+      await popup.updateComplete;
+      expect(rows(popup)).toEqual(before);
+    }
+  });
+
+  it.each(["unavailable", "unknown"])(
+    "keeps a line for a filter that is %s when the popup opens",
+    async (state) => {
+      const popup = await open(purifier({ ...filter, state }, temperature), { entityId: "fan.a" });
+      expect(await levels(popup)).toEqual(["Filter–"]);
+      popup.hass = withState(popup.hass!, "sensor.filter", "42");
+      await popup.updateComplete;
+      expect(await levels(popup)).toEqual(["Filter42"]);
+    },
+  );
 });

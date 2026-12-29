@@ -18,7 +18,7 @@ A Home Assistant dashboard that builds itself from the areas, devices and entiti
 
 It is technically a **dashboard strategy** with its own cards and popups. It is not a theme (that only changes colours) and not an integration (it connects no devices). In the Home Assistant Marketplace it belongs in the category "Dashboard".
 
-It is for the maintainer's own home first and is meant to be offered to others later. The GitHub repository is private for now and will become public, history included. So from the start: nothing tied to one home, German and English, tests, and no private data in the repository (no real entity ids, names, addresses or screenshots of a real home).
+It is for the maintainer's own home first and is meant to be offered to others later. The GitHub repository is public, history included. So: nothing tied to one home, German and English, tests, and no private data in the repository (no real entity ids, names, addresses or screenshots of a real home).
 
 ## Decisions
 
@@ -66,7 +66,9 @@ A change the dashboard could not show is not handed over; the editor says why an
 
 ## Presets for integrations
 
-Some devices bring hundreds of entities. A preset says which of them matter and what for. It recognises them by `translation_key`, the integration's own key, which Home Assistant hands to the frontend together with each entity. So it depends neither on names nor on the language. Where nothing is recognised, the popup shows what it can without a preset.
+Some devices bring hundreds of entities. A preset says which of them matter and what for. It recognises them by `translation_key`, the integration's own key, which Home Assistant hands to the frontend together with each entity. So it depends neither on names nor on the language. Where nothing is recognised, the popup shows what it can without a preset. `src/core/device-preset.ts` picks the preset for a kind of device; `src/core/preset.ts` holds what the presets share.
+
+There is one exception: a sensor without a `translation_key` is recognised by its `device_class`, but only if it belongs to the same device and comes from the same integration (`platform`) as the main entity. Integrations often give common readings such as temperature and humidity no key, because Home Assistant names them by their `device_class`; without the exception they would be missing. The integration has to match because others can add sensors to the same device. A sensor with a key the preset does not know is never recognised by its class.
 
 **Robot vacuums** (`src/core/vacuum-preset.ts`), with the keys of Dreame (community integration), Roborock, Ecovacs, Xiaomi and Roomba:
 
@@ -82,6 +84,21 @@ Some devices bring hundreds of entities. A preset says which of them matter and 
 - An entity the user has hidden is not replaced by a similar one.
 - Roborock's Q10 reports how long a part has been used, not what is left. That does not tell when it is due, so it has no upkeep.
 - The keys were read from the source of the integrations. Only the invented home has been tried, not a vacuum of each make.
+
+**Air purifiers** (`src/core/air-purifier-preset.ts`), entities of the kind `fan` with the keys of `xiaomi_miio`, including Airfresh VA2, VA4, A1 and T2017:
+
+| Part of the popup     | Content                                                                                                                                                        |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Controls              | Speed and preset, as for every fan. No child lock, display or buzzer                                                                                           |
+| Upkeep                | What is left of `filter_life_remaining`, `dust_filter_life_remaining` and `upper_filter_life_remaining`; the last two with their reset button, if there is one |
+| More from this device | PM2.5, PM10, temperature, humidity and CO2, only when a filter and a reading are known; otherwise the first twelve entities                                    |
+
+- PM2.5 has the key `aqi` on most models and none on Airfresh A1 and T2017, where its `device_class` tells. The integration sets `aqi` in its source (read in Home Assistant 2026.12.2), but its text files do not contain it.
+- The days that are left are not shown; the percentage is enough.
+- A fan without a known filter is not taken for a purifier, whatever it measures.
+- A filter that reports nothing when the popup opens has a line with a dash, so that nothing moves when its value arrives.
+- IKEA's purifiers (`tradfri`) use the keys `aqi` and `filter_life_remaining` as well and are recognised, too. They report the filter in hours.
+- The keys were read from the source. The preset has not been tried on a real purifier.
 
 ## Popup editor
 
@@ -119,7 +136,7 @@ These elements are internal and may change with any release. So `src/popup/edito
 2. **Everyday use:** all common device types with their own popups, a simple popup editor in the UI, tested with a real home.
 3. **Extension:** full visual editor, more integrations (presets as in House of Cards), documentation, release.
 
-The maintainer has released stage 3. The visual editor, the first preset, for robot vacuums, and everything a release needs exist; further presets follow, each on its own. About 80–90 % of a home should be right without configuration; the rest needs simple settings that survive updates.
+The maintainer has released stage 3. The visual editor, the presets for robot vacuums and air purifiers, and everything a release needs exist; further presets follow, each on its own. About 80–90 % of a home should be right without configuration; the rest needs simple settings that survive updates.
 
 ## What exists
 
@@ -130,6 +147,8 @@ Stage 1 is finished and its layout approved by the maintainer. The device popups
 | `src/core/home-model.ts`                       | Selection: turns registries and states into rooms                                              |
 | `src/core/config.ts`                           | Configuration, its validation, and which popup applies to an entity                            |
 | `src/core/vacuum-preset.ts`, `vacuum-rooms.ts` | What matters on a robot vacuum, and the rooms it can clean one by one                          |
+| `src/core/air-purifier-preset.ts`              | What matters on an air purifier                                                                |
+| `src/core/device-preset.ts`, `preset.ts`       | Which preset applies to a device, and what the presets share                                   |
 | `src/core/names.ts`, `state.ts`                | Short names within a room; icon, colour and text of a state                                    |
 | `src/core/tokens.ts`, `fonts.ts`               | Design values of both styles for light and dark, fonts; explained in [DESIGN.md](../DESIGN.md) |
 | `src/core/page.ts`                             | Home Assistant's bar and card gaps in the look of the dashboard                                |
@@ -146,6 +165,7 @@ Stage 1 is finished and its layout approved by the maintainer. The device popups
 | `dev/custom_components/full_house_demo/`       | An invented home with the awkward cases of real ones                                           |
 | `scripts/release-notes.ts`                     | The notes of a release, taken from the changelog                                               |
 | `test/`, `src/**/*.test.ts`                    | Tests next to the code; `test/fixture.ts` builds a home, `test/mount.ts` shows an element      |
+| `test/e2e/`, `playwright.config.ts`            | Browser tests against a real Home Assistant with the invented home                             |
 
 ### Selection rules
 
@@ -170,7 +190,7 @@ npm install
 npm run format:check && npm run lint && npm run typecheck && npm test && npm run build
 ```
 
-`.github/workflows/ci.yaml` runs the same checks on every pull request and on `main`, and fails when `dist/` is not what the build produces. While the repository is private, GitHub does not block a merge on a red check.
+`.github/workflows/ci.yaml` runs the same checks on every pull request and on `main`, and fails when `dist/` is not what the build produces. GitHub does not merge a pull request while a required check is red; see [Public repository](#public-repository).
 
 Dependabot (`.github/dependabot.yml`) opens grouped pull requests once a month: npm minor and patch updates, npm major updates, GitHub Actions. An update of Lit, Vite or the fonts can change the built file. The check then fails until `dist/` is rebuilt on that branch:
 
@@ -183,11 +203,41 @@ git push
 
 This is done by hand on purpose. A workflow that commits would need write access while it runs new versions of packages.
 
+TypeScript is installed twice, [as Microsoft recommends](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/), because `typescript-eslint` does not support TypeScript 7 yet:
+
+- `@typescript/native` is TypeScript 7. It provides `tsc`, so `npm run typecheck` uses it.
+- `typescript` is an alias for `@typescript/typescript6`. ESLint uses its API.
+
+Once `typescript-eslint` accepts TypeScript 7, remove `@typescript/native` and set `typescript` to the plain version again.
+
+### Browser tests
+
+The other tests run in `happy-dom`, which computes no layout. The browser tests cover what it cannot: a real Chromium shows the dashboard of a real Home Assistant with the invented home, on a desktop (1280 × 800) and a phone (375 × 812, with touch).
+
+They need [uv](https://docs.astral.sh/uv/), which also provides Python 3.14, and once Chromium: `npx playwright install chromium`. Then one command does everything:
+
+```bash
+npm run test:e2e                                 # with the version pull requests are tested with
+HOME_ASSISTANT_VERSION=beta npm run test:e2e     # with the newest one on PyPI, betas included
+npm run test:e2e -- --project=phone -g "popup"   # only some of them
+```
+
+It builds the dashboard, installs Home Assistant into a temporary folder, starts it on a free port of 127.0.0.1, goes through the first setup, runs the tests, stops it and removes the folder. The first run downloads Home Assistant; later ones take it from uv's cache.
+
+- **Covered** (`test/e2e/*.spec.ts`): the home view shows the rooms; switching a light moves no card and changes no height, not even for a moment; the back button closes a popup; a card added in the popup editor is still there after a reload. The last one fails when `hui-card-picker` is missing, although the editor has a fallback.
+- **After a failure** `test-results/` holds screenshots, traces (`npx playwright show-trace <trace.zip>`) and the log of Home Assistant. On GitHub they are an artifact of the run, kept for seven days.
+- **Dashboards:** one per screen size, stored by Home Assistant, because it cannot save one in YAML mode. Every test starts with the automatic content.
+- **Version:** `test/e2e/home-assistant-version.txt` is the only place. Raise it by hand after a release of Home Assistant and run the tests.
+- **On GitHub** `.github/workflows/browser-tests.yaml` runs them on every pull request with that version. On Thursday mornings, and whenever it is started by hand, it takes the newest version instead, betas included, to warn before a release. Between two rounds of betas that is the latest stable one. A red run is the only message; its summary names the version.
+- **To do before 2027.2:** Home Assistant then no longer reads `http:` from YAML, so address and port in `test/e2e/configuration.yaml` need another way. The run with the beta will show it.
+
+### A Home Assistant to try things out
+
 A separate Home Assistant with the invented home, outside the repository (`$DEV` is any empty folder, `$REPO` this repository):
 
 ```bash
 uv venv --python 3.14 $DEV/venv
-VIRTUAL_ENV=$DEV/venv uv pip install "homeassistant==2026.12.2" "home-assistant-frontend==20261125.5"
+VIRTUAL_ENV=$DEV/venv uv pip install "homeassistant==$(cat $REPO/test/e2e/home-assistant-version.txt)"
 mkdir -p $DEV/config/www
 ln -s $REPO/dev/custom_components $DEV/config/custom_components
 cp $REPO/dist/ha-full-house-dashboard.js $DEV/config/www/   # copy after every build
@@ -231,8 +281,23 @@ Do not test in a real home by copying files into its configuration folder.
 `.github/workflows/release.yaml` then runs all checks and publishes the built file with the notes from the changelog (`scripts/release-notes.ts`). It stops when the tag is not the version in `package.json`, when the changelog says nothing about it, or when `dist/` is stale.
 
 - **Licences:** HACS installs the built file alone. So the build copies `THIRD-PARTY-NOTICES.md` to the top of it. Whoever adds a dependency that ends up in the bundle adds its licence there.
-- **HACS:** `.github/workflows/hacs.yaml` checks the repository as soon as it is public. Before, HACS cannot see it, and the check is skipped.
+- **HACS:** `.github/workflows/hacs.yaml` checks the repository. HACS also requires a description and topics on GitHub; without them the check fails. In a private copy of the repository the check is skipped, because HACS cannot see it.
 - **Pictures in the README** (`docs/images/`) show the invented home with English names, in a copy outside the repository. No picture of a real home.
+
+## Public repository
+
+Everything here is public: the history, the texts of pull requests and the logs of all workflow runs. GitHub keeps the commits of pull requests even when their branch is gone, so rewriting the history does not remove anything for certain. Private data must therefore never be pushed, not even to a branch.
+
+These settings live on GitHub, not in the repository:
+
+| Setting                         | What it does                                                                                                                                                   |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ruleset `main-block-force-push` | Forbids force pushes to `main` and its deletion, for everyone                                                                                                  |
+| Ruleset `main-required-checks`  | Requires `check`, `hacs` and `browser-tests`, reported by GitHub Actions. Administrators can merge a pull request despite a red check, but cannot push past it |
+| Description and topics          | Required by HACS                                                                                                                                               |
+| Sponsorships                    | Shows the sponsor button; `.github/FUNDING.yml` names the account                                                                                              |
+
+Whoever renames the job of a required check changes the ruleset as well. Otherwise pull requests wait for a check that never reports.
 
 ## Open points
 
@@ -253,5 +318,5 @@ Missing:
 
 - [ ] Presets for further integrations: which ones, and what they show
 - [ ] The preset for vacuums on real devices of each make
+- [ ] The preset for air purifiers on a real device
 - [ ] The first release, see [Release](#release)
-- [ ] Going public (HFHD-4)

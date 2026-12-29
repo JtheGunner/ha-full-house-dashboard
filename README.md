@@ -91,6 +91,12 @@ A vacuum often brings hundreds of entities. For Dreame, Roborock, Ecovacs, Xiaom
 
 ---
 
+## 🌬️ Air purifiers
+
+For Xiaomi air purifiers, including Airfresh, the popup shows how long the filters last, fine dust, temperature, humidity and CO2, and leaves out technical values. [What is recognised](docs/configuration.md#air-purifiers)
+
+---
+
 ## 🤝 Contributing
 
 Issues and pull requests are welcome. To run the project locally:
@@ -100,6 +106,8 @@ npm install
 npm run format:check && npm run lint && npm run typecheck && npm test
 npm run build   # writes dist/ha-full-house-dashboard.js
 ```
+
+`npm run test:e2e` checks the dashboard in a browser against a real Home Assistant; the [project brief](docs/project-brief.md#browser-tests) says what it needs.
 
 Commit the rebuilt `dist/` together with your change. The [project brief](docs/project-brief.md) explains the decisions and how to start a local Home Assistant with an invented home; [DESIGN.md](DESIGN.md) describes how everything looks. Please never include names, ids or screenshots of a real home.
 

@@ -67,13 +67,13 @@ A page is written like a view in any other dashboard. It needs a `title` and eit
 
 Sections that exist already:
 
-| Name       | Shows                                 |
-| ---------- | ------------------------------------- |
-| `controls` | The controls of the device            |
-| `members`  | The single lights of a group          |
-| `upkeep`   | Parts of a robot vacuum that wear out |
-| `history`  | The history                           |
-| `device`   | "More from this device"               |
+| Name       | Shows                                                    |
+| ---------- | -------------------------------------------------------- |
+| `controls` | The controls of the device                               |
+| `members`  | The single lights of a group                             |
+| `upkeep`   | Parts of a robot vacuum or an air purifier that wear out |
+| `history`  | The history                                              |
+| `device`   | "More from this device"                                  |
 
 Own content, in `sections` or `add`, each with an optional `title`:
 
@@ -88,6 +88,12 @@ Own content, in `sections` or `add`, each with an optional `title`:
 The popup knows the vacuums of Dreame (community integration), Roborock, Ecovacs, Xiaomi and Roomba, and shows only what matters out of their many entities. Other vacuums get the basic controls.
 
 To clean single rooms, assign the rooms of the vacuum to your areas once, in the settings of the vacuum in Home Assistant. The buttons then appear by themselves, if the integration supports it.
+
+## Air purifiers
+
+The popup knows the air purifiers of the integration Xiaomi Home (`xiaomi_miio`), including Airfresh. "Upkeep" shows how long the filters last, with a button to reset them where the device offers one. "More from this device" shows only PM2.5, PM10, temperature, humidity and CO2, as far as the device measures them. Speed and preset are among the controls, as with every fan.
+
+If no filter or no reading is recognised, "More from this device" lists what the device offers, as for any other fan.
 
 ## What counts as a room
 
