@@ -106,4 +106,12 @@ export function markGenerated(config: FullHouseConfig): void {
   generated.add(config);
 }
 
+/**
+ * After "Take control" the cards keep the same object until the page is loaded again, although the
+ * settings can now change without them.
+ */
+export function unmarkGenerated(config: FullHouseConfig): void {
+  generated.delete(config);
+}
+
 export const isGenerated = (config: FullHouseConfig): boolean => generated.has(config);

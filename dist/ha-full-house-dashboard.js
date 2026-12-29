@@ -3374,9 +3374,6 @@ dh, fh, ph, mh, hh, gh, _h = e((() => {
 		evening: "good_evening"
 	}, ph = (e) => fh[ui(e)], mh = (e, t, n) => n.rooms.flatMap(t).filter((t) => F(e.states[t])), hh = class extends K {
 		static {
-			this.properties = { preview: { attribute: !1 } };
-		}
-		static {
 			this.styles = [
 				G,
 				ch,
@@ -4646,6 +4643,7 @@ var u0, d0, G, K, q = e((() => {
 			this.properties = {
 				hass: { attribute: !1 },
 				config: { state: !0 },
+				preview: { attribute: !1 },
 				look: {
 					type: String,
 					reflect: !0
@@ -4708,7 +4706,9 @@ var u0, d0, G, K, q = e((() => {
 			return !t || t.entities !== n.entities || t.devices !== n.devices || t.areas !== n.areas || t.locale !== n.locale || t.language !== n.language || t.themes !== n.themes || t.formatEntityState !== n.formatEntityState || this.watched(n).some((e) => t.states[e] !== n.states[e]);
 		}
 		willUpdate(e) {
-			super.willUpdate(e), this.isAnswerNew = !1, this.look = O(this.dashboard), this.hass && this.isLookKnown && da(this.hass, this.dashboard);
+			super.willUpdate(e), this.isAnswerNew = !1, this.preview && this.ownDashboard && function(e) {
+				ml.delete(e);
+			}(this.ownDashboard), this.look = O(this.dashboard), this.hass && this.isLookKnown && da(this.hass, this.dashboard);
 		}
 		requestUpdate(e, t) {
 			super.requestUpdate(e, t), e === "hass" && this.hass && (function(e) {

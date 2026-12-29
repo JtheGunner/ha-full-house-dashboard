@@ -1028,6 +1028,31 @@ describe("the way to the settings", () => {
     expect(await gears(saved, options)).toHaveLength(count);
   });
 
+  it("appears without a reload once Home Assistant has taken control", async () => {
+    const config: FullHouseConfig = { type };
+    const hass: HomeAssistant = {
+      ...home(),
+      user: { is_admin: true },
+      callWS: vi.fn(async () => BLOCK) as HomeAssistant["callWS"],
+    };
+    generateDashboard(config, hass);
+    const card = await mount<HeaderCard>("fh-header-card", {
+      hass,
+      config: { type: "", dashboard: config },
+      preview: false,
+    });
+    expect(hass.callWS).not.toHaveBeenCalled();
+    // It keeps the cards and starts its edit mode, which a dashboard that builds itself never has.
+    for (const preview of [true, false]) {
+      card.preview = preview;
+      await card.updateComplete;
+      await new Promise((resolve) => setTimeout(resolve));
+      await card.updateComplete;
+      expect(findAll(card, "button.settings")).toHaveLength(preview ? 0 : 1);
+    }
+    expect(card.look).toBe("sky");
+  });
+
   it("opens them", async () => {
     const [gear] = await gears(BLOCK);
     expect(gear!.getAttribute("aria-label")).toBe("Dashboard settings");

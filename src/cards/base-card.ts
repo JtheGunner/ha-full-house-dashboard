@@ -7,7 +7,7 @@ import {
 } from "lit";
 import type { FullHouseConfig } from "../core/config";
 import { buildHome, roomOf, type Home, type Room } from "../core/home-model";
-import { currentUrlPath, isGenerated } from "../core/saved-dashboard";
+import { currentUrlPath, isGenerated, unmarkGenerated } from "../core/saved-dashboard";
 import {
   configFor,
   onDashboardAnswer,
@@ -205,12 +205,15 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   static override properties: PropertyDeclarations = {
     hass: { attribute: false },
     config: { state: true },
+    preview: { attribute: false },
     look: { type: String, reflect: true },
   };
   static override styles: CSSResultGroup = cardStyles;
 
   declare hass: HomeAssistant | undefined;
   declare config: C | undefined;
+  /** Set by Home Assistant while cards are edited, and in previews. */
+  declare preview: boolean | undefined;
   /** The style of the dashboard, for the parts that differ in more than their colours. */
   declare look: StyleName | undefined;
 
@@ -316,6 +319,8 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     this.isAnswerNew = false;
+    // A dashboard that builds itself has no edit mode: Home Assistant has just taken control.
+    if (this.preview && this.ownDashboard) unmarkGenerated(this.ownDashboard);
     this.look = styleOf(this.dashboard);
     if (this.hass && this.isLookKnown) applyLook(this.hass, this.dashboard);
   }

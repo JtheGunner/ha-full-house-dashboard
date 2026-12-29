@@ -69,7 +69,7 @@ test("after taking control the style is changed in one place and stays", async (
   expect(before.strategy).toBeUndefined();
   expect(before.full_house).toEqual({ type: TYPE });
 
-  await page.goto(`${dashboard}/home`);
+  // Without loading the page again: the cards are still those of the strategy.
   await chooseStyle(page, press, en.style_sky);
   await expect.poll(() => looks(page)).toEqual(["sky"]);
   const after = await saved(homeAssistant, dashboard);

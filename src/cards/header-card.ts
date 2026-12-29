@@ -1,4 +1,4 @@
-import { css, html, nothing, type PropertyDeclarations, type TemplateResult } from "lit";
+import { css, html, nothing, type TemplateResult } from "lit";
 import { lowBatteries, type Home, type Room } from "../core/home-model";
 import { asTitle, languageOf, t, type LocaleKey } from "../core/i18n";
 import { formatDegrees, isActive, type KindName, temperatureOf } from "../core/state";
@@ -64,8 +64,6 @@ const activeOf = (hass: HomeAssistant, pick: (room: Room) => string[], home: Hom
 
 /** The title of a view with chips that appear only when they have something to say, except for the lights. */
 export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
-  static override properties: PropertyDeclarations = { preview: { attribute: false } };
-
   static override styles = [
     cardStyles,
     noticeStyles,
@@ -168,9 +166,6 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       }
     `,
   ];
-
-  /** Set by Home Assistant while cards are edited, and in previews. */
-  declare preview: boolean | undefined;
 
   private restoreFrame: (() => void) | undefined;
   private timer: ReturnType<typeof setInterval> | undefined;
