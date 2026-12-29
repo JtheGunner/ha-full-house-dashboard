@@ -32,7 +32,7 @@ export class EmbeddedCard extends LitElement {
       padding: 16px;
       border-radius: var(--fh-radius);
       background: var(--fh-surface);
-      font-size: 13px;
+      font-size: 14px;
     }
   `;
 

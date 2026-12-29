@@ -249,7 +249,7 @@ describe("pages of the user", () => {
     ["an empty path", { title: "A", path: "", cards: [] }, /must be a text/],
     ["a path of two parts", { title: "A", path: "a/b", cards: [] }, /must be a text/],
     ["the path of the home", { title: "A", path: "home", cards: [] }, /own path/],
-    ["the path of a room", { title: "A", path: "room-bath", cards: [] }, /own path/],
+    ["the path of a room", { title: "A", path: "room-energy", cards: [] }, /belong to the rooms/],
   ])("refuses a page with %s", (_, view, message) => {
     expect(() => views(view as ViewConfig)).toThrow(message);
   });

@@ -9,6 +9,7 @@ export class FullHouseSwitch extends LitElement {
   static override properties = {
     checked: { type: Boolean },
     label: { type: String },
+    device: { attribute: false },
   };
 
   static override styles = css`
@@ -77,6 +78,8 @@ export class FullHouseSwitch extends LitElement {
 
   declare checked: boolean;
   declare label: string;
+  /** Whose switch this is; lists and popups reuse the element for another device. */
+  declare device: string | undefined;
 
   private readonly pending = new PendingValues(this);
 
@@ -91,7 +94,7 @@ export class FullHouseSwitch extends LitElement {
   }
 
   protected override willUpdate(changed: PropertyValues): void {
-    if (changed.has("checked")) this.pending.forget();
+    if (changed.has("checked") || changed.has("device")) this.pending.forget();
   }
 
   protected override render(): TemplateResult {
@@ -121,6 +124,7 @@ export function deviceSwitch(
   return html`<fh-switch
     .checked=${isSwitchedOn(state)}
     .label=${label}
+    .device=${entity_id}
     @fh-toggle=${(event: CustomEvent<{ on: boolean }>) =>
       void hass.callService(domainOf(entity_id), event.detail.on ? "turn_on" : "turn_off", {
         entity_id,

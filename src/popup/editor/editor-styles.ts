@@ -49,7 +49,7 @@ export const editorStyles = css`
   label {
     display: grid;
     gap: 6px;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
   }
   .row {
@@ -65,7 +65,7 @@ export const editorStyles = css`
   }
   .note {
     margin: 0;
-    font-size: 13px;
+    font-size: 14px;
     line-height: 1.5;
     color: var(--fh-text-soft);
   }

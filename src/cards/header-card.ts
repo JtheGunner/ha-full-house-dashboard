@@ -64,6 +64,12 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         font-weight: 500;
         --mdc-icon-size: 18px;
       }
+      /* A finger needs more room than the chip shows. */
+      button.chip::before {
+        content: "";
+        position: absolute;
+        inset: -2px 0;
+      }
       .chip ha-icon {
         color: var(--fh-accent-text);
       }

@@ -168,7 +168,8 @@ export function validateConfig(
       return fail(path, "config_view");
     if (!isPathSegment(view.path ?? undefined)) fail(`${path}.path`, "config_view_segment");
     const own = viewPath(view as unknown as ViewConfig, index);
-    if (paths.has(own) || own.startsWith(roomPath(""))) fail(`${path}.path`, "config_view_path");
+    if (own.startsWith(roomPath(""))) fail(`${path}.path`, "config_view_reserved");
+    if (paths.has(own)) fail(`${path}.path`, "config_view_path");
     paths.add(own);
   });
   for (const scope of ["domains", "entities"] as const) {

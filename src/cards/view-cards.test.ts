@@ -277,14 +277,61 @@ describe("fh-room-card", () => {
       ],
       "All off",
     ],
+    [
+      "a device",
+      [
+        ["fan.a", "on"],
+        ["switch.a", "off"],
+        ["media_player.a", "off"],
+      ],
+      "1 Device on",
+    ],
+    [
+      "devices",
+      [
+        ["fan.a", "on"],
+        ["switch.a", "on"],
+        ["vacuum.a", "cleaning"],
+      ],
+      "3 Devices on",
+    ],
+    [
+      "no lock or plant",
+      [
+        ["lock.a", "unlocked"],
+        ["plant.a", "problem"],
+      ],
+      "All off",
+    ],
+    ["a device out of reach", [["switch.a", "unavailable"]], "All off"],
   ])("says what goes on: %s", (_, entities, expected) => {
     const hass = fixtureHass(
       {},
       entities.map(([id, state, attributes]) => ({ id, state, attributes: { ...attributes } })),
     );
     const of = (domain: string) => entities.map(([id]) => id).filter((id) => id.startsWith(domain));
-    const lists = { lights: of("light."), climates: of("climate."), media: of("media_player.") };
+    const lists = {
+      lights: of("light."),
+      climates: of("climate."),
+      media: of("media_player."),
+      devices: entities
+        .map(([id]) => id)
+        .filter((id) => !/^(light|climate|media_player)\./.test(id)),
+    };
     expect(roomText(hass, room(lists))).toBe(expected);
+  });
+
+  it("follows a device that is only in its text", async () => {
+    const of = (state: string) =>
+      fixtureHass({ living: "Living room" }, [
+        { id: "light.a", area: "living", state: "off" },
+        { id: "fan.a", area: "living", state },
+      ]);
+    const element = await tile(of("on"), "living");
+    expect(textOf(find(element, "button.open"))).toBe("Living room 1 Device on");
+    element.hass = withState(element.hass!, "fan.a", "off");
+    await element.updateComplete;
+    expect(textOf(find(element, "button.open"))).toBe("Living room All off");
   });
 
   it("is twice as wide as the main room and shows more icons there", async () => {

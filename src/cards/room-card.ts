@@ -16,6 +16,11 @@ export interface RoomCardConfig extends FullHouseCardConfig {
 const MAX_ICONS = 3;
 const MAX_ICONS_WIDE = 5;
 
+/** What can run in a room besides lights, climate and media; locks, cameras and plants cannot. */
+const RUNNING = /^(switch|input_boolean|fan|humidifier|vacuum|lawn_mower)\./;
+
+const runningDevices = (room: Room): string[] => room.devices.filter((id) => RUNNING.test(id));
+
 /** Everything the small icons can show, by kind. */
 const kindsOf = (room: Room): string[][] => [
   room.lights,
@@ -55,7 +60,10 @@ export function roomText(hass: HomeAssistant, room: Room): string {
     );
     return t(hass, heats ? "heating_on" : "climate_on");
   }
-  return t(hass, active(room.media).length > 0 ? "media_on" : "all_off");
+  if (active(room.media).length > 0) return t(hass, "media_on");
+  const devices = active(runningDevices(room)).length;
+  if (devices > 0) return `${devices} ${t(hass, devices === 1 ? "device_on" : "devices_on")}`;
+  return t(hass, "all_off");
 }
 
 /** A tile: tap for the room, small icons to switch or look at what matters most in it. */
@@ -168,7 +176,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     const room = this.room(hass);
     if (!room) return [];
     const air = [room.temperature, room.humidity].filter((id) => id !== undefined);
-    return [...kindsOf(room).flat(), ...air];
+    return [...kindsOf(room).flat(), ...runningDevices(room), ...air];
   }
 
   protected override render(): TemplateResult | typeof nothing {

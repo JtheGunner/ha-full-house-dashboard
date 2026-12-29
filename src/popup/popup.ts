@@ -105,7 +105,8 @@ export class FullHousePopup extends LitElement {
       outline: none;
     }
     .label {
-      font-size: 13px;
+      font-size: 14px;
+      text-wrap: balance;
       color: var(--fh-text-soft);
     }
     .tool,
@@ -206,6 +207,9 @@ export class FullHousePopup extends LitElement {
       padding-bottom: 0;
     }
     @media (prefers-reduced-motion: reduce) {
+      * {
+        transition: none !important;
+      }
       dialog[open],
       dialog::backdrop {
         animation: none;

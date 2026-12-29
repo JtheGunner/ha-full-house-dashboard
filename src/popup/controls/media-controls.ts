@@ -33,7 +33,7 @@ export class MediaControls extends DeviceControls {
         overflow-wrap: anywhere;
       }
       .artist {
-        font-size: 13px;
+        font-size: 14px;
         color: var(--fh-text-soft);
         overflow-wrap: anywhere;
       }

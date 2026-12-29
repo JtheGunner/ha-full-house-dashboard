@@ -53,7 +53,7 @@ Set with `style:` in the configuration. Both share layout, components, words and
 | Name on a card | 16 px, on a room tile 17 px | 600 |
 | Caption of a control | 15 px | 600 |
 | State, secondary text, chips | 14 px | 400 to 500 |
-| Text under an icon | 13 px | 600 |
+| Text under an icon, code | 13 px | 600, code 400 |
 
 Digits are tabular, so that changing values do not jitter. The fonts are part of the built file; nothing is loaded from the internet.
 
@@ -67,7 +67,7 @@ Digits are tabular, so that changing values do not jitter. The fonts are part of
 - **Popup:** in the middle on a large screen, from the bottom edge on a phone. Icon, name, room and state, switch, close, and nothing else in the header; below that cards on the surface colour `popup`; at the end, quietly, "Customise popup" and the Home Assistant details.
 - **Bar** (`fh-navigation-card`): only when the dashboard has more than one page. It floats at the bottom in the middle, in both styles, with an icon and a word per page. The current page lies on `control` and has the full text colour; not the accent, because a page is not "on". The page keeps space for it at the end.
 - **Cards that are not ours**, in a popup or on an own page, get colours, corners, shadow and font through Home Assistant's own variables (`src/core/ha-theme.ts`). Their structure stays as it is.
-- **Targets for a finger** are at least 44 px, small device icons on a room tile at least 36 px.
+- **Targets for a finger** are at least 44 px, small device icons on a room tile at least 36 px. On a phone narrower than 360 px both may shrink further, the temperature buttons to 30 px in width. Where a control looks smaller, such as switch and chip, the area around it takes the finger, too.
 
 ## Motion
 

@@ -23,6 +23,8 @@ export const de: Record<LocaleKey, string> = {
   nothing_active: "Gerade ist nichts aktiv",
   all_lights_off: "Alle Lichter aus",
   indoors: "Drinnen",
+  device_on: "Gerät an",
+  devices_on: "Geräte an",
   all_off: "Alles aus",
   heating_on: "Heizung läuft",
   climate_on: "Klima läuft",
@@ -127,6 +129,7 @@ export const de: Record<LocaleKey, string> = {
     "braucht einen Titel und Karten (cards) oder Abschnitte (sections); Panels und Strategien gehen nicht",
   config_view_segment:
     'muss ein Text aus Buchstaben (ohne Umlaute), Ziffern, "-" und "_" sein, zum Beispiel energie; eine Zahl gehört in Anführungszeichen',
+  config_view_reserved: 'darf nicht mit "room-" beginnen; diese Pfade gehören den Räumen',
   config_view_path: "kommt doppelt vor; jede Seite braucht einen eigenen Pfad",
   config_style: "muss focus oder air sein",
   config_list: "muss eine Liste sein",

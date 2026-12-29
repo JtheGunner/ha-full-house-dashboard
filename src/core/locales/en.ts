@@ -21,6 +21,8 @@ export const en = {
   nothing_active: "Nothing is active right now",
   all_lights_off: "All lights off",
   indoors: "Indoors",
+  device_on: "Device on",
+  devices_on: "Devices on",
   all_off: "All off",
   heating_on: "Heating",
   climate_on: "Climate on",
@@ -123,6 +125,7 @@ export const en = {
   config_view: "needs a title and cards or sections; panels and strategies are not possible",
   config_view_segment:
     'must be a text of letters, digits, "-" and "_", such as energy; put a number in quotes',
+  config_view_reserved: 'must not begin with "room-"; these paths belong to the rooms',
   config_view_path: "is used twice; every page needs its own path",
   config_style: "must be focus or air",
   config_list: "must be a list",

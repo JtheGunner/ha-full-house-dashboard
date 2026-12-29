@@ -21,7 +21,7 @@ export class LockControls extends DeviceControls {
         background: rgb(var(--fh-red));
       }
       .note {
-        font-size: 13px;
+        font-size: 14px;
         line-height: 1.5;
         color: var(--fh-text-soft);
       }
