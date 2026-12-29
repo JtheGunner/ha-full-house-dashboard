@@ -63,7 +63,7 @@ Digits are tabular, so that changing values do not jitter. The fonts are part of
 - **Switch** (`fh-switch`): for everything that can be on or off, at the top right of the card and in the header of the popup. There is no second button "Turn on". It moves at once and returns if the device does not follow.
 - **Slider** (`fh-slider`): 6 px on cards, `size-bar` in the popup, always with a white knob. Sends the value once the user lets go.
 - **Ring** (`fh-dial`): for one target temperature, with minus and plus beside it. Only the ring takes the finger, so the page still scrolls.
-- **Card:** the whole card opens the popup; controls lie above it.
+- **Card:** the whole card opens the popup; controls lie above it. The ring for keyboard focus is drawn inside the card, so that it is visible on a coloured one, too.
 - **Popup:** in the middle on a large screen, from the bottom edge on a phone. Icon, name, room and state, switch, close, and nothing else in the header; below that cards on the surface colour `popup`; at the end, quietly, "Customise popup" and the Home Assistant details.
 - **Bar** (`fh-navigation-card`): only when the dashboard has more than one page. It floats at the bottom in the middle, in both styles, with an icon and a word per page. The current page lies on `control` and has the full text colour; not the accent, because a page is not "on". The page keeps space for it at the end.
 - **Cards that are not ours**, in a popup or on an own page, get colours, corners, shadow and font through Home Assistant's own variables (`src/core/ha-theme.ts`). Their structure stays as it is.

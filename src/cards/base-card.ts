@@ -136,9 +136,13 @@ export const cardStyles = css`
   .cover:focus-visible {
     outline: none;
   }
+  /* Inside the card: on one that is on, the ring is white and would vanish on a light page. */
   .cover:focus-visible::before {
     outline: 2px solid var(--fh-accent-text);
-    outline-offset: 2px;
+    outline-offset: -5px;
+  }
+  :host([look="air"][in-list]) .cover:focus-visible::before {
+    outline-offset: 4px;
   }
   .icon {
     flex: none;

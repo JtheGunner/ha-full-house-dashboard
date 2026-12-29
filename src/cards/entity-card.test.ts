@@ -4,6 +4,7 @@ import { find, findAll, mount, recordCalls, textOf, withState } from "../../test
 import { COVER, FAN, MEDIA } from "../core/features";
 import type { HomeAssistant } from "../core/types";
 import type { FullHouseSwitch } from "../components/switch";
+import { cardStyles } from "./base-card";
 import type { EntityCard } from "./entity-card";
 
 const hass = (): HomeAssistant =>
@@ -89,6 +90,13 @@ describe("fh-entity-card", () => {
     expect(find(off, ".surface").classList.contains("on")).toBe(false);
     expect(off.getAttribute("look")).toBe("air");
     expect(document.documentElement.dataset.fhStyle).toBe("air");
+  });
+
+  it("draws the ring for keyboard focus inside the card, where it can be seen", () => {
+    const rule = /\.cover:focus-visible::before \{[^}]*outline-offset: (-?\d+)px/.exec(
+      cardStyles.cssText,
+    );
+    expect(Number(rule?.[1])).toBeLessThan(0);
   });
 
   it("changes the volume of what is playing", async () => {

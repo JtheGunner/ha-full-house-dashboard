@@ -91,7 +91,8 @@ export class FullHouseSlider extends LitElement {
     }
     @media (prefers-reduced-motion: reduce) {
       .fill,
-      .thumb {
+      .thumb,
+      .dragging .thumb {
         transition: none;
       }
     }

@@ -566,9 +566,6 @@ var Le = {
 	close: "Schliessen",
 	back: "Zurück",
 	more: "Home-Assistant-Details",
-	turn_on: "Einschalten",
-	turn_off: "Ausschalten",
-	presence: "Anwesenheit",
 	presence_on: "Belegt",
 	presence_off: "Leer",
 	unavailable: "Nicht verfügbar",
@@ -701,9 +698,6 @@ var Le = {
 	close: "Close",
 	back: "Back",
 	more: "Home Assistant details",
-	turn_on: "Turn on",
-	turn_off: "Turn off",
-	presence: "Presence",
 	presence_on: "Occupied",
 	presence_off: "Empty",
 	unavailable: "Not available",
@@ -1528,9 +1522,13 @@ var R = o`
   .cover:focus-visible {
     outline: none;
   }
+  /* Inside the card: on one that is on, the ring is white and would vanish on a light page. */
   .cover:focus-visible::before {
     outline: 2px solid var(--fh-accent-text);
-    outline-offset: 2px;
+    outline-offset: -5px;
+  }
+  :host([look="air"][in-list]) .cover:focus-visible::before {
+    outline-offset: 4px;
   }
   .icon {
     flex: none;
@@ -3076,7 +3074,8 @@ var Xn = class extends z {
     }
     @media (prefers-reduced-motion: reduce) {
       .fill,
-      .thumb {
+      .thumb,
+      .dragging .thumb {
         transition: none;
       }
     }
