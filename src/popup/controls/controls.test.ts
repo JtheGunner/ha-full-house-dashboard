@@ -446,6 +446,10 @@ describe("fh-vacuum-controls", () => {
     const { element } = await controls("fh-vacuum-controls", robot("error"), [bag]);
     await settled(element);
     expect(textOf(find(element, ".alert"))).toMatch(/^error · .*full/);
+    const dock = { id: "sensor.dock", key: "dock_error", state: "jammed", device: "robot" };
+    const station = await controls("fh-vacuum-controls", robot("error"), [dock]);
+    await settled(station.element);
+    expect(textOf(find(station.element, ".alert"))).toMatch(/^error · .*jammed/);
     const known = await controls("fh-vacuum-controls", robot("error"), [bag, cause]);
     await settled(known.element);
     expect(textOf(find(known.element, ".alert"))).not.toMatch(/^error ·/);

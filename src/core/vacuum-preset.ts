@@ -60,10 +60,11 @@ const WARNINGS = [
   "bin_full",
 ];
 /** Sensors that tell why the vacuum itself is in the state `error`. */
-const ERRORS = ["error", "vacuum_error", "dock_error"];
+const ERRORS = ["error", "vacuum_error"];
 /** Warnings that say what is wrong, unless they are in one of the states below. */
 const FAULTS = [
   ...ERRORS,
+  "dock_error",
   "low_water_warning",
   "dirty_water_tank_status",
   "dust_bag_status",
@@ -229,7 +230,7 @@ export function isAlerting(hass: HomeAssistant, entityId: string): boolean {
   return domainOf(entityId) === "binary_sensor" ? state === "on" : !FAULTLESS.includes(state);
 }
 
-/** Whether the entity tells why the vacuum is in the state `error`, unlike a full dust bag. */
+/** Whether the entity tells why the vacuum is in the state `error`, unlike a full dust bag or a fault of the station. */
 export const reportsError = (hass: HomeAssistant, entityId: string): boolean =>
   ERRORS.includes(hass.entities[entityId]?.translation_key ?? "");
 

@@ -4178,12 +4178,9 @@ var Cr = class {
 	"dirty_box_full",
 	"clean_fluid_empty",
 	"bin_full"
-], zr = [
-	"error",
-	"vacuum_error",
-	"dock_error"
-], Br = [
+], zr = ["error", "vacuum_error"], Br = [
 	...zr,
+	"dock_error",
 	"low_water_warning",
 	"dirty_water_tank_status",
 	"dust_bag_status",

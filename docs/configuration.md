@@ -38,16 +38,18 @@ strategy:
           - { type: text, title: Note, text: Close the curtain first. }
 ```
 
-| Option       | Meaning                                                                                                              | Without it                               |
-| ------------ | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| `title`      | Title at the top of the home view                                                                                    | "Home"                                   |
-| `style`      | `focus` or `air`                                                                                                     | `focus`                                  |
-| `weather`    | Weather entity                                                                                                       | The first one found                      |
-| `room_order` | Area ids, in the order you want. The others follow                                                                   | By name                                  |
-| `hide`       | Entities to leave out everywhere                                                                                     | Nothing is hidden                        |
-| `rooms`      | Per area id: `name`, `icon`, `color` as `"r, g, b"` (seen in the style `air`), `hide`                                | Name and icon of the area                |
-| `views`      | Own pages. With at least one, a bar at the bottom changes between the pages                                          | No bar                                   |
-| `popups`     | Changes to popups, for all devices of a kind (`domains`) or for one device (`entities`). One device wins over a kind | Every popup shows what matters by itself |
+| Option       | Meaning                                                                                                              | Without it                                                                     |
+| ------------ | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `title`      | Title of the dashboard and of its home view in Home Assistant's bar at the top. The greeting stays                   | "Home"                                                                         |
+| `style`      | `focus` or `air`                                                                                                     | `focus`                                                                        |
+| `weather`    | Weather entity                                                                                                       | The first one found                                                            |
+| `room_order` | Area ids, in the order you want; the others follow by name. In the style `focus` the first one gets a wide tile      | By name; in `focus` the room with the most devices comes first, on a wide tile |
+| `hide`       | Entities to leave out everywhere                                                                                     | Nothing is hidden                                                              |
+| `rooms`      | Per area id: `name`, `icon`, `color` as `"r, g, b"` (seen in the style `air`), `hide`                                | Name and icon of the area                                                      |
+| `views`      | Own pages. With at least one, a bar at the bottom changes between the pages                                          | No bar                                                                         |
+| `popups`     | Changes to popups, for all devices of a kind (`domains`) or for one device (`entities`). One device wins over a kind | Every popup shows what matters by itself                                       |
+
+Lists of entities, in `hide` and in popups, accept `light.status_led` as well as `{ entity: light.status_led }`.
 
 An area id is the last part of the address when you open the area in Home Assistant's settings.
 
