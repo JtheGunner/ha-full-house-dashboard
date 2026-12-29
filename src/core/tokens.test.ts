@@ -10,6 +10,7 @@ import {
   STYLE_NAMES,
   styleOf,
   tokensCss,
+  WARNING,
 } from "./tokens";
 
 const files = import.meta.glob<string>(["../**/*.ts", "!../**/*.test.ts"], {
@@ -91,8 +92,9 @@ describe("DESIGN.md", () => {
   });
 
   it("lists the colours of the kinds of devices as the code has them", () => {
-    for (const [name, value] of Object.entries(KINDS))
-      expect(design).toContain(`\`${name}\` (\`${value}\`)`);
+    for (const [name, { light, dark }] of Object.entries(KINDS))
+      expect(design).toContain(`\`${name}\` (\`${light}\` / \`${dark}\`)`);
+    expect(design).toContain(`\`${WARNING}\``);
   });
 
   it("lists the colours of the rooms as the code has them", () => {

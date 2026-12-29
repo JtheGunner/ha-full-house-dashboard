@@ -2,6 +2,7 @@ import type { FullHouseConfig } from "./config";
 import { FONT_CSS } from "./fonts";
 import { sceneCss } from "./scenes";
 import { timeOfDay } from "./time-of-day";
+import type { KindName } from "./state";
 import type { HomeAssistant } from "./types";
 
 /**
@@ -18,13 +19,17 @@ interface Style {
   dark: Tokens;
 }
 
-/** The colours of the kinds of devices, as "r, g, b". */
-export const KINDS: Tokens = {
-  yellow: "194, 123, 10",
-  green: "61, 138, 85",
-  blue: "43, 127, 196",
-  red: "190, 74, 50",
+/** The colours of the kinds of devices, for a light and a dark background. */
+export const KINDS: Record<KindName, { light: string; dark: string }> = {
+  light: { light: "#ffc05c", dark: "#ffc05c" },
+  heat: { light: "#9c523b", dark: "#cf9079" },
+  cool: { light: "#3b7186", dark: "#86b3c4" },
+  media: { light: "#4f6791", dark: "#8fa5c9" },
+  cover: { light: "#3f7568", dark: "#86afa4" },
 };
+
+/** Stronger than the colour of heating, so that a warning is not taken for warmth. */
+export const WARNING = "#be4a32";
 
 /** The colours of the rooms in turn, as "r, g, b", unless the configuration names one. */
 export const ROOM_COLORS = [
@@ -38,7 +43,7 @@ export const ROOM_COLORS = [
   "170, 110, 170",
 ];
 
-const ALIKE: Tokens = { ...KINDS };
+const ALIKE: Tokens = { warning: WARNING, caution: "#c27b0a" };
 
 /** Sizes and shapes, the same in every style. */
 const SHAPES: Tokens = {
@@ -86,6 +91,7 @@ const LIGHT: Tokens = {
   "shadow-solid": "0 0 0 1px #e9ebee",
   "shadow-popup": "0 20px 60px rgba(10, 20, 30, 0.22)",
   backdrop: "rgba(12, 18, 24, 0.32)",
+  "accent-foreign": KINDS.media.light,
 };
 const DARK: Tokens = {
   surface: "#191c20",
@@ -101,6 +107,7 @@ const DARK: Tokens = {
   "shadow-solid": "0 0 0 1px #272b31",
   "shadow-popup": "0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 60px rgba(0, 0, 0, 0.5)",
   backdrop: "rgba(0, 0, 0, 0.55)",
+  "accent-foreign": KINDS.media.dark,
 };
 
 /** A card in `lamplight` and `rooms`: at rest it steps back, on it is solid and raised. */
@@ -135,6 +142,7 @@ const FILLED: Tokens = {
   "text-soft-on": "rgba(255, 255, 255, 0.86)",
   "control-on": "rgba(255, 255, 255, 0.18)",
   "track-on": "rgba(255, 255, 255, 0.34)",
+  "accent-foreign": "var(--fh-accent-text)",
   "shadow-on": "0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)",
 };
 

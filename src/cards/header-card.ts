@@ -96,7 +96,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         visibility: hidden;
       }
       .chip.warning ha-icon {
-        color: color-mix(in srgb, rgb(var(--fh-red)), #fff var(--fh-tint-white));
+        color: color-mix(in srgb, var(--fh-warning), #fff var(--fh-tint-white));
       }
     `,
   ];

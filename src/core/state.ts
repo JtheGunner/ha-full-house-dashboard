@@ -1,7 +1,8 @@
 import { languageOf, t, type LocaleKey } from "./i18n";
 import type { HassEntityState, HomeAssistant } from "./types";
 
-export type ColorName = "yellow" | "green" | "blue" | "red";
+/** What a device does for the home; each kind has a colour, see `KINDS` in tokens.ts. */
+export type KindName = "light" | "heat" | "cool" | "media" | "cover";
 
 export const domainOf = (entityId: string): string => entityId.split(".")[0] ?? "";
 
@@ -33,58 +34,54 @@ export function isActive(state: HassEntityState | undefined): boolean {
   return !INACTIVE.has(state.state);
 }
 
-const DOMAIN_LOOK: Record<string, { icon: string; color: ColorName }> = {
-  light: { icon: "mdi:lightbulb-outline", color: "yellow" },
-  climate: { icon: "mdi:radiator", color: "red" },
-  cover: { icon: "mdi:curtains", color: "blue" },
-  media_player: { icon: "mdi:speaker", color: "blue" },
-  vacuum: { icon: "mdi:robot-vacuum", color: "green" },
-  switch: { icon: "mdi:power-socket-eu", color: "blue" },
-  plant: { icon: "mdi:sprout-outline", color: "green" },
-  fan: { icon: "mdi:fan", color: "green" },
-  lock: { icon: "mdi:lock-outline", color: "red" },
-  camera: { icon: "mdi:cctv", color: "blue" },
+const DOMAIN_LOOK: Record<string, { icon: string; kind: KindName }> = {
+  light: { icon: "mdi:lightbulb-outline", kind: "light" },
+  climate: { icon: "mdi:radiator", kind: "heat" },
+  cover: { icon: "mdi:curtains", kind: "cover" },
+  media_player: { icon: "mdi:speaker", kind: "media" },
+  vacuum: { icon: "mdi:robot-vacuum", kind: "cover" },
+  switch: { icon: "mdi:power-socket-eu", kind: "media" },
+  plant: { icon: "mdi:sprout-outline", kind: "cover" },
+  fan: { icon: "mdi:fan", kind: "cover" },
+  lock: { icon: "mdi:lock-outline", kind: "media" },
+  camera: { icon: "mdi:cctv", kind: "media" },
 };
 
-const CLASS_LOOK: Record<string, { icon: string; color: ColorName }> = {
-  window: { icon: "mdi:window-closed-variant", color: "yellow" },
-  door: { icon: "mdi:door", color: "yellow" },
-  occupancy: { icon: "mdi:motion-sensor", color: "green" },
-  presence: { icon: "mdi:motion-sensor", color: "green" },
-  motion: { icon: "mdi:motion-sensor", color: "green" },
-  blind: { icon: "mdi:blinds", color: "blue" },
-  shutter: { icon: "mdi:window-shutter", color: "blue" },
-  tv: { icon: "mdi:television", color: "blue" },
-  temperature: { icon: "mdi:thermometer", color: "red" },
-  humidity: { icon: "mdi:water-outline", color: "blue" },
-  battery: { icon: "mdi:battery-alert-variant-outline", color: "red" },
+const CLASS_LOOK: Record<string, { icon: string; kind: KindName }> = {
+  window: { icon: "mdi:window-closed-variant", kind: "media" },
+  door: { icon: "mdi:door", kind: "media" },
+  occupancy: { icon: "mdi:motion-sensor", kind: "cover" },
+  presence: { icon: "mdi:motion-sensor", kind: "cover" },
+  motion: { icon: "mdi:motion-sensor", kind: "cover" },
+  blind: { icon: "mdi:blinds", kind: "cover" },
+  shutter: { icon: "mdi:window-shutter", kind: "cover" },
+  tv: { icon: "mdi:television", kind: "media" },
+  temperature: { icon: "mdi:thermometer", kind: "media" },
+  humidity: { icon: "mdi:water-outline", kind: "media" },
+  battery: { icon: "mdi:battery-alert-variant-outline", kind: "media" },
 };
 
 /** What only the state tells: an air conditioner cools, and a lock is open. */
 function lookOfState(
   state: HassEntityState | undefined,
-): Partial<{ icon: string; color: ColorName }> {
+): Partial<{ icon: string; kind: KindName }> {
   const domain = domainOf(state?.entity_id ?? "");
   if (domain === "lock" && state?.state === "unlocked")
     return { icon: "mdi:lock-open-variant-outline" };
   const modes = state?.attributes.hvac_modes;
   if (domain !== "climate" || !Array.isArray(modes) || !modes.includes("cool")) return {};
   const isCooling = state?.attributes.hvac_action === "cooling" || state?.state === "cool";
-  return { icon: "mdi:air-conditioner", ...(isCooling && { color: "blue" as const }) };
+  return { icon: "mdi:air-conditioner", ...(isCooling && { kind: "cool" as const }) };
 }
 
-export function lookOf(state: HassEntityState | undefined): { icon: string; color: ColorName } {
+export function lookOf(state: HassEntityState | undefined): { icon: string; kind: KindName } {
   const cls = state?.attributes.device_class;
   const byKind = (typeof cls === "string" ? CLASS_LOOK[cls] : undefined) ??
-    DOMAIN_LOOK[domainOf(state?.entity_id ?? "")] ?? { icon: "mdi:eye-outline", color: "blue" };
+    DOMAIN_LOOK[domainOf(state?.entity_id ?? "")] ?? { icon: "mdi:eye-outline", kind: "media" };
   const look = { ...byKind, ...lookOfState(state) };
   const icon = state?.attributes.icon;
   return typeof icon === "string" ? { ...look, icon } : look;
 }
-
-/** The colour of the kind of device, for `--color`. */
-export const colorOf = (state: HassEntityState | undefined): string =>
-  `var(--fh-${lookOf(state).color})`;
 
 export function brightnessPercent(state: HassEntityState | undefined): number | undefined {
   const value = state?.attributes.brightness;

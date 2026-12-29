@@ -163,7 +163,7 @@ export class SettingsEditor extends LitElement {
         font-size: 14px;
         line-height: 1.5;
         border-radius: var(--fh-radius-control);
-        background: color-mix(in srgb, rgb(var(--fh-red)) 14%, var(--fh-surface-solid));
+        background: color-mix(in srgb, var(--fh-warning) 14%, var(--fh-surface-solid));
       }
       @media (prefers-reduced-motion: reduce) {
         summary .arrow {

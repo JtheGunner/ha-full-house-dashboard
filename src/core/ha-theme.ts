@@ -1,11 +1,11 @@
 /** The colours of controls in Home Assistant's own cards, by the variables of its frontend. */
-const HA_COLORS: Record<string, "accent" | "warning" | "danger"> = {
+const HA_COLORS: Record<string, "accent" | "caution" | "warning"> = {
   "primary-color": "accent",
   "accent-color": "accent",
   "info-color": "accent",
   "success-color": "accent",
-  "warning-color": "warning",
-  "error-color": "danger",
+  "warning-color": "caution",
+  "error-color": "warning",
   "state-active-color": "accent",
   "state-light-active-color": "accent",
   "state-switch-active-color": "accent",
@@ -13,9 +13,9 @@ const HA_COLORS: Record<string, "accent" | "warning" | "danger"> = {
   "state-media_player-active-color": "accent",
   "state-humidifier-on-color": "accent",
   "state-vacuum-active-color": "accent",
-  "state-vacuum-error-color": "danger",
+  "state-vacuum-error-color": "warning",
   "state-lawn_mower-active-color": "accent",
-  "state-lawn_mower-error-color": "danger",
+  "state-lawn_mower-error-color": "warning",
   "state-fan-active-color": "accent",
   "state-climate-heat-color": "accent",
   "state-climate-cool-color": "accent",
@@ -26,16 +26,16 @@ const HA_COLORS: Record<string, "accent" | "warning" | "danger"> = {
   "state-lock-locked-color": "accent",
   "state-lock-locking-color": "accent",
   "state-lock-unlocking-color": "accent",
-  "state-lock-unlocked-color": "danger",
-  "state-lock-open-color": "danger",
+  "state-lock-unlocked-color": "warning",
+  "state-lock-open-color": "warning",
   "state-lock-opening-color": "accent",
-  "state-lock-jammed-color": "danger",
+  "state-lock-jammed-color": "warning",
 };
 
 const VALUES = {
-  accent: "var(--fh-accent-text)",
-  warning: "rgb(var(--fh-yellow))",
-  danger: "rgb(var(--fh-red))",
+  accent: "var(--fh-accent-foreign)",
+  caution: "var(--fh-caution)",
+  warning: "var(--fh-warning)",
 };
 
 /**

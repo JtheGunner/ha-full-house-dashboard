@@ -40,7 +40,7 @@ export class VacuumControls extends DeviceControls {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        background: color-mix(in srgb, rgb(var(--fh-red)) 14%, var(--fh-surface-solid));
+        background: color-mix(in srgb, var(--fh-warning) 14%, var(--fh-surface-solid));
       }
       .alert.full {
         overflow-y: auto;

@@ -115,6 +115,7 @@ export const cardStyles = css`
     --fh-fill: var(--fh-on-accent);
     --fh-switch-on: var(--fh-on-accent);
     --fh-switch-knob: var(--fh-accent);
+    --fh-icon-on: var(--fh-on-accent);
   }
   button {
     font: inherit;
@@ -154,7 +155,7 @@ export const cardStyles = css`
     transition: color 0.2s;
   }
   .surface.on .icon {
-    color: var(--fh-text);
+    color: var(--fh-icon-on);
   }
   .name {
     display: block;
