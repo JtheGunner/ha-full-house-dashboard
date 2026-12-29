@@ -1,4 +1,8 @@
 import { isRecord, type FullHouseConfig } from "./config";
+import { buildHome } from "./home-model";
+import { t } from "./i18n";
+import { HOME_PATH, roomPath } from "./navigate";
+import type { HomeAssistant } from "./types";
 
 export const STRATEGY_TYPE = "custom:full-house";
 
@@ -53,6 +57,46 @@ export function settingsIn(saved: SavedDashboard): SavedSettings | undefined {
   if (isRecord(block)) return { config: { ...block, type: STRATEGY_TYPE }, source: "block" };
   const config = configOnCard(saved.views);
   return config && { config, source: "card" };
+}
+
+/** What Home Assistant shows of the settings itself: the title and icon of a view, by its path. */
+function changedViews(
+  hass: HomeAssistant,
+  before: FullHouseConfig,
+  after: FullHouseConfig,
+): Map<string, object> {
+  const views = new Map<string, object>();
+  if (before.title !== after.title) views.set(HOME_PATH, { title: after.title ?? t(hass, "home") });
+  const { rooms } = buildHome(hass, after);
+  for (const id of Object.keys({ ...before.rooms, ...after.rooms })) {
+    const [old, now] = [before.rooms?.[id], after.rooms?.[id]];
+    if (old?.name === now?.name && old?.icon === now?.icon) continue;
+    const room = rooms.find((item) => item.id === id);
+    const title = room?.name ?? now?.name ?? hass.areas[id]?.name;
+    const icon = room?.icon ?? now?.icon;
+    views.set(roomPath(id), { ...(title && { title }), ...(icon && { icon }) });
+  }
+  return views;
+}
+
+/**
+ * The dashboard with other settings. After Home Assistant has taken control, they go into the block;
+ * of the views only titles and icons follow, so that arrangement and cards stay as they are.
+ */
+export function withSettings(
+  hass: HomeAssistant,
+  saved: SavedDashboard,
+  { config: before, source }: SavedSettings,
+  next: FullHouseConfig,
+): SavedDashboard {
+  if (source === "strategy") return { ...saved, strategy: next };
+  const changes = changedViews(hass, before, next);
+  const views: unknown = Array.isArray(saved.views)
+    ? saved.views.map((view: unknown) =>
+        isRecord(view) ? { ...view, ...changes.get(String(view.path)) } : view,
+      )
+    : saved.views;
+  return { ...saved, ...changes.get(HOME_PATH), [SETTINGS_KEY]: next, views };
 }
 
 const generated = new WeakSet<FullHouseConfig>();

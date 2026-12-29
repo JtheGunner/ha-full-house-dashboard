@@ -128,12 +128,13 @@ export const de: Record<LocaleKey, string> = {
   save_failed: "Nicht gespeichert",
   no_connection: "Home Assistant ist nicht erreichbar.",
   no_answer: "Home Assistant antwortet nicht. Die Änderungen sind vielleicht trotzdem gespeichert.",
-  not_our_dashboard:
-    "Diese Seite ist kein Full House Dashboard mehr. Vielleicht wurde sie auf manuelle Bearbeitung umgestellt.",
+  not_our_dashboard: "Diese Seite ist kein Full House Dashboard mehr.",
   code_invalid:
     "Der Code dieser Karte ist noch nicht gültig. Korrigiere ihn oder entferne die Karte.",
   yaml_dashboard:
     "Dieses Dashboard steht in einer YAML-Datei, die Home Assistant nicht ändern kann. Ersetze die Pop-ups in deiner Datei damit:",
+  yaml_settings:
+    "Dieses Dashboard steht in einer YAML-Datei, die Home Assistant nicht ändern kann. Setze das auf die oberste Ebene deiner Datei, anstelle eines vorhandenen Blocks full_house:",
   strategy_description: "Baut sich aus deinen Räumen und Geräten selbst auf.",
   card_room_name: "Full House Raum",
   card_room_description: "Zeigt einen Raum auf einen Blick mit seinen wichtigsten Geräten.",

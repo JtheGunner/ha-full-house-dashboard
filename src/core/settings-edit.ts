@@ -1,5 +1,6 @@
 import {
   entityIdOf,
+  isRecord,
   viewPath,
   type FullHouseConfig,
   type PopupConfig,
@@ -20,6 +21,8 @@ export interface RoomEntry {
   color: string;
   isHidden: boolean;
 }
+
+type Values = Record<string, unknown>;
 
 const isEmpty = (value: unknown): boolean =>
   value === undefined ||
@@ -172,3 +175,30 @@ export function withoutEmptyPopups(config: FullHouseConfig): FullHouseConfig {
   }
   return changeSettings(config, { popups });
 }
+
+const isSame = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+function mergeValue(saved: unknown, opened: unknown, edited: unknown): unknown {
+  if (isSame(opened, edited)) return saved;
+  const isRemoved = edited === undefined && isRecord(opened);
+  if (!isRecord(edited) && !isRemoved) return edited;
+  const [from, before, after] = [saved, opened, edited].map((value) =>
+    isRecord(value) ? value : {},
+  ) as [Values, Values, Values];
+  const merged = Object.fromEntries(
+    Object.keys({ ...from, ...after })
+      .map((key) => [key, mergeValue(from[key], before[key], after[key])] as const)
+      .filter(([, value]) => value !== undefined),
+  );
+  return isRemoved && isEmpty(merged) ? undefined : merged;
+}
+
+/**
+ * Applies to `saved` what was changed between `opened` and `edited`. Whatever else has been saved
+ * in the meantime stays.
+ */
+export const mergeSettings = (
+  saved: FullHouseConfig,
+  opened: FullHouseConfig,
+  edited: FullHouseConfig,
+): FullHouseConfig => mergeValue(saved, opened, edited) as FullHouseConfig;

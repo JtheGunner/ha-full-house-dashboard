@@ -421,9 +421,12 @@ export class PopupEditor extends LitElement {
       this.finish(await savePopups(hass, this.urlPath, change));
     } catch (error) {
       const isYaml = error instanceof SaveError && error.reason === "yaml";
+      const block = isYaml ? error.block : undefined;
       const details = error instanceof Error ? error.message : String(error);
-      this.message = isYaml ? t(hass, "yaml_dashboard") : `${t(hass, "save_failed")}: ${details}`;
-      if (isYaml) this.yaml = toYaml({ popups: change(this.dashboard.popups) ?? {} });
+      this.message = isYaml
+        ? t(hass, block ? "yaml_settings" : "yaml_dashboard")
+        : `${t(hass, "save_failed")}: ${details}`;
+      if (isYaml) this.yaml = toYaml(block ?? { popups: change(this.dashboard.popups) ?? {} });
     } finally {
       this.isSaving = false;
     }

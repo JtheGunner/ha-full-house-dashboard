@@ -71,7 +71,7 @@ describe("shownDashboard", () => {
       views: [{ path: "home", sections: [{ cards: [card("rooms")] }] }, { path: "room-living" }],
     });
     expect(shown.config?.style).toBe("rooms");
-    expect(shown.canSavePopups).toBe(false);
+    expect(shown.canSavePopups).toBe(true);
     expect(shown.hasRoomPage("living")).toBe(true);
     expect(shown.hasRoomPage("bath")).toBe(false);
   });

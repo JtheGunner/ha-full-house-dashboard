@@ -51,7 +51,7 @@ function read(saved: SavedDashboard): ShownDashboard {
   const views: unknown[] = Array.isArray(saved.views) ? saved.views : [];
   return {
     ...settings,
-    canSavePopups: false,
+    canSavePopups: settings !== undefined,
     hasRoomPage: (roomId) => views.some((view) => isRecord(view) && view.path === roomPath(roomId)),
   };
 }
