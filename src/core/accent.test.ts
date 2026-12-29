@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { accentStyle, deviceColor, GROUNDS } from "./accent";
+import { accentStyle, deviceColor, GROUNDS, warningStyle } from "./accent";
 import { contrast, mix, parseColor } from "./color";
 import type { Room } from "./home-model";
 import { HILLS_COVER, SKY } from "./scenes";
-import { KINDS, STYLES, WARNING } from "./tokens";
+import { KINDS, STYLE_NAMES, STYLES, WARNING } from "./tokens";
 import type { HassEntityState } from "./types";
 
 const entity = (id: string, state: string, attributes: object = {}): HassEntityState => ({
@@ -96,5 +96,18 @@ describe("accentStyle", () => {
 
   it("sets nothing for something that is no colour", () => {
     expect(accentStyle("red; background: url(x)", "sky", "light")).toBe("");
+  });
+});
+
+describe("warningStyle", () => {
+  it.each(STYLE_NAMES)("keeps the text of a warning legible in %s", (style) => {
+    for (const mode of ["light", "dark"] as const) {
+      const color = parseColor(read(warningStyle(style, mode))["--fh-warning-text"]!)!;
+      const values: Record<string, string> = STYLES[style][mode];
+      const grounds = [values["surface-solid"]!];
+      if (style !== "focus") grounds.push(GROUNDS[style][mode]);
+      for (const ground of grounds)
+        expect(contrast(color, parseColor(ground)!), mode).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

@@ -29,6 +29,7 @@ It is for the maintainer's own home first and is meant to be offered to others l
 | Dependencies            | No other community cards required                                                                                                                                                                                                                                                                                                                           | Fewer things that break with a Home Assistant release                                                                              |
 | Look                    | Four styles, chosen with `style:`: `lamplight` (default), `rooms`, `sky` and `focus`; described in [DESIGN.md](../DESIGN.md). Decided by the maintainer after three rounds of mockups. Device cards stay neutral and only icon, slider and switch are coloured; the background follows the time of day. The style `air` is retired and shown as `lamplight` | `focus` alone lacked character; whole cards in strong colours were too glaring. Whoever prefers a single colour keeps `focus`      |
 | Home view               | "Active now" sits beside the rooms (the view's `sidebar`), below them on a phone                                                                                                                                                                                                                                                                            | Uses the free space on a desktop                                                                                                   |
+| Topics                  | What belongs to the whole home has a tile below the rooms and a page: Household and Security, or one shared tile where there is too little for two. The header takes its figures from the same functions                                                                                                                                                    | One tap from the home view to the details, and header and tile never contradict each other                                         |
 | Room tiles              | One icon per kind, the active device of a kind first. Lights keep their place                                                                                                                                                                                                                                                                               | A tap switches a light, so the next tap must reach the same one                                                                    |
 | Styling                 | In the dashboard itself, not through a Home Assistant theme; light and dark follow Home Assistant                                                                                                                                                                                                                                                           | Works without a second installation, and other dashboards stay as they are                                                         |
 | Pages                   | The user adds own pages with `views`. Only then a bar at the bottom changes between them, in every style. For Home Assistant these pages are subviews, so that its tabs do not appear as well. Rooms do not count as pages                                                                                                                                  | Decided by the maintainer: no bar without a use for it                                                                             |
@@ -48,6 +49,7 @@ Home Assistant calls `generate(config, hass)` and shows the dashboard configurat
 
 - `window.customStrategies` lists the dashboard under "Community dashboards" (since 2026.5).
 - `getConfigElement` provides the visual editor of the strategy, an official interface. Home Assistant shows it in its own dialog ("Edit dashboard"), hands over the configuration with `setConfig`, takes changes from `config-changed`, saves and offers the YAML code. Its "Cancel" drops changes without asking. When `setConfig` throws, it shows the code. With `noEditor` there would be no dialog at all.
+- `static registryDependencies` of the strategy names the registries after whose change Home Assistant generates the dashboard again. A version that does not know it generates the dashboard only when it is opened; everything else works the same.
 - There is no native action to open a popup with own content, so the popup is an own element.
 - The frontend's internal components are not a supported interface for custom cards and change almost monthly. Use as few as possible; at present `ha-icon` and `window.loadCardHelpers`; in the popup editor and the settings `hui-card-picker`, `hui-card-element-editor`, `ha-form` and `ha-yaml-editor`, each with a fallback; `hui-root`, whose bar and gaps `src/core/page.ts` adapts while the dashboard is shown, and `hui-view-container`, which gets space for the bar at the bottom; `hui-view-background`, which `src/core/page.ts` pins so that the background stays in place while the page scrolls (`background-attachment: fixed` scrolls on iOS; without the element the background scrolls with the page); `--ha-sidebar-width`, by which the bar finds the middle of the page; plus the names of Home Assistant's colour variables in `src/core/ha-theme.ts`.
 - The popup is attached inside the shadow root of `<home-assistant>`. Built-in cards find their data only there, and their events reach Home Assistant only from there.
@@ -142,33 +144,36 @@ The maintainer has released stage 3. The visual editor, the presets for robot va
 
 Stage 1 is finished and its layout approved by the maintainer. The device popups and the popup editor of stage 2 are written, tested and checked in a local Home Assistant 2026.12.2; selection and speed were checked with a snapshot of a real home. The look of stage 1 has been replaced twice; of the four styles there are now, the maintainer chose `lamplight` as the default. For what is left see [Open points](#open-points).
 
-| Path                                           | Content                                                                                       |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `src/core/home-model.ts`                       | Selection: turns registries and states into rooms                                             |
-| `src/core/config.ts`                           | Configuration, its validation, and which popup applies to an entity                           |
-| `src/core/vacuum-preset.ts`, `vacuum-rooms.ts` | What matters on a robot vacuum, and the rooms it can clean one by one                         |
-| `src/core/air-purifier-preset.ts`              | What matters on an air purifier                                                               |
-| `src/core/device-preset.ts`, `preset.ts`       | Which preset applies to a device, and what the presets share                                  |
-| `src/core/names.ts`, `state.ts`                | Short names within a room; icon, colour and text of a state                                   |
-| `src/core/tokens.ts`, `fonts.ts`               | Design values of the styles for light and dark, fonts; explained in [DESIGN.md](../DESIGN.md) |
-| `src/core/scenes.ts`, `time-of-day.ts`         | The backgrounds, and which time of day it is by the sun or the clock                          |
-| `src/core/color.ts`, `accent.ts`               | Colours made legible on their background; the colour of a device                              |
-| `src/core/room-look.ts`, `lamp-light.ts`       | The colours of a room tile, and the light of its lamps                                        |
-| `src/core/page.ts`                             | Home Assistant's bar and card gaps in the look of the dashboard                               |
-| `src/core/locales/`                            | German and English texts                                                                      |
-| `src/strategy/settings-editor.ts`              | The settings of the dashboard, shown by Home Assistant                                        |
-| `src/core/settings-edit.ts`                    | What the settings change in the configuration                                                 |
-| `src/strategy/dashboard.ts`                    | Home view, one subview per room, the user's own pages and the bar on them                     |
-| `src/cards/`                                   | Header, headings, room tile, device card and list, "active now", bar at the bottom            |
-| `src/components/`                              | Slider, switch, bar and temperature ring                                                      |
-| `src/popup/`                                   | Popup frame, back button, embedding of other cards in the dashboard's colours                 |
-| `src/popup/controls/`                          | Own controls per kind of device                                                               |
-| `src/popup/editor/`                            | The popup editor                                                                              |
-| `src/core/popup-edit.ts`, `dashboard-store.ts` | What the editor changes in the configuration, and saving it                                   |
-| `dev/custom_components/full_house_demo/`       | An invented home with the awkward cases of real ones                                          |
-| `scripts/release-notes.ts`                     | The notes of a release, taken from the changelog                                              |
-| `test/`, `src/**/*.test.ts`                    | Tests next to the code; `test/fixture.ts` builds a home, `test/mount.ts` shows an element     |
-| `test/e2e/`, `playwright.config.ts`            | Browser tests against a real Home Assistant with the invented home                            |
+| Path                                           | Content                                                                                                                  |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `src/core/home-model.ts`                       | Selection: turns registries and states into rooms                                                                        |
+| `src/core/config.ts`                           | Configuration, its validation, and which popup applies to an entity                                                      |
+| `src/core/vacuum-preset.ts`, `vacuum-rooms.ts` | What matters on a robot vacuum, and the rooms it can clean one by one                                                    |
+| `src/core/air-purifier-preset.ts`              | What matters on an air purifier                                                                                          |
+| `src/core/device-preset.ts`, `preset.ts`       | Which preset applies to a device, and what the presets share                                                             |
+| `src/core/names.ts`, `state.ts`                | Short names within a room; icon, colour and text of a state                                                              |
+| `src/core/tokens.ts`, `fonts.ts`               | Design values of the styles for light and dark, fonts; explained in [DESIGN.md](../DESIGN.md)                            |
+| `src/core/scenes.ts`, `time-of-day.ts`         | The backgrounds, and which time of day it is by the sun or the clock                                                     |
+| `src/core/color.ts`, `accent.ts`               | Colours made legible on their background; the colour of a device                                                         |
+| `src/core/room-look.ts`, `lamp-light.ts`       | The colours of a room tile, and the light of its lamps                                                                   |
+| `src/core/page.ts`                             | Home Assistant's bar and card gaps in the look of the dashboard                                                          |
+| `src/core/locales/`                            | German and English texts                                                                                                 |
+| `src/core/discovery/`                          | What the devices of a home can do, and which topics follow from that                                                     |
+| `src/core/topics/`                             | What the topics say of their devices right now                                                                           |
+| `src/strategy/settings-editor.ts`              | The settings of the dashboard, shown by Home Assistant                                                                   |
+| `src/core/settings-edit.ts`                    | What the settings change in the configuration                                                                            |
+| `src/strategy/dashboard.ts`                    | Home view, one subview per room, the user's own pages and the bar on them                                                |
+| `src/strategy/topic-views.ts`, `view.ts`       | The tiles and pages of the topics, and what all generated views share                                                    |
+| `src/cards/`                                   | Header, headings, room tile, device card and list, "active now", tiles, lines and pages of the topics, bar at the bottom |
+| `src/components/`                              | Slider, switch, bar and temperature ring                                                                                 |
+| `src/popup/`                                   | Popup frame, back button, embedding of other cards in the dashboard's colours                                            |
+| `src/popup/controls/`                          | Own controls per kind of device                                                                                          |
+| `src/popup/editor/`                            | The popup editor                                                                                                         |
+| `src/core/popup-edit.ts`, `dashboard-store.ts` | What the editor changes in the configuration, and saving it                                                              |
+| `dev/custom_components/full_house_demo/`       | An invented home with the awkward cases of real ones                                                                     |
+| `scripts/release-notes.ts`                     | The notes of a release, taken from the changelog                                                                         |
+| `test/`, `src/**/*.test.ts`                    | Tests next to the code; `test/fixture.ts` builds a home, `test/mount.ts` shows an element                                |
+| `test/e2e/`, `playwright.config.ts`            | Browser tests against a real Home Assistant with the invented home                                                       |
 
 ### Selection rules
 

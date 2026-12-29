@@ -4,11 +4,15 @@ import type { AbilityName } from "./abilities";
 import type { Fact, Inventory, Thing } from "./inventory";
 import type { Rated } from "./rating";
 
-/** A topic on the home view. What another topic has too little of is a section on its page. */
-export interface Tile {
-  topic: "household" | "security" | "home";
+/** The devices that count for the topics, without those the user hid or left out. */
+export interface TopicItems {
   household: Rated[];
   security: Rated[];
+}
+
+/** A topic on the home view. What another topic has too little of is a section on its page. */
+export interface Tile extends TopicItems {
+  topic: "household" | "security" | "home";
 }
 
 export interface Layout {
@@ -43,16 +47,30 @@ const BEST_COUNT = 5;
 const DEFAULT_LIST = "shopping_list";
 const ROOM_DOMAINS = ["light", "climate", "cover", "media_player", "fan", "lock", "vacuum"];
 
+/** What a topic has of everything that was found; nothing when the user hid it. */
+const itemsIn = (
+  rated: Rated[],
+  topics: TopicsConfig,
+  topic: TopicName,
+  abilities: AbilityName[],
+): Rated[] =>
+  topics.hide?.includes(topic)
+    ? []
+    : rated.filter(({ isShown, ability }) => isShown && abilities.includes(ability));
+
+/** Also there without a tile, such as for a single lock in a room. */
+export const topicItems = (rated: Rated[], topics: TopicsConfig = {}): TopicItems => ({
+  household: itemsIn(rated, topics, "household", HOUSEHOLD),
+  security: itemsIn(rated, topics, "security", SECURITY),
+});
+
 /** Decides what the home view shows of everything that was found. */
 export function decide(rated: Rated[], { inventory, home, topics = {}, rooms }: Context): Layout {
-  const hiddenTopics = new Set(topics.hide);
-  const shown = rated.filter(({ isShown }) => isShown);
-  const of = (topic: TopicName, abilities: AbilityName[]): Rated[] =>
-    hiddenTopics.has(topic) ? [] : shown.filter(({ ability }) => abilities.includes(ability));
-
-  const tiles = tilesOf(of("household", HOUSEHOLD), of("security", SECURITY), home);
+  const { household, security } = topicItems(rated, topics);
+  const tiles = tilesOf(household, security, home);
+  const inToday = (ability: AbilityName): Rated[] => itemsIn(rated, topics, "today", [ability]);
   return {
-    today: todayOf(of("today", ["events"]), of("today", ["tasks"]), topics),
+    today: todayOf(inToday("events"), inToday("tasks"), topics),
     tiles,
     people: tiles.some(({ security }) => security.length > 0) ? peopleOf(inventory, topics) : [],
     unassigned: unassignedOf(inventory, home, rooms),

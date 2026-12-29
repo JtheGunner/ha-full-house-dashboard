@@ -10,11 +10,13 @@ import {
   type WearPart,
 } from "./abilities";
 import { takeInventory, type Fact, type Inventory, type Thing } from "./inventory";
-import { decide, type Layout } from "./layout";
+import { decide, topicItems, type Layout, type TopicItems } from "./layout";
 import { rate, type Rated } from "./rating";
 
 export interface Discovery {
   layout: Layout;
+  /** What Household and Security know, whether they have a tile or not. */
+  items: TopicItems;
   /**
    * Everything that was recognised, also what is not shown. A doubt that the user left out is here
    * with the reason `left_out`, under the ability it could have, without `program` or `parts`.
@@ -74,6 +76,7 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   const rated = [...rate(found, inventory, topics), ...rate(dismissed, inventory, topics)];
   return {
     layout: decide(rated, { inventory, home, topics, rooms: config.rooms }),
+    items: topicItems(rated, topics),
     rated,
     doubts: doubts.filter(({ entity }) => !leftOut.has(entity)),
     rest: restOf(inventory, found, doubts),

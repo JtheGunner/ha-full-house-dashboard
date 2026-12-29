@@ -53,14 +53,22 @@ export const machineColor = (
   ...look: [style: StyleName, mode: Mode, room?: Pick<Room, "color">]
 ): string | undefined => (state === "stopped" ? WARNING : deviceColor(sensor, ...look));
 
+function legibleOnCards(color: Rgb, style: StyleName, mode: Mode, ratio: number): Rgb {
+  // Glass is as dark as the sky behind it, so on a dark card the colour is always the lighter one.
+  // The cards of `focus` leave more contrast than those of `lamplight`.
+  const grounds = [GROUNDS.lamplight, GROUNDS[style === "focus" ? "lamplight" : style]];
+  return grounds.reduce((now, ground) => legible(now, parseColor(ground[mode])!, ratio), color);
+}
+
+/** Sets the colour of a warning that is written on a card, as `--fh-warning-text`. */
+export const warningStyle = (style: StyleName, mode: Mode): string =>
+  `--fh-warning-text: ${toCss(legibleOnCards(parseColor(WARNING)!, style, mode, TEXT_RATIO))};`;
+
 /** Sets the accent of a card or popup to the colour, as far as needed darker or lighter. */
 export function accentStyle(color: string | undefined, style: StyleName, mode: Mode): string {
   const wanted = color === undefined ? undefined : parseColor(color);
   if (!wanted || style === "focus") return "";
-  // Glass is as dark as the sky behind it, so on a dark card the colour is always the lighter one.
-  const grounds = [GROUNDS.lamplight[mode], GROUNDS[style][mode]].map((text) => parseColor(text)!);
-  const on = (ratio: number): Rgb =>
-    grounds.reduce((color, ground) => legible(color, ground, ratio), wanted);
+  const on = (ratio: number): Rgb => legibleOnCards(wanted, style, mode, ratio);
   const accent = on(GRAPHIC_RATIO);
   const isWhiteLegible = contrast(WHITE, accent) >= TEXT_RATIO;
   const values = {

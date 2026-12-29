@@ -7,6 +7,9 @@ import { accentStyle } from "../core/accent";
 import { KINDS, modeOf, styleOf } from "../core/tokens";
 import { adaptFrame } from "../core/page";
 import { timeByClock, type TimeOfDay } from "../core/time-of-day";
+import { dangersOf, findingsOf, openIn } from "../core/topics/security";
+import { summaryOf } from "../core/topics/summary";
+import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
 import type { PopupTarget } from "../popup/controller";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
@@ -14,6 +17,8 @@ import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card
 export interface HeaderCardConfig extends FullHouseCardConfig {
   /** With a room: its name and climate. Without: the greeting and the state of the home. */
   room?: string;
+  /** Only this title, for the page of a topic. */
+  title?: string;
 }
 
 const GREETINGS: Record<TimeOfDay, LocaleKey> = {
@@ -40,6 +45,15 @@ interface Chip {
 
 const activeOf = (hass: HomeAssistant, pick: (room: Room) => string[], home: Home): string[] =>
   home.rooms.flatMap(pick).filter((id) => isActive(hass.states[id]));
+
+/** What the chips of the home report; danger and what is open come from the topic Security. */
+interface Reports {
+  problems: string[];
+  openings: string[];
+  batteries: string[];
+  /** Whether the topics have nothing to report either. */
+  isQuiet: boolean;
+}
 
 /** The title of a view with chips that appear only when they have something to say, except for the lights. */
 export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
@@ -139,6 +153,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   }
 
   protected override watched(hass: HomeAssistant): string[] {
+    if (this.config?.title) return [];
     const home = this.home(hass);
     const ids = home.rooms.flatMap((room) => [
       ...room.lights,
@@ -146,12 +161,16 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       ...room.presence,
       ...[room.temperature, room.humidity].filter((id) => id !== undefined),
     ]);
-    return [...ids, ...home.batteries, ...home.problems, home.weather ?? ""];
+    const own = [...ids, ...home.batteries, ...home.problems, home.weather ?? ""];
+    if (this.config?.room) return own;
+    const { household, security } = this.discovery(hass).items;
+    return [...own, ...watchedIn(hass, household), ...watchedIn(hass, security)];
   }
 
   protected override render(): TemplateResult | typeof nothing {
     const { hass } = this;
     if (!hass) return nothing;
+    if (this.config?.title) return html`<h1>${this.config.title}</h1>`;
     const room = this.config?.room
       ? this.home(hass).rooms.find((item) => item.id === this.config?.room)
       : undefined;
@@ -196,16 +215,33 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     return activeOf(hass, (room) => room.lights, this.home(hass));
   }
 
-  private opened(hass: HomeAssistant): string[] {
-    return activeOf(hass, (room) => room.openings, this.home(hass));
+  /** Without the topic Security, from the rooms and the detectors of the home. */
+  private reports(hass: HomeAssistant): Reports {
+    const { dashboard } = this;
+    const home = this.home(hass);
+    const { items } = this.discovery(hass);
+    const batteries = lowBatteries(hass, home);
+    const { isQuiet } = summaryOf(hass, dashboard, { topic: "home", ...items }, new Date());
+    if (dashboard.topics?.hide?.includes("security"))
+      return {
+        problems: home.problems.filter((id) => isActive(hass.states[id])),
+        openings: activeOf(hass, (room) => room.openings, home),
+        batteries,
+        isQuiet,
+      };
+    const findings = findingsOf(hass, dashboard, items.security);
+    return {
+      problems: dangersOf(hass, findings).flatMap(({ entities }) => entities),
+      openings: openIn(findings),
+      batteries,
+      isQuiet,
+    };
   }
 
   private homeChips(hass: HomeAssistant): Chip[] {
     const home = this.home(hass);
     const lights = this.lit(hass);
-    const openings = this.opened(hass);
-    const problems = home.problems.filter((id) => isActive(hass.states[id]));
-    const batteries = lowBatteries(hass, home);
+    const { problems, openings, batteries, isQuiet } = this.reports(hass);
     const chips: Chip[] = [];
     const list = (key: LocaleKey, icon: string, entities: string[], kind?: KindName): void => {
       if (entities.length === 0) return;
@@ -231,7 +267,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     chips.push(...this.lightsChip(hass, lights));
     list("open_now", "mdi:window-open-variant", openings, "cover");
     list("battery_low", "mdi:battery-alert-variant-outline", batteries);
-    if (problems.length + openings.length + batteries.length === 0)
+    if (isQuiet && problems.length + openings.length + batteries.length === 0)
       chips.push({ icon: "mdi:check-circle-outline", kind: "cover", text: t(hass, "all_good") });
     return chips;
   }

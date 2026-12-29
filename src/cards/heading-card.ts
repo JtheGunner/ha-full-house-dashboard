@@ -5,20 +5,19 @@ export interface HeadingCardConfig extends FullHouseCardConfig {
   heading: string;
 }
 
+export const headingStyles = css`
+  h2 {
+    margin: 12px 4px 4px;
+    font-size: 18px;
+    line-height: 1.3;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+`;
+
 /** The title of a group, in the font of the dashboard. */
 export class HeadingCard extends FullHouseCard<HeadingCardConfig> {
-  static override styles = [
-    cardStyles,
-    css`
-      h2 {
-        margin: 12px 4px 4px;
-        font-size: 18px;
-        line-height: 1.3;
-        font-weight: 600;
-        letter-spacing: -0.01em;
-      }
-    `,
-  ];
+  static override styles = [cardStyles, headingStyles];
 
   override getGridOptions(): Record<string, unknown> {
     return { columns: "full", rows: "auto" };

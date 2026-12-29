@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
+import { detector, single } from "../../test/homes/parts";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import { bathroom, hoursAgo, NOW, RUNNING, WASHER, washer, type Says } from "../../test/washer";
 import type { TopicsConfig } from "../core/config";
 import type { Room } from "../core/home-model";
 import type { HomeAssistant } from "../core/types";
+import type { FullHousePopup } from "../popup/popup";
 import type { ActiveCard } from "./active-card";
 import { homeOf } from "./base-card";
 import { greetingKey, type HeaderCard } from "./header-card";
@@ -169,6 +171,110 @@ describe("fh-header-card", () => {
         data: { entity_id: ["light.lamp", "light.spot"] },
       },
     ]);
+  });
+
+  describe("with topics", () => {
+    const contact = (name: string, state: string, area?: string): FixtureEntity => ({
+      ...detector("door", name, area),
+      state,
+    });
+    const HOUSE: FixtureEntity[] = [
+      { id: "light.lamp", area: "living" },
+      contact("terrace", "on", "living"),
+      contact("cellar", "on"),
+      single("lock", "front", undefined, { state: "unlocked" }),
+      single("cover", "garage", undefined, {
+        state: "open",
+        attributes: { device_class: "garage" },
+      }),
+    ];
+    const chipsOf = async (entities: FixtureEntity[], topics?: TopicsConfig): Promise<string[]> =>
+      chips(
+        await header(fixtureHass({ living: "Living room" }, entities), {
+          dashboard: { type: "x", topics },
+        }),
+      );
+
+    it("counts what is open exactly like the tile, and lists the same", async () => {
+      const hass = fixtureHass({ living: "Living room" }, HOUSE);
+      const config = { type: "", topic: "security", dashboard: { type: "x" } };
+      const tile = await mount<HeaderCard>("fh-topic-card", { hass, config });
+      const element = await header(hass, config);
+      expect(chips(element)).toEqual(["0 lights on", "4 open"]);
+      expect(textOf(find(tile, ".figure"))).toBe("4 open");
+      findAll(element, "button.chip")[1]!.click();
+      const [target] = document.querySelector<FullHousePopup>("fh-popup")!.stack;
+      expect((target as { entities: string[] }).entities).toEqual([
+        "binary_sensor.terrace",
+        "binary_sensor.cellar",
+        "lock.front",
+        "cover.garage",
+      ]);
+    });
+
+    it("lists the contact of a door that stands open with its bolt out", async () => {
+      const hass = fixtureHass({}, [
+        single("lock", "front", undefined, { state: "locked" }),
+        { ...contact("front", "on"), id: "binary_sensor.front_contact" },
+      ]);
+      const element = await header(hass);
+      expect(chips(element)).toEqual(["1 open"]);
+      find(element, "button.chip").click();
+      expect(document.querySelector<FullHousePopup>("fh-popup")!.stack).toMatchObject([
+        { entities: ["binary_sensor.front_contact"] },
+      ]);
+    });
+
+    it("says that all is good only when no topic has anything to report", async () => {
+      const plant = (state: string): FixtureEntity => ({ id: "plant.fern", state });
+      expect(await chipsOf([plant("ok"), contact("cellar", "off")])).toEqual(["All good"]);
+      expect(await chipsOf([plant("problem"), contact("cellar", "off")])).toEqual([]);
+      expect(await chipsOf([plant("ok"), contact("cellar", "unavailable")])).toEqual([]);
+      const alarm = single("alarm_control_panel", "alarm", undefined, { state: "pending" });
+      expect(await chipsOf([alarm])).toEqual([]);
+    });
+
+    it("counts a danger like the tile", async () => {
+      const smoke = { ...detector("smoke", "smoke"), state: "on" };
+      expect(await chipsOf([smoke])).toEqual(["1 problem"]);
+      expect(await chipsOf([smoke], { leave_out: ["binary_sensor.smoke"] })).toEqual(["All good"]);
+    });
+
+    it("counts as before while both topics are hidden", async () => {
+      const topics: TopicsConfig = { hide: ["household", "security"] };
+      expect(await chipsOf(HOUSE, topics)).toEqual(["0 lights on", "1 open"]);
+      const quiet = HOUSE.filter(({ id }) => id !== "binary_sensor.terrace");
+      expect(await chipsOf([...quiet, { id: "plant.fern", state: "problem" }], topics)).toEqual([
+        "0 lights on",
+        "All good",
+      ]);
+      const smoke = { ...detector("smoke", "smoke"), state: "on" };
+      expect(await chipsOf([smoke], topics)).toEqual(["1 problem"]);
+    });
+
+    it("follows an entity that only a topic knows", async () => {
+      const hass = fixtureHass({}, HOUSE);
+      const element = await header(hass);
+      element.hass = withState(hass, "cover.garage", "closed");
+      await element.updateComplete;
+      expect(chips(element)).toEqual(["3 open"]);
+    });
+
+    it("ignores the topics on the page of a room", async () => {
+      const hass = fixtureHass({ living: "Living room" }, HOUSE);
+      const element = await header(hass, { room: "living" });
+      const render = vi.spyOn(element as unknown as { render(): unknown }, "render");
+      element.hass = withState(hass, "cover.garage", "closed");
+      await element.updateComplete;
+      expect(render).not.toHaveBeenCalled();
+    });
+
+    it("has only a title on the page of a topic", async () => {
+      const element = await header(home(), { title: "Security" });
+      expect(textOf(find(element, "h1"))).toBe("Security");
+      expect(chips(element)).toEqual([]);
+      expect(findAll(element, ".date, .chips")).toHaveLength(0);
+    });
   });
 
   it("shows name and climate of a room", async () => {

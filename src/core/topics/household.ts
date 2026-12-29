@@ -21,6 +21,8 @@ export interface Line {
   /** What is left of its most worn part, in percent. */
   level?: number;
   isWarning?: boolean;
+  /** Whether it stands open, so that it stands out among closed ones. */
+  isOpen?: boolean;
 }
 
 export interface HouseholdView {
@@ -29,6 +31,8 @@ export interface HouseholdView {
   /** The most urgent first. */
   needs: Line[];
   fine: Line[];
+  /** The devices that count as `unreachable`. */
+  silent: Line[];
   /** How many devices cannot be reached, at least in part, and have no known need. */
   unreachable: number;
 }
@@ -88,6 +92,7 @@ export function householdOf(
   const sorted = lines.sort(
     (a, b) => a.rank - b.rank || rankOf(a.device.thing.areaId) - rankOf(b.device.thing.areaId),
   );
+  const silent = devices.filter((device) => !lines.some((line) => line.device === device));
   return {
     machines: devices.flatMap(({ machine }) => (machine ? [machineOf(hass, machine, now)] : [])),
     vacuums: devices.flatMap(({ cleaners }) => cleaners),
@@ -96,7 +101,12 @@ export function householdOf(
     fine: sorted
       .filter(({ rank, line }) => rank === Infinity && line.text !== "")
       .map(({ line }) => line),
-    unreachable: devices.length - lines.length,
+    silent: silent.map((device) => ({
+      ...lineOf(hass, device, []).line,
+      text: asTitle(t(hass, "not_reachable")),
+      level: undefined,
+    })),
+    unreachable: silent.length,
   };
 }
 

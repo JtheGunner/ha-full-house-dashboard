@@ -281,6 +281,8 @@ describe("several plants on one device", () => {
     single("plant", name, "kitchen", { device: "bed", deviceName: "Herb bed", state });
 
   it("share a line, and one that is offline does not hide the problem of another", () => {
+    const both = view([herb("basil", "unavailable"), herb("mint", "unavailable")]);
+    expect(both.silent).toMatchObject([{ entity: "plant.basil", text: "Not reachable" }]);
     const { needs, unreachable } = view([herb("basil", "unavailable"), herb("mint", "problem")]);
     expect(brief(needs)).toEqual(["Herb bed: Needs care"]);
     expect(unreachable).toBe(0);

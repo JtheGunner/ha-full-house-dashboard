@@ -1,0 +1,120 @@
+import { css, html, nothing, type TemplateResult } from "lit";
+import { repeat } from "lit/directives/repeat.js";
+import { languageOf } from "../core/i18n";
+import type { Line } from "../core/topics/household";
+import type { HomeAssistant } from "../core/types";
+
+/** The card around the lines sets `--fh-warning-text`. */
+export const lineListStyles = css`
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--fh-gap);
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li + li {
+    border-top: 1px solid var(--fh-line);
+  }
+  .line {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 64px;
+    padding: 10px 16px;
+    border-radius: var(--fh-radius);
+  }
+  .line:focus-visible {
+    outline-offset: -5px;
+  }
+  .line .icon {
+    --mdc-icon-size: 24px;
+  }
+  /* One line each, so that nothing below moves when a text changes. */
+  .line .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .line .label {
+    min-height: 1.35em;
+  }
+  .line.open :is(.icon, .label) {
+    font-weight: 600;
+    color: var(--fh-text);
+  }
+  .line.warning :is(.icon, .label) {
+    color: var(--fh-warning-text);
+  }
+  .level {
+    width: 56px;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--fh-track);
+    overflow: hidden;
+  }
+  .level span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--fh-text-soft);
+  }
+  .warning .level span {
+    background: var(--fh-warning-text);
+  }
+`;
+
+/** Devices one below the other, each with one line of text; a tap opens the device. */
+export const lineList = (
+  hass: HomeAssistant,
+  lines: Line[],
+  open: (entity: string) => void,
+): TemplateResult =>
+  html`<ul class="surface" role="list" lang=${languageOf(hass)}>
+    ${repeat(
+      lines,
+      ({ entity }) => entity,
+      ({ entity, name, text, icon, level, isWarning, isOpen }) =>
+        html`<li>
+          <button
+            class="line ${isOpen ? "open" : ""} ${isWarning ? "warning" : ""}"
+            @click=${() => open(entity)}
+          >
+            <span class="icon"><ha-icon .icon=${icon}></ha-icon></span>
+            <span>
+              <span class="name">${name}</span>
+              <span class="label">${text}</span>
+            </span>
+            ${
+              // The text says the level as well.
+              level === undefined
+                ? nothing
+                : html`<span class="level" aria-hidden="true">
+                    <span style="width: ${Math.min(100, Math.max(0, level))}%"></span>
+                  </span>`
+            }
+          </button>
+        </li>`,
+    )}
+  </ul>`;
+
+/**
+ * Keeps entries and their order while a page is open: new ones come last, and `done` says what is
+ * left of one that is no longer in the list.
+ */
+export class SteadyLines {
+  private shown: Line[] = [];
+
+  update(lines: Line[], done: (line: Line) => Line): Line[] {
+    const current = new Map(lines.map((line) => [line.entity, line]));
+    const kept = this.shown.map((line) => current.get(line.entity) ?? done(line));
+    const known = new Set(kept.map(({ entity }) => entity));
+    this.shown = [...kept, ...lines.filter(({ entity }) => !known.has(entity))];
+    return this.shown;
+  }
+}

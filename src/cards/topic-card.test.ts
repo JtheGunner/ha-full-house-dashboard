@@ -1,0 +1,174 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FixtureEntity } from "../../test/fixture";
+import { largeHome } from "../../test/homes/large-home";
+import { detector, many, single, unregistered } from "../../test/homes/parts";
+import { find, findAll, mount, textOf, withState } from "../../test/mount";
+import { topicHass } from "../../test/topics";
+import { hoursAgo, NOW, washer } from "../../test/washer";
+import { contrast, parseColor } from "../core/color";
+import type { StyleName } from "../core/tokens";
+import type { HomeAssistant } from "../core/types";
+import type { TopicCard } from "./topic-card";
+
+const AREAS = { bath: "Bathroom", hall: "Hall" };
+const smoke = (state: string): FixtureEntity => ({ ...detector("smoke", "smoke", "hall"), state });
+const door = (state: string): FixtureEntity => ({ ...detector("door", "door", "hall"), state });
+const plants = (state: string, name = "Fern"): FixtureEntity[] => [
+  { ...unregistered("plant.a", state), attributes: { friendly_name: name } },
+  unregistered("plant.b"),
+];
+const tile = (
+  hass: HomeAssistant,
+  topic: string,
+  dashboard: object = { type: "x" },
+): Promise<TopicCard> =>
+  mount<TopicCard>("fh-topic-card", { hass, config: { type: "", topic, dashboard } });
+const says = (element: Element): string[] =>
+  [".name", ".figure", ".label"].map((part) => textOf(find(element, part)));
+
+beforeEach(() => void vi.useFakeTimers({ now: NOW }));
+afterEach(() => {
+  vi.useRealTimers();
+  document.body.replaceChildren();
+});
+
+describe("fh-topic-card", () => {
+  it("needs a topic", () => {
+    const element = document.createElement("fh-topic-card") as TopicCard;
+    expect(() => element.setConfig({ type: "" } as never)).toThrow(/topic/);
+  });
+
+  it("shows icon, name, figure and line, and opens its page", async () => {
+    const element = await tile(topicHass([door("on"), smoke("off")], AREAS), "security");
+    expect(says(element)).toEqual(["Security", "1 open", "Hall"]);
+    expect(find<HTMLElement & { icon: string }>(element, "ha-icon").icon).toBe(
+      "mdi:shield-home-outline",
+    );
+    window.history.replaceState(null, "", "/full-house/home");
+    find(element, "button").click();
+    expect(window.location.pathname).toBe("/full-house/topic-security");
+  });
+
+  it("speaks German", async () => {
+    expect(says(await tile(topicHass(plants("ok"), {}, "de"), "household"))).toEqual([
+      "Haushalt",
+      "Alles erledigt",
+      "",
+    ]);
+  });
+
+  it("becomes quiet and does not vanish when nothing is going on, or all is offline", async () => {
+    const hass = topicHass([door("on"), smoke("off")], AREAS);
+    const element = await tile(hass, "security");
+    const isQuiet = (): boolean => find(element, ".surface").classList.contains("quiet");
+    expect(isQuiet()).toBe(false);
+    element.hass = withState(hass, "binary_sensor.door", "off");
+    await element.updateComplete;
+    expect([says(element)[1], isQuiet()]).toEqual(["All closed", true]);
+    element.hass = topicHass([door("unavailable"), smoke("unavailable")], AREAS);
+    await element.updateComplete;
+    expect([says(element)[1], isQuiet()]).toEqual(["2 not reachable", false]);
+  });
+
+  it("has a legible warning colour in danger only, in every style", async () => {
+    const styles: StyleName[] = ["lamplight", "rooms", "sky", "focus"];
+    for (const style of styles) {
+      const hass = topicHass([door("on"), smoke("on")], AREAS);
+      const element = await tile(hass, "security", { type: "x", style });
+      const surface = find(element, ".surface");
+      expect(surface.classList.contains("warning")).toBe(true);
+      const color = parseColor(surface.style.getPropertyValue("--fh-warning-text"))!;
+      expect(contrast(color, [255, 255, 255]), style).toBeGreaterThanOrEqual(4.5);
+      element.hass = withState(hass, "binary_sensor.smoke", "off");
+      await element.updateComplete;
+      expect(find(element, ".surface").classList.contains("warning")).toBe(false);
+    }
+  });
+
+  it("cuts a long name instead of growing", async () => {
+    const long = "x".repeat(80);
+    const element = await tile(topicHass(plants("problem", long)), "household");
+    expect(says(element)[2]).toBe(long);
+    for (const part of [".name", ".figure", ".label"]) {
+      const { whiteSpace, overflow } = getComputedStyle(find(element, part));
+      expect([whiteSpace, overflow], part).toEqual(["nowrap", "hidden"]);
+    }
+  });
+
+  it("says the most urgent of both where topics share a tile", async () => {
+    const contact = { ...detector("door", "door"), state: "off" };
+    const machine = washer({ state: "finished", time: "0", changed: hoursAgo(1) });
+    const hass = topicHass([...machine, contact], AREAS);
+    expect(says(await tile(hass, "home"))).toEqual(["At home", "1 needs you", "Washing machine"]);
+    expect(findAll(await tile(hass, "security"), ".surface")).toHaveLength(0);
+  });
+
+  it("stops reminding of a finished machine without a new state, and then its timer", async () => {
+    const machine = washer({ state: "finished", time: "0", changed: hoursAgo(11.99) });
+    const element = await tile(topicHass([...machine, ...plants("ok")], AREAS), "household");
+    expect(says(element)[1]).toBe("1 needs you");
+    vi.advanceTimersByTime(60_000);
+    await element.updateComplete;
+    expect(says(element)[1]).toBe("All done");
+    element.remove();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("draws again only when something it shows changes", async () => {
+    const hass = topicHass(
+      [door("off"), smoke("off"), single("light", "lamp", "hall"), ...plants("ok")],
+      AREAS,
+    );
+    const element = await tile(hass, "security");
+    const render = vi.spyOn(element as unknown as { render(): unknown }, "render");
+    for (const other of ["light.lamp", "plant.a"]) {
+      element.hass = withState(element.hass!, other, "on");
+      await element.updateComplete;
+    }
+    expect(render).not.toHaveBeenCalled();
+    element.hass = withState(element.hass!, "binary_sensor.door", "on");
+    await element.updateComplete;
+    expect(render).toHaveBeenCalledOnce();
+  });
+
+  it("follows why a vacuum stopped, also in an entity of its own", async () => {
+    const robot = (part: Partial<FixtureEntity>): FixtureEntity =>
+      ({ device: "robot", deviceName: "Robot", area: "hall", ...part }) as FixtureEntity;
+    const hass = topicHass(
+      [
+        robot({ id: "vacuum.robot", state: "error" }),
+        robot({ id: "sensor.robot_error", key: "error", state: "stuck" }),
+        ...plants("ok"),
+      ],
+      AREAS,
+    );
+    const element = await tile(hass, "household");
+    const render = vi.spyOn(element as unknown as { render(): unknown }, "render");
+    element.hass = withState(hass, "sensor.robot_error", "lost");
+    await element.updateComplete;
+    expect(render).toHaveBeenCalledOnce();
+  });
+
+  it("takes less than a millisecond per state with 4000 entities", async () => {
+    vi.useRealTimers();
+    const hass = largeHome(3700);
+    const dashboard = { type: "x" };
+    const cards = await Promise.all([
+      tile(hass, "household", dashboard),
+      tile(hass, "security", dashboard),
+      ...["fh-header-card", "fh-household-card", "fh-security-card"].map((tag) =>
+        mount<TopicCard>(tag, { hass, config: { type: "", dashboard } }),
+      ),
+    ]);
+    // The copies are made before, because Home Assistant hands them out ready-made.
+    const states = many(60, (index) => withState(hass, "sensor.repository_1_value_1", `${index}`));
+    const times: number[] = [];
+    for (const next of states) {
+      const start = performance.now();
+      for (const card of cards) card.hass = next;
+      await Promise.all(cards.map((card) => card.updateComplete));
+      times.push(performance.now() - start);
+    }
+    expect(times.sort((a, b) => a - b)[30]).toBeLessThan(1);
+  });
+});

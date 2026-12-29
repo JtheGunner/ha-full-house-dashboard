@@ -201,6 +201,8 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   declare config: C | undefined;
   /** The style of the dashboard, for the parts that differ in more than their colours. */
   declare look: StyleName | undefined;
+  /** The home that is drawn; it also changes when an entity is gone, which nothing watches then. */
+  private drawn: Home | undefined;
 
   /** Home Assistant keeps the views of other dashboards and puts them back as they were. */
   override connectedCallback(): void {
@@ -257,13 +259,16 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
       old.language !== now.language ||
       old.themes !== now.themes ||
       old.formatEntityState !== now.formatEntityState ||
+      this.drawn !== this.home(now) ||
       this.watched(now).some((id) => old.states[id] !== now.states[id])
     );
   }
 
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has("config")) this.look = styleOf(this.dashboard);
-    if (this.hass) applyLook(this.hass, this.dashboard);
+    if (!this.hass) return;
+    applyLook(this.hass, this.dashboard);
+    this.drawn = this.home(this.hass);
   }
 
   /** Runs for every new `hass`, also when the card itself has nothing to draw. */

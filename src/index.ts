@@ -4,8 +4,11 @@ import { DevicesCard } from "./cards/devices-card";
 import { EntityCard } from "./cards/entity-card";
 import { HeaderCard } from "./cards/header-card";
 import { HeadingCard } from "./cards/heading-card";
+import { HouseholdCard } from "./cards/household-card";
 import { NavigationCard } from "./cards/navigation-card";
 import { RoomCard } from "./cards/room-card";
+import { SecurityCard } from "./cards/security-card";
+import { TopicCard } from "./cards/topic-card";
 import { FullHouseDial } from "./components/dial";
 import { FullHouseSlider } from "./components/slider";
 import { FullHouseSwitch } from "./components/switch";
@@ -54,6 +57,9 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-navigation-card": NavigationCard,
   "fh-active-card": ActiveCard,
   "fh-appliance-card": ApplianceCard,
+  "fh-topic-card": TopicCard,
+  "fh-household-card": HouseholdCard,
+  "fh-security-card": SecurityCard,
   "ll-strategy-dashboard-full-house": FullHouseStrategy,
 };
 

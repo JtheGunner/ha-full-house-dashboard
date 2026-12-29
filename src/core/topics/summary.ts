@@ -1,6 +1,6 @@
 import type { FullHouseConfig } from "../config";
 import type { Tile } from "../discovery/layout";
-import { t } from "../i18n";
+import { t, type LocaleKey } from "../i18n";
 import type { HomeAssistant } from "../types";
 import { householdOf, unreachableInHousehold } from "./household";
 import {
@@ -13,6 +13,13 @@ import {
   unreachableIn,
   type Findings,
 } from "./security";
+
+/** The name and the icon of a topic, on its tile and its page. */
+export const TOPIC_LOOKS: Record<Tile["topic"], { name: LocaleKey; icon: string }> = {
+  household: { name: "topic_household", icon: "mdi:washing-machine" },
+  security: { name: "topic_security", icon: "mdi:shield-home-outline" },
+  home: { name: "topic_home", icon: "mdi:home-outline" },
+};
 
 /** What a tile says of all its devices. */
 export interface Summary {

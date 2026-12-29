@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { fixtureHass } from "../../test/fixture";
+import { fixtureHass, type FixtureEntity } from "../../test/fixture";
+import { HOMES } from "../../test/homes";
+import { withDevice } from "../../test/homes/changes";
+import { contact, light, machine, unregistered, vacuum } from "../../test/homes/parts";
 import "../../test/mount";
 import type { FullHouseConfig, ViewConfig } from "../core/config";
 import { buildHome } from "../core/home-model";
 import type { HomeAssistant } from "../core/types";
-import { generateDashboard, type GeneratedView } from "./dashboard";
+import { FullHouseStrategy, generateDashboard } from "./dashboard";
+import type { GeneratedView } from "./view";
 
 const CONFIG: FullHouseConfig = { type: "custom:full-house" };
 
@@ -164,6 +168,119 @@ describe("generateDashboard", () => {
     expect(() => automatic({ ...CONFIG, hide: "light.a" as never }, home("de"))).toThrow(
       /hide muss eine Liste sein/,
     );
+  });
+});
+
+describe("topics", () => {
+  const MACHINES = [...machine("washer", "miele", "bath"), ...machine("dryer", "miele", "bath")];
+  const DOORS = [...contact("front"), ...contact("terrace", "living")];
+  const AREAS = { living: "Living room", bath: "Bathroom" };
+  const LIGHTS = [light("lamp", "living"), light("mirror", "bath")];
+  const viewsOf = (entities: FixtureEntity[], config: Partial<FullHouseConfig> = {}) =>
+    automatic({ ...CONFIG, ...config }, fixtureHass(AREAS, [...LIGHTS, ...entities])).views;
+  const outline = (view: GeneratedView): unknown[] =>
+    view.sections[0]!.cards.map(
+      ({ type, heading, room, topic }) => heading ?? room ?? topic ?? type,
+    );
+  const topicPages = (views: GeneratedView[]): string[] =>
+    views.map(({ path }) => path).filter((path) => path.startsWith("topic-"));
+  /** The cards of each section after the header, headings by their text. */
+  const sections = (view: GeneratedView): string[] =>
+    view.sections
+      .slice(1)
+      .map(({ cards }) =>
+        cards
+          .map(({ type, heading, entity, entities }) =>
+            [heading ?? type.replace("custom:", ""), entity ?? entities].filter(Boolean).join(" "),
+          )
+          .join(", "),
+      );
+
+  it("come after the rooms, with one tile each, and have a page", () => {
+    const views = viewsOf([...MACHINES, ...DOORS]);
+    expect(outline(views[0]!)).toEqual([
+      "custom:fh-header-card",
+      "Rooms",
+      "bath",
+      "living",
+      "Topics",
+      "household",
+      "security",
+    ]);
+    expect(topicPages(views)).toEqual(["topic-household", "topic-security"]);
+    const page = views.find(({ path }) => path === "topic-household")!;
+    expect(page).toMatchObject({ title: "Household", subview: true, icon: "mdi:washing-machine" });
+    expect(page.sections[0]!.cards).toMatchObject([
+      { type: "custom:fh-header-card", title: "Household" },
+    ]);
+  });
+
+  it("change nothing where there are none", () => {
+    const views = automatic(CONFIG, HOMES.smallFlat!()).views;
+    expect(headings(views[0])).toEqual(["Rooms"]);
+    expect(topicPages(views)).toEqual([]);
+    expect(
+      topicPages(viewsOf([...MACHINES, ...DOORS], { topics: { hide: ["security"] } })),
+    ).toEqual(["topic-household"]);
+  });
+
+  it("have machines and vacuums in one section and the lines in another", () => {
+    const views = viewsOf([...MACHINES, ...vacuum("robot", "living")]);
+    expect(sections(views.find(({ path }) => path === "topic-household")!)).toEqual([
+      "Devices, fh-appliance-card sensor.washer, fh-appliance-card sensor.dryer, " +
+        "fh-devices-card vacuum.robot",
+      "fh-household-card",
+    ]);
+    const plants = ["a", "b"].map((name) => unregistered(`plant.${name}`));
+    expect(sections(viewsOf(plants).at(-1)!)).toEqual(["fh-household-card"]);
+  });
+
+  it("share a page where a tile holds both, each as a section of its own", () => {
+    const [washer] = [machine("washer", "miele", "bath")];
+    const shared = viewsOf([...washer!, ...contact("front")]);
+    expect(topicPages(shared)).toEqual(["topic-home"]);
+    expect(shared.at(-1)!.title).toBe("At home");
+    const both = [
+      "Security, fh-security-card",
+      "Household, fh-appliance-card sensor.washer",
+      "fh-household-card",
+    ];
+    expect(sections(shared.at(-1)!)).toEqual(both);
+    expect(sections(viewsOf([...washer!, ...DOORS]).at(-1)!)).toEqual(both);
+    expect(sections(viewsOf([...MACHINES, ...contact("front")]).at(-1)!)).toEqual([
+      "Household, fh-appliance-card sensor.washer, fh-appliance-card sensor.dryer",
+      "fh-household-card",
+      "Security, fh-security-card",
+    ]);
+  });
+
+  it("leave the bar to the pages of the user", () => {
+    const own = [{ title: "Energy", cards: [] }];
+    const all = viewsOf([...MACHINES, ...DOORS], { views: own });
+    const bars = all.map((view) => JSON.stringify(view).split("fh-navigation-card").length - 1);
+    expect(bars).toEqual(all.map(() => 1));
+    expect(all[0]!.sections[0]!.cards.at(-1)!.pages).toMatchObject([
+      { path: "home" },
+      { path: "page-1" },
+    ]);
+  });
+
+  it("use only cards that exist", () => {
+    const types = viewsOf([...MACHINES, ...DOORS, ...vacuum("robot")]).flatMap((view) =>
+      view.sections.flatMap(({ cards }) => cards.map(({ type }) => type)),
+    );
+    for (const type of new Set(types))
+      expect(customElements.get(type.replace("custom:", "")), type).toBeDefined();
+  });
+
+  it("are decided again when entities, devices or areas change", async () => {
+    // Home Assistant generates the views again when one of these changes.
+    expect(FullHouseStrategy.registryDependencies).toEqual(["entities", "devices", "areas"]);
+    const hass = fixtureHass(AREAS, [...LIGHTS, ...DOORS]);
+    const pathsOf = async (next: HomeAssistant): Promise<string[]> =>
+      (await FullHouseStrategy.generate(CONFIG, next)).views.map(({ path }) => path);
+    expect(await pathsOf(hass)).not.toContain("topic-household");
+    expect(await pathsOf(withDevice(hass, MACHINES))).toContain("topic-household");
   });
 });
 

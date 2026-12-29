@@ -36,6 +36,8 @@ interface Watched {
 }
 
 interface Opening extends Watched {
+  /** The entity that says best whether it is open: the contact of a door that is bolted but open. */
+  shownBy: string;
   text: string;
   icon: string;
   isWarning: boolean;
@@ -121,6 +123,10 @@ export function findingsOf(hass: HomeAssistant, config: FullHouseConfig, items: 
   };
 }
 
+/** What stands open, one entity for each. */
+export const openIn = ({ openings }: Findings): string[] =>
+  openings.filter(({ isWrong }) => isWrong).map(({ shownBy }) => shownBy);
+
 export const unreachableIn = ({ openings, detectors, alarms }: Findings): Watched[] =>
   [...openings, ...detectors, ...alarms].filter(({ isUnreachable }) => isUnreachable);
 
@@ -190,6 +196,7 @@ function openingOf(hass: HomeAssistant, thing: Thing, lead: Fact, contact?: Fact
   const iconNow = isOpen ? iconWhenOpen : isUnreachable ? iconWhenSilent : undefined;
   return {
     ...watched(hass, thing, lead),
+    shownBy: contact && isDoorOpen && !isLeadOpen ? contact.id : lead.id,
     isWrong: isOpen,
     isUnreachable,
     text: isOpen ? texts.join(" · ") : known,
@@ -288,7 +295,7 @@ function groupsOf(
   openings: Opening[],
 ): SecurityView["groups"] {
   const groups = new Map<string | undefined, Line[]>();
-  for (const { entity, name, text, icon, isWarning, areaId } of openings) {
+  for (const { entity, name, text, icon, isWarning, isWrong, areaId } of openings) {
     const lines = groups.get(areaId) ?? [];
     groups.set(areaId, lines);
     lines.push({
@@ -297,6 +304,7 @@ function groupsOf(
       text,
       icon,
       isWarning,
+      isOpen: isWrong,
     });
   }
   return [...groups].map(([areaId, lines]) => ({
