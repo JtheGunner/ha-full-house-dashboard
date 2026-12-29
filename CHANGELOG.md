@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - Icon, slider and switch of a device take the colour of its light, its kind or its room, always with enough contrast. So do popups and the chips under the greeting.
 - Six cards in Home Assistant's card picker, for your own pages and dashboards: room, device, device list, active now, header and heading. Each has a visual editor.
 - Options for these cards, such as own buttons on a room tile, another value or second line, hidden parts and what a tap does. See [cards](docs/configuration.md#cards).
+- Settings after "Take control": administrators open them with a gear in the header card. Style, title, weather, rooms, hidden devices and popups then apply to all cards of the dashboard, also when it was taken over with an earlier version. See [after "Take control"](docs/configuration.md#after-take-control).
+- "Customise popup" also saves after "Take control".
 
 ### Changed
 
@@ -26,7 +28,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
-- "Customise popup" is no longer offered where the change cannot be saved, for example after "Take control".
+- "Customise popup" is no longer offered on dashboards without settings of this project, where the change cannot be saved.
 - Scenes and buttons no longer count as active.
 
 ## [0.2.1] - 2026-12-29

@@ -42,7 +42,7 @@ It is for the maintainer's own home first and is meant to be offered to others l
 | Own cards               | Six cards can be added and edited by hand. Every option is optional, and only differences are stored                                                                                                                                                                                                                                                        | A dashboard arranged by hand needs cards that can be adjusted                                                                                   |
 | Where the cards live    | In this repository, not in one of their own. To be reconsidered when a second project needs the same cards                                                                                                                                                                                                                                                  | They share room detection, styles, popups and texts; a second repository would mean two installations whose versions have to be matched by hand |
 
-"Take control" in Home Assistant turns the dashboard into a fixed copy without automation. The cards can still be changed one by one, but the settings of the whole dashboard and "Customise popup" are gone. The documentation has to warn about it.
+"Take control" in Home Assistant turns the dashboard into a fixed copy without automation. The cards can be changed one by one, and the settings stay in one place, see [After "Take control"](#after-take-control). The documentation has to say what is lost: new rooms and devices, and updates of the layout.
 
 ## What Home Assistant allows
 
@@ -51,7 +51,7 @@ Home Assistant calls `generate(config, hass)` and shows the dashboard configurat
 - `window.customStrategies` lists the dashboard under "Community dashboards" (since 2026.5).
 - `getConfigElement` provides the visual editor of the strategy, an official interface. Home Assistant shows it in its own dialog ("Edit dashboard"), hands over the configuration with `setConfig`, takes changes from `config-changed`, saves and offers the YAML code. Its "Cancel" drops changes without asking. When `setConfig` throws, it shows the code. With `noEditor` there would be no dialog at all.
 - There is no native action to open a popup with own content, so the popup is an own element.
-- The frontend's internal components are not a supported interface for custom cards and change almost monthly. Use as few as possible; at present `ha-icon` and `window.loadCardHelpers`; in the popup editor and the settings `hui-card-picker`, `hui-card-element-editor`, `ha-form` and `ha-yaml-editor`, each with a fallback; `ha-form` also in the editor of the cards, which shows a note instead when it is missing, with the selectors `ui_action`, `attribute`, `color_rgb` and `object` with `fields`; the `hass-action` event, by which a card hands a tap action to Home Assistant; the websocket command `lovelace/config` and the `lovelace_updated` event, by which cards read the dashboard they are on; `hui-root`, whose bar and gaps `src/core/page.ts` adapts while the dashboard is shown, and `hui-view-container`, which gets space for the bar at the bottom; `hui-view-background`, which `src/core/page.ts` pins so that the background stays in place while the page scrolls (`background-attachment: fixed` scrolls on iOS; without the element the background scrolls with the page); `--ha-sidebar-width`, by which the bar finds the middle of the page; plus the names of Home Assistant's colour variables in `src/core/ha-theme.ts`.
+- The frontend's internal components are not a supported interface for custom cards and change almost monthly. Use as few as possible; at present `ha-icon` and `window.loadCardHelpers`; in the popup editor and the settings `hui-card-picker`, `hui-card-element-editor`, `ha-form` and `ha-yaml-editor`, each with a fallback; `ha-form` also in the editor of the cards, which shows a note instead when it is missing, with the selectors `ui_action`, `attribute`, `color_rgb` and `object` with `fields`; the `hass-action` event, by which a card hands a tap action to Home Assistant; the websocket command `lovelace/config` and the `lovelace_updated` event, by which cards read the dashboard they are on; `hui-root`, whose bar and gaps `src/core/page.ts` adapts while the dashboard is shown, and `hui-view-container`, which gets space for the bar at the bottom; `preview`, which Home Assistant sets on every card while the dashboard is edited, and by which the header hides its gear; `hui-view-background`, which `src/core/page.ts` pins so that the background stays in place while the page scrolls (`background-attachment: fixed` scrolls on iOS; without the element the background scrolls with the page); `--ha-sidebar-width`, by which the bar finds the middle of the page; plus the names of Home Assistant's colour variables in `src/core/ha-theme.ts`.
 - The popup is attached inside the shadow root of `<home-assistant>`. Built-in cards find their data only there, and their events reach Home Assistant only from there.
 
 ## Settings of the dashboard
@@ -66,21 +66,30 @@ Home Assistant calls `generate(config, hass)` and shows the dashboard configurat
 
 A change the dashboard could not show is not handed over; the editor says why and keeps what was typed. The style is not previewed, because the dashboard behind the dialog sets it. Pages without a `path` get the one they have had so far as soon as pages are added, sorted or removed, so that every page keeps its address.
 
+## After "Take control"
+
+Home Assistant stores what the strategy returns and drops `strategy`. Everything at the top level stays, so the strategy returns its configuration there once more, as `full_house` (`src/core/saved-dashboard.ts`).
+
+- **Precedence:** our `strategy`, then the block, then the first `dashboard` on a card. The copies on the cards count only without a block. They stay in generated cards, so that an automatic dashboard needs no request; `markGenerated` tells such a configuration from a saved copy.
+- **Access:** a gear in every header card, for administrators. Decided by the maintainer: it is visible at once, also on dashboards taken over earlier. It is hidden in edit mode, because Home Assistant holds its own copy of the dashboard there and would overwrite what is saved.
+- **Dialog:** `src/strategy/settings-dialog.ts` shows the same editor with `isTakenOver`, without what only the strategy can do: order and hiding of rooms, own pages. Stored values stay.
+- **Saving:** only what was changed in the dialog is applied to what is saved at that moment (`mergeSettings`). In `views` only titles and icons follow, for the paths `home` and `room-<area id>`, because Home Assistant shows them itself.
+
 ## Cards
 
 The room, device, device list, "active now", header and heading cards are offered in the card picker (`window.customCards`, `src/cards/picker.ts`). The bar at the bottom is not, because it only works with the pages the dashboard builds. The options are described in [configuration.md](configuration.md#cards). `setConfig` checks them (`src/core/card-options.ts`).
 
 One editor serves all cards (`src/cards/editor/card-editor.ts`). Each card has a description of its fields (`descriptions.ts`), and what says nothing is not stored (`clean.ts`). Keys the editor does not know, such as `dashboard`, `grid_options` or `visibility`, stay. The list of own buttons was checked with Home Assistant 2026.11.0, the minimum in `hacs.json`.
 
-A card without a `dashboard` of its own asks for the saved dashboard of its page (`src/core/shown-dashboard.ts`). The answer is kept until the dashboard changes and says three things:
+A card that does not come straight from the strategy asks for the saved dashboard of its page (`src/core/shown-dashboard.ts`). The answer is kept until the dashboard changes and says three things:
 
-| Question                       | Answer                                                                                |
-| ------------------------------ | ------------------------------------------------------------------------------------- |
-| Which configuration applies?   | The `strategy` block of this project, else the first `dashboard` on a card, else none |
-| Does the page of a room exist? | With the strategy: yes. Else only if a view has the path `room-<area id>`             |
-| Can popups be saved?           | Only with the strategy                                                                |
+| Question                       | Answer                                                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| Which configuration applies?   | `strategy` of this project, else `full_house`, else the `dashboard` of the card, else the first one on another card, else none |
+| Does the page of a room exist? | With the strategy: yes. Else only if a view has the path `room-<area id>`                                                      |
+| Can popups be saved?           | Wherever a configuration was found                                                                                             |
 
-Until the answer is there, such a card leaves the style of the page alone. Without an answer (an error, or silence for 15 seconds) it uses the defaults, but a header leaves Home Assistant's bar alone: the dashboard may be one of another kind.
+Until the answer is there, such a card leaves the style of the page alone. Without an answer (an error, or silence for 15 seconds) it uses its own `dashboard`, else the defaults, but a header leaves Home Assistant's bar alone: the dashboard may be one of another kind.
 
 A card says what it lacks with a notice (`src/cards/notice.ts`): a room tile without a room it can show, a header of a room that is gone, a device list without devices, and "active now" when none of its rooms exists.
 
@@ -137,11 +146,11 @@ There is one exception: a sensor without a `translation_key` is recognised by it
 
 How saving works (`src/core/dashboard-store.ts`):
 
-- It reads the saved dashboard (`lovelace/config`), changes only `popups` and writes it back (`lovelace/config/save`). Home Assistant then rebuilds the dashboard without reloading the page. The open popup gets the new configuration directly.
+- It reads the saved dashboard (`lovelace/config`), changes only the settings, in `strategy` or in `full_house`, and writes it back (`lovelace/config/save`). Home Assistant then rebuilds the dashboard without reloading the page. The open popup gets the new configuration directly.
 - Only what differs from the automatic content is saved.
 - Home Assistant cannot save a dashboard in YAML mode. The editor then shows the finished `popups:` block to copy.
 - When Home Assistant does not answer within 15 seconds, the editor says so and can be used again.
-- A dashboard that is not of this strategy is never overwritten, and a configuration that would not pass validation is never saved.
+- A dashboard without settings of this project is never overwritten, and a configuration that would not pass validation is never saved.
 
 Home Assistant's own card editor **can be embedded**. Tried with 2026.12.2 inside the popup, on desktop and phone, in light and dark:
 
@@ -182,6 +191,8 @@ Stage 1 is finished and its layout approved by the maintainer. The device popups
 | `src/core/locales/`                            | German and English texts                                                                      |
 | `src/strategy/settings-editor.ts`              | The settings of the dashboard, shown by Home Assistant                                        |
 | `src/core/settings-edit.ts`                    | What the settings change in the configuration                                                 |
+| `src/strategy/settings-dialog.ts`              | The same settings in our own dialog, after "Take control"                                     |
+| `src/core/saved-dashboard.ts`                  | Where the settings are in a saved dashboard, and how they are changed there                   |
 | `src/strategy/dashboard.ts`                    | Home view, one subview per room, the user's own pages and the bar on them                     |
 | `src/cards/`                                   | Header, headings, room tile, device card and list, "active now", bar at the bottom            |
 | `src/cards/editor/`, `src/cards/picker.ts`     | The visual editor of the cards, and their entries in the card picker                          |
@@ -255,7 +266,7 @@ npm run test:e2e -- --project=phone -g "popup"   # only some of them
 
 It builds the dashboard, installs Home Assistant into a temporary folder, starts it on a free port of 127.0.0.1, goes through the first setup, runs the tests, stops it and removes the folder. The first run downloads Home Assistant; later ones take it from uv's cache.
 
-- **Covered** (`test/e2e/*.spec.ts`): the home view shows the rooms; switching a light moves no card and changes no height in any style, not even for a moment; the background fills the page beside the sidebar and stays while the page scrolls; the back button closes a popup; a card added in the popup editor is still there after a reload (this one fails when `hui-card-picker` is missing, although the editor has a fallback); in the upkeep of a vacuum, name and level fit beside the button, the button is equally wide with every label, and it stays red under the mouse while it asks; a room card added with the card picker keeps what was changed in its editor; cards on a dashboard made by hand work without room pages and leave the bar alone; own buttons of a room card stay large enough and apart.
+- **Covered** (`test/e2e/*.spec.ts`): the home view shows the rooms; switching a light moves no card and changes no height in any style, not even for a moment; the background fills the page beside the sidebar and stays while the page scrolls; the back button closes a popup; a card added in the popup editor is still there after a reload (this one fails when `hui-card-picker` is missing, although the editor has a fallback); in the upkeep of a vacuum, name and level fit beside the button, the button is equally wide with every label, and it stays red under the mouse while it asks; a room card added with the card picker keeps what was changed in its editor; cards on a dashboard made by hand work without room pages and leave the bar alone; own buttons of a room card stay large enough and apart; after "Take control" the style is changed with the gear for all cards and stays after a reload, also on a dashboard taken over before there was a block, and a popup can be customised.
 - **After a failure** `test-results/` holds screenshots, traces (`npx playwright show-trace <trace.zip>`) and the log of Home Assistant. On GitHub they are an artifact of the run, kept for seven days.
 - **Dashboards:** one per screen size, stored by Home Assistant, because it cannot save one in YAML mode. Every test starts with the automatic content.
 - **Version:** `test/e2e/home-assistant-version.txt` is the only place. Raise it by hand after a release of Home Assistant and run the tests.
@@ -347,7 +358,6 @@ Not checked yet:
 
 Missing:
 
-- [ ] Settings for the whole dashboard after "Take control", including "Customise popup" (HFHD-9)
 - [ ] Presets for further integrations: which ones, and what they show
 - [ ] The preset for vacuums on real devices of each make. For Dreame, the entities of a real vacuum are recognised as intended; its popup was tried with a copy of them in the invented home, not on the device itself
 - [ ] The preset for air purifiers on a real device
