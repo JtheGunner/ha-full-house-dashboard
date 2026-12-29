@@ -1,0 +1,35 @@
+import type { FullHouseConfig } from "../core/config";
+import type { HomeAssistant } from "../core/types";
+import type { FullHousePopup } from "./popup";
+
+/** What a popup shows: one entity, or a list of entities under a title. */
+export type PopupTarget =
+  { entityId: string } | { title: string; icon: string; entities: string[]; allOff?: boolean };
+
+let popup: FullHousePopup | undefined;
+
+/**
+ * Inside `home-assistant`, next to its own dialogs: only there do built-in cards find their data
+ * and do their events (details dialog, navigation) reach Home Assistant.
+ */
+function host(): ParentNode & Node {
+  return document.querySelector("home-assistant")?.shadowRoot ?? document.body;
+}
+
+/** Opens the popup, or goes one level deeper when it is open already. */
+export function openPopup(
+  hass: HomeAssistant,
+  dashboard: FullHouseConfig,
+  target: PopupTarget,
+): void {
+  if (!popup?.isConnected) {
+    popup = document.createElement("fh-popup") as FullHousePopup;
+    host().appendChild(popup);
+  }
+  popup.hass = hass;
+  popup.open(dashboard, target);
+}
+
+export function updatePopup(hass: HomeAssistant): void {
+  if (popup?.isConnected && popup.hass !== hass) popup.hass = hass;
+}

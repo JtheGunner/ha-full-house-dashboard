@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { resolvePopup, validateConfig, type FullHouseConfig } from "./config";
+
+const base = { type: "custom:full-house" };
+const check = (config: unknown) => () =>
+  validateConfig({ ...base, ...(config as object) } as FullHouseConfig);
+
+describe("resolvePopup", () => {
+  it("uses the automatic content without configuration", () => {
+    expect(resolvePopup("light.a", undefined).sections).toEqual([
+      "controls",
+      "members",
+      "history",
+      "device",
+    ]);
+  });
+
+  it("adds own content after the automatic one", () => {
+    const text = { type: "text" as const, text: "Hello" };
+    const popup = resolvePopup("light.a", { entities: { "light.a": { add: [text] } } });
+    expect(popup.sections).toHaveLength(5);
+    expect(popup.sections[4]).toEqual(text);
+  });
+
+  it("prefers the entity over its domain, option by option", () => {
+    const popup = resolvePopup("light.a", {
+      domains: { light: { title: "Any light", sections: ["controls"] } },
+      entities: { "light.a": { sections: ["history"] } },
+    });
+    expect(popup).toEqual({ title: "Any light", icon: undefined, sections: ["history"] });
+  });
+});
+
+describe("validateConfig", () => {
+  it("accepts an empty and a full configuration", () => {
+    expect(check({})).not.toThrow();
+    expect(
+      check({
+        rooms: { a: { color: "1, 2, 3" } },
+        popups: {
+          entities: { "light.a": { sections: ["controls", { type: "cards", cards: [] }] } },
+        },
+      }),
+    ).not.toThrow();
+  });
+
+  it.each([
+    [{ hide: "light.a" }, /hide must be a list/],
+    [{ rooms: { a: { color: "red" } } }, /rooms\.a\.color/],
+    [
+      { popups: { domains: { light: { sections: ["nope"] } } } },
+      /popups\.domains\.light\.sections\[0\]/,
+    ],
+    [{ popups: { entities: { "light.a": { add: [{ type: "cards" }] } } } }, /list of cards/],
+    [{ popups: { entities: { "light.a": { add: [{ type: "x" }] } } } }, /unknown type/],
+  ])("explains what is wrong in %j", (config, message) => {
+    expect(check(config)).toThrow(message);
+  });
+});

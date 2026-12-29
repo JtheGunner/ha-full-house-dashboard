@@ -1,0 +1,54 @@
+import { ActiveCard } from "./cards/active-card";
+import { EntityCard } from "./cards/entity-card";
+import { HeaderCard } from "./cards/header-card";
+import { RoomCard } from "./cards/room-card";
+import { FullHouseSlider } from "./components/slider";
+import { installTokens } from "./core/tokens";
+import { EmbeddedCard } from "./popup/embedded-card";
+import { LightControls } from "./popup/light-controls";
+import { FullHousePopup } from "./popup/popup";
+import { FullHouseStrategy } from "./strategy/dashboard";
+
+interface CustomStrategy {
+  type: string;
+  strategyType: "dashboard";
+  name: string;
+  description: string;
+  documentationURL?: string;
+}
+
+declare global {
+  interface Window {
+    customStrategies?: CustomStrategy[];
+  }
+}
+
+const ELEMENTS: Record<string, CustomElementConstructor> = {
+  "fh-slider": FullHouseSlider,
+  "fh-light-controls": LightControls,
+  "fh-embedded-card": EmbeddedCard,
+  "fh-popup": FullHousePopup,
+  "fh-entity-card": EntityCard,
+  "fh-room-card": RoomCard,
+  "fh-header-card": HeaderCard,
+  "fh-active-card": ActiveCard,
+  "ll-strategy-dashboard-full-house": FullHouseStrategy,
+};
+
+/** Registers everything once, also when the file is loaded twice. */
+export function register(): void {
+  installTokens();
+  for (const [tag, constructor] of Object.entries(ELEMENTS)) {
+    if (!customElements.get(tag)) customElements.define(tag, constructor);
+  }
+  window.customStrategies = window.customStrategies ?? [];
+  if (window.customStrategies.some((strategy) => strategy.type === "full-house")) return;
+  window.customStrategies.push({
+    type: "full-house",
+    strategyType: "dashboard",
+    name: "Full House Dashboard",
+    description: "Builds itself from your rooms and devices.",
+  });
+}
+
+register();

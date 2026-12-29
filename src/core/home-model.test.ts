@@ -1,0 +1,155 @@
+import { describe, expect, it } from "vitest";
+import { fixtureHass, type FixtureEntity } from "../../test/fixture";
+import { buildHome, deviceEntities, lowBatteries } from "./home-model";
+
+const config = { type: "custom:full-house" };
+const cls = (device_class: string): Record<string, unknown> => ({ device_class });
+const living = (entities: FixtureEntity[]) => {
+  const hass = fixtureHass(
+    { living: "Living room" },
+    entities.map((entity) => ({ area: "living", ...entity })),
+  );
+  return buildHome(hass, config).rooms[0]!;
+};
+const LAMP = { id: "light.lamp" };
+
+describe("rooms", () => {
+  it("leaves out areas that hold no room devices", () => {
+    const hass = fixtureHass({ online: "Online", kitchen: "Kitchen", empty: "Empty" }, [
+      { id: "media_player.radio_service", area: "online" },
+      { id: "sensor.followers", area: "online" },
+      { id: "light.kitchen", area: "kitchen" },
+    ]);
+    expect(buildHome(hass, config).rooms.map((room) => room.id)).toEqual(["kitchen"]);
+  });
+
+  it("follows the configured order, name, colour and hidden rooms", () => {
+    const hass = fixtureHass({ a: "Attic", b: "Bath", c: "Cellar" }, [
+      { id: "light.a", area: "a" },
+      { id: "light.b", area: "b" },
+      { id: "light.c", area: "c" },
+    ]);
+    const { rooms } = buildHome(hass, {
+      ...config,
+      room_order: ["c"],
+      rooms: { a: { hide: true }, b: { name: "Spa", color: "1, 2, 3" } },
+    });
+    expect(rooms.map((room) => room.name)).toEqual(["Cellar", "Spa"]);
+    expect(rooms[1]?.color).toBe("1, 2, 3");
+  });
+
+  it("ignores hidden, diagnostic and excluded entities", () => {
+    const hass = fixtureHass({ living: "Living room" }, [
+      { id: "light.shown", area: "living" },
+      { id: "light.hidden", area: "living", hidden: true },
+      { id: "light.status_led", area: "living", category: "config" },
+      { id: "light.excluded", area: "living" },
+    ]);
+    const { rooms } = buildHome(hass, { ...config, hide: ["light.excluded"] });
+    expect(rooms[0]?.lights).toEqual(["light.shown"]);
+  });
+});
+
+describe("lights", () => {
+  it("shows a group first and folds the lights it contains", () => {
+    const room = living([
+      { id: "light.bulb_1" },
+      { id: "light.bulb_2" },
+      { id: "light.floor_lamp" },
+      { id: "light.group", attributes: { entity_id: ["light.bulb_1", "light.bulb_2"] } },
+    ]);
+    expect(room.lights).toEqual(["light.group", "light.floor_lamp"]);
+    expect(room.lightMembers).toEqual({ "light.group": ["light.bulb_1", "light.bulb_2"] });
+  });
+});
+
+describe("devices", () => {
+  it("shows a vacuum once, without its switches and map camera", () => {
+    const room = living([
+      LAMP,
+      { id: "vacuum.robot", device: "robot" },
+      { id: "switch.robot_carpet_boost", device: "robot" },
+      { id: "camera.robot_map", device: "robot" },
+      { id: "switch.plug", device: "plug" },
+    ]);
+    expect(room.devices).toEqual(["vacuum.robot", "switch.plug"]);
+  });
+
+  it("leaves out the settings switches of a presence sensor", () => {
+    const room = living([
+      { id: "binary_sensor.radar_presence", device: "radar", attributes: cls("occupancy") },
+      { id: "switch.radar_bluetooth", device: "radar" },
+    ]);
+    expect(room.devices).toEqual([]);
+  });
+});
+
+describe("sensors", () => {
+  it("keeps one presence sensor per device and prefers its result", () => {
+    const room = living([
+      { id: "binary_sensor.radar_module_presence", device: "r", attributes: cls("occupancy") },
+      { id: "binary_sensor.radar_moving_target", device: "r", attributes: cls("motion") },
+      { id: "binary_sensor.radar_presence", device: "r", attributes: cls("occupancy") },
+      { id: "binary_sensor.pir", device: "p", attributes: cls("motion") },
+    ]);
+    expect(room.presence).toEqual(["binary_sensor.pir", "binary_sensor.radar_presence"]);
+  });
+
+  it("does not take the open window detection of a thermostat for a window", () => {
+    const room = living([
+      { id: "climate.heating", device: "trv" },
+      { id: "binary_sensor.heating_window_open", device: "trv", attributes: cls("window") },
+      { id: "binary_sensor.balcony_door", device: "contact", attributes: cls("door") },
+    ]);
+    expect(room.openings).toEqual(["binary_sensor.balcony_door"]);
+  });
+
+  it("takes the room temperature from a room sensor, not from a plant", () => {
+    const room = living([
+      LAMP,
+      { id: "sensor.a_plant_temperature", device: "plant", attributes: cls("temperature") },
+      { id: "sensor.a_plant_humidity", device: "plant", attributes: cls("humidity") },
+      { id: "sensor.a_plant_soil", device: "plant", attributes: cls("moisture") },
+      { id: "sensor.b_chip_temperature", device: "chip", attributes: cls("temperature") },
+      { id: "sensor.room_temperature", device: "air", attributes: cls("temperature") },
+      { id: "sensor.room_humidity", device: "air", attributes: cls("humidity") },
+    ]);
+    expect(room.temperature).toBe("sensor.room_temperature");
+    expect(room.humidity).toBe("sensor.room_humidity");
+  });
+
+  it("falls back to the thermostat for the temperature", () => {
+    const room = living([{ id: "climate.heating", attributes: { current_temperature: 21 } }]);
+    expect(room.temperature).toBe("climate.heating");
+  });
+});
+
+describe("lowBatteries", () => {
+  it("reports each device once and ignores unknown levels", () => {
+    const battery = cls("battery");
+    const hass = fixtureHass({}, [
+      { id: "binary_sensor.a_low", state: "on", device: "a", attributes: battery },
+      { id: "sensor.a", state: "4", device: "a", attributes: battery, category: "diagnostic" },
+      { id: "sensor.b", state: "unknown", device: "b", attributes: battery },
+      { id: "sensor.c", state: "90", device: "c", attributes: battery },
+      { id: "binary_sensor.d_low", state: "on", device: "d", attributes: battery },
+      { id: "sensor.e", state: "", device: "e", attributes: battery },
+    ]);
+    expect(lowBatteries(hass, buildHome(hass, config))).toEqual([
+      "sensor.a",
+      "binary_sensor.d_low",
+    ]);
+  });
+});
+
+describe("deviceEntities", () => {
+  it("lists the other main entities of the device", () => {
+    const hass = fixtureHass({}, [
+      { id: "climate.heating", device: "trv" },
+      { id: "sensor.valve", device: "trv" },
+      { id: "switch.child_lock", device: "trv", category: "config" },
+      { id: "sensor.other", device: "x" },
+    ]);
+    expect(deviceEntities(hass, "climate.heating")).toEqual(["sensor.valve"]);
+  });
+});

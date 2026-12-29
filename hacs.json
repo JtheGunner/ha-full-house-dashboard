@@ -1,0 +1,6 @@
+{
+  "name": "Full House Dashboard",
+  "render_readme": true,
+  "filename": "ha-full-house-dashboard.js",
+  "homeassistant": "2026.11.0"
+}

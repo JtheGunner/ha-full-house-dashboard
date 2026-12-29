@@ -1,0 +1,122 @@
+import type { LovelaceCardConfig } from "./types";
+
+export const BUILT_IN_SECTIONS = ["controls", "members", "history", "device"] as const;
+export type BuiltInSection = (typeof BUILT_IN_SECTIONS)[number];
+
+/** Content the user adds to a popup. It is shown inside the shared popup frame. */
+export type CustomSection =
+  | { type: "cards"; title?: string; cards: LovelaceCardConfig[] }
+  | { type: "entities"; title?: string; entities: string[] }
+  | { type: "text"; title?: string; text: string };
+
+export type PopupSection = BuiltInSection | CustomSection;
+
+export interface PopupConfig {
+  title?: string;
+  icon?: string;
+  /** Replaces the automatic content. Built-in sections can be mixed with custom ones. */
+  sections?: PopupSection[];
+  /** Follows the automatic content (or `sections`). */
+  add?: CustomSection[];
+}
+
+/** Popup changes: `entities` apply to one entity and win over `domains`, which apply to a kind. */
+export interface PopupsConfig {
+  domains?: Record<string, PopupConfig>;
+  entities?: Record<string, PopupConfig>;
+}
+
+export interface RoomConfig {
+  name?: string;
+  icon?: string;
+  /** "r, g, b" */
+  color?: string;
+  hide?: boolean;
+}
+
+/** Only what differs from the automatic dashboard; everything is optional. */
+export interface FullHouseConfig {
+  type: string;
+  title?: string;
+  room_order?: string[];
+  rooms?: Record<string, RoomConfig>;
+  /** Entity ids that are left out everywhere. */
+  hide?: string[];
+  weather?: string;
+  popups?: PopupsConfig;
+}
+
+const DEFAULT_SECTIONS: BuiltInSection[] = ["controls", "members", "history", "device"];
+
+export interface ResolvedPopup {
+  title?: string;
+  icon?: string;
+  sections: PopupSection[];
+}
+
+/** The popup of an entity: its own configuration, else that of its domain, else the default. */
+export function resolvePopup(entityId: string, popups: PopupsConfig | undefined): ResolvedPopup {
+  const domain = entityId.split(".")[0] ?? "";
+  const byDomain = popups?.domains?.[domain];
+  const own = popups?.entities?.[entityId];
+  return {
+    title: own?.title ?? byDomain?.title,
+    icon: own?.icon ?? byDomain?.icon,
+    sections: [
+      ...(own?.sections ?? byDomain?.sections ?? DEFAULT_SECTIONS),
+      ...(own?.add ?? byDomain?.add ?? []),
+    ],
+  };
+}
+
+function fail(path: string, message: string): never {
+  throw new Error(`Full House Dashboard: ${path} ${message}`);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function checkSection(section: unknown, path: string): void {
+  if (typeof section === "string") {
+    if (!(BUILT_IN_SECTIONS as readonly string[]).includes(section))
+      fail(path, `must be one of ${BUILT_IN_SECTIONS.join(", ")} or a section with a type`);
+    return;
+  }
+  if (!isRecord(section)) fail(path, "must be a name or a section with a type");
+  switch (section.type) {
+    case "cards":
+      if (!Array.isArray(section.cards)) fail(path, "needs a list of cards");
+      return;
+    case "entities":
+      if (!Array.isArray(section.entities)) fail(path, "needs a list of entities");
+      return;
+    case "text":
+      if (typeof section.text !== "string") fail(path, "needs a text");
+      return;
+    default:
+      fail(path, "has an unknown type; use cards, entities or text");
+  }
+}
+
+/** Throws a readable error for the parts of the configuration a user writes by hand. */
+export function validateConfig(config: FullHouseConfig): void {
+  for (const key of ["hide", "room_order"] as const) {
+    if (config[key] !== undefined && !Array.isArray(config[key])) fail(key, "must be a list");
+  }
+  for (const [areaId, room] of Object.entries(config.rooms ?? {})) {
+    if (room?.color !== undefined && !/^\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}$/.test(room.color))
+      fail(`rooms.${areaId}.color`, 'must look like "90, 160, 110"');
+  }
+  for (const scope of ["domains", "entities"] as const) {
+    for (const [id, popup] of Object.entries(config.popups?.[scope] ?? {})) {
+      for (const key of ["sections", "add"] as const) {
+        const list: unknown = popup?.[key];
+        if (list === undefined) continue;
+        const path = `popups.${scope}.${id}.${key}`;
+        if (!Array.isArray(list)) fail(path, "must be a list");
+        list.forEach((section, index) => checkSection(section, `${path}[${index}]`));
+      }
+    }
+  }
+}

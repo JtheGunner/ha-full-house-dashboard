@@ -1,0 +1,31 @@
+"""Shared base of the demo entities."""
+
+from homeassistant.const import EntityCategory
+from homeassistant.helpers.device_registry import DeviceInfo
+
+from .const import DOMAIN, ENTITIES
+
+
+def of(platform, cls, hass):
+    """Create all entities of a platform."""
+    created = [cls(*entry[1:]) for entry in ENTITIES if entry[0] == platform]
+    hass.data.setdefault(DOMAIN, {}).update({item.key: item for item in created})
+    return created
+
+
+class DemoEntity:
+    """Name, id and device of a demo entity."""
+
+    _attr_should_poll = False
+    platform_domain = ""
+
+    def __init__(self, key, name, _area, device, options):
+        self.key = key
+        self.demo = options
+        self.entity_id = f"{self.platform_domain}.{key}"
+        self._attr_name = name
+        self._attr_unique_id = key
+        if options.get("diagnostic"):
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
+        if device:
+            self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, device)}, name=name)
