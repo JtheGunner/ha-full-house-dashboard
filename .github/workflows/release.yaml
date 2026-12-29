@@ -1,0 +1,40 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: lts/*
+          # No cache: what is published must not depend on what another run has stored.
+          package-manager-cache: false
+      - name: Fail if the tag is not the version in package.json
+        run: test "$TAG" = "v$(node -p "require('./package.json').version")"
+      - name: Take the notes from the changelog
+        run: node scripts/release-notes.ts "$TAG" > "$RUNNER_TEMP/notes.md"
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Fail if dist/ is stale
+        run: git diff --exit-code -- dist/
+      - name: Publish the release with the built file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$TAG" dist/ha-full-house-dashboard.js
+          --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
