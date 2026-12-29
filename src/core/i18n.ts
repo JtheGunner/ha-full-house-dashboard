@@ -6,7 +6,14 @@ export type { LocaleKey };
 
 const dictionaries: Record<string, Record<LocaleKey, string>> = { en, de };
 
-export function t(hass: Pick<HomeAssistant, "locale">, key: LocaleKey): string {
-  const base = hass.locale.language.toLowerCase().split("-")[0] ?? "en";
-  return (dictionaries[base] ?? en)[key];
+const baseOf = (language: string): string => language.toLowerCase().split("-")[0] ?? "";
+
+/** The user's language if the dashboard speaks it, else English; also for dates and numbers. */
+export function languageOf(hass: Pick<HomeAssistant, "locale" | "language">): string {
+  const language = hass.locale?.language || hass.language || "";
+  return Object.hasOwn(dictionaries, baseOf(language)) ? language : "en";
+}
+
+export function t(hass: Pick<HomeAssistant, "locale" | "language">, key: LocaleKey): string {
+  return (dictionaries[baseOf(languageOf(hass))] ?? en)[key];
 }

@@ -1,6 +1,6 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { lowBatteries } from "../core/home-model";
-import { t, type LocaleKey } from "../core/i18n";
+import { languageOf, t, type LocaleKey } from "../core/i18n";
 import { formatDegrees, isActive, temperatureOf } from "../core/state";
 import type { HomeAssistant } from "../core/types";
 import type { PopupTarget } from "../popup/controller";
@@ -102,7 +102,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const greeting = t(hass, greetingKey(now.getHours()));
     const user = hass.user?.name?.split(" ")[0];
     const title = room?.name ?? (user ? `${greeting}, ${user}` : greeting);
-    const date = new Intl.DateTimeFormat(hass.locale.language, {
+    const date = new Intl.DateTimeFormat(languageOf(hass), {
       weekday: "long",
       day: "numeric",
       month: "long",

@@ -1,5 +1,6 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import type { Room } from "../core/home-model";
+import { languageOf } from "../core/i18n";
 import { friendlyName } from "../core/names";
 import { navigate } from "../core/navigate";
 import {
@@ -114,7 +115,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     if (!room) return nothing;
     const active = [...room.lights, ...room.presence].some((id) => isActive(hass.states[id]));
     const temperature = temperatureOf(hass, room.temperature);
-    return html`<div class="surface" lang=${hass.locale.language}>
+    return html`<div class="surface" lang=${languageOf(hass)}>
       <span class="big ${active ? "active" : ""}" style="--color:${room.color}">
         <ha-icon .icon=${room.icon}></ha-icon>
       </span>

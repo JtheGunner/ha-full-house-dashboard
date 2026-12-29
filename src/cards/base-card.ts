@@ -1,4 +1,10 @@
-import { css, LitElement, type CSSResultGroup, type PropertyValues } from "lit";
+import {
+  css,
+  LitElement,
+  type CSSResultGroup,
+  type PropertyDeclarations,
+  type PropertyValues,
+} from "lit";
 import type { FullHouseConfig } from "../core/config";
 import { buildHome, type Home, type Room } from "../core/home-model";
 import { applyMode } from "../core/tokens";
@@ -112,7 +118,10 @@ export const cardStyles = css`
 `;
 
 export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitElement {
-  static override properties = { hass: { attribute: false }, config: { state: true } };
+  static override properties: PropertyDeclarations = {
+    hass: { attribute: false },
+    config: { state: true },
+  };
   static override styles: CSSResultGroup = cardStyles;
 
   declare hass: HomeAssistant | undefined;
@@ -162,6 +171,7 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
       old.entities !== now.entities ||
       old.areas !== now.areas ||
       old.locale !== now.locale ||
+      old.language !== now.language ||
       old.themes !== now.themes ||
       old.formatEntityState !== now.formatEntityState ||
       this.watched(now).some((id) => old.states[id] !== now.states[id])

@@ -1,4 +1,4 @@
-import { t, type LocaleKey } from "./i18n";
+import { languageOf, t, type LocaleKey } from "./i18n";
 import type { HassEntityState, HomeAssistant } from "./types";
 
 export type ColorName = "yellow" | "green" | "blue" | "red";
@@ -111,7 +111,7 @@ export function stateText(hass: HomeAssistant, state: HassEntityState | undefine
 }
 
 export function formatDegrees(hass: HomeAssistant, value: number): string {
-  return `${new Intl.NumberFormat(hass.locale.language, { maximumFractionDigits: 1 }).format(value)}°`;
+  return `${new Intl.NumberFormat(languageOf(hass), { maximumFractionDigits: 1 }).format(value)}°`;
 }
 
 /** The temperature a sensor reports or a thermostat measures. */

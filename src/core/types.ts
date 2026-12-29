@@ -35,7 +35,9 @@ export interface HomeAssistant {
   entities: Record<string, HassEntityRegistryEntry>;
   devices: Record<string, HassDevice>;
   areas: Record<string, HassArea>;
-  locale: { language: string };
+  /** Both are missing until Home Assistant knows the user. */
+  locale?: { language: string };
+  language?: string;
   user?: { name?: string; is_admin?: boolean };
   themes?: { darkMode?: boolean };
   formatEntityState?: (state: HassEntityState) => string;

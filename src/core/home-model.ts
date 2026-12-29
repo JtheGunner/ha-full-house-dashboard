@@ -1,4 +1,5 @@
 import type { FullHouseConfig } from "./config";
+import { languageOf } from "./i18n";
 import type { HassEntityRegistryEntry, HomeAssistant } from "./types";
 
 /** What one room shows. Every list holds entity ids, the most useful first. */
@@ -112,8 +113,7 @@ class HomeBuilder {
       .filter((area) => !this.config.rooms?.[area.area_id]?.hide)
       .sort(
         (a, b) =>
-          rank(a.area_id) - rank(b.area_id) ||
-          a.name.localeCompare(b.name, this.hass.locale.language),
+          rank(a.area_id) - rank(b.area_id) || a.name.localeCompare(b.name, languageOf(this.hass)),
       )
       .map((area) => this.room(area.area_id, byArea.get(area.area_id) ?? []))
       .filter((room) => room !== undefined)
