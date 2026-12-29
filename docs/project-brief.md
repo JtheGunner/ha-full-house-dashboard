@@ -34,7 +34,7 @@ It is for the maintainer's own home first and is meant to be offered to others l
 | Design values | Only through `--fh-*` variables in `src/core/tokens.ts` | A style is then one more set of values |
 | Languages | German and English, always both complete; English whenever neither can be determined | Texts, dates and numbers follow the same rule. State names such as "Partly cloudy" come from Home Assistant in the user's language |
 | Configuration | Only what differs from the automatic result is stored | New devices keep appearing on their own |
-| Popup controls | Own controls for every kind; only what the device supports is shown. A full bar on a cover means open. Unlocking asks first, a lock with a code is left to Home Assistant | One look, no repeated name, no accidental unlocking |
+| Popup controls | Own controls for every kind; only what the device supports is shown. A full bar on a cover means open. Unlocking asks first, a lock with a code is left to Home Assistant. "More from this device" shows a lock as a card that leads to its popup, because Home Assistant's own row unlocks with one tap | One look, no repeated name, no accidental unlocking |
 | Back button | Goes one level up and then closes the popup, through an own history entry. An entry whose popup is gone, after a page change or a reload, is skipped | Expected on a phone; Home Assistant's dialogs on top keep working |
 | Popup editing in the UI | A simple version in stage 2, the complete one in stage 3 | Important to the maintainer |
 | Special cards | Vacuum map with zones and remote controls: embed existing cards in the popup for now | Building them is a project of its own |
@@ -90,7 +90,7 @@ The maintainer has released stage 2. About 80–90 % of a home should be right w
 
 ## What exists
 
-Stage 1 is finished and its design approved by the maintainer. The device popups and the popup editor of stage 2 are written, tested and checked in a local Home Assistant 2026.12.2; the check with a real home is still open. For what is left see [Open points](#open-points).
+Stage 1 is finished and its design approved by the maintainer. The device popups and the popup editor of stage 2 are written, tested and checked in a local Home Assistant 2026.12.2; selection and speed were checked with a snapshot of a real home. For what is left see [Open points](#open-points).
 
 | Path | Content |
 |---|---|
@@ -114,6 +114,7 @@ Stage 1 is finished and its design approved by the maintainer. The device popups
 - Hidden, configuration and diagnostic entities are left out. Batteries are the exception, for the warning.
 - An area counts as a room only if it has a light, thermostat, cover, presence sensor or contact. An area for online services is none.
 - Lights in a group of the same room are folded into the group and appear in its popup.
+- A light on a device with a media player is the screen of a browser or tablet, not a light of the room.
 - Switches and cameras of a device that has a main entity (vacuum, light, thermostat, ...) are its settings and do not appear on their own. The same applies to switches of presence sensors.
 - One presence sensor per device: its result, not raw readings such as "moving target".
 - The open window detection of a thermostat is not a window.
@@ -205,7 +206,8 @@ Not checked yet:
 
 - [ ] A screen reader; keyboard operation, focus and labels are checked
 - [ ] Safari and the Home Assistant apps; so far only Chromium. On Android also the back gesture, which reaches an open dialog as `cancel`
-- [ ] A real home, for selection and speed. With an invented one of 8000 entities, building the rooms takes about 20 ms once and less than 1 ms per state change
+- [x] A real home, for selection and speed, from a read-only snapshot. With about 4000 entities, building the rooms takes about 15 to 25 ms once and less than 1 ms per state change. How fast the browser draws was not measured
+- [ ] Light groups that do not name their lights, such as those of Zigbee2MQTT: Home Assistant shows group and lights side by side, and so does the dashboard. `hide` helps until there is a better way
 - [ ] Editors of community cards inside the popup editor
 
 Missing:

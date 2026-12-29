@@ -46,7 +46,8 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
 /** Registers everything once, also when the file is loaded twice. */
 export function register(): void {
   installTokens();
-  skipLeftoverEntries();
+  // Only the copy whose popup is used knows whether one is open.
+  if (!customElements.get("fh-popup")) skipLeftoverEntries();
   for (const [tag, constructor] of Object.entries(ELEMENTS)) {
     if (!customElements.get(tag)) customElements.define(tag, constructor);
   }

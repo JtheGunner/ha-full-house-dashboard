@@ -23,10 +23,16 @@ export const VACUUM = {
   LOCATE: 512,
   START: 8192,
 } as const;
-export const FAN = { SPEED: 1, PRESET: 8 } as const;
+export const FAN = { SPEED: 1, PRESET: 8, TURN_OFF: 16, TURN_ON: 32 } as const;
 
 export function supports(state: HassEntityState, feature: number): boolean {
   return (Number(state.attributes.supported_features ?? 0) & feature) !== 0;
+}
+
+/** Whether a device can be switched to the other state; only fans may lack one direction. */
+export function canSwitch(state: HassEntityState): boolean {
+  if (!state.entity_id.startsWith("fan.")) return true;
+  return supports(state, state.state === "on" ? FAN.TURN_OFF : FAN.TURN_ON);
 }
 
 /** The temperature after one step, within the limits of the thermostat. */

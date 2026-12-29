@@ -14,6 +14,20 @@ const living = (entities: FixtureEntity[]) => {
 const LAMP = { id: "light.lamp" };
 
 describe("rooms", () => {
+  it("takes the screen of a browser or tablet for no light of the room", () => {
+    const hass = fixtureHass({ online: "Online", study: "Study" }, [
+      { id: "light.browser_screen", state: "on", area: "online", device: "browser" },
+      { id: "media_player.browser", area: "online", device: "browser" },
+      { id: "light.tablet_screen", state: "on", area: "study", device: "tablet" },
+      { id: "media_player.tablet", area: "study", device: "tablet" },
+      { id: "light.desk", area: "study", device: "desk" },
+    ]);
+    const { rooms } = buildHome(hass, { type: "" });
+    expect(rooms.map(({ id, lights, media }) => [id, lights, media])).toEqual([
+      ["study", ["light.desk"], ["media_player.tablet"]],
+    ]);
+  });
+
   it("leaves out areas that hold no room devices", () => {
     const hass = fixtureHass({ online: "Online", kitchen: "Kitchen", empty: "Empty" }, [
       { id: "media_player.radio_service", area: "online" },

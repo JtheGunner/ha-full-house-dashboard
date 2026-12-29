@@ -1,7 +1,7 @@
 import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import type { CustomSection, FullHouseConfig, PopupsConfig, PopupSection } from "../../core/config";
-import { currentUrlPath, SaveError, savePopups } from "../../core/dashboard-store";
+import { SaveError, savePopups } from "../../core/dashboard-store";
 import { t, type LocaleKey } from "../../core/i18n";
 import {
   applySections,
@@ -41,6 +41,7 @@ export class PopupEditor extends LitElement {
     hass: { attribute: false },
     dashboard: { attribute: false },
     entity: { type: String },
+    urlPath: { attribute: false },
     scope: { state: true },
     items: { state: true },
     opened: { state: true },
@@ -172,6 +173,8 @@ export class PopupEditor extends LitElement {
   declare hass: HomeAssistant | undefined;
   declare dashboard: FullHouseConfig;
   declare entity: string;
+  /** The dashboard to save to; `null` is Home Assistant's default one. */
+  declare urlPath: string | null;
   declare scope: EditScope;
   declare items: DraftItem[];
   /** The key of the section whose content is being changed. */
@@ -185,11 +188,9 @@ export class PopupEditor extends LitElement {
   declare announcement: string;
   declare draggedKey: number | undefined;
 
-  /** Where to save, even if the page behind the popup changes. */
-  private readonly urlPath = currentUrlPath();
-
   constructor() {
     super();
+    this.urlPath = null;
     this.scope = "entities";
     this.items = [];
     this.isDirty = false;
@@ -379,6 +380,8 @@ export class PopupEditor extends LitElement {
   /** Before the first change the list shows what applies to the scope; after it, it is kept. */
   private changeScope(scope: EditScope): void {
     this.scope = scope;
+    this.message = "";
+    this.yaml = "";
     if (!this.isDirty) this.load();
   }
 

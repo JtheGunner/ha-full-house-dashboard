@@ -4,6 +4,7 @@ import { find, findAll, mount, recordCalls, textOf, withState } from "../../test
 import type { FullHouseConfig, PopupsConfig } from "../core/config";
 import type { HomeAssistant, LovelaceCard, LovelaceCardConfig } from "../core/types";
 import { openPopup, updatePopup, type PopupTarget } from "./controller";
+import type { EntityCard } from "../cards/entity-card";
 import type { EmbeddedCard } from "./embedded-card";
 import type { LightControls } from "./controls/light-controls";
 import type { PopupEditor } from "./editor/popup-editor";
@@ -76,6 +77,23 @@ describe("fh-popup", () => {
     const popup = document.querySelector<FullHousePopup>("fh-popup")!;
     await popup.updateComplete;
     expect(embedded(popup)).toEqual(["history-graph"]);
+  });
+
+  it("never offers a lock of the same device without asking first", async () => {
+    const hass = fixtureHass({}, [
+      { id: "binary_sensor.door", state: "off", device: "door" },
+      { id: "lock.door", state: "locked", device: "door" },
+      { id: "sensor.door_power", state: "1", device: "door" },
+    ]);
+    const popup = await open(hass, { entityId: "binary_sensor.door" });
+    const lists = findAll<EmbeddedCard>(popup, "fh-embedded-card").map(({ config }) => config!);
+    expect(lists.find(({ type }) => type === "entities")!.entities).toEqual(["sensor.door_power"]);
+    const lock = find<EntityCard>(popup, "fh-entity-card");
+    await lock.updateComplete;
+    expect(lock.config!.entity).toBe("lock.door");
+    find(lock, "button.text").click();
+    await popup.updateComplete;
+    expect(findAll(popup, "fh-lock-controls")).toHaveLength(1);
   });
 
   it("adds own content in the same frame", async () => {
@@ -228,6 +246,16 @@ describe("history entry of a popup that is gone", () => {
   });
 });
 
+describe("loading the file twice", () => {
+  it("does not watch the history a second time", async () => {
+    const listen = vi.spyOn(window, "addEventListener");
+    vi.resetModules();
+    await import("../index");
+    expect(listen.mock.calls.map(([type]) => type)).not.toContain("popstate");
+    listen.mockRestore();
+  });
+});
+
 describe("editing the popup", () => {
   const admin = (): HomeAssistant => ({ ...home(), user: { is_admin: true } });
   const edit = async (popup: FullHousePopup): Promise<PopupEditor> => {
@@ -265,6 +293,14 @@ describe("editing the popup", () => {
     window.dispatchEvent(new CustomEvent("location-changed"));
     expect(popup.isConnected).toBe(true);
     expect(editor.isAsking).toBe(true);
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("saves to the dashboard the popup was opened on", async () => {
+    window.history.replaceState(null, "", "/first/room");
+    const popup = await open(admin(), { entityId: "light.group" });
+    window.history.replaceState(null, "", "/second/room");
+    expect((await edit(popup)).urlPath).toBe("first");
     window.history.replaceState(null, "", "/");
   });
 

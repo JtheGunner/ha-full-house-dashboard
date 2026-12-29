@@ -226,6 +226,19 @@ describe("fh-popup-editor", () => {
     expect(element.isDirty).toBe(true);
   });
 
+  it("takes back YAML for a scope that is no longer chosen", async () => {
+    const { element } = await editor(undefined, () => {
+      throw { message: "Not supported" };
+    });
+    await press(element, labelled("Hide: History"));
+    await save(element);
+    await vi.waitFor(() => expect(textOf(find(element, "pre"))).toContain("entities:"));
+    await chooseAll(element);
+    expect(findAll(element, "pre, .problem")).toHaveLength(0);
+    await save(element);
+    await vi.waitFor(() => expect(textOf(find(element, "pre"))).toContain("domains:"));
+  });
+
   it("does not save or close a section with invalid code", async () => {
     const { element, saved } = await editor();
     await press(element, 'button[data-type="cards"]');
@@ -250,9 +263,9 @@ describe("fh-popup-editor", () => {
     await vi.waitFor(() => expect(saved).toHaveLength(1));
   });
 
-  it("saves to the dashboard it was opened on", async () => {
-    window.history.replaceState(null, "", "/first/room");
+  it("saves to the given dashboard, whatever page is behind", async () => {
     const { element, saved } = await editor();
+    element.urlPath = "first";
     const callWS = vi.spyOn(element.hass!, "callWS");
     await press(element, labelled("Hide: History"));
     window.history.replaceState(null, "", "/second/room");
@@ -383,6 +396,24 @@ describe("fh-cards-editor", () => {
     expect(find<HTMLButtonElement>(element, labelled("Edit: b")).disabled).toBe(false);
     expect(reports).toEqual([false, true]);
     expect(find(element, "fh-embedded-card").inert).toBe(true);
+  });
+
+  it("can give up a new card whose code is not valid", async () => {
+    const { element, changes } = await cards([{ type: "a" }]);
+    await vi.waitFor(() => expect(element.elements).toBeDefined());
+    element.elements = { picker: false, cardEditor: false, form: false, yaml: true };
+    element.selected = 1;
+    await element.updateComplete;
+    expect(findAll(element, ".abandon")).toHaveLength(0);
+    find(element, "ha-yaml-editor").dispatchEvent(
+      new CustomEvent("value-changed", { detail: { value: undefined, isValid: false } }),
+    );
+    await element.updateComplete;
+    find(element, ".abandon").click();
+    await element.updateComplete;
+    expect(element.isInvalid).toBe(false);
+    expect(changes.at(-1)).toEqual([{ type: "a" }]);
+    expect(find<HTMLButtonElement>(element, labelled("Remove: a")).disabled).toBe(false);
   });
 
   describe("with Home Assistant's elements", () => {

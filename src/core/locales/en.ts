@@ -38,7 +38,6 @@ export const en = {
   unavailable: "Not available",
   increase: "Warmer",
   decrease: "Cooler",
-  play_pause: "Play or pause",
   card_failed: "This card could not be shown",
   now: "Now",
   target_temperature: "Target temperature",

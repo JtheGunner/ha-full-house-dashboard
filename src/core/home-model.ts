@@ -129,7 +129,7 @@ class HomeBuilder {
     const area = this.hass.areas[areaId]!;
     const of = (domain: string): string[] => ids.filter((id) => domainOf(id) === domain).sort();
     const own = this.config.rooms?.[areaId];
-    const { lights, members } = this.lights(of("light"));
+    const { lights, members } = this.lights(of("light").filter((id) => !this.isScreen(id)));
     const room = {
       id: areaId,
       name: own?.name ?? area.name,
@@ -261,6 +261,11 @@ class HomeBuilder {
 
   private belongsToLeadingDevice(id: string): boolean {
     return this.belongsToOther(id, []);
+  }
+
+  /** Browsers and tablets offer their screen as a light, next to their media player. */
+  private isScreen(light: string): boolean {
+    return this.siblings(light).some((other) => domainOf(other) === "media_player");
   }
 
   private isPlantReading(id: string): boolean {

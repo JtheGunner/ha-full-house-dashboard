@@ -74,7 +74,11 @@ export class CardsEditor extends LitElement {
             <button ?disabled=${this.isInvalid} @click=${() => this.select(this.cards.length)}>
               <ha-icon icon="mdi:plus"></ha-icon>${t(hass, "add_another_card")}
             </button>`
-        : nothing
+        : this.isInvalid
+          ? html`<button class="abandon" @click=${() => this.removeCard(this.selected)}>
+              ${t(hass, "discard")}
+            </button>`
+          : nothing
     }`;
   }
 

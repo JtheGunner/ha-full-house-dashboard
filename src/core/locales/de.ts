@@ -40,7 +40,6 @@ export const de: Record<LocaleKey, string> = {
   unavailable: "Nicht verfügbar",
   increase: "Wärmer",
   decrease: "Kühler",
-  play_pause: "Abspielen oder anhalten",
   card_failed: "Diese Karte lässt sich nicht anzeigen",
   now: "Jetzt",
   target_temperature: "Zieltemperatur",

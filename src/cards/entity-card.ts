@@ -1,5 +1,5 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
-import { COVER, MEDIA, stepTemperature, supports } from "../core/features";
+import { canSwitch, COVER, MEDIA, stepTemperature, supports } from "../core/features";
 import { t } from "../core/i18n";
 import { friendlyName, nameInRoom } from "../core/names";
 import { PendingValues } from "../core/pending";
@@ -100,7 +100,8 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
     const roomName = config.full_name ? undefined : this.roomOf(hass, config.entity)?.name;
     const name = config.name ?? nameInRoom(full, roomName);
     const missing = isUnavailable(state);
-    const toggles = TOGGLED.includes(domain) && !missing;
+    const toggles = TOGGLED.includes(domain) && !missing && state !== undefined && canSwitch(state);
+    const change = state?.state === "on" ? "turn_off" : "turn_on";
     const active = isActive(state);
     const circle = `circle ${active ? "active" : ""}`;
     const icon = html`<ha-icon .icon=${lookOf(state).icon}></ha-icon>`;
@@ -111,8 +112,8 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
             ? html`<button
                 class=${circle}
                 aria-pressed=${state?.state === "on"}
-                aria-label="${name}: ${t(hass, state?.state === "on" ? "turn_off" : "turn_on")}"
-                @click=${() => this.call("homeassistant", "toggle")}
+                aria-label="${name}: ${t(hass, change)}"
+                @click=${() => this.call("homeassistant", change)}
               >
                 ${icon}
               </button>`
@@ -154,17 +155,19 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
       }
       case "climate":
         return this.climateButtons(hass, state);
-      case "media_player":
+      case "media_player": {
         if (!["playing", "paused"].includes(state.state)) return nothing;
-        if (!supports(state, MEDIA.PLAY) && !supports(state, MEDIA.PAUSE)) return nothing;
+        const isPlaying = state.state === "playing";
+        if (!supports(state, isPlaying ? MEDIA.PAUSE : MEDIA.PLAY)) return nothing;
         return html`<div class="buttons">
           <button
-            aria-label="${name}: ${t(hass, "play_pause")}"
-            @click=${() => this.call("media_player", "media_play_pause")}
+            aria-label="${name}: ${t(hass, isPlaying ? "pause" : "play")}"
+            @click=${() => this.call("media_player", isPlaying ? "media_pause" : "media_play")}
           >
-            <ha-icon .icon=${state.state === "playing" ? "mdi:pause" : "mdi:play"}></ha-icon>
+            <ha-icon .icon=${isPlaying ? "mdi:pause" : "mdi:play"}></ha-icon>
           </button>
         </div>`;
+      }
       default:
         return nothing;
     }

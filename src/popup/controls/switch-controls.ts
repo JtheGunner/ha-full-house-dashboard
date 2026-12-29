@@ -1,5 +1,5 @@
 import { html, nothing } from "lit";
-import { FAN, supports } from "../../core/features";
+import { canSwitch, FAN, supports } from "../../core/features";
 import { t } from "../../core/i18n";
 import { domainOf } from "../../core/state";
 import type { HassEntityState, HomeAssistant } from "../../core/types";
@@ -12,12 +12,14 @@ export class SwitchControls extends DeviceControls {
     const isFan = domainOf(this.entity) === "fan";
     const speed = Number(state.attributes.percentage ?? 0);
     return [
-      html`<button
-        class=${isOn ? "on" : ""}
-        @click=${() => this.call(isOn ? "turn_off" : "turn_on")}
-      >
-        ${t(hass, isOn ? "turn_off" : "turn_on")}
-      </button>`,
+      canSwitch(state)
+        ? html`<button
+            class=${isOn ? "on" : ""}
+            @click=${() => this.call(isOn ? "turn_off" : "turn_on")}
+          >
+            ${t(hass, isOn ? "turn_off" : "turn_on")}
+          </button>`
+        : nothing,
       isFan && supports(state, FAN.SPEED)
         ? this.row(
             t(hass, "fan_speed"),

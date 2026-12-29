@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
-import { COVER, MEDIA } from "../core/features";
+import { COVER, FAN, MEDIA } from "../core/features";
 import type { HomeAssistant } from "../core/types";
 import type { EntityCard } from "./entity-card";
 
@@ -70,7 +70,7 @@ describe("fh-entity-card", () => {
     expect(button.getAttribute("aria-pressed")).toBe("true");
     button.click();
     expect(calls).toEqual([
-      { domain: "homeassistant", service: "toggle", data: { entity_id: "light.lamp" } },
+      { domain: "homeassistant", service: "turn_off", data: { entity_id: "light.lamp" } },
     ]);
   });
 
@@ -98,11 +98,26 @@ describe("fh-entity-card", () => {
     expect(findAll(await card(home, "light.lamp"), "fh-slider")).toHaveLength(0);
   });
 
-  it("plays and pauses", async () => {
+  it("pauses and plays, each only if the player can", async () => {
     const home = hass();
     const calls = recordCalls(home);
     find(await card(home, "media_player.tv"), ".buttons button").click();
-    expect(calls[0]?.service).toBe("media_play_pause");
+    const paused = withState(home, "media_player.tv", "paused");
+    expect(findAll(await card(paused, "media_player.tv"), ".buttons button")).toHaveLength(0);
+    const player = { supported_features: MEDIA.PLAY };
+    const playable = withState(home, "media_player.tv", "paused", player);
+    find(await card(playable, "media_player.tv"), ".buttons button").click();
+    expect(calls.map(({ service }) => service)).toEqual(["media_pause", "media_play"]);
+  });
+
+  it("switches a fan only if it can", async () => {
+    const fan = (supported_features: number): HomeAssistant =>
+      fixtureHass({}, [{ id: "fan.a", state: "off", attributes: { supported_features } }]);
+    expect(findAll(await card(fan(FAN.TURN_OFF), "fan.a"), "button.circle")).toHaveLength(0);
+    const home = fan(FAN.TURN_ON);
+    const calls = recordCalls(home);
+    find(await card(home, "fan.a"), "button.circle").click();
+    expect(calls[0]?.service).toBe("turn_on");
   });
 
   it("offers no control for a device that is not available", async () => {

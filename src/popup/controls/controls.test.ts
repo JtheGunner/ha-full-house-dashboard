@@ -276,7 +276,7 @@ describe("fh-switch-controls", () => {
     const { element, calls } = await controls("fh-switch-controls", {
       id: "fan.a",
       state: "on",
-      attributes: { supported_features: FAN.SPEED, percentage: 33.33 },
+      attributes: { supported_features: FAN.SPEED | FAN.TURN_OFF, percentage: 33.33 },
     });
     find(element, "button").click();
     slide(element, "Fan speed", 66);
@@ -288,6 +288,20 @@ describe("fh-switch-controls", () => {
 });
 
 describe("fh-switch-controls with a fan", () => {
+  it.each([
+    ["on", FAN.TURN_OFF, 1],
+    ["on", FAN.TURN_ON, 0],
+    ["off", FAN.TURN_ON, 1],
+    ["off", FAN.TURN_OFF, 0],
+  ])("switches a fan that is %s only if it can", async (state, features, count) => {
+    const { element } = await controls("fh-switch-controls", {
+      id: "fan.a",
+      state,
+      attributes: { supported_features: features },
+    });
+    expect(findAll(element, "button")).toHaveLength(count);
+  });
+
   it("offers the presets", async () => {
     const { element, calls } = await controls("fh-switch-controls", {
       id: "fan.a",

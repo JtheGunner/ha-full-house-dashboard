@@ -65,6 +65,7 @@ ENTITIES = [
     ("light", "entrance_ceiling", "Licht Eingang", "Eingang", "entrance_ceiling", {"modes": "onoff"}),
     ("binary_sensor", "front_door", "Wohnungstüre Eingang", "Eingang", "front_door", {"class": "door"}),
     ("lock", "front_lock", "Türschloss Eingang", "Eingang", "front_lock", {}),
+    ("binary_sensor", "front_lock_contact", "Türschloss Eingang Kontakt", "Eingang", "front_lock", {"class": "door"}),
     ("binary_sensor", "entrance_motion", "Bewegung Eingang", "Eingang", "entrance_motion", {"class": "motion"}),
     ("media_player", "radio_service", "Internetradio", "Online-Dienste", "radio_service", {"state": "idle"}),
     ("sensor", "followers", "Follower", "Online-Dienste", "social", {"value": 128}),

@@ -7,6 +7,7 @@ import { t } from "../core/i18n";
 import { friendlyName } from "../core/names";
 import { colorOf, domainOf, isActive, lookOf, stateText } from "../core/state";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
+import { currentUrlPath } from "../core/dashboard-store";
 import { BackButton } from "./back-button";
 import { controlsFor } from "./controls";
 import type { PopupTarget } from "./controller";
@@ -187,6 +188,8 @@ export class FullHousePopup extends LitElement {
   private dashboard: FullHouseConfig = EMPTY_CONFIG;
   private readonly backButton = new BackButton(() => this.goBack());
   private path = "";
+  /** Where to save, even if the page behind the popup changes. */
+  private urlPath: string | null = null;
   /** Whether the popup closes the dialog itself; any other close is only a request. */
   private isClosing = false;
 
@@ -199,6 +202,7 @@ export class FullHousePopup extends LitElement {
   override connectedCallback(): void {
     super.connectedCallback();
     this.path = window.location.pathname;
+    this.urlPath = currentUrlPath();
     window.addEventListener("location-changed", this.onNavigate);
     void this.backButton.enter();
   }
@@ -402,6 +406,7 @@ export class FullHousePopup extends LitElement {
       .hass=${this.hass}
       .dashboard=${this.dashboard}
       .entity=${entityId}
+      .urlPath=${this.urlPath}
       @fh-editor-close=${(event: CustomEvent<{ dashboard?: FullHouseConfig }>) => {
         this.dashboard = event.detail.dashboard ?? this.dashboard;
         this.isEditing = false;
@@ -433,11 +438,19 @@ export class FullHousePopup extends LitElement {
         0,
         MAX_DEVICE_ENTITIES,
       );
+      // Home Assistant's own row would unlock with one tap; our card leads to the popup, which asks.
+      const locks = others.filter((id) => domainOf(id) === "lock");
+      const rows = others.filter((id) => domainOf(id) !== "lock");
       return others.length === 0
         ? nothing
         : this.block(
             t(hass, "also_on_device"),
-            this.card({ type: "entities", entities: others, show_header_toggle: false }),
+            html`${this.entityCards(locks)}
+            ${
+              rows.length > 0
+                ? this.card({ type: "entities", entities: rows, show_header_toggle: false })
+                : nothing
+            }`,
           );
     }
     if (section.type === "cards")
