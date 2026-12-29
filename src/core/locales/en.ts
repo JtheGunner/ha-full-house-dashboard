@@ -209,6 +209,9 @@ export const en = {
   done: "Done",
   reachable_again: "Reachable again",
   detectors: "Detectors",
+  all_day: "All day",
+  tomorrow: "Tomorrow",
+  in_time: "in",
   config_view: "needs a title",
   config_view_content:
     "needs either cards or sections, and a type that fits; panels and strategies are not possible",

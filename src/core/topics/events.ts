@@ -1,0 +1,202 @@
+import { asTitle, languageOf, t } from "../i18n";
+import { friendlyName } from "../names";
+import { formatTime } from "../state";
+import type { HomeAssistant } from "../types";
+
+export interface CalendarEvent {
+  calendar: string;
+  title: string;
+  /** A day such as "2026-12-29" if it takes all day, else a point in time in ISO format. */
+  start: string;
+  /** Not part of the event any more, also when it is a day. */
+  end: string;
+  isAllDay: boolean;
+}
+
+const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
+/** From so many events on, a calendar can be told to only count. */
+const MIN_COUNTED = 3;
+const HOLIDAYS = "holiday";
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** Without an offset, nobody knows which point in time is meant. */
+const DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}.*(Z|[+-]\d{2}:\d{2})$/;
+
+const fieldsOf = (value: unknown): Record<string, unknown> =>
+  Object(value) as Record<string, unknown>;
+
+/** What Home Assistant sent, unless it cannot be read; dates are text, `{date}` or `{dateTime}`. */
+export function toEvent(calendar: string, raw: unknown): CalendarEvent | undefined {
+  const { summary, ...dates } = fieldsOf(raw);
+  const title = typeof summary === "string" ? summary.trim() : "";
+  const [start, end] = [dates.start, dates.end].map((value) => {
+    const { date, dateTime } = fieldsOf(value);
+    const text = date ?? dateTime ?? value;
+    return typeof text === "string" ? text : "";
+  }) as [string, string];
+  const isAllDay = isDay(start) && isDay(end);
+  if (title === "" || !(isAllDay || (isTime(start) && isTime(end)))) return undefined;
+  return { calendar, title, start, end, isAllDay };
+}
+
+const isDay = (text: string): boolean =>
+  DATE.test(text) && !Number.isNaN(Date.parse(text)) && daysAfter(text, 0) === text;
+
+const isTime = (text: string): boolean => DATE_TIME.test(text) && !Number.isNaN(Date.parse(text));
+
+/** The next event as the attributes of a calendar tell it, whose times are those of the home. */
+export function nextEventOf(hass: HomeAssistant, calendar: string): CalendarEvent | undefined {
+  const { message, start_time, end_time, all_day } = hass.states[calendar]?.attributes ?? {};
+  const [start, end] = [start_time, end_time].map((value) => {
+    const [day = "", time = ""] = String(value).split(" ");
+    if (all_day === true || !isTime(`${day}T${time}Z`)) return day;
+    return homeTime(hass, day, time).toISOString();
+  });
+  return toEvent(calendar, { summary: message, start, end });
+}
+
+/** Whether a calendar only counts, such as the weeks of the year, by all its events of 28 days. */
+export const onlyCounts = (events: CalendarEvent[]): boolean =>
+  events.length >= MIN_COUNTED &&
+  events.every(({ title, isAllDay }) => isAllDay && /\p{Nd}/u.test(title)) &&
+  new Set(events.map(({ title }) => title.replace(/\p{Nd}+/gu, ""))).size === 1;
+
+/** The events that count and are not over, by day; within a day all-day ones first, then by time. */
+export function upcoming(hass: HomeAssistant, events: CalendarEvent[], now: Date): CalendarEvent[] {
+  const today = dayOf(hass, now);
+  const isOver = ({ isAllDay, start, end }: CalendarEvent): boolean =>
+    isAllDay ? end <= today && start < today : Date.parse(end) <= now.getTime();
+  const counting = groupsOf(events, ({ calendar }) => calendar)
+    .filter((ofCalendar) => !onlyCounts(ofCalendar))
+    .flat();
+  return withoutRepeats(counting.filter((event) => !isOver(event)))
+    .map((event) => ({
+      event,
+      day: dayOfEvent(hass, event, now),
+      time: event.isAllDay ? -Infinity : Date.parse(event.start),
+    }))
+    .sort((a, b) => compare(a.day, b.day) || compare(a.time, b.time))
+    .map(({ event }) => event);
+}
+
+/** The three for the home view: those with a time win over all-day ones, and these over holidays. */
+export function nextThree(
+  hass: HomeAssistant,
+  events: CalendarEvent[],
+  now: Date,
+): CalendarEvent[] {
+  const rankOf = ({ calendar, isAllDay }: CalendarEvent): number =>
+    hass.entities[calendar]?.platform === HOLIDAYS ? 2 : Number(isAllDay);
+  const inOrder = upcoming(hass, events, now);
+  const chosen = inOrder
+    .map((event) => ({ event, day: dayOfEvent(hass, event, now), rank: rankOf(event) }))
+    .sort((a, b) => compare(a.day, b.day) || a.rank - b.rank)
+    .slice(0, 3)
+    .map(({ event }) => event);
+  return inOrder.filter((event) => chosen.includes(event));
+}
+
+const compare = <T extends string | number>(a: T, b: T): number => (a < b ? -1 : a > b ? 1 : 0);
+
+function groupsOf(
+  events: CalendarEvent[],
+  keyOf: (event: CalendarEvent) => string | number,
+): CalendarEvent[][] {
+  const groups = new Map<string | number, CalendarEvent[]>();
+  for (const event of events) {
+    const key = keyOf(event);
+    groups.set(key, [...(groups.get(key) ?? []), event]);
+  }
+  return [...groups.values()];
+}
+
+/** Of events that start together and are called the same, the one with the fullest title. */
+function withoutRepeats(events: CalendarEvent[]): CalendarEvent[] {
+  return groupsOf(events, ({ isAllDay, start }) => (isAllDay ? start : Date.parse(start))).flatMap(
+    (together) => {
+      const kept: CalendarEvent[] = [];
+      // The longest first, so that the order of the calendars does not matter.
+      for (const event of [...together].sort((a, b) => b.title.length - a.title.length))
+        if (!kept.some(({ title }) => title.startsWith(event.title))) kept.push(event);
+      return kept;
+    },
+  );
+}
+
+/** One per time zone: creating them is slow, and every event of a month needs its day. */
+const dayFormats = new Map<string | undefined, Intl.DateTimeFormat>();
+
+/** The day at home, such as "2026-12-29", wherever the browser is. */
+export function dayOf(hass: HomeAssistant, date: Date): string {
+  const timeZone = hass.config?.time_zone;
+  const format = dayFormats.get(timeZone) ?? new Intl.DateTimeFormat("en-CA", { timeZone });
+  dayFormats.set(timeZone, format);
+  return format.format(date);
+}
+
+/** The day an event belongs to: that of its start, or today once it has begun. */
+export function dayOfEvent(hass: HomeAssistant, event: CalendarEvent, now: Date): string {
+  const start = event.isAllDay ? event.start : dayOf(hass, new Date(event.start));
+  const today = dayOf(hass, now);
+  return start < today ? today : start;
+}
+
+/** Counts in UTC, where every day has 24 hours. */
+export const daysAfter = (day: string, count: number): string =>
+  new Date(Date.parse(day) + count * DAY).toISOString().slice(0, 10);
+
+/** The point in time at which clocks at home show `time` on `day`; without a time, its beginning. */
+export function homeTime(hass: HomeAssistant, day: string, time = "00:00:00"): Date {
+  const wanted = Date.parse(`${day}T${time}Z`);
+  // A day earlier and later the clocks run as before and after a change of theirs on this day.
+  const [before, after] = [-DAY, DAY].map(
+    (distance) => new Date(wanted - clockOffset(hass, new Date(wanted + distance))),
+  ) as [Date, Date];
+  const isRight = (date: Date): boolean => date.getTime() + clockOffset(hass, date) === wanted;
+  // A time that is skipped counts by the clock before the change, one that comes twice the first time.
+  return !isRight(before) && isRight(after) ? after : before;
+}
+
+/** How far the clocks at home are ahead of UTC. */
+function clockOffset(hass: HomeAssistant, date: Date): number {
+  const time = new Intl.DateTimeFormat("en-GB", {
+    timeStyle: "medium",
+    timeZone: hass.config?.time_zone,
+  }).format(date);
+  return Date.parse(`${dayOf(hass, date)}T${time}Z`) - Math.floor(date.getTime() / 1000) * 1000;
+}
+
+/** When an event is, and a second line about it. */
+export function eventWords(
+  hass: HomeAssistant,
+  event: CalendarEvent,
+  now: Date,
+): { when: string; detail: string } {
+  const today = dayOf(hass, now);
+  const day = dayOfEvent(hass, event, now);
+  const calendar = friendlyName(hass.states[event.calendar], event.calendar);
+  const isToday = day === today;
+  const dayWord = day === daysAfter(today, 1) ? t(hass, "tomorrow") : weekdayOf(hass, day);
+  if (event.isAllDay) return { when: isToday ? t(hass, "all_day") : dayWord, detail: calendar };
+  const start = new Date(event.start);
+  if (isToday) {
+    if (start <= now) return { when: t(hass, "now"), detail: calendar };
+    return { when: formatTime(hass, start), detail: timeUntil(hass, start, now) };
+  }
+  return { when: dayWord, detail: formatTime(hass, start) };
+}
+
+/** "in 42 min" or "in 2 h", which is enough beside the exact time. */
+function timeUntil(hass: HomeAssistant, start: Date, now: Date): string {
+  const minutes = Math.max(1, Math.round((start.getTime() - now.getTime()) / MINUTE));
+  const left = minutes < 60 ? `${minutes} min` : `${Math.round(minutes / 60)} h`;
+  return `${t(hass, "in_time")} ${left}`;
+}
+
+/** The day is one of the calendar, so its name must not depend on any time zone. */
+const weekdayOf = (hass: HomeAssistant, day: string): string =>
+  asTitle(
+    new Intl.DateTimeFormat(languageOf(hass), { weekday: "long", timeZone: "UTC" }).format(
+      Date.parse(day),
+    ),
+  );

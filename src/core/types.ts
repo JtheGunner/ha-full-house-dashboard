@@ -58,6 +58,13 @@ export interface HomeAssistant {
   localize?: (key: string) => string;
   /** A message to Home Assistant over its websocket. */
   callWS?: <T>(message: { type: string; [key: string]: unknown }) => Promise<T>;
+  /** Stays the same object for as long as the page is open, and subscribes anew by itself. */
+  connection?: {
+    subscribeMessage<T>(
+      callback: (message: T) => void,
+      message: { type: string; [key: string]: unknown },
+    ): Promise<() => Promise<void>>;
+  };
   callService: (
     domain: string,
     service: string,

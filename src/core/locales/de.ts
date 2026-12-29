@@ -213,6 +213,9 @@ export const de: Record<LocaleKey, string> = {
   done: "Erledigt",
   reachable_again: "Wieder erreichbar",
   detectors: "Melder",
+  all_day: "Ganztägig",
+  tomorrow: "Morgen",
+  in_time: "in",
   config_view: "braucht einen Titel",
   config_view_content:
     "braucht entweder Karten (cards) oder Abschnitte (sections) und einen passenden Typ; Panels und Strategien gehen nicht",
