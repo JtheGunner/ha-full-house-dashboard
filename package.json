@@ -1,6 +1,6 @@
 {
   "name": "ha-full-house-dashboard",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "A Home Assistant dashboard that builds itself from your rooms and devices",

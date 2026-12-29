@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
 ### Added
 
 - A preset for air purifiers of Xiaomi (`xiaomi_miio`), including Airfresh: how long the filters last, with their reset button where there is one, and PM2.5, PM10, temperature, humidity and CO2.
