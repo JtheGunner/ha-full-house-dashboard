@@ -27,7 +27,7 @@ Add the dashboard and it is ready: a home view, a view for every room, and a pop
 - 💡 **One design for all popups**: lights, heating, covers, media, fans, locks, vacuums
 - 🧩 **Your own content in any popup**: text, entities or any card
 - 🛠 **Changed in the UI**, so YAML is optional
-- 🌓 **Light and dark**, in two styles
+- 🌓 **Light and dark**, in four styles, three of which follow the time of day
 - 🌎 **English and German**, following your Home Assistant language
 
 <div align="center">
@@ -76,9 +76,20 @@ Add the dashboard and it is ready: a home view, a view for every room, and a pop
 
 ## 🎨 Styles
 
-`focus`, the default, fills whatever is on with colour, as in the picture at the top. `air` is lighter: everything floats, and only icons and switches are coloured.
+Choose one under **Edit dashboard**. Except in `focus`, the background follows the sun: morning, day, evening and night.
 
-<div align="center"><img src="docs/images/style-air.png" alt="The same home view in the style air" width="900"></div>
+|     | Style                    | What it looks like                                                   |
+| --- | ------------------------ | -------------------------------------------------------------------- |
+| 💡  | `lamplight`, the default | Rooms glow in the light of their lamps, as in the picture at the top |
+| 🏠  | `rooms`                  | Every room has a colour of its own                                   |
+| 🌄  | `sky`                    | Everything floats in front of the sky of the hour                    |
+| ⚪  | `focus`                  | Plain: one colour for whatever is on                                 |
+
+<div align="center">
+<img src="docs/images/style-rooms.png" alt="The home view in the style rooms" width="32%">
+<img src="docs/images/style-sky.png" alt="The home view in the style sky, in dark" width="32%">
+<img src="docs/images/style-focus.png" alt="The home view in the style focus" width="32%">
+</div>
 
 ---
 

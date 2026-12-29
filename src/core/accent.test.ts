@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import { accentStyle, deviceColor, GROUNDS } from "./accent";
+import { contrast, mix, parseColor } from "./color";
+import type { Room } from "./home-model";
+import { HILLS_COVER, SKY } from "./scenes";
+import { KINDS, STYLES, WARNING } from "./tokens";
+import type { HassEntityState } from "./types";
+
+const entity = (id: string, state: string, attributes: object = {}): HassEntityState => ({
+  entity_id: id,
+  state,
+  attributes: attributes as Record<string, unknown>,
+});
+const lamp = (rgb: unknown): HassEntityState => entity("light.a", "on", { rgb_color: rgb });
+const heating = entity("climate.a", "heat");
+const room = { color: "47, 122, 76" } as Room;
+
+/** The declarations as an object. */
+const read = (css: string): Record<string, string> =>
+  Object.fromEntries(
+    css
+      .split(";")
+      .filter((part) => part.trim())
+      .map((part) => part.split(":").map((text) => text.trim()) as [string, string]),
+  );
+
+describe("deviceColor", () => {
+  it("takes a lamp's own light, or a warm one", () => {
+    expect(deviceColor(lamp([181, 140, 255]), "lamplight", "dark")).toBe("181, 140, 255");
+    expect(deviceColor(lamp(null), "sky", "light")).toBe("#ffc05c");
+    expect(deviceColor(lamp(["a", 1]), "sky", "light")).toBe("#ffc05c");
+  });
+
+  it("takes the room in the style rooms, and the kind without one", () => {
+    expect(deviceColor(lamp([1, 2, 3]), "rooms", "light", room)).toBe("47, 122, 76");
+    expect(deviceColor(heating, "rooms", "light")).toBe("#9c523b");
+    expect(deviceColor(heating, "lamplight", "dark", room)).toBe("#cf9079");
+  });
+
+  it("warns of an open lock in every coloured style", () => {
+    for (const state of ["unlocked", "open", "jammed"])
+      expect(deviceColor(entity("lock.a", state), "rooms", "light", room)).toBe(WARNING);
+    expect(deviceColor(entity("lock.a", "locked"), "sky", "light")).toBe(KINDS.media.light);
+  });
+
+  it("leaves focus to its accent", () => {
+    expect(deviceColor(heating, "focus", "light", room)).toBeUndefined();
+    expect(accentStyle(undefined, "focus", "light")).toBe("");
+  });
+
+  it("has a colour for a device that is missing", () => {
+    expect(deviceColor(undefined, "lamplight", "light")).toBe(KINDS.media.light);
+  });
+});
+
+describe("accentStyle", () => {
+  const colors = [
+    "#ffffff",
+    "#0000ff",
+    "#ffff00",
+    "#000000",
+    "#ffc05c",
+    ...Object.values(KINDS).flatMap(({ light, dark }) => [light, dark]),
+  ];
+  const cases = (["lamplight", "rooms", "sky"] as const).flatMap((style) =>
+    (["light", "dark"] as const).map((mode) => [style, mode] as const),
+  );
+
+  it.each(cases)("keeps every colour legible in %s, %s", (style, mode) => {
+    const ground = parseColor(GROUNDS[style][mode])!;
+    for (const color of colors) {
+      const values = read(accentStyle(color, style, mode));
+      const of = (name: string) => parseColor(values[`--fh-${name}`]!)!;
+      expect(contrast(of("accent-text"), ground), color).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(of("on-accent"), of("accent")), color).toBeGreaterThanOrEqual(4.5);
+      for (const name of ["accent", "fill", "switch-on", "icon-on"])
+        expect(contrast(of(name), ground), `${name} ${color}`).toBeGreaterThanOrEqual(3);
+      expect(contrast(of("switch-knob"), of("switch-on")), color).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("keeps icon and switch legible on resting glass in front of the hills", () => {
+    for (const mode of ["light", "dark"] as const) {
+      const glass = Number(/([\d.]+)\)$/.exec(STYLES.sky[mode].surface)![1]) * 100;
+      for (const { tones, hills } of Object.values(SKY[mode])) {
+        const behind = tones.map((tone) => parseColor(tone)!);
+        behind.push(mix(parseColor(hills)!, HILLS_COVER, behind.at(-1)!));
+        for (const color of colors) {
+          const accent = parseColor(read(accentStyle(color, "sky", mode))["--fh-accent"]!)!;
+          for (const ground of behind.map((tone) => mix([255, 255, 255], glass, tone)))
+            expect(contrast(accent, ground), `${color} on ${ground}`).toBeGreaterThanOrEqual(3);
+        }
+      }
+    }
+  });
+
+  it("sets nothing for something that is no colour", () => {
+    expect(accentStyle("red; background: url(x)", "sky", "light")).toBe("");
+  });
+});

@@ -69,10 +69,10 @@ export class UpkeepControls extends DeviceControls {
         background: var(--fh-text-soft);
       }
       .due .value {
-        color: rgb(var(--fh-red));
+        color: var(--fh-warning);
       }
       .due .level span {
-        background: rgb(var(--fh-red));
+        background: var(--fh-warning);
       }
       button {
         /* Wide enough for both labels in every language, so that it does not grow when it asks. */
@@ -80,8 +80,8 @@ export class UpkeepControls extends DeviceControls {
         padding: 0 8px;
       }
       .ask {
-        color: var(--fh-on-accent);
-        background: rgb(var(--fh-red));
+        color: var(--fh-on-warning);
+        background: var(--fh-warning);
       }
     `,
   ];

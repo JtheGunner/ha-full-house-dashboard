@@ -94,19 +94,50 @@ describe("fh-header-card", () => {
     expect(chips(await header(hass))).toEqual(["6.5°", "1 light on", "1 open", "1 battery low"]);
   });
 
-  it("shows the home in three figures in the style air", async () => {
-    const element = await header(home(), { dashboard: { type: "", style: "air" } });
-    expect(findAll(element, ".figure").map(textOf)).toEqual([
-      "21.4° Indoors",
-      "1Light on",
-      "0Open",
-    ]);
-    expect(
-      findAll<HTMLButtonElement>(element, "button.figure").map((item) => item.disabled),
-    ).toEqual([false, true]);
-    expect(chips(element)).toEqual(["6.5°", "All good"]);
-    find(element, "button.figure").click();
-    expect(await popupTitle()).toBe("Light on");
+  it("colours the icons of the chips by meaning in lamplight and rooms only", async () => {
+    const colors = async (style: string): Promise<string[]> => {
+      const element = await header(home(), { dashboard: { type: "custom:full-house", style } });
+      return findAll(element, ".chip").map((chip) =>
+        chip.style.getPropertyValue("--fh-accent-text"),
+      );
+    };
+    const [weather, lights, good] = await colors("lamplight");
+    expect(weather).toBe("#4f6791");
+    expect(lights).toMatch(/^#/);
+    expect(new Set([weather, lights, good]).size).toBe(3);
+    expect(await colors("rooms")).toEqual([weather, lights, good]);
+    expect(await colors("sky")).toEqual(["", "", ""]);
+    expect(await colors("focus")).toEqual(["", "", ""]);
+  });
+
+  it("changes the background with the clock, although nothing changes in the home", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    vi.setSystemTime(new Date(2026, 0, 5, 10, 59));
+    await header(home());
+    expect(document.documentElement.dataset.fhTime).toBe("morning");
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(document.documentElement.dataset.fhTime).toBe("day");
+  });
+
+  it("changes the background with the sun, which no card shows", async () => {
+    const element = await header(home());
+    const attributes = { elevation: -20, rising: false };
+    const sun = { entity_id: "sun.sun", state: "below_horizon", attributes };
+    element.hass = { ...home(), states: { ...home().states, "sun.sun": sun } };
+    expect(document.documentElement.dataset.fhTime).toBe("night");
+  });
+
+  it("holds the background in place only while it is shown", async () => {
+    const page = document.body.appendChild(document.createElement("hui-root"));
+    const root = page.attachShadow({ mode: "open" });
+    const background = root.appendChild(document.createElement("hui-view-background"));
+    const element = await header(home());
+    root.append(element);
+    expect(background.style.position).toBe("fixed");
+    // Beside the sidebar and not behind it, else its middle is not the middle of the page.
+    expect(background.style.getPropertyValue("left")).toContain("--ha-sidebar-width");
+    element.remove();
+    expect(background.style.position).toBe("");
   });
 
   it("adapts Home Assistant's bar only while it is shown", async () => {
@@ -182,6 +213,46 @@ describe("fh-room-card", () => {
     ).toEqual(["light.a", "media_player.a", "climate.a", "cover.a"]);
   });
 
+  describe("light and colour", () => {
+    const styled = async (style: string, hass: HomeAssistant): Promise<RoomCard> =>
+      mount<RoomCard>("fh-room-card", {
+        hass,
+        config: { type: "", room: "living", dashboard: { type: "custom:full-house", style } },
+      });
+    const surfaceOf = (element: RoomCard) => find(element, ".surface");
+    const lightOf = (element: RoomCard): string =>
+      surfaceOf(element).style.getPropertyValue("--fh-surface-on");
+
+    it("lights a tile in the style lamplight only while a lamp is on", async () => {
+      const element = await styled("lamplight", home());
+      expect(lightOf(element)).toContain("radial-gradient");
+      element.hass = withState(home(), "light.lamp", "off");
+      await element.updateComplete;
+      expect(lightOf(element)).toBe("");
+      expect(surfaceOf(element).classList.contains("on")).toBe(false);
+    });
+
+    it("ignores a lamp that is unavailable", async () => {
+      const element = await styled("lamplight", withState(home(), "light.lamp", "unavailable"));
+      expect(lightOf(element)).toBe("");
+      expect(surfaceOf(element).classList.contains("on")).toBe(false);
+    });
+
+    it("shows the large icon in the style rooms only, hidden from screen readers", async () => {
+      const mark = find(await styled("rooms", home()), ".mark");
+      expect(mark.getAttribute("aria-hidden")).toBe("true");
+      for (const style of ["lamplight", "sky", "focus"])
+        expect(findAll(await styled(style, home()), ".mark")).toHaveLength(0);
+    });
+
+    it("gives the small icons the colour of their device, except in focus", async () => {
+      const accent = async (style: string): Promise<string> =>
+        find(await styled(style, home()), ".device").style.getPropertyValue("--fh-accent");
+      expect(await accent("sky")).not.toBe("");
+      expect(await accent("focus")).toBe("");
+    });
+  });
+
   it("shows the active one of a kind first", () => {
     const hass = states(["media_player.idle", "idle"], ["media_player.tv", "playing"]);
     const media = ["media_player.idle", "media_player.tv"];
@@ -247,15 +318,6 @@ describe("fh-room-card", () => {
     icon.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
     expect(await popupTitle()).toBe("Light.lamp");
-  });
-
-  it("shows the temperature with the text in the style air", async () => {
-    const element = await mount<RoomCard>("fh-room-card", {
-      hass: home(),
-      config: { type: "", room: "living", dashboard: { type: "", style: "air" } },
-    });
-    expect(textOf(find(element, "button.open"))).toBe("Living room 21.4° · 1 light on");
-    expect(findAll(element, ".temperature")).toHaveLength(0);
   });
 
   it.each<[string, [string, string, object?][], string]>([

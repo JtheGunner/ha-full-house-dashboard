@@ -3,7 +3,6 @@ import { fixtureHass } from "../../test/fixture";
 import {
   brightnessPercent,
   canDim,
-  colorOf,
   formatDegrees,
   isActive,
   isUnavailable,
@@ -48,7 +47,7 @@ describe("isActive", () => {
   });
 });
 
-describe("lookOf and colorOf", () => {
+describe("lookOf", () => {
   it("prefers the device class to the domain, and an own icon to both", () => {
     expect(lookOf(entity("media_player.a", "on")).icon).toBe("mdi:speaker");
     expect(lookOf(entity("media_player.a", "on", { device_class: "tv" })).icon).toBe(
@@ -56,7 +55,7 @@ describe("lookOf and colorOf", () => {
     );
     expect(lookOf(entity("light.a", "on", { icon: "mdi:lamp" }))).toEqual({
       icon: "mdi:lamp",
-      color: "yellow",
+      kind: "light",
     });
     expect(lookOf(undefined).icon).toBe("mdi:eye-outline");
   });
@@ -66,17 +65,21 @@ describe("lookOf and colorOf", () => {
     expect(lookOf(entity("climate.a", "heat")).icon).toBe("mdi:radiator");
     expect(lookOf(entity("climate.a", "heat", { hvac_modes }))).toEqual({
       icon: "mdi:air-conditioner",
-      color: "red",
+      kind: "heat",
     });
-    expect(lookOf(entity("climate.a", "cool", { hvac_modes })).color).toBe("blue");
+    expect(lookOf(entity("climate.a", "cool", { hvac_modes })).kind).toBe("cool");
     expect(lookOf(entity("cover.a", "open", { device_class: "blind" })).icon).toBe("mdi:blinds");
     expect(lookOf(entity("lock.a", "locked")).icon).toBe("mdi:lock-outline");
     expect(lookOf(entity("lock.a", "unlocked")).icon).toBe("mdi:lock-open-variant-outline");
   });
 
-  it("gives the colour of the kind", () => {
-    expect(colorOf(entity("light.a", "on"))).toBe("var(--fh-yellow)");
-    expect(colorOf(undefined)).toBe("var(--fh-blue)");
+  it("sorts devices into kinds", () => {
+    const kindOf = (id: string, attributes = {}) => lookOf(entity(id, "on", attributes)).kind;
+    for (const id of ["cover.a", "vacuum.a", "fan.a", "plant.a"]) expect(kindOf(id)).toBe("cover");
+    expect(kindOf("binary_sensor.a", { device_class: "occupancy" })).toBe("cover");
+    for (const id of ["media_player.a", "switch.a", "camera.a", "lock.a", "sensor.a"])
+      expect(kindOf(id)).toBe("media");
+    expect(lookOf(undefined).kind).toBe("media");
   });
 });
 

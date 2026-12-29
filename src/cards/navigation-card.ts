@@ -1,4 +1,5 @@
 import { css, html, nothing, type TemplateResult } from "lit";
+import { viewPath } from "../core/config";
 import { t } from "../core/i18n";
 import { HOME_PATH, navigate } from "../core/navigate";
 import { adaptCards, adaptFrame, keepSpaceBelow } from "../core/page";
@@ -94,7 +95,9 @@ export class NavigationCard extends FullHouseCard<NavigationCardConfig> {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.restore = [adaptFrame(this)];
+    const { current } = this.config ?? {};
+    const own = this.dashboard.views?.find((view, index) => viewPath(view, index) === current);
+    this.restore = [adaptFrame(this, own?.background === undefined)];
     if (this.config?.current !== HOME_PATH) this.restore.push(adaptCards(this));
     this.requestUpdate(); // for the space, when Home Assistant puts the page back
   }

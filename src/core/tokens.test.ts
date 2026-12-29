@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { contrast, parseColor } from "./color";
+import { DISC, GLOW, SKY } from "./scenes";
 import {
   applyLook,
   installTokens,
@@ -7,8 +9,10 @@ import {
   ROOM_COLORS,
   STYLES,
   STYLE_NAMES,
+  type StyleName,
   styleOf,
   tokensCss,
+  WARNING,
 } from "./tokens";
 
 const files = import.meta.glob<string>(["../**/*.ts", "!../**/*.test.ts"], {
@@ -20,10 +24,32 @@ const design = readFileSync("DESIGN.md", "utf8");
 
 describe("tokens", () => {
   it("gives every light value a dark one, in the same names for every style", () => {
+    // The other styles take these two from the time of day, see scenes.ts.
+    const perTime = ["background", "header"];
+    const namesOf = ({ shared, light }: (typeof STYLES)[StyleName]): string[] =>
+      Object.keys({ ...shared, ...light }).sort();
+    const names = namesOf(STYLES.focus);
     for (const name of STYLE_NAMES) {
-      expect(Object.keys(STYLES[name].dark)).toEqual(Object.keys(STYLES[name].light));
-      expect(Object.keys(STYLES[name].light)).toEqual(Object.keys(STYLES.focus.light));
-      expect(Object.keys(STYLES[name].shared)).toEqual(Object.keys(STYLES.focus.shared));
+      const { light, dark } = STYLES[name];
+      expect(Object.keys(dark).sort()).toEqual(Object.keys(light).sort());
+      expect(namesOf(STYLES[name])).toEqual(
+        name === "focus" ? names : names.filter((key) => !perTime.includes(key)),
+      );
+    }
+  });
+
+  it("keeps the accent of focus legible as text and icon in light and dark", () => {
+    const bases = { base: "accent-base", bright: "accent-bright" };
+    const css = tokensCss();
+    for (const [mode, card] of [
+      ["light", "#ffffff"],
+      ["dark", "#191c20"],
+    ] as const) {
+      const { shared } = STYLES.focus;
+      const value = { ...shared, ...STYLES.focus[mode] }["accent-text"];
+      const name = Object.values(bases).find((base) => value === `var(--fh-${base})`)!;
+      const color = new RegExp(`--fh-${name}: (#[0-9a-f]+)`).exec(css)![1]!;
+      expect(contrast(parseColor(color)!, parseColor(card)!)).toBeGreaterThanOrEqual(4.5);
     }
   });
 
@@ -44,10 +70,21 @@ describe("tokens", () => {
 
   it("follows Home Assistant's dark mode and the style of the dashboard", () => {
     const { dataset } = document.documentElement;
-    applyLook({ themes: { darkMode: true } }, { style: "air" });
-    expect([dataset.fhMode, dataset.fhStyle]).toEqual(["dark", "air"]);
-    applyLook({}, {});
+    applyLook({ themes: { darkMode: true }, states: {} }, { style: "sky" });
+    expect([dataset.fhMode, dataset.fhStyle]).toEqual(["dark", "sky"]);
+    applyLook({ states: {} }, {});
     expect([dataset.fhMode, dataset.fhStyle]).toEqual(["light", styleOf({})]);
+  });
+
+  it("follows the time of day", () => {
+    const sun = { entity_id: "sun.sun", state: "below_horizon", attributes: { elevation: -20 } };
+    applyLook({ states: { "sun.sun": sun } }, { style: "sky" });
+    expect(document.documentElement.dataset.fhTime).toBe("night");
+  });
+
+  it("shows lamplight by default and for the former style air", () => {
+    expect(styleOf({})).toBe("lamplight");
+    expect(styleOf({ style: "air" })).toBe("lamplight");
   });
 });
 
@@ -66,9 +103,17 @@ describe("DESIGN.md", () => {
     expect(rows.filter((line) => !section.replace(/ {2,}/g, " ").includes(line))).toEqual([]);
   });
 
+  it("lists the colours of the times of day as the code has them", () => {
+    const pictures = [GLOW, DISC].flatMap((all) => Object.values(all).flatMap(Object.values));
+    const skies = Object.values(SKY).flatMap((times) => Object.values(times));
+    for (const colors of [...pictures, ...skies.map(({ tones, hills }) => [...tones, hills])])
+      expect(design).toContain((colors as string[]).map((color) => `\`${color}\``).join(" "));
+  });
+
   it("lists the colours of the kinds of devices as the code has them", () => {
-    for (const [name, value] of Object.entries(KINDS))
-      expect(design).toContain(`\`${name}\` (\`${value}\`)`);
+    for (const [name, { light, dark }] of Object.entries(KINDS))
+      expect(design).toContain(`\`${name}\` (\`${light}\` / \`${dark}\`)`);
+    expect(design).toContain(`\`${WARNING}\``);
   });
 
   it("lists the colours of the rooms as the code has them", () => {

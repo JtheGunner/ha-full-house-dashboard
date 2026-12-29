@@ -50,6 +50,8 @@ describe("rooms", () => {
     });
     expect(rooms.map((room) => room.name)).toEqual(["Cellar", "Spa"]);
     expect(rooms[1]?.color).toBe("1, 2, 3");
+    const list = { a: { color: [90, 160, 110] as never } };
+    expect(buildHome(hass, { type: "", rooms: list }).rooms[0]?.color).toBe("90,160,110");
   });
 
   it("ignores hidden, diagnostic and excluded entities", () => {

@@ -17,7 +17,6 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@fontsource-variable/figtree": "6.0.0",
-    "@fontsource-variable/outfit": "6.0.0",
     "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
     "@typescript/native": "npm:typescript@7.1.2",

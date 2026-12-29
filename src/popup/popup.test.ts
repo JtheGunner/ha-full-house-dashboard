@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import type { FullHouseConfig, PopupsConfig, PopupSection } from "../core/config";
+import type { StyleName } from "../core/tokens";
 import type { HomeAssistant, LovelaceCard, LovelaceCardConfig } from "../core/types";
 import { openPopup, updatePopup, type PopupTarget } from "./controller";
 import type { FullHouseSwitch } from "../components/switch";
@@ -66,6 +67,45 @@ describe("fh-popup", () => {
     expect(findAll(popup, "fh-light-controls")).toHaveLength(1);
     expect(headings(popup)).toEqual(["Single lights", "History"]);
     expect(embedded(popup)).toEqual(["history-graph"]);
+  });
+
+  describe("colour", () => {
+    const dashboard = (style: StyleName): FullHouseConfig => ({ type: "custom:full-house", style });
+    const fill = async (hass: HomeAssistant, style: StyleName, target: PopupTarget) => {
+      openPopup(hass, dashboard(style), target);
+      const popup = document.querySelector<FullHousePopup>("fh-popup")!;
+      await popup.updateComplete;
+      const color = find(popup, "dialog").style.getPropertyValue("--fh-fill");
+      popup.remove();
+      return color;
+    };
+    const violet = (): HomeAssistant =>
+      withState(home(), "light.one", "on", { rgb_color: [120, 60, 180] });
+
+    it("is that of the device, except in focus", async () => {
+      expect(await fill(violet(), "lamplight", { entityId: "light.one" })).toBe("#783cb4");
+      expect(await fill(violet(), "focus", { entityId: "light.one" })).toBe("");
+      const [lamp, tv] = [
+        await fill(violet(), "rooms", { entityId: "light.one" }),
+        await fill(violet(), "rooms", { entityId: "media_player.tv" }),
+      ];
+      expect(lamp).not.toBe("");
+      expect(lamp).toBe(tv);
+    });
+
+    it("is that of the kind for a list", async () => {
+      const list = { title: "Lights on", icon: "mdi:lightbulb", entities: ["light.one"] };
+      expect(await fill(violet(), "sky", { ...list, kind: "light" })).toMatch(/^#/);
+      expect(await fill(violet(), "sky", list)).toBe("");
+    });
+
+    it("follows the lamp while the popup is open", async () => {
+      openPopup(violet(), dashboard("sky"), { entityId: "light.one" });
+      const popup = document.querySelector<FullHousePopup>("fh-popup")!;
+      updatePopup(withState(violet(), "light.one", "on", { rgb_color: [20, 90, 40] }));
+      await popup.updateComplete;
+      expect(find(popup, "dialog").style.getPropertyValue("--fh-fill")).toBe("#145a28");
+    });
   });
 
   it("switches the device in its header, but not what cannot be switched", async () => {

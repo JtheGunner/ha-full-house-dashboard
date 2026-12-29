@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { deviceSwitch } from "../components/switch";
+import { accentStyle, deviceColor } from "../core/accent";
 import { CLIMATE, COVER, MEDIA, stepTemperature, supports } from "../core/features";
 import { t } from "../core/i18n";
 import { friendlyName, nameInRoom } from "../core/names";
@@ -7,7 +8,6 @@ import { PendingValues } from "../core/pending";
 import {
   brightnessPercent,
   canDim,
-  colorOf,
   domainOf,
   formatDegrees,
   isActive,
@@ -15,6 +15,7 @@ import {
   lookOf,
   stateText,
 } from "../core/state";
+import { modeOf, styleOf } from "../core/tokens";
 import type { HassEntityState, HomeAssistant } from "../core/types";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 
@@ -30,11 +31,22 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
   static override styles = [
     cardStyles,
     css`
+      :host,
+      .surface {
+        height: 100%;
+      }
       .surface {
         display: grid;
+        grid-template:
+          "icon switch" minmax(28px, auto)
+          "text text" 1fr "control control" auto / auto 1fr;
         align-items: center;
         gap: 12px;
         padding: 16px;
+      }
+      .surface:not(.on) {
+        background: var(--fh-surface-rest);
+        box-shadow: var(--fh-shadow-rest);
       }
       fh-switch {
         grid-area: switch;
@@ -47,6 +59,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
       }
       .text {
         grid-area: text;
+        align-self: end;
         min-width: 0;
       }
       .control {
@@ -89,30 +102,6 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
       .control button.step:active {
         scale: 0.94;
       }
-      :host([look="focus"]),
-      :host([look="focus"]) .surface {
-        height: 100%;
-      }
-      :host([look="focus"]) .surface {
-        grid-template:
-          "icon switch" minmax(28px, auto)
-          "text text" 1fr "control control" auto / auto 1fr;
-      }
-      :host([look="focus"]) .text {
-        align-self: end;
-      }
-      :host([look="air"]) .surface {
-        grid-template: "icon text switch" auto "control control control" auto / auto 1fr auto;
-        row-gap: 8px;
-      }
-      :host([look="air"][in-list]) .surface {
-        padding: 13px 0;
-        background: none;
-        box-shadow: none;
-      }
-      :host([look="air"][in-list]) .cover::before {
-        inset: 4px -8px;
-      }
     `,
   ];
 
@@ -138,12 +127,14 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
     if (!hass || !config) return nothing;
     const state = hass.states[config.entity];
     const full = friendlyName(state, config.entity);
-    const roomName = config.full_name ? undefined : this.roomOf(hass, config.entity)?.name;
-    const name = config.name ?? nameInRoom(full, roomName);
+    const room = this.roomOf(hass, config.entity);
+    const name = config.name ?? nameInRoom(full, config.full_name ? undefined : room?.name);
+    const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
+    const accent = accentStyle(deviceColor(state, style, mode, room), style, mode);
     const missing = isUnavailable(state);
     const surface = `surface ${missing ? "missing" : ""} ${isActive(state) ? "on" : ""}`;
     const control = missing || !state ? nothing : this.control(hass, state, name);
-    return html`<div class=${surface} style="--color:${colorOf(state)}">
+    return html`<div class=${surface} style=${accent}>
       <span class="icon"><ha-icon .icon=${lookOf(state).icon}></ha-icon></span>
       <button class="text cover" @click=${() => this.popup({ entityId: config.entity })}>
         <span class="name">${name}</span>

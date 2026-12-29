@@ -76,15 +76,27 @@ describe("fh-settings-editor", () => {
 
   it("stores the title, but not the default style", async () => {
     const element = await editor();
-    expect(find<Form>(element, "[data-group=general] ha-form").data.style).toBe("focus");
+    expect(find<Form>(element, "[data-group=general] ha-form").data.style).toBe("lamplight");
     await fill(element, "[data-group=general]", { title: "Our home" });
-    await fill(element, "[data-group=general]", { style: "air" });
-    await fill(element, "[data-group=general]", { style: "focus", title: "" });
+    await fill(element, "[data-group=general]", { style: "sky" });
+    await fill(element, "[data-group=general]", { style: "lamplight", title: "" });
     expect(saved).toEqual([
       { type, title: "Our home" },
-      { type, title: "Our home", style: "air" },
+      { type, title: "Our home", style: "sky" },
       { type },
     ]);
+  });
+
+  it("offers four styles and drops the former name with the next change", async () => {
+    const element = await editor({ style: "air" });
+    const form = find<Form>(element, "[data-group=general] ha-form");
+    expect(form.data.style).toBe("lamplight");
+    const { schema } = form as unknown as { schema: { name: string; selector: object }[] };
+    expect(schema.find(({ name }) => name === "style")!.selector).toMatchObject({
+      select: { options: ["lamplight", "rooms", "sky", "focus"].map((value) => ({ value })) },
+    });
+    await fill(element, "[data-group=general]", { title: "Our home" });
+    expect(saved).toEqual([{ type, title: "Our home" }]);
   });
 
   it("chooses the weather and goes back to the automatic one", async () => {
@@ -100,7 +112,7 @@ describe("fh-settings-editor", () => {
       rooms: { bath: { name: 5 as never } },
       views: [{ title: "A", cards: [] }],
     });
-    await fill(element, "[data-group=general]", { style: "air" });
+    await fill(element, "[data-group=general]", { style: "sky" });
     await press(element, labelled("Edit: 5"));
     await fill(element, "[data-list=rooms]", { icon: "mdi:shower" });
     await press(element, labelled("Edit: A"));
@@ -108,7 +120,7 @@ describe("fh-settings-editor", () => {
     expect(saved.at(-1)).toEqual({
       type,
       title: 2026,
-      style: "air",
+      style: "sky",
       rooms: { bath: { name: 5, icon: "mdi:shower" } },
       views: [{ title: "B", cards: [] }],
     });
@@ -144,7 +156,7 @@ describe("fh-settings-editor", () => {
   it("changes a room and gives its colour back", async () => {
     const element = await editor();
     await press(element, labelled("Edit: Bath"));
-    expect(find<Form>(element, "[data-list=rooms] ha-form").data.color).toEqual([90, 160, 110]);
+    expect(find<Form>(element, "[data-list=rooms] ha-form").data.color).toEqual([47, 122, 76]);
     await fill(element, "[data-list=rooms]", { name: "Wellness" });
     expect(saved.pop()!.rooms).toEqual({ bath: { name: "Wellness" } });
     await fill(element, "[data-list=rooms]", { name: "Spa", color: [1, 20, 255] });
@@ -274,10 +286,10 @@ describe("fh-settings-editor", () => {
   });
 
   it("shows a colour that is written as a list", async () => {
-    const color = [90, 160, 110] as unknown as string;
+    const color = [47, 122, 76] as unknown as string;
     const element = await editor({ rooms: { kitchen: { color } } });
     await press(element, labelled("Edit: Kitchen"));
-    expect(find<Form>(element, "[data-list=rooms] ha-form").data.color).toEqual([90, 160, 110]);
+    expect(find<Form>(element, "[data-list=rooms] ha-form").data.color).toEqual([47, 122, 76]);
   });
 
   it("points to the code when Home Assistant's form is missing", async () => {
@@ -286,5 +298,16 @@ describe("fh-settings-editor", () => {
     await element.updateComplete;
     expect(textOf(find(element, ".note"))).toContain("in the code of the dashboard");
     expect(findAll(element, "ha-form")).toHaveLength(0);
+  });
+});
+
+describe("colours of the settings", () => {
+  it("are those of the dashboard, not of a kind of device", () => {
+    const css = String(
+      (customElements.get("fh-settings-editor") as unknown as { styles: unknown[] }).styles
+        .flat()
+        .join("\n"),
+    );
+    expect(css).toMatch(/--fh-accent-foreign:\s*var\(--fh-accent-text\)/);
   });
 });

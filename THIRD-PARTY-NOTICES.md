@@ -5,16 +5,14 @@ The built file `dist/ha-full-house-dashboard.js` contains the parts below. The b
 | Part                                                      | Copyright                        | License                   |
 | --------------------------------------------------------- | -------------------------------- | ------------------------- |
 | [Figtree](https://github.com/erikdkennedy/figtree) (font) | 2022 The Figtree Project Authors | SIL Open Font License 1.1 |
-| [Outfit](https://github.com/Outfitio/Outfit-Fonts) (font) | 2021 The Outfit Project Authors  | SIL Open Font License 1.1 |
 | [Lit](https://lit.dev)                                    | 2017 Google LLC                  | BSD 3-Clause              |
 
 The fonts are unchanged subsets as published by [Fontsource](https://fontsource.org).
 
-## Figtree and Outfit
+## Figtree
 
 ```text
 Copyright 2022 The Figtree Project Authors (https://github.com/erikdkennedy/figtree)
-Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

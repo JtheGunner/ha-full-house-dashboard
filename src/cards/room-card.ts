@@ -1,10 +1,22 @@
 import { css, html, nothing, type TemplateResult } from "lit";
+import { accentStyle, deviceColor } from "../core/accent";
 import type { Room } from "../core/home-model";
 import { languageOf, t } from "../core/i18n";
 import { friendlyName } from "../core/names";
 import { navigate, roomPath } from "../core/navigate";
-import { domainOf, formatDegrees, isActive, lookOf, stateText, temperatureOf } from "../core/state";
-import type { HomeAssistant } from "../core/types";
+import type { Lamp } from "../core/lamp-light";
+import { roomStyle } from "../core/room-look";
+import { modeOf, styleOf } from "../core/tokens";
+import {
+  brightnessPercent,
+  domainOf,
+  formatDegrees,
+  isActive,
+  lookOf,
+  stateText,
+  temperatureOf,
+} from "../core/state";
+import type { HassEntityState, HomeAssistant } from "../core/types";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 
 export interface RoomCardConfig extends FullHouseCardConfig {
@@ -66,6 +78,15 @@ export function roomText(hass: HomeAssistant, room: Room): string {
   return t(hass, "all_off");
 }
 
+/** What a lamp adds to the light of its room; nothing while it is off. */
+function lampOf(
+  state: HassEntityState | undefined,
+  mode: ReturnType<typeof modeOf>,
+): Lamp | undefined {
+  const color = isActive(state) ? deviceColor(state, "lamplight", mode) : undefined;
+  return color === undefined ? undefined : { color, brightness: brightnessPercent(state) ?? 100 };
+}
+
 /** A tile: tap for the room, small icons to switch or look at what matters most in it. */
 export class RoomCard extends FullHouseCard<RoomCardConfig> {
   static override styles = [
@@ -78,11 +99,30 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
         padding: 16px;
         gap: 12px;
         container-type: inline-size;
+        isolation: isolate;
+        overflow: hidden;
+      }
+      /* The icon of the room once more, large and cut off by the tile. */
+      .mark {
+        position: absolute;
+        z-index: -1;
+        right: -18px;
+        bottom: -26px;
+        rotate: -8deg;
+        --mdc-icon-size: 132px;
+        color: var(--fh-icon-rest);
+        opacity: 0.13;
+        pointer-events: none;
+      }
+      .surface.on .mark {
+        color: var(--fh-icon-on);
+        opacity: 0.2;
       }
       .top {
         display: flex;
         justify-content: space-between;
         align-items: center;
+        min-height: 28px;
         font-weight: 600;
       }
       .open {
@@ -122,44 +162,10 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
         color: var(--fh-on-accent);
         background: var(--fh-accent);
       }
-      :host([look="focus"]) .surface.on .device.active {
+      /* On a coloured tile a white one stands out; the card of "sky" is white itself. */
+      :host(:not([look="sky"])) .surface.on .device.active {
         color: var(--fh-accent);
-        background: var(--fh-on-accent);
-      }
-      :host([look="focus"]) .top {
-        min-height: 28px;
-      }
-      :host([look="air"]) .surface {
-        min-height: 172px;
-        padding: 18px;
-      }
-      :host([look="air"]) .open {
-        padding-inline-end: 34px;
-      }
-      :host([look="air"]) .icons {
-        position: absolute;
-        right: 14px;
-        top: 14px;
-        flex-direction: column;
-        gap: 6px;
-      }
-      /* On a phone two icons leave the name its space. */
-      @container (width < 200px) {
-        :host([look="air"]) .open {
-          padding-inline-end: 0;
-        }
-        :host([look="air"]) .device:nth-child(n + 3) {
-          display: none;
-        }
-      }
-      @container (width < 120px) {
-        :host([look="air"]) .device:nth-child(n + 2) {
-          display: none;
-        }
-      }
-      :host([look="air"]) .device {
-        width: 40px;
-        --mdc-icon-size: 19px;
+        background: var(--fh-round-on);
       }
     `,
   ];
@@ -186,31 +192,44 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     const isLit = room.lights.some((id) => isActive(hass.states[id]));
     const value = temperatureOf(hass, room.temperature);
     const temperature = value === undefined ? undefined : formatDegrees(hass, value);
-    const isAir = this.look === "air";
-    const text = [isAir ? temperature : undefined, roomText(hass, room)]
-      .filter(Boolean)
-      .join(" · ");
     const devices = tileEntities(hass, room, this.config?.wide ? MAX_ICONS_WIDE : MAX_ICONS);
-    return html`<div class="surface ${isLit ? "on" : ""}" lang=${languageOf(hass)}>
+    const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
+    const lamps = room.lights.map((id) => lampOf(hass.states[id], mode));
+    const look = roomStyle({ color: room.color, style, mode, isLit, lamps });
+    // On a lit tile the small icons lie on white, also in the dark.
+    const iconMode = isLit && style !== "sky" ? "light" : mode;
+    return html`<div class="surface ${isLit ? "on" : ""}" style=${look} lang=${languageOf(hass)}>
+      ${
+        style === "rooms"
+          ? html`<ha-icon class="mark" aria-hidden="true" .icon=${room.icon}></ha-icon>`
+          : nothing
+      }
       <div class="top">
-        <span class="icon" style="--color:${room.color}">
+        <span class="icon">
           <ha-icon .icon=${room.icon}></ha-icon>
         </span>
-        ${isAir ? nothing : html`<span class="temperature">${temperature}</span>`}
+        <span class="temperature">${temperature}</span>
       </div>
       <button class="open cover" @click=${() => navigate(this, roomPath(room.id))}>
         <span class="name">${room.name}</span>
-        <span class="label">${text}</span>
+        <span class="label">${roomText(hass, room)}</span>
       </button>
-      <div class="icons">${devices.map((id) => this.icon(hass, id))}</div>
+      <div class="icons">${devices.map((id) => this.icon(hass, id, room, iconMode))}</div>
     </div>`;
   }
 
-  private icon(hass: HomeAssistant, id: string): TemplateResult {
+  private icon(
+    hass: HomeAssistant,
+    id: string,
+    room: Room,
+    mode: ReturnType<typeof modeOf>,
+  ): TemplateResult {
     const state = hass.states[id];
+    const style = styleOf(this.dashboard);
     const isLight = domainOf(id) === "light";
     return html`<button
       class="device ${isActive(state) ? "active" : ""}"
+      style=${accentStyle(deviceColor(state, style, mode, room), style, mode)}
       aria-label="${friendlyName(state, id)}: ${stateText(hass, state)}"
       @click=${() =>
         isLight

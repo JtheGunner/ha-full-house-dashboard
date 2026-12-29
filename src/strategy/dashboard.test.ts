@@ -50,7 +50,7 @@ describe("generateDashboard", () => {
     expect(tiles).toEqual(["living", "bath"]);
   });
 
-  it("begins with the main room in the style focus only", () => {
+  it("begins with the main room", () => {
     const tiles = (config: object): unknown[] =>
       automatic({ ...CONFIG, ...config }, home())
         .views[0]!.sections[0]!.cards.filter((card) => card.type === "custom:fh-room-card")
@@ -64,10 +64,7 @@ describe("generateDashboard", () => {
       ["bath", true],
       ["living", false],
     ]);
-    expect(tiles({ style: "air" })).toEqual([
-      ["bath", false],
-      ["living", false],
-    ]);
+    expect(tiles({ style: "sky" })).toEqual(busiestFirst);
     expect(automatic(CONFIG, fixtureHass({}, [])).views).toHaveLength(1);
   });
 
@@ -156,7 +153,7 @@ describe("generateDashboard", () => {
 
   it("refuses a style that does not exist", () => {
     expect(() => automatic({ ...CONFIG, style: "glass" as never }, home())).toThrow(
-      /style must be focus or air/,
+      /style must be lamplight/,
     );
   });
 

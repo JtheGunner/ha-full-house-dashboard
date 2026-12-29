@@ -27,6 +27,7 @@ import {
   withoutEmptyPopups,
   type RoomEntry,
 } from "../core/settings-edit";
+import { SOLID_SURFACES } from "../core/surfaces";
 import { applyLook, STYLE_NAMES, styleOf } from "../core/tokens";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { editorStyles, listStyles } from "../popup/editor/editor-styles";
@@ -97,6 +98,9 @@ export class SettingsEditor extends LitElement {
         gap: 12px;
         color: var(--fh-text);
         font-family: var(--fh-font);
+        ${SOLID_SURFACES}
+        /* No device is shown here, so there is no colour of a kind either. */
+        --fh-accent-foreign: var(--fh-accent-text);
         ${unsafeCSS(HA_THEME_CSS)}
       }
       details {
@@ -161,7 +165,7 @@ export class SettingsEditor extends LitElement {
         font-size: 14px;
         line-height: 1.5;
         border-radius: var(--fh-radius-control);
-        background: color-mix(in srgb, rgb(var(--fh-red)) 14%, var(--fh-surface-solid));
+        background: color-mix(in srgb, var(--fh-warning) 14%, var(--fh-surface-solid));
       }
       @media (prefers-reduced-motion: reduce) {
         summary .arrow {
@@ -269,8 +273,8 @@ export class SettingsEditor extends LitElement {
       ],
       { title: config.title, style: styleOf(config), weather: config.weather },
       (changed) => {
-        // The default is not worth an entry.
-        const isDefault = changed.style === styleOf({});
+        // The default is not worth an entry, and neither is the former name for it.
+        const isDefault = (changed.style ?? styleOf(config)) === styleOf({});
         this.change(
           changeSettings(config, { ...stored(changed), ...(isDefault && { style: undefined }) }),
         );

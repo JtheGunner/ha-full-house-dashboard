@@ -84,12 +84,12 @@ describe("fh-entity-card", () => {
   it("marks what is on, and follows the style of the dashboard", async () => {
     const on = await card(hass(), "light.lamp");
     expect(find(on, ".surface").classList.contains("on")).toBe(true);
-    expect(on.getAttribute("look")).toBe("focus");
-    const dashboard = { type: "", style: "air" as const };
+    expect(on.getAttribute("look")).toBe("lamplight");
+    const dashboard = { type: "", style: "sky" as const };
     const off = await card(withState(hass(), "light.lamp", "off"), "light.lamp", { dashboard });
     expect(find(off, ".surface").classList.contains("on")).toBe(false);
-    expect(off.getAttribute("look")).toBe("air");
-    expect(document.documentElement.dataset.fhStyle).toBe("air");
+    expect(off.getAttribute("look")).toBe("sky");
+    expect(document.documentElement.dataset.fhStyle).toBe("sky");
   });
 
   it("draws the ring for keyboard focus inside the card, where it can be seen", () => {
@@ -227,6 +227,37 @@ describe("fh-entity-card", () => {
     element.hass = withState(home, "light.lamp", "off");
     await element.updateComplete;
     expect(render).toHaveBeenCalledOnce();
+  });
+});
+
+describe("colour of a device", () => {
+  const surface = async (home: HomeAssistant, entity: string, style?: "lamplight" | "rooms") => {
+    const dashboard = { type: "custom:full-house" as const, ...(style && { style }) };
+    return find(await card(home, entity, { dashboard }), ".surface");
+  };
+  const color = ({ style }: HTMLElement): string => style.getPropertyValue("--fh-switch-on");
+
+  it("keeps the card of an idle thermostat back and its switch coloured", async () => {
+    const home = withState(hass(), "climate.heating", "heat", { hvac_action: "idle" });
+    const element = await surface(home, "climate.heating", "lamplight");
+    expect(element.classList.contains("on")).toBe(false);
+    expect(color(element)).toBe("#9c523b");
+  });
+
+  it("follows the light of the lamp", async () => {
+    const home = withState(hass(), "light.lamp", "on", { rgb_color: [120, 40, 40] });
+    expect(color(await surface(home, "light.lamp", "lamplight"))).toBe("#782828");
+  });
+
+  it("is that of its room in the style rooms, and none in focus", async () => {
+    const [tv, lamp] = [
+      await surface(hass(), "media_player.tv", "rooms"),
+      await surface(hass(), "light.lamp", "rooms"),
+    ];
+    expect(color(tv)).not.toBe("");
+    expect(color(tv)).toBe(color(lamp));
+    const dashboard = { type: "custom:full-house", style: "focus" };
+    expect(color(find(await card(hass(), "light.lamp", { dashboard }), ".surface"))).toBe("");
   });
 });
 

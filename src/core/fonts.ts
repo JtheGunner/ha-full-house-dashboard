@@ -1,7 +1,5 @@
 import figtree from "@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?inline";
 import figtreeExt from "@fontsource-variable/figtree/files/figtree-latin-ext-wght-normal.woff2?inline";
-import outfit from "@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2?inline";
-import outfitExt from "@fontsource-variable/outfit/files/outfit-latin-ext-wght-normal.woff2?inline";
 
 const LATIN =
   "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, " +
@@ -18,6 +16,4 @@ const face = (family: string, source: string, range: string): string =>
 export const FONT_CSS = [
   face("Full House Figtree", figtree, LATIN),
   face("Full House Figtree", figtreeExt, LATIN_EXT),
-  face("Full House Outfit", outfit, LATIN),
-  face("Full House Outfit", outfitExt, LATIN_EXT),
 ].join("\n");
