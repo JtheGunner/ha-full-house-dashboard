@@ -144,7 +144,7 @@ describe("fh-settings-editor", () => {
   it("changes a room and gives its colour back", async () => {
     const element = await editor();
     await press(element, labelled("Edit: Bath"));
-    expect(find<Form>(element, "[data-list=rooms] ha-form").data.color).toEqual([90, 160, 110]);
+    expect(find<Form>(element, "[data-list=rooms] ha-form").data.color).toEqual([47, 122, 76]);
     await fill(element, "[data-list=rooms]", { name: "Wellness" });
     expect(saved.pop()!.rooms).toEqual({ bath: { name: "Wellness" } });
     await fill(element, "[data-list=rooms]", { name: "Spa", color: [1, 20, 255] });
@@ -274,10 +274,10 @@ describe("fh-settings-editor", () => {
   });
 
   it("shows a colour that is written as a list", async () => {
-    const color = [90, 160, 110] as unknown as string;
+    const color = [47, 122, 76] as unknown as string;
     const element = await editor({ rooms: { kitchen: { color } } });
     await press(element, labelled("Edit: Kitchen"));
-    expect(find<Form>(element, "[data-list=rooms] ha-form").data.color).toEqual([90, 160, 110]);
+    expect(find<Form>(element, "[data-list=rooms] ha-form").data.color).toEqual([47, 122, 76]);
   });
 
   it("points to the code when Home Assistant's form is missing", async () => {

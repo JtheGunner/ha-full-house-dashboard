@@ -72,9 +72,12 @@ Values and drawings are in `src/core/scenes.ts`. No `backdrop-filter`: glass is 
 - **Kinds of devices**, on light / on dark: `light` (`#ffc05c` / `#ffc05c`) a lamp that reports no colour, `heat` (`#9c523b` / `#cf9079`) heating, `cool` (`#3b7186` / `#86b3c4`) cooling, `cover` (`#3f7568` / `#86afa4`) covers, vacuums, fans, plants and presence, `media` (`#4f6791` / `#8fa5c9`) media, switches, locks, cameras and everything else.
 - **A device** takes the colour of its light or its kind in `lamplight` and `sky`, that of its room in `rooms`, and the accent in `focus`. `src/core/accent.ts` makes it legible and sets it on the card or popup; controls only read the tokens and know nothing about styles.
 - **Cards that are not ours** use `accent-foreign` as their general accent.
-- **Rooms** take these colours in turn, unless the configuration names one: `90, 160, 110`, `224, 142, 69`, `126, 107, 196`, `64, 156, 190`, `201, 104, 120`, `150, 140, 90`, `88, 124, 200`, `170, 110, 170`.
+- **Rooms** take these colours in turn, unless the configuration names one: `47, 122, 76`, `178, 84, 26`, `106, 86, 184`, `28, 115, 146`, `168, 66, 92`, `122, 108, 40`, `52, 92, 176`, `140, 72, 140`.
+- **A lit room in `lamplight`** has a warm ground from `#fff3dc` to `#ffdca8`, also in the dark, with the text `#2a1a08`. On it lies one light per lamp from above the upper edge, larger and stronger the brighter it is, at one of three places from right to left. A lamp keeps its place also while it is off, so switching one never moves the light of another. A group counts as one lamp. Deep colours are lightened until the text is legible (`src/core/lamp-light.ts`).
+- **A room in `rooms`** has 13 % of its colour on the surface, in the dark 20 %; with light 30 to 42 %, in the dark 46 to 36 %. Its icon appears once more, large and pale, cut off by the lower right corner (`src/core/room-look.ts`).
+- **The small round icons** of a tile are filled with the colour of their device while it is on; on a lit tile, except in `sky`, they are white with a coloured icon.
 - **Warning** is `#be4a32`, stronger than the colour of heating: an open lock, low battery, problem, a part that is due, and the question before unlocking or resetting.
-- Components read `var(--fh-…)` only. A colour written directly into a component is a mistake; the exceptions are the colours of the rooms (`ROOM_COLORS` in `src/core/tokens.ts`), the white knob of switch, slider and ring with its shadow, the white that `tint-white` mixes into a colour, the scales for colour temperature and hue, and the six colour swatches of a lamp.
+- Components read `var(--fh-…)` only. A colour written directly into a component is a mistake; the exceptions are the colours of the rooms (`ROOM_COLORS` in `src/core/tokens.ts`) and what `room-look.ts`, `lamp-light.ts`, `accent.ts` and `scenes.ts` in `src/core/` compute, the white knob of switch, slider and ring with its shadow, the white that `tint-white` mixes into a colour, the scales for colour temperature and hue, and the six colour swatches of a lamp.
 - On a card that is on the tokens themselves change (`.surface.on` in `src/cards/base-card.ts`), so whatever sits on it needs no rule of its own. Tokens ending in `-on` hold what applies there, those ending in `-rest` what applies to a device that is off.
 
 ## Type
@@ -135,6 +138,8 @@ Short and plain, in English and German. "2 lights on", not "Status: 2 active". S
 
 | Token | Value |
 | --- | --- |
+| `icon-rest` | `var(--fh-text-soft)` |
+| `round-on` | `#fff` |
 | `font` | `"Full House Figtree", system-ui, sans-serif` |
 | `weight-title` | `700` |
 | `gap` | `14px` |
@@ -188,6 +193,8 @@ Short and plain, in English and German. "2 lights on", not "Status: 2 active". S
 
 | Token | Value |
 | --- | --- |
+| `icon-rest` | `var(--fh-text-soft)` |
+| `round-on` | `#fff` |
 | `font` | `"Full House Figtree", system-ui, sans-serif` |
 | `weight-title` | `700` |
 | `gap` | `14px` |
@@ -241,6 +248,8 @@ Short and plain, in English and German. "2 lights on", not "Status: 2 active". S
 
 | Token | Value |
 | --- | --- |
+| `icon-rest` | `var(--fh-text-soft)` |
+| `round-on` | `#fff` |
 | `font` | `"Full House Figtree", system-ui, sans-serif` |
 | `weight-title` | `700` |
 | `gap` | `14px` |
@@ -294,6 +303,8 @@ Short and plain, in English and German. "2 lights on", not "Status: 2 active". S
 
 | Token | Value |
 | --- | --- |
+| `icon-rest` | `var(--fh-text-soft)` |
+| `round-on` | `#fff` |
 | `font` | `"Full House Figtree", system-ui, sans-serif` |
 | `weight-title` | `700` |
 | `gap` | `14px` |

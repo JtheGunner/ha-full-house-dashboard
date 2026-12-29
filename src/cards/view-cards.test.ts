@@ -197,6 +197,46 @@ describe("fh-room-card", () => {
     ).toEqual(["light.a", "media_player.a", "climate.a", "cover.a"]);
   });
 
+  describe("light and colour", () => {
+    const styled = async (style: string, hass: HomeAssistant): Promise<RoomCard> =>
+      mount<RoomCard>("fh-room-card", {
+        hass,
+        config: { type: "", room: "living", dashboard: { type: "custom:full-house", style } },
+      });
+    const surfaceOf = (element: RoomCard) => find(element, ".surface");
+    const lightOf = (element: RoomCard): string =>
+      surfaceOf(element).style.getPropertyValue("--fh-surface-on");
+
+    it("lights a tile in the style lamplight only while a lamp is on", async () => {
+      const element = await styled("lamplight", home());
+      expect(lightOf(element)).toContain("radial-gradient");
+      element.hass = withState(home(), "light.lamp", "off");
+      await element.updateComplete;
+      expect(lightOf(element)).toBe("");
+      expect(surfaceOf(element).classList.contains("on")).toBe(false);
+    });
+
+    it("ignores a lamp that is unavailable", async () => {
+      const element = await styled("lamplight", withState(home(), "light.lamp", "unavailable"));
+      expect(lightOf(element)).toBe("");
+      expect(surfaceOf(element).classList.contains("on")).toBe(false);
+    });
+
+    it("shows the large icon in the style rooms only, hidden from screen readers", async () => {
+      const mark = find(await styled("rooms", home()), ".mark");
+      expect(mark.getAttribute("aria-hidden")).toBe("true");
+      for (const style of ["lamplight", "sky", "focus"])
+        expect(findAll(await styled(style, home()), ".mark")).toHaveLength(0);
+    });
+
+    it("gives the small icons the colour of their device, except in focus", async () => {
+      const accent = async (style: string): Promise<string> =>
+        find(await styled(style, home()), ".device").style.getPropertyValue("--fh-accent");
+      expect(await accent("sky")).not.toBe("");
+      expect(await accent("focus")).toBe("");
+    });
+  });
+
   it("shows the active one of a kind first", () => {
     const hass = states(["media_player.idle", "idle"], ["media_player.tv", "playing"]);
     const media = ["media_player.idle", "media_player.tv"];

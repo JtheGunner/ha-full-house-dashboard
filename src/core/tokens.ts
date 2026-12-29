@@ -33,20 +33,22 @@ export const WARNING = "#be4a32";
 
 /** The colours of the rooms in turn, as "r, g, b", unless the configuration names one. */
 export const ROOM_COLORS = [
-  "90, 160, 110",
-  "224, 142, 69",
-  "126, 107, 196",
-  "64, 156, 190",
-  "201, 104, 120",
-  "150, 140, 90",
-  "88, 124, 200",
-  "170, 110, 170",
+  "47, 122, 76",
+  "178, 84, 26",
+  "106, 86, 184",
+  "28, 115, 146",
+  "168, 66, 92",
+  "122, 108, 40",
+  "52, 92, 176",
+  "140, 72, 140",
 ];
 
 const ALIKE: Tokens = { warning: WARNING, caution: "#c27b0a" };
 
 /** Sizes and shapes, the same in every style. */
 const SHAPES: Tokens = {
+  "icon-rest": "var(--fh-text-soft)",
+  "round-on": "#fff",
   font: '"Full House Figtree", system-ui, sans-serif',
   "weight-title": "700",
   gap: "14px",

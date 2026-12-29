@@ -151,7 +151,7 @@ export const cardStyles = css`
     display: grid;
     place-items: center;
     --mdc-icon-size: 28px;
-    color: var(--fh-text-soft);
+    color: var(--fh-icon-rest);
     transition: color 0.2s;
   }
   .surface.on .icon {
