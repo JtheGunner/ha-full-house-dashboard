@@ -4,7 +4,7 @@ import { checkOptions, requireOption } from "../core/card-options";
 import { entityIdOf, type EntityItem } from "../core/config";
 import { looseKinds } from "../core/home-model";
 import { t } from "../core/i18n";
-import { navigate, TOPIC_PATHS } from "../core/navigate";
+import { TOPIC_PATHS } from "../core/navigate";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import type { DevicesCardConfig } from "./devices-card";
 import { headingStyles, listHeading } from "./heading-card";
@@ -93,11 +93,12 @@ export class UnassignedCard extends FullHouseCard<UnassignedCardConfig> {
     if (!config.is_most)
       return html`<div class="surface">
         <span class="icon"><ha-icon .icon=${UNASSIGNED_ICON}></ha-icon></span>
-        <button class="cover" @click=${() => navigate(this, TOPIC_PATHS.unassigned)}>
-          <span class="name"
+        ${this.pageButton(
+          TOPIC_PATHS.unassigned,
+          html`<span class="name"
             >${count} ${t(hass, count === 1 ? "device_without_room" : "devices_without_room")}</span
-          >
-        </button>
+          >`,
+        )}
       </div>`;
     return html`${listHeading(t(hass, "not_assigned"))}
       <p>${t(hass, "assign_devices")}</p>

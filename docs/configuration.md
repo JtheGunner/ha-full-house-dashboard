@@ -56,7 +56,7 @@ An area id is the last part of the address when you open the area in Home Assist
 
 ## Own pages
 
-A page is written like a view in any other dashboard. It needs a `title` and either `cards` or `sections`. Panels and views with a strategy are not possible, because the bar has no place in them. `path` is optional. It may contain letters, digits, `-` and `_`, must be unique, and cannot be `home`, a number or start with `room-`. Cards that are not from this project take on the colours, corners and font of the dashboard.
+A page is written like a view in any other dashboard. It needs a `title` and either `cards` or `sections`. Panels and views with a strategy are not possible, because the bar has no place in them. `path` is optional. It may contain letters, digits, `-` and `_`, must be unique, and cannot be `home`, a number, start with `room-` or be one of the paths of the topics: `topic-today`, `topic-household`, `topic-security`, `topic-home`, `topic-unassigned` and `topic-found`. Cards that are not from this project take on the colours, corners and font of the dashboard.
 
 ## Popups
 
@@ -86,12 +86,12 @@ Own content, in `sections` or `add`, each with an optional `title`:
 
 ## Cards
 
-The dashboard is made of cards that also work one by one: on your [own pages](#own-pages), in any other dashboard, and after "Take control". Every card has a visual editor. Where you find it depends on the dashboard:
+The dashboard is made of cards that also work one by one: on your [own pages](#own-pages), in any other dashboard, and after "Take control". Every card in the list of cards has a visual editor. Where you find it depends on the dashboard:
 
 - **On your own pages:** choose **Edit dashboard** in the menu of the dashboard and open the page under **Pages**. Search for "Full House" in the list of cards and pick one, or choose the pencil beside a card that is there already. **Another card** adds a further one. These pages have no edit mode of their own, and the cards of a page made of `sections` can only be changed in the code.
 - **In any other dashboard, and after "Take control":** switch to edit mode, choose **Add card** and search for "Full House" under **By card**. **Edit card** changes one that is there already.
 
-The automatic pages offer no editor for their cards. The bar at the bottom and the cards for today, the topics, single machines and devices without a room belong to these pages and are not in the list of cards.
+The automatic pages offer no editor for their cards. The bar at the bottom and the cards for today, the topics, single machines and devices without a room belong to these pages and are not in the list of cards. After "Take control", those can only be changed as code.
 
 Every option is optional, apart from `room` on the room card, `entity`, `entities` and `heading`. Leave a field empty for the automatic result. A list of entities also accepts `{ entity: light.living_group }` instead of the plain id.
 
@@ -214,7 +214,7 @@ Without a room: a greeting, the date and what matters in the home. With a room: 
 - Without a room: `weather`, `problems`, `lights`, `openings`, `device`, `batteries`, `all_good`
 - With a room: `temperature`, `humidity`, `presence`
 
-`device` stands for a single device that needs you or cannot be reached. With more than one device to watch, a tile on the home view says so instead.
+`device` stands for devices that need you or cannot be reached, and for an alarm system that is about to go off, where no tile of a topic on the dashboard says so. A tap lists them. The home view of this project has such a tile as soon as there is more than one device to watch; a dashboard made without this project has none.
 
 "All good" counts hidden warnings as well: while there is a problem, an open window or door, a low battery or a device that needs you or cannot be reached, it does not appear.
 

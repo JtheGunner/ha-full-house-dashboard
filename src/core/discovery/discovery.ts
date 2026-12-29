@@ -10,7 +10,7 @@ import {
   type WearPart,
 } from "./abilities";
 import { takeInventory, type Fact, type Inventory, type Thing } from "./inventory";
-import { decide, topicItems, type Layout, type TopicItems } from "./layout";
+import { decide, topicItems, type Layout, type Tile, type TopicItems } from "./layout";
 import { rate, type Rated } from "./rating";
 
 export interface Discovery {
@@ -55,6 +55,26 @@ export const machinesOf = ({ rated }: Pick<Discovery, "rated">): Rated[] =>
 /** The machine whose state the entity tells. */
 export const machineFor = (discovery: Discovery, entityId: string): Rated | undefined =>
   machinesOf(discovery).find(({ program }) => program?.state === entityId);
+
+/** The area of a machine is that of the entity its card stands for. */
+export const areaOfMachine = ({ program, thing }: Rated): string | undefined =>
+  thing.facts.find(({ id }) => id === program?.state)?.areaId;
+
+/**
+ * What the tile of a topic speaks of. The layout can change without a new generation of the
+ * dashboard, because entities from YAML are in no registry. The tile and its page are still there
+ * then, so it goes on speaking of its topic.
+ */
+export function tileFor(
+  { layout, items }: Pick<Discovery, "layout" | "items">,
+  topic: Tile["topic"],
+): Tile | undefined {
+  const tile = layout.tiles.find((item) => item.topic === topic);
+  if (tile) return tile;
+  const household = topic === "security" ? [] : items.household;
+  const security = topic === "household" ? [] : items.security;
+  return household.length + security.length > 0 ? { topic, household, security } : undefined;
+}
 
 /** The parts of a device that wear out, unless the user left them out. */
 export const partsOf = ({ rated }: Pick<Discovery, "rated">, thing: Thing): WearPart[] =>

@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../../test/fixture";
 import { find, findAll, mount, textOf } from "../../../test/mount";
+import { RUNNING, washer } from "../../../test/washer";
 import { parseColor } from "../../core/color";
 import { de } from "../../core/locales/de";
 import { en } from "../../core/locales/en";
@@ -516,6 +517,35 @@ describe("the editor of the active card", () => {
       { type: active, areas: ["bath"], exclude },
       { type: active, areas: ["bath"], exclude: [exclude[0], "light.c"] },
     ]);
+  });
+});
+
+describe("the rooms in the editor of the active card", () => {
+  const AREAS = { cellar: "Cellar", empty: "Empty", living: "Living" };
+  const withDryer = (): HomeAssistant =>
+    fixtureHass(AREAS, [
+      { id: "light.living", area: "living" },
+      ...washer(RUNNING, "dryer", "cellar"),
+    ]);
+  const areas = (element: CardEditor) => optionsOf(field(element, "areas"));
+
+  it("include an area that has only a machine, by its name in the settings", async () => {
+    expect(areas(await editor("active", {}, withDryer()))).toEqual([
+      { value: "cellar", label: "Cellar" },
+      { value: "living", label: "Living" },
+    ]);
+    const dashboard = { type: "custom:full-house", rooms: { cellar: { name: "Laundry" } } };
+    expect(areas(await editor("active", { dashboard }, withDryer()))[0]).toEqual({
+      value: "cellar",
+      label: "Laundry",
+    });
+  });
+
+  it("do not include it when the machine is left out, nor on other cards", async () => {
+    const topics = { leave_out: ["sensor.dryer_state"] };
+    const dashboard = { type: "custom:full-house", topics };
+    expect(areas(await editor("active", { dashboard }, withDryer()))).toHaveLength(1);
+    expect(optionsOf(field(await editor("header", {}, withDryer()), "room"))).toHaveLength(1);
   });
 });
 

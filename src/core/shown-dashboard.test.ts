@@ -76,6 +76,29 @@ describe("shownDashboard", () => {
     expect(shown.hasRoomPage("bath")).toBe(false);
   });
 
+  it("knows the pages and the tiles of topics that are left after Home Assistant took over", async () => {
+    const tile = { type: "custom:fh-topic-card", topic: "security" };
+    const shown = await answered({
+      views: [
+        { path: "home", sections: [{ cards: [{ cards: [tile] }] }] },
+        { path: "topic-today" },
+      ],
+    });
+    expect(shown.hasPage("topic-today")).toBe(true);
+    expect(shown.hasPage("topic-security")).toBe(false);
+    expect([...shown.topicTiles!]).toEqual(["security"]);
+  });
+
+  it("leaves pages and tiles to the strategy, and finds none on a foreign dashboard", async () => {
+    const ours = await answered({ strategy: { type: "custom:full-house" } });
+    expect(ours.hasPage("topic-today")).toBe(true);
+    expect(ours.topicTiles).toBeUndefined();
+    forgetDashboards();
+    const foreign = await answered({ views: [] });
+    expect(foreign.hasPage("topic-today")).toBe(false);
+    expect(foreign.topicTiles!.size).toBe(0);
+  });
+
   it.each([
     ["a stack inside a stack", { cards: [{ cards: [{ cards: [card("sky")] }] }] }],
     ["the sidebar", { sidebar: { sections: [{ cards: [card("sky")] }] } }],

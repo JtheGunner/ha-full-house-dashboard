@@ -1,9 +1,10 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { warningStyle } from "../core/accent";
+import { tileFor } from "../core/discovery/discovery";
 import type { Tile } from "../core/discovery/layout";
 import { EveryMinute } from "../core/every-minute";
 import { t } from "../core/i18n";
-import { navigate, TOPIC_PATHS } from "../core/navigate";
+import { TOPIC_PATHS } from "../core/navigate";
 import { modeOf, styleOf } from "../core/tokens";
 import { summaryOf, TOPIC_LOOKS } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
@@ -66,19 +67,9 @@ export class TopicCard extends FullHouseCard<TopicCardConfig> {
     super.setConfig(config);
   }
 
-  /**
-   * The layout can change without a new generation of the dashboard, because entities from YAML are
-   * in no registry. This tile and its page are still there then, so it goes on speaking of its topic.
-   */
   private tile(hass: HomeAssistant): Tile | undefined {
     const topic = this.config?.topic;
-    if (!topic) return undefined;
-    const { layout, items } = this.discovery(hass);
-    const tile = layout.tiles.find((item) => item.topic === topic);
-    if (tile) return tile;
-    const household = topic === "security" ? [] : items.household;
-    const security = topic === "household" ? [] : items.security;
-    return household.length + security.length > 0 ? { topic, household, security } : undefined;
+    return topic && tileFor(this.discovery(hass), topic);
   }
 
   protected override watched(hass: HomeAssistant): string[] {
@@ -97,11 +88,12 @@ export class TopicCard extends FullHouseCard<TopicCardConfig> {
       style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}
     >
       <span class="icon"><ha-icon .icon=${icon}></ha-icon></span>
-      <button class="cover" @click=${() => navigate(this, TOPIC_PATHS[tile.topic])}>
-        <span class="name">${t(hass, name)}</span>
-        <span class="figure">${figure}</span>
-        <span class="label">${line}</span>
-      </button>
+      ${this.pageButton(
+        TOPIC_PATHS[tile.topic],
+        html`<span class="name">${t(hass, name)}</span>
+          <span class="figure">${figure}</span>
+          <span class="label">${line}</span>`,
+      )}
     </div>`;
   }
 }

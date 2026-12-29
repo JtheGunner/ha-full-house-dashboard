@@ -1,8 +1,8 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { checkOptions } from "../core/card-options";
-import { entityIdOf, type EntityItem } from "../core/config";
-import { machinesOf } from "../core/discovery/discovery";
+import { entityIdSet, type EntityItem } from "../core/config";
+import { areaOfMachine, machinesOf } from "../core/discovery/discovery";
 import type { Rated } from "../core/discovery/rating";
 import { EveryMinute } from "../core/every-minute";
 import { t } from "../core/i18n";
@@ -59,8 +59,9 @@ export class ActiveCard extends FullHouseCard<ActiveCardConfig> {
     return !areas?.length || (areaId !== undefined && areas.includes(areaId));
   }
 
-  private excluded(): Set<string> {
-    return new Set(this.config?.exclude?.map(entityIdOf));
+  private excluded(): ReadonlySet<string> {
+    // In YAML an option without a value is null.
+    return entityIdSet(this.config?.exclude ?? []);
   }
 
   private devices(hass: HomeAssistant): string[] {
@@ -79,9 +80,8 @@ export class ActiveCard extends FullHouseCard<ActiveCardConfig> {
   private machines(hass: HomeAssistant): Rated[] {
     const excluded = this.excluded();
     return machinesOf(this.discovery(hass)).filter(
-      ({ entities, program, thing }) =>
-        this.isChosen(thing.facts.find(({ id }) => id === program?.state)?.areaId) &&
-        !entities.some((id) => excluded.has(id)),
+      (machine) =>
+        this.isChosen(areaOfMachine(machine)) && !machine.entities.some((id) => excluded.has(id)),
     );
   }
 

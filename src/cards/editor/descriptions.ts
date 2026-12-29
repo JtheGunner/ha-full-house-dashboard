@@ -1,11 +1,13 @@
 import { deviceColor } from "../../core/accent";
 import { colorText } from "../../core/card-options";
 import { parseColor } from "../../core/color";
-import { entityIdOf, isEntityItem, type EntityItem } from "../../core/config";
-import { roomOf, type Home } from "../../core/home-model";
+import { entityIdOf, isEntityItem, type EntityItem, type FullHouseConfig } from "../../core/config";
+import { areaOfMachine, machinesOf } from "../../core/discovery/discovery";
+import { areaName, areasInOrder, roomOf, type Home } from "../../core/home-model";
 import { t, type LocaleKey } from "../../core/i18n";
 import { modeOf } from "../../core/tokens";
 import type { HomeAssistant } from "../../core/types";
+import { discoveryFor } from "../base-card";
 import { HOME_CHIPS, ROOM_CHIPS, type ChipName } from "../header-card";
 import { automaticButtons } from "../room-card";
 import type { EditorAction, CardDescription, CardField } from "./card-editor";
@@ -245,13 +247,34 @@ const devices: CardDescription = {
 const excluded = ({ exclude }: Values): EntityItem[] =>
   Array.isArray(exclude) ? exclude.filter(isEntityItem) : [];
 
+/** The rooms, and the areas that have only a machine, which "Active now" lists as well. */
+function areasWithDevices(
+  hass: HomeAssistant,
+  home: Home,
+  dashboard: FullHouseConfig,
+): { value: string; label: string }[] {
+  const known = new Set([
+    ...home.rooms.map(({ id }) => id),
+    ...machinesOf(discoveryFor(hass, dashboard)).map(areaOfMachine),
+  ]);
+  return areasInOrder(hass, dashboard)
+    .filter(({ area_id }) => known.has(area_id))
+    .map((area) => ({ value: area.area_id, label: areaName(dashboard, area) }));
+}
+
 const active: CardDescription = {
-  fields: (_hass, _config, home) => [
+  fields: (hass, _config, home, dashboard) => [
     {
       name: "areas",
       label: "rooms",
       helper: "areas_note",
-      selector: { select: { mode: "dropdown", multiple: true, options: rooms(home) } },
+      selector: {
+        select: {
+          mode: "dropdown",
+          multiple: true,
+          options: areasWithDevices(hass, home, dashboard),
+        },
+      },
     },
     {
       name: "exclude",

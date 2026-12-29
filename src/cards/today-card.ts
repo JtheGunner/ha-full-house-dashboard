@@ -3,7 +3,7 @@ import type { Layout } from "../core/discovery/layout";
 import { EveryMinute } from "../core/every-minute";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
 import { friendlyName } from "../core/names";
-import { navigate, TOPIC_PATHS } from "../core/navigate";
+import { TOPIC_PATHS } from "../core/navigate";
 import { watchEvents } from "../core/topics/event-store";
 import { eventWords, nextThree } from "../core/topics/events";
 import {
@@ -170,11 +170,7 @@ export class TodayCard extends FullHouseCard<FullHouseCardConfig> {
         }
       </div>
       <div class="surface">
-        <button
-          class="cover"
-          aria-label=${title}
-          @click=${() => navigate(this, TOPIC_PATHS.today)}
-        ></button>
+        ${this.pageButton(TOPIC_PATHS.today, nothing, title)}
         <ul role="list" lang=${languageOf(hass)}>
           ${Array.from({ length: ROWS }, (_, index) => {
             const { when, title, detail } = shown[index] ?? {};

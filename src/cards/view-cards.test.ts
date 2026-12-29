@@ -897,6 +897,10 @@ describe("fh-active-card with machines", () => {
       expect(await shown({ exclude })).toEqual(["fh-entity-card fan.living"]);
     });
 
+    it("treats null like an option that is not there", async () => {
+      expect(await shown({ areas: null, exclude: null })).toHaveLength(3);
+    });
+
     it("says that nothing is active when only machines run and all are excluded", async () => {
       const element = await mount<ActiveCard>("fh-active-card", {
         hass,
@@ -1210,6 +1214,94 @@ describe("a card added by hand", () => {
     await answer();
     await inner.updateComplete;
     expect(inner.look).toBe("sky");
+  });
+
+  describe("a header that reports what no tile says", () => {
+    const TILE = { type: "custom:fh-topic-card", topic: "security" };
+    const window = (name: string, state = "unavailable"): FixtureEntity => ({
+      ...detector("window", name, "living"),
+      state,
+    });
+    const plant = (state: string): FixtureEntity => ({ id: "plant.fern", state });
+    const chips = (element: Element): string[] => findAll(element, ".chip").map(textOf);
+    /** The chips before and after the saved dashboard is known. */
+    const chipsOn = async (
+      saved: unknown,
+      entities: FixtureEntity[],
+      extra: object = {},
+    ): Promise<[HeaderCard, string[], string[]]> => {
+      forgetDashboards();
+      const { hass, answer } = waiting(saved);
+      const element = await mount<HeaderCard>("fh-header-card", {
+        hass: { ...fixtureHass({ living: "Living room" }, entities), callWS: hass.callWS },
+        config: { type: "", ...extra },
+      });
+      const before = chips(element);
+      await answer();
+      await element.updateComplete;
+      return [element, before, chips(element)];
+    };
+    const listed = (element: Element): unknown => {
+      findAll(element, "button.chip").at(-1)!.click();
+      return document.querySelector<FullHousePopup>("fh-popup")!.stack.at(-1);
+    };
+
+    it("names all devices on a dashboard of another kind", async () => {
+      const [element, before, after] = await chipsOn(FOREIGN, [window("a"), window("b")]);
+      expect([before, after]).toEqual([[], ["2 not reachable"]]);
+      expect(listed(element)).toMatchObject({
+        title: "Not reachable",
+        entities: ["binary_sensor.a", "binary_sensor.b"],
+      });
+    });
+
+    it("leaves two devices to the tile on the generated dashboard", async () => {
+      const generated = { dashboard: SKY.strategy };
+      for (const extra of [{}, generated])
+        expect((await chipsOn(SKY, [window("a"), window("b")], extra)).slice(1)).toEqual([[], []]);
+      const [, before, after] = await chipsOn(SKY, [window("a")], generated);
+      expect([before, after]).toEqual([["1 not reachable"], ["1 not reachable"]]);
+    });
+
+    it("shows nothing that the settings of the dashboard take back", async () => {
+      const topics = { leave_out: ["binary_sensor.a"] };
+      const strategy = { type: "custom:full-house", topics };
+      expect((await chipsOn({ strategy }, [window("a")])).slice(1)).toEqual([[], ["All good"]]);
+    });
+
+    it("speaks for a tile that was removed after Home Assistant took over", async () => {
+      const extra = { dashboard: { type: "custom:full-house" } };
+      const two = [window("a"), window("b")];
+      const [, , without] = await chipsOn({ views: [{ cards: [] }] }, two, extra);
+      expect(without).toEqual(["2 not reachable"]);
+      const [, , kept] = await chipsOn({ views: [{ cards: [TILE] }] }, two, extra);
+      expect(kept).toEqual([]);
+    });
+
+    it("speaks only for the topic that has no tile", async () => {
+      const plants = [plant("problem"), { id: "plant.palm", state: "problem" }];
+      const all = [window("a"), window("b"), ...plants];
+      const [element, , after] = await chipsOn({ views: [{ cards: [TILE] }] }, all);
+      expect(after).toEqual(["2 need you"]);
+      expect(listed(element)).toMatchObject({ entities: ["plant.fern", "plant.palm"] });
+    });
+
+    it("does not repeat what is open, and lists devices of every kind together", async () => {
+      const all = [window("a", "on"), window("b"), window("c"), plant("problem")];
+      const [element, , after] = await chipsOn(FOREIGN, all);
+      expect(after).toEqual(["1 open", "1 needs you"]);
+      expect(listed(element)).toMatchObject({
+        title: "Devices",
+        entities: ["plant.fern", "binary_sensor.b", "binary_sensor.c"],
+      });
+    });
+
+    it("names an alarm system that is about to go off", async () => {
+      const alarm = single("alarm_control_panel", "alarm", undefined, { state: "pending" });
+      const [element, , after] = await chipsOn(FOREIGN, [alarm]);
+      expect(after).toEqual(["pending"]);
+      expect(listed(element)).toMatchObject({ entities: ["alarm_control_panel.alarm"] });
+    });
   });
 
   it("does not let the cards of machines change the style of the page early", async () => {

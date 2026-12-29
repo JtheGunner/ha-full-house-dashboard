@@ -292,7 +292,7 @@ export const de: Record<LocaleKey, string> = {
   hide_chips_note: "Die anderen erscheinen, wenn sie etwas zu sagen haben",
   chip_problems: "Probleme",
   chip_openings: "Offene Fenster und Türen",
-  chip_device: "Gerät, das dich braucht oder nicht erreichbar ist",
+  chip_device: "Geräte, die dich brauchen oder nicht erreichbar sind",
   chip_batteries: "Schwache Batterien",
   chip_temperature: "Temperatur",
   chip_humidity: "Luftfeuchtigkeit",

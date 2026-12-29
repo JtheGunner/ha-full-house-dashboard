@@ -1,0 +1,62 @@
+import type { LitElement } from "lit";
+import { afterEach, describe, expect, it } from "vitest";
+import { light, single } from "../../test/homes/parts";
+import { findAll, mount, textOf } from "../../test/mount";
+import { topicHass } from "../../test/topics";
+import { forgetDashboards } from "../core/shown-dashboard";
+import type { HomeAssistant } from "../core/types";
+
+const OURS = { type: "custom:full-house" };
+const entities = [
+  light("lost"),
+  { id: "plant.a", state: "ok" },
+  { id: "plant.b", state: "ok" },
+  single("calendar", "family", undefined, { platform: "local_calendar", state: "off" }),
+];
+
+afterEach(() => {
+  document.body.replaceChildren();
+  forgetDashboards();
+});
+
+/** Every card that opens a page of the generated dashboard, with that page and a text on it. */
+describe.each([
+  ["fh-topic-card", { topic: "household" }, "topic-household", "Household"],
+  ["fh-today-card", {}, "topic-today", "Nothing planned"],
+  [
+    "fh-unassigned-card",
+    { entities: ["light.lost"], is_most: false },
+    "topic-unassigned",
+    "1 device without a room",
+  ],
+])("the page behind %s", (tag, options, path, text) => {
+  const show = async (saved: unknown): Promise<{ element: LitElement; before: number }> => {
+    const callWS = (async () => {
+      if (saved instanceof Error) throw saved;
+      return saved;
+    }) as HomeAssistant["callWS"];
+    const element = await mount<LitElement>(tag, {
+      hass: { ...topicHass(entities), callWS },
+      config: { type: "", dashboard: OURS, ...options },
+    });
+    const before = findAll(element, "button").length;
+    await new Promise((resolve) => setTimeout(resolve));
+    await element.updateComplete;
+    return { element, before };
+  };
+
+  it("is gone: the card shows its content but is no button", async () => {
+    const { element, before } = await show({ views: [{ path: "home" }] });
+    expect(before).toBe(1);
+    expect(findAll(element, "button")).toHaveLength(0);
+    expect(textOf(element.shadowRoot as unknown as Element)).toContain(text);
+  });
+
+  it.each([
+    ["was kept", { views: [{ path }] }],
+    ["is generated", { strategy: OURS }],
+    ["is not known", new Error("down")],
+  ])("%s: the card stays a button", async (_, saved) => {
+    expect(findAll((await show(saved)).element, "button")).toHaveLength(1);
+  });
+});

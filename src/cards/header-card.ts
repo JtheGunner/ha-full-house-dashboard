@@ -1,5 +1,6 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import type { Discovery } from "../core/discovery/discovery";
+import type { Tile } from "../core/discovery/layout";
 import { EveryMinute } from "../core/every-minute";
 import { lowBatteries, type Home, type Room } from "../core/home-model";
 import { asTitle, languageOf, t, type LocaleKey } from "../core/i18n";
@@ -9,16 +10,15 @@ import { checkOptions } from "../core/card-options";
 import { KINDS, modeOf, styleOf } from "../core/tokens";
 import { adaptFrame } from "../core/page";
 import { timeByClock, type TimeOfDay } from "../core/time-of-day";
-import { householdOf } from "../core/topics/household";
-import { dangersOf, findingsOf, openIn, unreachableIn } from "../core/topics/security";
-import { summaryOf, TOPIC_LOOKS } from "../core/topics/summary";
+import { dangersOf, findingsOf, openIn } from "../core/topics/security";
+import { summaryOf, TOPIC_LOOKS, untoldOf } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
 import type { PopupTarget } from "../popup/controller";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { notice, noticeStyles } from "./notice";
 
-/** "device" is what a single device reports for which there is no tile. */
+/** "device" is what devices report for which there is no tile. */
 export const HOME_CHIPS = [
   "weather",
   "problems",
@@ -64,6 +64,8 @@ interface Chip {
   /** Shows a zero and opens nothing. */
   isIdle?: boolean;
 }
+
+const TOPICS = Object.keys(TOPIC_LOOKS) as Tile["topic"][];
 
 const activeOf = (hass: HomeAssistant, pick: (room: Room) => string[], home: Home): string[] =>
   home.rooms.flatMap(pick).filter((id) => isActive(hass.states[id]));
@@ -329,28 +331,31 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     };
   }
 
-  /** What the topics report while they have no tile, which is so only for a single device in a room. */
-  private withoutTile(hass: HomeAssistant, { items, layout }: Discovery): Chip | undefined {
-    if (layout.tiles.length > 0) return undefined;
-    const { dashboard } = this;
+  /** The topics whose tiles speak for their devices; nothing while the settings are not known. */
+  private topicsWithTile({ layout }: Discovery): Tile["topic"][] | undefined {
+    const { answer } = this;
+    if (answer === "pending" && !this.ownDashboard) return undefined;
+    const saved = typeof answer === "object" ? answer.topicTiles : undefined;
+    // Without an answer, a generated header can rely on the tiles made with it.
+    return saved
+      ? TOPICS.filter((topic) => saved.has(topic))
+      : layout.tiles.map(({ topic }) => topic);
+  }
+
+  /** What no tile on the dashboard says, such as for a single device in a room. */
+  private withoutTile(hass: HomeAssistant, discovery: Discovery): Chip | undefined {
+    const topics = this.topicsWithTile(discovery);
+    if (!topics) return undefined;
     const now = new Date();
-    const findings = findingsOf(hass, dashboard, items.security);
-    // The chip for what is open says it already.
-    if (openIn(findings).length > 0) return undefined;
-    const { needs, silent } = householdOf(hass, dashboard, items.household, now);
-    // Both topics can know the device, but it is one.
-    const [device] = needs.length > 0 ? needs : [...silent, ...unreachableIn(findings)];
-    if (!device) return undefined;
-    const { icon } = TOPIC_LOOKS[items.household.length > 0 ? "household" : "security"];
+    const untold = untoldOf(hass, this.dashboard, discovery, topics, now);
+    if (!untold) return undefined;
+    const { figure, title, topic, entities } = untold;
+    const { icon } = TOPIC_LOOKS[topic];
     return {
       name: "device",
       icon,
-      text: summaryOf(hass, dashboard, { topic: "home", ...items }, now).figure,
-      target: {
-        title: asTitle(t(hass, needs.length > 0 ? "needs_you" : "not_reachable")),
-        icon,
-        entities: [device.entity],
-      },
+      text: figure,
+      target: { title: asTitle(t(hass, title)), icon, entities },
     };
   }
 

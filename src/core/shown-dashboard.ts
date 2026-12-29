@@ -8,7 +8,10 @@ import type { HomeAssistant } from "./types";
 export interface ShownDashboard {
   config?: FullHouseConfig;
   canSavePopups: boolean;
+  hasPage(path: string): boolean;
   hasRoomPage(roomId: string): boolean;
+  /** The topics that have a tile; undefined where the strategy decides. */
+  topicTiles?: ReadonlySet<unknown>;
 }
 
 /** "pending": asked, no answer yet. "unknown": error, silence for 15 s, or no `callWS`. */
@@ -60,14 +63,30 @@ function configOnCard(node: unknown): FullHouseConfig | undefined {
   return undefined;
 }
 
+/** The topics of all tiles, however deep they sit. */
+function topicTilesIn(node: unknown): unknown[] {
+  if (!isRecord(node)) return [];
+  if (node.type === "custom:fh-topic-card") return [node.topic];
+  return Object.values(node).flatMap(topicTilesIn);
+}
+
 function read(saved: SavedDashboard): ShownDashboard {
   if (isOurs(saved.strategy))
-    return { config: saved.strategy, canSavePopups: true, hasRoomPage: () => true };
+    return {
+      config: saved.strategy,
+      canSavePopups: true,
+      hasPage: () => true,
+      hasRoomPage: () => true,
+    };
   const views: unknown[] = Array.isArray(saved.views) ? saved.views : [];
+  const hasPage = (path: string): boolean =>
+    views.some((view) => isRecord(view) && view.path === path);
   return {
     config: configOnCard(views),
     canSavePopups: false,
-    hasRoomPage: (roomId) => views.some((view) => isRecord(view) && view.path === roomPath(roomId)),
+    hasPage,
+    hasRoomPage: (roomId) => hasPage(roomPath(roomId)),
+    topicTiles: new Set(topicTilesIn(views)),
   };
 }
 

@@ -1,14 +1,18 @@
 import {
   css,
+  html,
   LitElement,
+  nothing,
   type CSSResultGroup,
   type PropertyDeclarations,
   type PropertyValues,
+  type TemplateResult,
 } from "lit";
 import type { FullHouseConfig } from "../core/config";
 import { discoveryOf, type Discovery } from "../core/discovery/discovery";
 import { currentUrlPath } from "../core/dashboard-store";
 import { buildHome, roomOf, type Home, type Room } from "../core/home-model";
+import { navigate } from "../core/navigate";
 import { onDashboardAnswer, shownDashboard, type DashboardAnswer } from "../core/shown-dashboard";
 import { applyLook, styleOf, type StyleName } from "../core/tokens";
 import type { HomeAssistant } from "../core/types";
@@ -220,6 +224,8 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   private urlPath: string | null | undefined;
   private stopListening: (() => void) | undefined;
   private isAnswerNew = false;
+  /** Whether the card shows something that depends on the saved dashboard. */
+  private hasAsked = false;
 
   /** Home Assistant keeps the views of other dashboards and puts them back as they were. */
   override connectedCallback(): void {
@@ -237,7 +243,7 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   }
 
   private readonly onAnswer = (): void => {
-    if (this.ownDashboard) return;
+    if (this.ownDashboard && !this.hasAsked) return;
     this.isAnswerNew = true;
     this.requestUpdate();
   };
@@ -263,8 +269,9 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
     return own === EMPTY_CONFIG ? undefined : own;
   }
 
-  /** What the saved dashboard says; only cards without a configuration of their own ask. */
+  /** What the saved dashboard says; a card that asks is drawn again when the answer is there. */
   protected get answer(): DashboardAnswer {
+    this.hasAsked = true;
     return this.hass ? shownDashboard(this.hass, this.urlPath) : "pending";
   }
 
@@ -289,6 +296,22 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
 
   protected roomOf(hass: HomeAssistant, entityId: string): Room | undefined {
     return roomOf(hass, this.home(hass), entityId);
+  }
+
+  /**
+   * A button over the whole card that opens a page. Where that page is known to be gone, such as
+   * deleted after "Take control", only its content is left.
+   */
+  protected pageButton(path: string, content: unknown, label?: string): TemplateResult {
+    const { answer } = this;
+    if (typeof answer === "object" && !answer.hasPage(path)) return html`<div>${content}</div>`;
+    return html`<button
+      class="cover"
+      aria-label=${label ?? nothing}
+      @click=${() => navigate(this, path)}
+    >
+      ${content}
+    </button>`;
   }
 
   protected popup(target: Parameters<typeof openPopup>[2]): void {

@@ -288,7 +288,7 @@ export const en = {
   hide_chips_note: "The others appear when they have something to say",
   chip_problems: "Problems",
   chip_openings: "Open windows and doors",
-  chip_device: "Device that needs you or is not reachable",
+  chip_device: "Devices that need you or are not reachable",
   chip_batteries: "Low batteries",
   chip_temperature: "Temperature",
   chip_humidity: "Humidity",

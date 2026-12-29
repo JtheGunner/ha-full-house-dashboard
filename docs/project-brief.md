@@ -75,13 +75,15 @@ The room, device, device list, "active now", header and heading cards are offere
 
 One editor serves all cards (`src/cards/editor/card-editor.ts`). Each card has a description of its fields (`descriptions.ts`), and what says nothing is not stored (`clean.ts`). Keys the editor does not know, such as `dashboard`, `grid_options` or `visibility`, stay. The list of own buttons was checked with Home Assistant 2026.11.0, the minimum in `hacs.json`.
 
-A card without a `dashboard` of its own asks for the saved dashboard of its page (`src/core/shown-dashboard.ts`). The answer is kept until the dashboard changes and says three things:
+A card without a `dashboard` of its own asks for the saved dashboard of its page (`src/core/shown-dashboard.ts`). The answer is kept until the dashboard changes and says five things:
 
-| Question                       | Answer                                                                                |
-| ------------------------------ | ------------------------------------------------------------------------------------- |
-| Which configuration applies?   | The `strategy` block of this project, else the first `dashboard` on a card, else none |
-| Does the page of a room exist? | With the strategy: yes. Else only if a view has the path `room-<area id>`             |
-| Can popups be saved?           | Only with the strategy                                                                |
+| Question                       | Answer                                                                                                                                                                           |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Which configuration applies?   | The `strategy` block of this project, else the first `dashboard` on a card, else none                                                                                            |
+| Does the page of a room exist? | With the strategy: yes. Else only if a view has the path `room-<area id>`                                                                                                        |
+| Does another page exist?       | With the strategy: yes. Else only if a view has its path. The tiles of topics, today and the line for devices without a room are no buttons where their page is known to be gone |
+| Which topics have a tile?      | With the strategy: those of the layout. Else those with a tile on any view. The header says the rest in the chip `device`                                                        |
+| Can popups be saved?           | Only with the strategy                                                                                                                                                           |
 
 Until the answer is there, such a card leaves the style of the page alone. Without an answer (an error, or silence for 15 seconds) it uses the defaults, but a header leaves Home Assistant's bar alone: the dashboard may be one of another kind.
 

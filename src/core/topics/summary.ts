@@ -1,8 +1,11 @@
 import type { FullHouseConfig } from "../config";
+import { tileFor, type Discovery } from "../discovery/discovery";
+import type { Thing } from "../discovery/inventory";
 import type { Tile } from "../discovery/layout";
+import type { Rated } from "../discovery/rating";
 import { t, type LocaleKey } from "../i18n";
 import type { HomeAssistant } from "../types";
-import { householdOf, unreachableInHousehold } from "./household";
+import { householdOf, unreachableInHousehold, type Line } from "./household";
 import {
   alarmOf,
   dangersOf,
@@ -68,6 +71,67 @@ export function summaryOf(
     line: [...details, ...alarmState.filter((state) => state !== figure)].join(" · "),
     isWarning: danger !== undefined,
     isQuiet: first === undefined,
+  };
+}
+
+/** What devices report of which nothing on the page speaks yet. */
+export interface Untold {
+  figure: string;
+  title: LocaleKey;
+  topic: "household" | "security";
+  /** One for each device. */
+  entities: string[];
+}
+
+/**
+ * Leaves out what the tiles of these topics say, and devices that are open or tell a danger, because
+ * the header has chips of their own for them.
+ */
+export function untoldOf(
+  hass: HomeAssistant,
+  config: FullHouseConfig,
+  discovery: Pick<Discovery, "layout" | "items">,
+  topics: Tile["topic"][],
+  now: Date,
+): Untold | undefined {
+  const { items } = discovery;
+  const told = new Set<Rated>(
+    topics.flatMap((topic) => {
+      const tile = tileFor(discovery, topic);
+      return tile ? [...tile.household, ...tile.security] : [];
+    }),
+  );
+  const all = findingsOf(hass, config, items.security);
+  const signs = [...all.openings, ...all.detectors, ...all.alarms];
+  const named = new Set(signs.filter(({ isWrong }) => isWrong).map(({ thing }) => thing));
+  const isUntold = (item: Rated): boolean => !told.has(item) && !named.has(item.thing);
+  const household = items.household.filter(isUntold);
+  const security = items.security.filter(isUntold);
+  const findings = findingsOf(hass, config, security);
+  const { needs, silent } = householdOf(hass, config, household, now);
+
+  const thingOf = new Map(
+    household.flatMap(({ thing }) => thing.facts.map(({ id }) => [id, thing] as const)),
+  );
+  // Both topics can know a device, but it is one.
+  const seen = new Set<Thing>();
+  const isNew = ({ thing }: { thing: Thing }): boolean => !seen.has(thing) && !!seen.add(thing);
+  const ofLines = (lines: Line[]): { entity: string; thing: Thing }[] =>
+    lines.map(({ entity }) => ({ entity, thing: thingOf.get(entity)! }));
+  const kinds: [LocaleKey, string[]][] = (
+    [
+      ["topic_security", findings.alarms.filter(({ isPending }) => isPending)],
+      ["needs_you", ofLines(needs)],
+      ["not_reachable", [...ofLines(silent), ...unreachableIn(findings)]],
+    ] satisfies [LocaleKey, { entity: string; thing: Thing }[]][]
+  ).map(([title, found]) => [title, found.filter(isNew).map(({ entity }) => entity)]);
+  const present = kinds.filter(([, entities]) => entities.length > 0);
+  if (present.length === 0) return undefined;
+  return {
+    figure: summaryOf(hass, config, { topic: "home", household, security }, now).figure,
+    title: present.length === 1 ? present[0]![0] : "devices",
+    topic: household.length > 0 ? "household" : "security",
+    entities: present.flatMap(([, entities]) => entities),
   };
 }
 
