@@ -19,7 +19,7 @@ import { isBusy, machineOf } from "../core/topics/machine";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { currentUrlPath } from "../core/dashboard-store";
 import { BackButton } from "./back-button";
-import { controlsFor } from "./controls";
+import { controlsFor, withNeededControls } from "./controls";
 import type { PopupTarget } from "./controller";
 import type { PopupEditor } from "./editor/popup-editor";
 
@@ -397,6 +397,8 @@ export class FullHousePopup extends LitElement {
     entityId?: string,
   ): TemplateResult {
     const isSocket = entityId !== undefined && this.isSocket(hass, entityId);
+    // Their state changes while the popup is open, and must not move what is below.
+    const isSteady = isSocket || (entityId !== undefined && !!this.machine(hass, entityId));
     const toggle =
       entityId && !isSocket && !this.isEditing
         ? deviceSwitch(hass, hass.states[entityId], title)
@@ -410,7 +412,7 @@ export class FullHousePopup extends LitElement {
           : nothing
       }
       ${circle}
-      <div class="titles ${isSocket ? "steady" : ""}">
+      <div class="titles ${isSteady ? "steady" : ""}">
         <h2 id="title" tabindex="-1">${title}</h2>
         <div class="label">${label}</div>
       </div>
@@ -471,11 +473,12 @@ export class FullHousePopup extends LitElement {
     const room = roomOf(hass, homeOf(hass, this.dashboard), entityId)?.name;
     const title = popup.title ?? nameInRoom(view?.name ?? friendlyName(state, entityId), room);
     const label = [room, stateText(hass, state)].filter(Boolean).join(" · ");
+    const sections = withNeededControls(hass, entityId, this.dashboard, popup.sections);
     return html`${this.header(hass, title, label, circle, entityId)}
     ${keyed(
       entityId,
       html`<div class="body ${this.isEditing ? "editing" : ""}">
-        ${this.isEditing ? this.editor(entityId) : this.content(hass, entityId, popup.sections)}
+        ${this.isEditing ? this.editor(entityId) : this.content(hass, entityId, sections)}
       </div>`,
     )}`;
   }

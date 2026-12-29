@@ -137,8 +137,9 @@ function endsOf(
 ): (Date | undefined)[] {
   const unit = remaining && hass.states[remaining]?.attributes.unit_of_measurement;
   const duration = (reportedNumber(hass, remaining) ?? NaN) * (DURATIONS[String(unit)] ?? NaN);
-  // Between two reports the time goes on, unless the machine does not run. What it said before its
-  // start counts from then on.
+  // Between two reports the time goes on, unless the machine does not run. It counts from the later
+  // change: what the machine said before its start only counts from the start. A change between two
+  // words for running also moves it, so the time can be too long until the machine reports again.
   const reported = [remaining, machine].map((id) =>
     Date.parse((id && hass.states[id]?.last_changed) || ""),
   );

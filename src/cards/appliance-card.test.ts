@@ -64,7 +64,7 @@ describe("fh-appliance-card", () => {
     const element = await card(
       bathroom(
         ...washer({ state: "running" }),
-        // A point in time, because a duration only changes when the machine says so.
+        // The end as a point in time; the test of the popup has a duration.
         {
           id: "sensor.washer_end",
           device: "washer",

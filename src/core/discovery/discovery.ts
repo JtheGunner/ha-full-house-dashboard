@@ -1,8 +1,15 @@
 import { entityIdSet, type FullHouseConfig, type TopicsConfig } from "../config";
 import { LEADING_DOMAINS, type Home } from "../home-model";
 import type { HomeAssistant } from "../types";
-import { understand, type AbilityName, type Doubt, type Found, type Question } from "./abilities";
-import { takeInventory, type Fact, type Inventory } from "./inventory";
+import {
+  understand,
+  type AbilityName,
+  type Doubt,
+  type Found,
+  type Question,
+  type WearPart,
+} from "./abilities";
+import { takeInventory, type Fact, type Inventory, type Thing } from "./inventory";
 import { decide, type Layout } from "./layout";
 import { rate, type Rated } from "./rating";
 
@@ -46,6 +53,10 @@ export const machinesOf = ({ rated }: Pick<Discovery, "rated">): Rated[] =>
 /** The machine whose state the entity tells. */
 export const machineFor = (discovery: Discovery, entityId: string): Rated | undefined =>
   machinesOf(discovery).find(({ program }) => program?.state === entityId);
+
+/** The parts of a device that wear out, unless the user left them out. */
+export const partsOf = ({ rated }: Pick<Discovery, "rated">, thing: Thing): WearPart[] =>
+  rated.flatMap((item) => (item.isShown && item.thing === thing ? (item.parts ?? []) : []));
 
 function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Discovery {
   const { topics } = config;

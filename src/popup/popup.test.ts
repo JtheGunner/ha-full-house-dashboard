@@ -685,6 +685,11 @@ describe("the popup of a machine", () => {
     expect(rows(popup)).toEqual(["binary_sensor.door"]);
   });
 
+  it("keeps one line below the title, so that a longer state moves nothing", async () => {
+    const popup = await open(bathroom(...washer(RUNNING)), { entityId: WASHER });
+    expect(find(popup, ".titles").classList.contains("steady")).toBe(true);
+  });
+
   it("lists its entities where the user hid the controls", async () => {
     const popups: PopupsConfig = { entities: { [WASHER]: { sections: ["device"] } } };
     const popup = await open(bathroom(...washer(RUNNING)), { entityId: WASHER }, popups);
@@ -733,6 +738,38 @@ describe("the popup of the socket of a machine", () => {
     const popup = await open(withSocket(), { entityId: "switch.plug" });
     expect(findAll(popup, "header fh-switch")).toHaveLength(0);
     expect(findAll(popup, "fh-socket-controls")).toHaveLength(1);
+  });
+
+  it("has its button first where the user saved sections without controls", async () => {
+    const popups: PopupsConfig = { domains: { switch: { sections: ["history"] } } };
+    const popup = await open(withSocket(), { entityId: "switch.plug" }, popups);
+    const sections = findAll(popup, ".body > section");
+    expect(sections).toHaveLength(2);
+    expect(sections[0]!.querySelector("fh-socket-controls")).not.toBeNull();
+  });
+
+  it("keeps the place the user gave its button", async () => {
+    const popups: PopupsConfig = { domains: { switch: { sections: ["history", "controls"] } } };
+    const popup = await open(withSocket(), { entityId: "switch.plug" }, popups);
+    const sections = findAll(popup, ".body > section");
+    expect(sections).toHaveLength(2);
+    expect(sections[1]!.querySelector("fh-socket-controls")).not.toBeNull();
+  });
+
+  it("does not offer to hide its button in the editor", async () => {
+    const popups: PopupsConfig = { domains: { switch: { sections: ["history"] } } };
+    const hass = { ...withSocket(), user: { is_admin: true } };
+    const popup = await open(hass, { entityId: "switch.plug" }, popups);
+    find(popup, "button.edit").click();
+    await popup.updateComplete;
+    const editor = find<PopupEditor>(popup, "fh-popup-editor");
+    await editor.updateComplete;
+    const first = find(editor, "li");
+    expect(textOf(first)).toContain("Controls");
+    expect(first.classList.contains("hidden")).toBe(false);
+    expect(findAll(editor, 'button[aria-label="Hide: Controls"]')).toHaveLength(0);
+    expect(findAll(editor, 'button[aria-label="Hide: History"]')).toHaveLength(1);
+    expect(find<HTMLButtonElement>(editor, "button.reset").disabled).toBe(true);
   });
 
   it("is that of any switch without a machine nearby", async () => {

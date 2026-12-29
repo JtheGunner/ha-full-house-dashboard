@@ -1,4 +1,4 @@
-import { css, html, type ReactiveController, type ReactiveControllerHost } from "lit";
+import { css, html, nothing, type ReactiveController, type ReactiveControllerHost } from "lit";
 import type { TemplateResult } from "lit";
 
 const ASK_MS = 5000;
@@ -33,9 +33,17 @@ export const askStyles = css`
   }
 `;
 
+/** What a button is for, where a view has several that ask. */
+interface Subject {
+  key: string;
+  name: string;
+  isDisabled?: boolean;
+}
+
 /** Asks for a second press within five seconds before something happens that must not by accident. */
 export class AskController implements ReactiveController {
-  private isAsking = false;
+  /** The button that waits for the second press; the only one of a view has no key. */
+  private asking: string | undefined;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly host: ReactiveControllerHost) {
@@ -49,34 +57,43 @@ export class AskController implements ReactiveController {
   /** Forgets the first press. */
   stop(): void {
     clearTimeout(this.timer);
-    if (!this.isAsking) return;
-    this.isAsking = false;
+    if (this.asking === undefined) return;
+    this.asking = undefined;
     this.host.requestUpdate();
   }
 
   /**
    * One button for every press, so that it keeps the focus. Without a question it acts at once; the
-   * question is also said, because a new label on a button is not.
+   * question is also said, because a new label on a button is not. Only one button asks at a time.
    */
-  button(label: string, action: () => void, question?: string): TemplateResult {
-    const isAsking = this.isAsking && question !== undefined;
+  button(
+    label: string,
+    action: () => void,
+    question?: string,
+    { key, name, isDisabled = false }: Partial<Subject> = {},
+  ): TemplateResult {
+    const id = key ?? "";
+    const isAsking = this.asking === id && question !== undefined;
+    const named = (text: string): string => (name ? `${text}: ${name}` : text);
     return html`<button
         class="asks ${isAsking ? "ask" : ""}"
         data-other=${isAsking ? label : (question ?? "")}
+        aria-label=${name ? named(isAsking ? question : label) : nothing}
+        ?disabled=${isDisabled}
         @click=${() => {
-          if (question !== undefined && !isAsking) return this.ask();
+          if (question !== undefined && !isAsking) return this.ask(id);
           this.stop();
           action();
         }}
       >
         <span>${isAsking ? question : label}</span>
       </button>
-      <span class="said" role="status">${isAsking ? question : ""}</span>`;
+      <span class="said" role="status">${isAsking ? named(question) : ""}</span>`;
   }
 
-  private ask(): void {
+  private ask(id: string): void {
     clearTimeout(this.timer);
-    this.isAsking = true;
+    this.asking = id;
     this.timer = setTimeout(() => this.stop(), ASK_MS);
     this.host.requestUpdate();
   }

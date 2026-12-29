@@ -167,8 +167,7 @@ function needsOf(hass: HomeAssistant, device: Device, now: Date): Need[] {
       needs.push({ text: faultOf(hass, thing, cleaner), rank: RANK.machine, isWarning: true });
   if (machine && dueMaintenance(hass, machine))
     needs.push({ text: t(hass, "maintenance_due"), rank: RANK.maintenance, isWarning: true });
-  for (const { text, isDue } of levelsOf(hass, parts))
-    if (isDue) needs.push({ text, rank: RANK.part, isWarning: true });
+  for (const text of dueParts(hass, parts)) needs.push({ text, rank: RANK.part, isWarning: true });
   for (const plant of plants)
     for (const text of plantProblems(hass, plant) ?? [])
       needs.push({ text, rank: RANK.plant, isWarning: true });
@@ -215,6 +214,12 @@ const levelsOf = (hass: HomeAssistant, parts: WearPart[]): Level[] =>
       (a, b) =>
         Number(b.isDue) - Number(a.isDue) || (a.percent ?? Infinity) - (b.percent ?? Infinity) || 0,
     );
+
+/** What the list says about the parts that are due. */
+export const dueParts = (hass: HomeAssistant, parts: WearPart[]): string[] =>
+  levelsOf(hass, parts)
+    .filter(({ isDue }) => isDue)
+    .map(({ text }) => text);
 
 function describe(hass: HomeAssistant, { sensor, isUsed }: WearPart): Level | undefined {
   const level = levelOf(hass, sensor, isUsed);

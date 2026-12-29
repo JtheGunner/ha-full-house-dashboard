@@ -6,9 +6,8 @@ import { nameOnDevice } from "../../core/names";
 import { isPercentage, partLevels, type DevicePreset, type PartLevel } from "../../core/preset";
 import { formatPercent, stateText } from "../../core/state";
 import type { HomeAssistant } from "../../core/types";
+import { AskController, askStyles } from "./ask-controller";
 import { controlStyles, DeviceControls } from "./base-controls";
-
-const ASK_MS = 5000;
 
 /** What a line keeps while the popup is open. */
 type PartLine = Pick<PartLevel, "sensor" | "reset" | "isPercent">;
@@ -37,11 +36,11 @@ export class UpkeepControls extends DeviceControls {
     hass: { attribute: false },
     entity: { type: String },
     dashboard: { attribute: false },
-    asking: { state: true },
   };
 
   static override styles = [
     controlStyles,
+    askStyles,
     css`
       .part {
         display: grid;
@@ -82,32 +81,21 @@ export class UpkeepControls extends DeviceControls {
       .due .level span {
         background: var(--fh-warning);
       }
-      button {
-        /* Wide enough for both labels in every language, so that it does not grow when it asks. */
+      .part button {
+        /* The same for every part, whatever the language. */
         min-width: 128px;
         padding: 0 8px;
-      }
-      .ask {
-        color: var(--fh-on-warning);
-        background: var(--fh-warning);
       }
     `,
   ];
 
   declare dashboard: FullHouseConfig | undefined;
-  /** The button that waits for the second tap. */
-  declare asking: string | undefined;
   /**
    * The parts as they were when the popup was opened. Each keeps its line and its place, also when
    * it is reset or its sensor drops out, so that no other button comes under the finger.
    */
   private atOpening: PartLine[] = [];
-  private timer: ReturnType<typeof setTimeout> | undefined;
-
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this.stopAsking();
-  }
+  private readonly question = new AskController(this);
 
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has("entity")) this.atOpening = [];
@@ -132,8 +120,6 @@ export class UpkeepControls extends DeviceControls {
 
   private level(hass: HomeAssistant, { sensor, reset, isPercent }: PartLine, now?: PartLevel) {
     const name = nameOnDevice(hass, sensor);
-    const isAsking = reset !== undefined && this.asking === reset;
-    const label = t(hass, isAsking ? "part_replaced_confirm" : "part_replaced");
     return html`<div class="part ${now?.isDue ? "due" : ""}">
       <div class="row">
         <div class="caption">
@@ -150,32 +136,18 @@ export class UpkeepControls extends DeviceControls {
       </div>
       ${
         reset
-          ? html`<button
-              class=${isAsking ? "ask" : ""}
-              aria-label="${label}: ${name}"
-              ?disabled=${hass.states[reset]?.state === "unavailable"}
-              @click=${() => (isAsking ? this.reset(reset) : this.ask(reset))}
-            >
-              ${label}
-            </button>`
+          ? this.question.button(
+              t(hass, "part_replaced"),
+              () => void hass.callService("button", "press", { entity_id: reset }),
+              t(hass, "part_replaced_confirm"),
+              {
+                key: reset,
+                name,
+                isDisabled: hass.states[reset]?.state === "unavailable",
+              },
+            )
           : nothing
       }
     </div>`;
-  }
-
-  private ask(button: string): void {
-    clearTimeout(this.timer);
-    this.asking = button;
-    this.timer = setTimeout(() => this.stopAsking(), ASK_MS);
-  }
-
-  private reset(button: string): void {
-    this.stopAsking();
-    void this.hass?.callService("button", "press", { entity_id: button });
-  }
-
-  private stopAsking(): void {
-    clearTimeout(this.timer);
-    this.asking = undefined;
   }
 }

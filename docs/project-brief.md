@@ -181,7 +181,7 @@ Stage 1 is finished and its layout approved by the maintainer. The device popups
 - The open window detection of a thermostat is not a window.
 - The room temperature comes from the area's setting, else a sensor that also measures humidity, else the thermostat. Plant sensors do not count.
 - A machine that runs a program is shown under "Active now" while it runs or needs the user, with its own card and popup.
-- A switch that measures power in the area of such a machine counts as its socket: no switch on its card, and its popup asks before it switches off. `topics.switchable` gives the switch back.
+- A switch that measures power in the area of such a machine counts as its socket: no switch on its card, and its popup asks before it switches off. That button is shown whatever sections were saved. `topics.switchable` gives the switch back.
 - Low battery: 20 % or less, or the device's own warning; one entry per device.
 
 ### Configuration

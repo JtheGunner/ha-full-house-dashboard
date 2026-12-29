@@ -73,7 +73,7 @@ test("the button that asks before a reset stays red under the mouse", async ({
   const upkeep = await openUpkeep(page, dashboard, press);
   const button = upkeep.getByRole("button").first();
   await press(button);
-  await expect(button).toHaveClass("ask");
+  await expect(button).toHaveClass(/\bask\b/);
   const red = await button.evaluate((element) => {
     const probe = document.createElement("div");
     probe.style.background = "var(--fh-warning)";

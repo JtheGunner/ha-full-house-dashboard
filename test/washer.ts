@@ -56,7 +56,7 @@ export function washer(says: Says, name = "washer", area = "bath"): FixtureEntit
     ...part("sensor", "time_remaining", time, {
       device_class: "duration",
       unit_of_measurement: "min",
-    }),
+    }).map((entity) => ({ ...entity, changed })),
     ...part("sensor", "cycle_progress", progress, { unit_of_measurement: "%" }),
     ...part("sensor", "program", program),
     ...part("sensor", "phase", phase),

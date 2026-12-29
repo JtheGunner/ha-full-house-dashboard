@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FixtureEntity } from "../../../test/fixture";
+import { level } from "../../../test/homes/parts";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../../test/mount";
 import { bathroom, NOW, RUNNING, WASHER, washer, type Says } from "../../../test/washer";
 import type { FullHouseConfig } from "../../core/config";
@@ -36,8 +38,8 @@ describe("fh-appliance-controls", () => {
     ]);
   });
 
-  it("does not say the phase twice", async () => {
-    const element = await says({ ...RUNNING, time: "unknown", program: undefined });
+  it("does not say the phase twice when it never knows a time", async () => {
+    const element = await says({ ...RUNNING, time: undefined, program: undefined });
     expect(textOf(find(element, ".figure"))).toBe("Rinsing");
     expect(rows(element)).toEqual([]);
   });
@@ -84,10 +86,11 @@ describe("fh-appliance-controls", () => {
     expect(labels(await says({ ...RUNNING, ...BUTTONS, state: "finished" }))).toEqual([]);
   });
 
-  it("leaves out a button that is not available, and its place when there never was one", async () => {
+  it("leaves out a button that is not available, and its place when the machine has none", async () => {
     const element = await says({ ...RUNNING, ...BUTTONS, pause: "unavailable" });
     expect(labels(element)).toEqual([]);
-    expect(findAll(element, ".actions")).toHaveLength(0);
+    expect(findAll(element, ".actions")).toHaveLength(1);
+    expect(findAll(await says(RUNNING), ".actions")).toHaveLength(0);
   });
 
   it("names the maintenance that is due", async () => {
@@ -104,35 +107,63 @@ describe("fh-appliance-controls", () => {
     expect(textOf(find(await controls(nameless), ".maintenance"))).toBe("Maintenance due");
   });
 
-  it("keeps every line and the place of the button while it is open", async () => {
-    const hass = bathroom(...washer({ ...RUNNING, ...BUTTONS }));
-    const element = await controls(hass);
-    const parts = (): string[] =>
-      [...find(element, ".panel").children].map(({ className }) => className);
-    const before = parts();
-    // Home Assistant may report the buttons before the state.
-    await update(element, withState(hass, "button.washer_pause_cycle", "unavailable"));
-    expect(labels(element)).toEqual([]);
-    expect(parts()).toEqual(before);
-    await update(element, withState(hass, WASHER, "paused"));
+  it("names worn parts that are due like the list does", async () => {
+    const filter = (state: string): FixtureEntity =>
+      level("filter_left", "washer", "bath", { name: "Filter", state });
+    const worn = await controls(bathroom(...washer(RUNNING), filter("5")));
+    expect(findAll(worn, ".maintenance").map(textOf)).toEqual(["Filter 5 %"]);
+    const both = await controls(bathroom(...washer({ ...RUNNING, due: ["Descale"] }), filter("5")));
+    expect(findAll(both, ".maintenance").map(textOf)).toEqual([
+      "Maintenance due Descale",
+      "Filter 5 %",
+    ]);
+    const fine = await controls(bathroom(...washer(RUNNING), filter("50")));
+    expect(findAll(fine, ".maintenance")).toHaveLength(0);
+  });
+
+  it.each(["paused", "delay_wait", "off", "finished", "unavailable"])(
+    "keeps the place of its buttons when it was opened while %s",
+    async (state) => {
+      const hass = bathroom(...washer({ ...RUNNING, ...BUTTONS, state, resume: "unknown" }));
+      const element = await controls(hass);
+      const parts = (): string[] =>
+        [...find(element, ".panel").children].map(({ className, firstElementChild }) =>
+          className === "row" ? textOf(firstElementChild!.firstElementChild!) : className,
+        );
+      const before = parts().map((name) => name.replace(" unknown", ""));
+      expect(before).toEqual(["time", "progress", "Program", "Phase", "Done at", "actions"]);
+      if (state === "paused") find(element, "button").click();
+      await update(element, withState(hass, WASHER, "running"));
+      expect(parts()).toEqual(before);
+    },
+  );
+
+  it("has no end while it is paused, and no bar when it is finished", async () => {
+    const element = await says({ ...RUNNING, state: "paused" });
     expect(rows(element)[2]).toEqual(["Done at", "–"]);
-    expect(parts()).toEqual(before);
-    await update(element, withState(hass, WASHER, "finished"));
-    expect(findAll(element, '[role="progressbar"]')).toHaveLength(0);
-    expect(parts().length).toBe(before.length);
+    const finished = await says({ ...RUNNING, state: "finished" });
+    expect(findAll(finished, '[role="progressbar"]')).toHaveLength(0);
   });
 
   it("counts down without a new state, and stops when it is closed", async () => {
-    const element = await says({ state: "finished", time: "0" });
-    expect(vi.getTimerCount()).toBe(1);
+    const element = await says({ ...RUNNING, changed: NOW.toISOString() });
+    expect(textOf(find(element, ".figure"))).toBe("42 min");
+    vi.advanceTimersByTime(60_000);
+    await element.updateComplete;
+    expect(textOf(find(element, ".figure"))).toBe("41 min");
     element.remove();
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("says that the machine cannot be reached", async () => {
+    const element = await says({ ...RUNNING, state: "unavailable" });
+    expect(element.hidden).toBe(false);
+    expect(textOf(find(element, ".time"))).toBe("Not reachable");
   });
 
   it("shows nothing for what is no machine", async () => {
     const dashboard = { type: "x", topics: { leave_out: [WASHER] } };
     const element = await controls(bathroom(...washer(RUNNING)), dashboard);
     expect(element.hidden).toBe(true);
-    expect((await says({ ...RUNNING, state: "unavailable" })).hidden).toBe(true);
   });
 });

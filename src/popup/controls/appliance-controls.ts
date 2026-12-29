@@ -1,17 +1,16 @@
-import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { css, html, nothing, type TemplateResult } from "lit";
 import { discoveryFor, EMPTY_CONFIG } from "../../cards/base-card";
 import { progressBar, progressStyles } from "../../components/progress";
 import type { FullHouseConfig } from "../../core/config";
 import type { ProgramParts } from "../../core/discovery/abilities";
-import { machineFor } from "../../core/discovery/discovery";
+import { machineFor, partsOf } from "../../core/discovery/discovery";
 import { EveryMinute } from "../../core/every-minute";
 import { asTitle, t } from "../../core/i18n";
 import { isUnavailable } from "../../core/state";
+import { dueParts } from "../../core/topics/household";
 import { dueMaintenance, machineOf, type MachineView } from "../../core/topics/machine";
 import type { HomeAssistant } from "../../core/types";
 import { controlStyles, DeviceControls, type IconButton } from "./base-controls";
-
-type Line = "program" | "phase" | "done_at" | "progress" | "actions";
 
 /** What a machine is doing, how long it still takes, and what can be done about it. */
 export class ApplianceControls extends DeviceControls {
@@ -62,47 +61,45 @@ export class ApplianceControls extends DeviceControls {
   ];
 
   declare dashboard: FullHouseConfig | undefined;
-  /** What was shown since the popup was opened keeps its place, so that no button moves. */
-  private readonly shown = new Set<Line>();
 
   constructor() {
     super();
     new EveryMinute(this);
   }
 
-  protected override willUpdate(changed: PropertyValues): void {
-    if (changed.has("entity")) this.shown.clear();
+  /** A machine that cannot be reached says so. */
+  protected override isUsable(): boolean {
+    return true;
   }
 
+  /** The lines follow from what the machine has, not from what it says now, so no button moves. */
   protected override controls(hass: HomeAssistant): unknown[] {
-    const machine = machineFor(discoveryFor(hass, this.dashboard ?? EMPTY_CONFIG), this.entity);
+    const discovery = discoveryFor(hass, this.dashboard ?? EMPTY_CONFIG);
+    const machine = machineFor(discovery, this.entity);
     if (!machine?.program) return [];
+    const has = machine.program;
     const view = machineOf(hass, machine, new Date());
-    const { name, figure, progress, program, phase, doneAt } = view;
-    const buttons = this.actions(hass, machine.program, view.state);
+    const hasEnd = has.remaining !== undefined || has.end !== undefined;
     const tasks = dueMaintenance(hass, machine);
     return [
       this.time(hass, view),
-      this.isKept("progress", progress !== undefined) ? progressBar(name, progress) : nothing,
-      this.line("program", t(hass, "program"), program),
-      this.line("phase", t(hass, "phase"), phase === figure ? undefined : phase),
-      this.line("done_at", asTitle(t(hass, "done_at")), doneAt),
-      this.isKept("actions", buttons.length > 0)
-        ? html`<div class="actions">${this.buttons(buttons, true)}</div>`
+      has.progress ? progressBar(view.name, view.progress) : nothing,
+      has.program ? this.line(t(hass, "program"), view.program) : nothing,
+      // Without a time, the phase is the figure already.
+      has.phase && hasEnd ? this.line(t(hass, "phase"), view.phase) : nothing,
+      hasEnd ? this.line(asTitle(t(hass, "done_at")), view.doneAt) : nothing,
+      has.pause || has.resume || has.unload
+        ? html`<div class="actions">
+            ${this.buttons(this.actions(hass, has, view.state), true)}
+          </div>`
         : nothing,
-      tasks ? this.maintenance(hass, tasks) : nothing,
+      tasks ? this.due(t(hass, "maintenance_due"), tasks) : nothing,
+      ...dueParts(hass, partsOf(discovery, machine.thing)).map((part) => this.due(part)),
     ];
   }
 
-  private isKept(line: Line, isKnown: boolean): boolean {
-    if (isKnown) this.shown.add(line);
-    return this.shown.has(line);
-  }
-
-  private line(line: Line, caption: string, value?: string): TemplateResult | typeof nothing {
-    return this.isKept(line, value !== undefined)
-      ? this.row(caption, value ?? "–", nothing)
-      : nothing;
+  private line(caption: string, value = "–"): TemplateResult {
+    return this.row(caption, value, nothing);
   }
 
   private time(hass: HomeAssistant, { state, figure }: MachineView): TemplateResult {
@@ -139,9 +136,9 @@ export class ApplianceControls extends DeviceControls {
     ];
   }
 
-  private maintenance(hass: HomeAssistant, tasks: string[]): TemplateResult {
+  private due(what: string, tasks: string[] = []): TemplateResult {
     return html`<div class="row maintenance">
-      <div class="caption">${t(hass, "maintenance_due")}</div>
+      <div class="caption">${what}</div>
       ${tasks.length > 0 ? html`<div class="tasks">${tasks.join(" · ")}</div>` : nothing}
     </div>`;
   }

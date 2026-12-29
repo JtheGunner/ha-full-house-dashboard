@@ -82,6 +82,21 @@ describe("the remaining time of a machine", () => {
     expect(reported("delay_wait", 60, 60).figure).toBe("42 min");
   });
 
+  it("counts from the last change of the machine, also between two words for running", () => {
+    const at = (minutesAgo: number): string => hoursAgo(minutesAgo / 60);
+    const washing = (changed: string): FixtureEntity => ({
+      ...washer("cycle_washing", { changed }),
+      attributes: {
+        device_class: "enum",
+        options: [...OPTIONS, "cycle_washing", "cycle_spinning"],
+      },
+    });
+    const time = { ...duration("42"), changed: at(10) };
+    expect(view([washing(at(60)), time]).figure).toBe("32 min");
+    // Longer than before until the machine reports its time again.
+    expect(view([{ ...washing(at(2)), state: "cycle_spinning" }, time]).figure).toBe("40 min");
+  });
+
   it("takes the point in time while the duration is unknown", () => {
     const entities = [washer("running"), duration("unknown"), end("2026-12-29T19:02:00Z")];
     expect(view(entities).figure).toBe("42 min");

@@ -1,6 +1,6 @@
 import { html, nothing, type TemplateResult } from "lit";
 import { domainOf } from "../../core/state";
-import type { FullHouseConfig } from "../../core/config";
+import type { FullHouseConfig, PopupSection } from "../../core/config";
 import type { HomeAssistant } from "../../core/types";
 import { discoveryFor } from "../../cards/base-card";
 import { machineFor } from "../../core/discovery/discovery";
@@ -43,6 +43,20 @@ const isMachine = (hass: HomeAssistant, entity: string, dashboard: FullHouseConf
   machineFor(discoveryFor(hass, dashboard), entity) !== undefined;
 const isSocket = (hass: HomeAssistant, entity: string, dashboard: FullHouseConfig): boolean =>
   discoveryFor(hass, dashboard).sockets.has(entity);
+
+/** The controls of a socket are its only switch, so they cannot be hidden. */
+export const needsControls = isSocket;
+
+/** The sections of a popup, with the controls first where they are needed but missing. */
+export const withNeededControls = (
+  hass: HomeAssistant,
+  entity: string,
+  dashboard: FullHouseConfig,
+  sections: PopupSection[],
+): PopupSection[] =>
+  needsControls(hass, entity, dashboard) && !sections.includes("controls")
+    ? ["controls", ...sections]
+    : sections;
 
 export const hasControls = (
   hass: HomeAssistant,

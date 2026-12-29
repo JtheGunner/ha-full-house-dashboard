@@ -18,7 +18,7 @@ import {
 import { domainOf } from "../../core/state";
 import type { HomeAssistant } from "../../core/types";
 import { toYaml } from "../../core/yaml";
-import { hasControls } from "../controls";
+import { hasControls, needsControls, withNeededControls } from "../controls";
 import { editorStyles, listStyles } from "./editor-styles";
 import { isEmptySection } from "./section-editor";
 import { SortController } from "./sort-controller";
@@ -261,19 +261,21 @@ export class PopupEditor extends LitElement {
         </button>
         <span class="grow">${label}</span>
         ${
-          typeof section === "string"
-            ? tool(
-                isVisible ? "mdi:eye-outline" : "mdi:eye-off-outline",
-                isVisible ? "hide" : "show",
-                () => this.change(key, { isVisible: !isVisible }),
-              )
-            : html`${tool(
-                isOpen ? "mdi:chevron-up" : "mdi:pencil-outline",
-                "edit",
-                () => this.open(isOpen ? undefined : key),
-                isOpen,
-              )}
-              ${tool("mdi:delete-outline", "remove", () => this.removeItem(key))}`
+          section === "controls" && needsControls(hass, this.entity, this.dashboard)
+            ? nothing
+            : typeof section === "string"
+              ? tool(
+                  isVisible ? "mdi:eye-outline" : "mdi:eye-off-outline",
+                  isVisible ? "hide" : "show",
+                  () => this.change(key, { isVisible: !isVisible }),
+                )
+              : html`${tool(
+                  isOpen ? "mdi:chevron-up" : "mdi:pencil-outline",
+                  "edit",
+                  () => this.open(isOpen ? undefined : key),
+                  isOpen,
+                )}
+                ${tool("mdi:delete-outline", "remove", () => this.removeItem(key))}`
         }
       </div>
       ${
@@ -334,9 +336,15 @@ export class PopupEditor extends LitElement {
     return availableSections(entity, !!hass && hasControls(hass, entity, dashboard));
   }
 
+  private draft(sections: PopupSection[]): DraftItem[] {
+    const { hass, entity, dashboard } = this;
+    const shown = hass ? withNeededControls(hass, entity, dashboard, sections) : sections;
+    return draftOf(shown, this.available());
+  }
+
   private load(): void {
     const { popups } = this.dashboard;
-    this.items = draftOf(currentSections(this.entity, popups, this.scope), this.available());
+    this.items = this.draft(currentSections(this.entity, popups, this.scope));
     this.opened = undefined;
   }
 
@@ -381,10 +389,7 @@ export class PopupEditor extends LitElement {
   }
 
   private automatic(): DraftItem[] {
-    return draftOf(
-      inheritedSections(this.entity, this.dashboard.popups, this.scope),
-      this.available(),
-    );
+    return this.draft(inheritedSections(this.entity, this.dashboard.popups, this.scope));
   }
 
   private isAutomatic(): boolean {
