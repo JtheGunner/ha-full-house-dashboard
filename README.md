@@ -97,7 +97,7 @@ Issues and pull requests are welcome. To run the project locally:
 
 ```bash
 npm install
-npm test && npm run lint && npm run typecheck
+npm run format:check && npm run lint && npm run typecheck && npm test
 npm run build   # writes dist/ha-full-house-dashboard.js
 ```
 

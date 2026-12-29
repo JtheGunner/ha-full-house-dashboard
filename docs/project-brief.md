@@ -167,8 +167,21 @@ Everything is optional. Described for users in [configuration.md](configuration.
 
 ```bash
 npm install
-npm test && npm run lint && npm run typecheck && npm run build
+npm run format:check && npm run lint && npm run typecheck && npm test && npm run build
 ```
+
+`.github/workflows/ci.yaml` runs the same checks on every pull request and on `main`, and fails when `dist/` is not what the build produces. While the repository is private, GitHub does not block a merge on a red check.
+
+Dependabot (`.github/dependabot.yml`) opens grouped pull requests once a month: npm minor and patch updates, npm major updates, GitHub Actions. An update of Lit, Vite or the fonts can change the built file. The check then fails until `dist/` is rebuilt on that branch:
+
+```bash
+gh pr checkout <number>
+npm ci && npm run build
+git commit -m "build: rebuild dist" -- dist/
+git push
+```
+
+This is done by hand on purpose. A workflow that commits would need write access while it runs new versions of packages.
 
 A separate Home Assistant with the invented home, outside the repository (`$DEV` is any empty folder, `$REPO` this repository):
 
@@ -240,6 +253,5 @@ Missing:
 
 - [ ] Presets for further integrations: which ones, and what they show
 - [ ] The preset for vacuums on real devices of each make
-- [ ] CI and Dependabot (HFHD-2)
 - [ ] The first release, see [Release](#release)
 - [ ] Going public (HFHD-4)
