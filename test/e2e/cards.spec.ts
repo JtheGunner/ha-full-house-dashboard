@@ -22,6 +22,10 @@ const savedCards = async (client: HomeAssistantClient, url_path: string): Promis
   return views[0]!.sections[0]!.cards;
 };
 
+/** A card in Home Assistant's card picker; before 2026.12 it was no button with a name. */
+const pickable = (picker: Locator, name: string): Locator =>
+  picker.locator(".card").filter({ has: picker.page().getByText(name, { exact: true }) });
+
 /** Picks an entry of Home Assistant's own list with a search field. */
 async function choose(page: Page, field: Locator, text: string): Promise<void> {
   await field.click();
@@ -42,10 +46,9 @@ test("a room card from the card picker keeps what was changed in its editor", as
   await press(page.getByRole("tab", { name: "By card" }));
   const picker = page.locator("hui-card-picker");
   await picker.getByRole("textbox").fill("Full House");
-  for (const name of PICKABLE)
-    await expect(picker.getByRole("button", { name, exact: true })).toBeVisible();
+  for (const name of PICKABLE) await expect(pickable(picker, name)).toBeVisible();
   await expect(picker.locator("fh-room-card .name")).toHaveText("Wohnzimmer");
-  await press(picker.getByRole("button", { name: en.card_room_name, exact: true }));
+  await press(pickable(picker, en.card_room_name).locator(".overlay"));
 
   const editor = page.locator("fh-card-editor");
   await editor.getByRole("textbox", { name: en.name, exact: true }).fill("Den");
