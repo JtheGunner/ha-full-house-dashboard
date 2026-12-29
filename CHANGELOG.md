@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-29
+
 ### Fixed
 
 - Upkeep on a phone: the level of a part with a long name no longer runs under its button.
