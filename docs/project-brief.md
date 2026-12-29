@@ -119,7 +119,7 @@ These elements are internal and may change with any release. So `src/popup/edito
 2. **Everyday use:** all common device types with their own popups, a simple popup editor in the UI, tested with a real home.
 3. **Extension:** full visual editor, more integrations (presets as in House of Cards), documentation, release.
 
-The maintainer has released stage 3. The visual editor and the first preset, for robot vacuums, exist; further presets and the release follow, each on its own. About 80–90 % of a home should be right without configuration; the rest needs simple settings that survive updates.
+The maintainer has released stage 3. The visual editor, the first preset, for robot vacuums, and everything a release needs exist; further presets follow, each on its own. About 80–90 % of a home should be right without configuration; the rest needs simple settings that survive updates.
 
 ## What exists
 
@@ -144,6 +144,7 @@ Stage 1 is finished and its layout approved by the maintainer. The device popups
 | `src/popup/editor/`                            | The popup editor                                                                               |
 | `src/core/popup-edit.ts`, `dashboard-store.ts` | What the editor changes in the configuration, and saving it                                    |
 | `dev/custom_components/full_house_demo/`       | An invented home with the awkward cases of real ones                                           |
+| `scripts/release-notes.ts`                     | The notes of a release, taken from the changelog                                               |
 | `test/`, `src/**/*.test.ts`                    | Tests next to the code; `test/fixture.ts` builds a home, `test/mount.ts` shows an element      |
 
 ### Selection rules
@@ -160,40 +161,7 @@ Stage 1 is finished and its layout approved by the maintainer. The device popups
 
 ### Configuration
 
-Everything is optional.
-
-```yaml
-strategy:
-  type: custom:full-house
-  title: Home # at the top of the home view
-  style: focus # or air, see DESIGN.md
-  weather: weather.home
-  room_order: [living_room, kitchen]
-  hide: [light.status_led] # entity lists also accept { entity: light.status_led }
-  rooms:
-    living_room: { name: Lounge, icon: mdi:sofa, color: "90, 160, 110" }
-    storage: { hide: true }
-  views: # own pages, written like any other view
-    - title: Energy
-      icon: mdi:lightning-bolt-outline
-      path: energy # optional
-      cards: [{ type: energy-distribution }]
-  popups:
-    domains: # all entities of a kind
-      light:
-        sections: [controls, members]
-    entities: # one entity, wins over its kind
-      media_player.tv:
-        title: Movie night
-        add: # after the automatic content
-          - { type: text, title: Note, text: Close the curtain first. }
-          - { type: entities, title: Mood, entities: [light.floor_lamps] }
-          - { type: cards, title: Humidity, cards: [{ type: gauge, entity: sensor.humidity }] }
-```
-
-A page needs a title and either `cards` or `sections`. Panels and views with a strategy are refused, because the bar has no place in them. A path cannot be a number, because Home Assistant takes it for the position of a page. Cards that are not ours get the colours, corners, shadow and font of the dashboard.
-
-`sections` in a popup replaces the automatic content and can mix the built-in sections `controls`, `members`, `upkeep`, `history` and `device` with own ones.
+Everything is optional. Described for users in [configuration.md](configuration.md); `src/core/config.ts` checks it.
 
 ## Local development
 
@@ -245,7 +213,7 @@ lovelace:
     full-house: { mode: yaml, title: Full House, icon: mdi:home, filename: full-house.yaml }
 ```
 
-`$DEV/config/full-house.yaml` holds the `strategy:` block from above, with ids of the invented home (`dev/custom_components/full_house_demo/const.py`).
+`$DEV/config/full-house.yaml` holds a `strategy:` block as in [configuration.md](configuration.md), with ids of the invented home (`dev/custom_components/full_house_demo/const.py`).
 
 - The file in `www/` must be a copy; Home Assistant answers a symlink with 404.
 - On the first start Home Assistant asks to confirm the changed HTTP settings. Confirm, or it reverts to port 8123 after five minutes.
@@ -254,6 +222,17 @@ lovelace:
 - Open <http://127.0.0.1:8199/full-house/home>.
 
 Do not test in a real home by copying files into its configuration folder.
+
+## Release
+
+1. Move what is under `Unreleased` in `CHANGELOG.md` to a section with the version and the date. Set the same version with `npm version <version> --no-git-tag-version`. Merge both.
+2. Tag that commit on `main` with `v<version>` and push the tag.
+
+`.github/workflows/release.yaml` then runs all checks and publishes the built file with the notes from the changelog (`scripts/release-notes.ts`). It stops when the tag is not the version in `package.json`, when the changelog says nothing about it, or when `dist/` is stale.
+
+- **Licences:** HACS installs the built file alone. So the build copies `THIRD-PARTY-NOTICES.md` to the top of it. Whoever adds a dependency that ends up in the bundle adds its licence there.
+- **HACS:** `.github/workflows/hacs.yaml` checks the repository as soon as it is public. Before, HACS cannot see it, and the check is skipped.
+- **Pictures in the README** (`docs/images/`) show the invented home with English names, in a copy outside the repository. No picture of a real home.
 
 ## Open points
 
@@ -274,4 +253,6 @@ Missing:
 
 - [ ] Presets for further integrations: which ones, and what they show
 - [ ] The preset for vacuums on real devices of each make
-- [ ] README, CHANGELOG, CI and release workflow, licence texts of the fonts and of Lit
+- [ ] CI and Dependabot (HFHD-2)
+- [ ] The first release, see [Release](#release)
+- [ ] Going public (HFHD-4)

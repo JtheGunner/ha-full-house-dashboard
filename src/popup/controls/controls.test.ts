@@ -440,6 +440,22 @@ describe("fh-vacuum-controls", () => {
     expect(textOf(find(element, ".alert"))).toBe("error: Stuck");
   });
 
+  it("names the error of the vacuum although another sensor warns", async () => {
+    const bag = { id: "sensor.bag", key: "dust_bag_status", state: "full", device: "robot" };
+    const cause = { id: "sensor.cause", key: "error", state: "stuck", device: "robot" };
+    const { element } = await controls("fh-vacuum-controls", robot("error"), [bag]);
+    await settled(element);
+    expect(textOf(find(element, ".alert"))).toMatch(/^error · .*full/);
+    const dock = { id: "sensor.dock", key: "dock_error", state: "jammed", device: "robot" };
+    const station = await controls("fh-vacuum-controls", robot("error"), [dock]);
+    await settled(station.element);
+    expect(textOf(find(station.element, ".alert"))).toMatch(/^error · .*jammed/);
+    const known = await controls("fh-vacuum-controls", robot("error"), [bag, cause]);
+    await settled(known.element);
+    expect(textOf(find(known.element, ".alert"))).not.toMatch(/^error ·/);
+    expect(textOf(find(known.element, ".alert"))).toContain("stuck");
+  });
+
   it("keeps the height of an opened warning until the next tap", async () => {
     const water = { id: "binary_sensor.w", key: "water_shortage", state: "on", device: "robot" };
     const { element, hass } = await controls("fh-vacuum-controls", robot("docked"), [water]);

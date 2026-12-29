@@ -1,4 +1,8 @@
+import { readFileSync } from "node:fs";
 import { defineConfig } from "vite";
+
+/** HACS installs the built file alone, so the licences of what is inside have to be in it. */
+const notices = readFileSync(new URL("./THIRD-PARTY-NOTICES.md", import.meta.url), "utf8");
 
 export default defineConfig({
   build: {
@@ -11,5 +15,6 @@ export default defineConfig({
     outDir: "dist",
     emptyOutDir: true,
     minify: "oxc",
+    rolldownOptions: { output: { postBanner: `/*!\n${notices}*/` } },
   },
 });

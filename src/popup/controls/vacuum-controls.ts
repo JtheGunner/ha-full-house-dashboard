@@ -6,7 +6,12 @@ import { languageOf, t } from "../../core/i18n";
 import { nameOnDevice } from "../../core/names";
 import { domainOf, isUnavailable, stateText } from "../../core/state";
 import type { HassEntityState, HomeAssistant } from "../../core/types";
-import { isAlerting, vacuumPreset, type VacuumPreset } from "../../core/vacuum-preset";
+import {
+  isAlerting,
+  reportsError,
+  vacuumPreset,
+  type VacuumPreset,
+} from "../../core/vacuum-preset";
 import { cleanableAreas } from "../../core/vacuum-rooms";
 import { controlStyles, DeviceControls, type IconButton } from "./base-controls";
 
@@ -175,7 +180,7 @@ export class VacuumControls extends DeviceControls {
   /** One line that is always there, so that nothing moves when a warning comes or goes. */
   private alert(hass: HomeAssistant, state: HassEntityState, preset: VacuumPreset): TemplateResult {
     const alerts = preset.alerts.filter((id) => isAlerting(hass, id));
-    const isExplained = alerts.some((id) => domainOf(id) === "sensor");
+    const isExplained = alerts.some((id) => reportsError(hass, id));
     const text = [
       ...(state.state === "error" && !isExplained ? [this.errorText(hass, state)] : []),
       ...alerts.map((id) => this.alertText(hass, id)),
