@@ -1,7 +1,7 @@
 import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import type { CustomSection, FullHouseConfig, PopupsConfig, PopupSection } from "../../core/config";
-import { SaveError, savePopups } from "../../core/dashboard-store";
+import { currentUrlPath, SaveError, savePopups } from "../../core/dashboard-store";
 import { t, type LocaleKey } from "../../core/i18n";
 import {
   applySections,
@@ -185,6 +185,9 @@ export class PopupEditor extends LitElement {
   declare announcement: string;
   declare draggedKey: number | undefined;
 
+  /** Where to save, even if the page behind the popup changes. */
+  private readonly urlPath = currentUrlPath();
+
   constructor() {
     super();
     this.scope = "entities";
@@ -296,7 +299,7 @@ export class PopupEditor extends LitElement {
             : html`${tool(
                 isOpen ? "mdi:chevron-up" : "mdi:pencil",
                 "edit",
-                () => (this.opened = isOpen ? undefined : key),
+                () => this.open(isOpen ? undefined : key),
                 isOpen,
               )}
               ${tool("mdi:delete-outline", "remove", () => this.removeItem(key))}`
@@ -307,8 +310,13 @@ export class PopupEditor extends LitElement {
           ? html`<fh-section-editor
               .hass=${hass}
               .section=${section}
-              @fh-section-changed=${(event: CustomEvent<{ section: CustomSection }>) =>
-                this.change(key, { section: event.detail.section })}
+              @fh-section-changed=${(
+                event: CustomEvent<{ section: CustomSection; isValid?: boolean }>,
+              ) =>
+                this.change(key, {
+                  section: event.detail.section,
+                  isInvalid: event.detail.isValid === false,
+                })}
             ></fh-section-editor>`
           : nothing
       }
@@ -377,10 +385,18 @@ export class PopupEditor extends LitElement {
     this.setItems(this.items.map((item) => (item.key === key ? { ...item, ...change } : item)));
   }
 
+  /** Opens another section, unless code would be lost that is not valid yet. */
+  private open(key: number | undefined): boolean {
+    const isBlocked = this.items.some((item) => item.key === this.opened && item.isInvalid);
+    if (isBlocked) this.message = this.hass ? t(this.hass, "code_invalid") : "";
+    else this.opened = key;
+    return !isBlocked;
+  }
+
   private add(section: CustomSection): void {
     const key = Math.max(-1, ...this.items.map((item) => item.key)) + 1;
+    if (!this.open(key)) return;
     this.setItems([...this.items, { key, section, isVisible: true }]);
-    this.opened = key;
     void this.updateComplete.then(() =>
       this.renderRoot.querySelector(`[data-key="${key}"]`)?.scrollIntoView?.({ block: "nearest" }),
     );
@@ -456,6 +472,7 @@ export class PopupEditor extends LitElement {
   private async save(): Promise<void> {
     const { hass } = this;
     if (!hass || this.isSaving) return;
+    if (!this.open(this.opened)) return;
     const empty = this.items.find(
       ({ section }) => typeof section !== "string" && isEmptySection(section),
     );
@@ -469,7 +486,7 @@ export class PopupEditor extends LitElement {
       applySections(popups, this.entity, this.scope, sections, this.available());
     this.isSaving = true;
     try {
-      this.finish(await savePopups(hass, change));
+      this.finish(await savePopups(hass, this.urlPath, change));
     } catch (error) {
       const isYaml = error instanceof SaveError && error.reason === "yaml";
       const details = error instanceof Error ? error.message : String(error);

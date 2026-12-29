@@ -103,6 +103,11 @@ export const de: Record<LocaleKey, string> = {
   no_card_editor: "Der Karteneditor von Home Assistant ist hier nicht verfügbar.",
   section_empty: "Dieser Abschnitt ist noch leer. Fülle ihn aus oder entferne ihn.",
   save_failed: "Nicht gespeichert",
+  no_connection: "Home Assistant ist nicht erreichbar.",
+  not_our_dashboard:
+    "Diese Seite ist kein Full House Dashboard mehr. Vielleicht wurde sie auf manuelle Bearbeitung umgestellt.",
+  code_invalid:
+    "Der Code dieser Karte ist noch nicht gültig. Korrigiere ihn oder entferne die Karte.",
   yaml_dashboard:
     "Dieses Dashboard steht in einer YAML-Datei, die Home Assistant nicht ändern kann. Ersetze die Pop-ups in deiner Datei damit:",
   strategy_description: "Baut sich aus deinen Räumen und Geräten selbst auf.",

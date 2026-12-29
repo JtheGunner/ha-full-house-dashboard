@@ -19,6 +19,7 @@ export class SectionEditor extends LitElement {
     hass: { attribute: false },
     section: { attribute: false },
     hasForm: { state: true },
+    entityLines: { state: true },
   };
 
   static override styles = [
@@ -36,6 +37,8 @@ export class SectionEditor extends LitElement {
   declare section: CustomSection | undefined;
   /** Whether Home Assistant's entity picker is there; unknown while it loads. */
   declare hasForm: boolean | undefined;
+  /** What was typed, line breaks included. */
+  declare entityLines: string | undefined;
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -69,8 +72,9 @@ export class SectionEditor extends LitElement {
       return html`<fh-cards-editor
         .hass=${hass}
         .cards=${section.cards}
-        @fh-cards-changed=${(event: CustomEvent<{ cards: LovelaceCardConfig[] }>) =>
-          this.change({ ...section, cards: event.detail.cards })}
+        @fh-cards-changed=${(
+          event: CustomEvent<{ cards: LovelaceCardConfig[]; isValid: boolean }>,
+        ) => this.change({ ...section, cards: event.detail.cards }, event.detail.isValid)}
       ></fh-cards-editor>`;
     if (this.hasForm === undefined) return html`<p class="note">${t(hass, "loading")}</p>`;
     const entities = section.entities.map(entityIdOf);
@@ -88,15 +92,16 @@ export class SectionEditor extends LitElement {
     return html`<label>
       ${t(hass, "entities_by_line")}
       <textarea
-        .value=${entities.join("\n")}
-        @change=${(event: Event) =>
-          this.change({
-            ...section,
-            entities: (event.target as HTMLTextAreaElement).value.split(/\s+/).filter(Boolean),
-          })}
+        .value=${this.entityLines ?? entities.join("\n")}
+        @input=${(event: Event) => {
+          this.entityLines = (event.target as HTMLTextAreaElement).value;
+          this.change({ ...section, entities: this.entityLines.split(/\s+/).filter(Boolean) });
+        }}
       ></textarea>
     </label>`;
   }
+
+  private isValid = true;
 
   private changeTitle(title: string): void {
     const next = { ...this.section! };
@@ -105,8 +110,9 @@ export class SectionEditor extends LitElement {
     this.change(next);
   }
 
-  private change(section: CustomSection): void {
+  private change(section: CustomSection, isValid = this.isValid): void {
+    this.isValid = isValid;
     this.section = section;
-    this.dispatchEvent(new CustomEvent("fh-section-changed", { detail: { section } }));
+    this.dispatchEvent(new CustomEvent("fh-section-changed", { detail: { section, isValid } }));
   }
 }

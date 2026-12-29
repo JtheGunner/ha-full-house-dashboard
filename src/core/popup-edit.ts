@@ -16,6 +16,8 @@ export interface DraftItem {
   key: number;
   section: PopupSection;
   isVisible: boolean;
+  /** Its code is being typed and not valid yet; `section` is the last valid content. */
+  isInvalid?: boolean;
 }
 
 /** What the popup shows for this scope right now. */

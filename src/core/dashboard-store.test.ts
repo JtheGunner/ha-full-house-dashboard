@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../test/fixture";
-import { savePopups } from "./dashboard-store";
+import { currentUrlPath, savePopups } from "./dashboard-store";
+import type { PopupsConfig } from "./config";
 import type { HomeAssistant } from "./types";
 
 type Message = { type: string; [key: string]: unknown };
@@ -20,6 +21,11 @@ function connected(answer: (message: Message) => unknown): {
 
 afterEach(() => window.history.replaceState(null, "", "/"));
 
+const save = (
+  hass: HomeAssistant,
+  change: (popups: PopupsConfig | undefined) => PopupsConfig | undefined,
+) => savePopups(hass, currentUrlPath(), change);
+
 describe("savePopups", () => {
   it("changes only the popups of what is saved now", async () => {
     window.history.replaceState(null, "", "/my-home/room-living");
@@ -30,7 +36,7 @@ describe("savePopups", () => {
     const { hass, sent } = connected(({ type }) => (type === "lovelace/config" ? saved : null));
     const popups = { entities: { "light.a": { title: "A" } } };
     const strategy = { type: "custom:full-house", hide: ["light.x"], popups };
-    expect(await savePopups(hass, () => popups)).toEqual(strategy);
+    expect(await save(hass, () => popups)).toEqual(strategy);
     expect(sent).toEqual([
       { type: "lovelace/config", url_path: "my-home" },
       { type: "lovelace/config/save", url_path: "my-home", config: { title: "Kept", strategy } },
@@ -41,13 +47,26 @@ describe("savePopups", () => {
     window.history.replaceState(null, "", "/lovelace/home");
     const saved = { strategy: { type: "custom:full-house", popups: { domains: {} } } };
     const { hass, sent } = connected(() => saved);
-    expect(await savePopups(hass, () => undefined)).toEqual({ type: "custom:full-house" });
+    expect(await save(hass, () => undefined)).toEqual({ type: "custom:full-house" });
     expect(sent[1]!.url_path).toBeNull();
   });
 
   it("never overwrites a dashboard of another kind", async () => {
     const { hass, sent } = connected(() => ({ views: [] }));
-    await expect(savePopups(hass, () => undefined)).rejects.toMatchObject({ reason: "other" });
+    await expect(save(hass, () => undefined)).rejects.toMatchObject({
+      message: expect.stringMatching(/no longer a Full House dashboard/),
+    });
+    expect(sent).toHaveLength(1);
+  });
+
+  it("never saves what would break the dashboard", async () => {
+    const { hass, sent } = connected(() => ({ strategy: { type: "custom:full-house" } }));
+    const popups: PopupsConfig = {
+      entities: { "light.a": { sections: [{ type: "entities", entities: ["Kitchen"] }] } },
+    };
+    await expect(save(hass, () => popups)).rejects.toMatchObject({
+      message: expect.stringMatching(/needs a list of entities/),
+    });
     expect(sent).toHaveLength(1);
   });
 
@@ -57,10 +76,10 @@ describe("savePopups", () => {
         if (type === "lovelace/config") return { strategy: { type: "custom:full-house" } };
         throw { code: "error", message };
       }).hass;
-    await expect(savePopups(failing("Not supported"), () => undefined)).rejects.toMatchObject({
+    await expect(save(failing("Not supported"), () => undefined)).rejects.toMatchObject({
       reason: "yaml",
     });
-    await expect(savePopups(failing("Unauthorized"), () => undefined)).rejects.toMatchObject({
+    await expect(save(failing("Unauthorized"), () => undefined)).rejects.toMatchObject({
       reason: "other",
       message: "Unauthorized",
     });

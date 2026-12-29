@@ -240,6 +240,31 @@ describe("editing the popup", () => {
     expect(headings(popup)).toEqual([]);
   });
 
+  it("keeps unsaved changes when a card opens another page", async () => {
+    const popup = await open(admin(), { entityId: "light.group" });
+    const editor = await edit(popup);
+    editor.isDirty = true;
+    window.history.pushState(null, "", "/elsewhere");
+    window.dispatchEvent(new CustomEvent("location-changed"));
+    expect(popup.isConnected).toBe(true);
+    expect(editor.isAsking).toBe(true);
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("goes one level up when the system asks the dialog to close", async () => {
+    const popup = await open(admin(), { entityId: "light.group" });
+    await edit(popup);
+    const cancel = async (): Promise<boolean> => {
+      const event = new Event("cancel", { cancelable: true });
+      find(popup, "dialog").dispatchEvent(event);
+      await popup.updateComplete;
+      return event.defaultPrevented;
+    };
+    expect(await cancel()).toBe(true);
+    expect(findAll(popup, "fh-popup-editor")).toHaveLength(0);
+    expect(await cancel()).toBe(false);
+  });
+
   it("asks before changes get lost", async () => {
     const popup = await open(admin(), { entityId: "light.group" });
     const editor = await edit(popup);

@@ -18,6 +18,8 @@ export class CardsEditor extends LitElement {
     cards: { attribute: false },
     elements: { state: true },
     selected: { state: true },
+    revision: { state: true },
+    isInvalid: { state: true },
   };
 
   static override styles = [
@@ -39,11 +41,19 @@ export class CardsEditor extends LitElement {
   declare elements: EditorElements | undefined;
   /** The card being changed; as long as the list, a new one is being chosen. */
   declare selected: number;
+  /** Counts the changes of the selection; every one needs a fresh YAML field. */
+  declare revision: number;
+  /** The code on screen is not valid; it would be lost with another selection. */
+  declare isInvalid: boolean;
+
+  private isCodeInvalid = false;
 
   constructor() {
     super();
     this.cards = [];
     this.selected = 0;
+    this.revision = 0;
+    this.isInvalid = false;
   }
 
   override connectedCallback(): void {
@@ -60,8 +70,8 @@ export class CardsEditor extends LitElement {
     ${card ? this.editor(hass, elements, card) : this.picker(hass, elements)}
     ${
       card
-        ? html`<fh-embedded-card .hass=${hass} .config=${card}></fh-embedded-card>
-            <button @click=${() => (this.selected = this.cards.length)}>
+        ? html`<fh-embedded-card inert .hass=${hass} .config=${card}></fh-embedded-card>
+            <button ?disabled=${this.isInvalid} @click=${() => this.select(this.cards.length)}>
               <ha-icon icon="mdi:plus"></ha-icon>${t(hass, "add_another_card")}
             </button>`
         : nothing
@@ -79,7 +89,8 @@ export class CardsEditor extends LitElement {
                   class="icon"
                   aria-label="${t(hass, "edit")}: ${card.type}"
                   aria-pressed=${index === this.selected}
-                  @click=${() => (this.selected = index)}
+                  ?disabled=${this.isInvalid}
+                  @click=${() => this.select(index)}
                 >
                   <ha-icon icon="mdi:pencil"></ha-icon>
                 </button>`
@@ -120,10 +131,12 @@ export class CardsEditor extends LitElement {
         .hass=${hass}
         .lovelace=${LOVELACE}
         .value=${card}
+        @value-changed=${this.codeListener}
         @config-changed=${(event: CardEvent) => {
           event.stopPropagation();
           const { config, error } = event.detail;
           if (config && !error) change(config);
+          else this.reportInvalid();
         }}
       ></hui-card-element-editor>
       <button @click=${this.toggleMode}>${t(hass, "toggle_code")}</button>`;
@@ -136,9 +149,9 @@ export class CardsEditor extends LitElement {
     change: (card: LovelaceCardConfig) => void,
   ): TemplateResult {
     if (!elements.yaml) return html`<p class="note">${t(hass, "no_card_editor")}</p>`;
-    // The field reads its value only once, so every card gets a field of its own.
+    // The field reads its value only once, so every selection gets a new one.
     return html`${keyed(
-      this.selected,
+      this.revision,
       html`<ha-yaml-editor
         .hass=${hass}
         .defaultValue=${card}
@@ -146,12 +159,30 @@ export class CardsEditor extends LitElement {
           event.stopPropagation();
           const { value, isValid } = event.detail;
           if (isValid && isCard(value)) change(value);
+          else this.reportInvalid();
         }}
       ></ha-yaml-editor>`,
     )}`;
   }
 
+  /**
+   * Home Assistant's editor keeps quiet about code it cannot read; only the code field inside it
+   * tells. It stops the event there, so this listens on the way down.
+   */
+  private readonly codeListener = {
+    capture: true,
+    handleEvent: (event: CustomEvent<{ isValid?: boolean }>): void => {
+      const { isValid } = event.detail;
+      if (isValid === undefined) return;
+      this.isCodeInvalid = !isValid;
+      if (!isValid) this.reportInvalid();
+      else if (this.isInvalid) this.changeCards(this.cards);
+    },
+  };
+
   private toggleMode(): void {
+    this.isCodeInvalid = false;
+    if (this.isInvalid) this.changeCards(this.cards);
     this.renderRoot
       .querySelector<HTMLElement & { toggleMode?: () => void }>("hui-card-element-editor")
       ?.toggleMode?.();
@@ -163,13 +194,34 @@ export class CardsEditor extends LitElement {
   }
 
   private removeCard(index: number): void {
-    this.selected = 0;
+    this.select(0);
     this.changeCards(this.cards.filter((_, other) => other !== index));
   }
 
   private changeCards(cards: LovelaceCardConfig[]): void {
     this.cards = cards;
-    this.dispatchEvent(new CustomEvent("fh-cards-changed", { detail: { cards } }));
+    // The editor may report the last valid state late, after the code has become invalid.
+    this.isInvalid = this.isCodeInvalid;
+    this.report();
+  }
+
+  private reportInvalid(): void {
+    this.isInvalid = true;
+    this.report();
+  }
+
+  private select(index: number): void {
+    this.selected = index;
+    this.isCodeInvalid = false;
+    this.revision += 1;
+  }
+
+  private report(): void {
+    this.dispatchEvent(
+      new CustomEvent("fh-cards-changed", {
+        detail: { cards: this.cards, isValid: !this.isInvalid },
+      }),
+    );
   }
 }
 

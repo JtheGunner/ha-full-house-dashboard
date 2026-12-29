@@ -207,6 +207,42 @@ describe("fh-popup-editor", () => {
     expect(element.isDirty).toBe(true);
   });
 
+  it("does not save or close a section with invalid code", async () => {
+    const { element, saved } = await editor();
+    await press(element, 'button[data-type="cards"]');
+    const section: CustomSection = { type: "cards", cards: [{ type: "gauge" }] };
+    const report = async (isValid: boolean): Promise<void> => {
+      find(element, "fh-section-editor").dispatchEvent(
+        new CustomEvent("fh-section-changed", { detail: { section, isValid } }),
+      );
+      await element.updateComplete;
+    };
+    await report(false);
+    expect(element.isDirty).toBe(true);
+    await save(element);
+    expect(textOf(find(element, ".problem"))).toMatch(/code/);
+    await press(element, 'button[aria-label="Edit: Card · gauge"]');
+    await press(element, 'button[data-type="text"]');
+    expect(findAll(element, "fh-section-editor")).toHaveLength(1);
+    expect(rows(element)).toHaveLength(4);
+    expect(saved).toEqual([]);
+    await report(true);
+    await save(element);
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
+  });
+
+  it("saves to the dashboard it was opened on", async () => {
+    window.history.replaceState(null, "", "/first/room");
+    const { element, saved } = await editor();
+    const callWS = vi.spyOn(element.hass!, "callWS");
+    await press(element, labelled("Hide: History"));
+    window.history.replaceState(null, "", "/second/room");
+    await save(element);
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
+    expect(callWS.mock.calls.map(([message]) => message.url_path)).toEqual(["first", "first"]);
+    window.history.replaceState(null, "", "/");
+  });
+
   it("keeps the changes when saving fails", async () => {
     const { element } = await editor(undefined, () => {
       throw { message: "Unauthorized" };
@@ -255,8 +291,10 @@ describe("fh-section-editor", () => {
     const { element, changes } = await edit({ type: "entities", entities: [{ entity: "a.b" }] });
     await vi.waitFor(() => find(element, "textarea"));
     expect(find<HTMLTextAreaElement>(element, "textarea").value).toBe("a.b");
-    type(element, "textarea", "light.a\n light.b\n", "change");
+    type(element, "textarea", "light.a\n light.b\n");
     expect(changes).toEqual([{ type: "entities", entities: ["light.a", "light.b"] }]);
+    await element.updateComplete;
+    expect(find<HTMLTextAreaElement>(element, "textarea").value).toBe("light.a\n light.b\n");
   });
 });
 
@@ -295,6 +333,34 @@ describe("fh-cards-editor", () => {
     await element.updateComplete;
     expect(changes).toEqual([[{ type: "a" }, { type: "c" }]]);
     expect(find(element, "ha-yaml-editor")).toBe(second);
+    find(element, labelled("Edit: a")).click();
+    await element.updateComplete;
+    const third = find(element, "ha-yaml-editor");
+    find(element, labelled("Remove: a")).click();
+    await element.updateComplete;
+    expect(find(element, "ha-yaml-editor")).not.toBe(third);
+  });
+
+  it("reports invalid code and keeps it in view", async () => {
+    const { element } = await cards([{ type: "a" }, { type: "b" }]);
+    await vi.waitFor(() => expect(element.elements).toBeDefined());
+    element.elements = { picker: false, cardEditor: false, form: false, yaml: true };
+    await element.updateComplete;
+    const reports: boolean[] = [];
+    element.addEventListener("fh-cards-changed", (event) =>
+      reports.push((event as CustomEvent).detail.isValid),
+    );
+    const field = find(element, "ha-yaml-editor");
+    const type = async (detail: object): Promise<void> => {
+      field.dispatchEvent(new CustomEvent("value-changed", { detail }));
+      await element.updateComplete;
+    };
+    await type({ value: undefined, isValid: false });
+    expect(find<HTMLButtonElement>(element, labelled("Edit: b")).disabled).toBe(true);
+    await type({ value: { type: "a", x: 1 }, isValid: true });
+    expect(find<HTMLButtonElement>(element, labelled("Edit: b")).disabled).toBe(false);
+    expect(reports).toEqual([false, true]);
+    expect(find(element, "fh-embedded-card").inert).toBe(true);
   });
 
   describe("with Home Assistant's elements", () => {
@@ -307,6 +373,32 @@ describe("fh-cards-editor", () => {
     });
     afterEach(() => delete window.loadCardHelpers);
 
+    it("notices invalid code, which only the code field inside the editor reports", async () => {
+      const { element } = await cards([{ type: "gauge" }]);
+      await vi.waitFor(() => find(element, "hui-card-element-editor"));
+      const reports: boolean[] = [];
+      element.addEventListener("fh-cards-changed", (event) =>
+        reports.push((event as CustomEvent).detail.isValid),
+      );
+      const field = document.createElement("div");
+      field.addEventListener("value-changed", (event) => event.stopPropagation());
+      find(element, "hui-card-element-editor").append(field);
+      for (const detail of [
+        { value: "x" },
+        { isValid: false },
+        { isValid: true },
+        { isValid: true },
+      ])
+        field.dispatchEvent(new CustomEvent("value-changed", { detail, bubbles: true }));
+      expect(reports).toEqual([false, true]);
+
+      const say = (name: string, detail: object): boolean =>
+        field.dispatchEvent(new CustomEvent(name, { detail, bubbles: true }));
+      say("value-changed", { isValid: false });
+      say("config-changed", { config: { type: "gauge", min: 1 }, error: "" });
+      expect(reports.slice(2)).toEqual([false, false]);
+    });
+
     it("picks, changes, adds and removes cards", async () => {
       const { element, changes } = await cards([]);
       const send = async (tag: string, detail: object): Promise<void> => {
@@ -317,12 +409,15 @@ describe("fh-cards-editor", () => {
       await send("hui-card-picker", { config: { type: "gauge" } });
       await send("hui-card-element-editor", { config: { type: "gauge", min: 1 } });
       await send("hui-card-element-editor", { config: { type: "broken" }, error: "no" });
+      await send("hui-card-element-editor", { config: { type: "gauge", min: 1 } });
       findAll(element, "button").at(-1)!.click();
       await element.updateComplete;
       await send("hui-card-picker", { config: { type: "markdown" } });
       find(element, labelled("Remove: gauge")).click();
       expect(changes).toEqual([
         [{ type: "gauge" }],
+        [{ type: "gauge", min: 1 }],
+        [{ type: "gauge", min: 1 }],
         [{ type: "gauge", min: 1 }],
         [{ type: "gauge", min: 1 }, { type: "markdown" }],
         [{ type: "markdown" }],

@@ -101,6 +101,10 @@ export const en = {
   no_card_editor: "Home Assistant's card editor is not available here.",
   section_empty: "This section is still empty. Fill it in or remove it.",
   save_failed: "Not saved",
+  no_connection: "Home Assistant cannot be reached.",
+  not_our_dashboard:
+    "This page is no longer a Full House dashboard. It may have been changed to manual editing.",
+  code_invalid: "The code of this card is not valid yet. Correct it or remove the card.",
   yaml_dashboard:
     "This dashboard is kept in a YAML file, which Home Assistant cannot change. Replace the popups in your file with this:",
   strategy_description: "Builds itself from your rooms and devices.",

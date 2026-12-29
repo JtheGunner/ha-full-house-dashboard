@@ -58,7 +58,8 @@ Home Assistant calls `generate(config, hass)` and shows the dashboard configurat
 - Show, hide and sort sections, by dragging or with the arrow keys
 - Add text, entities or any card, each with an optional heading
 - Scope: this device only, or all devices of its kind. A change for the kind also replaces the own content of the device it is made on; other devices with own content keep it, and the editor says how many there are
-- Leaving with unsaved changes asks first, also with "Cancel"
+- Leaving with unsaved changes asks first, also with "Cancel" and when the page behind changes
+- Card code that is not valid blocks saving. The preview of a card cannot be operated
 - Reset to the default. Title and icon from the configuration stay, because the editor does not show them
 
 How saving works (`src/core/dashboard-store.ts`):
@@ -66,12 +67,13 @@ How saving works (`src/core/dashboard-store.ts`):
 - It reads the saved dashboard (`lovelace/config`), changes only `popups` and writes it back (`lovelace/config/save`). Home Assistant then rebuilds the dashboard without reloading the page. The open popup gets the new configuration directly.
 - Only what differs from the automatic content is saved.
 - Home Assistant cannot save a dashboard in YAML mode. The editor then shows the finished `popups:` block to copy.
-- A dashboard that is not of this strategy is never overwritten.
+- A dashboard that is not of this strategy is never overwritten, and a configuration that would not pass validation is never saved.
 
 Home Assistant's own card editor **can be embedded**. Tried with 2026.12.2 inside the popup, on desktop and phone, in light and dark:
 
 - `hui-card-element-editor` shows the visual editor of a card, switches to YAML and reports every change as `config-changed`. A card without a visual editor gets the YAML field on its own.
 - `hui-card-picker` offers the card selection and returns the start configuration of the chosen card.
+- Invalid code causes no `config-changed`. Only the `value-changed` of the code field inside tells (`isValid: false`), and a late `config-changed` with the last valid state may follow.
 - Entity pickers and Home Assistant's dialogs open above the popup, and the popup stays open.
 - Both elements load on demand only. They are available after creating a `vertical-stack` card through `window.loadCardHelpers()` and calling `getConfigElement()` of its class.
 - They need `hass`, a `lovelace` object (`{ config: { views: [] }, editMode: true }` was enough) and the configuration as `value`.
@@ -202,7 +204,7 @@ To decide by the maintainer:
 Not checked yet:
 
 - [ ] A screen reader; keyboard operation, focus and labels are checked
-- [ ] Safari and the Home Assistant apps; so far only Chromium
+- [ ] Safari and the Home Assistant apps; so far only Chromium. On Android also the back gesture, which reaches an open dialog as `cancel`
 - [ ] A real home, for selection and speed. With an invented one of 8000 entities, building the rooms takes about 20 ms once and less than 1 ms per state change
 - [ ] Editors of community cards inside the popup editor
 

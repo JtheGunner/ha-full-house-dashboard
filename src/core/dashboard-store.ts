@@ -1,4 +1,5 @@
-import type { FullHouseConfig, PopupsConfig } from "./config";
+import { validateConfig, type FullHouseConfig, type PopupsConfig } from "./config";
+import { t } from "./i18n";
 import type { HomeAssistant } from "./types";
 
 const STRATEGY_TYPE = "custom:full-house";
@@ -14,7 +15,7 @@ export class SaveError extends Error {
 }
 
 /** The dashboard of the current page; Home Assistant's default one has no path of its own. */
-function currentUrlPath(): string | null {
+export function currentUrlPath(): string | null {
   const path = window.location.pathname.split("/")[1] ?? "";
   return path === "" || path === "lovelace" ? null : path;
 }
@@ -34,21 +35,23 @@ function toSaveError(error: unknown): SaveError {
  */
 export async function savePopups(
   hass: HomeAssistant,
+  url_path: string | null,
   change: (popups: PopupsConfig | undefined) => PopupsConfig | undefined,
 ): Promise<FullHouseConfig> {
-  const url_path = currentUrlPath();
   try {
-    if (!hass.callWS) throw new Error("no connection");
+    if (!hass.callWS) throw new SaveError("other", t(hass, "no_connection"));
     const saved = await hass.callWS<{ strategy?: FullHouseConfig }>({
       type: "lovelace/config",
       url_path,
     });
     if (saved.strategy?.type !== STRATEGY_TYPE)
-      throw new SaveError("other", `${url_path ?? "lovelace"}: ${STRATEGY_TYPE}?`);
+      throw new SaveError("other", t(hass, "not_our_dashboard"));
     const strategy: FullHouseConfig = { ...saved.strategy };
     const popups = change(strategy.popups);
     if (popups) strategy.popups = popups;
     else delete strategy.popups;
+    // A configuration that fails here would replace the whole dashboard with an error.
+    validateConfig(strategy, hass);
     await hass.callWS({
       type: "lovelace/config/save",
       url_path,

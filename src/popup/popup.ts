@@ -218,7 +218,9 @@ export class FullHousePopup extends LitElement {
 
   /** A card inside the popup has opened another page. */
   private readonly onNavigate = (): void => {
-    if (window.location.pathname !== this.path) this.close();
+    if (window.location.pathname === this.path) return;
+    if (this.canLeaveEditor()) this.close();
+    else this.backButton.mark();
   };
 
   /** One level up: out of the editor, to the popup before, or out of the popup. */
@@ -229,6 +231,14 @@ export class FullHousePopup extends LitElement {
       else this.stack = this.stack.slice(0, -1);
       this.backButton.mark();
     } else this.close();
+  }
+
+  /** Escape, and on Android the back gesture, which reaches an open dialog this way. */
+  private onCancel(event: Event): void {
+    if (event.target !== event.currentTarget) return;
+    if (!this.isEditing && this.stack.length === 1) return;
+    event.preventDefault();
+    this.goBack();
   }
 
   private requestClose(): void {
@@ -258,9 +268,7 @@ export class FullHousePopup extends LitElement {
     return html`<dialog
       aria-labelledby="title"
       @close=${this.onClose}
-      @cancel=${(event: Event) => {
-        if (event.target === event.currentTarget && !this.canLeaveEditor()) event.preventDefault();
-      }}
+      @cancel=${this.onCancel}
       @click=${(event: Event) => {
         // While editing, a drag may end beside the popup.
         if (event.target === event.currentTarget && !this.isEditing) this.close();
