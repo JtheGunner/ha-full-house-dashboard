@@ -1,0 +1,178 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fixtureHass } from "../../test/fixture";
+import {
+  forgetDashboards,
+  onDashboardAnswer,
+  shownDashboard,
+  type ShownDashboard,
+} from "./shown-dashboard";
+import type { HomeAssistant } from "./types";
+
+type Message = { type: string; [key: string]: unknown };
+
+function connected(answer: (message: Message) => unknown): {
+  hass: HomeAssistant;
+  sent: Message[];
+  update: (url_path: string | null) => void;
+  subscribed: () => number;
+} {
+  const sent: Message[] = [];
+  const callbacks: ((event: { data: { url_path: string | null } }) => void)[] = [];
+  const hass = fixtureHass({}, []);
+  hass.callWS = (async (message: Message) => {
+    sent.push(message);
+    return answer(message);
+  }) as HomeAssistant["callWS"];
+  hass.connection = {
+    subscribeEvents: (async (callback: (typeof callbacks)[number], type: string) => {
+      if (type === "lovelace_updated") callbacks.push(callback);
+      return () => undefined;
+    }) as NonNullable<HomeAssistant["connection"]>["subscribeEvents"],
+  };
+  return {
+    hass,
+    sent,
+    update: (url_path) => callbacks.forEach((callback) => callback({ data: { url_path } })),
+    subscribed: () => callbacks.length,
+  };
+}
+
+const settle = (): Promise<unknown> => new Promise((resolve) => setTimeout(resolve));
+
+async function answered(saved: unknown): Promise<ShownDashboard> {
+  const { hass } = connected(() => saved);
+  expect(shownDashboard(hass, "home")).toBe("pending");
+  await settle();
+  return shownDashboard(hass, "home") as ShownDashboard;
+}
+
+const card = (style: string): object => ({
+  type: "custom:fh-room-card",
+  dashboard: { type: "custom:full-house", style },
+});
+
+afterEach(() => {
+  forgetDashboards();
+  vi.useRealTimers();
+  window.history.replaceState(null, "", "/");
+});
+
+describe("shownDashboard", () => {
+  it("takes the strategy of a dashboard of ours, where popups can be saved", async () => {
+    const shown = await answered({ strategy: { type: "custom:full-house", style: "sky" } });
+    expect(shown.config?.style).toBe("sky");
+    expect(shown.canSavePopups).toBe(true);
+    expect(shown.hasRoomPage("living")).toBe(true);
+  });
+
+  it("takes the configuration of a card after Home Assistant took over", async () => {
+    const shown = await answered({
+      views: [{ path: "home", sections: [{ cards: [card("rooms")] }] }, { path: "room-living" }],
+    });
+    expect(shown.config?.style).toBe("rooms");
+    expect(shown.canSavePopups).toBe(false);
+    expect(shown.hasRoomPage("living")).toBe(true);
+    expect(shown.hasRoomPage("bath")).toBe(false);
+  });
+
+  it.each([
+    ["a stack inside a stack", { cards: [{ cards: [{ cards: [card("sky")] }] }] }],
+    ["the sidebar", { sidebar: { sections: [{ cards: [card("sky")] }] } }],
+  ])("finds the configuration in %s", async (_, view) => {
+    expect((await answered({ views: [view] })).config?.style).toBe("sky");
+  });
+
+  it.each([
+    ["foreign", { views: [{ cards: [{ type: "tile", dashboard: "lovelace" }] }] }],
+    ["of another strategy", { strategy: { type: "custom:mushroom-strategy" } }],
+  ])("finds nothing on a dashboard that is %s", async (_, saved) => {
+    const shown = await answered(saved);
+    expect(shown.config).toBeUndefined();
+    expect(shown.canSavePopups).toBe(false);
+    expect(shown.hasRoomPage("living")).toBe(false);
+  });
+
+  it("asks for the dashboard of the current page", () => {
+    window.history.replaceState(null, "", "/my-home/room-living");
+    const { hass, sent } = connected(() => ({}));
+    shownDashboard(hass);
+    expect(sent).toEqual([{ type: "lovelace/config", url_path: "my-home" }]);
+  });
+
+  it("asks once per path, keeps the configuration and tells listeners once", async () => {
+    const { hass, sent, subscribed } = connected(() => ({
+      strategy: { type: "custom:full-house" },
+    }));
+    const listener = vi.fn();
+    const stop = onDashboardAnswer(listener);
+    shownDashboard(hass, "home");
+    shownDashboard(hass, "home");
+    await settle();
+    const first = shownDashboard(hass, "home") as ShownDashboard;
+    expect((shownDashboard(hass, "home") as ShownDashboard).config).toBe(first.config);
+    expect(sent).toHaveLength(1);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(subscribed()).toBe(1);
+    stop();
+    shownDashboard(hass, "other");
+    await settle();
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks again after the dashboard changed and keeps the old answer meanwhile", async () => {
+    let style = "sky";
+    const { hass, sent, update } = connected(() => ({
+      strategy: { type: "custom:full-house", style },
+    }));
+    const styleNow = (): unknown => (shownDashboard(hass, null) as ShownDashboard).config?.style;
+    shownDashboard(hass, null);
+    await settle();
+    update("elsewhere");
+    expect(styleNow()).toBe("sky");
+    expect(sent).toHaveLength(1);
+    style = "rooms";
+    update(null);
+    expect(styleNow()).toBe("sky");
+    expect(sent).toHaveLength(2);
+    await settle();
+    expect(styleNow()).toBe("rooms");
+  });
+
+  it("does not know after a failure, and asks again only after a while", async () => {
+    vi.useFakeTimers();
+    let isDown = true;
+    const { hass, sent } = connected(() => {
+      if (isDown) throw new Error("down");
+      return { strategy: { type: "custom:full-house" } };
+    });
+    const listener = vi.fn(() => void shownDashboard(hass, "home"));
+    const stop = onDashboardAnswer(listener);
+    shownDashboard(hass, "home");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(shownDashboard(hass, "home")).toBe("unknown");
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(sent).toHaveLength(1);
+    isDown = false;
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(shownDashboard(hass, "home")).toBe("unknown");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(shownDashboard(hass, "home")).toMatchObject({ canSavePopups: true });
+    expect(sent).toHaveLength(2);
+    stop();
+  });
+
+  it("does not know when no answer comes", async () => {
+    vi.useFakeTimers();
+    const hass = fixtureHass({}, []);
+    hass.callWS = () => new Promise(() => undefined);
+    shownDashboard(hass, "home");
+    await vi.advanceTimersByTimeAsync(14_999);
+    expect(shownDashboard(hass, "home")).toBe("pending");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(shownDashboard(hass, "home")).toBe("unknown");
+  });
+
+  it("does not know at once without a connection", () => {
+    expect(shownDashboard(fixtureHass({}, []), "home")).toBe("unknown");
+  });
+});

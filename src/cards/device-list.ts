@@ -14,7 +14,7 @@ export const deviceListStyles = css`
 
 export function deviceList(
   hass: HomeAssistant,
-  dashboard: FullHouseConfig,
+  dashboard: FullHouseConfig | undefined,
   entities: string[],
   fullName = false,
 ): TemplateResult {

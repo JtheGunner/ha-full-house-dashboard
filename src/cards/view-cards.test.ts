@@ -2,10 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import type { Room } from "../core/home-model";
+import { forgetDashboards } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
 import type { ActiveCard } from "./active-card";
 import { homeOf } from "./base-card";
+import type { DevicesCard } from "./devices-card";
+import type { EntityCard } from "./entity-card";
 import { greetingKey, type HeaderCard } from "./header-card";
+import type { HeadingCard } from "./heading-card";
 import { roomText, tileEntities, type RoomCard } from "./room-card";
 
 const ENTITIES: FixtureEntity[] = [
@@ -40,6 +44,7 @@ afterEach(() => {
   document.querySelector("fh-popup")?.remove();
   document.body.replaceChildren();
   vi.useRealTimers();
+  forgetDashboards();
 });
 
 describe("greetingKey", () => {
@@ -501,5 +506,100 @@ describe("homeOf", () => {
     const first = homeOf(hass, config);
     expect(homeOf(withState(hass, "light.lamp", "off"), config)).toBe(first);
     expect(homeOf({ ...hass, entities: { ...hass.entities } }, config)).not.toBe(first);
+  });
+});
+
+describe("a card added by hand", () => {
+  const SKY = { strategy: { type: "custom:full-house", style: "sky" } };
+  const FOREIGN = { views: [] };
+
+  /** A home whose dashboard is read only when the test says so. */
+  function waiting(saved: unknown): { hass: HomeAssistant; answer: () => Promise<void> } {
+    let release = (): void => undefined;
+    const request = new Promise((resolve) => (release = () => resolve(saved)));
+    const hass = { ...home(), callWS: (() => request) as HomeAssistant["callWS"] };
+    const answer = async (): Promise<void> => {
+      release();
+      await new Promise((resolve) => setTimeout(resolve));
+    };
+    return { hass, answer };
+  }
+
+  beforeEach(() => {
+    document.documentElement.dataset.fhStyle = "sky";
+  });
+
+  const heading = (hass: HomeAssistant): Promise<HeadingCard> =>
+    mount<HeadingCard>("fh-heading-card", { hass, config: { type: "", heading: "Lights" } });
+
+  it("takes the style of the dashboard and leaves the page alone until it knows it", async () => {
+    const { hass, answer } = waiting(SKY);
+    const card = await heading(hass);
+    card.hass = { ...hass };
+    await card.updateComplete;
+    expect(document.documentElement.dataset.fhStyle).toBe("sky");
+    await answer();
+    await card.updateComplete;
+    expect(document.documentElement.dataset.fhStyle).toBe("sky");
+    expect(card.look).toBe("sky");
+  });
+
+  it("uses the defaults on a dashboard of another kind", async () => {
+    const { hass, answer } = waiting(FOREIGN);
+    const card = await heading(hass);
+    await answer();
+    await card.updateComplete;
+    expect(document.documentElement.dataset.fhStyle).toBe("lamplight");
+  });
+
+  it("learns the answer that came while it was away", async () => {
+    const { hass, answer } = waiting(SKY);
+    const card = await heading(hass);
+    card.remove();
+    await answer();
+    document.body.append(card);
+    await card.updateComplete;
+    expect(card.look).toBe("sky");
+  });
+
+  it("does not let the cards inside it change the style of the page early", async () => {
+    const { hass, answer } = waiting(SKY);
+    const element = await mount<DevicesCard>("fh-devices-card", {
+      hass,
+      config: { type: "", entities: ["light.lamp"] },
+    });
+    const inner = find<EntityCard>(element, "fh-entity-card");
+    await inner.updateComplete;
+    expect(document.documentElement.dataset.fhStyle).toBe("sky");
+    await answer();
+    await inner.updateComplete;
+    expect(inner.look).toBe("sky");
+  });
+
+  it.each([
+    ["leaves the bar of a foreign dashboard alone", FOREIGN, {}, "", ""],
+    ["adapts the bar of a dashboard of ours", SKY, {}, "", "var(--fh-header)"],
+    [
+      "adapts the bar at once with its own configuration",
+      FOREIGN,
+      { dashboard: { type: "custom:full-house" } },
+      "var(--fh-header)",
+      "var(--fh-header)",
+    ],
+  ])("%s", async (_, saved, extra, before, after) => {
+    const page = document.body.appendChild(document.createElement("hui-root"));
+    const root = page.attachShadow({ mode: "open" });
+    const color = (): string => page.style.getPropertyValue("--app-header-background-color");
+    const { hass, answer } = waiting(saved);
+    const element = document.createElement("fh-header-card") as HeaderCard;
+    Object.assign(element, { hass, config: { type: "", ...extra } });
+    root.append(element);
+    await element.updateComplete;
+    expect(color()).toBe(before);
+    await answer();
+    await element.updateComplete;
+    expect(color()).toBe(after);
+    element.remove();
+    expect(color()).toBe("");
   });
 });

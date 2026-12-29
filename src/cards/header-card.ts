@@ -120,19 +120,34 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     `,
   ];
 
-  private restoreFrame: () => void = () => undefined;
+  private restoreFrame: (() => void) | undefined;
   private timer: ReturnType<typeof setInterval> | undefined;
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.restoreFrame = adaptFrame(this);
+    this.adaptWhereOurs();
     this.timer = setInterval(() => this.requestUpdate(), 60_000);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     clearInterval(this.timer);
-    this.restoreFrame();
+    this.restoreFrame?.();
+    this.restoreFrame = undefined;
+  }
+
+  protected override updated(): void {
+    this.adaptWhereOurs();
+  }
+
+  /** A dashboard of another kind keeps its own bar; without an answer the defaults apply. */
+  private adaptWhereOurs(): void {
+    if (!this.isConnected || this.restoreFrame) return;
+    if (!this.ownDashboard) {
+      const { answer } = this;
+      if (answer === "pending" || (answer !== "unknown" && !answer.config)) return;
+    }
+    this.restoreFrame = adaptFrame(this);
   }
 
   protected override watched(hass: HomeAssistant): string[] {

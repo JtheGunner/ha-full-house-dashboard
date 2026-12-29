@@ -35,6 +35,6 @@ export class ActiveCard extends FullHouseCard<FullHouseCardConfig> {
     );
     if (active.length === 0)
       return html`<div class="surface empty">${t(hass, "nothing_active")}</div>`;
-    return deviceList(hass, this.dashboard, active, true);
+    return deviceList(hass, this.ownDashboard, active, true);
   }
 }

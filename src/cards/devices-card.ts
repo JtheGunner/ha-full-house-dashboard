@@ -20,6 +20,6 @@ export class DevicesCard extends FullHouseCard<DevicesCardConfig> {
 
   protected override render(): TemplateResult | typeof nothing {
     const { hass, config } = this;
-    return hass && config ? deviceList(hass, this.dashboard, config.entities) : nothing;
+    return hass && config ? deviceList(hass, this.ownDashboard, config.entities) : nothing;
   }
 }
