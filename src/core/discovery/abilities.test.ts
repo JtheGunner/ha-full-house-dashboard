@@ -176,6 +176,31 @@ describe("understand", () => {
       });
     });
 
+    it("does not take its state for its program", () => {
+      const state = enumOf("sensor.state", "program", "running", "finished");
+      const [machine] = examine([state, remaining]).found;
+      expect(machine!.program).toEqual({ state: "sensor.state", remaining: "sensor.left" });
+      expect(machine!.entities).toEqual(["sensor.state", "sensor.left"]);
+    });
+
+    it.each([
+      ["timestamp", undefined],
+      ["temperature", undefined],
+      ["enum", "sensor.phase"],
+      ["", "sensor.phase"],
+    ])("takes a sensor of the class '%s' for the phase: %s", (deviceClass, phase) => {
+      const sensor = part("sensor.phase", { key: "phase_end", deviceClass });
+      expect(examine([washer, remaining, sensor]).found[0]!.program!.phase).toBe(phase);
+    });
+
+    it("does not take the end of a part for the end of the program", () => {
+      const filter = part("sensor.filter", { key: "filter_end_time", deviceClass: "timestamp" });
+      const end = part("sensor.end", { key: "program_finish_time", deviceClass: "timestamp" });
+      expect(summary([washer, filter])).toEqual([]);
+      expect(questions([washer, filter])).toEqual(["sensor.state: is_program"]);
+      expect(examine([washer, filter, end]).found[0]!.program!.end).toBe("sensor.end");
+    });
+
     it("adds what ha_washdata knows", () => {
       const washdata = (platform: string): FixtureEntity[] => [
         washer,

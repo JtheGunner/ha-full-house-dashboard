@@ -3,7 +3,14 @@ import { DANGER_CLASSES, LEADING_DOMAINS, OPENING_CLASSES } from "../home-model"
 import { vacuumPartResets } from "../vacuum-preset";
 import { appliancePreset } from "./appliance-preset";
 import type { Fact, Inventory, Thing } from "./inventory";
-import { levelMeaning, programState, TIME_UNITS, timeMeaning, type LevelMeaning } from "./words";
+import {
+  levelMeaning,
+  namesWearPart,
+  programState,
+  TIME_UNITS,
+  timeMeaning,
+  type LevelMeaning,
+} from "./words";
 
 /** What something can do for the people in the home. */
 export type AbilityName =
@@ -192,7 +199,7 @@ function programOf(thing: Thing): Findings {
 
   // The class says how the time is given, whatever the key calls it: lg_thinq has a point in time
   // under the key `remain`.
-  const times = sensors.filter(({ key }) => timeMeaning(key));
+  const times = sensors.filter(({ key }) => timeMeaning(key) && !namesWearPart(key));
   const remaining = find(times, isDuration);
   const end = find(times, ({ deviceClass }) => deviceClass === "timestamp");
   const progress = find(
@@ -208,10 +215,14 @@ function programOf(thing: Thing): Findings {
     end,
     progress,
     program: find(
-      facts.filter(({ domain }) => domain === "sensor" || domain === "select"),
+      facts.filter((fact) => fact !== state && ["sensor", "select"].includes(fact.domain)),
       ({ key }) => PROGRAM_KEY.test(key),
     ),
-    phase: find(sensors, ({ key, unit }) => unit === "" && PHASE_KEY.test(key)),
+    phase: find(
+      sensors,
+      ({ key, deviceClass, unit }) =>
+        PHASE_KEY.test(key) && unit === "" && ["", "enum"].includes(deviceClass),
+    ),
     pause: find(buttons, hasWord("pause")),
     resume: find(buttons, hasWord("resume")),
     ...appliancePreset(thing),

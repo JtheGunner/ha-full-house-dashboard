@@ -66,6 +66,9 @@ describe("levelMeaning", () => {
     ["filter_life", "h", "unclear"], // Roborock counts up here
     ["filter_hours_used", "h", "used"],
     ["filter", "%", "unclear"],
+    ["mop_left", "%", "left"],
+    ["roller", "%", "unclear"],
+    ["mop_drying_remaining_time", "min", undefined], // The station is busy, nothing wears out
     ["battery", "%", undefined],
     ["drum_remaining_pages", "p", undefined],
   ])("the key %s in %s says %s", (key, unit, meaning) =>

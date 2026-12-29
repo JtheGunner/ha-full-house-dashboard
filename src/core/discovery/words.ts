@@ -154,7 +154,11 @@ const LEVELS = {
     "blade",
     "bag",
     "strainer",
+    "mop",
+    "roller",
   ],
+  /** What happens to a part, such as `mop_drying_remaining_time`, is no wear. */
+  care: ["drying"],
   left: ["left", "remaining", "remain", "marker"],
   /** Only a percentage of life is what is left; in hours, some count up. */
   leftInPercent: ["life"],
@@ -181,11 +185,13 @@ export function timeMeaning(key: string): TimeMeaning | undefined {
   return hasWord(key, TIMES.end) ? "end" : undefined;
 }
 
+export const namesWearPart = (key: string): boolean => hasWord(key, LEVELS.parts);
+
 /** Undefined when the key names no part that wears out. */
 export function levelMeaning(key: string, unit: string): LevelMeaning | undefined {
   const isPercent = unit === "%";
   if (!isPercent && !TIME_UNITS.includes(unit)) return undefined;
-  if (!hasWord(key, LEVELS.parts)) return undefined;
+  if (!namesWearPart(key) || hasWord(key, LEVELS.care)) return undefined;
   if (hasWord(key, LEVELS.left)) return "left";
   if (hasWord(key, LEVELS.used)) return "used";
   return isPercent && hasWord(key, LEVELS.leftInPercent) ? "left" : "unclear";
