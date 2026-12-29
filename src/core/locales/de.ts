@@ -181,4 +181,10 @@ export const de: Record<LocaleKey, string> = {
   config_cards: "braucht eine Liste von Karten",
   config_entities: "braucht eine Liste von Entitäten wie light.kitchen",
   config_text: "braucht einen Text",
+  config_flag: "muss true oder false sein",
+  config_entity: "braucht eine Entität wie light.kitchen",
+  config_areas: "braucht eine Liste von Bereichs-IDs",
+  config_action: "braucht eine Aktion wie action: toggle",
+  config_buttons: "braucht eine Liste von Einträgen mit einer Entität",
+  config_list_of: "muss eine Liste sein aus:",
 };

@@ -1,0 +1,73 @@
+import { COLOR_PATTERN, isEntityItem, isRecord } from "./config";
+import { t, type LocaleKey } from "./i18n";
+import type { HomeAssistant } from "./types";
+
+export type OptionKind =
+  "text" | "flag" | "entity" | "entities" | "color" | "areas" | "action" | "buttons";
+
+/** A list whose items are all among these. */
+type ListRule = { listOf: readonly string[] };
+
+/** YAML allows a colour as a list, too. */
+export const colorText = (color: string | number[] | undefined): string | undefined =>
+  Array.isArray(color) ? color.join(", ") : color;
+
+const isText = (value: unknown): boolean => typeof value === "string";
+
+const isEntityId = (value: unknown): boolean => isText(value) && isEntityItem(value);
+
+const isListOf = (value: unknown, isItem: (item: unknown) => boolean): boolean =>
+  Array.isArray(value) && value.every(isItem);
+
+const isColor = (value: unknown): boolean => {
+  if (Array.isArray(value) && !value.every((channel) => typeof channel === "number")) return false;
+  const text = colorText(value as string | number[]);
+  return typeof text === "string" && COLOR_PATTERN.test(text);
+};
+
+const isAction = (value: unknown): boolean => isRecord(value) && isText(value.action);
+
+const isButton = (value: unknown): boolean =>
+  isRecord(value) &&
+  isEntityId(value.entity) &&
+  (value.icon === undefined || isText(value.icon)) &&
+  (value.tap_action === undefined || isAction(value.tap_action));
+
+const KINDS: Record<OptionKind, { isValid: (value: unknown) => boolean; reason: LocaleKey }> = {
+  text: { isValid: isText, reason: "config_text" },
+  flag: { isValid: (value) => typeof value === "boolean", reason: "config_flag" },
+  entity: { isValid: isEntityId, reason: "config_entity" },
+  entities: { isValid: (value) => isListOf(value, isEntityItem), reason: "config_entities" },
+  color: { isValid: isColor, reason: "config_color" },
+  areas: { isValid: (value) => isListOf(value, isText), reason: "config_areas" },
+  action: { isValid: isAction, reason: "config_action" },
+  buttons: { isValid: (value) => isListOf(value, isButton), reason: "config_buttons" },
+};
+
+/** Throws "Full House: <option> <reason>" in the language of the page. */
+export function checkOptions(config: object, rules: Record<string, OptionKind | ListRule>): void {
+  // setConfig runs before the card knows the user, so only the page tells the language.
+  const page = { language: document.documentElement.lang };
+  const values = config as Record<string, unknown>;
+  for (const [option, rule] of Object.entries(rules)) {
+    const value = values[option];
+    if (value === undefined || value === null) continue;
+    if (typeof rule === "string") {
+      const { isValid, reason } = KINDS[rule];
+      if (!isValid(value)) throw new Error(`Full House: ${option} ${t(page, reason)}`);
+    } else if (!isListOf(value, (item) => (rule.listOf as readonly unknown[]).includes(item))) {
+      const allowed = rule.listOf.join(", ");
+      throw new Error(`Full House: ${option} ${t(page, "config_list_of")} ${allowed}`);
+    }
+  }
+}
+
+/** The state of an entity, or one of its attributes, as Home Assistant writes it. */
+export function valueText(hass: HomeAssistant, entityId: string, attribute?: string): string {
+  const state = hass.states[entityId];
+  if (!state) return "–";
+  if (!attribute) return hass.formatEntityState?.(state) ?? state.state;
+  const value = state.attributes[attribute];
+  if (value === undefined || value === null) return "–";
+  return hass.formatEntityAttributeValue?.(state, attribute) ?? String(value);
+}

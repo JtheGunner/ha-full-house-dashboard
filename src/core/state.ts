@@ -19,12 +19,15 @@ const INACTIVE = new Set([
   "not_home",
 ]);
 
+/** Their state is the time they were last run, so it says nothing about being on. */
+const STATELESS = new Set(["scene", "button", "input_button"]);
+
 export function isUnavailable(state: HassEntityState | undefined): boolean {
   return !state || state.state === "unavailable";
 }
 
 export function isActive(state: HassEntityState | undefined): boolean {
-  if (!state) return false;
+  if (!state || STATELESS.has(domainOf(state.entity_id))) return false;
   if (domainOf(state.entity_id) === "climate") {
     const action = state.attributes.hvac_action;
     return typeof action === "string"
@@ -45,6 +48,10 @@ const DOMAIN_LOOK: Record<string, { icon: string; kind: KindName }> = {
   fan: { icon: "mdi:fan", kind: "cover" },
   lock: { icon: "mdi:lock-outline", kind: "media" },
   camera: { icon: "mdi:cctv", kind: "media" },
+  scene: { icon: "mdi:palette-outline", kind: "media" },
+  script: { icon: "mdi:script-text-outline", kind: "media" },
+  button: { icon: "mdi:gesture-tap-button", kind: "media" },
+  input_button: { icon: "mdi:gesture-tap-button", kind: "media" },
 };
 
 const CLASS_LOOK: Record<string, { icon: string; kind: KindName }> = {

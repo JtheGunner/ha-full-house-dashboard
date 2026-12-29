@@ -145,3 +145,21 @@ describe("temperatures", () => {
     expect(formatDegrees({ ...fixtureHass({}, []), locale: undefined }, 21.46)).toBe("21.5°");
   });
 });
+
+describe("devices that are only run", () => {
+  it.each(["scene.a", "button.a", "input_button.a"])(
+    "%s never looks switched on, although its state is a time",
+    (id) => {
+      expect(isActive(entity(id, "2026-01-01T12:00:00+00:00"))).toBe(false);
+    },
+  );
+
+  it.each([
+    ["scene.a", "mdi:palette-outline"],
+    ["script.a", "mdi:script-text-outline"],
+    ["button.a", "mdi:gesture-tap-button"],
+    ["input_button.a", "mdi:gesture-tap-button"],
+  ])("%s has the icon %s", (id, icon) => {
+    expect(lookOf(entity(id, "off")).icon).toBe(icon);
+  });
+});

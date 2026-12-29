@@ -177,6 +177,12 @@ export const en = {
   config_cards: "needs a list of cards",
   config_entities: "needs a list of entities such as light.kitchen",
   config_text: "needs a text",
+  config_flag: "must be true or false",
+  config_entity: "needs an entity such as light.kitchen",
+  config_areas: "needs a list of area ids",
+  config_action: "needs an action such as action: toggle",
+  config_buttons: "needs a list of entries with an entity",
+  config_list_of: "must be a list of:",
 } as const;
 
 export type LocaleKey = keyof typeof en;
