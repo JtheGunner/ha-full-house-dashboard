@@ -281,7 +281,7 @@ Do not test in a real home by copying files into its configuration folder.
 
 The whole history becomes public, and with it the texts of pull requests and the logs of all workflow runs. GitHub keeps the commits of pull requests even when their branch is gone, so rewriting the history does not remove anything for certain. If private data is found, publish a new repository instead.
 
-1. Right before the switch, search all of it for credentials (`gitleaks`) and for the names and ids of the real home. The list of those names and the script that compares them stay outside the repository; the script prints places, never a name.
+1. Right before the switch, search all of it for credentials (`gitleaks`) and for the names and ids of the real home. Search a copy made with `git clone --mirror`; an ordinary clone lacks the commits of pull requests whose branch is gone. The list of those names and the script that compares them stay outside the repository; the script prints places, never a name.
 2. Make the repository public.
 3. Start the HACS check by hand and wait until it is green. While the repository was private it was skipped, so this is its first real run. Fix what it reports before the next step, which makes it a required check:
 
