@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { en } from "../../src/core/locales/en";
+import { pickable } from "./support/card-picker";
 import type { HomeAssistantClient } from "./support/client";
 import { dashboardPath, saveDashboard, savePlainDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
@@ -21,10 +22,6 @@ const savedCards = async (client: HomeAssistantClient, url_path: string): Promis
   );
   return views[0]!.sections[0]!.cards;
 };
-
-/** A card in Home Assistant's card picker; before 2026.12 it was no button with a name. */
-const pickable = (picker: Locator, name: string): Locator =>
-  picker.locator(".card").filter({ has: picker.page().getByText(name, { exact: true }) });
 
 /** Picks an entry of Home Assistant's own list with a search field. */
 async function choose(page: Page, field: Locator, text: string): Promise<void> {

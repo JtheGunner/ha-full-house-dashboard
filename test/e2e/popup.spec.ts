@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { pickable } from "./support/card-picker";
 import { expect, test } from "./support/fixtures";
 
 const LIGHT = "light.kitchen_ceiling";
@@ -41,7 +42,7 @@ test("a card added in the popup editor is still there after a reload", async ({
   const picker = editor.locator("hui-card-picker");
   await expect(picker, "Home Assistant's card picker").toBeVisible();
   await picker.getByRole("textbox").fill("Markdown");
-  await press(picker.getByRole("button", { name: "Markdown", exact: true }));
+  await press(pickable(picker, "Markdown").locator(".overlay"));
   await expect(picker).toBeHidden();
   await press(editor.getByRole("button", { name: "Save" }));
   await expect(editor).toBeHidden();
