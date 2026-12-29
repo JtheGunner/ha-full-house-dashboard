@@ -55,7 +55,7 @@ An area id is the last part of the address when you open the area in Home Assist
 
 ## Own pages
 
-A page is written like a view in any other dashboard. It needs a `title` and either `cards` or `sections`. Panels and views with a strategy are not possible, because the bar has no place in them. `path` is optional; it must be unique, must not start with `room-` and cannot be a number. Cards that are not from this project take on the colours, corners and font of the dashboard.
+A page is written like a view in any other dashboard. It needs a `title` and either `cards` or `sections`. Panels and views with a strategy are not possible, because the bar has no place in them. `path` is optional. It may contain letters, digits, `-` and `_`, must be unique, and cannot be `home`, a number or start with `room-`. Cards that are not from this project take on the colours, corners and font of the dashboard.
 
 ## Popups
 
