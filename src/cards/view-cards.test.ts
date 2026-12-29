@@ -94,6 +94,22 @@ describe("fh-header-card", () => {
     expect(chips(await header(hass))).toEqual(["6.5°", "1 light on", "1 open", "1 battery low"]);
   });
 
+  it("colours the icons of the chips by meaning in lamplight and rooms only", async () => {
+    const colors = async (style: string): Promise<string[]> => {
+      const element = await header(home(), { dashboard: { type: "custom:full-house", style } });
+      return findAll(element, ".chip").map((chip) =>
+        chip.style.getPropertyValue("--fh-accent-text"),
+      );
+    };
+    const [weather, lights, good] = await colors("lamplight");
+    expect(weather).toBe("#4f6791");
+    expect(lights).toMatch(/^#/);
+    expect(new Set([weather, lights, good]).size).toBe(3);
+    expect(await colors("rooms")).toEqual([weather, lights, good]);
+    expect(await colors("sky")).toEqual(["", "", ""]);
+    expect(await colors("focus")).toEqual(["", "", ""]);
+  });
+
   it("changes the background with the clock, although nothing changes in the home", async () => {
     vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
     vi.setSystemTime(new Date(2026, 0, 5, 10, 59));

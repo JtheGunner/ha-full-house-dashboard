@@ -1,7 +1,9 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { lowBatteries, type Home, type Room } from "../core/home-model";
 import { asTitle, languageOf, t, type LocaleKey } from "../core/i18n";
-import { formatDegrees, isActive, temperatureOf } from "../core/state";
+import { formatDegrees, isActive, type KindName, temperatureOf } from "../core/state";
+import { accentStyle } from "../core/accent";
+import { KINDS, modeOf, styleOf } from "../core/tokens";
 import { adaptFrame } from "../core/page";
 import { timeByClock, type TimeOfDay } from "../core/time-of-day";
 import type { HomeAssistant } from "../core/types";
@@ -24,6 +26,8 @@ export const greetingKey = (hour: number): LocaleKey => GREETINGS[timeByClock(ho
 
 interface Chip {
   icon: string;
+  /** What the chip is about; it gives the icon its colour. */
+  kind?: KindName;
   isWarning?: boolean;
   text: string;
   target?: PopupTarget;
@@ -145,21 +149,29 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const chips = room ? this.roomChips(hass) : this.homeChips(hass);
     return html`<h1>${title}</h1>
       ${room ? nothing : html`<div class="label date">${date}</div>`}
-      <div class="chips">${chips.map((chip) => this.chip(chip))}</div>`;
+      <div class="chips">${chips.map((chip) => this.chip(hass, chip))}</div>`;
   }
 
-  private chip(chip: Chip): TemplateResult {
+  private chip(hass: HomeAssistant, chip: Chip): TemplateResult {
     const text = chip.widest
       ? html`<span class="steady" data-widest=${chip.widest}>${chip.text}</span>`
       : chip.text;
     const content = html`<ha-icon .icon=${chip.icon}></ha-icon>${text}`;
     const { target } = chip;
+    const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
+    const isColored = chip.kind && (style === "lamplight" || style === "rooms");
+    const accent = isColored ? accentStyle(KINDS[chip.kind!][mode], style, mode) : "";
     const className = `chip surface ${chip.isWarning ? "warning" : ""}`;
     return target
-      ? html`<button class=${className} ?disabled=${chip.isIdle} @click=${() => this.popup(target)}>
+      ? html`<button
+          class=${className}
+          style=${accent}
+          ?disabled=${chip.isIdle}
+          @click=${() => this.popup(target)}
+        >
           ${content}
         </button>`
-      : html`<span class=${className}>${content}</span>`;
+      : html`<span class=${className} style=${accent}>${content}</span>`;
   }
 
   private lit(hass: HomeAssistant): string[] {
@@ -177,14 +189,15 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const problems = home.problems.filter((id) => isActive(hass.states[id]));
     const batteries = lowBatteries(hass, home);
     const chips: Chip[] = [];
-    const list = (key: LocaleKey, icon: string, entities: string[], isWarning = false): void => {
+    const list = (key: LocaleKey, icon: string, entities: string[], kind?: KindName): void => {
       if (entities.length === 0) return;
       const text = t(hass, key);
       chips.push({
         icon,
-        isWarning,
+        kind,
+        isWarning: kind === undefined,
         text: `${entities.length} ${text}`,
-        target: { title: asTitle(text), icon, entities },
+        target: { title: asTitle(text), icon, entities, kind },
       });
     };
     const weather = home.weather ? hass.states[home.weather] : undefined;
@@ -192,15 +205,16 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     if (weather && typeof outside === "number")
       chips.push({
         icon: WEATHER_ICONS[weather.state] ?? "mdi:weather-partly-cloudy",
+        kind: "media",
         text: `${formatDegrees(hass, outside)} ${hass.formatEntityState?.(weather) ?? ""}`.trim(),
         target: { entityId: weather.entity_id },
       });
-    list("problem", "mdi:alert-outline", problems, true);
+    list("problem", "mdi:alert-outline", problems);
     chips.push(...this.lightsChip(hass, lights));
-    list("open_now", "mdi:window-open-variant", openings);
-    list("battery_low", "mdi:battery-alert-variant-outline", batteries, true);
+    list("open_now", "mdi:window-open-variant", openings, "cover");
+    list("battery_low", "mdi:battery-alert-variant-outline", batteries);
     if (problems.length + openings.length + batteries.length === 0)
-      chips.push({ icon: "mdi:check-circle-outline", text: t(hass, "all_good") });
+      chips.push({ icon: "mdi:check-circle-outline", kind: "cover", text: t(hass, "all_good") });
     return chips;
   }
 
@@ -216,7 +230,8 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         text: `${entities.length} ${text}`,
         widest: `${"8".repeat(String(total).length)} ${t(hass, "lights_on")}`,
         isIdle: entities.length === 0,
-        target: { title: asTitle(text), icon, entities, allOff: true },
+        kind: "light",
+        target: { title: asTitle(text), icon, entities, kind: "light", allOff: true },
       },
     ];
   }
@@ -229,6 +244,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     if (temperature !== undefined && room.temperature)
       chips.push({
         icon: "mdi:thermometer",
+        kind: "media",
         text: formatDegrees(hass, temperature),
         target: { entityId: room.temperature },
       });
@@ -236,6 +252,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     if (humidity !== undefined && room.humidity)
       chips.push({
         icon: "mdi:water-outline",
+        kind: "media",
         text: `${Math.round(humidity)} %`,
         target: { entityId: room.humidity },
       });
@@ -243,6 +260,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     if (occupied)
       chips.push({
         icon: "mdi:motion-sensor",
+        kind: "cover",
         text: t(hass, "presence_on"),
         target: { entityId: occupied },
       });

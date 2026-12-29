@@ -80,7 +80,7 @@ export class UpkeepControls extends DeviceControls {
         padding: 0 8px;
       }
       .ask {
-        color: var(--fh-on-accent);
+        color: var(--fh-on-warning);
         background: var(--fh-warning);
       }
     `,

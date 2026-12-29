@@ -43,7 +43,7 @@ export const ROOM_COLORS = [
   "140, 72, 140",
 ];
 
-const ALIKE: Tokens = { warning: WARNING, caution: "#c27b0a" };
+const ALIKE: Tokens = { warning: WARNING, caution: "#c27b0a", "on-warning": "#fff" };
 
 /** Sizes and shapes, the same in every style. */
 const SHAPES: Tokens = {

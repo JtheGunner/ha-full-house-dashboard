@@ -1,10 +1,19 @@
 import type { FullHouseConfig } from "../core/config";
+import type { KindName } from "../core/state";
 import type { HomeAssistant } from "../core/types";
 import type { FullHousePopup } from "./popup";
 
 /** What a popup shows: one entity, or a list of entities under a title. */
 export type PopupTarget =
-  { entityId: string } | { title: string; icon: string; entities: string[]; allOff?: boolean };
+  | { entityId: string }
+  | {
+      title: string;
+      icon: string;
+      entities: string[];
+      allOff?: boolean;
+      /** What the entities have in common; it gives the popup its colour. */
+      kind?: KindName;
+    };
 
 let popup: FullHousePopup | undefined;
 

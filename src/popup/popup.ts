@@ -1,5 +1,7 @@
 import { css, html, nothing, LitElement, type PropertyValues, type TemplateResult } from "lit";
 import { keyed } from "lit/directives/keyed.js";
+import { accentStyle, deviceColor } from "../core/accent";
+import { KINDS, modeOf, styleOf } from "../core/tokens";
 import { homeOf, EMPTY_CONFIG } from "../cards/base-card";
 import { deviceList, deviceListStyles } from "../cards/device-list";
 import { deviceSwitch } from "../components/switch";
@@ -19,6 +21,8 @@ import type { PopupTarget } from "./controller";
 import type { PopupEditor } from "./editor/popup-editor";
 
 const MAX_DEVICE_ENTITIES = 12;
+/** A style whose cards are as solid as the popup. */
+const SOLID_STYLE = "lamplight";
 
 /** The one popup of the dashboard. Its frame is the same for every content, also for your own. */
 export class FullHousePopup extends LitElement {
@@ -332,6 +336,7 @@ export class FullHousePopup extends LitElement {
     if (!hass || !target) return nothing;
     return html`<dialog
       aria-labelledby="title"
+      style=${this.accent(hass, target)}
       @close=${this.onClose}
       @cancel=${this.onCancel}
       @click=${(event: Event) => {
@@ -341,6 +346,17 @@ export class FullHousePopup extends LitElement {
     >
       ${"entityId" in target ? this.entity(hass, target.entityId) : this.list(hass, target)}
     </dialog>`;
+  }
+
+  /** The colour the card of the device has; the popup is solid, so all styles need the same contrast. */
+  private accent(hass: HomeAssistant, target: PopupTarget): string {
+    const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
+    if (style === "focus") return "";
+    if (!("entityId" in target))
+      return accentStyle(target.kind && KINDS[target.kind][mode], SOLID_STYLE, mode);
+    const room = roomOf(hass, homeOf(hass, this.dashboard), target.entityId);
+    const color = deviceColor(hass.states[target.entityId], style, mode, room);
+    return accentStyle(color, SOLID_STYLE, mode);
   }
 
   private onClose(event: Event): void {
@@ -398,7 +414,10 @@ export class FullHousePopup extends LitElement {
     hass: HomeAssistant,
     target: Extract<PopupTarget, { entities: string[] }>,
   ): TemplateResult {
-    const circle = html`<span class="circle"><ha-icon .icon=${target.icon}></ha-icon></span>`;
+    const isColored = target.kind !== undefined && styleOf(this.dashboard) !== "focus";
+    const circle = html`<span class="circle ${isColored ? "active" : ""}">
+      <ha-icon .icon=${target.icon}></ha-icon>
+    </span>`;
     return html`${this.header(hass, target.title, String(target.entities.length), circle)}
       <div class="body">
         <section>${this.entityCards(target.entities, true)}</section>

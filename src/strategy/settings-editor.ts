@@ -99,6 +99,8 @@ export class SettingsEditor extends LitElement {
         color: var(--fh-text);
         font-family: var(--fh-font);
         ${SOLID_SURFACES}
+        /* No device is shown here, so there is no colour of a kind either. */
+        --fh-accent-foreign: var(--fh-accent-text);
         ${unsafeCSS(HA_THEME_CSS)}
       }
       details {

@@ -288,3 +288,14 @@ describe("fh-settings-editor", () => {
     expect(findAll(element, "ha-form")).toHaveLength(0);
   });
 });
+
+describe("colours of the settings", () => {
+  it("are those of the dashboard, not of a kind of device", () => {
+    const css = String(
+      (customElements.get("fh-settings-editor") as unknown as { styles: unknown[] }).styles
+        .flat()
+        .join("\n"),
+    );
+    expect(css).toMatch(/--fh-accent-foreign:\s*var\(--fh-accent-text\)/);
+  });
+});
