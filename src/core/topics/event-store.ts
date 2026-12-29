@@ -46,10 +46,18 @@ export function watchEvents(
   feedsOf.set(connection, feeds);
   const watched = ids.map((id) => {
     const feed = feeds.get(id) ?? new CalendarFeed(hass, connection, id);
+    feed.hass = hass;
     feeds.set(id, feed);
     return { id, feed };
   });
-  const tell = (): void => listener(together(watched.map(({ feed }) => feed.known)));
+  // One card that cannot take it must not keep the others from being told.
+  const tell = (): void => {
+    try {
+      listener(together(watched.map(({ feed }) => feed.known)));
+    } catch (error) {
+      console.error("Full House Dashboard: a card could not show the events", error);
+    }
+  };
   for (const { feed } of watched) feed.listeners.add(tell);
   tell();
   return () => {
@@ -94,7 +102,8 @@ class CalendarFeed {
   private midnight: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
-    private readonly hass: HomeAssistant,
+    /** That of the newest card, for the next subscription. */
+    public hass: HomeAssistant,
     private readonly connection: Connection,
     private readonly calendar: string,
   ) {

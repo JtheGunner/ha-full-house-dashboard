@@ -132,6 +132,17 @@ describe("the subscriptions", () => {
     expect(connection.subscriptions).toHaveLength(2);
   });
 
+  it("go by the time zone of the newest card, from the next one on", async () => {
+    watch();
+    watch([FAMILY], { ...hass, config: { time_zone: "America/New_York" } });
+    connection.last(FAMILY).refuse();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(connection.of(FAMILY).map(({ message }) => message.start)).toEqual([
+      "2026-12-28T23:00:00.000Z",
+      "2026-12-29T05:00:00.000Z",
+    ]);
+  });
+
   it("belong to their connection", () => {
     const other = new FakeConnection();
     watch();
@@ -240,6 +251,23 @@ describe("what a card is told", () => {
     card.stop();
     connection.last(FAMILY).push([dentist]);
     expect(card.told).toHaveLength(1);
+  });
+
+  it("reaches the others when one of them cannot take it, and the error is reported", () => {
+    const report = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const error = new Error("broken card");
+    const stop = watchEvents(hass, [FAMILY], () => {
+      throw error;
+    });
+    const card = watch();
+    connection.last(FAMILY).push([dentist]);
+    expect(card.last()).toEqual(["ready", "Dentist"]);
+    expect(report.mock.calls.map((call) => call.at(-1))).toEqual([error, error]);
+    report.mockRestore();
+    // The broken one can leave as well.
+    stop();
+    card.stop();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("is ready without a calendar", () => {

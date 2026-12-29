@@ -207,6 +207,20 @@ describe("upcoming", () => {
     expect(upcomingTitles([film, { ...film, start: "2026-12-29T19:30:00Z" }])).toHaveLength(1);
   });
 
+  it("keeps, of equal titles, not that of a holiday calendar, then that of the lower id", () => {
+    const [holiday, late, early] = ["free_days", "work", "family"].map((name) =>
+      allDay("New Year", "2027-01-01", undefined, `calendar.${name}`),
+    ) as [CalendarEvent, CalendarEvent, CalendarEvent];
+    for (const order of [
+      [holiday, late, early],
+      [early, late, holiday],
+      [late, holiday, early],
+    ])
+      expect(upcoming(hass, order, NOW)).toEqual([early]);
+    // The id of the holidays comes first here, but only the integration counts.
+    expect(upcoming(hass, [holiday, late], NOW)).toEqual([late]);
+  });
+
   it("keeps the same events in any order of the calendars", () => {
     const events = ["Trip", "Trip to Rome", "Trip to Bern"].map((title) =>
       allDay(title, "2026-12-30"),

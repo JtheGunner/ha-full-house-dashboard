@@ -5,13 +5,13 @@ import type { Line } from "../core/topics/household";
 import type { HomeAssistant } from "../core/types";
 import type { FullHouseCardConfig } from "./base-card";
 
-/** The card around the lines sets `--fh-warning-text`. */
 /** The cards with the lines of a topic, on its page. */
 export interface TopicPageConfig extends FullHouseCardConfig {
   /** Whether a section with a heading holds the card, as on a page that topics share. */
   below_heading?: boolean;
 }
 
+/** The card around the lines sets `--fh-warning-text`. */
 export const lineListStyles = css`
   .page {
     display: grid;

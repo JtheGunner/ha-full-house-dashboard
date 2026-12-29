@@ -73,7 +73,10 @@ export function upcoming(hass: HomeAssistant, events: CalendarEvent[], now: Date
   const counting = groupsOf(events, ({ calendar }) => calendar)
     .filter((ofCalendar) => !onlyCounts(ofCalendar))
     .flat();
-  return withoutRepeats(counting.filter((event) => !isOver(event)))
+  return withoutRepeats(
+    hass,
+    counting.filter((event) => !isOver(event)),
+  )
     .map((event) => ({
       event,
       day: dayOfEvent(hass, event, now),
@@ -89,8 +92,8 @@ export function nextThree(
   events: CalendarEvent[],
   now: Date,
 ): CalendarEvent[] {
-  const rankOf = ({ calendar, isAllDay }: CalendarEvent): number =>
-    hass.entities[calendar]?.platform === HOLIDAYS ? 2 : Number(isAllDay);
+  const rankOf = (event: CalendarEvent): number =>
+    isHoliday(hass, event) ? 2 : Number(event.isAllDay);
   const inOrder = upcoming(hass, events, now);
   const chosen = inOrder
     .map((event) => ({ event, day: dayOfEvent(hass, event, now), rank: rankOf(event) }))
@@ -99,6 +102,9 @@ export function nextThree(
     .map(({ event }) => event);
   return inOrder.filter((event) => chosen.includes(event));
 }
+
+const isHoliday = (hass: HomeAssistant, { calendar }: CalendarEvent): boolean =>
+  hass.entities[calendar]?.platform === HOLIDAYS;
 
 const compare = <T extends string | number>(a: T, b: T): number => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -114,13 +120,20 @@ function groupsOf(
   return [...groups.values()];
 }
 
-/** Of events that start together and are called the same, the one with the fullest title. */
-function withoutRepeats(events: CalendarEvent[]): CalendarEvent[] {
+/**
+ * Of events that start together and are called the same, the one with the fullest title; of equal
+ * titles, rather that of the family than that of a holiday calendar.
+ */
+function withoutRepeats(hass: HomeAssistant, events: CalendarEvent[]): CalendarEvent[] {
+  // Decides every case, so that the order of the calendars does not matter.
+  const byWorth = (a: CalendarEvent, b: CalendarEvent): number =>
+    b.title.length - a.title.length ||
+    Number(isHoliday(hass, a)) - Number(isHoliday(hass, b)) ||
+    compare(a.calendar, b.calendar);
   return groupsOf(events, ({ isAllDay, start }) => (isAllDay ? start : Date.parse(start))).flatMap(
     (together) => {
       const kept: CalendarEvent[] = [];
-      // The longest first, so that the order of the calendars does not matter.
-      for (const event of [...together].sort((a, b) => b.title.length - a.title.length))
+      for (const event of [...together].sort(byWorth))
         if (!kept.some(({ title }) => title.startsWith(event.title))) kept.push(event);
       return kept;
     },
