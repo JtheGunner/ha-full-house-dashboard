@@ -251,6 +251,21 @@ describe("understand", () => {
       expect(questions(gate)).toEqual([]);
     });
 
+    it("finds the lock of a door with a camera and a speaker", () => {
+      const lock = part("lock.front");
+      const camera = part("camera.front");
+      expect(summary([camera, lock, door])).toEqual(["opens: lock.front binary_sensor.door"]);
+      expect(summary([camera, lock, part("media_player.front")])).toEqual(["opens: lock.front"]);
+    });
+
+    it.each(["camera.a", "media_player.a", "light.a", "cover.a"])(
+      "leaves out a contact beside %s without a lock",
+      (id) => {
+        expect(summary([part(id), door])).toEqual([]);
+        expect(questions([part(id), door])).toEqual([]);
+      },
+    );
+
     it("takes no child lock for the lock of a door", () => {
       const childLock = part("lock.panel", { key: "child_lock" });
       const fridge = [childLock, part("number.target"), door];

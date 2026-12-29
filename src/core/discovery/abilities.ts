@@ -71,8 +71,8 @@ const DOMAIN_ABILITIES: { ability: AbilityName; domains: string[] }[] = [
   { ability: "tasks", domains: ["todo"] },
   { ability: "person", domains: ["person"] },
 ];
-/** Kinds that a door can have itself, such as a gate with a light. Others lead a device that is no door. */
-const DOOR_DOMAINS = ["lock", "cover", "light"];
+/** Leading kinds that a door can have itself, such as a lock with a camera or a gate with a light. */
+const DOOR_DOMAINS = ["lock", "cover", "light", "camera", "media_player"];
 const BUILDING_COVERS = ["garage", "gate", "door"];
 /** What a contact may report besides, without being part of something larger. */
 const SURROUNDINGS = [
@@ -244,8 +244,10 @@ function openingsOf({ facts }: Thing): Findings {
   // A door that stands open with its bolt out must not count as closed, so both stay together.
   if (locksAndGates.length > 0) return opens([...locksAndGates, ...contacts]);
   if (contacts.length === 0) return nothing();
-  // On a blind or a lamp, a contact is a function of the device as well.
-  if (main.some(({ domain }) => domain === "cover" || domain === "light")) return nothing();
+  // On a blind or a camera, a contact is a function of the device as well. A lock that is left here
+  // is a child lock and says nothing about the device.
+  if (main.some(({ domain }) => domain !== "lock" && LEADING_DOMAINS.includes(domain)))
+    return nothing();
   if (main.every(isOfSurroundings)) return opens(contacts);
   return {
     found: [],
