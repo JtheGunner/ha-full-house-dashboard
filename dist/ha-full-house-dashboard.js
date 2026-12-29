@@ -3602,7 +3602,8 @@ J = o`
     cursor: default;
   }
   @media (hover: hover) {
-    button:not(.on, :disabled):hover {
+    /* No heavier than a plain "button", so that buttons with a colour of their own keep it. */
+    button:where(:not(.on, :disabled):hover) {
       background: color-mix(in srgb, var(--fh-text) 8%, var(--fh-control));
     }
   }
@@ -4432,7 +4433,22 @@ var ag = 5e3, og = (e, { parts: t }, n) => t.filter(({ sensor: e }) => !n.some((
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
-        gap: 6px 14px;
+        gap: 6px 10px;
+      }
+      /* What does not fit is cut; a second line would move the others when a level changes. */
+      .part .row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .part .caption {
+        gap: 6px;
+      }
+      .part .caption span:first-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .part .value {
+        flex: none;
       }
       .level {
         height: 6px;
@@ -4453,8 +4469,9 @@ var ag = 5e3, og = (e, { parts: t }, n) => t.filter(({ sensor: e }) => !n.some((
         background: rgb(var(--fh-red));
       }
       button {
-        min-width: 144px;
-        padding: 0 12px;
+        /* Wide enough for both labels in every language, so that it does not grow when it asks. */
+        min-width: 128px;
+        padding: 0 8px;
       }
       .ask {
         color: var(--fh-on-accent);
@@ -4496,7 +4513,7 @@ var ag = 5e3, og = (e, { parts: t }, n) => t.filter(({ sensor: e }) => !n.some((
 		return b`<div class="part ${i?.isDue ? "due" : ""}">
       <div class="row">
         <div class="caption">
-          <span>${a}</span
+          <span title=${a}>${a}</span
           ><span class="value">${i ? j(e, e.states[t]) : "–"}</span>
         </div>
         ${r ? b`<div class="level">

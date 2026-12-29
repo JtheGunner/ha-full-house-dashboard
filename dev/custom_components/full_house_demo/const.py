@@ -56,6 +56,9 @@ ENTITIES = [
     ("sensor", "robot_filter_left", "Filter", "Wohnzimmer", "robot", {"tk": "filter_left", "unit": "%", "value": 6, "diagnostic": True}),
     ("sensor", "robot_main_brush_left", "Hauptbürste", "Wohnzimmer", "robot", {"tk": "main_brush_left", "unit": "%", "value": 51, "diagnostic": True}),
     ("sensor", "robot_side_brush_left", "Seitenbürste", "Wohnzimmer", "robot", {"tk": "side_brush_left", "unit": "%", "value": 27, "diagnostic": True}),
+    # A long name, which has to fit beside its button on a phone.
+    ("sensor", "robot_sensor_dirty_left", "Sensorreinigung", "Wohnzimmer", "robot", {"tk": "sensor_dirty_left", "unit": "%", "value": 100, "diagnostic": True}),
+    ("button", "robot_reset_sensor", "Sensorreinigung zurücksetzen", "Wohnzimmer", "robot", {"tk": "reset_sensor", "diagnostic": True, "resets": "robot_sensor_dirty_left"}),
     ("sensor", "robot_current_room", "Aktueller Raum", "Wohnzimmer", "robot", {"tk": "current_room", "value": "Wohnzimmer"}),
     ("sensor", "robot_cleaned_area", "Gereinigte Fläche", "Wohnzimmer", "robot", {"tk": "cleaned_area", "unit": "m²", "value": 40}),
     ("sensor", "robot_cleaning_time", "Reinigungszeit", "Wohnzimmer", "robot", {"tk": "cleaning_time", "unit": "min", "value": 65}),

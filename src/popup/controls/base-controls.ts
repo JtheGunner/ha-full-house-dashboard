@@ -90,7 +90,8 @@ export const controlStyles = css`
     cursor: default;
   }
   @media (hover: hover) {
-    button:not(.on, :disabled):hover {
+    /* No heavier than a plain "button", so that buttons with a colour of their own keep it. */
+    button:where(:not(.on, :disabled):hover) {
       background: color-mix(in srgb, var(--fh-text) 8%, var(--fh-control));
     }
   }

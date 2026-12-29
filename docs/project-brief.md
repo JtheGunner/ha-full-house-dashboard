@@ -317,5 +317,5 @@ Not checked yet:
 Missing:
 
 - [ ] Presets for further integrations: which ones, and what they show
-- [ ] The preset for vacuums on real devices of each make
+- [ ] The preset for vacuums on real devices of each make. For Dreame, the entities of a real vacuum are recognised as intended; its popup was tried with a copy of them in the invented home, not on the device itself
 - [ ] The preset for air purifiers on a real device
