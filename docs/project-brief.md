@@ -253,6 +253,5 @@ Missing:
 
 - [ ] Presets for further integrations: which ones, and what they show
 - [ ] The preset for vacuums on real devices of each make
-- [ ] CI and Dependabot (HFHD-2)
 - [ ] The first release, see [Release](#release)
 - [ ] Going public (HFHD-4)
