@@ -78,7 +78,8 @@ export function summaryOf(
 export interface Untold {
   figure: string;
   title: LocaleKey;
-  topic: "household" | "security";
+  /** The topic that reports; `home` when both do. */
+  topic: Tile["topic"];
   /** One for each device. */
   entities: string[];
 }
@@ -109,6 +110,10 @@ export function untoldOf(
   const security = items.security.filter(isUntold);
   const findings = findingsOf(hass, config, security);
   const { needs, silent } = householdOf(hass, config, household, now);
+  const pending = findings.alarms.filter(({ isPending }) => isPending);
+  const unreachable = unreachableIn(findings);
+  const isHouseholdSpeaking = needs.length + silent.length > 0;
+  const isSecuritySpeaking = pending.length + unreachable.length > 0;
 
   const thingOf = new Map(
     household.flatMap(({ thing }) => thing.facts.map(({ id }) => [id, thing] as const)),
@@ -120,9 +125,9 @@ export function untoldOf(
     lines.map(({ entity }) => ({ entity, thing: thingOf.get(entity)! }));
   const kinds: [LocaleKey, string[]][] = (
     [
-      ["topic_security", findings.alarms.filter(({ isPending }) => isPending)],
+      ["topic_security", pending],
       ["needs_you", ofLines(needs)],
-      ["not_reachable", [...ofLines(silent), ...unreachableIn(findings)]],
+      ["not_reachable", [...ofLines(silent), ...unreachable]],
     ] satisfies [LocaleKey, { entity: string; thing: Thing }[]][]
   ).map(([title, found]) => [title, found.filter(isNew).map(({ entity }) => entity)]);
   const present = kinds.filter(([, entities]) => entities.length > 0);
@@ -130,7 +135,7 @@ export function untoldOf(
   return {
     figure: summaryOf(hass, config, { topic: "home", household, security }, now).figure,
     title: present.length === 1 ? present[0]![0] : "devices",
-    topic: household.length > 0 ? "household" : "security",
+    topic: isHouseholdSpeaking ? (isSecuritySpeaking ? "home" : "household") : "security",
     entities: present.flatMap(([, entities]) => entities),
   };
 }

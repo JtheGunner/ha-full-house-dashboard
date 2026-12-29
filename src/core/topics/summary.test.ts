@@ -3,7 +3,7 @@ import type { FixtureEntity } from "../../../test/fixture";
 import { HOMES } from "../../../test/homes";
 import { offline } from "../../../test/homes/changes";
 import { largeHome } from "../../../test/homes/large-home";
-import { detector, many, single, unregistered } from "../../../test/homes/parts";
+import { detector, machine, many, single, unregistered } from "../../../test/homes/parts";
 import { itemsOf, topicHass } from "../../../test/topics";
 import { discoveryOf } from "../discovery/discovery";
 import type { Tile } from "../discovery/layout";
@@ -11,7 +11,7 @@ import { buildHome } from "../home-model";
 import type { HomeAssistant } from "../types";
 import { householdOf } from "./household";
 import { securityOf } from "./security";
-import { summaryOf, type Summary } from "./summary";
+import { summaryOf, untoldOf, type Summary } from "./summary";
 
 const NOW = new Date("2026-12-29T18:20:00Z");
 const CONFIG = { type: "x" };
@@ -182,6 +182,30 @@ describe("a shared tile", () => {
     const leak = { ...detector("moisture", "washer"), state: "unavailable" };
     const { figure } = summary("home", [...washer("unavailable"), leak]);
     expect(figure).toBe("1 not reachable");
+  });
+});
+
+describe("what no tile says", () => {
+  const topicOf = (entities: FixtureEntity[]): string | undefined => {
+    const hass = topicHass(entities, AREAS);
+    const discovery = discoveryOf(hass, CONFIG, buildHome(hass, CONFIG));
+    return untoldOf(hass, CONFIG, discovery, [], NOW)?.topic;
+  };
+  const healthy = machine("dryer", "miele", "kitchen").map((part) => ({ ...part, state: "off" }));
+  const silent = machine("dryer", "miele", "kitchen").map((part) => ({
+    ...part,
+    state: "unavailable",
+  }));
+  const windows = partsOf({ door: "unavailable", other: "unavailable" });
+
+  it("belongs to the topic that reports, not to one that only has devices", () => {
+    expect(topicOf([...healthy, ...windows])).toBe("security");
+    expect(topicOf([...silent, ...partsOf({ door: "off" })])).toBe("household");
+  });
+
+  it("belongs to neither when both report", () => {
+    expect(topicOf([...silent, ...windows])).toBe("home");
+    expect(topicOf([...plants(1), ...windows])).toBe("home");
   });
 });
 
