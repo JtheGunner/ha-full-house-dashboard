@@ -22,6 +22,7 @@ export class HeadingCard extends FullHouseCard<HeadingCardConfig> {
         letter-spacing: -0.01em;
       }
       ha-icon {
+        display: inline-flex;
         margin-right: 8px;
         vertical-align: -4px;
         --mdc-icon-size: 20px;
