@@ -3,11 +3,12 @@ import type { Found, WearPart } from "../discovery/abilities";
 import type { Thing } from "../discovery/inventory";
 import type { Rated } from "../discovery/rating";
 import { areaRank } from "../home-model";
-import { languageOf, t, type LocaleKey } from "../i18n";
+import { asTitle, languageOf, t, type LocaleKey } from "../i18n";
 import { nameOfDevice, nameOnDevice } from "../names";
 import { DUE_PERCENT, isPercentage } from "../preset";
-import { lookOf, reportedNumber, reportedState, stateText } from "../state";
+import { isUnavailable, lookOf, reportedNumber, reportedState, stateText } from "../state";
 import type { HomeAssistant } from "../types";
+import { alertText, errorText, isAlerting, reportsError } from "../vacuum-preset";
 import { MACHINE_ICON, machineOf, needsUser, type MachineView } from "./machine";
 
 /** One device in a list. */
@@ -28,11 +29,11 @@ export interface HouseholdView {
   /** The most urgent first. */
   needs: Line[];
   fine: Line[];
-  /** How many devices cannot be reached. They are neither in `needs` nor in `fine`. */
+  /** How many devices cannot be reached, at least in part, and have no known need. */
   unreachable: number;
 }
 
-/** What was found on one device, as far as it still exists. */
+/** What was found on one device. */
 interface Device {
   thing: Thing;
   machine?: Found;
@@ -58,7 +59,7 @@ interface Level {
 const RANK = { machine: 0, maintenance: 1, part: 2, plant: 3 };
 const PART_ICON = "mdi:progress-wrench";
 
-const PLANT_READINGS = new Map<unknown, LocaleKey>([
+const PLANT_READINGS = new Map<string, LocaleKey>([
   ["moisture", "plant_moisture"],
   ["conductivity", "plant_conductivity"],
   ["temperature", "plant_temperature"],
@@ -66,7 +67,7 @@ const PLANT_READINGS = new Map<unknown, LocaleKey>([
   ["illuminance", "brightness"],
   ["brightness", "brightness"],
 ]);
-const PLANT_LIMITS = new Map<unknown, LocaleKey>([
+const PLANT_LIMITS = new Map<string, LocaleKey>([
   ["low", "too_low"],
   ["high", "too_high"],
 ]);
@@ -77,12 +78,12 @@ export function householdOf(
   items: Rated[],
   now: Date,
 ): HouseholdView {
-  const devices = devicesOf(hass, items);
-  const reachable = devices.filter((device) => isReachable(hass, device));
-  const lines = reachable.map((device) => ({
-    device,
-    ...lineOf(hass, device, needsOf(hass, device, now)),
-  }));
+  const devices = devicesOf(items);
+  const lines = devices.flatMap((device) => {
+    const needs = needsOf(hass, device, now);
+    const isKnown = needs.length > 0 || !isUnreachable(hass, device);
+    return isKnown ? [{ device, ...lineOf(hass, device, needs) }] : [];
+  });
   const rankOf = areaRank(hass, config);
   const sorted = lines.sort(
     (a, b) => a.rank - b.rank || rankOf(a.device.thing.areaId) - rankOf(b.device.thing.areaId),
@@ -95,31 +96,31 @@ export function householdOf(
     fine: sorted
       .filter(({ rank, line }) => rank === Infinity && line.text !== "")
       .map(({ line }) => line),
-    unreachable: devices.length - reachable.length,
+    unreachable: devices.length - lines.length,
   };
 }
 
-/** The devices that cannot be reached, with their names. */
+/** The devices that count as `unreachable`, with their names. */
 export const unreachableInHousehold = (
   hass: HomeAssistant,
   items: Rated[],
+  now: Date,
 ): { thing: Thing; name: string }[] =>
-  devicesOf(hass, items)
-    .filter((device) => !isReachable(hass, device))
-    .map((device) => ({ thing: device.thing, name: nameOfDevice(hass, entityOf(hass, device)) }));
+  devicesOf(items)
+    .filter((device) => isUnreachable(hass, device) && needsOf(hass, device, now).length === 0)
+    .map((device) => ({ thing: device.thing, name: nameOfDevice(hass, entityOf(device)) }));
 
-function devicesOf(hass: HomeAssistant, items: Rated[]): Device[] {
-  const exists = (id: string): boolean => hass.states[id] !== undefined;
+function devicesOf(items: Rated[]): Device[] {
   const devices = new Map<Thing, Device>();
   for (const item of items) {
     if (!item.isShown) continue;
-    const { thing, ability, program, parts } = item;
+    const { thing, ability, entities, program, parts = [] } = item;
     const device = devices.get(thing) ?? { thing, cleaners: [], plants: [], parts: [] };
-    if (program && exists(program.state)) device.machine = item;
-    if (ability === "cleans") device.cleaners.push(...item.entities.filter(exists));
-    if (ability === "care") device.plants.push(...item.entities.filter(exists));
-    device.parts.push(...(parts ?? []).filter(({ sensor }) => exists(sensor)));
-    if (mainOf(device).length + device.parts.length > 0) devices.set(thing, device);
+    devices.set(thing, device);
+    if (program) device.machine = item;
+    if (ability === "cleans") device.cleaners.push(...entities);
+    if (ability === "care") device.plants.push(...entities);
+    device.parts.push(...parts);
   }
   return [...devices.values()];
 }
@@ -131,50 +132,57 @@ const mainOf = ({ machine, cleaners, plants }: Device): string[] => [
   ...plants,
 ];
 
-const isReported = (hass: HomeAssistant, id: string): boolean =>
-  reportedState(hass, id) !== undefined;
-
-/** Its parts say nothing about a machine or vacuum that is offline. */
-function isReachable(hass: HomeAssistant, device: Device): boolean {
-  const main = mainOf(device);
-  return main.length > 0
-    ? main.some((id) => isReported(hass, id))
-    : device.parts.some((part) => levelOf(hass, part) !== undefined);
+/**
+ * Whether something about the device cannot be known right now. A level or a maintenance that is
+ * only unknown was never reported and does not count, as long as another level is known.
+ */
+function isUnreachable(hass: HomeAssistant, device: Device): boolean {
+  const { machine, plants, parts } = device;
+  const maintenance = machine?.program?.maintenance;
+  const details = [...parts.map(({ sensor }) => sensor), ...(maintenance ? [maintenance] : [])];
+  return (
+    mainOf(device).some((id) => reportedState(hass, id) === undefined) ||
+    details.some((id) => isUnavailable(hass.states[id])) ||
+    (parts.length > 0 && levelsOf(hass, parts).length === 0) ||
+    plants.some((id) => plantProblems(hass, id)?.length === 0)
+  );
 }
 
-function entityOf(hass: HomeAssistant, device: Device): string {
+function entityOf(device: Device): string {
   // The popup of an air purifier shows its filters; that of other devices would hide the part.
-  const purifier = device.thing.facts.find(({ id, domain }) => domain === "fan" && hass.states[id]);
+  const purifier = device.thing.facts.find(({ domain }) => domain === "fan");
   return mainOf(device)[0] ?? purifier?.id ?? device.parts[0]!.sensor;
 }
 
-function needsOf(hass: HomeAssistant, { machine, plants, parts }: Device, now: Date): Need[] {
+function needsOf(hass: HomeAssistant, device: Device, now: Date): Need[] {
+  const { thing, machine, cleaners, plants, parts } = device;
   const needs: Need[] = [];
   if (machine && needsUser(hass, machine, now)) {
     const { figure, state } = machineOf(hass, machine, now);
     needs.push({ text: figure, rank: RANK.machine, isWarning: state === "stopped" });
   }
+  for (const cleaner of cleaners)
+    if (hass.states[cleaner]?.state === "error")
+      needs.push({ text: faultOf(hass, thing, cleaner), rank: RANK.machine, isWarning: true });
   const maintenance = machine?.program?.maintenance;
   if (maintenance && hass.states[maintenance]?.state === "on")
     needs.push({ text: t(hass, "maintenance_due"), rank: RANK.maintenance, isWarning: true });
   for (const { text, isDue } of levelsOf(hass, parts))
     if (isDue) needs.push({ text, rank: RANK.part, isWarning: true });
   for (const plant of plants)
-    if (hass.states[plant]?.state === "problem")
-      needs.push({ text: plantProblem(hass, plant), rank: RANK.plant, isWarning: true });
+    for (const text of plantProblems(hass, plant) ?? [])
+      needs.push({ text, rank: RANK.plant, isWarning: true });
   return needs;
 }
 
 function lineOf(hass: HomeAssistant, device: Device, needs: Need[]): { rank: number; line: Line } {
-  const entity = entityOf(hass, device);
+  const entity = entityOf(device);
   const levels = levelsOf(hass, device.parts);
   const texts =
     needs.length > 0
       ? needs.map(({ text }) => text)
       : [
-          ...device.plants
-            .filter((id) => isReported(hass, id))
-            .map((id) => stateText(hass, hass.states[id])),
+          ...device.plants.map((id) => stateText(hass, hass.states[id])),
           ...levels.map(({ text }) => text),
         ];
   return {
@@ -231,14 +239,53 @@ function levelOf(hass: HomeAssistant, { sensor, isUsed }: WearPart): Level | und
   };
 }
 
-/** What the plant lacks, as far as it says so. */
-function plantProblem(hass: HomeAssistant, plant: string): string {
-  const problems: unknown = hass.states[plant]?.attributes.problems;
-  const texts = (Array.isArray(problems) ? problems : []).flatMap((problem: unknown) => {
-    const { sensor_type, status } = Object(problem) as Record<string, unknown>;
-    const reading = PLANT_READINGS.get(sensor_type);
-    const limit = PLANT_LIMITS.get(typeof status === "string" ? status.toLowerCase() : status);
-    return reading && limit ? [`${t(hass, reading)} ${t(hass, limit)}`] : [];
+/** Why a vacuum or mower stopped, as the preset for vacuums recognises it. */
+function faultOf(hass: HomeAssistant, { facts }: Thing, cleaner: string): string {
+  const reasons = facts
+    .map(({ id }) => id)
+    .filter((id) => reportsError(hass, id) && isAlerting(hass, id));
+  return reasons.length > 0
+    ? reasons.map((id) => alertText(hass, id)).join(" · ")
+    : errorText(hass, hass.states[cleaner]!);
+}
+
+/**
+ * What the plant lacks, as far as it says so. Undefined without a problem, and empty when the only
+ * problem is that its sensors cannot be reached.
+ */
+function plantProblems(hass: HomeAssistant, plant: string): string[] | undefined {
+  const state = hass.states[plant];
+  if (state?.state !== "problem") return undefined;
+  const problems = problemsIn(state.attributes);
+  const known = problems.filter(({ status }) => status !== "unavailable");
+  if (problems.length > 0 && known.length === 0) return [];
+  const texts = known.flatMap(({ reading, status }) => {
+    if (reading === "battery" && status === "low") return [asTitle(t(hass, "battery_low"))];
+    const [what, limit] = [PLANT_READINGS.get(reading), PLANT_LIMITS.get(status)];
+    return what && limit ? [`${t(hass, what)} ${t(hass, limit)}`] : [];
   });
-  return texts.length > 0 ? texts.join(" · ") : t(hass, "needs_care");
+  return texts.length > 0 ? texts : [t(hass, "needs_care")];
+}
+
+/**
+ * Home Assistant itself has a text such as "moisture low, temperature unavailable", other
+ * integrations a list.
+ */
+function problemsIn({
+  problems,
+  problem,
+}: Record<string, unknown>): { reading: string; status: string }[] {
+  const pairs: unknown[][] =
+    Array.isArray(problems) && problems.length > 0
+      ? problems.map((entry: unknown) => {
+          const { sensor_type, status } = Object(entry) as Record<string, unknown>;
+          return [sensor_type, status];
+        })
+      : typeof problem === "string"
+        ? problem.split(", ").map((entry) => entry.split(" "))
+        : [];
+  return pairs.map(([reading, status]) => ({
+    reading: String(reading),
+    status: String(status).toLowerCase(),
+  }));
 }

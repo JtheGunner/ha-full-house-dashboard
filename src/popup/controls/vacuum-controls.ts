@@ -4,9 +4,11 @@ import { supports, VACUUM } from "../../core/features";
 import { batteryOf } from "../../core/home-model";
 import { languageOf, t } from "../../core/i18n";
 import { nameOnDevice } from "../../core/names";
-import { domainOf, isUnavailable, stateText } from "../../core/state";
+import { isUnavailable } from "../../core/state";
 import type { HassEntityState, HomeAssistant } from "../../core/types";
 import {
+  alertText,
+  errorText,
   isAlerting,
   reportsError,
   vacuumPreset,
@@ -182,8 +184,8 @@ export class VacuumControls extends DeviceControls {
     const alerts = preset.alerts.filter((id) => isAlerting(hass, id));
     const isExplained = alerts.some((id) => reportsError(hass, id));
     const text = [
-      ...(state.state === "error" && !isExplained ? [this.errorText(hass, state)] : []),
-      ...alerts.map((id) => this.alertText(hass, id)),
+      ...(state.state === "error" && !isExplained ? [errorText(hass, state)] : []),
+      ...alerts.map((id) => alertText(hass, id)),
     ].join(" · ");
     const { alertHeight } = this;
     return html`<div role="status" class="row">
@@ -203,22 +205,6 @@ export class VacuumControls extends DeviceControls {
     this.alertHeight = this.alertHeight === undefined ? "auto" : undefined;
     await this.updateComplete;
     if (this.alertHeight === "auto") this.alertHeight = line.offsetHeight;
-  }
-
-  /** Some integrations report an error only on the vacuum itself. */
-  private errorText(hass: HomeAssistant, state: HassEntityState): string {
-    const { error } = state.attributes;
-    const text = stateText(hass, state);
-    return typeof error === "string" && error !== "" ? `${text}: ${error}` : text;
-  }
-
-  private alertText(hass: HomeAssistant, id: string): string {
-    const name = nameOnDevice(hass, id);
-    if (domainOf(id) === "binary_sensor") return name;
-    const state = hass.states[id];
-    // Ecovacs reports a number and explains it beside.
-    const description = state?.attributes.description;
-    return `${name}: ${typeof description === "string" ? description : stateText(hass, state)}`;
   }
 
   private rooms(hass: HomeAssistant): TemplateResult | typeof nothing {

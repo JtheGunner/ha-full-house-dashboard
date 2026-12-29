@@ -75,6 +75,10 @@ describe("the tile Security", () => {
     [{ door: "off", smoke: "off", alarm: "disarmed" }, "All closed", "1 watched · Disarmed"],
     [{ smoke: "off", leak: "off" }, "No danger", "2 watched"],
     [{ alarm: "armed_away" }, "Armed away", "Alarm system"],
+    [{ alarm: "pending" }, "Pending", "Alarm system"],
+    [{ alarm: "pending", door: "off", smoke: "off" }, "Pending", "Alarm system"],
+    [{ alarm: "pending", door: "on" }, "Pending", "Alarm system · 1 open"],
+    [{ alarm: "pending", smoke: "on" }, "Smoke", "Hall · Pending"],
   ])("%j says %s, %s", (states, figure, line) => {
     expect(security(states)).toMatchObject({ figure, line });
   });
@@ -88,6 +92,7 @@ describe("the tile Security", () => {
     expect(look({ door: "on" })).toEqual([false, false]);
     expect(look({ door: "unavailable" })).toEqual([false, false]);
     expect(look({ door: "off" })).toEqual([false, true]);
+    expect(look({ door: "off", alarm: "pending" })).toEqual([false, false]);
   });
 
   it("speaks German", () => {
@@ -96,6 +101,19 @@ describe("the tile Security", () => {
     expect(security({ door: "on", other: "unavailable" }, "de")).toMatchObject({
       figure: "1 offen",
       line: "Kitchen · 1 nicht erreichbar",
+    });
+  });
+});
+
+describe("an open door whose lock cannot be reached", () => {
+  it("is open, and the tile mentions the lock", () => {
+    const front = [
+      single("lock", "front", "hall", { state: "unavailable" }),
+      { ...detector("door", "front", "hall"), id: "binary_sensor.contact", state: "on" },
+    ];
+    expect(summary("security", front)).toMatchObject({
+      figure: "1 open",
+      line: "Hall · 1 not reachable",
     });
   });
 });
@@ -115,6 +133,13 @@ describe("the tile Household", () => {
       "1 braucht dich",
       "Alles erledigt",
     ]);
+  });
+
+  it("is not done while a part of a device cannot be reached", () => {
+    const bed = ["ok", "unavailable"].map((state, index) =>
+      single("plant", `herb_${index}`, "kitchen", { device: "bed", deviceName: "Herbs", state }),
+    );
+    expect(summary("household", bed)).toMatchObject({ figure: "1 not reachable", line: "Herbs" });
   });
 
   it("names the devices, the most urgent first", () => {
@@ -143,6 +168,11 @@ describe("a shared tile", () => {
     expect(shared("off", "off", "household").figure).toBe("All done");
   });
 
+  it("is not good while the alarm system is pending", () => {
+    const alarm = PARTS.alarm!("pending");
+    expect(summary("home", [...washer("off"), alarm]).figure).toBe("Pending");
+  });
+
   it("fits what is there", () => {
     expect(summary("home", plants(0)).figure).toBe("All done");
     expect(summary("home", partsOf({ door: "off" })).figure).toBe("All closed");
@@ -159,13 +189,14 @@ describe("in every home", () => {
   const tilesOf = (hass: HomeAssistant): Tile[] =>
     discoveryOf(hass, CONFIG, buildHome(hass, CONFIG)).layout.tiles;
 
-  it.each(Object.keys(HOMES))("%s says nothing is good while everything is offline", (name) => {
-    const hass = offline(HOMES[name]!());
-    for (const tile of tilesOf(hass)) {
-      const { figure, isQuiet } = summaryOf(hass, CONFIG, tile, NOW);
-      expect(figure).toMatch(/^\d+ not reachable$/);
-      expect(isQuiet).toBe(false);
-    }
+  it.each(Object.keys(HOMES))("%s says nothing is good while all is offline or gone", (name) => {
+    const home = HOMES[name]!();
+    for (const hass of [offline(home), { ...home, states: {} }])
+      for (const tile of tilesOf(home)) {
+        const { figure, isQuiet } = summaryOf(hass, CONFIG, tile, NOW);
+        expect(figure).toMatch(/^\d+ not reachable$/);
+        expect(isQuiet).toBe(false);
+      }
   });
 
   it("takes less than a millisecond with 4000 entities", () => {

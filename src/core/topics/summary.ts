@@ -8,7 +8,7 @@ import {
   dangersOf,
   dangerText,
   findingsOf,
-  isWrong,
+  pendingStates,
   roomName,
   unreachableIn,
   type Findings,
@@ -39,17 +39,19 @@ export function summaryOf(
   const findings = findingsOf(hass, config, tile.security);
   const dangers = dangersOf(hass, findings);
   const [danger, ...otherDangers] = dangers;
+  const alarm = alarmOf(findings.alarms);
+  const isReported = alarm?.isWrong || alarm?.isPending || alarm?.isUnreachable;
+  const alarmState = alarm && !isReported ? [alarm.place] : [];
   // The most urgent first: it gives the figure, and the line mentions the others.
   const reports = [
     ...(danger
       ? [{ figure: danger.name, details: [listOf(danger.places), ...otherDangers.map(dangerText)] }]
       : []),
+    ...pendingStates(findings).map((figure) => ({ figure, details: alarm ? [alarm.name] : [] })),
     ...openReport(hass, config, findings),
     ...needsReport(hass, config, tile, now),
-    ...unreachableReport(hass, tile, findings),
+    ...unreachableReport(hass, tile, findings, now),
   ];
-  const alarm = alarmOf(findings.alarms);
-  const alarmState = alarm?.condition === "fine" ? [alarm.place] : [];
   const [first, ...others] = reports;
   const { figure, details } = first
     ? { figure: first.figure, details: [...first.details, ...others.map((other) => other.figure)] }
@@ -69,7 +71,7 @@ function openReport(
   config: FullHouseConfig,
   { openings }: Findings,
 ): Report[] {
-  const open = openings.filter(isWrong);
+  const open = openings.filter(({ isWrong }) => isWrong);
   if (open.length === 0) return [];
   const places = open.map(({ areaId, name }) => roomName(hass, config, areaId) ?? name);
   return [{ figure: `${open.length} ${t(hass, "open_now")}`, details: [listOf(places)] }];
@@ -88,9 +90,14 @@ function needsReport(
 }
 
 /** A device of both topics counts once. */
-function unreachableReport(hass: HomeAssistant, { household }: Tile, findings: Findings): Report[] {
+function unreachableReport(
+  hass: HomeAssistant,
+  { household }: Tile,
+  findings: Findings,
+  now: Date,
+): Report[] {
   const names = new Map(
-    [...unreachableIn(findings), ...unreachableInHousehold(hass, household)].map(
+    [...unreachableIn(findings), ...unreachableInHousehold(hass, household, now)].map(
       ({ thing, name }) => [thing, name],
     ),
   );

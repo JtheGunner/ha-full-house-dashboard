@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FixtureEntity } from "../../../test/fixture";
-import { button, level, single, unregistered, vacuum } from "../../../test/homes/parts";
+import { level, single, unregistered, vacuum } from "../../../test/homes/parts";
 import { itemsOf, topicHass } from "../../../test/topics";
 import type { FullHouseConfig, TopicsConfig } from "../config";
 import { householdOf, type HouseholdView, type Line } from "./household";
@@ -187,13 +187,26 @@ describe("parts that wear out", () => {
     expect(order("1", "2")).toBe(order("2", "1"));
   });
 
-  it("say only what is known", () => {
-    for (const state of ["unknown", "unavailable", "", "-2"]) {
+  it("leave out a level that the device never gave", () => {
+    for (const state of ["unknown", "", "-2"]) {
       const { needs, fine, unreachable } = view([ink(state), ink("60", {}, "Cyan")]);
       expect(needs).toEqual([]);
       expect(brief(fine)).toEqual(["Printer: Cyan 60 %"]);
       expect(unreachable).toBe(0);
+      expect(view([ink(state)])).toMatchObject({ fine: [], unreachable: 1 });
     }
+  });
+
+  it("are not fine while one of them is unavailable, but a known need stays", () => {
+    const offline = ink("unavailable");
+    expect(view([offline, ink("60", {}, "Cyan")])).toMatchObject({
+      needs: [],
+      fine: [],
+      unreachable: 1,
+    });
+    const { needs, unreachable } = view([offline, ink("5", {}, "Cyan")]);
+    expect(brief(needs)).toEqual(["Printer: Cyan 5 %"]);
+    expect(unreachable).toBe(0);
   });
 });
 
@@ -203,7 +216,9 @@ describe("a plant", () => {
 
   it("names its problems", () => {
     expect(text([{ sensor_type: "moisture", status: "Low" }])).toBe("Moisture too low");
-    expect(text([{ sensor_type: "moisture", status: "low" }], "de")).toBe("Feuchtigkeit zu tief");
+    expect(text([{ sensor_type: "moisture", status: "low" }], "de")).toBe(
+      "Feuchtigkeit zu niedrig",
+    );
     expect(
       text([
         { sensor_type: "temperature", status: "high" },
@@ -231,16 +246,101 @@ describe("a plant", () => {
   });
 });
 
+describe("the text a plant of Home Assistant itself has for its problems", () => {
+  const withText = (problem: string, language?: string): HouseholdView =>
+    view([{ ...plant("problem"), attributes: { friendly_name: "Fern", problem } }], { language });
+
+  it.each([
+    ["moisture low", "Moisture too low", "Feuchtigkeit zu niedrig"],
+    ["temperature high", "Temperature too high", "Temperatur zu hoch"],
+    [
+      "conductivity low, brightness low",
+      "Nutrients too low · Brightness too low",
+      "Nährstoffgehalt zu niedrig · Helligkeit zu niedrig",
+    ],
+    ["battery low", "Battery low", "Batterie schwach"],
+    ["moisture unavailable, temperature high", "Temperature too high", "Temperatur zu hoch"],
+    ["none", "Needs care", "Braucht Pflege"],
+    ["aura low", "Needs care", "Braucht Pflege"],
+    ["aura low, moisture unavailable", "Needs care", "Braucht Pflege"],
+  ])("%s is %s", (problem, english, german) => {
+    expect(brief(withText(problem).needs)).toEqual([`Fern: ${english}`]);
+    expect(brief(withText(problem, "de").needs)).toEqual([`Fern: ${german}`]);
+  });
+
+  it("is no reason for care when only readings are missing", () => {
+    for (const problem of ["moisture unavailable", "moisture unavailable, battery unavailable"])
+      expect(withText(problem)).toMatchObject({ needs: [], fine: [], unreachable: 1 });
+    const listed = view([plant("problem", [{ sensor_type: "moisture", status: "unavailable" }])]);
+    expect(listed).toMatchObject({ needs: [], fine: [], unreachable: 1 });
+  });
+});
+
 describe("several plants on one device", () => {
+  const herb = (name: string, state: string): FixtureEntity =>
+    single("plant", name, "kitchen", { device: "bed", deviceName: "Herb bed", state });
+
   it("share a line, and one that is offline does not hide the problem of another", () => {
-    const herb = (name: string, state: string): FixtureEntity =>
-      single("plant", name, "kitchen", { device: "bed", deviceName: "Herb bed", state });
     const { needs, unreachable } = view([herb("basil", "unavailable"), herb("mint", "problem")]);
     expect(brief(needs)).toEqual(["Herb bed: Needs care"]);
     expect(unreachable).toBe(0);
-    expect(brief(view([herb("basil", "unavailable"), herb("mint", "ok")]).fine)).toEqual([
-      "Herb bed: Ok",
+  });
+
+  it("are not fine while one of them is silent", () => {
+    for (const state of ["unavailable", "unknown"])
+      expect(view([herb("basil", state), herb("mint", "ok")])).toMatchObject({
+        fine: [],
+        unreachable: 1,
+      });
+  });
+});
+
+describe("a vacuum with an error", () => {
+  const robot = (state: string, attributes = {}): FixtureEntity =>
+    single("vacuum", "robot", "kitchen", { state, attributes });
+  const reason = (key: string, state: string, attributes = {}): FixtureEntity => ({
+    id: `sensor.robot_${key}`,
+    device: "robot",
+    area: "kitchen",
+    name: "Error",
+    category: "diagnostic",
+    key,
+    state,
+    attributes,
+  });
+
+  it("needs the user like a stopped machine, with the reason where it is known", () => {
+    const { needs } = view([
+      ...washer("finished"),
+      ...washer("off", "on", "Dryer"),
+      robot("error"),
+      reason("vacuum_error", "stuck"),
     ]);
+    expect(brief(needs)).toEqual([
+      "vacuum.robot: Error: Stuck",
+      "Washer: Finished",
+      "Dryer: Maintenance due",
+    ]);
+    expect(needs[0]!.isWarning).toBe(true);
+  });
+
+  it.each([
+    [[reason("error", "104", { description: "Brush blocked" })], {}, "Error: Brush blocked"],
+    [[reason("error", "none")], {}, "Error"],
+    [[reason("dock_error", "clogged")], {}, "Error"],
+    [[], { error: "Wheel lifted" }, "Error: Wheel lifted"],
+    [[], {}, "Error"],
+  ])("says %#: %j", (sensors, attributes, text) => {
+    expect(view([robot("error", attributes), ...sensors]).needs).toMatchObject([{ text }]);
+  });
+
+  it("applies to a mower, and to no other state", () => {
+    const mower = (state: string): FixtureEntity[] => [
+      single("lawn_mower", "mower", undefined, { state }),
+    ];
+    expect(view(mower("error")).needs).toHaveLength(1);
+    expect(view(mower("paused")).needs).toEqual([]);
+    expect(view([robot("docked"), reason("error", "stuck")]).needs).toEqual([]);
   });
 });
 
@@ -260,7 +360,7 @@ describe("machines, vacuums and what cannot be reached", () => {
   it("counts devices that cannot be reached, and says neither good nor bad of them", () => {
     for (const state of ["unavailable", "unknown"]) {
       const { needs, fine, unreachable, machines } = view([
-        ...washer(state, "on"),
+        ...washer(state),
         plant(state),
         ink(state),
         ink(state, {}, "Cyan"),
@@ -270,25 +370,33 @@ describe("machines, vacuums and what cannot be reached", () => {
     }
   });
 
-  it("does not ask for the parts of a vacuum that is offline", () => {
+  it("keeps the worn part of a vacuum that is offline", () => {
     const [robot, ...parts] = vacuum("robot");
-    const { needs, unreachable } = view([
-      { ...robot!, state: "unavailable" },
-      ...parts.map((part) => ({ ...part, state: "1" })),
-      button("empty", "robot"),
-    ]);
-    expect([needs, unreachable]).toEqual([[], 1]);
+    const worn = (state: string): HouseholdView =>
+      view([{ ...robot!, state: "unavailable" }, ...parts.map((part) => ({ ...part, state }))]);
+    expect(worn("1").needs).toHaveLength(1);
+    expect(worn("1").unreachable).toBe(0);
+    expect(worn("50")).toMatchObject({ needs: [], fine: [], unreachable: 1 });
   });
 
-  it("drops what is gone since the dashboard was built", () => {
+  it("does not call a vacuum fine whose parts cannot be reached", () => {
+    const [robot, ...parts] = vacuum("robot");
+    const offline = parts.map((part) => ({ ...part, state: "unavailable" }));
+    expect(view([robot!, ...offline])).toMatchObject({ needs: [], fine: [], unreachable: 1 });
+  });
+
+  it("does not call a machine fine whose maintenance cannot be reached", () => {
+    expect(view(washer("off", "unavailable")).unreachable).toBe(1);
+    expect(view(washer("off", "unknown")).unreachable).toBe(0);
+    const { needs, unreachable } = view(washer("finished", "unavailable"));
+    expect([needs.length, unreachable]).toEqual([1, 0]);
+  });
+
+  it("counts what is gone since the dashboard was built as not reachable", () => {
     const hass = topicHass([...washer("finished"), plant("problem"), ink("5")]);
     const items = itemsOf(hass);
-    expect(householdOf({ ...hass, states: {} }, { type: "x" }, items, NOW)).toEqual({
-      machines: [],
-      vacuums: [],
-      needs: [],
-      fine: [],
-      unreachable: 0,
-    });
+    const gone = householdOf({ ...hass, states: {} }, { type: "x" }, items, NOW);
+    expect(gone).toMatchObject({ needs: [], fine: [], unreachable: 3 });
+    expect(gone.machines).toMatchObject([{ state: "unreachable" }]);
   });
 });

@@ -137,8 +137,14 @@ describe("a machine", () => {
     expect(view([washer("delay_wait"), duration("42"), program])).toMatchObject({
       state: "waiting",
       figure: "42 min",
-      detail: "Starts later · Easy care · done at 20:02",
+      detail: "Starts later · Easy care",
     });
+    // The end is known only from a point in time: a duration does not say when it starts.
+    const both = view([washer("delay_wait"), duration("42"), end("2026-12-29T21:00:00Z")]);
+    expect(both).toMatchObject({ figure: "42 min", detail: "Starts later · done at 22:00" });
+    expect(view([washer("delay_wait"), end("2026-12-29T19:02:00Z")]).detail).toBe(
+      "Starts later · done at 20:02",
+    );
   });
 
   it("does not claim to run, nor say the same twice, without a time", () => {

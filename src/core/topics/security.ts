@@ -3,7 +3,7 @@ import type { Fact, Thing } from "../discovery/inventory";
 import type { Rated } from "../discovery/rating";
 import { areaName, areaRank } from "../home-model";
 import { asTitle, t, type LocaleKey } from "../i18n";
-import { friendlyName, nameInRoom } from "../names";
+import { friendlyName, nameInRoom, nameOfDevice } from "../names";
 import { lookOf, reportedState, stateText } from "../state";
 import type { HomeAssistant } from "../types";
 import type { Line } from "./household";
@@ -22,20 +22,22 @@ export interface SecurityView {
   unreachable: number;
 }
 
-type Condition = "fine" | "wrong" | "unreachable";
-
-/** One thing that is watched. For an opening, "wrong" means open. */
+/** One thing that is watched. */
 interface Watched {
   entity: string;
   thing: Thing;
   name: string;
   /** Only an area that still exists. */
   areaId?: string;
-  condition: Condition;
+  /** Open, or in danger. */
+  isWrong: boolean;
+  /** Whether a part of it cannot be reached. What is wrong in spite of that stays wrong. */
+  isUnreachable: boolean;
 }
 
 interface Opening extends Watched {
   text: string;
+  icon: string;
   isWarning: boolean;
 }
 
@@ -43,6 +45,8 @@ interface Sign extends Watched {
   kind: DangerKind;
   /** Where it is, or what an alarm system says. */
   place: string;
+  /** Whether an alarm system is about to go off. */
+  isPending?: boolean;
 }
 
 /** The worst first. */
@@ -74,21 +78,19 @@ export function securityOf(
       name: alarm.name,
       text: alarm.place,
       icon: lookOf(hass.states[alarm.entity]).icon,
-      isWarning: alarm.condition === "wrong",
+      isWarning: alarm.isWrong,
     },
     groups: groupsOf(hass, config, openings),
-    people: people
-      .filter((id) => hass.states[id])
-      .map((id) => ({
-        entity: id,
-        name: friendlyName(hass.states[id], id),
-        text:
-          reportedState(hass, id) === undefined
-            ? t(hass, "unavailable")
-            : stateText(hass, hass.states[id]),
-        icon: lookOf(hass.states[id]).icon,
-      })),
-    open: openings.filter(isWrong).map(({ entity }) => entity),
+    people: people.map((id) => ({
+      entity: id,
+      name: friendlyName(hass.states[id], id),
+      text:
+        reportedState(hass, id) === undefined
+          ? t(hass, "unavailable")
+          : stateText(hass, hass.states[id]),
+      icon: lookOf(hass.states[id]).icon,
+    })),
+    open: openings.filter(({ isWrong }) => isWrong).map(({ entity }) => entity),
     watched: openings.length,
     unreachable: new Set(unreachableIn(findings).map(({ thing }) => thing)).size,
   };
@@ -101,13 +103,13 @@ export function findingsOf(hass: HomeAssistant, config: FullHouseConfig, items: 
       .filter((item) => item.ability === ability)
       .map(({ thing, entities }) => ({
         thing,
-        facts: thing.facts.filter(({ id }) => entities.includes(id) && hass.states[id]),
+        facts: thing.facts.filter(({ id }) => entities.includes(id)),
       }));
   const rankOf = areaRank(hass, config);
   return {
     openings: factsOf("opens")
       .flatMap(({ thing, facts }) =>
-        doorsOf(facts).map(([lead, contacts]) => openingOf(hass, thing, lead, contacts)),
+        doorsOf(facts).map(([lead, contact]) => openingOf(hass, thing, lead, contact)),
       )
       .sort((a, b) => rankOf(a.areaId) - rankOf(b.areaId)),
     detectors: factsOf("danger").flatMap(({ thing, facts }) =>
@@ -119,13 +121,12 @@ export function findingsOf(hass: HomeAssistant, config: FullHouseConfig, items: 
   };
 }
 
-export const isWrong = ({ condition }: Watched): boolean => condition === "wrong";
-
 export const unreachableIn = ({ openings, detectors, alarms }: Findings): Watched[] =>
-  [...openings, ...detectors, ...alarms].filter(({ condition }) => condition === "unreachable");
+  [...openings, ...detectors, ...alarms].filter(({ isUnreachable }) => isUnreachable);
 
-/** Of several alarm systems, the one that went off. */
-export const alarmOf = (alarms: Sign[]): Sign | undefined => alarms.find(isWrong) ?? alarms[0];
+/** Of several alarm systems, the one that went off or is about to. */
+export const alarmOf = (alarms: Sign[]): Sign | undefined =>
+  alarms.find(({ isWrong }) => isWrong) ?? alarms.find(({ isPending }) => isPending) ?? alarms[0];
 
 export const roomName = (
   hass: HomeAssistant,
@@ -140,49 +141,65 @@ const watched = (
   hass: HomeAssistant,
   thing: Thing,
   { id, areaId }: Fact,
-): Omit<Watched, "condition"> => {
+): Omit<Watched, "isWrong" | "isUnreachable"> => {
   const area = areaId ?? thing.areaId;
   return {
     entity: id,
     thing,
-    name: friendlyName(hass.states[id], id),
+    name: hass.states[id] ? friendlyName(hass.states[id], id) : nameOfDevice(hass, id),
     areaId: area !== undefined && hass.areas[area] ? area : undefined,
   };
 };
 
 /**
- * The doors of a device, each with its contacts. A contact beside one lock or gate is of the same
- * door; beside several, or none, each stands for itself.
+ * The doors of a device, each with its contact. One contact beside one lock or gate is of the same
+ * door. With more of either, nothing says what belongs together, and each stands for itself.
  */
-function doorsOf(facts: Fact[]): [lead: Fact, contacts: Fact[]][] {
+function doorsOf(facts: Fact[]): [lead: Fact, contact?: Fact][] {
   const leads = facts.filter(({ domain }) => domain !== "binary_sensor");
   const contacts = facts.filter(({ domain }) => domain === "binary_sensor");
-  if (leads.length === 1) return [[leads[0]!, contacts]];
-  return facts.map((fact) => [fact, []]);
+  if (leads.length === 1 && contacts.length === 1) return [[leads[0]!, contacts[0]!]];
+  return facts.map((fact) => [fact]);
 }
 
 /** What stands open counts as open, whatever else is unknown. What is unknown is never closed. */
-function openingOf(hass: HomeAssistant, thing: Thing, lead: Fact, contacts: Fact[]): Opening {
+function openingOf(hass: HomeAssistant, thing: Thing, lead: Fact, contact?: Fact): Opening {
   const state = reportedState(hass, lead.id);
+  const contactState = contact && reportedState(hass, contact.id);
   const isLock = lead.domain === "lock";
   const isLeadOpen = state !== undefined && !isClosed(lead.domain, state);
-  const isDoorOpen = contacts.some(({ id }) => hass.states[id]?.state === "on");
-  const isUnknown = [lead, ...contacts].some(({ id }) => reportedState(hass, id) === undefined);
+  const isDoorOpen = contactState === "on";
+  const isContactSilent = contact !== undefined && contactState === undefined;
   const isOpen = isLeadOpen || isDoorOpen;
+  const isUnreachable = state === undefined || isContactSilent;
+  const silent = (part: LocaleKey): string => `${t(hass, part)} ${t(hass, "not_reachable")}`;
   const texts = [
     // An open gate says so itself.
     ...(isDoorOpen && (isLock || !isLeadOpen) ? [t(hass, "door_open")] : []),
     ...(isLeadOpen ? [stateText(hass, hass.states[lead.id])] : []),
+    ...(state === undefined ? [silent(isLock ? "door_lock" : "door_opener")] : []),
+    ...(isContactSilent ? [silent("door_contact")] : []),
   ];
-  const known = isUnknown ? notReachable(hass) : stateText(hass, hass.states[lead.id]);
+  const known = isUnreachable ? notReachable(hass) : stateText(hass, hass.states[lead.id]);
+  const lockIcon = isDoorOpen
+    ? "mdi:door-open"
+    : isLeadOpen
+      ? (OPEN_LOCK_ICONS[state] ?? "mdi:lock-open-variant-outline")
+      : isUnreachable
+        ? "mdi:lock-question"
+        : undefined;
   return {
     ...watched(hass, thing, lead),
-    condition: isOpen ? "wrong" : isUnknown ? "unreachable" : "fine",
+    isWrong: isOpen,
+    isUnreachable,
     text: isOpen ? texts.join(" · ") : known,
+    icon: (isLock ? lockIcon : undefined) ?? lookOf(hass.states[lead.id]).icon,
     isWarning: isOpen && isLock,
   };
 }
 
+/** A lock that is neither locked nor simply open. */
+const OPEN_LOCK_ICONS: Record<string, string> = { jammed: "mdi:lock-alert-outline" };
 const CLOSED: Record<string, string> = { lock: "locked", cover: "closed" };
 const isClosed = (domain: string, state: string): boolean => state === (CLOSED[domain] ?? "off");
 
@@ -195,7 +212,8 @@ function detectorOf(hass: HomeAssistant, config: FullHouseConfig, thing: Thing, 
     ...base,
     kind: fact.deviceClass as DangerKind,
     place: roomName(hass, config, base.areaId) ?? base.name,
-    condition: state === undefined ? "unreachable" : state === "on" ? "wrong" : "fine",
+    isWrong: state === "on",
+    isUnreachable: state === undefined,
   };
 }
 
@@ -205,7 +223,9 @@ function alarmSign(hass: HomeAssistant, thing: Thing, fact: Fact): Sign {
     ...watched(hass, thing, fact),
     kind: "alarm",
     place: state === undefined ? notReachable(hass) : stateText(hass, hass.states[fact.id]),
-    condition: state === undefined ? "unreachable" : state === "triggered" ? "wrong" : "fine",
+    isWrong: state === "triggered",
+    isUnreachable: state === undefined,
+    isPending: state === "pending",
   };
 }
 
@@ -214,7 +234,7 @@ export function dangersOf(
   hass: HomeAssistant,
   { detectors, alarms }: Findings,
 ): { name: string; places: string[]; entities: string[] }[] {
-  const wrong = [...detectors, ...alarms].filter(isWrong);
+  const wrong = [...detectors, ...alarms].filter(({ isWrong }) => isWrong);
   return DANGERS.map((kind) => {
     const signs = wrong.filter((sign) => sign.kind === kind);
     return {
@@ -228,22 +248,34 @@ export function dangersOf(
 export const dangerText = ({ name, places }: { name: string; places: string[] }): string =>
   `${name}: ${places.join(", ")}`;
 
+/** The states of the alarm systems that are about to go off. */
+export const pendingStates = ({ alarms }: Findings): string[] =>
+  statesOf(alarms.filter(({ isPending }) => isPending));
+
+const statesOf = (alarms: Sign[]): string[] => [...new Set(alarms.map(({ place }) => place))];
+
 function dangerLine(hass: HomeAssistant, findings: Findings): SecurityView["danger"] {
-  const signs = [...findings.detectors, ...findings.alarms];
+  const { detectors, alarms } = findings;
+  const signs = [...detectors, ...alarms];
   if (signs.length === 0) return undefined;
   const dangers = dangersOf(hass, findings);
-  const offline = signs.filter(({ condition }) => condition === "unreachable");
-  const offlineCount = new Set(offline.map(({ thing }) => thing)).size;
+  const unsure = signs.filter(({ isPending, isUnreachable }) => isPending || isUnreachable);
+  const offline = new Set(
+    signs.filter(({ isUnreachable }) => isUnreachable).map(({ thing }) => thing),
+  );
   const texts = [
     ...dangers.map(dangerText),
-    ...(offlineCount > 0 ? [`${offlineCount} ${t(hass, "not_reachable")}`] : []),
+    ...pendingStates(findings),
+    ...(offline.size > 0 ? [`${offline.size} ${t(hass, "not_reachable")}`] : []),
   ];
+  // Only a detector can rule out a danger; an alarm system alone just says how it is.
+  const quiet = detectors.length > 0 ? [t(hass, "no_danger")] : statesOf(alarms);
   const meant =
     dangers.length > 0
       ? dangers.flatMap(({ entities }) => entities)
-      : (offline.length > 0 ? offline : signs).map(({ entity }) => entity);
+      : (unsure.length > 0 ? unsure : signs).map(({ entity }) => entity);
   return {
-    text: texts.join(" · ") || t(hass, "no_danger"),
+    text: (texts.length > 0 ? texts : quiet).join(" · "),
     isWarning: dangers.length > 0,
     entities: meant,
   };
@@ -256,14 +288,14 @@ function groupsOf(
   openings: Opening[],
 ): SecurityView["groups"] {
   const groups = new Map<string | undefined, Line[]>();
-  for (const { entity, name, text, isWarning, areaId } of openings) {
+  for (const { entity, name, text, icon, isWarning, areaId } of openings) {
     const lines = groups.get(areaId) ?? [];
     groups.set(areaId, lines);
     lines.push({
       entity,
       name: nameInRoom(name, roomName(hass, config, areaId)),
       text,
-      icon: lookOf(hass.states[entity]).icon,
+      icon,
       isWarning,
     });
   }

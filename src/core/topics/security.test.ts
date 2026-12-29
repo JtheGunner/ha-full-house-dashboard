@@ -66,16 +66,51 @@ describe("a lock", () => {
     // What is not known is never closed, but what is open stays open.
     ["locked", "unavailable", "Not reachable", false, false],
     ["unknown", "off", "Not reachable", false, false],
-    ["unavailable", "on", "Door open", false, true],
+    ["unavailable", "on", "Door open · Lock not reachable", false, true],
+    ["unknown", "on", "Door open · Lock not reachable", false, true],
+    ["unlocked", "unavailable", "Unlocked · Contact not reachable", false, true],
   ])("%s with its door %s says %s", (state, door, text, isClosed, isOpen) => {
     const result = view(lock(state, door));
     expect(result.groups).toMatchObject([
       { name: "Hall", lines: [{ entity: "lock.front", name: "Front door", text }] },
     ]);
     expect(result.open).toEqual(isOpen ? ["lock.front"] : []);
-    expect(result.unreachable).toBe(isClosed || isOpen ? 0 : 1);
+    expect(result.unreachable).toBe(isClosed || !text.includes("ot reachable") ? 0 : 1);
     expect(result.groups[0]!.lines[0]!.isWarning).toBe(isOpen);
     expect(result.watched).toBe(1);
+  });
+});
+
+describe("the icon of a lock", () => {
+  it.each([
+    ["locked", "off", "mdi:lock-outline"],
+    ["locked", "on", "mdi:door-open"],
+    ["unlocked", "off", "mdi:lock-open-variant-outline"],
+    ["jammed", "off", "mdi:lock-alert-outline"],
+    ["opening", "off", "mdi:lock-open-variant-outline"],
+    ["unavailable", "off", "mdi:lock-question"],
+    ["locked", "unavailable", "mdi:lock-question"],
+  ])("%s with its door %s is %s", (state, door, icon) => {
+    expect(view(lock(state, door)).groups[0]!.lines[0]!.icon).toBe(icon);
+  });
+});
+
+describe("a lock among several contacts", () => {
+  it("has a line of its own, and so has each contact", () => {
+    const wired = (id: string, state: string): FixtureEntity => ({
+      ...named(detector("window", "front", "hall"), state, id),
+      id: `binary_sensor.${id}`,
+    });
+    const result = view([...lock("locked"), wired("a", "on"), wired("b", "on"), wired("c", "on")]);
+    expect(result.open).toEqual(["binary_sensor.a", "binary_sensor.b", "binary_sensor.c"]);
+    expect(result.watched).toBe(4);
+    expect(lines(result)).toEqual([
+      "# Hall",
+      "Front door: Locked",
+      "A: Open",
+      "B: Open",
+      "C: Open",
+    ]);
   });
 });
 
@@ -85,6 +120,13 @@ describe("openings", () => {
       expect(view([garage(state)]).open).toEqual(["cover.garage"]);
     expect(view([garage("closed")]).open).toEqual([]);
     expect(view([garage("unknown")])).toMatchObject({ open: [], unreachable: 1 });
+  });
+
+  it("say that a gate with an open door cannot be reached", () => {
+    const door = { ...detector("door", "garage"), id: "binary_sensor.garage_contact", state: "on" };
+    const result = view([garage("unavailable"), door]);
+    expect(lines(result)).toEqual(["# Other", "Garage: Door open · Opener not reachable"]);
+    expect(result).toMatchObject({ open: ["cover.garage"], unreachable: 1 });
   });
 
   it("say in their own words how they are", () => {
@@ -148,21 +190,33 @@ describe("openings", () => {
     expect(view(fridge).open).toEqual([]);
   });
 
-  it("are ignored when they are left out or gone", () => {
+  it("are ignored when they are left out", () => {
     const topics = { leave_out: ["binary_sensor.window"] };
     expect(view([contact("Window", "on")], { topics })).toMatchObject({ open: [], groups: [] });
+  });
+
+  it("are not reachable, never closed, when they are gone", () => {
     const hass = topicHass([contact("Window", "on"), smoke("on"), alarm("triggered")]);
-    expect(
-      securityOf({ ...hass, states: {} }, { type: "x" }, itemsOf(hass), ["person.gone"]),
-    ).toEqual({
-      danger: undefined,
-      alarm: undefined,
-      groups: [],
-      people: [],
+    const gone = securityOf({ ...hass, states: {} }, { type: "x" }, itemsOf(hass), ["person.gone"]);
+    expect(gone).toMatchObject({
+      danger: { text: "2 not reachable", isWarning: false },
+      alarm: { text: "Not reachable" },
+      groups: [{ lines: [{ text: "Not reachable" }] }],
+      people: [{ text: "Not available" }],
       open: [],
-      watched: 0,
-      unreachable: 0,
+      watched: 1,
+      unreachable: 3,
     });
+  });
+
+  it("are not closed by the contact of a lock that is gone", () => {
+    const hass = topicHass(lock("locked", "off"), AREAS);
+    const items = itemsOf(hass);
+    const contactId = "binary_sensor.front_contact";
+    const states = { [contactId]: hass.states[contactId]! };
+    const result = securityOf({ ...hass, states }, { type: "x" }, items, []);
+    expect(result).toMatchObject({ open: [], unreachable: 1 });
+    expect(lines(result)[1]).toMatch(/: Not reachable$/);
   });
 });
 
@@ -212,9 +266,36 @@ describe("danger", () => {
     expect(line).toMatchObject({ text: "Triggered", isWarning: true });
   });
 
-  it("keeps its line for an alarm system alone, so that an alarm moves nothing", () => {
-    for (const state of ["disarmed", "pending"])
-      expect(view([alarm(state)]).danger).toMatchObject({ text: "No danger", isWarning: false });
+  it("keeps its line for an alarm system alone, with the state of that system", () => {
+    for (const [state, text] of [
+      ["disarmed", "Disarmed"],
+      ["armed_away", "Armed away"],
+      ["pending", "Pending"],
+    ])
+      expect(view([alarm(state!)]).danger).toEqual({
+        text,
+        isWarning: false,
+        entities: ["alarm_control_panel.alarm"],
+      });
+  });
+
+  it("is not ruled out while an alarm system is pending", () => {
+    expect(view([alarm("pending"), smoke("off")]).danger).toEqual({
+      text: "Pending",
+      isWarning: false,
+      entities: ["alarm_control_panel.alarm"],
+    });
+    expect(view([alarm("pending"), smoke("on")]).danger!.text).toBe("Smoke: Hall · Pending");
+    expect(view([alarm("pending"), smoke("unknown")]).danger!.text).toBe(
+      "Pending · 1 not reachable",
+    );
+    expect(view([alarm("disarmed"), smoke("off")]).danger!.text).toBe("No danger");
+    expect(view([alarm("unavailable"), smoke("off")]).danger!.text).toBe("1 not reachable");
+  });
+
+  it("is shown by the alarm system that is pending", () => {
+    const { alarm: line } = view([alarm("disarmed", "a"), alarm("pending", "b")]);
+    expect(line).toMatchObject({ entity: "alarm_control_panel.b", text: "Pending" });
   });
 });
 

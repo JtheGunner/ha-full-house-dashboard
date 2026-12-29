@@ -79,7 +79,10 @@ function saysOf(
   const name = wordsOf(hass, program.program);
   if (state === "finished" || state === "stopped") return { figure: word, detail: name ?? "" };
 
-  const end = endOf(hass, program, now);
+  const [byDuration, byTime] = endsOf(hass, program, now);
+  const end = byDuration ?? byTime;
+  // While it is paused, nobody knows when it is done; before the start, a duration does not say it.
+  const doneAt = { running: end, waiting: byTime, paused: undefined }[state];
   // Before the start there is no phase yet.
   const phase = state === "waiting" ? undefined : wordsOf(hass, program.phase);
   const figure = (end && timeLeft(end, now)) ?? phase ?? word;
@@ -88,8 +91,7 @@ function saysOf(
     detail: [
       state === "running" || figure === word ? undefined : word,
       name,
-      // While it is paused, nobody knows when it is done.
-      end && state !== "paused" ? `${t(hass, "done_at")} ${formatTime(hass, end)}` : undefined,
+      doneAt && `${t(hass, "done_at")} ${formatTime(hass, doneAt)}`,
     ]
       .filter((text) => text !== undefined)
       .join(" · "),
@@ -97,13 +99,16 @@ function saysOf(
   };
 }
 
-/** When the program ends; nothing when that is not known or already over. */
-function endOf(hass: HomeAssistant, { remaining, end }: ProgramParts, now: Date): Date | undefined {
+/** When the program ends, by its duration and by its point in time, unless unknown or over. */
+function endsOf(
+  hass: HomeAssistant,
+  { remaining, end }: ProgramParts,
+  now: Date,
+): (Date | undefined)[] {
   const unit = remaining && hass.states[remaining]?.attributes.unit_of_measurement;
   const duration = (reportedNumber(hass, remaining) ?? NaN) * (DURATIONS[String(unit)] ?? NaN);
   const times = [now.getTime() + duration, Date.parse((end && reportedState(hass, end)) || "")];
-  const time = times.find((candidate) => candidate > now.getTime());
-  return time === undefined ? undefined : new Date(time);
+  return times.map((time) => (time > now.getTime() ? new Date(time) : undefined));
 }
 
 /** "42 min" or "1:20 h" */

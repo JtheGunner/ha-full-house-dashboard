@@ -844,11 +844,14 @@ var sn = {
 	plant_conductivity: "Nährstoffgehalt",
 	plant_temperature: "Temperatur",
 	plant_humidity: "Luftfeuchtigkeit",
-	too_low: "zu tief",
+	too_low: "zu niedrig",
 	too_high: "zu hoch",
 	all_closed: "Alles zu",
 	watched: "überwacht",
 	door_open: "Tür offen",
+	door_lock: "Schloss",
+	door_opener: "Antrieb",
+	door_contact: "Kontakt",
 	without_area: "Weitere",
 	no_danger: "Keine Gefahr",
 	danger_smoke: "Rauch",
@@ -1055,6 +1058,9 @@ cn = {
 	all_closed: "All closed",
 	watched: "watched",
 	door_open: "Door open",
+	door_lock: "Lock",
+	door_opener: "Opener",
+	door_contact: "Contact",
 	without_area: "Other",
 	no_danger: "No danger",
 	danger_smoke: "Smoke",
@@ -5177,7 +5183,15 @@ var dm = {
 			let r = n.alerts.filter((t) => function(e, t) {
 				let n = e.states[t]?.state ?? "";
 				return D(t) === "binary_sensor" ? n === "on" : !mp.includes(n);
-			}(e, t)), i = r.some((t) => ((e, t) => fp.includes(e.entities[t]?.translation_key ?? ""))(e, t)), a = [...t.state === "error" && !i ? [this.errorText(e, t)] : [], ...r.map((t) => this.alertText(e, t))].join(" · "), { alertHeight: o } = this;
+			}(e, t)), i = r.some((t) => ((e, t) => fp.includes(e.entities[t]?.translation_key ?? ""))(e, t)), a = [...t.state === "error" && !i ? [function(e, t) {
+				let { error: n } = t.attributes, r = A(e, t);
+				return typeof n == "string" && n !== "" ? `${r}: ${n}` : r;
+			}(e, t)] : [], ...r.map((t) => function(e, t) {
+				let n = nl(e, t);
+				if (D(t) === "binary_sensor") return n;
+				let r = e.states[t], i = r?.attributes.description;
+				return `${n}: ${typeof i == "string" ? i : A(e, r)}`;
+			}(e, t))].join(" · "), { alertHeight: o } = this;
 			return y`<div role="status" class="row">
       <button
         class="alert ${o === void 0 ? "" : "full"}"
@@ -5192,16 +5206,6 @@ var dm = {
 		async toggleAlert(e) {
 			let t = e.currentTarget;
 			this.alertHeight = this.alertHeight === void 0 ? "auto" : void 0, await this.updateComplete, this.alertHeight === "auto" && (this.alertHeight = t.offsetHeight);
-		}
-		errorText(e, t) {
-			let { error: n } = t.attributes, r = A(e, t);
-			return typeof n == "string" && n !== "" ? `${r}: ${n}` : r;
-		}
-		alertText(e, t) {
-			let n = nl(e, t);
-			if (D(t) === "binary_sensor") return n;
-			let r = e.states[t], i = r?.attributes.description;
-			return `${n}: ${typeof i == "string" ? i : A(e, r)}`;
 		}
 		rooms(e) {
 			if (this.areas === void 0 || this.areas === "failed") return x;
