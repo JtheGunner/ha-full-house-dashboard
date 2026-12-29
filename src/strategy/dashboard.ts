@@ -3,7 +3,7 @@ import type { NavigationCardConfig, Page } from "../cards/navigation-card";
 import { validateConfig, viewPath, type FullHouseConfig, type ViewConfig } from "../core/config";
 import { discoveryOf } from "../core/discovery/discovery";
 import { kindGroups, type Room } from "../core/home-model";
-import { t, type LocaleKey } from "../core/i18n";
+import { t } from "../core/i18n";
 import { HOME_PATH, roomPath } from "../core/navigate";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { topicSections, topicViews, type TopicSections } from "./topic-views";
@@ -78,17 +78,13 @@ function homeView(
 }
 
 function roomView(hass: HomeAssistant, config: FullHouseConfig, room: Room): GeneratedView {
-  const sensors = [...room.openings, ...room.presence];
   return subview({
     config,
     title: room.name,
     path: roomPath(room.id),
     icon: room.icon,
     header: { room: room.id },
-    sections: kindSections(hass, config, [
-      ...kindGroups(room),
-      ...(sensors.length > 0 ? [["sensors", sensors] as [LocaleKey, string[]]] : []),
-    ]),
+    sections: kindSections(hass, config, kindGroups(room, [...room.openings, ...room.presence])),
   });
 }
 

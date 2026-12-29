@@ -1,8 +1,10 @@
 import { css, html, nothing, type TemplateResult } from "lit";
+import { repeat } from "lit/directives/repeat.js";
 import { looseKinds } from "../core/home-model";
 import { t } from "../core/i18n";
 import { navigate, TOPIC_PATHS } from "../core/navigate";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import type { DevicesCardConfig } from "./devices-card";
 import { headingStyles, listHeading } from "./heading-card";
 
 export interface UnassignedCardConfig extends FullHouseCardConfig {
@@ -12,6 +14,8 @@ export interface UnassignedCardConfig extends FullHouseCardConfig {
 }
 
 export const UNASSIGNED_ICON = "mdi:home-search-outline";
+/** From here on a kind needs more than three rows of two, and gets the whole width. */
+const LONG_FROM = 7;
 
 /**
  * The devices that no room shows: by kind where that is most of them, else one line that opens their
@@ -22,6 +26,24 @@ export class UnassignedCard extends FullHouseCard<UnassignedCardConfig> {
     cardStyles,
     headingStyles,
     css`
+      /* auto-fit: what one or two short kinds do not fill is theirs. */
+      .kinds {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+        align-items: start;
+        gap: var(--fh-gap);
+      }
+      section {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--fh-gap);
+        /* As many tiles side by side as fit, not only two as in the column of a room. */
+        --tile-min: 140px;
+      }
+      /* Beside it, the rest of its height would stay empty. */
+      .long {
+        grid-column: 1 / -1;
+      }
       p {
         margin: 0 4px 8px;
         font-size: 14px;
@@ -42,6 +64,9 @@ export class UnassignedCard extends FullHouseCard<UnassignedCardConfig> {
       }
     `,
   ];
+
+  /** The config of each list, kept while it stays the same: a new one would draw all its tiles. */
+  private readonly lists = new Map<string, DevicesCardConfig>();
 
   override setConfig(config: UnassignedCardConfig): void {
     if (!Array.isArray(config.entities))
@@ -74,13 +99,28 @@ export class UnassignedCard extends FullHouseCard<UnassignedCardConfig> {
       </div>`;
     return html`${listHeading(t(hass, "not_assigned"))}
       <p>${t(hass, "assign_devices")}</p>
-      ${groups.map(
-        ([key, entities]) =>
-          html`${listHeading(t(hass, key), true)}
-            <fh-devices-card
-              .hass=${hass}
-              .config=${{ type: "", entities, dashboard: this.dashboard }}
-            ></fh-devices-card>`,
-      )}`;
+      <div class="kinds">
+        ${repeat(
+          groups,
+          ([key]) => key,
+          ([key, entities]) =>
+            html`<section class=${entities.length >= LONG_FROM ? "long" : ""}>
+              ${listHeading(t(hass, key), true)}
+              <fh-devices-card
+                .hass=${hass}
+                .config=${this.listConfig(key, entities)}
+              ></fh-devices-card>
+            </section>`,
+        )}
+      </div>`;
+  }
+
+  private listConfig(kind: string, entities: string[]): DevicesCardConfig {
+    const known = this.lists.get(kind);
+    if (known?.dashboard === this.dashboard && known.entities.join() === entities.join())
+      return known;
+    const config = { type: "", entities, dashboard: this.dashboard };
+    this.lists.set(kind, config);
+    return config;
   }
 }

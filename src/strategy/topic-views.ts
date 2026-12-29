@@ -1,10 +1,10 @@
+import { UNASSIGNED_ICON } from "../cards/unassigned-card";
 import type { FullHouseConfig } from "../core/config";
 import type { Discovery } from "../core/discovery/discovery";
 import type { Tile } from "../core/discovery/layout";
 import { looseKinds } from "../core/home-model";
 import { t } from "../core/i18n";
 import { TOPIC_PATHS } from "../core/navigate";
-import { UNASSIGNED_ICON } from "../cards/unassigned-card";
 import { TOPIC_LOOKS } from "../core/topics/summary";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { heading, kindSections, subview, type GeneratedSection, type GeneratedView } from "./view";

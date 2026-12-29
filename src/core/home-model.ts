@@ -131,9 +131,10 @@ function foldLights(
 const sortedOf = (ids: string[], domain: string): string[] =>
   ids.filter((id) => domainOf(id) === domain).sort();
 
-/** The kinds of devices that can be used, in the order of a page; kinds without any are left out. */
+/** The kinds of devices in the order of a page; kinds without any are left out. */
 export function kindGroups(
   room: Pick<Room, "lights" | "climates" | "covers" | "media" | "devices">,
+  sensors: string[] = [],
 ): [LocaleKey, string[]][] {
   const groups: [LocaleKey, string[]][] = [
     ["lights", room.lights],
@@ -141,6 +142,7 @@ export function kindGroups(
     ["covers", room.covers],
     ["media", room.media],
     ["devices", room.devices],
+    ["sensors", sensors],
   ];
   return groups.filter(([, entities]) => entities.length > 0);
 }

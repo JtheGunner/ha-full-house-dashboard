@@ -75,9 +75,9 @@ describe("fh-settings-editor", () => {
   });
 
   it.each([
-    ["nothing is there", [], /^No rooms yet/],
-    ["devices wait for an area", [{ id: "light.lost" }], /^New rooms appear/],
-  ])("says there are no rooms only when %s", async (_case, entities, note) => {
+    ["says there are no rooms when nothing is there", [], /^No rooms yet/],
+    ["does not say so while devices wait for an area", [{ id: "light.lost" }], /^New rooms appear/],
+  ])("%s", async (_title, entities, note) => {
     const element = await mount<SettingsEditor>("fh-settings-editor", {
       hass: fixtureHass({}, entities),
     });

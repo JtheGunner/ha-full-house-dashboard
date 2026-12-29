@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it } from "vitest";
+import type { LitElement } from "lit";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { light, many, single } from "../../test/homes/parts";
-import { find, findAll, mount, textOf } from "../../test/mount";
+import { find, findAll, mount, textOf, withState } from "../../test/mount";
 import type { HomeAssistant } from "../core/types";
 import type { UnassignedCard } from "./unassigned-card";
 
@@ -93,7 +94,38 @@ describe("fh-unassigned-card", () => {
     it("shows two hundred devices", async () => {
       const entities = many(200, (index) => light(`l${index}`));
       const element = await card(fixtureHass({}, entities), idsOf(entities), true);
-      expect(groups(element)[0]![1]).toHaveLength(200);
+      const list = find<LitElement>(element, "fh-devices-card");
+      await list.updateComplete;
+      expect(findAll(list, "fh-entity-card")).toHaveLength(200);
+    });
+
+    it("puts every kind in a section of its own, a long one across the whole width", async () => {
+      const entities = [...many(7, (index) => light(`l${index}`)), single("lock", "front")];
+      const element = await card(fixtureHass({}, entities), idsOf(entities), true);
+      expect(
+        findAll(element, ".kinds > section").map((section) => [
+          [...section.children].map(({ localName }) => localName),
+          section.classList.contains("long"),
+        ]),
+      ).toEqual([
+        [["h3", "fh-devices-card"], true],
+        [["h3", "fh-devices-card"], false],
+      ]);
+    });
+
+    it("renders only the list of the kind that changed", async () => {
+      const entities = [light("a"), single("lock", "front")];
+      const hass = fixtureHass({}, entities);
+      const element = await card(hass, idsOf(entities), true);
+      const [lights, devices] = findAll<LitElement>(element, "fh-devices-card");
+      await Promise.all([lights!.updateComplete, devices!.updateComplete]);
+      const renders = [lights!, devices!].map((list) =>
+        vi.spyOn(list as unknown as { render(): unknown }, "render"),
+      );
+      element.hass = withState(hass, "light.a", "on");
+      await element.updateComplete;
+      await Promise.all([lights!.updateComplete, devices!.updateComplete]);
+      expect(renders.map((render) => render.mock.calls.length)).toEqual([1, 0]);
     });
   });
 

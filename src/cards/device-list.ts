@@ -3,12 +3,18 @@ import { repeat } from "lit/directives/repeat.js";
 import type { FullHouseConfig } from "../core/config";
 import type { HomeAssistant } from "../core/types";
 
-/** Several devices as tiles side by side. */
+/**
+ * Several devices as tiles side by side: at most two, unless a card around the list sets
+ * `--tile-min` to have more.
+ */
 export const deviceListStyles = css`
   .devices {
     display: grid;
     gap: var(--fh-gap);
-    grid-template-columns: repeat(auto-fill, minmax(max(140px, calc(50% - var(--fh-gap))), 1fr));
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(var(--tile-min, max(140px, calc(50% - var(--fh-gap)))), 1fr)
+    );
   }
 `;
 
