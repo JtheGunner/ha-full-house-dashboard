@@ -77,8 +77,9 @@ Some devices bring hundreds of entities. A preset says which of them matter and 
 | More from this device | Only current room, progress, area, time and last cleaning, instead of the first twelve entities; only when upkeep and readings are known |
 
 - Single rooms use Home Assistant's own `vacuum.clean_area`, so they work with every integration that supports it. The user assigns the rooms of the vacuum to areas once, in its settings in Home Assistant. Only the registry knows the result (`config/entity_registry/get`, allowed for every user); without it the popup tells administrators what to do.
-- When settings exist per room under the same key, ids with `_room_<number>_` are skipped, and of the others the shortest is that of the whole vacuum. Whoever renames the ids of the rooms may have to `hide` them.
+- When settings exist per room under the same key, ids with `_room_<number>_` are never used, and of the others the shortest is that of the whole vacuum. Whoever renames the ids of the rooms may have to `hide` them.
 - Roborock's station is a device of its own. It belongs to the vacuum whose identifier it carries, followed by `_dock`.
+- An entity the user has hidden is not replaced by a similar one.
 - Roborock's Q10 reports how long a part has been used, not what is left. That does not tell when it is due, so it has no upkeep.
 - The keys were read from the source of the integrations. Only the invented home has been tried, not a vacuum of each make.
 

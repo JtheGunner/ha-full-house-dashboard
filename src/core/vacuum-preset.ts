@@ -69,9 +69,11 @@ const FAULTS = [
   "dust_bag_status",
   "detergent_status",
 ];
+/** Ecovacs reports numbers; both 0 and 100 mean that there is no error. */
 const FAULTLESS = [
   "",
   "0",
+  "100",
   "none",
   "ok",
   "no_error",
@@ -161,14 +163,20 @@ export function vacuumPreset(
   const hiddenIds = new Set(hide.map(entityIdOf));
   const byKey = new Map<string, string>();
   for (const entry of Object.values(hass.entities)) {
-    if (!isUsable(hass, entry, devices, hiddenIds)) continue;
+    if (!isRecognisable(hass, entry, devices)) continue;
     const key = `${domainOf(entry.entity_id)}.${entry.translation_key}`;
     const known = byKey.get(key);
-    if (known === undefined || isMoreGeneral(entry.entity_id, known))
+    // Where a user has renamed the settings of rooms, the shortest id is that of the whole vacuum.
+    if (known === undefined || entry.entity_id.length < known.length)
       byKey.set(key, entry.entity_id);
   }
-  const all = (domain: string, keys: string[]): string[] =>
+  const isShown = (id: string): boolean => !hiddenIds.has(id) && !hass.entities[id]?.hidden;
+  const existing = (domain: string, keys: string[]): string[] =>
     keys.map((key) => byKey.get(`${domain}.${key}`)).filter((id) => id !== undefined);
+  const all = (domain: string, keys: string[]): string[] => existing(domain, keys).filter(isShown);
+  /** The best of several; when the user has hidden it, no other takes its place. */
+  const best = (domain: string, keys: string[]): string[] =>
+    existing(domain, keys).slice(0, 1).filter(isShown);
 
   const lifespans = [...byKey.keys()]
     .filter((key) => key.startsWith(`sensor.${LIFESPAN}`))
@@ -177,44 +185,30 @@ export function vacuumPreset(
   const preset: VacuumPreset = {
     settings: all("select", SETTINGS),
     actions: ACTIONS.flatMap(({ keys, label, icon }) =>
-      all("button", keys)
-        .slice(0, 1)
-        .map((entity) => ({ entity, label, icon })),
+      best("button", keys).map((entity) => ({ entity, label, icon })),
     ),
     alerts: [...all("binary_sensor", WARNINGS), ...all("sensor", FAULTS)],
-    readings: READINGS.flatMap((keys) => all("sensor", keys).slice(0, 1)),
+    readings: READINGS.flatMap((keys) => best("sensor", keys)),
     parts: [...PARTS, ...lifespans].flatMap(({ sensors, resets }) =>
-      all("sensor", sensors)
-        .slice(0, 1)
-        .map((sensor) => ({ sensor, reset: all("button", resets)[0] })),
+      best("sensor", sensors).map((sensor) => ({ sensor, reset: all("button", resets)[0] })),
     ),
   };
   return Object.values(preset).some((list: unknown[]) => list.length > 0) ? preset : undefined;
 }
 
+/** Dreame offers settings per room under the key of the whole vacuum and numbers them in the id. */
 const OF_ONE_ROOM = /_room_\d+_/;
 
-/**
- * Settings that exist per room share the key with that of the whole vacuum. Dreame numbers the
- * rooms in the id; where a user has renamed them, the shortest id is taken for the whole vacuum.
- */
-function isMoreGeneral(id: string, other: string): boolean {
-  const isRoom = OF_ONE_ROOM.test(id);
-  return isRoom === OF_ONE_ROOM.test(other) ? id.length < other.length : !isRoom;
-}
-
-function isUsable(
+function isRecognisable(
   hass: HomeAssistant,
   entry: HassEntityRegistryEntry,
   devices: Set<string>,
-  hiddenIds: Set<string>,
 ): boolean {
   return (
     !!entry.translation_key &&
     !!entry.device_id &&
     devices.has(entry.device_id) &&
-    !entry.hidden &&
-    !hiddenIds.has(entry.entity_id) &&
+    !OF_ONE_ROOM.test(entry.entity_id) &&
     hass.states[entry.entity_id] !== undefined
   );
 }

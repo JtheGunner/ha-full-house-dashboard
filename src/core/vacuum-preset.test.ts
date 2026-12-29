@@ -33,6 +33,30 @@ describe("vacuumPreset", () => {
     ]);
   });
 
+  it("never takes the setting of a room for that of the vacuum", () => {
+    const room = own("select.a_room_1_cleaning_mode", "cleaning_mode");
+    const whole = own("select.a_cleaning_mode", "cleaning_mode");
+    const settings = (entities: FixtureEntity[], hide: string[] = []): string[] =>
+      vacuumPreset(
+        fixtureHass({}, [robot, own("sensor.error", "error"), ...entities]),
+        "vacuum.a",
+        hide,
+      )!.settings;
+    expect(settings([room])).toEqual([]);
+    expect(settings([room, whole], ["select.a_cleaning_mode"])).toEqual([]);
+    expect(settings([room, { ...whole, hidden: true }])).toEqual([]);
+    expect(settings([room, whole])).toEqual(["select.a_cleaning_mode"]);
+  });
+
+  it("hides a part with its first sensor, although there is another one", () => {
+    const hass = fixtureHass({}, [
+      robot,
+      own("sensor.filter", "filter_left", "2", "%"),
+      own("sensor.filter_hours", "filter_time_left", "4", "h"),
+    ]);
+    expect(vacuumPreset(hass, "vacuum.a", ["sensor.filter"])).toBeUndefined();
+  });
+
   it("pairs each part with its button, across the integrations", () => {
     const hass = fixtureHass({}, [
       robot,
@@ -96,6 +120,7 @@ describe("isAlerting", () => {
   it.each([
     ["sensor.a", "no_error", false],
     ["sensor.a", "0", false],
+    ["sensor.a", "100", false],
     ["sensor.a", "unavailable", false],
     ["sensor.a", "main_brush_jammed", true],
     ["binary_sensor.a", "on", true],
