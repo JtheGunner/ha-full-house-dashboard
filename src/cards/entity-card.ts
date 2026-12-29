@@ -170,7 +170,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
       missing || !state || config.hide_control ? nothing : this.control(hass, state, name);
     return html`<div class=${surface} style=${accent}>
       <span class="icon"><ha-icon .icon=${config.icon || lookOf(state).icon}></ha-icon></span>
-      <button class="text cover" @click=${(event: Event) => this.tap(event, hass)}>
+      <button class="text cover" @click=${(event: Event) => this.tap(event)}>
         <span class="name">${name}</span>
         <span class="label">${stateText(hass, state)}</span>
       </button>
@@ -179,10 +179,10 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
     </div>`;
   }
 
-  private tap(event: Event, hass: HomeAssistant): void {
+  private tap(event: Event): void {
     const { entity, tap_action } = this.config!;
     const openPopup = (entityId = entity): void => this.popup({ entityId });
-    runTap(event.currentTarget as HTMLElement, hass, {
+    runTap(event.currentTarget as HTMLElement, {
       entityId: entity,
       action: tap_action,
       automatic: openPopup,

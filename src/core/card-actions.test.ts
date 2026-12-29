@@ -33,22 +33,20 @@ describe("automaticTap", () => {
 
 describe("runTap", () => {
   const run = (action?: CardAction, entityId: string | undefined = "light.a") => {
-    const { hass, callService } = hassWithSpy();
     const automatic = vi.fn();
     const openPopup = vi.fn();
     const events: CustomEvent[] = [];
     const node = document.createElement("div");
     node.addEventListener("hass-action", (event) => events.push(event as CustomEvent));
-    runTap(node, hass, { entityId, action, automatic, openPopup });
-    return { automatic, openPopup, events, callService };
+    runTap(node, { entityId, action, automatic, openPopup });
+    return { automatic, openPopup, events };
   };
 
   it("leaves it to the card without an action", () => {
-    const { automatic, openPopup, events, callService } = run();
+    const { automatic, openPopup, events } = run();
     expect(automatic).toHaveBeenCalledOnce();
     expect(openPopup).not.toHaveBeenCalled();
     expect(events).toEqual([]);
-    expect(callService).not.toHaveBeenCalled();
   });
 
   it("opens our popup for more-info", () => {

@@ -31,7 +31,6 @@ export function automaticTap(hass: HomeAssistant, entityId: string, openPopup: (
 /** Runs the chosen action of a tap, or `automatic` where none is chosen. */
 export function runTap(
   node: HTMLElement,
-  _hass: HomeAssistant,
   options: {
     entityId?: string;
     action?: CardAction;

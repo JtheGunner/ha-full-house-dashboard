@@ -330,7 +330,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
   }
 
   private tap(event: Event, hass: HomeAssistant, room: Room): void {
-    runTap(event.currentTarget as HTMLElement, hass, {
+    runTap(event.currentTarget as HTMLElement, {
       action: this.config!.tap_action,
       automatic: () => this.openRoom(hass, room),
       openPopup: (entityId) => (entityId ? this.popup({ entityId }) : this.listDevices(hass, room)),
@@ -385,7 +385,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       aria-label="${friendlyName(state, id)}: ${stateText(hass, state)}"
       @click=${(event: Event) => {
         if (!state) return;
-        runTap(event.currentTarget as HTMLElement, hass, {
+        runTap(event.currentTarget as HTMLElement, {
           entityId: id,
           action: tap_action,
           automatic: () => automaticTap(hass, id, openPopup),
