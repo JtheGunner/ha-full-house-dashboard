@@ -1,6 +1,6 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { lowBatteries, type Home, type Room } from "../core/home-model";
-import { languageOf, t, type LocaleKey } from "../core/i18n";
+import { asTitle, languageOf, t, type LocaleKey } from "../core/i18n";
 import { formatDegrees, isActive, temperatureOf } from "../core/state";
 import { adaptFrame } from "../core/page";
 import type { HomeAssistant } from "../core/types";
@@ -181,9 +181,9 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       html`<button
         class="figure"
         ?disabled=${entities.length === 0}
-        @click=${() => this.popup({ title: t(hass, key), icon, entities, allOff: isLights })}
+        @click=${() => this.popup({ title: asTitle(t(hass, key)), icon, entities, allOff: isLights })}
       >
-        <b>${entities.length}</b><span class="label">${t(hass, key)}</span>
+        <b>${entities.length}</b><span class="label">${asTitle(t(hass, key))}</span>
       </button>`;
     const lights = this.lit(hass);
     return html`<div class="summary surface">
@@ -206,12 +206,12 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const list = (key: LocaleKey, icon: string, entities: string[], isWarning = false): void => {
       if (entities.length === 0) return;
       const label = key === "lights_on" && entities.length === 1 ? "light_on" : key;
-      const title = t(hass, label);
+      const text = t(hass, label);
       chips.push({
         icon,
         isWarning,
-        text: `${entities.length} ${title}`,
-        target: { title, icon, entities, allOff: key === "lights_on" },
+        text: `${entities.length} ${text}`,
+        target: { title: asTitle(text), icon, entities, allOff: key === "lights_on" },
       });
     };
     const weather = home.weather ? hass.states[home.weather] : undefined;

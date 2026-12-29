@@ -78,7 +78,7 @@ export class PopupEditor extends LitElement {
         display: flex;
         align-items: center;
         gap: 10px;
-        min-height: 40px;
+        min-height: 44px;
         font-size: 14px;
         font-weight: 400;
       }

@@ -161,6 +161,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
           .value=${brightnessPercent(state) ?? 0}
           .min=${1}
           label="${name}: ${t(hass, "brightness")}"
+          unit=" %"
           @fh-change=${(event: CustomEvent<{ value: number }>) =>
             this.call("light", "turn_on", { brightness_pct: event.detail.value })}
         ></fh-slider>`;
@@ -170,6 +171,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
         return html`<fh-slider
           .value=${position}
           label=${name}
+          unit=" %"
           @fh-change=${(event: CustomEvent<{ value: number }>) =>
             this.call("cover", "set_cover_position", { position: event.detail.value })}
         ></fh-slider>`;
@@ -211,6 +213,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
         ? html`<fh-slider
             .value=${Math.round(level * 100)}
             label="${name}: ${t(hass, "volume")}"
+            unit=" %"
             @fh-change=${(event: CustomEvent<{ value: number }>) =>
               this.call("media_player", "volume_set", { volume_level: event.detail.value / 100 })}
           ></fh-slider>`

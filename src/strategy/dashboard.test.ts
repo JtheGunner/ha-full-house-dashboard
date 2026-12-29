@@ -242,8 +242,19 @@ describe("pages of the user", () => {
 
   it.each<[string, unknown, RegExp]>([
     ["no title", { cards: [] }, /views\[0\] needs a title/],
-    ["no content", { title: "A" }, /views\[0\] needs a title and cards/],
+    ["no content", { title: "A" }, /views\[0\] needs either cards/],
     ["a panel", { title: "A", type: "panel", cards: [] }, /panels/],
+    ["a panel in the older spelling", { title: "A", panel: true, cards: [] }, /panels/],
+    ["cards in a view of sections", { title: "A", type: "sections", cards: [] }, /type that fits/],
+    [
+      "sections in a view of cards",
+      { title: "A", type: "masonry", sections: [] },
+      /type that fits/,
+    ],
+    ["cards and sections", { title: "A", cards: [], sections: [] }, /either cards or sections/],
+    ["an empty title", { title: " ", cards: [] }, /needs a title/],
+    ["a position as path", { title: "A", path: "1", cards: [] }, /numbers are not possible/],
+    ["a disguised number", { title: "A", path: "1e1", cards: [] }, /numbers are not possible/],
     ["a strategy", { title: "A", cards: [], strategy: {} }, /strategies/],
     ["a number as path", { title: "A", path: 2026, cards: [] }, /views\[0\]\.path must be a text/],
     ["an empty path", { title: "A", path: "", cards: [] }, /must be a text/],

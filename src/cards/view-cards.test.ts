@@ -69,7 +69,7 @@ describe("fh-header-card", () => {
     const element = await header({ ...home(), user: { name: "Alex Example" } });
     expect(textOf(find(element, "h1"))).toBe("Good morning, Alex");
     expect(textOf(find(element, ".label"))).toBe("Monday, January 5");
-    expect(chips(element)).toEqual(["6.5°", "1 Light on", "All good"]);
+    expect(chips(element)).toEqual(["6.5°", "1 light on", "All good"]);
   });
 
   it("writes text and date in German, and both in English for other languages", async () => {
@@ -82,7 +82,7 @@ describe("fh-header-card", () => {
 
   it("replaces the all-good chip when something is wrong", async () => {
     const hass = withState(withState(home(), "binary_sensor.door", "on"), "sensor.battery", "12");
-    expect(chips(await header(hass))).toEqual(["6.5°", "1 Light on", "1 Open", "1 Battery low"]);
+    expect(chips(await header(hass))).toEqual(["6.5°", "1 light on", "1 open", "1 battery low"]);
   });
 
   it("shows the home in three figures in the style air", async () => {
@@ -209,7 +209,7 @@ describe("fh-room-card", () => {
 
   it("shows name, temperature and what goes on, and opens the room", async () => {
     const element = await tile(home());
-    expect(textOf(find(element, "button.open"))).toBe("Living room 1 Light on");
+    expect(textOf(find(element, "button.open"))).toBe("Living room 1 light on");
     expect(textOf(find(element, ".temperature"))).toBe("21.4°");
     window.history.replaceState(null, "", "/full-house/home");
     const moved = vi.fn();
@@ -245,7 +245,7 @@ describe("fh-room-card", () => {
       hass: home(),
       config: { type: "", room: "living", dashboard: { type: "", style: "air" } },
     });
-    expect(textOf(find(element, "button.open"))).toBe("Living room 21.4° · 1 Light on");
+    expect(textOf(find(element, "button.open"))).toBe("Living room 21.4° · 1 light on");
     expect(findAll(element, ".temperature")).toHaveLength(0);
   });
 
@@ -257,7 +257,7 @@ describe("fh-room-card", () => {
         ["light.b", "on"],
         ["climate.a", "heat"],
       ],
-      "2 Lights on",
+      "2 lights on",
     ],
     ["heating", [["climate.a", "heat", { hvac_action: "heating" }]], "Heating"],
     ["cooling", [["climate.a", "cool", { hvac_action: "cooling" }]], "Climate on"],
@@ -284,7 +284,7 @@ describe("fh-room-card", () => {
         ["switch.a", "off"],
         ["media_player.a", "off"],
       ],
-      "1 Device on",
+      "1 device on",
     ],
     [
       "devices",
@@ -293,7 +293,7 @@ describe("fh-room-card", () => {
         ["switch.a", "on"],
         ["vacuum.a", "cleaning"],
       ],
-      "3 Devices on",
+      "3 devices on",
     ],
     [
       "no lock or plant",
@@ -328,7 +328,7 @@ describe("fh-room-card", () => {
         { id: "fan.a", area: "living", state },
       ]);
     const element = await tile(of("on"), "living");
-    expect(textOf(find(element, "button.open"))).toBe("Living room 1 Device on");
+    expect(textOf(find(element, "button.open"))).toBe("Living room 1 device on");
     element.hass = withState(element.hass!, "fan.a", "off");
     await element.updateComplete;
     expect(textOf(find(element, "button.open"))).toBe("Living room All off");

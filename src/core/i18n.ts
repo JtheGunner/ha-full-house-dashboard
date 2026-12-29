@@ -17,3 +17,6 @@ export function languageOf(hass: Pick<HomeAssistant, "locale" | "language">): st
 export function t(hass: Pick<HomeAssistant, "locale" | "language">, key: LocaleKey): string {
   return (dictionaries[baseOf(languageOf(hass))] ?? en)[key];
 }
+
+/** Texts that usually follow a number, such as "lights on", as a title of their own. */
+export const asTitle = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);

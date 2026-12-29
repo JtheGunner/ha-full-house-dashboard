@@ -99,9 +99,25 @@ export function resolvePopup(entityId: string, popups: PopupsConfig | undefined)
   };
 }
 
-/** A page's path becomes one part of the address. */
+/**
+ * A page's path becomes one part of the address. Home Assistant takes what looks like a number for
+ * the position of a page.
+ */
 const isPathSegment = (path: unknown): boolean =>
-  path === undefined || (typeof path === "string" && /^[a-z0-9_-]+$/i.test(path));
+  path === undefined ||
+  (typeof path === "string" && /^[a-z0-9_-]+$/i.test(path) && Number.isNaN(Number(path)));
+
+/**
+ * Whether Home Assistant shows the content of a page, together with the bar: either sections, or
+ * cards in a layout that has space for more than one.
+ */
+function hasFittingContent(view: Record<string, unknown>): boolean {
+  const { cards, sections, type, panel, strategy } = view;
+  if (strategy !== undefined || panel) return false;
+  if (sections !== undefined)
+    return Array.isArray(sections) && cards === undefined && (type ?? "sections") === "sections";
+  return Array.isArray(cards) && type !== "panel" && type !== "sections";
+}
 
 type Fail = (path: string, key: LocaleKey) => never;
 
@@ -158,14 +174,9 @@ export function validateConfig(
   const paths = new Set([HOME_PATH]);
   (config.views ?? []).forEach((view: unknown, index) => {
     const path = `views[${index}]`;
-    if (
-      !isRecord(view) ||
-      typeof view.title !== "string" ||
-      !(Array.isArray(view.cards) || Array.isArray(view.sections)) ||
-      view.strategy !== undefined ||
-      view.type === "panel"
-    )
+    if (!isRecord(view) || typeof view.title !== "string" || !view.title.trim())
       return fail(path, "config_view");
+    if (!hasFittingContent(view)) return fail(path, "config_view_content");
     if (!isPathSegment(view.path ?? undefined)) fail(`${path}.path`, "config_view_segment");
     const own = viewPath(view as unknown as ViewConfig, index);
     if (own.startsWith(roomPath(""))) fail(`${path}.path`, "config_view_reserved");

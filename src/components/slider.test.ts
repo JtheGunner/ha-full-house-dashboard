@@ -127,9 +127,12 @@ describe("fh-slider", () => {
   });
 
   it("tells screen readers what it is", async () => {
-    const { track } = await slider({ valueText: "50 %" });
+    const { element, track } = await slider({ unit: " %" });
     expect(track.getAttribute("role")).toBe("slider");
     expect(track.getAttribute("aria-label")).toBe("Light");
     expect(track.getAttribute("aria-valuetext")).toBe("50 %");
+    press(track, "End");
+    await element.updateComplete;
+    expect(track.getAttribute("aria-valuetext")).toBe("100 %");
   });
 });

@@ -16,7 +16,7 @@ export class FanControls extends DeviceControls {
             isOn ? `${Math.round(speed)} %` : "–",
             html`<fh-slider
               label=${t(hass, "fan_speed")}
-              value-text="${Math.round(speed)} %"
+              unit=" %"
               .value=${isOn ? speed : 0}
               @fh-change=${(event: CustomEvent<{ value: number }>) =>
                 this.call("set_percentage", { percentage: event.detail.value })}

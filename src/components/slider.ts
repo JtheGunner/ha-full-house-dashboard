@@ -18,7 +18,7 @@ export class FullHouseSlider extends LitElement {
     min: { type: Number },
     max: { type: Number },
     label: { type: String },
-    valueText: { type: String, attribute: "value-text" },
+    unit: { type: String },
     kind: { type: String, reflect: true },
     disabled: { type: Boolean, reflect: true },
     dragged: { state: true },
@@ -35,6 +35,12 @@ export class FullHouseSlider extends LitElement {
       height: 100%;
       cursor: pointer;
       outline: none;
+    }
+    /* A finger needs more room than the slider takes. */
+    .track::before {
+      content: "";
+      position: absolute;
+      inset: -4px 0;
     }
     .bar {
       position: absolute;
@@ -102,7 +108,8 @@ export class FullHouseSlider extends LitElement {
   declare min: number;
   declare max: number;
   declare label: string;
-  declare valueText: string;
+  /** Follows the number for screen readers, for example " %". */
+  declare unit: string;
   declare kind: "fill" | "temperature" | "hue";
   declare disabled: boolean;
   declare dragged: number | undefined;
@@ -116,7 +123,7 @@ export class FullHouseSlider extends LitElement {
     this.min = 0;
     this.max = 100;
     this.label = "";
-    this.valueText = "";
+    this.unit = "";
     this.kind = "fill";
     this.disabled = false;
   }
@@ -137,7 +144,7 @@ export class FullHouseSlider extends LitElement {
       aria-valuemin=${this.min}
       aria-valuemax=${this.max}
       aria-valuenow=${Math.round(value)}
-      aria-valuetext=${this.valueText || String(Math.round(value))}
+      aria-valuetext=${`${Math.round(value)}${this.unit}`}
       @pointerdown=${this.onDown}
       @pointermove=${this.onMove}
       @pointerup=${this.onUp}

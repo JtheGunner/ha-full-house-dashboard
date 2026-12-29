@@ -18,7 +18,7 @@ export const de: Record<LocaleKey, string> = {
   problem: "Problem",
   lights_on: "Lichter an",
   light_on: "Licht an",
-  open_now: "Offen",
+  open_now: "offen",
   active_now: "Gerade aktiv",
   nothing_active: "Gerade ist nichts aktiv",
   all_lights_off: "Alle Lichter aus",
@@ -122,10 +122,11 @@ export const de: Record<LocaleKey, string> = {
     "Dieses Dashboard steht in einer YAML-Datei, die Home Assistant nicht ändern kann. Ersetze die Pop-ups in deiner Datei damit:",
   strategy_description: "Baut sich aus deinen Räumen und Geräten selbst auf.",
   pages: "Seiten",
-  config_view:
-    "braucht einen Titel und Karten (cards) oder Abschnitte (sections); Panels und Strategien gehen nicht",
+  config_view: "braucht einen Titel",
+  config_view_content:
+    "braucht entweder Karten (cards) oder Abschnitte (sections) und einen passenden Typ; Panels und Strategien gehen nicht",
   config_view_segment:
-    'muss ein Text aus Buchstaben (ohne Umlaute), Ziffern, "-" und "_" sein, zum Beispiel energie; eine Zahl gehört in Anführungszeichen',
+    'muss ein Text aus Buchstaben (ohne Umlaute), Ziffern, "-" und "_" sein, zum Beispiel energie; Zahlen gehen nicht',
   config_view_reserved: 'darf nicht mit "room-" beginnen; diese Pfade gehören den Räumen',
   config_view_path: "kommt doppelt vor; jede Seite braucht einen eigenen Pfad",
   config_style: "muss focus oder air sein",

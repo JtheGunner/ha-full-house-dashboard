@@ -55,7 +55,7 @@ export class LightControls extends DeviceControls {
             on ? `${brightness} %` : "–",
             html`<fh-slider
               label=${t(hass, "brightness")}
-              value-text="${brightness} %"
+              unit=" %"
               .value=${on ? brightness : 0}
               .min=${1}
               @fh-change=${this.change((value) => ({ brightness_pct: value }))}
@@ -69,7 +69,7 @@ export class LightControls extends DeviceControls {
             html`<fh-slider
               kind="temperature"
               label=${t(hass, "color_temperature")}
-              value-text=${typeof kelvin === "number" ? `${kelvin} K` : ""}
+              unit=" K"
               .min=${minKelvin}
               .max=${maxKelvin}
               .value=${typeof kelvin === "number" ? kelvin : (minKelvin + maxKelvin) / 2}
@@ -84,7 +84,7 @@ export class LightControls extends DeviceControls {
             html`<fh-slider
                 kind="hue"
                 label=${t(hass, "color")}
-                value-text="${Math.round(hue)}°"
+                unit="°"
                 .max=${360}
                 .value=${hue}
                 @fh-change=${this.change((value) => ({ hs_color: [value, 100] }))}

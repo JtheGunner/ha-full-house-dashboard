@@ -55,7 +55,7 @@ export class CoverControls extends DeviceControls {
       `${value} %`,
       html`<fh-slider
         label=${caption}
-        value-text="${value} %"
+        unit=" %"
         .value=${value}
         @fh-change=${(event: CustomEvent<{ value: number }>) =>
           this.call(service, { [key]: event.detail.value })}

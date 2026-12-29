@@ -138,7 +138,7 @@ export class MediaControls extends DeviceControls {
         html`<div class="volume">
           <fh-slider
             label=${t(hass, "volume")}
-            value-text="${percent} %"
+            unit=" %"
             .value=${percent}
             @fh-change=${(event: CustomEvent<{ value: number }>) =>
               this.call("volume_set", { volume_level: event.detail.value / 100 })}

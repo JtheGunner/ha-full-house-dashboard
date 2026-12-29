@@ -22,23 +22,23 @@ It is for the maintainer's own home first and is meant to be offered to others l
 
 ## Decisions
 
-| Topic | Decision | Why |
-|---|---|---|
-| Basis | New project, not a fork of [Elstar](https://github.com/Mrtnvw/elstar-dashboard) | Elstar ships one built file without sources or tests, and needs `button-card` and Bubble Card |
-| Tooling | TypeScript, Lit, Vite, Vitest; set up like [House of Cards](https://github.com/JtheGunner/ha-house-of-cards) | Proven setup by the same maintainer |
-| Dependencies | No other community cards required | Fewer things that break with a Home Assistant release |
-| Look | Two styles, `focus` and `air`, chosen with `style:`; described in [DESIGN.md](../DESIGN.md). `focus` is the default, with petrol as the accent colour; decided by the maintainer. They replace the first look, which was based on UI Lovelace Minimalist | It still looked too much like standard Home Assistant; the maintainer wants it lighter and more modern, with the same layout |
-| Home view | "Active now" sits beside the rooms (the view's `sidebar`), below them on a phone | Uses the free space on a desktop |
-| Room tiles | One icon per kind, the active device of a kind first. Lights keep their place | A tap switches a light, so the next tap must reach the same one |
-| Styling | In the dashboard itself, not through a Home Assistant theme; light and dark follow Home Assistant | Works without a second installation, and other dashboards stay as they are |
-| Pages | The user adds own pages with `views`. Only then a bar at the bottom changes between them, in both styles. For Home Assistant these pages are subviews, so that its tabs do not appear as well. Rooms do not count as pages | Decided by the maintainer: no bar without a use for it |
-| Design values | Only through `--fh-*` variables in `src/core/tokens.ts` | A style is then one more set of values |
-| Languages | German and English, always both complete; English whenever neither can be determined | Texts, dates and numbers follow the same rule. State names such as "Partly cloudy" come from Home Assistant in the user's language |
-| Configuration | Only what differs from the automatic result is stored | New devices keep appearing on their own |
-| Popup controls | Own controls for every kind; only what the device supports is shown. A full bar on a cover means open. Unlocking asks first, a lock with a code is left to Home Assistant. "More from this device" shows a lock as a card that leads to its popup, because Home Assistant's own row unlocks with one tap | One look, no repeated name, no accidental unlocking |
-| Back button | Goes one level up and then closes the popup, through an own history entry. An entry whose popup is gone, after a page change or a reload, is skipped | Expected on a phone; Home Assistant's dialogs on top keep working |
-| Popup editing in the UI | A simple version in stage 2, the complete one in stage 3 | Important to the maintainer |
-| Special cards | Vacuum map with zones and remote controls: embed existing cards in the popup for now | Building them is a project of its own |
+| Topic                   | Decision                                                                                                                                                                                                                                                                                                 | Why                                                                                                                                |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Basis                   | New project, not a fork of [Elstar](https://github.com/Mrtnvw/elstar-dashboard)                                                                                                                                                                                                                          | Elstar ships one built file without sources or tests, and needs `button-card` and Bubble Card                                      |
+| Tooling                 | TypeScript, Lit, Vite, Vitest; set up like [House of Cards](https://github.com/JtheGunner/ha-house-of-cards)                                                                                                                                                                                             | Proven setup by the same maintainer                                                                                                |
+| Dependencies            | No other community cards required                                                                                                                                                                                                                                                                        | Fewer things that break with a Home Assistant release                                                                              |
+| Look                    | Two styles, `focus` and `air`, chosen with `style:`; described in [DESIGN.md](../DESIGN.md). `focus` is the default, with petrol as the accent colour; decided by the maintainer. They replace the first look, which was based on UI Lovelace Minimalist                                                 | It still looked too much like standard Home Assistant; the maintainer wants it lighter and more modern, with the same layout       |
+| Home view               | "Active now" sits beside the rooms (the view's `sidebar`), below them on a phone                                                                                                                                                                                                                         | Uses the free space on a desktop                                                                                                   |
+| Room tiles              | One icon per kind, the active device of a kind first. Lights keep their place                                                                                                                                                                                                                            | A tap switches a light, so the next tap must reach the same one                                                                    |
+| Styling                 | In the dashboard itself, not through a Home Assistant theme; light and dark follow Home Assistant                                                                                                                                                                                                        | Works without a second installation, and other dashboards stay as they are                                                         |
+| Pages                   | The user adds own pages with `views`. Only then a bar at the bottom changes between them, in both styles. For Home Assistant these pages are subviews, so that its tabs do not appear as well. Rooms do not count as pages                                                                               | Decided by the maintainer: no bar without a use for it                                                                             |
+| Design values           | Only through `--fh-*` variables in `src/core/tokens.ts`                                                                                                                                                                                                                                                  | A style is then one more set of values                                                                                             |
+| Languages               | German and English, always both complete; English whenever neither can be determined                                                                                                                                                                                                                     | Texts, dates and numbers follow the same rule. State names such as "Partly cloudy" come from Home Assistant in the user's language |
+| Configuration           | Only what differs from the automatic result is stored                                                                                                                                                                                                                                                    | New devices keep appearing on their own                                                                                            |
+| Popup controls          | Own controls for every kind; only what the device supports is shown. A full bar on a cover means open. Unlocking asks first, a lock with a code is left to Home Assistant. "More from this device" shows a lock as a card that leads to its popup, because Home Assistant's own row unlocks with one tap | One look, no repeated name, no accidental unlocking                                                                                |
+| Back button             | Goes one level up and then closes the popup, through an own history entry. An entry whose popup is gone, after a page change or a reload, is skipped                                                                                                                                                     | Expected on a phone; Home Assistant's dialogs on top keep working                                                                  |
+| Popup editing in the UI | A simple version in stage 2, the complete one in stage 3                                                                                                                                                                                                                                                 | Important to the maintainer                                                                                                        |
+| Special cards           | Vacuum map with zones and remote controls: embed existing cards in the popup for now                                                                                                                                                                                                                     | Building them is a project of its own                                                                                              |
 
 "Take control" in Home Assistant turns the dashboard into a fixed copy without automation. The documentation has to warn about it.
 
@@ -94,23 +94,23 @@ The maintainer has released stage 2. About 80–90 % of a home should be right w
 
 Stage 1 is finished and its layout approved by the maintainer. The device popups and the popup editor of stage 2 are written, tested and checked in a local Home Assistant 2026.12.2; selection and speed were checked with a snapshot of a real home. The look of stage 1 has been replaced by the two styles, of which the maintainer chose `focus` as the default. For what is left see [Open points](#open-points).
 
-| Path | Content |
-|---|---|
-| `src/core/home-model.ts` | Selection: turns registries and states into rooms |
-| `src/core/config.ts` | Configuration, its validation, and which popup applies to an entity |
-| `src/core/names.ts`, `state.ts` | Short names within a room; icon, colour and text of a state |
-| `src/core/tokens.ts`, `fonts.ts` | Design values of both styles for light and dark, fonts; explained in [DESIGN.md](../DESIGN.md) |
-| `src/core/page.ts` | Home Assistant's bar and card gaps in the look of the dashboard |
-| `src/core/locales/` | German and English texts |
-| `src/strategy/dashboard.ts` | Home view and one subview per room |
-| `src/cards/` | Header, headings, room tile, device card and list, "active now" |
-| `src/components/` | Slider, switch and temperature ring |
-| `src/popup/` | Popup frame, back button, embedding of other cards in the dashboard's colours |
-| `src/popup/controls/` | Own controls per kind of device |
-| `src/popup/editor/` | The popup editor |
-| `src/core/popup-edit.ts`, `dashboard-store.ts` | What the editor changes in the configuration, and saving it |
-| `dev/custom_components/full_house_demo/` | An invented home with the awkward cases of real ones |
-| `test/`, `src/**/*.test.ts` | Tests next to the code; `test/fixture.ts` builds a home, `test/mount.ts` shows an element |
+| Path                                           | Content                                                                                        |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `src/core/home-model.ts`                       | Selection: turns registries and states into rooms                                              |
+| `src/core/config.ts`                           | Configuration, its validation, and which popup applies to an entity                            |
+| `src/core/names.ts`, `state.ts`                | Short names within a room; icon, colour and text of a state                                    |
+| `src/core/tokens.ts`, `fonts.ts`               | Design values of both styles for light and dark, fonts; explained in [DESIGN.md](../DESIGN.md) |
+| `src/core/page.ts`                             | Home Assistant's bar and card gaps in the look of the dashboard                                |
+| `src/core/locales/`                            | German and English texts                                                                       |
+| `src/strategy/dashboard.ts`                    | Home view and one subview per room                                                             |
+| `src/cards/`                                   | Header, headings, room tile, device card and list, "active now"                                |
+| `src/components/`                              | Slider, switch and temperature ring                                                            |
+| `src/popup/`                                   | Popup frame, back button, embedding of other cards in the dashboard's colours                  |
+| `src/popup/controls/`                          | Own controls per kind of device                                                                |
+| `src/popup/editor/`                            | The popup editor                                                                               |
+| `src/core/popup-edit.ts`, `dashboard-store.ts` | What the editor changes in the configuration, and saving it                                    |
+| `dev/custom_components/full_house_demo/`       | An invented home with the awkward cases of real ones                                           |
+| `test/`, `src/**/*.test.ts`                    | Tests next to the code; `test/fixture.ts` builds a home, `test/mount.ts` shows an element      |
 
 ### Selection rules
 
@@ -132,32 +132,32 @@ Everything is optional.
 strategy:
   type: custom:full-house
   title: Home
-  style: focus                     # or air, see DESIGN.md
+  style: focus # or air, see DESIGN.md
   weather: weather.home
   room_order: [living_room, kitchen]
-  hide: [light.status_led]         # entity lists also accept { entity: light.status_led }
+  hide: [light.status_led] # entity lists also accept { entity: light.status_led }
   rooms:
     living_room: { name: Lounge, icon: mdi:sofa, color: "90, 160, 110" }
     storage: { hide: true }
-  views:                           # own pages, written like any other view
+  views: # own pages, written like any other view
     - title: Energy
       icon: mdi:lightning-bolt-outline
-      path: energy                 # optional
+      path: energy # optional
       cards: [{ type: energy-distribution }]
   popups:
-    domains:                       # all entities of a kind
+    domains: # all entities of a kind
       light:
         sections: [controls, members]
-    entities:                      # one entity, wins over its kind
+    entities: # one entity, wins over its kind
       media_player.tv:
         title: Movie night
-        add:                       # after the automatic content
+        add: # after the automatic content
           - { type: text, title: Note, text: Close the curtain first. }
           - { type: entities, title: Mood, entities: [light.floor_lamps] }
           - { type: cards, title: Humidity, cards: [{ type: gauge, entity: sensor.humidity }] }
 ```
 
-A page needs a title and `cards` or `sections`. Panels and views with a strategy are refused, because the bar has no place in them. Cards that are not ours get the colours, corners, shadow and font of the dashboard.
+A page needs a title and either `cards` or `sections`. Panels and views with a strategy are refused, because the bar has no place in them. A path cannot be a number, because Home Assistant takes it for the position of a page. Cards that are not ours get the colours, corners, shadow and font of the dashboard.
 
 `sections` in a popup replaces the automatic content and can mix the built-in sections `controls`, `members`, `history` and `device` with own ones.
 
@@ -182,7 +182,8 @@ $DEV/venv/bin/hass -c $DEV/config
 `$DEV/config/configuration.yaml`:
 
 ```yaml
-homeassistant: { name: Demo, language: de, country: CH, time_zone: Europe/Zurich, unit_system: metric }
+homeassistant:
+  { name: Demo, language: de, country: CH, time_zone: Europe/Zurich, unit_system: metric }
 http: { server_host: 127.0.0.1, server_port: 8199 }
 frontend:
 history:
