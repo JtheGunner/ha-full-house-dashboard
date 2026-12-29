@@ -19,8 +19,9 @@ import { domainOf } from "../../core/state";
 import type { HomeAssistant } from "../../core/types";
 import { toYaml } from "../../core/yaml";
 import { hasControls } from "../controls";
-import { editorStyles } from "./editor-styles";
+import { editorStyles, listStyles } from "./editor-styles";
 import { isEmptySection } from "./section-editor";
+import { SortController } from "./sort-controller";
 
 const BUILT_IN_LABELS = {
   controls: "controls",
@@ -51,11 +52,11 @@ export class PopupEditor extends LitElement {
     message: { state: true },
     yaml: { state: true },
     announcement: { state: true },
-    draggedKey: { state: true },
   };
 
   static override styles = [
     editorStyles,
+    listStyles,
     css`
       :host {
         display: grid;
@@ -88,41 +89,6 @@ export class PopupEditor extends LitElement {
         height: 20px;
         margin: 0;
         accent-color: var(--fh-accent);
-      }
-      ul {
-        margin: 0;
-        padding: 0;
-        list-style: none;
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: 8px;
-      }
-      li {
-        padding: 6px;
-        border-radius: var(--fh-radius);
-        background: var(--fh-surface);
-        box-shadow: var(--fh-shadow);
-      }
-      li.dragged {
-        box-shadow: var(--fh-shadow-popup);
-      }
-      li .row {
-        flex-wrap: nowrap;
-      }
-      .grow {
-        font-size: 14px;
-        font-weight: 600;
-      }
-      .hidden .grow {
-        font-weight: 400;
-        color: var(--fh-text-soft);
-      }
-      .handle {
-        cursor: grab;
-        touch-action: none;
-      }
-      li button {
-        background: none;
       }
       fh-section-editor {
         /* Home Assistant's elements inside must not rise above the footer. */
@@ -160,13 +126,6 @@ export class PopupEditor extends LitElement {
         border-radius: var(--fh-radius-control);
         background: var(--fh-surface);
       }
-      .announcement {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-      }
     `,
   ];
 
@@ -186,7 +145,8 @@ export class PopupEditor extends LitElement {
   declare message: string;
   declare yaml: string;
   declare announcement: string;
-  declare draggedKey: number | undefined;
+
+  private readonly sort = new SortController(this, (_, from, to) => this.move(from, to));
 
   constructor() {
     super();
@@ -203,7 +163,6 @@ export class PopupEditor extends LitElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.stopDragging();
     window.removeEventListener("beforeunload", this.onUnload);
   }
 
@@ -224,7 +183,7 @@ export class PopupEditor extends LitElement {
     const { hass } = this;
     if (!hass) return nothing;
     return html`${this.scopes(hass)}
-      <ul @keydown=${this.onKey}>
+      <ul data-list="sections" @keydown=${this.sort.onKey}>
         ${repeat(
           this.items,
           ({ key }) => key,
@@ -288,14 +247,14 @@ export class PopupEditor extends LitElement {
       </button>`;
     return html`<li
       data-key=${key}
-      class="${isVisible ? "" : "hidden"} ${this.draggedKey === key ? "dragged" : ""}"
+      class="${isVisible ? "" : "hidden"} ${this.sort.isDragged("sections", key) ? "dragged" : ""}"
     >
       <div class="row">
         <button
           class="icon handle"
           aria-label="${t(hass, "move")}: ${label}"
           title=${t(hass, "move")}
-          @pointerdown=${(event: PointerEvent) => this.startDragging(event, key)}
+          @pointerdown=${this.sort.start}
         >
           <ha-icon icon="mdi:drag-horizontal-variant"></ha-icon>
         </button>
@@ -436,51 +395,10 @@ export class PopupEditor extends LitElement {
     this.opened = undefined;
   }
 
-  private move(key: number, to: number): void {
-    const from = this.items.findIndex((item) => item.key === key);
-    const target = Math.min(this.items.length - 1, Math.max(0, to));
-    if (from === target) return;
-    this.setItems(moveItem(this.items, from, target));
-    this.announcement = `${this.label(this.items[target]!.section)}: ${target + 1} / ${this.items.length}`;
+  private move(from: number, to: number): void {
+    this.setItems(moveItem(this.items, from, to));
+    this.announcement = `${this.label(this.items[to]!.section)}: ${to + 1} / ${this.items.length}`;
   }
-
-  private onKey(event: KeyboardEvent): void {
-    const handle = event.target as HTMLElement;
-    const step = { ArrowUp: -1, ArrowDown: 1 }[event.key];
-    if (step === undefined || !handle.classList.contains("handle")) return;
-    event.preventDefault();
-    const key = Number(handle.closest("li")?.dataset.key);
-    this.move(key, this.items.findIndex((item) => item.key === key) + step);
-    void this.updateComplete.then(() => handle.focus());
-  }
-
-  private startDragging(event: PointerEvent, key: number): void {
-    if (event.button !== 0) return;
-    this.draggedKey = key;
-    window.addEventListener("pointermove", this.onDrag);
-    window.addEventListener("pointerup", this.stopDragging);
-    window.addEventListener("pointercancel", this.stopDragging);
-  }
-
-  /** On the window, because the dragged row changes its place in the page on the way. */
-  private readonly onDrag = (event: PointerEvent): void => {
-    if (this.draggedKey === undefined) return;
-    const others = [...this.renderRoot.querySelectorAll<HTMLElement>("li")].filter(
-      (row) => Number(row.dataset.key) !== this.draggedKey,
-    );
-    const above = others.filter((row) => {
-      const { top, height } = row.getBoundingClientRect();
-      return top + height / 2 < event.clientY;
-    });
-    this.move(this.draggedKey, above.length);
-  };
-
-  private readonly stopDragging = (): void => {
-    this.draggedKey = undefined;
-    window.removeEventListener("pointermove", this.onDrag);
-    window.removeEventListener("pointerup", this.stopDragging);
-    window.removeEventListener("pointercancel", this.stopDragging);
-  };
 
   private async save(): Promise<void> {
     const { hass } = this;

@@ -134,7 +134,7 @@ describe("generateDashboard", () => {
     };
     const { title, views } = automatic(config, home());
     expect(title).toBe("My home");
-    expect(views.map((view) => view.title)).toEqual(["Home", "Lounge"]);
+    expect(views.map((view) => view.title)).toEqual(["My home", "Lounge"]);
     const own = views
       .flatMap((view) => [...view.sections, ...(view.sidebar?.sections ?? [])])
       .flatMap((section) => section.cards)
@@ -302,5 +302,26 @@ describe("pages of the user", () => {
 
   it("refuses two pages with the same path", () => {
     expect(() => views(GARDEN, GARDEN)).toThrow(/views\[1\]\.path/);
+  });
+});
+
+describe("title", () => {
+  it("names the home view, which Home Assistant shows at the top", () => {
+    const hass = fixtureHass({}, []);
+    const titleOf = (title?: string) =>
+      generateDashboard({ type: "custom:full-house", title }, hass).views[0]!.title;
+    expect(titleOf()).toBe("Home");
+    expect(titleOf("Villa")).toBe("Villa");
+  });
+
+  it("does not replace the word in the bar, where a long title has no space", () => {
+    const views = [{ title: "Energy", cards: [] }];
+    const dashboard = generateDashboard(
+      { type: "custom:full-house", title: "The villa by the lake", views },
+      fixtureHass({}, []),
+    );
+    const cards = (dashboard.views[0] as GeneratedView).sections[0]!.cards;
+    const pages = cards.at(-1)!.pages as { title: string }[];
+    expect(pages.map(({ title }) => title)).toEqual(["Home", "Energy"]);
   });
 });

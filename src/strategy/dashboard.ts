@@ -66,7 +66,7 @@ function homeView(hass: HomeAssistant, config: FullHouseConfig, rooms: Room[]): 
     ...extra,
   });
   return {
-    title: t(hass, "home"),
+    title: config.title ?? t(hass, "home"),
     path: HOME_PATH,
     icon: "mdi:home-outline",
     type: "sections",
@@ -217,10 +217,17 @@ function withNavigation(
   config: FullHouseConfig,
   automatic: GeneratedView[],
   own: OwnView[],
+  homeLabel: string,
 ): GeneratedDashboard["views"] {
   const pages: Page[] = [...automatic, ...own]
     .filter((view) => !view.subview)
-    .map(({ title, path, icon, visible }: Page) => ({ title, path, icon, visible }));
+    .map(({ title, path, icon, visible }: Page) => ({
+      // The bar has space for one word; the title of the dashboard may be longer.
+      title: path === HOME_PATH ? homeLabel : title,
+      path,
+      icon,
+      visible,
+    }));
   const bar = (current: string): NavigationCardConfig & LovelaceCardConfig => ({
     type: "custom:fh-navigation-card",
     dashboard: config,
@@ -256,12 +263,15 @@ export function generateDashboard(
   ];
   return {
     title: config.title ?? t(hass, "home"),
-    views: withNavigation(config, automatic, ownViews(config)),
+    views: withNavigation(config, automatic, ownViews(config), t(hass, "home")),
   };
 }
 
 export class FullHouseStrategy extends HTMLElement {
-  static readonly noEditor = true;
+  /** Home Assistant shows it for the pencil of the dashboard, in a dialog that also saves. */
+  static getConfigElement(): HTMLElement {
+    return document.createElement("fh-settings-editor");
+  }
 
   static getCreateSuggestions(hass: HomeAssistant): { title: string; icon: string } {
     return { title: t(hass, "home"), icon: "mdi:home-outline" };

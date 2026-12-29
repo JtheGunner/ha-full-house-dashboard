@@ -1,0 +1,146 @@
+import { describe, expect, it } from "vitest";
+import { fixtureHass } from "../../test/fixture";
+import { validateConfig, type FullHouseConfig } from "./config";
+import {
+  addPage,
+  changePage,
+  changePages,
+  changePopup,
+  changeRoom,
+  changeSettings,
+  hideEntities,
+  orderRooms,
+  popupEntries,
+  removePopup,
+  roomEntries,
+  withoutEmptyPopups,
+} from "./settings-edit";
+
+const type = "custom:full-house";
+const home = () =>
+  fixtureHass({ bath: "Bath", kitchen: "Kitchen", attic: "Attic" }, [
+    { id: "light.bath", area: "bath" },
+    { id: "light.kitchen", area: "kitchen" },
+    { id: "sensor.attic", area: "attic" },
+  ]);
+
+describe("settings", () => {
+  it("removes a setting that is emptied and leaves the rest alone", () => {
+    const config: FullHouseConfig = { type, title: "Home", style: "air", weather: "weather.a" };
+    expect(changeSettings(config, { title: "", style: undefined })).toEqual({
+      type,
+      weather: "weather.a",
+    });
+    expect(config.title).toBe("Home");
+  });
+
+  it("hides entities and keeps how the others were written", () => {
+    const config: FullHouseConfig = { type, hide: [{ entity: "light.a" }, "light.b"] };
+    expect(hideEntities(config, ["light.a", "light.c"]).hide).toEqual([
+      { entity: "light.a" },
+      "light.c",
+    ]);
+    expect(hideEntities(config, [])).toEqual({ type });
+  });
+});
+
+describe("rooms", () => {
+  it("lists hidden rooms in their place, but no area without devices", () => {
+    const rooms = { bath: { hide: true, name: "Spa" } };
+    expect(roomEntries(home(), { type, rooms })).toEqual([
+      {
+        id: "bath",
+        name: "Spa",
+        icon: "mdi:home-outline",
+        color: expect.any(String),
+        isHidden: true,
+      },
+      {
+        id: "kitchen",
+        name: "Kitchen",
+        icon: "mdi:home-outline",
+        color: expect.any(String),
+        isHidden: false,
+      },
+    ]);
+  });
+
+  it("stores the order together with rooms that are not there right now", () => {
+    const config: FullHouseConfig = { type, room_order: ["cellar", "bath"] };
+    expect(orderRooms(config, ["kitchen", "bath"]).room_order).toEqual([
+      "kitchen",
+      "bath",
+      "cellar",
+    ]);
+  });
+
+  it("stores only what differs", () => {
+    const hidden = changeRoom({ type }, "bath", { hide: true });
+    expect(hidden).toEqual({ type, rooms: { bath: { hide: true } } });
+    expect(changeRoom(hidden, "bath", { hide: false })).toEqual({ type });
+  });
+});
+
+describe("pages", () => {
+  it("adds a page that Home Assistant can show at once", () => {
+    const config = addPage({ type, views: [{ title: "A", path: "page-2", cards: [] }] }, "New");
+    expect(config.views![1]).toEqual({ title: "New", path: "page-3", cards: [] });
+    expect(() => validateConfig(config)).not.toThrow();
+  });
+
+  it("keeps the address of every page when they are sorted", () => {
+    const views = [
+      { title: "A", cards: [] },
+      { title: "B", cards: [] },
+    ];
+    const sorted = changePages({ type, views }, (all) => [...all].reverse());
+    expect(sorted.views!.map(({ title, path }) => [title, path])).toEqual([
+      ["B", "page-2"],
+      ["A", "page-1"],
+    ]);
+  });
+
+  it("removes the setting with the last page", () => {
+    expect(changePages({ type, views: [{ title: "A", cards: [] }] }, () => [])).toEqual({ type });
+  });
+
+  it("changes a page without touching what it does not know", () => {
+    const views = [{ title: "A", icon: "mdi:a", theme: "x", cards: [] }];
+    expect(changePage({ type, views }, 0, { title: "B", icon: "" }).views).toEqual([
+      { title: "B", theme: "x", cards: [] },
+    ]);
+  });
+});
+
+describe("popups", () => {
+  const popups = {
+    domains: { light: { sections: ["controls" as const] } },
+    entities: { "light.a": { title: "Lamp" } },
+  };
+
+  it("lists kinds before devices, also an entry without content", () => {
+    const list = popupEntries({ ...popups, domains: { light: null as never } });
+    expect(list.map(({ scope, id }) => `${scope}.${id}`)).toEqual([
+      "domains.light",
+      "entities.light.a",
+    ]);
+    expect(list[0]!.popup).toEqual({});
+  });
+
+  it("changes the title and keeps the content", () => {
+    const config = changePopup({ type, popups }, "domains", "light", { title: "Light" });
+    expect(config.popups!.domains!.light).toEqual({ title: "Light", sections: ["controls"] });
+  });
+
+  it("does not save a popup without changes", () => {
+    const config = changePopup({ type, popups }, "entities", "light.a", { title: "" });
+    expect(config.popups!.entities).toEqual({ "light.a": {} });
+    expect(withoutEmptyPopups(config).popups).toEqual({ domains: popups.domains });
+  });
+
+  it("removes the setting with the last popup", () => {
+    expect(
+      removePopup({ type, popups: { entities: popups.entities } }, "entities", "light.a"),
+    ).toEqual({ type });
+  });
+});

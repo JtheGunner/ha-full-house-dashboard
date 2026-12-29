@@ -1,0 +1,213 @@
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { fixtureHass } from "../../test/fixture";
+import { find, findAll, mount, textOf } from "../../test/mount";
+import type { FullHouseConfig } from "../core/config";
+import { FullHouseStrategy } from "./dashboard";
+import type { SettingsEditor } from "./settings-editor";
+
+const type = "custom:full-house";
+type Form = HTMLElement & { data: Record<string, unknown>; schema: { name: string }[] };
+
+let saved: FullHouseConfig[] = [];
+
+// Home Assistant's form is only asked whether it exists.
+beforeAll(() => {
+  if (!customElements.get("ha-form"))
+    customElements.define("ha-form", class extends HTMLElement {});
+});
+beforeEach(() => (saved = []));
+afterEach(() => document.body.replaceChildren());
+
+async function editor(config: Partial<FullHouseConfig> = {}): Promise<SettingsEditor> {
+  const hass = fixtureHass({ bath: "Bath", kitchen: "Kitchen" }, [
+    { id: "light.bath", area: "bath", attributes: { friendly_name: "Mirror" } },
+    { id: "light.kitchen", area: "kitchen" },
+  ]);
+  const element = await mount<SettingsEditor>("fh-settings-editor", { hass });
+  element.setConfig({ type, ...config });
+  element.addEventListener("config-changed", (event) => {
+    const { config: next } = (event as CustomEvent<{ config: FullHouseConfig }>).detail;
+    saved.push(next);
+    // Home Assistant hands every change back.
+    element.setConfig(structuredClone(next));
+  });
+  await settled(element);
+  return element;
+}
+
+async function settled(element: SettingsEditor): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve));
+  await element.updateComplete;
+}
+
+const press = async (element: SettingsEditor, selector: string): Promise<void> => {
+  find(element, selector).click();
+  await settled(element);
+};
+const labelled = (label: string): string => `button[aria-label="${label}"]`;
+const rows = (element: SettingsEditor, list: string): string[] =>
+  findAll(element, `ul[data-list=${list}] > li`).map(textOf);
+const fill = async (element: SettingsEditor, selector: string, values: object): Promise<void> => {
+  const form = find<Form>(element, `${selector} ha-form`);
+  form.dispatchEvent(
+    new CustomEvent("value-changed", { detail: { value: { ...form.data, ...values } } }),
+  );
+  await settled(element);
+};
+const down = async (element: SettingsEditor, label: string): Promise<void> => {
+  find(element, labelled(label)).dispatchEvent(
+    new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+  );
+  await settled(element);
+};
+const problem = (element: SettingsEditor): string =>
+  findAll(element, ".problem").map(textOf).join();
+
+describe("fh-settings-editor", () => {
+  it("is what Home Assistant gets for the dashboard", () => {
+    expect(FullHouseStrategy.getConfigElement().localName).toBe("fh-settings-editor");
+    expect("noEditor" in FullHouseStrategy).toBe(false);
+  });
+
+  it("refuses a configuration that is not valid, so that its code is shown", async () => {
+    const element = await editor();
+    expect(() => element.setConfig({ type, style: "loud" as never })).toThrow(/style/);
+  });
+
+  it("stores the title, but not the default style", async () => {
+    const element = await editor();
+    expect(find<Form>(element, "[data-group=general] ha-form").data.style).toBe("focus");
+    await fill(element, "[data-group=general]", { title: "Our home" });
+    await fill(element, "[data-group=general]", { style: "air" });
+    await fill(element, "[data-group=general]", { style: "focus", title: "" });
+    expect(saved).toEqual([
+      { type, title: "Our home" },
+      { type, title: "Our home", style: "air" },
+      { type },
+    ]);
+  });
+
+  it("sorts rooms with the keyboard and goes back to the names", async () => {
+    const element = await editor();
+    expect(rows(element, "rooms")).toEqual(["Bath", "Kitchen"]);
+    await down(element, "Move: Bath");
+    expect(rows(element, "rooms")).toEqual(["Kitchen", "Bath"]);
+    expect(textOf(find(element, ".announcement"))).toBe("Bath: 2 / 2");
+    await press(element, ".reset-order");
+    expect(saved).toEqual([{ type, room_order: ["kitchen", "bath"] }, { type }]);
+  });
+
+  it("hides a room, which stays in the list", async () => {
+    const element = await editor();
+    await press(element, labelled("Hide: Bath"));
+    expect(saved).toEqual([{ type, rooms: { bath: { hide: true } } }]);
+    expect(rows(element, "rooms")).toEqual(["Bath", "Kitchen"]);
+    await press(element, labelled("Show: Bath"));
+    expect(saved[1]).toEqual({ type });
+  });
+
+  it("changes a room and gives its colour back", async () => {
+    const element = await editor();
+    await press(element, labelled("Edit: Bath"));
+    expect(find<Form>(element, "[data-list=rooms] ha-form").data.color).toEqual([90, 160, 110]);
+    await fill(element, "[data-list=rooms]", { name: "Wellness" });
+    expect(saved.pop()!.rooms).toEqual({ bath: { name: "Wellness" } });
+    await fill(element, "[data-list=rooms]", { name: "Spa", color: [1, 20, 255] });
+    expect(saved[0]!.rooms).toEqual({ bath: { name: "Spa", color: "1, 20, 255" } });
+    expect(find<Form>(element, "[data-list=rooms] ha-form").data.color).toEqual([1, 20, 255]);
+    await press(element, ".reset-color");
+    expect(saved[1]!.rooms).toEqual({ bath: { name: "Spa" } });
+  });
+
+  it("hides devices", async () => {
+    const element = await editor();
+    await fill(element, "[data-group=hidden_devices]", { hide: ["light.bath"] });
+    expect(saved).toEqual([{ type, hide: ["light.bath"] }]);
+  });
+
+  it("adds a page and keeps it open while its address is typed", async () => {
+    const element = await editor();
+    await press(element, ".add-page");
+    expect(saved[0]!.views).toEqual([{ title: "New page", path: "page-1", cards: [] }]);
+    const form = find(element, "[data-list=pages] ha-form");
+    await fill(element, "[data-list=pages]", { path: "e" });
+    await fill(element, "[data-list=pages]", { path: "en", title: "Energy" });
+    expect(find(element, "[data-list=pages] ha-form")).toBe(form);
+    expect(saved.at(-1)!.views).toEqual([{ title: "Energy", path: "en", cards: [] }]);
+  });
+
+  it("stores the cards of a page", async () => {
+    const element = await editor({ views: [{ title: "A", cards: [] }] });
+    await press(element, labelled("Edit: A"));
+    const cards = [{ type: "markdown", content: "x" }];
+    find(element, "fh-cards-editor").dispatchEvent(
+      new CustomEvent("fh-cards-changed", { detail: { cards, isValid: true } }),
+    );
+    expect(saved[0]!.views![0]!.cards).toEqual(cards);
+  });
+
+  it("neither saves nor leaves code that is not valid, but lets the page go", async () => {
+    const element = await editor({ views: [{ title: "A", cards: [] }] });
+    await press(element, labelled("Edit: A"));
+    find(element, "fh-cards-editor").dispatchEvent(
+      new CustomEvent("fh-cards-changed", { detail: { cards: [], isValid: false } }),
+    );
+    await settled(element);
+    expect(saved).toEqual([]);
+    expect(problem(element)).toContain("not valid");
+    await press(element, labelled("Edit: A"));
+    expect(findAll(element, "fh-cards-editor")).toHaveLength(1);
+    await press(element, labelled("Remove: A"));
+    expect(saved).toEqual([{ type }]);
+    expect(problem(element)).toBe("");
+  });
+
+  it("keeps the open page open when it is moved", async () => {
+    const element = await editor({
+      views: [
+        { title: "A", cards: [] },
+        { title: "B", cards: [] },
+      ],
+    });
+    await press(element, labelled("Edit: A"));
+    await down(element, "Move: A");
+    expect(saved[0]!.views!.map(({ title, path }) => `${title} ${path}`)).toEqual([
+      "B page-2",
+      "A page-1",
+    ]);
+    expect(find<Form>(element, "[data-list=pages] ha-form").data.title).toBe("A");
+  });
+
+  it("says why a change does not count and keeps what was typed", async () => {
+    const element = await editor({ views: [{ title: "A", cards: [] }] });
+    await press(element, labelled("Edit: A"));
+    await fill(element, "[data-list=pages]", { path: "room-a" });
+    expect(saved).toEqual([]);
+    expect(problem(element)).toContain("room-");
+    expect(find<Form>(element, "[data-list=pages] ha-form").data.path).toBe("room-a");
+    await fill(element, "[data-list=pages]", { path: "a" });
+    expect(problem(element)).toBe("");
+    expect(saved).toHaveLength(1);
+  });
+
+  it("adds a popup for a device and stores it once it says something", async () => {
+    const element = await editor();
+    const adding = "[data-group=popups] .content >";
+    await fill(element, adding, { entity: "light.bath" });
+    expect(rows(element, "popups")).toEqual(["MirrorThis device only"]);
+    expect(saved).toEqual([]);
+    await fill(element, "[data-list=popups]", { title: "Glow" });
+    expect(saved).toEqual([{ type, popups: { entities: { "light.bath": { title: "Glow" } } } }]);
+  });
+
+  it("resets the content of a popup and keeps its title", async () => {
+    const element = await editor({
+      popups: { domains: { light: { title: "Light", sections: ["history"] } } },
+    });
+    await press(element, labelled("Edit: light"));
+    await press(element, ".reset-content");
+    expect(saved[0]!.popups).toEqual({ domains: { light: { title: "Light" } } });
+    await press(element, labelled("Reset to default: light"));
+    expect(saved[1]).toEqual({ type });
+  });
+});
