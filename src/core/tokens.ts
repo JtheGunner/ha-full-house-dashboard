@@ -24,6 +24,18 @@ export const KINDS: Tokens = {
   red: "190, 74, 50",
 };
 
+/** The colours of the rooms in turn, as "r, g, b", unless the configuration names one. Only `air` shows them. */
+export const ROOM_COLORS = [
+  "90, 160, 110",
+  "224, 142, 69",
+  "126, 107, 196",
+  "64, 156, 190",
+  "201, 104, 120",
+  "150, 140, 90",
+  "88, 124, 200",
+  "170, 110, 170",
+];
+
 const ALIKE: Tokens = {
   accent: "var(--fh-accent-base)",
   "on-accent": "#fff",

@@ -130,6 +130,7 @@ export class FullHouseSlider extends LitElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has("value")) this.pending.forget();
+    if (this.disabled) this.onCancel();
   }
 
   protected override render() {
@@ -189,6 +190,8 @@ export class FullHouseSlider extends LitElement {
   }
 
   private onKey(event: KeyboardEvent): void {
+    // The focus stays on a slider that is disabled while someone uses it.
+    if (this.disabled) return;
     const step = KEY_STEPS[event.key];
     let next: number | undefined;
     if (step !== undefined)

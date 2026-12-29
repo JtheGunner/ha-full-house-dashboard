@@ -10,7 +10,7 @@ How the Full House Dashboard looks and moves. Read this before you change or add
 2. **Few things, clearly.** Remove before you add. One card shows one thing: what it is, how it is, and its most frequent control.
 3. **The number is the picture.** A temperature or a count is large. No illustrations, no banners.
 4. **Readable from a distance.** The dashboard hangs on walls. Text is at least 13 px, secondary text keeps a contrast of 4.5:1.
-5. **Nothing moves away from under a finger.** Cards keep their place and size when something is switched: the control of a device that is off stays, faint and without effect. Only the list "Active now" shows and hides whole cards, because it holds what is running; it therefore comes last.
+5. **Nothing moves away from under a finger.** Cards keep their place and size when something is switched: the control of a device that is off stays, faint and without effect. For the same reason the chip for lights stays with "0 lights on". Only the list "Active now" shows and hides whole cards, because it holds what is running; it therefore comes last.
 6. **It is not Home Assistant's look.** No Roboto, no filled icons, no square cards with hard shadows. Sidebar and history chart stay Home Assistant's.
 
 ## The two styles
@@ -37,8 +37,9 @@ Set with `style:` in the configuration. Both share layout, components, words and
 
 - **Accent:** `#12707a` carries white text. `#6cc7d0` is the same hue for text and icons on dark. Both are the constant `ACCENT` in `src/core/tokens.ts`, the only place to change them. White on the accent needs a contrast of at least 4.5:1.
 - **Kinds of devices** as `r, g, b`: `yellow` (`194, 123, 10`) light, `red` (`190, 74, 50`) heating, `blue` (`43, 127, 196`) media and covers, `green` (`61, 138, 85`) vacuum and plants. They show only in `air`, only while the device is off.
+- **Rooms** take these colours in turn, unless the configuration names one: `90, 160, 110`, `224, 142, 69`, `126, 107, 196`, `64, 156, 190`, `201, 104, 120`, `150, 140, 90`, `88, 124, 200`, `170, 110, 170`. They show only on the icon of a room tile in `air`, only while no light is on there.
 - **Red** is also the warning: low battery, problem, and the question before unlocking.
-- Components read `var(--fh-…)` only. A colour written directly into a component is a mistake; the exceptions are the white knob of switch, slider and ring with its shadow, the white that `tint-white` mixes into a colour, the scales for colour temperature and hue, and the six colour swatches of a lamp.
+- Components read `var(--fh-…)` only. A colour written directly into a component is a mistake; the exceptions are the colours of the rooms (`ROOM_COLORS` in `src/core/tokens.ts`), the white knob of switch, slider and ring with its shadow, the white that `tint-white` mixes into a colour, the scales for colour temperature and hue, and the six colour swatches of a lamp.
 - On a filled card the tokens themselves change (`.surface.on` in `src/cards/base-card.ts`), so whatever sits on it needs no rule of its own.
 
 ## Type

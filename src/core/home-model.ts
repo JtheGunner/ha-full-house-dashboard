@@ -1,5 +1,6 @@
 import { entityIdOf, type EntityItem, type FullHouseConfig } from "./config";
 import { languageOf } from "./i18n";
+import { ROOM_COLORS } from "./tokens";
 import type { HassEntityRegistryEntry, HomeAssistant } from "./types";
 
 /** What one room shows. Every list holds entity ids, the most useful first. */
@@ -27,17 +28,6 @@ export interface Home {
   problems: string[];
   weather?: string;
 }
-
-const PALETTE = [
-  "90, 160, 110",
-  "224, 142, 69",
-  "126, 107, 196",
-  "64, 156, 190",
-  "201, 104, 120",
-  "150, 140, 90",
-  "88, 124, 200",
-  "170, 110, 170",
-];
 
 const OPENING_CLASSES = ["window", "door", "garage_door", "opening"];
 const PRESENCE_CLASSES = ["occupancy", "presence", "motion"];
@@ -120,7 +110,9 @@ class HomeBuilder {
       .map((room, index) => ({
         ...room,
         color:
-          this.config.rooms?.[room.id]?.color ?? PALETTE[index % PALETTE.length] ?? PALETTE[0]!,
+          this.config.rooms?.[room.id]?.color ??
+          ROOM_COLORS[index % ROOM_COLORS.length] ??
+          ROOM_COLORS[0]!,
       }));
   }
 

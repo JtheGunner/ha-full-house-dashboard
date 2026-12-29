@@ -126,6 +126,17 @@ describe("fh-slider", () => {
     expect(track.getAttribute("aria-valuenow")).toBe("50");
   });
 
+  it("does nothing once it is disabled, even with the focus or a finger on it", async () => {
+    const { element, track, changes } = await slider();
+    track.dispatchEvent(pointer("pointerdown", 200));
+    track.dispatchEvent(pointer("pointermove", 250));
+    element.disabled = true;
+    await element.updateComplete;
+    track.dispatchEvent(pointer("pointerup", 250));
+    expect(press(track, "ArrowRight").defaultPrevented).toBe(false);
+    expect(changes).toEqual([]);
+  });
+
   it("tells screen readers what it is", async () => {
     const { element, track } = await slider({ unit: " %" });
     expect(track.getAttribute("role")).toBe("slider");

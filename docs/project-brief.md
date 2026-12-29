@@ -102,8 +102,8 @@ Stage 1 is finished and its layout approved by the maintainer. The device popups
 | `src/core/tokens.ts`, `fonts.ts`               | Design values of both styles for light and dark, fonts; explained in [DESIGN.md](../DESIGN.md) |
 | `src/core/page.ts`                             | Home Assistant's bar and card gaps in the look of the dashboard                                |
 | `src/core/locales/`                            | German and English texts                                                                       |
-| `src/strategy/dashboard.ts`                    | Home view and one subview per room                                                             |
-| `src/cards/`                                   | Header, headings, room tile, device card and list, "active now"                                |
+| `src/strategy/dashboard.ts`                    | Home view, one subview per room, the user's own pages and the bar on them                      |
+| `src/cards/`                                   | Header, headings, room tile, device card and list, "active now", bar at the bottom             |
 | `src/components/`                              | Slider, switch and temperature ring                                                            |
 | `src/popup/`                                   | Popup frame, back button, embedding of other cards in the dashboard's colours                  |
 | `src/popup/controls/`                          | Own controls per kind of device                                                                |

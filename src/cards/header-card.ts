@@ -23,12 +23,16 @@ interface Chip {
   isWarning?: boolean;
   text: string;
   target?: PopupTarget;
+  /** Keeps the chip as wide as this text would be. */
+  widest?: string;
+  /** Shows a zero and opens nothing. */
+  isIdle?: boolean;
 }
 
 const activeOf = (hass: HomeAssistant, pick: (room: Room) => string[], home: Home): string[] =>
   home.rooms.flatMap(pick).filter((id) => isActive(hass.states[id]));
 
-/** The title of a view with chips that appear only when they have something to say. */
+/** The title of a view with chips that appear only when they have something to say, except for the lights. */
 export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   static override styles = [
     cardStyles,
@@ -72,6 +76,20 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       }
       .chip ha-icon {
         color: var(--fh-accent-text);
+      }
+      .chip:disabled,
+      .chip:disabled ha-icon {
+        color: var(--fh-text-soft);
+        cursor: default;
+      }
+      .steady {
+        display: inline-grid;
+      }
+      .steady::after {
+        content: attr(data-widest);
+        height: 0;
+        overflow: hidden;
+        visibility: hidden;
       }
       .chip.warning ha-icon {
         color: color-mix(in srgb, rgb(var(--fh-red)), #fff var(--fh-tint-white));
@@ -150,11 +168,16 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   }
 
   private chip(chip: Chip): TemplateResult {
-    const content = html`<ha-icon .icon=${chip.icon}></ha-icon>${chip.text}`;
+    const text = chip.widest
+      ? html`<span class="steady" data-widest=${chip.widest}>${chip.text}</span>`
+      : chip.text;
+    const content = html`<ha-icon .icon=${chip.icon}></ha-icon>${text}`;
     const { target } = chip;
     const className = `chip surface ${chip.isWarning ? "warning" : ""}`;
     return target
-      ? html`<button class=${className} @click=${() => this.popup(target)}>${content}</button>`
+      ? html`<button class=${className} ?disabled=${chip.isIdle} @click=${() => this.popup(target)}>
+          ${content}
+        </button>`
       : html`<span class=${className}>${content}</span>`;
   }
 
@@ -205,13 +228,12 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const chips: Chip[] = [];
     const list = (key: LocaleKey, icon: string, entities: string[], isWarning = false): void => {
       if (entities.length === 0) return;
-      const label = key === "lights_on" && entities.length === 1 ? "light_on" : key;
-      const text = t(hass, label);
+      const text = t(hass, key);
       chips.push({
         icon,
         isWarning,
         text: `${entities.length} ${text}`,
-        target: { title: asTitle(text), icon, entities, allOff: key === "lights_on" },
+        target: { title: asTitle(text), icon, entities },
       });
     };
     const weather = home.weather ? hass.states[home.weather] : undefined;
@@ -224,13 +246,30 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       });
     list("problem", "mdi:alert-outline", problems, true);
     if (this.look !== "air") {
-      list("lights_on", "mdi:lightbulb-group-outline", lights);
+      chips.push(...this.lightsChip(hass, lights));
       list("open_now", "mdi:window-open-variant", openings);
     }
     list("battery_low", "mdi:battery-alert-variant-outline", batteries, true);
     if (problems.length + openings.length + batteries.length === 0)
       chips.push({ icon: "mdi:check-circle-outline", text: t(hass, "all_good") });
     return chips;
+  }
+
+  /** Stays without a light on and keeps its width, so that switching one never moves the rooms. */
+  private lightsChip(hass: HomeAssistant, entities: string[]): Chip[] {
+    const total = this.home(hass).rooms.flatMap((room) => room.lights).length;
+    if (total === 0) return [];
+    const icon = "mdi:lightbulb-group-outline";
+    const text = t(hass, entities.length === 1 ? "light_on" : "lights_on");
+    return [
+      {
+        icon,
+        text: `${entities.length} ${text}`,
+        widest: `${"8".repeat(String(total).length)} ${t(hass, "lights_on")}`,
+        isIdle: entities.length === 0,
+        target: { title: asTitle(text), icon, entities, allOff: true },
+      },
+    ];
   }
 
   private roomChips(hass: HomeAssistant): Chip[] {

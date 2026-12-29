@@ -80,6 +80,15 @@ describe("fh-header-card", () => {
     expect(textOf(find(french, ".label"))).toBe("Monday, January 5");
   });
 
+  it("keeps the chip for lights when none is on, so that the rooms stay where they are", async () => {
+    const element = await header(withState(home(), "light.lamp", "off"));
+    expect(chips(element)).toEqual(["6.5°", "0 lights on", "All good"]);
+    expect(findAll<HTMLButtonElement>(element, "button.chip").map((item) => item.disabled)).toEqual(
+      [false, true],
+    );
+    expect(chips(await header(fixtureHass({}, [])))).toEqual(["All good"]);
+  });
+
   it("replaces the all-good chip when something is wrong", async () => {
     const hass = withState(withState(home(), "binary_sensor.door", "on"), "sensor.battery", "12");
     expect(chips(await header(hass))).toEqual(["6.5°", "1 light on", "1 open", "1 battery low"]);

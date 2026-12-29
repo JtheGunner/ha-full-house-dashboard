@@ -1,6 +1,15 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { applyLook, installTokens, KINDS, STYLES, STYLE_NAMES, styleOf, tokensCss } from "./tokens";
+import {
+  applyLook,
+  installTokens,
+  KINDS,
+  ROOM_COLORS,
+  STYLES,
+  STYLE_NAMES,
+  styleOf,
+  tokensCss,
+} from "./tokens";
 
 const files = import.meta.glob<string>(["../**/*.ts", "!../**/*.test.ts"], {
   query: "?raw",
@@ -20,7 +29,7 @@ describe("tokens", () => {
 
   it("defines every variable the code reads", () => {
     const used = Object.values(files).flatMap((text) =>
-      [...text.matchAll(/var\((--fh-[a-z-]+)[),]/g)].map((match) => match[1]!),
+      [...text.matchAll(/var\((--fh-[a-z0-9-]+)[),]/g)].map((match) => match[1]!),
     );
     expect(used.length).toBeGreaterThan(50);
     const css = tokensCss();
@@ -60,6 +69,10 @@ describe("DESIGN.md", () => {
   it("lists the colours of the kinds of devices as the code has them", () => {
     for (const [name, value] of Object.entries(KINDS))
       expect(design).toContain(`\`${name}\` (\`${value}\`)`);
+  });
+
+  it("lists the colours of the rooms as the code has them", () => {
+    expect(design).toContain(ROOM_COLORS.map((color) => `\`${color}\``).join(", "));
   });
 
   it("names the accent colour", () => {
