@@ -23,6 +23,7 @@ DEVICE_NAMES = {
     "living_radar": "Radar Wohnzimmer",
     "plant": "Palme",
     "living_air": "Raumklima Wohnzimmer",
+    "kitchen_purifier": "Luftreiniger Küche",
 }
 
 # (platform, key, name, area, device, options)
@@ -75,6 +76,17 @@ ENTITIES = [
     ("binary_sensor", "kitchen_window", "Fenster Küche", "Küche", "kitchen_window", {"class": "window"}),
     ("cover", "kitchen_blind", "Storen Küche", "Küche", "kitchen_blind", {"position": 0, "tilt": 40}),
     ("switch", "coffee", "Kaffeemaschine Küche", "Küche", "coffee", {}),
+    ("fan", "kitchen_purifier", "Luftreiniger Küche", "Küche", "kitchen_purifier", {}),
+    # As with real purifiers, temperature, humidity and PM10 have a class but no key of their own.
+    ("sensor", "kitchen_purifier_pm25", "PM2.5", "Küche", "kitchen_purifier", {"tk": "aqi", "class": "pm25", "value": 7}),
+    ("sensor", "kitchen_purifier_pm10", "PM10", "Küche", "kitchen_purifier", {"short_name": True, "class": "pm10", "value": 12}),
+    ("sensor", "kitchen_purifier_temperature", "Temperatur", "Küche", "kitchen_purifier", {"short_name": True, "class": "temperature", "value": 20.4}),
+    ("sensor", "kitchen_purifier_humidity", "Luftfeuchtigkeit", "Küche", "kitchen_purifier", {"short_name": True, "class": "humidity", "value": 46}),
+    ("sensor", "kitchen_purifier_filter", "Verbleibende Filterlebensdauer", "Küche", "kitchen_purifier", {"tk": "filter_life_remaining", "unit": "%", "value": 38, "diagnostic": True}),
+    ("sensor", "kitchen_purifier_filter_used", "Filternutzung", "Küche", "kitchen_purifier", {"tk": "filter_hours_used", "unit": "h", "value": 2140, "diagnostic": True}),
+    ("sensor", "kitchen_purifier_motor_speed", "Motordrehzahl", "Küche", "kitchen_purifier", {"tk": "motor_speed", "unit": "rpm", "value": 640, "diagnostic": True}),
+    ("switch", "kitchen_purifier_child_lock", "Kindersicherung", "Küche", "kitchen_purifier", {"tk": "child_lock"}),
+    ("switch", "kitchen_purifier_buzzer", "Signalton", "Küche", "kitchen_purifier", {"tk": "buzzer"}),
     ("light", "bedroom_ceiling", "Deckenlicht Schlafzimmer", "Schlafzimmer", "bedroom_ceiling", {"modes": "color_temp"}),
     ("climate", "bedroom_heating", "Heizung Schlafzimmer", "Schlafzimmer", "bedroom_trv", {"current": 18.7, "target": 18, "mode": "off"}),
     ("media_player", "bedroom_tv", "Fernseher Schlafzimmer", "Schlafzimmer", "bedroom_tv", {"state": "off"}),

@@ -29,6 +29,7 @@ class DemoEntity:
             self._attr_entity_category = EntityCategory.DIAGNOSTIC
         if options.get("tk"):
             self._attr_translation_key = options["tk"]
+        if options.get("tk") or options.get("short_name"):
             self._attr_has_entity_name = True
         if options.get("unavailable"):
             self._attr_available = False
