@@ -8,12 +8,12 @@ type Mode = "light" | "dark";
 
 /**
  * The least favourable colour of a card that is on, behind icon, slider and switch. In `sky` the
- * dark card is glass, so it is as light as the lightest part of a sky makes it.
+ * dark card is glass, so it is as light as the lightest part of a sky makes it; in the light, a card at rest in front of the hills is the darkest.
  */
 export const GROUNDS: Record<Exclude<StyleName, "focus">, Record<Mode, string>> = {
   lamplight: { light: "#f4eee9", dark: "#2a2f37" },
   rooms: { light: "#f4eee9", dark: "#2a2f37" },
-  sky: { light: "#f8f8f8", dark: "#7d6363" },
+  sky: { light: "#ceb5c5", dark: "#7d6363" },
 };
 
 const TEXT_RATIO = 4.5;

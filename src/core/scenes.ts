@@ -62,7 +62,7 @@ export const SKY: PerTime<Sky> = {
   light: {
     morning: { text: "#2c1a1c", tones: ["#f7b48f", "#f9d3b4", "#e7dfe0"], hills: "#b98f8c" },
     day: { text: "#0f2230", tones: ["#7fc0ea", "#b5dcf3", "#dcebf1"], hills: "#7fae9e" },
-    evening: { text: "#2a1636", tones: ["#cdbbea", "#f2c8cb", "#fbdfc0"], hills: "#a97d9c" },
+    evening: { text: "#2a1636", tones: ["#cdbbea", "#f2c8cb", "#fbdfc0"], hills: "#b085a4" },
     night: { text: "#141a38", tones: ["#a5b4e3", "#c3ccee", "#dfe2f3"], hills: "#7f8cbf" },
   },
   dark: {
@@ -96,6 +96,9 @@ const HILLS = [
   [0.5, "M0 240C220 150 420 250 640 200S1010 130 1200 220V400H0Z"],
   [0.8, "M0 320C260 250 520 340 760 290S1080 270 1200 310V400H0Z"],
 ] as const;
+
+/** How much of the ground shows, in percent, where all hills lie on top of each other. */
+export const HILLS_COVER = 100 * (1 - HILLS.reduce((sky, [opacity]) => sky * (1 - opacity), 1));
 
 interface Scene {
   background: string;

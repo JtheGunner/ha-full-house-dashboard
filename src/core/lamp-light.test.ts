@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contrast, parseColor } from "./color";
+import { contrast, mix, parseColor } from "./color";
 import { LIT_TEXT, LIT_TEXT_SOFT, lampLight } from "./lamp-light";
 
 const warm = { color: "#ffc05c", brightness: 71 };
@@ -27,4 +27,30 @@ describe("lampLight", () => {
         expect(contrast(parseColor(text)!, light)).toBeGreaterThanOrEqual(4.5);
     },
   );
+
+  it("keeps text legible where the light of several lamps meets", () => {
+    const colors = [
+      "255, 0, 0",
+      "0, 255, 0",
+      "0, 0, 255",
+      "255, 0, 255",
+      "0, 180, 0",
+      "0, 180, 180",
+    ];
+    const lights = colors.map((color) => {
+      const css = lampLight([{ color, brightness: 100 }]);
+      return parseColor(/rgba\((\d+, \d+, \d+), 0\.95\)/.exec(css)![1]!)!;
+    });
+    const shares = [0, 25, 50, 75, 95];
+    let least = 21;
+    for (const a of lights)
+      for (const b of lights)
+        for (const c of lights)
+          for (const first of shares)
+            for (const second of shares) {
+              const light = mix(a, first, mix(b, second, c));
+              least = Math.min(least, contrast(parseColor(LIT_TEXT_SOFT)!, light));
+            }
+    expect(least).toBeGreaterThanOrEqual(4.5);
+  });
 });

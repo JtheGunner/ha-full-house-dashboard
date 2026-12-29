@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { accentStyle, deviceColor, GROUNDS } from "./accent";
-import { contrast, parseColor } from "./color";
+import { contrast, mix, parseColor } from "./color";
 import type { Room } from "./home-model";
-import { KINDS, WARNING } from "./tokens";
+import { HILLS_COVER, SKY } from "./scenes";
+import { KINDS, STYLES, WARNING } from "./tokens";
 import type { HassEntityState } from "./types";
 
 const entity = (id: string, state: string, attributes: object = {}): HassEntityState => ({
@@ -75,6 +76,21 @@ describe("accentStyle", () => {
       for (const name of ["accent", "fill", "switch-on", "icon-on"])
         expect(contrast(of(name), ground), `${name} ${color}`).toBeGreaterThanOrEqual(3);
       expect(contrast(of("switch-knob"), of("switch-on")), color).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("keeps icon and switch legible on resting glass in front of the hills", () => {
+    for (const mode of ["light", "dark"] as const) {
+      const glass = Number(/([\d.]+)\)$/.exec(STYLES.sky[mode].surface)![1]) * 100;
+      for (const { tones, hills } of Object.values(SKY[mode])) {
+        const behind = tones.map((tone) => parseColor(tone)!);
+        behind.push(mix(parseColor(hills)!, HILLS_COVER, behind.at(-1)!));
+        for (const color of colors) {
+          const accent = parseColor(read(accentStyle(color, "sky", mode))["--fh-accent"]!)!;
+          for (const ground of behind.map((tone) => mix([255, 255, 255], glass, tone)))
+            expect(contrast(accent, ground), `${color} on ${ground}`).toBeGreaterThanOrEqual(3);
+        }
+      }
     }
   });
 

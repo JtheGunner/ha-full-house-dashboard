@@ -1344,7 +1344,7 @@ var hr = [
 				"#f2c8cb",
 				"#fbdfc0"
 			],
-			hills: "#a97d9c"
+			hills: "#b085a4"
 		},
 		night: {
 			text: "#141a38",
@@ -1414,7 +1414,9 @@ var hr = [
 	[.35, "M0 150C180 40 330 60 520 140S900 40 1200 120V400H0Z"],
 	[.5, "M0 240C220 150 420 250 640 200S1010 130 1200 220V400H0Z"],
 	[.8, "M0 320C260 250 520 340 760 290S1080 270 1200 310V400H0Z"]
-], si = {
+];
+100 * (1 - oi.reduce((e, [t]) => e * (1 - t), 1));
+var si = {
 	lamplight: function(e, t) {
 		let [n, r] = gr[e][t];
 		return {
@@ -2499,7 +2501,7 @@ var sc = {
 		dark: "#2a2f37"
 	},
 	sky: {
-		light: "#f8f8f8",
+		light: "#ceb5c5",
 		dark: "#7d6363"
 	}
 }, cc = 4.5, lc = 3, uc = [
@@ -3216,11 +3218,11 @@ hl = ({ visible: e }, t) => Array.isArray(e) ? e.some(({ user: e }) => e === t.u
 	}
 }, 
 // src/core/lamp-light.ts
-_l = "#2a1a08", eu = "#4a3412", tu = "linear-gradient(200deg, #fff3dc, #ffdca8 70%)", nu = [
+_l = "#2a1a08", eu = "#3a280c", tu = "linear-gradient(200deg, #fff3dc, #ffdca8 70%)", nu = [
 	92,
 	50,
 	8
-], ru = 4.5, iu = (e) => Math.round(e * 100) / 100, 
+], ru = 6, iu = (e) => Math.round(e * 100) / 100, 
 // src/core/room-look.ts
 au = 4.5, ou = 3, su = {
 	light: {

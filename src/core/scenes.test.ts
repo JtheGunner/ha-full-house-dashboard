@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contrast, mix, parseColor, type Rgb } from "./color";
-import { DISC, GLOW, SKY, sceneCss, SCENE_STYLES } from "./scenes";
+import { DISC, GLOW, HILLS_COVER, SKY, sceneCss, SCENE_STYLES } from "./scenes";
 import { STYLES } from "./tokens";
 import { TIMES } from "./time-of-day";
 
@@ -44,7 +44,7 @@ describe("the background of the page", () => {
       const { text, tones, hills } = SKY[mode][time];
       const ink = parseColor(text)!;
       const grounds = tones.map((tone) => parseColor(tone)!);
-      grounds.push(mix(parseColor(hills)!, 80, grounds.at(-1)!));
+      grounds.push(mix(parseColor(hills)!, HILLS_COVER, grounds.at(-1)!));
       for (const ground of grounds) {
         const soft: Rgb = mix(ink, 88, ground);
         expect(contrast(ink, ground)).toBeGreaterThanOrEqual(4.5);

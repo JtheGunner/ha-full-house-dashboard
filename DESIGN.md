@@ -61,7 +61,7 @@ Morning, day, evening and night follow the sun where Home Assistant knows it: ni
 | ------- | --------------------------------------- | --------------------------------------- |
 | Morning | `#f7b48f` `#f9d3b4` `#e7dfe0` `#b98f8c` | `#2f1c2b` `#553038` `#5b3a3a` `#1c1219` |
 | Day     | `#7fc0ea` `#b5dcf3` `#dcebf1` `#7fae9e` | `#0c2438` `#153c53` `#1d4a5c` `#0b1f28` |
-| Evening | `#cdbbea` `#f2c8cb` `#fbdfc0` `#a97d9c` | `#15122f` `#372044` `#5a3040` `#170d1e` |
+| Evening | `#cdbbea` `#f2c8cb` `#fbdfc0` `#b085a4` | `#15122f` `#372044` `#5a3040` `#170d1e` |
 | Night   | `#a5b4e3` `#c3ccee` `#dfe2f3` `#7f8cbf` | `#060a1a` `#0d142e` `#141d3c` `#04070f` |
 
 Values and drawings are in `src/core/scenes.ts`. No `backdrop-filter`: glass is a see-through colour, because blurring is slow on a wall tablet.
@@ -88,7 +88,6 @@ Values and drawings are in `src/core/scenes.ts`. No `backdrop-filter`: glass is 
 | ---------------------------- | --------------------------- | -------------- |
 | Title of a view              | 30 px                       | `weight-title` |
 | Large figure in the ring     | 30–54 px, with the ring     | `weight-title` |
-| Figure in the summary        | 28 px                       | 600            |
 | Title of a popup             | 19 px                       | 600            |
 | Title of a group             | 18 px, in the popup 17 px   | 600            |
 | Name on a card               | 16 px, on a room tile 17 px | 600            |
