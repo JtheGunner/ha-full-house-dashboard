@@ -36,7 +36,7 @@ export class FullHousePopup extends LitElement {
       border-radius: var(--fh-radius-popup);
       color: var(--fh-text);
       background: var(--fh-background);
-      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.3);
+      box-shadow: var(--fh-shadow-popup);
       overflow: hidden;
       font-family: var(--ha-font-family-body, Roboto, system-ui, sans-serif);
     }
@@ -46,7 +46,7 @@ export class FullHousePopup extends LitElement {
       animation: appear 0.18s ease-out;
     }
     dialog::backdrop {
-      background: rgba(0, 0, 0, 0.5);
+      background: var(--fh-backdrop);
     }
     @keyframes appear {
       from {
@@ -84,6 +84,10 @@ export class FullHousePopup extends LitElement {
       font-size: 18px;
       line-height: 1.25;
       overflow-wrap: anywhere;
+    }
+    /* Focused by the popup itself when its content changes; it is no control. */
+    h2:focus {
+      outline: none;
     }
     .label {
       font-size: 13px;
@@ -189,7 +193,9 @@ export class FullHousePopup extends LitElement {
   protected override updated(changed: PropertyValues): void {
     const dialog = this.renderRoot.querySelector("dialog");
     if (dialog && !dialog.open) dialog.showModal();
-    if (changed.has("stack")) this.renderRoot.querySelector(".body")?.scrollTo({ top: 0 });
+    if (!changed.has("stack")) return;
+    this.renderRoot.querySelector(".body")?.scrollTo({ top: 0 });
+    this.renderRoot.querySelector("h2")?.focus();
   }
 
   protected override render(): TemplateResult | typeof nothing {
@@ -234,7 +240,7 @@ export class FullHousePopup extends LitElement {
       }
       ${circle}
       <div class="titles">
-        <h2 id="title">${title}</h2>
+        <h2 id="title" tabindex="-1">${title}</h2>
         <div class="label">${label}</div>
       </div>
       ${

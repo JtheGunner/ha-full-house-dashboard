@@ -1,6 +1,7 @@
-import { css, html, LitElement, type PropertyValues } from "lit";
+import { css, html, LitElement, unsafeCSS, type PropertyValues } from "lit";
 import { t } from "../core/i18n";
 import type { HomeAssistant, LovelaceCard, LovelaceCardConfig } from "../core/types";
+import { HA_COLOR_CSS } from "./ha-colors";
 
 interface CardHelpers {
   createCardElement(config: LovelaceCardConfig): LovelaceCard;
@@ -32,6 +33,7 @@ export class EmbeddedCard extends LitElement {
       --ha-card-box-shadow: var(--fh-shadow);
       --primary-text-color: var(--fh-text);
       --secondary-text-color: var(--fh-text-soft);
+      ${unsafeCSS(HA_COLOR_CSS)}
     }
     .failed {
       padding: 16px;

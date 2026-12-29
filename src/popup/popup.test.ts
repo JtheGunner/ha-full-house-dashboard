@@ -1,0 +1,239 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fixtureHass } from "../../test/fixture";
+import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
+import type { FullHouseConfig, PopupsConfig } from "../core/config";
+import type { HomeAssistant, LovelaceCard, LovelaceCardConfig } from "../core/types";
+import { openPopup, updatePopup, type PopupTarget } from "./controller";
+import type { EmbeddedCard } from "./embedded-card";
+import type { LightControls } from "./light-controls";
+import type { FullHousePopup } from "./popup";
+
+const COLOR_LIGHT = {
+  brightness: 128,
+  color_mode: "color_temp",
+  color_temp_kelvin: 3000,
+  min_color_temp_kelvin: 2200,
+  max_color_temp_kelvin: 6500,
+  supported_color_modes: ["color_temp", "hs"],
+};
+
+const home = (): HomeAssistant =>
+  fixtureHass({ living: "Living room" }, [
+    {
+      id: "light.group",
+      state: "on",
+      area: "living",
+      attributes: { ...COLOR_LIGHT, friendly_name: "Lamps", entity_id: ["light.one", "light.two"] },
+    },
+    { id: "light.one", state: "on", area: "living", attributes: { friendly_name: "One" } },
+    { id: "light.two", state: "off", area: "living" },
+    { id: "media_player.tv", state: "playing", area: "living", device: "tv" },
+    { id: "sensor.tv_power", state: "80", area: "living", device: "tv" },
+  ]);
+
+async function open(
+  hass: HomeAssistant,
+  target: PopupTarget,
+  popups?: PopupsConfig,
+): Promise<FullHousePopup> {
+  const config: FullHouseConfig = { type: "custom:full-house", popups };
+  openPopup(hass, config, target);
+  const popup = document.querySelector<FullHousePopup>("fh-popup")!;
+  await popup.updateComplete;
+  return popup;
+}
+
+const headings = (popup: Element): string[] => findAll(popup, "h3").map(textOf);
+const embedded = (popup: Element): string[] =>
+  findAll<EmbeddedCard>(popup, "fh-embedded-card").map((card) => card.config!.type);
+const button = (popup: Element, label: string): HTMLElement =>
+  find(popup, `button[aria-label="${label}"]`);
+
+afterEach(() => {
+  document.querySelector("fh-popup")?.remove();
+  document.body.replaceChildren();
+  delete window.loadCardHelpers;
+});
+
+describe("fh-popup", () => {
+  it("shows a light with its controls, its single lights and its history", async () => {
+    const popup = await open(home(), { entityId: "light.group" });
+    expect(textOf(find(popup, "h2"))).toBe("Lamps");
+    expect(findAll(popup, "fh-light-controls")).toHaveLength(1);
+    expect(headings(popup)).toEqual(["Single lights", "History"]);
+    expect(embedded(popup)).toEqual(["history-graph"]);
+  });
+
+  it("shows other kinds with Home Assistant's controls and the rest of the device", async () => {
+    const popup = await open(home(), { entityId: "media_player.tv" });
+    expect(embedded(popup)).toEqual(["tile", "history-graph", "entities"]);
+  });
+
+  it("adds own content in the same frame", async () => {
+    const popup = await open(
+      home(),
+      { entityId: "media_player.tv" },
+      {
+        entities: {
+          "media_player.tv": {
+            title: "Movie night",
+            sections: ["controls"],
+            add: [
+              { type: "text", title: "Note", text: "<b>Close</b> the curtain" },
+              { type: "entities", title: "Mood", entities: ["light.group"] },
+              { type: "cards", title: "Air", cards: [{ type: "gauge" }, { type: "custom:x" }] },
+            ],
+          },
+        },
+      },
+    );
+    expect(textOf(find(popup, "h2"))).toBe("Movie night");
+    expect(headings(popup)).toEqual(["Note", "Mood", "Air"]);
+    expect(textOf(find(popup, ".text"))).toBe("<b>Close</b> the curtain");
+    expect(findAll(popup, "fh-entity-card")).toHaveLength(1);
+    expect(embedded(popup)).toEqual(["tile", "gauge", "custom:x"]);
+  });
+
+  it("puts the focus on the title, not on a button", async () => {
+    const popup = await open(home(), { entityId: "light.group" });
+    expect(popup.shadowRoot!.activeElement).toBe(find(popup, "h2"));
+  });
+
+  it("goes one level deeper and back, and keeps the focus inside", async () => {
+    const popup = await open(home(), { entityId: "light.group" });
+    expect(findAll(popup, 'button[aria-label="Back"]')).toHaveLength(0);
+    await open(home(), { entityId: "light.one" });
+    expect(document.querySelectorAll("fh-popup")).toHaveLength(1);
+    expect(textOf(find(popup, "h2"))).toBe("One");
+    expect(popup.shadowRoot!.activeElement).toBe(find(popup, "h2"));
+    button(popup, "Back").focus();
+    button(popup, "Back").click();
+    await popup.updateComplete;
+    expect(textOf(find(popup, "h2"))).toBe("Lamps");
+    expect(popup.shadowRoot!.activeElement).toBe(find(popup, "h2"));
+  });
+
+  it("leaves the focus alone when only a state changes", async () => {
+    const hass = home();
+    const popup = await open(hass, { entityId: "light.group" });
+    button(popup, "Close").focus();
+    updatePopup(withState(hass, "light.group", "off"));
+    await popup.updateComplete;
+    expect(popup.shadowRoot!.activeElement).toBe(button(popup, "Close"));
+  });
+
+  it("disappears when closed and starts fresh the next time", async () => {
+    const popup = await open(home(), { entityId: "light.group" });
+    button(popup, "Close").click();
+    expect(document.querySelector("fh-popup")).toBeNull();
+    const next = await open(home(), { entityId: "light.one" });
+    expect(findAll(next, 'button[aria-label="Back"]')).toHaveLength(0);
+  });
+
+  it("closes with a click beside it, not with one inside", async () => {
+    const popup = await open(home(), { entityId: "light.group" });
+    find(popup, "h2").click();
+    expect(popup.isConnected).toBe(true);
+    find(popup, "dialog").click();
+    expect(popup.isConnected).toBe(false);
+  });
+
+  it("hands over to Home Assistant's details", async () => {
+    const root = document.body.appendChild(document.createElement("home-assistant"));
+    root.attachShadow({ mode: "open" });
+    const details = vi.fn();
+    root.addEventListener("hass-more-info", (event) => details((event as CustomEvent).detail));
+    openPopup(home(), { type: "" }, { entityId: "light.group" });
+    const popup = root.shadowRoot!.querySelector<FullHousePopup>("fh-popup")!;
+    await popup.updateComplete;
+    button(popup, "Home Assistant details").click();
+    expect(details).toHaveBeenCalledWith({ entityId: "light.group" });
+    expect(popup.isConnected).toBe(false);
+  });
+
+  it("follows the states while it is open", async () => {
+    const hass = home();
+    const popup = await open(hass, { entityId: "light.group" });
+    expect(textOf(find(popup, "header .label"))).toBe("50 %");
+    updatePopup(withState(hass, "light.group", "off"));
+    await popup.updateComplete;
+    expect(textOf(find(popup, "header .label"))).toBe("off");
+  });
+});
+
+describe("fh-light-controls", () => {
+  const controls = (hass: HomeAssistant, entity: string): Promise<LightControls> =>
+    mount<LightControls>("fh-light-controls", { hass, entity });
+  const labels = (element: Element): (string | null)[] =>
+    findAll(element, "fh-slider").map((slider) => slider.getAttribute("label"));
+
+  it("offers only what the light can do", async () => {
+    const hass = home();
+    expect(labels(await controls(hass, "light.group"))).toEqual([
+      "Brightness",
+      "Colour temperature",
+      "Colour",
+    ]);
+    expect(labels(await controls(hass, "light.one"))).toEqual([]);
+  });
+
+  it("sends brightness, colour temperature and colour", async () => {
+    const hass = home();
+    const calls = recordCalls(hass);
+    const element = await controls(hass, "light.group");
+    findAll(element, "fh-slider").forEach((slider, index) =>
+      slider.dispatchEvent(
+        new CustomEvent("fh-change", { detail: { value: [40, 4000, 240][index] } }),
+      ),
+    );
+    find(element, ".power").click();
+    const entity_id = "light.group";
+    expect(calls.map(({ service, data }) => [service, data])).toEqual([
+      ["turn_on", { entity_id, brightness_pct: 40 }],
+      ["turn_on", { entity_id, color_temp_kelvin: 4000 }],
+      ["turn_on", { entity_id, hs_color: [240, 100] }],
+      ["turn_off", { entity_id }],
+    ]);
+  });
+});
+
+describe("fh-embedded-card", () => {
+  const useHelpers = (create: (config: LovelaceCardConfig) => LovelaceCard): void => {
+    window.loadCardHelpers = async () => ({ createCardElement: create });
+  };
+  const embed = async (hass: HomeAssistant, config: LovelaceCardConfig): Promise<EmbeddedCard> => {
+    const element = await mount<EmbeddedCard>("fh-embedded-card", { hass, config });
+    await vi.waitFor(() => {
+      if (!element.card && element.failed === undefined) throw new Error("still loading");
+    });
+    await element.updateComplete;
+    return element;
+  };
+
+  it("creates the card once and keeps its states up to date", async () => {
+    const create = vi.fn(() => document.createElement("div") as LovelaceCard);
+    useHelpers(create);
+    const hass = home();
+    const element = await embed(hass, { type: "gauge" });
+    expect(element.card?.hass).toBe(hass);
+    const next = withState(hass, "light.one", "off");
+    element.hass = next;
+    element.config = { type: "gauge" };
+    await element.updateComplete;
+    expect(element.card?.hass).toBe(next);
+    expect(create).toHaveBeenCalledOnce();
+  });
+
+  it("explains a card that cannot be created", async () => {
+    useHelpers(() => {
+      throw new Error("no such card");
+    });
+    const element = await embed(home(), { type: "custom:gone" });
+    expect(textOf(find(element, ".failed"))).toMatch(/no such card$/);
+  });
+
+  it("names the card when Home Assistant offers no helpers", async () => {
+    const element = await embed(home(), { type: "gauge" });
+    expect(textOf(find(element, ".failed"))).toMatch(/gauge$/);
+  });
+});
