@@ -8,6 +8,7 @@ import {
   type ViewConfig,
 } from "../core/config";
 import { HA_THEME_CSS } from "../core/ha-theme";
+import { POPUP_DOMAINS } from "../core/home-model";
 import { t, type LocaleKey } from "../core/i18n";
 import { friendlyName } from "../core/names";
 import { moveItem, type EditScope } from "../core/popup-edit";
@@ -41,20 +42,12 @@ interface Field {
 type Values = Record<string, unknown>;
 type CardsChanged = CustomEvent<{ cards: LovelaceCardConfig[]; isValid: boolean }>;
 
-/** The kinds of devices that appear in rooms and therefore have a popup. */
-const POPUP_KINDS = [
-  "light",
-  "climate",
-  "cover",
-  "media_player",
-  "vacuum",
-  "fan",
-  "lock",
-  "switch",
-  "binary_sensor",
-];
-
-const text = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+/**
+ * What was typed. The field gets it back at once, so a space at the end has to stay: the next word
+ * may follow. Only spaces are nothing.
+ */
+const text = (value: unknown): string =>
+  typeof value === "string" && value.trim() !== "" ? value : "";
 
 /** "90, 160, 110" as the list that Home Assistant's colour field uses, and back. */
 const toRgb = (color: string | undefined): number[] | undefined => color?.split(",").map(Number);
@@ -412,7 +405,7 @@ export class SettingsEditor extends LitElement {
   }
 
   private popups(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
-    const kinds = POPUP_KINDS.filter((kind) => !(kind in (config.popups?.domains ?? {}))).map(
+    const kinds = POPUP_DOMAINS.filter((kind) => !(kind in (config.popups?.domains ?? {}))).map(
       (value) => ({ value, label: this.kind(hass, value) }),
     );
     const add = (scope: EditScope, id: string): void => {

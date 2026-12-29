@@ -74,6 +74,13 @@ describe("rooms", () => {
     ]);
   });
 
+  it("keeps what it does not know", () => {
+    const rooms = { bath: { later: false, name: "Spa" } as object };
+    expect(changeRoom({ type, rooms }, "bath", { name: "" }).rooms).toEqual({
+      bath: { later: false },
+    });
+  });
+
   it("stores only what differs", () => {
     const hidden = changeRoom({ type }, "bath", { hide: true });
     expect(hidden).toEqual({ type, rooms: { bath: { hide: true } } });
@@ -136,6 +143,15 @@ describe("popups", () => {
     const config = changePopup({ type, popups }, "entities", "light.a", { title: "" });
     expect(config.popups!.entities).toEqual({ "light.a": {} });
     expect(withoutEmptyPopups(config).popups).toEqual({ domains: popups.domains });
+  });
+
+  it("keeps a popup that is empty on purpose, and what it does not know", () => {
+    const own = { domains: { light: { sections: [] } }, entities: {}, later: 1 };
+    const config: FullHouseConfig = { type, popups: own };
+    expect(withoutEmptyPopups(config).popups).toEqual({
+      domains: { light: { sections: [] } },
+      later: 1,
+    });
   });
 
   it("removes the setting with the last popup", () => {

@@ -87,6 +87,14 @@ describe("fh-settings-editor", () => {
     ]);
   });
 
+  it("keeps the space between two words while they are typed", async () => {
+    const element = await editor();
+    await fill(element, "[data-group=general]", { title: "Our " });
+    expect(find<Form>(element, "[data-group=general] ha-form").data.title).toBe("Our ");
+    await fill(element, "[data-group=general]", { title: "  " });
+    expect(saved.at(-1)).toEqual({ type });
+  });
+
   it("sorts rooms with the keyboard and goes back to the names", async () => {
     const element = await editor();
     expect(rows(element, "rooms")).toEqual(["Bath", "Kitchen"]);
@@ -198,6 +206,33 @@ describe("fh-settings-editor", () => {
     expect(saved).toEqual([]);
     await fill(element, "[data-list=popups]", { title: "Glow" });
     expect(saved).toEqual([{ type, popups: { entities: { "light.bath": { title: "Glow" } } } }]);
+  });
+
+  it("leaves the address empty while it is replaced", async () => {
+    const element = await editor({ views: [{ title: "A", path: "old", cards: [] }] });
+    await press(element, labelled("Edit: A"));
+    await fill(element, "[data-list=pages]", { path: "" });
+    expect(find<Form>(element, "[data-list=pages] ha-form").data.path).toBe("");
+    expect(saved).toEqual([]);
+    await fill(element, "[data-list=pages]", { path: "new" });
+    expect(saved[0]!.views![0]!.path).toBe("new");
+  });
+
+  it("offers every kind of device that has a popup", async () => {
+    const element = await editor();
+    const form = find<Form>(element, "[data-group=popups] .content > ha-form");
+    const { selector } = form.schema[1] as unknown as {
+      selector: { select: { options: { value: string }[] } };
+    };
+    const kinds = selector.select.options.map(({ value }) => value);
+    expect(kinds).toEqual(expect.arrayContaining(["light", "camera", "plant", "humidifier"]));
+  });
+
+  it("forgets a popup whose content was all it had", async () => {
+    const element = await editor({ popups: { domains: { light: { add: [] } } } });
+    await press(element, labelled("Edit: light"));
+    await press(element, ".reset-content");
+    expect(saved).toEqual([{ type }]);
   });
 
   it("resets the content of a popup and keeps its title", async () => {

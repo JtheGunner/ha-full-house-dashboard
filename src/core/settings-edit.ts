@@ -69,7 +69,9 @@ export function changeRoom(
   id: string,
   change: Partial<RoomConfig>,
 ): FullHouseConfig {
-  const room = compact({ ...config.rooms?.[id], ...change });
+  const room: RoomConfig = { ...config.rooms?.[id], ...change };
+  for (const key of ["name", "icon", "color", "hide"] as const)
+    if (isEmpty(room[key])) delete room[key];
   return changeSettings(config, { rooms: compact({ ...config.rooms, [id]: room }) });
 }
 
@@ -104,7 +106,7 @@ export function changePages(
   return changeSettings(config, { views: change(withPaths(config.views)) });
 }
 
-/** Changes one page in its place; an empty value removes the entry, except for its content. */
+/** Changes one page in its place; everything it does not know stays. */
 export function changePage(
   config: FullHouseConfig,
   index: number,
@@ -114,7 +116,6 @@ export function changePage(
     if (other !== index) return view;
     const next = { ...view, ...change };
     if (!next.icon) delete next.icon;
-    if (!next.path) delete next.path;
     return next;
   });
   return { ...config, views };
@@ -139,6 +140,9 @@ export function changePopup(
   const popup: PopupConfig = { ...config.popups?.[scope]?.[id], ...change };
   if (!popup.title) delete popup.title;
   if (!popup.icon) delete popup.icon;
+  // An empty list is a choice, too: a popup without content.
+  if (!popup.sections) delete popup.sections;
+  if (!popup.add) delete popup.add;
   return {
     ...config,
     popups: { ...config.popups, [scope]: { ...config.popups?.[scope], [id]: popup } },
@@ -158,7 +162,11 @@ export function removePopup(
 /** Popups that have been added but not filled in are not worth saving. */
 export function withoutEmptyPopups(config: FullHouseConfig): FullHouseConfig {
   if (!config.popups) return config;
-  const { domains, entities } = config.popups;
-  const popups = compact({ domains: compact(domains ?? {}), entities: compact(entities ?? {}) });
+  const popups: PopupsConfig = { ...config.popups };
+  for (const scope of ["domains", "entities"] as const) {
+    const filled = compact(popups[scope] ?? {});
+    if (isEmpty(filled)) delete popups[scope];
+    else popups[scope] = filled;
+  }
   return changeSettings(config, { popups });
 }
