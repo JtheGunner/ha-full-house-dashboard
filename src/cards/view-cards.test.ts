@@ -8,7 +8,7 @@ import type { ActiveCard } from "./active-card";
 import { homeOf } from "./base-card";
 import type { DevicesCard } from "./devices-card";
 import type { EntityCard } from "./entity-card";
-import { greetingKey, type HeaderCard } from "./header-card";
+import { CHIPS, greetingKey, type HeaderCard } from "./header-card";
 import type { HeadingCard } from "./heading-card";
 import { roomText, tileEntities, type RoomCard } from "./room-card";
 
@@ -178,6 +178,122 @@ describe("fh-header-card", () => {
     const element = await header(home(), { room: "living" });
     expect(textOf(find(element, "h1"))).toBe("Living room");
     expect(chips(element)).toEqual(["21.4°", "43 %", "Occupied"]);
+  });
+});
+
+describe("options of fh-header-card", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 0, 5, 9));
+  });
+
+  const header = (extra: object = {}, hass = troubled()): Promise<HeaderCard> =>
+    mount<HeaderCard>("fh-header-card", { hass, config: { type: "", ...extra } });
+  const chips = (element: Element): string[] => findAll(element, ".chip").map(textOf);
+
+  /** A home in which every kind of warning is active. */
+  function troubled(): HomeAssistant {
+    const hass = fixtureHass({ living: "Living room" }, [
+      ...ENTITIES,
+      {
+        id: "binary_sensor.leak",
+        state: "on",
+        area: "living",
+        attributes: { device_class: "moisture" },
+      },
+    ]);
+    return withState(withState(hass, "binary_sensor.door", "on"), "sensor.battery", "12");
+  }
+
+  const HOME_CHIPS = {
+    weather: "6.5°",
+    problems: "1 problem",
+    lights: "1 light on",
+    openings: "1 open",
+    batteries: "1 battery low",
+  };
+  const ROOM_CHIPS = { temperature: "21.4°", humidity: "43 %", presence: "Occupied" };
+  const without = (all: Record<string, string>, name: string): string[] =>
+    Object.entries(all)
+      .filter(([key]) => key !== name)
+      .map(([, text]) => text);
+
+  it.each(CHIPS)("hides exactly the chip %s", async (name) => {
+    const hidden = { hide_chips: [name] };
+    expect(chips(await header(hidden))).toEqual(without(HOME_CHIPS, name));
+    expect(chips(await header({ ...hidden, room: "living" }))).toEqual(without(ROOM_CHIPS, name));
+    const quiet = { weather: "6.5°", lights: "1 light on", all_good: "All good" };
+    expect(chips(await header(hidden, home()))).toEqual(without(quiet, name));
+  });
+
+  it("does not claim that all is good while a hidden warning is active", async () => {
+    const hass = withState(home(), "sensor.battery", "12");
+    expect(chips(await header({ hide_chips: ["batteries"] }, hass))).toEqual([
+      "6.5°",
+      "1 light on",
+    ]);
+  });
+
+  it("shows its own title instead of the greeting or the name of the room", async () => {
+    for (const room of [undefined, "living"]) {
+      const element = await header({ room, title: "Our home" });
+      expect(textOf(find(element, "h1"))).toBe("Our home");
+    }
+    expect(textOf(find(await header({ title: "" }), "h1"))).toBe("Good morning");
+  });
+
+  it("leaves no date and no empty row behind", async () => {
+    const element = await header({ hide_date: true, hide_chips: [...CHIPS] });
+    expect(findAll(element, ".date")).toHaveLength(0);
+    expect(findAll(element, ".chips")).toHaveLength(0);
+  });
+
+  it("says so for a room that no longer exists", async () => {
+    const element = await header({ room: "gone" });
+    expect(textOf(find(element, ".notice"))).toBe("This room no longer exists");
+    expect(findAll(element, "h1, .chips")).toHaveLength(0);
+  });
+
+  it.each([
+    [{ hide_chips: ["clock"] }, /hide_chips must be a list of: weather, problems/],
+    [{ hide_chips: "lights" }, /hide_chips must be a list of/],
+    [{ hide_date: "yes" }, /hide_date must be true or false/],
+    [{ title: 5 }, /title needs a text/],
+    [{ room: 5 }, /room needs a text/],
+  ])("rejects %j", (config, message) => {
+    const element = document.createElement("fh-header-card") as HeaderCard;
+    expect(() => element.setConfig({ type: "", ...config } as never)).toThrow(message);
+  });
+});
+
+describe("fh-heading-card", () => {
+  const heading = (extra: object = {}): Promise<HeadingCard> =>
+    mount<HeadingCard>("fh-heading-card", {
+      hass: home(),
+      config: { type: "", heading: "Lights", ...extra },
+    });
+
+  it("shows only its text without an icon", async () => {
+    const element = await heading();
+    expect(find(element, "h2").children).toHaveLength(0);
+    expect(find(element, "h2").textContent).toBe("Lights");
+  });
+
+  it("puts a decorative icon before the text", async () => {
+    const element = await heading({ icon: "mdi:lamp-outline" });
+    const icon = find<HTMLElement & { icon?: string }>(element, "h2 ha-icon");
+    expect(icon.icon).toBe("mdi:lamp-outline");
+    expect(icon.getAttribute("aria-hidden")).toBe("true");
+    expect(textOf(find(element, "h2"))).toBe("Lights");
+  });
+
+  it.each([
+    [{}, /Full House: heading is required/],
+    [{ heading: 5 }, /heading needs a text/],
+    [{ heading: "Lights", icon: 5 }, /icon needs a text/],
+  ])("rejects %j", (config, message) => {
+    const element = document.createElement("fh-heading-card") as HeadingCard;
+    expect(() => element.setConfig({ type: "", ...config } as never)).toThrow(message);
   });
 });
 

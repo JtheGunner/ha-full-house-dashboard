@@ -20,6 +20,7 @@ import {
 } from "../core/state";
 import type { HassEntityState, HomeAssistant } from "../core/types";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { notice, noticeStyles } from "./notice";
 
 export interface RoomCardConfig extends FullHouseCardConfig {
   /** The area id. */
@@ -108,6 +109,7 @@ function lampOf(
 export class RoomCard extends FullHouseCard<RoomCardConfig> {
   static override styles = [
     cardStyles,
+    noticeStyles,
     css`
       .surface {
         display: flex;
@@ -186,13 +188,6 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       .device.missing {
         opacity: 0.5;
       }
-      .notice {
-        justify-content: center;
-        align-items: center;
-        text-align: center;
-        color: var(--fh-text-soft);
-        overflow-wrap: anywhere;
-      }
       .device.active {
         color: var(--fh-on-accent);
         background: var(--fh-accent);
@@ -258,7 +253,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     const { hass, config } = this;
     if (!hass || !config) return nothing;
     const room = this.room(hass);
-    if (!room) return this.notice(hass, config.room);
+    if (!room) return this.missingRoom(hass, config.room);
     // Asked now, so that a tap already knows whether the room has a page.
     if (!config.tap_action) void this.answer;
     const isLit = room.lights.some((id) => isActive(hass.states[id]));
@@ -289,10 +284,10 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     </div>`;
   }
 
-  private notice(hass: HomeAssistant, roomId: string | undefined): TemplateResult {
+  private missingRoom(hass: HomeAssistant, roomId: string | undefined): TemplateResult {
     let key: LocaleKey = "room_missing";
     if (roomId) key = hass.areas[roomId] ? "room_empty" : "room_unknown";
-    return html`<div class="surface notice" lang=${languageOf(hass)}>${t(hass, key)}</div>`;
+    return notice(hass, key);
   }
 
   private value(hass: HomeAssistant, room: Room): string | undefined {

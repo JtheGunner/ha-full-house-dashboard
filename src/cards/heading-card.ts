@@ -1,8 +1,10 @@
-import { css, html, type TemplateResult } from "lit";
+import { css, html, nothing, type TemplateResult } from "lit";
+import { checkOptions, requireOption } from "../core/card-options";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 
 export interface HeadingCardConfig extends FullHouseCardConfig {
   heading: string;
+  icon?: string;
 }
 
 /** The title of a group, in the font of the dashboard. */
@@ -17,8 +19,19 @@ export class HeadingCard extends FullHouseCard<HeadingCardConfig> {
         font-weight: 600;
         letter-spacing: -0.01em;
       }
+      ha-icon {
+        margin-right: 8px;
+        vertical-align: -4px;
+        --mdc-icon-size: 20px;
+      }
     `,
   ];
+
+  override setConfig(config: HeadingCardConfig): void {
+    requireOption(config, "heading");
+    checkOptions(config, { heading: "text", icon: "text" });
+    super.setConfig(config);
+  }
 
   override getGridOptions(): Record<string, unknown> {
     return { columns: "full", rows: "auto" };
@@ -29,6 +42,9 @@ export class HeadingCard extends FullHouseCard<HeadingCardConfig> {
   }
 
   protected override render(): TemplateResult {
-    return html`<h2>${this.config?.heading}</h2>`;
+    const { heading, icon } = this.config ?? {};
+    const mark = icon ? html`<ha-icon aria-hidden="true" .icon=${icon}></ha-icon>` : nothing;
+    // No space inside the tag: without an icon the title holds its text and nothing else.
+    return html`<h2>${mark}${heading}</h2>`;
   }
 }
