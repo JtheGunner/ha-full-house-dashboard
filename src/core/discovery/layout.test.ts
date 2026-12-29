@@ -233,6 +233,19 @@ describe("decide", () => {
       expect(layoutOf([speaker, lamp, light("mirror", "bath")]).unassigned.entities).toEqual([]);
     });
 
+    it("leaves out services, and does not count them", () => {
+      const radio = single("media_player", "radio", "bath", { service: true });
+      const stream = single("media_player", "stream", undefined, { service: true });
+      const lamps = [light("lamp", "kitchen"), light("lost")];
+      const lost = { entities: ["light.lost"], isMost: false };
+      expect(layoutOf([...lamps, radio]).unassigned).toEqual(lost);
+      expect(layoutOf([...lamps, stream]).unassigned).toEqual(lost);
+      expect(layoutOf([light("lost"), radio]).unassigned.isMost).toBe(true);
+    });
+
+    it("keeps what has no device", () =>
+      expect(layoutOf([unregistered("light.yaml")]).unassigned.entities).toEqual(["light.yaml"]));
+
     it("does not list the lights that a room shows in their group", () => {
       const group = single("light", "group", "kitchen", {
         attributes: { entity_id: ["light.a", "light.b"] },

@@ -122,7 +122,6 @@ describe("the decision", () => {
         "  5 opens: lock.front + binary_sensor.front_contact · can_act, in_room",
         "  0 danger: binary_sensor.bath_leak · in_room",
         "people: person.alex",
-        "no room: media_player.radio",
         "left out",
         "unsure",
         "  sensor.alpha: is_program",

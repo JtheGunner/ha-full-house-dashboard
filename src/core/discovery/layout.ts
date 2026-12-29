@@ -19,7 +19,8 @@ export interface Layout {
   people: string[];
   /**
    * Devices of the kinds that belong into rooms, but that no room shows: without an area, or in one
-   * that is no room. `isMost` when fewer than half of all such devices have an area.
+   * that is no room. Services do not count. `isMost` when fewer than half of all such devices have
+   * an area.
    */
   unassigned: { entities: string[]; isMost: boolean };
 }
@@ -146,8 +147,12 @@ function unassignedOf(
   };
 }
 
-/** What a room would show of a thing. Tablets offer their screen as a light; rooms leave it out. */
-function roomDevicesOf({ facts }: Thing): Fact[] {
+/**
+ * What a room could show of a thing. A service, such as an internet radio, is nothing one could put
+ * into a room. Tablets offer their screen as a light; rooms leave it out.
+ */
+function roomDevicesOf({ facts, isService }: Thing): Fact[] {
+  if (isService) return [];
   const isScreen = facts.some(({ domain }) => domain === "media_player");
   return facts.filter(
     ({ domain, category }) =>
