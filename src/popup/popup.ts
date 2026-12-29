@@ -424,7 +424,13 @@ export class FullHousePopup extends LitElement {
     </span>`;
     return html`${this.header(hass, target.title, String(target.entities.length), circle)}
       <div class="body">
-        <section>${this.entityCards(target.entities, true)}</section>
+        ${
+          target.groups
+            ? target.groups.map(({ title, entities }) =>
+                this.block(title, this.entityCards(entities)),
+              )
+            : html`<section>${this.entityCards(target.entities, true)}</section>`
+        }
         ${
           target.allOff
             ? html`<button

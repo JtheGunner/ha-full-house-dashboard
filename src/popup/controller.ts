@@ -10,6 +10,8 @@ export type PopupTarget =
       title: string;
       icon: string;
       entities: string[];
+      /** The same entities under headings, one for each group. */
+      groups?: { title: string; entities: string[] }[];
       allOff?: boolean;
       /** What the entities have in common; it gives the popup its colour. */
       kind?: KindName;

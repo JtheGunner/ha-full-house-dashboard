@@ -293,7 +293,8 @@ describe("fh-room-card", () => {
   });
 
   it("shows name, temperature and what goes on, and opens the room", async () => {
-    const element = await tile(home());
+    const config = { type: "", room: "living", dashboard: { type: "custom:full-house" } };
+    const element = await mount<RoomCard>("fh-room-card", { hass: home(), config });
     expect(textOf(find(element, "button.open"))).toBe("Living room 1 light on");
     expect(textOf(find(element, ".temperature"))).toBe("21.4°");
     window.history.replaceState(null, "", "/full-house/home");
@@ -421,8 +422,8 @@ describe("fh-room-card", () => {
     expect([small, wide].map((card) => findAll(card, ".icons button").length)).toEqual([3, 5]);
   });
 
-  it("is empty for a room that no longer exists", async () => {
-    expect(findAll(await tile(home(), "gone"), ".surface")).toHaveLength(0);
+  it("says so for a room that no longer exists", async () => {
+    expect(textOf(find(await tile(home(), "gone"), ".notice"))).toBe("This room no longer exists");
   });
 });
 

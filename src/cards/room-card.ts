@@ -1,15 +1,17 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { accentStyle, deviceColor } from "../core/accent";
+import { runTap, automaticTap, type CardAction, type TileButton } from "../core/card-actions";
+import { checkOptions, colorText, valueText } from "../core/card-options";
 import type { Room } from "../core/home-model";
-import { languageOf, t } from "../core/i18n";
+import { languageOf, t, type LocaleKey } from "../core/i18n";
 import { friendlyName } from "../core/names";
 import { navigate, roomPath } from "../core/navigate";
 import type { Lamp } from "../core/lamp-light";
+import { roomGroups } from "../core/room-groups";
 import { roomStyle } from "../core/room-look";
 import { modeOf, styleOf } from "../core/tokens";
 import {
   brightnessPercent,
-  domainOf,
   formatDegrees,
   isActive,
   lookOf,
@@ -20,9 +22,24 @@ import type { HassEntityState, HomeAssistant } from "../core/types";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 
 export interface RoomCardConfig extends FullHouseCardConfig {
-  room: string;
+  /** The area id. */
+  room?: string;
   /** Twice as wide as the others, with space for more icons. */
   wide?: boolean;
+  name?: string;
+  icon?: string;
+  color?: string | number[];
+  subtitle?: string;
+  subtitle_entity?: string;
+  subtitle_attribute?: string;
+  hide_subtitle?: boolean;
+  value_entity?: string;
+  value_attribute?: string;
+  hide_value?: boolean;
+  /** All of them are shown; an empty list means the automatic choice. */
+  buttons?: TileButton[];
+  hide_buttons?: boolean;
+  tap_action?: CardAction;
 }
 
 const MAX_ICONS = 3;
@@ -122,8 +139,15 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
         display: flex;
         justify-content: space-between;
         align-items: center;
+        gap: 8px;
         min-height: 28px;
         font-weight: 600;
+      }
+      /* A state of any length stays inside the tile. */
+      .temperature {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
       .open {
         margin-top: auto;
@@ -135,6 +159,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       }
       .icons {
         display: flex;
+        flex-wrap: wrap;
         gap: 8px;
         z-index: 1;
         pointer-events: none;
@@ -158,6 +183,16 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       .device:active {
         scale: 0.92;
       }
+      .device.missing {
+        opacity: 0.5;
+      }
+      .notice {
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        color: var(--fh-text-soft);
+        overflow-wrap: anywhere;
+      }
       .device.active {
         color: var(--fh-on-accent);
         background: var(--fh-accent);
@@ -170,34 +205,66 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     `,
   ];
 
+  override setConfig(config: RoomCardConfig): void {
+    checkOptions(config, {
+      room: "text",
+      wide: "flag",
+      name: "text",
+      icon: "text",
+      color: "color",
+      subtitle: "text",
+      subtitle_entity: "entity",
+      subtitle_attribute: "text",
+      hide_subtitle: "flag",
+      value_entity: "entity",
+      value_attribute: "text",
+      hide_value: "flag",
+      buttons: "buttons",
+      hide_buttons: "flag",
+      tap_action: "action",
+    });
+    super.setConfig(config);
+  }
+
   override getGridOptions(): Record<string, unknown> {
     return { columns: this.config?.wide ? 12 : 6, rows: "auto", min_columns: 3 };
   }
 
+  /** The room with what the card names itself; its colour then counts for the whole tile. */
   private room(hass: HomeAssistant): Room | undefined {
-    return this.home(hass).rooms.find((room) => room.id === this.config?.room);
+    const room = this.home(hass).rooms.find((room) => room.id === this.config?.room);
+    if (!room) return undefined;
+    const { name, icon, color } = this.config!;
+    return {
+      ...room,
+      name: name || room.name,
+      icon: icon || room.icon,
+      color: colorText(color) || room.color,
+    };
   }
 
   protected override watched(hass: HomeAssistant): string[] {
     const room = this.room(hass);
     if (!room) return [];
-    const air = [room.temperature, room.humidity].filter((id) => id !== undefined);
-    return [...kindsOf(room).flat(), ...runningDevices(room), ...air];
+    const { value_entity, subtitle_entity, buttons = [] } = this.config!;
+    const chosen = [value_entity, subtitle_entity, ...buttons.map((button) => button.entity)];
+    const air = [room.temperature, room.humidity];
+    return [...kindsOf(room).flat(), ...runningDevices(room), ...air, ...chosen].filter(
+      (id) => id !== undefined,
+    );
   }
 
   protected override render(): TemplateResult | typeof nothing {
-    const { hass } = this;
-    const room = hass && this.room(hass);
-    if (!room) return nothing;
+    const { hass, config } = this;
+    if (!hass || !config) return nothing;
+    const room = this.room(hass);
+    if (!room) return this.notice(hass, config.room);
+    // Asked now, so that a tap already knows whether the room has a page.
+    if (!config.tap_action) void this.answer;
     const isLit = room.lights.some((id) => isActive(hass.states[id]));
-    const value = temperatureOf(hass, room.temperature);
-    const temperature = value === undefined ? undefined : formatDegrees(hass, value);
-    const devices = tileEntities(hass, room, this.config?.wide ? MAX_ICONS_WIDE : MAX_ICONS);
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
     const lamps = room.lights.map((id) => lampOf(hass.states[id], mode));
     const look = roomStyle({ color: room.color, style, mode, isLit, lamps });
-    // On a lit tile the small icons lie on white, also in the dark.
-    const iconMode = isLit && style !== "sky" ? "light" : mode;
     return html`<div class="surface ${isLit ? "on" : ""}" style=${look} lang=${languageOf(hass)}>
       ${
         style === "rooms"
@@ -208,39 +275,108 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
         <span class="icon">
           <ha-icon .icon=${room.icon}></ha-icon>
         </span>
-        <span class="temperature">${temperature}</span>
+        <span class="temperature">${this.value(hass, room)}</span>
       </div>
-      <button class="open cover" @click=${() => navigate(this, roomPath(room.id))}>
+      <button class="open cover" @click=${(event: Event) => this.tap(event, hass, room)}>
         <span class="name">${room.name}</span>
-        <span class="label">${roomText(hass, room)}</span>
+        ${
+          config.hide_subtitle
+            ? nothing
+            : html`<span class="label">${this.subtitle(hass, room)}</span>`
+        }
       </button>
-      <div class="icons">${devices.map((id) => this.icon(hass, id, room, iconMode))}</div>
+      ${config.hide_buttons ? nothing : this.icons(hass, room, isLit)}
+    </div>`;
+  }
+
+  private notice(hass: HomeAssistant, roomId: string | undefined): TemplateResult {
+    let key: LocaleKey = "room_missing";
+    if (roomId) key = hass.areas[roomId] ? "room_empty" : "room_unknown";
+    return html`<div class="surface notice" lang=${languageOf(hass)}>${t(hass, key)}</div>`;
+  }
+
+  private value(hass: HomeAssistant, room: Room): string | undefined {
+    const { hide_value, value_entity, value_attribute } = this.config!;
+    if (hide_value) return undefined;
+    if (value_entity) return valueText(hass, value_entity, value_attribute);
+    const temperature = temperatureOf(hass, room.temperature);
+    return temperature === undefined ? undefined : formatDegrees(hass, temperature);
+  }
+
+  private subtitle(hass: HomeAssistant, room: Room): string {
+    const { subtitle, subtitle_entity, subtitle_attribute } = this.config!;
+    if (subtitle) return subtitle;
+    if (subtitle_entity) return valueText(hass, subtitle_entity, subtitle_attribute);
+    return roomText(hass, room);
+  }
+
+  private tap(event: Event, hass: HomeAssistant, room: Room): void {
+    runTap(event.currentTarget as HTMLElement, hass, {
+      action: this.config!.tap_action,
+      automatic: () => this.openRoom(hass, room),
+      openPopup: (entityId) => (entityId ? this.popup({ entityId }) : this.listDevices(hass, room)),
+    });
+  }
+
+  /** The page of the room; where there is none, its devices in the popup. */
+  private openRoom(hass: HomeAssistant, room: Room): void {
+    const { answer } = this;
+    // Without an answer, a generated tile can rely on the pages made with it.
+    const hasPage =
+      typeof answer === "object" ? answer.hasRoomPage(room.id) : this.ownDashboard !== undefined;
+    if (hasPage) navigate(this, roomPath(room.id));
+    else this.listDevices(hass, room);
+  }
+
+  private listDevices(hass: HomeAssistant, room: Room): void {
+    const groups = roomGroups(room).map(({ title, entities }) => ({
+      title: t(hass, title),
+      entities,
+    }));
+    const entities = groups.flatMap((group) => group.entities);
+    this.popup({ title: room.name, icon: room.icon, entities, groups });
+  }
+
+  private icons(hass: HomeAssistant, room: Room, isLit: boolean): TemplateResult {
+    const { buttons, wide } = this.config!;
+    const shown = buttons?.length
+      ? buttons
+      : tileEntities(hass, room, wide ? MAX_ICONS_WIDE : MAX_ICONS).map((entity) => ({ entity }));
+    // On a lit tile the small icons lie on white, also in the dark.
+    const mode = isLit && styleOf(this.dashboard) !== "sky" ? "light" : modeOf(hass);
+    return html`<div class="icons">
+      ${shown.map((button) => this.icon(hass, button, room, mode))}
     </div>`;
   }
 
   private icon(
     hass: HomeAssistant,
-    id: string,
+    { entity: id, icon, tap_action }: TileButton,
     room: Room,
     mode: ReturnType<typeof modeOf>,
   ): TemplateResult {
     const state = hass.states[id];
     const style = styleOf(this.dashboard);
-    const isLight = domainOf(id) === "light";
+    const openPopup = (): void => this.popup({ entityId: id });
     return html`<button
-      class="device ${isActive(state) ? "active" : ""}"
+      class="device ${isActive(state) ? "active" : ""} ${state ? "" : "missing"}"
       style=${accentStyle(deviceColor(state, style, mode, room), style, mode)}
       aria-label="${friendlyName(state, id)}: ${stateText(hass, state)}"
-      @click=${() =>
-        isLight
-          ? void hass.callService("light", "toggle", { entity_id: id })
-          : this.popup({ entityId: id })}
+      @click=${(event: Event) => {
+        if (!state) return;
+        runTap(event.currentTarget as HTMLElement, hass, {
+          entityId: id,
+          action: tap_action,
+          automatic: () => automaticTap(hass, id, openPopup),
+          openPopup: (entityId = id) => this.popup({ entityId }),
+        });
+      }}
       @contextmenu=${(event: Event) => {
         event.preventDefault();
-        this.popup({ entityId: id });
+        if (state) openPopup();
       }}
     >
-      <ha-icon .icon=${lookOf(state).icon}></ha-icon>
+      <ha-icon .icon=${state ? icon || lookOf(state).icon : "mdi:alert-circle-outline"}></ha-icon>
     </button>`;
   }
 }

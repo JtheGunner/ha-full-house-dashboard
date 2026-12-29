@@ -1,8 +1,9 @@
 import type { NavigationCardConfig, Page } from "../cards/navigation-card";
 import { validateConfig, viewPath, type FullHouseConfig, type ViewConfig } from "../core/config";
 import { buildHome, type Room } from "../core/home-model";
-import { t, type LocaleKey } from "../core/i18n";
+import { t } from "../core/i18n";
 import { HOME_PATH, roomPath } from "../core/navigate";
+import { roomGroups } from "../core/room-groups";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 
 interface GeneratedSection {
@@ -92,14 +93,6 @@ function homeView(hass: HomeAssistant, config: FullHouseConfig, rooms: Room[]): 
 }
 
 function roomView(hass: HomeAssistant, config: FullHouseConfig, room: Room): GeneratedView {
-  const groups: [LocaleKey, string[]][] = [
-    ["lights", room.lights],
-    ["climate", room.climates],
-    ["covers", room.covers],
-    ["media", room.media],
-    ["devices", room.devices],
-    ["sensors", [...room.openings, ...room.presence]],
-  ];
   return {
     title: room.name,
     path: roomPath(room.id),
@@ -121,15 +114,13 @@ function roomView(hass: HomeAssistant, config: FullHouseConfig, room: Room): Gen
           },
         ],
       },
-      ...groups
-        .filter(([, entities]) => entities.length > 0)
-        .map(([key, entities]) => ({
-          type: "grid" as const,
-          cards: [
-            heading(config, t(hass, key)),
-            { type: "custom:fh-devices-card", entities, dashboard: config },
-          ],
-        })),
+      ...roomGroups(room).map(({ title, entities }) => ({
+        type: "grid" as const,
+        cards: [
+          heading(config, t(hass, title)),
+          { type: "custom:fh-devices-card", entities, dashboard: config },
+        ],
+      })),
     ],
   };
 }

@@ -1,0 +1,280 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fixtureHass, type FixtureEntity } from "../../test/fixture";
+import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
+import { accentStyle } from "../core/accent";
+import { forgetDashboards } from "../core/shown-dashboard";
+import type { HomeAssistant } from "../core/types";
+import type { RoomCard, RoomCardConfig } from "./room-card";
+
+const ENTITIES: FixtureEntity[] = [
+  { id: "light.lamp", state: "on", area: "living" },
+  { id: "light.spot", state: "off", area: "living" },
+  { id: "media_player.tv", state: "off", area: "living" },
+  { id: "climate.heating", state: "heat", area: "living", attributes: { hvac_action: "idle" } },
+  { id: "binary_sensor.door", state: "off", area: "living", attributes: { device_class: "door" } },
+  { id: "sensor.air", state: "21.4", area: "living", attributes: { device_class: "temperature" } },
+  { id: "sensor.wet", state: "43.4", area: "living", attributes: { device_class: "humidity" } },
+  { id: "scene.film", state: "2026-01-05T20:00:00+00:00", area: "living" },
+  { id: "sensor.outside", state: "6", attributes: { rain: 0 } },
+];
+
+const OURS = { type: "custom:full-house" };
+
+const home = (): HomeAssistant =>
+  fixtureHass({ living: "Living room", online: "Online" }, ENTITIES);
+
+/** A home that answers the question for the saved dashboard. */
+const saved = (dashboard: unknown): HomeAssistant => ({
+  ...home(),
+  callWS: (async () => dashboard) as HomeAssistant["callWS"],
+});
+
+const tile = (extra: Partial<RoomCardConfig> = {}, hass = home()): Promise<RoomCard> =>
+  mount<RoomCard>("fh-room-card", { hass, config: { type: "", room: "living", ...extra } });
+
+const settle = (): Promise<unknown> => new Promise((resolve) => setTimeout(resolve));
+const buttons = (card: Element): HTMLButtonElement[] => findAll<HTMLButtonElement>(card, ".device");
+const names = (card: Element): string[] =>
+  buttons(card).map((button) => button.getAttribute("aria-label")!.split(":")[0]!);
+const iconOf = (element: Element): unknown =>
+  (element.querySelector("ha-icon") as HTMLElement & { icon?: string }).icon;
+
+async function popup(): Promise<HTMLElement> {
+  const element = document.querySelector<HTMLElement & { updateComplete: Promise<unknown> }>(
+    "fh-popup",
+  )!;
+  await element.updateComplete;
+  return element;
+}
+
+afterEach(() => {
+  document.querySelector("fh-popup")?.remove();
+  document.body.replaceChildren();
+  forgetDashboards();
+  window.history.replaceState(null, "", "/");
+});
+
+describe("fh-room-card options", () => {
+  it("shows the room as it is with nothing but its id", async () => {
+    const card = await tile();
+    expect(textOf(find(card, ".name"))).toBe("Living room");
+    expect(textOf(find(card, ".label"))).toBe("1 light on");
+    expect(textOf(find(card, ".temperature"))).toBe("21.4°");
+    expect(iconOf(find(card, ".top .icon"))).toBe("mdi:home-outline");
+    expect(names(card)).toEqual(["light.lamp", "media_player.tv", "climate.heating"]);
+  });
+
+  it("takes its own name, icon and colour, for the device icons in rooms too", async () => {
+    const dashboard = { ...OURS, style: "rooms" as const };
+    const plain = await tile({ dashboard });
+    const card = await tile({ dashboard, name: "Den", icon: "mdi:sofa", color: [200, 30, 30] });
+    expect(textOf(find(card, ".name"))).toBe("Den");
+    expect(iconOf(find(card, ".top .icon"))).toBe("mdi:sofa");
+    expect((find(card, ".mark") as HTMLElement & { icon?: string }).icon).toBe("mdi:sofa");
+    const surface = (element: RoomCard) => find(element, ".surface").getAttribute("style");
+    expect(surface(card)).not.toBe(surface(plain));
+    const expected = document.createElement("div");
+    expected.setAttribute("style", accentStyle("200, 30, 30", "rooms", "light"));
+    for (const button of buttons(card))
+      expect(button.style.getPropertyValue("--fh-accent")).toBe(
+        expected.style.getPropertyValue("--fh-accent"),
+      );
+  });
+
+  it("prefers a fixed subtitle to that of an entity", async () => {
+    const card = await tile({ subtitle: "Upstairs", subtitle_entity: "sensor.wet" });
+    expect(textOf(find(card, ".label"))).toBe("Upstairs");
+    const shown = await tile({ subtitle_entity: "sensor.wet" });
+    expect(textOf(find(shown, ".label"))).toBe("43.4");
+    const ignored = await tile({ subtitle_attribute: "rain" });
+    expect(textOf(find(ignored, ".label"))).toBe("1 light on");
+    const hidden = await tile({ hide_subtitle: true, subtitle: "Upstairs" });
+    expect(findAll(hidden, ".label")).toHaveLength(0);
+  });
+
+  it.each<[string, Partial<RoomCardConfig>, string]>([
+    ["a state", { value_entity: "sensor.outside" }, "6"],
+    ["an attribute of 0", { value_entity: "sensor.outside", value_attribute: "rain" }, "0"],
+    ["a deleted entity", { value_entity: "sensor.gone" }, "–"],
+    ["nothing when hidden", { value_entity: "sensor.outside", hide_value: true }, ""],
+    ["the temperature with only an attribute", { value_attribute: "rain" }, "21.4°"],
+  ])("shows at the top right: %s", async (_, extra, expected) => {
+    expect(textOf(find(await tile(extra), ".temperature"))).toBe(expected);
+  });
+
+  const FIVE = [
+    { entity: "scene.film" },
+    { entity: "sensor.wet", icon: "mdi:water" },
+    { entity: "light.spot" },
+    { entity: "light.lamp" },
+    { entity: "media_player.tv" },
+  ];
+
+  it("shows all of its own buttons in the given order, on a narrow tile too", async () => {
+    const card = await tile({ buttons: FIVE });
+    expect(names(card)).toEqual(FIVE.map((button) => button.entity));
+    expect(iconOf(buttons(card)[1]!)).toBe("mdi:water");
+    expect(iconOf(buttons(card)[0]!)).toBe("mdi:palette-outline");
+  });
+
+  it("chooses the buttons itself for an empty list, and can hide them", async () => {
+    expect(names(await tile({ buttons: [] }))).toHaveLength(3);
+    const hidden = await tile({ buttons: FIVE, hide_buttons: true });
+    expect(findAll(hidden, ".icons")).toHaveLength(0);
+  });
+
+  it("runs a scene with a tap, and runs nothing where the action is none", async () => {
+    const hass = home();
+    const calls = recordCalls(hass);
+    const card = await tile(
+      {
+        buttons: [
+          { entity: "scene.film" },
+          { entity: "light.lamp", tap_action: { action: "none" } },
+        ],
+      },
+      hass,
+    );
+    const [scene, lamp] = buttons(card);
+    expect(scene!.classList.contains("active")).toBe(false);
+    lamp!.click();
+    scene!.click();
+    expect(calls).toEqual([
+      { domain: "scene", service: "turn_on", data: { entity_id: "scene.film" } },
+    ]);
+    expect(document.querySelector("fh-popup")).toBeNull();
+    lamp!.dispatchEvent(new Event("contextmenu", { cancelable: true }));
+    expect(textOf(find(await popup(), "h2"))).toBe("Light.lamp");
+  });
+
+  it("keeps the button of a deleted entity, without effect", async () => {
+    const hass = home();
+    const calls = recordCalls(hass);
+    const card = await tile(
+      { buttons: [{ entity: "light.gone", icon: "mdi:sofa", tap_action: { action: "toggle" } }] },
+      hass,
+    );
+    const heard = vi.fn();
+    card.addEventListener("hass-action", heard);
+    const [button] = buttons(card);
+    expect(button!.classList.contains("missing")).toBe(true);
+    expect(iconOf(button!)).toBe("mdi:alert-circle-outline");
+    button!.click();
+    button!.dispatchEvent(new Event("contextmenu", { cancelable: true }));
+    expect(calls).toEqual([]);
+    expect(heard).not.toHaveBeenCalled();
+    expect(document.querySelector("fh-popup")).toBeNull();
+  });
+
+  it.each<[string, Partial<RoomCardConfig>, string]>([
+    ["value_entity", { value_entity: "sensor.outside" }, ".temperature"],
+    ["subtitle_entity", { subtitle_entity: "sensor.outside" }, ".label"],
+  ])("draws again when only %s changes", async (_, extra, selector) => {
+    const card = await tile(extra);
+    card.hass = withState(card.hass!, "sensor.outside", "7");
+    await card.updateComplete;
+    expect(textOf(find(card, selector))).toBe("7");
+  });
+
+  it("draws again when only the entity of a button changes", async () => {
+    const card = await tile({ buttons: [{ entity: "sensor.outside" }] });
+    card.hass = withState(card.hass!, "sensor.outside", "7");
+    await card.updateComplete;
+    expect(buttons(card)[0]!.getAttribute("aria-label")).toBe("sensor.outside: 7");
+  });
+});
+
+describe("a tap on a room tile", () => {
+  const open = (card: RoomCard): void => find(card, "button.open").click();
+
+  async function tapped(extra: Partial<RoomCardConfig>, hass: HomeAssistant): Promise<string> {
+    window.history.replaceState(null, "", "/full-house/home");
+    const card = await tile(extra, hass);
+    await settle();
+    await card.updateComplete;
+    open(card);
+    return window.location.pathname;
+  }
+
+  const isListShown = async (): Promise<void> => {
+    const element = await popup();
+    expect(textOf(find(element, "h2"))).toBe("Living room");
+    expect(findAll(element, "h3").map(textOf)).toEqual(["Lights", "Climate", "Media", "Sensors"]);
+    expect(findAll(element, "fh-entity-card")).toHaveLength(5);
+  };
+
+  it.each<[string, Partial<RoomCardConfig>]>([
+    ["without", {}],
+    ["with", { dashboard: OURS }],
+  ])("opens the page of the room %s its own configuration", async (_, extra) => {
+    const hass = saved({ strategy: OURS });
+    expect(await tapped(extra, hass)).toBe("/full-house/room-living");
+    expect(document.querySelector("fh-popup")).toBeNull();
+  });
+
+  it.each<[string, Partial<RoomCardConfig>]>([
+    ["without", {}],
+    ["with", { dashboard: OURS }],
+  ])("lists the devices where there is no such page, %s configuration", async (_, extra) => {
+    expect(await tapped(extra, saved({ views: [] }))).toBe("/full-house/home");
+    await isListShown();
+  });
+
+  it.each<[string, () => HomeAssistant]>([
+    ["pending", () => ({ ...home(), callWS: () => new Promise<never>(() => undefined) })],
+    ["unknown", home],
+  ])("while the dashboard is %s, only a generated tile goes to the page", async (_, hass) => {
+    expect(await tapped({ dashboard: OURS }, hass())).toBe("/full-house/room-living");
+    expect(await tapped({}, hass())).toBe("/full-house/home");
+    await isListShown();
+  });
+
+  it("lists the devices under its own name with more-info", async () => {
+    open(await tile({ name: "Den", tap_action: { action: "more-info" } }));
+    expect(textOf(find(await popup(), "h2"))).toBe("Den");
+  });
+
+  it("opens the popup of the entity that more-info names", async () => {
+    open(await tile({ tap_action: { action: "more-info", entity: "light.spot" } }));
+    expect(textOf(find(await popup(), "h2"))).toBe("Light.spot");
+  });
+
+  it("hands other actions to Home Assistant", async () => {
+    const action = { action: "navigate", navigation_path: "/lovelace/0" };
+    const card = await tile({ tap_action: action });
+    const heard = vi.fn((event: Event) => (event as CustomEvent).detail);
+    document.body.addEventListener("hass-action", heard, { once: true });
+    open(card);
+    expect(heard).toHaveReturnedWith({
+      config: { entity: undefined, tap_action: action },
+      action: "tap",
+    });
+  });
+});
+
+describe("a room tile that cannot show its room", () => {
+  it.each<[string, string | undefined, string]>([
+    ["no room", undefined, "Choose a room"],
+    ["a room that is gone", "gone", "This room no longer exists"],
+    ["an area without devices that count", "online", "This room has no devices to show"],
+  ])("says so: %s", async (_, room, message) => {
+    for (const dashboard of [undefined, OURS]) {
+      const card = await tile({ room, dashboard });
+      expect(textOf(find(card, ".surface.notice"))).toBe(message);
+    }
+  });
+
+  it("shows the room once it exists", async () => {
+    const card = await tile({ room: "online" });
+    card.hass = fixtureHass({ online: "Online" }, [{ id: "light.a", area: "online" }]);
+    await card.updateComplete;
+    expect(textOf(find(card, ".name"))).toBe("Online");
+  });
+
+  it("rejects a colour that is none, naming the option", () => {
+    const card = document.createElement("fh-room-card") as RoomCard;
+    expect(() => card.setConfig({ type: "", room: "living", color: "red" })).toThrow(
+      "Full House: color",
+    );
+  });
+});
