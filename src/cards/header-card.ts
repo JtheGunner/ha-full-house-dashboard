@@ -180,12 +180,12 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     this.adaptWhereOurs();
   }
 
-  /** A dashboard of another kind keeps its own bar; without an answer the defaults apply. */
+  /** A dashboard of another kind keeps its own bar; without an answer this may be one. */
   private adaptWhereOurs(): void {
     if (!this.isConnected || this.restoreFrame) return;
     if (!this.ownDashboard) {
       const { answer } = this;
-      if (answer === "pending" || (answer !== "unknown" && !answer.config)) return;
+      if (typeof answer !== "object" || !answer.config) return;
     }
     this.restoreFrame = adaptFrame(this);
   }

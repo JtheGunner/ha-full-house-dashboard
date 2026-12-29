@@ -44,6 +44,7 @@ afterEach(() => {
   document.querySelector("fh-popup")?.remove();
   document.body.replaceChildren();
   vi.useRealTimers();
+  vi.restoreAllMocks();
   forgetDashboards();
 });
 
@@ -136,7 +137,7 @@ describe("fh-header-card", () => {
     const page = document.body.appendChild(document.createElement("hui-root"));
     const root = page.attachShadow({ mode: "open" });
     const background = root.appendChild(document.createElement("hui-view-background"));
-    const element = await header(home());
+    const element = await header(home(), { dashboard: { type: "custom:full-house" } });
     root.append(element);
     expect(background.style.position).toBe("fixed");
     // Beside the sidebar and not behind it, else its middle is not the middle of the page.
@@ -149,7 +150,8 @@ describe("fh-header-card", () => {
     const page = document.body.appendChild(document.createElement("hui-root"));
     const root = page.attachShadow({ mode: "open" });
     const color = (): string => page.style.getPropertyValue("--app-header-background-color");
-    const [first, second] = [await header(home()), await header(home())];
+    const generated = { dashboard: { type: "custom:full-house" } };
+    const [first, second] = [await header(home(), generated), await header(home(), generated)];
     root.append(first);
     root.append(second);
     first.remove();
@@ -657,8 +659,6 @@ describe("fh-devices-card", () => {
     );
   });
 
-  it("can show full names, except where an entry has its own", async () => {
-    const hass = withState(home(), "light.lamp", "on", { friendly_name: "Living room lamp" });
   it("treats null in an entry like an option that is not there", async () => {
     const element = document.createElement("fh-devices-card") as DevicesCard;
     const entry = { entity: "light.lamp", name: null, icon: null };
@@ -673,6 +673,8 @@ describe("fh-devices-card", () => {
     );
   });
 
+  it("can show full names, except where an entry has its own", async () => {
+    const hass = withState(home(), "light.lamp", "on", { friendly_name: "Living room lamp" });
     const element = await devices();
     element.hass = hass;
     await element.updateComplete;
@@ -863,5 +865,36 @@ describe("a card added by hand", () => {
     expect(color()).toBe(after);
     element.remove();
     expect(color()).toBe("");
+  });
+
+  it.each([
+    ["never where the dashboard turns out to be foreign", FOREIGN, ""],
+    ["once the dashboard turns out to be ours", SKY, "var(--fh-header)"],
+  ])("adapts the bar after a question that failed: %s", async (_, saved, after) => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    let isDown = true;
+    const hass = {
+      ...home(),
+      callWS: (async () => {
+        if (isDown) throw new Error("down");
+        return saved;
+      }) as HomeAssistant["callWS"],
+    };
+    const page = document.body.appendChild(document.createElement("hui-root"));
+    const color = (): string => page.style.getPropertyValue("--app-header-background-color");
+    const element = document.createElement("fh-header-card") as HeaderCard;
+    Object.assign(element, { hass, config: { type: "" } });
+    page.attachShadow({ mode: "open" }).append(element);
+    await vi.advanceTimersByTimeAsync(0);
+    await element.updateComplete;
+    expect(color()).toBe("");
+    isDown = false;
+    // The next question is asked with a change of the home, half a minute later at the earliest.
+    await vi.advanceTimersByTimeAsync(30_000);
+    element.hass = withState(hass, "light.lamp", "off");
+    await vi.advanceTimersByTimeAsync(0);
+    await element.updateComplete;
+    expect(color()).toBe(after);
   });
 });
