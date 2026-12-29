@@ -4,6 +4,7 @@ import {
   brightnessPercent,
   canDim,
   formatDegrees,
+  hasOnOff,
   isActive,
   isUnavailable,
   lookOf,
@@ -44,6 +45,42 @@ describe("isActive", () => {
   it("is false without a state", () => {
     expect(isActive(undefined)).toBe(false);
     expect(isUnavailable(undefined)).toBe(true);
+  });
+});
+
+describe("hasOnOff", () => {
+  it.each([
+    ["sensor.a", false],
+    ["event.a", false],
+    ["number.a", false],
+    ["input_number.a", false],
+    ["select.a", false],
+    ["input_select.a", false],
+    ["text.a", false],
+    ["input_text.a", false],
+    ["date.a", false],
+    ["time.a", false],
+    ["datetime.a", false],
+    ["input_datetime.a", false],
+    ["weather.a", false],
+    ["sun.sun", false],
+    ["image.a", false],
+    ["counter.a", false],
+    ["todo.a", false],
+    ["zone.home", false],
+    ["light.a", true],
+    ["switch.a", true],
+    ["binary_sensor.a", true],
+    ["cover.a", true],
+    ["climate.a", true],
+    ["media_player.a", true],
+    ["lock.a", true],
+    ["vacuum.a", true],
+    ["person.a", true],
+    ["script.a", true],
+    ["input_boolean.a", true],
+  ])("%s: %s", (id, expected) => {
+    expect(hasOnOff(id)).toBe(expected);
   });
 });
 

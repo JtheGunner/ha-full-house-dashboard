@@ -117,6 +117,27 @@ describe("fh-room-card options", () => {
     expect(iconOf(buttons(card)[0]!)).toBe("mdi:palette-outline");
   });
 
+  it.each<[string, string, boolean]>([
+    ["sensor.a", "21", false],
+    ["event.a", "2026-01-05T20:00:00+00:00", false],
+    ["select.a", "eco", false],
+    ["input_number.a", "3", false],
+    ["weather.a", "sunny", false],
+    ["sun.sun", "above_horizon", false],
+    ["light.a", "on", true],
+    ["light.a", "off", false],
+    ["binary_sensor.a", "on", true],
+    ["cover.a", "open", true],
+    ["lock.a", "unlocked", true],
+  ])("draws its own button of %s, %s, as active: %s", async (id, state, isDrawnActive) => {
+    const hass = fixtureHass({ living: "Living room" }, [
+      { id: "light.lamp", area: "living" },
+      { id, state },
+    ]);
+    const [button] = buttons(await tile({ buttons: [{ entity: id }] }, hass));
+    expect(button!.classList.contains("active")).toBe(isDrawnActive);
+  });
+
   it("chooses the buttons itself for an empty list, and can hide them", async () => {
     expect(names(await tile({ buttons: [] }))).toHaveLength(3);
     const hidden = await tile({ buttons: FIVE, hide_buttons: true });
@@ -256,7 +277,11 @@ describe("a room tile that cannot show its room", () => {
   it.each<[string, string | undefined, string]>([
     ["no room", undefined, "Choose a room"],
     ["a room that is gone", "gone", "This room no longer exists"],
-    ["an area without devices that count", "online", "This room has no devices to show"],
+    [
+      "an area without devices that count",
+      "online",
+      "This room is hidden or has no devices to show",
+    ],
   ])("says so: %s", async (_, room, message) => {
     for (const dashboard of [undefined, OURS]) {
       const card = await tile({ room, dashboard });

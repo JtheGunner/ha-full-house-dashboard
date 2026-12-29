@@ -22,6 +22,33 @@ const INACTIVE = new Set([
 /** Their state is the time they were last run, so it says nothing about being on. */
 const STATELESS = new Set(["scene", "button", "input_button"]);
 
+/** Their state is a reading, a choice or a time; neither on nor off. */
+const WITHOUT_ON_OFF = new Set([
+  "sensor",
+  "event",
+  "number",
+  "input_number",
+  "counter",
+  "select",
+  "input_select",
+  "text",
+  "input_text",
+  "date",
+  "time",
+  "datetime",
+  "input_datetime",
+  "weather",
+  "air_quality",
+  "sun",
+  "zone",
+  "image",
+  "todo",
+  "tag",
+  "notify",
+]);
+
+export const hasOnOff = (entityId: string): boolean => !WITHOUT_ON_OFF.has(domainOf(entityId));
+
 export function isUnavailable(state: HassEntityState | undefined): boolean {
   return !state || state.state === "unavailable";
 }
