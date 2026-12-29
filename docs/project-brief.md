@@ -18,7 +18,7 @@ A Home Assistant dashboard that builds itself from the areas, devices and entiti
 
 It is technically a **dashboard strategy** with its own cards and popups. It is not a theme (that only changes colours) and not an integration (it connects no devices). In the Home Assistant Marketplace it belongs in the category "Dashboard".
 
-It is for the maintainer's own home first and is meant to be offered to others later. The GitHub repository is private for now and will become public, history included. So from the start: nothing tied to one home, German and English, tests, and no private data in the repository (no real entity ids, names, addresses or screenshots of a real home).
+It is for the maintainer's own home first and is meant to be offered to others later. The GitHub repository is public, history included. So: nothing tied to one home, German and English, tests, and no private data in the repository (no real entity ids, names, addresses or screenshots of a real home).
 
 ## Decisions
 
@@ -190,7 +190,7 @@ npm install
 npm run format:check && npm run lint && npm run typecheck && npm test && npm run build
 ```
 
-`.github/workflows/ci.yaml` runs the same checks on every pull request and on `main`, and fails when `dist/` is not what the build produces. While the repository is private, GitHub does not block a merge on a red check; see [Going public](#going-public).
+`.github/workflows/ci.yaml` runs the same checks on every pull request and on `main`, and fails when `dist/` is not what the build produces. GitHub does not merge a pull request while a required check is red; see [Public repository](#public-repository).
 
 Dependabot (`.github/dependabot.yml`) opens grouped pull requests once a month: npm minor and patch updates, npm major updates, GitHub Actions. An update of Lit, Vite or the fonts can change the built file. The check then fails until `dist/` is rebuilt on that branch:
 
@@ -274,69 +274,23 @@ Do not test in a real home by copying files into its configuration folder.
 `.github/workflows/release.yaml` then runs all checks and publishes the built file with the notes from the changelog (`scripts/release-notes.ts`). It stops when the tag is not the version in `package.json`, when the changelog says nothing about it, or when `dist/` is stale.
 
 - **Licences:** HACS installs the built file alone. So the build copies `THIRD-PARTY-NOTICES.md` to the top of it. Whoever adds a dependency that ends up in the bundle adds its licence there.
-- **HACS:** `.github/workflows/hacs.yaml` checks the repository as soon as it is public. Before, HACS cannot see it, and the check is skipped.
+- **HACS:** `.github/workflows/hacs.yaml` checks the repository. HACS also requires a description and topics on GitHub; without them the check fails. In a private copy of the repository the check is skipped, because HACS cannot see it.
 - **Pictures in the README** (`docs/images/`) show the invented home with English names, in a copy outside the repository. No picture of a real home.
 
-## Going public
+## Public repository
 
-The whole history becomes public, and with it the texts of pull requests and the logs of all workflow runs. GitHub keeps the commits of pull requests even when their branch is gone, so rewriting the history does not remove anything for certain. If private data is found, publish a new repository instead.
+Everything here is public: the history, the texts of pull requests and the logs of all workflow runs. GitHub keeps the commits of pull requests even when their branch is gone, so rewriting the history does not remove anything for certain. Private data must therefore never be pushed, not even to a branch.
 
-1. Right before the switch, search all of it for credentials (`gitleaks`) and for the names and ids of the real home. Search a copy made with `git clone --mirror`; an ordinary clone lacks the commits of pull requests whose branch is gone. The list of those names and the script that compares them stay outside the repository; the script prints places, never a name.
-2. Make the repository public.
-3. Start the HACS check by hand and wait until it is green. While the repository was private it was skipped, so this is its first real run. Fix what it reports before the next step, which makes it a required check:
+These settings live on GitHub, not in the repository:
 
-   ```bash
-   gh workflow run hacs.yaml
-   gh run list --workflow hacs.yaml --event workflow_dispatch --limit 1
-   ```
+| Setting                         | What it does                                                                                                                                                   |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ruleset `main-block-force-push` | Forbids force pushes to `main` and its deletion, for everyone                                                                                                  |
+| Ruleset `main-required-checks`  | Requires `check`, `hacs` and `browser-tests`, reported by GitHub Actions. Administrators can merge a pull request despite a red check, but cannot push past it |
+| Description and topics          | Required by HACS                                                                                                                                               |
+| Sponsorships                    | Shows the sponsor button; `.github/FUNDING.yml` names the account                                                                                              |
 
-4. Protect `main`. GitHub offers rulesets for this repository only once it is public:
-
-   ```bash
-   repo=JtheGunner/ha-full-house-dashboard
-
-   gh api "repos/$repo/rulesets" --input - <<'JSON'
-   {
-     "name": "main-block-force-push",
-     "target": "branch",
-     "enforcement": "active",
-     "conditions": { "ref_name": { "include": ["refs/heads/main"], "exclude": [] } },
-     "rules": [{ "type": "non_fast_forward" }, { "type": "deletion" }]
-   }
-   JSON
-
-   gh api "repos/$repo/rulesets" --input - <<'JSON'
-   {
-     "name": "main-required-checks",
-     "target": "branch",
-     "enforcement": "active",
-     "conditions": { "ref_name": { "include": ["refs/heads/main"], "exclude": [] } },
-     "bypass_actors": [{ "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request" }],
-     "rules": [
-       {
-         "type": "required_status_checks",
-         "parameters": {
-           "strict_required_status_checks_policy": false,
-           "required_status_checks": [
-             { "context": "check", "integration_id": 15368 },
-             { "context": "hacs", "integration_id": 15368 },
-             { "context": "browser-tests", "integration_id": 15368 }
-           ]
-         }
-       }
-     ]
-   }
-   JSON
-   ```
-
-   `15368` is GitHub Actions; no other app can report these checks. Role `5` is the repository administrator, who can merge a pull request despite a red check but cannot push past it.
-
-5. Show the sponsor button. `.github/FUNDING.yml` names the account; the feature has to be switched on as well:
-
-   ```bash
-   id=$(gh api "repos/$repo" --jq .node_id)
-   gh api graphql -f id="$id" -f query='mutation($id: ID!) { updateRepository(input: { repositoryId: $id, hasSponsorshipsEnabled: true }) { repository { hasSponsorshipsEnabled } } }'
-   ```
+Whoever renames the job of a required check changes the ruleset as well. Otherwise pull requests wait for a check that never reports.
 
 ## Open points
 
@@ -359,4 +313,3 @@ Missing:
 - [ ] The preset for vacuums on real devices of each make
 - [ ] The preset for air purifiers on a real device
 - [ ] The first release, see [Release](#release)
-- [ ] Going public (HFHD-4), see [Going public](#going-public)
