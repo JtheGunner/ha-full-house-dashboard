@@ -7,6 +7,9 @@ import { t } from "./core/i18n";
 import { installTokens } from "./core/tokens";
 import { EmbeddedCard } from "./popup/embedded-card";
 import { CONTROL_ELEMENTS } from "./popup/controls";
+import { CardsEditor } from "./popup/editor/cards-editor";
+import { PopupEditor } from "./popup/editor/popup-editor";
+import { SectionEditor } from "./popup/editor/section-editor";
 import { FullHousePopup } from "./popup/popup";
 import { FullHouseStrategy } from "./strategy/dashboard";
 
@@ -27,6 +30,9 @@ declare global {
 const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-slider": FullHouseSlider,
   ...CONTROL_ELEMENTS,
+  "fh-popup-editor": PopupEditor,
+  "fh-section-editor": SectionEditor,
+  "fh-cards-editor": CardsEditor,
   "fh-embedded-card": EmbeddedCard,
   "fh-popup": FullHousePopup,
   "fh-entity-card": EntityCard,

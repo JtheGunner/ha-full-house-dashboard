@@ -34,6 +34,8 @@ It is for the maintainer's own home first and is meant to be offered to others l
 | Design values | Only through `--fh-*` variables in `src/core/tokens.ts` | A style is then one more set of values |
 | Languages | German and English, always both complete; English whenever neither can be determined | Texts, dates and numbers follow the same rule. State names such as "Partly cloudy" come from Home Assistant in the user's language |
 | Configuration | Only what differs from the automatic result is stored | New devices keep appearing on their own |
+| Popup controls | Own controls for every kind; only what the device supports is shown. A full bar on a cover means open. Unlocking asks first, a lock with a code is left to Home Assistant | One look, no repeated name, no accidental unlocking |
+| Back button | Goes one level up and then closes the popup, through an own history entry | Expected on a phone; Home Assistant's dialogs on top keep working |
 | Popup editing in the UI | A simple version in stage 2, the complete one in stage 3 | Important to the maintainer |
 | Special cards | Vacuum map with zones and remote controls: embed existing cards in the popup for now | Building them is a project of its own |
 
@@ -49,13 +51,21 @@ Home Assistant calls `generate(config, hass)` and shows the dashboard configurat
 - The frontend's internal components are not a supported interface for custom cards and change almost monthly. Use as few as possible; at present `ha-icon` and `window.loadCardHelpers`, plus the names of Home Assistant's colour variables in `src/popup/ha-colors.ts`.
 - The popup is attached inside the shadow root of `<home-assistant>`. Built-in cards find their data only there, and their events reach Home Assistant only from there.
 
-## Popup editor (planned)
+## Popup editor
 
-- An edit button in the popup, for administrators only
-- Show, hide, sort and add sections
-- Own content: entities, buttons, graphs, text or any other card
-- Scope: this device only, or all devices of this kind
-- Reset to the automatic default
+"Customise popup" at the end of every device popup, for administrators only:
+
+- Show, hide and sort sections, by dragging or with the arrow keys
+- Add text, entities or any card, each with an optional heading
+- Scope: this device only, or all devices of its kind. A change for the kind also replaces the own content of the device it is made on; other devices with own content keep it, and the editor says how many there are
+- Reset to the default. Title and icon from the configuration stay, because the editor does not show them
+
+How saving works (`src/core/dashboard-store.ts`):
+
+- It reads the saved dashboard (`lovelace/config`), changes only `popups` and writes it back (`lovelace/config/save`). Home Assistant then rebuilds the dashboard without reloading the page. The open popup gets the new configuration directly.
+- Only what differs from the automatic content is saved.
+- Home Assistant cannot save a dashboard in YAML mode. The editor then shows the finished `popups:` block to copy.
+- A dashboard that is not of this strategy is never overwritten.
 
 Home Assistant's own card editor **can be embedded**. Tried with 2026.12.2 inside the popup, on desktop and phone, in light and dark:
 
@@ -65,7 +75,7 @@ Home Assistant's own card editor **can be embedded**. Tried with 2026.12.2 insid
 - Both elements load on demand only. They are available after creating a `vertical-stack` card through `window.loadCardHelpers()` and calling `getConfigElement()` of its class.
 - They need `hass`, a `lovelace` object (`{ config: { views: [] }, editMode: true }` was enough) and the configuration as `value`.
 
-These elements are internal and may change with any release. So check that they exist before using them, and fall back to `ha-yaml-editor`, or to a plain text field if that is missing too. Not tried: editors of community cards. Cards from other projects keep part of their own look.
+These elements are internal and may change with any release. So `src/popup/editor/ha-elements.ts` checks that they exist. Without them the editor falls back to `ha-yaml-editor`, and for entities to a plain text field. Cards from other projects keep part of their own look.
 
 ## Stages
 
@@ -73,11 +83,11 @@ These elements are internal and may change with any release. So check that they 
 2. **Everyday use:** all common device types with their own popups, a simple popup editor in the UI, tested with a real home.
 3. **Extension:** full visual editor, more integrations (presets as in House of Cards), glass style, documentation, release.
 
-The maintainer decides after stage 1 how to go on. About 80–90 % of a home should be right without configuration; the rest needs simple settings that survive updates.
+The maintainer has released stage 2. About 80–90 % of a home should be right without configuration; the rest needs simple settings that survive updates.
 
 ## What exists
 
-Stage 1 is written, tested and checked in a local Home Assistant 2026.12.2, and the maintainer has approved its design. For what is left see [Open points](#open-points).
+Stage 1 is finished and its design approved by the maintainer. The device popups and the popup editor of stage 2 are written, tested and checked in a local Home Assistant 2026.12.2; the check with a real home is still open. For what is left see [Open points](#open-points).
 
 | Path | Content |
 |---|---|
@@ -89,7 +99,10 @@ Stage 1 is written, tested and checked in a local Home Assistant 2026.12.2, and 
 | `src/strategy/dashboard.ts` | Home view and one subview per room |
 | `src/cards/` | Header with chips, room tile, entity card, "active now" list |
 | `src/components/slider.ts` | Slider for brightness, position, colour temperature and hue |
-| `src/popup/` | Popup frame, light controls, embedding of other cards in the dashboard's colours |
+| `src/popup/` | Popup frame, back button, embedding of other cards in the dashboard's colours |
+| `src/popup/controls/` | Own controls per kind of device |
+| `src/popup/editor/` | The popup editor |
+| `src/core/popup-edit.ts`, `dashboard-store.ts` | What the editor changes in the configuration, and saving it |
 | `dev/custom_components/full_house_demo/` | An invented home with the awkward cases of real ones |
 | `test/`, `src/**/*.test.ts` | Tests next to the code; `test/fixture.ts` builds a home, `test/mount.ts` shows an element |
 
@@ -183,16 +196,15 @@ Do not test in a real home by copying files into its configuration folder.
 
 To decide by the maintainer:
 
-- [ ] Whether stage 2 starts as planned
+- [ ] Feedback on the device popups and the popup editor
 
 Not checked yet:
 
 - [ ] A screen reader; keyboard operation, focus and labels are checked
 - [ ] Safari and the Home Assistant apps; so far only Chromium
-- [ ] A real home with thousands of entities, for selection and speed
+- [ ] A real home, for selection and speed. With an invented one of 8000 entities, building the rooms takes about 20 ms once and less than 1 ms per state change
+- [ ] Editors of community cards inside the popup editor
 
 Missing:
 
-- [ ] The browser's back button closes the popup
-- [ ] Own controls for climate, covers, media and vacuum instead of the embedded tile card. Until then the cover's slider in the popup fills with the closed share, while the card fills with the open one
 - [ ] README, CHANGELOG, CI and release workflow

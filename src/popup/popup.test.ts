@@ -6,6 +6,7 @@ import type { HomeAssistant, LovelaceCard, LovelaceCardConfig } from "../core/ty
 import { openPopup, updatePopup, type PopupTarget } from "./controller";
 import type { EmbeddedCard } from "./embedded-card";
 import type { LightControls } from "./controls/light-controls";
+import type { PopupEditor } from "./editor/popup-editor";
 import type { FullHousePopup } from "./popup";
 
 const COLOR_LIGHT = {
@@ -159,7 +160,7 @@ describe("fh-popup", () => {
     const popup = root.shadowRoot!.querySelector<FullHousePopup>("fh-popup")!;
     await popup.updateComplete;
     button(popup, "Home Assistant details").click();
-    expect(details).toHaveBeenCalledWith({ entityId: "light.group" });
+    await vi.waitFor(() => expect(details).toHaveBeenCalledWith({ entityId: "light.group" }));
     expect(popup.isConnected).toBe(false);
   });
 
@@ -170,6 +171,89 @@ describe("fh-popup", () => {
     updatePopup(withState(hass, "light.group", "off"));
     await popup.updateComplete;
     expect(textOf(find(popup, "header .label"))).toBe("off");
+  });
+});
+
+describe("back button", () => {
+  const back = async (popup: FullHousePopup): Promise<void> => {
+    window.history.replaceState(null, "");
+    window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
+    await popup.updateComplete;
+  };
+
+  it("goes one level up and closes the popup at the end", async () => {
+    const popup = await open(home(), { entityId: "light.group" });
+    await vi.waitFor(() => expect(window.history.state).toEqual({ fhPopup: true }));
+    await open(home(), { entityId: "light.one" });
+    await back(popup);
+    expect(textOf(find(popup, "h2"))).toBe("Lamps");
+    expect(window.history.state).toEqual({ fhPopup: true });
+    await back(popup);
+    expect(popup.isConnected).toBe(false);
+  });
+
+  it("stays open when only a dialog of Home Assistant above it closes", async () => {
+    const popup = await open(home(), { entityId: "light.group" });
+    window.dispatchEvent(
+      new PopStateEvent("popstate", { state: { fhPopup: true, opensDialog: true } }),
+    );
+    expect(popup.isConnected).toBe(true);
+  });
+
+  it("closes when a card inside opens another page", async () => {
+    const popup = await open(home(), { entityId: "light.group" });
+    window.dispatchEvent(new CustomEvent("location-changed"));
+    expect(popup.isConnected).toBe(true);
+    window.history.pushState(null, "", "/elsewhere");
+    window.dispatchEvent(new CustomEvent("location-changed"));
+    expect(popup.isConnected).toBe(false);
+    window.history.replaceState(null, "", "/");
+  });
+});
+
+describe("editing the popup", () => {
+  const admin = (): HomeAssistant => ({ ...home(), user: { is_admin: true } });
+  const edit = async (popup: FullHousePopup): Promise<PopupEditor> => {
+    find(popup, ".edit").click();
+    await popup.updateComplete;
+    return find<PopupEditor>(popup, "fh-popup-editor");
+  };
+
+  it("is only offered to administrators", async () => {
+    const popup = await open(home(), { entityId: "light.group" });
+    expect(findAll(popup, ".edit")).toHaveLength(0);
+    updatePopup(admin());
+    await popup.updateComplete;
+    expect(findAll(popup, ".edit")).toHaveLength(1);
+  });
+
+  it("shows the new content at once after saving", async () => {
+    const popup = await open(admin(), { entityId: "light.group" });
+    const editor = await edit(popup);
+    expect(findAll(popup, "fh-light-controls")).toHaveLength(0);
+    const popups = { entities: { "light.group": { sections: ["controls" as const] } } };
+    editor.dispatchEvent(
+      new CustomEvent("fh-editor-close", { detail: { dashboard: { type: "", popups } } }),
+    );
+    await popup.updateComplete;
+    expect(findAll(popup, "fh-light-controls")).toHaveLength(1);
+    expect(headings(popup)).toEqual([]);
+  });
+
+  it("asks before changes get lost", async () => {
+    const popup = await open(admin(), { entityId: "light.group" });
+    const editor = await edit(popup);
+    editor.isDirty = true;
+    button(popup, "Close").click();
+    find(popup, "dialog").click();
+    button(popup, "Back").click();
+    await editor.updateComplete;
+    expect(popup.isConnected).toBe(true);
+    find(editor, ".discard").click();
+    await popup.updateComplete;
+    expect(findAll(popup, "fh-popup-editor")).toHaveLength(0);
+    button(popup, "Close").click();
+    expect(popup.isConnected).toBe(false);
   });
 });
 

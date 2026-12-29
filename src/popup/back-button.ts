@@ -1,0 +1,55 @@
+const MARK = "fhPopup";
+/** Going back is asynchronous and normally takes a few milliseconds. */
+const LEAVE_TIMEOUT_MS = 300;
+
+const isMarked = (state: unknown): boolean =>
+  typeof state === "object" && state !== null && MARK in state;
+
+let leaving: Promise<void> = Promise.resolve();
+
+/**
+ * Lets the back button of phone and browser act on the popup instead of the page. Home Assistant's
+ * dialogs keep their own history entries on top of ours, so both can be open at once.
+ */
+export class BackButton {
+  private isEntered = false;
+
+  constructor(private readonly onBack: () => void) {}
+
+  async enter(): Promise<void> {
+    this.isEntered = true;
+    await leaving;
+    if (!this.isEntered) return;
+    window.addEventListener("popstate", this.onPopState);
+    this.mark();
+  }
+
+  /** Removes the entry of the popup and resolves once the history has settled. */
+  leave(): Promise<void> {
+    if (!this.isEntered) return leaving;
+    this.isEntered = false;
+    window.removeEventListener("popstate", this.onPopState);
+    if (!isMarked(window.history.state)) return leaving;
+    leaving = new Promise((resolve) => {
+      const done = (): void => {
+        window.removeEventListener("popstate", done);
+        clearTimeout(timer);
+        resolve();
+      };
+      const timer = setTimeout(done, LEAVE_TIMEOUT_MS);
+      window.addEventListener("popstate", done);
+    });
+    window.history.back();
+    return leaving;
+  }
+
+  /** Makes sure that the next press comes to the popup again. */
+  mark(): void {
+    if (this.isEntered && !isMarked(window.history.state))
+      window.history.pushState({ [MARK]: true }, "");
+  }
+
+  private readonly onPopState = (event: PopStateEvent): void => {
+    if (!isMarked(event.state)) this.onBack();
+  };
+}

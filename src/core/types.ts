@@ -46,6 +46,8 @@ export interface HomeAssistant {
     attribute: string,
     value?: unknown,
   ) => string;
+  /** Home Assistant's own texts. */
+  localize?: (key: string) => string;
   /** A message to Home Assistant over its websocket. */
   callWS?: <T>(message: { type: string; [key: string]: unknown }) => Promise<T>;
   callService: (

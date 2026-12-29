@@ -1,0 +1,279 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fixtureHass } from "../../../test/fixture";
+import { find, findAll, mount, textOf } from "../../../test/mount";
+import type { CustomSection, FullHouseConfig, PopupsConfig } from "../../core/config";
+import type { HomeAssistant } from "../../core/types";
+import type { CardsEditor } from "./cards-editor";
+import type { PopupEditor } from "./popup-editor";
+import type { SectionEditor } from "./section-editor";
+
+const TYPE = "custom:full-house";
+
+function setup(popups?: PopupsConfig, save: () => unknown = () => null) {
+  const strategy: FullHouseConfig = { type: TYPE, ...(popups && { popups }) };
+  const hass = fixtureHass({}, [{ id: "climate.a", state: "heat" }]);
+  const saved: FullHouseConfig[] = [];
+  hass.callWS = (async (message: { type: string; config?: { strategy: FullHouseConfig } }) => {
+    if (message.type === "lovelace/config") return { strategy };
+    save();
+    saved.push(message.config!.strategy);
+  }) as HomeAssistant["callWS"];
+  return { hass, strategy, saved };
+}
+
+async function editor(popups?: PopupsConfig, save?: () => unknown) {
+  const { hass, strategy, saved } = setup(popups, save);
+  const element = await mount<PopupEditor>("fh-popup-editor", {
+    hass,
+    dashboard: strategy,
+    entity: "climate.a",
+  });
+  const closed = vi.fn();
+  element.addEventListener("fh-editor-close", (event) => closed((event as CustomEvent).detail));
+  return { element, saved, closed };
+}
+
+const rows = (element: Element): string[] =>
+  findAll(element, "li").map(
+    (row) => `${row.classList.contains("hidden") ? "-" : "+"} ${textOf(row)}`,
+  );
+const press = async (element: PopupEditor, selector: string): Promise<void> => {
+  find(element, selector).click();
+  await element.updateComplete;
+};
+const labelled = (label: string): string => `button[aria-label="${label}"]`;
+const save = (element: PopupEditor): Promise<void> => press(element, "button.primary");
+const chooseAll = async (element: PopupEditor): Promise<void> => {
+  findAll<HTMLInputElement>(element, "input[type=radio]")[1]!.dispatchEvent(new Event("change"));
+  await element.updateComplete;
+};
+const fill = (element: PopupEditor, section: CustomSection): boolean =>
+  find(element, "fh-section-editor").dispatchEvent(
+    new CustomEvent("fh-section-changed", { detail: { section } }),
+  );
+
+afterEach(() => document.body.replaceChildren());
+
+describe("fh-popup-editor", () => {
+  it("hides a section for this device", async () => {
+    const { element, saved, closed } = await editor();
+    expect(rows(element)).toEqual(["+ Controls", "+ History", "+ More from this device"]);
+    expect(find<HTMLButtonElement>(element, "button.primary").disabled).toBe(true);
+    await press(element, labelled("Hide: History"));
+    expect(rows(element)).toEqual(["+ Controls", "- History", "+ More from this device"]);
+    await save(element);
+    const popups = { entities: { "climate.a": { sections: ["controls", "device"] } } };
+    await vi.waitFor(() => expect(saved).toEqual([{ type: TYPE, popups }]));
+    expect(closed).toHaveBeenCalledWith({ dashboard: { type: TYPE, popups } });
+  });
+
+  it("saves for all devices of the kind", async () => {
+    const { element, saved } = await editor();
+    await press(element, labelled("Hide: History"));
+    await chooseAll(element);
+    expect(rows(element)[1]).toBe("- History");
+    await save(element);
+    await vi.waitFor(() =>
+      expect(saved[0]!.popups).toEqual({
+        domains: { climate: { sections: ["controls", "device"] } },
+      }),
+    );
+  });
+
+  it("shows what applies to the kind before anything is changed", async () => {
+    const { element } = await editor({
+      entities: { "climate.a": { sections: ["history"] }, "climate.b": { sections: [] } },
+    });
+    expect(rows(element)[0]).toBe("+ History");
+    await chooseAll(element);
+    expect(rows(element)).toEqual(["+ Controls", "+ History", "+ More from this device"]);
+    expect(textOf(find(element, ".note"))).toMatch(/keep their own content: 1/);
+  });
+
+  it("sorts with the keyboard, keeps the focus and says so", async () => {
+    const { element, saved } = await editor();
+    const handle = find(element, labelled("Move: History"));
+    handle.focus();
+    handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+    await element.updateComplete;
+    await element.updateComplete;
+    expect(rows(element)[0]).toBe("+ History");
+    expect(element.shadowRoot!.activeElement).toBe(handle);
+    expect(textOf(find(element, ".announcement"))).toBe("History: 1 / 3");
+    await save(element);
+    await vi.waitFor(() =>
+      expect(saved[0]!.popups!.entities!["climate.a"]!.sections).toEqual([
+        "history",
+        "controls",
+        "device",
+      ]),
+    );
+  });
+
+  it("sorts by dragging", async () => {
+    const { element } = await editor();
+    findAll(element, "li").forEach((row, index) => {
+      row.getBoundingClientRect = () => ({ top: index * 50, height: 50 }) as DOMRect;
+    });
+    const handle = find(element, labelled("Move: Controls"));
+    handle.dispatchEvent(new PointerEvent("pointerdown", { button: 0, bubbles: true }));
+    window.dispatchEvent(new PointerEvent("pointermove", { clientY: 90 }));
+    window.dispatchEvent(new PointerEvent("pointerup"));
+    window.dispatchEvent(new PointerEvent("pointermove", { clientY: 500 }));
+    await element.updateComplete;
+    expect(rows(element)).toEqual(["+ History", "+ Controls", "+ More from this device"]);
+  });
+
+  it("adds a text, but refuses to save it empty", async () => {
+    const { element, saved } = await editor();
+    await press(element, 'button[data-type="text"]');
+    await save(element);
+    expect(textOf(find(element, ".problem"))).toMatch(/still empty/);
+    expect(saved).toEqual([]);
+    fill(element, { type: "text", text: "Bleed the radiator" });
+    await element.updateComplete;
+    expect(rows(element)[3]).toBe("+ Bleed the radiator");
+    await save(element);
+    await vi.waitFor(() =>
+      expect(saved[0]!.popups!.entities!["climate.a"]!.sections!.at(-1)).toEqual({
+        type: "text",
+        text: "Bleed the radiator",
+      }),
+    );
+  });
+
+  it("removes added content and goes back to the default", async () => {
+    const { element, saved } = await editor({
+      entities: {
+        "climate.a": { sections: ["history"], add: [{ type: "text", title: "Note", text: "x" }] },
+      },
+    });
+    expect(rows(element)[1]).toBe("+ Note");
+    await press(element, labelled("Remove: Note"));
+    expect(rows(element)).toHaveLength(3);
+    await press(element, ".reset");
+    expect(rows(element)).toEqual(["+ Controls", "+ History", "+ More from this device"]);
+    expect(find<HTMLButtonElement>(element, ".reset").disabled).toBe(true);
+    await save(element);
+    await vi.waitFor(() => expect(saved).toEqual([{ type: TYPE }]));
+  });
+
+  it("offers YAML when Home Assistant cannot save the dashboard", async () => {
+    const { element, closed } = await editor(undefined, () => {
+      throw { message: "Not supported" };
+    });
+    await press(element, labelled("Hide: History"));
+    await save(element);
+    await vi.waitFor(() => expect(findAll(element, "pre")).toHaveLength(1));
+    expect(find(element, "pre").textContent).toBe(
+      "popups:\n  entities:\n    climate.a:\n      sections:\n        - controls\n        - device",
+    );
+    expect(closed).not.toHaveBeenCalled();
+    expect(element.isDirty).toBe(true);
+  });
+
+  it("keeps the changes when saving fails", async () => {
+    const { element } = await editor(undefined, () => {
+      throw { message: "Unauthorized" };
+    });
+    await press(element, labelled("Hide: History"));
+    await save(element);
+    await vi.waitFor(() =>
+      expect(textOf(find(element, ".problem"))).toBe("Not saved: Unauthorized"),
+    );
+    expect(findAll(element, "pre")).toHaveLength(0);
+    expect(find<HTMLButtonElement>(element, "button.primary").disabled).toBe(false);
+  });
+});
+
+describe("fh-section-editor", () => {
+  const edit = async (section: CustomSection) => {
+    const element = await mount<SectionEditor>("fh-section-editor", {
+      hass: fixtureHass({}, []),
+      section,
+    });
+    const changes: CustomSection[] = [];
+    element.addEventListener("fh-section-changed", (event) =>
+      changes.push((event as CustomEvent<{ section: CustomSection }>).detail.section),
+    );
+    return { element, changes };
+  };
+  const type = (element: Element, selector: string, value: string, event = "input"): void => {
+    const field = find<HTMLInputElement>(element, selector);
+    field.value = value;
+    field.dispatchEvent(new Event(event));
+  };
+
+  it("changes heading and text, and forgets an empty heading", async () => {
+    const { element, changes } = await edit({ type: "text", text: "" });
+    type(element, "textarea", "Hello");
+    type(element, "input", "Note");
+    type(element, "input", " ");
+    expect(changes).toEqual([
+      { type: "text", text: "Hello" },
+      { type: "text", text: "Hello", title: "Note" },
+      { type: "text", text: "Hello" },
+    ]);
+  });
+
+  it("takes entities by line when Home Assistant's picker is missing", async () => {
+    const { element, changes } = await edit({ type: "entities", entities: [{ entity: "a.b" }] });
+    await vi.waitFor(() => find(element, "textarea"));
+    expect(find<HTMLTextAreaElement>(element, "textarea").value).toBe("a.b");
+    type(element, "textarea", "light.a\n light.b\n", "change");
+    expect(changes).toEqual([{ type: "entities", entities: ["light.a", "light.b"] }]);
+  });
+});
+
+describe("fh-cards-editor", () => {
+  const cards = async (list: { type: string }[]) => {
+    const element = await mount<CardsEditor>("fh-cards-editor", {
+      hass: fixtureHass({}, []),
+      cards: list,
+    });
+    const changes: unknown[] = [];
+    element.addEventListener("fh-cards-changed", (event) =>
+      changes.push((event as CustomEvent).detail.cards),
+    );
+    return { element, changes };
+  };
+
+  it("says so when Home Assistant offers no card editor", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { element } = await cards([]);
+    await vi.waitFor(() => expect(textOf(find(element, ".note"))).toMatch(/not available/));
+  });
+
+  describe("with Home Assistant's elements", () => {
+    beforeEach(() => {
+      for (const tag of ["hui-card-picker", "hui-card-element-editor", "hui-vertical-stack-card"])
+        if (!customElements.get(tag)) customElements.define(tag, class extends HTMLElement {});
+      window.loadCardHelpers = async () => ({
+        createCardElement: () => document.createElement("div"),
+      });
+    });
+    afterEach(() => delete window.loadCardHelpers);
+
+    it("picks, changes, adds and removes cards", async () => {
+      const { element, changes } = await cards([]);
+      const send = async (tag: string, detail: object): Promise<void> => {
+        await vi.waitFor(() => find(element, tag));
+        find(element, tag).dispatchEvent(new CustomEvent("config-changed", { detail }));
+        await element.updateComplete;
+      };
+      await send("hui-card-picker", { config: { type: "gauge" } });
+      await send("hui-card-element-editor", { config: { type: "gauge", min: 1 } });
+      await send("hui-card-element-editor", { config: { type: "broken" }, error: "no" });
+      findAll(element, "button").at(-1)!.click();
+      await element.updateComplete;
+      await send("hui-card-picker", { config: { type: "markdown" } });
+      find(element, labelled("Remove: gauge")).click();
+      expect(changes).toEqual([
+        [{ type: "gauge" }],
+        [{ type: "gauge", min: 1 }],
+        [{ type: "gauge", min: 1 }, { type: "markdown" }],
+        [{ type: "markdown" }],
+      ]);
+    });
+  });
+});

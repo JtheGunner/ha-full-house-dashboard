@@ -7,14 +7,20 @@ import { t } from "../core/i18n";
 import { friendlyName } from "../core/names";
 import { colorOf, domainOf, isActive, lookOf, stateText } from "../core/state";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
+import { BackButton } from "./back-button";
 import { controlsFor } from "./controls";
 import type { PopupTarget } from "./controller";
+import type { PopupEditor } from "./editor/popup-editor";
 
 const MAX_DEVICE_ENTITIES = 12;
 
 /** The one popup of the dashboard. Its frame is the same for every content, also for your own. */
 export class FullHousePopup extends LitElement {
-  static override properties = { hass: { attribute: false }, stack: { state: true } };
+  static override properties = {
+    hass: { attribute: false },
+    stack: { state: true },
+    isEditing: { state: true },
+  };
 
   static override styles = css`
     dialog {
@@ -106,6 +112,15 @@ export class FullHousePopup extends LitElement {
       font-size: 14px;
       font-weight: 600;
     }
+    .edit {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--fh-text-soft);
+      background: none;
+      --mdc-icon-size: 18px;
+    }
     @media (hover: hover) {
       .tool:hover,
       .wide:hover {
@@ -154,6 +169,10 @@ export class FullHousePopup extends LitElement {
         padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
       }
     }
+    /* The buttons of the editor stick to the bottom edge and bring their own space. */
+    .body.editing {
+      padding-bottom: 0;
+    }
     @media (prefers-reduced-motion: reduce) {
       dialog[open] {
         animation: none;
@@ -163,12 +182,29 @@ export class FullHousePopup extends LitElement {
 
   declare hass: HomeAssistant | undefined;
   declare stack: PopupTarget[];
+  declare isEditing: boolean;
 
   private dashboard: FullHouseConfig = EMPTY_CONFIG;
+  private readonly backButton = new BackButton(() => this.goBack());
+  private path = "";
 
   constructor() {
     super();
     this.stack = [];
+    this.isEditing = false;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.path = window.location.pathname;
+    window.addEventListener("location-changed", this.onNavigate);
+    void this.backButton.enter();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    window.removeEventListener("location-changed", this.onNavigate);
+    void this.backButton.leave();
   }
 
   open(dashboard: FullHouseConfig, target: PopupTarget): void {
@@ -180,10 +216,37 @@ export class FullHousePopup extends LitElement {
     this.renderRoot.querySelector("dialog")?.close();
   }
 
+  /** A card inside the popup has opened another page. */
+  private readonly onNavigate = (): void => {
+    if (window.location.pathname !== this.path) this.close();
+  };
+
+  /** One level up: out of the editor, to the popup before, or out of the popup. */
+  private goBack(): void {
+    if (!this.canLeaveEditor()) this.backButton.mark();
+    else if (this.isEditing || this.stack.length > 1) {
+      if (this.isEditing) this.isEditing = false;
+      else this.stack = this.stack.slice(0, -1);
+      this.backButton.mark();
+    } else this.close();
+  }
+
+  private requestClose(): void {
+    if (this.canLeaveEditor()) this.close();
+  }
+
+  /** Asks in the editor first when changes would be lost. */
+  private canLeaveEditor(): boolean {
+    const editor = this.renderRoot.querySelector<PopupEditor>("fh-popup-editor");
+    if (!editor?.isDirty) return true;
+    editor.isAsking = true;
+    return false;
+  }
+
   protected override updated(changed: PropertyValues): void {
     const dialog = this.renderRoot.querySelector("dialog");
     if (dialog && !dialog.open) dialog.showModal();
-    if (!changed.has("stack")) return;
+    if (!changed.has("stack") && !changed.has("isEditing")) return;
     this.renderRoot.querySelector(".body")?.scrollTo({ top: 0 });
     this.renderRoot.querySelector("h2")?.focus();
   }
@@ -195,8 +258,12 @@ export class FullHousePopup extends LitElement {
     return html`<dialog
       aria-labelledby="title"
       @close=${this.onClose}
+      @cancel=${(event: Event) => {
+        if (event.target === event.currentTarget && !this.canLeaveEditor()) event.preventDefault();
+      }}
       @click=${(event: Event) => {
-        if (event.target === event.currentTarget) this.close();
+        // While editing, a drag may end beside the popup.
+        if (event.target === event.currentTarget && !this.isEditing) this.close();
       }}
     >
       ${"entityId" in target ? this.entity(hass, target.entityId) : this.list(hass, target)}
@@ -206,6 +273,7 @@ export class FullHousePopup extends LitElement {
   private onClose(event: Event): void {
     if (event.target !== event.currentTarget) return;
     this.stack = [];
+    this.isEditing = false;
     this.remove();
   }
 
@@ -218,12 +286,8 @@ export class FullHousePopup extends LitElement {
   ): TemplateResult {
     return html`<header>
       ${
-        this.stack.length > 1
-          ? html`<button
-              class="tool"
-              aria-label=${t(hass, "back")}
-              @click=${() => (this.stack = this.stack.slice(0, -1))}
-            >
+        this.stack.length > 1 || this.isEditing
+          ? html`<button class="tool" aria-label=${t(hass, "back")} @click=${this.goBack}>
               <ha-icon icon="mdi:arrow-left"></ha-icon>
             </button>`
           : nothing
@@ -234,27 +298,28 @@ export class FullHousePopup extends LitElement {
         <div class="label">${label}</div>
       </div>
       ${
-        entityId
+        entityId && !this.isEditing
           ? html`<button
               class="tool"
               aria-label=${t(hass, "more")}
               title=${t(hass, "more")}
-              @click=${() => this.showDetails(entityId)}
+              @click=${() => void this.showDetails(entityId)}
             >
               <ha-icon icon="mdi:dots-vertical"></ha-icon>
             </button>`
           : nothing
       }
-      <button class="tool" aria-label=${t(hass, "close")} @click=${() => this.close()}>
+      <button class="tool" aria-label=${t(hass, "close")} @click=${this.requestClose}>
         <ha-icon icon="mdi:close"></ha-icon>
       </button>
     </header>`;
   }
 
   /** Home Assistant's own dialog; it opens from the page, because this popup is gone by then. */
-  private showDetails(entityId: string): void {
+  private async showDetails(entityId: string): Promise<void> {
     const root = document.querySelector("home-assistant");
     this.close();
+    await this.backButton.leave();
     root?.dispatchEvent(
       new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }),
     );
@@ -297,10 +362,33 @@ export class FullHousePopup extends LitElement {
     return html`${this.header(hass, title, stateText(hass, state), circle, entityId)}
     ${keyed(
       entityId,
-      html`<div class="body">
-        ${popup.sections.map((section) => this.section(hass, entityId, section))}
+      html`<div class="body ${this.isEditing ? "editing" : ""}">
+        ${this.isEditing ? this.editor(entityId) : this.content(hass, entityId, popup.sections)}
       </div>`,
     )}`;
+  }
+
+  private content(hass: HomeAssistant, entityId: string, sections: PopupSection[]): TemplateResult {
+    return html`${sections.map((section) => this.section(hass, entityId, section))}
+    ${
+      hass.user?.is_admin
+        ? html`<button class="wide edit" @click=${() => (this.isEditing = true)}>
+            <ha-icon icon="mdi:tune-variant"></ha-icon>${t(hass, "edit_popup")}
+          </button>`
+        : nothing
+    }`;
+  }
+
+  private editor(entityId: string): TemplateResult {
+    return html`<fh-popup-editor
+      .hass=${this.hass}
+      .dashboard=${this.dashboard}
+      .entity=${entityId}
+      @fh-editor-close=${(event: CustomEvent<{ dashboard?: FullHouseConfig }>) => {
+        this.dashboard = event.detail.dashboard ?? this.dashboard;
+        this.isEditing = false;
+      }}
+    ></fh-popup-editor>`;
   }
 
   private section(

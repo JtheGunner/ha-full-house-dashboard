@@ -19,6 +19,22 @@ export const CONTROL_ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-lock-controls": LockControls,
 };
 
+const KINDS_WITH_CONTROLS = new Set([
+  "light",
+  "climate",
+  "cover",
+  "media_player",
+  "vacuum",
+  "switch",
+  "input_boolean",
+  "fan",
+  "humidifier",
+  "lock",
+  "weather",
+]);
+
+export const hasControls = (entity: string): boolean => KINDS_WITH_CONTROLS.has(domainOf(entity));
+
 /** The controls for a device, or nothing for kinds that have none, such as sensors. */
 export function controlsFor(hass: HomeAssistant, entity: string): TemplateResult | typeof nothing {
   switch (domainOf(entity)) {
