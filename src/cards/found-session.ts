@@ -30,6 +30,8 @@ export class FoundSession {
   frozen: FoundView | undefined;
   /** The parts that are open. */
   readonly opened = new Set<string>();
+  /** Knows the names of integrations, once they are loaded. */
+  localize: HomeAssistant["localize"];
   /** The button that was pressed last, which gets the focus back. */
   pressed: string | undefined;
 

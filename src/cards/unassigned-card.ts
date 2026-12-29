@@ -28,14 +28,16 @@ export class UnassignedCard extends FullHouseCard<UnassignedCardConfig> {
     cardStyles,
     headingStyles,
     css`
-      /* auto-fit: what one or two short kinds do not fill is theirs. */
+      /* The kinds of a row share its width, so that no row ends in an empty space. */
       .kinds {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+        display: flex;
+        flex-wrap: wrap;
         align-items: start;
         gap: var(--fh-gap);
       }
       section {
+        flex: 1 1 min(100%, 320px);
+        min-width: 0;
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: var(--fh-gap);
@@ -44,7 +46,7 @@ export class UnassignedCard extends FullHouseCard<UnassignedCardConfig> {
       }
       /* Beside it, the rest of its height would stay empty. */
       .long {
-        grid-column: 1 / -1;
+        flex-basis: 100%;
       }
       p {
         margin: 0 4px 8px;

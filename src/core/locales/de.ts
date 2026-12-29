@@ -226,6 +226,7 @@ export const de: Record<LocaleKey, string> = {
   topic_home: "Zuhause",
   topics: "Themen",
   people: "Personen",
+  location_unknown: "Standort unbekannt",
   not_assigned: "Nicht zugeordnet",
   assign_devices: "Ordne deine Geräte in Home Assistant Bereichen zu, dann werden daraus Räume.",
   device_without_room: "Gerät ohne Raum",

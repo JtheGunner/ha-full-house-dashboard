@@ -4,7 +4,7 @@ import type { Rated } from "../discovery/rating";
 import { areaName, areaRank } from "../home-model";
 import { asTitle, t, type LocaleKey } from "../i18n";
 import { friendlyName, nameInRoom, nameOfDevice } from "../names";
-import { lookOf, openIcon, reportedState, stateText } from "../state";
+import { isUnavailable, lookOf, openIcon, reportedState, stateText } from "../state";
 import type { HomeAssistant } from "../types";
 import type { Line } from "./household";
 
@@ -88,7 +88,7 @@ export function securityOf(
       name: friendlyName(hass.states[id], id),
       text:
         reportedState(hass, id) === undefined
-          ? t(hass, "unavailable")
+          ? t(hass, isUnavailable(hass.states[id]) ? "unavailable" : "location_unknown")
           : stateText(hass, hass.states[id]),
       icon: lookOf(hass.states[id]).icon,
     })),

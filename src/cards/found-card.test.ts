@@ -166,6 +166,30 @@ describe("fh-found-card", () => {
     ]);
   });
 
+  it("asks Home Assistant for the names of integrations once the rest is opened", async () => {
+    const hass = connect(largeHome(), new Server());
+    const names: Record<string, string> = { "component.builds.title": "Build server" };
+    const load = vi.fn(async () => (key: string) => names[key] ?? "");
+    const element = await show({ ...hass, loadBackendTranslation: load }, { type });
+    expect(load).not.toHaveBeenCalled();
+    const rest = find(element, ".rest");
+    for (let press = 0; press < 3; press++) {
+      rest.click();
+      await settle(element);
+    }
+    expect(load).toHaveBeenCalledExactlyOnceWith("title");
+    expect(findAll(element, ".source").map(textOf)).toContain("Build server 500");
+  });
+
+  it("lists integrations by their domain when their names cannot be loaded", async () => {
+    const hass = connect(largeHome(), new Server());
+    const load = vi.fn().mockRejectedValue(new Error("offline"));
+    const element = await show({ ...hass, loadBackendTranslation: load }, { type });
+    find(element, ".rest").click();
+    await settle(element);
+    expect(findAll(element, ".source").map(textOf)).toContain("builds 500");
+  });
+
   it("says so when nothing was found, and that one device gets no topic", async () => {
     const nothing = await show(HOMES.empty!(), { type });
     expect(textOf(find(nothing, ".page"))).toMatch(/Nothing has been found for the topics yet/);

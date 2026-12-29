@@ -222,6 +222,7 @@ export const en = {
   topic_home: "At home",
   topics: "Topics",
   people: "People",
+  location_unknown: "Location unknown",
   not_assigned: "Not assigned",
   assign_devices: "Assign your devices to areas in Home Assistant, and they become rooms.",
   device_without_room: "device without a room",

@@ -56,6 +56,8 @@ export interface HomeAssistant {
   ) => string;
   /** Home Assistant's own texts. */
   localize?: (key: string) => string;
+  /** Loads texts that not every page has, here the names of all integrations. */
+  loadBackendTranslation?: (category: "title") => Promise<(key: string) => string>;
   /** A message to Home Assistant over its websocket. */
   callWS?: <T>(message: { type: string; [key: string]: unknown }) => Promise<T>;
   /** Stays the same object for as long as the page is open, also when it is lost and back. */

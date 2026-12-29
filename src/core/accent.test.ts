@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { accentStyle, deviceColor, GROUNDS, warningStyle } from "./accent";
-import { contrast, mix, parseColor } from "./color";
+import { accentStyle, deviceColor, GROUNDS, SKY_AT_REST, warningStyle } from "./accent";
+import { contrast, mix, parseColor, type Rgb } from "./color";
 import type { Room } from "./home-model";
 import { HILLS_COVER, SKY } from "./scenes";
-import { KINDS, STYLE_NAMES, STYLES, WARNING } from "./tokens";
+import { KINDS, STYLE_NAMES, STYLES, type StyleName, WARNING } from "./tokens";
 import type { HassEntityState } from "./types";
 
 const entity = (id: string, state: string, attributes: object = {}): HassEntityState => ({
@@ -14,6 +14,16 @@ const entity = (id: string, state: string, attributes: object = {}): HassEntityS
 const lamp = (rgb: unknown): HassEntityState => entity("light.a", "on", { rgb_color: rgb });
 const heating = entity("climate.a", "heat");
 const room = { color: "47, 122, 76" } as Room;
+
+/** What lies behind a card at rest in `sky`: every tone and the hills, seen through its glass. */
+const restingGlass = (mode: "light" | "dark"): Rgb[] => {
+  const white = Number(/([\d.]+)\)$/.exec(STYLES.sky[mode].surface)![1]) * 100;
+  return Object.values(SKY[mode]).flatMap(({ tones, hills }) => {
+    const behind = tones.map((tone) => parseColor(tone)!);
+    behind.push(mix(parseColor(hills)!, HILLS_COVER, behind.at(-1)!));
+    return behind.map((tone) => mix([255, 255, 255], white, tone));
+  });
+};
 
 /** The declarations as an object. */
 const read = (css: string): Record<string, string> =>
@@ -80,18 +90,12 @@ describe("accentStyle", () => {
   });
 
   it("keeps icon and switch legible on resting glass in front of the hills", () => {
-    for (const mode of ["light", "dark"] as const) {
-      const glass = Number(/([\d.]+)\)$/.exec(STYLES.sky[mode].surface)![1]) * 100;
-      for (const { tones, hills } of Object.values(SKY[mode])) {
-        const behind = tones.map((tone) => parseColor(tone)!);
-        behind.push(mix(parseColor(hills)!, HILLS_COVER, behind.at(-1)!));
-        for (const color of colors) {
-          const accent = parseColor(read(accentStyle(color, "sky", mode))["--fh-accent"]!)!;
-          for (const ground of behind.map((tone) => mix([255, 255, 255], glass, tone)))
-            expect(contrast(accent, ground), `${color} on ${ground}`).toBeGreaterThanOrEqual(3);
-        }
+    for (const mode of ["light", "dark"] as const)
+      for (const color of colors) {
+        const accent = parseColor(read(accentStyle(color, "sky", mode))["--fh-accent"]!)!;
+        for (const ground of restingGlass(mode))
+          expect(contrast(accent, ground), `${color} on ${ground}`).toBeGreaterThanOrEqual(3);
       }
-    }
   });
 
   it("sets nothing for something that is no colour", () => {
@@ -100,14 +104,30 @@ describe("accentStyle", () => {
 });
 
 describe("warningStyle", () => {
-  it.each(STYLE_NAMES)("keeps the text of a warning legible in %s", (style) => {
+  const warning = (style: StyleName, mode: "light" | "dark"): Rgb =>
+    parseColor(read(warningStyle(style, mode))["--fh-warning-text"]!)!;
+
+  it.each(STYLE_NAMES)("keeps the text of a warning legible on a card at rest in %s", (style) => {
     for (const mode of ["light", "dark"] as const) {
-      const color = parseColor(read(warningStyle(style, mode))["--fh-warning-text"]!)!;
+      const color = warning(style, mode);
       const values: Record<string, string> = STYLES[style][mode];
-      const grounds = [values["surface-solid"]!];
-      if (style !== "focus") grounds.push(GROUNDS[style][mode]);
+      const grounds = [parseColor(values["surface-solid"]!)!];
+      if (style === "sky") grounds.push(...restingGlass(mode));
+      else if (style !== "focus") grounds.push(parseColor(GROUNDS[style][mode])!);
       for (const ground of grounds)
-        expect(contrast(color, parseColor(ground)!), mode).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(color, ground), `${mode} on ${ground}`).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it("is still a colour in front of a dark sky, not white", () => {
+    const [red, green, blue] = warning("sky", "dark");
+    expect(red - Math.max(green, blue)).toBeGreaterThan(30);
+  });
+
+  it("knows the lightest dark sky behind a card at rest", () => {
+    const lightest = Math.min(
+      ...restingGlass("dark").map((tone) => contrast([255, 255, 255], tone)),
+    );
+    expect(contrast([255, 255, 255], parseColor(SKY_AT_REST)!)).toBeCloseTo(lightest, 1);
   });
 });

@@ -348,11 +348,16 @@ describe("alarm system and people", () => {
   });
 
   it("tells who is at home, without counting anybody", () => {
-    const people = [unregistered("person.alex", "not_home"), unregistered("person.mia", "unknown")];
+    const people = [
+      unregistered("person.alex", "not_home"),
+      unregistered("person.mia", "unknown"),
+      unregistered("person.kim", "unavailable"),
+    ];
     const result = view(people, { people: people.map(({ id }) => id) });
     expect(result.people.map(({ entity, text }) => [entity, text])).toEqual([
       ["person.alex", "Away"],
-      ["person.mia", "Not available"],
+      ["person.mia", "Location unknown"],
+      ["person.kim", "Not available"],
     ]);
     expect(result).toMatchObject({ watched: 0, unreachable: 0 });
   });

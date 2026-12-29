@@ -9,7 +9,11 @@ export interface Rest {
 }
 
 /** What the topics do not use. It is counted only, and holds the devices of the rooms as well. */
-export function restOf(hass: HomeAssistant, { rest }: Discovery): Rest | undefined {
+export function restOf(
+  hass: HomeAssistant,
+  { rest }: Discovery,
+  localize = hass.localize,
+): Rest | undefined {
   if (rest.length === 0) return undefined;
   const filled = (key: LocaleKey, count: number): string =>
     t(hass, key).replace("{count}", String(count));
@@ -25,7 +29,7 @@ export function restOf(hass: HomeAssistant, { rest }: Discovery): Rest | undefin
     title: words.join(" "),
     sources: rest.map(({ platform, count }) => ({
       name: platform
-        ? hass.localize?.(`component.${platform}.title`) || platform
+        ? localize?.(`component.${platform}.title`) || platform
         : t(hass, "without_integration"),
       count,
     })),

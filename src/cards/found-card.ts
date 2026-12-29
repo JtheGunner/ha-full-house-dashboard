@@ -49,6 +49,11 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
       .page {
         max-width: 760px;
       }
+      /* Below "Shown", so that it does not look like a group of its own. */
+      h3 {
+        margin-top: 8px;
+        font-size: 15px;
+      }
       p {
         margin: 0 4px;
         font-size: 14px;
@@ -73,7 +78,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         --mdc-icon-size: 24px;
       }
       .words {
-        flex: 1 1 200px;
+        flex: 1 1 150px;
         min-width: 0;
         min-height: 44px;
         display: grid;
@@ -463,7 +468,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   private rest({ hass, discovery }: Context): TemplateResult | typeof nothing {
-    const rest = restOf(hass, discovery);
+    const rest = restOf(hass, discovery, this.session!.localize);
     if (!rest) return nothing;
     return html`<ul class="surface" role="list">
       <li>${this.opener(REST, "mdi:counter", rest.title, t(hass, "found_rest_note"))}</li>
@@ -494,6 +499,17 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   private toggle(id: string): void {
     const { opened } = this.session!;
     if (!opened.delete(id)) opened.add(id);
+    if (id === REST) void this.loadNames();
+    this.requestUpdate();
+  }
+
+  /** Home Assistant loads the names of integrations only for pages of its own. */
+  private async loadNames(): Promise<void> {
+    if (this.session!.localize) return;
+    // Without them, the integrations are listed by their domain.
+    const localize = await this.hass?.loadBackendTranslation?.("title").catch(() => undefined);
+    if (!localize) return;
+    this.session!.localize = localize;
     this.requestUpdate();
   }
 }

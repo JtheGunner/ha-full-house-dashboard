@@ -1,5 +1,6 @@
 import { answerOf } from "./answer";
 import { validateConfig, type FullHouseConfig, type PopupsConfig } from "./config";
+import { holdPlace } from "./hold-place";
 import { t } from "./i18n";
 import type { HomeAssistant } from "./types";
 
@@ -68,10 +69,15 @@ async function save(
     const strategy = change(saved.strategy);
     // A configuration that fails here would replace the whole dashboard with an error.
     validateConfig(strategy, hass);
-    await answerOf(
-      hass.callWS({ type: "lovelace/config/save", url_path, config: { ...saved, strategy } }),
-      silence,
-    );
+    const letGo = holdPlace();
+    try {
+      await answerOf(
+        hass.callWS({ type: "lovelace/config/save", url_path, config: { ...saved, strategy } }),
+        silence,
+      );
+    } finally {
+      letGo();
+    }
     return strategy;
   } catch (error) {
     throw toSaveError(error);

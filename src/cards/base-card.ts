@@ -99,6 +99,10 @@ export const cardStyles = css`
   :host {
     animation: appear 0.28s ease-out;
   }
+  /* The page was there already and is only drawn anew, such as after a change was saved. */
+  :host([redrawn]) {
+    animation: none;
+  }
   @keyframes appear {
     from {
       opacity: 0;
@@ -205,6 +209,10 @@ export const cardStyles = css`
   }
 `;
 
+/** Home Assistant puts the new cards of a page in place right after it took the old ones away. */
+const REDRAW_MS = 100;
+let takenAway: { page: string; at: number } | undefined;
+
 export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitElement {
   static override properties: PropertyDeclarations = {
     hass: { attribute: false },
@@ -222,6 +230,8 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
 
   /** The page the card is on; while it is away, the browser may show another dashboard. */
   private urlPath: string | null | undefined;
+  /** The address of the view, which is another one already when the view is left. */
+  private page = "";
   private stopListening: (() => void) | undefined;
   private isAnswerNew = false;
   /** Whether the card shows something that depends on the saved dashboard. */
@@ -231,6 +241,9 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   override connectedCallback(): void {
     super.connectedCallback();
     this.urlPath = currentUrlPath();
+    this.page = window.location.pathname;
+    const isRedrawn = takenAway?.page === this.page && performance.now() - takenAway.at < REDRAW_MS;
+    this.toggleAttribute("redrawn", isRedrawn);
     this.stopListening = onDashboardAnswer(this.onAnswer);
     // The answer may have come while the card was away.
     this.onAnswer();
@@ -240,6 +253,7 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.stopListening?.();
+    takenAway = { page: this.page, at: performance.now() };
   }
 
   private readonly onAnswer = (): void => {
