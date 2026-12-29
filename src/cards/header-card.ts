@@ -46,6 +46,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     cardStyles,
     css`
       :host {
+        position: relative;
         padding: 4px;
       }
       h1 {
@@ -56,11 +57,19 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         letter-spacing: -0.025em;
         text-wrap: balance;
       }
-      /* Where the title is as wide as the page, it leaves room for the sun, see scenes.ts. */
-      @media (max-width: 900px) {
-        :host([look="sky"]) h1 {
-          padding-inline-end: 64px;
-        }
+      /* The sun stands beside the first line of the title, which leaves room for it. */
+      :host([look="sky"])::before {
+        content: "";
+        position: absolute;
+        top: -24px;
+        right: -8px;
+        width: 92px;
+        height: 92px;
+        background: var(--fh-sun);
+        pointer-events: none;
+      }
+      :host([look="sky"]) h1 {
+        padding-right: 64px;
       }
       .date {
         margin-top: 6px;

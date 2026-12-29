@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { contrast, mix, parseColor, type Rgb } from "./color";
-import { SKY, sceneCss, SCENE_STYLES } from "./scenes";
+import { DISC, GLOW, SKY, sceneCss, SCENE_STYLES } from "./scenes";
+import { STYLES } from "./tokens";
 import { TIMES } from "./time-of-day";
 
 const MODES = ["light", "dark"] as const;
@@ -53,12 +54,18 @@ describe("the background of the page", () => {
   );
 });
 
-it("keeps the light around the sun below the bar at the top, which would cut it off", () => {
-  const css = sceneCss();
-  const reach = Number(/calc\(var\(--fh-size-sun\) \* ([\d.]+)\)/.exec(css)![1]);
-  const places = [
-    ...css.matchAll(/--fh-size-sun: (\d+)px; --fh-place-sun: calc\([^)]*\) (\d+)px/g),
-  ];
-  expect(places).toHaveLength(2);
-  for (const [, size, top] of places) expect(Number(size) * reach).toBeLessThanOrEqual(Number(top));
+it("keeps text on the page legible on every tone of lamplight and rooms", () => {
+  for (const [style, scenes] of [
+    ["lamplight", GLOW],
+    ["rooms", DISC],
+  ] as const)
+    for (const mode of MODES) {
+      const values: Record<string, string> = { ...STYLES[style].shared, ...STYLES[style][mode] };
+      for (const name of ["text", "text-soft"])
+        for (const tone of Object.values(scenes[mode]).flat())
+          expect(
+            contrast(parseColor(values[name]!)!, parseColor(tone)!),
+            `${name} on ${tone} in ${style}`,
+          ).toBeGreaterThanOrEqual(4.5);
+    }
 });

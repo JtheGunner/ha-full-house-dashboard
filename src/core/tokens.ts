@@ -95,6 +95,9 @@ const LIGHT: Tokens = {
   backdrop: "rgba(12, 18, 24, 0.32)",
   "accent-foreign": KINDS.media.light,
 };
+/** The date stands on the page itself, which is tinted in these styles. */
+const SOFT_ON_TINT: Tokens = { "text-soft": "#535b65" };
+
 const DARK: Tokens = {
   surface: "#191c20",
   "surface-solid": "#191c20",
@@ -169,12 +172,12 @@ const SOFT_SHADOW =
 export const STYLES = {
   lamplight: {
     shared: { ...SHAPES, ...NEUTRAL_ACCENT },
-    light: { ...LIGHT, ...RAISED_LIGHT, shadow: SOFT_SHADOW },
+    light: { ...LIGHT, ...SOFT_ON_TINT, ...RAISED_LIGHT, shadow: SOFT_SHADOW },
     dark: { ...DARK, ...RAISED_DARK, shadow: SOFT_SHADOW },
   },
   rooms: {
     shared: { ...SHAPES, ...NEUTRAL_ACCENT },
-    light: { ...LIGHT, ...RAISED_LIGHT },
+    light: { ...LIGHT, ...SOFT_ON_TINT, ...RAISED_LIGHT },
     dark: { ...DARK, ...RAISED_DARK },
   },
   sky: {

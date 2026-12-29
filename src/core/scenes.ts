@@ -101,6 +101,8 @@ interface Scene {
   background: string;
   header: string;
   text?: string;
+  /** Drawn by the header card, so that it leaves with the title and never lies behind a card. */
+  sun?: string;
 }
 
 function glow(mode: Mode, time: TimeOfDay): Scene {
@@ -126,10 +128,9 @@ function hills(color: string): string {
 function sky(mode: Mode, time: TimeOfDay): Scene {
   const { text, tones, hills: ground } = SKY[mode][time];
   const channels = parseColor(SUN[time])!.join(", ");
-  const size = "var(--fh-size-sun)";
   const sun =
-    `radial-gradient(circle at var(--fh-place-sun), ${SUN[time]} ${size}, ` +
-    `rgba(${channels}, 0.42) calc(${size} + 1px), rgba(${channels}, 0) calc(${size} * 1.9))`;
+    `radial-gradient(circle closest-side, ${SUN[time]} 52%, ` +
+    `rgba(${channels}, 0.42) 54%, rgba(${channels}, 0))`;
   const opacity = STARS_OPACITY[time];
   const stars = opacity
     ? STARS.map(
@@ -139,11 +140,10 @@ function sky(mode: Mode, time: TimeOfDay): Scene {
     : [];
   const background = [
     `${hills(ground)} bottom / 100% min(46%, 50vh) no-repeat`,
-    sun,
     ...stars,
     `linear-gradient(180deg, ${tones[0]}, ${tones[1]} 46%, ${tones[2]})`,
   ].join(", ");
-  return { background, header: tones[0], text };
+  return { background, header: tones[0], text, sun };
 }
 
 const PAINT = { lamplight: glow, rooms: disc, sky };
@@ -160,11 +160,5 @@ export function sceneCss(): string {
       }),
     ),
   );
-  return [
-    // At the right edge, above the cards: text in front of the sun could not be read.
-    ":root { --fh-size-sun: 24px; --fh-place-sun: calc(100% - 56px) 46px; }",
-    // On a phone it stands beside the title, which leaves room for it, see header-card.ts.
-    "@media (max-width: 600px) { :root { --fh-size-sun: 19px; --fh-place-sun: calc(100% - 43px) 44px; } }",
-    ...rules,
-  ].join("\n");
+  return rules.join("\n");
 }

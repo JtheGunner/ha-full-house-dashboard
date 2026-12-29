@@ -35,7 +35,7 @@ Set with `style:` in the configuration; `lamplight` is the default. They share l
 
 ## Time of day
 
-Morning, day, evening and night follow the sun where Home Assistant knows it: night below −6°, day above 6°, in between morning while it rises and evening while it sets. Else they follow the clock, in the hours of the greeting. The background changes at once and lies still while the page scrolls. In `sky` light mode is always a light sky with dark text and dark mode a deep one with light text, also at night.
+Morning, day, evening and night follow the sun where Home Assistant knows it: night below −6°, day above 6°, in between morning while it rises and evening while it sets. Else they follow the clock, in the hours of the greeting. The background changes at once and lies still while the page scrolls. The sun of `sky` stands beside the title and leaves with it, so that no text ever lies in front of it. In `sky` light mode is always a light sky with dark text and dark mode a deep one with light text, also at night.
 
 `lamplight`, two tones from the top, which end in the page:
 
@@ -174,7 +174,7 @@ Short and plain, in English and German. "2 lights on", not "Status: 2 active". S
 | `control`        | `#f1f3f5`                                                                                           | `#262a30`                                                                                                    |
 | `track`          | `#d9dde2`                                                                                           | `#3a4048`                                                                                                    |
 | `text`           | `#15181c`                                                                                           | `#f2f4f6`                                                                                                    |
-| `text-soft`      | `#626a74`                                                                                           | `#a0a8b2`                                                                                                    |
+| `text-soft`      | `#535b65`                                                                                           | `#a0a8b2`                                                                                                    |
 | `line`           | `#eaecef`                                                                                           | `#23272c`                                                                                                    |
 | `tint-white`     | `0%`                                                                                                | `45%`                                                                                                        |
 | `shadow`         | `0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent), 0 8px 20px -14px rgba(0, 0, 0, 0.2)` | `0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent), 0 8px 20px -14px rgba(0, 0, 0, 0.2)`          |
@@ -229,7 +229,7 @@ Short and plain, in English and German. "2 lights on", not "Status: 2 active". S
 | `control`        | `#f1f3f5`                                                                    | `#262a30`                                                                                                    |
 | `track`          | `#d9dde2`                                                                    | `#3a4048`                                                                                                    |
 | `text`           | `#15181c`                                                                    | `#f2f4f6`                                                                                                    |
-| `text-soft`      | `#626a74`                                                                    | `#a0a8b2`                                                                                                    |
+| `text-soft`      | `#535b65`                                                                    | `#a0a8b2`                                                                                                    |
 | `line`           | `#eaecef`                                                                    | `#23272c`                                                                                                    |
 | `tint-white`     | `0%`                                                                         | `45%`                                                                                                        |
 | `shadow`         | `0 0 0 1px #e9ebee`                                                          | `0 0 0 1px #272b31`                                                                                          |
