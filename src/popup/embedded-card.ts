@@ -27,8 +27,10 @@ export class EmbeddedCard extends LitElement {
       display: block;
       min-width: 0;
       --ha-card-background: var(--fh-surface);
-      --card-background-color: var(--fh-surface);
-      --primary-background-color: var(--fh-background);
+      --card-background-color: var(--fh-surface-solid);
+      --primary-background-color: var(--fh-popup);
+      --ha-font-family-body: var(--fh-font);
+      --divider-color: var(--fh-line);
       --ha-card-border-radius: var(--fh-radius);
       --ha-card-border-width: 0;
       --ha-card-box-shadow: var(--fh-shadow);

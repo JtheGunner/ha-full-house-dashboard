@@ -11,7 +11,7 @@ const KEY_STEPS: Record<string, number> = {
 };
 const DRAG_START_PX = 6;
 
-/** A filled bar. Fires `fh-change` with the value once the user lets go. */
+/** A slim or thick bar with a knob. Fires `fh-change` with the value once the user lets go. */
 export class FullHouseSlider extends LitElement {
   static override properties = {
     value: { type: Number },
@@ -27,57 +27,63 @@ export class FullHouseSlider extends LitElement {
   static override styles = css`
     :host {
       display: block;
-      height: var(--slider-height, 42px);
-      border-radius: var(--fh-radius-control);
+      height: max(36px, var(--slider-size, 6px));
       touch-action: pan-y;
     }
     .track {
       position: relative;
       height: 100%;
-      border-radius: inherit;
-      overflow: hidden;
       cursor: pointer;
-      background: rgba(var(--color), 0.2);
+      outline: none;
     }
-    .track:focus-visible {
-      outline: 2px solid rgb(var(--fh-blue));
-      outline-offset: 2px;
+    .bar {
+      position: absolute;
+      inset: 50% 0 auto;
+      height: var(--slider-size, 6px);
+      translate: 0 -50%;
+      border-radius: var(--slider-radius, 3px);
+      overflow: hidden;
+      background: var(--fh-track);
+    }
+    .track:focus-visible .bar {
+      outline: 2px solid var(--fh-accent-text);
+      outline-offset: 3px;
     }
     .fill {
       position: absolute;
       inset: 0 auto 0 0;
-      background: rgb(var(--color));
+      background: var(--fh-fill);
       transition: width 0.2s;
     }
-    .dragging .fill,
-    .dragging .thumb {
+    .dragging .fill {
       transition: none;
     }
     .thumb {
-      display: none;
       position: absolute;
-      top: 6px;
-      bottom: 6px;
-      width: 8px;
-      margin-left: -4px;
-      border-radius: var(--fh-radius-thumb);
-      background: var(--fh-thumb);
-      box-shadow: var(--fh-shadow-thumb);
-      transition: left 0.2s;
+      top: 50%;
+      width: 22px;
+      height: 22px;
+      margin: -11px 0 0 -11px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 6px rgba(20, 30, 40, 0.35);
+      transition:
+        left 0.2s,
+        scale 0.15s;
     }
-    :host([kind="temperature"]) .track {
+    .dragging .thumb {
+      transition: scale 0.15s;
+      scale: 1.15;
+    }
+    :host([kind="temperature"]) .bar {
       background: linear-gradient(90deg, #ffb35c, #fff3e0 55%, #cfe2ff);
     }
-    :host([kind="hue"]) .track {
+    :host([kind="hue"]) .bar {
       background: linear-gradient(90deg, red, #ff0, lime, cyan, blue, magenta, red);
     }
     :host([kind="temperature"]) .fill,
     :host([kind="hue"]) .fill {
       display: none;
-    }
-    :host([kind="temperature"]) .thumb,
-    :host([kind="hue"]) .thumb {
-      display: block;
     }
     :host([disabled]) {
       opacity: 0.4;
@@ -138,8 +144,8 @@ export class FullHouseSlider extends LitElement {
       @click=${(event: Event) => event.stopPropagation()}
       @keydown=${this.onKey}
     >
-      <div class="fill" style="width:${share}%"></div>
-      <div class="thumb" style="left:clamp(10px, ${share}%, calc(100% - 10px))"></div>
+      <div class="bar"><div class="fill" style="width:${share}%"></div></div>
+      <div class="thumb" style="left:clamp(11px, ${share}%, calc(100% - 11px))"></div>
     </div>`;
   }
 

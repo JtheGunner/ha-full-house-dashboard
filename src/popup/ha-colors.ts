@@ -1,42 +1,46 @@
-import type { ColorName } from "../core/state";
-
 /**
  * The colours Home Assistant's own cards use, by the variables its frontend defines. Embedded cards
  * get the dashboard's colours instead, so that their controls match the cards around them.
  */
-const HA_COLORS: Record<string, ColorName> = {
-  "primary-color": "blue",
-  "accent-color": "yellow",
-  "info-color": "blue",
-  "success-color": "green",
-  "warning-color": "yellow",
-  "error-color": "red",
-  "state-active-color": "yellow",
-  "state-light-active-color": "yellow",
-  "state-switch-active-color": "blue",
-  "state-cover-active-color": "blue",
-  "state-media_player-active-color": "blue",
-  "state-humidifier-on-color": "blue",
-  "state-vacuum-active-color": "green",
-  "state-vacuum-error-color": "red",
-  "state-lawn_mower-active-color": "green",
-  "state-lawn_mower-error-color": "red",
-  "state-fan-active-color": "green",
-  "state-climate-heat-color": "red",
-  "state-climate-cool-color": "blue",
-  "state-climate-heat-cool-color": "green",
-  "state-climate-auto-color": "green",
-  "state-climate-dry-color": "yellow",
-  "state-climate-fan_only-color": "green",
-  "state-lock-locked-color": "green",
-  "state-lock-locking-color": "yellow",
-  "state-lock-unlocking-color": "yellow",
-  "state-lock-unlocked-color": "red",
-  "state-lock-open-color": "red",
-  "state-lock-opening-color": "yellow",
-  "state-lock-jammed-color": "red",
+const HA_COLORS: Record<string, "accent" | "warning" | "danger"> = {
+  "primary-color": "accent",
+  "accent-color": "accent",
+  "info-color": "accent",
+  "success-color": "accent",
+  "warning-color": "warning",
+  "error-color": "danger",
+  "state-active-color": "accent",
+  "state-light-active-color": "accent",
+  "state-switch-active-color": "accent",
+  "state-cover-active-color": "accent",
+  "state-media_player-active-color": "accent",
+  "state-humidifier-on-color": "accent",
+  "state-vacuum-active-color": "accent",
+  "state-vacuum-error-color": "danger",
+  "state-lawn_mower-active-color": "accent",
+  "state-lawn_mower-error-color": "danger",
+  "state-fan-active-color": "accent",
+  "state-climate-heat-color": "accent",
+  "state-climate-cool-color": "accent",
+  "state-climate-heat-cool-color": "accent",
+  "state-climate-auto-color": "accent",
+  "state-climate-dry-color": "accent",
+  "state-climate-fan_only-color": "accent",
+  "state-lock-locked-color": "accent",
+  "state-lock-locking-color": "accent",
+  "state-lock-unlocking-color": "accent",
+  "state-lock-unlocked-color": "danger",
+  "state-lock-open-color": "danger",
+  "state-lock-opening-color": "accent",
+  "state-lock-jammed-color": "danger",
+};
+
+const VALUES = {
+  accent: "var(--fh-accent-text)",
+  warning: "rgb(var(--fh-yellow))",
+  danger: "rgb(var(--fh-red))",
 };
 
 export const HA_COLOR_CSS = Object.entries(HA_COLORS)
-  .map(([name, color]) => `--${name}: rgb(var(--fh-${color}));`)
+  .map(([name, color]) => `--${name}: ${VALUES[color]};`)
   .join(" ");

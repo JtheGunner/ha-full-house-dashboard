@@ -6,7 +6,7 @@ import type { HomeAssistant } from "../core/types";
 import type { ActiveCard } from "./active-card";
 import { homeOf } from "./base-card";
 import { greetingKey, type HeaderCard } from "./header-card";
-import { tileEntities, type RoomCard } from "./room-card";
+import { roomText, tileEntities, type RoomCard } from "./room-card";
 
 const ENTITIES: FixtureEntity[] = [
   { id: "light.lamp", state: "on", area: "living" },
@@ -85,6 +85,34 @@ describe("fh-header-card", () => {
     expect(chips(await header(hass))).toEqual(["6.5°", "1 Light on", "1 Open", "1 Battery low"]);
   });
 
+  it("shows the home in three figures in the style air", async () => {
+    const element = await header(home(), { dashboard: { type: "", style: "air" } });
+    expect(findAll(element, ".figure").map(textOf)).toEqual([
+      "21.4° Indoors",
+      "1Light on",
+      "0Open",
+    ]);
+    expect(
+      findAll<HTMLButtonElement>(element, "button.figure").map((item) => item.disabled),
+    ).toEqual([false, true]);
+    expect(chips(element)).toEqual(["6.5°", "All good"]);
+    find(element, "button.figure").click();
+    expect(await popupTitle()).toBe("Light on");
+  });
+
+  it("adapts Home Assistant's bar only while it is shown", async () => {
+    const page = document.body.appendChild(document.createElement("hui-root"));
+    const root = page.attachShadow({ mode: "open" });
+    const color = (): string => page.style.getPropertyValue("--app-header-background-color");
+    const [first, second] = [await header(home()), await header(home())];
+    root.append(first);
+    root.append(second);
+    first.remove();
+    expect(color()).toBe("var(--fh-header)");
+    second.remove();
+    expect(color()).toBe("");
+  });
+
   it("lists the lights that are on and switches them all off", async () => {
     const hass = withState(home(), "light.spot", "on");
     const calls = recordCalls(hass);
@@ -128,32 +156,35 @@ describe("fh-room-card", () => {
       entities.map(([id, state]) => ({ id, state })),
     );
 
-  it("shows one icon per kind first, then more of a kind, four at most", () => {
+  it("shows one icon per kind first, then more of a kind, up to the limit", () => {
     const lists = {
       lights: ["light.a", "light.b"],
       climates: ["climate.a"],
       presence: ["binary_sensor.a"],
     };
-    expect(tileEntities(states(), room(lists))).toEqual([
+    expect(tileEntities(states(), room(lists), 4)).toEqual([
       "light.a",
       "climate.a",
       "binary_sensor.a",
       "light.b",
     ]);
     expect(
-      tileEntities(states(), room({ ...lists, media: ["media_player.a"], covers: ["cover.a"] })),
+      tileEntities(states(), room({ ...lists, media: ["media_player.a"], covers: ["cover.a"] }), 4),
     ).toEqual(["light.a", "media_player.a", "climate.a", "cover.a"]);
   });
 
   it("shows the active one of a kind first", () => {
     const hass = states(["media_player.idle", "idle"], ["media_player.tv", "playing"]);
     const media = ["media_player.idle", "media_player.tv"];
-    expect(tileEntities(hass, room({ media }))).toEqual(["media_player.tv", "media_player.idle"]);
+    expect(tileEntities(hass, room({ media }), 4)).toEqual([
+      "media_player.tv",
+      "media_player.idle",
+    ]);
   });
 
   it("keeps lights in place, because a tap switches them", () => {
     const hass = states(["light.a", "off"], ["light.b", "on"]);
-    expect(tileEntities(hass, room({ lights: ["light.a", "light.b"] }))).toEqual([
+    expect(tileEntities(hass, room({ lights: ["light.a", "light.b"] }), 4)).toEqual([
       "light.a",
       "light.b",
     ]);
@@ -176,9 +207,10 @@ describe("fh-room-card", () => {
     expect(labels()[1]).toMatch(/^media_player\.tv:/);
   });
 
-  it("shows name and temperature and opens the room", async () => {
+  it("shows name, temperature and what goes on, and opens the room", async () => {
     const element = await tile(home());
-    expect(textOf(find(element, "button.open"))).toBe("Living room 21.4°");
+    expect(textOf(find(element, "button.open"))).toBe("Living room 1 Light on");
+    expect(textOf(find(element, ".temperature"))).toBe("21.4°");
     window.history.replaceState(null, "", "/full-house/home");
     const moved = vi.fn();
     window.addEventListener("location-changed", moved, { once: true });
@@ -197,7 +229,7 @@ describe("fh-room-card", () => {
     ]);
     expect(document.querySelector("fh-popup")).toBeNull();
     icons[1]!.click();
-    expect(await popupTitle()).toBe("media_player.tv");
+    expect(await popupTitle()).toBe("Media_player.tv");
   });
 
   it("opens the light's popup with a long press", async () => {
@@ -205,7 +237,65 @@ describe("fh-room-card", () => {
     const event = new Event("contextmenu", { cancelable: true });
     icon.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
-    expect(await popupTitle()).toBe("light.lamp");
+    expect(await popupTitle()).toBe("Light.lamp");
+  });
+
+  it("shows the temperature with the text in the style air", async () => {
+    const element = await mount<RoomCard>("fh-room-card", {
+      hass: home(),
+      config: { type: "", room: "living", dashboard: { type: "", style: "air" } },
+    });
+    expect(textOf(find(element, "button.open"))).toBe("Living room 21.4° · 1 Light on");
+    expect(findAll(element, ".temperature")).toHaveLength(0);
+  });
+
+  it.each<[string, [string, string, object?][], string]>([
+    [
+      "lights first",
+      [
+        ["light.a", "on"],
+        ["light.b", "on"],
+        ["climate.a", "heat"],
+      ],
+      "2 Lights on",
+    ],
+    ["heating", [["climate.a", "heat", { hvac_action: "heating" }]], "Heating"],
+    ["cooling", [["climate.a", "cool", { hvac_action: "cooling" }]], "Climate on"],
+    [
+      "media",
+      [
+        ["climate.a", "off"],
+        ["media_player.a", "playing"],
+      ],
+      "Media on",
+    ],
+    [
+      "nothing",
+      [
+        ["light.a", "off"],
+        ["media_player.a", "idle"],
+      ],
+      "All off",
+    ],
+  ])("says what goes on: %s", (_, entities, expected) => {
+    const hass = fixtureHass(
+      {},
+      entities.map(([id, state, attributes]) => ({ id, state, attributes: { ...attributes } })),
+    );
+    const of = (domain: string) => entities.map(([id]) => id).filter((id) => id.startsWith(domain));
+    const lists = { lights: of("light."), climates: of("climate."), media: of("media_player.") };
+    expect(roomText(hass, room(lists))).toBe(expected);
+  });
+
+  it("is twice as wide as the main room and shows more icons there", async () => {
+    const config = { type: "", room: "living" };
+    const small = await mount<RoomCard>("fh-room-card", { hass: home(), config });
+    const wide = await mount<RoomCard>("fh-room-card", {
+      hass: home(),
+      config: { ...config, wide: true },
+    });
+    expect([small, wide].map((card) => card.getGridOptions().columns)).toEqual([6, 12]);
+    expect([small, wide].map((card) => findAll(card, ".icons button").length)).toEqual([3, 5]);
   });
 
   it("is empty for a room that no longer exists", async () => {
@@ -246,7 +336,7 @@ describe("fh-active-card with thermostats", () => {
     ]);
     const calls = recordCalls(hass);
     const element = await mount<ActiveCard>("fh-active-card", { hass, config: { type: "" } });
-    find(find(element, "fh-entity-card"), ".buttons button").click();
+    find(find(element, "fh-entity-card"), ".control button").click();
     const next = withState(hass, "climate.a", "heat", { hvac_action: "idle" });
     element.hass = next;
     await element.updateComplete;
@@ -255,7 +345,7 @@ describe("fh-active-card with thermostats", () => {
       "fh-entity-card",
     );
     await card.updateComplete;
-    find(card, ".buttons button").click();
+    find(card, ".control button").click();
     expect(calls.map((call) => call.data)).toEqual([
       { entity_id: "climate.a", temperature: 22.5 },
       { entity_id: "climate.b", temperature: 17.5 },

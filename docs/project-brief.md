@@ -27,10 +27,10 @@ It is for the maintainer's own home first and is meant to be offered to others l
 | Basis | New project, not a fork of [Elstar](https://github.com/Mrtnvw/elstar-dashboard) | Elstar ships one built file without sources or tests, and needs `button-card` and Bubble Card |
 | Tooling | TypeScript, Lit, Vite, Vitest; set up like [House of Cards](https://github.com/JtheGunner/ha-house-of-cards) | Proven setup by the same maintainer |
 | Dependencies | No other community cards required | Fewer things that break with a Home Assistant release |
-| Look | Based on [UI Lovelace Minimalist](https://github.com/UI-Lovelace-Minimalist/UI); improvements are welcome | Preferred by the maintainer |
+| Look | Two styles, `focus` and `air`, chosen with `style:`; described in [DESIGN.md](../DESIGN.md). `focus` is the default until the maintainer decides. They replace the first look, which was based on UI Lovelace Minimalist | It still looked too much like standard Home Assistant; the maintainer wants it lighter and more modern, with the same layout |
 | Home view | "Active now" sits beside the rooms (the view's `sidebar`), below them on a phone | Uses the free space on a desktop |
 | Room tiles | One icon per kind, the active device of a kind first. Lights keep their place | A tap switches a light, so the next tap must reach the same one |
-| Second look | A glass style is planned for stage 3, as an own interpretation and not a copy of Elstar | Four variants (two styles, light and dark) need checking; glass is harder to read and can slow down older tablets |
+| Styling | In the dashboard itself, not through a Home Assistant theme; light and dark follow Home Assistant | Works without a second installation, and other dashboards stay as they are |
 | Design values | Only through `--fh-*` variables in `src/core/tokens.ts` | A style is then one more set of values |
 | Languages | German and English, always both complete; English whenever neither can be determined | Texts, dates and numbers follow the same rule. State names such as "Partly cloudy" come from Home Assistant in the user's language |
 | Configuration | Only what differs from the automatic result is stored | New devices keep appearing on their own |
@@ -48,7 +48,7 @@ Home Assistant calls `generate(config, hass)` and shows the dashboard configurat
 - `window.customStrategies` lists the dashboard under "Community dashboards" (since 2026.5).
 - `getConfigElement` provides a visual editor for the strategy.
 - There is no native action to open a popup with own content, so the popup is an own element.
-- The frontend's internal components are not a supported interface for custom cards and change almost monthly. Use as few as possible; at present `ha-icon` and `window.loadCardHelpers`, plus the names of Home Assistant's colour variables in `src/popup/ha-colors.ts`.
+- The frontend's internal components are not a supported interface for custom cards and change almost monthly. Use as few as possible; at present `ha-icon` and `window.loadCardHelpers`; in the popup editor `hui-card-picker`, `hui-card-element-editor`, `ha-form` and `ha-yaml-editor`, each with a fallback; `hui-root`, whose bar and gaps `src/core/page.ts` adapts while the dashboard is shown; plus the names of Home Assistant's colour variables in `src/popup/ha-colors.ts`.
 - The popup is attached inside the shadow root of `<home-assistant>`. Built-in cards find their data only there, and their events reach Home Assistant only from there.
 
 ## Popup editor
@@ -67,6 +67,7 @@ How saving works (`src/core/dashboard-store.ts`):
 - It reads the saved dashboard (`lovelace/config`), changes only `popups` and writes it back (`lovelace/config/save`). Home Assistant then rebuilds the dashboard without reloading the page. The open popup gets the new configuration directly.
 - Only what differs from the automatic content is saved.
 - Home Assistant cannot save a dashboard in YAML mode. The editor then shows the finished `popups:` block to copy.
+- When Home Assistant does not answer within 15 seconds, the editor says so and can be used again.
 - A dashboard that is not of this strategy is never overwritten, and a configuration that would not pass validation is never saved.
 
 Home Assistant's own card editor **can be embedded**. Tried with 2026.12.2 inside the popup, on desktop and phone, in light and dark:
@@ -84,24 +85,25 @@ These elements are internal and may change with any release. So `src/popup/edito
 
 1. **Prototype:** home view, rooms, a light popup and a popup with own content, Minimalist look in light and dark.
 2. **Everyday use:** all common device types with their own popups, a simple popup editor in the UI, tested with a real home.
-3. **Extension:** full visual editor, more integrations (presets as in House of Cards), glass style, documentation, release.
+3. **Extension:** full visual editor, more integrations (presets as in House of Cards), documentation, release.
 
 The maintainer has released stage 2. About 80–90 % of a home should be right without configuration; the rest needs simple settings that survive updates.
 
 ## What exists
 
-Stage 1 is finished and its design approved by the maintainer. The device popups and the popup editor of stage 2 are written, tested and checked in a local Home Assistant 2026.12.2; selection and speed were checked with a snapshot of a real home. For what is left see [Open points](#open-points).
+Stage 1 is finished and its layout approved by the maintainer. The device popups and the popup editor of stage 2 are written, tested and checked in a local Home Assistant 2026.12.2; selection and speed were checked with a snapshot of a real home. The look of stage 1 has been replaced by the two styles, which wait for the maintainer's feedback. For what is left see [Open points](#open-points).
 
 | Path | Content |
 |---|---|
 | `src/core/home-model.ts` | Selection: turns registries and states into rooms |
 | `src/core/config.ts` | Configuration, its validation, and which popup applies to an entity |
 | `src/core/names.ts`, `state.ts` | Short names within a room; icon, colour and text of a state |
-| `src/core/tokens.ts` | Design values for light and dark |
+| `src/core/tokens.ts`, `fonts.ts` | Design values of both styles for light and dark, fonts; explained in [DESIGN.md](../DESIGN.md) |
+| `src/core/page.ts` | Home Assistant's bar and card gaps in the look of the dashboard |
 | `src/core/locales/` | German and English texts |
 | `src/strategy/dashboard.ts` | Home view and one subview per room |
-| `src/cards/` | Header with chips, room tile, entity card, "active now" list |
-| `src/components/slider.ts` | Slider for brightness, position, colour temperature and hue |
+| `src/cards/` | Header, headings, room tile, device card and list, "active now" |
+| `src/components/` | Slider, switch and temperature ring |
 | `src/popup/` | Popup frame, back button, embedding of other cards in the dashboard's colours |
 | `src/popup/controls/` | Own controls per kind of device |
 | `src/popup/editor/` | The popup editor |
@@ -129,6 +131,7 @@ Everything is optional.
 strategy:
   type: custom:full-house
   title: Home
+  style: focus                     # or air, see DESIGN.md
   weather: weather.home
   room_order: [living_room, kitchen]
   hide: [light.status_led]         # entity lists also accept { entity: light.status_led }
@@ -200,6 +203,8 @@ Do not test in a real home by copying files into its configuration folder.
 
 To decide by the maintainer:
 
+- [ ] Feedback on the two styles: default, colours, fine-tuning
+- [ ] A navigation bar at the bottom for `air`, as in the design proposal
 - [ ] Feedback on the device popups and the popup editor
 
 Not checked yet:

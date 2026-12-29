@@ -1,5 +1,6 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
-import { canSwitch, COVER, MEDIA, stepTemperature, supports } from "../core/features";
+import { deviceSwitch } from "../components/switch";
+import { COVER, MEDIA, stepTemperature, supports } from "../core/features";
 import { t } from "../core/i18n";
 import { friendlyName, nameInRoom } from "../core/names";
 import { PendingValues } from "../core/pending";
@@ -24,52 +25,84 @@ export interface EntityCardConfig extends FullHouseCardConfig {
   full_name?: boolean;
 }
 
-const TOGGLED = ["light", "switch", "fan", "input_boolean"];
-
 /** One device: state at a glance, the usual control directly on the card, a tap for the popup. */
 export class EntityCard extends FullHouseCard<EntityCardConfig> {
   static override styles = [
     cardStyles,
     css`
       .surface {
-        padding: 12px;
         display: grid;
-        gap: 12px;
-      }
-      .head {
-        display: flex;
         align-items: center;
         gap: 12px;
+        padding: 16px;
+      }
+      fh-switch {
+        grid-area: switch;
+        justify-self: end;
+        z-index: 1;
+      }
+      .icon {
+        grid-area: icon;
+        justify-self: start;
       }
       .text {
+        grid-area: text;
+        min-width: 0;
+      }
+      .control {
+        grid-area: control;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        z-index: 1;
+      }
+      .control > * {
         flex: 1;
         min-width: 0;
-        min-height: 42px;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
       }
       .missing {
         opacity: 0.5;
       }
-      .buttons {
-        display: flex;
-        gap: 8px;
-      }
-      .buttons button {
-        flex: 1;
+      .control button {
         display: grid;
         place-items: center;
-        height: 42px;
+        height: 44px;
         border-radius: var(--fh-radius-control);
-        background: rgba(var(--fh-ink), 0.06);
-        --mdc-icon-size: 20px;
+        --mdc-icon-size: 22px;
+        font-size: 17px;
         font-weight: 600;
       }
-      @media (hover: hover) {
-        .buttons button:hover {
-          background: rgba(var(--fh-ink), 0.12);
-        }
+      .control button.step {
+        flex: 0 1 44px;
+        background: var(--fh-control);
+        transition: scale 0.12s;
+      }
+      .control button.step:active {
+        scale: 0.94;
+      }
+      :host([look="focus"]),
+      :host([look="focus"]) .surface {
+        height: 100%;
+      }
+      :host([look="focus"]) .surface {
+        grid-template:
+          "icon switch" minmax(28px, auto)
+          "text text" 1fr "control control" auto / auto 1fr;
+      }
+      :host([look="focus"]) .text {
+        align-self: end;
+      }
+      :host([look="air"]) .surface {
+        grid-template: "icon text switch" auto "control control control" auto / auto 1fr auto;
+        row-gap: 8px;
+      }
+      :host([look="air"][in-list]) .surface {
+        padding: 13px 0;
+        background: none;
+        box-shadow: none;
+      }
+      :host([look="air"][in-list]) .cover::before {
+        inset: 4px -8px;
       }
     `,
   ];
@@ -95,36 +128,20 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
     const { hass, config } = this;
     if (!hass || !config) return nothing;
     const state = hass.states[config.entity];
-    const domain = domainOf(config.entity);
     const full = friendlyName(state, config.entity);
     const roomName = config.full_name ? undefined : this.roomOf(hass, config.entity)?.name;
     const name = config.name ?? nameInRoom(full, roomName);
     const missing = isUnavailable(state);
-    const toggles = TOGGLED.includes(domain) && !missing && state !== undefined && canSwitch(state);
-    const change = state?.state === "on" ? "turn_off" : "turn_on";
-    const active = isActive(state);
-    const circle = `circle ${active ? "active" : ""}`;
-    const icon = html`<ha-icon .icon=${lookOf(state).icon}></ha-icon>`;
-    return html`<div class="surface ${missing ? "missing" : ""}" style="--color:${colorOf(state)}">
-      <div class="head">
-        ${
-          toggles
-            ? html`<button
-                class=${circle}
-                aria-pressed=${state?.state === "on"}
-                aria-label="${name}: ${t(hass, change)}"
-                @click=${() => this.call("homeassistant", change)}
-              >
-                ${icon}
-              </button>`
-            : html`<span class=${circle}>${icon}</span>`
-        }
-        <button class="text" @click=${() => this.popup({ entityId: config.entity })}>
-          <span class="name">${name}</span>
-          <span class="label">${stateText(hass, state)}</span>
-        </button>
-      </div>
-      ${missing || !state ? nothing : this.control(hass, state, name)}
+    const surface = `surface ${missing ? "missing" : ""} ${isActive(state) ? "on" : ""}`;
+    const control = missing || !state ? nothing : this.control(hass, state, name);
+    return html`<div class=${surface} style="--color:${colorOf(state)}">
+      <span class="icon"><ha-icon .icon=${lookOf(state).icon}></ha-icon></span>
+      <button class="text cover" @click=${() => this.popup({ entityId: config.entity })}>
+        <span class="name">${name}</span>
+        <span class="label">${stateText(hass, state)}</span>
+      </button>
+      ${deviceSwitch(hass, state, name)}
+      ${control === nothing ? nothing : html`<div class="control">${control}</div>`}
     </div>`;
   }
 
@@ -155,22 +172,46 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
       }
       case "climate":
         return this.climateButtons(hass, state);
-      case "media_player": {
-        if (!["playing", "paused"].includes(state.state)) return nothing;
-        const isPlaying = state.state === "playing";
-        if (!supports(state, isPlaying ? MEDIA.PAUSE : MEDIA.PLAY)) return nothing;
-        return html`<div class="buttons">
-          <button
+      case "media_player":
+        return this.player(hass, state, name);
+      default:
+        return nothing;
+    }
+  }
+
+  /** Playback and volume, each only while it has an effect and the player can do it. */
+  private player(
+    hass: HomeAssistant,
+    state: HassEntityState,
+    name: string,
+  ): TemplateResult | typeof nothing {
+    if (!["playing", "paused"].includes(state.state)) return nothing;
+    const isPlaying = state.state === "playing";
+    const canChange = supports(state, isPlaying ? MEDIA.PAUSE : MEDIA.PLAY);
+    const level = state.attributes.volume_level;
+    const hasVolume = supports(state, MEDIA.VOLUME) && typeof level === "number";
+    if (!canChange && !hasVolume) return nothing;
+    return html`${
+      canChange
+        ? html`<button
+            class="step"
             aria-label="${name}: ${t(hass, isPlaying ? "pause" : "play")}"
             @click=${() => this.call("media_player", isPlaying ? "media_pause" : "media_play")}
           >
             <ha-icon .icon=${isPlaying ? "mdi:pause" : "mdi:play"}></ha-icon>
-          </button>
-        </div>`;
-      }
-      default:
-        return nothing;
+          </button>`
+        : nothing
     }
+    ${
+      hasVolume
+        ? html`<fh-slider
+            .value=${Math.round(level * 100)}
+            label="${name}: ${t(hass, "volume")}"
+            @fh-change=${(event: CustomEvent<{ value: number }>) =>
+              this.call("media_player", "volume_set", { volume_level: event.detail.value / 100 })}
+          ></fh-slider>`
+        : nothing
+    }`;
   }
 
   private climateButtons(
@@ -185,17 +226,15 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
       this.pending.choose("temperature", temperature);
       this.call("climate", "set_temperature", { temperature });
     };
-    return html`<div class="buttons">
-      <button aria-label=${t(hass, "decrease")} @click=${change(-1)}>
+    return html`<button class="step" aria-label=${t(hass, "decrease")} @click=${change(-1)}>
         <ha-icon icon="mdi:minus"></ha-icon>
       </button>
       <button @click=${() => this.popup({ entityId: state.entity_id })}>
         ${formatDegrees(hass, this.pending.value("temperature", reported))}
       </button>
-      <button aria-label=${t(hass, "increase")} @click=${change(1)}>
+      <button class="step" aria-label=${t(hass, "increase")} @click=${change(1)}>
         <ha-icon icon="mdi:plus"></ha-icon>
-      </button>
-    </div>`;
+      </button>`;
   }
 
   private call(domain: string, service: string, data: Record<string, unknown> = {}): void {

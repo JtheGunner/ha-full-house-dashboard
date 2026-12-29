@@ -6,6 +6,12 @@ import { controlStyles, DeviceControls, type IconButton } from "./base-controls"
 
 /** What is playing, playback, volume and source of a media player. */
 export class MediaControls extends DeviceControls {
+  static override properties = {
+    hass: { attribute: false },
+    entity: { type: String },
+    broken: { state: true },
+  };
+
   static override styles = [
     controlStyles,
     css`
@@ -45,8 +51,11 @@ export class MediaControls extends DeviceControls {
     `,
   ];
 
+  /** The address of a picture that could not be loaded; the next one gets its chance. */
+  declare broken: string | undefined;
+
   protected override controls(hass: HomeAssistant, state: HassEntityState): unknown[] {
-    if (["off", "standby"].includes(state.state)) return [this.power(hass, state, false)];
+    if (["off", "standby"].includes(state.state)) return [];
     return [
       this.nowPlaying(state),
       this.playback(hass, state),
@@ -60,7 +69,6 @@ export class MediaControls extends DeviceControls {
             (source) => this.call("select_source", { source }),
           )
         : nothing,
-      this.power(hass, state, true),
     ];
   }
 
@@ -70,11 +78,11 @@ export class MediaControls extends DeviceControls {
     if (!media_title && !entity_picture) return nothing;
     return html`<div class="now">
       ${
-        typeof entity_picture === "string"
+        typeof entity_picture === "string" && entity_picture !== this.broken
           ? html`<img
               src=${entity_picture}
               alt=""
-              @error=${(event: Event) => (event.target as HTMLElement).remove()}
+              @error=${() => (this.broken = entity_picture)}
             />`
           : nothing
       }
@@ -153,16 +161,5 @@ export class MediaControls extends DeviceControls {
         ${mute}
       </div>`,
     );
-  }
-
-  private power(
-    hass: HomeAssistant,
-    state: HassEntityState,
-    isOn: boolean,
-  ): TemplateResult | typeof nothing {
-    if (!supports(state, isOn ? MEDIA.TURN_OFF : MEDIA.TURN_ON)) return nothing;
-    return html`<button @click=${() => this.call(isOn ? "turn_off" : "turn_on")}>
-      ${t(hass, isOn ? "turn_off" : "turn_on")}
-    </button>`;
   }
 }

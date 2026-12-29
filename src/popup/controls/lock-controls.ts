@@ -17,7 +17,7 @@ export class LockControls extends DeviceControls {
     controlStyles,
     css`
       .ask {
-        color: var(--fh-surface);
+        color: #fff;
         background: rgb(var(--fh-red));
       }
       .note {

@@ -1,8 +1,12 @@
 import { ActiveCard } from "./cards/active-card";
+import { DevicesCard } from "./cards/devices-card";
 import { EntityCard } from "./cards/entity-card";
 import { HeaderCard } from "./cards/header-card";
+import { HeadingCard } from "./cards/heading-card";
 import { RoomCard } from "./cards/room-card";
+import { FullHouseDial } from "./components/dial";
 import { FullHouseSlider } from "./components/slider";
+import { FullHouseSwitch } from "./components/switch";
 import { t } from "./core/i18n";
 import { installTokens } from "./core/tokens";
 import { EmbeddedCard } from "./popup/embedded-card";
@@ -30,6 +34,8 @@ declare global {
 
 const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-slider": FullHouseSlider,
+  "fh-switch": FullHouseSwitch,
+  "fh-dial": FullHouseDial,
   ...CONTROL_ELEMENTS,
   "fh-popup-editor": PopupEditor,
   "fh-section-editor": SectionEditor,
@@ -39,6 +45,8 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-entity-card": EntityCard,
   "fh-room-card": RoomCard,
   "fh-header-card": HeaderCard,
+  "fh-heading-card": HeadingCard,
+  "fh-devices-card": DevicesCard,
   "fh-active-card": ActiveCard,
   "ll-strategy-dashboard-full-house": FullHouseStrategy,
 };

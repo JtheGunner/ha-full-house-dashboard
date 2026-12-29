@@ -326,3 +326,10 @@ export function batteryOf(hass: HomeAssistant, entityId: string): number | undef
   const level = raw === undefined || raw === null || raw === "" ? NaN : Number(raw);
   return Number.isFinite(level) ? Math.round(level) : undefined;
 }
+
+export function roomOf(hass: HomeAssistant, home: Home, entityId: string): Room | undefined {
+  const entry = hass.entities[entityId];
+  const device = entry?.device_id ? hass.devices[entry.device_id] : undefined;
+  const area = entry?.area_id ?? device?.area_id;
+  return home.rooms.find((room) => room.id === area);
+}

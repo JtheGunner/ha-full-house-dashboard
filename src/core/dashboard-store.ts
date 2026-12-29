@@ -14,6 +14,21 @@ export class SaveError extends Error {
   }
 }
 
+const ANSWER_MS = 15_000;
+
+/** The connection may be gone without an error; nobody should wait for it for ever. */
+async function answerOf<T>(hass: HomeAssistant, request: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const silence = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new SaveError("other", t(hass, "no_answer"))), ANSWER_MS);
+  });
+  try {
+    return await Promise.race([request, silence]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** The dashboard of the current page; Home Assistant's default one has no path of its own. */
 export function currentUrlPath(): string | null {
   const path = window.location.pathname.split("/")[1] ?? "";
@@ -40,10 +55,10 @@ export async function savePopups(
 ): Promise<FullHouseConfig> {
   try {
     if (!hass.callWS) throw new SaveError("other", t(hass, "no_connection"));
-    const saved = await hass.callWS<{ strategy?: FullHouseConfig }>({
-      type: "lovelace/config",
-      url_path,
-    });
+    const saved = await answerOf(
+      hass,
+      hass.callWS<{ strategy?: FullHouseConfig }>({ type: "lovelace/config", url_path }),
+    );
     if (saved.strategy?.type !== STRATEGY_TYPE)
       throw new SaveError("other", t(hass, "not_our_dashboard"));
     const strategy: FullHouseConfig = { ...saved.strategy };
@@ -52,11 +67,10 @@ export async function savePopups(
     else delete strategy.popups;
     // A configuration that fails here would replace the whole dashboard with an error.
     validateConfig(strategy, hass);
-    await hass.callWS({
-      type: "lovelace/config/save",
-      url_path,
-      config: { ...saved, strategy },
-    });
+    await answerOf(
+      hass,
+      hass.callWS({ type: "lovelace/config/save", url_path, config: { ...saved, strategy } }),
+    );
     return strategy;
   } catch (error) {
     throw toSaveError(error);

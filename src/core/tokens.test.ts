@@ -1,21 +1,30 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { applyMode, installTokens, tokensCss } from "./tokens";
+import { applyLook, installTokens, STYLES, STYLE_NAMES, styleOf, tokensCss } from "./tokens";
 
-const names = (block: string): string[] => [...block.matchAll(/(--fh-[\w-]+):/g)].map((m) => m[1]!);
+const design = readFileSync("DESIGN.md", "utf8");
 
 describe("tokens", () => {
-  it("gives every light value a dark one", () => {
-    const [light = "", dark = ""] = tokensCss().split("\n");
-    const shared = [
-      "--fh-radius",
-      "--fh-radius-control",
-      "--fh-radius-chip",
-      "--fh-radius-popup",
-      "--fh-thumb",
-      "--fh-shadow-thumb",
-      "--fh-radius-thumb",
-    ];
-    expect(names(dark)).toEqual(names(light).filter((name) => !shared.includes(name)));
+  it("gives every light value a dark one, in the same names for every style", () => {
+    for (const name of STYLE_NAMES) {
+      expect(Object.keys(STYLES[name].dark)).toEqual(Object.keys(STYLES[name].light));
+      expect(Object.keys(STYLES[name].light)).toEqual(Object.keys(STYLES.focus.light));
+      expect(Object.keys(STYLES[name].shared)).toEqual(Object.keys(STYLES.focus.shared));
+    }
+  });
+
+  it("defines every variable the code reads", () => {
+    const files = import.meta.glob<string>(["../**/*.ts", "!../**/*.test.ts"], {
+      query: "?raw",
+      import: "default",
+      eager: true,
+    });
+    const used = Object.values(files).flatMap((text) =>
+      [...text.matchAll(/var\((--fh-[a-z-]+)[),]/g)].map((match) => match[1]!),
+    );
+    expect(used.length).toBeGreaterThan(50);
+    const css = tokensCss();
+    expect([...new Set(used)].filter((name) => !css.includes(`${name}:`))).toEqual([]);
   });
 
   it("is put on the page once", () => {
@@ -24,10 +33,32 @@ describe("tokens", () => {
     expect(document.querySelectorAll("#full-house-tokens")).toHaveLength(1);
   });
 
-  it("follows Home Assistant's dark mode", () => {
-    applyMode({ themes: { darkMode: true } });
-    expect(document.documentElement.dataset.fhMode).toBe("dark");
-    applyMode({});
-    expect(document.documentElement.dataset.fhMode).toBe("light");
+  it("follows Home Assistant's dark mode and the style of the dashboard", () => {
+    const { dataset } = document.documentElement;
+    applyLook({ themes: { darkMode: true } }, { style: "air" });
+    expect([dataset.fhMode, dataset.fhStyle]).toEqual(["dark", "air"]);
+    applyLook({}, {});
+    expect([dataset.fhMode, dataset.fhStyle]).toEqual(["light", styleOf({})]);
+  });
+});
+
+describe("DESIGN.md", () => {
+  it.each(STYLE_NAMES)("lists the values of %s as the code has them", (name) => {
+    const { shared, light, dark } = STYLES[name];
+    const row = (cells: string[]): string => `| ${cells.join(" | ")} |`;
+    const rows = [
+      ...Object.entries(shared).map(([key, value]) => row([`\`${key}\``, `\`${value}\``])),
+      ...Object.entries(light).map(([key, value]) =>
+        row([`\`${key}\``, `\`${value}\``, `\`${(dark as Record<string, string>)[key]}\``]),
+      ),
+    ];
+    const start = design.indexOf(`### Values of \`${name}\``);
+    const section = design.slice(start, design.indexOf("\n### ", start + 1));
+    expect(rows.filter((line) => !section.replace(/ {2,}/g, " ").includes(line))).toEqual([]);
+  });
+
+  it("names the accent colour", () => {
+    for (const value of tokensCss().match(/--fh-accent-(base|bright): #\w+/g)!)
+      expect(design).toContain(value.split(": ")[1]);
   });
 });

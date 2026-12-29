@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
-import { find, findAll, mount, recordCalls, textOf, type ServiceCall } from "../../../test/mount";
+import {
+  find,
+  findAll,
+  mount,
+  recordCalls,
+  textOf,
+  withState,
+  type ServiceCall,
+} from "../../../test/mount";
+import type { FullHouseDial } from "../../components/dial";
 import { CLIMATE, COVER, FAN, MEDIA, VACUUM } from "../../core/features";
 import type { HomeAssistant } from "../../core/types";
 import type { DeviceControls } from "./base-controls";
@@ -47,11 +56,12 @@ describe("all controls", () => {
     ["fh-cover-controls", "cover.a"],
     ["fh-media-controls", "media_player.a"],
     ["fh-vacuum-controls", "vacuum.a"],
-    ["fh-switch-controls", "switch.a"],
+    ["fh-fan-controls", "fan.a"],
     ["fh-lock-controls", "lock.a"],
   ])("%s shows nothing for a device that is not available", async (tag, id) => {
     const { element } = await controls(tag, { id, state: "unavailable" });
     expect(findAll(element, ".panel")).toHaveLength(0);
+    expect(element.hidden).toBe(true);
   });
 });
 
@@ -70,16 +80,19 @@ describe("fh-climate-controls", () => {
 
   it("changes target and mode of a simple thermostat", async () => {
     const { element, calls } = await controls("fh-climate-controls", thermostat({}));
-    expect(textOf(find(element, ".caption"))).toBe("Target temperatureNow 20.4°");
+    const dial = find<FullHouseDial>(element, "fh-dial");
+    expect([dial.label, dial.note, dial.step]).toEqual(["Target temperature", "Now 20.4°", 0.5]);
     press(element, "Target temperature: Warmer");
     press(element, "Target temperature: Warmer");
     press(element, "off");
     await element.updateComplete;
-    expect(textOf(find(element, ".target"))).toBe("22°");
+    expect(textOf(find(dial, "output"))).toBe("22°");
+    dial.dispatchEvent(new CustomEvent("fh-change", { detail: { value: 19 } }));
     expect(sent(calls)).toEqual([
       ["set_temperature", { temperature: 21.5 }],
       ["set_temperature", { temperature: 22 }],
       ["set_hvac_mode", { hvac_mode: "off" }],
+      ["set_temperature", { temperature: 19 }],
     ]);
     expect(findAll(element, "select")).toHaveLength(0);
   });
@@ -131,7 +144,7 @@ describe("fh-climate-controls", () => {
 
   it("shows only the current temperature while it is off", async () => {
     const { element } = await controls("fh-climate-controls", thermostat({}, "off"));
-    expect(findAll(element, ".target")).toHaveLength(0);
+    expect(findAll(element, ".target, fh-dial")).toHaveLength(0);
     expect(textOf(find(element, ".caption"))).toBe("Now 20.4°");
   });
 });
@@ -212,11 +225,22 @@ describe("fh-media-controls", () => {
     ]);
   });
 
-  it("offers only switching on while it is off", async () => {
-    const { element, calls } = await controls("fh-media-controls", player({}, "off"));
-    expect(labels(element)).toEqual(["Turn on"]);
-    find(element, "button").click();
-    expect(sent(calls)).toEqual([["turn_on", {}]]);
+  it("has nothing to offer while it is off", async () => {
+    const { element } = await controls("fh-media-controls", player({}, "off"));
+    expect(element.hidden).toBe(true);
+  });
+
+  it("gives the next picture a chance after one that is broken", async () => {
+    const { element, hass } = await controls(
+      "fh-media-controls",
+      player({ media_title: "Song", entity_picture: "/broken.png" }),
+    );
+    find(element, "img").dispatchEvent(new Event("error"));
+    await element.updateComplete;
+    expect(findAll(element, "img")).toHaveLength(0);
+    element.hass = withState(hass, "media_player.a", "playing", { entity_picture: "/next.png" });
+    await element.updateComplete;
+    expect(find(element, "img").getAttribute("src")).toBe("/next.png");
   });
 
   it("falls back to volume steps", async () => {
@@ -271,39 +295,19 @@ describe("fh-vacuum-controls", () => {
   });
 });
 
-describe("fh-switch-controls", () => {
-  it("switches, and sets the speed of a fan", async () => {
-    const { element, calls } = await controls("fh-switch-controls", {
+describe("fh-fan-controls", () => {
+  it("sets the speed", async () => {
+    const { element, calls } = await controls("fh-fan-controls", {
       id: "fan.a",
       state: "on",
       attributes: { supported_features: FAN.SPEED | FAN.TURN_OFF, percentage: 33.33 },
     });
-    find(element, "button").click();
     slide(element, "Fan speed", 66);
-    expect(calls).toEqual([
-      { domain: "fan", service: "turn_off", data: { entity_id: "fan.a" } },
-      { domain: "fan", service: "set_percentage", data: { entity_id: "fan.a", percentage: 66 } },
-    ]);
-  });
-});
-
-describe("fh-switch-controls with a fan", () => {
-  it.each([
-    ["on", FAN.TURN_OFF, 1],
-    ["on", FAN.TURN_ON, 0],
-    ["off", FAN.TURN_ON, 1],
-    ["off", FAN.TURN_OFF, 0],
-  ])("switches a fan that is %s only if it can", async (state, features, count) => {
-    const { element } = await controls("fh-switch-controls", {
-      id: "fan.a",
-      state,
-      attributes: { supported_features: features },
-    });
-    expect(findAll(element, "button")).toHaveLength(count);
+    expect(sent(calls)).toEqual([["set_percentage", { percentage: 66 }]]);
   });
 
   it("offers the presets", async () => {
-    const { element, calls } = await controls("fh-switch-controls", {
+    const { element, calls } = await controls("fh-fan-controls", {
       id: "fan.a",
       state: "on",
       attributes: { supported_features: FAN.PRESET, preset_modes: ["auto", "sleep"] },

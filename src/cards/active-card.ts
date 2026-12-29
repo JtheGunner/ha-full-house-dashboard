@@ -1,22 +1,19 @@
 import { css, html, nothing, type TemplateResult } from "lit";
-import { repeat } from "lit/directives/repeat.js";
 import { t } from "../core/i18n";
 import { isActive, isUnavailable } from "../core/state";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { deviceList, deviceListStyles } from "./device-list";
 
 /** Everything but lights that is running right now, across all rooms. */
 export class ActiveCard extends FullHouseCard<FullHouseCardConfig> {
   static override styles = [
     cardStyles,
+    deviceListStyles,
     css`
-      .list {
-        display: grid;
-        gap: 8px;
-      }
       .empty {
-        padding: 18px 16px;
-        font-size: 13px;
+        padding: 18px;
+        font-size: 14px;
         color: var(--fh-text-soft);
       }
     `,
@@ -38,16 +35,6 @@ export class ActiveCard extends FullHouseCard<FullHouseCardConfig> {
     );
     if (active.length === 0)
       return html`<div class="surface empty">${t(hass, "nothing_active")}</div>`;
-    return html`<div class="list">
-      ${repeat(
-        active,
-        (entity) => entity,
-        (entity) =>
-          html`<fh-entity-card
-            .hass=${hass}
-            .config=${{ type: "", entity, full_name: true, dashboard: this.dashboard }}
-          ></fh-entity-card>`,
-      )}
-    </div>`;
+    return deviceList(hass, this.dashboard, active, true);
   }
 }

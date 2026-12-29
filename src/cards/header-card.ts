@@ -1,7 +1,8 @@
 import { css, html, nothing, type TemplateResult } from "lit";
-import { lowBatteries } from "../core/home-model";
+import { lowBatteries, type Home, type Room } from "../core/home-model";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
 import { formatDegrees, isActive, temperatureOf } from "../core/state";
+import { adaptFrame } from "../core/page";
 import type { HomeAssistant } from "../core/types";
 import type { PopupTarget } from "../popup/controller";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
@@ -19,10 +20,13 @@ export function greetingKey(hour: number): LocaleKey {
 
 interface Chip {
   icon: string;
-  color: string;
+  isWarning?: boolean;
   text: string;
   target?: PopupTarget;
 }
+
+const activeOf = (hass: HomeAssistant, pick: (room: Room) => string[], home: Home): string[] =>
+  home.rooms.flatMap(pick).filter((id) => isActive(hass.states[id]));
 
 /** The title of a view with chips that appear only when they have something to say. */
 export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
@@ -34,51 +38,76 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       }
       h1 {
         margin: 0;
-        font-size: 24px;
-        line-height: 1.25;
-        font-weight: 700;
+        font-size: 30px;
+        line-height: 1.15;
+        font-weight: var(--fh-weight-title);
+        letter-spacing: -0.025em;
+        text-wrap: balance;
       }
-      .label {
-        font-size: 14px;
+      .date {
+        margin-top: 6px;
       }
       .chips {
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
-        margin-top: 14px;
+        margin-top: 16px;
       }
       .chip {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
-        min-height: 38px;
+        gap: 7px;
+        min-height: 40px;
         padding: 0 14px;
-        border-radius: var(--fh-radius-chip);
-        font-size: 13px;
-        font-weight: 600;
+        border-radius: 99px;
+        font-size: 14px;
+        font-weight: 500;
         --mdc-icon-size: 18px;
       }
       .chip ha-icon {
-        color: rgb(var(--color));
+        color: var(--fh-accent-text);
       }
-      @media (hover: hover) {
-        button.chip:hover {
-          background: color-mix(in srgb, rgb(var(--fh-ink)) 8%, var(--fh-surface));
-        }
+      .chip.warning ha-icon {
+        color: color-mix(in srgb, rgb(var(--fh-red)), #fff var(--fh-tint-white));
+      }
+      .summary {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-top: 18px;
+        padding: 14px 0;
+      }
+      .figure {
+        padding: 4px 8px 4px 18px;
+      }
+      .figure + .figure {
+        border-inline-start: 1px solid var(--fh-line);
+      }
+      .figure b {
+        display: block;
+        font-size: 28px;
+        line-height: 1.15;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+      }
+      button.figure:disabled {
+        cursor: default;
       }
     `,
   ];
 
+  private restoreFrame: () => void = () => undefined;
   private timer: ReturnType<typeof setInterval> | undefined;
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.restoreFrame = adaptFrame(this);
     this.timer = setInterval(() => this.requestUpdate(), 60_000);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     clearInterval(this.timer);
+    this.restoreFrame();
   }
 
   protected override watched(hass: HomeAssistant): string[] {
@@ -109,39 +138,72 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     }).format(now);
     const chips = room ? this.roomChips(hass) : this.homeChips(hass);
     return html`<h1>${title}</h1>
-      ${room ? nothing : html`<div class="label">${date}</div>`}
+      ${room ? nothing : html`<div class="label date">${date}</div>`}
+      ${room || this.look !== "air" ? nothing : this.summary(hass)}
       <div class="chips">${chips.map((chip) => this.chip(chip))}</div>`;
   }
 
   private chip(chip: Chip): TemplateResult {
     const content = html`<ha-icon .icon=${chip.icon}></ha-icon>${chip.text}`;
     const { target } = chip;
+    const className = `chip surface ${chip.isWarning ? "warning" : ""}`;
     return target
-      ? html`<button
-          class="chip surface"
-          style="--color:${chip.color}"
-          @click=${() => this.popup(target)}
-        >
-          ${content}
-        </button>`
-      : html`<span class="chip surface" style="--color:${chip.color}">${content}</span>`;
+      ? html`<button class=${className} @click=${() => this.popup(target)}>${content}</button>`
+      : html`<span class=${className}>${content}</span>`;
+  }
+
+  private lit(hass: HomeAssistant): string[] {
+    return activeOf(hass, (room) => room.lights, this.home(hass));
+  }
+
+  private opened(hass: HomeAssistant): string[] {
+    return activeOf(hass, (room) => room.openings, this.home(hass));
+  }
+
+  /** The home in three figures; the style `air` shows them instead of the chips for them. */
+  private summary(hass: HomeAssistant): TemplateResult {
+    const temperatures = this.home(hass)
+      .rooms.map((room) => temperatureOf(hass, room.temperature))
+      .filter((value) => value !== undefined);
+    const mean = temperatures.reduce((sum, value) => sum + value, 0) / temperatures.length;
+    const figure = (
+      key: LocaleKey,
+      icon: string,
+      entities: string[],
+      isLights = false,
+    ): TemplateResult =>
+      html`<button
+        class="figure"
+        ?disabled=${entities.length === 0}
+        @click=${() => this.popup({ title: t(hass, key), icon, entities, allOff: isLights })}
+      >
+        <b>${entities.length}</b><span class="label">${t(hass, key)}</span>
+      </button>`;
+    const lights = this.lit(hass);
+    return html`<div class="summary surface">
+      <div class="figure">
+        <b>${temperatures.length === 0 ? "–" : formatDegrees(hass, mean)}</b>
+        <span class="label">${t(hass, "indoors")}</span>
+      </div>
+      ${figure(lights.length === 1 ? "light_on" : "lights_on", "mdi:lightbulb-group-outline", lights, true)}
+      ${figure("open_now", "mdi:window-open-variant", this.opened(hass))}
+    </div>`;
   }
 
   private homeChips(hass: HomeAssistant): Chip[] {
     const home = this.home(hass);
-    const active = (ids: string[]) => ids.filter((id) => isActive(hass.states[id]));
-    const lights = active(home.rooms.flatMap((room) => room.lights));
-    const openings = active(home.rooms.flatMap((room) => room.openings));
-    const problems = active(home.problems);
+    const lights = this.lit(hass);
+    const openings = this.opened(hass);
+    const problems = home.problems.filter((id) => isActive(hass.states[id]));
     const batteries = lowBatteries(hass, home);
     const chips: Chip[] = [];
-    const list = (key: LocaleKey, icon: string, color: string, entities: string[]): void => {
+    const list = (key: LocaleKey, icon: string, entities: string[], isWarning = false): void => {
       if (entities.length === 0) return;
       const label = key === "lights_on" && entities.length === 1 ? "light_on" : key;
       const title = t(hass, label);
       chips.push({
         icon,
-        color: `var(--fh-${color})`,
+        isWarning,
         text: `${entities.length} ${title}`,
         target: { title, icon, entities, allOff: key === "lights_on" },
       });
@@ -151,16 +213,17 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     if (weather && typeof outside === "number")
       chips.push({
         icon: WEATHER_ICONS[weather.state] ?? "mdi:weather-partly-cloudy",
-        color: "var(--fh-blue)",
         text: `${formatDegrees(hass, outside)} ${hass.formatEntityState?.(weather) ?? ""}`.trim(),
         target: { entityId: weather.entity_id },
       });
-    list("problem", "mdi:alert", "red", problems);
-    list("lights_on", "mdi:lightbulb-group", "yellow", lights);
-    list("open_now", "mdi:window-open-variant", "yellow", openings);
-    list("battery_low", "mdi:battery-alert-variant-outline", "red", batteries);
+    list("problem", "mdi:alert-outline", problems, true);
+    if (this.look !== "air") {
+      list("lights_on", "mdi:lightbulb-group-outline", lights);
+      list("open_now", "mdi:window-open-variant", openings);
+    }
+    list("battery_low", "mdi:battery-alert-variant-outline", batteries, true);
     if (problems.length + openings.length + batteries.length === 0)
-      chips.push({ icon: "mdi:check-circle", color: "var(--fh-green)", text: t(hass, "all_good") });
+      chips.push({ icon: "mdi:check-circle-outline", text: t(hass, "all_good") });
     return chips;
   }
 
@@ -172,15 +235,13 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     if (temperature !== undefined && room.temperature)
       chips.push({
         icon: "mdi:thermometer",
-        color: "var(--fh-red)",
         text: formatDegrees(hass, temperature),
         target: { entityId: room.temperature },
       });
     const humidity = temperatureOf(hass, room.humidity);
     if (humidity !== undefined && room.humidity)
       chips.push({
-        icon: "mdi:water-percent",
-        color: "var(--fh-blue)",
+        icon: "mdi:water-outline",
         text: `${Math.round(humidity)} %`,
         target: { entityId: room.humidity },
       });
@@ -188,7 +249,6 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     if (occupied)
       chips.push({
         icon: "mdi:motion-sensor",
-        color: "var(--fh-green)",
         text: t(hass, "presence_on"),
         target: { entityId: occupied },
       });

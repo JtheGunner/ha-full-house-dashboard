@@ -4,6 +4,7 @@ import { find, findAll, mount, recordCalls, textOf, withState } from "../../test
 import type { FullHouseConfig, PopupsConfig } from "../core/config";
 import type { HomeAssistant, LovelaceCard, LovelaceCardConfig } from "../core/types";
 import { openPopup, updatePopup, type PopupTarget } from "./controller";
+import type { FullHouseSwitch } from "../components/switch";
 import type { EntityCard } from "../cards/entity-card";
 import type { EmbeddedCard } from "./embedded-card";
 import type { LightControls } from "./controls/light-controls";
@@ -64,6 +65,27 @@ describe("fh-popup", () => {
     expect(findAll(popup, "fh-light-controls")).toHaveLength(1);
     expect(headings(popup)).toEqual(["Single lights", "History"]);
     expect(embedded(popup)).toEqual(["history-graph"]);
+  });
+
+  it("switches the device in its header, but not what cannot be switched", async () => {
+    const hass = home();
+    const calls = recordCalls(hass);
+    const popup = await open(hass, { entityId: "light.group" });
+    const toggle = find<FullHouseSwitch>(popup, "header fh-switch");
+    await toggle.updateComplete;
+    find(toggle, "button").click();
+    expect(calls).toEqual([
+      { domain: "light", service: "turn_off", data: { entity_id: "light.group" } },
+    ]);
+    await open(hass, { entityId: "sensor.tv_power" });
+    expect(findAll(popup, "header fh-switch")).toHaveLength(0);
+  });
+
+  it("names the room beside the state instead of in the title", async () => {
+    const hass = withState(home(), "light.one", "on", { friendly_name: "Living room lamp" });
+    const popup = await open(hass, { entityId: "light.one" });
+    expect(textOf(find(popup, "h2"))).toBe("Lamp");
+    expect(textOf(find(popup, "header .label"))).toBe("Living room · on");
   });
 
   it("shows other kinds with their own controls and the rest of the device", async () => {
@@ -177,7 +199,7 @@ describe("fh-popup", () => {
     openPopup(home(), { type: "" }, { entityId: "light.group" });
     const popup = root.shadowRoot!.querySelector<FullHousePopup>("fh-popup")!;
     await popup.updateComplete;
-    button(popup, "Home Assistant details").click();
+    find(popup, ".details").click();
     await vi.waitFor(() => expect(details).toHaveBeenCalledWith({ entityId: "light.group" }));
     expect(popup.isConnected).toBe(false);
   });
@@ -185,10 +207,10 @@ describe("fh-popup", () => {
   it("follows the states while it is open", async () => {
     const hass = home();
     const popup = await open(hass, { entityId: "light.group" });
-    expect(textOf(find(popup, "header .label"))).toBe("50 %");
+    expect(textOf(find(popup, "header .label"))).toBe("Living room · 50 %");
     updatePopup(withState(hass, "light.group", "off"));
     await popup.updateComplete;
-    expect(textOf(find(popup, "header .label"))).toBe("off");
+    expect(textOf(find(popup, "header .label"))).toBe("Living room · off");
   });
 });
 
@@ -388,13 +410,13 @@ describe("fh-light-controls", () => {
         new CustomEvent("fh-change", { detail: { value: [40, 4000, 240][index] } }),
       ),
     );
-    find(element, ".power").click();
+    find(element, '.color[aria-label="Blue"]').click();
     const entity_id = "light.group";
     expect(calls.map(({ service, data }) => [service, data])).toEqual([
       ["turn_on", { entity_id, brightness_pct: 40 }],
       ["turn_on", { entity_id, color_temp_kelvin: 4000 }],
       ["turn_on", { entity_id, hs_color: [240, 100] }],
-      ["turn_off", { entity_id }],
+      ["turn_on", { entity_id, hs_color: [225, 85] }],
     ]);
   });
 });

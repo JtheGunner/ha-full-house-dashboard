@@ -22,7 +22,9 @@ const home = (language?: string) =>
 
 const headings = (view: GeneratedView | undefined): unknown[] =>
   view!.sections.flatMap((section) =>
-    section.cards.filter((card) => card.type === "heading").map((card) => card.heading),
+    section.cards
+      .filter((card) => card.type === "custom:fh-heading-card")
+      .map((card) => card.heading),
   );
 
 describe("generateDashboard", () => {
@@ -40,7 +42,28 @@ describe("generateDashboard", () => {
     const tiles = generateDashboard(CONFIG, home())
       .views[0]!.sections[0]!.cards.filter((card) => card.type === "custom:fh-room-card")
       .map((card) => card.room);
-    expect(tiles).toEqual(["bath", "living"]);
+    expect(tiles).toEqual(["living", "bath"]);
+  });
+
+  it("begins with the main room in the style focus only", () => {
+    const tiles = (config: object): unknown[] =>
+      generateDashboard({ ...CONFIG, ...config }, home())
+        .views[0]!.sections[0]!.cards.filter((card) => card.type === "custom:fh-room-card")
+        .map((card) => [card.room, card.wide]);
+    const busiestFirst = [
+      ["living", true],
+      ["bath", false],
+    ];
+    expect(tiles({})).toEqual(busiestFirst);
+    expect(tiles({ room_order: ["bath"] })).toEqual([
+      ["bath", true],
+      ["living", false],
+    ]);
+    expect(tiles({ style: "air" })).toEqual([
+      ["bath", false],
+      ["living", false],
+    ]);
+    expect(generateDashboard(CONFIG, fixtureHass({}, [])).views).toHaveLength(1);
   });
 
   it("puts what is active beside the rooms, without tabs on a phone", () => {
@@ -50,7 +73,7 @@ describe("generateDashboard", () => {
         {
           type: "grid",
           cards: [
-            { type: "heading", heading: "Active now", heading_style: "title" },
+            { type: "custom:fh-heading-card", dashboard: CONFIG, heading: "Active now" },
             { type: "custom:fh-active-card", dashboard: CONFIG },
           ],
         },
@@ -114,8 +137,13 @@ describe("generateDashboard", () => {
       ),
     );
     for (const type of types)
-      if (type !== "heading")
-        expect(customElements.get(type.replace("custom:", "")), type).toBeDefined();
+      expect(customElements.get(type.replace("custom:", "")), type).toBeDefined();
+  });
+
+  it("refuses a style that does not exist", () => {
+    expect(() => generateDashboard({ ...CONFIG, style: "glass" as never }, home())).toThrow(
+      /style must be focus or air/,
+    );
   });
 
   it("refuses a broken configuration with a readable message", () => {

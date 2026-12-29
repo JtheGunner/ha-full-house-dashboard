@@ -51,6 +51,19 @@ describe("savePopups", () => {
     expect(sent[1]!.url_path).toBeNull();
   });
 
+  it("gives up when Home Assistant never answers", async () => {
+    vi.useFakeTimers();
+    const hass = fixtureHass({}, []);
+    hass.callWS = () => new Promise(() => undefined);
+    const failure = expect(save(hass, () => undefined)).rejects.toMatchObject({
+      reason: "other",
+      message: expect.stringMatching(/does not answer/),
+    });
+    await vi.advanceTimersByTimeAsync(15_000);
+    await failure;
+    vi.useRealTimers();
+  });
+
   it("never overwrites a dashboard of another kind", async () => {
     const { hass, sent } = connected(() => ({ views: [] }));
     await expect(save(hass, () => undefined)).rejects.toMatchObject({

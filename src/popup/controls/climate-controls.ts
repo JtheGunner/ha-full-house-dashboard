@@ -1,5 +1,5 @@
 import { css, html, nothing, type TemplateResult } from "lit";
-import { CLIMATE, stepTemperature, supports } from "../../core/features";
+import { CLIMATE, stepTemperature, supports, temperatureStep } from "../../core/features";
 import { t } from "../../core/i18n";
 import { PendingValues } from "../../core/pending";
 import { formatDegrees } from "../../core/state";
@@ -28,6 +28,19 @@ export class ClimateControls extends DeviceControls {
         place-items: center;
         font-size: 24px;
         font-weight: 600;
+      }
+      .dial-row {
+        display: grid;
+        grid-template-columns: 52px minmax(0, 1fr) 52px;
+        align-items: center;
+        gap: 8px;
+      }
+      .dial-row button {
+        height: 52px;
+      }
+      .buttons.with-text {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
       }
     `,
   ];
@@ -81,6 +94,24 @@ export class ClimateControls extends DeviceControls {
       html`<button aria-label="${caption}: ${label}" @click=${change(direction)}>
         <ha-icon .icon=${icon}></ha-icon>
       </button>`;
+    if (key === "temperature")
+      return html`<div class="dial-row">
+        ${step("mdi:minus", t(hass, "decrease"), -1)}
+        <fh-dial
+          .value=${this.pending.value(key, reported)}
+          .min=${Number(state.attributes.min_temp ?? 7)}
+          .max=${Number(state.attributes.max_temp ?? 35)}
+          .step=${temperatureStep(state)}
+          .label=${caption}
+          .note=${note}
+          .format=${(value: number) => formatDegrees(hass, value)}
+          @fh-change=${(event: CustomEvent<{ value: number }>) => {
+            this.pending.choose(key, event.detail.value);
+            this.sendTarget(state, key);
+          }}
+        ></fh-dial>
+        ${step("mdi:plus", t(hass, "increase"), 1)}
+      </div>`;
     return this.row(
       caption,
       note,
@@ -119,6 +150,7 @@ export class ClimateControls extends DeviceControls {
         on: mode === state.state,
         action: () => this.call("set_hvac_mode", { hvac_mode: mode }),
       })),
+      true,
     );
   }
 

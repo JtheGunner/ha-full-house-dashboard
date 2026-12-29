@@ -1,4 +1,5 @@
 import { t, type LocaleKey } from "./i18n";
+import { STYLE_NAMES, type StyleName } from "./tokens";
 import type { HomeAssistant, LovelaceCardConfig } from "./types";
 
 export const BUILT_IN_SECTIONS = ["controls", "members", "history", "device"] as const;
@@ -45,6 +46,8 @@ export interface RoomConfig {
 export interface FullHouseConfig {
   type: string;
   title?: string;
+  /** How the dashboard looks, see DESIGN.md. */
+  style?: StyleName;
   room_order?: string[];
   rooms?: Record<string, RoomConfig>;
   /** Entity ids that are left out everywhere. */
@@ -118,6 +121,8 @@ export function validateConfig(
   const fail: Fail = (path, key) => {
     throw new Error(`Full House Dashboard: ${path} ${t(hass, key)}`);
   };
+  if (config.style !== undefined && !STYLE_NAMES.includes(config.style))
+    fail("style", "config_style");
   for (const key of ["hide", "room_order"] as const) {
     if (config[key] !== undefined && !Array.isArray(config[key])) fail(key, "config_list");
   }

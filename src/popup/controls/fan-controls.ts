@@ -1,26 +1,16 @@
 import { html, nothing } from "lit";
-import { canSwitch, FAN, supports } from "../../core/features";
+import { FAN, supports } from "../../core/features";
 import { t } from "../../core/i18n";
-import { domainOf } from "../../core/state";
 import type { HassEntityState, HomeAssistant } from "../../core/types";
 import { DeviceControls } from "./base-controls";
 
-/** On and off, and for a fan its speed and presets. */
-export class SwitchControls extends DeviceControls {
+/** Speed and presets of a fan; the switch itself is in the header of the popup. */
+export class FanControls extends DeviceControls {
   protected override controls(hass: HomeAssistant, state: HassEntityState): unknown[] {
     const isOn = state.state === "on";
-    const isFan = domainOf(this.entity) === "fan";
     const speed = Number(state.attributes.percentage ?? 0);
     return [
-      canSwitch(state)
-        ? html`<button
-            class=${isOn ? "on" : ""}
-            @click=${() => this.call(isOn ? "turn_off" : "turn_on")}
-          >
-            ${t(hass, isOn ? "turn_off" : "turn_on")}
-          </button>`
-        : nothing,
-      isFan && supports(state, FAN.SPEED)
+      supports(state, FAN.SPEED)
         ? this.row(
             t(hass, "fan_speed"),
             isOn ? `${Math.round(speed)} %` : "–",
@@ -33,7 +23,7 @@ export class SwitchControls extends DeviceControls {
             ></fh-slider>`,
           )
         : nothing,
-      isFan && supports(state, FAN.PRESET)
+      supports(state, FAN.PRESET)
         ? this.choice(
             t(hass, "preset"),
             state.attributes.preset_modes,

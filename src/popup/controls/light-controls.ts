@@ -1,13 +1,40 @@
-import { html, nothing } from "lit";
-import { t } from "../../core/i18n";
+import { css, html, nothing } from "lit";
+import { t, type LocaleKey } from "../../core/i18n";
 import { brightnessPercent, canDim } from "../../core/state";
 import type { HassEntityState, HomeAssistant } from "../../core/types";
-import { DeviceControls } from "./base-controls";
+import { controlStyles, DeviceControls } from "./base-controls";
 
 const COLOR_MODES = ["hs", "xy", "rgb", "rgbw", "rgbww"];
 
+const COLORS: { key: LocaleKey; shown: string; hs: [number, number] }[] = [
+  { key: "color_orange", shown: "#ff8a3d", hs: [25, 90] },
+  { key: "color_red", shown: "#f25f5c", hs: [358, 90] },
+  { key: "color_purple", shown: "#c65bd6", hs: [290, 80] },
+  { key: "color_blue", shown: "#5b7cf0", hs: [225, 85] },
+  { key: "color_turquoise", shown: "#35b6b0", hs: [176, 80] },
+  { key: "color_green", shown: "#6cc04a", hs: [105, 80] },
+];
+
 /** Brightness, colour temperature and colour of a light, as far as it supports them. */
 export class LightControls extends DeviceControls {
+  static override styles = [
+    controlStyles,
+    css`
+      .colors {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .color {
+        flex: none;
+        width: 44px;
+        min-height: 44px;
+        border-radius: var(--fh-radius-small);
+      }
+    `,
+  ];
+
   protected override controls(hass: HomeAssistant, state: HassEntityState): unknown[] {
     const on = state.state === "on";
     const { attributes } = state;
@@ -22,12 +49,6 @@ export class LightControls extends DeviceControls {
     const hue = Array.isArray(hs) ? Number(hs[0]) : 0;
     const usesColor = COLOR_MODES.includes(String(attributes.color_mode));
     return [
-      html`<button
-        class="power ${on ? "on" : ""}"
-        @click=${() => this.call(on ? "turn_off" : "turn_on")}
-      >
-        ${t(hass, on ? "turn_off" : "turn_on")}
-      </button>`,
       canDim(state)
         ? this.row(
             t(hass, "brightness"),
@@ -61,13 +82,25 @@ export class LightControls extends DeviceControls {
             t(hass, "color"),
             on && usesColor ? `${Math.round(hue)}°` : "–",
             html`<fh-slider
-              kind="hue"
-              label=${t(hass, "color")}
-              value-text="${Math.round(hue)}°"
-              .max=${360}
-              .value=${hue}
-              @fh-change=${this.change((value) => ({ hs_color: [value, 100] }))}
-            ></fh-slider>`,
+                kind="hue"
+                label=${t(hass, "color")}
+                value-text="${Math.round(hue)}°"
+                .max=${360}
+                .value=${hue}
+                @fh-change=${this.change((value) => ({ hs_color: [value, 100] }))}
+              ></fh-slider>
+              <div class="colors">
+                ${COLORS.map(
+                  ({ key, shown, hs }) =>
+                    html`<button
+                      class="color"
+                      aria-label=${t(hass, key)}
+                      title=${t(hass, key)}
+                      style="background:${shown}"
+                      @click=${() => this.call("turn_on", { hs_color: hs })}
+                    ></button>`,
+                )}
+              </div>`,
           )
         : nothing,
     ];

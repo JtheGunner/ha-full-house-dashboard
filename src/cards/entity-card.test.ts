@@ -3,6 +3,7 @@ import { fixtureHass } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import { COVER, FAN, MEDIA } from "../core/features";
 import type { HomeAssistant } from "../core/types";
+import type { FullHouseSwitch } from "../components/switch";
 import type { EntityCard } from "./entity-card";
 
 const hass = (): HomeAssistant =>
@@ -63,15 +64,43 @@ describe("fh-entity-card", () => {
     );
   });
 
-  it("toggles with the icon", async () => {
+  it("switches with the switch, which moves at once", async () => {
     const home = hass();
     const calls = recordCalls(home);
-    const button = find(await card(home, "light.lamp"), "button.circle");
-    expect(button.getAttribute("aria-pressed")).toBe("true");
+    const toggle = find<FullHouseSwitch>(await card(home, "light.lamp"), "fh-switch");
+    await toggle.updateComplete;
+    const button = find(toggle, "button");
+    expect(button.getAttribute("aria-label")).toBe("Lamp");
+    expect(button.getAttribute("aria-checked")).toBe("true");
     button.click();
+    await toggle.updateComplete;
+    expect(button.getAttribute("aria-checked")).toBe("false");
     expect(calls).toEqual([
-      { domain: "homeassistant", service: "turn_off", data: { entity_id: "light.lamp" } },
+      { domain: "light", service: "turn_off", data: { entity_id: "light.lamp" } },
     ]);
+  });
+
+  it("marks what is on, and follows the style of the dashboard", async () => {
+    const on = await card(hass(), "light.lamp");
+    expect(find(on, ".surface").classList.contains("on")).toBe(true);
+    expect(on.getAttribute("look")).toBe("focus");
+    const dashboard = { type: "", style: "air" as const };
+    const off = await card(withState(hass(), "light.lamp", "off"), "light.lamp", { dashboard });
+    expect(find(off, ".surface").classList.contains("on")).toBe(false);
+    expect(off.getAttribute("look")).toBe("air");
+    expect(document.documentElement.dataset.fhStyle).toBe("air");
+  });
+
+  it("changes the volume of what is playing", async () => {
+    const player = { supported_features: MEDIA.VOLUME, volume_level: 0.35 };
+    const home = withState(hass(), "media_player.tv", "playing", player);
+    const calls = recordCalls(home);
+    slide(await card(home, "media_player.tv"), 50);
+    expect(calls.map(({ service, data }) => [service, data?.volume_level])).toEqual([
+      ["volume_set", 0.5],
+    ]);
+    const idle = withState(home, "media_player.tv", "idle");
+    expect(findAll(await card(idle, "media_player.tv"), "fh-slider")).toHaveLength(0);
   });
 
   it("dims a light and moves a cover", async () => {
@@ -90,7 +119,7 @@ describe("fh-entity-card", () => {
     const cover = withState(hass(), "cover.blind", "open", none);
     expect(findAll(await card(cover, "cover.blind"), "fh-slider")).toHaveLength(0);
     const player = withState(hass(), "media_player.tv", "playing", none);
-    expect(findAll(await card(player, "media_player.tv"), ".buttons")).toHaveLength(0);
+    expect(findAll(await card(player, "media_player.tv"), ".control")).toHaveLength(0);
   });
 
   it("has no slider for a light that is off", async () => {
@@ -101,28 +130,30 @@ describe("fh-entity-card", () => {
   it("pauses and plays, each only if the player can", async () => {
     const home = hass();
     const calls = recordCalls(home);
-    find(await card(home, "media_player.tv"), ".buttons button").click();
+    find(await card(home, "media_player.tv"), ".control button").click();
     const paused = withState(home, "media_player.tv", "paused");
-    expect(findAll(await card(paused, "media_player.tv"), ".buttons button")).toHaveLength(0);
+    expect(findAll(await card(paused, "media_player.tv"), ".control button")).toHaveLength(0);
     const player = { supported_features: MEDIA.PLAY };
     const playable = withState(home, "media_player.tv", "paused", player);
-    find(await card(playable, "media_player.tv"), ".buttons button").click();
+    find(await card(playable, "media_player.tv"), ".control button").click();
     expect(calls.map(({ service }) => service)).toEqual(["media_pause", "media_play"]);
   });
 
   it("switches a fan only if it can", async () => {
     const fan = (supported_features: number): HomeAssistant =>
       fixtureHass({}, [{ id: "fan.a", state: "off", attributes: { supported_features } }]);
-    expect(findAll(await card(fan(FAN.TURN_OFF), "fan.a"), "button.circle")).toHaveLength(0);
+    expect(findAll(await card(fan(FAN.TURN_OFF), "fan.a"), "fh-switch")).toHaveLength(0);
     const home = fan(FAN.TURN_ON);
     const calls = recordCalls(home);
-    find(await card(home, "fan.a"), "button.circle").click();
+    find(await card(home, "fan.a"), "fh-switch")
+      .shadowRoot!.querySelector("button")!
+      .click();
     expect(calls[0]?.service).toBe("turn_on");
   });
 
   it("offers no control for a device that is not available", async () => {
     const element = await card(hass(), "switch.gone");
-    expect(findAll(element, "button.circle")).toHaveLength(0);
+    expect(findAll(element, "fh-switch")).toHaveLength(0);
     expect(find(element, ".surface").classList.contains("missing")).toBe(true);
     expect(textOf(find(element, ".label"))).toBe("Not available");
   });
@@ -157,7 +188,7 @@ describe("thermostat buttons", () => {
     calls.map((call) => call.data?.temperature);
   const [LESS, TARGET, MORE] = [0, 1, 2];
   const button = (element: Element, index: number): HTMLElement =>
-    findAll(element, ".buttons button")[index]!;
+    findAll(element, ".control button")[index]!;
 
   it("counts every quick tap, before the thermostat has answered", async () => {
     const home = hass();

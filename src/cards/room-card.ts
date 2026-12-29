@@ -1,25 +1,20 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import type { Room } from "../core/home-model";
-import { languageOf } from "../core/i18n";
+import { languageOf, t } from "../core/i18n";
 import { friendlyName } from "../core/names";
 import { navigate, roomPath } from "../core/navigate";
-import {
-  colorOf,
-  domainOf,
-  formatDegrees,
-  isActive,
-  lookOf,
-  stateText,
-  temperatureOf,
-} from "../core/state";
+import { domainOf, formatDegrees, isActive, lookOf, stateText, temperatureOf } from "../core/state";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 
 export interface RoomCardConfig extends FullHouseCardConfig {
   room: string;
+  /** Twice as wide as the others, with space for more icons. */
+  wide?: boolean;
 }
 
-const MAX_ICONS = 4;
+const MAX_ICONS = 3;
+const MAX_ICONS_WIDE = 5;
 
 /** Everything the small icons can show, by kind. */
 const kindsOf = (room: Room): string[][] => [
@@ -36,83 +31,128 @@ const kindsOf = (room: Room): string[][] => [
  * Within a kind the active ones come first. Lights keep their place: a tap switches them, and the
  * next tap must reach the same light.
  */
-export function tileEntities(hass: HomeAssistant, room: Room): string[] {
+export function tileEntities(hass: HomeAssistant, room: Room, max: number): string[] {
   const rank = (id: string): number => Number(!isActive(hass.states[id]));
   const kinds = kindsOf(room).map((list) =>
     list === room.lights ? list : [...list].sort((a, b) => rank(a) - rank(b)),
   );
   const first = kinds.map((list) => list[0]).filter((id) => id !== undefined);
   const rest = kinds.flatMap((list) => list.slice(1));
-  return [...first, ...rest].slice(0, MAX_ICONS);
+  return [...first, ...rest].slice(0, max);
 }
 
-/** A square tile: tap for the room, small icons to switch or look at what matters most in it. */
+/** What goes on in a room, in a few words. */
+export function roomText(hass: HomeAssistant, room: Room): string {
+  const active = (ids: string[]) => ids.filter((id) => isActive(hass.states[id]));
+  const lights = active(room.lights).length;
+  if (lights > 0) return `${lights} ${t(hass, lights === 1 ? "light_on" : "lights_on")}`;
+  const climates = active(room.climates).map((id) => hass.states[id]!);
+  if (climates.length > 0) {
+    const heats = climates.some(({ state, attributes }) =>
+      ["heating", "preheating"].includes(
+        String(attributes.hvac_action ?? (state === "heat" ? "heating" : "")),
+      ),
+    );
+    return t(hass, heats ? "heating_on" : "climate_on");
+  }
+  return t(hass, active(room.media).length > 0 ? "media_on" : "all_off");
+}
+
+/** A tile: tap for the room, small icons to switch or look at what matters most in it. */
 export class RoomCard extends FullHouseCard<RoomCardConfig> {
   static override styles = [
     cardStyles,
     css`
       .surface {
-        position: relative;
-        aspect-ratio: 1;
-        overflow: hidden;
-        container-type: inline-size;
-      }
-      .open {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        padding: 14px 58px 14px 14px;
-        border-radius: inherit;
         display: flex;
         flex-direction: column;
+        min-height: 158px;
+        padding: 16px;
+        gap: 12px;
+        container-type: inline-size;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-weight: 600;
+      }
+      .open {
+        margin-top: auto;
       }
       .name {
-        font-size: clamp(12px, 9cqw, 16px);
+        font-size: 17px;
         hyphens: auto;
         overflow-wrap: break-word;
       }
-      .label {
-        font-size: clamp(11px, 7.5cqw, 13px);
-      }
-      .big {
-        position: absolute;
-        left: -10%;
-        bottom: -10%;
-        width: 58%;
-        aspect-ratio: 1;
-        border-radius: 50%;
-        display: grid;
-        place-items: center;
-        --mdc-icon-size: 30cqw;
-        color: rgba(var(--color), 0.5);
-        background: rgba(var(--color), 0.12);
-        transition:
-          background 0.2s,
-          color 0.2s;
-      }
-      .big.active {
-        color: rgb(var(--color));
-        background: rgba(var(--color), 0.28);
-      }
       .icons {
-        position: absolute;
-        inset: 0 8px 0 auto;
-        display: grid;
-        grid-template-rows: repeat(4, 1fr);
-        align-items: center;
+        display: flex;
+        gap: 8px;
+        z-index: 1;
         pointer-events: none;
       }
-      .icons .circle {
+      .device {
         pointer-events: auto;
-        width: min(42px, 21cqw);
-        height: min(42px, 21cqw);
-        --mdc-icon-size: min(21px, 11cqw);
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: min(40px, calc((100cqw - 16px) / 3));
+        aspect-ratio: 1;
+        border-radius: var(--fh-radius-small);
+        --mdc-icon-size: 20px;
+        color: var(--fh-text-soft);
+        background: var(--fh-control);
+        transition:
+          background 0.2s,
+          color 0.2s,
+          scale 0.12s;
+      }
+      .device:active {
+        scale: 0.92;
+      }
+      .device.active {
+        color: var(--fh-on-accent);
+        background: var(--fh-accent);
+      }
+      :host([look="focus"]) .surface.on .device.active {
+        color: var(--fh-accent);
+        background: var(--fh-on-accent);
+      }
+      :host([look="focus"]) .top {
+        min-height: 28px;
+      }
+      :host([look="air"]) .surface {
+        min-height: 172px;
+        padding: 18px;
+      }
+      :host([look="air"]) .open {
+        padding-inline-end: 34px;
+      }
+      :host([look="air"]) .icons {
+        position: absolute;
+        right: 14px;
+        top: 14px;
+        flex-direction: column;
+        gap: 6px;
+      }
+      /* On a phone two icons leave the name its space. */
+      @container (width < 200px) {
+        :host([look="air"]) .open {
+          padding-inline-end: 0;
+        }
+        :host([look="air"]) .device:nth-child(n + 3) {
+          display: none;
+        }
+      }
+      :host([look="air"]) .device {
+        width: 40px;
+        --mdc-icon-size: 19px;
       }
     `,
   ];
 
   override getGridOptions(): Record<string, unknown> {
-    return { columns: 6, rows: "auto", min_columns: 3 };
+    return { columns: this.config?.wide ? 12 : 6, rows: "auto", min_columns: 3 };
   }
 
   private room(hass: HomeAssistant): Room | undefined {
@@ -130,21 +170,26 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     const { hass } = this;
     const room = hass && this.room(hass);
     if (!room) return nothing;
-    const active = [...room.lights, ...room.presence].some((id) => isActive(hass.states[id]));
-    const temperature = temperatureOf(hass, room.temperature);
-    return html`<div class="surface" lang=${languageOf(hass)}>
-      <span class="big ${active ? "active" : ""}" style="--color:${room.color}">
-        <ha-icon .icon=${room.icon}></ha-icon>
-      </span>
-      <button class="open" @click=${() => navigate(this, roomPath(room.id))}>
+    const isLit = room.lights.some((id) => isActive(hass.states[id]));
+    const value = temperatureOf(hass, room.temperature);
+    const temperature = value === undefined ? undefined : formatDegrees(hass, value);
+    const isAir = this.look === "air";
+    const text = [isAir ? temperature : undefined, roomText(hass, room)]
+      .filter(Boolean)
+      .join(" · ");
+    const devices = tileEntities(hass, room, this.config?.wide ? MAX_ICONS_WIDE : MAX_ICONS);
+    return html`<div class="surface ${isLit ? "on" : ""}" lang=${languageOf(hass)}>
+      <div class="top">
+        <span class="icon" style="--color:${room.color}">
+          <ha-icon .icon=${room.icon}></ha-icon>
+        </span>
+        ${isAir ? nothing : html`<span class="temperature">${temperature}</span>`}
+      </div>
+      <button class="open cover" @click=${() => navigate(this, roomPath(room.id))}>
         <span class="name">${room.name}</span>
-        ${
-          temperature === undefined
-            ? nothing
-            : html`<span class="label">${formatDegrees(hass, temperature)}</span>`
-        }
+        <span class="label">${text}</span>
       </button>
-      <div class="icons">${tileEntities(hass, room).map((id) => this.icon(hass, id))}</div>
+      <div class="icons">${devices.map((id) => this.icon(hass, id))}</div>
     </div>`;
   }
 
@@ -152,8 +197,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     const state = hass.states[id];
     const isLight = domainOf(id) === "light";
     return html`<button
-      class="circle ${isActive(state) ? "active" : ""}"
-      style="--color:${colorOf(state)}"
+      class="device ${isActive(state) ? "active" : ""}"
       aria-label="${friendlyName(state, id)}: ${stateText(hass, state)}"
       @click=${() =>
         isLight

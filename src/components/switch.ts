@@ -1,0 +1,129 @@
+import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { canSwitch, isSwitchedOn } from "../core/features";
+import { PendingValues } from "../core/pending";
+import { domainOf } from "../core/state";
+import type { HassEntityState, HomeAssistant } from "../core/types";
+
+/** An on/off switch. It moves at once and returns if the device does not follow. */
+export class FullHouseSwitch extends LitElement {
+  static override properties = {
+    checked: { type: Boolean },
+    label: { type: String },
+  };
+
+  static override styles = css`
+    :host {
+      display: block;
+      flex: none;
+    }
+    button {
+      position: relative;
+      display: block;
+      width: 46px;
+      height: 28px;
+      padding: 0;
+      border: 0;
+      border-radius: 14px;
+      background: var(--fh-track);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.2s;
+    }
+    /* A finger needs more room than the switch shows. */
+    button::before {
+      content: "";
+      position: absolute;
+      inset: -8px -4px;
+    }
+    button::after {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 3px;
+      width: 22px;
+      height: 22px;
+      border-radius: 11px;
+      background: #fff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+      transition:
+        translate 0.25s cubic-bezier(0.3, 1.4, 0.6, 1),
+        width 0.15s,
+        background 0.2s;
+    }
+    button:active::after {
+      width: 26px;
+    }
+    button[aria-checked="true"] {
+      background: var(--fh-switch-on);
+    }
+    button[aria-checked="true"]::after {
+      translate: 18px 0;
+      background: var(--fh-switch-knob);
+    }
+    button[aria-checked="true"]:active::after {
+      translate: 14px 0;
+    }
+    button:focus-visible {
+      outline: 2px solid var(--fh-accent-text);
+      outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      button,
+      button::after {
+        transition: none;
+      }
+    }
+  `;
+
+  declare checked: boolean;
+  declare label: string;
+
+  private readonly pending = new PendingValues(this);
+
+  constructor() {
+    super();
+    this.checked = false;
+    this.label = "";
+  }
+
+  private get isOn(): boolean {
+    return this.pending.value("on", Number(this.checked)) === 1;
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has("checked")) this.pending.forget();
+  }
+
+  protected override render(): TemplateResult {
+    return html`<button
+      role="switch"
+      aria-checked=${this.isOn}
+      aria-label=${this.label}
+      @click=${this.toggle}
+    ></button>`;
+  }
+
+  private toggle(): void {
+    const on = !this.isOn;
+    this.pending.choose("on", Number(on));
+    this.dispatchEvent(new CustomEvent("fh-toggle", { detail: { on } }));
+  }
+}
+
+/** The switch of a device, or nothing when it cannot be switched. */
+export function deviceSwitch(
+  hass: HomeAssistant,
+  state: HassEntityState | undefined,
+  label: string,
+): TemplateResult | typeof nothing {
+  if (!state || !canSwitch(state)) return nothing;
+  const { entity_id } = state;
+  return html`<fh-switch
+    .checked=${isSwitchedOn(state)}
+    .label=${label}
+    @fh-toggle=${(event: CustomEvent<{ on: boolean }>) =>
+      void hass.callService(domainOf(entity_id), event.detail.on ? "turn_on" : "turn_off", {
+        entity_id,
+      })}
+  ></fh-switch>`;
+}

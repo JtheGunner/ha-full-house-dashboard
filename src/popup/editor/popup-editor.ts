@@ -87,7 +87,7 @@ export class PopupEditor extends LitElement {
         width: 20px;
         height: 20px;
         margin: 0;
-        accent-color: rgb(var(--fh-blue));
+        accent-color: var(--fh-accent);
       }
       ul {
         margin: 0;
@@ -138,7 +138,7 @@ export class PopupEditor extends LitElement {
         z-index: 1;
         margin: 0 -16px;
         padding: 12px 16px calc(20px + env(safe-area-inset-bottom, 0px));
-        background: var(--fh-background);
+        background: var(--fh-popup);
         display: grid;
         gap: 10px;
       }

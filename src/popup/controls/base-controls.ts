@@ -1,13 +1,13 @@
 import { css, html, LitElement, nothing, type CSSResultGroup, type TemplateResult } from "lit";
-import { colorOf, domainOf, isUnavailable } from "../../core/state";
+import { domainOf, isUnavailable } from "../../core/state";
 import type { HassEntityState, HomeAssistant } from "../../core/types";
 
 export const controlStyles = css`
   .panel {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-    padding: 16px;
+    gap: 18px;
+    padding: 18px;
     border-radius: var(--fh-radius);
     background: var(--fh-surface);
     box-shadow: var(--fh-shadow);
@@ -20,15 +20,19 @@ export const controlStyles = css`
     display: flex;
     justify-content: space-between;
     gap: 12px;
-    font-size: 13px;
+    font-size: 15px;
     font-weight: 600;
   }
   .value {
-    font-weight: 400;
+    font-weight: 500;
     color: var(--fh-text-soft);
   }
   fh-slider {
-    --slider-height: 52px;
+    --slider-size: var(--fh-size-bar);
+    --slider-radius: var(--fh-radius-bar);
+  }
+  fh-slider:is([kind="temperature"], [kind="hue"]) {
+    --slider-size: var(--fh-size-scale);
   }
   .buttons {
     display: flex;
@@ -47,9 +51,13 @@ export const controlStyles = css`
     border: 0;
     border-radius: var(--fh-radius-control);
     color: var(--fh-text);
-    background: rgba(var(--fh-ink), 0.06);
+    background: var(--fh-control);
     cursor: pointer;
     --mdc-icon-size: 22px;
+    transition:
+      background 0.2s,
+      color 0.2s,
+      scale 0.12s;
   }
   select {
     width: 100%;
@@ -57,13 +65,24 @@ export const controlStyles = css`
   }
   option {
     color: var(--fh-text);
-    background: var(--fh-surface);
+    background: var(--fh-surface-solid);
+  }
+  button:not(:disabled):active {
+    scale: 0.96;
   }
   button.on {
-    background: rgba(var(--color), 0.2);
+    color: var(--fh-on-accent);
+    background: var(--fh-accent);
+    box-shadow: var(--fh-shadow-accent);
   }
-  button.on ha-icon {
-    color: rgb(var(--color));
+  .with-text button {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    padding: 8px 6px;
+    font-size: 13px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
   }
   button:disabled {
     opacity: 0.4;
@@ -71,13 +90,18 @@ export const controlStyles = css`
   }
   @media (hover: hover) {
     button:not(.on, :disabled):hover {
-      background: rgba(var(--fh-ink), 0.12);
+      background: color-mix(in srgb, var(--fh-text) 8%, var(--fh-control));
     }
   }
   button:focus-visible,
   select:focus-visible {
-    outline: 2px solid rgb(var(--fh-blue));
+    outline: 2px solid var(--fh-accent-text);
     outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button {
+      transition: none;
+    }
   }
 `;
 
@@ -99,13 +123,18 @@ export abstract class DeviceControls extends LitElement {
 
   protected abstract controls(hass: HomeAssistant, state: HassEntityState): unknown[];
 
-  protected override render(): TemplateResult | typeof nothing {
+  private rows(): unknown[] {
     const { hass } = this;
     const state = hass?.states[this.entity];
-    if (!hass || !state || isUnavailable(state)) return nothing;
-    const rows = this.controls(hass, state).filter((row) => row !== nothing);
-    if (rows.length === 0) return nothing;
-    return html`<div class="panel" style="--color:${colorOf(state)}">${rows}</div>`;
+    if (!hass || !state || isUnavailable(state)) return [];
+    return this.controls(hass, state).filter((row) => row !== nothing);
+  }
+
+  protected override render(): TemplateResult | typeof nothing {
+    const rows = this.rows();
+    // Without controls there must be no gap either.
+    this.toggleAttribute("hidden", rows.length === 0);
+    return rows.length === 0 ? nothing : html`<div class="panel">${rows}</div>`;
   }
 
   protected call(service: string, data: Record<string, unknown> = {}): void {
@@ -122,9 +151,9 @@ export abstract class DeviceControls extends LitElement {
     </div>`;
   }
 
-  protected buttons(buttons: IconButton[]): TemplateResult | typeof nothing {
+  protected buttons(buttons: IconButton[], withText = false): TemplateResult | typeof nothing {
     if (buttons.length === 0) return nothing;
-    return html`<div class="buttons">
+    return html`<div class="buttons ${withText ? "with-text" : ""}">
       ${buttons.map(
         ({ icon, label, action, on, disabled }) =>
           html`<button
@@ -135,7 +164,8 @@ export abstract class DeviceControls extends LitElement {
             ?disabled=${disabled ?? false}
             @click=${action}
           >
-            <ha-icon .icon=${icon}></ha-icon>
+            <ha-icon .icon=${icon}></ha-icon
+            >${withText ? html`<span>${label.replaceAll("/", "/\u200b")}</span>` : nothing}
           </button>`,
       )}
     </div>`;

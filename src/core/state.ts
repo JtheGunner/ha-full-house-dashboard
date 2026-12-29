@@ -34,15 +34,15 @@ export function isActive(state: HassEntityState | undefined): boolean {
 }
 
 const DOMAIN_LOOK: Record<string, { icon: string; color: ColorName }> = {
-  light: { icon: "mdi:lightbulb", color: "yellow" },
+  light: { icon: "mdi:lightbulb-outline", color: "yellow" },
   climate: { icon: "mdi:radiator", color: "red" },
   cover: { icon: "mdi:curtains", color: "blue" },
   media_player: { icon: "mdi:speaker", color: "blue" },
   vacuum: { icon: "mdi:robot-vacuum", color: "green" },
   switch: { icon: "mdi:power-socket-eu", color: "blue" },
-  plant: { icon: "mdi:sprout", color: "green" },
+  plant: { icon: "mdi:sprout-outline", color: "green" },
   fan: { icon: "mdi:fan", color: "green" },
-  lock: { icon: "mdi:lock", color: "red" },
+  lock: { icon: "mdi:lock-outline", color: "red" },
   camera: { icon: "mdi:cctv", color: "blue" },
 };
 
@@ -56,7 +56,7 @@ const CLASS_LOOK: Record<string, { icon: string; color: ColorName }> = {
   shutter: { icon: "mdi:window-shutter", color: "blue" },
   tv: { icon: "mdi:television", color: "blue" },
   temperature: { icon: "mdi:thermometer", color: "red" },
-  humidity: { icon: "mdi:water-percent", color: "blue" },
+  humidity: { icon: "mdi:water-outline", color: "blue" },
   battery: { icon: "mdi:battery-alert-variant-outline", color: "red" },
 };
 
@@ -65,7 +65,8 @@ function lookOfState(
   state: HassEntityState | undefined,
 ): Partial<{ icon: string; color: ColorName }> {
   const domain = domainOf(state?.entity_id ?? "");
-  if (domain === "lock" && state?.state === "unlocked") return { icon: "mdi:lock-open-variant" };
+  if (domain === "lock" && state?.state === "unlocked")
+    return { icon: "mdi:lock-open-variant-outline" };
   const modes = state?.attributes.hvac_modes;
   if (domain !== "climate" || !Array.isArray(modes) || !modes.includes("cool")) return {};
   const isCooling = state?.attributes.hvac_action === "cooling" || state?.state === "cool";
@@ -81,16 +82,9 @@ export function lookOf(state: HassEntityState | undefined): { icon: string; colo
   return typeof icon === "string" ? { ...look, icon } : look;
 }
 
-/** The colour of the thing itself: a coloured lamp shows its own light. */
-export function colorOf(state: HassEntityState | undefined): string {
-  const rgb = state?.attributes.rgb_color;
-  const isColored = ["hs", "xy", "rgb", "rgbw", "rgbww"].includes(
-    String(state?.attributes.color_mode),
-  );
-  if (isColored && Array.isArray(rgb) && rgb.length === 3 && rgb.every(Number.isFinite))
-    return rgb.join(", ");
-  return `var(--fh-${lookOf(state).color})`;
-}
+/** The colour of the kind of device, for `--color`. */
+export const colorOf = (state: HassEntityState | undefined): string =>
+  `var(--fh-${lookOf(state).color})`;
 
 export function brightnessPercent(state: HassEntityState | undefined): number | undefined {
   const value = state?.attributes.brightness;

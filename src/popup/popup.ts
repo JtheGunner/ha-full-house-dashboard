@@ -1,11 +1,13 @@
 import { css, html, nothing, LitElement, type PropertyValues, type TemplateResult } from "lit";
 import { keyed } from "lit/directives/keyed.js";
 import { homeOf, EMPTY_CONFIG } from "../cards/base-card";
+import { deviceList, deviceListStyles } from "../cards/device-list";
+import { deviceSwitch } from "../components/switch";
 import { entityIdOf, resolvePopup, type FullHouseConfig, type PopupSection } from "../core/config";
-import { deviceEntities } from "../core/home-model";
+import { deviceEntities, roomOf } from "../core/home-model";
 import { t } from "../core/i18n";
-import { friendlyName } from "../core/names";
-import { colorOf, domainOf, isActive, lookOf, stateText } from "../core/state";
+import { friendlyName, nameInRoom } from "../core/names";
+import { domainOf, isActive, lookOf, stateText } from "../core/state";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { currentUrlPath } from "../core/dashboard-store";
 import { BackButton } from "./back-button";
@@ -32,45 +34,59 @@ export class FullHousePopup extends LitElement {
       border: 0;
       border-radius: var(--fh-radius-popup);
       color: var(--fh-text);
-      background: var(--fh-background);
+      background: var(--fh-popup);
       box-shadow: var(--fh-shadow-popup);
       overflow: hidden;
-      font-family: var(--ha-font-family-body, Roboto, system-ui, sans-serif);
+      font-family: var(--fh-font);
+      font-variant-numeric: tabular-nums;
+      -webkit-font-smoothing: antialiased;
     }
     dialog[open] {
       display: flex;
       flex-direction: column;
-      animation: appear 0.18s ease-out;
+      animation: appear 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
     dialog::backdrop {
       background: var(--fh-backdrop);
+      animation: dim 0.24s ease-out;
     }
     @keyframes appear {
       from {
         opacity: 0;
-        transform: translateY(16px);
+        transform: translateY(16px) scale(0.97);
+      }
+    }
+    @keyframes slide-in {
+      from {
+        transform: translateY(100%);
+      }
+    }
+    @keyframes dim {
+      from {
+        opacity: 0;
       }
     }
     header {
       display: flex;
       align-items: center;
       gap: 12px;
-      padding: 16px 16px 12px;
+      padding: 20px 18px 14px;
     }
     .circle {
       display: grid;
       place-items: center;
       flex: none;
-      width: 46px;
-      height: 46px;
-      border-radius: 50%;
-      --mdc-icon-size: 23px;
-      color: rgba(var(--fh-ink), 0.45);
-      background: rgba(var(--fh-ink), 0.06);
+      width: 48px;
+      height: 48px;
+      border-radius: var(--fh-radius-icon);
+      --mdc-icon-size: 24px;
+      color: var(--fh-text-soft);
+      background: var(--fh-control);
+      transition: color 0.2s;
     }
     .circle.active {
-      color: rgb(var(--color));
-      background: rgba(var(--color), 0.2);
+      color: var(--fh-on-accent);
+      background: var(--fh-icon-on);
     }
     .titles {
       flex: 1;
@@ -78,7 +94,9 @@ export class FullHousePopup extends LitElement {
     }
     h2 {
       margin: 0;
-      font-size: 18px;
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
       line-height: 1.25;
       overflow-wrap: anywhere;
     }
@@ -96,14 +114,14 @@ export class FullHousePopup extends LitElement {
       color: inherit;
       border: 0;
       cursor: pointer;
-      background: rgba(var(--fh-ink), 0.06);
+      background: var(--fh-control);
     }
     .tool {
       display: grid;
       place-items: center;
       flex: none;
-      width: 40px;
-      height: 40px;
+      width: 44px;
+      height: 44px;
       border-radius: 50%;
       --mdc-icon-size: 20px;
     }
@@ -113,7 +131,14 @@ export class FullHousePopup extends LitElement {
       font-size: 14px;
       font-weight: 600;
     }
-    .edit {
+    .foot {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0 8px;
+    }
+    .quiet {
+      padding: 0 12px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -125,17 +150,17 @@ export class FullHousePopup extends LitElement {
     @media (hover: hover) {
       .tool:hover,
       .wide:hover {
-        background: rgba(var(--fh-ink), 0.12);
+        background: color-mix(in srgb, var(--fh-text) 8%, var(--fh-control));
       }
     }
     button:focus-visible {
-      outline: 2px solid rgb(var(--fh-blue));
+      outline: 2px solid var(--fh-accent-text);
       outline-offset: 2px;
     }
     .body {
       overflow-y: auto;
       overscroll-behavior: contain;
-      padding: 4px 16px 20px;
+      padding: 2px 18px 24px;
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       gap: 20px;
@@ -143,15 +168,18 @@ export class FullHousePopup extends LitElement {
     section {
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      gap: 8px;
+      gap: 10px;
+    }
+    section:has(> [hidden]:only-child) {
+      display: none;
     }
     h3 {
-      margin: 0 4px;
-      font-size: 14px;
+      margin: 0 2px;
+      font-size: 17px;
       font-weight: 600;
     }
     .text {
-      padding: 14px 16px;
+      padding: 16px 18px;
       border-radius: var(--fh-radius);
       background: var(--fh-surface);
       box-shadow: var(--fh-shadow);
@@ -166,6 +194,9 @@ export class FullHousePopup extends LitElement {
         margin: auto 0 0;
         border-radius: var(--fh-radius-popup) var(--fh-radius-popup) 0 0;
       }
+      dialog[open] {
+        animation: slide-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
       .body {
         padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
       }
@@ -175,10 +206,12 @@ export class FullHousePopup extends LitElement {
       padding-bottom: 0;
     }
     @media (prefers-reduced-motion: reduce) {
-      dialog[open] {
+      dialog[open],
+      dialog::backdrop {
         animation: none;
       }
     }
+    ${deviceListStyles}
   `;
 
   declare hass: HomeAssistant | undefined;
@@ -319,18 +352,7 @@ export class FullHousePopup extends LitElement {
         <h2 id="title" tabindex="-1">${title}</h2>
         <div class="label">${label}</div>
       </div>
-      ${
-        entityId && !this.isEditing
-          ? html`<button
-              class="tool"
-              aria-label=${t(hass, "more")}
-              title=${t(hass, "more")}
-              @click=${() => void this.showDetails(entityId)}
-            >
-              <ha-icon icon="mdi:dots-vertical"></ha-icon>
-            </button>`
-          : nothing
-      }
+      ${entityId && !this.isEditing ? deviceSwitch(hass, hass.states[entityId], title) : nothing}
       <button class="tool" aria-label=${t(hass, "close")} @click=${this.requestClose}>
         <ha-icon icon="mdi:close"></ha-icon>
       </button>
@@ -374,14 +396,13 @@ export class FullHousePopup extends LitElement {
   private entity(hass: HomeAssistant, entityId: string): TemplateResult {
     const state = hass.states[entityId];
     const popup = resolvePopup(entityId, this.dashboard.popups);
-    const circle = html`<span
-      class="circle ${isActive(state) ? "active" : ""}"
-      style="--color:${colorOf(state)}"
-    >
+    const circle = html`<span class="circle ${isActive(state) ? "active" : ""}">
       <ha-icon .icon=${popup.icon ?? lookOf(state).icon}></ha-icon>
     </span>`;
-    const title = popup.title ?? friendlyName(state, entityId);
-    return html`${this.header(hass, title, stateText(hass, state), circle, entityId)}
+    const room = roomOf(hass, homeOf(hass, this.dashboard), entityId)?.name;
+    const title = popup.title ?? nameInRoom(friendlyName(state, entityId), room);
+    const label = [room, stateText(hass, state)].filter(Boolean).join(" · ");
+    return html`${this.header(hass, title, label, circle, entityId)}
     ${keyed(
       entityId,
       html`<div class="body ${this.isEditing ? "editing" : ""}">
@@ -392,13 +413,18 @@ export class FullHousePopup extends LitElement {
 
   private content(hass: HomeAssistant, entityId: string, sections: PopupSection[]): TemplateResult {
     return html`${sections.map((section) => this.section(hass, entityId, section))}
-    ${
-      hass.user?.is_admin
-        ? html`<button class="wide edit" @click=${() => (this.isEditing = true)}>
-            <ha-icon icon="mdi:tune-variant"></ha-icon>${t(hass, "edit_popup")}
-          </button>`
-        : nothing
-    }`;
+      <div class="foot">
+        ${
+          hass.user?.is_admin
+            ? html`<button class="wide quiet edit" @click=${() => (this.isEditing = true)}>
+                <ha-icon icon="mdi:tune-variant"></ha-icon>${t(hass, "edit_popup")}
+              </button>`
+            : nothing
+        }
+        <button class="wide quiet details" @click=${() => void this.showDetails(entityId)}>
+          <ha-icon icon="mdi:information-outline"></ha-icon>${t(hass, "more")}
+        </button>
+      </div>`;
   }
 
   private editor(entityId: string): TemplateResult {
@@ -481,13 +507,8 @@ export class FullHousePopup extends LitElement {
     return html`<fh-embedded-card .hass=${this.hass} .config=${config}></fh-embedded-card>`;
   }
 
-  private entityCards(entities: string[], fullName = false): TemplateResult[] {
-    return entities.map(
-      (entity) =>
-        html`<fh-entity-card
-          .hass=${this.hass}
-          .config=${{ type: "", entity, full_name: fullName, dashboard: this.dashboard }}
-        ></fh-entity-card>`,
-    );
+  private entityCards(entities: string[], fullName = false): TemplateResult | typeof nothing {
+    if (!this.hass || entities.length === 0) return nothing;
+    return deviceList(this.hass, this.dashboard, entities, fullName);
   }
 }

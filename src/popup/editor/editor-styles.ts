@@ -9,7 +9,7 @@ export const editorStyles = css`
     color: var(--fh-text);
     border: 0;
     border-radius: var(--fh-radius-control);
-    background: rgba(var(--fh-ink), 0.06);
+    background: var(--fh-control);
   }
   button {
     display: inline-flex;
@@ -28,8 +28,8 @@ export const editorStyles = css`
     padding: 0;
   }
   button.primary {
-    color: var(--fh-surface);
-    background: rgb(var(--fh-blue));
+    color: var(--fh-on-accent);
+    background: var(--fh-accent);
   }
   button:disabled {
     opacity: 0.4;
@@ -70,7 +70,7 @@ export const editorStyles = css`
     color: var(--fh-text-soft);
   }
   :focus-visible {
-    outline: 2px solid rgb(var(--fh-blue));
+    outline: 2px solid var(--fh-accent-text);
     outline-offset: 2px;
   }
 `;

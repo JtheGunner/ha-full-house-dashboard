@@ -70,19 +70,13 @@ describe("lookOf and colorOf", () => {
     });
     expect(lookOf(entity("climate.a", "cool", { hvac_modes })).color).toBe("blue");
     expect(lookOf(entity("cover.a", "open", { device_class: "blind" })).icon).toBe("mdi:blinds");
-    expect(lookOf(entity("lock.a", "locked")).icon).toBe("mdi:lock");
-    expect(lookOf(entity("lock.a", "unlocked")).icon).toBe("mdi:lock-open-variant");
+    expect(lookOf(entity("lock.a", "locked")).icon).toBe("mdi:lock-outline");
+    expect(lookOf(entity("lock.a", "unlocked")).icon).toBe("mdi:lock-open-variant-outline");
   });
 
-  it("shows the light's own colour only in a colour mode", () => {
-    const rgb_color = [10, 20, 30];
-    expect(colorOf(entity("light.a", "on", { color_mode: "hs", rgb_color }))).toBe("10, 20, 30");
-    expect(colorOf(entity("light.a", "on", { color_mode: "color_temp", rgb_color }))).toBe(
-      "var(--fh-yellow)",
-    );
-    expect(colorOf(entity("light.a", "off", { color_mode: null, rgb_color: null }))).toBe(
-      "var(--fh-yellow)",
-    );
+  it("gives the colour of the kind", () => {
+    expect(colorOf(entity("light.a", "on"))).toBe("var(--fh-yellow)");
+    expect(colorOf(undefined)).toBe("var(--fh-blue)");
   });
 });
 
