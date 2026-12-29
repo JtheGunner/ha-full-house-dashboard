@@ -161,12 +161,16 @@ export const de: Record<LocaleKey, string> = {
   weather: "Wetter",
   rooms_note:
     "Neue Räume erscheinen von selbst. Der erste ist der grösste, sobald du sie sortiert hast.",
+  rooms_note_taken_over:
+    "Die Räume ordnest du selbst im Dashboard an. Name, Symbol und Farbe gelten für alle Karten.",
   no_rooms: "Noch keine Räume. Ordne deine Geräte in Home Assistant Bereichen zu.",
   room_color: "Farbe (sichtbar in Lampenlicht und Raumfarben)",
   automatic_color: "Automatische Farbe",
   sort_by_name: "Nach Namen sortieren",
   hidden_devices: "Ausgeblendete Geräte",
   hidden_note: "Diese Entitäten erscheinen nirgends im Dashboard.",
+  hidden_note_taken_over:
+    "Diese Entitäten fehlen in Zählern, Pop-ups und automatischen Knöpfen. Aus Listen auf deinen Seiten entfernst du sie selbst.",
   pages_note: "Deine eigenen Seiten. Eine Leiste unten wechselt zwischen ihnen.",
   add_page: "Seite hinzufügen",
   new_page: "Neue Seite",

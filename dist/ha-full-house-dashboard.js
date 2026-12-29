@@ -850,12 +850,14 @@ _n, er = e((() => {
 		style_focus: "Einfarbig – eine Farbe für alles, was an ist",
 		weather: "Wetter",
 		rooms_note: "Neue Räume erscheinen von selbst. Der erste ist der grösste, sobald du sie sortiert hast.",
+		rooms_note_taken_over: "Die Räume ordnest du selbst im Dashboard an. Name, Symbol und Farbe gelten für alle Karten.",
 		no_rooms: "Noch keine Räume. Ordne deine Geräte in Home Assistant Bereichen zu.",
 		room_color: "Farbe (sichtbar in Lampenlicht und Raumfarben)",
 		automatic_color: "Automatische Farbe",
 		sort_by_name: "Nach Namen sortieren",
 		hidden_devices: "Ausgeblendete Geräte",
 		hidden_note: "Diese Entitäten erscheinen nirgends im Dashboard.",
+		hidden_note_taken_over: "Diese Entitäten fehlen in Zählern, Pop-ups und automatischen Knöpfen. Aus Listen auf deinen Seiten entfernst du sie selbst.",
 		pages_note: "Deine eigenen Seiten. Eine Leiste unten wechselt zwischen ihnen.",
 		add_page: "Seite hinzufügen",
 		new_page: "Neue Seite",
@@ -1094,12 +1096,14 @@ tr, nr = e((() => {
 		style_focus: "Plain – one colour for what is on",
 		weather: "Weather",
 		rooms_note: "New rooms appear on their own. The first one is the largest once you have sorted them.",
+		rooms_note_taken_over: "You arrange the rooms yourself on the dashboard. Name, icon and colour apply to all cards.",
 		no_rooms: "No rooms yet. Assign your devices to areas in Home Assistant.",
 		room_color: "Colour (shows in Lamplight and Room colours)",
 		automatic_color: "Automatic colour",
 		sort_by_name: "Sort by name",
 		hidden_devices: "Hidden devices",
 		hidden_note: "These entities do not appear anywhere on the dashboard.",
+		hidden_note_taken_over: "These entities are missing from counts, popups and automatic buttons. Remove them yourself from lists on your pages.",
 		pages_note: "Your own pages. A bar at the bottom changes between them.",
 		add_page: "Add page",
 		new_page: "New page",
@@ -8035,6 +8039,7 @@ var $ = (e) => typeof e == "string" && e.trim() !== "" ? e : "", c6 = {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
+			isTakenOver: { attribute: !1 },
 			config: { state: !0 },
 			opened: { state: !0 },
 			hasForm: { state: !0 },
@@ -8144,7 +8149,7 @@ var $ = (e) => typeof e == "string" && e.trim() !== "" ? e : "", c6 = {
 					cards: []
 				}] });
 			}(t, w(e, "new_page"))));
-		}, this.message = "", this.announcement = "";
+		}, this.isTakenOver = !1, this.message = "", this.announcement = "";
 	}
 	setConfig(e) {
 		es(e, this.hass);
@@ -8163,7 +8168,7 @@ var $ = (e) => typeof e == "string" && e.trim() !== "" ? e : "", c6 = {
       ${this.group("general", "mdi:tune-variant", this.general(e, t), !0)}
       ${this.group("rooms", "mdi:floor-plan", this.rooms(e, t))}
       ${this.group("hidden_devices", "mdi:eye-off-outline", this.hiddenDevices(e, t))}
-      ${this.group("pages", "mdi:file-document-multiple-outline", this.pages(e, t))}
+      ${this.isTakenOver ? b : this.group("pages", "mdi:file-document-multiple-outline", this.pages(e, t))}
       ${this.group("popups", "mdi:card-text-outline", this.popups(e, t))}
       <div class="announcement" aria-live="polite">${this.announcement}</div>` : v`<p class="note">${w(e, "no_form")}</p>`;
 	}
@@ -8213,12 +8218,12 @@ var $ = (e) => typeof e == "string" && e.trim() !== "" ? e : "", c6 = {
 		});
 	}
 	rooms(e, t) {
-		let n = t6(e, t);
-		return v`<p class="note">${w(e, n.length > 0 ? "rooms_note" : "no_rooms")}</p>
+		let { isTakenOver: n } = this, r = t6(e, t).filter((e) => !(n && e.isHidden)), i = n ? "rooms_note_taken_over" : "rooms_note";
+		return v`<p class="note">${w(e, r.length > 0 ? i : "no_rooms")}</p>
       <ul data-list="rooms" @keydown=${this.sort.onKey}>
-        ${r1(n, ({ id: e }) => e, (n) => this.room(e, t, n))}
+        ${r1(r, ({ id: e }) => e, (n) => this.room(e, t, n))}
       </ul>
-      ${t.room_order ? v`<button
+      ${t.room_order && !n ? v`<button
               class="reset-order"
               @click=${() => this.change(Q(t, { room_order: void 0 }))}
             >
@@ -8236,9 +8241,9 @@ var $ = (e) => typeof e == "string" && e.trim() !== "" ? e : "", c6 = {
 			key: n.id,
 			label: n.name,
 			isHidden: n.isHidden,
-			isSortable: !0,
+			isSortable: !this.isTakenOver,
 			head: v`<ha-icon class="room" .icon=${n.icon}></ha-icon>`,
-			tools: this.tool(n.isHidden ? "mdi:eye-off-outline" : "mdi:eye-outline", n.isHidden ? "show" : "hide", n.name, () => this.change(n6(t, n.id, { hide: !n.isHidden }))),
+			tools: this.isTakenOver ? b : this.tool(n.isHidden ? "mdi:eye-off-outline" : "mdi:eye-outline", n.isHidden ? "show" : "hide", n.name, () => this.change(n6(t, n.id, { hide: !n.isHidden }))),
 			details: () => v`${this.form([
 				{
 					name: "name",
@@ -8265,7 +8270,9 @@ var $ = (e) => typeof e == "string" && e.trim() !== "" ? e : "", c6 = {
 		});
 	}
 	hiddenDevices(e, t) {
-		return v`<p class="note">${w(e, "hidden_note")}</p>
+		return v`<p class="note">
+        ${w(e, this.isTakenOver ? "hidden_note_taken_over" : "hidden_note")}
+      </p>
       ${this.form([{
 			name: "hide",
 			label: "entities",
