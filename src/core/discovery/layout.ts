@@ -42,12 +42,19 @@ const HOUSEHOLD: AbilityName[] = ["program", "cleans", "wears", "care"];
 const SECURITY: AbilityName[] = ["opens", "guards", "danger"];
 /** One device with such an ability is enough for a topic. */
 const ENOUGH_ALONE: AbilityName[] = ["guards", "danger"];
+const TODAY: AbilityName[] = ["events", "tasks"];
 const LARGE_FROM = 2;
 /** How many devices say how important a topic is; more of them do not make it more important. */
 const BEST_COUNT = 5;
 /** The list that Home Assistant sets up in every new installation. */
 const DEFAULT_LIST = "shopping_list";
 const ROOM_DOMAINS = ["light", "climate", "cover", "media_player", "fan", "lock", "vacuum"];
+
+/** The topic that takes what has an ability. People only accompany Security. */
+export function topicOf(ability: AbilityName): TopicName {
+  if (TODAY.includes(ability)) return "today";
+  return HOUSEHOLD.includes(ability) ? "household" : "security";
+}
 
 /** What a topic has of everything that was found; nothing when the user hid it. */
 const itemsIn = (

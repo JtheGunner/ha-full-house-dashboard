@@ -2,6 +2,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { fixtureHass } from "../../test/fixture";
 import { find, findAll, mount, textOf } from "../../test/mount";
 import type { FullHouseConfig } from "../core/config";
+import { forgetDashboards } from "../core/shown-dashboard";
+import type { HomeAssistant } from "../core/types";
 import { FullHouseStrategy } from "./dashboard";
 import type { SettingsEditor } from "./settings-editor";
 
@@ -321,5 +323,46 @@ describe("colours of the settings", () => {
         .join("\n"),
     );
     expect(css).toMatch(/--fh-accent-foreign:\s*var\(--fh-accent-text\)/);
+  });
+});
+
+describe("the link to what was found", () => {
+  const show = async (saved: unknown, path = "/my-home/home"): Promise<SettingsEditor> => {
+    window.history.replaceState(null, "", path);
+    const callWS = (async () => saved) as HomeAssistant["callWS"];
+    const element = await mount<SettingsEditor>("fh-settings-editor", {
+      hass: { ...fixtureHass({}, []), callWS },
+    });
+    element.setConfig({ type });
+    await settled(element);
+    await settled(element);
+    return element;
+  };
+  const links = (element: SettingsEditor): (string | null)[] =>
+    findAll(element, "a.found").map((link) => link.getAttribute("href"));
+
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+    forgetDashboards();
+  });
+
+  it("leads to the page of this dashboard, whatever its address is", async () => {
+    expect(links(await show({ strategy: { type } }))).toEqual(["/my-home/topic-found"]);
+    expect(links(await show({ strategy: { type } }, "/lovelace/0"))).toEqual([
+      "/lovelace/topic-found",
+    ]);
+  });
+
+  it("is missing where this dashboard is not the one behind the dialog", async () => {
+    expect(links(await show({ views: [] }))).toEqual([]);
+    expect(links(await editor())).toEqual([]);
+  });
+
+  it("warns that changes which are not saved are lost", async () => {
+    const element = await show({ strategy: { type } });
+    expect(textOf(find(element, ".found-link"))).not.toContain("Save your changes first");
+    element.setConfig({ type, title: "Our home" });
+    await settled(element);
+    expect(textOf(find(element, ".found-link"))).toContain("Save your changes first");
   });
 });

@@ -368,7 +368,9 @@ describe("understand", () => {
         [{ show: ["sensor.filter"], used: [{ entity: "sensor.filter" }] }, true],
       ];
       for (const [answer, isUsed] of answers) {
-        expect(parts(filter, answer)).toEqual([{ sensor: "sensor.filter", isUsed }]);
+        expect(parts(filter, answer)).toEqual([
+          { sensor: "sensor.filter", isUsed, isAnswered: true },
+        ]);
         expect(questions(filter, answer)).toEqual([]);
       }
     });

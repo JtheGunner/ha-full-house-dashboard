@@ -30,14 +30,31 @@ function toSaveError(error: unknown): SaveError {
   return new SaveError(/not supported/i.test(message) ? "yaml" : "other", message);
 }
 
+/** The last change of each dashboard, so that the next one starts from its result. */
+const running = new Map<string | null, Promise<unknown>>();
+
 /**
- * Changes only the popups of the saved dashboard and returns its new configuration. It starts from
- * what is saved now, so that changes made elsewhere in the meantime survive.
+ * Changes the settings in the saved dashboard and returns its new configuration. It starts from what
+ * is saved now, so that changes made elsewhere in the meantime survive. One change follows the other.
  */
-export async function savePopups(
+export function saveDashboard(
   hass: HomeAssistant,
   url_path: string | null,
-  change: (popups: PopupsConfig | undefined) => PopupsConfig | undefined,
+  change: (config: FullHouseConfig) => FullHouseConfig,
+): Promise<FullHouseConfig> {
+  const before = running.get(url_path) ?? Promise.resolve();
+  const saving = before.then(() => save(hass, url_path, change));
+  running.set(
+    url_path,
+    saving.catch(() => undefined),
+  );
+  return saving;
+}
+
+async function save(
+  hass: HomeAssistant,
+  url_path: string | null,
+  change: (config: FullHouseConfig) => FullHouseConfig,
 ): Promise<FullHouseConfig> {
   try {
     if (!hass.callWS) throw new SaveError("other", t(hass, "no_connection"));
@@ -48,10 +65,7 @@ export async function savePopups(
     );
     if (saved.strategy?.type !== STRATEGY_TYPE)
       throw new SaveError("other", t(hass, "not_our_dashboard"));
-    const strategy: FullHouseConfig = { ...saved.strategy };
-    const popups = change(strategy.popups);
-    if (popups) strategy.popups = popups;
-    else delete strategy.popups;
+    const strategy = change(saved.strategy);
     // A configuration that fails here would replace the whole dashboard with an error.
     validateConfig(strategy, hass);
     await answerOf(
@@ -63,3 +77,17 @@ export async function savePopups(
     throw toSaveError(error);
   }
 }
+
+/** Changes only the popups of the saved dashboard. */
+export const savePopups = (
+  hass: HomeAssistant,
+  url_path: string | null,
+  change: (popups: PopupsConfig | undefined) => PopupsConfig | undefined,
+): Promise<FullHouseConfig> =>
+  saveDashboard(hass, url_path, (config) => {
+    const next: FullHouseConfig = { ...config };
+    const popups = change(config.popups);
+    if (popups) next.popups = popups;
+    else delete next.popups;
+    return next;
+  });

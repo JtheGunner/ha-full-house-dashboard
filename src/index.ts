@@ -3,6 +3,8 @@ import { ApplianceCard } from "./cards/appliance-card";
 import { CardEditor } from "./cards/editor/card-editor";
 import { DevicesCard } from "./cards/devices-card";
 import { EntityCard } from "./cards/entity-card";
+import { FoundCard } from "./cards/found-card";
+import { FoundLinkCard } from "./cards/found-link-card";
 import { HeaderCard } from "./cards/header-card";
 import { HeadingCard } from "./cards/heading-card";
 import { HouseholdCard } from "./cards/household-card";
@@ -69,6 +71,8 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-unassigned-card": UnassignedCard,
   "fh-household-card": HouseholdCard,
   "fh-security-card": SecurityCard,
+  "fh-found-card": FoundCard,
+  "fh-found-link-card": FoundLinkCard,
   "ll-strategy-dashboard-full-house": FullHouseStrategy,
 };
 

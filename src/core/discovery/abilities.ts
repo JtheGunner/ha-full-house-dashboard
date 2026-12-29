@@ -44,6 +44,8 @@ export interface WearPart {
   sensor: string;
   /** Whether the value is what is used up, not what is left. A used time does not tell when it is due. */
   isUsed: boolean;
+  /** Whether only the user could tell how to read the value. */
+  isAnswered?: boolean;
   reset?: string;
 }
 
@@ -304,7 +306,12 @@ function wearOf({ facts }: Thing, { shown, used }: AnsweredIds): Findings {
       continue;
     }
     const reset = facts.find(({ domain, key }) => domain === "button" && resets?.includes(key))?.id;
-    parts.push({ sensor: fact.id, isUsed, reset });
+    parts.push({
+      sensor: fact.id,
+      isUsed,
+      reset,
+      ...(meaning === "unclear" && { isAnswered: true }),
+    });
   }
   if (parts.length === 0) return { found: [], doubts };
   return {

@@ -1,0 +1,423 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fixtureHass, type FixtureEntity } from "../../test/fixture";
+import { HOMES } from "../../test/homes";
+import { largeHome } from "../../test/homes/large-home";
+import { contact, level, list, many, single, socket, vacuum } from "../../test/homes/parts";
+import { find, findAll, mount, textOf, withState } from "../../test/mount";
+import type { FullHouseConfig, TopicsConfig } from "../core/config";
+import { forgetDashboards } from "../core/shown-dashboard";
+import type { HomeAssistant } from "../core/types";
+import type { FullHousePopup } from "../popup/popup";
+import type { FoundCard } from "./found-card";
+
+const type = "custom:full-house";
+const PAGE = "/my-home/topic-found";
+const AREAS = { hall: "Hall", kitchen: "Kitchen" };
+
+/** Invented devices whose entities have the names a person would give them. */
+const named = (entity: FixtureEntity, name: string): FixtureEntity => ({
+  ...entity,
+  attributes: { ...entity.attributes, friendly_name: name },
+});
+const door = (name: string): FixtureEntity => named(contact(name.toLowerCase(), "hall")[0]!, name);
+const DOORS = [door("Front"), door("Back")];
+const FILTER = named(level("filter", "hood", "kitchen"), "Hood filter");
+const TICKETS = named(list("tickets", 0), "Tickets");
+const ENTITIES = [...DOORS, FILTER, TICKETS];
+
+type Saved = { strategy?: FullHouseConfig; views?: unknown[] };
+
+/** What Home Assistant keeps, and how it answers. */
+class Server {
+  saved: Saved;
+  /** Thrown instead of saving. */
+  failure: unknown;
+  readonly sent: string[] = [];
+
+  constructor(topics?: TopicsConfig) {
+    this.saved = { strategy: { type, ...(topics && { topics }) } };
+  }
+
+  readonly callWS = (async ({ type, config }: { type: string; config?: Saved }) => {
+    this.sent.push(type);
+    const answer = structuredClone(this.saved);
+    await Promise.resolve();
+    if (type === "lovelace/config") return answer;
+    if (this.failure) throw this.failure;
+    this.saved = structuredClone(config!);
+    return null;
+  }) as HomeAssistant["callWS"];
+
+  get topics(): TopicsConfig | undefined {
+    return this.saved.strategy?.topics;
+  }
+}
+
+const connect = (hass: HomeAssistant, server: Server, isAdmin = true): HomeAssistant => ({
+  ...hass,
+  user: { is_admin: isAdmin },
+  callWS: server.callWS,
+});
+const show = (hass: HomeAssistant, dashboard: FullHouseConfig): Promise<FoundCard> =>
+  mount<FoundCard>("fh-found-card", { hass, config: { type: "", dashboard } });
+const settle = async (element: FoundCard): Promise<void> => {
+  await new Promise((resolve) => setTimeout(resolve));
+  await element.updateComplete;
+};
+
+async function open(
+  entities: FixtureEntity[] = ENTITIES,
+  { server = new Server(), isAdmin = true, language = "en" } = {},
+): Promise<{ element: FoundCard; server: Server; hass: HomeAssistant }> {
+  const hass = connect(fixtureHass(AREAS, entities, language), server, isAdmin);
+  const element = await show(hass, server.saved.strategy ?? { type });
+  await settle(element);
+  return { element, server, hass };
+}
+
+/** Home Assistant draws the dashboard anew after it was saved, with other elements. */
+async function drawnAnew(element: FoundCard, server: Server): Promise<FoundCard> {
+  const { hass } = element;
+  element.remove();
+  const next = await show(hass!, server.saved.strategy!);
+  await settle(next);
+  return next;
+}
+
+const headings = (element: Element): string[] => findAll(element, "h2, h3").map(textOf);
+const items = (element: Element): HTMLElement[] => findAll(element, "li.item");
+const visible = (item: Element): string => {
+  const copy = item.cloneNode(true) as Element;
+  copy.querySelectorAll("[aria-hidden=true]").forEach((part) => part.remove());
+  return textOf(copy);
+};
+const names = (element: Element): string[] =>
+  items(element).map((item) => textOf(item.querySelector(".name")!));
+const itemOf = (element: Element, name: string): HTMLElement =>
+  items(element).find((item) => textOf(item.querySelector(".name")!) === name)!;
+const button = (element: Element, label: string): HTMLButtonElement =>
+  find<HTMLButtonElement>(element, `button[aria-label="${label}"]`);
+const labels = (element: Element): (string | null)[] =>
+  findAll(element, ".choices button").map((item) => item.getAttribute("aria-label"));
+const press = async (element: FoundCard, label: string): Promise<void> => {
+  button(element, label).click();
+  await settle(element);
+};
+const openLeftOut = async (element: FoundCard): Promise<void> => {
+  find(element, "h2 button").click();
+  await element.updateComplete;
+};
+
+beforeEach(() => window.history.replaceState(null, "", PAGE));
+afterEach(() => {
+  // Leaving the page as Home Assistant does it: first the address, then the elements.
+  window.history.replaceState(null, "", "/");
+  document.body.replaceChildren();
+  forgetDashboards();
+});
+
+describe("fh-found-card", () => {
+  it("shows what is shown, unsure and left out, each with its reason", async () => {
+    const { element } = await open();
+    expect(headings(element)).toEqual(["Shown", "Security", "Unsure", "Left out · 1"]);
+    expect(items(element).map(visible)).toEqual([
+      "Front Can stand open · Hall Leave out",
+      "Back Can stand open · Hall Leave out",
+      expect.stringMatching(/^Hood filter Is this what is left .* What is left What is used up/),
+    ]);
+  });
+
+  it("keeps what is left out closed, says how much it is, and draws it only when opened", async () => {
+    const { element } = await open();
+    const toggle = find(element, "h2 button");
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(names(element)).not.toContain("Tickets");
+    await openLeftOut(element);
+    expect(find(element, "h2 button").getAttribute("aria-expanded")).toBe("true");
+    expect(visible(itemOf(element, "Tickets"))).toMatch(/You cannot add or delete tasks.* Show$/);
+  });
+
+  it("lets lines of the same kind stand together", async () => {
+    const server = new Server();
+    const hass = connect(largeHome(), server);
+    const element = await show(hass, { type });
+    await openLeftOut(element);
+    const bundle = findAll(element, ".bundle").find((item) => textOf(item).includes("83"))!;
+    expect(textOf(bundle)).toMatch(/^83 to-do lists of the same kind To-do list · You cannot/);
+    expect(names(element).filter((name) => name.includes("tickets"))).toHaveLength(0);
+    bundle.click();
+    await element.updateComplete;
+    expect(names(element).filter((name) => name.includes("tickets"))).toHaveLength(83);
+  });
+
+  it("counts the rest, which can be opened as well", async () => {
+    const element = await show(connect(largeHome(), new Server()), { type });
+    const rest = find(element, ".rest");
+    expect(textOf(rest)).toContain("1502 further values of 3 integrations and 56 without one");
+    rest.click();
+    await element.updateComplete;
+    expect(findAll(element, ".source").map(textOf)).toEqual([
+      "repositories 1000",
+      "builds 500",
+      "Without an integration 56",
+      "servers 2",
+    ]);
+  });
+
+  it("says so when nothing was found, and that one device gets no topic", async () => {
+    const nothing = await show(HOMES.empty!(), { type });
+    expect(textOf(find(nothing, ".page"))).toMatch(/Nothing has been found for the topics yet/);
+    expect(headings(nothing)).toEqual([]);
+    nothing.remove();
+    const alone = await show(HOMES.smallFlat!(), { type });
+    expect(textOf(find(alone, ".page"))).toMatch(/A single device gets no topic of its own/);
+  });
+
+  it("puts what is shown under the name of its page", async () => {
+    const { element } = await open([...vacuum("robot", "hall"), ...DOORS]);
+    expect(headings(element)).toEqual(["Shown", "Security"]);
+    expect(items(element)).toHaveLength(3);
+    element.remove();
+    const alone = await show(fixtureHass(AREAS, [DOORS[0]!]), { type });
+    expect(headings(alone)).toEqual(["Shown"]);
+    expect(items(alone)).toHaveLength(1);
+  });
+
+  it("opens the device in question from its name", async () => {
+    const { element } = await open();
+    itemOf(element, "Hood filter").querySelector<HTMLElement>("button.words")!.click();
+    expect(document.querySelector<FullHousePopup>("fh-popup")!.stack).toMatchObject([
+      { entityId: "sensor.hood_filter" },
+    ]);
+  });
+
+  it("never takes a name for HTML", async () => {
+    const { element } = await open([...DOORS, named(FILTER, "<img src=x>")]);
+    expect(names(element)).toContain("<img src=x>");
+    expect(findAll(element, "img")).toHaveLength(0);
+  });
+
+  it("is not drawn by states", async () => {
+    const { element, hass } = await open();
+    const render = vi.spyOn(element as unknown as { render(): unknown }, "render");
+    element.hass = withState(hass, "binary_sensor.front", "on");
+    await element.updateComplete;
+    expect(render).not.toHaveBeenCalled();
+  });
+
+  it("speaks German", async () => {
+    const { element } = await open(ENTITIES, { language: "de" });
+    expect(headings(element)).toEqual(["Angezeigt", "Sicherheit", "Unsicher", "Weggelassen · 1"]);
+    expect(labels(element)[0]).toBe("Weglassen: Front");
+  });
+});
+
+describe("a choice on fh-found-card", () => {
+  it("is saved at once, and the line stays in its place with its new state", async () => {
+    const { element, server } = await open();
+    const before = names(element);
+    button(element, "Leave out: Front").click();
+    await element.updateComplete;
+    // Shown before Home Assistant has answered.
+    expect(visible(itemOf(element, "Front"))).toBe("Front Now left out Show");
+    await settle(element);
+    expect(server.topics).toEqual({ leave_out: ["binary_sensor.front"] });
+    expect(names(element)).toEqual(before);
+    await press(element, "Show: Front");
+    expect(server.topics).toEqual({ show: ["binary_sensor.front"] });
+    expect(visible(itemOf(element, "Front"))).toBe("Front Can stand open · Hall Leave out");
+  });
+
+  it("keeps the space of both texts and labels, so that nothing moves", async () => {
+    const { element } = await open();
+    await press(element, "Leave out: Front");
+    const item = itemOf(element, "Front");
+    expect(textOf(item.querySelector(".label[aria-hidden=true]")!)).toBe("Can stand open · Hall");
+    expect(button(element, "Show: Front").dataset.other).toBe("Leave out");
+    expect(headings(element)).toEqual(["Shown", "Security", "Unsure", "Left out · 1"]);
+  });
+
+  it("answers what a level means, and marks the answer", async () => {
+    const { element, server } = await open();
+    const pressed = (): unknown[] =>
+      ["What is left", "What is used up", "Leave out"].map((label) =>
+        button(element, `${label}: Hood filter`).getAttribute("aria-pressed"),
+      );
+    expect(pressed()).toEqual(["false", "false", "false"]);
+    await press(element, "What is used up: Hood filter");
+    expect(server.topics).toEqual({ show: ["sensor.hood_filter"], used: ["sensor.hood_filter"] });
+    expect(pressed()).toEqual(["false", "true", "false"]);
+    expect(visible(itemOf(element, "Hood filter"))).toContain("Now shown in: Security");
+    await press(element, "Leave out: Hood filter");
+    expect(pressed()).toEqual(["false", "false", "true"]);
+    const count = server.sent.length;
+    await press(element, "Leave out: Hood filter");
+    expect(server.sent).toHaveLength(count);
+  });
+
+  it("lists sockets without a switch, and says what a switch would do", async () => {
+    const oven: FixtureEntity[] = [
+      {
+        id: "sensor.oven",
+        device: "oven",
+        area: "kitchen",
+        attributes: { device_class: "enum", options: ["off", "running", "finished"] },
+      },
+      level("progress", "oven", "kitchen", { category: undefined }),
+    ];
+    const plug = socket("coffee", "kitchen").map((entity) => named(entity, "Coffee maker"));
+    const { element, server } = await open([...oven, ...plug, ...DOORS]);
+    expect(headings(element)).toContain("Sockets of machines");
+    expect(textOf(find(element, ".page"))).toContain("one tap switches without a question");
+    await press(element, "Switch on the card: Coffee maker");
+    expect(server.topics).toEqual({ switchable: ["switch.coffee"] });
+    await press(element, "No switch on the card: Coffee maker");
+    expect(server.topics).toBeUndefined();
+  });
+
+  it("saves two that follow each other at once", async () => {
+    const { element, server } = await open();
+    button(element, "Leave out: Front").click();
+    button(element, "Leave out: Back").click();
+    await settle(element);
+    expect(server.topics).toEqual({ leave_out: ["binary_sensor.front", "binary_sensor.back"] });
+    expect(visible(itemOf(element, "Back"))).toMatch(/Now left out/);
+  });
+
+  it("shows an error at its line and returns, and the next one works", async () => {
+    const { element, server } = await open();
+    server.failure = { message: "Disk full" };
+    button(element, "Leave out: Front").click();
+    button(element, "Leave out: Back").click();
+    await settle(element);
+    expect(visible(itemOf(element, "Front"))).toBe("Front Not saved, see below Leave out");
+    expect(itemOf(element, "Front").classList.contains("warning")).toBe(true);
+    expect(textOf(find(element, "[role=alert]"))).toBe("Not saved: Disk full");
+    server.failure = undefined;
+    await press(element, "Leave out: Front");
+    expect(server.topics).toEqual({ leave_out: ["binary_sensor.front"] });
+    expect(visible(itemOf(element, "Front"))).toMatch(/Now left out/);
+    expect(visible(itemOf(element, "Back"))).toMatch(/Not saved/);
+  });
+
+  it("returns to the choice before, if only the later one of a line fails", async () => {
+    const { element, server } = await open();
+    await press(element, "Leave out: Front");
+    server.failure = { message: "Disk full" };
+    await press(element, "Show: Front");
+    expect(server.topics).toEqual({ leave_out: ["binary_sensor.front"] });
+    expect(labels(element)[0]).toBe("Show: Front");
+    server.failure = undefined;
+    button(element, "Show: Front").click();
+    await element.updateComplete;
+    button(element, "Leave out: Front").click();
+    await settle(element);
+    expect(server.topics).toEqual({ leave_out: ["binary_sensor.front"] });
+    const next = await drawnAnew(element, server);
+    expect(visible(itemOf(next, "Front"))).toBe("Front Now left out Show");
+  });
+
+  it("shows the lines to copy where the dashboard is a file, and goes on collecting", async () => {
+    const server = new Server({ hide: ["today"] });
+    server.failure = { message: "Not supported" };
+    const { element } = await open(ENTITIES, { server });
+    await press(element, "Leave out: Front");
+    expect(visible(itemOf(element, "Front"))).toBe("Front Not saved, see below Show");
+    expect(textOf(find(element, "[role=alert]"))).toMatch(/kept in a YAML file/);
+    expect(find(element, "pre").textContent).toBe(
+      "topics:\n  hide:\n    - today\n  leave_out:\n    - binary_sensor.front",
+    );
+    await press(element, "What is left: Hood filter");
+    expect(find(element, "pre").textContent).toContain("show:\n    - sensor.hood_filter");
+    await press(element, "Show: Front");
+    await press(element, "Leave out: Hood filter");
+    expect(find(element, "pre").textContent).toContain("leave_out:\n    - sensor.hood_filter");
+  });
+
+  it("is not offered to somebody who is no administrator", async () => {
+    const { element } = await open(ENTITIES, { isAdmin: false });
+    expect(findAll(element, ".choices button")).toHaveLength(0);
+    expect(textOf(find(element, ".page"))).toContain("Only administrators can change it");
+    expect(items(element)).toHaveLength(3);
+  });
+
+  it("is not offered after Take control, and the page says why", async () => {
+    const server = new Server();
+    server.saved = { views: [] };
+    const { element } = await open(ENTITIES, { server });
+    expect(findAll(element, ".choices button")).toHaveLength(0);
+    expect(textOf(find(element, ".page"))).toContain("edited by hand now");
+  });
+});
+
+describe("when Home Assistant draws the dashboard anew", () => {
+  it("every line keeps its place, and what is open stays open", async () => {
+    const { element, server } = await open();
+    await openLeftOut(element);
+    const before = names(element);
+    await press(element, "Show: Tickets");
+    const next = await drawnAnew(element, server);
+    expect(names(next)).toEqual(before);
+    expect(visible(itemOf(next, "Tickets"))).toMatch(/Now shown in: Today Leave out/);
+    // A new config for the same element does the same.
+    next.setConfig({ type: "", dashboard: structuredClone(server.saved.strategy!) });
+    await settle(next);
+    expect(names(next)).toEqual(before);
+  });
+
+  it("the button keeps the focus", async () => {
+    const { element, server } = await open();
+    button(element, "Leave out: Front").focus();
+    await press(element, "Leave out: Front");
+    const next = await drawnAnew(element, server);
+    expect(next.shadowRoot!.activeElement).toBe(button(next, "Show: Front"));
+  });
+
+  it("a choice that is still being saved is not lost", async () => {
+    const { element, server } = await open();
+    button(element, "Leave out: Front").click();
+    const next = await drawnAnew(element, server);
+    expect(server.topics).toEqual({ leave_out: ["binary_sensor.front"] });
+    expect(visible(itemOf(next, "Front"))).toMatch(/Now left out/);
+  });
+
+  it("what was changed elsewhere afterwards counts again", async () => {
+    const { element, server } = await open();
+    await press(element, "Leave out: Front");
+    const next = await drawnAnew(element, server);
+    server.saved = { strategy: { type } };
+    const last = await drawnAnew(next, server);
+    expect(visible(itemOf(last, "Front"))).toBe("Front Can stand open · Hall Leave out");
+  });
+
+  it("everything is sorted anew only when the page is opened again", async () => {
+    const { element, server, hass } = await open();
+    await openLeftOut(element);
+    await press(element, "Leave out: Front");
+    window.history.replaceState(null, "", "/my-home/home");
+    element.remove();
+    window.history.replaceState(null, "", PAGE);
+    const again = await show(hass, server.saved.strategy!);
+    expect(names(again)).toEqual(["Back", "Hood filter"]);
+    expect(headings(again).at(-1)).toBe("Left out · 2");
+  });
+
+  it("a device that is gone keeps its line, without a button to press", async () => {
+    const { element, server, hass } = await open();
+    await press(element, "Leave out: Front");
+    const states = { ...hass.states };
+    delete states["binary_sensor.back"];
+    element.hass = { ...hass, states };
+    await settle(element);
+    expect(names(element)).toEqual(["Front", "Back", "Hood filter"]);
+    expect(button(element, "Show: Back").disabled).toBe(true);
+    expect(server.topics).toEqual({ leave_out: ["binary_sensor.front"] });
+  });
+});
+
+it("shows a home with 200 things left out quickly", async () => {
+  const lists = many(200, (index) => list(`l${index}`, 0));
+  const { element } = await open([...vacuum("robot", "hall"), single("plant", "fern"), ...lists]);
+  expect(textOf(find(element, "h2 button"))).toBe("Left out · 200");
+  expect(findAll(element, "li").length).toBeLessThan(10);
+});

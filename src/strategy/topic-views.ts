@@ -64,7 +64,31 @@ export const topicViews = (
   ...(unassigned.entities.length > 0 && !unassigned.isMost
     ? [unassignedView(hass, config, unassigned.entities)]
     : []),
+  foundView(hass, config),
 ];
+
+/** Says why something is shown or not. It is there in every home, for nothing found needs a word too. */
+function foundView(hass: HomeAssistant, config: FullHouseConfig): GeneratedView {
+  const title = t(hass, "found");
+  return subview({
+    config,
+    title,
+    path: TOPIC_PATHS.found,
+    icon: "mdi:text-search",
+    header: titleOnly(title),
+    sections: [wide({ type: "custom:fh-found-card", dashboard: config })],
+  });
+}
+
+const wide = (card: LovelaceCardConfig): GeneratedSection => ({
+  type: "grid",
+  column_span: 3,
+  cards: [card],
+});
+
+/** The end of the page of every topic. */
+const foundLink = (config: FullHouseConfig): GeneratedSection =>
+  wide({ type: "custom:fh-found-link-card", dashboard: config });
 
 /** Grouped by kind, like the page of a room. */
 function unassignedView(
@@ -91,13 +115,7 @@ function todayView(hass: HomeAssistant, config: FullHouseConfig): GeneratedView 
     path: TOPIC_PATHS.today,
     icon: "mdi:calendar-outline",
     header: titleOnly(title),
-    sections: [
-      {
-        type: "grid",
-        column_span: 3,
-        cards: [{ type: "custom:fh-today-page-card", dashboard: config }],
-      },
-    ],
+    sections: [wide({ type: "custom:fh-today-page-card", dashboard: config }), foundLink(config)],
   });
 }
 
@@ -113,8 +131,10 @@ function topicView(hass: HomeAssistant, config: FullHouseConfig, tile: Tile): Ge
     icon,
     header: titleOnly(title),
     // On a shared page, what can be dangerous comes first.
-    sections:
-      tile.topic === "household" ? [...household, ...security] : [...security, ...household],
+    sections: [
+      ...(tile.topic === "household" ? [...household, ...security] : [...security, ...household]),
+      foundLink(config),
+    ],
   });
 }
 

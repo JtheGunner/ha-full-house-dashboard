@@ -1,0 +1,498 @@
+import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { repeat } from "lit/directives/repeat.js";
+import { warningStyle } from "../core/accent";
+import type { FullHouseConfig } from "../core/config";
+import { discoveryOf, type Discovery } from "../core/discovery/discovery";
+import {
+  changedText,
+  choicesOf,
+  foundIn,
+  isAlone,
+  placeName,
+  restOf,
+  stateOf,
+  type Choice,
+  type FoundGroup,
+  type FoundLine,
+  type LineState,
+} from "../core/found/lines";
+import type { Home } from "../core/home-model";
+import { languageOf, t, type LocaleKey } from "../core/i18n";
+import { modeOf, styleOf } from "../core/tokens";
+import type { HomeAssistant } from "../core/types";
+import { askStyles } from "../popup/controls/ask-controller";
+import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { leaveSession, openSession, type FoundSession, type FoundView } from "./found-session";
+import { headingStyles, listHeading } from "./heading-card";
+import { lineListStyles } from "./line-list";
+
+/** From here on, lines of the same kind and reason stand together and are opened with a tap. */
+const BUNDLE_FROM = 6;
+const REST = "rest";
+
+/** Everything a line needs to be drawn. */
+interface Context {
+  hass: HomeAssistant;
+  config: FullHouseConfig;
+  discovery: Discovery;
+  canChoose: boolean;
+}
+
+/** Says for every device why it is shown or not, and lets the user correct that. */
+export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
+  static override styles = [
+    cardStyles,
+    headingStyles,
+    lineListStyles,
+    askStyles,
+    css`
+      /* A button at the far end of a wide screen would not look as if it belonged to its name. */
+      .page {
+        max-width: 760px;
+      }
+      p {
+        margin: 0 4px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: var(--fh-text-soft);
+      }
+      .group {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+      }
+      /* The buttons go below the text where there is no space beside it. */
+      .item {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 14px;
+        min-height: 64px;
+        padding: 10px 16px;
+      }
+      .item .icon {
+        --mdc-icon-size: 24px;
+      }
+      .words {
+        flex: 1 1 200px;
+        min-width: 0;
+        min-height: 44px;
+        display: grid;
+        align-content: center;
+      }
+      .texts {
+        display: grid;
+      }
+      /* The text of the beginning keeps its space, so that a choice moves nothing. */
+      .texts > .label {
+        grid-area: 1 / 1;
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      .texts > [aria-hidden] {
+        visibility: hidden;
+      }
+      .warning .label {
+        color: var(--fh-warning-text);
+      }
+      .choices {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-inline-start: auto;
+      }
+      .choices button {
+        min-height: 44px;
+        padding: 0 14px;
+        font-size: 14px;
+        font-weight: 600;
+        text-align: center;
+        border-radius: var(--fh-radius-control);
+        background: var(--fh-control);
+      }
+      .choices button[aria-pressed="true"] {
+        color: var(--fh-on-accent);
+        background: var(--fh-accent);
+      }
+      .choices button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      .bundle,
+      h2 button {
+        width: 100%;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+      h2 button {
+        font-weight: inherit;
+        border-radius: var(--fh-radius-control);
+      }
+      .bundle {
+        min-height: 64px;
+        padding: 10px 16px;
+        border-radius: var(--fh-radius);
+      }
+      .bundle:focus-visible {
+        outline-offset: -5px;
+      }
+      .bundle .icon {
+        --mdc-icon-size: 24px;
+      }
+      .bundle .words {
+        flex: 1;
+      }
+      .bundle .label {
+        white-space: normal;
+      }
+      .arrow {
+        flex: none;
+        --mdc-icon-size: 22px;
+        color: var(--fh-text-soft);
+        transition: transform 0.2s;
+      }
+      [aria-expanded="true"] > .arrow {
+        transform: rotate(180deg);
+      }
+      .source {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 12px 16px;
+        font-size: 14px;
+        overflow-wrap: anywhere;
+      }
+      /* Over the end of the page, so that no line moves when it appears. */
+      .problem {
+        position: sticky;
+        bottom: calc(var(--space-below) + env(safe-area-inset-bottom, 0px));
+        z-index: 1;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+        padding: 14px 16px;
+        border-radius: var(--fh-radius);
+        background: var(--fh-surface-solid);
+        box-shadow: var(--fh-shadow-popup);
+      }
+      .problem p {
+        margin: 0;
+        color: var(--fh-text);
+      }
+      pre {
+        margin: 0;
+        padding: 12px;
+        max-height: 220px;
+        overflow: auto;
+        user-select: all;
+        font-size: 13px;
+        border-radius: var(--fh-radius-control);
+        background: var(--fh-control);
+      }
+    `,
+  ];
+
+  private session: FoundSession | undefined;
+  private stopSession: (() => void) | undefined;
+  /** What was found with the choices that the dashboard does not have yet. */
+  private corrected: { config: FullHouseConfig; home: Home; discovery: Discovery } | undefined;
+  /** What a screen reader says after a choice. */
+  private said: { key: string; name: string } | undefined;
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.session = openSession();
+    this.stopSession = this.session.onChange(() => this.requestUpdate());
+    this.requestUpdate();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.stopSession?.();
+    leaveSession();
+  }
+
+  override getGridOptions(): Record<string, unknown> {
+    return { columns: "full", rows: "auto" };
+  }
+
+  /** What was found depends on what there is, never on a state. */
+  protected override watched(): string[] {
+    return [];
+  }
+
+  /** After Home Assistant has drawn the page anew, whoever uses a keyboard goes on where they were. */
+  protected override firstUpdated(changed: PropertyValues): void {
+    super.firstUpdated(changed);
+    const id = this.session?.pressed;
+    const isFree = !document.activeElement || document.activeElement === document.body;
+    if (!id || !isFree) return;
+    const buttons = [...this.renderRoot.querySelectorAll<HTMLElement>(".choices button")];
+    buttons.find(({ dataset }) => dataset.id === id)?.focus({ preventScroll: true });
+  }
+
+  private discoveryWith(hass: HomeAssistant, config: FullHouseConfig): Discovery {
+    if (config === this.dashboard) return this.discovery(hass);
+    // The rooms are the same; only what follows from the topics is found anew.
+    const home = this.home(hass);
+    if (this.corrected?.config !== config || this.corrected.home !== home)
+      this.corrected = { config, home, discovery: discoveryOf(hass, config, { ...home }) };
+    return this.corrected.discovery;
+  }
+
+  protected override render(): TemplateResult | typeof nothing {
+    const { hass, session } = this;
+    if (!hass || !session) return nothing;
+    const { answer } = this;
+    // Until the answer is there, it is most likely the dashboard that made this page.
+    const isFixed = typeof answer === "object" && !answer.canSavePopups;
+    const config = session.configOf(this.dashboard);
+    const discovery = this.discoveryWith(hass, config);
+    const canChoose = !isFixed && hass.user?.is_admin === true;
+    const context: Context = { hass, config, discovery, canChoose };
+    const view = session.frozen ?? this.viewOf(context);
+    const note = isFixed ? "found_note_fixed" : canChoose ? "found_note" : "found_note_read";
+    const hasBar = this.dashboard.views?.some(({ subview }) => !subview);
+    return html`<div
+        class="page"
+        lang=${languageOf(hass)}
+        style="${warningStyle(styleOf(this.dashboard), modeOf(hass))} --space-below: ${hasBar ? 84 : 14}px"
+      >
+        <p>${t(hass, view.lines.length > 0 ? note : "found_nothing")}</p>
+        ${view.isAlone ? html`<p>${t(hass, "found_alone")}</p>` : nothing}
+        ${view.lines.length > 0 ? this.groups(context, view) : nothing} ${this.rest(context)}
+        ${this.problem(hass, session)}
+      </div>
+      <span class="said" role="status">${this.saidText(context, view)}</span>`;
+  }
+
+  private viewOf({ hass, config, discovery }: Context): FoundView {
+    const lines = foundIn(hass, config, discovery);
+    return { lines, isAlone: isAlone(discovery, lines) };
+  }
+
+  private groups(context: Context, view: FoundView): TemplateResult {
+    const { hass } = context;
+    const of = (group: FoundGroup): FoundLine[] =>
+      view.lines.filter((line) => line.group === group);
+    const [shown, unsure, sockets, leftOut] = [
+      of("shown"),
+      of("unsure"),
+      of("sockets"),
+      of("left_out"),
+    ];
+    const list = (lines: FoundLine[]): TemplateResult => this.list(context, view, lines);
+    const group = (
+      title: LocaleKey,
+      note: LocaleKey,
+      lines: FoundLine[],
+    ): TemplateResult | typeof nothing =>
+      lines.length === 0
+        ? nothing
+        : html`<div class="group">
+            ${listHeading(t(hass, title))}
+            <p>${t(hass, note)}</p>
+            ${list(lines)}
+          </div>`;
+    const places = [...new Set(shown.map(({ place }) => place))];
+    const isOpen = this.session!.opened.has("left_out");
+    return html`<div class="group">
+        ${listHeading(t(hass, "found_shown"))}
+        ${
+          places.length === 0
+            ? html`<div class="surface empty">${t(hass, "found_none")}</div>`
+            : places.map(
+                (place) =>
+                  html`${place ? listHeading(t(hass, placeName(place)), true) : nothing}
+                  ${list(shown.filter((line) => line.place === place))}`,
+              )
+        }
+      </div>
+      ${group("found_unsure", "found_unsure_note", unsure)}
+      ${group("found_sockets", "found_sockets_note", sockets)}
+      ${
+        leftOut.length === 0
+          ? nothing
+          : html`<div class="group">
+              <h2>
+                <button aria-expanded=${isOpen} @click=${() => this.toggle("left_out")}>
+                  <span>${t(hass, "found_left_out")} · ${leftOut.length}</span>
+                  <ha-icon class="arrow" icon="mdi:chevron-down"></ha-icon>
+                </button>
+              </h2>
+              ${isOpen ? list(leftOut) : nothing}
+            </div>`
+      }`;
+  }
+
+  /** Many lines of one kind are one line that opens; what is closed is not drawn. */
+  private list(context: Context, view: FoundView, lines: FoundLine[]): TemplateResult {
+    const kinds = new Map<string, FoundLine[]>();
+    for (const line of lines) kinds.set(line.kind, [...(kinds.get(line.kind) ?? []), line]);
+    const entries = [...kinds.values()].flatMap((same) =>
+      same.length < BUNDLE_FROM ? same.map((line) => [line]) : [same],
+    );
+    return html`<ul class="surface" role="list">
+      ${repeat(
+        entries,
+        ([line]) => line!.key,
+        (same) =>
+          same.length === 1 ? this.item(context, view, same[0]!) : this.bundle(context, view, same),
+      )}
+    </ul>`;
+  }
+
+  private bundle(context: Context, view: FoundView, lines: FoundLine[]): TemplateResult {
+    const { hass } = context;
+    const { group, kind, things, shared, icon } = lines[0]!;
+    const isOpen = this.session!.opened.has(kind);
+    const same = group === "left_out" ? ` ${t(hass, "found_same_kind")}` : "";
+    return html`<li>
+        ${this.opener(kind, icon, `${lines.length} ${t(hass, things)}${same}`, shared)}
+      </li>
+      ${
+        isOpen
+          ? repeat(
+              lines,
+              ({ key }) => key,
+              (line) => this.item(context, view, line),
+            )
+          : nothing
+      }`;
+  }
+
+  /** A line that opens what belongs to it. */
+  private opener(id: string, icon: string, name: string, text: string): TemplateResult {
+    return html`<button
+      class="bundle ${id === REST ? REST : ""}"
+      aria-expanded=${this.session!.opened.has(id)}
+      @click=${() => this.toggle(id)}
+    >
+      <span class="icon"><ha-icon .icon=${icon}></ha-icon></span>
+      <span class="words">
+        <span class="name">${name}</span>
+        <span class="label">${text}</span>
+      </span>
+      <ha-icon class="arrow" icon="mdi:chevron-down"></ha-icon>
+    </button>`;
+  }
+
+  private stateOf({ hass, config, discovery }: Context, line: FoundLine): LineState | undefined {
+    return line.subject && stateOf(hass, config, discovery, line.subject);
+  }
+
+  /** What applies to a line now, where that is no longer what its text says. */
+  private changeOf(context: Context, line: FoundLine): string | undefined {
+    const { hass, discovery } = context;
+    if (this.session!.hasProblem(line.key)) return t(hass, "found_not_saved");
+    const state = this.stateOf(context, line);
+    const { subject, before } = line;
+    if (!subject || !state || !before) return undefined;
+    if (state.is === before.is && state.isUsed === before.isUsed) return undefined;
+    return changedText(hass, discovery, subject, state, before);
+  }
+
+  private item(context: Context, view: FoundView, line: FoundLine): TemplateResult {
+    const { hass, canChoose } = context;
+    const { key, name, text, icon, subject, group } = line;
+    const change = this.changeOf(context, line);
+    const state = this.stateOf(context, line);
+    const words = html`<span class="name">${name}</span>
+      <span class="texts">
+        <span class="label" aria-hidden=${change === undefined ? nothing : "true"}>${text}</span>
+        ${change === undefined ? nothing : html`<span class="label">${change}</span>`}
+      </span>`;
+    return html`<li class="item ${this.session!.hasProblem(key) ? "warning" : ""}">
+      <span class="icon"><ha-icon .icon=${icon}></ha-icon></span>
+      ${
+        group === "unsure"
+          ? html`<button class="words" @click=${() => this.popup({ entityId: subject!.leads[0]! })}>
+              ${words}
+            </button>`
+          : html`<span class="words">${words}</span>`
+      }
+      ${
+        canChoose && subject && state
+          ? html`<span class="choices">
+              ${choicesOf(subject, state).map((choice, index) =>
+                this.button(hass, view, line, choice, index),
+              )}
+            </span>`
+          : nothing
+      }
+    </li>`;
+  }
+
+  private button(
+    hass: HomeAssistant,
+    view: FoundView,
+    line: FoundLine,
+    { label, other, isPressed, isDisabled = false, change }: Choice,
+    index: number,
+  ): TemplateResult {
+    const id = `${line.key} ${index}`;
+    return html`<button
+      class="asks"
+      data-id=${id}
+      data-other=${other ? t(hass, other) : ""}
+      aria-label="${t(hass, label)}: ${line.name}"
+      aria-pressed=${isPressed ?? nothing}
+      ?disabled=${isDisabled}
+      @click=${() => {
+        // The answer that applies already.
+        if (isPressed) return;
+        const session = this.session!;
+        session.frozen ??= view;
+        session.pressed = id;
+        this.said = { key: line.key, name: line.name };
+        void session.choose(this.hass!, line.key, change);
+      }}
+    >
+      <span>${t(hass, label)}</span>
+    </button>`;
+  }
+
+  private saidText(context: Context, { lines }: FoundView): string {
+    const line = lines.find(({ key }) => key === this.said?.key);
+    return line ? `${line.name}: ${this.changeOf(context, line) ?? line.text}` : "";
+  }
+
+  private rest({ hass, discovery }: Context): TemplateResult | typeof nothing {
+    const rest = restOf(hass, discovery);
+    if (!rest) return nothing;
+    return html`<ul class="surface" role="list">
+      <li>${this.opener(REST, "mdi:counter", rest.title, t(hass, "found_rest_note"))}</li>
+      ${
+        this.session!.opened.has(REST)
+          ? rest.sources.map(
+              ({ name, count }) =>
+                html`<li class="source"><span>${name}</span> <span>${count}</span></li>`,
+            )
+          : nothing
+      }
+    </ul>`;
+  }
+
+  /** What could not be saved, or what to copy where the dashboard is a file. */
+  private problem(hass: HomeAssistant, session: FoundSession): TemplateResult | typeof nothing {
+    const { messages } = session;
+    const lines = session.linesToCopy(this.dashboard);
+    if (messages.length === 0 && lines === undefined) return nothing;
+    return html`<div class="problem">
+      <p role="alert">
+        ${lines === undefined ? `${t(hass, "save_failed")}: ${messages.join(" ")}` : t(hass, "found_yaml")}
+      </p>
+      ${lines === undefined ? nothing : html`<pre tabindex="0">${lines}</pre>`}
+    </div>`;
+  }
+
+  private toggle(id: string): void {
+    const { opened } = this.session!;
+    if (!opened.delete(id)) opened.add(id);
+    this.requestUpdate();
+  }
+}

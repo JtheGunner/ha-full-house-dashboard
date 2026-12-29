@@ -38,8 +38,25 @@ const home = (language?: string) =>
   );
 
 /** Without pages of the user every view is one of ours. */
-const automatic = (config: FullHouseConfig, hass: HomeAssistant) =>
+const everything = (config: FullHouseConfig, hass: HomeAssistant) =>
   generateDashboard(config, hass) as { title: string; views: GeneratedView[] };
+
+const isFoundLink = ({ cards }: GeneratedView["sections"][number]): boolean =>
+  cards[0]?.type === "custom:fh-found-link-card";
+
+/** Without "What was found" and the links to it, which every home has. */
+const automatic: typeof everything = (config, hass) => {
+  const { title, views } = everything(config, hass);
+  return {
+    title,
+    views: views
+      .filter(({ path }) => path !== "topic-found")
+      .map((view) => ({
+        ...view,
+        sections: view.sections?.filter((section) => !isFoundLink(section)),
+      })),
+  };
+};
 
 const headings = (view: GeneratedView | undefined): unknown[] =>
   view!.sections.flatMap((section) =>
@@ -339,6 +356,37 @@ describe("topics", () => {
   });
 });
 
+describe("what was found", () => {
+  const doors = [...contact("front"), ...contact("terrace", "living")];
+  const viewsOf = (entities: FixtureEntity[], config: Partial<FullHouseConfig> = {}) =>
+    everything({ ...CONFIG, ...config }, fixtureHass({ living: "Living room" }, entities)).views;
+
+  it("is the last of our pages in every home, also in an empty one", () => {
+    for (const entities of [[], [light("lamp", "living")], doors])
+      expect(viewsOf(entities).at(-1)).toMatchObject({
+        path: "topic-found",
+        title: "What was found",
+        subview: true,
+        sections: [
+          { cards: [{ type: "custom:fh-header-card", title: "What was found" }] },
+          { column_span: 3, cards: [{ type: "custom:fh-found-card", dashboard: CONFIG }] },
+        ],
+      });
+  });
+
+  it("is linked at the end of every topic page, and of no other", () => {
+    const linked = (views: GeneratedView[]): string[] =>
+      views.filter(({ sections }) => isFoundLink(sections.at(-1)!)).map(({ path }) => path);
+    const washer = machine("washer", "miele", "living");
+    const lamps = many(6, (index) => light(`l${index}`, "living"));
+    const views = viewsOf([...doors, ...washer, calendar("family"), light("lost"), ...lamps]);
+    expect(linked(views)).toEqual(["topic-today", "topic-security"]);
+    expect(linked(viewsOf([...washer, ...contact("front")]))).toEqual(["topic-home"]);
+    const machines = [...washer, ...machine("dryer", "miele", "living")];
+    expect(linked(viewsOf([...doors, ...machines]))).toEqual(["topic-household", "topic-security"]);
+  });
+});
+
 describe("devices without a room", () => {
   const AREAS = { living: "Living room" };
   const viewsOf = (entities: FixtureEntity[], config: Partial<FullHouseConfig> = {}) =>
@@ -463,10 +511,12 @@ describe("pages of the user", () => {
       "home",
       "room-bath",
       "room-living",
+      "topic-found",
       "page-1",
       "garden",
     ]);
     expect(all.map((view) => bars(view).map((bar) => bar.current))).toEqual([
+      ["home"],
       ["home"],
       ["home"],
       ["home"],

@@ -164,5 +164,19 @@ describe("discoveryOf", () => {
           topics: { switchable: ["switch.coffee"] },
         }),
       ).toEqual([]));
+
+    it("still knows that one of these would be a socket, but no other switch", () => {
+      const topics = { switchable: ["switch.coffee", "switch.tv"] };
+      const devices = [...washer, ...socket("coffee", "bath"), ...socket("tv", "kitchen")];
+      expect(discover(devices, { topics }).switchable).toEqual(["switch.coffee"]);
+    });
+  });
+
+  it("knows all people, also those the user left out", () => {
+    const people = ["person.alex", "person.mia"].map((id) => ({ id, unregistered: true }));
+    const { layout, ...found } = discover([...people, ...contact("a"), ...contact("b")], {
+      topics: { leave_out: ["person.mia"] },
+    });
+    expect([layout.people, found.people]).toEqual([["person.alex"], ["person.alex", "person.mia"]]);
   });
 });

@@ -23,6 +23,7 @@ afterEach(() => {
 describe.each([
   ["fh-topic-card", { topic: "household" }, "topic-household", "Household"],
   ["fh-today-card", {}, "topic-today", "Nothing planned"],
+  ["fh-found-link-card", {}, "topic-found", ""],
   [
     "fh-unassigned-card",
     { entities: ["light.lost"], is_most: false },

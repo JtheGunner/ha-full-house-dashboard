@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../test/fixture";
-import { currentUrlPath, savePopups } from "./dashboard-store";
-import type { PopupsConfig } from "./config";
+import { currentUrlPath, saveDashboard, savePopups } from "./dashboard-store";
+import type { FullHouseConfig, PopupsConfig } from "./config";
 import type { HomeAssistant } from "./types";
 
 type Message = { type: string; [key: string]: unknown };
@@ -96,5 +96,47 @@ describe("savePopups", () => {
       reason: "other",
       message: "Unauthorized",
     });
+  });
+});
+
+describe("saveDashboard", () => {
+  const add = (id: string) => (config: FullHouseConfig) => ({
+    ...config,
+    hide: [...(config.hide ?? []), id],
+  });
+
+  /** A Home Assistant that keeps what it is given, each answer taking a moment. */
+  const keeping = (): { hass: HomeAssistant; saved: () => FullHouseConfig } => {
+    let kept: { strategy: FullHouseConfig } = { strategy: { type: "custom:full-house" } };
+    const { hass } = connected(async ({ type, config }) => {
+      const answer = structuredClone(kept);
+      await new Promise((resolve) => setTimeout(resolve));
+      if (type === "lovelace/config") return answer;
+      kept = config as typeof kept;
+      return null;
+    });
+    return { hass, saved: () => kept.strategy };
+  };
+
+  it("saves two changes that follow each other at once", async () => {
+    const { hass, saved } = keeping();
+    const popups = { entities: { "light.a": { title: "A" } } };
+    await Promise.all([
+      saveDashboard(hass, "home", add("light.a")),
+      savePopups(hass, "home", () => popups),
+      saveDashboard(hass, "home", add("light.b")),
+    ]);
+    expect(saved()).toEqual({ type: "custom:full-house", hide: ["light.a", "light.b"], popups });
+  });
+
+  it("goes on after a change that failed", async () => {
+    const { hass, saved } = keeping();
+    const broken = saveDashboard(hass, "home", () => {
+      throw new Error("no");
+    });
+    const next = saveDashboard(hass, "home", add("light.b"));
+    await expect(broken).rejects.toMatchObject({ reason: "other", message: "no" });
+    await next;
+    expect(saved().hide).toEqual(["light.b"]);
   });
 });
