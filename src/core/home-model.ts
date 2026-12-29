@@ -1,7 +1,7 @@
 import { entityIdOf, type EntityItem, type FullHouseConfig } from "./config";
 import { languageOf } from "./i18n";
 import { ROOM_COLORS } from "./tokens";
-import type { HassEntityRegistryEntry, HomeAssistant } from "./types";
+import type { HassArea, HassEntityRegistryEntry, HomeAssistant } from "./types";
 
 /** What one room shows. Every list holds entity ids, the most useful first. */
 export interface Room {
@@ -65,6 +65,31 @@ export const POPUP_DOMAINS = [
 
 const domainOf = (entityId: string): string => entityId.split(".")[0] ?? "";
 
+/** All areas in the order of the user, then by name. */
+export function areasInOrder(hass: HomeAssistant, config: FullHouseConfig): HassArea[] {
+  const order = config.room_order ?? [];
+  const rank = (id: string): number => {
+    const index = order.indexOf(id);
+    return index < 0 ? order.length : index;
+  };
+  return Object.values(hass.areas).sort(
+    (a, b) => rank(a.area_id) - rank(b.area_id) || a.name.localeCompare(b.name, languageOf(hass)),
+  );
+}
+
+/** The place of an area in that order; what has none comes last. */
+export function areaRank(
+  hass: HomeAssistant,
+  config: FullHouseConfig,
+): (areaId: string | undefined) => number {
+  const areas = areasInOrder(hass, config);
+  const ranks = new Map(areas.map(({ area_id }, index) => [area_id, index]));
+  return (areaId) => ranks.get(areaId ?? "") ?? areas.length;
+}
+
+export const areaName = (config: FullHouseConfig, { area_id, name }: HassArea): string =>
+  config.rooms?.[area_id]?.name ?? name;
+
 class HomeBuilder {
   private readonly hiddenIds: Set<string>;
   private readonly byDevice = new Map<string, HassEntityRegistryEntry[]>();
@@ -108,17 +133,8 @@ class HomeBuilder {
   }
 
   private rooms(byArea: Map<string, string[]>): Room[] {
-    const order = this.config.room_order ?? [];
-    const rank = (id: string): number => {
-      const index = order.indexOf(id);
-      return index < 0 ? order.length : index;
-    };
-    return Object.values(this.hass.areas)
+    return areasInOrder(this.hass, this.config)
       .filter((area) => !this.config.rooms?.[area.area_id]?.hide)
-      .sort(
-        (a, b) =>
-          rank(a.area_id) - rank(b.area_id) || a.name.localeCompare(b.name, languageOf(this.hass)),
-      )
       .map((area) => this.room(area.area_id, byArea.get(area.area_id) ?? []))
       .filter((room) => room !== undefined)
       .map((room, index) => ({
@@ -140,7 +156,7 @@ class HomeBuilder {
     const { lights, members } = this.lights(of("light").filter((id) => !this.isScreen(id)));
     const room = {
       id: areaId,
-      name: own?.name ?? area.name,
+      name: areaName(this.config, area),
       icon: own?.icon ?? area.icon ?? "mdi:home-outline",
       lights,
       lightMembers: members,

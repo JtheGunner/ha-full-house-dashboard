@@ -23,6 +23,21 @@ export function isUnavailable(state: HassEntityState | undefined): boolean {
   return !state || state.state === "unavailable";
 }
 
+/** What an entity reports, or nothing while that is not known. */
+export function reportedState(hass: HomeAssistant, entityId: string): string | undefined {
+  const state = hass.states[entityId]?.state.trim();
+  return state && state !== "unavailable" && state !== "unknown" ? state : undefined;
+}
+
+/** The number an entity reports, or nothing while it reports none. */
+export function reportedNumber(
+  hass: HomeAssistant,
+  entityId: string | undefined,
+): number | undefined {
+  const value = Number((entityId && reportedState(hass, entityId)) || NaN);
+  return Number.isFinite(value) ? value : undefined;
+}
+
 export function isActive(state: HassEntityState | undefined): boolean {
   if (!state) return false;
   if (domainOf(state.entity_id) === "climate") {
@@ -45,11 +60,17 @@ const DOMAIN_LOOK: Record<string, { icon: string; kind: KindName }> = {
   fan: { icon: "mdi:fan", kind: "cover" },
   lock: { icon: "mdi:lock-outline", kind: "media" },
   camera: { icon: "mdi:cctv", kind: "media" },
+  alarm_control_panel: { icon: "mdi:shield-home-outline", kind: "media" },
+  person: { icon: "mdi:account-outline", kind: "media" },
 };
 
 const CLASS_LOOK: Record<string, { icon: string; kind: KindName }> = {
   window: { icon: "mdi:window-closed-variant", kind: "media" },
   door: { icon: "mdi:door", kind: "media" },
+  opening: { icon: "mdi:door", kind: "media" },
+  garage_door: { icon: "mdi:garage", kind: "media" },
+  garage: { icon: "mdi:garage", kind: "cover" },
+  gate: { icon: "mdi:gate", kind: "cover" },
   occupancy: { icon: "mdi:motion-sensor", kind: "cover" },
   presence: { icon: "mdi:motion-sensor", kind: "cover" },
   motion: { icon: "mdi:motion-sensor", kind: "cover" },
@@ -118,6 +139,16 @@ export function stateText(hass: HomeAssistant, state: HassEntityState | undefine
 
 export function formatDegrees(hass: HomeAssistant, value: number): string {
   return `${new Intl.NumberFormat(languageOf(hass), { maximumFractionDigits: 1 }).format(value)}°`;
+}
+
+/** The time of day at home, wherever the browser is, written as the user wants it. */
+export function formatTime(hass: HomeAssistant, date: Date): string {
+  const hourCycle = { "12": "h12", "24": "h23" } as const;
+  return new Intl.DateTimeFormat(languageOf(hass), {
+    timeStyle: "short",
+    hourCycle: hourCycle[hass.locale?.time_format as keyof typeof hourCycle],
+    timeZone: hass.config?.time_zone,
+  }).format(date);
 }
 
 /** The temperature a sensor reports or a thermostat measures. */

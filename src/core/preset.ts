@@ -57,7 +57,7 @@ export interface PartLevel {
   isDue: boolean;
 }
 
-const DUE_PERCENT = 10;
+export const DUE_PERCENT = 10;
 
 export const isPercentage = (hass: HomeAssistant, sensor: string): boolean =>
   hass.states[sensor]?.attributes.unit_of_measurement === "%";

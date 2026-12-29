@@ -5,6 +5,9 @@ export interface FixtureEntity {
   state?: string;
   area?: string;
   device?: string;
+  deviceName?: string;
+  /** When its state changed last. */
+  changed?: string;
   category?: "config" | "diagnostic";
   hidden?: boolean;
   /** The key and the name the integration gives the entity. */
@@ -37,6 +40,7 @@ export function fixtureHass(
     if (entity.device)
       hass.devices[entity.device] = {
         id: entity.device,
+        name: entity.deviceName,
         area_id: entity.area,
         entry_type: entity.service ? "service" : null,
       };
@@ -55,6 +59,7 @@ export function fixtureHass(
       entity_id: entity.id,
       state: entity.state ?? "off",
       attributes: entity.attributes ?? {},
+      last_changed: entity.changed,
     };
   }
   return hass;

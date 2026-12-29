@@ -41,8 +41,11 @@ export interface HomeAssistant {
   devices: Record<string, HassDevice>;
   areas: Record<string, HassArea>;
   /** Both are missing until Home Assistant knows the user. */
-  locale?: { language: string };
+  /** `time_format` is "12" or "24", or a word for leaving it to the language or the browser. */
+  locale?: { language: string; time_format?: string };
   language?: string;
+  /** The settings of the home, not of the user. */
+  config?: { time_zone?: string };
   user?: { id?: string; name?: string; is_admin?: boolean };
   themes?: { darkMode?: boolean };
   formatEntityState?: (state: HassEntityState, value?: string) => string;

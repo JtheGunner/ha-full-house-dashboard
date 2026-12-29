@@ -1,0 +1,203 @@
+import { describe, expect, it } from "vitest";
+import type { FixtureEntity } from "../../../test/fixture";
+import { itemsOf, topicHass } from "../../../test/topics";
+import type { Rated } from "../discovery/rating";
+import type { HomeAssistant } from "../types";
+import { machineOf, needsUser, type MachineView } from "./machine";
+
+const NOW = new Date("2026-12-29T18:20:00Z"); // 19:20 in Zurich
+const hoursAgo = (hours: number): string =>
+  new Date(NOW.getTime() - hours * 3_600_000).toISOString();
+
+const OPTIONS = ["off", "running", "paused", "delay_wait", "finished", "error", "clean", "service"];
+
+const washer = (state: string, rest?: Partial<FixtureEntity>): FixtureEntity => ({
+  id: "sensor.washer",
+  device: "washer",
+  key: "state",
+  state,
+  attributes: { device_class: "enum", options: OPTIONS },
+  ...rest,
+});
+const part = (
+  key: string,
+  state: string,
+  attributes: Record<string, unknown> = {},
+): FixtureEntity => ({
+  id: `sensor.washer_${key}`,
+  device: "washer",
+  key,
+  state,
+  attributes,
+});
+const duration = (state: string, unit = "min"): FixtureEntity =>
+  part("remaining_time", state, { device_class: "duration", unit_of_measurement: unit });
+const end = (state: string): FixtureEntity =>
+  part("finish_time", state, { device_class: "timestamp" });
+const progress = (state: string): FixtureEntity =>
+  part("progress", state, { unit_of_measurement: "%" });
+const program = part("program", "easy_care");
+const phase = (state: string): FixtureEntity => part("program_phase", state);
+
+function found(entities: FixtureEntity[], language?: string): [HomeAssistant, Rated] {
+  const hass = topicHass(entities, {}, language);
+  const item = itemsOf(hass, { show: ["sensor.washer"] }).find(
+    ({ ability }) => ability === "program",
+  );
+  return [hass, item!];
+}
+const view = (entities: FixtureEntity[], language?: string): MachineView =>
+  machineOf(...found(entities, language), NOW);
+const needs = (entities: FixtureEntity[]): boolean => needsUser(...found(entities), NOW);
+
+describe("the remaining time of a machine", () => {
+  it.each([
+    ["42", "min", "42 min"],
+    ["80", "min", "1:20 h"],
+    ["59.6", "min", "1:00 h"],
+    ["0.7", "h", "42 min"],
+    ["2520", "s", "42 min"],
+    ["0.2", "min", "1 min"],
+  ])("%s %s is %s", (state, unit, figure) => {
+    expect(view([washer("running"), duration(state, unit)]).figure).toBe(figure);
+  });
+
+  it("is the same from a point in time", () => {
+    expect(view([washer("running"), end("2026-12-29T19:02:00+00:00")])).toEqual(
+      view([washer("running"), duration("42")]),
+    );
+  });
+
+  it("takes the point in time while the duration is unknown", () => {
+    const entities = [washer("running"), duration("unknown"), end("2026-12-29T19:02:00Z")];
+    expect(view(entities).figure).toBe("42 min");
+  });
+
+  it.each([
+    ["an end in the past", end("2026-12-29T18:00:00Z")],
+    ["no time left", duration("0")],
+    ["an unknown time", duration("unknown")],
+    ["an unavailable time", end("unavailable")],
+    ["an empty time", duration("")],
+    ["a unit nobody knows", duration("42", "moons")],
+  ])("gives way to the phase with %s", (_, time) => {
+    expect(view([washer("running"), time, phase("rinse")]).figure).toBe("Rinsing");
+    expect(view([washer("running"), time]).figure).toBe("Running");
+  });
+
+  it("does not take a word for no phase as one", () => {
+    for (const state of ["none", "not_running", "finish", "unknown"])
+      expect(view([washer("running"), duration("0"), phase(state)]).figure).toBe("Running");
+  });
+});
+
+describe("a machine", () => {
+  it("says its program and when it is done, in the time zone of Home Assistant", () => {
+    const entities = [washer("running"), duration("42"), program, progress("62")];
+    expect(view(entities)).toEqual({
+      entity: "sensor.washer",
+      name: "sensor.washer",
+      icon: "mdi:progress-clock",
+      state: "running",
+      figure: "42 min",
+      detail: "Easy care · done at 20:02",
+      progress: 62,
+    });
+    expect(view(entities, "de").detail).toBe("Easy care · fertig um 20:02");
+  });
+
+  it("follows the language when the user has not chosen how to write times", () => {
+    const [hass, item] = found([washer("running"), duration("42")]);
+    const detail = (locale: HomeAssistant["locale"]): string =>
+      machineOf({ ...hass, locale }, item, NOW).detail.replace(/\s/g, " ");
+    expect(detail({ language: "de" })).toBe("fertig um 20:02");
+    expect(detail({ language: "en" })).toBe("done at 8:02 PM");
+    expect(detail({ language: "en-GB", time_format: "12" })).toMatch(/8:02 pm$/i);
+  });
+
+  it("has the name of its device, not of the sensor", () => {
+    const attributes = { friendly_name: "Washer State", device_class: "enum", options: OPTIONS };
+    expect(view([washer("off", { deviceName: "Washer", attributes })]).name).toBe("Washer");
+  });
+
+  it("works with its state alone", () => {
+    expect(view([washer("running")])).toMatchObject({ figure: "Running", detail: "" });
+    expect(view([washer("running")]).progress).toBeUndefined();
+  });
+
+  it("says that it is paused, and not when it is done", () => {
+    expect(view([washer("paused"), duration("42"), program])).toMatchObject({
+      state: "paused",
+      figure: "42 min",
+      detail: "Paused · Easy care",
+    });
+  });
+
+  it("says that it starts later", () => {
+    expect(view([washer("delay_wait"), duration("42"), program])).toMatchObject({
+      state: "waiting",
+      figure: "42 min",
+      detail: "Starts later · Easy care · done at 20:02",
+    });
+  });
+
+  it("does not claim to run, nor say the same twice, without a time", () => {
+    expect(view([washer("paused"), program])).toMatchObject({
+      figure: "Paused",
+      detail: "Easy care",
+    });
+    expect(view([washer("delay_wait"), phase("rinse")])).toMatchObject({
+      figure: "Starts later",
+      detail: "",
+    });
+    expect(view([washer("paused"), phase("rinse")])).toMatchObject({
+      figure: "Rinsing",
+      detail: "Paused",
+    });
+  });
+
+  it.each([
+    ["finished", "finished", "Finished", "Easy care"],
+    ["clean", "finished", "Finished", "Easy care"],
+    ["error", "stopped", "Stopped", "Easy care"],
+    ["off", "off", "Off", ""],
+    ["service", "off", "Off", ""],
+    ["unavailable", "unreachable", "Not reachable", ""],
+    ["unknown", "unreachable", "Not reachable", ""],
+  ])("in the state %s is %s", (word, state, figure, detail) => {
+    const entities = [washer(word), duration("42"), program, progress("62")];
+    expect(view(entities)).toMatchObject({ state, figure, detail });
+    expect(view(entities).progress).toBeUndefined();
+  });
+
+  it("knows no progress from an unknown value, and none beyond the end", () => {
+    for (const state of ["unknown", "unavailable", ""])
+      expect(view([washer("running"), progress(state)]).progress).toBeUndefined();
+    expect(view([washer("running"), progress("104")]).progress).toBe(100);
+  });
+
+  it("does not show an unknown program", () => {
+    for (const state of ["unknown", "unavailable", "no_program", "off"])
+      expect(view([washer("running"), { ...program, state }]).detail).toBe("");
+  });
+});
+
+describe("needsUser", () => {
+  it.each([
+    ["finished", 11, true],
+    ["finished", 13, false],
+    ["error", 11, true],
+    ["error", 13, false],
+    ["clean", 100, true],
+    ["running", 1, false],
+    ["paused", 1, false],
+    ["off", 1, false],
+    ["unavailable", 1, false],
+  ])("%s for %i hours: %s", (state, hours, expected) => {
+    expect(needs([washer(state, { changed: hoursAgo(hours) })])).toBe(expected);
+  });
+
+  it("reminds when the time of the change is missing", () => {
+    expect(needs([washer("finished")])).toBe(true);
+  });
+});

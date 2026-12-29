@@ -1,0 +1,187 @@
+import { describe, expect, it } from "vitest";
+import type { FixtureEntity } from "../../../test/fixture";
+import { HOMES } from "../../../test/homes";
+import { offline } from "../../../test/homes/changes";
+import { largeHome } from "../../../test/homes/large-home";
+import { detector, many, single, unregistered } from "../../../test/homes/parts";
+import { itemsOf, topicHass } from "../../../test/topics";
+import { discoveryOf } from "../discovery/discovery";
+import type { Tile } from "../discovery/layout";
+import { buildHome } from "../home-model";
+import type { HomeAssistant } from "../types";
+import { householdOf } from "./household";
+import { securityOf } from "./security";
+import { summaryOf, type Summary } from "./summary";
+
+const NOW = new Date("2026-12-29T18:20:00Z");
+const CONFIG = { type: "x" };
+const AREAS = { kitchen: "Kitchen", hall: "Hall" };
+
+const named = (entity: FixtureEntity, state: string, name: string): FixtureEntity => ({
+  ...entity,
+  state,
+  attributes: { ...entity.attributes, friendly_name: name },
+});
+const PARTS: Record<string, (state: string) => FixtureEntity> = {
+  smoke: (state) => named(detector("smoke", "smoke", "hall"), state, "Smoke detector"),
+  leak: (state) => named(detector("moisture", "leak", "kitchen"), state, "Leak"),
+  door: (state) => named(detector("door", "door", "kitchen"), state, "Kitchen door"),
+  other: (state) => named(detector("window", "other", "hall"), state, "Hall window"),
+  hatch: (state) => named(detector("door", "hatch"), state, "Hatch"),
+  alarm: (state) => named(single("alarm_control_panel", "alarm"), state, "Alarm system"),
+};
+const partsOf = (states: Record<string, string>): FixtureEntity[] =>
+  Object.entries(states).map(([name, state]) => PARTS[name]!(state));
+const plants = (needs: number, fine = 1): FixtureEntity[] => [
+  ...many(needs, (index) => unregistered(`plant.dry_${index}`, "problem")),
+  ...many(fine, (index) => unregistered(`plant.good_${index}`, "ok")),
+];
+const washer = (state: string): FixtureEntity[] => [
+  {
+    id: "sensor.washer",
+    device: "washer",
+    deviceName: "Washer",
+    state,
+    attributes: { device_class: "enum", options: ["off", "running", "finished"] },
+  },
+];
+
+function summary(topic: Tile["topic"], entities: FixtureEntity[], language?: string): Summary {
+  const hass = topicHass(entities, AREAS, language);
+  const items = itemsOf(hass, { show: ["sensor.washer"] });
+  const of = (...abilities: string[]) => items.filter(({ ability }) => abilities.includes(ability));
+  const tile: Tile = {
+    topic,
+    household: of("program", "cleans", "wears", "care"),
+    security: of("opens", "guards", "danger"),
+  };
+  return summaryOf(hass, CONFIG, tile, NOW);
+}
+const security = (states: Record<string, string>, language?: string): Summary =>
+  summary("security", partsOf(states), language);
+
+describe("the tile Security", () => {
+  it.each<[Record<string, string>, string, string]>([
+    [{ smoke: "on", door: "on" }, "Smoke", "Hall · 1 open"],
+    [{ smoke: "on", leak: "on" }, "Smoke", "Hall · Water: Kitchen"],
+    [{ alarm: "triggered" }, "Alarm", "Triggered"],
+    [{ door: "on", other: "unavailable" }, "1 open", "Kitchen · 1 not reachable"],
+    [{ hatch: "on", door: "on", other: "off" }, "2 open", "Kitchen, Hatch"],
+    [{ door: "on", alarm: "armed_away" }, "1 open", "Kitchen · Armed away"],
+    [{ door: "unavailable" }, "1 not reachable", "Kitchen door"],
+    [{ door: "unknown", smoke: "unavailable" }, "2 not reachable", "Kitchen door, Smoke detector"],
+    [{ door: "off", smoke: "unavailable" }, "1 not reachable", "Smoke detector"],
+    [{ door: "off" }, "All closed", "1 watched"],
+    [{ door: "off", smoke: "off", alarm: "disarmed" }, "All closed", "1 watched · Disarmed"],
+    [{ smoke: "off", leak: "off" }, "No danger", "2 watched"],
+    [{ alarm: "armed_away" }, "Armed away", "Alarm system"],
+  ])("%j says %s, %s", (states, figure, line) => {
+    expect(security(states)).toMatchObject({ figure, line });
+  });
+
+  it("warns of danger only, and is quiet when there is nothing to say", () => {
+    const look = (states: Record<string, string>): boolean[] => {
+      const { isWarning, isQuiet } = security(states);
+      return [isWarning, isQuiet];
+    };
+    expect(look({ smoke: "on", door: "on" })).toEqual([true, false]);
+    expect(look({ door: "on" })).toEqual([false, false]);
+    expect(look({ door: "unavailable" })).toEqual([false, false]);
+    expect(look({ door: "off" })).toEqual([false, true]);
+  });
+
+  it("speaks German", () => {
+    expect(security({ door: "off" }, "de").figure).toBe("Alles zu");
+    expect(security({ smoke: "off" }, "de").figure).toBe("Keine Gefahr");
+    expect(security({ door: "on", other: "unavailable" }, "de")).toMatchObject({
+      figure: "1 offen",
+      line: "Kitchen · 1 nicht erreichbar",
+    });
+  });
+});
+
+describe("the tile Household", () => {
+  const household = (needs: number, language?: string): string =>
+    summary("household", plants(needs), language).figure;
+
+  it("counts what needs the user", () => {
+    expect([household(3), household(1), household(0)]).toEqual([
+      "3 need you",
+      "1 needs you",
+      "All done",
+    ]);
+    expect([household(3, "de"), household(1, "de"), household(0, "de")]).toEqual([
+      "3 brauchen dich",
+      "1 braucht dich",
+      "Alles erledigt",
+    ]);
+  });
+
+  it("names the devices, the most urgent first", () => {
+    const { line, isWarning } = summary("household", [...plants(1), ...washer("finished")]);
+    expect(line).toBe("Washer, plant.dry_1");
+    expect(isWarning).toBe(false);
+  });
+});
+
+describe("a shared tile", () => {
+  const shared = (state: string, door: string, topic: Tile["topic"] = "home"): Summary =>
+    summary(topic, [...washer(state), ...partsOf({ door })]);
+
+  it("says the most urgent of all", () => {
+    expect(shared("finished", "off").figure).toBe("1 needs you");
+    expect(shared("off", "off")).toMatchObject({ figure: "All good", isQuiet: true });
+    expect(shared("finished", "on")).toMatchObject({
+      figure: "1 open",
+      line: "Kitchen · 1 needs you",
+    });
+    expect(shared("finished", "on", "security").figure).toBe("1 open");
+  });
+
+  it("keeps the words of its topic when another one is only a section", () => {
+    expect(shared("off", "off", "security").figure).toBe("All closed");
+    expect(shared("off", "off", "household").figure).toBe("All done");
+  });
+
+  it("fits what is there", () => {
+    expect(summary("home", plants(0)).figure).toBe("All done");
+    expect(summary("home", partsOf({ door: "off" })).figure).toBe("All closed");
+  });
+
+  it("counts a device once that belongs to both", () => {
+    const leak = { ...detector("moisture", "washer"), state: "unavailable" };
+    const { figure } = summary("home", [...washer("unavailable"), leak]);
+    expect(figure).toBe("1 not reachable");
+  });
+});
+
+describe("in every home", () => {
+  const tilesOf = (hass: HomeAssistant): Tile[] =>
+    discoveryOf(hass, CONFIG, buildHome(hass, CONFIG)).layout.tiles;
+
+  it.each(Object.keys(HOMES))("%s says nothing is good while everything is offline", (name) => {
+    const hass = offline(HOMES[name]!());
+    for (const tile of tilesOf(hass)) {
+      const { figure, isQuiet } = summaryOf(hass, CONFIG, tile, NOW);
+      expect(figure).toMatch(/^\d+ not reachable$/);
+      expect(isQuiet).toBe(false);
+    }
+  });
+
+  it("takes less than a millisecond with 4000 entities", () => {
+    const hass = largeHome(3700);
+    const tiles = tilesOf(hass);
+    expect(tiles.length).toBeGreaterThan(0);
+    const run = (): number => {
+      const start = performance.now();
+      for (const tile of tiles) {
+        summaryOf(hass, CONFIG, tile, NOW);
+        householdOf(hass, CONFIG, tile.household, NOW);
+        securityOf(hass, CONFIG, tile.security, []);
+      }
+      return performance.now() - start;
+    };
+    const times = Array.from({ length: 60 }, run).sort((a, b) => a - b);
+    expect(times[30]).toBeLessThan(1);
+  });
+});

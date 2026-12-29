@@ -20,6 +20,13 @@ export function nameInRoom(name: string, roomName: string | undefined): string {
   return short === "" ? name : short.charAt(0).toUpperCase() + short.slice(1);
 }
 
+/** The name of the device an entity stands for; that of a sensor also says what it measures. */
+export function nameOfDevice(hass: HomeAssistant, entityId: string): string {
+  const id = hass.entities[entityId]?.device_id;
+  const device = id ? hass.devices[id] : undefined;
+  return device?.name_by_user || device?.name || friendlyName(hass.states[entityId], entityId);
+}
+
 /** The name of an entity beside others of its device, whose name would only repeat itself. */
 export function nameOnDevice(hass: HomeAssistant, entityId: string): string {
   return hass.entities[entityId]?.name || friendlyName(hass.states[entityId], entityId);
