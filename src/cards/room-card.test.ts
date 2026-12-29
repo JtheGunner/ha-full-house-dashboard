@@ -4,7 +4,7 @@ import { find, findAll, mount, recordCalls, textOf, withState } from "../../test
 import { accentStyle } from "../core/accent";
 import { forgetDashboards } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
-import type { RoomCard, RoomCardConfig } from "./room-card";
+import { RoomCard, type RoomCardConfig } from "./room-card";
 
 const ENTITIES: FixtureEntity[] = [
   { id: "light.lamp", state: "on", area: "living" },
@@ -136,6 +136,14 @@ describe("fh-room-card options", () => {
     ]);
     const [button] = buttons(await tile({ buttons: [{ entity: id }] }, hass));
     expect(button!.classList.contains("active")).toBe(isDrawnActive);
+  });
+
+  it("wraps only its own buttons; the automatic ones keep their row", () => {
+    const css = RoomCard.styles.map(({ cssText }) => cssText).join("");
+    const rule = (selector: string): string =>
+      css.split(`\n      ${selector} {`)[1]!.split("}")[0]!;
+    expect(rule(".icons")).not.toContain("flex-wrap");
+    expect(rule(".icons.own")).toContain("flex-wrap: wrap");
   });
 
   it("chooses the buttons itself for an empty list, and can hide them", async () => {

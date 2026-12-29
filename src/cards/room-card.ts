@@ -167,10 +167,12 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       }
       .icons {
         display: flex;
-        flex-wrap: wrap;
         gap: 8px;
         z-index: 1;
         pointer-events: none;
+      }
+      .icons.own {
+        flex-wrap: wrap;
       }
       .device {
         pointer-events: auto;
