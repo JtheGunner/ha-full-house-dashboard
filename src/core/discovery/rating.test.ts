@@ -133,6 +133,18 @@ describe("rate", () => {
       expect(last).toMatchObject({ entities: ["calendar.a21"], isShown: false });
     });
 
+    it("lets a new calendar of an earlier account remove none of a later one", () => {
+      const of = (name: string): FixtureEntity[] =>
+        many(10, (index) => calendar(`${name}${index}`, { device: name }));
+      const before = shownIds(ratedOf([...of("a"), ...of("b")]));
+      const added = ratedOf([...of("a"), ...of("b"), calendar("new", { device: "a" })]);
+      expect(before).toHaveLength(20);
+      expect(shownIds(added)).toEqual(before);
+      expect(added.find(({ entities }) => entities[0] === "calendar.new")!.reasons).toEqual([
+        "too_many",
+      ]);
+    });
+
     it("does not count what is left out anyway", () => {
       const rated = ratedOf([
         ...many(30, (index) => list(`ticket${index}`, 0)),
@@ -192,13 +204,14 @@ describe("rate", () => {
       );
     });
 
-    it("leaves out a vacuum with its parts, but the parts alone as well", () => {
+    it("leaves out a vacuum with its parts, but a part without the vacuum", () => {
       const shown = (id: string): string[] =>
-        ratedOf(vacuum("robot"), { leave_out: [id] })
-          .filter(({ isShown }) => isShown)
-          .map(({ ability }) => ability);
+        shownIds(ratedOf(vacuum("robot"), { leave_out: [id] }));
       expect(shown("vacuum.robot")).toEqual([]);
-      expect(shown("sensor.robot_filter_left")).toEqual(["cleans"]);
+      expect(shown("sensor.robot_filter_left")).toEqual([
+        "vacuum.robot",
+        "sensor.robot_main_brush_left",
+      ]);
     });
 
     it("keeps the leak sensor of a machine that is left out", () => {
@@ -207,6 +220,59 @@ describe("rate", () => {
         leave_out: ["sensor.washer"],
       });
       expect(shownIds(rated)).toEqual(["binary_sensor.leak"]);
+    });
+
+    describe("of a device with several of a kind", () => {
+      const on = (entity: FixtureEntity): FixtureEntity => ({ ...entity, device: "one" });
+      const detectors = [on(detector("smoke", "smoke")), on(detector("carbon_monoxide", "co"))];
+      const zones = many(4, (index) => on(detector("window", `zone${index}`)));
+      const inks = ["black", "cyan"].map((ink) =>
+        level("marker", "one", undefined, { id: `sensor.${ink}` }),
+      );
+      const beds = many(2, (index) => on(single("plant", `bed${index}`)));
+
+      it.each([
+        ["a detector", detectors, "binary_sensor.co"],
+        ["a zone", zones, "binary_sensor.zone2"],
+        ["an ink level", inks, "sensor.cyan"],
+        ["a plant", beds, "plant.bed1"],
+      ])("leaves out only %s", (_name, entities, id) => {
+        const rated = ratedOf(entities, { leave_out: [id] });
+        const others = entities.map((entity) => entity.id).filter((other) => other !== id);
+        expect(rated).toMatchObject([
+          { entities: others, isShown: true },
+          { entities: [id], isShown: false, reasons: ["left_out"] },
+        ]);
+        for (const { parts, entities } of rated)
+          expect(parts?.map(({ sensor }) => sensor) ?? entities).toEqual(entities);
+      });
+
+      it.each([
+        ["detectors", detectors],
+        ["zones", zones],
+        ["ink levels", inks],
+      ])("leaves out all %s together", (_name, entities) => {
+        const ids = entities.map(({ id }) => id);
+        const rated = ratedOf(entities, { leave_out: ids });
+        expect(rated).toMatchObject([{ entities: ids, isShown: false, reasons: ["left_out"] }]);
+      });
+
+      it("rates a door by what remains of it", () => {
+        const front = [on(single("lock", "front")), on(detector("door", "front"))];
+        expect(ratedOf(front, { leave_out: ["lock.front"] })).toMatchObject([
+          { entities: ["binary_sensor.front"], points: 3, isShown: true },
+          { entities: ["lock.front"], points: 4, isShown: false },
+        ]);
+      });
+
+      it("shows of a split finding only what is named", () => {
+        const online = inks.map((ink) => ({ ...ink, service: true }));
+        const leave_out = ["sensor.cyan"];
+        const isShown = (show: string[]): boolean[] =>
+          ratedOf(online, { show, leave_out }).map((entry) => entry.isShown);
+        expect(isShown(["sensor.black"])).toEqual([true, false]);
+        expect(isShown(["sensor.cyan"])).toEqual([false, false]);
+      });
     });
 
     it("ignores ids that do not exist", () => {

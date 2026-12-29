@@ -50,6 +50,7 @@ describe("takeInventory", () => {
             platform: "miele",
             category: "diagnostic",
             areaId: "kitchen",
+            position: 0,
           },
           {
             id: "sensor.oven_time",
@@ -61,6 +62,7 @@ describe("takeInventory", () => {
             key: "",
             platform: "",
             areaId: "kitchen",
+            position: 1,
           },
         ],
       },

@@ -31,7 +31,7 @@ const layoutOf = (
   const inventory = takeInventory(hass);
   const home = buildHome(hass, { type: "custom:full-house", rooms });
   const { found } = understand(inventory, topics);
-  return decide(rate(found, inventory, topics), { inventory, home, topics });
+  return decide(rate(found, inventory, topics), { inventory, home, topics, rooms });
 };
 
 /** One line per tile: `topic: things of Household | things of Security`. */
@@ -221,6 +221,25 @@ describe("decide", () => {
       expect(
         layoutOf([...kinds.map((kind) => single(kind, kind)), ...settings]).unassigned.entities,
       ).toEqual(kinds.map((kind) => `${kind}.${kind}`));
+    });
+
+    it("lists a device whose area is no room, until it becomes one", () => {
+      const speaker = single("media_player", "speaker", "bath");
+      const lamp = light("lamp", "kitchen");
+      expect(layoutOf([speaker, lamp]).unassigned).toEqual({
+        entities: ["media_player.speaker"],
+        isMost: false,
+      });
+      expect(layoutOf([speaker, lamp, light("mirror", "bath")]).unassigned.entities).toEqual([]);
+    });
+
+    it("does not list the lights that a room shows in their group", () => {
+      const group = single("light", "group", "kitchen", {
+        attributes: { entity_id: ["light.a", "light.b"] },
+      });
+      expect(
+        layoutOf([group, light("a", "kitchen"), light("b", "kitchen")]).unassigned.entities,
+      ).toEqual([]);
     });
 
     it("does not take the screen of a tablet for a light, as in rooms", () => {

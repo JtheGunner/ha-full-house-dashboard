@@ -1,21 +1,32 @@
 import { entityIdSet, type FullHouseConfig, type TopicsConfig } from "../config";
 import { LEADING_DOMAINS, type Home } from "../home-model";
 import type { HomeAssistant } from "../types";
-import { understand, type Doubt, type Found } from "./abilities";
+import { understand, type AbilityName, type Doubt, type Found, type Question } from "./abilities";
 import { takeInventory, type Fact, type Inventory } from "./inventory";
 import { decide, type Layout } from "./layout";
 import { rate, type Rated } from "./rating";
 
 export interface Discovery {
   layout: Layout;
-  /** Everything that was recognised, also what is not shown. */
+  /**
+   * Everything that was recognised, also what is not shown. A doubt that the user left out is here
+   * with the reason `left_out`, under the ability it could have, without `program` or `parts`.
+   */
   rated: Rated[];
+  /** Open questions only. */
   doubts: Doubt[];
   /** How many entities have no ability, by integration, the most first. */
   rest: { platform: string; count: number }[];
   /** Switches that probably give a machine its power and must not be switched off by accident. */
   sockets: ReadonlySet<string>;
 }
+
+/** The ability that a doubt is about. */
+const ASKED_ABILITY: Record<Question, AbilityName> = {
+  left_or_used: "wears",
+  part_of_building: "opens",
+  is_program: "program",
+};
 
 const discoveries = new WeakMap<Home, Discovery>();
 
@@ -32,11 +43,20 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   const { topics } = config;
   const inventory = takeInventory(hass, config.hide);
   const { found, doubts } = understand(inventory, topics);
-  const rated = rate(found, inventory, topics);
+  const leftOut = entityIdSet(topics?.leave_out);
+  const dismissed = doubts
+    .filter(({ entity }) => leftOut.has(entity))
+    .map(({ thing, entity, question }) => ({
+      ability: ASKED_ABILITY[question],
+      thing,
+      entities: [entity],
+    }));
+  // Rated apart, so that a machine that is none does not take the parts of its device along.
+  const rated = [...rate(found, inventory, topics), ...rate(dismissed, inventory, topics)];
   return {
-    layout: decide(rated, { inventory, home, topics }),
+    layout: decide(rated, { inventory, home, topics, rooms: config.rooms }),
     rated,
-    doubts,
+    doubts: doubts.filter(({ entity }) => !leftOut.has(entity)),
     rest: restOf(inventory, found, doubts),
     sockets: socketsOf(inventory, found, topics),
   };

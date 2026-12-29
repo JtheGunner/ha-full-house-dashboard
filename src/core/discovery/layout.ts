@@ -1,4 +1,4 @@
-import { entityIdSet, type TopicName, type TopicsConfig } from "../config";
+import { entityIdSet, type FullHouseConfig, type TopicName, type TopicsConfig } from "../config";
 import type { Home, Room } from "../home-model";
 import type { AbilityName } from "./abilities";
 import type { Fact, Inventory, Thing } from "./inventory";
@@ -17,7 +17,10 @@ export interface Layout {
   tiles: Tile[];
   /** Persons for the page with Security; empty when there is none. */
   people: string[];
-  /** Devices that no room can show. `isMost` when fewer than half of their kind have an area. */
+  /**
+   * Devices of the kinds that belong into rooms, but that no room shows: without an area, or in one
+   * that is no room. `isMost` when fewer than half of all such devices have an area.
+   */
   unassigned: { entities: string[]; isMost: boolean };
 }
 
@@ -25,6 +28,7 @@ interface Context {
   inventory: Inventory;
   home: Home;
   topics?: TopicsConfig;
+  rooms?: FullHouseConfig["rooms"];
 }
 
 const HOUSEHOLD: AbilityName[] = ["program", "cleans", "wears", "care"];
@@ -39,7 +43,7 @@ const DEFAULT_LIST = "shopping_list";
 const ROOM_DOMAINS = ["light", "climate", "cover", "media_player", "fan", "lock", "vacuum"];
 
 /** Decides what the home view shows of everything that was found. */
-export function decide(rated: Rated[], { inventory, home, topics = {} }: Context): Layout {
+export function decide(rated: Rated[], { inventory, home, topics = {}, rooms }: Context): Layout {
   const hiddenTopics = new Set(topics.hide);
   const shown = rated.filter(({ isShown }) => isShown);
   const of = (topic: TopicName, abilities: AbilityName[]): Rated[] =>
@@ -50,7 +54,7 @@ export function decide(rated: Rated[], { inventory, home, topics = {} }: Context
     today: todayOf(of("today", ["events"]), of("today", ["tasks"]), topics),
     tiles,
     people: tiles.some(({ security }) => security.length > 0) ? peopleOf(inventory, topics) : [],
-    unassigned: unassignedOf(inventory),
+    unassigned: unassignedOf(inventory, home, rooms),
   };
 }
 
@@ -89,13 +93,16 @@ function weightOf(items: Rated[]): number {
     .reduce((sum, points) => sum + points, 0);
 }
 
-function isInRoom({ facts }: Thing, { rooms }: Home): boolean {
-  const ids = new Set(rooms.flatMap(devicesIn));
+function isInRoom({ facts }: Thing, home: Home): boolean {
+  const ids = idsInRooms(home);
   return facts.some(({ id }) => ids.has(id));
 }
 
+const idsInRooms = ({ rooms }: Home): ReadonlySet<string> => new Set(rooms.flatMap(devicesIn));
+
 const devicesIn = (room: Room): string[] => [
   ...room.lights,
+  ...Object.values(room.lightMembers).flat(),
   ...room.climates,
   ...room.covers,
   ...room.media,
@@ -123,10 +130,20 @@ function peopleOf({ things }: Inventory, topics: TopicsConfig): string[] {
     .map(({ id }) => id);
 }
 
-function unassignedOf({ things }: Inventory): Layout["unassigned"] {
+function unassignedOf(
+  { things }: Inventory,
+  home: Home,
+  rooms: FullHouseConfig["rooms"],
+): Layout["unassigned"] {
+  const inRooms = idsInRooms(home);
   const devices = things.flatMap(roomDevicesOf);
-  const entities = devices.filter(({ areaId }) => !areaId).map(({ id }) => id);
-  return { entities, isMost: entities.length > devices.length / 2 };
+  const isHidden = ({ areaId }: Fact): boolean => Boolean(areaId && rooms?.[areaId]?.hide);
+  return {
+    entities: devices
+      .filter((fact) => !inRooms.has(fact.id) && !isHidden(fact))
+      .map(({ id }) => id),
+    isMost: devices.filter(({ areaId }) => !areaId).length > devices.length / 2,
+  };
 }
 
 /** What a room would show of a thing. Tablets offer their screen as a light; rooms leave it out. */

@@ -64,8 +64,11 @@ export interface Doubt {
   question: Question;
 }
 
-/** What the user said about doubts: `show` settles one, `used` also says how to read a level. */
-export type Answers = Pick<TopicsConfig, "show" | "used">;
+/**
+ * What the user said about doubts: `show` settles one, `used` also says how to read a level.
+ * `leave_out` wins over `show`, so such a doubt stays one.
+ */
+export type Answers = Pick<TopicsConfig, "show" | "used" | "leave_out">;
 
 interface AnsweredIds {
   shown: ReadonlySet<string>;
@@ -120,7 +123,11 @@ export function understand(
   inventory: Inventory,
   answers: Answers = {},
 ): { found: Found[]; doubts: Doubt[] } {
-  const ids = { shown: entityIdSet(answers.show), used: entityIdSet(answers.used) };
+  const leftOut = entityIdSet(answers.leave_out);
+  const ids = {
+    shown: new Set([...entityIdSet(answers.show)].filter((id) => !leftOut.has(id))),
+    used: entityIdSet(answers.used),
+  };
   const found: Found[] = [];
   const doubts: Doubt[] = [];
   for (const thing of inventory.things) {

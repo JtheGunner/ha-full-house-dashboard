@@ -49,6 +49,52 @@ describe("discoveryOf", () => {
     ]);
   });
 
+  describe("a doubt that the user dismisses", () => {
+    const status = {
+      ...machine("server", "miele")[0]!,
+      id: "sensor.server",
+    };
+    const relay = { id: "switch.relay", device: "server" };
+    const serverDoor = { ...contact("server")[0]!, id: "binary_sensor.server_door" };
+
+    it.each([
+      ["wears", [level("filter", "hood")], "sensor.hood_filter"],
+      ["program", [status], "sensor.server"],
+      ["opens", [serverDoor, relay], "binary_sensor.server_door"],
+    ])("is no question any more but left out: %s", (ability, entities, id) => {
+      expect(discover(entities).doubts).toHaveLength(1);
+      for (const show of [[], [id]]) {
+        const { rated, doubts, layout } = discover(entities, { topics: { show, leave_out: [id] } });
+        expect(doubts).toEqual([]);
+        expect(layout.tiles).toEqual([]);
+        expect(rated).toMatchObject([
+          { ability, entities: [id], isShown: false, reasons: ["left_out"] },
+        ]);
+      }
+    });
+
+    it("changes nothing else on its device", () => {
+      const device = [status, relay, serverDoor, level("marker", "server"), ...socket("plug")];
+      for (const show of [[], ["sensor.server"]]) {
+        const { rated, doubts, sockets } = discover(device, {
+          topics: { show, leave_out: ["sensor.server"] },
+        });
+        expect(rated.map(({ ability, isShown }) => [ability, isShown])).toEqual([
+          ["wears", true],
+          ["program", false],
+        ]);
+        expect(doubts.map(({ question }) => question)).toEqual(["part_of_building"]);
+        expect([...sockets]).toEqual([]);
+      }
+    });
+  });
+
+  it("does not bring back the devices of a hidden room", () => {
+    const lamps = [light("bath", "bath"), light("kitchen", "kitchen"), light("lost")];
+    const { layout } = discover(lamps, { rooms: { bath: { hide: true } }, hide: ["light.lost"] });
+    expect(layout.unassigned.entities).toEqual([]);
+  });
+
   it("counts what has no ability by integration", () => {
     const { rest } = discover([
       ...contact("door"),

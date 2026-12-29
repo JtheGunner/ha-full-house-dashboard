@@ -16,6 +16,8 @@ export interface Fact {
   category?: "config" | "diagnostic";
   /** Its own area, else that of its device. */
   areaId?: string;
+  /** The place in the registry of Home Assistant, where new entities come last. */
+  position: number;
 }
 
 /** A device with its entities, or an entity that has no device. */
@@ -37,11 +39,12 @@ export function takeInventory(hass: HomeAssistant, hide: EntityItem[] = []): Inv
   const hiddenIds = entityIdSet(hide);
   const things = new Map<string, Thing>();
   const realAreas = new Set<string>();
+  let position = 0;
 
   const add = (id: string, entry?: HassEntityRegistryEntry): void => {
     if (!hass.states[id] || entry?.hidden || hiddenIds.has(id)) return;
     const device = entry?.device_id ? hass.devices[entry.device_id] : undefined;
-    const fact = factOf(hass, id, entry, device?.area_id);
+    const fact = factOf(hass, id, entry, device?.area_id, position++);
     const thingId = entry?.device_id ?? id;
     const known = things.get(thingId);
     const thing = known ?? {
@@ -67,6 +70,7 @@ function factOf(
   id: string,
   entry: HassEntityRegistryEntry | undefined,
   deviceArea: string | null | undefined,
+  position: number,
 ): Fact {
   const { device_class, unit_of_measurement, options, supported_features } =
     hass.states[id]!.attributes;
@@ -81,6 +85,7 @@ function factOf(
     platform: entry?.platform ?? "",
     category: entry?.entity_category ?? undefined,
     areaId: entry?.area_id ?? deviceArea ?? undefined,
+    position,
   };
 }
 

@@ -56,64 +56,99 @@ const POINTS: {
 
 /** Every calendar and list counts for itself, also when an account has several. */
 const ONE_BY_ONE: AbilityName[] = ["events", "tasks"];
-/** Whoever leaves out such a device does not want to hear of its filter either. */
-const WITH_PARTS: AbilityName[] = ["program", "cleans"];
+/** Such a device is left out as a whole, and its worn parts with it. */
+const WHOLE_DEVICE: AbilityName[] = ["program", "cleans"];
 const COUNTING_PLATFORMS = ["workday"];
 /** What a device with a schedule switches by it. */
 const SCHEDULED_DOMAINS = [...LEADING_DOMAINS, "switch", "valve"];
 /** Creating and deleting items of a to-do list. */
 const EDIT_LIST = 1 + 2;
 
-/** Gives everything that was found its points, and decides whether it is shown. */
+/**
+ * Gives everything that was found its points, and decides whether it is shown. A finding of which
+ * the user left out only a part becomes two: what remains, and what was left out.
+ */
 export function rate(found: Found[], inventory: Inventory, topics: TopicsConfig = {}): Rated[] {
   const chosen = entityIdSet(topics.show);
-  const leftOut = entityIdSet(topics.leave_out);
-
-  const entries = found.filter(({ ability }) => ability !== "person").flatMap(oneByOne);
-  const thingsLeftOut = new Set(
-    entries
-      .filter((entry) => WITH_PARTS.includes(entry.ability) && isNamed(entry, leftOut))
-      .map(({ thing }) => thing.id),
+  const candidates = splitLeftOut(
+    found.filter(({ ability }) => ability !== "person").flatMap(oneByOne),
+    entityIdSet(topics.leave_out),
+  ).map(({ entry, isLeftOut }) => {
+    const reasons = reasonsOf(entry, inventory);
+    const points = pointsOf(entry, reasons);
+    const isEnough = !isLeftOut && (entry.ability === "danger" || points >= SHOWN_FROM);
+    return { entry, isLeftOut, reasons, points, isEnough };
+  });
+  const tooMany = overLimit(
+    candidates.filter(({ isEnough }) => isEnough).map(({ entry }) => entry),
   );
-  const isOverLimit = limitPerIntegration();
 
-  return entries.map((entry) => {
-    const pointReasons = reasonsOf(entry, inventory);
-    const points = pointsOf(entry, pointReasons);
-    const decide = (isShown: boolean, ...more: Reason[]): Rated => ({
-      ...entry,
-      points,
-      reasons: [...pointReasons, ...more],
-      isShown,
-    });
-    if (isNamed(entry, leftOut) || (entry.ability === "wears" && thingsLeftOut.has(entry.thing.id)))
-      return decide(false, "left_out");
-    const isEnough = entry.ability === "danger" || points >= SHOWN_FROM;
-    const isTooMuch = isEnough && isOverLimit(entry);
-    if (isEnough && !isTooMuch) return decide(true);
-    const why: Reason[] = isTooMuch ? ["too_many"] : [];
-    return isNamed(entry, chosen) ? decide(true, ...why, "chosen") : decide(false, ...why);
+  return candidates.map(({ entry, isLeftOut, reasons, points, isEnough }) => {
+    const isTooMany = tooMany.has(entry);
+    const isFitting = isEnough && !isTooMany;
+    const isChosen = !isFitting && !isLeftOut && entry.entities.some((id) => chosen.has(id));
+    const why: Reason[] = [
+      ...reasons,
+      ...(isTooMany ? (["too_many"] as const) : []),
+      ...(isChosen ? (["chosen"] as const) : []),
+      ...(isLeftOut ? (["left_out"] as const) : []),
+    ];
+    return { ...entry, points, reasons: why, isShown: isFitting || isChosen };
   });
 }
-
-const isNamed = ({ entities }: Found, ids: ReadonlySet<string>): boolean =>
-  entities.some((id) => ids.has(id));
 
 const oneByOne = (entry: Found): Found[] =>
   ONE_BY_ONE.includes(entry.ability)
     ? entry.entities.map((id) => ({ ...entry, entities: [id] }))
     : [entry];
 
-/** Counts in the order of the inventory, so that a further calendar never removes another. */
-function limitPerIntegration(): (entry: Found) => boolean {
+function splitLeftOut(
+  entries: Found[],
+  leftOut: ReadonlySet<string>,
+): { entry: Found; isLeftOut: boolean }[] {
+  const devicesLeftOut = new Set(
+    entries
+      .filter(
+        ({ ability, entities }) =>
+          WHOLE_DEVICE.includes(ability) && entities.some((id) => leftOut.has(id)),
+      )
+      .map(({ thing }) => thing),
+  );
+  return entries.flatMap((entry) => {
+    const goesWithDevice = entry.ability === "wears" || WHOLE_DEVICE.includes(entry.ability);
+    if (goesWithDevice && devicesLeftOut.has(entry.thing)) return [{ entry, isLeftOut: true }];
+    return [false, true]
+      .map((isLeftOut) => ({
+        entry: partOf(entry, (id) => leftOut.has(id) === isLeftOut),
+        isLeftOut,
+      }))
+      .filter(({ entry: { entities } }) => entities.length > 0);
+  });
+}
+
+const partOf = (entry: Found, isIn: (id: string) => boolean): Found => ({
+  ...entry,
+  entities: entry.entities.filter(isIn),
+  ...(entry.parts && { parts: entry.parts.filter(({ sensor }) => isIn(sensor)) }),
+});
+
+/**
+ * Counts in the order of the registry, not of the devices: a new calendar comes last, also when its
+ * account is an old one, and so never removes another.
+ */
+function overLimit(entries: Found[]): ReadonlySet<Found> {
   const counts = new Map<string, number>();
-  return (entry) => {
-    if (!ONE_BY_ONE.includes(entry.ability)) return false;
-    const key = `${entry.ability} ${factsOf(entry)[0]?.platform}`;
-    const count = (counts.get(key) ?? 0) + 1;
-    counts.set(key, count);
-    return count > MAX_PER_INTEGRATION;
-  };
+  const tooMany = entries
+    .filter(({ ability }) => ONE_BY_ONE.includes(ability))
+    .map((entry) => ({ entry, fact: factsOf(entry)[0]! }))
+    .sort((a, b) => a.fact.position - b.fact.position)
+    .filter(({ entry, fact }) => {
+      const key = `${entry.ability} ${fact.platform}`;
+      const count = (counts.get(key) ?? 0) + 1;
+      counts.set(key, count);
+      return count > MAX_PER_INTEGRATION;
+    });
+  return new Set(tooMany.map(({ entry }) => entry));
 }
 
 const factsOf = ({ thing, entities }: Found): Fact[] =>
