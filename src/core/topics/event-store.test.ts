@@ -7,6 +7,7 @@ type Message = { type: string; [key: string]: unknown };
 
 interface Subscription {
   message: Message;
+  options?: { resubscribe?: boolean };
   push: (events: unknown) => void;
   confirm: () => void;
   refuse: () => void;
@@ -16,15 +17,37 @@ interface Subscription {
 /** A connection whose answers the test gives. */
 class FakeConnection {
   readonly subscriptions: Subscription[] = [];
+  readonly listeners = new Set<() => void>();
+  connected = true;
+
+  addEventListener = (type: string, listener: () => void): void => {
+    if (type === "ready") this.listeners.add(listener);
+  };
+  removeEventListener = (type: string, listener: () => void): void => {
+    if (type === "ready") this.listeners.delete(listener);
+  };
+
+  /** As Home Assistant's own one: what is not confirmed yet is refused. */
+  close(): void {
+    this.connected = false;
+    for (const { refuse } of this.subscriptions) refuse();
+  }
+
+  reopen(): void {
+    this.connected = true;
+    for (const listener of [...this.listeners]) listener();
+  }
 
   subscribeMessage<T>(
     callback: (message: T) => void,
     message: Message,
+    options?: { resubscribe?: boolean },
   ): Promise<() => Promise<void>> {
     const end = vi.fn(async () => undefined);
     return new Promise((resolve, reject) => {
       this.subscriptions.push({
         message,
+        options,
         push: (events) => callback({ events } as T),
         confirm: () => resolve(end),
         refuse: () => reject({ code: "not_found", message: "Calendar entity not found" }),
@@ -299,6 +322,120 @@ describe("a calendar that fails", () => {
     expect(vi.getTimerCount()).toBe(0);
     await vi.advanceTimersByTimeAsync(MINUTE);
     expect(connection.of(FAMILY)).toHaveLength(1);
+  });
+});
+
+describe("a connection that is lost", () => {
+  /** A card with the dentist, whose subscription is confirmed. */
+  async function shown() {
+    const card = watch();
+    connection.last(FAMILY).confirm();
+    connection.last(FAMILY).push([dentist]);
+    await settle();
+    return card;
+  }
+
+  it("is left to the store, so that it learns of a refusal", () => {
+    watch();
+    expect(connection.last(FAMILY).options).toEqual({ resubscribe: false });
+  });
+
+  it("is subscribed once when it is back, and keeps the known events until then", async () => {
+    const card = await shown();
+    const old = connection.last(FAMILY);
+    connection.close();
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    expect(connection.of(FAMILY)).toHaveLength(1);
+    connection.reopen();
+    expect(connection.of(FAMILY)).toHaveLength(2);
+    expect(card.last()).toEqual(["ready", "Dentist"]);
+    connection.last(FAMILY).push([paper]);
+    expect(card.last()).toEqual(["ready", "Paper"]);
+    // Its number may belong to another subscription by now.
+    card.stop();
+    await settle();
+    expect(old.end).not.toHaveBeenCalled();
+  });
+
+  it("keeps the known events while a calendar is not ready after a restart", async () => {
+    const card = await shown();
+    connection.close();
+    connection.reopen();
+    connection.last(FAMILY).refuse();
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(card.last()).toEqual(["ready", "Dentist"]);
+    expect(connection.of(FAMILY)).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(connection.of(FAMILY)).toHaveLength(3);
+    connection.last(FAMILY).push([paper]);
+    expect(card.last()).toEqual(["ready", "Paper"]);
+    connection.last(FAMILY).push(null);
+    expect(card.last()).toEqual(["failed"]);
+  });
+
+  it("has failed when the calendar is refused a second time", async () => {
+    const card = await shown();
+    connection.close();
+    connection.reopen();
+    connection.last(FAMILY).refuse();
+    await vi.advanceTimersByTimeAsync(30_000);
+    connection.last(FAMILY).refuse();
+    await settle();
+    expect(card.last()).toEqual(["failed"]);
+    await vi.advanceTimersByTimeAsync(30_000);
+    connection.last(FAMILY).push([dentist]);
+    expect(card.last()).toEqual(["ready", "Dentist"]);
+  });
+
+  it("is no failure of a calendar that has not answered yet", async () => {
+    const card = watch();
+    connection.close();
+    await settle();
+    expect(card.last()).toEqual(["loading"]);
+    connection.reopen();
+    expect(connection.of(FAMILY)).toHaveLength(2);
+    connection.last(FAMILY).refuse();
+    await settle();
+    expect(card.last()).toEqual(["failed"]);
+  });
+
+  it("is not used while it is away: by a new card, a retry or at midnight", async () => {
+    watch();
+    connection.last(FAMILY).refuse();
+    await settle();
+    connection.close();
+    watch([WASTE]);
+    await vi.advanceTimersByTimeAsync(24 * 60 * MINUTE);
+    expect(connection.subscriptions).toHaveLength(1);
+    connection.reopen();
+    expect(connection.of(FAMILY)).toHaveLength(2);
+    expect(connection.of(WASTE)).toHaveLength(1);
+    expect(connection.last(WASTE).message.start).toBe("2026-12-29T23:00:00.000Z");
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    expect(connection.subscriptions).toHaveLength(3);
+  });
+
+  it("costs nothing when nobody watches any more", async () => {
+    const card = await shown();
+    connection.last(FAMILY).end.mockRejectedValue(new Error("connection lost"));
+    connection.close();
+    card.stop();
+    await settle();
+    expect(connection.listeners.size).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+    connection.reopen();
+    expect(connection.of(FAMILY)).toHaveLength(1);
+  });
+
+  it("is left to the connection of a frontend that does not tell when it is back", () => {
+    const { subscriptions } = connection;
+    const old = { subscribeMessage: connection.subscribeMessage.bind(connection) };
+    const card = watch([FAMILY], { ...hass, connection: old });
+    expect(subscriptions[0]!.options).toEqual({ resubscribe: true });
+    subscriptions[0]!.push([dentist]);
+    expect(card.last()).toEqual(["ready", "Dentist"]);
+    card.stop();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 

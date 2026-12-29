@@ -160,6 +160,8 @@ describe("onlyCounts", () => {
     expect(onlyCounts(weekly("Week 1", "Week 2"))).toBe(false);
     expect(onlyCounts(weekly("Week 1", "Week 2", "Week 3", "Holiday 4"))).toBe(false);
     expect(onlyCounts(weekly("Week", "Week 2", "Week 3"))).toBe(false);
+    expect(onlyCounts(weekly("Bin 240 l", "Bin 240 l", "Bin 240 l"))).toBe(false);
+    expect(onlyCounts(weekly("Bin 1", "Bin 2", "Bin 1", "Bin 2"))).toBe(false);
     expect(onlyCounts([...weekly("Week 1", "Week 2"), { ...dentist, title: "Week 3" }])).toBe(
       false,
     );
@@ -330,6 +332,18 @@ describe("eventWords", () => {
   it("says the calendar of an all-day event of tomorrow or later", () => {
     expect(words(allDay("Trip", "2026-12-30"))).toEqual({ when: "Tomorrow", detail: "Family" });
     expect(words(allDay("Trip", "2026-12-31"))).toEqual({ when: "Thursday", detail: "Family" });
+  });
+
+  it("adds the date from the seventh day on, when the weekday alone would mislead", () => {
+    const words7 = (day: string, at = hass) => words(allDay("Trip", day), NOW, at).when;
+    const british = home(undefined, "en-GB");
+    expect(words7("2027-01-04", british)).toBe("Monday");
+    expect(words7("2027-01-05", british)).toMatch(/^Tue,? 5 Jan$/);
+    expect(words7("2027-01-19", british)).toMatch(/^Tue,? 19 Jan$/);
+    expect(words7("2027-01-19")).toBe("Tue, Jan 19");
+    expect(words7("2027-01-19", home(undefined, "de"))).toBe("Di., 19. Jan.");
+    const party = timed("Party", "2027-01-19T20:00:00+01:00", "2027-01-19T23:00:00+01:00");
+    expect(words(party)).toEqual({ when: "Tue, Jan 19", detail: "20:00" });
   });
 
   it("calls an event after midnight tomorrow, however soon it is", () => {

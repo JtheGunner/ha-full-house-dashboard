@@ -55,10 +55,14 @@ export function nextEventOf(hass: HomeAssistant, calendar: string): CalendarEven
   return toEvent(calendar, { summary: message, start, end });
 }
 
-/** Whether a calendar only counts, such as the weeks of the year, by all its events of 28 days. */
+/**
+ * Whether a calendar only counts, such as the weeks of the year, by all its events of 28 days. A
+ * title that comes again does not count: it is a "Bin 240 l" every week.
+ */
 export const onlyCounts = (events: CalendarEvent[]): boolean =>
   events.length >= MIN_COUNTED &&
   events.every(({ title, isAllDay }) => isAllDay && /\p{Nd}/u.test(title)) &&
+  new Set(events.map(({ title }) => title)).size === events.length &&
   new Set(events.map(({ title }) => title.replace(/\p{Nd}+/gu, ""))).size === 1;
 
 /** The events that count and are not over, by day; within a day all-day ones first, then by time. */
@@ -176,7 +180,7 @@ export function eventWords(
   const day = dayOfEvent(hass, event, now);
   const calendar = friendlyName(hass.states[event.calendar], event.calendar);
   const isToday = day === today;
-  const dayWord = day === daysAfter(today, 1) ? t(hass, "tomorrow") : weekdayOf(hass, day);
+  const dayWord = day === daysAfter(today, 1) ? t(hass, "tomorrow") : weekdayOf(hass, day, today);
   if (event.isAllDay) return { when: isToday ? t(hass, "all_day") : dayWord, detail: calendar };
   const start = new Date(event.start);
   if (isToday) {
@@ -193,10 +197,13 @@ function timeUntil(hass: HomeAssistant, start: Date, now: Date): string {
   return `${t(hass, "in_time")} ${left}`;
 }
 
-/** The day is one of the calendar, so its name must not depend on any time zone. */
-const weekdayOf = (hass: HomeAssistant, day: string): string =>
-  asTitle(
-    new Intl.DateTimeFormat(languageOf(hass), { weekday: "long", timeZone: "UTC" }).format(
-      Date.parse(day),
-    ),
-  );
+/** The weekday, from the seventh day on with the date, as it would be taken for the next one. */
+function weekdayOf(hass: HomeAssistant, day: string, today: string): string {
+  const parts: Intl.DateTimeFormatOptions =
+    day < daysAfter(today, 7)
+      ? { weekday: "long" }
+      : { weekday: "short", day: "numeric", month: "short" };
+  // The day is one of the calendar, so its name must not depend on any time zone.
+  const format = new Intl.DateTimeFormat(languageOf(hass), { ...parts, timeZone: "UTC" });
+  return asTitle(format.format(Date.parse(day)));
+}

@@ -85,47 +85,70 @@ function fromAttributes(hass: HomeAssistant, calendar: string): Events {
 class CalendarFeed {
   known = LOADING;
   readonly listeners = new Set<() => void>();
+  private subscription: Promise<() => Promise<void>> | undefined;
+  /** Counts the subscriptions, so that an earlier one is not listened to any more. */
+  private turn = 0;
+  /** Whether the connection was lost and the calendar has not answered since. */
+  private isReturning = false;
   private retry: ReturnType<typeof setTimeout> | undefined;
   private midnight: ReturnType<typeof setTimeout> | undefined;
-  private unsubscribe: (() => void) | undefined;
 
   constructor(
     private readonly hass: HomeAssistant,
     private readonly connection: Connection,
     private readonly calendar: string,
   ) {
+    connection.addEventListener?.("ready", this.onReady);
     this.start();
   }
 
   stop(): void {
+    this.connection.removeEventListener?.("ready", this.onReady);
+    this.end();
+  }
+
+  /** A lost connection took its subscriptions with it; to end one now could hit another. */
+  private readonly onReady = (): void => {
+    this.subscription = undefined;
+    this.isReturning = true;
+    this.start();
+  };
+
+  /** Whether the connection is lost and will tell when it is back. */
+  private isAway(): boolean {
+    return this.connection.connected === false && this.connection.addEventListener !== undefined;
+  }
+
+  private end(): void {
+    this.turn += 1;
     clearTimeout(this.retry);
     clearTimeout(this.midnight);
-    this.unsubscribe?.();
-    this.unsubscribe = undefined;
+    // It may not be confirmed yet. One that failed or lost its connection has already ended.
+    this.subscription?.then((end) => end()).catch(() => undefined);
+    this.subscription = undefined;
   }
 
   /** Also starts anew; what is known stays until the answer arrives. */
   private start(): void {
-    this.stop();
+    this.end();
+    // A message sent now could be lost, or be sent once more when the connection is back.
+    if (this.isAway()) return;
+    const { turn } = this;
     const now = new Date();
-    const beginningOf = (day: string): Date => homeTime(this.hass, day);
     const today = dayOf(this.hass, now);
-    let isCurrent = true;
-    const subscription = this.connection.subscribeMessage<unknown>(
-      (message) => isCurrent && this.receive(message),
+    const beginningOf = (day: string): Date => homeTime(this.hass, day);
+    this.subscription = this.connection.subscribeMessage<unknown>(
+      (message) => turn === this.turn && this.receive(message),
       {
         type: "calendar/event/subscribe",
         entity_id: this.calendar,
         start: beginningOf(today).toISOString(),
         end: beginningOf(endDay(this.hass, now)).toISOString(),
       },
+      // The connection would not tell that a calendar is not ready yet after a restart.
+      { resubscribe: this.connection.addEventListener === undefined },
     );
-    subscription.catch(() => isCurrent && this.fail());
-    this.unsubscribe = () => {
-      isCurrent = false;
-      // It may not be confirmed yet. One that failed or lost its connection has already ended.
-      subscription.then((end) => end()).catch(() => undefined);
-    };
+    this.subscription.catch(() => turn === this.turn && !this.isAway() && this.fail());
     this.midnight = setTimeout(
       () => this.start(),
       beginningOf(daysAfter(today, 1)).getTime() - now.getTime(),
@@ -136,6 +159,7 @@ class CalendarFeed {
     const { events } = Object(message) as { events?: unknown };
     if (!Array.isArray(events)) return this.fail();
     clearTimeout(this.retry);
+    this.isReturning = false;
     this.tell({
       state: "ready",
       events: events
@@ -147,7 +171,10 @@ class CalendarFeed {
   private fail(): void {
     clearTimeout(this.retry);
     this.retry = setTimeout(() => this.start(), RETRY_MS);
-    this.tell(FAILED);
+    // After a restart the calendar may only need a moment, so its events stay for one more try.
+    const mayRecover = this.isReturning && this.known.state === "ready";
+    this.isReturning = false;
+    if (!mayRecover) this.tell(FAILED);
   }
 
   private tell(events: Events): void {

@@ -58,12 +58,18 @@ export interface HomeAssistant {
   localize?: (key: string) => string;
   /** A message to Home Assistant over its websocket. */
   callWS?: <T>(message: { type: string; [key: string]: unknown }) => Promise<T>;
-  /** Stays the same object for as long as the page is open, and subscribes anew by itself. */
+  /** Stays the same object for as long as the page is open, also when it is lost and back. */
   connection?: {
     subscribeMessage<T>(
       callback: (message: T) => void,
       message: { type: string; [key: string]: unknown },
+      /** Without it, the connection subscribes anew by itself, but tells nobody of a refusal. */
+      options?: { resubscribe?: boolean },
     ): Promise<() => Promise<void>>;
+    connected?: boolean;
+    /** "ready" comes each time the connection is back. */
+    addEventListener?: (type: "ready", listener: () => void) => void;
+    removeEventListener?: (type: "ready", listener: () => void) => void;
   };
   callService: (
     domain: string,
