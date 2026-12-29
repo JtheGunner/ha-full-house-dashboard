@@ -1,8 +1,10 @@
 import type { NavigationCardConfig, Page } from "../cards/navigation-card";
 import { validateConfig, viewPath, type FullHouseConfig, type ViewConfig } from "../core/config";
 import { buildHome, type Room } from "../core/home-model";
-import { t, type LocaleKey } from "../core/i18n";
+import { t } from "../core/i18n";
+import { withMainRoom } from "../core/main-room";
 import { HOME_PATH, roomPath } from "../core/navigate";
+import { roomGroups } from "../core/room-groups";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 
 interface GeneratedSection {
@@ -40,23 +42,6 @@ const heading = (dashboard: FullHouseConfig, text: string): LovelaceCardConfig =
   heading: text,
 });
 
-const size = (room: Room): number =>
-  [room.lights, room.climates, room.covers, room.media, room.devices].flat().length;
-
-/**
- * The rooms begin with a wide tile: the first room of `room_order`, else the one with the
- * most devices. It keeps its place, so that nothing jumps when a light is switched.
- */
-function withMainRoom(config: FullHouseConfig, rooms: Room[]): { room: Room; wide: boolean }[] {
-  const main = config.room_order?.length
-    ? rooms[0]
-    : rooms.reduce((best, room) => (size(room) > size(best) ? room : best), rooms[0]!);
-  const others = rooms.filter((room) => room !== main);
-  return [main, ...others]
-    .filter((room) => room !== undefined)
-    .map((room) => ({ room, wide: room === main }));
-}
-
 function homeView(hass: HomeAssistant, config: FullHouseConfig, rooms: Room[]): GeneratedView {
   const card = (type: string, extra: object = {}): LovelaceCardConfig => ({
     type: `custom:${type}`,
@@ -92,14 +77,6 @@ function homeView(hass: HomeAssistant, config: FullHouseConfig, rooms: Room[]): 
 }
 
 function roomView(hass: HomeAssistant, config: FullHouseConfig, room: Room): GeneratedView {
-  const groups: [LocaleKey, string[]][] = [
-    ["lights", room.lights],
-    ["climate", room.climates],
-    ["covers", room.covers],
-    ["media", room.media],
-    ["devices", room.devices],
-    ["sensors", [...room.openings, ...room.presence]],
-  ];
   return {
     title: room.name,
     path: roomPath(room.id),
@@ -121,15 +98,13 @@ function roomView(hass: HomeAssistant, config: FullHouseConfig, room: Room): Gen
           },
         ],
       },
-      ...groups
-        .filter(([, entities]) => entities.length > 0)
-        .map(([key, entities]) => ({
-          type: "grid" as const,
-          cards: [
-            heading(config, t(hass, key)),
-            { type: "custom:fh-devices-card", entities, dashboard: config },
-          ],
-        })),
+      ...roomGroups(room).map(({ title, entities }) => ({
+        type: "grid" as const,
+        cards: [
+          heading(config, t(hass, title)),
+          { type: "custom:fh-devices-card", entities, dashboard: config },
+        ],
+      })),
     ],
   };
 }

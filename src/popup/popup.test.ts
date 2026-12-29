@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import type { FullHouseConfig, PopupsConfig, PopupSection } from "../core/config";
+import { forgetDashboards } from "../core/shown-dashboard";
 import type { StyleName } from "../core/tokens";
 import type { HomeAssistant, LovelaceCard, LovelaceCardConfig } from "../core/types";
 import { openPopup, updatePopup, type PopupTarget } from "./controller";
@@ -58,6 +59,7 @@ afterEach(() => {
   document.querySelector("fh-popup")?.remove();
   document.body.replaceChildren();
   delete window.loadCardHelpers;
+  forgetDashboards();
 });
 
 describe("fh-popup", () => {
@@ -333,6 +335,25 @@ describe("editing the popup", () => {
     updatePopup(admin());
     await popup.updateComplete;
     expect(findAll(popup, ".edit")).toHaveLength(1);
+  });
+
+  it.each([
+    ["not offered where they cannot be saved", { views: [] }, 0],
+    ["offered on a dashboard of ours", { strategy: { type: "custom:full-house" } }, 1],
+    ["offered when the dashboard cannot be read", new Error("down"), 1],
+  ])("is %s", async (_, saved, buttons) => {
+    const callWS = async (): Promise<unknown> => {
+      if (saved instanceof Error) throw saved;
+      return saved;
+    };
+    const popup = await open(
+      { ...admin(), callWS: callWS as HomeAssistant["callWS"] },
+      { entityId: "light.group" },
+    );
+    expect(findAll(popup, ".edit")).toHaveLength(1);
+    await new Promise((resolve) => setTimeout(resolve));
+    await popup.updateComplete;
+    expect(findAll(popup, ".edit")).toHaveLength(buttons);
   });
 
   it("shows the new content at once after saving", async () => {

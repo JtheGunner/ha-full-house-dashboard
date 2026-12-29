@@ -1,8 +1,9 @@
+import { answerOf } from "./answer";
 import { validateConfig, type FullHouseConfig, type PopupsConfig } from "./config";
 import { t } from "./i18n";
 import type { HomeAssistant } from "./types";
 
-const STRATEGY_TYPE = "custom:full-house";
+export const STRATEGY_TYPE = "custom:full-house";
 
 /** Why a change could not be saved; `yaml`: the dashboard is kept in a file. */
 export class SaveError extends Error {
@@ -11,21 +12,6 @@ export class SaveError extends Error {
     message: string,
   ) {
     super(message);
-  }
-}
-
-const ANSWER_MS = 15_000;
-
-/** The connection may be gone without an error; nobody should wait for it for ever. */
-async function answerOf<T>(hass: HomeAssistant, request: Promise<T>): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const silence = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new SaveError("other", t(hass, "no_answer"))), ANSWER_MS);
-  });
-  try {
-    return await Promise.race([request, silence]);
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -55,9 +41,10 @@ export async function savePopups(
 ): Promise<FullHouseConfig> {
   try {
     if (!hass.callWS) throw new SaveError("other", t(hass, "no_connection"));
+    const silence = (): SaveError => new SaveError("other", t(hass, "no_answer"));
     const saved = await answerOf(
-      hass,
       hass.callWS<{ strategy?: FullHouseConfig }>({ type: "lovelace/config", url_path }),
+      silence,
     );
     if (saved.strategy?.type !== STRATEGY_TYPE)
       throw new SaveError("other", t(hass, "not_our_dashboard"));
@@ -68,8 +55,8 @@ export async function savePopups(
     // A configuration that fails here would replace the whole dashboard with an error.
     validateConfig(strategy, hass);
     await answerOf(
-      hass,
       hass.callWS({ type: "lovelace/config/save", url_path, config: { ...saved, strategy } }),
+      silence,
     );
     return strategy;
   } catch (error) {

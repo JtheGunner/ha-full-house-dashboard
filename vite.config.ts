@@ -15,6 +15,12 @@ export default defineConfig({
     outDir: "dist",
     emptyOutDir: true,
     minify: "oxc",
-    rolldownOptions: { output: { postBanner: `/*!\n${notices}*/` } },
+    rolldownOptions: {
+      output: {
+        postBanner: `/*!\n${notices}*/`,
+        // HACS installs one file, so what is imported later has to be in it, too.
+        codeSplitting: false,
+      },
+    },
   },
 });

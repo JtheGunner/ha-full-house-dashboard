@@ -3,17 +3,37 @@ import { lowBatteries, type Home, type Room } from "../core/home-model";
 import { asTitle, languageOf, t, type LocaleKey } from "../core/i18n";
 import { formatDegrees, isActive, type KindName, temperatureOf } from "../core/state";
 import { accentStyle } from "../core/accent";
+import { checkOptions } from "../core/card-options";
 import { KINDS, modeOf, styleOf } from "../core/tokens";
 import { adaptFrame } from "../core/page";
 import { timeByClock, type TimeOfDay } from "../core/time-of-day";
 import type { HomeAssistant } from "../core/types";
 import type { PopupTarget } from "../popup/controller";
-import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { notice, noticeStyles } from "./notice";
+
+export const CHIPS = [
+  "weather",
+  "problems",
+  "lights",
+  "openings",
+  "batteries",
+  "temperature",
+  "humidity",
+  "presence",
+  "all_good",
+] as const;
 
 export interface HeaderCardConfig extends FullHouseCardConfig {
   /** With a room: its name and climate. Without: the greeting and the state of the home. */
   room?: string;
+  /** Replaces the greeting or the name of the room. */
+  title?: string;
+  hide_date?: boolean;
+  hide_chips?: ChipName[];
 }
+
+type ChipName = (typeof CHIPS)[number];
 
 const GREETINGS: Record<TimeOfDay, LocaleKey> = {
   night: "good_night",
@@ -25,6 +45,7 @@ const GREETINGS: Record<TimeOfDay, LocaleKey> = {
 export const greetingKey = (hour: number): LocaleKey => GREETINGS[timeByClock(hour)];
 
 interface Chip {
+  name: ChipName;
   icon: string;
   /** What the chip is about; it gives the icon its colour. */
   kind?: KindName;
@@ -44,6 +65,7 @@ const activeOf = (hass: HomeAssistant, pick: (room: Room) => string[], home: Hom
 export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   static override styles = [
     cardStyles,
+    noticeStyles,
     css`
       :host {
         position: relative;
@@ -120,19 +142,52 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     `,
   ];
 
-  private restoreFrame: () => void = () => undefined;
+  private restoreFrame: (() => void) | undefined;
   private timer: ReturnType<typeof setInterval> | undefined;
+
+  static getStubConfig(): object {
+    return {};
+  }
+
+  static getConfigElement(): Promise<HTMLElement> {
+    return configElement("header");
+  }
+
+  override setConfig(config: HeaderCardConfig): void {
+    checkOptions(config, {
+      room: "text",
+      title: "text",
+      hide_date: "flag",
+      hide_chips: { listOf: CHIPS },
+    });
+    super.setConfig(config);
+  }
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.restoreFrame = adaptFrame(this);
+    this.adaptWhereOurs();
     this.timer = setInterval(() => this.requestUpdate(), 60_000);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     clearInterval(this.timer);
-    this.restoreFrame();
+    this.restoreFrame?.();
+    this.restoreFrame = undefined;
+  }
+
+  protected override updated(): void {
+    this.adaptWhereOurs();
+  }
+
+  /** A dashboard of another kind keeps its own bar; without an answer this may be one. */
+  private adaptWhereOurs(): void {
+    if (!this.isConnected || this.restoreFrame) return;
+    if (!this.ownDashboard) {
+      const { answer } = this;
+      if (typeof answer !== "object" || !answer.config) return;
+    }
+    this.restoreFrame = adaptFrame(this);
   }
 
   protected override watched(hass: HomeAssistant): string[] {
@@ -147,24 +202,36 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   }
 
   protected override render(): TemplateResult | typeof nothing {
-    const { hass } = this;
-    if (!hass) return nothing;
-    const room = this.config?.room
-      ? this.home(hass).rooms.find((item) => item.id === this.config?.room)
-      : undefined;
+    const { hass, config } = this;
+    if (!hass || !config) return nothing;
+    const area = config.room ? hass.areas[config.room] : undefined;
+    if (config.room && !area) return notice(hass, "room_unknown");
+    // None for an area without counted devices or one hidden in the settings.
+    const room = this.home(hass).rooms.find((item) => item.id === config.room);
     const now = new Date();
     const greeting = t(hass, greetingKey(now.getHours()));
     const user = hass.user?.name?.split(" ")[0];
-    const title = room?.name ?? (user ? `${greeting}, ${user}` : greeting);
+    const title =
+      config.title || room?.name || area?.name || (user ? `${greeting}, ${user}` : greeting);
     const date = new Intl.DateTimeFormat(languageOf(hass), {
       weekday: "long",
       day: "numeric",
       month: "long",
     }).format(now);
-    const chips = room ? this.roomChips(hass) : this.homeChips(hass);
+    let chips: Chip[] | undefined;
+    if (!area) chips = this.homeChips(hass);
+    else if (room) chips = this.roomChips(hass, room);
     return html`<h1>${title}</h1>
-      ${room ? nothing : html`<div class="label date">${date}</div>`}
-      <div class="chips">${chips.map((chip) => this.chip(hass, chip))}</div>`;
+      ${area || config.hide_date ? nothing : html`<div class="label date">${date}</div>`}
+      ${chips ? this.chipRow(hass, chips) : nothing}`;
+  }
+
+  private chipRow(hass: HomeAssistant, chips: Chip[]): TemplateResult | typeof nothing {
+    const hidden = this.config?.hide_chips ?? [];
+    const shown = chips.filter((chip) => !hidden.includes(chip.name));
+    // A row that was emptied by hand would still keep its distance to the title.
+    if (shown.length === 0 && hidden.length > 0) return nothing;
+    return html`<div class="chips">${shown.map((chip) => this.chip(hass, chip))}</div>`;
   }
 
   private chip(hass: HomeAssistant, chip: Chip): TemplateResult {
@@ -204,10 +271,17 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const problems = home.problems.filter((id) => isActive(hass.states[id]));
     const batteries = lowBatteries(hass, home);
     const chips: Chip[] = [];
-    const list = (key: LocaleKey, icon: string, entities: string[], kind?: KindName): void => {
+    const list = (
+      name: ChipName,
+      key: LocaleKey,
+      icon: string,
+      entities: string[],
+      kind?: KindName,
+    ): void => {
       if (entities.length === 0) return;
       const text = t(hass, key);
       chips.push({
+        name,
         icon,
         kind,
         isWarning: kind === undefined,
@@ -219,17 +293,23 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const outside = weather?.attributes.temperature;
     if (weather && typeof outside === "number")
       chips.push({
+        name: "weather",
         icon: WEATHER_ICONS[weather.state] ?? "mdi:weather-partly-cloudy",
         kind: "media",
         text: `${formatDegrees(hass, outside)} ${hass.formatEntityState?.(weather) ?? ""}`.trim(),
         target: { entityId: weather.entity_id },
       });
-    list("problem", "mdi:alert-outline", problems);
+    list("problems", "problem", "mdi:alert-outline", problems);
     chips.push(...this.lightsChip(hass, lights));
-    list("open_now", "mdi:window-open-variant", openings, "cover");
-    list("battery_low", "mdi:battery-alert-variant-outline", batteries);
+    list("openings", "open_now", "mdi:window-open-variant", openings, "cover");
+    list("batteries", "battery_low", "mdi:battery-alert-variant-outline", batteries);
     if (problems.length + openings.length + batteries.length === 0)
-      chips.push({ icon: "mdi:check-circle-outline", kind: "cover", text: t(hass, "all_good") });
+      chips.push({
+        name: "all_good",
+        icon: "mdi:check-circle-outline",
+        kind: "cover",
+        text: t(hass, "all_good"),
+      });
     return chips;
   }
 
@@ -241,6 +321,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const text = t(hass, entities.length === 1 ? "light_on" : "lights_on");
     return [
       {
+        name: "lights",
         icon,
         text: `${entities.length} ${text}`,
         widest: `${"8".repeat(String(total).length)} ${t(hass, "lights_on")}`,
@@ -251,13 +332,12 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     ];
   }
 
-  private roomChips(hass: HomeAssistant): Chip[] {
-    const room = this.home(hass).rooms.find((item) => item.id === this.config?.room);
-    if (!room) return [];
+  private roomChips(hass: HomeAssistant, room: Room): Chip[] {
     const chips: Chip[] = [];
     const temperature = temperatureOf(hass, room.temperature);
     if (temperature !== undefined && room.temperature)
       chips.push({
+        name: "temperature",
         icon: "mdi:thermometer",
         kind: "media",
         text: formatDegrees(hass, temperature),
@@ -266,6 +346,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const humidity = temperatureOf(hass, room.humidity);
     if (humidity !== undefined && room.humidity)
       chips.push({
+        name: "humidity",
         icon: "mdi:water-outline",
         kind: "media",
         text: `${Math.round(humidity)} %`,
@@ -274,6 +355,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const occupied = room.presence.find((id) => isActive(hass.states[id]));
     if (occupied)
       chips.push({
+        name: "presence",
         icon: "mdi:motion-sensor",
         kind: "cover",
         text: t(hass, "presence_on"),

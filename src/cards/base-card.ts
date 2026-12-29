@@ -6,14 +6,17 @@ import {
   type PropertyValues,
 } from "lit";
 import type { FullHouseConfig } from "../core/config";
+import { currentUrlPath } from "../core/dashboard-store";
 import { buildHome, roomOf, type Home, type Room } from "../core/home-model";
+import { onDashboardAnswer, shownDashboard, type DashboardAnswer } from "../core/shown-dashboard";
 import { applyLook, styleOf, type StyleName } from "../core/tokens";
 import type { HomeAssistant } from "../core/types";
 import { openPopup, updatePopup } from "../popup/controller";
+import type { DESCRIPTIONS } from "./editor/descriptions";
 
 export interface FullHouseCardConfig {
   type: string;
-  /** The dashboard's configuration; the strategy hands it to every card. */
+  /** The dashboard's configuration; the strategy hands it to every card, a user's own card lacks it. */
   dashboard?: FullHouseConfig;
 }
 
@@ -63,6 +66,15 @@ export function homeOf(hass: HomeAssistant, config: FullHouseConfig): Home {
   const { entities, devices, areas } = hass;
   homes.set(config, { hass, groups, entities, devices, areas, stateCount, home });
   return home;
+}
+
+/** Imported only when it is needed, because the descriptions know the cards. */
+export async function configElement(card: keyof typeof DESCRIPTIONS): Promise<HTMLElement> {
+  const [{ cardEditor }, { DESCRIPTIONS }] = await Promise.all([
+    import("./editor/card-editor"),
+    import("./editor/descriptions"),
+  ]);
+  return cardEditor(DESCRIPTIONS[card]);
 }
 
 export const cardStyles = css`
@@ -197,11 +209,31 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   /** The style of the dashboard, for the parts that differ in more than their colours. */
   declare look: StyleName | undefined;
 
+  /** The page the card is on; while it is away, the browser may show another dashboard. */
+  private urlPath: string | null | undefined;
+  private stopListening: (() => void) | undefined;
+  private isAnswerNew = false;
+
   /** Home Assistant keeps the views of other dashboards and puts them back as they were. */
   override connectedCallback(): void {
     super.connectedCallback();
-    if (this.hass && this.config) applyLook(this.hass, this.dashboard);
+    this.urlPath = currentUrlPath();
+    this.stopListening = onDashboardAnswer(this.onAnswer);
+    // The answer may have come while the card was away.
+    this.onAnswer();
+    if (this.hass && this.config && this.isLookKnown) applyLook(this.hass, this.dashboard);
   }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.stopListening?.();
+  }
+
+  private readonly onAnswer = (): void => {
+    if (this.ownDashboard) return;
+    this.isAnswerNew = true;
+    this.requestUpdate();
+  };
 
   setConfig(config: C): void {
     this.config = config;
@@ -218,8 +250,26 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   /** The entities whose changes this card shows. */
   protected abstract watched(hass: HomeAssistant): string[];
 
+  /** The configuration the card was given; `EMPTY_CONFIG` handed on stands for none. */
+  protected get ownDashboard(): FullHouseConfig | undefined {
+    const own = this.config?.dashboard;
+    return own === EMPTY_CONFIG ? undefined : own;
+  }
+
+  /** What the saved dashboard says; only cards without a configuration of their own ask. */
+  protected get answer(): DashboardAnswer {
+    return this.hass ? shownDashboard(this.hass, this.urlPath) : "pending";
+  }
+
   protected get dashboard(): FullHouseConfig {
-    return this.config?.dashboard ?? EMPTY_CONFIG;
+    if (this.ownDashboard) return this.ownDashboard;
+    const { answer } = this;
+    return (typeof answer === "object" && answer.config) || EMPTY_CONFIG;
+  }
+
+  /** Before that, the card must not touch the style of the page. */
+  protected get isLookKnown(): boolean {
+    return this.ownDashboard !== undefined || this.answer !== "pending";
   }
 
   protected home(hass: HomeAssistant): Home {
@@ -236,6 +286,7 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
 
   protected override shouldUpdate(changed: PropertyValues): boolean {
     if (!this.hass || !this.config) return false;
+    if (this.isAnswerNew) return true;
     if (changed.size !== 1 || !changed.has("hass")) return true;
     const old = changed.get("hass") as HomeAssistant | undefined;
     const now = this.hass;
@@ -253,8 +304,10 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   }
 
   protected override willUpdate(changed: PropertyValues): void {
-    if (changed.has("config")) this.look = styleOf(this.dashboard);
-    if (this.hass) applyLook(this.hass, this.dashboard);
+    super.willUpdate(changed);
+    this.isAnswerNew = false;
+    this.look = styleOf(this.dashboard);
+    if (this.hass && this.isLookKnown) applyLook(this.hass, this.dashboard);
   }
 
   /** Runs for every new `hass`, also when the card itself has nothing to draw. */
@@ -263,6 +316,6 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
     if (name !== "hass" || !this.hass) return;
     updatePopup(this.hass);
     // The sun moves the background, although no card shows it.
-    if (this.isConnected && this.config) applyLook(this.hass, this.dashboard);
+    if (this.isConnected && this.config && this.isLookKnown) applyLook(this.hass, this.dashboard);
   }
 }

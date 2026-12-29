@@ -6,8 +6,9 @@ Most of it needs no YAML:
 
 - **"Edit dashboard"** in the menu of the dashboard: title, style, weather, rooms, hidden devices, own pages, title and icon of popups.
 - **"Customise popup"** at the end of every device popup: what the popup shows.
+- **The editor of a single card**, on your own pages and in a dashboard you arrange yourself: see [Cards](#cards).
 
-Both are for administrators. A dashboard in YAML mode cannot be saved by Home Assistant; the popup editor then shows the finished block to copy.
+All three are for administrators. A dashboard in YAML mode cannot be saved by Home Assistant; the popup editor then shows the finished block to copy.
 
 ## All options
 
@@ -82,6 +83,172 @@ Own content, in `sections` or `add`, each with an optional `title`:
 - { type: entities, entities: [light.floor_lamps] }
 - { type: cards, cards: [{ type: gauge, entity: sensor.humidity }] }
 ```
+
+## Cards
+
+The dashboard is made of cards that also work one by one: on your [own pages](#own-pages), in any other dashboard, and after "Take control". Every card has a visual editor. Where you find it depends on the dashboard:
+
+- **On your own pages:** choose **Edit dashboard** in the menu of the dashboard and open the page under **Pages**. Search for "Full House" in the list of cards and pick one, or choose the pencil beside a card that is there already. **Another card** adds a further one. These pages have no edit mode of their own, and the cards of a page made of `sections` can only be changed in the code.
+- **In any other dashboard, and after "Take control":** switch to edit mode, choose **Add card** and search for "Full House" under **By card**. **Edit card** changes one that is there already.
+
+The automatic pages offer no editor for their cards.
+
+Every option is optional, apart from `room` on the room card, `entity`, `entities` and `heading`. Leave a field empty for the automatic result. A list of entities also accepts `{ entity: light.living_group }` instead of the plain id.
+
+A card follows the settings of the dashboard it is on, such as style, rooms and popups. In a dashboard made without this project it uses the defaults. A card that has a `dashboard` block, as all of them do after "Take control", follows that block. Keep it, or the card changes to the settings it finds elsewhere on the dashboard.
+
+**"Customise popup"** appears only on the dashboard of this project, because elsewhere the change cannot be saved.
+
+### Room card
+
+One room at a glance: name, temperature, what is going on, and buttons for its most important devices.
+
+| Option               | Meaning                                                                                                                         | Without it                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `room`               | Area id. Required                                                                                                               | The card asks you to choose a room                  |
+| `wide`               | `true`: up to five automatic buttons, and twice as wide in a view of the type sections. Elsewhere the view decides on the width | Normal width, up to three buttons                   |
+| `name`, `icon`       | Title and icon                                                                                                                  | Those of the room                                   |
+| `color`              | `"r, g, b"` or `[r, g, b]`. Seen in `lamplight` and `rooms`; no effect in `sky` and `focus`                                     | The colour of the room                              |
+| `subtitle`           | Fixed second line. Wins over `subtitle_entity`                                                                                  | What goes on in the room, such as "2 lights on"     |
+| `subtitle_entity`    | Entity whose state is the second line                                                                                           | As above                                            |
+| `subtitle_attribute` | An attribute of `subtitle_entity` instead of its state                                                                          | The state                                           |
+| `hide_subtitle`      | `true`: no second line                                                                                                          | Shown                                               |
+| `value_entity`       | Entity whose state is shown at the top right                                                                                    | The temperature of the room                         |
+| `value_attribute`    | An attribute of `value_entity` instead of its state                                                                             | The state                                           |
+| `hide_value`         | `true`: nothing at the top right                                                                                                | Shown                                               |
+| `buttons`            | Own buttons, in this order. Each is an id, or `entity` with `icon` and `tap_action`. All of them are shown                      | [Automatic buttons](#taps)                          |
+| `hide_buttons`       | `true`: no buttons                                                                                                              | Shown                                               |
+| `tap_action`         | What a tap on the tile does: `more-info`, `navigate`, `url`, `perform-action`, `assist` or `none`                               | The page of the room, or a popup. See [Taps](#taps) |
+
+```yaml
+type: custom:fh-room-card
+room: wohnzimmer
+name: Lounge
+wide: true
+value_entity: sensor.living_humidity
+buttons:
+  - entity: light.living_group
+    icon: mdi:floor-lamp
+  - media_player.living_tv
+  - entity: switch.coffee
+    tap_action: { action: toggle }
+```
+
+The card says so when its room no longer exists, is hidden or has no devices to show. With own buttons, what does not fit in one row wraps to the next. The button of something that is neither on nor off, such as a sensor, never looks switched on. A button whose entity is gone stays, faint, with a warning icon, and a missing value shows "–".
+
+### Device card
+
+One device with its state and its usual control.
+
+| Option         | Meaning                                                                                                     | Without it                                       |
+| -------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `entity`       | The device. Required                                                                                        | –                                                |
+| `name`         | Name on the card                                                                                            | The name of the device, without that of its room |
+| `full_name`    | `true`: keep the name of the room in the automatic name                                                     | Left out                                         |
+| `icon`         | Icon                                                                                                        | The icon that fits the device                    |
+| `color`        | `"r, g, b"` or `[r, g, b]`. No effect in `focus`                                                            | The colour of the device                         |
+| `hide_control` | `true`: without slider and buttons. The switch stays                                                        | Shown                                            |
+| `tap_action`   | What a tap on the card does: `more-info`, `toggle`, `navigate`, `url`, `perform-action`, `assist` or `none` | The popup of the device                          |
+
+```yaml
+type: custom:fh-entity-card
+entity: cover.living_curtain
+name: Curtain
+color: "90, 160, 110"
+hide_control: true
+```
+
+### Device list card
+
+Several devices as device cards side by side.
+
+| Option      | Meaning                                                                                 | Without it |
+| ----------- | --------------------------------------------------------------------------------------- | ---------- |
+| `entities`  | The devices, in this order. Each is an id, or `entity` with `name` and `icon`. Required | –          |
+| `full_name` | `true`: keep the name of the room in the automatic names                                | Left out   |
+
+```yaml
+type: custom:fh-devices-card
+entities:
+  - light.kitchen_ceiling
+  - entity: switch.coffee
+    name: Coffee
+    icon: mdi:coffee
+full_name: true
+```
+
+While the list is empty, the card asks you to choose devices.
+
+### Active now card
+
+The media players, thermostats, fans, humidifiers, vacuums and lawn mowers that are running.
+
+| Option    | Meaning                        | Without it       |
+| --------- | ------------------------------ | ---------------- |
+| `areas`   | Area ids: only these rooms     | All rooms        |
+| `exclude` | Entities that are never listed | Nothing left out |
+
+```yaml
+type: custom:fh-active-card
+areas: [wohnzimmer, kuche]
+exclude: [media_player.living_speaker]
+```
+
+Of the `areas`, those that no longer exist are passed over. When none of them exists, the card says so.
+
+### Header card
+
+Without a room: a greeting, the date and what matters in the home. With a room: its name and climate.
+
+| Option       | Meaning                                                             | Without it                     |
+| ------------ | ------------------------------------------------------------------- | ------------------------------ |
+| `room`       | Area id                                                             | The header of the whole home   |
+| `title`      | Instead of the greeting or the name of the room                     | Greeting or name of the room   |
+| `hide_date`  | `true`: no date. A room has none anyway                             | Shown                          |
+| `hide_chips` | List of the chips below the title to leave out, from the list below | All that have something to say |
+
+- Without a room: `weather`, `problems`, `lights`, `openings`, `batteries`, `all_good`
+- With a room: `temperature`, `humidity`, `presence`
+
+"All good" counts hidden warnings as well: while there is a problem, an open window or door or a low battery, it does not appear.
+
+```yaml
+type: custom:fh-header-card
+title: Welcome
+hide_date: true
+hide_chips: [weather, batteries]
+```
+
+On a dashboard that follows settings of this project, the header card also gives Home Assistant's bar at the top the look of the dashboard. Other dashboards keep their bar, and so does one whose settings cannot be read.
+
+### Heading card
+
+The title of a group of cards.
+
+| Option    | Meaning            | Without it |
+| --------- | ------------------ | ---------- |
+| `heading` | The text. Required | –          |
+| `icon`    | Icon before it     | No icon    |
+
+```yaml
+type: custom:fh-heading-card
+heading: Lights
+icon: mdi:lightbulb-outline
+```
+
+### Taps
+
+| Where                 | Tap without `tap_action`                                                                           |
+| --------------------- | -------------------------------------------------------------------------------------------------- |
+| Room tile             | Opens the page of the room. Where there is none, a popup lists the devices of the room in groups   |
+| Button on a room tile | A light is switched; a scene, script, button or input button runs; everything else opens its popup |
+| Device card           | Opens the popup                                                                                    |
+
+A right click on a button of a room tile opens its popup, and so does a long press where the browser reports one. This has not been checked on iOS.
+
+The automatic buttons are one per kind of thing, such as light, media or cover, and more of a kind if space is left.
+
+`tap_action` is written as in other Home Assistant cards. `more-info` opens the popup of this dashboard; on the room tile it lists the devices of the room. Home Assistant runs the other actions, with its own confirmation and error messages.
 
 ## Robot vacuums
 

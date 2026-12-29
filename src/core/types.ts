@@ -53,6 +53,9 @@ export interface HomeAssistant {
   localize?: (key: string) => string;
   /** A message to Home Assistant over its websocket. */
   callWS?: <T>(message: { type: string; [key: string]: unknown }) => Promise<T>;
+  connection?: {
+    subscribeEvents: <T>(callback: (event: T) => void, eventType: string) => Promise<unknown>;
+  };
   callService: (
     domain: string,
     service: string,

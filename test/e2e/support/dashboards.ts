@@ -17,3 +17,16 @@ export const saveDashboard = (
 /** Gives the dashboard its automatic content. */
 export const resetDashboard = (client: HomeAssistantClient, path: string): Promise<unknown> =>
   saveDashboard(client, path, {});
+
+/** Gives the dashboard one page of sections with these cards, as if it was made by hand. */
+export const savePlainDashboard = (
+  client: HomeAssistantClient,
+  path: string,
+  cards: object[],
+): Promise<unknown> =>
+  client.call("lovelace/config/save", {
+    url_path: path,
+    config: {
+      views: [{ title: "Plain", path: "plain", type: "sections", sections: [{ cards }] }],
+    },
+  });
