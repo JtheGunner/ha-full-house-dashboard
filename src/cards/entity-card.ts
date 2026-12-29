@@ -19,7 +19,7 @@ import {
 } from "../core/state";
 import { modeOf, styleOf } from "../core/tokens";
 import type { HassEntityState, HomeAssistant } from "../core/types";
-import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 
 export interface EntityCardConfig extends FullHouseCardConfig {
   entity: string;
@@ -113,6 +113,10 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
   ];
 
   private readonly pending = new PendingValues(this);
+
+  static getConfigElement(): Promise<HTMLElement> {
+    return configElement("entity");
+  }
 
   override setConfig(config: EntityCardConfig): void {
     requireOption(config, "entity");

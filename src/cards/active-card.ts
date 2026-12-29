@@ -4,7 +4,7 @@ import { entityIdOf, type EntityItem } from "../core/config";
 import { t } from "../core/i18n";
 import { isActive, isUnavailable } from "../core/state";
 import type { HomeAssistant } from "../core/types";
-import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { deviceList, deviceListStyles } from "./device-list";
 
 export interface ActiveCardConfig extends FullHouseCardConfig {
@@ -27,6 +27,10 @@ export class ActiveCard extends FullHouseCard<ActiveCardConfig> {
       }
     `,
   ];
+
+  static getConfigElement(): Promise<HTMLElement> {
+    return configElement("active");
+  }
 
   override setConfig(config: ActiveCardConfig): void {
     checkOptions(config, { areas: "areas", exclude: "entities" });

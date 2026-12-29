@@ -1,6 +1,6 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { checkOptions, requireOption } from "../core/card-options";
-import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 
 export interface HeadingCardConfig extends FullHouseCardConfig {
   heading: string;
@@ -26,6 +26,10 @@ export class HeadingCard extends FullHouseCard<HeadingCardConfig> {
       }
     `,
   ];
+
+  static getConfigElement(): Promise<HTMLElement> {
+    return configElement("heading");
+  }
 
   override setConfig(config: HeadingCardConfig): void {
     requireOption(config, "heading");

@@ -9,7 +9,7 @@ import { adaptFrame } from "../core/page";
 import { timeByClock, type TimeOfDay } from "../core/time-of-day";
 import type { HomeAssistant } from "../core/types";
 import type { PopupTarget } from "../popup/controller";
-import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { notice, noticeStyles } from "./notice";
 
 export const CHIPS = [
@@ -144,6 +144,10 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
 
   private restoreFrame: (() => void) | undefined;
   private timer: ReturnType<typeof setInterval> | undefined;
+
+  static getConfigElement(): Promise<HTMLElement> {
+    return configElement("header");
+  }
 
   override setConfig(config: HeaderCardConfig): void {
     checkOptions(config, {

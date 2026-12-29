@@ -12,6 +12,7 @@ import { onDashboardAnswer, shownDashboard, type DashboardAnswer } from "../core
 import { applyLook, styleOf, type StyleName } from "../core/tokens";
 import type { HomeAssistant } from "../core/types";
 import { openPopup, updatePopup } from "../popup/controller";
+import type { DESCRIPTIONS } from "./editor/descriptions";
 
 export interface FullHouseCardConfig {
   type: string;
@@ -65,6 +66,15 @@ export function homeOf(hass: HomeAssistant, config: FullHouseConfig): Home {
   const { entities, devices, areas } = hass;
   homes.set(config, { hass, groups, entities, devices, areas, stateCount, home });
   return home;
+}
+
+/** Imported only when it is needed, because the descriptions know the cards. */
+export async function configElement(card: keyof typeof DESCRIPTIONS): Promise<HTMLElement> {
+  const [{ cardEditor }, { DESCRIPTIONS }] = await Promise.all([
+    import("./editor/card-editor"),
+    import("./editor/descriptions"),
+  ]);
+  return cardEditor(DESCRIPTIONS[card]);
 }
 
 export const cardStyles = css`

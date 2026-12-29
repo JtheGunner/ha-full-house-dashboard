@@ -19,7 +19,7 @@ import {
   temperatureOf,
 } from "../core/state";
 import type { HassEntityState, HomeAssistant } from "../core/types";
-import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { notice, noticeStyles } from "./notice";
 
 export interface RoomCardConfig extends FullHouseCardConfig {
@@ -75,6 +75,10 @@ export function tileEntities(hass: HomeAssistant, room: Room, max: number): stri
   const rest = kinds.flatMap((list) => list.slice(1));
   return [...first, ...rest].slice(0, max);
 }
+
+/** The buttons of a tile without its own. */
+export const automaticButtons = (hass: HomeAssistant, room: Room, isWide: boolean): TileButton[] =>
+  tileEntities(hass, room, isWide ? MAX_ICONS_WIDE : MAX_ICONS).map((entity) => ({ entity }));
 
 /** What goes on in a room, in a few words. */
 export function roomText(hass: HomeAssistant, room: Room): string {
@@ -199,6 +203,10 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       }
     `,
   ];
+
+  static getConfigElement(): Promise<HTMLElement> {
+    return configElement("room");
+  }
 
   override setConfig(config: RoomCardConfig): void {
     checkOptions(config, {
@@ -334,9 +342,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
 
   private icons(hass: HomeAssistant, room: Room, isLit: boolean): TemplateResult {
     const { buttons, wide } = this.config!;
-    const shown = buttons?.length
-      ? buttons
-      : tileEntities(hass, room, wide ? MAX_ICONS_WIDE : MAX_ICONS).map((entity) => ({ entity }));
+    const shown = buttons?.length ? buttons : automaticButtons(hass, room, wide === true);
     // On a lit tile the small icons lie on white, also in the dark.
     const mode = isLit && styleOf(this.dashboard) !== "sky" ? "light" : modeOf(hass);
     return html`<div class="icons">

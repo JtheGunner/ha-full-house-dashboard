@@ -1,4 +1,5 @@
 import { ActiveCard } from "./cards/active-card";
+import { CardEditor } from "./cards/editor/card-editor";
 import { DevicesCard } from "./cards/devices-card";
 import { EntityCard } from "./cards/entity-card";
 import { HeaderCard } from "./cards/header-card";
@@ -43,6 +44,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-section-editor": SectionEditor,
   "fh-cards-editor": CardsEditor,
   "fh-settings-editor": SettingsEditor,
+  "fh-card-editor": CardEditor,
   "fh-embedded-card": EmbeddedCard,
   "fh-popup": FullHousePopup,
   "fh-entity-card": EntityCard,
