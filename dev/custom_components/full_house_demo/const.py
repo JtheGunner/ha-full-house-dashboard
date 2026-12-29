@@ -13,6 +13,15 @@ AREAS = {
     "Online-Dienste": "mdi:cloud",
 }
 
+# Devices with several entities. All others are named after their only entity.
+DEVICE_NAMES = {
+    "living_trv": "Heizung Wohnzimmer",
+    "robot": "Staubsauger",
+    "living_radar": "Radar Wohnzimmer",
+    "plant": "Palme",
+    "living_air": "Raumklima Wohnzimmer",
+}
+
 # (platform, key, name, area, device, options)
 ENTITIES = [
     ("light", "living_ceiling", "Deckenlicht Wohnzimmer", "Wohnzimmer", "living_ceiling", {"on": True, "modes": "brightness", "brightness": 180}),
@@ -30,7 +39,7 @@ ENTITIES = [
     ("sensor", "robot_battery", "Staubsauger Batterie", "Wohnzimmer", "robot", {"class": "battery", "value": 100, "diagnostic": True}),
     ("binary_sensor", "living_radar_module_presence", "Radar Wohnzimmer Modul", "Wohnzimmer", "living_radar", {"class": "occupancy"}),
     ("binary_sensor", "living_radar_moving_target", "Radar Wohnzimmer Bewegung", "Wohnzimmer", "living_radar", {"class": "motion"}),
-    ("binary_sensor", "living_radar_presence", "Anwesenheit Wohnzimmer", "Wohnzimmer", "living_radar", {"class": "occupancy", "on": True}),
+    ("binary_sensor", "living_radar_presence", "Radar Wohnzimmer Anwesenheit", "Wohnzimmer", "living_radar", {"class": "occupancy", "on": True}),
     ("switch", "living_radar_bluetooth", "Radar Wohnzimmer Bluetooth", "Wohnzimmer", "living_radar", {}),
     ("binary_sensor", "balcony_door", "Balkontüre", "Wohnzimmer", "balcony_door", {"class": "door", "on": True}),
     ("sensor", "a_plant_temperature", "Palme Temperatur", "Wohnzimmer", "plant", {"class": "temperature", "value": 26.1}),

@@ -3,7 +3,7 @@
 from homeassistant.const import EntityCategory
 from homeassistant.helpers.device_registry import DeviceInfo
 
-from .const import DOMAIN, ENTITIES
+from .const import DEVICE_NAMES, DOMAIN, ENTITIES
 
 
 def of(platform, cls, hass):
@@ -28,4 +28,6 @@ class DemoEntity:
         if options.get("diagnostic"):
             self._attr_entity_category = EntityCategory.DIAGNOSTIC
         if device:
-            self._attr_device_info = DeviceInfo(identifiers={(DOMAIN, device)}, name=name)
+            self._attr_device_info = DeviceInfo(
+                identifiers={(DOMAIN, device)}, name=DEVICE_NAMES.get(device, name)
+            )
