@@ -92,7 +92,11 @@ const READINGS = [
   ["last_clean_end", "cleaning_history", "last_mission"],
 ];
 
-/** Parts that wear out or need cleaning. Percentages come first, they say more than hours. */
+/**
+ * Parts that wear out or need cleaning, by what is left of them. Percentages come first, they say
+ * more than hours. Sensors for the time a part has been used, such as Roborock's `filter_life`, are
+ * left out: they do not tell when it is due.
+ */
 const PARTS: { sensors: string[]; resets: string[] }[] = [
   {
     sensors: ["main_brush_left", "main_brush_time_left"],
@@ -234,3 +238,21 @@ export function partLevels(hass: HomeAssistant, preset: VacuumPreset): PartLevel
     })
     .sort((a, b) => Number(b.isPercent) - Number(a.isPercent) || a.value - b.value);
 }
+
+/**
+ * The readings that can stand for the whole device, or nothing when the preset knows it only in
+ * part. A vacuum of another make may share a few keys, and what else it offers must not disappear.
+ */
+export const readingsOf = (preset: VacuumPreset | undefined): string[] | undefined =>
+  preset && preset.parts.length > 0 && preset.readings.length > 0 ? preset.readings : undefined;
+
+/** Everything the controls and the upkeep already show. */
+export const shownElsewhere = (preset: VacuumPreset | undefined): string[] =>
+  preset
+    ? [
+        ...preset.settings,
+        ...preset.actions.map(({ entity }) => entity),
+        ...preset.alerts,
+        ...preset.parts.flatMap(({ sensor, reset }) => (reset ? [sensor, reset] : [sensor])),
+      ]
+    : [];

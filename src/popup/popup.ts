@@ -7,7 +7,7 @@ import { entityIdOf, resolvePopup, type FullHouseConfig, type PopupSection } fro
 import { deviceEntities, roomOf } from "../core/home-model";
 import { t } from "../core/i18n";
 import { friendlyName, nameInRoom, nameOnDevice } from "../core/names";
-import { vacuumPreset } from "../core/vacuum-preset";
+import { readingsOf, shownElsewhere, vacuumPreset } from "../core/vacuum-preset";
 import { domainOf, isActive, isUnavailable, lookOf, stateText } from "../core/state";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { currentUrlPath } from "../core/dashboard-store";
@@ -520,11 +520,13 @@ export class FullHousePopup extends LitElement {
   /** What else the device offers: the readings that matter if they are known, else the first ones. */
   private others(hass: HomeAssistant, entityId: string): string[] {
     const { hide } = this.dashboard;
-    return (
-      vacuumPreset(hass, entityId, hide)?.readings.filter(
-        (id) => !isUnavailable(hass.states[id]),
-      ) ?? deviceEntities(hass, entityId, hide).slice(0, MAX_DEVICE_ENTITIES)
-    );
+    const preset = vacuumPreset(hass, entityId, hide);
+    const readings = readingsOf(preset);
+    if (readings) return readings.filter((id) => !isUnavailable(hass.states[id]));
+    const shown = shownElsewhere(preset);
+    return deviceEntities(hass, entityId, hide)
+      .filter((id) => !shown.includes(id))
+      .slice(0, MAX_DEVICE_ENTITIES);
   }
 
   private controls(hass: HomeAssistant, entityId: string): TemplateResult | typeof nothing {

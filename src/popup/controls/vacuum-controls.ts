@@ -21,21 +21,30 @@ export class VacuumControls extends DeviceControls {
     dashboard: { attribute: false },
     areas: { state: true },
     chosen: { state: true },
+    isAlertFull: { state: true },
   };
 
   static override styles = [
     controlStyles,
     css`
-      .alerts {
-        margin: 0;
-        padding: 12px 14px;
-        display: grid;
-        gap: 4px;
-        list-style: none;
-        border-radius: var(--fh-radius-control);
-        font-size: 14px;
+      .alert {
+        min-height: 44px;
+        padding: 10px 14px;
         font-weight: 600;
+        text-align: start;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
         background: color-mix(in srgb, rgb(var(--fh-red)) 14%, var(--fh-surface-solid));
+      }
+      .alert.full {
+        white-space: normal;
+      }
+      .alert:disabled {
+        opacity: 1;
+        font-weight: 500;
+        color: var(--fh-text-soft);
+        background: none;
       }
       .rooms {
         display: flex;
@@ -60,14 +69,17 @@ export class VacuumControls extends DeviceControls {
   ];
 
   declare dashboard: FullHouseConfig | undefined;
-  /** The areas it can clean one by one; unknown while Home Assistant is asked. */
-  declare areas: string[] | undefined;
+  /** The areas it can clean one by one; missing while Home Assistant is asked. */
+  declare areas: string[] | "failed" | undefined;
   /** The chosen areas in the order they were tapped, in which they are cleaned. */
   declare chosen: string[];
+  /** Whether a long warning is shown in full; only a tap changes the height of its line. */
+  declare isAlertFull: boolean;
 
   constructor() {
     super();
     this.chosen = [];
+    this.isAlertFull = false;
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -82,7 +94,7 @@ export class VacuumControls extends DeviceControls {
     // Without an answer the vacuum is still useful, only not room by room.
     const areas = await cleanableAreas(hass, entity).catch((error: unknown) => {
       console.warn("Full House Dashboard: the rooms of the vacuum are not known", error);
-      return [];
+      return "failed" as const;
     });
     if (entity === this.entity) this.areas = areas;
   }
@@ -90,10 +102,16 @@ export class VacuumControls extends DeviceControls {
   protected override controls(hass: HomeAssistant, state: HassEntityState): unknown[] {
     const preset = vacuumPreset(hass, this.entity, this.dashboard?.hide);
     const battery = batteryOf(hass, this.entity);
-    return [
+    const first = [
       this.buttons(this.mainButtons(hass, state)),
-      preset ? this.alerts(hass, preset) : nothing,
-      supports(state, VACUUM.CLEAN_AREA) ? this.rooms(hass) : nothing,
+      preset ? this.alert(hass, preset) : nothing,
+    ];
+    const hasRooms = supports(state, VACUUM.CLEAN_AREA);
+    // How much space the rooms need is not known yet; what follows would jump.
+    if (hasRooms && this.areas === undefined) return first;
+    return [
+      ...first,
+      hasRooms ? this.rooms(hass) : nothing,
       this.settings(hass, state, preset),
       preset ? this.station(hass, preset) : nothing,
       battery === undefined ? nothing : this.row(t(hass, "battery"), `${battery} %`, nothing),
@@ -140,31 +158,41 @@ export class VacuumControls extends DeviceControls {
     return buttons;
   }
 
-  private alerts(hass: HomeAssistant, preset: VacuumPreset): TemplateResult | typeof nothing {
-    const alerts = preset.alerts.filter((id) => isAlerting(hass, id));
-    if (alerts.length === 0) return nothing;
-    return html`<ul class="alerts" role="status">
-      ${alerts.map((id) => {
-        const name = nameOnDevice(hass, id);
-        if (domainOf(id) === "binary_sensor") return html`<li>${name}</li>`;
-        const state = hass.states[id];
-        // Ecovacs reports a number and explains it beside.
-        const { description } = state?.attributes ?? {};
-        return html`<li>
-          ${name}: ${typeof description === "string" ? description : stateText(hass, state)}
-        </li>`;
-      })}
-    </ul>`;
+  /** One line that is always there, so that nothing moves when a warning comes or goes. */
+  private alert(hass: HomeAssistant, preset: VacuumPreset): TemplateResult | typeof nothing {
+    if (preset.alerts.length === 0) return nothing;
+    const text = preset.alerts
+      .filter((id) => isAlerting(hass, id))
+      .map((id) => this.alertText(hass, id))
+      .join(" · ");
+    return html`<div role="status" class="row">
+      <button
+        class="alert ${this.isAlertFull ? "full" : ""}"
+        ?disabled=${text === ""}
+        @click=${() => (this.isAlertFull = !this.isAlertFull)}
+      >
+        ${text || t(hass, "all_good")}
+      </button>
+    </div>`;
+  }
+
+  private alertText(hass: HomeAssistant, id: string): string {
+    const name = nameOnDevice(hass, id);
+    if (domainOf(id) === "binary_sensor") return name;
+    const state = hass.states[id];
+    // Ecovacs reports a number and explains it beside.
+    const description = state?.attributes.description;
+    return `${name}: ${typeof description === "string" ? description : stateText(hass, state)}`;
   }
 
   private rooms(hass: HomeAssistant): TemplateResult | typeof nothing {
-    if (this.areas?.length === 0)
+    if (this.areas === undefined || this.areas === "failed") return nothing;
+    if (this.areas.length === 0)
       return hass.user?.is_admin
         ? html`<div class="note">${t(hass, "rooms_not_assigned")}</div>`
         : nothing;
-    const areas = (this.areas ?? [])
-      .filter((id) => hass.areas[id])
-      .map((id) => ({ id, name: this.dashboard?.rooms?.[id]?.name ?? hass.areas[id]!.name }))
+    const areas = this.areas
+      .map((id) => ({ id, name: this.dashboard?.rooms?.[id]?.name ?? hass.areas[id]?.name ?? id }))
       .sort((a, b) => a.name.localeCompare(b.name, languageOf(hass)));
     return this.row(
       t(hass, "rooms_to_clean"),

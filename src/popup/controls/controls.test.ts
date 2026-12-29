@@ -380,10 +380,38 @@ describe("fh-vacuum-controls", () => {
     expect(textOf(find(none.element, ".note"))).toContain("assign the rooms");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const failed = await withRooms(() => Promise.reject(new Error("no")));
-    expect(findAll(failed.element, ".rooms")).toHaveLength(0);
+    expect(findAll(failed.element, ".rooms, .note")).toHaveLength(0);
+    const deleted = await withRooms(mapping({ gone: ["1"] }));
+    expect(textOf(find(deleted.element, ".note"))).toContain("assign the rooms");
     expect(labels(failed.element)).toContain("Start");
     expect(warn).toHaveBeenCalledOnce();
     warn.mockRestore();
+  });
+
+  it("shows what follows the rooms only once they are known, or when no answer comes", async () => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const hass = fixtureHass({}, [robot("docked")]);
+    hass.callWS = () => new Promise(() => undefined);
+    const element = await mount<DeviceControls>("fh-vacuum-controls", { hass, entity: "vacuum.a" });
+    expect(labels(element)).toContain("Start");
+    expect(findAll(element, "select")).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(3000);
+    await element.updateComplete;
+    expect(findAll(element, "select")).toHaveLength(1);
+    warn.mockRestore();
+  });
+
+  it("keeps the line for warnings when there is none", async () => {
+    const water = { id: "binary_sensor.w", key: "water_shortage", device: "robot" };
+    const { element, hass } = await controls("fh-vacuum-controls", robot("docked"), [
+      { ...water, name: "Water shortage" },
+    ]);
+    const line = find<HTMLButtonElement>(element, ".alert");
+    expect([textOf(line), line.disabled]).toEqual(["All good", true]);
+    element.hass = withState(hass, "binary_sensor.w", "on");
+    await element.updateComplete;
+    expect([textOf(line), line.disabled]).toEqual(["Water shortage", false]);
   });
 
   it("shows warnings, settings and the station of a known vacuum", async () => {
@@ -404,10 +432,7 @@ describe("fh-vacuum-controls", () => {
       part("sensor.error", "error", "104", { description: "Wheel is stuck" }),
       part("sensor.dock", "dock_error", "ok"),
     ]);
-    expect(findAll(element, ".alerts li").map(textOf)).toEqual([
-      "water_shortage",
-      "error: Wheel is stuck",
-    ]);
+    expect(textOf(find(element, ".alert"))).toBe("water_shortage · error: Wheel is stuck");
     const humidity = find<HTMLSelectElement>(element, 'select[aria-label="mop_pad_humidity"]');
     expect(humidity.disabled).toBe(true);
     expect(find<HTMLButtonElement>(element, 'button[aria-label="Wash mop"]').disabled).toBe(true);

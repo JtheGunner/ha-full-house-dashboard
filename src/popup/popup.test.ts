@@ -491,4 +491,15 @@ describe("the popup of a vacuum", () => {
     expect(headings(popup)).toEqual(["History", "More from this device"]);
     expect(rows(popup)).toEqual([{ entity: "switch.odd", name: "switch.odd" }]);
   });
+
+  it("keeps the other entities of a vacuum it knows only in part", async () => {
+    const mode = { id: "select.mode", key: "cleaning_mode", state: "mop", ...robot };
+    const brush = { id: "sensor.brush", key: "rolling_brush_life", state: "9", ...robot };
+    const hass = fixtureHass({ living: "Living room" }, [vacuum, mode, others[0]!, brush]);
+    const popup = await open(hass, { entityId: "vacuum.a" });
+    expect((rows(popup) as { entity: string }[]).map(({ entity }) => entity)).toEqual([
+      "sensor.area",
+      "sensor.brush",
+    ]);
+  });
 });
