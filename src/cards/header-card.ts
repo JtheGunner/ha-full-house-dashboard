@@ -3,6 +3,7 @@ import { lowBatteries, type Home, type Room } from "../core/home-model";
 import { asTitle, languageOf, t, type LocaleKey } from "../core/i18n";
 import { formatDegrees, isActive, temperatureOf } from "../core/state";
 import { adaptFrame } from "../core/page";
+import { timeByClock, type TimeOfDay } from "../core/time-of-day";
 import type { HomeAssistant } from "../core/types";
 import type { PopupTarget } from "../popup/controller";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
@@ -12,11 +13,14 @@ export interface HeaderCardConfig extends FullHouseCardConfig {
   room?: string;
 }
 
-export function greetingKey(hour: number): LocaleKey {
-  if (hour < 5) return "good_night";
-  if (hour < 11) return "good_morning";
-  return hour < 18 ? "good_afternoon" : "good_evening";
-}
+const GREETINGS: Record<TimeOfDay, LocaleKey> = {
+  night: "good_night",
+  morning: "good_morning",
+  day: "good_afternoon",
+  evening: "good_evening",
+};
+
+export const greetingKey = (hour: number): LocaleKey => GREETINGS[timeByClock(hour)];
 
 interface Chip {
   icon: string;
