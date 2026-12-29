@@ -169,7 +169,8 @@ export const de: Record<LocaleKey, string> = {
     "braucht entweder Karten (cards) oder Abschnitte (sections) und einen passenden Typ; Panels und Strategien gehen nicht",
   config_view_segment:
     'muss ein Text aus Buchstaben (ohne Umlaute), Ziffern, "-" und "_" sein, zum Beispiel energie; Zahlen gehen nicht',
-  config_view_reserved: 'darf nicht mit "room-" beginnen; diese Pfade gehören den Räumen',
+  config_view_reserved:
+    'darf nicht mit "room-" beginnen und nicht der eines Themas sein, zum Beispiel topic-today; diese Pfade gehören den Räumen und Themen',
   config_view_path: "kommt doppelt vor; jede Seite braucht einen eigenen Pfad",
   config_style: "muss lamplight, rooms, sky oder focus sein",
   config_list: "muss eine Liste sein",
@@ -180,5 +181,7 @@ export const de: Record<LocaleKey, string> = {
   config_section_type: "hat einen unbekannten Typ; möglich sind cards, entities oder text",
   config_cards: "braucht eine Liste von Karten",
   config_entities: "braucht eine Liste von Entitäten wie light.kitchen",
+  config_topics: "braucht Einträge wie show, leave_out oder hide",
+  config_topic: "darf nur today, household und security enthalten",
   config_text: "braucht einen Text",
 };

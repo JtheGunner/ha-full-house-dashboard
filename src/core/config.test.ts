@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { resolvePopup, validateConfig, type FullHouseConfig } from "./config";
+import { TOPIC_PATHS } from "./navigate";
 
 const base = { type: "custom:full-house" };
 const check = (config: unknown) => () =>
@@ -83,5 +84,42 @@ describe("the style", () => {
     expect(() => validateConfig({ type, style: "loud" as never })).toThrow(
       /lamplight, rooms, sky or focus/,
     );
+  });
+});
+
+describe("the topics", () => {
+  const lists = ["show", "used", "leave_out", "switchable"];
+
+  it("accepts every correction", () => {
+    const entities = Object.fromEntries(
+      lists.map((list) => [list, ["todo.work", { entity: "sensor.filter" }]]),
+    );
+    expect(check({ topics: {} })).not.toThrow();
+    expect(
+      check({ topics: { ...entities, hide: ["today", "household", "security"] } }),
+    ).not.toThrow();
+  });
+
+  it.each([[["show"]], ["show"], [null]])("must be an object, not %j", (topics) =>
+    expect(check({ topics })).toThrow(/topics needs entries/),
+  );
+
+  it.each(lists)("takes entities in %s", (list) => {
+    expect(check({ topics: { [list]: "todo.work" } })).toThrow(`topics.${list} must be a list`);
+    expect(check({ topics: { [list]: ["work"] } })).toThrow(
+      `topics.${list} needs a list of entities`,
+    );
+  });
+
+  it("hides only topics that exist", () => {
+    expect(check({ topics: { hide: "today" } })).toThrow("topics.hide must be a list");
+    expect(check({ topics: { hide: ["today", "energy"] } })).toThrow(/topics\.hide.*household/);
+  });
+
+  it("keeps the paths of their pages, and no others", () => {
+    const page = (path: string) => ({ views: [{ title: "Garden", path, cards: [] }] });
+    for (const path of Object.values(TOPIC_PATHS))
+      expect(check(page(path))).toThrow(/views\[0\]\.path must not .*topic-/);
+    expect(check(page("topic-garden"))).not.toThrow();
   });
 });

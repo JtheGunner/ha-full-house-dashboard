@@ -165,7 +165,8 @@ export const en = {
     "needs either cards or sections, and a type that fits; panels and strategies are not possible",
   config_view_segment:
     'must be a text of letters, digits, "-" and "_", such as energy; numbers are not possible',
-  config_view_reserved: 'must not begin with "room-"; these paths belong to the rooms',
+  config_view_reserved:
+    'must not begin with "room-" or be that of a topic, such as topic-today; these paths belong to the rooms and topics',
   config_view_path: "is used twice; every page needs its own path",
   config_style: "must be lamplight, rooms, sky or focus",
   config_list: "must be a list",
@@ -176,6 +177,8 @@ export const en = {
   config_section_type: "has an unknown type; use cards, entities or text",
   config_cards: "needs a list of cards",
   config_entities: "needs a list of entities such as light.kitchen",
+  config_topics: "needs entries such as show, leave_out or hide",
+  config_topic: "can only contain today, household and security",
   config_text: "needs a text",
 } as const;
 

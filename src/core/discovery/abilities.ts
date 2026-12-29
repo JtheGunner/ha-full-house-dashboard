@@ -1,4 +1,5 @@
 import { purifierPartResets } from "../air-purifier-preset";
+import { entityIdSet, type TopicsConfig } from "../config";
 import { DANGER_CLASSES, LEADING_DOMAINS, OPENING_CLASSES } from "../home-model";
 import { vacuumPartResets } from "../vacuum-preset";
 import { appliancePreset } from "./appliance-preset";
@@ -63,6 +64,14 @@ export interface Doubt {
   question: Question;
 }
 
+/** What the user said about doubts: `show` settles one, `used` also says how to read a level. */
+export type Answers = Pick<TopicsConfig, "show" | "used">;
+
+interface AnsweredIds {
+  shown: ReadonlySet<string>;
+  used: ReadonlySet<string>;
+}
+
 interface Findings {
   found: Omit<Found, "thing">[];
   doubts: Omit<Doubt, "thing">[];
@@ -109,19 +118,19 @@ const PHASE_KEY = /(^|_)(phase|stage|job_state)(_|$)/;
 
 export function understand(
   inventory: Inventory,
-  used: string[] = [],
+  answers: Answers = {},
 ): { found: Found[]; doubts: Doubt[] } {
-  const usedIds = new Set(used);
+  const ids = { shown: entityIdSet(answers.show), used: entityIdSet(answers.used) };
   const found: Found[] = [];
   const doubts: Doubt[] = [];
   for (const thing of inventory.things) {
-    const program = programOf(thing);
+    const program = programOf(thing, ids);
     const isMachine = program.found.length > 0;
     for (const findings of [
       program,
       simpleAbilities(thing),
-      ...(isMachine ? [] : [openingsOf(thing)]),
-      wearOf(thing, usedIds),
+      ...(isMachine ? [] : [openingsOf(thing, ids)]),
+      wearOf(thing, ids),
     ]) {
       found.push(...findings.found.map((entry) => ({ ...entry, thing })));
       doubts.push(...findings.doubts.map((entry) => ({ ...entry, thing })));
@@ -183,7 +192,7 @@ function programStateOf(facts: Fact[]): Fact | undefined {
   return shortestKey(candidates.filter((fact) => knownWords(fact) === most));
 }
 
-function programOf(thing: Thing): Findings {
+function programOf(thing: Thing, { shown }: AnsweredIds): Findings {
   const { facts } = thing;
   if (facts.some(({ domain }) => CLEANING_DOMAINS.includes(domain))) return nothing();
   const state = programStateOf(facts);
@@ -206,7 +215,7 @@ function programOf(thing: Thing): Findings {
     sensors.filter(({ unit }) => unit === "%"),
     hasWord("progress"),
   );
-  if (!remaining && !end && !progress)
+  if (!remaining && !end && !progress && !shown.has(state.id))
     return { found: [], doubts: [{ entity: state.id, question: "is_program" }] };
 
   const program: ProgramParts = {
@@ -234,7 +243,7 @@ function programOf(thing: Thing): Findings {
 const isDuration = ({ deviceClass, unit }: Fact): boolean =>
   deviceClass === "duration" || (deviceClass === "" && TIME_UNITS.includes(unit));
 
-function openingsOf({ facts }: Thing): Findings {
+function openingsOf({ facts }: Thing, { shown }: AnsweredIds): Findings {
   const main = facts.filter(({ category }) => !category);
   // The lock or window contact of a thermostat or a car is a function of that device.
   if (main.some(({ domain }) => LEADING_DOMAINS.includes(domain) && !DOOR_DOMAINS.includes(domain)))
@@ -260,9 +269,12 @@ function openingsOf({ facts }: Thing): Findings {
   if (main.some(({ domain }) => domain !== "lock" && LEADING_DOMAINS.includes(domain)))
     return nothing();
   if (main.every(isOfSurroundings)) return opens(contacts);
+  const confirmed = contacts.filter(({ id }) => shown.has(id));
   return {
-    found: [],
-    doubts: contacts.map(({ id }) => ({ entity: id, question: "part_of_building" })),
+    found: confirmed.length > 0 ? opens(confirmed).found : [],
+    doubts: contacts
+      .filter(({ id }) => !shown.has(id))
+      .map(({ id }) => ({ entity: id, question: "part_of_building" })),
   };
 }
 
@@ -272,15 +284,15 @@ const isChildLock = hasWord("child");
 const isOfSurroundings = ({ domain, deviceClass }: Fact): boolean =>
   (domain === "sensor" || domain === "binary_sensor") && SURROUNDINGS.includes(deviceClass);
 
-function wearOf({ facts }: Thing, usedIds: Set<string>): Findings {
+function wearOf({ facts }: Thing, { shown, used }: AnsweredIds): Findings {
   const parts: WearPart[] = [];
   const doubts: Findings["doubts"] = [];
   for (const fact of facts) {
     const level = levelOf(fact);
     if (!level) continue;
     const { meaning, resets } = level;
-    const isUsed = meaning === "used" || usedIds.has(fact.id);
-    if (meaning === "unclear" && !isUsed) {
+    const isUsed = meaning === "used" || used.has(fact.id);
+    if (meaning === "unclear" && !isUsed && !shown.has(fact.id)) {
       doubts.push({ entity: fact.id, question: "left_or_used" });
       continue;
     }

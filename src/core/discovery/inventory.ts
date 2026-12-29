@@ -1,4 +1,4 @@
-import { entityIdOf, type EntityItem } from "../config";
+import { entityIdSet, type EntityItem } from "../config";
 import { domainOf } from "../state";
 import type { HassEntityRegistryEntry, HomeAssistant } from "../types";
 
@@ -34,7 +34,7 @@ export interface Inventory {
 }
 
 export function takeInventory(hass: HomeAssistant, hide: EntityItem[] = []): Inventory {
-  const hiddenIds = new Set(hide.map(entityIdOf));
+  const hiddenIds = entityIdSet(hide);
   const things = new Map<string, Thing>();
   const realAreas = new Set<string>();
 

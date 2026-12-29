@@ -1,0 +1,106 @@
+import { describe, expect, it } from "vitest";
+import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
+import {
+  contact,
+  level,
+  light,
+  machine,
+  many,
+  reading,
+  single,
+  socket,
+} from "../../../test/homes/parts";
+import type { FullHouseConfig } from "../config";
+import { buildHome } from "../home-model";
+import { discoveryOf, type Discovery } from "./discovery";
+
+const discover = (entities: FixtureEntity[], options: Partial<FullHouseConfig> = {}): Discovery => {
+  const hass = fixtureHass({ bath: "Bathroom", kitchen: "Kitchen" }, entities);
+  const config = { type: "custom:full-house", ...options };
+  return discoveryOf(hass, config, buildHome(hass, config));
+};
+
+describe("discoveryOf", () => {
+  it("keeps the result as long as the home is the same", () => {
+    const hass = fixtureHass({}, contact("door"));
+    const config = { type: "custom:full-house" };
+    const home = buildHome(hass, config);
+    const first = discoveryOf(hass, config, home);
+    expect(discoveryOf({ ...hass, states: { ...hass.states } }, config, home)).toBe(first);
+    expect(discoveryOf(hass, config, buildHome(hass, config))).not.toBe(first);
+  });
+
+  it("knows nothing of what is hidden everywhere", () => {
+    const { rated, layout } = discover(contact("door"), { hide: ["binary_sensor.door"] });
+    expect(rated).toEqual([]);
+    expect(layout.tiles).toEqual([]);
+  });
+
+  it("applies the answers of the user", () => {
+    const filter = [level("filter", "hood"), level("filter", "vent")];
+    expect(discover(filter)).toMatchObject({ rated: [], doubts: [{}, {}] });
+    const answered = discover(filter, {
+      topics: { show: ["sensor.hood_filter"], used: ["sensor.vent_filter"] },
+    });
+    expect(answered.doubts).toEqual([]);
+    expect(answered.layout.tiles[0]!.household.map(({ parts }) => parts![0]!.isUsed)).toEqual([
+      false,
+      true,
+    ]);
+  });
+
+  it("counts what has no ability by integration", () => {
+    const { rest } = discover([
+      ...contact("door"),
+      level("filter", "hood"),
+      ...many(3, (index) => reading("power", `meter${index}`, undefined, { platform: "meters" })),
+      { id: "sensor.sun", unregistered: true },
+    ]);
+    // The battery of the contact and the sun have no integration here.
+    expect(rest).toEqual([
+      { platform: "meters", count: 3 },
+      { platform: "", count: 2 },
+    ]);
+  });
+
+  describe("sockets", () => {
+    const sockets = (entities: FixtureEntity[], options?: Partial<FullHouseConfig>): string[] => [
+      ...discover(entities, options).sockets,
+    ];
+    const washer = machine("washer", "miele", "bath");
+
+    it("finds one in the area of a machine", () => {
+      expect(sockets([...washer, ...socket("plug", "bath"), ...socket("tv", "kitchen")])).toEqual([
+        "switch.plug",
+      ]);
+      expect(sockets(socket("plug", "bath"))).toEqual([]);
+    });
+
+    it("looks without an area only for a machine without one", () => {
+      const plugs = [...socket("plug"), ...socket("other", "bath")];
+      expect(sockets([...washer, ...plugs])).toEqual(["switch.other"]);
+      expect(sockets([...machine("washer", "miele"), ...plugs])).toEqual(["switch.plug"]);
+    });
+
+    it("needs a reading of power and nothing else that leads", () => {
+      expect(sockets([...washer, single("switch", "plug", "bath")])).toEqual([]);
+      const lamp = [...socket("lamp", "bath"), light("lamp", "bath")];
+      expect(sockets([...washer, ...lamp])).toEqual([]);
+    });
+
+    it("takes neither its settings nor the machine itself", () => {
+      const setting = { device: "plug", id: "switch.led", category: "config" as const };
+      expect(sockets([...washer, ...socket("plug", "bath"), { ...setting, area: "bath" }])).toEqual(
+        ["switch.plug"],
+      );
+      expect(sockets([...washer, ...socket("washer", "bath")])).toEqual([]);
+    });
+
+    it("gives back what the user wants to switch", () =>
+      expect(
+        sockets([...washer, ...socket("coffee", "bath")], {
+          topics: { switchable: ["switch.coffee"] },
+        }),
+      ).toEqual([]));
+  });
+});

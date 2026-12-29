@@ -1,5 +1,5 @@
 import { t, type LocaleKey } from "./i18n";
-import { HOME_PATH, roomPath } from "./navigate";
+import { HOME_PATH, roomPath, TOPIC_PATHS } from "./navigate";
 import { STYLE_NAMES, styleOf, type StyleName } from "./tokens";
 import type { HomeAssistant, LovelaceCardConfig } from "./types";
 
@@ -11,6 +11,9 @@ export type EntityItem = string | { entity: string };
 
 export const entityIdOf = (item: EntityItem): string =>
   typeof item === "string" ? item : item.entity;
+
+export const entityIdSet = (items: EntityItem[] = []): ReadonlySet<string> =>
+  new Set(items.map(entityIdOf));
 
 /** Content the user adds to a popup. It is shown inside the shared popup frame. */
 export type CustomSection =
@@ -56,6 +59,22 @@ export interface ViewConfig {
   [key: string]: unknown;
 }
 
+const TOPIC_NAMES = ["today", "household", "security"] as const;
+export type TopicName = (typeof TOPIC_NAMES)[number];
+
+/** Corrections of what the dashboard decides by itself; they win over its points. */
+export interface TopicsConfig {
+  /** Shown although it was unsure or had too few points. */
+  show?: EntityItem[];
+  /** Levels that say what is used up, not what is left. */
+  used?: EntityItem[];
+  /** Wins over `show`. */
+  leave_out?: EntityItem[];
+  /** Switches that were taken for the socket of an appliance by mistake. */
+  switchable?: EntityItem[];
+  hide?: TopicName[];
+}
+
 /** Only what differs from the automatic dashboard; everything is optional. */
 export interface FullHouseConfig {
   type: string;
@@ -66,6 +85,7 @@ export interface FullHouseConfig {
   rooms?: Record<string, RoomConfig>;
   /** Entity ids that are left out everywhere. */
   hide?: EntityItem[];
+  topics?: TopicsConfig;
   weather?: string;
   popups?: PopupsConfig;
   /** Further pages; with more than one page a bar at the bottom changes between them. */
@@ -153,6 +173,19 @@ function checkSection(section: unknown, path: string, fail: Fail): void {
   }
 }
 
+function checkTopics(topics: unknown, fail: Fail): void {
+  if (topics === undefined) return;
+  if (!isRecord(topics)) return fail("topics", "config_topics");
+  for (const key of ["show", "used", "leave_out", "switchable", "hide"]) {
+    const list = topics[key];
+    if (list === undefined) continue;
+    if (!Array.isArray(list)) return fail(`topics.${key}`, "config_list");
+    if (key === "hide") {
+      if (!list.every((name) => TOPIC_NAMES.includes(name))) fail("topics.hide", "config_topic");
+    } else if (!list.every(isEntityItem)) fail(`topics.${key}`, "config_entities");
+  }
+}
+
 /** Throws a readable error for the parts of the configuration a user writes by hand. */
 export function validateConfig(
   config: FullHouseConfig,
@@ -167,10 +200,12 @@ export function validateConfig(
     if (config[key] !== undefined && !Array.isArray(config[key])) fail(key, "config_list");
   }
   if (config.hide && !config.hide.every(isEntityItem)) fail("hide", "config_entities");
+  checkTopics(config.topics, fail);
   for (const [areaId, room] of Object.entries(config.rooms ?? {})) {
     if (room?.color !== undefined && !/^\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}$/.test(room.color))
       fail(`rooms.${areaId}.color`, "config_color");
   }
+  const reserved: string[] = Object.values(TOPIC_PATHS);
   const paths = new Set([HOME_PATH]);
   (config.views ?? []).forEach((view: unknown, index) => {
     const path = `views[${index}]`;
@@ -179,7 +214,8 @@ export function validateConfig(
     if (!hasFittingContent(view)) return fail(path, "config_view_content");
     if (!isPathSegment(view.path ?? undefined)) fail(`${path}.path`, "config_view_segment");
     const own = viewPath(view as unknown as ViewConfig, index);
-    if (own.startsWith(roomPath(""))) fail(`${path}.path`, "config_view_reserved");
+    if (own.startsWith(roomPath("")) || reserved.includes(own))
+      fail(`${path}.path`, "config_view_reserved");
     if (paths.has(own)) fail(`${path}.path`, "config_view_path");
     paths.add(own);
   });

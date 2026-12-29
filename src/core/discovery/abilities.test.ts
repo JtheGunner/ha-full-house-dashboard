@@ -1,17 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
 import { APPLIANCES } from "../../../test/homes/appliances";
-import { understand, type Doubt, type Found } from "./abilities";
+import { understand, type Answers, type Doubt, type Found } from "./abilities";
 import { takeInventory } from "./inventory";
 
-const examine = (entities: FixtureEntity[], used?: string[]): { found: Found[]; doubts: Doubt[] } =>
-  understand(takeInventory(fixtureHass({}, entities)), used);
+const examine = (
+  entities: FixtureEntity[],
+  answers?: Answers,
+): { found: Found[]; doubts: Doubt[] } =>
+  understand(takeInventory(fixtureHass({}, entities)), answers);
 
 /** What was found, without the thing, as `ability: entities`. */
-const summary = (entities: FixtureEntity[], used?: string[]): string[] =>
-  examine(entities, used).found.map(({ ability, entities }) => `${ability}: ${entities.join(" ")}`);
-const questions = (entities: FixtureEntity[], used?: string[]): string[] =>
-  examine(entities, used).doubts.map(({ entity, question }) => `${entity}: ${question}`);
+const summary = (entities: FixtureEntity[], answers?: Answers): string[] =>
+  examine(entities, answers).found.map(
+    ({ ability, entities }) => `${ability}: ${entities.join(" ")}`,
+  );
+const questions = (entities: FixtureEntity[], answers?: Answers): string[] =>
+  examine(entities, answers).doubts.map(({ entity, question }) => `${entity}: ${question}`);
 
 interface Kind {
   key?: string;
@@ -201,6 +206,19 @@ describe("understand", () => {
       expect(examine([washer, filter, end]).found[0]!.program!.end).toBe("sensor.end");
     });
 
+    it("accepts the answer that something is a machine", () => {
+      const states = enumOf("sensor.status", "status", "running", "stopped", "paused");
+      const uptime = part("sensor.uptime", { key: "uptime", deviceClass: "timestamp" });
+      const answer = { show: ["sensor.status"] };
+      expect(examine([states, uptime, door], answer)).toMatchObject({
+        found: [{ ability: "program", entities: ["sensor.status"] }],
+        doubts: [],
+      });
+      expect(questions([states, uptime], { show: ["sensor.uptime"] })).toEqual([
+        "sensor.status: is_program",
+      ]);
+    });
+
     it("adds what ha_washdata knows", () => {
       const washdata = (platform: string): FixtureEntity[] => [
         washer,
@@ -232,6 +250,13 @@ describe("understand", () => {
     ])("doubts the door of a fridge with $id", (other) => {
       expect(summary([door, other])).toEqual([]);
       expect(questions([door, other])).toEqual(["binary_sensor.door: part_of_building"]);
+    });
+
+    it("accepts the answer that a contact belongs to the building", () => {
+      const relay = [door, part("binary_sensor.other", { deviceClass: "door" }), part("switch.a")];
+      const answer = { show: ["binary_sensor.door"] };
+      expect(summary(relay, answer)).toEqual(["opens: binary_sensor.door"]);
+      expect(questions(relay, answer)).toEqual(["binary_sensor.other: part_of_building"]);
     });
 
     it("accepts a plain contact", () => {
@@ -320,8 +345,8 @@ describe("understand", () => {
   });
 
   describe("what wears out", () => {
-    const parts = (entities: FixtureEntity[], used?: string[]): Found["parts"] =>
-      examine(entities, used).found.find(({ ability }) => ability === "wears")?.parts;
+    const parts = (entities: FixtureEntity[], answers?: Answers): Found["parts"] =>
+      examine(entities, answers).found.find(({ ability }) => ability === "wears")?.parts;
 
     it("finds ink, though it is a diagnostic sensor", () =>
       expect(
@@ -337,8 +362,15 @@ describe("understand", () => {
       const filter = [part("sensor.filter", { key: "filter", unit: "%" })];
       expect(parts(filter)).toBeUndefined();
       expect(questions(filter)).toEqual(["sensor.filter: left_or_used"]);
-      expect(parts(filter, ["sensor.filter"])).toEqual([{ sensor: "sensor.filter", isUsed: true }]);
-      expect(questions(filter, ["sensor.filter"])).toEqual([]);
+      const answers: [Answers, boolean][] = [
+        [{ show: ["sensor.filter"] }, false],
+        [{ used: ["sensor.filter"] }, true],
+        [{ show: ["sensor.filter"], used: [{ entity: "sensor.filter" }] }, true],
+      ];
+      for (const [answer, isUsed] of answers) {
+        expect(parts(filter, answer)).toEqual([{ sensor: "sensor.filter", isUsed }]);
+        expect(questions(filter, answer)).toEqual([]);
+      }
     });
 
     it("knows from the presets what is left and how to reset it", () => {
