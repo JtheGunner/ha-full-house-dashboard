@@ -889,7 +889,7 @@ gn, _n = e((() => {
 		buttons_automatic: "Zurück zu automatisch",
 		tap: "Antippen",
 		tap_room_note: "Standard: öffnet die Seite des Raums, oder ein Pop-up mit seinen Geräten, wenn es keine Seite gibt",
-		tap_button_note: "Standard: schaltet ein Licht, führt eine Szene, ein Skript oder eine Taste aus und öffnet bei allem anderen das Pop-up. Gedrückt halten öffnet immer das Pop-up.",
+		tap_button_note: "Standard: schaltet ein Licht, führt eine Szene, ein Skript oder eine Taste aus und öffnet bei allem anderen das Pop-up. Gedrückt halten öffnet das Pop-up in Browsern, die es melden.",
 		tap_device_note: "Standard: öffnet das Pop-up",
 		device_name_note: "Leer: der Name des Geräts, ohne den seines Raums",
 		full_name: "Vollen Namen anzeigen",
@@ -1131,7 +1131,7 @@ er, tr = e((() => {
 		buttons_automatic: "Back to automatic",
 		tap: "Tap",
 		tap_room_note: "Default: opens the page of the room, or a popup with its devices where there is no page",
-		tap_button_note: "Default: switches a light, runs a scene, a script or a button, and opens the popup of everything else. Holding always opens the popup.",
+		tap_button_note: "Default: switches a light, runs a scene, a script or a button, and opens the popup of everything else. Holding opens the popup in browsers that report it.",
 		tap_device_note: "Default: opens the popup",
 		device_name_note: "Empty: the name of the device, without that of its room",
 		full_name: "Show the full name",
@@ -3268,7 +3268,10 @@ function th(e) {
 	return gm(n, e_(e, n).rooms).map(({ room: e }) => e);
 }
 function nh(e) {
-	let t = Object.keys(e.states);
+	let t = Object.keys(e.states).filter((t) => {
+		let n = e.entities[t];
+		return !n?.hidden && !n?.entity_category;
+	});
 	return t.find((e) => R(e) === "light") ?? t.find((e) => fl.includes(R(e)));
 }
 var rh, ih, ah = e((() => {
