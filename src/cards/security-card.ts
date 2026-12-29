@@ -7,17 +7,19 @@ import { securityOf, type SecurityView } from "../core/topics/security";
 import { TOPIC_LOOKS } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
-import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
-import { lineList, lineListStyles } from "./line-list";
+import { cardStyles, FullHouseCard } from "./base-card";
+import { listHeading } from "./heading-card";
+import { lineList, lineListStyles, type TopicPageConfig } from "./line-list";
 
 /** Danger, the alarm system, everything that can be open by room, and who is at home. */
-export class SecurityCard extends FullHouseCard<FullHouseCardConfig> {
+export class SecurityCard extends FullHouseCard<TopicPageConfig> {
   static override styles = [
     cardStyles,
     lineListStyles,
     css`
       /* Smaller than the title of a section, below which it can stand. */
-      h2 {
+      h2,
+      h3 {
         margin: 12px 4px 8px;
         font-size: 15px;
         line-height: 1.3;
@@ -87,8 +89,7 @@ export class SecurityCard extends FullHouseCard<FullHouseCardConfig> {
           .map(
             ({ name, lines }) =>
               html`<section>
-                <h2>${name}</h2>
-                ${list(lines)}
+                ${listHeading(name, this.config?.below_heading)} ${list(lines)}
               </section>`,
           )}
       </div>

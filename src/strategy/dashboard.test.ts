@@ -254,6 +254,20 @@ describe("topics", () => {
     ]);
   });
 
+  it("tell their cards when a section has a heading above them", () => {
+    const flags = (entities: FixtureEntity[]): unknown[] =>
+      viewsOf(entities)
+        .filter(({ path }) => path.startsWith("topic-"))
+        .flatMap(({ sections }) => sections.flatMap(({ cards }) => cards))
+        .filter(({ type }) => /fh-(household|security)-card/.test(type))
+        .map(({ below_heading }) => below_heading);
+    expect(flags([...machine("washer", "miele", "bath"), ...contact("front")])).toEqual([
+      true,
+      true,
+    ]);
+    expect(flags([...MACHINES, ...DOORS])).toEqual([false, false]);
+  });
+
   it("leave the bar to the pages of the user", () => {
     const own = [{ title: "Energy", cards: [] }];
     const all = viewsOf([...MACHINES, ...DOORS], { views: own });

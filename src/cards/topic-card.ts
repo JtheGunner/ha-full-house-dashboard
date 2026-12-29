@@ -66,8 +66,19 @@ export class TopicCard extends FullHouseCard<TopicCardConfig> {
     super.setConfig(config);
   }
 
+  /**
+   * The layout can change without a new generation of the dashboard, because entities from YAML are
+   * in no registry. This tile and its page are still there then, so it goes on speaking of its topic.
+   */
   private tile(hass: HomeAssistant): Tile | undefined {
-    return this.discovery(hass).layout.tiles.find(({ topic }) => topic === this.config?.topic);
+    const topic = this.config?.topic;
+    if (!topic) return undefined;
+    const { layout, items } = this.discovery(hass);
+    const tile = layout.tiles.find((item) => item.topic === topic);
+    if (tile) return tile;
+    const household = topic === "security" ? [] : items.household;
+    const security = topic === "household" ? [] : items.security;
+    return household.length + security.length > 0 ? { topic, household, security } : undefined;
   }
 
   protected override watched(hass: HomeAssistant): string[] {

@@ -105,6 +105,18 @@ describe("what needs the user", () => {
     expect(needs[1]!.level).toBe(3);
   });
 
+  it("has a level only where the text says it", () => {
+    const filter = (state: string): FixtureEntity =>
+      level("filter_left", "Washer", undefined, { name: "Filter", deviceName: "Washer", state });
+    const line = (...entities: FixtureEntity[]) => {
+      const { needs, fine } = view(entities);
+      return [...needs, ...fine].map(({ text, level }) => [text, level]);
+    };
+    expect(line(...washer("finished"), filter("60"))).toEqual([["Finished", undefined]]);
+    expect(line(...washer("finished"), filter("5"))).toEqual([["Finished · Filter 5 %", 5]]);
+    expect(line(...washer("off"), filter("60"))).toEqual([["Filter 60 %", 60]]);
+  });
+
   it("sorts equally urgent ones by the order of the rooms", () => {
     const entities = [
       ...washer("finished", "off", "A"),

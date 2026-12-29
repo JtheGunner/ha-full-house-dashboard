@@ -18,7 +18,7 @@ export interface Line {
   name: string;
   text: string;
   icon: string;
-  /** What is left of its most worn part, in percent. */
+  /** What is left of its most worn part, in percent; only where the text says it as well. */
   level?: number;
   isWarning?: boolean;
   /** Whether it stands open, so that it stands out among closed ones. */
@@ -187,6 +187,7 @@ function needsOf(hass: HomeAssistant, device: Device, now: Date): Need[] {
 function lineOf(hass: HomeAssistant, device: Device, needs: Need[]): { rank: number; line: Line } {
   const entity = entityOf(device);
   const levels = levelsOf(hass, device.parts);
+  const [worst] = levels;
   const texts =
     needs.length > 0
       ? needs.map(({ text }) => text)
@@ -202,7 +203,8 @@ function lineOf(hass: HomeAssistant, device: Device, needs: Need[]): { rank: num
       name: nameOfDevice(hass, entity),
       text: texts.join(" · "),
       icon: iconOf(hass, device, entity),
-      level: levels[0]?.percent,
+      // Beside a need, the text has only the parts that are due.
+      level: needs.length === 0 || worst?.isDue ? worst?.percent : undefined,
       isWarning: needs.some(({ isWarning }) => isWarning),
     },
   };

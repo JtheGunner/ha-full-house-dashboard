@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
-import { detector, single } from "../../test/homes/parts";
+import { detector, level, machine, single, vacuum } from "../../test/homes/parts";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import { bathroom, hoursAgo, NOW, RUNNING, WASHER, washer, type Says } from "../../test/washer";
 import type { TopicsConfig } from "../core/config";
@@ -178,8 +178,9 @@ describe("fh-header-card", () => {
       ...detector("door", name, area),
       state,
     });
+    const lamp: FixtureEntity = { id: "light.lamp", area: "living" };
     const HOUSE: FixtureEntity[] = [
-      { id: "light.lamp", area: "living" },
+      lamp,
       contact("terrace", "on", "living"),
       contact("cellar", "on"),
       single("lock", "front", undefined, { state: "unlocked" }),
@@ -232,6 +233,105 @@ describe("fh-header-card", () => {
       expect(await chipsOf([plant("ok"), contact("cellar", "unavailable")])).toEqual([]);
       const alarm = single("alarm_control_panel", "alarm", undefined, { state: "pending" });
       expect(await chipsOf([alarm])).toEqual([]);
+    });
+
+    describe("a contact of which nobody knows whether it belongs to the building", () => {
+      const box = (state: string): FixtureEntity[] => [
+        { ...detector("window", "box", "living"), state },
+        single("switch", "box", "living"),
+      ];
+
+      it("counts in the chip while it is open, and is in its popup", async () => {
+        const element = await header(
+          fixtureHass({ living: "Living room" }, [lamp, ...box("on"), contact("cellar", "off")]),
+        );
+        expect(chips(element)).toEqual(["0 lights on", "1 open"]);
+        findAll(element, "button.chip")[1]!.click();
+        expect(document.querySelector<FullHousePopup>("fh-popup")!.stack).toMatchObject([
+          { entities: ["binary_sensor.box"] },
+        ]);
+        expect(await chipsOf([lamp, ...box("off")])).toEqual(["0 lights on", "All good"]);
+      });
+
+      it("adds to what the tile counts, which speaks only of what it watches", async () => {
+        const hass = fixtureHass({ living: "Living room" }, [...HOUSE, ...box("on")]);
+        const config = { type: "", topic: "security", dashboard: { type: "x" } };
+        const tile = await mount<HeaderCard>("fh-topic-card", { hass, config });
+        expect(chips(await header(hass, config))).toEqual(["0 lights on", "5 open"]);
+        expect(textOf(find(tile, ".figure"))).toBe("4 open");
+      });
+
+      it("counts once and in both when the user says that it does", async () => {
+        const topics = { show: ["binary_sensor.box"] };
+        expect(await chipsOf([lamp, ...box("on")], topics)).toEqual(["0 lights on", "1 open"]);
+      });
+
+      it("stays out when the user left it out, or as the door of a machine", async () => {
+        const topics = { leave_out: ["binary_sensor.box"] };
+        const good = ["0 lights on", "All good"];
+        expect(await chipsOf([lamp, ...box("on")], topics)).toEqual(good);
+        const door = { ...detector("door", "washer", "living"), state: "on" };
+        expect(await chipsOf([lamp, ...machine("washer", "miele", "living"), door])).toEqual([
+          "0 lights on",
+          "1 not reachable",
+        ]);
+      });
+    });
+
+    describe("a single device without a tile", () => {
+      const stack = (): unknown => document.querySelector<FullHousePopup>("fh-popup")!.stack;
+      const robot = (state: string, filter = "50"): FixtureEntity[] => {
+        const [cleaner, part] = vacuum("robot", "living");
+        return [
+          { ...cleaner!, state },
+          { ...part!, state: filter },
+        ];
+      };
+      const inLiving = (entities: FixtureEntity[]): Promise<HeaderCard> =>
+        header(fixtureHass({ living: "Living room" }, [lamp, ...entities]));
+
+      it("says in a chip that it needs the user, and lists it", async () => {
+        const element = await inLiving(robot("docked", "5"));
+        expect(chips(element)).toEqual(["0 lights on", "1 needs you"]);
+        findAll(element, "button.chip")[1]!.click();
+        expect(stack()).toMatchObject([{ title: "Needs you", entities: ["vacuum.robot"] }]);
+        expect(chips(await inLiving(robot("docked")))).toEqual(["0 lights on", "All good"]);
+      });
+
+      it("says in a chip that it cannot be reached, and lists it once", async () => {
+        const element = await inLiving(robot("unavailable"));
+        expect(chips(element)).toEqual(["0 lights on", "1 not reachable"]);
+        findAll(element, "button.chip")[1]!.click();
+        expect(stack()).toMatchObject([{ title: "Not reachable", entities: ["vacuum.robot"] }]);
+        const lock = single("lock", "front", "living", { state: "unavailable" });
+        const part = { ...level("filter_left", "front", "living"), state: "unavailable" };
+        const both = await inLiving([lock, part]);
+        expect(chips(both)).toEqual(["0 lights on", "1 not reachable"]);
+        findAll(both, "button.chip")[1]!.click();
+        expect((stack() as { entities: string[] }[])[0]!.entities).toHaveLength(1);
+      });
+
+      it("has no second chip for what is open", async () => {
+        const lock = single("lock", "front", "living", { state: "unlocked" });
+        expect(chips(await inLiving([lock]))).toEqual(["0 lights on", "1 open"]);
+      });
+
+      it("also says it beside a chip that is about something else", async () => {
+        const box = [
+          { ...detector("window", "box", "living"), state: "on" },
+          single("switch", "box", "living"),
+        ];
+        expect(chips(await inLiving([...robot("docked", "5"), ...box]))).toEqual([
+          "0 lights on",
+          "1 open",
+          "1 needs you",
+        ]);
+      });
+
+      it("leaves it to the tile where there is one", async () => {
+        const two = [...robot("docked", "5"), { id: "plant.fern", state: "ok" }];
+        expect(chips(await inLiving(two))).toEqual(["0 lights on"]);
+      });
     });
 
     it("counts a danger like the tile", async () => {

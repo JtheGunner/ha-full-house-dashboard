@@ -1,4 +1,5 @@
 import { css, html, nothing, type TemplateResult } from "lit";
+import type { Discovery } from "../core/discovery/discovery";
 import { EveryMinute } from "../core/every-minute";
 import { lowBatteries, type Home, type Room } from "../core/home-model";
 import { asTitle, languageOf, t, type LocaleKey } from "../core/i18n";
@@ -7,8 +8,9 @@ import { accentStyle } from "../core/accent";
 import { KINDS, modeOf, styleOf } from "../core/tokens";
 import { adaptFrame } from "../core/page";
 import { timeByClock, type TimeOfDay } from "../core/time-of-day";
-import { dangersOf, findingsOf, openIn } from "../core/topics/security";
-import { summaryOf } from "../core/topics/summary";
+import { householdOf } from "../core/topics/household";
+import { dangersOf, findingsOf, openIn, unreachableIn } from "../core/topics/security";
+import { summaryOf, TOPIC_LOOKS } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
 import type { PopupTarget } from "../popup/controller";
@@ -46,11 +48,25 @@ interface Chip {
 const activeOf = (hass: HomeAssistant, pick: (room: Room) => string[], home: Home): string[] =>
   home.rooms.flatMap(pick).filter((id) => isActive(hass.states[id]));
 
+/**
+ * Contacts in rooms that stand open and of which nobody has said yet whether they belong to the
+ * building. Here, chip and tile may differ: the tile speaks only of what it watches, but the header
+ * must not say that all is good while a window may be open.
+ */
+function unsureOpenings(hass: HomeAssistant, home: Home, { doubts }: Discovery): string[] {
+  const unsure = new Set(
+    doubts.filter(({ question }) => question === "part_of_building").map(({ entity }) => entity),
+  );
+  return activeOf(hass, (room) => room.openings, home).filter((id) => unsure.has(id));
+}
+
 /** What the chips of the home report; danger and what is open come from the topic Security. */
 interface Reports {
   problems: string[];
   openings: string[];
   batteries: string[];
+  /** What no tile and no other chip says. */
+  rest?: Chip;
   /** Whether the topics have nothing to report either. */
   isQuiet: boolean;
 }
@@ -219,29 +235,57 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   private reports(hass: HomeAssistant): Reports {
     const { dashboard } = this;
     const home = this.home(hass);
-    const { items } = this.discovery(hass);
+    const discovery = this.discovery(hass);
+    const { items } = discovery;
     const batteries = lowBatteries(hass, home);
     const { isQuiet } = summaryOf(hass, dashboard, { topic: "home", ...items }, new Date());
+    const rest = isQuiet ? undefined : this.withoutTile(hass, discovery);
     if (dashboard.topics?.hide?.includes("security"))
       return {
         problems: home.problems.filter((id) => isActive(hass.states[id])),
         openings: activeOf(hass, (room) => room.openings, home),
         batteries,
+        rest,
         isQuiet,
       };
     const findings = findingsOf(hass, dashboard, items.security);
     return {
       problems: dangersOf(hass, findings).flatMap(({ entities }) => entities),
-      openings: openIn(findings),
+      openings: [...openIn(findings), ...unsureOpenings(hass, home, discovery)],
       batteries,
+      rest,
       isQuiet,
+    };
+  }
+
+  /** What the topics report while they have no tile, which is so only for a single device in a room. */
+  private withoutTile(hass: HomeAssistant, { items, layout }: Discovery): Chip | undefined {
+    if (layout.tiles.length > 0) return undefined;
+    const { dashboard } = this;
+    const now = new Date();
+    const findings = findingsOf(hass, dashboard, items.security);
+    // The chip for what is open says it already.
+    if (openIn(findings).length > 0) return undefined;
+    const { needs, silent } = householdOf(hass, dashboard, items.household, now);
+    // Both topics can know the device, but it is one.
+    const [device] = needs.length > 0 ? needs : [...silent, ...unreachableIn(findings)];
+    if (!device) return undefined;
+    const { icon } = TOPIC_LOOKS[items.household.length > 0 ? "household" : "security"];
+    return {
+      icon,
+      text: summaryOf(hass, dashboard, { topic: "home", ...items }, now).figure,
+      target: {
+        title: asTitle(t(hass, needs.length > 0 ? "needs_you" : "not_reachable")),
+        icon,
+        entities: [device.entity],
+      },
     };
   }
 
   private homeChips(hass: HomeAssistant): Chip[] {
     const home = this.home(hass);
     const lights = this.lit(hass);
-    const { problems, openings, batteries, isQuiet } = this.reports(hass);
+    const { problems, openings, batteries, rest, isQuiet } = this.reports(hass);
     const chips: Chip[] = [];
     const list = (key: LocaleKey, icon: string, entities: string[], kind?: KindName): void => {
       if (entities.length === 0) return;
@@ -266,6 +310,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     list("problem", "mdi:alert-outline", problems);
     chips.push(...this.lightsChip(hass, lights));
     list("open_now", "mdi:window-open-variant", openings, "cover");
+    if (rest) chips.push(rest);
     list("battery_low", "mdi:battery-alert-variant-outline", batteries);
     if (isQuiet && problems.length + openings.length + batteries.length === 0)
       chips.push({ icon: "mdi:check-circle-outline", kind: "cover", text: t(hass, "all_good") });

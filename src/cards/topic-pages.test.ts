@@ -37,8 +37,8 @@ const update = async (element: Page, hass: HomeAssistant): Promise<void> => {
 };
 /** Headings and lines in their order. */
 const lines = (element: Element): string[] =>
-  findAll(element, "h2, .line, .empty").map((item) =>
-    item.localName === "h2"
+  findAll(element, "h2, h3, .line, .empty").map((item) =>
+    item.localName.startsWith("h")
       ? `# ${textOf(item)}`
       : [...item.querySelectorAll(".name, .label")].map(textOf).join(": ") || textOf(item),
   );
@@ -66,6 +66,33 @@ describe("SteadyLines", () => {
     expect(update(line("a"), line("b"))).toEqual(["a x", "b x"]);
     expect(update(line("c"), line("b", "y"))).toEqual(["a done", "b y", "c x"]);
     expect(update(line("a", "z"))).toEqual(["a z", "b done", "c done"]);
+  });
+});
+
+describe("the headings of the lists", () => {
+  it("are one level below the heading of a section, and look the same", async () => {
+    const hass = topicHass([plant("Fern", "problem"), plant("Ivy", "ok"), opening("Hatch", "on")]);
+    for (const tag of ["fh-household-card", "fh-security-card"]) {
+      const levelsOf = async (config: object): Promise<string[]> => {
+        const element = await mount<Page>(tag, {
+          hass,
+          config: { type: "", dashboard: DASHBOARD, ...config },
+        });
+        const headings = findAll(element, "h2, h3");
+        expect(headings.length).toBeGreaterThan(0);
+        expect(new Set(headings.map((item) => getComputedStyle(item).fontSize)).size).toBe(1);
+        const size = getComputedStyle(headings[0]!).fontSize;
+        return [...new Set(headings.map(({ localName }) => localName)), size];
+      };
+      const [alone, size] = await levelsOf({});
+      expect(alone, tag).toBe("h2");
+      expect(await levelsOf({ below_heading: true }), tag).toEqual(["h3", size]);
+    }
+    const done = await mount<Page>("fh-household-card", {
+      hass: topicHass([plant("Fern", "ok"), plant("Ivy", "ok")]),
+      config: { type: "", dashboard: DASHBOARD, below_heading: true },
+    });
+    expect(findAll(done, "h2")).toHaveLength(0);
   });
 });
 

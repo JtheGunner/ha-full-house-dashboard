@@ -65,8 +65,12 @@ function householdSections(
   const vacuums = household.flatMap(({ ability, entities }) =>
     ability === "cleans" ? entities : [],
   );
-  const lines = { type: "custom:fh-household-card", dashboard: config };
   const isShared = security.length > 0;
+  const lines = {
+    type: "custom:fh-household-card",
+    dashboard: config,
+    below_heading: isShared,
+  };
   const devices = [
     ...machines.map((entity) => ({
       type: "custom:fh-appliance-card",
@@ -91,8 +95,9 @@ function securitySections(
   { household, security }: Tile,
 ): GeneratedSection[] {
   if (security.length === 0) return [];
-  const card = { type: "custom:fh-security-card", dashboard: config };
-  return household.length > 0
+  const isShared = household.length > 0;
+  const card = { type: "custom:fh-security-card", dashboard: config, below_heading: isShared };
+  return isShared
     ? [{ type: "grid", cards: [heading(config, t(hass, "topic_security")), card] }]
     : [{ type: "grid", column_span: 3, cards: [card] }];
 }

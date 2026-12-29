@@ -7,9 +7,9 @@ import { modeOf, styleOf } from "../core/tokens";
 import { householdOf, type Line } from "../core/topics/household";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
-import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
-import { headingStyles } from "./heading-card";
-import { lineList, lineListStyles, SteadyLines } from "./line-list";
+import { cardStyles, FullHouseCard } from "./base-card";
+import { headingStyles, listHeading } from "./heading-card";
+import { lineList, lineListStyles, SteadyLines, type TopicPageConfig } from "./line-list";
 
 const DONE_ICON = "mdi:check";
 
@@ -23,7 +23,7 @@ const settled = (line: Line, text: string): Line => ({
 });
 
 /** What needs the user in the household, what cannot be reached, and what is good. */
-export class HouseholdCard extends FullHouseCard<FullHouseCardConfig> {
+export class HouseholdCard extends FullHouseCard<TopicPageConfig> {
   static override styles = [
     cardStyles,
     headingStyles,
@@ -76,17 +76,18 @@ export class HouseholdCard extends FullHouseCard<FullHouseCardConfig> {
     const items = hass && this.items(hass);
     if (!items || items.length === 0) return nothing;
     const { needs, silent, fine } = this.lines(hass, items);
+    const heading = (title: string): TemplateResult =>
+      listHeading(title, this.config?.below_heading);
     const list = (title: string, lines: Line[]): TemplateResult | typeof nothing =>
       lines.length === 0
         ? nothing
-        : html`<h2>${title}</h2>
-            ${lineList(hass, lines, (entityId) => this.popup({ entityId }))}`;
+        : html`${heading(title)} ${lineList(hass, lines, (entityId) => this.popup({ entityId }))}`;
     const needsTitle = asTitle(t(hass, "needs_you"));
     const isAllDone = needs.length + silent.length === 0;
     return html`<div class="page" style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}>
       ${
         isAllDone
-          ? html`<h2>${needsTitle}</h2>
+          ? html`${heading(needsTitle)}
               <div class="surface empty">${t(hass, "all_done")}</div>`
           : list(needsTitle, needs)
       }
