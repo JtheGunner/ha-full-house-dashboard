@@ -109,7 +109,9 @@ describe("fh-popup", () => {
     ]);
     const popup = await open(hass, { entityId: "binary_sensor.door" });
     const lists = findAll<EmbeddedCard>(popup, "fh-embedded-card").map(({ config }) => config!);
-    expect(lists.find(({ type }) => type === "entities")!.entities).toEqual(["sensor.door_power"]);
+    expect(lists.find(({ type }) => type === "entities")!.entities).toEqual([
+      { entity: "sensor.door_power", name: "sensor.door_power" },
+    ]);
     const lock = find<EntityCard>(popup, "fh-entity-card");
     await lock.updateComplete;
     expect(lock.config!.entity).toBe("lock.door");
@@ -459,5 +461,34 @@ describe("fh-embedded-card", () => {
   it("names the card when Home Assistant offers no helpers", async () => {
     const element = await embed(home(), { type: "gauge" });
     expect(textOf(find(element, ".failed"))).toMatch(/gauge$/);
+  });
+});
+
+describe("the popup of a vacuum", () => {
+  const robot = { area: "living", device: "robot" };
+  const vacuum = { id: "vacuum.a", state: "docked", ...robot };
+  const filter = { id: "sensor.filter", key: "filter_left", state: "6", ...robot };
+  const others = [
+    { id: "sensor.area", key: "cleaned_area", name: "Cleaned area", state: "40", ...robot },
+    { id: "sensor.room", key: "current_room", state: "unavailable", ...robot },
+    { id: "switch.odd", key: "something", ...robot },
+  ];
+  const rows = (popup: Element): unknown =>
+    findAll<EmbeddedCard>(popup, "fh-embedded-card")
+      .map((card) => card.config as LovelaceCardConfig)
+      .find((config) => config.type === "entities")?.entities;
+
+  it("shows upkeep and the readings that matter", async () => {
+    const hass = fixtureHass({ living: "Living room" }, [vacuum, filter, ...others]);
+    const popup = await open(hass, { entityId: "vacuum.a" });
+    expect(headings(popup)).toEqual(["Upkeep", "History", "More from this device"]);
+    expect(rows(popup)).toEqual([{ entity: "sensor.area", name: "Cleaned area" }]);
+  });
+
+  it("shows what it has when nothing about it is known", async () => {
+    const hass = fixtureHass({ living: "Living room" }, [vacuum, others[2]!]);
+    const popup = await open(hass, { entityId: "vacuum.a" });
+    expect(headings(popup)).toEqual(["History", "More from this device"]);
+    expect(rows(popup)).toEqual([{ entity: "switch.odd", name: "switch.odd" }]);
   });
 });

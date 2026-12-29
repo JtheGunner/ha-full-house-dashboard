@@ -7,6 +7,9 @@ export interface FixtureEntity {
   device?: string;
   category?: "config" | "diagnostic";
   hidden?: boolean;
+  /** The key and the name the integration gives the entity. */
+  key?: string;
+  name?: string;
   attributes?: Record<string, unknown>;
 }
 
@@ -32,6 +35,8 @@ export function fixtureHass(
       area_id: entity.device ? null : (entity.area ?? null),
       entity_category: entity.category ?? null,
       hidden: entity.hidden,
+      translation_key: entity.key,
+      name: entity.name,
     };
     hass.states[entity.id] = {
       entity_id: entity.id,

@@ -27,6 +27,11 @@ class DemoEntity:
         self._attr_unique_id = key
         if options.get("diagnostic"):
             self._attr_entity_category = EntityCategory.DIAGNOSTIC
+        if options.get("tk"):
+            self._attr_translation_key = options["tk"]
+            self._attr_has_entity_name = True
+        if options.get("unavailable"):
+            self._attr_available = False
         if device:
             self._attr_device_info = DeviceInfo(
                 identifiers={(DOMAIN, device)}, name=DEVICE_NAMES.get(device, name)

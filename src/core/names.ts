@@ -1,4 +1,4 @@
-import type { HassEntityState } from "./types";
+import type { HassEntityState, HomeAssistant } from "./types";
 
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -18,4 +18,9 @@ export function nameInRoom(name: string, roomName: string | undefined): string {
     .replace(/\s{2,}/g, " ")
     .replace(/^[\s_-]+|[\s_-]+$/g, "");
   return short === "" ? name : short.charAt(0).toUpperCase() + short.slice(1);
+}
+
+/** The name of an entity beside others of its device, whose name would only repeat itself. */
+export function nameOnDevice(hass: HomeAssistant, entityId: string): string {
+  return hass.entities[entityId]?.name || friendlyName(hass.states[entityId], entityId);
 }

@@ -10,6 +10,7 @@ describe("resolvePopup", () => {
     expect(resolvePopup("light.a", undefined).sections).toEqual([
       "controls",
       "members",
+      "upkeep",
       "history",
       "device",
     ]);
@@ -18,8 +19,8 @@ describe("resolvePopup", () => {
   it("adds own content after the automatic one", () => {
     const text = { type: "text" as const, text: "Hello" };
     const popup = resolvePopup("light.a", { entities: { "light.a": { add: [text] } } });
-    expect(popup.sections).toHaveLength(5);
-    expect(popup.sections[4]).toEqual(text);
+    expect(popup.sections).toHaveLength(6);
+    expect(popup.sections[5]).toEqual(text);
   });
 
   it("prefers the entity over its domain, option by option", () => {

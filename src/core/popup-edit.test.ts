@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CustomSection, PopupsConfig, PopupSection } from "./config";
-import { resolvePopup } from "./config";
+import { BUILT_IN_SECTIONS, resolvePopup } from "./config";
 import {
   applySections as apply,
   availableSections,
@@ -14,7 +14,7 @@ import {
 } from "./popup-edit";
 
 const NOTE: CustomSection = { type: "text", text: "Hello" };
-const ALL = ["controls", "members", "history", "device"] as const;
+const ALL = BUILT_IN_SECTIONS;
 
 const applySections = (
   popups: PopupsConfig | undefined,
@@ -39,7 +39,18 @@ describe("draftOf", () => {
 
 describe("availableSections", () => {
   it("leaves out what a device never has", () => {
-    expect(availableSections("light.a", true)).toEqual(ALL);
+    expect(availableSections("light.a", true)).toEqual([
+      "controls",
+      "members",
+      "history",
+      "device",
+    ]);
+    expect(availableSections("vacuum.a", true)).toEqual([
+      "controls",
+      "upkeep",
+      "history",
+      "device",
+    ]);
     expect(availableSections("sensor.a", false)).toEqual(["history", "device"]);
   });
 });
