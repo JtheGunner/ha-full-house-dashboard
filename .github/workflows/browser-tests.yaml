@@ -1,0 +1,46 @@
+name: Browser tests
+
+on:
+  pull_request:
+  schedule:
+    # Thursday morning, after the betas of Home Assistant, which usually start on a Wednesday.
+    - cron: "23 5 * * 4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # On a pull request only the latest commit counts.
+  group: browser-tests-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  browser-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+          cache: npm
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          cache-dependency-glob: test/e2e/home-assistant-version.txt
+      - run: npm ci
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:e2e
+        env:
+          # Empty means the version in test/e2e/home-assistant-version.txt.
+          HOME_ASSISTANT_VERSION: ${{ github.event_name != 'pull_request' && 'beta' || '' }}
+      - name: Keep screenshots, traces and the log of Home Assistant
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-tests
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore

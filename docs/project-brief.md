@@ -165,6 +165,7 @@ Stage 1 is finished and its layout approved by the maintainer. The device popups
 | `dev/custom_components/full_house_demo/`       | An invented home with the awkward cases of real ones                                           |
 | `scripts/release-notes.ts`                     | The notes of a release, taken from the changelog                                               |
 | `test/`, `src/**/*.test.ts`                    | Tests next to the code; `test/fixture.ts` builds a home, `test/mount.ts` shows an element      |
+| `test/e2e/`, `playwright.config.ts`            | Browser tests against a real Home Assistant with the invented home                             |
 
 ### Selection rules
 
@@ -202,11 +203,34 @@ git push
 
 This is done by hand on purpose. A workflow that commits would need write access while it runs new versions of packages.
 
+### Browser tests
+
+The other tests run in `happy-dom`, which computes no layout. The browser tests cover what it cannot: a real Chromium shows the dashboard of a real Home Assistant with the invented home, on a desktop (1280 × 800) and a phone (375 × 812, with touch).
+
+They need [uv](https://docs.astral.sh/uv/), which also provides Python 3.14, and once Chromium: `npx playwright install chromium`. Then one command does everything:
+
+```bash
+npm run test:e2e                                 # with the version pull requests are tested with
+HOME_ASSISTANT_VERSION=beta npm run test:e2e     # with the newest one on PyPI, betas included
+npm run test:e2e -- --project=phone -g "popup"   # only some of them
+```
+
+It builds the dashboard, installs Home Assistant into a temporary folder, starts it on a free port of 127.0.0.1, goes through the first setup, runs the tests, stops it and removes the folder. The first run downloads Home Assistant; later ones take it from uv's cache.
+
+- **Covered** (`test/e2e/*.spec.ts`): the home view shows the rooms; switching a light moves no card and changes no height, not even for a moment; the back button closes a popup; a card added in the popup editor is still there after a reload. The last one fails when `hui-card-picker` is missing, although the editor has a fallback.
+- **After a failure** `test-results/` holds screenshots, traces (`npx playwright show-trace <trace.zip>`) and the log of Home Assistant. On GitHub they are an artifact of the run, kept for seven days.
+- **Dashboards:** one per screen size, stored by Home Assistant, because it cannot save one in YAML mode. Every test starts with the automatic content.
+- **Version:** `test/e2e/home-assistant-version.txt` is the only place. Raise it by hand after a release of Home Assistant and run the tests.
+- **On GitHub** `.github/workflows/browser-tests.yaml` runs them on every pull request with that version. On Thursday mornings, and whenever it is started by hand, it takes the newest version instead, betas included, to warn before a release. Between two rounds of betas that is the latest stable one. A red run is the only message; its summary names the version.
+- **To do before 2027.2:** Home Assistant then no longer reads `http:` from YAML, so address and port in `test/e2e/configuration.yaml` need another way. The run with the beta will show it.
+
+### A Home Assistant to try things out
+
 A separate Home Assistant with the invented home, outside the repository (`$DEV` is any empty folder, `$REPO` this repository):
 
 ```bash
 uv venv --python 3.14 $DEV/venv
-VIRTUAL_ENV=$DEV/venv uv pip install "homeassistant==2026.12.2" "home-assistant-frontend==20261125.5"
+VIRTUAL_ENV=$DEV/venv uv pip install "homeassistant==$(cat $REPO/test/e2e/home-assistant-version.txt)"
 mkdir -p $DEV/config/www
 ln -s $REPO/dev/custom_components $DEV/config/custom_components
 cp $REPO/dist/ha-full-house-dashboard.js $DEV/config/www/   # copy after every build
