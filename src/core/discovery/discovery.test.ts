@@ -12,7 +12,7 @@ import {
 } from "../../../test/homes/parts";
 import type { FullHouseConfig } from "../config";
 import { buildHome } from "../home-model";
-import { discoveryOf, type Discovery } from "./discovery";
+import { discoveryOf, type Discovery, machineFor } from "./discovery";
 
 const discover = (entities: FixtureEntity[], options: Partial<FullHouseConfig> = {}): Discovery => {
   const hass = fixtureHass({ bath: "Bathroom", kitchen: "Kitchen" }, entities);
@@ -109,6 +109,14 @@ describe("discoveryOf", () => {
     ]);
   });
 
+  it("gives the machine of a sensor for its state, unless the user left it out", () => {
+    const washer = machine("washer", "miele");
+    expect(machineFor(discover(washer), "sensor.washer")?.program?.state).toBe("sensor.washer");
+    expect(machineFor(discover(washer), "sensor.washer_time")).toBeUndefined();
+    const leftOut = discover(washer, { topics: { leave_out: ["sensor.washer"] } });
+    expect(machineFor(leftOut, "sensor.washer")).toBeUndefined();
+  });
+
   describe("sockets", () => {
     const sockets = (entities: FixtureEntity[], options?: Partial<FullHouseConfig>): string[] => [
       ...discover(entities, options).sockets,
@@ -140,6 +148,14 @@ describe("discoveryOf", () => {
         ["switch.plug"],
       );
       expect(sockets([...washer, ...socket("washer", "bath")])).toEqual([]);
+    });
+
+    it("ignores a machine that the user left out, which is no socket either", () => {
+      const topics = { leave_out: ["sensor.washer"] };
+      const devices = [...washer, single("switch", "washer", "bath"), ...socket("plug", "bath")];
+      expect(sockets(devices, { topics })).toEqual([]);
+      const own = [...washer, ...socket("washer", "bath"), ...machine("dryer", "miele", "bath")];
+      expect(sockets(own, { topics })).toEqual([]);
     });
 
     it("gives back what the user wants to switch", () =>

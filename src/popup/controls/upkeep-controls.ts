@@ -1,10 +1,10 @@
 import { css, html, nothing, type PropertyValues } from "lit";
-import type { FullHouseConfig } from "../../core/config";
+import { entityIdSet, type FullHouseConfig } from "../../core/config";
 import { presetOf } from "../../core/device-preset";
 import { t } from "../../core/i18n";
 import { nameOnDevice } from "../../core/names";
 import { isPercentage, partLevels, type DevicePreset, type PartLevel } from "../../core/preset";
-import { stateText } from "../../core/state";
+import { formatPercent, stateText } from "../../core/state";
 import type { HomeAssistant } from "../../core/types";
 import { controlStyles, DeviceControls } from "./base-controls";
 
@@ -22,6 +22,14 @@ const withoutLevel = (
   parts
     .filter(({ sensor }) => !levels.some((level) => level.sensor === sensor))
     .map((part) => ({ ...part, isPercent: isPercentage(hass, part.sensor) }));
+
+function amountOf(hass: HomeAssistant, { sensor, value, isPercent, isUsed }: PartLevel): string {
+  const reported = stateText(hass, hass.states[sensor]);
+  if (!isUsed) return reported;
+  return isPercent
+    ? `${formatPercent(hass, value)} ${t(hass, "part_left")}`
+    : `${reported} ${t(hass, "part_used")}`;
+}
 
 /** How long the parts of a device still last. Resetting one asks first, it cannot be undone. */
 export class UpkeepControls extends DeviceControls {
@@ -108,7 +116,7 @@ export class UpkeepControls extends DeviceControls {
   protected override controls(hass: HomeAssistant): unknown[] {
     const preset = presetOf(hass, this.entity, this.dashboard?.hide);
     if (!preset) return [];
-    const levels = partLevels(hass, preset);
+    const levels = partLevels(hass, preset, entityIdSet(this.dashboard?.topics?.used));
     if (this.atOpening.length === 0) {
       const unknown = preset.keepsUnknownParts ? withoutLevel(hass, preset, levels) : [];
       this.atOpening = [...levels, ...unknown];
@@ -130,7 +138,7 @@ export class UpkeepControls extends DeviceControls {
       <div class="row">
         <div class="caption">
           <span title=${name}>${name}</span
-          ><span class="value">${now ? stateText(hass, hass.states[sensor]) : "–"}</span>
+          ><span class="value">${now ? amountOf(hass, now) : "–"}</span>
         </div>
         ${
           isPercent

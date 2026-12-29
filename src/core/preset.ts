@@ -1,5 +1,5 @@
 import { entityIdOf, type EntityItem } from "./config";
-import { domainOf, isUnavailable } from "./state";
+import { domainOf, reportedNumber } from "./state";
 import type { HassEntityRegistryEntry, HomeAssistant } from "./types";
 
 /** What the presets of all kinds of devices have in common. */
@@ -48,30 +48,55 @@ export function recognise(
   };
 }
 
-export interface PartLevel {
-  sensor: string;
-  reset?: string;
+/** What a sensor says about a part that wears out. */
+export interface Level {
+  /** What is left in percent, or a time. */
   value: number;
   /** Whether the value is a percentage; otherwise it is a time. */
   isPercent: boolean;
+  /** Whether the sensor says what is used up, not what is left. */
+  isUsed: boolean;
   isDue: boolean;
 }
 
-export const DUE_PERCENT = 10;
+export interface PartLevel extends Level {
+  sensor: string;
+  reset?: string;
+}
+
+const DUE_PERCENT = 10;
 
 export const isPercentage = (hass: HomeAssistant, sensor: string): boolean =>
   hass.states[sensor]?.attributes.unit_of_measurement === "%";
 
-/** The parts with a known level, the most urgent first. */
-export function partLevels(hass: HomeAssistant, preset: DevicePreset): PartLevel[] {
+/**
+ * The level of a part and whether it is due, or nothing while that is not known. The only place that
+ * decides it, so that lists and popups agree.
+ */
+export function levelOf(hass: HomeAssistant, sensor: string, isUsed = false): Level | undefined {
+  const reported = reportedNumber(hass, sensor);
+  if (reported === undefined) return undefined;
+  // How long a part has been used does not say when it is due.
+  if (!isPercentage(hass, sensor))
+    return { value: reported, isPercent: false, isUsed, isDue: !isUsed && reported <= 0 };
+  // Printers say with a negative number that they do not know the level.
+  if (reported < 0) return undefined;
+  const value = isUsed ? Math.max(0, 100 - reported) : reported;
+  const limit = hass.states[sensor]?.attributes.marker_low_level;
+  const isDue = value <= (typeof limit === "number" && limit >= 0 ? limit : DUE_PERCENT);
+  return { value, isPercent: true, isUsed, isDue };
+}
+
+/** The parts with a known level, the most urgent first. `used` are those that count up. */
+export function partLevels(
+  hass: HomeAssistant,
+  preset: DevicePreset,
+  used: ReadonlySet<string> = new Set(),
+): PartLevel[] {
   return preset.parts
-    .flatMap(({ sensor, reset }) => {
-      const state = hass.states[sensor];
-      const value =
-        state && !isUnavailable(state) && state.state !== "" ? Number(state.state) : NaN;
-      if (!Number.isFinite(value)) return [];
-      const isPercent = isPercentage(hass, sensor);
-      return [{ sensor, reset, value, isPercent, isDue: value <= (isPercent ? DUE_PERCENT : 0) }];
+    .flatMap((part) => {
+      const level = levelOf(hass, part.sensor, used.has(part.sensor));
+      return level ? [{ ...part, ...level }] : [];
     })
     .sort(
       (a, b) =>

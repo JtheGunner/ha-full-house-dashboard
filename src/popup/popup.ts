@@ -1,18 +1,21 @@
 import { css, html, nothing, LitElement, type PropertyValues, type TemplateResult } from "lit";
 import { keyed } from "lit/directives/keyed.js";
-import { accentStyle, deviceColor } from "../core/accent";
+import { accentStyle, deviceColor, machineColor } from "../core/accent";
 import { KINDS, modeOf, styleOf } from "../core/tokens";
-import { homeOf, EMPTY_CONFIG } from "../cards/base-card";
+import { discoveryFor, homeOf, EMPTY_CONFIG } from "../cards/base-card";
 import { deviceList, deviceListStyles } from "../cards/device-list";
 import { deviceSwitch } from "../components/switch";
 import { entityIdOf, resolvePopup, type FullHouseConfig, type PopupSection } from "../core/config";
 import { presetOf } from "../core/device-preset";
+import { machineFor } from "../core/discovery/discovery";
+import type { Rated } from "../core/discovery/rating";
 import { deviceEntities, roomOf } from "../core/home-model";
 import { t } from "../core/i18n";
 import { friendlyName, nameInRoom, nameOnDevice } from "../core/names";
 import { inUpkeep, readingsOf } from "../core/preset";
 import { SOLID_SURFACES } from "../core/surfaces";
 import { domainOf, isActive, isUnavailable, lookOf, stateText } from "../core/state";
+import { isBusy, machineOf } from "../core/topics/machine";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { currentUrlPath } from "../core/dashboard-store";
 import { BackButton } from "./back-button";
@@ -119,8 +122,8 @@ export class FullHousePopup extends LitElement {
       text-wrap: balance;
       color: var(--fh-text-soft);
     }
-    /* Beside a switch the state changes with a tap and must not add a line. */
-    .titles:has(+ fh-switch) .label {
+    /* Where a tap switches the device, its state changes and must not add a line. */
+    .titles:is(.steady, :has(+ fh-switch)) .label {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -355,8 +358,21 @@ export class FullHousePopup extends LitElement {
     if (!("entityId" in target))
       return accentStyle(target.kind && KINDS[target.kind][mode], SOLID_STYLE, mode);
     const room = roomOf(hass, homeOf(hass, this.dashboard), target.entityId);
-    const color = deviceColor(hass.states[target.entityId], style, mode, room);
+    const state = hass.states[target.entityId];
+    const machine = this.machine(hass, target.entityId);
+    const color = machine
+      ? machineColor(machineOf(hass, machine, new Date()), state, style, mode, room)
+      : deviceColor(state, style, mode, room);
     return accentStyle(color, SOLID_STYLE, mode);
+  }
+
+  private machine(hass: HomeAssistant, entityId: string): Rated | undefined {
+    return machineFor(discoveryFor(hass, this.dashboard), entityId);
+  }
+
+  /** Whether a switch probably gives a machine its power; its controls ask before they cut it off. */
+  private isSocket(hass: HomeAssistant, entityId: string): boolean {
+    return discoveryFor(hass, this.dashboard).sockets.has(entityId);
   }
 
   private onClose(event: Event): void {
@@ -380,6 +396,11 @@ export class FullHousePopup extends LitElement {
     circle: TemplateResult,
     entityId?: string,
   ): TemplateResult {
+    const isSocket = entityId !== undefined && this.isSocket(hass, entityId);
+    const toggle =
+      entityId && !isSocket && !this.isEditing
+        ? deviceSwitch(hass, hass.states[entityId], title)
+        : nothing;
     return html`<header>
       ${
         this.stack.length > 1 || this.isEditing
@@ -389,11 +410,11 @@ export class FullHousePopup extends LitElement {
           : nothing
       }
       ${circle}
-      <div class="titles">
+      <div class="titles ${isSocket ? "steady" : ""}">
         <h2 id="title" tabindex="-1">${title}</h2>
         <div class="label">${label}</div>
       </div>
-      ${entityId && !this.isEditing ? deviceSwitch(hass, hass.states[entityId], title) : nothing}
+      ${toggle}
       <button class="tool" aria-label=${t(hass, "close")} @click=${this.requestClose}>
         <ha-icon icon="mdi:close"></ha-icon>
       </button>
@@ -440,11 +461,15 @@ export class FullHousePopup extends LitElement {
   private entity(hass: HomeAssistant, entityId: string): TemplateResult {
     const state = hass.states[entityId];
     const popup = resolvePopup(entityId, this.dashboard.popups);
-    const circle = html`<span class="circle ${isActive(state) ? "active" : ""}">
-      <ha-icon .icon=${popup.icon ?? lookOf(state).icon}></ha-icon>
+    const machine = this.machine(hass, entityId);
+    const now = new Date();
+    const view = machine && machineOf(hass, machine, now);
+    const isOn = machine ? isBusy(hass, machine, now) : isActive(state);
+    const circle = html`<span class="circle ${isOn ? "active" : ""}">
+      <ha-icon .icon=${popup.icon ?? (view ?? lookOf(state)).icon}></ha-icon>
     </span>`;
     const room = roomOf(hass, homeOf(hass, this.dashboard), entityId)?.name;
-    const title = popup.title ?? nameInRoom(friendlyName(state, entityId), room);
+    const title = popup.title ?? nameInRoom(view?.name ?? friendlyName(state, entityId), room);
     const label = [room, stateText(hass, state)].filter(Boolean).join(" · ");
     return html`${this.header(hass, title, label, circle, entityId)}
     ${keyed(
@@ -518,14 +543,16 @@ export class FullHousePopup extends LitElement {
     if (section === "device") {
       const others = this.others(hass, entityId, all);
       const isKnown = presetOf(hass, entityId, this.dashboard.hide) !== undefined;
-      // Home Assistant's own row would unlock with one tap; our card leads to the popup, which asks.
-      const locks = others.filter((id) => domainOf(id) === "lock");
-      const rows = others.filter((id) => domainOf(id) !== "lock");
+      // Home Assistant's own row would unlock, or switch a machine off, with one tap; our card leads
+      // to the popup, which asks.
+      const asks = (id: string): boolean => domainOf(id) === "lock" || this.isSocket(hass, id);
+      const guarded = others.filter(asks);
+      const rows = others.filter((id) => !asks(id));
       return others.length === 0
         ? nothing
         : this.block(
             t(hass, "also_on_device"),
-            html`${this.entityCards(locks)}
+            html`${this.entityCards(guarded)}
             ${
               rows.length > 0
                 ? this.card({
@@ -562,9 +589,11 @@ export class FullHousePopup extends LitElement {
       this.readings.set(entityId, known);
       return known;
     }
-    const shown = preset
-      ? [...(hasControls ? preset.controls : []), ...(hasUpkeep ? inUpkeep(preset) : [])]
-      : [];
+    const machine = this.machine(hass, entityId);
+    const shown = [
+      ...(hasControls ? (preset?.controls ?? machine?.entities ?? []) : []),
+      ...(hasUpkeep && preset ? inUpkeep(preset) : []),
+    ];
     return deviceEntities(hass, entityId, hide)
       .filter((id) => !shown.includes(id))
       .slice(0, MAX_DEVICE_ENTITIES);

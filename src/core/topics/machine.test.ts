@@ -68,6 +68,20 @@ describe("the remaining time of a machine", () => {
     );
   });
 
+  it("goes down between two reports, but not while it is paused or waits", () => {
+    const reported = (state: string, minutesAgo: number, startedAgo: number): MachineView =>
+      view([
+        washer(state, { changed: hoursAgo(startedAgo / 60) }),
+        { ...duration("42"), changed: hoursAgo(minutesAgo / 60) },
+      ]);
+    expect(reported("running", 5, 60)).toMatchObject({ figure: "37 min", doneAt: "19:57" });
+    // The time may have been there before the machine was started.
+    expect(reported("running", 600, 2).figure).toBe("40 min");
+    expect(reported("running", 60, 60).figure).toBe("Running");
+    expect(reported("paused", 5, 5).figure).toBe("42 min");
+    expect(reported("delay_wait", 60, 60).figure).toBe("42 min");
+  });
+
   it("takes the point in time while the duration is unknown", () => {
     const entities = [washer("running"), duration("unknown"), end("2026-12-29T19:02:00Z")];
     expect(view(entities).figure).toBe("42 min");
@@ -102,6 +116,8 @@ describe("a machine", () => {
       figure: "42 min",
       detail: "Easy care · done at 20:02",
       progress: 62,
+      program: "Easy care",
+      doneAt: "20:02",
     });
     expect(view(entities, "de").detail).toBe("Easy care · fertig um 20:02");
   });
@@ -180,6 +196,12 @@ describe("a machine", () => {
     for (const state of ["unknown", "unavailable", ""])
       expect(view([washer("running"), progress(state)]).progress).toBeUndefined();
     expect(view([washer("running"), progress("104")]).progress).toBe(100);
+  });
+
+  it("says the phase also beside a time", () => {
+    const entities = [washer("running"), duration("42"), phase("rinse")];
+    expect(view(entities)).toMatchObject({ figure: "42 min", phase: "Rinsing" });
+    expect(view([washer("delay_wait"), phase("rinse")]).phase).toBeUndefined();
   });
 
   it("does not show an unknown program", () => {

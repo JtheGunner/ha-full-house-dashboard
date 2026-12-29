@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
+import { bathroom, hoursAgo, NOW, RUNNING, WASHER, washer, type Says } from "../../test/washer";
+import type { TopicsConfig } from "../core/config";
 import type { Room } from "../core/home-model";
 import type { HomeAssistant } from "../core/types";
 import type { ActiveCard } from "./active-card";
@@ -437,6 +439,77 @@ describe("fh-active-card", () => {
       "fh-entity-card",
     );
     expect(cards.map((card) => card.config.entity)).toEqual(["media_player.tv"]);
+  });
+});
+
+describe("fh-active-card with machines", () => {
+  beforeEach(() => void vi.useFakeTimers({ now: NOW }));
+  afterEach(() => vi.useRealTimers());
+
+  type Listed = HTMLElement & { config: { entity: string } };
+  const active = (hass: HomeAssistant, topics?: TopicsConfig): Promise<ActiveCard> =>
+    mount<ActiveCard>("fh-active-card", {
+      hass,
+      config: { type: "", dashboard: { type: "x", topics } },
+    });
+  const listed = (element: Element): string[] =>
+    findAll<Listed>(element, ".devices > *").map(
+      ({ localName, config }) => `${localName} ${config.entity}`,
+    );
+  const machines = (first: Says, second: Says): FixtureEntity[] => [
+    ...washer(first, "dryer"),
+    ...washer(second),
+  ];
+
+  it("lists running ones first, then finished ones, then everything else", async () => {
+    const finished = { ...RUNNING, state: "finished", changed: hoursAgo(1) };
+    const hass = bathroom(
+      { id: "media_player.radio", state: "playing", area: "bath" },
+      ...machines(finished, RUNNING),
+    );
+    expect(listed(await active(hass))).toEqual([
+      `fh-appliance-card ${WASHER}`,
+      "fh-appliance-card sensor.dryer_state",
+      "fh-entity-card media_player.radio",
+    ]);
+  });
+
+  it("keeps a finished one only as long as it needs the user, also without a new state", async () => {
+    const finished = { ...RUNNING, state: "finished", changed: hoursAgo(11.99) };
+    const element = await active(bathroom(...machines({ ...RUNNING, state: "off" }, finished)));
+    expect(listed(element)).toEqual([`fh-appliance-card ${WASHER}`]);
+    expect(findAll(element, ".empty")).toHaveLength(0);
+    vi.advanceTimersByTime(60_000);
+    await element.updateComplete;
+    expect(findAll(element, ".empty")).toHaveLength(1);
+    element.remove();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("leaves out what the user left out", async () => {
+    const element = await active(bathroom(...washer(RUNNING)), { leave_out: [WASHER] });
+    expect(findAll(element, ".empty")).toHaveLength(1);
+  });
+
+  it("has one card for a machine that is a fan as well", async () => {
+    const hass = bathroom(...washer(RUNNING), {
+      id: "fan.washer",
+      state: "on",
+      device: "washer",
+      deviceName: "Washing machine",
+      area: "bath",
+    });
+    expect(listed(await active(hass))).toEqual([`fh-appliance-card ${WASHER}`]);
+  });
+
+  it("hands on what the machine reports", async () => {
+    const hass = bathroom(...washer(RUNNING));
+    const element = await active(hass);
+    element.hass = withState(hass, "sensor.washer_time_remaining", "41");
+    await element.updateComplete;
+    const card = find<ActiveCard>(element, "fh-appliance-card");
+    await card.updateComplete;
+    expect(textOf(find(card, ".figure"))).toBe("41 min");
   });
 });
 

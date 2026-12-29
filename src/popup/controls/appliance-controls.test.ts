@@ -1,0 +1,138 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { find, findAll, mount, recordCalls, textOf, withState } from "../../../test/mount";
+import { bathroom, NOW, RUNNING, WASHER, washer, type Says } from "../../../test/washer";
+import type { FullHouseConfig } from "../../core/config";
+import type { HomeAssistant } from "../../core/types";
+import type { ApplianceControls } from "./appliance-controls";
+
+const controls = (hass: HomeAssistant, dashboard?: FullHouseConfig): Promise<ApplianceControls> =>
+  mount<ApplianceControls>("fh-appliance-controls", { hass, entity: WASHER, dashboard });
+const says = (what: Says): Promise<ApplianceControls> => controls(bathroom(...washer(what)));
+const labels = (element: Element): string[] => findAll(element, "button").map(textOf);
+const rows = (element: Element): string[][] =>
+  findAll(element, ".row .caption").map((row) => [...row.children].map(textOf));
+const update = async (element: ApplianceControls, hass: HomeAssistant): Promise<void> => {
+  element.hass = hass;
+  await element.updateComplete;
+};
+
+const BUTTONS = { pause: "unknown", resume: "unavailable", unload: "unavailable" };
+
+beforeEach(() => void vi.useFakeTimers({ now: NOW }));
+afterEach(() => {
+  vi.useRealTimers();
+  document.body.replaceChildren();
+});
+
+describe("fh-appliance-controls", () => {
+  it("shows time, bar, program, phase and end", async () => {
+    const element = await says(RUNNING);
+    expect(textOf(find(element, ".figure"))).toBe("42 min");
+    expect(find(element, '[role="progressbar"]').getAttribute("aria-valuenow")).toBe("62");
+    expect(rows(element)).toEqual([
+      ["Program", "Easy care"],
+      ["Phase", "Rinsing"],
+      ["Done at", "20:02"],
+    ]);
+  });
+
+  it("does not say the phase twice", async () => {
+    const element = await says({ ...RUNNING, time: "unknown", program: undefined });
+    expect(textOf(find(element, ".figure"))).toBe("Rinsing");
+    expect(rows(element)).toEqual([]);
+  });
+
+  it("looks right for a machine that only has a state", async () => {
+    const dashboard = { type: "x", topics: { show: [WASHER] } };
+    const element = await controls(bathroom(...washer({ state: "running" })), dashboard);
+    expect(textOf(find(element, ".panel"))).toBe("Running");
+    expect(find(element, ".panel").children).toHaveLength(1);
+  });
+
+  it("pauses while it runs", async () => {
+    const hass = bathroom(...washer({ ...RUNNING, ...BUTTONS, resume: "unknown" }));
+    const calls = recordCalls(hass);
+    const element = await controls(hass);
+    expect(labels(element)).toEqual(["Pause"]);
+    find(element, "button").click();
+    expect(calls).toEqual([
+      { domain: "button", service: "press", data: { entity_id: "button.washer_pause_cycle" } },
+    ]);
+  });
+
+  it("resumes while it is paused", async () => {
+    const paused = { ...RUNNING, ...BUTTONS, state: "paused", resume: "unknown" };
+    const hass = bathroom(...washer(paused));
+    const calls = recordCalls(hass);
+    const element = await controls(hass);
+    expect(labels(element)).toEqual(["Resume"]);
+    find(element, "button").click();
+    expect(calls).toEqual([
+      { domain: "button", service: "press", data: { entity_id: "button.washer_resume_cycle" } },
+    ]);
+  });
+
+  it("offers Unloaded only while the machine does", async () => {
+    const hass = bathroom(...washer({ ...RUNNING, ...BUTTONS, state: "clean", unload: "unknown" }));
+    const calls = recordCalls(hass);
+    const element = await controls(hass);
+    expect(labels(element)).toEqual(["Unloaded"]);
+    find(element, "button").click();
+    expect(calls).toEqual([
+      { domain: "button", service: "press", data: { entity_id: "button.washer_mark_unloaded" } },
+    ]);
+    expect(labels(await says({ ...RUNNING, ...BUTTONS, state: "finished" }))).toEqual([]);
+  });
+
+  it("leaves out a button that is not available, and its place when there never was one", async () => {
+    const element = await says({ ...RUNNING, ...BUTTONS, pause: "unavailable" });
+    expect(labels(element)).toEqual([]);
+    expect(findAll(element, ".actions")).toHaveLength(0);
+  });
+
+  it("names the maintenance that is due", async () => {
+    const element = await says({ ...RUNNING, due: ["Clean the drum", "Descale"] });
+    expect(textOf(find(element, ".maintenance"))).toBe("Maintenance due Clean the drum · Descale");
+    expect(findAll(await says({ ...RUNNING, due: [] }), ".maintenance")).toHaveLength(0);
+  });
+
+  it("says that maintenance is due when the tasks have no names", async () => {
+    const hass = bathroom(...washer({ ...RUNNING, due: ["Descale"] }));
+    const nameless = withState(hass, "binary_sensor.washer_maintenance_due", "on", {
+      due_tasks: [null, { id: "x" }, 3],
+    });
+    expect(textOf(find(await controls(nameless), ".maintenance"))).toBe("Maintenance due");
+  });
+
+  it("keeps every line and the place of the button while it is open", async () => {
+    const hass = bathroom(...washer({ ...RUNNING, ...BUTTONS }));
+    const element = await controls(hass);
+    const parts = (): string[] =>
+      [...find(element, ".panel").children].map(({ className }) => className);
+    const before = parts();
+    // Home Assistant may report the buttons before the state.
+    await update(element, withState(hass, "button.washer_pause_cycle", "unavailable"));
+    expect(labels(element)).toEqual([]);
+    expect(parts()).toEqual(before);
+    await update(element, withState(hass, WASHER, "paused"));
+    expect(rows(element)[2]).toEqual(["Done at", "–"]);
+    expect(parts()).toEqual(before);
+    await update(element, withState(hass, WASHER, "finished"));
+    expect(findAll(element, '[role="progressbar"]')).toHaveLength(0);
+    expect(parts().length).toBe(before.length);
+  });
+
+  it("counts down without a new state, and stops when it is closed", async () => {
+    const element = await says({ state: "finished", time: "0" });
+    expect(vi.getTimerCount()).toBe(1);
+    element.remove();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("shows nothing for what is no machine", async () => {
+    const dashboard = { type: "x", topics: { leave_out: [WASHER] } };
+    const element = await controls(bathroom(...washer(RUNNING)), dashboard);
+    expect(element.hidden).toBe(true);
+    expect((await says({ ...RUNNING, state: "unavailable" })).hidden).toBe(true);
+  });
+});

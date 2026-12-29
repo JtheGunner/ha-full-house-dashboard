@@ -1,4 +1,5 @@
 import { ActiveCard } from "./cards/active-card";
+import { ApplianceCard } from "./cards/appliance-card";
 import { DevicesCard } from "./cards/devices-card";
 import { EntityCard } from "./cards/entity-card";
 import { HeaderCard } from "./cards/header-card";
@@ -52,6 +53,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-devices-card": DevicesCard,
   "fh-navigation-card": NavigationCard,
   "fh-active-card": ActiveCard,
+  "fh-appliance-card": ApplianceCard,
   "ll-strategy-dashboard-full-house": FullHouseStrategy,
 };
 

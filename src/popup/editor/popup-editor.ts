@@ -330,7 +330,8 @@ export class PopupEditor extends LitElement {
   }
 
   private available() {
-    return availableSections(this.entity, hasControls(this.entity));
+    const { hass, entity, dashboard } = this;
+    return availableSections(entity, !!hass && hasControls(hass, entity, dashboard));
   }
 
   private load(): void {

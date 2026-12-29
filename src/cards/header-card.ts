@@ -1,4 +1,5 @@
 import { css, html, nothing, type TemplateResult } from "lit";
+import { EveryMinute } from "../core/every-minute";
 import { lowBatteries, type Home, type Room } from "../core/home-model";
 import { asTitle, languageOf, t, type LocaleKey } from "../core/i18n";
 import { formatDegrees, isActive, type KindName, temperatureOf } from "../core/state";
@@ -121,17 +122,19 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   ];
 
   private restoreFrame: () => void = () => undefined;
-  private timer: ReturnType<typeof setInterval> | undefined;
+
+  constructor() {
+    super();
+    new EveryMinute(this);
+  }
 
   override connectedCallback(): void {
     super.connectedCallback();
     this.restoreFrame = adaptFrame(this);
-    this.timer = setInterval(() => this.requestUpdate(), 60_000);
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    clearInterval(this.timer);
     this.restoreFrame();
   }
 

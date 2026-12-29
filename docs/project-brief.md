@@ -160,7 +160,7 @@ Stage 1 is finished and its layout approved by the maintainer. The device popups
 | `src/core/settings-edit.ts`                    | What the settings change in the configuration                                                 |
 | `src/strategy/dashboard.ts`                    | Home view, one subview per room, the user's own pages and the bar on them                     |
 | `src/cards/`                                   | Header, headings, room tile, device card and list, "active now", bar at the bottom            |
-| `src/components/`                              | Slider, switch and temperature ring                                                           |
+| `src/components/`                              | Slider, switch, bar and temperature ring                                                      |
 | `src/popup/`                                   | Popup frame, back button, embedding of other cards in the dashboard's colours                 |
 | `src/popup/controls/`                          | Own controls per kind of device                                                               |
 | `src/popup/editor/`                            | The popup editor                                                                              |
@@ -180,6 +180,8 @@ Stage 1 is finished and its layout approved by the maintainer. The device popups
 - One presence sensor per device: its result, not raw readings such as "moving target".
 - The open window detection of a thermostat is not a window.
 - The room temperature comes from the area's setting, else a sensor that also measures humidity, else the thermostat. Plant sensors do not count.
+- A machine that runs a program is shown under "Active now" while it runs or needs the user, with its own card and popup.
+- A switch that measures power in the area of such a machine counts as its socket: no switch on its card, and its popup asks before it switches off. `topics.switchable` gives the switch back.
 - Low battery: 20 % or less, or the device's own warning; one entry per device.
 
 ### Configuration

@@ -2,6 +2,7 @@ import { contrast, legible, parseColor, type Rgb, toCss } from "./color";
 import type { Room } from "./home-model";
 import { domainOf, lookOf } from "./state";
 import { KINDS, type StyleName, WARNING } from "./tokens";
+import type { MachineView } from "./topics/machine";
 import type { HassEntityState } from "./types";
 
 type Mode = "light" | "dark";
@@ -44,6 +45,13 @@ export function deviceColor(
   const { kind } = lookOf(state);
   return (kind === "light" ? lampColor(state) : undefined) ?? KINDS[kind][mode];
 }
+
+/** The colour of a machine: that of its kind, and the warning when it has stopped. */
+export const machineColor = (
+  { state }: MachineView,
+  sensor: HassEntityState | undefined,
+  ...look: [style: StyleName, mode: Mode, room?: Pick<Room, "color">]
+): string | undefined => (state === "stopped" ? WARNING : deviceColor(sensor, ...look));
 
 /** Sets the accent of a card or popup to the colour, as far as needed darker or lighter. */
 export function accentStyle(color: string | undefined, style: StyleName, mode: Mode): string {

@@ -69,7 +69,7 @@ Values and drawings are in `src/core/scenes.ts`. No `backdrop-filter`: glass is 
 ## Colour
 
 - **Accent:** `#12707a` carries white text. `#6cc7d0` is the same hue for text and icons on dark. Both are the constant `ACCENT` in `src/core/tokens.ts`, the only place to change them. White on the accent needs a contrast of at least 4.5:1.
-- **Kinds of devices**, on light / on dark: `light` (`#ffc05c` / `#ffc05c`) a lamp that reports no colour, `heat` (`#9c523b` / `#cf9079`) heating, `cool` (`#3b7186` / `#86b3c4`) cooling, `cover` (`#3f7568` / `#86afa4`) covers, vacuums, fans, plants and presence, `media` (`#4f6791` / `#8fa5c9`) media, switches, locks, cameras and everything else.
+- **Kinds of devices**, on light / on dark: `light` (`#ffc05c` / `#ffc05c`) a lamp that reports no colour, `heat` (`#9c523b` / `#cf9079`) heating, `cool` (`#3b7186` / `#86b3c4`) cooling, `cover` (`#3f7568` / `#86afa4`) covers, vacuums, fans, plants and presence, `media` (`#4f6791` / `#8fa5c9`) media, switches, locks, cameras, machines and everything else.
 - **A device** takes the colour of its light or its kind in `lamplight` and `sky`, that of its room in `rooms`, and the accent in `focus`. `src/core/accent.ts` makes it legible and sets it on the card or popup; controls only read the tokens and know nothing about styles.
 - **A popup** has the colour of its device, one with a list that of the kind (`kind` of `PopupTarget`). **Chips** have icons in the colour of what they stand for in `lamplight` and `rooms`, in the text colour in `sky`, in the accent in `focus`.
 - **Settings and the bar at the bottom** show no device, so their accent is the text colour, in `focus` the accent.
@@ -78,7 +78,7 @@ Values and drawings are in `src/core/scenes.ts`. No `backdrop-filter`: glass is 
 - **A lit room in `lamplight`** has a warm ground from `#fff3dc` to `#ffdca8`, also in the dark, with the text `#2a1a08`. On it lies one light per lamp from above the upper edge, larger and stronger the brighter it is, at one of three places from right to left. A lamp keeps its place also while it is off, so switching one never moves the light of another. A group counts as one lamp. Deep colours are lightened until the text is legible (`src/core/lamp-light.ts`).
 - **A room in `rooms`** has 13 % of its colour on the surface, in the dark 20 %; with light 30 to 42 %, in the dark 46 to 36 %. Its icon appears once more, large and pale, cut off by the lower right corner (`src/core/room-look.ts`).
 - **The small round icons** of a tile are filled with the colour of their device while it is on; on a lit tile, except in `sky`, they are white with a coloured icon.
-- **Warning** is `#be4a32`, stronger than the colour of heating: an open lock, low battery, problem, a part that is due, and the question before unlocking or resetting.
+- **Warning** is `#be4a32`, stronger than the colour of heating: an open lock, low battery, problem, a part or maintenance that is due, a machine that has stopped, and the question before unlocking, resetting or switching off a socket.
 - Components read `var(--fh-…)` only. A colour written directly into a component is a mistake; the exceptions are the colours of the rooms (`ROOM_COLORS` in `src/core/tokens.ts`) and what `room-look.ts`, `lamp-light.ts`, `accent.ts` and `scenes.ts` in `src/core/` compute, the white knob of switch, slider and ring with its shadow, the white that `tint-white` mixes into a colour, the scales for colour temperature and hue, and the six colour swatches of a lamp.
 - On a card that is on the tokens themselves change (`.surface.on` in `src/cards/base-card.ts`), so whatever sits on it needs no rule of its own. Tokens ending in `-on` hold what applies there, those ending in `-rest` what applies to a device that is off.
 
@@ -88,6 +88,7 @@ Values and drawings are in `src/core/scenes.ts`. No `backdrop-filter`: glass is 
 | ---------------------------- | --------------------------- | -------------- |
 | Title of a view              | 30 px                       | `weight-title` |
 | Large figure in the ring     | 30–54 px, with the ring     | `weight-title` |
+| Figure of a machine          | 24 px, in the popup 30 px   | `weight-title` |
 | Title of a popup             | 19 px                       | 600            |
 | Title of a group             | 18 px, in the popup 17 px   | 600            |
 | Name on a card               | 16 px, on a room tile 17 px | 600            |
@@ -100,10 +101,14 @@ Digits are tabular, so that changing values do not jitter. The fonts are part of
 ## Components
 
 - **Icons:** Material Design Icons, always the `-outline` variant where one exists. Plain signs such as close, plus and those for playback stay as they are, because their outlines are hard to read.
-- **Switch** (`fh-switch`): for everything that can be on or off, at the top right of the card and in the header of the popup. There is no second button "Turn on". It moves at once and returns if the device does not follow.
+- **Switch** (`fh-switch`): for everything that can be on or off, at the top right of the card and in the header of the popup. There is no second button "Turn on". It moves at once and returns if the device does not follow. The socket of a machine is the exception, see below.
 - **Slider** (`fh-slider`): 6 px on cards, `size-bar` in the popup, always with a white knob. Sends the value once the user lets go.
 - **Ring** (`fh-dial`): for one target temperature, with minus and plus beside it. Only the ring takes the finger, so the page still scrolls.
 - **Card:** the whole card opens the popup; controls lie above it. The ring for keyboard focus is drawn inside the card, so that it is visible on a coloured one, too.
+- **Machine** (`fh-appliance-card`): icon, name and the time that is left as a large figure, below them program and end on one line, then the bar. Without a known time, the figure is what the machine does. In a list with two columns the card takes both. Name, figure and line are cut, never wrapped, so the card keeps its height. It stands out while a program runs or the machine needs the user, and steps back otherwise. A machine that has stopped has the warning as its colour. In its popup the figure comes first, then bar, program, phase and end, one button for what can be done now, and maintenance that is due. What was shown there keeps its place while the popup is open, with a dash.
+- **Bar of a program** (`src/components/progress.ts`): 6 px, in the colour of the device, without a knob because it cannot be moved. It is there only with a known progress; a machine that reports one at other times keeps its space.
+- **Socket of a machine:** a switch that measures power in an area with a machine has no switch on its card, because one tap would cut a running program off. Its popup has a button instead of the switch in the header; switching off asks first, like unlocking, switching on does not.
+- **Asking first** (`src/popup/controls/ask-controller.ts`): the same button asks in the colour of a warning and waits five seconds for the second press. It keeps its size and the keyboard focus, and a screen reader says the question.
 - **Popup:** on a large screen in the middle, with a fixed upper edge; on a phone from the bottom edge, always as high as the screen allows. Icon, name, room and state, switch, close, and nothing else in the header; below that cards on the surface colour `popup`; at the end, quietly, "Customise popup" and the Home Assistant details.
 - **Vacuum:** the four main buttons come first and never move. Below them one line for warnings, which is always there: on a tint of red with the warning, else quietly "All good". A tap shows a long one in full; its height then stays until the next tap. What follows the rooms appears together with them. Rooms are buttons that stay pressed, in the accent, until "Clean selected rooms" starts them. A setting that has no effect right now stays, faint, with a dash.
 - **Upkeep** (`fh-upkeep-controls`): one line per part with its level, neutral, red when it is due. The most urgent comes first; lines and order then stay while the popup is open, with a dash for a part that drops out. A filter of an air purifier has its line, with a dash, also when nothing is known about it at the start. Resetting asks first, like unlocking.
@@ -121,6 +126,7 @@ Motion answers a person or shows what changed. Nothing moves on its own, except 
 | Card changes between on and off | Colour, 0.25 s                                                           |
 | Switch                          | Knob slides with a slight overshoot, 0.25 s; it widens while pressed     |
 | Slider and ring                 | Follow the finger directly; otherwise 0.2 to 0.3 s                       |
+| Bar of a program                | Grows, 0.3 s                                                             |
 | Button                          | Shrinks slightly while pressed, 0.12 s                                   |
 | View                            | Cards fade in and rise by 8 px, 0.28 s, all together                     |
 | Popup                           | Slides in from the bottom on a phone, 0.32 s; fades in elsewhere, 0.24 s |

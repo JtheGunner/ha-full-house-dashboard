@@ -12,21 +12,22 @@ export const deviceListStyles = css`
   }
 `;
 
-export function deviceList(
+/** The tiles alone, for a list that has more than devices. */
+export const deviceCards = (
   hass: HomeAssistant,
   dashboard: FullHouseConfig,
   entities: string[],
   fullName = false,
-): TemplateResult {
-  return html`<div class="devices">
-    ${repeat(
-      entities,
-      (entity) => entity,
-      (entity) =>
-        html`<fh-entity-card
-          .hass=${hass}
-          .config=${{ type: "", entity, full_name: fullName, dashboard }}
-        ></fh-entity-card>`,
-    )}
-  </div>`;
-}
+): unknown =>
+  repeat(
+    entities,
+    (entity) => entity,
+    (entity) =>
+      html`<fh-entity-card
+        .hass=${hass}
+        .config=${{ type: "", entity, full_name: fullName, dashboard }}
+      ></fh-entity-card>`,
+  );
+
+export const deviceList = (...list: Parameters<typeof deviceCards>): TemplateResult =>
+  html`<div class="devices">${deviceCards(...list)}</div>`;

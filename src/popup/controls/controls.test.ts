@@ -11,8 +11,10 @@ import {
 } from "../../../test/mount";
 import type { FullHouseDial } from "../../components/dial";
 import { CLIMATE, COVER, FAN, MEDIA, VACUUM } from "../../core/features";
+import type { FullHouseConfig } from "../../core/config";
 import type { HomeAssistant } from "../../core/types";
 import type { DeviceControls } from "./base-controls";
+import type { UpkeepControls } from "./upkeep-controls";
 
 async function controls(
   tag: string,
@@ -557,6 +559,15 @@ describe("fh-lock-controls", () => {
     expect(sent(calls)).toEqual([["unlock", {}]]);
   });
 
+  it("keeps the button, and with it the focus, and says the question", async () => {
+    const { element } = await controls("fh-lock-controls", { id: "lock.a", state: "locked" });
+    const button = find(element, "button");
+    button.click();
+    await element.updateComplete;
+    expect(find(element, "button")).toBe(button);
+    expect(textOf(find(element, '[role="status"]'))).toBe("Tap again to unlock");
+  });
+
   it("stops asking after a while", async () => {
     vi.useFakeTimers();
     const { element, calls } = await controls("fh-lock-controls", {
@@ -640,5 +651,26 @@ describe("fh-upkeep-controls", () => {
     element.hass = hass;
     await element.updateComplete;
     expect(lines()).toEqual(["filter_left6", "main_brush_left51"]);
+  });
+
+  it("takes a part for due by the same rule as the list of what needs the user", async () => {
+    const due = async (state: string, attributes: object, dashboard?: FullHouseConfig) => {
+      const filter = worn("sensor.filter", "filter_left", state);
+      const hass = fixtureHass({}, [
+        robot,
+        { ...filter, attributes: { ...filter.attributes, ...attributes } },
+      ]);
+      const element = await mount<UpkeepControls>("fh-upkeep-controls", {
+        hass,
+        entity: "vacuum.a",
+        dashboard,
+      });
+      return [findAll(element, ".due").length, ...findAll(element, ".value").map(textOf)];
+    };
+    expect(await due("15", { marker_low_level: 20 })).toEqual([1, "15"]);
+    expect(await due("8", { marker_low_level: 5 })).toEqual([0, "8"]);
+    const dashboard = { type: "x", topics: { used: ["sensor.filter"] } };
+    expect(await due("95", {}, dashboard)).toEqual([1, "5 % left"]);
+    expect(await due("5", {}, dashboard)).toEqual([0, "95 % left"]);
   });
 });

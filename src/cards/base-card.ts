@@ -6,6 +6,7 @@ import {
   type PropertyValues,
 } from "lit";
 import type { FullHouseConfig } from "../core/config";
+import { discoveryOf, type Discovery } from "../core/discovery/discovery";
 import { buildHome, roomOf, type Home, type Room } from "../core/home-model";
 import { applyLook, styleOf, type StyleName } from "../core/tokens";
 import type { HomeAssistant } from "../core/types";
@@ -64,6 +65,10 @@ export function homeOf(hass: HomeAssistant, config: FullHouseConfig): Home {
   homes.set(config, { hass, groups, entities, devices, areas, stateCount, home });
   return home;
 }
+
+/** What was found in the home, computed again together with its rooms. */
+export const discoveryFor = (hass: HomeAssistant, config: FullHouseConfig): Discovery =>
+  discoveryOf(hass, config, homeOf(hass, config));
 
 export const cardStyles = css`
   :host {
@@ -224,6 +229,10 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
 
   protected home(hass: HomeAssistant): Home {
     return homeOf(hass, this.dashboard);
+  }
+
+  protected discovery(hass: HomeAssistant): Discovery {
+    return discoveryFor(hass, this.dashboard);
   }
 
   protected roomOf(hass: HomeAssistant, entityId: string): Room | undefined {

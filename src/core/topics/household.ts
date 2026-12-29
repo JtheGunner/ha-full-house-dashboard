@@ -3,13 +3,13 @@ import type { Found, WearPart } from "../discovery/abilities";
 import type { Thing } from "../discovery/inventory";
 import type { Rated } from "../discovery/rating";
 import { areaRank } from "../home-model";
-import { asTitle, languageOf, t, type LocaleKey } from "../i18n";
+import { asTitle, t, type LocaleKey } from "../i18n";
 import { nameOfDevice, nameOnDevice } from "../names";
-import { DUE_PERCENT, isPercentage } from "../preset";
-import { isUnavailable, lookOf, reportedNumber, reportedState, stateText } from "../state";
+import { levelOf } from "../preset";
+import { formatPercent, isUnavailable, lookOf, reportedState, stateText } from "../state";
 import type { HomeAssistant } from "../types";
 import { alertText, errorText, isAlerting, reportsError } from "../vacuum-preset";
-import { MACHINE_ICON, machineOf, needsUser, type MachineView } from "./machine";
+import { dueMaintenance, MACHINE_ICON, machineOf, needsUser, type MachineView } from "./machine";
 
 /** One device in a list. */
 export interface Line {
@@ -165,8 +165,7 @@ function needsOf(hass: HomeAssistant, device: Device, now: Date): Need[] {
   for (const cleaner of cleaners)
     if (hass.states[cleaner]?.state === "error")
       needs.push({ text: faultOf(hass, thing, cleaner), rank: RANK.machine, isWarning: true });
-  const maintenance = machine?.program?.maintenance;
-  if (maintenance && hass.states[maintenance]?.state === "on")
+  if (machine && dueMaintenance(hass, machine))
     needs.push({ text: t(hass, "maintenance_due"), rank: RANK.maintenance, isWarning: true });
   for (const { text, isDue } of levelsOf(hass, parts))
     if (isDue) needs.push({ text, rank: RANK.part, isWarning: true });
@@ -210,33 +209,23 @@ function iconOf(hass: HomeAssistant, { machine }: Device, entity: string): strin
 /** The levels that are known, the most worn part first and times after percentages. */
 const levelsOf = (hass: HomeAssistant, parts: WearPart[]): Level[] =>
   parts
-    .map((part) => levelOf(hass, part))
+    .map((part) => describe(hass, part))
     .filter((level) => level !== undefined)
     .sort(
       (a, b) =>
         Number(b.isDue) - Number(a.isDue) || (a.percent ?? Infinity) - (b.percent ?? Infinity) || 0,
     );
 
-function levelOf(hass: HomeAssistant, { sensor, isUsed }: WearPart): Level | undefined {
-  const value = reportedNumber(hass, sensor);
-  if (value === undefined) return undefined;
-  const name = nameOnDevice(hass, sensor);
-  if (!isPercentage(hass, sensor)) {
-    const time = `${name} ${stateText(hass, hass.states[sensor])}`;
-    // How long a part has been used does not say when it is due.
-    return isUsed
-      ? { text: `${time} ${t(hass, "part_used")}`, isDue: false }
-      : { text: time, isDue: value <= 0 };
-  }
-  // Printers say with a negative number that they do not know the level.
-  if (value < 0) return undefined;
-  const percent = isUsed ? Math.max(0, 100 - value) : value;
-  const limit = hass.states[sensor]?.attributes.marker_low_level;
-  const text = `${name} ${new Intl.NumberFormat(languageOf(hass), { maximumFractionDigits: 0 }).format(percent)} %`;
+function describe(hass: HomeAssistant, { sensor, isUsed }: WearPart): Level | undefined {
+  const level = levelOf(hass, sensor, isUsed);
+  if (!level) return undefined;
+  const { value, isPercent, isDue } = level;
+  const amount = isPercent ? formatPercent(hass, value) : stateText(hass, hass.states[sensor]);
+  const text = `${nameOnDevice(hass, sensor)} ${amount}`;
   return {
-    text: isUsed ? `${text} ${t(hass, "part_left")}` : text,
-    percent,
-    isDue: percent <= (typeof limit === "number" && limit >= 0 ? limit : DUE_PERCENT),
+    text: isUsed ? `${text} ${t(hass, isPercent ? "part_left" : "part_used")}` : text,
+    percent: isPercent ? value : undefined,
+    isDue,
   };
 }
 

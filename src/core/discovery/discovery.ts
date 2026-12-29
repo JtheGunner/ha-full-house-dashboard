@@ -39,6 +39,14 @@ export function discoveryOf(hass: HomeAssistant, config: FullHouseConfig, home: 
   return discovery;
 }
 
+/** The machines that count, without those the user left out. */
+export const machinesOf = ({ rated }: Pick<Discovery, "rated">): Rated[] =>
+  rated.filter(({ isShown, program }) => isShown && program);
+
+/** The machine whose state the entity tells. */
+export const machineFor = (discovery: Discovery, entityId: string): Rated | undefined =>
+  machinesOf(discovery).find(({ program }) => program?.state === entityId);
+
 function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Discovery {
   const { topics } = config;
   const inventory = takeInventory(hass, config.hide);
@@ -58,7 +66,7 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
     rated,
     doubts: doubts.filter(({ entity }) => !leftOut.has(entity)),
     rest: restOf(inventory, found, doubts),
-    sockets: socketsOf(inventory, found, topics),
+    sockets: socketsOf(inventory, rated, topics),
   };
 }
 
@@ -80,9 +88,10 @@ function restOf({ things }: Inventory, found: Found[], doubts: Doubt[]): Discove
  * Nothing in Home Assistant connects a socket with its machine. So every socket that measures power
  * counts where a machine is: in the same area, or without an area like the machine.
  */
-function socketsOf({ things }: Inventory, found: Found[], topics?: TopicsConfig): Set<string> {
-  const machines = found.filter(({ ability }) => ability === "program").map(({ thing }) => thing);
-  const areas = new Set(machines.map(({ areaId }) => areaId));
+function socketsOf({ things }: Inventory, rated: Rated[], topics?: TopicsConfig): Set<string> {
+  const areas = new Set(machinesOf({ rated }).map(({ thing }) => thing.areaId));
+  // Also one that the user left out has a switch of its own, not a socket.
+  const machines = rated.filter(({ program }) => program).map(({ thing }) => thing);
   const switchable = entityIdSet(topics?.switchable);
   const isSocket = (facts: Fact[]): boolean =>
     facts.some(({ domain, deviceClass }) => domain === "sensor" && deviceClass === "power") &&

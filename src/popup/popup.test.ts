@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
+import { bathroom, NOW, RUNNING, WASHER, washer, withSocket } from "../../test/washer";
 import type { FullHouseConfig, PopupsConfig, PopupSection } from "../core/config";
 import type { StyleName } from "../core/tokens";
 import type { HomeAssistant, LovelaceCard, LovelaceCardConfig } from "../core/types";
@@ -657,4 +658,96 @@ describe("the popup of an air purifier", () => {
       expect(await levels(popup)).toEqual(["Filter42"]);
     },
   );
+});
+
+describe("the popup of a machine", () => {
+  const rows = (popup: Element): unknown =>
+    findAll<EmbeddedCard>(popup, "fh-embedded-card")
+      .map((card) => card.config as LovelaceCardConfig)
+      .find((config) => config.type === "entities")?.entities;
+  const door = {
+    id: "binary_sensor.door",
+    device: "washer",
+    deviceName: "Washing machine",
+    area: "bath",
+  };
+  const isActive = (popup: Element): boolean => find(popup, ".circle").classList.contains("active");
+
+  it("has the name and icon of its card, controls, and only what they do not show", async () => {
+    const hass = bathroom(...washer({ ...RUNNING, pause: "unknown" }), door);
+    const popup = await open(hass, { entityId: WASHER });
+    expect(textOf(find(popup, "h2"))).toBe("Washing machine");
+    expect(textOf(find(popup, "header .label"))).toBe("Bathroom · Running");
+    expect(find<HTMLElement & { icon: string }>(popup, ".circle ha-icon").icon).toBe(
+      "mdi:progress-clock",
+    );
+    expect(findAll(popup, "fh-appliance-controls")).toHaveLength(1);
+    expect(rows(popup)).toEqual(["binary_sensor.door"]);
+  });
+
+  it("lists its entities where the user hid the controls", async () => {
+    const popups: PopupsConfig = { entities: { [WASHER]: { sections: ["device"] } } };
+    const popup = await open(bathroom(...washer(RUNNING)), { entityId: WASHER }, popups);
+    expect(rows(popup)).toContain("sensor.washer_time_remaining");
+  });
+
+  it("marks it as active like its card does", async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    const hass = bathroom(...washer(RUNNING));
+    const popup = await open(hass, { entityId: WASHER });
+    expect(isActive(popup)).toBe(true);
+    popup.hass = withState(hass, WASHER, "interrupted");
+    await popup.updateComplete;
+    expect(find(popup, "dialog").style.getPropertyValue("--fh-fill")).toBe("#be4a32");
+    popup.hass = withState(hass, WASHER, "idle");
+    await popup.updateComplete;
+    expect(isActive(popup)).toBe(false);
+    vi.useRealTimers();
+  });
+
+  it("is that of a sensor when the user left the machine out", async () => {
+    openPopup(
+      bathroom(...washer(RUNNING)),
+      { type: "x", topics: { leave_out: [WASHER] } },
+      { entityId: WASHER },
+    );
+    const popup = document.querySelector<FullHousePopup>("fh-popup")!;
+    await popup.updateComplete;
+    expect(findAll(popup, "fh-appliance-controls")).toHaveLength(0);
+    expect(textOf(find(popup, "h2"))).toBe("Washer state");
+  });
+
+  it("offers its controls in the editor", async () => {
+    const hass = { ...bathroom(...washer(RUNNING)), user: { is_admin: true } };
+    const popup = await open(hass, { entityId: WASHER });
+    find(popup, "button.edit").click();
+    await popup.updateComplete;
+    const editor = find<PopupEditor>(popup, "fh-popup-editor");
+    await editor.updateComplete;
+    expect(textOf(find(editor, "li"))).toContain("Controls");
+  });
+});
+
+describe("the popup of the socket of a machine", () => {
+  it("has a button that asks, and no switch in its header", async () => {
+    const popup = await open(withSocket(), { entityId: "switch.plug" });
+    expect(findAll(popup, "header fh-switch")).toHaveLength(0);
+    expect(findAll(popup, "fh-socket-controls")).toHaveLength(1);
+  });
+
+  it("is that of any switch without a machine nearby", async () => {
+    const alone = fixtureHass({}, [{ id: "switch.plug", state: "on" }]);
+    const popup = await open(alone, { entityId: "switch.plug" });
+    expect(findAll(popup, "header fh-switch")).toHaveLength(1);
+    expect(findAll(popup, "fh-socket-controls")).toHaveLength(0);
+  });
+
+  it("is never bypassed by a row of the same device", async () => {
+    const second = { id: "switch.plug_2", state: "on", device: "plug", area: "bath" };
+    const popup = await open(withSocket("on", second), { entityId: "sensor.plug_power" });
+    const cards = findAll<EntityCard>(popup, "fh-entity-card").map((card) => card.config!.entity);
+    expect(cards).toEqual(["switch.plug", "switch.plug_2"]);
+    const lists = findAll<EmbeddedCard>(popup, "fh-embedded-card").map((card) => card.config!);
+    expect(JSON.stringify(lists)).not.toContain("switch.");
+  });
 });

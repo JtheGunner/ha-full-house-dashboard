@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
+import { withSocket, WASHER } from "../../test/washer";
 import { CLIMATE, COVER, FAN, MEDIA } from "../core/features";
+import type { TopicsConfig } from "../core/config";
 import type { HomeAssistant } from "../core/types";
 import type { FullHouseSwitch } from "../components/switch";
 import { cardStyles } from "./base-card";
@@ -227,6 +229,24 @@ describe("fh-entity-card", () => {
     element.hass = withState(home, "light.lamp", "off");
     await element.updateComplete;
     expect(render).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the socket of a machine", () => {
+  const switches = async (topics?: TopicsConfig): Promise<number> => {
+    const element = await card(withSocket(), "switch.plug", { dashboard: { type: "x", topics } });
+    return findAll(element, "fh-switch").length;
+  };
+
+  it("has no switch on its card, but opens its popup", async () => {
+    expect(await switches()).toBe(0);
+    find(await card(withSocket(), "switch.plug"), "button.text").click();
+    expect(document.querySelector("fh-popup")).not.toBeNull();
+  });
+
+  it("has its switch when the user says so, or when there is no machine for them", async () => {
+    expect(await switches({ switchable: ["switch.plug"] })).toBe(1);
+    expect(await switches({ leave_out: [WASHER] })).toBe(1);
   });
 });
 

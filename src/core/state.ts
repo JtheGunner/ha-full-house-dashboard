@@ -141,6 +141,9 @@ export function formatDegrees(hass: HomeAssistant, value: number): string {
   return `${new Intl.NumberFormat(languageOf(hass), { maximumFractionDigits: 1 }).format(value)}°`;
 }
 
+export const formatPercent = (hass: HomeAssistant, value: number): string =>
+  `${new Intl.NumberFormat(languageOf(hass), { maximumFractionDigits: 0 }).format(value)} %`;
+
 /** The time of day at home, wherever the browser is, written as the user wants it. */
 export function formatTime(hass: HomeAssistant, date: Date): string {
   const hourCycle = { "12": "h12", "24": "h23" } as const;
