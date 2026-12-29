@@ -14,7 +14,7 @@ import { inUpkeep, readingsOf } from "../core/preset";
 import { SOLID_SURFACES } from "../core/surfaces";
 import { domainOf, isActive, isUnavailable, lookOf, stateText } from "../core/state";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
-import { currentUrlPath } from "../core/dashboard-store";
+import { currentUrlPath } from "../core/saved-dashboard";
 import { onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
 import { BackButton } from "./back-button";
 import { controlsFor } from "./controls";

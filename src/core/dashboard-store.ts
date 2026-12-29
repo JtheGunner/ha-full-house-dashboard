@@ -1,9 +1,8 @@
 import { answerOf } from "./answer";
 import { validateConfig, type FullHouseConfig, type PopupsConfig } from "./config";
 import { t } from "./i18n";
+import { STRATEGY_TYPE } from "./saved-dashboard";
 import type { HomeAssistant } from "./types";
-
-export const STRATEGY_TYPE = "custom:full-house";
 
 /** Why a change could not be saved; `yaml`: the dashboard is kept in a file. */
 export class SaveError extends Error {
@@ -13,12 +12,6 @@ export class SaveError extends Error {
   ) {
     super(message);
   }
-}
-
-/** The dashboard of the current page; Home Assistant's default one has no path of its own. */
-export function currentUrlPath(): string | null {
-  const path = window.location.pathname.split("/")[1] ?? "";
-  return path === "" || path === "lovelace" ? null : path;
 }
 
 function toSaveError(error: unknown): SaveError {

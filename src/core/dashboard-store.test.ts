@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../test/fixture";
-import { currentUrlPath, savePopups } from "./dashboard-store";
 import type { PopupsConfig } from "./config";
+import { savePopups } from "./dashboard-store";
+import { currentUrlPath } from "./saved-dashboard";
 import type { HomeAssistant } from "./types";
 
 type Message = { type: string; [key: string]: unknown };

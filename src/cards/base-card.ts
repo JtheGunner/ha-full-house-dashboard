@@ -6,9 +6,14 @@ import {
   type PropertyValues,
 } from "lit";
 import type { FullHouseConfig } from "../core/config";
-import { currentUrlPath } from "../core/dashboard-store";
 import { buildHome, roomOf, type Home, type Room } from "../core/home-model";
-import { onDashboardAnswer, shownDashboard, type DashboardAnswer } from "../core/shown-dashboard";
+import { currentUrlPath, isGenerated } from "../core/saved-dashboard";
+import {
+  configFor,
+  onDashboardAnswer,
+  shownDashboard,
+  type DashboardAnswer,
+} from "../core/shown-dashboard";
 import { applyLook, styleOf, type StyleName } from "../core/tokens";
 import type { HomeAssistant } from "../core/types";
 import { openPopup, updatePopup } from "../popup/controller";
@@ -230,7 +235,7 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   }
 
   private readonly onAnswer = (): void => {
-    if (this.ownDashboard) return;
+    if (this.isAutomatic) return;
     this.isAnswerNew = true;
     this.requestUpdate();
   };
@@ -256,20 +261,25 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
     return own === EMPTY_CONFIG ? undefined : own;
   }
 
-  /** What the saved dashboard says; only cards without a configuration of their own ask. */
+  /** Whether the card is on a dashboard that builds itself; then its configuration is the current one. */
+  private get isAutomatic(): boolean {
+    return this.ownDashboard !== undefined && isGenerated(this.ownDashboard);
+  }
+
+  /** What the saved dashboard says; a card on a dashboard that builds itself need not ask. */
   protected get answer(): DashboardAnswer {
     return this.hass ? shownDashboard(this.hass, this.urlPath) : "pending";
   }
 
   protected get dashboard(): FullHouseConfig {
-    if (this.ownDashboard) return this.ownDashboard;
-    const { answer } = this;
-    return (typeof answer === "object" && answer.config) || EMPTY_CONFIG;
+    const { ownDashboard } = this;
+    if (ownDashboard && this.isAutomatic) return ownDashboard;
+    return configFor(ownDashboard, this.answer) ?? EMPTY_CONFIG;
   }
 
   /** Before that, the card must not touch the style of the page. */
   protected get isLookKnown(): boolean {
-    return this.ownDashboard !== undefined || this.answer !== "pending";
+    return this.isAutomatic || this.answer !== "pending";
   }
 
   protected home(hass: HomeAssistant): Home {

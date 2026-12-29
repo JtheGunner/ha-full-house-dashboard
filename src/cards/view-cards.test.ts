@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
+import type { FullHouseConfig } from "../core/config";
 import type { Room } from "../core/home-model";
 import { forgetDashboards } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
@@ -10,6 +11,7 @@ import type { DevicesCard } from "./devices-card";
 import type { EntityCard } from "./entity-card";
 import { CHIPS, greetingKey, type HeaderCard } from "./header-card";
 import type { HeadingCard } from "./heading-card";
+import { generateDashboard } from "../strategy/dashboard";
 import { roomText, tileEntities, type RoomCard } from "./room-card";
 
 const ENTITIES: FixtureEntity[] = [
@@ -933,5 +935,56 @@ describe("a card added by hand", () => {
     await vi.advanceTimersByTimeAsync(0);
     await element.updateComplete;
     expect(color()).toBe(after);
+  });
+});
+
+describe("a card with a copy of the configuration", () => {
+  const COPY: FullHouseConfig = { type: "custom:full-house", style: "rooms" };
+  const heading = (hass: HomeAssistant, dashboard: FullHouseConfig): Promise<HeadingCard> =>
+    mount<HeadingCard>("fh-heading-card", {
+      hass,
+      config: { type: "", heading: "Lights", dashboard },
+    });
+  const answering = (answer: () => unknown): HomeAssistant => ({
+    ...home(),
+    callWS: vi.fn(async () => answer()) as HomeAssistant["callWS"],
+  });
+  const settled = async (card: HeadingCard): Promise<void> => {
+    await new Promise((resolve) => setTimeout(resolve));
+    await card.updateComplete;
+  };
+
+  it.each([
+    ["the block of the dashboard", () => ({ full_house: { style: "sky" }, views: [] }), "sky"],
+    ["its copy without a block", () => ({ views: [] }), "rooms"],
+  ])("follows %s", async (_, answer, look) => {
+    document.documentElement.dataset.fhStyle = "focus";
+    const card = await heading(answering(answer), COPY);
+    expect(document.documentElement.dataset.fhStyle).toBe("focus");
+    await settled(card);
+    expect(card.look).toBe(look);
+    expect(document.documentElement.dataset.fhStyle).toBe(look);
+  });
+
+  it("follows its copy when the dashboard cannot be read", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const hass = answering(() => {
+      throw new Error("down");
+    });
+    const card = await heading(hass, COPY);
+    await settled(card);
+    expect(card.look).toBe("rooms");
+    expect(document.documentElement.dataset.fhStyle).toBe("rooms");
+  });
+
+  it("does not ask while the dashboard builds itself", async () => {
+    const hass = answering(() => ({ full_house: { style: "sky" } }));
+    const config: FullHouseConfig = { ...COPY };
+    generateDashboard(config, hass);
+    const card = await heading(hass, config);
+    expect(document.documentElement.dataset.fhStyle).toBe("rooms");
+    await settled(card);
+    expect(card.look).toBe("rooms");
+    expect(hass.callWS).not.toHaveBeenCalled();
   });
 });
