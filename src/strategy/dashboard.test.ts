@@ -205,7 +205,8 @@ describe("pages of the user", () => {
 
   it("shows no bar while there is only one page, whatever the number of rooms", () => {
     expect(views().flatMap(bars)).toEqual([]);
-    expect(views({ ...ENERGY, subview: true }).flatMap(bars)).toEqual([]);
+    const [bar, ...others] = views({ ...ENERGY, subview: true }).flatMap(bars);
+    expect([bar!.pages.length, others]).toEqual([1, []]);
   });
 
   it("puts one bar on every page and on every room", () => {

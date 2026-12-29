@@ -157,18 +157,20 @@ function withNavigation(
   const pages: Page[] = [...automatic, ...own]
     .filter((view) => !view.subview)
     .map(({ title, path, icon, visible }: Page) => ({ title, path, icon, visible }));
-  if (pages.length < 2) return [...automatic, ...own];
   const bar = (current: string): NavigationCardConfig & LovelaceCardConfig => ({
     type: "custom:fh-navigation-card",
     dashboard: config,
     pages,
     current,
   });
+  const isAlone = pages.length < 2;
   return [
     ...automatic.map((view) => ({
       ...view,
       sections: view.sections.map((section, index) =>
-        index === 0 ? { ...section, cards: [...section.cards, bar(HOME_PATH)] } : section,
+        index === 0 && !isAlone
+          ? { ...section, cards: [...section.cards, bar(HOME_PATH)] }
+          : section,
       ),
     })),
     ...own.map((view) => ({

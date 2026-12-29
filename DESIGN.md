@@ -66,6 +66,7 @@ Digits are tabular, so that changing values do not jitter. The fonts are part of
 - **Card:** the whole card opens the popup; controls lie above it.
 - **Popup:** in the middle on a large screen, from the bottom edge on a phone. Icon, name, room and state, switch, close, and nothing else in the header; below that cards on the surface colour `popup`; at the end, quietly, "Customise popup" and the Home Assistant details.
 - **Bar** (`fh-navigation-card`): only when the dashboard has more than one page. It floats at the bottom in the middle, in both styles, with an icon and a word per page. The current page lies on `control` and has the full text colour; not the accent, because a page is not "on". The page keeps space for it at the end.
+- **Cards that are not ours**, in a popup or on an own page, get colours, corners, shadow and font through Home Assistant's own variables (`src/core/ha-theme.ts`). Their structure stays as it is.
 - **Targets for a finger** are at least 44 px, small device icons on a room tile at least 36 px.
 
 ## Motion

@@ -1,7 +1,7 @@
 import { css, html, LitElement, unsafeCSS, type PropertyValues } from "lit";
+import { HA_THEME_CSS } from "../core/ha-theme";
 import { t } from "../core/i18n";
 import type { HomeAssistant, LovelaceCard, LovelaceCardConfig } from "../core/types";
-import { HA_COLOR_CSS } from "./ha-colors";
 
 interface CardHelpers {
   createCardElement(config: LovelaceCardConfig): LovelaceCard;
@@ -26,18 +26,7 @@ export class EmbeddedCard extends LitElement {
     :host {
       display: block;
       min-width: 0;
-      --ha-card-background: var(--fh-surface);
-      --card-background-color: var(--fh-surface-solid);
-      --primary-background-color: var(--fh-popup);
-      --ha-font-family-body: var(--fh-font);
-      --divider-color: var(--fh-line);
-      --ha-card-border-radius: var(--fh-radius);
-      --ha-card-border-width: 0;
-      --ha-card-box-shadow: var(--fh-shadow);
-      --primary-text-color: var(--fh-text);
-      --secondary-text-color: var(--fh-text-soft);
-      --state-icon-color: var(--fh-text-soft);
-      ${unsafeCSS(HA_COLOR_CSS)}
+      ${unsafeCSS(HA_THEME_CSS)}
     }
     .failed {
       padding: 16px;

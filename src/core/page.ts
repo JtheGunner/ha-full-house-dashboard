@@ -1,3 +1,5 @@
+import { HA_THEME } from "./ha-theme";
+
 /** Home Assistant's frame of the dashboard: its bar on top, and the gaps between the cards. */
 const FRAME: Record<string, string> = {
   "--app-header-background-color": "var(--fh-header)",
@@ -43,6 +45,10 @@ function adapt(element: HTMLElement | undefined, values: Record<string, string>)
  * not to our cards, and other dashboards may use the same one afterwards.
  */
 export const adaptFrame = (card: Element): (() => void) => adapt(around(card, "hui-root"), FRAME);
+
+/** Gives everything on the page the look of the dashboard, also cards that are not ours. */
+export const adaptCards = (card: Element): (() => void) =>
+  adapt(around(card, "hui-view-container"), HA_THEME);
 
 /** Keeps space at the end of the page, on the element that has the background. */
 export const keepSpaceBelow = (card: Element, size: string): (() => void) =>

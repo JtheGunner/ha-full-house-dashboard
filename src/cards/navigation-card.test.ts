@@ -6,10 +6,10 @@ import type { NavigationCard, Page } from "./navigation-card";
 const HOME: Page = { title: "Home", path: "home", icon: "mdi:home" };
 const ENERGY: Page = { title: "Energy", path: "energy" };
 
-const bar = (pages: Page[], userId = "abc"): Promise<NavigationCard> =>
+const bar = (pages: Page[], userId = "abc", current = "home"): Promise<NavigationCard> =>
   mount<NavigationCard>("fh-navigation-card", {
     hass: { ...fixtureHass({}, []), user: { id: userId } },
-    config: { type: "", pages, current: "home" },
+    config: { type: "", pages, current },
   });
 
 afterEach(() => {
@@ -44,13 +44,32 @@ describe("fh-navigation-card", () => {
     expect(findAll(await bar([HOME, { ...ENERGY, visible: false }]), "nav")).toHaveLength(0);
   });
 
-  it("keeps room for itself at the end of the page while it is shown", async () => {
+  /** Puts the card into Home Assistant's page and returns the element with the background. */
+  async function onPage(current: string, pages: Page[]): Promise<[NavigationCard, HTMLElement]> {
     const page = document.body.appendChild(document.createElement("hui-view-container"));
-    const root = page.attachShadow({ mode: "open" });
-    const card = await bar([HOME, ENERGY]);
-    root.append(card);
+    const card = await bar(pages, "abc", current);
+    page.attachShadow({ mode: "open" }).append(card);
+    await card.updateComplete;
+    return [card, page];
+  }
+
+  it("keeps space for itself at the end of the page only while it is shown", async () => {
+    const [card, page] = await onPage("home", [HOME, ENERGY]);
     expect(page.style.paddingBottom).toContain("84px");
     card.remove();
     expect(page.style.cssText).toBe("");
+    const [, alone] = await onPage("home", [HOME]);
+    expect(alone.style.paddingBottom).toBe("");
+  });
+
+  it("gives other cards the look of the dashboard on the pages of the user", async () => {
+    const [card, page] = await onPage("energy", [HOME, ENERGY]);
+    const radius = (element: HTMLElement): string =>
+      element.style.getPropertyValue("--ha-card-border-radius");
+    expect(radius(page)).toBe("var(--fh-radius)");
+    card.remove();
+    expect(page.style.cssText).toBe("");
+    const [, home] = await onPage("home", [HOME, ENERGY]);
+    expect(radius(home)).toBe("");
   });
 });

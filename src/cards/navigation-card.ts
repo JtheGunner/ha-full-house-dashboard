@@ -1,7 +1,7 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { t } from "../core/i18n";
-import { navigate } from "../core/navigate";
-import { adaptFrame, keepSpaceBelow } from "../core/page";
+import { HOME_PATH, navigate } from "../core/navigate";
+import { adaptCards, adaptFrame, keepSpaceBelow } from "../core/page";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 
@@ -23,7 +23,10 @@ export interface NavigationCardConfig extends FullHouseCardConfig {
 const isVisible = ({ visible }: Page, hass: HomeAssistant): boolean =>
   Array.isArray(visible) ? visible.some(({ user }) => user === hass.user?.id) : visible !== false;
 
-/** The bar at the bottom to change between pages. With only one page there is nothing to show. */
+/**
+ * The bar at the bottom to change between pages. With only one page there is nothing to show; on the
+ * pages of the user the card also gives the other cards the look of the dashboard.
+ */
 export class NavigationCard extends FullHouseCard<NavigationCardConfig> {
   static override styles = [
     cardStyles,
@@ -87,18 +90,32 @@ export class NavigationCard extends FullHouseCard<NavigationCardConfig> {
   ];
 
   private restore: (() => void)[] = [];
+  private releaseSpace: (() => void) | undefined;
 
   override connectedCallback(): void {
     super.connectedCallback();
-    this.restore = [
-      adaptFrame(this),
-      keepSpaceBelow(this, "calc(84px + var(--safe-area-inset-bottom, 0px))"),
-    ];
+    this.restore = [adaptFrame(this)];
+    if (this.config?.current !== HOME_PATH) this.restore.push(adaptCards(this));
+    this.requestUpdate(); // for the space, when Home Assistant puts the page back
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     for (const undo of this.restore) undo();
+    this.releaseSpace?.();
+    this.releaseSpace = undefined;
+  }
+
+  protected override updated(): void {
+    if (!this.isConnected || this.pages().length < 2) return;
+    this.releaseSpace ??= keepSpaceBelow(this, "calc(84px + var(--safe-area-inset-bottom, 0px))");
+  }
+
+  /** What the bar shows; nothing when the user has only one page. */
+  private pages(): Page[] {
+    const { hass, config } = this;
+    if (!hass || !config) return [];
+    return config.pages.filter((page) => isVisible(page, hass));
   }
 
   override getGridOptions(): Record<string, unknown> {
@@ -112,7 +129,7 @@ export class NavigationCard extends FullHouseCard<NavigationCardConfig> {
   protected override render(): TemplateResult | typeof nothing {
     const { hass, config } = this;
     if (!hass || !config) return nothing;
-    const pages = config.pages.filter((page) => isVisible(page, hass));
+    const pages = this.pages();
     if (pages.length < 2) return nothing;
     return html`<nav aria-label=${t(hass, "pages")}>
       <div class="bar">
