@@ -187,6 +187,8 @@ export class FullHousePopup extends LitElement {
   private dashboard: FullHouseConfig = EMPTY_CONFIG;
   private readonly backButton = new BackButton(() => this.goBack());
   private path = "";
+  /** Whether the popup closes the dialog itself; any other close is only a request. */
+  private isClosing = false;
 
   constructor() {
     super();
@@ -213,6 +215,7 @@ export class FullHousePopup extends LitElement {
   }
 
   close(): void {
+    this.isClosing = true;
     this.renderRoot.querySelector("dialog")?.close();
   }
 
@@ -280,6 +283,13 @@ export class FullHousePopup extends LitElement {
 
   private onClose(event: Event): void {
     if (event.target !== event.currentTarget) return;
+    // The browser lets us prevent a close by Escape or the back gesture only once in a while.
+    if (!this.isClosing && (this.isEditing || this.stack.length > 1)) {
+      (event.currentTarget as HTMLDialogElement).showModal();
+      this.renderRoot.querySelector("h2")?.focus();
+      this.goBack();
+      return;
+    }
     this.stack = [];
     this.isEditing = false;
     this.remove();

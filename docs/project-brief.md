@@ -35,7 +35,7 @@ It is for the maintainer's own home first and is meant to be offered to others l
 | Languages | German and English, always both complete; English whenever neither can be determined | Texts, dates and numbers follow the same rule. State names such as "Partly cloudy" come from Home Assistant in the user's language |
 | Configuration | Only what differs from the automatic result is stored | New devices keep appearing on their own |
 | Popup controls | Own controls for every kind; only what the device supports is shown. A full bar on a cover means open. Unlocking asks first, a lock with a code is left to Home Assistant | One look, no repeated name, no accidental unlocking |
-| Back button | Goes one level up and then closes the popup, through an own history entry | Expected on a phone; Home Assistant's dialogs on top keep working |
+| Back button | Goes one level up and then closes the popup, through an own history entry. An entry whose popup is gone, after a page change or a reload, is skipped | Expected on a phone; Home Assistant's dialogs on top keep working |
 | Popup editing in the UI | A simple version in stage 2, the complete one in stage 3 | Important to the maintainer |
 | Special cards | Vacuum map with zones and remote controls: embed existing cards in the popup for now | Building them is a project of its own |
 
@@ -58,7 +58,7 @@ Home Assistant calls `generate(config, hass)` and shows the dashboard configurat
 - Show, hide and sort sections, by dragging or with the arrow keys
 - Add text, entities or any card, each with an optional heading
 - Scope: this device only, or all devices of its kind. A change for the kind also replaces the own content of the device it is made on; other devices with own content keep it, and the editor says how many there are
-- Leaving with unsaved changes asks first, also with "Cancel" and when the page behind changes
+- Leaving with unsaved changes asks first, whichever way: "Cancel", close, Escape, back button, a page change or a reload. Browsers allow a page to prevent Escape and Android's back gesture only once in a while, so the popup opens again when it was closed from outside
 - Card code that is not valid blocks saving. The preview of a card cannot be operated
 - Reset to the default. Title and icon from the configuration stay, because the editor does not show them
 

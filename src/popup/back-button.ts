@@ -6,6 +6,19 @@ const isMarked = (state: unknown): boolean =>
   typeof state === "object" && state !== null && MARK in state;
 
 let leaving: Promise<void> = Promise.resolve();
+let openPopups = 0;
+
+/**
+ * Leaves history entries whose popup is gone: after a card inside it has opened another page, or
+ * after a reload. Without this, going back would need one press that seems to do nothing.
+ */
+export function skipLeftoverEntries(): void {
+  const skip = (state: unknown): void => {
+    if (openPopups === 0 && isMarked(state)) window.history.back();
+  };
+  window.addEventListener("popstate", (event) => skip(event.state));
+  skip(window.history.state);
+}
 
 /**
  * Lets the back button of phone and browser act on the popup instead of the page. Home Assistant's
@@ -18,6 +31,7 @@ export class BackButton {
 
   async enter(): Promise<void> {
     this.isEntered = true;
+    openPopups += 1;
     await leaving;
     if (!this.isEntered) return;
     window.addEventListener("popstate", this.onPopState);
@@ -28,6 +42,7 @@ export class BackButton {
   leave(): Promise<void> {
     if (!this.isEntered) return leaving;
     this.isEntered = false;
+    openPopups -= 1;
     window.removeEventListener("popstate", this.onPopState);
     if (!isMarked(window.history.state)) return leaving;
     leaving = new Promise((resolve) => {

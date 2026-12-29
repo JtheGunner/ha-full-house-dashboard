@@ -6,6 +6,7 @@ import { FullHouseSlider } from "./components/slider";
 import { t } from "./core/i18n";
 import { installTokens } from "./core/tokens";
 import { EmbeddedCard } from "./popup/embedded-card";
+import { skipLeftoverEntries } from "./popup/back-button";
 import { CONTROL_ELEMENTS } from "./popup/controls";
 import { CardsEditor } from "./popup/editor/cards-editor";
 import { PopupEditor } from "./popup/editor/popup-editor";
@@ -45,6 +46,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
 /** Registers everything once, also when the file is loaded twice. */
 export function register(): void {
   installTokens();
+  skipLeftoverEntries();
   for (const [tag, constructor] of Object.entries(ELEMENTS)) {
     if (!customElements.get(tag)) customElements.define(tag, constructor);
   }

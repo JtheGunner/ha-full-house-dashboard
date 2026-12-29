@@ -211,6 +211,23 @@ describe("back button", () => {
   });
 });
 
+describe("history entry of a popup that is gone", () => {
+  const arrive = (state: unknown): boolean =>
+    window.dispatchEvent(new PopStateEvent("popstate", { state }));
+
+  it("is skipped, but not while a popup is open", async () => {
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
+    arrive(null);
+    expect(back).not.toHaveBeenCalled();
+    arrive({ fhPopup: true });
+    expect(back).toHaveBeenCalledOnce();
+    await open(home(), { entityId: "light.group" });
+    arrive({ fhPopup: true });
+    expect(back).toHaveBeenCalledOnce();
+    back.mockRestore();
+  });
+});
+
 describe("editing the popup", () => {
   const admin = (): HomeAssistant => ({ ...home(), user: { is_admin: true } });
   const edit = async (popup: FullHousePopup): Promise<PopupEditor> => {
@@ -263,6 +280,34 @@ describe("editing the popup", () => {
     expect(await cancel()).toBe(true);
     expect(findAll(popup, "fh-popup-editor")).toHaveLength(0);
     expect(await cancel()).toBe(false);
+  });
+
+  it("survives a close that the browser does not let us prevent", async () => {
+    const popup = await open(admin(), { entityId: "light.group" });
+    const editor = await edit(popup);
+    editor.isDirty = true;
+    const dialog = find<HTMLDialogElement>(popup, "dialog");
+    for (let press = 0; press < 3; press += 1) {
+      dialog.dispatchEvent(new Event("cancel", { cancelable: false }));
+      dialog.close();
+      await popup.updateComplete;
+      expect(popup.isConnected && dialog.open).toBe(true);
+      expect(editor.isDirty && editor.isAsking).toBe(true);
+    }
+    find(editor, ".discard").click();
+    await popup.updateComplete;
+    dialog.close();
+    expect(popup.isConnected).toBe(false);
+  });
+
+  it("goes only one level up with such a close", async () => {
+    const popup = await open(home(), { entityId: "light.group" });
+    await open(home(), { entityId: "light.one" });
+    find<HTMLDialogElement>(popup, "dialog").close();
+    await popup.updateComplete;
+    expect(find<HTMLDialogElement>(popup, "dialog").open).toBe(true);
+    expect(textOf(find(popup, "h2"))).toBe("Lamps");
+    expect(popup.shadowRoot!.activeElement).toBe(find(popup, "h2"));
   });
 
   it("asks before changes get lost", async () => {

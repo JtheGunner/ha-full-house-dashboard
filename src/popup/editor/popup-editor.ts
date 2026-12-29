@@ -203,10 +203,18 @@ export class PopupEditor extends LitElement {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.stopDragging();
+    window.removeEventListener("beforeunload", this.onUnload);
   }
+
+  /** Lets the browser ask before a reload or a closed tab drops the changes. */
+  private readonly onUnload = (event: Event): void => event.preventDefault();
 
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has("entity")) this.load();
+    if (changed.has("isDirty")) {
+      if (this.isDirty) window.addEventListener("beforeunload", this.onUnload);
+      else window.removeEventListener("beforeunload", this.onUnload);
+    }
     // A change made while saving would be lost when the editor closes.
     if (changed.has("isSaving")) this.inert = this.isSaving;
   }

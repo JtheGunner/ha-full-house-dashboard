@@ -183,6 +183,25 @@ describe("fh-popup-editor", () => {
     expect(closed).toHaveBeenCalledTimes(2);
   });
 
+  it("asks before the page is reloaded or closed, but only with changes", async () => {
+    const { element } = await editor();
+    const leave = (): boolean => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(leave()).toBe(false);
+    await press(element, labelled("Hide: History"));
+    expect(leave()).toBe(true);
+    await press(element, ".cancel");
+    await press(element, ".discard");
+    expect(leave()).toBe(false);
+    await press(element, labelled("Show: History"));
+    expect(leave()).toBe(true);
+    element.remove();
+    expect(leave()).toBe(false);
+  });
+
   it("takes no changes while it is saving", async () => {
     const { element, closed } = await editor();
     await press(element, labelled("Hide: History"));
