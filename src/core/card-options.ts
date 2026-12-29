@@ -3,7 +3,7 @@ import { t, type LocaleKey } from "./i18n";
 import type { HomeAssistant } from "./types";
 
 export type OptionKind =
-  "text" | "flag" | "entity" | "entities" | "color" | "areas" | "action" | "buttons";
+  "text" | "flag" | "entity" | "entities" | "devices" | "color" | "areas" | "action" | "buttons";
 
 /** A list whose items are all among these. */
 type ListRule = { listOf: readonly string[] };
@@ -27,6 +27,12 @@ const isColor = (value: unknown): boolean => {
 
 const isAction = (value: unknown): boolean => isRecord(value) && isText(value.action);
 
+/** An id, or an entry that may name itself. */
+const isDevice = (value: unknown): boolean =>
+  isEntityItem(value) &&
+  (!isRecord(value) ||
+    [value.name, value.icon].every((text) => text === undefined || isText(text)));
+
 const isButton = (value: unknown): boolean =>
   isRecord(value) &&
   isEntityId(value.entity) &&
@@ -38,26 +44,36 @@ const KINDS: Record<OptionKind, { isValid: (value: unknown) => boolean; reason: 
   flag: { isValid: (value) => typeof value === "boolean", reason: "config_flag" },
   entity: { isValid: isEntityId, reason: "config_entity" },
   entities: { isValid: (value) => isListOf(value, isEntityItem), reason: "config_entities" },
+  devices: { isValid: (value) => isListOf(value, isDevice), reason: "config_entities" },
   color: { isValid: isColor, reason: "config_color" },
   areas: { isValid: (value) => isListOf(value, isText), reason: "config_areas" },
   action: { isValid: isAction, reason: "config_action" },
   buttons: { isValid: (value) => isListOf(value, isButton), reason: "config_buttons" },
 };
 
+// setConfig runs before the card knows the user, so only the page tells the language.
+const fail = (option: string, reason: LocaleKey, detail = ""): never => {
+  const page = { language: document.documentElement.lang };
+  throw new Error(`Full House: ${option} ${t(page, reason)}${detail}`);
+};
+
+/** For what a card cannot do without; `checkOptions` passes over absent options. */
+export function requireOption(config: object, option: string): void {
+  const value = (config as Record<string, unknown>)[option];
+  if (value === undefined || value === null) fail(option, "config_required");
+}
+
 /** Throws "Full House: <option> <reason>" in the language of the page. */
 export function checkOptions(config: object, rules: Record<string, OptionKind | ListRule>): void {
-  // setConfig runs before the card knows the user, so only the page tells the language.
-  const page = { language: document.documentElement.lang };
   const values = config as Record<string, unknown>;
   for (const [option, rule] of Object.entries(rules)) {
     const value = values[option];
     if (value === undefined || value === null) continue;
     if (typeof rule === "string") {
       const { isValid, reason } = KINDS[rule];
-      if (!isValid(value)) throw new Error(`Full House: ${option} ${t(page, reason)}`);
+      if (!isValid(value)) fail(option, reason);
     } else if (!isListOf(value, (item) => (rule.listOf as readonly unknown[]).includes(item))) {
-      const allowed = rule.listOf.join(", ");
-      throw new Error(`Full House: ${option} ${t(page, "config_list_of")} ${allowed}`);
+      fail(option, "config_list_of", ` ${rule.listOf.join(", ")}`);
     }
   }
 }

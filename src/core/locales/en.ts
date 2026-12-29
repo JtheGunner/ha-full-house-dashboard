@@ -163,6 +163,7 @@ export const en = {
   no_form: "The form is not available here. Change the settings in the code of the dashboard.",
   not_applied: "The latest change does not count yet:",
   pages: "Pages",
+  config_required: "is required",
   config_view: "needs a title",
   config_view_content:
     "needs either cards or sections, and a type that fits; panels and strategies are not possible",

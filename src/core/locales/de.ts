@@ -167,6 +167,7 @@ export const de: Record<LocaleKey, string> = {
     "Das Formular ist hier nicht verfügbar. Ändere die Einstellungen im Code des Dashboards.",
   not_applied: "Die letzte Änderung gilt noch nicht:",
   pages: "Seiten",
+  config_required: "fehlt",
   config_view: "braucht einen Titel",
   config_view_content:
     "braucht entweder Karten (cards) oder Abschnitte (sections) und einen passenden Typ; Panels und Strategien gehen nicht",

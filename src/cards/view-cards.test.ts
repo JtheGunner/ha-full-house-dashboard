@@ -446,6 +446,119 @@ describe("fh-active-card", () => {
   });
 });
 
+describe("options of fh-active-card", () => {
+  const running = (): HomeAssistant =>
+    fixtureHass({ living: "Living room", bath: "Bathroom" }, [
+      { id: "media_player.tv", state: "playing", area: "living" },
+      { id: "fan.living", state: "on", area: "living" },
+      { id: "fan.bath", state: "on", area: "bath" },
+      { id: "light.living", area: "living" },
+      { id: "light.bath", area: "bath" },
+    ]);
+
+  const listed = async (extra: object): Promise<string[]> => {
+    const element = await mount<ActiveCard>("fh-active-card", {
+      hass: running(),
+      config: { type: "", ...extra },
+    });
+    return findAll<HTMLElement & { config: { entity: string } }>(element, "fh-entity-card").map(
+      (card) => card.config.entity,
+    );
+  };
+
+  it("lists only the chosen rooms", async () => {
+    expect(await listed({ areas: ["living"] })).toEqual(["media_player.tv", "fan.living"]);
+    expect(await listed({ areas: ["gone"] })).toEqual([]);
+    expect(await listed({ areas: [] })).toHaveLength(3);
+  });
+
+  it("never lists what is excluded, however it is written", async () => {
+    const exclude = ["media_player.tv", { entity: "fan.bath" }];
+    expect(await listed({ exclude })).toEqual(["fan.living"]);
+    expect(await listed({ exclude, areas: ["bath"] })).toEqual([]);
+  });
+
+  it("says that nothing is active when everything is excluded", async () => {
+    const element = await mount<ActiveCard>("fh-active-card", {
+      hass: running(),
+      config: { type: "", exclude: ["media_player.tv", "fan.living", "fan.bath"] },
+    });
+    expect(textOf(find(element, ".empty"))).toBe("Nothing is active right now");
+  });
+
+  it.each([
+    [{ areas: "living" }, /areas needs a list of area ids/],
+    [{ exclude: "fan.bath" }, /exclude needs a list of entities/],
+  ])("rejects %j", (config, message) => {
+    const element = document.createElement("fh-active-card") as ActiveCard;
+    expect(() => element.setConfig({ type: "", ...config } as never)).toThrow(message);
+  });
+});
+
+describe("fh-devices-card", () => {
+  const entities = [
+    "light.lamp",
+    { entity: "light.spot" },
+    { entity: "media_player.tv", name: "Cinema", icon: "mdi:filmstrip" },
+  ];
+  const devices = (extra: object = {}): Promise<DevicesCard> =>
+    mount<DevicesCard>("fh-devices-card", {
+      hass: home(),
+      config: { type: "", entities, ...extra },
+    });
+  const inner = async (element: Element): Promise<EntityCard[]> => {
+    const cards = findAll<EntityCard>(element, "fh-entity-card");
+    await Promise.all(cards.map((card) => card.updateComplete));
+    return cards;
+  };
+  const names = async (element: Element): Promise<string[]> =>
+    (await inner(element)).map((card) => textOf(find(card, ".name")));
+
+  it("takes ids and entries with a name and an icon of their own", async () => {
+    const element = await devices();
+    expect(await names(element)).toEqual(["Light.lamp", "Light.spot", "Cinema"]);
+    const cards = await inner(element);
+    expect(find<HTMLElement & { icon?: string }>(cards[2]!, ".icon ha-icon").icon).toBe(
+      "mdi:filmstrip",
+    );
+  });
+
+  it("can show full names, except where an entry has its own", async () => {
+    const hass = withState(home(), "light.lamp", "on", { friendly_name: "Living room lamp" });
+    const element = await devices();
+    element.hass = hass;
+    await element.updateComplete;
+    expect((await names(element))[0]).toBe("Lamp");
+    element.setConfig({ type: "", entities, full_name: true });
+    await element.updateComplete;
+    expect(await names(element)).toEqual(["Living room lamp", "light.spot", "Cinema"]);
+  });
+
+  it("draws again when the entity of an entry changes", async () => {
+    const element = await devices();
+    element.hass = withState(element.hass!, "media_player.tv", "playing");
+    await element.updateComplete;
+    const cards = await inner(element);
+    expect(find(cards[2]!, ".surface").classList.contains("on")).toBe(true);
+  });
+
+  it("may be empty", async () => {
+    expect(findAll(await devices({ entities: [] }), "fh-entity-card")).toHaveLength(0);
+  });
+
+  it.each([
+    [{}, /Full House: entities is required/],
+    [{ entities: "light.lamp" }, /entities needs a list of entities/],
+    [{ entities: [{ name: "Lamp" }] }, /entities needs a list of entities/],
+    [{ entities: [{ entity: "light.lamp", name: 5 }] }, /entities needs a list of entities/],
+    [{ entities: [{ entity: "light.lamp", icon: 5 }] }, /entities needs a list of entities/],
+    [{ entities: [], full_name: "yes" }, /full_name must be true or false/],
+  ])("rejects %j", (config, message) => {
+    const element = document.createElement("fh-devices-card") as DevicesCard;
+    expect(() => element.setConfig({ type: "", ...config } as never)).toThrow(message);
+  });
+});
+
 describe("fh-active-card with thermostats", () => {
   it("never carries a chosen temperature over to the next thermostat in the list", async () => {
     const heating = (id: string, temperature: number): FixtureEntity => ({

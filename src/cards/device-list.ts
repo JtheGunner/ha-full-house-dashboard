@@ -1,6 +1,6 @@
 import { css, html, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
-import type { FullHouseConfig } from "../core/config";
+import { entityIdOf, type FullHouseConfig } from "../core/config";
 import type { HomeAssistant } from "../core/types";
 
 /** Several devices as tiles side by side. */
@@ -12,21 +12,23 @@ export const deviceListStyles = css`
   }
 `;
 
+/** A device in a list, as its id or with a name and an icon for its card. */
+export type DeviceItem = string | { entity: string; name?: string; icon?: string };
+
 export function deviceList(
   hass: HomeAssistant,
   dashboard: FullHouseConfig | undefined,
-  entities: string[],
+  items: DeviceItem[],
   fullName = false,
 ): TemplateResult {
   return html`<div class="devices">
-    ${repeat(
-      entities,
-      (entity) => entity,
-      (entity) =>
-        html`<fh-entity-card
-          .hass=${hass}
-          .config=${{ type: "", entity, full_name: fullName, dashboard }}
-        ></fh-entity-card>`,
-    )}
+    ${repeat(items, entityIdOf, (item) => {
+      const own: Exclude<DeviceItem, string> = typeof item === "string" ? { entity: item } : item;
+      const { entity, name, icon } = own;
+      return html`<fh-entity-card
+        .hass=${hass}
+        .config=${{ type: "", entity, name, icon, full_name: fullName, dashboard }}
+      ></fh-entity-card>`;
+    })}
   </div>`;
 }
