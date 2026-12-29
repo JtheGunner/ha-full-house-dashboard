@@ -8,6 +8,8 @@ import { HouseholdCard } from "./cards/household-card";
 import { NavigationCard } from "./cards/navigation-card";
 import { RoomCard } from "./cards/room-card";
 import { SecurityCard } from "./cards/security-card";
+import { TodayCard } from "./cards/today-card";
+import { TodayPageCard } from "./cards/today-page-card";
 import { TopicCard } from "./cards/topic-card";
 import { FullHouseDial } from "./components/dial";
 import { FullHouseSlider } from "./components/slider";
@@ -57,6 +59,8 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-navigation-card": NavigationCard,
   "fh-active-card": ActiveCard,
   "fh-appliance-card": ApplianceCard,
+  "fh-today-card": TodayCard,
+  "fh-today-page-card": TodayPageCard,
   "fh-topic-card": TopicCard,
   "fh-household-card": HouseholdCard,
   "fh-security-card": SecurityCard,

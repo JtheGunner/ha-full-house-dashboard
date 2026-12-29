@@ -6,6 +6,7 @@ import {
   daysAfter,
   eventWords,
   homeTime,
+  nextDays,
   nextEventOf,
   nextThree,
   onlyCounts,
@@ -273,6 +274,23 @@ describe("upcoming", () => {
     expect(eventWords(auckland, trip, noon).when).toBe("All day");
     expect(upcomingTitles([trip, birthday], noon, auckland)).toEqual(["Trip"]);
     expect(eventWords(home("America/Los_Angeles"), trip, noon).when).toBe("Tomorrow");
+  });
+});
+
+describe("nextDays", () => {
+  it("has the next seven days that have an event, at most ten each", () => {
+    const many = Array.from({ length: 12 }, (_, index) =>
+      allDay(`Trip ${"x".repeat(index)}y`, "2027-01-04"),
+    );
+    const outside = allDay("Fair", "2027-01-05");
+    const days = nextDays(hass, [outside, ...many, dentist, film, birthday], NOW);
+    expect(days.map(({ day, events, more }) => [day, events.length, more])).toEqual([
+      ["2026-12-29", 2, 0],
+      ["2026-12-30", 1, 0],
+      ["2027-01-04", 10, 2],
+    ]);
+    expect(titles(days[0]!.events)).toEqual(["Mia's birthday", "Film night"]);
+    expect(nextDays(hass, [outside], NOW)).toEqual([]);
   });
 });
 

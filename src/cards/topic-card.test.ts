@@ -192,9 +192,13 @@ describe("fh-topic-card", () => {
     const cards = await Promise.all([
       tile(hass, "household", dashboard),
       tile(hass, "security", dashboard),
-      ...["fh-header-card", "fh-household-card", "fh-security-card"].map((tag) =>
-        mount<TopicCard>(tag, { hass, config: { type: "", dashboard } }),
-      ),
+      ...[
+        "fh-header-card",
+        "fh-today-card",
+        "fh-today-page-card",
+        "fh-household-card",
+        "fh-security-card",
+      ].map((tag) => mount<TopicCard>(tag, { hass, config: { type: "", dashboard } })),
     ]);
     // The copies are made before, because Home Assistant hands them out ready-made.
     const states = many(60, (index) => withState(hass, "sensor.repository_1_value_1", `${index}`));

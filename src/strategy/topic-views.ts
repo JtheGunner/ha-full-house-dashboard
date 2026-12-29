@@ -18,7 +18,7 @@ export interface TopicSections {
 export function topicSections(
   hass: HomeAssistant,
   config: FullHouseConfig,
-  { layout: { tiles } }: Discovery,
+  { layout: { today, tiles } }: Discovery,
 ): TopicSections {
   const cards = tiles.map(({ topic }) => ({
     type: "custom:fh-topic-card",
@@ -26,7 +26,7 @@ export function topicSections(
     topic,
   }));
   return {
-    today: [],
+    today: today ? [{ type: "custom:fh-today-card", dashboard: config }] : [],
     topics: cards.length > 0 ? [heading(config, t(hass, "topics")), ...cards] : [],
   };
 }
@@ -34,8 +34,29 @@ export function topicSections(
 export const topicViews = (
   hass: HomeAssistant,
   config: FullHouseConfig,
-  { layout: { tiles } }: Discovery,
-): GeneratedView[] => tiles.map((tile) => topicView(hass, config, tile));
+  { layout: { today, tiles } }: Discovery,
+): GeneratedView[] => [
+  ...(today ? [todayView(hass, config)] : []),
+  ...tiles.map((tile) => topicView(hass, config, tile)),
+];
+
+function todayView(hass: HomeAssistant, config: FullHouseConfig): GeneratedView {
+  const title = t(hass, "today");
+  return subview({
+    config,
+    title,
+    path: TOPIC_PATHS.today,
+    icon: "mdi:calendar-outline",
+    header: { title },
+    sections: [
+      {
+        type: "grid",
+        column_span: 3,
+        cards: [{ type: "custom:fh-today-page-card", dashboard: config }],
+      },
+    ],
+  });
+}
 
 function topicView(hass: HomeAssistant, config: FullHouseConfig, tile: Tile): GeneratedView {
   const { name, icon } = TOPIC_LOOKS[tile.topic];

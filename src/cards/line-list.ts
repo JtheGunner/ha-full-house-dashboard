@@ -58,6 +58,15 @@ export const lineListStyles = css`
   .line.warning :is(.icon, .label) {
     color: var(--fh-warning-text);
   }
+  /* In place of the lines, as high as one of them. */
+  .empty {
+    display: grid;
+    align-items: center;
+    min-height: 64px;
+    padding: 10px 16px;
+    font-size: 14px;
+    color: var(--fh-text-soft);
+  }
   .level {
     width: 56px;
     height: 6px;

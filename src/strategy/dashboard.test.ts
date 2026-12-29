@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { HOMES } from "../../test/homes";
 import { withDevice } from "../../test/homes/changes";
-import { contact, light, machine, unregistered, vacuum } from "../../test/homes/parts";
+import {
+  calendar,
+  contact,
+  EDITABLE,
+  light,
+  list,
+  machine,
+  unregistered,
+  vacuum,
+} from "../../test/homes/parts";
 import "../../test/mount";
 import type { FullHouseConfig, ViewConfig } from "../core/config";
 import { buildHome } from "../core/home-model";
@@ -215,6 +224,26 @@ describe("topics", () => {
     ]);
   });
 
+  it("begin with today, between the header and the rooms, with a page of its own", () => {
+    const views = viewsOf([...DOORS, calendar("family"), list("home", EDITABLE)]);
+    expect(outline(views[0]!).slice(0, 3)).toEqual([
+      "custom:fh-header-card",
+      "custom:fh-today-card",
+      "Rooms",
+    ]);
+    expect(topicPages(views)).toEqual(["topic-today", "topic-security"]);
+    const page = views.find(({ path }) => path === "topic-today")!;
+    expect(page).toMatchObject({ title: "Today", subview: true, icon: "mdi:calendar-outline" });
+    expect(sections(page)).toEqual(["fh-today-page-card"]);
+  });
+
+  it("have no today without a calendar or a list of one's own", () => {
+    const shopping = list("shopping_list", EDITABLE, { platform: "shopping_list" });
+    const views = viewsOf([...DOORS, shopping]);
+    expect(outline(views[0]!)[1]).toBe("Rooms");
+    expect(topicPages(views)).toEqual(["topic-security"]);
+  });
+
   it("change nothing where there are none", () => {
     const views = automatic(CONFIG, HOMES.smallFlat!()).views;
     expect(headings(views[0])).toEqual(["Rooms"]);
@@ -280,8 +309,8 @@ describe("topics", () => {
   });
 
   it("use only cards that exist", () => {
-    const types = viewsOf([...MACHINES, ...DOORS, ...vacuum("robot")]).flatMap((view) =>
-      view.sections.flatMap(({ cards }) => cards.map(({ type }) => type)),
+    const types = viewsOf([...MACHINES, ...DOORS, ...vacuum("robot"), calendar("family")]).flatMap(
+      (view) => view.sections.flatMap(({ cards }) => cards.map(({ type }) => type)),
     );
     for (const type of new Set(types))
       expect(customElements.get(type.replace("custom:", "")), type).toBeDefined();

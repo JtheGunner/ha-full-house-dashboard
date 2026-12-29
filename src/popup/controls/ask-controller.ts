@@ -3,7 +3,20 @@ import type { TemplateResult } from "lit";
 
 const ASK_MS = 5000;
 
+/** Text for screen readers only; it takes no place in the layout. */
+export const saidStyles = css`
+  .said {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+`;
+
 export const askStyles = css`
+  ${saidStyles}
   /* Both labels lie on each other, so that the button has the same size with either. */
   .asks {
     display: grid;
@@ -21,15 +34,6 @@ export const askStyles = css`
   .ask {
     color: var(--fh-on-warning);
     background: var(--fh-warning);
-  }
-  /* Only for screen readers; it takes no place in the layout. */
-  .said {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 `;
 

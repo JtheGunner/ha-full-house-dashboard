@@ -1,4 +1,4 @@
-import { css, html, nothing, type TemplateResult } from "lit";
+import { html, nothing, type TemplateResult } from "lit";
 import { warningStyle } from "../core/accent";
 import type { Rated } from "../core/discovery/rating";
 import { EveryMinute } from "../core/every-minute";
@@ -24,21 +24,7 @@ const settled = (line: Line, text: string): Line => ({
 
 /** What needs the user in the household, what cannot be reached, and what is good. */
 export class HouseholdCard extends FullHouseCard<TopicPageConfig> {
-  static override styles = [
-    cardStyles,
-    headingStyles,
-    lineListStyles,
-    css`
-      .empty {
-        display: grid;
-        align-items: center;
-        min-height: 64px;
-        padding: 10px 16px;
-        font-size: 14px;
-        color: var(--fh-text-soft);
-      }
-    `,
-  ];
+  static override styles = [cardStyles, headingStyles, lineListStyles];
 
   private needs = new SteadyLines();
   private silent = new SteadyLines();

@@ -15,6 +15,9 @@ export interface CalendarEvent {
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
+/** What the page shows: so many days, and at most so many events on each. */
+const PAGE_DAYS = 7;
+const MAX_PER_DAY = 10;
 /** From so many events on, a calendar can be told to only count. */
 const MIN_COUNTED = 3;
 const HOLIDAYS = "holiday";
@@ -39,10 +42,11 @@ export function toEvent(calendar: string, raw: unknown): CalendarEvent | undefin
   return { calendar, title, start, end, isAllDay };
 }
 
-const isDay = (text: string): boolean =>
+export const isDay = (text: string): boolean =>
   DATE.test(text) && !Number.isNaN(Date.parse(text)) && daysAfter(text, 0) === text;
 
-const isTime = (text: string): boolean => DATE_TIME.test(text) && !Number.isNaN(Date.parse(text));
+export const isTime = (text: string): boolean =>
+  DATE_TIME.test(text) && !Number.isNaN(Date.parse(text));
 
 /** The next event as the attributes of a calendar tell it, whose times are those of the home. */
 export function nextEventOf(hass: HomeAssistant, calendar: string): CalendarEvent | undefined {
@@ -106,7 +110,8 @@ export function nextThree(
 const isHoliday = (hass: HomeAssistant, { calendar }: CalendarEvent): boolean =>
   hass.entities[calendar]?.platform === HOLIDAYS;
 
-const compare = <T extends string | number>(a: T, b: T): number => (a < b ? -1 : a > b ? 1 : 0);
+export const compare = <T extends string | number>(a: T, b: T): number =>
+  a < b ? -1 : a > b ? 1 : 0;
 
 function groupsOf(
   events: CalendarEvent[],
@@ -138,6 +143,25 @@ function withoutRepeats(hass: HomeAssistant, events: CalendarEvent[]): CalendarE
       return kept;
     },
   );
+}
+
+export interface EventDay {
+  day: string;
+  events: CalendarEvent[];
+  /** How many more there are on this day. */
+  more: number;
+}
+
+/** The days of the next week that have an event, for the page. */
+export function nextDays(hass: HomeAssistant, events: CalendarEvent[], now: Date): EventDay[] {
+  const end = daysAfter(dayOf(hass, now), PAGE_DAYS);
+  return groupsOf(upcoming(hass, events, now), (event) => dayOfEvent(hass, event, now))
+    .map((ofDay) => ({
+      day: dayOfEvent(hass, ofDay[0]!, now),
+      events: ofDay.slice(0, MAX_PER_DAY),
+      more: Math.max(0, ofDay.length - MAX_PER_DAY),
+    }))
+    .filter(({ day }) => day < end);
 }
 
 /** One per time zone: creating them is slow, and every event of a month needs its day. */
@@ -189,18 +213,29 @@ export function eventWords(
   event: CalendarEvent,
   now: Date,
 ): { when: string; detail: string } {
-  const today = dayOf(hass, now);
   const day = dayOfEvent(hass, event, now);
   const calendar = friendlyName(hass.states[event.calendar], event.calendar);
-  const isToday = day === today;
-  const dayWord = day === daysAfter(today, 1) ? t(hass, "tomorrow") : weekdayOf(hass, day, today);
-  if (event.isAllDay) return { when: isToday ? t(hass, "all_day") : dayWord, detail: calendar };
+  const time = timeOfEvent(hass, event, now);
   const start = new Date(event.start);
-  if (isToday) {
-    if (start <= now) return { when: t(hass, "now"), detail: calendar };
-    return { when: formatTime(hass, start), detail: timeUntil(hass, start, now) };
+  if (day === dayOf(hass, now)) {
+    const isLater = !event.isAllDay && start > now;
+    return { when: time, detail: isLater ? timeUntil(hass, start, now) : calendar };
   }
-  return { when: dayWord, detail: formatTime(hass, start) };
+  return { when: dayWords(hass, day, now), detail: event.isAllDay ? calendar : time };
+}
+
+/** When an event is, where its day is already said. */
+export function timeOfEvent(hass: HomeAssistant, event: CalendarEvent, now: Date): string {
+  if (event.isAllDay) return t(hass, "all_day");
+  const start = new Date(event.start);
+  return start <= now ? t(hass, "now") : formatTime(hass, start);
+}
+
+/** "Today", "Tomorrow" or the weekday; with the date where that would be mistaken. */
+export function dayWords(hass: HomeAssistant, day: string, now: Date): string {
+  const today = dayOf(hass, now);
+  if (day === today) return t(hass, "today");
+  return day === daysAfter(today, 1) ? t(hass, "tomorrow") : weekdayOf(hass, day, today);
 }
 
 /** "in 42 min" or "in 2 h", which is enough beside the exact time. */
@@ -210,10 +245,10 @@ function timeUntil(hass: HomeAssistant, start: Date, now: Date): string {
   return `${t(hass, "in_time")} ${left}`;
 }
 
-/** The weekday, from the seventh day on with the date, as it would be taken for the next one. */
+/** The weekday; in the past and from the seventh day on with the date, as it means the next one. */
 function weekdayOf(hass: HomeAssistant, day: string, today: string): string {
   const parts: Intl.DateTimeFormatOptions =
-    day < daysAfter(today, 7)
+    day >= today && day < daysAfter(today, 7)
       ? { weekday: "long" }
       : { weekday: "short", day: "numeric", month: "short" };
   // The day is one of the calendar, so its name must not depend on any time zone.
