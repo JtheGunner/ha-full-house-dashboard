@@ -21,6 +21,19 @@ class DemoPlayer(DemoEntity, MediaPlayerEntity):
         self._attr_is_volume_muted = False
         self._attr_device_class = MediaPlayerDeviceClass.TV if "tv" in self.key else MediaPlayerDeviceClass.SPEAKER
 
+        if sources := self.demo.get("sources"):
+            self._attr_supported_features = self._attr_supported_features | F.SELECT_SOURCE
+            self._attr_source_list = sources
+            self._attr_source = sources[0]
+
+    async def async_select_source(self, source):
+        self._attr_source = source
+        self.async_write_ha_state()
+
+    async def async_mute_volume(self, mute):
+        self._attr_is_volume_muted = mute
+        self.async_write_ha_state()
+
     def _set(self, state):
         self._attr_state = state
         self.async_write_ha_state()

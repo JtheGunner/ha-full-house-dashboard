@@ -1,6 +1,8 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { stepTemperature } from "../core/features";
 import { t } from "../core/i18n";
 import { friendlyName, nameInRoom } from "../core/names";
+import { PendingValues } from "../core/pending";
 import {
   brightnessPercent,
   canDim,
@@ -20,19 +22,12 @@ export interface EntityCardConfig extends FullHouseCardConfig {
   name?: string;
   /** Show the full name, for lists that mix rooms. */
   full_name?: boolean;
-  /** Without the slider or buttons below the name. */
-  compact?: boolean;
 }
-
-/** How long a chosen temperature is shown while the thermostat has not confirmed it. */
-const CONFIRM_MS = 5000;
 
 const TOGGLED = ["light", "switch", "fan", "input_boolean"];
 
 /** One device: state at a glance, the usual control directly on the card, a tap for the popup. */
 export class EntityCard extends FullHouseCard<EntityCardConfig> {
-  static override properties = { chosenTarget: { state: true } };
-
   static override styles = [
     cardStyles,
     css`
@@ -79,31 +74,21 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
     `,
   ];
 
-  /** The temperature chosen last, until the thermostat reports it: quick taps add up. */
-  declare chosenTarget: number | undefined;
-  private confirmTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly pending = new PendingValues(this);
 
   override setConfig(config: EntityCardConfig): void {
     if (typeof config.entity !== "string") throw new Error("Full House: an entity is required");
     super.setConfig(config);
-    this.forgetTarget();
   }
 
   protected override watched(): string[] {
     return this.config ? [this.config.entity] : [];
   }
 
-  override disconnectedCallback(): void {
-    super.disconnectedCallback();
-    this.forgetTarget();
-  }
-
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     const previous = changed.get("config") as EntityCardConfig | undefined;
-    if (previous && previous.entity !== this.config?.entity) this.forgetTarget();
-    const reported = this.hass?.states[this.config?.entity ?? ""]?.attributes.temperature;
-    if (this.chosenTarget !== undefined && reported === this.chosenTarget) this.forgetTarget();
+    if (previous && previous.entity !== this.config?.entity) this.pending.forget();
   }
 
   protected override render(): TemplateResult | typeof nothing {
@@ -138,7 +123,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
           <span class="label">${stateText(hass, state)}</span>
         </button>
       </div>
-      ${config.compact || missing || !state ? nothing : this.control(hass, state, name)}
+      ${missing || !state ? nothing : this.control(hass, state, name)}
     </div>`;
   }
 
@@ -190,38 +175,23 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
   ): TemplateResult | typeof nothing {
     const reported = state.attributes.temperature;
     if (typeof reported !== "number" || state.state === "off") return nothing;
-    const rawStep = Number(state.attributes.target_temp_step);
-    const step = rawStep > 0 ? rawStep : 0.5;
-    const min = Number(state.attributes.min_temp ?? -Infinity);
-    const max = Number(state.attributes.max_temp ?? Infinity);
-    const change = (by: number) => () => {
-      const from = this.chosenTarget ?? reported;
-      const temperature = Math.min(max, Math.max(min, Number((from + by).toFixed(2))));
-      this.chooseTarget(temperature);
+    const change = (direction: 1 | -1) => () => {
+      const from = this.pending.value("temperature", reported);
+      const temperature = stepTemperature(state, from, direction);
+      this.pending.choose("temperature", temperature);
       this.call("climate", "set_temperature", { temperature });
     };
     return html`<div class="buttons">
-      <button aria-label=${t(hass, "decrease")} @click=${change(-step)}>
+      <button aria-label=${t(hass, "decrease")} @click=${change(-1)}>
         <ha-icon icon="mdi:minus"></ha-icon>
       </button>
       <button @click=${() => this.popup({ entityId: state.entity_id })}>
-        ${formatDegrees(hass, this.chosenTarget ?? reported)}
+        ${formatDegrees(hass, this.pending.value("temperature", reported))}
       </button>
-      <button aria-label=${t(hass, "increase")} @click=${change(step)}>
+      <button aria-label=${t(hass, "increase")} @click=${change(1)}>
         <ha-icon icon="mdi:plus"></ha-icon>
       </button>
     </div>`;
-  }
-
-  private chooseTarget(temperature: number): void {
-    clearTimeout(this.confirmTimer);
-    this.chosenTarget = temperature;
-    this.confirmTimer = setTimeout(() => this.forgetTarget(), CONFIRM_MS);
-  }
-
-  private forgetTarget(): void {
-    clearTimeout(this.confirmTimer);
-    this.chosenTarget = undefined;
   }
 
   private call(domain: string, service: string, data: Record<string, unknown> = {}): void {

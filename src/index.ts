@@ -6,7 +6,7 @@ import { FullHouseSlider } from "./components/slider";
 import { t } from "./core/i18n";
 import { installTokens } from "./core/tokens";
 import { EmbeddedCard } from "./popup/embedded-card";
-import { LightControls } from "./popup/light-controls";
+import { CONTROL_ELEMENTS } from "./popup/controls";
 import { FullHousePopup } from "./popup/popup";
 import { FullHouseStrategy } from "./strategy/dashboard";
 
@@ -26,7 +26,7 @@ declare global {
 
 const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-slider": FullHouseSlider,
-  "fh-light-controls": LightControls,
+  ...CONTROL_ELEMENTS,
   "fh-embedded-card": EmbeddedCard,
   "fh-popup": FullHousePopup,
   "fh-entity-card": EntityCard,

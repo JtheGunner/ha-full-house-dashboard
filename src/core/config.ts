@@ -4,10 +4,16 @@ import type { HomeAssistant, LovelaceCardConfig } from "./types";
 export const BUILT_IN_SECTIONS = ["controls", "members", "history", "device"] as const;
 export type BuiltInSection = (typeof BUILT_IN_SECTIONS)[number];
 
+/** An entity of a list; Home Assistant's own cards accept both spellings, too. */
+export type EntityItem = string | { entity: string };
+
+export const entityIdOf = (item: EntityItem): string =>
+  typeof item === "string" ? item : item.entity;
+
 /** Content the user adds to a popup. It is shown inside the shared popup frame. */
 export type CustomSection =
   | { type: "cards"; title?: string; cards: LovelaceCardConfig[] }
-  | { type: "entities"; title?: string; entities: string[] }
+  | { type: "entities"; title?: string; entities: EntityItem[] }
   | { type: "text"; title?: string; text: string };
 
 export type PopupSection = BuiltInSection | CustomSection;
@@ -76,6 +82,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+const isEntityItem = (item: unknown): boolean =>
+  typeof (isRecord(item) ? item.entity : item) === "string";
+
 function checkSection(section: unknown, path: string, fail: Fail): void {
   if (typeof section === "string") {
     if (!(BUILT_IN_SECTIONS as readonly string[]).includes(section))
@@ -88,7 +97,8 @@ function checkSection(section: unknown, path: string, fail: Fail): void {
       if (!Array.isArray(section.cards)) fail(path, "config_cards");
       return;
     case "entities":
-      if (!Array.isArray(section.entities)) fail(path, "config_entities");
+      if (!Array.isArray(section.entities) || !section.entities.every(isEntityItem))
+        fail(path, "config_entities");
       return;
     case "text":
       if (typeof section.text !== "string") fail(path, "config_text");

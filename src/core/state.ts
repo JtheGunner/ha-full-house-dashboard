@@ -52,16 +52,31 @@ const CLASS_LOOK: Record<string, { icon: string; color: ColorName }> = {
   occupancy: { icon: "mdi:motion-sensor", color: "green" },
   presence: { icon: "mdi:motion-sensor", color: "green" },
   motion: { icon: "mdi:motion-sensor", color: "green" },
+  blind: { icon: "mdi:blinds", color: "blue" },
+  shutter: { icon: "mdi:window-shutter", color: "blue" },
   tv: { icon: "mdi:television", color: "blue" },
   temperature: { icon: "mdi:thermometer", color: "red" },
   humidity: { icon: "mdi:water-percent", color: "blue" },
   battery: { icon: "mdi:battery-alert-variant-outline", color: "red" },
 };
 
+/** What only the state tells: an air conditioner cools, and a lock is open. */
+function lookOfState(
+  state: HassEntityState | undefined,
+): Partial<{ icon: string; color: ColorName }> {
+  const domain = domainOf(state?.entity_id ?? "");
+  if (domain === "lock" && state?.state === "unlocked") return { icon: "mdi:lock-open-variant" };
+  const modes = state?.attributes.hvac_modes;
+  if (domain !== "climate" || !Array.isArray(modes) || !modes.includes("cool")) return {};
+  const isCooling = state?.attributes.hvac_action === "cooling" || state?.state === "cool";
+  return { icon: "mdi:air-conditioner", ...(isCooling && { color: "blue" as const }) };
+}
+
 export function lookOf(state: HassEntityState | undefined): { icon: string; color: ColorName } {
   const cls = state?.attributes.device_class;
-  const look = (typeof cls === "string" ? CLASS_LOOK[cls] : undefined) ??
+  const byKind = (typeof cls === "string" ? CLASS_LOOK[cls] : undefined) ??
     DOMAIN_LOOK[domainOf(state?.entity_id ?? "")] ?? { icon: "mdi:eye-outline", color: "blue" };
+  const look = { ...byKind, ...lookOfState(state) };
   const icon = state?.attributes.icon;
   return typeof icon === "string" ? { ...look, icon } : look;
 }

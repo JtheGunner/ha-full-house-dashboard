@@ -2,7 +2,7 @@
 several raw readings per presence sensor, light groups, plants and an area for online services."""
 
 DOMAIN = "full_house_demo"
-PLATFORMS = ["binary_sensor", "climate", "cover", "light", "media_player", "sensor", "switch", "vacuum", "weather"]
+PLATFORMS = ["binary_sensor", "climate", "cover", "fan", "light", "lock", "media_player", "sensor", "switch", "vacuum", "weather"]
 
 AREAS = {
     "Wohnzimmer": "mdi:sofa",
@@ -31,9 +31,10 @@ ENTITIES = [
     ("climate", "living_heating", "Heizung Wohnzimmer", "Wohnzimmer", "living_trv", {"current": 21.4, "target": 22, "mode": "heat"}),
     ("binary_sensor", "living_heating_window", "Heizung Wohnzimmer Fenster", "Wohnzimmer", "living_trv", {"class": "window"}),
     ("switch", "living_heating_child_lock", "Heizung Wohnzimmer Kindersicherung", "Wohnzimmer", "living_trv", {}),
+    ("climate", "living_ac", "Klimaanlage Wohnzimmer", "Wohnzimmer", "living_ac", {"current": 21.4, "target": 24, "mode": "off", "air_conditioner": True}),
     ("cover", "living_curtain", "Vorhang Wohnzimmer", "Wohnzimmer", "living_curtain", {"position": 70}),
     ("media_player", "living_tv", "Fernseher Wohnzimmer", "Wohnzimmer", "living_tv", {"state": "playing", "title": "Naturdoku: Die Alpen"}),
-    ("media_player", "living_speaker", "Lautsprecher Wohnzimmer", "Wohnzimmer", "living_speaker", {"state": "idle"}),
+    ("media_player", "living_speaker", "Lautsprecher Wohnzimmer", "Wohnzimmer", "living_speaker", {"state": "idle", "sources": ["Radio", "Bluetooth", "Line-in"]}),
     ("vacuum", "robot", "Staubsauger", "Wohnzimmer", "robot", {}),
     *[("switch", f"robot_setting_{n}", f"Staubsauger Einstellung {n}", "Wohnzimmer", "robot", {}) for n in range(1, 21)],
     ("sensor", "robot_battery", "Staubsauger Batterie", "Wohnzimmer", "robot", {"class": "battery", "value": 100, "diagnostic": True}),
@@ -51,16 +52,19 @@ ENTITIES = [
     ("light", "kitchen_counter", "Arbeitsfläche Küche", "Küche", "kitchen_counter", {"modes": "color_temp"}),
     ("climate", "kitchen_heating", "Heizung Küche", "Küche", "kitchen_trv", {"current": 20.2, "target": 20, "mode": "heat", "idle": True}),
     ("binary_sensor", "kitchen_window", "Fenster Küche", "Küche", "kitchen_window", {"class": "window"}),
+    ("cover", "kitchen_blind", "Storen Küche", "Küche", "kitchen_blind", {"position": 0, "tilt": 40}),
     ("switch", "coffee", "Kaffeemaschine Küche", "Küche", "coffee", {}),
     ("light", "bedroom_ceiling", "Deckenlicht Schlafzimmer", "Schlafzimmer", "bedroom_ceiling", {"modes": "color_temp"}),
     ("climate", "bedroom_heating", "Heizung Schlafzimmer", "Schlafzimmer", "bedroom_trv", {"current": 18.7, "target": 18, "mode": "off"}),
     ("media_player", "bedroom_tv", "Fernseher Schlafzimmer", "Schlafzimmer", "bedroom_tv", {"state": "off"}),
     ("binary_sensor", "bedroom_window", "Fenster Schlafzimmer", "Schlafzimmer", "bedroom_window", {"class": "window"}),
+    ("fan", "bedroom_fan", "Ventilator Schlafzimmer", "Schlafzimmer", "bedroom_fan", {}),
     ("light", "bath_ceiling", "Deckenlicht Badezimmer", "Badezimmer", "bath_ceiling", {"modes": "onoff"}),
     ("climate", "bath_heating", "Heizung Badezimmer", "Badezimmer", "bath_trv", {"current": 22.8, "target": 23, "mode": "heat"}),
     ("binary_sensor", "bath_leak", "Wassermelder Badezimmer", "Badezimmer", "bath_leak", {"class": "moisture"}),
     ("light", "entrance_ceiling", "Licht Eingang", "Eingang", "entrance_ceiling", {"modes": "onoff"}),
     ("binary_sensor", "front_door", "Wohnungstüre Eingang", "Eingang", "front_door", {"class": "door"}),
+    ("lock", "front_lock", "Türschloss Eingang", "Eingang", "front_lock", {}),
     ("binary_sensor", "entrance_motion", "Bewegung Eingang", "Eingang", "entrance_motion", {"class": "motion"}),
     ("media_player", "radio_service", "Internetradio", "Online-Dienste", "radio_service", {"state": "idle"}),
     ("sensor", "followers", "Follower", "Online-Dienste", "social", {"value": 128}),

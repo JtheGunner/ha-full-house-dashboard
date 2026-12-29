@@ -1,24 +1,14 @@
 import { css, html, nothing, LitElement, type PropertyValues, type TemplateResult } from "lit";
 import { keyed } from "lit/directives/keyed.js";
 import { homeOf, EMPTY_CONFIG } from "../cards/base-card";
-import { resolvePopup, type FullHouseConfig, type PopupSection } from "../core/config";
+import { entityIdOf, resolvePopup, type FullHouseConfig, type PopupSection } from "../core/config";
 import { deviceEntities } from "../core/home-model";
 import { t } from "../core/i18n";
 import { friendlyName } from "../core/names";
 import { colorOf, domainOf, isActive, lookOf, stateText } from "../core/state";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
+import { controlsFor } from "./controls";
 import type { PopupTarget } from "./controller";
-
-/** Controls that Home Assistant's own tile card provides, per kind of device. */
-const TILE_FEATURES: Record<string, LovelaceCardConfig[]> = {
-  climate: [{ type: "target-temperature" }, { type: "climate-hvac-modes" }],
-  cover: [{ type: "cover-open-close" }, { type: "cover-position" }],
-  media_player: [{ type: "media-player-playback" }, { type: "media-player-volume-slider" }],
-  vacuum: [{ type: "vacuum-commands", commands: ["start_pause", "stop", "locate", "return_home"] }],
-  fan: [{ type: "toggle" }],
-  switch: [{ type: "toggle" }],
-  lock: [{ type: "lock-commands" }],
-};
 
 const MAX_DEVICE_ENTITIES = 12;
 
@@ -350,24 +340,18 @@ export class FullHousePopup extends LitElement {
         section.cards.map((config) => this.card(config)),
       );
     if (section.type === "entities")
-      return this.block(section.title, this.entityCards(section.entities, true));
+      return this.block(section.title, this.entityCards(section.entities.map(entityIdOf), true));
     return this.block(section.title, html`<div class="text">${section.text}</div>`);
   }
 
   private controls(hass: HomeAssistant, entityId: string): TemplateResult | typeof nothing {
-    const domain = domainOf(entityId);
-    if (domain === "light")
-      return html`<section>
-        <fh-light-controls .hass=${hass} .entity=${entityId}></fh-light-controls>
-      </section>`;
-    if (domain === "weather")
+    if (domainOf(entityId) === "weather")
       return this.block(
         undefined,
         this.card({ type: "weather-forecast", entity: entityId, forecast_type: "daily" }),
       );
-    const features = TILE_FEATURES[domain];
-    if (!features) return nothing;
-    return this.block(undefined, this.card({ type: "tile", entity: entityId, features }));
+    const controls = controlsFor(hass, entityId);
+    return controls === nothing ? nothing : this.block(undefined, controls);
   }
 
   private block(title: string | undefined, content: unknown): TemplateResult {

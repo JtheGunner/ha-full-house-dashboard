@@ -53,7 +53,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         gap: 8px;
         min-height: 38px;
         padding: 0 14px;
-        border-radius: 19px;
+        border-radius: var(--fh-radius-chip);
         font-size: 13px;
         font-weight: 600;
         --mdc-icon-size: 18px;

@@ -303,3 +303,20 @@ export function deviceEntities(
     )
     .map((entry) => entry.entity_id);
 }
+
+/** The battery level of the device an entity belongs to, if it reports one in percent. */
+export function batteryOf(hass: HomeAssistant, entityId: string): number | undefined {
+  const device = hass.entities[entityId]?.device_id;
+  const own = hass.states[entityId]?.attributes.battery_level;
+  const sensor =
+    device &&
+    Object.values(hass.entities).find(
+      (entry) =>
+        entry.device_id === device &&
+        domainOf(entry.entity_id) === "sensor" &&
+        hass.states[entry.entity_id]?.attributes.device_class === "battery",
+    );
+  const raw = sensor ? hass.states[sensor.entity_id]?.state : own;
+  const level = raw === undefined || raw === null || raw === "" ? NaN : Number(raw);
+  return Number.isFinite(level) ? Math.round(level) : undefined;
+}

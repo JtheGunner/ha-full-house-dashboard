@@ -61,6 +61,19 @@ describe("lookOf and colorOf", () => {
     expect(lookOf(undefined).icon).toBe("mdi:eye-outline");
   });
 
+  it("tells air conditioners, blinds and open locks apart", () => {
+    const hvac_modes = ["off", "heat", "cool"];
+    expect(lookOf(entity("climate.a", "heat")).icon).toBe("mdi:radiator");
+    expect(lookOf(entity("climate.a", "heat", { hvac_modes }))).toEqual({
+      icon: "mdi:air-conditioner",
+      color: "red",
+    });
+    expect(lookOf(entity("climate.a", "cool", { hvac_modes })).color).toBe("blue");
+    expect(lookOf(entity("cover.a", "open", { device_class: "blind" })).icon).toBe("mdi:blinds");
+    expect(lookOf(entity("lock.a", "locked")).icon).toBe("mdi:lock");
+    expect(lookOf(entity("lock.a", "unlocked")).icon).toBe("mdi:lock-open-variant");
+  });
+
   it("shows the light's own colour only in a colour mode", () => {
     const rgb_color = [10, 20, 30];
     expect(colorOf(entity("light.a", "on", { color_mode: "hs", rgb_color }))).toBe("10, 20, 30");

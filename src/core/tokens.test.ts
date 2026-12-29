@@ -9,6 +9,7 @@ describe("tokens", () => {
     const shared = [
       "--fh-radius",
       "--fh-radius-control",
+      "--fh-radius-chip",
       "--fh-radius-popup",
       "--fh-thumb",
       "--fh-shadow-thumb",

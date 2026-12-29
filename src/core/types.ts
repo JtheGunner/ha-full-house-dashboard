@@ -40,7 +40,14 @@ export interface HomeAssistant {
   language?: string;
   user?: { name?: string; is_admin?: boolean };
   themes?: { darkMode?: boolean };
-  formatEntityState?: (state: HassEntityState) => string;
+  formatEntityState?: (state: HassEntityState, value?: string) => string;
+  formatEntityAttributeValue?: (
+    state: HassEntityState,
+    attribute: string,
+    value?: unknown,
+  ) => string;
+  /** A message to Home Assistant over its websocket. */
+  callWS?: <T>(message: { type: string; [key: string]: unknown }) => Promise<T>;
   callService: (
     domain: string,
     service: string,

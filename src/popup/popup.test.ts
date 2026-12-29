@@ -5,7 +5,7 @@ import type { FullHouseConfig, PopupsConfig } from "../core/config";
 import type { HomeAssistant, LovelaceCard, LovelaceCardConfig } from "../core/types";
 import { openPopup, updatePopup, type PopupTarget } from "./controller";
 import type { EmbeddedCard } from "./embedded-card";
-import type { LightControls } from "./light-controls";
+import type { LightControls } from "./controls/light-controls";
 import type { FullHousePopup } from "./popup";
 
 const COLOR_LIGHT = {
@@ -64,16 +64,17 @@ describe("fh-popup", () => {
     expect(embedded(popup)).toEqual(["history-graph"]);
   });
 
-  it("shows other kinds with Home Assistant's controls and the rest of the device", async () => {
+  it("shows other kinds with their own controls and the rest of the device", async () => {
     const popup = await open(home(), { entityId: "media_player.tv" });
-    expect(embedded(popup)).toEqual(["tile", "history-graph", "entities"]);
+    expect(embedded(popup)).toEqual(["history-graph", "entities"]);
+    expect(findAll(popup, "fh-media-controls")).toHaveLength(1);
   });
 
   it("leaves hidden entities out of the rest of the device", async () => {
     openPopup(home(), { type: "", hide: ["sensor.tv_power"] }, { entityId: "media_player.tv" });
     const popup = document.querySelector<FullHousePopup>("fh-popup")!;
     await popup.updateComplete;
-    expect(embedded(popup)).toEqual(["tile", "history-graph"]);
+    expect(embedded(popup)).toEqual(["history-graph"]);
   });
 
   it("adds own content in the same frame", async () => {
@@ -87,7 +88,11 @@ describe("fh-popup", () => {
             sections: ["controls"],
             add: [
               { type: "text", title: "Note", text: "<b>Close</b> the curtain" },
-              { type: "entities", title: "Mood", entities: ["light.group"] },
+              {
+                type: "entities",
+                title: "Mood",
+                entities: ["light.group", { entity: "light.one" }],
+              },
               { type: "cards", title: "Air", cards: [{ type: "gauge" }, { type: "custom:x" }] },
             ],
           },
@@ -97,8 +102,8 @@ describe("fh-popup", () => {
     expect(textOf(find(popup, "h2"))).toBe("Movie night");
     expect(headings(popup)).toEqual(["Note", "Mood", "Air"]);
     expect(textOf(find(popup, ".text"))).toBe("<b>Close</b> the curtain");
-    expect(findAll(popup, "fh-entity-card")).toHaveLength(1);
-    expect(embedded(popup)).toEqual(["tile", "gauge", "custom:x"]);
+    expect(findAll(popup, "fh-entity-card")).toHaveLength(2);
+    expect(embedded(popup)).toEqual(["gauge", "custom:x"]);
   });
 
   it("puts the focus on the title, not on a button", async () => {
