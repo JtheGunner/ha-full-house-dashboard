@@ -1,0 +1,311 @@
+import { describe, expect, it } from "vitest";
+import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
+import { APPLIANCES } from "../../../test/homes/appliances";
+import { understand, type Doubt, type Found } from "./abilities";
+import { takeInventory } from "./inventory";
+
+const examine = (entities: FixtureEntity[], used?: string[]): { found: Found[]; doubts: Doubt[] } =>
+  understand(takeInventory(fixtureHass({}, entities)), used);
+
+/** What was found, without the thing, as `ability: entities`. */
+const summary = (entities: FixtureEntity[], used?: string[]): string[] =>
+  examine(entities, used).found.map(({ ability, entities }) => `${ability}: ${entities.join(" ")}`);
+const questions = (entities: FixtureEntity[], used?: string[]): string[] =>
+  examine(entities, used).doubts.map(({ entity, question }) => `${entity}: ${question}`);
+
+interface Kind {
+  key?: string;
+  deviceClass?: string;
+  unit?: string;
+  options?: string[];
+  category?: FixtureEntity["category"];
+  platform?: string;
+}
+/** An entity of the one device most of these tests are about. */
+const part = (
+  id: string,
+  { deviceClass, unit, options, ...registry }: Kind = {},
+): FixtureEntity => ({
+  id,
+  device: "device",
+  ...registry,
+  attributes: {
+    ...(deviceClass && { device_class: deviceClass }),
+    ...(unit && { unit_of_measurement: unit }),
+    ...(options && { options }),
+  },
+});
+const enumOf = (id: string, key: string, ...options: string[]): FixtureEntity =>
+  part(id, { key, deviceClass: "enum", options });
+
+const washer = enumOf("sensor.state", "status", "off", "running", "finished");
+const remaining = part("sensor.left", {
+  key: "remaining_time",
+  deviceClass: "duration",
+  unit: "min",
+});
+const door = part("binary_sensor.door", { deviceClass: "door" });
+
+describe("understand", () => {
+  describe("a program", () => {
+    it.each(APPLIANCES)("finds a machine of $maker, $key", ({ key, options, time }) => {
+      const entities = [
+        enumOf("sensor.state", key, ...options),
+        part("sensor.time", { key: time.key, deviceClass: time.deviceClass }),
+      ];
+      const { found, doubts } = examine(entities);
+      expect(found.map(({ ability }) => ability)).toEqual(["program"]);
+      expect(found[0]!.program).toEqual({
+        state: "sensor.state",
+        [time.deviceClass === "duration" ? "remaining" : "end"]: "sensor.time",
+      });
+      expect(doubts).toEqual([]);
+    });
+
+    it("takes no server for a machine, but asks", () => {
+      const server = [
+        enumOf("sensor.status", "status", "running", "stopped", "paused"),
+        part("sensor.uptime", { key: "uptime", deviceClass: "timestamp" }),
+      ];
+      expect(summary(server)).toEqual([]);
+      expect(questions(server)).toEqual(["sensor.status: is_program"]);
+    });
+
+    it("takes no paper printer for a machine", () => {
+      const printer = [
+        enumOf("sensor.printer", "printer", "idle", "printing", "stopped"),
+        part("sensor.uptime", { key: "uptime", deviceClass: "timestamp" }),
+      ];
+      expect(summary(printer)).toEqual([]);
+      expect(questions(printer)).toEqual([]);
+    });
+
+    it("finds a 3D printer", () => {
+      const { found } = examine([
+        enumOf("sensor.print", "print_status", "running", "finish", "pause"),
+        part("sensor.time", { key: "remaining_time", unit: "h" }),
+        part("sensor.progress", { key: "print_progress", unit: "%" }),
+        part("sensor.speed", { key: "print_speed", unit: "%" }),
+      ]);
+      expect(found.map(({ program }) => program)).toEqual([
+        { state: "sensor.print", remaining: "sensor.time", progress: "sensor.progress" },
+      ]);
+    });
+
+    it("needs both on the same device", () => {
+      expect(summary([washer, { ...remaining, device: "other" }])).toEqual([]);
+    });
+
+    it("does not call a vacuum a machine", () => {
+      const vacuum = [
+        part("vacuum.robot"),
+        enumOf("sensor.status", "status", "running", "paused"),
+        part("sensor.progress", { key: "cleaning_progress", unit: "%" }),
+        part("sensor.filter", { key: "filter_left", unit: "%" }),
+      ];
+      expect(summary(vacuum)).toEqual(["cleans: vacuum.robot", "wears: sensor.filter"]);
+      expect(questions(vacuum)).toEqual([]);
+    });
+
+    it("uses the more telling of two states", () => {
+      const { found } = examine([
+        enumOf("sensor.few", "state", "running", "paused", "warp"),
+        enumOf("sensor.many", "other_state", "running", "paused", "finished", "off"),
+        remaining,
+      ]);
+      expect(found[0]!.program!.state).toBe("sensor.many");
+    });
+
+    it("takes the state of the job for the phase when the machine has a state", () => {
+      const job = enumOf("sensor.job", "washer_job_state", "running", "drying", "none", "finish");
+      const machine = enumOf("sensor.machine", "washer_machine_state", "pause", "run", "stop");
+      expect(examine([job, machine, remaining]).found[0]!.program).toMatchObject({
+        state: "sensor.machine",
+        phase: "sensor.job",
+      });
+      const alone = examine([job, remaining]).found[0]!.program!;
+      expect(alone.state).toBe("sensor.job");
+      expect(alone.phase).toBeUndefined();
+    });
+
+    it("takes the whole machine, not one of its drums", () => {
+      const { found } = examine([
+        enumOf("sensor.sub", "washer_sub_machine_state", "run", "pause"),
+        enumOf("sensor.main", "washer_machine_state", "run", "pause"),
+        part("sensor.sub_end", { key: "washer_sub_completion_time", deviceClass: "timestamp" }),
+        part("sensor.main_end", { key: "completion_time", deviceClass: "timestamp" }),
+      ]);
+      expect(found[0]!.program).toEqual({ state: "sensor.main", end: "sensor.main_end" });
+    });
+
+    it("finds its program, phase and buttons", () => {
+      const { found } = examine([
+        washer,
+        remaining,
+        enumOf("sensor.ended", "program_finished", "confirmed", "off", "present"),
+        enumOf("sensor.type", "program_type", "own_program", "automatic"),
+        enumOf("sensor.program", "program_id", "cotton", "wool"),
+        enumOf("sensor.phase", "program_phase", "rinse", "spin"),
+        part("button.pause", { key: "pause_program" }),
+        part("button.resume", { key: "resume_program" }),
+        part("button.stop", { key: "stop_program" }),
+      ]);
+      expect(found[0]!.program).toEqual({
+        state: "sensor.state",
+        remaining: "sensor.left",
+        program: "sensor.program",
+        phase: "sensor.phase",
+        pause: "button.pause",
+        resume: "button.resume",
+      });
+    });
+
+    it("adds what ha_washdata knows", () => {
+      const washdata = (platform: string): FixtureEntity[] => [
+        washer,
+        remaining,
+        part("button.unloaded", { key: "mark_unloaded", platform }),
+        part("binary_sensor.due", { key: "maintenance_due", platform }),
+      ];
+      expect(examine(washdata("ha_washdata")).found[0]!.program).toMatchObject({
+        unload: "button.unloaded",
+        maintenance: "binary_sensor.due",
+      });
+      const other = examine(washdata("other")).found[0]!.program!;
+      expect(other.unload).toBeUndefined();
+      expect(other.maintenance).toBeUndefined();
+    });
+  });
+
+  describe("what can be open", () => {
+    it("ignores the door of a machine", () => {
+      const entities = [washer, remaining, door];
+      expect(examine(entities).found.map(({ ability }) => ability)).toEqual(["program"]);
+      expect(questions(entities)).toEqual([]);
+    });
+
+    it.each([
+      enumOf("sensor.mode", "mode", "eco", "super"),
+      part("number.target"),
+      part("switch.super_cooling"),
+    ])("doubts the door of a fridge with $id", (other) => {
+      expect(summary([door, other])).toEqual([]);
+      expect(questions([door, other])).toEqual(["binary_sensor.door: part_of_building"]);
+    });
+
+    it("accepts a plain contact", () => {
+      const contact = [
+        door,
+        part("sensor.battery", { deviceClass: "battery", unit: "%", category: "diagnostic" }),
+        part("sensor.temperature", { deviceClass: "temperature", unit: "°C" }),
+        part("sensor.light", { deviceClass: "illuminance", unit: "lx" }),
+        part("switch.led", { category: "config" }),
+      ];
+      expect(summary(contact)).toEqual(["opens: binary_sensor.door"]);
+      expect(questions(contact)).toEqual([]);
+    });
+
+    it.each(["window", "door", "garage_door", "opening"])("finds a %s", (deviceClass) =>
+      expect(summary([part("binary_sensor.a", { deviceClass })])).toEqual([
+        "opens: binary_sensor.a",
+      ]),
+    );
+
+    it.each(["garage", "gate", "door"])("finds a cover of the class %s", (deviceClass) =>
+      expect(summary([part("cover.a", { deviceClass })])).toEqual(["opens: cover.a"]),
+    );
+
+    it("does not take a blind for an opening", () =>
+      expect(summary([part("cover.a", { deviceClass: "blind" })])).toEqual([]));
+
+    it("keeps lock and door contact together", () => {
+      const front = part("binary_sensor.front", { deviceClass: "door" });
+      expect(summary([front, part("lock.front")])).toEqual([
+        "opens: lock.front binary_sensor.front",
+      ]);
+    });
+
+    it("leaves out the window detection of a thermostat", () => {
+      const thermostat = [
+        part("climate.radiator"),
+        part("binary_sensor.window", { deviceClass: "window" }),
+      ];
+      expect(summary(thermostat)).toEqual([]);
+      expect(questions(thermostat)).toEqual([]);
+    });
+  });
+
+  describe("what wears out", () => {
+    const parts = (entities: FixtureEntity[], used?: string[]): Found["parts"] =>
+      examine(entities, used).found.find(({ ability }) => ability === "wears")?.parts;
+
+    it("finds ink, though it is a diagnostic sensor", () =>
+      expect(
+        parts([part("sensor.black", { key: "marker", unit: "%", category: "diagnostic" })]),
+      ).toEqual([{ sensor: "sensor.black", isUsed: false }]));
+
+    it("turns round what is used up", () =>
+      expect(parts([part("sensor.filter", { key: "filter_hours_used", unit: "%" })])).toEqual([
+        { sensor: "sensor.filter", isUsed: true },
+      ]));
+
+    it("asks when a level is unclear, and accepts the answer", () => {
+      const filter = [part("sensor.filter", { key: "filter", unit: "%" })];
+      expect(parts(filter)).toBeUndefined();
+      expect(questions(filter)).toEqual(["sensor.filter: left_or_used"]);
+      expect(parts(filter, ["sensor.filter"])).toEqual([{ sensor: "sensor.filter", isUsed: true }]);
+      expect(questions(filter, ["sensor.filter"])).toEqual([]);
+    });
+
+    it("knows from the presets what is left and how to reset it", () => {
+      const entities = [
+        part("sensor.brush", { key: "lifespan_brush", unit: "%" }),
+        part("button.brush", { key: "reset_lifespan_brush" }),
+        part("sensor.wheel", { key: "wheel_dirty_left", unit: "%" }),
+        part("sensor.dust", { key: "dust_filter_life_remaining", unit: "%" }),
+        part("button.dust", { key: "reset_dust_filter" }),
+      ];
+      expect(parts(entities)).toEqual([
+        { sensor: "sensor.brush", isUsed: false, reset: "button.brush" },
+        { sensor: "sensor.wheel", isUsed: false },
+        { sensor: "sensor.dust", isUsed: false, reset: "button.dust" },
+      ]);
+      expect(questions(entities)).toEqual([]);
+    });
+
+    it("does not take a battery for a part", () => {
+      const battery = [
+        part("sensor.a", { key: "brush_battery", deviceClass: "battery", unit: "%" }),
+      ];
+      expect(summary(battery)).toEqual([]);
+      expect(questions(battery)).toEqual([]);
+    });
+  });
+
+  it.each([
+    ["vacuum.a", "cleans"],
+    ["lawn_mower.a", "cleans"],
+    ["alarm_control_panel.a", "guards"],
+    ["plant.a", "care"],
+    ["calendar.a", "events"],
+    ["todo.a", "tasks"],
+    ["person.a", "person"],
+  ])("%s: %s", (id, ability) =>
+    expect(summary([{ id, unregistered: true }])).toEqual([`${ability}: ${id}`]),
+  );
+
+  it.each(["smoke", "gas", "moisture", "carbon_monoxide"])("%s is a danger", (deviceClass) =>
+    expect(summary([part("binary_sensor.a", { deviceClass })])).toEqual([
+      "danger: binary_sensor.a",
+    ]),
+  );
+
+  it("finds every ability of a device", () =>
+    expect(summary([door, part("binary_sensor.leak", { deviceClass: "moisture" })])).toEqual([
+      "danger: binary_sensor.leak",
+      "opens: binary_sensor.door",
+    ]));
+
+  it("finds nothing in an empty home", () =>
+    expect(examine([])).toEqual({ found: [], doubts: [] }));
+});

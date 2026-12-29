@@ -29,12 +29,14 @@ export interface Home {
   weather?: string;
 }
 
-const OPENING_CLASSES = ["window", "door", "garage_door", "opening"];
+/** What belongs to the building and can stand open. */
+export const OPENING_CLASSES = ["window", "door", "garage_door", "opening"];
+export const DANGER_CLASSES = ["smoke", "gas", "moisture", "carbon_monoxide"];
 const PRESENCE_CLASSES = ["occupancy", "presence", "motion"];
 /** Kinds that appear in a room among its devices, besides switches. */
 const DEVICE_DOMAINS = ["vacuum", "lawn_mower", "fan", "humidifier", "lock", "plant", "camera"];
 /** A switch or contact on a device of these domains is a setting of that device. */
-const LEADING_DOMAINS = [
+export const LEADING_DOMAINS = [
   "light",
   "climate",
   "cover",
@@ -100,7 +102,7 @@ class HomeBuilder {
       problems: main
         .map((entry) => entry.entity_id)
         .filter((id) => domainOf(id) === "binary_sensor")
-        .filter((id) => ["smoke", "gas", "moisture", "carbon_monoxide"].includes(this.classOf(id))),
+        .filter((id) => DANGER_CLASSES.includes(this.classOf(id))),
       weather: this.weather(main),
     };
   }

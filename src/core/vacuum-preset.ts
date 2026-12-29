@@ -140,6 +140,12 @@ const PARTS: { sensors: string[]; resets: string[] }[] = [
 /** Ecovacs names every part and its button alike. */
 const LIFESPAN = "lifespan_";
 
+/** The keys of the buttons that reset a part, by the key of its sensor; undefined for no known part. */
+export const vacuumPartResets = (sensorKey: string): string[] | undefined =>
+  sensorKey.startsWith(LIFESPAN)
+    ? [`reset_${sensorKey}`]
+    : PARTS.find(({ sensors }) => sensors.includes(sensorKey))?.resets;
+
 /** The device of an entity, and its station where the integration makes that a device of its own. */
 function devicesOf(hass: HomeAssistant, entityId: string): Set<string> {
   const own = hass.entities[entityId]?.device_id;
@@ -171,7 +177,7 @@ export function vacuumPreset(
   const lifespans = keys
     .filter((key) => key.startsWith(`sensor.${LIFESPAN}`))
     .map((key) => key.slice("sensor.".length))
-    .map((key) => ({ sensors: [key], resets: [`reset_${key}`] }));
+    .map((key) => ({ sensors: [key], resets: vacuumPartResets(key) ?? [] }));
   const preset: VacuumPreset = {
     settings: all("select", SETTINGS),
     actions: ACTIONS.flatMap(({ keys, label, icon }) =>

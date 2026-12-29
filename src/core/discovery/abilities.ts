@@ -1,0 +1,274 @@
+import { purifierPartResets } from "../air-purifier-preset";
+import { DANGER_CLASSES, LEADING_DOMAINS, OPENING_CLASSES } from "../home-model";
+import { vacuumPartResets } from "../vacuum-preset";
+import { appliancePreset } from "./appliance-preset";
+import type { Fact, Inventory, Thing } from "./inventory";
+import { levelMeaning, programState, TIME_UNITS, timeMeaning } from "./words";
+
+/** What something can do for the people in the home. */
+export type AbilityName =
+  | "program"
+  | "cleans"
+  | "wears"
+  | "opens"
+  | "guards"
+  | "danger"
+  | "care"
+  | "events"
+  | "tasks"
+  | "person";
+
+/** The entities of a machine, by what they say about its program. */
+export interface ProgramParts {
+  state: string;
+  remaining?: string;
+  end?: string;
+  progress?: string;
+  program?: string;
+  phase?: string;
+  pause?: string;
+  resume?: string;
+  unload?: string;
+  maintenance?: string;
+}
+
+export interface WearPart {
+  sensor: string;
+  /** Whether the value is what is used up, not what is left. A used time does not tell when it is due. */
+  isUsed: boolean;
+  reset?: string;
+}
+
+export interface Found {
+  ability: AbilityName;
+  thing: Thing;
+  entities: string[];
+  program?: ProgramParts;
+  parts?: WearPart[];
+}
+
+export type Question = "left_or_used" | "part_of_building" | "is_program";
+
+/** An ability that was found only in part, with the question that would settle it. */
+export interface Doubt {
+  thing: Thing;
+  entity: string;
+  question: Question;
+}
+
+interface Findings {
+  found: Omit<Found, "thing">[];
+  doubts: Omit<Doubt, "thing">[];
+}
+
+const CLEANING_DOMAINS = ["vacuum", "lawn_mower"];
+/** Abilities that the kind of an entity says alone. */
+const DOMAIN_ABILITIES: { ability: AbilityName; domains: string[] }[] = [
+  { ability: "cleans", domains: CLEANING_DOMAINS },
+  { ability: "guards", domains: ["alarm_control_panel"] },
+  { ability: "care", domains: ["plant"] },
+  { ability: "events", domains: ["calendar"] },
+  { ability: "tasks", domains: ["todo"] },
+  { ability: "person", domains: ["person"] },
+];
+const BUILDING_COVERS = ["garage", "gate", "door"];
+/** What a contact may report besides, without being part of something larger. */
+const SURROUNDINGS = [
+  ...OPENING_CLASSES,
+  ...DANGER_CLASSES,
+  "battery",
+  "temperature",
+  "humidity",
+  "absolute_humidity",
+  "illuminance",
+  "light",
+  "atmospheric_pressure",
+  "carbon_dioxide",
+  "motion",
+  "occupancy",
+  "presence",
+  "vibration",
+  "tamper",
+  "connectivity",
+  "signal_strength",
+];
+
+/** `washer_program` and `program_id`, but not `program_finished` or `program_type`. */
+const PROGRAM_KEY = /(^|_)program(_id|_name)?$/;
+/** What a machine does at the moment. It goes on saying so while the machine is paused. */
+const PHASE_KEY = /(^|_)(phase|stage|job_state)(_|$)/;
+
+export function understand(
+  inventory: Inventory,
+  used: string[] = [],
+): { found: Found[]; doubts: Doubt[] } {
+  const usedIds = new Set(used);
+  const found: Found[] = [];
+  const doubts: Doubt[] = [];
+  for (const thing of inventory.things) {
+    const program = programOf(thing);
+    const isMachine = program.found.length > 0;
+    for (const findings of [
+      program,
+      simpleAbilities(thing),
+      ...(isMachine ? [] : [openingsOf(thing)]),
+      wearOf(thing, usedIds),
+    ]) {
+      found.push(...findings.found.map((entry) => ({ ...entry, thing })));
+      doubts.push(...findings.doubts.map((entry) => ({ ...entry, thing })));
+    }
+  }
+  return { found, doubts };
+}
+
+const nothing = (): Findings => ({ found: [], doubts: [] });
+const idsOf = (facts: Fact[]): string[] => facts.map(({ id }) => id);
+
+function simpleAbilities({ facts }: Thing): Findings {
+  const main = facts.filter(({ category }) => !category);
+  const danger = main.filter(
+    ({ domain, deviceClass }) => domain === "binary_sensor" && DANGER_CLASSES.includes(deviceClass),
+  );
+  const found = DOMAIN_ABILITIES.map(({ ability, domains }) => ({
+    ability,
+    entities: idsOf(main.filter(({ domain }) => domains.includes(domain))),
+  }));
+  return {
+    found: [...found, { ability: "danger" as const, entities: idsOf(danger) }].filter(
+      ({ entities }) => entities.length > 0,
+    ),
+    doubts: [],
+  };
+}
+
+/** Of several with the same meaning, the shortest key is that of the whole device, not of a part. */
+const shortestKey = (facts: Fact[]): Fact | undefined =>
+  facts.reduce<Fact | undefined>(
+    (best, fact) => (best && best.key.length <= fact.key.length ? best : fact),
+    undefined,
+  );
+
+const knownWords = ({ options }: Fact): number =>
+  options.filter((option) => programState(option)).length;
+
+function tellsProgram({ domain, deviceClass, options }: Fact): boolean {
+  if (domain !== "sensor" || deviceClass !== "enum") return false;
+  const states = new Set(options.map(programState));
+  return (
+    states.has("running") &&
+    (states.has("finished") || states.has("paused") || states.has("waiting"))
+  );
+}
+
+/** The state whose values say the most. That of the phase counts only where there is no other. */
+function programStateOf(facts: Fact[]): Fact | undefined {
+  const all = facts.filter(tellsProgram);
+  const whole = all.filter(({ key }) => !PHASE_KEY.test(key));
+  const candidates = whole.length > 0 ? whole : all;
+  const most = Math.max(...candidates.map(knownWords));
+  return shortestKey(candidates.filter((fact) => knownWords(fact) === most));
+}
+
+function programOf(thing: Thing): Findings {
+  const { facts } = thing;
+  if (facts.some(({ domain }) => CLEANING_DOMAINS.includes(domain))) return nothing();
+  const state = programStateOf(facts);
+  if (!state) return nothing();
+
+  const sensors = facts.filter((fact) => fact.domain === "sensor" && fact !== state);
+  const buttons = facts.filter(({ domain }) => domain === "button");
+  const find = (from: Fact[], matches: (fact: Fact) => boolean): string | undefined =>
+    shortestKey(from.filter(matches))?.id;
+  const hasWord = (word: string) => (fact: Fact) => fact.key.split("_").includes(word);
+
+  // The class says how the time is given, whatever the key calls it: lg_thinq has a point in time
+  // under the key `remain`.
+  const times = sensors.filter(({ key }) => timeMeaning(key));
+  const remaining = find(times, isDuration);
+  const end = find(times, ({ deviceClass }) => deviceClass === "timestamp");
+  const progress = find(
+    sensors.filter(({ unit }) => unit === "%"),
+    hasWord("progress"),
+  );
+  if (!remaining && !end && !progress)
+    return { found: [], doubts: [{ entity: state.id, question: "is_program" }] };
+
+  const program: ProgramParts = {
+    state: state.id,
+    remaining,
+    end,
+    progress,
+    program: find(
+      facts.filter(({ domain }) => domain === "sensor" || domain === "select"),
+      ({ key }) => PROGRAM_KEY.test(key),
+    ),
+    phase: find(sensors, ({ key, unit }) => unit === "" && PHASE_KEY.test(key)),
+    pause: find(buttons, hasWord("pause")),
+    resume: find(buttons, hasWord("resume")),
+    ...appliancePreset(thing),
+  };
+  const entities = Object.values(program).filter((id: string | undefined) => id !== undefined);
+  return { found: [{ ability: "program", entities, program }], doubts: [] };
+}
+
+const isDuration = ({ deviceClass, unit }: Fact): boolean =>
+  deviceClass === "duration" || (deviceClass === "" && TIME_UNITS.includes(unit));
+
+function openingsOf({ facts }: Thing): Findings {
+  const main = facts.filter(({ category }) => !category);
+  const contacts = main.filter(
+    ({ domain, deviceClass }) =>
+      domain === "binary_sensor" && OPENING_CLASSES.includes(deviceClass),
+  );
+  const locksAndGates = main.filter(
+    ({ domain, deviceClass }) =>
+      domain === "lock" || (domain === "cover" && BUILDING_COVERS.includes(deviceClass)),
+  );
+  const opens = (entities: Fact[]): Findings => ({
+    found: [{ ability: "opens", entities: idsOf(entities) }],
+    doubts: [],
+  });
+  // A door that stands open with its bolt out must not count as closed, so both stay together.
+  if (locksAndGates.length > 0) return opens([...locksAndGates, ...contacts]);
+  if (contacts.length === 0) return nothing();
+  // There it is a function of the device, such as the window detection of a thermostat.
+  if (main.some(({ domain }) => LEADING_DOMAINS.includes(domain))) return nothing();
+  if (main.every(isOfSurroundings)) return opens(contacts);
+  return {
+    found: [],
+    doubts: contacts.map(({ id }) => ({ entity: id, question: "part_of_building" })),
+  };
+}
+
+const isOfSurroundings = ({ domain, deviceClass }: Fact): boolean =>
+  (domain === "sensor" || domain === "binary_sensor") && SURROUNDINGS.includes(deviceClass);
+
+function wearOf({ facts }: Thing, usedIds: Set<string>): Findings {
+  const parts: WearPart[] = [];
+  const doubts: Findings["doubts"] = [];
+  for (const fact of facts) {
+    if (!isLevel(fact)) continue;
+    const resets = vacuumPartResets(fact.key) ?? purifierPartResets(fact.key);
+    // The presets know only sensors for what is left.
+    const meaning = resets ? "left" : levelMeaning(fact.key, fact.unit);
+    if (!meaning) continue;
+    const isUsed = meaning === "used" || usedIds.has(fact.id);
+    if (meaning === "unclear" && !isUsed) {
+      doubts.push({ entity: fact.id, question: "left_or_used" });
+      continue;
+    }
+    const reset = facts.find(({ domain, key }) => domain === "button" && resets?.includes(key))?.id;
+    parts.push({ sensor: fact.id, isUsed, reset });
+  }
+  if (parts.length === 0) return { found: [], doubts };
+  return {
+    found: [{ ability: "wears", entities: parts.map(({ sensor }) => sensor), parts }],
+    doubts,
+  };
+}
+
+/** Other classes, such as the battery of a brush, are no level of a part. */
+const isLevel = ({ domain, deviceClass, unit }: Fact): boolean =>
+  domain === "sensor" &&
+  (deviceClass === "" || deviceClass === "duration") &&
+  (unit === "%" || TIME_UNITS.includes(unit));

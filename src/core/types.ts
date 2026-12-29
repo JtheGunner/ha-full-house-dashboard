@@ -23,6 +23,8 @@ export interface HassDevice {
   name_by_user?: string | null;
   identifiers?: [string, string][];
   area_id?: string | null;
+  /** A service is no device one could touch, such as a calendar account. */
+  entry_type?: "service" | null;
 }
 
 export interface HassArea {

@@ -1,0 +1,87 @@
+import { entityIdOf, type EntityItem } from "../config";
+import { domainOf } from "../state";
+import type { HassEntityRegistryEntry, HomeAssistant } from "../types";
+
+/** What is known about an entity without its state, its name or its id. */
+export interface Fact {
+  id: string;
+  domain: string;
+  deviceClass: string;
+  unit: string;
+  options: string[];
+  features: number;
+  /** The integration's own key for what the entity is, the same in every language. */
+  key: string;
+  platform: string;
+  category?: "config" | "diagnostic";
+  /** Its own area, else that of its device. */
+  areaId?: string;
+}
+
+/** A device with its entities, or an entity that has no device. */
+export interface Thing {
+  id: string;
+  facts: Fact[];
+  /** The area of the device, else that of its first entity with one. */
+  areaId?: string;
+  isService: boolean;
+}
+
+export interface Inventory {
+  things: Thing[];
+  /** The areas with a device one could touch, unlike one for online services. */
+  realAreas: ReadonlySet<string>;
+}
+
+export function takeInventory(hass: HomeAssistant, hide: EntityItem[] = []): Inventory {
+  const hiddenIds = new Set(hide.map(entityIdOf));
+  const things = new Map<string, Thing>();
+  const realAreas = new Set<string>();
+
+  const add = (id: string, entry?: HassEntityRegistryEntry): void => {
+    if (!hass.states[id] || entry?.hidden || hiddenIds.has(id)) return;
+    const device = entry?.device_id ? hass.devices[entry.device_id] : undefined;
+    const fact = factOf(hass, id, entry, device?.area_id);
+    const thingId = entry?.device_id ?? id;
+    const known = things.get(thingId);
+    const thing = known ?? {
+      id: thingId,
+      facts: [],
+      areaId: device?.area_id ?? undefined,
+      isService: device?.entry_type === "service",
+    };
+    if (!known) things.set(thingId, thing);
+    thing.facts.push(fact);
+    thing.areaId ??= fact.areaId;
+    if (device && !thing.isService && fact.areaId) realAreas.add(fact.areaId);
+  };
+
+  for (const entry of Object.values(hass.entities)) add(entry.entity_id, entry);
+  // Entities from YAML without an id of their own are missing in the registry.
+  for (const id of Object.keys(hass.states)) if (!hass.entities[id]) add(id);
+  return { things: [...things.values()], realAreas };
+}
+
+function factOf(
+  hass: HomeAssistant,
+  id: string,
+  entry: HassEntityRegistryEntry | undefined,
+  deviceArea: string | null | undefined,
+): Fact {
+  const { device_class, unit_of_measurement, options, supported_features } =
+    hass.states[id]!.attributes;
+  return {
+    id,
+    domain: domainOf(id),
+    deviceClass: textOf(device_class),
+    unit: textOf(unit_of_measurement),
+    options: Array.isArray(options) ? options.filter((option) => typeof option === "string") : [],
+    features: typeof supported_features === "number" ? supported_features : 0,
+    key: entry?.translation_key ?? "",
+    platform: entry?.platform ?? "",
+    category: entry?.entity_category ?? undefined,
+    areaId: entry?.area_id ?? deviceArea ?? undefined,
+  };
+}
+
+const textOf = (value: unknown): string => (typeof value === "string" ? value : "");
