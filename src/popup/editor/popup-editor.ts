@@ -204,6 +204,8 @@ export class PopupEditor extends LitElement {
 
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has("entity")) this.load();
+    // A change made while saving would be lost when the editor closes.
+    if (changed.has("isSaving")) this.inert = this.isSaving;
   }
 
   protected override render(): TemplateResult | typeof nothing {
@@ -326,7 +328,7 @@ export class PopupEditor extends LitElement {
       ${this.message ? html`<p class="problem" role="alert">${this.message}</p>` : nothing}
       ${this.yaml ? html`<pre tabindex="0">${this.yaml}</pre>` : nothing}
       <div class="row">
-        <button @click=${() => this.finish()}>${t(hass, "cancel")}</button>
+        <button class="cancel" @click=${this.cancel}>${t(hass, "cancel")}</button>
         <button
           class="primary"
           ?disabled=${!this.isDirty || this.isSaving}
@@ -464,7 +466,7 @@ export class PopupEditor extends LitElement {
     }
     const sections = visibleSections(this.items);
     const change = (popups: PopupsConfig | undefined): PopupsConfig | undefined =>
-      applySections(popups, this.entity, this.scope, sections);
+      applySections(popups, this.entity, this.scope, sections, this.available());
     this.isSaving = true;
     try {
       this.finish(await savePopups(hass, change));
@@ -478,8 +480,14 @@ export class PopupEditor extends LitElement {
     }
   }
 
+  private cancel(): void {
+    if (this.isDirty) this.isAsking = true;
+    else this.finish();
+  }
+
   private finish(dashboard?: FullHouseConfig): void {
     this.isDirty = false;
+    this.isAsking = false;
     this.dispatchEvent(new CustomEvent("fh-editor-close", { detail: { dashboard } }));
   }
 }

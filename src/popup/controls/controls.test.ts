@@ -287,6 +287,18 @@ describe("fh-switch-controls", () => {
   });
 });
 
+describe("fh-switch-controls with a fan", () => {
+  it("offers the presets", async () => {
+    const { element, calls } = await controls("fh-switch-controls", {
+      id: "fan.a",
+      state: "on",
+      attributes: { supported_features: FAN.PRESET, preset_modes: ["auto", "sleep"] },
+    });
+    pick(element, "Preset", "sleep");
+    expect(sent(calls)).toEqual([["set_preset_mode", { preset_mode: "sleep" }]]);
+  });
+});
+
 describe("fh-lock-controls", () => {
   it("locks at once but unlocks only after a second tap", async () => {
     const open = await controls("fh-lock-controls", { id: "lock.a", state: "unlocked" });

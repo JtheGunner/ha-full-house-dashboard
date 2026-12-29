@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fixtureHass } from "../../test/fixture";
 import "../../test/mount";
 import type { FullHouseConfig } from "../core/config";
+import { buildHome } from "../core/home-model";
 import { generateDashboard, type GeneratedView } from "./dashboard";
 
 const CONFIG: FullHouseConfig = { type: "custom:full-house" };
@@ -62,6 +63,16 @@ describe("generateDashboard", () => {
     const hass = fixtureHass({ home: "Home" }, [{ id: "light.lamp", area: "home" }]);
     const paths = generateDashboard(CONFIG, hass).views.map((view) => view.path);
     expect(new Set(paths).size).toBe(2);
+  });
+
+  it("hides entities in both spellings", () => {
+    const hass = fixtureHass({ living: "Living room" }, [
+      { id: "light.a", area: "living" },
+      { id: "light.b", area: "living" },
+      { id: "light.c", area: "living" },
+    ]);
+    const config = { ...CONFIG, hide: ["light.a", { entity: "light.b" }] };
+    expect(buildHome(hass, config).rooms[0]!.lights).toEqual(["light.c"]);
   });
 
   it("groups a room by kind and leaves out kinds it does not have", () => {

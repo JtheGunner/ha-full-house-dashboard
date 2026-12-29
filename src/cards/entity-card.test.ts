@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
+import { COVER, MEDIA } from "../core/features";
 import type { HomeAssistant } from "../core/types";
 import type { EntityCard } from "./entity-card";
 
@@ -22,8 +23,18 @@ const hass = (): HomeAssistant =>
       area: "living",
       attributes: { temperature: 21, target_temp_step: 0.5, min_temp: 5, max_temp: 22 },
     },
-    { id: "cover.blind", state: "open", area: "living", attributes: { current_position: 40 } },
-    { id: "media_player.tv", state: "playing", area: "living" },
+    {
+      id: "cover.blind",
+      state: "open",
+      area: "living",
+      attributes: { current_position: 40, supported_features: COVER.POSITION },
+    },
+    {
+      id: "media_player.tv",
+      state: "playing",
+      area: "living",
+      attributes: { supported_features: MEDIA.PAUSE },
+    },
     { id: "switch.gone", state: "unavailable", area: "living" },
   ]);
 
@@ -72,6 +83,14 @@ describe("fh-entity-card", () => {
       ["turn_on", { entity_id: "light.lamp", brightness_pct: 30 }],
       ["set_cover_position", { entity_id: "cover.blind", position: 80 }],
     ]);
+  });
+
+  it("offers no control that the device does not support", async () => {
+    const none = { supported_features: 0 };
+    const cover = withState(hass(), "cover.blind", "open", none);
+    expect(findAll(await card(cover, "cover.blind"), "fh-slider")).toHaveLength(0);
+    const player = withState(hass(), "media_player.tv", "playing", none);
+    expect(findAll(await card(player, "media_player.tv"), ".buttons")).toHaveLength(0);
   });
 
   it("has no slider for a light that is off", async () => {

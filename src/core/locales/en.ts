@@ -110,7 +110,7 @@ export const en = {
   config_section_name: "must be one of controls, members, history, device or a section with a type",
   config_section_type: "has an unknown type; use cards, entities or text",
   config_cards: "needs a list of cards",
-  config_entities: "needs a list of entities",
+  config_entities: "needs a list of entities such as light.kitchen",
   config_text: "needs a text",
 } as const;
 

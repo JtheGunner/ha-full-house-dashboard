@@ -1,4 +1,4 @@
-import type { FullHouseConfig } from "./config";
+import { entityIdOf, type EntityItem, type FullHouseConfig } from "./config";
 import { languageOf } from "./i18n";
 import type { HassEntityRegistryEntry, HomeAssistant } from "./types";
 
@@ -69,7 +69,7 @@ class HomeBuilder {
     private readonly hass: HomeAssistant,
     private readonly config: FullHouseConfig,
   ) {
-    this.hiddenIds = new Set(config.hide ?? []);
+    this.hiddenIds = new Set((config.hide ?? []).map(entityIdOf));
     for (const entry of Object.values(hass.entities)) {
       if (!entry.device_id) continue;
       const list = this.byDevice.get(entry.device_id);
@@ -287,16 +287,17 @@ export function lowBatteries(hass: HomeAssistant, home: Home): string[] {
 export function deviceEntities(
   hass: HomeAssistant,
   entityId: string,
-  hide: string[] = [],
+  hide: EntityItem[] = [],
 ): string[] {
   const device = hass.entities[entityId]?.device_id;
   if (!device) return [];
+  const hiddenIds = hide.map(entityIdOf);
   return Object.values(hass.entities)
     .filter(
       (entry) =>
         entry.device_id === device &&
         entry.entity_id !== entityId &&
-        !hide.includes(entry.entity_id) &&
+        !hiddenIds.includes(entry.entity_id) &&
         !entry.hidden &&
         !entry.entity_category &&
         hass.states[entry.entity_id] !== undefined,

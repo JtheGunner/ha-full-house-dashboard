@@ -1,5 +1,5 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
-import { stepTemperature } from "../core/features";
+import { COVER, MEDIA, stepTemperature, supports } from "../core/features";
 import { t } from "../core/i18n";
 import { friendlyName, nameInRoom } from "../core/names";
 import { PendingValues } from "../core/pending";
@@ -144,7 +144,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
         ></fh-slider>`;
       case "cover": {
         const position = state.attributes.current_position;
-        if (typeof position !== "number") return nothing;
+        if (typeof position !== "number" || !supports(state, COVER.POSITION)) return nothing;
         return html`<fh-slider
           .value=${position}
           label=${name}
@@ -156,6 +156,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
         return this.climateButtons(hass, state);
       case "media_player":
         if (!["playing", "paused"].includes(state.state)) return nothing;
+        if (!supports(state, MEDIA.PLAY) && !supports(state, MEDIA.PAUSE)) return nothing;
         return html`<div class="buttons">
           <button
             aria-label="${name}: ${t(hass, "play_pause")}"

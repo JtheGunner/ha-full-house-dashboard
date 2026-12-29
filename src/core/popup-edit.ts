@@ -40,9 +40,7 @@ export function inheritedSections(
 
 /** The sections as an editable list; automatic ones that are not shown follow as hidden. */
 export function draftOf(sections: PopupSection[], available: BuiltInSection[]): DraftItem[] {
-  const shown = sections.filter(
-    (section) => typeof section !== "string" || available.includes(section),
-  );
+  const shown = onlyAvailable(sections, available);
   const hidden = available.filter((section) => !shown.includes(section));
   return [
     ...shown.map((section) => ({ section, isVisible: true })),
@@ -79,11 +77,12 @@ export function applySections(
   entityId: string,
   scope: EditScope,
   sections: PopupSection[],
+  available: BuiltInSection[],
 ): PopupsConfig | undefined {
   const domain = domainOf(entityId);
   const isUnchanged = same(
-    withoutForeign(sections, domain),
-    withoutForeign(inheritedSections(entityId, popups, scope), domain),
+    onlyAvailable(sections, available),
+    onlyAvailable(inheritedSections(entityId, popups, scope), available),
   );
   const change: PopupConfig = isUnchanged ? {} : { sections };
   const entities = { ...popups?.entities };
@@ -108,8 +107,9 @@ export function availableSections(entityId: string, hasControls: boolean): Built
   );
 }
 
-const withoutForeign = (sections: PopupSection[], domain: string): PopupSection[] =>
-  sections.filter((section) => section !== "members" || domain === "light");
+/** Without the automatic sections that never show anything for this kind of device. */
+const onlyAvailable = (sections: PopupSection[], available: BuiltInSection[]): PopupSection[] =>
+  sections.filter((section) => typeof section !== "string" || available.includes(section));
 
 function withoutSections(popup: PopupConfig | undefined): PopupConfig {
   const rest = { ...popup };

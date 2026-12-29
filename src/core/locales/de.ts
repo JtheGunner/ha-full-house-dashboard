@@ -113,6 +113,6 @@ export const de: Record<LocaleKey, string> = {
     "muss controls, members, history, device oder ein Abschnitt mit einem Typ sein",
   config_section_type: "hat einen unbekannten Typ; möglich sind cards, entities oder text",
   config_cards: "braucht eine Liste von Karten",
-  config_entities: "braucht eine Liste von Entitäten",
+  config_entities: "braucht eine Liste von Entitäten wie light.kitchen",
   config_text: "braucht einen Text",
 };

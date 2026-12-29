@@ -57,3 +57,19 @@ describe("validateConfig", () => {
     expect(check(config)).toThrow(message);
   });
 });
+
+describe("entity lists", () => {
+  const lists = (list: unknown) => [
+    { hide: list },
+    { popups: { entities: { "light.a": { add: [{ type: "entities", entities: list }] } } } },
+  ];
+
+  it("accept both spellings", () => {
+    for (const config of lists(["light.a", { entity: "light.b" }]))
+      expect(check(config)).not.toThrow();
+  });
+
+  it.each([[42], ["not an id"], [{ entity: 1 }], [null], [{}]])("refuse %j", (item) => {
+    for (const config of lists([item])) expect(check(config)).toThrow(/entit/);
+  });
+});

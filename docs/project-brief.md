@@ -58,6 +58,7 @@ Home Assistant calls `generate(config, hass)` and shows the dashboard configurat
 - Show, hide and sort sections, by dragging or with the arrow keys
 - Add text, entities or any card, each with an optional heading
 - Scope: this device only, or all devices of its kind. A change for the kind also replaces the own content of the device it is made on; other devices with own content keep it, and the editor says how many there are
+- Leaving with unsaved changes asks first, also with "Cancel"
 - Reset to the default. Title and icon from the configuration stay, because the editor does not show them
 
 How saving works (`src/core/dashboard-store.ts`):
@@ -127,7 +128,7 @@ strategy:
   title: Home
   weather: weather.home
   room_order: [living_room, kitchen]
-  hide: [light.status_led]
+  hide: [light.status_led]         # entity lists also accept { entity: light.status_led }
   rooms:
     living_room: { name: Lounge, icon: mdi:sofa, color: "90, 160, 110" }
     storage: { hide: true }

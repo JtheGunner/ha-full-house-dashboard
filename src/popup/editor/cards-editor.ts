@@ -1,4 +1,5 @@
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
+import { keyed } from "lit/directives/keyed.js";
 import { t } from "../../core/i18n";
 import type { HomeAssistant, LovelaceCardConfig } from "../../core/types";
 import { editorStyles } from "./editor-styles";
@@ -135,15 +136,19 @@ export class CardsEditor extends LitElement {
     change: (card: LovelaceCardConfig) => void,
   ): TemplateResult {
     if (!elements.yaml) return html`<p class="note">${t(hass, "no_card_editor")}</p>`;
-    return html`<ha-yaml-editor
-      .hass=${hass}
-      .defaultValue=${card}
-      @value-changed=${(event: CustomEvent<{ value: unknown; isValid: boolean }>) => {
-        event.stopPropagation();
-        const { value, isValid } = event.detail;
-        if (isValid && isCard(value)) change(value);
-      }}
-    ></ha-yaml-editor>`;
+    // The field reads its value only once, so every card gets a field of its own.
+    return html`${keyed(
+      this.selected,
+      html`<ha-yaml-editor
+        .hass=${hass}
+        .defaultValue=${card}
+        @value-changed=${(event: CustomEvent<{ value: unknown; isValid: boolean }>) => {
+          event.stopPropagation();
+          const { value, isValid } = event.detail;
+          if (isValid && isCard(value)) change(value);
+        }}
+      ></ha-yaml-editor>`,
+    )}`;
   }
 
   private toggleMode(): void {

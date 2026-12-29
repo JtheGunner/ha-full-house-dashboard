@@ -11,7 +11,10 @@ const TYPE = "custom:full-house";
 
 function setup(popups?: PopupsConfig, save: () => unknown = () => null) {
   const strategy: FullHouseConfig = { type: TYPE, ...(popups && { popups }) };
-  const hass = fixtureHass({}, [{ id: "climate.a", state: "heat" }]);
+  const hass = fixtureHass({}, [
+    { id: "climate.a", state: "heat" },
+    { id: "sensor.a", state: "1" },
+  ]);
   const saved: FullHouseConfig[] = [];
   hass.callWS = (async (message: { type: string; config?: { strategy: FullHouseConfig } }) => {
     if (message.type === "lovelace/config") return { strategy };
@@ -21,12 +24,12 @@ function setup(popups?: PopupsConfig, save: () => unknown = () => null) {
   return { hass, strategy, saved };
 }
 
-async function editor(popups?: PopupsConfig, save?: () => unknown) {
+async function editor(popups?: PopupsConfig, save?: () => unknown, entity = "climate.a") {
   const { hass, strategy, saved } = setup(popups, save);
   const element = await mount<PopupEditor>("fh-popup-editor", {
     hass,
     dashboard: strategy,
-    entity: "climate.a",
+    entity,
   });
   const closed = vi.fn();
   element.addEventListener("fh-editor-close", (event) => closed((event as CustomEvent).detail));
@@ -158,6 +161,38 @@ describe("fh-popup-editor", () => {
     await vi.waitFor(() => expect(saved).toEqual([{ type: TYPE }]));
   });
 
+  it("resets a kind without own controls completely", async () => {
+    const { element, saved } = await editor(
+      { entities: { "sensor.a": { sections: ["device"] } } },
+      undefined,
+      "sensor.a",
+    );
+    await press(element, ".reset");
+    await save(element);
+    await vi.waitFor(() => expect(saved).toEqual([{ type: TYPE }]));
+  });
+
+  it("asks before cancelling changes, but not without any", async () => {
+    const { element, closed } = await editor();
+    await press(element, labelled("Hide: History"));
+    await press(element, ".cancel");
+    expect(closed).not.toHaveBeenCalled();
+    await press(element, ".discard");
+    expect(closed).toHaveBeenCalledOnce();
+    await press(element, ".cancel");
+    expect(closed).toHaveBeenCalledTimes(2);
+  });
+
+  it("takes no changes while it is saving", async () => {
+    const { element, closed } = await editor();
+    await press(element, labelled("Hide: History"));
+    await save(element);
+    expect(element.inert).toBe(true);
+    await vi.waitFor(() => expect(closed).toHaveBeenCalled());
+    await element.updateComplete;
+    expect(element.inert).toBe(false);
+  });
+
   it("offers YAML when Home Assistant cannot save the dashboard", async () => {
     const { element, closed } = await editor(undefined, () => {
       throw { message: "Not supported" };
@@ -242,6 +277,24 @@ describe("fh-cards-editor", () => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const { element } = await cards([]);
     await vi.waitFor(() => expect(textOf(find(element, ".note"))).toMatch(/not available/));
+  });
+
+  it("gives every card a YAML field of its own", async () => {
+    const { element, changes } = await cards([{ type: "a" }, { type: "b" }]);
+    await vi.waitFor(() => expect(element.elements).toBeDefined());
+    element.elements = { picker: false, cardEditor: false, form: false, yaml: true };
+    await element.updateComplete;
+    const first = find(element, "ha-yaml-editor");
+    find(element, labelled("Edit: b")).click();
+    await element.updateComplete;
+    const second = find(element, "ha-yaml-editor");
+    expect(second).not.toBe(first);
+    second.dispatchEvent(
+      new CustomEvent("value-changed", { detail: { value: { type: "c" }, isValid: true } }),
+    );
+    await element.updateComplete;
+    expect(changes).toEqual([[{ type: "a" }, { type: "c" }]]);
+    expect(find(element, "ha-yaml-editor")).toBe(second);
   });
 
   describe("with Home Assistant's elements", () => {

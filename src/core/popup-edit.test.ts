@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { CustomSection, PopupsConfig } from "./config";
+import type { CustomSection, PopupsConfig, PopupSection } from "./config";
 import { resolvePopup } from "./config";
 import {
-  applySections,
+  applySections as apply,
   availableSections,
   currentSections,
   draftOf,
@@ -10,10 +10,18 @@ import {
   moveItem,
   otherOwnPopups,
   visibleSections,
+  type EditScope,
 } from "./popup-edit";
 
 const NOTE: CustomSection = { type: "text", text: "Hello" };
 const ALL = ["controls", "members", "history", "device"] as const;
+
+const applySections = (
+  popups: PopupsConfig | undefined,
+  entityId: string,
+  scope: EditScope,
+  sections: PopupSection[],
+) => apply(popups, entityId, scope, sections, availableSections(entityId, true));
 
 describe("draftOf", () => {
   it("lists what is shown and then what is hidden", () => {
