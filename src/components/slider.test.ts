@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { find, mount } from "../../test/mount";
 import type { FullHouseSlider } from "./slider";
 
@@ -31,7 +31,10 @@ const press = (track: HTMLElement, key: string): KeyboardEvent => {
   return event;
 };
 
-afterEach(() => document.body.replaceChildren());
+afterEach(() => {
+  vi.useRealTimers();
+  document.body.replaceChildren();
+});
 
 describe("fh-slider", () => {
   it("shows the value while dragging and reports it once at the end", async () => {
@@ -98,6 +101,29 @@ describe("fh-slider", () => {
     const { track, changes } = await slider();
     expect(press(track, "Tab").defaultPrevented).toBe(false);
     expect(changes).toEqual([]);
+  });
+
+  it("keeps the chosen value until the device reports one", async () => {
+    const { element, track, changes } = await slider();
+    press(track, "ArrowRight");
+    press(track, "ArrowRight");
+    await element.updateComplete;
+    expect(changes).toEqual([51, 52]);
+    expect(track.getAttribute("aria-valuenow")).toBe("52");
+    element.value = 48;
+    await element.updateComplete;
+    expect(track.getAttribute("aria-valuenow")).toBe("48");
+  });
+
+  it("returns to the device's value when it refuses the new one", async () => {
+    vi.useFakeTimers();
+    const { element, track } = await slider();
+    press(track, "End");
+    await element.updateComplete;
+    expect(track.getAttribute("aria-valuenow")).toBe("100");
+    vi.advanceTimersByTime(10_000);
+    await element.updateComplete;
+    expect(track.getAttribute("aria-valuenow")).toBe("50");
   });
 
   it("tells screen readers what it is", async () => {

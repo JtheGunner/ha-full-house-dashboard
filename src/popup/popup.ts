@@ -333,7 +333,10 @@ export class FullHousePopup extends LitElement {
         this.card({ type: "history-graph", hours_to_show: 24, entities: [entityId] }),
       );
     if (section === "device") {
-      const others = deviceEntities(hass, entityId).slice(0, MAX_DEVICE_ENTITIES);
+      const others = deviceEntities(hass, entityId, this.dashboard.hide).slice(
+        0,
+        MAX_DEVICE_ENTITIES,
+      );
       return others.length === 0
         ? nothing
         : this.block(

@@ -1,6 +1,7 @@
 import { validateConfig, type FullHouseConfig } from "../core/config";
 import { buildHome, type Room } from "../core/home-model";
 import { t, type LocaleKey } from "../core/i18n";
+import { HOME_PATH, roomPath } from "../core/navigate";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 
 interface GeneratedSection {
@@ -28,7 +29,6 @@ export interface GeneratedDashboard {
 }
 
 const BACKGROUND = "var(--fh-background)";
-const HOME_PATH = "home";
 
 const heading = (text: string): LovelaceCardConfig => ({
   type: "heading",
@@ -77,7 +77,7 @@ function roomView(hass: HomeAssistant, config: FullHouseConfig, room: Room): Gen
   ];
   return {
     title: room.name,
-    path: room.id,
+    path: roomPath(room.id),
     icon: room.icon,
     subview: true,
     type: "sections",
@@ -117,7 +117,7 @@ export function generateDashboard(
   config: FullHouseConfig,
   hass: HomeAssistant,
 ): GeneratedDashboard {
-  validateConfig(config);
+  validateConfig(config, hass);
   const { rooms } = buildHome(hass, config);
   return {
     title: config.title ?? t(hass, "home"),

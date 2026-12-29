@@ -69,6 +69,13 @@ describe("fh-popup", () => {
     expect(embedded(popup)).toEqual(["tile", "history-graph", "entities"]);
   });
 
+  it("leaves hidden entities out of the rest of the device", async () => {
+    openPopup(home(), { type: "", hide: ["sensor.tv_power"] }, { entityId: "media_player.tv" });
+    const popup = document.querySelector<FullHousePopup>("fh-popup")!;
+    await popup.updateComplete;
+    expect(embedded(popup)).toEqual(["tile", "history-graph"]);
+  });
+
   it("adds own content in the same frame", async () => {
     const popup = await open(
       home(),

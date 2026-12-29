@@ -174,7 +174,7 @@ lovelace:
 - The file in `www/` must be a copy; Home Assistant answers a symlink with 404.
 - On the first start Home Assistant asks to confirm the changed HTTP settings. Confirm, or it reverts to port 8123 after five minutes.
 - Texts follow the language in the user's profile, not `language:` above. Choose it when creating the user or later in the profile.
-- Area ids come from the German names, for example `wohnzimmer` and `kuche`.
+- Area ids come from the German names, for example `wohnzimmer` and `kuche`. A room's view is `room-` plus its area id, so that an area called "Home" does not collide with the home view.
 - Open <http://127.0.0.1:8199/full-house/home>.
 
 Do not test in a real home by copying files into its configuration folder.

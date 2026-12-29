@@ -183,7 +183,7 @@ describe("fh-room-card", () => {
     const moved = vi.fn();
     window.addEventListener("location-changed", moved, { once: true });
     find(element, "button.open").click();
-    expect(window.location.pathname).toBe("/full-house/living");
+    expect(window.location.pathname).toBe("/full-house/room-living");
     expect(moved).toHaveBeenCalledOnce();
   });
 
@@ -232,7 +232,61 @@ describe("fh-active-card", () => {
   });
 });
 
+describe("fh-active-card with thermostats", () => {
+  it("never carries a chosen temperature over to the next thermostat in the list", async () => {
+    const heating = (id: string, temperature: number): FixtureEntity => ({
+      id,
+      state: "heat",
+      area: "living",
+      attributes: { hvac_action: "heating", temperature },
+    });
+    const hass = fixtureHass({ living: "Living room" }, [
+      heating("climate.a", 23),
+      heating("climate.b", 18),
+    ]);
+    const calls = recordCalls(hass);
+    const element = await mount<ActiveCard>("fh-active-card", { hass, config: { type: "" } });
+    find(find(element, "fh-entity-card"), ".buttons button").click();
+    const next = withState(hass, "climate.a", "heat", { hvac_action: "idle" });
+    element.hass = next;
+    await element.updateComplete;
+    const card = find<HTMLElement & { updateComplete: Promise<unknown> }>(
+      element,
+      "fh-entity-card",
+    );
+    await card.updateComplete;
+    find(card, ".buttons button").click();
+    expect(calls.map((call) => call.data)).toEqual([
+      { entity_id: "climate.a", temperature: 22.5 },
+      { entity_id: "climate.b", temperature: 17.5 },
+    ]);
+  });
+});
+
 describe("homeOf", () => {
+  it("notices a light group that reports its lights later", () => {
+    const config = { type: "custom:full-house" };
+    const hass = home();
+    expect(homeOf(hass, config).rooms[0]!.lightMembers).toEqual({});
+    const later = withState(hass, "light.lamp", "on", { entity_id: ["light.spot"] });
+    expect(homeOf(later, config).rooms[0]!.lightMembers).toEqual({ "light.lamp": ["light.spot"] });
+  });
+
+  it("draws again when a device moves to another room", async () => {
+    const hass = fixtureHass({ living: "Living room", bath: "Bathroom" }, [
+      { id: "light.lamp", area: "living", device: "lamp" },
+      { id: "light.other", area: "bath" },
+    ]);
+    const element = await mount<RoomCard>("fh-room-card", {
+      hass,
+      config: { type: "", room: "bath" },
+    });
+    expect(findAll(element, ".icons button")).toHaveLength(1);
+    element.hass = { ...hass, devices: { lamp: { id: "lamp", area_id: "bath" } } };
+    await element.updateComplete;
+    expect(findAll(element, ".icons button")).toHaveLength(2);
+  });
+
   it("computes the rooms again only when the home itself changes", () => {
     const config = { type: "custom:full-house" };
     const hass = home();

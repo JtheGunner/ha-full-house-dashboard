@@ -3,6 +3,7 @@ import { EntityCard } from "./cards/entity-card";
 import { HeaderCard } from "./cards/header-card";
 import { RoomCard } from "./cards/room-card";
 import { FullHouseSlider } from "./components/slider";
+import { t } from "./core/i18n";
 import { installTokens } from "./core/tokens";
 import { EmbeddedCard } from "./popup/embedded-card";
 import { LightControls } from "./popup/light-controls";
@@ -47,7 +48,10 @@ export function register(): void {
     type: "full-house",
     strategyType: "dashboard",
     name: "Full House Dashboard",
-    description: "Builds itself from your rooms and devices.",
+    /** Read when the list is shown; `hass` is not known here, but the page has the language. */
+    get description() {
+      return t({ language: document.documentElement.lang }, "strategy_description");
+    },
   });
 }
 

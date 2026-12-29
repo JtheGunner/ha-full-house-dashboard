@@ -9,7 +9,9 @@ const MINIMALIST = {
     radius: "20px",
     "radius-control": "14px",
     "radius-popup": "24px",
-    gap: "12px",
+    thumb: "#fff",
+    "shadow-thumb": "0 0 0 1px rgba(0, 0, 0, 0.25)",
+    "radius-thumb": "4px",
   },
   light: {
     background: "#efefef",

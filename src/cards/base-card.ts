@@ -20,6 +20,8 @@ export interface FullHouseCardConfig {
 export const EMPTY_CONFIG: FullHouseConfig = { type: "custom:full-house" };
 
 interface CachedHome {
+  hass: HomeAssistant;
+  groups: string;
   entities: HomeAssistant["entities"];
   devices: HomeAssistant["devices"];
   areas: HomeAssistant["areas"];
@@ -29,21 +31,37 @@ interface CachedHome {
 
 const homes = new WeakMap<FullHouseConfig, CachedHome>();
 
-/** The rooms and their devices; computed again only when the registries or the entities change. */
+/** Which lights belong to which group; a group may report them only after a while. */
+function lightGroups(hass: HomeAssistant): string {
+  return Object.keys(hass.entities)
+    .filter((id) => id.startsWith("light."))
+    .map((id) => hass.states[id]?.attributes.entity_id)
+    .join("|");
+}
+
+/**
+ * The rooms and their devices; computed again only when the registries, the entities or the light
+ * groups change.
+ */
 export function homeOf(hass: HomeAssistant, config: FullHouseConfig): Home {
   const cached = homes.get(config);
+  if (cached?.hass === hass) return cached.home;
+  const groups = lightGroups(hass);
   const stateCount = Object.keys(hass.states).length;
   if (
     cached &&
     cached.entities === hass.entities &&
     cached.devices === hass.devices &&
     cached.areas === hass.areas &&
-    cached.stateCount === stateCount
-  )
+    cached.stateCount === stateCount &&
+    cached.groups === groups
+  ) {
+    cached.hass = hass;
     return cached.home;
+  }
   const home = buildHome(hass, config);
   const { entities, devices, areas } = hass;
-  homes.set(config, { entities, devices, areas, stateCount, home });
+  homes.set(config, { hass, groups, entities, devices, areas, stateCount, home });
   return home;
 }
 
@@ -169,6 +187,7 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
     if (!old) return true;
     return (
       old.entities !== now.entities ||
+      old.devices !== now.devices ||
       old.areas !== now.areas ||
       old.locale !== now.locale ||
       old.language !== now.language ||

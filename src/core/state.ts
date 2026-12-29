@@ -28,7 +28,7 @@ export function isActive(state: HassEntityState | undefined): boolean {
     const action = state.attributes.hvac_action;
     return typeof action === "string"
       ? !["off", "idle"].includes(action)
-      : state.state !== "off" && !isUnavailable(state);
+      : !INACTIVE.has(state.state);
   }
   return !INACTIVE.has(state.state);
 }

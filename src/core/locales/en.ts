@@ -40,6 +40,15 @@ export const en = {
   decrease: "Cooler",
   play_pause: "Play or pause",
   card_failed: "This card could not be shown",
+  strategy_description: "Builds itself from your rooms and devices.",
+  config_list: "must be a list",
+  config_color: 'must look like "90, 160, 110"',
+  config_section: "must be a name or a section with a type",
+  config_section_name: "must be one of controls, members, history, device or a section with a type",
+  config_section_type: "has an unknown type; use cards, entities or text",
+  config_cards: "needs a list of cards",
+  config_entities: "needs a list of entities",
+  config_text: "needs a text",
 } as const;
 
 export type LocaleKey = keyof typeof en;

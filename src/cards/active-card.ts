@@ -1,4 +1,5 @@
 import { css, html, nothing, type TemplateResult } from "lit";
+import { repeat } from "lit/directives/repeat.js";
 import { t } from "../core/i18n";
 import { isActive, isUnavailable } from "../core/state";
 import type { HomeAssistant } from "../core/types";
@@ -38,7 +39,9 @@ export class ActiveCard extends FullHouseCard<FullHouseCardConfig> {
     if (active.length === 0)
       return html`<div class="surface empty">${t(hass, "nothing_active")}</div>`;
     return html`<div class="list">
-      ${active.map(
+      ${repeat(
+        active,
+        (entity) => entity,
         (entity) =>
           html`<fh-entity-card
             .hass=${hass}

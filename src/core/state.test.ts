@@ -37,6 +37,7 @@ describe("isActive", () => {
     ["climate.a", "heat", {}, true],
     ["climate.a", "off", {}, false],
     ["climate.a", "unavailable", {}, false],
+    ["climate.a", "unknown", {}, false],
   ])("%s %s %j is %s", (id, state, attributes, expected) => {
     expect(isActive(entity(id, state, attributes))).toBe(expected);
   });

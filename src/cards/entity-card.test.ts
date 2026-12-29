@@ -160,6 +160,20 @@ describe("thermostat buttons", () => {
     expect(temperatures(calls)).toEqual([20.5, 17.5]);
   });
 
+  it("forgets the chosen temperature when the card shows another entity", async () => {
+    const home = hass();
+    home.states["climate.other"] = {
+      ...home.states["climate.heating"]!,
+      entity_id: "climate.other",
+      attributes: { temperature: 18 },
+    };
+    const element = await card(home, "climate.heating");
+    button(element, LESS).click();
+    element.setConfig({ type: "", entity: "climate.other" });
+    await element.updateComplete;
+    expect(textOf(button(element, TARGET))).toBe("18°");
+  });
+
   it("returns to the device's value when it never takes the new one", async () => {
     const element = await card(hass(), "climate.heating");
     button(element, LESS).click();

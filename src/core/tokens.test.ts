@@ -6,7 +6,14 @@ const names = (block: string): string[] => [...block.matchAll(/(--fh-[\w-]+):/g)
 describe("tokens", () => {
   it("gives every light value a dark one", () => {
     const [light = "", dark = ""] = tokensCss().split("\n");
-    const shared = ["--fh-radius", "--fh-radius-control", "--fh-radius-popup", "--fh-gap"];
+    const shared = [
+      "--fh-radius",
+      "--fh-radius-control",
+      "--fh-radius-popup",
+      "--fh-thumb",
+      "--fh-shadow-thumb",
+      "--fh-radius-thumb",
+    ];
     expect(names(dark)).toEqual(names(light).filter((name) => !shared.includes(name)));
   });
 

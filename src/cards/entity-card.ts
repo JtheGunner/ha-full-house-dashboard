@@ -86,6 +86,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
   override setConfig(config: EntityCardConfig): void {
     if (typeof config.entity !== "string") throw new Error("Full House: an entity is required");
     super.setConfig(config);
+    this.forgetTarget();
   }
 
   protected override watched(): string[] {
@@ -99,6 +100,8 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
+    const previous = changed.get("config") as EntityCardConfig | undefined;
+    if (previous && previous.entity !== this.config?.entity) this.forgetTarget();
     const reported = this.hass?.states[this.config?.entity ?? ""]?.attributes.temperature;
     if (this.chosenTarget !== undefined && reported === this.chosenTarget) this.forgetTarget();
   }

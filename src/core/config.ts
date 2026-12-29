@@ -1,4 +1,5 @@
-import type { LovelaceCardConfig } from "./types";
+import { t, type LocaleKey } from "./i18n";
+import type { HomeAssistant, LovelaceCardConfig } from "./types";
 
 export const BUILT_IN_SECTIONS = ["controls", "members", "history", "device"] as const;
 export type BuiltInSection = (typeof BUILT_IN_SECTIONS)[number];
@@ -69,44 +70,48 @@ export function resolvePopup(entityId: string, popups: PopupsConfig | undefined)
   };
 }
 
-function fail(path: string, message: string): never {
-  throw new Error(`Full House Dashboard: ${path} ${message}`);
-}
+type Fail = (path: string, key: LocaleKey) => never;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function checkSection(section: unknown, path: string): void {
+function checkSection(section: unknown, path: string, fail: Fail): void {
   if (typeof section === "string") {
     if (!(BUILT_IN_SECTIONS as readonly string[]).includes(section))
-      fail(path, `must be one of ${BUILT_IN_SECTIONS.join(", ")} or a section with a type`);
+      fail(path, "config_section_name");
     return;
   }
-  if (!isRecord(section)) fail(path, "must be a name or a section with a type");
+  if (!isRecord(section)) return fail(path, "config_section");
   switch (section.type) {
     case "cards":
-      if (!Array.isArray(section.cards)) fail(path, "needs a list of cards");
+      if (!Array.isArray(section.cards)) fail(path, "config_cards");
       return;
     case "entities":
-      if (!Array.isArray(section.entities)) fail(path, "needs a list of entities");
+      if (!Array.isArray(section.entities)) fail(path, "config_entities");
       return;
     case "text":
-      if (typeof section.text !== "string") fail(path, "needs a text");
+      if (typeof section.text !== "string") fail(path, "config_text");
       return;
     default:
-      fail(path, "has an unknown type; use cards, entities or text");
+      fail(path, "config_section_type");
   }
 }
 
 /** Throws a readable error for the parts of the configuration a user writes by hand. */
-export function validateConfig(config: FullHouseConfig): void {
+export function validateConfig(
+  config: FullHouseConfig,
+  hass: Pick<HomeAssistant, "locale" | "language"> = {},
+): void {
+  const fail: Fail = (path, key) => {
+    throw new Error(`Full House Dashboard: ${path} ${t(hass, key)}`);
+  };
   for (const key of ["hide", "room_order"] as const) {
-    if (config[key] !== undefined && !Array.isArray(config[key])) fail(key, "must be a list");
+    if (config[key] !== undefined && !Array.isArray(config[key])) fail(key, "config_list");
   }
   for (const [areaId, room] of Object.entries(config.rooms ?? {})) {
     if (room?.color !== undefined && !/^\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}$/.test(room.color))
-      fail(`rooms.${areaId}.color`, 'must look like "90, 160, 110"');
+      fail(`rooms.${areaId}.color`, "config_color");
   }
   for (const scope of ["domains", "entities"] as const) {
     for (const [id, popup] of Object.entries(config.popups?.[scope] ?? {})) {
@@ -114,8 +119,8 @@ export function validateConfig(config: FullHouseConfig): void {
         const list: unknown = popup?.[key];
         if (list === undefined) continue;
         const path = `popups.${scope}.${id}.${key}`;
-        if (!Array.isArray(list)) fail(path, "must be a list");
-        list.forEach((section, index) => checkSection(section, `${path}[${index}]`));
+        if (!Array.isArray(list)) return fail(path, "config_list");
+        list.forEach((section, index) => checkSection(section, `${path}[${index}]`, fail));
       }
     }
   }

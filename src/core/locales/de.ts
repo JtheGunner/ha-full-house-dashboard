@@ -42,4 +42,14 @@ export const de: Record<LocaleKey, string> = {
   decrease: "Kühler",
   play_pause: "Abspielen oder anhalten",
   card_failed: "Diese Karte lässt sich nicht anzeigen",
+  strategy_description: "Baut sich aus deinen Räumen und Geräten selbst auf.",
+  config_list: "muss eine Liste sein",
+  config_color: 'muss so aussehen: "90, 160, 110"',
+  config_section: "muss ein Name oder ein Abschnitt mit einem Typ sein",
+  config_section_name:
+    "muss controls, members, history, device oder ein Abschnitt mit einem Typ sein",
+  config_section_type: "hat einen unbekannten Typ; möglich sind cards, entities oder text",
+  config_cards: "braucht eine Liste von Karten",
+  config_entities: "braucht eine Liste von Entitäten",
+  config_text: "braucht einen Text",
 };

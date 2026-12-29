@@ -2,7 +2,7 @@ import { css, html, nothing, type TemplateResult } from "lit";
 import type { Room } from "../core/home-model";
 import { languageOf } from "../core/i18n";
 import { friendlyName } from "../core/names";
-import { navigate } from "../core/navigate";
+import { navigate, roomPath } from "../core/navigate";
 import {
   colorOf,
   domainOf,
@@ -136,7 +136,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       <span class="big ${active ? "active" : ""}" style="--color:${room.color}">
         <ha-icon .icon=${room.icon}></ha-icon>
       </span>
-      <button class="open" @click=${() => navigate(this, room.id)}>
+      <button class="open" @click=${() => navigate(this, roomPath(room.id))}>
         <span class="name">${room.name}</span>
         ${
           temperature === undefined

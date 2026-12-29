@@ -30,8 +30,8 @@ describe("generateDashboard", () => {
     expect(title).toBe("Home");
     expect(views.map(({ path, subview }) => [path, subview ?? false])).toEqual([
       ["home", false],
-      ["bath", true],
-      ["living", true],
+      ["room-bath", true],
+      ["room-living", true],
     ]);
   });
 
@@ -56,6 +56,12 @@ describe("generateDashboard", () => {
       ],
     });
     expect(rooms.every((room) => room.sidebar === undefined)).toBe(true);
+  });
+
+  it("keeps an area called home apart from the home view", () => {
+    const hass = fixtureHass({ home: "Home" }, [{ id: "light.lamp", area: "home" }]);
+    const paths = generateDashboard(CONFIG, hass).views.map((view) => view.path);
+    expect(new Set(paths).size).toBe(2);
   });
 
   it("groups a room by kind and leaves out kinds it does not have", () => {
@@ -105,6 +111,9 @@ describe("generateDashboard", () => {
     expect(() => generateDashboard({ ...CONFIG, hide: "light.a" as never }, home())).toThrow(
       /hide must be a list/,
     );
+    expect(() => generateDashboard({ ...CONFIG, hide: "light.a" as never }, home("de"))).toThrow(
+      /hide muss eine Liste sein/,
+    );
   });
 });
 
@@ -112,5 +121,13 @@ describe("registration", () => {
   it("offers the dashboard once in Home Assistant's list", () => {
     expect(window.customStrategies?.filter(({ type }) => type === "full-house")).toHaveLength(1);
     expect(customElements.get("ll-strategy-dashboard-full-house")).toBeDefined();
+  });
+
+  it("describes itself in the language of the page", () => {
+    const entry = window.customStrategies!.find(({ type }) => type === "full-house")!;
+    document.documentElement.lang = "de";
+    expect(entry.description).toMatch(/Räumen und Geräten/);
+    document.documentElement.lang = "";
+    expect(entry.description).toMatch(/rooms and devices/);
   });
 });

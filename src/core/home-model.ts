@@ -284,7 +284,11 @@ export function lowBatteries(hass: HomeAssistant, home: Home): string[] {
 }
 
 /** The main entities of the same device, without its settings and diagnostics. */
-export function deviceEntities(hass: HomeAssistant, entityId: string): string[] {
+export function deviceEntities(
+  hass: HomeAssistant,
+  entityId: string,
+  hide: string[] = [],
+): string[] {
   const device = hass.entities[entityId]?.device_id;
   if (!device) return [];
   return Object.values(hass.entities)
@@ -292,6 +296,7 @@ export function deviceEntities(hass: HomeAssistant, entityId: string): string[] 
       (entry) =>
         entry.device_id === device &&
         entry.entity_id !== entityId &&
+        !hide.includes(entry.entity_id) &&
         !entry.hidden &&
         !entry.entity_category &&
         hass.states[entry.entity_id] !== undefined,

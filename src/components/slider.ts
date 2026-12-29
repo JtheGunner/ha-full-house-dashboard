@@ -1,4 +1,4 @@
-import { css, html, LitElement } from "lit";
+import { css, html, LitElement, type PropertyValues } from "lit";
 
 const KEY_STEPS: Record<string, number> = {
   ArrowRight: 1,
@@ -9,6 +9,8 @@ const KEY_STEPS: Record<string, number> = {
   PageDown: -10,
 };
 const DRAG_START_PX = 6;
+/** How long a chosen value is shown while the device has not reported one. */
+const CONFIRM_MS = 5000;
 
 /** A filled bar. Fires `fh-change` with the value once the user lets go. */
 export class FullHouseSlider extends LitElement {
@@ -21,6 +23,7 @@ export class FullHouseSlider extends LitElement {
     kind: { type: String, reflect: true },
     disabled: { type: Boolean, reflect: true },
     dragged: { state: true },
+    chosen: { state: true },
   };
 
   static override styles = css`
@@ -59,9 +62,9 @@ export class FullHouseSlider extends LitElement {
       bottom: 6px;
       width: 8px;
       margin-left: -4px;
-      border-radius: 4px;
-      background: #fff;
-      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25);
+      border-radius: var(--fh-radius-thumb);
+      background: var(--fh-thumb);
+      box-shadow: var(--fh-shadow-thumb);
       transition: left 0.2s;
     }
     :host([kind="temperature"]) .track {
@@ -98,7 +101,9 @@ export class FullHouseSlider extends LitElement {
   declare kind: "fill" | "temperature" | "hue";
   declare disabled: boolean;
   declare dragged: number | undefined;
+  declare chosen: number | undefined;
 
+  private confirmTimer: ReturnType<typeof setTimeout> | undefined;
   private start: { x: number; pointerId: number } | undefined;
 
   constructor() {
@@ -112,8 +117,17 @@ export class FullHouseSlider extends LitElement {
     this.disabled = false;
   }
 
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.forgetChosen();
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has("value")) this.forgetChosen();
+  }
+
   protected override render() {
-    const value = this.dragged ?? this.value;
+    const value = this.dragged ?? this.chosen ?? this.value;
     const span = this.max - this.min || 1;
     const share = Math.min(1, Math.max(0, (value - this.min) / span)) * 100;
     return html`<div
@@ -170,7 +184,8 @@ export class FullHouseSlider extends LitElement {
   private onKey(event: KeyboardEvent): void {
     const step = KEY_STEPS[event.key];
     let next: number | undefined;
-    if (step !== undefined) next = this.value + (step * (this.max - this.min)) / 100;
+    if (step !== undefined)
+      next = (this.chosen ?? this.value) + (step * (this.max - this.min)) / 100;
     if (event.key === "Home") next = this.min;
     if (event.key === "End") next = this.max;
     if (next === undefined) return;
@@ -178,10 +193,17 @@ export class FullHouseSlider extends LitElement {
     this.commit(Math.round(Math.min(this.max, Math.max(this.min, next))));
   }
 
+  private forgetChosen(): void {
+    clearTimeout(this.confirmTimer);
+    this.chosen = undefined;
+  }
+
   private commit(value: number): void {
     this.start = undefined;
     this.dragged = undefined;
-    this.value = value;
+    this.chosen = value;
+    clearTimeout(this.confirmTimer);
+    this.confirmTimer = setTimeout(() => this.forgetChosen(), CONFIRM_MS);
     this.dispatchEvent(new CustomEvent("fh-change", { detail: { value } }));
   }
 }
