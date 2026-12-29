@@ -1802,6 +1802,10 @@ var _t = class extends Q {
 }, xt = Object.entries({
 	"primary-color": "blue",
 	"accent-color": "yellow",
+	"info-color": "blue",
+	"success-color": "green",
+	"warning-color": "yellow",
+	"error-color": "red",
 	"state-active-color": "yellow",
 	"state-light-active-color": "yellow",
 	"state-switch-active-color": "blue",
@@ -1842,11 +1846,13 @@ var _t = class extends Q {
       min-width: 0;
       --ha-card-background: var(--fh-surface);
       --card-background-color: var(--fh-surface);
+      --primary-background-color: var(--fh-background);
       --ha-card-border-radius: var(--fh-radius);
       --ha-card-border-width: 0;
       --ha-card-box-shadow: var(--fh-shadow);
       --primary-text-color: var(--fh-text);
       --secondary-text-color: var(--fh-text-soft);
+      --state-icon-color: var(--fh-text-soft);
       ${a(xt)}
     }
     .failed {

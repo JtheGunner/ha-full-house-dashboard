@@ -7,6 +7,10 @@ import type { ColorName } from "../core/state";
 const HA_COLORS: Record<string, ColorName> = {
   "primary-color": "blue",
   "accent-color": "yellow",
+  "info-color": "blue",
+  "success-color": "green",
+  "warning-color": "yellow",
+  "error-color": "red",
   "state-active-color": "yellow",
   "state-light-active-color": "yellow",
   "state-switch-active-color": "blue",

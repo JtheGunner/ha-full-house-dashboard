@@ -28,11 +28,13 @@ export class EmbeddedCard extends LitElement {
       min-width: 0;
       --ha-card-background: var(--fh-surface);
       --card-background-color: var(--fh-surface);
+      --primary-background-color: var(--fh-background);
       --ha-card-border-radius: var(--fh-radius);
       --ha-card-border-width: 0;
       --ha-card-box-shadow: var(--fh-shadow);
       --primary-text-color: var(--fh-text);
       --secondary-text-color: var(--fh-text-soft);
+      --state-icon-color: var(--fh-text-soft);
       ${unsafeCSS(HA_COLOR_CSS)}
     }
     .failed {
