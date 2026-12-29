@@ -1527,19 +1527,19 @@ function mt(e, t) {
 	}));
 }
 // src/cards/room-card.ts
-var ht = 4;
-function gt(e) {
-	let t = [
-		e.lights,
-		e.media,
-		e.climates,
-		e.covers,
-		e.openings,
-		e.presence
-	], n = t.map((e) => e[0]).filter((e) => e !== void 0), r = t.flatMap((e) => e.slice(1));
-	return [...n, ...r].slice(0, ht);
+var ht = 4, gt = (e) => [
+	e.lights,
+	e.media,
+	e.climates,
+	e.covers,
+	e.openings,
+	e.presence
+];
+function _t(e, t) {
+	let n = (t) => Number(!B(e.states[t])), r = gt(t).map((e) => e === t.lights ? e : [...e].sort((e, t) => n(e) - n(t))), i = r.map((e) => e[0]).filter((e) => e !== void 0), a = r.flatMap((e) => e.slice(1));
+	return [...i, ...a].slice(0, ht);
 }
-var _t = class extends Q {
+var vt = class extends Q {
 	static {
 		this.styles = [Z, o`
       .surface {
@@ -1615,12 +1615,7 @@ var _t = class extends Q {
 		let t = this.room(e);
 		if (!t) return [];
 		let n = [t.temperature, t.humidity].filter((e) => e !== void 0);
-		return [
-			...gt(t),
-			...t.lights,
-			...t.presence,
-			...n
-		];
+		return [...gt(t).flat(), ...n];
 	}
 	render() {
 		let { hass: e } = this, t = e && this.room(e);
@@ -1634,7 +1629,7 @@ var _t = class extends Q {
         <span class="name">${t.name}</span>
         ${r === void 0 ? O : E`<span class="label">${G(e, r)}</span>`}
       </button>
-      <div class="icons">${gt(t).map((t) => this.icon(e, t))}</div>
+      <div class="icons">${_t(e, t).map((t) => this.icon(e, t))}</div>
     </div>`;
 	}
 	icon(e, t) {
@@ -1651,14 +1646,14 @@ var _t = class extends Q {
       <ha-icon .icon=${V(n).icon}></ha-icon>
     </button>`;
 	}
-}, vt = {
+}, yt = {
 	ArrowRight: 1,
 	ArrowUp: 1,
 	ArrowLeft: -1,
 	ArrowDown: -1,
 	PageUp: 10,
 	PageDown: -10
-}, yt = 6, bt = class extends F {
+}, bt = 6, xt = class extends F {
 	static {
 		this.properties = {
 			value: { type: Number },
@@ -1784,7 +1779,7 @@ var _t = class extends Q {
 		}, e.currentTarget.setPointerCapture(e.pointerId));
 	}
 	onMove(e) {
-		this.start?.pointerId === e.pointerId && (this.dragged === void 0 && Math.abs(e.clientX - this.start.x) < yt || (this.dragged = this.valueAt(e)));
+		this.start?.pointerId === e.pointerId && (this.dragged === void 0 && Math.abs(e.clientX - this.start.x) < bt || (this.dragged = this.valueAt(e)));
 	}
 	onUp(e) {
 		this.start?.pointerId === e.pointerId && this.commit(this.valueAt(e));
@@ -1793,13 +1788,13 @@ var _t = class extends Q {
 		this.start = void 0, this.dragged = void 0;
 	}
 	onKey(e) {
-		let t = vt[e.key], n;
+		let t = yt[e.key], n;
 		t !== void 0 && (n = this.value + t * (this.max - this.min) / 100), e.key === "Home" && (n = this.min), e.key === "End" && (n = this.max), n !== void 0 && (e.preventDefault(), this.commit(Math.round(Math.min(this.max, Math.max(this.min, n)))));
 	}
 	commit(e) {
 		this.start = void 0, this.dragged = void 0, this.value = e, this.dispatchEvent(new CustomEvent("fh-change", { detail: { value: e } }));
 	}
-}, xt = Object.entries({
+}, St = Object.entries({
 	"primary-color": "blue",
 	"accent-color": "yellow",
 	"info-color": "blue",
@@ -1830,7 +1825,7 @@ var _t = class extends Q {
 	"state-lock-open-color": "red",
 	"state-lock-opening-color": "yellow",
 	"state-lock-jammed-color": "red"
-}).map(([e, t]) => `--${e}: rgb(var(--fh-${t}));`).join(" "), St = class extends F {
+}).map(([e, t]) => `--${e}: rgb(var(--fh-${t}));`).join(" "), Ct = class extends F {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -1853,7 +1848,7 @@ var _t = class extends Q {
       --primary-text-color: var(--fh-text);
       --secondary-text-color: var(--fh-text-soft);
       --state-icon-color: var(--fh-text-soft);
-      ${a(xt)}
+      ${a(St)}
     }
     .failed {
       padding: 16px;
@@ -1864,7 +1859,7 @@ var _t = class extends Q {
   `;
 	}
 	willUpdate(e) {
-		e.has("config") && !Ct(e.get("config"), this.config) && this.load(), this.card && this.hass && (this.card.hass = this.hass);
+		e.has("config") && !wt(e.get("config"), this.config) && this.load(), this.card && this.hass && (this.card.hass = this.hass);
 	}
 	render() {
 		return this.failed === void 0 ? E`${this.card}` : E`<div class="failed">
@@ -1876,7 +1871,7 @@ var _t = class extends Q {
 		if (this.card = void 0, this.failed = void 0, e) try {
 			if (!window.loadCardHelpers) throw Error(e.type);
 			let t = await window.loadCardHelpers();
-			if (this.config !== e && !Ct(this.config, e)) return;
+			if (this.config !== e && !wt(this.config, e)) return;
 			let n = t.createCardElement(e);
 			this.hass && (n.hass = this.hass), this.card = n;
 		} catch (e) {
@@ -1884,17 +1879,17 @@ var _t = class extends Q {
 		}
 	}
 };
-function Ct(e, t) {
+function wt(e, t) {
 	return e === t || JSON.stringify(e) === JSON.stringify(t);
 }
 // src/popup/light-controls.ts
-var wt = [
+var Tt = [
 	"hs",
 	"xy",
 	"rgb",
 	"rgbw",
 	"rgbww"
-], Tt = class extends F {
+], Et = class extends F {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -1951,7 +1946,7 @@ var wt = [
 	render() {
 		let { hass: e } = this, t = e?.states[this.entity];
 		if (!e || !t) return O;
-		let n = t.state === "on", { attributes: r } = t, i = Array.isArray(r.supported_color_modes) ? r.supported_color_modes : [], a = U(t) ?? 0, o = Number(r.min_color_temp_kelvin ?? 2e3), s = Number(r.max_color_temp_kelvin ?? 6500), c = r.color_temp_kelvin, l = r.hs_color, u = Array.isArray(l) ? Number(l[0]) : 0, d = wt.includes(String(r.color_mode));
+		let n = t.state === "on", { attributes: r } = t, i = Array.isArray(r.supported_color_modes) ? r.supported_color_modes : [], a = U(t) ?? 0, o = Number(r.min_color_temp_kelvin ?? 2e3), s = Number(r.max_color_temp_kelvin ?? 6500), c = r.color_temp_kelvin, l = r.hs_color, u = Array.isArray(l) ? Number(l[0]) : 0, d = Tt.includes(String(r.color_mode));
 		return E`<div class="panel" style="--color:${H(t)}">
       <button
         class="power ${n ? "on" : ""}"
@@ -1975,7 +1970,7 @@ var wt = [
                 .value=${typeof c == "number" ? c : (o + s) / 2}
                 @fh-change=${this.change((e) => ({ color_temp_kelvin: e }))}
               ></fh-slider>`) : O}
-      ${i.some((e) => wt.includes(String(e))) ? this.row(L(e, "color"), n && d ? `${Math.round(u)}°` : "–", E`<fh-slider
+      ${i.some((e) => Tt.includes(String(e))) ? this.row(L(e, "color"), n && d ? `${Math.round(u)}°` : "–", E`<fh-slider
                 kind="hue"
                 label=${L(e, "color")}
                 value-text="${Math.round(u)}°"
@@ -2000,10 +1995,10 @@ var wt = [
 			...t
 		});
 	}
-}, Et = (e) => (...t) => ({
+}, Dt = (e) => (...t) => ({
 	_$litDirective$: e,
 	values: t
-}), Dt = class {
+}), Ot = class {
 	constructor(e) {}
 	get _$AU() {
 		return this._$AM._$AU;
@@ -2017,7 +2012,7 @@ var wt = [
 	update(e, t) {
 		return this.render(...t);
 	}
-}, { I: Ot } = De, kt = {}, At = (e, t = kt) => e._$AH = t, jt = Et(class extends Dt {
+}, { I: kt } = De, At = {}, jt = (e, t = At) => e._$AH = t, Mt = Dt(class extends Ot {
 	constructor() {
 		super(...arguments), this.key = O;
 	}
@@ -2025,36 +2020,36 @@ var wt = [
 		return this.key = e, t;
 	}
 	update(e, [t, n]) {
-		return t !== this.key && (At(e), this.key = t), n;
+		return t !== this.key && (jt(e), this.key = t), n;
 	}
-}), Mt = [
+}), Nt = [
 	"controls",
 	"members",
 	"history",
 	"device"
-], Nt = [
+], Pt = [
 	"controls",
 	"members",
 	"history",
 	"device"
 ];
-function Pt(e, t) {
+function Ft(e, t) {
 	let n = e.split(".")[0] ?? "", r = t?.domains?.[n], i = t?.entities?.[e];
 	return {
 		title: i?.title ?? r?.title,
 		icon: i?.icon ?? r?.icon,
-		sections: [...i?.sections ?? r?.sections ?? Nt, ...i?.add ?? r?.add ?? []]
+		sections: [...i?.sections ?? r?.sections ?? Pt, ...i?.add ?? r?.add ?? []]
 	};
 }
 function $(e, t) {
 	throw Error(`Full House Dashboard: ${e} ${t}`);
 }
-function Ft(e) {
+function It(e) {
 	return typeof e == "object" && !!e && !Array.isArray(e);
 }
-function It(e, t) {
-	if (typeof e == "string") Mt.includes(e) || $(t, `must be one of ${Mt.join(", ")} or a section with a type`);
-	else switch (Ft(e) || $(t, "must be a name or a section with a type"), e.type) {
+function Lt(e, t) {
+	if (typeof e == "string") Nt.includes(e) || $(t, `must be one of ${Nt.join(", ")} or a section with a type`);
+	else switch (It(e) || $(t, "must be a name or a section with a type"), e.type) {
 		case "cards":
 			Array.isArray(e.cards) || $(t, "needs a list of cards");
 			return;
@@ -2067,18 +2062,18 @@ function It(e, t) {
 		default: $(t, "has an unknown type; use cards, entities or text");
 	}
 }
-function Lt(e) {
+function Rt(e) {
 	for (let t of ["hide", "room_order"]) e[t] !== void 0 && !Array.isArray(e[t]) && $(t, "must be a list");
 	for (let [t, n] of Object.entries(e.rooms ?? {})) n?.color !== void 0 && !/^\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}$/.test(n.color) && $(`rooms.${t}.color`, "must look like \"90, 160, 110\"");
 	for (let t of ["domains", "entities"]) for (let [n, r] of Object.entries(e.popups?.[t] ?? {})) for (let e of ["sections", "add"]) {
 		let i = r?.[e];
 		if (i === void 0) continue;
 		let a = `popups.${t}.${n}.${e}`;
-		Array.isArray(i) || $(a, "must be a list"), i.forEach((e, t) => It(e, `${a}[${t}]`));
+		Array.isArray(i) || $(a, "must be a list"), i.forEach((e, t) => Lt(e, `${a}[${t}]`));
 	}
 }
 // src/popup/popup.ts
-var Rt = {
+var zt = {
 	climate: [{ type: "target-temperature" }, { type: "climate-hvac-modes" }],
 	cover: [{ type: "cover-open-close" }, { type: "cover-position" }],
 	media_player: [{ type: "media-player-playback" }, { type: "media-player-volume-slider" }],
@@ -2094,7 +2089,7 @@ var Rt = {
 	fan: [{ type: "toggle" }],
 	switch: [{ type: "toggle" }],
 	lock: [{ type: "lock-commands" }]
-}, zt = 12, Bt = class extends F {
+}, Bt = 12, Vt = class extends F {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -2326,14 +2321,14 @@ var Rt = {
       </div>`;
 	}
 	entity(e, t) {
-		let n = e.states[t], r = Pt(t, this.dashboard.popups), i = E`<span
+		let n = e.states[t], r = Ft(t, this.dashboard.popups), i = E`<span
       class="circle ${B(n) ? "active" : ""}"
       style="--color:${H(n)}"
     >
       <ha-icon .icon=${r.icon ?? V(n).icon}></ha-icon>
     </span>`, a = r.title ?? ot(n, t);
 		return E`${this.header(e, a, W(e, n), i, t)}
-    ${jt(t, E`<div class="body">
+    ${Mt(t, E`<div class="body">
         ${r.sections.map((n) => this.section(e, t, n))}
       </div>`)}`;
 	}
@@ -2349,7 +2344,7 @@ var Rt = {
 			entities: [t]
 		}));
 		if (n === "device") {
-			let n = Ke(e, t).slice(0, zt);
+			let n = Ke(e, t).slice(0, Bt);
 			return n.length === 0 ? O : this.block(L(e, "also_on_device"), this.card({
 				type: "entities",
 				entities: n,
@@ -2368,7 +2363,7 @@ var Rt = {
 			entity: t,
 			forecast_type: "daily"
 		}));
-		let r = Rt[n];
+		let r = zt[n];
 		return r ? this.block(void 0, this.card({
 			type: "tile",
 			entity: t,
@@ -2392,12 +2387,12 @@ var Rt = {
 		}}
         ></fh-entity-card>`);
 	}
-}, Vt = "var(--fh-background)", Ht = "home", Ut = (e) => ({
+}, Ht = "var(--fh-background)", Ut = "home", Wt = (e) => ({
 	type: "heading",
 	heading: e,
 	heading_style: "title"
 });
-function Wt(e, t, n) {
+function Gt(e, t, n) {
 	let r = (e, n = {}) => ({
 		type: `custom:${e}`,
 		dashboard: t,
@@ -2405,26 +2400,27 @@ function Wt(e, t, n) {
 	});
 	return {
 		title: L(e, "home"),
-		path: Ht,
+		path: Ut,
 		icon: "mdi:home",
 		type: "sections",
 		max_columns: 3,
-		background: Vt,
+		background: Ht,
 		sections: [{
 			type: "grid",
 			column_span: 2,
 			cards: [
 				r("fh-header-card", { grid_options: { columns: "full" } }),
-				Ut(L(e, "rooms")),
+				Wt(L(e, "rooms")),
 				...n.map((e) => r("fh-room-card", { room: e.id }))
 			]
-		}, {
+		}],
+		sidebar: { sections: [{
 			type: "grid",
-			cards: [Ut(L(e, "active_now")), r("fh-active-card")]
-		}]
+			cards: [Wt(L(e, "active_now")), r("fh-active-card")]
+		}] }
 	};
 }
-function Gt(e, t, n) {
+function Kt(e, t, n) {
 	let r = [
 		["lights", n.lights],
 		["climate", n.climates],
@@ -2440,7 +2436,7 @@ function Gt(e, t, n) {
 		subview: !0,
 		type: "sections",
 		max_columns: 3,
-		background: Vt,
+		background: Ht,
 		sections: [{
 			type: "grid",
 			column_span: 3,
@@ -2452,7 +2448,7 @@ function Gt(e, t, n) {
 			}]
 		}, ...r.filter(([, e]) => e.length > 0).map(([n, r]) => ({
 			type: "grid",
-			cards: [Ut(L(e, n)), ...r.map((e) => ({
+			cards: [Wt(L(e, n)), ...r.map((e) => ({
 				type: "custom:fh-entity-card",
 				entity: e,
 				dashboard: t
@@ -2460,22 +2456,22 @@ function Gt(e, t, n) {
 		}))]
 	};
 }
-function Kt(e, t) {
-	Lt(e);
+function qt(e, t) {
+	Rt(e);
 	let { rooms: n } = We(t, e);
 	return {
 		title: e.title ?? L(t, "home"),
-		views: [Wt(t, e, n), ...n.map((n) => Gt(t, e, n))]
+		views: [Gt(t, e, n), ...n.map((n) => Kt(t, e, n))]
 	};
 }
 // src/index.ts
-var qt = {
-	"fh-slider": bt,
-	"fh-light-controls": Tt,
-	"fh-embedded-card": St,
-	"fh-popup": Bt,
+var Jt = {
+	"fh-slider": xt,
+	"fh-light-controls": Et,
+	"fh-embedded-card": Ct,
+	"fh-popup": Vt,
 	"fh-entity-card": ut,
-	"fh-room-card": _t,
+	"fh-room-card": vt,
 	"fh-header-card": ft,
 	"fh-active-card": it,
 	"ll-strategy-dashboard-full-house": class extends HTMLElement {
@@ -2489,13 +2485,13 @@ var qt = {
 			};
 		}
 		static async generate(e, t) {
-			return Kt(e, t);
+			return qt(e, t);
 		}
 	}
 };
-function Jt() {
+function Yt() {
 	Xe();
-	for (let [e, t] of Object.entries(qt)) customElements.get(e) || customElements.define(e, t);
+	for (let [e, t] of Object.entries(Jt)) customElements.get(e) || customElements.define(e, t);
 	window.customStrategies = window.customStrategies ?? [], window.customStrategies.some((e) => e.type === "full-house") || window.customStrategies.push({
 		type: "full-house",
 		strategyType: "dashboard",
@@ -2503,5 +2499,5 @@ function Jt() {
 		description: "Builds itself from your rooms and devices."
 	});
 }
-Jt();
-export { Jt as register };
+Yt();
+export { Yt as register };

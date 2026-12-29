@@ -3,6 +3,12 @@ import { buildHome, type Room } from "../core/home-model";
 import { t, type LocaleKey } from "../core/i18n";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 
+interface GeneratedSection {
+  type: "grid";
+  column_span?: number;
+  cards: LovelaceCardConfig[];
+}
+
 export interface GeneratedView {
   title: string;
   path: string;
@@ -11,7 +17,9 @@ export interface GeneratedView {
   subview?: boolean;
   max_columns: number;
   background: string;
-  sections: { type: "grid"; column_span?: number; cards: LovelaceCardConfig[] }[];
+  sections: GeneratedSection[];
+  /** Beside the sections, or below them where there is only one column. */
+  sidebar?: { sections: GeneratedSection[] };
 }
 
 export interface GeneratedDashboard {
@@ -51,8 +59,10 @@ function homeView(hass: HomeAssistant, config: FullHouseConfig, rooms: Room[]): 
           ...rooms.map((room) => card("fh-room-card", { room: room.id })),
         ],
       },
-      { type: "grid", cards: [heading(t(hass, "active_now")), card("fh-active-card")] },
     ],
+    sidebar: {
+      sections: [{ type: "grid", cards: [heading(t(hass, "active_now")), card("fh-active-card")] }],
+    },
   };
 }
 

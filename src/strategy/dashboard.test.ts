@@ -42,6 +42,22 @@ describe("generateDashboard", () => {
     expect(tiles).toEqual(["bath", "living"]);
   });
 
+  it("puts what is active beside the rooms, without tabs on a phone", () => {
+    const [view, ...rooms] = generateDashboard(CONFIG, home()).views;
+    expect(view!.sidebar).toEqual({
+      sections: [
+        {
+          type: "grid",
+          cards: [
+            { type: "heading", heading: "Active now", heading_style: "title" },
+            { type: "custom:fh-active-card", dashboard: CONFIG },
+          ],
+        },
+      ],
+    });
+    expect(rooms.every((room) => room.sidebar === undefined)).toBe(true);
+  });
+
   it("groups a room by kind and leaves out kinds it does not have", () => {
     const { views } = generateDashboard(CONFIG, home());
     expect(headings(views[2])).toEqual(["Lights", "Climate", "Sensors"]);
@@ -66,7 +82,8 @@ describe("generateDashboard", () => {
     expect(title).toBe("My home");
     expect(views.map((view) => view.title)).toEqual(["Home", "Lounge"]);
     const own = views
-      .flatMap((view) => view.sections.flatMap((section) => section.cards))
+      .flatMap((view) => [...view.sections, ...(view.sidebar?.sections ?? [])])
+      .flatMap((section) => section.cards)
       .filter((card) => card.type.startsWith("custom:fh-"));
     expect(own.every((card) => card.dashboard === config)).toBe(true);
   });
@@ -74,7 +91,9 @@ describe("generateDashboard", () => {
   it("uses only cards that exist", () => {
     const types = new Set(
       generateDashboard(CONFIG, home()).views.flatMap((view) =>
-        view.sections.flatMap((section) => section.cards.map((card) => card.type)),
+        [...view.sections, ...(view.sidebar?.sections ?? [])].flatMap((section) =>
+          section.cards.map((card) => card.type),
+        ),
       ),
     );
     for (const type of types)

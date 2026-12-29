@@ -28,6 +28,8 @@ It is for the maintainer's own home first and is meant to be offered to others l
 | Tooling | TypeScript, Lit, Vite, Vitest; set up like [House of Cards](https://github.com/JtheGunner/ha-house-of-cards) | Proven setup by the same maintainer |
 | Dependencies | No other community cards required | Fewer things that break with a Home Assistant release |
 | Look | Based on [UI Lovelace Minimalist](https://github.com/UI-Lovelace-Minimalist/UI); improvements are welcome | Preferred by the maintainer |
+| Home view | "Active now" sits beside the rooms (the view's `sidebar`), below them on a phone | Uses the free space on a desktop |
+| Room tiles | One icon per kind, the active device of a kind first. Lights keep their place | A tap switches a light, so the next tap must reach the same one |
 | Second look | A glass style is planned for stage 3, as an own interpretation and not a copy of Elstar | Four variants (two styles, light and dark) need checking; glass is harder to read and can slow down older tablets |
 | Design values | Only through `--fh-*` variables in `src/core/tokens.ts` | A style is then one more set of values |
 | Languages | German and English, always both complete; English whenever neither can be determined | Texts, dates and numbers follow the same rule. State names such as "Partly cloudy" come from Home Assistant in the user's language |
@@ -75,7 +77,7 @@ The maintainer decides after stage 1 how to go on. About 80–90 % of a home sho
 
 ## What exists
 
-Stage 1 is written, tested and checked in a local Home Assistant 2026.12.2. The maintainer's decision on the design is pending (see [Open points](#open-points)).
+Stage 1 is written, tested and checked in a local Home Assistant 2026.12.2, and the maintainer has approved its design. For what is left see [Open points](#open-points).
 
 | Path | Content |
 |---|---|
@@ -181,7 +183,7 @@ Do not test in a real home by copying files into its configuration folder.
 
 To decide by the maintainer:
 
-- [ ] Design feedback on stage 1, and whether stage 2 starts as planned
+- [ ] Whether stage 2 starts as planned
 
 Not checked yet:
 

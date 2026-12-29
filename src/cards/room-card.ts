@@ -21,9 +21,26 @@ export interface RoomCardConfig extends FullHouseCardConfig {
 
 const MAX_ICONS = 4;
 
-/** What the small icons of a tile show: one per kind of thing first, more of a kind if space is left. */
-export function tileEntities(room: Room): string[] {
-  const kinds = [room.lights, room.media, room.climates, room.covers, room.openings, room.presence];
+/** Everything the small icons can show, by kind. */
+const kindsOf = (room: Room): string[][] => [
+  room.lights,
+  room.media,
+  room.climates,
+  room.covers,
+  room.openings,
+  room.presence,
+];
+
+/**
+ * What the small icons of a tile show: one per kind of thing first, more of a kind if space is left.
+ * Within a kind the active ones come first. Lights keep their place: a tap switches them, and the
+ * next tap must reach the same light.
+ */
+export function tileEntities(hass: HomeAssistant, room: Room): string[] {
+  const rank = (id: string): number => Number(!isActive(hass.states[id]));
+  const kinds = kindsOf(room).map((list) =>
+    list === room.lights ? list : [...list].sort((a, b) => rank(a) - rank(b)),
+  );
   const first = kinds.map((list) => list[0]).filter((id) => id !== undefined);
   const rest = kinds.flatMap((list) => list.slice(1));
   return [...first, ...rest].slice(0, MAX_ICONS);
@@ -106,7 +123,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     const room = this.room(hass);
     if (!room) return [];
     const air = [room.temperature, room.humidity].filter((id) => id !== undefined);
-    return [...tileEntities(room), ...room.lights, ...room.presence, ...air];
+    return [...kindsOf(room).flat(), ...air];
   }
 
   protected override render(): TemplateResult | typeof nothing {
@@ -127,7 +144,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
             : html`<span class="label">${formatDegrees(hass, temperature)}</span>`
         }
       </button>
-      <div class="icons">${tileEntities(room).map((id) => this.icon(hass, id))}</div>
+      <div class="icons">${tileEntities(hass, room).map((id) => this.icon(hass, id))}</div>
     </div>`;
   }
 

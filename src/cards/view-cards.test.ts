@@ -112,19 +112,68 @@ describe("fh-room-card", () => {
   const tile = (hass: HomeAssistant, room = "living"): Promise<RoomCard> =>
     mount<RoomCard>("fh-room-card", { hass, config: { type: "", room } });
 
-  it("shows one icon per kind first, then more of a kind", () => {
-    const room = {
-      lights: ["light.a", "light.b"],
+  const room = (lists: Partial<Room>): Room =>
+    ({
+      lights: [],
       media: [],
-      climates: ["climate.a"],
+      climates: [],
       covers: [],
       openings: [],
-      presence: ["binary_sensor.a"],
-    } as unknown as Room;
-    expect(tileEntities(room)).toEqual(["light.a", "climate.a", "binary_sensor.a", "light.b"]);
-    expect(tileEntities({ ...room, media: ["media_player.a"], covers: ["cover.a"] })).toHaveLength(
-      4,
+      presence: [],
+      ...lists,
+    }) as unknown as Room;
+  const states = (...entities: [string, string][]): HomeAssistant =>
+    fixtureHass(
+      {},
+      entities.map(([id, state]) => ({ id, state })),
     );
+
+  it("shows one icon per kind first, then more of a kind, four at most", () => {
+    const lists = {
+      lights: ["light.a", "light.b"],
+      climates: ["climate.a"],
+      presence: ["binary_sensor.a"],
+    };
+    expect(tileEntities(states(), room(lists))).toEqual([
+      "light.a",
+      "climate.a",
+      "binary_sensor.a",
+      "light.b",
+    ]);
+    expect(
+      tileEntities(states(), room({ ...lists, media: ["media_player.a"], covers: ["cover.a"] })),
+    ).toEqual(["light.a", "media_player.a", "climate.a", "cover.a"]);
+  });
+
+  it("shows the active one of a kind first", () => {
+    const hass = states(["media_player.idle", "idle"], ["media_player.tv", "playing"]);
+    const media = ["media_player.idle", "media_player.tv"];
+    expect(tileEntities(hass, room({ media }))).toEqual(["media_player.tv", "media_player.idle"]);
+  });
+
+  it("keeps lights in place, because a tap switches them", () => {
+    const hass = states(["light.a", "off"], ["light.b", "on"]);
+    expect(tileEntities(hass, room({ lights: ["light.a", "light.b"] }))).toEqual([
+      "light.a",
+      "light.b",
+    ]);
+  });
+
+  it("changes the icon when another device of the room starts", async () => {
+    const base = fixtureHass({ living: "Living room" }, [
+      { id: "light.lamp", area: "living" },
+      { id: "climate.a", state: "off", area: "living" },
+      { id: "cover.a", state: "closed", area: "living" },
+      { id: "media_player.a", state: "idle", area: "living" },
+      { id: "media_player.tv", state: "off", area: "living" },
+    ]);
+    const element = await tile(base);
+    const labels = (): (string | null)[] =>
+      findAll(element, ".icons button").map((icon) => icon.getAttribute("aria-label"));
+    expect(labels()[1]).toMatch(/^media_player\.a:/);
+    element.hass = withState(base, "media_player.tv", "playing");
+    await element.updateComplete;
+    expect(labels()[1]).toMatch(/^media_player\.tv:/);
   });
 
   it("shows name and temperature and opens the room", async () => {
