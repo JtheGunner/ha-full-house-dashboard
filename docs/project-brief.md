@@ -30,6 +30,7 @@ It is for the maintainer's own home first and is meant to be offered to others l
 | Look | Based on [UI Lovelace Minimalist](https://github.com/UI-Lovelace-Minimalist/UI); improvements are welcome | Preferred by the maintainer |
 | Second look | A glass style is planned for stage 3, as an own interpretation and not a copy of Elstar | Four variants (two styles, light and dark) need checking; glass is harder to read and can slow down older tablets |
 | Design values | Only through `--fh-*` variables in `src/core/tokens.ts` | A style is then one more set of values |
+| Languages | German and English, always both complete; English whenever neither can be determined | Texts, dates and numbers follow the same rule. State names such as "Partly cloudy" come from Home Assistant in the user's language |
 | Configuration | Only what differs from the automatic result is stored | New devices keep appearing on their own |
 | Popup editing in the UI | A simple version in stage 2, the complete one in stage 3 | Important to the maintainer |
 | Special cards | Vacuum map with zones and remote controls: embed existing cards in the popup for now | Building them is a project of its own |
@@ -43,7 +44,7 @@ Home Assistant calls `generate(config, hass)` and shows the dashboard configurat
 - `window.customStrategies` lists the dashboard under "Community dashboards" (since 2026.5).
 - `getConfigElement` provides a visual editor for the strategy.
 - There is no native action to open a popup with own content, so the popup is an own element.
-- The frontend's internal components are not a supported interface for custom cards and change almost monthly. Use as few as possible; at present `ha-icon` and `window.loadCardHelpers`.
+- The frontend's internal components are not a supported interface for custom cards and change almost monthly. Use as few as possible; at present `ha-icon` and `window.loadCardHelpers`, plus the names of Home Assistant's colour variables in `src/popup/ha-colors.ts`.
 - The popup is attached inside the shadow root of `<home-assistant>`. Built-in cards find their data only there, and their events reach Home Assistant only from there.
 
 ## Popup editor (planned)
@@ -54,7 +55,15 @@ Home Assistant calls `generate(config, hass)` and shows the dashboard configurat
 - Scope: this device only, or all devices of this kind
 - Reset to the automatic default
 
-To find out first: whether Home Assistant's own card editor can be embedded. Where that fails, a YAML field is the fallback. Cards from other projects keep part of their own look.
+Home Assistant's own card editor **can be embedded**. Tried with 2026.12.2 inside the popup, on desktop and phone, in light and dark:
+
+- `hui-card-element-editor` shows the visual editor of a card, switches to YAML and reports every change as `config-changed`. A card without a visual editor gets the YAML field on its own.
+- `hui-card-picker` offers the card selection and returns the start configuration of the chosen card.
+- Entity pickers and Home Assistant's dialogs open above the popup, and the popup stays open.
+- Both elements load on demand only. They are available after creating a `vertical-stack` card through `window.loadCardHelpers()` and calling `getConfigElement()` of its class.
+- They need `hass`, a `lovelace` object (`{ config: { views: [] }, editMode: true }` was enough) and the configuration as `value`.
+
+These elements are internal and may change with any release. So check that they exist before using them, and fall back to `ha-yaml-editor`, or to a plain text field if that is missing too. Not tried: editors of community cards. Cards from other projects keep part of their own look.
 
 ## Stages
 
@@ -66,7 +75,7 @@ The maintainer decides after stage 1 how to go on. About 80–90 % of a home sho
 
 ## What exists
 
-Stage 1 is written and runs in a local Home Assistant 2026.12.2, but it is not finished (see [Open points](#open-points)).
+Stage 1 is written, tested and checked in a local Home Assistant 2026.12.2. The maintainer's decision on the design is pending (see [Open points](#open-points)).
 
 | Path | Content |
 |---|---|
@@ -78,9 +87,9 @@ Stage 1 is written and runs in a local Home Assistant 2026.12.2, but it is not f
 | `src/strategy/dashboard.ts` | Home view and one subview per room |
 | `src/cards/` | Header with chips, room tile, entity card, "active now" list |
 | `src/components/slider.ts` | Slider for brightness, position, colour temperature and hue |
-| `src/popup/` | Popup frame, light controls, embedding of other cards |
+| `src/popup/` | Popup frame, light controls, embedding of other cards in the dashboard's colours |
 | `dev/custom_components/full_house_demo/` | An invented home with the awkward cases of real ones |
-| `test/fixture.ts`, `src/**/*.test.ts` | Tests for selection, configuration and names |
+| `test/`, `src/**/*.test.ts` | Tests next to the code; `test/fixture.ts` builds a home, `test/mount.ts` shows an element |
 
 ### Selection rules
 
@@ -162,31 +171,26 @@ lovelace:
 
 - The file in `www/` must be a copy; Home Assistant answers a symlink with 404.
 - On the first start Home Assistant asks to confirm the changed HTTP settings. Confirm, or it reverts to port 8123 after five minutes.
+- Texts follow the language in the user's profile, not `language:` above. Choose it when creating the user or later in the profile.
+- Area ids come from the German names, for example `wohnzimmer` and `kuche`.
 - Open <http://127.0.0.1:8199/full-house/home>.
 
 Do not test in a real home by copying files into its configuration folder.
 
 ## Open points
 
-Seen in the running prototype:
+To decide by the maintainer:
 
-- [ ] Opening a popup puts a visible focus ring on the "Home Assistant details" button.
-- [ ] Controls of the embedded tile card (media, climate, cover) use Home Assistant's blue instead of the dashboard's colours.
-- [ ] Some demo entities show the name of another entity of the same device ("Heizung Wohnzimmer Kindersicherung" for the thermostat). Find out whether the demo's device names cause it or the name logic.
-- [ ] The demo user gets English although the instance is German; set the language in the user profile.
+- [ ] Design feedback on stage 1, and whether stage 2 starts as planned
 
 Not checked yet:
 
-- [ ] Dark mode, the phone layout (375 px wide) and a phone in landscape
-- [ ] Room tiles without anything covering them
-- [ ] Operating the controls: slider, toggles, thermostat buttons, "All lights off"
-- [ ] Keyboard and screen reader
+- [ ] A screen reader; keyboard operation, focus and labels are checked
+- [ ] Safari and the Home Assistant apps; so far only Chromium
 - [ ] A real home with thousands of entities, for selection and speed
-- [ ] Whether Home Assistant's card editor can be embedded
 
 Missing:
 
-- [ ] Tests for cards, slider, popup, strategy and `state.ts`
 - [ ] The browser's back button closes the popup
-- [ ] Own controls for climate, covers, media and vacuum instead of the embedded tile card
+- [ ] Own controls for climate, covers, media and vacuum instead of the embedded tile card. Until then the cover's slider in the popup fills with the closed share, while the card fills with the open one
 - [ ] README, CHANGELOG, CI and release workflow
