@@ -1,0 +1,172 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fixtureHass } from "../../test/fixture";
+import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
+import type { HomeAssistant } from "../core/types";
+import type { EntityCard } from "./entity-card";
+
+const hass = (): HomeAssistant =>
+  fixtureHass({ living: "Living room" }, [
+    {
+      id: "light.lamp",
+      state: "on",
+      area: "living",
+      attributes: {
+        friendly_name: "Living room lamp",
+        brightness: 128,
+        supported_color_modes: ["brightness"],
+      },
+    },
+    {
+      id: "climate.heating",
+      state: "heat",
+      area: "living",
+      attributes: { temperature: 21, target_temp_step: 0.5, min_temp: 5, max_temp: 22 },
+    },
+    { id: "cover.blind", state: "open", area: "living", attributes: { current_position: 40 } },
+    { id: "media_player.tv", state: "playing", area: "living" },
+    { id: "switch.gone", state: "unavailable", area: "living" },
+  ]);
+
+const card = (home: HomeAssistant, entity: string, extra: object = {}): Promise<EntityCard> =>
+  mount<EntityCard>("fh-entity-card", { hass: home, config: { type: "", entity, ...extra } });
+
+const slide = (element: Element, value: number): boolean =>
+  find(element, "fh-slider").dispatchEvent(new CustomEvent("fh-change", { detail: { value } }));
+
+afterEach(() => {
+  document.querySelector("fh-popup")?.remove();
+  document.body.replaceChildren();
+});
+
+describe("fh-entity-card", () => {
+  it("needs an entity", () => {
+    const element = document.createElement("fh-entity-card") as EntityCard;
+    expect(() => element.setConfig({ type: "" } as never)).toThrow(/entity is required/);
+  });
+
+  it("drops the room from the name, except in lists that mix rooms", async () => {
+    const home = hass();
+    expect(textOf(find(await card(home, "light.lamp"), ".name"))).toBe("Lamp");
+    expect(textOf(find(await card(home, "light.lamp", { full_name: true }), ".name"))).toBe(
+      "Living room lamp",
+    );
+  });
+
+  it("toggles with the icon", async () => {
+    const home = hass();
+    const calls = recordCalls(home);
+    const button = find(await card(home, "light.lamp"), "button.circle");
+    expect(button.getAttribute("aria-pressed")).toBe("true");
+    button.click();
+    expect(calls).toEqual([
+      { domain: "homeassistant", service: "toggle", data: { entity_id: "light.lamp" } },
+    ]);
+  });
+
+  it("dims a light and moves a cover", async () => {
+    const home = hass();
+    const calls = recordCalls(home);
+    slide(await card(home, "light.lamp"), 30);
+    slide(await card(home, "cover.blind"), 80);
+    expect(calls.map(({ service, data }) => [service, data])).toEqual([
+      ["turn_on", { entity_id: "light.lamp", brightness_pct: 30 }],
+      ["set_cover_position", { entity_id: "cover.blind", position: 80 }],
+    ]);
+  });
+
+  it("has no slider for a light that is off", async () => {
+    const home = withState(hass(), "light.lamp", "off");
+    expect(findAll(await card(home, "light.lamp"), "fh-slider")).toHaveLength(0);
+  });
+
+  it("plays and pauses", async () => {
+    const home = hass();
+    const calls = recordCalls(home);
+    find(await card(home, "media_player.tv"), ".buttons button").click();
+    expect(calls[0]?.service).toBe("media_play_pause");
+  });
+
+  it("offers no control for a device that is not available", async () => {
+    const element = await card(hass(), "switch.gone");
+    expect(findAll(element, "button.circle")).toHaveLength(0);
+    expect(find(element, ".surface").classList.contains("missing")).toBe(true);
+    expect(textOf(find(element, ".label"))).toBe("Not available");
+  });
+
+  it("survives an entity that no longer exists", async () => {
+    expect(textOf(find(await card(hass(), "light.deleted"), ".name"))).toBe("light.deleted");
+  });
+
+  it("opens the popup with a tap on the name", async () => {
+    find(await card(hass(), "light.lamp"), "button.text").click();
+    expect(document.querySelector("fh-popup")).not.toBeNull();
+  });
+
+  it("draws again only when its own entity changes", async () => {
+    const home = hass();
+    const element = await card(home, "light.lamp");
+    const render = vi.spyOn(element as unknown as { render(): unknown }, "render");
+    element.hass = withState(home, "media_player.tv", "paused");
+    await element.updateComplete;
+    expect(render).not.toHaveBeenCalled();
+    element.hass = withState(home, "light.lamp", "off");
+    await element.updateComplete;
+    expect(render).toHaveBeenCalledOnce();
+  });
+});
+
+describe("thermostat buttons", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  const temperatures = (calls: ReturnType<typeof recordCalls>): unknown[] =>
+    calls.map((call) => call.data?.temperature);
+  const [LESS, TARGET, MORE] = [0, 1, 2];
+  const button = (element: Element, index: number): HTMLElement =>
+    findAll(element, ".buttons button")[index]!;
+
+  it("counts every quick tap, before the thermostat has answered", async () => {
+    const home = hass();
+    const calls = recordCalls(home);
+    const element = await card(home, "climate.heating");
+    button(element, LESS).click();
+    button(element, LESS).click();
+    await element.updateComplete;
+    button(element, LESS).click();
+    await element.updateComplete;
+    expect(temperatures(calls)).toEqual([20.5, 20, 19.5]);
+    expect(textOf(button(element, TARGET))).toBe("19.5°");
+  });
+
+  it("stops at the limits of the device", async () => {
+    const home = hass();
+    const calls = recordCalls(home);
+    const element = await card(home, "climate.heating");
+    for (let tap = 0; tap < 4; tap++) button(element, MORE).click();
+    expect(calls.at(-1)?.data?.temperature).toBe(22);
+  });
+
+  it("goes on from the device's value once it has answered", async () => {
+    const home = hass();
+    const calls = recordCalls(home);
+    const element = await card(home, "climate.heating");
+    button(element, LESS).click();
+    element.hass = withState(home, "climate.heating", "heat", { temperature: 20.5 });
+    await element.updateComplete;
+    element.hass = withState(home, "climate.heating", "heat", { temperature: 18 });
+    await element.updateComplete;
+    expect(textOf(button(element, TARGET))).toBe("18°");
+    button(element, LESS).click();
+    expect(temperatures(calls)).toEqual([20.5, 17.5]);
+  });
+
+  it("returns to the device's value when it never takes the new one", async () => {
+    const element = await card(hass(), "climate.heating");
+    button(element, LESS).click();
+    await element.updateComplete;
+    expect(textOf(button(element, TARGET))).toBe("20.5°");
+    vi.advanceTimersByTime(10_000);
+    await element.updateComplete;
+    expect(textOf(button(element, TARGET))).toBe("21°");
+  });
+});

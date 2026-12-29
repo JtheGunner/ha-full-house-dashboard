@@ -1,4 +1,4 @@
-import { css, html, nothing, type TemplateResult } from "lit";
+import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { t } from "../core/i18n";
 import { friendlyName, nameInRoom } from "../core/names";
 import {
@@ -24,10 +24,15 @@ export interface EntityCardConfig extends FullHouseCardConfig {
   compact?: boolean;
 }
 
+/** How long a chosen temperature is shown while the thermostat has not confirmed it. */
+const CONFIRM_MS = 5000;
+
 const TOGGLED = ["light", "switch", "fan", "input_boolean"];
 
 /** One device: state at a glance, the usual control directly on the card, a tap for the popup. */
 export class EntityCard extends FullHouseCard<EntityCardConfig> {
+  static override properties = { chosenTarget: { state: true } };
+
   static override styles = [
     cardStyles,
     css`
@@ -74,6 +79,10 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
     `,
   ];
 
+  /** The temperature chosen last, until the thermostat reports it: quick taps add up. */
+  declare chosenTarget: number | undefined;
+  private confirmTimer: ReturnType<typeof setTimeout> | undefined;
+
   override setConfig(config: EntityCardConfig): void {
     if (typeof config.entity !== "string") throw new Error("Full House: an entity is required");
     super.setConfig(config);
@@ -81,6 +90,17 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
 
   protected override watched(): string[] {
     return this.config ? [this.config.entity] : [];
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.forgetTarget();
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    const reported = this.hass?.states[this.config?.entity ?? ""]?.attributes.temperature;
+    if (this.chosenTarget !== undefined && reported === this.chosenTarget) this.forgetTarget();
   }
 
   protected override render(): TemplateResult | typeof nothing {
@@ -165,14 +185,16 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
     hass: HomeAssistant,
     state: HassEntityState,
   ): TemplateResult | typeof nothing {
-    const target = state.attributes.temperature;
-    if (typeof target !== "number" || state.state === "off") return nothing;
+    const reported = state.attributes.temperature;
+    if (typeof reported !== "number" || state.state === "off") return nothing;
     const rawStep = Number(state.attributes.target_temp_step);
     const step = rawStep > 0 ? rawStep : 0.5;
     const min = Number(state.attributes.min_temp ?? -Infinity);
     const max = Number(state.attributes.max_temp ?? Infinity);
     const change = (by: number) => () => {
-      const temperature = Math.min(max, Math.max(min, Number((target + by).toFixed(2))));
+      const from = this.chosenTarget ?? reported;
+      const temperature = Math.min(max, Math.max(min, Number((from + by).toFixed(2))));
+      this.chooseTarget(temperature);
       this.call("climate", "set_temperature", { temperature });
     };
     return html`<div class="buttons">
@@ -180,12 +202,23 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
         <ha-icon icon="mdi:minus"></ha-icon>
       </button>
       <button @click=${() => this.popup({ entityId: state.entity_id })}>
-        ${formatDegrees(hass, target)}
+        ${formatDegrees(hass, this.chosenTarget ?? reported)}
       </button>
       <button aria-label=${t(hass, "increase")} @click=${change(step)}>
         <ha-icon icon="mdi:plus"></ha-icon>
       </button>
     </div>`;
+  }
+
+  private chooseTarget(temperature: number): void {
+    clearTimeout(this.confirmTimer);
+    this.chosenTarget = temperature;
+    this.confirmTimer = setTimeout(() => this.forgetTarget(), CONFIRM_MS);
+  }
+
+  private forgetTarget(): void {
+    clearTimeout(this.confirmTimer);
+    this.chosenTarget = undefined;
   }
 
   private call(domain: string, service: string, data: Record<string, unknown> = {}): void {
