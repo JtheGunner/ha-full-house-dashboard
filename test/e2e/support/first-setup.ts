@@ -1,0 +1,105 @@
+import { randomBytes } from "node:crypto";
+import { writeFileSync } from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
+import { HomeAssistantClient } from "./client";
+import { resetDashboard } from "./dashboards";
+
+interface Tokens {
+  access_token: string;
+  refresh_token: string;
+  expires_in: number;
+  token_type: string;
+}
+
+const READY_TIMEOUT_MS = 60_000;
+
+async function post<T>(url: string, body: object, token?: string): Promise<T> {
+  const isForm = body instanceof URLSearchParams;
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      ...(!isForm && { "Content-Type": "application/json" }),
+      ...(token && { Authorization: `Bearer ${token}` }),
+    },
+    body: isForm ? body : JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error(`${url}: ${response.status} ${await response.text()}`);
+  return (await response.json()) as T;
+}
+
+/** Goes through Home Assistant's first setup. Nobody learns the password; the tokens are enough. */
+async function createAdmin(url: string, clientId: string): Promise<Tokens> {
+  const { auth_code } = await post<{ auth_code: string }>(`${url}/api/onboarding/users`, {
+    name: "Demo",
+    username: "demo",
+    password: randomBytes(24).toString("base64url"),
+    client_id: clientId,
+    language: "en",
+  });
+  const request = { grant_type: "authorization_code", code: auth_code, client_id: clientId };
+  const tokens = await post<Tokens>(`${url}/auth/token`, new URLSearchParams(request));
+  const finish = (step: string, body: object = {}): Promise<unknown> =>
+    post(`${url}/api/onboarding/${step}`, body, tokens.access_token);
+  await finish("core_config");
+  await finish("analytics");
+  await finish("integration", { client_id: clientId, redirect_uri: clientId });
+  return tokens;
+}
+
+/** Unconfirmed, Home Assistant goes back to port 8123 on every address after five minutes. */
+async function confirmHttpSettings(client: HomeAssistantClient): Promise<void> {
+  const { pending } = await client.call<{ pending: object | null }>("http/config");
+  if (pending) await client.call("http/config/promote");
+}
+
+/** The invented home puts its devices into their rooms after everything else. */
+async function waitForHome(client: HomeAssistantClient): Promise<void> {
+  const deadline = Date.now() + READY_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    const { state } = await client.call<{ state: string }>("get_config");
+    const vacuum = await client
+      .call<{ options: { vacuum?: object } }>("config/entity_registry/get", {
+        entity_id: "vacuum.robot",
+      })
+      .catch(() => undefined);
+    // The rooms of the vacuum are the last thing it sets.
+    if (state === "RUNNING" && vacuum?.options.vacuum) return;
+    await sleep(250);
+  }
+  throw new Error("The invented home did not appear in Home Assistant in time");
+}
+
+/** What the browser needs to be logged in, in the format of Playwright. */
+function browserLogin(url: string, clientId: string, tokens: Tokens): object {
+  const expires = Date.now() + tokens.expires_in * 1000;
+  const values = {
+    hassTokens: { ...tokens, hassUrl: url, clientId, expires },
+    selectedLanguage: "en",
+  };
+  const localStorage = Object.entries(values).map(([name, value]) => ({
+    name,
+    value: JSON.stringify(value),
+  }));
+  return { cookies: [], origins: [{ origin: url, localStorage }] };
+}
+
+/** Prepares a fresh Home Assistant, writes the login for the browser and returns the token. */
+export async function setUp(url: string, dashboards: string[], loginFile: string): Promise<string> {
+  const clientId = `${url}/`;
+  const tokens = await createAdmin(url, clientId);
+  const client = await HomeAssistantClient.connect(url, tokens.access_token);
+  try {
+    await confirmHttpSettings(client);
+    await client.call("frontend/set_user_data", { key: "language", value: { language: "en" } });
+    await waitForHome(client);
+    for (const path of dashboards) {
+      await client.call("lovelace/dashboards/create", { url_path: path, title: path });
+      await resetDashboard(client, path);
+    }
+  } finally {
+    client.close();
+  }
+  const login = browserLogin(url, clientId, tokens);
+  writeFileSync(loginFile, JSON.stringify(login), { mode: 0o600 });
+  return tokens.access_token;
+}

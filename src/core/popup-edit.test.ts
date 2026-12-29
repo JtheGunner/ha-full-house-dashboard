@@ -51,6 +51,7 @@ describe("availableSections", () => {
       "history",
       "device",
     ]);
+    expect(availableSections("fan.a", true)).toEqual(["controls", "upkeep", "history", "device"]);
     expect(availableSections("sensor.a", false)).toEqual(["history", "device"]);
   });
 });

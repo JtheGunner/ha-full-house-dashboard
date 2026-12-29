@@ -1,6 +1,7 @@
-import { entityIdOf, type EntityItem } from "./config";
+import type { EntityItem } from "./config";
 import type { LocaleKey } from "./i18n";
-import { domainOf, isUnavailable } from "./state";
+import { recognise, type DevicePreset } from "./preset";
+import { domainOf } from "./state";
 import type { HassEntityRegistryEntry, HomeAssistant } from "./types";
 
 /**
@@ -9,12 +10,10 @@ import type { HassEntityRegistryEntry, HomeAssistant } from "./types";
  * Roborock, Ecovacs, Xiaomi and Roomba in Home Assistant and from the community's Dreame
  * integration; whatever uses the same keys is recognised as well.
  */
-export interface VacuumPreset {
+export interface VacuumPreset extends DevicePreset {
   settings: string[];
   actions: { entity: string; label: LocaleKey; icon: string }[];
   alerts: string[];
-  readings: string[];
-  parts: { sensor: string; reset?: string }[];
 }
 
 const SETTINGS = [
@@ -162,25 +161,14 @@ export function vacuumPreset(
 ): VacuumPreset | undefined {
   if (domainOf(entityId) !== "vacuum") return undefined;
   const devices = devicesOf(hass, entityId);
-  const hiddenIds = new Set(hide.map(entityIdOf));
-  const byKey = new Map<string, string>();
-  for (const entry of Object.values(hass.entities)) {
-    if (!isRecognisable(hass, entry, devices) || isOfOneRoom(entry, entityId)) continue;
-    const key = `${domainOf(entry.entity_id)}.${entry.translation_key}`;
-    const known = byKey.get(key);
-    // Where a user has renamed the settings of rooms, the shortest id is that of the whole vacuum.
-    if (known === undefined || entry.entity_id.length < known.length)
-      byKey.set(key, entry.entity_id);
-  }
-  const isShown = (id: string): boolean => !hiddenIds.has(id) && !hass.entities[id]?.hidden;
-  const existing = (domain: string, keys: string[]): string[] =>
-    keys.map((key) => byKey.get(`${domain}.${key}`)).filter((id) => id !== undefined);
-  const all = (domain: string, keys: string[]): string[] => existing(domain, keys).filter(isShown);
-  /** The best of several; when the user has hidden it, no other takes its place. */
-  const best = (domain: string, keys: string[]): string[] =>
-    existing(domain, keys).slice(0, 1).filter(isShown);
+  // Where a user has renamed the settings of rooms, the shortest id is that of the whole vacuum.
+  const { keys, all, best } = recognise(hass, hide, (entry) =>
+    isRecognisable(entry, devices) && !isOfOneRoom(entry, entityId)
+      ? entry.translation_key
+      : undefined,
+  );
 
-  const lifespans = [...byKey.keys()]
+  const lifespans = keys
     .filter((key) => key.startsWith(`sensor.${LIFESPAN}`))
     .map((key) => key.slice("sensor.".length))
     .map((key) => ({ sensors: [key], resets: [`reset_${key}`] }));
@@ -212,18 +200,8 @@ function isOfOneRoom(entry: HassEntityRegistryEntry, vacuum: string): boolean {
   return new RegExp(`(^|_)room_\\d+_${entry.translation_key}(_\\d+)?$`).test(rest);
 }
 
-function isRecognisable(
-  hass: HomeAssistant,
-  entry: HassEntityRegistryEntry,
-  devices: Set<string>,
-): boolean {
-  return (
-    !!entry.translation_key &&
-    !!entry.device_id &&
-    devices.has(entry.device_id) &&
-    hass.states[entry.entity_id] !== undefined
-  );
-}
+const isRecognisable = (entry: HassEntityRegistryEntry, devices: Set<string>): boolean =>
+  !!entry.translation_key && !!entry.device_id && devices.has(entry.device_id);
 
 export function isAlerting(hass: HomeAssistant, entityId: string): boolean {
   const state = hass.states[entityId]?.state ?? "";
@@ -234,50 +212,9 @@ export function isAlerting(hass: HomeAssistant, entityId: string): boolean {
 export const reportsError = (hass: HomeAssistant, entityId: string): boolean =>
   ERRORS.includes(hass.entities[entityId]?.translation_key ?? "");
 
-export interface PartLevel {
-  sensor: string;
-  reset?: string;
-  value: number;
-  /** Whether the value is a percentage; otherwise it is a time. */
-  isPercent: boolean;
-  isDue: boolean;
-}
-
-const DUE_PERCENT = 10;
-
-/** The parts with a known level, the most urgent first. */
-export function partLevels(hass: HomeAssistant, preset: VacuumPreset): PartLevel[] {
-  return preset.parts
-    .flatMap(({ sensor, reset }) => {
-      const state = hass.states[sensor];
-      const value =
-        state && !isUnavailable(state) && state.state !== "" ? Number(state.state) : NaN;
-      if (!Number.isFinite(value)) return [];
-      const isPercent = state?.attributes.unit_of_measurement === "%";
-      return [{ sensor, reset, value, isPercent, isDue: value <= (isPercent ? DUE_PERCENT : 0) }];
-    })
-    .sort(
-      (a, b) =>
-        Number(b.isDue) - Number(a.isDue) ||
-        Number(b.isPercent) - Number(a.isPercent) ||
-        a.value - b.value,
-    );
-}
-
-/**
- * The readings that can stand for the whole device, or nothing when the preset knows it only in
- * part. A vacuum of another make may share a few keys, and what else it offers must not disappear.
- */
-export const readingsOf = (preset: VacuumPreset | undefined): string[] | undefined =>
-  preset && preset.parts.length > 0 && preset.readings.length > 0 ? preset.readings : undefined;
-
 /** What the controls show of the preset. */
 export const inControls = ({ settings, actions, alerts }: VacuumPreset): string[] => [
   ...settings,
   ...actions.map(({ entity }) => entity),
   ...alerts,
 ];
-
-/** What the upkeep shows of the preset. */
-export const inUpkeep = ({ parts }: VacuumPreset): string[] =>
-  parts.flatMap(({ sensor, reset }) => (reset ? [sensor, reset] : [sensor]));

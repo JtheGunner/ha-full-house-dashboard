@@ -1,0 +1,20 @@
+# The Home Assistant of the browser tests: nothing but what the dashboard and the invented home need.
+homeassistant:
+  name: Demo
+  language: en
+  country: CH
+  time_zone: Europe/Zurich
+  unit_system: metric
+http:
+  server_host: 127.0.0.1
+  server_port: !env_var E2E_PORT
+frontend:
+history:
+logbook:
+config:
+full_house_demo:
+lovelace:
+  resource_mode: yaml
+  resources:
+    - url: /local/ha-full-house-dashboard.js
+      type: module

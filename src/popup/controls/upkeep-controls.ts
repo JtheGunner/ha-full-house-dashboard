@@ -1,15 +1,29 @@
 import { css, html, nothing, type PropertyValues } from "lit";
 import type { FullHouseConfig } from "../../core/config";
+import { presetOf } from "../../core/device-preset";
 import { t } from "../../core/i18n";
 import { nameOnDevice } from "../../core/names";
+import { isPercentage, partLevels, type DevicePreset, type PartLevel } from "../../core/preset";
 import { stateText } from "../../core/state";
 import type { HomeAssistant } from "../../core/types";
-import { partLevels, vacuumPreset, type PartLevel } from "../../core/vacuum-preset";
 import { controlStyles, DeviceControls } from "./base-controls";
 
 const ASK_MS = 5000;
 
-/** How long the parts of a vacuum still last. Resetting one asks first, it cannot be undone. */
+/** What a line keeps while the popup is open. */
+type PartLine = Pick<PartLevel, "sensor" | "reset" | "isPercent">;
+
+/** The parts whose sensor reports nothing right now. */
+const withoutLevel = (
+  hass: HomeAssistant,
+  { parts }: DevicePreset,
+  levels: PartLevel[],
+): PartLine[] =>
+  parts
+    .filter(({ sensor }) => !levels.some((level) => level.sensor === sensor))
+    .map((part) => ({ ...part, isPercent: isPercentage(hass, part.sensor) }));
+
+/** How long the parts of a device still last. Resetting one asks first, it cannot be undone. */
 export class UpkeepControls extends DeviceControls {
   static override properties = {
     hass: { attribute: false },
@@ -63,7 +77,7 @@ export class UpkeepControls extends DeviceControls {
    * The parts as they were when the popup was opened. Each keeps its line and its place, also when
    * it is reset or its sensor drops out, so that no other button comes under the finger.
    */
-  private atOpening: PartLevel[] = [];
+  private atOpening: PartLine[] = [];
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   override disconnectedCallback(): void {
@@ -76,10 +90,13 @@ export class UpkeepControls extends DeviceControls {
   }
 
   protected override controls(hass: HomeAssistant): unknown[] {
-    const preset = vacuumPreset(hass, this.entity, this.dashboard?.hide);
+    const preset = presetOf(hass, this.entity, this.dashboard?.hide);
     if (!preset) return [];
     const levels = partLevels(hass, preset);
-    if (this.atOpening.length === 0) this.atOpening = levels;
+    if (this.atOpening.length === 0) {
+      const unknown = preset.keepsUnknownParts ? withoutLevel(hass, preset, levels) : [];
+      this.atOpening = [...levels, ...unknown];
+    }
     return this.atOpening.map((part) =>
       this.level(
         hass,
@@ -89,7 +106,7 @@ export class UpkeepControls extends DeviceControls {
     );
   }
 
-  private level(hass: HomeAssistant, { sensor, reset, isPercent }: PartLevel, now?: PartLevel) {
+  private level(hass: HomeAssistant, { sensor, reset, isPercent }: PartLine, now?: PartLevel) {
     const name = nameOnDevice(hass, sensor);
     const isAsking = reset !== undefined && this.asking === reset;
     const label = t(hass, isAsking ? "part_replaced_confirm" : "part_replaced");

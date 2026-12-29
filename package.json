@@ -11,12 +11,14 @@
     "lint": "eslint src test scripts",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:e2e": "npm run build && playwright test"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@fontsource-variable/figtree": "6.0.0",
     "@fontsource-variable/outfit": "6.0.0",
+    "@playwright/test": "1.66.1",
     "@types/node": "26.6.11",
     "eslint": "10.15.0",
     "happy-dom": "21.0.4",

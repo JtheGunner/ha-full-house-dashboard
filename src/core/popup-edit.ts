@@ -116,7 +116,7 @@ export function availableSections(entityId: string, hasControls: boolean): Built
     (section) =>
       (section !== "controls" || hasControls) &&
       (section !== "members" || domainOf(entityId) === "light") &&
-      (section !== "upkeep" || domainOf(entityId) === "vacuum"),
+      (section !== "upkeep" || ["vacuum", "fan"].includes(domainOf(entityId))),
   );
 }
 
