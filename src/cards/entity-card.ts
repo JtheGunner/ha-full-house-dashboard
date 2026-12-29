@@ -175,7 +175,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
         ></fh-slider>`;
       }
       case "climate":
-        return this.climateButtons(hass, state);
+        return this.climateButtons(hass, state, name);
       case "media_player":
         return this.player(hass, state, name);
       default:
@@ -221,6 +221,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
   private climateButtons(
     hass: HomeAssistant,
     state: HassEntityState,
+    name: string,
   ): TemplateResult | typeof nothing {
     const reported = state.attributes.temperature;
     if (typeof reported !== "number" || state.state === "off") return nothing;
@@ -230,13 +231,17 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
       this.pending.choose("temperature", temperature);
       this.call("climate", "set_temperature", { temperature });
     };
-    return html`<button class="step" aria-label=${t(hass, "decrease")} @click=${change(-1)}>
+    return html`<button
+        class="step"
+        aria-label="${name}: ${t(hass, "decrease")}"
+        @click=${change(-1)}
+      >
         <ha-icon icon="mdi:minus"></ha-icon>
       </button>
       <button @click=${() => this.popup({ entityId: state.entity_id })}>
         ${formatDegrees(hass, this.pending.value("temperature", reported))}
       </button>
-      <button class="step" aria-label=${t(hass, "increase")} @click=${change(1)}>
+      <button class="step" aria-label="${name}: ${t(hass, "increase")}" @click=${change(1)}>
         <ha-icon icon="mdi:plus"></ha-icon>
       </button>`;
   }

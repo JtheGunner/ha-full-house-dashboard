@@ -96,7 +96,7 @@ export class CardsEditor extends LitElement {
                   ?disabled=${this.isInvalid}
                   @click=${() => this.select(index)}
                 >
-                  <ha-icon icon="mdi:pencil"></ha-icon>
+                  <ha-icon icon="mdi:pencil-outline"></ha-icon>
                 </button>`
               : nothing
           }

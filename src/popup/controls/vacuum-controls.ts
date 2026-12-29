@@ -40,7 +40,7 @@ export class VacuumControls extends DeviceControls {
       });
     if (supports(state, VACUUM.LOCATE))
       buttons.push({
-        icon: "mdi:map-marker",
+        icon: "mdi:map-marker-outline",
         label: t(hass, "locate"),
         action: () => this.call("locate"),
       });

@@ -2,6 +2,11 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { applyLook, installTokens, STYLES, STYLE_NAMES, styleOf, tokensCss } from "./tokens";
 
+const files = import.meta.glob<string>(["../**/*.ts", "!../**/*.test.ts"], {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
 const design = readFileSync("DESIGN.md", "utf8");
 
 describe("tokens", () => {
@@ -14,11 +19,6 @@ describe("tokens", () => {
   });
 
   it("defines every variable the code reads", () => {
-    const files = import.meta.glob<string>(["../**/*.ts", "!../**/*.test.ts"], {
-      query: "?raw",
-      import: "default",
-      eager: true,
-    });
     const used = Object.values(files).flatMap((text) =>
       [...text.matchAll(/var\((--fh-[a-z-]+)[),]/g)].map((match) => match[1]!),
     );
@@ -60,5 +60,11 @@ describe("DESIGN.md", () => {
   it("names the accent colour", () => {
     for (const value of tokensCss().match(/--fh-accent-(base|bright): #\w+/g)!)
       expect(design).toContain(value.split(": ")[1]);
+  });
+
+  it("is followed by icons and sizes in the code", () => {
+    const code = Object.values(files).join("\n");
+    expect(code).not.toMatch(/mdi:(home|eye|eye-off|pencil|map-marker)"/);
+    expect(code).not.toMatch(/font-size: (\d|1[0-2])px/);
   });
 });

@@ -121,6 +121,8 @@ export const en = {
   strategy_description: "Builds itself from your rooms and devices.",
   pages: "Pages",
   config_view: "needs a title and cards or sections; panels and strategies are not possible",
+  config_view_segment:
+    'must be a text of letters, digits, "-" and "_", such as energy; put a number in quotes',
   config_view_path: "is used twice; every page needs its own path",
   config_style: "must be focus or air",
   config_list: "must be a list",

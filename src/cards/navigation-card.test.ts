@@ -69,6 +69,11 @@ describe("fh-navigation-card", () => {
     expect(radius(page)).toBe("var(--fh-radius)");
     card.remove();
     expect(page.style.cssText).toBe("");
+    page.style.setProperty("--ha-card-border-radius", "3px"); // from the theme of a page
+    page.shadowRoot!.append(card);
+    expect(radius(page)).toBe("var(--fh-radius)");
+    card.remove();
+    expect(radius(page)).toBe("3px");
     const [, home] = await onPage("home", [HOME, ENERGY]);
     expect(radius(home)).toBe("");
   });

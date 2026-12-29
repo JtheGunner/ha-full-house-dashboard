@@ -245,6 +245,9 @@ describe("pages of the user", () => {
     ["no content", { title: "A" }, /views\[0\] needs a title and cards/],
     ["a panel", { title: "A", type: "panel", cards: [] }, /panels/],
     ["a strategy", { title: "A", cards: [], strategy: {} }, /strategies/],
+    ["a number as path", { title: "A", path: 2026, cards: [] }, /views\[0\]\.path must be a text/],
+    ["an empty path", { title: "A", path: "", cards: [] }, /must be a text/],
+    ["a path of two parts", { title: "A", path: "a/b", cards: [] }, /must be a text/],
     ["the path of the home", { title: "A", path: "home", cards: [] }, /own path/],
     ["the path of a room", { title: "A", path: "room-bath", cards: [] }, /own path/],
   ])("refuses a page with %s", (_, view, message) => {

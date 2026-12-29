@@ -156,7 +156,7 @@ export class PopupEditor extends LitElement {
         max-height: 220px;
         overflow: auto;
         user-select: all;
-        font-size: 12px;
+        font-size: 13px;
         border-radius: var(--fh-radius-control);
         background: var(--fh-surface);
       }
@@ -302,11 +302,13 @@ export class PopupEditor extends LitElement {
         <span class="grow">${label}</span>
         ${
           typeof section === "string"
-            ? tool(isVisible ? "mdi:eye" : "mdi:eye-off", isVisible ? "hide" : "show", () =>
-                this.change(key, { isVisible: !isVisible }),
+            ? tool(
+                isVisible ? "mdi:eye-outline" : "mdi:eye-off-outline",
+                isVisible ? "hide" : "show",
+                () => this.change(key, { isVisible: !isVisible }),
               )
             : html`${tool(
-                isOpen ? "mdi:chevron-up" : "mdi:pencil",
+                isOpen ? "mdi:chevron-up" : "mdi:pencil-outline",
                 "edit",
                 () => this.open(isOpen ? undefined : key),
                 isOpen,

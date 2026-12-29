@@ -99,6 +99,10 @@ export function resolvePopup(entityId: string, popups: PopupsConfig | undefined)
   };
 }
 
+/** A page's path becomes one part of the address. */
+const isPathSegment = (path: unknown): boolean =>
+  path === undefined || (typeof path === "string" && /^[a-z0-9_-]+$/i.test(path));
+
 type Fail = (path: string, key: LocaleKey) => never;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -162,6 +166,7 @@ export function validateConfig(
       view.type === "panel"
     )
       return fail(path, "config_view");
+    if (!isPathSegment(view.path ?? undefined)) fail(`${path}.path`, "config_view_segment");
     const own = viewPath(view as unknown as ViewConfig, index);
     if (paths.has(own) || own.startsWith(roomPath(""))) fail(`${path}.path`, "config_view_path");
     paths.add(own);

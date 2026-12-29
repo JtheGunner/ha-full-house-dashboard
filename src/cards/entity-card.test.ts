@@ -225,6 +225,15 @@ describe("thermostat buttons", () => {
     expect(temperatures(calls)).toEqual([20.5, 17.5]);
   });
 
+  it("names the device on the buttons, so that several thermostats can be told apart", async () => {
+    const element = await card(hass(), "climate.heating");
+    const labels = findAll(element, ".control button.step").map((item) =>
+      item.getAttribute("aria-label"),
+    );
+    const name = textOf(find(element, ".name"));
+    expect(labels).toEqual([`${name}: Cooler`, `${name}: Warmer`]);
+  });
+
   it("forgets the chosen temperature when the card shows another entity", async () => {
     const home = hass();
     home.states["climate.other"] = {

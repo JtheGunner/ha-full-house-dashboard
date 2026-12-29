@@ -68,7 +68,7 @@ function homeView(hass: HomeAssistant, config: FullHouseConfig, rooms: Room[]): 
   return {
     title: t(hass, "home"),
     path: HOME_PATH,
-    icon: "mdi:home",
+    icon: "mdi:home-outline",
     type: "sections",
     max_columns: 3,
     background: BACKGROUND,
@@ -203,7 +203,7 @@ export class FullHouseStrategy extends HTMLElement {
   static readonly noEditor = true;
 
   static getCreateSuggestions(hass: HomeAssistant): { title: string; icon: string } {
-    return { title: t(hass, "home"), icon: "mdi:home" };
+    return { title: t(hass, "home"), icon: "mdi:home-outline" };
   }
 
   static async generate(config: FullHouseConfig, hass: HomeAssistant): Promise<GeneratedDashboard> {

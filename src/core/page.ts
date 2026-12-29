@@ -10,8 +10,14 @@ const FRAME: Record<string, string> = {
   "--ha-section-grid-row-gap": "var(--fh-gap)",
 };
 
-/** How many cards ask for a value; while the view changes there are two for a moment. */
-const users = new WeakMap<HTMLElement, Map<string, number>>();
+interface Adapted {
+  /** How many cards ask for the value; while the view changes there are two for a moment. */
+  users: number;
+  /** What was there before, for example from the theme of a page. */
+  before: string;
+}
+
+const adapted = new WeakMap<HTMLElement, Map<string, Adapted>>();
 
 /** The element of Home Assistant around `card`, also beyond shadow roots. */
 function around(card: Element, localName: string): HTMLElement | undefined {
@@ -25,17 +31,25 @@ function around(card: Element, localName: string): HTMLElement | undefined {
 
 function adapt(element: HTMLElement | undefined, values: Record<string, string>): () => void {
   if (!element) return () => undefined;
-  const counts = users.get(element) ?? new Map<string, number>();
-  users.set(element, counts);
+  const { style } = element;
+  const known = adapted.get(element) ?? new Map<string, Adapted>();
+  adapted.set(element, known);
   for (const [name, value] of Object.entries(values)) {
-    counts.set(name, (counts.get(name) ?? 0) + 1);
-    element.style.setProperty(name, value);
+    const entry = known.get(name) ?? { users: 0, before: style.getPropertyValue(name) };
+    known.set(name, { ...entry, users: entry.users + 1 });
+    style.setProperty(name, value);
   }
   return () => {
     for (const name of Object.keys(values)) {
-      const left = (counts.get(name) ?? 1) - 1;
-      counts.set(name, left);
-      if (left === 0) element.style.removeProperty(name);
+      const entry = known.get(name);
+      if (!entry) continue;
+      if (entry.users > 1) {
+        known.set(name, { ...entry, users: entry.users - 1 });
+        continue;
+      }
+      known.delete(name);
+      if (entry.before) style.setProperty(name, entry.before);
+      else style.removeProperty(name);
     }
   };
 }

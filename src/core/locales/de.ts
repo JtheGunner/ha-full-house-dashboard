@@ -125,6 +125,8 @@ export const de: Record<LocaleKey, string> = {
   pages: "Seiten",
   config_view:
     "braucht einen Titel und Karten (cards) oder Abschnitte (sections); Panels und Strategien gehen nicht",
+  config_view_segment:
+    'muss ein Text aus Buchstaben (ohne Umlaute), Ziffern, "-" und "_" sein, zum Beispiel energie; eine Zahl gehört in Anführungszeichen',
   config_view_path: "kommt doppelt vor; jede Seite braucht einen eigenen Pfad",
   config_style: "muss focus oder air sein",
   config_list: "muss eine Liste sein",
