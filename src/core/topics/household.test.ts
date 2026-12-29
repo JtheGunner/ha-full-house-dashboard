@@ -385,6 +385,23 @@ describe("machines, vacuums and what cannot be reached", () => {
     expect(view([robot!, ...offline])).toMatchObject({ needs: [], fine: [], unreachable: 1 });
   });
 
+  it("reaches a device whose levels were never reported, and says nothing of them", () => {
+    const [robot, ...parts] = vacuum("robot");
+    const filter = (device: string, state: string): FixtureEntity =>
+      level("filter_left", device, undefined, { state });
+    for (const state of ["unknown", "-2"]) {
+      const silent = parts.map((part) => ({ ...part, state }));
+      expect(view([robot!, ...silent])).toMatchObject({ needs: [], fine: [], unreachable: 0 });
+      expect(view([...washer("off"), filter("Washer", state)])).toMatchObject({
+        fine: [],
+        unreachable: 0,
+      });
+      const pot = single("plant", "pot", undefined, { state: "ok" });
+      const { fine, unreachable } = view([pot, filter("pot", state)]);
+      expect([fine.map(({ text }) => text), unreachable]).toEqual([["Ok"], 0]);
+    }
+  });
+
   it("does not call a machine fine whose maintenance cannot be reached", () => {
     expect(view(washer("off", "unavailable")).unreachable).toBe(1);
     expect(view(washer("off", "unknown")).unreachable).toBe(0);

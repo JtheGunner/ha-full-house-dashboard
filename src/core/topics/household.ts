@@ -134,16 +134,17 @@ const mainOf = ({ machine, cleaners, plants }: Device): string[] => [
 
 /**
  * Whether something about the device cannot be known right now. A level or a maintenance that is
- * only unknown was never reported and does not count, as long as another level is known.
+ * only unknown was never reported and does not count, unless the device has nothing else to say.
  */
 function isUnreachable(hass: HomeAssistant, device: Device): boolean {
   const { machine, plants, parts } = device;
+  const main = mainOf(device);
   const maintenance = machine?.program?.maintenance;
   const details = [...parts.map(({ sensor }) => sensor), ...(maintenance ? [maintenance] : [])];
   return (
-    mainOf(device).some((id) => reportedState(hass, id) === undefined) ||
+    main.some((id) => reportedState(hass, id) === undefined) ||
     details.some((id) => isUnavailable(hass.states[id])) ||
-    (parts.length > 0 && levelsOf(hass, parts).length === 0) ||
+    (main.length === 0 && levelsOf(hass, parts).length === 0) ||
     plants.some((id) => plantProblems(hass, id)?.length === 0)
   );
 }
