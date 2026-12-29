@@ -4130,7 +4130,8 @@ var Cr = class {
 	...[
 		"fluffing_roller",
 		"roller_mop_filter",
-		"water_outlet_filter"
+		"water_outlet_filter",
+		"dirty_water_channel"
 	].map((e) => ({
 		sensors: [`${e}_dirty_left`],
 		resets: [`reset_${e}`]
@@ -4142,8 +4143,7 @@ var Cr = class {
 		"squeegee",
 		"scale_inhibitor",
 		"deodorizer",
-		"onboard_dirty_water_tank",
-		"dirty_water_channel"
+		"onboard_dirty_water_tank"
 	].map((e) => ({
 		sensors: [`${e}_left`],
 		resets: [`reset_${e}`]
@@ -4203,7 +4203,7 @@ function Xr(e, t) {
 			isPercent: a,
 			isDue: i <= (a ? Yr : 0)
 		}];
-	}).sort((e, t) => Number(t.isPercent) - Number(e.isPercent) || e.value - t.value);
+	}).sort((e, t) => Number(t.isDue) - Number(e.isDue) || Number(t.isPercent) - Number(e.isPercent) || e.value - t.value);
 }
 var Zr = (e) => e && e.parts.length > 0 && e.readings.length > 0 ? e.readings : void 0, Qr = ({ settings: e, actions: t, alerts: n }) => [
 	...e,

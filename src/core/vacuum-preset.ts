@@ -121,10 +121,12 @@ const PARTS: { sensors: string[]; resets: string[] }[] = [
   { sensors: ["cleaning_brush_time_left"], resets: ["reset_dock_cleaning_brush_consumable"] },
   { sensors: ["wheel_dirty_left"], resets: ["reset_wheel"] },
   { sensors: ["washboard_cleaning_left"], resets: ["reset_washboard_cleaning"] },
-  ...["fluffing_roller", "roller_mop_filter", "water_outlet_filter"].map((part) => ({
-    sensors: [`${part}_dirty_left`],
-    resets: [`reset_${part}`],
-  })),
+  ...["fluffing_roller", "roller_mop_filter", "water_outlet_filter", "dirty_water_channel"].map(
+    (part) => ({
+      sensors: [`${part}_dirty_left`],
+      resets: [`reset_${part}`],
+    }),
+  ),
   ...[
     "tank_filter",
     "silver_ion",
@@ -133,7 +135,6 @@ const PARTS: { sensors: string[]; resets: string[] }[] = [
     "scale_inhibitor",
     "deodorizer",
     "onboard_dirty_water_tank",
-    "dirty_water_channel",
   ].map((part) => ({ sensors: [`${part}_left`], resets: [`reset_${part}`] })),
 ];
 /** Ecovacs names every part and its button alike. */
@@ -240,7 +241,12 @@ export function partLevels(hass: HomeAssistant, preset: VacuumPreset): PartLevel
       const isPercent = state?.attributes.unit_of_measurement === "%";
       return [{ sensor, reset, value, isPercent, isDue: value <= (isPercent ? DUE_PERCENT : 0) }];
     })
-    .sort((a, b) => Number(b.isPercent) - Number(a.isPercent) || a.value - b.value);
+    .sort(
+      (a, b) =>
+        Number(b.isDue) - Number(a.isDue) ||
+        Number(b.isPercent) - Number(a.isPercent) ||
+        a.value - b.value,
+    );
 }
 
 /**

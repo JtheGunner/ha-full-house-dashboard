@@ -82,6 +82,22 @@ describe("vacuumPreset", () => {
     ]);
   });
 
+  it("puts a part that is due before all others, whatever its unit", () => {
+    const hass = fixtureHass({}, [
+      robot,
+      own("sensor.brush", "main_brush_left", "100", "%"),
+      own("sensor.filter", "filter_time_left", "0", "h"),
+      own("sensor.channel", "dirty_water_channel_dirty_left", "40", "%"),
+      own("button.channel", "reset_dirty_water_channel"),
+    ]);
+    const levels = partLevels(hass, vacuumPreset(hass, "vacuum.a")!);
+    expect(levels.map(({ sensor, reset }) => [sensor, reset])).toEqual([
+      ["sensor.filter", undefined],
+      ["sensor.channel", "button.channel"],
+      ["sensor.brush", undefined],
+    ]);
+  });
+
   it("leaves out parts without a level", () => {
     const hass = fixtureHass({}, [
       robot,
