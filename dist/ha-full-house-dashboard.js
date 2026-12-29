@@ -707,6 +707,7 @@ gn, _n = e((() => {
 		media: "Medien",
 		devices: "Geräte",
 		sensors: "Sensoren",
+		devices_missing: "Wähle Geräte",
 		room_missing: "Wähle einen Raum",
 		room_unknown: "Diesen Raum gibt es nicht mehr",
 		room_empty: "Dieser Raum ist ausgeblendet oder hat keine Geräte, die angezeigt werden",
@@ -949,6 +950,7 @@ er, tr = e((() => {
 		media: "Media",
 		devices: "Devices",
 		sensors: "Sensors",
+		devices_missing: "Choose devices",
 		room_missing: "Choose a room",
 		room_unknown: "This room no longer exists",
 		room_empty: "This room is hidden or has no devices to show",
@@ -3100,16 +3102,16 @@ function up(e, t, n) {
 	let r = R(t), i = fp[r];
 	i ? e.callService(r, i, { entity_id: t }) : n();
 }
-function dp(e, t, n) {
-	let { entityId: r, action: i, automatic: a, openPopup: o } = n;
-	if (!i) return a();
-	if (i.action !== "none") {
-		if (i.action === "more-info") return o(typeof i.entity == "string" ? i.entity : r);
+function dp(e, t) {
+	let { entityId: n, action: r, automatic: i, openPopup: a } = t;
+	if (!r) return i();
+	if (r.action !== "none") {
+		if (r.action === "more-info") return a(typeof r.entity == "string" ? r.entity : n);
 		e.dispatchEvent(new CustomEvent("hass-action", {
 			detail: {
 				config: {
-					entity: r,
-					tap_action: i
+					entity: n,
+					tap_action: r
 				},
 				action: "tap"
 			},
@@ -3525,7 +3527,7 @@ var rh, ih, ah = e((() => {
 			}(e, t));
 		}
 		tap(e, t, n) {
-			dp(e.currentTarget, t, {
+			dp(e.currentTarget, {
 				action: this.config.tap_action,
 				automatic: () => this.openRoom(t, n),
 				openPopup: (e) => e ? this.popup({ entityId: e }) : this.listDevices(t, n)
@@ -3560,7 +3562,7 @@ var rh, ih, ah = e((() => {
       style=${pd(fd(o, s, a, i), s, a)}
       aria-label="${mp(o, t)}: ${ac(e, o)}"
       @click=${(n) => {
-				o && dp(n.currentTarget, e, {
+				o && dp(n.currentTarget, {
 					entityId: t,
 					action: r,
 					automatic: () => up(e, t, c),
@@ -4252,12 +4254,13 @@ function e1(e, t, n, r = !1) {
 	})}
   </div>`;
 }
-w(), ec(), F(), D(), z(), K();
+w(), ec(), F(), D(), z(), K(), np();
 var r = class extends G {
 	static {
 		this.styles = [
 			W,
 			__,
+			ep,
 			l`
       .empty {
         padding: 18px;
@@ -4290,14 +4293,20 @@ var r = class extends G {
 	render() {
 		let { hass: e } = this;
 		if (!e) return x;
-		let t = this.watched(e).filter((t) => I(e.states[t]) && !tc(e.states[t]));
-		return t.length === 0 ? y`<div class="surface empty">${E(e, "nothing_active")}</div>` : e1(e, this.ownDashboard, t, !0);
+		let { areas: t } = this.config ?? {};
+		if (t?.length && !t.some((t) => e.areas[t])) return tp(e, "room_unknown");
+		let n = this.watched(e).filter((t) => I(e.states[t]) && !tc(e.states[t]));
+		return n.length === 0 ? y`<div class="surface empty">${E(e, "nothing_active")}</div>` : e1(e, this.ownDashboard, n, !0);
 	}
 };
-dd(), w(), ec(), F(), K(), ah();
+dd(), w(), ec(), F(), K(), np(), ah();
 var n1 = 4, r1 = class extends G {
 	static {
-		this.styles = [W, __];
+		this.styles = [
+			W,
+			__,
+			ep
+		];
 	}
 	static getStubConfig(e) {
 		let [t] = th(e);
@@ -4327,7 +4336,7 @@ var n1 = 4, r1 = class extends G {
 	}
 	render() {
 		let { hass: e, config: t } = this;
-		return !e || !t ? x : e1(e, this.ownDashboard, t.entities, t.full_name);
+		return !e || !t ? x : t.entities.length === 0 ? tp(e, "devices_missing") : e1(e, this.ownDashboard, t.entities, t.full_name);
 	}
 }, 
 // src/core/features.ts
@@ -4636,7 +4645,7 @@ var m1 = class extends G {
 		let n = e.states[t.entity], r = mp(n, t.entity), i = this.roomOf(e, t.entity), a = t.name || hp(r, t.full_name ? void 0 : i?.name), [o, s] = [k(this.dashboard), A(e)], c = pd(ss(t.color) ?? fd(n, o, s, i), o, s), l = tc(n), u = `surface ${l ? "missing" : ""} ${I(n) ? "on" : ""}`, d = l || !n || t.hide_control ? x : this.control(e, n, a);
 		return y`<div class=${u} style=${c}>
       <span class="icon"><ha-icon .icon=${t.icon || nc(n).icon}></ha-icon></span>
-      <button class="text cover" @click=${(t) => this.tap(t, e)}>
+      <button class="text cover" @click=${(e) => this.tap(e)}>
         <span class="name">${a}</span>
         <span class="label">${ac(e, n)}</span>
       </button>
@@ -4644,13 +4653,13 @@ var m1 = class extends G {
       ${d === x ? x : y`<div class="control">${d}</div>`}
     </div>`;
 	}
-	tap(e, t) {
-		let { entity: n, tap_action: r } = this.config, i = (e = n) => this.popup({ entityId: e });
-		dp(e.currentTarget, t, {
-			entityId: n,
-			action: r,
-			automatic: i,
-			openPopup: i
+	tap(e) {
+		let { entity: t, tap_action: n } = this.config, r = (e = t) => this.popup({ entityId: e });
+		dp(e.currentTarget, {
+			entityId: t,
+			action: n,
+			automatic: r,
+			openPopup: r
 		});
 	}
 	control(e, t, n) {
