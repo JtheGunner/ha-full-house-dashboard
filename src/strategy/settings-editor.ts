@@ -27,7 +27,7 @@ import {
   withoutEmptyPopups,
   type RoomEntry,
 } from "../core/settings-edit";
-import { applyLook, STYLE_NAMES, styleOf, type StyleName } from "../core/tokens";
+import { applyLook, STYLE_NAMES, styleOf } from "../core/tokens";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { editorStyles, listStyles } from "../popup/editor/editor-styles";
 import { loadEditorElements } from "../popup/editor/ha-elements";
@@ -48,6 +48,21 @@ type CardsChanged = CustomEvent<{ cards: LovelaceCardConfig[]; isValid: boolean 
  */
 const text = (value: unknown): string =>
   typeof value === "string" && value.trim() !== "" ? value : "";
+
+const PARSERS: Record<string, (value: unknown) => unknown> = {
+  title: text,
+  name: text,
+  icon: text,
+  path: (value) => text(value).trim(),
+  weather: text,
+  color: (value) => fromRgb(value),
+};
+
+/** The changed fields of a form as they are stored. */
+const stored = (changed: Values): Values =>
+  Object.fromEntries(
+    Object.entries(changed).map(([name, value]) => [name, PARSERS[name]?.(value) ?? value]),
+  );
 
 /** "90, 160, 110" as the list that Home Assistant's colour field uses, and back. */
 const toRgb = (color: string | undefined): number[] | undefined => color?.split(",").map(Number);
@@ -249,15 +264,13 @@ export class SettingsEditor extends LitElement {
         },
       ],
       { title: config.title, style: styleOf(config), weather: config.weather },
-      ({ title, style, weather }) =>
+      (changed) => {
+        // The default is not worth an entry.
+        const isDefault = changed.style === styleOf({});
         this.change(
-          changeSettings(config, {
-            title: text(title),
-            // The default is not worth an entry.
-            style: style === styleOf({}) ? undefined : (style as StyleName),
-            weather: text(weather),
-          }),
-        ),
+          changeSettings(config, { ...stored(changed), ...(isDefault && { style: undefined }) }),
+        );
+      },
     );
   }
 
@@ -285,16 +298,6 @@ export class SettingsEditor extends LitElement {
 
   private room(hass: HomeAssistant, config: FullHouseConfig, room: RoomEntry): TemplateResult {
     const own = config.rooms?.[room.id];
-    const shown = fromRgb(toRgb(room.color));
-    const set = (values: Values): void =>
-      this.change(
-        changeRoom(config, room.id, {
-          name: text(values.name),
-          icon: text(values.icon),
-          // The field shows the automatic colour, too; only another one is a choice.
-          color: fromRgb(values.color) === shown ? own?.color : fromRgb(values.color),
-        }),
-      );
     const values = { name: own?.name, icon: own?.icon, color: toRgb(room.color) };
     return this.row({
       list: "rooms",
@@ -317,7 +320,7 @@ export class SettingsEditor extends LitElement {
             { name: "color", label: "room_color", selector: { color_rgb: {} } },
           ],
           values,
-          set,
+          (changed) => this.change(changeRoom(config, room.id, stored(changed))),
         )}
         ${
           own?.color
@@ -380,14 +383,7 @@ export class SettingsEditor extends LitElement {
             { name: "path", label: "path", selector: { text: {} } },
           ],
           { title: view.title, icon: view.icon, path: viewPath(view, index) },
-          ({ title, icon, path }) =>
-            this.change(
-              changePage(config, index, {
-                title: typeof title === "string" ? title : "",
-                icon: text(icon),
-                path: text(path),
-              }),
-            ),
+          (changed) => this.change(changePage(config, index, stored(changed))),
         )}
         ${
           view.sections
@@ -436,10 +432,7 @@ export class SettingsEditor extends LitElement {
                     { name: "icon", label: "icon", selector: { icon: {} } },
                   ],
                   { title: popup.title, icon: popup.icon },
-                  ({ title, icon }) =>
-                    this.change(
-                      changePopup(config, scope, id, { title: text(title), icon: text(icon) }),
-                    ),
+                  (changed) => this.change(changePopup(config, scope, id, stored(changed))),
                 )}
                 ${
                   popup.sections || popup.add
@@ -548,7 +541,10 @@ export class SettingsEditor extends LitElement {
     </button>`;
   }
 
-  /** Home Assistant's own fields; they bring the pickers for entities, icons and colours. */
+  /**
+   * Home Assistant's own fields; they bring the pickers for entities, icons and colours. Only the
+   * fields that differ are handed on: the others may show what is automatic.
+   */
   private form(fields: Field[], data: Values, change: (values: Values) => void): TemplateResult {
     const labels = Object.fromEntries(fields.map(({ name, label }) => [name, label]));
     return html`<ha-form
@@ -558,7 +554,12 @@ export class SettingsEditor extends LitElement {
       .computeLabel=${({ name }: { name: string }) => t(this.hass!, labels[name]!)}
       @value-changed=${(event: CustomEvent<{ value: Values }>) => {
         event.stopPropagation();
-        change(event.detail.value);
+        const { value } = event.detail;
+        const changed = fields
+          .map(({ name }) => name)
+          .filter((name) => JSON.stringify(value[name]) !== JSON.stringify(data[name]));
+        if (changed.length > 0)
+          change(Object.fromEntries(changed.map((name) => [name, value[name]])));
       }}
     ></ha-form>`;
   }

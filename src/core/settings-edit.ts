@@ -49,11 +49,13 @@ export function roomEntries(hass: HomeAssistant, config: FullHouseConfig): RoomE
   const visible = Object.fromEntries(
     Object.entries(config.rooms ?? {}).map(([id, room]) => [id, { ...room, hide: false }]),
   );
+  // The automatic colours go by place, and a hidden room has none on the dashboard.
+  const shown = new Map(buildHome(hass, config).rooms.map(({ id, color }) => [id, color]));
   return buildHome(hass, { ...config, rooms: visible }).rooms.map(({ id, name, icon, color }) => ({
     id,
     name,
     icon,
-    color,
+    color: shown.get(id) ?? color,
     isHidden: config.rooms?.[id]?.hide === true,
   }));
 }

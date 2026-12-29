@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fixtureHass } from "../../test/fixture";
 import { validateConfig, type FullHouseConfig } from "./config";
+import { buildHome } from "./home-model";
 import {
   addPage,
   changePage,
@@ -72,6 +73,12 @@ describe("rooms", () => {
       "bath",
       "cellar",
     ]);
+  });
+
+  it("shows the colour a room has on the dashboard, also after a hidden one", () => {
+    const config: FullHouseConfig = { type, rooms: { bath: { hide: true } } };
+    const kitchen = roomEntries(home(), config).find(({ id }) => id === "kitchen");
+    expect(kitchen!.color).toBe(buildHome(home(), config).rooms[0]!.color);
   });
 
   it("keeps what it does not know", () => {

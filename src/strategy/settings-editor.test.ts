@@ -87,6 +87,33 @@ describe("fh-settings-editor", () => {
     ]);
   });
 
+  it("chooses the weather and goes back to the automatic one", async () => {
+    const element = await editor();
+    await fill(element, "[data-group=general]", { weather: "weather.home" });
+    await fill(element, "[data-group=general]", { weather: undefined });
+    expect(saved).toEqual([{ type, weather: "weather.home" }, { type }]);
+  });
+
+  it("writes only the field that was changed", async () => {
+    const element = await editor({
+      title: 2026 as never,
+      rooms: { bath: { name: 5 as never } },
+      views: [{ title: "A", cards: [] }],
+    });
+    await fill(element, "[data-group=general]", { style: "air" });
+    await press(element, labelled("Edit: 5"));
+    await fill(element, "[data-list=rooms]", { icon: "mdi:shower" });
+    await press(element, labelled("Edit: A"));
+    await fill(element, "[data-list=pages]", { title: "B" });
+    expect(saved.at(-1)).toEqual({
+      type,
+      title: 2026,
+      style: "air",
+      rooms: { bath: { name: 5, icon: "mdi:shower" } },
+      views: [{ title: "B", cards: [] }],
+    });
+  });
+
   it("keeps the space between two words while they are typed", async () => {
     const element = await editor();
     await fill(element, "[data-group=general]", { title: "Our " });

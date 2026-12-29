@@ -5460,15 +5460,15 @@ function Ki(e, t) {
 	let n = Object.fromEntries(Object.entries(t.rooms ?? {}).map(([e, t]) => [e, {
 		...t,
 		hide: !1
-	}]));
+	}])), r = new Map(Rt(e, t).rooms.map(({ id: e, color: t }) => [e, t]));
 	return Rt(e, {
 		...t,
 		rooms: n
-	}).rooms.map(({ id: e, name: n, icon: r, color: i }) => ({
+	}).rooms.map(({ id: e, name: n, icon: i, color: a }) => ({
 		id: e,
 		name: n,
-		icon: r,
-		color: i,
+		icon: i,
+		color: r.get(e) ?? a,
 		isHidden: t.rooms?.[e]?.hide === !0
 	}));
 }
@@ -5568,7 +5568,14 @@ function ra(e) {
 	return Q(e, { popups: t });
 }
 // src/strategy/settings-editor.ts
-var $ = (e) => typeof e == "string" && e.trim() !== "" ? e : "", ia = (e) => e?.split(",").map(Number), aa = (e) => Array.isArray(e) ? e.join(", ") : void 0, oa = class extends k {
+var $ = (e) => typeof e == "string" && e.trim() !== "" ? e : "", ia = {
+	title: $,
+	name: $,
+	icon: $,
+	path: (e) => $(e).trim(),
+	weather: $,
+	color: (e) => sa(e)
+}, aa = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [e, ia[e]?.(t) ?? t])), oa = (e) => e?.split(",").map(Number), sa = (e) => Array.isArray(e) ? e.join(", ") : void 0, ca = class extends k {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -5730,11 +5737,13 @@ var $ = (e) => typeof e == "string" && e.trim() !== "" ? e : "", ia = (e) => e?.
 			title: t.title,
 			style: I(t),
 			weather: t.weather
-		}, ({ title: e, style: n, weather: r }) => this.change(Q(t, {
-			title: $(e),
-			style: n === I({}) ? void 0 : n,
-			weather: $(r)
-		})));
+		}, (e) => {
+			let n = e.style === I({});
+			this.change(Q(t, {
+				...aa(e),
+				...n && { style: void 0 }
+			}));
+		});
 	}
 	rooms(e, t) {
 		let n = Ki(e, t);
@@ -5750,14 +5759,10 @@ var $ = (e) => typeof e == "string" && e.trim() !== "" ? e : "", ia = (e) => e?.
             </button>` : T}`;
 	}
 	room(e, t, n) {
-		let r = t.rooms?.[n.id], i = aa(ia(n.color)), a = (e) => this.change(Ji(t, n.id, {
-			name: $(e.name),
-			icon: $(e.icon),
-			color: aa(e.color) === i ? r?.color : aa(e.color)
-		})), o = {
+		let r = t.rooms?.[n.id], i = {
 			name: r?.name,
 			icon: r?.icon,
-			color: ia(n.color)
+			color: oa(n.color)
 		};
 		return this.row({
 			list: "rooms",
@@ -5783,7 +5788,7 @@ var $ = (e) => typeof e == "string" && e.trim() !== "" ? e : "", ia = (e) => e?.
 					label: "room_color",
 					selector: { color_rgb: {} }
 				}
-			], o, a)}
+			], i, (e) => this.change(Ji(t, n.id, aa(e))))}
         ${r?.color ? C`<button
                 class="reset-color"
                 @click=${() => this.change(Ji(t, n.id, { color: void 0 }))}
@@ -5839,11 +5844,7 @@ var $ = (e) => typeof e == "string" && e.trim() !== "" ? e : "", ia = (e) => e?.
 				title: n.title,
 				icon: n.icon,
 				path: St(n, r)
-			}, ({ title: e, icon: n, path: i }) => this.change($i(t, r, {
-				title: typeof e == "string" ? e : "",
-				icon: $(n),
-				path: $(i)
-			})))}
+			}, (e) => this.change($i(t, r, aa(e))))}
         ${n.sections ? C`<p class="note">${j(e, "sections_note")}</p>` : C`<fh-cards-editor
                 .hass=${e}
                 .cards=${n.cards ?? []}
@@ -5879,10 +5880,7 @@ var $ = (e) => typeof e == "string" && e.trim() !== "" ? e : "", ia = (e) => e?.
 			}], {
 				title: i.title,
 				icon: i.icon
-			}, ({ title: e, icon: i }) => this.change(ta(t, n, r, {
-				title: $(e),
-				icon: $(i)
-			})))}
+			}, (e) => this.change(ta(t, n, r, aa(e))))}
                 ${i.sections || i.add ? C`<button
                         class="reset-content"
                         @click=${() => this.change(ta(t, n, r, {
@@ -5954,8 +5952,10 @@ var $ = (e) => typeof e == "string" && e.trim() !== "" ? e : "", ia = (e) => e?.
 			selector: t
 		}))}
       .computeLabel=${({ name: e }) => j(this.hass, r[e])}
-      @value-changed=${(e) => {
-			e.stopPropagation(), n(e.detail.value);
+      @value-changed=${(r) => {
+			r.stopPropagation();
+			let { value: i } = r.detail, a = e.map(({ name: e }) => e).filter((e) => JSON.stringify(i[e]) !== JSON.stringify(t[e]));
+			a.length > 0 && n(Object.fromEntries(a.map((e) => [e, i[e]])));
 		}}
     ></ha-form>`;
 	}
@@ -6005,7 +6005,7 @@ var $ = (e) => typeof e == "string" && e.trim() !== "" ? e : "", ia = (e) => e?.
 			composed: !0
 		})));
 	}
-}, sa = {
+}, la = {
 	"fh-slider": fr,
 	"fh-switch": xn,
 	"fh-dial": lr,
@@ -6013,7 +6013,7 @@ var $ = (e) => typeof e == "string" && e.trim() !== "" ? e : "", ia = (e) => e?.
 	"fh-popup-editor": Oi,
 	"fh-section-editor": Ci,
 	"fh-cards-editor": Yr,
-	"fh-settings-editor": oa,
+	"fh-settings-editor": ca,
 	"fh-embedded-card": pr,
 	"fh-popup": Ai,
 	"fh-entity-card": En,
@@ -6025,9 +6025,9 @@ var $ = (e) => typeof e == "string" && e.trim() !== "" ? e : "", ia = (e) => e?.
 	"fh-active-card": dn,
 	"ll-strategy-dashboard-full-house": Ui
 };
-function ca() {
+function ua() {
 	yt(), customElements.get("fh-popup") || br();
-	for (let [e, t] of Object.entries(sa)) customElements.get(e) || customElements.define(e, t);
+	for (let [e, t] of Object.entries(la)) customElements.get(e) || customElements.define(e, t);
 	window.customStrategies = window.customStrategies ?? [], window.customStrategies.some((e) => e.type === "full-house") || window.customStrategies.push({
 		type: "full-house",
 		strategyType: "dashboard",
@@ -6037,5 +6037,5 @@ function ca() {
 		}
 	});
 }
-ca();
-export { ca as register };
+ua();
+export { ua as register };
