@@ -84,7 +84,7 @@ describe("fh-entity-card", () => {
   it("marks what is on, and follows the style of the dashboard", async () => {
     const on = await card(hass(), "light.lamp");
     expect(find(on, ".surface").classList.contains("on")).toBe(true);
-    expect(on.getAttribute("look")).toBe("focus");
+    expect(on.getAttribute("look")).toBe("lamplight");
     const dashboard = { type: "", style: "sky" as const };
     const off = await card(withState(hass(), "light.lamp", "off"), "light.lamp", { dashboard });
     expect(find(off, ".surface").classList.contains("on")).toBe(false);

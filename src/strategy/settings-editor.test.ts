@@ -76,15 +76,27 @@ describe("fh-settings-editor", () => {
 
   it("stores the title, but not the default style", async () => {
     const element = await editor();
-    expect(find<Form>(element, "[data-group=general] ha-form").data.style).toBe("focus");
+    expect(find<Form>(element, "[data-group=general] ha-form").data.style).toBe("lamplight");
     await fill(element, "[data-group=general]", { title: "Our home" });
     await fill(element, "[data-group=general]", { style: "sky" });
-    await fill(element, "[data-group=general]", { style: "focus", title: "" });
+    await fill(element, "[data-group=general]", { style: "lamplight", title: "" });
     expect(saved).toEqual([
       { type, title: "Our home" },
       { type, title: "Our home", style: "sky" },
       { type },
     ]);
+  });
+
+  it("offers four styles and drops the former name with the next change", async () => {
+    const element = await editor({ style: "air" });
+    const form = find<Form>(element, "[data-group=general] ha-form");
+    expect(form.data.style).toBe("lamplight");
+    const { schema } = form as unknown as { schema: { name: string; selector: object }[] };
+    expect(schema.find(({ name }) => name === "style")!.selector).toMatchObject({
+      select: { options: ["lamplight", "rooms", "sky", "focus"].map((value) => ({ value })) },
+    });
+    await fill(element, "[data-group=general]", { title: "Our home" });
+    expect(saved).toEqual([{ type, title: "Our home" }]);
   });
 
   it("chooses the weather and goes back to the automatic one", async () => {

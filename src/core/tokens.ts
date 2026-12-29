@@ -222,7 +222,7 @@ export const STYLES = {
 
 export type StyleName = keyof typeof STYLES;
 export const STYLE_NAMES = Object.keys(STYLES) as StyleName[];
-const DEFAULT_STYLE: StyleName = "focus";
+const DEFAULT_STYLE: StyleName = "lamplight";
 
 /** The former style `air` is shown as the one closest to it. */
 export const styleOf = ({ style = DEFAULT_STYLE }: Pick<FullHouseConfig, "style">): StyleName =>

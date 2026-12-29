@@ -16,7 +16,7 @@ How the Full House Dashboard looks and moves. Read this before you change or add
 
 ## The four styles
 
-Set with `style:` in the configuration. They share layout, components, sizes, font, words and behaviour, and differ in colour, surface and background only.
+Set with `style:` in the configuration; `lamplight` is the default. They share layout, components, sizes, font, words and behaviour, and differ in colour, surface and background only.
 
 |                    | `lamplight`                                                    | `rooms`                                                        | `sky`                                                       | `focus`                            |
 | ------------------ | -------------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------- |

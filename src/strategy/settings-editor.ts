@@ -273,8 +273,8 @@ export class SettingsEditor extends LitElement {
       ],
       { title: config.title, style: styleOf(config), weather: config.weather },
       (changed) => {
-        // The default is not worth an entry.
-        const isDefault = changed.style === styleOf({});
+        // The default is not worth an entry, and neither is the former name for it.
+        const isDefault = (changed.style ?? styleOf(config)) === styleOf({});
         this.change(
           changeSettings(config, { ...stored(changed), ...(isDefault && { style: undefined }) }),
         );

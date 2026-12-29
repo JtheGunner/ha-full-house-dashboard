@@ -64,7 +64,8 @@ describe("tokens", () => {
     expect(document.documentElement.dataset.fhTime).toBe("night");
   });
 
-  it("shows lamplight for the former style air", () => {
+  it("shows lamplight by default and for the former style air", () => {
+    expect(styleOf({})).toBe("lamplight");
     expect(styleOf({ style: "air" })).toBe("lamplight");
   });
 });
