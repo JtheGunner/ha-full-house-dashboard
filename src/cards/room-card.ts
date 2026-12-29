@@ -187,6 +187,12 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
           color 0.2s,
           scale 0.12s;
       }
+      /* Own buttons have further rows to go to; only a very small phone may shrink them, too. */
+      @media (min-width: 360px) {
+        .own .device {
+          min-width: 36px;
+        }
+      }
       .device:active {
         scale: 0.92;
       }
@@ -348,10 +354,11 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
 
   private icons(hass: HomeAssistant, room: Room, isLit: boolean): TemplateResult {
     const { buttons, wide } = this.config!;
-    const shown = buttons?.length ? buttons : automaticButtons(hass, room, wide === true);
+    const isOwn = Boolean(buttons?.length);
+    const shown = isOwn ? buttons! : automaticButtons(hass, room, wide === true);
     // On a lit tile the small icons lie on white, also in the dark.
     const mode = isLit && styleOf(this.dashboard) !== "sky" ? "light" : modeOf(hass);
-    return html`<div class="icons">
+    return html`<div class="icons ${isOwn ? "own" : ""}">
       ${shown.map((button) => this.icon(hass, button, room, mode))}
     </div>`;
   }
