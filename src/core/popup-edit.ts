@@ -60,13 +60,15 @@ export function moveItem<T>(items: T[], from: number, to: number): T[] {
   return [...rest.slice(0, target), items[from]!, ...rest.slice(target)];
 }
 
+/** An entry without content is `null` in YAML. */
+const hasOwnSections = (popup: PopupConfig | null | undefined): boolean =>
+  popup?.sections !== undefined || popup?.add !== undefined;
+
 /** How many other devices of the same kind keep content of their own. */
 export function otherOwnPopups(entityId: string, popups: PopupsConfig | undefined): number {
   return Object.entries(popups?.entities ?? {}).filter(
     ([id, popup]) =>
-      id !== entityId &&
-      domainOf(id) === domainOf(entityId) &&
-      (popup.sections !== undefined || popup.add !== undefined),
+      id !== entityId && domainOf(id) === domainOf(entityId) && hasOwnSections(popup),
   ).length;
 }
 
@@ -91,8 +93,16 @@ export function applySections(
   const domains = { ...popups?.domains };
   // Also when a whole kind is changed: this device should show what was just set for all.
   entities[entityId] = withoutSections(entities[entityId]);
-  if (scope === "domains") domains[domain] = { ...withoutSections(domains[domain]), ...change };
-  else {
+  if (scope === "domains") {
+    domains[domain] = { ...withoutSections(domains[domain]), ...change };
+    // Other devices with own content keep all of it, also what they had from the kind.
+    for (const [id, popup] of Object.entries(entities)) {
+      if (domainOf(id) !== domain || !hasOwnSections(popup)) continue;
+      const before = resolvePopup(id, popups).sections;
+      if (!same(before, resolvePopup(id, { domains, entities }).sections))
+        entities[id] = { ...withoutSections(popup), sections: before };
+    }
+  } else {
     // An own `sections` does not replace what `add` of the kind appends.
     const needsNoAdd = !isUnchanged && (domains[domain]?.add?.length ?? 0) > 0;
     entities[entityId] = { ...entities[entityId], ...change, ...(needsNoAdd && { add: [] }) };
@@ -122,7 +132,7 @@ function withoutSections(popup: PopupConfig | undefined): PopupConfig {
 
 function withoutEmpty<T extends object>(value: T): T | undefined {
   const entries = Object.entries(value).filter(
-    ([, item]) => item !== undefined && Object.keys(item as object).length > 0,
+    ([, item]) => Object.keys((item as object | null | undefined) ?? {}).length > 0,
   );
   return entries.length === 0 ? undefined : (Object.fromEntries(entries) as T);
 }

@@ -109,6 +109,38 @@ describe("applySections", () => {
     expect(otherOwnPopups("climate.a", popups)).toBe(0);
   });
 
+  it("keeps what other own popups show, also when it came from the kind", () => {
+    const own: CustomSection = { type: "text", text: "Own" };
+    const popups: PopupsConfig = {
+      domains: { light: { sections: ["history"], add: [NOTE] } },
+      entities: {
+        "light.b": { title: "B", sections: ["controls"] },
+        "light.c": { add: [own] },
+        "light.d": { title: "D" },
+        "climate.a": { sections: ["device"] },
+      },
+    };
+    const next = applySections(popups, "light.a", "domains", ["members", NOTE]);
+    for (const id of ["light.b", "light.c", "climate.a"])
+      expect(resolvePopup(id, next)).toEqual(resolvePopup(id, popups));
+    for (const id of ["light.a", "light.d", "light.e"])
+      expect(resolvePopup(id, next).sections).toEqual(["members", NOTE]);
+  });
+
+  it("treats an empty entry in YAML as none", () => {
+    const popups = {
+      domains: { cover: null },
+      entities: { "climate.b": null, "light.b": null },
+    } as unknown as PopupsConfig;
+    expect(otherOwnPopups("climate.a", popups)).toBe(0);
+    expect(applySections(popups, "climate.a", "entities", ["history"])).toEqual({
+      entities: { "climate.a": { sections: ["history"] } },
+    });
+    expect(applySections(popups, "climate.a", "domains", ["history"])).toEqual({
+      domains: { climate: { sections: ["history"] } },
+    });
+  });
+
   it("can hide everything", () => {
     const next = applySections(undefined, "light.a", "entities", []);
     expect(resolvePopup("light.a", next).sections).toEqual([]);

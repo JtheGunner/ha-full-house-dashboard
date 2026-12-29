@@ -99,6 +99,7 @@ export class CardsEditor extends LitElement {
           <button
             class="icon"
             aria-label="${t(hass, "remove")}: ${card.type}"
+            ?disabled=${this.isInvalid && index !== this.selected}
             @click=${() => this.removeCard(index)}
           >
             <ha-icon icon="mdi:delete-outline"></ha-icon>
@@ -139,7 +140,9 @@ export class CardsEditor extends LitElement {
           else this.reportInvalid();
         }}
       ></hui-card-element-editor>
-      <button @click=${this.toggleMode}>${t(hass, "toggle_code")}</button>`;
+      <button class="code" ?disabled=${this.isInvalid} @click=${this.toggleMode}>
+        ${t(hass, "toggle_code")}
+      </button>`;
   }
 
   private yaml(
@@ -181,8 +184,6 @@ export class CardsEditor extends LitElement {
   };
 
   private toggleMode(): void {
-    this.isCodeInvalid = false;
-    if (this.isInvalid) this.changeCards(this.cards);
     this.renderRoot
       .querySelector<HTMLElement & { toggleMode?: () => void }>("hui-card-element-editor")
       ?.toggleMode?.();

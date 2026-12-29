@@ -357,6 +357,9 @@ describe("fh-cards-editor", () => {
     };
     await type({ value: undefined, isValid: false });
     expect(find<HTMLButtonElement>(element, labelled("Edit: b")).disabled).toBe(true);
+    // Removing another card would drop the typed code; removing this one is meant.
+    expect(find<HTMLButtonElement>(element, labelled("Remove: b")).disabled).toBe(true);
+    expect(find<HTMLButtonElement>(element, labelled("Remove: a")).disabled).toBe(false);
     await type({ value: { type: "a", x: 1 }, isValid: true });
     expect(find<HTMLButtonElement>(element, labelled("Edit: b")).disabled).toBe(false);
     expect(reports).toEqual([false, true]);
@@ -395,6 +398,8 @@ describe("fh-cards-editor", () => {
       const say = (name: string, detail: object): boolean =>
         field.dispatchEvent(new CustomEvent(name, { detail, bubbles: true }));
       say("value-changed", { isValid: false });
+      await element.updateComplete;
+      expect(find<HTMLButtonElement>(element, "button.code").disabled).toBe(true);
       say("config-changed", { config: { type: "gauge", min: 1 }, error: "" });
       expect(reports.slice(2)).toEqual([false, false]);
     });
