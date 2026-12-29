@@ -1,5 +1,7 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
+import { checkOptions, requireOption } from "../core/card-options";
+import { entityIdOf, type EntityItem } from "../core/config";
 import { looseKinds } from "../core/home-model";
 import { t } from "../core/i18n";
 import { navigate, TOPIC_PATHS } from "../core/navigate";
@@ -8,7 +10,7 @@ import type { DevicesCardConfig } from "./devices-card";
 import { headingStyles, listHeading } from "./heading-card";
 
 export interface UnassignedCardConfig extends FullHouseCardConfig {
-  entities: string[];
+  entities: EntityItem[];
   /** Whether fewer than half of all devices have an area; then they are shown here. */
   is_most: boolean;
 }
@@ -69,8 +71,8 @@ export class UnassignedCard extends FullHouseCard<UnassignedCardConfig> {
   private readonly lists = new Map<string, DevicesCardConfig>();
 
   override setConfig(config: UnassignedCardConfig): void {
-    if (!Array.isArray(config.entities))
-      throw new Error("Full House: a list of entities is required");
+    requireOption(config, "entities");
+    checkOptions(config, { entities: "entities", is_most: "flag" });
     super.setConfig(config);
   }
 
@@ -79,14 +81,14 @@ export class UnassignedCard extends FullHouseCard<UnassignedCardConfig> {
   }
 
   protected override watched(): string[] {
-    return this.config?.entities ?? [];
+    return this.config?.entities.map(entityIdOf) ?? [];
   }
 
   protected override render(): TemplateResult | typeof nothing {
     const { hass, config } = this;
     if (!hass || !config) return nothing;
-    const groups = looseKinds(hass, config.entities);
-    const count = groups.reduce((sum, [, entities]) => sum + entities.length, 0);
+    const groups = looseKinds(hass, config.entities.map(entityIdOf));
+    const count = groups.reduce((sum, { entities }) => sum + entities.length, 0);
     if (count === 0) return nothing;
     if (!config.is_most)
       return html`<div class="surface">
@@ -102,13 +104,13 @@ export class UnassignedCard extends FullHouseCard<UnassignedCardConfig> {
       <div class="kinds">
         ${repeat(
           groups,
-          ([key]) => key,
-          ([key, entities]) =>
+          ({ title }) => title,
+          ({ title, entities }) =>
             html`<section class=${entities.length >= LONG_FROM ? "long" : ""}>
-              ${listHeading(t(hass, key), true)}
+              ${listHeading(t(hass, title), true)}
               <fh-devices-card
                 .hass=${hass}
-                .config=${this.listConfig(key, entities)}
+                .config=${this.listConfig(title, entities)}
               ></fh-devices-card>
             </section>`,
         )}
@@ -117,9 +119,9 @@ export class UnassignedCard extends FullHouseCard<UnassignedCardConfig> {
 
   private listConfig(kind: string, entities: string[]): DevicesCardConfig {
     const known = this.lists.get(kind);
-    if (known?.dashboard === this.dashboard && known.entities.join() === entities.join())
+    if (known && known.dashboard === this.ownDashboard && known.entities.join() === entities.join())
       return known;
-    const config = { type: "", entities, dashboard: this.dashboard };
+    const config = { type: "", entities, dashboard: this.ownDashboard };
     this.lists.set(kind, config);
     return config;
   }

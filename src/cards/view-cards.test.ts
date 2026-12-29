@@ -5,11 +5,16 @@ import { find, findAll, mount, recordCalls, textOf, withState } from "../../test
 import { bathroom, hoursAgo, NOW, RUNNING, WASHER, washer, type Says } from "../../test/washer";
 import type { TopicsConfig } from "../core/config";
 import type { Room } from "../core/home-model";
+import { forgetDashboards } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
 import type { FullHousePopup } from "../popup/popup";
+import { titleOnly } from "../strategy/view";
 import type { ActiveCard } from "./active-card";
 import { homeOf } from "./base-card";
-import { greetingKey, type HeaderCard } from "./header-card";
+import type { DevicesCard } from "./devices-card";
+import type { EntityCard } from "./entity-card";
+import { CHIPS, greetingKey, HOME_CHIPS, type HeaderCard } from "./header-card";
+import type { HeadingCard } from "./heading-card";
 import { roomText, tileEntities, type RoomCard } from "./room-card";
 
 const ENTITIES: FixtureEntity[] = [
@@ -44,6 +49,8 @@ afterEach(() => {
   document.querySelector("fh-popup")?.remove();
   document.body.replaceChildren();
   vi.useRealTimers();
+  vi.restoreAllMocks();
+  forgetDashboards();
 });
 
 describe("greetingKey", () => {
@@ -135,7 +142,7 @@ describe("fh-header-card", () => {
     const page = document.body.appendChild(document.createElement("hui-root"));
     const root = page.attachShadow({ mode: "open" });
     const background = root.appendChild(document.createElement("hui-view-background"));
-    const element = await header(home());
+    const element = await header(home(), { dashboard: { type: "custom:full-house" } });
     root.append(element);
     expect(background.style.position).toBe("fixed");
     // Beside the sidebar and not behind it, else its middle is not the middle of the page.
@@ -148,7 +155,8 @@ describe("fh-header-card", () => {
     const page = document.body.appendChild(document.createElement("hui-root"));
     const root = page.attachShadow({ mode: "open" });
     const color = (): string => page.style.getPropertyValue("--app-header-background-color");
-    const [first, second] = [await header(home()), await header(home())];
+    const generated = { dashboard: { type: "custom:full-house" } };
+    const [first, second] = [await header(home(), generated), await header(home(), generated)];
     root.append(first);
     root.append(second);
     first.remove();
@@ -370,10 +378,26 @@ describe("fh-header-card", () => {
     });
 
     it("has only a title on the page of a topic", async () => {
-      const element = await header(home(), { title: "Security" });
+      const element = await header(home(), titleOnly("Security"));
       expect(textOf(find(element, "h1"))).toBe("Security");
       expect(chips(element)).toEqual([]);
       expect(findAll(element, ".date, .chips")).toHaveLength(0);
+      const render = vi.spyOn(element as unknown as { render(): unknown }, "render");
+      element.hass = withState(element.hass!, "light.lamp", "off");
+      await element.updateComplete;
+      expect(render).not.toHaveBeenCalled();
+    });
+
+    it("hides the chip of a single device without saying that all is good", async () => {
+      const [robot] = vacuum("robot", "living");
+      const hass = fixtureHass({ living: "Living room" }, [
+        lamp,
+        { ...robot!, state: "unavailable" },
+      ]);
+      expect(chips(await header(hass))).toEqual(["0 lights on", "1 not reachable"]);
+      expect(chips(await header(hass, { hide_chips: ["device"] }))).toEqual(["0 lights on"]);
+      const others = HOME_CHIPS.filter((name) => name !== "device");
+      expect(chips(await header(hass, { hide_chips: others }))).toEqual(["1 not reachable"]);
     });
   });
 
@@ -381,6 +405,142 @@ describe("fh-header-card", () => {
     const element = await header(home(), { room: "living" });
     expect(textOf(find(element, "h1"))).toBe("Living room");
     expect(chips(element)).toEqual(["21.4°", "43 %", "Occupied"]);
+  });
+});
+
+describe("options of fh-header-card", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 0, 5, 9));
+  });
+
+  const header = (extra: object = {}, hass = troubled()): Promise<HeaderCard> =>
+    mount<HeaderCard>("fh-header-card", { hass, config: { type: "", ...extra } });
+  const chips = (element: Element): string[] => findAll(element, ".chip").map(textOf);
+
+  /** A home in which every kind of warning is active. */
+  function troubled(): HomeAssistant {
+    const hass = fixtureHass({ living: "Living room" }, [
+      ...ENTITIES,
+      {
+        id: "binary_sensor.leak",
+        state: "on",
+        area: "living",
+        attributes: { device_class: "moisture" },
+      },
+    ]);
+    return withState(withState(hass, "binary_sensor.door", "on"), "sensor.battery", "12");
+  }
+
+  const HOME_CHIP_TEXTS = {
+    weather: "6.5°",
+    problems: "1 problem",
+    lights: "1 light on",
+    openings: "1 open",
+    batteries: "1 battery low",
+  };
+  const ROOM_CHIPS = { temperature: "21.4°", humidity: "43 %", presence: "Occupied" };
+  const without = (all: Record<string, string>, name: string): string[] =>
+    Object.entries(all)
+      .filter(([key]) => key !== name)
+      .map(([, text]) => text);
+
+  it.each(CHIPS)("hides exactly the chip %s", async (name) => {
+    const hidden = { hide_chips: [name] };
+    expect(chips(await header(hidden))).toEqual(without(HOME_CHIP_TEXTS, name));
+    expect(chips(await header({ ...hidden, room: "living" }))).toEqual(without(ROOM_CHIPS, name));
+    const quiet = { weather: "6.5°", lights: "1 light on", all_good: "All good" };
+    expect(chips(await header(hidden, home()))).toEqual(without(quiet, name));
+  });
+
+  it("does not claim that all is good while a hidden warning is active", async () => {
+    const hass = withState(home(), "sensor.battery", "12");
+    expect(chips(await header({ hide_chips: ["batteries"] }, hass))).toEqual([
+      "6.5°",
+      "1 light on",
+    ]);
+  });
+
+  it("shows its own title instead of the greeting or the name of the room", async () => {
+    for (const room of [undefined, "living"]) {
+      const element = await header({ room, title: "Our home" });
+      expect(textOf(find(element, "h1"))).toBe("Our home");
+      expect(findAll(element, ".date")).toHaveLength(room ? 0 : 1);
+      expect(chips(element)).toEqual(Object.values(room ? ROOM_CHIPS : HOME_CHIP_TEXTS));
+    }
+    expect(textOf(find(await header({ title: "" }), "h1"))).toBe("Good morning");
+  });
+
+  it("leaves no date and no empty row behind", async () => {
+    const element = await header({ hide_date: true, hide_chips: [...CHIPS] });
+    expect(findAll(element, ".date")).toHaveLength(0);
+    expect(findAll(element, ".chips")).toHaveLength(0);
+  });
+
+  describe.each([
+    ["without counted devices", "attic", {}],
+    ["hidden in the settings", "living", { rooms: { living: { hide: true } } }],
+  ])("for a room %s", (_, room, settings) => {
+    const dashboard = { type: "custom:full-house", ...settings };
+    const names: Record<string, string> = { living: "Living room", attic: "Attic" };
+    const withAttic = (): HomeAssistant => fixtureHass(names, ENTITIES);
+
+    it.each([
+      [undefined, names[room]],
+      ["Our home", "Our home"],
+    ])("stays the header of that room, with the title %s", async (title, shown) => {
+      const element = await header({ room, title, dashboard }, withAttic());
+      expect(textOf(find(element, "h1"))).toBe(shown);
+      expect(findAll(element, ".date, .chips, .notice")).toHaveLength(0);
+    });
+  });
+
+  it("says so for a room that no longer exists", async () => {
+    const element = await header({ room: "gone" });
+    expect(textOf(find(element, ".notice"))).toBe("This room no longer exists");
+    expect(findAll(element, "h1, .chips")).toHaveLength(0);
+  });
+
+  it.each([
+    [{ hide_chips: ["clock"] }, /hide_chips must be a list of: weather, problems/],
+    [{ hide_chips: "lights" }, /hide_chips must be a list of/],
+    [{ hide_date: "yes" }, /hide_date must be true or false/],
+    [{ title: 5 }, /title needs a text/],
+    [{ room: 5 }, /room needs a text/],
+  ])("rejects %j", (config, message) => {
+    const element = document.createElement("fh-header-card") as HeaderCard;
+    expect(() => element.setConfig({ type: "", ...config } as never)).toThrow(message);
+  });
+});
+
+describe("fh-heading-card", () => {
+  const heading = (extra: object = {}): Promise<HeadingCard> =>
+    mount<HeadingCard>("fh-heading-card", {
+      hass: home(),
+      config: { type: "", heading: "Lights", ...extra },
+    });
+
+  it("shows only its text without an icon", async () => {
+    const element = await heading();
+    expect(find(element, "h2").children).toHaveLength(0);
+    expect(find(element, "h2").textContent).toBe("Lights");
+  });
+
+  it("puts a decorative icon before the text", async () => {
+    const element = await heading({ icon: "mdi:lamp-outline" });
+    const icon = find<HTMLElement & { icon?: string }>(element, "h2 ha-icon");
+    expect(icon.icon).toBe("mdi:lamp-outline");
+    expect(icon.getAttribute("aria-hidden")).toBe("true");
+    expect(textOf(find(element, "h2"))).toBe("Lights");
+  });
+
+  it.each([
+    [{}, /Full House: heading is required/],
+    [{ heading: 5 }, /heading needs a text/],
+    [{ heading: "Lights", icon: 5 }, /icon needs a text/],
+  ])("rejects %j", (config, message) => {
+    const element = document.createElement("fh-heading-card") as HeadingCard;
+    expect(() => element.setConfig({ type: "", ...config } as never)).toThrow(message);
   });
 });
 
@@ -496,7 +656,8 @@ describe("fh-room-card", () => {
   });
 
   it("shows name, temperature and what goes on, and opens the room", async () => {
-    const element = await tile(home());
+    const config = { type: "", room: "living", dashboard: { type: "custom:full-house" } };
+    const element = await mount<RoomCard>("fh-room-card", { hass: home(), config });
     expect(textOf(find(element, "button.open"))).toBe("Living room 1 light on");
     expect(textOf(find(element, ".temperature"))).toBe("21.4°");
     window.history.replaceState(null, "", "/full-house/home");
@@ -624,8 +785,8 @@ describe("fh-room-card", () => {
     expect([small, wide].map((card) => findAll(card, ".icons button").length)).toEqual([3, 5]);
   });
 
-  it("is empty for a room that no longer exists", async () => {
-    expect(findAll(await tile(home(), "gone"), ".surface")).toHaveLength(0);
+  it("says so for a room that no longer exists", async () => {
+    expect(textOf(find(await tile(home(), "gone"), ".notice"))).toBe("This room no longer exists");
   });
 });
 
@@ -708,6 +869,43 @@ describe("fh-active-card with machines", () => {
     expect(listed(await active(hass))).toEqual([`fh-appliance-card ${WASHER}`]);
   });
 
+  describe("on a card with options", () => {
+    const hass = fixtureHass({ bath: "Bathroom", living: "Living room", cellar: "Cellar" }, [
+      { id: "light.bath", area: "bath" },
+      { id: "light.living", area: "living" },
+      { id: "fan.living", state: "on", area: "living" },
+      ...washer(RUNNING),
+      // An area without anything that makes it a room.
+      ...washer(RUNNING, "dryer", "cellar"),
+    ]);
+    const DRYER = "sensor.dryer_state";
+    const shown = async (extra: object): Promise<string[]> =>
+      listed(await mount<ActiveCard>("fh-active-card", { hass, config: { type: "", ...extra } }));
+
+    it("lists only the machines of the chosen areas, also in one that is no room", async () => {
+      const [first, second] = [`fh-appliance-card ${WASHER}`, `fh-appliance-card ${DRYER}`];
+      expect(await shown({})).toEqual([first, second, "fh-entity-card fan.living"]);
+      expect(await shown({ areas: ["bath"] })).toEqual([first]);
+      expect(await shown({ areas: ["cellar", "living"] })).toEqual([
+        second,
+        "fh-entity-card fan.living",
+      ]);
+    });
+
+    it("never lists a machine of which an entity is excluded", async () => {
+      const exclude = [{ entity: WASHER }, "sensor.dryer_time_remaining"];
+      expect(await shown({ exclude })).toEqual(["fh-entity-card fan.living"]);
+    });
+
+    it("says that nothing is active when only machines run and all are excluded", async () => {
+      const element = await mount<ActiveCard>("fh-active-card", {
+        hass,
+        config: { type: "", areas: ["bath"], exclude: [WASHER] },
+      });
+      expect(textOf(find(element, ".empty"))).toBe("Nothing is active right now");
+    });
+  });
+
   it("hands on what the machine reports", async () => {
     const hass = bathroom(...washer(RUNNING));
     const element = await active(hass);
@@ -716,6 +914,170 @@ describe("fh-active-card with machines", () => {
     const card = find<ActiveCard>(element, "fh-appliance-card");
     await card.updateComplete;
     expect(textOf(find(card, ".figure"))).toBe("41 min");
+  });
+});
+
+describe("options of fh-active-card", () => {
+  const running = (): HomeAssistant =>
+    fixtureHass({ living: "Living room", bath: "Bathroom", attic: "Attic" }, [
+      { id: "media_player.tv", state: "playing", area: "living" },
+      { id: "fan.living", state: "on", area: "living" },
+      { id: "fan.bath", state: "on", area: "bath" },
+      { id: "light.living", area: "living" },
+      { id: "light.bath", area: "bath" },
+    ]);
+
+  const listed = async (extra: object): Promise<string[]> => {
+    const element = await mount<ActiveCard>("fh-active-card", {
+      hass: running(),
+      config: { type: "", ...extra },
+    });
+    return findAll<HTMLElement & { config: { entity: string } }>(element, "fh-entity-card").map(
+      (card) => card.config.entity,
+    );
+  };
+
+  it("lists only the chosen rooms", async () => {
+    expect(await listed({ areas: ["living"] })).toEqual(["media_player.tv", "fan.living"]);
+    expect(await listed({ areas: ["gone", "bath"] })).toEqual(["fan.bath"]);
+    expect(await listed({ areas: [] })).toHaveLength(3);
+  });
+
+  it.each<[string, string, object]>([
+    ["only rooms that are gone", "This room no longer exists", { areas: ["gone", "lost"] }],
+    ["an area without devices", "Nothing is active right now", { areas: ["attic"] }],
+    [
+      "such an area and one that is gone",
+      "Nothing is active right now",
+      { areas: ["attic", "gone"] },
+    ],
+    [
+      "a room hidden in the settings",
+      "Nothing is active right now",
+      {
+        areas: ["bath"],
+        dashboard: { type: "custom:full-house", rooms: { bath: { hide: true } } },
+      },
+    ],
+  ])("says why nothing is listed for %s", async (_, text, extra) => {
+    const element = await mount<ActiveCard>("fh-active-card", {
+      hass: running(),
+      config: { type: "", ...extra },
+    });
+    expect(textOf(find(element, ".surface"))).toBe(text);
+    expect(findAll(element, ".notice")).toHaveLength(text.startsWith("This") ? 1 : 0);
+  });
+
+  it("never lists what is excluded, however it is written", async () => {
+    const exclude = ["media_player.tv", { entity: "fan.bath" }];
+    expect(await listed({ exclude })).toEqual(["fan.living"]);
+    expect(await listed({ exclude, areas: ["bath"] })).toEqual([]);
+  });
+
+  it("says that nothing is active when everything is excluded", async () => {
+    const element = await mount<ActiveCard>("fh-active-card", {
+      hass: running(),
+      config: { type: "", exclude: ["media_player.tv", "fan.living", "fan.bath"] },
+    });
+    expect(textOf(find(element, ".empty"))).toBe("Nothing is active right now");
+  });
+
+  it.each([
+    [{ areas: "living" }, /areas needs a list of area ids/],
+    [{ exclude: "fan.bath" }, /exclude needs a list of entities/],
+  ])("rejects %j", (config, message) => {
+    const element = document.createElement("fh-active-card") as ActiveCard;
+    expect(() => element.setConfig({ type: "", ...config } as never)).toThrow(message);
+  });
+});
+
+describe("fh-devices-card", () => {
+  const entities = [
+    "light.lamp",
+    { entity: "light.spot" },
+    { entity: "media_player.tv", name: "Cinema", icon: "mdi:filmstrip" },
+  ];
+  const devices = (extra: object = {}): Promise<DevicesCard> =>
+    mount<DevicesCard>("fh-devices-card", {
+      hass: home(),
+      config: { type: "", entities, ...extra },
+    });
+  const inner = async (element: Element): Promise<EntityCard[]> => {
+    const cards = findAll<EntityCard>(element, "fh-entity-card");
+    await Promise.all(cards.map((card) => card.updateComplete));
+    return cards;
+  };
+  const names = async (element: Element): Promise<string[]> =>
+    (await inner(element)).map((card) => textOf(find(card, ".name")));
+
+  it("takes ids and entries with a name and an icon of their own", async () => {
+    const element = await devices();
+    expect(await names(element)).toEqual(["Light.lamp", "Light.spot", "Cinema"]);
+    const cards = await inner(element);
+    expect(find<HTMLElement & { icon?: string }>(cards[2]!, ".icon ha-icon").icon).toBe(
+      "mdi:filmstrip",
+    );
+  });
+
+  it("treats null in an entry like an option that is not there", async () => {
+    const element = document.createElement("fh-devices-card") as DevicesCard;
+    const entry = { entity: "light.lamp", name: null, icon: null };
+    element.setConfig({ type: "", entities: [entry] } as never);
+    element.hass = home();
+    document.body.append(element);
+    await element.updateComplete;
+    expect(await names(element)).toEqual(["Light.lamp"]);
+    const [card] = await inner(element);
+    expect(find<HTMLElement & { icon?: string }>(card!, ".icon ha-icon").icon).toBe(
+      "mdi:lightbulb-outline",
+    );
+  });
+
+  it("can show full names, except where an entry has its own", async () => {
+    const hass = withState(home(), "light.lamp", "on", { friendly_name: "Living room lamp" });
+    const element = await devices();
+    element.hass = hass;
+    await element.updateComplete;
+    expect((await names(element))[0]).toBe("Lamp");
+    element.setConfig({ type: "", entities, full_name: true });
+    await element.updateComplete;
+    expect(await names(element)).toEqual(["Living room lamp", "light.spot", "Cinema"]);
+  });
+
+  it("draws again when the entity of an entry changes", async () => {
+    const element = await devices();
+    element.hass = withState(element.hass!, "media_player.tv", "playing");
+    await element.updateComplete;
+    const cards = await inner(element);
+    expect(find(cards[2]!, ".surface").classList.contains("on")).toBe(true);
+  });
+
+  it("asks for devices while it has none", async () => {
+    const element = document.createElement("fh-devices-card") as DevicesCard;
+    expect(() => element.setConfig({ type: "", entities: [] })).not.toThrow();
+    element.hass = home();
+    document.body.append(element);
+    await element.updateComplete;
+    expect(textOf(find(element, ".surface.notice"))).toBe("Choose devices");
+    element.hass = home("de");
+    await element.updateComplete;
+    expect(textOf(find(element, ".surface.notice"))).toBe("Wähle Geräte");
+    element.setConfig({ type: "", entities });
+    await element.updateComplete;
+    expect(findAll(element, ".notice")).toHaveLength(0);
+    expect(findAll(element, "fh-entity-card")).toHaveLength(3);
+  });
+
+  it.each([
+    [{}, /Full House: entities is required/],
+    [{ entities: "light.lamp" }, /entities needs a list of entities/],
+    [{ entities: [{ name: "Lamp" }] }, /entities needs a list of entities/],
+    [{ entities: [{ entity: "light.lamp", name: 5 }] }, /entities needs a list of entities/],
+    [{ entities: [{ entity: "light.lamp", icon: 5 }] }, /entities needs a list of entities/],
+    [{ entities: [], full_name: "yes" }, /full_name must be true or false/],
+  ])("rejects %j", (config, message) => {
+    const element = document.createElement("fh-devices-card") as DevicesCard;
+    expect(() => element.setConfig({ type: "", ...config } as never)).toThrow(message);
   });
 });
 
@@ -780,5 +1142,158 @@ describe("homeOf", () => {
     const first = homeOf(hass, config);
     expect(homeOf(withState(hass, "light.lamp", "off"), config)).toBe(first);
     expect(homeOf({ ...hass, entities: { ...hass.entities } }, config)).not.toBe(first);
+  });
+});
+
+describe("a card added by hand", () => {
+  const SKY = { strategy: { type: "custom:full-house", style: "sky" } };
+  const FOREIGN = { views: [] };
+
+  /** A home whose dashboard is read only when the test says so. */
+  function waiting(saved: unknown): { hass: HomeAssistant; answer: () => Promise<void> } {
+    let release = (): void => undefined;
+    const request = new Promise((resolve) => (release = () => resolve(saved)));
+    const hass = { ...home(), callWS: (() => request) as HomeAssistant["callWS"] };
+    const answer = async (): Promise<void> => {
+      release();
+      await new Promise((resolve) => setTimeout(resolve));
+    };
+    return { hass, answer };
+  }
+
+  beforeEach(() => {
+    document.documentElement.dataset.fhStyle = "sky";
+  });
+
+  const heading = (hass: HomeAssistant): Promise<HeadingCard> =>
+    mount<HeadingCard>("fh-heading-card", { hass, config: { type: "", heading: "Lights" } });
+
+  it("takes the style of the dashboard and leaves the page alone until it knows it", async () => {
+    const { hass, answer } = waiting(SKY);
+    const card = await heading(hass);
+    card.hass = { ...hass };
+    await card.updateComplete;
+    expect(document.documentElement.dataset.fhStyle).toBe("sky");
+    await answer();
+    await card.updateComplete;
+    expect(document.documentElement.dataset.fhStyle).toBe("sky");
+    expect(card.look).toBe("sky");
+  });
+
+  it("uses the defaults on a dashboard of another kind", async () => {
+    const { hass, answer } = waiting(FOREIGN);
+    const card = await heading(hass);
+    await answer();
+    await card.updateComplete;
+    expect(document.documentElement.dataset.fhStyle).toBe("lamplight");
+  });
+
+  it("learns the answer that came while it was away", async () => {
+    const { hass, answer } = waiting(SKY);
+    const card = await heading(hass);
+    card.remove();
+    await answer();
+    document.body.append(card);
+    await card.updateComplete;
+    expect(card.look).toBe("sky");
+  });
+
+  it("does not let the cards inside it change the style of the page early", async () => {
+    const { hass, answer } = waiting(SKY);
+    const element = await mount<DevicesCard>("fh-devices-card", {
+      hass,
+      config: { type: "", entities: ["light.lamp"] },
+    });
+    const inner = find<EntityCard>(element, "fh-entity-card");
+    await inner.updateComplete;
+    expect(document.documentElement.dataset.fhStyle).toBe("sky");
+    await answer();
+    await inner.updateComplete;
+    expect(inner.look).toBe("sky");
+  });
+
+  it("does not let the cards of machines change the style of the page early", async () => {
+    const { hass, answer } = waiting(SKY);
+    const element = await mount<ActiveCard>("fh-active-card", {
+      hass: { ...bathroom(...washer(RUNNING)), callWS: hass.callWS },
+      config: { type: "" },
+    });
+    const inner = find<EntityCard>(element, "fh-appliance-card");
+    await inner.updateComplete;
+    expect(document.documentElement.dataset.fhStyle).toBe("sky");
+    await answer();
+    await inner.updateComplete;
+    expect(inner.look).toBe("sky");
+  });
+
+  it("takes the topics of the dashboard, too", async () => {
+    const strategy = { type: "custom:full-house", topics: { leave_out: [WASHER] } };
+    const { hass, answer } = waiting({ strategy });
+    const element = await mount<ActiveCard>("fh-active-card", {
+      hass: { ...bathroom(...washer(RUNNING)), callWS: hass.callWS },
+      config: { type: "" },
+    });
+    expect(findAll(element, "fh-appliance-card")).toHaveLength(1);
+    await answer();
+    await element.updateComplete;
+    expect(findAll(element, "fh-appliance-card")).toHaveLength(0);
+  });
+
+  it.each([
+    ["leaves the bar of a foreign dashboard alone", FOREIGN, {}, "", ""],
+    ["adapts the bar of a dashboard of ours", SKY, {}, "", "var(--fh-header)"],
+    [
+      "adapts the bar at once with its own configuration",
+      FOREIGN,
+      { dashboard: { type: "custom:full-house" } },
+      "var(--fh-header)",
+      "var(--fh-header)",
+    ],
+  ])("%s", async (_, saved, extra, before, after) => {
+    const page = document.body.appendChild(document.createElement("hui-root"));
+    const root = page.attachShadow({ mode: "open" });
+    const color = (): string => page.style.getPropertyValue("--app-header-background-color");
+    const { hass, answer } = waiting(saved);
+    const element = document.createElement("fh-header-card") as HeaderCard;
+    Object.assign(element, { hass, config: { type: "", ...extra } });
+    root.append(element);
+    await element.updateComplete;
+    expect(color()).toBe(before);
+    await answer();
+    await element.updateComplete;
+    expect(color()).toBe(after);
+    element.remove();
+    expect(color()).toBe("");
+  });
+
+  it.each([
+    ["never where the dashboard turns out to be foreign", FOREIGN, ""],
+    ["once the dashboard turns out to be ours", SKY, "var(--fh-header)"],
+  ])("adapts the bar after a question that failed: %s", async (_, saved, after) => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    let isDown = true;
+    const hass = {
+      ...home(),
+      callWS: (async () => {
+        if (isDown) throw new Error("down");
+        return saved;
+      }) as HomeAssistant["callWS"],
+    };
+    const page = document.body.appendChild(document.createElement("hui-root"));
+    const color = (): string => page.style.getPropertyValue("--app-header-background-color");
+    const element = document.createElement("fh-header-card") as HeaderCard;
+    Object.assign(element, { hass, config: { type: "" } });
+    page.attachShadow({ mode: "open" }).append(element);
+    await vi.advanceTimersByTimeAsync(0);
+    await element.updateComplete;
+    expect(color()).toBe("");
+    isDown = false;
+    // The next question is asked with a change of the home, half a minute later at the earliest.
+    await vi.advanceTimersByTimeAsync(30_000);
+    element.hass = withState(hass, "light.lamp", "off");
+    await vi.advanceTimersByTimeAsync(0);
+    await element.updateComplete;
+    expect(color()).toBe(after);
   });
 });

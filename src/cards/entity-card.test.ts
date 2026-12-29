@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import { withSocket, WASHER } from "../../test/washer";
+import { accentStyle } from "../core/accent";
+import { forgetDashboards } from "../core/shown-dashboard";
 import { CLIMATE, COVER, FAN, MEDIA } from "../core/features";
 import type { TopicsConfig } from "../core/config";
 import type { HomeAssistant } from "../core/types";
@@ -51,6 +53,7 @@ const slide = (element: Element, value: number): boolean =>
 afterEach(() => {
   document.querySelector("fh-popup")?.remove();
   document.body.replaceChildren();
+  forgetDashboards();
 });
 
 describe("fh-entity-card", () => {
@@ -247,6 +250,80 @@ describe("the socket of a machine", () => {
   it("has its switch when the user says so, or when there is no machine for them", async () => {
     expect(await switches({ switchable: ["switch.plug"] })).toBe(1);
     expect(await switches({ leave_out: [WASHER] })).toBe(1);
+  });
+
+  it("follows the settings of the dashboard a card was added to by hand", async () => {
+    const strategy = { type: "custom:full-house", topics: { switchable: ["switch.plug"] } };
+    const callWS = (async () => ({ strategy })) as HomeAssistant["callWS"];
+    const element = await card({ ...withSocket(), callWS }, "switch.plug", {
+      dashboard: undefined,
+    });
+    expect(findAll(element, "fh-switch")).toHaveLength(0);
+    await new Promise((resolve) => setTimeout(resolve));
+    await element.updateComplete;
+    expect(findAll(element, "fh-switch")).toHaveLength(1);
+  });
+});
+
+describe("options of fh-entity-card", () => {
+  afterEach(() => {
+    document.documentElement.lang = "";
+  });
+
+  const rejected = (config: object): void => {
+    const element = document.createElement("fh-entity-card") as EntityCard;
+    element.setConfig({ type: "", entity: "light.lamp", ...config });
+  };
+
+  it("names the option it cannot use", () => {
+    expect(() => rejected({ entity: undefined })).toThrow("Full House: entity is required");
+    expect(() => rejected({ entity: "lamp" })).toThrow(/Full House: entity needs an entity/);
+    expect(() => rejected({ name: 5 })).toThrow(/Full House: name needs a text/);
+    expect(() => rejected({ full_name: "yes" })).toThrow(/full_name must be true or false/);
+    expect(() => rejected({ icon: 5 })).toThrow(/icon needs a text/);
+    expect(() => rejected({ color: "red" })).toThrow(/color must look like/);
+    expect(() => rejected({ hide_control: "yes" })).toThrow(/hide_control must be true or false/);
+    expect(() => rejected({ tap_action: "toggle" })).toThrow(/tap_action needs an action/);
+    document.documentElement.lang = "de";
+    expect(() => rejected({ entity: null })).toThrow("Full House: entity fehlt");
+  });
+
+  it("takes its own icon, and the automatic name for an empty one", async () => {
+    const element = await card(hass(), "light.lamp", { icon: "mdi:sofa", name: "" });
+    expect(find<HTMLElement & { icon?: string }>(element, ".icon ha-icon").icon).toBe("mdi:sofa");
+    expect(textOf(find(element, ".name"))).toBe("Lamp");
+  });
+
+  it.each(["200, 30, 30", [200, 30, 30]])("takes its own colour, legible: %s", async (color) => {
+    const expected = document.createElement("div");
+    expected.setAttribute("style", accentStyle("200, 30, 30", "lamplight", "light"));
+    const element = await card(hass(), "light.lamp", { color });
+    expect(find(element, ".surface").style.getPropertyValue("--fh-accent")).toBe(
+      expected.style.getPropertyValue("--fh-accent"),
+    );
+  });
+
+  it("has one colour in the style focus, also with a colour of its own", async () => {
+    const dashboard = { type: "custom:full-house", style: "focus" };
+    const element = await card(hass(), "light.lamp", { color: "200, 30, 30", dashboard });
+    expect(find(element, ".surface").style.getPropertyValue("--fh-accent")).toBe("");
+  });
+
+  it("can do without the control, but keeps the switch", async () => {
+    const element = await card(hass(), "light.lamp", { hide_control: true });
+    expect(findAll(element, ".control")).toHaveLength(0);
+    expect(findAll(element, "fh-switch")).toHaveLength(1);
+  });
+
+  it("runs the chosen action of a tap instead of opening the popup", async () => {
+    const actions: unknown[] = [];
+    const listen = (event: Event): void => void actions.push((event as CustomEvent).detail);
+    document.body.addEventListener("hass-action", listen);
+    const tap_action = { action: "toggle" };
+    find(await card(hass(), "light.lamp", { tap_action }), "button.text").click();
+    document.body.removeEventListener("hass-action", listen);
+    expect(actions).toEqual([{ config: { entity: "light.lamp", tap_action }, action: "tap" }]);
+    expect(document.querySelector("fh-popup")).toBeNull();
   });
 });
 

@@ -5,6 +5,7 @@ import type { FixtureEntity } from "../../test/fixture";
 import { EDITABLE } from "../../test/homes/parts";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import { topicHass } from "../../test/topics";
+import { forgetDashboards } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
 
 const NOW = new Date("2026-12-29T17:30:00Z"); // Tuesday, 18:30 in Zurich
@@ -53,6 +54,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   document.body.replaceChildren();
+  forgetDashboards();
   vi.useRealTimers();
 });
 
@@ -78,6 +80,21 @@ const reopen = async (element: Card): Promise<void> => {
 };
 
 describe("fh-today-card", () => {
+  it("follows the saved dashboard while it has no configuration of its own", async () => {
+    const strategy = { type: "custom:full-house", hide: [FAMILY] };
+    const callWS = (async () => ({ strategy })) as HomeAssistant["callWS"];
+    const element = await mount<Card>("fh-today-card", {
+      hass: { ...homeWith(CALENDARS), callWS },
+      config: { type: "" },
+    });
+    const { end } = connection.last(FAMILY);
+    connection.last(FAMILY).confirm();
+    await settle(element);
+    await settle(element);
+    expect(end).toHaveBeenCalled();
+    expect(connection.of(WASTE)).toHaveLength(1);
+  });
+
   const card = (hass: HomeAssistant): Promise<Card> => show("fh-today-card", hass);
   /** The rows that say something. */
   const rows = (element: Element): string[] =>

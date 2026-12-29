@@ -20,6 +20,9 @@ export class FakeConnection {
   readonly listeners = new Set<() => void>();
   connected = true;
 
+  /** Cards also ask it to tell when the dashboard changes. */
+  subscribeEvents = async (): Promise<unknown> => undefined;
+
   addEventListener = (type: string, listener: () => void): void => {
     if (type === "ready") this.listeners.add(listener);
   };

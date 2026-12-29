@@ -2,9 +2,11 @@ import { homeOf } from "../cards/base-card";
 import type { NavigationCardConfig, Page } from "../cards/navigation-card";
 import { validateConfig, viewPath, type FullHouseConfig, type ViewConfig } from "../core/config";
 import { discoveryOf } from "../core/discovery/discovery";
-import { kindGroups, type Room } from "../core/home-model";
+import type { Room } from "../core/home-model";
 import { t } from "../core/i18n";
+import { withMainRoom } from "../core/main-room";
 import { HOME_PATH, roomPath } from "../core/navigate";
+import { roomGroups } from "../core/room-groups";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { topicSections, topicViews, type TopicSections } from "./topic-views";
 import { BACKGROUND, heading, kindSections, subview, type GeneratedView } from "./view";
@@ -15,23 +17,6 @@ export type OwnView = ViewConfig & { path: string };
 export interface GeneratedDashboard {
   title: string;
   views: (GeneratedView | OwnView)[];
-}
-
-const size = (room: Room): number =>
-  [room.lights, room.climates, room.covers, room.media, room.devices].flat().length;
-
-/**
- * The rooms begin with a wide tile: the first room of `room_order`, else the one with the
- * most devices. It keeps its place, so that nothing jumps when a light is switched.
- */
-function withMainRoom(config: FullHouseConfig, rooms: Room[]): { room: Room; wide: boolean }[] {
-  const main = config.room_order?.length
-    ? rooms[0]
-    : rooms.reduce((best, room) => (size(room) > size(best) ? room : best), rooms[0]!);
-  const others = rooms.filter((room) => room !== main);
-  return [main, ...others]
-    .filter((room) => room !== undefined)
-    .map((room) => ({ room, wide: room === main }));
 }
 
 function homeView(
@@ -84,7 +69,7 @@ function roomView(hass: HomeAssistant, config: FullHouseConfig, room: Room): Gen
     path: roomPath(room.id),
     icon: room.icon,
     header: { room: room.id },
-    sections: kindSections(hass, config, kindGroups(room, [...room.openings, ...room.presence])),
+    sections: kindSections(hass, config, roomGroups(room)),
   });
 }
 

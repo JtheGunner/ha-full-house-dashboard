@@ -19,6 +19,36 @@ const INACTIVE = new Set([
   "not_home",
 ]);
 
+/** Their state is the time they were last run, so it says nothing about being on. */
+const STATELESS = new Set(["scene", "button", "input_button"]);
+
+/** Their state is a reading, a choice or a time; neither on nor off. */
+const WITHOUT_ON_OFF = new Set([
+  "sensor",
+  "event",
+  "number",
+  "input_number",
+  "counter",
+  "select",
+  "input_select",
+  "text",
+  "input_text",
+  "date",
+  "time",
+  "datetime",
+  "input_datetime",
+  "weather",
+  "air_quality",
+  "sun",
+  "zone",
+  "image",
+  "todo",
+  "tag",
+  "notify",
+]);
+
+export const hasOnOff = (entityId: string): boolean => !WITHOUT_ON_OFF.has(domainOf(entityId));
+
 export function isUnavailable(state: HassEntityState | undefined): boolean {
   return !state || state.state === "unavailable";
 }
@@ -39,7 +69,7 @@ export function reportedNumber(
 }
 
 export function isActive(state: HassEntityState | undefined): boolean {
-  if (!state) return false;
+  if (!state || STATELESS.has(domainOf(state.entity_id))) return false;
   if (domainOf(state.entity_id) === "climate") {
     const action = state.attributes.hvac_action;
     return typeof action === "string"
@@ -62,6 +92,10 @@ const DOMAIN_LOOK: Record<string, { icon: string; kind: KindName }> = {
   camera: { icon: "mdi:cctv", kind: "media" },
   alarm_control_panel: { icon: "mdi:shield-home-outline", kind: "media" },
   person: { icon: "mdi:account-outline", kind: "media" },
+  scene: { icon: "mdi:palette-outline", kind: "media" },
+  script: { icon: "mdi:script-text-outline", kind: "media" },
+  button: { icon: "mdi:gesture-tap-button", kind: "media" },
+  input_button: { icon: "mdi:gesture-tap-button", kind: "media" },
 };
 
 const CLASS_LOOK: Record<string, { icon: string; kind: KindName }> = {

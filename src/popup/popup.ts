@@ -18,6 +18,7 @@ import { domainOf, isActive, isUnavailable, lookOf, stateText } from "../core/st
 import { isBusy, machineOf } from "../core/topics/machine";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { currentUrlPath } from "../core/dashboard-store";
+import { onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
 import { BackButton } from "./back-button";
 import { controlsFor, withNeededControls } from "./controls";
 import type { PopupTarget } from "./controller";
@@ -253,6 +254,7 @@ export class FullHousePopup extends LitElement {
   private path = "";
   /** Where to save, even if the page behind the popup changes. */
   private urlPath: string | null = null;
+  private stopListening: (() => void) | undefined;
   /** The readings each device had when it was opened; their rows stay when one drops out. */
   private readonly readings = new Map<string, string[]>();
   /** Whether the popup closes the dialog itself; any other close is only a request. */
@@ -268,12 +270,14 @@ export class FullHousePopup extends LitElement {
     super.connectedCallback();
     this.path = window.location.pathname;
     this.urlPath = currentUrlPath();
+    this.stopListening = onDashboardAnswer(() => this.requestUpdate());
     window.addEventListener("location-changed", this.onNavigate);
     void this.backButton.enter();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.stopListening?.();
     window.removeEventListener("location-changed", this.onNavigate);
     void this.backButton.leave();
   }
@@ -443,7 +447,13 @@ export class FullHousePopup extends LitElement {
     </span>`;
     return html`${this.header(hass, target.title, String(target.entities.length), circle)}
       <div class="body">
-        <section>${this.entityCards(target.entities, true)}</section>
+        ${
+          target.groups
+            ? target.groups.map(({ title, entities }) =>
+                this.block(title, this.entityCards(entities)),
+              )
+            : html`<section>${this.entityCards(target.entities, true)}</section>`
+        }
         ${
           target.allOff
             ? html`<button
@@ -487,7 +497,7 @@ export class FullHousePopup extends LitElement {
     return html`${sections.map((section) => this.section(hass, entityId, section, sections))}
       <div class="foot">
         ${
-          hass.user?.is_admin
+          hass.user?.is_admin && this.canSavePopups(hass)
             ? html`<button class="wide quiet edit" @click=${() => (this.isEditing = true)}>
                 <ha-icon icon="mdi:tune-variant"></ha-icon>${t(hass, "edit_popup")}
               </button>`
@@ -497,6 +507,12 @@ export class FullHousePopup extends LitElement {
           <ha-icon icon="mdi:information-outline"></ha-icon>${t(hass, "more")}
         </button>
       </div>`;
+  }
+
+  /** Offered until the dashboard is known to be one that does not take them. */
+  private canSavePopups(hass: HomeAssistant): boolean {
+    const shown = shownDashboard(hass, this.urlPath);
+    return typeof shown !== "object" || shown.canSavePopups;
   }
 
   private editor(entityId: string): TemplateResult {

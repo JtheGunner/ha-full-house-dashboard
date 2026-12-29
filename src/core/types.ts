@@ -60,6 +60,7 @@ export interface HomeAssistant {
   callWS?: <T>(message: { type: string; [key: string]: unknown }) => Promise<T>;
   /** Stays the same object for as long as the page is open, also when it is lost and back. */
   connection?: {
+    subscribeEvents: <T>(callback: (event: T) => void, eventType: string) => Promise<unknown>;
     subscribeMessage<T>(
       callback: (message: T) => void,
       message: { type: string; [key: string]: unknown },

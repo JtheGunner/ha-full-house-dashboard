@@ -1,3 +1,4 @@
+import { HOME_CHIPS } from "../cards/header-card";
 import { describe, expect, it } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { HOMES } from "../../test/homes";
@@ -224,6 +225,15 @@ describe("topics", () => {
     expect(page.sections[0]!.cards).toMatchObject([
       { type: "custom:fh-header-card", title: "Household" },
     ]);
+  });
+
+  it("have only a title above their page, by the options of the header card", () => {
+    const views = viewsOf([...MACHINES, ...DOORS, calendar("family"), light("lost")]);
+    for (const path of ["topic-today", "topic-household", "topic-security", "topic-unassigned"])
+      expect(views.find((view) => view.path === path)!.sections[0]!.cards[0]).toMatchObject({
+        hide_date: true,
+        hide_chips: [...HOME_CHIPS],
+      });
   });
 
   it("begin with today, between the header and the rooms, with a page of its own", () => {

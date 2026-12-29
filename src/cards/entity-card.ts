@@ -1,10 +1,13 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { deviceSwitch } from "../components/switch";
 import { accentStyle, deviceColor } from "../core/accent";
+import { runTap, type CardAction } from "../core/card-actions";
+import { checkOptions, colorText, requireOption } from "../core/card-options";
 import { CLIMATE, COVER, MEDIA, stepTemperature, supports } from "../core/features";
 import { t } from "../core/i18n";
 import { friendlyName, nameInRoom } from "../core/names";
 import { PendingValues } from "../core/pending";
+import { roomGroups } from "../core/room-groups";
 import {
   brightnessPercent,
   canDim,
@@ -17,13 +20,19 @@ import {
 } from "../core/state";
 import { modeOf, styleOf } from "../core/tokens";
 import type { HassEntityState, HomeAssistant } from "../core/types";
-import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { anyDevice, shownRooms } from "./picker";
 
 export interface EntityCardConfig extends FullHouseCardConfig {
   entity: string;
   name?: string;
   /** Show the full name, for lists that mix rooms. */
   full_name?: boolean;
+  icon?: string;
+  color?: string | number[];
+  /** Without slider and buttons; the switch stays. */
+  hide_control?: boolean;
+  tap_action?: CardAction;
 }
 
 /** One device: state at a glance, the usual control directly on the card, a tap for the popup. */
@@ -107,8 +116,31 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
 
   private readonly pending = new PendingValues(this);
 
+  /** The first light, else the first device; a room without both still has something to show. */
+  static getStubConfig(hass: HomeAssistant): object {
+    const rooms = shownRooms(hass);
+    const [entity = anyDevice(hass) ?? ""] = [
+      ...rooms.flatMap((room) => [...room.lights, ...room.devices]),
+      ...rooms.flatMap(roomGroups).flatMap((group) => group.entities),
+    ];
+    return { entity };
+  }
+
+  static getConfigElement(): Promise<HTMLElement> {
+    return configElement("entity");
+  }
+
   override setConfig(config: EntityCardConfig): void {
-    if (typeof config.entity !== "string") throw new Error("Full House: an entity is required");
+    requireOption(config, "entity");
+    checkOptions(config, {
+      entity: "entity",
+      name: "text",
+      full_name: "flag",
+      icon: "text",
+      color: "color",
+      hide_control: "flag",
+      tap_action: "action",
+    });
     super.setConfig(config);
   }
 
@@ -128,15 +160,17 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
     const state = hass.states[config.entity];
     const full = friendlyName(state, config.entity);
     const room = this.roomOf(hass, config.entity);
-    const name = config.name ?? nameInRoom(full, config.full_name ? undefined : room?.name);
+    const name = config.name || nameInRoom(full, config.full_name ? undefined : room?.name);
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
-    const accent = accentStyle(deviceColor(state, style, mode, room), style, mode);
+    const color = colorText(config.color) ?? deviceColor(state, style, mode, room);
+    const accent = accentStyle(color, style, mode);
     const missing = isUnavailable(state);
     const surface = `surface ${missing ? "missing" : ""} ${isActive(state) ? "on" : ""}`;
-    const control = missing || !state ? nothing : this.control(hass, state, name);
+    const control =
+      missing || !state || config.hide_control ? nothing : this.control(hass, state, name);
     return html`<div class=${surface} style=${accent}>
-      <span class="icon"><ha-icon .icon=${lookOf(state).icon}></ha-icon></span>
-      <button class="text cover" @click=${() => this.popup({ entityId: config.entity })}>
+      <span class="icon"><ha-icon .icon=${config.icon || lookOf(state).icon}></ha-icon></span>
+      <button class="text cover" @click=${(event: Event) => this.tap(event)}>
         <span class="name">${name}</span>
         <span class="label">${stateText(hass, state)}</span>
       </button>
@@ -148,6 +182,17 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
   /** One tap must not cut a running program off; the popup has a button that asks. */
   private isSocket(hass: HomeAssistant, entity: string): boolean {
     return domainOf(entity) === "switch" && this.discovery(hass).sockets.has(entity);
+  }
+
+  private tap(event: Event): void {
+    const { entity, tap_action } = this.config!;
+    const openPopup = (entityId = entity): void => this.popup({ entityId });
+    runTap(event.currentTarget as HTMLElement, {
+      entityId: entity,
+      action: tap_action,
+      automatic: openPopup,
+      openPopup,
+    });
   }
 
   /** Stays while the device is off, only faint, so that the card keeps its height when switched. */

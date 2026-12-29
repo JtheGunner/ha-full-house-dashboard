@@ -1,6 +1,6 @@
 import { css, html, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
-import type { FullHouseConfig } from "../core/config";
+import { entityIdOf, type FullHouseConfig } from "../core/config";
 import type { HomeAssistant } from "../core/types";
 
 /**
@@ -18,22 +18,24 @@ export const deviceListStyles = css`
   }
 `;
 
+/** A device in a list, as its id or with a name and an icon for its card. */
+export type DeviceItem = string | { entity: string; name?: string; icon?: string };
+
 /** The tiles alone, for a list that has more than devices. */
 export const deviceCards = (
   hass: HomeAssistant,
-  dashboard: FullHouseConfig,
-  entities: string[],
+  dashboard: FullHouseConfig | undefined,
+  items: DeviceItem[],
   fullName = false,
 ): unknown =>
-  repeat(
-    entities,
-    (entity) => entity,
-    (entity) =>
-      html`<fh-entity-card
-        .hass=${hass}
-        .config=${{ type: "", entity, full_name: fullName, dashboard }}
-      ></fh-entity-card>`,
-  );
+  repeat(items, entityIdOf, (item) => {
+    const own: Exclude<DeviceItem, string> = typeof item === "string" ? { entity: item } : item;
+    const { entity, name, icon } = own;
+    return html`<fh-entity-card
+      .hass=${hass}
+      .config=${{ type: "", entity, name, icon, full_name: fullName, dashboard }}
+    ></fh-entity-card>`;
+  });
 
 export const deviceList = (...list: Parameters<typeof deviceCards>): TemplateResult =>
   html`<div class="devices">${deviceCards(...list)}</div>`;

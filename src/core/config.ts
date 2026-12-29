@@ -139,13 +139,16 @@ function hasFittingContent(view: Record<string, unknown>): boolean {
   return Array.isArray(cards) && type !== "panel" && type !== "sections";
 }
 
+/** "r, g, b" */
+export const COLOR_PATTERN = /^\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}$/;
+
 type Fail = (path: string, key: LocaleKey) => never;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-const isEntityItem = (item: unknown): boolean => {
+export const isEntityItem = (item: unknown): boolean => {
   const id = isRecord(item) ? item.entity : item;
   return typeof id === "string" && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(id);
 };
@@ -202,7 +205,7 @@ export function validateConfig(
   if (config.hide && !config.hide.every(isEntityItem)) fail("hide", "config_entities");
   checkTopics(config.topics, fail);
   for (const [areaId, room] of Object.entries(config.rooms ?? {})) {
-    if (room?.color !== undefined && !/^\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}$/.test(room.color))
+    if (room?.color !== undefined && !COLOR_PATTERN.test(room.color))
       fail(`rooms.${areaId}.color`, "config_color");
   }
   const reserved: string[] = Object.values(TOPIC_PATHS);

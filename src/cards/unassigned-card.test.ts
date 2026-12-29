@@ -41,6 +41,13 @@ describe("fh-unassigned-card", () => {
     expect(() => element.setConfig({ type: "" } as never)).toThrow(/entities/);
   });
 
+  it("takes entities however they are written, like every list", async () => {
+    const element = await card(fixtureHass({}, [light("a")]), ["light.a"], true);
+    element.setConfig({ type: "", entities: [{ entity: "light.a" }], is_most: true });
+    await element.updateComplete;
+    expect(groups(element)).toEqual([["Lights", ["light.a"]]]);
+  });
+
   it("takes the whole width, as high as it needs", () => {
     const element = document.createElement("fh-unassigned-card") as UnassignedCard;
     expect(element.getGridOptions()).toEqual({ columns: "full", rows: "auto" });

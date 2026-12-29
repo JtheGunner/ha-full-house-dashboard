@@ -1,5 +1,6 @@
 import { entityIdOf, type EntityItem, type FullHouseConfig } from "./config";
-import { languageOf, type LocaleKey } from "./i18n";
+import { languageOf } from "./i18n";
+import { roomGroups, type DeviceGroup } from "./room-groups";
 import { ROOM_COLORS } from "./tokens";
 import type { HassArea, HassEntityRegistryEntry, HomeAssistant } from "./types";
 
@@ -131,26 +132,10 @@ function foldLights(
 const sortedOf = (ids: string[], domain: string): string[] =>
   ids.filter((id) => domainOf(id) === domain).sort();
 
-/** The kinds of devices in the order of a page; kinds without any are left out. */
-export function kindGroups(
-  room: Pick<Room, "lights" | "climates" | "covers" | "media" | "devices">,
-  sensors: string[] = [],
-): [LocaleKey, string[]][] {
-  const groups: [LocaleKey, string[]][] = [
-    ["lights", room.lights],
-    ["climate", room.climates],
-    ["covers", room.covers],
-    ["media", room.media],
-    ["devices", room.devices],
-    ["sensors", sensors],
-  ];
-  return groups.filter(([, entities]) => entities.length > 0);
-}
-
 /** Devices that no room shows, by kind as a room lists them; without those that are gone. */
-export function looseKinds(hass: HomeAssistant, ids: string[]): [LocaleKey, string[]][] {
+export function looseKinds(hass: HomeAssistant, ids: string[]): DeviceGroup[] {
   const known = ids.filter((id) => hass.states[id]);
-  return kindGroups({
+  return roomGroups({
     lights: foldLights(hass, sortedOf(known, "light")).lights,
     climates: sortedOf(known, "climate"),
     covers: sortedOf(known, "cover"),

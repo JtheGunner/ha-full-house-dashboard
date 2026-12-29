@@ -1,19 +1,31 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
+import { checkOptions } from "../core/card-options";
+import { entityIdOf, type EntityItem } from "../core/config";
 import { machinesOf } from "../core/discovery/discovery";
+import type { Rated } from "../core/discovery/rating";
 import { EveryMinute } from "../core/every-minute";
 import { t } from "../core/i18n";
 import { isActive, isUnavailable } from "../core/state";
 import { isRunning, needsUser } from "../core/topics/machine";
 import type { HomeAssistant } from "../core/types";
-import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { deviceCards, deviceListStyles } from "./device-list";
+import { notice, noticeStyles } from "./notice";
+
+export interface ActiveCardConfig extends FullHouseCardConfig {
+  /** Area ids; an empty list means all rooms. */
+  areas?: string[];
+  /** Never listed. */
+  exclude?: EntityItem[];
+}
 
 /** Everything but lights that is running right now, and machines that wait to be emptied. */
-export class ActiveCard extends FullHouseCard<FullHouseCardConfig> {
+export class ActiveCard extends FullHouseCard<ActiveCardConfig> {
   static override styles = [
     cardStyles,
     deviceListStyles,
+    noticeStyles,
     css`
       .empty {
         padding: 18px;
@@ -29,23 +41,62 @@ export class ActiveCard extends FullHouseCard<FullHouseCardConfig> {
     new EveryMinute(this);
   }
 
+  static getStubConfig(): object {
+    return {};
+  }
+
+  static getConfigElement(): Promise<HTMLElement> {
+    return configElement("active");
+  }
+
+  override setConfig(config: ActiveCardConfig): void {
+    checkOptions(config, { areas: "areas", exclude: "entities" });
+    super.setConfig(config);
+  }
+
+  private isChosen(areaId: string | undefined): boolean {
+    const { areas } = this.config ?? {};
+    return !areas?.length || (areaId !== undefined && areas.includes(areaId));
+  }
+
+  private excluded(): Set<string> {
+    return new Set(this.config?.exclude?.map(entityIdOf));
+  }
+
   private devices(hass: HomeAssistant): string[] {
-    return this.home(hass).rooms.flatMap((room) => [
-      ...room.media,
-      ...room.climates,
-      ...room.devices.filter((id) => /^(vacuum|lawn_mower|fan|humidifier)\./.test(id)),
-    ]);
+    const excluded = this.excluded();
+    return this.home(hass)
+      .rooms.filter(({ id }) => this.isChosen(id))
+      .flatMap((room) => [
+        ...room.media,
+        ...room.climates,
+        ...room.devices.filter((id) => /^(vacuum|lawn_mower|fan|humidifier)\./.test(id)),
+      ])
+      .filter((id) => !excluded.has(id));
+  }
+
+  /** A machine has one card, so each of the entities it reads stands for it. */
+  private machines(hass: HomeAssistant): Rated[] {
+    const excluded = this.excluded();
+    return machinesOf(this.discovery(hass)).filter(
+      ({ entities, program, thing }) =>
+        this.isChosen(thing.facts.find(({ id }) => id === program?.state)?.areaId) &&
+        !entities.some((id) => excluded.has(id)),
+    );
   }
 
   protected override watched(hass: HomeAssistant): string[] {
-    const machines = machinesOf(this.discovery(hass)).flatMap(({ entities }) => entities);
+    const machines = this.machines(hass).flatMap(({ entities }) => entities);
     return [...machines, ...this.devices(hass)];
   }
 
   protected override render(): TemplateResult | typeof nothing {
     const { hass } = this;
     if (!hass) return nothing;
-    const all = machinesOf(this.discovery(hass));
+    const { areas } = this.config ?? {};
+    // An area without devices that count is known and simply has nothing active.
+    if (areas?.length && !areas.some((id) => hass.areas[id])) return notice(hass, "room_unknown");
+    const all = this.machines(hass);
     const now = new Date();
     const machines = [
       ...all.filter((machine) => isRunning(hass, machine)),
@@ -65,10 +116,10 @@ export class ActiveCard extends FullHouseCard<FullHouseCardConfig> {
         (entity) =>
           html`<fh-appliance-card
             .hass=${hass}
-            .config=${{ type: "", entity, dashboard: this.dashboard }}
+            .config=${{ type: "", entity, dashboard: this.ownDashboard }}
           ></fh-appliance-card>`,
       )}
-      ${deviceCards(hass, this.dashboard, active, true)}
+      ${deviceCards(hass, this.ownDashboard, active, true)}
     </div>`;
   }
 }

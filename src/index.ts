@@ -1,11 +1,13 @@
 import { ActiveCard } from "./cards/active-card";
 import { ApplianceCard } from "./cards/appliance-card";
+import { CardEditor } from "./cards/editor/card-editor";
 import { DevicesCard } from "./cards/devices-card";
 import { EntityCard } from "./cards/entity-card";
 import { HeaderCard } from "./cards/header-card";
 import { HeadingCard } from "./cards/heading-card";
 import { HouseholdCard } from "./cards/household-card";
 import { NavigationCard } from "./cards/navigation-card";
+import { registerCards } from "./cards/picker";
 import { RoomCard } from "./cards/room-card";
 import { SecurityCard } from "./cards/security-card";
 import { TodayCard } from "./cards/today-card";
@@ -50,6 +52,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-section-editor": SectionEditor,
   "fh-cards-editor": CardsEditor,
   "fh-settings-editor": SettingsEditor,
+  "fh-card-editor": CardEditor,
   "fh-embedded-card": EmbeddedCard,
   "fh-popup": FullHousePopup,
   "fh-entity-card": EntityCard,
@@ -77,6 +80,7 @@ export function register(): void {
   for (const [tag, constructor] of Object.entries(ELEMENTS)) {
     if (!customElements.get(tag)) customElements.define(tag, constructor);
   }
+  registerCards();
   window.customStrategies = window.customStrategies ?? [];
   if (window.customStrategies.some((strategy) => strategy.type === "full-house")) return;
   window.customStrategies.push({

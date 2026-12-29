@@ -7,7 +7,14 @@ import { t } from "../core/i18n";
 import { TOPIC_PATHS } from "../core/navigate";
 import { TOPIC_LOOKS } from "../core/topics/summary";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
-import { heading, kindSections, subview, type GeneratedSection, type GeneratedView } from "./view";
+import {
+  heading,
+  kindSections,
+  subview,
+  titleOnly,
+  type GeneratedSection,
+  type GeneratedView,
+} from "./view";
 
 /** The cards of the topics on the home view, each list with its heading. */
 export interface TopicSections {
@@ -71,7 +78,7 @@ function unassignedView(
     title,
     path: TOPIC_PATHS.unassigned,
     icon: UNASSIGNED_ICON,
-    header: { title },
+    header: titleOnly(title),
     sections: kindSections(hass, config, looseKinds(hass, entities)),
   });
 }
@@ -83,7 +90,7 @@ function todayView(hass: HomeAssistant, config: FullHouseConfig): GeneratedView 
     title,
     path: TOPIC_PATHS.today,
     icon: "mdi:calendar-outline",
-    header: { title },
+    header: titleOnly(title),
     sections: [
       {
         type: "grid",
@@ -104,7 +111,7 @@ function topicView(hass: HomeAssistant, config: FullHouseConfig, tile: Tile): Ge
     title,
     path: TOPIC_PATHS[tile.topic],
     icon,
-    header: { title },
+    header: titleOnly(title),
     // On a shared page, what can be dangerous comes first.
     sections:
       tile.topic === "household" ? [...household, ...security] : [...security, ...household],

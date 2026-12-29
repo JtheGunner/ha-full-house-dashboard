@@ -1,5 +1,7 @@
+import { HOME_CHIPS, type HeaderCardConfig } from "../cards/header-card";
 import type { FullHouseConfig } from "../core/config";
-import { t, type LocaleKey } from "../core/i18n";
+import { t } from "../core/i18n";
+import type { DeviceGroup } from "../core/room-groups";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 
 export interface GeneratedSection {
@@ -33,15 +35,22 @@ export const heading = (dashboard: FullHouseConfig, text: string): LovelaceCardC
 export const kindSections = (
   hass: HomeAssistant,
   dashboard: FullHouseConfig,
-  groups: [LocaleKey, string[]][],
+  groups: DeviceGroup[],
 ): GeneratedSection[] =>
-  groups.map(([key, entities]) => ({
+  groups.map(({ title, entities }) => ({
     type: "grid",
     cards: [
-      heading(dashboard, t(hass, key)),
+      heading(dashboard, t(hass, title)),
       { type: "custom:fh-devices-card", entities, dashboard },
     ],
   }));
+
+/** The header of a page that is about neither the home nor a room: its title and nothing else. */
+export const titleOnly = (title: string): Partial<HeaderCardConfig> => ({
+  title,
+  hide_date: true,
+  hide_chips: [...HOME_CHIPS],
+});
 
 /** A page below the home view: its title in the full width, then its sections side by side. */
 export const subview = ({
@@ -52,7 +61,7 @@ export const subview = ({
 }: Pick<GeneratedView, "title" | "path" | "icon" | "sections"> & {
   config: FullHouseConfig;
   /** What the header shows, see `HeaderCardConfig`. */
-  header: { room: string } | { title: string };
+  header: Pick<HeaderCardConfig, "room" | "title" | "hide_date" | "hide_chips">;
 }): GeneratedView => ({
   ...view,
   subview: true,

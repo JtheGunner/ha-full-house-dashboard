@@ -445,7 +445,10 @@ describe("a connection that is lost", () => {
 
   it("is left to the connection of a frontend that does not tell when it is back", () => {
     const { subscriptions } = connection;
-    const old = { subscribeMessage: connection.subscribeMessage.bind(connection) };
+    const old = {
+      subscribeEvents: connection.subscribeEvents,
+      subscribeMessage: connection.subscribeMessage.bind(connection),
+    };
     const card = watch([FAMILY], { ...hass, connection: old });
     expect(subscriptions[0]!.options).toEqual({ resubscribe: true });
     subscriptions[0]!.push([dentist]);

@@ -1,6 +1,7 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { progressBar, progressStyles } from "../components/progress";
 import { accentStyle, machineColor } from "../core/accent";
+import { checkOptions, requireOption } from "../core/card-options";
 import { machineFor } from "../core/discovery/discovery";
 import type { Rated } from "../core/discovery/rating";
 import { EveryMinute } from "../core/every-minute";
@@ -73,7 +74,8 @@ export class ApplianceCard extends FullHouseCard<ApplianceCardConfig> {
   }
 
   override setConfig(config: ApplianceCardConfig): void {
-    if (typeof config.entity !== "string") throw new Error("Full House: an entity is required");
+    requireOption(config, "entity");
+    checkOptions(config, { entity: "entity" });
     super.setConfig(config);
   }
 
