@@ -1,5 +1,5 @@
 import { entityIdSet, type FullHouseConfig, type TopicsConfig } from "../config";
-import { LEADING_DOMAINS, type Home } from "../home-model";
+import { LEADING_DOMAINS, screenLights, type Home } from "../home-model";
 import type { HomeAssistant } from "../types";
 import {
   understand,
@@ -75,7 +75,13 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   // Rated apart, so that a machine that is none does not take the parts of its device along.
   const rated = [...rate(found, inventory, topics), ...rate(dismissed, inventory, topics)];
   return {
-    layout: decide(rated, { inventory, home, topics, rooms: config.rooms }),
+    layout: decide(rated, {
+      inventory,
+      home,
+      screens: screenLights(hass),
+      topics,
+      rooms: config.rooms,
+    }),
     items: topicItems(rated, topics),
     rated,
     doubts: doubts.filter(({ entity }) => !leftOut.has(entity)),

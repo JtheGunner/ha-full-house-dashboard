@@ -57,7 +57,7 @@ Add the dashboard and it is ready: a home view, a view for every room, and a pop
 </details>
 
 > [!TIP]
-> The dashboard follows your areas. A device without an area belongs to no room, so assign your devices to areas first.
+> The dashboard follows your areas. Lights, thermostats, covers, media players, fans, locks and vacuums without one are still shown, but apart from the rooms, so assign your devices to areas.
 
 ---
 

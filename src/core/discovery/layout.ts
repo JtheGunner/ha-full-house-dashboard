@@ -32,6 +32,8 @@ export interface Layout {
 interface Context {
   inventory: Inventory;
   home: Home;
+  /** Lights that are the screen of a media player. */
+  screens: ReadonlySet<string>;
   topics?: TopicsConfig;
   rooms?: FullHouseConfig["rooms"];
 }
@@ -65,7 +67,8 @@ export const topicItems = (rated: Rated[], topics: TopicsConfig = {}): TopicItem
 });
 
 /** Decides what the home view shows of everything that was found. */
-export function decide(rated: Rated[], { inventory, home, topics = {}, rooms }: Context): Layout {
+export function decide(rated: Rated[], context: Context): Layout {
+  const { inventory, home, screens, topics = {}, rooms } = context;
   const { household, security } = topicItems(rated, topics);
   const tiles = tilesOf(household, security, home);
   const inToday = (ability: AbilityName): Rated[] => itemsIn(rated, topics, "today", [ability]);
@@ -73,7 +76,7 @@ export function decide(rated: Rated[], { inventory, home, topics = {}, rooms }: 
     today: todayOf(inToday("events"), inToday("tasks"), topics),
     tiles,
     people: tiles.some(({ security }) => security.length > 0) ? peopleOf(inventory, topics) : [],
-    unassigned: unassignedOf(inventory, home, rooms),
+    unassigned: unassignedOf(inventory, home, screens, rooms),
   };
 }
 
@@ -152,10 +155,11 @@ function peopleOf({ things }: Inventory, topics: TopicsConfig): string[] {
 function unassignedOf(
   { things }: Inventory,
   home: Home,
+  screens: ReadonlySet<string>,
   rooms: FullHouseConfig["rooms"],
 ): Layout["unassigned"] {
   const inRooms = idsInRooms(home);
-  const devices = things.flatMap(roomDevicesOf);
+  const devices = things.flatMap(roomDevicesOf).filter(({ id }) => !screens.has(id));
   const isHidden = ({ areaId }: Fact): boolean => Boolean(areaId && rooms?.[areaId]?.hide);
   return {
     entities: devices
@@ -167,13 +171,9 @@ function unassignedOf(
 
 /**
  * What a room could show of a thing. A service, such as an internet radio, is nothing one could put
- * into a room. Tablets offer their screen as a light; rooms leave it out.
+ * into a room.
  */
 function roomDevicesOf({ facts, isService }: Thing): Fact[] {
   if (isService) return [];
-  const isScreen = facts.some(({ domain }) => domain === "media_player");
-  return facts.filter(
-    ({ domain, category }) =>
-      !category && ROOM_DOMAINS.includes(domain) && !(isScreen && domain === "light"),
-  );
+  return facts.filter(({ domain, category }) => !category && ROOM_DOMAINS.includes(domain));
 }

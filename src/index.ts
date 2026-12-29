@@ -11,6 +11,7 @@ import { SecurityCard } from "./cards/security-card";
 import { TodayCard } from "./cards/today-card";
 import { TodayPageCard } from "./cards/today-page-card";
 import { TopicCard } from "./cards/topic-card";
+import { UnassignedCard } from "./cards/unassigned-card";
 import { FullHouseDial } from "./components/dial";
 import { FullHouseSlider } from "./components/slider";
 import { FullHouseSwitch } from "./components/switch";
@@ -62,6 +63,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-today-card": TodayCard,
   "fh-today-page-card": TodayPageCard,
   "fh-topic-card": TopicCard,
+  "fh-unassigned-card": UnassignedCard,
   "fh-household-card": HouseholdCard,
   "fh-security-card": SecurityCard,
   "ll-strategy-dashboard-full-house": FullHouseStrategy,

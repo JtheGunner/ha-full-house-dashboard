@@ -74,6 +74,18 @@ describe("fh-settings-editor", () => {
     expect(() => element.setConfig({ type, style: "loud" as never })).toThrow(/style/);
   });
 
+  it.each([
+    ["nothing is there", [], /^No rooms yet/],
+    ["devices wait for an area", [{ id: "light.lost" }], /^New rooms appear/],
+  ])("says there are no rooms only when %s", async (_case, entities, note) => {
+    const element = await mount<SettingsEditor>("fh-settings-editor", {
+      hass: fixtureHass({}, entities),
+    });
+    element.setConfig({ type });
+    await settled(element);
+    expect(textOf(find(element, "[data-group=rooms] .note"))).toMatch(note);
+  });
+
   it("stores the title, but not the default style", async () => {
     const element = await editor();
     expect(find<Form>(element, "[data-group=general] ha-form").data.style).toBe("lamplight");

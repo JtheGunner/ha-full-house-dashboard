@@ -1,5 +1,6 @@
 import type { FullHouseConfig } from "../core/config";
-import type { LovelaceCardConfig } from "../core/types";
+import { t, type LocaleKey } from "../core/i18n";
+import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 
 export interface GeneratedSection {
   type: "grid";
@@ -27,6 +28,20 @@ export const heading = (dashboard: FullHouseConfig, text: string): LovelaceCardC
   dashboard,
   heading: text,
 });
+
+/** One section per kind of device, each a heading with its list. */
+export const kindSections = (
+  hass: HomeAssistant,
+  dashboard: FullHouseConfig,
+  groups: [LocaleKey, string[]][],
+): GeneratedSection[] =>
+  groups.map(([key, entities]) => ({
+    type: "grid",
+    cards: [
+      heading(dashboard, t(hass, key)),
+      { type: "custom:fh-devices-card", entities, dashboard },
+    ],
+  }));
 
 /** A page below the home view: its title in the full width, then its sections side by side. */
 export const subview = ({

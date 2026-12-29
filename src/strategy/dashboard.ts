@@ -2,12 +2,12 @@ import { homeOf } from "../cards/base-card";
 import type { NavigationCardConfig, Page } from "../cards/navigation-card";
 import { validateConfig, viewPath, type FullHouseConfig, type ViewConfig } from "../core/config";
 import { discoveryOf } from "../core/discovery/discovery";
-import type { Room } from "../core/home-model";
+import { kindGroups, type Room } from "../core/home-model";
 import { t, type LocaleKey } from "../core/i18n";
 import { HOME_PATH, roomPath } from "../core/navigate";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { topicSections, topicViews, type TopicSections } from "./topic-views";
-import { BACKGROUND, heading, subview, type GeneratedView } from "./view";
+import { BACKGROUND, heading, kindSections, subview, type GeneratedView } from "./view";
 
 /** A page of the user keeps whatever Home Assistant allows in a view. */
 export type OwnView = ViewConfig & { path: string };
@@ -38,7 +38,7 @@ function homeView(
   hass: HomeAssistant,
   config: FullHouseConfig,
   rooms: Room[],
-  { today, topics }: TopicSections,
+  { today, unassigned, topics }: TopicSections,
 ): GeneratedView {
   const card = (type: string, extra: object = {}): LovelaceCardConfig => ({
     type: `custom:${type}`,
@@ -59,10 +59,12 @@ function homeView(
         cards: [
           card("fh-header-card", { grid_options: { columns: "full" } }),
           ...today,
-          heading(config, t(hass, "rooms")),
+          // Without rooms, such as in a new installation, the heading would stand above nothing.
+          ...(rooms.length > 0 ? [heading(config, t(hass, "rooms"))] : []),
           ...withMainRoom(config, rooms).map(({ room, wide }) =>
             card("fh-room-card", { room: room.id, wide }),
           ),
+          ...unassigned,
           ...topics,
         ],
       },
@@ -76,29 +78,17 @@ function homeView(
 }
 
 function roomView(hass: HomeAssistant, config: FullHouseConfig, room: Room): GeneratedView {
-  const groups: [LocaleKey, string[]][] = [
-    ["lights", room.lights],
-    ["climate", room.climates],
-    ["covers", room.covers],
-    ["media", room.media],
-    ["devices", room.devices],
-    ["sensors", [...room.openings, ...room.presence]],
-  ];
+  const sensors = [...room.openings, ...room.presence];
   return subview({
     config,
     title: room.name,
     path: roomPath(room.id),
     icon: room.icon,
     header: { room: room.id },
-    sections: groups
-      .filter(([, entities]) => entities.length > 0)
-      .map(([key, entities]) => ({
-        type: "grid" as const,
-        cards: [
-          heading(config, t(hass, key)),
-          { type: "custom:fh-devices-card", entities, dashboard: config },
-        ],
-      })),
+    sections: kindSections(hass, config, [
+      ...kindGroups(room),
+      ...(sensors.length > 0 ? [["sensors", sensors] as [LocaleKey, string[]]] : []),
+    ]),
   });
 }
 

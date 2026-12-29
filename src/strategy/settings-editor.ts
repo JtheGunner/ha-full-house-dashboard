@@ -1,5 +1,6 @@
 import { css, html, LitElement, nothing, unsafeCSS, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
+import { discoveryFor } from "../cards/base-card";
 import {
   entityIdOf,
   validateConfig,
@@ -284,7 +285,10 @@ export class SettingsEditor extends LitElement {
 
   private rooms(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
     const rooms = roomEntries(hass, config);
-    return html`<p class="note">${t(hass, rooms.length > 0 ? "rooms_note" : "no_rooms")}</p>
+    // Devices without a room are on the home view, so "no rooms yet" would not fit.
+    const hasDevices =
+      rooms.length > 0 || discoveryFor(hass, config).layout.unassigned.entities.length > 0;
+    return html`<p class="note">${t(hass, hasDevices ? "rooms_note" : "no_rooms")}</p>
       <ul data-list="rooms" @keydown=${this.sort.onKey}>
         ${repeat(
           rooms,

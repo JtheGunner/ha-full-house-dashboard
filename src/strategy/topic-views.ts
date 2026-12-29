@@ -1,24 +1,28 @@
 import type { FullHouseConfig } from "../core/config";
 import type { Discovery } from "../core/discovery/discovery";
 import type { Tile } from "../core/discovery/layout";
+import { looseKinds } from "../core/home-model";
 import { t } from "../core/i18n";
 import { TOPIC_PATHS } from "../core/navigate";
+import { UNASSIGNED_ICON } from "../cards/unassigned-card";
 import { TOPIC_LOOKS } from "../core/topics/summary";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
-import { heading, subview, type GeneratedSection, type GeneratedView } from "./view";
+import { heading, kindSections, subview, type GeneratedSection, type GeneratedView } from "./view";
 
 /** The cards of the topics on the home view, each list with its heading. */
 export interface TopicSections {
   /** Before the rooms. */
   today: LovelaceCardConfig[];
-  /** After the rooms. */
+  /** Devices that no room shows, after the rooms. */
+  unassigned: LovelaceCardConfig[];
+  /** After those. */
   topics: LovelaceCardConfig[];
 }
 
 export function topicSections(
   hass: HomeAssistant,
   config: FullHouseConfig,
-  { layout: { today, tiles } }: Discovery,
+  { layout: { today, tiles, unassigned } }: Discovery,
 ): TopicSections {
   const cards = tiles.map(({ topic }) => ({
     type: "custom:fh-topic-card",
@@ -27,6 +31,17 @@ export function topicSections(
   }));
   return {
     today: today ? [{ type: "custom:fh-today-card", dashboard: config }] : [],
+    unassigned:
+      unassigned.entities.length > 0
+        ? [
+            {
+              type: "custom:fh-unassigned-card",
+              dashboard: config,
+              entities: unassigned.entities,
+              is_most: unassigned.isMost,
+            },
+          ]
+        : [],
     topics: cards.length > 0 ? [heading(config, t(hass, "topics")), ...cards] : [],
   };
 }
@@ -34,11 +49,32 @@ export function topicSections(
 export const topicViews = (
   hass: HomeAssistant,
   config: FullHouseConfig,
-  { layout: { today, tiles } }: Discovery,
+  { layout: { today, tiles, unassigned } }: Discovery,
 ): GeneratedView[] => [
   ...(today ? [todayView(hass, config)] : []),
   ...tiles.map((tile) => topicView(hass, config, tile)),
+  // Where most have no area, the home view itself shows them.
+  ...(unassigned.entities.length > 0 && !unassigned.isMost
+    ? [unassignedView(hass, config, unassigned.entities)]
+    : []),
 ];
+
+/** Grouped by kind, like the page of a room. */
+function unassignedView(
+  hass: HomeAssistant,
+  config: FullHouseConfig,
+  entities: string[],
+): GeneratedView {
+  const title = t(hass, "not_assigned");
+  return subview({
+    config,
+    title,
+    path: TOPIC_PATHS.unassigned,
+    icon: UNASSIGNED_ICON,
+    header: { title },
+    sections: kindSections(hass, config, looseKinds(hass, entities)),
+  });
+}
 
 function todayView(hass: HomeAssistant, config: FullHouseConfig): GeneratedView {
   const title = t(hass, "today");

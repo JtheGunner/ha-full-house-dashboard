@@ -9,6 +9,8 @@ import {
   light,
   list,
   machine,
+  many,
+  single,
   unregistered,
   vacuum,
 } from "../../test/homes/parts";
@@ -324,6 +326,89 @@ describe("topics", () => {
       (await FullHouseStrategy.generate(CONFIG, next)).views.map(({ path }) => path);
     expect(await pathsOf(hass)).not.toContain("topic-household");
     expect(await pathsOf(withDevice(hass, MACHINES))).toContain("topic-household");
+  });
+});
+
+describe("devices without a room", () => {
+  const AREAS = { living: "Living room" };
+  const viewsOf = (entities: FixtureEntity[], config: Partial<FullHouseConfig> = {}) =>
+    automatic({ ...CONFIG, ...config }, fixtureHass(AREAS, entities)).views;
+  const outline = (view: GeneratedView): unknown[] =>
+    view.sections[0]!.cards.map(
+      ({ type, heading, room, topic }) => heading ?? room ?? topic ?? type,
+    );
+  const cardOf = (views: GeneratedView[]) =>
+    views[0]!.sections[0]!.cards.find(({ type }) => type === "custom:fh-unassigned-card");
+  const pageOf = (views: GeneratedView[]) => views.find(({ path }) => path === "topic-unassigned");
+  const placed = many(6, (index) => light(`placed${index}`, "living"));
+  const lost = [light("lost"), single("lock", "front"), single("climate", "heating")];
+
+  it("are a card after the rooms and before the topics", () => {
+    const views = viewsOf([...placed, ...lost, ...contact("front"), ...contact("back")]);
+    expect(outline(views[0]!)).toEqual([
+      "custom:fh-header-card",
+      "Rooms",
+      "living",
+      "custom:fh-unassigned-card",
+      "Topics",
+      "security",
+    ]);
+  });
+
+  it("are one line with a page of their own, grouped by kind like a room", () => {
+    const views = viewsOf([...placed, ...lost]);
+    expect(cardOf(views)).toEqual({
+      type: "custom:fh-unassigned-card",
+      dashboard: CONFIG,
+      entities: ["light.lost", "lock.front", "climate.heating"],
+      is_most: false,
+    });
+    const page = pageOf(views)!;
+    expect(page).toMatchObject({
+      title: "Not assigned",
+      subview: true,
+      icon: "mdi:home-search-outline",
+    });
+    expect(page.sections[0]!.cards).toMatchObject([
+      { type: "custom:fh-header-card", title: "Not assigned" },
+    ]);
+    expect(
+      page.sections.slice(1).map(({ cards }) => cards.map((c) => c.heading ?? c.entities)),
+    ).toEqual([
+      ["Lights", ["light.lost"]],
+      ["Climate", ["climate.heating"]],
+      ["Devices", ["lock.front"]],
+    ]);
+  });
+
+  it("lists a light group on the page in place of its lights", () => {
+    const group = single("light", "group", undefined, {
+      attributes: { entity_id: ["light.a", "light.b"] },
+    });
+    const page = pageOf(viewsOf([...placed, group, light("a"), light("b")]))!;
+    expect(page.sections[1]!.cards[1]!.entities).toEqual(["light.group"]);
+  });
+
+  it("are shown on the home view itself where most have no area, without a page", () => {
+    const views = viewsOf([light("placed", "living"), ...lost]);
+    expect(cardOf(views)).toMatchObject({ is_most: true });
+    expect(pageOf(views)).toBeUndefined();
+  });
+
+  it("leave no empty heading where there are no rooms", () => {
+    const views = viewsOf([light("lost"), single("climate", "heating")]);
+    expect(outline(views[0]!)).toEqual(["custom:fh-header-card", "custom:fh-unassigned-card"]);
+  });
+
+  it("have neither card nor page where there are none", () => {
+    const views = viewsOf(placed);
+    expect(cardOf(views)).toBeUndefined();
+    expect(pageOf(views)).toBeUndefined();
+  });
+
+  it("move to their room with an area, without any other disappearing", () => {
+    const views = viewsOf([...placed, light("lost", "living"), ...lost.slice(1)]);
+    expect(cardOf(views)).toMatchObject({ entities: ["lock.front", "climate.heating"] });
   });
 });
 

@@ -15,7 +15,7 @@ import {
   vacuum,
 } from "../../../test/homes/parts";
 import type { FullHouseConfig } from "../config";
-import { buildHome } from "../home-model";
+import { buildHome, screenLights } from "../home-model";
 import { understand } from "./abilities";
 import { takeInventory } from "./inventory";
 import { decide, type Layout } from "./layout";
@@ -31,7 +31,8 @@ const layoutOf = (
   const inventory = takeInventory(hass);
   const home = buildHome(hass, { type: "custom:full-house", rooms });
   const { found } = understand(inventory, topics);
-  return decide(rate(found, inventory, topics), { inventory, home, topics, rooms });
+  const screens = screenLights(hass);
+  return decide(rate(found, inventory, topics), { inventory, home, screens, topics, rooms });
 };
 
 /** One line per tile: `topic: things of Household | things of Security`. */
@@ -258,6 +259,14 @@ describe("decide", () => {
     it("does not take the screen of a tablet for a light, as in rooms", () => {
       const tablet = [single("media_player", "tablet"), light("tablet")];
       expect(layoutOf(tablet).unassigned.entities).toEqual(["media_player.tablet"]);
+    });
+
+    it("knows the screen also while the media player is hidden", () => {
+      const player = single("media_player", "tablet", undefined, { hidden: true });
+      expect(layoutOf([player, light("tablet"), light("lamp", "kitchen")]).unassigned).toEqual({
+        entities: [],
+        isMost: false,
+      });
     });
   });
 });
