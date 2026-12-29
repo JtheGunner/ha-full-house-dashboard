@@ -144,7 +144,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
           display: none;
         }
       }
-      @container (width < 140px) {
+      @container (width < 120px) {
         :host([look="air"]) .device:nth-child(n + 2) {
           display: none;
         }

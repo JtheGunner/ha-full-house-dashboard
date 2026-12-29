@@ -25,7 +25,7 @@ Set with `style:` in the configuration. Both share layout, components, words and
 | Card that is on | Filled with the accent, white text, glow in the accent | Unchanged; icon tile and switch take the accent |
 | Icon that is off | Grey, without a tile | In the colour of its kind or room, on a tint of it |
 | Devices | Tiles, two side by side | Rows on one card, separated by thin lines |
-| Room tile | Temperature at the top right, device icons in a row at the bottom | Temperature in the text, device icons in a column on the right |
+| Room tile | Temperature at the top right, device icons in a row at the bottom | Temperature in the text, device icons in a column on the right: three on a wide tile, two on a phone, one on a very small phone |
 | First room | Twice as wide: first of `room_order`, else the room with the most devices | Like the others |
 | Home view | Chips | One card with three figures, chips for the rest |
 | Font | Figtree | Outfit |
@@ -65,6 +65,7 @@ Digits are tabular, so that changing values do not jitter. The fonts are part of
 - **Ring** (`fh-dial`): for one target temperature, with minus and plus beside it. Only the ring takes the finger, so the page still scrolls.
 - **Card:** the whole card opens the popup; controls lie above it.
 - **Popup:** in the middle on a large screen, from the bottom edge on a phone. Icon, name, room and state, switch, close, and nothing else in the header; below that cards on the surface colour `popup`; at the end, quietly, "Customise popup" and the Home Assistant details.
+- **Bar** (`fh-navigation-card`): only when the dashboard has more than one page. It floats at the bottom in the middle, in both styles, with an icon and a word per page. The current page lies on `control` and has the full text colour; not the accent, because a page is not "on". The page keeps space for it at the end.
 - **Targets for a finger** are at least 44 px, small device icons on a room tile at least 36 px.
 
 ## Motion

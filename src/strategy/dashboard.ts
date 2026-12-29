@@ -1,4 +1,5 @@
-import { validateConfig, type FullHouseConfig } from "../core/config";
+import type { NavigationCardConfig, Page } from "../cards/navigation-card";
+import { validateConfig, viewPath, type FullHouseConfig, type ViewConfig } from "../core/config";
 import { buildHome, type Room } from "../core/home-model";
 import { t, type LocaleKey } from "../core/i18n";
 import { HOME_PATH, roomPath } from "../core/navigate";
@@ -24,9 +25,12 @@ export interface GeneratedView {
   sidebar?: { sections: GeneratedSection[] };
 }
 
+/** A page of the user keeps whatever Home Assistant allows in a view. */
+export type OwnView = ViewConfig & { path: string };
+
 export interface GeneratedDashboard {
   title: string;
-  views: GeneratedView[];
+  views: (GeneratedView | OwnView)[];
 }
 
 const BACKGROUND = "var(--fh-background)";
@@ -132,15 +136,64 @@ function roomView(hass: HomeAssistant, config: FullHouseConfig, room: Room): Gen
   };
 }
 
+/** The pages of the user, with the background of the dashboard unless they bring their own. */
+const ownViews = (config: FullHouseConfig): OwnView[] =>
+  (config.views ?? []).map((view, index) => ({
+    background: BACKGROUND,
+    ...(view.sections && { type: "sections" }),
+    ...view,
+    path: viewPath(view, index),
+  }));
+
+/**
+ * Adds the bar to every page. To Home Assistant the pages of the user are subviews, so that it shows
+ * a title at the top instead of the same tabs again.
+ */
+function withNavigation(
+  config: FullHouseConfig,
+  automatic: GeneratedView[],
+  own: OwnView[],
+): GeneratedDashboard["views"] {
+  const pages: Page[] = [...automatic, ...own]
+    .filter((view) => !view.subview)
+    .map(({ title, path, icon, visible }: Page) => ({ title, path, icon, visible }));
+  if (pages.length < 2) return [...automatic, ...own];
+  const bar = (current: string): NavigationCardConfig & LovelaceCardConfig => ({
+    type: "custom:fh-navigation-card",
+    dashboard: config,
+    pages,
+    current,
+  });
+  return [
+    ...automatic.map((view) => ({
+      ...view,
+      sections: view.sections.map((section, index) =>
+        index === 0 ? { ...section, cards: [...section.cards, bar(HOME_PATH)] } : section,
+      ),
+    })),
+    ...own.map((view) => ({
+      ...view,
+      subview: true,
+      ...(view.sections
+        ? { sections: [...view.sections, { type: "grid", cards: [bar(view.path)] }] }
+        : { cards: [...(view.cards ?? []), bar(view.path)] }),
+    })),
+  ];
+}
+
 export function generateDashboard(
   config: FullHouseConfig,
   hass: HomeAssistant,
 ): GeneratedDashboard {
   validateConfig(config, hass);
   const { rooms } = buildHome(hass, config);
+  const automatic = [
+    homeView(hass, config, rooms),
+    ...rooms.map((room) => roomView(hass, config, room)),
+  ];
   return {
     title: config.title ?? t(hass, "home"),
-    views: [homeView(hass, config, rooms), ...rooms.map((room) => roomView(hass, config, room))],
+    views: withNavigation(config, automatic, ownViews(config)),
   };
 }
 

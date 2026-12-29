@@ -1,4 +1,5 @@
 import { t, type LocaleKey } from "./i18n";
+import { HOME_PATH, roomPath } from "./navigate";
 import { STYLE_NAMES, type StyleName } from "./tokens";
 import type { HomeAssistant, LovelaceCardConfig } from "./types";
 
@@ -42,6 +43,19 @@ export interface RoomConfig {
   hide?: boolean;
 }
 
+/** A page of the user beside the automatic ones: a view as in any other dashboard. */
+export interface ViewConfig {
+  title: string;
+  path?: string;
+  icon?: string;
+  subview?: boolean;
+  visible?: boolean | { user: string }[];
+  type?: string;
+  cards?: LovelaceCardConfig[];
+  sections?: object[];
+  [key: string]: unknown;
+}
+
 /** Only what differs from the automatic dashboard; everything is optional. */
 export interface FullHouseConfig {
   type: string;
@@ -54,7 +68,13 @@ export interface FullHouseConfig {
   hide?: EntityItem[];
   weather?: string;
   popups?: PopupsConfig;
+  /** Further pages; with more than one page a bar at the bottom changes between them. */
+  views?: ViewConfig[];
 }
+
+/** The paths of the pages in `views`. */
+export const viewPath = (view: ViewConfig, index: number): string =>
+  view.path ?? `page-${index + 1}`;
 
 const DEFAULT_SECTIONS: BuiltInSection[] = ["controls", "members", "history", "device"];
 
@@ -123,7 +143,7 @@ export function validateConfig(
   };
   if (config.style !== undefined && !STYLE_NAMES.includes(config.style))
     fail("style", "config_style");
-  for (const key of ["hide", "room_order"] as const) {
+  for (const key of ["hide", "room_order", "views"] as const) {
     if (config[key] !== undefined && !Array.isArray(config[key])) fail(key, "config_list");
   }
   if (config.hide && !config.hide.every(isEntityItem)) fail("hide", "config_entities");
@@ -131,6 +151,21 @@ export function validateConfig(
     if (room?.color !== undefined && !/^\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}$/.test(room.color))
       fail(`rooms.${areaId}.color`, "config_color");
   }
+  const paths = new Set([HOME_PATH]);
+  (config.views ?? []).forEach((view: unknown, index) => {
+    const path = `views[${index}]`;
+    if (
+      !isRecord(view) ||
+      typeof view.title !== "string" ||
+      !(Array.isArray(view.cards) || Array.isArray(view.sections)) ||
+      view.strategy !== undefined ||
+      view.type === "panel"
+    )
+      return fail(path, "config_view");
+    const own = viewPath(view as unknown as ViewConfig, index);
+    if (paths.has(own) || own.startsWith(roomPath(""))) fail(`${path}.path`, "config_view_path");
+    paths.add(own);
+  });
   for (const scope of ["domains", "entities"] as const) {
     for (const [id, popup] of Object.entries(config.popups?.[scope] ?? {})) {
       for (const key of ["sections", "add"] as const) {

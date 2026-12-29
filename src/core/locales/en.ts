@@ -119,6 +119,9 @@ export const en = {
   yaml_dashboard:
     "This dashboard is kept in a YAML file, which Home Assistant cannot change. Replace the popups in your file with this:",
   strategy_description: "Builds itself from your rooms and devices.",
+  pages: "Pages",
+  config_view: "needs a title and cards or sections; panels and strategies are not possible",
+  config_view_path: "is used twice; every page needs its own path",
   config_style: "must be focus or air",
   config_list: "must be a list",
   config_color: 'must look like "90, 160, 110"',

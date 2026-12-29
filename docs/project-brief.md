@@ -27,10 +27,11 @@ It is for the maintainer's own home first and is meant to be offered to others l
 | Basis | New project, not a fork of [Elstar](https://github.com/Mrtnvw/elstar-dashboard) | Elstar ships one built file without sources or tests, and needs `button-card` and Bubble Card |
 | Tooling | TypeScript, Lit, Vite, Vitest; set up like [House of Cards](https://github.com/JtheGunner/ha-house-of-cards) | Proven setup by the same maintainer |
 | Dependencies | No other community cards required | Fewer things that break with a Home Assistant release |
-| Look | Two styles, `focus` and `air`, chosen with `style:`; described in [DESIGN.md](../DESIGN.md). `focus` is the default until the maintainer decides. They replace the first look, which was based on UI Lovelace Minimalist | It still looked too much like standard Home Assistant; the maintainer wants it lighter and more modern, with the same layout |
+| Look | Two styles, `focus` and `air`, chosen with `style:`; described in [DESIGN.md](../DESIGN.md). `focus` is the default, with petrol as the accent colour; decided by the maintainer. They replace the first look, which was based on UI Lovelace Minimalist | It still looked too much like standard Home Assistant; the maintainer wants it lighter and more modern, with the same layout |
 | Home view | "Active now" sits beside the rooms (the view's `sidebar`), below them on a phone | Uses the free space on a desktop |
 | Room tiles | One icon per kind, the active device of a kind first. Lights keep their place | A tap switches a light, so the next tap must reach the same one |
 | Styling | In the dashboard itself, not through a Home Assistant theme; light and dark follow Home Assistant | Works without a second installation, and other dashboards stay as they are |
+| Pages | The user adds own pages with `views`. Only then a bar at the bottom changes between them, in both styles. For Home Assistant these pages are subviews, so that its tabs do not appear as well. Rooms do not count as pages | Decided by the maintainer: no bar without a use for it |
 | Design values | Only through `--fh-*` variables in `src/core/tokens.ts` | A style is then one more set of values |
 | Languages | German and English, always both complete; English whenever neither can be determined | Texts, dates and numbers follow the same rule. State names such as "Partly cloudy" come from Home Assistant in the user's language |
 | Configuration | Only what differs from the automatic result is stored | New devices keep appearing on their own |
@@ -48,7 +49,7 @@ Home Assistant calls `generate(config, hass)` and shows the dashboard configurat
 - `window.customStrategies` lists the dashboard under "Community dashboards" (since 2026.5).
 - `getConfigElement` provides a visual editor for the strategy.
 - There is no native action to open a popup with own content, so the popup is an own element.
-- The frontend's internal components are not a supported interface for custom cards and change almost monthly. Use as few as possible; at present `ha-icon` and `window.loadCardHelpers`; in the popup editor `hui-card-picker`, `hui-card-element-editor`, `ha-form` and `ha-yaml-editor`, each with a fallback; `hui-root`, whose bar and gaps `src/core/page.ts` adapts while the dashboard is shown; plus the names of Home Assistant's colour variables in `src/popup/ha-colors.ts`.
+- The frontend's internal components are not a supported interface for custom cards and change almost monthly. Use as few as possible; at present `ha-icon` and `window.loadCardHelpers`; in the popup editor `hui-card-picker`, `hui-card-element-editor`, `ha-form` and `ha-yaml-editor`, each with a fallback; `hui-root`, whose bar and gaps `src/core/page.ts` adapts while the dashboard is shown, and `hui-view-container`, which gets space for the bar at the bottom; plus the names of Home Assistant's colour variables in `src/popup/ha-colors.ts`.
 - The popup is attached inside the shadow root of `<home-assistant>`. Built-in cards find their data only there, and their events reach Home Assistant only from there.
 
 ## Popup editor
@@ -91,7 +92,7 @@ The maintainer has released stage 2. About 80–90 % of a home should be right w
 
 ## What exists
 
-Stage 1 is finished and its layout approved by the maintainer. The device popups and the popup editor of stage 2 are written, tested and checked in a local Home Assistant 2026.12.2; selection and speed were checked with a snapshot of a real home. The look of stage 1 has been replaced by the two styles, which wait for the maintainer's feedback. For what is left see [Open points](#open-points).
+Stage 1 is finished and its layout approved by the maintainer. The device popups and the popup editor of stage 2 are written, tested and checked in a local Home Assistant 2026.12.2; selection and speed were checked with a snapshot of a real home. The look of stage 1 has been replaced by the two styles, of which the maintainer chose `focus` as the default. For what is left see [Open points](#open-points).
 
 | Path | Content |
 |---|---|
@@ -138,6 +139,11 @@ strategy:
   rooms:
     living_room: { name: Lounge, icon: mdi:sofa, color: "90, 160, 110" }
     storage: { hide: true }
+  views:                           # own pages, written like any other view
+    - title: Energy
+      icon: mdi:lightning-bolt-outline
+      path: energy                 # optional
+      cards: [{ type: energy-distribution }]
   popups:
     domains:                       # all entities of a kind
       light:
@@ -151,7 +157,9 @@ strategy:
           - { type: cards, title: Humidity, cards: [{ type: gauge, entity: sensor.humidity }] }
 ```
 
-`sections` replaces the automatic content and can mix the built-in sections `controls`, `members`, `history` and `device` with own ones.
+A page needs a title and `cards` or `sections`. Panels and views with a strategy are refused, because the bar has no place in them.
+
+`sections` in a popup replaces the automatic content and can mix the built-in sections `controls`, `members`, `history` and `device` with own ones.
 
 ## Local development
 
@@ -203,8 +211,7 @@ Do not test in a real home by copying files into its configuration folder.
 
 To decide by the maintainer:
 
-- [ ] Feedback on the two styles: default, colours, fine-tuning
-- [ ] A navigation bar at the bottom for `air`, as in the design proposal
+- [ ] Fine-tuning of the two styles
 - [ ] Feedback on the device popups and the popup editor
 
 Not checked yet:

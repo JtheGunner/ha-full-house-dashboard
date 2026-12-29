@@ -38,7 +38,7 @@ export interface HomeAssistant {
   /** Both are missing until Home Assistant knows the user. */
   locale?: { language: string };
   language?: string;
-  user?: { name?: string; is_admin?: boolean };
+  user?: { id?: string; name?: string; is_admin?: boolean };
   themes?: { darkMode?: boolean };
   formatEntityState?: (state: HassEntityState, value?: string) => string;
   formatEntityAttributeValue?: (

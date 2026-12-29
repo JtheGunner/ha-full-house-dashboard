@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { fixtureHass } from "../../test/fixture";
 import "../../test/mount";
-import type { FullHouseConfig } from "../core/config";
+import type { FullHouseConfig, ViewConfig } from "../core/config";
 import { buildHome } from "../core/home-model";
+import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { generateDashboard, type GeneratedView } from "./dashboard";
 
 const CONFIG: FullHouseConfig = { type: "custom:full-house" };
@@ -20,6 +21,10 @@ const home = (language?: string) =>
     language,
   );
 
+/** Without pages of the user every view is one of ours. */
+const automatic = (config: FullHouseConfig, hass: HomeAssistant) =>
+  generateDashboard(config, hass) as { title: string; views: GeneratedView[] };
+
 const headings = (view: GeneratedView | undefined): unknown[] =>
   view!.sections.flatMap((section) =>
     section.cards
@@ -29,7 +34,7 @@ const headings = (view: GeneratedView | undefined): unknown[] =>
 
 describe("generateDashboard", () => {
   it("needs no configuration: a home view and one subview per room", () => {
-    const { title, views } = generateDashboard(CONFIG, home());
+    const { title, views } = automatic(CONFIG, home());
     expect(title).toBe("Home");
     expect(views.map(({ path, subview }) => [path, subview ?? false])).toEqual([
       ["home", false],
@@ -39,7 +44,7 @@ describe("generateDashboard", () => {
   });
 
   it("puts a tile for every room on the home view", () => {
-    const tiles = generateDashboard(CONFIG, home())
+    const tiles = automatic(CONFIG, home())
       .views[0]!.sections[0]!.cards.filter((card) => card.type === "custom:fh-room-card")
       .map((card) => card.room);
     expect(tiles).toEqual(["living", "bath"]);
@@ -47,7 +52,7 @@ describe("generateDashboard", () => {
 
   it("begins with the main room in the style focus only", () => {
     const tiles = (config: object): unknown[] =>
-      generateDashboard({ ...CONFIG, ...config }, home())
+      automatic({ ...CONFIG, ...config }, home())
         .views[0]!.sections[0]!.cards.filter((card) => card.type === "custom:fh-room-card")
         .map((card) => [card.room, card.wide]);
     const busiestFirst = [
@@ -63,7 +68,7 @@ describe("generateDashboard", () => {
       ["bath", false],
       ["living", false],
     ]);
-    expect(generateDashboard(CONFIG, fixtureHass({}, [])).views).toHaveLength(1);
+    expect(automatic(CONFIG, fixtureHass({}, [])).views).toHaveLength(1);
   });
 
   it("gives headings and lists a line of their own, however wide the section is", () => {
@@ -76,7 +81,7 @@ describe("generateDashboard", () => {
   });
 
   it("puts what is active beside the rooms, without tabs on a phone", () => {
-    const [view, ...rooms] = generateDashboard(CONFIG, home()).views;
+    const [view, ...rooms] = automatic(CONFIG, home()).views;
     expect(view!.sidebar).toEqual({
       sections: [
         {
@@ -93,7 +98,7 @@ describe("generateDashboard", () => {
 
   it("keeps an area called home apart from the home view", () => {
     const hass = fixtureHass({ home: "Home" }, [{ id: "light.lamp", area: "home" }]);
-    const paths = generateDashboard(CONFIG, hass).views.map((view) => view.path);
+    const paths = automatic(CONFIG, hass).views.map((view) => view.path);
     expect(new Set(paths).size).toBe(2);
   });
 
@@ -108,16 +113,16 @@ describe("generateDashboard", () => {
   });
 
   it("groups a room by kind and leaves out kinds it does not have", () => {
-    const { views } = generateDashboard(CONFIG, home());
+    const { views } = automatic(CONFIG, home());
     expect(headings(views[2])).toEqual(["Lights", "Climate", "Sensors"]);
     expect(headings(views[1])).toEqual(["Lights"]);
   });
 
   it("speaks German, and English when the language is unknown or missing", () => {
-    expect(headings(generateDashboard(CONFIG, home("de")).views[2])[0]).toBe("Licht");
-    expect(headings(generateDashboard(CONFIG, home("fr")).views[2])[0]).toBe("Lights");
+    expect(headings(automatic(CONFIG, home("de")).views[2])[0]).toBe("Licht");
+    expect(headings(automatic(CONFIG, home("fr")).views[2])[0]).toBe("Lights");
     const without = { ...home(), locale: undefined };
-    expect(headings(generateDashboard(CONFIG, without).views[2])[0]).toBe("Lights");
+    expect(headings(automatic(CONFIG, without).views[2])[0]).toBe("Lights");
   });
 
   it("applies the configuration and hands it to every own card", () => {
@@ -127,7 +132,7 @@ describe("generateDashboard", () => {
       room_order: ["living"],
       rooms: { living: { name: "Lounge" }, bath: { hide: true } },
     };
-    const { title, views } = generateDashboard(config, home());
+    const { title, views } = automatic(config, home());
     expect(title).toBe("My home");
     expect(views.map((view) => view.title)).toEqual(["Home", "Lounge"]);
     const own = views
@@ -139,7 +144,7 @@ describe("generateDashboard", () => {
 
   it("uses only cards that exist", () => {
     const types = new Set(
-      generateDashboard(CONFIG, home()).views.flatMap((view) =>
+      automatic(CONFIG, home()).views.flatMap((view) =>
         [...view.sections, ...(view.sidebar?.sections ?? [])].flatMap((section) =>
           section.cards.map((card) => card.type),
         ),
@@ -150,16 +155,16 @@ describe("generateDashboard", () => {
   });
 
   it("refuses a style that does not exist", () => {
-    expect(() => generateDashboard({ ...CONFIG, style: "glass" as never }, home())).toThrow(
+    expect(() => automatic({ ...CONFIG, style: "glass" as never }, home())).toThrow(
       /style must be focus or air/,
     );
   });
 
   it("refuses a broken configuration with a readable message", () => {
-    expect(() => generateDashboard({ ...CONFIG, hide: "light.a" as never }, home())).toThrow(
+    expect(() => automatic({ ...CONFIG, hide: "light.a" as never }, home())).toThrow(
       /hide must be a list/,
     );
-    expect(() => generateDashboard({ ...CONFIG, hide: "light.a" as never }, home("de"))).toThrow(
+    expect(() => automatic({ ...CONFIG, hide: "light.a" as never }, home("de"))).toThrow(
       /hide muss eine Liste sein/,
     );
   });
@@ -177,5 +182,75 @@ describe("registration", () => {
     expect(entry.description).toMatch(/Räumen und Geräten/);
     document.documentElement.lang = "";
     expect(entry.description).toMatch(/rooms and devices/);
+  });
+});
+
+describe("pages of the user", () => {
+  const ENERGY: ViewConfig = { title: "Energy", icon: "mdi:flash", cards: [{ type: "gauge" }] };
+  const GARDEN: ViewConfig = { title: "Garden", path: "garden", sections: [{ type: "grid" }] };
+  const views = (...list: ViewConfig[]) =>
+    generateDashboard({ ...CONFIG, views: list }, home()).views;
+  const bars = (view: object): { current: string; pages: { path: string }[] }[] =>
+    JSON.stringify(view)
+      .split("fh-navigation-card")
+      .slice(1)
+      .map(() => {
+        const { cards = [], sections = [] } = view as Partial<GeneratedView> & {
+          cards?: LovelaceCardConfig[];
+        };
+        return [...cards, ...sections.flatMap((section) => section.cards ?? [])].find(
+          (card) => card.type === "custom:fh-navigation-card",
+        ) as unknown as { current: string; pages: { path: string }[] };
+      });
+
+  it("shows no bar while there is only one page, whatever the number of rooms", () => {
+    expect(views().flatMap(bars)).toEqual([]);
+    expect(views({ ...ENERGY, subview: true }).flatMap(bars)).toEqual([]);
+  });
+
+  it("puts one bar on every page and on every room", () => {
+    const all = views(ENERGY, GARDEN);
+    expect(all.map((view) => view.path)).toEqual([
+      "home",
+      "room-bath",
+      "room-living",
+      "page-1",
+      "garden",
+    ]);
+    expect(all.map((view) => bars(view).map((bar) => bar.current))).toEqual([
+      ["home"],
+      ["home"],
+      ["home"],
+      ["page-1"],
+      ["garden"],
+    ]);
+    expect(bars(all[0]!)[0]!.pages.map((page) => page.path)).toEqual(["home", "page-1", "garden"]);
+  });
+
+  it("replaces Home Assistant's tabs and keeps who may see a page", () => {
+    const all = views({ ...ENERGY, visible: [{ user: "abc" }] });
+    expect(all.filter((view) => !view.subview).map((view) => view.path)).toEqual(["home"]);
+    expect(bars(all[0]!)[0]!.pages[1]).toMatchObject({ visible: [{ user: "abc" }] });
+  });
+
+  it("keeps the content of the page and adds only what is missing", () => {
+    const [energy, garden] = views({ ...ENERGY, background: "red" }, GARDEN).slice(-2);
+    expect(energy).toMatchObject({ background: "red", cards: [{ type: "gauge" }, {}] });
+    expect(garden).toMatchObject({ type: "sections", background: "var(--fh-background)" });
+  });
+
+  it.each<[string, unknown, RegExp]>([
+    ["no title", { cards: [] }, /views\[0\] needs a title/],
+    ["no content", { title: "A" }, /views\[0\] needs a title and cards/],
+    ["a panel", { title: "A", type: "panel", cards: [] }, /panels/],
+    ["a strategy", { title: "A", cards: [], strategy: {} }, /strategies/],
+    ["the path of the home", { title: "A", path: "home", cards: [] }, /own path/],
+    ["the path of a room", { title: "A", path: "room-bath", cards: [] }, /own path/],
+  ])("refuses a page with %s", (_, view, message) => {
+    expect(() => views(view as ViewConfig)).toThrow(message);
+  });
+
+  it("refuses two pages with the same path", () => {
+    expect(() => views(GARDEN, GARDEN)).toThrow(/views\[1\]\.path/);
   });
 });

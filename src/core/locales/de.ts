@@ -122,6 +122,10 @@ export const de: Record<LocaleKey, string> = {
   yaml_dashboard:
     "Dieses Dashboard steht in einer YAML-Datei, die Home Assistant nicht ändern kann. Ersetze die Pop-ups in deiner Datei damit:",
   strategy_description: "Baut sich aus deinen Räumen und Geräten selbst auf.",
+  pages: "Seiten",
+  config_view:
+    "braucht einen Titel und Karten (cards) oder Abschnitte (sections); Panels und Strategien gehen nicht",
+  config_view_path: "kommt doppelt vor; jede Seite braucht einen eigenen Pfad",
   config_style: "muss focus oder air sein",
   config_list: "muss eine Liste sein",
   config_color: 'muss so aussehen: "90, 160, 110"',
