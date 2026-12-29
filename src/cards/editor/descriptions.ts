@@ -1,8 +1,10 @@
+import { deviceColor } from "../../core/accent";
 import { colorText } from "../../core/card-options";
 import { parseColor } from "../../core/color";
 import { entityIdOf, isEntityItem, type EntityItem } from "../../core/config";
-import type { Home } from "../../core/home-model";
+import { roomOf, type Home } from "../../core/home-model";
 import { t, type LocaleKey } from "../../core/i18n";
+import { modeOf } from "../../core/tokens";
 import type { HomeAssistant } from "../../core/types";
 import { CHIPS } from "../header-card";
 import { automaticButtons } from "../room-card";
@@ -77,9 +79,12 @@ const deviceList = (
   },
 });
 
-/** Home Assistant's colour field works with a list and cannot be emptied. */
-const colorToForm = (config: Values): Values => {
-  const text = colorText(config.color as string | number[] | undefined);
+/**
+ * Home Assistant's colour field works with a list and cannot be emptied. Without a colour it would
+ * be black, so it shows the automatic one.
+ */
+const colorToForm = (config: Values, automatic: string | undefined): Values => {
+  const text = colorText((config.color ?? automatic) as string | number[] | undefined);
   return { ...config, color: typeof text === "string" ? parseColor(text) : undefined };
 };
 const colorFromForm = (changed: Values): Values =>
@@ -96,6 +101,19 @@ const colorActions = (config: Values): EditorAction[] =>
         },
       ]
     : [];
+
+/** Home Assistant's own field clears such an attribute, too, but the dialog brings it back. */
+const withoutLostAttribute = (
+  hass: HomeAssistant,
+  changed: Values,
+  config: Values,
+  part: "value" | "subtitle",
+): Values => {
+  const [entity, attribute] = [`${part}_entity`, `${part}_attribute`];
+  if (!(entity in changed)) return changed;
+  const attributes = hass.states[String(changed[entity])]?.attributes ?? {};
+  return String(config[attribute]) in attributes ? changed : { ...changed, [attribute]: undefined };
+};
 
 function buttonActions(hass: HomeAssistant, config: Values, home: Home): EditorAction[] {
   if (Array.isArray(config.buttons) && config.buttons.length > 0)
@@ -149,13 +167,12 @@ const room: CardDescription = {
       selector: { ui_action: { actions: ROOM_ACTIONS } },
     },
   ],
-  toForm: colorToForm,
-  fromForm: (changed) => ({
-    ...colorFromForm(changed),
-    ...("value_entity" in changed && !changed.value_entity && { value_attribute: undefined }),
-    ...("subtitle_entity" in changed &&
-      !changed.subtitle_entity && { subtitle_attribute: undefined }),
-  }),
+  toForm: (_hass, config, home) =>
+    colorToForm(config, home.rooms.find(({ id }) => id === config.room)?.color),
+  fromForm: (hass, changed, config) => {
+    const withValue = withoutLostAttribute(hass, colorFromForm(changed), config, "value");
+    return withoutLostAttribute(hass, withValue, config, "subtitle");
+  },
   actions: (hass, config, home) => [...buttonActions(hass, config, home), ...colorActions(config)],
 };
 
@@ -174,8 +191,14 @@ const entity: CardDescription = {
       selector: { ui_action: { actions: DEVICE_ACTIONS, default_action: "more-info" } },
     },
   ],
-  toForm: colorToForm,
-  fromForm: colorFromForm,
+  toForm: (hass, config, home, style) => {
+    const id = String(config.entity);
+    // The style "focus" has no colours of devices.
+    const shown = style === "focus" ? "lamplight" : style;
+    const color = deviceColor(hass.states[id], shown, modeOf(hass), roomOf(hass, home, id));
+    return colorToForm(config, color);
+  },
+  fromForm: (_hass, changed) => colorFromForm(changed),
   actions: (_hass, config) => colorActions(config),
 };
 
@@ -195,7 +218,7 @@ const devices: CardDescription = {
     },
     flag("full_name", "full_name", "full_name_note"),
   ],
-  toForm: (config) => {
+  toForm: (_hass, config) => {
     const { entities } = config;
     if (!Array.isArray(entities)) return config;
     const entries = entities.map((entry: unknown) =>
@@ -203,7 +226,7 @@ const devices: CardDescription = {
     );
     return { ...config, entities: entries };
   },
-  fromForm: (changed) => {
+  fromForm: (_hass, changed) => {
     if (!("entities" in changed)) return changed;
     const entries = Array.isArray(changed.entities) ? cleanEntries(changed.entities) : [];
     return {
@@ -230,8 +253,8 @@ const active: CardDescription = {
       selector: { entity: { multiple: true } },
     },
   ],
-  toForm: (config) => ({ ...config, exclude: excluded(config).map(entityIdOf) }),
-  fromForm: (changed, config) => {
+  toForm: (_hass, config) => ({ ...config, exclude: excluded(config).map(entityIdOf) }),
+  fromForm: (_hass, changed, config) => {
     if (!Array.isArray(changed.exclude)) return changed;
     // The field knows ids only; an entry with more than that stays as it is.
     const entries = new Map(excluded(config).map((entry) => [entityIdOf(entry), entry]));

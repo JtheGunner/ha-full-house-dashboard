@@ -1,7 +1,9 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../../test/fixture";
 import { find, findAll, mount, textOf } from "../../../test/mount";
+import { parseColor } from "../../core/color";
 import { forgetDashboards } from "../../core/shown-dashboard";
+import { KINDS } from "../../core/tokens";
 import type { HomeAssistant } from "../../core/types";
 import { tileEntities } from "../room-card";
 import { homeOf, EMPTY_CONFIG } from "../base-card";
@@ -209,6 +211,17 @@ describe("the editor of the room card", () => {
     expect(buttons(element)).not.toContain("Automatic colour");
   });
 
+  it("shows the colour a card has without its own, which is not stored", async () => {
+    const hass = home();
+    const element = await editor("room", { room: "kitchen" }, hass);
+    const kitchen = homeOf(hass, EMPTY_CONFIG).rooms.find(({ id }) => id === "kitchen")!;
+    expect(form(element).data.color).toEqual(parseColor(kitchen.color));
+    await fill(element, { name: "Galley" });
+    expect(saved).toEqual([{ type: room, room: "kitchen", name: "Galley" }]);
+    const device = await editor("entity", { entity: "light.bath" });
+    expect(form(device).data.color).toEqual(parseColor(KINDS.light.light));
+  });
+
   it("shows a colour written as a list and leaves it as it is", async () => {
     const element = await editor("room", { room: "bath", color: [47, 122, 76] });
     expect(form(element).data.color).toEqual([47, 122, 76]);
@@ -230,6 +243,25 @@ describe("the editor of the room card", () => {
     await fill(element, { [entity]: undefined });
     expect(saved).toEqual([{ type: room, room: "bath" }]);
     expect(names(element)).not.toContain(attribute);
+  });
+
+  it.each(["value", "subtitle"])("forgets an attribute that is not there: %s", async (part) => {
+    const [entity, attribute] = [`${part}_entity`, `${part}_attribute`];
+    const hass = home();
+    const element = await editor(
+      "room",
+      { room: "bath", [entity]: "sensor.power", [attribute]: "friendly_name" },
+      hass,
+    );
+    const [named, bare] = ["light.named", "light.bare"];
+    hass.states[named] = { entity_id: named, state: "on", attributes: { friendly_name: "A" } };
+    hass.states[bare] = { entity_id: bare, state: "on", attributes: {} };
+    await fill(element, { [entity]: named });
+    await fill(element, { [entity]: bare });
+    expect(saved).toEqual([
+      { type: room, room: "bath", [entity]: named, [attribute]: "friendly_name" },
+      { type: room, room: "bath", [entity]: bare },
+    ]);
   });
 
   it.each([

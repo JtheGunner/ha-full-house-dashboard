@@ -3,6 +3,7 @@ import { isRecord, type FullHouseConfig } from "../../core/config";
 import type { Home } from "../../core/home-model";
 import { t, type LocaleKey } from "../../core/i18n";
 import { onDashboardAnswer, shownDashboard } from "../../core/shown-dashboard";
+import { styleOf, type StyleName } from "../../core/tokens";
 import type { HomeAssistant } from "../../core/types";
 import { editorStyles } from "../../popup/editor/editor-styles";
 import { loadEditorElements } from "../../popup/editor/ha-elements";
@@ -30,9 +31,9 @@ export interface EditorAction {
 export interface CardDescription {
   fields(hass: HomeAssistant, config: Values, home: Home): CardField[];
   /** The configuration as the fields can show it. */
-  toForm?(config: Values): Values;
+  toForm?(hass: HomeAssistant, config: Values, home: Home, style: StyleName): Values;
   /** The changed fields as they are stored; `config` is what they replace. */
-  fromForm?(changed: Values, config: Values): Values;
+  fromForm?(hass: HomeAssistant, changed: Values, config: Values): Values;
   actions?(hass: HomeAssistant, config: Values, home: Home): EditorAction[];
 }
 
@@ -92,8 +93,10 @@ export class CardEditor extends LitElement {
     if (this.hasForm === undefined) return html`<p class="note">${t(hass, "loading")}</p>`;
     if (!this.hasForm) return html`<p class="note">${t(hass, "no_form")}</p>`;
     const home = this.home(hass, draft);
+    const style = styleOf(this.dashboard(hass, draft));
+    const data = description.toForm?.(hass, draft, home, style) ?? draft;
     const actions = description.actions?.(hass, draft, home) ?? [];
-    return html`${this.form(hass, description, description.fields(hass, draft, home), draft)}
+    return html`${this.form(hass, description, description.fields(hass, draft, home), data)}
     ${actions.map(
       ({ label, icon, change }) =>
         html`<button @click=${() => this.change(change)}>
@@ -102,11 +105,15 @@ export class CardEditor extends LitElement {
     )}`;
   }
 
-  /** The rooms as the card itself finds them. */
-  private home(hass: HomeAssistant, { dashboard }: Values): Home {
-    if (isRecord(dashboard)) return homeOf(hass, dashboard as unknown as FullHouseConfig);
+  private dashboard(hass: HomeAssistant, { dashboard }: Values): FullHouseConfig {
+    if (isRecord(dashboard)) return dashboard as unknown as FullHouseConfig;
     const answer = shownDashboard(hass);
-    return homeOf(hass, (typeof answer === "object" && answer.config) || EMPTY_CONFIG);
+    return (typeof answer === "object" && answer.config) || EMPTY_CONFIG;
+  }
+
+  /** The rooms as the card itself finds them. */
+  private home(hass: HomeAssistant, config: Values): Home {
+    return homeOf(hass, this.dashboard(hass, config));
   }
 
   /** Only the fields that differ are handed on: the others may show a value in another spelling. */
@@ -114,9 +121,8 @@ export class CardEditor extends LitElement {
     hass: HomeAssistant,
     description: CardDescription,
     fields: CardField[],
-    draft: Values,
+    data: Values,
   ): TemplateResult {
-    const data = description.toForm?.(draft) ?? draft;
     const text = (name: string, kind: "label" | "helper"): string | undefined => {
       const key = fields.find((field) => field.name === name)?.[kind];
       return key && t(hass, key);
@@ -141,7 +147,7 @@ export class CardEditor extends LitElement {
           .map((name) => [name, value[name]]);
         if (changed.length === 0) return;
         const values: Values = Object.fromEntries(changed);
-        this.change(description.fromForm?.(values, this.draft!) ?? values);
+        this.change(description.fromForm?.(hass, values, this.draft!) ?? values);
       }}
     ></ha-form>`;
   }
