@@ -84,7 +84,8 @@ export const controlStyles = css`
     line-height: 1.2;
     overflow-wrap: anywhere;
   }
-  button:disabled {
+  button:disabled,
+  select:disabled {
     opacity: 0.4;
     cursor: default;
   }
@@ -179,6 +180,7 @@ export abstract class DeviceControls extends LitElement {
     current: unknown,
     text: (option: string) => string,
     pick: (option: string) => void,
+    disabled = false,
   ): TemplateResult | typeof nothing {
     if (!Array.isArray(options) || options.length < 2) return nothing;
     const list = options.map(String);
@@ -188,6 +190,7 @@ export abstract class DeviceControls extends LitElement {
       "",
       html`<select
         aria-label=${caption}
+        ?disabled=${disabled}
         @change=${(event: Event) => pick((event.target as HTMLSelectElement).value)}
       >
         ${isKnown ? nothing : html`<option value="" disabled selected>–</option>`}

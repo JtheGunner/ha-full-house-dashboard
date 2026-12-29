@@ -182,7 +182,10 @@ export const cardStyles = css`
     font-size: 14px;
     line-height: 1.35;
     color: var(--fh-text-soft);
-    overflow-wrap: anywhere;
+    /* One line, so that a card keeps its height with every state; the popup has the full text. */
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   @media (prefers-reduced-motion: reduce) {
     :host,

@@ -37,6 +37,8 @@ export class FullHousePopup extends LitElement {
       background: var(--fh-popup);
       box-shadow: var(--fh-shadow-popup);
       overflow: hidden;
+      /* The upper edge is fixed: whatever changes below, the switch stays under the finger. */
+      margin: max(24px, calc((100dvh - 860px) / 2)) auto auto;
       font-family: var(--fh-font);
       font-variant-numeric: tabular-nums;
       -webkit-font-smoothing: antialiased;
@@ -108,6 +110,12 @@ export class FullHousePopup extends LitElement {
       font-size: 14px;
       text-wrap: balance;
       color: var(--fh-text-soft);
+    }
+    /* Beside a switch the state changes with a tap and must not add a line. */
+    .titles:has(+ fh-switch) .label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
     .tool,
     .wide {
@@ -191,14 +199,17 @@ export class FullHousePopup extends LitElement {
     @media (max-width: 600px) {
       dialog {
         width: 100vw;
-        max-height: calc(100dvh - 24px);
-        margin: auto 0 0;
+        height: calc(100dvh - 24px);
+        max-height: none;
+        margin: 24px 0 0;
         border-radius: var(--fh-radius-popup) var(--fh-radius-popup) 0 0;
       }
       dialog[open] {
         animation: slide-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
       }
       .body {
+        flex: 1;
+        align-content: start;
         padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
       }
     }

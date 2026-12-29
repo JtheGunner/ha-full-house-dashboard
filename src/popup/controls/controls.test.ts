@@ -142,9 +142,39 @@ describe("fh-climate-controls", () => {
     ]);
   });
 
-  it("shows only the current temperature while it is off", async () => {
+  it("keeps the ring while it is off, without effect", async () => {
     const { element } = await controls("fh-climate-controls", thermostat({}, "off"));
-    expect(findAll(element, ".target, fh-dial")).toHaveLength(0);
+    const dial = find<HTMLElement & { disabled: boolean }>(element, ".dial-row fh-dial");
+    expect(dial.disabled).toBe(true);
+    expect(textOf(find(dial, "output"))).toBe("–");
+    const steps = findAll<HTMLButtonElement>(element, ".dial-row button");
+    expect(steps.map((button) => button.disabled)).toEqual([true, true]);
+  });
+
+  it("keeps both ends of a range while it is off", async () => {
+    const range = { supported_features: CLIMATE.RANGE, temperature: null };
+    const { element } = await controls("fh-climate-controls", thermostat(range, "off"));
+    expect(findAll(element, ".target").map(textOf)).toEqual(["–", "–"]);
+  });
+
+  it("gives ring and range the same place", async () => {
+    const range = {
+      supported_features: CLIMATE.RANGE,
+      temperature: null,
+      target_temp_low: 19,
+      target_temp_high: 25,
+    };
+    const single = (await controls("fh-climate-controls", thermostat({}))).element;
+    expect(findAll(single, ".targets > .dial-row:not(.spacer)")).toHaveLength(1);
+    const double = (await controls("fh-climate-controls", thermostat(range, "heat_cool"))).element;
+    expect(findAll(double, ".targets > .spacer fh-dial")).toHaveLength(1);
+    expect(findAll(double, ".range .target").map(textOf)).toEqual(["19°", "25°"]);
+  });
+
+  it("shows only the current temperature of a device without a target", async () => {
+    const plain = { supported_features: 0, temperature: null };
+    const { element } = await controls("fh-climate-controls", thermostat(plain));
+    expect(findAll(element, ".targets, .target, fh-dial")).toHaveLength(0);
     expect(textOf(find(element, ".caption"))).toBe("Now 20.4°");
   });
 });
@@ -225,9 +255,23 @@ describe("fh-media-controls", () => {
     ]);
   });
 
-  it("has nothing to offer while it is off", async () => {
-    const { element } = await controls("fh-media-controls", player({}, "off"));
-    expect(element.hidden).toBe(true);
+  it("keeps every control while it is off, without effect", async () => {
+    const attributes = { source_list: ["TV", "Radio"], source: "TV" };
+    const rows = async (state: string, extra: object = {}) =>
+      findAll<HTMLButtonElement>(
+        (await controls("fh-media-controls", player({ ...attributes, ...extra }, state))).element,
+        "button, fh-slider, select",
+      );
+    const on = await rows("playing", { media_title: "Song" });
+    const off = await rows("off", { volume_level: undefined });
+    expect(off.map((control) => control.localName)).toEqual(on.map((control) => control.localName));
+    expect(on.some((control) => control.disabled)).toBe(false);
+    expect(off.every((control) => control.disabled)).toBe(true);
+  });
+
+  it("says how it is where the title of what is playing would be", async () => {
+    const { element } = await controls("fh-media-controls", player({}, "idle"));
+    expect(textOf(find(element, ".now .title"))).toBe("idle");
   });
 
   it("gives the next picture a chance after one that is broken", async () => {

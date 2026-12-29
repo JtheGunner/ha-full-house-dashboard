@@ -38,6 +38,22 @@ export class ClimateControls extends DeviceControls {
       .dial-row button {
         height: 52px;
       }
+      /* Ring and range share one place, so that a change of the mode moves nothing below. */
+      .targets {
+        display: grid;
+        align-items: center;
+        min-height: 172px;
+      }
+      .targets > * {
+        grid-area: 1 / 1;
+      }
+      .range {
+        display: grid;
+        gap: 18px;
+      }
+      .spacer {
+        visibility: hidden;
+      }
       .buttons.with-text {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
@@ -53,15 +69,32 @@ export class ClimateControls extends DeviceControls {
     const now =
       typeof current === "number" ? `${t(hass, "now")} ${formatDegrees(hass, current)}` : "";
     const isRange =
-      supports(state, CLIMATE.RANGE) && typeof attributes.target_temp_low === "number";
+      supports(state, CLIMATE.RANGE) &&
+      (typeof attributes.target_temp_low === "number" || !supports(state, CLIMATE.TARGET));
     const targets = isRange
       ? [
           this.target(hass, state, "target_temp_low", t(hass, "heat_to"), now),
           this.target(hass, state, "target_temp_high", t(hass, "cool_to"), ""),
         ]
       : [this.target(hass, state, "temperature", t(hass, "target_temperature"), now)];
+    const hasTarget =
+      typeof attributes.temperature === "number" || supports(state, CLIMATE.TARGET | CLIMATE.RANGE);
+    const spacer = html`<div class="dial-row spacer" aria-hidden="true">
+      <span></span><fh-dial disabled></fh-dial>
+    </div>`;
     return [
-      ...targets,
+      ...(hasTarget
+        ? [
+            html`<div class="targets">
+              ${
+                isRange
+                  ? html`${spacer}
+                      <div class="range">${targets}</div>`
+                  : targets
+              }
+            </div>`,
+          ]
+        : targets),
       this.modes(hass, state),
       supports(state, CLIMATE.FAN)
         ? this.option(hass, state, "fan_mode", "fan_modes", "fan_speed")
@@ -75,6 +108,7 @@ export class ClimateControls extends DeviceControls {
     ];
   }
 
+  /** Stays while the device is off, only faint, so that nothing below it moves. */
   private target(
     hass: HomeAssistant,
     state: HassEntityState,
@@ -83,22 +117,30 @@ export class ClimateControls extends DeviceControls {
     note: string,
   ): TemplateResult | typeof nothing {
     const reported = state.attributes[key];
-    if (typeof reported !== "number" || state.state === "off")
-      return key === "temperature" && note ? this.row(note, "", nothing) : nothing;
+    const isKnown = typeof reported === "number";
+    if (!isKnown && !supports(state, key === "temperature" ? CLIMATE.TARGET : CLIMATE.RANGE))
+      return note ? this.row(note, "", nothing) : nothing;
+    const isIdle = !isKnown || state.state === "off";
     const change = (direction: 1 | -1) => () => {
+      if (!isKnown) return;
       const from = this.pending.value(key, reported);
       this.pending.choose(key, stepTemperature(state, from, direction));
       this.sendTarget(state, key);
     };
     const step = (icon: string, label: string, direction: 1 | -1): TemplateResult =>
-      html`<button aria-label="${caption}: ${label}" @click=${change(direction)}>
+      html`<button
+        ?disabled=${isIdle}
+        aria-label="${caption}: ${label}"
+        @click=${change(direction)}
+      >
         <ha-icon .icon=${icon}></ha-icon>
       </button>`;
     if (key === "temperature")
       return html`<div class="dial-row">
         ${step("mdi:minus", t(hass, "decrease"), -1)}
         <fh-dial
-          .value=${this.pending.value(key, reported)}
+          .disabled=${isIdle}
+          .value=${isKnown ? this.pending.value(key, reported) : 0}
           .min=${Number(state.attributes.min_temp ?? 7)}
           .max=${Number(state.attributes.max_temp ?? 35)}
           .step=${temperatureStep(state)}
@@ -118,7 +160,7 @@ export class ClimateControls extends DeviceControls {
       html`<div class="buttons">
         ${step("mdi:minus", t(hass, "decrease"), -1)}
         <output class="target" aria-live="polite"
-          >${formatDegrees(hass, this.pending.value(key, reported))}</output
+          >${isKnown && !isIdle ? formatDegrees(hass, this.pending.value(key, reported)) : "–"}</output
         >
         ${step("mdi:plus", t(hass, "increase"), 1)}
       </div>`,

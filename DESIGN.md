@@ -10,7 +10,7 @@ How the Full House Dashboard looks and moves. Read this before you change or add
 2. **Few things, clearly.** Remove before you add. One card shows one thing: what it is, how it is, and its most frequent control.
 3. **The number is the picture.** A temperature or a count is large. No illustrations, no banners.
 4. **Readable from a distance.** The dashboard hangs on walls. Text is at least 13 px, secondary text keeps a contrast of 4.5:1.
-5. **Nothing moves away from under a finger.** Cards keep their place and size when something is switched: the control of a device that is off stays, faint and without effect. For the same reason the chip for lights stays with "0 lights on". Only the list "Active now" shows and hides whole cards, because it holds what is running; it therefore comes last.
+5. **Nothing moves away from under a finger.** Cards keep their place and size when something is switched: the control of a device that is off stays, faint and without effect. Only brightness, colour and speed in the popup of a light or fan still work then: they switch it on. The state on a card is one line; the popup has the full text. The upper edge of the popup is fixed. For the same reason the chip for lights stays with "0 lights on". Only the list "Active now" shows and hides whole cards, because it holds what is running; it therefore comes last.
 6. **It is not Home Assistant's look.** No Roboto, no filled icons, no square cards with hard shadows. Sidebar and history chart stay Home Assistant's.
 
 ## The two styles
@@ -65,7 +65,7 @@ Digits are tabular, so that changing values do not jitter. The fonts are part of
 - **Slider** (`fh-slider`): 6 px on cards, `size-bar` in the popup, always with a white knob. Sends the value once the user lets go.
 - **Ring** (`fh-dial`): for one target temperature, with minus and plus beside it. Only the ring takes the finger, so the page still scrolls.
 - **Card:** the whole card opens the popup; controls lie above it. The ring for keyboard focus is drawn inside the card, so that it is visible on a coloured one, too.
-- **Popup:** in the middle on a large screen, from the bottom edge on a phone. Icon, name, room and state, switch, close, and nothing else in the header; below that cards on the surface colour `popup`; at the end, quietly, "Customise popup" and the Home Assistant details.
+- **Popup:** on a large screen in the middle, with a fixed upper edge; on a phone from the bottom edge, always as high as the screen allows. Icon, name, room and state, switch, close, and nothing else in the header; below that cards on the surface colour `popup`; at the end, quietly, "Customise popup" and the Home Assistant details.
 - **Bar** (`fh-navigation-card`): only when the dashboard has more than one page. It floats at the bottom in the middle, in both styles, with an icon and a word per page. The current page lies on `control` and has the full text colour; not the accent, because a page is not "on". The page keeps space for it at the end.
 - **Cards that are not ours**, in a popup or on an own page, get colours, corners, shadow and font through Home Assistant's own variables (`src/core/ha-theme.ts`). Their structure stays as it is.
 - **Targets for a finger** are at least 44 px, small device icons on a room tile at least 36 px. On a phone narrower than 360 px both may shrink further, the temperature buttons to 30 px in width. Where a control looks smaller, such as switch and chip, the area around it takes the finger, too.

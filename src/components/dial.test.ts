@@ -54,6 +54,15 @@ describe("fh-dial", () => {
     expect(changes).toEqual([30]);
   });
 
+  it("does nothing and shows no value while it is disabled", async () => {
+    const { element, ring, changes } = await dial({ disabled: true });
+    ring.dispatchEvent(at("pointerdown", ...TOP));
+    ring.dispatchEvent(at("pointerup", ...TOP));
+    ring.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp" }));
+    expect(changes).toEqual([]);
+    expect(textOf(find(element, "output"))).toBe("–");
+  });
+
   it("changes nothing when the browser takes the gesture over", async () => {
     const { element, ring, changes } = await dial();
     ring.dispatchEvent(at("pointerdown", ...TOP));

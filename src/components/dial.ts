@@ -40,6 +40,7 @@ export class FullHouseDial extends LitElement {
     label: { type: String },
     note: { type: String },
     format: { attribute: false },
+    disabled: { type: Boolean, reflect: true },
     dragged: { state: true },
   };
 
@@ -103,6 +104,15 @@ export class FullHouseDial extends LitElement {
       cursor: grab;
       outline: none;
     }
+    :host([disabled]) :is(svg, output) {
+      opacity: 0.4;
+    }
+    :host([disabled]) :is(.value, .knob) {
+      visibility: hidden;
+    }
+    :host([disabled]) .touch {
+      pointer-events: none;
+    }
     .dragging .touch {
       cursor: grabbing;
     }
@@ -145,6 +155,8 @@ export class FullHouseDial extends LitElement {
   declare label: string;
   declare note: string;
   declare format: (value: number) => string;
+  /** Shows no value and takes none, for a device that is off. */
+  declare disabled: boolean;
   declare dragged: number | undefined;
 
   private readonly pending = new PendingValues(this);
@@ -159,10 +171,12 @@ export class FullHouseDial extends LitElement {
     this.label = "";
     this.note = "";
     this.format = String;
+    this.disabled = false;
   }
 
   protected override willUpdate(changed: PropertyValues): void {
     if (changed.has("value")) this.pending.forget();
+    if (this.disabled) this.onCancel();
   }
 
   private get current(): number {
@@ -175,11 +189,13 @@ export class FullHouseDial extends LitElement {
 
   protected override render() {
     const value = this.current;
-    const share = this.shareOf(value);
+    const share = this.disabled ? 0 : this.shareOf(value);
+    const text = this.disabled ? "–" : this.format(value);
     return html`<svg viewBox="0 0 260 226" class=${this.dragged === undefined ? "" : "dragging"}>
         <g class="ticks">
           ${TICK_PATHS.map(
-            (path, index) => svg`<path class=${index / TICKS <= share ? "on" : ""} d=${path} />`,
+            (path, index) =>
+              svg`<path class=${!this.disabled && index / TICKS <= share ? "on" : ""} d=${path} />`,
           )}
         </g>
         <path class="ring" d=${RING} />
@@ -192,12 +208,13 @@ export class FullHouseDial extends LitElement {
           class="touch"
           d=${RING}
           role="slider"
-          tabindex="0"
+          tabindex=${this.disabled ? -1 : 0}
+          aria-disabled=${this.disabled}
           aria-label=${this.label}
           aria-valuemin=${this.min}
           aria-valuemax=${this.max}
           aria-valuenow=${value}
-          aria-valuetext=${this.format(value)}
+          aria-valuetext=${text}
           @pointerdown=${this.onDown}
           @pointermove=${this.onMove}
           @pointerup=${this.onUp}
@@ -206,7 +223,7 @@ export class FullHouseDial extends LitElement {
         />
       </svg>
       <div class="center">
-        <output>${this.format(value)}</output>
+        <output>${text}</output>
         <span class="note">${this.note}</span>
       </div>`;
   }
@@ -228,7 +245,7 @@ export class FullHouseDial extends LitElement {
   }
 
   private onDown(event: PointerEvent): void {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || this.disabled) return;
     this.pointerId = event.pointerId;
     (event.currentTarget as Element).setPointerCapture(event.pointerId);
     this.dragged = this.valueAt(event);
@@ -252,6 +269,7 @@ export class FullHouseDial extends LitElement {
   }
 
   private onKey(event: KeyboardEvent): void {
+    if (this.disabled) return;
     const steps = KEYS[event.key];
     let next = steps === undefined ? undefined : this.current + steps * this.step;
     if (event.key === "Home") next = this.min;

@@ -99,6 +99,12 @@ describe("fh-entity-card", () => {
     expect(Number(rule?.[1])).toBeLessThan(0);
   });
 
+  it("keeps the state on one line, so that a long title does not change the height", () => {
+    const rule = /\n {2}\.label \{[^}]*\}/.exec(cardStyles.cssText)?.[0];
+    expect(rule).toContain("white-space: nowrap");
+    expect(rule).toContain("text-overflow: ellipsis");
+  });
+
   it("changes the volume of what is playing", async () => {
     const player = { supported_features: MEDIA.VOLUME, volume_level: 0.35 };
     const home = withState(hass(), "media_player.tv", "playing", player);
