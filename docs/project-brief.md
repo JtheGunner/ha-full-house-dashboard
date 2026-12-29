@@ -203,6 +203,13 @@ git push
 
 This is done by hand on purpose. A workflow that commits would need write access while it runs new versions of packages.
 
+TypeScript is installed twice, [as Microsoft recommends](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/), because `typescript-eslint` does not support TypeScript 7 yet:
+
+- `@typescript/native` is TypeScript 7. It provides `tsc`, so `npm run typecheck` uses it.
+- `typescript` is an alias for `@typescript/typescript6`. ESLint uses its API.
+
+Once `typescript-eslint` accepts TypeScript 7, remove `@typescript/native` and set `typescript` to the plain version again.
+
 ### Browser tests
 
 The other tests run in `happy-dom`, which computes no layout. The browser tests cover what it cannot: a real Chromium shows the dashboard of a real Home Assistant with the invented home, on a desktop (1280 × 800) and a phone (375 × 812, with touch).
