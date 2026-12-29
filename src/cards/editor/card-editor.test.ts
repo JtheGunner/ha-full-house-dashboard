@@ -366,6 +366,100 @@ describe("plain ids among the buttons", () => {
   });
 });
 
+describe("a change in one field", () => {
+  const tap_action = {
+    action: "perform-action",
+    perform_action: "light.turn_on",
+    data: { flash: false, note: "", list: [] },
+  };
+  const grid_options = { columns: 6, rows: null };
+  const dashboard = { type: "custom:full-house", style: "sky", hide: [] };
+  const kept = { dashboard, grid_options, note: { deep: [false, null, ""] } };
+  const entry = { entity: "light.a", name: "Lamp", icon: "mdi:lamp" };
+
+  const EVERY_OPTION: Record<keyof typeof DESCRIPTIONS, { config: Values; change: Values }> = {
+    room: {
+      config: {
+        room: "bath",
+        wide: true,
+        name: "Spa",
+        icon: "mdi:bathtub",
+        color: "1,2,3",
+        subtitle: "Upstairs",
+        subtitle_entity: "sensor.power",
+        subtitle_attribute: "unit",
+        hide_subtitle: true,
+        value_entity: "sensor.power",
+        value_attribute: "unit",
+        hide_value: true,
+        buttons: ["light.b", { entity: "light.a", icon: "mdi:lamp", tap_action }],
+        hide_buttons: true,
+        tap_action,
+      },
+      change: { name: "Den" },
+    },
+    entity: {
+      config: {
+        ...entry,
+        full_name: true,
+        color: [1, 2, 3],
+        hide_control: true,
+        tap_action,
+      },
+      change: { name: "Den" },
+    },
+    devices: {
+      config: { entities: ["light.b", entry, { entity: "light.c" }], full_name: true },
+      change: { full_name: undefined },
+    },
+    active: {
+      config: { areas: ["bath"], exclude: ["light.b", { entity: "light.a", note: false }] },
+      change: { areas: ["kitchen"] },
+    },
+    header: {
+      config: { room: "bath", title: "Spa", hide_date: true, hide_chips: ["weather", "humidity"] },
+      change: { title: "Den" },
+    },
+    heading: { config: { heading: "Lights", icon: "mdi:lamp" }, change: { heading: "Lamps" } },
+  };
+  const cards = Object.keys(EVERY_OPTION) as (keyof typeof DESCRIPTIONS)[];
+
+  it.each(cards)("leaves everything else as it is: %s", async (card) => {
+    const { config, change } = EVERY_OPTION[card];
+    const element = await editor(card, { ...config, ...kept });
+    // Nobody may add an option without adding it above.
+    expect(Object.keys(config)).toEqual(expect.arrayContaining(names(element)));
+    await fill(element, change);
+    const { type, ...rest } = { type: `custom:fh-${card}-card`, ...config, ...kept, ...change };
+    const expected = Object.fromEntries(
+      Object.entries(rest).filter(([, value]) => value !== undefined),
+    );
+    expect(saved).toStrictEqual([{ type, ...expected }]);
+    const shown = document.createElement(`fh-${card}-card`) as HTMLElement & {
+      setConfig(config: Values): void;
+    };
+    expect(() => shown.setConfig(saved[0]!)).not.toThrow();
+  });
+
+  it.each(["lamplight", "rooms", "sky", "focus"])(
+    "does not store the colour a device has by itself: %s",
+    async (style) => {
+      const dashboard = { type: "custom:full-house", style };
+      const hass = home();
+      const element = await editor("entity", { entity: "light.a", dashboard }, hass);
+      const kitchen = homeOf(hass, EMPTY_CONFIG).rooms.find(({ id }) => id === "kitchen")!;
+      const color = style === "rooms" ? kitchen.color : KINDS.light.light;
+      expect(form(element).data.color).toEqual(parseColor(color));
+      await fill(element, {});
+      expect(saved).toEqual([]);
+      await fill(element, { name: "Lamp" });
+      expect(saved).toEqual([
+        { type: "custom:fh-entity-card", entity: "light.a", dashboard, name: "Lamp" },
+      ]);
+    },
+  );
+});
+
 describe("the editor of the devices card", () => {
   const devices = "custom:fh-devices-card";
 

@@ -86,6 +86,8 @@ describe("fh-room-card options", () => {
     expect(textOf(find(card, ".label"))).toBe("Upstairs");
     const shown = await tile({ subtitle_entity: "sensor.wet" });
     expect(textOf(find(shown, ".label"))).toBe("43.4");
+    const attribute = { subtitle_entity: "sensor.outside", subtitle_attribute: "rain" };
+    expect(textOf(find(await tile(attribute), ".label"))).toBe("0");
     const ignored = await tile({ subtitle_attribute: "rain" });
     expect(textOf(find(ignored, ".label"))).toBe("1 light on");
     const hidden = await tile({ hide_subtitle: true, subtitle: "Upstairs" });
@@ -175,6 +177,13 @@ describe("fh-room-card options", () => {
       css.split(`\n      ${selector} {`)[1]!.split("}")[0]!;
     expect(rule(".icons")).not.toContain("flex-wrap");
     expect(rule(".icons.own")).toContain("flex-wrap: wrap");
+  });
+
+  it("opens the popup of another entity that more-info names on a button", async () => {
+    const tap_action = { action: "more-info", entity: "media_player.tv" };
+    const card = await tile({ buttons: [{ entity: "light.lamp", tap_action }] });
+    buttons(card)[0]!.click();
+    expect(textOf(find(await popup(), "h2"))).toBe("Media_player.tv");
   });
 
   it("chooses the buttons itself for an empty list, and can hide them", async () => {
