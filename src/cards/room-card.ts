@@ -83,6 +83,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
         display: flex;
         justify-content: space-between;
         align-items: center;
+        min-height: 28px;
         font-weight: 600;
       }
       .open {
@@ -126,41 +127,6 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
         color: var(--fh-accent);
         background: var(--fh-on-accent);
       }
-      :host([look="focus"]) .top {
-        min-height: 28px;
-      }
-      :host([look="air"]) .surface {
-        min-height: 172px;
-        padding: 18px;
-      }
-      :host([look="air"]) .open {
-        padding-inline-end: 34px;
-      }
-      :host([look="air"]) .icons {
-        position: absolute;
-        right: 14px;
-        top: 14px;
-        flex-direction: column;
-        gap: 6px;
-      }
-      /* On a phone two icons leave the name its space. */
-      @container (width < 200px) {
-        :host([look="air"]) .open {
-          padding-inline-end: 0;
-        }
-        :host([look="air"]) .device:nth-child(n + 3) {
-          display: none;
-        }
-      }
-      @container (width < 120px) {
-        :host([look="air"]) .device:nth-child(n + 2) {
-          display: none;
-        }
-      }
-      :host([look="air"]) .device {
-        width: 40px;
-        --mdc-icon-size: 19px;
-      }
     `,
   ];
 
@@ -186,21 +152,17 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     const isLit = room.lights.some((id) => isActive(hass.states[id]));
     const value = temperatureOf(hass, room.temperature);
     const temperature = value === undefined ? undefined : formatDegrees(hass, value);
-    const isAir = this.look === "air";
-    const text = [isAir ? temperature : undefined, roomText(hass, room)]
-      .filter(Boolean)
-      .join(" · ");
     const devices = tileEntities(hass, room, this.config?.wide ? MAX_ICONS_WIDE : MAX_ICONS);
     return html`<div class="surface ${isLit ? "on" : ""}" lang=${languageOf(hass)}>
       <div class="top">
         <span class="icon" style="--color:${room.color}">
           <ha-icon .icon=${room.icon}></ha-icon>
         </span>
-        ${isAir ? nothing : html`<span class="temperature">${temperature}</span>`}
+        <span class="temperature">${temperature}</span>
       </div>
       <button class="open cover" @click=${() => navigate(this, roomPath(room.id))}>
         <span class="name">${room.name}</span>
-        <span class="label">${text}</span>
+        <span class="label">${roomText(hass, room)}</span>
       </button>
       <div class="icons">${devices.map((id) => this.icon(hass, id))}</div>
     </div>`;

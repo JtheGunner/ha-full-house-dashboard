@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { DISC, GLOW, SKY } from "./scenes";
 import {
   applyLook,
   installTokens,
@@ -20,10 +21,16 @@ const design = readFileSync("DESIGN.md", "utf8");
 
 describe("tokens", () => {
   it("gives every light value a dark one, in the same names for every style", () => {
+    // The other styles take these two from the time of day, see scenes.ts.
+    const perTime = ["background", "header"];
+    const names = Object.keys(STYLES.focus.light).sort();
     for (const name of STYLE_NAMES) {
-      expect(Object.keys(STYLES[name].dark)).toEqual(Object.keys(STYLES[name].light));
-      expect(Object.keys(STYLES[name].light)).toEqual(Object.keys(STYLES.focus.light));
-      expect(Object.keys(STYLES[name].shared)).toEqual(Object.keys(STYLES.focus.shared));
+      const { shared, light, dark } = STYLES[name];
+      expect(Object.keys(dark).sort()).toEqual(Object.keys(light).sort());
+      expect(Object.keys(light).sort()).toEqual(
+        name === "focus" ? names : names.filter((key) => !perTime.includes(key)),
+      );
+      expect(Object.keys(shared).sort()).toEqual(Object.keys(STYLES.focus.shared).sort());
     }
   });
 
@@ -44,10 +51,20 @@ describe("tokens", () => {
 
   it("follows Home Assistant's dark mode and the style of the dashboard", () => {
     const { dataset } = document.documentElement;
-    applyLook({ themes: { darkMode: true } }, { style: "air" });
-    expect([dataset.fhMode, dataset.fhStyle]).toEqual(["dark", "air"]);
-    applyLook({}, {});
+    applyLook({ themes: { darkMode: true }, states: {} }, { style: "sky" });
+    expect([dataset.fhMode, dataset.fhStyle]).toEqual(["dark", "sky"]);
+    applyLook({ states: {} }, {});
     expect([dataset.fhMode, dataset.fhStyle]).toEqual(["light", styleOf({})]);
+  });
+
+  it("follows the time of day", () => {
+    const sun = { entity_id: "sun.sun", state: "below_horizon", attributes: { elevation: -20 } };
+    applyLook({ states: { "sun.sun": sun } }, { style: "sky" });
+    expect(document.documentElement.dataset.fhTime).toBe("night");
+  });
+
+  it("shows lamplight for the former style air", () => {
+    expect(styleOf({ style: "air" })).toBe("lamplight");
   });
 });
 
@@ -64,6 +81,13 @@ describe("DESIGN.md", () => {
     const start = design.indexOf(`### Values of \`${name}\``);
     const section = design.slice(start, design.indexOf("\n### ", start + 1));
     expect(rows.filter((line) => !section.replace(/ {2,}/g, " ").includes(line))).toEqual([]);
+  });
+
+  it("lists the colours of the times of day as the code has them", () => {
+    const pictures = [GLOW, DISC].flatMap((all) => Object.values(all).flatMap(Object.values));
+    const skies = Object.values(SKY).flatMap((times) => Object.values(times));
+    for (const colors of [...pictures, ...skies.map(({ tones, hills }) => [...tones, hills])])
+      expect(design).toContain((colors as string[]).map((color) => `\`${color}\``).join(" "));
   });
 
   it("lists the colours of the kinds of devices as the code has them", () => {

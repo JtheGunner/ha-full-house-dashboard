@@ -78,11 +78,11 @@ describe("fh-settings-editor", () => {
     const element = await editor();
     expect(find<Form>(element, "[data-group=general] ha-form").data.style).toBe("focus");
     await fill(element, "[data-group=general]", { title: "Our home" });
-    await fill(element, "[data-group=general]", { style: "air" });
+    await fill(element, "[data-group=general]", { style: "sky" });
     await fill(element, "[data-group=general]", { style: "focus", title: "" });
     expect(saved).toEqual([
       { type, title: "Our home" },
-      { type, title: "Our home", style: "air" },
+      { type, title: "Our home", style: "sky" },
       { type },
     ]);
   });
@@ -100,7 +100,7 @@ describe("fh-settings-editor", () => {
       rooms: { bath: { name: 5 as never } },
       views: [{ title: "A", cards: [] }],
     });
-    await fill(element, "[data-group=general]", { style: "air" });
+    await fill(element, "[data-group=general]", { style: "sky" });
     await press(element, labelled("Edit: 5"));
     await fill(element, "[data-list=rooms]", { icon: "mdi:shower" });
     await press(element, labelled("Edit: A"));
@@ -108,7 +108,7 @@ describe("fh-settings-editor", () => {
     expect(saved.at(-1)).toEqual({
       type,
       title: 2026,
-      style: "air",
+      style: "sky",
       rooms: { bath: { name: 5, icon: "mdi:shower" } },
       views: [{ title: "B", cards: [] }],
     });

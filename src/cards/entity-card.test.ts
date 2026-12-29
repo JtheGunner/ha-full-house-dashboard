@@ -85,11 +85,11 @@ describe("fh-entity-card", () => {
     const on = await card(hass(), "light.lamp");
     expect(find(on, ".surface").classList.contains("on")).toBe(true);
     expect(on.getAttribute("look")).toBe("focus");
-    const dashboard = { type: "", style: "air" as const };
+    const dashboard = { type: "", style: "sky" as const };
     const off = await card(withState(hass(), "light.lamp", "off"), "light.lamp", { dashboard });
     expect(find(off, ".surface").classList.contains("on")).toBe(false);
-    expect(off.getAttribute("look")).toBe("air");
-    expect(document.documentElement.dataset.fhStyle).toBe("air");
+    expect(off.getAttribute("look")).toBe("sky");
+    expect(document.documentElement.dataset.fhStyle).toBe("sky");
   });
 
   it("draws the ring for keyboard focus inside the card, where it can be seen", () => {

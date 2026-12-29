@@ -6,41 +6,74 @@ How the Full House Dashboard looks and moves. Read this before you change or add
 
 ## Principles
 
-1. **Colour means "on".** What is running stands out; everything else is neutral. Never use the accent as decoration.
+1. **Colour means something.** It shows what is running or which room it is, and what gives light. A device card stays neutral; only its icon, slider and switch are coloured. Never use a colour as mere decoration. In `focus` there is one colour, and it means "on".
 2. **Few things, clearly.** Remove before you add. One card shows one thing: what it is, how it is, and its most frequent control.
-3. **The number is the picture.** A temperature or a count is large. No illustrations, no banners.
-4. **Readable from a distance.** The dashboard hangs on walls. Text is at least 13 px, secondary text keeps a contrast of 4.5:1.
+3. **The number is the picture.** A temperature or a count is large. No banners and no photos; the only pictures are the quiet ones behind the page.
+4. **Readable from a distance.** The dashboard hangs on walls. Text is at least 13 px and keeps a contrast of 4.5:1, icons, sliders and switches 3:1. Colours that come from outside, from a bulb or the configuration, are made darker or lighter until they do (`src/core/color.ts`).
 5. **Nothing moves away from under a finger.** Cards keep their place and size when something is switched: the control of a device that is off stays, faint and without effect. Only these still work then, in the popup: brightness, colour, speed and preset of a light or fan, which switch it on, and the lists of a thermostat, which it keeps for later. The state on a card is one line; the popup has the full text. The upper edge of the popup is fixed. For the same reason the chip for lights stays with "0 lights on". Only the list "Active now" shows and hides whole cards, because it holds what is running; it therefore comes last.
 6. **It is not Home Assistant's look.** No Roboto, no filled icons, no square cards with hard shadows. Sidebar and history chart stay Home Assistant's.
+7. **Calm colours.** Muted tones, no signal colours except for a warning. When in doubt, take the quieter one.
 
-## The two styles
+## The four styles
 
-Set with `style:` in the configuration. Both share layout, components, words and behaviour.
+Set with `style:` in the configuration. They share layout, components, sizes, font, words and behaviour, and differ in colour, surface and background only.
 
-|                      | `focus` (default)                                                         | `air`                                                                                                                           |
-| -------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Idea                 | What is on is coloured as a whole                                         | Everything floats, only icon and switch are coloured                                                                            |
-| Page                 | Almost white, or almost black                                             | A breath of the accent as a gradient                                                                                            |
-| Cards                | Thin outline, no shadow                                                   | No outline, wide and very soft shadow                                                                                           |
-| Card that is on      | Filled with the accent, white text, glow in the accent                    | Unchanged; icon tile and switch take the accent                                                                                 |
-| Icon that is off     | Grey, without a tile                                                      | In the colour of its kind or room, on a tint of it                                                                              |
-| Devices              | Tiles, two side by side                                                   | Rows on one card, separated by thin lines                                                                                       |
-| Room tile            | Temperature at the top right, device icons in a row at the bottom         | Temperature in the text, device icons in a column on the right: three on a wide tile, two on a phone, one on a very small phone |
-| First room           | Twice as wide: first of `room_order`, else the room with the most devices | Like the others                                                                                                                 |
-| Home view            | Chips                                                                     | One card with three figures, chips for the rest                                                                                 |
-| Font                 | Figtree                                                                   | Outfit                                                                                                                          |
-| Small shapes         | Circles                                                                   | Rounded squares, buttons as pills                                                                                               |
-| Sliders in the popup | Thick bar                                                                 | Thin line                                                                                                                       |
-| Temperature ring     | Thin, with tick marks                                                     | Thick                                                                                                                           |
+|                    | `lamplight`                                                    | `rooms`                                                        | `sky`                                                       | `focus`                            |
+| ------------------ | -------------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------- |
+| Idea               | Rooms glow in the light of their lamps                         | Every room has its own colour                                  | Everything in front of the sky of the hour                  | One colour for what is on          |
+| Page               | A breath of the time of day at the top                         | A large quiet disc that moves with the time of day             | Sky with sun or moon, hills, at night stars                 | Almost white, or almost black      |
+| Room without light | Neutral, the icon in the colour of the room                    | A delicate tint of its colour                                  | Glass                                                       | Neutral                            |
+| Room with light    | Lit from above in the colours of its lamps, dark text          | A richer tint of its colour                                    | White, in dark lighter glass                                | Filled with the accent, white text |
+| Device that is on  | Solid and raised; icon, slider and switch in its light or kind | Solid and raised; icon, slider and switch in the room's colour | Like the room; icon, slider and switch in its light or kind | Filled with the accent, white text |
+| Device that is off | Steps back: see-through, thin outline, no shadow               | Like `lamplight`                                               | Glass                                                       | Thin outline                       |
+| Without a device   | The text colour is the accent                                  | Like `lamplight`                                               | Like `lamplight`                                            | The accent                         |
+
+- The first room is twice as wide: the first of `room_order`, else the room with the most devices.
+- The card follows what a device does, the switch whether it is switched on. The card of a thermostat that is not heating right now steps back, its switch stays coloured.
+- Popups and settings are solid in every style (`src/core/surfaces.ts`).
+- The former style `air` is shown as `lamplight`.
+
+## Time of day
+
+Morning, day, evening and night follow the sun where Home Assistant knows it: night below −6°, day above 6°, in between morning while it rises and evening while it sets. Else they follow the clock, in the hours of the greeting. The background changes at once and lies still while the page scrolls. In `sky` light mode is always a light sky with dark text and dark mode a deep one with light text, also at night.
+
+`lamplight`, two tones from the top, which end in the page:
+
+|         | Light               | Dark                |
+| ------- | ------------------- | ------------------- |
+| Morning | `#ffd9c2` `#fdeee3` | `#4a2f3a` `#251d25` |
+| Day     | `#c3e2f7` `#e6f3fb` | `#173a52` `#14242f` |
+| Evening | `#d9d0f0` `#fbe6da` | `#3c2458` `#2a1c30` |
+| Night   | `#cdd3f1` `#e9ebf8` | `#1a2350` `#131829` |
+
+`rooms`, page and disc:
+
+|         | Light               | Dark                |
+| ------- | ------------------- | ------------------- |
+| Morning | `#fdf5ef` `#fbe0cd` | `#17130f` `#33241c` |
+| Day     | `#f3f8fb` `#fdf1cb` | `#0f1519` `#2a2a1c` |
+| Evening | `#faf2f4` `#f5d3c4` | `#161118` `#3a222c` |
+| Night   | `#eef0f8` `#d6dcf0` | `#0b0e16` `#26304c` |
+
+`sky`, three tones from the top, then the hills:
+
+|         | Light                                   | Dark                                    |
+| ------- | --------------------------------------- | --------------------------------------- |
+| Morning | `#f7b48f` `#f9d3b4` `#e7dfe0` `#b98f8c` | `#2f1c2b` `#553038` `#5b3a3a` `#1c1219` |
+| Day     | `#7fc0ea` `#b5dcf3` `#dcebf1` `#7fae9e` | `#0c2438` `#153c53` `#1d4a5c` `#0b1f28` |
+| Evening | `#cdbbea` `#f2c8cb` `#fbdfc0` `#a97d9c` | `#15122f` `#372044` `#5a3040` `#170d1e` |
+| Night   | `#a5b4e3` `#c3ccee` `#dfe2f3` `#7f8cbf` | `#060a1a` `#0d142e` `#141d3c` `#04070f` |
+
+Values and drawings are in `src/core/scenes.ts`. No `backdrop-filter`: glass is a see-through colour, because blurring is slow on a wall tablet.
 
 ## Colour
 
 - **Accent:** `#12707a` carries white text. `#6cc7d0` is the same hue for text and icons on dark. Both are the constant `ACCENT` in `src/core/tokens.ts`, the only place to change them. White on the accent needs a contrast of at least 4.5:1.
-- **Kinds of devices** as `r, g, b`: `yellow` (`194, 123, 10`) light, `red` (`190, 74, 50`) heating, `blue` (`43, 127, 196`) media and covers, `green` (`61, 138, 85`) vacuum and plants. They show only in `air`, only while the device is off.
-- **Rooms** take these colours in turn, unless the configuration names one: `90, 160, 110`, `224, 142, 69`, `126, 107, 196`, `64, 156, 190`, `201, 104, 120`, `150, 140, 90`, `88, 124, 200`, `170, 110, 170`. They show only on the icon of a room tile in `air`, only while no light is on there.
+- **Kinds of devices** as `r, g, b`: `yellow` (`194, 123, 10`) light, `red` (`190, 74, 50`) heating, `blue` (`43, 127, 196`) media and covers, `green` (`61, 138, 85`) vacuum and plants. They do not show yet.
+- **Rooms** take these colours in turn, unless the configuration names one: `90, 160, 110`, `224, 142, 69`, `126, 107, 196`, `64, 156, 190`, `201, 104, 120`, `150, 140, 90`, `88, 124, 200`, `170, 110, 170`.
 - **Red** is also the warning: low battery, problem, a part that is due, and the question before unlocking or resetting.
 - Components read `var(--fh-…)` only. A colour written directly into a component is a mistake; the exceptions are the colours of the rooms (`ROOM_COLORS` in `src/core/tokens.ts`), the white knob of switch, slider and ring with its shadow, the white that `tint-white` mixes into a colour, the scales for colour temperature and hue, and the six colour swatches of a lamp.
-- On a filled card the tokens themselves change (`.surface.on` in `src/cards/base-card.ts`), so whatever sits on it needs no rule of its own.
+- On a card that is on the tokens themselves change (`.surface.on` in `src/cards/base-card.ts`), so whatever sits on it needs no rule of its own. Tokens ending in `-on` hold what applies there, those ending in `-rest` what applies to a device that is off.
 
 ## Type
 
@@ -68,14 +101,14 @@ Digits are tabular, so that changing values do not jitter. The fonts are part of
 - **Popup:** on a large screen in the middle, with a fixed upper edge; on a phone from the bottom edge, always as high as the screen allows. Icon, name, room and state, switch, close, and nothing else in the header; below that cards on the surface colour `popup`; at the end, quietly, "Customise popup" and the Home Assistant details.
 - **Vacuum:** the four main buttons come first and never move. Below them one line for warnings, which is always there: on a tint of red with the warning, else quietly "All good". A tap shows a long one in full; its height then stays until the next tap. What follows the rooms appears together with them. Rooms are buttons that stay pressed, in the accent, until "Clean selected rooms" starts them. A setting that has no effect right now stays, faint, with a dash.
 - **Upkeep** (`fh-upkeep-controls`): one line per part with its level, neutral, red when it is due. The most urgent comes first; lines and order then stay while the popup is open, with a dash for a part that drops out. A filter of an air purifier has its line, with a dash, also when nothing is known about it at the start. Resetting asks first, like unlocking.
-- **Bar** (`fh-navigation-card`): only when the dashboard has more than one page. It floats at the bottom in the middle, in both styles, with an icon and a word per page. The current page lies on `control` and has the full text colour; not the accent, because a page is not "on". The page keeps space for it at the end.
+- **Bar** (`fh-navigation-card`): only when the dashboard has more than one page. It floats at the bottom in the middle, in every style, with an icon and a word per page. The current page lies on `control` and has the full text colour; not the accent, because a page is not "on". The page keeps space for it at the end.
 - **Settings** (`fh-settings-editor`): inside Home Assistant's own dialog, whose frame and buttons stay as they are. The groups lie on `popup` and fold; what can be sorted or changed is a row on `surface`, as in the popup editor. Fields for text, icons, colours and entities are Home Assistant's, in our colours.
 - **Cards that are not ours**, in a popup or on an own page, get colours, corners, shadow and font through Home Assistant's own variables (`src/core/ha-theme.ts`). Their structure stays as it is.
 - **Targets for a finger** are at least 44 px, small device icons on a room tile at least 36 px. On a phone narrower than 360 px both may shrink further, the temperature buttons to 30 px in width. Where a control looks smaller, such as switch and chip, the area around it takes the finger, too.
 
 ## Motion
 
-Motion answers a person or shows what changed. Nothing moves on its own.
+Motion answers a person or shows what changed. Nothing moves on its own, except that the background changes with the time of day.
 
 | What                            | How                                                                      |
 | ------------------------------- | ------------------------------------------------------------------------ |
@@ -96,7 +129,7 @@ Short and plain, in English and German. "2 lights on", not "Status: 2 active". S
 
 <!-- values -->
 
-### Values of `focus`
+### Values of `lamplight`
 
 | Token                | Value                                         |
 | -------------------- | --------------------------------------------- |
@@ -115,6 +148,170 @@ Short and plain, in English and German. "2 lights on", not "Status: 2 active". S
 | `dial-rest`          | `var(--fh-track)`                             |
 | `size-dial-knob`     | `27px`                                        |
 | `opacity-dial-ticks` | `1`                                           |
+| `accent`             | `var(--fh-text)`                              |
+| `accent-text`        | `var(--fh-text)`                              |
+| `on-accent`          | `var(--fh-surface-solid)`                     |
+| `fill`               | `var(--fh-text)`                              |
+| `switch-on`          | `var(--fh-text)`                              |
+| `switch-knob`        | `var(--fh-surface-solid)`                     |
+| `icon-on`            | `var(--fh-text)`                              |
+| `shadow-accent`      | `none`                                        |
+
+| Token           | Light                                                                                               | Dark                                                                                                         |
+| --------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `surface`       | `#fff`                                                                                              | `#191c20`                                                                                                    |
+| `surface-solid` | `#fff`                                                                                              | `#191c20`                                                                                                    |
+| `popup`         | `#f5f6f8`                                                                                           | `#15181b`                                                                                                    |
+| `control`       | `#f1f3f5`                                                                                           | `#262a30`                                                                                                    |
+| `track`         | `#d9dde2`                                                                                           | `#3a4048`                                                                                                    |
+| `text`          | `#15181c`                                                                                           | `#f2f4f6`                                                                                                    |
+| `text-soft`     | `#626a74`                                                                                           | `#a0a8b2`                                                                                                    |
+| `line`          | `#eaecef`                                                                                           | `#23272c`                                                                                                    |
+| `tint-white`    | `0%`                                                                                                | `45%`                                                                                                        |
+| `shadow`        | `0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent), 0 8px 20px -14px rgba(0, 0, 0, 0.2)` | `0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent), 0 8px 20px -14px rgba(0, 0, 0, 0.2)`          |
+| `shadow-solid`  | `0 0 0 1px #e9ebee`                                                                                 | `0 0 0 1px #272b31`                                                                                          |
+| `shadow-popup`  | `0 20px 60px rgba(10, 20, 30, 0.22)`                                                                | `0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 60px rgba(0, 0, 0, 0.5)`                                         |
+| `backdrop`      | `rgba(12, 18, 24, 0.32)`                                                                            | `rgba(0, 0, 0, 0.55)`                                                                                        |
+| `surface-rest`  | `rgba(255, 255, 255, 0.58)`                                                                         | `rgba(26, 29, 34, 0.7)`                                                                                      |
+| `shadow-rest`   | `0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent)`                                      | `0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent)`                                               |
+| `surface-on`    | `#fff`                                                                                              | `#2a2f37`                                                                                                    |
+| `text-on`       | `#15181c`                                                                                           | `#f2f4f6`                                                                                                    |
+| `text-soft-on`  | `#5b636d`                                                                                           | `#b0b8c2`                                                                                                    |
+| `control-on`    | `#eef1f4`                                                                                           | `rgba(255, 255, 255, 0.1)`                                                                                   |
+| `track-on`      | `#d5dae0`                                                                                           | `rgba(255, 255, 255, 0.2)`                                                                                   |
+| `shadow-on`     | `0 0 0 1px rgba(20, 32, 44, 0.05), 0 14px 30px -16px rgba(20, 32, 44, 0.35)`                        | `inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 30px -18px #000` |
+
+### Values of `rooms`
+
+| Token                | Value                                         |
+| -------------------- | --------------------------------------------- |
+| `font`               | `"Full House Figtree", system-ui, sans-serif` |
+| `weight-title`       | `700`                                         |
+| `gap`                | `14px`                                        |
+| `radius`             | `22px`                                        |
+| `radius-control`     | `14px`                                        |
+| `radius-icon`        | `50%`                                         |
+| `radius-small`       | `50%`                                         |
+| `radius-popup`       | `30px`                                        |
+| `size-bar`           | `46px`                                        |
+| `size-scale`         | `46px`                                        |
+| `radius-bar`         | `14px`                                        |
+| `size-dial`          | `7px`                                         |
+| `dial-rest`          | `var(--fh-track)`                             |
+| `size-dial-knob`     | `27px`                                        |
+| `opacity-dial-ticks` | `1`                                           |
+| `accent`             | `var(--fh-text)`                              |
+| `accent-text`        | `var(--fh-text)`                              |
+| `on-accent`          | `var(--fh-surface-solid)`                     |
+| `fill`               | `var(--fh-text)`                              |
+| `switch-on`          | `var(--fh-text)`                              |
+| `switch-knob`        | `var(--fh-surface-solid)`                     |
+| `icon-on`            | `var(--fh-text)`                              |
+| `shadow-accent`      | `none`                                        |
+
+| Token           | Light                                                                        | Dark                                                                                                         |
+| --------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `surface`       | `#fff`                                                                       | `#191c20`                                                                                                    |
+| `surface-solid` | `#fff`                                                                       | `#191c20`                                                                                                    |
+| `popup`         | `#f5f6f8`                                                                    | `#15181b`                                                                                                    |
+| `control`       | `#f1f3f5`                                                                    | `#262a30`                                                                                                    |
+| `track`         | `#d9dde2`                                                                    | `#3a4048`                                                                                                    |
+| `text`          | `#15181c`                                                                    | `#f2f4f6`                                                                                                    |
+| `text-soft`     | `#626a74`                                                                    | `#a0a8b2`                                                                                                    |
+| `line`          | `#eaecef`                                                                    | `#23272c`                                                                                                    |
+| `tint-white`    | `0%`                                                                         | `45%`                                                                                                        |
+| `shadow`        | `0 0 0 1px #e9ebee`                                                          | `0 0 0 1px #272b31`                                                                                          |
+| `shadow-solid`  | `0 0 0 1px #e9ebee`                                                          | `0 0 0 1px #272b31`                                                                                          |
+| `shadow-popup`  | `0 20px 60px rgba(10, 20, 30, 0.22)`                                         | `0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 60px rgba(0, 0, 0, 0.5)`                                         |
+| `backdrop`      | `rgba(12, 18, 24, 0.32)`                                                     | `rgba(0, 0, 0, 0.55)`                                                                                        |
+| `surface-rest`  | `rgba(255, 255, 255, 0.58)`                                                  | `rgba(26, 29, 34, 0.7)`                                                                                      |
+| `shadow-rest`   | `0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent)`               | `0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent)`                                               |
+| `surface-on`    | `#fff`                                                                       | `#2a2f37`                                                                                                    |
+| `text-on`       | `#15181c`                                                                    | `#f2f4f6`                                                                                                    |
+| `text-soft-on`  | `#5b636d`                                                                    | `#b0b8c2`                                                                                                    |
+| `control-on`    | `#eef1f4`                                                                    | `rgba(255, 255, 255, 0.1)`                                                                                   |
+| `track-on`      | `#d5dae0`                                                                    | `rgba(255, 255, 255, 0.2)`                                                                                   |
+| `shadow-on`     | `0 0 0 1px rgba(20, 32, 44, 0.05), 0 14px 30px -16px rgba(20, 32, 44, 0.35)` | `inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 30px -18px #000` |
+
+### Values of `sky`
+
+| Token                | Value                                         |
+| -------------------- | --------------------------------------------- |
+| `font`               | `"Full House Figtree", system-ui, sans-serif` |
+| `weight-title`       | `700`                                         |
+| `gap`                | `14px`                                        |
+| `radius`             | `22px`                                        |
+| `radius-control`     | `14px`                                        |
+| `radius-icon`        | `50%`                                         |
+| `radius-small`       | `50%`                                         |
+| `radius-popup`       | `30px`                                        |
+| `size-bar`           | `46px`                                        |
+| `size-scale`         | `46px`                                        |
+| `radius-bar`         | `14px`                                        |
+| `size-dial`          | `7px`                                         |
+| `dial-rest`          | `var(--fh-track)`                             |
+| `size-dial-knob`     | `27px`                                        |
+| `opacity-dial-ticks` | `1`                                           |
+| `accent`             | `var(--fh-text)`                              |
+| `accent-text`        | `var(--fh-text)`                              |
+| `on-accent`          | `var(--fh-surface-solid)`                     |
+| `fill`               | `var(--fh-text)`                              |
+| `switch-on`          | `var(--fh-text)`                              |
+| `switch-knob`        | `var(--fh-surface-solid)`                     |
+| `icon-on`            | `var(--fh-text)`                              |
+| `shadow-accent`      | `none`                                        |
+
+| Token           | Light                                                                                | Dark                                                                                                         |
+| --------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `surface`       | `rgba(255, 255, 255, 0.4)`                                                           | `rgba(255, 255, 255, 0.08)`                                                                                  |
+| `surface-solid` | `#fff`                                                                               | `#191c20`                                                                                                    |
+| `popup`         | `#f5f6f8`                                                                            | `#15181b`                                                                                                    |
+| `control`       | `color-mix(in srgb, var(--fh-text) 14%, transparent)`                                | `color-mix(in srgb, var(--fh-text) 14%, transparent)`                                                        |
+| `track`         | `color-mix(in srgb, var(--fh-text) 28%, transparent)`                                | `color-mix(in srgb, var(--fh-text) 28%, transparent)`                                                        |
+| `text`          | `#15181c`                                                                            | `#fff`                                                                                                       |
+| `text-soft`     | `color-mix(in srgb, var(--fh-text) 88%, transparent)`                                | `color-mix(in srgb, var(--fh-text) 88%, transparent)`                                                        |
+| `line`          | `color-mix(in srgb, var(--fh-text) 14%, transparent)`                                | `color-mix(in srgb, var(--fh-text) 14%, transparent)`                                                        |
+| `tint-white`    | `0%`                                                                                 | `45%`                                                                                                        |
+| `shadow`        | `inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.09)` | `inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.09)`                         |
+| `shadow-solid`  | `0 0 0 1px #e9ebee`                                                                  | `0 0 0 1px #272b31`                                                                                          |
+| `shadow-popup`  | `0 20px 60px rgba(10, 20, 30, 0.22)`                                                 | `0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 60px rgba(0, 0, 0, 0.5)`                                         |
+| `backdrop`      | `rgba(12, 18, 24, 0.32)`                                                             | `rgba(0, 0, 0, 0.55)`                                                                                        |
+| `surface-rest`  | `var(--fh-surface)`                                                                  | `var(--fh-surface)`                                                                                          |
+| `shadow-rest`   | `var(--fh-shadow)`                                                                   | `var(--fh-shadow)`                                                                                           |
+| `surface-on`    | `rgba(255, 255, 255, 0.95)`                                                          | `rgba(255, 255, 255, 0.21)`                                                                                  |
+| `text-on`       | `#15181c`                                                                            | `#fff`                                                                                                       |
+| `text-soft-on`  | `#5b636d`                                                                            | `rgba(255, 255, 255, 0.88)`                                                                                  |
+| `control-on`    | `#eef1f4`                                                                            | `rgba(255, 255, 255, 0.14)`                                                                                  |
+| `track-on`      | `#d5dae0`                                                                            | `rgba(255, 255, 255, 0.25)`                                                                                  |
+| `shadow-on`     | `0 16px 34px -14px rgba(0, 0, 0, 0.4)`                                               | `inset 0 1px 0 rgba(255, 255, 255, 0.31), inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 16px 34px -18px #000` |
+
+### Values of `focus`
+
+| Token                | Value                                                                         |
+| -------------------- | ----------------------------------------------------------------------------- |
+| `font`               | `"Full House Figtree", system-ui, sans-serif`                                 |
+| `weight-title`       | `700`                                                                         |
+| `gap`                | `14px`                                                                        |
+| `radius`             | `22px`                                                                        |
+| `radius-control`     | `14px`                                                                        |
+| `radius-icon`        | `50%`                                                                         |
+| `radius-small`       | `50%`                                                                         |
+| `radius-popup`       | `30px`                                                                        |
+| `size-bar`           | `46px`                                                                        |
+| `size-scale`         | `46px`                                                                        |
+| `radius-bar`         | `14px`                                                                        |
+| `size-dial`          | `7px`                                                                         |
+| `dial-rest`          | `var(--fh-track)`                                                             |
+| `size-dial-knob`     | `27px`                                                                        |
+| `opacity-dial-ticks` | `1`                                                                           |
+| `accent`             | `var(--fh-accent-base)`                                                       |
+| `on-accent`          | `#fff`                                                                        |
+| `fill`               | `var(--fh-accent-base)`                                                       |
+| `switch-on`          | `var(--fh-accent-base)`                                                       |
+| `switch-knob`        | `#fff`                                                                        |
+| `icon-on`            | `var(--fh-accent-base)`                                                       |
+| `shadow-accent`      | `0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)` |
+| `accent-text`        | `var(--fh-accent-base)`                                                       |
 
 | Token           | Light                                                                         | Dark                                                                          |
 | --------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -128,58 +325,22 @@ Short and plain, in English and German. "2 lights on", not "Status: 2 active". S
 | `text`          | `#15181c`                                                                     | `#f2f4f6`                                                                     |
 | `text-soft`     | `#626a74`                                                                     | `#a0a8b2`                                                                     |
 | `line`          | `#eaecef`                                                                     | `#23272c`                                                                     |
-| `accent-text`   | `var(--fh-accent-base)`                                                       | `var(--fh-accent-bright)`                                                     |
-| `icon-on`       | `var(--fh-accent-base)`                                                       | `var(--fh-accent-base)`                                                       |
-| `tint`          | `15%`                                                                         | `24%`                                                                         |
 | `tint-white`    | `0%`                                                                          | `45%`                                                                         |
 | `shadow`        | `0 0 0 1px #e9ebee`                                                           | `0 0 0 1px #272b31`                                                           |
-| `shadow-accent` | `0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)` | `0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)` |
+| `shadow-solid`  | `0 0 0 1px #e9ebee`                                                           | `0 0 0 1px #272b31`                                                           |
 | `shadow-popup`  | `0 20px 60px rgba(10, 20, 30, 0.22)`                                          | `0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 60px rgba(0, 0, 0, 0.5)`          |
 | `backdrop`      | `rgba(12, 18, 24, 0.32)`                                                      | `rgba(0, 0, 0, 0.55)`                                                         |
-
-### Values of `air`
-
-| Token                | Value                                        |
-| -------------------- | -------------------------------------------- |
-| `font`               | `"Full House Outfit", system-ui, sans-serif` |
-| `weight-title`       | `600`                                        |
-| `gap`                | `16px`                                       |
-| `radius`             | `28px`                                       |
-| `radius-control`     | `99px`                                       |
-| `radius-icon`        | `16px`                                       |
-| `radius-small`       | `12px`                                       |
-| `radius-popup`       | `38px`                                       |
-| `size-bar`           | `6px`                                        |
-| `size-scale`         | `14px`                                       |
-| `radius-bar`         | `7px`                                        |
-| `size-dial`          | `26px`                                       |
-| `dial-rest`          | `var(--fh-control)`                          |
-| `size-dial-knob`     | `26px`                                       |
-| `opacity-dial-ticks` | `0`                                          |
-
-| Token           | Light                                                                                                                                                | Dark                                                                                                                                                   |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `background`    | `linear-gradient(160deg, color-mix(in srgb, var(--fh-accent-base) 9%, #f6f8f9), #f7f8fa 45%, color-mix(in srgb, var(--fh-accent-base) 5%, #f3f5f7))` | `linear-gradient(160deg, color-mix(in srgb, var(--fh-accent-base) 26%, #0f1316), #101316 50%, color-mix(in srgb, var(--fh-accent-base) 12%, #101316))` |
-| `header`        | `color-mix(in srgb, var(--fh-accent-base) 7%, #f6f8f9)`                                                                                              | `color-mix(in srgb, var(--fh-accent-base) 21%, #0f1316)`                                                                                               |
-| `surface`       | `linear-gradient(180deg, #fff, rgba(255, 255, 255, 0.82))`                                                                                           | `linear-gradient(180deg, rgba(255, 255, 255, 0.095), rgba(255, 255, 255, 0.06))`                                                                       |
-| `surface-solid` | `#fff`                                                                                                                                               | `#21272a`                                                                                                                                              |
-| `popup`         | `#f5f8f9`                                                                                                                                            | `#161b1e`                                                                                                                                              |
-| `control`       | `#eef1f3`                                                                                                                                            | `rgba(255, 255, 255, 0.1)`                                                                                                                             |
-| `track`         | `#d8dee2`                                                                                                                                            | `rgba(255, 255, 255, 0.2)`                                                                                                                             |
-| `text`          | `#14191c`                                                                                                                                            | `#f1f5f6`                                                                                                                                              |
-| `text-soft`     | `#5d676e`                                                                                                                                            | `#a5b0b6`                                                                                                                                              |
-| `line`          | `rgba(20, 40, 50, 0.08)`                                                                                                                             | `rgba(255, 255, 255, 0.09)`                                                                                                                            |
-| `accent-text`   | `var(--fh-accent-base)`                                                                                                                              | `var(--fh-accent-bright)`                                                                                                                              |
-| `icon-on`       | `linear-gradient(150deg, color-mix(in srgb, var(--fh-accent-base) 82%, #fff), var(--fh-accent-base))`                                                | `linear-gradient(150deg, color-mix(in srgb, var(--fh-accent-base) 82%, #fff), var(--fh-accent-base))`                                                  |
-| `tint`          | `15%`                                                                                                                                                | `24%`                                                                                                                                                  |
-| `tint-white`    | `0%`                                                                                                                                                 | `45%`                                                                                                                                                  |
-| `shadow`        | `0 1px 2px rgba(30, 60, 70, 0.04), 0 6px 14px -4px rgba(30, 60, 70, 0.06), 0 22px 44px -16px rgba(30, 60, 70, 0.16)`                                 | `inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 20px 40px -20px rgba(0, 0, 0, 0.5)`                                                                        |
-| `shadow-accent` | `0 8px 20px -6px color-mix(in srgb, var(--fh-accent-base) 55%, transparent)`                                                                         | `0 8px 20px -6px color-mix(in srgb, var(--fh-accent-base) 55%, transparent)`                                                                           |
-| `shadow-popup`  | `0 20px 60px rgba(10, 20, 30, 0.22)`                                                                                                                 | `0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 60px rgba(0, 0, 0, 0.5)`                                                                                   |
-| `backdrop`      | `rgba(12, 18, 24, 0.32)`                                                                                                                             | `rgba(0, 0, 0, 0.55)`                                                                                                                                  |
+| `surface-rest`  | `var(--fh-surface)`                                                           | `var(--fh-surface)`                                                           |
+| `shadow-rest`   | `var(--fh-shadow)`                                                            | `var(--fh-shadow)`                                                            |
+| `surface-on`    | `var(--fh-accent-base)`                                                       | `var(--fh-accent-base)`                                                       |
+| `text-on`       | `#fff`                                                                        | `#fff`                                                                        |
+| `text-soft-on`  | `rgba(255, 255, 255, 0.86)`                                                   | `rgba(255, 255, 255, 0.86)`                                                   |
+| `control-on`    | `rgba(255, 255, 255, 0.18)`                                                   | `rgba(255, 255, 255, 0.18)`                                                   |
+| `track-on`      | `rgba(255, 255, 255, 0.34)`                                                   | `rgba(255, 255, 255, 0.34)`                                                   |
+| `shadow-on`     | `0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)` | `0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)` |
 
 <!-- /values -->
 
 ### Checking a change
 
-Look at both styles, light and dark, on a phone (375 px) and a desktop, with the invented home from `docs/project-brief.md`.
+Look at every style, light and dark, at different times of day, on a phone (375 px) and a desktop, with the invented home from `docs/project-brief.md`.

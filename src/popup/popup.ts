@@ -9,6 +9,7 @@ import { deviceEntities, roomOf } from "../core/home-model";
 import { t } from "../core/i18n";
 import { friendlyName, nameInRoom, nameOnDevice } from "../core/names";
 import { inUpkeep, readingsOf } from "../core/preset";
+import { SOLID_SURFACES } from "../core/surfaces";
 import { domainOf, isActive, isUnavailable, lookOf, stateText } from "../core/state";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { currentUrlPath } from "../core/dashboard-store";
@@ -35,6 +36,7 @@ export class FullHousePopup extends LitElement {
       padding: 0;
       border: 0;
       border-radius: var(--fh-radius-popup);
+      ${SOLID_SURFACES}
       color: var(--fh-text);
       background: var(--fh-popup);
       box-shadow: var(--fh-shadow-popup);

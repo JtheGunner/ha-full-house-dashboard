@@ -3,7 +3,6 @@ import { validateConfig, viewPath, type FullHouseConfig, type ViewConfig } from 
 import { buildHome, type Room } from "../core/home-model";
 import { t, type LocaleKey } from "../core/i18n";
 import { HOME_PATH, roomPath } from "../core/navigate";
-import { styleOf } from "../core/tokens";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 
 interface GeneratedSection {
@@ -45,11 +44,10 @@ const size = (room: Room): number =>
   [room.lights, room.climates, room.covers, room.media, room.devices].flat().length;
 
 /**
- * The style `focus` begins with a wide tile: the first room of `room_order`, else the one with the
+ * The rooms begin with a wide tile: the first room of `room_order`, else the one with the
  * most devices. It keeps its place, so that nothing jumps when a light is switched.
  */
 function withMainRoom(config: FullHouseConfig, rooms: Room[]): { room: Room; wide: boolean }[] {
-  if (styleOf(config) !== "focus") return rooms.map((room) => ({ room, wide: false }));
   const main = config.room_order?.length
     ? rooms[0]
     : rooms.reduce((best, room) => (size(room) > size(best) ? room : best), rooms[0]!);

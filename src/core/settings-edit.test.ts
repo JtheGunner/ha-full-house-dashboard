@@ -27,7 +27,7 @@ const home = () =>
 
 describe("settings", () => {
   it("removes a setting that is emptied and leaves the rest alone", () => {
-    const config: FullHouseConfig = { type, title: "Home", style: "air", weather: "weather.a" };
+    const config: FullHouseConfig = { type, title: "Home", style: "sky", weather: "weather.a" };
     expect(changeSettings(config, { title: "", style: undefined })).toEqual({
       type,
       weather: "weather.a",

@@ -74,3 +74,14 @@ describe("entity lists", () => {
     for (const config of lists([item])) expect(check(config)).toThrow(/entit/);
   });
 });
+
+describe("the style", () => {
+  it("knows the four styles and the name of the former one", () => {
+    const type = "custom:full-house";
+    for (const style of ["lamplight", "rooms", "sky", "focus", "air"] as const)
+      expect(() => validateConfig({ type, style })).not.toThrow();
+    expect(() => validateConfig({ type, style: "loud" as never })).toThrow(
+      /lamplight, rooms, sky or focus/,
+    );
+  });
+});

@@ -30,11 +30,22 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
   static override styles = [
     cardStyles,
     css`
+      :host,
+      .surface {
+        height: 100%;
+      }
       .surface {
         display: grid;
+        grid-template:
+          "icon switch" minmax(28px, auto)
+          "text text" 1fr "control control" auto / auto 1fr;
         align-items: center;
         gap: 12px;
         padding: 16px;
+      }
+      .surface:not(.on) {
+        background: var(--fh-surface-rest);
+        box-shadow: var(--fh-shadow-rest);
       }
       fh-switch {
         grid-area: switch;
@@ -47,6 +58,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
       }
       .text {
         grid-area: text;
+        align-self: end;
         min-width: 0;
       }
       .control {
@@ -88,30 +100,6 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
       }
       .control button.step:active {
         scale: 0.94;
-      }
-      :host([look="focus"]),
-      :host([look="focus"]) .surface {
-        height: 100%;
-      }
-      :host([look="focus"]) .surface {
-        grid-template:
-          "icon switch" minmax(28px, auto)
-          "text text" 1fr "control control" auto / auto 1fr;
-      }
-      :host([look="focus"]) .text {
-        align-self: end;
-      }
-      :host([look="air"]) .surface {
-        grid-template: "icon text switch" auto "control control control" auto / auto 1fr auto;
-        row-gap: 8px;
-      }
-      :host([look="air"][in-list]) .surface {
-        padding: 13px 0;
-        background: none;
-        box-shadow: none;
-      }
-      :host([look="air"][in-list]) .cover::before {
-        inset: 4px -8px;
       }
     `,
   ];

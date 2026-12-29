@@ -94,23 +94,27 @@ export const cardStyles = css`
     border-radius: var(--fh-radius);
     box-shadow: var(--fh-shadow);
   }
-  /* The style "focus": what is on is coloured as a whole, so everything on it turns white. */
-  :host([look="focus"]) .surface {
+  .surface {
     transition:
       background 0.25s,
       box-shadow 0.25s;
   }
+  /* What sits on a card that is on reads the same names and needs no rule of its own. */
+  .surface.on {
+    --fh-text: var(--fh-text-on);
+    --fh-text-soft: var(--fh-text-soft-on);
+    --fh-control: var(--fh-control-on);
+    --fh-track: var(--fh-track-on);
+    color: var(--fh-text);
+    background: var(--fh-surface-on);
+    box-shadow: var(--fh-shadow-on);
+  }
+  /* The style "focus": the whole card has the accent, so controls on it turn white. */
   :host([look="focus"]) .surface.on {
-    --fh-text: var(--fh-on-accent);
-    --fh-text-soft: rgba(255, 255, 255, 0.86);
     --fh-accent-text: var(--fh-on-accent);
-    --fh-control: rgba(255, 255, 255, 0.18);
-    --fh-track: rgba(255, 255, 255, 0.34);
     --fh-fill: var(--fh-on-accent);
     --fh-switch-on: var(--fh-on-accent);
     --fh-switch-knob: var(--fh-accent);
-    background: var(--fh-accent);
-    box-shadow: var(--fh-shadow-accent);
   }
   button {
     font: inherit;
@@ -141,9 +145,6 @@ export const cardStyles = css`
     outline: 2px solid var(--fh-accent-text);
     outline-offset: -5px;
   }
-  :host([look="air"][in-list]) .cover:focus-visible::before {
-    outline-offset: 4px;
-  }
   .icon {
     flex: none;
     display: grid;
@@ -154,20 +155,6 @@ export const cardStyles = css`
   }
   .surface.on .icon {
     color: var(--fh-text);
-  }
-  /* The style "air": only the icon is coloured, in the colour of its kind while it is off. */
-  :host([look="air"]) .icon {
-    width: 46px;
-    height: 46px;
-    border-radius: var(--fh-radius-icon);
-    --mdc-icon-size: 24px;
-    color: color-mix(in srgb, rgb(var(--color)), #fff var(--fh-tint-white));
-    background: color-mix(in srgb, rgb(var(--color)) var(--fh-tint), transparent);
-  }
-  :host([look="air"]) .surface.on .icon {
-    color: var(--fh-on-accent);
-    background: var(--fh-icon-on);
-    box-shadow: var(--fh-shadow-accent);
   }
   .name {
     display: block;
@@ -272,6 +259,9 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   /** Runs for every new `hass`, also when the card itself has nothing to draw. */
   override requestUpdate(name?: PropertyKey, old?: unknown): void {
     super.requestUpdate(name, old);
-    if (name === "hass" && this.hass) updatePopup(this.hass);
+    if (name !== "hass" || !this.hass) return;
+    updatePopup(this.hass);
+    // The sun moves the background, although no card shows it.
+    if (this.isConnected && this.config) applyLook(this.hass, this.dashboard);
   }
 }

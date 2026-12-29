@@ -1,9 +1,11 @@
 import type { FullHouseConfig } from "./config";
 import { FONT_CSS } from "./fonts";
+import { sceneCss } from "./scenes";
+import { timeOfDay } from "./time-of-day";
 import type { HomeAssistant } from "./types";
 
 /**
- * The accent colour of both styles, the only place to change it. `base` carries white text;
+ * The accent colour of the style `focus`, the only place to change it. `base` carries white text;
  * `bright` is the same hue for text and icons on a dark background.
  */
 const ACCENT = { base: "#12707a", bright: "#6cc7d0" };
@@ -16,7 +18,7 @@ interface Style {
   dark: Tokens;
 }
 
-/** The colours of the kinds of devices, as "r, g, b". Only `air` shows them, on what is off. */
+/** The colours of the kinds of devices, as "r, g, b". */
 export const KINDS: Tokens = {
   yellow: "194, 123, 10",
   green: "61, 138, 85",
@@ -24,7 +26,7 @@ export const KINDS: Tokens = {
   red: "190, 74, 50",
 };
 
-/** The colours of the rooms in turn, as "r, g, b", unless the configuration names one. Only `air` shows them. */
+/** The colours of the rooms in turn, as "r, g, b", unless the configuration names one. */
 export const ROOM_COLORS = [
   "90, 160, 110",
   "224, 142, 69",
@@ -36,144 +38,175 @@ export const ROOM_COLORS = [
   "170, 110, 170",
 ];
 
-const ALIKE: Tokens = {
-  accent: "var(--fh-accent-base)",
-  "on-accent": "#fff",
-  fill: "var(--fh-accent-base)",
-  "switch-on": "var(--fh-accent-base)",
-  "switch-knob": "#fff",
-  ...KINDS,
+const ALIKE: Tokens = { ...KINDS };
+
+/** Sizes and shapes, the same in every style. */
+const SHAPES: Tokens = {
+  font: '"Full House Figtree", system-ui, sans-serif',
+  "weight-title": "700",
+  gap: "14px",
+  radius: "22px",
+  "radius-control": "14px",
+  "radius-icon": "50%",
+  "radius-small": "50%",
+  "radius-popup": "30px",
+  "size-bar": "46px",
+  "size-scale": "46px",
+  "radius-bar": "14px",
+  "size-dial": "7px",
+  "dial-rest": "var(--fh-track)",
+  "size-dial-knob": "27px",
+  "opacity-dial-ticks": "1",
 };
+
+/** Without a device there is no colour: the text colour then serves as the accent. */
+const NEUTRAL_ACCENT: Tokens = {
+  accent: "var(--fh-text)",
+  "accent-text": "var(--fh-text)",
+  "on-accent": "var(--fh-surface-solid)",
+  fill: "var(--fh-text)",
+  "switch-on": "var(--fh-text)",
+  "switch-knob": "var(--fh-surface-solid)",
+  "icon-on": "var(--fh-text)",
+  "shadow-accent": "none",
+};
+
+/** What all styles have in common in light and in dark. */
+const LIGHT: Tokens = {
+  surface: "#fff",
+  "surface-solid": "#fff",
+  popup: "#f5f6f8",
+  control: "#f1f3f5",
+  track: "#d9dde2",
+  text: "#15181c",
+  "text-soft": "#626a74",
+  line: "#eaecef",
+  "tint-white": "0%",
+  shadow: "0 0 0 1px #e9ebee",
+  "shadow-solid": "0 0 0 1px #e9ebee",
+  "shadow-popup": "0 20px 60px rgba(10, 20, 30, 0.22)",
+  backdrop: "rgba(12, 18, 24, 0.32)",
+};
+const DARK: Tokens = {
+  surface: "#191c20",
+  "surface-solid": "#191c20",
+  popup: "#15181b",
+  control: "#262a30",
+  track: "#3a4048",
+  text: "#f2f4f6",
+  "text-soft": "#a0a8b2",
+  line: "#23272c",
+  "tint-white": "45%",
+  shadow: "0 0 0 1px #272b31",
+  "shadow-solid": "0 0 0 1px #272b31",
+  "shadow-popup": "0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 60px rgba(0, 0, 0, 0.5)",
+  backdrop: "rgba(0, 0, 0, 0.55)",
+};
+
+/** A card in `lamplight` and `rooms`: at rest it steps back, on it is solid and raised. */
+const RAISED_LIGHT: Tokens = {
+  "surface-rest": "rgba(255, 255, 255, 0.58)",
+  "shadow-rest": "0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent)",
+  "surface-on": "#fff",
+  "text-on": "#15181c",
+  "text-soft-on": "#5b636d",
+  "control-on": "#eef1f4",
+  "track-on": "#d5dae0",
+  "shadow-on": "0 0 0 1px rgba(20, 32, 44, 0.05), 0 14px 30px -16px rgba(20, 32, 44, 0.35)",
+};
+const RAISED_DARK: Tokens = {
+  "surface-rest": "rgba(26, 29, 34, 0.7)",
+  "shadow-rest": "0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent)",
+  "surface-on": "#2a2f37",
+  "text-on": "#f2f4f6",
+  "text-soft-on": "#b0b8c2",
+  "control-on": "rgba(255, 255, 255, 0.1)",
+  "track-on": "rgba(255, 255, 255, 0.2)",
+  "shadow-on":
+    "inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 30px -18px #000",
+};
+
+/** In `focus` a card that is on is filled with the accent, and what sits on it turns white. */
+const FILLED: Tokens = {
+  "surface-rest": "var(--fh-surface)",
+  "shadow-rest": "var(--fh-shadow)",
+  "surface-on": "var(--fh-accent-base)",
+  "text-on": "#fff",
+  "text-soft-on": "rgba(255, 255, 255, 0.86)",
+  "control-on": "rgba(255, 255, 255, 0.18)",
+  "track-on": "rgba(255, 255, 255, 0.34)",
+  "shadow-on": "0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)",
+};
+
+const GLASS: Tokens = {
+  control: "color-mix(in srgb, var(--fh-text) 14%, transparent)",
+  track: "color-mix(in srgb, var(--fh-text) 28%, transparent)",
+  "text-soft": "color-mix(in srgb, var(--fh-text) 88%, transparent)",
+  line: "color-mix(in srgb, var(--fh-text) 14%, transparent)",
+  shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.09)",
+  "surface-rest": "var(--fh-surface)",
+  "shadow-rest": "var(--fh-shadow)",
+};
+
+const SOFT_SHADOW =
+  "0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent), 0 8px 20px -14px rgba(0, 0, 0, 0.2)";
 
 /**
  * Every colour, radius, size and shadow of the dashboard, described in DESIGN.md. Cards and popups
- * read only `--fh-*`. `focus` colours a whole card when it is on, `air` only icon and switch.
+ * read only `--fh-*`. Names ending in `-on` apply to a card that is on, `-rest` to a device that is
+ * off. The background of the new styles depends on the time of day, see scenes.ts.
  */
 export const STYLES = {
-  focus: {
-    shared: {
-      font: '"Full House Figtree", system-ui, sans-serif',
-      "weight-title": "700",
-      gap: "14px",
-      radius: "22px",
-      "radius-control": "14px",
-      "radius-icon": "50%",
-      "radius-small": "50%",
-      "radius-popup": "30px",
-      "size-bar": "46px",
-      "size-scale": "46px",
-      "radius-bar": "14px",
-      "size-dial": "7px",
-      "dial-rest": "var(--fh-track)",
-      "size-dial-knob": "27px",
-      "opacity-dial-ticks": "1",
-    },
+  lamplight: {
+    shared: { ...SHAPES, ...NEUTRAL_ACCENT },
+    light: { ...LIGHT, ...RAISED_LIGHT, shadow: SOFT_SHADOW },
+    dark: { ...DARK, ...RAISED_DARK, shadow: SOFT_SHADOW },
+  },
+  rooms: {
+    shared: { ...SHAPES, ...NEUTRAL_ACCENT },
+    light: { ...LIGHT, ...RAISED_LIGHT },
+    dark: { ...DARK, ...RAISED_DARK },
+  },
+  sky: {
+    shared: { ...SHAPES, ...NEUTRAL_ACCENT },
     light: {
-      background: "#fbfbfc",
-      header: "#fbfbfc",
-      surface: "#fff",
-      "surface-solid": "#fff",
-      popup: "#f5f6f8",
-      control: "#f1f3f5",
-      track: "#d9dde2",
-      text: "#15181c",
-      "text-soft": "#626a74",
-      line: "#eaecef",
-      "accent-text": "var(--fh-accent-base)",
-      "icon-on": "var(--fh-accent-base)",
-      tint: "15%",
-      "tint-white": "0%",
-      shadow: "0 0 0 1px #e9ebee",
-      "shadow-accent":
-        "0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)",
-      "shadow-popup": "0 20px 60px rgba(10, 20, 30, 0.22)",
-      backdrop: "rgba(12, 18, 24, 0.32)",
+      ...LIGHT,
+      ...RAISED_LIGHT,
+      ...GLASS,
+      surface: "rgba(255, 255, 255, 0.4)",
+      "surface-on": "rgba(255, 255, 255, 0.95)",
+      "shadow-on": "0 16px 34px -14px rgba(0, 0, 0, 0.4)",
     },
     dark: {
-      background: "#101215",
-      header: "#101215",
-      surface: "#191c20",
-      "surface-solid": "#191c20",
-      popup: "#15181b",
-      control: "#262a30",
-      track: "#3a4048",
-      text: "#f2f4f6",
-      "text-soft": "#a0a8b2",
-      line: "#23272c",
-      "accent-text": "var(--fh-accent-bright)",
-      "icon-on": "var(--fh-accent-base)",
-      tint: "24%",
-      "tint-white": "45%",
-      shadow: "0 0 0 1px #272b31",
-      "shadow-accent":
-        "0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)",
-      "shadow-popup": "0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 60px rgba(0, 0, 0, 0.5)",
-      backdrop: "rgba(0, 0, 0, 0.55)",
+      ...DARK,
+      ...RAISED_DARK,
+      ...GLASS,
+      text: "#fff",
+      surface: "rgba(255, 255, 255, 0.08)",
+      "surface-on": "rgba(255, 255, 255, 0.21)",
+      "text-on": "#fff",
+      "text-soft-on": "rgba(255, 255, 255, 0.88)",
+      "control-on": "rgba(255, 255, 255, 0.14)",
+      "track-on": "rgba(255, 255, 255, 0.25)",
+      "shadow-on":
+        "inset 0 1px 0 rgba(255, 255, 255, 0.31), inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 16px 34px -18px #000",
     },
   },
-  air: {
+  focus: {
     shared: {
-      font: '"Full House Outfit", system-ui, sans-serif',
-      "weight-title": "600",
-      gap: "16px",
-      radius: "28px",
-      "radius-control": "99px",
-      "radius-icon": "16px",
-      "radius-small": "12px",
-      "radius-popup": "38px",
-      "size-bar": "6px",
-      "size-scale": "14px",
-      "radius-bar": "7px",
-      "size-dial": "26px",
-      "dial-rest": "var(--fh-control)",
-      "size-dial-knob": "26px",
-      "opacity-dial-ticks": "0",
-    },
-    light: {
-      background:
-        "linear-gradient(160deg, color-mix(in srgb, var(--fh-accent-base) 9%, #f6f8f9), #f7f8fa 45%, color-mix(in srgb, var(--fh-accent-base) 5%, #f3f5f7))",
-      header: "color-mix(in srgb, var(--fh-accent-base) 7%, #f6f8f9)",
-      surface: "linear-gradient(180deg, #fff, rgba(255, 255, 255, 0.82))",
-      "surface-solid": "#fff",
-      popup: "#f5f8f9",
-      control: "#eef1f3",
-      track: "#d8dee2",
-      text: "#14191c",
-      "text-soft": "#5d676e",
-      line: "rgba(20, 40, 50, 0.08)",
+      ...SHAPES,
+      accent: "var(--fh-accent-base)",
+      "on-accent": "#fff",
+      fill: "var(--fh-accent-base)",
+      "switch-on": "var(--fh-accent-base)",
+      "switch-knob": "#fff",
+      "icon-on": "var(--fh-accent-base)",
+      "shadow-accent":
+        "0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)",
       "accent-text": "var(--fh-accent-base)",
-      "icon-on":
-        "linear-gradient(150deg, color-mix(in srgb, var(--fh-accent-base) 82%, #fff), var(--fh-accent-base))",
-      tint: "15%",
-      "tint-white": "0%",
-      shadow:
-        "0 1px 2px rgba(30, 60, 70, 0.04), 0 6px 14px -4px rgba(30, 60, 70, 0.06), 0 22px 44px -16px rgba(30, 60, 70, 0.16)",
-      "shadow-accent": "0 8px 20px -6px color-mix(in srgb, var(--fh-accent-base) 55%, transparent)",
-      "shadow-popup": "0 20px 60px rgba(10, 20, 30, 0.22)",
-      backdrop: "rgba(12, 18, 24, 0.32)",
     },
-    dark: {
-      background:
-        "linear-gradient(160deg, color-mix(in srgb, var(--fh-accent-base) 26%, #0f1316), #101316 50%, color-mix(in srgb, var(--fh-accent-base) 12%, #101316))",
-      header: "color-mix(in srgb, var(--fh-accent-base) 21%, #0f1316)",
-      surface: "linear-gradient(180deg, rgba(255, 255, 255, 0.095), rgba(255, 255, 255, 0.06))",
-      "surface-solid": "#21272a",
-      popup: "#161b1e",
-      control: "rgba(255, 255, 255, 0.1)",
-      track: "rgba(255, 255, 255, 0.2)",
-      text: "#f1f5f6",
-      "text-soft": "#a5b0b6",
-      line: "rgba(255, 255, 255, 0.09)",
-      "accent-text": "var(--fh-accent-bright)",
-      "icon-on":
-        "linear-gradient(150deg, color-mix(in srgb, var(--fh-accent-base) 82%, #fff), var(--fh-accent-base))",
-      tint: "24%",
-      "tint-white": "45%",
-      shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 20px 40px -20px rgba(0, 0, 0, 0.5)",
-      "shadow-accent": "0 8px 20px -6px color-mix(in srgb, var(--fh-accent-base) 55%, transparent)",
-      "shadow-popup": "0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 60px rgba(0, 0, 0, 0.5)",
-      backdrop: "rgba(0, 0, 0, 0.55)",
-    },
+    light: { background: "#fbfbfc", header: "#fbfbfc", ...LIGHT, ...FILLED },
+    dark: { background: "#101215", header: "#101215", ...DARK, ...FILLED },
   },
 } satisfies Record<string, Style>;
 
@@ -181,8 +214,9 @@ export type StyleName = keyof typeof STYLES;
 export const STYLE_NAMES = Object.keys(STYLES) as StyleName[];
 const DEFAULT_STYLE: StyleName = "focus";
 
-export const styleOf = (config: Pick<FullHouseConfig, "style">): StyleName =>
-  config.style ?? DEFAULT_STYLE;
+/** The former style `air` is shown as the one closest to it. */
+export const styleOf = ({ style = DEFAULT_STYLE }: Pick<FullHouseConfig, "style">): StyleName =>
+  style === "air" ? "lamplight" : style;
 
 const ELEMENT_ID = "full-house-tokens";
 
@@ -203,6 +237,7 @@ export function tokensCss(): string {
         `${root}[data-fh-mode="dark"] { ${declarations(dark)} }`,
       ];
     }),
+    sceneCss(),
   ].join("\n");
 }
 
@@ -215,14 +250,22 @@ export function installTokens(): void {
   document.head.append(style);
 }
 
-/** Light or dark follows Home Assistant, the style follows the dashboard that is shown. */
+export const modeOf = (hass: Pick<HomeAssistant, "themes">): "light" | "dark" =>
+  hass.themes?.darkMode ? "dark" : "light";
+
+/**
+ * Light or dark follows Home Assistant, the style the dashboard that is shown, and the background
+ * the time of day.
+ */
 export function applyLook(
-  hass: Pick<HomeAssistant, "themes">,
+  hass: Pick<HomeAssistant, "themes" | "states">,
   config: Pick<FullHouseConfig, "style">,
 ): void {
   const { dataset } = document.documentElement;
-  const mode = hass.themes?.darkMode ? "dark" : "light";
+  const mode = modeOf(hass);
+  const time = timeOfDay(hass.states, new Date());
   const style = styleOf(config);
   if (dataset.fhMode !== mode) dataset.fhMode = mode;
   if (dataset.fhStyle !== style) dataset.fhStyle = style;
+  if (dataset.fhTime !== time) dataset.fhTime = time;
 }

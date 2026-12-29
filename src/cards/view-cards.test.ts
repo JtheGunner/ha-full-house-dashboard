@@ -94,19 +94,34 @@ describe("fh-header-card", () => {
     expect(chips(await header(hass))).toEqual(["6.5°", "1 light on", "1 open", "1 battery low"]);
   });
 
-  it("shows the home in three figures in the style air", async () => {
-    const element = await header(home(), { dashboard: { type: "", style: "air" } });
-    expect(findAll(element, ".figure").map(textOf)).toEqual([
-      "21.4° Indoors",
-      "1Light on",
-      "0Open",
-    ]);
-    expect(
-      findAll<HTMLButtonElement>(element, "button.figure").map((item) => item.disabled),
-    ).toEqual([false, true]);
-    expect(chips(element)).toEqual(["6.5°", "All good"]);
-    find(element, "button.figure").click();
-    expect(await popupTitle()).toBe("Light on");
+  it("changes the background with the clock, although nothing changes in the home", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+    vi.setSystemTime(new Date(2026, 0, 5, 10, 59));
+    await header(home());
+    expect(document.documentElement.dataset.fhTime).toBe("morning");
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(document.documentElement.dataset.fhTime).toBe("day");
+  });
+
+  it("changes the background with the sun, which no card shows", async () => {
+    const element = await header(home());
+    const attributes = { elevation: -20, rising: false };
+    const sun = { entity_id: "sun.sun", state: "below_horizon", attributes };
+    element.hass = { ...home(), states: { ...home().states, "sun.sun": sun } };
+    expect(document.documentElement.dataset.fhTime).toBe("night");
+  });
+
+  it("holds the background in place only while it is shown", async () => {
+    const page = document.body.appendChild(document.createElement("hui-root"));
+    const root = page.attachShadow({ mode: "open" });
+    const background = root.appendChild(document.createElement("hui-view-background"));
+    const element = await header(home());
+    root.append(element);
+    expect(background.style.position).toBe("fixed");
+    // Beside the sidebar and not behind it, else its middle is not the middle of the page.
+    expect(background.style.getPropertyValue("left")).toContain("--ha-sidebar-width");
+    element.remove();
+    expect(background.style.position).toBe("");
   });
 
   it("adapts Home Assistant's bar only while it is shown", async () => {
@@ -247,15 +262,6 @@ describe("fh-room-card", () => {
     icon.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
     expect(await popupTitle()).toBe("Light.lamp");
-  });
-
-  it("shows the temperature with the text in the style air", async () => {
-    const element = await mount<RoomCard>("fh-room-card", {
-      hass: home(),
-      config: { type: "", room: "living", dashboard: { type: "", style: "air" } },
-    });
-    expect(textOf(find(element, "button.open"))).toBe("Living room 21.4° · 1 light on");
-    expect(findAll(element, ".temperature")).toHaveLength(0);
   });
 
   it.each<[string, [string, string, object?][], string]>([

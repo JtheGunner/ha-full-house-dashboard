@@ -27,6 +27,7 @@ import {
   withoutEmptyPopups,
   type RoomEntry,
 } from "../core/settings-edit";
+import { SOLID_SURFACES } from "../core/surfaces";
 import { applyLook, STYLE_NAMES, styleOf } from "../core/tokens";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { editorStyles, listStyles } from "../popup/editor/editor-styles";
@@ -97,6 +98,7 @@ export class SettingsEditor extends LitElement {
         gap: 12px;
         color: var(--fh-text);
         font-family: var(--fh-font);
+        ${SOLID_SURFACES}
         ${unsafeCSS(HA_THEME_CSS)}
       }
       details {
