@@ -120,3 +120,35 @@ export const listStyles = css`
     clip-path: inset(50%);
   }
 `;
+
+/** Buttons to save or leave, at the bottom edge of a popup, with what there is to say about it. */
+export const footerStyles = css`
+  .footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 0 -16px;
+    padding: 12px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+    background: var(--fh-popup);
+    display: grid;
+    gap: 10px;
+  }
+  .footer .row button {
+    flex: 1;
+  }
+  .problem {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  pre {
+    margin: 0;
+    padding: 12px;
+    max-height: 220px;
+    overflow: auto;
+    user-select: all;
+    font-size: 13px;
+    border-radius: var(--fh-radius-control);
+    background: var(--fh-surface);
+  }
+`;

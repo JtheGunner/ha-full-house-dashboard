@@ -20,6 +20,7 @@ import { PopupEditor } from "./popup/editor/popup-editor";
 import { SectionEditor } from "./popup/editor/section-editor";
 import { FullHousePopup } from "./popup/popup";
 import { FullHouseStrategy } from "./strategy/dashboard";
+import { SettingsDialog } from "./strategy/settings-dialog";
 import { SettingsEditor } from "./strategy/settings-editor";
 
 interface CustomStrategy {
@@ -45,6 +46,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-section-editor": SectionEditor,
   "fh-cards-editor": CardsEditor,
   "fh-settings-editor": SettingsEditor,
+  "fh-settings-dialog": SettingsDialog,
   "fh-card-editor": CardEditor,
   "fh-embedded-card": EmbeddedCard,
   "fh-popup": FullHousePopup,

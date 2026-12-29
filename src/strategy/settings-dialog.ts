@@ -1,0 +1,232 @@
+import { css, html, LitElement, nothing, type TemplateResult } from "lit";
+import type { FullHouseConfig } from "../core/config";
+import { SaveError, saveSettings } from "../core/dashboard-store";
+import { t } from "../core/i18n";
+import { mergeSettings } from "../core/settings-edit";
+import type { HomeAssistant } from "../core/types";
+import { toYaml } from "../core/yaml";
+import { BackButton } from "../popup/back-button";
+import { host } from "../popup/controller";
+import { editorStyles, footerStyles } from "../popup/editor/editor-styles";
+import { frameStyles } from "../popup/frame-styles";
+import type { SettingsEditor } from "./settings-editor";
+
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+/**
+ * The settings of a dashboard that Home Assistant has taken control of. Its own dialog for them is
+ * gone then, so this one also saves.
+ */
+export class SettingsDialog extends LitElement {
+  static override properties = {
+    hass: { attribute: false },
+    edited: { state: true },
+    isValid: { state: true },
+    isAsking: { state: true },
+    isSaving: { state: true },
+    message: { state: true },
+    yaml: { state: true },
+  };
+
+  static override styles = [
+    editorStyles,
+    frameStyles,
+    footerStyles,
+    css`
+      .body {
+        padding-bottom: 0;
+      }
+      /* Home Assistant's elements inside must not rise above the footer. */
+      fh-settings-editor {
+        isolation: isolate;
+      }
+    `,
+  ];
+
+  declare hass: HomeAssistant | undefined;
+  declare edited: FullHouseConfig | undefined;
+  /** Whether the editor shows nothing that the dashboard could not. */
+  declare isValid: boolean;
+  /** Someone wants to leave although there are changes. */
+  declare isAsking: boolean;
+  declare isSaving: boolean;
+  declare message: string;
+  declare yaml: string;
+
+  /** The settings before the first change. */
+  opened: FullHouseConfig | undefined;
+  /** Where to save, even if the page behind the dialog changes. */
+  urlPath: string | null = null;
+  private path = "";
+  private readonly backButton = new BackButton(() => this.requestClose());
+
+  constructor() {
+    super();
+    this.isValid = true;
+    this.isAsking = false;
+    this.isSaving = false;
+    this.message = "";
+    this.yaml = "";
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.path = window.location.pathname;
+    window.addEventListener("location-changed", this.onNavigate);
+    void this.backButton.enter();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    window.removeEventListener("location-changed", this.onNavigate);
+    window.removeEventListener("beforeunload", this.onUnload);
+    void this.backButton.leave();
+  }
+
+  private get isChanged(): boolean {
+    return this.edited !== undefined || !this.isValid;
+  }
+
+  /** Lets the browser ask before a reload or a closed tab drops the changes. */
+  private readonly onUnload = (event: Event): void => event.preventDefault();
+
+  private readonly onNavigate = (): void => {
+    if (window.location.pathname !== this.path) this.requestClose();
+  };
+
+  /** Asks first when changes would be lost. */
+  private readonly requestClose = (): void => {
+    if (this.isSaving) this.backButton.mark();
+    else if (this.isChanged) {
+      this.isAsking = true;
+      this.backButton.mark();
+    } else this.remove();
+  };
+
+  /** Escape, and on Android the back gesture, which reaches an open dialog this way. */
+  private onCancel(event: Event): void {
+    if (event.target !== event.currentTarget) return;
+    event.preventDefault();
+    this.requestClose();
+  }
+
+  /** The browser lets us prevent a close by Escape or the back gesture only once in a while. */
+  private onClose(event: Event): void {
+    if (event.target !== event.currentTarget || !this.isConnected) return;
+    (event.currentTarget as HTMLDialogElement).showModal();
+    this.requestClose();
+  }
+
+  protected override firstUpdated(): void {
+    this.renderRoot.querySelector("dialog")?.showModal();
+    this.renderRoot.querySelector("h2")?.focus();
+    const editor = this.renderRoot.querySelector<SettingsEditor>("fh-settings-editor");
+    try {
+      if (this.opened) editor?.setConfig(this.opened);
+    } catch (error) {
+      this.message = messageOf(error);
+    }
+  }
+
+  protected override updated(): void {
+    if (this.isConnected && this.isChanged) window.addEventListener("beforeunload", this.onUnload);
+    else window.removeEventListener("beforeunload", this.onUnload);
+  }
+
+  protected override render(): TemplateResult | typeof nothing {
+    const { hass } = this;
+    if (!hass) return nothing;
+    return html`<dialog aria-labelledby="title" @close=${this.onClose} @cancel=${this.onCancel}>
+      <header>
+        <div class="titles">
+          <h2 id="title" tabindex="-1">${t(hass, "dashboard_settings")}</h2>
+        </div>
+        <button class="tool" aria-label=${t(hass, "close")} @click=${this.requestClose}>
+          <ha-icon icon="mdi:close"></ha-icon>
+        </button>
+      </header>
+      <div class="body">
+        <fh-settings-editor
+          .hass=${hass}
+          .isTakenOver=${true}
+          .inert=${this.isSaving}
+          @config-changed=${this.onChange}
+          @fh-settings-checked=${(event: CustomEvent<{ isValid: boolean }>) => {
+            this.isValid = event.detail.isValid;
+            this.message = "";
+            this.yaml = "";
+          }}
+        ></fh-settings-editor>
+        ${this.footer(hass)}
+      </div>
+    </dialog>`;
+  }
+
+  /** Kept here until it is saved; Home Assistant would take the event for a change of its own. */
+  private onChange(event: CustomEvent<{ config: FullHouseConfig }>): void {
+    event.stopPropagation();
+    const { config } = event.detail;
+    const isSame = JSON.stringify(config) === JSON.stringify(this.opened);
+    this.edited = isSame ? undefined : config;
+  }
+
+  private footer(hass: HomeAssistant): TemplateResult {
+    if (this.isAsking)
+      return html`<div class="footer" role="alert">
+        <p class="problem">${t(hass, "discard_question")}</p>
+        <div class="row">
+          <button class="keep" @click=${() => (this.isAsking = false)}>
+            ${t(hass, "keep_editing")}
+          </button>
+          <button class="discard" @click=${() => this.remove()}>${t(hass, "discard")}</button>
+        </div>
+      </div>`;
+    return html`<div class="footer">
+      ${this.message ? html`<p class="problem" role="alert">${this.message}</p>` : nothing}
+      ${this.yaml ? html`<pre tabindex="0">${this.yaml}</pre>` : nothing}
+      <div class="row">
+        <button class="cancel" @click=${this.requestClose}>${t(hass, "cancel")}</button>
+        <button
+          class="primary"
+          ?disabled=${!this.edited || !this.isValid || this.isSaving}
+          @click=${() => void this.save()}
+        >
+          ${t(hass, "save")}
+        </button>
+      </div>
+    </div>`;
+  }
+
+  private async save(): Promise<void> {
+    const { hass, opened, edited } = this;
+    if (!hass || !opened || !edited || this.isSaving) return;
+    this.isSaving = true;
+    this.message = "";
+    this.yaml = "";
+    try {
+      await saveSettings(hass, this.urlPath, (saved) => mergeSettings(saved, opened, edited));
+      this.remove();
+    } catch (error) {
+      const block = error instanceof SaveError ? error.block : undefined;
+      this.message = block
+        ? t(hass, "yaml_settings")
+        : `${t(hass, "save_failed")}: ${messageOf(error)}`;
+      if (block) this.yaml = toYaml(block);
+    } finally {
+      this.isSaving = false;
+    }
+  }
+}
+
+/** Opens the settings of the dashboard at `urlPath`. */
+export function openSettings(
+  hass: HomeAssistant,
+  urlPath: string | null,
+  config: FullHouseConfig,
+): void {
+  if (host().querySelector("fh-settings-dialog")) return;
+  const dialog = document.createElement("fh-settings-dialog") as SettingsDialog;
+  Object.assign(dialog, { hass, urlPath, opened: config });
+  host().appendChild(dialog);
+}

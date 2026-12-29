@@ -132,6 +132,7 @@ export const en = {
     "This dashboard is kept in a YAML file, which Home Assistant cannot change. Replace the popups in your file with this:",
   yaml_settings:
     "This dashboard is kept in a YAML file, which Home Assistant cannot change. Put this at the top level of your file, in place of an existing block full_house:",
+  dashboard_settings: "Dashboard settings",
   strategy_description: "Builds itself from your rooms and devices.",
   card_room_name: "Full House Room",
   card_room_description: "Shows one room at a glance with its most important devices.",

@@ -215,7 +215,7 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   declare look: StyleName | undefined;
 
   /** The page the card is on; while it is away, the browser may show another dashboard. */
-  private urlPath: string | null | undefined;
+  protected urlPath: string | null | undefined;
   private stopListening: (() => void) | undefined;
   private isAnswerNew = false;
 
@@ -262,7 +262,7 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   }
 
   /** Whether the card is on a dashboard that builds itself; then its configuration is the current one. */
-  private get isAutomatic(): boolean {
+  protected get isAutomatic(): boolean {
     return this.ownDashboard !== undefined && isGenerated(this.ownDashboard);
   }
 

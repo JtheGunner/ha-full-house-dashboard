@@ -646,6 +646,11 @@ export class SettingsEditor extends LitElement {
     return true;
   }
 
+  /** Tells our own dialog, which must not save while a change is held back. */
+  private reportCheck(isValid: boolean): void {
+    this.dispatchEvent(new CustomEvent("fh-settings-checked", { detail: { isValid } }));
+  }
+
   /** Hands a change to Home Assistant, but only one that the dashboard can show. */
   private change(config: FullHouseConfig): void {
     const { hass } = this;
@@ -658,9 +663,11 @@ export class SettingsEditor extends LitElement {
     } catch (error) {
       const details = error instanceof Error ? error.message : String(error);
       this.message = `${t(hass, "not_applied")} ${details.replace(/^Full House Dashboard: /, "")}`;
+      this.reportCheck(false);
       return;
     }
     this.message = "";
+    this.reportCheck(true);
     const known = JSON.stringify(next);
     if (known === this.known) return;
     this.known = known;

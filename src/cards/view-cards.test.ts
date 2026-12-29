@@ -12,6 +12,7 @@ import type { EntityCard } from "./entity-card";
 import { CHIPS, greetingKey, type HeaderCard } from "./header-card";
 import type { HeadingCard } from "./heading-card";
 import { generateDashboard } from "../strategy/dashboard";
+import type { SettingsDialog } from "../strategy/settings-dialog";
 import { roomText, tileEntities, type RoomCard } from "./room-card";
 
 const ENTITIES: FixtureEntity[] = [
@@ -986,5 +987,55 @@ describe("a card with a copy of the configuration", () => {
     await settled(card);
     expect(card.look).toBe("rooms");
     expect(hass.callWS).not.toHaveBeenCalled();
+  });
+});
+
+describe("the way to the settings", () => {
+  const type = "custom:full-house";
+  const COPY = { views: [{ cards: [{ type: "", dashboard: { type, style: "rooms" } }] }] };
+  const BLOCK = { full_house: { type, style: "sky" }, views: [] };
+
+  async function gears(
+    saved: unknown,
+    { isAdmin = true, ...props }: { isAdmin?: boolean; room?: string; preview?: boolean } = {},
+  ): Promise<HTMLElement[]> {
+    const hass: HomeAssistant = {
+      ...home(),
+      user: { is_admin: isAdmin },
+      callWS: (async () => saved) as HomeAssistant["callWS"],
+    };
+    const { room, preview } = props;
+    const card = await mount<HeaderCard>("fh-header-card", {
+      hass,
+      config: { type: "", room },
+      preview,
+    });
+    expect(findAll(card, "button.settings")).toHaveLength(0);
+    await new Promise((resolve) => setTimeout(resolve));
+    await card.updateComplete;
+    return findAll(card, "button.settings");
+  }
+
+  it.each([
+    ["with the block", BLOCK, {}, 1],
+    ["with only a copy on a card", COPY, {}, 1],
+    ["on the page of a room", BLOCK, { room: "living" }, 1],
+    ["not for others than administrators", BLOCK, { isAdmin: false }, 0],
+    ["not while cards are edited or previewed", BLOCK, { preview: true }, 0],
+    ["not where the dashboard builds itself", { strategy: { type } }, {}, 0],
+    ["not on a dashboard of another kind", { views: [] }, {}, 0],
+  ])("is there %s", async (_, saved, options, count) => {
+    expect(await gears(saved, options)).toHaveLength(count);
+  });
+
+  it("opens them", async () => {
+    const [gear] = await gears(BLOCK);
+    expect(gear!.getAttribute("aria-label")).toBe("Dashboard settings");
+    gear!.click();
+    const dialog = document.querySelector<SettingsDialog>("fh-settings-dialog")!;
+    await dialog.updateComplete;
+    expect(textOf(find(dialog, "h2"))).toBe("Dashboard settings");
+    expect(dialog.opened).toEqual({ type, style: "sky" });
+    dialog.remove();
   });
 });

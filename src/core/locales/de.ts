@@ -135,6 +135,7 @@ export const de: Record<LocaleKey, string> = {
     "Dieses Dashboard steht in einer YAML-Datei, die Home Assistant nicht ändern kann. Ersetze die Pop-ups in deiner Datei damit:",
   yaml_settings:
     "Dieses Dashboard steht in einer YAML-Datei, die Home Assistant nicht ändern kann. Setze das auf die oberste Ebene deiner Datei, anstelle eines vorhandenen Blocks full_house:",
+  dashboard_settings: "Dashboard-Einstellungen",
   strategy_description: "Baut sich aus deinen Räumen und Geräten selbst auf.",
   card_room_name: "Full House Raum",
   card_room_description: "Zeigt einen Raum auf einen Blick mit seinen wichtigsten Geräten.",
