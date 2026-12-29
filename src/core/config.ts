@@ -3,7 +3,7 @@ import { HOME_PATH, roomPath } from "./navigate";
 import { STYLE_NAMES, type StyleName } from "./tokens";
 import type { HomeAssistant, LovelaceCardConfig } from "./types";
 
-export const BUILT_IN_SECTIONS = ["controls", "members", "history", "device"] as const;
+export const BUILT_IN_SECTIONS = ["controls", "members", "upkeep", "history", "device"] as const;
 export type BuiltInSection = (typeof BUILT_IN_SECTIONS)[number];
 
 /** An entity of a list; Home Assistant's own cards accept both spellings, too. */
@@ -76,7 +76,7 @@ export interface FullHouseConfig {
 export const viewPath = (view: ViewConfig, index: number): string =>
   view.path ?? `page-${index + 1}`;
 
-const DEFAULT_SECTIONS: BuiltInSection[] = ["controls", "members", "history", "device"];
+const DEFAULT_SECTIONS: readonly BuiltInSection[] = BUILT_IN_SECTIONS;
 
 export interface ResolvedPopup {
   title?: string;

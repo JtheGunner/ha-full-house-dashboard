@@ -64,6 +64,25 @@ Home Assistant calls `generate(config, hass)` and shows the dashboard configurat
 
 A change the dashboard could not show is not handed over; the editor says why and keeps what was typed. The style is not previewed, because the dashboard behind the dialog sets it. Pages without a `path` get the one they have had so far as soon as pages are added, sorted or removed, so that every page keeps its address.
 
+## Presets for integrations
+
+Some devices bring hundreds of entities. A preset says which of them matter and what for. It recognises them by `translation_key`, the integration's own key, which Home Assistant hands to the frontend together with each entity. So it depends neither on names nor on the language. Where nothing is recognised, the popup shows what it can without a preset.
+
+**Robot vacuums** (`src/core/vacuum-preset.ts`), with the keys of Dreame (community integration), Roborock, Ecovacs, Xiaomi and Roomba:
+
+| Part of the popup     | Content                                                                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Controls              | Warnings, single rooms, suction power, cleaning mode, mop, route, actions of the station                                                 |
+| Upkeep                | How long brushes, filter, sensors and other parts last, with their reset button. Section `upkeep`                                        |
+| More from this device | Only current room, progress, area, time and last cleaning, instead of the first twelve entities; only when upkeep and readings are known |
+
+- Single rooms use Home Assistant's own `vacuum.clean_area`, so they work with every integration that supports it. The user assigns the rooms of the vacuum to areas once, in its settings in Home Assistant. Only the registry knows the result (`config/entity_registry/get`, allowed for every user); without it the popup tells administrators what to do.
+- When settings exist per room under the same key, those with ids such as `select.<vacuum>_room_1_cleaning_mode` are never used, and of the others the shortest is that of the whole vacuum. Whoever renames the ids of the rooms may have to `hide` them.
+- Roborock's station is a device of its own. It belongs to the vacuum whose identifier it carries, followed by `_dock`.
+- An entity the user has hidden is not replaced by a similar one.
+- Roborock's Q10 reports how long a part has been used, not what is left. That does not tell when it is due, so it has no upkeep.
+- The keys were read from the source of the integrations. Only the invented home has been tried, not a vacuum of each make.
+
 ## Popup editor
 
 "Customise popup" at the end of every device popup, for administrators only:
@@ -100,7 +119,7 @@ These elements are internal and may change with any release. So `src/popup/edito
 2. **Everyday use:** all common device types with their own popups, a simple popup editor in the UI, tested with a real home.
 3. **Extension:** full visual editor, more integrations (presets as in House of Cards), documentation, release.
 
-The maintainer has released stage 3. Its first part, the visual editor, exists; the presets and the release follow, each on its own. About 80–90 % of a home should be right without configuration; the rest needs simple settings that survive updates.
+The maintainer has released stage 3. The visual editor and the first preset, for robot vacuums, exist; further presets and the release follow, each on its own. About 80–90 % of a home should be right without configuration; the rest needs simple settings that survive updates.
 
 ## What exists
 
@@ -110,6 +129,7 @@ Stage 1 is finished and its layout approved by the maintainer. The device popups
 | ---------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | `src/core/home-model.ts`                       | Selection: turns registries and states into rooms                                              |
 | `src/core/config.ts`                           | Configuration, its validation, and which popup applies to an entity                            |
+| `src/core/vacuum-preset.ts`, `vacuum-rooms.ts` | What matters on a robot vacuum, and the rooms it can clean one by one                          |
 | `src/core/names.ts`, `state.ts`                | Short names within a room; icon, colour and text of a state                                    |
 | `src/core/tokens.ts`, `fonts.ts`               | Design values of both styles for light and dark, fonts; explained in [DESIGN.md](../DESIGN.md) |
 | `src/core/page.ts`                             | Home Assistant's bar and card gaps in the look of the dashboard                                |
@@ -173,7 +193,7 @@ strategy:
 
 A page needs a title and either `cards` or `sections`. Panels and views with a strategy are refused, because the bar has no place in them. A path cannot be a number, because Home Assistant takes it for the position of a page. Cards that are not ours get the colours, corners, shadow and font of the dashboard.
 
-`sections` in a popup replaces the automatic content and can mix the built-in sections `controls`, `members`, `history` and `device` with own ones.
+`sections` in a popup replaces the automatic content and can mix the built-in sections `controls`, `members`, `upkeep`, `history` and `device` with own ones.
 
 ## Local development
 
@@ -239,5 +259,6 @@ Not checked yet:
 
 Missing:
 
-- [ ] Presets for integrations: which ones, and what they show
+- [ ] Presets for further integrations: which ones, and what they show
+- [ ] The preset for vacuums on real devices of each make
 - [ ] README, CHANGELOG, CI and release workflow, licence texts of the fonts and of Lit

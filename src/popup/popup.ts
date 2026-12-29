@@ -6,8 +6,9 @@ import { deviceSwitch } from "../components/switch";
 import { entityIdOf, resolvePopup, type FullHouseConfig, type PopupSection } from "../core/config";
 import { deviceEntities, roomOf } from "../core/home-model";
 import { t } from "../core/i18n";
-import { friendlyName, nameInRoom } from "../core/names";
-import { domainOf, isActive, lookOf, stateText } from "../core/state";
+import { friendlyName, nameInRoom, nameOnDevice } from "../core/names";
+import { inControls, inUpkeep, readingsOf, vacuumPreset } from "../core/vacuum-preset";
+import { domainOf, isActive, isUnavailable, lookOf, stateText } from "../core/state";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { currentUrlPath } from "../core/dashboard-store";
 import { BackButton } from "./back-button";
@@ -179,8 +180,12 @@ export class FullHousePopup extends LitElement {
       grid-template-columns: minmax(0, 1fr);
       gap: 10px;
     }
-    section:has(> [hidden]:only-child) {
+    section:has(> [hidden]:last-child) {
       display: none;
+    }
+    /* Its height is not known yet; what follows would jump from under a finger. */
+    section:has(> [loading]) ~ * {
+      visibility: hidden;
     }
     h3 {
       margin: 0 2px;
@@ -238,6 +243,8 @@ export class FullHousePopup extends LitElement {
   private path = "";
   /** Where to save, even if the page behind the popup changes. */
   private urlPath: string | null = null;
+  /** The readings each vacuum had when it was opened; their rows stay when one drops out. */
+  private readonly readings = new Map<string, string[]>();
   /** Whether the popup closes the dialog itself; any other close is only a request. */
   private isClosing = false;
 
@@ -427,7 +434,7 @@ export class FullHousePopup extends LitElement {
   }
 
   private content(hass: HomeAssistant, entityId: string, sections: PopupSection[]): TemplateResult {
-    return html`${sections.map((section) => this.section(hass, entityId, section))}
+    return html`${sections.map((section) => this.section(hass, entityId, section, sections))}
       <div class="foot">
         ${
           hass.user?.is_admin
@@ -459,6 +466,7 @@ export class FullHousePopup extends LitElement {
     hass: HomeAssistant,
     entityId: string,
     section: PopupSection,
+    all: PopupSection[],
   ): TemplateResult | typeof nothing {
     if (section === "controls") return this.controls(hass, entityId);
     if (section === "members") {
@@ -469,16 +477,25 @@ export class FullHousePopup extends LitElement {
         ? nothing
         : this.block(t(hass, "single_lights"), this.entityCards(members));
     }
+    if (section === "upkeep")
+      return vacuumPreset(hass, entityId, this.dashboard.hide)?.parts.length
+        ? this.block(
+            t(hass, "upkeep"),
+            html`<fh-upkeep-controls
+              .hass=${hass}
+              .entity=${entityId}
+              .dashboard=${this.dashboard}
+            ></fh-upkeep-controls>`,
+          )
+        : nothing;
     if (section === "history")
       return this.block(
         t(hass, "history"),
         this.card({ type: "history-graph", hours_to_show: 24, entities: [entityId] }),
       );
     if (section === "device") {
-      const others = deviceEntities(hass, entityId, this.dashboard.hide).slice(
-        0,
-        MAX_DEVICE_ENTITIES,
-      );
+      const others = this.others(hass, entityId, all);
+      const isKnown = vacuumPreset(hass, entityId, this.dashboard.hide) !== undefined;
       // Home Assistant's own row would unlock with one tap; our card leads to the popup, which asks.
       const locks = others.filter((id) => domainOf(id) === "lock");
       const rows = others.filter((id) => domainOf(id) !== "lock");
@@ -489,7 +506,13 @@ export class FullHousePopup extends LitElement {
             html`${this.entityCards(locks)}
             ${
               rows.length > 0
-                ? this.card({ type: "entities", entities: rows, show_header_toggle: false })
+                ? this.card({
+                    type: "entities",
+                    entities: isKnown
+                      ? rows.map((entity) => ({ entity, name: nameOnDevice(hass, entity) }))
+                      : rows,
+                    show_header_toggle: false,
+                  })
                 : nothing
             }`,
           );
@@ -504,13 +527,34 @@ export class FullHousePopup extends LitElement {
     return this.block(section.title, html`<div class="text">${section.text}</div>`);
   }
 
+  /** What else the device offers: the readings that matter if they are known, else the first ones. */
+  private others(hass: HomeAssistant, entityId: string, sections: PopupSection[]): string[] {
+    const { hide } = this.dashboard;
+    const preset = vacuumPreset(hass, entityId, hide);
+    const hasControls = sections.includes("controls");
+    const hasUpkeep = sections.includes("upkeep");
+    const readings = hasControls && hasUpkeep ? readingsOf(preset) : undefined;
+    if (readings) {
+      const known =
+        this.readings.get(entityId) ?? readings.filter((id) => !isUnavailable(hass.states[id]));
+      this.readings.set(entityId, known);
+      return known;
+    }
+    const shown = preset
+      ? [...(hasControls ? inControls(preset) : []), ...(hasUpkeep ? inUpkeep(preset) : [])]
+      : [];
+    return deviceEntities(hass, entityId, hide)
+      .filter((id) => !shown.includes(id))
+      .slice(0, MAX_DEVICE_ENTITIES);
+  }
+
   private controls(hass: HomeAssistant, entityId: string): TemplateResult | typeof nothing {
     if (domainOf(entityId) === "weather")
       return this.block(
         undefined,
         this.card({ type: "weather-forecast", entity: entityId, forecast_type: "daily" }),
       );
-    const controls = controlsFor(hass, entityId);
+    const controls = controlsFor(hass, entityId, this.dashboard);
     return controls === nothing ? nothing : this.block(undefined, controls);
   }
 

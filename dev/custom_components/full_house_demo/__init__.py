@@ -3,7 +3,7 @@
 from homeassistant.config_entries import SOURCE_IMPORT
 from homeassistant.helpers import area_registry as ar, config_validation as cv, device_registry as dr, entity_registry as er
 
-from .const import AREAS, DOMAIN, ENTITIES, PLATFORMS
+from .const import AREAS, DOMAIN, ENTITIES, PLATFORMS, VACUUM_ROOMS
 
 CONFIG_SCHEMA = cv.empty_config_schema(DOMAIN)
 
@@ -31,4 +31,6 @@ async def async_setup_entry(hass, entry):
             devices.async_update_device(device.id, area_id=area.id)
         else:
             entities.async_update_entity(f"{platform}.{key}", area_id=area.id)
+    mapping = {areas.async_get_area_by_name(name).id: [name] for name in VACUUM_ROOMS}
+    entities.async_update_entity_options("vacuum.robot", "vacuum", {"area_mapping": mapping})
     return True

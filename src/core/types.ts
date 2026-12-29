@@ -11,6 +11,8 @@ export interface HassEntityRegistryEntry {
   device_id?: string | null;
   area_id?: string | null;
   platform?: string;
+  /** The integration's own key for what the entity is, the same in every language. */
+  translation_key?: string;
   entity_category?: "config" | "diagnostic" | null;
   hidden?: boolean;
 }
@@ -19,6 +21,7 @@ export interface HassDevice {
   id: string;
   name?: string | null;
   name_by_user?: string | null;
+  identifiers?: [string, string][];
   area_id?: string | null;
 }
 

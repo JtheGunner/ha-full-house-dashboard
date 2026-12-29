@@ -26,6 +26,7 @@ import { SortController } from "./sort-controller";
 const BUILT_IN_LABELS = {
   controls: "controls",
   members: "single_lights",
+  upkeep: "upkeep",
   history: "history",
   device: "also_on_device",
 } as const satisfies Record<string, LocaleKey>;

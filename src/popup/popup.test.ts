@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
-import type { FullHouseConfig, PopupsConfig } from "../core/config";
+import type { FullHouseConfig, PopupsConfig, PopupSection } from "../core/config";
 import type { HomeAssistant, LovelaceCard, LovelaceCardConfig } from "../core/types";
 import { openPopup, updatePopup, type PopupTarget } from "./controller";
 import type { FullHouseSwitch } from "../components/switch";
@@ -459,5 +459,77 @@ describe("fh-embedded-card", () => {
   it("names the card when Home Assistant offers no helpers", async () => {
     const element = await embed(home(), { type: "gauge" });
     expect(textOf(find(element, ".failed"))).toMatch(/gauge$/);
+  });
+});
+
+describe("the popup of a vacuum", () => {
+  const robot = { area: "living", device: "robot" };
+  const vacuum = { id: "vacuum.a", state: "docked", ...robot };
+  const filter = { id: "sensor.filter", key: "filter_left", state: "6", ...robot };
+  const others = [
+    { id: "sensor.area", key: "cleaned_area", name: "Cleaned area", state: "40", ...robot },
+    { id: "sensor.room", key: "current_room", state: "unavailable", ...robot },
+    { id: "switch.odd", key: "something", ...robot },
+  ];
+  const rows = (popup: Element): unknown =>
+    findAll<EmbeddedCard>(popup, "fh-embedded-card")
+      .map((card) => card.config as LovelaceCardConfig)
+      .find((config) => config.type === "entities")?.entities;
+
+  it("shows upkeep and the readings that matter", async () => {
+    const hass = fixtureHass({ living: "Living room" }, [vacuum, filter, ...others]);
+    const popup = await open(hass, { entityId: "vacuum.a" });
+    expect(headings(popup)).toEqual(["Upkeep", "History", "More from this device"]);
+    expect(rows(popup)).toEqual([{ entity: "sensor.area", name: "Cleaned area" }]);
+  });
+
+  it("shows what it has when nothing about it is known", async () => {
+    const hass = fixtureHass({ living: "Living room" }, [vacuum, others[2]!]);
+    const popup = await open(hass, { entityId: "vacuum.a" });
+    expect(headings(popup)).toEqual(["History", "More from this device"]);
+    expect(rows(popup)).toEqual(["switch.odd"]);
+  });
+
+  it("keeps the other entities of a vacuum it knows only in part", async () => {
+    const mode = { id: "select.mode", key: "cleaning_mode", state: "mop", ...robot };
+    const brush = { id: "sensor.brush", key: "rolling_brush_life", state: "9", ...robot };
+    const hass = fixtureHass({ living: "Living room" }, [vacuum, mode, others[0]!, brush]);
+    const popup = await open(hass, { entityId: "vacuum.a" });
+    expect((rows(popup) as { entity: string }[]).map(({ entity }) => entity)).toEqual([
+      "sensor.area",
+      "sensor.brush",
+    ]);
+  });
+
+  it("lists what a hidden section would have shown", async () => {
+    const mode = { id: "select.mode", key: "cleaning_mode", state: "mop", ...robot };
+    const hass = fixtureHass({ living: "Living room" }, [vacuum, filter, mode, others[0]!]);
+    const listed = async (sections: PopupSection[]): Promise<string[]> => {
+      const popup = await open(
+        hass,
+        { entityId: "vacuum.a" },
+        { domains: { vacuum: { sections } } },
+      );
+      const list = (rows(popup) as { entity: string }[]).map(({ entity }) => entity);
+      popup.remove();
+      return list;
+    };
+    expect(await listed(["device"])).toEqual(["sensor.filter", "select.mode", "sensor.area"]);
+    expect(await listed(["controls", "device"])).toEqual(["sensor.filter", "sensor.area"]);
+    expect(await listed(["upkeep", "device"])).toEqual(["select.mode", "sensor.area"]);
+  });
+
+  it("keeps its rows when a reading drops out or comes back", async () => {
+    const hass = fixtureHass({ living: "Living room" }, [vacuum, filter, ...others]);
+    const popup = await open(hass, { entityId: "vacuum.a" });
+    const before = rows(popup);
+    for (const [id, state] of [
+      ["sensor.area", "unavailable"],
+      ["sensor.room", "Kitchen"],
+    ] as const) {
+      popup.hass = withState(popup.hass!, id, state);
+      await popup.updateComplete;
+      expect(rows(popup)).toEqual(before);
+    }
   });
 });

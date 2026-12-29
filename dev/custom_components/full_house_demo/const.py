@@ -2,7 +2,7 @@
 several raw readings per presence sensor, light groups, plants and an area for online services."""
 
 DOMAIN = "full_house_demo"
-PLATFORMS = ["binary_sensor", "climate", "cover", "fan", "light", "lock", "media_player", "sensor", "switch", "vacuum", "weather"]
+PLATFORMS = ["binary_sensor", "button", "climate", "cover", "fan", "light", "lock", "media_player", "select", "sensor", "switch", "vacuum", "weather"]
 
 AREAS = {
     "Wohnzimmer": "mdi:sofa",
@@ -12,6 +12,9 @@ AREAS = {
     "Eingang": "mdi:door-open",
     "Online-Dienste": "mdi:cloud",
 }
+
+# The rooms the vacuum knows; it names them like the areas.
+VACUUM_ROOMS = ["Wohnzimmer", "Küche", "Schlafzimmer", "Badezimmer", "Eingang"]
 
 # Devices with several entities. All others are named after their only entity.
 DEVICE_NAMES = {
@@ -38,6 +41,24 @@ ENTITIES = [
     ("vacuum", "robot", "Staubsauger", "Wohnzimmer", "robot", {}),
     *[("switch", f"robot_setting_{n}", f"Staubsauger Einstellung {n}", "Wohnzimmer", "robot", {}) for n in range(1, 21)],
     ("sensor", "robot_battery", "Staubsauger Batterie", "Wohnzimmer", "robot", {"class": "battery", "value": 100, "diagnostic": True}),
+    # Keys and awkward parts of real vacuums: settings per room under the same key, some not available.
+    ("select", "robot_cleaning_mode", "Reinigungsmodus", "Wohnzimmer", "robot", {"tk": "cleaning_mode", "options": ["Saugen", "Wischen", "Saugen und Wischen"]}),
+    ("select", "robot_room_1_cleaning_mode", "Raum 1 Reinigungsmodus", "Wohnzimmer", "robot", {"tk": "cleaning_mode", "options": ["Saugen", "Wischen"], "unavailable": True}),
+    ("select", "robot_mop_pad_humidity", "Feuchtigkeit des Mopps", "Wohnzimmer", "robot", {"tk": "mop_pad_humidity", "options": ["Trocken", "Feucht", "Nass"], "unavailable": True}),
+    ("select", "robot_cleaning_route", "Route", "Wohnzimmer", "robot", {"tk": "cleaning_route", "options": ["Schnell", "Standard", "Gründlich"]}),
+    ("button", "robot_start_auto_empty", "Automatische Entleerung", "Wohnzimmer", "robot", {"tk": "start_auto_empty"}),
+    ("button", "robot_self_clean", "Selbstreinigung", "Wohnzimmer", "robot", {"tk": "self_clean"}),
+    ("button", "robot_manual_drying", "Manuelle Trocknung", "Wohnzimmer", "robot", {"tk": "manual_drying"}),
+    ("button", "robot_reset_filter", "Filter zurücksetzen", "Wohnzimmer", "robot", {"tk": "reset_filter", "diagnostic": True, "resets": "robot_filter_left"}),
+    ("button", "robot_reset_main_brush", "Hauptbürste zurücksetzen", "Wohnzimmer", "robot", {"tk": "reset_main_brush", "diagnostic": True, "resets": "robot_main_brush_left"}),
+    ("button", "robot_reset_side_brush", "Seitenbürste zurücksetzen", "Wohnzimmer", "robot", {"tk": "reset_side_brush", "diagnostic": True, "resets": "robot_side_brush_left"}),
+    ("sensor", "robot_filter_left", "Filter", "Wohnzimmer", "robot", {"tk": "filter_left", "unit": "%", "value": 6, "diagnostic": True}),
+    ("sensor", "robot_main_brush_left", "Hauptbürste", "Wohnzimmer", "robot", {"tk": "main_brush_left", "unit": "%", "value": 51, "diagnostic": True}),
+    ("sensor", "robot_side_brush_left", "Seitenbürste", "Wohnzimmer", "robot", {"tk": "side_brush_left", "unit": "%", "value": 27, "diagnostic": True}),
+    ("sensor", "robot_current_room", "Aktueller Raum", "Wohnzimmer", "robot", {"tk": "current_room", "value": "Wohnzimmer"}),
+    ("sensor", "robot_cleaned_area", "Gereinigte Fläche", "Wohnzimmer", "robot", {"tk": "cleaned_area", "unit": "m²", "value": 40}),
+    ("sensor", "robot_cleaning_time", "Reinigungszeit", "Wohnzimmer", "robot", {"tk": "cleaning_time", "unit": "min", "value": 65}),
+    ("binary_sensor", "robot_water_shortage", "Zu wenig Wasser", "Wohnzimmer", "robot", {"tk": "water_shortage", "class": "problem", "on": True, "diagnostic": True}),
     ("binary_sensor", "living_radar_module_presence", "Radar Wohnzimmer Modul", "Wohnzimmer", "living_radar", {"class": "occupancy"}),
     ("binary_sensor", "living_radar_moving_target", "Radar Wohnzimmer Bewegung", "Wohnzimmer", "living_radar", {"class": "motion"}),
     ("binary_sensor", "living_radar_presence", "Radar Wohnzimmer Anwesenheit", "Wohnzimmer", "living_radar", {"class": "occupancy", "on": True}),

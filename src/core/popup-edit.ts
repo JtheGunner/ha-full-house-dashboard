@@ -115,7 +115,8 @@ export function availableSections(entityId: string, hasControls: boolean): Built
   return BUILT_IN_SECTIONS.filter(
     (section) =>
       (section !== "controls" || hasControls) &&
-      (section !== "members" || domainOf(entityId) === "light"),
+      (section !== "members" || domainOf(entityId) === "light") &&
+      (section !== "upkeep" || domainOf(entityId) === "vacuum"),
   );
 }
 
