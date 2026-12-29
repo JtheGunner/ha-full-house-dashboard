@@ -13,6 +13,7 @@ export const de: Record<LocaleKey, string> = {
   media: "Medien",
   devices: "Geräte",
   sensors: "Sensoren",
+  devices_missing: "Wähle Geräte",
   room_missing: "Wähle einen Raum",
   room_unknown: "Diesen Raum gibt es nicht mehr",
   room_empty: "Dieser Raum ist ausgeblendet oder hat keine Geräte, die angezeigt werden",

@@ -82,6 +82,8 @@ A card without a `dashboard` of its own asks for the saved dashboard of its page
 
 Until the answer is there, such a card leaves the style of the page alone. Without an answer (an error, or silence for 15 seconds) it uses the defaults, but a header leaves Home Assistant's bar alone: the dashboard may be one of another kind.
 
+A card says what it lacks with a notice (`src/cards/notice.ts`): a room tile without a room it can show, a header of a room that is gone, a device list without devices, and "active now" when none of its rooms exists.
+
 The previews in the card picker follow the same answer. Where no room has a device, they show the first light, else the first device of a kind that has a popup; hidden, configuration and diagnostic entities are left out there, too.
 
 What is neither on nor off, such as a sensor or a choice, does not look switched on as a button of a room tile (`hasOnOff` in `src/core/state.ts`). On a device card and in popups it still does, because the dashboard shows low batteries that way.

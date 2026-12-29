@@ -584,7 +584,7 @@ describe("fh-active-card", () => {
 
 describe("options of fh-active-card", () => {
   const running = (): HomeAssistant =>
-    fixtureHass({ living: "Living room", bath: "Bathroom" }, [
+    fixtureHass({ living: "Living room", bath: "Bathroom", attic: "Attic" }, [
       { id: "media_player.tv", state: "playing", area: "living" },
       { id: "fan.living", state: "on", area: "living" },
       { id: "fan.bath", state: "on", area: "bath" },
@@ -604,8 +604,33 @@ describe("options of fh-active-card", () => {
 
   it("lists only the chosen rooms", async () => {
     expect(await listed({ areas: ["living"] })).toEqual(["media_player.tv", "fan.living"]);
-    expect(await listed({ areas: ["gone"] })).toEqual([]);
+    expect(await listed({ areas: ["gone", "bath"] })).toEqual(["fan.bath"]);
     expect(await listed({ areas: [] })).toHaveLength(3);
+  });
+
+  it.each<[string, string, object]>([
+    ["only rooms that are gone", "This room no longer exists", { areas: ["gone", "lost"] }],
+    ["an area without devices", "Nothing is active right now", { areas: ["attic"] }],
+    [
+      "such an area and one that is gone",
+      "Nothing is active right now",
+      { areas: ["attic", "gone"] },
+    ],
+    [
+      "a room hidden in the settings",
+      "Nothing is active right now",
+      {
+        areas: ["bath"],
+        dashboard: { type: "custom:full-house", rooms: { bath: { hide: true } } },
+      },
+    ],
+  ])("says why nothing is listed for %s", async (_, text, extra) => {
+    const element = await mount<ActiveCard>("fh-active-card", {
+      hass: running(),
+      config: { type: "", ...extra },
+    });
+    expect(textOf(find(element, ".surface"))).toBe(text);
+    expect(findAll(element, ".notice")).toHaveLength(text.startsWith("This") ? 1 : 0);
   });
 
   it("never lists what is excluded, however it is written", async () => {
@@ -692,8 +717,20 @@ describe("fh-devices-card", () => {
     expect(find(cards[2]!, ".surface").classList.contains("on")).toBe(true);
   });
 
-  it("may be empty", async () => {
-    expect(findAll(await devices({ entities: [] }), "fh-entity-card")).toHaveLength(0);
+  it("asks for devices while it has none", async () => {
+    const element = document.createElement("fh-devices-card") as DevicesCard;
+    expect(() => element.setConfig({ type: "", entities: [] })).not.toThrow();
+    element.hass = home();
+    document.body.append(element);
+    await element.updateComplete;
+    expect(textOf(find(element, ".surface.notice"))).toBe("Choose devices");
+    element.hass = home("de");
+    await element.updateComplete;
+    expect(textOf(find(element, ".surface.notice"))).toBe("Wähle Geräte");
+    element.setConfig({ type: "", entities });
+    await element.updateComplete;
+    expect(findAll(element, ".notice")).toHaveLength(0);
+    expect(findAll(element, "fh-entity-card")).toHaveLength(3);
   });
 
   it.each([

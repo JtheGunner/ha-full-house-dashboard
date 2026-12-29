@@ -6,6 +6,7 @@ import { isActive, isUnavailable } from "../core/state";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { deviceList, deviceListStyles } from "./device-list";
+import { notice, noticeStyles } from "./notice";
 
 export interface ActiveCardConfig extends FullHouseCardConfig {
   /** Area ids; an empty list means all rooms. */
@@ -19,6 +20,7 @@ export class ActiveCard extends FullHouseCard<ActiveCardConfig> {
   static override styles = [
     cardStyles,
     deviceListStyles,
+    noticeStyles,
     css`
       .empty {
         padding: 18px;
@@ -57,6 +59,9 @@ export class ActiveCard extends FullHouseCard<ActiveCardConfig> {
   protected override render(): TemplateResult | typeof nothing {
     const { hass } = this;
     if (!hass) return nothing;
+    const { areas } = this.config ?? {};
+    // An area without devices that count is known and simply has nothing active.
+    if (areas?.length && !areas.some((id) => hass.areas[id])) return notice(hass, "room_unknown");
     const active = this.watched(hass).filter(
       (id) => isActive(hass.states[id]) && !isUnavailable(hass.states[id]),
     );

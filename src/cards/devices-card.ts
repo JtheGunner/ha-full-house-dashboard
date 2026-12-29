@@ -5,6 +5,7 @@ import { roomGroups } from "../core/room-groups";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { deviceList, deviceListStyles, type DeviceItem } from "./device-list";
+import { notice, noticeStyles } from "./notice";
 import { anyDevice, shownRooms } from "./picker";
 
 export interface DevicesCardConfig extends FullHouseCardConfig {
@@ -18,7 +19,7 @@ const PREVIEWED_DEVICES = 4;
 
 /** All devices of one kind in a room. */
 export class DevicesCard extends FullHouseCard<DevicesCardConfig> {
-  static override styles = [cardStyles, deviceListStyles];
+  static override styles = [cardStyles, deviceListStyles, noticeStyles];
 
   static getStubConfig(hass: HomeAssistant): object {
     const [room] = shownRooms(hass);
@@ -51,6 +52,7 @@ export class DevicesCard extends FullHouseCard<DevicesCardConfig> {
   protected override render(): TemplateResult | typeof nothing {
     const { hass, config } = this;
     if (!hass || !config) return nothing;
+    if (config.entities.length === 0) return notice(hass, "devices_missing");
     return deviceList(hass, this.ownDashboard, config.entities, config.full_name);
   }
 }

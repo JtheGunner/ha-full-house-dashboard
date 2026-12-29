@@ -177,6 +177,8 @@ entities:
 full_name: true
 ```
 
+While the list is empty, the card asks you to choose devices.
+
 ### Active now card
 
 The media players, thermostats, fans, humidifiers, vacuums and lawn mowers that are running.
@@ -191,6 +193,8 @@ type: custom:fh-active-card
 areas: [wohnzimmer, kuche]
 exclude: [media_player.living_speaker]
 ```
+
+Of the `areas`, those that no longer exist are passed over. When none of them exists, the card says so.
 
 ### Header card
 

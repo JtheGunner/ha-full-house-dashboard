@@ -11,6 +11,7 @@ export const en = {
   media: "Media",
   devices: "Devices",
   sensors: "Sensors",
+  devices_missing: "Choose devices",
   room_missing: "Choose a room",
   room_unknown: "This room no longer exists",
   room_empty: "This room is hidden or has no devices to show",
