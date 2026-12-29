@@ -141,6 +141,7 @@ export class FullHouseSlider extends LitElement {
       role="slider"
       tabindex=${this.disabled ? -1 : 0}
       aria-label=${this.label}
+      aria-disabled=${this.disabled}
       aria-valuemin=${this.min}
       aria-valuemax=${this.max}
       aria-valuenow=${Math.round(value)}

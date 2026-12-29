@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
-import { COVER, FAN, MEDIA } from "../core/features";
+import { CLIMATE, COVER, FAN, MEDIA } from "../core/features";
 import type { HomeAssistant } from "../core/types";
 import type { FullHouseSwitch } from "../components/switch";
 import { cardStyles } from "./base-card";
@@ -107,8 +107,6 @@ describe("fh-entity-card", () => {
     expect(calls.map(({ service, data }) => [service, data?.volume_level])).toEqual([
       ["volume_set", 0.5],
     ]);
-    const idle = withState(home, "media_player.tv", "idle");
-    expect(findAll(await card(idle, "media_player.tv"), "fh-slider")).toHaveLength(0);
   });
 
   it("dims a light and moves a cover", async () => {
@@ -127,12 +125,50 @@ describe("fh-entity-card", () => {
     const cover = withState(hass(), "cover.blind", "open", none);
     expect(findAll(await card(cover, "cover.blind"), "fh-slider")).toHaveLength(0);
     const player = withState(hass(), "media_player.tv", "playing", none);
-    expect(findAll(await card(player, "media_player.tv"), ".control")).toHaveLength(0);
+    expect(findAll(await card(player, "media_player.tv"), ".control > *")).toHaveLength(0);
   });
 
-  it("has no slider for a light that is off", async () => {
-    const home = withState(hass(), "light.lamp", "off");
-    expect(findAll(await card(home, "light.lamp"), "fh-slider")).toHaveLength(0);
+  it("keeps the controls of a device that is off, without effect", async () => {
+    const states: [entity: string, on: string, off: string, attributes: object][] = [
+      ["light.lamp", "on", "off", {}],
+      ["climate.heating", "heat", "off", {}],
+      [
+        "media_player.tv",
+        "playing",
+        "idle",
+        { supported_features: MEDIA.PAUSE | MEDIA.VOLUME, volume_level: 0.4 },
+      ],
+    ];
+    for (const [entity, on, off, attributes] of states) {
+      const controls = async (state: string) =>
+        findAll(
+          await card(withState(hass(), entity, state, { ...attributes }), entity),
+          ".control > *",
+        ) as (HTMLElement & { disabled: boolean })[];
+      const [whileOn, whileOff] = [await controls(on), await controls(off)];
+      expect(whileOff.map((control) => control.localName)).toEqual(
+        whileOn.map((control) => control.localName),
+      );
+      expect(whileOn.some((control) => control.disabled)).toBe(false);
+      expect(whileOff.every((control) => control.disabled)).toBe(true);
+    }
+  });
+
+  it("keeps the height of a thermostat that has a range while it is on", async () => {
+    const range = { temperature: null, supported_features: CLIMATE.RANGE };
+    const home = withState(hass(), "climate.heating", "heat_cool", range);
+    const buttons = findAll(await card(home, "climate.heating"), ".control button");
+    expect(buttons.map((button) => (button as HTMLButtonElement).disabled)).toEqual([
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  it("has no brightness for a light that cannot be dimmed", async () => {
+    const plain = { supported_color_modes: ["onoff"] };
+    const home = withState(hass(), "light.lamp", "on", plain);
+    expect(findAll(await card(home, "light.lamp"), ".control")).toHaveLength(0);
   });
 
   it("pauses and plays, each only if the player can", async () => {

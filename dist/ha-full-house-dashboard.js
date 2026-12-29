@@ -2044,6 +2044,7 @@ var En = class extends z {
         display: flex;
         align-items: center;
         gap: 8px;
+        min-height: 44px;
         z-index: 1;
       }
       .control > * {
@@ -2061,6 +2062,10 @@ var En = class extends z {
         --mdc-icon-size: 22px;
         font-size: 17px;
         font-weight: 600;
+      }
+      .control button:disabled {
+        opacity: 0.4;
+        pointer-events: none;
       }
       .control button:not(.step) {
         min-width: max-content;
@@ -2128,13 +2133,14 @@ var En = class extends z {
 	}
 	control(e, t, n) {
 		switch (M(t.entity_id)) {
-			case "light": return !Xe(t) || t.state !== "on" ? T : C`<fh-slider
+			case "light": return Xe(t) ? C`<fh-slider
           .value=${Ye(t) ?? 0}
           .min=${1}
+          .disabled=${t.state !== "on"}
           label="${n}: ${j(e, "brightness")}"
           unit=" %"
           @fh-change=${(e) => this.call("light", "turn_on", { brightness_pct: e.detail.value })}
-        ></fh-slider>`;
+        ></fh-slider>` : T;
 			case "cover": {
 				let e = t.attributes.current_position;
 				return typeof e != "number" || !K(t, U.POSITION) ? T : C`<fh-slider
@@ -2150,40 +2156,48 @@ var En = class extends z {
 		}
 	}
 	player(e, t, n) {
-		if (!["playing", "paused"].includes(t.state)) return T;
-		let r = t.state === "playing", i = K(t, r ? W.PAUSE : W.PLAY), a = t.attributes.volume_level, o = K(t, W.VOLUME) && typeof a == "number";
-		return !i && !o ? T : C`${i ? C`<button
+		let r = !["playing", "paused"].includes(t.state), i = t.state === "playing", a = i ? W.PAUSE : W.PLAY, o = K(t, r ? W.PAUSE | W.PLAY : a), s = t.attributes.volume_level, c = typeof s == "number" ? s : r ? 0 : void 0, l = K(t, W.VOLUME) && c !== void 0;
+		return C`${o ? C`<button
             class="step"
-            aria-label="${n}: ${j(e, r ? "pause" : "play")}"
-            @click=${() => this.call("media_player", r ? "media_pause" : "media_play")}
+            ?disabled=${r}
+            aria-label="${n}: ${j(e, i ? "pause" : "play")}"
+            @click=${() => this.call("media_player", i ? "media_pause" : "media_play")}
           >
-            <ha-icon .icon=${r ? "mdi:pause" : "mdi:play"}></ha-icon>
+            <ha-icon .icon=${i ? "mdi:pause" : "mdi:play"}></ha-icon>
           </button>` : T}
-    ${o ? C`<fh-slider
-            .value=${Math.round(a * 100)}
+    ${l ? C`<fh-slider
+            .value=${Math.round(c * 100)}
+            .disabled=${r}
             label="${n}: ${j(e, "volume")}"
             unit=" %"
             @fh-change=${(e) => this.call("media_player", "volume_set", { volume_level: e.detail.value / 100 })}
           ></fh-slider>` : T}`;
 	}
 	climateButtons(e, t, n) {
-		let r = t.attributes.temperature;
-		if (typeof r != "number" || t.state === "off") return T;
-		let i = (e) => () => {
-			let n = yn(t, this.pending.value("temperature", r), e);
+		let r = t.attributes.temperature, i = typeof r == "number" ? r : void 0;
+		if (i === void 0 && !K(t, H.TARGET | H.RANGE)) return T;
+		let a = i === void 0 || t.state === "off", o = (e) => () => {
+			if (i === void 0) return;
+			let n = yn(t, this.pending.value("temperature", i), e);
 			this.pending.choose("temperature", n), this.call("climate", "set_temperature", { temperature: n });
 		};
 		return C`<button
         class="step"
+        ?disabled=${a}
         aria-label="${n}: ${j(e, "decrease")}"
-        @click=${i(-1)}
+        @click=${o(-1)}
       >
         <ha-icon icon="mdi:minus"></ha-icon>
       </button>
-      <button @click=${() => this.popup({ entityId: t.entity_id })}>
-        ${P(e, this.pending.value("temperature", r))}
+      <button ?disabled=${a} @click=${() => this.popup({ entityId: t.entity_id })}>
+        ${a ? "–" : P(e, this.pending.value("temperature", i))}
       </button>
-      <button class="step" aria-label="${n}: ${j(e, "increase")}" @click=${i(1)}>
+      <button
+        class="step"
+        ?disabled=${a}
+        aria-label="${n}: ${j(e, "increase")}"
+        @click=${o(1)}
+      >
         <ha-icon icon="mdi:plus"></ha-icon>
       </button>`;
 	}
@@ -3106,6 +3120,7 @@ var Qn = class extends z {
       role="slider"
       tabindex=${this.disabled ? -1 : 0}
       aria-label=${this.label}
+      aria-disabled=${this.disabled}
       aria-valuemin=${this.min}
       aria-valuemax=${this.max}
       aria-valuenow=${Math.round(e)}

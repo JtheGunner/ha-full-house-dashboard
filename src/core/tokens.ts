@@ -17,7 +17,7 @@ interface Style {
 }
 
 /** The colours of the kinds of devices, as "r, g, b". Only `air` shows them, on what is off. */
-const KINDS: Tokens = {
+export const KINDS: Tokens = {
   yellow: "194, 123, 10",
   green: "61, 138, 85",
   blue: "43, 127, 196",

@@ -1,6 +1,6 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { deviceSwitch } from "../components/switch";
-import { COVER, MEDIA, stepTemperature, supports } from "../core/features";
+import { CLIMATE, COVER, MEDIA, stepTemperature, supports } from "../core/features";
 import { t } from "../core/i18n";
 import { friendlyName, nameInRoom } from "../core/names";
 import { PendingValues } from "../core/pending";
@@ -54,6 +54,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
         display: flex;
         align-items: center;
         gap: 8px;
+        min-height: 44px;
         z-index: 1;
       }
       .control > * {
@@ -71,6 +72,10 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
         --mdc-icon-size: 22px;
         font-size: 17px;
         font-weight: 600;
+      }
+      .control button:disabled {
+        opacity: 0.4;
+        pointer-events: none;
       }
       .control button:not(.step) {
         min-width: max-content;
@@ -149,6 +154,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
     </div>`;
   }
 
+  /** Stays while the device is off, only faint, so that the card keeps its height when switched. */
   private control(
     hass: HomeAssistant,
     state: HassEntityState,
@@ -156,10 +162,11 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
   ): TemplateResult | typeof nothing {
     switch (domainOf(state.entity_id)) {
       case "light":
-        if (!canDim(state) || state.state !== "on") return nothing;
+        if (!canDim(state)) return nothing;
         return html`<fh-slider
           .value=${brightnessPercent(state) ?? 0}
           .min=${1}
+          .disabled=${state.state !== "on"}
           label="${name}: ${t(hass, "brightness")}"
           unit=" %"
           @fh-change=${(event: CustomEvent<{ value: number }>) =>
@@ -185,22 +192,20 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
     }
   }
 
-  /** Playback and volume, each only while it has an effect and the player can do it. */
-  private player(
-    hass: HomeAssistant,
-    state: HassEntityState,
-    name: string,
-  ): TemplateResult | typeof nothing {
-    if (!["playing", "paused"].includes(state.state)) return nothing;
+  /** Playback and volume, each only if the player can do it, and faint while nothing plays. */
+  private player(hass: HomeAssistant, state: HassEntityState, name: string): TemplateResult {
+    const isIdle = !["playing", "paused"].includes(state.state);
     const isPlaying = state.state === "playing";
-    const canChange = supports(state, isPlaying ? MEDIA.PAUSE : MEDIA.PLAY);
+    const change = isPlaying ? MEDIA.PAUSE : MEDIA.PLAY;
+    const canChange = supports(state, isIdle ? MEDIA.PAUSE | MEDIA.PLAY : change);
     const level = state.attributes.volume_level;
-    const hasVolume = supports(state, MEDIA.VOLUME) && typeof level === "number";
-    if (!canChange && !hasVolume) return nothing;
+    const volume = typeof level === "number" ? level : isIdle ? 0 : undefined;
+    const hasVolume = supports(state, MEDIA.VOLUME) && volume !== undefined;
     return html`${
       canChange
         ? html`<button
             class="step"
+            ?disabled=${isIdle}
             aria-label="${name}: ${t(hass, isPlaying ? "pause" : "play")}"
             @click=${() => this.call("media_player", isPlaying ? "media_pause" : "media_play")}
           >
@@ -211,7 +216,8 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
     ${
       hasVolume
         ? html`<fh-slider
-            .value=${Math.round(level * 100)}
+            .value=${Math.round(volume * 100)}
+            .disabled=${isIdle}
             label="${name}: ${t(hass, "volume")}"
             unit=" %"
             @fh-change=${(event: CustomEvent<{ value: number }>) =>
@@ -227,24 +233,34 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
     name: string,
   ): TemplateResult | typeof nothing {
     const reported = state.attributes.temperature;
-    if (typeof reported !== "number" || state.state === "off") return nothing;
+    const target = typeof reported === "number" ? reported : undefined;
+    // With a range instead of one temperature, there is nothing to step; the popup has both ends.
+    if (target === undefined && !supports(state, CLIMATE.TARGET | CLIMATE.RANGE)) return nothing;
+    const isIdle = target === undefined || state.state === "off";
     const change = (direction: 1 | -1) => () => {
-      const from = this.pending.value("temperature", reported);
+      if (target === undefined) return;
+      const from = this.pending.value("temperature", target);
       const temperature = stepTemperature(state, from, direction);
       this.pending.choose("temperature", temperature);
       this.call("climate", "set_temperature", { temperature });
     };
     return html`<button
         class="step"
+        ?disabled=${isIdle}
         aria-label="${name}: ${t(hass, "decrease")}"
         @click=${change(-1)}
       >
         <ha-icon icon="mdi:minus"></ha-icon>
       </button>
-      <button @click=${() => this.popup({ entityId: state.entity_id })}>
-        ${formatDegrees(hass, this.pending.value("temperature", reported))}
+      <button ?disabled=${isIdle} @click=${() => this.popup({ entityId: state.entity_id })}>
+        ${isIdle ? "–" : formatDegrees(hass, this.pending.value("temperature", target))}
       </button>
-      <button class="step" aria-label="${name}: ${t(hass, "increase")}" @click=${change(1)}>
+      <button
+        class="step"
+        ?disabled=${isIdle}
+        aria-label="${name}: ${t(hass, "increase")}"
+        @click=${change(1)}
+      >
         <ha-icon icon="mdi:plus"></ha-icon>
       </button>`;
   }

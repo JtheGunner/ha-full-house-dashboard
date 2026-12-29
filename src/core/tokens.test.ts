@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { applyLook, installTokens, STYLES, STYLE_NAMES, styleOf, tokensCss } from "./tokens";
+import { applyLook, installTokens, KINDS, STYLES, STYLE_NAMES, styleOf, tokensCss } from "./tokens";
 
 const files = import.meta.glob<string>(["../**/*.ts", "!../**/*.test.ts"], {
   query: "?raw",
@@ -55,6 +55,11 @@ describe("DESIGN.md", () => {
     const start = design.indexOf(`### Values of \`${name}\``);
     const section = design.slice(start, design.indexOf("\n### ", start + 1));
     expect(rows.filter((line) => !section.replace(/ {2,}/g, " ").includes(line))).toEqual([]);
+  });
+
+  it("lists the colours of the kinds of devices as the code has them", () => {
+    for (const [name, value] of Object.entries(KINDS))
+      expect(design).toContain(`\`${name}\` (\`${value}\`)`);
   });
 
   it("names the accent colour", () => {
