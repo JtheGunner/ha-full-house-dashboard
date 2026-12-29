@@ -1,69 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FakeConnection } from "../../../test/connection";
 import { topicHass } from "../../../test/topics";
 import type { HomeAssistant } from "../types";
 import { watchEvents, type Events } from "./event-store";
-
-type Message = { type: string; [key: string]: unknown };
-
-interface Subscription {
-  message: Message;
-  options?: { resubscribe?: boolean };
-  push: (events: unknown) => void;
-  confirm: () => void;
-  refuse: () => void;
-  end: ReturnType<typeof vi.fn<() => Promise<void>>>;
-}
-
-/** A connection whose answers the test gives. */
-class FakeConnection {
-  readonly subscriptions: Subscription[] = [];
-  readonly listeners = new Set<() => void>();
-  connected = true;
-
-  addEventListener = (type: string, listener: () => void): void => {
-    if (type === "ready") this.listeners.add(listener);
-  };
-  removeEventListener = (type: string, listener: () => void): void => {
-    if (type === "ready") this.listeners.delete(listener);
-  };
-
-  /** As Home Assistant's own one: what is not confirmed yet is refused. */
-  close(): void {
-    this.connected = false;
-    for (const { refuse } of this.subscriptions) refuse();
-  }
-
-  reopen(): void {
-    this.connected = true;
-    for (const listener of [...this.listeners]) listener();
-  }
-
-  subscribeMessage<T>(
-    callback: (message: T) => void,
-    message: Message,
-    options?: { resubscribe?: boolean },
-  ): Promise<() => Promise<void>> {
-    const end = vi.fn(async () => undefined);
-    return new Promise((resolve, reject) => {
-      this.subscriptions.push({
-        message,
-        options,
-        push: (events) => callback({ events } as T),
-        confirm: () => resolve(end),
-        refuse: () => reject({ code: "not_found", message: "Calendar entity not found" }),
-        end,
-      });
-    });
-  }
-
-  of(calendar: string): Subscription[] {
-    return this.subscriptions.filter(({ message }) => message.entity_id === calendar);
-  }
-
-  last(calendar: string): Subscription {
-    return this.of(calendar).at(-1)!;
-  }
-}
 
 const FAMILY = "calendar.family";
 const WASTE = "calendar.waste";
