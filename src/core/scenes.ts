@@ -129,7 +129,7 @@ function sky(mode: Mode, time: TimeOfDay): Scene {
   const size = "var(--fh-size-sun)";
   const sun =
     `radial-gradient(circle at var(--fh-place-sun), ${SUN[time]} ${size}, ` +
-    `rgba(${channels}, 0.42) calc(${size} + 1px), rgba(${channels}, 0) calc(${size} * 2.8))`;
+    `rgba(${channels}, 0.42) calc(${size} + 1px), rgba(${channels}, 0) calc(${size} * 1.9))`;
   const opacity = STARS_OPACITY[time];
   const stars = opacity
     ? STARS.map(

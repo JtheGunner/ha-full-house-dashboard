@@ -52,3 +52,13 @@ describe("the background of the page", () => {
     },
   );
 });
+
+it("keeps the light around the sun below the bar at the top, which would cut it off", () => {
+  const css = sceneCss();
+  const reach = Number(/calc\(var\(--fh-size-sun\) \* ([\d.]+)\)/.exec(css)![1]);
+  const places = [
+    ...css.matchAll(/--fh-size-sun: (\d+)px; --fh-place-sun: calc\([^)]*\) (\d+)px/g),
+  ];
+  expect(places).toHaveLength(2);
+  for (const [, size, top] of places) expect(Number(size) * reach).toBeLessThanOrEqual(Number(top));
+});

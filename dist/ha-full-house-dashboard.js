@@ -1430,7 +1430,7 @@ var gr = [
 		};
 	},
 	sky: function(e, t) {
-		let { text: n, tones: r, hills: i } = ri[e][t], a = M(ii[t]).join(", "), o = "var(--fh-size-sun)", s = `radial-gradient(circle at var(--fh-place-sun), ${ii[t]} ${o}, rgba(${a}, 0.42) calc(${o} + 1px), rgba(${a}, 0) calc(${o} * 2.8))`, c = ai[t], l = c ? oi.map(([e, t]) => `radial-gradient(circle at ${e}, rgba(255, 255, 255, ${c}) ${t / 2}px, transparent ${t + .5}px)`) : [];
+		let { text: n, tones: r, hills: i } = ri[e][t], a = M(ii[t]).join(", "), o = "var(--fh-size-sun)", s = `radial-gradient(circle at var(--fh-place-sun), ${ii[t]} ${o}, rgba(${a}, 0.42) calc(${o} + 1px), rgba(${a}, 0) calc(${o} * 1.9))`, c = ai[t], l = c ? oi.map(([e, t]) => `radial-gradient(circle at ${e}, rgba(255, 255, 255, ${c}) ${t / 2}px, transparent ${t + .5}px)`) : [];
 		return {
 			background: [
 				`${function(e) {

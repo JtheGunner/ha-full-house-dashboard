@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Three styles: `lamplight`, in which rooms glow in the light of their lamps, `rooms`, in which every room has its own colour, and `sky`, in front of the sky of the hour. Their background follows the sun through morning, day, evening and night.
+- Icon, slider and switch of a device take the colour of its light, its kind or its room, always with enough contrast. So do popups and the chips under the greeting.
+
+### Changed
+
+- Without `style:` the dashboard now shows `lamplight`. Set `style: focus` for the former look.
+- The rooms have new colours, unless you have chosen your own.
+
+### Removed
+
+- The style `air`. A dashboard that names it shows `lamplight`.
+
 ## [0.2.1] - 2026-12-29
 
 ### Fixed

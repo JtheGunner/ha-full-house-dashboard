@@ -1,3 +1,4 @@
+import { dashboardPath, saveDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
 import { watchLayout } from "./support/layout";
 
@@ -14,33 +15,40 @@ test("the home view shows the rooms", async ({ page, dashboard }) => {
   await expect(tiles).toHaveCount(ROOMS.length);
 });
 
-test("switching a light moves no card", async ({ page, dashboard, press, homeAssistant }) => {
-  await homeAssistant.call("call_service", {
-    domain: "light",
-    service: "turn_off",
-    service_data: { entity_id: LIGHT },
+for (const style of ["lamplight", "rooms", "sky", "focus"])
+  test(`switching a light moves no card in the style ${style}`, async ({
+    page,
+    dashboard,
+    press,
+    homeAssistant,
+  }, { project }) => {
+    await saveDashboard(homeAssistant, dashboardPath(project.name), { style });
+    await homeAssistant.call("call_service", {
+      domain: "light",
+      service: "turn_off",
+      service_data: { entity_id: LIGHT },
+    });
+    await page.goto(`${dashboard}/home`);
+    const tile = page.locator("fh-room-card", { hasText: "Badezimmer" });
+    const light = tile.getByRole("button", { name: "Deckenlicht Badezimmer" });
+    await expect(light).toHaveAccessibleName(/: Off$/);
+    // Otherwise the press may scroll the page, which moves every card.
+    await light.scrollIntoViewIfNeeded();
+
+    for (const [state, label] of [
+      ["on", /: On$/],
+      ["off", /: Off$/],
+    ] as const) {
+      const layout = await watchLayout(page);
+      await press(light);
+      await expect(light).toHaveAccessibleName(label);
+      const shifts = await layout.finish();
+
+      expect(await homeAssistant.stateOf(LIGHT)).toBe(state);
+      expect(shifts.length).toBeGreaterThan(ROOMS.length);
+      const moved = shifts.filter(
+        ({ position, height }) => position > TOLERANCE_PX || height > TOLERANCE_PX,
+      );
+      expect(moved, `cards that moved while the light was turned ${state}`).toEqual([]);
+    }
   });
-  await page.goto(`${dashboard}/home`);
-  const tile = page.locator("fh-room-card", { hasText: "Badezimmer" });
-  const light = tile.getByRole("button", { name: "Deckenlicht Badezimmer" });
-  await expect(light).toHaveAccessibleName(/: Off$/);
-  // Otherwise the press may scroll the page, which moves every card.
-  await light.scrollIntoViewIfNeeded();
-
-  for (const [state, label] of [
-    ["on", /: On$/],
-    ["off", /: Off$/],
-  ] as const) {
-    const layout = await watchLayout(page);
-    await press(light);
-    await expect(light).toHaveAccessibleName(label);
-    const shifts = await layout.finish();
-
-    expect(await homeAssistant.stateOf(LIGHT)).toBe(state);
-    expect(shifts.length).toBeGreaterThan(ROOMS.length);
-    const moved = shifts.filter(
-      ({ position, height }) => position > TOLERANCE_PX || height > TOLERANCE_PX,
-    );
-    expect(moved, `cards that moved while the light was turned ${state}`).toEqual([]);
-  }
-});
