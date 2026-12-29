@@ -1,5 +1,7 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { checkOptions, requireOption } from "../core/card-options";
+import { t } from "../core/i18n";
+import type { HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 
 export interface HeadingCardConfig extends FullHouseCardConfig {
@@ -26,6 +28,10 @@ export class HeadingCard extends FullHouseCard<HeadingCardConfig> {
       }
     `,
   ];
+
+  static getStubConfig(hass: HomeAssistant): object {
+    return { heading: t(hass, "heading") };
+  }
 
   static getConfigElement(): Promise<HTMLElement> {
     return configElement("heading");

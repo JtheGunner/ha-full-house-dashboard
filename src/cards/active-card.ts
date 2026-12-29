@@ -28,6 +28,10 @@ export class ActiveCard extends FullHouseCard<ActiveCardConfig> {
     `,
   ];
 
+  static getStubConfig(): object {
+    return {};
+  }
+
   static getConfigElement(): Promise<HTMLElement> {
     return configElement("active");
   }

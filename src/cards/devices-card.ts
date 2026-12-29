@@ -1,8 +1,11 @@
 import { nothing, type TemplateResult } from "lit";
 import { checkOptions, requireOption } from "../core/card-options";
 import { entityIdOf } from "../core/config";
+import { roomGroups } from "../core/room-groups";
+import type { HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { deviceList, deviceListStyles, type DeviceItem } from "./device-list";
+import { shownRooms } from "./picker";
 
 export interface DevicesCardConfig extends FullHouseCardConfig {
   entities: DeviceItem[];
@@ -10,9 +13,21 @@ export interface DevicesCardConfig extends FullHouseCardConfig {
   full_name?: boolean;
 }
 
+/** More would fill the card picker. */
+const PREVIEWED_DEVICES = 4;
+
 /** All devices of one kind in a room. */
 export class DevicesCard extends FullHouseCard<DevicesCardConfig> {
   static override styles = [cardStyles, deviceListStyles];
+
+  static getStubConfig(hass: HomeAssistant): object {
+    const [room] = shownRooms(hass);
+    const lists = room
+      ? [room.lights, room.devices, ...roomGroups(room).map((group) => group.entities)]
+      : [];
+    const entities = lists.find((list) => list.length > 0) ?? [];
+    return { entities: entities.slice(0, PREVIEWED_DEVICES) };
+  }
 
   static getConfigElement(): Promise<HTMLElement> {
     return configElement("devices");

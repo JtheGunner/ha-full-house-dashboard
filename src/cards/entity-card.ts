@@ -7,6 +7,7 @@ import { CLIMATE, COVER, MEDIA, stepTemperature, supports } from "../core/featur
 import { t } from "../core/i18n";
 import { friendlyName, nameInRoom } from "../core/names";
 import { PendingValues } from "../core/pending";
+import { roomGroups } from "../core/room-groups";
 import {
   brightnessPercent,
   canDim,
@@ -20,6 +21,7 @@ import {
 import { modeOf, styleOf } from "../core/tokens";
 import type { HassEntityState, HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { shownRooms } from "./picker";
 
 export interface EntityCardConfig extends FullHouseCardConfig {
   entity: string;
@@ -113,6 +115,16 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
   ];
 
   private readonly pending = new PendingValues(this);
+
+  /** The first light, else the first device; a room without both still has something to show. */
+  static getStubConfig(hass: HomeAssistant): object {
+    const rooms = shownRooms(hass);
+    const [entity = ""] = [
+      ...rooms.flatMap((room) => [...room.lights, ...room.devices]),
+      ...rooms.flatMap(roomGroups).flatMap((group) => group.entities),
+    ];
+    return { entity };
+  }
 
   static getConfigElement(): Promise<HTMLElement> {
     return configElement("entity");

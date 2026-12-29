@@ -145,6 +145,10 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   private restoreFrame: (() => void) | undefined;
   private timer: ReturnType<typeof setInterval> | undefined;
 
+  static getStubConfig(): object {
+    return {};
+  }
+
   static getConfigElement(): Promise<HTMLElement> {
     return configElement("header");
   }

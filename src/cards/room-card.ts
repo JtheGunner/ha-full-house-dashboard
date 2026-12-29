@@ -21,6 +21,7 @@ import {
 import type { HassEntityState, HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { notice, noticeStyles } from "./notice";
+import { shownRooms } from "./picker";
 
 export interface RoomCardConfig extends FullHouseCardConfig {
   /** The area id. */
@@ -203,6 +204,11 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       }
     `,
   ];
+
+  static getStubConfig(hass: HomeAssistant): object {
+    const [room] = shownRooms(hass);
+    return room ? { room: room.id } : {};
+  }
 
   static getConfigElement(): Promise<HTMLElement> {
     return configElement("room");

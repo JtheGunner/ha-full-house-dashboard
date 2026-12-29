@@ -5,6 +5,7 @@ import { EntityCard } from "./cards/entity-card";
 import { HeaderCard } from "./cards/header-card";
 import { HeadingCard } from "./cards/heading-card";
 import { NavigationCard } from "./cards/navigation-card";
+import { registerCards } from "./cards/picker";
 import { RoomCard } from "./cards/room-card";
 import { FullHouseDial } from "./components/dial";
 import { FullHouseSlider } from "./components/slider";
@@ -65,6 +66,7 @@ export function register(): void {
   for (const [tag, constructor] of Object.entries(ELEMENTS)) {
     if (!customElements.get(tag)) customElements.define(tag, constructor);
   }
+  registerCards();
   window.customStrategies = window.customStrategies ?? [];
   if (window.customStrategies.some((strategy) => strategy.type === "full-house")) return;
   window.customStrategies.push({
