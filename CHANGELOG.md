@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Fixed
+
+- Upkeep on a phone: the level of a part with a long name no longer runs under its button.
+- The button that asks before a reset stays red under the mouse, and so does a warning of a vacuum.
+
 ## [0.2.0] - 2026-12-29
 
 ### Added

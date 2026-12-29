@@ -224,7 +224,7 @@ npm run test:e2e -- --project=phone -g "popup"   # only some of them
 
 It builds the dashboard, installs Home Assistant into a temporary folder, starts it on a free port of 127.0.0.1, goes through the first setup, runs the tests, stops it and removes the folder. The first run downloads Home Assistant; later ones take it from uv's cache.
 
-- **Covered** (`test/e2e/*.spec.ts`): the home view shows the rooms; switching a light moves no card and changes no height, not even for a moment; the back button closes a popup; a card added in the popup editor is still there after a reload. The last one fails when `hui-card-picker` is missing, although the editor has a fallback.
+- **Covered** (`test/e2e/*.spec.ts`): the home view shows the rooms; switching a light moves no card and changes no height, not even for a moment; the back button closes a popup; a card added in the popup editor is still there after a reload (this one fails when `hui-card-picker` is missing, although the editor has a fallback); in the upkeep of a vacuum, name and level fit beside the button, the button is equally wide with every label, and it stays red under the mouse while it asks.
 - **After a failure** `test-results/` holds screenshots, traces (`npx playwright show-trace <trace.zip>`) and the log of Home Assistant. On GitHub they are an artifact of the run, kept for seven days.
 - **Dashboards:** one per screen size, stored by Home Assistant, because it cannot save one in YAML mode. Every test starts with the automatic content.
 - **Version:** `test/e2e/home-assistant-version.txt` is the only place. Raise it by hand after a release of Home Assistant and run the tests.
@@ -317,5 +317,5 @@ Not checked yet:
 Missing:
 
 - [ ] Presets for further integrations: which ones, and what they show
-- [ ] The preset for vacuums on real devices of each make
+- [ ] The preset for vacuums on real devices of each make. For Dreame, the entities of a real vacuum are recognised as intended; its popup was tried with a copy of them in the invented home, not on the device itself
 - [ ] The preset for air purifiers on a real device

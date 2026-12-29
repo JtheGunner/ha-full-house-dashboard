@@ -39,7 +39,22 @@ export class UpkeepControls extends DeviceControls {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
-        gap: 6px 14px;
+        gap: 6px 10px;
+      }
+      /* What does not fit is cut; a second line would move the others when a level changes. */
+      .part .row {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .part .caption {
+        gap: 6px;
+      }
+      .part .caption span:first-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .part .value {
+        flex: none;
       }
       .level {
         height: 6px;
@@ -60,8 +75,9 @@ export class UpkeepControls extends DeviceControls {
         background: rgb(var(--fh-red));
       }
       button {
-        min-width: 144px;
-        padding: 0 12px;
+        /* Wide enough for both labels in every language, so that it does not grow when it asks. */
+        min-width: 128px;
+        padding: 0 8px;
       }
       .ask {
         color: var(--fh-on-accent);
@@ -113,7 +129,7 @@ export class UpkeepControls extends DeviceControls {
     return html`<div class="part ${now?.isDue ? "due" : ""}">
       <div class="row">
         <div class="caption">
-          <span>${name}</span
+          <span title=${name}>${name}</span
           ><span class="value">${now ? stateText(hass, hass.states[sensor]) : "–"}</span>
         </div>
         ${
