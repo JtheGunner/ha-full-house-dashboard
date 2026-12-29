@@ -248,6 +248,24 @@ describe("options of fh-header-card", () => {
     expect(findAll(element, ".chips")).toHaveLength(0);
   });
 
+  describe.each([
+    ["without counted devices", "attic", {}],
+    ["hidden in the settings", "living", { rooms: { living: { hide: true } } }],
+  ])("for a room %s", (_, room, settings) => {
+    const dashboard = { type: "custom:full-house", ...settings };
+    const names: Record<string, string> = { living: "Living room", attic: "Attic" };
+    const withAttic = (): HomeAssistant => fixtureHass(names, ENTITIES);
+
+    it.each([
+      [undefined, names[room]],
+      ["Our home", "Our home"],
+    ])("stays the header of that room, with the title %s", async (title, shown) => {
+      const element = await header({ room, title, dashboard }, withAttic());
+      expect(textOf(find(element, "h1"))).toBe(shown);
+      expect(findAll(element, ".date, .chips, .notice")).toHaveLength(0);
+    });
+  });
+
   it("says so for a room that no longer exists", async () => {
     const element = await header({ room: "gone" });
     expect(textOf(find(element, ".notice"))).toBe("This room no longer exists");

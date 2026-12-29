@@ -196,22 +196,26 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   protected override render(): TemplateResult | typeof nothing {
     const { hass, config } = this;
     if (!hass || !config) return nothing;
-    if (config.room && !hass.areas[config.room]) return notice(hass, "room_unknown");
-    const room = config.room
-      ? this.home(hass).rooms.find((item) => item.id === config.room)
-      : undefined;
+    const area = config.room ? hass.areas[config.room] : undefined;
+    if (config.room && !area) return notice(hass, "room_unknown");
+    // None for an area without counted devices or one hidden in the settings.
+    const room = this.home(hass).rooms.find((item) => item.id === config.room);
     const now = new Date();
     const greeting = t(hass, greetingKey(now.getHours()));
     const user = hass.user?.name?.split(" ")[0];
-    const title = config.title || room?.name || (user ? `${greeting}, ${user}` : greeting);
+    const title =
+      config.title || room?.name || area?.name || (user ? `${greeting}, ${user}` : greeting);
     const date = new Intl.DateTimeFormat(languageOf(hass), {
       weekday: "long",
       day: "numeric",
       month: "long",
     }).format(now);
+    let chips: Chip[] | undefined;
+    if (!area) chips = this.homeChips(hass);
+    else if (room) chips = this.roomChips(hass, room);
     return html`<h1>${title}</h1>
-      ${room || config.hide_date ? nothing : html`<div class="label date">${date}</div>`}
-      ${this.chipRow(hass, room ? this.roomChips(hass) : this.homeChips(hass))}`;
+      ${area || config.hide_date ? nothing : html`<div class="label date">${date}</div>`}
+      ${chips ? this.chipRow(hass, chips) : nothing}`;
   }
 
   private chipRow(hass: HomeAssistant, chips: Chip[]): TemplateResult | typeof nothing {
@@ -320,9 +324,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     ];
   }
 
-  private roomChips(hass: HomeAssistant): Chip[] {
-    const room = this.home(hass).rooms.find((item) => item.id === this.config?.room);
-    if (!room) return [];
+  private roomChips(hass: HomeAssistant, room: Room): Chip[] {
     const chips: Chip[] = [];
     const temperature = temperatureOf(hass, room.temperature);
     if (temperature !== undefined && room.temperature)
