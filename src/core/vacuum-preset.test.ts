@@ -48,6 +48,22 @@ describe("vacuumPreset", () => {
     expect(settings([room, whole])).toEqual(["select.a_cleaning_mode"]);
   });
 
+  it.each(["living_room_2", "living_room_2_vacuum"])(
+    "is not misled by a vacuum called %s",
+    (name) => {
+      const hass = fixtureHass({}, [
+        { ...robot, id: `vacuum.${name}` },
+        own(`select.${name}_room_1_cleaning_mode`, "cleaning_mode"),
+        own(`select.${name}_room_1_cleaning_route`, "cleaning_route"),
+        own(`select.${name}_cleaning_mode`, "cleaning_mode"),
+        own(`sensor.${name}_filter_left`, "filter_left", "6", "%"),
+      ]);
+      const preset = vacuumPreset(hass, `vacuum.${name}`)!;
+      expect(preset.settings).toEqual([`select.${name}_cleaning_mode`]);
+      expect(preset.parts).toEqual([{ sensor: `sensor.${name}_filter_left`, reset: undefined }]);
+    },
+  );
+
   it("hides a part with its first sensor, although there is another one", () => {
     const hass = fixtureHass({}, [
       robot,

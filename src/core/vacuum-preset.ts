@@ -164,7 +164,7 @@ export function vacuumPreset(
   const hiddenIds = new Set(hide.map(entityIdOf));
   const byKey = new Map<string, string>();
   for (const entry of Object.values(hass.entities)) {
-    if (!isRecognisable(hass, entry, devices)) continue;
+    if (!isRecognisable(hass, entry, devices) || isOfOneRoom(entry, entityId)) continue;
     const key = `${domainOf(entry.entity_id)}.${entry.translation_key}`;
     const known = byKey.get(key);
     // Where a user has renamed the settings of rooms, the shortest id is that of the whole vacuum.
@@ -197,8 +197,19 @@ export function vacuumPreset(
   return Object.values(preset).some((list: unknown[]) => list.length > 0) ? preset : undefined;
 }
 
-/** Dreame offers settings per room under the key of the whole vacuum and numbers them in the id. */
-const OF_ONE_ROOM = /_room_\d+_/;
+const objectIdOf = (entityId: string): string => entityId.slice(entityId.indexOf(".") + 1);
+
+/**
+ * Dreame offers settings per room under the key of the whole vacuum, with ids such as
+ * `select.<vacuum>_room_1_cleaning_mode`. The vacuum itself may be called "Living Room 2".
+ */
+function isOfOneRoom(entry: HassEntityRegistryEntry, vacuum: string): boolean {
+  if (domainOf(entry.entity_id) !== "select") return false;
+  const id = objectIdOf(entry.entity_id);
+  const name = `${objectIdOf(vacuum)}_`;
+  const rest = id.startsWith(name) ? id.slice(name.length) : id;
+  return new RegExp(`(^|_)room_\\d+_${entry.translation_key}(_\\d+)?$`).test(rest);
+}
 
 function isRecognisable(
   hass: HomeAssistant,
@@ -209,7 +220,6 @@ function isRecognisable(
     !!entry.translation_key &&
     !!entry.device_id &&
     devices.has(entry.device_id) &&
-    !OF_ONE_ROOM.test(entry.entity_id) &&
     hass.states[entry.entity_id] !== undefined
   );
 }
