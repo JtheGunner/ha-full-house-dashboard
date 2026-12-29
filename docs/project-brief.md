@@ -283,7 +283,14 @@ The whole history becomes public, and with it the texts of pull requests and the
 
 1. Right before the switch, search all of it for credentials (`gitleaks`) and for the names and ids of the real home. The list of those names and the script that compares them stay outside the repository; the script prints places, never a name.
 2. Make the repository public.
-3. Protect `main`. GitHub offers rulesets for this repository only once it is public:
+3. Start the HACS check by hand and wait until it is green. While the repository was private it was skipped, so this is its first real run. Fix what it reports before the next step, which makes it a required check:
+
+   ```bash
+   gh workflow run hacs.yaml
+   gh run list --workflow hacs.yaml --event workflow_dispatch --limit 1
+   ```
+
+4. Protect `main`. GitHub offers rulesets for this repository only once it is public:
 
    ```bash
    repo=JtheGunner/ha-full-house-dashboard
@@ -324,14 +331,12 @@ The whole history becomes public, and with it the texts of pull requests and the
 
    `15368` is GitHub Actions; no other app can report these checks. Role `5` is the repository administrator, who can merge a pull request despite a red check but cannot push past it.
 
-4. Show the sponsor button. `.github/FUNDING.yml` names the account; the feature has to be switched on as well:
+5. Show the sponsor button. `.github/FUNDING.yml` names the account; the feature has to be switched on as well:
 
    ```bash
    id=$(gh api "repos/$repo" --jq .node_id)
    gh api graphql -f id="$id" -f query='mutation($id: ID!) { updateRepository(input: { repositoryId: $id, hasSponsorshipsEnabled: true }) { repository { hasSponsorshipsEnabled } } }'
    ```
-
-5. Start the HACS check by hand (`gh workflow run hacs.yaml`). Until then it was skipped, so this is its first real run.
 
 ## Open points
 
