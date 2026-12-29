@@ -56,6 +56,12 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         letter-spacing: -0.025em;
         text-wrap: balance;
       }
+      /* Where the title is as wide as the page, it leaves room for the sun, see scenes.ts. */
+      @media (max-width: 900px) {
+        :host([look="sky"]) h1 {
+          padding-inline-end: 64px;
+        }
+      }
       .date {
         margin-top: 6px;
       }

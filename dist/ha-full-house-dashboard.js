@@ -1643,16 +1643,17 @@ li = {
 			"switch-on": "var(--fh-accent-base)",
 			"switch-knob": "#fff",
 			"icon-on": "var(--fh-accent-base)",
-			"shadow-accent": "0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)",
-			"accent-text": "var(--fh-accent-base)"
+			"shadow-accent": "0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)"
 		},
 		light: {
+			"accent-text": "var(--fh-accent-base)",
 			background: "#fbfbfc",
 			header: "#fbfbfc",
 			...gi,
 			...na
 		},
 		dark: {
+			"accent-text": "var(--fh-accent-bright)",
 			background: "#101215",
 			header: "#101215",
 			..._i,
@@ -1814,7 +1815,7 @@ var no = [
 		};
 		return Object.values(this.hass.areas).filter((e) => !this.config.rooms?.[e.area_id]?.hide).sort((e, t) => n(e.area_id) - n(t.area_id) || e.name.localeCompare(t.name, T(this.hass))).map((t) => this.room(t.area_id, e.get(t.area_id) ?? [])).filter((e) => e !== void 0).map((e, t) => ({
 			...e,
-			color: this.config.rooms?.[e.id]?.color ?? fi[t % fi.length] ?? fi[0]
+			color: String(this.config.rooms?.[e.id]?.color ?? fi[t % fi.length] ?? fi[0])
 		}));
 	}
 	room(e, t) {
@@ -2869,6 +2870,12 @@ var ll = {
         font-weight: var(--fh-weight-title);
         letter-spacing: -0.025em;
         text-wrap: balance;
+      }
+      /* Where the title is as wide as the page, it leaves room for the sun, see scenes.ts. */
+      @media (max-width: 900px) {
+        :host([look="sky"]) h1 {
+          padding-inline-end: 64px;
+        }
       }
       .date {
         margin-top: 6px;
@@ -7191,8 +7198,8 @@ ${[
 				})} }`, `${i}[data-fh-mode="dark"] { ${la(r)} }`];
 			}),
 			[
-				":root { --fh-size-sun: 38px; --fh-place-sun: calc(50% - 68px) 74px; }",
-				"@media (max-width: 600px) { :root { --fh-size-sun: 19px; --fh-place-sun: calc(100% - 43px) 81px; } }",
+				":root { --fh-size-sun: 24px; --fh-place-sun: calc(100% - 56px) 46px; }",
+				"@media (max-width: 600px) { :root { --fh-size-sun: 19px; --fh-place-sun: calc(100% - 43px) 44px; } }",
 				...gr.flatMap((e) => ["light", "dark"].flatMap((t) => pr.map((n) => `:root[data-fh-style="${e}"][data-fh-mode="${t}"][data-fh-time="${n}"] { ${Object.entries(ci[e](t, n)).map(([e, t]) => `--fh-${e}: ${t};`).join(" ")} }`)))
 			].join("\n")
 		].join("\n")}`, document.head.append(e);

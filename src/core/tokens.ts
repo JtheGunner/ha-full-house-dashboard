@@ -213,10 +213,21 @@ export const STYLES = {
       "icon-on": "var(--fh-accent-base)",
       "shadow-accent":
         "0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)",
-      "accent-text": "var(--fh-accent-base)",
     },
-    light: { background: "#fbfbfc", header: "#fbfbfc", ...LIGHT, ...FILLED },
-    dark: { background: "#101215", header: "#101215", ...DARK, ...FILLED },
+    light: {
+      "accent-text": "var(--fh-accent-base)",
+      background: "#fbfbfc",
+      header: "#fbfbfc",
+      ...LIGHT,
+      ...FILLED,
+    },
+    dark: {
+      "accent-text": "var(--fh-accent-bright)",
+      background: "#101215",
+      header: "#101215",
+      ...DARK,
+      ...FILLED,
+    },
   },
 } satisfies Record<string, Style>;
 

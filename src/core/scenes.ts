@@ -161,9 +161,10 @@ export function sceneCss(): string {
     ),
   );
   return [
-    ":root { --fh-size-sun: 38px; --fh-place-sun: calc(50% - 68px) 74px; }",
-    // Beside the title there is no space on a phone.
-    "@media (max-width: 600px) { :root { --fh-size-sun: 19px; --fh-place-sun: calc(100% - 43px) 81px; } }",
+    // At the right edge, above the cards: text in front of the sun could not be read.
+    ":root { --fh-size-sun: 24px; --fh-place-sun: calc(100% - 56px) 46px; }",
+    // On a phone it stands beside the title, which leaves room for it, see header-card.ts.
+    "@media (max-width: 600px) { :root { --fh-size-sun: 19px; --fh-place-sun: calc(100% - 43px) 44px; } }",
     ...rules,
   ].join("\n");
 }

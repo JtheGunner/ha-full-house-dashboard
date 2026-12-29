@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { contrast, parseColor } from "./color";
 import { DISC, GLOW, SKY } from "./scenes";
 import {
   applyLook,
@@ -8,6 +9,7 @@ import {
   ROOM_COLORS,
   STYLES,
   STYLE_NAMES,
+  type StyleName,
   styleOf,
   tokensCss,
   WARNING,
@@ -24,14 +26,30 @@ describe("tokens", () => {
   it("gives every light value a dark one, in the same names for every style", () => {
     // The other styles take these two from the time of day, see scenes.ts.
     const perTime = ["background", "header"];
-    const names = Object.keys(STYLES.focus.light).sort();
+    const namesOf = ({ shared, light }: (typeof STYLES)[StyleName]): string[] =>
+      Object.keys({ ...shared, ...light }).sort();
+    const names = namesOf(STYLES.focus);
     for (const name of STYLE_NAMES) {
-      const { shared, light, dark } = STYLES[name];
+      const { light, dark } = STYLES[name];
       expect(Object.keys(dark).sort()).toEqual(Object.keys(light).sort());
-      expect(Object.keys(light).sort()).toEqual(
+      expect(namesOf(STYLES[name])).toEqual(
         name === "focus" ? names : names.filter((key) => !perTime.includes(key)),
       );
-      expect(Object.keys(shared).sort()).toEqual(Object.keys(STYLES.focus.shared).sort());
+    }
+  });
+
+  it("keeps the accent of focus legible as text and icon in light and dark", () => {
+    const bases = { base: "accent-base", bright: "accent-bright" };
+    const css = tokensCss();
+    for (const [mode, card] of [
+      ["light", "#ffffff"],
+      ["dark", "#191c20"],
+    ] as const) {
+      const { shared } = STYLES.focus;
+      const value = { ...shared, ...STYLES.focus[mode] }["accent-text"];
+      const name = Object.values(bases).find((base) => value === `var(--fh-${base})`)!;
+      const color = new RegExp(`--fh-${name}: (#[0-9a-f]+)`).exec(css)![1]!;
+      expect(contrast(parseColor(color)!, parseColor(card)!)).toBeGreaterThanOrEqual(4.5);
     }
   });
 

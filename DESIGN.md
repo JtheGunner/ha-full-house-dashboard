@@ -329,10 +329,10 @@ Short and plain, in English and German. "2 lights on", not "Status: 2 active". S
 | `switch-knob`        | `#fff`                                                                        |
 | `icon-on`            | `var(--fh-accent-base)`                                                       |
 | `shadow-accent`      | `0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)` |
-| `accent-text`        | `var(--fh-accent-base)`                                                       |
 
 | Token            | Light                                                                         | Dark                                                                          |
 | ---------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `accent-text`    | `var(--fh-accent-base)`                                                       | `var(--fh-accent-bright)`                                                     |
 | `background`     | `#fbfbfc`                                                                     | `#101215`                                                                     |
 | `header`         | `#fbfbfc`                                                                     | `#101215`                                                                     |
 | `surface`        | `#fff`                                                                        | `#191c20`                                                                     |

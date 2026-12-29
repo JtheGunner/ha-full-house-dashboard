@@ -121,10 +121,12 @@ class HomeBuilder {
       .filter((room) => room !== undefined)
       .map((room, index) => ({
         ...room,
-        color:
+        // In YAML the colour may also be a list.
+        color: String(
           this.config.rooms?.[room.id]?.color ??
-          ROOM_COLORS[index % ROOM_COLORS.length] ??
-          ROOM_COLORS[0]!,
+            ROOM_COLORS[index % ROOM_COLORS.length] ??
+            ROOM_COLORS[0]!,
+        ),
       }));
   }
 
