@@ -246,13 +246,13 @@ export function partLevels(hass: HomeAssistant, preset: VacuumPreset): PartLevel
 export const readingsOf = (preset: VacuumPreset | undefined): string[] | undefined =>
   preset && preset.parts.length > 0 && preset.readings.length > 0 ? preset.readings : undefined;
 
-/** Everything the controls and the upkeep already show. */
-export const shownElsewhere = (preset: VacuumPreset | undefined): string[] =>
-  preset
-    ? [
-        ...preset.settings,
-        ...preset.actions.map(({ entity }) => entity),
-        ...preset.alerts,
-        ...preset.parts.flatMap(({ sensor, reset }) => (reset ? [sensor, reset] : [sensor])),
-      ]
-    : [];
+/** What the controls show of the preset. */
+export const inControls = ({ settings, actions, alerts }: VacuumPreset): string[] => [
+  ...settings,
+  ...actions.map(({ entity }) => entity),
+  ...alerts,
+];
+
+/** What the upkeep shows of the preset. */
+export const inUpkeep = ({ parts }: VacuumPreset): string[] =>
+  parts.flatMap(({ sensor, reset }) => (reset ? [sensor, reset] : [sensor]));

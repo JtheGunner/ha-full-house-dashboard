@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
-import type { FullHouseConfig, PopupsConfig } from "../core/config";
+import type { FullHouseConfig, PopupsConfig, PopupSection } from "../core/config";
 import type { HomeAssistant, LovelaceCard, LovelaceCardConfig } from "../core/types";
 import { openPopup, updatePopup, type PopupTarget } from "./controller";
 import type { FullHouseSwitch } from "../components/switch";
@@ -109,9 +109,7 @@ describe("fh-popup", () => {
     ]);
     const popup = await open(hass, { entityId: "binary_sensor.door" });
     const lists = findAll<EmbeddedCard>(popup, "fh-embedded-card").map(({ config }) => config!);
-    expect(lists.find(({ type }) => type === "entities")!.entities).toEqual([
-      { entity: "sensor.door_power", name: "sensor.door_power" },
-    ]);
+    expect(lists.find(({ type }) => type === "entities")!.entities).toEqual(["sensor.door_power"]);
     const lock = find<EntityCard>(popup, "fh-entity-card");
     await lock.updateComplete;
     expect(lock.config!.entity).toBe("lock.door");
@@ -489,7 +487,7 @@ describe("the popup of a vacuum", () => {
     const hass = fixtureHass({ living: "Living room" }, [vacuum, others[2]!]);
     const popup = await open(hass, { entityId: "vacuum.a" });
     expect(headings(popup)).toEqual(["History", "More from this device"]);
-    expect(rows(popup)).toEqual([{ entity: "switch.odd", name: "switch.odd" }]);
+    expect(rows(popup)).toEqual(["switch.odd"]);
   });
 
   it("keeps the other entities of a vacuum it knows only in part", async () => {
@@ -501,5 +499,23 @@ describe("the popup of a vacuum", () => {
       "sensor.area",
       "sensor.brush",
     ]);
+  });
+
+  it("lists what a hidden section would have shown", async () => {
+    const mode = { id: "select.mode", key: "cleaning_mode", state: "mop", ...robot };
+    const hass = fixtureHass({ living: "Living room" }, [vacuum, filter, mode, others[0]!]);
+    const listed = async (sections: PopupSection[]): Promise<string[]> => {
+      const popup = await open(
+        hass,
+        { entityId: "vacuum.a" },
+        { domains: { vacuum: { sections } } },
+      );
+      const list = (rows(popup) as { entity: string }[]).map(({ entity }) => entity);
+      popup.remove();
+      return list;
+    };
+    expect(await listed(["device"])).toEqual(["sensor.filter", "select.mode", "sensor.area"]);
+    expect(await listed(["controls", "device"])).toEqual(["sensor.filter", "sensor.area"]);
+    expect(await listed(["upkeep", "device"])).toEqual(["select.mode", "sensor.area"]);
   });
 });

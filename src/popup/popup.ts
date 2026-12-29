@@ -7,7 +7,7 @@ import { entityIdOf, resolvePopup, type FullHouseConfig, type PopupSection } fro
 import { deviceEntities, roomOf } from "../core/home-model";
 import { t } from "../core/i18n";
 import { friendlyName, nameInRoom, nameOnDevice } from "../core/names";
-import { readingsOf, shownElsewhere, vacuumPreset } from "../core/vacuum-preset";
+import { inControls, inUpkeep, readingsOf, vacuumPreset } from "../core/vacuum-preset";
 import { domainOf, isActive, isUnavailable, lookOf, stateText } from "../core/state";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { currentUrlPath } from "../core/dashboard-store";
@@ -182,6 +182,10 @@ export class FullHousePopup extends LitElement {
     }
     section:has(> [hidden]:last-child) {
       display: none;
+    }
+    /* Its height is not known yet; what follows would jump from under a finger. */
+    section:has(> [loading]) ~ * {
+      visibility: hidden;
     }
     h3 {
       margin: 0 2px;
@@ -428,7 +432,7 @@ export class FullHousePopup extends LitElement {
   }
 
   private content(hass: HomeAssistant, entityId: string, sections: PopupSection[]): TemplateResult {
-    return html`${sections.map((section) => this.section(hass, entityId, section))}
+    return html`${sections.map((section) => this.section(hass, entityId, section, sections))}
       <div class="foot">
         ${
           hass.user?.is_admin
@@ -460,6 +464,7 @@ export class FullHousePopup extends LitElement {
     hass: HomeAssistant,
     entityId: string,
     section: PopupSection,
+    all: PopupSection[],
   ): TemplateResult | typeof nothing {
     if (section === "controls") return this.controls(hass, entityId);
     if (section === "members") {
@@ -487,7 +492,8 @@ export class FullHousePopup extends LitElement {
         this.card({ type: "history-graph", hours_to_show: 24, entities: [entityId] }),
       );
     if (section === "device") {
-      const others = this.others(hass, entityId);
+      const others = this.others(hass, entityId, all);
+      const isKnown = vacuumPreset(hass, entityId, this.dashboard.hide) !== undefined;
       // Home Assistant's own row would unlock with one tap; our card leads to the popup, which asks.
       const locks = others.filter((id) => domainOf(id) === "lock");
       const rows = others.filter((id) => domainOf(id) !== "lock");
@@ -500,7 +506,9 @@ export class FullHousePopup extends LitElement {
               rows.length > 0
                 ? this.card({
                     type: "entities",
-                    entities: rows.map((entity) => ({ entity, name: nameOnDevice(hass, entity) })),
+                    entities: isKnown
+                      ? rows.map((entity) => ({ entity, name: nameOnDevice(hass, entity) }))
+                      : rows,
                     show_header_toggle: false,
                   })
                 : nothing
@@ -518,12 +526,16 @@ export class FullHousePopup extends LitElement {
   }
 
   /** What else the device offers: the readings that matter if they are known, else the first ones. */
-  private others(hass: HomeAssistant, entityId: string): string[] {
+  private others(hass: HomeAssistant, entityId: string, sections: PopupSection[]): string[] {
     const { hide } = this.dashboard;
     const preset = vacuumPreset(hass, entityId, hide);
-    const readings = readingsOf(preset);
+    const hasControls = sections.includes("controls");
+    const hasUpkeep = sections.includes("upkeep");
+    const readings = hasControls && hasUpkeep ? readingsOf(preset) : undefined;
     if (readings) return readings.filter((id) => !isUnavailable(hass.states[id]));
-    const shown = shownElsewhere(preset);
+    const shown = preset
+      ? [...(hasControls ? inControls(preset) : []), ...(hasUpkeep ? inUpkeep(preset) : [])]
+      : [];
     return deviceEntities(hass, entityId, hide)
       .filter((id) => !shown.includes(id))
       .slice(0, MAX_DEVICE_ENTITIES);

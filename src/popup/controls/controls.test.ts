@@ -396,9 +396,11 @@ describe("fh-vacuum-controls", () => {
     const element = await mount<DeviceControls>("fh-vacuum-controls", { hass, entity: "vacuum.a" });
     expect(labels(element)).toContain("Start");
     expect(findAll(element, "select")).toHaveLength(0);
+    expect(element.hasAttribute("loading")).toBe(true);
     await vi.advanceTimersByTimeAsync(3000);
     await element.updateComplete;
     expect(findAll(element, "select")).toHaveLength(1);
+    expect(element.hasAttribute("loading")).toBe(false);
     warn.mockRestore();
   });
 
@@ -412,6 +414,46 @@ describe("fh-vacuum-controls", () => {
     element.hass = withState(hass, "binary_sensor.w", "on");
     await element.updateComplete;
     expect([textOf(line), line.disabled]).toEqual(["Water shortage", false]);
+  });
+
+  it("asks for the rooms when the vacuum offers them only later", async () => {
+    const hass = fixtureHass({ bath: "Bath" }, [robot("docked")]);
+    hass.callWS = mapping({ bath: ["1"] }) as HomeAssistant["callWS"];
+    const early = withState(hass, "vacuum.a", "docked", { supported_features: VACUUM.START });
+    const element = await mount<DeviceControls>("fh-vacuum-controls", {
+      hass: early,
+      entity: "vacuum.a",
+    });
+    expect(findAll(element, ".rooms")).toHaveLength(0);
+    element.hass = hass;
+    await settled(element);
+    expect(findAll(element, ".rooms button").map(textOf)).toEqual(["Bath"]);
+  });
+
+  it("never says that all is good while the vacuum reports an error", async () => {
+    const bin = { id: "binary_sensor.bin", key: "bin_full", device: "robot" };
+    const { element, hass } = await controls("fh-vacuum-controls", robot("error"), [bin]);
+    await settled(element);
+    expect(textOf(find(element, ".alert"))).toBe("error");
+    element.hass = withState(hass, "vacuum.a", "error", { error: "Stuck" });
+    await element.updateComplete;
+    expect(textOf(find(element, ".alert"))).toBe("error: Stuck");
+  });
+
+  it("keeps the height of an opened warning until the next tap", async () => {
+    const water = { id: "binary_sensor.w", key: "water_shortage", state: "on", device: "robot" };
+    const { element, hass } = await controls("fh-vacuum-controls", robot("docked"), [water]);
+    const line = find<HTMLButtonElement>(element, ".alert");
+    Object.defineProperty(line, "offsetHeight", { value: 90 });
+    line.click();
+    await settled(element);
+    expect(line.style.height).toBe("90px");
+    element.hass = withState(hass, "binary_sensor.w", "off");
+    await element.updateComplete;
+    expect([textOf(line), line.style.height, line.disabled]).toEqual(["All good", "90px", false]);
+    line.click();
+    await settled(element);
+    expect([line.style.height, line.disabled]).toEqual(["", true]);
   });
 
   it("shows warnings, settings and the station of a known vacuum", async () => {
