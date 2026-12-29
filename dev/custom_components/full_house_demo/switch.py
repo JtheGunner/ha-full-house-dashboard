@@ -11,7 +11,10 @@ async def async_setup_entry(hass, _entry, add):
 
 class DemoSwitch(DemoEntity, SwitchEntity):
     platform_domain = "switch"
-    _attr_is_on = False
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self._attr_is_on = self.demo.get("on", False)
 
     async def async_turn_on(self, **kwargs):
         self._attr_is_on = True

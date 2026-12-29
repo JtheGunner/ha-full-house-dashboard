@@ -5,6 +5,11 @@ import { watchLayout } from "./support/layout";
 const ROOMS = ["Wohnzimmer", "Badezimmer", "Eingang", "Küche", "Schlafzimmer"];
 const LIGHT = "light.bath_ceiling";
 const TOLERANCE_PX = 1;
+/** Everything the topics add to the home view. */
+const TOPIC_CARDS = [
+  ["fh-today-card", 1],
+  ["fh-topic-card", 2],
+] as const;
 
 test("the home view shows the rooms", async ({ page, dashboard }) => {
   await page.goto(`${dashboard}/home`);
@@ -32,6 +37,7 @@ for (const style of ["lamplight", "rooms", "sky", "focus"])
     const tile = page.locator("fh-room-card", { hasText: "Badezimmer" });
     const light = tile.getByRole("button", { name: "Deckenlicht Badezimmer" });
     await expect(light).toHaveAccessibleName(/: Off$/);
+    for (const [topic, count] of TOPIC_CARDS) await expect(page.locator(topic)).toHaveCount(count);
     // Otherwise the press may scroll the page, which moves every card.
     await light.scrollIntoViewIfNeeded();
 

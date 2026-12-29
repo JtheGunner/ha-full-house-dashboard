@@ -16,3 +16,6 @@ class DemoButton(DemoEntity, ButtonEntity):
     async def async_press(self):
         if part := self.demo.get("resets"):
             self.hass.data[DOMAIN][part].reset()
+        if change := self.demo.get("sets"):
+            sensor, value = change
+            self.hass.data[DOMAIN][sensor].set_value(value)

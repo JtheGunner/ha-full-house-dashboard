@@ -13,6 +13,9 @@ history:
 logbook:
 config:
 full_house_demo:
+person:
+  - id: mia
+    name: Mia
 lovelace:
   resource_mode: yaml
   resources:

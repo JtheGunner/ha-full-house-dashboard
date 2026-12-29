@@ -1,7 +1,7 @@
 """Shared base of the demo entities."""
 
 from homeassistant.const import EntityCategory
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 
 from .const import DEVICE_NAMES, DOMAIN, ENTITIES
 
@@ -37,3 +37,5 @@ class DemoEntity:
             self._attr_device_info = DeviceInfo(
                 identifiers={(DOMAIN, device)}, name=DEVICE_NAMES.get(device, name)
             )
+            if options.get("service"):
+                self._attr_device_info["entry_type"] = DeviceEntryType.SERVICE

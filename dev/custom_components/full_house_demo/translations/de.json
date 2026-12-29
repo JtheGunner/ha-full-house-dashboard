@@ -1,0 +1,24 @@
+{
+  "entity": {
+    "sensor": {
+      "washer_state": {
+        "state": {
+          "off": "Aus",
+          "idle": "Bereit",
+          "starting": "Startet",
+          "running": "Läuft",
+          "paused": "Pausiert",
+          "user_paused": "Pausiert",
+          "ending": "Endet",
+          "finished": "Fertig",
+          "anti_wrinkle": "Knitterschutz",
+          "delay_wait": "Wartet auf Start",
+          "interrupted": "Unterbrochen",
+          "force_stopped": "Abgebrochen",
+          "unknown": "Unbekannt",
+          "clean": "Ausräumen"
+        }
+      }
+    }
+  }
+}
