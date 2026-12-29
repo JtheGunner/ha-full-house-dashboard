@@ -133,6 +133,25 @@ describe("stub configurations", () => {
     expect(stubOf("room", hass)).toEqual({});
   });
 
+  it.each<[string, Partial<FixtureEntity>]>([
+    ["hidden", { hidden: true }],
+    ["for the configuration", { category: "config" }],
+    ["for a diagnosis", { category: "diagnostic" }],
+  ])("passes over an entity that is %s", (_, kind) => {
+    const light = { id: "light.a", ...kind };
+    const alone = fixtureHass({}, [light]);
+    expect(stubOf("entity", alone)).toEqual({ entity: "" });
+    expect(stubOf("devices", alone)).toEqual({ entities: [] });
+    const hass = fixtureHass({}, [light, { id: "switch.a", ...kind }, { id: "fan.a" }]);
+    expect(stubOf("entity", hass)).toEqual({ entity: "fan.a" });
+  });
+
+  it("takes a device that Home Assistant's registry does not know", () => {
+    const hass = fixtureHass({}, [{ id: "light.a" }]);
+    hass.entities = {};
+    expect(stubOf("entity", hass)).toEqual({ entity: "light.a" });
+  });
+
   it("stays empty in a home without a device that the cards support", () => {
     const hass = fixtureHass({}, [{ id: "sensor.a" }]);
     expect(stubOf("entity", hass)).toEqual({ entity: "" });

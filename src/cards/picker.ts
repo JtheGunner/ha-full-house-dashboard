@@ -50,9 +50,15 @@ export function shownRooms(hass: HomeAssistant): Room[] {
   return withMainRoom(config, homeOf(hass, config).rooms).map(({ room }) => room);
 }
 
-/** A device for the previews of a home whose devices are in no room yet: a light if there is one. */
+/**
+ * A device for the previews of a home whose devices are in no room yet: a light if there is one.
+ * As in the rooms, what is hidden or a setting of a device does not count.
+ */
 export function anyDevice(hass: HomeAssistant): string | undefined {
-  const ids = Object.keys(hass.states);
+  const ids = Object.keys(hass.states).filter((id) => {
+    const entry = hass.entities[id];
+    return !entry?.hidden && !entry?.entity_category;
+  });
   return (
     ids.find((id) => domainOf(id) === "light") ??
     ids.find((id) => POPUP_DOMAINS.includes(domainOf(id)))
