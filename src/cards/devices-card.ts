@@ -10,6 +10,10 @@ export interface DevicesCardConfig extends FullHouseCardConfig {
 export class DevicesCard extends FullHouseCard<DevicesCardConfig> {
   static override styles = [cardStyles, deviceListStyles];
 
+  override getGridOptions(): Record<string, unknown> {
+    return { columns: "full", rows: "auto" };
+  }
+
   protected override watched(): string[] {
     return this.config?.entities ?? [];
   }

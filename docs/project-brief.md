@@ -210,8 +210,8 @@ To decide by the maintainer:
 Not checked yet:
 
 - [ ] A screen reader; keyboard operation, focus and labels are checked
-- [ ] Safari and the Home Assistant apps; so far only Chromium. On Android also the back gesture, which reaches an open dialog as `cancel`
-- [x] A real home, for selection and speed, from a read-only snapshot. With about 4000 entities, building the rooms takes about 15 to 25 ms once and less than 1 ms per state change. How fast the browser draws was not measured
+- [ ] Safari itself and the Home Assistant apps. Chromium is checked in full; in WebKit, the engine of Safari, both styles are checked for display, switch, ring, popup and back. On Android also the back gesture, which reaches an open dialog as `cancel`
+- [x] A real home, for selection and speed, from a read-only snapshot. With about 4000 entities, building the rooms takes about 15 to 25 ms once and less than 1 ms per state change. Drawing was measured with the invented home and a processor slowed down six times: scrolling stays smooth, opening a light popup stalls once for about 0.3 s
 - [ ] Light groups that do not name their lights, such as those of Zigbee2MQTT: Home Assistant shows group and lights side by side, and so does the dashboard. `hide` helps until there is a better way
 - [ ] Editors of community cards inside the popup editor
 

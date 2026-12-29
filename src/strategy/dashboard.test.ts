@@ -66,6 +66,15 @@ describe("generateDashboard", () => {
     expect(generateDashboard(CONFIG, fixtureHass({}, [])).views).toHaveLength(1);
   });
 
+  it("gives headings and lists a line of their own, however wide the section is", () => {
+    for (const type of ["fh-heading-card", "fh-devices-card"]) {
+      const card = document.createElement(type) as HTMLElement & {
+        getGridOptions(): { columns: unknown };
+      };
+      expect(card.getGridOptions().columns, type).toBe("full");
+    }
+  });
+
   it("puts what is active beside the rooms, without tabs on a phone", () => {
     const [view, ...rooms] = generateDashboard(CONFIG, home()).views;
     expect(view!.sidebar).toEqual({

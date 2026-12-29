@@ -21,7 +21,7 @@ const KINDS: Tokens = {
   yellow: "194, 123, 10",
   green: "61, 138, 85",
   blue: "43, 127, 196",
-  red: "200, 85, 61",
+  red: "190, 74, 50",
 };
 
 const ALIKE: Tokens = {

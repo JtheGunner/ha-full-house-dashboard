@@ -72,8 +72,12 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
         font-size: 17px;
         font-weight: 600;
       }
+      .control button:not(.step) {
+        min-width: max-content;
+      }
       .control button.step {
         flex: 0 1 44px;
+        min-width: 30px;
         background: var(--fh-control);
         transition: scale 0.12s;
       }

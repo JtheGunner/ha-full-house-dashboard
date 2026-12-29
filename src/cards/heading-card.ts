@@ -20,6 +20,10 @@ export class HeadingCard extends FullHouseCard<HeadingCardConfig> {
     `,
   ];
 
+  override getGridOptions(): Record<string, unknown> {
+    return { columns: "full", rows: "auto" };
+  }
+
   protected override watched(): string[] {
     return [];
   }

@@ -987,7 +987,7 @@ var $e = "data:font/woff2;base64,d09GMgABAAAAAEwQABQAAAAAlzAAAEugAAEAAAAAAAAAAAA
 	yellow: "194, 123, 10",
 	green: "61, 138, 85",
 	blue: "43, 127, 196",
-	red: "200, 85, 61"
+	red: "190, 74, 50"
 }, lt = {
 	focus: {
 		shared: {
@@ -1755,6 +1755,12 @@ var on = class extends R {
 	static {
 		this.styles = [L, rn];
 	}
+	getGridOptions() {
+		return {
+			columns: "full",
+			rows: "auto"
+		};
+	}
 	watched() {
 		return this.config?.entities ?? [];
 	}
@@ -2013,8 +2019,12 @@ var bn = class extends R {
         font-size: 17px;
         font-weight: 600;
       }
+      .control button:not(.step) {
+        min-width: max-content;
+      }
       .control button.step {
         flex: 0 1 44px;
+        min-width: 30px;
         background: var(--fh-control);
         transition: scale 0.12s;
       }
@@ -2365,6 +2375,12 @@ var En = (e, t, n) => n.rooms.flatMap(t).filter((t) => M(e.states[t])), Dn = cla
       }
     `];
 	}
+	getGridOptions() {
+		return {
+			columns: "full",
+			rows: "auto"
+		};
+	}
 	watched() {
 		return [];
 	}
@@ -2480,6 +2496,11 @@ var Rn = class extends R {
           padding-inline-end: 0;
         }
         :host([look="air"]) .device:nth-child(n + 3) {
+          display: none;
+        }
+      }
+      @container (width < 140px) {
+        :host([look="air"]) .device:nth-child(n + 2) {
           display: none;
         }
       }

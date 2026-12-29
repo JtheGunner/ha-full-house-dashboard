@@ -144,6 +144,11 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
           display: none;
         }
       }
+      @container (width < 140px) {
+        :host([look="air"]) .device:nth-child(n + 2) {
+          display: none;
+        }
+      }
       :host([look="air"]) .device {
         width: 40px;
         --mdc-icon-size: 19px;
