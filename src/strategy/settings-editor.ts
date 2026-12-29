@@ -65,7 +65,9 @@ const stored = (changed: Values): Values =>
   );
 
 /** "90, 160, 110" as the list that Home Assistant's colour field uses, and back. */
-const toRgb = (color: string | undefined): number[] | undefined => color?.split(",").map(Number);
+/** In YAML the colour may also be a list, which the dashboard shows just as well. */
+const toRgb = (color: string | number[] | undefined): number[] | undefined =>
+  color === undefined ? undefined : String(color).split(",").map(Number);
 const fromRgb = (value: unknown): string | undefined =>
   Array.isArray(value) ? value.join(", ") : undefined;
 

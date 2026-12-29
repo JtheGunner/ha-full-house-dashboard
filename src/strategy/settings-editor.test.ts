@@ -272,4 +272,19 @@ describe("fh-settings-editor", () => {
     await press(element, labelled("Reset to default: light"));
     expect(saved[1]).toEqual({ type });
   });
+
+  it("shows a colour that is written as a list", async () => {
+    const color = [90, 160, 110] as unknown as string;
+    const element = await editor({ rooms: { kitchen: { color } } });
+    await press(element, labelled("Edit: Kitchen"));
+    expect(find<Form>(element, "[data-list=rooms] ha-form").data.color).toEqual([90, 160, 110]);
+  });
+
+  it("points to the code when Home Assistant's form is missing", async () => {
+    const element = await editor();
+    element.hasForm = false;
+    await element.updateComplete;
+    expect(textOf(find(element, ".note"))).toContain("in the code of the dashboard");
+    expect(findAll(element, "ha-form")).toHaveLength(0);
+  });
 });
