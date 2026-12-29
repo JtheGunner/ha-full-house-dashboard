@@ -319,4 +319,3 @@ Missing:
 - [ ] Presets for further integrations: which ones, and what they show
 - [ ] The preset for vacuums on real devices of each make
 - [ ] The preset for air purifiers on a real device
-- [ ] The first release, see [Release](#release)
