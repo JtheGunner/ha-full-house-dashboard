@@ -1,4 +1,4 @@
-import { css, html, nothing } from "lit";
+import { css, html, nothing, type PropertyValues } from "lit";
 import type { FullHouseConfig } from "../../core/config";
 import { t } from "../../core/i18n";
 import { nameOnDevice } from "../../core/names";
@@ -59,8 +59,11 @@ export class UpkeepControls extends DeviceControls {
   declare dashboard: FullHouseConfig | undefined;
   /** The button that waits for the second tap. */
   declare asking: string | undefined;
-  /** The parts in the order they had when the popup was opened. */
-  private order: string[] = [];
+  /**
+   * The parts as they were when the popup was opened. Each keeps its line and its place, also when
+   * it is reset or its sensor drops out, so that no other button comes under the finger.
+   */
+  private atOpening: PartLevel[] = [];
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   override disconnectedCallback(): void {
@@ -68,32 +71,38 @@ export class UpkeepControls extends DeviceControls {
     this.stopAsking();
   }
 
+  protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has("entity")) this.atOpening = [];
+  }
+
   protected override controls(hass: HomeAssistant): unknown[] {
     const preset = vacuumPreset(hass, this.entity, this.dashboard?.hide);
     if (!preset) return [];
     const levels = partLevels(hass, preset);
-    // A part that has just been reset stays where it is, so that no other button takes its place.
-    const added = levels.map(({ sensor }) => sensor).filter((id) => !this.order.includes(id));
-    this.order = [...this.order, ...added];
-    return this.order
-      .map((id) => levels.find(({ sensor }) => sensor === id))
-      .filter((part) => part !== undefined)
-      .map((part) => this.level(hass, part));
+    if (this.atOpening.length === 0) this.atOpening = levels;
+    return this.atOpening.map((part) =>
+      this.level(
+        hass,
+        part,
+        levels.find(({ sensor }) => sensor === part.sensor),
+      ),
+    );
   }
 
-  private level(hass: HomeAssistant, { sensor, reset, value, isPercent, isDue }: PartLevel) {
+  private level(hass: HomeAssistant, { sensor, reset, isPercent }: PartLevel, now?: PartLevel) {
     const name = nameOnDevice(hass, sensor);
     const isAsking = reset !== undefined && this.asking === reset;
     const label = t(hass, isAsking ? "part_replaced_confirm" : "part_replaced");
-    return html`<div class="part ${isDue ? "due" : ""}">
+    return html`<div class="part ${now?.isDue ? "due" : ""}">
       <div class="row">
         <div class="caption">
-          <span>${name}</span><span class="value">${stateText(hass, hass.states[sensor])}</span>
+          <span>${name}</span
+          ><span class="value">${now ? stateText(hass, hass.states[sensor]) : "–"}</span>
         </div>
         ${
           isPercent
             ? html`<div class="level">
-                <span style="width: ${Math.min(100, Math.max(0, value))}%"></span>
+                <span style="width: ${Math.min(100, Math.max(0, now?.value ?? 0))}%"></span>
               </div>`
             : nothing
         }

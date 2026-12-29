@@ -22,6 +22,17 @@ describe("vacuumPreset", () => {
     expect(vacuumPreset(hass, "vacuum.a")?.settings).toEqual(["select.a_cleaning_mode"]);
   });
 
+  it("does not take a room for the vacuum when the user has renamed its setting", () => {
+    const hass = fixtureHass({}, [
+      robot,
+      own("select.how_the_vacuum_cleans_everything", "cleaning_mode"),
+      own("select.a_room_1_cleaning_mode", "cleaning_mode"),
+    ]);
+    expect(vacuumPreset(hass, "vacuum.a")?.settings).toEqual([
+      "select.how_the_vacuum_cleans_everything",
+    ]);
+  });
+
   it("pairs each part with its button, across the integrations", () => {
     const hass = fixtureHass({}, [
       robot,

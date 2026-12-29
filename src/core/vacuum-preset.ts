@@ -164,8 +164,7 @@ export function vacuumPreset(
     if (!isUsable(hass, entry, devices, hiddenIds)) continue;
     const key = `${domainOf(entry.entity_id)}.${entry.translation_key}`;
     const known = byKey.get(key);
-    // Settings that exist per room share the key; that of the whole device has the shortest id.
-    if (known === undefined || entry.entity_id.length < known.length)
+    if (known === undefined || isMoreGeneral(entry.entity_id, known))
       byKey.set(key, entry.entity_id);
   }
   const all = (domain: string, keys: string[]): string[] =>
@@ -191,6 +190,17 @@ export function vacuumPreset(
     ),
   };
   return Object.values(preset).some((list: unknown[]) => list.length > 0) ? preset : undefined;
+}
+
+const OF_ONE_ROOM = /_room_\d+_/;
+
+/**
+ * Settings that exist per room share the key with that of the whole vacuum. Dreame numbers the
+ * rooms in the id; where a user has renamed them, the shortest id is taken for the whole vacuum.
+ */
+function isMoreGeneral(id: string, other: string): boolean {
+  const isRoom = OF_ONE_ROOM.test(id);
+  return isRoom === OF_ONE_ROOM.test(other) ? id.length < other.length : !isRoom;
 }
 
 function isUsable(

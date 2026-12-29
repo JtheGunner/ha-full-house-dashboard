@@ -613,4 +613,16 @@ describe("fh-upkeep-controls", () => {
       "main_brush_left51",
     ]);
   });
+
+  it("keeps the line of a part whose sensor drops out", async () => {
+    const { element, hass } = await controls("fh-upkeep-controls", robot, parts);
+    const lines = (): string[] => findAll(element, ".caption").map(textOf);
+    element.hass = withState(hass, "sensor.filter", "unavailable");
+    await element.updateComplete;
+    expect(lines()).toEqual(["filter_left–", "main_brush_left51"]);
+    expect(findAll(element, ".level")).toHaveLength(2);
+    element.hass = hass;
+    await element.updateComplete;
+    expect(lines()).toEqual(["filter_left6", "main_brush_left51"]);
+  });
 });

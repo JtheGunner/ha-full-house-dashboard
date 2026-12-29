@@ -518,4 +518,18 @@ describe("the popup of a vacuum", () => {
     expect(await listed(["controls", "device"])).toEqual(["sensor.filter", "sensor.area"]);
     expect(await listed(["upkeep", "device"])).toEqual(["select.mode", "sensor.area"]);
   });
+
+  it("keeps its rows when a reading drops out or comes back", async () => {
+    const hass = fixtureHass({ living: "Living room" }, [vacuum, filter, ...others]);
+    const popup = await open(hass, { entityId: "vacuum.a" });
+    const before = rows(popup);
+    for (const [id, state] of [
+      ["sensor.area", "unavailable"],
+      ["sensor.room", "Kitchen"],
+    ] as const) {
+      popup.hass = withState(popup.hass!, id, state);
+      await popup.updateComplete;
+      expect(rows(popup)).toEqual(before);
+    }
+  });
 });

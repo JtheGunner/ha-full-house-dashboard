@@ -243,6 +243,8 @@ export class FullHousePopup extends LitElement {
   private path = "";
   /** Where to save, even if the page behind the popup changes. */
   private urlPath: string | null = null;
+  /** The readings each vacuum had when it was opened; their rows stay when one drops out. */
+  private readonly readings = new Map<string, string[]>();
   /** Whether the popup closes the dialog itself; any other close is only a request. */
   private isClosing = false;
 
@@ -532,7 +534,12 @@ export class FullHousePopup extends LitElement {
     const hasControls = sections.includes("controls");
     const hasUpkeep = sections.includes("upkeep");
     const readings = hasControls && hasUpkeep ? readingsOf(preset) : undefined;
-    if (readings) return readings.filter((id) => !isUnavailable(hass.states[id]));
+    if (readings) {
+      const known =
+        this.readings.get(entityId) ?? readings.filter((id) => !isUnavailable(hass.states[id]));
+      this.readings.set(entityId, known);
+      return known;
+    }
     const shown = preset
       ? [...(hasControls ? inControls(preset) : []), ...(hasUpkeep ? inUpkeep(preset) : [])]
       : [];
