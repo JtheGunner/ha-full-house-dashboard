@@ -1,0 +1,77 @@
+import { ActiveCard } from "./cards/active-card";
+import { DevicesCard } from "./cards/devices-card";
+import { EntityCard } from "./cards/entity-card";
+import { HeaderCard } from "./cards/header-card";
+import { HeadingCard } from "./cards/heading-card";
+import { NavigationCard } from "./cards/navigation-card";
+import { RoomCard } from "./cards/room-card";
+import { FullHouseDial } from "./components/dial";
+import { FullHouseSlider } from "./components/slider";
+import { FullHouseSwitch } from "./components/switch";
+import { t } from "./core/i18n";
+import { installTokens } from "./core/tokens";
+import { EmbeddedCard } from "./popup/embedded-card";
+import { skipLeftoverEntries } from "./popup/back-button";
+import { CONTROL_ELEMENTS } from "./popup/controls";
+import { CardsEditor } from "./popup/editor/cards-editor";
+import { PopupEditor } from "./popup/editor/popup-editor";
+import { SectionEditor } from "./popup/editor/section-editor";
+import { FullHousePopup } from "./popup/popup";
+import { FullHouseStrategy } from "./strategy/dashboard";
+
+interface CustomStrategy {
+  type: string;
+  strategyType: "dashboard";
+  name: string;
+  description: string;
+  documentationURL?: string;
+}
+
+declare global {
+  interface Window {
+    customStrategies?: CustomStrategy[];
+  }
+}
+
+const ELEMENTS: Record<string, CustomElementConstructor> = {
+  "fh-slider": FullHouseSlider,
+  "fh-switch": FullHouseSwitch,
+  "fh-dial": FullHouseDial,
+  ...CONTROL_ELEMENTS,
+  "fh-popup-editor": PopupEditor,
+  "fh-section-editor": SectionEditor,
+  "fh-cards-editor": CardsEditor,
+  "fh-embedded-card": EmbeddedCard,
+  "fh-popup": FullHousePopup,
+  "fh-entity-card": EntityCard,
+  "fh-room-card": RoomCard,
+  "fh-header-card": HeaderCard,
+  "fh-heading-card": HeadingCard,
+  "fh-devices-card": DevicesCard,
+  "fh-navigation-card": NavigationCard,
+  "fh-active-card": ActiveCard,
+  "ll-strategy-dashboard-full-house": FullHouseStrategy,
+};
+
+/** Registers everything once, also when the file is loaded twice. */
+export function register(): void {
+  installTokens();
+  // Only the copy whose popup is used knows whether one is open.
+  if (!customElements.get("fh-popup")) skipLeftoverEntries();
+  for (const [tag, constructor] of Object.entries(ELEMENTS)) {
+    if (!customElements.get(tag)) customElements.define(tag, constructor);
+  }
+  window.customStrategies = window.customStrategies ?? [];
+  if (window.customStrategies.some((strategy) => strategy.type === "full-house")) return;
+  window.customStrategies.push({
+    type: "full-house",
+    strategyType: "dashboard",
+    name: "Full House Dashboard",
+    /** Read when the list is shown; `hass` is not known here, but the page has the language. */
+    get description() {
+      return t({ language: document.documentElement.lang }, "strategy_description");
+    },
+  });
+}
+
+register();

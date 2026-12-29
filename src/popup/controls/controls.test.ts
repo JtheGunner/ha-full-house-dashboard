@@ -1,0 +1,404 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
+import {
+  find,
+  findAll,
+  mount,
+  recordCalls,
+  textOf,
+  withState,
+  type ServiceCall,
+} from "../../../test/mount";
+import type { FullHouseDial } from "../../components/dial";
+import { CLIMATE, COVER, FAN, MEDIA, VACUUM } from "../../core/features";
+import type { HomeAssistant } from "../../core/types";
+import type { DeviceControls } from "./base-controls";
+
+async function controls(
+  tag: string,
+  entity: FixtureEntity,
+  others: FixtureEntity[] = [],
+): Promise<{ element: DeviceControls; calls: ServiceCall[]; hass: HomeAssistant }> {
+  const hass = fixtureHass({}, [entity, ...others]);
+  const calls = recordCalls(hass);
+  const element = await mount<DeviceControls>(tag, { hass, entity: entity.id });
+  return { element, calls, hass };
+}
+
+const labels = (element: Element): (string | null)[] =>
+  findAll(element, "button").map((button) => button.getAttribute("aria-label") ?? textOf(button));
+const press = (element: Element, label: string): void =>
+  find(element, `button[aria-label="${label}"]`).click();
+const slide = (element: Element, label: string, value: number): boolean =>
+  find(element, `fh-slider[label="${label}"]`).dispatchEvent(
+    new CustomEvent("fh-change", { detail: { value } }),
+  );
+const pick = (element: Element, label: string, value: string): void => {
+  const select = find<HTMLSelectElement>(element, `select[aria-label="${label}"]`);
+  select.value = value;
+  select.dispatchEvent(new Event("change"));
+};
+const sent = (calls: ServiceCall[]): unknown[] =>
+  calls.map(({ service, data }) => {
+    const rest = { ...data };
+    delete rest.entity_id;
+    return [service, rest];
+  });
+
+afterEach(() => {
+  vi.useRealTimers();
+  document.body.replaceChildren();
+});
+
+describe("all controls", () => {
+  it.each([
+    ["fh-climate-controls", "climate.a"],
+    ["fh-cover-controls", "cover.a"],
+    ["fh-media-controls", "media_player.a"],
+    ["fh-vacuum-controls", "vacuum.a"],
+    ["fh-fan-controls", "fan.a"],
+    ["fh-lock-controls", "lock.a"],
+  ])("%s shows nothing for a device that is not available", async (tag, id) => {
+    const { element } = await controls(tag, { id, state: "unavailable" });
+    expect(findAll(element, ".panel")).toHaveLength(0);
+    expect(element.hidden).toBe(true);
+  });
+});
+
+describe("fh-climate-controls", () => {
+  const thermostat = (attributes: object, state = "heat"): FixtureEntity => ({
+    id: "climate.a",
+    state,
+    attributes: {
+      supported_features: CLIMATE.TARGET,
+      hvac_modes: ["off", "heat"],
+      temperature: 21,
+      current_temperature: 20.4,
+      ...attributes,
+    },
+  });
+
+  it("changes target and mode of a simple thermostat", async () => {
+    const { element, calls } = await controls("fh-climate-controls", thermostat({}));
+    const dial = find<FullHouseDial>(element, "fh-dial");
+    expect([dial.label, dial.note, dial.step]).toEqual(["Target temperature", "Now 20.4°", 0.5]);
+    press(element, "Target temperature: Warmer");
+    press(element, "Target temperature: Warmer");
+    press(element, "off");
+    await element.updateComplete;
+    expect(textOf(find(dial, "output"))).toBe("22°");
+    dial.dispatchEvent(new CustomEvent("fh-change", { detail: { value: 19 } }));
+    expect(sent(calls)).toEqual([
+      ["set_temperature", { temperature: 21.5 }],
+      ["set_temperature", { temperature: 22 }],
+      ["set_hvac_mode", { hvac_mode: "off" }],
+      ["set_temperature", { temperature: 19 }],
+    ]);
+    expect(findAll(element, "select")).toHaveLength(0);
+  });
+
+  it("always sends both ends of a range, including changes not confirmed yet", async () => {
+    const { element, calls } = await controls(
+      "fh-climate-controls",
+      thermostat(
+        {
+          supported_features: CLIMATE.RANGE,
+          temperature: null,
+          target_temp_low: 19,
+          target_temp_high: 25,
+          target_temp_step: 1,
+        },
+        "heat_cool",
+      ),
+    );
+    press(element, "Heat to: Warmer");
+    press(element, "Cool to: Cooler");
+    expect(sent(calls)).toEqual([
+      ["set_temperature", { target_temp_low: 20, target_temp_high: 25 }],
+      ["set_temperature", { target_temp_low: 20, target_temp_high: 24 }],
+    ]);
+  });
+
+  it("offers fan, preset and air direction where the device has them", async () => {
+    const { element, calls } = await controls(
+      "fh-climate-controls",
+      thermostat({
+        supported_features: CLIMATE.TARGET | CLIMATE.FAN | CLIMATE.PRESET | CLIMATE.SWING,
+        fan_modes: ["low", "high"],
+        fan_mode: "low",
+        preset_modes: ["eco", "boost"],
+        swing_modes: ["on"],
+      }),
+    );
+    expect(findAll(element, "select").map((item) => item.getAttribute("aria-label"))).toEqual([
+      "Fan speed",
+      "Preset",
+    ]);
+    pick(element, "Fan speed", "high");
+    pick(element, "Preset", "eco");
+    expect(sent(calls)).toEqual([
+      ["set_fan_mode", { fan_mode: "high" }],
+      ["set_preset_mode", { preset_mode: "eco" }],
+    ]);
+  });
+
+  it("keeps the ring while it is off, without effect", async () => {
+    const { element } = await controls("fh-climate-controls", thermostat({}, "off"));
+    const dial = find<HTMLElement & { disabled: boolean }>(element, ".dial-row fh-dial");
+    expect(dial.disabled).toBe(true);
+    expect(textOf(find(dial, "output"))).toBe("–");
+    const steps = findAll<HTMLButtonElement>(element, ".dial-row button");
+    expect(steps.map((button) => button.disabled)).toEqual([true, true]);
+  });
+
+  it("keeps both ends of a range while it is off", async () => {
+    const range = { supported_features: CLIMATE.RANGE, temperature: null };
+    const { element } = await controls("fh-climate-controls", thermostat(range, "off"));
+    expect(findAll(element, ".target").map(textOf)).toEqual(["–", "–"]);
+  });
+
+  it("gives ring and range the same place", async () => {
+    const range = {
+      supported_features: CLIMATE.RANGE,
+      temperature: null,
+      target_temp_low: 19,
+      target_temp_high: 25,
+    };
+    const single = (await controls("fh-climate-controls", thermostat({}))).element;
+    expect(findAll(single, ".targets > .dial-row:not(.spacer)")).toHaveLength(1);
+    const double = (await controls("fh-climate-controls", thermostat(range, "heat_cool"))).element;
+    expect(findAll(double, ".targets > .spacer fh-dial")).toHaveLength(1);
+    expect(findAll(double, ".range .target").map(textOf)).toEqual(["19°", "25°"]);
+  });
+
+  it("shows only the current temperature of a device without a target", async () => {
+    const plain = { supported_features: 0, temperature: null };
+    const { element } = await controls("fh-climate-controls", thermostat(plain));
+    expect(findAll(element, ".targets, .target, fh-dial")).toHaveLength(0);
+    expect(textOf(find(element, ".caption"))).toBe("Now 20.4°");
+  });
+});
+
+describe("fh-cover-controls", () => {
+  it("moves, stops and tilts a blind", async () => {
+    const { element, calls } = await controls("fh-cover-controls", {
+      id: "cover.a",
+      state: "open",
+      attributes: {
+        supported_features:
+          COVER.OPEN | COVER.CLOSE | COVER.STOP | COVER.POSITION | COVER.TILT_POSITION,
+        current_position: 40,
+        current_tilt_position: 10,
+      },
+    });
+    slide(element, "Position", 70);
+    slide(element, "Tilt", 50);
+    ["Open", "Stop", "Close"].forEach((label) => press(element, label));
+    expect(sent(calls)).toEqual([
+      ["set_cover_position", { position: 70 }],
+      ["set_cover_tilt_position", { tilt_position: 50 }],
+      ["open_cover", {}],
+      ["stop_cover", {}],
+      ["close_cover", {}],
+    ]);
+  });
+
+  it("disables the direction it cannot move any further", async () => {
+    const cover = (state: string, attributes: object): FixtureEntity => ({
+      id: "cover.a",
+      state,
+      attributes: { supported_features: COVER.OPEN | COVER.CLOSE, ...attributes },
+    });
+    const disabled = async (entity: FixtureEntity): Promise<boolean[]> =>
+      findAll<HTMLButtonElement>(
+        (await controls("fh-cover-controls", entity)).element,
+        "button",
+      ).map((button) => button.disabled);
+    expect(await disabled(cover("closed", { current_position: 0 }))).toEqual([false, true]);
+    expect(await disabled(cover("open", { current_position: 100 }))).toEqual([true, false]);
+    expect(await disabled(cover("open", { current_position: 50 }))).toEqual([false, false]);
+    expect(await disabled(cover("open", {}))).toEqual([true, false]);
+    expect(await disabled(cover("closed", { assumed_state: true }))).toEqual([false, false]);
+  });
+});
+
+describe("fh-media-controls", () => {
+  const ALL = Object.values(MEDIA).reduce((sum, bit) => sum | bit, 0);
+  const player = (attributes: object, state = "playing"): FixtureEntity => ({
+    id: "media_player.a",
+    state,
+    attributes: { supported_features: ALL, volume_level: 0.35, ...attributes },
+  });
+
+  it("shows what is playing and controls it", async () => {
+    const { element, calls } = await controls(
+      "fh-media-controls",
+      player({
+        media_title: "Song",
+        media_artist: "Band",
+        entity_picture: "/cover.png",
+        source_list: ["TV", "Radio"],
+        source: "TV",
+      }),
+    );
+    expect(textOf(find(element, ".now"))).toBe("Song Band");
+    ["Previous", "Pause", "Next", "Mute"].forEach((label) => press(element, label));
+    slide(element, "Volume", 50);
+    pick(element, "Source", "Radio");
+    expect(sent(calls)).toEqual([
+      ["media_previous_track", {}],
+      ["media_pause", {}],
+      ["media_next_track", {}],
+      ["volume_mute", { is_volume_muted: true }],
+      ["volume_set", { volume_level: 0.5 }],
+      ["select_source", { source: "Radio" }],
+    ]);
+  });
+
+  it("keeps every control while it is off, without effect", async () => {
+    const attributes = { source_list: ["TV", "Radio"], source: "TV" };
+    const rows = async (state: string, extra: object = {}) =>
+      findAll<HTMLButtonElement>(
+        (await controls("fh-media-controls", player({ ...attributes, ...extra }, state))).element,
+        "button, fh-slider, select",
+      );
+    const on = await rows("playing", { media_title: "Song" });
+    const off = await rows("off", { volume_level: undefined });
+    expect(off.map((control) => control.localName)).toEqual(on.map((control) => control.localName));
+    expect(on.some((control) => control.disabled)).toBe(false);
+    expect(off.every((control) => control.disabled)).toBe(true);
+  });
+
+  it("says how it is where the title of what is playing would be", async () => {
+    const { element } = await controls("fh-media-controls", player({}, "idle"));
+    expect(textOf(find(element, ".now .title"))).toBe("idle");
+  });
+
+  it("gives the next picture a chance after one that is broken", async () => {
+    const { element, hass } = await controls(
+      "fh-media-controls",
+      player({ media_title: "Song", entity_picture: "/broken.png" }),
+    );
+    find(element, "img").dispatchEvent(new Event("error"));
+    await element.updateComplete;
+    expect(findAll(element, "img")).toHaveLength(0);
+    element.hass = withState(hass, "media_player.a", "playing", { entity_picture: "/next.png" });
+    await element.updateComplete;
+    expect(find(element, "img").getAttribute("src")).toBe("/next.png");
+  });
+
+  it("falls back to volume steps", async () => {
+    const { element, calls } = await controls(
+      "fh-media-controls",
+      player({ supported_features: MEDIA.VOLUME_STEP, volume_level: undefined }, "idle"),
+    );
+    expect(labels(element)).toEqual(["Quieter", "Louder"]);
+    press(element, "Louder");
+    expect(sent(calls)).toEqual([["volume_up", {}]]);
+  });
+});
+
+describe("fh-vacuum-controls", () => {
+  const ALL = Object.values(VACUUM).reduce((sum, bit) => sum | bit, 0);
+  const robot = (state: string): FixtureEntity => ({
+    id: "vacuum.a",
+    state,
+    device: "robot",
+    attributes: { supported_features: ALL, fan_speed_list: ["quiet", "max"], fan_speed: "quiet" },
+  });
+
+  it("starts from the dock and reads the battery of the device", async () => {
+    const { element, calls } = await controls("fh-vacuum-controls", robot("docked"), [
+      {
+        id: "sensor.battery",
+        state: "87",
+        device: "robot",
+        category: "diagnostic",
+        attributes: { device_class: "battery" },
+      },
+    ]);
+    expect(labels(element)).toEqual(["Start", "Stop", "Return to dock", "Locate"]);
+    expect(textOf(element.shadowRoot!.querySelector(".row:last-child")!)).toBe("Battery87 %");
+    press(element, "Start");
+    press(element, "Return to dock");
+    pick(element, "Suction power", "max");
+    expect(sent(calls)).toEqual([
+      ["start", {}],
+      ["set_fan_speed", { fan_speed: "max" }],
+    ]);
+  });
+
+  it("pauses, stops and returns while it is cleaning", async () => {
+    const { element, calls } = await controls("fh-vacuum-controls", robot("cleaning"));
+    ["Pause", "Stop", "Return to dock"].forEach((label) => press(element, label));
+    expect(sent(calls)).toEqual([
+      ["pause", {}],
+      ["stop", {}],
+      ["return_to_base", {}],
+    ]);
+  });
+});
+
+describe("fh-fan-controls", () => {
+  it("sets the speed", async () => {
+    const { element, calls } = await controls("fh-fan-controls", {
+      id: "fan.a",
+      state: "on",
+      attributes: { supported_features: FAN.SPEED | FAN.TURN_OFF, percentage: 33.33 },
+    });
+    slide(element, "Fan speed", 66);
+    expect(sent(calls)).toEqual([["set_percentage", { percentage: 66 }]]);
+  });
+
+  it("offers the presets", async () => {
+    const { element, calls } = await controls("fh-fan-controls", {
+      id: "fan.a",
+      state: "on",
+      attributes: { supported_features: FAN.PRESET, preset_modes: ["auto", "sleep"] },
+    });
+    pick(element, "Preset", "sleep");
+    expect(sent(calls)).toEqual([["set_preset_mode", { preset_mode: "sleep" }]]);
+  });
+});
+
+describe("fh-lock-controls", () => {
+  it("locks at once but unlocks only after a second tap", async () => {
+    const open = await controls("fh-lock-controls", { id: "lock.a", state: "unlocked" });
+    find(open.element, "button").click();
+    expect(sent(open.calls)).toEqual([["lock", {}]]);
+
+    const { element, calls } = await controls("fh-lock-controls", {
+      id: "lock.a",
+      state: "locked",
+    });
+    find(element, "button").click();
+    await element.updateComplete;
+    expect(calls).toEqual([]);
+    expect(labels(element)).toEqual(["Tap again to unlock"]);
+    find(element, "button").click();
+    expect(sent(calls)).toEqual([["unlock", {}]]);
+  });
+
+  it("stops asking after a while", async () => {
+    vi.useFakeTimers();
+    const { element, calls } = await controls("fh-lock-controls", {
+      id: "lock.a",
+      state: "locked",
+    });
+    find(element, "button").click();
+    vi.advanceTimersByTime(10_000);
+    await element.updateComplete;
+    expect(labels(element)).toEqual(["Unlock"]);
+    expect(calls).toEqual([]);
+  });
+
+  it("leaves a lock with a code to Home Assistant", async () => {
+    const { element } = await controls("fh-lock-controls", {
+      id: "lock.a",
+      state: "locked",
+      attributes: { code_format: "number" },
+    });
+    expect(findAll(element, "button")).toHaveLength(0);
+    expect(textOf(find(element, ".note"))).toMatch(/needs a code/);
+  });
+});

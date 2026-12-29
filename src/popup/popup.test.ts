@@ -1,0 +1,463 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fixtureHass } from "../../test/fixture";
+import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
+import type { FullHouseConfig, PopupsConfig } from "../core/config";
+import type { HomeAssistant, LovelaceCard, LovelaceCardConfig } from "../core/types";
+import { openPopup, updatePopup, type PopupTarget } from "./controller";
+import type { FullHouseSwitch } from "../components/switch";
+import type { EntityCard } from "../cards/entity-card";
+import type { EmbeddedCard } from "./embedded-card";
+import type { LightControls } from "./controls/light-controls";
+import type { PopupEditor } from "./editor/popup-editor";
+import type { FullHousePopup } from "./popup";
+
+const COLOR_LIGHT = {
+  brightness: 128,
+  color_mode: "color_temp",
+  color_temp_kelvin: 3000,
+  min_color_temp_kelvin: 2200,
+  max_color_temp_kelvin: 6500,
+  supported_color_modes: ["color_temp", "hs"],
+};
+
+const home = (): HomeAssistant =>
+  fixtureHass({ living: "Living room" }, [
+    {
+      id: "light.group",
+      state: "on",
+      area: "living",
+      attributes: { ...COLOR_LIGHT, friendly_name: "Lamps", entity_id: ["light.one", "light.two"] },
+    },
+    { id: "light.one", state: "on", area: "living", attributes: { friendly_name: "One" } },
+    { id: "light.two", state: "off", area: "living" },
+    { id: "media_player.tv", state: "playing", area: "living", device: "tv" },
+    { id: "sensor.tv_power", state: "80", area: "living", device: "tv" },
+  ]);
+
+async function open(
+  hass: HomeAssistant,
+  target: PopupTarget,
+  popups?: PopupsConfig,
+): Promise<FullHousePopup> {
+  const config: FullHouseConfig = { type: "custom:full-house", popups };
+  openPopup(hass, config, target);
+  const popup = document.querySelector<FullHousePopup>("fh-popup")!;
+  await popup.updateComplete;
+  return popup;
+}
+
+const headings = (popup: Element): string[] => findAll(popup, "h3").map(textOf);
+const embedded = (popup: Element): string[] =>
+  findAll<EmbeddedCard>(popup, "fh-embedded-card").map((card) => card.config!.type);
+const button = (popup: Element, label: string): HTMLElement =>
+  find(popup, `button[aria-label="${label}"]`);
+
+afterEach(() => {
+  document.querySelector("fh-popup")?.remove();
+  document.body.replaceChildren();
+  delete window.loadCardHelpers;
+});
+
+describe("fh-popup", () => {
+  it("shows a light with its controls, its single lights and its history", async () => {
+    const popup = await open(home(), { entityId: "light.group" });
+    expect(textOf(find(popup, "h2"))).toBe("Lamps");
+    expect(findAll(popup, "fh-light-controls")).toHaveLength(1);
+    expect(headings(popup)).toEqual(["Single lights", "History"]);
+    expect(embedded(popup)).toEqual(["history-graph"]);
+  });
+
+  it("switches the device in its header, but not what cannot be switched", async () => {
+    const hass = home();
+    const calls = recordCalls(hass);
+    const popup = await open(hass, { entityId: "light.group" });
+    const toggle = find<FullHouseSwitch>(popup, "header fh-switch");
+    await toggle.updateComplete;
+    find(toggle, "button").click();
+    expect(calls).toEqual([
+      { domain: "light", service: "turn_off", data: { entity_id: "light.group" } },
+    ]);
+    await open(hass, { entityId: "sensor.tv_power" });
+    expect(findAll(popup, "header fh-switch")).toHaveLength(0);
+  });
+
+  it("names the room beside the state instead of in the title", async () => {
+    const hass = withState(home(), "light.one", "on", { friendly_name: "Living room lamp" });
+    const popup = await open(hass, { entityId: "light.one" });
+    expect(textOf(find(popup, "h2"))).toBe("Lamp");
+    expect(textOf(find(popup, "header .label"))).toBe("Living room · on");
+  });
+
+  it("shows other kinds with their own controls and the rest of the device", async () => {
+    const popup = await open(home(), { entityId: "media_player.tv" });
+    expect(embedded(popup)).toEqual(["history-graph", "entities"]);
+    expect(findAll(popup, "fh-media-controls")).toHaveLength(1);
+  });
+
+  it("leaves hidden entities out of the rest of the device", async () => {
+    openPopup(home(), { type: "", hide: ["sensor.tv_power"] }, { entityId: "media_player.tv" });
+    const popup = document.querySelector<FullHousePopup>("fh-popup")!;
+    await popup.updateComplete;
+    expect(embedded(popup)).toEqual(["history-graph"]);
+  });
+
+  it("never offers a lock of the same device without asking first", async () => {
+    const hass = fixtureHass({}, [
+      { id: "binary_sensor.door", state: "off", device: "door" },
+      { id: "lock.door", state: "locked", device: "door" },
+      { id: "sensor.door_power", state: "1", device: "door" },
+    ]);
+    const popup = await open(hass, { entityId: "binary_sensor.door" });
+    const lists = findAll<EmbeddedCard>(popup, "fh-embedded-card").map(({ config }) => config!);
+    expect(lists.find(({ type }) => type === "entities")!.entities).toEqual(["sensor.door_power"]);
+    const lock = find<EntityCard>(popup, "fh-entity-card");
+    await lock.updateComplete;
+    expect(lock.config!.entity).toBe("lock.door");
+    find(lock, "button.text").click();
+    await popup.updateComplete;
+    expect(findAll(popup, "fh-lock-controls")).toHaveLength(1);
+  });
+
+  it("adds own content in the same frame", async () => {
+    const popup = await open(
+      home(),
+      { entityId: "media_player.tv" },
+      {
+        entities: {
+          "media_player.tv": {
+            title: "Movie night",
+            sections: ["controls"],
+            add: [
+              { type: "text", title: "Note", text: "<b>Close</b> the curtain" },
+              {
+                type: "entities",
+                title: "Mood",
+                entities: ["light.group", { entity: "light.one" }],
+              },
+              { type: "cards", title: "Air", cards: [{ type: "gauge" }, { type: "custom:x" }] },
+            ],
+          },
+        },
+      },
+    );
+    expect(textOf(find(popup, "h2"))).toBe("Movie night");
+    expect(headings(popup)).toEqual(["Note", "Mood", "Air"]);
+    expect(textOf(find(popup, ".text"))).toBe("<b>Close</b> the curtain");
+    expect(findAll(popup, "fh-entity-card")).toHaveLength(2);
+    expect(embedded(popup)).toEqual(["gauge", "custom:x"]);
+  });
+
+  it("puts the focus on the title, not on a button", async () => {
+    const popup = await open(home(), { entityId: "light.group" });
+    expect(popup.shadowRoot!.activeElement).toBe(find(popup, "h2"));
+  });
+
+  it("goes one level deeper and back, and keeps the focus inside", async () => {
+    const popup = await open(home(), { entityId: "light.group" });
+    expect(findAll(popup, 'button[aria-label="Back"]')).toHaveLength(0);
+    await open(home(), { entityId: "light.one" });
+    expect(document.querySelectorAll("fh-popup")).toHaveLength(1);
+    expect(textOf(find(popup, "h2"))).toBe("One");
+    expect(popup.shadowRoot!.activeElement).toBe(find(popup, "h2"));
+    button(popup, "Back").focus();
+    button(popup, "Back").click();
+    await popup.updateComplete;
+    expect(textOf(find(popup, "h2"))).toBe("Lamps");
+    expect(popup.shadowRoot!.activeElement).toBe(find(popup, "h2"));
+  });
+
+  it("leaves the focus alone when only a state changes", async () => {
+    const hass = home();
+    const popup = await open(hass, { entityId: "light.group" });
+    button(popup, "Close").focus();
+    updatePopup(withState(hass, "light.group", "off"));
+    await popup.updateComplete;
+    expect(popup.shadowRoot!.activeElement).toBe(button(popup, "Close"));
+  });
+
+  it("disappears when closed and starts fresh the next time", async () => {
+    const popup = await open(home(), { entityId: "light.group" });
+    button(popup, "Close").click();
+    expect(document.querySelector("fh-popup")).toBeNull();
+    const next = await open(home(), { entityId: "light.one" });
+    expect(findAll(next, 'button[aria-label="Back"]')).toHaveLength(0);
+  });
+
+  it("closes with a click beside it, not with one inside", async () => {
+    const popup = await open(home(), { entityId: "light.group" });
+    find(popup, "h2").click();
+    expect(popup.isConnected).toBe(true);
+    find(popup, "dialog").click();
+    expect(popup.isConnected).toBe(false);
+  });
+
+  it("hands over to Home Assistant's details", async () => {
+    const root = document.body.appendChild(document.createElement("home-assistant"));
+    root.attachShadow({ mode: "open" });
+    const details = vi.fn();
+    root.addEventListener("hass-more-info", (event) => details((event as CustomEvent).detail));
+    openPopup(home(), { type: "" }, { entityId: "light.group" });
+    const popup = root.shadowRoot!.querySelector<FullHousePopup>("fh-popup")!;
+    await popup.updateComplete;
+    find(popup, ".details").click();
+    await vi.waitFor(() => expect(details).toHaveBeenCalledWith({ entityId: "light.group" }));
+    expect(popup.isConnected).toBe(false);
+  });
+
+  it("follows the states while it is open", async () => {
+    const hass = home();
+    const popup = await open(hass, { entityId: "light.group" });
+    expect(textOf(find(popup, "header .label"))).toBe("Living room · 50 %");
+    updatePopup(withState(hass, "light.group", "off"));
+    await popup.updateComplete;
+    expect(textOf(find(popup, "header .label"))).toBe("Living room · off");
+  });
+});
+
+describe("back button", () => {
+  const back = async (popup: FullHousePopup): Promise<void> => {
+    window.history.replaceState(null, "");
+    window.dispatchEvent(new PopStateEvent("popstate", { state: null }));
+    await popup.updateComplete;
+  };
+
+  it("goes one level up and closes the popup at the end", async () => {
+    const popup = await open(home(), { entityId: "light.group" });
+    await vi.waitFor(() => expect(window.history.state).toEqual({ fhPopup: true }));
+    await open(home(), { entityId: "light.one" });
+    await back(popup);
+    expect(textOf(find(popup, "h2"))).toBe("Lamps");
+    expect(window.history.state).toEqual({ fhPopup: true });
+    await back(popup);
+    expect(popup.isConnected).toBe(false);
+  });
+
+  it("stays open when only a dialog of Home Assistant above it closes", async () => {
+    const popup = await open(home(), { entityId: "light.group" });
+    window.dispatchEvent(
+      new PopStateEvent("popstate", { state: { fhPopup: true, opensDialog: true } }),
+    );
+    expect(popup.isConnected).toBe(true);
+  });
+
+  it("closes when a card inside opens another page", async () => {
+    const popup = await open(home(), { entityId: "light.group" });
+    window.dispatchEvent(new CustomEvent("location-changed"));
+    expect(popup.isConnected).toBe(true);
+    window.history.pushState(null, "", "/elsewhere");
+    window.dispatchEvent(new CustomEvent("location-changed"));
+    expect(popup.isConnected).toBe(false);
+    window.history.replaceState(null, "", "/");
+  });
+});
+
+describe("history entry of a popup that is gone", () => {
+  const arrive = (state: unknown): boolean =>
+    window.dispatchEvent(new PopStateEvent("popstate", { state }));
+
+  it("is skipped, but not while a popup is open", async () => {
+    const back = vi.spyOn(window.history, "back").mockImplementation(() => undefined);
+    arrive(null);
+    expect(back).not.toHaveBeenCalled();
+    arrive({ fhPopup: true });
+    expect(back).toHaveBeenCalledOnce();
+    await open(home(), { entityId: "light.group" });
+    arrive({ fhPopup: true });
+    expect(back).toHaveBeenCalledOnce();
+    back.mockRestore();
+  });
+});
+
+describe("loading the file twice", () => {
+  it("does not watch the history a second time", async () => {
+    const listen = vi.spyOn(window, "addEventListener");
+    vi.resetModules();
+    await import("../index");
+    expect(listen.mock.calls.map(([type]) => type)).not.toContain("popstate");
+    listen.mockRestore();
+  });
+});
+
+describe("editing the popup", () => {
+  const admin = (): HomeAssistant => ({ ...home(), user: { is_admin: true } });
+  const edit = async (popup: FullHousePopup): Promise<PopupEditor> => {
+    find(popup, ".edit").click();
+    await popup.updateComplete;
+    return find<PopupEditor>(popup, "fh-popup-editor");
+  };
+
+  it("is only offered to administrators", async () => {
+    const popup = await open(home(), { entityId: "light.group" });
+    expect(findAll(popup, ".edit")).toHaveLength(0);
+    updatePopup(admin());
+    await popup.updateComplete;
+    expect(findAll(popup, ".edit")).toHaveLength(1);
+  });
+
+  it("shows the new content at once after saving", async () => {
+    const popup = await open(admin(), { entityId: "light.group" });
+    const editor = await edit(popup);
+    expect(findAll(popup, "fh-light-controls")).toHaveLength(0);
+    const popups = { entities: { "light.group": { sections: ["controls" as const] } } };
+    editor.dispatchEvent(
+      new CustomEvent("fh-editor-close", { detail: { dashboard: { type: "", popups } } }),
+    );
+    await popup.updateComplete;
+    expect(findAll(popup, "fh-light-controls")).toHaveLength(1);
+    expect(headings(popup)).toEqual([]);
+  });
+
+  it("keeps unsaved changes when a card opens another page", async () => {
+    const popup = await open(admin(), { entityId: "light.group" });
+    const editor = await edit(popup);
+    editor.isDirty = true;
+    window.history.pushState(null, "", "/elsewhere");
+    window.dispatchEvent(new CustomEvent("location-changed"));
+    expect(popup.isConnected).toBe(true);
+    expect(editor.isAsking).toBe(true);
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("saves to the dashboard the popup was opened on", async () => {
+    window.history.replaceState(null, "", "/first/room");
+    const popup = await open(admin(), { entityId: "light.group" });
+    window.history.replaceState(null, "", "/second/room");
+    expect((await edit(popup)).urlPath).toBe("first");
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("goes one level up when the system asks the dialog to close", async () => {
+    const popup = await open(admin(), { entityId: "light.group" });
+    await edit(popup);
+    const cancel = async (): Promise<boolean> => {
+      const event = new Event("cancel", { cancelable: true });
+      find(popup, "dialog").dispatchEvent(event);
+      await popup.updateComplete;
+      return event.defaultPrevented;
+    };
+    expect(await cancel()).toBe(true);
+    expect(findAll(popup, "fh-popup-editor")).toHaveLength(0);
+    expect(await cancel()).toBe(false);
+  });
+
+  it("survives a close that the browser does not let us prevent", async () => {
+    const popup = await open(admin(), { entityId: "light.group" });
+    const editor = await edit(popup);
+    editor.isDirty = true;
+    const dialog = find<HTMLDialogElement>(popup, "dialog");
+    for (let press = 0; press < 3; press += 1) {
+      dialog.dispatchEvent(new Event("cancel", { cancelable: false }));
+      dialog.close();
+      await popup.updateComplete;
+      expect(popup.isConnected && dialog.open).toBe(true);
+      expect(editor.isDirty && editor.isAsking).toBe(true);
+    }
+    find(editor, ".discard").click();
+    await popup.updateComplete;
+    dialog.close();
+    expect(popup.isConnected).toBe(false);
+  });
+
+  it("goes only one level up with such a close", async () => {
+    const popup = await open(home(), { entityId: "light.group" });
+    await open(home(), { entityId: "light.one" });
+    find<HTMLDialogElement>(popup, "dialog").close();
+    await popup.updateComplete;
+    expect(find<HTMLDialogElement>(popup, "dialog").open).toBe(true);
+    expect(textOf(find(popup, "h2"))).toBe("Lamps");
+    expect(popup.shadowRoot!.activeElement).toBe(find(popup, "h2"));
+  });
+
+  it("asks before changes get lost", async () => {
+    const popup = await open(admin(), { entityId: "light.group" });
+    const editor = await edit(popup);
+    editor.isDirty = true;
+    button(popup, "Close").click();
+    find(popup, "dialog").click();
+    button(popup, "Back").click();
+    await editor.updateComplete;
+    expect(popup.isConnected).toBe(true);
+    find(editor, ".discard").click();
+    await popup.updateComplete;
+    expect(findAll(popup, "fh-popup-editor")).toHaveLength(0);
+    button(popup, "Close").click();
+    expect(popup.isConnected).toBe(false);
+  });
+});
+
+describe("fh-light-controls", () => {
+  const controls = (hass: HomeAssistant, entity: string): Promise<LightControls> =>
+    mount<LightControls>("fh-light-controls", { hass, entity });
+  const labels = (element: Element): (string | null)[] =>
+    findAll(element, "fh-slider").map((slider) => slider.getAttribute("label"));
+
+  it("offers only what the light can do", async () => {
+    const hass = home();
+    expect(labels(await controls(hass, "light.group"))).toEqual([
+      "Brightness",
+      "Colour temperature",
+      "Colour",
+    ]);
+    expect(labels(await controls(hass, "light.one"))).toEqual([]);
+  });
+
+  it("sends brightness, colour temperature and colour", async () => {
+    const hass = home();
+    const calls = recordCalls(hass);
+    const element = await controls(hass, "light.group");
+    findAll(element, "fh-slider").forEach((slider, index) =>
+      slider.dispatchEvent(
+        new CustomEvent("fh-change", { detail: { value: [40, 4000, 240][index] } }),
+      ),
+    );
+    find(element, '.color[aria-label="Blue"]').click();
+    const entity_id = "light.group";
+    expect(calls.map(({ service, data }) => [service, data])).toEqual([
+      ["turn_on", { entity_id, brightness_pct: 40 }],
+      ["turn_on", { entity_id, color_temp_kelvin: 4000 }],
+      ["turn_on", { entity_id, hs_color: [240, 100] }],
+      ["turn_on", { entity_id, hs_color: [225, 85] }],
+    ]);
+  });
+});
+
+describe("fh-embedded-card", () => {
+  const useHelpers = (create: (config: LovelaceCardConfig) => LovelaceCard): void => {
+    window.loadCardHelpers = async () => ({ createCardElement: create });
+  };
+  const embed = async (hass: HomeAssistant, config: LovelaceCardConfig): Promise<EmbeddedCard> => {
+    const element = await mount<EmbeddedCard>("fh-embedded-card", { hass, config });
+    await vi.waitFor(() => {
+      if (!element.card && element.failed === undefined) throw new Error("still loading");
+    });
+    await element.updateComplete;
+    return element;
+  };
+
+  it("creates the card once and keeps its states up to date", async () => {
+    const create = vi.fn(() => document.createElement("div") as LovelaceCard);
+    useHelpers(create);
+    const hass = home();
+    const element = await embed(hass, { type: "gauge" });
+    expect(element.card?.hass).toBe(hass);
+    const next = withState(hass, "light.one", "off");
+    element.hass = next;
+    element.config = { type: "gauge" };
+    await element.updateComplete;
+    expect(element.card?.hass).toBe(next);
+    expect(create).toHaveBeenCalledOnce();
+  });
+
+  it("explains a card that cannot be created", async () => {
+    useHelpers(() => {
+      throw new Error("no such card");
+    });
+    const element = await embed(home(), { type: "custom:gone" });
+    expect(textOf(find(element, ".failed"))).toMatch(/no such card$/);
+  });
+
+  it("names the card when Home Assistant offers no helpers", async () => {
+    const element = await embed(home(), { type: "gauge" });
+    expect(textOf(find(element, ".failed"))).toMatch(/gauge$/);
+  });
+});

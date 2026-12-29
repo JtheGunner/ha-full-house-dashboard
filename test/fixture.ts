@@ -1,0 +1,43 @@
+import type { HomeAssistant } from "../src/core/types";
+
+export interface FixtureEntity {
+  id: string;
+  state?: string;
+  area?: string;
+  device?: string;
+  category?: "config" | "diagnostic";
+  hidden?: boolean;
+  attributes?: Record<string, unknown>;
+}
+
+export function fixtureHass(
+  areas: Record<string, string>,
+  entities: FixtureEntity[],
+  language = "en",
+): HomeAssistant {
+  const hass: HomeAssistant = {
+    states: {},
+    entities: {},
+    devices: {},
+    areas: {},
+    locale: { language },
+    callService: async () => undefined,
+  };
+  for (const [id, name] of Object.entries(areas)) hass.areas[id] = { area_id: id, name };
+  for (const entity of entities) {
+    if (entity.device) hass.devices[entity.device] = { id: entity.device, area_id: entity.area };
+    hass.entities[entity.id] = {
+      entity_id: entity.id,
+      device_id: entity.device ?? null,
+      area_id: entity.device ? null : (entity.area ?? null),
+      entity_category: entity.category ?? null,
+      hidden: entity.hidden,
+    };
+    hass.states[entity.id] = {
+      entity_id: entity.id,
+      state: entity.state ?? "off",
+      attributes: entity.attributes ?? {},
+    };
+  }
+  return hass;
+}

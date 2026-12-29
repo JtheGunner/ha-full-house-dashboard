@@ -1,0 +1,306 @@
+import { describe, expect, it } from "vitest";
+import { fixtureHass } from "../../test/fixture";
+import "../../test/mount";
+import type { FullHouseConfig, ViewConfig } from "../core/config";
+import { buildHome } from "../core/home-model";
+import type { HomeAssistant } from "../core/types";
+import { generateDashboard, type GeneratedView } from "./dashboard";
+
+const CONFIG: FullHouseConfig = { type: "custom:full-house" };
+
+const home = (language?: string) =>
+  fixtureHass(
+    { living: "Living room", bath: "Bathroom", online: "Online services" },
+    [
+      { id: "light.lamp", area: "living" },
+      { id: "climate.heating", area: "living" },
+      { id: "binary_sensor.door", area: "living", attributes: { device_class: "door" } },
+      { id: "light.bath", area: "bath" },
+      { id: "sensor.followers", area: "online" },
+    ],
+    language,
+  );
+
+/** Without pages of the user every view is one of ours. */
+const automatic = (config: FullHouseConfig, hass: HomeAssistant) =>
+  generateDashboard(config, hass) as { title: string; views: GeneratedView[] };
+
+const headings = (view: GeneratedView | undefined): unknown[] =>
+  view!.sections.flatMap((section) =>
+    section.cards
+      .filter((card) => card.type === "custom:fh-heading-card")
+      .map((card) => card.heading),
+  );
+
+describe("generateDashboard", () => {
+  it("needs no configuration: a home view and one subview per room", () => {
+    const { title, views } = automatic(CONFIG, home());
+    expect(title).toBe("Home");
+    expect(views.map(({ path, subview }) => [path, subview ?? false])).toEqual([
+      ["home", false],
+      ["room-bath", true],
+      ["room-living", true],
+    ]);
+  });
+
+  it("puts a tile for every room on the home view", () => {
+    const tiles = automatic(CONFIG, home())
+      .views[0]!.sections[0]!.cards.filter((card) => card.type === "custom:fh-room-card")
+      .map((card) => card.room);
+    expect(tiles).toEqual(["living", "bath"]);
+  });
+
+  it("begins with the main room in the style focus only", () => {
+    const tiles = (config: object): unknown[] =>
+      automatic({ ...CONFIG, ...config }, home())
+        .views[0]!.sections[0]!.cards.filter((card) => card.type === "custom:fh-room-card")
+        .map((card) => [card.room, card.wide]);
+    const busiestFirst = [
+      ["living", true],
+      ["bath", false],
+    ];
+    expect(tiles({})).toEqual(busiestFirst);
+    expect(tiles({ room_order: ["bath"] })).toEqual([
+      ["bath", true],
+      ["living", false],
+    ]);
+    expect(tiles({ style: "air" })).toEqual([
+      ["bath", false],
+      ["living", false],
+    ]);
+    expect(automatic(CONFIG, fixtureHass({}, [])).views).toHaveLength(1);
+  });
+
+  it("gives headings and lists a line of their own, however wide the section is", () => {
+    for (const type of ["fh-heading-card", "fh-devices-card"]) {
+      const card = document.createElement(type) as HTMLElement & {
+        getGridOptions(): { columns: unknown };
+      };
+      expect(card.getGridOptions().columns, type).toBe("full");
+    }
+  });
+
+  it("puts what is active beside the rooms, without tabs on a phone", () => {
+    const [view, ...rooms] = automatic(CONFIG, home()).views;
+    expect(view!.sidebar).toEqual({
+      sections: [
+        {
+          type: "grid",
+          cards: [
+            { type: "custom:fh-heading-card", dashboard: CONFIG, heading: "Active now" },
+            { type: "custom:fh-active-card", dashboard: CONFIG },
+          ],
+        },
+      ],
+    });
+    expect(rooms.every((room) => room.sidebar === undefined)).toBe(true);
+  });
+
+  it("keeps an area called home apart from the home view", () => {
+    const hass = fixtureHass({ home: "Home" }, [{ id: "light.lamp", area: "home" }]);
+    const paths = automatic(CONFIG, hass).views.map((view) => view.path);
+    expect(new Set(paths).size).toBe(2);
+  });
+
+  it("hides entities in both spellings", () => {
+    const hass = fixtureHass({ living: "Living room" }, [
+      { id: "light.a", area: "living" },
+      { id: "light.b", area: "living" },
+      { id: "light.c", area: "living" },
+    ]);
+    const config = { ...CONFIG, hide: ["light.a", { entity: "light.b" }] };
+    expect(buildHome(hass, config).rooms[0]!.lights).toEqual(["light.c"]);
+  });
+
+  it("groups a room by kind and leaves out kinds it does not have", () => {
+    const { views } = automatic(CONFIG, home());
+    expect(headings(views[2])).toEqual(["Lights", "Climate", "Sensors"]);
+    expect(headings(views[1])).toEqual(["Lights"]);
+  });
+
+  it("speaks German, and English when the language is unknown or missing", () => {
+    expect(headings(automatic(CONFIG, home("de")).views[2])[0]).toBe("Licht");
+    expect(headings(automatic(CONFIG, home("fr")).views[2])[0]).toBe("Lights");
+    const without = { ...home(), locale: undefined };
+    expect(headings(automatic(CONFIG, without).views[2])[0]).toBe("Lights");
+  });
+
+  it("applies the configuration and hands it to every own card", () => {
+    const config: FullHouseConfig = {
+      ...CONFIG,
+      title: "My home",
+      room_order: ["living"],
+      rooms: { living: { name: "Lounge" }, bath: { hide: true } },
+    };
+    const { title, views } = automatic(config, home());
+    expect(title).toBe("My home");
+    expect(views.map((view) => view.title)).toEqual(["Home", "Lounge"]);
+    const own = views
+      .flatMap((view) => [...view.sections, ...(view.sidebar?.sections ?? [])])
+      .flatMap((section) => section.cards)
+      .filter((card) => card.type.startsWith("custom:fh-"));
+    expect(own.every((card) => card.dashboard === config)).toBe(true);
+  });
+
+  it("uses only cards that exist", () => {
+    const types = new Set(
+      automatic(CONFIG, home()).views.flatMap((view) =>
+        [...view.sections, ...(view.sidebar?.sections ?? [])].flatMap((section) =>
+          section.cards.map((card) => card.type),
+        ),
+      ),
+    );
+    for (const type of types)
+      expect(customElements.get(type.replace("custom:", "")), type).toBeDefined();
+  });
+
+  it("refuses a style that does not exist", () => {
+    expect(() => automatic({ ...CONFIG, style: "glass" as never }, home())).toThrow(
+      /style must be focus or air/,
+    );
+  });
+
+  it("refuses a broken configuration with a readable message", () => {
+    expect(() => automatic({ ...CONFIG, hide: "light.a" as never }, home())).toThrow(
+      /hide must be a list/,
+    );
+    expect(() => automatic({ ...CONFIG, hide: "light.a" as never }, home("de"))).toThrow(
+      /hide muss eine Liste sein/,
+    );
+  });
+});
+
+describe("registration", () => {
+  it("offers the dashboard once in Home Assistant's list", () => {
+    expect(window.customStrategies?.filter(({ type }) => type === "full-house")).toHaveLength(1);
+    expect(customElements.get("ll-strategy-dashboard-full-house")).toBeDefined();
+  });
+
+  it("describes itself in the language of the page", () => {
+    const entry = window.customStrategies!.find(({ type }) => type === "full-house")!;
+    document.documentElement.lang = "de";
+    expect(entry.description).toMatch(/Räumen und Geräten/);
+    document.documentElement.lang = "";
+    expect(entry.description).toMatch(/rooms and devices/);
+  });
+});
+
+describe("pages of the user", () => {
+  const ENERGY: ViewConfig = { title: "Energy", icon: "mdi:flash", cards: [{ type: "gauge" }] };
+  const GARDEN: ViewConfig = { title: "Garden", path: "garden", sections: [{ type: "grid" }] };
+  const views = (...list: ViewConfig[]) =>
+    generateDashboard({ ...CONFIG, views: list }, home()).views;
+  type Bar = { type: string; current: string; pages: { path: string }[] };
+  const bars = (item: unknown): Bar[] => {
+    if (typeof item !== "object" || item === null) return [];
+    const isBar = (item as Bar).type === "custom:fh-navigation-card";
+    return isBar ? [item as Bar] : Object.values(item).flatMap(bars);
+  };
+  const page = (view: object): ViewConfig =>
+    views({ title: "A", ...view }, GARDEN).at(-2) as unknown as ViewConfig;
+
+  it("shows no bar while there is only one page, whatever the number of rooms", () => {
+    expect(views().flatMap(bars)).toEqual([]);
+    const [bar, ...others] = views({ ...ENERGY, subview: true }).flatMap(bars);
+    expect([bar!.pages.length, others]).toEqual([1, []]);
+  });
+
+  it("puts one bar on every page and on every room", () => {
+    const all = views(ENERGY, GARDEN);
+    expect(all.map((view) => view.path)).toEqual([
+      "home",
+      "room-bath",
+      "room-living",
+      "page-1",
+      "garden",
+    ]);
+    expect(all.map((view) => bars(view).map((bar) => bar.current))).toEqual([
+      ["home"],
+      ["home"],
+      ["home"],
+      ["page-1"],
+      ["garden"],
+    ]);
+    expect(bars(all[0]!)[0]!.pages.map((page) => page.path)).toEqual(["home", "page-1", "garden"]);
+  });
+
+  it("replaces Home Assistant's tabs and keeps who may see a page", () => {
+    const all = views({ ...ENERGY, visible: [{ user: "abc" }] });
+    expect(all.filter((view) => !view.subview).map((view) => view.path)).toEqual(["home"]);
+    expect(bars(all[0]!)[0]!.pages[1]).toMatchObject({ visible: [{ user: "abc" }] });
+  });
+
+  it("keeps the content of the page and adds only what is missing", () => {
+    const [energy, garden] = views({ ...ENERGY, background: "red" }, GARDEN).slice(-2);
+    expect(energy).toMatchObject({
+      background: "red",
+      cards: [{ cards: [{ type: "gauge" }, {}] }],
+    });
+    expect(garden).toMatchObject({ type: "sections", background: "var(--fh-background)" });
+  });
+
+  it("adds no section or card that would take a column on a wide screen", () => {
+    const tile = { type: "tile" };
+    const hidden = { visibility: [{ condition: "screen" }] };
+    const sections = page({
+      sections: [
+        { type: "grid", cards: [tile] },
+        { type: "grid", cards: [tile], ...hidden },
+        { type: "grid", cards: [{ ...tile, ...hidden }, { type: "conditional" }] },
+      ],
+    }).sections!;
+    expect(sections.map((section) => bars(section).length)).toEqual([1, 0, 0]);
+    const placed = { type: "gauge", view_layout: { position: "sidebar" } };
+    const cards = page({ cards: [tile, placed, { ...tile, ...hidden }] }).cards!;
+    expect(cards.map((card) => [card.type, bars(card).length])).toEqual([
+      ["tile", 0],
+      ["vertical-stack", 1],
+      ["tile", 0],
+    ]);
+    expect(cards[1]).toMatchObject({ view_layout: placed.view_layout, cards: [placed, {}] });
+  });
+
+  it("gives the bar a place of its own only when nothing on the page is always shown", () => {
+    expect(page({ cards: [] }).cards!.map((card) => card.type)).toEqual([
+      "custom:fh-navigation-card",
+    ]);
+    expect(page({ sections: [{ type: "grid", cards: [] }] }).sections).toHaveLength(2);
+  });
+
+  it("leaves the place of the bar free of Home Assistant's switch for a sidebar", () => {
+    const sidebar = { sections: [], content_label: "Content", sidebar_label: "More" };
+    const view = { sections: [{ type: "grid", cards: [{ type: "tile" }] }], sidebar };
+    expect(page(view).sidebar).toEqual({ sections: [] });
+    const alone = views({ title: "A", subview: true, ...view }).at(-1) as unknown as ViewConfig;
+    expect(alone.sidebar).toEqual(sidebar);
+  });
+
+  it.each<[string, unknown, RegExp]>([
+    ["no title", { cards: [] }, /views\[0\] needs a title/],
+    ["no content", { title: "A" }, /views\[0\] needs either cards/],
+    ["a panel", { title: "A", type: "panel", cards: [] }, /panels/],
+    ["a panel in the older spelling", { title: "A", panel: true, cards: [] }, /panels/],
+    ["cards in a view of sections", { title: "A", type: "sections", cards: [] }, /type that fits/],
+    [
+      "sections in a view of cards",
+      { title: "A", type: "masonry", sections: [] },
+      /type that fits/,
+    ],
+    ["cards and sections", { title: "A", cards: [], sections: [] }, /either cards or sections/],
+    ["an empty title", { title: " ", cards: [] }, /needs a title/],
+    ["a position as path", { title: "A", path: "1", cards: [] }, /numbers are not possible/],
+    ["a disguised number", { title: "A", path: "1e1", cards: [] }, /numbers are not possible/],
+    ["a strategy", { title: "A", cards: [], strategy: {} }, /strategies/],
+    ["a number as path", { title: "A", path: 2026, cards: [] }, /views\[0\]\.path must be a text/],
+    ["an empty path", { title: "A", path: "", cards: [] }, /must be a text/],
+    ["a path of two parts", { title: "A", path: "a/b", cards: [] }, /must be a text/],
+    ["the path of the home", { title: "A", path: "home", cards: [] }, /own path/],
+    ["the path of a room", { title: "A", path: "room-energy", cards: [] }, /belong to the rooms/],
+  ])("refuses a page with %s", (_, view, message) => {
+    expect(() => views(view as ViewConfig)).toThrow(message);
+  });
+
+  it("refuses two pages with the same path", () => {
+    expect(() => views(GARDEN, GARDEN)).toThrow(/views\[1\]\.path/);
+  });
+});

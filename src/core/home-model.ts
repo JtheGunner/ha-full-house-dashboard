@@ -1,0 +1,327 @@
+import { entityIdOf, type EntityItem, type FullHouseConfig } from "./config";
+import { languageOf } from "./i18n";
+import { ROOM_COLORS } from "./tokens";
+import type { HassEntityRegistryEntry, HomeAssistant } from "./types";
+
+/** What one room shows. Every list holds entity ids, the most useful first. */
+export interface Room {
+  id: string;
+  name: string;
+  icon: string;
+  color: string;
+  lights: string[];
+  /** Light groups of the room with the lights they contain; those are not listed in `lights`. */
+  lightMembers: Record<string, string[]>;
+  climates: string[];
+  covers: string[];
+  media: string[];
+  devices: string[];
+  presence: string[];
+  openings: string[];
+  temperature?: string;
+  humidity?: string;
+}
+
+export interface Home {
+  rooms: Room[];
+  batteries: string[];
+  problems: string[];
+  weather?: string;
+}
+
+const OPENING_CLASSES = ["window", "door", "garage_door", "opening"];
+const PRESENCE_CLASSES = ["occupancy", "presence", "motion"];
+const DEVICE_DOMAINS = ["vacuum", "lawn_mower", "fan", "humidifier", "lock", "plant", "camera"];
+/** A switch or contact on a device of these domains is a setting of that device. */
+const LEADING_DOMAINS = [
+  "light",
+  "climate",
+  "cover",
+  "media_player",
+  "vacuum",
+  "lawn_mower",
+  "fan",
+  "humidifier",
+  "lock",
+  "camera",
+];
+/** Raw readings that presence sensors offer next to their result. */
+const RAW_PRESENCE = /module|target|_pin|moving|still|zone/;
+const LOW_BATTERY = 20;
+
+const domainOf = (entityId: string): string => entityId.split(".")[0] ?? "";
+
+class HomeBuilder {
+  private readonly hiddenIds: Set<string>;
+  private readonly byDevice = new Map<string, HassEntityRegistryEntry[]>();
+
+  constructor(
+    private readonly hass: HomeAssistant,
+    private readonly config: FullHouseConfig,
+  ) {
+    this.hiddenIds = new Set((config.hide ?? []).map(entityIdOf));
+    for (const entry of Object.values(hass.entities)) {
+      if (!entry.device_id) continue;
+      const list = this.byDevice.get(entry.device_id);
+      if (list) list.push(entry);
+      else this.byDevice.set(entry.device_id, [entry]);
+    }
+  }
+
+  build(): Home {
+    const known = Object.values(this.hass.entities).filter(
+      (entry) =>
+        !entry.hidden && !this.hiddenIds.has(entry.entity_id) && this.hass.states[entry.entity_id],
+    );
+    const main = known.filter((entry) => !entry.entity_category);
+    const byArea = new Map<string, string[]>();
+    for (const entry of main) {
+      const area = this.areaOf(entry);
+      if (!area) continue;
+      const list = byArea.get(area);
+      if (list) list.push(entry.entity_id);
+      else byArea.set(area, [entry.entity_id]);
+    }
+    return {
+      rooms: this.rooms(byArea),
+      batteries: this.batteries(known),
+      problems: main
+        .map((entry) => entry.entity_id)
+        .filter((id) => domainOf(id) === "binary_sensor")
+        .filter((id) => ["smoke", "gas", "moisture", "carbon_monoxide"].includes(this.classOf(id))),
+      weather: this.weather(main),
+    };
+  }
+
+  private rooms(byArea: Map<string, string[]>): Room[] {
+    const order = this.config.room_order ?? [];
+    const rank = (id: string): number => {
+      const index = order.indexOf(id);
+      return index < 0 ? order.length : index;
+    };
+    return Object.values(this.hass.areas)
+      .filter((area) => !this.config.rooms?.[area.area_id]?.hide)
+      .sort(
+        (a, b) =>
+          rank(a.area_id) - rank(b.area_id) || a.name.localeCompare(b.name, languageOf(this.hass)),
+      )
+      .map((area) => this.room(area.area_id, byArea.get(area.area_id) ?? []))
+      .filter((room) => room !== undefined)
+      .map((room, index) => ({
+        ...room,
+        color:
+          this.config.rooms?.[room.id]?.color ??
+          ROOM_COLORS[index % ROOM_COLORS.length] ??
+          ROOM_COLORS[0]!,
+      }));
+  }
+
+  /** An area without anything that belongs to a real room, such as one for online services, is none. */
+  private room(areaId: string, ids: string[]): Omit<Room, "color"> | undefined {
+    const area = this.hass.areas[areaId]!;
+    const of = (domain: string): string[] => ids.filter((id) => domainOf(id) === domain).sort();
+    const own = this.config.rooms?.[areaId];
+    const { lights, members } = this.lights(of("light").filter((id) => !this.isScreen(id)));
+    const room = {
+      id: areaId,
+      name: own?.name ?? area.name,
+      icon: own?.icon ?? area.icon ?? "mdi:home-outline",
+      lights,
+      lightMembers: members,
+      climates: of("climate"),
+      covers: of("cover"),
+      media: of("media_player"),
+      devices: this.devices(ids),
+      presence: this.presence(of("binary_sensor")),
+      openings: of("binary_sensor").filter(
+        (id) => OPENING_CLASSES.includes(this.classOf(id)) && !this.belongsToLeadingDevice(id),
+      ),
+      ...this.air(area.temperature_entity_id, area.humidity_entity_id, of("sensor"), of("climate")),
+    };
+    const isRoom = [room.lights, room.climates, room.covers, room.presence, room.openings].some(
+      (list) => list.length > 0,
+    );
+    return isRoom ? room : undefined;
+  }
+
+  private lights(ids: string[]): { lights: string[]; members: Record<string, string[]> } {
+    const members: Record<string, string[]> = {};
+    for (const id of ids) {
+      const list = this.hass.states[id]?.attributes.entity_id;
+      if (!Array.isArray(list)) continue;
+      const inside = ids.filter((other) => other !== id && list.includes(other));
+      if (inside.length > 0) members[id] = inside;
+    }
+    const grouped = new Set(Object.values(members).flat());
+    const lights = ids
+      .filter((id) => !grouped.has(id))
+      .sort((a, b) => Number(b in members) - Number(a in members));
+    return { lights, members };
+  }
+
+  private devices(ids: string[]): string[] {
+    const devices = ids.filter((id) => DEVICE_DOMAINS.includes(domainOf(id)));
+    const cameras = new Set(
+      devices.filter((id) => domainOf(id) === "camera" && this.belongsToOther(id, ["camera"])),
+    );
+    const switches = ids.filter(
+      (id) =>
+        domainOf(id) === "switch" &&
+        !this.belongsToLeadingDevice(id) &&
+        !this.siblings(id).some((other) => PRESENCE_CLASSES.includes(this.classOf(other))),
+    );
+    return [...devices.filter((id) => !cameras.has(id)), ...switches];
+  }
+
+  /** One sensor per device: its result, not the raw readings next to it. */
+  private presence(ids: string[]): string[] {
+    const best = new Map<string, string>();
+    const score = (id: string): number =>
+      (RAW_PRESENCE.test(id) ? 100 : 0) + PRESENCE_CLASSES.indexOf(this.classOf(id));
+    for (const id of ids) {
+      if (!PRESENCE_CLASSES.includes(this.classOf(id)) || this.belongsToLeadingDevice(id)) continue;
+      const key = this.hass.entities[id]?.device_id ?? id;
+      const current = best.get(key);
+      if (current === undefined || score(id) < score(current)) best.set(key, id);
+    }
+    return [...best.values()];
+  }
+
+  private air(
+    areaTemperature: string | null | undefined,
+    areaHumidity: string | null | undefined,
+    sensors: string[],
+    climates: string[],
+  ): Pick<Room, "temperature" | "humidity"> {
+    const roomSensors = sensors.filter(
+      (id) => !this.siblings(id).some((other) => this.isPlantReading(other)),
+    );
+    const temperatures = roomSensors.filter((id) => this.classOf(id) === "temperature");
+    const withHumidity = temperatures.find((id) =>
+      this.siblings(id).some((other) => this.classOf(other) === "humidity"),
+    );
+    return {
+      temperature:
+        areaTemperature ??
+        withHumidity ??
+        climates.find(
+          (id) => typeof this.hass.states[id]?.attributes.current_temperature === "number",
+        ) ??
+        temperatures[0],
+      humidity: areaHumidity ?? roomSensors.find((id) => this.classOf(id) === "humidity"),
+    };
+  }
+
+  private batteries(known: HassEntityRegistryEntry[]): string[] {
+    const perDevice = new Map<string, string>();
+    for (const { entity_id: id, device_id: device } of known) {
+      if (this.classOf(id) !== "battery") continue;
+      const key = device ?? id;
+      if (!perDevice.has(key) || domainOf(id) === "sensor") perDevice.set(key, id);
+    }
+    return [...perDevice.values()];
+  }
+
+  private weather(main: HassEntityRegistryEntry[]): string | undefined {
+    if (this.config.weather) return this.config.weather;
+    return main.map((entry) => entry.entity_id).find((id) => domainOf(id) === "weather");
+  }
+
+  private areaOf(entry: HassEntityRegistryEntry): string | undefined {
+    const device = entry.device_id ? this.hass.devices[entry.device_id] : undefined;
+    return entry.area_id ?? device?.area_id ?? undefined;
+  }
+
+  private classOf(id: string): string {
+    const value = this.hass.states[id]?.attributes.device_class;
+    return typeof value === "string" ? value : "";
+  }
+
+  private siblings(id: string): string[] {
+    const device = this.hass.entities[id]?.device_id;
+    if (!device) return [];
+    return (this.byDevice.get(device) ?? [])
+      .map((entry) => entry.entity_id)
+      .filter((other) => other !== id);
+  }
+
+  private belongsToOther(id: string, except: string[]): boolean {
+    return this.siblings(id).some(
+      (other) => LEADING_DOMAINS.includes(domainOf(other)) && !except.includes(domainOf(other)),
+    );
+  }
+
+  private belongsToLeadingDevice(id: string): boolean {
+    return this.belongsToOther(id, []);
+  }
+
+  /** Browsers and tablets offer their screen as a light, next to their media player. */
+  private isScreen(light: string): boolean {
+    return this.siblings(light).some((other) => domainOf(other) === "media_player");
+  }
+
+  private isPlantReading(id: string): boolean {
+    return domainOf(id) === "plant" || this.classOf(id) === "moisture";
+  }
+}
+
+export function buildHome(hass: HomeAssistant, config: FullHouseConfig): Home {
+  return new HomeBuilder(hass, config).build();
+}
+
+/** Batteries that need attention, by level or by the device's own warning. */
+export function lowBatteries(hass: HomeAssistant, home: Home): string[] {
+  return home.batteries.filter((id) => {
+    const state = hass.states[id]?.state;
+    if (state === undefined) return false;
+    if (domainOf(id) === "binary_sensor") return state === "on";
+    const level = Number(state);
+    return state.trim() !== "" && Number.isFinite(level) && level <= LOW_BATTERY;
+  });
+}
+
+/** The main entities of the same device, without its settings and diagnostics. */
+export function deviceEntities(
+  hass: HomeAssistant,
+  entityId: string,
+  hide: EntityItem[] = [],
+): string[] {
+  const device = hass.entities[entityId]?.device_id;
+  if (!device) return [];
+  const hiddenIds = hide.map(entityIdOf);
+  return Object.values(hass.entities)
+    .filter(
+      (entry) =>
+        entry.device_id === device &&
+        entry.entity_id !== entityId &&
+        !hiddenIds.includes(entry.entity_id) &&
+        !entry.hidden &&
+        !entry.entity_category &&
+        hass.states[entry.entity_id] !== undefined,
+    )
+    .map((entry) => entry.entity_id);
+}
+
+/** The battery level of the device an entity belongs to, if it reports one in percent. */
+export function batteryOf(hass: HomeAssistant, entityId: string): number | undefined {
+  const device = hass.entities[entityId]?.device_id;
+  const own = hass.states[entityId]?.attributes.battery_level;
+  const sensor =
+    device &&
+    Object.values(hass.entities).find(
+      (entry) =>
+        entry.device_id === device &&
+        domainOf(entry.entity_id) === "sensor" &&
+        hass.states[entry.entity_id]?.attributes.device_class === "battery",
+    );
+  const raw = sensor ? hass.states[sensor.entity_id]?.state : own;
+  const level = raw === undefined || raw === null || raw === "" ? NaN : Number(raw);
+  return Number.isFinite(level) ? Math.round(level) : undefined;
+}
+
+export function roomOf(hass: HomeAssistant, home: Home, entityId: string): Room | undefined {
+  const entry = hass.entities[entityId];
+  const device = entry?.device_id ? hass.devices[entry.device_id] : undefined;
+  const area = entry?.area_id ?? device?.area_id;
+  return home.rooms.find((room) => room.id === area);
+}

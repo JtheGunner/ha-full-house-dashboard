@@ -1,0 +1,56 @@
+import type { LitElement } from "lit";
+import { vi } from "vitest";
+import "../src/index";
+import type { HomeAssistant } from "../src/core/types";
+
+export interface ServiceCall {
+  domain: string;
+  service: string;
+  data?: Record<string, unknown>;
+}
+
+/** Records the service calls instead of sending them. */
+export function recordCalls(hass: HomeAssistant): ServiceCall[] {
+  const calls: ServiceCall[] = [];
+  hass.callService = vi.fn(async (domain, service, data) => {
+    calls.push({ domain, service, data });
+  });
+  return calls;
+}
+
+/** The same home with one entity changed, as a new object like Home Assistant hands it out. */
+export function withState(
+  hass: HomeAssistant,
+  id: string,
+  state: string,
+  attributes: Record<string, unknown> = {},
+): HomeAssistant {
+  const old = hass.states[id]!;
+  return {
+    ...hass,
+    states: {
+      ...hass.states,
+      [id]: { ...old, state, attributes: { ...old.attributes, ...attributes } },
+    },
+  };
+}
+
+export async function mount<T extends LitElement>(tag: string, props: object): Promise<T> {
+  const element = Object.assign(document.createElement(tag), props) as T;
+  document.body.append(element);
+  await element.updateComplete;
+  return element;
+}
+
+export function find<T extends Element = HTMLElement>(host: Element, selector: string): T {
+  const found = host.shadowRoot?.querySelector<T>(selector);
+  if (!found) throw new Error(`${host.localName} has no ${selector}`);
+  return found;
+}
+
+export function findAll<T extends Element = HTMLElement>(host: Element, selector: string): T[] {
+  return [...(host.shadowRoot?.querySelectorAll<T>(selector) ?? [])];
+}
+
+export const textOf = (element: Element): string =>
+  (element.textContent ?? "").replace(/\s+/g, " ").trim();

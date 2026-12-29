@@ -1,0 +1,197 @@
+import { t, type LocaleKey } from "./i18n";
+import { HOME_PATH, roomPath } from "./navigate";
+import { STYLE_NAMES, type StyleName } from "./tokens";
+import type { HomeAssistant, LovelaceCardConfig } from "./types";
+
+export const BUILT_IN_SECTIONS = ["controls", "members", "history", "device"] as const;
+export type BuiltInSection = (typeof BUILT_IN_SECTIONS)[number];
+
+/** An entity of a list; Home Assistant's own cards accept both spellings, too. */
+export type EntityItem = string | { entity: string };
+
+export const entityIdOf = (item: EntityItem): string =>
+  typeof item === "string" ? item : item.entity;
+
+/** Content the user adds to a popup. It is shown inside the shared popup frame. */
+export type CustomSection =
+  | { type: "cards"; title?: string; cards: LovelaceCardConfig[] }
+  | { type: "entities"; title?: string; entities: EntityItem[] }
+  | { type: "text"; title?: string; text: string };
+
+export type PopupSection = BuiltInSection | CustomSection;
+
+export interface PopupConfig {
+  title?: string;
+  icon?: string;
+  /** Replaces the automatic content. Built-in sections can be mixed with custom ones. */
+  sections?: PopupSection[];
+  /** Follows the automatic content (or `sections`). */
+  add?: CustomSection[];
+}
+
+/** Popup changes: `entities` apply to one entity and win over `domains`, which apply to a kind. */
+export interface PopupsConfig {
+  domains?: Record<string, PopupConfig>;
+  entities?: Record<string, PopupConfig>;
+}
+
+export interface RoomConfig {
+  name?: string;
+  icon?: string;
+  /** "r, g, b" */
+  color?: string;
+  hide?: boolean;
+}
+
+/** A page of the user beside the automatic ones: a view as in any other dashboard. */
+export interface ViewConfig {
+  title: string;
+  path?: string;
+  icon?: string;
+  subview?: boolean;
+  visible?: boolean | { user: string }[];
+  type?: string;
+  cards?: LovelaceCardConfig[];
+  sections?: object[];
+  [key: string]: unknown;
+}
+
+/** Only what differs from the automatic dashboard; everything is optional. */
+export interface FullHouseConfig {
+  type: string;
+  title?: string;
+  /** How the dashboard looks, see DESIGN.md. */
+  style?: StyleName;
+  room_order?: string[];
+  rooms?: Record<string, RoomConfig>;
+  /** Entity ids that are left out everywhere. */
+  hide?: EntityItem[];
+  weather?: string;
+  popups?: PopupsConfig;
+  /** Further pages; with more than one page a bar at the bottom changes between them. */
+  views?: ViewConfig[];
+}
+
+/** The paths of the pages in `views`. */
+export const viewPath = (view: ViewConfig, index: number): string =>
+  view.path ?? `page-${index + 1}`;
+
+const DEFAULT_SECTIONS: BuiltInSection[] = ["controls", "members", "history", "device"];
+
+export interface ResolvedPopup {
+  title?: string;
+  icon?: string;
+  sections: PopupSection[];
+}
+
+/** The popup of an entity: its own configuration, else that of its domain, else the default. */
+export function resolvePopup(entityId: string, popups: PopupsConfig | undefined): ResolvedPopup {
+  const domain = entityId.split(".")[0] ?? "";
+  const byDomain = popups?.domains?.[domain];
+  const own = popups?.entities?.[entityId];
+  return {
+    title: own?.title ?? byDomain?.title,
+    icon: own?.icon ?? byDomain?.icon,
+    sections: [
+      ...(own?.sections ?? byDomain?.sections ?? DEFAULT_SECTIONS),
+      ...(own?.add ?? byDomain?.add ?? []),
+    ],
+  };
+}
+
+/**
+ * A page's path becomes one part of the address. Home Assistant takes what looks like a number for
+ * the position of a page.
+ */
+const isPathSegment = (path: unknown): boolean =>
+  path === undefined ||
+  (typeof path === "string" && /^[a-z0-9_-]+$/i.test(path) && Number.isNaN(Number(path)));
+
+/**
+ * Whether Home Assistant shows the content of a page, together with the bar: either sections, or
+ * cards in a layout that has space for more than one.
+ */
+function hasFittingContent(view: Record<string, unknown>): boolean {
+  const { cards, sections, type, panel, strategy } = view;
+  if (strategy !== undefined || panel) return false;
+  if (sections !== undefined)
+    return Array.isArray(sections) && cards === undefined && (type ?? "sections") === "sections";
+  return Array.isArray(cards) && type !== "panel" && type !== "sections";
+}
+
+type Fail = (path: string, key: LocaleKey) => never;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+const isEntityItem = (item: unknown): boolean => {
+  const id = isRecord(item) ? item.entity : item;
+  return typeof id === "string" && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(id);
+};
+
+function checkSection(section: unknown, path: string, fail: Fail): void {
+  if (typeof section === "string") {
+    if (!(BUILT_IN_SECTIONS as readonly string[]).includes(section))
+      fail(path, "config_section_name");
+    return;
+  }
+  if (!isRecord(section)) return fail(path, "config_section");
+  switch (section.type) {
+    case "cards":
+      if (!Array.isArray(section.cards)) fail(path, "config_cards");
+      return;
+    case "entities":
+      if (!Array.isArray(section.entities) || !section.entities.every(isEntityItem))
+        fail(path, "config_entities");
+      return;
+    case "text":
+      if (typeof section.text !== "string") fail(path, "config_text");
+      return;
+    default:
+      fail(path, "config_section_type");
+  }
+}
+
+/** Throws a readable error for the parts of the configuration a user writes by hand. */
+export function validateConfig(
+  config: FullHouseConfig,
+  hass: Pick<HomeAssistant, "locale" | "language"> = {},
+): void {
+  const fail: Fail = (path, key) => {
+    throw new Error(`Full House Dashboard: ${path} ${t(hass, key)}`);
+  };
+  if (config.style !== undefined && !STYLE_NAMES.includes(config.style))
+    fail("style", "config_style");
+  for (const key of ["hide", "room_order", "views"] as const) {
+    if (config[key] !== undefined && !Array.isArray(config[key])) fail(key, "config_list");
+  }
+  if (config.hide && !config.hide.every(isEntityItem)) fail("hide", "config_entities");
+  for (const [areaId, room] of Object.entries(config.rooms ?? {})) {
+    if (room?.color !== undefined && !/^\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}$/.test(room.color))
+      fail(`rooms.${areaId}.color`, "config_color");
+  }
+  const paths = new Set([HOME_PATH]);
+  (config.views ?? []).forEach((view: unknown, index) => {
+    const path = `views[${index}]`;
+    if (!isRecord(view) || typeof view.title !== "string" || !view.title.trim())
+      return fail(path, "config_view");
+    if (!hasFittingContent(view)) return fail(path, "config_view_content");
+    if (!isPathSegment(view.path ?? undefined)) fail(`${path}.path`, "config_view_segment");
+    const own = viewPath(view as unknown as ViewConfig, index);
+    if (own.startsWith(roomPath(""))) fail(`${path}.path`, "config_view_reserved");
+    if (paths.has(own)) fail(`${path}.path`, "config_view_path");
+    paths.add(own);
+  });
+  for (const scope of ["domains", "entities"] as const) {
+    for (const [id, popup] of Object.entries(config.popups?.[scope] ?? {})) {
+      for (const key of ["sections", "add"] as const) {
+        const list: unknown = popup?.[key];
+        if (list === undefined) continue;
+        const path = `popups.${scope}.${id}.${key}`;
+        if (!Array.isArray(list)) return fail(path, "config_list");
+        list.forEach((section, index) => checkSection(section, `${path}[${index}]`, fail));
+      }
+    }
+  }
+}
