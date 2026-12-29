@@ -96,6 +96,22 @@ describe("understand", () => {
       expect(summary([washer, { ...remaining, device: "other" }])).toEqual([]);
     });
 
+    it("does not take the lifetime of a part for the time of the program", () => {
+      const status = enumOf("sensor.status", "status", "running", "paused", "off");
+      const filter = part("sensor.filter", { key: "filter_left", unit: "h" });
+      const detergent = part("sensor.detergent", { key: "detergent_left", unit: "h" });
+      const brush = part("sensor.brush", { key: "brush_progress", unit: "%" });
+      expect(examine([status, filter, detergent]).found.map(({ ability }) => ability)).toEqual([
+        "wears",
+      ]);
+      for (const wearing of [filter, detergent, brush])
+        expect(questions([status, wearing])).toContain("sensor.status: is_program");
+      expect(examine([status, filter, remaining]).found).toMatchObject([
+        { ability: "program", program: { state: "sensor.status", remaining: "sensor.left" } },
+        { ability: "wears", entities: ["sensor.filter"] },
+      ]);
+    });
+
     it("does not call a vacuum a machine", () => {
       const vacuum = [
         part("vacuum.robot"),
@@ -223,6 +239,34 @@ describe("understand", () => {
       expect(summary([front, part("lock.front")])).toEqual([
         "opens: lock.front binary_sensor.front",
       ]);
+    });
+
+    it("keeps a gate with a light and its contact together", () => {
+      const gate = [
+        part("cover.gate", { deviceClass: "garage" }),
+        part("light.gate"),
+        part("binary_sensor.gate", { deviceClass: "garage_door" }),
+      ];
+      expect(summary(gate)).toEqual(["opens: cover.gate binary_sensor.gate"]);
+      expect(questions(gate)).toEqual([]);
+    });
+
+    it("takes no child lock for the lock of a door", () => {
+      const childLock = part("lock.panel", { key: "child_lock" });
+      const fridge = [childLock, part("number.target"), door];
+      expect(summary([childLock])).toEqual([]);
+      expect(summary(fridge)).toEqual([]);
+      expect(questions(fridge)).toEqual(["binary_sensor.door: part_of_building"]);
+    });
+
+    it.each(["child_lock", undefined])("finds no opening on a thermostat with a lock %s", (key) => {
+      const thermostat = [
+        part("climate.radiator"),
+        part("lock.radiator", { key }),
+        part("binary_sensor.window", { deviceClass: "window" }),
+      ];
+      expect(summary(thermostat)).toEqual([]);
+      expect(questions(thermostat)).toEqual([]);
     });
 
     it("leaves out the window detection of a thermostat", () => {

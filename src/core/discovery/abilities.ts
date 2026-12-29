@@ -3,7 +3,7 @@ import { DANGER_CLASSES, LEADING_DOMAINS, OPENING_CLASSES } from "../home-model"
 import { vacuumPartResets } from "../vacuum-preset";
 import { appliancePreset } from "./appliance-preset";
 import type { Fact, Inventory, Thing } from "./inventory";
-import { levelMeaning, programState, TIME_UNITS, timeMeaning } from "./words";
+import { levelMeaning, programState, TIME_UNITS, timeMeaning, type LevelMeaning } from "./words";
 
 /** What something can do for the people in the home. */
 export type AbilityName =
@@ -71,6 +71,8 @@ const DOMAIN_ABILITIES: { ability: AbilityName; domains: string[] }[] = [
   { ability: "tasks", domains: ["todo"] },
   { ability: "person", domains: ["person"] },
 ];
+/** Kinds that a door can have itself, such as a gate with a light. Others lead a device that is no door. */
+const DOOR_DOMAINS = ["lock", "cover", "light"];
 const BUILDING_COVERS = ["garage", "gate", "door"];
 /** What a contact may report besides, without being part of something larger. */
 const SURROUNDINGS = [
@@ -148,6 +150,11 @@ const shortestKey = (facts: Fact[]): Fact | undefined =>
     undefined,
   );
 
+const hasWord =
+  (word: string) =>
+  ({ key }: Fact): boolean =>
+    key.split("_").includes(word);
+
 const knownWords = ({ options }: Fact): number =>
   options.filter((option) => programState(option)).length;
 
@@ -175,11 +182,13 @@ function programOf(thing: Thing): Findings {
   const state = programStateOf(facts);
   if (!state) return nothing();
 
-  const sensors = facts.filter((fact) => fact.domain === "sensor" && fact !== state);
+  // What is left of a filter is no remaining time of the program.
+  const sensors = facts.filter(
+    (fact) => fact.domain === "sensor" && fact !== state && !levelOf(fact),
+  );
   const buttons = facts.filter(({ domain }) => domain === "button");
   const find = (from: Fact[], matches: (fact: Fact) => boolean): string | undefined =>
     shortestKey(from.filter(matches))?.id;
-  const hasWord = (word: string) => (fact: Fact) => fact.key.split("_").includes(word);
 
   // The class says how the time is given, whatever the key calls it: lg_thinq has a point in time
   // under the key `remain`.
@@ -216,13 +225,17 @@ const isDuration = ({ deviceClass, unit }: Fact): boolean =>
 
 function openingsOf({ facts }: Thing): Findings {
   const main = facts.filter(({ category }) => !category);
+  // The lock or window contact of a thermostat or a car is a function of that device.
+  if (main.some(({ domain }) => LEADING_DOMAINS.includes(domain) && !DOOR_DOMAINS.includes(domain)))
+    return nothing();
   const contacts = main.filter(
     ({ domain, deviceClass }) =>
       domain === "binary_sensor" && OPENING_CLASSES.includes(deviceClass),
   );
   const locksAndGates = main.filter(
-    ({ domain, deviceClass }) =>
-      domain === "lock" || (domain === "cover" && BUILDING_COVERS.includes(deviceClass)),
+    (fact) =>
+      (fact.domain === "lock" && !isChildLock(fact)) ||
+      (fact.domain === "cover" && BUILDING_COVERS.includes(fact.deviceClass)),
   );
   const opens = (entities: Fact[]): Findings => ({
     found: [{ ability: "opens", entities: idsOf(entities) }],
@@ -231,14 +244,17 @@ function openingsOf({ facts }: Thing): Findings {
   // A door that stands open with its bolt out must not count as closed, so both stay together.
   if (locksAndGates.length > 0) return opens([...locksAndGates, ...contacts]);
   if (contacts.length === 0) return nothing();
-  // There it is a function of the device, such as the window detection of a thermostat.
-  if (main.some(({ domain }) => LEADING_DOMAINS.includes(domain))) return nothing();
+  // On a blind or a lamp, a contact is a function of the device as well.
+  if (main.some(({ domain }) => domain === "cover" || domain === "light")) return nothing();
   if (main.every(isOfSurroundings)) return opens(contacts);
   return {
     found: [],
     doubts: contacts.map(({ id }) => ({ entity: id, question: "part_of_building" })),
   };
 }
+
+/** It locks the controls of a device, not a door. */
+const isChildLock = hasWord("child");
 
 const isOfSurroundings = ({ domain, deviceClass }: Fact): boolean =>
   (domain === "sensor" || domain === "binary_sensor") && SURROUNDINGS.includes(deviceClass);
@@ -247,11 +263,9 @@ function wearOf({ facts }: Thing, usedIds: Set<string>): Findings {
   const parts: WearPart[] = [];
   const doubts: Findings["doubts"] = [];
   for (const fact of facts) {
-    if (!isLevel(fact)) continue;
-    const resets = vacuumPartResets(fact.key) ?? purifierPartResets(fact.key);
-    // The presets know only sensors for what is left.
-    const meaning = resets ? "left" : levelMeaning(fact.key, fact.unit);
-    if (!meaning) continue;
+    const level = levelOf(fact);
+    if (!level) continue;
+    const { meaning, resets } = level;
     const isUsed = meaning === "used" || usedIds.has(fact.id);
     if (meaning === "unclear" && !isUsed) {
       doubts.push({ entity: fact.id, question: "left_or_used" });
@@ -265,6 +279,15 @@ function wearOf({ facts }: Thing, usedIds: Set<string>): Findings {
     found: [{ ability: "wears", entities: parts.map(({ sensor }) => sensor), parts }],
     doubts,
   };
+}
+
+/** What a sensor says about a part that wears out, or nothing when it names none. */
+function levelOf(fact: Fact): { meaning: LevelMeaning; resets?: string[] } | undefined {
+  if (!isLevel(fact)) return undefined;
+  const resets = vacuumPartResets(fact.key) ?? purifierPartResets(fact.key);
+  // The presets know only sensors for what is left.
+  const meaning = resets ? "left" : levelMeaning(fact.key, fact.unit);
+  return meaning && { meaning, resets };
 }
 
 /** Other classes, such as the battery of a brush, are no level of a part. */
