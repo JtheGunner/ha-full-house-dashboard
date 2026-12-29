@@ -1,0 +1,63 @@
+import type { FullHouseConfig, TopicsConfig } from "../src/core/config";
+import { discoveryOf, type Discovery } from "../src/core/discovery/discovery";
+import { choicesOf, stateOf } from "../src/core/found/choices";
+import { foundIn, type FoundLine } from "../src/core/found/lines";
+import { buildHome } from "../src/core/home-model";
+import type { HomeAssistant } from "../src/core/types";
+import { fixtureHass, type FixtureEntity } from "./fixture";
+import { contact, level, vacuum } from "./homes/parts";
+
+export const AREAS = { hall: "Hall", kitchen: "Kitchen" };
+export const configOf = (topics?: TopicsConfig): FullHouseConfig => ({
+  type: "custom:full-house",
+  ...(topics && { topics }),
+});
+
+export interface Page {
+  hass: HomeAssistant;
+  config: FullHouseConfig;
+  discovery: Discovery;
+  lines: FoundLine[];
+}
+export function pageOf(hass: HomeAssistant, config = configOf()): Page {
+  const discovery = discoveryOf(hass, config, buildHome(hass, config));
+  return { hass, config, discovery, lines: foundIn(hass, config, discovery) };
+}
+export const page = (entities: FixtureEntity[], topics?: TopicsConfig): Page =>
+  pageOf(fixtureHass(AREAS, entities), configOf(topics));
+
+export const buttons = ({ hass, config, discovery }: Page, line: FoundLine): string[] =>
+  line.subject
+    ? choicesOf(line.subject, stateOf(hass, config, discovery, line.subject)).map(
+        ({ label, isPressed, isDisabled }) =>
+          `${label}${isPressed ? "*" : ""}${isDisabled ? "-" : ""}`,
+      )
+    : [];
+/** One text per line: its group, name, text and buttons; a star marks what is chosen. */
+export const written = (at: Page): string[] =>
+  at.lines.map(
+    (line) => `${line.group}: ${line.name} | ${line.text} [${buttons(at, line).join(", ")}]`,
+  );
+export const linesOf = (entities: FixtureEntity[], topics?: TopicsConfig): string[] =>
+  written(page(entities, topics));
+
+export const named = (entity: FixtureEntity, name: string): FixtureEntity => ({
+  ...entity,
+  attributes: { ...entity.attributes, friendly_name: name },
+});
+export const deviceNamed = (name: string, entities: FixtureEntity[]): FixtureEntity[] =>
+  entities.map((entity) => ({ ...entity, deviceName: name }));
+export const ROBOT = deviceNamed(
+  "Robot",
+  vacuum("robot", "hall").map((part) => ({ ...part, name: part.key?.replaceAll("_", " ") })),
+);
+export const FILTER = named(level("filter", "hood", "kitchen"), "Hood filter");
+export const DOORS = ["front", "back"].flatMap((name) => contact(name, "hall"));
+
+/** What pressing a button makes of the page. */
+export function press(at: Page, name: string, label: string): Page {
+  const { subject } = at.lines.find((line) => line.name === name)!;
+  const state = stateOf(at.hass, at.config, at.discovery, subject!);
+  const choice = choicesOf(subject!, state).find((item) => item.label === label)!;
+  return pageOf(at.hass, choice.change(at.config));
+}

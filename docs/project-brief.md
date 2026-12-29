@@ -95,9 +95,9 @@ The previews in the card picker follow the same answer. Where no room has a devi
 
 The title of a topic page is an ordinary header card with `hide_date` and every chip in `hide_chips`, so it means the same when it is edited after "Take control". "Active now" applies `areas` and `exclude` to machines as well: the area is that of the machine, also one that is no room, and excluding any entity the card of the machine reads excludes the machine. An action that somebody chose for a socket runs without a question, because it was chosen; the automatic tap opens the popup, which asks.
 
-The page "What was found" (`topic-found`) is generated for every home. `src/core/found/` turns what was found into lines and their choices, `src/core/topics-edit.ts` turns a choice into a change of `topics`, and `src/cards/found-card.ts` shows it:
+The page "What was found" (`topic-found`) is generated for every home. `src/core/found/` turns what was found into lines (`lines.ts`), their states and choices (`choices.ts`) and the counted rest (`rest.ts`), `src/core/topics-edit.ts` turns a choice into a change of `topics`, and `src/cards/found-card.ts` shows it:
 
-- A line stands for a device on a page of a topic. Leaving out a machine or a vacuum takes its parts along; "Show" brings back exactly what the line stands for. A level that only the user could explain has a line of its own.
+- A line stands for a device on a page of a topic. Leaving out a machine or a vacuum takes its parts along, but nothing else on the device: a leak sensor on a washer goes on warning. "Show" brings back exactly what the line stands for. A choice concerns only the topics; the rooms stay as they are. A level that only the user could explain has a line of its own.
 - Saving makes Home Assistant draw the dashboard anew. What is open, the order of the lines and choices on their way therefore live in `src/cards/found-session.ts`, as long as the address stays the same. Nothing of it is stored in the browser.
 - Only administrators have buttons, and only while the dashboard is generated. After "Take control" the page says why there are none.
 - What the topics cannot use is only counted, by integration, with the names Home Assistant has for them (`component.<domain>.title`) where they are loaded.

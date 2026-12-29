@@ -55,6 +55,8 @@ export interface Found {
   entities: string[];
   program?: ProgramParts;
   parts?: WearPart[];
+  /** What the user had to answer for this; each part that wears out says so itself. */
+  asked?: Question;
 }
 
 export type Question = "left_or_used" | "part_of_building" | "is_program";
@@ -224,7 +226,8 @@ function programOf(thing: Thing, { shown }: AnsweredIds): Findings {
     sensors.filter(({ unit }) => unit === "%"),
     hasWord("progress"),
   );
-  if (!remaining && !end && !progress && !shown.has(state.id))
+  const isAsked = !remaining && !end && !progress;
+  if (isAsked && !shown.has(state.id))
     return { found: [], doubts: [{ entity: state.id, question: "is_program" }] };
 
   const program: ProgramParts = {
@@ -246,7 +249,12 @@ function programOf(thing: Thing, { shown }: AnsweredIds): Findings {
     ...appliancePreset(thing),
   };
   const entities = Object.values(program).filter((id: string | undefined) => id !== undefined);
-  return { found: [{ ability: "program", entities, program }], doubts: [] };
+  return {
+    found: [
+      { ability: "program", entities, program, ...(isAsked && { asked: "is_program" as const }) },
+    ],
+    doubts: [],
+  };
 }
 
 const isDuration = ({ deviceClass, unit }: Fact): boolean =>
@@ -280,7 +288,10 @@ function openingsOf({ facts }: Thing, { shown }: AnsweredIds): Findings {
   if (main.every(isOfSurroundings)) return opens(contacts);
   const confirmed = contacts.filter(({ id }) => shown.has(id));
   return {
-    found: confirmed.length > 0 ? opens(confirmed).found : [],
+    found:
+      confirmed.length > 0
+        ? [{ ability: "opens", entities: idsOf(confirmed), asked: "part_of_building" }]
+        : [],
     doubts: contacts
       .filter(({ id }) => !shown.has(id))
       .map(({ id }) => ({ entity: id, question: "part_of_building" })),

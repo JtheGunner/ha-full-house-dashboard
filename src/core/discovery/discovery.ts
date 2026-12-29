@@ -95,6 +95,7 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
       ability: ASKED_ABILITY[question],
       thing,
       entities: [entity],
+      asked: question,
     }));
   const switchable = entityIdSet(topics?.switchable);
   // Rated apart, so that a machine that is none does not take the parts of its device along.

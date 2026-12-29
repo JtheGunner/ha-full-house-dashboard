@@ -6,16 +6,13 @@ import { discoveryOf, type Discovery } from "../core/discovery/discovery";
 import {
   changedText,
   choicesOf,
-  foundIn,
-  isAlone,
-  placeName,
-  restOf,
   stateOf,
   type Choice,
-  type FoundGroup,
-  type FoundLine,
   type LineState,
-} from "../core/found/lines";
+} from "../core/found/choices";
+import { foundIn, isAlone, type FoundGroup, type FoundLine } from "../core/found/lines";
+import { placeName } from "../core/found/places";
+import { restOf } from "../core/found/rest";
 import type { Home } from "../core/home-model";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
 import { modeOf, styleOf } from "../core/tokens";
@@ -36,6 +33,8 @@ interface Context {
   config: FullHouseConfig;
   discovery: Discovery;
   canChoose: boolean;
+  /** Whether it is not known yet if a choice can be saved. */
+  isWaiting: boolean;
 }
 
 /** Says for every device why it is shown or not, and lets the user correct that. */
@@ -116,7 +115,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         color: var(--fh-on-accent);
         background: var(--fh-accent);
       }
-      .choices button:disabled {
+      .choices button:disabled:not(.waiting) {
         opacity: 0.4;
         cursor: default;
       }
@@ -248,12 +247,14 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     const { hass, session } = this;
     if (!hass || !session) return nothing;
     const { answer } = this;
-    // Until the answer is there, it is most likely the dashboard that made this page.
+    // Until the answer is there, it is most likely the dashboard that made this page. The buttons
+    // are drawn then, so that nothing moves, but do nothing yet.
     const isFixed = typeof answer === "object" && !answer.canSavePopups;
     const config = session.configOf(this.dashboard);
     const discovery = this.discoveryWith(hass, config);
     const canChoose = !isFixed && hass.user?.is_admin === true;
-    const context: Context = { hass, config, discovery, canChoose };
+    const isWaiting = answer === "pending";
+    const context: Context = { hass, config, discovery, canChoose, isWaiting };
     const view = session.frozen ?? this.viewOf(context);
     const note = isFixed ? "found_note_fixed" : canChoose ? "found_note" : "found_note_read";
     const hasBar = this.dashboard.views?.some(({ subview }) => !subview);
@@ -397,7 +398,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   private item(context: Context, view: FoundView, line: FoundLine): TemplateResult {
-    const { hass, canChoose } = context;
+    const { canChoose } = context;
     const { key, name, text, icon, subject, group } = line;
     const change = this.changeOf(context, line);
     const state = this.stateOf(context, line);
@@ -419,7 +420,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         canChoose && subject && state
           ? html`<span class="choices">
               ${choicesOf(subject, state).map((choice, index) =>
-                this.button(hass, view, line, choice, index),
+                this.button(context, view, line, choice, index),
               )}
             </span>`
           : nothing
@@ -428,7 +429,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   private button(
-    hass: HomeAssistant,
+    { hass, isWaiting }: Context,
     view: FoundView,
     line: FoundLine,
     { label, other, isPressed, isDisabled = false, change }: Choice,
@@ -436,12 +437,12 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   ): TemplateResult {
     const id = `${line.key} ${index}`;
     return html`<button
-      class="asks"
+      class=${isWaiting && !isDisabled ? "asks waiting" : "asks"}
       data-id=${id}
       data-other=${other ? t(hass, other) : ""}
       aria-label="${t(hass, label)}: ${line.name}"
       aria-pressed=${isPressed ?? nothing}
-      ?disabled=${isDisabled}
+      ?disabled=${isDisabled || isWaiting}
       @click=${() => {
         // The answer that applies already.
         if (isPressed) return;

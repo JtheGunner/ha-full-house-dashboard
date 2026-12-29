@@ -251,11 +251,11 @@ export const de: Record<LocaleKey, string> = {
   leave_out: "Weglassen",
   level_left: "Was übrig ist",
   level_used: "Was verbraucht ist",
-  switch_on_card: "Schalter auf der Karte",
-  no_switch_on_card: "Kein Schalter auf der Karte",
+  add_switch: "Schalter hinzufügen",
+  remove_switch: "Schalter entfernen",
   found: "Was gefunden wurde",
   found_note:
-    "Das hat das Dashboard selbst ausgewählt. Hier siehst du, warum, und kannst es korrigieren. Deine Wahl wird sofort gespeichert.",
+    "Das hat das Dashboard selbst ausgewählt. Hier siehst du, warum, und kannst es korrigieren. Deine Wahl wird sofort gespeichert. Was du hier weglässt, bleibt in seinem Raum.",
   found_note_read:
     "Das hat das Dashboard selbst ausgewählt. Hier siehst du, warum. Ändern können es nur Administratoren.",
   found_note_fixed:
@@ -268,10 +268,10 @@ export const de: Record<LocaleKey, string> = {
   found_none: "Bisher nichts",
   found_unsure: "Unsicher",
   found_unsure_note:
-    "Das hat das Dashboard nur zum Teil erkannt und zeigt es deshalb nicht an. Tippe auf einen Namen, um das Gerät anzusehen.",
+    "Das hat das Dashboard nur zum Teil erkannt und verwendet es deshalb nicht in den Themen. Tippe auf einen Namen, um das Gerät anzusehen.",
   found_sockets: "Steckdosen von Geräten",
   found_sockets_note:
-    "Diese Steckdosen messen Strom, wo ein Gerät mit Programm steht, und versorgen es vielleicht. Ihre Karten haben keinen Schalter, weil ein Tippen ein Programm abbrechen könnte. Mit einem Schalter auf der Karte schaltet ein Tippen ohne Rückfrage.",
+    "Diese Steckdosen messen Strom, wo ein Gerät mit Programm steht, und versorgen es vielleicht. Ohne deine Wahl haben ihre Karten keinen Schalter, weil ein Tippen ein Programm abbrechen könnte. Mit einem Schalter auf der Karte schaltet ein Tippen ohne Rückfrage.",
   found_left_out: "Weggelassen",
   found_program: "Läuft mit Programm",
   found_cleans: "Reinigt von selbst",
@@ -304,7 +304,7 @@ export const de: Record<LocaleKey, string> = {
   found_only_counts: "Zählt nur Tage, etwa Arbeitstage, und enthält keine Termine von dir",
   found_schedule: "Der Zeitplan eines Geräts, kein Kalender von dir",
   found_mirror:
-    "Aufgaben lassen sich hier nicht hinzufügen oder löschen, wahrscheinlich stammen sie nur aus einem anderen Dienst",
+    "Hier kannst du Aufgaben nicht hinzufügen oder nicht löschen, wahrscheinlich stammen sie nur aus einem anderen Dienst",
   found_service: "Gehört zu einem Dienst, nicht zu einem Gerät in deinem Zuhause",
   found_topic_hidden:
     "Dieses Thema hast du im Code des Dashboards ausgeblendet, unter topics: hide",
@@ -317,7 +317,7 @@ export const de: Record<LocaleKey, string> = {
   found_settled: "Durch eine andere Wahl erledigt",
   found_not_saved: "Nicht gespeichert, siehe unten",
   found_yaml:
-    "Dieses Dashboard steht in einer YAML-Datei, die Home Assistant nicht ändern kann. Setze das in deiner Datei ein, an der Stelle von topics, falls es dort schon steht:",
+    "Dieses Dashboard steht in einer YAML-Datei, die Home Assistant nicht ändern kann. Setze das in deiner Datei unter strategy: ein, an der Stelle von topics, falls es dort schon steht.",
   found_same_kind: "derselben Art",
   found_programs: "Geräte mit Programm",
   found_cleaners: "Roboter",

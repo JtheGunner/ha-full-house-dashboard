@@ -77,7 +77,8 @@ export class FoundSession {
   /** What belongs into the file of the dashboard, if it is kept in one. */
   linesToCopy(dashboard: FullHouseConfig): string | undefined {
     if (!this.isFile || this.made.length === 0) return undefined;
-    return toYaml({ topics: this.configOf(dashboard).topics ?? {} });
+    // With the indentation it has below `strategy`.
+    return toYaml({ topics: this.configOf(dashboard).topics ?? {} }, "  ");
   }
 
   /** Shows a choice at once and saves it. If that fails, it returns and its line says so. */

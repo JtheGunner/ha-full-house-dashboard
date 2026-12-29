@@ -247,11 +247,11 @@ export const en = {
   leave_out: "Leave out",
   level_left: "What is left",
   level_used: "What is used up",
-  switch_on_card: "Switch on the card",
-  no_switch_on_card: "No switch on the card",
+  add_switch: "Add a switch",
+  remove_switch: "Remove the switch",
   found: "What was found",
   found_note:
-    "The dashboard has chosen this by itself. Here you see why, and you can correct it. Your choice is saved at once.",
+    "The dashboard has chosen this by itself. Here you see why, and you can correct it. Your choice is saved at once. What you leave out here stays in its room.",
   found_note_read:
     "The dashboard has chosen this by itself. Here you see why. Only administrators can change it.",
   found_note_fixed:
@@ -264,10 +264,10 @@ export const en = {
   found_none: "Nothing so far",
   found_unsure: "Unsure",
   found_unsure_note:
-    "The dashboard recognised these only in part, so it does not show them. Tap a name to look at the device.",
+    "The dashboard recognised these only in part, so it does not use them in the topics. Tap a name to look at the device.",
   found_sockets: "Sockets of machines",
   found_sockets_note:
-    "These sockets measure power where a machine is, so they may supply it. Their cards have no switch, because one tap could stop a program. With a switch on the card, one tap switches without a question.",
+    "These sockets measure power where a machine is, so they may supply it. Without your choice, their cards have no switch, because one tap could stop a program. With a switch on the card, one tap switches without a question.",
   found_left_out: "Left out",
   found_program: "Runs a program",
   found_cleans: "Cleans by itself",
@@ -300,7 +300,7 @@ export const en = {
   found_only_counts: "Only counts days, such as workdays, and has no events of yours",
   found_schedule: "The schedule of a device, not a calendar of yours",
   found_mirror:
-    "You cannot add or delete tasks here, so it probably only repeats those of another service",
+    "You cannot both add and delete tasks here, so it probably only repeats those of another service",
   found_service: "Belongs to a service, not to a device in your home",
   found_topic_hidden: "You have hidden this topic in the code of the dashboard, under topics: hide",
   found_no_topic: "You want to see this, but there is no topic for it yet",
@@ -312,7 +312,7 @@ export const en = {
   found_settled: "Settled by another choice",
   found_not_saved: "Not saved, see below",
   found_yaml:
-    "This dashboard is kept in a YAML file, which Home Assistant cannot change. Put this into your file, in place of topics if it is already there:",
+    "This dashboard is kept in a YAML file, which Home Assistant cannot change. Put this into your file under strategy:, in place of topics if it is already there.",
   found_same_kind: "of the same kind",
   found_programs: "machines",
   found_cleaners: "robots",

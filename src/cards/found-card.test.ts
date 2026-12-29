@@ -134,7 +134,9 @@ describe("fh-found-card", () => {
     expect(names(element)).not.toContain("Tickets");
     await openLeftOut(element);
     expect(find(element, "h2 button").getAttribute("aria-expanded")).toBe("true");
-    expect(visible(itemOf(element, "Tickets"))).toMatch(/You cannot add or delete tasks.* Show$/);
+    expect(visible(itemOf(element, "Tickets"))).toMatch(
+      /You cannot both add and delete tasks.* Show$/,
+    );
   });
 
   it("lets lines of the same kind stand together", async () => {
@@ -269,9 +271,9 @@ describe("a choice on fh-found-card", () => {
     const { element, server } = await open([...oven, ...plug, ...DOORS]);
     expect(headings(element)).toContain("Sockets of machines");
     expect(textOf(find(element, ".page"))).toContain("one tap switches without a question");
-    await press(element, "Switch on the card: Coffee maker");
+    await press(element, "Add a switch: Coffee maker");
     expect(server.topics).toEqual({ switchable: ["switch.coffee"] });
-    await press(element, "No switch on the card: Coffee maker");
+    await press(element, "Remove the switch: Coffee maker");
     expect(server.topics).toBeUndefined();
   });
 
@@ -323,15 +325,30 @@ describe("a choice on fh-found-card", () => {
     const { element } = await open(ENTITIES, { server });
     await press(element, "Leave out: Front");
     expect(visible(itemOf(element, "Front"))).toBe("Front Not saved, see below Show");
-    expect(textOf(find(element, "[role=alert]"))).toMatch(/kept in a YAML file/);
+    expect(textOf(find(element, "[role=alert]"))).toMatch(/kept in a YAML file.* under strategy:/);
     expect(find(element, "pre").textContent).toBe(
-      "topics:\n  hide:\n    - today\n  leave_out:\n    - binary_sensor.front",
+      "  topics:\n    hide:\n      - today\n    leave_out:\n      - binary_sensor.front",
     );
     await press(element, "What is left: Hood filter");
-    expect(find(element, "pre").textContent).toContain("show:\n    - sensor.hood_filter");
+    expect(find(element, "pre").textContent).toContain("show:\n      - sensor.hood_filter");
     await press(element, "Show: Front");
     await press(element, "Leave out: Hood filter");
-    expect(find(element, "pre").textContent).toContain("leave_out:\n    - sensor.hood_filter");
+    expect(find(element, "pre").textContent).toContain("leave_out:\n      - sensor.hood_filter");
+  });
+
+  it("waits until the saved dashboard is known, without another look", async () => {
+    const server = new Server();
+    const hass = connect(fixtureHass(AREAS, ENTITIES), server);
+    const element = await show(hass, { type });
+    const states = (): unknown[] =>
+      findAll<HTMLButtonElement>(element, ".choices button").map(({ disabled, className }) => [
+        disabled,
+        className,
+      ]);
+    expect(states()).toHaveLength(5);
+    expect(states()).toEqual(Array(5).fill([true, "asks waiting"]));
+    await settle(element);
+    expect(states()).toEqual(Array(5).fill([false, "asks"]));
   });
 
   it("is not offered to somebody who is no administrator", async () => {
@@ -415,7 +432,7 @@ describe("when Home Assistant draws the dashboard anew", () => {
   });
 });
 
-it("shows a home with 200 things left out quickly", async () => {
+it("draws only a few lines while 200 things are left out", async () => {
   const lists = many(200, (index) => list(`l${index}`, 0));
   const { element } = await open([...vacuum("robot", "hall"), single("plant", "fern"), ...lists]);
   expect(textOf(find(element, "h2 button"))).toBe("Left out · 200");
