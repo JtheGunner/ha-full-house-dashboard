@@ -8,15 +8,25 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Three styles: `lamplight`, in which rooms glow in the light of their lamps, `rooms`, in which every room has its own colour, and `sky`, in front of the sky of the hour. Their background follows the sun through morning, day, evening and night.
 - Icon, slider and switch of a device take the colour of its light, its kind or its room, always with enough contrast. So do popups and the chips under the greeting.
+- Six cards in Home Assistant's card picker, for your own pages and dashboards: room, device, device list, active now, header and heading. Each has a visual editor.
+- Options for these cards, such as own buttons on a room tile, another value or second line, hidden parts and what a tap does. See [cards](docs/configuration.md#cards).
 
 ### Changed
 
 - Without `style:` the dashboard now shows `lamplight`. Set `style: focus` for the former look.
 - The rooms have new colours, unless you have chosen your own.
+- A card added by hand takes the style and settings of the dashboard it is on.
+- A room tile without a page for its room opens a popup with the devices of the room.
+- A card whose room is missing, gone or has nothing to show now says so.
 
 ### Removed
 
 - The style `air`. A dashboard that names it shows `lamplight`.
+
+### Fixed
+
+- "Customise popup" is no longer offered where the change cannot be saved, for example after "Take control".
+- Scenes and buttons no longer count as active.
 
 ## [0.2.1] - 2026-12-29
 
