@@ -69,6 +69,7 @@ export function register(): void {
     type: "full-house",
     strategyType: "dashboard",
     name: "Full House Dashboard",
+    documentationURL: "https://github.com/JtheGunner/ha-full-house-dashboard",
     /** Read when the list is shown; `hass` is not known here, but the page has the language. */
     get description() {
       return t({ language: document.documentElement.lang }, "strategy_description");

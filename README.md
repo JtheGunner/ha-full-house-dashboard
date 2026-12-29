@@ -1,1 +1,120 @@
-# ha-full-house-dashboard
+<div align="center">
+
+# 🏠 Full House Dashboard
+
+**A Home Assistant dashboard that builds itself from your rooms and devices.**
+
+<code>areas and devices</code> &nbsp;→&nbsp; <code>finished dashboard</code> &nbsp;→&nbsp; <code>your changes on top</code>
+
+[![License](https://img.shields.io/badge/license-MIT-22c55e?style=flat-square)](LICENSE)
+[![TypeScript](https://img.shields.io/badge/typescript-lit-3776ab?style=flat-square&logo=typescript&logoColor=white)](https://lit.dev/)
+[![Home Assistant](https://img.shields.io/badge/home%20assistant-2026.11%2B-0ea5e9?style=flat-square&logo=homeassistant&logoColor=white)](https://www.home-assistant.io/)
+[![HACS](https://img.shields.io/badge/HACS-custom-8b5cf6?style=flat-square)](https://hacs.xyz/)
+
+<br>
+
+<img src="docs/images/overview.png" alt="Home view with weather, rooms and the devices that are on" width="900">
+
+</div>
+
+---
+
+## 🎯 What it is
+
+Add the dashboard and it is ready: a home view, a view for every room, and a popup for every device. It takes the areas, devices and entities you already have, chooses what matters, and new devices appear on their own.
+
+- 🪄 **No configuration needed**, and no other community cards
+- 💡 **One design for all popups**: lights, heating, covers, media, fans, locks, vacuums
+- 🧩 **Your own content in any popup**: text, entities or any card
+- 🛠 **Changed in the UI**, so YAML is optional
+- 🌓 **Light and dark**, in two styles
+- 🌎 **English and German**, following your Home Assistant language
+
+<div align="center">
+<img src="docs/images/popup-light.png" alt="Popup of a group of lights" width="24%">
+<img src="docs/images/popup-heating.png" alt="Popup of a thermostat" width="24%">
+<img src="docs/images/room.png" alt="View of a room in dark" width="24%">
+<img src="docs/images/popup-vacuum.png" alt="Popup of a robot vacuum in dark" width="24%">
+<br>
+<sub>An invented home. The history of the thermostat is hidden here, one of the things you can change.</sub>
+</div>
+
+---
+
+## 📥 Installation
+
+1. In HACS, open the menu, choose **Custom repositories** and add `https://github.com/JtheGunner/ha-full-house-dashboard` with the type **Dashboard**.
+2. Search for **Full House Dashboard**, download it and reload the browser.
+3. Go to _Settings_ → _Dashboards_ → _Add dashboard_ and choose **Full House Dashboard** under the community dashboards.
+
+<details>
+<summary>Manual installation</summary>
+
+1. Download `ha-full-house-dashboard.js` from the [latest release](https://github.com/JtheGunner/ha-full-house-dashboard/releases/latest) into `config/www`.
+2. Add it as a resource under _Settings_ → _Dashboards_ → _Resources_: URL `/local/ha-full-house-dashboard.js`, type **JavaScript module**.
+3. Reload the browser and go on with step 3 above.
+
+</details>
+
+> [!TIP]
+> The dashboard follows your areas. A device without an area belongs to no room, so assign your devices to areas first.
+
+---
+
+## 🛠 Make it yours
+
+|     | Where                                                 | What you can change                                                                |
+| --- | ----------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 🏠  | **Edit dashboard**, in the menu of the dashboard      | Title, style, weather, rooms, hidden devices, own pages, names and icons of popups |
+| 💬  | **Customise popup**, at the end of every device popup | What a popup shows, for one device or for all of its kind                          |
+| 📝  | YAML                                                  | The same, see [all options](docs/configuration.md)                                 |
+
+> [!WARNING]
+> "Take control" in Home Assistant turns the dashboard into a fixed copy. New devices then no longer appear, and updates no longer reach its layout. Use the two editors above instead.
+
+---
+
+## 🎨 Styles
+
+`focus`, the default, fills whatever is on with colour, as in the picture at the top. `air` is lighter: everything floats, and only icons and switches are coloured.
+
+<div align="center"><img src="docs/images/style-air.png" alt="The same home view in the style air" width="900"></div>
+
+---
+
+## 🤖 Robot vacuums
+
+A vacuum often brings hundreds of entities. For Dreame, Roborock, Ecovacs, Xiaomi and Roomba the popup knows which of them matter: warnings, single rooms, cleaning settings, the station, and when brushes and filters are due. [What single rooms need](docs/configuration.md#robot-vacuums)
+
+> [!NOTE]
+> This was built from the source code of the integrations and has not been tried on a vacuum of each make. If something is missing on yours, please open an issue.
+
+---
+
+## 🤝 Contributing
+
+Issues and pull requests are welcome. To run the project locally:
+
+```bash
+npm install
+npm test && npm run lint && npm run typecheck
+npm run build   # writes dist/ha-full-house-dashboard.js
+```
+
+Commit the rebuilt `dist/` together with your change. The [project brief](docs/project-brief.md) explains the decisions and how to start a local Home Assistant with an invented home; [DESIGN.md](DESIGN.md) describes how everything looks. Please never include names, ids or screenshots of a real home.
+
+---
+
+## 📝 Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
+
+---
+
+## 📜 License
+
+MIT, see [LICENSE](LICENSE). The fonts and Lit inside the built file have their own licences, see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+---
+
+<div align="center"><sub>Every room, every device, one look.</sub></div>

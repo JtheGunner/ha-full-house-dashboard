@@ -46,7 +46,7 @@ export class UpkeepControls extends DeviceControls {
         background: rgb(var(--fh-red));
       }
       button {
-        min-width: 116px;
+        min-width: 144px;
         padding: 0 12px;
       }
       .ask {
