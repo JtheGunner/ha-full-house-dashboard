@@ -28785,16 +28785,92 @@ var iR = 12, aR = "lamplight", oR = class extends b {
 		return !this.hass || e.length === 0 ? y : sE(this.hass, this.dashboard, e, t);
 	}
 };
+x(), T();
+var sR = (e) => typeof e == "string" && e.trim() !== "" ? e : "", cR = l`
+  li ha-icon.room {
+    flex: none;
+    color: var(--fh-text-soft);
+    --mdc-icon-size: 22px;
+  }
+  li.plain .row {
+    padding-inline-start: 10px;
+  }
+  .kind {
+    display: block;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--fh-text-soft);
+  }
+  .form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px 8px 8px;
+  }
+`;
+function lR({ hass: e, sort: t, opened: n, open: r }, { list: i, key: a, label: o, note: s, isHidden: c = !1, isSortable: l = !1, head: u = y, tools: d, details: f }) {
+	let p = `${i}/${a}`, m = n === p, h = [
+		c && "hidden",
+		!l && "plain",
+		t.isDragged(i, a) && "dragged"
+	];
+	return v`<li data-key=${a} class=${h.filter(Boolean).join(" ")}>
+    <div class="row">
+      ${l ? v`<button
+              class="icon handle"
+              aria-label="${w(e, "move")}: ${o}"
+              title=${w(e, "move")}
+              @pointerdown=${t.start}
+            >
+              <ha-icon icon="mdi:drag-horizontal-variant"></ha-icon>
+            </button>` : y}
+      ${u}
+      <span class="grow">${o}${s ? v`<span class="kind">${s}</span>` : y}</span>
+      ${d}
+      ${f ? uR(e, m ? "mdi:chevron-up" : "mdi:pencil-outline", "edit", o, () => r(m ? void 0 : p), m) : y}
+    </div>
+    ${m && f ? v`<div class="form">${f()}</div>` : y}
+  </li>`;
+}
+function uR(e, t, n, r, i, a) {
+	return v`<button
+    class="icon"
+    aria-label="${w(e, n)}: ${r}"
+    title=${w(e, n)}
+    aria-expanded=${a ?? y}
+    @click=${i}
+  >
+    <ha-icon .icon=${t}></ha-icon>
+  </button>`;
+}
+function dR(e, t, n, r) {
+	let i = Object.fromEntries(t.map(({ name: e, label: t }) => [e, t])), a = Object.fromEntries(t.map(({ name: e, helper: t }) => [e, t]));
+	return v`<ha-form
+    .hass=${e}
+    .data=${n}
+    .schema=${t.map(({ name: e, selector: t }) => ({
+		name: e,
+		selector: t
+	}))}
+    .computeLabel=${({ name: t }) => w(e, i[t])}
+    .computeHelper=${({ name: t }) => a[t] && w(e, a[t])}
+    @value-changed=${(e) => {
+		e.stopPropagation();
+		let { value: i } = e.detail, a = t.map(({ name: e }) => e).filter((e) => JSON.stringify(i[e]) !== JSON.stringify(n[e]));
+		a.length > 0 && r(Object.fromEntries(a.map((e) => [e, i[e]])));
+	}}
+  ></ha-form>`;
+}
 x(), _n(), $(), t9(), R(), Ca(), s6(), W(), T(), D(), T5(), cv(), _7(), P(), E4(), o3();
-var sR = (e) => typeof e == "string" && e.trim() !== "" ? e : "", cR = {
+var fR = {
 	title: sR,
 	name: sR,
 	icon: sR,
 	path: (e) => sR(e).trim(),
 	weather: sR,
-	color: (e) => dR(e),
-	accent_color: (e) => dR(e)
-}, lR = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [e, cR[e]?.(t) ?? t])), uR = (e) => e === void 0 ? void 0 : String(e).split(",").map(Number), dR = (e) => Array.isArray(e) ? e.join(", ") : void 0, fR = O(hs.base).join(", "), pR = class extends b {
+	color: (e) => hR(e),
+	accent_color: (e) => hR(e)
+}, pR = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [e, fR[e]?.(t) ?? t])), mR = (e) => e === void 0 ? void 0 : String(e).split(",").map(Number), hR = (e) => Array.isArray(e) ? e.join(", ") : void 0, gR = O(hs.base).join(", "), _R = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -28811,6 +28887,7 @@ var sR = (e) => typeof e == "string" && e.trim() !== "" ? e : "", cR = {
 		this.styles = [
 			C4,
 			w4,
+			cR,
 			l`
       :host {
         display: grid;
@@ -28866,31 +28943,11 @@ var sR = (e) => typeof e == "string" && e.trim() !== "" ? e : "", cR = {
       details[open] .arrow {
         transform: rotate(180deg);
       }
-      .content,
-      .form {
+      .content {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: 12px;
-      }
-      .content {
         padding: 4px 12px 16px;
-      }
-      .form {
-        padding: 12px 8px 8px;
-      }
-      li ha-icon.room {
-        flex: none;
-        color: var(--fh-text-soft);
-        --mdc-icon-size: 22px;
-      }
-      li.plain .row {
-        padding-inline-start: 10px;
-      }
-      .kind {
-        display: block;
-        font-size: 14px;
-        font-weight: 400;
-        color: var(--fh-text-soft);
       }
       .problem {
         position: sticky;
@@ -28964,13 +29021,21 @@ var sR = (e) => typeof e == "string" && e.trim() !== "" ? e : "", cR = {
                 <ha-icon class="arrow" icon="mdi:chevron-right"></ha-icon>
               </a>
               <p class="note">${w(e, a ? "found_unsaved" : "found_link_note")}</p>` : y}
-      ${this.form([{
+      ${dR(e, [{
 			name: "hide_found",
 			label: "hide_found",
 			helper: "hide_found_note",
 			selector: { boolean: {} }
 		}], { hide_found: t.hide_found === !0 }, (e) => this.change(a5(t, e)))}
     </div>`;
+	}
+	list(e) {
+		return {
+			hass: e,
+			sort: this.sort,
+			opened: this.opened,
+			open: (e) => this.open(e)
+		};
 	}
 	group(e, t, n, r = !1) {
 		return v`<details data-group=${e} ?open=${r}>
@@ -28994,7 +29059,7 @@ var sR = (e) => typeof e == "string" && e.trim() !== "" ? e : "", cR = {
 			label: "theme_color",
 			selector: { boolean: {} }
 		}, a = M(t) === "focus", o = M(t) === "lamplight";
-		return v`${this.form([
+		return v`${dR(e, [
 			{
 				name: "title",
 				label: "title",
@@ -29018,12 +29083,12 @@ var sR = (e) => typeof e == "string" && e.trim() !== "" ? e : "", cR = {
 		], {
 			title: t.title,
 			style: M(t),
-			...a && { accent_color: uR(t.accent_color ?? fR) },
+			...a && { accent_color: mR(t.accent_color ?? gR) },
 			...o && { theme_color: t.theme_color === !0 },
 			weather: t.weather
 		}, (e) => {
-			let n = lR(e);
-			(e.style ?? M(t)) === M({}) && (n.style = void 0), n.accent_color === fR && (n.accent_color = void 0), this.change(a5(t, n));
+			let n = pR(e);
+			(e.style ?? M(t)) === M({}) && (n.style = void 0), n.accent_color === gR && (n.accent_color = void 0), this.change(a5(t, n));
 		})}
     ${a && t.accent_color ? v`<button
             class="reset-accent"
@@ -29049,17 +29114,17 @@ var sR = (e) => typeof e == "string" && e.trim() !== "" ? e : "", cR = {
 		let r = t.rooms?.[n.id], i = {
 			name: r?.name,
 			icon: r?.icon,
-			color: uR(n.color)
+			color: mR(n.color)
 		};
-		return this.row({
+		return lR(this.list(e), {
 			list: "rooms",
 			key: n.id,
 			label: n.name,
 			isHidden: n.isHidden,
 			isSortable: !this.isTakenOver,
 			head: v`<ha-icon class="room" .icon=${n.icon}></ha-icon>`,
-			tools: this.isTakenOver ? y : this.tool(n.isHidden ? "mdi:eye-off-outline" : "mdi:eye-outline", n.isHidden ? "show" : "hide", n.name, () => this.change(s5(t, n.id, { hide: !n.isHidden }))),
-			details: () => v`${this.form([
+			tools: this.isTakenOver ? y : uR(e, n.isHidden ? "mdi:eye-off-outline" : "mdi:eye-outline", n.isHidden ? "show" : "hide", n.name, () => this.change(s5(t, n.id, { hide: !n.isHidden }))),
+			details: () => v`${dR(e, [
 				{
 					name: "name",
 					label: "name",
@@ -29075,7 +29140,7 @@ var sR = (e) => typeof e == "string" && e.trim() !== "" ? e : "", cR = {
 					label: "room_color",
 					selector: { color_rgb: {} }
 				}
-			], i, (e) => this.change(s5(t, n.id, lR(e))))}
+			], i, (e) => this.change(s5(t, n.id, pR(e))))}
         ${r?.color ? v`<button
                 class="reset-color"
                 @click=${() => this.change(s5(t, n.id, { color: void 0 }))}
@@ -29088,7 +29153,7 @@ var sR = (e) => typeof e == "string" && e.trim() !== "" ? e : "", cR = {
 		return v`<p class="note">
         ${w(e, this.isTakenOver ? "hidden_note_taken_over" : "hidden_note")}
       </p>
-      ${this.form([{
+      ${dR(e, [{
 			name: "hide",
 			label: "entities",
 			selector: { entity: { multiple: !0 } }
@@ -29096,7 +29161,7 @@ var sR = (e) => typeof e == "string" && e.trim() !== "" ? e : "", cR = {
 	}
 	leftOutHints(e, t) {
 		return v`<p class="note">${w(e, "left_out_hints_note")}</p>
-      ${this.form([{
+      ${dR(e, [{
 			name: "leave_out",
 			label: "entities",
 			selector: { entity: { multiple: !0 } }
@@ -29114,14 +29179,14 @@ var sR = (e) => typeof e == "string" && e.trim() !== "" ? e : "", cR = {
 	}
 	page(e, t, n, r) {
 		let i = String(this.pageKeys[r]);
-		return this.row({
+		return lR(this.list(e), {
 			list: "pages",
 			key: i,
 			label: sR(n.title) || w(e, "new_page"),
 			isSortable: !0,
 			head: n.icon ? v`<ha-icon class="room" .icon=${n.icon}></ha-icon>` : y,
-			tools: this.tool("mdi:delete-outline", "remove", n.title, () => this.removePage(t, r)),
-			details: () => v`${this.form([
+			tools: uR(e, "mdi:delete-outline", "remove", n.title, () => this.removePage(t, r)),
+			details: () => v`${dR(e, [
 				{
 					name: "title",
 					label: "title",
@@ -29141,7 +29206,7 @@ var sR = (e) => typeof e == "string" && e.trim() !== "" ? e : "", cR = {
 				title: n.title,
 				icon: n.icon,
 				path: tl(n, r)
-			}, (e) => this.changePage(t, r, lR(e)))}
+			}, (e) => this.changePage(t, r, pR(e)))}
         ${n.sections ? v`<p class="note">${w(e, "sections_note")}</p>` : v`<fh-cards-editor
                 .hass=${e}
                 .cards=${n.cards ?? []}
@@ -29172,14 +29237,14 @@ var sR = (e) => typeof e == "string" && e.trim() !== "" ? e : "", cR = {
 	}
 	pageInBar(e, t, n) {
 		let r = t.bar?.hide?.includes(n.path) === !0, i = sR(n.title) || w(e, "new_page");
-		return this.row({
+		return lR(this.list(e), {
 			list: "bar",
 			key: n.path,
 			label: i,
 			isHidden: r,
 			isSortable: !0,
 			head: v`<ha-icon class="room" .icon=${n.icon ?? "mdi:view-dashboard-outline"}></ha-icon>`,
-			tools: this.tool(r ? "mdi:eye-off-outline" : "mdi:eye-outline", r ? "show" : "hide", i, () => this.change(function(e, t, n) {
+			tools: uR(e, r ? "mdi:eye-off-outline" : "mdi:eye-outline", r ? "show" : "hide", i, () => this.change(function(e, t, n) {
 				let r = (e.bar?.hide ?? []).filter((e) => e !== t);
 				return b5(e, { hide: n ? [...r, t] : r });
 			}(t, n.path, !r)))
@@ -29200,12 +29265,12 @@ var sR = (e) => typeof e == "string" && e.trim() !== "" ? e : "", cR = {
 				id: e,
 				popup: n ?? {}
 			})));
-		}(t.popups), ({ scope: e, id: t }) => `${e}/${t}`, ({ scope: n, id: r, popup: i }) => this.row({
+		}(t.popups), ({ scope: e, id: t }) => `${e}/${t}`, ({ scope: n, id: r, popup: i }) => lR(this.list(e), {
 			list: "popups",
 			key: `${n}/${r}`,
 			label: n === "domains" ? this.kind(e, r) : G(e.states[r], r),
 			note: w(e, n === "domains" ? "all_of_kind" : "only_this_device"),
-			tools: this.tool("mdi:delete-outline", "reset", n === "domains" ? this.kind(e, r) : G(e.states[r], r), () => this.change(function(e, t, n) {
+			tools: uR(e, "mdi:delete-outline", "reset", n === "domains" ? this.kind(e, r) : G(e.states[r], r), () => this.change(function(e, t, n) {
 				let r = { ...e.popups?.[t] };
 				return delete r[n], p5({
 					...e,
@@ -29215,7 +29280,7 @@ var sR = (e) => typeof e == "string" && e.trim() !== "" ? e : "", cR = {
 					}
 				});
 			}(t, n, r))),
-			details: () => v`${this.form([{
+			details: () => v`${dR(e, [{
 				name: "title",
 				label: "title",
 				selector: { text: {} }
@@ -29226,7 +29291,7 @@ var sR = (e) => typeof e == "string" && e.trim() !== "" ? e : "", cR = {
 			}], {
 				title: i.title,
 				icon: i.icon
-			}, (e) => this.change(f5(t, n, r, lR(e))))}
+			}, (e) => this.change(f5(t, n, r, pR(e))))}
                 ${i.sections || i.add ? v`<button
                         class="reset-content"
                         @click=${() => this.change(f5(t, n, r, {
@@ -29238,7 +29303,7 @@ var sR = (e) => typeof e == "string" && e.trim() !== "" ? e : "", cR = {
                       </button>` : y}`
 		}))}
       </ul>
-      ${this.form([{
+      ${dR(e, [{
 			name: "entity",
 			label: "add_popup_device",
 			selector: { entity: {} }
@@ -29250,61 +29315,6 @@ var sR = (e) => typeof e == "string" && e.trim() !== "" ? e : "", cR = {
 				options: n
 			} }
 		}], {}, ({ entity: e, kind: t }) => e ? r("entities", sR(e)) : r("domains", sR(t)))}`;
-	}
-	row({ list: e, key: t, label: n, note: r, isHidden: i = !1, isSortable: a = !1, head: o = y, tools: s, details: c }) {
-		let l = `${e}/${t}`, u = this.opened === l, d = [
-			i && "hidden",
-			!a && "plain",
-			this.sort.isDragged(e, t) && "dragged"
-		];
-		return v`<li data-key=${t} class=${d.filter(Boolean).join(" ")}>
-      <div class="row">
-        ${a ? v`<button
-                class="icon handle"
-                aria-label="${w(this.hass, "move")}: ${n}"
-                title=${w(this.hass, "move")}
-                @pointerdown=${this.sort.start}
-              >
-                <ha-icon icon="mdi:drag-horizontal-variant"></ha-icon>
-              </button>` : y}
-        ${o}
-        <span class="grow"
-          >${n}${r ? v`<span class="kind">${r}</span>` : y}</span
-        >
-        ${s}
-        ${c ? this.tool(u ? "mdi:chevron-up" : "mdi:pencil-outline", "edit", n, () => this.open(u ? void 0 : l), u) : y}
-      </div>
-      ${u && c ? v`<div class="form">${c()}</div>` : y}
-    </li>`;
-	}
-	tool(e, t, n, r, i) {
-		return v`<button
-      class="icon"
-      aria-label="${w(this.hass, t)}: ${n}"
-      title=${w(this.hass, t)}
-      aria-expanded=${i ?? y}
-      @click=${r}
-    >
-      <ha-icon .icon=${e}></ha-icon>
-    </button>`;
-	}
-	form(e, t, n) {
-		let r = Object.fromEntries(e.map(({ name: e, label: t }) => [e, t])), i = Object.fromEntries(e.map(({ name: e, helper: t }) => [e, t]));
-		return v`<ha-form
-      .hass=${this.hass}
-      .data=${t}
-      .schema=${e.map(({ name: e, selector: t }) => ({
-			name: e,
-			selector: t
-		}))}
-      .computeLabel=${({ name: e }) => w(this.hass, r[e])}
-      .computeHelper=${({ name: e }) => i[e] && w(this.hass, i[e])}
-      @value-changed=${(r) => {
-			r.stopPropagation();
-			let { value: i } = r.detail, a = e.map(({ name: e }) => e).filter((e) => JSON.stringify(i[e]) !== JSON.stringify(t[e]));
-			a.length > 0 && n(Object.fromEntries(a.map((e) => [e, i[e]])));
-		}}
-    ></ha-form>`;
 	}
 	kind(e, t) {
 		return e.localize?.(`component.${t}.entity_component._.name`) || t;
@@ -29380,7 +29390,7 @@ var sR = (e) => typeof e == "string" && e.trim() !== "" ? e : "", cR = {
 	}
 };
 lC(), c9(), _w(), Tw(), f9(), T(), P(), h7(), iS(), cS();
-var mR = {
+var vR = {
 	"fh-slider": rI,
 	"fh-switch": gE,
 	"fh-dial": uF,
@@ -29390,7 +29400,7 @@ var mR = {
 	"fh-popup-editor": tR,
 	"fh-section-editor": CL,
 	"fh-cards-editor": uL,
-	"fh-settings-editor": pR,
+	"fh-settings-editor": _R,
 	"fh-settings-dialog": sS,
 	"fh-card-editor": g3,
 	"fh-embedded-card": iI,
@@ -29417,7 +29427,7 @@ var mR = {
 	"fh-suggestions-card": yP,
 	"ll-strategy-dashboard-full-house": rS
 };
-function hR() {
+function yR() {
 	(function() {
 		if (document.getElementById(lc)) return;
 		let e = document.createElement("style");
@@ -29448,7 +29458,7 @@ ${(
 		};
 		window.addEventListener("popstate", (t) => e(t.state)), e(window.history.state);
 	}();
-	for (let [e, t] of Object.entries(mR)) customElements.get(e) || customElements.define(e, t);
+	for (let [e, t] of Object.entries(vR)) customElements.get(e) || customElements.define(e, t);
 	(
 	// src/cards/picker.ts
 	function() {
@@ -29464,5 +29474,5 @@ ${(
 		}
 	});
 }
-hR();
-export { hR as register };
+yR();
+export { yR as register };
