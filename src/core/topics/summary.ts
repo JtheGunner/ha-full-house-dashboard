@@ -4,6 +4,8 @@ import type { Thing } from "../discovery/inventory";
 import type { Tile } from "../discovery/layout";
 import type { Rated } from "../discovery/rating";
 import { t, type LocaleKey } from "../i18n";
+import { friendlyName } from "../names";
+import { reportedState } from "../state";
 import type { HomeAssistant } from "../types";
 import { householdOf, unreachableInHousehold, type Line } from "./household";
 import {
@@ -48,11 +50,13 @@ interface Report {
   mention?: string;
 }
 
+/** `unsure` are the contacts from `unsureOpenings`: good news has to wait until they are closed. */
 export function summaryOf(
   hass: HomeAssistant,
   config: FullHouseConfig,
   tile: Tile,
   now: Date,
+  unsure: string[] = [],
 ): Summary {
   const findings = findingsOf(hass, config, tile.security);
   const dangers = dangersOf(hass, findings);
@@ -77,7 +81,12 @@ export function summaryOf(
         figure: first.figure,
         details: [...first.details, ...others.map(({ mention, figure }) => mention ?? figure)],
       }
-    : quietReport(hass, tile, findings);
+    : quietReport(
+        hass,
+        tile,
+        findings,
+        unsure.filter((id) => reportedState(hass, id) !== "off"),
+      );
   return {
     figure,
     line: [...details, ...alarmState.filter((state) => state !== figure)].join(" · "),
@@ -205,13 +214,22 @@ function unreachableReport(
   ];
 }
 
-/** Good news, in words that fit what is there. */
+/** Good news, in words that fit what is there; none for the building while `notClosed` has something. */
 function quietReport(
   hass: HomeAssistant,
   { topic, household, security }: Tile,
   { openings, detectors, alarms }: Findings,
+  notClosed: string[],
 ): Report {
   const watched = (count: number): string[] => [`${count} ${t(hass, "watched")}`];
+  const alarm = alarmOf(alarms);
+  if (topic !== "household" && notClosed.length > 0) {
+    const names = notClosed.map((id) => friendlyName(hass.states[id], id));
+    const details = [`${t(hass, "found_unsure")}: ${listOf(names)}`];
+    const [count] = watched(openings.length + detectors.length);
+    if (openings.length + detectors.length > 0) return { figure: count!, details };
+    return { figure: alarm?.place ?? t(hass, "all_done"), details };
+  }
   const isShared = topic === "home" && household.length > 0 && security.length > 0;
   if (isShared) return { figure: t(hass, "all_good"), details: [] };
   if (topic === "household" || security.length === 0)
@@ -220,6 +238,5 @@ function quietReport(
     return { figure: t(hass, "all_closed"), details: watched(openings.length) };
   if (detectors.length > 0)
     return { figure: t(hass, "no_danger"), details: watched(detectors.length) };
-  const alarm = alarmOf(alarms);
   return { figure: alarm?.place ?? t(hass, "all_good"), details: alarm ? [alarm.name] : [] };
 }

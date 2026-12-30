@@ -1,4 +1,4 @@
-import { entityIdSet, type FullHouseConfig } from "../config";
+import { entityIdSet, type FullHouseConfig, type TopicsConfig } from "../config";
 import { LEADING_DOMAINS, screenLights, type Home } from "../home-model";
 import type { HomeAssistant } from "../types";
 import {
@@ -61,7 +61,10 @@ export const machineFor = (discovery: Discovery, entityId: string): Rated | unde
   machinesOf(discovery).find(({ program }) => program?.state === entityId);
 
 /** The area of a machine is that of the entity its card stands for. */
-export const areaOfMachine = ({ program, thing }: Rated): string | undefined =>
+export const areaOfMachine = ({
+  program,
+  thing,
+}: Pick<Rated, "program" | "thing">): string | undefined =>
   thing.facts.find(({ id }) => id === program?.state)?.areaId;
 
 /**
@@ -100,7 +103,7 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   const switchable = entityIdSet(topics?.switchable);
   // Rated apart, so that a machine that is none does not take the parts of its device along.
   const rated = [...rate(found, inventory, topics), ...rate(dismissed, inventory, topics)];
-  const sockets = socketsOf(inventory, rated);
+  const sockets = socketsOf(inventory, rated, topics);
   return {
     layout: decide(rated, {
       inventory,
@@ -136,32 +139,43 @@ function restOf({ things }: Inventory, found: Found[], doubts: Doubt[]): Discove
 /**
  * The switches that may cut a running program off. A machine that measures its own power has one of
  * its own. Nothing in Home Assistant connects any other socket with its machine. So every socket that
- * measures power counts that is in the area of a machine, and every one while the area of a machine
- * is not known.
+ * measures power counts that is in the area of a machine, and every one while the area of either is
+ * not known.
+ *
+ * Hiding something never takes the protection away: a machine runs, and a socket gives it its power,
+ * whether their sensors are shown or not. Only a switch that is hidden itself needs none.
  */
-function socketsOf({ things }: Inventory, rated: Rated[]): string[] {
+function socketsOf(inventory: Inventory, rated: Rated[], topics?: TopicsConfig): string[] {
+  const { things, withHidden } = inventory;
   // Also those that the user left out: they run as before.
-  const machines = rated.filter(({ program }) => program);
-  const machineThings = new Set(machines.map(({ thing }) => thing));
-  // The entity of a machine can have another area than its device.
-  const areas = new Set(
-    machines.flatMap((machine) => {
-      const { areaId } = machine.thing;
-      return [areaId, areaOfMachine(machine) ?? areaId];
-    }),
+  const machines = [...rated, ...understand({ ...inventory, things: withHidden }, topics).found]
+    .filter(({ program }) => program)
+    // The entity of a machine can have another area than its device.
+    .map((machine) => ({
+      id: machine.thing.id,
+      areas: [machine.thing.areaId, areaOfMachine(machine) ?? machine.thing.areaId],
+    }));
+  if (machines.length === 0) return [];
+  const machineIds = new Set(machines.map(({ id }) => id));
+  const areas = new Set(machines.flatMap((machine) => machine.areas));
+  const isNear = (areaId: string | undefined): boolean =>
+    areaId === undefined || areas.has(undefined) || areas.has(areaId);
+  const measuringIds = new Set(
+    [...things, ...withHidden].filter(({ facts }) => facts.some(isPower)).map(({ id }) => id),
   );
-  const isNear = (areaId: string | undefined): boolean => areas.has(undefined) || areas.has(areaId);
-  const measuresPower = (facts: Fact[]): boolean =>
-    facts.some(({ domain, deviceClass }) => domain === "sensor" && deviceClass === "power");
-  const leadsElsewhere = (facts: Fact[]): boolean =>
-    facts.some(({ domain, category }) => !category && LEADING_DOMAINS.includes(domain));
-  return things.flatMap((thing) => {
-    const { facts } = thing;
-    const isMachine = machineThings.has(thing);
-    if (!measuresPower(facts) || (!isMachine && leadsElsewhere(facts))) return [];
-    return facts
-      .filter(({ domain, category }) => domain === "switch" && !category)
-      .filter(({ areaId }) => isMachine || isNear(areaId))
-      .map(({ id }) => id);
-  });
+  return things
+    .filter(({ id }) => measuringIds.has(id))
+    .flatMap(({ id, facts }) => {
+      const isMachine = machineIds.has(id);
+      if (!isMachine && facts.some(leads)) return [];
+      return facts
+        .filter(({ domain, category }) => domain === "switch" && !category)
+        .filter(({ areaId }) => isMachine || isNear(areaId))
+        .map((fact) => fact.id);
+    });
 }
+
+const isPower = ({ domain, deviceClass }: Fact): boolean =>
+  domain === "sensor" && deviceClass === "power";
+const leads = ({ domain, category }: Fact): boolean =>
+  !category && LEADING_DOMAINS.includes(domain);

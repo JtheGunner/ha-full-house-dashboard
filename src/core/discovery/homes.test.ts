@@ -255,8 +255,12 @@ describe.each(Object.keys(HOMES))("in %s", (name) => {
   });
 });
 
-it("decides about 4000 entities in at most 25 ms", () => {
+it.each([
+  ["", () => false],
+  [", half of them hidden", (index: number) => index % 2 === 0],
+])("decides about 4000 entities%s in at most 25 ms", (_, isHidden) => {
   const hass = largeHome(3850);
+  Object.values(hass.entities).forEach((entry, index) => (entry.hidden = isHidden(index)));
   expect(Object.keys(hass.states).length).toBeGreaterThanOrEqual(4000);
   const home = buildHome(hass, CONFIG);
   const times = Array.from({ length: 20 }, () => {

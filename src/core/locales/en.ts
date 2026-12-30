@@ -290,7 +290,7 @@ export const en = {
     "The dashboard recognised these only in part, so it does not use them in the topics. Tap a name to look at the device.",
   found_sockets: "Sockets of machines",
   found_sockets_note:
-    "These sockets and switches measure power. They switch a machine themselves, or may supply one, because it is in the same room or has no room. Without your choice, their cards have no switch, because one tap could stop a program. With a switch on the card, one tap switches without a question.",
+    "These sockets and switches measure power. They switch a machine themselves, or may supply one, because both are in the same room or one of them has no room. Without your choice, their cards have no switch, because one tap could stop a program. With a switch on the card, one tap switches without a question.",
   found_left_out: "Left out",
   found_program: "Runs a program",
   found_cleans: "Cleans by itself",

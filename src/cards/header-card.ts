@@ -16,7 +16,13 @@ import { checkOptions } from "../core/card-options";
 import { KINDS, modeOf, styleOf } from "../core/tokens";
 import { adaptFrame } from "../core/page";
 import { timeByClock, type TimeOfDay } from "../core/time-of-day";
-import { dangersOf, findingsOf, openIn, silentOpeningsIn } from "../core/topics/security";
+import {
+  dangersOf,
+  findingsOf,
+  openIn,
+  silentOpeningsIn,
+  unsureOpenings,
+} from "../core/topics/security";
 import { isTopic, summaryOf, TOPIC_LOOKS, untoldOf } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
@@ -83,18 +89,6 @@ const allGoodChip = (hass: HomeAssistant): Chip => ({
 
 const activeOf = (hass: HomeAssistant, pick: (room: Room) => string[], home: Home): string[] =>
   home.rooms.flatMap(pick).filter((id) => isActive(hass.states[id]));
-
-/**
- * Contacts in rooms of which nobody has said yet whether they belong to the
- * building. Here, chip and tile may differ: the tile speaks only of what it watches, but the header
- * must not say that all is good while a window may be open.
- */
-function unsureOpenings(home: Home, { doubts }: Discovery): string[] {
-  const unsure = new Set(
-    doubts.filter(({ question }) => question === "part_of_building").map(({ entity }) => entity),
-  );
-  return home.rooms.flatMap(({ openings }) => openings).filter((id) => unsure.has(id));
-}
 
 /** What the chips of the home report; danger and what is open come from the topic Security. */
 interface Reports {

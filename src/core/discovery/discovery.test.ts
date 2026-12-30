@@ -132,10 +132,8 @@ describe("discoveryOf", () => {
 
     it("takes every one while the area of a machine is not known", () => {
       const plugs = [...socket("plug"), ...socket("other", "bath")];
-      expect(sockets([...washer, ...plugs])).toEqual(["switch.other"]);
       const all = ["switch.plug", "switch.other"];
       expect(sockets([...machine("washer", "miele"), ...plugs])).toEqual(all);
-      expect(sockets([...machine("washer", "miele", "kitchen"), ...plugs])).toEqual([]);
       const dryer = machine("dryer", "miele", "kitchen");
       expect(sockets([...dryer, ...machine("washer", "miele"), ...plugs])).toEqual(all);
       const topics = { switchable: ["switch.plug"] };
@@ -144,6 +142,71 @@ describe("discoveryOf", () => {
       ]);
       const leftOut = { leave_out: ["sensor.washer"] };
       expect(sockets([...machine("washer", "miele"), ...plugs], { topics: leftOut })).toEqual(all);
+    });
+
+    it("takes one whose own area is not known, but none without a machine", () => {
+      const plugs = [...socket("plug"), ...socket("other", "bath")];
+      expect(sockets([...washer, ...plugs])).toEqual(["switch.plug", "switch.other"]);
+      expect(sockets([...machine("washer", "miele", "kitchen"), ...plugs])).toEqual([
+        "switch.plug",
+      ]);
+      expect(sockets(plugs)).toEqual([]);
+    });
+
+    describe("with something hidden", () => {
+      const home = [...washer, ...socket("plug", "bath")];
+      const own = [...washer, ...socket("washer", "bath")];
+      const WAYS: [string, (all: FixtureEntity[], ids: string[]) => Discovery][] = [
+        [
+          "in the registry",
+          (all, ids) => discover(all.map((one) => ({ ...one, hidden: ids.includes(one.id) }))),
+        ],
+        ["with hide", (all, ids) => discover(all, { hide: ids })],
+      ];
+
+      describe.each(WAYS)("%s", (_, without) => {
+        it.each([
+          ["the power of the plug", ["sensor.plug_power"]],
+          ["the state of the machine", ["sensor.washer"]],
+          ["the time of the machine", ["sensor.washer_time"]],
+          ["the whole machine", ["sensor.washer", "sensor.washer_time"]],
+        ])("still protects a socket without %s", (_what, ids) => {
+          const { sockets, rated, doubts, layout, rest } = without(home, ids);
+          expect([...sockets]).toEqual(["switch.plug"]);
+          // What is hidden is not mentioned anywhere else.
+          const shown = JSON.stringify([rated, doubts, layout]);
+          for (const id of ids) expect(shown).not.toContain(`"${id}"`);
+          const count = rest.reduce((sum, item) => sum + item.count, 0);
+          const known = [...rated.flatMap(({ entities }) => entities), ...doubts];
+          expect(count + known.length).toBe(home.length - ids.length);
+        });
+
+        it.each([["sensor.washer_power"], ["sensor.washer"], ["sensor.washer_time"]])(
+          "still protects the switch of the machine itself without %s",
+          (id) => expect([...without(own, [id]).sockets]).toEqual(["switch.washer"]),
+        );
+
+        it("needs nothing for a socket whose switch is hidden", () => {
+          const { sockets, switchable } = without(home, ["switch.plug"]);
+          expect([[...sockets], switchable]).toEqual([[], []]);
+        });
+
+        it("does not lose a socket by hiding what leads its device", () =>
+          expect([...without([...home, light("plug", "bath")], ["light.plug"]).sockets]).toEqual([
+            "switch.plug",
+          ]));
+      });
+
+      it("protects the socket of a machine in a hidden room", () =>
+        expect(sockets(home, { rooms: { bath: { hide: true } } })).toEqual(["switch.plug"]));
+
+      it("still gives back what the user wants to switch", () => {
+        const { sockets, switchable } = discover(home, {
+          hide: ["sensor.plug_power", "sensor.washer"],
+          topics: { switchable: ["switch.plug"] },
+        });
+        expect([[...sockets], switchable]).toEqual([[], ["switch.plug"]]);
+      });
     });
 
     it("needs a reading of power and nothing else that leads", () => {

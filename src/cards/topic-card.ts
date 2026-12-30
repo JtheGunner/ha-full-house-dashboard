@@ -6,6 +6,7 @@ import { EveryMinute } from "../core/every-minute";
 import { t } from "../core/i18n";
 import { TOPIC_PATHS } from "../core/navigate";
 import { modeOf, styleOf } from "../core/tokens";
+import { unsureOpenings } from "../core/topics/security";
 import { summaryOf, TOPIC_LOOKS } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
@@ -72,9 +73,19 @@ export class TopicCard extends FullHouseCard<TopicCardConfig> {
     return topic && tileFor(this.discovery(hass), topic);
   }
 
+  private unsure(hass: HomeAssistant, { topic }: Tile): string[] {
+    return topic === "household" ? [] : unsureOpenings(this.home(hass), this.discovery(hass));
+  }
+
   protected override watched(hass: HomeAssistant): string[] {
     const tile = this.tile(hass);
-    return tile ? [...watchedIn(hass, tile.household), ...watchedIn(hass, tile.security)] : [];
+    return tile
+      ? [
+          ...watchedIn(hass, tile.household),
+          ...watchedIn(hass, tile.security),
+          ...this.unsure(hass, tile),
+        ]
+      : [];
   }
 
   protected override render(): TemplateResult | typeof nothing {
@@ -82,7 +93,13 @@ export class TopicCard extends FullHouseCard<TopicCardConfig> {
     const tile = hass && this.tile(hass);
     if (!tile) return nothing;
     const { name, icon } = TOPIC_LOOKS[tile.topic];
-    const { figure, line, isWarning, isQuiet } = summaryOf(hass, this.dashboard, tile, new Date());
+    const { figure, line, isWarning, isQuiet } = summaryOf(
+      hass,
+      this.dashboard,
+      tile,
+      new Date(),
+      this.unsure(hass, tile),
+    );
     return html`<div
       class="surface ${isQuiet ? "quiet" : ""} ${isWarning ? "warning" : ""}"
       style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}

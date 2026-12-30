@@ -70,6 +70,61 @@ describe("fh-topic-card", () => {
     expect([says(element)[1], isQuiet()]).toEqual(["2 not reachable", false]);
   });
 
+  describe("with a contact of which nobody knows whether it belongs to the building", () => {
+    const withBox = (state: string, ...more: FixtureEntity[]): HomeAssistant =>
+      topicHass(
+        [
+          {
+            ...detector("window", "box", "hall"),
+            state,
+            attributes: { device_class: "window", friendly_name: "Box" },
+          },
+          single("switch", "box", "hall"),
+          ...more,
+        ],
+        AREAS,
+      );
+
+    it("says that all is closed only while that one is closed, too", async () => {
+      const element = await tile(withBox("off", door("off"), smoke("off")), "security");
+      expect(says(element)).toEqual(["Security", "All closed", "1 watched"]);
+      for (const state of ["on", "unavailable", "unknown"]) {
+        element.hass = withState(element.hass!, "binary_sensor.box", state);
+        await element.updateComplete;
+        expect(says(element), state).toEqual(["Security", "2 watched", "Unsure: Box"]);
+      }
+      element.hass = withState(element.hass!, "binary_sensor.box", "off");
+      await element.updateComplete;
+      expect(says(element)[1]).toBe("All closed");
+    });
+
+    it("says nothing else that sounds as if all was fine", async () => {
+      const home = [smoke("off"), ...plants("ok")];
+      expect(says(await tile(withBox("on", smoke("off")), "security"))).toEqual([
+        "Security",
+        "1 watched",
+        "Unsure: Box",
+      ]);
+      expect(says(await tile(withBox("on", ...home), "home"))[1]).not.toBe("All good");
+      expect(says(await tile(withBox("on", ...home), "household"))).toEqual([
+        "Household",
+        "All done",
+        "",
+      ]);
+    });
+
+    it("speaks of what is open first and does not count it", async () => {
+      const element = await tile(withBox("on", door("on"), smoke("off")), "security");
+      expect(says(element)).toEqual(["Security", "1 open", "Hall"]);
+    });
+
+    it("says nothing of one that was left out", async () => {
+      const dashboard = { type: "x", topics: { leave_out: ["binary_sensor.box"] } };
+      const element = await tile(withBox("on", door("off")), "security", dashboard);
+      expect(says(element)[1]).toBe("All closed");
+    });
+  });
+
   it("has a legible warning colour in danger only, in every style", async () => {
     const styles: StyleName[] = ["lamplight", "rooms", "sky", "focus"];
     for (const style of styles) {

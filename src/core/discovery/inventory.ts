@@ -31,6 +31,8 @@ export interface Thing {
 
 export interface Inventory {
   things: Thing[];
+  /** The things that have something hidden, with it. Only for decisions about safety. */
+  withHidden: Thing[];
   /** The areas with a device one could touch, unlike one for online services. */
   realAreas: ReadonlySet<string>;
 }
@@ -38,31 +40,42 @@ export interface Inventory {
 export function takeInventory(hass: HomeAssistant, hide: EntityItem[] = []): Inventory {
   const hiddenIds = entityIdSet(hide);
   const things = new Map<string, Thing>();
+  const complete = new Map<string, Thing>();
+  const partlyHidden = new Set<string>();
   const realAreas = new Set<string>();
   let position = 0;
 
   const add = (id: string, entry?: HassEntityRegistryEntry): void => {
-    if (!hass.states[id] || entry?.hidden || hiddenIds.has(id)) return;
+    if (!hass.states[id]) return;
     const device = entry?.device_id ? hass.devices[entry.device_id] : undefined;
     const fact = factOf(hass, id, entry, device?.area_id, position++);
     const thingId = entry?.device_id ?? id;
-    const known = things.get(thingId);
-    const thing = known ?? {
-      id: thingId,
-      facts: [],
-      areaId: device?.area_id ?? undefined,
-      isService: device?.entry_type === "service",
+    const isService = device?.entry_type === "service";
+    const addTo = (all: Map<string, Thing>): void => {
+      const known = all.get(thingId);
+      const areaId = device?.area_id ?? undefined;
+      const thing = known ?? { id: thingId, facts: [], areaId, isService };
+      if (!known) all.set(thingId, thing);
+      thing.facts.push(fact);
+      thing.areaId ??= fact.areaId;
     };
-    if (!known) things.set(thingId, thing);
-    thing.facts.push(fact);
-    thing.areaId ??= fact.areaId;
-    if (device && !thing.isService && fact.areaId) realAreas.add(fact.areaId);
+    addTo(complete);
+    if (entry?.hidden || hiddenIds.has(id)) {
+      partlyHidden.add(thingId);
+      return;
+    }
+    addTo(things);
+    if (device && !isService && fact.areaId) realAreas.add(fact.areaId);
   };
 
   for (const entry of Object.values(hass.entities)) add(entry.entity_id, entry);
   // Entities from YAML without an id of their own are missing in the registry.
   for (const id of Object.keys(hass.states)) if (!hass.entities[id]) add(id);
-  return { things: [...things.values()], realAreas };
+  return {
+    things: [...things.values()],
+    withHidden: [...partlyHidden].map((id) => complete.get(id)!),
+    realAreas,
+  };
 }
 
 function factOf(
