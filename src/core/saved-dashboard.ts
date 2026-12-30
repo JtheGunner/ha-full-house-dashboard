@@ -1,6 +1,5 @@
 import { isRecord, type FullHouseConfig } from "./config";
 import { buildHome } from "./home-model";
-import { t } from "./i18n";
 import { HOME_PATH, roomPath } from "./navigate";
 import type { HomeAssistant } from "./types";
 
@@ -59,6 +58,12 @@ export function settingsIn(saved: SavedDashboard): SavedSettings | undefined {
   return config && { config, source: "card" };
 }
 
+/**
+ * What the bar at the top shows. Empty instead of missing: without a title in the first view, Home
+ * Assistant shows the name of the dashboard there.
+ */
+export const barTitle = (config: FullHouseConfig): string => config.title ?? "";
+
 /** What Home Assistant shows of the settings itself: the title and icon of a view, by its path. */
 function changedViews(
   hass: HomeAssistant,
@@ -66,7 +71,7 @@ function changedViews(
   after: FullHouseConfig,
 ): Map<string, object> {
   const views = new Map<string, object>();
-  if (before.title !== after.title) views.set(HOME_PATH, { title: after.title ?? t(hass, "home") });
+  if (before.title !== after.title) views.set(HOME_PATH, { title: barTitle(after) });
   const { rooms } = buildHome(hass, after);
   for (const id of Object.keys({ ...before.rooms, ...after.rooms })) {
     const [old, now] = [before.rooms?.[id], after.rooms?.[id]];

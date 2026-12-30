@@ -41,7 +41,7 @@ strategy:
 
 | Option        | Meaning                                                                                                                           | Without it                                                          |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `title`       | Title of the dashboard and of its home view in Home Assistant's bar at the top. The greeting stays                                | "Home"                                                              |
+| `title`       | Title of the dashboard and of its home view in Home Assistant's bar at the top. The greeting stays                                | No title                                                            |
 | `style`       | `lamplight`, `rooms`, `sky` or `focus`, see [the styles](../README.md#-styles). The former `air` shows `lamplight`                | `lamplight`                                                         |
 | `theme_color` | `true`: lit rooms take the primary colour of your Home Assistant theme instead of the colours of their lamps. Only in `lamplight` | `false`                                                             |
 | `weather`     | Weather entity                                                                                                                    | The first one found                                                 |

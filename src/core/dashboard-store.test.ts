@@ -152,7 +152,7 @@ describe("saving after Home Assistant has taken control", () => {
 
   it.each([
     ["B", "B"],
-    [undefined, "Home"],
+    [undefined, ""],
   ])("shows the title %s in the view as well", async (title, shown) => {
     const saved = { title: "A", full_house: { type, title: "A" }, views };
     const sent = await saving(saved, (config) => ({ ...config, title }));
