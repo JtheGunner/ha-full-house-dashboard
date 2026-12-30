@@ -189,12 +189,24 @@ describe("fh-found-card", () => {
     );
   });
 
+  it("gives everything that opens the same form, with an icon and an arrow", async () => {
+    const element = await show(connect(largeHome(), new Server()), { type });
+    await openLeftOut(element);
+    const openers = findAll(element, "[aria-expanded]");
+    expect(openers.length).toBeGreaterThan(1);
+    for (const opener of openers) {
+      expect(opener.matches("button.bundle")).toBe(true);
+      expect(opener.firstElementChild!.matches(".icon")).toBe(true);
+      expect(opener.lastElementChild!.matches("ha-icon.arrow")).toBe(true);
+    }
+  });
+
   it("lets lines of the same kind stand together", async () => {
     const server = new Server();
     const hass = connect(largeHome(), server);
     const element = await show(hass, { type });
     await openLeftOut(element);
-    const bundle = findAll(element, ".bundle").find((item) => textOf(item).includes("83"))!;
+    const bundle = findAll(element, "li .bundle").find((item) => textOf(item).includes("83"))!;
     expect(textOf(bundle)).toMatch(/^83 to-do lists of the same kind To-do list · You cannot/);
     expect(names(element).filter((name) => name.includes("tickets"))).toHaveLength(0);
     bundle.click();
@@ -220,7 +232,10 @@ describe("fh-found-card", () => {
       const server = new Server({ fields: { energy: "show" } });
       const { element } = await open([...meters, ...screens], { server, language });
       await openLeftOut(element);
-      expect(findAll(element, ".bundle:not(.rest) .name").map(textOf)).toEqual([sources, browsers]);
+      expect(findAll(element, "li .bundle:not(.rest) .name").map(textOf)).toEqual([
+        sources,
+        browsers,
+      ]);
     },
   );
 
