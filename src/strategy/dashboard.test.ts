@@ -263,13 +263,12 @@ describe("topics", () => {
       });
   });
 
-  it("begin with today, between the header and the rooms, with a page of its own", () => {
+  it("have the next event in the header instead of a card for today, which has a page of its own", () => {
     const views = viewsOf([...DOORS, calendar("family"), list("home", EDITABLE)]);
-    expect(outline(views[0]!).slice(0, 3)).toEqual([
-      "custom:fh-header-card",
-      "custom:fh-today-card",
-      "Rooms",
-    ]);
+    expect(outline(views[0]!).slice(0, 2)).toEqual(["custom:fh-header-card", "Rooms"]);
+    expect(views[0]!.sections[0]!.cards[0]).toMatchObject({ next_event: true });
+    for (const { sections } of views.slice(1))
+      expect(sections[0]!.cards[0]).not.toHaveProperty("next_event");
     expect(topicPages(views)).toEqual(["topic-today", "topic-security"]);
     const page = views.find(({ path }) => path === "topic-today")!;
     expect(page).toMatchObject({ title: "Today", subview: true, icon: "mdi:calendar-outline" });
@@ -280,6 +279,7 @@ describe("topics", () => {
     const shopping = list("shopping_list", EDITABLE, { platform: "shopping_list" });
     const views = viewsOf([...DOORS, shopping]);
     expect(outline(views[0]!)[1]).toBe("Rooms");
+    expect(views[0]!.sections[0]!.cards[0]).not.toHaveProperty("next_event");
     expect(topicPages(views)).toEqual(["topic-security"]);
   });
 

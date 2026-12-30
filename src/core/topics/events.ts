@@ -107,15 +107,31 @@ export function nextThree(
   now: Date,
   chosen?: ReadonlySet<string>,
 ): CalendarEvent[] {
+  const inOrder = upcoming(hass, events, now, chosen);
+  const next = byRank(hass, inOrder, now).slice(0, 3);
+  return inOrder.filter((event) => next.includes(event));
+}
+
+/** The one beside the date, which looks as far ahead as the page. */
+export function nextOne(
+  hass: HomeAssistant,
+  events: CalendarEvent[],
+  now: Date,
+  chosen?: ReadonlySet<string>,
+): CalendarEvent | undefined {
+  const [next] = byRank(hass, upcoming(hass, events, now, chosen), now);
+  const isNear = next && dayOfEvent(hass, next, now) < daysAfter(dayOf(hass, now), PAGE_DAYS);
+  return isNear ? next : undefined;
+}
+
+/** By day; within a day those with a time first, then all-day ones, then holidays. */
+function byRank(hass: HomeAssistant, inOrder: CalendarEvent[], now: Date): CalendarEvent[] {
   const rankOf = (event: CalendarEvent): number =>
     isHoliday(hass, event) ? 2 : Number(event.isAllDay);
-  const inOrder = upcoming(hass, events, now, chosen);
-  const next = inOrder
+  return inOrder
     .map((event) => ({ event, day: dayOfEvent(hass, event, now), rank: rankOf(event) }))
     .sort((a, b) => compare(a.day, b.day) || a.rank - b.rank)
-    .slice(0, 3)
     .map(({ event }) => event);
-  return inOrder.filter((event) => next.includes(event));
 }
 
 const isHoliday = (hass: HomeAssistant, { calendar }: CalendarEvent): boolean =>
@@ -264,6 +280,18 @@ export function eventWords(
   return { when: dayWords(hass, day, now), detail: event.isAllDay ? calendar : time };
 }
 
+/** When an event of the next days is, in as few words as possible: a time, a day, or both. */
+export function shortWhen(hass: HomeAssistant, event: CalendarEvent, now: Date): string {
+  const [day, today] = [dayOfEvent(hass, event, now), dayOf(hass, now)];
+  const time = timeOfEvent(hass, event, now);
+  if (day === today) return time;
+  const name =
+    day === daysAfter(today, 1)
+      ? t(hass, "tomorrow")
+      : asTitle(formatDay(hass, day, { weekday: "short" }));
+  return event.isAllDay ? name : t(hass, "day_and_time", { day: name, time });
+}
+
 /** When an event is, where its day is already said. */
 export function timeOfEvent(hass: HomeAssistant, event: CalendarEvent, now: Date): string {
   if (event.isAllDay) return t(hass, "all_day");
@@ -292,7 +320,13 @@ function weekdayOf(hass: HomeAssistant, day: string, today: string): string {
     day >= today && day < daysAfter(today, 7)
       ? { weekday: "long" }
       : { weekday: "short", day: "numeric", month: "short" };
-  // The day is one of the calendar, so its name must not depend on any time zone.
-  const format = new Intl.DateTimeFormat(languageOf(hass), { ...parts, timeZone: "UTC" });
-  return asTitle(format.format(Date.parse(day)));
+  return asTitle(formatDay(hass, day, parts));
 }
+
+/** A day of the calendar, whose name must not depend on any time zone. */
+export const formatDay = (
+  hass: HomeAssistant,
+  day: string,
+  parts: Intl.DateTimeFormatOptions,
+): string =>
+  new Intl.DateTimeFormat(languageOf(hass), { ...parts, timeZone: "UTC" }).format(Date.parse(day));

@@ -319,6 +319,8 @@ export const en = {
   detectors: "Detectors",
   all_day: "All day",
   tomorrow: "Tomorrow",
+  // A weekday or "Tomorrow", then a time, such as "Tomorrow 15:00".
+  day_and_time: "{day} {time}",
   in_minutes: "in {value} min",
   in_hours: "in {value} h",
   today: "Today",
@@ -328,6 +330,8 @@ export const en = {
   nothing_planned: "Nothing planned",
   no_open_tasks: "No open tasks",
   calendar_unreadable: "A calendar cannot be read",
+  // On one line beside the date, so it has to be short.
+  calendar_unreadable_short: "A calendar is not readable",
   tasks_unreadable: "The tasks cannot be read",
   list_unreadable: "This list cannot be read",
   next_days: "Next seven days",
@@ -530,6 +534,8 @@ export const en = {
   header_room_note: "Empty: the greeting and the state of the whole home",
   greeting_note: "Empty: the greeting",
   hide_date: "Hide the date",
+  next_event: "Show the next event beside the date",
+  next_event_note: "Without an event: how many tasks are open",
   hide_chips: "Hide below the title",
   hide_chips_note: "The others appear when they have something to say",
   chip_people: "Who is at home",

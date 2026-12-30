@@ -150,8 +150,9 @@ test("switching a light moves no card in Russian", async ({
   await page.goto(`${dashboard}/home`);
   const tile = page.locator("fh-room-card", { hasText: "Badezimmer" });
   const light: Locator = tile.getByRole("button", { name: "Deckenlicht Badezimmer" });
-  // Otherwise the press may scroll the page, which moves every card.
-  await light.scrollIntoViewIfNeeded();
+  // Otherwise the press may scroll the page, which moves every card. In the middle, where the bar
+  // at the bottom does not cover it.
+  await light.evaluate((target) => target.scrollIntoView({ block: "center" }));
   for (const state of ["on", "off"]) {
     const layout = await watchLayout(page);
     await press(light);
