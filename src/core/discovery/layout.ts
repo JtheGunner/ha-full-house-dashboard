@@ -129,7 +129,8 @@ function isInRoom({ facts }: Thing, home: Home): boolean {
   return facts.some(({ id }) => ids.has(id));
 }
 
-const idsInRooms = ({ rooms }: Home): ReadonlySet<string> => new Set(rooms.flatMap(devicesIn));
+export const idsInRooms = ({ rooms }: Home): ReadonlySet<string> =>
+  new Set(rooms.flatMap(devicesIn));
 
 const devicesIn = (room: Room): string[] => [
   ...room.lights,

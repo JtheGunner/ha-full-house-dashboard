@@ -10,6 +10,8 @@ import { misfits, ownTexts } from "./support/text-fit";
 const LANGUAGES = ["de", "fr", "hu", "ru", "zh-Hans"];
 const LIGHT = "light.bath_ceiling";
 const MACHINE = "sensor.washer_state";
+/** A device of the invented home that is suggested without a field. */
+const NO_FIELD = "Pool";
 const TOLERANCE_PX = 1;
 /** Below its middle, where the text stands, the ring is narrower than at its widest. */
 const INSIDE_OF_RING = 0.85;
@@ -77,6 +79,7 @@ for (const language of LANGUAGES)
         const { good_morning, good_afternoon, good_evening, good_night } = words;
         const greetings = [good_morning, good_afternoon, good_evening, good_night].join("|");
         await expect(page.locator("fh-header-card h1")).toHaveText(new RegExp(`^(${greetings})`));
+        await expect(page.locator("fh-suggestions-card button")).toBeVisible();
       }
       await still(page);
       await expectToFit(page, language, path);
@@ -87,6 +90,23 @@ for (const language of LANGUAGES)
         expect.soft(new Set(heights).size, `heights of the rooms: ${heights}`).toBe(1);
       }
     }
+
+    // Still on "What was found": everything that opens, the question of a suggestion and an answer.
+    const found = page.locator("fh-found-card");
+    const answer = (does: string): Promise<void> =>
+      press(found.getByRole("button", { name: `${does}: ${NO_FIELD}`, exact: true }));
+    await press(found.locator("h2 button"));
+    await press(found.locator("button.rest"));
+    await answer(words.show);
+    await expect(found.locator(".answers")).toContainText(words.found_where);
+    await still(page);
+    await expectToFit(page, language, "topic-found with all open");
+    await answer(words.field_environment);
+    await expect(found.locator("li.item", { hasText: NO_FIELD })).toContainText(
+      words.found_accepted,
+    );
+    await still(page);
+    await expectToFit(page, language, "topic-found with an answer");
 
     await page.goto(`${dashboard}/room-kuche`);
     await press(

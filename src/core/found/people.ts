@@ -14,6 +14,7 @@ import {
 import type { HomeAssistant } from "../types";
 import type { Subject } from "./choices";
 import type { FoundLine } from "./lines";
+import { isOfPrivateDevice } from "./private";
 import { abilityIcon, THINGS } from "./words";
 
 const PROBLEMS: Record<Problem, LocaleKey> = {
@@ -27,13 +28,20 @@ const join = (texts: (string | undefined | false)[]): string => texts.filter(Boo
 const nameOf = (hass: HomeAssistant, id: string): string => friendlyName(hass.states[id], id);
 
 /** The person entity has the name of the person, which would not say what is meant. */
-const sourceName = (hass: HomeAssistant, person: Person, id: string): string =>
-  id === person.id ? t(hass, "found_person_itself") : nameOf(hass, id);
+function sourceName(hass: HomeAssistant, discovery: Discovery, person: Person, id: string): string {
+  if (id === person.id) return t(hass, "found_person_itself");
+  const isHidden = !hass.user?.is_admin && isOfPrivateDevice(hass, discovery, id);
+  return isHidden ? t(hass, "found_private_device") : nameOf(hass, id);
+}
 
 /** What every person can be read from, the one that was chosen in any case. */
-function sourceOptions(hass: HomeAssistant, person: Person): NonNullable<Subject["options"]> {
+function sourceOptions(
+  hass: HomeAssistant,
+  discovery: Discovery,
+  person: Person,
+): NonNullable<Subject["options"]> {
   const ids = new Set([...sourcesOf(person), ...(person.chosen ? [person.chosen] : [])]);
-  const named = [...ids].map((id) => ({ id, name: sourceName(hass, person, id) }));
+  const named = [...ids].map((id) => ({ id, name: sourceName(hass, discovery, person, id) }));
   const isTwice = (name: string): boolean =>
     named.filter((other) => other.name === name).length > 1;
   return named.map(({ id, name }) => ({ id, name: isTwice(name) ? `${name} (${id})` : name }));
@@ -42,10 +50,11 @@ function sourceOptions(hass: HomeAssistant, person: Person): NonNullable<Subject
 /** Where it is known from whether somebody is at home, and why; or why it is not known. */
 export function personText(
   hass: HomeAssistant,
-  { presence, layout }: Discovery,
+  discovery: Discovery,
   checks: SourceChecks,
   id: string,
 ): string {
+  const { presence, layout } = discovery;
   const what = t(hass, "found_person");
   const person = presence.persons.find((other) => other.id === id);
   if (!person || !layout.people.includes(id)) return join([what, t(hass, "found_by_user")]);
@@ -55,7 +64,7 @@ export function personText(
     what,
     now.source
       ? join([
-          t(hass, "found_source", { name: sourceName(hass, person, now.source.id) }),
+          t(hass, "found_source", { name: sourceName(hass, discovery, person, now.source.id) }),
           ...reasonsFor(hass, person, now.source, isAgreed(person, now)),
         ])
       : join([
@@ -64,7 +73,7 @@ export function personText(
         ]),
     ...now.read.map((source) => {
       const said = whatIsSaid(hass, now, source);
-      return said && `${sourceName(hass, person, source.id)}: ${said}`;
+      return said && `${sourceName(hass, discovery, person, source.id)}: ${said}`;
     }),
   ]);
 }
@@ -81,14 +90,15 @@ function longestText(
   hass: HomeAssistant,
   person: Person,
   options: NonNullable<Subject["options"]>,
-  { combined }: Discovery["presence"],
+  discovery: Discovery,
   checks: SourceChecks,
 ): string {
+  const { combined } = discovery.presence;
   const longest = (texts: string[]): string =>
     texts.reduce((found, text) => (text.length > found.length ? text : found), "");
   const isUsed = (id: string): boolean => combined.has(id) || (checks(id)?.automations ?? 0) > 0;
   const heads = options.flatMap(({ id }) => {
-    const source = t(hass, "found_source", { name: sourceName(hass, person, id) });
+    const source = t(hass, "found_source", { name: sourceName(hass, discovery, person, id) });
     const read = { id, isUsed: isUsed(id), changes: checks(id)?.changes };
     const automatic = { ...person, chosen: undefined };
     return [
@@ -108,7 +118,7 @@ function longestText(
     const texts = [...problems].map((problem) =>
       whatIsSaid(hass, { isDisputed: true }, { problem, isHome: false, changes }),
     );
-    return `${sourceName(hass, person, id)}: ${longest(texts.map((text) => text ?? ""))}`;
+    return `${sourceName(hass, discovery, person, id)}: ${longest(texts.map((text) => text ?? ""))}`;
   });
   return join([
     t(hass, "found_person"),
@@ -159,14 +169,14 @@ export function presenceLines(
   const people = presence.persons.map((person): FoundLine => {
     const { id } = person;
     const isShown = layout.people.includes(id);
-    const options = sourceOptions(hass, person);
+    const options = sourceOptions(hass, discovery, person);
     return {
       key: `person ${id}`,
       group: isShown ? "shown" : "left_out",
       place: isShown ? "people" : undefined,
       name: nameOf(hass, id),
       text: personText(hass, discovery, checks, id),
-      longest: isShown ? longestText(hass, person, options, presence, checks) : undefined,
+      longest: isShown ? longestText(hass, person, options, discovery, checks) : undefined,
       icon: abilityIcon("person"),
       kind: `person ${isShown}`,
       things: THINGS.person,

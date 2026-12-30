@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  adminOf,
+  configOf,
   deviceNamed,
   type Page,
   DOORS,
@@ -17,7 +19,7 @@ import { discoveryOf } from "../discovery/discovery";
 import { buildHome } from "../home-model";
 import type { FullHouseConfig } from "../config";
 import type { LocaleKey } from "../i18n";
-import { choicesOf, stateOf, type LineState } from "./choices";
+import { choicesOf, stateOf, type Choice, type LineState, type Subject } from "./choices";
 import type { TopicCards } from "../shown-dashboard";
 import { placedByHand } from "./by-hand";
 import { foundIn, type FoundLine } from "./lines";
@@ -281,7 +283,7 @@ it("a socket is settled once the only machine beside it turns out to be none", (
 /** What the topics show, entity by entity, and which sockets have a switch. */
 function decided({
   config,
-  discovery: { rated, layout, people, sockets, switchable },
+  discovery: { rated, layout, people, sockets, switchable, fields, browsers },
 }: Page): string[] {
   const isToday = (ability: string): boolean => ["events", "tasks"].includes(ability);
   return [
@@ -296,16 +298,43 @@ function decided({
     ...Object.entries(config.topics?.presence ?? {}).map((choice) => choice.join(" by ")),
     ...sockets,
     ...switchable.map((id) => `${id} switch`),
+    ...fields.fields
+      .filter(({ status }) => status === "clear" || status === "accepted")
+      .flatMap(({ name, sources }) => sources.map(({ id }) => `${name} of ${id}`)),
+    ...browsers.map((id) => `without ${id}`),
   ].sort();
 }
 
-const openQuestions = ({ discovery: { doubts, presence } }: Page): number =>
-  doubts.length + presence.asked.length;
+const openQuestions = ({ discovery: { doubts, presence, fields } }: Page): number =>
+  doubts.length +
+  presence.asked.length +
+  fields.fields.filter(({ status }) => status === "open").length +
+  fields.candidates.length;
+
+/** What a line about a field or a source may say. */
+function expectedOfField({ config, discovery }: Page, { field, source }: Subject): LineState["is"] {
+  const { fields, candidates } = discovery.fields;
+  const choices = source === undefined ? config.topics?.fields : config.topics?.sources;
+  const choice = new Map(Object.entries(choices ?? {})).get(source ?? field!);
+  if (choice === "leave_out") return "left_out";
+  if (candidates.some(({ id }) => id === source)) return "suggested";
+  const found = fields.find(({ name, sources }) =>
+    source === undefined ? name === field : sources.some(({ id }) => id === source),
+  );
+  // Its only source was left out.
+  if (!found) return "settled";
+  return { clear: "recognised", open: "suggested", accepted: "accepted", left_out: "left_out" }[
+    found.status
+  ] as LineState["is"];
+}
 
 /** What a line may say, by what was decided. */
 function expectedStates(at: Page, { subject }: FoundLine): LineState["is"][] {
+  if (isOfField(subject!)) return [expectedOfField(at, subject!)];
   const id = subject!.leads[0]!;
-  const { sockets, switchable, doubts, rated } = at.discovery;
+  const { sockets, switchable, doubts, rated, browsers } = at.discovery;
+  if (at.hass.entities[id]?.platform === "browser_mod")
+    return [browsers.includes(id) ? "left_out" : "shown"];
   if (subject!.type === "socket")
     return [sockets.has(id) ? "no_switch" : switchable.includes(id) ? "switch" : "settled"];
   if (subject!.type === "presence") {
@@ -325,6 +354,14 @@ function expectedStates(at: Page, { subject }: FoundLine): LineState["is"][] {
   return ["unsure", "taken", "settled"];
 }
 
+const isOfField = ({ type }: Subject): boolean => type === "field" || type === "source";
+
+/** What a line stands for, also after the page was opened again. */
+const meantBy = ({ subject }: FoundLine): string =>
+  isOfField(subject!)
+    ? `${subject!.source ?? `field ${subject!.field}`}`
+    : `lead ${subject!.leads[0]}`;
+
 const OPPOSITE: Partial<Record<LocaleKey, LocaleKey>> = {
   leave_out: "show",
   show: "leave_out",
@@ -338,17 +375,23 @@ const unclearPart = {
   deviceName: "Robot",
 };
 
+const DECIDED = configOf({
+  fields: { development: "show" },
+  sources: { mystery_tracker: "leave_out" },
+});
+
 /** Every home, and small ones for what none of them has. */
 const PAGES: [string, () => Page][] = [
   ...Object.entries(HOMES).map(([name, home]): [string, () => Page] => [
     name,
-    () => pageOf(home()),
+    () => pageOf(adminOf(home())),
   ]),
   ["confirmed contacts", () => page([...FRIDGE, ...DOORS], { show: FRIDGE_DOORS })],
   ["dismissed contacts", () => page([...FRIDGE, ...DOORS], { leave_out: FRIDGE_DOORS })],
   ["a confirmed machine", () => page([...PRINTER, ...DOORS], { show: ["sensor.printer"] })],
   ["a washer with a leak sensor", () => page([...LEAKY_WASHER, ...DOORS])],
   ["a robot with an unclear part", () => page([...ROBOT, unclearPart, ...DOORS])],
+  ["decided fields", () => pageOf(adminOf(HOMES.developer!()), DECIDED)],
 ];
 
 /** What can be left of the cards of the topics after "Take control". */
@@ -384,6 +427,10 @@ const LEFT_CARDS: [string, Partial<TopicCards>][] = [
   ["no card", {}],
 ];
 
+/** What the buttons change, also those that one of them asks for. */
+const effectsOf = (choices: Choice[]): Choice[] =>
+  choices.flatMap((choice) => choice.asks ?? [choice]);
+
 describe.each(LEFT_CARDS)("on a dashboard edited by hand with %s", (_name, cards) => {
   it.each(PAGES)("no button is without effect in %s", (_home, open) => {
     const { hass, config } = open();
@@ -401,7 +448,7 @@ describe.each(LEFT_CARDS)("on a dashboard edited by hand with %s", (_name, cards
     );
     const kinds = [...new Map(lines.map((line) => [line.kind + line.text, line])).values()];
     for (const line of kinds)
-      for (const choice of choicesOf(line.subject!, stateIn(at, line))) {
+      for (const choice of effectsOf(choicesOf(line.subject!, stateIn(at, line)))) {
         if (choice.isDisabled || choice.isPressed) continue;
         const now = placed(choice.change(config));
         const isChanged =
@@ -425,7 +472,7 @@ describe.each(PAGES)("in %s", (_name, open) => {
   // Lines of the same kind behave alike; the text also tells the room.
   const kinds = [...new Map(lines.map((line) => [line.kind + line.text, line])).values()];
   const choices = (now: Page, line: FoundLine) =>
-    choicesOf(line.subject!, stateIn(now, line)).filter(
+    effectsOf(choicesOf(line.subject!, stateIn(now, line))).filter(
       ({ isDisabled, isPressed }) => !isDisabled && !isPressed,
     );
 
@@ -450,10 +497,16 @@ describe.each(PAGES)("in %s", (_name, open) => {
           add_switch: "switch",
           remove_switch: "no_switch",
         };
-        expect(stateIn(now, line).is, `${line.key} ${label}`).toBe(wanted[label] ?? "shown");
+        const isOf = isOfField(line.subject!);
+        expect(["recognised", "accepted", "suggested"].includes(stateIn(now, line).is)).toBe(
+          isOf && label !== "leave_out",
+        );
+        if (!isOf || label === "leave_out")
+          expect(stateIn(now, line).is, `${line.key} ${label}`).toBe(wanted[label] ?? "shown");
       }
   });
 
+  // Presses every pair of buttons, which takes longer on a busy machine.
   it("has no button without effect, whatever was pressed before", () => {
     for (const line of kinds)
       for (const { label, change } of choices(at, line)) {
@@ -468,16 +521,17 @@ describe.each(PAGES)("in %s", (_name, open) => {
             expect(isChanged, `${other.key} ${choice.label} after ${line.key} ${label}`).toBe(true);
           }
       }
-  });
+  }, 20_000);
 
   it("restores with the opposite what was shown, also when opened again", () => {
-    for (const line of kinds.filter(({ group }) => group !== "unsure"))
+    for (const line of kinds.filter(({ group }) => group !== "unsure" && group !== "suggested"))
       for (const { label, change } of choices(at, line)) {
         const opposite = OPPOSITE[label];
         if (!opposite) continue;
         const now = pageOf(at.hass, change(at.config));
-        const again = lineOf(now, line.subject!.leads[0]!);
-        for (const pressed of [line, again])
+        const again = now.lines.find((other) => other.subject && meantBy(other) === meantBy(line));
+        // A browser that is shown has no line any more.
+        for (const pressed of [line, ...(again ? [again] : [])])
           expect(decided(pressOn(now, pressed, opposite)), `${line.key} ${label}`).toEqual(
             decided(at),
           );

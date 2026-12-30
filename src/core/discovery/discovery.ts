@@ -1,5 +1,6 @@
 import { entityIdSet, type FullHouseConfig, type TopicsConfig } from "../config";
-import { screenLights, type Home } from "../home-model";
+import { browsersOf, screenLights, type Home } from "../home-model";
+import { domainOf } from "../state";
 import type { HomeAssistant } from "../types";
 import {
   understand,
@@ -9,10 +10,18 @@ import {
   type Question,
   type WearPart,
 } from "./abilities";
+import { entitiesOf, findFields, type Fields } from "./fields";
 import { takeInventory, type Fact, type Inventory, type Thing } from "./inventory";
-import { decide, topicItems, type Layout, type Tile, type TopicItems } from "./layout";
+import { decide, idsInRooms, topicItems, type Layout, type Tile, type TopicItems } from "./layout";
 import { findPresence, sourcesOf, type Presence } from "./people";
 import { rate, type Rated } from "./rating";
+
+/** What an integration has beyond that, also by device. */
+export interface RestOfPlatform {
+  platform: string;
+  count: number;
+  things: { thing: Thing; count: number }[];
+}
 
 export interface Discovery {
   layout: Layout;
@@ -27,8 +36,15 @@ export interface Discovery {
   rated: Rated[];
   /** Open questions only. */
   doubts: Doubt[];
-  /** How many entities have no ability, by integration, the most first. */
-  rest: { platform: string; count: number }[];
+  /** Fields of life that sensors speak of, with the choices of the user. */
+  fields: Fields;
+  /** What rooms, topics or the header show. */
+  shown: ReadonlySet<string>;
+  /**
+   * How many entities have neither an ability nor a field that is decided, by integration, the most
+   * first.
+   */
+  rest: RestOfPlatform[];
   /** Switches that probably give a machine its power and must not be switched off by accident. */
   sockets: ReadonlySet<string>;
   /** Those among them that the user wants to switch all the same; `sockets` lacks them. */
@@ -37,6 +53,8 @@ export interface Discovery {
   people: string[];
   /** What can tell where they are. */
   presence: Presence;
+  /** Browsers that show the dashboard and are left out: the player of each, else its first entity. */
+  browsers: string[];
 }
 
 /** The ability that a doubt is about. */
@@ -94,7 +112,9 @@ export const partsOf = ({ rated }: Pick<Discovery, "rated">, thing: Thing): Wear
 
 function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Discovery {
   const { topics } = config;
-  const inventory = takeInventory(hass, config.hide);
+  const browsers = browsersOf(hass, topics);
+  // As if the user had hidden them, so that nothing here ever counts them.
+  const inventory = takeInventory(hass, [...(config.hide ?? []), ...browsers]);
   const { found, doubts } = understand(inventory, topics);
   const leftOut = entityIdSet(topics?.leave_out);
   const dismissed = doubts
@@ -115,6 +135,13 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
     visible.has(id),
   );
   const presence = findPresence(hass, inventory, topics);
+  const { household, security } = topicItems(rated);
+  const shown = new Set([
+    ...idsInRooms(home),
+    ...[...household, ...security].flatMap(({ entities }) => entities),
+    ...(home.weather ? [home.weather] : []),
+  ]);
+  const fields = findFields({ inventory, found, doubts, shown, topics });
   return {
     layout: decide(rated, {
       inventory,
@@ -124,15 +151,36 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
       rooms: config.rooms,
     }),
     items: topicItems(rated, topics),
-    building: topicItems(rated).security,
+    building: security,
     rated,
     doubts: doubts.filter(({ entity }) => !leftOut.has(entity)),
-    rest: restOf(inventory, found, doubts, presence),
+    fields,
+    shown,
+    rest: restOf(inventory, found, doubts, presence, fields),
     sockets: new Set(sockets.filter((id) => !switchable.has(id))),
     switchable: sockets.filter((id) => switchable.has(id)),
     people: found.filter(({ ability }) => ability === "person").flatMap(({ entities }) => entities),
     presence,
+    browsers: nameBrowsers(hass, browsers, entityIdSet(config.hide)),
   };
+}
+
+/** One entity for each browser. What is hidden anyway is not worth a word. */
+function nameBrowsers(
+  hass: HomeAssistant,
+  browsers: ReadonlySet<string>,
+  hidden: ReadonlySet<string>,
+): string[] {
+  const named = new Map<string, string>();
+  for (const id of browsers) {
+    const entry = hass.entities[id]!;
+    if (entry.hidden || hidden.has(id) || !hass.states[id]) continue;
+    const device = entry.device_id ?? id;
+    const known = named.get(device);
+    const isBetter = domainOf(id) === "media_player" && domainOf(known ?? "") !== "media_player";
+    if (known === undefined || isBetter) named.set(device, id);
+  }
+  return [...named.values()];
 }
 
 function restOf(
@@ -140,6 +188,7 @@ function restOf(
   found: Found[],
   doubts: Doubt[],
   { persons, asked, dismissed }: Presence,
+  { fields }: Fields,
 ): Discovery["rest"] {
   const known = new Set([
     ...found.flatMap(({ entities }) => entities),
@@ -147,13 +196,24 @@ function restOf(
     ...persons.flatMap(sourcesOf),
     ...asked,
     ...dismissed,
+    // An open field may be no question at the moment, and then nothing else on the page has it.
+    ...fields
+      .filter(({ status }) => status !== "open")
+      .flatMap(({ sources }) => sources.flatMap(entitiesOf)),
   ]);
-  const counts = new Map<string, number>();
-  for (const { facts } of things)
-    for (const { id, platform } of facts)
-      if (!known.has(id)) counts.set(platform, (counts.get(platform) ?? 0) + 1);
-  return [...counts]
-    .map(([platform, count]) => ({ platform, count }))
+  const platforms = new Map<string, Map<Thing, number>>();
+  for (const thing of things)
+    for (const { id, platform } of thing.facts) {
+      if (known.has(id)) continue;
+      const counts = platforms.get(platform) ?? new Map<Thing, number>();
+      platforms.set(platform, counts.set(thing, (counts.get(thing) ?? 0) + 1));
+    }
+  return [...platforms]
+    .map(([platform, counts]) => ({
+      platform,
+      count: [...counts.values()].reduce((sum, count) => sum + count, 0),
+      things: [...counts].map(([thing, count]) => ({ thing, count })),
+    }))
     .sort((a, b) => b.count - a.count);
 }
 

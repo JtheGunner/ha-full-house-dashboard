@@ -1,4 +1,12 @@
-import { entityIdOf, type EntityItem, type FullHouseConfig, type TopicsConfig } from "./config";
+import {
+  entityIdOf,
+  type EntityItem,
+  type FieldChoice,
+  type FullHouseConfig,
+  type SourceChoice,
+  type TopicsConfig,
+} from "./config";
+import type { FieldName } from "./discovery/meanings";
 import { changeSettings } from "./settings-edit";
 
 type ListName = "show" | "used" | "leave_out" | "switchable";
@@ -32,20 +40,50 @@ export const leaveOutThing = (config: FullHouseConfig, id: string): FullHouseCon
 export const bringBack = (config: FullHouseConfig, id: string): FullHouseConfig =>
   put(config, "leave_out", id, false);
 
+/** Stores a choice for names or takes it back; what is left empty goes. */
+function choose(
+  config: FullHouseConfig,
+  part: "presence" | "fields" | "sources",
+  names: string[],
+  choice?: string,
+): FullHouseConfig {
+  const choices = new Map<string, string>(Object.entries(config.topics?.[part] ?? {}));
+  if (names.every((name) => choices.get(name) === choice)) return config;
+  for (const name of names)
+    if (choice === undefined) choices.delete(name);
+    else choices.set(name, choice);
+  const topics: TopicsConfig = { ...config.topics, [part]: Object.fromEntries(choices) };
+  if (choices.size === 0) delete topics[part];
+  return changeSettings(config, { topics });
+}
+
 /** Which entity tells whether a person is at home; without one, the dashboard decides again. */
-export function choosePresence(
+export const choosePresence = (
   config: FullHouseConfig,
   person: string,
   source?: string,
-): FullHouseConfig {
-  if (config.topics?.presence?.[person] === source) return config;
-  const presence = { ...config.topics?.presence };
-  if (source === undefined) delete presence[person];
-  else presence[person] = source;
-  const topics: TopicsConfig = { ...config.topics, presence };
-  if (Object.keys(presence).length === 0) delete topics.presence;
-  return changeSettings(config, { topics });
-}
+): FullHouseConfig => choose(config, "presence", [person], source);
+
+/** Whether a field is wanted; without a choice, the dashboard decides again. */
+export const chooseField = (
+  config: FullHouseConfig,
+  name: FieldName,
+  choice?: FieldChoice,
+): FullHouseConfig => choose(config, "fields", [name], choice);
+
+/** Where an integration, a device or an entity without one belongs, or that it is left out. */
+export const chooseSource = (
+  config: FullHouseConfig,
+  id: string,
+  choice?: SourceChoice,
+): FullHouseConfig => chooseSources(config, [id], choice);
+
+/** The same for many at once, because each change copies all choices. */
+export const chooseSources = (
+  config: FullHouseConfig,
+  ids: string[],
+  choice?: SourceChoice,
+): FullHouseConfig => choose(config, "sources", ids, choice);
 
 /** For whom a helper speaks: one person at most, or nobody. */
 export function assignHelper(

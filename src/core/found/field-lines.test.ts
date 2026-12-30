@@ -1,0 +1,657 @@
+import { describe, expect, it } from "vitest";
+import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
+import {
+  adminOf,
+  AREAS,
+  buttons,
+  configOf,
+  deviceNamed,
+  linesOf,
+  page,
+  type Page,
+  pageOf,
+  press,
+  written,
+} from "../../../test/found";
+import { HOMES } from "../../../test/homes";
+import { browser, machine, many, reading, single, socket } from "../../../test/homes/parts";
+import { checksWith, person, template, tracker } from "../../../test/presence";
+import type { TopicsConfig } from "../config";
+import type { HomeAssistant } from "../types";
+import { changedText, choicesOf, stateOf } from "./choices";
+import { leaveAllOut } from "./field-choices";
+import { foundIn } from "./lines";
+import { addableIn, restOf } from "./rest";
+
+const NAMES: Record<string, string> = {
+  "component.mystery_code.title": "Code host",
+  "component.mystery_tracker.title": "Tracker",
+  "component.mystery_server.title": "Server farm",
+  "component.mystery_meters.title": "Flat meters",
+  "component.mqtt.title": "MQTT",
+};
+const sensor = (device: string, key: string, rest: Partial<FixtureEntity> = {}): FixtureEntity => ({
+  id: `sensor.${device}_${key}`,
+  device,
+  key,
+  platform: `mystery_${device}`,
+  ...rest,
+});
+const classed = (device: string, ...classes: string[]): FixtureEntity[] =>
+  classes.map((name) => sensor(device, name, { attributes: { device_class: name } }));
+
+const WATCH = deviceNamed("Watch", [sensor("watch", "steps"), sensor("watch", "heart_rate")]);
+const SCALE = deviceNamed("Scale", [sensor("scale", "body_fat"), sensor("scale", "sleep")]);
+const CODE = ["stars", "open_issues", "latest_release"].flatMap((key) =>
+  many(2, (index) => ({
+    ...sensor("code", key, { service: true }),
+    id: `sensor.project_${index}_${key}`,
+    device: `project_${index}`,
+  })),
+);
+const TRACKER = ["open_tickets", "issues", "releases"].map((key) =>
+  sensor("tracker", key, { service: true }),
+);
+const SERVER = [
+  sensor("server", "size", { attributes: { device_class: "data_size" } }),
+  sensor("server", "cpu_load", { attributes: { unit_of_measurement: "%" } }),
+];
+const POOL = deviceNamed("Pool", classed("pool", "ph", "volume_flow_rate"));
+const TANK = deviceNamed("Tank", classed("tank", "volume_storage"));
+const BROWSER = deviceNamed("Wall browser", browser());
+
+const homeOf = (entities: FixtureEntity[], language = "en"): HomeAssistant => ({
+  ...fixtureHass(AREAS, entities, language),
+  localize: (key: string) => NAMES[key] ?? "",
+});
+const at = (entities: FixtureEntity[], topics?: TopicsConfig) =>
+  pageOf(adminOf(homeOf(entities)), configOf(topics));
+const admins = (entities: FixtureEntity[], topics?: TopicsConfig): string[] =>
+  written(at(entities, topics));
+const others = (entities: FixtureEntity[], topics?: TopicsConfig): string[] =>
+  written(pageOf(homeOf(entities), configOf(topics)));
+
+describe("the lines of fields", () => {
+  it("suggest a field with its integrations and how much there is", () => {
+    expect(admins([...CODE, ...TRACKER])).toEqual([
+      "suggested: Development · Code host, Tracker | 2 integrations, 3 devices or projects [show, leave_out]",
+    ]);
+    expect(admins(SCALE)).toEqual([
+      "suggested: Health · Scale | 1 integration, 1 device or project [show, leave_out]",
+    ]);
+  });
+
+  it("suggest what fits no field with what it measures", () => {
+    expect(admins([...POOL, ...TANK])).toEqual([
+      "suggested: Pool | Measures pH and flow, fits no topic [show, leave_out]",
+      "suggested: Tank | Measures fill level, fits no topic [show, leave_out]",
+    ]);
+  });
+
+  it("list each source of a clear field without a question", () => {
+    expect(others([...WATCH, ...SERVER])).toEqual([
+      "shown: Watch | Activity · Recognised, its page follows [leave_out]",
+      "shown: Server farm | Technology · Recognised, its page follows [leave_out]",
+    ]);
+  });
+
+  it("list each source of an accepted field", () => {
+    const topics: TopicsConfig = { fields: { development: "show" }, sources: { pool: "energy" } };
+    expect(others([...CODE, ...TRACKER, ...POOL], topics)).toEqual([
+      "shown: Code host | Development · Accepted, its page follows [leave_out]",
+      "shown: Tracker | Development · Accepted, its page follows [leave_out]",
+      "shown: Pool | Energy · Accepted, its page follows [leave_out]",
+    ]);
+  });
+
+  it("keep what was left out, with the way back", () => {
+    const topics: TopicsConfig = {
+      fields: { development: "leave_out" },
+      sources: { pool: "leave_out" },
+    };
+    expect(others([...CODE, ...POOL], topics)).toEqual([
+      "left_out: Development · Code host | Left out by you [show]",
+      "left_out: Pool | Left out by you [show]",
+    ]);
+  });
+
+  it("list a browser as left out, and once it is shown with the way back", () => {
+    const browserPage = page(BROWSER);
+    expect(written(browserPage)).toEqual([
+      "left_out: Wall browser | A browser that shows the dashboard [show]",
+    ]);
+    const shown = press(browserPage, "Wall browser", "show");
+    expect(shown.config.topics).toEqual({ show: ["media_player.browser"] });
+    const line = "shown: Wall browser | A browser that shows the dashboard · Chosen by you";
+    expect(written(shown)).toEqual([`${line} [leave_out]`]);
+    const both = page(BROWSER, { show: ["light.browser", "media_player.browser"] });
+    expect(written(both)).toEqual([`${line} [leave_out]`]);
+    for (const start of [shown, both, page(BROWSER, { show: ["light.browser"] })]) {
+      const back = press(start, "Wall browser", "leave_out");
+      expect(back.config.topics).not.toHaveProperty("show");
+      expect(written(back)).toEqual(written(browserPage));
+      // The line of before says the same.
+      expect(buttons({ ...back, lines: start.lines }, start.lines[0]!)).toEqual(["show"]);
+    }
+    expect(linesOf(BROWSER, { show: ["light.browser"] }).join()).toContain("Wall browser");
+  });
+
+  it("have none for an open field that is not suggested", () => {
+    const old = SCALE.map((entity) => ({ ...entity, updated: "2020-01-01T00:00:00Z" }));
+    expect(admins(old)).toEqual([]);
+    expect(others(CODE)).toEqual([]);
+    const { hass, discovery } = at(old);
+    expect(restOf(hass, discovery)!.sources).toMatchObject([{ id: "mystery_scale", count: 2 }]);
+  });
+
+  it("come after the topics and people, under a heading of their own", () => {
+    const ada = single("person", "ada", undefined, { state: "home" });
+    const door = single("lock", "front", "hall");
+    const { lines } = at([...SERVER, ada, door, { ...door, id: "lock.back", device: "back" }]);
+    expect(lines.map(({ place }) => place)).toEqual(["security", "security", "people", "fields"]);
+  });
+
+  it("name only the first of many sources", () => {
+    const plugs = many(7, (index) =>
+      deviceNamed(`Meter ${index}`, [
+        reading("power", `meter_${index}`, undefined, { platform: "mqtt" }),
+      ]),
+    );
+    expect(admins(plugs)).toEqual([
+      "suggested: Energy · Meter 1, Meter 2, Meter 3, Meter 4 and 3 more | 1 integration, 7 devices or projects [show, leave_out]",
+    ]);
+  });
+
+  it("speak German", () => {
+    const { lines } = pageOf(adminOf(homeOf([...POOL, ...CODE, ...SERVER], "de")));
+    expect(lines.map(({ name, text }) => `${name} | ${text}`)).toEqual([
+      "Entwicklung · Code host | 1 Integration, 2 Geräte oder Projekte",
+      "Pool | Misst pH-Wert und Durchfluss, passt zu keinem Thema",
+      "Server farm | Technik · Erkannt, Seite folgt",
+    ]);
+  });
+
+  it("have the case and the forms of Russian", () => {
+    const { lines } = pageOf(adminOf(homeOf([...POOL, ...CODE], "ru")));
+    expect(lines.map(({ name, text }) => `${name} | ${text}`)).toEqual([
+      "Разработка · Code host | 1 интеграция, 2 устройства или проекта",
+      "Pool | Измеряет pH и расход, не подходит ни к одной категории",
+    ]);
+  });
+
+  it("list a source by hand in a field that was left out, and still offer the field", () => {
+    const topics: TopicsConfig = {
+      fields: { development: "leave_out" },
+      sources: { mystery_tracker: "development" },
+    };
+    const here = at([...CODE, ...TRACKER], topics);
+    expect(written(here)).toEqual([
+      "shown: Tracker | Development · Accepted, its page follows [leave_out]",
+      "left_out: Development | Left out by you [show]",
+    ]);
+    const back = press(here, "Development", "show");
+    expect(back.config.topics!.fields).toEqual({ development: "show" });
+    expect(back.lines.map(({ name }) => name)).toEqual(["Code host", "Tracker"]);
+  });
+});
+
+describe("what is private", () => {
+  const HEALTH = "Health";
+  const speaksOf = (lines: string[], word: string): boolean =>
+    lines.some((line) => line.includes(word));
+
+  it.each<[string, TopicsConfig | undefined]>([
+    ["suggested", undefined],
+    ["accepted", { fields: { health: "show" } }],
+    ["left out", { fields: { health: "leave_out" } }],
+  ])("is missing for others while health is %s", (_, topics) => {
+    expect(speaksOf(admins(SCALE, topics), "Scale")).toBe(true);
+    expect(others(SCALE, topics)).toEqual([]);
+    expect(speaksOf(others([...WATCH, ...SCALE], topics), HEALTH)).toBe(false);
+  });
+
+  it.each(["leave_out", "activity", "technology", "health"] as const)(
+    "is a watch with a pulse whose source is %s",
+    (choice) => {
+      const topics: TopicsConfig = { sources: { watch: choice } };
+      expect(speaksOf(admins(WATCH, topics), "Watch")).toBe(true);
+      expect(others(WATCH, topics)).toEqual([]);
+    },
+  );
+
+  it("is also the name of a private device in the lines of the topics", () => {
+    const brush: FixtureEntity = {
+      ...sensor("brush", "head_left", { category: "diagnostic" }),
+      key: "filter_left",
+      attributes: { unit_of_measurement: "%" },
+    };
+    const device = deviceNamed("Toothbrush", [brush, sensor("brush", "heart_rate")]);
+    const topics: TopicsConfig = { sources: { brush: "health" } };
+    expect(speaksOf(admins(device, topics), "Toothbrush")).toBe(true);
+    expect(others(device, topics)).toEqual([]);
+  });
+});
+
+describe("names of private devices for others", () => {
+  const BAND = deviceNamed(
+    "Band",
+    [...SERVER, sensor("band", "heart_rate")].map((entity) => ({
+      ...entity,
+      device: "band",
+      platform: "mqtt",
+    })),
+  );
+  const PLAIN = deviceNamed(
+    "Shelf",
+    SERVER.map((entity) => ({
+      ...entity,
+      id: entity.id.replace("server", "shelf"),
+      device: "shelf",
+      platform: "mqtt",
+    })),
+  );
+
+  it("are missing in a field that was left out, with the line if nothing else is left", () => {
+    const activity: TopicsConfig = { fields: { activity: "leave_out" } };
+    expect(admins(WATCH, activity).join()).toContain("Activity · Watch");
+    expect(others(WATCH, activity)).toEqual([]);
+    const technology: TopicsConfig = { fields: { technology: "leave_out" } };
+    expect(others(BAND, technology)).toEqual([]);
+    expect(admins([...BAND, ...PLAIN], technology).join()).toContain("Technology · Band, Shelf");
+    expect(others([...BAND, ...PLAIN], technology)).toEqual([
+      "left_out: Technology · Shelf | Left out by you [show]",
+    ]);
+  });
+
+  it("are missing where no topic takes what was chosen", () => {
+    const topics: TopicsConfig = { show: ["sensor.watch_heart_rate"] };
+    expect(admins(WATCH, topics).join()).toContain("no topic for it yet");
+    expect(others(WATCH, topics)).toEqual([
+      "shown: Watch | Activity · Recognised, its page follows [leave_out]",
+    ]);
+  });
+
+  it("are missing at a helper and a socket", () => {
+    const people = [person("ada", "home"), person("ben", "home")];
+    const helper = template("somebody", "on", { device: "watch" });
+    expect(admins([...people, helper, ...WATCH]).join()).toContain("Somebody");
+    expect(others([...people, helper, ...WATCH]).join()).not.toContain("Somebody");
+    const plug = [...socket("coffee", "kitchen"), sensor("coffee", "heart_rate")];
+    const home = [...machine("washer", "miele", "kitchen"), ...plug];
+    expect(admins(home).join()).toContain("switch.coffee");
+    expect(others(home).join()).not.toContain("switch.coffee");
+  });
+
+  it("are replaced where a phone is the source of a person", () => {
+    const phone = tracker("phone", "home", { device: "phone" });
+    const home = [
+      person("ada", "home", ["phone"], "phone"),
+      phone,
+      sensor("phone", "heart_rate", { platform: "mobile_app" }),
+    ];
+    const topics: TopicsConfig = { presence: { "person.ada": phone.id } };
+    expect(admins(home, topics).join()).toContain("Source: Phone");
+    const { lines } = pageOf(homeOf(home), configOf(topics));
+    expect(lines[0]!.text).toContain("Source: A private device");
+    expect(lines.map(({ text, longest }) => text + longest).join()).not.toContain("Phone");
+  });
+});
+
+describe("a device that only reports states of health", () => {
+  const state = (key: string): FixtureEntity => ({
+    id: `binary_sensor.band_${key}`,
+    device: "band",
+    key,
+    platform: "mystery_band",
+  });
+  const BAND = deviceNamed("Band", [state("sleep"), state("heart_rate_alarm")]);
+
+  it.each<[string, TopicsConfig]>([
+    ["left out", { sources: { band: "leave_out" } }],
+    ["put into a field", { sources: { band: "technology" } }],
+    ["chosen without a topic", { show: ["binary_sensor.band_sleep"] }],
+  ])("has no line for others when it is %s", (_, topics) => {
+    expect(admins(BAND, topics)).toHaveLength(1);
+    expect(others(BAND, topics)).toEqual([]);
+  });
+
+  it("is not even counted in the rest for others", () => {
+    const [mine, theirs] = [adminOf(homeOf(BAND)), homeOf(BAND)].map((hass) =>
+      restOf(hass, pageOf(hass).discovery),
+    );
+    expect(mine!.sources).toMatchObject([{ id: "mystery_band", count: 2 }]);
+    expect(theirs).toBeUndefined();
+  });
+
+  it("has no name for others as the source of a person", () => {
+    const phone = tracker("phone", "home", { device: "band" });
+    const home = [person("ada", "home", ["phone"], "phone"), phone, ...BAND];
+    const topics: TopicsConfig = { presence: { "person.ada": phone.id } };
+    expect(admins(home, topics).join()).toContain("Source: Phone");
+    expect(others(home, topics).join()).toContain("Source: A private device");
+    expect(others(home, topics).join()).not.toMatch(/Phone|Band/);
+  });
+});
+
+describe("a choice about a field", () => {
+  it("leads back to the field alone after a source was left out and shown again", () => {
+    const start = at([...CODE, ...TRACKER]);
+    const accepted = press(start, "Development · Code host, Tracker", "show");
+    expect(accepted.config.topics).toEqual({ fields: { development: "show" } });
+    const without = press(accepted, "Code host", "leave_out");
+    expect(without.config.topics!.sources).toEqual({ mystery_code: "leave_out" });
+    expect(written(without)).toEqual([
+      "shown: Tracker | Development · Accepted, its page follows [leave_out]",
+      "left_out: Code host | Left out by you [show]",
+    ]);
+    expect(press(without, "Code host", "show").config).toEqual(accepted.config);
+  });
+
+  it("takes a clear field back by itself, and accepts another one", () => {
+    const clear = at(SERVER, { fields: { technology: "leave_out" } });
+    expect(press(clear, "Technology · Server farm", "show").config.topics).toBeUndefined();
+    const open = at(CODE, { fields: { development: "leave_out" } });
+    expect(press(open, "Development · Code host", "show").config.topics).toEqual({
+      fields: { development: "show" },
+    });
+  });
+
+  it("leaves out a whole watch, and brings both halves back", () => {
+    const start = at(WATCH, { fields: { health: "show" } });
+    expect(start.lines.map(({ name, text }) => `${name} ${text.split(" ")[0]}`)).toEqual([
+      "Watch Activity",
+      "Watch Health",
+    ]);
+    const without = press(start, "Watch", "leave_out");
+    expect(written(without)).toEqual(["left_out: Watch | Left out by you [show]"]);
+    expect(press(without, "Watch", "show").config).toEqual(start.config);
+  });
+
+  it("says that a source is left out with its field, and can still show it", () => {
+    const topics: TopicsConfig = {
+      fields: { development: "leave_out" },
+      sources: { mystery_tracker: "leave_out" },
+    };
+    const start = at([...CODE, ...TRACKER], topics);
+    const [line] = start.lines.filter(({ name }) => name === "Tracker");
+    const says = (now: Page): string =>
+      changedText(
+        now.hass,
+        now.discovery,
+        line!.subject!,
+        stateOf(now.hass, now.config, now.discovery, line!.subject!),
+        line!.before!,
+      );
+    const withField = press(start, "Tracker", "show");
+    expect(says(withField)).toBe("Left out with its field");
+    const again = press({ ...withField, lines: start.lines }, "Tracker", "show");
+    expect(again.config.topics!.sources).toEqual({ mystery_tracker: "development" });
+    expect(says(again)).toBe("Development · Accepted, its page follows");
+  });
+
+  it("calls nothing useful that is no suggestion", () => {
+    const start = at([sensor("football", "goals")], { sources: { mystery_football: "media" } });
+    const [line] = start.lines;
+    const without = press(start, "mystery_football", "leave_out");
+    const back = press({ ...without, lines: start.lines }, "mystery_football", "show");
+    const state = stateOf(back.hass, back.config, back.discovery, line!.subject!);
+    expect(back.config.topics).toBeUndefined();
+    expect(changedText(back.hass, back.discovery, line!.subject!, state, line!.before!)).toBe(
+      "Automatic",
+    );
+  });
+
+  it("puts what fits no field into one of three", () => {
+    const start = at(POOL);
+    const into = press(start, "Pool", "field_environment");
+    expect(into.config.topics).toEqual({ sources: { pool: "environment" } });
+    expect(written(into)).toEqual([
+      "shown: Pool | Environment · Accepted, its page follows [leave_out]",
+    ]);
+  });
+
+  it("lets a field without a source disappear", () => {
+    const without = press(at(CODE, { fields: { development: "show" } }), "Code host", "leave_out");
+    expect(written(without)).toEqual(["left_out: Code host | Left out by you [show]"]);
+  });
+
+  it("can leave out all that is undecided, and nothing else", () => {
+    const start = at([...SCALE, ...CODE, ...POOL]);
+    const subjects = start.lines.map(({ subject }) => subject!);
+    const change = leaveAllOut(subjects);
+    expect(change(start.config).topics).toEqual({
+      fields: { health: "leave_out", development: "leave_out" },
+      sources: { pool: "leave_out" },
+    });
+    const decided = configOf({ fields: { health: "show" }, sources: { pool: "energy" } });
+    expect(change(decided).topics).toEqual({
+      fields: { health: "show", development: "leave_out" },
+      sources: { pool: "energy" },
+    });
+  });
+});
+
+describe("many devices of one integration", () => {
+  const METERS = many(300, (index) =>
+    deviceNamed(`Meter ${index}`, classed(`meter_${index}`, index % 2 === 0 ? "water" : "gas")).map(
+      (entity) => ({ ...entity, platform: "mystery_meters" }),
+    ),
+  );
+  const LINE =
+    "suggested: Flat meters | 300 devices or projects · Measures gas use and water use, fits no topic [show, leave_out]";
+  const OF_TANK = "suggested: Tank | Measures fill level, fits no topic [show, leave_out]";
+
+  it("are one line with the name of the integration", () => {
+    const start = at([...METERS, ...TANK]);
+    expect(written(start)).toEqual([LINE, OF_TANK]);
+    expect(start.lines.map(({ hasIntegration }) => hasIntegration)).toEqual([true, false]);
+  });
+
+  it("are left out and brought back with one entry", () => {
+    const start = at([...METERS, ...TANK]);
+    const without = press(start, "Flat meters", "leave_out");
+    expect(without.config.topics).toEqual({ sources: { mystery_meters: "leave_out" } });
+    expect(written(without)).toEqual([OF_TANK, "left_out: Flat meters | Left out by you [show]"]);
+    const back = press(without, "Flat meters", "show");
+    expect(back.config.topics).toBeUndefined();
+    expect(written(back)).toEqual(written(start));
+  });
+
+  it("are put into a field with one entry", () => {
+    const into = press(at(METERS), "Flat meters", "field_environment");
+    expect(into.config.topics).toEqual({ sources: { mystery_meters: "environment" } });
+    expect(written(into)).toEqual([
+      "shown: Flat meters | Environment · Accepted, its page follows [leave_out]",
+    ]);
+  });
+
+  it("are one entry when everything is left out", () => {
+    const start = at([...METERS, ...TANK]);
+    const change = leaveAllOut(start.lines.map(({ subject }) => subject!));
+    expect(change(start.config).topics).toEqual({
+      sources: { mystery_meters: "leave_out", tank: "leave_out" },
+    });
+  });
+
+  it("get no line when another one was left out, and stay in the rest", () => {
+    const socket = single("switch", "plug", undefined, { platform: "mystery_meters" });
+    const now = at([...METERS, socket], {
+      sources: { meter_1: "leave_out", meter_2: "leave_out" },
+    });
+    expect(written(now)).toEqual([
+      "left_out: Meter 1 | Left out by you [show]",
+      "left_out: Meter 2 | Left out by you [show]",
+    ]);
+    expect(restOf(now.hass, now.discovery)!.sources).toMatchObject([
+      { id: "mystery_meters", count: 301 },
+    ]);
+    expect(addableIn(now.hass, now.config)).toContain("mystery_meters");
+  });
+
+  it("can still be decided by a line of before there was a second one", () => {
+    const [first, second] = [METERS.slice(0, 1), METERS.slice(0, 2)];
+    const { lines } = at(first);
+    const now = { ...at(second), lines };
+    expect(buttons(now, lines[0]!)).toEqual(["show", "leave_out"]);
+    const without = press(now, "Meter 1", "leave_out");
+    expect(without.config.topics).toEqual({ sources: { meter_1: "leave_out" } });
+  });
+});
+
+describe("alike devices of a carrier", () => {
+  const carried = (count: number, platform = "mqtt"): FixtureEntity[] =>
+    many(count, (index) =>
+      deviceNamed(`Meter ${index}`, classed(`meter_${index}`, "water")).map((entity) => ({
+        ...entity,
+        platform,
+      })),
+    );
+  const REASON = "Measures water use, fits no topic [show, leave_out]";
+  const OF_TANK = "suggested: Tank | Measures fill level, fits no topic [show, leave_out]";
+  const sources = (count: number, choice: "leave_out" | "environment") =>
+    Object.fromEntries(many(count, (index) => [[`meter_${index}`, choice]]));
+
+  it("are named one by one up to three, else with their number", () => {
+    expect(admins(carried(3))).toEqual([`suggested: Meter 1, Meter 2, Meter 3 | ${REASON}`]);
+    const start = at([...carried(300), ...TANK]);
+    expect(written(start)).toEqual([`suggested: MQTT · 300 devices | ${REASON}`, OF_TANK]);
+    expect(start.lines.map(({ hasIntegration }) => hasIntegration)).toEqual([true, false]);
+    expect(admins(carried(4, ""))).toEqual([
+      `suggested: Without an integration · 4 devices | ${REASON}`,
+    ]);
+  });
+
+  it("have the forms of Russian", () => {
+    const { lines } = pageOf(adminOf(homeOf(carried(4), "ru")));
+    expect(lines[0]!.name).toBe("MQTT · 4 устройства");
+  });
+
+  it("are left out with one entry each, and brought back with one line", () => {
+    const without = press(at([...carried(4), ...TANK]), "MQTT · 4 devices", "leave_out");
+    expect(without.config.topics).toEqual({ sources: sources(4, "leave_out") });
+    expect(written(without)).toEqual([
+      OF_TANK,
+      "left_out: MQTT · 4 devices | Left out by you [show]",
+    ]);
+    const back = press(without, "MQTT · 4 devices", "show");
+    expect(back.config.topics).toBeUndefined();
+    expect(written(back)[0]).toBe(`suggested: MQTT · 4 devices | ${REASON}`);
+    // The line of before has the question as well.
+    const [, left] = without.lines;
+    expect(buttons(back, left!)).toEqual(["show"]);
+    const state = stateOf(back.hass, back.config, back.discovery, left!.subject!);
+    expect(choicesOf(left!.subject!, state)[0]!.asks).toHaveLength(3);
+  });
+
+  it("are one line when left out only if they measure the same", () => {
+    const gas = classed("boiler", "gas").map((entity) => ({ ...entity, platform: "mqtt" }));
+    // What nobody reads in everyday life makes no difference, as for a suggestion.
+    const signal = { ...sensor("meter_1", "signal"), platform: "mqtt" };
+    const lamps = ["a", "b"].map((name) => single("light", name, undefined, { platform: "mqtt" }));
+    const names = (entities: FixtureEntity[], choices: TopicsConfig["sources"]) =>
+      at(entities, { sources: choices }).lines.map(({ name }) => name);
+    const left = { ...sources(2, "leave_out"), boiler: "leave_out" } as const;
+    expect(names([signal, ...carried(2), ...deviceNamed("Boiler", gas)], left)).toEqual([
+      "Meter 1, Meter 2",
+      "Boiler",
+    ]);
+    expect(names(lamps, { a: "leave_out", b: "leave_out" })).toHaveLength(2);
+  });
+
+  it("are left out for others without the private ones", () => {
+    const pulse = { ...sensor("meter_2", "heart_rate"), platform: "mqtt" };
+    const topics: TopicsConfig = { sources: sources(5, "leave_out") };
+    const home = [...carried(5), pulse];
+    expect(admins(home, topics)).toEqual(["left_out: MQTT · 5 devices | Left out by you [show]"]);
+    expect(others(home, topics)).toEqual(["left_out: MQTT · 4 devices | Left out by you [show]"]);
+    const alone: TopicsConfig = { sources: { meter_2: "leave_out" } };
+    expect(others(home, alone)).toEqual([]);
+  });
+
+  it("are brought back without touching what was decided differently meanwhile", () => {
+    const { lines } = at(carried(3), { sources: sources(3, "leave_out") });
+    const now = {
+      ...at(carried(3), { sources: { ...sources(3, "leave_out"), meter_2: "energy" } }),
+      lines,
+    };
+    const back = press(now, "Meter 1, Meter 2, Meter 3", "show");
+    expect(back.config.topics).toEqual({ sources: { meter_2: "energy" } });
+  });
+
+  it("are put into a field with one entry each", () => {
+    const into = press(at(carried(4)), "MQTT · 4 devices", "field_environment");
+    expect(into.config.topics).toEqual({ sources: sources(4, "environment") });
+    expect(written(into)).toHaveLength(4);
+    expect(written(into)[0]).toBe(
+      "shown: Meter 1 | Environment · Accepted, its page follows [leave_out]",
+    );
+  });
+
+  it("are all left out with everything else, but not what was decided meanwhile", () => {
+    const start = at([...carried(3), ...TANK]);
+    const change = leaveAllOut(start.lines.map(({ subject }) => subject!));
+    expect(change(start.config).topics).toEqual({
+      sources: { ...sources(3, "leave_out"), tank: "leave_out" },
+    });
+    expect(change(configOf({ sources: { meter_2: "energy" } })).topics!.sources).toEqual({
+      ...sources(3, "leave_out"),
+      meter_2: "energy",
+      tank: "leave_out",
+    });
+  });
+
+  it("have an answer only where it applies to all of them", () => {
+    const { lines } = at(carried(3));
+    const now = (choices: TopicsConfig["sources"], count = 3) =>
+      buttons({ ...at(carried(count), { sources: choices }), lines }, lines[0]!);
+    expect(now(sources(3, "leave_out"))).toEqual(["show", "leave_out*"]);
+    expect(now(sources(3, "environment"))).toEqual(["show*", "leave_out"]);
+    expect(now({ meter_1: "leave_out" })).toEqual(["show", "leave_out"]);
+    expect(now({ ...sources(3, "leave_out"), meter_2: "energy" })).toEqual(["show", "leave_out"]);
+    // One that is gone has no say.
+    expect(now(sources(2, "leave_out"), 2)).toEqual(["show", "leave_out*"]);
+    expect(now({}, 0)).toEqual(["show-", "leave_out-"]);
+  });
+
+  it("are open only while one of them is undecided", () => {
+    const { lines } = at(carried(3));
+    const [{ subject, before }] = lines as [(typeof lines)[number]];
+    const now = (choices: TopicsConfig["sources"]) => {
+      const { hass, config, discovery } = at(carried(3), { sources: choices });
+      const state = stateOf(hass, config, discovery, subject!);
+      return [state.is, changedText(hass, discovery, subject!, state, before!)];
+    };
+    expect(now({ meter_1: "leave_out", meter_2: "energy" })[0]).toBe("suggested");
+    expect(now({ ...sources(3, "leave_out"), meter_2: "energy" })).toEqual([
+      "mixed",
+      "Settled by another choice",
+    ]);
+  });
+
+  it("have no line for a new one after they were left out, which can be added", () => {
+    const now = at(carried(4), { sources: sources(3, "leave_out") });
+    expect(written(now).filter((line) => !line.startsWith("left_out"))).toEqual([]);
+    const [rest] = restOf(now.hass, now.discovery)!.sources;
+    expect(rest!.devices!.map(({ id }) => id)).toContain("meter_4");
+    expect(addableIn(now.hass, now.config)).toContain("mqtt");
+  });
+});
+
+describe("what was suggested", () => {
+  it("stays on the page when its values are unknown", () => {
+    const offered = new Map<string, string>();
+    const linesIn = (entities: FixtureEntity[]) => {
+      const { hass, config, discovery } = at(entities);
+      return foundIn(hass, config, discovery, checksWith(), offered).map(({ key }) => key);
+    };
+    expect(linesIn(SCALE)).toEqual(["field health"]);
+    expect([...offered.keys()]).toEqual(["field health"]);
+    expect(linesIn(SCALE.map((entity) => ({ ...entity, state: "unknown" })))).toEqual([
+      "field health",
+    ]);
+  });
+});
+
+it("has lines for nothing in a home that says nothing", () => {
+  expect(written(pageOf(adminOf(HOMES.nothingUseful!()))).join()).not.toMatch(/suggested|page f/);
+});

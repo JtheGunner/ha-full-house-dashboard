@@ -1,8 +1,11 @@
 import type { Page } from "@playwright/test";
+import { t } from "../../src/core/i18n";
 import { en } from "../../src/core/locales/en";
 import type { HomeAssistantClient } from "./support/client";
 import { savePlainDashboard } from "./support/dashboards";
+import { deviceOf } from "./support/devices";
 import { expect, test } from "./support/fixtures";
+import { watchLayout } from "./support/layout";
 
 const TYPE = "custom:full-house";
 const LIGHT = "light.kitchen_ceiling";
@@ -189,4 +192,43 @@ test("a choice on what was found counts for all cards after taking control", asy
     .not.toHaveProperty("leave_out");
   await page.goto(`${dashboard}/home`);
   await expect(machine).toBeVisible();
+});
+
+test("a suggestion can be decided after taking control", async ({
+  page,
+  dashboard,
+  press,
+  homeAssistant,
+}) => {
+  await page.goto(`${dashboard}/home`);
+  await takeControl(page, press);
+  const before = await saved(homeAssistant, dashboard);
+  const line = page.locator("fh-suggestions-card");
+  await press(line.getByRole("button"));
+  await expect(page).toHaveURL(/\/topic-found$/);
+  const card = page.locator("fh-found-card");
+  await press(card.getByRole("button", { name: new RegExp(`^${en.show}: ${en.field_energy} · `) }));
+  await expect
+    .poll(async () => (await saved(homeAssistant, dashboard)).full_house?.topics)
+    .toEqual({ fields: { energy: "show" } });
+  await page.goto(`${dashboard}/home`);
+  await page.reload();
+  await expect(line).toHaveText(t({}, "count_suggestions", { count: 1 }));
+
+  await press(line.getByRole("button"));
+  await press(card.getByRole("button", { name: `${en.leave_out}: Pool`, exact: true }));
+  await expect
+    .poll(async () => (await saved(homeAssistant, dashboard)).full_house?.topics)
+    .toEqual({
+      fields: { energy: "show" },
+      sources: { [await deviceOf(homeAssistant, "sensor.pool_ph")]: "leave_out" },
+    });
+  expect((await saved(homeAssistant, dashboard)).views).toEqual(before.views);
+
+  await page.goto(`${dashboard}/home`);
+  await page.reload();
+  await expect(page.locator("fh-topic-card").first()).toBeVisible();
+  await (await watchLayout(page)).finish();
+  await expect(line).toBeAttached();
+  await expect(line).toBeHidden();
 });

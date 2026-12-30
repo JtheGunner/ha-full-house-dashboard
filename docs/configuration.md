@@ -81,7 +81,7 @@ The dashboard decides in three steps:
 2. **How useful is it?** Points say how much something helps in everyday life. There is one more for what is in a room and for what you can operate here, and there are fewer for services, for lists that only repeat those of another service, for calendars that only count days, and for the calendar of a device with a schedule, such as a mower. From two points on it is shown. Detectors for danger are always shown. One integration can fill at most 20 calendars and 20 lists. The shopping list that Home Assistant sets up itself does not bring up Today alone, only beside a calendar or another list.
 3. **Where does it go?** With enough devices, a topic gets a tile of its own.
 
-The page **What was found** lists the result with its reasons. Buttons on it correct a decision and store it under `topics`, also [after "Take control"](#after-take-control). Where the dashboard recognised something only in part, it asks there instead of guessing. The rest is only counted. If you do not need the page, hide it with the switch at the end of the settings or with `hide_found: true`: every link to it is gone then, while your choices still count. Its address, with `topic-found` at the end, still opens it.
+The page **What was found** lists the result with its reasons. Buttons on it correct a decision and store it under `topics`, also [after "Take control"](#after-take-control). Where the dashboard recognised something only in part, it asks there instead of guessing. The rest is only counted. If you do not need the page, hide it with the switch at the end of the settings or with `hide_found: true`: every link to it is gone then, the line about suggestions on the home view included, while your choices still count. Its address, with `topic-found` at the end, still opens it.
 
 ```yaml
 topics:
@@ -92,6 +92,10 @@ topics:
   hide: [security]
   presence:
     person.ada: binary_sensor.ada_home
+  fields:
+    development: show
+  sources:
+    github: leave_out
 ```
 
 | Key          | Meaning                                                                                                                                                                                                                                                                                                                                              | Without it                                      |
@@ -102,6 +106,8 @@ topics:
 | `switchable` | Switches that were taken for the socket of a machine, because they measure power in its area or on the machine itself, or anywhere while the machine or the switch has no area. This includes sockets with a light, such as a night light, and groups of switches with such a socket. Their cards have a switch again, which acts without a question | No switch on the card, and the popup asks first |
 | `hide`       | Whole topics: `today`, `household` or `security`. They have no tile, no page and nothing beside the date; a machine that runs is still under "Active now"                                                                                                                                                                                            | Every topic that has something to show          |
 | `presence`   | For a person, the entity that tells whether it is at home, see [Who is at home](#who-is-at-home)                                                                                                                                                                                                                                                     | The dashboard decides                           |
+| `fields`     | Whether a whole field of life is wanted: `show` or `leave_out`, see [Fields and suggestions](#fields-and-suggestions)                                                                                                                                                                                                                                | Two fields are clear, the others are suggested  |
+| `sources`    | Where one integration or device belongs: the name of a field, or `leave_out`, see [Fields and suggestions](#fields-and-suggestions)                                                                                                                                                                                                                  | The dashboard decides                           |
 
 What wins, the strongest first:
 
@@ -110,6 +116,60 @@ What wins, the strongest first:
 3. `leave_out`, also over `show`.
 4. `show` and `used`, for what was recognised.
 5. The points.
+
+### Fields and suggestions
+
+Many sensors belong to no topic, but still say something useful. The dashboard sorts them into seven **fields** of life. It goes by class, unit and the key of the integration, never by names or present values, and one sensor alone is mostly not enough:
+
+| Field         | Recognised by                                                                                                                          | Without your choice |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| `activity`    | Steps. Distance, floors, calories and active minutes only count on the same device                                                     | Recognised at once  |
+| `health`      | Two different values such as weight, pulse, sleep or body fat on one device, or one beside steps                                       | Suggested           |
+| `technology`  | Two different values such as storage, traffic, load, response time or a fault; one of the first three is needed                        | Recognised at once  |
+| `development` | Three different values about repositories, changes, tickets, builds or releases                                                        | Suggested           |
+| `energy`      | Three devices that measure power or energy, or one meter for the grid or a solar system                                                | Suggested           |
+| `media`       | A player of an online service. Speakers and televisions belong to their rooms                                                          | Suggested           |
+| `environment` | Air quality, pollen, UV or the carbon intensity of electricity, from outside. What measures a room, or also tells the weather, is none | Suggested           |
+
+> [!NOTE]
+> The fields have no pages of their own yet. "What was found" lists them under **Without a page yet**, and your choice is kept for the time when they have one.
+
+**Suggestions** are questions the dashboard cannot answer itself. An administrator finds them under **Could be useful** on "What was found", and a line on the home view says how many there are: at the end of the main column, so on a phone "Active now" follows below it. There is one question per field, whatever the number of integrations, and there are at most three at a time; when one is decided, the next moves up. A device that fits no field, such as a pool or a tank, is suggested on its own if it measures something people read in everyday life, for example a fill level, a flow, pH, costs or rain. Its "Show" asks where it belongs. Several such devices of one integration are one question under its name, and the answer also covers those that are added later. If the integration has other things as well, such as sockets, or only carries devices of others, such as MQTT, ESPHome or Zigbee, devices that measure the same are one question ("MQTT · 300 devices"), and the answer is stored for each of them. After "Show", devices of that kind that are added later are therefore a new question. Once you leave a device out, the dashboard does not ask about others of the same integration that measure nothing further, also when they are added later; you can still add them at the end of the page. What you left out is listed in the same way under **Left out**, and **Show** there takes it back for all of them, so that the question comes again. Different integrations take turns, so that one with many kinds of devices does not push out the others.
+
+Nothing is suggested that the dashboard shows already, that has no value at the moment, or whose values are old: 24 hours for activity and health, 7 days for everything else. If the device says when it was last synchronised, that time counts. Home Assistant sets the time of every value anew when it starts, so something old can be suggested again for that long after a restart.
+
+What fits nowhere is only counted at the end of the page, and so is everything that could be a question but is none at the moment. An administrator can put both into a field there with **Add**. Once opened, the list says for the latter which field it speaks of or what it measures, and why it is no question: it has no current value, other questions come first, the dashboard shows it elsewhere already, or you left out a device like it. Where an integration only carries devices of others, such as MQTT, this stands at each device.
+
+Lines about health are shown to administrators only.
+
+The buttons store your choice, so you need not write it yourself:
+
+```yaml
+topics:
+  fields:
+    development: show # or leave_out
+    health: leave_out
+  sources:
+    github: leave_out # an integration
+    0123456789abcdef0123456789abcdef: environment # a device, by its id in Home Assistant
+    sensor.pool_ph: environment # an entity without a device
+```
+
+- **What wins:** `sources` over `fields`, and both over what the dashboard decides. In `sources`, a device wins over its integration.
+- A choice about a field also applies to integrations you add later. You are not asked again.
+- A device keeps its choice when you rename it or its entities. An entity without a device loses it when its id changes.
+- Some integrations, such as MQTT, ESPHome or ZHA, only connect devices of others. There every device is judged on its own. In activity and health this is so for all integrations, because a watch belongs to one person.
+
+### Browsers
+
+Browser Mod makes a device with a media player of every browser that shows the dashboard. Such a browser is left out of the rooms, the devices without a room and "Active now". "What was found" lists it under "Left out", and **Show** brings the whole device back, not only its player. In YAML, `show` with one of its entities, such as the player, does the same:
+
+```yaml
+topics:
+  show: [media_player.wall_browser]
+```
+
+A wall tablet with Fully Kiosk stays, because many people use it as a speaker.
 
 ### Who is at home
 
@@ -220,7 +280,7 @@ The dashboard is made of cards that also work one by one: on your [own pages](#o
 - **On your own pages:** choose **Edit dashboard** in the menu of the dashboard and open the page under **Pages**. Search for "Full House" in the list of cards and pick one, or choose the pencil beside a card that is there already. **Another card** adds a further one. These pages have no edit mode of their own, and the cards of a page made of `sections` can only be changed in the code.
 - **In any other dashboard, and after "Take control":** switch to edit mode, choose **Add card** and search for "Full House" under **By card**. **Edit card** changes one that is there already.
 
-The automatic pages offer no editor for their cards. The bar at the bottom and the cards for today, the topics, single machines and devices without a room belong to these pages and are not in the list of cards. After "Take control", those can only be changed as code.
+The automatic pages offer no editor for their cards. The bar at the bottom and the cards for today, the topics, suggestions, single machines and devices without a room belong to these pages and are not in the list of cards. After "Take control", those can only be changed as code.
 
 Every option is optional, apart from `room` on the room card, `entity`, `entities` and `heading`. Leave a field empty for the automatic result. A list of entities also accepts `{ entity: light.living_group }` instead of the plain id.
 

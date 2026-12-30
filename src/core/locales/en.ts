@@ -46,6 +46,8 @@ export const en = {
     other: "Danger: {danger}. {count} hints",
   },
   no_hints: "No hints at the moment",
+  // What could be useful, on a line of the home view that leads to "What was found".
+  count_suggestions: { one: "{count} suggestion", other: "{count} suggestions" },
   // The name of a part that wears out, such as "Filter".
   part_due: "{part} due",
   show_less: "Show less",
@@ -346,6 +348,10 @@ export const en = {
   // Parts of a device to replace, such as filters and brushes. `{first}` has the names of the first
   // ones, or the level of the most worn one, such as "3 %".
   parts_and_more: { one: "{first} and {count} more", other: "{first} and {count} more" },
+  // Names of integrations and devices, the first ones in `{first}`.
+  sources_and_more: { one: "{first} and {count} more", other: "{first} and {count} more" },
+  // Devices of an integration: the last line of a list.
+  more_devices: { one: "and {count} more", other: "and {count} more" },
   leave_out: "Leave out",
   level_left: "What is left",
   level_used: "What is used up",
@@ -375,6 +381,50 @@ export const en = {
     "A single device gets no topic of its own. It stays in its room, and the home view says when it needs you.",
   found_nothing:
     "Nothing has been found for the topics yet. Washing machines, windows, plants, calendars and the like appear here by themselves.",
+  // A heading above questions.
+  found_suggested: "Could be useful",
+  found_suggested_note: "The dashboard recognised these, but does not know if you want them.",
+  // Fields of life: headings, and buttons that say where something belongs. Development is that of software.
+  field_activity: "Activity",
+  field_health: "Health",
+  field_technology: "Technology",
+  field_development: "Development",
+  field_energy: "Energy",
+  field_media: "Media",
+  field_environment: "Environment",
+  // What a source of values is. Its page does not exist yet and comes with a later version.
+  found_recognised: "Recognised, its page follows",
+  found_accepted: "Accepted, its page follows",
+  // A field is one of the seven above, not a topic.
+  found_left_out_with_field: "Left out with its field",
+  // In place of the name of a device with values about somebody's health.
+  found_private_device: "A private device",
+  found_no_page: "Without a page yet",
+  found_browser: "A browser that shows the dashboard",
+  // What several lines of the same kind are together, with their number.
+  found_browsers: { one: "{count} browser", other: "{count} browsers" },
+  found_field_sources: { one: "{count} source", other: "{count} sources" },
+  // Such as repositories.
+  found_field_devices: { one: "{count} device or project", other: "{count} devices or projects" },
+  // `{things}` is the text above, with its number.
+  found_integrations: {
+    one: "{count} integration, {things}",
+    other: "{count} integrations, {things}",
+  },
+  // `{what}` is a list of the texts below, such as "volume and pressure". Write them as they fit here.
+  found_measures: "Measures {what}, fits no topic",
+  class_volume_storage: "fill level",
+  class_volume: "volume",
+  class_volume_flow_rate: "flow",
+  class_water: "water use",
+  class_gas: "gas use",
+  class_monetary: "costs",
+  class_ph: "pH",
+  class_precipitation: "precipitation",
+  class_pressure: "pressure",
+  found_where: "Where does it belong?",
+  leave_all_out: "Leave all out",
+  add_source: "Add",
   found_shown: "Shown",
   found_none: "Nothing so far",
   found_unsure: "Unsure",
@@ -490,7 +540,11 @@ export const en = {
   },
   without_integration: "Without an integration",
   found_rest_note:
-    "The topics have no use for these. Lights, heating and other devices of your rooms are among them and stay there. The others, such as the values of a phone, a tablet or a car, say little about your home and are only counted here. That is no fault.",
+    "The topics have no use for these. Lights, heating and other devices of your rooms are among them and stay there. Most of the others, such as the values of a phone, a tablet or a car, say little about your home and are only counted here. That is no fault.",
+  // Why something in that list is no question at the moment, after what it is and a dot.
+  waits_outdated: "No current value",
+  waits_later: "Other questions come first",
+  waits_shown: "Already shown elsewhere",
   found_link_note: "See why something is shown or left out, and correct it.",
   found_unsaved: "Save your changes first. They are lost when you open this page.",
   hide_found: 'Hide "What was found"',
@@ -574,6 +628,8 @@ export const en = {
   config_entities: "needs a list of entities such as light.kitchen",
   config_topics: "needs entries such as show, leave_out or hide",
   config_presence: "needs entries such as person.ada: binary_sensor.ada_home",
+  config_fields: "needs entries such as development: show or health: leave_out",
+  config_sources: "needs entries such as github: development or github: leave_out",
   config_hints: "needs an entry leave_out",
   config_topic: "can only contain today, household and security",
   config_bar: "needs entries such as hide or order",

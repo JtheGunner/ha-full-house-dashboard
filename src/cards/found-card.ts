@@ -4,6 +4,7 @@ import { warningStyle } from "../core/accent";
 import { pagesInBar, pagesOf } from "../core/bar";
 import type { FullHouseConfig } from "../core/config";
 import { discoveryOf, type Discovery } from "../core/discovery/discovery";
+import { FIELD_NAMES } from "../core/discovery/meanings";
 import {
   changedText,
   choicesOf,
@@ -11,11 +12,13 @@ import {
   type Choice,
   type LineState,
 } from "../core/found/choices";
+import { leaveAllOut, placesFor, sourceSubject } from "../core/found/field-choices";
 import { placedByHand } from "../core/found/by-hand";
 import { foundIn, isAlone, type FoundGroup, type FoundLine } from "../core/found/lines";
 import { personText } from "../core/found/people";
 import { placeName, type Place } from "../core/found/places";
-import { restOf } from "../core/found/rest";
+import { addableIn, restOf, type RestDevice, type RestSource } from "../core/found/rest";
+import { waitingIn, type Waiting } from "../core/found/waiting";
 import type { Home } from "../core/home-model";
 import { EveryMinute } from "../core/every-minute";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
@@ -34,6 +37,10 @@ import { PresenceCheck } from "./presence-check";
 /** From here on, lines of the same kind and reason stand together and are opened with a tap. */
 const BUNDLE_FROM = 6;
 const REST = "rest";
+/** The choice about all suggestions at once. */
+const ALL = "all";
+/** An integration can carry hundreds. */
+const MAX_DEVICES = 50;
 
 /** Everything a line needs to be drawn. */
 interface Context {
@@ -44,6 +51,24 @@ interface Context {
   /** Whether it is not known yet if a choice can be saved. */
   isWaiting: boolean;
 }
+
+/** What a button is about: a line, or something that is only counted. */
+type Target = Pick<FoundLine, "key" | "name" | "text" | "subject" | "before"> & {
+  group?: FoundGroup;
+  /** The keys of what a choice about several lines decides about. */
+  sets?: string[];
+};
+
+/** Every choice about the same field or source has the same key, on whatever line, so that the last one counts. */
+const choiceKey = ({ key, subject }: Target): string => {
+  if (subject?.alike) return `several ${key}`;
+  if (subject?.source !== undefined) return `source ${subject.source}`;
+  return subject?.field ? `field ${subject.field}` : key;
+};
+
+/** The keys of everything that a choice for it decides about. */
+const setKeys = (target: Target): string[] =>
+  target.sets ?? target.subject?.alike?.map((source) => `source ${source}`) ?? [choiceKey(target)];
 
 /** What applies to the whole page, as far as the dashboard has settings of its own. */
 function noteFor(at: { isAdmin: boolean; isByHand: boolean; canChoose: boolean }): LocaleKey {
@@ -140,9 +165,29 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         color: var(--fh-on-accent);
         background: var(--fh-accent);
       }
-      .choices button:disabled:not(.waiting) {
+      .choices :is(button:disabled:not(.waiting), [aria-disabled="true"]) {
         opacity: 0.4;
         cursor: default;
+      }
+      .choices .arrow {
+        --mdc-icon-size: 18px;
+        color: inherit;
+      }
+      .choices button > span {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      /* What a button asks, below everything else of its line. */
+      .answers {
+        flex: 1 0 100%;
+        align-items: center;
+      }
+      .answers .texts {
+        flex: 1 1 150px;
+      }
+      .all {
+        padding: 0 16px;
       }
       .bundle,
       h2 button {
@@ -179,16 +224,32 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         color: var(--fh-text-soft);
         transition: transform 0.2s;
       }
-      [aria-expanded="true"] > .arrow {
+      [aria-expanded="true"] .arrow {
         transform: rotate(180deg);
       }
       .source {
         display: flex;
-        justify-content: space-between;
-        gap: 14px;
-        padding: 12px 16px;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 14px;
+        min-height: 44px;
+        padding: 6px 16px;
         font-size: 14px;
         overflow-wrap: anywhere;
+      }
+      .source > :first-child {
+        flex: 1 1 0;
+        min-width: 0;
+      }
+      .source .choices {
+        margin-inline-start: 0;
+      }
+      .source .label {
+        display: block;
+        white-space: normal;
+      }
+      .device {
+        padding-inline-start: 36px;
       }
       /* Over the end of the page, so that no line moves when it appears. */
       .problem {
@@ -229,7 +290,10 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   /** What was found with the choices that the dashboard does not have yet. */
   private corrected: { config: FullHouseConfig; home: Home; discovery: Discovery } | undefined;
   /** What a screen reader says after a choice. */
-  private said: { key: string; name: string } | undefined;
+  private said: Target | undefined;
+  private isLoadingNames = false;
+  /** Once is enough without being asked, also if it fails. */
+  private hasAskedForNames = false;
 
   constructor() {
     super();
@@ -299,7 +363,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     const canChoose = !isFixed && isAdmin && !this.preview;
     const isWaiting = answer === "pending";
     const context: Context = { hass, config, discovery, canChoose, isWaiting };
-    const view = session.frozen ?? this.viewOf(context);
+    const view = this.withNames(hass, session.frozen) ?? this.viewOf(context);
     const isByHand = saved?.byHand !== undefined;
     const note = isFixed ? "found_note_fixed" : noteFor({ isAdmin, isByHand, canChoose });
     return html`<div
@@ -310,9 +374,9 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         <p>${t(hass, view.lines.length > 0 ? note : "found_nothing")}</p>
         ${view.isAlone && !isByHand ? html`<p>${t(hass, "found_alone")}</p>` : nothing}
         ${view.lines.length > 0 ? this.groups(context, view, saved?.byHand) : nothing}
-        ${this.rest(context)} ${this.problem(hass, session)}
+        ${this.rest(context, view)} ${this.problem(hass, session)}
       </div>
-      <span class="said" role="status">${this.saidText(context, view)}</span>`;
+      <span class="said" role="status">${this.saidText(context)}</span>`;
   }
 
   /** Whether the bar floats above the end of this page. */
@@ -324,16 +388,38 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     return pagesInBar(hass, dashboard, pages, (path) => this.hasPage(path)).length > 0;
   }
 
+  /** The names of integrations can arrive after the first choice; everything else stays. */
+  private withNames(hass: HomeAssistant, view: FoundView | undefined): FoundView | undefined {
+    const session = this.session!;
+    if (!view || view.isNamed || !session.localize) return view;
+    const lines = this.linesOf(hass, view.config, view.discovery);
+    const names = new Map(lines.map(({ key, name }) => [key, name]));
+    const named = view.lines.map((line) => ({ ...line, name: names.get(line.key) ?? line.name }));
+    session.frozen = { ...view, lines: named, isNamed: true };
+    return session.frozen;
+  }
+
+  private linesOf(hass: HomeAssistant, config: FullHouseConfig, discovery: Discovery): FoundLine[] {
+    const { localize = hass.localize, offered } = this.session!;
+    return foundIn({ ...hass, localize }, config, discovery, this.presence.checks, offered);
+  }
+
   private viewOf({ hass, config, discovery }: Context): FoundView {
-    const lines = foundIn(hass, config, discovery, this.presence.checks);
-    return { lines, isAlone: isAlone(discovery, lines) };
+    const lines = this.linesOf(hass, config, discovery);
+    if (!this.hasAskedForNames && lines.some(({ hasIntegration }) => hasIntegration)) {
+      this.hasAskedForNames = true;
+      void this.loadNames();
+    }
+    const isNamed = this.session!.localize !== undefined;
+    return { lines, isAlone: isAlone(discovery, lines), config, discovery, isNamed };
   }
 
   private groups(context: Context, view: FoundView, byHand?: TopicCards): TemplateResult {
     const { hass } = context;
     const of = (group: FoundGroup): FoundLine[] =>
       view.lines.filter((line) => line.group === group);
-    const [shown, unsure, sockets, leftOut] = [
+    const [suggested, shown, unsure, sockets, leftOut] = [
+      of("suggested"),
       of("shown"),
       of("unsure"),
       of("sockets"),
@@ -344,20 +430,23 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
       title: LocaleKey,
       note: LocaleKey,
       lines: FoundLine[],
+      end: TemplateResult | typeof nothing = nothing,
     ): TemplateResult | typeof nothing =>
       lines.length === 0
         ? nothing
         : html`<div class="group">
             ${listHeading(t(hass, title))}
             <p>${t(hass, note)}</p>
-            ${list(lines)}
+            ${list(lines)} ${end}
           </div>`;
-    const places = [...new Set(shown.map(({ place }) => place))];
+    const browsers = shown.filter(({ isBrowser }) => isBrowser);
+    const placed = shown.filter(({ isBrowser }) => !isBrowser);
+    const places = [...new Set(placed.map(({ place }) => place))];
     // Lines without a place come first, right below "Shown".
     const placeHead = (place: Place | undefined): TemplateResult | typeof nothing => {
       if (place) return listHeading(t(hass, placeName(place)), true);
       if (!byHand) return nothing;
-      const isToldByHeader = shown.every(
+      const isToldByHeader = placed.every(
         ({ place, topic }) =>
           place || topic === "today" || (topic && byHand.headerTopics.has(topic)),
       );
@@ -366,16 +455,15 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
       return html`<p>${t(hass, isToldByHeader ? told : "found_no_tile")}</p>`;
     };
     const isOpen = this.session!.opened.has("left_out");
-    return html`<div class="group">
+    return html`${group("found_suggested", "found_suggested_note", suggested, this.leaveAll(context, view, suggested))}
+      <div class="group">
         ${listHeading(t(hass, "found_shown"))}
-        ${
-          places.length === 0
-            ? html`<div class="surface empty">${t(hass, "found_none")}</div>`
-            : places.map(
-                (place) =>
-                  html`${placeHead(place)} ${list(shown.filter((line) => line.place === place))}`,
-              )
-        }
+        ${shown.length === 0 ? html`<div class="surface empty">${t(hass, "found_none")}</div>` : nothing}
+        ${browsers.length > 0 ? list(browsers) : nothing}
+        ${places.map(
+          (place) =>
+            html`${placeHead(place)} ${list(placed.filter((line) => line.place === place))}`,
+        )}
       </div>
       ${group("found_unsure", "found_unsure_note", unsure)}
       ${group("found_sockets", "found_sockets_note", sockets)}
@@ -397,7 +485,11 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   /** Many lines of one kind are one line that opens; what is closed is not drawn. */
   private list(context: Context, view: FoundView, lines: FoundLine[]): TemplateResult {
     const kinds = new Map<string, FoundLine[]>();
-    for (const line of lines) kinds.set(line.kind, [...(kinds.get(line.kind) ?? []), line]);
+    for (const line of lines) {
+      const same = kinds.get(line.kind);
+      if (same) same.push(line);
+      else kinds.set(line.kind, [line]);
+    }
     const entries = [...kinds.values()].flatMap((same) =>
       same.length < BUNDLE_FROM ? same.map((line) => [line]) : [same],
     );
@@ -445,14 +537,14 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     </button>`;
   }
 
-  private stateOf({ hass, config, discovery }: Context, line: FoundLine): LineState | undefined {
+  private stateOf({ hass, config, discovery }: Context, line: Target): LineState | undefined {
     return line.subject && stateOf(hass, config, discovery, line.subject);
   }
 
   /** What applies to a line now, where that is no longer what its text says. */
-  private changeOf(context: Context, line: FoundLine): string | undefined {
+  private changeOf(context: Context, line: Target): string | undefined {
     const { hass, discovery } = context;
-    if (this.session!.hasProblem(line.key)) return t(hass, "found_not_saved");
+    if (this.hasProblem(context, line)) return t(hass, "found_not_saved");
     const state = this.stateOf(context, line);
     const { subject, before } = line;
     if (!subject || !state || !before) return undefined;
@@ -466,11 +558,50 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     return changedText(hass, discovery, subject, state, before);
   }
 
+  /** Whether the last choice about it was not saved, also one about all suggestions. */
+  private hasProblem(context: Context, line: Target): boolean {
+    const session = this.session!;
+    if (session.hasProblem(choiceKey(line), setKeys(line))) return true;
+    // What it was about is undecided again.
+    return (
+      line.group === "suggested" &&
+      session.hasFailed(ALL) &&
+      this.stateOf(context, line)?.is === "suggested"
+    );
+  }
+
+  /** Below the suggestions while there were several, so that nothing moves when one is decided. */
+  private leaveAll(
+    context: Context,
+    view: FoundView,
+    lines: FoundLine[],
+  ): TemplateResult | typeof nothing {
+    if (!context.canChoose || lines.length < 2) return nothing;
+    const isOpen = (line: Target): boolean => this.stateOf(context, line)?.is === "suggested";
+    const undecided = lines.filter(isOpen).map((line) => {
+      const { subject } = line;
+      if (!subject?.alike) return line;
+      const alike = subject.alike.filter((source) =>
+        isOpen({ ...line, subject: { ...subject, source, alike: [source] } }),
+      );
+      return { ...line, subject: { ...subject, alike } };
+    });
+    const text = t(context.hass, "found_now_left_out");
+    const target: Target = { key: ALL, name: "", text, sets: undecided.flatMap(setKeys) };
+    const choice: Choice = {
+      label: "leave_all_out",
+      isDisabled: undecided.length < 2,
+      change: leaveAllOut(undecided.map(({ subject }) => subject!)),
+    };
+    return html`<div class="choices all">${this.button(context, view, target, choice, ALL)}</div>`;
+  }
+
   private item(context: Context, view: FoundView, line: FoundLine): TemplateResult {
     const { canChoose } = context;
-    const { key, name, text, longest, icon, subject, group } = line;
+    const { name, text, longest, icon, subject, group } = line;
     const change = this.changeOf(context, line);
     const state = this.stateOf(context, line);
+    const choices = canChoose && subject && state ? choicesOf(subject, state) : [];
     const words = html`<span class="name">${name}</span>
       <span class="texts">
         <span class="label" aria-hidden=${change === undefined ? nothing : "true"}>${text}</span>
@@ -478,7 +609,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         ${longest === undefined ? nothing : html`<span class="label space" aria-hidden="true">${longest}</span>`}
       </span>`;
     return html`<li
-      class="item ${this.session!.hasProblem(key) ? "warning" : ""} ${longest === undefined ? "" : "person"}"
+      class="item ${this.hasProblem(context, line) ? "warning" : ""} ${longest === undefined ? "" : "person"}"
     >
       <span class="icon"><ha-icon .icon=${icon}></ha-icon></span>
       ${
@@ -489,65 +620,198 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
           : html`<span class="words">${words}</span>`
       }
       ${
-        canChoose && subject && state
+        choices.length > 0
           ? html`<span class="choices">
-              ${choicesOf(subject, state).map((choice, index) =>
-                this.button(context, view, line, choice, index),
+              ${choices.map((choice, index) =>
+                this.button(context, view, line, choice, `${line.key} ${index}`),
               )}
             </span>`
           : nothing
       }
+      ${choices.map((choice, index) =>
+        this.answers(context, view, line, choice, `${line.key} ${index}`),
+      )}
     </li>`;
   }
 
   private button(
     { hass, isWaiting }: Context,
     view: FoundView,
-    line: FoundLine,
-    { label, text = t(hass, label), other, isPressed, isDisabled = false, setting, change }: Choice,
-    index: number,
+    target: Target,
+    choice: Choice,
+    id: string,
   ): TemplateResult {
-    const id = `${line.key} ${index}`;
+    const { label, text = t(hass, label), other, isPressed, isDisabled = false } = choice;
+    const { name } = target;
+    // Truly disabled, the button that was just pressed would lose the focus.
+    const isKept = isDisabled && this.session!.pressed === id;
     return html`<button
       class=${isWaiting && !isDisabled ? "asks waiting" : "asks"}
       data-id=${id}
       data-other=${other ? t(hass, other) : ""}
-      aria-label="${text}: ${line.name}"
+      aria-label=${name ? `${text}: ${name}` : text}
+      aria-expanded=${choice.asks ? this.session!.opened.has(id) : nothing}
       aria-pressed=${isPressed ?? nothing}
-      ?disabled=${isDisabled || isWaiting}
+      aria-disabled=${isKept ? "true" : nothing}
+      ?disabled=${(isDisabled && !isKept) || isWaiting}
       @click=${() => {
+        if (isDisabled) return;
+        if (choice.asks) return this.toggle(id);
         // The answer that applies already.
         if (isPressed) return;
         const session = this.session!;
         session.frozen ??= view;
         session.pressed = id;
-        this.said = { key: line.key, name: line.name };
-        void session.choose(this.hass!, line.key, change, setting);
+        this.said = target;
+        void session.choose(this.hass!, choiceKey(target), choice.change, {
+          setting: choice.setting,
+          sets: setKeys(target),
+        });
       }}
     >
-      <span>${text}</span>
+      <span
+        >${text}${choice.asks ? html`<ha-icon class="arrow" icon="mdi:chevron-down"></ha-icon>` : nothing}</span
+      >
     </button>`;
   }
 
-  private saidText(context: Context, { lines }: FoundView): string {
-    const line = lines.find(({ key }) => key === this.said?.key);
-    return line ? `${line.name}: ${this.changeOf(context, line) ?? line.text}` : "";
+  /** What an open button asks, across the whole line. */
+  private answers(
+    context: Context,
+    view: FoundView,
+    target: Target,
+    { asks }: Choice,
+    id: string,
+    now?: string,
+  ): TemplateResult | typeof nothing {
+    if (!asks || !this.session!.opened.has(id)) return nothing;
+    const where = t(context.hass, "found_where");
+    return html`<span class="choices answers" role="group" aria-label="${where} ${target.name}">
+      <span class="texts">
+        <span class="label" aria-hidden=${now === undefined ? nothing : "true"}>${where}</span>
+        ${now === undefined ? nothing : html`<span class="label">${now}</span>`}
+      </span>
+      ${asks.map((choice, index) => this.button(context, view, target, choice, `${id} ${index}`))}
+    </span>`;
   }
 
-  private rest({ hass, discovery }: Context): TemplateResult | typeof nothing {
-    const rest = restOf(hass, discovery, this.session!.localize);
+  private saidText(context: Context): string {
+    const { said } = this;
+    if (!said) return "";
+    const text = this.changeOf(context, said) ?? said.text;
+    return said.name ? `${said.name}: ${text}` : text;
+  }
+
+  private rest(context: Context, view: FoundView): TemplateResult | typeof nothing {
+    const { hass } = context;
+    const isOpen = this.session!.opened.has(REST);
+    const waiting = isOpen ? this.waitingNow(context, view) : undefined;
+    const rest = restOf(hass, view.discovery, this.session!.localize, waiting);
     if (!rest) return nothing;
+    const addable = isOpen ? addableIn(hass, context.config) : undefined;
     return html`<ul class="surface" role="list">
       <li>${this.opener(REST, "mdi:counter", rest.title, t(hass, "found_rest_note"))}</li>
       ${
-        this.session!.opened.has(REST)
-          ? rest.sources.map(
-              ({ name, count }) =>
-                html`<li class="source"><span>${name}</span> <span>${count}</span></li>`,
-            )
+        addable
+          ? rest.sources.map((source) => this.restSource(context, view, source, addable))
           : nothing
       }
     </ul>`;
+  }
+
+  private waitingNow({ hass, isWaiting }: Context, view: FoundView): Waiting {
+    const session = this.session!;
+    if (session.waiting) return session.waiting;
+    const waiting = waitingIn(hass, view.discovery, view.lines, session.offered);
+    // The saved settings can still change what was found.
+    if (!isWaiting) session.waiting = waiting;
+    return waiting;
+  }
+
+  private restSource(
+    context: Context,
+    view: FoundView,
+    source: RestSource,
+    addable: ReadonlySet<string>,
+  ): TemplateResult {
+    const { hass, canChoose } = context;
+    const { id, name, count, devices, isFixed, waits } = source;
+    if (!canChoose || isFixed) return this.restLine(name, count, nothing, waits);
+    if (!devices)
+      return this.restItem(context, view, source, `rest ${id}`, { isDisabled: !addable.has(id) });
+    const key = `devices ${id}`;
+    const more = devices.length - MAX_DEVICES;
+    // Opens like a question; its answers are lines of their own.
+    const open: Choice = { label: "add_source", asks: [], change: (config) => config };
+    return html`${this.restLine(name, count, this.button(context, view, { key, name, text: "" }, open, key))}
+    ${
+      this.session!.opened.has(key)
+        ? html`${devices
+            .slice(0, MAX_DEVICES)
+            .map((device) =>
+              this.restItem(context, view, device, `rest ${id} ${device.id}`, { isDevice: true }),
+            )}
+          ${
+            more > 0
+              ? html`<li class="source device">
+                  <span>${t(hass, "more_devices", { count: more })}</span>
+                </li>`
+              : nothing
+          }`
+        : nothing
+    }`;
+  }
+
+  private restLine(
+    name: string,
+    count: number,
+    button: TemplateResult | typeof nothing = nothing,
+    waits?: string,
+  ): TemplateResult {
+    return html`<li class="source">
+      <span>${name} ${waits ? html`<span class="label">${waits}</span>` : nothing}</span>
+      <span>${count}</span>
+      ${button === nothing ? nothing : html`<span class="choices">${button}</span>`}
+    </li>`;
+  }
+
+  /** Something that is only counted, with the question where it belongs. */
+  private restItem(
+    context: Context,
+    view: FoundView,
+    { id, name, count, waits }: RestDevice,
+    key: string,
+    { isDevice = false, isDisabled = false } = {},
+  ): TemplateResult {
+    const { hass, config } = context;
+    const subject = sourceSubject(id);
+    const before = stateOf(hass, config, view.discovery, subject);
+    const target: Target = { key, name, text: "", subject, before };
+    const state = this.stateOf(context, target)!;
+    const isOpen = this.session!.opened.has(key);
+    const choice: Choice = {
+      label: "add_source",
+      // What is open can always be closed.
+      isDisabled: isDisabled && !isOpen,
+      asks: placesFor([id], FIELD_NAMES, state).map((place) => ({ ...place, isDisabled })),
+      change: (config) => config,
+    };
+    const now = this.changeOf(context, target);
+    const isChanged = now !== undefined && !isOpen;
+    return html`<li
+      class="source ${isDevice ? "device" : ""} ${this.hasProblem(context, target) ? "warning" : ""}"
+    >
+      <span
+        >${name}
+        <span class="texts">
+          ${waits ? html`<span class="label" aria-hidden=${isChanged ? "true" : nothing}>${waits}</span>` : nothing}
+          ${isChanged ? html`<span class="label">${now}</span>` : nothing}
+        </span></span
+      >
+      <span>${count}</span>
+      <span class="choices">${this.button(context, view, target, choice, key)}</span>
+      ${this.answers(context, view, target, choice, key, now)}
+    </li>`;
   }
 
   /** What could not be saved, or what to copy where the dashboard is a file. */
@@ -573,12 +837,15 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   /** Home Assistant loads the names of integrations only for pages of its own. */
   private async loadNames(): Promise<void> {
     const session = this.session!;
-    if (session.localize) return;
+    if (session.localize || this.isLoadingNames) return;
+    this.isLoadingNames = true;
     try {
       const localize = await this.hass?.loadBackendTranslation?.("title");
       if (localize) session.setLocalize(localize);
     } catch {
       // Without them, the integrations are listed by their domain.
+    } finally {
+      this.isLoadingNames = false;
     }
   }
 }

@@ -38,6 +38,7 @@ describe("takeInventory", () => {
         id: "oven",
         areaId: "kitchen",
         isService: false,
+        isDevice: true,
         facts: [
           {
             id: "sensor.oven",
@@ -72,7 +73,7 @@ describe("takeInventory", () => {
   it("gives an entity without a registry entry a thing of its own", () => {
     const { things } = takeInventory(fixtureHass({}, [fern]));
     expect(things).toHaveLength(1);
-    expect(things[0]).toMatchObject({ id: "plant.fern", isService: false });
+    expect(things[0]).toMatchObject({ id: "plant.fern", isService: false, isDevice: false });
     expect(things[0]!.facts).toMatchObject([{ id: "plant.fern", platform: "", key: "" }]);
   });
 

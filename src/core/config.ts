@@ -1,3 +1,4 @@
+import { FIELD_NAMES, type FieldName } from "./discovery/meanings";
 import { t, type LocaleKey } from "./i18n";
 import { HOME_PATH, roomPath, TOPIC_PATHS } from "./navigate";
 import { STYLE_NAMES, styleOf, type StyleName } from "./tokens";
@@ -62,6 +63,11 @@ export interface ViewConfig {
 const TOPIC_NAMES = ["today", "household", "security"] as const;
 export type TopicName = (typeof TOPIC_NAMES)[number];
 
+const FIELD_CHOICES = ["show", "leave_out"] as const;
+export type FieldChoice = (typeof FIELD_CHOICES)[number];
+const SOURCE_CHOICES = [...FIELD_NAMES, "leave_out"] as const;
+export type SourceChoice = FieldName | "leave_out";
+
 /** Corrections of what the dashboard decides by itself; they win over its points. */
 export interface TopicsConfig {
   /** Shown although it was unsure or had too few points. */
@@ -74,6 +80,9 @@ export interface TopicsConfig {
   switchable?: EntityItem[];
   /** Which entity tells whether a person is at home, by the id of the person. */
   presence?: Record<string, string>;
+  fields?: Partial<Record<FieldName, FieldChoice>>;
+  /** By integration, by the id of a device, or by an entity without one. */
+  sources?: Record<string, SourceChoice>;
   hide?: TopicName[];
 }
 
@@ -211,6 +220,20 @@ const isPresenceChoice = ([person, source]: [string, unknown]): boolean =>
   typeof source === "string" &&
   isEntityItem(source);
 
+const isOneOf = (allowed: readonly string[], value: unknown): boolean =>
+  typeof value === "string" && allowed.includes(value);
+
+/** The parts of `topics` with a choice for each name. */
+const TOPIC_CHOICES: [string, (entry: [string, unknown]) => boolean, LocaleKey][] = [
+  ["presence", isPresenceChoice, "config_presence"],
+  [
+    "fields",
+    ([name, choice]) => isOneOf(FIELD_NAMES, name) && isOneOf(FIELD_CHOICES, choice),
+    "config_fields",
+  ],
+  ["sources", ([, choice]) => isOneOf(SOURCE_CHOICES, choice), "config_sources"],
+];
+
 function checkTopics(topics: unknown, fail: Fail): void {
   if (topics === undefined) return;
   if (!isRecord(topics)) return fail("topics", "config_topics");
@@ -222,10 +245,12 @@ function checkTopics(topics: unknown, fail: Fail): void {
       if (!list.every((name) => TOPIC_NAMES.includes(name))) fail("topics.hide", "config_topic");
     } else if (!list.every(isEntityItem)) fail(`topics.${key}`, "config_entities");
   }
-  const { presence } = topics;
-  if (presence === undefined) return;
-  if (!isRecord(presence) || !Object.entries(presence).every(isPresenceChoice))
-    fail("topics.presence", "config_presence");
+  for (const [key, isChoice, message] of TOPIC_CHOICES) {
+    const choices = topics[key];
+    if (choices === undefined) continue;
+    if (!isRecord(choices) || !Object.entries(choices).every(isChoice))
+      fail(`topics.${key}`, message);
+  }
 }
 
 function checkHints(hints: unknown, fail: Fail): void {

@@ -161,6 +161,29 @@ describe("the topics", () => {
       );
   });
 
+  it("takes a choice for a field and for a source", () => {
+    const fields = { development: "show", health: "leave_out" };
+    const sources = {
+      github: "development",
+      "0123456789abcdef": "leave_out",
+      "sensor.ph": "energy",
+    };
+    expect(check({ topics: { fields, sources } })).not.toThrow();
+    expect(check({ topics: { fields: {}, sources: {} } })).not.toThrow();
+  });
+
+  it.each([
+    [{ fields: { developement: "show" } }, "topics.fields"],
+    [{ fields: { constructor: "show" } }, "topics.fields"],
+    [{ fields: { health: "hide" } }, "topics.fields"],
+    [{ fields: [] }, "topics.fields"],
+    [{ sources: { github: "show" } }, "topics.sources"],
+    [{ sources: { github: ["energy"] } }, "topics.sources"],
+    [{ sources: "github" }, "topics.sources"],
+  ])("rejects %j", (topics, path) => {
+    expect(check({ topics })).toThrow(`${path} needs entries such as`);
+  });
+
   it("hides only topics that exist", () => {
     expect(check({ topics: { hide: "today" } })).toThrow("topics.hide must be a list");
     expect(check({ topics: { hide: ["today", "energy"] } })).toThrow(/topics\.hide.*household/);

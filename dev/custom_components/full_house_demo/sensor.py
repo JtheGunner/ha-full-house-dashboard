@@ -4,7 +4,7 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, Sen
 
 from .entity import DemoEntity, of
 
-UNITS = {"temperature": "°C", "humidity": "%", "battery": "%", "moisture": "%", "pm25": "µg/m³", "pm10": "µg/m³", "power": "W", "duration": "min"}
+UNITS = {"temperature": "°C", "humidity": "%", "battery": "%", "moisture": "%", "pm25": "µg/m³", "pm10": "µg/m³", "power": "W", "duration": "min", "ph": None, "volume_flow_rate": "m³/h"}
 
 
 async def async_setup_entry(hass, _entry, add):

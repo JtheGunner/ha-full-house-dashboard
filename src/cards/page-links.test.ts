@@ -1,5 +1,6 @@
 import type { LitElement } from "lit";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { adminOf } from "../../test/found";
 import { light, single } from "../../test/homes/parts";
 import { findAll, mount, textOf } from "../../test/mount";
 import { topicHass } from "../../test/topics";
@@ -13,6 +14,13 @@ const entities = [
   { id: "plant.a", state: "ok" },
   { id: "plant.b", state: "ok" },
   single("calendar", "family", undefined, { platform: "local_calendar", state: "off" }),
+  // Something for a suggestion, which only an administrator is told about.
+  ...["body_fat", "sleep"].map((key) => ({
+    id: `sensor.scale_${key}`,
+    device: "scale",
+    key,
+    platform: "mystery_scale",
+  })),
 ];
 
 afterEach(() => {
@@ -20,11 +28,15 @@ afterEach(() => {
   forgetDashboards();
 });
 
+/** It counts by the saved settings, so it has to wait for them. */
+const WAITS = "fh-suggestions-card";
+
 /** Every card that opens a page of the generated dashboard, with that page and a text on it. */
 describe.each([
   ["fh-topic-card", { topic: "household" }, "topic-household", "Household"],
   ["fh-today-card", {}, "topic-today", "Nothing planned"],
   ["fh-found-link-card", {}, "topic-found", ""],
+  [WAITS, {}, "topic-found", ""],
   [
     "fh-unassigned-card",
     { entities: ["light.lost"], is_most: false },
@@ -41,7 +53,7 @@ describe.each([
       return saved;
     }) as HomeAssistant["callWS"];
     const element = await mount<LitElement>(tag, {
-      hass: { ...topicHass(entities), callWS },
+      hass: { ...adminOf(topicHass(entities)), callWS },
       config: { type: "", dashboard, ...options },
     });
     const before = findAll(element, "button").length;
@@ -52,7 +64,7 @@ describe.each([
 
   it("is gone: the card shows its content but is no button", async () => {
     const { element, before } = await show({ views: [{ path: "home" }] });
-    expect(before).toBe(1);
+    expect(before).toBe(tag === WAITS ? 0 : 1);
     expect(findAll(element, "button")).toHaveLength(0);
     expect(textOf(element.shadowRoot as unknown as Element)).toContain(text);
   });
@@ -62,7 +74,7 @@ describe.each([
     markGenerated(dashboard);
     const callWS = vi.fn();
     const element = await mount<LitElement>(tag, {
-      hass: { ...topicHass(entities), callWS },
+      hass: { ...adminOf(topicHass(entities)), callWS },
       config: { type: "", dashboard, ...options },
     });
     expect(findAll(element, "button")).toHaveLength(1);
