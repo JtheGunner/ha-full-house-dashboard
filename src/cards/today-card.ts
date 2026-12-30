@@ -64,7 +64,7 @@ export class TodayCard extends FullHouseCard<FullHouseCardConfig> {
       li {
         --line: 1.35;
         display: grid;
-        grid-template: "when name" "when label" / 92px minmax(0, 1fr);
+        grid-template: "when name" "when label" / 96px minmax(0, 1fr);
         column-gap: 12px;
         padding: 10px 0;
         border-top: 1px solid var(--fh-line);
@@ -88,6 +88,15 @@ export class TodayCard extends FullHouseCard<FullHouseCardConfig> {
         font-size: 14px;
         font-weight: 600;
         color: var(--fh-text-soft);
+      }
+      /* Beside both lines there is space for two, such as for "Toute la journée". */
+      @container (max-width: 479.98px) {
+        li > .when {
+          --line: 1.4;
+          padding-top: 0.7px; /* so that the first one stays on the line of the name */
+          white-space: normal;
+          max-height: calc(var(--line) * 2em);
+        }
       }
       .name {
         grid-area: name;
@@ -168,11 +177,7 @@ export class TodayCard extends FullHouseCard<FullHouseCardConfig> {
     return html`<div class="head">
         <h2>${title}</h2>
         ${
-          count > 0
-            ? html`<span class="count">
-                ${count} ${t(hass, count === 1 ? "open_task" : "open_tasks")}
-              </span>`
-            : nothing
+          count > 0 ? html`<span class="count">${t(hass, "open_tasks", { count })}</span>` : nothing
         }
       </div>
       <div class="surface">

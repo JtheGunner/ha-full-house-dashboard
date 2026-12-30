@@ -361,10 +361,9 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         ({ place, topic }) =>
           place || topic === "today" || (topic && byHand.headerTopics.has(topic)),
       );
-      return html`<p>
-        ${t(hass, "found_no_tile")}
-        ${isToldByHeader ? t(hass, byHand.hasHints ? "found_header_and_hints_speak" : "found_header_speaks") : nothing}
-      </p>`;
+      const { hasHints } = byHand;
+      const told = hasHints ? "found_no_tile_but_header_and_hints" : "found_no_tile_but_header";
+      return html`<p>${t(hass, isToldByHeader ? told : "found_no_tile")}</p>`;
     };
     const isOpen = this.session!.opened.has("left_out");
     return html`<div class="group">
@@ -416,10 +415,9 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     const { hass } = context;
     const { group, kind, things, shared, icon } = lines[0]!;
     const isOpen = this.session!.opened.has(kind);
-    const same = group === "left_out" ? ` ${t(hass, "found_same_kind")}` : "";
-    return html`<li>
-        ${this.opener(kind, icon, `${lines.length} ${t(hass, things)}${same}`, shared)}
-      </li>
+    const count = t(hass, things, { count: lines.length });
+    const name = group === "left_out" ? t(hass, "found_same_kind", { things: count }) : count;
+    return html`<li>${this.opener(kind, icon, name, shared)}</li>
       ${
         isOpen
           ? repeat(

@@ -55,7 +55,7 @@ export function personText(
     what,
     now.source
       ? join([
-          `${t(hass, "found_source")}: ${sourceName(hass, person, now.source.id)}`,
+          t(hass, "found_source", { name: sourceName(hass, person, now.source.id) }),
           ...reasonsFor(hass, person, now.source, isAgreed(person, now)),
         ])
       : join([
@@ -88,7 +88,7 @@ function longestText(
     texts.reduce((found, text) => (text.length > found.length ? text : found), "");
   const isUsed = (id: string): boolean => combined.has(id) || (checks(id)?.automations ?? 0) > 0;
   const heads = options.flatMap(({ id }) => {
-    const source = `${t(hass, "found_source")}: ${sourceName(hass, person, id)}`;
+    const source = t(hass, "found_source", { name: sourceName(hass, person, id) });
     const read = { id, isUsed: isUsed(id), changes: checks(id)?.changes };
     const automatic = { ...person, chosen: undefined };
     return [
@@ -135,11 +135,7 @@ function reasonsFor(
     isUsed && t(hass, "found_used"),
   ].filter((reason) => typeof reason === "string");
   if (reasons.length > 0) return reasons;
-  return [
-    isAgreed
-      ? t(hass, "found_agreed")
-      : t(hass, "found_steady").replace("{count}", String(changes)),
-  ];
+  return [isAgreed ? t(hass, "found_agreed") : t(hass, "found_steady", { count: changes })];
 }
 
 /** Why a source is not believed, or what it says where others say something else. */
@@ -148,7 +144,7 @@ function whatIsSaid(
   { isDisputed }: Pick<Whereabouts, "isDisputed">,
   { problem, isHome, changes }: Omit<Source, "id" | "isUsed">,
 ): string | undefined {
-  if (problem) return t(hass, PROBLEMS[problem]).replace("{count}", String(changes));
+  if (problem) return t(hass, PROBLEMS[problem], changes === undefined ? {} : { count: changes });
   return isDisputed ? t(hass, isHome ? "at_home" : "away") : undefined;
 }
 

@@ -137,7 +137,10 @@ export class FullHouseDial extends LitElement {
       letter-spacing: -0.04em;
       font-variant-numeric: tabular-nums;
     }
+    /* Narrower than the ring; what is longer takes a second line. */
     .note {
+      max-width: 60cqw;
+      margin: auto;
       font-size: 14px;
       color: var(--fh-text-soft);
     }

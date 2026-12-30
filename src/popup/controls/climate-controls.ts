@@ -67,7 +67,9 @@ export class ClimateControls extends DeviceControls {
     const { attributes } = state;
     const current = attributes.current_temperature;
     const now =
-      typeof current === "number" ? `${t(hass, "now")} ${formatDegrees(hass, current)}` : "";
+      typeof current === "number"
+        ? t(hass, "now_degrees", { value: formatDegrees(hass, current) })
+        : "";
     const isRange =
       supports(state, CLIMATE.RANGE) &&
       (typeof attributes.target_temp_low === "number" || !supports(state, CLIMATE.TARGET));

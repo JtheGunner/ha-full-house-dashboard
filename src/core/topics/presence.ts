@@ -182,10 +182,12 @@ export function whoIsHome(hass: HomeAssistant, all: Whereabouts[]): string | und
   if (unsure === all.length || count("checking") > 0) return undefined;
   if (all.length === 1) {
     const { id } = all[0]!.person;
-    return `${friendlyName(hass.states[id], id)} ${t(hass, home ? "at_home" : "away")}`;
+    const name = friendlyName(hass.states[id], id);
+    return t(hass, home ? "name_at_home" : "name_away", { name });
   }
-  if (unsure > 0) return `${home} ${t(hass, "at_home")} · ${unsure} ${t(hass, "unsure")}`;
-  return home > 0 ? `${home} ${t(hass, "at_home")}` : t(hass, "nobody_home");
+  const atHome = t(hass, "count_at_home", { count: home });
+  if (unsure > 0) return `${atHome} · ${t(hass, "count_unsure", { count: unsure })}`;
+  return home > 0 ? atHome : t(hass, "nobody_home");
 }
 
 /** Where one person is, with the zone where the person entity itself is believed. */

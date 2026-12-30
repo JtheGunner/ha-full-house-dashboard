@@ -41,7 +41,7 @@ export class ApplianceCard extends FullHouseCard<ApplianceCardConfig> {
       }
       .text {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) fit-content(60%);
+        grid-template-columns: minmax(0, 1fr) fit-content(70%);
         align-items: baseline;
         gap: 2px 12px;
       }

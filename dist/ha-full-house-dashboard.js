@@ -157,8 +157,8 @@ var tn = Object.defineProperty, e = (e, t, n) => () => {
 	return t & 1 || tn(n, Symbol.toStringTag, { value: "Module" }), t & 2 ? n : Object.preventExtensions(n);
 }, 
 // node_modules/@lit/reactive-element/css-tag.js
-x8, i, a, o, s, c, l, u, d, f = e((() => {
-	x8 = globalThis, i = x8.ShadowRoot && (x8.ShadyCSS === void 0 || x8.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, a = Symbol(), o = /* @__PURE__ */ new WeakMap(), s = class {
+o5, i, a, o, s, c, l, u, d, f = e((() => {
+	o5 = globalThis, i = o5.ShadowRoot && (o5.ShadyCSS === void 0 || o5.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, a = Symbol(), o = /* @__PURE__ */ new WeakMap(), s = class {
 		constructor(e, t, n) {
 			if (this._$cssResult$ = !0, n !== a) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
 			this.cssText = e, this.t = t;
@@ -184,7 +184,7 @@ x8, i, a, o, s, c, l, u, d, f = e((() => {
 	}, u = (e, t) => {
 		if (i) e.adoptedStyleSheets = t.map((e) => e instanceof CSSStyleSheet ? e : e.styleSheet);
 		else for (let n of t) {
-			let t = document.createElement("style"), r = x8.litNonce;
+			let t = document.createElement("style"), r = o5.litNonce;
 			r !== void 0 && t.setAttribute("nonce", r), t.textContent = n.cssText, e.appendChild(t);
 		}
 	}, d = i ? (e) => e : (e) => e instanceof CSSStyleSheet ? ((e) => {
@@ -796,9 +796,1289 @@ var fn = (e, t, n) => {
 		return this.ut = o, un(e, c), lt;
 	}
 }), 
-// src/core/locales/de.ts
+// src/core/locales/cs.ts
 pn, mn = e((() => {
 	pn = {
+		home: "Domov",
+		rooms: "Místnosti",
+		good_morning: "Dobré ráno",
+		good_afternoon: "Dobrý den",
+		good_evening: "Dobrý večer",
+		good_night: "Dobrou noc",
+		lights: "Světla",
+		climate: "Klima",
+		covers: "Rolety",
+		media: "Média",
+		devices: "Zařízení",
+		sensors: "Senzory",
+		no_robots: "Momentálně žádní roboti",
+		no_devices_left: "Už tu není žádné zařízení ani robot",
+		devices_missing: "Vyberte zařízení",
+		room_missing: "Vyberte místnost",
+		room_unknown: "Tato místnost už neexistuje",
+		room_empty: "Tato místnost je skrytá nebo nemá žádná zařízení k zobrazení",
+		all_good: "Vše v pořádku",
+		switch_to_dark: "Přepnout na tmavý režim",
+		switch_to_light: "Přepnout na světlý režim",
+		count_batteries_low: {
+			one: "{count} slabá baterie",
+			few: "{count} slabé baterie",
+			many: "{count} slabé baterie",
+			other: "{count} slabých baterií"
+		},
+		title_batteries_low: {
+			one: "Slabá baterie",
+			few: "Slabé baterie",
+			many: "Slabé baterie",
+			other: "Slabé baterie"
+		},
+		count_problems: {
+			one: "{count} problém",
+			few: "{count} problémy",
+			many: "{count} problému",
+			other: "{count} problémů"
+		},
+		title_problems: {
+			one: "Problém",
+			few: "Problémy",
+			many: "Problémy",
+			other: "Problémy"
+		},
+		lights_on: {
+			one: "{count} světlo svítí",
+			few: "{count} světla svítí",
+			many: "{count} světla svítí",
+			other: "{count} světel svítí"
+		},
+		title_lights_on: {
+			one: "Rozsvícené světlo",
+			few: "Rozsvícená světla",
+			many: "Rozsvícená světla",
+			other: "Rozsvícená světla"
+		},
+		count_open: {
+			one: "{count} otevřené",
+			few: "{count} otevřené",
+			many: "{count} otevřeného",
+			other: "{count} otevřených"
+		},
+		title_open: "Otevřené",
+		count_hints: {
+			one: "{count} upozornění",
+			few: "{count} upozornění",
+			many: "{count} upozornění",
+			other: "{count} upozornění"
+		},
+		no_hints: "Momentálně žádná upozornění",
+		part_due: "{part}: je čas na údržbu",
+		show_less: "Zobrazit méně",
+		active_now: "Právě aktivní",
+		nothing_active: "Právě není nic aktivního",
+		all_lights_off: "Zhasnout všechna světla",
+		devices_on: {
+			one: "{count} zapnuté zařízení",
+			few: "{count} zapnutá zařízení",
+			many: "{count} zapnutého zařízení",
+			other: "{count} zapnutých zařízení"
+		},
+		all_off: "Vše vypnuto",
+		heating_on: "Topí se",
+		climate_on: "Klimatizace běží",
+		media_on: "Přehrává se",
+		brightness: "Jas",
+		color_temperature: "Teplota barvy",
+		color: "Barva",
+		color_orange: "Oranžová",
+		color_red: "Červená",
+		color_purple: "Fialová",
+		color_blue: "Modrá",
+		color_turquoise: "Tyrkysová",
+		color_green: "Zelená",
+		history: "Historie",
+		controls: "Ovládání",
+		single_lights: "Jednotlivá světla",
+		also_on_device: "Další z tohoto zařízení",
+		close: "Zavřít",
+		back: "Zpět",
+		more: "Podrobnosti v Home Assistantu",
+		presence_on: "Obsazeno",
+		presence_off: "Prázdno",
+		unavailable: "Nedostupné",
+		increase: "Tepleji",
+		decrease: "Chladněji",
+		card_failed: "Tuto kartu se nepodařilo zobrazit",
+		now: "Nyní",
+		now_degrees: "Nyní {value}",
+		target_temperature: "Cílová teplota",
+		heat_to: "Topit na",
+		cool_to: "Chladit na",
+		fan_speed: "Rychlost ventilátoru",
+		preset: "Předvolba",
+		swing: "Směr proudění vzduchu",
+		position: "Pozice",
+		tilt: "Náklon",
+		open: "Otevřít",
+		close_cover: "Zavřít",
+		stop: "Zastavit",
+		play: "Přehrát",
+		pause: "Pozastavit",
+		start: "Spustit",
+		previous: "Předchozí",
+		next: "Další",
+		volume: "Hlasitost",
+		mute: "Ztlumit",
+		muted: "Ztlumeno",
+		louder: "Hlasitěji",
+		quieter: "Tišeji",
+		source: "Zdroj",
+		return_home: "Návrat do doku",
+		locate: "Lokalizovat",
+		rooms_to_clean: "Úklid jednotlivých místností",
+		clean_rooms: "Uklidit vybrané místnosti",
+		rooms_not_assigned: "Chcete-li uklízet jednotlivé místnosti, přiřaďte místnosti vysavače ke svým oblastem v jeho nastavení v Home Assistantu.",
+		empty_dustbin: "Vyprázdnit nádobu na prach",
+		wash_mop: "Umýt mop",
+		dry_mop: "Vysušit mop",
+		clean_station: "Vyčistit stanici",
+		upkeep: "Údržba",
+		part_replaced: "Resetovat",
+		part_replaced_confirm: "Klepněte znovu",
+		suction: "Sací výkon",
+		battery: "Baterie",
+		lock: "Zamknout",
+		unlock: "Odemknout",
+		unlock_confirm: "Odemknete dalším klepnutím",
+		lock_needs_code: "Tento zámek vyžaduje kód. Ovládejte ho v podrobnostech v Home Assistantu.",
+		turn_on: "Zapnout",
+		turn_off: "Vypnout",
+		turn_off_confirm: "Vypnete dalším klepnutím",
+		edit_popup: "Přizpůsobit vyskakovací okno",
+		applies_to: "Platí pro",
+		only_this_device: "Jen toto zařízení",
+		all_of_kind: "Všechna zařízení tohoto druhu",
+		others_keep_own: "Zařízení, která si ponechají vlastní obsah",
+		add_text: "Text",
+		add_entities: "Entity",
+		add_cards: "Karta",
+		add_another_card: "Další karta",
+		text: "Text",
+		entities: "Entity",
+		cards: "Karta",
+		entities_by_line: "Entity, každá na samostatném řádku",
+		heading_optional: "Nadpis (volitelný)",
+		edit: "Upravit",
+		remove: "Odebrat",
+		move: "Přesunout",
+		show: "Zobrazit",
+		hide: "Skrýt",
+		reset: "Obnovit výchozí",
+		save: "Uložit",
+		cancel: "Zrušit",
+		discard: "Zahodit",
+		keep_editing: "Pokračovat v úpravách",
+		discard_question: "Zahodit změny?",
+		loading: "Načítání…",
+		toggle_code: "Přepnout mezi formulářem a kódem",
+		no_card_editor: "Editor karet Home Assistantu tu není k dispozici.",
+		section_empty: "Tato sekce je zatím prázdná. Vyplňte ji, nebo ji odeberte.",
+		save_failed: "Neuloženo",
+		no_connection: "K Home Assistantu se nelze připojit.",
+		no_answer: "Home Assistant neodpovídá. Změny se přesto mohly uložit.",
+		not_our_dashboard: "Tato stránka už není ovládacím panelem Full House.",
+		code_invalid: "Kód této karty zatím není platný. Opravte ho, nebo kartu odeberte.",
+		yaml_dashboard: "Tento ovládací panel je uložen v souboru YAML, který Home Assistant nemůže měnit. Nahraďte vyskakovací okna (popups) ve svém souboru tímto:",
+		yaml_settings: "Tento ovládací panel je uložen v souboru YAML, který Home Assistant nemůže měnit. Vložte toto na nejvyšší úroveň svého souboru místo případného stávajícího bloku full_house:",
+		dashboard_settings: "Nastavení ovládacího panelu",
+		strategy_description: "Sestaví se sám z vašich místností a zařízení.",
+		card_room_name: "Full House – místnost",
+		card_room_description: "Přehledně zobrazí jednu místnost s jejími nejdůležitějšími zařízeními.",
+		card_entity_name: "Full House – zařízení",
+		card_entity_description: "Zobrazí jedno zařízení s jeho obvyklým ovládáním.",
+		card_devices_name: "Full House – seznam zařízení",
+		card_devices_description: "Zobrazí seznam zařízení s jejich spínači a ovládacími prvky.",
+		card_heading_name: "Full House – nadpis",
+		card_heading_description: "Zobrazí nadpis skupiny karet.",
+		card_header_name: "Full House – záhlaví",
+		card_header_description: "Zobrazí pozdrav nebo místnost a to, co je právě důležité.",
+		card_active_name: "Full House – právě aktivní",
+		card_active_description: "Zobrazí vše, co právě běží, kromě světel.",
+		card_hints_name: "Full House – upozornění",
+		card_hints_description: "Zobrazí, co vyžaduje pozornost: nebezpečí, poruchy, údržbu, rostliny a slabé baterie.",
+		general: "Obecné",
+		title: "Titulek",
+		name: "Název",
+		icon: "Ikona",
+		path: "Adresa",
+		style: "Styl",
+		style_lamplight: "Světlo lamp – místnosti září ve světle svých lamp",
+		style_rooms: "Barvy místností – každá místnost má svou",
+		style_sky: "Obloha – na pozadí oblohy podle denní doby",
+		style_focus: "Jednoduchý – jedna barva pro vše, co je zapnuté",
+		style_theme: "Motiv – v barvách vašeho motivu Home Assistantu",
+		accent_color: "Barva toho, co je zapnuté",
+		standard_color: "Standardní barva",
+		theme_color: "Použít barvu motivu místo barev lamp",
+		weather: "Počasí",
+		rooms_note: "Nové místnosti se objeví samy. Jakmile je seřadíte, bude první z nich největší.",
+		rooms_note_taken_over: "Místnosti si na ovládacím panelu uspořádáváte sami. Název, ikona a barva platí pro všechny karty.",
+		no_rooms: "Zatím žádné místnosti. Přiřaďte svá zařízení k oblastem v Home Assistantu.",
+		room_color: "Barva (viditelná ve stylech Světlo lamp a Barvy místností)",
+		automatic_color: "Automatická barva",
+		sort_by_name: "Seřadit podle názvu",
+		hidden_devices: "Skrytá zařízení",
+		hidden_note: "Tyto entity se na ovládacím panelu nikde neobjeví.",
+		hidden_note_taken_over: "Tyto entity chybí v počtech, vyskakovacích oknech a automatických tlačítkách. Ze seznamů na svých stránkách je odeberte sami.",
+		left_out_hints: "Vynechaná upozornění",
+		left_out_hints_note: "Upozornění na tyto entity se nezobrazují, například na baterii, díl nebo rostlinu. Nebezpečí se zobrazí vždy.",
+		pages_note: "Vaše vlastní stránky. Zobrazuje je i lišta dole.",
+		add_page: "Přidat stránku",
+		new_page: "Nová stránka",
+		sections_note: "Tato stránka se skládá ze sekcí. Její obsah změníte v kódu ovládacího panelu.",
+		popups: "Vyskakovací okna",
+		popups_note: "Zde změníte titulek a ikonu. Chcete-li změnit obsah, otevřete okno na ovládacím panelu a zvolte „Přizpůsobit vyskakovací okno“.",
+		add_popup_device: "Přidat pro zařízení",
+		add_popup_kind: "Přidat pro všechna zařízení určitého druhu",
+		reset_content: "Obnovit výchozí obsah",
+		no_form: "Formulář tu není k dispozici. Změňte nastavení v kódu ovládacího panelu.",
+		not_applied: "Poslední změna zatím neplatí: {details}",
+		pages: "Stránky",
+		bar: "Lišta",
+		bar_home: "Domů",
+		bar_note: "Lišta dole přepíná mezi těmito stránkami. „Domů“ je vždy první. Skrytá stránka chybí jen v liště.",
+		bar_empty: "Lišta se objeví, jakmile bude kromě „Domů“ ještě nějaká stránka.",
+		default_order: "Výchozí pořadí",
+		program: "Program",
+		phase: "Fáze",
+		resume: "Pokračovat",
+		unloaded: "Vyloženo",
+		program_running: "Běží",
+		program_paused: "Pozastaveno",
+		program_waiting: "Spustí se později",
+		program_finished: "Dokončeno",
+		program_stopped: "Zastaveno",
+		program_off: "Vypnuto",
+		done_at: "dokončení {time}",
+		title_done_at: "Dokončení",
+		minutes_left: "{value} min",
+		hours_left: "{value} h",
+		count_not_reachable: {
+			one: "{count} bez spojení",
+			few: "{count} bez spojení",
+			many: "{count} bez spojení",
+			other: "{count} bez spojení"
+		},
+		title_not_reachable: "Bez spojení",
+		device_not_reachable: "Bez spojení",
+		count_need_you: {
+			one: "{count} vyžaduje pozornost",
+			few: "{count} vyžadují pozornost",
+			many: "{count} vyžaduje pozornost",
+			other: "{count} vyžaduje pozornost"
+		},
+		need_you_names: {
+			one: "pozornost vyžaduje: {names}",
+			few: "pozornost vyžadují: {names}",
+			many: "pozornost vyžadují: {names}",
+			other: "pozornost vyžadují: {names}"
+		},
+		title_needs_you: "Vyžaduje pozornost",
+		all_done: "Vše hotovo",
+		maintenance_due: "Je čas na údržbu",
+		part_left: "zbývá {amount}",
+		part_used: "spotřebováno {amount}",
+		needs_care: "Potřebuje péči",
+		plant_moisture_low: "Příliš nízká vlhkost půdy",
+		plant_moisture_high: "Příliš vysoká vlhkost půdy",
+		plant_conductivity_low: "Příliš málo živin",
+		plant_conductivity_high: "Příliš mnoho živin",
+		plant_temperature_low: "Příliš nízká teplota",
+		plant_temperature_high: "Příliš vysoká teplota",
+		plant_humidity_low: "Příliš nízká vlhkost vzduchu",
+		plant_humidity_high: "Příliš vysoká vlhkost vzduchu",
+		plant_brightness_low: "Příliš málo světla",
+		plant_brightness_high: "Příliš mnoho světla",
+		device_battery_low: "Slabá baterie",
+		all_closed: "Vše zavřeno",
+		count_watched: {
+			one: "{count} pod dohledem",
+			few: "{count} pod dohledem",
+			many: "{count} pod dohledem",
+			other: "{count} pod dohledem"
+		},
+		door_open: "Otevřené dveře",
+		window_open: "Otevřené okno",
+		door_lock_silent: "Zámek bez spojení",
+		door_opener_silent: "Pohon bez spojení",
+		door_contact_silent: "Senzor otevření bez spojení",
+		without_area: "Ostatní",
+		no_danger: "Žádné nebezpečí",
+		danger_smoke: "Kouř",
+		danger_carbon_monoxide: "Oxid uhelnatý",
+		danger_gas: "Plyn",
+		danger_moisture: "Voda",
+		danger_alarm: "Poplach",
+		topic_household: "Domácnost",
+		topic_security: "Zabezpečení",
+		topic_home: "Doma",
+		topics: "Témata",
+		people: "Osoby",
+		at_home: "doma",
+		away: "mimo domov",
+		name_at_home: "{name} je doma",
+		name_away: "{name} je mimo domov",
+		count_at_home: {
+			one: "{count} doma",
+			few: "{count} doma",
+			many: "{count} doma",
+			other: "{count} doma"
+		},
+		nobody_home: "Nikdo není doma",
+		count_unsure: {
+			one: "{count} nejistá",
+			few: "{count} nejisté",
+			many: "{count} nejisté",
+			other: "{count} nejistých"
+		},
+		not_sure: "Není jisté",
+		not_assigned: "Nepřiřazeno",
+		assign_devices: "Přiřaďte svá zařízení k oblastem v Home Assistantu a stanou se z nich místnosti.",
+		devices_without_room: {
+			one: "{count} zařízení bez místnosti",
+			few: "{count} zařízení bez místnosti",
+			many: "{count} zařízení bez místnosti",
+			other: "{count} zařízení bez místnosti"
+		},
+		done: "Hotovo",
+		reachable_again: "Spojení obnoveno",
+		detectors: "Detektory",
+		all_day: "Celý den",
+		tomorrow: "Zítra",
+		in_minutes: "za {value} min",
+		in_hours: "za {value} h",
+		today: "Dnes",
+		open_tasks: {
+			one: "{count} nesplněný úkol",
+			few: "{count} nesplněné úkoly",
+			many: "{count} nesplněného úkolu",
+			other: "{count} nesplněných úkolů"
+		},
+		overdue: "Po termínu",
+		no_date: "Bez termínu",
+		nothing_planned: "Nic v plánu",
+		no_open_tasks: "Žádné nesplněné úkoly",
+		calendar_unreadable: "Některý kalendář nelze načíst",
+		tasks_unreadable: "Úkoly nelze načíst",
+		list_unreadable: "Tento seznam nelze načíst",
+		next_days: "Příštích sedm dní",
+		more_events: {
+			one: "a ještě {count}",
+			few: "a ještě {count}",
+			many: "a ještě {count}",
+			other: "a ještě {count}"
+		},
+		more_tasks: {
+			one: "a ještě {count}",
+			few: "a ještě {count}",
+			many: "a ještě {count}",
+			other: "a ještě {count}"
+		},
+		more_hints: {
+			one: "a ještě {count}",
+			few: "a ještě {count}",
+			many: "a ještě {count}",
+			other: "a ještě {count}"
+		},
+		parts_and_more: {
+			one: "{first} a ještě {count}",
+			few: "{first} a ještě {count}",
+			many: "{first} a ještě {count}",
+			other: "{first} a ještě {count}"
+		},
+		leave_out: "Vynechat",
+		level_left: "Kolik zbývá",
+		level_used: "Kolik je spotřebováno",
+		add_switch: "Přidat spínač",
+		remove_switch: "Odebrat spínač",
+		found: "Co bylo nalezeno",
+		found_note: "Toto vybral ovládací panel sám. Zde vidíte proč a můžete výběr opravit. Vaše volba se uloží hned. Co zde vynecháte, zůstane ve své místnosti.",
+		found_note_read: "Toto vybral ovládací panel sám. Zde vidíte proč. Změnit to mohou jen správci.",
+		found_note_read_by_hand: "Toto je výsledek automatického výběru. Změnit to mohou jen správci. Nové dlaždice, karty a stránky se už neobjevují samy, protože se tento ovládací panel upravuje ručně.",
+		found_note_editing: "Toto je výsledek automatického výběru. Chcete-li ho zde opravit, dokončete úpravy ovládacího panelu.",
+		found_note_fixed: "Tento ovládací panel nemá vlastní nastavení, takže zde nelze nic vybírat. Stránka ukazuje výsledek automatického výběru.",
+		found_note_by_hand: "Toto je výsledek automatického výběru. Můžete ho opravit a vaše volba bude hned platit pro karty, které na ovládacím panelu máte. Nové dlaždice, karty a stránky se už neobjevují samy, protože panel nyní upravujete ručně.",
+		found_no_tile: "Váš ovládací panel nemá pro tato zařízení dlaždici ani seznam tématu Zabezpečení nebo Domácnost, který by je vždy zobrazoval. Co má místnost, zůstává v ní.",
+		found_no_tile_but_header: "Váš ovládací panel nemá pro tato zařízení dlaždici ani seznam tématu Zabezpečení nebo Domácnost, který by je vždy zobrazoval. Co má místnost, zůstává v ní. Když tato zařízení vyžadují pozornost, upozorní na to karta záhlaví.",
+		found_no_tile_but_header_and_hints: "Váš ovládací panel nemá pro tato zařízení dlaždici ani seznam tématu Zabezpečení nebo Domácnost, který by je vždy zobrazoval. Co má místnost, zůstává v ní. Když tato zařízení vyžadují pozornost, upozorní na to karta záhlaví a karta upozornění.",
+		found_alone: "Jediné zařízení nedostane vlastní téma. Zůstává ve své místnosti, a když vyžaduje pozornost, dozvíte se to na domovské stránce.",
+		found_nothing: "Pro témata se zatím nic nenašlo. Pračky, okna, rostliny, kalendáře a podobně se tu objeví samy.",
+		found_shown: "Zobrazeno",
+		found_none: "Zatím nic",
+		found_unsure: "Nejisté",
+		found_unsure_note: "Toto ovládací panel rozpoznal jen zčásti, a proto to v tématech nepoužívá. Klepnutím na název si zařízení prohlédnete.",
+		found_sockets: "Zásuvky spotřebičů",
+		found_sockets_note: "Tyto zásuvky a spínače měří spotřebu, nebo spínají jiné, které ji měří. Samy spínají spotřebič s programem, nebo ho možná napájejí, protože jsou oba ve stejné místnosti nebo jeden z nich žádnou nemá. Dokud nezvolíte jinak, nemají jejich karty spínač, protože by jediné klepnutí mohlo přerušit program. Se spínačem na kartě se klepnutím spíná bez dotazu.",
+		found_left_out: "Vynecháno",
+		found_program: "Pracuje podle programu",
+		found_cleans: "Uklízí samostatně",
+		found_mows: "Seká trávu samostatně",
+		found_wears: "Má díly k výměně",
+		found_part: "Díl k výměně",
+		found_opens: "Může zůstat otevřené",
+		found_guards: "Střeží domov",
+		found_danger: "Varuje před nebezpečím",
+		found_care: "Rostlina, o kterou se pečuje",
+		found_events: "Kalendář",
+		found_tasks: "Seznam úkolů",
+		found_person: "Osoba",
+		found_chosen: "Vybráno vámi",
+		found_read_left: "Čte se jako to, co zbývá",
+		found_read_used: "Čte se jako to, co je spotřebováno",
+		found_no_switch: "Bez spínače na kartě",
+		found_has_switch: "Spínač na kartě",
+		found_ask_level: "Udává tato hodnota, kolik z dílu zbývá, nebo kolik je spotřebováno? Co zbývá, časem klesá, co je spotřebováno, roste.",
+		found_ask_building: "Je to okno nebo dveře vašeho domova? Může to patřit i k zařízení, například k lednici, nebo k autu.",
+		found_ask_program: "Je to domácí spotřebič, například pračka? Může to být i tiskárna nebo počítač.",
+		found_by_user: "Vynecháno vámi",
+		found_default_list: "Tento seznam vytváří Home Assistant sám. V tématu Dnes se objeví, jakmile bude k dispozici kalendář nebo jiný seznam.",
+		found_today_gone: "Váš ovládací panel už nemá kartu pro dnešek",
+		found_too_many: "Tato služba jich má více než {count} a zobrazuje se jen prvních {count}",
+		found_counting: "Čísla týdnů a podobné položky se vynechávají",
+		found_only_counts: "Jen počítá dny, například pracovní, a neobsahuje vaše události",
+		found_schedule: "Časový plán zařízení, ne váš kalendář",
+		found_mirror: "Úkoly tu nelze zároveň přidávat i mazat, takže jde nejspíš jen o kopii úkolů z jiné služby",
+		found_service: "Patří ke službě, ne k zařízení ve vaší domácnosti",
+		found_topic_hidden: "Toto téma je skryté v kódu ovládacího panelu, v části topics: hide",
+		found_no_topic: "Chcete to vidět, ale zatím pro to není žádné téma",
+		found_presence_automatic: "Automaticky",
+		found_presence_asked: "Tento pomocník říká, zda je někdo doma. Koho se týká? Vynechte ho, pokud se netýká nikoho konkrétního.",
+		found_presence_for: "Nyní říká, zda je {name} doma",
+		found_helpers: {
+			one: "{count} pomocník pro přítomnost",
+			few: "{count} pomocníci pro přítomnost",
+			many: "{count} pomocníka pro přítomnost",
+			other: "{count} pomocníků pro přítomnost"
+		},
+		found_checking: "Zdroje se ověřují",
+		found_source: "Zdroj: {name}",
+		found_combines: "Spojuje více zdrojů",
+		found_helper: "Pomocník pro přítomnost",
+		found_agreed: "Spolehlivé zdroje se shodují",
+		found_steady: "Stabilní, změny za 7 dní: {count}",
+		found_used: "Používá to automatizace nebo pomocník",
+		found_disputed: "Není jisté, zdroje si odporují",
+		found_person_itself: "Osoba v Home Assistant",
+		found_source_unknown: "teď nic nehlásí",
+		found_source_stale: "déle než den žádná nová poloha",
+		found_source_jumpy: {
+			one: "mění se příliš často, {count}× za 7 dní",
+			few: "mění se příliš často, {count}× za 7 dní",
+			many: "mění se příliš často, {count}× za 7 dní",
+			other: "mění se příliš často, {count}× za 7 dní"
+		},
+		found_source_no_history: "méně než dva dny historie",
+		found_now_in: "Nyní zobrazeno v",
+		found_now_without_tile: "Nyní zahrnuto, bez vlastní dlaždice",
+		found_now_left_out: "Nyní vynecháno",
+		found_with_device: "Vynecháno spolu se zařízením",
+		found_settled: "Vyřešeno jinou volbou",
+		found_not_saved: "Neuloženo, viz níže",
+		found_yaml: "Tento ovládací panel je uložen v souboru YAML, který Home Assistant nemůže měnit. Vložte toto do svého souboru pod strategy:, místo topics, pokud tam už je.",
+		found_same_kind: "{things} stejného druhu",
+		found_programs: {
+			one: "{count} spotřebič",
+			few: "{count} spotřebiče",
+			many: "{count} spotřebiče",
+			other: "{count} spotřebičů"
+		},
+		found_cleaners: {
+			one: "{count} robot",
+			few: "{count} roboti",
+			many: "{count} robota",
+			other: "{count} robotů"
+		},
+		found_worn: {
+			one: "{count} zařízení s díly k výměně",
+			few: "{count} zařízení s díly k výměně",
+			many: "{count} zařízení s díly k výměně",
+			other: "{count} zařízení s díly k výměně"
+		},
+		found_parts: {
+			one: "{count} díl k výměně",
+			few: "{count} díly k výměně",
+			many: "{count} dílu k výměně",
+			other: "{count} dílů k výměně"
+		},
+		found_openings: {
+			one: "{count} okno, dveře nebo zámek",
+			few: "{count} okna, dveře a zámky",
+			many: "{count} okna, dveří a zámku",
+			other: "{count} oken, dveří a zámků"
+		},
+		found_alarms: {
+			one: "{count} alarm",
+			few: "{count} alarmy",
+			many: "{count} alarmu",
+			other: "{count} alarmů"
+		},
+		found_detectors: {
+			one: "{count} detektor",
+			few: "{count} detektory",
+			many: "{count} detektoru",
+			other: "{count} detektorů"
+		},
+		found_plants: {
+			one: "{count} rostlina",
+			few: "{count} rostliny",
+			many: "{count} rostliny",
+			other: "{count} rostlin"
+		},
+		found_calendars: {
+			one: "{count} kalendář",
+			few: "{count} kalendáře",
+			many: "{count} kalendáře",
+			other: "{count} kalendářů"
+		},
+		found_lists: {
+			one: "{count} seznam úkolů",
+			few: "{count} seznamy úkolů",
+			many: "{count} seznamu úkolů",
+			other: "{count} seznamů úkolů"
+		},
+		found_contacts: {
+			one: "{count} senzor otevření",
+			few: "{count} senzory otevření",
+			many: "{count} senzoru otevření",
+			other: "{count} senzorů otevření"
+		},
+		found_socket_list: {
+			one: "{count} zásuvka",
+			few: "{count} zásuvky",
+			many: "{count} zásuvky",
+			other: "{count} zásuvek"
+		},
+		found_people: {
+			one: "{count} osoba",
+			few: "{count} osoby",
+			many: "{count} osoby",
+			other: "{count} osob"
+		},
+		found_devices: {
+			one: "{count} zařízení",
+			few: "{count} zařízení",
+			many: "{count} zařízení",
+			other: "{count} zařízení"
+		},
+		found_entities: {
+			one: "{count} entita",
+			few: "{count} entity",
+			many: "{count} entity",
+			other: "{count} entit"
+		},
+		further_values: {
+			one: "{count} další hodnota",
+			few: "{count} další hodnoty",
+			many: "{count} další hodnoty",
+			other: "{count} dalších hodnot"
+		},
+		of_integrations: {
+			one: "{values} z {count} integrace",
+			few: "{values} ze {count} integrací",
+			many: "{values} z {count} integrace",
+			other: "{values} z {count} integrací"
+		},
+		and_without_integration: {
+			one: "{values} a {count} bez integrace",
+			few: "{values} a {count} bez integrace",
+			many: "{values} a {count} bez integrace",
+			other: "{values} a {count} bez integrace"
+		},
+		without_integration: "Bez integrace",
+		found_rest_note: "Pro tyto položky nemají témata využití. Patří k nim i světla, topení a další zařízení z vašich místností, která tam zůstávají. Ostatní, například hodnoty z telefonu, tabletu nebo auta, o vašem domově moc neříkají a zde se jen počítají. Není to chyba.",
+		found_link_note: "Podívejte se, proč se něco zobrazuje nebo vynechává, a opravte to.",
+		found_unsaved: "Nejdříve uložte změny. Otevřením této stránky o ně přijdete.",
+		room: "Místnost",
+		entity: "Entita",
+		attribute: "Atribut",
+		attribute_note: "Prázdné: stav",
+		room_note: "Místnosti jsou oblasti se zařízeními v Home Assistantu",
+		as_room: "Prázdné: jako u místnosti",
+		as_device: "Prázdné: jako u zařízení",
+		room_color_note: "Bez výběru: jako u místnosti. Styly Obloha, Jednoduchý a Motiv barvy místností nezobrazují.",
+		wide: "Dvojnásobná šířka",
+		subtitle: "Druhý řádek",
+		subtitle_note: "Prázdné: co se v místnosti děje, například „2 světla svítí“",
+		subtitle_entity: "Druhý řádek z entity",
+		subtitle_entity_note: "Zobrazí se, když je text výše prázdný",
+		hide_subtitle: "Skrýt druhý řádek",
+		value_entity: "Hodnota vpravo nahoře",
+		value_note: "Prázdné: teplota v místnosti",
+		hide_value: "Skrýt hodnotu",
+		buttons: "Tlačítka (bez vlastních: automatický výběr)",
+		hide_buttons: "Skrýt tlačítka",
+		buttons_take_over: "Začít od automatického výběru",
+		buttons_automatic: "Zpět na automatický výběr",
+		tap: "Klepnutí",
+		tap_room_note: "Výchozí: otevře stránku místnosti, nebo vyskakovací okno s jejími zařízeními, pokud stránka není",
+		tap_button_note: "Výchozí: přepne světlo, spustí scénu nebo skript, stiskne tlačítko a u všeho ostatního otevře vyskakovací okno. Podržení otevře vyskakovací okno v prohlížečích, které ho hlásí.",
+		tap_device_note: "Výchozí: otevře vyskakovací okno",
+		device_name_note: "Prázdné: název zařízení bez názvu jeho místnosti",
+		robots: "Všichni roboti",
+		robots_note: "Roboti, kteří vysávají, vytírají nebo sekají trávu, podle výběru v části „Co bylo nalezeno“. Výběrem zařízení výše se tato volba vypne.",
+		full_name: "Zobrazit celý název",
+		full_name_note: "I s názvem místnosti",
+		device_color_note: "Bez výběru: barva zařízení. Styly Jednoduchý a Motiv si ponechávají vlastní barvu.",
+		hide_control: "Skrýt posuvník a tlačítka",
+		hide_control_note: "Spínač zůstane",
+		areas_note: "Prázdné: všechny místnosti",
+		exclude: "Nikdy nezobrazovat",
+		header_room_note: "Prázdné: pozdrav a stav celého domova",
+		greeting_note: "Prázdné: pozdrav",
+		hide_date: "Skrýt datum",
+		hide_chips: "Skrýt pod titulkem",
+		hide_chips_note: "Ostatní se objeví, když mají co sdělit",
+		chip_people: "Kdo je doma",
+		chip_dark_mode: "Přepínač světlého a tmavého režimu",
+		chip_hints: "Upozornění (když je jejich karta níže)",
+		chip_problems: "Problémy (bez karty upozornění)",
+		chip_openings: "Otevřená okna a dveře",
+		chip_device: "Zařízení, která vyžadují pozornost nebo jsou bez spojení",
+		chip_batteries: "Slabé baterie (bez karty upozornění)",
+		chip_temperature: "Teplota",
+		chip_humidity: "Vlhkost",
+		chip_presence: "Přítomnost",
+		hints_card_note: "Tato karta nemá vlastní nastavení. Co vynecháte v nastavení ovládacího panelu, chybí i zde.",
+		heading: "Nadpis",
+		config_required: "chybí",
+		config_view: "potřebuje titulek",
+		config_view_content: "potřebuje buď karty (cards), nebo sekce (sections) a odpovídající typ; panely a strategie nejsou možné",
+		config_view_segment: "musí být text z písmen (bez diakritiky), číslic, \"-\" a \"_\", například energie; čísla nejsou možná",
+		config_view_reserved: "nesmí začínat na \"room-\" ani být cestou tématu, například topic-today; tyto cesty patří místnostem a tématům",
+		config_view_path: "se opakuje; každá stránka potřebuje vlastní cestu",
+		config_style: "musí být lamplight, rooms, sky, focus nebo theme",
+		config_list: "musí být seznam",
+		config_color: "musí mít tvar \"90, 160, 110\"",
+		config_section: "musí být název nebo sekce s typem",
+		config_section_name: "musí být controls, members, upkeep, history, device nebo sekce s typem",
+		config_section_type: "má neznámý typ; použijte cards, entities nebo text",
+		config_cards: "potřebuje seznam karet",
+		config_entities: "potřebuje seznam entit, například light.kitchen",
+		config_topics: "potřebuje položky jako show, leave_out nebo hide",
+		config_presence: "potřebuje položky jako person.ada: binary_sensor.ada_home",
+		config_hints: "potřebuje položku leave_out",
+		config_topic: "smí obsahovat jen today, household a security",
+		config_bar: "potřebuje položky jako hide nebo order",
+		config_paths: "musí být seznam cest jako topic-today",
+		config_text: "potřebuje text",
+		config_flag: "musí být true nebo false",
+		config_entity: "potřebuje entitu, například light.kitchen",
+		config_areas: "potřebuje seznam ID oblastí",
+		config_action: "potřebuje akci, například action: toggle",
+		config_buttons: "potřebuje seznam položek s entitou",
+		config_list_of: "musí být seznam složený z:"
+	};
+})), 
+// src/core/locales/da.ts
+hn, gn = e((() => {
+	hn = {
+		home: "Hjem",
+		rooms: "Rum",
+		good_morning: "Godmorgen",
+		good_afternoon: "Hej",
+		good_evening: "Godaften",
+		good_night: "Godnat",
+		lights: "Lys",
+		climate: "Klima",
+		covers: "Gardiner og persienner",
+		media: "Medier",
+		devices: "Enheder",
+		sensors: "Sensorer",
+		no_robots: "Ingen robotter i øjeblikket",
+		no_devices_left: "Her er ikke flere maskiner eller robotter",
+		devices_missing: "Vælg enheder",
+		room_missing: "Vælg et rum",
+		room_unknown: "Rummet findes ikke længere",
+		room_empty: "Rummet er skjult eller har ingen enheder at vise",
+		all_good: "Alt er i orden",
+		switch_to_dark: "Skift til mørk tilstand",
+		switch_to_light: "Skift til lys tilstand",
+		count_batteries_low: {
+			one: "{count} lavt batteri",
+			other: "{count} lave batterier"
+		},
+		title_batteries_low: {
+			one: "Lavt batteri",
+			other: "Lave batterier"
+		},
+		count_problems: {
+			one: "{count} problem",
+			other: "{count} problemer"
+		},
+		title_problems: {
+			one: "Problem",
+			other: "Problemer"
+		},
+		lights_on: {
+			one: "{count} lampe tændt",
+			other: "{count} lamper tændt"
+		},
+		title_lights_on: {
+			one: "Tændt lampe",
+			other: "Tændte lamper"
+		},
+		count_open: {
+			one: "{count} åben",
+			other: "{count} åbne"
+		},
+		title_open: "Åbent",
+		count_hints: {
+			one: "{count} meddelelse",
+			other: "{count} meddelelser"
+		},
+		no_hints: "Ingen meddelelser lige nu",
+		part_due: "{part}: tid til vedligeholdelse",
+		show_less: "Vis færre",
+		active_now: "Aktivt nu",
+		nothing_active: "Intet er aktivt lige nu",
+		all_lights_off: "Sluk alt lys",
+		devices_on: {
+			one: "{count} enhed tændt",
+			other: "{count} enheder tændt"
+		},
+		all_off: "Alt er slukket",
+		heating_on: "Varmen er tændt",
+		climate_on: "Klima tændt",
+		media_on: "Medier tændt",
+		brightness: "Lysstyrke",
+		color_temperature: "Farvetemperatur",
+		color: "Farve",
+		color_orange: "Orange",
+		color_red: "Rød",
+		color_purple: "Lilla",
+		color_blue: "Blå",
+		color_turquoise: "Turkis",
+		color_green: "Grøn",
+		history: "Historik",
+		controls: "Betjening",
+		single_lights: "Enkelte lamper",
+		also_on_device: "Mere fra denne enhed",
+		close: "Luk",
+		back: "Tilbage",
+		more: "Detaljer i Home Assistant",
+		presence_on: "Nogen er her",
+		presence_off: "Tomt",
+		unavailable: "Utilgængelig",
+		increase: "Varmere",
+		decrease: "Køligere",
+		card_failed: "Kortet kunne ikke vises",
+		now: "Nu",
+		now_degrees: "Nu {value}",
+		target_temperature: "Måltemperatur",
+		heat_to: "Varm op til",
+		cool_to: "Køl ned til",
+		fan_speed: "Blæserhastighed",
+		preset: "Forudindstilling",
+		swing: "Luftretning",
+		position: "Position",
+		tilt: "Hældning",
+		open: "Åbn",
+		close_cover: "Luk",
+		stop: "Stop",
+		play: "Afspil",
+		pause: "Pause",
+		start: "Start",
+		previous: "Forrige",
+		next: "Næste",
+		volume: "Lydstyrke",
+		mute: "Slå lyden fra",
+		muted: "Lydløs",
+		louder: "Skru op",
+		quieter: "Skru ned",
+		source: "Kilde",
+		return_home: "Tilbage til dock",
+		locate: "Lokalisér",
+		rooms_to_clean: "Rengør enkelte rum",
+		clean_rooms: "Rengør valgte rum",
+		rooms_not_assigned: "Hvis du vil rengøre enkelte rum, skal du knytte støvsugerens rum til dine områder i dens indstillinger i Home Assistant.",
+		empty_dustbin: "Tøm beholderen",
+		wash_mop: "Vask moppen",
+		dry_mop: "Tør moppen",
+		clean_station: "Rengør stationen",
+		upkeep: "Vedligeholdelse",
+		part_replaced: "Nulstil",
+		part_replaced_confirm: "Tryk igen",
+		suction: "Sugestyrke",
+		battery: "Batteri",
+		lock: "Lås",
+		unlock: "Lås op",
+		unlock_confirm: "Tryk igen for at låse op",
+		lock_needs_code: "Låsen kræver en kode. Åbn detaljerne i Home Assistant for at betjene den.",
+		turn_on: "Tænd",
+		turn_off: "Sluk",
+		turn_off_confirm: "Tryk igen for at slukke",
+		edit_popup: "Tilpas pop op-vindue",
+		applies_to: "Gælder for",
+		only_this_device: "Kun denne enhed",
+		all_of_kind: "Alle enheder af denne slags",
+		others_keep_own: "Enheder, der beholder deres eget indhold",
+		add_text: "Tekst",
+		add_entities: "Entiteter",
+		add_cards: "Kort",
+		add_another_card: "Endnu et kort",
+		text: "Tekst",
+		entities: "Entiteter",
+		cards: "Kort",
+		entities_by_line: "Entiteter, én pr. linje",
+		heading_optional: "Overskrift (valgfri)",
+		edit: "Redigér",
+		remove: "Fjern",
+		move: "Flyt",
+		show: "Vis",
+		hide: "Skjul",
+		reset: "Nulstil til standard",
+		save: "Gem",
+		cancel: "Annullér",
+		discard: "Kassér",
+		keep_editing: "Fortsæt redigering",
+		discard_question: "Vil du kassere dine ændringer?",
+		loading: "Indlæser …",
+		toggle_code: "Skift mellem formular og kode",
+		no_card_editor: "Home Assistants korteditor er ikke tilgængelig her.",
+		section_empty: "Dette afsnit er stadig tomt. Udfyld det, eller fjern det.",
+		save_failed: "Ikke gemt",
+		no_connection: "Der er ingen forbindelse til Home Assistant.",
+		no_answer: "Home Assistant svarer ikke. Ændringerne er måske gemt alligevel.",
+		not_our_dashboard: "Denne side er ikke længere et Full House-betjeningspanel.",
+		code_invalid: "Kortets kode er ikke gyldig endnu. Ret den, eller fjern kortet.",
+		yaml_dashboard: "Dette betjeningspanel ligger i en YAML-fil, som Home Assistant ikke kan ændre. Erstat pop op-vinduerne i din fil med dette:",
+		yaml_settings: "Dette betjeningspanel ligger i en YAML-fil, som Home Assistant ikke kan ændre. Indsæt dette på øverste niveau i din fil i stedet for en eventuel eksisterende blok full_house:",
+		dashboard_settings: "Indstillinger for betjeningspanel",
+		strategy_description: "Bygger sig selv op ud fra dine rum og enheder.",
+		card_room_name: "Full House Rum",
+		card_room_description: "Viser et rum og dets vigtigste enheder i ét overblik.",
+		card_entity_name: "Full House Enhed",
+		card_entity_description: "Viser en enhed med dens sædvanlige betjening.",
+		card_devices_name: "Full House Enhedsliste",
+		card_devices_description: "Viser en liste over enheder med deres afbrydere og betjening.",
+		card_heading_name: "Full House Overskrift",
+		card_heading_description: "Viser titlen på en gruppe kort.",
+		card_header_name: "Full House Sidehoved",
+		card_header_description: "Viser en hilsen eller et rum med det, der er vigtigt lige nu.",
+		card_active_name: "Full House Aktivt nu",
+		card_active_description: "Viser alt undtagen lys, der er i gang lige nu.",
+		card_hints_name: "Full House Meddelelser",
+		card_hints_description: "Viser det, der har brug for dig: farer, fejl, vedligeholdelse, planter og lave batterier.",
+		general: "Generelt",
+		title: "Titel",
+		name: "Navn",
+		icon: "Ikon",
+		path: "Adresse",
+		style: "Stil",
+		style_lamplight: "Lampelys – rummene gløder i skæret fra deres lamper",
+		style_rooms: "Rumfarver – hvert rum har sin egen",
+		style_sky: "Himmel – med himlen på det tidspunkt af dagen som baggrund",
+		style_focus: "Enkel – én farve til det, der er tændt",
+		style_theme: "Tema – i farverne fra dit Home Assistant-tema",
+		accent_color: "Farve på det, der er tændt",
+		standard_color: "Standardfarve",
+		theme_color: "Brug temaets farve i stedet for lampernes",
+		weather: "Vejr",
+		rooms_note: "Nye rum dukker op af sig selv. Når du har sorteret dem, er det første størst.",
+		rooms_note_taken_over: "Du placerer selv rummene på betjeningspanelet. Navn, ikon og farve gælder for alle kort.",
+		no_rooms: "Ingen rum endnu. Knyt dine enheder til områder i Home Assistant.",
+		room_color: "Farve (ses i Lampelys og Rumfarver)",
+		automatic_color: "Automatisk farve",
+		sort_by_name: "Sortér efter navn",
+		hidden_devices: "Skjulte enheder",
+		hidden_note: "Disse entiteter vises ingen steder på betjeningspanelet.",
+		hidden_note_taken_over: "Disse entiteter tælles ikke med og mangler i pop op-vinduer og blandt automatiske knapper. Du skal selv fjerne dem fra lister på dine sider.",
+		left_out_hints: "Udeladte meddelelser",
+		left_out_hints_note: "Meddelelser om disse entiteter vises ikke, for eksempel om et batteri, en del eller en plante. Farer vises altid.",
+		pages_note: "Dine egne sider. Menulinjen nederst viser dem også.",
+		add_page: "Tilføj side",
+		new_page: "Ny side",
+		sections_note: "Denne side består af afsnit. Ret indholdet i betjeningspanelets kode.",
+		popups: "Pop op-vinduer",
+		popups_note: "Her retter du titel og ikon. Hvis du vil rette indholdet, skal du åbne pop op-vinduet på betjeningspanelet og vælge ”Tilpas pop op-vindue”.",
+		add_popup_device: "Tilføj for en enhed",
+		add_popup_kind: "Tilføj for alle enheder af en slags",
+		reset_content: "Nulstil indholdet til standard",
+		no_form: "Formularen er ikke tilgængelig her. Ret indstillingerne i betjeningspanelets kode.",
+		not_applied: "Den seneste ændring gælder ikke endnu: {details}",
+		pages: "Sider",
+		bar: "Menulinje",
+		bar_home: "Start",
+		bar_note: "Menulinjen nederst skifter mellem disse sider. »Start« er altid først. En skjult side mangler kun på menulinjen.",
+		bar_empty: "Menulinjen vises, så snart der er en side ud over »Start«.",
+		default_order: "Standardrækkefølge",
+		program: "Program",
+		phase: "Fase",
+		resume: "Genoptag",
+		unloaded: "Tømt",
+		program_running: "Kører",
+		program_paused: "På pause",
+		program_waiting: "Starter senere",
+		program_finished: "Færdig",
+		program_stopped: "Stoppet",
+		program_off: "Slukket",
+		done_at: "færdig kl. {time}",
+		title_done_at: "Færdig kl.",
+		minutes_left: "{value} min.",
+		hours_left: "{value} t.",
+		count_not_reachable: {
+			one: "{count} kan ikke nås",
+			other: "{count} kan ikke nås"
+		},
+		title_not_reachable: "Kan ikke nås",
+		device_not_reachable: "Kan ikke nås",
+		count_need_you: {
+			one: "{count} har brug for dig",
+			other: "{count} har brug for dig"
+		},
+		need_you_names: {
+			one: "har brug for dig: {names}",
+			other: "har brug for dig: {names}"
+		},
+		title_needs_you: "Har brug for dig",
+		all_done: "Alt er klaret",
+		maintenance_due: "Trænger til vedligeholdelse",
+		part_left: "{amount} tilbage",
+		part_used: "{amount} brugt",
+		needs_care: "Trænger til pleje",
+		plant_moisture_low: "Jorden er for tør",
+		plant_moisture_high: "Jorden er for våd",
+		plant_conductivity_low: "For lidt næring",
+		plant_conductivity_high: "For meget næring",
+		plant_temperature_low: "Temperaturen er for lav",
+		plant_temperature_high: "Temperaturen er for høj",
+		plant_humidity_low: "Luftfugtigheden er for lav",
+		plant_humidity_high: "Luftfugtigheden er for høj",
+		plant_brightness_low: "For lidt lys",
+		plant_brightness_high: "For meget lys",
+		device_battery_low: "Lavt batteri",
+		all_closed: "Alt er lukket",
+		count_watched: {
+			one: "{count} overvåges",
+			other: "{count} overvåges"
+		},
+		door_open: "Døren er åben",
+		window_open: "Vinduet er åbent",
+		door_lock_silent: "Låsen kan ikke nås",
+		door_opener_silent: "Portåbneren kan ikke nås",
+		door_contact_silent: "Åbningssensoren kan ikke nås",
+		without_area: "Øvrige",
+		no_danger: "Ingen fare",
+		danger_smoke: "Røg",
+		danger_carbon_monoxide: "Kulilte",
+		danger_gas: "Gas",
+		danger_moisture: "Vand",
+		danger_alarm: "Alarm",
+		topic_household: "Husholdning",
+		topic_security: "Sikkerhed",
+		topic_home: "Hjemme",
+		topics: "Emner",
+		people: "Personer",
+		at_home: "hjemme",
+		away: "ikke hjemme",
+		name_at_home: "{name} er hjemme",
+		name_away: "{name} er ikke hjemme",
+		count_at_home: {
+			one: "{count} hjemme",
+			other: "{count} hjemme"
+		},
+		nobody_home: "Ingen hjemme",
+		count_unsure: {
+			one: "{count} usikker",
+			other: "{count} usikre"
+		},
+		not_sure: "Ikke sikkert",
+		not_assigned: "Ikke tildelt",
+		assign_devices: "Knyt dine enheder til områder i Home Assistant, så bliver de til rum.",
+		devices_without_room: {
+			one: "{count} enhed uden rum",
+			other: "{count} enheder uden rum"
+		},
+		done: "Færdig",
+		reachable_again: "Kan nås igen",
+		detectors: "Detektorer",
+		all_day: "Hele dagen",
+		tomorrow: "I morgen",
+		in_minutes: "om {value} min.",
+		in_hours: "om {value} t.",
+		today: "I dag",
+		open_tasks: {
+			one: "{count} åben opgave",
+			other: "{count} åbne opgaver"
+		},
+		overdue: "Overskredet",
+		no_date: "Ingen dato",
+		nothing_planned: "Intet planlagt",
+		no_open_tasks: "Ingen åbne opgaver",
+		calendar_unreadable: "En kalender kan ikke læses",
+		tasks_unreadable: "Opgaverne kan ikke læses",
+		list_unreadable: "Listen kan ikke læses",
+		next_days: "De næste syv dage",
+		more_events: {
+			one: "og {count} mere",
+			other: "og {count} mere"
+		},
+		more_tasks: {
+			one: "og {count} mere",
+			other: "og {count} mere"
+		},
+		more_hints: {
+			one: "og {count} mere",
+			other: "og {count} mere"
+		},
+		parts_and_more: {
+			one: "{first} og {count} mere",
+			other: "{first} og {count} mere"
+		},
+		leave_out: "Udelad",
+		level_left: "Det, der er tilbage",
+		level_used: "Det, der er brugt",
+		add_switch: "Tilføj en afbryder",
+		remove_switch: "Fjern afbryderen",
+		found: "Hvad der blev fundet",
+		found_note: "Det har betjeningspanelet selv valgt. Her kan du se hvorfor, og du kan rette det. Dit valg gemmes med det samme. Det, du udelader her, bliver i sit rum.",
+		found_note_read: "Det har betjeningspanelet selv valgt. Her kan du se hvorfor. Kun administratorer kan ændre det.",
+		found_note_read_by_hand: "Det her er, hvad det automatiske valg finder. Kun administratorer kan ændre det. Nye fliser, kort og sider dukker ikke længere op af sig selv, fordi dette betjeningspanel redigeres manuelt.",
+		found_note_editing: "Det her er, hvad det automatiske valg finder. Afslut redigeringen af betjeningspanelet for at rette det her.",
+		found_note_fixed: "Dette betjeningspanel har ingen egne indstillinger, så der kan ikke vælges noget her. Siden viser, hvad det automatiske valg finder.",
+		found_note_by_hand: "Det her er, hvad det automatiske valg finder. Du kan rette det, og dit valg gælder med det samme for de kort, der er på dit betjeningspanel. Nye fliser, kort og sider dukker ikke længere op af sig selv, fordi du nu redigerer det manuelt.",
+		found_no_tile: "Dit betjeningspanel har ingen flise til disse enheder og ingen liste fra Sikkerhed eller Husholdning, der altid viser dem. Det, der har et rum, bliver dér.",
+		found_no_tile_but_header: "Dit betjeningspanel har ingen flise til disse enheder og ingen liste fra Sikkerhed eller Husholdning, der altid viser dem. Det, der har et rum, bliver dér. Sidehovedet siger til, når disse enheder har brug for dig.",
+		found_no_tile_but_header_and_hints: "Dit betjeningspanel har ingen flise til disse enheder og ingen liste fra Sikkerhed eller Husholdning, der altid viser dem. Det, der har et rum, bliver dér. Sidehovedet og kortet med meddelelser siger til, når disse enheder har brug for dig.",
+		found_alone: "En enkelt enhed får ikke sit eget emne. Den bliver i sit rum, og på startsiden står der, når den har brug for dig.",
+		found_nothing: "Der er endnu ikke fundet noget til emnerne. Vaskemaskiner, vinduer, planter, kalendere og lignende dukker op her af sig selv.",
+		found_shown: "Vises",
+		found_none: "Intet endnu",
+		found_unsure: "Usikkert",
+		found_unsure_note: "Betjeningspanelet har kun delvist genkendt disse og bruger dem derfor ikke i emnerne. Tryk på et navn for at se nærmere på enheden.",
+		found_sockets: "Stikkontakter til maskiner",
+		found_sockets_note: "Disse stikkontakter og afbrydere måler strømforbrug eller styrer andre, der gør det. De tænder og slukker selv en maskine, eller forsyner måske en, fordi begge er i samme rum, eller en af dem ikke har noget rum. Hvis du ikke vælger noget, har deres kort ingen afbryder, fordi et enkelt tryk kunne afbryde et program. Med en afbryder på kortet tænder eller slukker et tryk uden at spørge.",
+		found_left_out: "Udeladt",
+		found_program: "Kører et program",
+		found_cleans: "Gør selv rent",
+		found_mows: "Slår selv græsset",
+		found_wears: "Har sliddele",
+		found_part: "Sliddel",
+		found_opens: "Kan stå åben",
+		found_guards: "Holder øje med hjemmet",
+		found_danger: "Advarer om fare",
+		found_care: "En plante, der skal passes",
+		found_events: "Kalender",
+		found_tasks: "Huskeliste",
+		found_person: "Person",
+		found_chosen: "Valgt af dig",
+		found_read_left: "Læses som det, der er tilbage",
+		found_read_used: "Læses som det, der er brugt",
+		found_no_switch: "Ingen afbryder på kortet",
+		found_has_switch: "Afbryder på kortet",
+		found_ask_level: "Er det her, hvad der er tilbage af delen, eller hvad der er brugt? Det, der er tilbage, falder med tiden, og det, der er brugt, stiger.",
+		found_ask_building: "Er det her et vindue eller en dør i dit hjem? Det kan også høre til en enhed, f.eks. et køleskab eller en bil.",
+		found_ask_program: "Er det her en husholdningsmaskine, f.eks. en vaskemaskine? Det kan også være en printer eller en computer.",
+		found_by_user: "Udeladt af dig",
+		found_default_list: "Home Assistant opretter selv denne liste. Den vises under I dag, så snart der er en kalender eller en anden liste.",
+		found_today_gone: "Dit betjeningspanel har ikke længere et kort for i dag",
+		found_too_many: "Denne tjeneste har flere end {count} af dem, og kun de første {count} bliver vist",
+		found_counting: "Ugenumre og lignende er udeladt",
+		found_only_counts: "Tæller kun dage, f.eks. arbejdsdage, og indeholder ingen af dine aftaler",
+		found_schedule: "En enheds tidsplan, ikke en af dine kalendere",
+		found_mirror: "Du kan ikke både tilføje og slette opgaver her, så listen gentager sandsynligvis bare opgaverne fra en anden tjeneste",
+		found_service: "Hører til en tjeneste, ikke til en enhed i dit hjem",
+		found_topic_hidden: "Du har skjult dette emne i betjeningspanelets kode under topics: hide",
+		found_no_topic: "Du vil gerne se det her, men der er endnu ikke noget emne til det",
+		found_presence_automatic: "Automatisk",
+		found_presence_asked: "Denne hjælper fortæller, om nogen er hjemme. Hvem gælder det? Udelad den, hvis den ikke gælder nogen bestemt.",
+		found_presence_for: "Fortæller nu, om {name} er hjemme",
+		found_helpers: {
+			one: "{count} hjælper til tilstedeværelse",
+			other: "{count} hjælpere til tilstedeværelse"
+		},
+		found_checking: "Kilderne kontrolleres",
+		found_source: "Kilde: {name}",
+		found_combines: "Samler flere kilder",
+		found_helper: "En hjælper til tilstedeværelse",
+		found_agreed: "De pålidelige kilder er enige",
+		found_steady: "Stabil, skift på 7 dage: {count}",
+		found_used: "Bruges af en automatisering eller en hjælper",
+		found_disputed: "Ikke sikkert, kilderne modsiger hinanden",
+		found_person_itself: "Person i Home Assistant",
+		found_source_unknown: "fortæller ikke noget lige nu",
+		found_source_stale: "ingen ny placering i mere end et døgn",
+		found_source_jumpy: {
+			one: "skifter for ofte, {count} gang på 7 dage",
+			other: "skifter for ofte, {count} gange på 7 dage"
+		},
+		found_source_no_history: "mindre end to dages historik",
+		found_now_in: "Vises nu i",
+		found_now_without_tile: "Nu med, uden sin egen flise",
+		found_now_left_out: "Nu udeladt",
+		found_with_device: "Udeladt sammen med sin enhed",
+		found_settled: "Afgjort af et andet valg",
+		found_not_saved: "Ikke gemt, se nedenfor",
+		found_yaml: "Dette betjeningspanel ligger i en YAML-fil, som Home Assistant ikke kan ændre. Indsæt dette i din fil under strategy: i stedet for topics, hvis det allerede står der.",
+		found_same_kind: "{things} af samme slags",
+		found_programs: {
+			one: "{count} maskine",
+			other: "{count} maskiner"
+		},
+		found_cleaners: {
+			one: "{count} robot",
+			other: "{count} robotter"
+		},
+		found_worn: {
+			one: "{count} enhed med sliddele",
+			other: "{count} enheder med sliddele"
+		},
+		found_parts: {
+			one: "{count} sliddel",
+			other: "{count} sliddele"
+		},
+		found_openings: {
+			one: "{count} vindue, dør eller lås",
+			other: "{count} vinduer, døre og låse"
+		},
+		found_alarms: {
+			one: "{count} alarmsystem",
+			other: "{count} alarmsystemer"
+		},
+		found_detectors: {
+			one: "{count} detektor",
+			other: "{count} detektorer"
+		},
+		found_plants: {
+			one: "{count} plante",
+			other: "{count} planter"
+		},
+		found_calendars: {
+			one: "{count} kalender",
+			other: "{count} kalendere"
+		},
+		found_lists: {
+			one: "{count} huskeliste",
+			other: "{count} huskelister"
+		},
+		found_contacts: {
+			one: "{count} åbningssensor",
+			other: "{count} åbningssensorer"
+		},
+		found_socket_list: {
+			one: "{count} stikkontakt",
+			other: "{count} stikkontakter"
+		},
+		found_people: {
+			one: "{count} person",
+			other: "{count} personer"
+		},
+		found_devices: {
+			one: "{count} enhed",
+			other: "{count} enheder"
+		},
+		found_entities: {
+			one: "{count} entitet",
+			other: "{count} entiteter"
+		},
+		further_values: {
+			one: "{count} anden værdi",
+			other: "{count} andre værdier"
+		},
+		of_integrations: {
+			one: "{values} fra {count} integration",
+			other: "{values} fra {count} integrationer"
+		},
+		and_without_integration: {
+			one: "{values} og {count} uden integration",
+			other: "{values} og {count} uden integration"
+		},
+		without_integration: "Uden integration",
+		found_rest_note: "Dem kan emnerne ikke bruge til noget. Lys, varme og andre enheder i dine rum er blandt dem og bliver dér. Resten, f.eks. værdier fra en telefon, en tablet eller en bil, siger ikke meget om dit hjem og bliver her kun talt med. Det er ikke en fejl.",
+		found_link_note: "Se, hvorfor noget vises eller er udeladt, og ret det.",
+		found_unsaved: "Gem dine ændringer først. De går tabt, når du åbner denne side.",
+		room: "Rum",
+		entity: "Entitet",
+		attribute: "Egenskab",
+		attribute_note: "Tom: tilstanden",
+		room_note: "Rum er de områder i Home Assistant, der har enheder",
+		as_room: "Tom: som i rummet",
+		as_device: "Tom: som på enheden",
+		room_color_note: "Uden valg: som i rummet. Stilene Himmel, Enkel og Tema viser ingen rumfarver.",
+		wide: "Dobbelt så bred",
+		subtitle: "Anden linje",
+		subtitle_note: "Tom: det, der foregår i rummet, f.eks. ”2 lamper tændt”",
+		subtitle_entity: "Anden linje fra en entitet",
+		subtitle_entity_note: "Vises, så længe teksten ovenfor er tom",
+		hide_subtitle: "Skjul den anden linje",
+		value_entity: "Værdi øverst til højre",
+		value_note: "Tom: rummets temperatur",
+		hide_value: "Skjul værdien",
+		buttons: "Knapper (uden egne: automatisk valg)",
+		hide_buttons: "Skjul knapperne",
+		buttons_take_over: "Tag udgangspunkt i det automatiske valg",
+		buttons_automatic: "Tilbage til automatisk",
+		tap: "Tryk",
+		tap_room_note: "Standard: åbner rummets side eller et pop op-vindue med dets enheder, hvis der ikke er nogen side",
+		tap_button_note: "Standard: tænder eller slukker en lampe, kører en scene, et script eller en knap og åbner pop op-vinduet for alt andet. Hold nede for at åbne pop op-vinduet i browsere, der registrerer det.",
+		tap_device_note: "Standard: åbner pop op-vinduet",
+		device_name_note: "Tom: enhedens navn uden rummets",
+		robots: "Alle robotter",
+		robots_note: "Robotterne, der støvsuger, vasker gulv eller slår græs, som valgt under ”Hvad der blev fundet”. Hvis du vælger enheder ovenfor, slås dette fra.",
+		full_name: "Vis det fulde navn",
+		full_name_note: "Også når rummets navn indgår",
+		device_color_note: "Uden valg: enhedens farve. Stilene Enkel og Tema beholder deres egen farve.",
+		hide_control: "Skjul skyder og knapper",
+		hide_control_note: "Afbryderen vises stadig",
+		areas_note: "Tom: alle rum",
+		exclude: "Vis aldrig",
+		header_room_note: "Tom: hilsenen og tilstanden i hele hjemmet",
+		greeting_note: "Tom: hilsenen",
+		hide_date: "Skjul datoen",
+		hide_chips: "Vis ikke under titlen",
+		hide_chips_note: "De andre vises, når de har noget at sige",
+		chip_people: "Hvem der er hjemme",
+		chip_dark_mode: "Skift mellem lys og mørk",
+		chip_hints: "Meddelelser (når deres kort er længere nede)",
+		chip_problems: "Problemer (uden kortet med meddelelser)",
+		chip_openings: "Åbne vinduer og døre",
+		chip_device: "Enheder, der har brug for dig eller ikke kan nås",
+		chip_batteries: "Lave batterier (uden kortet med meddelelser)",
+		chip_temperature: "Temperatur",
+		chip_humidity: "Luftfugtighed",
+		chip_presence: "Tilstedeværelse",
+		hints_card_note: "Dette kort har ingen egne indstillinger. Det, du udelader i betjeningspanelets indstillinger, mangler også her.",
+		heading: "Overskrift",
+		config_required: "mangler",
+		config_view: "skal have en titel (title)",
+		config_view_content: "skal have enten kort (cards) eller afsnit (sections) og en type, der passer; paneler og strategier er ikke mulige",
+		config_view_segment: "skal være en tekst af bogstaver (uden æ, ø og å), cifre, \"-\" og \"_\", f.eks. energi; tal er ikke mulige",
+		config_view_reserved: "må ikke begynde med \"room-\" eller tilhøre et emne, f.eks. topic-today; de stier hører til rummene og emnerne",
+		config_view_path: "bruges to gange; hver side skal have sin egen sti",
+		config_style: "skal være lamplight, rooms, sky, focus eller theme",
+		config_list: "skal være en liste",
+		config_color: "skal se sådan ud: \"90, 160, 110\"",
+		config_section: "skal være et navn eller et afsnit med en type",
+		config_section_name: "skal være controls, members, upkeep, history, device eller et afsnit med en type",
+		config_section_type: "har en ukendt type; brug cards, entities eller text",
+		config_cards: "skal have en liste over kort",
+		config_entities: "skal have en liste over entiteter som f.eks. light.kitchen",
+		config_topics: "skal have punkter som show, leave_out eller hide",
+		config_presence: "skal have punkter som person.ada: binary_sensor.ada_home",
+		config_hints: "skal have et punkt leave_out",
+		config_topic: "må kun indeholde today, household og security",
+		config_bar: "skal have punkter som hide eller order",
+		config_paths: "skal være en liste over stier som topic-today",
+		config_text: "skal have en tekst",
+		config_flag: "skal være true eller false",
+		config_entity: "skal have en entitet som f.eks. light.kitchen",
+		config_areas: "skal have en liste over område-id'er",
+		config_action: "skal have en handling som f.eks. action: toggle",
+		config_buttons: "skal have en liste over punkter med en entitet",
+		config_list_of: "skal være en liste med:"
+	};
+})), 
+// src/core/locales/de.ts
+_n, vn = e((() => {
+	_n = {
 		home: "Zuhause",
 		rooms: "Räume",
 		good_morning: "Guten Morgen",
@@ -820,21 +2100,49 @@ pn, mn = e((() => {
 		all_good: "Alles in Ordnung",
 		switch_to_dark: "Zu Dunkel wechseln",
 		switch_to_light: "Zu Hell wechseln",
-		battery_low: "Batterie schwach",
-		hint: "Hinweis",
-		hints: "Hinweise",
+		count_batteries_low: {
+			one: "{count} Batterie schwach",
+			other: "{count} Batterien schwach"
+		},
+		title_batteries_low: {
+			one: "Batterie schwach",
+			other: "Batterien schwach"
+		},
+		count_problems: {
+			one: "{count} Problem",
+			other: "{count} Probleme"
+		},
+		title_problems: {
+			one: "Problem",
+			other: "Probleme"
+		},
+		lights_on: {
+			one: "{count} Licht an",
+			other: "{count} Lichter an"
+		},
+		title_lights_on: {
+			one: "Licht an",
+			other: "Lichter an"
+		},
+		count_open: {
+			one: "{count} offen",
+			other: "{count} offen"
+		},
+		title_open: "Offen",
+		count_hints: {
+			one: "{count} Hinweis",
+			other: "{count} Hinweise"
+		},
 		no_hints: "Zurzeit keine Hinweise",
 		part_due: "{part} fällig",
 		show_less: "Weniger anzeigen",
-		problem: "Problem",
-		lights_on: "Lichter an",
-		light_on: "Licht an",
-		open_now: "offen",
 		active_now: "Gerade aktiv",
 		nothing_active: "Gerade ist nichts aktiv",
 		all_lights_off: "Alle Lichter aus",
-		device_on: "Gerät an",
-		devices_on: "Geräte an",
+		devices_on: {
+			one: "{count} Gerät an",
+			other: "{count} Geräte an"
+		},
 		all_off: "Alles aus",
 		heating_on: "Heizung läuft",
 		climate_on: "Klima läuft",
@@ -872,6 +2180,7 @@ pn, mn = e((() => {
 		decrease: "Kühler",
 		card_failed: "Diese Karte lässt sich nicht anzeigen",
 		now: "Jetzt",
+		now_degrees: "Jetzt {value}",
 		target_temperature: "Zieltemperatur",
 		heat_to: "Heizen bis",
 		cool_to: "Kühlen bis",
@@ -993,7 +2302,7 @@ pn, mn = e((() => {
 		add_popup_kind: "Für alle Geräte einer Art hinzufügen",
 		reset_content: "Inhalt auf Standard zurücksetzen",
 		no_form: "Das Formular ist hier nicht verfügbar. Ändere die Einstellungen im Code des Dashboards.",
-		not_applied: "Die letzte Änderung gilt noch nicht:",
+		not_applied: "Die letzte Änderung gilt noch nicht: {details}",
 		pages: "Seiten",
 		bar: "Leiste",
 		bar_home: "Start",
@@ -1010,28 +2319,51 @@ pn, mn = e((() => {
 		program_finished: "Fertig",
 		program_stopped: "Gestoppt",
 		program_off: "Aus",
-		done_at: "fertig um",
-		not_reachable: "nicht erreichbar",
-		needs_you: "braucht dich",
-		need_you: "brauchen dich",
+		done_at: "fertig um {time}",
+		title_done_at: "Fertig um",
+		minutes_left: "{value} min",
+		hours_left: "{value} h",
+		count_not_reachable: {
+			one: "{count} nicht erreichbar",
+			other: "{count} nicht erreichbar"
+		},
+		title_not_reachable: "Nicht erreichbar",
+		device_not_reachable: "Nicht erreichbar",
+		count_need_you: {
+			one: "{count} braucht dich",
+			other: "{count} brauchen dich"
+		},
+		need_you_names: {
+			one: "braucht dich: {names}",
+			other: "brauchen dich: {names}"
+		},
+		title_needs_you: "Braucht dich",
 		all_done: "Alles erledigt",
 		maintenance_due: "Wartung fällig",
-		part_left: "übrig",
-		part_used: "benutzt",
+		part_left: "{amount} übrig",
+		part_used: "{amount} benutzt",
 		needs_care: "Braucht Pflege",
-		plant_moisture: "Feuchtigkeit",
-		plant_conductivity: "Nährstoffgehalt",
-		plant_temperature: "Temperatur",
-		plant_humidity: "Luftfeuchtigkeit",
-		too_low: "zu niedrig",
-		too_high: "zu hoch",
+		plant_moisture_low: "Feuchtigkeit zu niedrig",
+		plant_moisture_high: "Feuchtigkeit zu hoch",
+		plant_conductivity_low: "Nährstoffgehalt zu niedrig",
+		plant_conductivity_high: "Nährstoffgehalt zu hoch",
+		plant_temperature_low: "Temperatur zu niedrig",
+		plant_temperature_high: "Temperatur zu hoch",
+		plant_humidity_low: "Luftfeuchtigkeit zu niedrig",
+		plant_humidity_high: "Luftfeuchtigkeit zu hoch",
+		plant_brightness_low: "Helligkeit zu niedrig",
+		plant_brightness_high: "Helligkeit zu hoch",
+		device_battery_low: "Batterie schwach",
 		all_closed: "Alles zu",
-		watched: "überwacht",
+		count_watched: {
+			one: "{count} überwacht",
+			other: "{count} überwacht"
+		},
 		door_open: "Tür offen",
 		window_open: "Fenster offen",
-		door_lock: "Schloss",
-		door_opener: "Antrieb",
-		door_contact: "Kontakt",
+		door_lock_silent: "Schloss nicht erreichbar",
+		door_opener_silent: "Antrieb nicht erreichbar",
+		door_contact_silent: "Kontakt nicht erreichbar",
 		without_area: "Weitere",
 		no_danger: "Keine Gefahr",
 		danger_smoke: "Rauch",
@@ -1046,22 +2378,36 @@ pn, mn = e((() => {
 		people: "Personen",
 		at_home: "zu Hause",
 		away: "abwesend",
+		name_at_home: "{name} zu Hause",
+		name_away: "{name} abwesend",
+		count_at_home: {
+			one: "{count} zu Hause",
+			other: "{count} zu Hause"
+		},
 		nobody_home: "Niemand zu Hause",
-		unsure: "unsicher",
+		count_unsure: {
+			one: "{count} unsicher",
+			other: "{count} unsicher"
+		},
 		not_sure: "Nicht sicher",
 		not_assigned: "Nicht zugeordnet",
 		assign_devices: "Ordne deine Geräte in Home Assistant Bereichen zu, dann werden daraus Räume.",
-		device_without_room: "Gerät ohne Raum",
-		devices_without_room: "Geräte ohne Raum",
+		devices_without_room: {
+			one: "{count} Gerät ohne Raum",
+			other: "{count} Geräte ohne Raum"
+		},
 		done: "Erledigt",
 		reachable_again: "Wieder erreichbar",
 		detectors: "Melder",
 		all_day: "Ganztägig",
 		tomorrow: "Morgen",
-		in_time: "in",
+		in_minutes: "in {value} min",
+		in_hours: "in {value} h",
 		today: "Heute",
-		open_task: "Aufgabe offen",
-		open_tasks: "Aufgaben offen",
+		open_tasks: {
+			one: "{count} Aufgabe offen",
+			other: "{count} Aufgaben offen"
+		},
 		overdue: "Überfällig",
 		no_date: "Ohne Datum",
 		nothing_planned: "Nichts geplant",
@@ -1070,7 +2416,22 @@ pn, mn = e((() => {
 		tasks_unreadable: "Die Aufgaben können nicht gelesen werden",
 		list_unreadable: "Diese Liste kann nicht gelesen werden",
 		next_days: "Nächste sieben Tage",
-		and_more: "und {count} weitere",
+		more_events: {
+			one: "und {count} weiterer",
+			other: "und {count} weitere"
+		},
+		more_tasks: {
+			one: "und {count} weitere",
+			other: "und {count} weitere"
+		},
+		more_hints: {
+			one: "und {count} weiterer",
+			other: "und {count} weitere"
+		},
+		parts_and_more: {
+			one: "{first} und {count} weiteres",
+			other: "{first} und {count} weitere"
+		},
 		leave_out: "Weglassen",
 		level_left: "Was übrig ist",
 		level_used: "Was verbraucht ist",
@@ -1084,8 +2445,8 @@ pn, mn = e((() => {
 		found_note_fixed: "Dieses Dashboard hat keine eigenen Einstellungen, deshalb kannst du hier nichts auswählen. Die Seite zeigt, was die automatische Auswahl findet.",
 		found_note_by_hand: "Das findet die automatische Auswahl. Du kannst es korrigieren, und deine Wahl gilt sofort für die Karten auf deinem Dashboard. Neue Kacheln, Karten und Seiten erscheinen nicht mehr von selbst, weil du es jetzt von Hand bearbeitest.",
 		found_no_tile: "Dein Dashboard hat keine Kachel für diese Geräte und keine Liste von Sicherheit oder Haushalt, die sie immer zeigt. Was einen Raum hat, bleibt dort.",
-		found_header_speaks: "Die Kopfzeile sagt, wenn diese Geräte dich brauchen.",
-		found_header_and_hints_speak: "Die Kopfzeile und die Karte mit den Hinweisen sagen, wenn diese Geräte dich brauchen.",
+		found_no_tile_but_header: "Dein Dashboard hat keine Kachel für diese Geräte und keine Liste von Sicherheit oder Haushalt, die sie immer zeigt. Was einen Raum hat, bleibt dort. Die Kopfzeile sagt, wenn diese Geräte dich brauchen.",
+		found_no_tile_but_header_and_hints: "Dein Dashboard hat keine Kachel für diese Geräte und keine Liste von Sicherheit oder Haushalt, die sie immer zeigt. Was einen Raum hat, bleibt dort. Die Kopfzeile und die Karte mit den Hinweisen sagen, wenn diese Geräte dich brauchen.",
 		found_alone: "Ein einzelnes Gerät bekommt kein eigenes Thema. Es bleibt in seinem Raum, und auf der Startseite steht, wenn es dich braucht.",
 		found_nothing: "Für die Themen wurde noch nichts gefunden. Waschmaschinen, Fenster, Pflanzen, Kalender und Ähnliches erscheinen hier von selbst.",
 		found_shown: "Angezeigt",
@@ -1129,9 +2490,12 @@ pn, mn = e((() => {
 		found_presence_automatic: "Automatisch",
 		found_presence_asked: "Dieser Helfer sagt, ob jemand zu Hause ist. Wen meint er? Lass ihn weg, wenn er niemand Bestimmtes meint.",
 		found_presence_for: "Sagt jetzt, ob {name} zu Hause ist",
-		found_helpers: "Helfer für Anwesenheit",
+		found_helpers: {
+			one: "{count} Helfer für Anwesenheit",
+			other: "{count} Helfer für Anwesenheit"
+		},
 		found_checking: "Die Quellen werden geprüft",
-		found_source: "Quelle",
+		found_source: "Quelle: {name}",
 		found_combines: "Fasst mehrere Quellen zusammen",
 		found_helper: "Ein Helfer für Anwesenheit",
 		found_agreed: "Die verlässlichen Quellen stimmen überein",
@@ -1141,7 +2505,10 @@ pn, mn = e((() => {
 		found_person_itself: "Person in Home Assistant",
 		found_source_unknown: "sagt gerade nichts",
 		found_source_stale: "seit über einem Tag kein neuer Standort",
-		found_source_jumpy: "wechselt zu oft, {count}-mal in 7 Tagen",
+		found_source_jumpy: {
+			one: "wechselt zu oft, {count}-mal in 7 Tagen",
+			other: "wechselt zu oft, {count}-mal in 7 Tagen"
+		},
 		found_source_no_history: "weniger als zwei Tage Verlauf",
 		found_now_in: "Jetzt angezeigt unter",
 		found_now_without_tile: "Jetzt dabei, ohne eigene Kachel",
@@ -1150,24 +2517,79 @@ pn, mn = e((() => {
 		found_settled: "Durch eine andere Wahl erledigt",
 		found_not_saved: "Nicht gespeichert, siehe unten",
 		found_yaml: "Dieses Dashboard steht in einer YAML-Datei, die Home Assistant nicht ändern kann. Setze das in deiner Datei unter strategy: ein, an der Stelle von topics, falls es dort schon steht.",
-		found_same_kind: "derselben Art",
-		found_programs: "Geräte mit Programm",
-		found_cleaners: "Roboter",
-		found_worn: "Geräte mit Teilen zum Ersetzen",
-		found_parts: "Teile zum Ersetzen",
-		found_openings: "Fenster, Türen und Schlösser",
-		found_alarms: "Alarmanlagen",
-		found_detectors: "Melder",
-		found_plants: "Pflanzen",
-		found_calendars: "Kalender",
-		found_lists: "Aufgabenlisten",
-		found_contacts: "Kontakte",
-		found_socket_list: "Steckdosen",
-		further_value: "weiterer Wert",
-		further_values: "weitere Werte",
-		of_integration: "von {count} Integration",
-		of_integrations: "von {count} Integrationen",
-		and_without_integration: "und {count} ohne Integration",
+		found_same_kind: "{things} derselben Art",
+		found_programs: {
+			one: "{count} Gerät mit Programm",
+			other: "{count} Geräte mit Programm"
+		},
+		found_cleaners: {
+			one: "{count} Roboter",
+			other: "{count} Roboter"
+		},
+		found_worn: {
+			one: "{count} Gerät mit Teilen zum Ersetzen",
+			other: "{count} Geräte mit Teilen zum Ersetzen"
+		},
+		found_parts: {
+			one: "{count} Teil zum Ersetzen",
+			other: "{count} Teile zum Ersetzen"
+		},
+		found_openings: {
+			one: "{count} Fenster, Tür oder Schloss",
+			other: "{count} Fenster, Türen und Schlösser"
+		},
+		found_alarms: {
+			one: "{count} Alarmanlage",
+			other: "{count} Alarmanlagen"
+		},
+		found_detectors: {
+			one: "{count} Melder",
+			other: "{count} Melder"
+		},
+		found_plants: {
+			one: "{count} Pflanze",
+			other: "{count} Pflanzen"
+		},
+		found_calendars: {
+			one: "{count} Kalender",
+			other: "{count} Kalender"
+		},
+		found_lists: {
+			one: "{count} Aufgabenliste",
+			other: "{count} Aufgabenlisten"
+		},
+		found_contacts: {
+			one: "{count} Kontakt",
+			other: "{count} Kontakte"
+		},
+		found_socket_list: {
+			one: "{count} Steckdose",
+			other: "{count} Steckdosen"
+		},
+		found_people: {
+			one: "{count} Person",
+			other: "{count} Personen"
+		},
+		found_devices: {
+			one: "{count} Gerät",
+			other: "{count} Geräte"
+		},
+		found_entities: {
+			one: "{count} Entität",
+			other: "{count} Entitäten"
+		},
+		further_values: {
+			one: "{count} weiterer Wert",
+			other: "{count} weitere Werte"
+		},
+		of_integrations: {
+			one: "{values} von {count} Integration",
+			other: "{values} von {count} Integrationen"
+		},
+		and_without_integration: {
+			one: "{values} und {count} ohne Integration",
+			other: "{values} und {count} ohne Integration"
+		},
 		without_integration: "Ohne Integration",
 		found_rest_note: "Damit können die Themen nichts anfangen. Lichter, Heizungen und andere Geräte deiner Räume gehören dazu und bleiben dort. Die anderen, etwa die Werte eines Handys, Tablets oder Autos, sagen wenig über dein Zuhause und werden hier nur gezählt. Das ist kein Fehler.",
 		found_link_note: "Sieh, warum etwas angezeigt oder weggelassen wird, und korrigiere es.",
@@ -1254,8 +2676,8 @@ pn, mn = e((() => {
 	};
 })), 
 // src/core/locales/en.ts
-hn, gn = e((() => {
-	hn = {
+yn, bn = e((() => {
+	yn = {
 		home: "Home",
 		rooms: "Rooms",
 		good_morning: "Good morning",
@@ -1277,21 +2699,49 @@ hn, gn = e((() => {
 		all_good: "All good",
 		switch_to_dark: "Switch to dark mode",
 		switch_to_light: "Switch to light mode",
-		battery_low: "battery low",
-		hint: "hint",
-		hints: "hints",
+		count_batteries_low: {
+			one: "{count} battery low",
+			other: "{count} batteries low"
+		},
+		title_batteries_low: {
+			one: "Battery low",
+			other: "Batteries low"
+		},
+		count_problems: {
+			one: "{count} problem",
+			other: "{count} problems"
+		},
+		title_problems: {
+			one: "Problem",
+			other: "Problems"
+		},
+		lights_on: {
+			one: "{count} light on",
+			other: "{count} lights on"
+		},
+		title_lights_on: {
+			one: "Light on",
+			other: "Lights on"
+		},
+		count_open: {
+			one: "{count} open",
+			other: "{count} open"
+		},
+		title_open: "Open",
+		count_hints: {
+			one: "{count} hint",
+			other: "{count} hints"
+		},
 		no_hints: "No hints at the moment",
 		part_due: "{part} due",
 		show_less: "Show less",
-		problem: "problem",
-		lights_on: "lights on",
-		light_on: "light on",
-		open_now: "open",
 		active_now: "Active now",
 		nothing_active: "Nothing is active right now",
 		all_lights_off: "All lights off",
-		device_on: "device on",
-		devices_on: "devices on",
+		devices_on: {
+			one: "{count} device on",
+			other: "{count} devices on"
+		},
 		all_off: "All off",
 		heating_on: "Heating",
 		climate_on: "Climate on",
@@ -1319,6 +2769,7 @@ hn, gn = e((() => {
 		decrease: "Cooler",
 		card_failed: "This card could not be shown",
 		now: "Now",
+		now_degrees: "Now {value}",
 		target_temperature: "Target temperature",
 		heat_to: "Heat to",
 		cool_to: "Cool to",
@@ -1450,7 +2901,7 @@ hn, gn = e((() => {
 		add_popup_kind: "Add for all devices of a kind",
 		reset_content: "Reset content to default",
 		no_form: "The form is not available here. Change the settings in the code of the dashboard.",
-		not_applied: "The latest change does not count yet:",
+		not_applied: "The latest change does not count yet: {details}",
 		pages: "Pages",
 		bar: "Bar",
 		bar_home: "Home",
@@ -1467,28 +2918,51 @@ hn, gn = e((() => {
 		program_finished: "Finished",
 		program_stopped: "Stopped",
 		program_off: "Off",
-		done_at: "done at",
-		not_reachable: "not reachable",
-		needs_you: "needs you",
-		need_you: "need you",
+		done_at: "done at {time}",
+		title_done_at: "Done at",
+		minutes_left: "{value} min",
+		hours_left: "{value} h",
+		count_not_reachable: {
+			one: "{count} not reachable",
+			other: "{count} not reachable"
+		},
+		title_not_reachable: "Not reachable",
+		device_not_reachable: "Not reachable",
+		count_need_you: {
+			one: "{count} needs you",
+			other: "{count} need you"
+		},
+		need_you_names: {
+			one: "needs you: {names}",
+			other: "need you: {names}"
+		},
+		title_needs_you: "Needs you",
 		all_done: "All done",
 		maintenance_due: "Maintenance due",
-		part_left: "left",
-		part_used: "used",
+		part_left: "{amount} left",
+		part_used: "{amount} used",
 		needs_care: "Needs care",
-		plant_moisture: "Moisture",
-		plant_conductivity: "Nutrients",
-		plant_temperature: "Temperature",
-		plant_humidity: "Humidity",
-		too_low: "too low",
-		too_high: "too high",
+		plant_moisture_low: "Moisture too low",
+		plant_moisture_high: "Moisture too high",
+		plant_conductivity_low: "Nutrients too low",
+		plant_conductivity_high: "Nutrients too high",
+		plant_temperature_low: "Temperature too low",
+		plant_temperature_high: "Temperature too high",
+		plant_humidity_low: "Humidity too low",
+		plant_humidity_high: "Humidity too high",
+		plant_brightness_low: "Brightness too low",
+		plant_brightness_high: "Brightness too high",
+		device_battery_low: "Battery low",
 		all_closed: "All closed",
-		watched: "watched",
+		count_watched: {
+			one: "{count} watched",
+			other: "{count} watched"
+		},
 		door_open: "Door open",
 		window_open: "Window open",
-		door_lock: "Lock",
-		door_opener: "Opener",
-		door_contact: "Contact",
+		door_lock_silent: "Lock not reachable",
+		door_opener_silent: "Opener not reachable",
+		door_contact_silent: "Contact not reachable",
 		without_area: "Other",
 		no_danger: "No danger",
 		danger_smoke: "Smoke",
@@ -1503,22 +2977,36 @@ hn, gn = e((() => {
 		people: "People",
 		at_home: "at home",
 		away: "away",
+		name_at_home: "{name} at home",
+		name_away: "{name} away",
+		count_at_home: {
+			one: "{count} at home",
+			other: "{count} at home"
+		},
 		nobody_home: "Nobody at home",
-		unsure: "unsure",
+		count_unsure: {
+			one: "{count} unsure",
+			other: "{count} unsure"
+		},
 		not_sure: "Not sure",
 		not_assigned: "Not assigned",
 		assign_devices: "Assign your devices to areas in Home Assistant, and they become rooms.",
-		device_without_room: "device without a room",
-		devices_without_room: "devices without a room",
+		devices_without_room: {
+			one: "{count} device without a room",
+			other: "{count} devices without a room"
+		},
 		done: "Done",
 		reachable_again: "Reachable again",
 		detectors: "Detectors",
 		all_day: "All day",
 		tomorrow: "Tomorrow",
-		in_time: "in",
+		in_minutes: "in {value} min",
+		in_hours: "in {value} h",
 		today: "Today",
-		open_task: "task open",
-		open_tasks: "tasks open",
+		open_tasks: {
+			one: "{count} task open",
+			other: "{count} tasks open"
+		},
 		overdue: "Overdue",
 		no_date: "No date",
 		nothing_planned: "Nothing planned",
@@ -1527,7 +3015,22 @@ hn, gn = e((() => {
 		tasks_unreadable: "The tasks cannot be read",
 		list_unreadable: "This list cannot be read",
 		next_days: "Next seven days",
-		and_more: "and {count} more",
+		more_events: {
+			one: "and {count} more",
+			other: "and {count} more"
+		},
+		more_tasks: {
+			one: "and {count} more",
+			other: "and {count} more"
+		},
+		more_hints: {
+			one: "and {count} more",
+			other: "and {count} more"
+		},
+		parts_and_more: {
+			one: "{first} and {count} more",
+			other: "{first} and {count} more"
+		},
 		leave_out: "Leave out",
 		level_left: "What is left",
 		level_used: "What is used up",
@@ -1541,8 +3044,8 @@ hn, gn = e((() => {
 		found_note_fixed: "This dashboard has no settings of its own, so nothing can be chosen here. The page shows what the automatic selection finds.",
 		found_note_by_hand: "The automatic selection finds this. You can correct it, and your choice counts at once for the cards that are on your dashboard. New tiles, cards and pages no longer appear by themselves, because you edit it by hand now.",
 		found_no_tile: "Your dashboard has no tile for these devices, and no list of Security or Household that always shows them. What has a room stays in it.",
-		found_header_speaks: "The header card says when these devices need you.",
-		found_header_and_hints_speak: "The header card and the card with the hints say when these devices need you.",
+		found_no_tile_but_header: "Your dashboard has no tile for these devices, and no list of Security or Household that always shows them. What has a room stays in it. The header card says when these devices need you.",
+		found_no_tile_but_header_and_hints: "Your dashboard has no tile for these devices, and no list of Security or Household that always shows them. What has a room stays in it. The header card and the card with the hints say when these devices need you.",
 		found_alone: "A single device gets no topic of its own. It stays in its room, and the home view says when it needs you.",
 		found_nothing: "Nothing has been found for the topics yet. Washing machines, windows, plants, calendars and the like appear here by themselves.",
 		found_shown: "Shown",
@@ -1586,9 +3089,12 @@ hn, gn = e((() => {
 		found_presence_automatic: "Automatic",
 		found_presence_asked: "This helper says whether somebody is at home. Whom does it mean? Leave it out if it means nobody in particular.",
 		found_presence_for: "Now tells whether {name} is at home",
-		found_helpers: "helpers for presence",
+		found_helpers: {
+			one: "{count} helper for presence",
+			other: "{count} helpers for presence"
+		},
 		found_checking: "The sources are being checked",
-		found_source: "Source",
+		found_source: "Source: {name}",
 		found_combines: "Combines several sources",
 		found_helper: "A helper for presence",
 		found_agreed: "The reliable sources agree",
@@ -1598,7 +3104,10 @@ hn, gn = e((() => {
 		found_person_itself: "Person in Home Assistant",
 		found_source_unknown: "says nothing right now",
 		found_source_stale: "no new position for more than a day",
-		found_source_jumpy: "changes too often, {count} times in 7 days",
+		found_source_jumpy: {
+			one: "changes too often, {count} time in 7 days",
+			other: "changes too often, {count} times in 7 days"
+		},
 		found_source_no_history: "less than two days of history",
 		found_now_in: "Now shown in",
 		found_now_without_tile: "Now included, without its own tile",
@@ -1607,24 +3116,79 @@ hn, gn = e((() => {
 		found_settled: "Settled by another choice",
 		found_not_saved: "Not saved, see below",
 		found_yaml: "This dashboard is kept in a YAML file, which Home Assistant cannot change. Put this into your file under strategy:, in place of topics if it is already there.",
-		found_same_kind: "of the same kind",
-		found_programs: "machines",
-		found_cleaners: "robots",
-		found_worn: "devices with parts to replace",
-		found_parts: "parts to replace",
-		found_openings: "windows, doors and locks",
-		found_alarms: "alarm systems",
-		found_detectors: "detectors",
-		found_plants: "plants",
-		found_calendars: "calendars",
-		found_lists: "to-do lists",
-		found_contacts: "contacts",
-		found_socket_list: "sockets",
-		further_value: "further value",
-		further_values: "further values",
-		of_integration: "of {count} integration",
-		of_integrations: "of {count} integrations",
-		and_without_integration: "and {count} without one",
+		found_same_kind: "{things} of the same kind",
+		found_programs: {
+			one: "{count} machine",
+			other: "{count} machines"
+		},
+		found_cleaners: {
+			one: "{count} robot",
+			other: "{count} robots"
+		},
+		found_worn: {
+			one: "{count} device with parts to replace",
+			other: "{count} devices with parts to replace"
+		},
+		found_parts: {
+			one: "{count} part to replace",
+			other: "{count} parts to replace"
+		},
+		found_openings: {
+			one: "{count} window, door or lock",
+			other: "{count} windows, doors and locks"
+		},
+		found_alarms: {
+			one: "{count} alarm system",
+			other: "{count} alarm systems"
+		},
+		found_detectors: {
+			one: "{count} detector",
+			other: "{count} detectors"
+		},
+		found_plants: {
+			one: "{count} plant",
+			other: "{count} plants"
+		},
+		found_calendars: {
+			one: "{count} calendar",
+			other: "{count} calendars"
+		},
+		found_lists: {
+			one: "{count} to-do list",
+			other: "{count} to-do lists"
+		},
+		found_contacts: {
+			one: "{count} contact",
+			other: "{count} contacts"
+		},
+		found_socket_list: {
+			one: "{count} socket",
+			other: "{count} sockets"
+		},
+		found_people: {
+			one: "{count} person",
+			other: "{count} people"
+		},
+		found_devices: {
+			one: "{count} device",
+			other: "{count} devices"
+		},
+		found_entities: {
+			one: "{count} entity",
+			other: "{count} entities"
+		},
+		further_values: {
+			one: "{count} further value",
+			other: "{count} further values"
+		},
+		of_integrations: {
+			one: "{values} of {count} integration",
+			other: "{values} of {count} integrations"
+		},
+		and_without_integration: {
+			one: "{values} and {count} without one",
+			other: "{values} and {count} without one"
+		},
 		without_integration: "Without an integration",
 		found_rest_note: "The topics have no use for these. Lights, heating and other devices of your rooms are among them and stay there. The others, such as the values of a phone, a tablet or a car, say little about your home and are only counted here. That is no fault.",
 		found_link_note: "See why something is shown or left out, and correct it.",
@@ -1709,23 +3273,7978 @@ hn, gn = e((() => {
 		config_buttons: "needs a list of entries with an entity",
 		config_list_of: "must be a list of:"
 	};
+})), 
+// src/core/locales/es.ts
+xn, Sn = e((() => {
+	xn = {
+		home: "Inicio",
+		rooms: "Habitaciones",
+		good_morning: "Buenos días",
+		good_afternoon: "Hola",
+		good_evening: "Buenas tardes",
+		good_night: "Buenas noches",
+		lights: "Luces",
+		climate: "Climatización",
+		covers: "Persianas y cortinas",
+		media: "Multimedia",
+		devices: "Dispositivos",
+		sensors: "Sensores",
+		no_robots: "No hay robots en este momento",
+		no_devices_left: "Aquí ya no queda ningún aparato ni robot",
+		devices_missing: "Elige dispositivos",
+		room_missing: "Elige una habitación",
+		room_unknown: "Esta habitación ya no existe",
+		room_empty: "Esta habitación está oculta o no tiene dispositivos que mostrar",
+		all_good: "Todo en orden",
+		switch_to_dark: "Cambiar al modo oscuro",
+		switch_to_light: "Cambiar al modo claro",
+		count_batteries_low: {
+			one: "{count} batería baja",
+			other: "{count} baterías bajas"
+		},
+		title_batteries_low: {
+			one: "Batería baja",
+			other: "Baterías bajas"
+		},
+		count_problems: {
+			one: "{count} problema",
+			other: "{count} problemas"
+		},
+		title_problems: {
+			one: "Problema",
+			other: "Problemas"
+		},
+		lights_on: {
+			one: "{count} luz encendida",
+			other: "{count} luces encendidas"
+		},
+		title_lights_on: {
+			one: "Luz encendida",
+			other: "Luces encendidas"
+		},
+		count_open: {
+			one: "{count} abierta",
+			other: "{count} abiertas"
+		},
+		title_open: "Abierto",
+		count_hints: {
+			one: "{count} aviso",
+			other: "{count} avisos"
+		},
+		no_hints: "No hay avisos en este momento",
+		part_due: "{part}: toca mantenimiento",
+		show_less: "Mostrar menos",
+		active_now: "Activo ahora",
+		nothing_active: "Ahora mismo no hay nada activo",
+		all_lights_off: "Apagar todas las luces",
+		devices_on: {
+			one: "{count} dispositivo encendido",
+			other: "{count} dispositivos encendidos"
+		},
+		all_off: "Todo apagado",
+		heating_on: "Calefacción encendida",
+		climate_on: "Climatización encendida",
+		media_on: "Multimedia en marcha",
+		brightness: "Brillo",
+		color_temperature: "Temperatura del color",
+		color: "Color",
+		color_orange: "Naranja",
+		color_red: "Rojo",
+		color_purple: "Morado",
+		color_blue: "Azul",
+		color_turquoise: "Turquesa",
+		color_green: "Verde",
+		history: "Historial",
+		controls: "Controles",
+		single_lights: "Luces individuales",
+		also_on_device: "Más de este dispositivo",
+		close: "Cerrar",
+		back: "Atrás",
+		more: "Detalles de Home Assistant",
+		presence_on: "Presencia",
+		presence_off: "Sin presencia",
+		unavailable: "No disponible",
+		increase: "Más calor",
+		decrease: "Más fresco",
+		card_failed: "No se ha podido mostrar esta tarjeta",
+		now: "Ahora",
+		now_degrees: "Ahora {value}",
+		target_temperature: "Temperatura deseada",
+		heat_to: "Calentar hasta",
+		cool_to: "Enfriar hasta",
+		fan_speed: "Velocidad del ventilador",
+		preset: "Preajuste",
+		swing: "Dirección del aire",
+		position: "Posición",
+		tilt: "Inclinación",
+		open: "Abrir",
+		close_cover: "Cerrar",
+		stop: "Detener",
+		play: "Reproducir",
+		pause: "Pausar",
+		start: "Iniciar",
+		previous: "Anterior",
+		next: "Siguiente",
+		volume: "Volumen",
+		mute: "Silenciar",
+		muted: "Silenciado",
+		louder: "Subir volumen",
+		quieter: "Bajar volumen",
+		source: "Fuente",
+		return_home: "Volver a la base",
+		locate: "Localizar",
+		rooms_to_clean: "Limpiar habitaciones concretas",
+		clean_rooms: "Limpiar las habitaciones seleccionadas",
+		rooms_not_assigned: "Para limpiar habitaciones concretas, asigna las habitaciones del robot aspirador a tus áreas en su configuración en Home Assistant.",
+		empty_dustbin: "Vaciar el depósito de polvo",
+		wash_mop: "Lavar la mopa",
+		dry_mop: "Secar la mopa",
+		clean_station: "Limpiar la estación",
+		upkeep: "Mantenimiento",
+		part_replaced: "Restablecer",
+		part_replaced_confirm: "Toca otra vez",
+		suction: "Potencia de succión",
+		battery: "Batería",
+		lock: "Bloquear",
+		unlock: "Desbloquear",
+		unlock_confirm: "Toca otra vez para desbloquear",
+		lock_needs_code: "Esta cerradura necesita un código. Abre los detalles de Home Assistant para usarla.",
+		turn_on: "Encender",
+		turn_off: "Apagar",
+		turn_off_confirm: "Toca otra vez para apagar",
+		edit_popup: "Personalizar ventana emergente",
+		applies_to: "Se aplica a",
+		only_this_device: "Solo este dispositivo",
+		all_of_kind: "Todos los dispositivos de este tipo",
+		others_keep_own: "Dispositivos que conservan su propio contenido",
+		add_text: "Texto",
+		add_entities: "Entidades",
+		add_cards: "Tarjeta",
+		add_another_card: "Otra tarjeta",
+		text: "Texto",
+		entities: "Entidades",
+		cards: "Tarjeta",
+		entities_by_line: "Entidades, una por línea",
+		heading_optional: "Encabezado (opcional)",
+		edit: "Editar",
+		remove: "Eliminar",
+		move: "Mover",
+		show: "Mostrar",
+		hide: "Ocultar",
+		reset: "Restablecer valores predeterminados",
+		save: "Guardar",
+		cancel: "Cancelar",
+		discard: "Descartar",
+		keep_editing: "Seguir editando",
+		discard_question: "¿Descartar los cambios?",
+		loading: "Cargando…",
+		toggle_code: "Alternar entre formulario y código",
+		no_card_editor: "El editor de tarjetas de Home Assistant no está disponible aquí.",
+		section_empty: "Esta sección todavía está vacía. Rellénala o elimínala.",
+		save_failed: "No guardado",
+		no_connection: "No se puede conectar con Home Assistant.",
+		no_answer: "Home Assistant no responde. Puede que los cambios se hayan guardado igualmente.",
+		not_our_dashboard: "Esta página ya no es un panel de control Full House.",
+		code_invalid: "El código de esta tarjeta aún no es válido. Corrígelo o elimina la tarjeta.",
+		yaml_dashboard: "Este panel de control está en un archivo YAML, que Home Assistant no puede modificar. Sustituye las ventanas emergentes de tu archivo por esto:",
+		yaml_settings: "Este panel de control está en un archivo YAML, que Home Assistant no puede modificar. Pon esto en el nivel superior de tu archivo, en lugar del bloque full_house: si ya existe:",
+		dashboard_settings: "Configuración del panel de control",
+		strategy_description: "Se crea solo a partir de tus habitaciones y dispositivos.",
+		card_room_name: "Full House – Habitación",
+		card_room_description: "Muestra una habitación de un vistazo con sus dispositivos más importantes.",
+		card_entity_name: "Full House – Dispositivo",
+		card_entity_description: "Muestra un dispositivo con su control habitual.",
+		card_devices_name: "Full House – Lista de dispositivos",
+		card_devices_description: "Muestra una lista de dispositivos con sus interruptores y controles.",
+		card_heading_name: "Full House – Encabezado",
+		card_heading_description: "Muestra el título de un grupo de tarjetas.",
+		card_header_name: "Full House – Cabecera",
+		card_header_description: "Muestra un saludo o una habitación con lo que importa en este momento.",
+		card_active_name: "Full House – Activo ahora",
+		card_active_description: "Muestra todo lo que está en marcha en este momento, excepto las luces.",
+		card_hints_name: "Full House – Avisos",
+		card_hints_description: "Muestra lo que te necesita: peligros, averías, mantenimiento, plantas y baterías bajas.",
+		general: "General",
+		title: "Título",
+		name: "Nombre",
+		icon: "Icono",
+		path: "Dirección",
+		style: "Estilo",
+		style_lamplight: "Luz de lámparas – las habitaciones brillan con la luz de sus lámparas",
+		style_rooms: "Colores de las habitaciones – cada habitación tiene el suyo",
+		style_sky: "Cielo – sobre el cielo de cada hora",
+		style_focus: "Liso – un solo color para lo que está encendido",
+		style_theme: "Tema – con los colores de tu tema de Home Assistant",
+		accent_color: "Color de lo que está encendido",
+		standard_color: "Color estándar",
+		theme_color: "Usar el color del tema en lugar de los de las lámparas",
+		weather: "Tiempo",
+		rooms_note: "Las habitaciones nuevas aparecen solas. Una vez ordenadas, la primera es la más grande.",
+		rooms_note_taken_over: "Tú colocas las habitaciones en el panel de control. El nombre, el icono y el color se aplican a todas las tarjetas.",
+		no_rooms: "Aún no hay habitaciones. Asigna tus dispositivos a áreas en Home Assistant.",
+		room_color: "Color (visible en Luz de lámparas y Colores de las habitaciones)",
+		automatic_color: "Color automático",
+		sort_by_name: "Ordenar por nombre",
+		hidden_devices: "Dispositivos ocultos",
+		hidden_note: "Estas entidades no aparecen en ninguna parte del panel de control.",
+		hidden_note_taken_over: "Estas entidades no aparecen en los recuentos, las ventanas emergentes ni los botones automáticos. De las listas de tus páginas tienes que quitarlas tú.",
+		left_out_hints: "Avisos excluidos",
+		left_out_hints_note: "Los avisos sobre estas entidades no aparecen, por ejemplo los de una batería, una pieza o una planta. Los peligros aparecen siempre.",
+		pages_note: "Tus propias páginas. La barra inferior también las muestra.",
+		add_page: "Añadir página",
+		new_page: "Página nueva",
+		sections_note: "Esta página se compone de secciones. Cambia su contenido en el código del panel de control.",
+		popups: "Ventanas emergentes",
+		popups_note: "Cambia aquí el título y el icono. Para el contenido, abre la ventana emergente en el panel de control y elige «Personalizar ventana emergente».",
+		add_popup_device: "Añadir para un dispositivo",
+		add_popup_kind: "Añadir para todos los dispositivos de un tipo",
+		reset_content: "Restablecer el contenido predeterminado",
+		no_form: "El formulario no está disponible aquí. Cambia la configuración en el código del panel de control.",
+		not_applied: "El último cambio aún no se aplica: {details}",
+		pages: "Páginas",
+		bar: "Barra",
+		bar_home: "Inicio",
+		bar_note: "La barra inferior permite cambiar entre estas páginas. «Inicio» siempre va primero. Una página oculta solo falta en la barra.",
+		bar_empty: "La barra aparece en cuanto hay otra página además de «Inicio».",
+		default_order: "Orden predeterminado",
+		program: "Programa",
+		phase: "Fase",
+		resume: "Reanudar",
+		unloaded: "Ya vaciado",
+		program_running: "En marcha",
+		program_paused: "En pausa",
+		program_waiting: "Empieza luego",
+		program_finished: "Terminado",
+		program_stopped: "Interrumpido",
+		program_off: "Apagado",
+		done_at: "fin: {time}",
+		title_done_at: "Fin",
+		minutes_left: "{value} min",
+		hours_left: "{value} h",
+		count_not_reachable: {
+			one: "{count} sin conexión",
+			other: "{count} sin conexión"
+		},
+		title_not_reachable: "Sin conexión",
+		device_not_reachable: "Sin conexión",
+		count_need_you: {
+			one: "{count} te necesita",
+			other: "{count} te necesitan"
+		},
+		need_you_names: {
+			one: "te necesita: {names}",
+			other: "te necesitan: {names}"
+		},
+		title_needs_you: "Atención necesaria",
+		all_done: "Todo hecho",
+		maintenance_due: "Mantenimiento necesario",
+		part_left: "{amount} restante",
+		part_used: "{amount} de uso",
+		needs_care: "Necesita cuidados",
+		plant_moisture_low: "Tierra demasiado seca",
+		plant_moisture_high: "Tierra demasiado húmeda",
+		plant_conductivity_low: "Faltan nutrientes",
+		plant_conductivity_high: "Demasiados nutrientes",
+		plant_temperature_low: "Temperatura demasiado baja",
+		plant_temperature_high: "Temperatura demasiado alta",
+		plant_humidity_low: "Aire demasiado seco",
+		plant_humidity_high: "Aire demasiado húmedo",
+		plant_brightness_low: "Muy poca luz",
+		plant_brightness_high: "Demasiada luz",
+		device_battery_low: "Batería baja",
+		all_closed: "Todo cerrado",
+		count_watched: {
+			one: "{count} bajo vigilancia",
+			other: "{count} bajo vigilancia"
+		},
+		door_open: "Puerta abierta",
+		window_open: "Ventana abierta",
+		door_lock_silent: "Cerradura sin conexión",
+		door_opener_silent: "Motor sin conexión",
+		door_contact_silent: "Contacto sin conexión",
+		without_area: "Otros",
+		no_danger: "Sin peligro",
+		danger_smoke: "Humo",
+		danger_carbon_monoxide: "Monóxido de carbono",
+		danger_gas: "Gas",
+		danger_moisture: "Agua",
+		danger_alarm: "Alarma",
+		topic_household: "Hogar",
+		topic_security: "Seguridad",
+		topic_home: "En casa",
+		topics: "Categorías",
+		people: "Personas",
+		at_home: "en casa",
+		away: "fuera de casa",
+		name_at_home: "{name} está en casa",
+		name_away: "{name} está fuera de casa",
+		count_at_home: {
+			one: "{count} en casa",
+			other: "{count} en casa"
+		},
+		nobody_home: "Nadie en casa",
+		count_unsure: {
+			one: "{count} sin confirmar",
+			other: "{count} sin confirmar"
+		},
+		not_sure: "No es seguro",
+		not_assigned: "Sin asignar",
+		assign_devices: "Asigna tus dispositivos a áreas en Home Assistant y se convertirán en habitaciones.",
+		devices_without_room: {
+			one: "{count} dispositivo sin habitación",
+			other: "{count} dispositivos sin habitación"
+		},
+		done: "Hecho",
+		reachable_again: "Conexión recuperada",
+		detectors: "Detectores",
+		all_day: "Todo el día",
+		tomorrow: "Mañana",
+		in_minutes: "en {value} min",
+		in_hours: "en {value} h",
+		today: "Hoy",
+		open_tasks: {
+			one: "{count} tarea pendiente",
+			other: "{count} tareas pendientes"
+		},
+		overdue: "Con retraso",
+		no_date: "Sin fecha",
+		nothing_planned: "Nada previsto",
+		no_open_tasks: "No hay tareas pendientes",
+		calendar_unreadable: "No se puede leer un calendario",
+		tasks_unreadable: "No se pueden leer las tareas",
+		list_unreadable: "No se puede leer esta lista",
+		next_days: "Próximos siete días",
+		more_events: {
+			one: "y {count} más",
+			other: "y {count} más"
+		},
+		more_tasks: {
+			one: "y {count} más",
+			other: "y {count} más"
+		},
+		more_hints: {
+			one: "y {count} más",
+			other: "y {count} más"
+		},
+		parts_and_more: {
+			one: "{first} y {count} más",
+			other: "{first} y {count} más"
+		},
+		leave_out: "Excluir",
+		level_left: "Lo que queda",
+		level_used: "Lo que se ha gastado",
+		add_switch: "Añadir un interruptor",
+		remove_switch: "Quitar el interruptor",
+		found: "Lo que se ha encontrado",
+		found_note: "El panel de control lo ha elegido por sí solo. Aquí ves por qué y puedes corregirlo. Tu elección se guarda al momento. Lo que excluyas aquí se queda en su habitación.",
+		found_note_read: "El panel de control lo ha elegido por sí solo. Aquí ves por qué. Solo los administradores pueden cambiarlo.",
+		found_note_read_by_hand: "Esto es lo que encuentra la selección automática. Solo los administradores pueden cambiarlo. Los mosaicos, tarjetas y páginas nuevos ya no aparecen solos, porque este panel de control se edita a mano.",
+		found_note_editing: "Esto es lo que encuentra la selección automática. Termina de editar el panel de control para corregirlo aquí.",
+		found_note_fixed: "Este panel de control no tiene configuración propia, así que aquí no se puede elegir nada. La página muestra lo que encuentra la selección automática.",
+		found_note_by_hand: "Esto es lo que encuentra la selección automática. Puedes corregirlo, y tu elección se aplica al momento a las tarjetas que hay en tu panel de control. Los mosaicos, tarjetas y páginas nuevos ya no aparecen solos, porque ahora lo editas a mano.",
+		found_no_tile: "Tu panel de control no tiene ningún mosaico para estos dispositivos, ni una lista de Seguridad u Hogar que los muestre siempre. Lo que tiene habitación se queda en ella.",
+		found_no_tile_but_header: "Tu panel de control no tiene ningún mosaico para estos dispositivos, ni una lista de Seguridad u Hogar que los muestre siempre. Lo que tiene habitación se queda en ella. La cabecera avisa cuando estos dispositivos te necesitan.",
+		found_no_tile_but_header_and_hints: "Tu panel de control no tiene ningún mosaico para estos dispositivos, ni una lista de Seguridad u Hogar que los muestre siempre. Lo que tiene habitación se queda en ella. La cabecera y la tarjeta de avisos te informan cuando estos dispositivos te necesitan.",
+		found_alone: "Un solo dispositivo no tiene categoría propia. Se queda en su habitación, y la página de inicio avisa cuando te necesita.",
+		found_nothing: "Aún no se ha encontrado nada para las categorías. Las lavadoras, ventanas, plantas, calendarios y similares aparecen aquí por sí solos.",
+		found_shown: "Se muestran",
+		found_none: "Nada por ahora",
+		found_unsure: "Por confirmar",
+		found_unsure_note: "El panel de control solo ha reconocido estos elementos en parte, así que no los usa en las categorías. Toca un nombre para ver el dispositivo.",
+		found_sockets: "Enchufes de electrodomésticos",
+		found_sockets_note: "Estos enchufes e interruptores miden el consumo o controlan otros que lo hacen. Encienden y apagan un electrodoméstico o quizá alimentan alguno, porque ambos están en la misma habitación o uno de ellos no tiene habitación. Si no eliges nada, sus tarjetas no tienen interruptor, porque un toque podría detener un programa. Con un interruptor en la tarjeta, basta un toque, sin confirmación.",
+		found_left_out: "Excluidos",
+		found_program: "Ejecuta un programa",
+		found_cleans: "Limpia por sí solo",
+		found_mows: "Corta el césped por sí solo",
+		found_wears: "Tiene piezas que hay que cambiar",
+		found_part: "Pieza que hay que cambiar",
+		found_opens: "Se abre y se cierra",
+		found_guards: "Protege la casa",
+		found_danger: "Avisa de un peligro",
+		found_care: "Planta que cuidar",
+		found_events: "Calendario",
+		found_tasks: "Lista de tareas",
+		found_person: "Persona",
+		found_chosen: "Elegido por ti",
+		found_read_left: "Interpretado como lo que queda",
+		found_read_used: "Interpretado como lo que se ha gastado",
+		found_no_switch: "Sin interruptor en su tarjeta",
+		found_has_switch: "Con interruptor en su tarjeta",
+		found_ask_level: "¿Es lo que queda de la pieza o lo que se ha gastado? Lo que queda baja con el tiempo, lo que se ha gastado sube.",
+		found_ask_building: "¿Es una ventana o puerta de tu casa? También puede ser de un aparato, como un frigorífico, o de un coche.",
+		found_ask_program: "¿Es un electrodoméstico de tu casa, como una lavadora? También puede ser una impresora o un ordenador.",
+		found_by_user: "Excluido por ti",
+		found_default_list: "Home Assistant crea esta lista por sí solo. Aparece en Hoy en cuanto hay un calendario u otra lista.",
+		found_today_gone: "Tu panel de control ya no tiene ninguna tarjeta para hoy",
+		found_too_many: "Este servicio tiene más de {count} elementos de este tipo y solo se muestran los primeros {count}",
+		found_counting: "Los números de semana y similares quedan excluidos",
+		found_only_counts: "Solo cuenta días, como los laborables, y no contiene eventos tuyos",
+		found_schedule: "La programación de un dispositivo, no un calendario tuyo",
+		found_mirror: "Aquí no puedes añadir y también eliminar tareas, así que probablemente solo repite las de otro servicio",
+		found_service: "Pertenece a un servicio, no a un dispositivo de tu casa",
+		found_topic_hidden: "Has ocultado esta categoría en el código del panel de control, en topics: hide",
+		found_no_topic: "Quieres verlo, pero todavía no hay ninguna categoría para ello",
+		found_presence_automatic: "Automático",
+		found_presence_asked: "Este ayudante indica si hay alguien en casa. ¿A quién se refiere? Exclúyelo si no se refiere a nadie en particular.",
+		found_presence_for: "Ahora indica si {name} está en casa",
+		found_helpers: {
+			one: "{count} ayudante de presencia",
+			other: "{count} ayudantes de presencia"
+		},
+		found_checking: "Comprobando las fuentes",
+		found_source: "Fuente: {name}",
+		found_combines: "Combina varias fuentes",
+		found_helper: "Un ayudante de presencia",
+		found_agreed: "Las fuentes fiables coinciden",
+		found_steady: "Estable, cambios en 7 días: {count}",
+		found_used: "Usado por una automatización o un ayudante",
+		found_disputed: "No es seguro, las fuentes se contradicen",
+		found_person_itself: "Persona en Home Assistant",
+		found_source_unknown: "ahora mismo no indica nada",
+		found_source_stale: "sin nueva ubicación desde hace más de un día",
+		found_source_jumpy: {
+			one: "cambia demasiado, {count} vez en 7 días",
+			other: "cambia demasiado, {count} veces en 7 días"
+		},
+		found_source_no_history: "menos de dos días de historial",
+		found_now_in: "Ahora se muestra en",
+		found_now_without_tile: "Ahora incluido, sin mosaico propio",
+		found_now_left_out: "Ahora excluido",
+		found_with_device: "Excluido junto con su dispositivo",
+		found_settled: "Resuelto por otra elección",
+		found_not_saved: "No guardado, ver abajo",
+		found_yaml: "Este panel de control está en un archivo YAML, que Home Assistant no puede modificar. Pon esto en tu archivo dentro de strategy:, en lugar de topics si ya está ahí.",
+		found_same_kind: "{things} del mismo tipo",
+		found_programs: {
+			one: "{count} electrodoméstico",
+			other: "{count} electrodomésticos"
+		},
+		found_cleaners: {
+			one: "{count} robot",
+			other: "{count} robots"
+		},
+		found_worn: {
+			one: "{count} dispositivo con piezas que hay que cambiar",
+			other: "{count} dispositivos con piezas que hay que cambiar"
+		},
+		found_parts: {
+			one: "{count} pieza que hay que cambiar",
+			other: "{count} piezas que hay que cambiar"
+		},
+		found_openings: {
+			one: "{count} ventana, puerta o cerradura",
+			other: "{count} ventanas, puertas y cerraduras"
+		},
+		found_alarms: {
+			one: "{count} sistema de alarma",
+			other: "{count} sistemas de alarma"
+		},
+		found_detectors: {
+			one: "{count} detector",
+			other: "{count} detectores"
+		},
+		found_plants: {
+			one: "{count} planta",
+			other: "{count} plantas"
+		},
+		found_calendars: {
+			one: "{count} calendario",
+			other: "{count} calendarios"
+		},
+		found_lists: {
+			one: "{count} lista de tareas",
+			other: "{count} listas de tareas"
+		},
+		found_contacts: {
+			one: "{count} contacto",
+			other: "{count} contactos"
+		},
+		found_socket_list: {
+			one: "{count} enchufe",
+			other: "{count} enchufes"
+		},
+		found_people: {
+			one: "{count} persona",
+			other: "{count} personas"
+		},
+		found_devices: {
+			one: "{count} dispositivo",
+			other: "{count} dispositivos"
+		},
+		found_entities: {
+			one: "{count} entidad",
+			other: "{count} entidades"
+		},
+		further_values: {
+			one: "{count} valor más",
+			other: "{count} valores más"
+		},
+		of_integrations: {
+			one: "{values} de {count} integración",
+			other: "{values} de {count} integraciones"
+		},
+		and_without_integration: {
+			one: "{values} y {count} sin integración",
+			other: "{values} y {count} sin integración"
+		},
+		without_integration: "Sin integración",
+		found_rest_note: "Las categorías no pueden aprovechar estos elementos. Entre ellos hay luces, calefacción y otros dispositivos de tus habitaciones, que siguen allí. Los demás, como los valores de un móvil, una tableta o un coche, dicen poco de tu casa y aquí solo se cuentan. No es ningún error.",
+		found_link_note: "Mira por qué algo se muestra o se excluye, y corrígelo.",
+		found_unsaved: "Guarda primero los cambios. Se perderán si abres esta página.",
+		room: "Habitación",
+		entity: "Entidad",
+		attribute: "Atributo",
+		attribute_note: "Vacío: el estado",
+		room_note: "Las habitaciones son las áreas con dispositivos en Home Assistant",
+		as_room: "Vacío: como en la habitación",
+		as_device: "Vacío: como en el dispositivo",
+		room_color_note: "Si no eliges nada: como en la habitación. Los estilos Cielo, Liso y Tema no muestran los colores de las habitaciones.",
+		wide: "El doble de ancho",
+		subtitle: "Segunda línea",
+		subtitle_note: "Vacío: lo que pasa en la habitación, por ejemplo «2 luces encendidas»",
+		subtitle_entity: "Segunda línea a partir de una entidad",
+		subtitle_entity_note: "Se muestra mientras el texto de arriba esté vacío",
+		hide_subtitle: "Ocultar la segunda línea",
+		value_entity: "Valor arriba a la derecha",
+		value_note: "Vacío: la temperatura de la habitación",
+		hide_value: "Ocultar el valor",
+		buttons: "Botones (si no hay ninguno: selección automática)",
+		hide_buttons: "Ocultar los botones",
+		buttons_take_over: "Partir de la selección automática",
+		buttons_automatic: "Volver a la selección automática",
+		tap: "Al tocar",
+		tap_room_note: "Por defecto: abre la página de la habitación, o una ventana emergente con sus dispositivos si no hay página",
+		tap_button_note: "Por defecto: enciende o apaga una luz, ejecuta una escena, un script o un botón, y abre la ventana emergente de todo lo demás. Al mantener pulsado se abre la ventana emergente en los navegadores que lo comunican.",
+		tap_device_note: "Por defecto: abre la ventana emergente",
+		device_name_note: "Vacío: el nombre del dispositivo, sin el de su habitación",
+		robots: "Todos los robots",
+		robots_note: "Los robots que aspiran, friegan o cortan el césped, según lo elegido en «Lo que se ha encontrado». Si eliges dispositivos arriba, esta opción se desactiva.",
+		full_name: "Mostrar el nombre completo",
+		full_name_note: "Aunque incluya el nombre de la habitación",
+		device_color_note: "Si no eliges nada: el color del dispositivo. Los estilos Liso y Tema mantienen su propio color.",
+		hide_control: "Ocultar el control deslizante y los botones",
+		hide_control_note: "El interruptor se mantiene",
+		areas_note: "Vacío: todas las habitaciones",
+		exclude: "No mostrar nunca",
+		header_room_note: "Vacío: el saludo y el estado de toda la casa",
+		greeting_note: "Vacío: el saludo",
+		hide_date: "Ocultar la fecha",
+		hide_chips: "Ocultar debajo del título",
+		hide_chips_note: "Los demás aparecen cuando tienen algo que decir",
+		chip_people: "Quién está en casa",
+		chip_dark_mode: "Selector de modo claro y oscuro",
+		chip_hints: "Avisos (si su tarjeta está más abajo)",
+		chip_problems: "Problemas (sin la tarjeta de avisos)",
+		chip_openings: "Ventanas y puertas abiertas",
+		chip_device: "Dispositivos que te necesitan o están sin conexión",
+		chip_batteries: "Baterías bajas (sin la tarjeta de avisos)",
+		chip_temperature: "Temperatura",
+		chip_humidity: "Humedad",
+		chip_presence: "Presencia",
+		hints_card_note: "Esta tarjeta no tiene ajustes propios. Lo que excluyas en los ajustes del panel de control tampoco aparece aquí.",
+		heading: "Encabezado",
+		config_required: "falta",
+		config_view: "necesita un título",
+		config_view_content: "necesita tarjetas (cards) o secciones (sections) y un tipo adecuado; los paneles y las estrategias no son posibles",
+		config_view_segment: "debe ser un texto con letras sin tilde, cifras, \"-\" y \"_\", por ejemplo energia; los números solos no son posibles",
+		config_view_reserved: "no debe empezar por \"room-\" ni ser la ruta de una categoría, como topic-today; estas rutas pertenecen a las habitaciones y categorías",
+		config_view_path: "aparece dos veces; cada página necesita su propia ruta",
+		config_style: "debe ser lamplight, rooms, sky, focus o theme",
+		config_list: "debe ser una lista",
+		config_color: "debe tener un formato como \"90, 160, 110\"",
+		config_section: "debe ser un nombre o una sección con un tipo",
+		config_section_name: "debe ser controls, members, upkeep, history, device o una sección con un tipo",
+		config_section_type: "tiene un tipo desconocido; usa cards, entities o text",
+		config_cards: "necesita una lista de tarjetas",
+		config_entities: "necesita una lista de entidades como light.kitchen",
+		config_topics: "necesita entradas como show, leave_out o hide",
+		config_presence: "necesita entradas como person.ada: binary_sensor.ada_home",
+		config_hints: "necesita una entrada leave_out",
+		config_topic: "solo puede contener today, household y security",
+		config_bar: "necesita entradas como hide u order",
+		config_paths: "debe ser una lista de rutas como topic-today",
+		config_text: "necesita un texto",
+		config_flag: "debe ser true o false",
+		config_entity: "necesita una entidad como light.kitchen",
+		config_areas: "necesita una lista de ID de áreas",
+		config_action: "necesita una acción como action: toggle",
+		config_buttons: "necesita una lista de entradas con una entidad",
+		config_list_of: "debe ser una lista de:"
+	};
+})), 
+// src/core/locales/fr.ts
+Cn, wn = e((() => {
+	Cn = {
+		home: "Accueil",
+		rooms: "Pièces",
+		good_morning: "Bonjour",
+		good_afternoon: "Bonjour",
+		good_evening: "Bonsoir",
+		good_night: "Bonne nuit",
+		lights: "Lumières",
+		climate: "Climat",
+		covers: "Volets et rideaux",
+		media: "Multimédia",
+		devices: "Appareils",
+		sensors: "Capteurs",
+		no_robots: "Aucun robot pour le moment",
+		no_devices_left: "Il n'y a plus d'appareil ni de robot ici",
+		devices_missing: "Choisissez des appareils",
+		room_missing: "Choisissez une pièce",
+		room_unknown: "Cette pièce n'existe plus",
+		room_empty: "Cette pièce est masquée ou n'a aucun appareil à afficher",
+		all_good: "Tout va bien",
+		switch_to_dark: "Passer en mode sombre",
+		switch_to_light: "Passer en mode clair",
+		count_batteries_low: {
+			one: "{count} batterie faible",
+			other: "{count} batteries faibles"
+		},
+		title_batteries_low: {
+			one: "Batterie faible",
+			other: "Batteries faibles"
+		},
+		count_problems: {
+			one: "{count} problème",
+			other: "{count} problèmes"
+		},
+		title_problems: {
+			one: "Problème",
+			other: "Problèmes"
+		},
+		lights_on: {
+			one: "{count} lumière allumée",
+			other: "{count} lumières allumées"
+		},
+		title_lights_on: {
+			one: "Lumière allumée",
+			other: "Lumières allumées"
+		},
+		count_open: {
+			one: "{count} ouverte",
+			other: "{count} ouvertes"
+		},
+		title_open: "Ouvert",
+		count_hints: {
+			one: "{count} alerte",
+			other: "{count} alertes"
+		},
+		no_hints: "Aucune alerte pour le moment",
+		part_due: "{part} : entretien à faire",
+		show_less: "Afficher moins",
+		active_now: "Actif en ce moment",
+		nothing_active: "Rien n'est actif en ce moment",
+		all_lights_off: "Éteindre toutes les lumières",
+		devices_on: {
+			one: "{count} appareil allumé",
+			other: "{count} appareils allumés"
+		},
+		all_off: "Tout est éteint",
+		heating_on: "Chauffage en marche",
+		climate_on: "Climatisation en marche",
+		media_on: "Multimédia en marche",
+		brightness: "Luminosité",
+		color_temperature: "Température de couleur",
+		color: "Couleur",
+		color_orange: "Orange",
+		color_red: "Rouge",
+		color_purple: "Violet",
+		color_blue: "Bleu",
+		color_turquoise: "Turquoise",
+		color_green: "Vert",
+		history: "Historique",
+		controls: "Commandes",
+		single_lights: "Lumières individuelles",
+		also_on_device: "Autres éléments de cet appareil",
+		close: "Fermer",
+		back: "Retour",
+		more: "Détails Home Assistant",
+		presence_on: "Présence",
+		presence_off: "Aucune présence",
+		unavailable: "Indisponible",
+		increase: "Plus chaud",
+		decrease: "Plus frais",
+		card_failed: "Impossible d'afficher cette carte",
+		now: "Maintenant",
+		now_degrees: "Actuellement {value}",
+		target_temperature: "Température cible",
+		heat_to: "Chauffer jusqu'à",
+		cool_to: "Refroidir jusqu'à",
+		fan_speed: "Vitesse du ventilateur",
+		preset: "Préréglage",
+		swing: "Direction de l'air",
+		position: "Position",
+		tilt: "Inclinaison",
+		open: "Ouvrir",
+		close_cover: "Fermer",
+		stop: "Arrêter",
+		play: "Lecture",
+		pause: "Pause",
+		start: "Démarrer",
+		previous: "Précédent",
+		next: "Suivant",
+		volume: "Volume",
+		mute: "Couper le son",
+		muted: "Son coupé",
+		louder: "Plus fort",
+		quieter: "Moins fort",
+		source: "Source",
+		return_home: "Retourner à la base",
+		locate: "Localiser",
+		rooms_to_clean: "Nettoyer certaines pièces",
+		clean_rooms: "Nettoyer les pièces sélectionnées",
+		rooms_not_assigned: "Pour nettoyer certaines pièces seulement, associez les pièces de l'aspirateur à celles de Home Assistant dans les paramètres de l'aspirateur.",
+		empty_dustbin: "Vider le bac à poussière",
+		wash_mop: "Laver la serpillière",
+		dry_mop: "Sécher la serpillière",
+		clean_station: "Nettoyer la station",
+		upkeep: "Entretien",
+		part_replaced: "Réinitialiser",
+		part_replaced_confirm: "Appuyez à nouveau",
+		suction: "Puissance d'aspiration",
+		battery: "Batterie",
+		lock: "Verrouiller",
+		unlock: "Déverrouiller",
+		unlock_confirm: "Appuyez à nouveau pour déverrouiller",
+		lock_needs_code: "Cette serrure nécessite un code. Ouvrez les détails Home Assistant pour l'utiliser.",
+		turn_on: "Allumer",
+		turn_off: "Éteindre",
+		turn_off_confirm: "Appuyez à nouveau pour éteindre",
+		edit_popup: "Personnaliser le pop-up",
+		applies_to: "S'applique à",
+		only_this_device: "Cet appareil uniquement",
+		all_of_kind: "Tous les appareils de ce type",
+		others_keep_own: "Appareils qui gardent leur propre contenu",
+		add_text: "Texte",
+		add_entities: "Entités",
+		add_cards: "Carte",
+		add_another_card: "Autre carte",
+		text: "Texte",
+		entities: "Entités",
+		cards: "Carte",
+		entities_by_line: "Entités, une par ligne",
+		heading_optional: "Titre (facultatif)",
+		edit: "Modifier",
+		remove: "Supprimer",
+		move: "Déplacer",
+		show: "Afficher",
+		hide: "Masquer",
+		reset: "Rétablir les valeurs par défaut",
+		save: "Enregistrer",
+		cancel: "Annuler",
+		discard: "Abandonner",
+		keep_editing: "Continuer la modification",
+		discard_question: "Abandonner vos modifications\xA0?",
+		loading: "Chargement…",
+		toggle_code: "Basculer entre formulaire et code",
+		no_card_editor: "L'éditeur de cartes de Home Assistant n'est pas disponible ici.",
+		section_empty: "Cette section est encore vide. Remplissez-la ou supprimez-la.",
+		save_failed: "Non enregistré",
+		no_connection: "Home Assistant est injoignable.",
+		no_answer: "Home Assistant ne répond pas. Les modifications ont peut-être été enregistrées malgré tout.",
+		not_our_dashboard: "Cette page n'est plus un tableau de bord Full House.",
+		code_invalid: "Le code de cette carte n'est pas encore valide. Corrigez-le ou supprimez la carte.",
+		yaml_dashboard: "Ce tableau de bord se trouve dans un fichier YAML, que Home Assistant ne peut pas modifier. Remplacez les pop-ups de votre fichier par ceci\xA0:",
+		yaml_settings: "Ce tableau de bord se trouve dans un fichier YAML, que Home Assistant ne peut pas modifier. Placez ceci au premier niveau de votre fichier, à la place d'un éventuel bloc full_house: existant\xA0:",
+		dashboard_settings: "Paramètres du tableau de bord",
+		strategy_description: "Se construit tout seul à partir de vos pièces et de vos appareils.",
+		card_room_name: "Full House – Pièce",
+		card_room_description: "Affiche une pièce en un coup d'œil avec ses appareils les plus importants.",
+		card_entity_name: "Full House – Appareil",
+		card_entity_description: "Affiche un appareil avec sa commande habituelle.",
+		card_devices_name: "Full House – Liste d'appareils",
+		card_devices_description: "Affiche une liste d'appareils avec leurs interrupteurs et leurs commandes.",
+		card_heading_name: "Full House – Titre",
+		card_heading_description: "Affiche le titre d'un groupe de cartes.",
+		card_header_name: "Full House – En-tête",
+		card_header_description: "Affiche un message d'accueil ou une pièce avec ce qui compte en ce moment.",
+		card_active_name: "Full House – Actif en ce moment",
+		card_active_description: "Affiche tout ce qui fonctionne en ce moment, sauf les lumières.",
+		card_hints_name: "Full House – Alertes",
+		card_hints_description: "Affiche ce qui a besoin de vous : dangers, pannes, entretien, plantes et batteries faibles.",
+		general: "Général",
+		title: "Titre",
+		name: "Nom",
+		icon: "Icône",
+		path: "Adresse",
+		style: "Style",
+		style_lamplight: "Lueur des lampes – les pièces brillent à la lumière de leurs lampes",
+		style_rooms: "Couleurs des pièces – chaque pièce a la sienne",
+		style_sky: "Ciel – sur fond de ciel, selon l'heure",
+		style_focus: "Uni – une seule couleur pour ce qui est allumé",
+		style_theme: "Thème – aux couleurs de votre thème Home Assistant",
+		accent_color: "Couleur de ce qui est allumé",
+		standard_color: "Couleur standard",
+		theme_color: "Utiliser la couleur du thème au lieu de celles des lampes",
+		weather: "Météo",
+		rooms_note: "Les nouvelles pièces apparaissent toutes seules. Une fois triées, la première est la plus grande.",
+		rooms_note_taken_over: "Vous disposez vous-même les pièces sur le tableau de bord. Le nom, l'icône et la couleur s'appliquent à toutes les cartes.",
+		no_rooms: "Pas encore de pièces. Attribuez vos appareils à des pièces dans Home Assistant.",
+		room_color: "Couleur (visible avec Lueur des lampes et Couleurs des pièces)",
+		automatic_color: "Couleur automatique",
+		sort_by_name: "Trier par nom",
+		hidden_devices: "Appareils masqués",
+		hidden_note: "Ces entités n'apparaissent nulle part sur le tableau de bord.",
+		hidden_note_taken_over: "Ces entités sont absentes des compteurs, des pop-ups et des boutons automatiques. Retirez-les vous-même des listes de vos pages.",
+		left_out_hints: "Alertes exclues",
+		left_out_hints_note: "Les alertes concernant ces entités n'apparaissent pas, par exemple pour une batterie, une pièce d'usure ou une plante. Les dangers apparaissent toujours.",
+		pages_note: "Vos propres pages. La barre du bas les affiche aussi.",
+		add_page: "Ajouter une page",
+		new_page: "Nouvelle page",
+		sections_note: "Cette page est composée de sections. Modifiez son contenu dans le code du tableau de bord.",
+		popups: "Pop-ups",
+		popups_note: "Modifiez ici le titre et l'icône. Pour le contenu, ouvrez le pop-up sur le tableau de bord et choisissez «\xA0Personnaliser le pop-up\xA0».",
+		add_popup_device: "Ajouter pour un appareil",
+		add_popup_kind: "Ajouter pour tous les appareils d'un type",
+		reset_content: "Rétablir le contenu par défaut",
+		no_form: "Le formulaire n'est pas disponible ici. Modifiez les paramètres dans le code du tableau de bord.",
+		not_applied: "La dernière modification n'est pas encore prise en compte\xA0: {details}",
+		pages: "Pages",
+		bar: "Barre",
+		bar_home: "Accueil",
+		bar_note: "La barre du bas permet de passer d'une de ces pages à l'autre. « Accueil » est toujours en premier. Une page masquée ne manque que dans la barre.",
+		bar_empty: "La barre apparaît dès qu'il existe une autre page que « Accueil ».",
+		default_order: "Ordre par défaut",
+		program: "Programme",
+		phase: "Phase",
+		resume: "Reprendre",
+		unloaded: "Déjà vidé",
+		program_running: "En cours",
+		program_paused: "En pause",
+		program_waiting: "Démarre plus tard",
+		program_finished: "Terminé",
+		program_stopped: "Interrompu",
+		program_off: "Éteint",
+		done_at: "fin à {time}",
+		title_done_at: "Fin à",
+		minutes_left: "{value} min",
+		hours_left: "{value} h",
+		count_not_reachable: {
+			one: "{count} hors ligne",
+			other: "{count} hors ligne"
+		},
+		title_not_reachable: "Hors ligne",
+		device_not_reachable: "Hors ligne",
+		count_need_you: {
+			one: "{count} a besoin de vous",
+			other: "{count} ont besoin de vous"
+		},
+		need_you_names: {
+			one: "a besoin de vous\xA0: {names}",
+			other: "ont besoin de vous\xA0: {names}"
+		},
+		title_needs_you: "Besoin de vous",
+		all_done: "Tout est fait",
+		maintenance_due: "Entretien nécessaire",
+		part_left: "reste {amount}",
+		part_used: "{amount} d'utilisation",
+		needs_care: "Demande des soins",
+		plant_moisture_low: "Sol trop sec",
+		plant_moisture_high: "Sol trop humide",
+		plant_conductivity_low: "Pas assez de nutriments",
+		plant_conductivity_high: "Trop de nutriments",
+		plant_temperature_low: "Température trop basse",
+		plant_temperature_high: "Température trop élevée",
+		plant_humidity_low: "Air trop sec",
+		plant_humidity_high: "Air trop humide",
+		plant_brightness_low: "Pas assez de lumière",
+		plant_brightness_high: "Trop de lumière",
+		device_battery_low: "Batterie faible",
+		all_closed: "Tout est fermé",
+		count_watched: {
+			one: "{count} sous surveillance",
+			other: "{count} sous surveillance"
+		},
+		door_open: "Porte ouverte",
+		window_open: "Fenêtre ouverte",
+		door_lock_silent: "Serrure hors ligne",
+		door_opener_silent: "Moteur hors ligne",
+		door_contact_silent: "Contact hors ligne",
+		without_area: "Autres",
+		no_danger: "Aucun danger",
+		danger_smoke: "Fumée",
+		danger_carbon_monoxide: "Monoxyde de carbone",
+		danger_gas: "Gaz",
+		danger_moisture: "Eau",
+		danger_alarm: "Alarme",
+		topic_household: "Ménage",
+		topic_security: "Sécurité",
+		topic_home: "À la maison",
+		topics: "Rubriques",
+		people: "Personnes",
+		at_home: "à la maison",
+		away: "pas à la maison",
+		name_at_home: "{name} est à la maison",
+		name_away: "{name} n'est pas à la maison",
+		count_at_home: {
+			one: "{count} à la maison",
+			other: "{count} à la maison"
+		},
+		nobody_home: "Personne à la maison",
+		count_unsure: {
+			one: "{count} incertain",
+			other: "{count} incertains"
+		},
+		not_sure: "Incertain",
+		not_assigned: "Non attribués",
+		assign_devices: "Attribuez vos appareils à des pièces dans Home Assistant, et ces pièces apparaîtront ici.",
+		devices_without_room: {
+			one: "{count} appareil sans pièce",
+			other: "{count} appareils sans pièce"
+		},
+		done: "Fait",
+		reachable_again: "De nouveau en ligne",
+		detectors: "Détecteurs",
+		all_day: "Toute la journée",
+		tomorrow: "Demain",
+		in_minutes: "dans {value} min",
+		in_hours: "dans {value} h",
+		today: "Aujourd'hui",
+		open_tasks: {
+			one: "{count} tâche à faire",
+			other: "{count} tâches à faire"
+		},
+		overdue: "En retard",
+		no_date: "Sans date",
+		nothing_planned: "Rien de prévu",
+		no_open_tasks: "Aucune tâche à faire",
+		calendar_unreadable: "Impossible de lire un calendrier",
+		tasks_unreadable: "Impossible de lire les tâches",
+		list_unreadable: "Impossible de lire cette liste",
+		next_days: "Sept prochains jours",
+		more_events: {
+			one: "et {count} autre",
+			other: "et {count} autres"
+		},
+		more_tasks: {
+			one: "et {count} autre",
+			other: "et {count} autres"
+		},
+		more_hints: {
+			one: "et {count} autre",
+			other: "et {count} autres"
+		},
+		parts_and_more: {
+			one: "{first} et {count} autre",
+			other: "{first} et {count} autres"
+		},
+		leave_out: "Exclure",
+		level_left: "Ce qui reste",
+		level_used: "Ce qui est usé",
+		add_switch: "Ajouter un interrupteur",
+		remove_switch: "Retirer l'interrupteur",
+		found: "Ce qui a été trouvé",
+		found_note: "Le tableau de bord a fait ce choix tout seul. Vous voyez ici pourquoi et pouvez le corriger. Votre choix est enregistré aussitôt. Ce que vous excluez ici reste dans sa pièce.",
+		found_note_read: "Le tableau de bord a fait ce choix tout seul. Vous voyez ici pourquoi. Seuls les administrateurs peuvent le modifier.",
+		found_note_read_by_hand: "Voici ce que trouve la sélection automatique. Seuls les administrateurs peuvent la modifier. Les nouvelles tuiles, cartes et pages n'apparaissent plus toutes seules, car ce tableau de bord est modifié à la main.",
+		found_note_editing: "Voici ce que trouve la sélection automatique. Terminez la modification du tableau de bord pour la corriger ici.",
+		found_note_fixed: "Ce tableau de bord n'a pas de paramètres propres, il n'y a donc rien à choisir ici. La page montre ce que trouve la sélection automatique.",
+		found_note_by_hand: "Voici ce que trouve la sélection automatique. Vous pouvez la corriger, et votre choix s'applique aussitôt aux cartes présentes sur votre tableau de bord. Les nouvelles tuiles, cartes et pages n'apparaissent plus toutes seules, car vous le modifiez maintenant à la main.",
+		found_no_tile: "Votre tableau de bord n'a pas de tuile pour ces appareils, ni de liste Sécurité ou Ménage qui les affiche en permanence. Ceux qui ont une pièce y restent.",
+		found_no_tile_but_header: "Votre tableau de bord n'a pas de tuile pour ces appareils, ni de liste Sécurité ou Ménage qui les affiche en permanence. Ceux qui ont une pièce y restent. La carte d'en-tête signale quand ces appareils ont besoin de vous.",
+		found_no_tile_but_header_and_hints: "Votre tableau de bord n'a pas de tuile pour ces appareils, ni de liste Sécurité ou Ménage qui les affiche en permanence. Ceux qui ont une pièce y restent. La carte d'en-tête et la carte des alertes signalent quand ces appareils ont besoin de vous.",
+		found_alone: "Un appareil seul n'a pas sa propre rubrique. Il reste dans sa pièce, et la page d'accueil signale quand il a besoin de vous.",
+		found_nothing: "Rien n'a encore été trouvé pour les rubriques. Lave-linge, fenêtres, plantes, calendriers et autres apparaissent ici tout seuls.",
+		found_shown: "Affichés",
+		found_none: "Rien pour l'instant",
+		found_unsure: "À vérifier",
+		found_unsure_note: "Le tableau de bord n'a reconnu ces éléments qu'en partie et ne les utilise donc pas dans les rubriques. Appuyez sur un nom pour voir l'appareil.",
+		found_sockets: "Prises de machines",
+		found_sockets_note: "Ces prises et interrupteurs mesurent la consommation ou en commandent d'autres qui le font. Ils commandent eux-mêmes une machine ou en alimentent peut-être une, car les deux sont dans la même pièce ou l'un d'eux n'a pas de pièce. Sans choix de votre part, leurs cartes n'ont pas d'interrupteur, car un simple appui pourrait arrêter un programme. Avec un interrupteur sur la carte, un appui suffit, sans confirmation.",
+		found_left_out: "Exclus",
+		found_program: "Exécute un programme",
+		found_cleans: "Nettoie tout seul",
+		found_mows: "Tond tout seul",
+		found_wears: "A des consommables à remplacer",
+		found_part: "Consommable à remplacer",
+		found_opens: "S'ouvre et se ferme",
+		found_guards: "Protège la maison",
+		found_danger: "Avertit d'un danger",
+		found_care: "Plante à entretenir",
+		found_events: "Calendrier",
+		found_tasks: "Liste de tâches",
+		found_person: "Personne",
+		found_chosen: "Choisi par vous",
+		found_read_left: "Interprété comme ce qui reste",
+		found_read_used: "Interprété comme ce qui est usé",
+		found_no_switch: "Pas d'interrupteur sur sa carte",
+		found_has_switch: "Interrupteur sur sa carte",
+		found_ask_level: "Cette valeur indique-t-elle ce qui reste du consommable ou ce qui est usé\xA0? Ce qui reste diminue avec le temps, ce qui est usé augmente.",
+		found_ask_building: "Est-ce une fenêtre ou une porte de votre logement\xA0? Elle peut aussi appartenir à un appareil, comme un réfrigérateur, ou à une voiture.",
+		found_ask_program: "Est-ce une machine de votre foyer, comme un lave-linge\xA0? Il peut aussi s'agir d'une imprimante ou d'un ordinateur.",
+		found_by_user: "Exclu par vous",
+		found_default_list: "Home Assistant crée cette liste tout seul. Elle apparaît dans Aujourd'hui dès qu'il y a un calendrier ou une autre liste.",
+		found_today_gone: "Votre tableau de bord n'a plus de carte pour aujourd'hui",
+		found_too_many: "Ce service compte plus de {count} éléments de ce type, et seuls les {count} premiers sont affichés",
+		found_counting: "Les numéros de semaine et autres repères de ce genre sont exclus",
+		found_only_counts: "Compte seulement des jours, comme les jours ouvrés, et ne contient aucun de vos événements",
+		found_schedule: "Le planning d'un appareil, pas un de vos calendriers",
+		found_mirror: "Il n'est pas possible à la fois d'ajouter et de supprimer des tâches ici\xA0: cette liste reprend sans doute celles d'un autre service",
+		found_service: "Appartient à un service, pas à un appareil de votre logement",
+		found_topic_hidden: "Vous avez masqué cette rubrique dans le code du tableau de bord, sous topics: hide",
+		found_no_topic: "Vous voulez le voir, mais il n'y a pas encore de rubrique pour cela",
+		found_presence_automatic: "Automatique",
+		found_presence_asked: "Cette entrée indique si quelqu'un est à la maison. De qui s'agit-il ? Excluez-la si elle ne désigne personne en particulier.",
+		found_presence_for: "Indique maintenant si {name} est à la maison",
+		found_helpers: {
+			one: "{count} entrée de présence",
+			other: "{count} entrées de présence"
+		},
+		found_checking: "Vérification des sources en cours",
+		found_source: "Source : {name}",
+		found_combines: "Combine plusieurs sources",
+		found_helper: "Une entrée de présence",
+		found_agreed: "Les sources fiables concordent",
+		found_steady: "Stable, changements en 7 jours : {count}",
+		found_used: "Utilisé par une automatisation ou une entrée",
+		found_disputed: "Incertain, les sources se contredisent",
+		found_person_itself: "Personne dans Home Assistant",
+		found_source_unknown: "n'indique rien pour le moment",
+		found_source_stale: "aucune nouvelle position depuis plus d'un jour",
+		found_source_jumpy: {
+			one: "change trop souvent, {count} fois en 7 jours",
+			other: "change trop souvent, {count} fois en 7 jours"
+		},
+		found_source_no_history: "moins de deux jours d'historique",
+		found_now_in: "Désormais affiché dans",
+		found_now_without_tile: "Désormais inclus, sans tuile propre",
+		found_now_left_out: "Désormais exclu",
+		found_with_device: "Exclu avec son appareil",
+		found_settled: "Réglé par un autre choix",
+		found_not_saved: "Non enregistré, voir ci-dessous",
+		found_yaml: "Ce tableau de bord se trouve dans un fichier YAML, que Home Assistant ne peut pas modifier. Placez ceci dans votre fichier sous strategy:, à la place de topics s'il s'y trouve déjà.",
+		found_same_kind: "{things} du même type",
+		found_programs: {
+			one: "{count} machine",
+			other: "{count} machines"
+		},
+		found_cleaners: {
+			one: "{count} robot",
+			other: "{count} robots"
+		},
+		found_worn: {
+			one: "{count} appareil avec consommables à remplacer",
+			other: "{count} appareils avec consommables à remplacer"
+		},
+		found_parts: {
+			one: "{count} consommable à remplacer",
+			other: "{count} consommables à remplacer"
+		},
+		found_openings: {
+			one: "{count} fenêtre, porte ou serrure",
+			other: "{count} fenêtres, portes et serrures"
+		},
+		found_alarms: {
+			one: "{count} système d'alarme",
+			other: "{count} systèmes d'alarme"
+		},
+		found_detectors: {
+			one: "{count} détecteur",
+			other: "{count} détecteurs"
+		},
+		found_plants: {
+			one: "{count} plante",
+			other: "{count} plantes"
+		},
+		found_calendars: {
+			one: "{count} calendrier",
+			other: "{count} calendriers"
+		},
+		found_lists: {
+			one: "{count} liste de tâches",
+			other: "{count} listes de tâches"
+		},
+		found_contacts: {
+			one: "{count} contact",
+			other: "{count} contacts"
+		},
+		found_socket_list: {
+			one: "{count} prise",
+			other: "{count} prises"
+		},
+		found_people: {
+			one: "{count} personne",
+			other: "{count} personnes"
+		},
+		found_devices: {
+			one: "{count} appareil",
+			other: "{count} appareils"
+		},
+		found_entities: {
+			one: "{count} entité",
+			other: "{count} entités"
+		},
+		further_values: {
+			one: "{count} autre valeur",
+			other: "{count} autres valeurs"
+		},
+		of_integrations: {
+			one: "{values} de {count} intégration",
+			other: "{values} de {count} intégrations"
+		},
+		and_without_integration: {
+			one: "{values} et {count} sans intégration",
+			other: "{values} et {count} sans intégration"
+		},
+		without_integration: "Sans intégration",
+		found_rest_note: "Les rubriques n'en ont pas l'usage. Les lumières, le chauffage et d'autres appareils de vos pièces en font partie et y restent. Les autres, comme les valeurs d'un téléphone, d'une tablette ou d'une voiture, en disent peu sur votre logement et sont seulement comptées ici. Ce n'est pas une erreur.",
+		found_link_note: "Voyez pourquoi un élément est affiché ou exclu, et corrigez-le.",
+		found_unsaved: "Enregistrez d'abord vos modifications. Elles seront perdues si vous ouvrez cette page.",
+		room: "Pièce",
+		entity: "Entité",
+		attribute: "Attribut",
+		attribute_note: "Vide\xA0: l'état",
+		room_note: "Les pièces de Home Assistant qui contiennent des appareils",
+		as_room: "Vide\xA0: comme pour la pièce",
+		as_device: "Vide\xA0: comme pour l'appareil",
+		room_color_note: "Sans choix\xA0: comme pour la pièce. Les styles Ciel, Uni et Thème n'affichent pas les couleurs des pièces.",
+		wide: "Deux fois plus large",
+		subtitle: "Deuxième ligne",
+		subtitle_note: "Vide\xA0: ce qui se passe dans la pièce, par exemple «\xA02 lumières allumées\xA0»",
+		subtitle_entity: "Deuxième ligne à partir d'une entité",
+		subtitle_entity_note: "Affichée tant que le texte ci-dessus est vide",
+		hide_subtitle: "Masquer la deuxième ligne",
+		value_entity: "Valeur en haut à droite",
+		value_note: "Vide\xA0: la température de la pièce",
+		hide_value: "Masquer la valeur",
+		buttons: "Boutons (si aucun\xA0: sélection automatique)",
+		hide_buttons: "Masquer les boutons",
+		buttons_take_over: "Partir de la sélection automatique",
+		buttons_automatic: "Revenir à l'automatique",
+		tap: "Action à l'appui",
+		tap_room_note: "Par défaut\xA0: ouvre la page de la pièce, ou un pop-up avec ses appareils s'il n'y a pas de page",
+		tap_button_note: "Par défaut\xA0: allume ou éteint une lumière, lance une scène, un script ou un bouton, et ouvre le pop-up pour tout le reste. Un appui long ouvre le pop-up dans les navigateurs qui le signalent.",
+		tap_device_note: "Par défaut\xA0: ouvre le pop-up",
+		device_name_note: "Vide\xA0: le nom de l'appareil, sans celui de sa pièce",
+		robots: "Tous les robots",
+		robots_note: "Les robots qui aspirent, lavent ou tondent, tels que choisis sous «\xA0Ce qui a été trouvé\xA0». Choisir des appareils ci-dessus désactive cette option.",
+		full_name: "Afficher le nom complet",
+		full_name_note: "Même s'il contient le nom de la pièce",
+		device_color_note: "Sans choix\xA0: la couleur de l'appareil. Les styles Uni et Thème gardent leur propre couleur.",
+		hide_control: "Masquer le curseur et les boutons",
+		hide_control_note: "L'interrupteur reste",
+		areas_note: "Vide\xA0: toutes les pièces",
+		exclude: "Ne jamais afficher",
+		header_room_note: "Vide\xA0: le message d'accueil et l'état de toute la maison",
+		greeting_note: "Vide\xA0: le message d'accueil",
+		hide_date: "Masquer la date",
+		hide_chips: "Masquer sous le titre",
+		hide_chips_note: "Les autres apparaissent quand ils ont quelque chose à signaler",
+		chip_people: "Qui est à la maison",
+		chip_dark_mode: "Bascule entre clair et sombre",
+		chip_hints: "Alertes (si leur carte est plus bas)",
+		chip_problems: "Problèmes (sans la carte des alertes)",
+		chip_openings: "Fenêtres et portes ouvertes",
+		chip_device: "Appareils qui ont besoin de vous ou sont hors ligne",
+		chip_batteries: "Batteries faibles (sans la carte des alertes)",
+		chip_temperature: "Température",
+		chip_humidity: "Humidité",
+		chip_presence: "Présence",
+		hints_card_note: "Cette carte n'a pas de réglages propres. Ce que vous excluez dans les paramètres du tableau de bord n'apparaît pas ici non plus.",
+		heading: "Titre",
+		config_required: "est obligatoire",
+		config_view: "doit avoir un titre",
+		config_view_content: "doit avoir soit des cartes (cards), soit des sections (sections), et un type adapté\xA0; les panneaux et les stratégies ne sont pas possibles",
+		config_view_segment: "doit être un texte composé de lettres sans accent, de chiffres, de \"-\" et de \"_\", par exemple energie\xA0; les nombres seuls ne sont pas possibles",
+		config_view_reserved: "ne doit pas commencer par \"room-\" ni être le chemin d'une rubrique, comme topic-today\xA0; ces chemins sont réservés aux pièces et aux rubriques",
+		config_view_path: "apparaît deux fois\xA0; chaque page doit avoir son propre chemin",
+		config_style: "doit être lamplight, rooms, sky, focus ou theme",
+		config_list: "doit être une liste",
+		config_color: "doit ressembler à \"90, 160, 110\"",
+		config_section: "doit être un nom ou une section avec un type",
+		config_section_name: "doit être controls, members, upkeep, history, device ou une section avec un type",
+		config_section_type: "a un type inconnu\xA0; utilisez cards, entities ou text",
+		config_cards: "doit contenir une liste de cartes",
+		config_entities: "doit contenir une liste d'entités comme light.kitchen",
+		config_topics: "doit contenir des entrées comme show, leave_out ou hide",
+		config_presence: "doit contenir des entrées comme person.ada: binary_sensor.ada_home",
+		config_hints: "doit contenir une entrée leave_out",
+		config_topic: "ne peut contenir que today, household et security",
+		config_bar: "doit contenir des entrées comme hide ou order",
+		config_paths: "doit être une liste de chemins comme topic-today",
+		config_text: "doit contenir un texte",
+		config_flag: "doit être true ou false",
+		config_entity: "doit indiquer une entité comme light.kitchen",
+		config_areas: "doit contenir une liste d'identifiants de pièces",
+		config_action: "doit indiquer une action comme action: toggle",
+		config_buttons: "doit contenir une liste d'entrées avec une entité",
+		config_list_of: "doit être une liste de\xA0:"
+	};
+})), 
+// src/core/locales/hu.ts
+Tn, En = e((() => {
+	Tn = {
+		home: "Otthon",
+		rooms: "Szobák",
+		good_morning: "Jó reggelt",
+		good_afternoon: "Jó napot",
+		good_evening: "Jó estét",
+		good_night: "Jó éjszakát",
+		lights: "Világítás",
+		climate: "Klíma",
+		covers: "Árnyékolók",
+		media: "Média",
+		devices: "Eszközök",
+		sensors: "Érzékelők",
+		no_robots: "Jelenleg nincs robot",
+		no_devices_left: "Itt már nincs se gép, se robot",
+		devices_missing: "Válasszon eszközöket",
+		room_missing: "Válasszon szobát",
+		room_unknown: "Ez a szoba már nem létezik",
+		room_empty: "Ez a szoba el van rejtve, vagy nincs megjeleníthető eszköze",
+		all_good: "Minden rendben",
+		switch_to_dark: "Váltás sötét módra",
+		switch_to_light: "Váltás világos módra",
+		count_batteries_low: {
+			one: "{count} elem merül",
+			other: "{count} elem merül"
+		},
+		title_batteries_low: {
+			one: "Merülő elem",
+			other: "Merülő elemek"
+		},
+		count_problems: {
+			one: "{count} probléma",
+			other: "{count} probléma"
+		},
+		title_problems: {
+			one: "Probléma",
+			other: "Problémák"
+		},
+		lights_on: {
+			one: "{count} lámpa ég",
+			other: "{count} lámpa ég"
+		},
+		title_lights_on: {
+			one: "Égő lámpa",
+			other: "Égő lámpák"
+		},
+		count_open: {
+			one: "{count} nyitva",
+			other: "{count} nyitva"
+		},
+		title_open: "Nyitva",
+		count_hints: {
+			one: "{count} jelzés",
+			other: "{count} jelzés"
+		},
+		no_hints: "Jelenleg nincs jelzés",
+		part_due: "{part}: karbantartás esedékes",
+		show_less: "Kevesebb megjelenítése",
+		active_now: "Most aktív",
+		nothing_active: "Most semmi sem aktív",
+		all_lights_off: "Minden lámpa lekapcsolása",
+		devices_on: {
+			one: "{count} eszköz bekapcsolva",
+			other: "{count} eszköz bekapcsolva"
+		},
+		all_off: "Minden kikapcsolva",
+		heating_on: "Megy a fűtés",
+		climate_on: "Megy a klíma",
+		media_on: "Lejátszás folyamatban",
+		brightness: "Fényerő",
+		color_temperature: "Színhőmérséklet",
+		color: "Szín",
+		color_orange: "Narancssárga",
+		color_red: "Piros",
+		color_purple: "Lila",
+		color_blue: "Kék",
+		color_turquoise: "Türkiz",
+		color_green: "Zöld",
+		history: "Előzmények",
+		controls: "Vezérlés",
+		single_lights: "Lámpák egyenként",
+		also_on_device: "Továbbiak ezen az eszközön",
+		close: "Bezárás",
+		back: "Vissza",
+		more: "Részletek a Home Assistantban",
+		presence_on: "Foglalt",
+		presence_off: "Üres",
+		unavailable: "Nem elérhető",
+		increase: "Melegebb",
+		decrease: "Hűvösebb",
+		card_failed: "Ezt a kártyát nem sikerült megjeleníteni",
+		now: "Most",
+		now_degrees: "Most {value}",
+		target_temperature: "Kívánt hőmérséklet",
+		heat_to: "Fűtés eddig",
+		cool_to: "Hűtés eddig",
+		fan_speed: "Ventilátor sebessége",
+		preset: "Profil",
+		swing: "Légáramlás iránya",
+		position: "Pozíció",
+		tilt: "Dőlés",
+		open: "Nyitás",
+		close_cover: "Zárás",
+		stop: "Leállítás",
+		play: "Lejátszás",
+		pause: "Szünet",
+		start: "Indítás",
+		previous: "Előző",
+		next: "Következő",
+		volume: "Hangerő",
+		mute: "Némítás",
+		muted: "Némítva",
+		louder: "Hangosabb",
+		quieter: "Halkabb",
+		source: "Forrás",
+		return_home: "Vissza a dokkolóhoz",
+		locate: "Keresés",
+		rooms_to_clean: "Egyes szobák takarítása",
+		clean_rooms: "Kijelölt szobák takarítása",
+		rooms_not_assigned: "Ha csak egyes szobákat szeretne takarítani, a porszívó beállításaiban rendelje hozzá a szobáit a Home Assistant területeihez.",
+		empty_dustbin: "Portartály ürítése",
+		wash_mop: "Felmosó mosása",
+		dry_mop: "Felmosó szárítása",
+		clean_station: "Állomás tisztítása",
+		upkeep: "Karbantartás",
+		part_replaced: "Visszaállítás",
+		part_replaced_confirm: "Koppintson újra",
+		suction: "Szívóerő",
+		battery: "Akkumulátor",
+		lock: "Bezárás",
+		unlock: "Kinyitás",
+		unlock_confirm: "A kinyitáshoz koppintson újra",
+		lock_needs_code: "Ehhez a zárhoz kód kell. A Home Assistant részletes nézetében használhatja.",
+		turn_on: "Bekapcsolás",
+		turn_off: "Kikapcsolás",
+		turn_off_confirm: "A kikapcsoláshoz koppintson újra",
+		edit_popup: "Felugró ablak testreszabása",
+		applies_to: "Érvényesség",
+		only_this_device: "Csak ez az eszköz",
+		all_of_kind: "Minden ilyen típusú eszköz",
+		others_keep_own: "Saját tartalmukat megtartó eszközök",
+		add_text: "Szöveg",
+		add_entities: "Entitások",
+		add_cards: "Kártya",
+		add_another_card: "Újabb kártya",
+		text: "Szöveg",
+		entities: "Entitások",
+		cards: "Kártya",
+		entities_by_line: "Entitások, soronként egy",
+		heading_optional: "Címsor (nem kötelező)",
+		edit: "Szerkesztés",
+		remove: "Eltávolítás",
+		move: "Áthelyezés",
+		show: "Megjelenítés",
+		hide: "Elrejtés",
+		reset: "Visszaállítás alapértelmezettre",
+		save: "Mentés",
+		cancel: "Mégse",
+		discard: "Elvetés",
+		keep_editing: "Szerkesztés folytatása",
+		discard_question: "Elveti a módosításokat?",
+		loading: "Betöltés…",
+		toggle_code: "Váltás az űrlap és a kód között",
+		no_card_editor: "A Home Assistant kártyaszerkesztője itt nem érhető el.",
+		section_empty: "Ez a szakasz még üres. Töltse ki, vagy távolítsa el.",
+		save_failed: "Nincs mentve",
+		no_connection: "A Home Assistant nem érhető el.",
+		no_answer: "A Home Assistant nem válaszol. Lehet, hogy a módosítások ennek ellenére mentve lettek.",
+		not_our_dashboard: "Ez az oldal már nem Full House irányítópult.",
+		code_invalid: "A kártya kódja még nem érvényes. Javítsa ki, vagy távolítsa el a kártyát.",
+		yaml_dashboard: "Ez az irányítópult egy YAML-fájlban van, amelyet a Home Assistant nem tud módosítani. Cserélje le a fájljában a felugró ablakokat (popups) erre:",
+		yaml_settings: "Ez az irányítópult egy YAML-fájlban van, amelyet a Home Assistant nem tud módosítani. Illessze be ezt a fájl legfelső szintjére, a meglévő full_house: blokk helyére, ha van ilyen:",
+		dashboard_settings: "Irányítópult beállításai",
+		strategy_description: "Magától felépül a szobáiból és az eszközeiből.",
+		card_room_name: "Full House – szoba",
+		card_room_description: "Egy szoba áttekintése a legfontosabb eszközeivel.",
+		card_entity_name: "Full House – eszköz",
+		card_entity_description: "Egy eszköz a szokásos vezérlőivel.",
+		card_devices_name: "Full House – eszközlista",
+		card_devices_description: "Eszközök listája a kapcsolóikkal és vezérlőikkel.",
+		card_heading_name: "Full House – címsor",
+		card_heading_description: "Egy kártyacsoport címe.",
+		card_header_name: "Full House – fejléc",
+		card_header_description: "Üdvözlés vagy egy szoba, azzal együtt, ami éppen fontos.",
+		card_active_name: "Full House – most aktív",
+		card_active_description: "Minden, ami éppen működik, a lámpák kivételével.",
+		card_hints_name: "Full House – jelzések",
+		card_hints_description: "Azt mutatja, ami figyelmet igényel: veszélyek, hibák, karbantartás, növények és merülő elemek.",
+		general: "Általános",
+		title: "Cím",
+		name: "Név",
+		icon: "Ikon",
+		path: "Útvonal",
+		style: "Stílus",
+		style_lamplight: "Lámpafény – a szobák a lámpáik fényében ragyognak",
+		style_rooms: "Szobaszínek – minden szobának saját színe van",
+		style_sky: "Égbolt – a napszaknak megfelelő ég előtt",
+		style_focus: "Egyszerű – egyetlen szín mindennek, ami be van kapcsolva",
+		style_theme: "Téma – az Ön Home Assistant-témájának színeiben",
+		accent_color: "A bekapcsolt dolgok színe",
+		standard_color: "Alapszín",
+		theme_color: "A téma színének használata a lámpák színei helyett",
+		weather: "Időjárás",
+		rooms_note: "Az új szobák maguktól megjelennek. Ha sorba rendezi őket, az első lesz a legnagyobb.",
+		rooms_note_taken_over: "A szobákat Ön rendezi el az irányítópulton. A név, az ikon és a szín minden kártyára érvényes.",
+		no_rooms: "Még nincsenek szobák. Rendelje hozzá az eszközeit területekhez a Home Assistantban.",
+		room_color: "Szín (a Lámpafény és a Szobaszínek stílusban látszik)",
+		automatic_color: "Automatikus szín",
+		sort_by_name: "Rendezés név szerint",
+		hidden_devices: "Elrejtett eszközök",
+		hidden_note: "Ezek az entitások sehol sem jelennek meg az irányítópulton.",
+		hidden_note_taken_over: "Ezek az entitások hiányoznak a számlálókból, a felugró ablakokból és az automatikus gombok közül. A saját oldalain lévő listákból Önnek kell eltávolítania őket.",
+		left_out_hints: "Kihagyott jelzések",
+		left_out_hints_note: "Az ezekről az entitásokról szóló jelzések nem jelennek meg, például egy elemről, alkatrészről vagy növényről. A veszélyek mindig megjelennek.",
+		pages_note: "A saját oldalai. Az alsó sáv is mutatja őket.",
+		add_page: "Oldal hozzáadása",
+		new_page: "Új oldal",
+		sections_note: "Ez az oldal szakaszokból áll. A tartalmát az irányítópult kódjában módosíthatja.",
+		popups: "Felugró ablakok",
+		popups_note: "Itt a címet és az ikont módosíthatja. A tartalomhoz nyissa meg a felugró ablakot az irányítópulton, és válassza a „Felugró ablak testreszabása” lehetőséget.",
+		add_popup_device: "Hozzáadás egy eszközhöz",
+		add_popup_kind: "Hozzáadás egy típus összes eszközéhez",
+		reset_content: "Alapértelmezett tartalom visszaállítása",
+		no_form: "Az űrlap itt nem érhető el. A beállításokat az irányítópult kódjában módosíthatja.",
+		not_applied: "A legutóbbi módosítás még nem érvényes: {details}",
+		pages: "Oldalak",
+		bar: "Sáv",
+		bar_home: "Kezdőlap",
+		bar_note: "Az alsó sávon válthat ezek között az oldalak között. A „Kezdőlap” mindig az első. Az elrejtett oldal csak a sávból hiányzik.",
+		bar_empty: "A sáv akkor jelenik meg, ha a „Kezdőlap” mellett van még egy oldal.",
+		default_order: "Alapértelmezett sorrend",
+		program: "Program",
+		phase: "Fázis",
+		resume: "Folytatás",
+		unloaded: "Kipakolva",
+		program_running: "Fut",
+		program_paused: "Szünetel",
+		program_waiting: "Később indul",
+		program_finished: "Kész",
+		program_stopped: "Leállítva",
+		program_off: "Kikapcsolva",
+		done_at: "kész: {time}",
+		title_done_at: "Befejezés",
+		minutes_left: "{value} perc",
+		hours_left: "{value} óra",
+		count_not_reachable: {
+			one: "{count} nem elérhető",
+			other: "{count} nem elérhető"
+		},
+		title_not_reachable: "Nem elérhető",
+		device_not_reachable: "Nem elérhető",
+		count_need_you: {
+			one: "{count} figyelmet igényel",
+			other: "{count} figyelmet igényel"
+		},
+		need_you_names: {
+			one: "figyelmet igényel: {names}",
+			other: "figyelmet igényelnek: {names}"
+		},
+		title_needs_you: "Figyelem szükséges",
+		all_done: "Minden kész",
+		maintenance_due: "Karbantartás esedékes",
+		part_left: "{amount} van hátra",
+		part_used: "{amount} elhasználva",
+		needs_care: "Gondozást igényel",
+		plant_moisture_low: "Túl száraz a föld",
+		plant_moisture_high: "Túl nedves a föld",
+		plant_conductivity_low: "Túl kevés a tápanyag",
+		plant_conductivity_high: "Túl sok a tápanyag",
+		plant_temperature_low: "Túl alacsony a hőmérséklet",
+		plant_temperature_high: "Túl magas a hőmérséklet",
+		plant_humidity_low: "Túl alacsony a páratartalom",
+		plant_humidity_high: "Túl magas a páratartalom",
+		plant_brightness_low: "Túl kevés a fény",
+		plant_brightness_high: "Túl sok a fény",
+		device_battery_low: "Merül az elem",
+		all_closed: "Minden zárva",
+		count_watched: {
+			one: "{count} felügyelet alatt",
+			other: "{count} felügyelet alatt"
+		},
+		door_open: "Nyitva az ajtó",
+		window_open: "Nyitva az ablak",
+		door_lock_silent: "A zár nem elérhető",
+		door_opener_silent: "A kapunyitó nem elérhető",
+		door_contact_silent: "A nyitásérzékelő nem elérhető",
+		without_area: "Egyéb",
+		no_danger: "Nincs veszély",
+		danger_smoke: "Füst",
+		danger_carbon_monoxide: "Szén-monoxid",
+		danger_gas: "Gáz",
+		danger_moisture: "Víz",
+		danger_alarm: "Riasztás",
+		topic_household: "Háztartás",
+		topic_security: "Biztonság",
+		topic_home: "Itthon",
+		topics: "Témakörök",
+		people: "Személyek",
+		at_home: "otthon",
+		away: "nincs otthon",
+		name_at_home: "{name} otthon van",
+		name_away: "{name} nincs otthon",
+		count_at_home: {
+			one: "{count} otthon",
+			other: "{count} otthon"
+		},
+		nobody_home: "Senki sincs otthon",
+		count_unsure: {
+			one: "{count} bizonytalan",
+			other: "{count} bizonytalan"
+		},
+		not_sure: "Nem biztos",
+		not_assigned: "Nincs hozzárendelve",
+		assign_devices: "Rendelje hozzá az eszközeit területekhez a Home Assistantban, és szobák lesznek belőlük.",
+		devices_without_room: {
+			one: "{count} eszköz szoba nélkül",
+			other: "{count} eszköz szoba nélkül"
+		},
+		done: "Kész",
+		reachable_again: "Újra elérhető",
+		detectors: "Veszélyjelzők",
+		all_day: "Egész nap",
+		tomorrow: "Holnap",
+		in_minutes: "{value} perc múlva",
+		in_hours: "{value} óra múlva",
+		today: "Ma",
+		open_tasks: {
+			one: "{count} nyitott teendő",
+			other: "{count} nyitott teendő"
+		},
+		overdue: "Lejárt",
+		no_date: "Nincs dátum",
+		nothing_planned: "Nincs program",
+		no_open_tasks: "Nincs nyitott teendő",
+		calendar_unreadable: "Az egyik naptár nem olvasható",
+		tasks_unreadable: "A teendők nem olvashatók",
+		list_unreadable: "Ez a lista nem olvasható",
+		next_days: "A következő hét nap",
+		more_events: {
+			one: "és még {count}",
+			other: "és még {count}"
+		},
+		more_tasks: {
+			one: "és még {count}",
+			other: "és még {count}"
+		},
+		more_hints: {
+			one: "és még {count}",
+			other: "és még {count}"
+		},
+		parts_and_more: {
+			one: "{first} és még {count}",
+			other: "{first} és még {count}"
+		},
+		leave_out: "Kihagyás",
+		level_left: "Ami hátravan",
+		level_used: "Ami elhasználódott",
+		add_switch: "Kapcsoló hozzáadása",
+		remove_switch: "Kapcsoló eltávolítása",
+		found: "Találatok",
+		found_note: "Ezt az irányítópult magától választotta ki. Itt láthatja, miért, és ki is javíthatja. A választását a rendszer azonnal menti. Amit itt kihagy, az megmarad a szobájában.",
+		found_note_read: "Ezt az irányítópult magától választotta ki. Itt láthatja, miért. Módosítani csak az adminisztrátorok tudják.",
+		found_note_read_by_hand: "Ezt az automatikus kiválasztás találta. Módosítani csak az adminisztrátorok tudják. Új csempék, kártyák és oldalak már nem jelennek meg maguktól, mert ezt az irányítópultot kézzel szerkesztik.",
+		found_note_editing: "Ezt az automatikus kiválasztás találta. Ha itt szeretné kijavítani, fejezze be az irányítópult szerkesztését.",
+		found_note_fixed: "Ennek az irányítópultnak nincsenek saját beállításai, ezért itt semmit sem lehet kiválasztani. Az oldal azt mutatja, amit az automatikus kiválasztás talál.",
+		found_note_by_hand: "Ezt az automatikus kiválasztás találta. Kijavíthatja, és a választása azonnal érvényes az irányítópulton lévő kártyákra. Új csempék, kártyák és oldalak már nem jelennek meg maguktól, mert az irányítópultot most már kézzel szerkeszti.",
+		found_no_tile: "Az irányítópultján nincs csempe ezekhez az eszközökhöz, és nincs olyan Biztonság vagy Háztartás lista sem, amely mindig mutatja őket. Aminek van szobája, az ott marad.",
+		found_no_tile_but_header: "Az irányítópultján nincs csempe ezekhez az eszközökhöz, és nincs olyan Biztonság vagy Háztartás lista sem, amely mindig mutatja őket. Aminek van szobája, az ott marad. A fejléckártya jelzi, ha ezek az eszközök figyelmet igényelnek.",
+		found_no_tile_but_header_and_hints: "Az irányítópultján nincs csempe ezekhez az eszközökhöz, és nincs olyan Biztonság vagy Háztartás lista sem, amely mindig mutatja őket. Aminek van szobája, az ott marad. A fejléckártya és a jelzések kártyája jelzi, ha ezek az eszközök figyelmet igényelnek.",
+		found_alone: "Ha csak egy eszköz van, az nem kap saját témakört. A szobájában marad, és a kezdőoldal jelzi, ha figyelmet igényel.",
+		found_nothing: "A témakörökhöz még nincs találat. A mosógépek, ablakok, növények, naptárak és hasonlók maguktól megjelennek itt.",
+		found_shown: "Megjelenítve",
+		found_none: "Eddig semmi",
+		found_unsure: "Bizonytalan",
+		found_unsure_note: "Ezeket az irányítópult csak részben ismerte fel, ezért nem használja őket a témakörökben. Az eszköz megtekintéséhez koppintson a nevére.",
+		found_sockets: "Gépek aljzatai",
+		found_sockets_note: "Ezek az aljzatok és kapcsolók fogyasztást mérnek, vagy olyanokat kapcsolnak, amelyek mérnek. Maguk kapcsolnak egy gépet, vagy esetleg árammal látják el, mert mindkettő ugyanabban a szobában van, vagy valamelyiküknek nincs szobája. Amíg Ön másként nem dönt, a kártyájukon nincs kapcsoló, mert egyetlen koppintás leállíthatna egy programot. Ha van kapcsoló a kártyán, egy koppintás kérdés nélkül kapcsol.",
+		found_left_out: "Kihagyva",
+		found_program: "Programot futtat",
+		found_cleans: "Magától takarít",
+		found_mows: "Magától nyír füvet",
+		found_wears: "Cserélendő alkatrészei vannak",
+		found_part: "Cserélendő alkatrész",
+		found_opens: "Nyitva maradhat",
+		found_guards: "Őrzi az otthont",
+		found_danger: "Veszélyre figyelmeztet",
+		found_care: "Gondozandó növény",
+		found_events: "Naptár",
+		found_tasks: "Teendőlista",
+		found_person: "Személy",
+		found_chosen: "Ön választotta",
+		found_read_left: "Hátralévő mennyiségként értelmezve",
+		found_read_used: "Elhasznált mennyiségként értelmezve",
+		found_no_switch: "Nincs kapcsoló a kártyáján",
+		found_has_switch: "Kapcsoló a kártyáján",
+		found_ask_level: "Ez azt mutatja, mennyi van hátra az alkatrészből, vagy azt, mennyi használódott el? Ami hátravan, idővel csökken, ami elhasználódott, növekszik.",
+		found_ask_building: "Ez az otthona ablaka vagy ajtaja? Tartozhat egy eszközhöz is, például hűtőhöz vagy autóhoz.",
+		found_ask_program: "Ez egy háztartási gép, például mosógép? Lehet nyomtató vagy számítógép is.",
+		found_by_user: "Ön hagyta ki",
+		found_default_list: "Ezt a listát a Home Assistant magától hozza létre. Akkor jelenik meg a Ma témakörben, ha van naptár vagy másik lista is.",
+		found_today_gone: "Az irányítópultján már nincs kártya a mai naphoz",
+		found_too_many: "Ebben a szolgáltatásban több mint {count} ilyen van, és csak az első {count} jelenik meg",
+		found_counting: "A hetek sorszáma és a hasonlók kimaradnak",
+		found_only_counts: "Csak napokat számol, például munkanapokat, és nincsenek benne saját események",
+		found_schedule: "Egy eszköz időbeosztása, nem az Ön naptára",
+		found_mirror: "Itt nem lehet teendőket hozzáadni és törölni is, ezért valószínűleg csak egy másik szolgáltatás teendőit ismétli",
+		found_service: "Szolgáltatáshoz tartozik, nem az otthona egyik eszközéhez",
+		found_topic_hidden: "Ezt a témakört elrejtette az irányítópult kódjában, itt: topics: hide",
+		found_no_topic: "Ezt szeretné látni, de még nincs hozzá témakör",
+		found_presence_automatic: "Automatikus",
+		found_presence_asked: "Ez a segéd azt jelzi, hogy otthon van-e valaki. Kire vonatkozik? Hagyja ki, ha senkire sem vonatkozik konkrétan.",
+		found_presence_for: "Most azt jelzi, hogy {name} otthon van-e",
+		found_helpers: {
+			one: "{count} jelenléti segéd",
+			other: "{count} jelenléti segéd"
+		},
+		found_checking: "A források ellenőrzése folyamatban",
+		found_source: "Forrás: {name}",
+		found_combines: "Több forrást egyesít",
+		found_helper: "Jelenléti segéd",
+		found_agreed: "A megbízható források megegyeznek",
+		found_steady: "Stabil, változások 7 nap alatt: {count}",
+		found_used: "Automatizálás vagy segéd használja",
+		found_disputed: "Nem biztos, a források ellentmondanak egymásnak",
+		found_person_itself: "Személy a Home Assistantben",
+		found_source_unknown: "most nem jelez semmit",
+		found_source_stale: "több mint egy napja nincs új helyzet",
+		found_source_jumpy: {
+			one: "túl gyakran változik, 7 nap alatt {count} alkalommal",
+			other: "túl gyakran változik, 7 nap alatt {count} alkalommal"
+		},
+		found_source_no_history: "kevesebb mint két napnyi előzmény",
+		found_now_in: "Most itt látható",
+		found_now_without_tile: "Most már szerepel, saját csempe nélkül",
+		found_now_left_out: "Most már kihagyva",
+		found_with_device: "Az eszközével együtt kihagyva",
+		found_settled: "Egy másik választás eldöntötte",
+		found_not_saved: "Nincs mentve, lásd lent",
+		found_yaml: "Ez az irányítópult egy YAML-fájlban van, amelyet a Home Assistant nem tud módosítani. Illessze be ezt a fájljába a strategy: alá, a topics helyére, ha az már ott van.",
+		found_same_kind: "{things} ugyanebből a fajtából",
+		found_programs: {
+			one: "{count} gép",
+			other: "{count} gép"
+		},
+		found_cleaners: {
+			one: "{count} robot",
+			other: "{count} robot"
+		},
+		found_worn: {
+			one: "{count} eszköz cserélendő alkatrészekkel",
+			other: "{count} eszköz cserélendő alkatrészekkel"
+		},
+		found_parts: {
+			one: "{count} cserélendő alkatrész",
+			other: "{count} cserélendő alkatrész"
+		},
+		found_openings: {
+			one: "{count} ablak, ajtó vagy zár",
+			other: "{count} ablak, ajtó és zár"
+		},
+		found_alarms: {
+			one: "{count} riasztórendszer",
+			other: "{count} riasztórendszer"
+		},
+		found_detectors: {
+			one: "{count} veszélyjelző",
+			other: "{count} veszélyjelző"
+		},
+		found_plants: {
+			one: "{count} növény",
+			other: "{count} növény"
+		},
+		found_calendars: {
+			one: "{count} naptár",
+			other: "{count} naptár"
+		},
+		found_lists: {
+			one: "{count} teendőlista",
+			other: "{count} teendőlista"
+		},
+		found_contacts: {
+			one: "{count} nyitásérzékelő",
+			other: "{count} nyitásérzékelő"
+		},
+		found_socket_list: {
+			one: "{count} aljzat",
+			other: "{count} aljzat"
+		},
+		found_people: {
+			one: "{count} személy",
+			other: "{count} személy"
+		},
+		found_devices: {
+			one: "{count} eszköz",
+			other: "{count} eszköz"
+		},
+		found_entities: {
+			one: "{count} entitás",
+			other: "{count} entitás"
+		},
+		further_values: {
+			one: "{count} további érték",
+			other: "{count} további érték"
+		},
+		of_integrations: {
+			one: "{values} {count} integrációból",
+			other: "{values} {count} integrációból"
+		},
+		and_without_integration: {
+			one: "{values} és {count} integráció nélkül",
+			other: "{values} és {count} integráció nélkül"
+		},
+		without_integration: "Integráció nélkül",
+		found_rest_note: "Ezeket a témakörök nem tudják használni. Köztük vannak a szobáiban lévő lámpák, fűtések és más eszközök, amelyek ott is maradnak. A többi, például egy telefon, táblagép vagy autó értékei, keveset árulnak el az otthonáról, ezért itt csak a számuk látszik. Ez nem hiba.",
+		found_link_note: "Nézze meg, mi miért jelenik meg vagy marad ki, és javítsa ki.",
+		found_unsaved: "Előbb mentse a módosításait. Ha megnyitja ezt az oldalt, elvesznek.",
+		room: "Szoba",
+		entity: "Entitás",
+		attribute: "Attribútum",
+		attribute_note: "Üresen: az állapot",
+		room_note: "A szobák a Home Assistant azon területei, amelyekhez eszközök tartoznak",
+		as_room: "Üresen: mint a szobánál",
+		as_device: "Üresen: mint az eszköznél",
+		room_color_note: "Választás nélkül: mint a szobánál. Az Égbolt, az Egyszerű és a Téma stílus nem mutat szobaszíneket.",
+		wide: "Kétszer olyan széles",
+		subtitle: "Második sor",
+		subtitle_note: "Üresen: ami a szobában történik, például „2 lámpa ég”",
+		subtitle_entity: "Második sor egy entitásból",
+		subtitle_entity_note: "Akkor látszik, ha a fenti szöveg üres",
+		hide_subtitle: "Második sor elrejtése",
+		value_entity: "Érték a jobb felső sarokban",
+		value_note: "Üresen: a szoba hőmérséklete",
+		hide_value: "Érték elrejtése",
+		buttons: "Gombok (ha nincs megadva: automatikus kiválasztás)",
+		hide_buttons: "Gombok elrejtése",
+		buttons_take_over: "Kiindulás az automatikus kiválasztásból",
+		buttons_automatic: "Vissza az automatikusra",
+		tap: "Koppintás",
+		tap_room_note: "Alapértelmezés: megnyitja a szoba oldalát, vagy ha nincs ilyen, egy felugró ablakot az eszközeivel",
+		tap_button_note: "Alapértelmezés: lámpát kapcsol, jelenetet vagy szkriptet indít, gombot nyom meg, minden másnál pedig megnyitja a felugró ablakot. A nyomva tartás azokban a böngészőkben nyitja meg a felugró ablakot, amelyek jelzik azt.",
+		tap_device_note: "Alapértelmezés: megnyitja a felugró ablakot",
+		device_name_note: "Üresen: az eszköz neve a szobája neve nélkül",
+		robots: "Minden robot",
+		robots_note: "A porszívózó, felmosó és fűnyíró robotok, a „Találatok” oldalon választottak szerint. Ha fent eszközöket választ, ez kikapcsol.",
+		full_name: "Teljes név megjelenítése",
+		full_name_note: "A szoba nevével együtt",
+		device_color_note: "Választás nélkül: az eszköz színe. Az Egyszerű és a Téma stílus megtartja a saját színét.",
+		hide_control: "Csúszka és gombok elrejtése",
+		hide_control_note: "A kapcsoló megmarad",
+		areas_note: "Üresen: minden szoba",
+		exclude: "Soha ne jelenjen meg",
+		header_room_note: "Üresen: az üdvözlés és az egész otthon állapota",
+		greeting_note: "Üresen: az üdvözlés",
+		hide_date: "Dátum elrejtése",
+		hide_chips: "Elrejtés a cím alatt",
+		hide_chips_note: "A többi akkor jelenik meg, ha van mondanivalója",
+		chip_people: "Ki van otthon",
+		chip_dark_mode: "Világos és sötét mód kapcsolója",
+		chip_hints: "Jelzések (ha a kártyájuk lejjebb van)",
+		chip_problems: "Problémák (a jelzések kártyája nélkül)",
+		chip_openings: "Nyitott ablakok és ajtók",
+		chip_device: "Figyelmet igénylő vagy nem elérhető eszközök",
+		chip_batteries: "Merülő elemek (a jelzések kártyája nélkül)",
+		chip_temperature: "Hőmérséklet",
+		chip_humidity: "Páratartalom",
+		chip_presence: "Jelenlét",
+		hints_card_note: "Ennek a kártyának nincsenek saját beállításai. Amit az irányítópult beállításaiban kihagy, az innen is hiányzik.",
+		heading: "Címsor",
+		config_required: "megadása kötelező",
+		config_view: "címet igényel",
+		config_view_content: "kártyákat (cards) vagy szakaszokat (sections) és hozzájuk illő típust igényel; panelek és stratégiák nem lehetségesek",
+		config_view_segment: "csak (ékezet nélküli) betűkből, számjegyekből, \"-\" és \"_\" jelekből álló szöveg lehet, például energia; szám nem lehet",
+		config_view_reserved: "nem kezdődhet így: \"room-\", és nem lehet egy témakör útvonala, például topic-today; ezek az útvonalak a szobákhoz és a témakörökhöz tartoznak",
+		config_view_path: "kétszer szerepel; minden oldalnak saját útvonal kell",
+		config_style: "csak lamplight, rooms, sky, focus vagy theme lehet",
+		config_list: "csak lista lehet",
+		config_color: "csak ilyen alakú lehet: \"90, 160, 110\"",
+		config_section: "csak név vagy típussal megadott szakasz lehet",
+		config_section_name: "csak controls, members, upkeep, history, device vagy típussal megadott szakasz lehet",
+		config_section_type: "típusa ismeretlen; használható: cards, entities vagy text",
+		config_cards: "kártyák listáját igényli",
+		config_entities: "entitások listáját igényli, például light.kitchen",
+		config_topics: "olyan bejegyzéseket igényel, mint show, leave_out vagy hide",
+		config_presence: "olyan bejegyzéseket igényel, mint person.ada: binary_sensor.ada_home",
+		config_hints: "leave_out bejegyzést igényel",
+		config_topic: "csak ezeket tartalmazhatja: today, household és security",
+		config_bar: "olyan bejegyzéseket igényel, mint hide vagy order",
+		config_paths: "útvonalak listája lehet, például topic-today",
+		config_text: "szöveget igényel",
+		config_flag: "csak true vagy false lehet",
+		config_entity: "entitást igényel, például light.kitchen",
+		config_areas: "területazonosítók listáját igényli",
+		config_action: "műveletet igényel, például action: toggle",
+		config_buttons: "entitást tartalmazó bejegyzések listáját igényli",
+		config_list_of: "csak ezekből álló lista lehet:"
+	};
+})), 
+// src/core/locales/it.ts
+er, tr = e((() => {
+	er = {
+		home: "Home",
+		rooms: "Stanze",
+		good_morning: "Buongiorno",
+		good_afternoon: "Ciao",
+		good_evening: "Buonasera",
+		good_night: "Buonanotte",
+		lights: "Luci",
+		climate: "Climatizzazione",
+		covers: "Tapparelle e tende",
+		media: "Multimedia",
+		devices: "Dispositivi",
+		sensors: "Sensori",
+		no_robots: "Nessun robot al momento",
+		no_devices_left: "Qui non ci sono più dispositivi né robot",
+		devices_missing: "Scegli i dispositivi",
+		room_missing: "Scegli una stanza",
+		room_unknown: "Questa stanza non esiste più",
+		room_empty: "Questa stanza è nascosta o non ha dispositivi da mostrare",
+		all_good: "Tutto a posto",
+		switch_to_dark: "Passa alla modalità scura",
+		switch_to_light: "Passa alla modalità chiara",
+		count_batteries_low: {
+			one: "{count} batteria scarica",
+			other: "{count} batterie scariche"
+		},
+		title_batteries_low: {
+			one: "Batteria scarica",
+			other: "Batterie scariche"
+		},
+		count_problems: {
+			one: "{count} problema",
+			other: "{count} problemi"
+		},
+		title_problems: {
+			one: "Problema",
+			other: "Problemi"
+		},
+		lights_on: {
+			one: "{count} luce accesa",
+			other: "{count} luci accese"
+		},
+		title_lights_on: {
+			one: "Luce accesa",
+			other: "Luci accese"
+		},
+		count_open: {
+			one: "{count} aperta",
+			other: "{count} aperte"
+		},
+		title_open: "Aperto",
+		count_hints: {
+			one: "{count} avviso",
+			other: "{count} avvisi"
+		},
+		no_hints: "Nessun avviso al momento",
+		part_due: "{part}: manutenzione da fare",
+		show_less: "Mostra meno",
+		active_now: "Attivi ora",
+		nothing_active: "Al momento non è attivo nulla",
+		all_lights_off: "Spegni tutte le luci",
+		devices_on: {
+			one: "{count} dispositivo acceso",
+			other: "{count} dispositivi accesi"
+		},
+		all_off: "Tutto spento",
+		heating_on: "Riscaldamento acceso",
+		climate_on: "Climatizzazione accesa",
+		media_on: "Multimedia acceso",
+		brightness: "Luminosità",
+		color_temperature: "Temperatura colore",
+		color: "Colore",
+		color_orange: "Arancione",
+		color_red: "Rosso",
+		color_purple: "Viola",
+		color_blue: "Blu",
+		color_turquoise: "Turchese",
+		color_green: "Verde",
+		history: "Storico",
+		controls: "Comandi",
+		single_lights: "Singole luci",
+		also_on_device: "Altro da questo dispositivo",
+		close: "Chiudi",
+		back: "Indietro",
+		more: "Dettagli di Home Assistant",
+		presence_on: "Presenza",
+		presence_off: "Nessuna presenza",
+		unavailable: "Non disponibile",
+		increase: "Più caldo",
+		decrease: "Più fresco",
+		card_failed: "Impossibile mostrare questa scheda",
+		now: "Adesso",
+		now_degrees: "Ora {value}",
+		target_temperature: "Temperatura desiderata",
+		heat_to: "Riscalda fino a",
+		cool_to: "Raffredda fino a",
+		fan_speed: "Velocità della ventola",
+		preset: "Preimpostazione",
+		swing: "Direzione dell'aria",
+		position: "Posizione",
+		tilt: "Inclinazione",
+		open: "Apri",
+		close_cover: "Chiudi",
+		stop: "Ferma",
+		play: "Riproduci",
+		pause: "Pausa",
+		start: "Avvia",
+		previous: "Precedente",
+		next: "Successivo",
+		volume: "Volume",
+		mute: "Disattiva audio",
+		muted: "Audio disattivato",
+		louder: "Alza il volume",
+		quieter: "Abbassa il volume",
+		source: "Sorgente",
+		return_home: "Ritorna alla base",
+		locate: "Individua",
+		rooms_to_clean: "Pulisci singole stanze",
+		clean_rooms: "Pulisci le stanze selezionate",
+		rooms_not_assigned: "Per pulire singole stanze, associa le stanze del robot aspirapolvere alle tue aree nelle sue impostazioni in Home Assistant.",
+		empty_dustbin: "Svuota il contenitore della polvere",
+		wash_mop: "Lava il panno",
+		dry_mop: "Asciuga il panno",
+		clean_station: "Pulisci la stazione",
+		upkeep: "Manutenzione",
+		part_replaced: "Azzera",
+		part_replaced_confirm: "Tocca di nuovo",
+		suction: "Potenza di aspirazione",
+		battery: "Batteria",
+		lock: "Blocca",
+		unlock: "Sblocca",
+		unlock_confirm: "Tocca di nuovo per sbloccare",
+		lock_needs_code: "Questa serratura richiede un codice. Apri i dettagli di Home Assistant per usarla.",
+		turn_on: "Accendi",
+		turn_off: "Spegni",
+		turn_off_confirm: "Tocca di nuovo per spegnere",
+		edit_popup: "Personalizza popup",
+		applies_to: "Si applica a",
+		only_this_device: "Solo questo dispositivo",
+		all_of_kind: "Tutti i dispositivi di questo tipo",
+		others_keep_own: "Dispositivi che mantengono il proprio contenuto",
+		add_text: "Testo",
+		add_entities: "Entità",
+		add_cards: "Scheda",
+		add_another_card: "Un'altra scheda",
+		text: "Testo",
+		entities: "Entità",
+		cards: "Scheda",
+		entities_by_line: "Entità, una per riga",
+		heading_optional: "Titolo (facoltativo)",
+		edit: "Modifica",
+		remove: "Rimuovi",
+		move: "Sposta",
+		show: "Mostra",
+		hide: "Nascondi",
+		reset: "Ripristina predefiniti",
+		save: "Salva",
+		cancel: "Annulla",
+		discard: "Scarta",
+		keep_editing: "Continua a modificare",
+		discard_question: "Scartare le modifiche?",
+		loading: "Caricamento…",
+		toggle_code: "Passa dal modulo al codice e viceversa",
+		no_card_editor: "L'editor delle schede di Home Assistant non è disponibile qui.",
+		section_empty: "Questa sezione è ancora vuota. Compilala o rimuovila.",
+		save_failed: "Non salvato",
+		no_connection: "Home Assistant non è raggiungibile.",
+		no_answer: "Home Assistant non risponde. Le modifiche potrebbero comunque essere state salvate.",
+		not_our_dashboard: "Questa pagina non è più una plancia Full House.",
+		code_invalid: "Il codice di questa scheda non è ancora valido. Correggilo o rimuovi la scheda.",
+		yaml_dashboard: "Questa plancia si trova in un file YAML, che Home Assistant non può modificare. Sostituisci i popup nel tuo file con questo:",
+		yaml_settings: "Questa plancia si trova in un file YAML, che Home Assistant non può modificare. Inserisci questo al livello principale del tuo file, al posto di un eventuale blocco full_house: già presente:",
+		dashboard_settings: "Impostazioni della plancia",
+		strategy_description: "Si crea da sola a partire dalle tue stanze e dai tuoi dispositivi.",
+		card_room_name: "Full House – Stanza",
+		card_room_description: "Mostra una stanza a colpo d'occhio con i suoi dispositivi più importanti.",
+		card_entity_name: "Full House – Dispositivo",
+		card_entity_description: "Mostra un dispositivo con il suo comando abituale.",
+		card_devices_name: "Full House – Elenco dispositivi",
+		card_devices_description: "Mostra un elenco di dispositivi con i loro interruttori e comandi.",
+		card_heading_name: "Full House – Titolo",
+		card_heading_description: "Mostra il titolo di un gruppo di schede.",
+		card_header_name: "Full House – Intestazione",
+		card_header_description: "Mostra un saluto o una stanza con ciò che conta in questo momento.",
+		card_active_name: "Full House – Attivi ora",
+		card_active_description: "Mostra tutto ciò che è in funzione in questo momento, tranne le luci.",
+		card_hints_name: "Full House – Avvisi",
+		card_hints_description: "Mostra ciò che ha bisogno di te: pericoli, guasti, manutenzione, piante e batterie scariche.",
+		general: "Generale",
+		title: "Titolo",
+		name: "Nome",
+		icon: "Icona",
+		path: "Indirizzo",
+		style: "Stile",
+		style_lamplight: "Luce delle lampade – le stanze brillano alla luce delle loro lampade",
+		style_rooms: "Colori delle stanze – ogni stanza ha il suo",
+		style_sky: "Cielo – sullo sfondo del cielo del momento",
+		style_focus: "Tinta unita – un solo colore per ciò che è acceso",
+		style_theme: "Tema – con i colori del tuo tema di Home Assistant",
+		accent_color: "Colore di ciò che è acceso",
+		standard_color: "Colore standard",
+		theme_color: "Usa il colore del tema invece di quelli delle lampade",
+		weather: "Meteo",
+		rooms_note: "Le nuove stanze compaiono da sole. Una volta ordinate, la prima è quella più grande.",
+		rooms_note_taken_over: "Sei tu a disporre le stanze sulla plancia. Nome, icona e colore valgono per tutte le schede.",
+		no_rooms: "Ancora nessuna stanza. Assegna i tuoi dispositivi alle aree in Home Assistant.",
+		room_color: "Colore (visibile in Luce delle lampade e Colori delle stanze)",
+		automatic_color: "Colore automatico",
+		sort_by_name: "Ordina per nome",
+		hidden_devices: "Dispositivi nascosti",
+		hidden_note: "Queste entità non compaiono in nessun punto della plancia.",
+		hidden_note_taken_over: "Queste entità sono escluse da conteggi, popup e pulsanti automatici. Dagli elenchi nelle tue pagine devi rimuoverle tu.",
+		left_out_hints: "Avvisi esclusi",
+		left_out_hints_note: "Gli avvisi su queste entità non compaiono, ad esempio quelli su una batteria, un componente o una pianta. I pericoli compaiono sempre.",
+		pages_note: "Le tue pagine personali. Anche la barra in basso le mostra.",
+		add_page: "Aggiungi pagina",
+		new_page: "Nuova pagina",
+		sections_note: "Questa pagina è composta da sezioni. Modificane il contenuto nel codice della plancia.",
+		popups: "Popup",
+		popups_note: "Qui modifichi titolo e icona. Per il contenuto, apri il popup sulla plancia e scegli «Personalizza popup».",
+		add_popup_device: "Aggiungi per un dispositivo",
+		add_popup_kind: "Aggiungi per tutti i dispositivi di un tipo",
+		reset_content: "Ripristina il contenuto predefinito",
+		no_form: "Il modulo non è disponibile qui. Modifica le impostazioni nel codice della plancia.",
+		not_applied: "L'ultima modifica non è ancora attiva: {details}",
+		pages: "Pagine",
+		bar: "Barra",
+		bar_home: "Home",
+		bar_note: "La barra in basso permette di passare da una di queste pagine all'altra. «Home» è sempre la prima. Una pagina nascosta manca solo nella barra.",
+		bar_empty: "La barra compare non appena c'è una pagina oltre a «Home».",
+		default_order: "Ordine predefinito",
+		program: "Programma",
+		phase: "Fase",
+		resume: "Riprendi",
+		unloaded: "Già svuotato",
+		program_running: "In corso",
+		program_paused: "In pausa",
+		program_waiting: "Si avvia più tardi",
+		program_finished: "Terminato",
+		program_stopped: "Interrotto",
+		program_off: "Spento",
+		done_at: "fine: {time}",
+		title_done_at: "Fine",
+		minutes_left: "{value} min",
+		hours_left: "{value} h",
+		count_not_reachable: {
+			one: "{count} offline",
+			other: "{count} offline"
+		},
+		title_not_reachable: "Offline",
+		device_not_reachable: "Offline",
+		count_need_you: {
+			one: "{count} ha bisogno di te",
+			other: "{count} hanno bisogno di te"
+		},
+		need_you_names: {
+			one: "ha bisogno di te: {names}",
+			other: "hanno bisogno di te: {names}"
+		},
+		title_needs_you: "C'è bisogno di te",
+		all_done: "Tutto fatto",
+		maintenance_due: "Manutenzione necessaria",
+		part_left: "{amount} residuo",
+		part_used: "{amount} di utilizzo",
+		needs_care: "Ha bisogno di cure",
+		plant_moisture_low: "Terreno troppo secco",
+		plant_moisture_high: "Terreno troppo umido",
+		plant_conductivity_low: "Troppo pochi nutrienti",
+		plant_conductivity_high: "Troppi nutrienti",
+		plant_temperature_low: "Temperatura troppo bassa",
+		plant_temperature_high: "Temperatura troppo alta",
+		plant_humidity_low: "Aria troppo secca",
+		plant_humidity_high: "Aria troppo umida",
+		plant_brightness_low: "Troppo poca luce",
+		plant_brightness_high: "Troppa luce",
+		device_battery_low: "Batteria scarica",
+		all_closed: "Tutto chiuso",
+		count_watched: {
+			one: "{count} monitorato",
+			other: "{count} monitorati"
+		},
+		door_open: "Porta aperta",
+		window_open: "Finestra aperta",
+		door_lock_silent: "Serratura offline",
+		door_opener_silent: "Motore offline",
+		door_contact_silent: "Contatto offline",
+		without_area: "Altro",
+		no_danger: "Nessun pericolo",
+		danger_smoke: "Fumo",
+		danger_carbon_monoxide: "Monossido di carbonio",
+		danger_gas: "Gas",
+		danger_moisture: "Acqua",
+		danger_alarm: "Allarme",
+		topic_household: "Faccende",
+		topic_security: "Sicurezza",
+		topic_home: "In casa",
+		topics: "Categorie",
+		people: "Persone",
+		at_home: "in casa",
+		away: "fuori casa",
+		name_at_home: "{name} è in casa",
+		name_away: "{name} è fuori casa",
+		count_at_home: {
+			one: "{count} in casa",
+			other: "{count} in casa"
+		},
+		nobody_home: "Nessuno in casa",
+		count_unsure: {
+			one: "{count} da verificare",
+			other: "{count} da verificare"
+		},
+		not_sure: "Non è sicuro",
+		not_assigned: "Non assegnati",
+		assign_devices: "Assegna i tuoi dispositivi alle aree in Home Assistant e diventeranno le tue stanze.",
+		devices_without_room: {
+			one: "{count} dispositivo senza stanza",
+			other: "{count} dispositivi senza stanza"
+		},
+		done: "Fatto",
+		reachable_again: "Di nuovo online",
+		detectors: "Rilevatori",
+		all_day: "Tutto il giorno",
+		tomorrow: "Domani",
+		in_minutes: "tra {value} min",
+		in_hours: "tra {value} h",
+		today: "Oggi",
+		open_tasks: {
+			one: "{count} attività da fare",
+			other: "{count} attività da fare"
+		},
+		overdue: "In ritardo",
+		no_date: "Senza data",
+		nothing_planned: "Niente in programma",
+		no_open_tasks: "Nessuna attività da fare",
+		calendar_unreadable: "Impossibile leggere un calendario",
+		tasks_unreadable: "Impossibile leggere le attività",
+		list_unreadable: "Impossibile leggere questa lista",
+		next_days: "Prossimi sette giorni",
+		more_events: {
+			one: "e {count} altro",
+			other: "e altri {count}"
+		},
+		more_tasks: {
+			one: "e {count} altra",
+			other: "e altre {count}"
+		},
+		more_hints: {
+			one: "e {count} altro",
+			other: "e altri {count}"
+		},
+		parts_and_more: {
+			one: "{first} e {count} altra",
+			other: "{first} e altre {count}"
+		},
+		leave_out: "Escludi",
+		level_left: "Quanto resta",
+		level_used: "Quanto è consumato",
+		add_switch: "Aggiungi un interruttore",
+		remove_switch: "Rimuovi l'interruttore",
+		found: "Cosa è stato trovato",
+		found_note: "La plancia ha scelto tutto da sola. Qui vedi il perché e puoi correggere. La tua scelta viene salvata subito. Ciò che escludi qui rimane nella sua stanza.",
+		found_note_read: "La plancia ha scelto tutto da sola. Qui vedi il perché. Solo gli amministratori possono fare modifiche.",
+		found_note_read_by_hand: "Questo è ciò che trova la selezione automatica. Solo gli amministratori possono fare modifiche. Nuovi riquadri, schede e pagine non compaiono più da soli, perché questa plancia viene modificata a mano.",
+		found_note_editing: "Questo è ciò che trova la selezione automatica. Termina la modifica della plancia per correggerlo qui.",
+		found_note_fixed: "Questa plancia non ha impostazioni proprie, quindi qui non si può scegliere nulla. La pagina mostra ciò che trova la selezione automatica.",
+		found_note_by_hand: "Questo è ciò che trova la selezione automatica. Puoi correggerlo, e la tua scelta vale subito per le schede presenti sulla tua plancia. Nuovi riquadri, schede e pagine non compaiono più da soli, perché ora la modifichi a mano.",
+		found_no_tile: "La tua plancia non ha un riquadro per questi dispositivi, né un elenco di Sicurezza o Faccende che li mostri sempre. Ciò che ha una stanza ci rimane.",
+		found_no_tile_but_header: "La tua plancia non ha un riquadro per questi dispositivi, né un elenco di Sicurezza o Faccende che li mostri sempre. Ciò che ha una stanza ci rimane. L'intestazione segnala quando questi dispositivi hanno bisogno di te.",
+		found_no_tile_but_header_and_hints: "La tua plancia non ha un riquadro per questi dispositivi, né un elenco di Sicurezza o Faccende che li mostri sempre. Ciò che ha una stanza ci rimane. L'intestazione e la scheda degli avvisi segnalano quando questi dispositivi hanno bisogno di te.",
+		found_alone: "Un singolo dispositivo non ha una categoria tutta sua. Rimane nella sua stanza, e la pagina iniziale segnala quando ha bisogno di te.",
+		found_nothing: "Per le categorie non è stato ancora trovato nulla. Lavatrici, finestre, piante, calendari e simili compaiono qui da soli.",
+		found_shown: "Mostrati",
+		found_none: "Ancora nulla",
+		found_unsure: "Da verificare",
+		found_unsure_note: "La plancia ha riconosciuto questi elementi solo in parte, quindi non li usa nelle categorie. Tocca un nome per vedere il dispositivo.",
+		found_sockets: "Prese di elettrodomestici",
+		found_sockets_note: "Queste prese e questi interruttori misurano il consumo o ne comandano altri che lo fanno. Comandano direttamente un elettrodomestico o forse ne alimentano uno, perché entrambi sono nella stessa stanza o uno dei due non ha una stanza. Se non scegli nulla, le loro schede non hanno un interruttore, perché un tocco potrebbe fermare un programma. Con un interruttore sulla scheda basta un tocco, senza conferma.",
+		found_left_out: "Esclusi",
+		found_program: "Esegue un programma",
+		found_cleans: "Pulisce da solo",
+		found_mows: "Taglia l'erba da solo",
+		found_wears: "Ha parti da sostituire",
+		found_part: "Parte da sostituire",
+		found_opens: "Si apre e si chiude",
+		found_guards: "Protegge la casa",
+		found_danger: "Avvisa in caso di pericolo",
+		found_care: "Pianta da curare",
+		found_events: "Calendario",
+		found_tasks: "Lista di attività",
+		found_person: "Persona",
+		found_chosen: "Scelto da te",
+		found_read_left: "Letto come quanto resta",
+		found_read_used: "Letto come quanto è consumato",
+		found_no_switch: "Nessun interruttore sulla scheda",
+		found_has_switch: "Interruttore sulla scheda",
+		found_ask_level: "Questo valore indica quanto resta della parte o quanto è consumato? Quanto resta diminuisce con il tempo, quanto è consumato aumenta.",
+		found_ask_building: "È una finestra o una porta di casa tua? Potrebbe anche appartenere a un dispositivo, come un frigorifero, o a un'auto.",
+		found_ask_program: "È un elettrodomestico di casa tua, come una lavatrice? Potrebbe anche essere una stampante o un computer.",
+		found_by_user: "Escluso da te",
+		found_default_list: "Home Assistant crea questa lista da solo. Compare in Oggi non appena c'è un calendario o un'altra lista.",
+		found_today_gone: "La tua plancia non ha più una scheda per oggi",
+		found_too_many: "Questo servizio ha più di {count} elementi di questo tipo e vengono mostrati solo i primi {count}",
+		found_counting: "I numeri delle settimane e simili sono esclusi",
+		found_only_counts: "Conta solo i giorni, per esempio quelli lavorativi, e non contiene eventi tuoi",
+		found_schedule: "Il programma orario di un dispositivo, non un tuo calendario",
+		found_mirror: "Qui non puoi sia aggiungere che eliminare attività, quindi probabilmente la lista ripete solo quelle di un altro servizio",
+		found_service: "Appartiene a un servizio, non a un dispositivo di casa tua",
+		found_topic_hidden: "Hai nascosto questa categoria nel codice della plancia, sotto topics: hide",
+		found_no_topic: "Vuoi vederlo, ma non c'è ancora una categoria adatta",
+		found_presence_automatic: "Automatico",
+		found_presence_asked: "Questo aiutante indica se qualcuno è in casa. A chi si riferisce? Escludilo se non si riferisce a nessuno in particolare.",
+		found_presence_for: "Ora indica se {name} è in casa",
+		found_helpers: {
+			one: "{count} aiutante per la presenza",
+			other: "{count} aiutanti per la presenza"
+		},
+		found_checking: "Verifica delle fonti in corso",
+		found_source: "Fonte: {name}",
+		found_combines: "Combina più fonti",
+		found_helper: "Un aiutante per la presenza",
+		found_agreed: "Le fonti affidabili concordano",
+		found_steady: "Stabile, cambiamenti in 7 giorni: {count}",
+		found_used: "Usato da un'automazione o da un aiutante",
+		found_disputed: "Non è sicuro, le fonti si contraddicono",
+		found_person_itself: "Persona in Home Assistant",
+		found_source_unknown: "al momento non indica nulla",
+		found_source_stale: "nessuna nuova posizione da più di un giorno",
+		found_source_jumpy: {
+			one: "cambia troppo spesso, {count} volta in 7 giorni",
+			other: "cambia troppo spesso, {count} volte in 7 giorni"
+		},
+		found_source_no_history: "meno di due giorni di cronologia",
+		found_now_in: "Ora mostrato in",
+		found_now_without_tile: "Ora incluso, senza un proprio riquadro",
+		found_now_left_out: "Ora escluso",
+		found_with_device: "Escluso insieme al suo dispositivo",
+		found_settled: "Risolto da un'altra scelta",
+		found_not_saved: "Non salvato, vedi sotto",
+		found_yaml: "Questa plancia si trova in un file YAML, che Home Assistant non può modificare. Inserisci questo nel tuo file sotto strategy:, al posto di topics se è già presente.",
+		found_same_kind: "{things} dello stesso tipo",
+		found_programs: {
+			one: "{count} elettrodomestico",
+			other: "{count} elettrodomestici"
+		},
+		found_cleaners: {
+			one: "{count} robot",
+			other: "{count} robot"
+		},
+		found_worn: {
+			one: "{count} dispositivo con parti da sostituire",
+			other: "{count} dispositivi con parti da sostituire"
+		},
+		found_parts: {
+			one: "{count} parte da sostituire",
+			other: "{count} parti da sostituire"
+		},
+		found_openings: {
+			one: "{count} finestra, porta o serratura",
+			other: "{count} finestre, porte e serrature"
+		},
+		found_alarms: {
+			one: "{count} sistema di allarme",
+			other: "{count} sistemi di allarme"
+		},
+		found_detectors: {
+			one: "{count} rilevatore",
+			other: "{count} rilevatori"
+		},
+		found_plants: {
+			one: "{count} pianta",
+			other: "{count} piante"
+		},
+		found_calendars: {
+			one: "{count} calendario",
+			other: "{count} calendari"
+		},
+		found_lists: {
+			one: "{count} lista di attività",
+			other: "{count} liste di attività"
+		},
+		found_contacts: {
+			one: "{count} contatto",
+			other: "{count} contatti"
+		},
+		found_socket_list: {
+			one: "{count} presa",
+			other: "{count} prese"
+		},
+		found_people: {
+			one: "{count} persona",
+			other: "{count} persone"
+		},
+		found_devices: {
+			one: "{count} dispositivo",
+			other: "{count} dispositivi"
+		},
+		found_entities: {
+			one: "{count} entità",
+			other: "{count} entità"
+		},
+		further_values: {
+			one: "{count} altro valore",
+			other: "{count} altri valori"
+		},
+		of_integrations: {
+			one: "{values} di {count} integrazione",
+			other: "{values} di {count} integrazioni"
+		},
+		and_without_integration: {
+			one: "{values} e {count} senza integrazione",
+			other: "{values} e {count} senza integrazione"
+		},
+		without_integration: "Senza integrazione",
+		found_rest_note: "Alle categorie questi elementi non servono. Tra loro ci sono luci, riscaldamento e altri dispositivi delle tue stanze, che restano lì. Gli altri, come i valori di un telefono, di un tablet o di un'auto, dicono poco sulla tua casa e qui vengono solo contati. Non è un errore.",
+		found_link_note: "Scopri perché qualcosa viene mostrato o escluso, e correggilo.",
+		found_unsaved: "Salva prima le modifiche. Andranno perse se apri questa pagina.",
+		room: "Stanza",
+		entity: "Entità",
+		attribute: "Attributo",
+		attribute_note: "Vuoto: lo stato",
+		room_note: "Le stanze sono le aree con dispositivi in Home Assistant",
+		as_room: "Vuoto: come nella stanza",
+		as_device: "Vuoto: come nel dispositivo",
+		room_color_note: "Senza una scelta: come nella stanza. Gli stili Cielo, Tinta unita e Tema non mostrano i colori delle stanze.",
+		wide: "Larghezza doppia",
+		subtitle: "Seconda riga",
+		subtitle_note: "Vuoto: ciò che succede nella stanza, per esempio «2 luci accese»",
+		subtitle_entity: "Seconda riga da un'entità",
+		subtitle_entity_note: "Compare finché il testo qui sopra è vuoto",
+		hide_subtitle: "Nascondi la seconda riga",
+		value_entity: "Valore in alto a destra",
+		value_note: "Vuoto: la temperatura della stanza",
+		hide_value: "Nascondi il valore",
+		buttons: "Pulsanti (se non ce ne sono: selezione automatica)",
+		hide_buttons: "Nascondi i pulsanti",
+		buttons_take_over: "Parti dalla selezione automatica",
+		buttons_automatic: "Torna alla selezione automatica",
+		tap: "Al tocco",
+		tap_room_note: "Predefinito: apre la pagina della stanza, o un popup con i suoi dispositivi se non c'è una pagina",
+		tap_button_note: "Predefinito: accende o spegne una luce, avvia una scena, uno script o un pulsante e apre il popup di tutto il resto. Tenendo premuto si apre il popup nei browser che lo segnalano.",
+		tap_device_note: "Predefinito: apre il popup",
+		device_name_note: "Vuoto: il nome del dispositivo, senza quello della sua stanza",
+		robots: "Tutti i robot",
+		robots_note: "I robot che aspirano, lavano o tagliano l'erba, come scelto in «Cosa è stato trovato». Scegliendo dei dispositivi qui sopra, questa opzione si disattiva.",
+		full_name: "Mostra il nome completo",
+		full_name_note: "Anche se contiene il nome della stanza",
+		device_color_note: "Senza una scelta: il colore del dispositivo. Gli stili Tinta unita e Tema mantengono il proprio colore.",
+		hide_control: "Nascondi cursore e pulsanti",
+		hide_control_note: "L'interruttore rimane",
+		areas_note: "Vuoto: tutte le stanze",
+		exclude: "Non mostrare mai",
+		header_room_note: "Vuoto: il saluto e lo stato di tutta la casa",
+		greeting_note: "Vuoto: il saluto",
+		hide_date: "Nascondi la data",
+		hide_chips: "Nascondi sotto il titolo",
+		hide_chips_note: "Gli altri compaiono quando hanno qualcosa da segnalare",
+		chip_people: "Chi è in casa",
+		chip_dark_mode: "Selettore chiaro/scuro",
+		chip_hints: "Avvisi (se la loro scheda è più in basso)",
+		chip_problems: "Problemi (senza la scheda degli avvisi)",
+		chip_openings: "Finestre e porte aperte",
+		chip_device: "Dispositivi che hanno bisogno di te o sono offline",
+		chip_batteries: "Batterie scariche (senza la scheda degli avvisi)",
+		chip_temperature: "Temperatura",
+		chip_humidity: "Umidità",
+		chip_presence: "Presenza",
+		hints_card_note: "Questa scheda non ha impostazioni proprie. Ciò che escludi nelle impostazioni della plancia manca anche qui.",
+		heading: "Titolo",
+		config_required: "manca",
+		config_view: "deve avere un titolo",
+		config_view_content: "deve avere schede (cards) oppure sezioni (sections) e un tipo adatto; pannelli e strategie non sono possibili",
+		config_view_segment: "deve essere un testo composto da lettere non accentate, cifre, \"-\" e \"_\", per esempio energia; i numeri da soli non sono possibili",
+		config_view_reserved: "non deve iniziare con \"room-\" né essere il percorso di una categoria, come topic-today; questi percorsi sono riservati a stanze e categorie",
+		config_view_path: "compare due volte; ogni pagina deve avere un percorso proprio",
+		config_style: "deve essere lamplight, rooms, sky, focus o theme",
+		config_list: "deve essere una lista",
+		config_color: "deve avere un formato come \"90, 160, 110\"",
+		config_section: "deve essere un nome o una sezione con un tipo",
+		config_section_name: "deve essere controls, members, upkeep, history, device o una sezione con un tipo",
+		config_section_type: "ha un tipo sconosciuto; usa cards, entities o text",
+		config_cards: "deve contenere una lista di schede",
+		config_entities: "deve contenere una lista di entità come light.kitchen",
+		config_topics: "deve contenere voci come show, leave_out o hide",
+		config_presence: "deve contenere voci come person.ada: binary_sensor.ada_home",
+		config_hints: "deve contenere una voce leave_out",
+		config_topic: "può contenere solo today, household e security",
+		config_bar: "deve contenere voci come hide o order",
+		config_paths: "deve essere una lista di percorsi come topic-today",
+		config_text: "deve contenere un testo",
+		config_flag: "deve essere true o false",
+		config_entity: "deve indicare un'entità come light.kitchen",
+		config_areas: "deve contenere una lista di ID di aree",
+		config_action: "deve indicare un'azione come action: toggle",
+		config_buttons: "deve contenere una lista di voci con un'entità",
+		config_list_of: "deve essere una lista di:"
+	};
+})), 
+// src/core/locales/nb.ts
+nr, rr = e((() => {
+	nr = {
+		home: "Hjem",
+		rooms: "Rom",
+		good_morning: "God morgen",
+		good_afternoon: "Hei",
+		good_evening: "God kveld",
+		good_night: "God natt",
+		lights: "Lys",
+		climate: "Klima",
+		covers: "Gardiner og solskjerming",
+		media: "Media",
+		devices: "Enheter",
+		sensors: "Sensorer",
+		no_robots: "Ingen roboter for øyeblikket",
+		no_devices_left: "Det er ingen maskin eller robot igjen her",
+		devices_missing: "Velg enheter",
+		room_missing: "Velg et rom",
+		room_unknown: "Dette rommet finnes ikke lenger",
+		room_empty: "Dette rommet er skjult eller har ingen enheter å vise",
+		all_good: "Alt i orden",
+		switch_to_dark: "Bytt til mørk modus",
+		switch_to_light: "Bytt til lys modus",
+		count_batteries_low: {
+			one: "{count} svakt batteri",
+			other: "{count} svake batterier"
+		},
+		title_batteries_low: {
+			one: "Svakt batteri",
+			other: "Svake batterier"
+		},
+		count_problems: {
+			one: "{count} problem",
+			other: "{count} problemer"
+		},
+		title_problems: {
+			one: "Problem",
+			other: "Problemer"
+		},
+		lights_on: {
+			one: "{count} lys på",
+			other: "{count} lys på"
+		},
+		title_lights_on: {
+			one: "Lys på",
+			other: "Lys på"
+		},
+		count_open: {
+			one: "{count} åpen",
+			other: "{count} åpne"
+		},
+		title_open: "Åpent",
+		count_hints: {
+			one: "{count} melding",
+			other: "{count} meldinger"
+		},
+		no_hints: "Ingen meldinger akkurat nå",
+		part_due: "{part}: på tide med vedlikehold",
+		show_less: "Vis færre",
+		active_now: "Aktivt nå",
+		nothing_active: "Ingenting er aktivt akkurat nå",
+		all_lights_off: "Slå av alle lys",
+		devices_on: {
+			one: "{count} enhet på",
+			other: "{count} enheter på"
+		},
+		all_off: "Alt er av",
+		heating_on: "Varmen er på",
+		climate_on: "Klima på",
+		media_on: "Media på",
+		brightness: "Lysstyrke",
+		color_temperature: "Fargetemperatur",
+		color: "Farge",
+		color_orange: "Oransje",
+		color_red: "Rød",
+		color_purple: "Lilla",
+		color_blue: "Blå",
+		color_turquoise: "Turkis",
+		color_green: "Grønn",
+		history: "Historikk",
+		controls: "Styring",
+		single_lights: "Enkeltlys",
+		also_on_device: "Mer fra denne enheten",
+		close: "Lukk",
+		back: "Tilbake",
+		more: "Detaljer i Home Assistant",
+		presence_on: "Noen er her",
+		presence_off: "Tomt",
+		unavailable: "Utilgjengelig",
+		increase: "Varmere",
+		decrease: "Kjøligere",
+		card_failed: "Dette kortet kunne ikke vises",
+		now: "Nå",
+		now_degrees: "Nå {value}",
+		target_temperature: "Ønsket temperatur",
+		heat_to: "Varm opp til",
+		cool_to: "Kjøl ned til",
+		fan_speed: "Viftehastighet",
+		preset: "Forhåndsinnstilling",
+		swing: "Luftretning",
+		position: "Posisjon",
+		tilt: "Vinkel",
+		open: "Åpne",
+		close_cover: "Lukk",
+		stop: "Stopp",
+		play: "Spill av",
+		pause: "Pause",
+		start: "Start",
+		previous: "Forrige",
+		next: "Neste",
+		volume: "Volum",
+		mute: "Demp lyden",
+		muted: "Dempet",
+		louder: "Høyere",
+		quieter: "Lavere",
+		source: "Kilde",
+		return_home: "Til ladestasjonen",
+		locate: "Finn",
+		rooms_to_clean: "Rengjør enkeltrom",
+		clean_rooms: "Rengjør valgte rom",
+		rooms_not_assigned: "For å rengjøre enkeltrom må du koble rommene til støvsugeren til områdene dine. Det gjør du i innstillingene for støvsugeren i Home Assistant.",
+		empty_dustbin: "Tøm beholderen",
+		wash_mop: "Vask moppen",
+		dry_mop: "Tørk moppen",
+		clean_station: "Rengjør stasjonen",
+		upkeep: "Vedlikehold",
+		part_replaced: "Nullstill",
+		part_replaced_confirm: "Trykk en gang til",
+		suction: "Sugekraft",
+		battery: "Batteri",
+		lock: "Lås",
+		unlock: "Lås opp",
+		unlock_confirm: "Trykk en gang til for å låse opp",
+		lock_needs_code: "Denne låsen krever en kode. Åpne detaljene i Home Assistant for å bruke den.",
+		turn_on: "Slå på",
+		turn_off: "Slå av",
+		turn_off_confirm: "Trykk en gang til for å slå av",
+		edit_popup: "Tilpass popup-vinduet",
+		applies_to: "Gjelder for",
+		only_this_device: "Bare denne enheten",
+		all_of_kind: "Alle enheter av denne typen",
+		others_keep_own: "Enheter som beholder sitt eget innhold",
+		add_text: "Tekst",
+		add_entities: "Entiteter",
+		add_cards: "Kort",
+		add_another_card: "Et kort til",
+		text: "Tekst",
+		entities: "Entiteter",
+		cards: "Kort",
+		entities_by_line: "Entiteter, én per linje",
+		heading_optional: "Overskrift (valgfritt)",
+		edit: "Rediger",
+		remove: "Fjern",
+		move: "Flytt",
+		show: "Vis",
+		hide: "Skjul",
+		reset: "Tilbakestill til standard",
+		save: "Lagre",
+		cancel: "Avbryt",
+		discard: "Forkast",
+		keep_editing: "Fortsett å redigere",
+		discard_question: "Vil du forkaste endringene?",
+		loading: "Laster inn …",
+		toggle_code: "Bytt mellom skjema og kode",
+		no_card_editor: "Kortredigeringen i Home Assistant er ikke tilgjengelig her.",
+		section_empty: "Denne seksjonen er fortsatt tom. Fyll den ut eller fjern den.",
+		save_failed: "Ikke lagret",
+		no_connection: "Får ikke kontakt med Home Assistant.",
+		no_answer: "Home Assistant svarer ikke. Endringene kan være lagret likevel.",
+		not_our_dashboard: "Denne siden er ikke lenger et Full House-dashbord.",
+		code_invalid: "Koden for dette kortet er ikke gyldig ennå. Rett den opp eller fjern kortet.",
+		yaml_dashboard: "Dette dashbordet ligger i en YAML-fil, som Home Assistant ikke kan endre. Erstatt popup-vinduene i filen din med dette:",
+		yaml_settings: "Dette dashbordet ligger i en YAML-fil, som Home Assistant ikke kan endre. Legg dette på øverste nivå i filen din, i stedet for blokken full_house: hvis den finnes fra før:",
+		dashboard_settings: "Innstillinger for dashbordet",
+		strategy_description: "Bygger seg selv opp av rommene og enhetene dine.",
+		card_room_name: "Full House Rom",
+		card_room_description: "Gir overblikk over ett rom med de viktigste enhetene.",
+		card_entity_name: "Full House Enhet",
+		card_entity_description: "Viser én enhet med den vanlige styringen.",
+		card_devices_name: "Full House Enhetsliste",
+		card_devices_description: "Viser en liste over enheter med brytere og styring.",
+		card_heading_name: "Full House Overskrift",
+		card_heading_description: "Viser tittelen på en gruppe kort.",
+		card_header_name: "Full House Topptekst",
+		card_header_description: "Viser en hilsen eller et rom, med det som er viktig akkurat nå.",
+		card_active_name: "Full House Aktivt nå",
+		card_active_description: "Viser alt unntatt lys som er i gang akkurat nå.",
+		card_hints_name: "Full House Meldinger",
+		card_hints_description: "Viser det som trenger deg: farer, feil, vedlikehold, planter og svake batterier.",
+		general: "Generelt",
+		title: "Tittel",
+		name: "Navn",
+		icon: "Ikon",
+		path: "Adresse",
+		style: "Stil",
+		style_lamplight: "Lampelys – rommene gløder i lyset fra sine egne lamper",
+		style_rooms: "Romfarger – hvert rom har sin egen",
+		style_sky: "Himmel – med himmelen akkurat nå som bakgrunn",
+		style_focus: "Enkel – én farge for det som er på",
+		style_theme: "Tema – i fargene fra Home Assistant-temaet ditt",
+		accent_color: "Farge på det som er på",
+		standard_color: "Standardfarge",
+		theme_color: "Bruk fargen fra temaet i stedet for fargene fra lampene",
+		weather: "Vær",
+		rooms_note: "Nye rom dukker opp av seg selv. Når du har sortert dem, er det første størst.",
+		rooms_note_taken_over: "Du plasserer rommene selv på dashbordet. Navn, ikon og farge gjelder for alle kort.",
+		no_rooms: "Ingen rom ennå. Koble enhetene dine til områder i Home Assistant.",
+		room_color: "Farge (vises i Lampelys og Romfarger)",
+		automatic_color: "Automatisk farge",
+		sort_by_name: "Sorter etter navn",
+		hidden_devices: "Skjulte enheter",
+		hidden_note: "Disse entitetene vises ingen steder på dashbordet.",
+		hidden_note_taken_over: "Disse entitetene telles ikke med, og de mangler i popup-vinduer og blant automatiske knapper. Fra lister på dine egne sider må du fjerne dem selv.",
+		left_out_hints: "Utelatte meldinger",
+		left_out_hints_note: "Meldinger om disse entitetene vises ikke, for eksempel om et batteri, en del eller en plante. Farer vises alltid.",
+		pages_note: "Dine egne sider. Menylinjen nederst viser dem også.",
+		add_page: "Legg til side",
+		new_page: "Ny side",
+		sections_note: "Denne siden består av seksjoner. Endre innholdet i koden for dashbordet.",
+		popups: "Popup-vinduer",
+		popups_note: "Her endrer du tittel og ikon. For å endre innholdet åpner du popup-vinduet på dashbordet og velger «Tilpass popup-vinduet».",
+		add_popup_device: "Legg til for en enhet",
+		add_popup_kind: "Legg til for alle enheter av en type",
+		reset_content: "Tilbakestill innholdet til standard",
+		no_form: "Skjemaet er ikke tilgjengelig her. Endre innstillingene i koden for dashbordet.",
+		not_applied: "Den siste endringen gjelder ikke ennå: {details}",
+		pages: "Sider",
+		bar: "Menylinje",
+		bar_home: "Start",
+		bar_note: "Menylinjen nederst bytter mellom disse sidene. «Start» er alltid først. En skjult side mangler bare på menylinjen.",
+		bar_empty: "Menylinjen vises så snart det finnes en side i tillegg til «Start».",
+		default_order: "Standardrekkefølge",
+		program: "Program",
+		phase: "Fase",
+		resume: "Fortsett",
+		unloaded: "Tømt",
+		program_running: "I gang",
+		program_paused: "På pause",
+		program_waiting: "Starter senere",
+		program_finished: "Ferdig",
+		program_stopped: "Stoppet",
+		program_off: "Av",
+		done_at: "ferdig kl. {time}",
+		title_done_at: "Ferdig kl.",
+		minutes_left: "{value} min",
+		hours_left: "{value} t",
+		count_not_reachable: {
+			one: "{count} svarer ikke",
+			other: "{count} svarer ikke"
+		},
+		title_not_reachable: "Svarer ikke",
+		device_not_reachable: "Svarer ikke",
+		count_need_you: {
+			one: "{count} trenger deg",
+			other: "{count} trenger deg"
+		},
+		need_you_names: {
+			one: "trenger deg: {names}",
+			other: "trenger deg: {names}"
+		},
+		title_needs_you: "Trenger deg",
+		all_done: "Alt er gjort",
+		maintenance_due: "På tide med vedlikehold",
+		part_left: "{amount} igjen",
+		part_used: "{amount} brukt",
+		needs_care: "Trenger stell",
+		plant_moisture_low: "For tørr jord",
+		plant_moisture_high: "For våt jord",
+		plant_conductivity_low: "For lite næring",
+		plant_conductivity_high: "For mye næring",
+		plant_temperature_low: "For lav temperatur",
+		plant_temperature_high: "For høy temperatur",
+		plant_humidity_low: "For lav luftfuktighet",
+		plant_humidity_high: "For høy luftfuktighet",
+		plant_brightness_low: "For lite lys",
+		plant_brightness_high: "For mye lys",
+		device_battery_low: "Svakt batteri",
+		all_closed: "Alt er lukket",
+		count_watched: {
+			one: "{count} overvåkes",
+			other: "{count} overvåkes"
+		},
+		door_open: "Døren er åpen",
+		window_open: "Vinduet er åpent",
+		door_lock_silent: "Låsen svarer ikke",
+		door_opener_silent: "Portåpneren svarer ikke",
+		door_contact_silent: "Magnetkontakten svarer ikke",
+		without_area: "Annet",
+		no_danger: "Ingen fare",
+		danger_smoke: "Røyk",
+		danger_carbon_monoxide: "Karbonmonoksid",
+		danger_gas: "Gass",
+		danger_moisture: "Vann",
+		danger_alarm: "Alarm",
+		topic_household: "Husholdning",
+		topic_security: "Sikkerhet",
+		topic_home: "Hjemme",
+		topics: "Emner",
+		people: "Personer",
+		at_home: "hjemme",
+		away: "borte",
+		name_at_home: "{name} er hjemme",
+		name_away: "{name} er borte",
+		count_at_home: {
+			one: "{count} hjemme",
+			other: "{count} hjemme"
+		},
+		nobody_home: "Ingen hjemme",
+		count_unsure: {
+			one: "{count} usikker",
+			other: "{count} usikre"
+		},
+		not_sure: "Ikke sikkert",
+		not_assigned: "Ikke tilordnet",
+		assign_devices: "Koble enhetene dine til områder i Home Assistant, så blir de til rom.",
+		devices_without_room: {
+			one: "{count} enhet uten rom",
+			other: "{count} enheter uten rom"
+		},
+		done: "Ferdig",
+		reachable_again: "Svarer igjen",
+		detectors: "Detektorer",
+		all_day: "Hele dagen",
+		tomorrow: "I morgen",
+		in_minutes: "om {value} min",
+		in_hours: "om {value} t",
+		today: "I dag",
+		open_tasks: {
+			one: "{count} oppgave gjenstår",
+			other: "{count} oppgaver gjenstår"
+		},
+		overdue: "Forfalt",
+		no_date: "Ingen dato",
+		nothing_planned: "Ingenting planlagt",
+		no_open_tasks: "Ingen oppgaver gjenstår",
+		calendar_unreadable: "En kalender kan ikke leses",
+		tasks_unreadable: "Oppgavene kan ikke leses",
+		list_unreadable: "Denne listen kan ikke leses",
+		next_days: "De neste sju dagene",
+		more_events: {
+			one: "og {count} til",
+			other: "og {count} til"
+		},
+		more_tasks: {
+			one: "og {count} til",
+			other: "og {count} til"
+		},
+		more_hints: {
+			one: "og {count} til",
+			other: "og {count} til"
+		},
+		parts_and_more: {
+			one: "{first} og {count} til",
+			other: "{first} og {count} til"
+		},
+		leave_out: "Utelat",
+		level_left: "Det som er igjen",
+		level_used: "Det som er brukt opp",
+		add_switch: "Legg til en bryter",
+		remove_switch: "Fjern bryteren",
+		found: "Hva som ble funnet",
+		found_note: "Dette har dashbordet valgt selv. Her ser du hvorfor, og du kan rette på det. Valget ditt lagres med en gang. Det du utelater her, blir værende i rommet sitt.",
+		found_note_read: "Dette har dashbordet valgt selv. Her ser du hvorfor. Bare administratorer kan endre det.",
+		found_note_read_by_hand: "Dette er hva det automatiske utvalget finner. Bare administratorer kan endre det. Nye fliser, kort og sider dukker ikke lenger opp av seg selv, fordi dette dashbordet redigeres for hånd.",
+		found_note_editing: "Dette er hva det automatiske utvalget finner. Gjør deg ferdig med å redigere dashbordet for å rette på det her.",
+		found_note_fixed: "Dette dashbordet har ingen egne innstillinger, så her er det ikke noe å velge. Siden viser hva det automatiske utvalget finner.",
+		found_note_by_hand: "Dette er hva det automatiske utvalget finner. Du kan rette på det, og valget ditt gjelder med en gang for kortene på dashbordet ditt. Nye fliser, kort og sider dukker ikke lenger opp av seg selv, fordi du nå redigerer det for hånd.",
+		found_no_tile: "Dashbordet ditt har ingen flis for disse enhetene, og ingen liste fra Sikkerhet eller Husholdning som alltid viser dem. Det som har et rom, blir værende der.",
+		found_no_tile_but_header: "Dashbordet ditt har ingen flis for disse enhetene, og ingen liste fra Sikkerhet eller Husholdning som alltid viser dem. Det som har et rom, blir værende der. Toppteksten sier fra når disse enhetene trenger deg.",
+		found_no_tile_but_header_and_hints: "Dashbordet ditt har ingen flis for disse enhetene, og ingen liste fra Sikkerhet eller Husholdning som alltid viser dem. Det som har et rom, blir værende der. Toppteksten og kortet med meldinger sier fra når disse enhetene trenger deg.",
+		found_alone: "En enslig enhet får ikke sitt eget emne. Den blir værende i rommet sitt, og på startsiden står det når den trenger deg.",
+		found_nothing: "Det er ikke funnet noe til emnene ennå. Vaskemaskiner, vinduer, planter, kalendere og lignende dukker opp her av seg selv.",
+		found_shown: "Vises",
+		found_none: "Ingenting så langt",
+		found_unsure: "Usikkert",
+		found_unsure_note: "Dashbordet kjente disse bare delvis igjen, og bruker dem derfor ikke i emnene. Trykk på et navn for å se på enheten.",
+		found_sockets: "Stikkontakter til maskiner",
+		found_sockets_note: "Disse stikkontaktene og bryterne måler strømforbruk, eller styrer andre som gjør det. De slår selv en maskin av og på, eller forsyner kanskje en, fordi begge er i samme rom eller en av dem ikke har noe rom. Hvis du ikke velger noe, har kortene deres ingen bryter, fordi ett trykk kan stoppe et program. Med en bryter på kortet slår ett trykk av eller på uten å spørre.",
+		found_left_out: "Utelatt",
+		found_program: "Kjører et program",
+		found_cleans: "Rengjør på egen hånd",
+		found_mows: "Klipper på egen hånd",
+		found_wears: "Har slitedeler",
+		found_part: "Slitedel",
+		found_opens: "Kan stå åpent",
+		found_guards: "Passer på hjemmet",
+		found_danger: "Varsler om fare",
+		found_care: "En plante å stelle",
+		found_events: "Kalender",
+		found_tasks: "Gjøremålsliste",
+		found_person: "Person",
+		found_chosen: "Valgt av deg",
+		found_read_left: "Tolkes som det som er igjen",
+		found_read_used: "Tolkes som det som er brukt opp",
+		found_no_switch: "Ingen bryter på kortet",
+		found_has_switch: "Bryter på kortet",
+		found_ask_level: "Er dette det som er igjen av delen, eller det som er brukt opp? Det som er igjen, synker over tid, mens det som er brukt opp, stiger.",
+		found_ask_building: "Er dette et vindu eller en dør i hjemmet ditt? Det kan også høre til en enhet, for eksempel et kjøleskap eller en bil.",
+		found_ask_program: "Er dette en husholdningsmaskin, for eksempel en vaskemaskin? Det kan også være en skriver eller en datamaskin.",
+		found_by_user: "Utelatt av deg",
+		found_default_list: "Home Assistant oppretter denne listen selv. Den vises under I dag så snart det finnes en kalender eller en annen liste.",
+		found_today_gone: "Dashbordet ditt har ikke lenger noe kort for i dag",
+		found_too_many: "Denne tjenesten har flere enn {count} av dem, og bare de første {count} vises",
+		found_counting: "Ukenumre og lignende er utelatt",
+		found_only_counts: "Teller bare dager, for eksempel arbeidsdager, og inneholder ingen av avtalene dine",
+		found_schedule: "Tidsplanen til en enhet, ikke en av kalenderne dine",
+		found_mirror: "Her kan du ikke både legge til og slette oppgaver, så listen gjentar trolig bare oppgavene fra en annen tjeneste",
+		found_service: "Hører til en tjeneste, ikke til en enhet i hjemmet ditt",
+		found_topic_hidden: "Du har skjult dette emnet i koden for dashbordet, under topics: hide",
+		found_no_topic: "Du vil se dette, men det finnes ikke noe emne for det ennå",
+		found_presence_automatic: "Automatisk",
+		found_presence_asked: "Denne hjelperen sier om noen er hjemme. Hvem gjelder det? Utelat den hvis den ikke gjelder noen bestemt.",
+		found_presence_for: "Sier nå om {name} er hjemme",
+		found_helpers: {
+			one: "{count} hjelper for tilstedeværelse",
+			other: "{count} hjelpere for tilstedeværelse"
+		},
+		found_checking: "Kildene kontrolleres",
+		found_source: "Kilde: {name}",
+		found_combines: "Kombinerer flere kilder",
+		found_helper: "En hjelper for tilstedeværelse",
+		found_agreed: "De pålitelige kildene er enige",
+		found_steady: "Stabil, endringer på 7 dager: {count}",
+		found_used: "Brukes av en automasjon eller en hjelper",
+		found_disputed: "Ikke sikkert, kildene motsier hverandre",
+		found_person_itself: "Person i Home Assistant",
+		found_source_unknown: "sier ingenting akkurat nå",
+		found_source_stale: "ingen ny posisjon på mer enn et døgn",
+		found_source_jumpy: {
+			one: "endrer seg for ofte, {count} gang på 7 dager",
+			other: "endrer seg for ofte, {count} ganger på 7 dager"
+		},
+		found_source_no_history: "mindre enn to dager med historikk",
+		found_now_in: "Vises nå i",
+		found_now_without_tile: "Nå med, uten egen flis",
+		found_now_left_out: "Nå utelatt",
+		found_with_device: "Utelatt sammen med enheten sin",
+		found_settled: "Avgjort av et annet valg",
+		found_not_saved: "Ikke lagret, se nedenfor",
+		found_yaml: "Dette dashbordet ligger i en YAML-fil, som Home Assistant ikke kan endre. Legg dette inn i filen din under strategy:, i stedet for topics hvis det allerede står der.",
+		found_same_kind: "{things} av samme type",
+		found_programs: {
+			one: "{count} maskin",
+			other: "{count} maskiner"
+		},
+		found_cleaners: {
+			one: "{count} robot",
+			other: "{count} roboter"
+		},
+		found_worn: {
+			one: "{count} enhet med slitedeler",
+			other: "{count} enheter med slitedeler"
+		},
+		found_parts: {
+			one: "{count} slitedel",
+			other: "{count} slitedeler"
+		},
+		found_openings: {
+			one: "{count} vindu, dør eller lås",
+			other: "{count} vinduer, dører og låser"
+		},
+		found_alarms: {
+			one: "{count} alarmsystem",
+			other: "{count} alarmsystemer"
+		},
+		found_detectors: {
+			one: "{count} detektor",
+			other: "{count} detektorer"
+		},
+		found_plants: {
+			one: "{count} plante",
+			other: "{count} planter"
+		},
+		found_calendars: {
+			one: "{count} kalender",
+			other: "{count} kalendere"
+		},
+		found_lists: {
+			one: "{count} gjøremålsliste",
+			other: "{count} gjøremålslister"
+		},
+		found_contacts: {
+			one: "{count} magnetkontakt",
+			other: "{count} magnetkontakter"
+		},
+		found_socket_list: {
+			one: "{count} stikkontakt",
+			other: "{count} stikkontakter"
+		},
+		found_people: {
+			one: "{count} person",
+			other: "{count} personer"
+		},
+		found_devices: {
+			one: "{count} enhet",
+			other: "{count} enheter"
+		},
+		found_entities: {
+			one: "{count} entitet",
+			other: "{count} entiteter"
+		},
+		further_values: {
+			one: "{count} verdi til",
+			other: "{count} verdier til"
+		},
+		of_integrations: {
+			one: "{values} fra {count} integrasjon",
+			other: "{values} fra {count} integrasjoner"
+		},
+		and_without_integration: {
+			one: "{values} og {count} uten integrasjon",
+			other: "{values} og {count} uten integrasjon"
+		},
+		without_integration: "Uten integrasjon",
+		found_rest_note: "Disse har ikke emnene bruk for. Lys, varme og andre enheter i rommene dine er blant dem, og blir værende der. Resten, for eksempel verdier fra en telefon, et nettbrett eller en bil, sier lite om hjemmet ditt og blir bare talt opp her. Det er ingen feil.",
+		found_link_note: "Se hvorfor noe vises eller er utelatt, og rett på det.",
+		found_unsaved: "Lagre endringene dine først. De går tapt når du åpner denne siden.",
+		room: "Rom",
+		entity: "Entitet",
+		attribute: "Attributt",
+		attribute_note: "Tomt: tilstanden",
+		room_note: "Rom er områdene i Home Assistant som har enheter",
+		as_room: "Tomt: som i rommet",
+		as_device: "Tomt: som på enheten",
+		room_color_note: "Uten valg: som i rommet. Stilene Himmel, Enkel og Tema viser ingen romfarger.",
+		wide: "Dobbelt så bredt",
+		subtitle: "Andre linje",
+		subtitle_note: "Tomt: det som skjer i rommet, for eksempel «2 lys på»",
+		subtitle_entity: "Andre linje fra en entitet",
+		subtitle_entity_note: "Vises så lenge teksten over er tom",
+		hide_subtitle: "Skjul den andre linjen",
+		value_entity: "Verdi øverst til høyre",
+		value_note: "Tomt: temperaturen i rommet",
+		hide_value: "Skjul verdien",
+		buttons: "Knapper (uten egne: automatisk utvalg)",
+		hide_buttons: "Skjul knappene",
+		buttons_take_over: "Start med det automatiske utvalget",
+		buttons_automatic: "Tilbake til automatisk",
+		tap: "Trykk",
+		tap_room_note: "Standard: åpner siden for rommet, eller et popup-vindu med enhetene der hvis det ikke finnes noen side",
+		tap_button_note: "Standard: slår et lys av eller på, kjører en scene, et skript eller en knapp, og åpner popup-vinduet for alt annet. Hold inne for å åpne popup-vinduet i nettlesere som registrerer det.",
+		tap_device_note: "Standard: åpner popup-vinduet",
+		device_name_note: "Tomt: navnet på enheten, uten navnet på rommet",
+		robots: "Alle roboter",
+		robots_note: "Robotene som støvsuger, mopper eller klipper gress, slik det er valgt under «Hva som ble funnet». Hvis du velger enheter ovenfor, slås dette av.",
+		full_name: "Vis hele navnet",
+		full_name_note: "Også når navnet på rommet er med",
+		device_color_note: "Uten valg: fargen på enheten. Stilene Enkel og Tema beholder sin egen farge.",
+		hide_control: "Skjul glidebryter og knapper",
+		hide_control_note: "Av/på-bryteren blir værende",
+		areas_note: "Tomt: alle rom",
+		exclude: "Vis aldri",
+		header_room_note: "Tomt: hilsenen og tilstanden i hele hjemmet",
+		greeting_note: "Tomt: hilsenen",
+		hide_date: "Skjul datoen",
+		hide_chips: "Ikke vis under tittelen",
+		hide_chips_note: "De andre vises når de har noe å si",
+		chip_people: "Hvem som er hjemme",
+		chip_dark_mode: "Bytte mellom lys og mørk",
+		chip_hints: "Meldinger (når kortet deres er lenger ned)",
+		chip_problems: "Problemer (uten kortet med meldinger)",
+		chip_openings: "Åpne vinduer og dører",
+		chip_device: "Enheter som trenger deg eller ikke svarer",
+		chip_batteries: "Svake batterier (uten kortet med meldinger)",
+		chip_temperature: "Temperatur",
+		chip_humidity: "Luftfuktighet",
+		chip_presence: "Tilstedeværelse",
+		hints_card_note: "Dette kortet har ingen egne innstillinger. Det du utelater i innstillingene for dashbordet, mangler også her.",
+		heading: "Overskrift",
+		config_required: "mangler",
+		config_view: "må ha en tittel (title)",
+		config_view_content: "må ha enten kort (cards) eller seksjoner (sections), og en type som passer; paneler og strategier går ikke",
+		config_view_segment: "må være en tekst med bokstaver (uten æ, ø og å), sifre, \"-\" og \"_\", for eksempel energi; tall går ikke",
+		config_view_reserved: "kan ikke begynne med \"room-\" eller tilhøre et emne, for eksempel topic-today; de stiene hører til rommene og emnene",
+		config_view_path: "er brukt to ganger; hver side må ha sin egen sti",
+		config_style: "må være lamplight, rooms, sky, focus eller theme",
+		config_list: "må være en liste",
+		config_color: "må se slik ut: \"90, 160, 110\"",
+		config_section: "må være et navn eller en seksjon med en type",
+		config_section_name: "må være controls, members, upkeep, history, device eller en seksjon med en type",
+		config_section_type: "har en ukjent type; bruk cards, entities eller text",
+		config_cards: "må ha en liste med kort",
+		config_entities: "må ha en liste med entiteter, for eksempel light.kitchen",
+		config_topics: "må ha oppføringer som show, leave_out eller hide",
+		config_presence: "må ha oppføringer som person.ada: binary_sensor.ada_home",
+		config_hints: "må ha en oppføring leave_out",
+		config_topic: "kan bare inneholde today, household og security",
+		config_bar: "må ha oppføringer som hide eller order",
+		config_paths: "må være en liste med stier som topic-today",
+		config_text: "må ha en tekst",
+		config_flag: "må være true eller false",
+		config_entity: "må ha en entitet, for eksempel light.kitchen",
+		config_areas: "må ha en liste med område-ID-er",
+		config_action: "må ha en handling, for eksempel action: toggle",
+		config_buttons: "må ha en liste med oppføringer som har en entitet",
+		config_list_of: "må være en liste med:"
+	};
+})), 
+// src/core/locales/nl.ts
+ir, ar = e((() => {
+	ir = {
+		home: "Thuis",
+		rooms: "Kamers",
+		good_morning: "Goedemorgen",
+		good_afternoon: "Hallo",
+		good_evening: "Goedenavond",
+		good_night: "Goedenacht",
+		lights: "Verlichting",
+		climate: "Klimaat",
+		covers: "Gordijnen en zonwering",
+		media: "Media",
+		devices: "Apparaten",
+		sensors: "Sensoren",
+		no_robots: "Op dit moment geen robots",
+		no_devices_left: "Hier is geen machine of robot meer",
+		devices_missing: "Kies apparaten",
+		room_missing: "Kies een kamer",
+		room_unknown: "Deze kamer bestaat niet meer",
+		room_empty: "Deze kamer is verborgen of heeft geen apparaten om te tonen",
+		all_good: "Alles in orde",
+		switch_to_dark: "Donkere modus inschakelen",
+		switch_to_light: "Lichte modus inschakelen",
+		count_batteries_low: {
+			one: "{count} batterij bijna leeg",
+			other: "{count} batterijen bijna leeg"
+		},
+		title_batteries_low: {
+			one: "Batterij bijna leeg",
+			other: "Batterijen bijna leeg"
+		},
+		count_problems: {
+			one: "{count} probleem",
+			other: "{count} problemen"
+		},
+		title_problems: {
+			one: "Probleem",
+			other: "Problemen"
+		},
+		lights_on: {
+			one: "{count} lamp aan",
+			other: "{count} lampen aan"
+		},
+		title_lights_on: {
+			one: "Lamp aan",
+			other: "Lampen aan"
+		},
+		count_open: {
+			one: "{count} open",
+			other: "{count} open"
+		},
+		title_open: "Open",
+		count_hints: {
+			one: "{count} melding",
+			other: "{count} meldingen"
+		},
+		no_hints: "Op dit moment geen meldingen",
+		part_due: "{part}: onderhoud nodig",
+		show_less: "Minder tonen",
+		active_now: "Nu actief",
+		nothing_active: "Er is nu niets actief",
+		all_lights_off: "Alle lampen uitzetten",
+		devices_on: {
+			one: "{count} apparaat aan",
+			other: "{count} apparaten aan"
+		},
+		all_off: "Alles uit",
+		heating_on: "Verwarming aan",
+		climate_on: "Klimaat aan",
+		media_on: "Media aan",
+		brightness: "Helderheid",
+		color_temperature: "Kleurtemperatuur",
+		color: "Kleur",
+		color_orange: "Oranje",
+		color_red: "Rood",
+		color_purple: "Paars",
+		color_blue: "Blauw",
+		color_turquoise: "Turquoise",
+		color_green: "Groen",
+		history: "Geschiedenis",
+		controls: "Bediening",
+		single_lights: "Afzonderlijke lampen",
+		also_on_device: "Meer van dit apparaat",
+		close: "Sluiten",
+		back: "Terug",
+		more: "Details in Home Assistant",
+		presence_on: "Bezet",
+		presence_off: "Leeg",
+		unavailable: "Niet beschikbaar",
+		increase: "Warmer",
+		decrease: "Koeler",
+		card_failed: "Deze kaart kan niet worden weergegeven",
+		now: "Nu",
+		now_degrees: "Nu {value}",
+		target_temperature: "Doeltemperatuur",
+		heat_to: "Verwarmen tot",
+		cool_to: "Koelen tot",
+		fan_speed: "Ventilatorsnelheid",
+		preset: "Voorinstelling",
+		swing: "Luchtrichting",
+		position: "Positie",
+		tilt: "Kanteling",
+		open: "Openen",
+		close_cover: "Sluiten",
+		stop: "Stoppen",
+		play: "Afspelen",
+		pause: "Pauzeren",
+		start: "Starten",
+		previous: "Vorige",
+		next: "Volgende",
+		volume: "Volume",
+		mute: "Dempen",
+		muted: "Gedempt",
+		louder: "Harder",
+		quieter: "Zachter",
+		source: "Bron",
+		return_home: "Terug naar dock",
+		locate: "Zoeken",
+		rooms_to_clean: "Afzonderlijke kamers schoonmaken",
+		clean_rooms: "Gekozen kamers schoonmaken",
+		rooms_not_assigned: "Om afzonderlijke kamers schoon te maken, koppel je de kamers van de stofzuiger aan je ruimtes in de instellingen van de stofzuiger in Home Assistant.",
+		empty_dustbin: "Stofbak legen",
+		wash_mop: "Dweil wassen",
+		dry_mop: "Dweil drogen",
+		clean_station: "Station reinigen",
+		upkeep: "Onderhoud",
+		part_replaced: "Resetten",
+		part_replaced_confirm: "Tik nogmaals",
+		suction: "Zuigkracht",
+		battery: "Batterij",
+		lock: "Vergrendelen",
+		unlock: "Ontgrendelen",
+		unlock_confirm: "Tik nogmaals om te ontgrendelen",
+		lock_needs_code: "Dit slot heeft een code nodig. Bedien het via de details in Home Assistant.",
+		turn_on: "Aanzetten",
+		turn_off: "Uitzetten",
+		turn_off_confirm: "Tik nogmaals om uit te zetten",
+		edit_popup: "Pop-up aanpassen",
+		applies_to: "Geldt voor",
+		only_this_device: "Alleen dit apparaat",
+		all_of_kind: "Alle apparaten van dit soort",
+		others_keep_own: "Apparaten die hun eigen inhoud houden",
+		add_text: "Tekst",
+		add_entities: "Entiteiten",
+		add_cards: "Kaart",
+		add_another_card: "Nog een kaart",
+		text: "Tekst",
+		entities: "Entiteiten",
+		cards: "Kaart",
+		entities_by_line: "Entiteiten, één per regel",
+		heading_optional: "Kop (optioneel)",
+		edit: "Bewerken",
+		remove: "Verwijderen",
+		move: "Verplaatsen",
+		show: "Tonen",
+		hide: "Verbergen",
+		reset: "Standaard herstellen",
+		save: "Opslaan",
+		cancel: "Annuleren",
+		discard: "Niet opslaan",
+		keep_editing: "Verder bewerken",
+		discard_question: "Wijzigingen niet opslaan?",
+		loading: "Laden …",
+		toggle_code: "Wisselen tussen formulier en code",
+		no_card_editor: "De kaarteditor van Home Assistant is hier niet beschikbaar.",
+		section_empty: "Deze sectie is nog leeg. Vul iets in of verwijder de sectie.",
+		save_failed: "Niet opgeslagen",
+		no_connection: "Home Assistant is niet bereikbaar.",
+		no_answer: "Home Assistant reageert niet. Misschien zijn de wijzigingen toch opgeslagen.",
+		not_our_dashboard: "Deze pagina is geen Full House-dashboard meer.",
+		code_invalid: "De code van deze kaart is nog niet geldig. Verbeter de code of verwijder de kaart.",
+		yaml_dashboard: "Dit dashboard staat in een YAML-bestand, dat Home Assistant niet kan wijzigen. Vervang de pop-ups in je bestand door dit:",
+		yaml_settings: "Dit dashboard staat in een YAML-bestand, dat Home Assistant niet kan wijzigen. Zet dit op het hoogste niveau van je bestand, in plaats van een bestaand blok full_house:",
+		dashboard_settings: "Dashboardinstellingen",
+		strategy_description: "Bouwt zichzelf op uit je kamers en apparaten.",
+		card_room_name: "Full House Kamer",
+		card_room_description: "Toont één kamer in een oogopslag, met de belangrijkste apparaten.",
+		card_entity_name: "Full House Apparaat",
+		card_entity_description: "Toont één apparaat met zijn gebruikelijke bediening.",
+		card_devices_name: "Full House Apparatenlijst",
+		card_devices_description: "Toont een lijst met apparaten en hun schakelaars en regelaars.",
+		card_heading_name: "Full House Kop",
+		card_heading_description: "Toont de titel van een groep kaarten.",
+		card_header_name: "Full House Koptekst",
+		card_header_description: "Toont een begroeting of een kamer, met wat nu belangrijk is.",
+		card_active_name: "Full House Nu actief",
+		card_active_description: "Toont alles wat nu aanstaat, behalve de verlichting.",
+		card_hints_name: "Full House Meldingen",
+		card_hints_description: "Toont wat je aandacht nodig heeft: gevaren, storingen, onderhoud, planten en bijna lege batterijen.",
+		general: "Algemeen",
+		title: "Titel",
+		name: "Naam",
+		icon: "Icoon",
+		path: "Adres",
+		style: "Stijl",
+		style_lamplight: "Lamplicht – kamers gloeien in het licht van hun lampen",
+		style_rooms: "Kamerkleuren – elke kamer heeft een eigen kleur",
+		style_sky: "Hemel – tegen de hemel van dat moment van de dag",
+		style_focus: "Effen – één kleur voor wat aanstaat",
+		style_theme: "Thema – in de kleuren van je Home Assistant-thema",
+		accent_color: "Kleur van wat aanstaat",
+		standard_color: "Standaardkleur",
+		theme_color: "De kleur van het thema gebruiken in plaats van die van de lampen",
+		weather: "Weer",
+		rooms_note: "Nieuwe kamers verschijnen vanzelf. Zodra je ze hebt gesorteerd, is de eerste de grootste.",
+		rooms_note_taken_over: "Je rangschikt de kamers zelf op het dashboard. Naam, icoon en kleur gelden voor alle kaarten.",
+		no_rooms: "Nog geen kamers. Wijs je apparaten in Home Assistant toe aan ruimtes.",
+		room_color: "Kleur (zichtbaar in Lamplicht en Kamerkleuren)",
+		automatic_color: "Automatische kleur",
+		sort_by_name: "Sorteren op naam",
+		hidden_devices: "Verborgen apparaten",
+		hidden_note: "Deze entiteiten verschijnen nergens op het dashboard.",
+		hidden_note_taken_over: "Deze entiteiten ontbreken in tellingen, pop-ups en automatische knoppen. Uit lijsten op je pagina's verwijder je ze zelf.",
+		left_out_hints: "Weggelaten meldingen",
+		left_out_hints_note: "Meldingen over deze entiteiten verschijnen niet, zoals die over een batterij, een onderdeel of een plant. Gevaren verschijnen altijd.",
+		pages_note: "Je eigen pagina's. De balk onderaan toont ze ook.",
+		add_page: "Pagina toevoegen",
+		new_page: "Nieuwe pagina",
+		sections_note: "Deze pagina bestaat uit secties. Wijzig de inhoud ervan in de code van het dashboard.",
+		popups: "Pop-ups",
+		popups_note: "Hier wijzig je titel en icoon. Voor de inhoud open je de pop-up op het dashboard en kies je “Pop-up aanpassen”.",
+		add_popup_device: "Toevoegen voor een apparaat",
+		add_popup_kind: "Toevoegen voor alle apparaten van een soort",
+		reset_content: "Standaardinhoud herstellen",
+		no_form: "Het formulier is hier niet beschikbaar. Wijzig de instellingen in de code van het dashboard.",
+		not_applied: "De laatste wijziging geldt nog niet: {details}",
+		pages: "Pagina's",
+		bar: "Balk",
+		bar_home: "Start",
+		bar_note: "Met de balk onderaan wissel je tussen deze pagina's. ‘Start’ staat altijd vooraan. Een verborgen pagina ontbreekt alleen in de balk.",
+		bar_empty: "De balk verschijnt zodra er naast ‘Start’ nog een pagina is.",
+		default_order: "Standaardvolgorde",
+		program: "Programma",
+		phase: "Fase",
+		resume: "Hervatten",
+		unloaded: "Uitgeruimd",
+		program_running: "Bezig",
+		program_paused: "Gepauzeerd",
+		program_waiting: "Start later",
+		program_finished: "Klaar",
+		program_stopped: "Gestopt",
+		program_off: "Uit",
+		done_at: "klaar om {time}",
+		title_done_at: "Klaar om",
+		minutes_left: "{value} min",
+		hours_left: "{value} u",
+		count_not_reachable: {
+			one: "{count} niet bereikbaar",
+			other: "{count} niet bereikbaar"
+		},
+		title_not_reachable: "Niet bereikbaar",
+		device_not_reachable: "Niet bereikbaar",
+		count_need_you: {
+			one: "{count} heeft je nodig",
+			other: "{count} hebben je nodig"
+		},
+		need_you_names: {
+			one: "heeft je nodig: {names}",
+			other: "hebben je nodig: {names}"
+		},
+		title_needs_you: "Aandacht nodig",
+		all_done: "Alles gedaan",
+		maintenance_due: "Onderhoud nodig",
+		part_left: "nog {amount}",
+		part_used: "{amount} gebruikt",
+		needs_care: "Heeft verzorging nodig",
+		plant_moisture_low: "Grond te droog",
+		plant_moisture_high: "Grond te nat",
+		plant_conductivity_low: "Te weinig voedingsstoffen",
+		plant_conductivity_high: "Te veel voedingsstoffen",
+		plant_temperature_low: "Temperatuur te laag",
+		plant_temperature_high: "Temperatuur te hoog",
+		plant_humidity_low: "Luchtvochtigheid te laag",
+		plant_humidity_high: "Luchtvochtigheid te hoog",
+		plant_brightness_low: "Te weinig licht",
+		plant_brightness_high: "Te veel licht",
+		device_battery_low: "Batterij bijna leeg",
+		all_closed: "Alles dicht",
+		count_watched: {
+			one: "{count} bewaakt",
+			other: "{count} bewaakt"
+		},
+		door_open: "Deur open",
+		window_open: "Raam open",
+		door_lock_silent: "Slot niet bereikbaar",
+		door_opener_silent: "Aandrijving niet bereikbaar",
+		door_contact_silent: "Contactsensor niet bereikbaar",
+		without_area: "Overige",
+		no_danger: "Geen gevaar",
+		danger_smoke: "Rook",
+		danger_carbon_monoxide: "Koolmonoxide",
+		danger_gas: "Gas",
+		danger_moisture: "Water",
+		danger_alarm: "Alarm",
+		topic_household: "Huishouden",
+		topic_security: "Beveiliging",
+		topic_home: "In huis",
+		topics: "Onderwerpen",
+		people: "Personen",
+		at_home: "thuis",
+		away: "afwezig",
+		name_at_home: "{name} is thuis",
+		name_away: "{name} is afwezig",
+		count_at_home: {
+			one: "{count} thuis",
+			other: "{count} thuis"
+		},
+		nobody_home: "Niemand thuis",
+		count_unsure: {
+			one: "{count} onzeker",
+			other: "{count} onzeker"
+		},
+		not_sure: "Niet zeker",
+		not_assigned: "Niet toegewezen",
+		assign_devices: "Wijs je apparaten in Home Assistant toe aan ruimtes, dan worden dat kamers.",
+		devices_without_room: {
+			one: "{count} apparaat zonder kamer",
+			other: "{count} apparaten zonder kamer"
+		},
+		done: "Klaar",
+		reachable_again: "Weer bereikbaar",
+		detectors: "Melders",
+		all_day: "Hele dag",
+		tomorrow: "Morgen",
+		in_minutes: "over {value} min",
+		in_hours: "over {value} u",
+		today: "Vandaag",
+		open_tasks: {
+			one: "{count} taak open",
+			other: "{count} taken open"
+		},
+		overdue: "Te laat",
+		no_date: "Geen datum",
+		nothing_planned: "Niets gepland",
+		no_open_tasks: "Geen open taken",
+		calendar_unreadable: "Een agenda kan niet worden gelezen",
+		tasks_unreadable: "De taken kunnen niet worden gelezen",
+		list_unreadable: "Deze lijst kan niet worden gelezen",
+		next_days: "Komende zeven dagen",
+		more_events: {
+			one: "en nog {count}",
+			other: "en nog {count}"
+		},
+		more_tasks: {
+			one: "en nog {count}",
+			other: "en nog {count}"
+		},
+		more_hints: {
+			one: "en nog {count}",
+			other: "en nog {count}"
+		},
+		parts_and_more: {
+			one: "{first} en nog {count}",
+			other: "{first} en nog {count}"
+		},
+		leave_out: "Weglaten",
+		level_left: "Wat er over is",
+		level_used: "Wat er verbruikt is",
+		add_switch: "Schakelaar toevoegen",
+		remove_switch: "Schakelaar verwijderen",
+		found: "Wat er gevonden is",
+		found_note: "Het dashboard heeft dit zelf gekozen. Hier zie je waarom en kun je het corrigeren. Je keuze wordt meteen opgeslagen. Wat je hier weglaat, blijft in zijn kamer.",
+		found_note_read: "Het dashboard heeft dit zelf gekozen. Hier zie je waarom. Alleen beheerders kunnen het wijzigen.",
+		found_note_read_by_hand: "Dit is wat de automatische selectie vindt. Alleen beheerders kunnen het wijzigen. Nieuwe tegels, kaarten en pagina's verschijnen niet meer vanzelf, omdat dit dashboard met de hand wordt bewerkt.",
+		found_note_editing: "Dit is wat de automatische selectie vindt. Rond het bewerken van het dashboard af om het hier te corrigeren.",
+		found_note_fixed: "Dit dashboard heeft geen eigen instellingen, dus hier valt niets te kiezen. De pagina toont wat de automatische selectie vindt.",
+		found_note_by_hand: "Dit is wat de automatische selectie vindt. Je kunt het corrigeren, en je keuze geldt meteen voor de kaarten op je dashboard. Nieuwe tegels, kaarten en pagina's verschijnen niet meer vanzelf, omdat je het nu met de hand bewerkt.",
+		found_no_tile: "Je dashboard heeft geen tegel voor deze apparaten, en geen lijst van Beveiliging of Huishouden die ze altijd toont. Wat in een kamer staat, blijft daar.",
+		found_no_tile_but_header: "Je dashboard heeft geen tegel voor deze apparaten, en geen lijst van Beveiliging of Huishouden die ze altijd toont. Wat in een kamer staat, blijft daar. De koptekst meldt het als deze apparaten je nodig hebben.",
+		found_no_tile_but_header_and_hints: "Je dashboard heeft geen tegel voor deze apparaten, en geen lijst van Beveiliging of Huishouden die ze altijd toont. Wat in een kamer staat, blijft daar. De koptekst en de kaart met meldingen geven het aan als deze apparaten je nodig hebben.",
+		found_alone: "Eén los apparaat krijgt geen eigen onderwerp. Het blijft in zijn kamer, en op de startpagina staat wanneer het je nodig heeft.",
+		found_nothing: "Er is nog niets gevonden voor de onderwerpen. Wasmachines, ramen, planten, agenda's en dergelijke verschijnen hier vanzelf.",
+		found_shown: "Getoond",
+		found_none: "Nog niets",
+		found_unsure: "Onzeker",
+		found_unsure_note: "Het dashboard herkende deze maar gedeeltelijk en gebruikt ze daarom niet in de onderwerpen. Tik op een naam om het apparaat te bekijken.",
+		found_sockets: "Stopcontacten van machines",
+		found_sockets_note: "Deze stopcontacten en schakelaars meten stroomverbruik, of schakelen andere die dat doen. Ze schakelen zelf een machine, of voeden er misschien een, omdat beide in dezelfde kamer zijn of een van de twee geen kamer heeft. Zonder jouw keuze hebben hun kaarten geen schakelaar, omdat één tik een programma zou kunnen afbreken. Met een schakelaar op de kaart schakelt één tik zonder te vragen.",
+		found_left_out: "Weggelaten",
+		found_program: "Draait een programma",
+		found_cleans: "Maakt zelf schoon",
+		found_mows: "Maait zelf",
+		found_wears: "Heeft onderdelen om te vervangen",
+		found_part: "Onderdeel om te vervangen",
+		found_opens: "Kan openstaan",
+		found_guards: "Bewaakt het huis",
+		found_danger: "Waarschuwt voor gevaar",
+		found_care: "Een plant om te verzorgen",
+		found_events: "Agenda",
+		found_tasks: "Takenlijst",
+		found_person: "Persoon",
+		found_chosen: "Door jou gekozen",
+		found_read_left: "Gelezen als wat er over is",
+		found_read_used: "Gelezen als wat er verbruikt is",
+		found_no_switch: "Geen schakelaar op de kaart",
+		found_has_switch: "Schakelaar op de kaart",
+		found_ask_level: "Is dit wat er van het onderdeel over is, of wat er verbruikt is? Wat er over is, daalt met de tijd; wat er verbruikt is, stijgt.",
+		found_ask_building: "Is dit een raam of deur van je huis? Het kan ook bij een apparaat horen, zoals een koelkast of een auto.",
+		found_ask_program: "Is dit een huishoudelijke machine, zoals een wasmachine? Het kan ook een printer of een computer zijn.",
+		found_by_user: "Door jou weggelaten",
+		found_default_list: "Home Assistant maakt deze lijst zelf aan. Die verschijnt onder Vandaag zodra er een agenda of een andere lijst is.",
+		found_today_gone: "Je dashboard heeft geen kaart voor vandaag meer",
+		found_too_many: "Deze dienst heeft er meer dan {count}, en alleen de eerste {count} worden getoond",
+		found_counting: "Weeknummers en dergelijke zijn weggelaten",
+		found_only_counts: "Telt alleen dagen, zoals werkdagen, en bevat geen afspraken van jou",
+		found_schedule: "Het schema van een apparaat, geen agenda van jou",
+		found_mirror: "Je kunt hier taken niet toevoegen of niet verwijderen, dus waarschijnlijk herhaalt deze lijst alleen die van een andere dienst",
+		found_service: "Hoort bij een dienst, niet bij een apparaat in je huis",
+		found_topic_hidden: "Je hebt dit onderwerp verborgen in de code van het dashboard, onder topics: hide",
+		found_no_topic: "Je wilt dit zien, maar er is nog geen onderwerp voor",
+		found_presence_automatic: "Automatisch",
+		found_presence_asked: "Deze helper geeft aan of er iemand thuis is. Wie wordt bedoeld? Laat hem weg als hij niemand in het bijzonder bedoelt.",
+		found_presence_for: "Geeft nu aan of {name} thuis is",
+		found_helpers: {
+			one: "{count} helper voor aanwezigheid",
+			other: "{count} helpers voor aanwezigheid"
+		},
+		found_checking: "De bronnen worden gecontroleerd",
+		found_source: "Bron: {name}",
+		found_combines: "Combineert meerdere bronnen",
+		found_helper: "Een helper voor aanwezigheid",
+		found_agreed: "De betrouwbare bronnen zijn het eens",
+		found_steady: "Stabiel, wijzigingen in 7 dagen: {count}",
+		found_used: "Gebruikt door een automatisering of een helper",
+		found_disputed: "Niet zeker, de bronnen spreken elkaar tegen",
+		found_person_itself: "Persoon in Home Assistant",
+		found_source_unknown: "geeft nu niets aan",
+		found_source_stale: "al meer dan een dag geen nieuwe locatie",
+		found_source_jumpy: {
+			one: "wisselt te vaak, {count} keer in 7 dagen",
+			other: "wisselt te vaak, {count} keer in 7 dagen"
+		},
+		found_source_no_history: "minder dan twee dagen geschiedenis",
+		found_now_in: "Nu te zien in",
+		found_now_without_tile: "Doet nu mee, zonder eigen tegel",
+		found_now_left_out: "Nu weggelaten",
+		found_with_device: "Weggelaten samen met het apparaat",
+		found_settled: "Opgelost door een andere keuze",
+		found_not_saved: "Niet opgeslagen, zie hieronder",
+		found_yaml: "Dit dashboard staat in een YAML-bestand, dat Home Assistant niet kan wijzigen. Zet dit in je bestand onder strategy:, in plaats van topics als dat er al staat.",
+		found_same_kind: "{things} van hetzelfde soort",
+		found_programs: {
+			one: "{count} machine",
+			other: "{count} machines"
+		},
+		found_cleaners: {
+			one: "{count} robot",
+			other: "{count} robots"
+		},
+		found_worn: {
+			one: "{count} apparaat met onderdelen om te vervangen",
+			other: "{count} apparaten met onderdelen om te vervangen"
+		},
+		found_parts: {
+			one: "{count} onderdeel om te vervangen",
+			other: "{count} onderdelen om te vervangen"
+		},
+		found_openings: {
+			one: "{count} raam, deur of slot",
+			other: "{count} ramen, deuren en sloten"
+		},
+		found_alarms: {
+			one: "{count} alarmsysteem",
+			other: "{count} alarmsystemen"
+		},
+		found_detectors: {
+			one: "{count} melder",
+			other: "{count} melders"
+		},
+		found_plants: {
+			one: "{count} plant",
+			other: "{count} planten"
+		},
+		found_calendars: {
+			one: "{count} agenda",
+			other: "{count} agenda's"
+		},
+		found_lists: {
+			one: "{count} takenlijst",
+			other: "{count} takenlijsten"
+		},
+		found_contacts: {
+			one: "{count} contactsensor",
+			other: "{count} contactsensoren"
+		},
+		found_socket_list: {
+			one: "{count} stopcontact",
+			other: "{count} stopcontacten"
+		},
+		found_people: {
+			one: "{count} persoon",
+			other: "{count} personen"
+		},
+		found_devices: {
+			one: "{count} apparaat",
+			other: "{count} apparaten"
+		},
+		found_entities: {
+			one: "{count} entiteit",
+			other: "{count} entiteiten"
+		},
+		further_values: {
+			one: "{count} andere waarde",
+			other: "{count} andere waarden"
+		},
+		of_integrations: {
+			one: "{values} van {count} integratie",
+			other: "{values} van {count} integraties"
+		},
+		and_without_integration: {
+			one: "{values} en {count} zonder integratie",
+			other: "{values} en {count} zonder integratie"
+		},
+		without_integration: "Zonder integratie",
+		found_rest_note: "Hier kunnen de onderwerpen niets mee. Verlichting, verwarming en andere apparaten uit je kamers horen erbij en blijven daar. De rest, zoals de waarden van een telefoon, tablet of auto, zegt weinig over je huis en wordt hier alleen geteld. Dat is geen fout.",
+		found_link_note: "Bekijk waarom iets wordt getoond of weggelaten, en corrigeer het.",
+		found_unsaved: "Sla eerst je wijzigingen op. Ze gaan verloren als je deze pagina opent.",
+		room: "Kamer",
+		entity: "Entiteit",
+		attribute: "Attribuut",
+		attribute_note: "Leeg: de status",
+		room_note: "Kamers zijn de ruimtes met apparaten in Home Assistant",
+		as_room: "Leeg: zoals bij de kamer",
+		as_device: "Leeg: zoals bij het apparaat",
+		room_color_note: "Zonder keuze: zoals bij de kamer. De stijlen Hemel, Effen en Thema tonen geen kamerkleuren.",
+		wide: "Twee keer zo breed",
+		subtitle: "Tweede regel",
+		subtitle_note: "Leeg: wat er in de kamer gebeurt, zoals “2 lampen aan”",
+		subtitle_entity: "Tweede regel uit een entiteit",
+		subtitle_entity_note: "Zichtbaar zolang de tekst hierboven leeg is",
+		hide_subtitle: "Tweede regel verbergen",
+		value_entity: "Waarde rechtsboven",
+		value_note: "Leeg: de temperatuur van de kamer",
+		hide_value: "Waarde verbergen",
+		buttons: "Knoppen (zonder eigen knoppen: automatische selectie)",
+		hide_buttons: "Knoppen verbergen",
+		buttons_take_over: "Beginnen met de automatische selectie",
+		buttons_automatic: "Terug naar automatisch",
+		tap: "Tikken",
+		tap_room_note: "Standaard: opent de pagina van de kamer, of een pop-up met de apparaten als er geen pagina is",
+		tap_button_note: "Standaard: schakelt een lamp, voert een scène, script of knop uit en opent bij al het andere de pop-up. Vasthouden opent de pop-up in browsers die dat doorgeven.",
+		tap_device_note: "Standaard: opent de pop-up",
+		device_name_note: "Leeg: de naam van het apparaat, zonder die van de kamer",
+		robots: "Alle robots",
+		robots_note: "De robots die stofzuigen, dweilen of maaien, zoals gekozen onder “Wat er gevonden is”. Als je hierboven apparaten kiest, gaat dit uit.",
+		full_name: "Volledige naam tonen",
+		full_name_note: "Ook met de naam van de kamer erin",
+		device_color_note: "Zonder keuze: de kleur van het apparaat. De stijlen Effen en Thema houden hun eigen kleur.",
+		hide_control: "Schuifregelaar en knoppen verbergen",
+		hide_control_note: "De schakelaar blijft",
+		areas_note: "Leeg: alle kamers",
+		exclude: "Nooit tonen",
+		header_room_note: "Leeg: de begroeting en de toestand van het hele huis",
+		greeting_note: "Leeg: de begroeting",
+		hide_date: "Datum verbergen",
+		hide_chips: "Niet tonen onder de titel",
+		hide_chips_note: "De andere verschijnen als ze iets te melden hebben",
+		chip_people: "Wie er thuis is",
+		chip_dark_mode: "Schakelaar voor licht en donker",
+		chip_hints: "Meldingen (als hun kaart verder naar onderen staat)",
+		chip_problems: "Problemen (zonder de kaart met meldingen)",
+		chip_openings: "Open ramen en deuren",
+		chip_device: "Apparaten die aandacht nodig hebben of niet bereikbaar zijn",
+		chip_batteries: "Bijna lege batterijen (zonder de kaart met meldingen)",
+		chip_temperature: "Temperatuur",
+		chip_humidity: "Luchtvochtigheid",
+		chip_presence: "Aanwezigheid",
+		hints_card_note: "Deze kaart heeft geen eigen instellingen. Wat je in de instellingen van het dashboard weglaat, ontbreekt ook hier.",
+		heading: "Kop",
+		config_required: "ontbreekt",
+		config_view: "heeft een titel nodig",
+		config_view_content: "heeft kaarten (cards) of secties (sections) nodig, en een type dat daarbij past; panelen en strategieën zijn niet mogelijk",
+		config_view_segment: "moet een tekst zijn van letters zonder accenten, cijfers, \"-\" en \"_\", zoals energie; getallen zijn niet mogelijk",
+		config_view_reserved: "mag niet met \"room-\" beginnen en niet dat van een onderwerp zijn, zoals topic-today; deze paden horen bij de kamers en onderwerpen",
+		config_view_path: "komt twee keer voor; elke pagina heeft een eigen pad nodig",
+		config_style: "moet lamplight, rooms, sky, focus of theme zijn",
+		config_list: "moet een lijst zijn",
+		config_color: "moet eruitzien als \"90, 160, 110\"",
+		config_section: "moet een naam zijn, of een sectie met een type",
+		config_section_name: "moet controls, members, upkeep, history, device of een sectie met een type zijn",
+		config_section_type: "heeft een onbekend type; gebruik cards, entities of text",
+		config_cards: "heeft een lijst met kaarten nodig",
+		config_entities: "heeft een lijst met entiteiten nodig, zoals light.kitchen",
+		config_topics: "heeft items nodig zoals show, leave_out of hide",
+		config_presence: "heeft items nodig zoals person.ada: binary_sensor.ada_home",
+		config_hints: "heeft een item leave_out nodig",
+		config_topic: "mag alleen today, household en security bevatten",
+		config_bar: "heeft items nodig zoals hide of order",
+		config_paths: "moet een lijst met paden zijn, zoals topic-today",
+		config_text: "heeft een tekst nodig",
+		config_flag: "moet true of false zijn",
+		config_entity: "heeft een entiteit nodig, zoals light.kitchen",
+		config_areas: "heeft een lijst met ruimte-ID's nodig",
+		config_action: "heeft een actie nodig, zoals action: toggle",
+		config_buttons: "heeft een lijst nodig van items met een entiteit",
+		config_list_of: "moet een lijst zijn van:"
+	};
+})), 
+// src/core/locales/pl.ts
+or, sr = e((() => {
+	or = {
+		home: "Dom",
+		rooms: "Pokoje",
+		good_morning: "Dzień dobry",
+		good_afternoon: "Witaj",
+		good_evening: "Dobry wieczór",
+		good_night: "Dobranoc",
+		lights: "Oświetlenie",
+		climate: "Klimat",
+		covers: "Rolety",
+		media: "Multimedia",
+		devices: "Urządzenia",
+		sensors: "Czujniki",
+		no_robots: "Obecnie brak robotów",
+		no_devices_left: "Nie ma tu już żadnego urządzenia ani robota",
+		devices_missing: "Wybierz urządzenia",
+		room_missing: "Wybierz pokój",
+		room_unknown: "Ten pokój już nie istnieje",
+		room_empty: "Ten pokój jest ukryty lub nie ma urządzeń do pokazania",
+		all_good: "Wszystko w porządku",
+		switch_to_dark: "Przełącz na tryb ciemny",
+		switch_to_light: "Przełącz na tryb jasny",
+		count_batteries_low: {
+			one: "{count} słaba bateria",
+			few: "{count} słabe baterie",
+			many: "{count} słabych baterii",
+			other: "{count} słabej baterii"
+		},
+		title_batteries_low: {
+			one: "Słaba bateria",
+			few: "Słabe baterie",
+			many: "Słabe baterie",
+			other: "Słabe baterie"
+		},
+		count_problems: {
+			one: "{count} problem",
+			few: "{count} problemy",
+			many: "{count} problemów",
+			other: "{count} problemu"
+		},
+		title_problems: {
+			one: "Problem",
+			few: "Problemy",
+			many: "Problemy",
+			other: "Problemy"
+		},
+		lights_on: {
+			one: "{count} światło włączone",
+			few: "{count} światła włączone",
+			many: "{count} świateł włączonych",
+			other: "{count} światła włączonego"
+		},
+		title_lights_on: {
+			one: "Włączone światło",
+			few: "Włączone światła",
+			many: "Włączone światła",
+			other: "Włączone światła"
+		},
+		count_open: {
+			one: "{count} otwarte",
+			few: "{count} otwarte",
+			many: "{count} otwartych",
+			other: "{count} otwartego"
+		},
+		title_open: "Otwarte",
+		count_hints: {
+			one: "{count} powiadomienie",
+			few: "{count} powiadomienia",
+			many: "{count} powiadomień",
+			other: "{count} powiadomienia"
+		},
+		no_hints: "Obecnie brak powiadomień",
+		part_due: "{part}: czas na konserwację",
+		show_less: "Pokaż mniej",
+		active_now: "Teraz aktywne",
+		nothing_active: "Nic nie jest teraz aktywne",
+		all_lights_off: "Wyłącz wszystkie światła",
+		devices_on: {
+			one: "{count} urządzenie włączone",
+			few: "{count} urządzenia włączone",
+			many: "{count} urządzeń włączonych",
+			other: "{count} urządzenia włączonego"
+		},
+		all_off: "Wszystko wyłączone",
+		heating_on: "Ogrzewanie działa",
+		climate_on: "Klimatyzacja działa",
+		media_on: "Trwa odtwarzanie",
+		brightness: "Jasność",
+		color_temperature: "Temperatura barwy",
+		color: "Kolor",
+		color_orange: "Pomarańczowy",
+		color_red: "Czerwony",
+		color_purple: "Fioletowy",
+		color_blue: "Niebieski",
+		color_turquoise: "Turkusowy",
+		color_green: "Zielony",
+		history: "Historia",
+		controls: "Sterowanie",
+		single_lights: "Poszczególne światła",
+		also_on_device: "Więcej z tego urządzenia",
+		close: "Zamknij",
+		back: "Wstecz",
+		more: "Szczegóły w Home Assistant",
+		presence_on: "Obecność",
+		presence_off: "Pusto",
+		unavailable: "Niedostępne",
+		increase: "Cieplej",
+		decrease: "Chłodniej",
+		card_failed: "Nie udało się wyświetlić tej karty",
+		now: "Teraz",
+		now_degrees: "Teraz {value}",
+		target_temperature: "Temperatura docelowa",
+		heat_to: "Ogrzewaj do",
+		cool_to: "Chłodź do",
+		fan_speed: "Prędkość wentylatora",
+		preset: "Ustawienie",
+		swing: "Kierunek nawiewu",
+		position: "Pozycja",
+		tilt: "Pochylenie",
+		open: "Otwórz",
+		close_cover: "Zamknij",
+		stop: "Zatrzymaj",
+		play: "Odtwórz",
+		pause: "Wstrzymaj",
+		start: "Uruchom",
+		previous: "Poprzedni",
+		next: "Następny",
+		volume: "Głośność",
+		mute: "Wycisz",
+		muted: "Wyciszono",
+		louder: "Głośniej",
+		quieter: "Ciszej",
+		source: "Źródło",
+		return_home: "Powrót do stacji dokującej",
+		locate: "Zlokalizuj",
+		rooms_to_clean: "Sprzątanie wybranych pokoi",
+		clean_rooms: "Posprzątaj wybrane pokoje",
+		rooms_not_assigned: "Aby sprzątać wybrane pokoje, przypisz pokoje odkurzacza do swoich obszarów w jego ustawieniach w Home Assistant.",
+		empty_dustbin: "Opróżnij pojemnik na kurz",
+		wash_mop: "Umyj mopa",
+		dry_mop: "Wysusz mopa",
+		clean_station: "Wyczyść stację",
+		upkeep: "Konserwacja",
+		part_replaced: "Zresetuj",
+		part_replaced_confirm: "Dotknij ponownie",
+		suction: "Moc ssania",
+		battery: "Bateria",
+		lock: "Zablokuj",
+		unlock: "Odblokuj",
+		unlock_confirm: "Dotknij ponownie, aby odblokować",
+		lock_needs_code: "Ten zamek wymaga kodu. Użyj go w szczegółach w Home Assistant.",
+		turn_on: "Włącz",
+		turn_off: "Wyłącz",
+		turn_off_confirm: "Dotknij ponownie, aby wyłączyć",
+		edit_popup: "Dostosuj okienko",
+		applies_to: "Dotyczy",
+		only_this_device: "Tylko to urządzenie",
+		all_of_kind: "Wszystkie urządzenia tego rodzaju",
+		others_keep_own: "Urządzenia, które zachowują własną zawartość",
+		add_text: "Tekst",
+		add_entities: "Encje",
+		add_cards: "Karta",
+		add_another_card: "Kolejna karta",
+		text: "Tekst",
+		entities: "Encje",
+		cards: "Karta",
+		entities_by_line: "Encje, po jednej w wierszu",
+		heading_optional: "Nagłówek (opcjonalnie)",
+		edit: "Edytuj",
+		remove: "Usuń",
+		move: "Przenieś",
+		show: "Pokaż",
+		hide: "Ukryj",
+		reset: "Przywróć domyślne",
+		save: "Zapisz",
+		cancel: "Anuluj",
+		discard: "Odrzuć",
+		keep_editing: "Edytuj dalej",
+		discard_question: "Odrzucić zmiany?",
+		loading: "Wczytywanie…",
+		toggle_code: "Przełącz między formularzem a kodem",
+		no_card_editor: "Edytor kart Home Assistant nie jest tu dostępny.",
+		section_empty: "Ta sekcja jest jeszcze pusta. Uzupełnij ją lub usuń.",
+		save_failed: "Nie zapisano",
+		no_connection: "Brak połączenia z Home Assistant.",
+		no_answer: "Home Assistant nie odpowiada. Możliwe, że zmiany mimo to zostały zapisane.",
+		not_our_dashboard: "Ta strona nie jest już panelem Full House.",
+		code_invalid: "Kod tej karty nie jest jeszcze poprawny. Popraw go lub usuń kartę.",
+		yaml_dashboard: "Ten panel jest zapisany w pliku YAML, którego Home Assistant nie może zmienić. Zastąp okienka (popups) w swoim pliku tym kodem:",
+		yaml_settings: "Ten panel jest zapisany w pliku YAML, którego Home Assistant nie może zmienić. Umieść ten kod na najwyższym poziomie pliku, w miejsce ewentualnego istniejącego bloku full_house:",
+		dashboard_settings: "Ustawienia panelu",
+		strategy_description: "Tworzy się sam z twoich pokoi i urządzeń.",
+		card_room_name: "Full House – pokój",
+		card_room_description: "Pokazuje w skrócie jeden pokój i jego najważniejsze urządzenia.",
+		card_entity_name: "Full House – urządzenie",
+		card_entity_description: "Pokazuje jedno urządzenie z typowym dla niego sterowaniem.",
+		card_devices_name: "Full House – lista urządzeń",
+		card_devices_description: "Pokazuje listę urządzeń z przełącznikami i elementami sterowania.",
+		card_heading_name: "Full House – tytuł grupy",
+		card_heading_description: "Pokazuje tytuł grupy kart.",
+		card_header_name: "Full House – nagłówek",
+		card_header_description: "Pokazuje powitanie lub pokój oraz to, co teraz ważne.",
+		card_active_name: "Full House – teraz aktywne",
+		card_active_description: "Pokazuje wszystko poza światłami, co teraz działa.",
+		card_hints_name: "Full House – powiadomienia",
+		card_hints_description: "Pokazuje, co wymaga uwagi: zagrożenia, usterki, konserwację, rośliny i słabe baterie.",
+		general: "Ogólne",
+		title: "Tytuł",
+		name: "Nazwa",
+		icon: "Ikona",
+		path: "Adres",
+		style: "Styl",
+		style_lamplight: "Światło lamp – pokoje jaśnieją w świetle swoich lamp",
+		style_rooms: "Kolory pokoi – każdy pokój ma własny",
+		style_sky: "Niebo – na tle nieba o danej porze dnia",
+		style_focus: "Prosty – jeden kolor dla wszystkiego, co włączone",
+		style_theme: "Motyw – w kolorach twojego motywu Home Assistant",
+		accent_color: "Kolor tego, co włączone",
+		standard_color: "Kolor standardowy",
+		theme_color: "Używaj koloru motywu zamiast kolorów lamp",
+		weather: "Pogoda",
+		rooms_note: "Nowe pokoje pojawiają się same. Gdy je uporządkujesz, pierwszy będzie największy.",
+		rooms_note_taken_over: "Pokoje układasz samodzielnie na panelu. Nazwa, ikona i kolor dotyczą wszystkich kart.",
+		no_rooms: "Nie ma jeszcze pokoi. Przypisz urządzenia do obszarów w Home Assistant.",
+		room_color: "Kolor (widoczny w stylach Światło lamp i Kolory pokoi)",
+		automatic_color: "Kolor automatyczny",
+		sort_by_name: "Sortuj według nazwy",
+		hidden_devices: "Ukryte urządzenia",
+		hidden_note: "Te encje nie pojawiają się nigdzie na panelu.",
+		hidden_note_taken_over: "Tych encji nie ma w licznikach, okienkach ani przyciskach automatycznych. Z list na swoich stronach usuń je samodzielnie.",
+		left_out_hints: "Pominięte powiadomienia",
+		left_out_hints_note: "Powiadomienia o tych encjach się nie pojawiają, na przykład o baterii, części lub roślinie. Zagrożenia pojawiają się zawsze.",
+		pages_note: "Twoje własne strony. Pasek na dole też je pokazuje.",
+		add_page: "Dodaj stronę",
+		new_page: "Nowa strona",
+		sections_note: "Ta strona składa się z sekcji. Jej zawartość zmienisz w kodzie panelu.",
+		popups: "Okienka",
+		popups_note: "Tutaj zmienisz tytuł i ikonę. Aby zmienić zawartość, otwórz okienko na panelu i wybierz „Dostosuj okienko”.",
+		add_popup_device: "Dodaj dla urządzenia",
+		add_popup_kind: "Dodaj dla wszystkich urządzeń danego rodzaju",
+		reset_content: "Przywróć domyślną zawartość",
+		no_form: "Formularz nie jest tu dostępny. Zmień ustawienia w kodzie panelu.",
+		not_applied: "Ostatnia zmiana jeszcze nie działa: {details}",
+		pages: "Strony",
+		bar: "Pasek",
+		bar_home: "Start",
+		bar_note: "Pasek na dole przełącza między tymi stronami. „Start” jest zawsze pierwszy. Ukrytej strony brakuje tylko na pasku.",
+		bar_empty: "Pasek pojawi się, gdy oprócz „Start” będzie jeszcze jakaś strona.",
+		default_order: "Domyślna kolejność",
+		program: "Program",
+		phase: "Faza",
+		resume: "Wznów",
+		unloaded: "Opróżnione",
+		program_running: "W toku",
+		program_paused: "Wstrzymano",
+		program_waiting: "Start później",
+		program_finished: "Zakończono",
+		program_stopped: "Zatrzymano",
+		program_off: "Wyłączone",
+		done_at: "gotowe o {time}",
+		title_done_at: "Gotowe o",
+		minutes_left: "{value} min",
+		hours_left: "{value} h",
+		count_not_reachable: {
+			one: "{count} bez połączenia",
+			few: "{count} bez połączenia",
+			many: "{count} bez połączenia",
+			other: "{count} bez połączenia"
+		},
+		title_not_reachable: "Bez połączenia",
+		device_not_reachable: "Brak połączenia",
+		count_need_you: {
+			one: "{count} wymaga uwagi",
+			few: "{count} wymagają uwagi",
+			many: "{count} wymaga uwagi",
+			other: "{count} wymaga uwagi"
+		},
+		need_you_names: {
+			one: "wymaga uwagi: {names}",
+			few: "wymagają uwagi: {names}",
+			many: "wymagają uwagi: {names}",
+			other: "wymagają uwagi: {names}"
+		},
+		title_needs_you: "Wymaga uwagi",
+		all_done: "Wszystko zrobione",
+		maintenance_due: "Czas na konserwację",
+		part_left: "pozostało {amount}",
+		part_used: "zużyto {amount}",
+		needs_care: "Wymaga pielęgnacji",
+		plant_moisture_low: "Za mała wilgotność podłoża",
+		plant_moisture_high: "Za duża wilgotność podłoża",
+		plant_conductivity_low: "Za mało składników odżywczych",
+		plant_conductivity_high: "Za dużo składników odżywczych",
+		plant_temperature_low: "Za niska temperatura",
+		plant_temperature_high: "Za wysoka temperatura",
+		plant_humidity_low: "Za niska wilgotność powietrza",
+		plant_humidity_high: "Za wysoka wilgotność powietrza",
+		plant_brightness_low: "Za mało światła",
+		plant_brightness_high: "Za dużo światła",
+		device_battery_low: "Słaba bateria",
+		all_closed: "Wszystko zamknięte",
+		count_watched: {
+			one: "{count} pod nadzorem",
+			few: "{count} pod nadzorem",
+			many: "{count} pod nadzorem",
+			other: "{count} pod nadzorem"
+		},
+		door_open: "Drzwi otwarte",
+		window_open: "Okno otwarte",
+		door_lock_silent: "Brak połączenia z zamkiem",
+		door_opener_silent: "Brak połączenia z napędem",
+		door_contact_silent: "Brak połączenia z czujnikiem otwarcia",
+		without_area: "Pozostałe",
+		no_danger: "Brak zagrożeń",
+		danger_smoke: "Dym",
+		danger_carbon_monoxide: "Tlenek węgla",
+		danger_gas: "Gaz",
+		danger_moisture: "Woda",
+		danger_alarm: "Alarm",
+		topic_household: "Obowiązki",
+		topic_security: "Bezpieczeństwo",
+		topic_home: "W domu",
+		topics: "Tematy",
+		people: "Osoby",
+		at_home: "w domu",
+		away: "poza domem",
+		name_at_home: "{name} w domu",
+		name_away: "{name} poza domem",
+		count_at_home: {
+			one: "{count} w domu",
+			few: "{count} w domu",
+			many: "{count} w domu",
+			other: "{count} w domu"
+		},
+		nobody_home: "Nikogo nie ma w domu",
+		count_unsure: {
+			one: "{count} niepewna",
+			few: "{count} niepewne",
+			many: "{count} niepewnych",
+			other: "{count} niepewnej"
+		},
+		not_sure: "Nie ma pewności",
+		not_assigned: "Nieprzypisane",
+		assign_devices: "Przypisz urządzenia do obszarów w Home Assistant, a staną się one pokojami.",
+		devices_without_room: {
+			one: "{count} urządzenie bez pokoju",
+			few: "{count} urządzenia bez pokoju",
+			many: "{count} urządzeń bez pokoju",
+			other: "{count} urządzenia bez pokoju"
+		},
+		done: "Zrobione",
+		reachable_again: "Połączenie przywrócone",
+		detectors: "Czujki",
+		all_day: "Cały dzień",
+		tomorrow: "Jutro",
+		in_minutes: "za {value} min",
+		in_hours: "za {value} h",
+		today: "Dzisiaj",
+		open_tasks: {
+			one: "{count} zadanie do zrobienia",
+			few: "{count} zadania do zrobienia",
+			many: "{count} zadań do zrobienia",
+			other: "{count} zadania do zrobienia"
+		},
+		overdue: "Po terminie",
+		no_date: "Bez terminu",
+		nothing_planned: "Nic nie zaplanowano",
+		no_open_tasks: "Brak zadań do zrobienia",
+		calendar_unreadable: "Nie można odczytać jednego z kalendarzy",
+		tasks_unreadable: "Nie można odczytać zadań",
+		list_unreadable: "Nie można odczytać tej listy",
+		next_days: "Najbliższe siedem dni",
+		more_events: {
+			one: "i jeszcze {count}",
+			few: "i jeszcze {count}",
+			many: "i jeszcze {count}",
+			other: "i jeszcze {count}"
+		},
+		more_tasks: {
+			one: "i jeszcze {count}",
+			few: "i jeszcze {count}",
+			many: "i jeszcze {count}",
+			other: "i jeszcze {count}"
+		},
+		more_hints: {
+			one: "i jeszcze {count}",
+			few: "i jeszcze {count}",
+			many: "i jeszcze {count}",
+			other: "i jeszcze {count}"
+		},
+		parts_and_more: {
+			one: "{first} i jeszcze {count}",
+			few: "{first} i jeszcze {count}",
+			many: "{first} i jeszcze {count}",
+			other: "{first} i jeszcze {count}"
+		},
+		leave_out: "Pomiń",
+		level_left: "Ile pozostało",
+		level_used: "Ile zużyto",
+		add_switch: "Dodaj przełącznik",
+		remove_switch: "Usuń przełącznik",
+		found: "Co znaleziono",
+		found_note: "Panel wybrał to samodzielnie. Tutaj widzisz dlaczego i możesz to poprawić. Twój wybór zapisuje się od razu. To, co tu pominiesz, zostaje w swoim pokoju.",
+		found_note_read: "Panel wybrał to samodzielnie. Tutaj widzisz dlaczego. Zmienić to mogą tylko administratorzy.",
+		found_note_read_by_hand: "To wynik automatycznego wyboru. Zmienić to mogą tylko administratorzy. Nowe kafelki, karty i strony nie pojawiają się już same, ponieważ ten panel jest edytowany ręcznie.",
+		found_note_editing: "To wynik automatycznego wyboru. Zakończ edycję panelu, aby móc to tutaj poprawić.",
+		found_note_fixed: "Ten panel nie ma własnych ustawień, więc niczego nie można tu wybrać. Strona pokazuje wynik automatycznego wyboru.",
+		found_note_by_hand: "To wynik automatycznego wyboru. Możesz to poprawić, a twój wybór od razu zadziała na kartach, które masz na panelu. Nowe kafelki, karty i strony nie pojawiają się już same, ponieważ teraz edytujesz panel ręcznie.",
+		found_no_tile: "Twój panel nie ma kafelka dla tych urządzeń ani listy tematu Bezpieczeństwo lub Obowiązki, która zawsze je pokazuje. To, co ma pokój, w nim zostaje.",
+		found_no_tile_but_header: "Twój panel nie ma kafelka dla tych urządzeń ani listy tematu Bezpieczeństwo lub Obowiązki, która zawsze je pokazuje. To, co ma pokój, w nim zostaje. Karta nagłówka informuje, kiedy te urządzenia wymagają uwagi.",
+		found_no_tile_but_header_and_hints: "Twój panel nie ma kafelka dla tych urządzeń ani listy tematu Bezpieczeństwo lub Obowiązki, która zawsze je pokazuje. To, co ma pokój, w nim zostaje. Karta nagłówka i karta powiadomień informują, kiedy te urządzenia wymagają uwagi.",
+		found_alone: "Pojedyncze urządzenie nie dostaje własnego tematu. Zostaje w swoim pokoju, a strona główna informuje, kiedy wymaga uwagi.",
+		found_nothing: "Nie znaleziono jeszcze niczego do tematów. Pralki, okna, rośliny, kalendarze i podobne rzeczy pojawią się tu same.",
+		found_shown: "Pokazywane",
+		found_none: "Na razie nic",
+		found_unsure: "Niepewne",
+		found_unsure_note: "Panel rozpoznał to tylko częściowo, więc nie używa tego w tematach. Dotknij nazwy, aby zobaczyć urządzenie.",
+		found_sockets: "Gniazdka urządzeń z programem",
+		found_sockets_note: "Te gniazdka i przełączniki mierzą pobór mocy lub przełączają inne, które go mierzą. Same włączają i wyłączają urządzenie z programem albo być może je zasilają, bo oba są w tym samym pokoju lub jedno z nich nie ma pokoju. Dopóki nie zdecydujesz inaczej, ich karty nie mają przełącznika, bo jedno dotknięcie mogłoby przerwać program. Gdy karta ma przełącznik, jedno dotknięcie przełącza bez pytania.",
+		found_left_out: "Pominięte",
+		found_program: "Wykonuje program",
+		found_cleans: "Sprząta samodzielnie",
+		found_mows: "Kosi samodzielnie",
+		found_wears: "Ma części do wymiany",
+		found_part: "Część do wymiany",
+		found_opens: "Może być otwarte",
+		found_guards: "Strzeże domu",
+		found_danger: "Ostrzega przed zagrożeniem",
+		found_care: "Roślina do pielęgnacji",
+		found_events: "Kalendarz",
+		found_tasks: "Lista zadań",
+		found_person: "Osoba",
+		found_chosen: "Wybrane przez ciebie",
+		found_read_left: "Odczytywane jako to, co pozostało",
+		found_read_used: "Odczytywane jako to, co zużyto",
+		found_no_switch: "Bez przełącznika na karcie",
+		found_has_switch: "Przełącznik na karcie",
+		found_ask_level: "Czy ta wartość mówi, ile części pozostało, czy ile się zużyło? To, co pozostało, z czasem maleje, a to, co zużyte, rośnie.",
+		found_ask_building: "Czy to okno lub drzwi twojego domu? Mogą też należeć do urządzenia, na przykład lodówki, albo do samochodu.",
+		found_ask_program: "Czy to urządzenie domowe z programem, na przykład pralka? Może to być też drukarka lub komputer.",
+		found_by_user: "Pominięte przez ciebie",
+		found_default_list: "Home Assistant sam tworzy tę listę. Pojawi się w temacie Dzisiaj, gdy tylko będzie kalendarz lub inna lista.",
+		found_today_gone: "Twój panel nie ma już karty na dzisiaj",
+		found_too_many: "Ta usługa ma ich więcej niż {count}, a pokazywanych jest tylko pierwszych {count}",
+		found_counting: "Numery tygodni i podobne wpisy są pomijane",
+		found_only_counts: "Tylko liczy dni, na przykład robocze, i nie zawiera twoich wydarzeń",
+		found_schedule: "Harmonogram urządzenia, a nie twój kalendarz",
+		found_mirror: "Nie można tu zarówno dodawać, jak i usuwać zadań, więc to prawdopodobnie tylko kopia zadań z innej usługi",
+		found_service: "Należy do usługi, a nie do urządzenia w twoim domu",
+		found_topic_hidden: "Ten temat jest ukryty w kodzie panelu, w topics: hide",
+		found_no_topic: "Chcesz to widzieć, ale nie ma jeszcze na to tematu",
+		found_presence_automatic: "Automatycznie",
+		found_presence_asked: "Ten pomocnik informuje, czy ktoś jest w domu. Kogo dotyczy? Pomiń go, jeśli nie dotyczy nikogo konkretnego.",
+		found_presence_for: "Teraz informuje, czy {name} jest w domu",
+		found_helpers: {
+			one: "{count} pomocnik obecności",
+			few: "{count} pomocniki obecności",
+			many: "{count} pomocników obecności",
+			other: "{count} pomocnika obecności"
+		},
+		found_checking: "Trwa sprawdzanie źródeł",
+		found_source: "Źródło: {name}",
+		found_combines: "Łączy kilka źródeł",
+		found_helper: "Pomocnik obecności",
+		found_agreed: "Wiarygodne źródła są zgodne",
+		found_steady: "Stabilne, zmiany w ciągu 7 dni: {count}",
+		found_used: "Używane przez automatyzację lub pomocnika",
+		found_disputed: "Nie ma pewności, źródła są sprzeczne",
+		found_person_itself: "Osoba w Home Assistant",
+		found_source_unknown: "teraz nic nie podaje",
+		found_source_stale: "od ponad doby brak nowej lokalizacji",
+		found_source_jumpy: {
+			one: "zmienia się zbyt często, {count} raz w ciągu 7 dni",
+			few: "zmienia się zbyt często, {count} razy w ciągu 7 dni",
+			many: "zmienia się zbyt często, {count} razy w ciągu 7 dni",
+			other: "zmienia się zbyt często, {count} raza w ciągu 7 dni"
+		},
+		found_source_no_history: "mniej niż dwa dni historii",
+		found_now_in: "Teraz pokazywane w",
+		found_now_without_tile: "Teraz uwzględnione, bez własnego kafelka",
+		found_now_left_out: "Teraz pominięte",
+		found_with_device: "Pominięte razem z urządzeniem",
+		found_settled: "Rozstrzygnięte przez inny wybór",
+		found_not_saved: "Nie zapisano, zobacz poniżej",
+		found_yaml: "Ten panel jest zapisany w pliku YAML, którego Home Assistant nie może zmienić. Umieść ten kod w swoim pliku pod strategy:, w miejsce topics, jeśli już tam jest.",
+		found_same_kind: "{things} tego samego rodzaju",
+		found_programs: {
+			one: "{count} urządzenie z programem",
+			few: "{count} urządzenia z programem",
+			many: "{count} urządzeń z programem",
+			other: "{count} urządzenia z programem"
+		},
+		found_cleaners: {
+			one: "{count} robot",
+			few: "{count} roboty",
+			many: "{count} robotów",
+			other: "{count} robota"
+		},
+		found_worn: {
+			one: "{count} urządzenie z częściami do wymiany",
+			few: "{count} urządzenia z częściami do wymiany",
+			many: "{count} urządzeń z częściami do wymiany",
+			other: "{count} urządzenia z częściami do wymiany"
+		},
+		found_parts: {
+			one: "{count} część do wymiany",
+			few: "{count} części do wymiany",
+			many: "{count} części do wymiany",
+			other: "{count} części do wymiany"
+		},
+		found_openings: {
+			one: "{count} okno, drzwi lub zamek",
+			few: "{count} okna, drzwi i zamki",
+			many: "{count} okien, drzwi i zamków",
+			other: "{count} okna, drzwi i zamka"
+		},
+		found_alarms: {
+			one: "{count} system alarmowy",
+			few: "{count} systemy alarmowe",
+			many: "{count} systemów alarmowych",
+			other: "{count} systemu alarmowego"
+		},
+		found_detectors: {
+			one: "{count} czujka",
+			few: "{count} czujki",
+			many: "{count} czujek",
+			other: "{count} czujki"
+		},
+		found_plants: {
+			one: "{count} roślina",
+			few: "{count} rośliny",
+			many: "{count} roślin",
+			other: "{count} rośliny"
+		},
+		found_calendars: {
+			one: "{count} kalendarz",
+			few: "{count} kalendarze",
+			many: "{count} kalendarzy",
+			other: "{count} kalendarza"
+		},
+		found_lists: {
+			one: "{count} lista zadań",
+			few: "{count} listy zadań",
+			many: "{count} list zadań",
+			other: "{count} listy zadań"
+		},
+		found_contacts: {
+			one: "{count} czujnik otwarcia",
+			few: "{count} czujniki otwarcia",
+			many: "{count} czujników otwarcia",
+			other: "{count} czujnika otwarcia"
+		},
+		found_socket_list: {
+			one: "{count} gniazdko",
+			few: "{count} gniazdka",
+			many: "{count} gniazdek",
+			other: "{count} gniazdka"
+		},
+		found_people: {
+			one: "{count} osoba",
+			few: "{count} osoby",
+			many: "{count} osób",
+			other: "{count} osoby"
+		},
+		found_devices: {
+			one: "{count} urządzenie",
+			few: "{count} urządzenia",
+			many: "{count} urządzeń",
+			other: "{count} urządzenia"
+		},
+		found_entities: {
+			one: "{count} encja",
+			few: "{count} encje",
+			many: "{count} encji",
+			other: "{count} encji"
+		},
+		further_values: {
+			one: "{count} dodatkowa wartość",
+			few: "{count} dodatkowe wartości",
+			many: "{count} dodatkowych wartości",
+			other: "{count} dodatkowej wartości"
+		},
+		of_integrations: {
+			one: "{values} z {count} integracji",
+			few: "{values} z {count} integracji",
+			many: "{values} z {count} integracji",
+			other: "{values} z {count} integracji"
+		},
+		and_without_integration: {
+			one: "{values} i {count} bez integracji",
+			few: "{values} i {count} bez integracji",
+			many: "{values} i {count} bez integracji",
+			other: "{values} i {count} bez integracji"
+		},
+		without_integration: "Bez integracji",
+		found_rest_note: "Tematy nie mają dla nich zastosowania. Są wśród nich światła, ogrzewanie i inne urządzenia z twoich pokoi, które tam pozostają. Reszta, na przykład wartości z telefonu, tabletu lub samochodu, niewiele mówi o twoim domu i jest tu tylko liczona. To nie jest błąd.",
+		found_link_note: "Zobacz, dlaczego coś jest pokazywane lub pomijane, i popraw to.",
+		found_unsaved: "Najpierw zapisz zmiany. Przepadną, gdy otworzysz tę stronę.",
+		room: "Pokój",
+		entity: "Encja",
+		attribute: "Atrybut",
+		attribute_note: "Puste: stan",
+		room_note: "Pokoje to obszary z urządzeniami w Home Assistant",
+		as_room: "Puste: jak w pokoju",
+		as_device: "Puste: jak w urządzeniu",
+		room_color_note: "Bez wyboru: jak w pokoju. Style Niebo, Prosty i Motyw nie pokazują kolorów pokoi.",
+		wide: "Dwa razy szersza",
+		subtitle: "Drugi wiersz",
+		subtitle_note: "Puste: co dzieje się w pokoju, na przykład „2 światła włączone”",
+		subtitle_entity: "Drugi wiersz z encji",
+		subtitle_entity_note: "Widoczny, gdy powyższy tekst jest pusty",
+		hide_subtitle: "Ukryj drugi wiersz",
+		value_entity: "Wartość w prawym górnym rogu",
+		value_note: "Puste: temperatura w pokoju",
+		hide_value: "Ukryj wartość",
+		buttons: "Przyciski (gdy brak: wybór automatyczny)",
+		hide_buttons: "Ukryj przyciski",
+		buttons_take_over: "Zacznij od wyboru automatycznego",
+		buttons_automatic: "Wróć do automatycznego",
+		tap: "Dotknięcie",
+		tap_room_note: "Domyślnie: otwiera stronę pokoju, a gdy jej nie ma – okienko z jego urządzeniami",
+		tap_button_note: "Domyślnie: przełącza światło, uruchamia scenę lub skrypt, naciska przycisk, a dla wszystkiego innego otwiera okienko. Przytrzymanie otwiera okienko w przeglądarkach, które je zgłaszają.",
+		tap_device_note: "Domyślnie: otwiera okienko",
+		device_name_note: "Puste: nazwa urządzenia bez nazwy pokoju",
+		robots: "Wszystkie roboty",
+		robots_note: "Roboty, które odkurzają, mopują lub koszą, zgodnie z wyborem w „Co znaleziono”. Wybranie urządzeń powyżej wyłącza tę opcję.",
+		full_name: "Pokaż pełną nazwę",
+		full_name_note: "Także z nazwą pokoju",
+		device_color_note: "Bez wyboru: kolor urządzenia. Style Prosty i Motyw zachowują własny kolor.",
+		hide_control: "Ukryj suwak i przyciski",
+		hide_control_note: "Przełącznik zostaje",
+		areas_note: "Puste: wszystkie pokoje",
+		exclude: "Nigdy nie pokazuj",
+		header_room_note: "Puste: powitanie i stan całego domu",
+		greeting_note: "Puste: powitanie",
+		hide_date: "Ukryj datę",
+		hide_chips: "Ukryj pod tytułem",
+		hide_chips_note: "Pozostałe pojawiają się, gdy mają coś do przekazania",
+		chip_people: "Kto jest w domu",
+		chip_dark_mode: "Przełącznik trybu jasnego i ciemnego",
+		chip_hints: "Powiadomienia (gdy ich karta jest niżej)",
+		chip_problems: "Problemy (bez karty powiadomień)",
+		chip_openings: "Otwarte okna i drzwi",
+		chip_device: "Urządzenia, które wymagają uwagi lub nie mają połączenia",
+		chip_batteries: "Słabe baterie (bez karty powiadomień)",
+		chip_temperature: "Temperatura",
+		chip_humidity: "Wilgotność",
+		chip_presence: "Obecność",
+		hints_card_note: "Ta karta nie ma własnych ustawień. Tego, co pominiesz w ustawieniach panelu, nie ma też tutaj.",
+		heading: "Nagłówek",
+		config_required: "jest polem wymaganym",
+		config_view: "wymaga tytułu",
+		config_view_content: "wymaga kart (cards) albo sekcji (sections) oraz pasującego typu; panele i strategie nie są możliwe",
+		config_view_segment: "musi być tekstem z liter (bez polskich znaków), cyfr, \"-\" i \"_\", na przykład energia; liczby nie są możliwe",
+		config_view_reserved: "nie może zaczynać się od \"room-\" ani być ścieżką tematu, taką jak topic-today; te ścieżki należą do pokoi i tematów",
+		config_view_path: "powtarza się; każda strona musi mieć własną ścieżkę",
+		config_style: "musi mieć wartość lamplight, rooms, sky, focus lub theme",
+		config_list: "musi być listą",
+		config_color: "musi mieć postać \"90, 160, 110\"",
+		config_section: "musi być nazwą lub sekcją z typem",
+		config_section_name: "musi mieć wartość controls, members, upkeep, history lub device albo być sekcją z typem",
+		config_section_type: "ma nieznany typ; użyj cards, entities lub text",
+		config_cards: "wymaga listy kart",
+		config_entities: "wymaga listy encji, takich jak light.kitchen",
+		config_topics: "wymaga wpisów takich jak show, leave_out lub hide",
+		config_presence: "wymaga wpisów takich jak person.ada: binary_sensor.ada_home",
+		config_hints: "wymaga wpisu leave_out",
+		config_topic: "może zawierać tylko today, household i security",
+		config_bar: "wymaga wpisów takich jak hide lub order",
+		config_paths: "musi być listą ścieżek takich jak topic-today",
+		config_text: "wymaga tekstu",
+		config_flag: "musi mieć wartość true lub false",
+		config_entity: "wymaga encji, takiej jak light.kitchen",
+		config_areas: "wymaga listy identyfikatorów obszarów",
+		config_action: "wymaga akcji, takiej jak action: toggle",
+		config_buttons: "wymaga listy wpisów z encją",
+		config_list_of: "musi być listą złożoną z:"
+	};
+})), 
+// src/core/locales/pt.ts
+cr, lr = e((() => {
+	cr = {
+		home: "Início",
+		rooms: "Divisões",
+		good_morning: "Bom dia",
+		good_afternoon: "Olá",
+		good_evening: "Boa noite",
+		good_night: "Boa noite",
+		lights: "Luzes",
+		climate: "Climatização",
+		covers: "Estores e cortinas",
+		media: "Multimédia",
+		devices: "Dispositivos",
+		sensors: "Sensores",
+		no_robots: "Nenhum robô de momento",
+		no_devices_left: "Já não há aqui nenhum aparelho nem robô",
+		devices_missing: "Escolha dispositivos",
+		room_missing: "Escolha uma divisão",
+		room_unknown: "Esta divisão já não existe",
+		room_empty: "Esta divisão está oculta ou não tem dispositivos para mostrar",
+		all_good: "Está tudo bem",
+		switch_to_dark: "Mudar para o modo escuro",
+		switch_to_light: "Mudar para o modo claro",
+		count_batteries_low: {
+			one: "{count} bateria fraca",
+			other: "{count} baterias fracas"
+		},
+		title_batteries_low: {
+			one: "Bateria fraca",
+			other: "Baterias fracas"
+		},
+		count_problems: {
+			one: "{count} problema",
+			other: "{count} problemas"
+		},
+		title_problems: {
+			one: "Problema",
+			other: "Problemas"
+		},
+		lights_on: {
+			one: "{count} luz acesa",
+			other: "{count} luzes acesas"
+		},
+		title_lights_on: {
+			one: "Luz acesa",
+			other: "Luzes acesas"
+		},
+		count_open: {
+			one: "{count} aberta",
+			other: "{count} abertas"
+		},
+		title_open: "Aberto",
+		count_hints: {
+			one: "{count} aviso",
+			other: "{count} avisos"
+		},
+		no_hints: "Sem avisos de momento",
+		part_due: "{part}: manutenção necessária",
+		show_less: "Mostrar menos",
+		active_now: "A funcionar agora",
+		nothing_active: "Nada está a funcionar neste momento",
+		all_lights_off: "Apagar todas as luzes",
+		devices_on: {
+			one: "{count} dispositivo ligado",
+			other: "{count} dispositivos ligados"
+		},
+		all_off: "Tudo desligado",
+		heating_on: "Aquecimento ligado",
+		climate_on: "Climatização ligada",
+		media_on: "Multimédia ligada",
+		brightness: "Brilho",
+		color_temperature: "Temperatura de cor",
+		color: "Cor",
+		color_orange: "Laranja",
+		color_red: "Vermelho",
+		color_purple: "Roxo",
+		color_blue: "Azul",
+		color_turquoise: "Turquesa",
+		color_green: "Verde",
+		history: "Histórico",
+		controls: "Controlos",
+		single_lights: "Luzes individuais",
+		also_on_device: "Mais deste dispositivo",
+		close: "Fechar",
+		back: "Voltar",
+		more: "Detalhes do Home Assistant",
+		presence_on: "Presença",
+		presence_off: "Sem presença",
+		unavailable: "Indisponível",
+		increase: "Mais quente",
+		decrease: "Mais fresco",
+		card_failed: "Não foi possível mostrar este cartão",
+		now: "Agora",
+		now_degrees: "Agora {value}",
+		target_temperature: "Temperatura pretendida",
+		heat_to: "Aquecer até",
+		cool_to: "Arrefecer até",
+		fan_speed: "Velocidade da ventoinha",
+		preset: "Predefinição",
+		swing: "Direção do ar",
+		position: "Posição",
+		tilt: "Inclinação",
+		open: "Abrir",
+		close_cover: "Fechar",
+		stop: "Parar",
+		play: "Reproduzir",
+		pause: "Pausar",
+		start: "Iniciar",
+		previous: "Anterior",
+		next: "Seguinte",
+		volume: "Volume",
+		mute: "Silenciar",
+		muted: "Sem som",
+		louder: "Aumentar o volume",
+		quieter: "Diminuir o volume",
+		source: "Fonte",
+		return_home: "Voltar à base",
+		locate: "Localizar",
+		rooms_to_clean: "Limpar só algumas divisões",
+		clean_rooms: "Limpar as divisões selecionadas",
+		rooms_not_assigned: "Para limpar só algumas divisões, associe as divisões do aspirador às suas áreas nas definições do aspirador no Home Assistant.",
+		empty_dustbin: "Esvaziar o depósito do pó",
+		wash_mop: "Lavar a mopa",
+		dry_mop: "Secar a mopa",
+		clean_station: "Limpar a estação",
+		upkeep: "Manutenção",
+		part_replaced: "Repor",
+		part_replaced_confirm: "Toque novamente",
+		suction: "Potência de aspiração",
+		battery: "Bateria",
+		lock: "Bloquear",
+		unlock: "Desbloquear",
+		unlock_confirm: "Toque novamente para desbloquear",
+		lock_needs_code: "Esta fechadura precisa de um código. Abra os detalhes do Home Assistant para a utilizar.",
+		turn_on: "Ligar",
+		turn_off: "Desligar",
+		turn_off_confirm: "Toque novamente para desligar",
+		edit_popup: "Personalizar pop-up",
+		applies_to: "Aplica-se a",
+		only_this_device: "Apenas este dispositivo",
+		all_of_kind: "Todos os dispositivos deste tipo",
+		others_keep_own: "Dispositivos que mantêm o seu próprio conteúdo",
+		add_text: "Texto",
+		add_entities: "Entidades",
+		add_cards: "Cartão",
+		add_another_card: "Outro cartão",
+		text: "Texto",
+		entities: "Entidades",
+		cards: "Cartão",
+		entities_by_line: "Entidades, uma por linha",
+		heading_optional: "Título (opcional)",
+		edit: "Editar",
+		remove: "Remover",
+		move: "Mover",
+		show: "Mostrar",
+		hide: "Ocultar",
+		reset: "Repor predefinições",
+		save: "Guardar",
+		cancel: "Cancelar",
+		discard: "Descartar",
+		keep_editing: "Continuar a editar",
+		discard_question: "Descartar as alterações?",
+		loading: "A carregar…",
+		toggle_code: "Alternar entre formulário e código",
+		no_card_editor: "O editor de cartões do Home Assistant não está disponível aqui.",
+		section_empty: "Esta secção ainda está vazia. Preencha-a ou remova-a.",
+		save_failed: "Não guardado",
+		no_connection: "Não é possível contactar o Home Assistant.",
+		no_answer: "O Home Assistant não responde. Mesmo assim, as alterações podem ter sido guardadas.",
+		not_our_dashboard: "Esta página já não é um painel Full House.",
+		code_invalid: "O código deste cartão ainda não é válido. Corrija-o ou remova o cartão.",
+		yaml_dashboard: "Este painel está num ficheiro YAML, que o Home Assistant não pode alterar. Substitua os pop-ups no seu ficheiro por isto:",
+		yaml_settings: "Este painel está num ficheiro YAML, que o Home Assistant não pode alterar. Coloque isto no nível superior do seu ficheiro, em vez do bloco full_house: caso já exista:",
+		dashboard_settings: "Definições do painel",
+		strategy_description: "Constrói-se sozinho a partir das suas divisões e dos seus dispositivos.",
+		card_room_name: "Full House – Divisão",
+		card_room_description: "Mostra uma divisão num relance, com os seus dispositivos mais importantes.",
+		card_entity_name: "Full House – Dispositivo",
+		card_entity_description: "Mostra um dispositivo com o seu controlo habitual.",
+		card_devices_name: "Full House – Lista de dispositivos",
+		card_devices_description: "Mostra uma lista de dispositivos com os respetivos interruptores e controlos.",
+		card_heading_name: "Full House – Título",
+		card_heading_description: "Mostra o título de um grupo de cartões.",
+		card_header_name: "Full House – Cabeçalho",
+		card_header_description: "Mostra uma saudação ou uma divisão com o que é importante neste momento.",
+		card_active_name: "Full House – A funcionar agora",
+		card_active_description: "Mostra tudo o que está a funcionar neste momento, exceto as luzes.",
+		card_hints_name: "Full House – Avisos",
+		card_hints_description: "Mostra o que precisa de si: perigos, avarias, manutenção, plantas e baterias fracas.",
+		general: "Geral",
+		title: "Título",
+		name: "Nome",
+		icon: "Ícone",
+		path: "Endereço",
+		style: "Estilo",
+		style_lamplight: "Luz dos candeeiros – as divisões brilham à luz dos seus candeeiros",
+		style_rooms: "Cores das divisões – cada divisão tem a sua",
+		style_sky: "Céu – com o céu de cada hora como fundo",
+		style_focus: "Liso – uma só cor para o que está ligado",
+		style_theme: "Tema – nas cores do seu tema do Home Assistant",
+		accent_color: "Cor do que está ligado",
+		standard_color: "Cor padrão",
+		theme_color: "Utilizar a cor do tema em vez das cores dos candeeiros",
+		weather: "Meteorologia",
+		rooms_note: "As novas divisões aparecem sozinhas. Depois de as ordenar, a primeira é a maior.",
+		rooms_note_taken_over: "A organização das divisões no painel fica a seu cargo. O nome, o ícone e a cor aplicam-se a todos os cartões.",
+		no_rooms: "Ainda não há divisões. Atribua os seus dispositivos a áreas no Home Assistant.",
+		room_color: "Cor (visível em Luz dos candeeiros e Cores das divisões)",
+		automatic_color: "Cor automática",
+		sort_by_name: "Ordenar por nome",
+		hidden_devices: "Dispositivos ocultos",
+		hidden_note: "Estas entidades não aparecem em nenhuma parte do painel.",
+		hidden_note_taken_over: "Estas entidades não entram nas contagens, nos pop-ups nem nos botões automáticos. Das listas nas suas páginas, terá de as remover manualmente.",
+		left_out_hints: "Avisos excluídos",
+		left_out_hints_note: "Os avisos sobre estas entidades não aparecem, por exemplo os de uma bateria, de uma peça ou de uma planta. Os perigos aparecem sempre.",
+		pages_note: "As suas próprias páginas. A barra inferior também as mostra.",
+		add_page: "Adicionar página",
+		new_page: "Nova página",
+		sections_note: "Esta página é composta por secções. Altere o conteúdo no código do painel.",
+		popups: "Pop-ups",
+		popups_note: "Altere aqui o título e o ícone. Para alterar o conteúdo, abra o pop-up no painel e escolha «Personalizar pop-up».",
+		add_popup_device: "Adicionar para um dispositivo",
+		add_popup_kind: "Adicionar para todos os dispositivos de um tipo",
+		reset_content: "Repor o conteúdo predefinido",
+		no_form: "O formulário não está disponível aqui. Altere as definições no código do painel.",
+		not_applied: "A última alteração ainda não está em vigor: {details}",
+		pages: "Páginas",
+		bar: "Barra",
+		bar_home: "Início",
+		bar_note: "A barra inferior permite alternar entre estas páginas. «Início» está sempre em primeiro lugar. Uma página oculta só falta na barra.",
+		bar_empty: "A barra aparece assim que existir outra página além de «Início».",
+		default_order: "Ordem predefinida",
+		program: "Programa",
+		phase: "Fase",
+		resume: "Retomar",
+		unloaded: "Já esvaziado",
+		program_running: "Em curso",
+		program_paused: "Em pausa",
+		program_waiting: "Começa depois",
+		program_finished: "Terminado",
+		program_stopped: "Interrompido",
+		program_off: "Desligado",
+		done_at: "fim: {time}",
+		title_done_at: "Fim",
+		minutes_left: "{value} min",
+		hours_left: "{value} h",
+		count_not_reachable: {
+			one: "{count} sem ligação",
+			other: "{count} sem ligação"
+		},
+		title_not_reachable: "Sem ligação",
+		device_not_reachable: "Sem ligação",
+		count_need_you: {
+			one: "{count} precisa de si",
+			other: "{count} precisam de si"
+		},
+		need_you_names: {
+			one: "precisa de si: {names}",
+			other: "precisam de si: {names}"
+		},
+		title_needs_you: "À sua espera",
+		all_done: "Está tudo feito",
+		maintenance_due: "Manutenção necessária",
+		part_left: "{amount} restante",
+		part_used: "{amount} de utilização",
+		needs_care: "Precisa de cuidados",
+		plant_moisture_low: "Terra demasiado seca",
+		plant_moisture_high: "Terra demasiado húmida",
+		plant_conductivity_low: "Faltam nutrientes",
+		plant_conductivity_high: "Nutrientes a mais",
+		plant_temperature_low: "Temperatura demasiado baixa",
+		plant_temperature_high: "Temperatura demasiado alta",
+		plant_humidity_low: "Ar demasiado seco",
+		plant_humidity_high: "Ar demasiado húmido",
+		plant_brightness_low: "Pouca luz",
+		plant_brightness_high: "Luz a mais",
+		device_battery_low: "Bateria fraca",
+		all_closed: "Tudo fechado",
+		count_watched: {
+			one: "{count} sob vigilância",
+			other: "{count} sob vigilância"
+		},
+		door_open: "Porta aberta",
+		window_open: "Janela aberta",
+		door_lock_silent: "Fechadura sem ligação",
+		door_opener_silent: "Motor sem ligação",
+		door_contact_silent: "Contacto sem ligação",
+		without_area: "Outros",
+		no_danger: "Sem perigo",
+		danger_smoke: "Fumo",
+		danger_carbon_monoxide: "Monóxido de carbono",
+		danger_gas: "Gás",
+		danger_moisture: "Água",
+		danger_alarm: "Alarme",
+		topic_household: "Lida da casa",
+		topic_security: "Segurança",
+		topic_home: "Em casa",
+		topics: "Categorias",
+		people: "Pessoas",
+		at_home: "em casa",
+		away: "fora de casa",
+		name_at_home: "{name} está em casa",
+		name_away: "{name} está fora de casa",
+		count_at_home: {
+			one: "{count} em casa",
+			other: "{count} em casa"
+		},
+		nobody_home: "Ninguém em casa",
+		count_unsure: {
+			one: "{count} por confirmar",
+			other: "{count} por confirmar"
+		},
+		not_sure: "Não é certo",
+		not_assigned: "Por atribuir",
+		assign_devices: "Atribua os seus dispositivos a áreas no Home Assistant para que estas apareçam aqui como divisões.",
+		devices_without_room: {
+			one: "{count} dispositivo sem divisão",
+			other: "{count} dispositivos sem divisão"
+		},
+		done: "Feito",
+		reachable_again: "Ligação restabelecida",
+		detectors: "Detetores",
+		all_day: "Todo o dia",
+		tomorrow: "Amanhã",
+		in_minutes: "daqui a {value} min",
+		in_hours: "daqui a {value} h",
+		today: "Hoje",
+		open_tasks: {
+			one: "{count} tarefa por fazer",
+			other: "{count} tarefas por fazer"
+		},
+		overdue: "Em atraso",
+		no_date: "Sem data",
+		nothing_planned: "Nada planeado",
+		no_open_tasks: "Nenhuma tarefa por fazer",
+		calendar_unreadable: "Não é possível ler um dos calendários",
+		tasks_unreadable: "Não é possível ler as tarefas",
+		list_unreadable: "Não é possível ler esta lista",
+		next_days: "Próximos sete dias",
+		more_events: {
+			one: "e mais {count}",
+			other: "e mais {count}"
+		},
+		more_tasks: {
+			one: "e mais {count}",
+			other: "e mais {count}"
+		},
+		more_hints: {
+			one: "e mais {count}",
+			other: "e mais {count}"
+		},
+		parts_and_more: {
+			one: "{first} e mais {count}",
+			other: "{first} e mais {count}"
+		},
+		leave_out: "Excluir",
+		level_left: "O que resta",
+		level_used: "O que já foi gasto",
+		add_switch: "Adicionar um interruptor",
+		remove_switch: "Remover o interruptor",
+		found: "O que foi encontrado",
+		found_note: "O painel fez esta escolha sozinho. Aqui vê porquê e pode corrigi-la. A sua escolha é guardada de imediato. O que excluir aqui permanece na respetiva divisão.",
+		found_note_read: "O painel fez esta escolha sozinho. Aqui vê porquê. Só os administradores a podem alterar.",
+		found_note_read_by_hand: "Isto é o que a seleção automática encontra. Só os administradores o podem alterar. Os novos mosaicos, cartões e páginas já não aparecem sozinhos, porque este painel é editado à mão.",
+		found_note_editing: "Isto é o que a seleção automática encontra. Termine a edição do painel para o corrigir aqui.",
+		found_note_fixed: "Este painel não tem definições próprias, por isso não há nada para escolher aqui. A página mostra o que a seleção automática encontra.",
+		found_note_by_hand: "Isto é o que a seleção automática encontra. Pode corrigi-lo, e a sua escolha aplica-se de imediato aos cartões que estão no seu painel. Os novos mosaicos, cartões e páginas já não aparecem sozinhos, porque agora o painel é editado à mão.",
+		found_no_tile: "O seu painel não tem um mosaico para estes dispositivos, nem uma lista de Segurança ou Lida da casa que os mostre sempre. O que tem divisão permanece nela.",
+		found_no_tile_but_header: "O seu painel não tem um mosaico para estes dispositivos, nem uma lista de Segurança ou Lida da casa que os mostre sempre. O que tem divisão permanece nela. O cartão de cabeçalho avisa quando estes dispositivos precisam de si.",
+		found_no_tile_but_header_and_hints: "O seu painel não tem um mosaico para estes dispositivos, nem uma lista de Segurança ou Lida da casa que os mostre sempre. O que tem divisão permanece nela. O cartão de cabeçalho e o cartão dos avisos indicam quando estes dispositivos precisam de si.",
+		found_alone: "Um dispositivo isolado não tem uma categoria própria. Permanece na respetiva divisão, e a página inicial avisa quando precisa de si.",
+		found_nothing: "Ainda não foi encontrado nada para as categorias. Máquinas de lavar, janelas, plantas, calendários e afins aparecem aqui sozinhos.",
+		found_shown: "Visíveis",
+		found_none: "Nada até agora",
+		found_unsure: "Por confirmar",
+		found_unsure_note: "O painel só reconheceu estes elementos em parte, por isso não os utiliza nas categorias. Toque num nome para ver o dispositivo.",
+		found_sockets: "Tomadas de máquinas",
+		found_sockets_note: "Estas tomadas e interruptores medem o consumo ou controlam outros que o fazem. Ligam e desligam eles próprios uma máquina ou talvez alimentem uma, porque ambos estão na mesma divisão ou um deles não tem divisão. Se não escolher nada, os respetivos cartões não têm interruptor, porque um toque poderia parar um programa. Com um interruptor no cartão, basta um toque, sem confirmação.",
+		found_left_out: "Excluídos",
+		found_program: "Executa um programa",
+		found_cleans: "Limpa sozinho",
+		found_mows: "Corta a relva sozinho",
+		found_wears: "Tem peças para substituir",
+		found_part: "Peça para substituir",
+		found_opens: "Abre e fecha",
+		found_guards: "Protege a casa",
+		found_danger: "Avisa em caso de perigo",
+		found_care: "Planta para cuidar",
+		found_events: "Calendário",
+		found_tasks: "Lista de tarefas",
+		found_person: "Pessoa",
+		found_chosen: "Escolhido por si",
+		found_read_left: "Interpretado como o que resta",
+		found_read_used: "Interpretado como o que já foi gasto",
+		found_no_switch: "Sem interruptor no cartão",
+		found_has_switch: "Com interruptor no cartão",
+		found_ask_level: "Isto é o que resta da peça ou o que já foi gasto? O que resta diminui com o tempo, o que já foi gasto aumenta.",
+		found_ask_building: "Isto é uma janela ou porta da sua casa? Também pode pertencer a um aparelho, como um frigorífico, ou a um carro.",
+		found_ask_program: "Isto é uma máquina da sua casa, como uma máquina de lavar? Também pode ser uma impressora ou um computador.",
+		found_by_user: "Excluído por si",
+		found_default_list: "O Home Assistant cria esta lista sozinho. Aparece em Hoje assim que houver um calendário ou outra lista.",
+		found_today_gone: "O seu painel já não tem nenhum cartão para hoje",
+		found_too_many: "Este serviço tem mais de {count} elementos deste tipo e só são mostrados os primeiros {count}",
+		found_counting: "Os números das semanas e afins ficam excluídos",
+		found_only_counts: "Só conta dias, como os dias úteis, e não contém eventos seus",
+		found_schedule: "O horário de um dispositivo, não um calendário seu",
+		found_mirror: "Aqui não é possível adicionar e também eliminar tarefas, por isso a lista provavelmente só repete as de outro serviço",
+		found_service: "Pertence a um serviço, não a um dispositivo da sua casa",
+		found_topic_hidden: "Ocultou esta categoria no código do painel, em topics: hide",
+		found_no_topic: "Quer ver isto, mas ainda não há uma categoria adequada",
+		found_presence_automatic: "Automático",
+		found_presence_asked: "Este auxiliar indica se alguém está em casa. A quem se refere? Exclua-o se não se referir a ninguém em particular.",
+		found_presence_for: "Agora indica se {name} está em casa",
+		found_helpers: {
+			one: "{count} auxiliar de presença",
+			other: "{count} auxiliares de presença"
+		},
+		found_checking: "A verificar as fontes",
+		found_source: "Fonte: {name}",
+		found_combines: "Combina várias fontes",
+		found_helper: "Um auxiliar de presença",
+		found_agreed: "As fontes fiáveis coincidem",
+		found_steady: "Estável, mudanças em 7 dias: {count}",
+		found_used: "Usado por uma automação ou um auxiliar",
+		found_disputed: "Não é certo, as fontes contradizem-se",
+		found_person_itself: "Pessoa no Home Assistant",
+		found_source_unknown: "de momento não indica nada",
+		found_source_stale: "sem nova localização há mais de um dia",
+		found_source_jumpy: {
+			one: "muda demasiado, {count} vez em 7 dias",
+			other: "muda demasiado, {count} vezes em 7 dias"
+		},
+		found_source_no_history: "menos de dois dias de histórico",
+		found_now_in: "Agora visível em",
+		found_now_without_tile: "Agora incluído, sem mosaico próprio",
+		found_now_left_out: "Agora excluído",
+		found_with_device: "Excluído juntamente com o seu dispositivo",
+		found_settled: "Resolvido por outra escolha",
+		found_not_saved: "Não guardado, ver abaixo",
+		found_yaml: "Este painel está num ficheiro YAML, que o Home Assistant não pode alterar. Coloque isto no seu ficheiro em strategy:, no lugar de topics, se já lá estiver.",
+		found_same_kind: "{things} do mesmo tipo",
+		found_programs: {
+			one: "{count} máquina",
+			other: "{count} máquinas"
+		},
+		found_cleaners: {
+			one: "{count} robô",
+			other: "{count} robôs"
+		},
+		found_worn: {
+			one: "{count} dispositivo com peças para substituir",
+			other: "{count} dispositivos com peças para substituir"
+		},
+		found_parts: {
+			one: "{count} peça para substituir",
+			other: "{count} peças para substituir"
+		},
+		found_openings: {
+			one: "{count} janela, porta ou fechadura",
+			other: "{count} janelas, portas e fechaduras"
+		},
+		found_alarms: {
+			one: "{count} sistema de alarme",
+			other: "{count} sistemas de alarme"
+		},
+		found_detectors: {
+			one: "{count} detetor",
+			other: "{count} detetores"
+		},
+		found_plants: {
+			one: "{count} planta",
+			other: "{count} plantas"
+		},
+		found_calendars: {
+			one: "{count} calendário",
+			other: "{count} calendários"
+		},
+		found_lists: {
+			one: "{count} lista de tarefas",
+			other: "{count} listas de tarefas"
+		},
+		found_contacts: {
+			one: "{count} contacto",
+			other: "{count} contactos"
+		},
+		found_socket_list: {
+			one: "{count} tomada",
+			other: "{count} tomadas"
+		},
+		found_people: {
+			one: "{count} pessoa",
+			other: "{count} pessoas"
+		},
+		found_devices: {
+			one: "{count} dispositivo",
+			other: "{count} dispositivos"
+		},
+		found_entities: {
+			one: "{count} entidade",
+			other: "{count} entidades"
+		},
+		further_values: {
+			one: "Mais {count} valor",
+			other: "Mais {count} valores"
+		},
+		of_integrations: {
+			one: "{values} de {count} integração",
+			other: "{values} de {count} integrações"
+		},
+		and_without_integration: {
+			one: "{values} e {count} sem integração",
+			other: "{values} e {count} sem integração"
+		},
+		without_integration: "Sem integração",
+		found_rest_note: "As categorias não têm utilidade para estes elementos. Entre eles estão as luzes, o aquecimento e outros dispositivos das suas divisões, que permanecem lá. Os restantes, como os valores de um telemóvel, de um tablet ou de um carro, dizem pouco sobre a sua casa e aqui são apenas contados. Não se trata de um erro.",
+		found_link_note: "Veja porque é que algo é mostrado ou excluído e corrija-o.",
+		found_unsaved: "Guarde primeiro as alterações. Serão perdidas se abrir esta página.",
+		room: "Divisão",
+		entity: "Entidade",
+		attribute: "Atributo",
+		attribute_note: "Vazio: o estado",
+		room_note: "As divisões são as áreas com dispositivos no Home Assistant",
+		as_room: "Vazio: como na divisão",
+		as_device: "Vazio: como no dispositivo",
+		room_color_note: "Sem uma escolha: como na divisão. Os estilos Céu, Liso e Tema não mostram as cores das divisões.",
+		wide: "Com o dobro da largura",
+		subtitle: "Segunda linha",
+		subtitle_note: "Vazio: o que se passa na divisão, por exemplo «2 luzes acesas»",
+		subtitle_entity: "Segunda linha a partir de uma entidade",
+		subtitle_entity_note: "Aparece enquanto o texto acima estiver vazio",
+		hide_subtitle: "Ocultar a segunda linha",
+		value_entity: "Valor no canto superior direito",
+		value_note: "Vazio: a temperatura da divisão",
+		hide_value: "Ocultar o valor",
+		buttons: "Botões (se não houver nenhum: seleção automática)",
+		hide_buttons: "Ocultar os botões",
+		buttons_take_over: "Partir da seleção automática",
+		buttons_automatic: "Voltar à seleção automática",
+		tap: "Ao tocar",
+		tap_room_note: "Por predefinição: abre a página da divisão, ou um pop-up com os seus dispositivos se não houver página",
+		tap_button_note: "Por predefinição: liga ou desliga uma luz, executa um cenário, um script ou um botão e abre o pop-up de tudo o resto. Manter premido abre o pop-up nos navegadores que o comunicam.",
+		tap_device_note: "Por predefinição: abre o pop-up",
+		device_name_note: "Vazio: o nome do dispositivo, sem o da sua divisão",
+		robots: "Todos os robôs",
+		robots_note: "Os robôs que aspiram, lavam ou cortam a relva, conforme escolhido em «O que foi encontrado». Escolher dispositivos acima desativa esta opção.",
+		full_name: "Mostrar o nome completo",
+		full_name_note: "Mesmo que inclua o nome da divisão",
+		device_color_note: "Sem uma escolha: a cor do dispositivo. Os estilos Liso e Tema mantêm a sua própria cor.",
+		hide_control: "Ocultar o controlo deslizante e os botões",
+		hide_control_note: "O interruptor mantém-se",
+		areas_note: "Vazio: todas as divisões",
+		exclude: "Nunca mostrar",
+		header_room_note: "Vazio: a saudação e o estado de toda a casa",
+		greeting_note: "Vazio: a saudação",
+		hide_date: "Ocultar a data",
+		hide_chips: "Ocultar por baixo do título",
+		hide_chips_note: "Os restantes aparecem quando têm algo a dizer",
+		chip_people: "Quem está em casa",
+		chip_dark_mode: "Botão para claro e escuro",
+		chip_hints: "Avisos (quando o respetivo cartão está mais abaixo)",
+		chip_problems: "Problemas (sem o cartão dos avisos)",
+		chip_openings: "Janelas e portas abertas",
+		chip_device: "Dispositivos que precisam de si ou estão sem ligação",
+		chip_batteries: "Baterias fracas (sem o cartão dos avisos)",
+		chip_temperature: "Temperatura",
+		chip_humidity: "Humidade",
+		chip_presence: "Presença",
+		hints_card_note: "Este cartão não tem definições próprias. O que excluir nas definições do painel também não aparece aqui.",
+		heading: "Título",
+		config_required: "está em falta",
+		config_view: "precisa de um título",
+		config_view_content: "precisa de cartões (cards) ou de secções (sections) e de um tipo adequado; não são possíveis painéis (panels) nem estratégias",
+		config_view_segment: "tem de ser um texto com letras sem acentos, algarismos, \"-\" e \"_\", por exemplo energia; não são possíveis apenas números",
+		config_view_reserved: "não pode começar por \"room-\" nem ser o caminho de uma categoria, como topic-today; estes caminhos pertencem às divisões e categorias",
+		config_view_path: "aparece duas vezes; cada página precisa do seu próprio caminho",
+		config_style: "tem de ser lamplight, rooms, sky, focus ou theme",
+		config_list: "tem de ser uma lista",
+		config_color: "tem de ter um formato como \"90, 160, 110\"",
+		config_section: "tem de ser um nome ou uma secção com um tipo",
+		config_section_name: "tem de ser controls, members, upkeep, history, device ou uma secção com um tipo",
+		config_section_type: "tem um tipo desconhecido; utilize cards, entities ou text",
+		config_cards: "precisa de uma lista de cartões",
+		config_entities: "precisa de uma lista de entidades como light.kitchen",
+		config_topics: "precisa de entradas como show, leave_out ou hide",
+		config_presence: "precisa de entradas como person.ada: binary_sensor.ada_home",
+		config_hints: "precisa de uma entrada leave_out",
+		config_topic: "só pode conter today, household e security",
+		config_bar: "precisa de entradas como hide ou order",
+		config_paths: "tem de ser uma lista de caminhos como topic-today",
+		config_text: "precisa de um texto",
+		config_flag: "tem de ser true ou false",
+		config_entity: "precisa de uma entidade como light.kitchen",
+		config_areas: "precisa de uma lista de IDs de áreas",
+		config_action: "precisa de uma ação como action: toggle",
+		config_buttons: "precisa de uma lista de entradas com uma entidade",
+		config_list_of: "tem de ser uma lista de:"
+	};
+})), 
+// src/core/locales/pt-BR.ts
+ur, dr = e((() => {
+	ur = {
+		home: "Início",
+		rooms: "Cômodos",
+		good_morning: "Bom dia",
+		good_afternoon: "Olá",
+		good_evening: "Boa noite",
+		good_night: "Boa noite",
+		lights: "Luzes",
+		climate: "Climatização",
+		covers: "Cortinas e persianas",
+		media: "Mídia",
+		devices: "Dispositivos",
+		sensors: "Sensores",
+		no_robots: "Nenhum robô no momento",
+		no_devices_left: "Não há mais nenhum aparelho nem robô aqui",
+		devices_missing: "Escolha os dispositivos",
+		room_missing: "Escolha um cômodo",
+		room_unknown: "Este cômodo não existe mais",
+		room_empty: "Este cômodo está oculto ou não tem dispositivos para mostrar",
+		all_good: "Tudo certo",
+		switch_to_dark: "Mudar para o modo escuro",
+		switch_to_light: "Mudar para o modo claro",
+		count_batteries_low: {
+			one: "{count} bateria fraca",
+			other: "{count} baterias fracas"
+		},
+		title_batteries_low: {
+			one: "Bateria fraca",
+			other: "Baterias fracas"
+		},
+		count_problems: {
+			one: "{count} problema",
+			other: "{count} problemas"
+		},
+		title_problems: {
+			one: "Problema",
+			other: "Problemas"
+		},
+		lights_on: {
+			one: "{count} luz acesa",
+			other: "{count} luzes acesas"
+		},
+		title_lights_on: {
+			one: "Luz acesa",
+			other: "Luzes acesas"
+		},
+		count_open: {
+			one: "{count} aberta",
+			other: "{count} abertas"
+		},
+		title_open: "Aberto",
+		count_hints: {
+			one: "{count} aviso",
+			other: "{count} avisos"
+		},
+		no_hints: "Nenhum aviso no momento",
+		part_due: "{part}: manutenção necessária",
+		show_less: "Mostrar menos",
+		active_now: "Ativos agora",
+		nothing_active: "Nada está ativo no momento",
+		all_lights_off: "Apagar todas as luzes",
+		devices_on: {
+			one: "{count} dispositivo ligado",
+			other: "{count} dispositivos ligados"
+		},
+		all_off: "Tudo desligado",
+		heating_on: "Aquecimento ligado",
+		climate_on: "Climatização ligada",
+		media_on: "Mídia ligada",
+		brightness: "Brilho",
+		color_temperature: "Temperatura de cor",
+		color: "Cor",
+		color_orange: "Laranja",
+		color_red: "Vermelho",
+		color_purple: "Roxo",
+		color_blue: "Azul",
+		color_turquoise: "Turquesa",
+		color_green: "Verde",
+		history: "Histórico",
+		controls: "Controles",
+		single_lights: "Luzes individuais",
+		also_on_device: "Mais deste dispositivo",
+		close: "Fechar",
+		back: "Voltar",
+		more: "Detalhes do Home Assistant",
+		presence_on: "Presença",
+		presence_off: "Sem presença",
+		unavailable: "Indisponível",
+		increase: "Mais quente",
+		decrease: "Mais frio",
+		card_failed: "Não foi possível mostrar este cartão",
+		now: "Agora",
+		now_degrees: "Agora {value}",
+		target_temperature: "Temperatura alvo",
+		heat_to: "Aquecer até",
+		cool_to: "Resfriar até",
+		fan_speed: "Velocidade do ventilador",
+		preset: "Predefinição",
+		swing: "Direção do ar",
+		position: "Posição",
+		tilt: "Inclinação",
+		open: "Abrir",
+		close_cover: "Fechar",
+		stop: "Parar",
+		play: "Reproduzir",
+		pause: "Pausar",
+		start: "Iniciar",
+		previous: "Anterior",
+		next: "Próximo",
+		volume: "Volume",
+		mute: "Silenciar",
+		muted: "Sem som",
+		louder: "Aumentar volume",
+		quieter: "Diminuir volume",
+		source: "Fonte",
+		return_home: "Retornar para a base",
+		locate: "Localizar",
+		rooms_to_clean: "Limpar cômodos específicos",
+		clean_rooms: "Limpar os cômodos selecionados",
+		rooms_not_assigned: "Para limpar cômodos específicos, associe os cômodos do robô aspirador às suas áreas nas configurações dele no Home Assistant.",
+		empty_dustbin: "Esvaziar o reservatório de pó",
+		wash_mop: "Lavar o mop",
+		dry_mop: "Secar o mop",
+		clean_station: "Limpar a estação",
+		upkeep: "Manutenção",
+		part_replaced: "Redefinir",
+		part_replaced_confirm: "Toque de novo",
+		suction: "Potência de sucção",
+		battery: "Bateria",
+		lock: "Trancar",
+		unlock: "Destrancar",
+		unlock_confirm: "Toque de novo para destrancar",
+		lock_needs_code: "Esta fechadura precisa de um código. Abra os detalhes do Home Assistant para usá-la.",
+		turn_on: "Ligar",
+		turn_off: "Desligar",
+		turn_off_confirm: "Toque de novo para desligar",
+		edit_popup: "Personalizar pop-up",
+		applies_to: "Vale para",
+		only_this_device: "Só este dispositivo",
+		all_of_kind: "Todos os dispositivos deste tipo",
+		others_keep_own: "Dispositivos que mantêm o próprio conteúdo",
+		add_text: "Texto",
+		add_entities: "Entidades",
+		add_cards: "Cartão",
+		add_another_card: "Outro cartão",
+		text: "Texto",
+		entities: "Entidades",
+		cards: "Cartão",
+		entities_by_line: "Entidades, uma por linha",
+		heading_optional: "Título (opcional)",
+		edit: "Editar",
+		remove: "Remover",
+		move: "Mover",
+		show: "Mostrar",
+		hide: "Ocultar",
+		reset: "Restaurar padrão",
+		save: "Salvar",
+		cancel: "Cancelar",
+		discard: "Descartar",
+		keep_editing: "Continuar editando",
+		discard_question: "Descartar suas alterações?",
+		loading: "Carregando…",
+		toggle_code: "Alternar entre formulário e código",
+		no_card_editor: "O editor de cartões do Home Assistant não está disponível aqui.",
+		section_empty: "Esta seção ainda está vazia. Preencha ou remova a seção.",
+		save_failed: "Não foi salvo",
+		no_connection: "Não foi possível acessar o Home Assistant.",
+		no_answer: "O Home Assistant não está respondendo. Mesmo assim, as alterações podem ter sido salvas.",
+		not_our_dashboard: "Esta página não é mais uma dashboard Full House.",
+		code_invalid: "O código deste cartão ainda não é válido. Corrija o código ou remova o cartão.",
+		yaml_dashboard: "Esta dashboard fica em um arquivo YAML, que o Home Assistant não pode alterar. Substitua os pop-ups do seu arquivo por isto:",
+		yaml_settings: "Esta dashboard fica em um arquivo YAML, que o Home Assistant não pode alterar. Coloque isto no nível principal do seu arquivo, no lugar do bloco full_house: se ele já existir:",
+		dashboard_settings: "Configurações da dashboard",
+		strategy_description: "É montada automaticamente a partir dos seus cômodos e dispositivos.",
+		card_room_name: "Full House – Cômodo",
+		card_room_description: "Mostra um cômodo de relance, com os dispositivos mais importantes dele.",
+		card_entity_name: "Full House – Dispositivo",
+		card_entity_description: "Mostra um dispositivo com seu controle habitual.",
+		card_devices_name: "Full House – Lista de dispositivos",
+		card_devices_description: "Mostra uma lista de dispositivos com seus interruptores e controles.",
+		card_heading_name: "Full House – Título",
+		card_heading_description: "Mostra o título de um grupo de cartões.",
+		card_header_name: "Full House – Cabeçalho",
+		card_header_description: "Mostra uma saudação ou um cômodo com o que importa agora.",
+		card_active_name: "Full House – Ativos agora",
+		card_active_description: "Mostra tudo o que está funcionando agora, menos as luzes.",
+		card_hints_name: "Full House – Avisos",
+		card_hints_description: "Mostra o que precisa de você: perigos, falhas, manutenção, plantas e baterias fracas.",
+		general: "Geral",
+		title: "Título",
+		name: "Nome",
+		icon: "Ícone",
+		path: "Endereço",
+		style: "Estilo",
+		style_lamplight: "Luz das lâmpadas – os cômodos brilham com a luz das suas lâmpadas",
+		style_rooms: "Cores dos cômodos – cada cômodo tem a sua",
+		style_sky: "Céu – com o céu do horário ao fundo",
+		style_focus: "Cor única – uma só cor para o que está ligado",
+		style_theme: "Tema – nas cores do seu tema do Home Assistant",
+		accent_color: "Cor do que está ligado",
+		standard_color: "Cor padrão",
+		theme_color: "Usar a cor do tema em vez das cores das lâmpadas",
+		weather: "Previsão do tempo",
+		rooms_note: "Os novos cômodos aparecem sozinhos. Depois que você os ordena, o primeiro fica maior.",
+		rooms_note_taken_over: "É você quem organiza os cômodos na dashboard. O nome, o ícone e a cor valem para todos os cartões.",
+		no_rooms: "Ainda não há cômodos. Atribua seus dispositivos a áreas no Home Assistant.",
+		room_color: "Cor (aparece em Luz das lâmpadas e Cores dos cômodos)",
+		automatic_color: "Cor automática",
+		sort_by_name: "Ordenar por nome",
+		hidden_devices: "Dispositivos ocultos",
+		hidden_note: "Estas entidades não aparecem em nenhum lugar da dashboard.",
+		hidden_note_taken_over: "Estas entidades ficam fora das contagens, dos pop-ups e dos botões automáticos. Das listas nas suas páginas, é você quem precisa removê-las.",
+		left_out_hints: "Avisos deixados de fora",
+		left_out_hints_note: "Os avisos sobre estas entidades não aparecem, como os de uma bateria, de uma peça ou de uma planta. Os perigos sempre aparecem.",
+		pages_note: "Suas próprias páginas. A barra inferior também as mostra.",
+		add_page: "Adicionar página",
+		new_page: "Nova página",
+		sections_note: "Esta página é formada por seções. Altere o conteúdo no código da dashboard.",
+		popups: "Pop-ups",
+		popups_note: "Altere o título e o ícone aqui. Para mudar o conteúdo, abra o pop-up na dashboard e escolha “Personalizar pop-up”.",
+		add_popup_device: "Adicionar para um dispositivo",
+		add_popup_kind: "Adicionar para todos os dispositivos de um tipo",
+		reset_content: "Restaurar o conteúdo padrão",
+		no_form: "O formulário não está disponível aqui. Altere as configurações no código da dashboard.",
+		not_applied: "A última alteração ainda não está valendo: {details}",
+		pages: "Páginas",
+		bar: "Barra",
+		bar_home: "Início",
+		bar_note: "A barra inferior alterna entre estas páginas. “Início” vem sempre primeiro. Uma página oculta só fica fora da barra.",
+		bar_empty: "A barra aparece assim que houver outra página além de “Início”.",
+		default_order: "Ordem padrão",
+		program: "Programa",
+		phase: "Fase",
+		resume: "Continuar",
+		unloaded: "Já esvaziei",
+		program_running: "Em andamento",
+		program_paused: "Em pausa",
+		program_waiting: "Começa depois",
+		program_finished: "Concluído",
+		program_stopped: "Interrompido",
+		program_off: "Desligado",
+		done_at: "fim: {time}",
+		title_done_at: "Fim",
+		minutes_left: "{value} min",
+		hours_left: "{value} h",
+		count_not_reachable: {
+			one: "{count} offline",
+			other: "{count} offline"
+		},
+		title_not_reachable: "Offline",
+		device_not_reachable: "Offline",
+		count_need_you: {
+			one: "{count} precisa de você",
+			other: "{count} precisam de você"
+		},
+		need_you_names: {
+			one: "precisa de você: {names}",
+			other: "precisam de você: {names}"
+		},
+		title_needs_you: "Esperando por você",
+		all_done: "Tudo feito",
+		maintenance_due: "Hora da manutenção",
+		part_left: "{amount} restante",
+		part_used: "{amount} de uso",
+		needs_care: "Precisa de cuidados",
+		plant_moisture_low: "Terra seca demais",
+		plant_moisture_high: "Terra úmida demais",
+		plant_conductivity_low: "Faltam nutrientes",
+		plant_conductivity_high: "Nutrientes demais",
+		plant_temperature_low: "Temperatura baixa demais",
+		plant_temperature_high: "Temperatura alta demais",
+		plant_humidity_low: "Ar seco demais",
+		plant_humidity_high: "Ar úmido demais",
+		plant_brightness_low: "Pouca luz",
+		plant_brightness_high: "Luz demais",
+		device_battery_low: "Bateria fraca",
+		all_closed: "Tudo fechado",
+		count_watched: {
+			one: "{count} sob monitoramento",
+			other: "{count} sob monitoramento"
+		},
+		door_open: "Porta aberta",
+		window_open: "Janela aberta",
+		door_lock_silent: "Fechadura offline",
+		door_opener_silent: "Motor offline",
+		door_contact_silent: "Sensor de abertura offline",
+		without_area: "Outros",
+		no_danger: "Nenhum perigo",
+		danger_smoke: "Fumaça",
+		danger_carbon_monoxide: "Monóxido de carbono",
+		danger_gas: "Gás",
+		danger_moisture: "Água",
+		danger_alarm: "Alarme",
+		topic_household: "Afazeres",
+		topic_security: "Segurança",
+		topic_home: "Em casa",
+		topics: "Categorias",
+		people: "Pessoas",
+		at_home: "em casa",
+		away: "fora de casa",
+		name_at_home: "{name} está em casa",
+		name_away: "{name} está fora de casa",
+		count_at_home: {
+			one: "{count} em casa",
+			other: "{count} em casa"
+		},
+		nobody_home: "Ninguém em casa",
+		count_unsure: {
+			one: "{count} a confirmar",
+			other: "{count} a confirmar"
+		},
+		not_sure: "Não é certo",
+		not_assigned: "Sem cômodo",
+		assign_devices: "Atribua seus dispositivos a áreas no Home Assistant, e elas viram cômodos aqui.",
+		devices_without_room: {
+			one: "{count} dispositivo sem cômodo",
+			other: "{count} dispositivos sem cômodo"
+		},
+		done: "Feito",
+		reachable_again: "Online de novo",
+		detectors: "Detectores",
+		all_day: "O dia todo",
+		tomorrow: "Amanhã",
+		in_minutes: "em {value} min",
+		in_hours: "em {value} h",
+		today: "Hoje",
+		open_tasks: {
+			one: "{count} tarefa pendente",
+			other: "{count} tarefas pendentes"
+		},
+		overdue: "Atrasada",
+		no_date: "Sem data",
+		nothing_planned: "Nada programado",
+		no_open_tasks: "Nenhuma tarefa pendente",
+		calendar_unreadable: "Não foi possível ler um dos calendários",
+		tasks_unreadable: "Não foi possível ler as tarefas",
+		list_unreadable: "Não foi possível ler esta lista",
+		next_days: "Próximos sete dias",
+		more_events: {
+			one: "e mais {count}",
+			other: "e mais {count}"
+		},
+		more_tasks: {
+			one: "e mais {count}",
+			other: "e mais {count}"
+		},
+		more_hints: {
+			one: "e mais {count}",
+			other: "e mais {count}"
+		},
+		parts_and_more: {
+			one: "{first} e mais {count}",
+			other: "{first} e mais {count}"
+		},
+		leave_out: "Deixar de fora",
+		level_left: "Quanto resta",
+		level_used: "Quanto já foi gasto",
+		add_switch: "Adicionar um interruptor",
+		remove_switch: "Remover o interruptor",
+		found: "O que foi encontrado",
+		found_note: "A dashboard escolheu isto sozinha. Aqui você vê o motivo e pode corrigir. Sua escolha é salva na hora. O que você deixar de fora aqui continua no próprio cômodo.",
+		found_note_read: "A dashboard escolheu isto sozinha. Aqui você vê o motivo. Só administradores podem alterar.",
+		found_note_read_by_hand: "Isto é o que a seleção automática encontra. Só administradores podem alterar. Novos blocos, cartões e páginas não aparecem mais sozinhos, porque esta dashboard é editada manualmente.",
+		found_note_editing: "Isto é o que a seleção automática encontra. Termine de editar a dashboard para corrigir aqui.",
+		found_note_fixed: "Esta dashboard não tem configurações próprias, então não há nada para escolher aqui. A página mostra o que a seleção automática encontra.",
+		found_note_by_hand: "Isto é o que a seleção automática encontra. Você pode corrigir, e sua escolha já passa a valer para os cartões que estão na sua dashboard. Novos blocos, cartões e páginas não aparecem mais sozinhos, porque agora você a edita manualmente.",
+		found_no_tile: "Sua dashboard não tem um bloco para estes dispositivos, nem uma lista de Segurança ou Afazeres que sempre os mostre. O que tem um cômodo continua nele.",
+		found_no_tile_but_header: "Sua dashboard não tem um bloco para estes dispositivos, nem uma lista de Segurança ou Afazeres que sempre os mostre. O que tem um cômodo continua nele. O cartão de cabeçalho avisa quando estes dispositivos precisam de você.",
+		found_no_tile_but_header_and_hints: "Sua dashboard não tem um bloco para estes dispositivos, nem uma lista de Segurança ou Afazeres que sempre os mostre. O que tem um cômodo continua nele. O cartão de cabeçalho e o cartão de avisos informam quando estes dispositivos precisam de você.",
+		found_alone: "Um dispositivo sozinho não ganha uma categoria própria. Ele continua no próprio cômodo, e a página inicial avisa quando ele precisa de você.",
+		found_nothing: "Ainda não foi encontrado nada para as categorias. Máquinas de lavar, janelas, plantas, calendários e similares aparecem aqui sozinhos.",
+		found_shown: "Exibidos",
+		found_none: "Nada por enquanto",
+		found_unsure: "A confirmar",
+		found_unsure_note: "A dashboard só reconheceu estes itens em parte, por isso não os usa nas categorias. Toque em um nome para ver o dispositivo.",
+		found_sockets: "Tomadas de máquinas",
+		found_sockets_note: "Estas tomadas e interruptores medem o consumo ou controlam outros que medem. Eles mesmos ligam e desligam uma máquina, ou talvez alimentem uma, porque os dois estão no mesmo cômodo ou um deles não tem cômodo. Se você não escolher nada, os cartões deles ficam sem interruptor, porque um toque poderia parar um programa. Com um interruptor no cartão, basta um toque, sem confirmação.",
+		found_left_out: "Deixados de fora",
+		found_program: "Executa um programa",
+		found_cleans: "Limpa sozinho",
+		found_mows: "Corta a grama sozinho",
+		found_wears: "Tem peças para trocar",
+		found_part: "Peça para trocar",
+		found_opens: "Abre e fecha",
+		found_guards: "Protege a casa",
+		found_danger: "Avisa sobre perigos",
+		found_care: "Planta para cuidar",
+		found_events: "Calendário",
+		found_tasks: "Lista de tarefas",
+		found_person: "Pessoa",
+		found_chosen: "Escolhido por você",
+		found_read_left: "Interpretado como quanto resta",
+		found_read_used: "Interpretado como quanto já foi gasto",
+		found_no_switch: "Sem interruptor no cartão",
+		found_has_switch: "Com interruptor no cartão",
+		found_ask_level: "Isto é quanto resta da peça ou quanto já foi gasto? Quanto resta diminui com o tempo, quanto já foi gasto aumenta.",
+		found_ask_building: "Isto é uma janela ou porta da sua casa? Também pode ser de um aparelho, como uma geladeira, ou de um carro.",
+		found_ask_program: "Isto é uma máquina da sua casa, como uma máquina de lavar? Também pode ser uma impressora ou um computador.",
+		found_by_user: "Deixado de fora por você",
+		found_default_list: "O Home Assistant cria esta lista sozinho. Ela aparece em Hoje assim que houver um calendário ou outra lista.",
+		found_today_gone: "Sua dashboard não tem mais um cartão para hoje",
+		found_too_many: "Este serviço tem mais de {count} itens deste tipo, e só os primeiros {count} são exibidos",
+		found_counting: "Números de semana e similares ficam de fora",
+		found_only_counts: "Só conta dias, como os dias úteis, e não tem eventos seus",
+		found_schedule: "A programação de um dispositivo, não um calendário seu",
+		found_mirror: "Aqui não dá para adicionar e também excluir tarefas, então a lista provavelmente só repete as de outro serviço",
+		found_service: "Pertence a um serviço, não a um dispositivo da sua casa",
+		found_topic_hidden: "Você ocultou esta categoria no código da dashboard, em topics: hide",
+		found_no_topic: "Você quer ver isto, mas ainda não há uma categoria para isso",
+		found_presence_automatic: "Automático",
+		found_presence_asked: "Este ajudante indica se alguém está em casa. A quem ele se refere? Deixe-o de fora se ele não se referir a ninguém em particular.",
+		found_presence_for: "Agora indica se {name} está em casa",
+		found_helpers: {
+			one: "{count} ajudante de presença",
+			other: "{count} ajudantes de presença"
+		},
+		found_checking: "Verificando as fontes",
+		found_source: "Fonte: {name}",
+		found_combines: "Combina várias fontes",
+		found_helper: "Um ajudante de presença",
+		found_agreed: "As fontes confiáveis coincidem",
+		found_steady: "Estável, mudanças em 7 dias: {count}",
+		found_used: "Usado por uma automação ou um ajudante",
+		found_disputed: "Não é certo, as fontes se contradizem",
+		found_person_itself: "Pessoa no Home Assistant",
+		found_source_unknown: "não indica nada no momento",
+		found_source_stale: "sem nova localização há mais de um dia",
+		found_source_jumpy: {
+			one: "muda demais, {count} vez em 7 dias",
+			other: "muda demais, {count} vezes em 7 dias"
+		},
+		found_source_no_history: "menos de dois dias de histórico",
+		found_now_in: "Agora exibido em",
+		found_now_without_tile: "Agora incluído, sem um bloco próprio",
+		found_now_left_out: "Agora deixado de fora",
+		found_with_device: "Deixado de fora junto com o dispositivo",
+		found_settled: "Resolvido por outra escolha",
+		found_not_saved: "Não foi salvo, veja abaixo",
+		found_yaml: "Esta dashboard fica em um arquivo YAML, que o Home Assistant não pode alterar. Coloque isto no seu arquivo dentro de strategy:, no lugar de topics, se já estiver lá.",
+		found_same_kind: "{things} do mesmo tipo",
+		found_programs: {
+			one: "{count} máquina",
+			other: "{count} máquinas"
+		},
+		found_cleaners: {
+			one: "{count} robô",
+			other: "{count} robôs"
+		},
+		found_worn: {
+			one: "{count} dispositivo com peças para trocar",
+			other: "{count} dispositivos com peças para trocar"
+		},
+		found_parts: {
+			one: "{count} peça para trocar",
+			other: "{count} peças para trocar"
+		},
+		found_openings: {
+			one: "{count} janela, porta ou fechadura",
+			other: "{count} janelas, portas e fechaduras"
+		},
+		found_alarms: {
+			one: "{count} sistema de alarme",
+			other: "{count} sistemas de alarme"
+		},
+		found_detectors: {
+			one: "{count} detector",
+			other: "{count} detectores"
+		},
+		found_plants: {
+			one: "{count} planta",
+			other: "{count} plantas"
+		},
+		found_calendars: {
+			one: "{count} calendário",
+			other: "{count} calendários"
+		},
+		found_lists: {
+			one: "{count} lista de tarefas",
+			other: "{count} listas de tarefas"
+		},
+		found_contacts: {
+			one: "{count} sensor de abertura",
+			other: "{count} sensores de abertura"
+		},
+		found_socket_list: {
+			one: "{count} tomada",
+			other: "{count} tomadas"
+		},
+		found_people: {
+			one: "{count} pessoa",
+			other: "{count} pessoas"
+		},
+		found_devices: {
+			one: "{count} dispositivo",
+			other: "{count} dispositivos"
+		},
+		found_entities: {
+			one: "{count} entidade",
+			other: "{count} entidades"
+		},
+		further_values: {
+			one: "Mais {count} valor",
+			other: "Mais {count} valores"
+		},
+		of_integrations: {
+			one: "{values} de {count} integração",
+			other: "{values} de {count} integrações"
+		},
+		and_without_integration: {
+			one: "{values} e {count} sem integração",
+			other: "{values} e {count} sem integração"
+		},
+		without_integration: "Sem integração",
+		found_rest_note: "As categorias não têm uso para estes itens. Entre eles estão luzes, aquecimento e outros dispositivos dos seus cômodos, que continuam lá. Os outros, como os valores de um celular, de um tablet ou de um carro, dizem pouco sobre a sua casa e aqui são apenas contados. Isso não é um erro.",
+		found_link_note: "Veja por que algo é exibido ou deixado de fora e corrija.",
+		found_unsaved: "Salve suas alterações primeiro. Elas serão perdidas se você abrir esta página.",
+		room: "Cômodo",
+		entity: "Entidade",
+		attribute: "Atributo",
+		attribute_note: "Vazio: o estado",
+		room_note: "Os cômodos são as áreas com dispositivos no Home Assistant",
+		as_room: "Vazio: igual ao cômodo",
+		as_device: "Vazio: igual ao dispositivo",
+		room_color_note: "Se você não escolher: igual ao cômodo. Os estilos Céu, Cor única e Tema não mostram as cores dos cômodos.",
+		wide: "Com o dobro da largura",
+		subtitle: "Segunda linha",
+		subtitle_note: "Vazio: o que está acontecendo no cômodo, como “2 luzes acesas”",
+		subtitle_entity: "Segunda linha a partir de uma entidade",
+		subtitle_entity_note: "Aparece enquanto o texto acima estiver vazio",
+		hide_subtitle: "Ocultar a segunda linha",
+		value_entity: "Valor no canto superior direito",
+		value_note: "Vazio: a temperatura do cômodo",
+		hide_value: "Ocultar o valor",
+		buttons: "Botões (se não houver nenhum: seleção automática)",
+		hide_buttons: "Ocultar os botões",
+		buttons_take_over: "Começar pela seleção automática",
+		buttons_automatic: "Voltar para a seleção automática",
+		tap: "Ao tocar",
+		tap_room_note: "Padrão: abre a página do cômodo, ou um pop-up com os dispositivos dele se não houver página",
+		tap_button_note: "Padrão: liga ou desliga uma luz, executa uma cena, um script ou um botão e abre o pop-up de todo o resto. Manter pressionado abre o pop-up nos navegadores que informam esse gesto.",
+		tap_device_note: "Padrão: abre o pop-up",
+		device_name_note: "Vazio: o nome do dispositivo, sem o do cômodo",
+		robots: "Todos os robôs",
+		robots_note: "Os robôs que aspiram, passam pano ou cortam a grama, conforme escolhido em “O que foi encontrado”. Escolher dispositivos acima desativa esta opção.",
+		full_name: "Mostrar o nome completo",
+		full_name_note: "Mesmo que tenha o nome do cômodo",
+		device_color_note: "Se você não escolher: a cor do dispositivo. Os estilos Cor única e Tema mantêm a própria cor.",
+		hide_control: "Ocultar o controle deslizante e os botões",
+		hide_control_note: "O interruptor continua",
+		areas_note: "Vazio: todos os cômodos",
+		exclude: "Nunca mostrar",
+		header_room_note: "Vazio: a saudação e o estado da casa toda",
+		greeting_note: "Vazio: a saudação",
+		hide_date: "Ocultar a data",
+		hide_chips: "Ocultar abaixo do título",
+		hide_chips_note: "Os outros aparecem quando têm algo a dizer",
+		chip_people: "Quem está em casa",
+		chip_dark_mode: "Botão para claro e escuro",
+		chip_hints: "Avisos (quando o cartão deles está mais abaixo)",
+		chip_problems: "Problemas (sem o cartão de avisos)",
+		chip_openings: "Janelas e portas abertas",
+		chip_device: "Dispositivos que precisam de você ou estão offline",
+		chip_batteries: "Baterias fracas (sem o cartão de avisos)",
+		chip_temperature: "Temperatura",
+		chip_humidity: "Umidade",
+		chip_presence: "Presença",
+		hints_card_note: "Este cartão não tem configurações próprias. O que você deixar de fora nas configurações da dashboard também não aparece aqui.",
+		heading: "Título",
+		config_required: "está faltando",
+		config_view: "precisa de um título",
+		config_view_content: "precisa de cartões (cards) ou seções (sections) e de um tipo adequado; painéis (panels) e estratégias não são possíveis",
+		config_view_segment: "deve ser um texto com letras sem acento, dígitos, \"-\" e \"_\", como energia; não é possível usar só números",
+		config_view_reserved: "não pode começar com \"room-\" nem ser o caminho de uma categoria, como topic-today; esses caminhos pertencem aos cômodos e às categorias",
+		config_view_path: "aparece duas vezes; cada página precisa do próprio caminho",
+		config_style: "deve ser lamplight, rooms, sky, focus ou theme",
+		config_list: "deve ser uma lista",
+		config_color: "deve ter um formato como \"90, 160, 110\"",
+		config_section: "deve ser um nome ou uma seção com um tipo",
+		config_section_name: "deve ser controls, members, upkeep, history, device ou uma seção com um tipo",
+		config_section_type: "tem um tipo desconhecido; use cards, entities ou text",
+		config_cards: "precisa de uma lista de cartões",
+		config_entities: "precisa de uma lista de entidades como light.kitchen",
+		config_topics: "precisa de entradas como show, leave_out ou hide",
+		config_presence: "precisa de entradas como person.ada: binary_sensor.ada_home",
+		config_hints: "precisa de uma entrada leave_out",
+		config_topic: "só pode conter today, household e security",
+		config_bar: "precisa de entradas como hide ou order",
+		config_paths: "deve ser uma lista de caminhos como topic-today",
+		config_text: "precisa de um texto",
+		config_flag: "deve ser true ou false",
+		config_entity: "precisa de uma entidade como light.kitchen",
+		config_areas: "precisa de uma lista de IDs de áreas",
+		config_action: "precisa de uma ação como action: toggle",
+		config_buttons: "precisa de uma lista de itens com uma entidade",
+		config_list_of: "deve ser uma lista de:"
+	};
+})), 
+// src/core/locales/ru.ts
+fr, pr = e((() => {
+	fr = {
+		home: "Дом",
+		rooms: "Комнаты",
+		good_morning: "Доброе утро",
+		good_afternoon: "Добрый день",
+		good_evening: "Добрый вечер",
+		good_night: "Доброй ночи",
+		lights: "Свет",
+		climate: "Климат",
+		covers: "Шторы и жалюзи",
+		media: "Медиа",
+		devices: "Устройства",
+		sensors: "Датчики",
+		no_robots: "Сейчас роботов нет",
+		no_devices_left: "Здесь больше нет ни техники, ни роботов",
+		devices_missing: "Выберите устройства",
+		room_missing: "Выберите комнату",
+		room_unknown: "Этой комнаты больше нет",
+		room_empty: "Эта комната скрыта, или в ней нет устройств для показа",
+		all_good: "Всё в порядке",
+		switch_to_dark: "Включить тёмный режим",
+		switch_to_light: "Включить светлый режим",
+		count_batteries_low: {
+			one: "{count} батарея разряжена",
+			few: "{count} батареи разряжены",
+			many: "{count} батарей разряжено",
+			other: "{count} батареи разряжено"
+		},
+		title_batteries_low: {
+			one: "Низкий заряд",
+			few: "Низкий заряд",
+			many: "Низкий заряд",
+			other: "Низкий заряд"
+		},
+		count_problems: {
+			one: "{count} проблема",
+			few: "{count} проблемы",
+			many: "{count} проблем",
+			other: "{count} проблемы"
+		},
+		title_problems: {
+			one: "Есть проблемы",
+			few: "Есть проблемы",
+			many: "Есть проблемы",
+			other: "Есть проблемы"
+		},
+		lights_on: {
+			one: "{count} светильник включён",
+			few: "{count} светильника включены",
+			many: "{count} светильников включено",
+			other: "{count} светильника включено"
+		},
+		title_lights_on: {
+			one: "Свет включён",
+			few: "Свет включён",
+			many: "Свет включён",
+			other: "Свет включён"
+		},
+		count_open: {
+			one: "{count} открыто",
+			few: "{count} открыто",
+			many: "{count} открыто",
+			other: "{count} открыто"
+		},
+		title_open: "Открыто",
+		count_hints: {
+			one: "{count} уведомление",
+			few: "{count} уведомления",
+			many: "{count} уведомлений",
+			other: "{count} уведомления"
+		},
+		no_hints: "Сейчас уведомлений нет",
+		part_due: "{part}: пора обслужить",
+		show_less: "Показать меньше",
+		active_now: "Сейчас включено",
+		nothing_active: "Сейчас ничего не включено",
+		all_lights_off: "Выключить весь свет",
+		devices_on: {
+			one: "{count} устройство включено",
+			few: "{count} устройства включены",
+			many: "{count} устройств включено",
+			other: "{count} устройства включено"
+		},
+		all_off: "Всё выключено",
+		heating_on: "Отопление работает",
+		climate_on: "Климат включён",
+		media_on: "Медиа включено",
+		brightness: "Яркость",
+		color_temperature: "Цветовая температура",
+		color: "Цвет",
+		color_orange: "Оранжевый",
+		color_red: "Красный",
+		color_purple: "Фиолетовый",
+		color_blue: "Синий",
+		color_turquoise: "Бирюзовый",
+		color_green: "Зелёный",
+		history: "История",
+		controls: "Управление",
+		single_lights: "Отдельные светильники",
+		also_on_device: "Другое на этом устройстве",
+		close: "Закрыть",
+		back: "Назад",
+		more: "Подробнее в Home Assistant",
+		presence_on: "Есть люди",
+		presence_off: "Никого нет",
+		unavailable: "Недоступно",
+		increase: "Теплее",
+		decrease: "Прохладнее",
+		card_failed: "Не удалось показать эту карточку",
+		now: "Сейчас",
+		now_degrees: "Сейчас {value}",
+		target_temperature: "Целевая температура",
+		heat_to: "Нагревать до",
+		cool_to: "Охлаждать до",
+		fan_speed: "Скорость вентилятора",
+		preset: "Предустановка",
+		swing: "Направление воздуха",
+		position: "Положение",
+		tilt: "Наклон",
+		open: "Открыть",
+		close_cover: "Закрыть",
+		stop: "Остановить",
+		play: "Воспроизвести",
+		pause: "Пауза",
+		start: "Запустить",
+		previous: "Предыдущий трек",
+		next: "Следующий трек",
+		volume: "Громкость",
+		mute: "Выключить звук",
+		muted: "Звук выключен",
+		louder: "Громче",
+		quieter: "Тише",
+		source: "Источник",
+		return_home: "Вернуть к док-станции",
+		locate: "Найти",
+		rooms_to_clean: "Уборка отдельных комнат",
+		clean_rooms: "Убрать выбранные комнаты",
+		rooms_not_assigned: "Чтобы убирать отдельные комнаты, свяжите комнаты пылесоса со своими пространствами в его настройках в Home Assistant.",
+		empty_dustbin: "Очистить контейнер",
+		wash_mop: "Промыть швабру",
+		dry_mop: "Высушить швабру",
+		clean_station: "Очистить станцию",
+		upkeep: "Обслуживание",
+		part_replaced: "Сбросить",
+		part_replaced_confirm: "Нажмите ещё раз",
+		suction: "Мощность всасывания",
+		battery: "Батарея",
+		lock: "Заблокировать",
+		unlock: "Разблокировать",
+		unlock_confirm: "Нажмите ещё раз, чтобы разблокировать",
+		lock_needs_code: "Для этого замка нужен код. Чтобы управлять им, откройте «Подробнее в Home Assistant».",
+		turn_on: "Включить",
+		turn_off: "Выключить",
+		turn_off_confirm: "Нажмите ещё раз, чтобы выключить",
+		edit_popup: "Настроить всплывающее окно",
+		applies_to: "Действует на",
+		only_this_device: "Только это устройство",
+		all_of_kind: "Все устройства этого типа",
+		others_keep_own: "Устройства, которые сохранят своё содержимое",
+		add_text: "Текст",
+		add_entities: "Объекты",
+		add_cards: "Карточка",
+		add_another_card: "Ещё одна карточка",
+		text: "Текст",
+		entities: "Объекты",
+		cards: "Карточка",
+		entities_by_line: "Объекты, по одному в строке",
+		heading_optional: "Заголовок (необязательно)",
+		edit: "Изменить",
+		remove: "Удалить",
+		move: "Переместить",
+		show: "Показать",
+		hide: "Скрыть",
+		reset: "Сбросить до значений по умолчанию",
+		save: "Сохранить",
+		cancel: "Отмена",
+		discard: "Не сохранять",
+		keep_editing: "Продолжить редактирование",
+		discard_question: "Закрыть без сохранения изменений?",
+		loading: "Загрузка…",
+		toggle_code: "Переключить между формой и кодом",
+		no_card_editor: "Редактор карточек Home Assistant здесь недоступен.",
+		section_empty: "Этот раздел пока пуст. Заполните его или удалите.",
+		save_failed: "Не сохранено",
+		no_connection: "Нет связи с Home Assistant.",
+		no_answer: "Home Assistant не отвечает. Возможно, изменения всё же сохранены.",
+		not_our_dashboard: "Эта страница больше не является панелью Full House.",
+		code_invalid: "В коде этой карточки пока есть ошибка. Исправьте его или удалите карточку.",
+		yaml_dashboard: "Эта панель хранится в файле YAML, который Home Assistant не может изменить. Замените всплывающие окна в своём файле на это:",
+		yaml_settings: "Эта панель хранится в файле YAML, который Home Assistant не может изменить. Добавьте это на верхний уровень своего файла, заменив блок full_house:, если он там уже есть:",
+		dashboard_settings: "Настройки панели",
+		strategy_description: "Сама собирается из ваших комнат и устройств.",
+		card_room_name: "Full House: комната",
+		card_room_description: "Показывает комнату и её самые важные устройства.",
+		card_entity_name: "Full House: устройство",
+		card_entity_description: "Показывает одно устройство с привычным управлением.",
+		card_devices_name: "Full House: список устройств",
+		card_devices_description: "Показывает список устройств с переключателями и регуляторами.",
+		card_heading_name: "Full House: заголовок",
+		card_heading_description: "Показывает название группы карточек.",
+		card_header_name: "Full House: шапка",
+		card_header_description: "Показывает приветствие или комнату и то, что важно прямо сейчас.",
+		card_active_name: "Full House: сейчас включено",
+		card_active_description: "Показывает всё, что сейчас работает, кроме света.",
+		card_hints_name: "Full House: уведомления",
+		card_hints_description: "Показывает, что требует внимания: опасности, неисправности, обслуживание, растения и разряженные батареи.",
+		general: "Общие",
+		title: "Заголовок",
+		name: "Название",
+		icon: "Иконка",
+		path: "Адрес",
+		style: "Стиль",
+		style_lamplight: "Свет ламп — комнаты сияют светом своих ламп",
+		style_rooms: "Цвета комнат — у каждой комнаты свой",
+		style_sky: "Небо — на фоне неба в это время суток",
+		style_focus: "Однотонный — один цвет для всего включённого",
+		style_theme: "Тема — в цветах вашей темы Home Assistant",
+		accent_color: "Цвет всего включённого",
+		standard_color: "Стандартный цвет",
+		theme_color: "Использовать цвет темы вместо цветов ламп",
+		weather: "Погода",
+		rooms_note: "Новые комнаты появляются сами. После того как вы их упорядочите, первая станет самой большой.",
+		rooms_note_taken_over: "Комнаты на панели вы располагаете сами. Название, иконка и цвет действуют для всех карточек.",
+		no_rooms: "Комнат пока нет. Распределите свои устройства по пространствам в Home Assistant.",
+		room_color: "Цвет (виден в стилях «Свет ламп» и «Цвета комнат»)",
+		automatic_color: "Автоматический цвет",
+		sort_by_name: "Сортировать по названию",
+		hidden_devices: "Скрытые устройства",
+		hidden_note: "Эти объекты нигде не появляются на панели.",
+		hidden_note_taken_over: "Этих объектов нет в счётчиках, всплывающих окнах и автоматических кнопках. Из списков на своих страницах удалите их сами.",
+		left_out_hints: "Исключённые уведомления",
+		left_out_hints_note: "Уведомления об этих объектах не появляются, например о батарее, детали или растении. Об опасности сообщается всегда.",
+		pages_note: "Ваши собственные страницы. Полоса внизу тоже показывает их.",
+		add_page: "Добавить страницу",
+		new_page: "Новая страница",
+		sections_note: "Эта страница состоит из разделов. Её содержимое можно изменить в коде панели.",
+		popups: "Всплывающие окна",
+		popups_note: "Здесь можно изменить заголовок и иконку. Чтобы изменить содержимое, откройте окно на панели и выберите «Настроить всплывающее окно».",
+		add_popup_device: "Добавить для устройства",
+		add_popup_kind: "Добавить для всех устройств одного типа",
+		reset_content: "Вернуть содержимое по умолчанию",
+		no_form: "Форма здесь недоступна. Измените настройки в коде панели.",
+		not_applied: "Последнее изменение пока не действует: {details}",
+		pages: "Страницы",
+		bar: "Полоса",
+		bar_home: "Главная",
+		bar_note: "Полоса внизу переключает между этими страницами. «Главная» всегда первая. Скрытой страницы нет только на полосе.",
+		bar_empty: "Полоса появится, как только кроме страницы «Главная» будет ещё одна.",
+		default_order: "Порядок по умолчанию",
+		program: "Программа",
+		phase: "Этап",
+		resume: "Продолжить",
+		unloaded: "Разгружено",
+		program_running: "Работает",
+		program_paused: "На паузе",
+		program_waiting: "Отложено",
+		program_finished: "Готово",
+		program_stopped: "Остановлено",
+		program_off: "Выключено",
+		done_at: "готово в {time}",
+		title_done_at: "Готово в",
+		minutes_left: "{value} мин",
+		hours_left: "{value} ч",
+		count_not_reachable: {
+			one: "{count} не на связи",
+			few: "{count} не на связи",
+			many: "{count} не на связи",
+			other: "{count} не на связи"
+		},
+		title_not_reachable: "Нет связи",
+		device_not_reachable: "Нет связи",
+		count_need_you: {
+			one: "{count} требует внимания",
+			few: "{count} требуют внимания",
+			many: "{count} требуют внимания",
+			other: "{count} требуют внимания"
+		},
+		need_you_names: {
+			one: "нужно внимание: {names}",
+			few: "нужно внимание: {names}",
+			many: "нужно внимание: {names}",
+			other: "нужно внимание: {names}"
+		},
+		title_needs_you: "Нужно ваше внимание",
+		all_done: "Всё сделано",
+		maintenance_due: "Пора провести обслуживание",
+		part_left: "осталось {amount}",
+		part_used: "отработано {amount}",
+		needs_care: "Нужен уход",
+		plant_moisture_low: "Почва слишком сухая",
+		plant_moisture_high: "Почва слишком влажная",
+		plant_conductivity_low: "Слишком мало питательных веществ",
+		plant_conductivity_high: "Слишком много питательных веществ",
+		plant_temperature_low: "Слишком низкая температура",
+		plant_temperature_high: "Слишком высокая температура",
+		plant_humidity_low: "Слишком сухой воздух",
+		plant_humidity_high: "Слишком влажный воздух",
+		plant_brightness_low: "Слишком мало света",
+		plant_brightness_high: "Слишком много света",
+		device_battery_low: "Низкий заряд батареи",
+		all_closed: "Всё закрыто",
+		count_watched: {
+			one: "{count} под наблюдением",
+			few: "{count} под наблюдением",
+			many: "{count} под наблюдением",
+			other: "{count} под наблюдением"
+		},
+		door_open: "Дверь открыта",
+		window_open: "Окно открыто",
+		door_lock_silent: "Нет связи с замком",
+		door_opener_silent: "Нет связи с приводом",
+		door_contact_silent: "Нет связи с датчиком открытия",
+		without_area: "Другое",
+		no_danger: "Опасности нет",
+		danger_smoke: "Дым",
+		danger_carbon_monoxide: "Угарный газ",
+		danger_gas: "Газ",
+		danger_moisture: "Вода",
+		danger_alarm: "Тревога",
+		topic_household: "Хозяйство",
+		topic_security: "Безопасность",
+		topic_home: "Дома",
+		topics: "Категории",
+		people: "Люди",
+		at_home: "дома",
+		away: "не дома",
+		name_at_home: "{name} дома",
+		name_away: "{name} не дома",
+		count_at_home: {
+			one: "{count} дома",
+			few: "{count} дома",
+			many: "{count} дома",
+			other: "{count} дома"
+		},
+		nobody_home: "Никого нет дома",
+		count_unsure: {
+			one: "{count} под вопросом",
+			few: "{count} под вопросом",
+			many: "{count} под вопросом",
+			other: "{count} под вопросом"
+		},
+		not_sure: "Нет уверенности",
+		not_assigned: "Не распределено",
+		assign_devices: "Распределите свои устройства по пространствам в Home Assistant, и эти пространства станут комнатами.",
+		devices_without_room: {
+			one: "{count} устройство без комнаты",
+			few: "{count} устройства без комнаты",
+			many: "{count} устройств без комнаты",
+			other: "{count} устройства без комнаты"
+		},
+		done: "Сделано",
+		reachable_again: "Снова на связи",
+		detectors: "Датчики опасности",
+		all_day: "Весь день",
+		tomorrow: "Завтра",
+		in_minutes: "через {value} мин",
+		in_hours: "через {value} ч",
+		today: "Сегодня",
+		open_tasks: {
+			one: "{count} невыполненная задача",
+			few: "{count} невыполненные задачи",
+			many: "{count} невыполненных задач",
+			other: "{count} невыполненной задачи"
+		},
+		overdue: "Просрочено",
+		no_date: "Без даты",
+		nothing_planned: "Ничего не запланировано",
+		no_open_tasks: "Невыполненных задач нет",
+		calendar_unreadable: "Не удаётся прочитать один из календарей",
+		tasks_unreadable: "Не удаётся прочитать задачи",
+		list_unreadable: "Не удаётся прочитать этот список",
+		next_days: "Ближайшие семь дней",
+		more_events: {
+			one: "и ещё {count}",
+			few: "и ещё {count}",
+			many: "и ещё {count}",
+			other: "и ещё {count}"
+		},
+		more_tasks: {
+			one: "и ещё {count}",
+			few: "и ещё {count}",
+			many: "и ещё {count}",
+			other: "и ещё {count}"
+		},
+		more_hints: {
+			one: "и ещё {count}",
+			few: "и ещё {count}",
+			many: "и ещё {count}",
+			other: "и ещё {count}"
+		},
+		parts_and_more: {
+			one: "{first} и ещё {count}",
+			few: "{first} и ещё {count}",
+			many: "{first} и ещё {count}",
+			other: "{first} и ещё {count}"
+		},
+		leave_out: "Исключить",
+		level_left: "Это остаток",
+		level_used: "Это износ",
+		add_switch: "Добавить переключатель",
+		remove_switch: "Убрать переключатель",
+		found: "Что найдено",
+		found_note: "Панель выбрала это сама. Здесь видно почему, и выбор можно исправить. Ваши изменения сохраняются сразу. То, что вы здесь исключите, останется в своей комнате.",
+		found_note_read: "Панель выбрала это сама. Здесь видно почему. Изменить выбор могут только администраторы.",
+		found_note_read_by_hand: "Это находит автоматический выбор. Изменить его могут только администраторы. Новые плитки, карточки и страницы больше не появляются сами, потому что эту панель редактируют вручную.",
+		found_note_editing: "Это находит автоматический выбор. Чтобы исправить его здесь, завершите редактирование панели.",
+		found_note_fixed: "У этой панели нет собственных настроек, поэтому здесь ничего нельзя выбрать. Страница показывает, что находит автоматический выбор.",
+		found_note_by_hand: "Это находит автоматический выбор. Его можно исправить, и ваше решение сразу подействует на карточки, которые есть на панели. Новые плитки, карточки и страницы больше не появляются сами, потому что теперь вы редактируете панель вручную.",
+		found_no_tile: "На вашей панели нет ни плитки для этих устройств, ни списка «Безопасность» или «Хозяйство», который всегда показывал бы их. Всё, у чего есть комната, остаётся в ней.",
+		found_no_tile_but_header: "На вашей панели нет ни плитки для этих устройств, ни списка «Безопасность» или «Хозяйство», который всегда показывал бы их. Всё, у чего есть комната, остаётся в ней. Когда этим устройствам понадобится ваше внимание, об этом сообщит шапка.",
+		found_no_tile_but_header_and_hints: "На вашей панели нет ни плитки для этих устройств, ни списка «Безопасность» или «Хозяйство», который всегда показывал бы их. Всё, у чего есть комната, остаётся в ней. Когда этим устройствам понадобится ваше внимание, об этом сообщат шапка и карточка уведомлений.",
+		found_alone: "Одно устройство не получает отдельной категории. Оно остаётся в своей комнате, а когда ему понадобится ваше внимание, об этом будет сказано на главной странице.",
+		found_nothing: "Для категорий пока ничего не найдено. Стиральные машины, окна, растения, календари и тому подобное появятся здесь сами.",
+		found_shown: "Показано",
+		found_none: "Пока ничего",
+		found_unsure: "Под вопросом",
+		found_unsure_note: "Эти устройства панель распознала лишь частично, поэтому не использует их в категориях. Нажмите на название, чтобы посмотреть устройство.",
+		found_sockets: "Розетки бытовой техники",
+		found_sockets_note: "Эти розетки и выключатели измеряют мощность или управляют другими, которые её измеряют. Они сами включают и выключают технику или, возможно, питают её: они находятся в одной комнате с ней, либо у розетки или техники комната не указана. Пока вы не решите иначе, на их карточках нет переключателя, потому что одно нажатие может прервать программу. Если добавить переключатель на карточку, он срабатывает от одного нажатия, без подтверждения.",
+		found_left_out: "Исключено",
+		found_program: "Работает по программе",
+		found_cleans: "Убирает автоматически",
+		found_mows: "Косит газон автоматически",
+		found_wears: "Есть сменные детали",
+		found_part: "Сменная деталь",
+		found_opens: "Может остаться открытым",
+		found_guards: "Охраняет дом",
+		found_danger: "Предупреждает об опасности",
+		found_care: "Растение, которому нужен уход",
+		found_events: "Календарь",
+		found_tasks: "Список дел",
+		found_person: "Человек",
+		found_chosen: "Выбрано вами",
+		found_read_left: "Считается остатком",
+		found_read_used: "Считается износом",
+		found_no_switch: "На карточке нет переключателя",
+		found_has_switch: "На карточке есть переключатель",
+		found_ask_level: "Это остаток ресурса детали или её износ? Остаток со временем уменьшается, износ растёт.",
+		found_ask_building: "Это окно или дверь вашего дома? Возможно, это часть устройства, например холодильника или автомобиля.",
+		found_ask_program: "Это бытовая техника, например стиральная машина? Возможно, это принтер или компьютер.",
+		found_by_user: "Исключено вами",
+		found_default_list: "Home Assistant создаёт этот список сам. Он появится на странице «Сегодня», как только будет календарь или другой список.",
+		found_today_gone: "На вашей панели больше нет карточки на сегодня",
+		found_too_many: "В этой службе их больше {count}, показаны только первые {count}",
+		found_counting: "Номера недель и тому подобное исключены",
+		found_only_counts: "Только считает дни, например рабочие, и не содержит ваших событий",
+		found_schedule: "Расписание устройства, а не ваш календарь",
+		found_mirror: "Здесь недоступно добавление или удаление задач, поэтому список, вероятно, лишь повторяет задачи другой службы",
+		found_service: "Относится к службе, а не к устройству в вашем доме",
+		found_topic_hidden: "Вы скрыли эту категорию в коде панели, в параметре topics: hide",
+		found_no_topic: "Вы хотите это видеть, но подходящей категории пока нет",
+		found_presence_automatic: "Автоматически",
+		found_presence_asked: "Этот вспомогательный объект сообщает, есть ли кто-то дома. О ком речь? Исключите его, если он не относится ни к кому конкретно.",
+		found_presence_for: "Теперь сообщает, дома ли {name}",
+		found_helpers: {
+			one: "{count} вспомогательный объект присутствия",
+			few: "{count} вспомогательных объекта присутствия",
+			many: "{count} вспомогательных объектов присутствия",
+			other: "{count} вспомогательного объекта присутствия"
+		},
+		found_checking: "Источники проверяются",
+		found_source: "Источник: {name}",
+		found_combines: "Объединяет несколько источников",
+		found_helper: "Вспомогательный объект присутствия",
+		found_agreed: "Надёжные источники совпадают",
+		found_steady: "Стабильно, изменений за 7 дней: {count}",
+		found_used: "Используется автоматизацией или вспомогательным объектом",
+		found_disputed: "Нет уверенности, источники противоречат друг другу",
+		found_person_itself: "Человек в Home Assistant",
+		found_source_unknown: "сейчас ничего не сообщает",
+		found_source_stale: "больше суток нет нового местоположения",
+		found_source_jumpy: {
+			one: "меняется слишком часто, {count} раз за 7 дней",
+			few: "меняется слишком часто, {count} раза за 7 дней",
+			many: "меняется слишком часто, {count} раз за 7 дней",
+			other: "меняется слишком часто, {count} раза за 7 дней"
+		},
+		found_source_no_history: "история короче двух дней",
+		found_now_in: "Теперь показано здесь",
+		found_now_without_tile: "Теперь учитывается, но без своей плитки",
+		found_now_left_out: "Теперь исключено",
+		found_with_device: "Исключено вместе с устройством",
+		found_settled: "Решено другим вашим выбором",
+		found_not_saved: "Не сохранено, см. ниже",
+		found_yaml: "Эта панель хранится в файле YAML, который Home Assistant не может изменить. Добавьте это в свой файл в блок strategy:, заменив topics, если он там уже есть.",
+		found_same_kind: "{things} одного типа",
+		found_programs: {
+			one: "{count} бытовой прибор",
+			few: "{count} бытовых прибора",
+			many: "{count} бытовых приборов",
+			other: "{count} бытового прибора"
+		},
+		found_cleaners: {
+			one: "{count} робот",
+			few: "{count} робота",
+			many: "{count} роботов",
+			other: "{count} робота"
+		},
+		found_worn: {
+			one: "{count} устройство со сменными деталями",
+			few: "{count} устройства со сменными деталями",
+			many: "{count} устройств со сменными деталями",
+			other: "{count} устройства со сменными деталями"
+		},
+		found_parts: {
+			one: "{count} сменная деталь",
+			few: "{count} сменные детали",
+			many: "{count} сменных деталей",
+			other: "{count} сменной детали"
+		},
+		found_openings: {
+			one: "{count} окно, дверь или замок",
+			few: "{count} окна, двери или замка",
+			many: "{count} окон, дверей или замков",
+			other: "{count} окна, двери или замка"
+		},
+		found_alarms: {
+			one: "{count} сигнализация",
+			few: "{count} сигнализации",
+			many: "{count} сигнализаций",
+			other: "{count} сигнализации"
+		},
+		found_detectors: {
+			one: "{count} датчик опасности",
+			few: "{count} датчика опасности",
+			many: "{count} датчиков опасности",
+			other: "{count} датчика опасности"
+		},
+		found_plants: {
+			one: "{count} растение",
+			few: "{count} растения",
+			many: "{count} растений",
+			other: "{count} растения"
+		},
+		found_calendars: {
+			one: "{count} календарь",
+			few: "{count} календаря",
+			many: "{count} календарей",
+			other: "{count} календаря"
+		},
+		found_lists: {
+			one: "{count} список дел",
+			few: "{count} списка дел",
+			many: "{count} списков дел",
+			other: "{count} списка дел"
+		},
+		found_contacts: {
+			one: "{count} датчик открытия",
+			few: "{count} датчика открытия",
+			many: "{count} датчиков открытия",
+			other: "{count} датчика открытия"
+		},
+		found_socket_list: {
+			one: "{count} розетка",
+			few: "{count} розетки",
+			many: "{count} розеток",
+			other: "{count} розетки"
+		},
+		found_people: {
+			one: "{count} человек",
+			few: "{count} человека",
+			many: "{count} человек",
+			other: "{count} человека"
+		},
+		found_devices: {
+			one: "{count} устройство",
+			few: "{count} устройства",
+			many: "{count} устройств",
+			other: "{count} устройства"
+		},
+		found_entities: {
+			one: "{count} объект",
+			few: "{count} объекта",
+			many: "{count} объектов",
+			other: "{count} объекта"
+		},
+		further_values: {
+			one: "Ещё {count} значение",
+			few: "Ещё {count} значения",
+			many: "Ещё {count} значений",
+			other: "Ещё {count} значения"
+		},
+		of_integrations: {
+			one: "{values} из {count} интеграции",
+			few: "{values} из {count} интеграций",
+			many: "{values} из {count} интеграций",
+			other: "{values} из {count} интеграции"
+		},
+		and_without_integration: {
+			one: "{values} и {count} без интеграции",
+			few: "{values} и {count} без интеграции",
+			many: "{values} и {count} без интеграции",
+			other: "{values} и {count} без интеграции"
+		},
+		without_integration: "Без интеграции",
+		found_rest_note: "Для категорий это не нужно. Сюда входят свет, отопление и другие устройства ваших комнат, и они остаются на своих местах. Остальное, например данные телефона, планшета или автомобиля, мало говорит о вашем доме и здесь только подсчитано. Это не ошибка.",
+		found_link_note: "Посмотрите, почему что-то показано или исключено, и исправьте это.",
+		found_unsaved: "Сначала сохраните изменения. Если открыть эту страницу, они пропадут.",
+		room: "Комната",
+		entity: "Объект",
+		attribute: "Атрибут",
+		attribute_note: "Если пусто — состояние",
+		room_note: "Комнаты — это пространства с устройствами в Home Assistant",
+		as_room: "Если пусто — как у комнаты",
+		as_device: "Если пусто — как у устройства",
+		room_color_note: "Если не выбрано — как у комнаты. В стилях «Небо», «Однотонный» и «Тема» цвета комнат не видны.",
+		wide: "Вдвое шире",
+		subtitle: "Вторая строка",
+		subtitle_note: "Если пусто — что происходит в комнате, например «2 светильника включены»",
+		subtitle_entity: "Вторая строка из объекта",
+		subtitle_entity_note: "Показывается, пока текст выше пуст",
+		hide_subtitle: "Скрыть вторую строку",
+		value_entity: "Значение вверху справа",
+		value_note: "Если пусто — температура в комнате",
+		hide_value: "Скрыть значение",
+		buttons: "Кнопки (если их нет — автоматический выбор)",
+		hide_buttons: "Скрыть кнопки",
+		buttons_take_over: "Взять автоматический выбор за основу",
+		buttons_automatic: "Вернуть автоматический выбор",
+		tap: "Нажатие",
+		tap_room_note: "По умолчанию: открывает страницу комнаты, а если её нет — всплывающее окно с устройствами",
+		tap_button_note: "По умолчанию: переключает свет, запускает сцену, скрипт или кнопку, а для всего остального открывает всплывающее окно. Долгое нажатие открывает окно в браузерах, которые его распознают.",
+		tap_device_note: "По умолчанию: открывает всплывающее окно",
+		device_name_note: "Если пусто — название устройства без названия комнаты",
+		robots: "Все роботы",
+		robots_note: "Роботы, которые пылесосят, моют пол или косят газон, согласно выбору на странице «Что найдено». Если выбрать устройства выше, этот параметр отключится.",
+		full_name: "Показывать полное название",
+		full_name_note: "Вместе с названием комнаты",
+		device_color_note: "Если не выбрано — цвет устройства. В стилях «Однотонный» и «Тема» остаётся их собственный цвет.",
+		hide_control: "Скрыть ползунок и кнопки",
+		hide_control_note: "Переключатель останется",
+		areas_note: "Если пусто — все комнаты",
+		exclude: "Никогда не показывать",
+		header_room_note: "Если пусто — приветствие и состояние всего дома",
+		greeting_note: "Если пусто — приветствие",
+		hide_date: "Скрыть дату",
+		hide_chips: "Скрыть под заголовком",
+		hide_chips_note: "Остальное появляется, когда есть что сообщить",
+		chip_people: "Кто дома",
+		chip_dark_mode: "Переключатель светлого и тёмного режима",
+		chip_hints: "Уведомления (если их карточка ниже)",
+		chip_problems: "Проблемы (без карточки уведомлений)",
+		chip_openings: "Открытые окна и двери",
+		chip_device: "Устройства, которые требуют внимания или не на связи",
+		chip_batteries: "Разряженные батареи (без карточки уведомлений)",
+		chip_temperature: "Температура",
+		chip_humidity: "Влажность",
+		chip_presence: "Присутствие",
+		hints_card_note: "У этой карточки нет собственных настроек. Того, что вы исключите в настройках панели, не будет и здесь.",
+		heading: "Заголовок",
+		config_required: "нужно указать",
+		config_view: "требует заголовка (title)",
+		config_view_content: "требует либо карточек (cards), либо разделов (sections) и подходящего типа; тип panel и стратегии не поддерживаются",
+		config_view_segment: "допускает только текст из латинских букв, цифр, \"-\" и \"_\", например energy; числа не подходят",
+		config_view_reserved: "не может начинаться с \"room-\" или совпадать с путём категории, например topic-today; эти пути заняты комнатами и категориями",
+		config_view_path: "встречается дважды; каждой странице нужен свой путь",
+		config_style: "допускает только lamplight, rooms, sky, focus или theme",
+		config_list: "допускает только список",
+		config_color: "нужно указать в виде \"90, 160, 110\"",
+		config_section: "допускает только имя или раздел с типом",
+		config_section_name: "допускает только controls, members, upkeep, history, device или раздел с типом",
+		config_section_type: "имеет неизвестный тип; используйте cards, entities или text",
+		config_cards: "требует списка карточек",
+		config_entities: "требует списка объектов, например light.kitchen",
+		config_topics: "требует записей, например show, leave_out или hide",
+		config_presence: "требует записей, например person.ada: binary_sensor.ada_home",
+		config_hints: "требует записи leave_out",
+		config_topic: "может содержать только today, household и security",
+		config_bar: "требует записей, например hide или order",
+		config_paths: "должно быть списком путей, например topic-today",
+		config_text: "требует текста",
+		config_flag: "допускает только true или false",
+		config_entity: "требует объекта, например light.kitchen",
+		config_areas: "требует списка идентификаторов пространств",
+		config_action: "требует действия, например action: toggle",
+		config_buttons: "требует списка записей с объектом",
+		config_list_of: "допускает только список из:"
+	};
+})), 
+// src/core/locales/sv.ts
+mr, hr = e((() => {
+	mr = {
+		home: "Hem",
+		rooms: "Rum",
+		good_morning: "God morgon",
+		good_afternoon: "Hej",
+		good_evening: "God kväll",
+		good_night: "God natt",
+		lights: "Belysning",
+		climate: "Klimat",
+		covers: "Gardiner och persienner",
+		media: "Media",
+		devices: "Enheter",
+		sensors: "Sensorer",
+		no_robots: "Inga robotar just nu",
+		no_devices_left: "Här finns ingen maskin eller robot kvar",
+		devices_missing: "Välj enheter",
+		room_missing: "Välj ett rum",
+		room_unknown: "Det här rummet finns inte längre",
+		room_empty: "Det här rummet är dolt eller har inga enheter att visa",
+		all_good: "Allt är bra",
+		switch_to_dark: "Byt till mörkt läge",
+		switch_to_light: "Byt till ljust läge",
+		count_batteries_low: {
+			one: "{count} svagt batteri",
+			other: "{count} svaga batterier"
+		},
+		title_batteries_low: {
+			one: "Svagt batteri",
+			other: "Svaga batterier"
+		},
+		count_problems: {
+			one: "{count} problem",
+			other: "{count} problem"
+		},
+		title_problems: {
+			one: "Problem",
+			other: "Problem"
+		},
+		lights_on: {
+			one: "{count} lampa tänd",
+			other: "{count} lampor tända"
+		},
+		title_lights_on: {
+			one: "Tänd lampa",
+			other: "Tända lampor"
+		},
+		count_open: {
+			one: "{count} öppen",
+			other: "{count} öppna"
+		},
+		title_open: "Öppet",
+		count_hints: {
+			one: "{count} meddelande",
+			other: "{count} meddelanden"
+		},
+		no_hints: "Inga meddelanden just nu",
+		part_due: "{part}: dags för underhåll",
+		show_less: "Visa färre",
+		active_now: "Aktivt just nu",
+		nothing_active: "Inget är aktivt just nu",
+		all_lights_off: "Släck alla lampor",
+		devices_on: {
+			one: "{count} enhet på",
+			other: "{count} enheter på"
+		},
+		all_off: "Allt är av",
+		heating_on: "Värmen är på",
+		climate_on: "Klimat på",
+		media_on: "Media på",
+		brightness: "Ljusstyrka",
+		color_temperature: "Färgtemperatur",
+		color: "Färg",
+		color_orange: "Orange",
+		color_red: "Röd",
+		color_purple: "Lila",
+		color_blue: "Blå",
+		color_turquoise: "Turkos",
+		color_green: "Grön",
+		history: "Historik",
+		controls: "Kontroller",
+		single_lights: "Enskilda lampor",
+		also_on_device: "Mer från den här enheten",
+		close: "Stäng",
+		back: "Tillbaka",
+		more: "Detaljer i Home Assistant",
+		presence_on: "Någon är här",
+		presence_off: "Tomt",
+		unavailable: "Otillgänglig",
+		increase: "Varmare",
+		decrease: "Svalare",
+		card_failed: "Det här kortet kunde inte visas",
+		now: "Nu",
+		now_degrees: "Nu {value}",
+		target_temperature: "Måltemperatur",
+		heat_to: "Värm till",
+		cool_to: "Kyl till",
+		fan_speed: "Fläkthastighet",
+		preset: "Förinställning",
+		swing: "Luftriktning",
+		position: "Position",
+		tilt: "Lutning",
+		open: "Öppna",
+		close_cover: "Stäng",
+		stop: "Stoppa",
+		play: "Spela",
+		pause: "Pausa",
+		start: "Starta",
+		previous: "Föregående",
+		next: "Nästa",
+		volume: "Volym",
+		mute: "Stäng av ljudet",
+		muted: "Ljudet av",
+		louder: "Höj",
+		quieter: "Sänk",
+		source: "Källa",
+		return_home: "Till laddstationen",
+		locate: "Lokalisera",
+		rooms_to_clean: "Städa enskilda rum",
+		clean_rooms: "Städa valda rum",
+		rooms_not_assigned: "Om du vill städa enskilda rum kopplar du dammsugarens rum till dina områden i dess inställningar i Home Assistant.",
+		empty_dustbin: "Töm behållaren",
+		wash_mop: "Tvätta moppen",
+		dry_mop: "Torka moppen",
+		clean_station: "Rengör stationen",
+		upkeep: "Underhåll",
+		part_replaced: "Nollställ",
+		part_replaced_confirm: "Tryck igen",
+		suction: "Sugkraft",
+		battery: "Batteri",
+		lock: "Lås",
+		unlock: "Lås upp",
+		unlock_confirm: "Tryck igen för att låsa upp",
+		lock_needs_code: "Det här låset kräver en kod. Öppna detaljerna i Home Assistant för att styra det.",
+		turn_on: "Slå på",
+		turn_off: "Stäng av",
+		turn_off_confirm: "Tryck igen för att stänga av",
+		edit_popup: "Anpassa popupfönstret",
+		applies_to: "Gäller för",
+		only_this_device: "Bara den här enheten",
+		all_of_kind: "Alla enheter av det här slaget",
+		others_keep_own: "Enheter som behåller sitt eget innehåll",
+		add_text: "Text",
+		add_entities: "Entiteter",
+		add_cards: "Kort",
+		add_another_card: "Ett kort till",
+		text: "Text",
+		entities: "Entiteter",
+		cards: "Kort",
+		entities_by_line: "Entiteter, en per rad",
+		heading_optional: "Rubrik (valfritt)",
+		edit: "Redigera",
+		remove: "Ta bort",
+		move: "Flytta",
+		show: "Visa",
+		hide: "Dölj",
+		reset: "Återställ till standard",
+		save: "Spara",
+		cancel: "Avbryt",
+		discard: "Spara inte",
+		keep_editing: "Fortsätt redigera",
+		discard_question: "Vill du stänga utan att spara?",
+		loading: "Läser in …",
+		toggle_code: "Växla mellan formulär och kod",
+		no_card_editor: "Kortredigeraren i Home Assistant är inte tillgänglig här.",
+		section_empty: "Den här sektionen är fortfarande tom. Fyll den eller ta bort den.",
+		save_failed: "Inte sparat",
+		no_connection: "Det går inte att nå Home Assistant.",
+		no_answer: "Home Assistant svarar inte. Ändringarna kan ha sparats ändå.",
+		not_our_dashboard: "Den här sidan är inte längre en Full House-kontrollpanel.",
+		code_invalid: "Koden för det här kortet är inte giltig än. Rätta den eller ta bort kortet.",
+		yaml_dashboard: "Den här kontrollpanelen finns i en YAML-fil, som Home Assistant inte kan ändra. Ersätt popupfönstren i din fil med detta:",
+		yaml_settings: "Den här kontrollpanelen finns i en YAML-fil, som Home Assistant inte kan ändra. Lägg detta på den översta nivån i din fil, i stället för ett befintligt block full_house:",
+		dashboard_settings: "Inställningar för kontrollpanelen",
+		strategy_description: "Bygger upp sig själv utifrån dina rum och enheter.",
+		card_room_name: "Full House Rum",
+		card_room_description: "Visar ett rum i en överblick med dess viktigaste enheter.",
+		card_entity_name: "Full House Enhet",
+		card_entity_description: "Visar en enhet med dess vanliga kontroll.",
+		card_devices_name: "Full House Enhetslista",
+		card_devices_description: "Visar en lista över enheter med deras brytare och reglage.",
+		card_heading_name: "Full House Rubrik",
+		card_heading_description: "Visar rubriken för en grupp kort.",
+		card_header_name: "Full House Sidhuvud",
+		card_header_description: "Visar en hälsning eller ett rum med det som är viktigt just nu.",
+		card_active_name: "Full House Aktivt just nu",
+		card_active_description: "Visar allt utom belysning som är i gång just nu.",
+		card_hints_name: "Full House Meddelanden",
+		card_hints_description: "Visar det som behöver dig: faror, fel, underhåll, växter och svaga batterier.",
+		general: "Allmänt",
+		title: "Rubrik",
+		name: "Namn",
+		icon: "Ikon",
+		path: "Adress",
+		style: "Stil",
+		style_lamplight: "Lampsken – rummen lyser i skenet från sina lampor",
+		style_rooms: "Rumsfärger – varje rum har sin egen",
+		style_sky: "Himmel – mot himlen som den ser ut just då",
+		style_focus: "Enkel – en färg för det som är på",
+		style_theme: "Tema – i färgerna från ditt Home Assistant-tema",
+		accent_color: "Färg på det som är på",
+		standard_color: "Standardfärg",
+		theme_color: "Använd temats färg i stället för lampornas",
+		weather: "Väder",
+		rooms_note: "Nya rum dyker upp av sig själva. När du har sorterat dem är det första störst.",
+		rooms_note_taken_over: "Du ordnar själv rummen på kontrollpanelen. Namn, ikon och färg gäller för alla kort.",
+		no_rooms: "Inga rum än. Koppla dina enheter till områden i Home Assistant.",
+		room_color: "Färg (syns i Lampsken och Rumsfärger)",
+		automatic_color: "Automatisk färg",
+		sort_by_name: "Sortera efter namn",
+		hidden_devices: "Dolda enheter",
+		hidden_note: "De här entiteterna visas inte någonstans på kontrollpanelen.",
+		hidden_note_taken_over: "De här entiteterna räknas inte och saknas i popupfönster och bland automatiska knappar. Från listor på dina sidor tar du bort dem själv.",
+		left_out_hints: "Utelämnade meddelanden",
+		left_out_hints_note: "Meddelanden om de här entiteterna visas inte, till exempel om ett batteri, en del eller en växt. Faror visas alltid.",
+		pages_note: "Dina egna sidor. Menyraden längst ner visar dem också.",
+		add_page: "Lägg till sida",
+		new_page: "Ny sida",
+		sections_note: "Den här sidan består av sektioner. Ändra innehållet i koden för kontrollpanelen.",
+		popups: "Popupfönster",
+		popups_note: "Här ändrar du rubrik och ikon. För att ändra innehållet öppnar du popupfönstret på kontrollpanelen och väljer ”Anpassa popupfönstret”.",
+		add_popup_device: "Lägg till för en enhet",
+		add_popup_kind: "Lägg till för alla enheter av ett slag",
+		reset_content: "Återställ innehållet till standard",
+		no_form: "Formuläret är inte tillgängligt här. Ändra inställningarna i koden för kontrollpanelen.",
+		not_applied: "Den senaste ändringen gäller inte än: {details}",
+		pages: "Sidor",
+		bar: "Menyrad",
+		bar_home: "Start",
+		bar_note: "Menyraden längst ner växlar mellan de här sidorna. ”Start” är alltid först. En dold sida saknas bara i menyraden.",
+		bar_empty: "Menyraden visas så snart det finns en sida utöver ”Start”.",
+		default_order: "Standardordning",
+		program: "Program",
+		phase: "Fas",
+		resume: "Återuppta",
+		unloaded: "Tömd",
+		program_running: "I gång",
+		program_paused: "Pausad",
+		program_waiting: "Startar senare",
+		program_finished: "Klar",
+		program_stopped: "Stoppad",
+		program_off: "Av",
+		done_at: "klar kl. {time}",
+		title_done_at: "Klar kl.",
+		minutes_left: "{value} min",
+		hours_left: "{value} tim",
+		count_not_reachable: {
+			one: "{count} kan inte nås",
+			other: "{count} kan inte nås"
+		},
+		title_not_reachable: "Kan inte nås",
+		device_not_reachable: "Kan inte nås",
+		count_need_you: {
+			one: "{count} behöver dig",
+			other: "{count} behöver dig"
+		},
+		need_you_names: {
+			one: "behöver dig: {names}",
+			other: "behöver dig: {names}"
+		},
+		title_needs_you: "Behöver dig",
+		all_done: "Allt klart",
+		maintenance_due: "Dags för underhåll",
+		part_left: "{amount} kvar",
+		part_used: "{amount} förbrukat",
+		needs_care: "Behöver skötsel",
+		plant_moisture_low: "För torr jord",
+		plant_moisture_high: "För blöt jord",
+		plant_conductivity_low: "För lite näring",
+		plant_conductivity_high: "För mycket näring",
+		plant_temperature_low: "För låg temperatur",
+		plant_temperature_high: "För hög temperatur",
+		plant_humidity_low: "För låg luftfuktighet",
+		plant_humidity_high: "För hög luftfuktighet",
+		plant_brightness_low: "För lite ljus",
+		plant_brightness_high: "För mycket ljus",
+		device_battery_low: "Svagt batteri",
+		all_closed: "Allt är stängt",
+		count_watched: {
+			one: "{count} övervakas",
+			other: "{count} övervakas"
+		},
+		door_open: "Dörren är öppen",
+		window_open: "Fönstret är öppet",
+		door_lock_silent: "Låset kan inte nås",
+		door_opener_silent: "Portöppnaren kan inte nås",
+		door_contact_silent: "Magnetkontakten kan inte nås",
+		without_area: "Övrigt",
+		no_danger: "Ingen fara",
+		danger_smoke: "Rök",
+		danger_carbon_monoxide: "Kolmonoxid",
+		danger_gas: "Gas",
+		danger_moisture: "Vatten",
+		danger_alarm: "Larm",
+		topic_household: "Hushåll",
+		topic_security: "Säkerhet",
+		topic_home: "Hemma",
+		topics: "Ämnen",
+		people: "Personer",
+		at_home: "hemma",
+		away: "borta",
+		name_at_home: "{name} är hemma",
+		name_away: "{name} är borta",
+		count_at_home: {
+			one: "{count} hemma",
+			other: "{count} hemma"
+		},
+		nobody_home: "Ingen hemma",
+		count_unsure: {
+			one: "{count} osäker",
+			other: "{count} osäkra"
+		},
+		not_sure: "Inte säkert",
+		not_assigned: "Utan område",
+		assign_devices: "Koppla dina enheter till områden i Home Assistant, så blir de till rum.",
+		devices_without_room: {
+			one: "{count} enhet utan rum",
+			other: "{count} enheter utan rum"
+		},
+		done: "Klar",
+		reachable_again: "Kan nås igen",
+		detectors: "Detektorer",
+		all_day: "Heldag",
+		tomorrow: "I morgon",
+		in_minutes: "om {value} min",
+		in_hours: "om {value} tim",
+		today: "I dag",
+		open_tasks: {
+			one: "{count} uppgift kvar",
+			other: "{count} uppgifter kvar"
+		},
+		overdue: "Försenat",
+		no_date: "Inget datum",
+		nothing_planned: "Inget planerat",
+		no_open_tasks: "Inga uppgifter kvar",
+		calendar_unreadable: "En kalender kan inte läsas",
+		tasks_unreadable: "Uppgifterna kan inte läsas",
+		list_unreadable: "Den här listan kan inte läsas",
+		next_days: "Kommande sju dagar",
+		more_events: {
+			one: "och {count} till",
+			other: "och {count} till"
+		},
+		more_tasks: {
+			one: "och {count} till",
+			other: "och {count} till"
+		},
+		more_hints: {
+			one: "och {count} till",
+			other: "och {count} till"
+		},
+		parts_and_more: {
+			one: "{first} och {count} till",
+			other: "{first} och {count} till"
+		},
+		leave_out: "Utelämna",
+		level_left: "Det som är kvar",
+		level_used: "Det som är förbrukat",
+		add_switch: "Lägg till en brytare",
+		remove_switch: "Ta bort brytaren",
+		found: "Vad som hittades",
+		found_note: "Kontrollpanelen har valt detta själv. Här ser du varför, och du kan rätta det. Ditt val sparas direkt. Det du utelämnar här finns kvar i sitt rum.",
+		found_note_read: "Kontrollpanelen har valt detta själv. Här ser du varför. Bara administratörer kan ändra det.",
+		found_note_read_by_hand: "Detta är vad det automatiska urvalet hittar. Bara administratörer kan ändra det. Nya brickor, kort och sidor dyker inte längre upp av sig själva, eftersom den här kontrollpanelen redigeras för hand.",
+		found_note_editing: "Detta är vad det automatiska urvalet hittar. Avsluta redigeringen av kontrollpanelen för att rätta det här.",
+		found_note_fixed: "Den här kontrollpanelen har inga egna inställningar, så här går det inte att välja något. Sidan visar vad det automatiska urvalet hittar.",
+		found_note_by_hand: "Detta är vad det automatiska urvalet hittar. Du kan rätta det, och ditt val gäller direkt för de kort som finns på din kontrollpanel. Nya brickor, kort och sidor dyker inte längre upp av sig själva, eftersom du nu redigerar den för hand.",
+		found_no_tile: "Din kontrollpanel har ingen bricka för de här enheterna, och ingen lista från Säkerhet eller Hushåll som alltid visar dem. Det som har ett rum finns kvar där.",
+		found_no_tile_but_header: "Din kontrollpanel har ingen bricka för de här enheterna, och ingen lista från Säkerhet eller Hushåll som alltid visar dem. Det som har ett rum finns kvar där. Sidhuvudet säger till när de här enheterna behöver dig.",
+		found_no_tile_but_header_and_hints: "Din kontrollpanel har ingen bricka för de här enheterna, och ingen lista från Säkerhet eller Hushåll som alltid visar dem. Det som har ett rum finns kvar där. Sidhuvudet och kortet med meddelanden säger till när de här enheterna behöver dig.",
+		found_alone: "En ensam enhet får inget eget ämne. Den finns kvar i sitt rum, och på startsidan står det när den behöver dig.",
+		found_nothing: "Inget har hittats för ämnena än. Tvättmaskiner, fönster, växter, kalendrar och liknande dyker upp här av sig själva.",
+		found_shown: "Visas",
+		found_none: "Inget än så länge",
+		found_unsure: "Osäkert",
+		found_unsure_note: "Kontrollpanelen kände bara delvis igen de här och använder dem därför inte i ämnena. Tryck på ett namn för att titta på enheten.",
+		found_sockets: "Maskinernas eluttag",
+		found_sockets_note: "De här uttagen och brytarna mäter effekt, eller styr andra som gör det. De slår själva på och av en maskin, eller försörjer kanske en, eftersom båda finns i samma rum eller en av dem saknar rum. Om du inte väljer något har deras kort ingen brytare, eftersom ett enda tryck skulle kunna avbryta ett program. Med en brytare på kortet slår ett tryck av eller på utan att fråga.",
+		found_left_out: "Utelämnat",
+		found_program: "Kör ett program",
+		found_cleans: "Städar själv",
+		found_mows: "Klipper själv",
+		found_wears: "Har slitdelar",
+		found_part: "Slitdel",
+		found_opens: "Kan stå öppet",
+		found_guards: "Vaktar hemmet",
+		found_danger: "Varnar för fara",
+		found_care: "En växt att sköta om",
+		found_events: "Kalender",
+		found_tasks: "Att-göra-lista",
+		found_person: "Person",
+		found_chosen: "Valt av dig",
+		found_read_left: "Tolkas som det som är kvar",
+		found_read_used: "Tolkas som det som är förbrukat",
+		found_no_switch: "Ingen brytare på kortet",
+		found_has_switch: "Brytare på kortet",
+		found_ask_level: "Är detta vad som är kvar av delen, eller vad som är förbrukat? Det som är kvar minskar med tiden, det som är förbrukat ökar.",
+		found_ask_building: "Är detta ett fönster eller en dörr i ditt hem? Det kan också höra till en enhet, till exempel ett kylskåp eller en bil.",
+		found_ask_program: "Är detta en hushållsmaskin, till exempel en tvättmaskin? Det kan också vara en skrivare eller en dator.",
+		found_by_user: "Utelämnat av dig",
+		found_default_list: "Home Assistant skapar den här listan på egen hand. Den visas under I dag så snart det finns en kalender eller en annan lista.",
+		found_today_gone: "Din kontrollpanel har inte längre något kort för i dag",
+		found_too_many: "Den här tjänsten har fler än {count} sådana, och bara de första {count} visas",
+		found_counting: "Veckonummer och liknande är utelämnade",
+		found_only_counts: "Räknar bara dagar, till exempel arbetsdagar, och har inga av dina händelser",
+		found_schedule: "En enhets schema, inte en av dina kalendrar",
+		found_mirror: "Här går det inte att både lägga till och ta bort uppgifter, så listan upprepar troligen bara uppgifterna från en annan tjänst",
+		found_service: "Hör till en tjänst, inte till en enhet i ditt hem",
+		found_topic_hidden: "Du har dolt det här ämnet i koden för kontrollpanelen, under topics: hide",
+		found_no_topic: "Du vill se detta, men det finns inget ämne för det än",
+		found_presence_automatic: "Automatiskt",
+		found_presence_asked: "Den här hjälparen säger om någon är hemma. Vem gäller det? Utelämna den om den inte gäller någon särskild.",
+		found_presence_for: "Säger nu om {name} är hemma",
+		found_helpers: {
+			one: "{count} hjälpare för närvaro",
+			other: "{count} hjälpare för närvaro"
+		},
+		found_checking: "Källorna kontrolleras",
+		found_source: "Källa: {name}",
+		found_combines: "Kombinerar flera källor",
+		found_helper: "En hjälpare för närvaro",
+		found_agreed: "De pålitliga källorna är överens",
+		found_steady: "Stabil, ändringar på 7 dagar: {count}",
+		found_used: "Används av en automation eller en hjälpare",
+		found_disputed: "Inte säkert, källorna säger emot varandra",
+		found_person_itself: "Person i Home Assistant",
+		found_source_unknown: "säger inget just nu",
+		found_source_stale: "ingen ny plats på mer än ett dygn",
+		found_source_jumpy: {
+			one: "ändras för ofta, {count} gång på 7 dagar",
+			other: "ändras för ofta, {count} gånger på 7 dagar"
+		},
+		found_source_no_history: "mindre än två dagars historik",
+		found_now_in: "Visas nu i",
+		found_now_without_tile: "Nu med, utan egen bricka",
+		found_now_left_out: "Nu utelämnat",
+		found_with_device: "Utelämnat tillsammans med sin enhet",
+		found_settled: "Avgjort genom ett annat val",
+		found_not_saved: "Inte sparat, se nedan",
+		found_yaml: "Den här kontrollpanelen finns i en YAML-fil, som Home Assistant inte kan ändra. Lägg detta i din fil under strategy:, i stället för topics om det redan finns där.",
+		found_same_kind: "{things} av samma slag",
+		found_programs: {
+			one: "{count} maskin",
+			other: "{count} maskiner"
+		},
+		found_cleaners: {
+			one: "{count} robot",
+			other: "{count} robotar"
+		},
+		found_worn: {
+			one: "{count} enhet med slitdelar",
+			other: "{count} enheter med slitdelar"
+		},
+		found_parts: {
+			one: "{count} slitdel",
+			other: "{count} slitdelar"
+		},
+		found_openings: {
+			one: "{count} fönster, dörr eller lås",
+			other: "{count} fönster, dörrar och lås"
+		},
+		found_alarms: {
+			one: "{count} larmsystem",
+			other: "{count} larmsystem"
+		},
+		found_detectors: {
+			one: "{count} detektor",
+			other: "{count} detektorer"
+		},
+		found_plants: {
+			one: "{count} växt",
+			other: "{count} växter"
+		},
+		found_calendars: {
+			one: "{count} kalender",
+			other: "{count} kalendrar"
+		},
+		found_lists: {
+			one: "{count} att-göra-lista",
+			other: "{count} att-göra-listor"
+		},
+		found_contacts: {
+			one: "{count} magnetkontakt",
+			other: "{count} magnetkontakter"
+		},
+		found_socket_list: {
+			one: "{count} eluttag",
+			other: "{count} eluttag"
+		},
+		found_people: {
+			one: "{count} person",
+			other: "{count} personer"
+		},
+		found_devices: {
+			one: "{count} enhet",
+			other: "{count} enheter"
+		},
+		found_entities: {
+			one: "{count} entitet",
+			other: "{count} entiteter"
+		},
+		further_values: {
+			one: "{count} värde till",
+			other: "{count} värden till"
+		},
+		of_integrations: {
+			one: "{values} från {count} integration",
+			other: "{values} från {count} integrationer"
+		},
+		and_without_integration: {
+			one: "{values} och {count} utan integration",
+			other: "{values} och {count} utan integration"
+		},
+		without_integration: "Utan integration",
+		found_rest_note: "De här har ämnena ingen användning för. Lampor, värme och andra enheter i dina rum hör dit och finns kvar i rummen. Resten, till exempel värden från en telefon, en surfplatta eller en bil, säger inte mycket om ditt hem och tas här bara med i räkningen. Det är inget fel.",
+		found_link_note: "Se varför något visas eller utelämnas, och rätta det.",
+		found_unsaved: "Spara dina ändringar först. De går förlorade när du öppnar den här sidan.",
+		room: "Rum",
+		entity: "Entitet",
+		attribute: "Attribut",
+		attribute_note: "Tomt: tillståndet",
+		room_note: "Rummen är de områden i Home Assistant som har enheter",
+		as_room: "Tomt: som i rummet",
+		as_device: "Tomt: som på enheten",
+		room_color_note: "Utan val: som i rummet. Stilarna Himmel, Enkel och Tema visar inga rumsfärger.",
+		wide: "Dubbelt så brett",
+		subtitle: "Andra raden",
+		subtitle_note: "Tomt: vad som är i gång i rummet, till exempel ”2 lampor tända”",
+		subtitle_entity: "Andra raden från en entitet",
+		subtitle_entity_note: "Visas så länge texten ovanför är tom",
+		hide_subtitle: "Dölj den andra raden",
+		value_entity: "Värde uppe till höger",
+		value_note: "Tomt: rummets temperatur",
+		hide_value: "Dölj värdet",
+		buttons: "Knappar (utan egna: automatiskt urval)",
+		hide_buttons: "Dölj knapparna",
+		buttons_take_over: "Utgå från det automatiska urvalet",
+		buttons_automatic: "Tillbaka till automatiskt",
+		tap: "Tryck",
+		tap_room_note: "Standard: öppnar rummets sida, eller ett popupfönster med dess enheter om det inte finns någon sida",
+		tap_button_note: "Standard: tänder eller släcker en lampa, kör en scen, ett skript eller en knapp och öppnar popupfönstret för allt annat. Håll nere för att öppna popupfönstret i webbläsare som känner av det.",
+		tap_device_note: "Standard: öppnar popupfönstret",
+		device_name_note: "Tomt: enhetens namn, utan rummets",
+		robots: "Alla robotar",
+		robots_note: "Robotarna som dammsuger, moppar eller klipper gräs, enligt valen under ”Vad som hittades”. Om du väljer enheter ovan stängs detta av.",
+		full_name: "Visa hela namnet",
+		full_name_note: "Även när rummets namn ingår",
+		device_color_note: "Utan val: enhetens färg. Stilarna Enkel och Tema behåller sin egen färg.",
+		hide_control: "Dölj reglage och knappar",
+		hide_control_note: "Brytaren finns kvar",
+		areas_note: "Tomt: alla rum",
+		exclude: "Visa aldrig",
+		header_room_note: "Tomt: hälsningen och läget i hela hemmet",
+		greeting_note: "Tomt: hälsningen",
+		hide_date: "Dölj datumet",
+		hide_chips: "Visa inte under rubriken",
+		hide_chips_note: "De andra visas när de har något att säga",
+		chip_people: "Vem som är hemma",
+		chip_dark_mode: "Växling mellan ljust och mörkt",
+		chip_hints: "Meddelanden (när deras kort finns längre ner)",
+		chip_problems: "Problem (utan kortet med meddelanden)",
+		chip_openings: "Öppna fönster och dörrar",
+		chip_device: "Enheter som behöver dig eller inte kan nås",
+		chip_batteries: "Svaga batterier (utan kortet med meddelanden)",
+		chip_temperature: "Temperatur",
+		chip_humidity: "Luftfuktighet",
+		chip_presence: "Närvaro",
+		hints_card_note: "Det här kortet har inga egna inställningar. Det du utelämnar i kontrollpanelens inställningar saknas även här.",
+		heading: "Rubrik",
+		config_required: "saknas",
+		config_view: "behöver en titel (title)",
+		config_view_content: "behöver antingen kort (cards) eller sektioner (sections), och en typ som passar; paneler och strategier går inte",
+		config_view_segment: "måste vara en text av bokstäver (utan å, ä och ö), siffror, \"-\" och \"_\", till exempel energi; tal går inte",
+		config_view_reserved: "får inte börja med \"room-\" eller tillhöra ett ämne, till exempel topic-today; de sökvägarna hör till rummen och ämnena",
+		config_view_path: "används två gånger; varje sida behöver en egen sökväg",
+		config_style: "måste vara lamplight, rooms, sky, focus eller theme",
+		config_list: "måste vara en lista",
+		config_color: "måste se ut så här: \"90, 160, 110\"",
+		config_section: "måste vara ett namn eller en sektion med en typ",
+		config_section_name: "måste vara controls, members, upkeep, history, device eller en sektion med en typ",
+		config_section_type: "har en okänd typ; använd cards, entities eller text",
+		config_cards: "behöver en lista med kort",
+		config_entities: "behöver en lista med entiteter, till exempel light.kitchen",
+		config_topics: "behöver poster som show, leave_out eller hide",
+		config_presence: "behöver poster som person.ada: binary_sensor.ada_home",
+		config_hints: "behöver en post leave_out",
+		config_topic: "får bara innehålla today, household och security",
+		config_bar: "behöver poster som hide eller order",
+		config_paths: "måste vara en lista med sökvägar som topic-today",
+		config_text: "behöver en text",
+		config_flag: "måste vara true eller false",
+		config_entity: "behöver en entitet, till exempel light.kitchen",
+		config_areas: "behöver en lista med områdes-id:n",
+		config_action: "behöver en åtgärd, till exempel action: toggle",
+		config_buttons: "behöver en lista med poster som har en entitet",
+		config_list_of: "måste vara en lista med:"
+	};
+})), 
+// src/core/locales/uk.ts
+gr, _r = e((() => {
+	gr = {
+		home: "Дім",
+		rooms: "Кімнати",
+		good_morning: "Доброго ранку",
+		good_afternoon: "Добрий день",
+		good_evening: "Добрий вечір",
+		good_night: "Доброї ночі",
+		lights: "Світло",
+		climate: "Клімат",
+		covers: "Штори й жалюзі",
+		media: "Медіа",
+		devices: "Пристрої",
+		sensors: "Датчики",
+		no_robots: "Зараз роботів немає",
+		no_devices_left: "Тут більше немає ні техніки, ні роботів",
+		devices_missing: "Виберіть пристрої",
+		room_missing: "Виберіть кімнату",
+		room_unknown: "Цієї кімнати більше немає",
+		room_empty: "Цю кімнату приховано, або в ній немає пристроїв для показу",
+		all_good: "Усе гаразд",
+		switch_to_dark: "Увімкнути темний режим",
+		switch_to_light: "Увімкнути світлий режим",
+		count_batteries_low: {
+			one: "{count} батарея розряджена",
+			few: "{count} батареї розряджені",
+			many: "{count} батарей розряджено",
+			other: "{count} батареї розряджено"
+		},
+		title_batteries_low: {
+			one: "Низький заряд",
+			few: "Низький заряд",
+			many: "Низький заряд",
+			other: "Низький заряд"
+		},
+		count_problems: {
+			one: "{count} проблема",
+			few: "{count} проблеми",
+			many: "{count} проблем",
+			other: "{count} проблеми"
+		},
+		title_problems: {
+			one: "Є проблеми",
+			few: "Є проблеми",
+			many: "Є проблеми",
+			other: "Є проблеми"
+		},
+		lights_on: {
+			one: "{count} світильник увімкнено",
+			few: "{count} світильники ввімкнено",
+			many: "{count} світильників увімкнено",
+			other: "{count} світильника ввімкнено"
+		},
+		title_lights_on: {
+			one: "Світло ввімкнено",
+			few: "Світло ввімкнено",
+			many: "Світло ввімкнено",
+			other: "Світло ввімкнено"
+		},
+		count_open: {
+			one: "{count} відчинено",
+			few: "{count} відчинено",
+			many: "{count} відчинено",
+			other: "{count} відчинено"
+		},
+		title_open: "Відчинено",
+		count_hints: {
+			one: "{count} сповіщення",
+			few: "{count} сповіщення",
+			many: "{count} сповіщень",
+			other: "{count} сповіщення"
+		},
+		no_hints: "Зараз сповіщень немає",
+		part_due: "{part}: час обслужити",
+		show_less: "Показати менше",
+		active_now: "Зараз увімкнено",
+		nothing_active: "Зараз нічого не ввімкнено",
+		all_lights_off: "Вимкнути все світло",
+		devices_on: {
+			one: "{count} пристрій увімкнено",
+			few: "{count} пристрої ввімкнено",
+			many: "{count} пристроїв увімкнено",
+			other: "{count} пристрою ввімкнено"
+		},
+		all_off: "Усе вимкнено",
+		heating_on: "Опалення працює",
+		climate_on: "Клімат увімкнено",
+		media_on: "Медіа ввімкнено",
+		brightness: "Яскравість",
+		color_temperature: "Колірна температура",
+		color: "Колір",
+		color_orange: "Помаранчевий",
+		color_red: "Червоний",
+		color_purple: "Фіолетовий",
+		color_blue: "Синій",
+		color_turquoise: "Бірюзовий",
+		color_green: "Зелений",
+		history: "Історія",
+		controls: "Керування",
+		single_lights: "Окремі світильники",
+		also_on_device: "Інше на цьому пристрої",
+		close: "Закрити",
+		back: "Назад",
+		more: "Докладніше в Home Assistant",
+		presence_on: "Є люди",
+		presence_off: "Нікого немає",
+		unavailable: "Недоступно",
+		increase: "Тепліше",
+		decrease: "Прохолодніше",
+		card_failed: "Не вдалося показати цю картку",
+		now: "Зараз",
+		now_degrees: "Зараз {value}",
+		target_temperature: "Задана температура",
+		heat_to: "Нагрівати до",
+		cool_to: "Охолоджувати до",
+		fan_speed: "Швидкість вентилятора",
+		preset: "Пресет",
+		swing: "Напрямок повітря",
+		position: "Положення",
+		tilt: "Нахил",
+		open: "Відкрити",
+		close_cover: "Закрити",
+		stop: "Зупинити",
+		play: "Відтворити",
+		pause: "Пауза",
+		start: "Запустити",
+		previous: "Попередній трек",
+		next: "Наступний трек",
+		volume: "Гучність",
+		mute: "Вимкнути звук",
+		muted: "Звук вимкнено",
+		louder: "Гучніше",
+		quieter: "Тихіше",
+		source: "Джерело",
+		return_home: "Повернути на док-станцію",
+		locate: "Знайти",
+		rooms_to_clean: "Прибирання окремих кімнат",
+		clean_rooms: "Прибрати вибрані кімнати",
+		rooms_not_assigned: "Щоб прибирати окремі кімнати, пов’яжіть кімнати пилососа зі своїми приміщеннями в його налаштуваннях у Home Assistant.",
+		empty_dustbin: "Очистити контейнер",
+		wash_mop: "Промити швабру",
+		dry_mop: "Висушити швабру",
+		clean_station: "Очистити станцію",
+		upkeep: "Обслуговування",
+		part_replaced: "Скинути",
+		part_replaced_confirm: "Торкніться ще раз",
+		suction: "Потужність всмоктування",
+		battery: "Батарея",
+		lock: "Заблокувати",
+		unlock: "Розблокувати",
+		unlock_confirm: "Торкніться ще раз, щоб розблокувати",
+		lock_needs_code: "Цей замок потребує коду. Щоб керувати ним, відкрийте «Докладніше в Home Assistant».",
+		turn_on: "Увімкнути",
+		turn_off: "Вимкнути",
+		turn_off_confirm: "Торкніться ще раз, щоб вимкнути",
+		edit_popup: "Налаштувати спливне вікно",
+		applies_to: "Діє на",
+		only_this_device: "Лише цей пристрій",
+		all_of_kind: "Усі пристрої цього типу",
+		others_keep_own: "Пристрої, які збережуть власний вміст",
+		add_text: "Текст",
+		add_entities: "Сутності",
+		add_cards: "Картка",
+		add_another_card: "Ще одна картка",
+		text: "Текст",
+		entities: "Сутності",
+		cards: "Картка",
+		entities_by_line: "Сутності, по одній у рядку",
+		heading_optional: "Заголовок (необов’язково)",
+		edit: "Редагувати",
+		remove: "Видалити",
+		move: "Перемістити",
+		show: "Показати",
+		hide: "Сховати",
+		reset: "Скинути до типових налаштувань",
+		save: "Зберегти",
+		cancel: "Скасувати",
+		discard: "Не зберігати",
+		keep_editing: "Продовжити редагування",
+		discard_question: "Закрити без збереження змін?",
+		loading: "Завантаження…",
+		toggle_code: "Перемкнути між формою та кодом",
+		no_card_editor: "Редактор карток Home Assistant тут недоступний.",
+		section_empty: "Цей розділ поки що порожній. Заповніть його або видаліть.",
+		save_failed: "Не збережено",
+		no_connection: "Немає зв’язку з Home Assistant.",
+		no_answer: "Home Assistant не відповідає. Можливо, зміни все ж збережено.",
+		not_our_dashboard: "Ця сторінка більше не є панеллю Full House.",
+		code_invalid: "У коді цієї картки поки що є помилка. Виправте його або видаліть картку.",
+		yaml_dashboard: "Ця панель зберігається у файлі YAML, який Home Assistant не може змінити. Замініть спливні вікна у своєму файлі на це:",
+		yaml_settings: "Ця панель зберігається у файлі YAML, який Home Assistant не може змінити. Додайте це на верхній рівень свого файлу, замінивши блок full_house:, якщо він там уже є:",
+		dashboard_settings: "Налаштування панелі",
+		strategy_description: "Сама складається з ваших кімнат і пристроїв.",
+		card_room_name: "Full House: кімната",
+		card_room_description: "Показує кімнату та її найважливіші пристрої.",
+		card_entity_name: "Full House: пристрій",
+		card_entity_description: "Показує один пристрій зі звичним керуванням.",
+		card_devices_name: "Full House: список пристроїв",
+		card_devices_description: "Показує список пристроїв із перемикачами та регуляторами.",
+		card_heading_name: "Full House: заголовок",
+		card_heading_description: "Показує назву групи карток.",
+		card_header_name: "Full House: шапка",
+		card_header_description: "Показує привітання або кімнату й те, що важливо просто зараз.",
+		card_active_name: "Full House: зараз увімкнено",
+		card_active_description: "Показує все, що зараз працює, крім світла.",
+		card_hints_name: "Full House: сповіщення",
+		card_hints_description: "Показує, що потребує уваги: небезпеки, несправності, обслуговування, рослини й розряджені батареї.",
+		general: "Загальні",
+		title: "Заголовок",
+		name: "Назва",
+		icon: "Значок",
+		path: "Адреса",
+		style: "Стиль",
+		style_lamplight: "Світло ламп — кімнати сяють світлом своїх ламп",
+		style_rooms: "Кольори кімнат — кожна кімната має власний",
+		style_sky: "Небо — на тлі неба цієї пори доби",
+		style_focus: "Однотонний — один колір для всього ввімкненого",
+		style_theme: "Тема — у кольорах вашої теми Home Assistant",
+		accent_color: "Колір усього ввімкненого",
+		standard_color: "Стандартний колір",
+		theme_color: "Використовувати колір теми замість кольорів ламп",
+		weather: "Погода",
+		rooms_note: "Нові кімнати з’являються самі. Щойно ви їх упорядкуєте, перша стане найбільшою.",
+		rooms_note_taken_over: "Кімнати на панелі ви розташовуєте самі. Назва, значок і колір діють для всіх карток.",
+		no_rooms: "Кімнат поки що немає. Розподіліть свої пристрої за приміщеннями в Home Assistant.",
+		room_color: "Колір (видно у стилях «Світло ламп» і «Кольори кімнат»)",
+		automatic_color: "Автоматичний колір",
+		sort_by_name: "Сортувати за назвою",
+		hidden_devices: "Приховані пристрої",
+		hidden_note: "Ці сутності ніде не з’являються на панелі.",
+		hidden_note_taken_over: "Цих сутностей немає в лічильниках, спливних вікнах і автоматичних кнопках. Зі списків на своїх сторінках видаліть їх самі.",
+		left_out_hints: "Вилучені сповіщення",
+		left_out_hints_note: "Сповіщення про ці сутності не з’являються, наприклад про батарею, деталь чи рослину. Про небезпеку повідомляється завжди.",
+		pages_note: "Ваші власні сторінки. Смуга внизу теж показує їх.",
+		add_page: "Додати сторінку",
+		new_page: "Нова сторінка",
+		sections_note: "Ця сторінка складається з розділів. Її вміст можна змінити в коді панелі.",
+		popups: "Спливні вікна",
+		popups_note: "Тут можна змінити заголовок і значок. Щоб змінити вміст, відкрийте вікно на панелі й виберіть «Налаштувати спливне вікно».",
+		add_popup_device: "Додати для пристрою",
+		add_popup_kind: "Додати для всіх пристроїв одного типу",
+		reset_content: "Повернути типовий вміст",
+		no_form: "Форма тут недоступна. Змініть налаштування в коді панелі.",
+		not_applied: "Остання зміна ще не діє: {details}",
+		pages: "Сторінки",
+		bar: "Смуга",
+		bar_home: "Головна",
+		bar_note: "Смуга внизу перемикає між цими сторінками. «Головна» завжди перша. Прихованої сторінки немає лише на смузі.",
+		bar_empty: "Смуга з’явиться, щойно крім сторінки «Головна» буде ще одна.",
+		default_order: "Типовий порядок",
+		program: "Програма",
+		phase: "Етап",
+		resume: "Продовжити",
+		unloaded: "Розвантажено",
+		program_running: "Працює",
+		program_paused: "На паузі",
+		program_waiting: "Відкладено",
+		program_finished: "Готово",
+		program_stopped: "Зупинено",
+		program_off: "Вимкнено",
+		done_at: "готово о {time}",
+		title_done_at: "Готово о",
+		minutes_left: "{value} хв",
+		hours_left: "{value} год",
+		count_not_reachable: {
+			one: "{count} без зв’язку",
+			few: "{count} без зв’язку",
+			many: "{count} без зв’язку",
+			other: "{count} без зв’язку"
+		},
+		title_not_reachable: "Немає зв’язку",
+		device_not_reachable: "Немає зв’язку",
+		count_need_you: {
+			one: "{count} потребує уваги",
+			few: "{count} потребують уваги",
+			many: "{count} потребують уваги",
+			other: "{count} потребують уваги"
+		},
+		need_you_names: {
+			one: "потрібна увага: {names}",
+			few: "потрібна увага: {names}",
+			many: "потрібна увага: {names}",
+			other: "потрібна увага: {names}"
+		},
+		title_needs_you: "Потрібна ваша увага",
+		all_done: "Усе зроблено",
+		maintenance_due: "Час провести обслуговування",
+		part_left: "залишилося {amount}",
+		part_used: "відпрацьовано {amount}",
+		needs_care: "Потрібен догляд",
+		plant_moisture_low: "Ґрунт надто сухий",
+		plant_moisture_high: "Ґрунт надто вологий",
+		plant_conductivity_low: "Замало поживних речовин",
+		plant_conductivity_high: "Забагато поживних речовин",
+		plant_temperature_low: "Надто низька температура",
+		plant_temperature_high: "Надто висока температура",
+		plant_humidity_low: "Надто сухе повітря",
+		plant_humidity_high: "Надто вологе повітря",
+		plant_brightness_low: "Замало світла",
+		plant_brightness_high: "Забагато світла",
+		device_battery_low: "Низький заряд батареї",
+		all_closed: "Усе зачинено",
+		count_watched: {
+			one: "{count} під наглядом",
+			few: "{count} під наглядом",
+			many: "{count} під наглядом",
+			other: "{count} під наглядом"
+		},
+		door_open: "Двері відчинено",
+		window_open: "Вікно відчинено",
+		door_lock_silent: "Немає зв’язку із замком",
+		door_opener_silent: "Немає зв’язку з приводом",
+		door_contact_silent: "Немає зв’язку з датчиком відчинення",
+		without_area: "Інше",
+		no_danger: "Небезпеки немає",
+		danger_smoke: "Дим",
+		danger_carbon_monoxide: "Чадний газ",
+		danger_gas: "Газ",
+		danger_moisture: "Вода",
+		danger_alarm: "Тривога",
+		topic_household: "Господарство",
+		topic_security: "Безпека",
+		topic_home: "Вдома",
+		topics: "Категорії",
+		people: "Люди",
+		at_home: "вдома",
+		away: "не вдома",
+		name_at_home: "{name} вдома",
+		name_away: "{name} не вдома",
+		count_at_home: {
+			one: "{count} вдома",
+			few: "{count} вдома",
+			many: "{count} вдома",
+			other: "{count} вдома"
+		},
+		nobody_home: "Нікого немає вдома",
+		count_unsure: {
+			one: "{count} під питанням",
+			few: "{count} під питанням",
+			many: "{count} під питанням",
+			other: "{count} під питанням"
+		},
+		not_sure: "Немає певності",
+		not_assigned: "Не розподілено",
+		assign_devices: "Розподіліть свої пристрої за приміщеннями в Home Assistant, і ці приміщення стануть кімнатами.",
+		devices_without_room: {
+			one: "{count} пристрій без кімнати",
+			few: "{count} пристрої без кімнати",
+			many: "{count} пристроїв без кімнати",
+			other: "{count} пристрою без кімнати"
+		},
+		done: "Зроблено",
+		reachable_again: "Зв’язок відновлено",
+		detectors: "Датчики небезпеки",
+		all_day: "Увесь день",
+		tomorrow: "Завтра",
+		in_minutes: "за {value} хв",
+		in_hours: "за {value} год",
+		today: "Сьогодні",
+		open_tasks: {
+			one: "{count} невиконана справа",
+			few: "{count} невиконані справи",
+			many: "{count} невиконаних справ",
+			other: "{count} невиконаної справи"
+		},
+		overdue: "Прострочено",
+		no_date: "Без дати",
+		nothing_planned: "Нічого не заплановано",
+		no_open_tasks: "Невиконаних справ немає",
+		calendar_unreadable: "Не вдається прочитати один із календарів",
+		tasks_unreadable: "Не вдається прочитати справи",
+		list_unreadable: "Не вдається прочитати цей список",
+		next_days: "Найближчі сім днів",
+		more_events: {
+			one: "і ще {count}",
+			few: "і ще {count}",
+			many: "і ще {count}",
+			other: "і ще {count}"
+		},
+		more_tasks: {
+			one: "і ще {count}",
+			few: "і ще {count}",
+			many: "і ще {count}",
+			other: "і ще {count}"
+		},
+		more_hints: {
+			one: "і ще {count}",
+			few: "і ще {count}",
+			many: "і ще {count}",
+			other: "і ще {count}"
+		},
+		parts_and_more: {
+			one: "{first} і ще {count}",
+			few: "{first} і ще {count}",
+			many: "{first} і ще {count}",
+			other: "{first} і ще {count}"
+		},
+		leave_out: "Вилучити",
+		level_left: "Це залишок",
+		level_used: "Це знос",
+		add_switch: "Додати перемикач",
+		remove_switch: "Прибрати перемикач",
+		found: "Що знайдено",
+		found_note: "Панель вибрала це сама. Тут видно чому, і вибір можна виправити. Ваші зміни зберігаються одразу. Те, що ви тут вилучите, залишиться у своїй кімнаті.",
+		found_note_read: "Панель вибрала це сама. Тут видно чому. Змінити вибір можуть лише адміністратори.",
+		found_note_read_by_hand: "Це знаходить автоматичний вибір. Змінити його можуть лише адміністратори. Нові плитки, картки й сторінки більше не з’являються самі, бо цю панель редагують вручну.",
+		found_note_editing: "Це знаходить автоматичний вибір. Щоб виправити його тут, завершіть редагування панелі.",
+		found_note_fixed: "Ця панель не має власних налаштувань, тому тут нічого не можна вибрати. Сторінка показує, що знаходить автоматичний вибір.",
+		found_note_by_hand: "Це знаходить автоматичний вибір. Його можна виправити, і ваше рішення одразу подіє на картки, які є на панелі. Нові плитки, картки й сторінки більше не з’являються самі, бо тепер ви редагуєте панель вручну.",
+		found_no_tile: "На вашій панелі немає ні плитки для цих пристроїв, ні списку «Безпека» чи «Господарство», який завжди показував би їх. Усе, що має кімнату, залишається в ній.",
+		found_no_tile_but_header: "На вашій панелі немає ні плитки для цих пристроїв, ні списку «Безпека» чи «Господарство», який завжди показував би їх. Усе, що має кімнату, залишається в ній. Коли ці пристрої потребуватимуть вашої уваги, про це повідомить шапка.",
+		found_no_tile_but_header_and_hints: "На вашій панелі немає ні плитки для цих пристроїв, ні списку «Безпека» чи «Господарство», який завжди показував би їх. Усе, що має кімнату, залишається в ній. Коли ці пристрої потребуватимуть вашої уваги, про це повідомлять шапка й картка сповіщень.",
+		found_alone: "Один пристрій не отримує окремої категорії. Він залишається у своїй кімнаті, а коли потребуватиме вашої уваги, про це буде сказано на головній сторінці.",
+		found_nothing: "Для категорій поки що нічого не знайдено. Пральні машини, вікна, рослини, календарі тощо з’являться тут самі.",
+		found_shown: "Показано",
+		found_none: "Поки що нічого",
+		found_unsure: "Під питанням",
+		found_unsure_note: "Ці пристрої панель розпізнала лише частково, тому не використовує їх у категоріях. Торкніться назви, щоб переглянути пристрій.",
+		found_sockets: "Розетки побутової техніки",
+		found_sockets_note: "Ці розетки й вимикачі вимірюють потужність або керують іншими, які її вимірюють. Вони самі вмикають і вимикають техніку чи, можливо, живлять її: вони розташовані в одній кімнаті з нею, або ж для розетки чи техніки кімнату не вказано. Доки ви не вирішите інакше, на їхніх картках немає перемикача, бо один дотик може перервати програму. Якщо додати перемикач на картку, він спрацьовує від одного дотику, без підтвердження.",
+		found_left_out: "Вилучено",
+		found_program: "Працює за програмою",
+		found_cleans: "Прибирає автоматично",
+		found_mows: "Косить газон автоматично",
+		found_wears: "Є змінні деталі",
+		found_part: "Змінна деталь",
+		found_opens: "Може залишитися відчиненим",
+		found_guards: "Охороняє дім",
+		found_danger: "Попереджає про небезпеку",
+		found_care: "Рослина, що потребує догляду",
+		found_events: "Календар",
+		found_tasks: "Список справ",
+		found_person: "Особа",
+		found_chosen: "Вибрано вами",
+		found_read_left: "Вважається залишком",
+		found_read_used: "Вважається зносом",
+		found_no_switch: "На картці немає перемикача",
+		found_has_switch: "На картці є перемикач",
+		found_ask_level: "Це залишок ресурсу деталі чи її знос? Залишок із часом зменшується, знос зростає.",
+		found_ask_building: "Це вікно чи двері вашого дому? Можливо, це частина пристрою, наприклад холодильника або автомобіля.",
+		found_ask_program: "Це побутова техніка, наприклад пральна машина? Можливо, це принтер або комп’ютер.",
+		found_by_user: "Вилучено вами",
+		found_default_list: "Home Assistant створює цей список сам. Він з’явиться на сторінці «Сьогодні», щойно буде календар або інший список.",
+		found_today_gone: "На вашій панелі більше немає картки на сьогодні",
+		found_too_many: "У цій службі їх понад {count}, показано лише перші {count}",
+		found_counting: "Номери тижнів тощо вилучено",
+		found_only_counts: "Лише рахує дні, наприклад робочі, і не містить ваших подій",
+		found_schedule: "Розклад пристрою, а не ваш календар",
+		found_mirror: "Тут недоступне додавання або видалення справ, тож список, імовірно, лише повторює справи з іншої служби",
+		found_service: "Належить до служби, а не до пристрою у вашому домі",
+		found_topic_hidden: "Ви приховали цю категорію в коді панелі, у параметрі topics: hide",
+		found_no_topic: "Ви хочете це бачити, але відповідної категорії ще немає",
+		found_presence_automatic: "Автоматично",
+		found_presence_asked: "Цей помічник повідомляє, чи є хтось удома. Про кого йдеться? Вилучіть його, якщо він не стосується нікого конкретного.",
+		found_presence_for: "Тепер повідомляє, чи вдома {name}",
+		found_helpers: {
+			one: "{count} помічник присутності",
+			few: "{count} помічники присутності",
+			many: "{count} помічників присутності",
+			other: "{count} помічника присутності"
+		},
+		found_checking: "Джерела перевіряються",
+		found_source: "Джерело: {name}",
+		found_combines: "Об’єднує кілька джерел",
+		found_helper: "Помічник присутності",
+		found_agreed: "Надійні джерела збігаються",
+		found_steady: "Стабільно, змін за 7 днів: {count}",
+		found_used: "Використовується автоматизацією або помічником",
+		found_disputed: "Немає певності, джерела суперечать одне одному",
+		found_person_itself: "Особа в Home Assistant",
+		found_source_unknown: "зараз нічого не повідомляє",
+		found_source_stale: "понад добу немає нового місцеперебування",
+		found_source_jumpy: {
+			one: "змінюється надто часто, {count} раз за 7 днів",
+			few: "змінюється надто часто, {count} рази за 7 днів",
+			many: "змінюється надто часто, {count} разів за 7 днів",
+			other: "змінюється надто часто, {count} раза за 7 днів"
+		},
+		found_source_no_history: "історія коротша за два дні",
+		found_now_in: "Тепер показано тут",
+		found_now_without_tile: "Тепер враховується, але без власної плитки",
+		found_now_left_out: "Тепер вилучено",
+		found_with_device: "Вилучено разом із пристроєм",
+		found_settled: "Вирішено іншим вашим вибором",
+		found_not_saved: "Не збережено, див. нижче",
+		found_yaml: "Ця панель зберігається у файлі YAML, який Home Assistant не може змінити. Додайте це у свій файл до блоку strategy:, замінивши topics, якщо він там уже є.",
+		found_same_kind: "{things} одного типу",
+		found_programs: {
+			one: "{count} побутовий прилад",
+			few: "{count} побутові прилади",
+			many: "{count} побутових приладів",
+			other: "{count} побутового приладу"
+		},
+		found_cleaners: {
+			one: "{count} робот",
+			few: "{count} роботи",
+			many: "{count} роботів",
+			other: "{count} робота"
+		},
+		found_worn: {
+			one: "{count} пристрій зі змінними деталями",
+			few: "{count} пристрої зі змінними деталями",
+			many: "{count} пристроїв зі змінними деталями",
+			other: "{count} пристрою зі змінними деталями"
+		},
+		found_parts: {
+			one: "{count} змінна деталь",
+			few: "{count} змінні деталі",
+			many: "{count} змінних деталей",
+			other: "{count} змінної деталі"
+		},
+		found_openings: {
+			one: "{count} вікно, двері або замок",
+			few: "{count} вікна, двері або замки",
+			many: "{count} вікон, дверей або замків",
+			other: "{count} вікна, дверей або замка"
+		},
+		found_alarms: {
+			one: "{count} сигналізація",
+			few: "{count} сигналізації",
+			many: "{count} сигналізацій",
+			other: "{count} сигналізації"
+		},
+		found_detectors: {
+			one: "{count} датчик небезпеки",
+			few: "{count} датчики небезпеки",
+			many: "{count} датчиків небезпеки",
+			other: "{count} датчика небезпеки"
+		},
+		found_plants: {
+			one: "{count} рослина",
+			few: "{count} рослини",
+			many: "{count} рослин",
+			other: "{count} рослини"
+		},
+		found_calendars: {
+			one: "{count} календар",
+			few: "{count} календарі",
+			many: "{count} календарів",
+			other: "{count} календаря"
+		},
+		found_lists: {
+			one: "{count} список справ",
+			few: "{count} списки справ",
+			many: "{count} списків справ",
+			other: "{count} списку справ"
+		},
+		found_contacts: {
+			one: "{count} датчик відчинення",
+			few: "{count} датчики відчинення",
+			many: "{count} датчиків відчинення",
+			other: "{count} датчика відчинення"
+		},
+		found_socket_list: {
+			one: "{count} розетка",
+			few: "{count} розетки",
+			many: "{count} розеток",
+			other: "{count} розетки"
+		},
+		found_people: {
+			one: "{count} особа",
+			few: "{count} особи",
+			many: "{count} осіб",
+			other: "{count} особи"
+		},
+		found_devices: {
+			one: "{count} пристрій",
+			few: "{count} пристрої",
+			many: "{count} пристроїв",
+			other: "{count} пристрою"
+		},
+		found_entities: {
+			one: "{count} сутність",
+			few: "{count} сутності",
+			many: "{count} сутностей",
+			other: "{count} сутності"
+		},
+		further_values: {
+			one: "Ще {count} значення",
+			few: "Ще {count} значення",
+			many: "Ще {count} значень",
+			other: "Ще {count} значення"
+		},
+		of_integrations: {
+			one: "{values} з {count} інтеграції",
+			few: "{values} з {count} інтеграцій",
+			many: "{values} з {count} інтеграцій",
+			other: "{values} з {count} інтеграції"
+		},
+		and_without_integration: {
+			one: "{values} і {count} без інтеграції",
+			few: "{values} і {count} без інтеграції",
+			many: "{values} і {count} без інтеграції",
+			other: "{values} і {count} без інтеграції"
+		},
+		without_integration: "Без інтеграції",
+		found_rest_note: "Для категорій це не потрібно. Сюди належать світло, опалення та інші пристрої ваших кімнат, і вони залишаються на своїх місцях. Решта, наприклад дані телефону, планшета чи автомобіля, мало говорить про ваш дім і тут лише підрахована. Це не помилка.",
+		found_link_note: "Перегляньте, чому щось показано або вилучено, і виправте це.",
+		found_unsaved: "Спершу збережіть зміни. Якщо відкрити цю сторінку, їх буде втрачено.",
+		room: "Кімната",
+		entity: "Сутність",
+		attribute: "Атрибут",
+		attribute_note: "Якщо порожньо — стан",
+		room_note: "Кімнати — це приміщення з пристроями в Home Assistant",
+		as_room: "Якщо порожньо — як у кімнати",
+		as_device: "Якщо порожньо — як у пристрою",
+		room_color_note: "Якщо не вибрано — як у кімнати. У стилях «Небо», «Однотонний» і «Тема» кольорів кімнат не видно.",
+		wide: "Удвічі ширша",
+		subtitle: "Другий рядок",
+		subtitle_note: "Якщо порожньо — що відбувається в кімнаті, наприклад «2 світильники ввімкнено»",
+		subtitle_entity: "Другий рядок із сутності",
+		subtitle_entity_note: "Показується, доки текст вище порожній",
+		hide_subtitle: "Сховати другий рядок",
+		value_entity: "Значення вгорі праворуч",
+		value_note: "Якщо порожньо — температура в кімнаті",
+		hide_value: "Сховати значення",
+		buttons: "Кнопки (якщо їх немає — автоматичний вибір)",
+		hide_buttons: "Сховати кнопки",
+		buttons_take_over: "Узяти автоматичний вибір за основу",
+		buttons_automatic: "Повернути автоматичний вибір",
+		tap: "Дотик",
+		tap_room_note: "Типово: відкриває сторінку кімнати, а якщо її немає — спливне вікно з пристроями",
+		tap_button_note: "Типово: перемикає світло, запускає сцену, скрипт або кнопку, а для всього іншого відкриває спливне вікно. Довге натискання відкриває вікно в браузерах, які його розпізнають.",
+		tap_device_note: "Типово: відкриває спливне вікно",
+		device_name_note: "Якщо порожньо — назва пристрою без назви кімнати",
+		robots: "Усі роботи",
+		robots_note: "Роботи, які пилососять, миють підлогу чи косять газон, відповідно до вибору на сторінці «Що знайдено». Якщо вибрати пристрої вище, цей параметр вимкнеться.",
+		full_name: "Показувати повну назву",
+		full_name_note: "Разом із назвою кімнати",
+		device_color_note: "Якщо не вибрано — колір пристрою. У стилях «Однотонний» і «Тема» залишається їхній власний колір.",
+		hide_control: "Сховати повзунок і кнопки",
+		hide_control_note: "Перемикач залишиться",
+		areas_note: "Якщо порожньо — усі кімнати",
+		exclude: "Ніколи не показувати",
+		header_room_note: "Якщо порожньо — привітання та стан усього дому",
+		greeting_note: "Якщо порожньо — привітання",
+		hide_date: "Сховати дату",
+		hide_chips: "Сховати під заголовком",
+		hide_chips_note: "Решта з’являється, коли є що повідомити",
+		chip_people: "Хто вдома",
+		chip_dark_mode: "Перемикач світлого й темного режиму",
+		chip_hints: "Сповіщення (якщо їхня картка нижче)",
+		chip_problems: "Проблеми (без картки сповіщень)",
+		chip_openings: "Відчинені вікна та двері",
+		chip_device: "Пристрої, які потребують уваги або без зв’язку",
+		chip_batteries: "Розряджені батареї (без картки сповіщень)",
+		chip_temperature: "Температура",
+		chip_humidity: "Вологість",
+		chip_presence: "Присутність",
+		hints_card_note: "Ця картка не має власних налаштувань. Того, що ви вилучите в налаштуваннях панелі, не буде й тут.",
+		heading: "Заголовок",
+		config_required: "потрібно вказати",
+		config_view: "потребує заголовка (title)",
+		config_view_content: "потребує або карток (cards), або розділів (sections) і відповідного типу; тип panel і стратегії не підтримуються",
+		config_view_segment: "допускає лише текст із латинських літер, цифр, \"-\" та \"_\", наприклад energy; числа не підходять",
+		config_view_reserved: "не може починатися з \"room-\" або збігатися зі шляхом категорії, наприклад topic-today; ці шляхи зайняті кімнатами й категоріями",
+		config_view_path: "трапляється двічі; кожна сторінка потребує власного шляху",
+		config_style: "допускає лише lamplight, rooms, sky, focus або theme",
+		config_list: "допускає лише список",
+		config_color: "потрібно вказати у вигляді \"90, 160, 110\"",
+		config_section: "допускає лише назву або розділ із типом",
+		config_section_name: "допускає лише controls, members, upkeep, history, device або розділ із типом",
+		config_section_type: "має невідомий тип; використовуйте cards, entities або text",
+		config_cards: "потребує списку карток",
+		config_entities: "потребує списку сутностей, наприклад light.kitchen",
+		config_topics: "потребує записів, наприклад show, leave_out або hide",
+		config_presence: "потребує записів, наприклад person.ada: binary_sensor.ada_home",
+		config_hints: "потребує запису leave_out",
+		config_topic: "може містити лише today, household і security",
+		config_bar: "потребує записів, наприклад hide або order",
+		config_paths: "має бути списком шляхів, наприклад topic-today",
+		config_text: "потребує тексту",
+		config_flag: "допускає лише true або false",
+		config_entity: "потребує сутності, наприклад light.kitchen",
+		config_areas: "потребує списку ідентифікаторів приміщень",
+		config_action: "потребує дії, наприклад action: toggle",
+		config_buttons: "потребує списку записів із сутністю",
+		config_list_of: "допускає лише список із:"
+	};
+})), 
+// src/core/locales/zh-Hans.ts
+vr, yr = e((() => {
+	vr = {
+		home: "首页",
+		rooms: "房间",
+		good_morning: "早上好",
+		good_afternoon: "您好",
+		good_evening: "晚上好",
+		good_night: "夜深了",
+		lights: "灯光",
+		climate: "空调",
+		covers: "窗帘",
+		media: "媒体",
+		devices: "设备",
+		sensors: "传感器",
+		no_robots: "目前没有机器人",
+		no_devices_left: "这里已经没有电器或机器人了",
+		devices_missing: "请选择设备",
+		room_missing: "请选择房间",
+		room_unknown: "此房间已不存在",
+		room_empty: "此房间已隐藏，或没有可显示的设备",
+		all_good: "一切正常",
+		switch_to_dark: "切换到深色模式",
+		switch_to_light: "切换到浅色模式",
+		count_batteries_low: { other: "{count} 块电池电量低" },
+		title_batteries_low: { other: "电池电量低" },
+		count_problems: { other: "{count} 个问题" },
+		title_problems: { other: "问题" },
+		lights_on: { other: "{count} 盏灯亮着" },
+		title_lights_on: { other: "亮着的灯" },
+		count_open: { other: "{count} 处开着" },
+		title_open: "开着",
+		count_hints: { other: "{count} 条提醒" },
+		no_hints: "目前没有提醒",
+		part_due: "{part}需要维护",
+		show_less: "收起",
+		active_now: "正在运行",
+		nothing_active: "当前没有设备在运行",
+		all_lights_off: "关闭所有灯",
+		devices_on: { other: "{count} 台设备开着" },
+		all_off: "已全部关闭",
+		heating_on: "正在供暖",
+		climate_on: "空调已开启",
+		media_on: "正在播放媒体",
+		brightness: "亮度",
+		color_temperature: "色温",
+		color: "颜色",
+		color_orange: "橙色",
+		color_red: "红色",
+		color_purple: "紫色",
+		color_blue: "蓝色",
+		color_turquoise: "青绿色",
+		color_green: "绿色",
+		history: "历史",
+		controls: "控制",
+		single_lights: "单个灯",
+		also_on_device: "此设备的其他内容",
+		close: "关闭",
+		back: "返回",
+		more: "Home Assistant 详情",
+		presence_on: "有人",
+		presence_off: "无人",
+		unavailable: "不可用",
+		increase: "调高温度",
+		decrease: "调低温度",
+		card_failed: "无法显示此卡片",
+		now: "现在",
+		now_degrees: "当前 {value}",
+		target_temperature: "目标温度",
+		heat_to: "加热至",
+		cool_to: "制冷至",
+		fan_speed: "风速",
+		preset: "预设",
+		swing: "风向",
+		position: "位置",
+		tilt: "倾斜角度",
+		open: "打开",
+		close_cover: "关闭",
+		stop: "停止",
+		play: "播放",
+		pause: "暂停",
+		start: "启动",
+		previous: "上一曲",
+		next: "下一曲",
+		volume: "音量",
+		mute: "静音",
+		muted: "已静音",
+		louder: "调高音量",
+		quieter: "调低音量",
+		source: "来源",
+		return_home: "返回基站",
+		locate: "定位",
+		rooms_to_clean: "清扫单个房间",
+		clean_rooms: "清扫所选房间",
+		rooms_not_assigned: "要清扫单个房间，请在 Home Assistant 的扫地机设置中，将扫地机的房间对应到您的区域。",
+		empty_dustbin: "清空尘盒",
+		wash_mop: "清洗拖布",
+		dry_mop: "烘干拖布",
+		clean_station: "清洁基站",
+		upkeep: "维护",
+		part_replaced: "重置",
+		part_replaced_confirm: "再点一次",
+		suction: "吸力",
+		battery: "电池",
+		lock: "锁定",
+		unlock: "解锁",
+		unlock_confirm: "再点一次即可解锁",
+		lock_needs_code: "此门锁需要密码。请打开“Home Assistant 详情”进行操作。",
+		turn_on: "打开",
+		turn_off: "关闭",
+		turn_off_confirm: "再点一次即可关闭",
+		edit_popup: "自定义弹窗",
+		applies_to: "适用于",
+		only_this_device: "仅此设备",
+		all_of_kind: "所有同类设备",
+		others_keep_own: "保留自有内容的设备",
+		add_text: "文本",
+		add_entities: "实体",
+		add_cards: "卡片",
+		add_another_card: "再加一张卡片",
+		text: "文本",
+		entities: "实体",
+		cards: "卡片",
+		entities_by_line: "实体，每行一个",
+		heading_optional: "标题（可选）",
+		edit: "编辑",
+		remove: "移除",
+		move: "移动",
+		show: "显示",
+		hide: "隐藏",
+		reset: "重置为默认值",
+		save: "保存",
+		cancel: "取消",
+		discard: "放弃",
+		keep_editing: "继续编辑",
+		discard_question: "要放弃更改吗？",
+		loading: "正在加载…",
+		toggle_code: "在表单和代码之间切换",
+		no_card_editor: "Home Assistant 的卡片编辑器在此处不可用。",
+		section_empty: "此部分还是空的。请填写内容或将其移除。",
+		save_failed: "未保存",
+		no_connection: "无法连接到 Home Assistant。",
+		no_answer: "Home Assistant 没有响应。更改可能仍已保存。",
+		not_our_dashboard: "此页面已不再是 Full House 仪表盘。",
+		code_invalid: "此卡片的代码仍然无效。请更正代码或移除卡片。",
+		yaml_dashboard: "此仪表盘保存在 YAML 文件中，Home Assistant 无法更改该文件。请将文件中的弹窗部分替换为以下内容：",
+		yaml_settings: "此仪表盘保存在 YAML 文件中，Home Assistant 无法更改该文件。请将以下内容放在文件的最顶层，如已有 full_house: 块，请将其替换：",
+		dashboard_settings: "仪表盘设置",
+		strategy_description: "根据您的房间和设备自动生成。",
+		card_room_name: "Full House 房间",
+		card_room_description: "一目了然地显示一个房间及其最重要的设备。",
+		card_entity_name: "Full House 设备",
+		card_entity_description: "显示一台设备及其常用控件。",
+		card_devices_name: "Full House 设备列表",
+		card_devices_description: "显示设备列表及其开关和控件。",
+		card_heading_name: "Full House 标题",
+		card_heading_description: "显示一组卡片的标题。",
+		card_header_name: "Full House 页头",
+		card_header_description: "显示问候语或房间，以及当下重要的信息。",
+		card_active_name: "Full House 正在运行",
+		card_active_description: "显示除灯以外所有正在运行的设备。",
+		card_hints_name: "Full House 提醒",
+		card_hints_description: "显示需要您处理的事项：危险、故障、维护、植物和电量低的电池。",
+		general: "常规",
+		title: "标题",
+		name: "名称",
+		icon: "图标",
+		path: "地址",
+		style: "风格",
+		style_lamplight: "灯光：房间随灯光的颜色发光",
+		style_rooms: "房间颜色：每个房间都有自己的颜色",
+		style_sky: "天空：以此刻的天空为背景",
+		style_focus: "纯色：开着的设备统一用一种颜色",
+		style_theme: "主题：使用您的 Home Assistant 主题颜色",
+		accent_color: "开着的设备的颜色",
+		standard_color: "标准颜色",
+		theme_color: "使用主题颜色，而不是灯的颜色",
+		weather: "天气",
+		rooms_note: "新房间会自动出现。排序后，第一个房间显示得最大。",
+		rooms_note_taken_over: "房间由您自己在仪表盘上排列。名称、图标和颜色适用于所有卡片。",
+		no_rooms: "还没有房间。请在 Home Assistant 中将设备分配到区域。",
+		room_color: "颜色（在“灯光”和“房间颜色”风格中显示）",
+		automatic_color: "自动选择颜色",
+		sort_by_name: "按名称排序",
+		hidden_devices: "已隐藏的设备",
+		hidden_note: "这些实体不会出现在仪表盘的任何位置。",
+		hidden_note_taken_over: "这些实体不会出现在计数、弹窗和自动按钮中。请自行从您页面上的列表中移除它们。",
+		left_out_hints: "已排除的提醒",
+		left_out_hints_note: "与这些实体有关的提醒不会出现，例如电池、部件或植物的提醒。危险始终会显示。",
+		pages_note: "您自己的页面。底部的导航栏也会显示它们。",
+		add_page: "添加页面",
+		new_page: "新页面",
+		sections_note: "此页面由多个部分组成。请在仪表盘的代码中更改其内容。",
+		popups: "弹窗",
+		popups_note: "可在此处更改标题和图标。要更改内容，请在仪表盘上打开弹窗，然后选择“自定义弹窗”。",
+		add_popup_device: "为单台设备添加",
+		add_popup_kind: "为所有同类设备添加",
+		reset_content: "将内容重置为默认值",
+		no_form: "表单在此处不可用。请在仪表盘的代码中更改设置。",
+		not_applied: "最近一次更改尚未生效：{details}",
+		pages: "页面",
+		bar: "导航栏",
+		bar_home: "首页",
+		bar_note: "底部的导航栏可在这些页面之间切换。“首页”始终排在第一位。隐藏的页面只是不出现在导航栏中。",
+		bar_empty: "除“首页”外还有其他页面时，导航栏就会出现。",
+		default_order: "默认顺序",
+		program: "程序",
+		phase: "阶段",
+		resume: "继续",
+		unloaded: "已取出",
+		program_running: "运行中",
+		program_paused: "已暂停",
+		program_waiting: "稍后启动",
+		program_finished: "已完成",
+		program_stopped: "已停止",
+		program_off: "已关闭",
+		done_at: "{time} 完成",
+		title_done_at: "完成时间",
+		minutes_left: "{value} 分钟",
+		hours_left: "{value} 小时",
+		count_not_reachable: { other: "{count} 个无法连接" },
+		title_not_reachable: "无法连接",
+		device_not_reachable: "无法连接",
+		count_need_you: { other: "{count} 项需要处理" },
+		need_you_names: { other: "需要处理：{names}" },
+		title_needs_you: "需要处理",
+		all_done: "全部完成",
+		maintenance_due: "需要维护",
+		part_left: "剩余 {amount}",
+		part_used: "已使用 {amount}",
+		needs_care: "需要照料",
+		plant_moisture_low: "土壤太干",
+		plant_moisture_high: "土壤太湿",
+		plant_conductivity_low: "养分太少",
+		plant_conductivity_high: "养分太多",
+		plant_temperature_low: "温度太低",
+		plant_temperature_high: "温度太高",
+		plant_humidity_low: "空气太干",
+		plant_humidity_high: "空气太湿",
+		plant_brightness_low: "光照太弱",
+		plant_brightness_high: "光照太强",
+		device_battery_low: "电池电量低",
+		all_closed: "已全部关好",
+		count_watched: { other: "正在监测 {count} 处" },
+		door_open: "门开着",
+		window_open: "窗户开着",
+		door_lock_silent: "门锁无法连接",
+		door_opener_silent: "开门机无法连接",
+		door_contact_silent: "门窗传感器无法连接",
+		without_area: "其他",
+		no_danger: "没有危险",
+		danger_smoke: "烟雾",
+		danger_carbon_monoxide: "一氧化碳",
+		danger_gas: "燃气",
+		danger_moisture: "漏水",
+		danger_alarm: "警报",
+		topic_household: "家务",
+		topic_security: "安全",
+		topic_home: "家中",
+		topics: "类别",
+		people: "人员",
+		at_home: "在家",
+		away: "不在家",
+		name_at_home: "{name}在家",
+		name_away: "{name}不在家",
+		count_at_home: { other: "{count} 人在家" },
+		nobody_home: "无人在家",
+		count_unsure: { other: "{count} 人不确定" },
+		not_sure: "不确定",
+		not_assigned: "未分配",
+		assign_devices: "在 Home Assistant 中将设备分配到区域，这些区域就会成为房间。",
+		devices_without_room: { other: "{count} 台设备没有房间" },
+		done: "已完成",
+		reachable_again: "已恢复连接",
+		detectors: "探测器",
+		all_day: "全天",
+		tomorrow: "明天",
+		in_minutes: "{value} 分钟后",
+		in_hours: "{value} 小时后",
+		today: "今天",
+		open_tasks: { other: "{count} 项待办" },
+		overdue: "已逾期",
+		no_date: "无日期",
+		nothing_planned: "没有安排",
+		no_open_tasks: "没有待办事项",
+		calendar_unreadable: "有一个日历无法读取",
+		tasks_unreadable: "无法读取待办事项",
+		list_unreadable: "无法读取此清单",
+		next_days: "未来七天",
+		more_events: { other: "还有 {count} 项日程" },
+		more_tasks: { other: "还有 {count} 项待办" },
+		more_hints: { other: "还有 {count} 条提醒" },
+		parts_and_more: { other: "{first}，另有 {count} 个" },
+		leave_out: "排除",
+		level_left: "这是剩余量",
+		level_used: "这是损耗量",
+		add_switch: "添加开关",
+		remove_switch: "移除开关",
+		found: "发现的内容",
+		found_note: "这些由仪表盘自动选择。您可以在此查看原因并进行更正。您的选择会立即保存。在此排除的内容仍会保留在其房间中。",
+		found_note_read: "这些由仪表盘自动选择。您可以在此查看原因。只有管理员可以更改。",
+		found_note_read_by_hand: "这是自动选择的结果。只有管理员可以更改。由于此仪表盘是手动编辑的，新的磁贴、卡片和页面不再自动出现。",
+		found_note_editing: "这是自动选择的结果。要在此处更正，请先结束仪表盘的编辑。",
+		found_note_fixed: "此仪表盘没有自己的设置，因此无法在此处进行选择。本页显示自动选择的结果。",
+		found_note_by_hand: "这是自动选择的结果。您可以进行更正，您的选择会立即对仪表盘上已有的卡片生效。由于您现在手动编辑仪表盘，新的磁贴、卡片和页面不再自动出现。",
+		found_no_tile: "您的仪表盘上没有这些设备的磁贴，也没有始终显示它们的“安全”或“家务”列表。已有房间的设备仍保留在其房间中。",
+		found_no_tile_but_header: "您的仪表盘上没有这些设备的磁贴，也没有始终显示它们的“安全”或“家务”列表。已有房间的设备仍保留在其房间中。这些设备需要处理时，页头卡片会提示您。",
+		found_no_tile_but_header_and_hints: "您的仪表盘上没有这些设备的磁贴，也没有始终显示它们的“安全”或“家务”列表。已有房间的设备仍保留在其房间中。这些设备需要处理时，页头卡片和提醒卡片会提示您。",
+		found_alone: "单台设备不会有自己的类别。它会保留在其房间中，需要处理时，首页会提示您。",
+		found_nothing: "尚未发现适合各类别的内容。洗衣机、窗户、植物、日历等会自动出现在这里。",
+		found_shown: "已显示",
+		found_none: "暂无",
+		found_unsure: "不确定",
+		found_unsure_note: "仪表盘只识别出这些设备的一部分信息，因此未将它们用于各类别。点按名称即可查看设备。",
+		found_sockets: "电器的插座",
+		found_sockets_note: "这些插座和开关会测量功率，或控制其他测量功率的插座和开关。它们直接控制某台电器，或者可能为其供电，因为两者在同一房间，或其中之一没有房间。在您做出选择之前，它们的卡片上没有开关，因为点一下就可能中断程序。如果在卡片上添加开关，点一下就会直接切换，不再询问。",
+		found_left_out: "已排除",
+		found_program: "按程序运行",
+		found_cleans: "自动清扫",
+		found_mows: "自动割草",
+		found_wears: "有耗材",
+		found_part: "耗材",
+		found_opens: "可能会一直开着",
+		found_guards: "守护家中安全",
+		found_danger: "发出危险警报",
+		found_care: "需要照料的植物",
+		found_events: "日历",
+		found_tasks: "待办事项清单",
+		found_person: "人员",
+		found_chosen: "由您选择",
+		found_read_left: "视为剩余量",
+		found_read_used: "视为损耗量",
+		found_no_switch: "卡片上没有开关",
+		found_has_switch: "卡片上有开关",
+		found_ask_level: "这是耗材的剩余量还是损耗量？剩余量会随时间下降，损耗量会上升。",
+		found_ask_building: "这是您家的门窗吗？它也可能属于某台设备，例如冰箱或汽车。",
+		found_ask_program: "这是洗衣机之类的家用电器吗？它也可能是打印机或电脑。",
+		found_by_user: "由您排除",
+		found_default_list: "此清单由 Home Assistant 自动创建。一旦有了日历或其他清单，它就会出现在“今天”中。",
+		found_today_gone: "您的仪表盘上已没有今天的卡片",
+		found_too_many: "此服务中这类内容超过 {count} 个，仅显示前 {count} 个",
+		found_counting: "已排除周数等内容",
+		found_only_counts: "仅用于计算天数（例如工作日），不包含您的日程",
+		found_schedule: "这是设备的时间表，不是您的日历",
+		found_mirror: "此处无法添加或无法删除待办事项，因此它可能只是另一项服务的副本",
+		found_service: "属于某项服务，而不是您家中的设备",
+		found_topic_hidden: "您已在仪表盘代码的 topics: hide 中隐藏此类别",
+		found_no_topic: "您想显示此内容，但目前还没有适合它的类别",
+		found_presence_automatic: "自动",
+		found_presence_asked: "此辅助元素表示是否有人在家。它指的是谁？如果不特指某人，请将其排除。",
+		found_presence_for: "现在用于判断{name}是否在家",
+		found_helpers: { other: "{count} 个在家状态辅助元素" },
+		found_checking: "正在检查来源",
+		found_source: "来源：{name}",
+		found_combines: "合并多个来源",
+		found_helper: "在家状态辅助元素",
+		found_agreed: "可靠的来源一致",
+		found_steady: "稳定，7 天内变化次数：{count}",
+		found_used: "被自动化或辅助元素使用",
+		found_disputed: "不确定，各来源相互矛盾",
+		found_person_itself: "Home Assistant 中的人员",
+		found_source_unknown: "目前没有提供信息",
+		found_source_stale: "超过一天没有新位置",
+		found_source_jumpy: { other: "变化过于频繁，7 天内 {count} 次" },
+		found_source_no_history: "历史记录不足两天",
+		found_now_in: "现在显示于",
+		found_now_without_tile: "现已包含，但没有单独的磁贴",
+		found_now_left_out: "现已排除",
+		found_with_device: "已随其设备一起排除",
+		found_settled: "已由另一项选择决定",
+		found_not_saved: "未保存，请见下方",
+		found_yaml: "此仪表盘保存在 YAML 文件中，Home Assistant 无法更改该文件。请将以下内容放入文件的 strategy: 下，如已有 topics，请将其替换。",
+		found_same_kind: "{things}（同类）",
+		found_programs: { other: "{count} 台电器" },
+		found_cleaners: { other: "{count} 台机器人" },
+		found_worn: { other: "{count} 台有耗材的设备" },
+		found_parts: { other: "{count} 个耗材" },
+		found_openings: { other: "{count} 处门窗或门锁" },
+		found_alarms: { other: "{count} 套警报系统" },
+		found_detectors: { other: "{count} 个探测器" },
+		found_plants: { other: "{count} 株植物" },
+		found_calendars: { other: "{count} 个日历" },
+		found_lists: { other: "{count} 个待办事项清单" },
+		found_contacts: { other: "{count} 个门窗传感器" },
+		found_socket_list: { other: "{count} 个插座" },
+		found_people: { other: "{count} 人" },
+		found_devices: { other: "{count} 台设备" },
+		found_entities: { other: "{count} 个实体" },
+		further_values: { other: "另外 {count} 个值" },
+		of_integrations: { other: "{values}，来自 {count} 个集成" },
+		and_without_integration: { other: "{values}，还有 {count} 个不属于任何集成" },
+		without_integration: "不属于任何集成",
+		found_rest_note: "各类别用不到这些内容。其中包括您房间里的灯、供暖和其他设备，它们会保留在原处。其余内容，例如手机、平板电脑或汽车的数值，与您的家关系不大，在此仅作计数。这不是故障。",
+		found_link_note: "查看某项内容为何显示或被排除，并进行更正。",
+		found_unsaved: "请先保存更改。打开此页面后，未保存的更改将会丢失。",
+		room: "房间",
+		entity: "实体",
+		attribute: "属性",
+		attribute_note: "留空：使用状态",
+		room_note: "房间就是 Home Assistant 中有设备的区域",
+		as_room: "留空：与房间相同",
+		as_device: "留空：与设备相同",
+		room_color_note: "不选择：与房间相同。“天空”“纯色”和“主题”风格不显示房间颜色。",
+		wide: "双倍宽度",
+		subtitle: "第二行",
+		subtitle_note: "留空：显示房间里的情况，例如“2 盏灯亮着”",
+		subtitle_entity: "第二行取自实体",
+		subtitle_entity_note: "上方文本留空时显示",
+		hide_subtitle: "隐藏第二行",
+		value_entity: "右上角的值",
+		value_note: "留空：显示房间温度",
+		hide_value: "隐藏该值",
+		buttons: "按钮（未添加时自动选择）",
+		hide_buttons: "隐藏按钮",
+		buttons_take_over: "以自动选择为基础",
+		buttons_automatic: "恢复自动选择",
+		tap: "点按",
+		tap_room_note: "默认：打开房间页面；如果没有页面，则打开包含房间设备的弹窗",
+		tap_button_note: "默认：开关灯，运行场景、脚本或按钮，其他情况则打开弹窗。在支持长按的浏览器中，长按可打开弹窗。",
+		tap_device_note: "默认：打开弹窗",
+		device_name_note: "留空：使用设备名称，不含房间名称",
+		robots: "所有机器人",
+		robots_note: "在“发现的内容”中选定的扫地、拖地或割草机器人。在上方选择设备后，此选项会关闭。",
+		full_name: "显示完整名称",
+		full_name_note: "包括其中的房间名称",
+		device_color_note: "不选择：使用设备的颜色。“纯色”和“主题”风格保留各自的颜色。",
+		hide_control: "隐藏滑块和按钮",
+		hide_control_note: "开关会保留",
+		areas_note: "留空：所有房间",
+		exclude: "从不显示",
+		header_room_note: "留空：显示问候语和全屋状态",
+		greeting_note: "留空：显示问候语",
+		hide_date: "隐藏日期",
+		hide_chips: "在标题下方隐藏",
+		hide_chips_note: "其余项目会在有信息时出现",
+		chip_people: "谁在家",
+		chip_dark_mode: "深浅色模式开关",
+		chip_hints: "提醒（其卡片位于下方时）",
+		chip_problems: "问题（没有提醒卡片时）",
+		chip_openings: "开着的门窗",
+		chip_device: "需要处理或无法连接的设备",
+		chip_batteries: "电量低的电池（没有提醒卡片时）",
+		chip_temperature: "温度",
+		chip_humidity: "湿度",
+		chip_presence: "是否有人",
+		hints_card_note: "此卡片没有自己的设置。您在仪表盘设置中排除的内容，这里也不会显示。",
+		heading: "标题",
+		config_required: "为必填项",
+		config_view: "需要标题（title）",
+		config_view_content: "需要卡片（cards）或部分（sections）二者之一，以及相符的类型；不支持 panel 类型和策略",
+		config_view_segment: "必须是由英文字母、数字、\"-\" 和 \"_\" 组成的文本，例如 energy；不能是纯数字",
+		config_view_reserved: "不能以 \"room-\" 开头，也不能与类别的路径相同，例如 topic-today；这些路径已由房间和类别使用",
+		config_view_path: "重复出现；每个页面都需要自己的路径",
+		config_style: "必须是 lamplight、rooms、sky、focus 或 theme",
+		config_list: "必须是列表",
+		config_color: "必须采用 \"90, 160, 110\" 这样的格式",
+		config_section: "必须是名称，或带有类型的部分",
+		config_section_name: "必须是 controls、members、upkeep、history、device 之一，或带有类型的部分",
+		config_section_type: "的类型未知；请使用 cards、entities 或 text",
+		config_cards: "需要卡片列表",
+		config_entities: "需要实体列表，例如 light.kitchen",
+		config_topics: "需要 show、leave_out 或 hide 等条目",
+		config_presence: "需要 person.ada: binary_sensor.ada_home 之类的条目",
+		config_hints: "需要 leave_out 条目",
+		config_topic: "只能包含 today、household 和 security",
+		config_bar: "需要 hide 或 order 等条目",
+		config_paths: "必须是路径列表，例如 topic-today",
+		config_text: "需要文本",
+		config_flag: "必须是 true 或 false",
+		config_entity: "需要实体，例如 light.kitchen",
+		config_areas: "需要区域 ID 列表",
+		config_action: "需要动作，例如 action: toggle",
+		config_buttons: "需要由包含实体的条目组成的列表",
+		config_list_of: "必须是由以下值组成的列表："
+	};
 }));
-// src/core/i18n.ts
-function C(e) {
-	let t = e.locale?.language || e.language || "";
-	return Object.hasOwn(_n, vn(t)) ? t : "en";
+function br(e) {
+	let t = e.locale?.language || e.language || "", n = ti.get(t);
+	if (n) return n;
+	let r = function(e) {
+		let t = (
+		// src/core/i18n.ts
+		function(e) {
+			try {
+				return new Intl.Locale(ei(e));
+			} catch {}
+		})(e);
+		if (!t) return;
+		let { region: n } = t, r = wr[t.language] ?? t.language;
+		return [
+			`${r}-${n}`,
+			`${r}-${t.maximize().script}`,
+			r
+		].find((e) => Object.hasOwn(Cr, e));
+	}(t), i = r ? {
+		language: Tr[t.toLowerCase()] ?? ei(t),
+		dictionary: r
+	} : {
+		language: "en",
+		dictionary: "en"
+	};
+	return ti.set(t, i), i;
 }
-function w(e, t) {
-	return (_n[vn(C(e))] ?? hn)[t];
+function xr(e, t, n) {
+	let { dictionary: r } = br(e), i = (Cr[r] ?? yn)[t];
+	return typeof i == "string" ? i : typeof n == "number" && i[function(e, t) {
+		let n = Tr[e] ?? e, r = ni.get(n) ?? new Intl.PluralRules(n);
+		return ni.set(n, r), r.select(t);
+	}(r, n)] || i.other;
 }
-var _n, vn, T, E = e((() => {
-	mn(), gn(), _n = {
-		en: hn,
-		de: pn
-	}, vn = (e) => e.toLowerCase().split("-")[0] ?? "", T = (e) => e.charAt(0).toUpperCase() + e.slice(1);
+function Sr(e, t, n) {
+	let r = "8".repeat(String(n).length), i = Array.from({ length: Math.min(n, Er) + 1 }, (e, t) => t);
+	return [...new Set(i.map((n) => xr(e, t, n)))].map((e) => ri(e, { count: r })).join("\n");
+}
+var Cr, wr, Tr, Er, ei, ti, C, ni, ri, w, ii, T = e((() => {
+	mn(), gn(), vn(), bn(), Sn(), wn(), En(), tr(), rr(), ar(), sr(), lr(), dr(), pr(), hr(), _r(), yr(), Cr = {
+		en: yn,
+		de: _n,
+		fr: Cn,
+		it: er,
+		es: xn,
+		pt: cr,
+		"pt-BR": ur,
+		nl: ir,
+		pl: or,
+		cs: pn,
+		hu: Tn,
+		sv: mr,
+		da: hn,
+		nb: nr,
+		ru: fr,
+		uk: gr,
+		"zh-Hans": vr
+	}, wr = { no: "nb" }, Tr = { pt: "pt-PT" }, Er = 200, ei = (e) => e.replaceAll("_", "-"), ti = /* @__PURE__ */ new Map(), C = (e) => br(e).language, ni = /* @__PURE__ */ new Map(), ri = (e, t) => e.replace(/\{(\w+)\}/g, (e, n) => Object.hasOwn(t, n) ? String(t[n]) : e), w = (e, t, n = {}) => ri(xr(e, t, n.count), n), ii = (e) => e.charAt(0).toUpperCase() + e.slice(1);
 }));
 // src/core/navigate.ts
-function yn(e, t) {
+function ai(e, t) {
 	let n = `/${window.location.pathname.split("/")[1] ?? ""}/${t}`;
 	window.location.pathname !== n && (window.history.pushState(null, "", n), e.dispatchEvent(new CustomEvent("location-changed", {
 		detail: { replace: !1 },
@@ -1733,8 +11252,8 @@ function yn(e, t) {
 		composed: !0
 	})));
 }
-var bn, xn, D, O = e((() => {
-	bn = "home", xn = (e) => `room-${e}`, D = {
+var oi, si, E, D = e((() => {
+	oi = "home", si = (e) => `room-${e}`, E = {
 		today: "topic-today",
 		household: "topic-household",
 		security: "topic-security",
@@ -1744,7 +11263,7 @@ var bn, xn, D, O = e((() => {
 	};
 }));
 // src/core/color.ts
-function k(e) {
+function O(e) {
 	let t = /^#(?:([\da-f]{3})|([\da-f]{6}))$/i.exec(e.trim()), n = t?.[2] ?? t?.[1]?.replace(/./g, "$&$&"), r = n ? [
 		0,
 		2,
@@ -1758,7 +11277,7 @@ function k(e) {
 		o
 	];
 }
-function A(e, t, n) {
+function k(e, t, n) {
 	let r = (r) => Math.round((e[r] * t + n[r] * (100 - t)) / 100);
 	return [
 		r(0),
@@ -1766,113 +11285,113 @@ function A(e, t, n) {
 		r(2)
 	];
 }
-function Sn(e) {
+function ci(e) {
 	let [t, n, r] = e.map((e) => {
 		let t = e / 255;
 		return t <= .04045 ? t / 12.92 : ((t + .055) / 1.055) ** 2.4;
 	});
 	return .2126 * t + .7152 * n + .0722 * r;
 }
-function j(e, t) {
-	let [n, r] = [Sn(e), Sn(t)].sort((e, t) => e - t);
+function A(e, t) {
+	let [n, r] = [ci(e), ci(t)].sort((e, t) => e - t);
 	return (r + .05) / (n + .05);
 }
-function Cn(e, t, n) {
-	let r = j(Tn, t) > j(M, t) ? Tn : M;
-	for (let i = 100; i > 0; i -= tr) {
-		let a = A(e, i, r);
-		if (j(a, t) >= n) return a;
+function li(e, t, n) {
+	let r = A(di, t) > A(j, t) ? di : j;
+	for (let i = 100; i > 0; i -= mi) {
+		let a = k(e, i, r);
+		if (A(a, t) >= n) return a;
 	}
 	return r;
 }
-function wn(e, t, n, r) {
-	for (let i = 100; i > 0; i -= tr) {
-		let a = A(e, i, r);
-		if (t.every((e) => j(a, e) >= n)) return a;
+function ui(e, t, n, r) {
+	for (let i = 100; i > 0; i -= mi) {
+		let a = k(e, i, r);
+		if (t.every((e) => A(a, e) >= n)) return a;
 	}
 	return r;
 }
-var Tn, M, En, er, tr, N, nr, rr = e((() => {
-	Tn = [
+var di, j, fi, pi, mi, M, hi, gi = e((() => {
+	di = [
 		0,
 		0,
 		0
-	], M = [
+	], j = [
 		255,
 		255,
 		255
-	], En = [
+	], fi = [
 		21,
 		24,
 		28
-	], er = 4.5, tr = 2, N = (e) => `#${e.map((e) => e.toString(16).padStart(2, "0")).join("")}`, nr = (e) => j(M, e) >= 4.5 ? M : Cn(En, e, er);
+	], pi = 4.5, mi = 2, M = (e) => `#${e.map((e) => e.toString(16).padStart(2, "0")).join("")}`, hi = (e) => A(j, e) >= 4.5 ? j : li(fi, e, pi);
 }));
 // src/core/filled.ts
-function ir(e, t, n) {
-	let r = n === "light" ? Tn : M, i = wn(e, t, 3, r), a = nr(e), o = wn(A(a, ar, e), [e], er, a), s = A(a, or, e), c = j(o, s) >= 4.5 ? s : A(a === M ? Tn : M, or, e), l = {
+function _i(e, t, n) {
+	let r = n === "light" ? di : j, i = ui(e, t, 3, r), a = hi(e), o = ui(k(a, vi, e), [e], pi, a), s = k(a, yi, e), c = A(o, s) >= 4.5 ? s : k(a === j ? di : j, yi, e), l = {
 		"accent-base": e,
 		accent: i,
-		"accent-text": wn(e, t, er, r),
-		"on-accent": nr(i),
+		"accent-text": ui(e, t, pi, r),
+		"on-accent": hi(i),
 		fill: i,
 		"switch-on": i,
-		"switch-knob": j(M, i) >= 3 ? M : nr(i),
+		"switch-knob": A(j, i) >= 3 ? j : hi(i),
 		"icon-on": i,
 		"text-on": a,
 		"text-soft-on": o,
 		"control-on": c,
-		"track-on": A(a, sr, e)
+		"track-on": k(a, bi, e)
 	};
-	return Object.fromEntries(Object.entries(l).map(([e, t]) => [e, N(t)]));
+	return Object.fromEntries(Object.entries(l).map(([e, t]) => [e, M(t)]));
 }
-var ar, or, sr, cr = e((() => {
-	rr(), ar = 86, or = 18, sr = 34;
+var vi, yi, bi, xi = e((() => {
+	gi(), vi = 86, yi = 18, bi = 34;
 })), 
 // node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2?inline
-lr, ur = e((() => {
-	lr = "data:font/woff2;base64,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";
+Si, Ci = e((() => {
+	Si = "data:font/woff2;base64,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";
 })), 
 // node_modules/@fontsource-variable/figtree/files/figtree-latin-ext-wght-normal.woff2?inline
-dr, fr = e((() => {
-	dr = "data:font/woff2;base64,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";
+wi, Ti = e((() => {
+	wi = "data:font/woff2;base64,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";
 })), 
 // src/core/fonts.ts
-pr, mr, hr, gr, _r = e((() => {
-	ur(), fr(), pr = "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD", mr = "U+0100-0130, U+0132-0151, U+0154-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF", hr = (e, t, n) => `@font-face { font-family: "${e}"; font-weight: 300 900; font-display: swap; src: url(${t}) format("woff2"); unicode-range: ${n}; }`, gr = [hr("Full House Figtree", lr, pr), hr("Full House Figtree", dr, mr)].join("\n");
+Ei, ea, ta, na, ra = e((() => {
+	Ci(), Ti(), Ei = "U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD", ea = "U+0100-0130, U+0132-0151, U+0154-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF", ta = (e, t, n) => `@font-face { font-family: "${e}"; font-weight: 300 900; font-display: swap; src: url(${t}) format("woff2"); unicode-range: ${n}; }`, na = [ta("Full House Figtree", Si, Ei), ta("Full House Figtree", wi, ea)].join("\n");
 }));
 // src/core/time-of-day.ts
-function vr(e) {
+function ia(e) {
 	return e < 5 ? "night" : e < 11 ? "morning" : e < 18 ? "day" : "evening";
 }
-var yr, br, xr = e((() => {
-	yr = [
+var aa, oa, sa = e((() => {
+	aa = [
 		"morning",
 		"day",
 		"evening",
 		"night"
-	], br = 6;
+	], oa = 6;
 }));
 // src/core/scenes.ts
-function Sr(e, t) {
-	let [n, r] = Er[e][t];
+function ca(e, t) {
+	let [n, r] = fa[e][t];
 	return {
-		background: `linear-gradient(180deg, ${n}, ${r} 189px, ${ei[e]} 420px)`,
+		background: `linear-gradient(180deg, ${n}, ${r} 189px, ${pa[e]} 420px)`,
 		header: n
 	};
 }
-function Cr(e, t) {
-	let [n, r] = ti[e][t], i = (e) => N(A(k(r), e, k(n))), a = `${r} 230px, ${i(52)} 231px 320px, ${i(18)} 321px 420px, ${n} 421px`;
+function la(e, t) {
+	let [n, r] = ma[e][t], i = (e) => M(k(O(r), e, O(n))), a = `${r} 230px, ${i(52)} 231px 320px, ${i(18)} 321px 420px, ${n} 421px`;
 	return {
-		background: `radial-gradient(circle at ${ni[t]}, ${a})`,
+		background: `radial-gradient(circle at ${ha[t]}, ${a})`,
 		header: n
 	};
 }
-function wr(e, t) {
-	let { text: n, tones: r, hills: i } = ri[e][t], a = k(ii[t]).join(", "), o = `radial-gradient(circle closest-side, ${ii[t]} 52%, rgba(${a}, 0.42) 54%, rgba(${a}, 0))`, s = ai[t], c = s ? oi.map(([e, t]) => `radial-gradient(circle at ${e}, rgba(255, 255, 255, ${s}) ${t / 2}px, transparent ${t + .5}px)`) : [];
+function ua(e, t) {
+	let { text: n, tones: r, hills: i } = ga[e][t], a = O(_a[t]).join(", "), o = `radial-gradient(circle closest-side, ${_a[t]} 52%, rgba(${a}, 0.42) 54%, rgba(${a}, 0))`, s = va[t], c = s ? ya.map(([e, t]) => `radial-gradient(circle at ${e}, rgba(255, 255, 255, ${s}) ${t / 2}px, transparent ${t + .5}px)`) : [];
 	return {
 		background: [
 			`${function(e) {
-				return `url("data:image/svg+xml,${`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none' fill='${e}'>${si.map(([e, t]) => `<path opacity='${e}' d='${t}'/>`).join("")}</svg>`.replaceAll("#", "%23").replaceAll("<", "%3C").replaceAll(">", "%3E")}")`;
+				return `url("data:image/svg+xml,${`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none' fill='${e}'>${ba.map(([e, t]) => `<path opacity='${e}' d='${t}'/>`).join("")}</svg>`.replaceAll("#", "%23").replaceAll("<", "%3C").replaceAll(">", "%3E")}")`;
 			}(i)} bottom / 100% min(46%, 50vh) no-repeat`,
 			...c,
 			`linear-gradient(180deg, ${r[0]}, ${r[1]} 46%, ${r[2]})`
@@ -1882,12 +11401,12 @@ function wr(e, t) {
 		sun: o
 	};
 }
-var Tr, Er, ei, ti, ni, ri, ii, ai, oi, si, ci, li = e((() => {
-	rr(), xr(), Tr = [
+var da, fa, pa, ma, ha, ga, _a, va, ya, ba, xa, Sa = e((() => {
+	gi(), sa(), da = [
 		"lamplight",
 		"rooms",
 		"sky"
-	], Er = {
+	], fa = {
 		light: {
 			morning: ["#ffd9c2", "#fdeee3"],
 			day: ["#c3e2f7", "#e6f3fb"],
@@ -1900,10 +11419,10 @@ var Tr, Er, ei, ti, ni, ri, ii, ai, oi, si, ci, li = e((() => {
 			evening: ["#3c2458", "#2a1c30"],
 			night: ["#1a2350", "#131829"]
 		}
-	}, ei = {
+	}, pa = {
 		light: "#fbfbfc",
 		dark: "#101215"
-	}, ti = {
+	}, ma = {
 		light: {
 			morning: ["#fdf5ef", "#fbe0cd"],
 			day: ["#f3f8fb", "#fdf1cb"],
@@ -1916,12 +11435,12 @@ var Tr, Er, ei, ti, ni, ri, ii, ai, oi, si, ci, li = e((() => {
 			evening: ["#161118", "#3a222c"],
 			night: ["#0b0e16", "#26304c"]
 		}
-	}, ni = {
+	}, ha = {
 		morning: "110px 350px",
 		day: "50% -20px",
 		evening: "calc(100% - 100px) 320px",
 		night: "calc(100% - 190px) 40px"
-	}, ri = {
+	}, ga = {
 		light: {
 			morning: {
 				text: "#2c1a1c",
@@ -1998,15 +11517,15 @@ var Tr, Er, ei, ti, ni, ri, ii, ai, oi, si, ci, li = e((() => {
 				hills: "#04070f"
 			}
 		}
-	}, ii = {
+	}, _a = {
 		morning: "#fff0d2",
 		day: "#fff6cf",
 		evening: "#ffd9a6",
 		night: "#f6f8ff"
-	}, ai = {
+	}, va = {
 		evening: .35,
 		night: .9
-	}, oi = [
+	}, ya = [
 		["12% 13%", 1.5],
 		["28% 29%", 1],
 		["41% 8%", 2],
@@ -2014,37 +11533,37 @@ var Tr, Er, ei, ti, ni, ri, ii, ai, oi, si, ci, li = e((() => {
 		["69% 11%", 1.5],
 		["83% 31%", 1],
 		["93% 18%", 2]
-	], si = [
+	], ba = [
 		[.35, "M0 150C180 40 330 60 520 140S900 40 1200 120V400H0Z"],
 		[.5, "M0 240C220 150 420 250 640 200S1010 130 1200 220V400H0Z"],
 		[.8, "M0 320C260 250 520 340 760 290S1080 270 1200 310V400H0Z"]
-	], 100 * (1 - si.reduce((e, [t]) => e * (1 - t), 1)), ci = {
-		lamplight: Sr,
-		rooms: Cr,
-		sky: wr
+	], 100 * (1 - ba.reduce((e, [t]) => e * (1 - t), 1)), xa = {
+		lamplight: ca,
+		rooms: la,
+		sky: ua
 	};
 }));
 // src/core/theme-colors.ts
-function ui({ themes: e, selectedTheme: t }, n) {
+function Ca({ themes: e, selectedTheme: t }, n) {
 	let r = e?.themes?.[e.theme ?? ""];
 	if (!r || n === "primary-color" && t?.primaryColor) return !0;
 	let { modes: i, ...a } = r;
 	return Object.keys({
 		...a,
 		...i?.[e?.darkMode ? "dark" : "light"]
-	}).some((e) => e === n || gi[n]?.test(e));
+	}).some((e) => e === n || no[n]?.test(e));
 }
-function di(e) {
+function wa(e) {
 	let t = /^#([\da-f]{3})([\da-f])$/i.exec(e), [, n, r] = /^#([\da-f]{6})([\da-f]{2})$/i.exec(e) ?? t ?? [];
 	if (n && r) {
 		let e = r.length === 1 ? r.repeat(2) : r;
 		return {
-			color: k(`#${n}`),
+			color: O(`#${n}`),
 			alpha: Number.parseInt(e, 16) / 255
 		};
 	}
 	if (e.startsWith("#")) {
-		let t = k(e);
+		let t = O(e);
 		return t && {
 			color: t,
 			alpha: 1
@@ -2054,7 +11573,7 @@ function di(e) {
 	if (!i || a === void 0) return;
 	let o = a.split(/[\s,/]+/).filter(Boolean), s = i.toLowerCase() === "color";
 	if (s && o.shift() !== "srgb" || o.length < 3 || o.length > 4) return;
-	let c = o.slice(0, 3).map((e) => s ? _i(e, 1) * 255 : _i(e, 255)).map((e) => Math.min(255, Math.max(0, Math.round(e)))), l = Math.min(1, Math.max(0, _i(o[3] ?? "1", 1)));
+	let c = o.slice(0, 3).map((e) => s ? ro(e, 1) * 255 : ro(e, 255)).map((e) => Math.min(255, Math.max(0, Math.round(e)))), l = Math.min(1, Math.max(0, ro(o[3] ?? "1", 1)));
 	if ([...c, l].every(Number.isFinite)) return {
 		color: [
 			c[0],
@@ -2064,110 +11583,110 @@ function di(e) {
 		alpha: l
 	};
 }
-var fi, pi, mi, hi, gi, _i, vi = e((() => {
-	rr(), cr(), fi = 14, pi = 18, mi = 7, hi = 1.03, gi = {
+var Ta, Ea, eo, to, no, ro, io = e((() => {
+	gi(), xi(), Ta = 14, Ea = 18, eo = 7, to = 1.03, no = {
 		"primary-color": /^ha-color-primary-/,
 		"primary-text-color": /^ha-color-text-primary$/,
 		"secondary-text-color": /^ha-color-text-secondary$/
-	}, _i = (e, t) => e.endsWith("%") ? Number(e.slice(0, -1)) / 100 * t : Number(e);
+	}, ro = (e, t) => e.endsWith("%") ? Number(e.slice(0, -1)) / 100 * t : Number(e);
 }));
-function yi(e, t) {
+function ao(e, t) {
 	let { dataset: n } = document.documentElement, { mode: r, values: i } = function(e, t) {
 		let n = [
 			e.themes,
 			e.selectedTheme?.primaryColor,
-			P(t),
+			N(t),
 			t.accent_color
 		];
-		return (!va || n.some((e, t) => e !== va.key[t])) && (va = {
+		return (!as || n.some((e, t) => e !== as.key[t])) && (as = {
 			key: n,
 			look: function(e, t) {
-				let n = F(e), r = P(t);
+				let n = P(e), r = N(t);
 				if (r === "theme") return function(e, t) {
 					let n = getComputedStyle(document.documentElement);
 					return function(e, t, n, r) {
 						let i = (t, n) => {
 							let r = e(t);
-							return r && A(r.color, r.alpha * 100, n);
-						}, a = t[n ? "dark" : "light"], o = i("primary-background-color", n ? Tn : M), s = o ?? k(a.background), c = j(Tn, s) >= j(M, s) ? "light" : "dark", l = c === "light" ? Tn : M, u = t[c], d = (e, t) => e && j(l, e) >= 4.5 ? e : k(t), f = i("card-background-color", s), p = d(f && j(l, A(l, fi, f)) >= 4.5 ? f : void 0, u.surface), m = d(i("secondary-background-color", p), u.control), h = j(m, p) < hi ? function(e, t) {
-							let n = A(t, mi, e);
-							return j(t, n) >= 4.5 ? n : A(t === M ? Tn : M, mi, e);
-						}(p, l) : m, g = o ?? k(u.popup), _ = [
+							return r && k(r.color, r.alpha * 100, n);
+						}, a = t[n ? "dark" : "light"], o = i("primary-background-color", n ? di : j), s = o ?? O(a.background), c = A(di, s) >= A(j, s) ? "light" : "dark", l = c === "light" ? di : j, u = t[c], d = (e, t) => e && A(l, e) >= 4.5 ? e : O(t), f = i("card-background-color", s), p = d(f && A(l, k(l, Ta, f)) >= 4.5 ? f : void 0, u.surface), m = d(i("secondary-background-color", p), u.control), h = A(m, p) < to ? function(e, t) {
+							let n = k(t, eo, e);
+							return A(t, n) >= 4.5 ? n : k(t === j ? di : j, eo, e);
+						}(p, l) : m, g = o ?? O(u.popup), _ = [
 							s,
 							g,
 							p,
 							h
-						], ee = wn(k(r.warning), _, er, l), te = wn(k(r.caution), _, 3, l), ne = [..._, A(ee, fi, p)], re = (e, t) => wn(i(e, p) ?? k(t), ne, er, l), ie = re("primary-text-color", u.text), ae = N(i("divider-color", p) ?? k(u.line)), oe = i("primary-color", p) ?? k(u.accent);
+						], ee = ui(O(r.warning), _, pi, l), te = ui(O(r.caution), _, 3, l), ne = [..._, k(ee, Ta, p)], re = (e, t) => ui(i(e, p) ?? O(t), ne, pi, l), ie = re("primary-text-color", u.text), ae = M(i("divider-color", p) ?? O(u.line)), oe = i("primary-color", p) ?? O(u.accent);
 						return {
 							mode: c,
 							values: {
-								background: N(s),
-								header: N(s),
-								popup: N(g),
-								surface: N(p),
-								"surface-solid": N(p),
-								control: N(h),
-								track: N(A(ie, pi, p)),
-								text: N(ie),
-								"text-soft": N(re("secondary-text-color", u["text-soft"])),
+								background: M(s),
+								header: M(s),
+								popup: M(g),
+								surface: M(p),
+								"surface-solid": M(p),
+								control: M(h),
+								track: M(k(ie, Ea, p)),
+								text: M(ie),
+								"text-soft": M(re("secondary-text-color", u["text-soft"])),
 								line: ae,
 								shadow: `0 0 0 1px ${ae}`,
 								"shadow-solid": `0 0 0 1px ${ae}`,
-								warning: N(ee),
-								caution: N(te),
-								"on-warning": N(nr(ee)),
+								warning: M(ee),
+								caution: M(te),
+								"on-warning": M(hi(ee)),
 								"tint-white": "0%",
-								...ir(oe, _, c)
+								..._i(oe, _, c)
 							}
 						};
-					}((t) => ui(e, t) ? function(e) {
+					}((t) => Ca(e, t) ? function(e) {
 						let t = e.trim();
-						return t ? di(t) ?? function(e) {
+						return t ? wa(t) ?? function(e) {
 							let t = document.createElement("fh-probe");
 							if (t.style.color = `color-mix(in srgb, ${e}, ${e})`, !t.style.color) return;
 							document.head.append(t);
 							let { color: n } = getComputedStyle(t);
-							return t.remove(), di(n);
+							return t.remove(), wa(n);
 						}(t) : void 0;
-					}(n.getPropertyValue(`--${t}`)) : void 0, _a, t, {
-						warning: Si,
-						caution: wi
+					}(n.getPropertyValue(`--${t}`)) : void 0, is, t, {
+						warning: co,
+						caution: uo
 					});
 				}(e, n === "dark");
-				let i = r === "focus" ? k(String(t.accent_color ?? "")) : void 0;
-				if (!i || N(i) === bi.base) return {
+				let i = r === "focus" ? O(String(t.accent_color ?? "")) : void 0;
+				if (!i || M(i) === oo.base) return {
 					mode: n,
 					values: {}
 				};
-				let { background: a, surface: o, popup: s, control: c } = la[n];
+				let { background: a, surface: o, popup: s, control: c } = Co[n];
 				return {
 					mode: n,
-					values: ir(i, [
+					values: _i(i, [
 						a,
 						o,
 						s,
 						c
-					].map((e) => k(e)), n)
+					].map((e) => O(e)), n)
 				};
 			}(e, t)
-		}), va.look;
+		}), as.look;
 	}(e, t), a = function(e, t) {
 		let n = e["sun.sun"], r = n?.attributes.elevation;
-		return n?.state === "unavailable" || typeof r != "number" ? vr(t.getHours()) : r < -6 ? "night" : r > br ? "day" : n?.attributes.rising ? "morning" : "evening";
-	}(e.states, /* @__PURE__ */ new Date()), o = P(t);
+		return n?.state === "unavailable" || typeof r != "number" ? ia(t.getHours()) : r < -6 ? "night" : r > oa ? "day" : n?.attributes.rising ? "morning" : "evening";
+	}(e.states, /* @__PURE__ */ new Date()), o = N(t);
 	(function(e) {
-		if (e === ya) return;
+		if (e === os) return;
 		let { style: t } = document.documentElement;
-		for (let n of Object.keys(ya)) n in e || t.removeProperty(`--fh-${n}`);
+		for (let n of Object.keys(os)) n in e || t.removeProperty(`--fh-${n}`);
 		for (let [n, r] of Object.entries(e)) t.setProperty(`--fh-${n}`, r);
-		ya = e;
+		os = e;
 	})(i), n.fhMode !== r && (n.fhMode = r), n.fhStyle !== o && (n.fhStyle = o), n.fhTime !== a && (n.fhTime = a);
 }
-var bi, xi, Si, Ci, wi, Ti, Ei, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, fa, pa, P, ma, ha, F, ga, _a, va, ya, I = e((() => {
-	rr(), cr(), _r(), li(), xr(), vi(), bi = {
+var oo, so, co, lo, uo, fo, po, mo, ho, go, _o, vo, yo, bo, xo, So, Co, wo, To, Eo, es, N, ts, ns, P, rs, is, as, os, F = e((() => {
+	gi(), xi(), ra(), Sa(), sa(), io(), oo = {
 		base: "#12707a",
 		bright: "#6cc7d0"
-	}, xi = {
+	}, so = {
 		light: {
 			light: "#ffc05c",
 			dark: "#ffc05c"
@@ -2188,7 +11707,7 @@ var bi, xi, Si, Ci, wi, Ti, Ei, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, 
 			light: "#3f7568",
 			dark: "#86afa4"
 		}
-	}, Si = "#be4a32", Ci = [
+	}, co = "#be4a32", lo = [
 		"47, 122, 76",
 		"178, 84, 26",
 		"106, 86, 184",
@@ -2197,12 +11716,12 @@ var bi, xi, Si, Ci, wi, Ti, Ei, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, 
 		"122, 108, 40",
 		"52, 92, 176",
 		"140, 72, 140"
-	], wi = "#c27b0a", Ti = {
-		warning: Si,
+	], uo = "#c27b0a", fo = {
+		warning: co,
 		"warning-text": "var(--fh-warning)",
-		caution: wi,
+		caution: uo,
 		"on-warning": "#fff"
-	}, Ei = {
+	}, po = {
 		"icon-rest": "var(--fh-text-soft)",
 		"round-on": "#fff",
 		font: "\"Full House Figtree\", system-ui, sans-serif",
@@ -2220,7 +11739,7 @@ var bi, xi, Si, Ci, wi, Ti, Ei, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, 
 		"dial-rest": "var(--fh-track)",
 		"size-dial-knob": "27px",
 		"opacity-dial-ticks": "1"
-	}, ea = {
+	}, mo = {
 		accent: "var(--fh-text)",
 		"accent-text": "var(--fh-text)",
 		"on-accent": "var(--fh-surface-solid)",
@@ -2229,7 +11748,7 @@ var bi, xi, Si, Ci, wi, Ti, Ei, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, 
 		"switch-knob": "var(--fh-surface-solid)",
 		"icon-on": "var(--fh-text)",
 		"shadow-accent": "none"
-	}, ta = {
+	}, ho = {
 		surface: "#fff",
 		"surface-solid": "#fff",
 		popup: "#f5f6f8",
@@ -2243,8 +11762,8 @@ var bi, xi, Si, Ci, wi, Ti, Ei, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, 
 		"shadow-solid": "0 0 0 1px #e9ebee",
 		"shadow-popup": "0 20px 60px rgba(10, 20, 30, 0.22)",
 		backdrop: "rgba(12, 18, 24, 0.32)",
-		"accent-foreign": xi.media.light
-	}, na = { "text-soft": "#535b65" }, ra = {
+		"accent-foreign": so.media.light
+	}, go = { "text-soft": "#535b65" }, _o = {
 		surface: "#191c20",
 		"surface-solid": "#191c20",
 		popup: "#15181b",
@@ -2258,8 +11777,8 @@ var bi, xi, Si, Ci, wi, Ti, Ei, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, 
 		"shadow-solid": "0 0 0 1px #272b31",
 		"shadow-popup": "0 0 0 1px rgba(255, 255, 255, 0.1), 0 20px 60px rgba(0, 0, 0, 0.5)",
 		backdrop: "rgba(0, 0, 0, 0.55)",
-		"accent-foreign": xi.media.dark
-	}, ia = {
+		"accent-foreign": so.media.dark
+	}, vo = {
 		"surface-rest": "rgba(255, 255, 255, 0.58)",
 		"shadow-rest": "0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent)",
 		"surface-on": "#fff",
@@ -2268,7 +11787,7 @@ var bi, xi, Si, Ci, wi, Ti, Ei, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, 
 		"control-on": "#eef1f4",
 		"track-on": "#d5dae0",
 		"shadow-on": "0 0 0 1px rgba(20, 32, 44, 0.05), 0 14px 30px -16px rgba(20, 32, 44, 0.35)"
-	}, aa = {
+	}, yo = {
 		"surface-rest": "rgba(26, 29, 34, 0.7)",
 		"shadow-rest": "0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent)",
 		"surface-on": "#2a2f37",
@@ -2277,7 +11796,7 @@ var bi, xi, Si, Ci, wi, Ti, Ei, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, 
 		"control-on": "rgba(255, 255, 255, 0.1)",
 		"track-on": "rgba(255, 255, 255, 0.2)",
 		"shadow-on": "inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 16px 30px -18px #000"
-	}, oa = {
+	}, bo = {
 		"surface-rest": "var(--fh-surface)",
 		"shadow-rest": "var(--fh-shadow)",
 		"surface-on": "var(--fh-accent-base)",
@@ -2287,7 +11806,7 @@ var bi, xi, Si, Ci, wi, Ti, Ei, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, 
 		"track-on": "rgba(255, 255, 255, 0.34)",
 		"accent-foreign": "var(--fh-accent-text)",
 		"shadow-on": "0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)"
-	}, sa = {
+	}, xo = {
 		control: "color-mix(in srgb, var(--fh-text) 14%, transparent)",
 		track: "color-mix(in srgb, var(--fh-text) 28%, transparent)",
 		"text-soft": "color-mix(in srgb, var(--fh-text) 88%, transparent)",
@@ -2295,9 +11814,9 @@ var bi, xi, Si, Ci, wi, Ti, Ei, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, 
 		shadow: "inset 0 1px 0 rgba(255, 255, 255, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.09)",
 		"surface-rest": "var(--fh-surface)",
 		"shadow-rest": "var(--fh-shadow)"
-	}, ca = "0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent), 0 8px 20px -14px rgba(0, 0, 0, 0.2)", la = {
+	}, So = "0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent), 0 8px 20px -14px rgba(0, 0, 0, 0.2)", Co = {
 		shared: {
-			...Ei,
+			...po,
 			accent: "var(--fh-accent-base)",
 			"on-accent": "#fff",
 			fill: "var(--fh-accent-base)",
@@ -2310,66 +11829,66 @@ var bi, xi, Si, Ci, wi, Ti, Ei, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, 
 			"accent-text": "var(--fh-accent-base)",
 			background: "#fbfbfc",
 			header: "#fbfbfc",
-			...ta,
-			...oa
+			...ho,
+			...bo
 		},
 		dark: {
 			"accent-text": "var(--fh-accent-bright)",
 			background: "#101215",
 			header: "#101215",
-			...ra,
-			...oa
+			..._o,
+			...bo
 		}
-	}, ua = {
+	}, wo = {
 		lamplight: {
 			shared: {
-				...Ei,
-				...ea
+				...po,
+				...mo
 			},
 			light: {
-				...ta,
-				...na,
-				...ia,
-				shadow: ca
+				...ho,
+				...go,
+				...vo,
+				shadow: So
 			},
 			dark: {
-				...ra,
-				...aa,
-				shadow: ca
+				..._o,
+				...yo,
+				shadow: So
 			}
 		},
 		rooms: {
 			shared: {
-				...Ei,
-				...ea
+				...po,
+				...mo
 			},
 			light: {
-				...ta,
-				...na,
-				...ia
+				...ho,
+				...go,
+				...vo
 			},
 			dark: {
-				...ra,
-				...aa
+				..._o,
+				...yo
 			}
 		},
 		sky: {
 			shared: {
-				...Ei,
-				...ea
+				...po,
+				...mo
 			},
 			light: {
-				...ta,
-				...ia,
-				...sa,
+				...ho,
+				...vo,
+				...xo,
 				surface: "rgba(255, 255, 255, 0.4)",
 				"surface-on": "rgba(255, 255, 255, 0.95)",
 				"shadow-on": "0 16px 34px -14px rgba(0, 0, 0, 0.4)"
 			},
 			dark: {
-				...ra,
-				...aa,
-				...sa,
+				..._o,
+				...yo,
+				...xo,
 				text: "#fff",
 				surface: "rgba(255, 255, 255, 0.08)",
 				"surface-on": "rgba(255, 255, 255, 0.21)",
@@ -2380,9 +11899,9 @@ var bi, xi, Si, Ci, wi, Ti, Ei, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, 
 				"shadow-on": "inset 0 1px 0 rgba(255, 255, 255, 0.31), inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 16px 34px -18px #000"
 			}
 		},
-		focus: la,
-		theme: la
-	}, da = Object.keys(ua), fa = (e) => e === "focus" || e === "theme", pa = "lamplight", P = ({ style: e = pa }) => e === "air" ? "lamplight" : e, ma = "full-house-tokens", ha = (e) => Object.entries(e).map(([e, t]) => `--fh-${e}: ${t};`).join(" "), F = (e) => e.themes?.darkMode ? "dark" : "light", ga = ({ background: e, popup: t, surface: n, control: r, text: i, line: a, ...o }) => ({
+		focus: Co,
+		theme: Co
+	}, To = Object.keys(wo), Eo = (e) => e === "focus" || e === "theme", es = "lamplight", N = ({ style: e = es }) => e === "air" ? "lamplight" : e, ts = "full-house-tokens", ns = (e) => Object.entries(e).map(([e, t]) => `--fh-${e}: ${t};`).join(" "), P = (e) => e.themes?.darkMode ? "dark" : "light", rs = ({ background: e, popup: t, surface: n, control: r, text: i, line: a, ...o }) => ({
 		background: e,
 		popup: t,
 		surface: n,
@@ -2390,34 +11909,34 @@ var bi, xi, Si, Ci, wi, Ti, Ei, ea, ta, na, ra, ia, aa, oa, sa, ca, la, ua, da, 
 		text: i,
 		"text-soft": o["text-soft"],
 		line: a,
-		accent: bi.base
-	}), _a = {
-		light: ga(la.light),
-		dark: ga(la.dark)
-	}, ya = {};
+		accent: oo.base
+	}), is = {
+		light: rs(Co.light),
+		dark: rs(Co.dark)
+	}, os = {};
 }));
 // src/core/config.ts
-function ba(e, t) {
+function ss(e, t) {
 	let n = e.split(".")[0] ?? "", r = t?.domains?.[n], i = t?.entities?.[e];
 	return {
 		title: i?.title ?? r?.title,
 		icon: i?.icon ?? r?.icon,
-		sections: [...i?.sections ?? r?.sections ?? Ea, ...i?.add ?? r?.add ?? []]
+		sections: [...i?.sections ?? r?.sections ?? ps, ...i?.add ?? r?.add ?? []]
 	};
 }
-function L(e) {
+function I(e) {
 	return typeof e == "object" && !!e && !Array.isArray(e);
 }
-function xa(e, t, n) {
-	if (typeof e == "string") Ca.includes(e) || n(t, "config_section_name");
+function cs(e, t, n) {
+	if (typeof e == "string") us.includes(e) || n(t, "config_section_name");
 	else {
-		if (!L(e)) return n(t, "config_section");
+		if (!I(e)) return n(t, "config_section");
 		switch (e.type) {
 			case "cards":
 				Array.isArray(e.cards) || n(t, "config_cards");
 				return;
 			case "entities":
-				Array.isArray(e.entities) && e.entities.every(ro) || n(t, "config_entities");
+				Array.isArray(e.entities) && e.entities.every(_s) || n(t, "config_entities");
 				return;
 			case "text":
 				typeof e.text != "string" && n(t, "config_text");
@@ -2426,19 +11945,19 @@ function xa(e, t, n) {
 		}
 	}
 }
-function Sa(e, t = {}) {
+function ls(e, t = {}) {
 	let n = (e, n) => {
 		throw Error(`Full House Dashboard: ${e} ${w(t, n)}`);
 	};
-	e.style !== void 0 && !da.includes(P(e)) && n("style", "config_style"), e.accent_color !== void 0 && !no(e.accent_color) && n("accent_color", "config_color"), e.theme_color !== void 0 && typeof e.theme_color != "boolean" && n("theme_color", "config_flag");
+	e.style !== void 0 && !To.includes(N(e)) && n("style", "config_style"), e.accent_color !== void 0 && !gs(e.accent_color) && n("accent_color", "config_color"), e.theme_color !== void 0 && typeof e.theme_color != "boolean" && n("theme_color", "config_flag");
 	for (let t of [
 		"hide",
 		"room_order",
 		"views"
 	]) e[t] !== void 0 && !Array.isArray(e[t]) && n(t, "config_list");
-	e.hide && !e.hide.every(ro) && n("hide", "config_entities"), function(e, t) {
+	e.hide && !e.hide.every(_s) && n("hide", "config_entities"), function(e, t) {
 		if (e === void 0) return;
-		if (!L(e)) return t("topics", "config_topics");
+		if (!I(e)) return t("topics", "config_topics");
 		for (let n of [
 			"show",
 			"used",
@@ -2449,96 +11968,96 @@ function Sa(e, t = {}) {
 			let r = e[n];
 			if (r !== void 0) {
 				if (!Array.isArray(r)) return t(`topics.${n}`, "config_list");
-				n === "hide" ? r.every((e) => wa.includes(e)) || t("topics.hide", "config_topic") : r.every(ro) || t(`topics.${n}`, "config_entities");
+				n === "hide" ? r.every((e) => ds.includes(e)) || t("topics.hide", "config_topic") : r.every(_s) || t(`topics.${n}`, "config_entities");
 			}
 		}
 		let { presence: n } = e;
-		n !== void 0 && (L(n) && Object.entries(n).every(io) || t("topics.presence", "config_presence"));
+		n !== void 0 && (I(n) && Object.entries(n).every(vs) || t("topics.presence", "config_presence"));
 	}(e.topics, n), function(e, t) {
 		if (e === void 0) return;
-		if (!L(e)) return t("hints", "config_hints");
+		if (!I(e)) return t("hints", "config_hints");
 		let { leave_out: n } = e;
 		if (n !== void 0) {
 			if (!Array.isArray(n)) return t("hints.leave_out", "config_list");
-			n.every(ro) || t("hints.leave_out", "config_entities");
+			n.every(_s) || t("hints.leave_out", "config_entities");
 		}
 	}(e.hints, n), function(e, t) {
 		if (e !== void 0) {
-			if (!L(e)) return t("bar", "config_bar");
+			if (!I(e)) return t("bar", "config_bar");
 			for (let n of ["hide", "order"]) {
 				let r = e[n];
 				r !== void 0 && (Array.isArray(r) && r.every((e) => typeof e == "string") || t(`bar.${n}`, "config_paths"));
 			}
 		}
 	}(e.bar, n);
-	for (let [t, r] of Object.entries(e.rooms ?? {})) r?.color !== void 0 && !to.test(r.color) && n(`rooms.${t}.color`, "config_color");
-	let r = Object.values(D), i = /* @__PURE__ */ new Set([bn]);
+	for (let [t, r] of Object.entries(e.rooms ?? {})) r?.color !== void 0 && !hs.test(r.color) && n(`rooms.${t}.color`, "config_color");
+	let r = Object.values(E), i = /* @__PURE__ */ new Set([oi]);
 	(e.views ?? []).forEach((e, t) => {
 		let a = `views[${t}]`;
-		if (!L(e) || typeof e.title != "string" || !e.title.trim()) return n(a, "config_view");
+		if (!I(e) || typeof e.title != "string" || !e.title.trim()) return n(a, "config_view");
 		if (!function(e) {
 			let { cards: t, sections: n, type: r, panel: i, strategy: a } = e;
 			return a !== void 0 || i ? !1 : n === void 0 ? Array.isArray(t) && r !== "panel" && r !== "sections" : Array.isArray(n) && t === void 0 && (r ?? "sections") === "sections";
 		}(e)) return n(a, "config_view_content");
-		eo(e.path ?? void 0) || n(`${a}.path`, "config_view_segment");
-		let o = Ta(e, t);
-		(o.startsWith(xn("")) || r.includes(o)) && n(`${a}.path`, "config_view_reserved"), i.has(o) && n(`${a}.path`, "config_view_path"), i.add(o);
+		ms(e.path ?? void 0) || n(`${a}.path`, "config_view_segment");
+		let o = fs(e, t);
+		(o.startsWith(si("")) || r.includes(o)) && n(`${a}.path`, "config_view_reserved"), i.has(o) && n(`${a}.path`, "config_view_path"), i.add(o);
 	});
 	for (let t of ["domains", "entities"]) for (let [r, i] of Object.entries(e.popups?.[t] ?? {})) for (let e of ["sections", "add"]) {
 		let a = i?.[e];
 		if (a === void 0) continue;
 		let o = `popups.${t}.${r}.${e}`;
 		if (!Array.isArray(a)) return n(o, "config_list");
-		a.forEach((e, t) => xa(e, `${o}[${t}]`, n));
+		a.forEach((e, t) => cs(e, `${o}[${t}]`, n));
 	}
 }
-var Ca, R, z, wa, Ta, Ea, eo, to, no, ro, io, B = e((() => {
-	E(), O(), I(), Ca = [
+var us, L, R, ds, fs, ps, ms, hs, gs, _s, vs, z = e((() => {
+	T(), D(), F(), us = [
 		"controls",
 		"members",
 		"upkeep",
 		"history",
 		"device"
-	], R = (e) => typeof e == "string" ? e : e.entity, z = (e = []) => new Set(e.map(R)), wa = [
+	], L = (e) => typeof e == "string" ? e : e.entity, R = (e = []) => new Set(e.map(L)), ds = [
 		"today",
 		"household",
 		"security"
-	], Ta = (e, t) => e.path ?? `page-${t + 1}`, Ea = Ca, eo = (e) => e === void 0 || typeof e == "string" && /^[a-z0-9_-]+$/i.test(e) && Number.isNaN(Number(e)), to = /^\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}$/, no = (e) => to.test(String(e)) && String(e).split(",").every((e) => Number(e) <= 255), ro = (e) => {
-		let t = L(e) ? e.entity : e;
+	], fs = (e, t) => e.path ?? `page-${t + 1}`, ps = us, ms = (e) => e === void 0 || typeof e == "string" && /^[a-z0-9_-]+$/i.test(e) && Number.isNaN(Number(e)), hs = /^\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}$/, gs = (e) => hs.test(String(e)) && String(e).split(",").every((e) => Number(e) <= 255), _s = (e) => {
+		let t = I(e) ? e.entity : e;
 		return typeof t == "string" && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(t);
-	}, io = ([e, t]) => e.startsWith("person.") && ro(e) && typeof t == "string" && ro(t);
+	}, vs = ([e, t]) => e.startsWith("person.") && _s(e) && typeof t == "string" && _s(t);
 }));
 // src/core/card-options.ts
-function ao(e, t) {
-	let n = e[t];
-	lo(n) && yo(t, "config_required");
+function ys(e, t, n) {
+	let r = e[t], i = !n || n.includes(r);
+	(Cs(r) || !i) && ac(t, "config_required");
 }
-function oo(e, t) {
+function bs(e, t) {
 	for (let [n, r] of Object.entries(t)) {
 		let t = e[n];
-		if (!lo(t)) {
+		if (!Cs(t)) {
 			if (typeof r == "string") {
-				let { isValid: e, reason: i } = vo[r];
-				e(t) || yo(n, i);
-			} else po(t, (e) => r.listOf.includes(e)) || yo(n, "config_list_of", ` ${r.listOf.join(", ")}`);
+				let { isValid: e, reason: i } = ic[r];
+				e(t) || ac(n, i);
+			} else Es(t, (e) => r.listOf.includes(e)) || ac(n, "config_list_of", ` ${r.listOf.join(", ")}`);
 		}
 	}
 }
-function so(e, t, n) {
+function xs(e, t, n) {
 	let r = e.states[t];
 	if (!r) return "–";
 	if (!n) return e.formatEntityState?.(r) ?? r.state;
 	let i = r.attributes[n];
 	return i == null ? "–" : e.formatEntityAttributeValue?.(r, n) ?? String(i);
 }
-var co, lo, uo, fo, po, mo, ho, go, _o, vo, yo, bo = e((() => {
-	B(), E(), co = (e) => Array.isArray(e) ? e.join(", ") : e, lo = (e) => e == null, uo = (e) => typeof e == "string", fo = (e) => uo(e) && ro(e), po = (e, t) => Array.isArray(e) && e.every(t), mo = (e) => {
+var Ss, Cs, ws, Ts, Es, ec, tc, nc, rc, ic, ac, oc = e((() => {
+	z(), T(), Ss = (e) => Array.isArray(e) ? e.join(", ") : e, Cs = (e) => e == null, ws = (e) => typeof e == "string", Ts = (e) => ws(e) && _s(e), Es = (e, t) => Array.isArray(e) && e.every(t), ec = (e) => {
 		if (Array.isArray(e) && !e.every((e) => typeof e == "number")) return !1;
-		let t = co(e);
-		return typeof t == "string" && to.test(t);
-	}, ho = (e) => L(e) && uo(e.action), go = (e) => ro(e) && (!L(e) || [e.name, e.icon].every((e) => lo(e) || uo(e))), _o = (e) => ro(e) && (!L(e) || (lo(e.icon) || uo(e.icon)) && (lo(e.tap_action) || ho(e.tap_action))), vo = {
+		let t = Ss(e);
+		return typeof t == "string" && hs.test(t);
+	}, tc = (e) => I(e) && ws(e.action), nc = (e) => _s(e) && (!I(e) || [e.name, e.icon].every((e) => Cs(e) || ws(e))), rc = (e) => _s(e) && (!I(e) || (Cs(e.icon) || ws(e.icon)) && (Cs(e.tap_action) || tc(e.tap_action))), ic = {
 		text: {
-			isValid: uo,
+			isValid: ws,
 			reason: "config_text"
 		},
 		flag: {
@@ -2546,40 +12065,40 @@ var co, lo, uo, fo, po, mo, ho, go, _o, vo, yo, bo = e((() => {
 			reason: "config_flag"
 		},
 		entity: {
-			isValid: fo,
+			isValid: Ts,
 			reason: "config_entity"
 		},
 		entities: {
-			isValid: (e) => po(e, ro),
+			isValid: (e) => Es(e, _s),
 			reason: "config_entities"
 		},
 		devices: {
-			isValid: (e) => po(e, go),
+			isValid: (e) => Es(e, nc),
 			reason: "config_entities"
 		},
 		color: {
-			isValid: mo,
+			isValid: ec,
 			reason: "config_color"
 		},
 		areas: {
-			isValid: (e) => po(e, uo),
+			isValid: (e) => Es(e, ws),
 			reason: "config_areas"
 		},
 		action: {
-			isValid: ho,
+			isValid: tc,
 			reason: "config_action"
 		},
 		buttons: {
-			isValid: (e) => po(e, _o),
+			isValid: (e) => Es(e, rc),
 			reason: "config_buttons"
 		}
-	}, yo = (e, t, n = "") => {
+	}, ac = (e, t, n = "") => {
 		let r = { language: document.documentElement.lang };
 		throw Error(`Full House: ${e} ${w(r, t)}${n}`);
 	};
 }));
 // src/core/room-groups.ts
-function xo(e) {
+function sc(e) {
 	return [
 		{
 			title: "lights",
@@ -2608,22 +12127,22 @@ function xo(e) {
 	].filter(({ entities: e }) => e.length > 0);
 }
 // src/core/home-model.ts
-function So(e, t) {
+function cc(e, t) {
 	let n = t.room_order ?? [], r = (e) => {
 		let t = n.indexOf(e);
 		return t < 0 ? n.length : t;
 	};
 	return Object.values(e.areas).sort((t, n) => r(t.area_id) - r(n.area_id) || t.name.localeCompare(n.name, C(e)));
 }
-function Co(e, t) {
-	let n = So(e, t), r = new Map(n.map(({ area_id: e }, t) => [e, t]));
+function lc(e, t) {
+	let n = cc(e, t), r = new Map(n.map(({ area_id: e }, t) => [e, t]));
 	return (e) => r.get(e ?? "") ?? n.length;
 }
-function wo(e) {
-	let t = Object.values(e.entities), n = new Set(t.filter((e) => V(e.entity_id) === "media_player").flatMap((e) => e.device_id ?? []));
-	return new Set(t.filter(({ entity_id: e, device_id: t }) => V(e) === "light" && t).filter(({ device_id: e }) => n.has(e)).map(({ entity_id: e }) => e));
+function uc(e) {
+	let t = Object.values(e.entities), n = new Set(t.filter((e) => B(e.entity_id) === "media_player").flatMap((e) => e.device_id ?? []));
+	return new Set(t.filter(({ entity_id: e, device_id: t }) => B(e) === "light" && t).filter(({ device_id: e }) => n.has(e)).map(({ entity_id: e }) => e));
 }
-function To(e, t) {
+function dc(e, t) {
 	let n = {};
 	for (let r of t) {
 		let i = e.states[r]?.attributes.entity_id;
@@ -2637,54 +12156,54 @@ function To(e, t) {
 		members: n
 	};
 }
-function Eo(e, t) {
+function fc(e, t) {
 	let n = t.filter((t) => e.states[t]);
-	return xo({
-		lights: To(e, ps(n, "light")).lights,
-		climates: ps(n, "climate"),
-		covers: ps(n, "cover"),
-		media: ps(n, "media_player"),
-		devices: n.filter((e) => ss.includes(V(e)))
+	return sc({
+		lights: dc(e, Ec(n, "light")).lights,
+		climates: Ec(n, "climate"),
+		covers: Ec(n, "cover"),
+		media: Ec(n, "media_player"),
+		devices: n.filter((e) => bc.includes(B(e)))
 	});
 }
-function es(e, t) {
-	return new ms(e, t).build();
+function pc(e, t) {
+	return new el(e, t).build();
 }
-function ts(e, t) {
+function mc(e, t) {
 	return t.batteries.filter((t) => {
 		let n = e.states[t]?.state;
 		if (n === void 0) return !1;
-		if (V(t) === "binary_sensor") return n === "on";
+		if (B(t) === "binary_sensor") return n === "on";
 		let r = Number(n);
-		return n.trim() !== "" && Number.isFinite(r) && r <= us;
+		return n.trim() !== "" && Number.isFinite(r) && r <= Cc;
 	});
 }
-function ns(e, t, n = []) {
+function hc(e, t, n = []) {
 	let r = e.entities[t]?.device_id;
 	if (!r) return [];
-	let i = n.map(R);
+	let i = n.map(L);
 	return Object.values(e.entities).filter((n) => n.device_id === r && n.entity_id !== t && !i.includes(n.entity_id) && !n.hidden && !n.entity_category && e.states[n.entity_id] !== void 0).map((e) => e.entity_id);
 }
-function rs(e, t, n) {
+function gc(e, t, n) {
 	let r = e.entities[n], i = r?.device_id ? e.devices[r.device_id] : void 0, a = r?.area_id ?? i?.area_id;
 	return t.rooms.find((e) => e.id === a);
 }
-var is, as, os, ss, cs, ls, us, ds, V, fs, ps, ms, H = e((() => {
-	B(), E(), I(), is = [
+var _c, vc, yc, bc, xc, Sc, Cc, wc, B, Tc, Ec, el, V = e((() => {
+	z(), T(), F(), _c = [
 		"window",
 		"door",
 		"garage_door",
 		"opening"
-	], as = [
+	], vc = [
 		"smoke",
 		"gas",
 		"moisture",
 		"carbon_monoxide"
-	], os = [
+	], yc = [
 		"occupancy",
 		"presence",
 		"motion"
-	], ss = [
+	], bc = [
 		"vacuum",
 		"lawn_mower",
 		"fan",
@@ -2692,7 +12211,7 @@ var is, as, os, ss, cs, ls, us, ds, V, fs, ps, ms, H = e((() => {
 		"lock",
 		"plant",
 		"camera"
-	], cs = [
+	], xc = [
 		"light",
 		"climate",
 		"cover",
@@ -2703,17 +12222,17 @@ var is, as, os, ss, cs, ls, us, ds, V, fs, ps, ms, H = e((() => {
 		"humidifier",
 		"lock",
 		"camera"
-	], ls = /module|target|_pin|moving|still|zone/, us = 20, ds = [
+	], Sc = /module|target|_pin|moving|still|zone/, Cc = 20, wc = [
 		"light",
 		"climate",
 		"cover",
 		"media_player",
-		...ss,
+		...bc,
 		"switch",
 		"binary_sensor"
-	], V = (e) => e.split(".")[0] ?? "", fs = (e, { area_id: t, name: n }) => e.rooms?.[t]?.name ?? n, ps = (e, t) => e.filter((e) => V(e) === t).sort(), ms = class {
+	], B = (e) => e.split(".")[0] ?? "", Tc = (e, { area_id: t, name: n }) => e.rooms?.[t]?.name ?? n, Ec = (e, t) => e.filter((e) => B(e) === t).sort(), el = class {
 		constructor(e, t) {
-			this.hass = e, this.config = t, this.byDevice = /* @__PURE__ */ new Map(), this.hiddenIds = new Set((t.hide ?? []).map(R)), this.screens = wo(e);
+			this.hass = e, this.config = t, this.byDevice = /* @__PURE__ */ new Map(), this.hiddenIds = new Set((t.hide ?? []).map(L)), this.screens = uc(e);
 			for (let t of Object.values(e.entities)) {
 				if (!t.device_id) continue;
 				let e = this.byDevice.get(t.device_id);
@@ -2731,20 +12250,20 @@ var is, as, os, ss, cs, ls, us, ds, V, fs, ps, ms, H = e((() => {
 			return {
 				rooms: this.rooms(n),
 				batteries: this.batteries(e),
-				problems: t.map((e) => e.entity_id).filter((e) => V(e) === "binary_sensor").filter((e) => as.includes(this.classOf(e))),
+				problems: t.map((e) => e.entity_id).filter((e) => B(e) === "binary_sensor").filter((e) => vc.includes(this.classOf(e))),
 				weather: this.weather(t)
 			};
 		}
 		rooms(e) {
-			return So(this.hass, this.config).filter((e) => !this.config.rooms?.[e.area_id]?.hide).map((t) => this.room(t.area_id, e.get(t.area_id) ?? [])).filter((e) => e !== void 0).map((e, t) => ({
+			return cc(this.hass, this.config).filter((e) => !this.config.rooms?.[e.area_id]?.hide).map((t) => this.room(t.area_id, e.get(t.area_id) ?? [])).filter((e) => e !== void 0).map((e, t) => ({
 				...e,
-				color: String(this.config.rooms?.[e.id]?.color ?? Ci[t % Ci.length] ?? Ci[0])
+				color: String(this.config.rooms?.[e.id]?.color ?? lo[t % lo.length] ?? lo[0])
 			}));
 		}
 		room(e, t) {
-			let n = this.hass.areas[e], r = (e) => ps(t, e), i = this.config.rooms?.[e], { lights: a, members: o } = To(this.hass, r("light").filter((e) => !this.screens.has(e))), s = {
+			let n = this.hass.areas[e], r = (e) => Ec(t, e), i = this.config.rooms?.[e], { lights: a, members: o } = dc(this.hass, r("light").filter((e) => !this.screens.has(e))), s = {
 				id: e,
-				name: fs(this.config, n),
+				name: Tc(this.config, n),
 				icon: i?.icon ?? n.icon ?? "mdi:home-outline",
 				lights: a,
 				lightMembers: o,
@@ -2753,7 +12272,7 @@ var is, as, os, ss, cs, ls, us, ds, V, fs, ps, ms, H = e((() => {
 				media: r("media_player"),
 				devices: this.devices(t),
 				presence: this.presence(r("binary_sensor")),
-				openings: r("binary_sensor").filter((e) => is.includes(this.classOf(e)) && !this.belongsToLeadingDevice(e)),
+				openings: r("binary_sensor").filter((e) => _c.includes(this.classOf(e)) && !this.belongsToLeadingDevice(e)),
 				...this.air(n.temperature_entity_id, n.humidity_entity_id, r("sensor"), r("climate"))
 			};
 			return [
@@ -2765,13 +12284,13 @@ var is, as, os, ss, cs, ls, us, ds, V, fs, ps, ms, H = e((() => {
 			].some((e) => e.length > 0) ? s : void 0;
 		}
 		devices(e) {
-			let t = e.filter((e) => ss.includes(V(e))), n = new Set(t.filter((e) => V(e) === "camera" && this.belongsToOther(e, ["camera"]))), r = e.filter((e) => V(e) === "switch" && !this.belongsToLeadingDevice(e) && !this.siblings(e).some((e) => os.includes(this.classOf(e))));
+			let t = e.filter((e) => bc.includes(B(e))), n = new Set(t.filter((e) => B(e) === "camera" && this.belongsToOther(e, ["camera"]))), r = e.filter((e) => B(e) === "switch" && !this.belongsToLeadingDevice(e) && !this.siblings(e).some((e) => yc.includes(this.classOf(e))));
 			return [...t.filter((e) => !n.has(e)), ...r];
 		}
 		presence(e) {
-			let t = /* @__PURE__ */ new Map(), n = (e) => (ls.test(e) ? 100 : 0) + os.indexOf(this.classOf(e));
+			let t = /* @__PURE__ */ new Map(), n = (e) => (Sc.test(e) ? 100 : 0) + yc.indexOf(this.classOf(e));
 			for (let r of e) {
-				if (!os.includes(this.classOf(r)) || this.belongsToLeadingDevice(r)) continue;
+				if (!yc.includes(this.classOf(r)) || this.belongsToLeadingDevice(r)) continue;
 				let e = this.hass.entities[r]?.device_id ?? r, i = t.get(e);
 				(i === void 0 || n(r) < n(i)) && t.set(e, r);
 			}
@@ -2789,12 +12308,12 @@ var is, as, os, ss, cs, ls, us, ds, V, fs, ps, ms, H = e((() => {
 			for (let { entity_id: n, device_id: r } of e) {
 				if (this.classOf(n) !== "battery") continue;
 				let e = r ?? n;
-				t.has(e) && V(n) !== "sensor" || t.set(e, n);
+				t.has(e) && B(n) !== "sensor" || t.set(e, n);
 			}
 			return [...t.values()];
 		}
 		weather(e) {
-			return this.config.weather ? this.config.weather : e.map((e) => e.entity_id).find((e) => V(e) === "weather");
+			return this.config.weather ? this.config.weather : e.map((e) => e.entity_id).find((e) => B(e) === "weather");
 		}
 		areaOf(e) {
 			let t = e.device_id ? this.hass.devices[e.device_id] : void 0;
@@ -2809,46 +12328,46 @@ var is, as, os, ss, cs, ls, us, ds, V, fs, ps, ms, H = e((() => {
 			return t ? (this.byDevice.get(t) ?? []).map((e) => e.entity_id).filter((t) => t !== e) : [];
 		}
 		belongsToOther(e, t) {
-			return this.siblings(e).some((e) => cs.includes(V(e)) && !t.includes(V(e)) && !this.hass.entities[e]?.entity_category);
+			return this.siblings(e).some((e) => xc.includes(B(e)) && !t.includes(B(e)) && !this.hass.entities[e]?.entity_category);
 		}
 		belongsToLeadingDevice(e) {
 			return this.belongsToOther(e, []);
 		}
 		isPlantReading(e) {
-			return V(e) === "plant" || this.classOf(e) === "moisture";
+			return B(e) === "plant" || this.classOf(e) === "moisture";
 		}
 	};
 }));
 // src/core/state.ts
-function hs(e) {
+function tl(e) {
 	return !e || e.state === "unavailable";
 }
-function U(e, t) {
+function H(e, t) {
 	let n = e.states[t]?.state.trim();
 	return n && n !== "unavailable" && n !== "unknown" ? n : void 0;
 }
-function gs(e, t) {
-	let n = Number(t && U(e, t) || NaN);
+function nl(e, t) {
+	let n = Number(t && H(e, t) || NaN);
 	return Number.isFinite(n) ? n : void 0;
 }
-function _s(e) {
-	if (!e || tc.has(W(e.entity_id))) return !1;
+function U(e) {
+	if (!e || pl.has(W(e.entity_id))) return !1;
 	if (W(e.entity_id) === "climate") {
 		let t = e.attributes.hvac_action;
-		return typeof t == "string" ? !["off", "idle"].includes(t) : !ec.has(e.state);
+		return typeof t == "string" ? !["off", "idle"].includes(t) : !fl.has(e.state);
 	}
-	return !ec.has(e.state);
+	return !fl.has(e.state);
 }
-function vs(e) {
+function rl(e) {
 	let t = e?.attributes.device_class, n = {
-		...(typeof t == "string" ? ac[t] : void 0) ?? ic[W(e?.entity_id ?? "")] ?? {
+		...(typeof t == "string" ? _l[t] : void 0) ?? gl[W(e?.entity_id ?? "")] ?? {
 			icon: "mdi:eye-outline",
 			kind: "media"
 		},
 		...function(e) {
 			let t = W(e?.entity_id ?? "");
 			if (t === "lock" && e?.state === "unlocked") return { icon: "mdi:lock-open-variant-outline" };
-			let n = ["binary_sensor", "cover"].includes(t) && _s(e) ? sc(e?.attributes.device_class) : void 0;
+			let n = ["binary_sensor", "cover"].includes(t) && U(e) ? yl(e?.attributes.device_class) : void 0;
 			if (n) return { icon: n };
 			let r = e?.attributes.hvac_modes;
 			return t !== "climate" || !Array.isArray(r) || !r.includes("cool") ? {} : {
@@ -2862,16 +12381,16 @@ function vs(e) {
 		icon: r
 	} : n;
 }
-function ys(e) {
+function il(e) {
 	let t = e?.attributes.brightness;
 	return typeof t == "number" ? Math.max(1, Math.round(t / 255 * 100)) : void 0;
 }
-function bs(e) {
+function al(e) {
 	let t = e?.attributes.supported_color_modes;
 	return Array.isArray(t) && t.some((e) => e !== "onoff");
 }
-function xs(e, t) {
-	if (!t || hs(t)) return w(e, "unavailable");
+function ol(e, t) {
+	if (!t || tl(t)) return w(e, "unavailable");
 	if ([
 		"occupancy",
 		"presence",
@@ -2885,12 +12404,12 @@ function xs(e, t) {
 	}
 	let n = e.formatEntityState?.(t) ?? t.state;
 	if (t.state === "on" && W(t.entity_id) === "light") {
-		let e = ys(t);
+		let e = il(t);
 		return e === void 0 ? n : `${e} %`;
 	}
 	if (W(t.entity_id) === "climate") {
 		let r = t.attributes.temperature;
-		return typeof r == "number" ? `${n} · ${Ss(e, r)}` : n;
+		return typeof r == "number" ? `${n} · ${sl(e, r)}` : n;
 	}
 	if (W(t.entity_id) === "media_player") {
 		let e = t.attributes.media_title;
@@ -2898,10 +12417,10 @@ function xs(e, t) {
 	}
 	return n;
 }
-function Ss(e, t) {
+function sl(e, t) {
 	return `${new Intl.NumberFormat(C(e), { maximumFractionDigits: 1 }).format(t)}°`;
 }
-function Cs(e, t) {
+function cl(e, t) {
 	return new Intl.DateTimeFormat(C(e), {
 		timeStyle: "short",
 		hourCycle: {
@@ -2911,7 +12430,7 @@ function Cs(e, t) {
 		timeZone: e.config?.time_zone
 	}).format(t);
 }
-function ws(e, t) {
+function ll(e, t) {
 	let n = t ? e.states[t] : void 0;
 	if (!n) return;
 	let r = W(n.entity_id) === "climate" ? n.attributes.current_temperature : n.state;
@@ -2919,15 +12438,15 @@ function ws(e, t) {
 	let i = Number(r);
 	return Number.isFinite(i) ? i : void 0;
 }
-var Ts, Es, W, ec, tc, nc, rc, ic, ac, oc, sc, cc, G = e((() => {
-	E(), Ts = 6e4, Es = {
+var ul, dl, W, fl, pl, ml, hl, gl, _l, vl, yl, bl, G = e((() => {
+	T(), ul = 6e4, dl = {
 		ms: 1,
 		s: 1e3,
-		min: Ts,
-		h: 60 * Ts,
-		d: 1440 * Ts,
-		w: 10080 * Ts
-	}, W = (e) => e.split(".")[0] ?? "", ec = /* @__PURE__ */ new Set([
+		min: ul,
+		h: 60 * ul,
+		d: 1440 * ul,
+		w: 10080 * ul
+	}, W = (e) => e.split(".")[0] ?? "", fl = /* @__PURE__ */ new Set([
 		"off",
 		"closed",
 		"idle",
@@ -2938,11 +12457,11 @@ var Ts, Es, W, ec, tc, nc, rc, ic, ac, oc, sc, cc, G = e((() => {
 		"unavailable",
 		"unknown",
 		"not_home"
-	]), tc = /* @__PURE__ */ new Set([
+	]), pl = /* @__PURE__ */ new Set([
 		"scene",
 		"button",
 		"input_button"
-	]), nc = /* @__PURE__ */ new Set([
+	]), ml = /* @__PURE__ */ new Set([
 		"sensor",
 		"event",
 		"number",
@@ -2964,7 +12483,7 @@ var Ts, Es, W, ec, tc, nc, rc, ic, ac, oc, sc, cc, G = e((() => {
 		"todo",
 		"tag",
 		"notify"
-	]), rc = (e) => !nc.has(W(e)), ic = {
+	]), hl = (e) => !ml.has(W(e)), gl = {
 		light: {
 			icon: "mdi:lightbulb-outline",
 			kind: "light"
@@ -3029,7 +12548,7 @@ var Ts, Es, W, ec, tc, nc, rc, ic, ac, oc, sc, cc, G = e((() => {
 			icon: "mdi:gesture-tap-button",
 			kind: "media"
 		}
-	}, ac = {
+	}, _l = {
 		window: {
 			icon: "mdi:window-closed-variant",
 			kind: "media"
@@ -3090,18 +12609,18 @@ var Ts, Es, W, ec, tc, nc, rc, ic, ac, oc, sc, cc, G = e((() => {
 			icon: "mdi:battery-alert-variant-outline",
 			kind: "media"
 		}
-	}, oc = {
+	}, vl = {
 		window: "mdi:window-open-variant",
 		door: "mdi:door-open",
 		opening: "mdi:door-open",
 		garage_door: "mdi:garage-open",
 		garage: "mdi:garage-open",
 		gate: "mdi:gate-open"
-	}, sc = (e) => typeof e == "string" ? oc[e] : void 0, cc = (e, t) => `${new Intl.NumberFormat(C(e), { maximumFractionDigits: 0 }).format(t)} %`;
+	}, yl = (e) => typeof e == "string" ? vl[e] : void 0, bl = (e, t) => `${new Intl.NumberFormat(C(e), { maximumFractionDigits: 0 }).format(t)} %`;
 }));
 // src/core/preset.ts
-function lc(e, t, n) {
-	let r = new Set(t.map(R)), i = /* @__PURE__ */ new Map();
+function xl(e, t, n) {
+	let r = new Set(t.map(L)), i = /* @__PURE__ */ new Map();
 	for (let t of Object.values(e.entities)) {
 		if (e.states[t.entity_id] === void 0) continue;
 		let r = n(t);
@@ -3116,10 +12635,10 @@ function lc(e, t, n) {
 		best: (e, t) => o(e, t).slice(0, 1).filter(a)
 	};
 }
-function uc(e, t, n = !1) {
-	let r = gs(e, t);
+function Sl(e, t, n = !1) {
+	let r = nl(e, t);
 	if (r === void 0) return;
-	if (!mc(e, t)) return {
+	if (!El(e, t)) return {
 		value: r,
 		isPercent: !1,
 		isUsed: n,
@@ -3131,13 +12650,13 @@ function uc(e, t, n = !1) {
 		value: i,
 		isPercent: !0,
 		isUsed: n,
-		isDue: i <= (typeof a == "number" && a >= 0 ? a : pc)
+		isDue: i <= (typeof a == "number" && a >= 0 ? a : Tl)
 	};
 }
-function dc(e, { parts: t }) {
+function Cl(e, { parts: t }) {
 	return t.map((t) => function(e, t) {
-		let n = hc(t).flatMap(({ sensor: n, isUsed: r }) => {
-			let i = uc(e, n, r);
+		let n = eu(t).flatMap(({ sensor: n, isUsed: r }) => {
+			let i = Sl(e, n, r);
 			return i ? [{
 				...i,
 				sensor: t.sensor,
@@ -3146,34 +12665,34 @@ function dc(e, { parts: t }) {
 			}] : [];
 		});
 		return n.find(({ isDue: e }) => e) ?? n[0];
-	}(e, t)).filter((e) => e !== void 0).sort((t, n) => Number(n.isDue) - Number(t.isDue) || Number(n.isPercent) - Number(t.isPercent) || fc(e, t) - fc(e, n));
+	}(e, t)).filter((e) => e !== void 0).sort((t, n) => Number(n.isDue) - Number(t.isDue) || Number(n.isPercent) - Number(t.isPercent) || wl(e, t) - wl(e, n));
 }
-function fc(e, { source: t, value: n, isPercent: r }) {
+function wl(e, { source: t, value: n, isPercent: r }) {
 	if (r) return n;
 	let i = String(e.states[t]?.attributes.unit_of_measurement);
-	return n * (Es[i] ?? Es.h);
+	return n * (dl[i] ?? dl.h);
 }
-var pc, mc, hc, gc, _c, vc = e((() => {
-	B(), G(), pc = 10, mc = (e, t) => e.states[t]?.attributes.unit_of_measurement === "%", hc = ({ also: e = [], ...t }) => [t, ...e], gc = (e) => e && e.parts.length > 0 && e.readings.length > 0 ? e.readings : void 0, _c = ({ parts: e }) => e.flatMap(hc).flatMap(({ sensor: e, reset: t }) => t ? [e, t] : [e]);
+var Tl, El, eu, tu, nu, ru = e((() => {
+	z(), G(), Tl = 10, El = (e, t) => e.states[t]?.attributes.unit_of_measurement === "%", eu = ({ also: e = [], ...t }) => [t, ...e], tu = (e) => e && e.parts.length > 0 && e.readings.length > 0 ? e.readings : void 0, nu = ({ parts: e }) => e.flatMap(eu).flatMap(({ sensor: e, reset: t }) => t ? [e, t] : [e]);
 }));
 // src/core/air-purifier-preset.ts
-function yc(e, t, n = []) {
+function iu(e, t, n = []) {
 	let r = e.entities[t];
 	if (W(t) !== "fan" || !r?.device_id) return;
-	let { all: i, best: a } = lc(e, n, (t) => t.device_id === r.device_id ? t.translation_key || function(e, t, n) {
+	let { all: i, best: a } = xl(e, n, (t) => t.device_id === r.device_id ? t.translation_key || function(e, t, n) {
 		let r = e.states[t.entity_id]?.attributes.device_class;
-		return n.platform && t.platform === n.platform && typeof r == "string" ? `${Sc}${r}` : void 0;
-	}(e, t, r) : void 0), o = bc.flatMap(({ sensor: e, resets: t }) => a("sensor", [e]).map((e) => ({
+		return n.platform && t.platform === n.platform && typeof r == "string" ? `${su}${r}` : void 0;
+	}(e, t, r) : void 0), o = au.flatMap(({ sensor: e, resets: t }) => a("sensor", [e]).map((e) => ({
 		sensor: e,
 		reset: i("button", t)[0]
 	})));
 	if (o.length !== 0) return {
 		parts: o,
-		readings: Cc.flatMap((e) => a("sensor", e))
+		readings: cu.flatMap((e) => a("sensor", e))
 	};
 }
-var bc, xc, Sc, Cc, wc = e((() => {
-	vc(), G(), bc = [
+var au, ou, su, cu, lu = e((() => {
+	ru(), G(), au = [
 		{
 			sensor: "filter_life_remaining",
 			resets: []
@@ -3186,31 +12705,31 @@ var bc, xc, Sc, Cc, wc = e((() => {
 			sensor: "upper_filter_life_remaining",
 			resets: ["reset_upper_filter"]
 		}
-	], xc = (e) => bc.find(({ sensor: t }) => t === e)?.resets, Sc = "class:", Cc = [
-		["aqi", `${Sc}pm25`],
-		[`${Sc}pm10`],
-		[`${Sc}temperature`],
-		[`${Sc}humidity`],
-		[`${Sc}carbon_dioxide`]
+	], ou = (e) => au.find(({ sensor: t }) => t === e)?.resets, su = "class:", cu = [
+		["aqi", `${su}pm25`],
+		[`${su}pm10`],
+		[`${su}temperature`],
+		[`${su}humidity`],
+		[`${su}carbon_dioxide`]
 	];
 }));
 function K(e, t) {
 	let n = e?.attributes.friendly_name;
 	return typeof n == "string" && n.trim() !== "" ? n.trim() : t;
 }
-function Tc(e, t) {
+function uu(e, t) {
 	if (!t) return e;
 	let n = RegExp(`(^|[\\s_-])${t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=$|[\\s_-])`, "giu"), r = e.replace(n, "$1").replace(/\s{2,}/g, " ").replace(/^[\s_-]+|[\s_-]+$/g, "");
 	return r === "" ? e : r.charAt(0).toUpperCase() + r.slice(1);
 }
-function Ec(e, t) {
+function du(e, t) {
 	let n = e.entities[t]?.device_id, r = n ? e.devices[n] : void 0;
 	return r?.name_by_user || r?.name || K(e.states[t], t);
 }
-function el(e, t) {
+function fu(e, t) {
 	return e.entities[t]?.name || K(e.states[t], t);
 }
-function tl(e, t, n = []) {
+function pu(e, t, n = []) {
 	if (W(t) !== "vacuum") return;
 	let r = (
 	// src/core/vacuum-preset.ts
@@ -3219,45 +12738,45 @@ function tl(e, t, n = []) {
 		if (!n) return /* @__PURE__ */ new Set();
 		let r = (e.devices[n]?.identifiers ?? []).map(([e, t]) => `${e}:${t}_dock`), i = Object.values(e.devices).filter((e) => e.identifiers?.some(([e, t]) => r.includes(`${e}:${t}`)));
 		return /* @__PURE__ */ new Set([n, ...i.map((e) => e.id)]);
-	})(e, t), { keys: i, all: a, best: o } = lc(e, n, (e) => _l(e, r) && !function(e, t) {
+	})(e, t), { keys: i, all: a, best: o } = xl(e, n, (e) => nd(e, r) && !function(e, t) {
 		if (W(e.entity_id) !== "select") return !1;
-		let n = gl(e.entity_id), r = `${gl(t)}_`, i = n.startsWith(r) ? n.slice(r.length) : n;
+		let n = td(e.entity_id), r = `${td(t)}_`, i = n.startsWith(r) ? n.slice(r.length) : n;
 		return RegExp(`(^|_)room_\\d+_${e.translation_key}(_\\d+)?$`).test(i);
-	}(e, t) ? e.translation_key : void 0), s = i.filter((e) => e.startsWith(`sensor.${pl}`)).map((e) => e.slice(7)).map((e) => ({
+	}(e, t) ? e.translation_key : void 0), s = i.filter((e) => e.startsWith(`sensor.${Tu}`)).map((e) => e.slice(7)).map((e) => ({
 		sensors: [e],
-		resets: ml(e) ?? []
+		resets: Eu(e) ?? []
 	})), c = {
-		settings: a("select", al),
-		actions: ol.flatMap(({ keys: e, label: t, icon: n }) => o("button", e).map((e) => ({
+		settings: a("select", _u),
+		actions: vu.flatMap(({ keys: e, label: t, icon: n }) => o("button", e).map((e) => ({
 			entity: e,
 			label: t,
 			icon: n
 		}))),
-		alerts: [...a("binary_sensor", sl), ...a("sensor", ll)],
-		readings: dl.flatMap((e) => o("sensor", e)),
-		parts: [...fl, ...s].flatMap(({ sensors: e, resets: t }) => o("sensor", e).map((e) => ({
+		alerts: [...a("binary_sensor", yu), ...a("sensor", xu)],
+		readings: Cu.flatMap((e) => o("sensor", e)),
+		parts: [...wu, ...s].flatMap(({ sensors: e, resets: t }) => o("sensor", e).map((e) => ({
 			sensor: e,
 			reset: a("button", t)[0]
 		})))
 	};
 	return Object.values(c).some((e) => e.length > 0) ? c : void 0;
 }
-function nl(e, t) {
+function mu(e, t) {
 	let n = e.states[t]?.state ?? "";
-	return W(t) === "binary_sensor" ? n === "on" : !ul.includes(n);
+	return W(t) === "binary_sensor" ? n === "on" : !Su.includes(n);
 }
-function rl(e, t) {
-	let n = el(e, t);
+function hu(e, t) {
+	let n = fu(e, t);
 	if (W(t) === "binary_sensor") return n;
 	let r = e.states[t], i = r?.attributes.description;
-	return `${n}: ${typeof i == "string" ? i : xs(e, r)}`;
+	return `${n}: ${typeof i == "string" ? i : ol(e, r)}`;
 }
-function il(e, t) {
-	let { error: n } = t.attributes, r = xs(e, t);
+function gu(e, t) {
+	let { error: n } = t.attributes, r = ol(e, t);
 	return typeof n == "string" && n !== "" ? `${r}: ${n}` : r;
 }
-var al, ol, sl, cl, ll, ul, dl, fl, pl, ml, hl, gl, _l, vl, yl, bl = e((() => {
-	vc(), G(), al = [
+var _u, vu, yu, bu, xu, Su, Cu, wu, Tu, Eu, ed, td, nd, rd, id, ad = e((() => {
+	ru(), G(), _u = [
 		"cleangenius",
 		"cleaning_mode",
 		"work_mode",
@@ -3268,7 +12787,7 @@ var al, ol, sl, cl, ll, ul, dl, fl, pl, ml, hl, gl, _l, vl, yl, bl = e((() => {
 		"water_volume",
 		"water_amount",
 		"cleaning_route"
-	], ol = [
+	], vu = [
 		{
 			keys: [
 				"start_auto_empty",
@@ -3293,7 +12812,7 @@ var al, ol, sl, cl, ll, ul, dl, fl, pl, ml, hl, gl, _l, vl, yl, bl = e((() => {
 			label: "clean_station",
 			icon: "mdi:shimmer"
 		}
-	], sl = [
+	], yu = [
 		"water_shortage",
 		"is_water_shortage",
 		"no_water",
@@ -3301,14 +12820,14 @@ var al, ol, sl, cl, ll, ul, dl, fl, pl, ml, hl, gl, _l, vl, yl, bl = e((() => {
 		"dirty_box_full",
 		"clean_fluid_empty",
 		"bin_full"
-	], cl = ["error", "vacuum_error"], ll = [
-		...cl,
+	], bu = ["error", "vacuum_error"], xu = [
+		...bu,
 		"dock_error",
 		"low_water_warning",
 		"dirty_water_tank_status",
 		"dust_bag_status",
 		"detergent_status"
-	], ul = [
+	], Su = [
 		"",
 		"0",
 		"100",
@@ -3321,7 +12840,7 @@ var al, ol, sl, cl, ll, ul, dl, fl, pl, ml, hl, gl, _l, vl, yl, bl = e((() => {
 		"not_available",
 		"unknown",
 		"unavailable"
-	], dl = [
+	], Cu = [
 		["current_room"],
 		["cleaning_progress", "clean_percent"],
 		[
@@ -3340,7 +12859,7 @@ var al, ol, sl, cl, ll, ul, dl, fl, pl, ml, hl, gl, _l, vl, yl, bl = e((() => {
 			"cleaning_history",
 			"last_mission"
 		]
-	], fl = [
+	], wu = [
 		{
 			sensors: ["main_brush_left", "main_brush_time_left"],
 			resets: [
@@ -3414,22 +12933,22 @@ var al, ol, sl, cl, ll, ul, dl, fl, pl, ml, hl, gl, _l, vl, yl, bl = e((() => {
 			sensors: [`${e}_left`],
 			resets: [`reset_${e}`]
 		}))
-	], pl = "lifespan_", ml = (e) => e.startsWith(pl) ? [`reset_${e}`] : fl.find(({ sensors: t }) => t.includes(e))?.resets, hl = (e) => fl.find(({ sensors: t }) => t.includes(e))?.sensors[0] ?? e, gl = (e) => e.slice(e.indexOf(".") + 1), _l = (e, t) => !!e.translation_key && !!e.device_id && t.has(e.device_id), vl = (e, t) => cl.includes(e.entities[t]?.translation_key ?? ""), yl = ({ settings: e, actions: t, alerts: n }) => [
+	], Tu = "lifespan_", Eu = (e) => e.startsWith(Tu) ? [`reset_${e}`] : wu.find(({ sensors: t }) => t.includes(e))?.resets, ed = (e) => wu.find(({ sensors: t }) => t.includes(e))?.sensors[0] ?? e, td = (e) => e.slice(e.indexOf(".") + 1), nd = (e, t) => !!e.translation_key && !!e.device_id && t.has(e.device_id), rd = (e, t) => bu.includes(e.entities[t]?.translation_key ?? ""), id = ({ settings: e, actions: t, alerts: n }) => [
 		...e,
 		...t.map(({ entity: e }) => e),
 		...n
 	];
 }));
 // src/core/discovery/appliance-preset.ts
-function xl({ facts: e }) {
+function od({ facts: e }) {
 	let t = (t, n) => e.find((e) => e.platform === "ha_washdata" && e.domain === t && e.key === n)?.id;
 	return {
 		unload: t("button", "mark_unloaded"),
 		maintenance: t("binary_sensor", "maintenance_due")
 	};
 }
-var Sl, Cl, wl, Tl, El, eu, tu, nu, ru, iu, au, ou = e((() => {
-	Sl = {
+var sd, cd, ld, ud, dd, fd, pd, md, hd, gd, _d, vd = e((() => {
+	sd = {
 		running: /* @__PURE__ */ "running.run.in_use.working.starting.ending.running_maincycle.running_postcycle.smart_grid_run.autocleaning.cycle_filling.cycle_rinsing.cycle_sensing.cycle_soaking.cycle_spinning.cycle_washing.add_drain.detecting.checking_turbidity.dispensing.prewash.soaking.rinsing.softening.spinning.drying.end_cooling.night_dry.shoes_module.cleaning.refreshing.stay.steam.steam_softening.sterilize.anti_wrinkle.wrinkle_care.preheat.preheating.cook.cooking.cooking_in_progress.proofing.cooling.cool_down.temperature_stabilization.melting.extracting_capsule.carbonation.prepareing_fermentation.during_fermentation.during_aging.prepare.printing".split("."),
 		paused: [
 			"pause",
@@ -3495,7 +13014,7 @@ var Sl, Cl, wl, Tl, El, eu, tu, nu, ru, iu, au, ou = e((() => {
 			"stop",
 			"stopped"
 		]
-	}, Cl = {
+	}, cd = {
 		remaining: [
 			"remaining",
 			"remain",
@@ -3506,7 +13025,7 @@ var Sl, Cl, wl, Tl, El, eu, tu, nu, ru, iu, au, ou = e((() => {
 			"completion",
 			"end"
 		]
-	}, wl = "last", Tl = {
+	}, ld = "last", ud = {
 		parts: [
 			"filter",
 			"brush",
@@ -3550,32 +13069,32 @@ var Sl, Cl, wl, Tl, El, eu, tu, nu, ru, iu, au, ou = e((() => {
 			"percentage",
 			"level"
 		]
-	}, El = [
-		...Tl.left,
-		...Tl.used,
-		...Tl.measure
-	].filter((e) => !Tl.parts.includes(e)), eu = [
+	}, dd = [
+		...ud.left,
+		...ud.used,
+		...ud.measure
+	].filter((e) => !ud.parts.includes(e)), fd = [
 		"s",
 		"min",
 		"h",
 		"d",
 		"w"
-	], tu = new Map(Object.entries(Sl).flatMap(([e, t]) => t.map((t) => [t, e]))), nu = (e) => tu.get(e), ru = (e, t) => e.split("_").some((e) => t.includes(e)), iu = (e) => ru(e, Tl.parts), au = (e) => e.split("_").filter((e) => !El.includes(e)).join("_") || e;
+	], pd = new Map(Object.entries(sd).flatMap(([e, t]) => t.map((t) => [t, e]))), md = (e) => pd.get(e), hd = (e, t) => e.split("_").some((e) => t.includes(e)), gd = (e) => hd(e, ud.parts), _d = (e) => e.split("_").filter((e) => !dd.includes(e)).join("_") || e;
 }));
 // src/core/discovery/abilities.ts
-function su(e, t = {}) {
-	let n = z(t.leave_out), r = {
+function yd(e, t = {}) {
+	let n = R(t.leave_out), r = {
 		leftOut: n,
-		shown: new Set([...z(t.show)].filter((e) => !n.has(e))),
-		used: z(t.used)
+		shown: new Set([...R(t.show)].filter((e) => !n.has(e))),
+		used: R(t.used)
 	}, i = [], a = [];
 	for (let t of e.things) {
-		let e = uu(t, r), n = e.found.length > 0;
+		let e = Sd(t, r), n = e.found.length > 0;
 		for (let o of [
 			e,
-			cu(t),
-			...n ? [] : [du(t, r)],
-			fu(t, r)
+			bd(t),
+			...n ? [] : [Cd(t, r)],
+			wd(t, r)
 		]) i.push(...o.found.map((e) => ({
 			...e,
 			thing: t
@@ -3589,38 +13108,38 @@ function su(e, t = {}) {
 		doubts: a
 	};
 }
-function cu({ facts: e }) {
-	let t = e.filter(({ category: e }) => !e), n = t.filter(({ domain: e, deviceClass: t }) => e === "binary_sensor" && as.includes(t));
+function bd({ facts: e }) {
+	let t = e.filter(({ category: e }) => !e), n = t.filter(({ domain: e, deviceClass: t }) => e === "binary_sensor" && vc.includes(t));
 	return {
-		found: [...gu.map(({ ability: e, domains: n }) => ({
+		found: [...tf.map(({ ability: e, domains: n }) => ({
 			ability: e,
-			entities: Cu(t.filter(({ domain: e }) => n.includes(e)))
+			entities: lf(t.filter(({ domain: e }) => n.includes(e)))
 		})), {
 			ability: "danger",
-			entities: Cu(n)
+			entities: lf(n)
 		}].filter(({ entities: e }) => e.length > 0),
 		doubts: []
 	};
 }
-function lu({ domain: e, deviceClass: t, options: n }) {
+function xd({ domain: e, deviceClass: t, options: n }) {
 	if (e !== "sensor" || t !== "enum") return !1;
-	let r = new Set(n.map(nu));
+	let r = new Set(n.map(md));
 	return r.has("running") && (r.has("finished") || r.has("paused") || r.has("waiting"));
 }
-function uu(e, { leftOut: t, shown: n }) {
+function Sd(e, { leftOut: t, shown: n }) {
 	let { facts: r } = e;
-	if (r.some(({ domain: e }) => mu.includes(e))) return Su();
+	if (r.some(({ domain: e }) => Ed.includes(e))) return cf();
 	let i = function(e) {
-		let t = e.filter(lu), n = t.filter(({ key: e }) => !xu.test(e)), r = n.length > 0 ? n : t, i = Math.max(...r.map(Eu));
-		return wu(r.filter((e) => Eu(e) === i));
+		let t = e.filter(xd), n = t.filter(({ key: e }) => !sf.test(e)), r = n.length > 0 ? n : t, i = Math.max(...r.map(ff));
+		return uf(r.filter((e) => ff(e) === i));
 	}(r);
-	if (!i) return Su();
-	let a = r.filter((e) => e.domain === "sensor" && e !== i && !pu(e)), o = r.filter(({ domain: e }) => e === "button"), s = (e, t) => wu(e.filter(t))?.id, c = a.filter(({ key: e }) => (
+	if (!i) return cf();
+	let a = r.filter((e) => e.domain === "sensor" && e !== i && !Td(e)), o = r.filter(({ domain: e }) => e === "button"), s = (e, t) => uf(e.filter(t))?.id, c = a.filter(({ key: e }) => (
 	// src/core/discovery/words.ts
 	function(e) {
-		if (!ru(e, [wl])) return ru(e, Cl.remaining) ? "remaining" : ru(e, Cl.end) ? "end" : void 0;
-	})(e) && !iu(e)), l = s(c, td), u = s(c, ({ deviceClass: e }) => e === "timestamp"), d = s(a.filter(({ unit: e }) => e === "%"), Tu("progress")), f = !l && !u && !d;
-	if (f && !n.has(i.id) && !t.has(i.id) && ed(r, i)) return Su();
+		if (!hd(e, [ld])) return hd(e, cd.remaining) ? "remaining" : hd(e, cd.end) ? "end" : void 0;
+	})(e) && !gd(e)), l = s(c, mf), u = s(c, ({ deviceClass: e }) => e === "timestamp"), d = s(a.filter(({ unit: e }) => e === "%"), df("progress")), f = !l && !u && !d;
+	if (f && !n.has(i.id) && !t.has(i.id) && pf(r, i)) return cf();
 	if (f && !n.has(i.id)) return {
 		found: [],
 		doubts: [{
@@ -3633,11 +13152,11 @@ function uu(e, { leftOut: t, shown: n }) {
 		remaining: l,
 		end: u,
 		progress: d,
-		program: s(r.filter((e) => e !== i && ["sensor", "select"].includes(e.domain)), ({ key: e }) => bu.test(e)),
-		phase: s(a, ({ key: e, deviceClass: t, unit: n }) => xu.test(e) && n === "" && ["", "enum"].includes(t)),
-		pause: s(o, Tu("pause")),
-		resume: s(o, Tu("resume")),
-		...xl(e)
+		program: s(r.filter((e) => e !== i && ["sensor", "select"].includes(e.domain)), ({ key: e }) => of.test(e)),
+		phase: s(a, ({ key: e, deviceClass: t, unit: n }) => sf.test(e) && n === "" && ["", "enum"].includes(t)),
+		pause: s(o, df("pause")),
+		resume: s(o, df("resume")),
+		...od(e)
 	};
 	return {
 		found: [{
@@ -3649,24 +13168,24 @@ function uu(e, { leftOut: t, shown: n }) {
 		doubts: []
 	};
 }
-function du({ facts: e }, { shown: t }) {
+function Cd({ facts: e }, { shown: t }) {
 	let n = e.filter(({ category: e }) => !e);
-	if (n.some(({ domain: e }) => cs.includes(e) && !_u.includes(e))) return Su();
-	let r = n.filter(({ domain: e, deviceClass: t }) => e === "binary_sensor" && is.includes(t)), i = n.filter((e) => e.domain === "lock" && !nd(e) || e.domain === "cover" && vu.includes(e.deviceClass)), a = (e) => ({
+	if (n.some(({ domain: e }) => xc.includes(e) && !nf.includes(e))) return cf();
+	let r = n.filter(({ domain: e, deviceClass: t }) => e === "binary_sensor" && _c.includes(t)), i = n.filter((e) => e.domain === "lock" && !hf(e) || e.domain === "cover" && rf.includes(e.deviceClass)), a = (e) => ({
 		found: [{
 			ability: "opens",
-			entities: Cu(e)
+			entities: lf(e)
 		}],
 		doubts: []
 	});
 	if (i.length > 0) return a([...i, ...r]);
-	if (r.length === 0 || n.some(({ domain: e }) => e !== "lock" && cs.includes(e))) return Su();
-	if (n.every(rd)) return a(r);
+	if (r.length === 0 || n.some(({ domain: e }) => e !== "lock" && xc.includes(e))) return cf();
+	if (n.every(gf)) return a(r);
 	let o = r.filter(({ id: e }) => t.has(e));
 	return {
 		found: o.length > 0 ? [{
 			ability: "opens",
-			entities: Cu(o),
+			entities: lf(o),
 			asked: "part_of_building"
 		}] : [],
 		doubts: r.filter(({ id: e }) => !t.has(e)).map(({ id: e }) => ({
@@ -3675,10 +13194,10 @@ function du({ facts: e }, { shown: t }) {
 		}))
 	};
 }
-function fu({ facts: e }, { shown: t, used: n }) {
+function wd({ facts: e }, { shown: t, used: n }) {
 	let r = [], i = [];
 	for (let a of e) {
-		let o = pu(a);
+		let o = Td(a);
 		if (!o) continue;
 		let { meaning: s, resets: c } = o, l = s === "used" || n.has(a.id);
 		if (s === "unclear" && !l && !t.has(a.id)) {
@@ -3708,22 +13227,22 @@ function fu({ facts: e }, { shown: t, used: n }) {
 		doubts: i
 	};
 }
-function pu(e) {
-	if (!id(e)) return;
-	let t = ml(e.key) ?? xc(e.key), n = t ? "left" : function(e, t) {
+function Td(e) {
+	if (!_f(e)) return;
+	let t = Eu(e.key) ?? ou(e.key), n = t ? "left" : function(e, t) {
 		let n = t === "%";
-		if ((n || eu.includes(t)) && iu(e) && !ru(e, Tl.care)) return ru(e, Tl.left) ? "left" : ru(e, Tl.used) ? "used" : n && ru(e, Tl.leftInPercent) ? "left" : "unclear";
+		if ((n || fd.includes(t)) && gd(e) && !hd(e, ud.care)) return hd(e, ud.left) ? "left" : hd(e, ud.used) ? "used" : n && hd(e, ud.leftInPercent) ? "left" : "unclear";
 	}(e.key, e.unit);
 	return n && {
 		meaning: n,
 		resets: t
 	};
 }
-var mu, hu, gu, _u, vu, yu, bu, xu, Su, Cu, wu, Tu, Eu, ed, td, nd, rd, id, ad = e((() => {
-	wc(), B(), H(), bl(), ou(), mu = ["vacuum", "lawn_mower"], hu = ["data_size", "data_rate"], gu = [
+var Ed, ef, tf, nf, rf, af, of, sf, cf, lf, uf, df, ff, pf, mf, hf, gf, _f, vf = e((() => {
+	lu(), z(), V(), ad(), vd(), Ed = ["vacuum", "lawn_mower"], ef = ["data_size", "data_rate"], tf = [
 		{
 			ability: "cleans",
-			domains: mu
+			domains: Ed
 		},
 		{
 			ability: "guards",
@@ -3745,20 +13264,20 @@ var mu, hu, gu, _u, vu, yu, bu, xu, Su, Cu, wu, Tu, Eu, ed, td, nd, rd, id, ad =
 			ability: "person",
 			domains: ["person"]
 		}
-	], _u = [
+	], nf = [
 		"lock",
 		"cover",
 		"light",
 		"camera",
 		"media_player"
-	], vu = [
+	], rf = [
 		"garage",
 		"gate",
 		"door",
 		"window"
-	], yu = [
-		...is,
-		...as,
+	], af = [
+		..._c,
+		...vc,
 		"battery",
 		"temperature",
 		"humidity",
@@ -3774,22 +13293,22 @@ var mu, hu, gu, _u, vu, yu, bu, xu, Su, Cu, wu, Tu, Eu, ed, td, nd, rd, id, ad =
 		"tamper",
 		"connectivity",
 		"signal_strength"
-	], bu = /(^|_)program(_id|_name)?$/, xu = /(^|_)(phase|stage|job_state)(_|$)/, Su = () => ({
+	], of = /(^|_)program(_id|_name)?$/, sf = /(^|_)(phase|stage|job_state)(_|$)/, cf = () => ({
 		found: [],
 		doubts: []
-	}), Cu = (e) => e.map(({ id: e }) => e), wu = (e) => e.reduce((e, t) => e && e.key.length <= t.key.length ? e : t, void 0), Tu = (e) => ({ key: t }) => t.split("_").includes(e), Eu = ({ options: e }) => e.filter((e) => nu(e)).length, ed = (e, t) => e.some(({ domain: e, deviceClass: n, platform: r }) => e === "sensor" && hu.includes(n) && r === t.platform), td = ({ deviceClass: e, unit: t }) => e === "duration" || e === "" && eu.includes(t), nd = Tu("child"), rd = ({ domain: e, deviceClass: t }) => (e === "sensor" || e === "binary_sensor") && yu.includes(t), id = ({ domain: e, deviceClass: t, unit: n }) => e === "sensor" && (t === "" || t === "duration") && (n === "%" || eu.includes(n));
+	}), lf = (e) => e.map(({ id: e }) => e), uf = (e) => e.reduce((e, t) => e && e.key.length <= t.key.length ? e : t, void 0), df = (e) => ({ key: t }) => t.split("_").includes(e), ff = ({ options: e }) => e.filter((e) => md(e)).length, pf = (e, t) => e.some(({ domain: e, deviceClass: n, platform: r }) => e === "sensor" && ef.includes(n) && r === t.platform), mf = ({ deviceClass: e, unit: t }) => e === "duration" || e === "" && fd.includes(t), hf = df("child"), gf = ({ domain: e, deviceClass: t }) => (e === "sensor" || e === "binary_sensor") && af.includes(t), _f = ({ domain: e, deviceClass: t, unit: n }) => e === "sensor" && (t === "" || t === "duration") && (n === "%" || fd.includes(n));
 }));
 // src/core/discovery/inventory.ts
-function od(e, t = []) {
-	let n = z(t), r = /* @__PURE__ */ new Map(), i = /* @__PURE__ */ new Map(), a = /* @__PURE__ */ new Set(), o = /* @__PURE__ */ new Set(), s = 0, c = (t, c) => {
+function yf(e, t = []) {
+	let n = R(t), r = /* @__PURE__ */ new Map(), i = /* @__PURE__ */ new Map(), a = /* @__PURE__ */ new Set(), o = /* @__PURE__ */ new Set(), s = 0, c = (t, c) => {
 		if (!e.states[t]) return;
 		let l = c?.device_id ? e.devices[c.device_id] : void 0, u = function(e, t, n, r, i) {
 			let { device_class: a, unit_of_measurement: o, options: s, supported_features: c } = e.states[t].attributes;
 			return {
 				id: t,
 				domain: W(t),
-				deviceClass: sd(a),
-				unit: sd(o),
+				deviceClass: bf(a),
+				unit: bf(o),
 				options: Array.isArray(s) ? s.filter((e) => typeof e == "string") : [],
 				features: typeof c == "number" ? c : 0,
 				key: n?.translation_key ?? "",
@@ -3817,47 +13336,47 @@ function od(e, t = []) {
 		realAreas: o
 	};
 }
-var sd, cd = e((() => {
-	B(), G(), sd = (e) => typeof e == "string" ? e : "";
+var bf, xf = e((() => {
+	z(), G(), bf = (e) => typeof e == "string" ? e : "";
 }));
 // src/core/discovery/layout.ts
-function ld(e) {
-	return vd.includes(e) ? "today" : hd.includes(e) ? "household" : "security";
+function Sf(e) {
+	return ip.includes(e) ? "today" : tp.includes(e) ? "household" : "security";
 }
-function ud(e) {
+function Cf(e) {
 	let t = /* @__PURE__ */ new Map();
 	for (let { thing: n, points: r } of e) t.set(n, Math.max(r, t.get(n) ?? r));
-	return [...t.values()].sort((e, t) => t - e).slice(0, bd).reduce((e, t) => e + t, 0);
+	return [...t.values()].sort((e, t) => t - e).slice(0, op).reduce((e, t) => e + t, 0);
 }
-function dd({ facts: e }, t) {
-	let n = ef(t);
+function wf({ facts: e }, t) {
+	let n = pp(t);
 	return e.some(({ id: e }) => n.has(e));
 }
-function fd({ things: e }, t) {
-	let n = z(t.leave_out);
+function Tf({ things: e }, t) {
+	let n = R(t.leave_out);
 	return e.flatMap(({ facts: e }) => e).filter(({ id: e, domain: t }) => t === "person" && !n.has(e)).map(({ id: e }) => e);
 }
-function pd({ things: e }, t, n, r) {
-	let i = ef(t), a = e.flatMap(md).filter(({ id: e }) => !n.has(e)), o = ({ areaId: e }) => !!(e && r?.[e]?.hide);
+function Ef({ things: e }, t, n, r) {
+	let i = pp(t), a = e.flatMap(ep).filter(({ id: e }) => !n.has(e)), o = ({ areaId: e }) => !!(e && r?.[e]?.hide);
 	return {
 		entities: a.filter((e) => !i.has(e.id) && !o(e)).map(({ id: e }) => e),
 		isMost: a.filter(({ areaId: e }) => !e).length > a.length / 2
 	};
 }
-function md({ facts: e, isService: t }) {
-	return t ? [] : e.filter(({ domain: e, category: t }) => !t && Sd.includes(e));
+function ep({ facts: e, isService: t }) {
+	return t ? [] : e.filter(({ domain: e, category: t }) => !t && cp.includes(e));
 }
-var hd, gd, _d, vd, yd, bd, xd, Sd, Cd, wd, Td, Ed, ef, tf, nf = e((() => {
-	B(), hd = [
+var tp, np, rp, ip, ap, op, sp, cp, lp, up, dp, fp, pp, mp, hp = e((() => {
+	z(), tp = [
 		"program",
 		"cleans",
 		"wears",
 		"care"
-	], gd = [
+	], np = [
 		"opens",
 		"guards",
 		"danger"
-	], _d = ["guards", "danger"], vd = ["events", "tasks"], yd = 2, bd = 5, xd = "shopping_list", Sd = [
+	], rp = ["guards", "danger"], ip = ["events", "tasks"], ap = 2, op = 5, sp = "shopping_list", cp = [
 		"light",
 		"climate",
 		"cover",
@@ -3865,10 +13384,10 @@ var hd, gd, _d, vd, yd, bd, xd, Sd, Cd, wd, Td, Ed, ef, tf, nf = e((() => {
 		"fan",
 		"lock",
 		"vacuum"
-	], Cd = (e, t, n, r) => t.hide?.includes(n) ? [] : e.filter(({ isShown: e, ability: t }) => e && r.includes(t)), wd = (e, t = {}) => ({
-		household: Cd(e, t, "household", hd),
-		security: Cd(e, t, "security", gd)
-	}), Td = (e) => [...new Set(e.map(({ thing: e }) => e))], Ed = (e) => Td(e).length >= yd || e.some(({ ability: e }) => _d.includes(e)), ef = ({ rooms: e }) => new Set(e.flatMap(tf)), tf = (e) => [
+	], lp = (e, t, n, r) => t.hide?.includes(n) ? [] : e.filter(({ isShown: e, ability: t }) => e && r.includes(t)), up = (e, t = {}) => ({
+		household: lp(e, t, "household", tp),
+		security: lp(e, t, "security", np)
+	}), dp = (e) => [...new Set(e.map(({ thing: e }) => e))], fp = (e) => dp(e).length >= ap || e.some(({ ability: e }) => rp.includes(e)), pp = ({ rooms: e }) => new Set(e.flatMap(mp)), mp = (e) => [
 		...e.lights,
 		...Object.values(e.lightMembers).flat(),
 		...e.climates,
@@ -3880,22 +13399,22 @@ var hd, gd, _d, vd, yd, bd, xd, Sd, Cd, wd, Td, Ed, ef, tf, nf = e((() => {
 	];
 }));
 // src/core/discovery/people.ts
-function rf(e, { facts: t }) {
-	let n = t.filter(df).map(({ id: t }) => e.states[t]?.attributes ?? {}), r = n.filter(({ source_type: e }) => !mf.includes(String(e))), i = n.map(({ mac: e }) => e).filter((e) => typeof e == "string");
+function gp(e, { facts: t }) {
+	let n = t.filter(Cp).map(({ id: t }) => e.states[t]?.attributes ?? {}), r = n.filter(({ source_type: e }) => !Ep.includes(String(e))), i = n.map(({ mac: e }) => e).filter((e) => typeof e == "string");
 	return r.length > 1 || new Set(i).size > 1;
 }
-function af(e, { things: t, withHidden: n }, r = {}) {
-	let i = z(r.leave_out), a = t.flatMap(({ facts: e }) => e), o = new Map([...t, ...n].map((e) => [e.id, e])), s = [...o.values()].flatMap(({ facts: e }) => e), c = s.filter(uf), l = c.length === 1, u = (t) => lf(e.states[t]?.attributes.device_trackers), d = new Set(c.flatMap(({ id: e }) => u(e))), f = (t) => lf(e.states[t]?.attributes.entity_id), p = (e, t = [e]) => f(e).filter((e) => !t.includes(e)).flatMap((e) => [e, ...p(e, [...t, e])]), m = a.filter((e) => pf(e) && !i.has(e.id)).map(({ id: e }) => ({
+function _p(e, { things: t, withHidden: n }, r = {}) {
+	let i = R(r.leave_out), a = t.flatMap(({ facts: e }) => e), o = new Map([...t, ...n].map((e) => [e.id, e])), s = [...o.values()].flatMap(({ facts: e }) => e), c = s.filter(Sp), l = c.length === 1, u = (t) => xp(e.states[t]?.attributes.device_trackers), d = new Set(c.flatMap(({ id: e }) => u(e))), f = (t) => xp(e.states[t]?.attributes.entity_id), p = (e, t = [e]) => f(e).filter((e) => !t.includes(e)).flatMap((e) => [e, ...p(e, [...t, e])]), m = a.filter((e) => Tp(e) && !i.has(e.id)).map(({ id: e }) => ({
 		id: e,
 		members: [...new Set(p(e))]
-	})).filter(({ members: e }) => e.length > 0), h = a.filter(({ id: e, domain: t, deviceClass: n, platform: r, areaId: i }) => t === "binary_sensor" && n === "presence" && cf.includes(r) && i === void 0 && f(e).length === 0).map(({ id: e }) => e), g = (t) => {
-		let n = u(t), r = n.map((t) => o.get(e.entities[t]?.device_id ?? t)).filter((t) => t !== void 0 && !rf(e, t)).flatMap((e) => e.facts).filter((e) => (df(e) || ff(e)) && !d.has(e.id));
+	})).filter(({ members: e }) => e.length > 0), h = a.filter(({ id: e, domain: t, deviceClass: n, platform: r, areaId: i }) => t === "binary_sensor" && n === "presence" && bp.includes(r) && i === void 0 && f(e).length === 0).map(({ id: e }) => e), g = (t) => {
+		let n = u(t), r = n.map((t) => o.get(e.entities[t]?.device_id ?? t)).filter((t) => t !== void 0 && !gp(e, t)).flatMap((e) => e.facts).filter((e) => (Cp(e) || wp(e)) && !d.has(e.id));
 		return /* @__PURE__ */ new Set([
 			t,
 			...n,
 			...r.map((e) => e.id)
 		]);
-	}, _ = a.filter(uf).map(({ id: e }) => {
+	}, _ = a.filter(Sp).map(({ id: e }) => {
 		let t = g(e), n = (e) => t.has(e) || f(e).length > 0, o = m.filter(({ members: e }) => e.every(n) && e.some((e) => t.has(e))), s = l ? h.filter((e) => !i.has(e)) : [], c = [...o, ...s.map((e) => ({
 			id: e,
 			members: []
@@ -3903,7 +13422,7 @@ function af(e, { things: t, withHidden: n }, r = {}) {
 		return {
 			id: e,
 			helpers: c,
-			trackers: a.filter((e) => df(e) && t.has(e.id) && !i.has(e.id)).map((e) => e.id).filter((e) => !c.some((t) => t.id === e)),
+			trackers: a.filter((e) => Cp(e) && t.has(e.id) && !i.has(e.id)).map((e) => e.id).filter((e) => !c.some((t) => t.id === e)),
 			...u !== void 0 && { chosen: u }
 		};
 	}), ee = new Set(_.map(({ chosen: e }) => e)), te = _.length > 0 ? h.filter((e) => !ee.has(e)) : [];
@@ -3911,23 +13430,23 @@ function af(e, { things: t, withHidden: n }, r = {}) {
 		persons: _,
 		asked: l ? [] : te.filter((e) => !i.has(e)),
 		dismissed: te.filter((e) => i.has(e)),
-		combined: new Set(s.filter(({ domain: e }) => of.includes(e)).flatMap(({ id: e }) => f(e)))
+		combined: new Set(s.filter(({ domain: e }) => vp.includes(e)).flatMap(({ id: e }) => f(e)))
 	};
 }
-var of, sf, cf, lf, uf, df, ff, pf, mf, hf, gf = e((() => {
-	B(), of = [
+var vp, yp, bp, xp, Sp, Cp, wp, Tp, Ep, em, tm = e((() => {
+	z(), vp = [
 		"group",
 		"binary_sensor",
 		"device_tracker"
-	], sf = [
+	], yp = [
 		"presence",
 		"occupancy",
 		"connectivity"
-	], cf = ["template", "bayesian"], lf = (e) => Array.isArray(e) ? e.filter((e) => typeof e == "string") : [], uf = ({ domain: e }) => e === "person", df = ({ domain: e }) => e === "device_tracker", ff = ({ domain: e, deviceClass: t }) => e === "binary_sensor" && sf.includes(t), pf = (e) => of.includes(e.domain) && (e.domain !== "binary_sensor" || e.deviceClass === "" || ff(e)), mf = [
+	], bp = ["template", "bayesian"], xp = (e) => Array.isArray(e) ? e.filter((e) => typeof e == "string") : [], Sp = ({ domain: e }) => e === "person", Cp = ({ domain: e }) => e === "device_tracker", wp = ({ domain: e, deviceClass: t }) => e === "binary_sensor" && yp.includes(t), Tp = (e) => vp.includes(e.domain) && (e.domain !== "binary_sensor" || e.deviceClass === "" || wp(e)), Ep = [
 		"gps",
 		"bluetooth",
 		"bluetooth_le"
-	], hf = ({ id: e, helpers: t, trackers: n }) => [
+	], em = ({ id: e, helpers: t, trackers: n }) => [
 		...t.map((e) => e.id),
 		e,
 		...n
@@ -3937,16 +13456,16 @@ var of, sf, cf, lf, uf, df, ff, pf, mf, hf, gf = e((() => {
 function q(e, t) {
 	return (Number(e.attributes.supported_features ?? 0) & t) !== 0;
 }
-function _f(e) {
+function nm(e) {
 	let t = Number(e.attributes.target_temp_step);
 	return t > 0 ? t : .5;
 }
-function vf(e, t, n) {
-	let { min_temp: r, max_temp: i } = e.attributes, a = Number((t + n * _f(e)).toFixed(2));
+function rm(e, t, n) {
+	let { min_temp: r, max_temp: i } = e.attributes, a = Number((t + n * nm(e)).toFixed(2));
 	return Math.min(Number(i ?? 1e400), Math.max(Number(r ?? -1e400), a));
 }
-var yf, bf, J, xf, Sf, Cf, wf, Tf, Ef = e((() => {
-	yf = {
+var im, am, J, om, sm, cm, lm, um, dm = e((() => {
+	im = {
 		TARGET: 1,
 		RANGE: 2,
 		FAN: 8,
@@ -3954,7 +13473,7 @@ var yf, bf, J, xf, Sf, Cf, wf, Tf, Ef = e((() => {
 		SWING: 32,
 		TURN_OFF: 128,
 		TURN_ON: 256
-	}, bf = {
+	}, am = {
 		OPEN: 1,
 		CLOSE: 2,
 		POSITION: 4,
@@ -3971,7 +13490,7 @@ var yf, bf, J, xf, Sf, Cf, wf, Tf, Ef = e((() => {
 		VOLUME_STEP: 1024,
 		SOURCE: 2048,
 		PLAY: 16384
-	}, xf = {
+	}, om = {
 		PAUSE: 4,
 		STOP: 8,
 		RETURN: 16,
@@ -3979,20 +13498,20 @@ var yf, bf, J, xf, Sf, Cf, wf, Tf, Ef = e((() => {
 		LOCATE: 512,
 		START: 8192,
 		CLEAN_AREA: 16384
-	}, Sf = { UPDATE: 4 }, Cf = {
+	}, sm = { UPDATE: 4 }, cm = {
 		SPEED: 1,
 		PRESET: 8,
 		TURN_OFF: 16,
 		TURN_ON: 32
-	}, wf = {
+	}, lm = {
 		light: void 0,
 		switch: void 0,
 		input_boolean: void 0,
 		humidifier: void 0,
-		fan: Cf,
-		climate: yf,
+		fan: cm,
+		climate: im,
 		media_player: J
-	}, Tf = (e) => ![
+	}, um = (e) => ![
 		"off",
 		"standby",
 		"unknown",
@@ -4000,18 +13519,18 @@ var yf, bf, J, xf, Sf, Cf, wf, Tf, Ef = e((() => {
 	].includes(e.state);
 }));
 // src/core/discovery/rating.ts
-function ep(e, t, n = {}) {
-	let r = z(n.show), i = function(e, t) {
-		let n = new Set(e.filter(({ ability: e, entities: n }) => op.includes(e) && n.some((e) => t.has(e))).map(({ thing: e }) => e));
-		return e.flatMap((e) => (e.ability === "wears" || op.includes(e.ability)) && n.has(e.thing) ? [{
+function fm(e, t, n = {}) {
+	let r = R(n.show), i = function(e, t) {
+		let n = new Set(e.filter(({ ability: e, entities: n }) => vm.includes(e) && n.some((e) => t.has(e))).map(({ thing: e }) => e));
+		return e.flatMap((e) => (e.ability === "wears" || vm.includes(e.ability)) && n.has(e.thing) ? [{
 			entry: e,
 			isLeftOut: !0
 		}] : [!1, !0].map((n) => ({
-			entry: dp(e, (e) => t.has(e) === n),
+			entry: Cm(e, (e) => t.has(e) === n),
 			isLeftOut: n
 		})).filter(({ entry: { entities: e } }) => e.length > 0));
-	}(e.filter(({ ability: e }) => e !== "person").flatMap(up), z(n.leave_out)).map(({ entry: e, isLeftOut: n }) => {
-		let r = np(e, t), i = tp(e, r);
+	}(e.filter(({ ability: e }) => e !== "person").flatMap(Sm), R(n.leave_out)).map(({ entry: e, isLeftOut: n }) => {
+		let r = mm(e, t), i = pm(e, r);
 		return {
 			entry: e,
 			isLeftOut: n,
@@ -4020,9 +13539,9 @@ function ep(e, t, n = {}) {
 			isEnough: !n && (e.ability === "danger" || i >= 2)
 		};
 	}), a = function(e) {
-		let t = /* @__PURE__ */ new Map(), n = e.filter(({ ability: e }) => ap.includes(e)).map((e) => ({
+		let t = /* @__PURE__ */ new Map(), n = e.filter(({ ability: e }) => _m.includes(e)).map((e) => ({
 			entry: e,
-			fact: fp(e)[0]
+			fact: wm(e)[0]
 		})).sort((e, t) => e.fact.position - t.fact.position).filter(({ entry: e, fact: n }) => {
 			let r = `${e.ability} ${n.platform}`, i = (t.get(r) ?? 0) + 1;
 			return t.set(r, i), i > 20;
@@ -4044,33 +13563,33 @@ function ep(e, t, n = {}) {
 		};
 	});
 }
-function tp({ ability: e }, t) {
-	let n = ip.use[e];
-	return n === void 0 ? 0 : t.reduce((e, t) => e + ip.reasons[t], n);
+function pm({ ability: e }, t) {
+	let n = gm.use[e];
+	return n === void 0 ? 0 : t.reduce((e, t) => e + gm.reasons[t], n);
 }
-function np(e, { realAreas: t }) {
-	let { ability: n, thing: r } = e, i = fp(e), a = {
-		can_act: rp(e, i),
+function mm(e, { realAreas: t }) {
+	let { ability: n, thing: r } = e, i = wm(e), a = {
+		can_act: hm(e, i),
 		in_room: i.some(({ areaId: e }) => e !== void 0 && t.has(e)),
 		service: r.isService,
-		mirror: n === "tasks" && !i.some(pp),
-		only_counts: n === "events" && i.some(({ platform: e }) => sp.includes(e)),
-		device_schedule: n === "events" && !r.isService && r.facts.some(({ domain: e, category: t }) => !t && cp.includes(e))
+		mirror: n === "tasks" && !i.some(Tm),
+		only_counts: n === "events" && i.some(({ platform: e }) => ym.includes(e)),
+		device_schedule: n === "events" && !r.isService && r.facts.some(({ domain: e, category: t }) => !t && bm.includes(e))
 	};
 	return Object.keys(a).filter((e) => a[e]);
 }
-function rp({ ability: e, program: t, parts: n }, r) {
+function hm({ ability: e, program: t, parts: n }, r) {
 	switch (e) {
 		case "program": return !!(t?.pause ?? t?.resume ?? t?.unload);
-		case "cleans": return r.some(({ domain: e, features: t }) => e === "vacuum" && (t & (xf.START | xf.PAUSE)) !== 0);
+		case "cleans": return r.some(({ domain: e, features: t }) => e === "vacuum" && (t & (om.START | om.PAUSE)) !== 0);
 		case "wears": return !!n?.some(({ reset: e }) => e);
 		case "opens": return r.some(({ domain: e }) => e === "lock" || e === "cover");
-		case "tasks": return r.some(pp);
+		case "tasks": return r.some(Tm);
 		default: return !1;
 	}
 }
-var ip, ap, op, sp, cp, lp, up, dp, fp, pp, mp = e((() => {
-	B(), Ef(), H(), ip = {
+var gm, _m, vm, ym, bm, xm, Sm, Cm, wm, Tm, Em = e((() => {
+	z(), dm(), V(), gm = {
 		use: {
 			program: 3,
 			opens: 3,
@@ -4089,49 +13608,49 @@ var ip, ap, op, sp, cp, lp, up, dp, fp, pp, mp = e((() => {
 			only_counts: -3,
 			device_schedule: -3
 		}
-	}, ap = ["events", "tasks"], op = ["program", "cleans"], sp = ["workday"], cp = [
-		...cs,
+	}, _m = ["events", "tasks"], vm = ["program", "cleans"], ym = ["workday"], bm = [
+		...xc,
 		"switch",
 		"valve"
-	], lp = 3, up = (e) => ap.includes(e.ability) ? e.entities.map((t) => ({
+	], xm = 3, Sm = (e) => _m.includes(e.ability) ? e.entities.map((t) => ({
 		...e,
 		entities: [t]
-	})) : [e], dp = (e, t) => ({
+	})) : [e], Cm = (e, t) => ({
 		...e,
 		entities: e.entities.filter(t),
 		...e.parts && { parts: e.parts.filter(({ sensor: e }) => t(e)) }
-	}), fp = ({ thing: e, entities: t }) => e.facts.filter(({ id: e }) => t.includes(e)), pp = ({ features: e }) => (e & lp) === lp;
+	}), wm = ({ thing: e, entities: t }) => e.facts.filter(({ id: e }) => t.includes(e)), Tm = ({ features: e }) => (e & xm) === xm;
 }));
 // src/core/discovery/discovery.ts
-function hp(e, t, n) {
-	let r = bp.get(n);
+function eh(e, t, n) {
+	let r = ah.get(n);
 	if (r) return r;
 	let i = function(e, t, n) {
-		let { topics: r } = t, i = od(e, t.hide), { found: a, doubts: o } = su(i, r), s = z(r?.leave_out), c = o.filter(({ entity: e }) => s.has(e)).map(({ thing: e, entity: t, question: n }) => ({
-			ability: yp[n],
+		let { topics: r } = t, i = yf(e, t.hide), { found: a, doubts: o } = yd(i, r), s = R(r?.leave_out), c = o.filter(({ entity: e }) => s.has(e)).map(({ thing: e, entity: t, question: n }) => ({
+			ability: ih[n],
 			thing: e,
 			entities: [t],
 			asked: n
-		})), l = z(r?.switchable), u = [...ep(a, i, r), ...ep(c, i, r)], d = function(e, t, n) {
-			let { things: r, withHidden: i } = e, a = [...t, ...su({
+		})), l = R(r?.switchable), u = [...fm(a, i, r), ...fm(c, i, r)], d = function(e, t, n) {
+			let { things: r, withHidden: i } = e, a = [...t, ...yd({
 				...e,
 				things: i
 			}, n).found].filter(({ program: e }) => e).map((e) => ({
 				id: e.thing.id,
-				areas: [e.thing.areaId, Cp(e) ?? e.thing.areaId]
+				areas: [e.thing.areaId, ch(e) ?? e.thing.areaId]
 			}));
 			if (a.length === 0) return [];
 			let o = new Set(a.map(({ id: e }) => e)), s = new Set(a.flatMap((e) => e.areas)), c = new Map(r.map((e) => [e.id, e])), l = new Map(i.map((e) => [e.id, e]));
 			return [...r.map((e) => l.get(e.id) ?? e), ...i.filter(({ id: e }) => !c.has(e))].flatMap(({ id: e, facts: t }) => {
-				if (!t.some(em)) return [];
+				if (!t.some(fh)) return [];
 				let n = o.has(e);
-				return !n && c.get(e)?.facts.some(Ep) ? [] : t.filter(({ domain: e, category: t }) => e === "switch" && !t).filter(({ areaId: e }) => n || e === void 0 || s.has(void 0) || s.has(e)).map((e) => e.id);
+				return !n && c.get(e)?.facts.some(dh) ? [] : t.filter(({ domain: e, category: t }) => e === "switch" && !t).filter(({ areaId: e }) => n || e === void 0 || s.has(void 0) || s.has(e)).map((e) => e.id);
 			});
-		}(i, u, r), f = d.filter((e) => !l.has(e)), p = new Set(i.things.flatMap(({ facts: e }) => e.map(({ id: e }) => e))), m = [...d, ...vp(e, i, f)].filter((e) => p.has(e)), h = af(e, i, r);
+		}(i, u, r), f = d.filter((e) => !l.has(e)), p = new Set(i.things.flatMap(({ facts: e }) => e.map(({ id: e }) => e))), m = [...d, ...rh(e, i, f)].filter((e) => p.has(e)), h = _p(e, i, r);
 		return {
 			layout: function(e, t) {
-				let { inventory: n, home: r, screens: i, topics: a = {}, rooms: o } = t, { household: s, security: c } = wd(e, a), l = function(e, t, n) {
-					let r = Ed(e), i = Ed(t);
+				let { inventory: n, home: r, screens: i, topics: a = {}, rooms: o } = t, { household: s, security: c } = up(e, a), l = function(e, t, n) {
+					let r = fp(e), i = fp(t);
 					if (r && i) {
 						let n = [{
 							topic: "security",
@@ -4142,7 +13661,7 @@ function hp(e, t, n) {
 							household: e,
 							security: []
 						}];
-						return ud(e) > ud(t) ? n.reverse() : n;
+						return Cf(e) > Cf(t) ? n.reverse() : n;
 					}
 					if (i) return [{
 						topic: "security",
@@ -4154,17 +13673,17 @@ function hp(e, t, n) {
 						household: e,
 						security: t
 					}];
-					let a = Td([...e, ...t]);
-					return a.length === 0 || a.length === 1 && dd(a[0], n) ? [] : [{
+					let a = dp([...e, ...t]);
+					return a.length === 0 || a.length === 1 && wf(a[0], n) ? [] : [{
 						topic: "home",
 						household: e,
 						security: t
 					}];
-				}(s, c, r), u = (t) => Cd(e, a, "today", [t]);
+				}(s, c, r), u = (t) => lp(e, a, "today", [t]);
 				return {
 					today: function(e, t, n) {
-						let r = z(n.show);
-						if (e.length === 0 && !t.some(({ thing: e, entities: t }) => e.facts.some(({ id: e, platform: n }) => t.includes(e) && (n !== xd || r.has(e))))) return;
+						let r = R(n.show);
+						if (e.length === 0 && !t.some(({ thing: e, entities: t }) => e.facts.some(({ id: e, platform: n }) => t.includes(e) && (n !== sp || r.has(e))))) return;
 						let i = (e) => e.flatMap(({ entities: e }) => e);
 						return {
 							calendars: i(e),
@@ -4172,30 +13691,30 @@ function hp(e, t, n) {
 						};
 					}(u("events"), u("tasks"), a),
 					tiles: l,
-					people: fd(n, a),
-					unassigned: pd(n, r, i, o)
+					people: Tf(n, a),
+					unassigned: Ef(n, r, i, o)
 				};
 			}(u, {
 				inventory: i,
 				home: n,
-				screens: wo(e),
+				screens: uc(e),
 				topics: r,
 				rooms: t.rooms
 			}),
-			items: wd(u, r),
-			building: wd(u).security,
+			items: up(u, r),
+			building: up(u).security,
 			rated: u,
 			doubts: o.filter(({ entity: e }) => !s.has(e)),
-			rest: _p(i, a, o, h),
+			rest: nh(i, a, o, h),
 			sockets: new Set(m.filter((e) => !l.has(e))),
 			switchable: m.filter((e) => l.has(e)),
 			people: a.filter(({ ability: e }) => e === "person").flatMap(({ entities: e }) => e),
 			presence: h
 		};
 	}(e, t, n);
-	return bp.set(n, i), i;
+	return ah.set(n, i), i;
 }
-function gp({ layout: e, items: t }, n) {
+function th({ layout: e, items: t }, n) {
 	let r = e.tiles.find((e) => e.topic === n);
 	if (r) return r;
 	let i = n === "security" ? [] : t.household, a = n === "household" ? [] : t.security;
@@ -4205,11 +13724,11 @@ function gp({ layout: e, items: t }, n) {
 		security: a
 	} : void 0;
 }
-function _p({ things: e }, t, n, { persons: r, asked: i, dismissed: a }) {
+function nh({ things: e }, t, n, { persons: r, asked: i, dismissed: a }) {
 	let o = /* @__PURE__ */ new Set([
 		...t.flatMap(({ entities: e }) => e),
 		...n.map(({ entity: e }) => e),
-		...r.flatMap(hf),
+		...r.flatMap(em),
 		...i,
 		...a
 	]), s = /* @__PURE__ */ new Map();
@@ -4219,7 +13738,7 @@ function _p({ things: e }, t, n, { persons: r, asked: i, dismissed: a }) {
 		count: t
 	})).sort((e, t) => t.count - e.count);
 }
-function vp(e, { things: t }, n) {
+function rh(e, { things: t }, n) {
 	if (n.length === 0) return [];
 	let r = new Set(n), i = (t, n = /* @__PURE__ */ new Set()) => {
 		let a = e.states[t]?.attributes.entity_id;
@@ -4229,28 +13748,28 @@ function vp(e, { things: t }, n) {
 	};
 	return t.flatMap(({ facts: e }) => e).filter(({ id: e, domain: t }) => t === "switch" && !r.has(e) && i(e)).map(({ id: e }) => e);
 }
-var yp, bp, xp, Sp, Cp, wp, Tp, Ep, em, Y = e((() => {
-	B(), H(), ad(), cd(), nf(), gf(), mp(), yp = {
+var ih, ah, oh, sh, ch, lh, uh, dh, fh, Y = e((() => {
+	z(), V(), vf(), xf(), hp(), tm(), Em(), ih = {
 		left_or_used: "wears",
 		part_of_building: "opens",
 		is_program: "program"
-	}, bp = /* @__PURE__ */ new WeakMap(), xp = ({ rated: e }) => e.filter(({ isShown: e, program: t }) => e && t), Sp = (e, t) => xp(e).find(({ program: e }) => e?.state === t), Cp = ({ program: e, thing: t }) => t.facts.find(({ id: t }) => t === e?.state)?.areaId, wp = ({ rated: e }, t) => e.flatMap((e) => e.isShown && e.thing === t ? e.parts ?? [] : []), Tp = [
+	}, ah = /* @__PURE__ */ new WeakMap(), oh = ({ rated: e }) => e.filter(({ isShown: e, program: t }) => e && t), sh = (e, t) => oh(e).find(({ program: e }) => e?.state === t), ch = ({ program: e, thing: t }) => t.facts.find(({ id: t }) => t === e?.state)?.areaId, lh = ({ rated: e }, t) => e.flatMap((e) => e.isShown && e.thing === t ? e.parts ?? [] : []), uh = [
 		"climate",
 		"media_player",
 		"vacuum",
 		"lawn_mower",
 		"humidifier",
 		"camera"
-	], Ep = ({ domain: e, category: t }) => !t && Tp.includes(e), em = ({ domain: e, deviceClass: t }) => e === "sensor" && t === "power";
+	], dh = ({ domain: e, category: t }) => !t && uh.includes(e), fh = ({ domain: e, deviceClass: t }) => e === "sensor" && t === "power";
 })), 
 // src/core/every-minute.ts
-tm, nm, rm = e((() => {
-	tm = 6e4, nm = class {
+ph, mh, hh = e((() => {
+	ph = 6e4, mh = class {
 		constructor(e) {
 			this.host = e, e.addController(this);
 		}
 		hostConnected() {
-			this.timer = setInterval(() => this.host.requestUpdate(), tm);
+			this.timer = setInterval(() => this.host.requestUpdate(), ph);
 		}
 		hostDisconnected() {
 			clearInterval(this.timer);
@@ -4258,16 +13777,16 @@ tm, nm, rm = e((() => {
 	};
 }));
 // src/core/topics/machine.ts
-function im(e, t, n) {
-	let r = hm(t), i = sm(e, r), a = e.states[r.state]?.attributes.icon;
+function gh(e, t, n) {
+	let r = eg(t), i = yh(e, r), a = e.states[r.state]?.attributes.icon;
 	return {
 		entity: r.state,
-		name: Ec(e, r.state),
-		icon: typeof a == "string" ? a : um,
+		name: du(e, r.state),
+		icon: typeof a == "string" ? a : Sh,
 		state: i,
 		...function(e, t, n, r) {
 			if (n === "unreachable") return {
-				figure: T(w(e, "not_reachable")),
+				figure: w(e, "device_not_reachable"),
 				detail: ""
 			};
 			let i = w(e, `program_${n}`);
@@ -4275,29 +13794,31 @@ function im(e, t, n) {
 				figure: i,
 				detail: ""
 			};
-			let a = lm(e, t.program);
+			let a = xh(e, t.program);
 			if (n === "finished" || n === "stopped") return {
 				figure: i,
 				detail: a ?? "",
 				program: a
 			};
-			let [o, s] = cm(e, t, n, r), c = o ?? s, l = {
+			let [o, s] = bh(e, t, n, r), c = o ?? s, l = {
 				running: c,
 				waiting: s,
 				paused: void 0
-			}[n], u = l && Cs(e, l), d = n === "waiting" ? void 0 : lm(e, t.phase), f = (c && function(e, t) {
-				let n = Math.max(1, Math.round((e.getTime() - t.getTime()) / dm));
-				return n < 60 ? `${n} min` : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")} h`;
-			}(c, r)) ?? d ?? i;
+			}[n], u = l && cl(e, l), d = n === "waiting" ? void 0 : xh(e, t.phase), f = (c && function(e, t, n) {
+				let r = Math.max(1, Math.round((t.getTime() - n.getTime()) / Ch));
+				if (r < 60) return w(e, "minutes_left", { value: r });
+				let i = `${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}`;
+				return w(e, "hours_left", { value: i });
+			}(e, c, r)) ?? d ?? i;
 			return {
 				figure: f,
 				detail: [
 					n === "running" || f === i ? void 0 : i,
 					a,
-					u && `${w(e, "done_at")} ${u}`
+					u && w(e, "done_at", { time: u })
 				].filter((e) => e !== void 0).join(" · "),
 				progress: function(e, t) {
-					let n = gs(e, t);
+					let n = nl(e, t);
 					return n === void 0 ? void 0 : Math.min(100, Math.max(0, n));
 				}(e, t.progress),
 				program: a,
@@ -4307,68 +13828,68 @@ function im(e, t, n) {
 		}(e, r, i, n)
 	};
 }
-function am(e, t) {
-	let { maintenance: n } = hm(t), r = n ? e.states[n] : void 0;
+function _h(e, t) {
+	let { maintenance: n } = eg(t), r = n ? e.states[n] : void 0;
 	if (r?.state !== "on") return;
 	let i = r.attributes.due_tasks;
 	return Array.isArray(i) ? i.map((e) => Object(e).name).filter((e) => typeof e == "string") : [];
 }
-function om(e, t, n) {
-	let r = hm(t);
-	if (!["finished", "stopped"].includes(sm(e, r))) return !1;
+function vh(e, t, n) {
+	let r = eg(t);
+	if (!["finished", "stopped"].includes(yh(e, r))) return !1;
 	let { state: i, last_changed: a } = e.states[r.state];
-	return i === pm || !a || n.getTime() - Date.parse(a) < fm;
+	return i === Th || !a || n.getTime() - Date.parse(a) < wh;
 }
-function sm(e, { state: t }) {
-	let n = U(e, t);
-	return n === void 0 ? "unreachable" : nu(n) ?? "off";
+function yh(e, { state: t }) {
+	let n = H(e, t);
+	return n === void 0 ? "unreachable" : md(n) ?? "off";
 }
-function cm(e, { state: t, remaining: n, end: r }, i, a) {
-	let o = n && e.states[n]?.attributes.unit_of_measurement, s = (gs(e, n) ?? NaN) * (Es[String(o)] ?? NaN), c = [n, t].map((t) => Date.parse(t && e.states[t]?.last_changed || "")), l = i === "running" && Math.max(...c) || a.getTime();
-	return [Math.min(l, a.getTime()) + s, Date.parse(r && U(e, r) || "")].map((e) => e > a.getTime() ? new Date(e) : void 0);
+function bh(e, { state: t, remaining: n, end: r }, i, a) {
+	let o = n && e.states[n]?.attributes.unit_of_measurement, s = (nl(e, n) ?? NaN) * (dl[String(o)] ?? NaN), c = [n, t].map((t) => Date.parse(t && e.states[t]?.last_changed || "")), l = i === "running" && Math.max(...c) || a.getTime();
+	return [Math.min(l, a.getTime()) + s, Date.parse(r && H(e, r) || "")].map((e) => e > a.getTime() ? new Date(e) : void 0);
 }
-function lm(e, t) {
-	let n = t && U(e, t);
-	if (t && n && !mm.includes(n)) return [
+function xh(e, t) {
+	let n = t && H(e, t);
+	if (t && n && !Eh.includes(n)) return [
 		"off",
 		"finished",
 		"stopped"
-	].includes(nu(n) ?? "") ? void 0 : xs(e, e.states[t]);
+	].includes(md(n) ?? "") ? void 0 : ol(e, e.states[t]);
 }
-var um, dm, fm, pm, mm, hm, gm, _m, vm = e((() => {
-	ou(), E(), G(), um = "mdi:progress-clock", dm = 6e4, fm = 720 * dm, pm = "clean", mm = [
+var Sh, Ch, wh, Th, Eh, eg, tg, ng, rg = e((() => {
+	vd(), T(), G(), Sh = "mdi:progress-clock", Ch = 6e4, wh = 720 * Ch, Th = "clean", Eh = [
 		"none",
 		"no_program",
 		"not_running"
-	], hm = ({ program: e, entities: t }) => e ?? { state: t[0] ?? "" }, gm = (e, t) => [
+	], eg = ({ program: e, entities: t }) => e ?? { state: t[0] ?? "" }, tg = (e, t) => [
 		"running",
 		"paused",
 		"waiting"
-	].includes(sm(e, hm(t))), _m = (e, t, n) => gm(e, t) || om(e, t, n);
+	].includes(yh(e, eg(t))), ng = (e, t, n) => tg(e, t) || vh(e, t, n);
 }));
-function* ym(e) {
+function* ig(e) {
 	let t = e;
 	for (; t;) t instanceof Element ? (yield t, t = t.assignedSlot ?? t.parentNode) : t = t instanceof ShadowRoot ? t.host : null;
 }
-var bm, xm, Sm, Cm, wm = e((() => {
-	bm = /* @__PURE__ */ new Set(), xm = /* @__PURE__ */ new Set(), Sm = () => [...bm][0], Cm = class {
+var ag, og, sg, cg, lg = e((() => {
+	ag = /* @__PURE__ */ new Set(), og = /* @__PURE__ */ new Set(), sg = () => [...ag][0], cg = class {
 		constructor(e) {
 			this.host = e, this.isBelow = !1, this.check = () => {
-				let e = Sm();
+				let e = sg();
 				e !== this.observed && (this.observed && this.observer?.unobserve(this.observed), e && this.observer?.observe(e), this.observed = e);
 				let t = e !== void 0 && function(e, t) {
 					let n = e.getBoundingClientRect();
 					if (n.width === 0) return !1;
-					let r = [...ym(t)].find((e) => e.getBoundingClientRect().width > 0);
+					let r = [...ig(t)].find((e) => e.getBoundingClientRect().width > 0);
 					if (!r) return !1;
 					let i = r.getBoundingClientRect();
-					return [...ym(e)].includes(r) ? n.width >= i.width - 80 : Math.min(n.right, i.right) - Math.max(n.left, i.left) > 0 && i.top > n.top;
+					return [...ig(e)].includes(r) ? n.width >= i.width - 80 : Math.min(n.right, i.right) - Math.max(n.left, i.left) > 0 && i.top > n.top;
 				}(this.host, e);
 				t !== this.isBelow && (this.isBelow = t, this.host.requestUpdate());
 			}, e.addController(this);
 		}
 		hostConnected() {
-			this.observer = new ResizeObserver(this.check), this.observer.observe(this.host), xm.add(this.check), this.stopListening = () => xm.delete(this.check), this.check();
+			this.observer = new ResizeObserver(this.check), this.observer.observe(this.host), og.add(this.check), this.stopListening = () => og.delete(this.check), this.check();
 		}
 		hostDisconnected() {
 			this.stopListening?.(), this.observer?.disconnect(), this.observed = void 0;
@@ -4376,48 +13897,48 @@ var bm, xm, Sm, Cm, wm = e((() => {
 	};
 }));
 // src/core/saved-dashboard.ts
-function Tm() {
+function ug() {
 	let e = window.location.pathname.split("/")[1] ?? "";
 	return e === "" || e === "lovelace" ? null : e;
 }
-function Em(e) {
+function dg(e) {
 	if (typeof e == "object" && e) {
-		if ("dashboard" in e && ih(e.dashboard)) return e.dashboard;
+		if ("dashboard" in e && gg(e.dashboard)) return e.dashboard;
 		for (let t of Object.values(e)) {
-			let e = Em(t);
+			let e = dg(t);
 			if (e) return e;
 		}
 	}
 }
-function eh(e) {
-	if (ih(e.strategy)) return {
+function fg(e) {
+	if (gg(e.strategy)) return {
 		config: e.strategy,
 		source: "strategy"
 	};
 	if (e.strategy) return;
-	let t = e[rh];
-	if (L(t)) return {
+	let t = e[hg];
+	if (I(t)) return {
 		config: {
 			...t,
-			type: nh
+			type: mg
 		},
 		source: "block"
 	};
-	let n = Em(e.views);
+	let n = dg(e.views);
 	return n && {
 		config: n,
 		source: "card"
 	};
 }
-function th(e, t, { config: n, source: r }, i) {
+function pg(e, t, { config: n, source: r }, i) {
 	if (r === "strategy") return {
 		...t,
 		strategy: i
 	};
 	let a = function(e, t, n) {
 		let r = /* @__PURE__ */ new Map();
-		t.title !== n.title && r.set(bn, { title: ah(n) });
-		let { rooms: i } = es(e, n);
+		t.title !== n.title && r.set(oi, { title: _g(n) });
+		let { rooms: i } = pc(e, n);
 		for (let a of Object.keys({
 			...t.rooms,
 			...n.rooms
@@ -4425,30 +13946,30 @@ function th(e, t, { config: n, source: r }, i) {
 			let [o, s] = [t.rooms?.[a], n.rooms?.[a]];
 			if (o?.name === s?.name && o?.icon === s?.icon) continue;
 			let c = i.find((e) => e.id === a), l = c?.name ?? s?.name ?? e.areas[a]?.name, u = c?.icon ?? s?.icon;
-			r.set(xn(a), {
+			r.set(si(a), {
 				...l && { title: l },
 				...u && { icon: u }
 			});
 		}
 		return r;
-	}(e, n, i), o = Array.isArray(t.views) ? t.views.map((e) => L(e) ? {
+	}(e, n, i), o = Array.isArray(t.views) ? t.views.map((e) => I(e) ? {
 		...e,
 		...a.get(String(e.path))
 	} : e) : t.views;
 	return {
 		...t,
-		...a.get(bn),
-		[rh]: i,
+		...a.get(oi),
+		[hg]: i,
 		views: o
 	};
 }
-var nh, rh, ih, ah, oh, sh, ch = e((() => {
-	B(), H(), O(), nh = "custom:full-house", rh = "full_house", ih = (e) => L(e) && e.type === "custom:full-house", ah = (e) => e.title ?? "", oh = /* @__PURE__ */ new WeakSet(), sh = (e) => oh.has(e);
+var mg, hg, gg, _g, vg, yg, bg = e((() => {
+	z(), V(), D(), mg = "custom:full-house", hg = "full_house", gg = (e) => I(e) && e.type === "custom:full-house", _g = (e) => e.title ?? "", vg = /* @__PURE__ */ new WeakSet(), yg = (e) => vg.has(e);
 }));
 // src/core/answer.ts
-async function lh(e, t) {
+async function xg(e, t) {
 	let n, r = new Promise((e, r) => {
-		n = setTimeout(() => r(t()), uh);
+		n = setTimeout(() => r(t()), Sg);
 	});
 	try {
 		return await Promise.race([e, r]);
@@ -4456,107 +13977,107 @@ async function lh(e, t) {
 		clearTimeout(n);
 	}
 }
-var uh, dh = e((() => {
-	uh = 15e3;
+var Sg, Cg = e((() => {
+	Sg = 15e3;
 }));
 // src/core/shown-dashboard.ts
-function fh(e) {
-	return Sh.add(e), () => Sh.delete(e);
+function wg(e) {
+	return s_.add(e), () => s_.delete(e);
 }
-function ph(e) {
+function Tg(e) {
 	if (typeof e != "object" || !e) return [];
-	let t = Object.entries(e).flatMap(([e, t]) => e === "dashboard" ? [] : ph(t));
+	let t = Object.entries(e).flatMap(([e, t]) => e === "dashboard" ? [] : Tg(t));
 	return "type" in e ? [e, ...t] : t;
 }
-function mh(e, { type: t, room: n, hide_chips: r }, i) {
+function Eg(e, { type: t, room: n, hide_chips: r }, i) {
 	if (t !== "custom:fh-header-card" || n) return !1;
 	let a = Array.isArray(r) ? r : [];
-	return (e !== "security" || i || !a.includes("problems")) && !Th[e].some((e) => a.includes(e));
+	return (e !== "security" || i || !a.includes("problems")) && !u_[e].some((e) => a.includes(e));
 }
-function hh(e) {
-	let t = eh(e);
+function e_(e) {
+	let t = fg(e);
 	if (t?.source === "strategy") return {
 		...t,
 		canSavePopups: !0,
 		hasPage: () => !0,
 		hasRoomPage: () => !0
 	};
-	let n = Array.isArray(e.views) ? e.views : [], r = (e) => n.some((t) => L(t) && t.path === e), i = ph(n), a = i.some(({ type: e }) => e === "custom:fh-hints-card");
+	let n = Array.isArray(e.views) ? e.views : [], r = (e) => n.some((t) => I(t) && t.path === e), i = Tg(n), a = i.some(({ type: e }) => e === "custom:fh-hints-card");
 	return {
 		...t,
 		canSavePopups: t !== void 0,
 		hasPage: r,
-		hasRoomPage: (e) => r(xn(e)),
+		hasRoomPage: (e) => r(si(e)),
 		bars: new Map(n.flatMap((e) => {
 			let t = function(e) {
-				let t = ph(e).find(({ type: e }) => e === "custom:fh-navigation-card");
-				return t && (Array.isArray(t.pages) ? t.pages.filter(Eh) : []);
+				let t = Tg(e).find(({ type: e }) => e === "custom:fh-navigation-card");
+				return t && (Array.isArray(t.pages) ? t.pages.filter(d_) : []);
 			}(e);
-			return L(e) && t ? [[String(e.path), t]] : [];
+			return I(e) && t ? [[String(e.path), t]] : [];
 		})),
 		byHand: {
 			topicTiles: new Set(i.filter(({ type: e }) => e === "custom:fh-topic-card").map(({ topic: e }) => e)),
-			topicPages: new Set(wh.filter(([e]) => i.some(({ type: t }) => t === e)).map(([, e]) => e)),
+			topicPages: new Set(l_.filter(([e]) => i.some(({ type: t }) => t === e)).map(([, e]) => e)),
 			hasRobots: i.some(({ type: e, robots: t, entities: n }) => e === "custom:fh-devices-card" && t === !0 && !n),
 			machines: new Set(i.filter(({ type: e }) => e === "custom:fh-appliance-card").map(({ entity: e }) => e)),
-			headerTopics: new Set(["security", "household"].filter((e) => i.some((t) => mh(e, t, a)))),
+			headerTopics: new Set(["security", "household"].filter((e) => i.some((t) => Eg(e, t, a)))),
 			hasHints: a,
-			hasToday: i.some(({ type: e }) => eg.includes(e))
+			hasToday: i.some(({ type: e }) => f_.includes(e))
 		}
 	};
 }
-function gh(e, t) {
+function t_(e, t) {
 	return typeof t == "object" ? t.source === "block" ? t.config : e ?? t.config : e;
 }
-function _h(e, t) {
-	xh.set(e, {
-		answer: hh(t),
+function n_(e, t) {
+	o_.set(e, {
+		answer: e_(t),
 		isAsking: !1,
 		isStale: !1,
 		retryAt: 0
-	}), Sh.forEach((e) => e());
+	}), s_.forEach((e) => e());
 }
-async function vh(e, t, n) {
+async function r_(e, t, n) {
 	n.isAsking = !0, n.isStale = !1;
 	try {
-		n.answer = hh(await lh(e.callWS({
+		n.answer = e_(await xg(e.callWS({
 			type: "lovelace/config",
 			url_path: t
 		}), () => /* @__PURE__ */ Error("no answer")));
 	} catch (e) {
-		console.warn("Full House: the dashboard could not be read", e), n.answer === "pending" && (n.answer = "unknown"), n.isStale = !0, n.retryAt = Date.now() + bh;
+		console.warn("Full House: the dashboard could not be read", e), n.answer === "pending" && (n.answer = "unknown"), n.isStale = !0, n.retryAt = Date.now() + a_;
 	}
-	n.isAsking = !1, xh.get(t) === n && Sh.forEach((e) => e());
+	n.isAsking = !1, o_.get(t) === n && s_.forEach((e) => e());
 }
-function yh(e, t = Tm()) {
-	let n = xh.get(t);
+function i_(e, t = ug()) {
+	let n = o_.get(t);
 	return e.callWS ? (n || (n = {
 		answer: "pending",
 		isAsking: !1,
 		isStale: !0,
 		retryAt: 0
-	}, xh.set(t, n)), function(e) {
+	}, o_.set(t, n)), function(e) {
 		let { connection: t } = e;
-		t && !Ch.has(t) && (Ch.add(t), t.subscribeEvents(({ data: e }) => {
-			let t = xh.get(e.url_path === "lovelace" ? null : e.url_path);
+		t && !c_.has(t) && (c_.add(t), t.subscribeEvents(({ data: e }) => {
+			let t = o_.get(e.url_path === "lovelace" ? null : e.url_path);
 			t && (t.isStale = !0, t.retryAt = 0);
 		}, "lovelace_updated").catch((e) => console.warn("Full House: no dashboard events", e)));
-	}(e), !n.isAsking && n.isStale && Date.now() >= n.retryAt && vh(e, t, n), n.answer) : n?.answer ?? "unknown";
+	}(e), !n.isAsking && n.isStale && Date.now() >= n.retryAt && r_(e, t, n), n.answer) : n?.answer ?? "unknown";
 }
-var bh, xh, Sh, Ch, wh, Th, Eh, eg, tg = e((() => {
-	dh(), B(), O(), ch(), bh = 3e4, xh = /* @__PURE__ */ new Map(), Sh = /* @__PURE__ */ new Set(), Ch = /* @__PURE__ */ new WeakSet(), wh = [["custom:fh-security-card", "security"], ["custom:fh-household-card", "household"]], Th = {
+var a_, o_, s_, c_, l_, u_, d_, f_, p_ = e((() => {
+	Cg(), z(), D(), bg(), a_ = 3e4, o_ = /* @__PURE__ */ new Map(), s_ = /* @__PURE__ */ new Set(), c_ = /* @__PURE__ */ new WeakSet(), l_ = [["custom:fh-security-card", "security"], ["custom:fh-household-card", "household"]], u_ = {
 		household: ["device"],
 		security: ["device", "openings"]
-	}, Eh = (e) => L(e) && typeof e.path == "string" && typeof e.title == "string", eg = ["custom:fh-today-card", "custom:fh-today-page-card"];
+	}, d_ = (e) => I(e) && typeof e.path == "string" && typeof e.title == "string", f_ = ["custom:fh-today-card", "custom:fh-today-page-card"];
 }));
 // src/popup/controller.ts
-function ng() {
+function m_() {
 	return document.querySelector("home-assistant")?.shadowRoot ?? document.body;
 }
-var rg, ig = e((() => {})), 
+var h_, g_ = e((() => {})), 
 // src/popup/editor/editor-styles.ts
-ag, og, sg, cg = e((() => {
-	ag = l`
+__, v_, y_, b_ = e((() => {
+	__ = l`
   button,
   input,
   textarea {
@@ -4629,7 +14150,7 @@ ag, og, sg, cg = e((() => {
     outline: 2px solid var(--fh-accent-text);
     outline-offset: 2px;
   }
-`, og = l`
+`, v_ = l`
   ul {
     margin: 0;
     padding: 0;
@@ -4672,7 +14193,7 @@ ag, og, sg, cg = e((() => {
     overflow: hidden;
     clip-path: inset(50%);
   }
-`, sg = l`
+`, y_ = l`
   .footer {
     position: sticky;
     bottom: 0;
@@ -4704,12 +14225,12 @@ ag, og, sg, cg = e((() => {
 `;
 }));
 // src/popup/editor/ha-elements.ts
-function lg() {
-	return pg ??= ug().then((e) => (e.cardEditor || (pg = void 0), e));
+function x_() {
+	return T_ ??= S_().then((e) => (e.cardEditor || (T_ = void 0), e));
 }
-async function ug() {
+async function S_() {
 	try {
-		await Promise.race([dg(), mg()]);
+		await Promise.race([C_(), E_()]);
 	} catch (e) {
 		console.warn("Full House Dashboard: Home Assistant's card editor is not available", e);
 	}
@@ -4721,34 +14242,34 @@ async function ug() {
 		yaml: e("ha-yaml-editor")
 	};
 }
-async function dg() {
+async function C_() {
 	let e = await window.loadCardHelpers?.();
 	e && (e.createCardElement({
 		type: "vertical-stack",
 		cards: []
 	}), await customElements.whenDefined("hui-vertical-stack-card"), await customElements.get("hui-vertical-stack-card").getConfigElement?.());
 }
-var fg, pg, mg, hg = e((() => {
-	fg = 5e3, mg = () => new Promise((e, t) => setTimeout(() => t(/* @__PURE__ */ Error("loading took too long")), fg));
-})), gg, _g, vg, yg, bg, xg, Sg = e((() => {
-	B(), gg = /* @__PURE__ */ new Set(/* @__PURE__ */ "areas.buttons.color.entities.entity.exclude.full_name.heading.hide_buttons.hide_chips.hide_control.hide_date.hide_subtitle.hide_value.icon.name.robots.room.subtitle.subtitle_attribute.subtitle_entity.tap_action.title.value_attribute.value_entity.wide".split(".")), _g = /* @__PURE__ */ new Set([
+var w_, T_, E_, e1 = e((() => {
+	w_ = 5e3, E_ = () => new Promise((e, t) => setTimeout(() => t(/* @__PURE__ */ Error("loading took too long")), w_));
+})), t1, n1, r1, i1, a1, o1, s1 = e((() => {
+	z(), t1 = /* @__PURE__ */ new Set(/* @__PURE__ */ "areas.buttons.color.entities.entity.exclude.full_name.heading.hide_buttons.hide_chips.hide_control.hide_date.hide_subtitle.hide_value.icon.name.robots.room.subtitle.subtitle_attribute.subtitle_entity.tap_action.title.value_attribute.value_entity.wide".split(".")), n1 = /* @__PURE__ */ new Set([
 		"entity",
 		"name",
 		"icon",
 		"tap_action"
-	]), vg = ["buttons", "entities"], yg = (e) => e == null || e === !1 || typeof e == "string" && e.trim() === "" || Array.isArray(e) && e.length === 0, bg = (e, t) => Object.fromEntries(Object.entries(e).filter(([e, n]) => !t.has(e) || !yg(n))), xg = (e) => e.map((e) => L(e) ? bg(e, _g) : e).filter((e) => !yg(L(e) ? e.entity : e));
+	]), r1 = ["buttons", "entities"], i1 = (e) => e == null || e === !1 || typeof e == "string" && e.trim() === "" || Array.isArray(e) && e.length === 0, a1 = (e, t) => Object.fromEntries(Object.entries(e).filter(([e, n]) => !t.has(e) || !i1(n))), o1 = (e) => e.map((e) => I(e) ? a1(e, n1) : e).filter((e) => !i1(I(e) ? e.entity : e));
 })), 
 // src/cards/editor/card-editor.ts
-Cg = /* @__PURE__ */ t({
-	CardEditor: () => Tg,
-	cardEditor: () => wg
+c1 = /* @__PURE__ */ t({
+	CardEditor: () => u1,
+	cardEditor: () => l1
 });
-function wg(e) {
+function l1(e) {
 	let t = document.createElement("fh-card-editor");
 	return t.description = e, t;
 }
-var Tg, Eg = e((() => {
-	x(), B(), E(), tg(), I(), cg(), hg(), $(), Sg(), Tg = class extends b {
+var u1, d1 = e((() => {
+	x(), z(), T(), p_(), F(), b_(), e1(), $(), s1(), u1 = class extends b {
 		constructor(...e) {
 			super(...e), this.known = "";
 		}
@@ -4761,7 +14282,7 @@ var Tg, Eg = e((() => {
 			};
 		}
 		static {
-			this.styles = [ag, l`
+			this.styles = [__, l`
       :host {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
@@ -4774,7 +14295,7 @@ var Tg, Eg = e((() => {
 			t !== this.known && (this.known = t, this.draft = e);
 		}
 		connectedCallback() {
-			super.connectedCallback(), this.stopListening = fh(() => this.requestUpdate()), lg().then(({ form: e }) => this.hasForm = e);
+			super.connectedCallback(), this.stopListening = wg(() => this.requestUpdate()), x_().then(({ form: e }) => this.hasForm = e);
 		}
 		disconnectedCallback() {
 			super.disconnectedCallback(), this.stopListening?.();
@@ -4785,17 +14306,17 @@ var Tg, Eg = e((() => {
 			if (n.note) return v`<p class="note">${w(e, n.note)}</p>`;
 			if (this.hasForm === void 0) return v`<p class="note">${w(e, "loading")}</p>`;
 			if (!this.hasForm) return v`<p class="note">${w(e, "no_form")}</p>`;
-			let r = this.home(e, t), i = this.dashboard(e, t), a = P(i), o = n.toForm?.(e, t, r, a) ?? t, s = n.actions?.(e, t, r) ?? [];
+			let r = this.home(e, t), i = this.dashboard(e, t), a = N(i), o = n.toForm?.(e, t, r, a) ?? t, s = n.actions?.(e, t, r) ?? [];
 			return v`${this.form(e, n, n.fields(e, t, r, i), o)}
     ${s.map(({ label: t, icon: n, change: r }) => v`<button @click=${() => this.change(r)}>
           <ha-icon .icon=${n}></ha-icon>${w(e, t)}
         </button>`)}`;
 		}
 		dashboard(e, { dashboard: t }) {
-			return gh(L(t) ? t : void 0, yh(e)) ?? f8;
+			return t_(I(t) ? t : void 0, i_(e)) ?? wx;
 		}
 		home(e, t) {
-			return u8(e, this.dashboard(e, t));
+			return Sx(e, this.dashboard(e, t));
 		}
 		form(e, t, n, r) {
 			let i = (t, r) => {
@@ -4833,11 +14354,11 @@ var Tg, Eg = e((() => {
 			let i = (
 			// src/cards/editor/clean.ts
 			function(e) {
-				let t = vg.filter((t) => Array.isArray(e[t])).map((t) => [t, xg(e[t])]);
-				return bg({
+				let t = r1.filter((t) => Array.isArray(e[t])).map((t) => [t, o1(e[t])]);
+				return a1({
 					...e,
 					...Object.fromEntries(t)
-				}, gg);
+				}, t1);
 			})(r), [a, o] = [this.home(t, r), this.dashboard(t, r)];
 			for (let { name: e, required: s } of n.fields(t, r, a, o)) s && Array.isArray(r[e]) && (i[e] ??= []);
 			let s = JSON.stringify(i);
@@ -4849,42 +14370,42 @@ var Tg, Eg = e((() => {
 		}
 	};
 }));
-function e_(e, t, n, r) {
-	if (fa(t)) return;
-	if (e && W(e.entity_id) === "lock" && o_.has(e.state)) return Si;
+function f1(e, t, n, r) {
+	if (Eo(t)) return;
+	if (e && W(e.entity_id) === "lock" && v1.has(e.state)) return co;
 	if (t === "rooms" && r) return r.color;
-	let { kind: i } = vs(e);
+	let { kind: i } = rl(e);
 	return (i === "light" ? (
 	// src/core/accent.ts
 	function(e) {
 		let t = e?.attributes.rgb_color;
 		return Array.isArray(t) && t.length === 3 && t.every((e) => Number.isFinite(e)) ? t.map((e) => Math.round(e)).join(", ") : void 0;
-	})(e) : void 0) ?? xi[i][n];
+	})(e) : void 0) ?? so[i][n];
 }
-function t_(e, t) {
-	return [i_.lamplight, i_[fa(e) ? "lamplight" : e]].map((e) => e[t]);
+function p1(e, t) {
+	return [g1.lamplight, g1[Eo(e) ? "lamplight" : e]].map((e) => e[t]);
 }
-function n_(e, t) {
+function m1(e, t) {
 	if (e === "theme") return "";
-	let n = e === "sky" && t === "dark" ? [i_.lamplight.dark, a_] : t_(e, t);
-	return `--fh-warning-text: ${N(c_(n, k(Si), er))};`;
+	let n = e === "sky" && t === "dark" ? [g1.lamplight.dark, _1] : p1(e, t);
+	return `--fh-warning-text: ${M(b1(n, O(co), pi))};`;
 }
-function r_(e, t, n) {
-	let r = e === void 0 ? void 0 : k(e);
-	if (!r || fa(t)) return "";
-	let i = (e) => c_(t_(t, n), r, e), a = i(3), o = {
+function h1(e, t, n) {
+	let r = e === void 0 ? void 0 : O(e);
+	if (!r || Eo(t)) return "";
+	let i = (e) => b1(p1(t, n), r, e), a = i(3), o = {
 		accent: a,
-		"accent-text": i(er),
-		"on-accent": nr(a),
+		"accent-text": i(pi),
+		"on-accent": hi(a),
 		fill: a,
 		"switch-on": a,
-		"switch-knob": n === "light" ? M : En,
+		"switch-knob": n === "light" ? j : fi,
 		"icon-on": a
 	};
-	return Object.entries(o).map(([e, t]) => `--fh-${e}: ${N(t)};`).join(" ");
+	return Object.entries(o).map(([e, t]) => `--fh-${e}: ${M(t)};`).join(" ");
 }
-var i_, a_, o_, s_, c_, l_ = e((() => {
-	rr(), G(), I(), i_ = {
+var g1, _1, v1, y1, b1, x1 = e((() => {
+	gi(), G(), F(), g1 = {
 		lamplight: {
 			light: "#f4eee9",
 			dark: "#2a2f37"
@@ -4897,25 +14418,25 @@ var i_, a_, o_, s_, c_, l_ = e((() => {
 			light: "#ceb5c5",
 			dark: "#7d6363"
 		}
-	}, a_ = "#2f5869", o_ = /* @__PURE__ */ new Set([
+	}, _1 = "#2f5869", v1 = /* @__PURE__ */ new Set([
 		"unlocked",
 		"open",
 		"opening",
 		"jammed"
-	]), s_ = ({ state: e }, t, ...n) => e === "stopped" ? Si : e_(t, ...n), c_ = (e, t, n) => e.reduce((e, t) => Cn(e, k(t), n), t);
+	]), y1 = ({ state: e }, t, ...n) => e === "stopped" ? co : f1(t, ...n), b1 = (e, t, n) => e.reduce((e, t) => li(e, O(t), n), t);
 }));
 // src/core/dark-mode.ts
-function u_({ themes: e }) {
+function S1({ themes: e }) {
 	if (typeof e?.darkMode != "boolean") return !1;
 	let t = e.themes?.[e.theme ?? ""];
 	return !t || !!(t.modes?.light && t.modes.dark);
 }
-var d_ = e((() => {
-	I();
+var C1 = e((() => {
+	F();
 })), 
 // src/core/ha-theme.ts
-f_, p_, m_, h_, g_ = e((() => {
-	f_ = {
+w1, T1, E1, e0, t0 = e((() => {
+	w1 = {
 		"primary-color": "accent",
 		"accent-color": "accent",
 		"info-color": "accent",
@@ -4946,11 +14467,11 @@ f_, p_, m_, h_, g_ = e((() => {
 		"state-lock-open-color": "warning",
 		"state-lock-opening-color": "accent",
 		"state-lock-jammed-color": "warning"
-	}, p_ = {
+	}, T1 = {
 		accent: "var(--fh-accent-foreign)",
 		caution: "var(--fh-caution)",
 		warning: "var(--fh-warning)"
-	}, m_ = {
+	}, E1 = {
 		"--ha-card-background": "var(--fh-surface)",
 		"--card-background-color": "var(--fh-surface-solid)",
 		"--primary-background-color": "var(--fh-popup)",
@@ -4974,21 +14495,21 @@ f_, p_, m_, h_, g_ = e((() => {
 		"--ha-switch-checked-border-color": "var(--fh-switch-on)",
 		"--ha-switch-checked-thumb-background-color": "var(--fh-switch-knob)",
 		"--ha-switch-checked-thumb-border-color": "var(--fh-switch-knob)",
-		...Object.fromEntries(Object.entries(f_).map(([e, t]) => [`--${e}`, p_[t]]))
-	}, h_ = Object.entries(m_).map(([e, t]) => `${e}: ${t};`).join(" ");
+		...Object.fromEntries(Object.entries(w1).map(([e, t]) => [`--${e}`, T1[t]]))
+	}, e0 = Object.entries(E1).map(([e, t]) => `${e}: ${t};`).join(" ");
 }));
 // src/core/page.ts
-function __(e, t) {
+function n0(e, t) {
 	let n = e;
 	for (; n;) {
 		if (n instanceof HTMLElement && n.localName === t) return n;
 		n = n.parentNode ?? (n instanceof ShadowRoot ? n.host : null);
 	}
 }
-function v_(e, t) {
+function r0(e, t) {
 	if (!e) return () => void 0;
-	let { style: n } = e, r = x_.get(e) ?? /* @__PURE__ */ new Map();
-	x_.set(e, r);
+	let { style: n } = e, r = o0.get(e) ?? /* @__PURE__ */ new Map();
+	o0.set(e, r);
 	for (let [e, i] of Object.entries(t)) {
 		let t = r.get(e) ?? {
 			users: 0,
@@ -5009,19 +14530,19 @@ function v_(e, t) {
 		}
 	};
 }
-function y_(e, t = !0) {
-	let n = __(e, "hui-root"), r = n?.shadowRoot?.querySelector("hui-view-background"), i = [v_(n, b_)];
-	return t && i.push(v_(r ?? void 0, S_)), () => i.forEach((e) => e());
+function i0(e, t = !0) {
+	let n = n0(e, "hui-root"), r = n?.shadowRoot?.querySelector("hui-view-background"), i = [r0(n, a0)];
+	return t && i.push(r0(r ?? void 0, s0)), () => i.forEach((e) => e());
 }
-var b_, x_, S_, C_, w_, T_ = e((() => {
-	g_(), b_ = {
+var a0, o0, s0, c0, l0, u0 = e((() => {
+	t0(), a0 = {
 		"--app-header-background-color": "var(--fh-header)",
 		"--app-header-text-color": "var(--fh-text)",
 		"--app-header-border-bottom": "none",
 		"font-family": "var(--fh-font)",
 		"--ha-section-grid-column-gap": "var(--fh-gap)",
 		"--ha-section-grid-row-gap": "var(--fh-gap)"
-	}, x_ = /* @__PURE__ */ new WeakMap(), S_ = {
+	}, o0 = /* @__PURE__ */ new WeakMap(), s0 = {
 		position: "fixed",
 		top: "calc(var(--header-height, 0px) + var(--safe-area-inset-top, 0px))",
 		width: "auto",
@@ -5029,34 +14550,34 @@ var b_, x_, S_, C_, w_, T_ = e((() => {
 		bottom: "0",
 		left: "var(--ha-sidebar-width, 0px)",
 		right: "0"
-	}, C_ = (e) => v_(__(e, "hui-view-container"), m_), w_ = (e, t) => v_(__(e, "hui-view-container"), { "padding-bottom": t });
+	}, c0 = (e) => r0(n0(e, "hui-view-container"), E1), l0 = (e, t) => r0(n0(e, "hui-view-container"), { "padding-bottom": t });
 }));
 // src/core/topics/presence.ts
-function E_(e, t) {
+function d0(e, t) {
 	if (t && t !== "unknown" && t !== "unavailable") return ["person", "device_tracker"].includes(W(e)) ? t === "home" : t === "home" || t === "on" ? !0 : t === "not_home" || t === "off" ? !1 : void 0;
 }
-function e1(e, t) {
+function f0(e, t) {
 	let n = e.states[t];
 	if (!n) return !1;
 	let { device_trackers: r } = n.attributes, i = W(t) === "person" && Array.isArray(r) ? r : [];
-	return s1(n) || i.some((n) => n !== t && e1(e, n));
+	return y0(n) || i.some((n) => n !== t && f0(e, n));
 }
-function t1(e, t, n) {
+function p0(e, t, n) {
 	let r = e.states[t];
-	if (!r || E_(t, U(e, t)) === void 0) return "unknown";
+	if (!r || d0(t, H(e, t)) === void 0) return "unknown";
 	let { source: i } = r.attributes, a = n.getTime() - Date.parse(r.last_updated ?? "");
-	return s1(r) && a > o1 ? "stale" : W(t) === "person" && typeof i == "string" && i !== t && e.states[i] ? t1(e, i, n) : void 0;
+	return y0(r) && a > v0 ? "stale" : W(t) === "person" && typeof i == "string" && i !== t && e.states[i] ? p0(e, i, n) : void 0;
 }
-function n1({ changes: e, days: t = 0 }) {
+function m0({ changes: e, days: t = 0 }) {
 	return e === void 0 ? "no_history" : e > 35 ? "jumpy" : t < 2 ? "no_history" : void 0;
 }
-function r1(e, t, { combined: n }, r, i) {
+function h0(e, t, { combined: n }, r, i) {
 	let a = (a) => {
 		let o = r(a) ?? {}, s = a === t.chosen;
 		return {
 			id: a,
-			isHome: E_(a, U(e, a)),
-			problem: t1(e, a, i) ?? (s ? void 0 : n1(o)),
+			isHome: d0(a, H(e, a)),
+			problem: p0(e, a, i) ?? (s ? void 0 : m0(o)),
 			changes: o.changes,
 			isUsed: n.has(a) || (o.automations ?? 0) > 0
 		};
@@ -5069,76 +14590,76 @@ function r1(e, t, { combined: n }, r, i) {
 	});
 	if (t.chosen !== void 0) {
 		let e = a(t.chosen);
-		return o([e], c1([e])[0]);
+		return o([e], b0([e])[0]);
 	}
-	if (hf(t).some((e) => r(e) === void 0)) return {
+	if (em(t).some((e) => r(e) === void 0)) return {
 		person: t,
 		is: "checking",
 		read: []
 	};
-	let s = t.helpers.map(({ id: e }) => a(e)), c = new Set(c1(s).map(({ id: e }) => e)), l = new Set(t.helpers.filter(({ id: e }) => c.has(e)).flatMap(({ members: e }) => e)), u = c1(s).filter(({ id: e }) => !l.has(e));
+	let s = t.helpers.map(({ id: e }) => a(e)), c = new Set(b0(s).map(({ id: e }) => e)), l = new Set(t.helpers.filter(({ id: e }) => c.has(e)).flatMap(({ members: e }) => e)), u = b0(s).filter(({ id: e }) => !l.has(e));
 	if (u.length > 0) {
-		let e = l1(u) ?? l1(u.filter(({ isUsed: e }) => e));
+		let e = x0(u) ?? x0(u.filter(({ isUsed: e }) => e));
 		return o(s, e, !e);
 	}
-	let d = [t.id, ...t.trackers].map(a), f = l1(c1(d));
-	return o([...s, ...d], f, !f && c1(d).length > 0);
+	let d = [t.id, ...t.trackers].map(a), f = x0(b0(d));
+	return o([...s, ...d], f, !f && b0(d).length > 0);
 }
-function i1(e, { person: { id: t }, is: n, source: r, read: i }) {
+function g0(e, { person: { id: t }, is: n, source: r, read: i }) {
 	if (n === "checking") return "–";
 	if (!r) return w(e, "not_sure");
-	let a = c1(i).find((e) => e.id === t);
-	return a && a.isHome === r.isHome ? xs(e, e.states[t]) : T(w(e, n === "home" ? "at_home" : "away"));
+	let a = b0(i).find((e) => e.id === t);
+	return a && a.isHome === r.isHome ? ol(e, e.states[t]) : ii(w(e, n === "home" ? "at_home" : "away"));
 }
-var a1, o1, s1, c1, l1, u1, d1, f1, p1, m1 = e((() => {
-	gf(), E(), G(), o1 = a1 = 864e5, s1 = ({ attributes: { source_type: e, entity_id: t } }) => e === "gps" && !Array.isArray(t), c1 = (e) => e.filter(({ problem: e }) => !e), l1 = (e) => e.every(({ isHome: t }) => t === e[0]?.isHome) ? e.find(({ isUsed: e }) => e) ?? e[0] : void 0, u1 = (e, { presence: t, layout: n }, r, i = /* @__PURE__ */ new Date()) => d1({
+var _0, v0, y0, b0, x0, S0, C0, w0, T0, E0 = e((() => {
+	tm(), T(), G(), v0 = _0 = 864e5, y0 = ({ attributes: { source_type: e, entity_id: t } }) => e === "gps" && !Array.isArray(t), b0 = (e) => e.filter(({ problem: e }) => !e), x0 = (e) => e.every(({ isHome: t }) => t === e[0]?.isHome) ? e.find(({ isUsed: e }) => e) ?? e[0] : void 0, S0 = (e, { presence: t, layout: n }, r, i = /* @__PURE__ */ new Date()) => C0({
 		presence: t,
 		layout: n
-	}).map((n) => r1(e, n, t, r, i)), d1 = ({ presence: e, layout: t }) => e.persons.filter(({ id: e }) => t.people.includes(e)), f1 = (e) => [...new Set(e.filter(({ chosen: e }) => e === void 0).flatMap(hf))], p1 = (e) => e.flatMap((e) => [...hf(e), ...e.chosen ? [e.chosen] : []]);
+	}).map((n) => h0(e, n, t, r, i)), C0 = ({ presence: e, layout: t }) => e.persons.filter(({ id: e }) => t.people.includes(e)), w0 = (e) => [...new Set(e.filter(({ chosen: e }) => e === void 0).flatMap(em))], T0 = (e) => e.flatMap((e) => [...em(e), ...e.chosen ? [e.chosen] : []]);
 }));
-function h1(e, t, n) {
+function ev(e, t, n) {
 	let r = n.filter(({ isShown: e }) => e), i = (e) => r.filter((t) => t.ability === e).map(({ thing: e, entities: t }) => ({
 		thing: e,
 		facts: e.facts.filter(({ id: e }) => t.includes(e))
-	})), a = Co(e, t);
+	})), a = lc(e, t);
 	return {
 		openings: i("opens").flatMap(({ thing: t, facts: n }) => function(e) {
 			let t = e.filter(({ domain: e }) => e !== "binary_sensor"), n = e.filter(({ domain: e }) => e === "binary_sensor");
 			return t.length === 1 && n.length === 1 ? [[t[0], n[0]]] : e.map((e) => [e]);
 		}(n).map(([n, r]) => function(e, t, n, r) {
-			let i = U(e, n.id), a = r && U(e, r.id), o = n.domain === "lock", s = n.deviceClass === "window", c = i !== void 0 && !e0(n.domain, i), l = a === "on", u = r !== void 0 && a === void 0, d = c || l, f = i === void 0 || u, p = (t) => `${w(e, t)} ${w(e, "not_reachable")}`, m = [
+			let i = H(e, n.id), a = r && H(e, r.id), o = n.domain === "lock", s = n.deviceClass === "window", c = i !== void 0 && !fv(n.domain, i), l = a === "on", u = r !== void 0 && a === void 0, d = c || l, f = i === void 0 || u, p = [
 				...l && (o || !c) ? [w(e, s ? "window_open" : "door_open")] : [],
-				...c ? [xs(e, e.states[n.id])] : [],
-				...i === void 0 ? [p(o ? "door_lock" : "door_opener")] : [],
-				...u ? [p("door_contact")] : []
-			], h = f ? t0(e) : xs(e, e.states[n.id]), g = o ? l ? "mdi:door-open" : T1[i ?? ""] ?? "mdi:lock-open-variant-outline" : sc(n.deviceClass), _ = d ? g : f ? o ? "mdi:lock-question" : "mdi:help-circle-outline" : void 0;
+				...c ? [ol(e, e.states[n.id])] : [],
+				...i === void 0 ? [w(e, o ? "door_lock_silent" : "door_opener_silent")] : [],
+				...u ? [w(e, "door_contact_silent")] : []
+			], m = f ? pv(e) : ol(e, e.states[n.id]), h = o ? l ? "mdi:door-open" : uv[i ?? ""] ?? "mdi:lock-open-variant-outline" : yl(n.deviceClass), g = d ? h : f ? o ? "mdi:lock-question" : "mdi:help-circle-outline" : void 0;
 			return {
-				...w1(e, t, n),
+				...lv(e, t, n),
 				shownBy: r && l && !c ? r.id : n.id,
 				isWrong: d,
 				isUnreachable: f,
-				text: d ? m.join(" · ") : h,
-				icon: _ ?? vs(e.states[n.id]).icon,
+				text: d ? p.join(" · ") : m,
+				icon: g ?? rl(e.states[n.id]).icon,
 				isWarning: d && o,
 				canOperate: n.domain !== "binary_sensor" && i !== void 0
 			};
 		}(e, t, n, r))).sort((e, t) => a(e.areaId) - a(t.areaId)),
 		detectors: i("danger").flatMap(({ thing: n, facts: r }) => r.map((r) => function(e, t, n, r) {
-			let i = U(e, r.id), a = w1(e, n, r);
+			let i = H(e, r.id), a = lv(e, n, r);
 			return {
 				...a,
 				kind: r.deviceClass,
-				place: C1(e, t, a.areaId) ?? a.name,
+				place: cv(e, t, a.areaId) ?? a.name,
 				isWrong: i === "on",
 				isUnreachable: i === void 0
 			};
 		}(e, t, n, r))),
 		alarms: i("guards").flatMap(({ thing: t, facts: n }) => n.map((n) => function(e, t, n) {
-			let r = U(e, n.id);
+			let r = H(e, n.id);
 			return {
-				...w1(e, t, n),
+				...lv(e, t, n),
 				kind: "alarm",
-				place: r === void 0 ? t0(e) : xs(e, e.states[n.id]),
+				place: r === void 0 ? pv(e) : ol(e, e.states[n.id]),
 				isWrong: r === "triggered",
 				isUnreachable: r === void 0,
 				isPending: r === "pending"
@@ -5146,9 +14667,9 @@ function h1(e, t, n) {
 		}(e, t, n)))
 	};
 }
-function g1(e, { detectors: t, alarms: n }) {
+function tv(e, { detectors: t, alarms: n }) {
 	let r = [...t, ...n].filter(({ isWrong: e }) => e);
-	return _1.map((t) => {
+	return nv.map((t) => {
 		let n = r.filter((e) => e.kind === t);
 		return {
 			name: w(e, `danger_${t}`),
@@ -5157,46 +14678,46 @@ function g1(e, { detectors: t, alarms: n }) {
 		};
 	}).filter(({ entities: e }) => e.length > 0);
 }
-var _1, v1, y1, b1, x1, S1, C1, w1, T1, E1, e0, t0, n0, r0, i0, a0, o0 = e((() => {
-	H(), E(), G(), m1(), _1 = [
+var nv, rv, iv, av, ov, sv, cv, lv, uv, dv, fv, pv, mv, hv, gv, _v, vv = e((() => {
+	V(), T(), G(), E0(), nv = [
 		"smoke",
 		"carbon_monoxide",
 		"gas",
 		"alarm",
 		"moisture"
-	], v1 = ({ doubts: e }) => e.filter(({ question: e }) => e === "part_of_building").map(({ entity: e }) => e), y1 = ({ openings: e }) => e.filter(({ isWrong: e }) => e).map(({ shownBy: e }) => e), b1 = ({ openings: e }) => e.filter(({ isWrong: e, isUnreachable: t }) => t && !e).map(({ entity: e }) => e), x1 = ({ openings: e, detectors: t, alarms: n }) => [
+	], rv = ({ doubts: e }) => e.filter(({ question: e }) => e === "part_of_building").map(({ entity: e }) => e), iv = ({ openings: e }) => e.filter(({ isWrong: e }) => e).map(({ shownBy: e }) => e), av = ({ openings: e }) => e.filter(({ isWrong: e, isUnreachable: t }) => t && !e).map(({ entity: e }) => e), ov = ({ openings: e, detectors: t, alarms: n }) => [
 		...e,
 		...t,
 		...n
-	].filter(({ isUnreachable: e }) => e), S1 = (e) => e.find(({ isWrong: e }) => e) ?? e.find(({ isPending: e }) => e) ?? e[0], C1 = (e, t, n) => {
+	].filter(({ isUnreachable: e }) => e), sv = (e) => e.find(({ isWrong: e }) => e) ?? e.find(({ isPending: e }) => e) ?? e[0], cv = (e, t, n) => {
 		let r = e.areas[n ?? ""];
-		return r && fs(t, r);
-	}, w1 = (e, t, { id: n, areaId: r }) => {
+		return r && Tc(t, r);
+	}, lv = (e, t, { id: n, areaId: r }) => {
 		let i = r ?? t.areaId;
 		return {
 			entity: n,
 			thing: t,
-			name: e.states[n] ? K(e.states[n], n) : Ec(e, n),
+			name: e.states[n] ? K(e.states[n], n) : du(e, n),
 			areaId: i !== void 0 && e.areas[i] ? i : void 0
 		};
-	}, T1 = { jammed: "mdi:lock-alert-outline" }, E1 = {
+	}, uv = { jammed: "mdi:lock-alert-outline" }, dv = {
 		lock: "locked",
 		cover: "closed"
-	}, e0 = (e, t) => t === (E1[e] ?? "off"), t0 = (e) => T(w(e, "not_reachable")), n0 = ({ detectors: e, alarms: t }) => [...e, ...t].filter(({ isWrong: e }) => e), r0 = ({ name: e, places: t }) => `${e}: ${t.join(", ")}`, i0 = ({ alarms: e }) => a0(e.filter(({ isPending: e }) => e)), a0 = (e) => [...new Set(e.map(({ place: e }) => e))];
+	}, fv = (e, t) => t === (dv[e] ?? "off"), pv = (e) => w(e, "device_not_reachable"), mv = ({ detectors: e, alarms: t }) => [...e, ...t].filter(({ isWrong: e }) => e), hv = ({ name: e, places: t }) => `${e}: ${t.join(", ")}`, gv = ({ alarms: e }) => _v(e.filter(({ isPending: e }) => e)), _v = (e) => [...new Set(e.map(({ place: e }) => e))];
 }));
 // src/core/device-preset.ts
-function s0(e, t, n) {
+function yv(e, t, n) {
 	switch (W(t)) {
 		case "vacuum": {
-			let r = tl(e, t, n);
+			let r = pu(e, t, n);
 			return r && {
 				...r,
-				controls: yl(r),
+				controls: id(r),
 				keepsUnknownParts: !1
 			};
 		}
 		case "fan": {
-			let r = yc(e, t, n);
+			let r = iu(e, t, n);
 			return r && {
 				...r,
 				controls: [],
@@ -5205,14 +14726,14 @@ function s0(e, t, n) {
 		}
 	}
 }
-var c0 = e((() => {
-	wc(), G(), bl();
+var bv = e((() => {
+	lu(), G(), ad();
 }));
 // src/core/upkeep.ts
-function l0(e, t) {
+function xv(e, t) {
 	let n = /* @__PURE__ */ new Map();
 	for (let r of t) {
-		let t = e.entities[r.sensor], i = t?.translation_key, a = i ? `${t.device_id ?? ""} ${au(hl(i))}` : `sensor ${r.sensor}`;
+		let t = e.entities[r.sensor], i = t?.translation_key, a = i ? `${t.device_id ?? ""} ${_d(ed(i))}` : `sensor ${r.sensor}`;
 		n.set(a, [...n.get(a) ?? [], r]);
 	}
 	let r = ({ sensor: t }) => e.states[t]?.attributes.unit_of_measurement, i = (e) => (r(e) === "%" ? 0 : 2) + +!!e.isUsed;
@@ -5227,57 +14748,57 @@ function l0(e, t) {
 		}];
 	});
 }
-function u0(e, t, n, r) {
-	let i = s0(e, r, t.hide), a = f0(n, r), o = i?.parts ?? [], s = a ? wp(n, a) : [], c = z(t.topics?.used), l = [...o.map((e) => ({
+function Sv(e, t, n, r) {
+	let i = yv(e, r, t.hide), a = wv(n, r), o = i?.parts ?? [], s = a ? lh(n, a) : [], c = R(t.topics?.used), l = [...o.map((e) => ({
 		...e,
 		isUsed: c.has(e.sensor)
 	})), ...s.filter(({ sensor: e }) => !o.some((t) => t.sensor === e))];
 	if (l.length !== 0) return {
-		parts: l0(e, l),
+		parts: xv(e, l),
 		keepsUnknownParts: i?.keepsUnknownParts ?? !0
 	};
 }
-function d0(e, t) {
-	let n = f0(e, t);
-	if (!n || !wp(e, n).some(({ sensor: e }) => e === t) || e.rated.some((e) => e.isShown && e.thing === n && p0.includes(e.ability)) || n.facts.some(({ domain: e }) => e === "fan")) return;
-	let r = n.facts.filter(m0);
+function Cv(e, t) {
+	let n = wv(e, t);
+	if (!n || !lh(e, n).some(({ sensor: e }) => e === t) || e.rated.some((e) => e.isShown && e.thing === n && Tv.includes(e.ability)) || n.facts.some(({ domain: e }) => e === "fan")) return;
+	let r = n.facts.filter(Ev);
 	return { state: r.length === 1 ? r[0].id : void 0 };
 }
-var f0, p0, m0, h0 = e((() => {
-	B(), c0(), Y(), ou(), vc(), bl(), f0 = ({ rated: e }, t) => e.find(({ thing: e }) => e.facts.some(({ id: e }) => e === t))?.thing, p0 = [
+var wv, Tv, Ev, ey = e((() => {
+	z(), bv(), Y(), vd(), ru(), ad(), wv = ({ rated: e }, t) => e.find(({ thing: e }) => e.facts.some(({ id: e }) => e === t))?.thing, Tv = [
 		"program",
 		"cleans",
 		"care"
-	], m0 = ({ domain: e, deviceClass: t, category: n }) => e === "sensor" && t === "enum" && n === void 0;
+	], Ev = ({ domain: e, deviceClass: t, category: n }) => e === "sensor" && t === "enum" && n === void 0;
 }));
 // src/core/topics/household.ts
-function g0(e) {
+function ty(e) {
 	let t = e?.attributes.icon;
-	return typeof t == "string" ? t : iv;
+	return typeof t == "string" ? t : gy;
 }
-function _0(e, t, n, r, i = !1) {
-	let a = v0(e, n).map((t) => ({
+function ny(e, t, n, r, i = !1) {
+	let a = ry(e, n).map((t) => ({
 		device: t,
-		needs: x0(e, t, r)
-	})).filter(({ needs: e }) => !i || e.length === 0 || !e.every(rv)), o = a.map(({ device: e }) => e), s = a.flatMap(({ device: t, needs: n }) => n.length === 0 && y0(e, t) ? [] : [{
+		needs: oy(e, t, r)
+	})).filter(({ needs: e }) => !i || e.length === 0 || !e.every(hy)), o = a.map(({ device: e }) => e), s = a.flatMap(({ device: t, needs: n }) => n.length === 0 && iy(e, t) ? [] : [{
 		device: t,
-		...S0(e, t, i ? n.filter((e) => !rv(e)) : n)
-	}]), c = Co(e, t), l = s.sort((e, t) => e.rank - t.rank || c(e.device.thing.areaId) - c(t.device.thing.areaId)), u = o.filter((e) => !s.some((t) => t.device === e));
+		...sy(e, t, i ? n.filter((e) => !hy(e)) : n)
+	}]), c = lc(e, t), l = s.sort((e, t) => e.rank - t.rank || c(e.device.thing.areaId) - c(t.device.thing.areaId)), u = o.filter((e) => !s.some((t) => t.device === e));
 	return {
-		machines: o.flatMap(({ machine: t }) => t ? [im(e, t, r)] : []),
+		machines: o.flatMap(({ machine: t }) => t ? [gh(e, t, r)] : []),
 		vacuums: o.flatMap(({ cleaners: e }) => e),
 		needs: l.filter(({ rank: e }) => e < 1e400).map(({ line: e }) => e),
 		fine: l.filter(({ rank: e, line: t }) => e === 1e400 && t.text !== "").map(({ line: e }) => e),
 		silent: u.map((t) => ({
-			...S0(e, t, []).line,
-			text: T(w(e, "not_reachable")),
+			...sy(e, t, []).line,
+			text: w(e, "device_not_reachable"),
 			pieces: void 0,
 			level: void 0
 		})),
 		unreachable: u.length
 	};
 }
-function v0(e, t) {
+function ry(e, t) {
 	let n = /* @__PURE__ */ new Map();
 	for (let e of t) {
 		if (!e.isShown) continue;
@@ -5291,97 +14812,99 @@ function v0(e, t) {
 	}
 	return [...n.values()].map((t) => ({
 		...t,
-		parts: l0(e, t.parts)
+		parts: xv(e, t.parts)
 	}));
 }
-function y0(e, t) {
-	let { machine: n, plants: r, parts: i } = t, a = lv(t), o = n?.program?.maintenance;
-	return a.some((t) => U(e, t) === void 0) || i.some((t) => uv(e, [t]).length === 0 && hc(t).some(({ sensor: t }) => hs(e.states[t]))) || o !== void 0 && hs(e.states[o]) || a.length === 0 && uv(e, i).length === 0 || r.some((t) => ev(e, t)?.length === 0);
+function iy(e, t) {
+	let { machine: n, plants: r, parts: i } = t, a = by(t), o = n?.program?.maintenance;
+	return a.some((t) => H(e, t) === void 0) || i.some((t) => xy(e, [t]).length === 0 && eu(t).some(({ sensor: t }) => tl(e.states[t]))) || o !== void 0 && tl(e.states[o]) || a.length === 0 && xy(e, i).length === 0 || r.some((t) => fy(e, t)?.length === 0);
 }
-function b0(e) {
+function ay(e) {
 	let t = e.thing.facts.find(({ domain: e }) => e === "fan");
-	return lv(e)[0] ?? t?.id ?? e.parts[0].sensor;
+	return by(e)[0] ?? t?.id ?? e.parts[0].sensor;
 }
-function x0(e, t, n) {
+function oy(e, t, n) {
 	let { thing: r, machine: i, cleaners: a, plants: o, parts: s } = t, c = [], l = (e, t, n) => {
 		c.push({
 			kind: e,
 			text: t,
-			rank: nv[e],
-			isWarning: rv({ kind: e }),
+			rank: my[e],
+			isWarning: hy({ kind: e }),
 			...n
 		});
 	};
-	if (i && om(e, i, n)) {
-		let { figure: t, state: r, entity: a } = im(e, i, n);
+	if (i && vh(e, i, n)) {
+		let { figure: t, state: r, entity: a } = gh(e, i, n);
 		l(r === "stopped" ? "fault" : "finished", t, { source: a });
 	}
-	for (let t of a) e.states[t]?.state === "error" && l("fault", E0(e, r, t), { source: t });
-	i && am(e, i) && l("maintenance", w(e, "maintenance_due"), { source: i.program?.maintenance });
-	let u = uv(e, s).filter(({ isDue: e }) => e), d = w0(e, u);
-	d && l("part", dv(d), {
+	for (let t of a) e.states[t]?.state === "error" && l("fault", dy(e, r, t), { source: t });
+	i && _h(e, i) && l("maintenance", w(e, "maintenance_due"), { source: i.program?.maintenance });
+	let u = xy(e, s).filter(({ isDue: e }) => e), d = ly(e, u);
+	d && l("part", Sy(d), {
 		part: d,
 		onlyPart: u.length === 1 ? d : void 0
 	});
-	for (let t of o) for (let { text: n, isBattery: r } of ev(e, t) ?? []) l(r ? "plant_battery" : "plant", n, { source: t });
+	for (let t of o) for (let { text: n, isBattery: r } of fy(e, t) ?? []) l(r ? "plant_battery" : "plant", n, { source: t });
 	return c;
 }
-function S0(e, t, n) {
-	let r = b0(t), [i] = uv(e, t.parts), a = n.length > 0 ? n.find((e) => e.part)?.part : i, o = n.length > 0 ? n.filter((e) => !e.part).map(({ text: e }) => e) : t.plants.map((t) => xs(e, e.states[t])), s = [...o.length > 0 ? [{ name: o.join(" · ") }] : [], ...a ? [a] : []];
+function sy(e, t, n) {
+	let r = ay(t), [i] = xy(e, t.parts), a = n.length > 0 ? n.find((e) => e.part)?.part : i, o = n.length > 0 ? n.filter((e) => !e.part).map(({ text: e }) => e) : t.plants.map((t) => ol(e, e.states[t])), s = [...o.length > 0 ? [{ name: o.join(" · ") }] : [], ...a ? [a] : []];
 	return {
 		rank: Math.min(...n.map(({ rank: e }) => e)),
 		line: {
 			entity: r,
-			name: Ec(e, r),
-			text: s.map(dv).join(" · "),
+			name: du(e, r),
+			text: s.map(Sy).join(" · "),
 			pieces: a && s,
-			icon: C0(e, t, r),
+			icon: cy(e, t, r),
 			level: n.length === 0 || i?.isDue ? i?.percent : void 0,
 			isWarning: n.some(({ isWarning: e }) => e)
 		}
 	};
 }
-function C0(e, { machine: t }, n) {
+function cy(e, { machine: t }, n) {
 	let r = e.states[n], i = r?.attributes.icon;
-	return typeof i == "string" ? i : t ? um : n.startsWith("sensor.") ? g0(r) : vs(r).icon;
+	return typeof i == "string" ? i : t ? Sh : n.startsWith("sensor.") ? ty(r) : rl(r).icon;
 }
-function w0(e, [t, ...n]) {
+function ly(e, [t, ...n]) {
 	if (!t || n.length === 0) return t;
-	let r = w(e, "and_more").replace("{count}", String(n.length));
+	let { name: r, amount: i } = t;
 	return {
-		name: t.name,
-		amount: `${t.amount} ${r}`
+		name: r,
+		amount: w(e, "parts_and_more", {
+			first: i,
+			count: n.length
+		})
 	};
 }
-function T0(e, { source: t, value: n, isPercent: r, isUsed: i, isDue: a }) {
-	let o = r ? cc(e, n) : xs(e, e.states[t]);
+function uy(e, { source: t, value: n, isPercent: r, isUsed: i, isDue: a }) {
+	let o = r ? bl(e, n) : ol(e, e.states[t]);
 	return {
-		name: el(e, t),
-		amount: i ? `${o} ${w(e, r ? "part_left" : "part_used")}` : o,
+		name: fu(e, t),
+		amount: i ? w(e, r ? "part_left" : "part_used", { amount: o }) : o,
 		percent: r ? n : void 0,
 		isDue: a
 	};
 }
-function E0(e, { facts: t }, n) {
-	let r = t.map(({ id: e }) => e).filter((t) => vl(e, t) && nl(e, t));
-	return r.length > 0 ? r.map((t) => rl(e, t)).join(" · ") : il(e, e.states[n]);
+function dy(e, { facts: t }, n) {
+	let r = t.map(({ id: e }) => e).filter((t) => rd(e, t) && mu(e, t));
+	return r.length > 0 ? r.map((t) => hu(e, t)).join(" · ") : gu(e, e.states[n]);
 }
-function ev(e, t) {
+function fy(e, t) {
 	let n = e.states[t];
 	if (n?.state !== "problem") return;
-	let r = tv(n.attributes), i = r.filter(({ status: e }) => e !== "unavailable");
+	let r = py(n.attributes), i = r.filter(({ status: e }) => e !== "unavailable");
 	if (r.length > 0 && i.length === 0) return [];
 	let a = i.flatMap(({ reading: t, status: n }) => {
-		if (t === "battery" && n === "low") return [{
-			text: T(w(e, "battery_low")),
-			isBattery: !0
-		}];
-		let [r, i] = [av.get(t), ov.get(n)];
-		return r && i ? [{ text: `${w(e, r)} ${w(e, i)}` }] : [];
+		let r = _y.get(`${t} ${n}`);
+		return r ? [{
+			text: w(e, r),
+			isBattery: t === "battery"
+		}] : [];
 	});
 	return a.length > 0 ? a : [{ text: w(e, "needs_care") }];
 }
-function tv({ problems: e, problem: t }) {
+function py({ problems: e, problem: t }) {
 	return (Array.isArray(e) && e.length > 0 ? e.map((e) => {
 		let { sensor_type: t, status: n } = Object(e);
 		return [t, n];
@@ -5390,104 +14913,111 @@ function tv({ problems: e, problem: t }) {
 		status: String(t).toLowerCase()
 	}));
 }
-var nv, rv, iv, av, ov, sv, cv, lv, uv, dv, fv = e((() => {
-	H(), E(), vc(), G(), h0(), bl(), vm(), nv = {
+var my, hy, gy, _y, vy, yy, by, xy, Sy, Cy = e((() => {
+	V(), T(), ru(), G(), ey(), ad(), rg(), my = {
 		finished: 0,
 		fault: 0,
 		maintenance: 1,
 		part: 2,
 		plant: 3,
 		plant_battery: 3
-	}, rv = ({ kind: e }) => e !== "finished", iv = "mdi:progress-wrench", av = /* @__PURE__ */ new Map([
-		["moisture", "plant_moisture"],
-		["conductivity", "plant_conductivity"],
-		["temperature", "plant_temperature"],
-		["humidity", "plant_humidity"],
-		["illuminance", "brightness"],
-		["brightness", "brightness"]
-	]), ov = /* @__PURE__ */ new Map([["low", "too_low"], ["high", "too_high"]]), sv = (e, t, n) => v0(e, t).filter((t) => y0(e, t) && x0(e, t, n).length === 0).map((t) => ({
+	}, hy = ({ kind: e }) => e !== "finished", gy = "mdi:progress-wrench", _y = /* @__PURE__ */ new Map([
+		["moisture low", "plant_moisture_low"],
+		["moisture high", "plant_moisture_high"],
+		["conductivity low", "plant_conductivity_low"],
+		["conductivity high", "plant_conductivity_high"],
+		["temperature low", "plant_temperature_low"],
+		["temperature high", "plant_temperature_high"],
+		["humidity low", "plant_humidity_low"],
+		["humidity high", "plant_humidity_high"],
+		["illuminance low", "plant_brightness_low"],
+		["illuminance high", "plant_brightness_high"],
+		["brightness low", "plant_brightness_low"],
+		["brightness high", "plant_brightness_high"],
+		["battery low", "device_battery_low"]
+	]), vy = (e, t, n) => ry(e, t).filter((t) => iy(e, t) && oy(e, t, n).length === 0).map((t) => ({
 		thing: t.thing,
-		name: Ec(e, b0(t))
-	})), cv = (e, t, n, r) => v0(e, t).map((t) => {
-		let i = b0(t), a = t.parts.filter((e) => !hc(e).some(({ sensor: e }) => r.has(e)));
+		name: du(e, ay(t))
+	})), yy = (e, t, n, r) => ry(e, t).map((t) => {
+		let i = ay(t), a = t.parts.filter((e) => !eu(e).some(({ sensor: e }) => r.has(e)));
 		return {
 			thing: t.thing,
 			entity: i,
-			name: Ec(e, i),
-			icon: C0(e, t, i),
-			needs: x0(e, {
+			name: du(e, i),
+			icon: cy(e, t, i),
+			needs: oy(e, {
 				...t,
 				parts: a
 			}, n).filter(({ source: e }) => e === void 0 || !r.has(e))
 		};
-	}), lv = ({ machine: e, cleaners: t, plants: n }) => [
+	}), by = ({ machine: e, cleaners: t, plants: n }) => [
 		...e?.program ? [e.program.state] : [],
 		...t,
 		...n
-	], uv = (e, t) => dc(e, { parts: t }).map((t) => T0(e, t)), dv = ({ name: e, amount: t }) => t === void 0 ? e : `${e} ${t}`;
+	], xy = (e, t) => Cl(e, { parts: t }).map((t) => uy(e, t)), Sy = ({ name: e, amount: t }) => t === void 0 ? e : `${e} ${t}`;
 }));
 // src/core/topics/watched.ts
-function pv(e, t) {
-	let n = mv.get(t);
+function wy(e, t) {
+	let n = Ty.get(t);
 	if (n) return n;
-	let r = t.flatMap(({ ability: t, entities: n, thing: { facts: r } }) => [...n, ...r.filter(({ id: n, domain: r }) => t === "cleans" && vl(e, n) || t === "wears" && r === "fan").map(({ id: e }) => e)]), i = [...new Set(r)];
-	return mv.set(t, i), i;
+	let r = t.flatMap(({ ability: t, entities: n, thing: { facts: r } }) => [...n, ...r.filter(({ id: n, domain: r }) => t === "cleans" && rd(e, n) || t === "wears" && r === "fan").map(({ id: e }) => e)]), i = [...new Set(r)];
+	return Ty.set(t, i), i;
 }
-var mv, hv = e((() => {
-	bl(), mv = /* @__PURE__ */ new WeakMap();
+var Ty, Ey = e((() => {
+	ad(), Ty = /* @__PURE__ */ new WeakMap();
 }));
 // src/core/topics/hints.ts
-function gv(e, t) {
-	let { hass: n, config: r } = e, i = Co(n, r), a = /* @__PURE__ */ new Set();
+function e2(e, t) {
+	let { hass: n, config: r } = e, i = lc(n, r), a = /* @__PURE__ */ new Set();
 	return [
-		..._v(e),
-		...vv(e, t),
-		...yv(e, t)
-	].filter(({ key: e }) => !a.has(e) && a.add(e)).sort((e, t) => Sv.indexOf(e.urgency) - Sv.indexOf(t.urgency) || i(e.areaId) - i(t.areaId));
+		...t2(e),
+		...n2(e, t),
+		...r2(e, t)
+	].filter(({ key: e }) => !a.has(e) && a.add(e)).sort((e, t) => o2.indexOf(e.urgency) - o2.indexOf(t.urgency) || i(e.areaId) - i(t.areaId));
 }
-function _v({ hass: e, config: t, home: n, discovery: r }) {
-	return (t.topics?.hide?.includes("security") ? n.problems.filter((t) => _s(e.states[t])).map((n) => ({
+function t2({ hass: e, config: t, home: n, discovery: r }) {
+	return (t.topics?.hide?.includes("security") ? n.problems.filter((t) => U(e.states[t])).map((n) => ({
 		entity: n,
 		kind: String(e.states[n].attributes.device_class),
-		place: C1(e, t, xv(e, n))
-	})) : n0(h1(e, t, r.items.security))).map(({ entity: t, kind: n, place: r }) => {
-		let i = Ec(e, t);
+		place: cv(e, t, a2(e, n))
+	})) : mv(ev(e, t, r.items.security))).map(({ entity: t, kind: n, place: r }) => {
+		let i = du(e, t);
 		return {
-			key: `${ay(e, t)}|${n}`,
+			key: `${g2(e, t)}|${n}`,
 			entity: t,
 			name: i,
 			text: w(e, `danger_${n}`),
 			value: r && !i.includes(r) ? r : void 0,
-			icon: Cv,
+			icon: s2,
 			isDanger: !0,
 			urgency: "danger",
-			areaId: xv(e, t)
+			areaId: a2(e, t)
 		};
 	});
 }
-function vv({ hass: e, home: t, discovery: n, now: r }, i) {
-	return cv(e, n.items.household, r, i).flatMap(({ thing: n, entity: r, name: a, icon: o, needs: s }) => {
+function n2({ hass: e, home: t, discovery: n, now: r }, i) {
+	return yy(e, n.items.household, r, i).flatMap(({ thing: n, entity: r, name: a, icon: o, needs: s }) => {
 		let c = {
 			entity: r,
 			name: a,
 			isDanger: !1,
 			areaId: n.areaId
 		};
-		return [...new Set(s.filter(rv).map(({ kind: e }) => e))].flatMap((a) => {
+		return [...new Set(s.filter(hy).map(({ kind: e }) => e))].flatMap((a) => {
 			let l = s.filter((e) => e.kind === a);
 			if (a === "plant_battery") {
 				let a = function(e, t, n) {
 					let { sensors: r } = e.states[n]?.attributes ?? {}, { battery: i } = Object(r);
 					if (typeof i == "string" && e.states[i]) return i;
-					let a = ay(e, n);
-					return t.batteries.find((t) => ay(e, t) === a);
+					let a = g2(e, n);
+					return t.batteries.find((t) => g2(e, t) === a);
 				}(e, t, r);
 				return a && i.has(a) ? [] : [{
 					...c,
-					...bv(e, a),
-					key: ry(e, a ?? r),
-					areaId: n.areaId ?? (a && xv(e, a)),
-					icon: wv,
+					...i2(e, a),
+					key: m2(e, a ?? r),
+					areaId: n.areaId ?? (a && a2(e, a)),
+					icon: c2,
 					urgency: "battery"
 				}];
 			}
@@ -5496,7 +15026,7 @@ function vv({ hass: e, home: t, discovery: n, now: r }, i) {
 				...function(e, t) {
 					let [{ part: n, onlyPart: r } = {}] = t;
 					return r ? {
-						text: w(e, "part_due").replace("{part}", r.name),
+						text: w(e, "part_due", { part: r.name }),
 						value: r.amount
 					} : {
 						text: t.map(({ text: e }) => e).join(" · "),
@@ -5505,77 +15035,77 @@ function vv({ hass: e, home: t, discovery: n, now: r }, i) {
 				}(e, l),
 				key: `${n.id}|${a}`,
 				icon: o,
-				urgency: Tv[a]
+				urgency: l2[a]
 			}];
 		});
 	});
 }
-function yv({ hass: e, home: t, config: n }, r) {
-	return ts(e, t).filter((e) => !r.has(e)).map((t) => {
+function r2({ hass: e, home: t, config: n }, r) {
+	return mc(e, t).filter((e) => !r.has(e)).map((t) => {
 		let r = function(e, t, n) {
-			let r = (e) => ds.indexOf(W(e)), [i] = ns(e, n, t.hide).filter((t) => r(t) >= 0 && iy(e, t) !== "battery").sort((e, t) => r(e) - r(t) || e.length - t.length);
+			let r = (e) => wc.indexOf(W(e)), [i] = hc(e, n, t.hide).filter((t) => r(t) >= 0 && h2(e, t) !== "battery").sort((e, t) => r(e) - r(t) || e.length - t.length);
 			return i ?? n;
 		}(e, n, t);
 		return {
-			...bv(e, t),
-			key: ry(e, t),
+			...i2(e, t),
+			key: m2(e, t),
 			entity: r,
-			name: Ec(e, r),
-			icon: wv,
+			name: du(e, r),
+			icon: c2,
 			isDanger: !1,
 			urgency: "battery",
-			areaId: xv(e, t)
+			areaId: a2(e, t)
 		};
 	});
 }
-function bv(e, t) {
-	let n = gs(e, t);
+function i2(e, t) {
+	let n = nl(e, t);
 	return {
-		text: T(w(e, "battery_low")),
-		value: n === void 0 ? void 0 : cc(e, n)
+		text: w(e, "device_battery_low"),
+		value: n === void 0 ? void 0 : bl(e, n)
 	};
 }
-function xv(e, t) {
+function a2(e, t) {
 	let n = e.entities[t], r = n?.device_id ? e.devices[n.device_id] : void 0;
 	return n?.area_id ?? r?.area_id ?? void 0;
 }
-var Sv, Cv, wv, Tv, Ev, ey, ty, ny, ry, iy, ay, oy = e((() => {
-	B(), H(), E(), G(), fv(), o0(), hv(), Sv = [
+var o2, s2, c2, l2, u2, d2, f2, p2, m2, h2, g2, _2 = e((() => {
+	z(), V(), T(), G(), Cy(), vv(), Ey(), o2 = [
 		"danger",
 		"fault",
 		"upkeep",
 		"plant",
 		"battery"
-	], Cv = "mdi:alert-outline", wv = "mdi:battery-alert-variant-outline", Tv = {
+	], s2 = "mdi:alert-outline", c2 = "mdi:battery-alert-variant-outline", l2 = {
 		fault: "fault",
 		maintenance: "upkeep",
 		part: "upkeep",
 		plant: "plant"
-	}, Ev = (e) => gv(e, z(e.config.hints?.leave_out)), ey = (e) => gv(e, /* @__PURE__ */ new Set()).length > 0, ty = (e, t, { items: n }) => [
-		...pv(e, n.household),
-		...pv(e, n.security),
+	}, u2 = (e) => e2(e, R(e.config.hints?.leave_out)), d2 = (e) => e2(e, /* @__PURE__ */ new Set()).length > 0, f2 = (e, t, { items: n }) => [
+		...wy(e, n.household),
+		...wy(e, n.security),
 		...t.batteries,
 		...t.problems
-	], ny = (e, { items: t }) => t.household.length + e.batteries.length + e.problems.length, ry = (e, t) => `${ay(e, t)}|battery`, iy = (e, t) => e.states[t]?.attributes.device_class, ay = (e, t) => e.entities[t]?.device_id ?? t;
+	], p2 = (e, { items: t }) => t.household.length + e.batteries.length + e.problems.length, m2 = (e, t) => `${g2(e, t)}|battery`, h2 = (e, t) => e.states[t]?.attributes.device_class, g2 = (e, t) => e.entities[t]?.device_id ?? t;
 }));
 // src/core/topics/summary.ts
-function sy(e, t, n, r, i = [], a) {
-	let o = h1(e, t, n.security), [s, ...c] = g1(e, o), l = S1(o.alarms), u = l?.isWrong || l?.isPending || l?.isUnreachable, d = l && !u ? [l.place] : [], f = ly(e, t, o), p = [
+function v2(e, t, n, r, i = [], a) {
+	let o = ev(e, t, n.security), [s, ...c] = tv(e, o), l = sv(o.alarms), u = l?.isWrong || l?.isPending || l?.isUnreachable, d = l && !u ? [l.place] : [], f = b2(e, t, o), p = [
 		...s ? [{
 			figure: s.name,
-			details: [hy(s.places), ...c.map(r0)]
+			details: [E2(s.places), ...c.map(hv)]
 		}] : [],
-		...i0(o).map((e) => ({
+		...gv(o).map((e) => ({
 			figure: e,
 			details: l ? [l.name] : []
 		})),
 		...f,
-		...uy(e, t, n, r, a !== void 0),
-		...dy(e, n, o, r)
+		...x2(e, t, n, r, a !== void 0),
+		...S2(e, n, o, r)
 	], [m, ...h] = p, { figure: g, details: _ } = m ? {
 		figure: m.figure,
 		details: [...m.details, ...h.map(({ mention: e, figure: t }) => e ?? t)]
-	} : fy(e, n, o, i.filter((t) => U(e, t) !== "off"), a?.hasHints);
+	} : C2(e, n, o, i.filter((t) => H(e, t) !== "off"), a?.hasHints);
 	return {
 		figure: g,
 		line: [..._, ...d.filter((e) => e !== g)].join(" · "),
@@ -5584,70 +15114,79 @@ function sy(e, t, n, r, i = [], a) {
 		isQuietButOpen: p.length === f.length
 	};
 }
-function cy(e, t, n, r, i, a = !1) {
+function y2(e, t, n, r, i, a = !1) {
 	let { items: o } = n, s = new Set(r.flatMap((e) => {
-		let t = gp(n, e);
+		let t = th(n, e);
 		return t ? [...t.household, ...t.security] : [];
-	})), c = h1(e, t, o.security), l = [
+	})), c = ev(e, t, o.security), l = [
 		...c.openings,
 		...c.detectors,
 		...c.alarms
-	], u = new Set(l.filter(({ isWrong: e }) => e).map(({ thing: e }) => e)), d = (e) => !s.has(e) && !u.has(e.thing), f = o.household.filter(d), p = o.security.filter(d), m = h1(e, t, p), { needs: h, silent: g } = _0(e, t, f, i, a), _ = m.alarms.filter(({ isPending: e }) => e), ee = x1(m), te = h.length + g.length > 0, ne = _.length + ee.length > 0, re = new Map(f.flatMap(({ thing: e }) => e.facts.map(({ id: t }) => [t, e]))), ie = /* @__PURE__ */ new Set(), ae = ({ thing: e }) => !ie.has(e) && !!ie.add(e), oe = (e) => e.map(({ entity: e }) => ({
+	], u = new Set(l.filter(({ isWrong: e }) => e).map(({ thing: e }) => e)), d = (e) => !s.has(e) && !u.has(e.thing), f = o.household.filter(d), p = o.security.filter(d), m = ev(e, t, p), { needs: h, silent: g } = ny(e, t, f, i, a), _ = m.alarms.filter(({ isPending: e }) => e), ee = ov(m), te = h.length + g.length > 0, ne = _.length + ee.length > 0, re = new Map(f.flatMap(({ thing: e }) => e.facts.map(({ id: t }) => [t, e]))), ie = /* @__PURE__ */ new Set(), ae = ({ thing: e }) => !ie.has(e) && !!ie.add(e), oe = (e) => e.map(({ entity: e }) => ({
 		entity: e,
 		thing: re.get(e)
 	})), se = [
 		["topic_security", _],
-		["needs_you", oe(h)],
-		["not_reachable", [...oe(g), ...ee]]
+		["title_needs_you", oe(h)],
+		["title_not_reachable", [...oe(g), ...ee]]
 	].map(([e, t]) => [e, t.filter(ae).map(({ entity: e }) => e)]).filter(([, e]) => e.length > 0);
-	if (se.length !== 0) return {
-		figure: sy(e, t, {
+	if (se.length === 0) return;
+	let ce = se[0][1].length;
+	return {
+		figure: v2(e, t, {
 			topic: "home",
 			household: f,
 			security: p
 		}, i, [], a ? { hasHints: !0 } : void 0).figure,
+		counted: _.length > 0 ? void 0 : {
+			text: h.length > 0 ? "count_need_you" : "count_not_reachable",
+			count: ce
+		},
 		title: se.length === 1 ? se[0][0] : "devices",
 		topic: te ? ne ? "home" : "household" : "security",
 		entities: se.flatMap(([, e]) => e),
-		saidSilent: _.length + h.length === 0 ? b1(m) : []
+		saidSilent: _.length + h.length === 0 ? av(m) : []
 	};
 }
-function ly(e, t, { openings: n }) {
+function b2(e, t, { openings: n }) {
 	let r = n.filter(({ isWrong: e }) => e);
 	if (r.length === 0) return [];
-	let i = r.map(({ areaId: n, name: r }) => C1(e, t, n) ?? r);
+	let i = r.map(({ areaId: n, name: r }) => cv(e, t, n) ?? r);
 	return [{
-		figure: `${r.length} ${w(e, "open_now")}`,
-		details: [hy(i)]
+		figure: w(e, "count_open", { count: r.length }),
+		details: [E2(i)]
 	}];
 }
-function uy(e, t, { household: n }, r, i) {
-	let { needs: a } = _0(e, t, n, r, i);
+function x2(e, t, { household: n }, r, i) {
+	let { needs: a } = ny(e, t, n, r, i);
 	if (a.length === 0) return [];
-	let o = (t) => w(e, t === 1 ? "needs_you" : "need_you"), s = new Set(a.map(({ name: e }) => e)), c = hy([...s]);
+	let o = new Set(a.map(({ name: e }) => e)), s = E2([...o]);
 	return [{
-		figure: `${a.length} ${o(a.length)}`,
-		details: [c],
-		mention: `${o(s.size)}: ${c}`
+		figure: w(e, "count_need_you", { count: a.length }),
+		details: [s],
+		mention: w(e, "need_you_names", {
+			count: o.size,
+			names: s
+		})
 	}];
 }
-function dy(e, { household: t }, n, r) {
-	let i = new Map([...x1(n), ...sv(e, t, r)].map(({ thing: e, name: t }) => [e, t]));
+function S2(e, { household: t }, n, r) {
+	let i = new Map([...ov(n), ...vy(e, t, r)].map(({ thing: e, name: t }) => [e, t]));
 	return i.size === 0 ? [] : [{
-		figure: `${i.size} ${w(e, "not_reachable")}`,
-		details: [hy([...i.values()])]
+		figure: w(e, "count_not_reachable", { count: i.size }),
+		details: [E2([...i.values()])]
 	}];
 }
-function fy(e, { topic: t, household: n, security: r }, { openings: i, detectors: a, alarms: o }, s, c = !1) {
-	let l = (t) => [`${t} ${w(e, "watched")}`], u = S1(o), d = new Set([...n, ...r].map(({ thing: e }) => e)), f = (t) => c ? l(d.size)[0] : w(e, t);
-	if (gy({
+function C2(e, { topic: t, household: n, security: r }, { openings: i, detectors: a, alarms: o }, s, c = !1) {
+	let l = (t) => w(e, "count_watched", { count: t }), u = sv(o), d = new Set([...n, ...r].map(({ thing: e }) => e)), f = (t) => c ? l(d.size) : w(e, t);
+	if (e4({
 		topic: t,
 		household: n,
 		security: r
 	}) && s.length > 0) {
-		let t = s.map((t) => K(e.states[t], t)), n = [`${w(e, "found_unsure")}: ${hy(t)}`], [r] = l(i.length + a.length);
-		return i.length + a.length > 0 ? {
-			figure: r,
+		let t = s.map((t) => K(e.states[t], t)), n = [`${w(e, "found_unsure")}: ${E2(t)}`], r = i.length + a.length;
+		return r > 0 ? {
+			figure: l(r),
 			details: n
 		} : {
 			figure: u?.place ?? f("all_done"),
@@ -5662,17 +15201,17 @@ function fy(e, { topic: t, household: n, security: r }, { openings: i, detectors
 		details: []
 	} : i.length > 0 ? {
 		figure: w(e, "all_closed"),
-		details: l(i.length)
+		details: [l(i.length)]
 	} : a.length > 0 ? {
 		figure: w(e, "no_danger"),
-		details: l(a.length)
+		details: [l(a.length)]
 	} : {
 		figure: u?.place ?? f("all_good"),
 		details: u ? [u.name] : []
 	};
 }
-var py, my, hy, gy, _y = e((() => {
-	Y(), E(), G(), fv(), o0(), py = {
+var w2, T2, E2, e4, t4 = e((() => {
+	Y(), T(), G(), Cy(), vv(), w2 = {
 		household: {
 			name: "topic_household",
 			icon: "mdi:washing-machine"
@@ -5685,58 +15224,58 @@ var py, my, hy, gy, _y = e((() => {
 			name: "topic_home",
 			icon: "mdi:home-heart"
 		}
-	}, my = (e) => typeof e == "string" && Object.hasOwn(py, e), hy = (e) => [...new Set(e)].join(", "), gy = ({ topic: e, security: t }) => e !== "household" || t.length > 0;
+	}, T2 = (e) => typeof e == "string" && Object.hasOwn(w2, e), E2 = (e) => [...new Set(e)].join(", "), e4 = ({ topic: e, security: t }) => e !== "household" || t.length > 0;
 }));
 // src/core/hold-place.ts
-function vy() {
+function n4() {
 	let { body: e, documentElement: t } = document, n = window.location.pathname, r = !0, i = () => {
 		if (r) {
 			r = !1;
-			for (let e of by) window.removeEventListener(e, a);
-			--xy > 0 || (e.style.minHeight = "", t.style.removeProperty("overflow-anchor"));
+			for (let e of i4) window.removeEventListener(e, a);
+			--a4 > 0 || (e.style.minHeight = "", t.style.removeProperty("overflow-anchor"));
 		}
 	}, a = () => {
 		window.location.pathname !== n && i();
 	};
-	e.style.minHeight = `${t.scrollHeight}px`, t.style.setProperty("overflow-anchor", "none"), xy += 1;
-	for (let e of by) window.addEventListener(e, a);
-	return () => void setTimeout(i, yy);
+	e.style.minHeight = `${t.scrollHeight}px`, t.style.setProperty("overflow-anchor", "none"), a4 += 1;
+	for (let e of i4) window.addEventListener(e, a);
+	return () => void setTimeout(i, r4);
 }
-var yy, by, xy, Sy = e((() => {
-	yy = 2e3, by = ["location-changed", "popstate"], xy = 0;
+var r4, i4, a4, o4 = e((() => {
+	r4 = 2e3, i4 = ["location-changed", "popstate"], a4 = 0;
 }));
 // src/core/dashboard-store.ts
-function Cy(e, t) {
-	if (e instanceof e2) return e;
+function s4(e, t) {
+	if (e instanceof d4) return e;
 	let n = typeof e == "object" && e && "message" in e ? String(e.message) : String(e);
-	return /not supported/i.test(n) ? new e2("yaml", n, t) : new e2("other", n);
+	return /not supported/i.test(n) ? new d4("yaml", n, t) : new d4("other", n);
 }
-async function wy(e) {
-	t2 += 1, window.addEventListener("beforeunload", n2);
+async function c4(e) {
+	f4 += 1, window.addEventListener("beforeunload", p4);
 	try {
 		return await e;
 	} finally {
-		--t2 === 0 && window.removeEventListener("beforeunload", n2);
+		--f4 === 0 && window.removeEventListener("beforeunload", p4);
 	}
 }
-function Ty(e, t, n) {
-	let r = wy((r2.get(t) ?? Promise.resolve()).then(() => Ey(e, t, n)));
-	return r2.set(t, r.catch(() => void 0)), r;
+function l4(e, t, n) {
+	let r = c4((m4.get(t) ?? Promise.resolve()).then(() => u4(e, t, n)));
+	return m4.set(t, r.catch(() => void 0)), r;
 }
-async function Ey(e, t, n) {
+async function u4(e, t, n) {
 	let r;
 	try {
-		if (!e.callWS) throw new e2("other", w(e, "no_connection"));
-		let i = () => new e2("other", w(e, "no_answer")), a = await lh(e.callWS({
+		if (!e.callWS) throw new d4("other", w(e, "no_connection"));
+		let i = () => new d4("other", w(e, "no_answer")), a = await xg(e.callWS({
 			type: "lovelace/config",
 			url_path: t
-		}), i), o = eh(a);
-		if (!o) throw new e2("other", w(e, "not_our_dashboard"));
+		}), i), o = fg(a);
+		if (!o) throw new d4("other", w(e, "not_our_dashboard"));
 		let s = n(o.config);
-		Sa(s, e), o.source !== "strategy" && (r = { [rh]: s });
-		let c = th(e, a, o, s), l = vy();
+		ls(s, e), o.source !== "strategy" && (r = { [hg]: s });
+		let c = pg(e, a, o, s), l = n4();
 		try {
-			await lh(e.callWS({
+			await xg(e.callWS({
 				type: "lovelace/config/save",
 				url_path: t,
 				config: c
@@ -5744,17 +15283,17 @@ async function Ey(e, t, n) {
 		} finally {
 			l();
 		}
-		return _h(t, c), s;
+		return n_(t, c), s;
 	} catch (e) {
-		throw Cy(e, r);
+		throw s4(e, r);
 	}
 }
-var e2, t2, n2, r2, i2, a2 = e((() => {
-	dh(), B(), Sy(), E(), ch(), tg(), e2 = class extends Error {
+var d4, f4, p4, m4, h4, g4 = e((() => {
+	Cg(), z(), o4(), T(), bg(), p_(), d4 = class extends Error {
 		constructor(e, t, n) {
 			super(t), this.reason = e, this.block = n;
 		}
-	}, t2 = 0, n2 = (e) => e.preventDefault(), r2 = /* @__PURE__ */ new Map(), i2 = (e, t, n) => Ty(e, t, ({ popups: e, ...t }) => {
+	}, f4 = 0, p4 = (e) => e.preventDefault(), m4 = /* @__PURE__ */ new Map(), h4 = (e, t, n) => l4(e, t, ({ popups: e, ...t }) => {
 		let r = n(e);
 		return r ? {
 			...t,
@@ -5763,23 +15302,23 @@ var e2, t2, n2, r2, i2, a2 = e((() => {
 	});
 }));
 // src/core/settings-edit.ts
-function o2(e) {
-	return Object.fromEntries(Object.entries(e).filter(([, e]) => !_2(e)));
+function _4(e) {
+	return Object.fromEntries(Object.entries(e).filter(([, e]) => !t3(e)));
 }
-function s2(e, t) {
+function v4(e, t) {
 	let n = {
 		...e,
 		...t
 	};
-	for (let e of Object.keys(t)) _2(n[e]) && delete n[e];
+	for (let e of Object.keys(t)) t3(n[e]) && delete n[e];
 	return n;
 }
-function c2(e, t) {
+function y4(e, t) {
 	let n = Object.fromEntries(Object.entries(t.rooms ?? {}).map(([e, t]) => [e, {
 		...t,
 		hide: !1
-	}])), r = new Map(es(e, t).rooms.map(({ id: e, color: t }) => [e, t]));
-	return es(e, {
+	}])), r = new Map(pc(e, t).rooms.map(({ id: e, color: t }) => [e, t]));
+	return pc(e, {
 		...t,
 		rooms: n
 	}).rooms.map(({ id: e, name: n, icon: i, color: a }) => ({
@@ -5790,7 +15329,7 @@ function c2(e, t) {
 		isHidden: t.rooms?.[e]?.hide === !0
 	}));
 }
-function l2(e, t, n) {
+function b4(e, t, n) {
 	let r = {
 		...e.rooms?.[t],
 		...n
@@ -5800,27 +15339,27 @@ function l2(e, t, n) {
 		"icon",
 		"color",
 		"hide"
-	]) _2(r[e]) && delete r[e];
-	return s2(e, { rooms: o2({
+	]) t3(r[e]) && delete r[e];
+	return v4(e, { rooms: _4({
 		...e.rooms,
 		[t]: r
 	}) });
 }
-function u2(e, t) {
-	return s2(e, { views: t(x2(e.views)) });
+function x4(e, t) {
+	return v4(e, { views: t(a3(e.views)) });
 }
-function d2(e, t, n) {
+function S4(e, t, n) {
 	if (!e.bar || t === n) return e;
 	let r = (e = []) => e.flatMap((e) => e === t ? n === void 0 ? [] : [n] : [e]);
-	return S2(e, {
+	return o3(e, {
 		hide: r(e.bar.hide),
 		order: r(e.bar.order)
 	});
 }
-function f2(e, t, n = Ta(e.views[t], t)) {
-	return d2(u2(e, (e) => e.filter((e, n) => n !== t)), n);
+function C4(e, t, n = fs(e.views[t], t)) {
+	return S4(x4(e, (e) => e.filter((e, n) => n !== t)), n);
 }
-function p2(e, t, n, r = Ta(e.views[t], t)) {
+function w4(e, t, n, r = fs(e.views[t], t)) {
 	let i = (e.views ?? []).map((e, r) => {
 		if (r !== t) return e;
 		let i = {
@@ -5831,10 +15370,10 @@ function p2(e, t, n, r = Ta(e.views[t], t)) {
 	}), a = {
 		...e,
 		views: i
-	}, o = Ta(i[t], t);
-	return !("path" in n) || w2(e, t, o) ? a : d2(a, r, o);
+	}, o = fs(i[t], t);
+	return !("path" in n) || c3(e, t, o) ? a : S4(a, r, o);
 }
-function m2(e, t, n, r) {
+function T4(e, t, n, r) {
 	let i = {
 		...e.popups?.[t]?.[n],
 		...r
@@ -5850,80 +15389,80 @@ function m2(e, t, n, r) {
 		}
 	};
 }
-function h2(e) {
+function E4(e) {
 	if (!e.popups) return e;
 	let t = { ...e.popups };
 	for (let e of ["domains", "entities"]) {
-		let n = o2(t[e] ?? {});
-		_2(n) ? delete t[e] : t[e] = n;
+		let n = _4(t[e] ?? {});
+		t3(n) ? delete t[e] : t[e] = n;
 	}
-	return s2(e, { popups: t });
+	return v4(e, { popups: t });
 }
-function g2(e, t, n) {
-	if (T2(t, n)) return e;
-	let r = n === void 0 && L(t);
-	if (!L(n) && !r) return n;
+function e3(e, t, n) {
+	if (l3(t, n)) return e;
+	let r = n === void 0 && I(t);
+	if (!I(n) && !r) return n;
 	let [i, a, o] = [
 		e,
 		t,
 		n
-	].map((e) => L(e) ? e : {}), s = Object.fromEntries(Object.keys({
+	].map((e) => I(e) ? e : {}), s = Object.fromEntries(Object.keys({
 		...i,
 		...o
-	}).map((e) => [e, g2(i[e], a[e], o[e])]).filter(([, e]) => e !== void 0));
-	return r && _2(s) ? void 0 : s;
+	}).map((e) => [e, e3(i[e], a[e], o[e])]).filter(([, e]) => e !== void 0));
+	return r && t3(s) ? void 0 : s;
 }
-var _2, v2, y2, b2, x2, S2, C2, w2, T2, E2, e4 = e((() => {
-	B(), H(), O(), _2 = (e) => e == null || e === "" || e === !1 || typeof e == "object" && Object.keys(e).length === 0, v2 = (e, t = []) => e.map((e) => t.find((t) => R(t) === e) ?? e), y2 = (e, t) => s2(e, { hide: v2(t, e.hide) }), b2 = (e, t) => s2(e, { hints: o2({
+var t3, n3, r3, i3, a3, o3, s3, c3, l3, u3, d3 = e((() => {
+	z(), V(), D(), t3 = (e) => e == null || e === "" || e === !1 || typeof e == "object" && Object.keys(e).length === 0, n3 = (e, t = []) => e.map((e) => t.find((t) => L(t) === e) ?? e), r3 = (e, t) => v4(e, { hide: n3(t, e.hide) }), i3 = (e, t) => v4(e, { hints: _4({
 		...e.hints,
-		leave_out: v2(t, e.hints?.leave_out)
-	}) }), x2 = (e = []) => e.map((e, t) => ({
+		leave_out: n3(t, e.hints?.leave_out)
+	}) }), a3 = (e = []) => e.map((e, t) => ({
 		...e,
-		path: Ta(e, t)
-	})), S2 = (e, t) => s2(e, { bar: o2({
+		path: fs(e, t)
+	})), o3 = (e, t) => v4(e, { bar: _4({
 		...e.bar,
 		...t
-	}) }), C2 = (e) => S2(e, { order: void 0 }), w2 = (e, t, n) => ["home", ...Object.values(D)].includes(n) || (e.views ?? []).some((e, r) => r !== t && Ta(e, r) === n), T2 = (e, t) => JSON.stringify(e) === JSON.stringify(t), E2 = (e, t, n) => g2(e, t, n);
+	}) }), s3 = (e) => o3(e, { order: void 0 }), c3 = (e, t, n) => ["home", ...Object.values(E)].includes(n) || (e.views ?? []).some((e, r) => r !== t && fs(e, r) === n), l3 = (e, t) => JSON.stringify(e) === JSON.stringify(t), u3 = (e, t, n) => e3(e, t, n);
 }));
 // src/core/yaml.ts
-function t4(e) {
-	return typeof e == "string" ? r4.test(e) && !i4.test(e) && !e.endsWith(" ") ? e : JSON.stringify(e) : JSON.stringify(e) ?? "null";
+function f3(e) {
+	return typeof e == "string" ? m3.test(e) && !h3.test(e) && !e.endsWith(" ") ? e : JSON.stringify(e) : JSON.stringify(e) ?? "null";
 }
-function n4(e, t = "") {
-	if (typeof e != "object" || !e) return `${t}${t4(e)}`;
-	if (a4(e)) return `${t}${Array.isArray(e) ? "[]" : "{}"}`;
+function p3(e, t = "") {
+	if (typeof e != "object" || !e) return `${t}${f3(e)}`;
+	if (g3(e)) return `${t}${Array.isArray(e) ? "[]" : "{}"}`;
 	let n = `${t}  `;
-	return Array.isArray(e) ? e.map((e) => `${t}- ${n4(e, n).trimStart()}`).join("\n") : Object.entries(e).filter(([, e]) => e !== void 0).map(([e, r]) => typeof r == "object" && r && !a4(r) ? `${t}${t4(e)}:
-${n4(r, n)}` : `${t}${t4(e)}: ${n4(r)}`).join("\n");
+	return Array.isArray(e) ? e.map((e) => `${t}- ${p3(e, n).trimStart()}`).join("\n") : Object.entries(e).filter(([, e]) => e !== void 0).map(([e, r]) => typeof r == "object" && r && !g3(r) ? `${t}${f3(e)}:
+${p3(r, n)}` : `${t}${f3(e)}: ${p3(r)}`).join("\n");
 }
-var r4, i4, a4, o4 = e((() => {
-	r4 = /^[A-Za-zÀ-ž][\wÀ-ž ./-]*$/, i4 = /^(true|false|null|yes|no|on|off|y|n)$/i, a4 = (e) => Object.keys(e).length === 0;
-})), s4, c4, l4, u4, d4, f4, p4 = e((() => {
-	s4 = "fhPopup", c4 = 300, l4 = (e) => typeof e == "object" && !!e && s4 in e, u4 = Promise.resolve(), d4 = 0, f4 = class {
+var m3, h3, g3, _3 = e((() => {
+	m3 = /^[A-Za-zÀ-ž][\wÀ-ž ./-]*$/, h3 = /^(true|false|null|yes|no|on|off|y|n)$/i, g3 = (e) => Object.keys(e).length === 0;
+})), v3, y3, b3, x3, S3, C3, w3 = e((() => {
+	v3 = "fhPopup", y3 = 300, b3 = (e) => typeof e == "object" && !!e && v3 in e, x3 = Promise.resolve(), S3 = 0, C3 = class {
 		constructor(e) {
 			this.onBack = e, this.isEntered = !1, this.onPopState = (e) => {
-				l4(e.state) || this.onBack();
+				b3(e.state) || this.onBack();
 			};
 		}
 		async enter() {
-			this.isEntered = !0, d4 += 1, await u4, this.isEntered && (window.addEventListener("popstate", this.onPopState), this.mark());
+			this.isEntered = !0, S3 += 1, await x3, this.isEntered && (window.addEventListener("popstate", this.onPopState), this.mark());
 		}
 		leave() {
-			return !this.isEntered || (this.isEntered = !1, --d4, window.removeEventListener("popstate", this.onPopState), !l4(window.history.state)) || (u4 = new Promise((e) => {
+			return !this.isEntered || (this.isEntered = !1, --S3, window.removeEventListener("popstate", this.onPopState), !b3(window.history.state)) || (x3 = new Promise((e) => {
 				let t = () => {
 					window.removeEventListener("popstate", t), clearTimeout(n), e();
-				}, n = setTimeout(t, c4);
+				}, n = setTimeout(t, y3);
 				window.addEventListener("popstate", t);
-			}), window.history.back()), u4;
+			}), window.history.back()), x3;
 		}
 		mark() {
-			this.isEntered && !l4(window.history.state) && window.history.pushState({ [s4]: !0 }, "");
+			this.isEntered && !b3(window.history.state) && window.history.pushState({ [v3]: !0 }, "");
 		}
 	};
 })), 
 // src/core/surfaces.ts
-m4, h4 = e((() => {
-	x(), m4 = l`
+T3, E3 = e((() => {
+	x(), T3 = l`
   --fh-surface: var(--fh-surface-solid);
   --fh-surface-rest: var(--fh-surface-solid);
   --fh-shadow: var(--fh-shadow-solid);
@@ -5931,8 +15470,8 @@ m4, h4 = e((() => {
 `;
 })), 
 // src/popup/frame-styles.ts
-g4, _4 = e((() => {
-	x(), h4(), g4 = l`
+e6, t6 = e((() => {
+	x(), E3(), e6 = l`
   dialog {
     width: min(560px, calc(100vw - 32px));
     max-width: none;
@@ -5940,7 +15479,7 @@ g4, _4 = e((() => {
     padding: 0;
     border: 0;
     border-radius: var(--fh-radius-popup);
-    ${m4}
+    ${T3}
     color: var(--fh-text);
     background: var(--fh-popup);
     box-shadow: var(--fh-shadow-popup);
@@ -6067,8 +15606,8 @@ g4, _4 = e((() => {
     }
   }
 `;
-})), v4, y4, b4 = e((() => {
-	x(), a2(), E(), e4(), o4(), p4(), ig(), cg(), _4(), v4 = (e) => e instanceof Error ? e.message : String(e), y4 = class extends b {
+})), n6, r6, i6 = e((() => {
+	x(), g4(), T(), d3(), _3(), w3(), g_(), b_(), t6(), n6 = (e) => e instanceof Error ? e.message : String(e), r6 = class extends b {
 		static {
 			this.properties = {
 				hass: { attribute: !1 },
@@ -6082,9 +15621,9 @@ g4, _4 = e((() => {
 		}
 		static {
 			this.styles = [
-				ag,
-				g4,
-				sg,
+				__,
+				e6,
+				y_,
 				l`
       .body {
         padding-bottom: 0;
@@ -6097,7 +15636,7 @@ g4, _4 = e((() => {
 			];
 		}
 		constructor() {
-			super(), this.urlPath = null, this.path = "", this.backButton = new f4(() => this.requestClose()), this.onUnload = (e) => e.preventDefault(), this.onNavigate = () => {
+			super(), this.urlPath = null, this.path = "", this.backButton = new C3(() => this.requestClose()), this.onUnload = (e) => e.preventDefault(), this.onNavigate = () => {
 				window.location.pathname !== this.path && this.requestClose();
 			}, this.requestClose = () => {
 				this.isSaving ? this.backButton.mark() : this.isChanged ? (this.isAsking = !0, this.backButton.mark()) : this.remove();
@@ -6124,7 +15663,7 @@ g4, _4 = e((() => {
 			try {
 				this.opened && e?.setConfig(this.opened);
 			} catch (e) {
-				this.message = v4(e);
+				this.message = n6(e);
 			}
 		}
 		updated() {
@@ -6189,10 +15728,10 @@ g4, _4 = e((() => {
 			if (e && t && n && !this.isSaving) {
 				this.isSaving = !0, this.message = "", this.yaml = "";
 				try {
-					await Ty(e, this.urlPath, (e) => E2(e, t, n)), this.remove();
+					await l4(e, this.urlPath, (e) => u3(e, t, n)), this.remove();
 				} catch (t) {
-					let n = t instanceof e2 ? t.block : void 0;
-					this.message = n ? w(e, "yaml_settings") : `${w(e, "save_failed")}: ${v4(t)}`, n && (this.yaml = n4(n));
+					let n = t instanceof d4 ? t.block : void 0;
+					this.message = n ? w(e, "yaml_settings") : `${w(e, "save_failed")}: ${n6(t)}`, n && (this.yaml = p3(n));
 				} finally {
 					this.isSaving = !1;
 				}
@@ -6201,8 +15740,8 @@ g4, _4 = e((() => {
 	};
 })), 
 // src/cards/notice.ts
-x4, S4, C4 = e((() => {
-	x(), E(), x4 = l`
+a6, o6, s6 = e((() => {
+	x(), T(), a6 = l`
   .surface.notice {
     display: flex;
     flex-direction: column;
@@ -6213,54 +15752,54 @@ x4, S4, C4 = e((() => {
     color: var(--fh-text-soft);
     overflow-wrap: anywhere;
   }
-`, S4 = (e, t) => v`<div class="surface notice" lang=${C(e)}>${w(e, t)}</div>`;
+`, o6 = (e, t) => v`<div class="surface notice" lang=${C(e)}>${w(e, t)}</div>`;
 }));
-async function w4(e, t) {
+async function c6(e, t) {
 	let n = t.map((e) => {
 		let t = {
-			check: r3.get(e)?.check,
+			check: m6.get(e)?.check,
 			isAsking: !0,
 			askAt: 0
 		};
-		return r3.set(e, t), {
+		return m6.set(e, t), {
 			id: e,
 			entry: t
 		};
-	}), [r, ...i] = await Promise.all([T4(e, t), ...n.map(({ id: t, entry: n }) => n.check?.automations ?? e3(e, t, n))]);
+	}), [r, ...i] = await Promise.all([l6(e, t), ...n.map(({ id: t, entry: n }) => n.check?.automations ?? d6(e, t, n))]);
 	n.forEach(({ id: e, entry: t }, n) => {
 		t.check = {
 			...r ? r(e) : t.check,
 			automations: i[n]
-		}, t.isAsking = !1, t.askAt = Date.now() + (r ? t3 : n3);
+		}, t.isAsking = !1, t.askAt = Date.now() + (r ? f6 : p6);
 	});
-	for (let e of [...i3]) e();
+	for (let e of [...h6]) e();
 }
-async function T4(e, t) {
+async function l6(e, t) {
 	let n = Date.now(), r = {
 		type: "history/history_during_period",
-		start_time: (/* @__PURE__ */ new Date(n - 7 * a1)).toISOString(),
+		start_time: (/* @__PURE__ */ new Date(n - 7 * _0)).toISOString(),
 		entity_ids: t,
 		minimal_response: !0,
 		no_attributes: !0
 	};
 	try {
-		let t = await lh(e.callWS(r), o3);
-		return (e) => E4(e, L(t) ? t[e] : void 0, n);
+		let t = await xg(e.callWS(r), _6);
+		return (e) => u6(e, I(t) ? t[e] : void 0, n);
 	} catch (e) {
 		console.warn("Full House: the history of the people could not be read", e);
 	}
 }
-function E4(e, t, n) {
-	let r = (Array.isArray(t) ? t : []).filter(L).map(({ s: t, lu: n }) => ({
-		isHome: E_(e, String(t)),
+function u6(e, t, n) {
+	let r = (Array.isArray(t) ? t : []).filter(I).map(({ s: t, lu: n }) => ({
+		isHome: d0(e, String(t)),
 		at: Number(n) * 1e3
 	})).filter(({ isHome: e, at: t }) => e !== void 0 && Number.isFinite(t));
 	return r.length === 0 ? {} : {
 		changes: r.filter(({ isHome: e }, t) => t > 0 && e !== r[t - 1].isHome).length,
-		days: (n - r[0].at) / a1
+		days: (n - r[0].at) / _0
 	};
 }
-async function e3(e, t, { check: n }) {
+async function d6(e, t, { check: n }) {
 	if (n) return;
 	let r = {
 		type: "search/related",
@@ -6268,24 +15807,24 @@ async function e3(e, t, { check: n }) {
 		item_id: t
 	};
 	try {
-		let t = await lh(e.callWS(r), o3), n = L(t) ? t.automation : void 0;
+		let t = await xg(e.callWS(r), _6), n = I(t) ? t.automation : void 0;
 		return Array.isArray(n) ? n.length : 0;
 	} catch {}
 }
-var t3, n3, r3, i3, a3, o3, s3 = e((() => {
-	dh(), B(), m1(), t3 = 36e5, n3 = 3e5, r3 = /* @__PURE__ */ new Map(), i3 = /* @__PURE__ */ new Set(), a3 = (e, t) => e.callWS ? r3.get(t)?.check : {}, o3 = () => /* @__PURE__ */ Error("no answer");
+var f6, p6, m6, h6, g6, _6, v6 = e((() => {
+	Cg(), z(), E0(), f6 = 36e5, p6 = 3e5, m6 = /* @__PURE__ */ new Map(), h6 = /* @__PURE__ */ new Set(), g6 = (e, t) => e.callWS ? m6.get(t)?.check : {}, _6 = () => /* @__PURE__ */ Error("no answer");
 })), 
 // src/cards/presence-check.ts
-c3, l3 = e((() => {
-	s3(), c3 = class {
+y6, b6 = e((() => {
+	v6(), y6 = class {
 		constructor(e, t) {
-			this.host = e, this.idsOf = t, this.checks = (e) => this.host.hass && a3(this.host.hass, e), e.addController(this);
+			this.host = e, this.idsOf = t, this.checks = (e) => this.host.hass && g6(this.host.hass, e), e.addController(this);
 		}
 		hostConnected() {
 			this.stop = (
 			// src/core/topics/presence-store.ts
 			function(e) {
-				return i3.add(e), () => i3.delete(e);
+				return h6.add(e), () => h6.delete(e);
 			})(() => this.host.requestUpdate());
 		}
 		hostUpdated() {
@@ -6293,10 +15832,10 @@ c3, l3 = e((() => {
 			e && function(e, t) {
 				if (!e.callWS) return;
 				let n = Date.now(), r = t.filter((e) => {
-					let t = r3.get(e);
+					let t = m6.get(e);
 					return !t || !t.isAsking && n >= t.askAt;
 				});
-				r.length > 0 && w4(e, r);
+				r.length > 0 && c6(e, r);
 			}(e, this.idsOf(e));
 		}
 		hostDisconnected() {
@@ -6305,8 +15844,8 @@ c3, l3 = e((() => {
 	};
 })), 
 // src/cards/header-card.ts
-u3, d3, f3, p3, m3, h3, g3, _3, v3, y3, b3 = e((() => {
-	x(), rm(), wm(), H(), E(), G(), l_(), bo(), d_(), I(), T_(), xr(), m1(), o0(), oy(), _y(), hv(), b4(), $(), C4(), l3(), u3 = [
+x6, S6, C6, w6, T6, E6, eb, tb, nb, rb, ib, ab = e((() => {
+	x(), hh(), lg(), V(), T(), G(), x1(), oc(), C1(), F(), u0(), sa(), E0(), vv(), _2(), t4(), Ey(), i6(), $(), s6(), b6(), x6 = [
 		"weather",
 		"hints",
 		"problems",
@@ -6317,25 +15856,25 @@ u3, d3, f3, p3, m3, h3, g3, _3, v3, y3, b3 = e((() => {
 		"all_good",
 		"people",
 		"dark_mode"
-	], d3 = [
+	], S6 = [
 		"temperature",
 		"humidity",
 		"presence"
-	], f3 = [...u3, ...d3], p3 = {
+	], C6 = [...x6, ...S6], w6 = {
 		night: "good_night",
 		morning: "good_morning",
 		day: "good_afternoon",
 		evening: "good_evening"
-	}, m3 = (e) => p3[vr(e)], h3 = "mdi:window-open-variant", g3 = (e) => ({
+	}, T6 = (e) => w6[ia(e)], E6 = "mdi:window-open-variant", eb = (e) => ({
 		name: "all_good",
 		icon: "mdi:check-circle-outline",
 		kind: "cover",
 		text: w(e, "all_good")
-	}), _3 = (e, t, n) => n.rooms.flatMap(t).filter((t) => _s(e.states[t])), v3 = class extends Q {
+	}), tb = (e, t, n) => Sr(e, t, 10 ** String(n).length - 1), nb = (e, t, n) => n.rooms.flatMap(t).filter((t) => U(e.states[t])), rb = class extends Q {
 		static {
 			this.styles = [
 				Z,
-				x4,
+				a6,
 				l`
       :host {
         position: relative;
@@ -6441,20 +15980,20 @@ u3, d3, f3, p3, m3, h3, g3, _3, v3, y3, b3 = e((() => {
 			];
 		}
 		constructor() {
-			super(), this.hintsBelow = new Cm(this), this.presence = new c3(this, (e) => this.hasPeople ? f1(d1(this.discovery(e))) : []), new nm(this);
+			super(), this.hintsBelow = new cg(this), this.presence = new y6(this, (e) => this.hasPeople ? w0(C0(this.discovery(e))) : []), new mh(this);
 		}
 		static getStubConfig() {
 			return {};
 		}
 		static getConfigElement() {
-			return d8("header");
+			return Cx("header");
 		}
 		setConfig(e) {
-			oo(e, {
+			bs(e, {
 				room: "text",
 				title: "text",
 				hide_date: "flag",
-				hide_chips: { listOf: f3 }
+				hide_chips: { listOf: C6 }
 			}), super.setConfig(e);
 		}
 		connectedCallback() {
@@ -6472,12 +16011,12 @@ u3, d3, f3, p3, m3, h3, g3, _3, v3, y3, b3 = e((() => {
 					let { answer: e } = this;
 					if (typeof e != "object" || !e.config) return;
 				}
-				this.restoreFrame = y_(this);
+				this.restoreFrame = i0(this);
 			}
 		}
 		get hasChips() {
 			let { room: e, hide_chips: t } = this.config ?? {};
-			return (e ? d3 : u3).some((e) => !t?.includes(e));
+			return (e ? S6 : x6).some((e) => !t?.includes(e));
 		}
 		get hasPeople() {
 			return !this.config?.room && !this.config?.hide_chips?.includes("people");
@@ -6499,18 +16038,18 @@ u3, d3, f3, p3, m3, h3, g3, _3, v3, y3, b3 = e((() => {
 			let r = this.discovery(e);
 			return [
 				...n,
-				...pv(e, r.items.household),
-				...pv(e, r.building),
-				...v1(r),
-				...this.hasPeople ? p1(d1(r)) : []
+				...wy(e, r.items.household),
+				...wy(e, r.building),
+				...rv(r),
+				...this.hasPeople ? T0(C0(r)) : []
 			];
 		}
 		render() {
 			let { hass: e, config: t } = this;
 			if (!e || !t) return y;
 			let n = t.room ? e.areas[t.room] : void 0;
-			if (t.room && !n) return S4(e, "room_unknown");
-			let r = this.home(e).rooms.find((e) => e.id === t.room), i = /* @__PURE__ */ new Date(), a = w(e, m3(i.getHours())), o = e.user?.name?.split(" ")[0], s = t.title || r?.name || n?.name || (o ? `${a}, ${o}` : a), c = new Intl.DateTimeFormat(C(e), {
+			if (t.room && !n) return o6(e, "room_unknown");
+			let r = this.home(e).rooms.find((e) => e.id === t.room), i = /* @__PURE__ */ new Date(), a = w(e, T6(i.getHours())), o = e.user?.name?.split(" ")[0], s = t.title || r?.name || n?.name || (o ? `${a}, ${o}` : a), c = new Intl.DateTimeFormat(C(e), {
 				weekday: "long",
 				day: "numeric",
 				month: "long"
@@ -6534,13 +16073,13 @@ u3, d3, f3, p3, m3, h3, g3, _3, v3, y3, b3 = e((() => {
       @click=${() => (
 			// src/strategy/settings-dialog.ts
 			function(e, t, n) {
-				if (ng().querySelector("fh-settings-dialog")) return;
+				if (m_().querySelector("fh-settings-dialog")) return;
 				let r = document.createElement("fh-settings-dialog");
 				Object.assign(r, {
 					hass: e,
 					urlPath: t,
 					opened: n
-				}), ng().appendChild(r);
+				}), m_().appendChild(r);
 			})(e, this.urlPath ?? null, n)}
     >
       <ha-icon icon="mdi:cog-outline"></ha-icon>
@@ -6551,7 +16090,7 @@ u3, d3, f3, p3, m3, h3, g3, _3, v3, y3, b3 = e((() => {
 			return r.length === 0 && n.length > 0 ? y : v`<div class="chips">${r.map((t) => this.chip(e, t))}</div>`;
 		}
 		chip(e, t) {
-			let n = t.widest ? v`<span class="steady" data-widest=${t.widest}>${t.text}</span>` : t.text, r = v`<ha-icon .icon=${t.icon}></ha-icon>${n}`, { target: i, action: a } = t, o = a?.run ?? (i && (() => this.popup(i))), [s, c] = [P(this.dashboard), F(e)], l = t.kind && (s === "lamplight" || s === "rooms") ? r_(xi[t.kind][c], s, c) : "", u = `chip surface ${t.isWarning ? "warning" : ""} ${t.isReserved ? "reserved" : ""}`;
+			let n = t.widest ? v`<span class="steady" data-widest=${t.widest}>${t.text}</span>` : t.text, r = v`<ha-icon .icon=${t.icon}></ha-icon>${n}`, { target: i, action: a } = t, o = a?.run ?? (i && (() => this.popup(i))), [s, c] = [N(this.dashboard), P(e)], l = t.kind && (s === "lamplight" || s === "rooms") ? h1(so[t.kind][c], s, c) : "", u = `chip surface ${t.isWarning ? "warning" : ""} ${t.isReserved ? "reserved" : ""}`;
 			return o ? v`<button
           class=${u}
           style=${l}
@@ -6564,13 +16103,13 @@ u3, d3, f3, p3, m3, h3, g3, _3, v3, y3, b3 = e((() => {
         </button>` : v`<span class=${u} style=${l}>${r}</span>`;
 		}
 		lit(e) {
-			return _3(e, (e) => e.lights, this.home(e));
+			return nb(e, (e) => e.lights, this.home(e));
 		}
 		reports(e) {
-			let { dashboard: t } = this, n = this.home(e), r = this.discovery(e), { items: i } = r, a = ts(e, n), { isQuietButOpen: o } = sy(e, t, {
+			let { dashboard: t } = this, n = this.home(e), r = this.discovery(e), { items: i } = r, a = mc(e, n), { isQuietButOpen: o } = v2(e, t, {
 				topic: "home",
 				...i
-			}, /* @__PURE__ */ new Date()), s = o ? void 0 : this.untold(e, r), c = s && this.deviceChip(e, s), l = (t) => U(e, t) !== void 0, u = (t) => _s(e.states[t]), d = v1(r);
+			}, /* @__PURE__ */ new Date()), s = o ? void 0 : this.untold(e, r), c = s && this.deviceChip(e, s), l = (t) => H(e, t) !== void 0, u = (t) => U(e.states[t]), d = rv(r);
 			if (t.topics?.hide?.includes("security")) {
 				let i = n.rooms.flatMap(({ openings: e }) => e), s = n.problems.filter(u), f = {
 					topic: "security",
@@ -6582,13 +16121,13 @@ u3, d3, f3, p3, m3, h3, g3, _3, v3, y3, b3 = e((() => {
 					openings: i.filter(u),
 					batteries: a,
 					rest: c,
-					isGoodButOpen: o && s.length + a.length === 0 && [...n.problems, ...i].every(l) && sy(e, t, f, /* @__PURE__ */ new Date()).isQuiet && d.every((t) => U(e, t) === "off")
+					isGoodButOpen: o && s.length + a.length === 0 && [...n.problems, ...i].every(l) && v2(e, t, f, /* @__PURE__ */ new Date()).isQuiet && d.every((t) => H(e, t) === "off")
 				};
 			}
-			let f = h1(e, t, i.security), { openings: p } = f, m = g1(e, f).flatMap(({ entities: e }) => e), h = d.filter((e) => !l(e)), g = [...b1(f), ...h], _ = this.config?.hide_chips?.includes("device"), ee = new Set(_ ? [] : s?.saidSilent);
+			let f = ev(e, t, i.security), { openings: p } = f, m = tv(e, f).flatMap(({ entities: e }) => e), h = d.filter((e) => !l(e)), g = [...av(f), ...h], _ = this.config?.hide_chips?.includes("device"), ee = new Set(_ ? [] : s?.saidSilent);
 			return {
 				problems: m,
-				openings: [...y1(f), ...d.filter(u)],
+				openings: [...iv(f), ...d.filter(u)],
 				batteries: a,
 				rest: c,
 				isGoodButOpen: o && m.length + a.length + h.length === 0,
@@ -6604,63 +16143,64 @@ u3, d3, f3, p3, m3, h3, g3, _3, v3, y3, b3 = e((() => {
 			let t = this.isAutomatic ? "unknown" : this.answer;
 			if (t === "pending") return;
 			let n = typeof t == "object" ? t.byHand?.topicTiles : void 0;
-			return n ? [...n].filter(my) : e.tiles.map(({ topic: e }) => e);
+			return n ? [...n].filter(T2) : e.tiles.map(({ topic: e }) => e);
 		}
 		untold(e, t) {
 			let n = this.topicsWithTile(t);
-			return n && cy(e, this.dashboard, t, n, /* @__PURE__ */ new Date(), this.hasHintsCard);
+			return n && y2(e, this.dashboard, t, n, /* @__PURE__ */ new Date(), this.hasHintsCard);
 		}
-		deviceChip(e, { figure: t, title: n, topic: r, entities: i }) {
-			let { icon: a } = py[r];
+		deviceChip(e, { figure: t, counted: n, title: r, topic: i, entities: a }) {
+			let { icon: o } = w2[i];
 			return {
 				name: "device",
-				icon: a,
+				icon: o,
 				text: t,
+				widest: n && tb(e, n.text, n.count),
 				target: {
-					title: T(w(e, n)),
-					icon: a,
-					entities: i
+					title: w(e, r),
+					icon: o,
+					entities: a
 				}
 			};
 		}
 		homeChips(e) {
-			let t = this.home(e), n = this.lit(e), r = this.reports(e), { problems: i, openings: a, batteries: o, rest: s, isGoodButOpen: c, operable: l } = r, u = [], d = (t, n, r, i, a) => {
-				if (i.length === 0) return;
-				let o = w(e, n);
-				u.push({
+			let t = this.home(e), n = this.lit(e), r = this.reports(e), { problems: i, openings: a, batteries: o, rest: s, isGoodButOpen: c, operable: l } = r, u = [], d = (t, n, r, i, a, o) => {
+				let s = a.length;
+				s !== 0 && u.push({
 					name: t,
-					icon: r,
-					kind: a,
-					isWarning: a === void 0,
-					text: `${i.length} ${o}`,
+					icon: i,
+					kind: o,
+					isWarning: o === void 0,
+					text: w(e, n, { count: s }),
+					widest: tb(e, n, s),
 					target: {
-						title: T(o),
-						icon: r,
-						entities: i,
-						kind: a
+						title: w(e, r, { count: s }),
+						icon: i,
+						entities: a,
+						kind: o
 					}
 				});
 			}, f = t.weather ? e.states[t.weather] : void 0, p = f?.attributes.temperature;
 			f && typeof p == "number" && u.push({
 				name: "weather",
-				icon: y3[f.state] ?? "mdi:weather-partly-cloudy",
+				icon: ib[f.state] ?? "mdi:weather-partly-cloudy",
 				kind: "media",
-				text: `${Ss(e, p)} ${e.formatEntityState?.(f) ?? ""}`.trim(),
+				text: `${sl(e, p)} ${e.formatEntityState?.(f) ?? ""}`.trim(),
 				target: { entityId: f.entity_id }
 			});
 			let { hasHintsCard: m } = this;
-			m && this.hintsBelow.isBelow && u.push(this.hintsChip(e)), m || d("problems", "problem", "mdi:alert-outline", i), u.push(...this.lightsChip(e, n)), l ? u.push(this.openingsChip(e, r, l)) : d("openings", "open_now", h3, a, "cover"), s && u.push(s), m === !1 && d("batteries", "battery_low", "mdi:battery-alert-variant-outline", o);
+			m && this.hintsBelow.isBelow && u.push(this.hintsChip(e)), m || d("problems", "count_problems", "title_problems", "mdi:alert-outline", i), u.push(...this.lightsChip(e, n)), l ? u.push(this.openingsChip(e, r, l)) : d("openings", "count_open", "title_open", E6, a, "cover"), s && u.push(s), m === !1 && d("batteries", "count_batteries_low", "title_batteries_low", "mdi:battery-alert-variant-outline", o);
 			let h = c && a.length === 0;
-			return !l && h && !m && u.push(g3(e)), this.hasPeople && u.push(...this.peopleChip(e)), u_(e) && u.push({
+			return !l && h && !m && u.push(eb(e)), this.hasPeople && u.push(...this.peopleChip(e)), S1(e) && u.push({
 				name: "dark_mode",
 				icon: "mdi:theme-light-dark",
 				text: "",
 				action: {
-					label: w(e, F(e) === "dark" ? "switch_to_light" : "switch_to_dark"),
+					label: w(e, P(e) === "dark" ? "switch_to_light" : "switch_to_dark"),
 					run: () => function(e, t) {
 						let n = {
 							...t.selectedTheme,
-							dark: F(t) === "light"
+							dark: P(t) === "light"
 						};
 						e.dispatchEvent(new CustomEvent("settheme", {
 							detail: n,
@@ -6670,46 +16210,46 @@ u3, d3, f3, p3, m3, h3, g3, _3, v3, y3, b3 = e((() => {
 					}(this, e)
 				}
 			}), !l && a.length === 0 && m && u.push({
-				...g3(e),
+				...eb(e),
 				isReserved: !h
 			}), u;
 		}
 		openingsChip(e, { openings: t, isGoodButOpen: n }, { total: r, silent: i, isSilenceSaid: a, hasUnreachable: o }) {
-			let s = w(e, "open_now"), c = w(e, "not_reachable"), l = this.config?.hide_chips?.includes("all_good"), u = n && !l, d = "8".repeat(String(r).length), f = [
-				`${d} ${s}`,
-				...u || this.hasHintsCard && !l ? [w(e, "all_good")] : [],
-				...o ? [`${d} ${c}`] : []
+			let s = this.config?.hide_chips?.includes("all_good"), c = n && !s, l = [
+				Sr(e, "count_open", r),
+				...c || this.hasHintsCard && !s ? [w(e, "all_good")] : [],
+				...o ? [Sr(e, "count_not_reachable", r)] : []
 			].join("\n");
-			if (u && t.length === 0) return {
-				...g3(e),
-				widest: f
+			if (c && t.length === 0) return {
+				...eb(e),
+				widest: l
 			};
-			let p = t.length === 0 && !a, m = p ? c : s, h = p ? "mdi:help-circle-outline" : h3, g = p ? i : t;
+			let u = t.length === 0 && !a, d = u ? "mdi:help-circle-outline" : E6, f = u ? i : t;
 			return {
 				name: "openings",
-				icon: h,
+				icon: d,
 				kind: "cover",
-				text: `${g.length} ${m}`,
-				widest: f,
-				isIdle: g.length === 0,
+				text: w(e, u ? "count_not_reachable" : "count_open", { count: f.length }),
+				widest: l,
+				isIdle: f.length === 0,
 				target: {
-					title: T(m),
-					icon: h,
-					entities: g,
+					title: w(e, u ? "title_not_reachable" : "title_open"),
+					icon: d,
+					entities: f,
 					kind: "cover"
 				}
 			};
 		}
 		peopleChip(e) {
-			let t = u1(e, this.discovery(e), this.presence.checks), n = function(e, t) {
+			let t = S0(e, this.discovery(e), this.presence.checks), n = function(e, t) {
 				let n = (e) => t.filter(({ is: t }) => t === e).length, [r, i] = [n("home"), n("unsure")];
-				if (!(i === t.length || n("checking") > 0)) {
-					if (t.length === 1) {
-						let { id: n } = t[0].person;
-						return `${K(e.states[n], n)} ${w(e, r ? "at_home" : "away")}`;
-					}
-					return i > 0 ? `${r} ${w(e, "at_home")} · ${i} ${w(e, "unsure")}` : r > 0 ? `${r} ${w(e, "at_home")}` : w(e, "nobody_home");
+				if (i === t.length || n("checking") > 0) return;
+				if (t.length === 1) {
+					let { id: n } = t[0].person, i = K(e.states[n], n);
+					return w(e, r ? "name_at_home" : "name_away", { name: i });
 				}
+				let a = w(e, "count_at_home", { count: r });
+				return i > 0 ? `${a} · ${w(e, "count_unsure", { count: i })}` : r > 0 ? a : w(e, "nobody_home");
 			}(e, t), r = t.length === 1 ? "mdi:account-outline" : "mdi:account-multiple-outline";
 			return n ? [{
 				name: "people",
@@ -6719,39 +16259,39 @@ u3, d3, f3, p3, m3, h3, g3, _3, v3, y3, b3 = e((() => {
 			}] : [];
 		}
 		hintsChip(e) {
-			let [t, n] = [this.home(e), this.discovery(e)], { length: r } = Ev({
+			let [t, n] = [this.home(e), this.discovery(e)], { length: r } = u2({
 				hass: e,
 				config: this.dashboard,
 				home: t,
 				discovery: n,
 				now: /* @__PURE__ */ new Date()
-			}), i = [r, w(e, r === 1 ? "hint" : "hints")].join(" "), a = "8".repeat(String(ny(t, n)).length);
+			}), i = w(e, "count_hints", { count: r });
 			return {
 				name: "hints",
 				icon: "mdi:bell-alert-outline",
 				isWarning: r > 0,
 				text: i,
-				widest: [a, w(e, "hints")].join(" "),
+				widest: Sr(e, "count_hints", p2(t, n)),
 				isIdle: r === 0,
 				action: {
 					label: i,
-					run: () => Sm()?.showHints()
+					run: () => sg()?.showHints()
 				}
 			};
 		}
 		lightsChip(e, t) {
 			let n = this.home(e).rooms.flatMap((e) => e.lights).length;
 			if (n === 0) return [];
-			let r = "mdi:lightbulb-group-outline", i = w(e, t.length === 1 ? "light_on" : "lights_on");
+			let r = "mdi:lightbulb-group-outline", i = t.length;
 			return [{
 				name: "lights",
 				icon: r,
-				text: `${t.length} ${i}`,
-				widest: `${"8".repeat(String(n).length)} ${w(e, "lights_on")}`,
-				isIdle: t.length === 0,
+				text: w(e, "lights_on", { count: i }),
+				widest: Sr(e, "lights_on", n),
+				isIdle: i === 0,
 				kind: "light",
 				target: {
-					title: T(i),
+					title: w(e, "title_lights_on", { count: i }),
 					icon: r,
 					entities: t,
 					kind: "light",
@@ -6760,15 +16300,15 @@ u3, d3, f3, p3, m3, h3, g3, _3, v3, y3, b3 = e((() => {
 			}];
 		}
 		roomChips(e, t) {
-			let n = [], r = ws(e, t.temperature);
+			let n = [], r = ll(e, t.temperature);
 			r !== void 0 && t.temperature && n.push({
 				name: "temperature",
 				icon: "mdi:thermometer",
 				kind: "media",
-				text: Ss(e, r),
+				text: sl(e, r),
 				target: { entityId: t.temperature }
 			});
-			let i = ws(e, t.humidity);
+			let i = ll(e, t.humidity);
 			i !== void 0 && t.humidity && n.push({
 				name: "humidity",
 				icon: "mdi:water-outline",
@@ -6776,7 +16316,7 @@ u3, d3, f3, p3, m3, h3, g3, _3, v3, y3, b3 = e((() => {
 				text: `${Math.round(i)} %`,
 				target: { entityId: t.humidity }
 			});
-			let a = t.presence.find((t) => _s(e.states[t]));
+			let a = t.presence.find((t) => U(e.states[t]));
 			return a && n.push({
 				name: "presence",
 				icon: "mdi:motion-sensor",
@@ -6785,7 +16325,7 @@ u3, d3, f3, p3, m3, h3, g3, _3, v3, y3, b3 = e((() => {
 				target: { entityId: a }
 			}), n;
 		}
-	}, y3 = {
+	}, ib = {
 		"clear-night": "mdi:weather-night",
 		cloudy: "mdi:weather-cloudy",
 		fog: "mdi:weather-fog",
@@ -6800,11 +16340,11 @@ u3, d3, f3, p3, m3, h3, g3, _3, v3, y3, b3 = e((() => {
 	};
 }));
 // src/core/card-actions.ts
-function x3(e, t, n) {
-	let r = W(t), i = C3[r];
+function ob(e, t, n) {
+	let r = W(t), i = cb[r];
 	i ? e.callService(r, i, { entity_id: t }) : n();
 }
-function S3(e, t) {
+function sb(e, t) {
 	let { entityId: n, action: r, automatic: i, openPopup: a } = t;
 	if (!r) return i();
 	if (r.action !== "none") {
@@ -6822,20 +16362,20 @@ function S3(e, t) {
 		}));
 	}
 }
-var C3, w3 = e((() => {
-	G(), C3 = {
+var cb, lb = e((() => {
+	G(), cb = {
 		light: "toggle",
 		scene: "turn_on",
 		script: "turn_on",
 		button: "press",
 		input_button: "press"
 	};
-})), T3, E3, e6, t6, n6, r6, i6, a6, o6, s6, c6, l6, u6, d6 = e((() => {
-	rr(), T3 = [
+})), ub, db, fb, pb, mb, hb, gb, _b, vb, yb, bb, xb, Sb, Cb = e((() => {
+	gi(), ub = [
 		255,
 		255,
 		255
-	], E3 = {
+	], db = {
 		base: [
 			255,
 			243,
@@ -6844,83 +16384,83 @@ var C3, w3 = e((() => {
 		ground: ["#fff8ea", "#ffeccb"],
 		text: "#2a1a08",
 		soft: "#3a280c"
-	}, e6 = [
+	}, fb = [
 		255,
 		220,
 		168
-	], t6 = 1.25, n6 = 5, r6 = [8, 17], i6 = {
+	], pb = 1.25, mb = 5, hb = [8, 17], gb = {
 		text: "#15181c",
 		soft: "#262c33"
-	}, a6 = 1.6, o6 = [
+	}, _b = 1.6, vb = [
 		92,
 		50,
 		8
-	], s6 = 62, c6 = 6, l6 = [[.55, 38], [.16, 72]], u6 = (e) => Math.round(e * 1e3) / 1e3;
+	], yb = 62, bb = 6, xb = [[.55, 38], [.16, 72]], Sb = (e) => Math.round(e * 1e3) / 1e3;
 }));
-function f6({ color: e, style: t, mode: n, isLit: r, lamps: i, themeColor: a }) {
-	let o = k(e);
+function wb({ color: e, style: t, mode: n, isLit: r, lamps: i, themeColor: a }) {
+	let o = O(e);
 	if (!o) return "";
 	if (t === "rooms") return (
 	// src/core/room-look.ts
 	function(e, t, n) {
-		let { text: r, soft: i } = _6[t], { base: a, rest: o, lit: s } = h6[t], c = (t, n) => Cn(A(e, t, k(n)), k(i), p6);
+		let { text: r, soft: i } = n8[t], { base: a, rest: o, lit: s } = e8[t], c = (t, n) => li(k(e, t, O(n)), O(i), Tb);
 		if (!n) {
 			let t = c(o, a), n = {
-				surface: N(t),
+				surface: M(t),
 				text: r,
 				"text-soft": i,
 				"accent-text": r
 			};
-			return v6({
+			return r8({
 				...n,
-				"icon-rest": y6(e, [t], m6)
+				"icon-rest": i8(e, [t], Eb)
 			});
 		}
-		let [l, u] = s.map((e) => c(e, g6[t]));
-		return v6({
-			"surface-on": `linear-gradient(155deg, ${N(l)}, ${N(u)})`,
+		let [l, u] = s.map((e) => c(e, t8[t]));
+		return r8({
+			"surface-on": `linear-gradient(155deg, ${M(l)}, ${M(u)})`,
 			"text-on": r,
 			"text-soft-on": i,
 			"control-on": t === "light" ? "rgba(255, 255, 255, 0.38)" : "rgba(255, 255, 255, 0.11)",
 			"accent-text": r,
-			"icon-on": y6(e, [l, u], m6)
+			"icon-on": i8(e, [l, u], Eb)
 		});
 	})(o, n, r);
 	if (t !== "lamplight") return "";
-	if (!r) return v6({ "icon-rest": y6(o, [k(h6[n].base)], m6) });
+	if (!r) return r8({ "icon-rest": i8(o, [O(e8[n].base)], Eb) });
 	let { surface: s, text: c, soft: l } = function(e, t) {
-		let n = t && Cn(t, T3, a6), { base: r, ground: i, text: a, soft: o } = n ? function(e) {
-			let [t, n] = r6.map((t) => N(A(e, t, T3)));
+		let n = t && li(t, ub, _b), { base: r, ground: i, text: a, soft: o } = n ? function(e) {
+			let [t, n] = hb.map((t) => M(k(e, t, ub)));
 			return {
-				...i6,
-				base: T3,
+				...gb,
+				base: ub,
 				ground: [t, n]
 			};
-		}(n) : E3, s = 1 / Math.max(1, e.filter(Boolean).length / 2);
+		}(n) : db, s = 1 / Math.max(1, e.filter(Boolean).length / 2);
 		return {
 			surface: [...e.flatMap((e, t) => {
-				let i = e && (n ?? k(e.color));
+				let i = e && (n ?? O(e.color));
 				if (!i) return [];
-				let { brightness: a } = e, c = A(i, s6, r), l = Cn(n ? c : (
+				let { brightness: a } = e, c = k(i, yb, r), l = li(n ? c : (
 				// src/core/lamp-light.ts
 				function(e) {
-					for (let t = 100; t > 0; t -= n6) {
-						let n = A(e, t, e6);
-						if (j(n, T3) >= t6) return n;
+					for (let t = 100; t > 0; t -= mb) {
+						let n = k(e, t, fb);
+						if (A(n, ub) >= pb) return n;
 					}
-					return e6;
-				})(c), k(o), c6).join(", "), u = `${u6(60 + .4 * a)}% ${u6(85 + .5 * a)}%`, d = 1 - (1 - (50 + .35 * a) / 100) ** s, f = [
-					`rgba(${l}, ${u6(d)})`,
-					...l6.map(([e, t]) => `rgba(${l}, ${u6(d * e)}) ${t}%`),
+					return fb;
+				})(c), O(o), bb).join(", "), u = `${Sb(60 + .4 * a)}% ${Sb(85 + .5 * a)}%`, d = 1 - (1 - (50 + .35 * a) / 100) ** s, f = [
+					`rgba(${l}, ${Sb(d)})`,
+					...xb.map(([e, t]) => `rgba(${l}, ${Sb(d * e)}) ${t}%`),
 					`rgba(${l}, 0)`
 				];
-				return `radial-gradient(${u} at ${o6[t % o6.length]}% -12%, ${f.join(", ")})`;
+				return `radial-gradient(${u} at ${vb[t % vb.length]}% -12%, ${f.join(", ")})`;
 			}), `linear-gradient(200deg, ${i.join(", ")})`].join(", "),
 			text: a,
 			soft: o
 		};
 	}(i, a);
-	return v6({
+	return r8({
 		"surface-on": s,
 		"text-on": c,
 		"text-soft-on": l,
@@ -6929,8 +16469,8 @@ function f6({ color: e, style: t, mode: n, isLit: r, lamps: i, themeColor: a }) 
 		"icon-on": c
 	});
 }
-var p6, m6, h6, g6, _6, v6, y6, b6 = e((() => {
-	rr(), d6(), p6 = 4.5, m6 = 3, h6 = {
+var Tb, Eb, e8, t8, n8, r8, i8, a8 = e((() => {
+	gi(), Cb(), Tb = 4.5, Eb = 3, e8 = {
 		light: {
 			base: "#ffffff",
 			rest: 13,
@@ -6941,10 +16481,10 @@ var p6, m6, h6, g6, _6, v6, y6, b6 = e((() => {
 			rest: 20,
 			lit: [46, 36]
 		}
-	}, g6 = {
+	}, t8 = {
 		light: "#ffffff",
 		dark: "#23262c"
-	}, _6 = {
+	}, n8 = {
 		light: {
 			text: "#15181c",
 			soft: "#4b535d"
@@ -6953,20 +16493,20 @@ var p6, m6, h6, g6, _6, v6, y6, b6 = e((() => {
 			text: "#f2f4f6",
 			soft: "#c3cad2"
 		}
-	}, v6 = (e) => Object.entries(e).map(([e, t]) => `--fh-${e}: ${t};`).join(" "), y6 = (e, t, n) => N(t.reduce((e, t) => Cn(e, t, n), e));
-})), x6, S6 = e((() => {
-	rr();
+	}, r8 = (e) => Object.entries(e).map(([e, t]) => `--fh-${e}: ${t};`).join(" "), i8 = (e, t, n) => M(t.reduce((e, t) => li(e, t, n), e));
+})), o8, s8 = e((() => {
+	gi();
 }));
 // src/core/main-room.ts
-function C6(e, t) {
-	let n = e.room_order?.length ? t[0] : t.reduce((e, t) => w6(t) > w6(e) ? t : e, t[0]);
+function c8(e, t) {
+	let n = e.room_order?.length ? t[0] : t.reduce((e, t) => l8(t) > l8(e) ? t : e, t[0]);
 	return [n, ...t.filter((e) => e !== n)].filter((e) => e !== void 0).map((e) => ({
 		room: e,
 		wide: e === n
 	}));
 }
-var w6, T6 = e((() => {
-	w6 = (e) => [
+var l8, u8 = e((() => {
+	l8 = (e) => [
 		e.lights,
 		e.climates,
 		e.covers,
@@ -6974,19 +16514,19 @@ var w6, T6 = e((() => {
 		e.devices
 	].flat().length;
 }));
-function E6(e) {
-	let t = yh(e), n = typeof t == "object" && t.config || f8;
-	return C6(n, u8(e, n).rooms).map(({ room: e }) => e);
+function d8(e) {
+	let t = i_(e), n = typeof t == "object" && t.config || wx;
+	return c8(n, Sx(e, n).rooms).map(({ room: e }) => e);
 }
-function eb(e) {
+function f8(e) {
 	let t = Object.keys(e.states).filter((t) => {
 		let n = e.entities[t];
 		return !n?.hidden && !n?.entity_category;
 	});
-	return t.find((e) => W(e) === "light") ?? t.find((e) => ds.includes(W(e)));
+	return t.find((e) => W(e) === "light") ?? t.find((e) => wc.includes(W(e)));
 }
-var tb, nb, rb = e((() => {
-	H(), E(), T6(), tg(), G(), $(), tb = [
+var p8, m8, h8 = e((() => {
+	V(), T(), u8(), p_(), G(), $(), p8 = [
 		"room",
 		"entity",
 		"devices",
@@ -6994,7 +16534,7 @@ var tb, nb, rb = e((() => {
 		"header",
 		"active",
 		"hints"
-	], nb = (e) => ({
+	], m8 = (e) => ({
 		type: `fh-${e}-card`,
 		get name() {
 			return w({ language: document.documentElement.lang }, `card_${e}_name`);
@@ -7004,24 +16544,24 @@ var tb, nb, rb = e((() => {
 		},
 		preview: !0
 	});
-})), ib, ab, ob, sb, cb, lb, ub, db = e((() => {
-	x(), l_(), w3(), bo(), B(), E(), O(), b6(), S6(), I(), G(), $(), C4(), rb(), ib = 3, ab = 5, ob = /^(switch|input_boolean|fan|humidifier|vacuum|lawn_mower)\./, sb = (e) => e.devices.filter((e) => ob.test(e)), cb = (e) => [
+})), g8, _8, v8, y8, b8, x8, S8, C8 = e((() => {
+	x(), x1(), lb(), oc(), z(), T(), D(), a8(), s8(), F(), G(), $(), s6(), h8(), g8 = 3, _8 = 5, v8 = /^(switch|input_boolean|fan|humidifier|vacuum|lawn_mower)\./, y8 = (e) => e.devices.filter((e) => v8.test(e)), b8 = (e) => [
 		e.lights,
 		e.media,
 		e.climates,
 		e.covers,
 		e.openings,
 		e.presence
-	], lb = (e, t, n) => (
+	], x8 = (e, t, n) => (
 	// src/cards/room-card.ts
 	function(e, t, n) {
-		let r = (t) => Number(!_s(e.states[t])), i = cb(t).map((e) => e === t.lights ? e : [...e].sort((e, t) => r(e) - r(t))), a = i.map((e) => e[0]).filter((e) => e !== void 0), o = i.flatMap((e) => e.slice(1));
+		let r = (t) => Number(!U(e.states[t])), i = b8(t).map((e) => e === t.lights ? e : [...e].sort((e, t) => r(e) - r(t))), a = i.map((e) => e[0]).filter((e) => e !== void 0), o = i.flatMap((e) => e.slice(1));
 		return [...a, ...o].slice(0, n);
-	})(e, t, n ? ab : ib).map((e) => ({ entity: e })), ub = class extends Q {
+	})(e, t, n ? _8 : g8).map((e) => ({ entity: e })), S8 = class extends Q {
 		static {
 			this.styles = [
 				Z,
-				x4,
+				a6,
 				l`
       .surface {
         display: flex;
@@ -7070,6 +16610,18 @@ var tb, nb, rb = e((() => {
         font-size: 17px;
         hyphens: auto;
         overflow-wrap: break-word;
+      }
+      /* Our own words are never cut: a long one takes a second line, which then is always there. */
+      .words {
+        display: grid;
+      }
+      .words > * {
+        grid-area: 1 / 1;
+        white-space: normal;
+      }
+      .words > [data-text]::after {
+        content: attr(data-text);
+        visibility: hidden;
       }
       .icons {
         display: flex;
@@ -7121,14 +16673,14 @@ var tb, nb, rb = e((() => {
 			];
 		}
 		static getStubConfig(e) {
-			let [t] = E6(e);
+			let [t] = d8(e);
 			return t ? { room: t.id } : {};
 		}
 		static getConfigElement() {
-			return d8("room");
+			return Cx("room");
 		}
 		setConfig(e) {
-			oo(e, {
+			bs(e, {
 				room: "text",
 				wide: "flag",
 				name: "text",
@@ -7161,7 +16713,7 @@ var tb, nb, rb = e((() => {
 				...t,
 				name: n || t.name,
 				icon: r || t.icon,
-				color: co(i) || t.color
+				color: Ss(i) || t.color
 			};
 		}
 		watched(e) {
@@ -7170,11 +16722,11 @@ var tb, nb, rb = e((() => {
 			let { value_entity: n, subtitle_entity: r, buttons: i } = this.config, a = [
 				n,
 				r,
-				...(i ?? []).map(R)
+				...(i ?? []).map(L)
 			], o = [t.temperature, t.humidity];
 			return [
-				...cb(t).flat(),
-				...sb(t),
+				...b8(t).flat(),
+				...y8(t),
 				...o,
 				...a
 			].filter((e) => e !== void 0);
@@ -7185,13 +16737,13 @@ var tb, nb, rb = e((() => {
 			let n = this.room(e);
 			if (!n) return this.missingRoom(e, t.room);
 			t.tap_action || this.answer;
-			let r = n.lights.some((t) => _s(e.states[t])), [i, a] = [P(this.dashboard), F(e)], o = n.lights.map((t) => function(e, t) {
-				let n = _s(e) ? e_(e, "lamplight", t) : void 0;
+			let r = n.lights.some((t) => U(e.states[t])), [i, a] = [N(this.dashboard), P(e)], o = n.lights.map((t) => function(e, t) {
+				let n = U(e) ? f1(e, "lamplight", t) : void 0;
 				return n === void 0 ? void 0 : {
 					color: n,
-					brightness: ys(e) ?? 100
+					brightness: il(e) ?? 100
 				};
-			}(e.states[t], a)), s = f6({
+			}(e.states[t], a)), s = wb({
 				color: n.color,
 				style: i,
 				mode: a,
@@ -7199,9 +16751,9 @@ var tb, nb, rb = e((() => {
 				lamps: o,
 				themeColor: this.dashboard.theme_color ? function() {
 					let e = getComputedStyle(document.documentElement).getPropertyValue("--primary-color").trim();
-					return e !== x6?.text && (x6 = {
+					return e !== o8?.text && (o8 = {
 						text: e,
-						color: k(e) ?? (
+						color: O(e) ?? (
 						// src/core/theme-color.ts
 						function(e) {
 							if (!globalThis.CSS?.supports?.("color", e)) return;
@@ -7217,7 +16769,7 @@ var tb, nb, rb = e((() => {
 								a
 							] : void 0;
 						})(e)
-					}), x6.color;
+					}), o8.color;
 				}() : void 0
 			});
 			return v`<div class="surface ${r ? "on" : ""}" style=${s} lang=${C(e)}>
@@ -7230,36 +16782,56 @@ var tb, nb, rb = e((() => {
       </div>
       <button class="open cover" @click=${(t) => this.tap(t, e, n)}>
         <span class="name">${n.name}</span>
-        ${t.hide_subtitle ? y : v`<span class="label">${this.subtitle(e, n)}</span>`}
+        ${t.hide_subtitle ? y : this.subtitle(e, n)}
       </button>
       ${t.hide_buttons ? y : this.icons(e, n, r)}
     </div>`;
 		}
 		missingRoom(e, t) {
 			let n = "room_missing";
-			return t && (n = e.areas[t] ? "room_empty" : "room_unknown"), S4(e, n);
+			return t && (n = e.areas[t] ? "room_empty" : "room_unknown"), o6(e, n);
 		}
 		value(e, t) {
 			let { hide_value: n, value_entity: r, value_attribute: i } = this.config;
 			if (n) return;
-			if (r) return so(e, r, i);
-			let a = ws(e, t.temperature);
-			return a === void 0 ? void 0 : Ss(e, a);
+			if (r) return xs(e, r, i);
+			let a = ll(e, t.temperature);
+			return a === void 0 ? void 0 : sl(e, a);
 		}
 		subtitle(e, t) {
 			let { subtitle: n, subtitle_entity: r, subtitle_attribute: i } = this.config;
-			return n || (r ? so(e, r, i) : function(e, t) {
-				let n = (t) => t.filter((t) => _s(e.states[t])), r = n(t.lights).length;
-				if (r > 0) return `${r} ${w(e, r === 1 ? "light_on" : "lights_on")}`;
+			if (n || r) {
+				let t = n || xs(e, r, i);
+				return v`<span class="label">${t}</span>`;
+			}
+			return v`<span class="words">
+      <span class="label">${function(e, t) {
+				let n = (t) => t.filter((t) => U(e.states[t])), r = n(t.lights).length;
+				if (r > 0) return w(e, "lights_on", { count: r });
 				let i = n(t.climates).map((t) => e.states[t]);
-				if (i.length > 0) return w(e, i.some(({ state: e, attributes: t }) => ["heating", "preheating"].includes(String(t.hvac_action ?? (e === "heat" ? "heating" : "")))) ? "heating_on" : "climate_on");
+				if (i.length > 0) {
+					let t = i.some(({ state: e, attributes: t }) => ["heating", "preheating"].includes(String(t.hvac_action ?? (e === "heat" ? "heating" : ""))));
+					return w(e, t ? "heating_on" : "climate_on");
+				}
 				if (n(t.media).length > 0) return w(e, "media_on");
-				let a = n(sb(t)).length;
-				return a > 0 ? `${a} ${w(e, a === 1 ? "device_on" : "devices_on")}` : w(e, "all_off");
-			}(e, t));
+				let a = n(y8(t)).length;
+				return a > 0 ? w(e, "devices_on", { count: a }) : w(e, "all_off");
+			}(e, t)}</span>
+      ${function(e, t) {
+				let n = (t, n) => Sr(e, t, Math.max(n.length, 9)).split("\n");
+				return [
+					w(e, "all_off"),
+					...n("lights_on", t.lights),
+					w(e, "heating_on"),
+					w(e, "climate_on"),
+					w(e, "media_on"),
+					...n("devices_on", y8(t))
+				];
+			}(e, t).map((e) => v`<span class="label" aria-hidden="true" data-text=${e}></span>`)}
+    </span>`;
 		}
 		tap(e, t, n) {
-			S3(e.currentTarget, {
+			sb(e.currentTarget, {
 				action: this.config.tap_action,
 				automatic: () => this.openRoom(t, n),
 				openPopup: (e) => e ? this.popup({ entityId: e }) : this.listDevices(t, n)
@@ -7267,10 +16839,10 @@ var tb, nb, rb = e((() => {
 		}
 		openRoom(e, t) {
 			let { answer: n } = this;
-			(typeof n == "object" ? n.hasRoomPage(t.id) : this.ownDashboard !== void 0) ? yn(this, xn(t.id)) : this.listDevices(e, t);
+			(typeof n == "object" ? n.hasRoomPage(t.id) : this.ownDashboard !== void 0) ? ai(this, si(t.id)) : this.listDevices(e, t);
 		}
 		listDevices(e, t) {
-			let n = xo(t).map(({ title: t, entities: n }) => ({
+			let n = sc(t).map(({ title: t, entities: n }) => ({
 				title: w(e, t),
 				entities: n
 			})), r = n.flatMap((e) => e.entities);
@@ -7282,22 +16854,22 @@ var tb, nb, rb = e((() => {
 			});
 		}
 		icons(e, t, n) {
-			let { buttons: r, wide: i } = this.config, a = (r ?? []).map((e) => typeof e == "string" ? { entity: e } : e), o = a.length > 0, s = o ? a : lb(e, t, i === !0), c = n && P(this.dashboard) !== "sky" ? "light" : F(e);
+			let { buttons: r, wide: i } = this.config, a = (r ?? []).map((e) => typeof e == "string" ? { entity: e } : e), o = a.length > 0, s = o ? a : x8(e, t, i === !0), c = n && N(this.dashboard) !== "sky" ? "light" : P(e);
 			return v`<div class="icons ${o ? "own" : ""}">
       ${s.map((n) => this.icon(e, n, t, c))}
     </div>`;
 		}
 		icon(e, { entity: t, icon: n, tap_action: r }, i, a) {
-			let o = e.states[t], s = P(this.dashboard), c = () => this.popup({ entityId: t });
+			let o = e.states[t], s = N(this.dashboard), c = () => this.popup({ entityId: t });
 			return v`<button
-      class="device ${rc(t) && _s(o) ? "active" : ""} ${o ? "" : "missing"}"
-      style=${r_(e_(o, s, a, i), s, a)}
-      aria-label="${K(o, t)}: ${xs(e, o)}"
+      class="device ${hl(t) && U(o) ? "active" : ""} ${o ? "" : "missing"}"
+      style=${h1(f1(o, s, a, i), s, a)}
+      aria-label="${K(o, t)}: ${ol(e, o)}"
       @click=${(n) => {
-				o && S3(n.currentTarget, {
+				o && sb(n.currentTarget, {
 					entityId: t,
 					action: r,
-					automatic: () => x3(e, t, c),
+					automatic: () => ob(e, t, c),
 					openPopup: (e = t) => this.popup({ entityId: e })
 				});
 			}}
@@ -7305,21 +16877,21 @@ var tb, nb, rb = e((() => {
 				e.preventDefault(), o && c();
 			}}
     >
-      <ha-icon .icon=${o ? n || vs(o).icon : "mdi:alert-circle-outline"}></ha-icon>
+      <ha-icon .icon=${o ? n || rl(o).icon : "mdi:alert-circle-outline"}></ha-icon>
     </button>`;
 		}
 	};
 })), 
 // src/cards/editor/descriptions.ts
-fb = /* @__PURE__ */ t({ DESCRIPTIONS: () => c8 }), pb, mb, hb, gb, _b, vb, yb, bb, xb, Sb, Cb, wb, Tb, Eb, e8, t8, n8, r8, i8, a8, o8, s8, c8, l8 = e((() => {
-	l_(), bo(), rr(), B(), Y(), H(), E(), I(), $(), b3(), db(), Sg(), pb = [
+w8 = /* @__PURE__ */ t({ DESCRIPTIONS: () => bx }), T8, E8, ex, tx, nx, rx, ix, ax, ox, sx, cx, lx, ux, dx, fx, px, mx, hx, gx, _x, vx, yx, bx, xx = e((() => {
+	x1(), oc(), gi(), z(), Y(), V(), T(), F(), $(), ab(), C8(), s1(), T8 = [
 		"more-info",
 		"navigate",
 		"url",
 		"perform-action",
 		"assist",
 		"none"
-	], mb = ["toggle", ...pb], hb = {
+	], E8 = ["toggle", ...T8], ex = {
 		weather: "weather",
 		hints: "chip_hints",
 		problems: "chip_problems",
@@ -7333,15 +16905,15 @@ fb = /* @__PURE__ */ t({ DESCRIPTIONS: () => c8 }), pb, mb, hb, gb, _b, vb, yb, 
 		all_good: "all_good",
 		people: "chip_people",
 		dark_mode: "chip_dark_mode"
-	}, gb = (e, t, n) => ({
+	}, tx = (e, t, n) => ({
 		name: e,
 		label: t,
 		helper: n,
 		selector: { boolean: {} }
-	}), _b = (e) => e.rooms.map(({ id: e, name: t }) => ({
+	}), nx = (e) => e.rooms.map(({ id: e, name: t }) => ({
 		value: e,
 		label: t
-	})), vb = (e, t, n, r, i) => {
+	})), rx = (e, t, n, r, i) => {
 		let a = {
 			name: t,
 			label: r,
@@ -7355,7 +16927,7 @@ fb = /* @__PURE__ */ t({ DESCRIPTIONS: () => c8 }), pb, mb, hb, gb, _b, vb, yb, 
 			selector: { attribute: {} },
 			context: { filter_entity: t }
 		}] : [a];
-	}, yb = (e, t) => ({ object: {
+	}, ix = (e, t) => ({ object: {
 		multiple: !0,
 		label_field: "entity",
 		fields: {
@@ -7370,7 +16942,7 @@ fb = /* @__PURE__ */ t({ DESCRIPTIONS: () => c8 }), pb, mb, hb, gb, _b, vb, yb, 
 				selector: i
 			}]))
 		}
-	} }), bb = (e, t) => {
+	} }), ax = (e, t) => {
 		let n = e[t];
 		if (!Array.isArray(n)) return e;
 		let r = n.map((e) => typeof e == "string" ? { entity: e } : e);
@@ -7378,20 +16950,20 @@ fb = /* @__PURE__ */ t({ DESCRIPTIONS: () => c8 }), pb, mb, hb, gb, _b, vb, yb, 
 			...e,
 			[t]: r
 		};
-	}, xb = (e, t) => {
-		let n = co(e.color ?? t);
+	}, ox = (e, t) => {
+		let n = Ss(e.color ?? t);
 		return {
 			...e,
-			color: typeof n == "string" ? k(n) : void 0
+			color: typeof n == "string" ? O(n) : void 0
 		};
-	}, Sb = (e) => "color" in e ? {
+	}, sx = (e) => "color" in e ? {
 		...e,
-		color: co(e.color)
-	} : e, Cb = (e) => e.color ? [{
+		color: Ss(e.color)
+	} : e, cx = (e) => e.color ? [{
 		label: "automatic_color",
 		icon: "mdi:palette-outline",
 		change: { color: void 0 }
-	}] : [], wb = (e, t, n, r) => {
+	}] : [], lx = (e, t, n, r) => {
 		let [i, a] = [`${r}_entity`, `${r}_attribute`];
 		if (!(i in t)) return t;
 		let o = e.states[String(t[i])]?.attributes ?? {};
@@ -7399,7 +16971,7 @@ fb = /* @__PURE__ */ t({ DESCRIPTIONS: () => c8 }), pb, mb, hb, gb, _b, vb, yb, 
 			...t,
 			[a]: void 0
 		};
-	}, Tb = {
+	}, ux = {
 		fields: (e, t, n) => [
 			{
 				name: "room",
@@ -7407,11 +16979,11 @@ fb = /* @__PURE__ */ t({ DESCRIPTIONS: () => c8 }), pb, mb, hb, gb, _b, vb, yb, 
 				helper: "room_note",
 				selector: { select: {
 					mode: "dropdown",
-					options: _b(n)
+					options: nx(n)
 				} },
 				required: !0
 			},
-			gb("wide", "wide"),
+			tx("wide", "wide"),
 			{
 				name: "name",
 				label: "name",
@@ -7436,14 +17008,14 @@ fb = /* @__PURE__ */ t({ DESCRIPTIONS: () => c8 }), pb, mb, hb, gb, _b, vb, yb, 
 				helper: "subtitle_note",
 				selector: { text: {} }
 			},
-			...vb(t, "subtitle_entity", "subtitle_attribute", "subtitle_entity", "subtitle_entity_note"),
-			gb("hide_subtitle", "hide_subtitle"),
-			...vb(t, "value_entity", "value_attribute", "value_entity", "value_note"),
-			gb("hide_value", "hide_value"),
+			...rx(t, "subtitle_entity", "subtitle_attribute", "subtitle_entity", "subtitle_entity_note"),
+			tx("hide_subtitle", "hide_subtitle"),
+			...rx(t, "value_entity", "value_attribute", "value_entity", "value_note"),
+			tx("hide_value", "hide_value"),
 			{
 				name: "buttons",
 				label: "buttons",
-				selector: yb(e, {
+				selector: ix(e, {
 					icon: {
 						label: "icon",
 						helper: "as_device",
@@ -7452,22 +17024,22 @@ fb = /* @__PURE__ */ t({ DESCRIPTIONS: () => c8 }), pb, mb, hb, gb, _b, vb, yb, 
 					tap_action: {
 						label: "tap",
 						helper: "tap_button_note",
-						selector: { ui_action: { actions: mb } }
+						selector: { ui_action: { actions: E8 } }
 					}
 				})
 			},
-			gb("hide_buttons", "hide_buttons"),
+			tx("hide_buttons", "hide_buttons"),
 			{
 				name: "tap_action",
 				label: "tap",
 				helper: "tap_room_note",
-				selector: { ui_action: { actions: pb } }
+				selector: { ui_action: { actions: T8 } }
 			}
 		],
-		toForm: (e, t, n) => xb(bb(t, "buttons"), n.rooms.find(({ id: e }) => e === t.room)?.color),
+		toForm: (e, t, n) => ox(ax(t, "buttons"), n.rooms.find(({ id: e }) => e === t.room)?.color),
 		fromForm: (e, t, n) => {
-			let r = wb(e, Sb(t), n, "value");
-			return wb(e, r, n, "subtitle");
+			let r = lx(e, sx(t), n, "value");
+			return lx(e, r, n, "subtitle");
 		},
 		actions: (e, t, n) => [...function(e, t, n) {
 			if (Array.isArray(t.buttons) && t.buttons.length > 0) return [{
@@ -7475,14 +17047,14 @@ fb = /* @__PURE__ */ t({ DESCRIPTIONS: () => c8 }), pb, mb, hb, gb, _b, vb, yb, 
 				icon: "mdi:restore",
 				change: { buttons: void 0 }
 			}];
-			let r = n.rooms.find(({ id: e }) => e === t.room), i = r ? lb(e, r, t.wide === !0) : [];
+			let r = n.rooms.find(({ id: e }) => e === t.room), i = r ? x8(e, r, t.wide === !0) : [];
 			return i.length === 0 ? [] : [{
 				label: "buttons_take_over",
 				icon: "mdi:playlist-edit",
 				change: { buttons: i }
 			}];
-		}(e, t, n), ...Cb(t)]
-	}, Eb = {
+		}(e, t, n), ...cx(t)]
+	}, dx = {
 		fields: () => [
 			{
 				name: "entity",
@@ -7496,7 +17068,7 @@ fb = /* @__PURE__ */ t({ DESCRIPTIONS: () => c8 }), pb, mb, hb, gb, _b, vb, yb, 
 				helper: "device_name_note",
 				selector: { text: {} }
 			},
-			gb("full_name", "full_name", "full_name_note"),
+			tx("full_name", "full_name", "full_name_note"),
 			{
 				name: "icon",
 				label: "icon",
@@ -7509,29 +17081,29 @@ fb = /* @__PURE__ */ t({ DESCRIPTIONS: () => c8 }), pb, mb, hb, gb, _b, vb, yb, 
 				helper: "device_color_note",
 				selector: { color_rgb: {} }
 			},
-			gb("hide_control", "hide_control", "hide_control_note"),
+			tx("hide_control", "hide_control", "hide_control_note"),
 			{
 				name: "tap_action",
 				label: "tap",
 				helper: "tap_device_note",
 				selector: { ui_action: {
-					actions: mb,
+					actions: E8,
 					default_action: "more-info"
 				} }
 			}
 		],
 		toForm: (e, t, n, r) => {
-			let i = String(t.entity), a = fa(r) ? "lamplight" : r, o = e_(e.states[i], a, F(e), rs(e, n, i));
-			return xb(t, o);
+			let i = String(t.entity), a = Eo(r) ? "lamplight" : r, o = f1(e.states[i], a, P(e), gc(e, n, i));
+			return ox(t, o);
 		},
-		fromForm: (e, t) => Sb(t),
-		actions: (e, t) => Cb(t)
-	}, e8 = (e) => typeof e == "object" && !!e && Object.keys(e).join() === "entity", t8 = ({ robots: e, entities: t }) => e === !0 && !t, n8 = {
+		fromForm: (e, t) => sx(t),
+		actions: (e, t) => cx(t)
+	}, fx = (e) => typeof e == "object" && !!e && Object.keys(e).join() === "entity", px = ({ robots: e, entities: t }) => e === !0 && !t, mx = {
 		fields: (e, t) => [
 			{
 				name: "entities",
 				label: "devices",
-				selector: yb(e, {
+				selector: ix(e, {
 					name: {
 						label: "name",
 						helper: "device_name_note",
@@ -7543,14 +17115,14 @@ fb = /* @__PURE__ */ t({ DESCRIPTIONS: () => c8 }), pb, mb, hb, gb, _b, vb, yb, 
 						selector: { icon: {} }
 					}
 				}),
-				required: !t8(t)
+				required: !px(t)
 			},
-			gb("robots", "robots", "robots_note"),
-			gb("full_name", "full_name", "full_name_note")
+			tx("robots", "robots", "robots_note"),
+			tx("full_name", "full_name", "full_name_note")
 		],
 		toForm: (e, t) => ({
-			...bb(t, "entities"),
-			robots: t8(t)
+			...ax(t, "entities"),
+			robots: px(t)
 		}),
 		fromForm: (e, t, n) => {
 			if ("robots" in t) return {
@@ -7558,17 +17130,17 @@ fb = /* @__PURE__ */ t({ DESCRIPTIONS: () => c8 }), pb, mb, hb, gb, _b, vb, yb, 
 				entities: t.robots ? void 0 : n.entities ?? []
 			};
 			if (!("entities" in t)) return t;
-			let r = Array.isArray(t.entities) ? xg(t.entities) : [];
-			return r.length === 0 && t8(n) ? {
+			let r = Array.isArray(t.entities) ? o1(t.entities) : [];
+			return r.length === 0 && px(n) ? {
 				...t,
 				entities: void 0
 			} : {
 				...t,
 				robots: void 0,
-				entities: r.map((e) => e8(e) ? e.entity : e)
+				entities: r.map((e) => fx(e) ? e.entity : e)
 			};
 		}
-	}, r8 = ({ exclude: e }) => Array.isArray(e) ? e.filter(ro) : [], i8 = {
+	}, hx = ({ exclude: e }) => Array.isArray(e) ? e.filter(_s) : [], gx = {
 		fields: (e, t, n, r) => [{
 			name: "areas",
 			label: "rooms",
@@ -7577,10 +17149,10 @@ fb = /* @__PURE__ */ t({ DESCRIPTIONS: () => c8 }), pb, mb, hb, gb, _b, vb, yb, 
 				mode: "dropdown",
 				multiple: !0,
 				options: function(e, t, n) {
-					let r = /* @__PURE__ */ new Set([...t.rooms.map(({ id: e }) => e), ...xp(X(e, n)).map(Cp)]);
-					return So(e, n).filter(({ area_id: e }) => r.has(e)).map((e) => ({
+					let r = /* @__PURE__ */ new Set([...t.rooms.map(({ id: e }) => e), ...oh(X(e, n)).map(ch)]);
+					return cc(e, n).filter(({ area_id: e }) => r.has(e)).map((e) => ({
 						value: e.area_id,
-						label: fs(n, e)
+						label: Tc(n, e)
 					}));
 				}(e, n, r)
 			} }
@@ -7591,20 +17163,20 @@ fb = /* @__PURE__ */ t({ DESCRIPTIONS: () => c8 }), pb, mb, hb, gb, _b, vb, yb, 
 		}],
 		toForm: (e, t) => ({
 			...t,
-			exclude: r8(t).map(R)
+			exclude: hx(t).map(L)
 		}),
 		fromForm: (e, t, n) => {
 			if (!Array.isArray(t.exclude)) return t;
-			let r = new Map(r8(n).map((e) => [R(e), e]));
+			let r = new Map(hx(n).map((e) => [L(e), e]));
 			return {
 				...t,
 				exclude: t.exclude.map((e) => r.get(e) ?? e)
 			};
 		}
-	}, a8 = { fields: (e, t, n) => {
-		let r = !!t.room, i = (r ? d3 : u3).map((t) => ({
+	}, _x = { fields: (e, t, n) => {
+		let r = !!t.room, i = (r ? S6 : x6).map((t) => ({
 			value: t,
-			label: w(e, hb[t])
+			label: w(e, ex[t])
 		}));
 		return [
 			{
@@ -7613,7 +17185,7 @@ fb = /* @__PURE__ */ t({ DESCRIPTIONS: () => c8 }), pb, mb, hb, gb, _b, vb, yb, 
 				helper: "header_room_note",
 				selector: { select: {
 					mode: "dropdown",
-					options: _b(n)
+					options: nx(n)
 				} }
 			},
 			{
@@ -7622,7 +17194,7 @@ fb = /* @__PURE__ */ t({ DESCRIPTIONS: () => c8 }), pb, mb, hb, gb, _b, vb, yb, 
 				helper: r ? "as_room" : "greeting_note",
 				selector: { text: {} }
 			},
-			...r ? [] : [gb("hide_date", "hide_date")],
+			...r ? [] : [tx("hide_date", "hide_date")],
 			{
 				name: "hide_chips",
 				label: "hide_chips",
@@ -7634,7 +17206,7 @@ fb = /* @__PURE__ */ t({ DESCRIPTIONS: () => c8 }), pb, mb, hb, gb, _b, vb, yb, 
 				} }
 			}
 		];
-	} }, o8 = { fields: () => [{
+	} }, vx = { fields: () => [{
 		name: "heading",
 		label: "heading",
 		selector: { text: {} },
@@ -7643,21 +17215,21 @@ fb = /* @__PURE__ */ t({ DESCRIPTIONS: () => c8 }), pb, mb, hb, gb, _b, vb, yb, 
 		name: "icon",
 		label: "icon",
 		selector: { icon: {} }
-	}] }, s8 = {
+	}] }, yx = {
 		note: "hints_card_note",
 		fields: () => []
-	}, c8 = {
-		room: Tb,
-		entity: Eb,
-		devices: n8,
-		active: i8,
-		header: a8,
-		heading: o8,
-		hints: s8
+	}, bx = {
+		room: ux,
+		entity: dx,
+		devices: mx,
+		active: gx,
+		header: _x,
+		heading: vx,
+		hints: yx
 	};
 }));
-function u8(e, t) {
-	let n = p8.get(t);
+function Sx(e, t) {
+	let n = Tx.get(t);
 	if (n?.hass === e) return n.home;
 	if (n && (
 	// src/cards/base-card.ts
@@ -7666,11 +17238,11 @@ function u8(e, t) {
 		let n = Object.keys(t.states);
 		return n.length !== e.ids.length || n.some((t, n) => t !== e.ids[n]) ? !1 : e.deciding.every(([e, n]) => {
 			let r = t.states[e];
-			return r === n || h8(r) === h8(n);
+			return r === n || e5(r) === e5(n);
 		});
 	})(n, e)) return n.hass = e, n.deciding = n.deciding.map(([t]) => [t, e.states[t]]), n.home;
-	let r = es(e, t), { entities: i, devices: a, areas: o, states: s } = e, c = Object.keys(s), l = c.filter((e) => m8.test(e)).map((e) => [e, s[e]]);
-	return p8.set(t, {
+	let r = pc(e, t), { entities: i, devices: a, areas: o, states: s } = e, c = Object.keys(s), l = c.filter((e) => Ex.test(e)).map((e) => [e, s[e]]);
+	return Tx.set(t, {
 		hass: e,
 		entities: i,
 		devices: a,
@@ -7680,17 +17252,17 @@ function u8(e, t) {
 		home: r
 	}), r;
 }
-async function d8(e) {
-	let [{ cardEditor: t }, { DESCRIPTIONS: n }] = await Promise.all([Promise.resolve().then(() => (Eg(), Cg)), Promise.resolve().then(() => (l8(), fb))]);
+async function Cx(e) {
+	let [{ cardEditor: t }, { DESCRIPTIONS: n }] = await Promise.all([Promise.resolve().then(() => (d1(), c1)), Promise.resolve().then(() => (xx(), w8))]);
 	return t(n[e]);
 }
-var f8, p8, m8, h8, X, Z, g8, _8, Q, $ = e((() => {
-	x(), Y(), wm(), H(), O(), ch(), tg(), I(), ig(), f8 = { type: "custom:full-house" }, p8 = /* @__PURE__ */ new WeakMap(), m8 = /^(light|switch|person|group|binary_sensor|device_tracker)\./, h8 = ({ attributes: e }) => [
+var wx, Tx, Ex, e5, X, Z, t5, n5, Q, $ = e((() => {
+	x(), Y(), lg(), V(), D(), bg(), p_(), F(), g_(), wx = { type: "custom:full-house" }, Tx = /* @__PURE__ */ new WeakMap(), Ex = /^(light|switch|person|group|binary_sensor|device_tracker)\./, e5 = ({ attributes: e }) => [
 		e.entity_id,
 		e.device_trackers,
 		e.source_type,
 		e.mac
-	].join(";"), X = (e, t) => hp(e, t, u8(e, t)), Z = l`
+	].join(";"), X = (e, t) => eh(e, t, Sx(e, t)), Z = l`
   :host {
     display: block;
     color: var(--fh-text);
@@ -7813,7 +17385,7 @@ var f8, p8, m8, h8, X, Z, g8, _8, Q, $ = e((() => {
       animation: none !important;
     }
   }
-`, g8 = 100, Q = class extends b {
+`, t5 = 100, Q = class extends b {
 		constructor(...e) {
 			super(...e), this.page = "", this.isAnswerNew = !1, this.onAnswer = () => {
 				this.isAutomatic || (this.isAnswerNew = !0, this.requestUpdate());
@@ -7834,12 +17406,12 @@ var f8, p8, m8, h8, X, Z, g8, _8, Q, $ = e((() => {
 			this.styles = Z;
 		}
 		connectedCallback() {
-			super.connectedCallback(), this.urlPath = Tm(), this.page = window.location.pathname;
-			let e = _8?.page === this.page && performance.now() - _8.at < g8;
-			this.toggleAttribute("redrawn", e), this.stopListening = fh(this.onAnswer), this.onAnswer(), this.hass && this.config && this.isLookKnown && yi(this.hass, this.dashboard);
+			super.connectedCallback(), this.urlPath = ug(), this.page = window.location.pathname;
+			let e = n5?.page === this.page && performance.now() - n5.at < t5;
+			this.toggleAttribute("redrawn", e), this.stopListening = wg(this.onAnswer), this.onAnswer(), this.hass && this.config && this.isLookKnown && ao(this.hass, this.dashboard);
 		}
 		disconnectedCallback() {
-			super.disconnectedCallback(), this.stopListening?.(), _8 = {
+			super.disconnectedCallback(), this.stopListening?.(), n5 = {
 				page: this.page,
 				at: performance.now()
 			};
@@ -7858,34 +17430,34 @@ var f8, p8, m8, h8, X, Z, g8, _8, Q, $ = e((() => {
 		}
 		get ownDashboard() {
 			let e = this.config?.dashboard;
-			return e === f8 ? void 0 : e;
+			return e === wx ? void 0 : e;
 		}
 		get isAutomatic() {
-			return this.ownDashboard !== void 0 && sh(this.ownDashboard);
+			return this.ownDashboard !== void 0 && yg(this.ownDashboard);
 		}
 		get answer() {
-			return this.hass ? yh(this.hass, this.urlPath) : "pending";
+			return this.hass ? i_(this.hass, this.urlPath) : "pending";
 		}
 		get hasHintsCard() {
 			if (this.isAutomatic) return !0;
 			let { answer: e } = this;
-			if (e !== "pending") return e === "unknown" ? Sm() !== void 0 : !e.byHand || e.byHand.hasHints;
+			if (e !== "pending") return e === "unknown" ? sg() !== void 0 : !e.byHand || e.byHand.hasHints;
 		}
 		get dashboard() {
 			let { ownDashboard: e } = this;
-			return e && this.isAutomatic ? e : gh(e, this.answer) ?? f8;
+			return e && this.isAutomatic ? e : t_(e, this.answer) ?? wx;
 		}
 		get isLookKnown() {
 			return this.isAutomatic || this.answer !== "pending";
 		}
 		home(e) {
-			return u8(e, this.dashboard);
+			return Sx(e, this.dashboard);
 		}
 		discovery(e) {
 			return X(e, this.dashboard);
 		}
 		roomOf(e, t) {
-			return rs(e, this.home(e), t);
+			return gc(e, this.home(e), t);
 		}
 		hasPage(e) {
 			if (this.isAutomatic) return !0;
@@ -7896,14 +17468,14 @@ var f8, p8, m8, h8, X, Z, g8, _8, Q, $ = e((() => {
 			return this.hasPage(e) ? v`<button
       class="cover"
       aria-label=${n ?? y}
-      @click=${() => yn(this, e)}
+      @click=${() => ai(this, e)}
     >
       ${t}
     </button>` : v`<div>${t}</div>`;
 		}
 		popup(e) {
 			this.hass && function(e, t, n) {
-				rg?.isConnected || (rg = document.createElement("fh-popup"), ng().appendChild(rg)), rg.hass = e, rg.open(t, n);
+				h_?.isConnected || (h_ = document.createElement("fh-popup"), m_().appendChild(h_)), h_.hass = e, h_.open(t, n);
 			}(this.hass, this.dashboard, e);
 		}
 		shouldUpdate(e) {
@@ -7914,18 +17486,18 @@ var f8, p8, m8, h8, X, Z, g8, _8, Q, $ = e((() => {
 		}
 		willUpdate(e) {
 			super.willUpdate(e), this.isAnswerNew = !1, this.preview && this.ownDashboard && function(e) {
-				oh.delete(e);
-			}(this.ownDashboard), this.look = P(this.dashboard), this.hass && (this.isLookKnown && yi(this.hass, this.dashboard), this.drawn = this.home(this.hass));
+				vg.delete(e);
+			}(this.ownDashboard), this.look = N(this.dashboard), this.hass && (this.isLookKnown && ao(this.hass, this.dashboard), this.drawn = this.home(this.hass));
 		}
 		requestUpdate(e, t) {
 			super.requestUpdate(e, t), e === "hass" && this.hass && (function(e) {
-				rg?.isConnected && rg.hass !== e && (rg.hass = e);
-			}(this.hass), this.isConnected && this.config && this.isLookKnown && yi(this.hass, this.dashboard));
+				h_?.isConnected && h_.hass !== e && (h_.hass = e);
+			}(this.hass), this.isConnected && this.config && this.isLookKnown && ao(this.hass, this.dashboard));
 		}
 	};
 }));
-x(), B();
-var v8 = l`
+x(), z();
+var r5 = l`
   .devices {
     display: grid;
     gap: var(--fh-gap);
@@ -7934,7 +17506,7 @@ var v8 = l`
       minmax(var(--tile-min, max(140px, calc(50% - var(--fh-gap)))), 1fr)
     );
   }
-`, y8 = (e, t, n, r = !1) => S(n, R, (n) => {
+`, i5 = (e, t, n, r = !1) => S(n, L, (n) => {
 	let { entity: i, name: a, icon: o } = typeof n == "string" ? { entity: n } : n;
 	return v`<fh-entity-card
       .hass=${e}
@@ -7947,14 +17519,14 @@ var v8 = l`
 		dashboard: t
 	}}
     ></fh-entity-card>`;
-}), b8 = (...e) => v`<div class="devices">${y8(...e)}</div>`;
-x(), bo(), B(), Y(), rm(), E(), G(), vm(), $(), C4();
+}), a5 = (...e) => v`<div class="devices">${i5(...e)}</div>`;
+x(), oc(), z(), Y(), hh(), T(), G(), rg(), $(), s6();
 var r = class extends Q {
 	static {
 		this.styles = [
 			Z,
-			v8,
-			x4,
+			r5,
+			a6,
 			l`
       .empty {
         padding: 18px;
@@ -7965,16 +17537,16 @@ var r = class extends Q {
 		];
 	}
 	constructor() {
-		super(), new nm(this);
+		super(), new mh(this);
 	}
 	static getStubConfig() {
 		return {};
 	}
 	static getConfigElement() {
-		return d8("active");
+		return Cx("active");
 	}
 	setConfig(e) {
-		oo(e, {
+		bs(e, {
 			areas: "areas",
 			exclude: "entities"
 		}), super.setConfig(e);
@@ -7984,7 +17556,7 @@ var r = class extends Q {
 		return !t?.length || e !== void 0 && t.includes(e);
 	}
 	excluded() {
-		return z(this.config?.exclude ?? []);
+		return R(this.config?.exclude ?? []);
 	}
 	devices(e) {
 		let t = this.excluded();
@@ -7996,7 +17568,7 @@ var r = class extends Q {
 	}
 	machines(e) {
 		let t = this.excluded();
-		return xp(this.discovery(e)).filter((e) => this.isChosen(Cp(e)) && !e.entities.some((e) => t.has(e)));
+		return oh(this.discovery(e)).filter((e) => this.isChosen(ch(e)) && !e.entities.some((e) => t.has(e)));
 	}
 	watched(e) {
 		return [...this.machines(e).flatMap(({ entities: e }) => e), ...this.devices(e)];
@@ -8005,8 +17577,8 @@ var r = class extends Q {
 		let { hass: e } = this;
 		if (!e) return y;
 		let { areas: t } = this.config ?? {};
-		if (t?.length && !t.some((t) => e.areas[t])) return S4(e, "room_unknown");
-		let n = this.machines(e), r = /* @__PURE__ */ new Date(), i = [...n.filter((t) => gm(e, t)), ...n.filter((t) => om(e, t, r))], a = new Set(i.flatMap(({ thing: e }) => e.facts.map(({ id: e }) => e))), o = this.devices(e).filter((t) => _s(e.states[t]) && !hs(e.states[t]) && !a.has(t));
+		if (t?.length && !t.some((t) => e.areas[t])) return o6(e, "room_unknown");
+		let n = this.machines(e), r = /* @__PURE__ */ new Date(), i = [...n.filter((t) => tg(e, t)), ...n.filter((t) => vh(e, t, r))], a = new Set(i.flatMap(({ thing: e }) => e.facts.map(({ id: e }) => e))), o = this.devices(e).filter((t) => U(e.states[t]) && !tl(e.states[t]) && !a.has(t));
 		return i.length + o.length === 0 ? v`<div class="surface empty">${w(e, "nothing_active")}</div>` : v`<div class="devices">
       ${S(i.map(({ program: e }) => e.state), (e) => e, (t) => v`<fh-appliance-card
             .hass=${e}
@@ -8016,13 +17588,13 @@ var r = class extends Q {
 			dashboard: this.ownDashboard
 		}}
           ></fh-appliance-card>`)}
-      ${y8(e, this.ownDashboard, o, !0)}
+      ${i5(e, this.ownDashboard, o, !0)}
     </div>`;
 	}
 };
 // src/components/progress.ts
 x();
-var S8 = l`
+var s5 = l`
   .progress {
     height: 6px;
     border-radius: 3px;
@@ -8045,7 +17617,7 @@ var S8 = l`
     }
   }
 `;
-function C8(e, t) {
+function c5(e, t) {
 	return t === void 0 ? v`<div class="progress unknown"></div>` : v`<div
     class="progress"
     role="progressbar"
@@ -8057,12 +17629,12 @@ function C8(e, t) {
     <span style="width: ${t}%"></span>
   </div>`;
 }
-x(), l_(), bo(), Y(), rm(), I(), vm(), $();
-var w8 = class extends Q {
+x(), x1(), oc(), Y(), hh(), F(), rg(), $();
+var l5 = class extends Q {
 	static {
 		this.styles = [
 			Z,
-			S8,
+			s5,
 			l`
       /* In a list with two columns it takes both. */
       :host {
@@ -8084,7 +17656,7 @@ var w8 = class extends Q {
       }
       .text {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) fit-content(60%);
+        grid-template-columns: minmax(0, 1fr) fit-content(70%);
         align-items: baseline;
         gap: 2px 12px;
       }
@@ -8112,13 +17684,13 @@ var w8 = class extends Q {
 		];
 	}
 	constructor() {
-		super(), new nm(this);
+		super(), new mh(this);
 	}
 	setConfig(e) {
-		ao(e, "entity"), oo(e, { entity: "entity" }), super.setConfig(e);
+		ys(e, "entity"), bs(e, { entity: "entity" }), super.setConfig(e);
 	}
 	machine(e) {
-		return this.config && Sp(this.discovery(e), this.config.entity);
+		return this.config && sh(this.discovery(e), this.config.entity);
 	}
 	watched(e) {
 		return this.machine(e)?.entities ?? [];
@@ -8126,25 +17698,25 @@ var w8 = class extends Q {
 	render() {
 		let { hass: e } = this, t = e && this.machine(e);
 		if (!t) return y;
-		let n = /* @__PURE__ */ new Date(), r = im(e, t, n), { entity: i, name: a, figure: o, detail: s, progress: c, state: l } = r, [u, d] = [P(this.dashboard), F(e)], f = s_(r, e.states[i], u, d, this.roomOf(e, i)), p = _m(e, t, n);
-		return v`<div class=${`surface ${l === "unreachable" ? "missing" : ""} ${p ? "on" : ""}`} style=${r_(f, u, d)}>
+		let n = /* @__PURE__ */ new Date(), r = gh(e, t, n), { entity: i, name: a, figure: o, detail: s, progress: c, state: l } = r, [u, d] = [N(this.dashboard), P(e)], f = y1(r, e.states[i], u, d, this.roomOf(e, i)), p = ng(e, t, n);
+		return v`<div class=${`surface ${l === "unreachable" ? "missing" : ""} ${p ? "on" : ""}`} style=${h1(f, u, d)}>
       <span class="icon"><ha-icon .icon=${r.icon}></ha-icon></span>
       <button class="text cover" @click=${() => this.popup({ entityId: i })}>
         <span class="name">${a}</span>
         <span class="figure">${o}</span>
         <span class="label">${s}</span>
       </button>
-      ${t.program?.progress ? C8(a, c) : y}
+      ${t.program?.progress ? c5(a, c) : y}
     </div>`;
 	}
 };
-Eg(), x(), bo(), B(), Y(), E(), $(), C4(), rb();
-var T8 = 4, E8 = class extends Q {
+d1(), x(), oc(), z(), Y(), T(), $(), s6(), h8();
+var u5 = 4, d5 = class extends Q {
 	static {
 		this.styles = [
 			Z,
-			v8,
-			x4,
+			r5,
+			a6,
 			l`
       p {
         margin: 0 4px;
@@ -8155,22 +17727,22 @@ var T8 = 4, E8 = class extends Q {
 		];
 	}
 	static getStubConfig(e) {
-		let [t] = E6(e);
+		let [t] = d8(e);
 		return { entities: ((t ? [
 			t.lights,
 			t.devices,
-			...xo(t).map((e) => e.entities)
-		] : []).find((e) => e.length > 0) ?? [eb(e)].filter((e) => e !== void 0)).slice(0, T8) };
+			...sc(t).map((e) => e.entities)
+		] : []).find((e) => e.length > 0) ?? [f8(e)].filter((e) => e !== void 0)).slice(0, u5) };
 	}
 	static getConfigElement() {
-		return d8("devices");
+		return Cx("devices");
 	}
 	setConfig(e) {
-		oo(e, {
+		bs(e, {
 			entities: "devices",
 			robots: "flag",
 			full_name: "flag"
-		}), e.robots || ao(e, "entities"), super.setConfig(e);
+		}), e.robots || ys(e, "entities"), super.setConfig(e);
 	}
 	getGridOptions() {
 		return {
@@ -8179,24 +17751,24 @@ var T8 = 4, E8 = class extends Q {
 		};
 	}
 	watched(e) {
-		return this.items(e).map(R);
+		return this.items(e).map(L);
 	}
 	items(e) {
 		let { entities: t, robots: n } = this.config ?? {};
 		return t || !n ? t ?? [] : this.discovery(e).items.household.flatMap(({ ability: e, entities: t }) => e === "cleans" ? t : []);
 	}
 	withoutRobots(e) {
-		return xp(this.discovery(e)).length > 0 ? this.preview ? S4(e, "no_robots") : y : v`<p lang=${C(e)}>${w(e, "no_devices_left")}</p>`;
+		return oh(this.discovery(e)).length > 0 ? this.preview ? o6(e, "no_robots") : y : v`<p lang=${C(e)}>${w(e, "no_devices_left")}</p>`;
 	}
 	render() {
 		let { hass: e, config: t } = this;
 		if (!e || !t) return y;
 		let n = this.items(e);
-		return n.length === 0 ? t.entities ? S4(e, "devices_missing") : this.withoutRobots(e) : b8(e, this.ownDashboard, n, t.full_name);
+		return n.length === 0 ? t.entities ? o6(e, "devices_missing") : this.withoutRobots(e) : a5(e, this.ownDashboard, n, t.full_name);
 	}
 }, 
 // src/core/pending.ts
-ex = 5e3, tx = class {
+f5 = 5e3, p5 = class {
 	constructor(e) {
 		this.host = e, this.chosen = /* @__PURE__ */ new Map(), e.addController(this);
 	}
@@ -8207,14 +17779,14 @@ ex = 5e3, tx = class {
 		return this.chosen.get(e) === t && this.chosen.delete(e), this.chosen.get(e) ?? t;
 	}
 	choose(e, t) {
-		this.chosen.set(e, t), clearTimeout(this.timer), this.timer = setTimeout(() => this.forget(), ex), this.host.requestUpdate();
+		this.chosen.set(e, t), clearTimeout(this.timer), this.timer = setTimeout(() => this.forget(), f5), this.host.requestUpdate();
 	}
 	forget() {
 		clearTimeout(this.timer), this.chosen.size !== 0 && (this.chosen.clear(), this.host.requestUpdate());
 	}
 };
-x(), Ef(), G();
-var nx = class extends b {
+x(), dm(), G();
+var m5 = class extends b {
 	static {
 		this.properties = {
 			checked: { type: Boolean },
@@ -8288,7 +17860,7 @@ var nx = class extends b {
   `;
 	}
 	constructor() {
-		super(), this.pending = new tx(this), this.checked = !1, this.label = "";
+		super(), this.pending = new p5(this), this.checked = !1, this.label = "";
 	}
 	get isOn() {
 		return this.pending.value("on", Number(this.checked)) === 1;
@@ -8309,25 +17881,25 @@ var nx = class extends b {
 		this.pending.choose("on", Number(e)), this.dispatchEvent(new CustomEvent("fh-toggle", { detail: { on: e } }));
 	}
 };
-function rx(e, t, n) {
+function h5(e, t, n) {
 	if (!t || !function(e) {
 		let t = e.entity_id.split(".")[0] ?? "";
-		if (!(t in wf) || e.state === "unavailable") return !1;
-		let n = wf[t];
-		return !n || q(e, Tf(e) ? n.TURN_OFF : n.TURN_ON);
+		if (!(t in lm) || e.state === "unavailable") return !1;
+		let n = lm[t];
+		return !n || q(e, um(e) ? n.TURN_OFF : n.TURN_ON);
 	}(t)) return y;
 	let { entity_id: r } = t;
 	return v`<fh-switch
-    .checked=${Tf(t)}
+    .checked=${um(t)}
     .label=${n}
     .device=${r}
     @fh-toggle=${(t) => void e.callService(W(r), t.detail.on ? "turn_on" : "turn_off", { entity_id: r })}
   ></fh-switch>`;
 }
-x(), l_(), w3(), bo(), Ef(), E(), G(), I(), $(), rb();
-var ix = class extends Q {
+x(), x1(), lb(), oc(), dm(), T(), G(), F(), $(), h8();
+var g5 = class extends Q {
 	constructor(...e) {
-		super(...e), this.pending = new tx(this);
+		super(...e), this.pending = new p5(this);
 	}
 	static {
 		this.styles = [Z, l`
@@ -8405,14 +17977,14 @@ var ix = class extends Q {
     `];
 	}
 	static getStubConfig(e) {
-		let t = E6(e), [n = eb(e) ?? ""] = [...t.flatMap((e) => [...e.lights, ...e.devices]), ...t.flatMap(xo).flatMap((e) => e.entities)];
+		let t = d8(e), [n = f8(e) ?? ""] = [...t.flatMap((e) => [...e.lights, ...e.devices]), ...t.flatMap(sc).flatMap((e) => e.entities)];
 		return { entity: n };
 	}
 	static getConfigElement() {
-		return d8("entity");
+		return Cx("entity");
 	}
 	setConfig(e) {
-		ao(e, "entity"), oo(e, {
+		ys(e, "entity"), bs(e, {
 			entity: "entity",
 			name: "text",
 			full_name: "flag",
@@ -8433,14 +18005,14 @@ var ix = class extends Q {
 	render() {
 		let { hass: e, config: t } = this;
 		if (!e || !t) return y;
-		let n = e.states[t.entity], r = K(n, t.entity), i = this.roomOf(e, t.entity), a = t.name || Tc(r, t.full_name ? void 0 : i?.name), [o, s] = [P(this.dashboard), F(e)], c = r_(co(t.color) ?? e_(n, o, s, i), o, s), l = hs(n), u = `surface ${l ? "missing" : ""} ${_s(n) ? "on" : ""}`, d = l || !n || t.hide_control ? y : this.control(e, n, a);
+		let n = e.states[t.entity], r = K(n, t.entity), i = this.roomOf(e, t.entity), a = t.name || uu(r, t.full_name ? void 0 : i?.name), [o, s] = [N(this.dashboard), P(e)], c = h1(Ss(t.color) ?? f1(n, o, s, i), o, s), l = tl(n), u = `surface ${l ? "missing" : ""} ${U(n) ? "on" : ""}`, d = l || !n || t.hide_control ? y : this.control(e, n, a);
 		return v`<div class=${u} style=${c}>
-      <span class="icon"><ha-icon .icon=${t.icon || vs(n).icon}></ha-icon></span>
+      <span class="icon"><ha-icon .icon=${t.icon || rl(n).icon}></ha-icon></span>
       <button class="text cover" @click=${(e) => this.tap(e)}>
         <span class="name">${a}</span>
-        <span class="label">${xs(e, n)}</span>
+        <span class="label">${ol(e, n)}</span>
       </button>
-      ${this.isSocket(e, t.entity) ? y : rx(e, n, a)}
+      ${this.isSocket(e, t.entity) ? y : h5(e, n, a)}
       ${d === y ? y : v`<div class="control">${d}</div>`}
     </div>`;
 	}
@@ -8449,7 +18021,7 @@ var ix = class extends Q {
 	}
 	tap(e) {
 		let { entity: t, tap_action: n } = this.config, r = (e = t) => this.popup({ entityId: e });
-		S3(e.currentTarget, {
+		sb(e.currentTarget, {
 			entityId: t,
 			action: n,
 			automatic: r,
@@ -8458,8 +18030,8 @@ var ix = class extends Q {
 	}
 	control(e, t, n) {
 		switch (W(t.entity_id)) {
-			case "light": return bs(t) ? v`<fh-slider
-          .value=${ys(t) ?? 0}
+			case "light": return al(t) ? v`<fh-slider
+          .value=${il(t) ?? 0}
           .min=${1}
           .disabled=${t.state !== "on"}
           label="${n}: ${w(e, "brightness")}"
@@ -8468,7 +18040,7 @@ var ix = class extends Q {
         ></fh-slider>` : y;
 			case "cover": {
 				let e = t.attributes.current_position;
-				return typeof e != "number" || !q(t, bf.POSITION) ? y : v`<fh-slider
+				return typeof e != "number" || !q(t, am.POSITION) ? y : v`<fh-slider
           .value=${e}
           label=${n}
           unit=" %"
@@ -8500,10 +18072,10 @@ var ix = class extends Q {
 	}
 	climateButtons(e, t, n) {
 		let r = t.attributes.temperature, i = typeof r == "number" ? r : void 0;
-		if (i === void 0 && !q(t, yf.TARGET | yf.RANGE)) return y;
+		if (i === void 0 && !q(t, im.TARGET | im.RANGE)) return y;
 		let a = i === void 0 || t.state === "off", o = (e) => () => {
 			if (i === void 0) return;
-			let n = vf(t, this.pending.value("temperature", i), e);
+			let n = rm(t, this.pending.value("temperature", i), e);
 			this.pending.choose("temperature", n), this.call("climate", "set_temperature", { temperature: n });
 		};
 		return v`<button
@@ -8515,7 +18087,7 @@ var ix = class extends Q {
         <ha-icon icon="mdi:minus"></ha-icon>
       </button>
       <button ?disabled=${a} @click=${() => this.popup({ entityId: t.entity_id })}>
-        ${a ? "–" : Ss(e, this.pending.value("temperature", i))}
+        ${a ? "–" : sl(e, this.pending.value("temperature", i))}
       </button>
       <button
         class="step"
@@ -8533,32 +18105,32 @@ var ix = class extends Q {
 		});
 	}
 };
-B(), E(), O(), _y();
-var ax = "mdi:calendar-outline", ox = [
+z(), T(), D(), t4();
+var _5 = "mdi:calendar-outline", v5 = [
 	"household",
 	"security",
 	"home"
-], sx = (e) => ox.find((t) => D[t] === e);
-function cx(e, t, { today: n, tiles: r }) {
-	let i = ox.filter((e) => r.some((t) => t.topic === e)), a = (t.views ?? []).map((e, t) => ({
+], y5 = (e) => v5.find((t) => E[t] === e);
+function b5(e, t, { today: n, tiles: r }) {
+	let i = v5.filter((e) => r.some((t) => t.topic === e)), a = (t.views ?? []).map((e, t) => ({
 		view: e,
-		path: Ta(e, t)
+		path: fs(e, t)
 	}));
 	return [
 		{
 			title: w(e, "bar_home"),
-			path: bn,
+			path: oi,
 			icon: "mdi:home-outline"
 		},
 		...n ? [{
 			title: w(e, "today"),
-			path: D.today,
-			icon: ax
+			path: E.today,
+			icon: _5
 		}] : [],
 		...i.map((t) => ({
-			title: w(e, py[t].name),
-			path: D[t],
-			icon: py[t].icon
+			title: w(e, w2[t].name),
+			path: E[t],
+			icon: w2[t].icon
 		})),
 		...a.filter(({ view: e }) => !e.subview).map(({ view: { title: e, icon: t, visible: n }, path: r }) => ({
 			title: e,
@@ -8568,18 +18140,18 @@ function cx(e, t, { today: n, tiles: r }) {
 		}))
 	];
 }
-function lx({ topics: e }, t, n) {
+function x5({ topics: e }, t, n) {
 	let r = (t) => {
 		let n = function(e) {
-			if (e === D.today) return ["today"];
-			let t = sx(e);
+			if (e === E.today) return ["today"];
+			let t = y5(e);
 			return t ? t === "home" ? ["household", "security"] : [t] : [];
 		}(t);
 		return n.length > 0 && n.every((t) => e?.hide?.includes(t));
 	};
 	return t.filter(({ path: e }) => n(e) && !r(e));
 }
-function ux({ bar: e }, t) {
+function S5({ bar: e }, t) {
 	let n = ({ path: t }) => {
 		if (t === "home") return -1;
 		let n = e?.order?.indexOf(t) ?? -1;
@@ -8587,23 +18159,23 @@ function ux({ bar: e }, t) {
 	};
 	return [...t].sort((e, t) => n(e) - n(t));
 }
-var dx = ({ visible: e }, t) => Array.isArray(e) ? e.some(({ user: e }) => e === t.user?.id) : e !== !1;
-function fx(e, t, n, r) {
-	let i = lx(t, n, r).filter((n) => dx(n, e) && !((e) => e !== "home" && t.bar?.hide?.includes(e) === !0)(n.path));
-	return i.length < 2 ? [] : ux(t, i);
+var C5 = ({ visible: e }, t) => Array.isArray(e) ? e.some(({ user: e }) => e === t.user?.id) : e !== !1;
+function w5(e, t, n, r) {
+	let i = x5(t, n, r).filter((n) => C5(n, e) && !((e) => e !== "home" && t.bar?.hide?.includes(e) === !0)(n.path));
+	return i.length < 2 ? [] : S5(t, i);
 }
-B(), e4();
-function px(e, t, n, r) {
+z(), d3();
+function T5(e, t, n, r) {
 	let i = e.topics?.[t] ?? [];
-	if (i.some((e) => R(e) === n) === r) return e;
-	let a = r ? [...i, n] : i.filter((e) => R(e) !== n), o = {
+	if (i.some((e) => L(e) === n) === r) return e;
+	let a = r ? [...i, n] : i.filter((e) => L(e) !== n), o = {
 		...e.topics,
 		[t]: a
 	};
-	return a.length === 0 && delete o[t], s2(e, { topics: o });
+	return a.length === 0 && delete o[t], v4(e, { topics: o });
 }
-var mx = (e, t) => px(px(e, "show", t, !1), "leave_out", t, !0), hx = (e, t) => px(e, "leave_out", t, !1);
-function gx(e, t, n) {
+var E5 = (e, t) => T5(T5(e, "show", t, !1), "leave_out", t, !0), e7 = (e, t) => T5(e, "leave_out", t, !1);
+function t7(e, t, n) {
 	if (e.topics?.presence?.[t] === n) return e;
 	let r = { ...e.topics?.presence };
 	n === void 0 ? delete r[t] : r[t] = n;
@@ -8611,34 +18183,34 @@ function gx(e, t, n) {
 		...e.topics,
 		presence: r
 	};
-	return Object.keys(r).length === 0 && delete i.presence, s2(e, { topics: i });
+	return Object.keys(r).length === 0 && delete i.presence, v4(e, { topics: i });
 }
-function _x(e, t, n) {
-	let r = Object.entries(e.topics?.presence ?? {}).filter(([e, r]) => r === t && e !== n).reduce((e, [t]) => gx(e, t), e);
-	return n === void 0 ? mx(r, t) : gx(hx(r, t), n, t);
+function n7(e, t, n) {
+	let r = Object.entries(e.topics?.presence ?? {}).filter(([e, r]) => r === t && e !== n).reduce((e, [t]) => t7(e, t), e);
+	return n === void 0 ? E5(r, t) : t7(e7(r, t), n, t);
 }
-var vx = (e, t, n) => px(e, "switchable", t, n);
-nf(), _y();
-var yx = /* @__PURE__ */ new WeakMap();
-function bx(e) {
-	let t = yx.get(e);
+var r7 = (e, t, n) => T5(e, "switchable", t, n);
+hp(), t4();
+var i7 = /* @__PURE__ */ new WeakMap();
+function a7(e) {
+	let t = i7.get(e);
 	if (t) return t;
 	let n = {
 		rated: new Map(e.rated.flatMap((e) => e.entities.map((t) => [t, e]))),
 		doubts: new Set(e.doubts.map(({ entity: e }) => e)),
-		leftWhole: new Set(e.rated.filter((e) => xx(e) && e.reasons.includes("left_out")).map(({ thing: e }) => e.id))
+		leftWhole: new Set(e.rated.filter((e) => o7(e) && e.reasons.includes("left_out")).map(({ thing: e }) => e.id))
 	};
-	return yx.set(e, n), n;
+	return i7.set(e, n), n;
 }
-var xx = ({ ability: e, program: t }) => e === "cleans" || t !== void 0, Sx = ({ layout: e }, t, n) => t === "today" ? e.today && "today" : e.tiles.find((e) => e[t].some((e) => !n || e.thing.id === n.id))?.topic, Cx = ({ layout: e }, { ability: t }) => ld(t) === "today" && !e.today, wx = (e) => e === "today" || e === "people" ? e : py[e].name;
-B(), nf(), E();
-function Tx(e, t, n, { type: r, question: i, thing: a, leads: o }) {
+var o7 = ({ ability: e, program: t }) => e === "cleans" || t !== void 0, s7 = ({ layout: e }, t, n) => t === "today" ? e.today && "today" : e.tiles.find((e) => e[t].some((e) => !n || e.thing.id === n.id))?.topic, c7 = ({ layout: e }, { ability: t }) => Sf(t) === "today" && !e.today, l7 = (e) => e === "today" || e === "people" ? e : w2[e].name;
+z(), hp(), T();
+function u7(e, t, n, { type: r, question: i, thing: a, leads: o }) {
 	let s = o[0];
 	if (r === "socket") return n.sockets.has(s) ? { is: "no_switch" } : { is: n.switchable.includes(s) ? "switch" : "settled" };
-	let { rated: c, doubts: l, leftWhole: u } = bx(n), d = c.get(s), f = d ? d.ability === "wears" : i === "left_or_used";
+	let { rated: c, doubts: l, leftWhole: u } = a7(n), d = c.get(s), f = d ? d.ability === "wears" : i === "left_or_used";
 	if (e.states[s] === void 0) return { is: "settled" };
 	if (r === "person") {
-		let e = z(t.topics?.leave_out).has(s);
+		let e = R(t.topics?.leave_out).has(s);
 		return n.layout.people.includes(s) ? {
 			is: "shown",
 			option: t.topics?.presence?.[s]
@@ -8651,24 +18223,24 @@ function Tx(e, t, n, { type: r, question: i, thing: a, leads: o }) {
 			option: i.id
 		} : r.includes(s) ? { is: "left_out" } : { is: t.includes(s) ? "unsure" : "settled" };
 	}
-	return f && u.has(a?.id ?? "") ? { is: "taken" } : d ? d.isShown && !Cx(n, d) ? {
+	return f && u.has(a?.id ?? "") ? { is: "taken" } : d ? d.isShown && !c7(n, d) ? {
 		is: "shown",
 		...i === "left_or_used" && { isUsed: d.parts?.find(({ sensor: e }) => e === s)?.isUsed === !0 }
 	} : { is: "left_out" } : { is: l.has(s) ? "unsure" : "settled" };
 }
-var Ex = (e, t) => (n) => e.reduce(t, n);
-function e5(e, { is: t, isUsed: n, option: r }) {
+var d7 = (e, t) => (n) => e.reduce(t, n);
+function f7(e, { is: t, isUsed: n, option: r }) {
 	let { type: i, question: a, ids: o, leads: s, leave: c, options: l = [] } = e, u = t === "taken" || t === "settled", d = (e) => (t) => s.reduce((t, n) => function(e, t, n) {
-		let r = px(hx(e, t), "show", t, !0);
-		return n ? px(r, "used", t, n === "used") : r;
-	}(t, n, e), Ex(o, hx)(t)), f = Ex(c, mx);
+		let r = T5(e7(e, t), "show", t, !0);
+		return n ? T5(r, "used", t, n === "used") : r;
+	}(t, n, e), d7(o, e7)(t)), f = d7(c, E5);
 	if (i === "socket") {
 		let e = t === "switch", n = ["add_switch", "remove_switch"], [r, i] = e ? n.reverse() : n;
 		return [{
 			label: r,
 			other: i,
 			isDisabled: u,
-			change: (t) => vx(t, o[0], !e)
+			change: (t) => r7(t, o[0], !e)
 		}];
 	}
 	if (i === "person") {
@@ -8679,7 +18251,7 @@ function e5(e, { is: t, isUsed: n, option: r }) {
 				isPressed: n && r === void 0,
 				isDisabled: !n,
 				setting: "presence",
-				change: (t) => gx(t, e)
+				change: (t) => t7(t, e)
 			},
 			...l.map((t) => ({
 				label: "found_source",
@@ -8687,7 +18259,7 @@ function e5(e, { is: t, isUsed: n, option: r }) {
 				isPressed: n && r === t.id,
 				isDisabled: !n,
 				setting: "presence",
-				change: (n) => gx(n, e, t.id)
+				change: (n) => t7(n, e, t.id)
 			})),
 			n ? {
 				label: "leave_out",
@@ -8697,7 +18269,7 @@ function e5(e, { is: t, isUsed: n, option: r }) {
 				label: "show",
 				other: "leave_out",
 				isDisabled: u,
-				change: Ex(o, hx)
+				change: d7(o, e7)
 			}
 		];
 	}
@@ -8708,12 +18280,12 @@ function e5(e, { is: t, isUsed: n, option: r }) {
 			text: n.name,
 			isPressed: t === "shown" && r === n.id,
 			isDisabled: u,
-			change: (t) => _x(t, e, n.id)
+			change: (t) => n7(t, e, n.id)
 		})), {
 			label: "leave_out",
 			isPressed: t === "left_out",
 			isDisabled: u,
-			change: (t) => _x(t, e)
+			change: (t) => n7(t, e)
 		}];
 	}
 	if (i === "device") return t === "shown" ? [{
@@ -8748,14 +18320,14 @@ function e5(e, { is: t, isUsed: n, option: r }) {
 		...u && { isDisabled: u }
 	}));
 }
-function t5(e, t, n, { is: r, isUsed: i, option: a }, o) {
+function p7(e, t, n, { is: r, isUsed: i, option: a }, o) {
 	switch (r) {
 		case "shown":
 			if (n.type === "presence") {
 				let t = n.options?.find(({ id: e }) => e === a)?.name;
-				return w(e, "found_presence_for").replace("{name}", t ?? "");
+				return w(e, "found_presence_for", { name: t ?? "" });
 			}
-			return o.is === "shown" ? w(e, i ? "found_read_used" : "found_read_left") : n5(e, t, n);
+			return o.is === "shown" ? w(e, i ? "found_read_used" : "found_read_left") : m7(e, t, n);
 		case "left_out": return w(e, "found_now_left_out");
 		case "taken": return w(e, "found_with_device");
 		case "switch": return w(e, "found_has_switch");
@@ -8764,16 +18336,16 @@ function t5(e, t, n, { is: r, isUsed: i, option: a }, o) {
 		case "settled": return w(e, "found_settled");
 	}
 }
-function n5(e, t, { type: n, leads: [r = ""] }) {
-	let i = bx(t).rated.get(r), a = n === "person" ? "people" : i && Sx(t, ld(i.ability), i.thing);
-	return a ? `${w(e, "found_now_in")}: ${w(e, wx(a))}` : w(e, "found_now_without_tile");
+function m7(e, t, { type: n, leads: [r = ""] }) {
+	let i = a7(t).rated.get(r), a = n === "person" ? "people" : i && s7(t, Sf(i.ability), i.thing);
+	return a ? `${w(e, "found_now_in")}: ${w(e, l7(a))}` : w(e, "found_now_without_tile");
 }
-function r5({ items: { household: e } }, { topicPages: t, hasRobots: n, machines: r }) {
+function h7({ items: { household: e } }, { topicPages: t, hasRobots: n, machines: r }) {
 	let i = e.filter(({ ability: e }) => e === "wears" || e === "care"), a = new Set(t.has("household") ? i.map(({ thing: e }) => e) : []);
 	return e.filter(({ ability: e, program: t, thing: i }) => a.has(i) || n && e === "cleans" || t !== void 0 && r.has(t.state));
 }
-Y(), _y(), mp(), E();
-var i5 = {
+Y(), t4(), Em(), T();
+var g7 = {
 	program: {
 		text: "found_program",
 		things: "found_programs",
@@ -8821,10 +18393,10 @@ var i5 = {
 	},
 	person: {
 		text: "found_person",
-		things: "people",
+		things: "found_people",
 		icon: "mdi:account-outline"
 	}
-}, a5 = {
+}, _7 = {
 	left_out: "found_by_user",
 	too_many: "found_too_many",
 	only_counts: "found_only_counts",
@@ -8833,7 +18405,7 @@ var i5 = {
 	service: "found_service",
 	default_list: "found_default_list",
 	today_gone: "found_today_gone"
-}, o5 = {
+}, v7 = {
 	left_or_used: {
 		text: "found_ask_level",
 		things: "found_parts"
@@ -8844,33 +18416,33 @@ var i5 = {
 	},
 	is_program: {
 		text: "found_ask_program",
-		things: "devices"
+		things: "found_devices"
 	}
-}, s5 = Object.fromEntries(Object.entries(i5).map(([e, { things: t }]) => [e, t])), c5 = "found_parts", l5 = "mdi:power-socket-eu", u5 = (e = "") => e.startsWith("lawn_mower."), d5 = (e, t) => u5(t) ? "mdi:robot-mower-outline" : i5[e].icon, f5 = (e, { ability: t, entities: n }) => w(e, u5(n[0]) ? "found_mows" : i5[t].text), p5 = (e, t) => w(e, a5[t]).replaceAll("{count}", "20");
-gf(), E(), m1();
-var m5 = {
+}, y7 = Object.fromEntries(Object.entries(g7).map(([e, { things: t }]) => [e, t])), b7 = "found_parts", x7 = "mdi:power-socket-eu", S7 = (e = "") => e.startsWith("lawn_mower."), C7 = (e, t) => S7(t) ? "mdi:robot-mower-outline" : g7[e].icon, w7 = (e, { ability: t, entities: n }) => w(e, S7(n[0]) ? "found_mows" : g7[t].text), T7 = (e, t) => w(e, _7[t], { count: 20 });
+tm(), T(), E0();
+var E7 = {
 	unknown: "found_source_unknown",
 	stale: "found_source_stale",
 	jumpy: "found_source_jumpy",
 	no_history: "found_source_no_history"
-}, h5 = (e) => e.filter(Boolean).join(" · "), g5 = (e, t) => K(e.states[t], t), _5 = (e, t, n) => n === t.id ? w(e, "found_person_itself") : g5(e, n);
-function v5(e, { presence: t, layout: n }, r, i) {
+}, e9 = (e) => e.filter(Boolean).join(" · "), t9 = (e, t) => K(e.states[t], t), n9 = (e, t, n) => n === t.id ? w(e, "found_person_itself") : t9(e, n);
+function r9(e, { presence: t, layout: n }, r, i) {
 	let a = w(e, "found_person"), o = t.persons.find((e) => e.id === i);
-	if (!o || !n.people.includes(i)) return h5([a, w(e, "found_by_user")]);
-	let s = r1(e, o, t, r, /* @__PURE__ */ new Date());
-	return s.is === "checking" ? h5([a, w(e, "found_checking")]) : h5([
+	if (!o || !n.people.includes(i)) return e9([a, w(e, "found_by_user")]);
+	let s = h0(e, o, t, r, /* @__PURE__ */ new Date());
+	return s.is === "checking" ? e9([a, w(e, "found_checking")]) : e9([
 		a,
-		s.source ? h5([`${w(e, "found_source")}: ${_5(e, o, s.source.id)}`, ...x5(e, o, s.source, y5(o, s))]) : h5([w(e, s.isDisputed ? "found_disputed" : "not_sure"), o.chosen && w(e, "found_chosen")]),
+		s.source ? e9([w(e, "found_source", { name: n9(e, o, s.source.id) }), ...o9(e, o, s.source, i9(o, s))]) : e9([w(e, s.isDisputed ? "found_disputed" : "not_sure"), o.chosen && w(e, "found_chosen")]),
 		...s.read.map((t) => {
-			let n = S5(e, s, t);
-			return n && `${_5(e, o, t.id)}: ${n}`;
+			let n = s9(e, s, t);
+			return n && `${n9(e, o, t.id)}: ${n}`;
 		})
 	]);
 }
-var y5 = ({ trackers: e }, { read: t }) => t.filter(({ id: t, problem: n }) => !n && e.includes(t)).length > 1;
-function b5(e, t, n, { combined: r }, i) {
+var i9 = ({ trackers: e }, { read: t }) => t.filter(({ id: t, problem: n }) => !n && e.includes(t)).length > 1;
+function a9(e, t, n, { combined: r }, i) {
 	let a = (e) => e.reduce((e, t) => t.length > e.length ? t : e, ""), o = n.flatMap(({ id: n }) => {
-		let a = `${w(e, "found_source")}: ${_5(e, t, n)}`, o = {
+		let a = w(e, "found_source", { name: n9(e, t, n) }), o = {
 			id: n,
 			isUsed: r.has(n) || (i(n)?.automations ?? 0) > 0,
 			changes: i(n)?.changes
@@ -8878,43 +18450,43 @@ function b5(e, t, n, { combined: r }, i) {
 			...t,
 			chosen: void 0
 		};
-		return [h5([a, w(e, "found_chosen")]), ...[!0, !1].map((t) => h5([a, ...x5(e, s, o, t)]))];
+		return [e9([a, w(e, "found_chosen")]), ...[!0, !1].map((t) => e9([a, ...o9(e, s, o, t)]))];
 	}), s = n.map(({ id: n }) => {
 		let { changes: r, days: o } = i(n) ?? {}, s = [.../* @__PURE__ */ new Set([
 			"unknown",
-			...e1(e, n) ? ["stale"] : [],
-			...i(n) ? [n1({
+			...f0(e, n) ? ["stale"] : [],
+			...i(n) ? [m0({
 				changes: r,
 				days: o
 			})] : []
-		])].map((t) => S5(e, { isDisputed: !0 }, {
+		])].map((t) => s9(e, { isDisputed: !0 }, {
 			problem: t,
 			isHome: !1,
 			changes: r
 		}));
-		return `${_5(e, t, n)}: ${a(s.map((e) => e ?? ""))}`;
+		return `${n9(e, t, n)}: ${a(s.map((e) => e ?? ""))}`;
 	});
-	return h5([
+	return e9([
 		w(e, "found_person"),
 		a([
 			...o,
 			w(e, "found_disputed"),
-			h5([w(e, "not_sure"), w(e, "found_chosen")])
+			e9([w(e, "not_sure"), w(e, "found_chosen")])
 		]),
 		...s
 	]);
 }
-function x5(e, t, { id: n, isUsed: r, changes: i = 0 }, a) {
+function o9(e, t, { id: n, isUsed: r, changes: i = 0 }, a) {
 	if (t.chosen !== void 0) return [w(e, "found_chosen")];
 	let o = t.helpers.find((e) => e.id === n), s = [o && w(e, o.members.length > 0 ? "found_combines" : "found_helper"), r && w(e, "found_used")].filter((e) => typeof e == "string");
-	return s.length > 0 ? s : [a ? w(e, "found_agreed") : w(e, "found_steady").replace("{count}", String(i))];
+	return s.length > 0 ? s : [a ? w(e, "found_agreed") : w(e, "found_steady", { count: i })];
 }
-function S5(e, { isDisputed: t }, { problem: n, isHome: r, changes: i }) {
-	return n ? w(e, m5[n]).replace("{count}", String(i)) : t ? w(e, r ? "at_home" : "away") : void 0;
+function s9(e, { isDisputed: t }, { problem: n, isHome: r, changes: i }) {
+	return n ? w(e, E7[n], i === void 0 ? {} : { count: i }) : t ? w(e, r ? "at_home" : "away") : void 0;
 }
-B(), Y(), nf(), mp(), E(), o0(), h0();
-var C5 = (e) => [...new Set(e)], w5 = (e) => e.filter(Boolean).join(" · ");
-function T5({ index: e }, t) {
+z(), Y(), hp(), Em(), T(), vv(), ey();
+var c9 = (e) => [...new Set(e)], l9 = (e) => e.filter(Boolean).join(" · ");
+function u9({ index: e }, t) {
 	let { parts: n, thing: r } = t;
 	if (!n || e.leftWhole.has(r.id)) return [t];
 	let i = n.filter(({ isAnswered: e }) => !e), a = (e) => ({
@@ -8924,15 +18496,15 @@ function T5({ index: e }, t) {
 	});
 	return [...n.filter(({ isAnswered: e }) => e).map((e) => a([e])), ...i.length > 0 ? [a(i)] : []];
 }
-var E5 = ({ ability: e }) => e7({ ability: e }) || e === "wears", e7 = ({ ability: e }) => e === "program" || e === "cleans", t7 = ({ parts: e, reasons: t }) => t.includes("left_out") && (e ?? []).some(({ isAnswered: e }) => !e);
-function n7({ index: e, discovery: t }, { ability: n, parts: r, program: i, thing: a }) {
-	if (n === "program") return i || t.rated.some((e) => e.thing === a && t7(e)) ? void 0 : "is_program";
+var d9 = ({ ability: e }) => f9({ ability: e }) || e === "wears", f9 = ({ ability: e }) => e === "program" || e === "cleans", p9 = ({ parts: e, reasons: t }) => t.includes("left_out") && (e ?? []).some(({ isAnswered: e }) => !e);
+function m9({ index: e, discovery: t }, { ability: n, parts: r, program: i, thing: a }) {
+	if (n === "program") return i || t.rated.some((e) => e.thing === a && p9(e)) ? void 0 : "is_program";
 	if (!(n !== "wears" || e.leftWhole.has(a.id))) return !r || r[0]?.isAnswered ? "left_or_used" : void 0;
 }
-var r7 = ({ hass: e, config: t }, n, r) => {
+var h9 = ({ hass: e, config: t }, n, r) => {
 	let i = n.facts.find((e) => e.id === r);
-	return C1(e, t, i?.areaId ?? n.areaId);
-}, i7 = (e, t, n) => ({
+	return cv(e, t, i?.areaId ?? n.areaId);
+}, g9 = (e, t, n) => ({
 	type: "question",
 	question: n,
 	thing: e,
@@ -8940,28 +18512,28 @@ var r7 = ({ hass: e, config: t }, n, r) => {
 	leads: [t],
 	leave: [t]
 });
-function a7(e, t, n) {
+function _9(e, t, n) {
 	let { hass: r } = e, { thing: i, ability: a, isShown: o, parts: s } = t, c = t.entities[0], l = s?.[0]?.isUsed ? "found_read_used" : "found_read_left", u = w(r, o ? "found_part" : "found_by_user");
 	return {
 		key: `asked ${c}`,
 		group: o ? "shown" : "left_out",
-		topic: ld(a),
+		topic: Sf(a),
 		name: K(r.states[c], c),
-		text: o ? w5([
+		text: o ? l9([
 			u,
 			w(r, l),
-			r7(e, i, c)
+			h9(e, i, c)
 		]) : u,
-		icon: d5(a),
+		icon: C7(a),
 		kind: `${n} ${o}`,
-		things: n === "left_or_used" ? c5 : s5[a],
+		things: n === "left_or_used" ? b7 : y7[a],
 		shared: u,
-		subject: i7(i, c, n)
+		subject: g9(i, c, n)
 	};
 }
-var o7 = ({ layout: e }, { ability: t }) => e.isTodayGone === !0 && ld(t) === "today";
-function s7({ discovery: e }, t) {
-	return o7(e, t) ? "today_gone" : t.isShown ? Cx(e, t) ? "default_list" : void 0 : [
+var v9 = ({ layout: e }, { ability: t }) => e.isTodayGone === !0 && Sf(t) === "today";
+function y9({ discovery: e }, t) {
+	return v9(e, t) ? "today_gone" : t.isShown ? c7(e, t) ? "default_list" : void 0 : [
 		"left_out",
 		"too_many",
 		"only_counts",
@@ -8970,43 +18542,46 @@ function s7({ discovery: e }, t) {
 		"service"
 	].find((e) => t.reasons.includes(e));
 }
-function c7({ ability: e, asked: t, entities: n, parts: r, points: i, program: a }) {
+function b9({ ability: e, asked: t, entities: n, parts: r, points: i, program: a }) {
 	if (t) return a ? [a.state] : n;
 	let o = (r ?? []).filter(({ isAnswered: e }) => e);
 	return o.length > 0 ? o.map(({ sensor: e }) => e) : e !== "danger" && i < 2 ? n.slice(0, 1) : [];
 }
-var l7 = ({ rated: e }, { asked: t, program: n, thing: r }) => t && n ? e.filter((e) => e.thing === r && e.isShown && e.ability === "wears") : [], u7 = 4;
-function d7(e, t) {
-	let n = f5(e, t);
+var x9 = ({ rated: e }, { asked: t, program: n, thing: r }) => t && n ? e.filter((e) => e.thing === r && e.isShown && e.ability === "wears") : [], S9 = 4;
+function C9(e, t) {
+	let n = w7(e, t);
 	if (!t.parts) return n;
-	let r = l0(e, t.parts).map(({ sensor: t }) => el(e, t)), i = r.length - u7, a = i > 0 ? ` ${w(e, "and_more").replace("{count}", String(i))}` : "";
-	return `${n}: ${r.slice(0, u7).join(", ")}${a}`;
+	let r = xv(e, t.parts).map(({ sensor: t }) => fu(e, t)), i = r.slice(0, S9).join(", "), a = r.length - S9;
+	return `${n}: ${a > 0 ? w(e, "parts_and_more", {
+		first: i,
+		count: a
+	}) : i}`;
 }
-function f7({ hass: e, discovery: t, index: n }) {
+function w9({ hass: e, discovery: t, index: n }) {
 	return t.doubts.filter(({ thing: e, question: t }) => t !== "left_or_used" || !n.leftWhole.has(e.id)).map(({ thing: t, entity: n, question: r }) => {
-		let i = yp[r], a = w(e, o5[r].text);
+		let i = ih[r], a = w(e, v7[r].text);
 		return {
 			key: `asked ${n}`,
 			group: "unsure",
-			topic: ld(i),
+			topic: Sf(i),
 			name: K(e.states[n], n),
 			text: a,
-			icon: d5(i),
+			icon: C7(i),
 			kind: r,
-			things: o5[r].things,
+			things: v7[r].things,
 			shared: a,
-			subject: i7(t, n, r)
+			subject: g9(t, n, r)
 		};
 	});
 }
-function p7({ hass: e, config: t, discovery: n }, r) {
+function T9({ hass: e, config: t, discovery: n }, r) {
 	let i = !n.sockets.has(r), a = w(e, i ? "found_has_switch" : "found_no_switch"), o = e.entities[r], s = o?.area_id ?? e.devices[o?.device_id ?? ""]?.area_id ?? void 0;
 	return {
 		key: `socket ${r}`,
 		group: "sockets",
 		name: K(e.states[r], r),
-		text: w5([a, C1(e, t, s)]),
-		icon: l5,
+		text: l9([a, cv(e, t, s)]),
+		icon: x7,
 		kind: `socket ${i}`,
 		things: "found_socket_list",
 		shared: a,
@@ -9018,9 +18593,9 @@ function p7({ hass: e, config: t, discovery: n }, r) {
 		}
 	};
 }
-var m7 = ({ rated: e, doubts: t }, n) => e.some(({ ability: e }) => ld(e) === n) || t.some(({ question: e }) => ld(yp[e]) === n);
-function h7({ hass: e, config: t, discovery: n, index: r, chosen: i }) {
-	let a = z(t.hide), o = w(e, "found_no_topic");
+var E9 = ({ rated: e, doubts: t }, n) => e.some(({ ability: e }) => Sf(e) === n) || t.some(({ question: e }) => Sf(ih[e]) === n);
+function eS({ hass: e, config: t, discovery: n, index: r, chosen: i }) {
+	let a = R(t.hide), o = w(e, "found_no_topic");
 	return [...i].filter((t) => e.states[t] && !a.has(t) && !r.rated.has(t) && !r.doubts.has(t) && !n.people.includes(t) && !n.presence.asked.includes(t)).map((t) => ({
 		key: `none ${t}`,
 		group: "left_out",
@@ -9028,16 +18603,22 @@ function h7({ hass: e, config: t, discovery: n, index: r, chosen: i }) {
 		text: o,
 		icon: "mdi:help-circle-outline",
 		kind: "none",
-		things: "entities",
+		things: "found_entities",
 		shared: o
 	}));
 }
-var g7 = ({ layout: e }, t) => e.tiles.length === 0 && t.some(({ group: e, topic: t }) => e === "shown" && (t === "household" || t === "security"));
-function _7(e, { rest: t }, n = e.localize) {
+var tS = ({ layout: e }, t) => e.tiles.length === 0 && t.some(({ group: e, topic: t }) => e === "shown" && (t === "household" || t === "security"));
+function nS(e, { rest: t }, n = e.localize) {
 	if (t.length === 0) return;
-	let r = (t, n) => w(e, t).replace("{count}", String(n)), i = t.filter(({ platform: e }) => e !== ""), a = (e) => e.reduce((e, { count: t }) => e + t, 0), o = a(t) - a(i), s = i.length > 0 ? a(i) : o, c = [`${s} ${w(e, s === 1 ? "further_value" : "further_values")}`];
-	return i.length > 0 && c.push(r(i.length === 1 ? "of_integration" : "of_integrations", i.length)), i.length > 0 && o > 0 && c.push(r("and_without_integration", o)), {
-		title: c.join(" "),
+	let r = t.filter(({ platform: e }) => e !== ""), i = (e) => e.reduce((e, { count: t }) => e + t, 0), a = i(t) - i(r), o = w(e, "further_values", { count: r.length > 0 ? i(r) : a }), s = r.length > 0 ? w(e, "of_integrations", {
+		values: o,
+		count: r.length
+	}) : o;
+	return {
+		title: r.length > 0 && a > 0 ? w(e, "and_without_integration", {
+			values: s,
+			count: a
+		}) : s,
 		sources: t.map(({ platform: t, count: r }) => ({
 			name: t ? n?.(`component.${t}.title`) || t : w(e, "without_integration"),
 			count: r
@@ -9045,8 +18626,8 @@ function _7(e, { rest: t }, n = e.localize) {
 	};
 }
 // src/popup/controls/ask-controller.ts
-E(), x();
-var v7 = 5e3, y7 = l`
+T(), x();
+var rS = 5e3, iS = l`
   .said {
     position: absolute;
     width: 1px;
@@ -9055,8 +18636,8 @@ var v7 = 5e3, y7 = l`
     clip-path: inset(50%);
     white-space: nowrap;
   }
-`, b7 = l`
-  ${y7}
+`, aS = l`
+  ${iS}
   /* Both labels lie on each other, so that the button has the same size with either. */
   .asks {
     display: grid;
@@ -9075,7 +18656,7 @@ var v7 = 5e3, y7 = l`
     color: var(--fh-on-warning);
     background: var(--fh-warning);
   }
-`, x7 = class {
+`, oS = class {
 	constructor(e) {
 		this.host = e, e.addController(this);
 	}
@@ -9102,13 +18683,13 @@ var v7 = 5e3, y7 = l`
       <span class="said" role="status">${s ? c(n) : ""}</span>`;
 	}
 	ask(e) {
-		clearTimeout(this.timer), this.asking = e, this.timer = setTimeout(() => this.stop(), v7), this.host.requestUpdate();
+		clearTimeout(this.timer), this.asking = e, this.timer = setTimeout(() => this.stop(), rS), this.host.requestUpdate();
 	}
 };
-a2(), ch(), tg(), o4();
-var S7 = class {
+g4(), bg(), p_(), _3();
+var sS = class {
 	constructor() {
-		this.path = window.location.pathname, this.opened = /* @__PURE__ */ new Set(), this.made = [], this.errors = /* @__PURE__ */ new Map(), this.isFile = !1, this.isBlock = !1, this.urlPath = Tm(), this.listeners = /* @__PURE__ */ new Set();
+		this.path = window.location.pathname, this.opened = /* @__PURE__ */ new Set(), this.made = [], this.errors = /* @__PURE__ */ new Map(), this.isFile = !1, this.isBlock = !1, this.urlPath = ug(), this.listeners = /* @__PURE__ */ new Set();
 	}
 	onChange(e) {
 		return this.listeners.add(e), () => this.listeners.delete(e);
@@ -9143,7 +18724,7 @@ var S7 = class {
 	linesToCopy(e) {
 		if (!this.isFile || this.made.length === 0) return;
 		let t = this.configOf(e);
-		return this.isBlock ? n4({ [rh]: t }) : n4({ topics: t.topics ?? {} }, "  ");
+		return this.isBlock ? p3({ [hg]: t }) : p3({ topics: t.topics ?? {} }, "  ");
 	}
 	async choose(e, t, n, r) {
 		let i = {
@@ -9155,11 +18736,11 @@ var S7 = class {
 		if (this.made = [...this.made, i], this.errors.delete(t), this.changed(), this.isFile) this.replaceEarlier(i);
 		else {
 			try {
-				await Ty(e, this.urlPath, n), i.isSaved = !0;
-				let t = yh(e, this.urlPath);
+				await l4(e, this.urlPath, n), i.isSaved = !0;
+				let t = i_(e, this.urlPath);
 				typeof t == "object" && t.source !== "strategy" && (this.settled = void 0), this.replaceEarlier(i);
 			} catch (e) {
-				if (e instanceof e2 && e.reason === "yaml") this.isFile = !0, this.isBlock = e.block !== void 0;
+				if (e instanceof d4 && e.reason === "yaml") this.isFile = !0, this.isBlock = e.block !== void 0;
 				else {
 					let r = !this.made.some((e) => this.isAfter(e, i));
 					this.drop(i);
@@ -9186,9 +18767,9 @@ var S7 = class {
 		this.corrected = void 0;
 		for (let e of this.listeners) e();
 	}
-}, C7, w7 = () => C7?.path === window.location.pathname;
-x(), bo(), E(), $();
-var T7 = l`
+}, cS, lS = () => cS?.path === window.location.pathname;
+x(), oc(), T(), $();
+var uS = l`
   h2,
   h3 {
     margin: 12px 4px 4px;
@@ -9197,11 +18778,11 @@ var T7 = l`
     font-weight: 600;
     letter-spacing: -0.01em;
   }
-`, E7 = (e, t = !1) => t ? v`<h3>${e}</h3>` : v`<h2>${e}</h2>`, e9 = class extends Q {
+`, dS = (e, t = !1) => t ? v`<h3>${e}</h3>` : v`<h2>${e}</h2>`, fS = class extends Q {
 	static {
 		this.styles = [
 			Z,
-			T7,
+			uS,
 			l`
       ha-icon {
         display: inline-flex;
@@ -9216,10 +18797,10 @@ var T7 = l`
 		return { heading: w(e, "heading") };
 	}
 	static getConfigElement() {
-		return d8("heading");
+		return Cx("heading");
 	}
 	setConfig(e) {
-		ao(e, "heading"), oo(e, {
+		ys(e, "heading"), bs(e, {
 			heading: "text",
 			icon: "text"
 		}), super.setConfig(e);
@@ -9238,8 +18819,8 @@ var T7 = l`
 		return v`<h2>${n}${e}</h2>`;
 	}
 };
-x(), E();
-var t9 = l`
+x(), T();
+var pS = l`
   .page {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -9323,11 +18904,11 @@ var t9 = l`
   .warning .level span {
     background: var(--fh-warning-text);
   }
-`, n9 = (e) => v`<span class="label pieces">
+`, mS = (e) => v`<span class="label pieces">
     ${e.map(({ name: e, amount: t }, n) => v`${n === 0 ? y : v`<span class="dot">·</span>`}
           <span class="what">${e}</span>
           ${t === void 0 ? y : v`<span class="amount">${t}</span>`}`)}
-  </span>`, r9 = (e, t, n) => v`<ul class="surface" role="list" lang=${C(e)}>
+  </span>`, hS = (e, t, n) => v`<ul class="surface" role="list" lang=${C(e)}>
     ${S(t, ({ entity: e }) => e, ({ entity: e, name: t, text: r, pieces: i, icon: a, level: o, isWarning: s, isOpen: c }) => v`<li>
           <button
             class="line ${c ? "open" : ""} ${s ? "warning" : ""}"
@@ -9336,14 +18917,14 @@ var t9 = l`
             <span class="icon"><ha-icon .icon=${a}></ha-icon></span>
             <span>
               <span class="name">${t}</span>
-              ${i ? n9(i) : v`<span class="label">${r}</span>`}
+              ${i ? mS(i) : v`<span class="label">${r}</span>`}
             </span>
             ${o === void 0 ? y : v`<span class="level" aria-hidden="true">
                     <span style="width: ${Math.min(100, Math.max(0, o))}%"></span>
                   </span>`}
           </button>
         </li>`)}
-  </ul>`, i9 = class {
+  </ul>`, gS = class {
 	constructor() {
 		this.shown = [];
 	}
@@ -9352,14 +18933,14 @@ var t9 = l`
 		return this.shown = [...r, ...e.filter(({ entity: e }) => !i.has(e))], this.shown;
 	}
 };
-x(), l_(), Y(), rm(), E(), O(), I(), m1(), $(), l3();
-var a9 = 6, o9 = "rest", s9 = class extends Q {
+x(), x1(), Y(), hh(), T(), D(), F(), E0(), $(), b6();
+var _S = 6, vS = "rest", yS = class extends Q {
 	static {
 		this.styles = [
 			Z,
-			T7,
-			t9,
-			b7,
+			uS,
+			pS,
+			aS,
 			l`
       /* A button at the far end of a wide screen would not look as if it belonged to its name. */
       .page {
@@ -9522,16 +19103,16 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
 		];
 	}
 	constructor() {
-		super(), this.presence = new c3(this, (e) => {
+		super(), this.presence = new y6(this, (e) => {
 			let { config: t } = this;
-			return t ? f1(this.discoveryNow(e).presence.persons) : [];
-		}), new nm(this);
+			return t ? w0(this.discoveryNow(e).presence.persons) : [];
+		}), new mh(this);
 	}
 	connectedCallback() {
-		super.connectedCallback(), this.session = (C7 && w7() || (C7 = new S7()), C7), this.stopSession = this.session.onChange(() => this.requestUpdate()), this.requestUpdate();
+		super.connectedCallback(), this.session = (cS && lS() || (cS = new sS()), cS), this.stopSession = this.session.onChange(() => this.requestUpdate()), this.requestUpdate();
 	}
 	disconnectedCallback() {
-		super.disconnectedCallback(), this.stopSession?.(), w7() || (C7 = void 0);
+		super.disconnectedCallback(), this.stopSession?.(), lS() || (cS = void 0);
 	}
 	getGridOptions() {
 		return {
@@ -9540,7 +19121,7 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
 		};
 	}
 	watched(e) {
-		return p1(this.discoveryNow(e).presence.persons);
+		return T0(this.discoveryNow(e).presence.persons);
 	}
 	firstUpdated(e) {
 		super.firstUpdated(e);
@@ -9556,7 +19137,7 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
 		return (this.corrected?.config !== t || this.corrected.home !== n) && (this.corrected = {
 			config: t,
 			home: n,
-			discovery: hp(e, t, { ...n })
+			discovery: eh(e, t, { ...n })
 		}), this.corrected.discovery;
 	}
 	render() {
@@ -9564,9 +19145,9 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
 		let { hass: t, session: n } = this;
 		if (!t || !n) return y;
 		let r = this.isAutomatic ? "unknown" : this.answer, i = typeof r == "object" ? r : void 0, a = i?.canSavePopups === !1, o = n.configOf(this.dashboard), s = this.discoveryWith(t, o), c = i?.byHand ? function(e, t) {
-			let { layout: n, items: r } = e, { topicTiles: i, topicPages: a, hasToday: o } = t, s = [...i].filter(my).flatMap((t) => gp(e, t) ?? []), c = {
+			let { layout: n, items: r } = e, { topicTiles: i, topicPages: a, hasToday: o } = t, s = [...i].filter(T2).flatMap((t) => th(e, t) ?? []), c = {
 				security: a.has("security") ? r.security : [],
-				household: r5(e, t)
+				household: h7(e, t)
 			};
 			for (let e of ["security", "household"]) c[e].length > 0 && !s.some((t) => t[e].length > 0) && s.push({
 				topic: e,
@@ -9597,7 +19178,7 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
 		return v`<div
         class="page"
         lang=${C(t)}
-        style="${n_(P(this.dashboard), F(t))} --space-below: ${this.hasBar(t, i) ? 84 : 14}px"
+        style="${m1(N(this.dashboard), P(t))} --space-below: ${this.hasBar(t, i) ? 84 : 14}px"
       >
         <p>${w(t, f.lines.length > 0 ? m : "found_nothing")}</p>
         ${f.isAlone && !p ? v`<p>${w(t, "found_alone")}</p>` : y}
@@ -9608,7 +19189,7 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
 	}
 	hasBar(e, t) {
 		let { dashboard: n } = this;
-		return fx(e, n, t?.bars ? t.bars.get(D.found) ?? [] : cx(e, n, this.discovery(e).layout), (e) => this.hasPage(e)).length > 0;
+		return w5(e, n, t?.bars ? t.bars.get(E.found) ?? [] : b5(e, n, this.discovery(e).layout), (e) => this.hasPage(e)).length > 0;
 	}
 	viewOf({ hass: e, config: t, discovery: n }) {
 		let r = function(e, t, n, r) {
@@ -9616,8 +19197,8 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
 				hass: e,
 				config: t,
 				discovery: n,
-				index: bx(n),
-				chosen: z(t.topics?.show)
+				index: a7(n),
+				chosen: R(t.topics?.show)
 			}, a = new Set(t.topics?.hide), { tiles: o } = n.layout, s = o[0]?.topic === "household" ? [
 				"today",
 				"household",
@@ -9633,35 +19214,35 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
 			], l = [
 				...function(e) {
 					let { discovery: t, index: n } = e, r = /* @__PURE__ */ new Map(), i = [];
-					for (let a of t.rated.flatMap((t) => T5(e, t))) {
-						let t = n7(e, a);
+					for (let a of t.rated.flatMap((t) => u9(e, t))) {
+						let t = m9(e, a);
 						if (t) {
-							i.push(a7(e, a, t));
+							i.push(_9(e, a, t));
 							continue;
 						}
-						let { ability: o, thing: s, entities: c, isShown: l } = a, u = ld(o), d = u === "today" ? c[0] : "", f = !l && n.leftWhole.has(s.id) && E5(a), p = [
+						let { ability: o, thing: s, entities: c, isShown: l } = a, u = Sf(o), d = u === "today" ? c[0] : "", f = !l && n.leftWhole.has(s.id) && d9(a), p = [
 							u,
 							s.id,
 							d,
 							l,
-							f || s7(e, a)
+							f || y9(e, a)
 						].join(" ");
 						r.set(p, [...r.get(p) ?? [], a]);
 					}
 					return [...i, ...[...r.values()].map((t) => function(e, t) {
-						let { hass: n, discovery: r, chosen: i } = e, [a, ...o] = [...t].sort((e, t) => Number(e7(t)) - Number(e7(e))), { thing: s, ability: c } = a, l = ld(c), u = l7(r, a), d = a.program?.state ?? a.entities[0], f = a.isShown && !Cx(r, a), p = o7(r, a), m = s7(e, a), h = xx(a), g = h && !a.isShown ? t.filter(({ parts: e }) => !e) : t, _ = C5([...g, ...u].flatMap(({ entities: e }) => e)), ee = h && !f ? [a] : [a, ...o], te = C5(ee.map((e) => f5(n, e))), ne = _.some((e) => i.has(e)), re = f ? ne && w(n, "found_chosen") : m && p5(n, m), ie = f && c === "events" && !ne && w(n, "found_counting"), ae = _.length === 1 || !d.startsWith("binary_sensor."), oe = l === "household" || !ae ? Ec(n, d) : K(n.states[d], d);
+						let { hass: n, discovery: r, chosen: i } = e, [a, ...o] = [...t].sort((e, t) => Number(f9(t)) - Number(f9(e))), { thing: s, ability: c } = a, l = Sf(c), u = x9(r, a), d = a.program?.state ?? a.entities[0], f = a.isShown && !c7(r, a), p = v9(r, a), m = y9(e, a), h = o7(a), g = h && !a.isShown ? t.filter(({ parts: e }) => !e) : t, _ = c9([...g, ...u].flatMap(({ entities: e }) => e)), ee = h && !f ? [a] : [a, ...o], te = c9(ee.map((e) => w7(n, e))), ne = _.some((e) => i.has(e)), re = f ? ne && w(n, "found_chosen") : m && T7(n, m), ie = f && c === "events" && !ne && w(n, "found_counting"), ae = _.length === 1 || !d.startsWith("binary_sensor."), oe = l === "household" || !ae ? du(n, d) : K(n.states[d], d);
 						return {
 							key: `${l} ${f} ${d}`,
 							group: f ? "shown" : "left_out",
 							topic: l,
 							name: oe,
-							text: w5([
-								...C5(ee.map((e) => d7(n, e))),
-								f && r7(e, s, d),
+							text: l9([
+								...c9(ee.map((e) => C9(n, e))),
+								f && h9(e, s, d),
 								ie,
 								re
 							]),
-							icon: d5(c, d),
+							icon: C7(c, d),
 							kind: [
 								l,
 								f,
@@ -9669,8 +19250,8 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
 								m,
 								ie
 							].join(" "),
-							things: s5[c],
-							shared: w5([
+							things: y7[c],
+							shared: l9([
 								...te,
 								ie,
 								!f && re
@@ -9679,8 +19260,8 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
 								type: "device",
 								thing: s,
 								ids: _,
-								leads: C5([d, ...[...g, ...u].flatMap(c7)]),
-								leave: h ? C5([d, ...[...o.filter(({ ability: e }) => e !== "wears"), ...u].flatMap(({ entities: e }) => e)]) : _
+								leads: c9([d, ...[...g, ...u].flatMap(b9)]),
+								leave: h ? c9([d, ...[...o.filter(({ ability: e }) => e !== "wears"), ...u].flatMap(({ entities: e }) => e)]) : _
 							}
 						};
 					}(e, t))];
@@ -9688,9 +19269,9 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
 				...function(e, t, n) {
 					let { presence: r, layout: i } = t, a = w(e, "found_person"), o = r.persons.map((o) => {
 						let { id: s } = o, c = i.people.includes(s), l = function(e, t) {
-							let n = [.../* @__PURE__ */ new Set([...hf(t), ...t.chosen ? [t.chosen] : []])].map((n) => ({
+							let n = [.../* @__PURE__ */ new Set([...em(t), ...t.chosen ? [t.chosen] : []])].map((n) => ({
 								id: n,
-								name: _5(e, t, n)
+								name: n9(e, t, n)
 							}));
 							return n.map(({ id: e, name: t }) => ({
 								id: e,
@@ -9701,13 +19282,13 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
 							key: `person ${s}`,
 							group: c ? "shown" : "left_out",
 							place: c ? "people" : void 0,
-							name: g5(e, s),
-							text: v5(e, t, n, s),
-							longest: c ? b5(e, o, l, r, n) : void 0,
-							icon: d5("person"),
+							name: t9(e, s),
+							text: r9(e, t, n, s),
+							longest: c ? a9(e, o, l, r, n) : void 0,
+							icon: C7("person"),
 							kind: `person ${c}`,
-							things: s5.person,
-							shared: c ? a : h5([a, w(e, "found_by_user")]),
+							things: y7.person,
+							shared: c ? a : e9([a, w(e, "found_by_user")]),
 							subject: {
 								type: "person",
 								ids: [s],
@@ -9718,7 +19299,7 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
 						};
 					}), s = r.persons.filter(({ id: e }) => i.people.includes(e)).map(({ id: t }) => ({
 						id: t,
-						name: g5(e, t)
+						name: t9(e, t)
 					}));
 					if (s.length === 0) return o;
 					let c = [...r.asked, ...r.dismissed].map((t) => {
@@ -9726,9 +19307,9 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
 						return {
 							key: `presence ${t}`,
 							group: n ? "unsure" : "left_out",
-							name: g5(e, t),
+							name: t9(e, t),
 							text: i,
-							icon: d5("person"),
+							icon: C7("person"),
 							kind: `presence ${n}`,
 							things: "found_helpers",
 							shared: i,
@@ -9743,22 +19324,22 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
 					});
 					return [...o, ...c];
 				}(e, n, r),
-				...f7(i).filter(({ topic: e }) => !a.has(e)),
-				...[...n.sockets, ...n.switchable].map((e) => p7(i, e)),
-				...s.filter((e) => a.has(e) && m7(n, e)).map((t) => function(e, t) {
+				...w9(i).filter(({ topic: e }) => !a.has(e)),
+				...[...n.sockets, ...n.switchable].map((e) => T9(i, e)),
+				...s.filter((e) => a.has(e) && E9(n, e)).map((t) => function(e, t) {
 					let n = w(e, "found_topic_hidden");
 					return {
 						key: `hidden ${t}`,
 						group: "left_out",
-						name: w(e, wx(t)),
+						name: w(e, l7(t)),
 						text: n,
 						icon: "mdi:eye-off-outline",
 						kind: `hidden ${t}`,
-						things: "devices",
+						things: "found_devices",
 						shared: n
 					};
 				}(e, t)),
-				...h7(i)
+				...eS(i)
 			], u = [
 				"shown",
 				"unsure",
@@ -9767,15 +19348,15 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
 			], d = ({ group: e, topic: t, place: n }) => u.indexOf(e) * 100 + (e === "shown" ? c.indexOf(n) * 10 + s.indexOf(t) : 0);
 			return l.map((e) => e.group === "shown" && !e.place ? {
 				...e,
-				place: Sx(n, e.topic, e.subject?.thing)
+				place: s7(n, e.topic, e.subject?.thing)
 			} : e).sort((e, t) => d(e) - d(t)).map((r) => r.subject ? {
 				...r,
-				before: Tx(e, t, n, r.subject)
+				before: u7(e, t, n, r.subject)
 			} : r);
 		}(e, t, n, this.presence.checks);
 		return {
 			lines: r,
-			isAlone: g7(n, r)
+			isAlone: tS(n, r)
 		};
 	}
 	groups(e, t, n) {
@@ -9785,20 +19366,17 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
 			i("sockets"),
 			i("left_out")
 		], l = (n) => this.list(e, t, n), u = (e, t, n) => n.length === 0 ? y : v`<div class="group">
-            ${E7(w(r, e))}
+            ${dS(w(r, e))}
             <p>${w(r, t)}</p>
             ${l(n)}
           </div>`, d = [...new Set(a.map(({ place: e }) => e))], f = (e) => {
-			if (e) return E7(w(r, wx(e)), !0);
+			if (e) return dS(w(r, l7(e)), !0);
 			if (!n) return y;
-			let t = a.every(({ place: e, topic: t }) => e || t === "today" || t && n.headerTopics.has(t));
-			return v`<p>
-        ${w(r, "found_no_tile")}
-        ${t ? w(r, n.hasHints ? "found_header_and_hints_speak" : "found_header_speaks") : y}
-      </p>`;
+			let t = a.every(({ place: e, topic: t }) => e || t === "today" || t && n.headerTopics.has(t)), { hasHints: i } = n;
+			return v`<p>${w(r, t ? i ? "found_no_tile_but_header_and_hints" : "found_no_tile_but_header" : "found_no_tile")}</p>`;
 		}, p = this.session.opened.has("left_out");
 		return v`<div class="group">
-        ${E7(w(r, "found_shown"))}
+        ${dS(w(r, "found_shown"))}
         ${d.length === 0 ? v`<div class="surface empty">${w(r, "found_none")}</div>` : d.map((e) => v`${f(e)} ${l(a.filter((t) => t.place === e))}`)}
       </div>
       ${u("found_unsure", "found_unsure_note", o)}
@@ -9816,21 +19394,19 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
 	list(e, t, n) {
 		let r = /* @__PURE__ */ new Map();
 		for (let e of n) r.set(e.kind, [...r.get(e.kind) ?? [], e]);
-		let i = [...r.values()].flatMap((e) => e.length < a9 ? e.map((e) => [e]) : [e]);
+		let i = [...r.values()].flatMap((e) => e.length < _S ? e.map((e) => [e]) : [e]);
 		return v`<ul class="surface" role="list">
       ${S(i, ([e]) => e.key, (n) => n.length === 1 ? this.item(e, t, n[0]) : this.bundle(e, t, n))}
     </ul>`;
 	}
 	bundle(e, t, n) {
-		let { hass: r } = e, { group: i, kind: a, things: o, shared: s, icon: c } = n[0], l = this.session.opened.has(a), u = i === "left_out" ? ` ${w(r, "found_same_kind")}` : "";
-		return v`<li>
-        ${this.opener(a, c, `${n.length} ${w(r, o)}${u}`, s)}
-      </li>
+		let { hass: r } = e, { group: i, kind: a, things: o, shared: s, icon: c } = n[0], l = this.session.opened.has(a), u = w(r, o, { count: n.length }), d = i === "left_out" ? w(r, "found_same_kind", { things: u }) : u;
+		return v`<li>${this.opener(a, c, d, s)}</li>
       ${l ? S(n, ({ key: e }) => e, (n) => this.item(e, t, n)) : y}`;
 	}
 	opener(e, t, n, r) {
 		return v`<button
-      class="bundle ${e === o9 ? o9 : ""}"
+      class="bundle ${e === vS ? vS : ""}"
       aria-expanded=${this.session.opened.has(e)}
       @click=${() => this.toggle(e)}
     >
@@ -9843,7 +19419,7 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
     </button>`;
 	}
 	stateOf({ hass: e, config: t, discovery: n }, r) {
-		return r.subject && Tx(e, t, n, r.subject);
+		return r.subject && u7(e, t, n, r.subject);
 	}
 	changeOf(e, t) {
 		let { hass: n, discovery: r } = e;
@@ -9851,10 +19427,10 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
 		let i = this.stateOf(e, t), { subject: a, before: o } = t;
 		if (a && i && o) {
 			if (a.type === "person" && i.is === "shown" && o.is === "shown") {
-				let e = v5(n, r, this.presence.checks, a.leads[0]);
+				let e = r9(n, r, this.presence.checks, a.leads[0]);
 				return e === t.text ? void 0 : e;
 			}
-			if (i.is !== o.is || i.isUsed !== o.isUsed || i.option !== o.option) return t5(n, r, a, i, o);
+			if (i.is !== o.is || i.isUsed !== o.isUsed || i.option !== o.option) return p7(n, r, a, i, o);
 		}
 	}
 	item(e, t, n) {
@@ -9872,7 +19448,7 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
               ${p}
             </button>` : v`<span class="words">${p}</span>`}
       ${r && l && f ? v`<span class="choices">
-              ${e5(l, f).map((r, i) => this.button(e, t, n, r, i))}
+              ${f7(l, f).map((r, i) => this.button(e, t, n, r, i))}
             </span>` : y}
     </li>`;
 	}
@@ -9902,10 +19478,10 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
 		return n ? `${n.name}: ${this.changeOf(e, n) ?? n.text}` : "";
 	}
 	rest({ hass: e, discovery: t }) {
-		let n = _7(e, t, this.session.localize);
+		let n = nS(e, t, this.session.localize);
 		return n ? v`<ul class="surface" role="list">
-      <li>${this.opener(o9, "mdi:counter", n.title, w(e, "found_rest_note"))}</li>
-      ${this.session.opened.has(o9) ? n.sources.map(({ name: e, count: t }) => v`<li class="source"><span>${e}</span> <span>${t}</span></li>`) : y}
+      <li>${this.opener(vS, "mdi:counter", n.title, w(e, "found_rest_note"))}</li>
+      ${this.session.opened.has(vS) ? n.sources.map(({ name: e, count: t }) => v`<li class="source"><span>${e}</span> <span>${t}</span></li>`) : y}
     </ul>` : y;
 	}
 	problem(e, t) {
@@ -9919,7 +19495,7 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
 	}
 	toggle(e) {
 		let { opened: t } = this.session;
-		t.delete(e) || t.add(e), e === o9 && this.loadNames(), this.requestUpdate();
+		t.delete(e) || t.add(e), e === vS && this.loadNames(), this.requestUpdate();
 	}
 	async loadNames() {
 		let e = this.session;
@@ -9929,8 +19505,8 @@ var a9 = 6, o9 = "rest", s9 = class extends Q {
 		} catch {}
 	}
 };
-x(), E(), O(), $();
-var c9 = class extends Q {
+x(), T(), D(), $();
+var bS = class extends Q {
 	static {
 		this.styles = [Z, l`
       button {
@@ -9959,21 +19535,21 @@ var c9 = class extends Q {
 	}
 	render() {
 		let { hass: e } = this;
-		return !e || !this.hasPage(D.found) ? y : v`<button @click=${() => yn(this, D.found)}>
+		return !e || !this.hasPage(E.found) ? y : v`<button @click=${() => ai(this, E.found)}>
       ${w(e, "found")}<ha-icon icon="mdi:chevron-right"></ha-icon>
     </button>`;
 	}
 };
-x(), l_(), rm(), wm(), E(), I(), oy(), $();
-var l9 = "(max-width: 870px)", u9 = 3, d9 = 5, f9 = class extends Q {
+x(), x1(), hh(), lg(), T(), F(), _2(), $();
+var xS = "(max-width: 870px)", SS = 3, CS = 5, wS = class extends Q {
 	static {
 		this.properties = { isOpen: { state: !0 } };
 	}
 	static {
 		this.styles = [
 			Z,
-			T7,
-			t9,
+			uS,
+			pS,
 			l`
       :host {
         /* Below the bar of Home Assistant when the chip leads here. */
@@ -10021,20 +19597,20 @@ var l9 = "(max-width: 870px)", u9 = 3, d9 = 5, f9 = class extends Q {
 		];
 	}
 	constructor() {
-		super(), this.connectedWhileHidden = !0, this.narrow = window.matchMedia(l9), this.onWidth = () => this.requestUpdate(), this.isOpen = !1, new nm(this);
+		super(), this.connectedWhileHidden = !0, this.narrow = window.matchMedia(xS), this.onWidth = () => this.requestUpdate(), this.isOpen = !1, new mh(this);
 	}
 	static getStubConfig() {
 		return {};
 	}
 	static getConfigElement() {
-		return d8("hints");
+		return Cx("hints");
 	}
 	connectedCallback() {
 		super.connectedCallback(), this.stopOffering = (
 		// src/core/hints-place.ts
 		function(e) {
-			return bm.add(e), xm.forEach((e) => e()), () => {
-				bm.delete(e), xm.forEach((e) => e());
+			return ag.add(e), og.forEach((e) => e()), () => {
+				ag.delete(e), og.forEach((e) => e());
 			};
 		})(this), this.narrow.addEventListener("change", this.onWidth);
 	}
@@ -10052,10 +19628,10 @@ var l9 = "(max-width: 870px)", u9 = 3, d9 = 5, f9 = class extends Q {
 		}), this.renderRoot.querySelector("h2")?.focus({ preventScroll: !0 });
 	}
 	watched(e) {
-		return ty(e, this.home(e), this.discovery(e));
+		return f2(e, this.home(e), this.discovery(e));
 	}
 	hints(e) {
-		return Ev({
+		return u2({
 			hass: e,
 			config: this.dashboard,
 			home: this.home(e),
@@ -10077,9 +19653,9 @@ var l9 = "(max-width: 870px)", u9 = 3, d9 = 5, f9 = class extends Q {
 	render() {
 		let { hass: e } = this;
 		if (!e || this.hidden) return y;
-		let t = this.hints(e), { length: n } = t, r = this.narrow.matches ? u9 : d9, i = this.isOpen ? t : t.slice(0, r);
-		return v`<div class="page" style=${n_(P(this.dashboard), F(e))}>
-      <h2 tabindex="-1">${n} ${w(e, n === 1 ? "hint" : "hints")}</h2>
+		let t = this.hints(e), { length: n } = t, r = this.narrow.matches ? SS : CS, i = this.isOpen ? t : t.slice(0, r);
+		return v`<div class="page" style=${m1(N(this.dashboard), P(e))}>
+      <h2 tabindex="-1">${w(e, "count_hints", { count: n })}</h2>
       ${n === 0 ? v`<div class="surface empty">${w(e, "no_hints")}</div>` : v`<ul class="surface" role="list" lang=${C(e)}>
               ${S(i, ({ key: e }) => e, (e) => v`<li>${this.line(e)}</li>`)}
               ${n > r ? v`<li>${this.toggle(e, n - r)}</li>` : y}
@@ -10094,7 +19670,7 @@ var l9 = "(max-width: 870px)", u9 = 3, d9 = 5, f9 = class extends Q {
       <span class="icon"><ha-icon .icon=${a}></ha-icon></span>
       <span>
         <span class="name">${t}</span>
-        ${r ? n9(r) : v`<span class="label">${n}</span>`}
+        ${r ? mS(r) : v`<span class="label">${n}</span>`}
       </span>
       ${i === void 0 ? y : v`<span class="value">${i}</span>`}
     </button>`;
@@ -10106,31 +19682,31 @@ var l9 = "(max-width: 870px)", u9 = 3, d9 = 5, f9 = class extends Q {
       aria-expanded=${n}
       @click=${() => this.isOpen = !n}
     >
-      ${n ? w(e, "show_less") : w(e, "and_more").replace("{count}", String(t))}
+      ${n ? w(e, "show_less") : w(e, "more_hints", { count: t })}
     </button>`;
 	}
 };
-x(), l_(), rm(), E(), I(), fv(), hv(), $();
-var p9 = "mdi:check", m9 = (e, t) => ({
+x(), x1(), hh(), T(), F(), Cy(), Ey(), $();
+var TS = "mdi:check", ES = (e, t) => ({
 	...e,
 	text: t,
 	pieces: void 0,
-	icon: p9,
+	icon: TS,
 	level: void 0,
 	isWarning: !1
-}), h9 = class extends Q {
+}), eC = class extends Q {
 	static {
 		this.styles = [
 			Z,
-			T7,
-			t9
+			uS,
+			pS
 		];
 	}
 	constructor() {
-		super(), this.needs = new i9(), this.silent = new i9(), this.fine = new i9(), new nm(this);
+		super(), this.needs = new gS(), this.silent = new gS(), this.fine = new gS(), new mh(this);
 	}
 	connectedCallback() {
-		super.connectedCallback(), this.needs = new i9(), this.silent = new i9(), this.fine = new i9(), this.requestUpdate();
+		super.connectedCallback(), this.needs = new gS(), this.silent = new gS(), this.fine = new gS(), this.requestUpdate();
 	}
 	getGridOptions() {
 		return {
@@ -10142,27 +19718,27 @@ var p9 = "mdi:check", m9 = (e, t) => ({
 		return this.discovery(e).items.household;
 	}
 	watched(e) {
-		return pv(e, this.items(e));
+		return wy(e, this.items(e));
 	}
 	render() {
 		let { hass: e } = this, t = e && this.items(e);
 		if (!t || t.length === 0) return y;
-		let { needs: n, silent: r, fine: i } = this.lines(e, t), a = (e) => E7(e, this.config?.below_heading), o = (t, n) => n.length === 0 ? y : v`${a(t)} ${r9(e, n, (e) => this.popup({ entityId: e }))}`, s = T(w(e, "needs_you")), c = n.length + r.length === 0;
-		return v`<div class="page" style=${n_(P(this.dashboard), F(e))}>
+		let { needs: n, silent: r, fine: i } = this.lines(e, t), a = (e) => dS(e, this.config?.below_heading), o = (t, n) => n.length === 0 ? y : v`${a(t)} ${hS(e, n, (e) => this.popup({ entityId: e }))}`, s = w(e, "title_needs_you"), c = n.length + r.length === 0;
+		return v`<div class="page" style=${m1(N(this.dashboard), P(e))}>
       ${c ? v`${a(s)}
               <div class="surface empty">${w(e, "all_done")}</div>` : o(s, n)}
-      ${o(T(w(e, "not_reachable")), r)} ${o(w(e, "all_good"), i)}
+      ${o(w(e, "title_not_reachable"), r)} ${o(w(e, "all_good"), i)}
     </div>`;
 	}
 	lines(e, t) {
-		let n = _0(e, this.dashboard, t, /* @__PURE__ */ new Date()), r = new Set(t.flatMap(({ thing: e }) => e.facts.map(({ id: e }) => e))), i = /* @__PURE__ */ new Set(), a = (e, t, n) => {
+		let n = ny(e, this.dashboard, t, /* @__PURE__ */ new Date()), r = new Set(t.flatMap(({ thing: e }) => e.facts.map(({ id: e }) => e))), i = /* @__PURE__ */ new Set(), a = (e, t, n) => {
 			let a = ({ entity: e }) => r.has(e) && !i.has(e), o = e.update(t.filter(a), n).filter(a);
 			for (let { entity: e } of o) i.add(e);
 			return o;
 		}, o = new Map(n.silent.map((e) => [e.entity, e]));
 		return {
-			needs: a(this.needs, n.needs, (t) => o.get(t.entity) ?? m9(t, w(e, "done"))),
-			silent: a(this.silent, n.silent, (t) => m9(t, w(e, "reachable_again"))),
+			needs: a(this.needs, n.needs, (t) => o.get(t.entity) ?? ES(t, w(e, "done"))),
+			silent: a(this.silent, n.silent, (t) => ES(t, w(e, "reachable_again"))),
 			fine: a(this.fine, n.fine, (e) => ({
 				...e,
 				text: "–",
@@ -10172,8 +19748,8 @@ var p9 = "mdi:check", m9 = (e, t) => ({
 		};
 	}
 };
-x(), B(), Y(), rm(), E(), O(), T_(), _y(), hv(), $();
-var g9 = 5, _9 = class extends Q {
+x(), z(), Y(), hh(), T(), D(), u0(), t4(), Ey(), $();
+var tC = 5, nC = class extends Q {
 	static {
 		this.styles = [Z, l`
       :host {
@@ -10212,7 +19788,7 @@ var g9 = 5, _9 = class extends Q {
         min-width: 62px;
         max-width: 140px;
         min-height: 52px;
-        padding: 6px;
+        padding: 6px 2px;
         box-sizing: border-box;
         border-radius: calc(var(--fh-radius) - 6px);
         color: var(--fh-text-soft);
@@ -10267,12 +19843,12 @@ var g9 = 5, _9 = class extends Q {
     `];
 	}
 	constructor() {
-		super(), this.restore = [], this.isNew = !0, new nm(this);
+		super(), this.restore = [], this.isNew = !0, new mh(this);
 	}
 	connectedCallback() {
 		super.connectedCallback();
-		let { current: e } = this.config ?? {}, t = this.dashboard.views?.find((t, n) => Ta(t, n) === e);
-		this.restore = [y_(this, t?.background === void 0)], t && this.restore.push(C_(this)), this.isNew = !0, this.requestUpdate();
+		let { current: e } = this.config ?? {}, t = this.dashboard.views?.find((t, n) => fs(t, n) === e);
+		this.restore = [i0(this, t?.background === void 0)], t && this.restore.push(c0(this)), this.isNew = !0, this.requestUpdate();
 	}
 	disconnectedCallback() {
 		super.disconnectedCallback();
@@ -10286,7 +19862,7 @@ var g9 = 5, _9 = class extends Q {
 		if (!this.isConnected) return;
 		let e = this.renderRoot.querySelector(".bar");
 		if (!e) return this.leaveSpace();
-		this.releaseSpace ??= w_(this, "calc(84px + var(--safe-area-inset-bottom, 0px))"), this.isNew && function(e) {
+		this.releaseSpace ??= l0(this, "calc(84px + var(--safe-area-inset-bottom, 0px))"), this.isNew && function(e) {
 			let t = e.querySelector("[aria-current]");
 			if (!t) return;
 			let n = (e) => {
@@ -10298,11 +19874,11 @@ var g9 = 5, _9 = class extends Q {
 	}
 	pages(e) {
 		let { pages: t = [] } = this.config ?? {};
-		return fx(e, this.dashboard, t, (e) => this.hasPage(e));
+		return w5(e, this.dashboard, t, (e) => this.hasPage(e));
 	}
 	tile(e, { path: t }) {
-		let n = sx(t);
-		return n && gp(this.discovery(e), n);
+		let n = y5(t);
+		return n && th(this.discovery(e), n);
 	}
 	getCardSize() {
 		return 0;
@@ -10316,7 +19892,7 @@ var g9 = 5, _9 = class extends Q {
 	watched(e) {
 		return this.pages(e).flatMap((t) => {
 			let n = this.tile(e, t);
-			return n ? [...pv(e, n.household), ...pv(e, n.security)] : [];
+			return n ? [...wy(e, n.household), ...wy(e, n.security)] : [];
 		});
 	}
 	render() {
@@ -10324,13 +19900,13 @@ var g9 = 5, _9 = class extends Q {
 		if (!e || !t) return y;
 		let n = this.pages(e);
 		if (n.length === 0) return y;
-		let r = n.length > g9 ? "scrolls" : n.length === g9 ? "full" : "";
+		let r = n.length > tC ? "scrolls" : n.length === tC ? "full" : "";
 		return v`<nav aria-label=${w(e, "pages")}>
       <div class="bar ${r}">
         ${n.map((n) => v`<button
               class="page"
               aria-current=${n.path === t.current ? "page" : y}
-              @click=${() => yn(this, n.path)}
+              @click=${() => ai(this, n.path)}
             >
               <ha-icon .icon=${n.icon ?? "mdi:view-dashboard-outline"}></ha-icon>
               <span class="title">${n.title}</span> ${this.count(e, n)}
@@ -10342,7 +19918,7 @@ var g9 = 5, _9 = class extends Q {
 		let n = this.tile(e, t);
 		if (!n) return y;
 		let { count: r, isWarning: i } = function(e, t, n, r) {
-			let { openings: i, detectors: a, alarms: o } = h1(e, t, n.security), { needs: s } = _0(e, t, n.household, r), c = [...a, ...o].filter(({ isWrong: e }) => e), l = i.filter(({ isWrong: e }) => e), u = o.filter(({ isPending: e }) => e);
+			let { openings: i, detectors: a, alarms: o } = ev(e, t, n.security), { needs: s } = ny(e, t, n.household, r), c = [...a, ...o].filter(({ isWrong: e }) => e), l = i.filter(({ isWrong: e }) => e), u = o.filter(({ isPending: e }) => e);
 			return {
 				count: c.length + l.length + u.length + s.length,
 				isWarning: c.length > 0
@@ -10351,12 +19927,12 @@ var g9 = 5, _9 = class extends Q {
 		return r === 0 ? y : v`<span class="count ${i ? "warning" : ""}">${r}</span>`;
 	}
 };
-x(), l_(), rm(), E(), I(), m1(), o0(), _y(), hv(), $(), l3();
-var v9 = class extends Q {
+x(), x1(), hh(), T(), F(), E0(), vv(), t4(), Ey(), $(), b6();
+var rC = class extends Q {
 	static {
 		this.styles = [
 			Z,
-			t9,
+			pS,
 			l`
       /* Smaller than the title of a section, below which it can stand. */
       h2,
@@ -10404,10 +19980,10 @@ var v9 = class extends Q {
 		];
 	}
 	constructor() {
-		super(), this.presence = new c3(this, (e) => {
+		super(), this.presence = new y6(this, (e) => {
 			let t = this.discovery(e);
-			return t.items.security.length > 0 ? f1(d1(t)) : [];
-		}), new nm(this);
+			return t.items.security.length > 0 ? w0(C0(t)) : [];
+		}), new mh(this);
 	}
 	getGridOptions() {
 		return {
@@ -10417,26 +19993,26 @@ var v9 = class extends Q {
 	}
 	watched(e) {
 		let t = this.discovery(e);
-		return [...pv(e, t.items.security), ...p1(d1(t))];
+		return [...wy(e, t.items.security), ...T0(C0(t))];
 	}
 	render() {
 		let { hass: e } = this;
 		if (!e) return y;
 		let t = this.discovery(e), { items: n } = t;
 		if (n.security.length === 0) return y;
-		let r = u1(e, t, this.presence.checks), { danger: i, alarm: a, groups: o, people: s } = (
+		let r = S0(e, t, this.presence.checks), { danger: i, alarm: a, groups: o, people: s } = (
 		// src/core/topics/security.ts
 		function(e, t, n, r) {
-			let i = h1(e, t, n), { openings: a, alarms: o } = i, s = S1(o);
+			let i = ev(e, t, n), { openings: a, alarms: o } = i, s = sv(o);
 			return {
 				danger: function(e, t) {
 					let { detectors: n, alarms: r } = t, i = [...n, ...r];
 					if (i.length === 0) return;
-					let a = g1(e, t), o = i.filter(({ isPending: e, isUnreachable: t }) => e || t), s = new Set(i.filter(({ isUnreachable: e }) => e).map(({ thing: e }) => e)), c = [
-						...a.map(r0),
-						...i0(t),
-						...s.size > 0 ? [`${s.size} ${w(e, "not_reachable")}`] : []
-					], l = n.length > 0 ? [w(e, "no_danger")] : a0(r), u = a.length > 0 ? a.flatMap(({ entities: e }) => e) : (o.length > 0 ? o : i).map(({ entity: e }) => e);
+					let a = tv(e, t), o = i.filter(({ isPending: e, isUnreachable: t }) => e || t), s = new Set(i.filter(({ isUnreachable: e }) => e).map(({ thing: e }) => e)), c = [
+						...a.map(hv),
+						...gv(t),
+						...s.size > 0 ? [w(e, "count_not_reachable", { count: s.size })] : []
+					], l = n.length > 0 ? [w(e, "no_danger")] : _v(r), u = a.length > 0 ? a.flatMap(({ entities: e }) => e) : (o.length > 0 ? o : i).map(({ entity: e }) => e);
 					return {
 						text: (c.length > 0 ? c : l).join(" · "),
 						isWarning: a.length > 0,
@@ -10447,7 +20023,7 @@ var v9 = class extends Q {
 					entity: s.entity,
 					name: s.name,
 					text: s.place,
-					icon: vs(e.states[s.entity]).icon,
+					icon: rl(e.states[s.entity]).icon,
 					isWarning: s.isWrong
 				},
 				groups: function(e, t, n) {
@@ -10456,7 +20032,7 @@ var v9 = class extends Q {
 						let n = r.get(u) ?? [];
 						r.set(u, n), n.push({
 							entity: i,
-							name: Tc(a, C1(e, t, u)),
+							name: uu(a, cv(e, t, u)),
 							text: o,
 							icon: s,
 							isWarning: c,
@@ -10464,7 +20040,7 @@ var v9 = class extends Q {
 						});
 					}
 					return [...r].map(([n, r]) => ({
-						name: C1(e, t, n) ?? w(e, "without_area"),
+						name: cv(e, t, n) ?? w(e, "without_area"),
 						lines: r
 					}));
 				}(e, t, a),
@@ -10473,29 +20049,29 @@ var v9 = class extends Q {
 					return {
 						entity: n,
 						name: K(e.states[n], n),
-						text: i1(e, t),
-						icon: vs(e.states[n]).icon
+						text: g0(e, t),
+						icon: rl(e.states[n]).icon
 					};
 				}),
 				open: a.filter(({ isWrong: e }) => e).map(({ entity: e }) => e),
 				watched: a.length,
-				unreachable: new Set(x1(i).map(({ thing: e }) => e)).size
+				unreachable: new Set(ov(i).map(({ thing: e }) => e)).size
 			};
-		})(e, this.dashboard, n.security, r), c = (t) => r9(e, t, (e) => this.popup({ entityId: e })), l = [...o, {
+		})(e, this.dashboard, n.security, r), c = (t) => hS(e, t, (e) => this.popup({ entityId: e })), l = [...o, {
 			name: w(e, "people"),
 			lines: s
 		}];
-		return v`<div class="page" style=${n_(P(this.dashboard), F(e))}>
+		return v`<div class="page" style=${m1(N(this.dashboard), P(e))}>
       ${i ? this.danger(e, i) : y} ${a ? c([a]) : y}
       <div class="groups">
         ${l.filter(({ lines: e }) => e.length > 0).map(({ name: e, lines: t }) => v`<section>
-                ${E7(e, this.config?.below_heading)} ${c(t)}
+                ${dS(e, this.config?.below_heading)} ${c(t)}
               </section>`)}
       </div>
     </div>`;
 	}
 	danger(e, { text: t, isWarning: n, entities: r }) {
-		let { icon: i } = py.security, [a, ...o] = r;
+		let { icon: i } = w2.security, [a, ...o] = r;
 		return v`<button class="danger surface ${n ? "warning" : ""}" @click=${() => this.popup(a !== void 0 && o.length === 0 ? { entityId: a } : {
 			title: w(e, "detectors"),
 			icon: i,
@@ -10508,14 +20084,14 @@ var v9 = class extends Q {
     </button>`;
 	}
 };
-E(), G();
-var y9 = 6e4, b9 = 1440 * y9, x9 = 7, S9 = 10, C9 = 3, w9 = "holiday", T9 = /^\d{4}-\d{2}-\d{2}$/, E9 = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}.*(Z|[+-]\d{2}:\d{2})$/, eS = (e) => Object(e);
-function tS(e, t) {
-	let { summary: n, ...r } = eS(t), i = typeof n == "string" ? n.trim() : "", [a, o] = [r.start, r.end].map((e) => {
-		let { date: t, dateTime: n } = eS(e), r = t ?? n ?? e;
+T(), G();
+var iC = 6e4, aC = 1440 * iC, oC = 7, sC = 10, cC = 3, lC = "holiday", uC = /^\d{4}-\d{2}-\d{2}$/, dC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}.*(Z|[+-]\d{2}:\d{2})$/, fC = (e) => Object(e);
+function pC(e, t) {
+	let { summary: n, ...r } = fC(t), i = typeof n == "string" ? n.trim() : "", [a, o] = [r.start, r.end].map((e) => {
+		let { date: t, dateTime: n } = fC(e), r = t ?? n ?? e;
 		return typeof r == "string" ? r : "";
-	}), s = nS(a) && nS(o);
-	if (i !== "" && (s || rS(a) && rS(o))) return {
+	}), s = mC(a) && mC(o);
+	if (i !== "" && (s || hC(a) && hC(o))) return {
 		calendar: e,
 		title: i,
 		start: a,
@@ -10523,30 +20099,30 @@ function tS(e, t) {
 		isAllDay: s
 	};
 }
-var nS = (e) => T9.test(e) && !Number.isNaN(Date.parse(e)) && hS(e, 0) === e, rS = (e) => E9.test(e) && !Number.isNaN(Date.parse(e)), iS = (e) => e.length >= C9 && e.every(({ title: e, isAllDay: t }) => t && /\p{Nd}/u.test(e)) && new Set(e.map(({ title: e }) => e)).size === e.length && new Set(e.map(({ title: e }) => e.replace(/\p{Nd}+/gu, ""))).size === 1, aS = /* @__PURE__ */ new Set();
-function oS(e, t, n, r = aS) {
-	let i = pS(e, n), a = ({ isAllDay: e, start: t, end: r }) => e ? r <= i && t < i : Date.parse(r) <= n.getTime();
+var mC = (e) => uC.test(e) && !Number.isNaN(Date.parse(e)) && ew(e, 0) === e, hC = (e) => dC.test(e) && !Number.isNaN(Date.parse(e)), gC = (e) => e.length >= cC && e.every(({ title: e, isAllDay: t }) => t && /\p{Nd}/u.test(e)) && new Set(e.map(({ title: e }) => e)).size === e.length && new Set(e.map(({ title: e }) => e.replace(/\p{Nd}+/gu, ""))).size === 1, _C = /* @__PURE__ */ new Set();
+function vC(e, t, n, r = _C) {
+	let i = TC(e, n), a = ({ isAllDay: e, start: t, end: r }) => e ? r <= i && t < i : Date.parse(r) <= n.getTime();
 	return function(e, t) {
-		let n = (t, n) => n.title.length - t.title.length || Number(sS(e, t)) - Number(sS(e, n)) || cS(t.calendar, n.calendar) || cS(t.title, n.title);
-		return lS(t, ({ isAllDay: e, start: t }) => e ? t : Date.parse(t)).flatMap((t) => {
+		let n = (t, n) => n.title.length - t.title.length || Number(yC(e, t)) - Number(yC(e, n)) || bC(t.calendar, n.calendar) || bC(t.title, n.title);
+		return xC(t, ({ isAllDay: e, start: t }) => e ? t : Date.parse(t)).flatMap((t) => {
 			let r = [];
 			for (let i of [...t].sort(n)) {
-				let t = r.find((t) => t.every((t) => dS(e, t, i)));
+				let t = r.find((t) => t.every((t) => CC(e, t, i)));
 				t ? t.push(i) : r.push([i]);
 			}
 			return r.map((t) => ({
-				...t.find((t) => !sS(e, t)) ?? t[0],
+				...t.find((t) => !yC(e, t)) ?? t[0],
 				title: t[0].title
 			}));
 		});
-	}(e, lS(t, ({ calendar: e }) => e).filter((e) => r.has(e[0].calendar) || !iS(e)).flat().filter((e) => !a(e))).map((t) => ({
+	}(e, xC(t, ({ calendar: e }) => e).filter((e) => r.has(e[0].calendar) || !gC(e)).flat().filter((e) => !a(e))).map((t) => ({
 		event: t,
-		day: mS(e, t, n),
+		day: EC(e, t, n),
 		time: t.isAllDay ? -1e400 : Date.parse(t.start)
-	})).sort((e, t) => cS(e.day, t.day) || cS(e.time, t.time)).map(({ event: e }) => e);
+	})).sort((e, t) => bC(e.day, t.day) || bC(e.time, t.time)).map(({ event: e }) => e);
 }
-var sS = (e, { calendar: t }) => e.entities[t]?.platform === w9, cS = (e, t) => e < t ? -1 : +(e > t);
-function lS(e, t) {
+var yC = (e, { calendar: t }) => e.entities[t]?.platform === lC, bC = (e, t) => e < t ? -1 : +(e > t);
+function xC(e, t) {
 	let n = /* @__PURE__ */ new Map();
 	for (let r of e) {
 		let e = t(r);
@@ -10554,40 +20130,40 @@ function lS(e, t) {
 	}
 	return [...n.values()];
 }
-var uS = (e, t) => t.startsWith(e) && !/^[\p{L}\p{M}\p{N}]/u.test(t.slice(e.length));
-function dS(e, t, n) {
-	return t.title === n.title || t.isAllDay && t.calendar !== n.calendar && (sS(e, t) || sS(e, n)) && (uS(t.title, n.title) || uS(n.title, t.title));
+var SC = (e, t) => t.startsWith(e) && !/^[\p{L}\p{M}\p{N}]/u.test(t.slice(e.length));
+function CC(e, t, n) {
+	return t.title === n.title || t.isAllDay && t.calendar !== n.calendar && (yC(e, t) || yC(e, n)) && (SC(t.title, n.title) || SC(n.title, t.title));
 }
-var fS = /* @__PURE__ */ new Map();
-function pS(e, t) {
-	let n = e.config?.time_zone, r = fS.get(n) ?? new Intl.DateTimeFormat("en-CA", { timeZone: n });
-	return fS.set(n, r), r.format(t);
+var wC = /* @__PURE__ */ new Map();
+function TC(e, t) {
+	let n = e.config?.time_zone, r = wC.get(n) ?? new Intl.DateTimeFormat("en-CA", { timeZone: n });
+	return wC.set(n, r), r.format(t);
 }
-function mS(e, t, n) {
-	let r = t.isAllDay ? t.start : pS(e, new Date(t.start)), i = pS(e, n);
+function EC(e, t, n) {
+	let r = t.isAllDay ? t.start : TC(e, new Date(t.start)), i = TC(e, n);
 	return r < i ? i : r;
 }
-var hS = (e, t) => new Date(Date.parse(e) + t * b9).toISOString().slice(0, 10);
-function gS(e, t, n = "00:00:00") {
-	let r = Date.parse(`${t}T${n}Z`), [i, a] = [-864e5, b9].map((t) => new Date(r - _S(e, new Date(r + t)))), o = (t) => t.getTime() + _S(e, t) === r;
+var ew = (e, t) => new Date(Date.parse(e) + t * aC).toISOString().slice(0, 10);
+function tw(e, t, n = "00:00:00") {
+	let r = Date.parse(`${t}T${n}Z`), [i, a] = [-864e5, aC].map((t) => new Date(r - nw(e, new Date(r + t)))), o = (t) => t.getTime() + nw(e, t) === r;
 	return !o(i) && o(a) ? a : i;
 }
-function _S(e, t) {
+function nw(e, t) {
 	let n = new Intl.DateTimeFormat("en-GB", {
 		timeStyle: "medium",
 		timeZone: e.config?.time_zone
 	}).format(t);
-	return Date.parse(`${pS(e, t)}T${n}Z`) - Math.floor(t.getTime() / 1e3) * 1e3;
+	return Date.parse(`${TC(e, t)}T${n}Z`) - Math.floor(t.getTime() / 1e3) * 1e3;
 }
-function vS(e, t, n) {
+function rw(e, t, n) {
 	if (t.isAllDay) return w(e, "all_day");
 	let r = new Date(t.start);
-	return r <= n ? w(e, "now") : Cs(e, r);
+	return r <= n ? w(e, "now") : cl(e, r);
 }
-function yS(e, t, n) {
-	let r = pS(e, n);
-	return t === r ? w(e, "today") : t === hS(r, 1) ? w(e, "tomorrow") : function(e, t, n) {
-		let r = t >= n && t < hS(n, 7) ? { weekday: "long" } : {
+function iw(e, t, n) {
+	let r = TC(e, n);
+	return t === r ? w(e, "today") : t === ew(r, 1) ? w(e, "tomorrow") : function(e, t, n) {
+		let r = t >= n && t < ew(n, 7) ? { weekday: "long" } : {
 			weekday: "short",
 			day: "numeric",
 			month: "short"
@@ -10595,12 +20171,12 @@ function yS(e, t, n) {
 			...r,
 			timeZone: "UTC"
 		});
-		return T(i.format(Date.parse(t)));
+		return ii(i.format(Date.parse(t)));
 	}(e, t, r);
 }
 // src/core/topics/feed.ts
 G();
-var bS = 3e4, xS = class {
+var aw = 3e4, ow = class {
 	constructor(e) {
 		this.source = e, this.feedsOf = /* @__PURE__ */ new WeakMap();
 	}
@@ -10608,7 +20184,7 @@ var bS = 3e4, xS = class {
 		let i = this.feedsOf.get(t) ?? /* @__PURE__ */ new Map();
 		this.feedsOf.set(t, i);
 		let a = n.map((n) => {
-			let r = i.get(n) ?? new SS(this.source, e, t, n);
+			let r = i.get(n) ?? new sw(this.source, e, t, n);
 			return r.follow(e), i.set(n, r), {
 				id: n,
 				feed: r
@@ -10625,7 +20201,7 @@ var bS = 3e4, xS = class {
 			for (let { id: e, feed: t } of a) !t.listeners.delete(o) || t.listeners.size > 0 || (t.stop(), i.delete(e));
 		};
 	}
-}, SS = class {
+}, sw = class {
 	constructor(e, t, n, r) {
 		this.source = e, this.hass = t, this.connection = n, this.id = r, this.known = {
 			state: "loading",
@@ -10635,8 +20211,8 @@ var bS = 3e4, xS = class {
 		}, n.addEventListener?.("ready", this.onReady), this.start();
 	}
 	follow(e) {
-		let t = hs(this.hass.states[this.id]);
-		this.hass = e, t && !hs(e.states[this.id]) && (this.isReturning = !0, this.start());
+		let t = tl(this.hass.states[this.id]);
+		this.hass = e, t && !tl(e.states[this.id]) && (this.isReturning = !0, this.start());
 	}
 	stop() {
 		this.connection.removeEventListener?.("ready", this.onReady), this.end();
@@ -10663,7 +20239,7 @@ var bS = 3e4, xS = class {
 		});
 	}
 	fail() {
-		clearTimeout(this.retry), this.retry = setTimeout(() => this.start(), bS);
+		clearTimeout(this.retry), this.retry = setTimeout(() => this.start(), aw);
 		let e = this.isReturning && this.known.state === "ready";
 		this.isReturning = !1, e || this.tell({
 			state: "failed",
@@ -10677,32 +20253,32 @@ var bS = 3e4, xS = class {
 };
 // src/core/topics/event-store.ts
 G();
-var CS = 28, wS = (e, t) => hS(pS(e, t), CS), TS = new xS({
+var cw = 28, lw = (e, t) => ew(TC(e, t), cw), uw = new ow({
 	message: (e, t, n) => ({
 		type: "calendar/event/subscribe",
 		entity_id: t,
-		start: gS(e, pS(e, n)).toISOString(),
-		end: gS(e, wS(e, n)).toISOString()
+		start: tw(e, TC(e, n)).toISOString(),
+		end: tw(e, lw(e, n)).toISOString()
 	}),
 	read: (e, t) => {
 		let { events: n } = Object(t);
-		if (Array.isArray(n)) return n.map((t) => tS(e, t)).filter((e) => e !== void 0);
+		if (Array.isArray(n)) return n.map((t) => pC(e, t)).filter((e) => e !== void 0);
 	},
-	renewAt: (e, t) => gS(e, hS(pS(e, t), 1))
+	renewAt: (e, t) => tw(e, ew(TC(e, t), 1))
 });
-function ES(e, t, n) {
+function dw(e, t, n) {
 	let r = [...new Set(t)];
-	return e.connection ? TS.watch(e, e.connection, r, (e) => n(eC(e))) : (n(eC(r.map((t) => function(e, t) {
-		if (U(e, t) === void 0) return {
+	return e.connection ? uw.watch(e, e.connection, r, (e) => n(fw(e))) : (n(fw(r.map((t) => function(e, t) {
+		if (H(e, t) === void 0) return {
 			state: "failed",
 			entries: []
 		};
 		let n = /* @__PURE__ */ new Date(), r = function(e, t) {
 			let { message: n, start_time: r, end_time: i, all_day: a } = e.states[t]?.attributes ?? {}, [o, s] = [r, i].map((t) => {
 				let [n = "", r = ""] = String(t).split(" ");
-				return a === !0 || !rS(`${n}T${r}Z`) ? n : gS(e, n, r).toISOString();
+				return a === !0 || !hC(`${n}T${r}Z`) ? n : tw(e, n, r).toISOString();
 			});
-			return tS(t, {
+			return pC(t, {
 				summary: n,
 				start: o,
 				end: s
@@ -10710,33 +20286,33 @@ function ES(e, t, n) {
 		}(e, t);
 		return {
 			state: "ready",
-			entries: r && mS(e, r, n) < wS(e, n) ? [r] : []
+			entries: r && EC(e, r, n) < lw(e, n) ? [r] : []
 		};
 	}(e, t)))), () => void 0);
 }
-function eC(e) {
+function fw(e) {
 	let t = (t) => e.some(({ state: e }) => e === t);
 	return {
 		state: t("loading") ? "loading" : t("failed") ? "failed" : "ready",
 		events: e.flatMap(({ entries: e }) => e)
 	};
 }
-E(), G();
-var tC = {
+T(), G();
+var pw = {
 	open: "needs_action",
 	done: "completed"
 };
-function nC(e, t) {
+function mw(e, t) {
 	let { uid: n, summary: r, status: i, due: a } = Object(t), o = typeof r == "string" ? r.trim() : "";
-	if (!(o === "" || i !== tC.open && i !== tC.done)) return {
+	if (!(o === "" || i !== pw.open && i !== pw.done)) return {
 		list: e,
 		uid: typeof n == "string" && n !== "" ? n : r,
 		title: o,
-		...typeof a == "string" && iC(a) && { due: a },
-		isDone: i === tC.done
+		...typeof a == "string" && gw(a) && { due: a },
+		isDone: i === pw.done
 	};
 }
-var rC = (e) => /(Z|[+-]\d{2}:\d{2})$/.test(e), iC = (e) => nS(e) || rS(rC(e) ? e : `${e}Z`), aC = new xS({
+var hw = (e) => /(Z|[+-]\d{2}:\d{2})$/.test(e), gw = (e) => mC(e) || hC(hw(e) ? e : `${e}Z`), _w = new ow({
 	message: (e, t) => ({
 		type: "todo/item/subscribe",
 		entity_id: t
@@ -10745,15 +20321,15 @@ var rC = (e) => /(Z|[+-]\d{2}:\d{2})$/.test(e), iC = (e) => nS(e) || rS(rC(e) ? 
 		if (!Array.isArray(t)) return;
 		let n = /* @__PURE__ */ new Map();
 		for (let r of t) {
-			let t = nC(e, r);
+			let t = mw(e, r);
 			t && !n.has(t.uid) && n.set(t.uid, t);
 		}
 		return [...n.values()];
 	}(e, Object(t).items)
 });
-function oC(e, t, n) {
+function vw(e, t, n) {
 	let r = [...new Set(t)];
-	return e.connection ? aC.watch(e, e.connection, r, (e) => n(e.map(({ state: e, entries: t }, n) => ({
+	return e.connection ? _w.watch(e, e.connection, r, (e) => n(e.map(({ state: e, entries: t }, n) => ({
 		list: r[n],
 		state: e,
 		tasks: t
@@ -10763,50 +20339,50 @@ function oC(e, t, n) {
 		tasks: []
 	}))), () => void 0);
 }
-async function sC(e, t, n) {
+async function yw(e, t, n) {
 	await e.callService("todo", "update_item", {
 		entity_id: t.list,
 		item: t.uid,
-		status: n ? tC.done : tC.open
+		status: n ? pw.done : pw.open
 	});
 }
-var cC = (e, t) => t.map((t) => gs(e, t.list) === void 0 ? {
+var bw = (e, t) => t.map((t) => nl(e, t.list) === void 0 ? {
 	...t,
 	state: "failed",
 	tasks: []
 } : t);
-function lC(e, { due: t }) {
+function xw(e, { due: t }) {
 	if (t === void 0) return;
 	let [n = "", r] = t.split("T");
 	if (r === void 0) return { day: n };
-	let i = rC(t) ? new Date(t) : gS(e, n, r);
+	let i = hw(t) ? new Date(t) : tw(e, n, r);
 	return {
-		day: pS(e, i),
+		day: TC(e, i),
 		time: i
 	};
 }
-function uC(e, t) {
+function Sw(e, t) {
 	let n = t.filter(({ isDone: e }) => !e);
 	return [...n.flatMap((t) => {
-		let n = lC(e, t);
+		let n = xw(e, t);
 		return n ? [{
 			task: t,
 			day: n.day,
 			time: n.time?.getTime() ?? -1e400
 		}] : [];
-	}).sort((e, t) => cS(e.day, t.day) || cS(e.time, t.time)).map(({ task: e }) => e), ...n.filter(({ due: e }) => e === void 0)];
+	}).sort((e, t) => bC(e.day, t.day) || bC(e.time, t.time)).map(({ task: e }) => e), ...n.filter(({ due: e }) => e === void 0)];
 }
-function dC(e, t, n) {
-	let r = lC(e, t);
+function Cw(e, t, n) {
+	let r = xw(e, t);
 	if (r) return {
-		day: yS(e, r.day, n),
-		...r.time && { time: Cs(e, r.time) },
-		isOverdue: !t.isDone && (r.time ? r.time <= n : r.day < pS(e, n))
+		day: iw(e, r.day, n),
+		...r.time && { time: cl(e, r.time) },
+		isOverdue: !t.isDone && (r.time ? r.time <= n : r.day < TC(e, n))
 	};
 }
 // src/cards/subscription.ts
 G();
-var fC = class {
+var ww = class {
 	constructor(e, t, n) {
 		this.host = e, this.watch = t, this.idsOf = n, e.addController(this);
 	}
@@ -10822,7 +20398,7 @@ var fC = class {
 	follow() {
 		let { hass: e } = this.host, t = e && this.idsOf(e);
 		if (!t) return;
-		let n = t.map((t) => `${t} ${hs(e.states[t])}`), r = [e.config?.time_zone, ...n].join();
+		let n = t.map((t) => `${t} ${tl(e.states[t])}`), r = [e.config?.time_zone, ...n].join();
 		if (r === this.key && e.connection) return;
 		this.key = r;
 		let i = this.stop;
@@ -10831,12 +20407,12 @@ var fC = class {
 		}), i?.();
 	}
 };
-x(), B(), rm(), E(), O(), $();
-var pC = 3, mC = class extends Q {
+x(), z(), hh(), T(), D(), $();
+var Tw = 3, Ew = class extends Q {
 	static {
 		this.styles = [
 			Z,
-			T7,
+			uS,
 			l`
       .head {
         display: flex;
@@ -10865,7 +20441,7 @@ var pC = 3, mC = class extends Q {
       li {
         --line: 1.35;
         display: grid;
-        grid-template: "when name" "when label" / 92px minmax(0, 1fr);
+        grid-template: "when name" "when label" / 96px minmax(0, 1fr);
         column-gap: 12px;
         padding: 10px 0;
         border-top: 1px solid var(--fh-line);
@@ -10889,6 +20465,15 @@ var pC = 3, mC = class extends Q {
         font-size: 14px;
         font-weight: 600;
         color: var(--fh-text-soft);
+      }
+      /* Beside both lines there is space for two, such as for "Toute la journée". */
+      @container (max-width: 479.98px) {
+        li > .when {
+          --line: 1.4;
+          padding-top: 0.7px; /* so that the first one stays on the line of the name */
+          white-space: normal;
+          max-height: calc(var(--line) * 2em);
+        }
       }
       .name {
         grid-area: name;
@@ -10921,10 +20506,10 @@ var pC = 3, mC = class extends Q {
 		];
 	}
 	constructor() {
-		super(), this.events = new fC(this, ES, (e) => this.today(e)?.calendars), this.tasks = new fC(this, oC, (e) => {
+		super(), this.events = new ww(this, dw, (e) => this.today(e)?.calendars), this.tasks = new ww(this, vw, (e) => {
 			let t = this.today(e);
 			return t && (t.calendars.length > 0 ? [] : t.lists);
-		}), new nm(this);
+		}), new mh(this);
 	}
 	getGridOptions() {
 		return {
@@ -10933,7 +20518,7 @@ var pC = 3, mC = class extends Q {
 		};
 	}
 	chosen() {
-		return z(this.dashboard.topics?.show);
+		return R(this.dashboard.topics?.show);
 	}
 	today(e) {
 		return this.config && this.discovery(e).layout.today;
@@ -10945,17 +20530,15 @@ var pC = 3, mC = class extends Q {
 	render() {
 		let { hass: e } = this, t = e && this.today(e);
 		if (!t) return y;
-		let n = ((e, t) => t.reduce((t, n) => t + (gs(e, n) ?? 0), 0))(e, t.lists), r = /* @__PURE__ */ new Date(), i = t.calendars.length > 0 ? this.eventRows(e, r) : this.taskRows(e, r), a = typeof i == "string", o = a ? [{ title: w(e, i) }] : i, s = w(e, "today");
+		let n = ((e, t) => t.reduce((t, n) => t + (nl(e, n) ?? 0), 0))(e, t.lists), r = /* @__PURE__ */ new Date(), i = t.calendars.length > 0 ? this.eventRows(e, r) : this.taskRows(e, r), a = typeof i == "string", o = a ? [{ title: w(e, i) }] : i, s = w(e, "today");
 		return v`<div class="head">
         <h2>${s}</h2>
-        ${n > 0 ? v`<span class="count">
-                ${n} ${w(e, n === 1 ? "open_task" : "open_tasks")}
-              </span>` : y}
+        ${n > 0 ? v`<span class="count">${w(e, "open_tasks", { count: n })}</span>` : y}
       </div>
       <div class="surface">
-        ${this.pageButton(D.today, y, s)}
+        ${this.pageButton(E.today, y, s)}
         <ul role="list" lang=${C(e)}>
-          ${Array.from({ length: pC }, (e, t) => {
+          ${Array.from({ length: Tw }, (e, t) => {
 			let { when: n, title: r, detail: i } = o[t] ?? {};
 			return v`<li
               class=${a ? "message" : ""}
@@ -10974,34 +20557,34 @@ var pC = 3, mC = class extends Q {
 			state: "loading",
 			events: []
 		}, i = function(e, t, n, r) {
-			let i = oS(e, t, n, r), a = i.map((t) => ({
+			let i = vC(e, t, n, r), a = i.map((t) => ({
 				event: t,
-				day: mS(e, t, n),
-				rank: sS(e, t) ? 2 : Number(t.isAllDay)
-			})).sort((e, t) => cS(e.day, t.day) || e.rank - t.rank).slice(0, 3).map(({ event: e }) => e);
+				day: EC(e, t, n),
+				rank: yC(e, t) ? 2 : Number(t.isAllDay)
+			})).sort((e, t) => bC(e.day, t.day) || e.rank - t.rank).slice(0, 3).map(({ event: e }) => e);
 			return i.filter((e) => a.includes(e));
 		}(e, r, t, this.chosen());
 		return i.length > 0 ? i.map((n) => ({
 			title: n.title,
 			...function(e, t, n) {
-				let r = mS(e, t, n), i = K(e.states[t.calendar], t.calendar), a = vS(e, t, n), o = new Date(t.start);
-				return r === pS(e, n) ? {
+				let r = EC(e, t, n), i = K(e.states[t.calendar], t.calendar), a = rw(e, t, n), o = new Date(t.start);
+				return r === TC(e, n) ? {
 					when: a,
 					detail: !t.isAllDay && o > n ? function(e, t, n) {
-						let r = Math.max(1, Math.round((t.getTime() - n.getTime()) / y9)), i = r < 60 ? `${r} min` : `${Math.round(r / 60)} h`;
-						return `${w(e, "in_time")} ${i}`;
+						let r = Math.max(1, Math.round((t.getTime() - n.getTime()) / iC));
+						return r < 60 ? w(e, "in_minutes", { value: r }) : w(e, "in_hours", { value: Math.round(r / 60) });
 					}(e, o, n) : i
 				} : {
-					when: yS(e, r, n),
+					when: iw(e, r, n),
 					detail: t.isAllDay ? i : a
 				};
 			}(e, n, t)
 		})) : n === "loading" ? "loading" : n === "failed" ? "calendar_unreadable" : "nothing_planned";
 	}
 	taskRows(e, t) {
-		let n = cC(e, this.tasks.known ?? []), r = uC(e, n.flatMap(({ tasks: e }) => e)).slice(0, pC);
+		let n = bw(e, this.tasks.known ?? []), r = Sw(e, n.flatMap(({ tasks: e }) => e)).slice(0, Tw);
 		return r.length > 0 ? r.map((n) => function(e, t, n) {
-			let r = dC(e, t, n), i = K(e.states[t.list], t.list);
+			let r = Cw(e, t, n), i = K(e.states[t.list], t.list);
 			return {
 				when: r?.isOverdue ? w(e, "overdue") : r?.day ?? w(e, "no_date"),
 				title: t.title,
@@ -11011,7 +20594,7 @@ var pC = 3, mC = class extends Q {
 	}
 }, 
 // src/cards/steady-tasks.ts
-hC = 5, gC = 6e4, _C = class {
+eT = 5, tT = 6e4, nT = class {
 	constructor(e, t) {
 		this.save = e, this.changed = t, this.shown = [], this.reported = [], this.choices = /* @__PURE__ */ new Map();
 	}
@@ -11020,7 +20603,7 @@ hC = 5, gC = 6e4, _C = class {
 		let n = new Map(t.map((e) => [e.uid, e])), r = this.shown.map((e) => n.get(e.uid) ?? {
 			...e,
 			isDone: !0
-		}), i = new Set(r.map(({ uid: e }) => e)), a = uC(e, t).filter(({ uid: e }) => !i.has(e)), o = a.slice(0, Math.max(0, hC - r.length));
+		}), i = new Set(r.map(({ uid: e }) => e)), a = Sw(e, t).filter(({ uid: e }) => !i.has(e)), o = a.slice(0, Math.max(0, eT - r.length));
 		return this.shown = [...r, ...o], {
 			lines: this.shown.map((e) => this.withChoice(e)),
 			more: a.length - o.length
@@ -11059,22 +20642,22 @@ hC = 5, gC = 6e4, _C = class {
 					break;
 				}
 			}
-			t.isRunning = !1, t.until = Date.now() + gC, this.changed();
+			t.isRunning = !1, t.until = Date.now() + tT, this.changed();
 		}
 	}
 };
-x(), l_(), B(), rm(), Ef(), E(), I(), $();
-var vC = {
+x(), x1(), z(), hh(), dm(), T(), F(), $();
+var rT = {
 	loading: "loading",
 	ready: "nothing_planned",
 	failed: "calendar_unreadable"
-}, yC = class extends Q {
+}, iT = class extends Q {
 	static {
 		this.styles = [
 			Z,
-			T7,
-			t9,
-			y7,
+			uS,
+			pS,
+			iS,
 			l`
       .columns {
         display: grid;
@@ -11085,10 +20668,12 @@ var vC = {
       .event {
         grid-template-columns: 76px minmax(0, 1fr);
       }
+      /* Up to two lines, for which a line of the list always has space. */
       .event .when {
+        max-height: 2.7em;
         overflow: hidden;
         text-overflow: ellipsis;
-        white-space: nowrap;
+        line-height: 1.35;
         font-size: 14px;
         font-weight: 600;
         color: var(--fh-text-soft);
@@ -11110,7 +20695,7 @@ var vC = {
 		];
 	}
 	constructor() {
-		super(), this.events = new fC(this, ES, (e) => this.today(e)?.calendars), this.tasks = new fC(this, oC, (e) => this.today(e)?.lists), this.steady = /* @__PURE__ */ new Map(), new nm(this);
+		super(), this.events = new ww(this, dw, (e) => this.today(e)?.calendars), this.tasks = new ww(this, vw, (e) => this.today(e)?.lists), this.steady = /* @__PURE__ */ new Map(), new mh(this);
 	}
 	connectedCallback() {
 		super.connectedCallback(), this.steady = /* @__PURE__ */ new Map(), this.requestUpdate();
@@ -11131,8 +20716,8 @@ var vC = {
 	render() {
 		let { hass: e } = this, t = e && this.today(e);
 		if (!t) return y;
-		let n = /* @__PURE__ */ new Date(), r = cC(e, this.tasks.known ?? []).map((t) => this.listView(e, t)), i = r.flatMap(({ lines: e }) => e.filter(({ hasFailed: e }) => e));
-		return v`<div class="columns" style=${n_(P(this.dashboard), F(e))}>
+		let n = /* @__PURE__ */ new Date(), r = bw(e, this.tasks.known ?? []).map((t) => this.listView(e, t)), i = r.flatMap(({ lines: e }) => e.filter(({ hasFailed: e }) => e));
+		return v`<div class="columns" style=${m1(N(this.dashboard), P(e))}>
         ${t.calendars.length > 0 ? v`<div class="page">${this.days(e, n)}</div>` : y}
         ${r.length > 0 ? v`<div class="page">
                 ${S(r, ({ list: e }) => e, (t) => this.list(e, t, n))}
@@ -11147,22 +20732,23 @@ var vC = {
 			state: "loading",
 			events: []
 		}, i = function(e, t, n, r) {
-			let i = hS(pS(e, n), x9);
-			return lS(oS(e, t, n, r), (t) => mS(e, t, n)).map((t) => ({
-				day: mS(e, t[0], n),
-				events: t.slice(0, S9),
-				more: Math.max(0, t.length - S9)
+			let i = ew(TC(e, n), oC);
+			return xC(vC(e, t, n, r), (t) => EC(e, t, n)).map((t) => ({
+				day: EC(e, t[0], n),
+				events: t.slice(0, sC),
+				more: Math.max(0, t.length - sC)
 			})).filter(({ day: e }) => e < i);
-		}(e, r, t, z(this.dashboard.topics?.show));
-		return i.length === 0 ? v`${E7(w(e, "next_days"))} ${this.empty(e, vC[n])}` : i.map(({ day: n, events: r, more: i }) => v`${E7(yS(e, n, t))}
+		}(e, r, t, R(this.dashboard.topics?.show));
+		return i.length === 0 ? v`${dS(w(e, "next_days"))} ${this.empty(e, rT[n])}` : i.map(({ day: n, events: r, more: i }) => v`${dS(iw(e, n, t))}
           <ul class="surface" role="list" lang=${C(e)}>
-            ${r.map((n) => this.event(e, n, t))} ${this.more(e, i)}
+            ${r.map((n) => this.event(e, n, t))}
+            ${this.more(e, "more_events", i)}
           </ul>`);
 	}
 	event(e, t, n) {
 		return v`<li>
       <div class="line event">
-        <span class="when">${vS(e, t, n)}</span>
+        <span class="when">${rw(e, t, n)}</span>
         <span>
           <span class="name">${t.title}</span>
           <span class="label">${K(e.states[t.calendar], t.calendar)}</span>
@@ -11188,22 +20774,22 @@ var vC = {
 	steadyOf(e) {
 		let t = this.steady.get(e);
 		if (t) return t;
-		let n = new _C((e, t) => sC(this.hass, e, t), () => this.requestUpdate());
+		let n = new nT((e, t) => yw(this.hass, e, t), () => this.requestUpdate());
 		return this.steady.set(e, n), n;
 	}
 	list(e, t, n) {
-		let { list: r, message: i, lines: a, more: o } = t, s = e.states[r], c = s !== void 0 && q(s, Sf.UPDATE);
-		return v`${E7(K(s, r))}
+		let { list: r, message: i, lines: a, more: o } = t, s = e.states[r], c = s !== void 0 && q(s, sm.UPDATE);
+		return v`${dS(K(s, r))}
     ${i ? this.empty(e, i) : v`<ul class="surface" role="list" lang=${C(e)}>
             ${S(a, ({ uid: e }) => e, (t) => v`<li>${this.task(e, t, c, n)}</li>`)}
-            ${this.more(e, o)}
+            ${this.more(e, "more_tasks", o)}
           </ul>`}`;
 	}
 	task(e, t, n, r) {
 		let { title: i, isDone: a, hasFailed: o } = t, s = v`<span>
       <span class="name">${i}</span>
       <span class="label">${o ? w(e, "save_failed") : function(e, t, n) {
-			let r = dC(e, t, n);
+			let r = Cw(e, t, n);
 			return r ? [
 				r.isOverdue && w(e, "overdue"),
 				r.day,
@@ -11225,15 +20811,15 @@ var vC = {
       ${s}
     </button>` : v`<div class="line fixed ${c}">${s}</div>`;
 	}
-	more(e, t) {
-		return t === 0 ? y : v`<li class="more">${w(e, "and_more").replace("{count}", String(t))}</li>`;
+	more(e, t, n) {
+		return n === 0 ? y : v`<li class="more">${w(e, t, { count: n })}</li>`;
 	}
 	empty(e, t) {
 		return v`<div class="surface empty">${w(e, t)}</div>`;
 	}
 };
-x(), l_(), Y(), rm(), E(), O(), I(), o0(), oy(), _y(), hv(), $();
-var bC = class extends Q {
+x(), x1(), oc(), Y(), hh(), T(), D(), F(), vv(), _2(), t4(), Ey(), $();
+var aT = class extends Q {
 	static {
 		this.styles = [Z, l`
       .surface {
@@ -11271,23 +20857,22 @@ var bC = class extends Q {
     `];
 	}
 	constructor() {
-		super(), new nm(this);
+		super(), new mh(this);
 	}
 	setConfig(e) {
-		if (!Object.hasOwn(py, e.topic ?? "")) throw Error("Full House: a topic is required");
-		super.setConfig(e);
+		ys(e, "topic", Object.keys(w2)), super.setConfig(e);
 	}
 	tile(e) {
 		let t = this.config?.topic;
-		return t && gp(this.discovery(e), t);
+		return t && th(this.discovery(e), t);
 	}
 	unsure(e, t) {
-		return gy(t) ? v1(this.discovery(e)) : [];
+		return e4(t) ? rv(this.discovery(e)) : [];
 	}
 	hintsCard(e, t) {
 		if (!this.hasHintsCard) return;
 		let [n, r] = [this.home(e), this.discovery(e)];
-		return { hasHints: ey({
+		return { hasHints: d2({
 			hass: e,
 			config: this.dashboard,
 			home: n,
@@ -11298,36 +20883,36 @@ var bC = class extends Q {
 	watched(e) {
 		let t = this.tile(e);
 		return t ? [
-			...pv(e, t.household),
-			...pv(e, t.security),
+			...wy(e, t.household),
+			...wy(e, t.security),
 			...this.unsure(e, t),
-			...this.hasHintsCard ? ty(e, this.home(e), this.discovery(e)) : []
+			...this.hasHintsCard ? f2(e, this.home(e), this.discovery(e)) : []
 		] : [];
 	}
 	render() {
 		let { hass: e } = this, t = e && this.tile(e);
 		if (!t) return y;
-		let { name: n, icon: r } = py[t.topic], i = /* @__PURE__ */ new Date(), { figure: a, line: o, isWarning: s, isQuiet: c } = sy(e, this.dashboard, t, i, this.unsure(e, t), this.hintsCard(e, i));
+		let { name: n, icon: r } = w2[t.topic], i = /* @__PURE__ */ new Date(), { figure: a, line: o, isWarning: s, isQuiet: c } = v2(e, this.dashboard, t, i, this.unsure(e, t), this.hintsCard(e, i));
 		return v`<div
       class="surface ${c ? "quiet" : ""} ${s ? "warning" : ""}"
-      style=${n_(P(this.dashboard), F(e))}
+      style=${m1(N(this.dashboard), P(e))}
     >
       <span class="icon"><ha-icon .icon=${r}></ha-icon></span>
-      ${this.pageButton(D[t.topic], v`<span class="name">${w(e, n)}</span>
+      ${this.pageButton(E[t.topic], v`<span class="name">${w(e, n)}</span>
           <span class="figure">${a}</span>
           <span class="label">${o}</span>`)}
     </div>`;
 	}
 };
-x(), bo(), B(), H(), E(), O(), $();
-var xC = "mdi:home-search-outline", SC = 7, CC = class extends Q {
+x(), oc(), z(), V(), T(), D(), $();
+var oT = "mdi:home-search-outline", sT = 7, cT = class extends Q {
 	constructor(...e) {
 		super(...e), this.lists = /* @__PURE__ */ new Map();
 	}
 	static {
 		this.styles = [
 			Z,
-			T7,
+			uS,
 			l`
       /* The kinds of a row share its width, so that no row ends in an empty space. */
       .kinds {
@@ -11371,7 +20956,7 @@ var xC = "mdi:home-search-outline", SC = 7, CC = class extends Q {
 		];
 	}
 	setConfig(e) {
-		ao(e, "entities"), oo(e, {
+		ys(e, "entities"), bs(e, {
 			entities: "entities",
 			is_most: "flag"
 		}), super.setConfig(e);
@@ -11383,27 +20968,25 @@ var xC = "mdi:home-search-outline", SC = 7, CC = class extends Q {
 		};
 	}
 	watched() {
-		return this.config?.entities.map(R) ?? [];
+		return this.config?.entities.map(L) ?? [];
 	}
 	render() {
 		let { hass: e, config: t } = this;
 		if (!e || !t) return y;
-		let n = Eo(e, t.entities.map(R)), r = n.reduce((e, { entities: t }) => e + t.length, 0);
-		return r === 0 ? y : t.is_most ? v`${E7(w(e, "not_assigned"))}
+		let n = fc(e, t.entities.map(L)), r = n.reduce((e, { entities: t }) => e + t.length, 0);
+		return r === 0 ? y : t.is_most ? v`${dS(w(e, "not_assigned"))}
       <p>${w(e, "assign_devices")}</p>
       <div class="kinds">
-        ${S(n, ({ title: e }) => e, ({ title: t, entities: n }) => v`<section class=${n.length >= SC ? "long" : ""}>
-              ${E7(w(e, t), !0)}
+        ${S(n, ({ title: e }) => e, ({ title: t, entities: n }) => v`<section class=${n.length >= sT ? "long" : ""}>
+              ${dS(w(e, t), !0)}
               <fh-devices-card
                 .hass=${e}
                 .config=${this.listConfig(t, n)}
               ></fh-devices-card>
             </section>`)}
       </div>` : v`<div class="surface">
-        <span class="icon"><ha-icon .icon=${xC}></ha-icon></span>
-        ${this.pageButton(D.unassigned, v`<span class="name"
-            >${r} ${w(e, r === 1 ? "device_without_room" : "devices_without_room")}</span
-          >`)}
+        <span class="icon"><ha-icon .icon=${oT}></ha-icon></span>
+        ${this.pageButton(E.unassigned, v`<span class="name">${w(e, "devices_without_room", { count: r })}</span>`)}
       </div>`;
 	}
 	listConfig(e, t) {
@@ -11419,20 +21002,20 @@ var xC = "mdi:home-search-outline", SC = 7, CC = class extends Q {
 };
 // src/components/dial.ts
 x();
-var wC = 130, TC = 135, EC = 270, ew = 54, tw = (e, t) => {
-	let n = (e + TC) * Math.PI / 180, r = (e) => (wC + t * e).toFixed(1);
+var lT = 130, uT = 135, dT = 270, fT = 54, pT = (e, t) => {
+	let n = (e + uT) * Math.PI / 180, r = (e) => (lT + t * e).toFixed(1);
 	return `${r(Math.cos(n))} ${r(Math.sin(n))}`;
-}, nw = `M${tw(0, 96)}A96 96 0 1 1 ${tw(EC, 96)}`, rw = `M${tw(0, 96)}h0.01`, iw = Array.from({ length: 55 }, (e, t) => {
-	let n = t / ew * EC;
-	return `M${tw(n, 112)}L${tw(n, t % 9 == 0 ? 124 : 118)}`;
-}), aw = {
+}, mT = `M${pT(0, 96)}A96 96 0 1 1 ${pT(dT, 96)}`, hT = `M${pT(0, 96)}h0.01`, gT = Array.from({ length: 55 }, (e, t) => {
+	let n = t / fT * dT;
+	return `M${pT(n, 112)}L${pT(n, t % 9 == 0 ? 124 : 118)}`;
+}), _T = {
 	ArrowRight: 1,
 	ArrowUp: 1,
 	ArrowLeft: -1,
 	ArrowDown: -1,
 	PageUp: 4,
 	PageDown: -4
-}, ow = class extends b {
+}, vT = class extends b {
 	static {
 		this.properties = {
 			value: { type: Number },
@@ -11487,7 +21070,7 @@ var wC = 130, TC = 135, EC = 270, ew = 54, tw = (e, t) => {
       transition: stroke 0.3s;
     }
     .knob {
-      transform-origin: ${wC}px ${wC}px;
+      transform-origin: ${lT}px ${lT}px;
       transition: transform 0.3s ease-out;
     }
     .knob path {
@@ -11543,7 +21126,10 @@ var wC = 130, TC = 135, EC = 270, ew = 54, tw = (e, t) => {
       letter-spacing: -0.04em;
       font-variant-numeric: tabular-nums;
     }
+    /* Narrower than the ring; what is longer takes a second line. */
     .note {
+      max-width: 60cqw;
+      margin: auto;
       font-size: 14px;
       color: var(--fh-text-soft);
     }
@@ -11555,7 +21141,7 @@ var wC = 130, TC = 135, EC = 270, ew = 54, tw = (e, t) => {
   `;
 	}
 	constructor() {
-		super(), this.pending = new tx(this), this.value = 0, this.min = 0, this.max = 100, this.step = 1, this.label = "", this.note = "", this.format = String, this.disabled = !1;
+		super(), this.pending = new p5(this), this.value = 0, this.min = 0, this.max = 100, this.step = 1, this.label = "", this.note = "", this.format = String, this.disabled = !1;
 	}
 	willUpdate(e) {
 		e.has("value") && this.pending.forget(), this.disabled && this.onCancel();
@@ -11570,17 +21156,17 @@ var wC = 130, TC = 135, EC = 270, ew = 54, tw = (e, t) => {
 		let e = this.current, t = this.disabled ? 0 : this.shareOf(e), n = this.disabled ? "–" : this.format(e);
 		return v`<svg viewBox="0 0 260 226" class=${this.dragged === void 0 ? "" : "dragging"}>
         <g class="ticks">
-          ${iw.map((e, n) => ct`<path class=${!this.disabled && n / ew <= t ? "on" : ""} d=${e} />`)}
+          ${gT.map((e, n) => ct`<path class=${!this.disabled && n / fT <= t ? "on" : ""} d=${e} />`)}
         </g>
-        <path class="ring" d=${nw} />
-        <path class="value" pathLength="100" stroke-dasharray="${t * 100} 200" d=${nw} />
-        <g class="knob" style="transform:rotate(${t * EC}deg)">
-          <path d=${rw} />
-          <path d=${rw} />
+        <path class="ring" d=${mT} />
+        <path class="value" pathLength="100" stroke-dasharray="${t * 100} 200" d=${mT} />
+        <g class="knob" style="transform:rotate(${t * dT}deg)">
+          <path d=${hT} />
+          <path d=${hT} />
         </g>
         <path
           class="touch"
-          d=${nw}
+          d=${mT}
           role="slider"
           tabindex=${this.disabled ? -1 : 0}
           aria-disabled=${this.disabled}
@@ -11606,8 +21192,8 @@ var wC = 130, TC = 135, EC = 270, ew = 54, tw = (e, t) => {
 		return Math.min(this.max, Math.max(this.min, t));
 	}
 	valueAt(e) {
-		let t = this.getBoundingClientRect(), n = t.width / 260 || 1, r = e.clientX - t.left - wC * n, i = e.clientY - t.top - wC * n, a = (Math.atan2(i, r) * 180 / Math.PI - TC + 720) % 360, o = a > 315 ? 0 : Math.min(EC, a);
-		return this.toStep(this.min + o / EC * (this.max - this.min));
+		let t = this.getBoundingClientRect(), n = t.width / 260 || 1, r = e.clientX - t.left - lT * n, i = e.clientY - t.top - lT * n, a = (Math.atan2(i, r) * 180 / Math.PI - uT + 720) % 360, o = a > 315 ? 0 : Math.min(dT, a);
+		return this.toStep(this.min + o / dT * (this.max - this.min));
 	}
 	onDown(e) {
 		e.button !== 0 || this.disabled || (this.pointerId = e.pointerId, e.currentTarget.setPointerCapture(e.pointerId), this.dragged = this.valueAt(e));
@@ -11625,7 +21211,7 @@ var wC = 130, TC = 135, EC = 270, ew = 54, tw = (e, t) => {
 	}
 	onKey(e) {
 		if (this.disabled) return;
-		let t = aw[e.key], n = t === void 0 ? void 0 : this.current + t * this.step;
+		let t = _T[e.key], n = t === void 0 ? void 0 : this.current + t * this.step;
 		e.key === "Home" && (n = this.min), e.key === "End" && (n = this.max), n !== void 0 && (e.preventDefault(), this.commit(this.toStep(n)));
 	}
 	commit(e) {
@@ -11634,14 +21220,14 @@ var wC = 130, TC = 135, EC = 270, ew = 54, tw = (e, t) => {
 };
 // src/components/slider.ts
 x();
-var sw = {
+var yT = {
 	ArrowRight: 1,
 	ArrowUp: 1,
 	ArrowLeft: -1,
 	ArrowDown: -1,
 	PageUp: 10,
 	PageDown: -10
-}, cw = 6, lw = class extends b {
+}, bT = 6, xT = class extends b {
 	static {
 		this.properties = {
 			value: { type: Number },
@@ -11742,7 +21328,7 @@ var sw = {
   `;
 	}
 	constructor() {
-		super(), this.pending = new tx(this), this.value = 0, this.min = 0, this.max = 100, this.label = "", this.unit = "", this.kind = "fill", this.disabled = !1;
+		super(), this.pending = new p5(this), this.value = 0, this.min = 0, this.max = 100, this.label = "", this.unit = "", this.kind = "fill", this.disabled = !1;
 	}
 	willUpdate(e) {
 		e.has("value") && this.pending.forget(), this.disabled && this.onCancel();
@@ -11781,7 +21367,7 @@ var sw = {
 		}, e.currentTarget.setPointerCapture(e.pointerId));
 	}
 	onMove(e) {
-		this.start?.pointerId === e.pointerId && (this.dragged === void 0 && Math.abs(e.clientX - this.start.x) < cw || (this.dragged = this.valueAt(e)));
+		this.start?.pointerId === e.pointerId && (this.dragged === void 0 && Math.abs(e.clientX - this.start.x) < bT || (this.dragged = this.valueAt(e)));
 	}
 	onUp(e) {
 		this.start?.pointerId === e.pointerId && this.commit(this.valueAt(e));
@@ -11791,15 +21377,15 @@ var sw = {
 	}
 	onKey(e) {
 		if (this.disabled) return;
-		let t = sw[e.key], n;
+		let t = yT[e.key], n;
 		t !== void 0 && (n = this.pending.value("value", this.value) + t * (this.max - this.min) / 100), e.key === "Home" && (n = this.min), e.key === "End" && (n = this.max), n !== void 0 && (e.preventDefault(), this.commit(Math.round(Math.min(this.max, Math.max(this.min, n)))));
 	}
 	commit(e) {
 		this.start = void 0, this.dragged = void 0, this.pending.choose("value", e), this.dispatchEvent(new CustomEvent("fh-change", { detail: { value: e } }));
 	}
 };
-x(), g_(), E();
-var uw = class extends b {
+x(), t0(), T();
+var ST = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -11813,7 +21399,7 @@ var uw = class extends b {
     :host {
       display: block;
       min-width: 0;
-      ${c(h_)}
+      ${c(e0)}
     }
     .failed {
       padding: 16px;
@@ -11824,7 +21410,7 @@ var uw = class extends b {
   `;
 	}
 	willUpdate(e) {
-		e.has("config") && !dw(e.get("config"), this.config) && this.load(), this.card && this.hass && (this.card.hass = this.hass);
+		e.has("config") && !CT(e.get("config"), this.config) && this.load(), this.card && this.hass && (this.card.hass = this.hass);
 	}
 	render() {
 		return this.failed === void 0 ? v`${this.card}` : v`<div class="failed">
@@ -11836,7 +21422,7 @@ var uw = class extends b {
 		if (this.card = void 0, this.failed = void 0, e) try {
 			if (!window.loadCardHelpers) throw Error(e.type);
 			let t = await window.loadCardHelpers();
-			if (this.config !== e && !dw(this.config, e)) return;
+			if (this.config !== e && !CT(this.config, e)) return;
 			let n = t.createCardElement(e);
 			this.hass && (n.hass = this.hass), this.card = n;
 		} catch (e) {
@@ -11844,11 +21430,11 @@ var uw = class extends b {
 		}
 	}
 };
-function dw(e, t) {
+function CT(e, t) {
 	return e === t || JSON.stringify(e) === JSON.stringify(t);
 }
 x(), G();
-var fw = l`
+var wT = l`
   .panel {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -11929,6 +21515,8 @@ var fw = l`
     font-size: 13px;
     line-height: 1.2;
     overflow-wrap: anywhere;
+    hyphens: auto;
+    hyphenate-limit-chars: 10 4 4;
   }
   button:disabled,
   select:disabled {
@@ -11952,7 +21540,7 @@ var fw = l`
       transition: none;
     }
   }
-`, pw = class extends b {
+`, TT = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -11960,10 +21548,10 @@ var fw = l`
 		};
 	}
 	static {
-		this.styles = fw;
+		this.styles = wT;
 	}
 	isUsable(e) {
-		return !hs(e);
+		return !tl(e);
 	}
 	rows() {
 		let { hass: e } = this, t = e?.states[this.entity];
@@ -12018,8 +21606,8 @@ var fw = l`
 		return (n) => this.hass?.formatEntityAttributeValue?.(e, t, n) ?? n;
 	}
 };
-x(), $(), Y(), rm(), E(), G(), vm();
-var mw = class extends pw {
+x(), $(), Y(), hh(), T(), G(), rg();
+var ET = class extends TT {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -12029,8 +21617,8 @@ var mw = class extends pw {
 	}
 	static {
 		this.styles = [
-			fw,
-			S8,
+			wT,
+			s5,
 			l`
       .time {
         display: flex;
@@ -12069,21 +21657,21 @@ var mw = class extends pw {
 		];
 	}
 	constructor() {
-		super(), new nm(this);
+		super(), new mh(this);
 	}
 	isUsable() {
 		return !0;
 	}
 	controls(e) {
-		let t = X(e, this.dashboard ?? f8), n = Sp(t, this.entity);
+		let t = X(e, this.dashboard ?? wx), n = sh(t, this.entity);
 		if (!n?.program) return [];
-		let r = n.program, i = im(e, n, /* @__PURE__ */ new Date()), a = r.remaining !== void 0 || r.end !== void 0, o = am(e, n);
+		let r = n.program, i = gh(e, n, /* @__PURE__ */ new Date()), a = r.remaining !== void 0 || r.end !== void 0, o = _h(e, n);
 		return [
 			this.time(e, i),
-			r.progress ? C8(i.name, i.progress) : y,
+			r.progress ? c5(i.name, i.progress) : y,
 			r.program ? this.line(w(e, "program"), i.program) : y,
 			r.phase && a ? this.line(w(e, "phase"), i.phase) : y,
-			a ? this.line(T(w(e, "done_at")), i.doneAt) : y,
+			a ? this.line(w(e, "title_done_at"), i.doneAt) : y,
 			r.pause || r.resume || r.unload ? v`<div class="actions">
             ${this.buttons(this.actions(e, r, i.state), !0)}
           </div>` : y,
@@ -12101,7 +21689,7 @@ var mw = class extends pw {
     </div>`;
 	}
 	actions(e, { pause: t, resume: n, unload: r }, i) {
-		let a = (t, n, r) => t && !hs(e.states[t]) ? [{
+		let a = (t, n, r) => t && !tl(e.states[t]) ? [{
 			icon: n,
 			label: w(e, r),
 			action: () => void e.callService("button", "press", { entity_id: t })
@@ -12119,8 +21707,8 @@ var mw = class extends pw {
     </div>`;
 	}
 };
-x(), Ef(), E(), G();
-var hw = {
+x(), dm(), T(), G();
+var eE = {
 	off: "mdi:power",
 	heat: "mdi:fire",
 	cool: "mdi:snowflake",
@@ -12128,12 +21716,12 @@ var hw = {
 	auto: "mdi:thermostat-auto",
 	dry: "mdi:water-percent",
 	fan_only: "mdi:fan"
-}, gw = class extends pw {
+}, tE = class extends TT {
 	constructor(...e) {
-		super(...e), this.pending = new tx(this);
+		super(...e), this.pending = new p5(this);
 	}
 	static {
-		this.styles = [fw, l`
+		this.styles = [wT, l`
       .target {
         display: grid;
         place-items: center;
@@ -12172,7 +21760,7 @@ var hw = {
     `];
 	}
 	controls(e, t) {
-		let { attributes: n } = t, r = n.current_temperature, i = typeof r == "number" ? `${w(e, "now")} ${Ss(e, r)}` : "", a = q(t, yf.RANGE) && (typeof n.target_temp_low == "number" || !q(t, yf.TARGET)), o = a ? [this.target(e, t, "target_temp_low", w(e, "heat_to"), i), this.target(e, t, "target_temp_high", w(e, "cool_to"), "")] : [this.target(e, t, "temperature", w(e, "target_temperature"), i)], s = typeof n.temperature == "number" || q(t, yf.TARGET | yf.RANGE), c = v`<div class="dial-row spacer" aria-hidden="true">
+		let { attributes: n } = t, r = n.current_temperature, i = typeof r == "number" ? w(e, "now_degrees", { value: sl(e, r) }) : "", a = q(t, im.RANGE) && (typeof n.target_temp_low == "number" || !q(t, im.TARGET)), o = a ? [this.target(e, t, "target_temp_low", w(e, "heat_to"), i), this.target(e, t, "target_temp_high", w(e, "cool_to"), "")] : [this.target(e, t, "temperature", w(e, "target_temperature"), i)], s = typeof n.temperature == "number" || q(t, im.TARGET | im.RANGE), c = v`<div class="dial-row spacer" aria-hidden="true">
       <span></span><fh-dial disabled></fh-dial>
     </div>`;
 		return [
@@ -12181,18 +21769,18 @@ var hw = {
                       <div class="range">${o}</div>` : o}
             </div>`] : o,
 			this.modes(e, t),
-			q(t, yf.FAN) ? this.option(e, t, "fan_mode", "fan_modes", "fan_speed") : y,
-			q(t, yf.PRESET) ? this.option(e, t, "preset_mode", "preset_modes", "preset") : y,
-			q(t, yf.SWING) ? this.option(e, t, "swing_mode", "swing_modes", "swing") : y
+			q(t, im.FAN) ? this.option(e, t, "fan_mode", "fan_modes", "fan_speed") : y,
+			q(t, im.PRESET) ? this.option(e, t, "preset_mode", "preset_modes", "preset") : y,
+			q(t, im.SWING) ? this.option(e, t, "swing_mode", "swing_modes", "swing") : y
 		];
 	}
 	target(e, t, n, r, i) {
 		let a = t.attributes[n], o = typeof a == "number";
-		if (!o && !q(t, n === "temperature" ? yf.TARGET : yf.RANGE)) return i ? this.row(i, "", y) : y;
+		if (!o && !q(t, n === "temperature" ? im.TARGET : im.RANGE)) return i ? this.row(i, "", y) : y;
 		let s = !o || t.state === "off", c = (e) => () => {
 			if (!o) return;
 			let r = this.pending.value(n, a);
-			this.pending.choose(n, vf(t, r, e)), this.sendTarget(t, n);
+			this.pending.choose(n, rm(t, r, e)), this.sendTarget(t, n);
 		}, l = (e, t, n) => v`<button
         ?disabled=${s}
         aria-label="${r}: ${t}"
@@ -12207,10 +21795,10 @@ var hw = {
           .value=${o ? this.pending.value(n, a) : 0}
           .min=${Number(t.attributes.min_temp ?? 7)}
           .max=${Number(t.attributes.max_temp ?? 35)}
-          .step=${_f(t)}
+          .step=${nm(t)}
           .label=${r}
           .note=${i}
-          .format=${(t) => Ss(e, t)}
+          .format=${(t) => sl(e, t)}
           @fh-change=${(e) => {
 			this.pending.choose(n, e.detail.value), this.sendTarget(t, n);
 		}}
@@ -12219,7 +21807,7 @@ var hw = {
       </div>` : this.row(r, i, v`<div class="buttons">
         ${l("mdi:minus", w(e, "decrease"), -1)}
         <output class="target" aria-live="polite"
-          >${o && !s ? Ss(e, this.pending.value(n, a)) : "–"}</output
+          >${o && !s ? sl(e, this.pending.value(n, a)) : "–"}</output
         >
         ${l("mdi:plus", w(e, "increase"), 1)}
       </div>`);
@@ -12234,7 +21822,7 @@ var hw = {
 	modes(e, t) {
 		let n = t.attributes.hvac_modes;
 		return !Array.isArray(n) || n.length < 2 ? y : this.buttons(n.map(String).map((n) => ({
-			icon: hw[n] ?? "mdi:thermostat",
+			icon: eE[n] ?? "mdi:thermostat",
 			label: e.formatEntityState?.(t, n) ?? n,
 			on: n === t.state,
 			action: () => this.call("set_hvac_mode", { hvac_mode: n })
@@ -12244,36 +21832,36 @@ var hw = {
 		return this.choice(w(e, i), t.attributes[r], t.attributes[n], this.attributeText(t, n), (e) => this.call(`set_${n}`, { [n]: e }));
 	}
 };
-x(), Ef(), E();
-var _w = [
+x(), dm(), T();
+var nE = [
 	"curtain",
 	"door",
 	"gate"
-], vw = class extends pw {
+], rE = class extends TT {
 	controls(e, t) {
-		let { current_position: n, current_tilt_position: r } = t.attributes, i = _w.includes(String(t.attributes.device_class)), a = t.attributes.assumed_state === !0;
+		let { current_position: n, current_tilt_position: r } = t.attributes, i = nE.includes(String(t.attributes.device_class)), a = t.attributes.assumed_state === !0;
 		return [
-			q(t, bf.POSITION) && typeof n == "number" ? this.slider(w(e, "position"), n, "set_cover_position", "position") : y,
+			q(t, am.POSITION) && typeof n == "number" ? this.slider(w(e, "position"), n, "set_cover_position", "position") : y,
 			this.buttons([
-				...q(t, bf.OPEN) ? [{
+				...q(t, am.OPEN) ? [{
 					icon: i ? "mdi:arrow-expand-horizontal" : "mdi:arrow-up",
 					label: w(e, "open"),
 					disabled: !a && (n === 100 || n === void 0 && t.state === "open"),
 					action: () => this.call("open_cover")
 				}] : [],
-				...q(t, bf.STOP) ? [{
+				...q(t, am.STOP) ? [{
 					icon: "mdi:stop",
 					label: w(e, "stop"),
 					action: () => this.call("stop_cover")
 				}] : [],
-				...q(t, bf.CLOSE) ? [{
+				...q(t, am.CLOSE) ? [{
 					icon: i ? "mdi:arrow-collapse-horizontal" : "mdi:arrow-down",
 					label: w(e, "close_cover"),
 					disabled: !a && t.state === "closed",
 					action: () => this.call("close_cover")
 				}] : []
 			]),
-			q(t, bf.TILT_POSITION) && typeof r == "number" ? this.slider(w(e, "tilt"), r, "set_cover_tilt_position", "tilt_position") : y
+			q(t, am.TILT_POSITION) && typeof r == "number" ? this.slider(w(e, "tilt"), r, "set_cover_tilt_position", "tilt_position") : y
 		];
 	}
 	slider(e, t, n, r) {
@@ -12285,26 +21873,26 @@ var _w = [
       ></fh-slider>`);
 	}
 };
-x(), Ef(), E();
-var yw = class extends pw {
+x(), dm(), T();
+var iE = class extends TT {
 	controls(e, t) {
 		let n = t.state === "on", r = Number(t.attributes.percentage ?? 0);
-		return [q(t, Cf.SPEED) ? this.row(w(e, "fan_speed"), n ? `${Math.round(r)} %` : "–", v`<fh-slider
+		return [q(t, cm.SPEED) ? this.row(w(e, "fan_speed"), n ? `${Math.round(r)} %` : "–", v`<fh-slider
               label=${w(e, "fan_speed")}
               unit=" %"
               .value=${n ? r : 0}
               @fh-change=${(e) => this.call("set_percentage", { percentage: e.detail.value })}
-            ></fh-slider>`) : y, q(t, Cf.PRESET) ? this.choice(w(e, "preset"), t.attributes.preset_modes, t.attributes.preset_mode, this.attributeText(t, "preset_mode"), (e) => this.call("set_preset_mode", { preset_mode: e })) : y];
+            ></fh-slider>`) : y, q(t, cm.PRESET) ? this.choice(w(e, "preset"), t.attributes.preset_modes, t.attributes.preset_mode, this.attributeText(t, "preset_mode"), (e) => this.call("set_preset_mode", { preset_mode: e })) : y];
 	}
 };
-x(), E(), G();
-var bw = [
+x(), T(), G();
+var aE = [
 	"hs",
 	"xy",
 	"rgb",
 	"rgbw",
 	"rgbww"
-], xw = [
+], oE = [
 	{
 		key: "color_orange",
 		shown: "#ff8a3d",
@@ -12335,9 +21923,9 @@ var bw = [
 		shown: "#6cc04a",
 		hs: [105, 80]
 	}
-], Sw = class extends pw {
+], sE = class extends TT {
 	static {
-		this.styles = [fw, l`
+		this.styles = [wT, l`
       .colors {
         display: flex;
         justify-content: space-between;
@@ -12353,9 +21941,9 @@ var bw = [
     `];
 	}
 	controls(e, t) {
-		let n = t.state === "on", { attributes: r } = t, i = Array.isArray(r.supported_color_modes) ? r.supported_color_modes : [], a = ys(t) ?? 0, o = Number(r.min_color_temp_kelvin ?? 2e3), s = Number(r.max_color_temp_kelvin ?? 6500), c = r.color_temp_kelvin, l = r.hs_color, u = Array.isArray(l) ? Number(l[0]) : 0, d = bw.includes(String(r.color_mode));
+		let n = t.state === "on", { attributes: r } = t, i = Array.isArray(r.supported_color_modes) ? r.supported_color_modes : [], a = il(t) ?? 0, o = Number(r.min_color_temp_kelvin ?? 2e3), s = Number(r.max_color_temp_kelvin ?? 6500), c = r.color_temp_kelvin, l = r.hs_color, u = Array.isArray(l) ? Number(l[0]) : 0, d = aE.includes(String(r.color_mode));
 		return [
-			bs(t) ? this.row(w(e, "brightness"), n ? `${a} %` : "–", v`<fh-slider
+			al(t) ? this.row(w(e, "brightness"), n ? `${a} %` : "–", v`<fh-slider
               label=${w(e, "brightness")}
               unit=" %"
               .value=${n ? a : 0}
@@ -12371,7 +21959,7 @@ var bw = [
               .value=${typeof c == "number" ? c : (o + s) / 2}
               @fh-change=${this.change((e) => ({ color_temp_kelvin: e }))}
             ></fh-slider>`) : y,
-			i.some((e) => bw.includes(String(e))) ? this.row(w(e, "color"), n && d ? `${Math.round(u)}°` : "–", v`<fh-slider
+			i.some((e) => aE.includes(String(e))) ? this.row(w(e, "color"), n && d ? `${Math.round(u)}°` : "–", v`<fh-slider
                 kind="hue"
                 label=${w(e, "color")}
                 unit="°"
@@ -12380,7 +21968,7 @@ var bw = [
                 @fh-change=${this.change((e) => ({ hs_color: [e, 100] }))}
               ></fh-slider>
               <div class="colors">
-                ${xw.map(({ key: t, shown: n, hs: r }) => v`<button
+                ${oE.map(({ key: t, shown: n, hs: r }) => v`<button
                       class="color"
                       aria-label=${w(e, t)}
                       title=${w(e, t)}
@@ -12394,15 +21982,15 @@ var bw = [
 		return (t) => this.call("turn_on", e(t.detail.value));
 	}
 };
-x(), E();
-var Cw = ["locked", "locking"], ww = class extends pw {
+x(), T();
+var cE = ["locked", "locking"], lE = class extends TT {
 	constructor(...e) {
-		super(...e), this.question = new x7(this);
+		super(...e), this.question = new oS(this);
 	}
 	static {
 		this.styles = [
-			fw,
-			b7,
+			wT,
+			aS,
 			l`
       .note {
         font-size: 14px;
@@ -12413,11 +22001,11 @@ var Cw = ["locked", "locking"], ww = class extends pw {
 		];
 	}
 	controls(e, t) {
-		return t.attributes.code_format ? [v`<div class="note">${w(e, "lock_needs_code")}</div>`] : [Cw.includes(t.state) ? this.question.button(w(e, "unlock"), () => this.call("unlock"), w(e, "unlock_confirm")) : this.question.button(w(e, "lock"), () => this.call("lock"))];
+		return t.attributes.code_format ? [v`<div class="note">${w(e, "lock_needs_code")}</div>`] : [cE.includes(t.state) ? this.question.button(w(e, "unlock"), () => this.call("unlock"), w(e, "unlock_confirm")) : this.question.button(w(e, "lock"), () => this.call("lock"))];
 	}
 };
-x(), Ef(), E(), G();
-var Tw = (e) => ["off", "standby"].includes(e.state), Ew = class extends pw {
+x(), dm(), T(), G();
+var uE = (e) => ["off", "standby"].includes(e.state), dE = class extends TT {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -12426,7 +22014,7 @@ var Tw = (e) => ["off", "standby"].includes(e.state), Ew = class extends pw {
 		};
 	}
 	static {
-		this.styles = [fw, l`
+		this.styles = [wT, l`
       .now {
         display: flex;
         align-items: center;
@@ -12486,7 +22074,7 @@ var Tw = (e) => ["off", "standby"].includes(e.state), Ew = class extends pw {
 			this.nowPlaying(e, t),
 			this.playback(e, t),
 			this.volume(e, t),
-			q(t, J.SOURCE) ? this.choice(w(e, "source"), t.attributes.source_list, t.attributes.source, (e) => e, (e) => this.call("select_source", { source: e }), Tw(t)) : y
+			q(t, J.SOURCE) ? this.choice(w(e, "source"), t.attributes.source_list, t.attributes.source, (e) => e, (e) => this.call("select_source", { source: e }), uE(t)) : y
 		];
 	}
 	nowPlaying(e, t) {
@@ -12496,7 +22084,7 @@ var Tw = (e) => ["off", "standby"].includes(e.state), Ew = class extends pw {
               src=${a}
               alt=""
               @error=${() => this.broken = a}
-            />` : v`<span class="picture"><ha-icon .icon=${vs(t).icon}></ha-icon></span>`}
+            />` : v`<span class="picture"><ha-icon .icon=${rl(t).icon}></ha-icon></span>`}
       <div>
         <div class="title" title=${String(s)}>${s}</div>
         ${o ? v`<div class="artist">${o}</div>` : y}
@@ -12504,7 +22092,7 @@ var Tw = (e) => ["off", "standby"].includes(e.state), Ew = class extends pw {
     </div>`;
 	}
 	playback(e, t) {
-		let n = t.state === "playing", r = Tw(t), i = [];
+		let n = t.state === "playing", r = uE(t), i = [];
 		return q(t, J.PREVIOUS) && i.push({
 			icon: "mdi:skip-previous",
 			label: w(e, "previous"),
@@ -12523,7 +22111,7 @@ var Tw = (e) => ["off", "standby"].includes(e.state), Ew = class extends pw {
 		}), this.buttons(i);
 	}
 	volume(e, t) {
-		let n = t.attributes.volume_level, r = Tw(t), i = !["playing", "paused"].includes(t.state), a = typeof n == "number" ? n : i ? 0 : void 0, o = t.attributes.is_volume_muted === !0, s = q(t, J.MUTE) ? v`<button
+		let n = t.attributes.volume_level, r = uE(t), i = !["playing", "paused"].includes(t.state), a = typeof n == "number" ? n : i ? 0 : void 0, o = t.attributes.is_volume_muted === !0, s = q(t, J.MUTE) ? v`<button
           class=${o ? "on" : ""}
           aria-label=${w(e, "mute")}
           ?disabled=${r}
@@ -12564,34 +22152,34 @@ var Tw = (e) => ["off", "standby"].includes(e.state), Ew = class extends pw {
       </div>`) : s;
 	}
 };
-Ef(), E();
-var eT = class extends pw {
+dm(), T();
+var fE = class extends TT {
 	constructor(...e) {
-		super(...e), this.question = new x7(this);
+		super(...e), this.question = new oS(this);
 	}
 	static {
-		this.styles = [fw, b7];
+		this.styles = [wT, aS];
 	}
 	willUpdate() {
 		let e = this.hass?.states[this.entity];
-		e && Tf(e) || this.question.stop();
+		e && um(e) || this.question.stop();
 	}
 	controls(e, t) {
-		return [Tf(t) ? this.question.button(w(e, "turn_off"), () => this.call("turn_off"), w(e, "turn_off_confirm")) : this.question.button(w(e, "turn_on"), () => this.call("turn_on"))];
+		return [um(t) ? this.question.button(w(e, "turn_off"), () => this.call("turn_off"), w(e, "turn_off_confirm")) : this.question.button(w(e, "turn_on"), () => this.call("turn_on"))];
 	}
 };
-x(), $(), E(), vc(), G(), h0();
-var tT = (e, { parts: t }, n) => t.filter(({ sensor: e }) => !n.some((t) => t.sensor === e)).map((t) => ({
+x(), $(), T(), ru(), G(), ey();
+var pE = (e, { parts: t }, n) => t.filter(({ sensor: e }) => !n.some((t) => t.sensor === e)).map((t) => ({
 	...t,
-	isPercent: mc(e, t.sensor)
+	isPercent: El(e, t.sensor)
 }));
-function nT(e, { source: t, value: n, isPercent: r, isUsed: i }) {
-	let a = xs(e, e.states[t]);
-	return i ? r ? `${cc(e, n)} ${w(e, "part_left")}` : `${a} ${w(e, "part_used")}` : a;
+function mE(e, { source: t, value: n, isPercent: r, isUsed: i }) {
+	let a = ol(e, e.states[t]);
+	return i ? r ? w(e, "part_left", { amount: bl(e, n) }) : w(e, "part_used", { amount: a }) : a;
 }
-var rT = class extends pw {
+var hE = class extends TT {
 	constructor(...e) {
-		super(...e), this.atOpening = [], this.question = new x7(this);
+		super(...e), this.atOpening = [], this.question = new oS(this);
 	}
 	static {
 		this.properties = {
@@ -12602,8 +22190,8 @@ var rT = class extends pw {
 	}
 	static {
 		this.styles = [
-			fw,
-			b7,
+			wT,
+			aS,
 			l`
       .part {
         /* Holds what only a screen reader finds, else it would lie outside of the list that scrolls. */
@@ -12662,22 +22250,22 @@ var rT = class extends pw {
 		e.has("entity") && (this.atOpening = []);
 	}
 	controls(e) {
-		let t = this.dashboard ?? f8, n = u0(e, t, X(e, t), this.entity);
+		let t = this.dashboard ?? wx, n = Sv(e, t, X(e, t), this.entity);
 		if (!n) return [];
-		let r = dc(e, n);
+		let r = Cl(e, n);
 		if (this.atOpening.length === 0) {
-			let t = n.keepsUnknownParts ? tT(e, n, r) : [];
+			let t = n.keepsUnknownParts ? pE(e, n, r) : [];
 			this.atOpening = [...r, ...t];
 		}
 		return this.atOpening.map((t) => this.level(e, t, r.find(({ sensor: e }) => e === t.sensor)));
 	}
 	level(e, { sensor: t, reset: n, isPercent: r }, i) {
-		let a = el(e, i?.source ?? t), o = i?.isPercent ? i.value : 0;
+		let a = fu(e, i?.source ?? t), o = i?.isPercent ? i.value : 0;
 		return v`<div class="part ${i?.isDue ? "due" : ""}">
       <div class="row">
         <div class="caption">
           <span title=${a}>${a}</span
-          ><span class="value">${i ? nT(e, i) : "–"}</span>
+          ><span class="value">${i ? mE(e, i) : "–"}</span>
         </div>
         ${r ? v`<div class="level">
                 <span style="width: ${Math.min(100, Math.max(0, o))}%"></span>
@@ -12692,19 +22280,19 @@ var rT = class extends pw {
 	}
 }, 
 // src/core/vacuum-rooms.ts
-iT = 3e3;
-async function aT(e, t) {
+gE = 3e3;
+async function _E(e, t) {
 	if (!e.callWS) throw Error("no connection");
 	let n, r = new Promise((e, t) => {
-		n = setTimeout(() => t(/* @__PURE__ */ Error("no answer")), iT);
+		n = setTimeout(() => t(/* @__PURE__ */ Error("no answer")), gE);
 	}), i = e.callWS({
 		type: "config/entity_registry/get",
 		entity_id: t
 	}), { options: a } = await Promise.race([i, r]).finally(() => clearTimeout(n));
 	return Object.entries(a?.vacuum?.area_mapping ?? {}).filter(([t, n]) => n.length > 0 && e.areas[t]).map(([e]) => e);
 }
-x(), Ef(), H(), E(), G(), bl();
-var oT = class extends pw {
+x(), dm(), V(), T(), G(), ad();
+var vE = class extends TT {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -12716,7 +22304,7 @@ var oT = class extends pw {
 		};
 	}
 	static {
-		this.styles = [fw, l`
+		this.styles = [wT, l`
       .alert {
         min-height: 44px;
         padding: 10px 14px;
@@ -12763,18 +22351,18 @@ var oT = class extends pw {
 	}
 	willUpdate(e) {
 		e.has("entity") && (this.areas = void 0, this.chosen = [], this.alertHeight = void 0, this.asked = void 0);
-		let t = this.hass?.states[this.entity], n = !!t && !hs(t) && q(t, xf.CLEAN_AREA);
+		let t = this.hass?.states[this.entity], n = !!t && !tl(t) && q(t, om.CLEAN_AREA);
 		this.hass && n && this.asked !== this.entity && (this.asked = this.entity, this.loadAreas(this.hass, this.entity)), this.toggleAttribute("loading", n && this.areas === void 0);
 	}
 	async loadAreas(e, t) {
-		let n = await aT(e, t).catch((e) => (console.warn("Full House Dashboard: the rooms of the vacuum are not known", e), "failed"));
+		let n = await _E(e, t).catch((e) => (console.warn("Full House Dashboard: the rooms of the vacuum are not known", e), "failed"));
 		t === this.entity && (this.areas = n);
 	}
 	controls(e, t) {
-		let n = tl(e, this.entity, this.dashboard?.hide), r = function(e, t) {
-			let n = e.entities[t]?.device_id, r = e.states[t]?.attributes.battery_level, i = n && Object.values(e.entities).find((t) => t.device_id === n && V(t.entity_id) === "sensor" && e.states[t.entity_id]?.attributes.device_class === "battery"), a = i ? e.states[i.entity_id]?.state : r, o = a == null || a === "" ? NaN : Number(a);
+		let n = pu(e, this.entity, this.dashboard?.hide), r = function(e, t) {
+			let n = e.entities[t]?.device_id, r = e.states[t]?.attributes.battery_level, i = n && Object.values(e.entities).find((t) => t.device_id === n && B(t.entity_id) === "sensor" && e.states[t.entity_id]?.attributes.device_class === "battery"), a = i ? e.states[i.entity_id]?.state : r, o = a == null || a === "" ? NaN : Number(a);
 			return Number.isFinite(o) ? Math.round(o) : void 0;
-		}(e, this.entity), i = [this.buttons(this.mainButtons(e, t)), n ? this.alert(e, t, n) : y], a = q(t, xf.CLEAN_AREA);
+		}(e, this.entity), i = [this.buttons(this.mainButtons(e, t)), n ? this.alert(e, t, n) : y], a = q(t, om.CLEAN_AREA);
 		return a && this.areas === void 0 ? i : [
 			...i,
 			a ? this.rooms(e) : y,
@@ -12784,34 +22372,34 @@ var oT = class extends pw {
 		];
 	}
 	mainButtons(e, t) {
-		let n = ["cleaning", "returning"].includes(t.state), r = n && q(t, xf.PAUSE), i = [];
+		let n = ["cleaning", "returning"].includes(t.state), r = n && q(t, om.PAUSE), i = [];
 		return r ? i.push({
 			icon: "mdi:pause",
 			label: w(e, "pause"),
 			action: () => this.call("pause")
-		}) : q(t, xf.START) && i.push({
+		}) : q(t, om.START) && i.push({
 			icon: "mdi:play",
 			label: w(e, "start"),
 			disabled: t.state === "cleaning",
 			action: () => this.call("start")
-		}), q(t, xf.STOP) && i.push({
+		}), q(t, om.STOP) && i.push({
 			icon: "mdi:stop",
 			label: w(e, "stop"),
 			disabled: !n && t.state !== "paused",
 			action: () => this.call("stop")
-		}), q(t, xf.RETURN) && i.push({
+		}), q(t, om.RETURN) && i.push({
 			icon: "mdi:home-import-outline",
 			label: w(e, "return_home"),
 			disabled: ["docked", "returning"].includes(t.state),
 			action: () => this.call("return_to_base")
-		}), q(t, xf.LOCATE) && i.push({
+		}), q(t, om.LOCATE) && i.push({
 			icon: "mdi:map-marker-outline",
 			label: w(e, "locate"),
 			action: () => this.call("locate")
 		}), i;
 	}
 	alert(e, t, n) {
-		let r = n.alerts.filter((t) => nl(e, t)), i = r.some((t) => vl(e, t)), a = [...t.state === "error" && !i ? [il(e, t)] : [], ...r.map((t) => rl(e, t))].join(" · "), { alertHeight: o } = this, s = U(e, t.entity_id) === void 0;
+		let r = n.alerts.filter((t) => mu(e, t)), i = r.some((t) => rd(e, t)), a = [...t.state === "error" && !i ? [gu(e, t)] : [], ...r.map((t) => hu(e, t))].join(" · "), { alertHeight: o } = this, s = H(e, t.entity_id) === void 0;
 		return v`<div role="status" class="row">
       <button
         class="alert ${o === void 0 ? "" : "full"}"
@@ -12819,7 +22407,7 @@ var oT = class extends pw {
         ?disabled=${a === "" && o === void 0}
         @click=${this.toggleAlert}
       >
-        ${a || (s ? T(w(e, "not_reachable")) : w(e, "all_good"))}
+        ${a || (s ? w(e, "device_not_reachable") : w(e, "all_good"))}
       </button>
     </div>`;
 	}
@@ -12857,11 +22445,11 @@ var oT = class extends pw {
         </button>`);
 	}
 	settings(e, t, n) {
-		let r = [q(t, xf.SPEED) ? this.choice(w(e, "suction"), t.attributes.fan_speed_list, t.attributes.fan_speed, this.attributeText(t, "fan_speed"), (e) => this.call("set_fan_speed", { fan_speed: e })) : y, ...(n?.settings ?? []).map((t) => this.setting(e, t))].filter((e) => e !== y);
+		let r = [q(t, om.SPEED) ? this.choice(w(e, "suction"), t.attributes.fan_speed_list, t.attributes.fan_speed, this.attributeText(t, "fan_speed"), (e) => this.call("set_fan_speed", { fan_speed: e })) : y, ...(n?.settings ?? []).map((t) => this.setting(e, t))].filter((e) => e !== y);
 		return r.length === 0 ? y : v`<div class="settings">${r}</div>`;
 	}
 	setting(e, t) {
-		let n = e.states[t], r = el(e, t);
+		let n = e.states[t], r = fu(e, t);
 		return n.state === "unavailable" ? this.row(r, "", v`<select aria-label=${r} disabled>
           <option>–</option>
         </select>`) : this.choice(r, n.attributes.options, n.state, (t) => e.formatEntityState?.(n, t) ?? t, (n) => void e.callService("select", "select_option", {
@@ -12879,18 +22467,18 @@ var oT = class extends pw {
 	}
 };
 x(), G(), $(), Y();
-var sT = {
-	"fh-light-controls": Sw,
-	"fh-climate-controls": gw,
-	"fh-cover-controls": vw,
-	"fh-media-controls": Ew,
-	"fh-vacuum-controls": oT,
-	"fh-upkeep-controls": rT,
-	"fh-fan-controls": yw,
-	"fh-lock-controls": ww,
-	"fh-appliance-controls": mw,
-	"fh-socket-controls": eT
-}, cT = /* @__PURE__ */ new Set([
+var yE = {
+	"fh-light-controls": sE,
+	"fh-climate-controls": tE,
+	"fh-cover-controls": rE,
+	"fh-media-controls": dE,
+	"fh-vacuum-controls": vE,
+	"fh-upkeep-controls": hE,
+	"fh-fan-controls": iE,
+	"fh-lock-controls": lE,
+	"fh-appliance-controls": ET,
+	"fh-socket-controls": fE
+}, bE = /* @__PURE__ */ new Set([
 	"light",
 	"climate",
 	"cover",
@@ -12899,10 +22487,10 @@ var sT = {
 	"fan",
 	"lock",
 	"weather"
-]), lT = (e, t, n) => Sp(X(e, n), t) !== void 0, uT = (e, t, n) => X(e, n).sockets.has(t), dT = uT, fT = (e, t, n, r) => dT(e, t, n) && !r.includes("controls") ? ["controls", ...r] : r;
+]), xE = (e, t, n) => sh(X(e, n), t) !== void 0, SE = (e, t, n) => X(e, n).sockets.has(t), CE = SE, wE = (e, t, n, r) => CE(e, t, n) && !r.includes("controls") ? ["controls", ...r] : r;
 // node_modules/lit-html/directives/keyed.js
 Ct();
-var pT = n(class extends nn {
+var TE = n(class extends nn {
 	constructor() {
 		super(...arguments), this.key = y;
 	}
@@ -12913,11 +22501,11 @@ var pT = n(class extends nn {
 		return t !== this.key && (un(e), this.key = t), n;
 	}
 });
-x(), E(), cg(), hg();
-var mT = {
+x(), T(), b_(), e1();
+var EE = {
 	config: { views: [] },
 	editMode: !0
-}, hT = { views: [] }, gT = class extends b {
+}, eD = { views: [] }, tD = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -12929,7 +22517,7 @@ var mT = {
 		};
 	}
 	static {
-		this.styles = [ag, l`
+		this.styles = [__, l`
       :host {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
@@ -12950,7 +22538,7 @@ var mT = {
 		}, this.cards = [], this.selected = 0, this.revision = 0, this.isInvalid = !1;
 	}
 	connectedCallback() {
-		super.connectedCallback(), lg().then((e) => this.elements = e);
+		super.connectedCallback(), x_().then((e) => this.elements = e);
 	}
 	render() {
 		let { hass: e, elements: t } = this;
@@ -12991,7 +22579,7 @@ var mT = {
 	picker(e, t) {
 		return t.picker ? v`<hui-card-picker
       .hass=${e}
-      .lovelace=${hT}
+      .lovelace=${eD}
       @config-changed=${(e) => {
 			e.stopPropagation(), e.detail.config && this.add(e.detail.config);
 		}}
@@ -13001,13 +22589,13 @@ var mT = {
 		let r = (e) => this.changeCards(this.cards.map((t, n) => n === this.selected ? e : t));
 		return t.cardEditor ? v`<hui-card-element-editor
         .hass=${e}
-        .lovelace=${mT}
+        .lovelace=${EE}
         .value=${n}
         @value-changed=${this.codeListener}
         @config-changed=${(e) => {
 			e.stopPropagation();
 			let { config: t, error: n } = e.detail;
-			_T(t) && !n ? r(t) : this.reportInvalid();
+			nD(t) && !n ? r(t) : this.reportInvalid();
 		}}
       ></hui-card-element-editor>
       <button class="code" ?disabled=${this.isInvalid} @click=${this.toggleMode}>
@@ -13015,13 +22603,13 @@ var mT = {
       </button>` : this.yaml(e, t, n, r);
 	}
 	yaml(e, t, n, r) {
-		return t.yaml ? v`${pT(this.revision, v`<ha-yaml-editor
+		return t.yaml ? v`${TE(this.revision, v`<ha-yaml-editor
         .hass=${e}
         .defaultValue=${n}
         @value-changed=${(e) => {
 			e.stopPropagation();
 			let { value: t, isValid: n } = e.detail;
-			n && _T(t) ? r(t) : this.reportInvalid();
+			n && nD(t) ? r(t) : this.reportInvalid();
 		}}
       ></ha-yaml-editor>`)}` : v`<p class="note">${w(e, "no_card_editor")}</p>`;
 	}
@@ -13049,13 +22637,13 @@ var mT = {
 			isValid: !this.isInvalid
 		} }));
 	}
-}, _T = (e) => typeof e == "object" && !!e && "type" in e && typeof e.type == "string" && e.type !== "";
-B(), G();
-function vT(e, t, n) {
-	return ba(e, n === "entities" ? { domains: t?.domains } : void 0).sections;
+}, nD = (e) => typeof e == "object" && !!e && "type" in e && typeof e.type == "string" && e.type !== "";
+z(), G();
+function rD(e, t, n) {
+	return ss(e, n === "entities" ? { domains: t?.domains } : void 0).sections;
 }
-var yT = (e) => e.filter(({ isVisible: e }) => e).map(({ section: e }) => e);
-function bT(e, t, n) {
+var iD = (e) => e.filter(({ isVisible: e }) => e).map(({ section: e }) => e);
+function aD(e, t, n) {
 	let r = Math.min(e.length - 1, Math.max(0, n)), i = e.filter((e, n) => n !== t);
 	return [
 		...i.slice(0, r),
@@ -13063,22 +22651,22 @@ function bT(e, t, n) {
 		...i.slice(r)
 	];
 }
-var xT = (e) => e?.sections !== void 0 || e?.add !== void 0;
-function ST(e, t, n, r, i, a = (e) => e) {
-	let o = W(t), s = (e) => wT(a(e), i), c = eE(s(r), s(vT(t, e, n))), l = c ? {} : { sections: r }, u = { ...e?.entities }, d = { ...e?.domains };
-	if (u[t] = TT(u[t]), n === "domains") {
+var oD = (e) => e?.sections !== void 0 || e?.add !== void 0;
+function sD(e, t, n, r, i, a = (e) => e) {
+	let o = W(t), s = (e) => lD(a(e), i), c = fD(s(r), s(rD(t, e, n))), l = c ? {} : { sections: r }, u = { ...e?.entities }, d = { ...e?.domains };
+	if (u[t] = uD(u[t]), n === "domains") {
 		d[o] = {
-			...TT(d[o]),
+			...uD(d[o]),
 			...l
 		};
 		for (let [t, n] of Object.entries(u)) {
-			if (W(t) !== o || !xT(n)) continue;
-			let r = ba(t, e).sections;
-			eE(r, ba(t, {
+			if (W(t) !== o || !oD(n)) continue;
+			let r = ss(t, e).sections;
+			fD(r, ss(t, {
 				domains: d,
 				entities: u
 			}).sections) || (u[t] = {
-				...TT(n),
+				...uD(n),
 				sections: r
 			});
 		}
@@ -13090,29 +22678,29 @@ function ST(e, t, n, r, i, a = (e) => e) {
 			...e && { add: [] }
 		};
 	}
-	return ET({
-		domains: ET(d),
-		entities: ET(u)
+	return dD({
+		domains: dD(d),
+		entities: dD(u)
 	});
 }
-function CT(e, t, n = !1) {
-	return Ca.filter((r) => (r !== "controls" || t) && (r !== "members" || W(e) === "light") && (r !== "upkeep" || n || ["vacuum", "fan"].includes(W(e))));
+function cD(e, t, n = !1) {
+	return us.filter((r) => (r !== "controls" || t) && (r !== "members" || W(e) === "light") && (r !== "upkeep" || n || ["vacuum", "fan"].includes(W(e))));
 }
-var wT = (e, t) => e.filter((e) => typeof e != "string" || t.includes(e));
-function TT(e) {
+var lD = (e, t) => e.filter((e) => typeof e != "string" || t.includes(e));
+function uD(e) {
 	let t = { ...e };
 	return delete t.sections, delete t.add, t;
 }
-function ET(e) {
+function dD(e) {
 	let t = Object.entries(e).filter(([, e]) => Object.keys(e ?? {}).length > 0);
 	return t.length === 0 ? void 0 : Object.fromEntries(t);
 }
-var eE = (e, t) => JSON.stringify(e) === JSON.stringify(t);
-x(), B(), E(), cg(), hg();
-var tE = [{
+var fD = (e, t) => JSON.stringify(e) === JSON.stringify(t);
+x(), z(), T(), b_(), e1();
+var pD = [{
 	name: "entities",
 	selector: { entity: { multiple: !0 } }
-}], nE = class extends b {
+}], mD = class extends b {
 	constructor(...e) {
 		super(...e), this.isValid = !0;
 	}
@@ -13125,7 +22713,7 @@ var tE = [{
 		};
 	}
 	static {
-		this.styles = [ag, l`
+		this.styles = [__, l`
       :host {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
@@ -13134,7 +22722,7 @@ var tE = [{
     `];
 	}
 	connectedCallback() {
-		super.connectedCallback(), lg().then(({ form: e }) => this.hasForm = e);
+		super.connectedCallback(), x_().then(({ form: e }) => this.hasForm = e);
 	}
 	render() {
 		let { hass: e, section: t } = this;
@@ -13167,11 +22755,11 @@ var tE = [{
 		}, e.detail.isValid)}
       ></fh-cards-editor>`;
 		if (this.hasForm === void 0) return v`<p class="note">${w(e, "loading")}</p>`;
-		let n = t.entities.map(R);
+		let n = t.entities.map(L);
 		return this.hasForm ? v`<ha-form
         .hass=${e}
         .data=${{ entities: n }}
-        .schema=${tE}
+        .schema=${pD}
         .computeLabel=${(t) => w(e, t.name)}
         @value-changed=${(e) => {
 			e.stopPropagation(), this.change({
@@ -13204,7 +22792,7 @@ var tE = [{
 	}
 }, 
 // src/popup/editor/sort-controller.ts
-rE = class {
+hD = class {
 	constructor(e, t) {
 		this.host = e, this.move = t, this.onKey = (e) => {
 			let t = e.target, n = {
@@ -13213,10 +22801,10 @@ rE = class {
 			}[e.key];
 			if (n === void 0 || !t.classList.contains("handle")) return;
 			e.preventDefault();
-			let r = iE(t);
+			let r = gD(t);
 			r && (this.moveTo(r.list, r.key, this.indexOf(r.list, r.key) + n), this.host.updateComplete.then(() => t.focus()));
 		}, this.start = (e) => {
-			e.button === 0 && (this.dragged = iE(e.currentTarget), this.host.requestUpdate(), window.addEventListener("pointermove", this.onDrag), window.addEventListener("pointerup", this.stop), window.addEventListener("pointercancel", this.stop));
+			e.button === 0 && (this.dragged = gD(e.currentTarget), this.host.requestUpdate(), window.addEventListener("pointermove", this.onDrag), window.addEventListener("pointerup", this.stop), window.addEventListener("pointercancel", this.stop));
 		}, this.onDrag = (e) => {
 			if (!this.dragged) return;
 			let { list: t, key: n } = this.dragged, r = this.rows(t).filter((t) => {
@@ -13245,21 +22833,21 @@ rE = class {
 		r >= 0 && r !== i && this.move(e, r, i);
 	}
 };
-function iE(e) {
+function gD(e) {
 	let t = e.closest("li")?.dataset.key, n = e.closest("ul")?.dataset.list;
 	return t === void 0 || n === void 0 ? void 0 : {
 		list: n,
 		key: t
 	};
 }
-x(), $(), a2(), E(), G(), h0(), o4(), cg();
-var aE = {
+x(), $(), g4(), T(), G(), ey(), _3(), b_();
+var _D = {
 	controls: "controls",
 	members: "single_lights",
 	upkeep: "upkeep",
 	history: "history",
 	device: "also_on_device"
-}, oE = [
+}, vD = [
 	{
 		section: {
 			type: "text",
@@ -13281,7 +22869,7 @@ var aE = {
 		},
 		icon: "mdi:card-outline"
 	}
-], sE = class extends b {
+], yD = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -13301,9 +22889,9 @@ var aE = {
 	}
 	static {
 		this.styles = [
-			ag,
-			og,
-			sg,
+			__,
+			v_,
+			y_,
 			l`
       :host {
         display: grid;
@@ -13349,9 +22937,9 @@ var aE = {
 		];
 	}
 	constructor() {
-		super(), this.sort = new rE(this, (e, t, n) => this.move(t, n)), this.onUnload = (e) => e.preventDefault(), this.complete = (e) => {
+		super(), this.sort = new hD(this, (e, t, n) => this.move(t, n)), this.onUnload = (e) => e.preventDefault(), this.complete = (e) => {
 			let { hass: t, entity: n, dashboard: r } = this;
-			return t ? fT(t, n, r, e) : e;
+			return t ? wE(t, n, r, e) : e;
 		}, this.urlPath = null, this.scope = "entities", this.items = [], this.isDirty = !1, this.isAsking = !1, this.isSaving = !1, this.message = "", this.yaml = "", this.announcement = "";
 	}
 	disconnectedCallback() {
@@ -13368,7 +22956,7 @@ var aE = {
       </ul>
       <div class="announcement" aria-live="polite">${this.announcement}</div>
       <div class="row add">
-        ${oE.map(({ section: t, icon: n }) => v`<button data-type=${t.type} @click=${() => this.add(t)}>
+        ${vD.map(({ section: t, icon: n }) => v`<button data-type=${t.type} @click=${() => this.add(t)}>
               <ha-icon .icon=${n}></ha-icon>${w(e, `add_${t.type}`)}
             </button>`)}
       </div>
@@ -13387,7 +22975,7 @@ var aE = {
         />
         ${t}
       </label>`, i = function(e, t) {
-			return Object.entries(t?.entities ?? {}).filter(([t, n]) => t !== e && W(t) === W(e) && xT(n)).length;
+			return Object.entries(t?.entities ?? {}).filter(([t, n]) => t !== e && W(t) === W(e) && oD(n)).length;
 		}(this.entity, this.dashboard.popups);
 		return v`<fieldset>
       <legend>${w(e, "applies_to")}</legend>
@@ -13420,7 +23008,7 @@ var aE = {
           <ha-icon icon="mdi:drag-horizontal-variant"></ha-icon>
         </button>
         <span class="grow">${a}</span>
-        ${r === "controls" && dT(e, this.entity, this.dashboard) ? y : typeof r == "string" ? s(i ? "mdi:eye-outline" : "mdi:eye-off-outline", i ? "hide" : "show", () => this.change(n, { isVisible: !i })) : v`${s(o ? "mdi:chevron-up" : "mdi:pencil-outline", "edit", () => this.open(o ? void 0 : n), o)}
+        ${r === "controls" && CE(e, this.entity, this.dashboard) ? y : typeof r == "string" ? s(i ? "mdi:eye-outline" : "mdi:eye-off-outline", i ? "hide" : "show", () => this.change(n, { isVisible: !i })) : v`${s(o ? "mdi:chevron-up" : "mdi:pencil-outline", "edit", () => this.open(o ? void 0 : n), o)}
                 ${s("mdi:delete-outline", "remove", () => this.removeItem(n))}`}
       </div>
       ${o && typeof r != "string" ? v`<fh-section-editor
@@ -13457,17 +23045,17 @@ var aE = {
 	}
 	label(e) {
 		let { hass: t } = this;
-		return t ? typeof e == "string" ? w(t, aE[e]) : e.title ? e.title : e.type === "text" ? e.text.trim().split("\n")[0] || w(t, "text") : e.type === "entities" ? w(t, "entities") : [w(t, "cards"), ...e.cards.map(({ type: e }) => e)].join(" · ") : "";
+		return t ? typeof e == "string" ? w(t, _D[e]) : e.title ? e.title : e.type === "text" ? e.text.trim().split("\n")[0] || w(t, "text") : e.type === "entities" ? w(t, "entities") : [w(t, "cards"), ...e.cards.map(({ type: e }) => e)].join(" · ") : "";
 	}
 	available() {
 		let { hass: e, entity: t, dashboard: n } = this;
-		if (!e) return CT(t, !1);
-		let r = u0(e, n, X(e, n), t);
-		return CT(t, ((e, t, n) => cT.has(W(t)) || lT(e, t, n) || uT(e, t, n))(e, t, n), !!r);
+		if (!e) return cD(t, !1);
+		let r = Sv(e, n, X(e, n), t);
+		return cD(t, ((e, t, n) => bE.has(W(t)) || xE(e, t, n) || SE(e, t, n))(e, t, n), !!r);
 	}
 	draft(e) {
 		return function(e, t) {
-			let n = wT(e, t), r = t.filter((e) => !n.includes(e));
+			let n = lD(e, t), r = t.filter((e) => !n.includes(e));
 			return [...n.map((e) => ({
 				section: e,
 				isVisible: !0
@@ -13483,7 +23071,7 @@ var aE = {
 	load() {
 		let { popups: e } = this.dashboard;
 		this.items = this.draft(function(e, t, n) {
-			return ba(e, n === "entities" ? t : { domains: t?.domains }).sections;
+			return ss(e, n === "entities" ? t : { domains: t?.domains }).sections;
 		}(this.entity, e, this.scope)), this.opened = void 0;
 	}
 	changeScope(e) {
@@ -13514,17 +23102,17 @@ var aE = {
 		this.setItems(this.items.filter((t) => t.key !== e));
 	}
 	automatic() {
-		return this.draft(vT(this.entity, this.dashboard.popups, this.scope));
+		return this.draft(rD(this.entity, this.dashboard.popups, this.scope));
 	}
 	isAutomatic() {
-		let e = (e) => JSON.stringify(yT(e));
+		let e = (e) => JSON.stringify(iD(e));
 		return e(this.items) === e(this.automatic());
 	}
 	reset() {
 		this.setItems(this.automatic()), this.opened = void 0;
 	}
 	move(e, t) {
-		this.setItems(bT(this.items, e, t)), this.announcement = `${this.label(this.items[t].section)}: ${t + 1} / ${this.items.length}`;
+		this.setItems(aD(this.items, e, t)), this.announcement = `${this.label(this.items[t].section)}: ${t + 1} / ${this.items.length}`;
 	}
 	async save() {
 		let { hass: e } = this;
@@ -13534,13 +23122,13 @@ var aE = {
 			this.opened = t.key, this.message = w(e, "section_empty");
 			return;
 		}
-		let n = yT(this.items), r = (e) => ST(e, this.entity, this.scope, n, this.available(), this.complete);
+		let n = iD(this.items), r = (e) => sD(e, this.entity, this.scope, n, this.available(), this.complete);
 		this.isSaving = !0;
 		try {
-			this.finish(await i2(e, this.urlPath, r));
+			this.finish(await h4(e, this.urlPath, r));
 		} catch (t) {
-			let n = t instanceof e2 && t.reason === "yaml", i = n ? t.block : void 0, a = t instanceof Error ? t.message : String(t);
-			this.message = n ? w(e, i ? "yaml_settings" : "yaml_dashboard") : `${w(e, "save_failed")}: ${a}`, n && (this.yaml = n4(i ?? { popups: r(this.dashboard.popups) ?? {} }));
+			let n = t instanceof d4 && t.reason === "yaml", i = n ? t.block : void 0, a = t instanceof Error ? t.message : String(t);
+			this.message = n ? w(e, i ? "yaml_settings" : "yaml_dashboard") : `${w(e, "save_failed")}: ${a}`, n && (this.yaml = p3(i ?? { popups: r(this.dashboard.popups) ?? {} }));
 		} finally {
 			this.isSaving = !1;
 		}
@@ -13552,8 +23140,8 @@ var aE = {
 		this.isDirty = !1, this.isAsking = !1, this.dispatchEvent(new CustomEvent("fh-editor-close", { detail: { dashboard: e } }));
 	}
 };
-x(), l_(), I(), $(), B(), c0(), Y(), H(), E(), vc(), G(), fv(), vm(), h0(), ch(), tg(), p4(), _4();
-var cE = 12, lE = "lamplight", uE = class extends b {
+x(), x1(), F(), $(), z(), bv(), Y(), V(), T(), ru(), G(), Cy(), rg(), ey(), bg(), p_(), w3(), t6();
+var bD = 12, xD = "lamplight", SD = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -13562,7 +23150,7 @@ var cE = 12, lE = "lamplight", uE = class extends b {
 		};
 	}
 	static {
-		this.styles = [g4, l`
+		this.styles = [e6, l`
       .circle {
         display: grid;
         place-items: center;
@@ -13636,16 +23224,16 @@ var cE = 12, lE = "lamplight", uE = class extends b {
       .body.editing {
         padding-bottom: 0;
       }
-      ${v8}
+      ${r5}
     `];
 	}
 	constructor() {
-		super(), this.dashboard = f8, this.backButton = new f4(() => this.goBack()), this.path = "", this.urlPath = null, this.readings = /* @__PURE__ */ new Map(), this.wasDue = /* @__PURE__ */ new Map(), this.withLines = /* @__PURE__ */ new Set(), this.isClosing = !1, this.onNavigate = () => {
+		super(), this.dashboard = wx, this.backButton = new C3(() => this.goBack()), this.path = "", this.urlPath = null, this.readings = /* @__PURE__ */ new Map(), this.wasDue = /* @__PURE__ */ new Map(), this.withLines = /* @__PURE__ */ new Set(), this.isClosing = !1, this.onNavigate = () => {
 			window.location.pathname !== this.path && (this.canLeaveEditor() ? this.close() : this.backButton.mark());
 		}, this.stack = [], this.isEditing = !1;
 	}
 	connectedCallback() {
-		super.connectedCallback(), this.path = window.location.pathname, this.urlPath = Tm(), this.stopListening = fh(() => this.requestUpdate()), window.addEventListener("location-changed", this.onNavigate), this.backButton.enter();
+		super.connectedCallback(), this.path = window.location.pathname, this.urlPath = ug(), this.stopListening = wg(() => this.requestUpdate()), window.addEventListener("location-changed", this.onNavigate), this.backButton.enter();
 	}
 	disconnectedCallback() {
 		super.disconnectedCallback(), this.stopListening?.(), window.removeEventListener("location-changed", this.onNavigate), this.backButton.leave();
@@ -13688,26 +23276,26 @@ var cE = 12, lE = "lamplight", uE = class extends b {
     </dialog>`;
 	}
 	accent(e, t) {
-		let [n, r] = [P(this.dashboard), F(e)];
-		if (fa(n)) return "";
-		if (!("entityId" in t)) return r_(t.kind && xi[t.kind][r], lE, r);
-		let i = rs(e, u8(e, this.dashboard), t.entityId), a = e.states[t.entityId], o = this.machine(e, t.entityId);
-		return r_(o ? s_(im(e, o, /* @__PURE__ */ new Date()), a, n, r, i) : e_(a, n, r, i), lE, r);
+		let [n, r] = [N(this.dashboard), P(e)];
+		if (Eo(n)) return "";
+		if (!("entityId" in t)) return h1(t.kind && so[t.kind][r], xD, r);
+		let i = gc(e, Sx(e, this.dashboard), t.entityId), a = e.states[t.entityId], o = this.machine(e, t.entityId);
+		return h1(o ? y1(gh(e, o, /* @__PURE__ */ new Date()), a, n, r, i) : f1(a, n, r, i), xD, r);
 	}
 	machine(e, t) {
-		return Sp(X(e, this.dashboard), t);
+		return sh(X(e, this.dashboard), t);
 	}
 	upkeep(e, t) {
-		return u0(e, this.dashboard, X(e, this.dashboard), t);
+		return Sv(e, this.dashboard, X(e, this.dashboard), t);
 	}
 	hasUpkeepLines(e, t) {
 		let n = this.upkeep(e, t);
-		return n ? ((n.keepsUnknownParts || dc(e, n).length > 0) && this.withLines.add(t), this.withLines.has(t)) : !1;
+		return n ? ((n.keepsUnknownParts || Cl(e, n).length > 0) && this.withLines.add(t), this.withLines.has(t)) : !1;
 	}
 	sections(e, t, n) {
-		let r = fT(e, t, this.dashboard, n), i = this.wasDue.get(t) ?? function(e, t, n, r) {
+		let r = wE(e, t, this.dashboard, n), i = this.wasDue.get(t) ?? function(e, t, n, r) {
 			let i = new Set(n.rated.flatMap(({ isShown: e, parts: t = [] }) => e ? t.map(({ sensor: e }) => e) : []));
-			return dc(e, { parts: l0(e, (u0(e, t, n, r)?.parts ?? []).flatMap(hc).filter(({ sensor: e }) => i.has(e))) }).some(({ isDue: e }) => e);
+			return Cl(e, { parts: xv(e, (Sv(e, t, n, r)?.parts ?? []).flatMap(eu).filter(({ sensor: e }) => i.has(e))) }).some(({ isDue: e }) => e);
 		}(e, this.dashboard, X(e, this.dashboard), t);
 		return this.wasDue.set(t, i), i ? function(e) {
 			if (e.includes("upkeep")) return e;
@@ -13726,7 +23314,7 @@ var cE = 12, lE = "lamplight", uE = class extends b {
 		e.target === e.currentTarget && (!this.isClosing && (this.isEditing || this.stack.length > 1) ? (e.currentTarget.showModal(), this.renderRoot.querySelector("h2")?.focus(), this.goBack()) : (this.stack = [], this.isEditing = !1, this.remove()));
 	}
 	header(e, t, n, r, i) {
-		let a = i !== void 0 && this.isSocket(e, i), o = a || i !== void 0 && !!this.machine(e, i), s = i && !a && !this.isEditing ? rx(e, e.states[i], t) : y;
+		let a = i !== void 0 && this.isSocket(e, i), o = a || i !== void 0 && !!this.machine(e, i), s = i && !a && !this.isEditing ? h5(e, e.states[i], t) : y;
 		return v`<header>
       ${this.stack.length > 1 || this.isEditing ? v`<button class="tool" aria-label=${w(e, "back")} @click=${this.goBack}>
               <ha-icon icon="mdi:arrow-left"></ha-icon>
@@ -13751,7 +23339,7 @@ var cE = 12, lE = "lamplight", uE = class extends b {
 		}));
 	}
 	list(e, t) {
-		let n = t.kind !== void 0 && !fa(P(this.dashboard)), r = v`<span class="circle ${n ? "active" : ""}">
+		let n = t.kind !== void 0 && !Eo(N(this.dashboard)), r = v`<span class="circle ${n ? "active" : ""}">
       <ha-icon .icon=${t.icon}></ha-icon>
     </span>`;
 		return v`${this.header(e, t.title, String(t.entities.length), r)}
@@ -13768,11 +23356,11 @@ var cE = 12, lE = "lamplight", uE = class extends b {
       </div>`;
 	}
 	entity(e, t) {
-		let n = e.states[t], r = ba(t, this.dashboard.popups), i = this.machine(e, t), a = /* @__PURE__ */ new Date(), o = i && im(e, i, a), s = d0(X(e, this.dashboard), t), c = i ? _m(e, i, a) : !s && _s(n), l = s ? g0(n) : (o ?? vs(n)).icon, u = v`<span class="circle ${c ? "active" : ""}">
+		let n = e.states[t], r = ss(t, this.dashboard.popups), i = this.machine(e, t), a = /* @__PURE__ */ new Date(), o = i && gh(e, i, a), s = Cv(X(e, this.dashboard), t), c = i ? ng(e, i, a) : !s && U(n), l = s ? ty(n) : (o ?? rl(n)).icon, u = v`<span class="circle ${c ? "active" : ""}">
       <ha-icon .icon=${r.icon ?? l}></ha-icon>
-    </span>`, d = rs(e, u8(e, this.dashboard), t)?.name, f = s ? Ec(e, t) : o?.name ?? K(n, t), p = r.title ?? Tc(f, d), m = s ? s.state : t, h = [d, m && xs(e, e.states[m])].filter(Boolean).join(" · "), g = this.sections(e, t, r.sections);
+    </span>`, d = gc(e, Sx(e, this.dashboard), t)?.name, f = s ? du(e, t) : o?.name ?? K(n, t), p = r.title ?? uu(f, d), m = s ? s.state : t, h = [d, m && ol(e, e.states[m])].filter(Boolean).join(" · "), g = this.sections(e, t, r.sections);
 		return v`${this.header(e, p, h, u, t)}
-    ${pT(t, v`<div class="body ${this.isEditing ? "editing" : ""}">
+    ${TE(t, v`<div class="body ${this.isEditing ? "editing" : ""}">
         ${this.isEditing ? this.editor(t) : this.content(e, t, g)}
       </div>`)}`;
 	}
@@ -13788,7 +23376,7 @@ var cE = 12, lE = "lamplight", uE = class extends b {
       </div>`;
 	}
 	canSavePopups(e) {
-		let t = yh(e, this.urlPath);
+		let t = i_(e, this.urlPath);
 		return typeof t != "object" || t.canSavePopups;
 	}
 	editor(e) {
@@ -13803,11 +23391,11 @@ var cE = 12, lE = "lamplight", uE = class extends b {
     ></fh-popup-editor>`;
 	}
 	singleLights(e, t) {
-		let { rooms: n } = u8(e, this.dashboard), r = n.find(({ lightMembers: e }) => t in e);
+		let { rooms: n } = Sx(e, this.dashboard), r = n.find(({ lightMembers: e }) => t in e);
 		if (r) return r.lightMembers[t];
 		let { unassigned: i } = X(e, this.dashboard).layout;
 		return function(e, t, n) {
-			return To(e, ps(t, "light").filter((t) => e.states[t])).members[n] ?? [];
+			return dc(e, Ec(t, "light").filter((t) => e.states[t])).members[n] ?? [];
 		}(e, i.entities, t);
 	}
 	section(e, t, n, r) {
@@ -13822,7 +23410,7 @@ var cE = 12, lE = "lamplight", uE = class extends b {
               .dashboard=${this.dashboard}
             ></fh-upkeep-controls>`) : y;
 		if (n === "history") {
-			let n = d0(X(e, this.dashboard), t), r = [w(e, "history"), n && el(e, t)];
+			let n = Cv(X(e, this.dashboard), t), r = [w(e, "history"), n && fu(e, t)];
 			return this.block(r.filter(Boolean).join(" · "), this.card({
 				type: "history-graph",
 				hours_to_show: 24,
@@ -13830,27 +23418,27 @@ var cE = 12, lE = "lamplight", uE = class extends b {
 			}));
 		}
 		if (n === "device") {
-			let n = this.others(e, t, r), i = s0(e, t, this.dashboard.hide) !== void 0, a = (t) => W(t) === "lock" || this.isSocket(e, t), o = n.filter(a), s = n.filter((e) => !a(e));
+			let n = this.others(e, t, r), i = yv(e, t, this.dashboard.hide) !== void 0, a = (t) => W(t) === "lock" || this.isSocket(e, t), o = n.filter(a), s = n.filter((e) => !a(e));
 			return n.length === 0 ? y : this.block(w(e, "also_on_device"), v`${this.entityCards(o)}
             ${s.length > 0 ? this.card({
 				type: "entities",
 				entities: i ? s.map((t) => ({
 					entity: t,
-					name: el(e, t)
+					name: fu(e, t)
 				})) : s,
 				show_header_toggle: !1
 			}) : y}`);
 		}
-		return n.type === "cards" ? this.block(n.title, n.cards.map((e) => this.card(e))) : n.type === "entities" ? this.block(n.title, this.entityCards(n.entities.map(R), !0)) : this.block(n.title, v`<div class="text">${n.text}</div>`);
+		return n.type === "cards" ? this.block(n.title, n.cards.map((e) => this.card(e))) : n.type === "entities" ? this.block(n.title, this.entityCards(n.entities.map(L), !0)) : this.block(n.title, v`<div class="text">${n.text}</div>`);
 	}
 	others(e, t, n) {
-		let { hide: r } = this.dashboard, i = s0(e, t, r), a = this.upkeep(e, t), o = n.includes("controls"), s = n.includes("upkeep"), c = o && s ? gc(i) : void 0;
+		let { hide: r } = this.dashboard, i = yv(e, t, r), a = this.upkeep(e, t), o = n.includes("controls"), s = n.includes("upkeep"), c = o && s ? tu(i) : void 0;
 		if (c) {
-			let n = this.readings.get(t) ?? c.filter((t) => !hs(e.states[t]));
+			let n = this.readings.get(t) ?? c.filter((t) => !tl(e.states[t]));
 			return this.readings.set(t, n), n;
 		}
-		let l = this.machine(e, t), u = [...o ? i?.controls ?? l?.entities ?? [] : [], ...s && a ? _c(a) : []];
-		return ns(e, t, r).filter((e) => !u.includes(e)).slice(0, cE);
+		let l = this.machine(e, t), u = [...o ? i?.controls ?? l?.entities ?? [] : [], ...s && a ? nu(a) : []];
+		return hc(e, t, r).filter((e) => !u.includes(e)).slice(0, bD);
 	}
 	controls(e, t) {
 		if (W(t) === "weather") return this.block(void 0, this.card({
@@ -13871,12 +23459,12 @@ var cE = 12, lE = "lamplight", uE = class extends b {
       ></fh-vacuum-controls>`;
 				case "fan": return v`<fh-fan-controls .hass=${e} .entity=${t}></fh-fan-controls>`;
 				case "lock": return v`<fh-lock-controls .hass=${e} .entity=${t}></fh-lock-controls>`;
-				case "sensor": return lT(e, t, n) ? v`<fh-appliance-controls
+				case "sensor": return xE(e, t, n) ? v`<fh-appliance-controls
             .hass=${e}
             .entity=${t}
             .dashboard=${n}
           ></fh-appliance-controls>` : y;
-				case "switch": return uT(e, t, n) ? v`<fh-socket-controls
+				case "switch": return SE(e, t, n) ? v`<fh-socket-controls
             .hass=${e}
             .entity=${t}
             .dashboard=${n}
@@ -13893,31 +23481,31 @@ var cE = 12, lE = "lamplight", uE = class extends b {
 		return v`<fh-embedded-card .hass=${this.hass} .config=${e}></fh-embedded-card>`;
 	}
 	entityCards(e, t = !1) {
-		return !this.hass || e.length === 0 ? y : b8(this.hass, this.dashboard, e, t);
+		return !this.hass || e.length === 0 ? y : a5(this.hass, this.dashboard, e, t);
 	}
 };
-b3(), E();
-var dE = "var(--fh-background)", fE = (e, t) => ({
+ab(), T();
+var CD = "var(--fh-background)", wD = (e, t) => ({
 	type: "custom:fh-heading-card",
 	dashboard: e,
 	heading: t
-}), pE = (e, t, n) => n.map(({ title: n, entities: r }) => ({
+}), TD = (e, t, n) => n.map(({ title: n, entities: r }) => ({
 	type: "grid",
-	cards: [fE(t, w(e, n)), {
+	cards: [wD(t, w(e, n)), {
 		type: "custom:fh-devices-card",
 		entities: r,
 		dashboard: t
 	}]
-})), mE = (e) => ({
+})), ED = (e) => ({
 	title: e,
 	hide_date: !0,
-	hide_chips: [...u3]
-}), hE = ({ config: e, header: t, sections: n, ...r }) => ({
+	hide_chips: [...x6]
+}), eO = ({ config: e, header: t, sections: n, ...r }) => ({
 	...r,
 	subview: !0,
 	type: "sections",
 	max_columns: 3,
-	background: dE,
+	background: CD,
 	sections: [{
 		type: "grid",
 		column_span: 3,
@@ -13929,8 +23517,8 @@ var dE = "var(--fh-background)", fE = (e, t) => ({
 		}]
 	}, ...n]
 });
-H(), E(), O(), _y();
-function gE(e, t, { layout: { today: n, tiles: r, unassigned: i } }) {
+V(), T(), D(), t4();
+function tO(e, t, { layout: { today: n, tiles: r, unassigned: i } }) {
 	let a = r.map(({ topic: e }) => ({
 		type: "custom:fh-topic-card",
 		dashboard: t,
@@ -13947,69 +23535,69 @@ function gE(e, t, { layout: { today: n, tiles: r, unassigned: i } }) {
 			entities: i.entities,
 			is_most: i.isMost
 		}] : [],
-		topics: a.length > 0 ? [fE(t, w(e, "topics")), ...a] : []
+		topics: a.length > 0 ? [wD(t, w(e, "topics")), ...a] : []
 	};
 }
-var _E = (e, t, { layout: { today: n, tiles: r, unassigned: i } }) => [
+var nO = (e, t, { layout: { today: n, tiles: r, unassigned: i } }) => [
 	...n ? [function(e, t) {
 		let n = w(e, "today");
-		return hE({
+		return eO({
 			config: t,
 			title: n,
-			path: D.today,
-			icon: ax,
-			header: mE(n),
-			sections: [vE({
+			path: E.today,
+			icon: _5,
+			header: ED(n),
+			sections: [rO({
 				type: "custom:fh-today-page-card",
 				dashboard: t
-			}), yE(t)]
+			}), iO(t)]
 		});
 	}(e, t)] : [],
 	...r.map((n) => function(e, t, n) {
-		let { name: r, icon: i } = py[n.topic], a = w(e, r), o = bE(e, t, n), s = xE(e, t, n);
-		return hE({
+		let { name: r, icon: i } = w2[n.topic], a = w(e, r), o = aO(e, t, n), s = oO(e, t, n);
+		return eO({
 			config: t,
 			title: a,
-			path: D[n.topic],
+			path: E[n.topic],
 			icon: i,
-			header: mE(a),
-			sections: [...n.topic === "household" ? [...o, ...s] : [...s, ...o], yE(t)]
+			header: ED(a),
+			sections: [...n.topic === "household" ? [...o, ...s] : [...s, ...o], iO(t)]
 		});
 	}(e, t, n)),
 	...i.entities.length > 0 && !i.isMost ? [function(e, t, n) {
 		let r = w(e, "not_assigned");
-		return hE({
+		return eO({
 			config: t,
 			title: r,
-			path: D.unassigned,
-			icon: xC,
-			header: mE(r),
-			sections: pE(e, t, Eo(e, n))
+			path: E.unassigned,
+			icon: oT,
+			header: ED(r),
+			sections: TD(e, t, fc(e, n))
 		});
 	}(e, t, i.entities)] : [],
 	function(e, t) {
 		let n = w(e, "found");
-		return hE({
+		return eO({
 			config: t,
 			title: n,
-			path: D.found,
+			path: E.found,
 			icon: "mdi:text-search",
-			header: mE(n),
-			sections: [vE({
+			header: ED(n),
+			sections: [rO({
 				type: "custom:fh-found-card",
 				dashboard: t
 			})]
 		});
 	}(e, t)
-], vE = (e) => ({
+], rO = (e) => ({
 	type: "grid",
 	column_span: 3,
 	cards: [e]
-}), yE = (e) => vE({
+}), iO = (e) => rO({
 	type: "custom:fh-found-link-card",
 	dashboard: e
 });
-function bE(e, t, { household: n, security: r }) {
+function aO(e, t, { household: n, security: r }) {
 	if (n.length === 0) return [];
 	let i = n.flatMap(({ program: e }) => e ? [e.state] : []), a = i.length > 0 || n.some(({ ability: e }) => e === "cleans"), o = r.length > 0, s = {
 		type: "custom:fh-household-card",
@@ -14023,7 +23611,7 @@ function bE(e, t, { household: n, security: r }) {
 		type: "custom:fh-devices-card",
 		dashboard: t,
 		robots: !0
-	}] : []], l = fE(t, w(e, o ? "topic_household" : "devices"));
+	}] : []], l = wD(t, w(e, o ? "topic_household" : "devices"));
 	return c.length === 0 ? [{
 		type: "grid",
 		cards: [...o ? [l] : [], s]
@@ -14035,7 +23623,7 @@ function bE(e, t, { household: n, security: r }) {
 		cards: [s]
 	}];
 }
-function xE(e, t, { household: n, security: r }) {
+function oO(e, t, { household: n, security: r }) {
 	if (r.length === 0) return [];
 	let i = n.length > 0, a = {
 		type: "custom:fh-security-card",
@@ -14044,35 +23632,35 @@ function xE(e, t, { household: n, security: r }) {
 	};
 	return i ? [{
 		type: "grid",
-		cards: [fE(t, w(e, "topic_security")), a]
+		cards: [wD(t, w(e, "topic_security")), a]
 	}] : [{
 		type: "grid",
 		column_span: 3,
 		cards: [a]
 	}];
 }
-$(), B(), Y(), E(), T6(), O(), ch();
-function SE(e, t, n, { today: r, unassigned: i, topics: a }) {
+$(), z(), Y(), T(), u8(), D(), bg();
+function sO(e, t, n, { today: r, unassigned: i, topics: a }) {
 	let o = (e, n = {}) => ({
 		type: `custom:${e}`,
 		dashboard: t,
 		...n
 	});
 	return {
-		title: ah(t),
-		path: bn,
+		title: _g(t),
+		path: oi,
 		icon: "mdi:home-outline",
 		type: "sections",
 		max_columns: 3,
-		background: dE,
+		background: CD,
 		sections: [{
 			type: "grid",
 			column_span: 2,
 			cards: [
 				o("fh-header-card", { grid_options: { columns: "full" } }),
 				...r,
-				...n.length > 0 ? [fE(t, w(e, "rooms"))] : [],
-				...C6(t, n).map(({ room: e, wide: t }) => o("fh-room-card", {
+				...n.length > 0 ? [wD(t, w(e, "rooms"))] : [],
+				...c8(t, n).map(({ room: e, wide: t }) => o("fh-room-card", {
 					room: e.id,
 					wide: t
 				})),
@@ -14085,16 +23673,16 @@ function SE(e, t, n, { today: r, unassigned: i, topics: a }) {
 			cards: [o("fh-hints-card")]
 		}, {
 			type: "grid",
-			cards: [fE(t, w(e, "active_now")), o("fh-active-card")]
+			cards: [wD(t, w(e, "active_now")), o("fh-active-card")]
 		}] }
 	};
 }
-var CE = (e) => typeof e == "object" && !!e && !("visibility" in e) && !("strategy" in e) && !("disabled" in e) && e.type !== "conditional";
-function wE(e, t, n, r) {
+var cO = (e) => typeof e == "object" && !!e && !("visibility" in e) && !("strategy" in e) && !("disabled" in e) && e.type !== "conditional";
+function lO(e, t, n, r) {
 	let i = e.map(t).lastIndexOf(!0);
 	return i < 0 ? [...e, r] : e.map((e, t) => t === i ? n(e) : e);
 }
-var TE = class extends HTMLElement {
+var uO = class extends HTMLElement {
 	static {
 		this.registryDependencies = [
 			"entities",
@@ -14113,25 +23701,25 @@ var TE = class extends HTMLElement {
 	}
 	static async generate(e, t) {
 		return function(e, t) {
-			Sa(e, t), function(e) {
-				oh.add(e);
+			ls(e, t), function(e) {
+				vg.add(e);
 			}(e);
-			let n = u8(t, e), r = hp(t, e, n), i = [
-				SE(t, e, n.rooms, gE(t, e, r)),
+			let n = Sx(t, e), r = eh(t, e, n), i = [
+				sO(t, e, n.rooms, tO(t, e, r)),
 				...n.rooms.map((n) => function(e, t, n) {
-					return hE({
+					return eO({
 						config: t,
 						title: n.name,
-						path: xn(n.id),
+						path: si(n.id),
 						icon: n.icon,
 						header: { room: n.id },
-						sections: pE(e, t, xo(n))
+						sections: TD(e, t, sc(n))
 					});
 				}(t, e, n)),
-				..._E(t, e, r)
+				...nO(t, e, r)
 			];
 			return {
-				title: ah(e),
+				title: _g(e),
 				views: function(e, t, n, r) {
 					let i = (t) => ({
 						type: "custom:fh-navigation-card",
@@ -14143,13 +23731,13 @@ var TE = class extends HTMLElement {
 						...e,
 						sections: e.sections.map((t, n) => n === e.sections.length - 1 && !a ? {
 							...t,
-							cards: [...t.cards, i(((e) => r.some((t) => t.path === e) ? e : bn)(e.path))]
+							cards: [...t.cards, i(((e) => r.some((t) => t.path === e) ? e : oi)(e.path))]
 						} : t)
 					})), ...n.map((e) => ({
 						...function(e, t, n) {
 							if (!e.sections) return {
 								...e,
-								cards: wE(e.cards ?? [], CE, (e) => ({
+								cards: lO(e.cards ?? [], cO, (e) => ({
 									type: "vertical-stack",
 									...e.view_layout !== void 0 && { view_layout: e.view_layout },
 									cards: [e, t]
@@ -14161,7 +23749,7 @@ var TE = class extends HTMLElement {
 							};
 							return {
 								...e,
-								sections: wE(e.sections, (e) => CE(e) && r(e).some(CE), (e) => ({
+								sections: lO(e.sections, (e) => cO(e) && r(e).some(cO), (e) => ({
 									...e,
 									cards: [...r(e), t]
 								}), {
@@ -14178,26 +23766,26 @@ var TE = class extends HTMLElement {
 						subview: !0
 					}))];
 				}(e, i, (e.views ?? []).map((e, t) => ({
-					background: dE,
+					background: CD,
 					...e.sections && { type: "sections" },
 					...e,
-					path: Ta(e, t)
-				})), cx(t, e, r.layout)),
-				[rh]: e
+					path: fs(e, t)
+				})), b5(t, e, r.layout)),
+				[hg]: e
 			};
 		}(e, t);
 	}
 };
-x(), $(), B(), rr(), g_(), H(), E(), O(), e4(), tg(), h4(), I(), cg(), hg();
-var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
-	title: EE,
-	name: EE,
-	icon: EE,
-	path: (e) => EE(e).trim(),
-	weather: EE,
-	color: (e) => rD(e),
-	accent_color: (e) => rD(e)
-}, tD = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [e, eD[e]?.(t) ?? t])), nD = (e) => e === void 0 ? void 0 : String(e).split(",").map(Number), rD = (e) => Array.isArray(e) ? e.join(", ") : void 0, iD = k(bi.base).join(", "), aD = class extends b {
+x(), $(), z(), gi(), t0(), V(), T(), D(), d3(), p_(), E3(), F(), b_(), e1();
+var dO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", fO = {
+	title: dO,
+	name: dO,
+	icon: dO,
+	path: (e) => dO(e).trim(),
+	weather: dO,
+	color: (e) => hO(e),
+	accent_color: (e) => hO(e)
+}, pO = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [e, fO[e]?.(t) ?? t])), mO = (e) => e === void 0 ? void 0 : String(e).split(",").map(Number), hO = (e) => Array.isArray(e) ? e.join(", ") : void 0, gO = O(oo.base).join(", "), _O = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -14211,8 +23799,8 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
 	}
 	static {
 		this.styles = [
-			ag,
-			og,
+			__,
+			v_,
 			l`
       :host {
         display: grid;
@@ -14220,10 +23808,10 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
         gap: 12px;
         color: var(--fh-text);
         font-family: var(--fh-font);
-        ${m4}
+        ${T3}
         /* No device is shown here, so there is no colour of a kind either. */
         --fh-accent-foreign: var(--fh-accent-text);
-        ${c(h_)}
+        ${c(e0)}
       }
       details {
         border-radius: var(--fh-radius);
@@ -14314,14 +23902,14 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
 		];
 	}
 	constructor() {
-		super(), this.known = "", this.isCodeInvalid = !1, this.pageKeys = [], this.lastPageKey = 0, this.pathsInBar = /* @__PURE__ */ new Map(), this.sort = new rE(this, (e, t, n) => e === "rooms" ? this.moveRoom(t, n) : e === "bar" ? this.moveInBar(t, n) : this.movePage(t, n)), this.addPage = () => {
+		super(), this.known = "", this.isCodeInvalid = !1, this.pageKeys = [], this.lastPageKey = 0, this.pathsInBar = /* @__PURE__ */ new Map(), this.sort = new hD(this, (e, t, n) => e === "rooms" ? this.moveRoom(t, n) : e === "bar" ? this.moveInBar(t, n) : this.movePage(t, n)), this.addPage = () => {
 			let { hass: e, config: t } = this;
 			if (!e || !t) return;
 			let n = this.newPageKey();
 			this.open(`pages/${n}`) && (this.pageKeys = [...this.pageKeys, n], this.change(function(e, t) {
-				let n = x2(e.views), r = n.map(({ path: e }) => e), i = n.length + 1;
+				let n = a3(e.views), r = n.map(({ path: e }) => e), i = n.length + 1;
 				for (; r.includes(`page-${i}`);) i += 1;
-				return s2(e, { views: [...n, {
+				return v4(e, { views: [...n, {
 					title: t,
 					path: `page-${i}`,
 					cards: []
@@ -14330,18 +23918,18 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
 		}, this.isTakenOver = !1, this.message = "", this.announcement = "";
 	}
 	setConfig(e) {
-		Sa(e, this.hass);
+		ls(e, this.hass);
 		let t = JSON.stringify(e);
 		t !== this.known && (this.known = t, this.config = e, this.pageKeys = (e.views ?? []).map(() => this.newPageKey()), this.pathsInBar.clear(), this.opened = void 0, this.message = "", this.isCodeInvalid = !1);
 	}
 	connectedCallback() {
-		super.connectedCallback(), this.stopListening = fh(() => this.requestUpdate()), lg().then(({ form: e }) => this.hasForm = e);
+		super.connectedCallback(), this.stopListening = wg(() => this.requestUpdate()), x_().then(({ form: e }) => this.hasForm = e);
 	}
 	disconnectedCallback() {
 		super.disconnectedCallback(), this.stopListening?.();
 	}
 	willUpdate() {
-		this.hass && this.config && !document.documentElement.dataset.fhStyle && yi(this.hass, this.config);
+		this.hass && this.config && !document.documentElement.dataset.fhStyle && ao(this.hass, this.config);
 	}
 	render() {
 		let { hass: e, config: t } = this;
@@ -14357,11 +23945,11 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
       <div class="announcement" aria-live="polite">${this.announcement}</div>` : v`<p class="note">${w(e, "no_form")}</p>`;
 	}
 	foundLink(e, t) {
-		let n = yh(e);
-		if (!(typeof n == "object" && n.canSavePopups && n.hasPage(D.found))) return y;
+		let n = i_(e);
+		if (!(typeof n == "object" && n.canSavePopups && n.hasPage(E.found))) return y;
 		let r = window.location.pathname.split("/")[1] ?? "", i = !this.isTakenOver && JSON.stringify(n.config) !== JSON.stringify(t);
 		return v`<div class="found-link">
-      <a class="found" href="/${r}/${D.found}">
+      <a class="found" href="/${r}/${E.found}">
         <ha-icon icon="mdi:text-search"></ha-icon>${w(e, "found")}
         <ha-icon class="arrow" icon="mdi:chevron-right"></ha-icon>
       </a>
@@ -14378,7 +23966,7 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
     </details>`;
 	}
 	general(e, t) {
-		let n = da.map((t) => ({
+		let n = To.map((t) => ({
 			value: t,
 			label: w(e, `style_${t}`)
 		})), r = {
@@ -14389,7 +23977,7 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
 			name: "theme_color",
 			label: "theme_color",
 			selector: { boolean: {} }
-		}, a = P(t) === "focus", o = P(t) === "lamplight";
+		}, a = N(t) === "focus", o = N(t) === "lamplight";
 		return v`${this.form([
 			{
 				name: "title",
@@ -14413,30 +24001,30 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
 			...o ? [i] : []
 		], {
 			title: t.title,
-			style: P(t),
-			...a && { accent_color: nD(t.accent_color ?? iD) },
+			style: N(t),
+			...a && { accent_color: mO(t.accent_color ?? gO) },
 			...o && { theme_color: t.theme_color === !0 },
 			weather: t.weather
 		}, (e) => {
-			let n = tD(e);
-			(e.style ?? P(t)) === P({}) && (n.style = void 0), n.accent_color === iD && (n.accent_color = void 0), this.change(s2(t, n));
+			let n = pO(e);
+			(e.style ?? N(t)) === N({}) && (n.style = void 0), n.accent_color === gO && (n.accent_color = void 0), this.change(v4(t, n));
 		})}
     ${a && t.accent_color ? v`<button
             class="reset-accent"
-            @click=${() => this.change(s2(t, { accent_color: void 0 }))}
+            @click=${() => this.change(v4(t, { accent_color: void 0 }))}
           >
             <ha-icon icon="mdi:restore"></ha-icon>${w(e, "standard_color")}
           </button>` : y}`;
 	}
 	rooms(e, t) {
-		let { isTakenOver: n } = this, r = c2(e, t).filter((e) => !(n && e.isHidden)), i = r.length > 0 || X(e, t).layout.unassigned.entities.length > 0;
+		let { isTakenOver: n } = this, r = y4(e, t).filter((e) => !(n && e.isHidden)), i = r.length > 0 || X(e, t).layout.unassigned.entities.length > 0;
 		return v`<p class="note">${w(e, i ? n ? "rooms_note_taken_over" : "rooms_note" : "no_rooms")}</p>
       <ul data-list="rooms" @keydown=${this.sort.onKey}>
         ${S(r, ({ id: e }) => e, (n) => this.room(e, t, n))}
       </ul>
       ${t.room_order && !n ? v`<button
               class="reset-order"
-              @click=${() => this.change(s2(t, { room_order: void 0 }))}
+              @click=${() => this.change(v4(t, { room_order: void 0 }))}
             >
               <ha-icon icon="mdi:sort-alphabetical-ascending"></ha-icon>${w(e, "sort_by_name")}
             </button>` : y}`;
@@ -14445,7 +24033,7 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
 		let r = t.rooms?.[n.id], i = {
 			name: r?.name,
 			icon: r?.icon,
-			color: nD(n.color)
+			color: mO(n.color)
 		};
 		return this.row({
 			list: "rooms",
@@ -14454,7 +24042,7 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
 			isHidden: n.isHidden,
 			isSortable: !this.isTakenOver,
 			head: v`<ha-icon class="room" .icon=${n.icon}></ha-icon>`,
-			tools: this.isTakenOver ? y : this.tool(n.isHidden ? "mdi:eye-off-outline" : "mdi:eye-outline", n.isHidden ? "show" : "hide", n.name, () => this.change(l2(t, n.id, { hide: !n.isHidden }))),
+			tools: this.isTakenOver ? y : this.tool(n.isHidden ? "mdi:eye-off-outline" : "mdi:eye-outline", n.isHidden ? "show" : "hide", n.name, () => this.change(b4(t, n.id, { hide: !n.isHidden }))),
 			details: () => v`${this.form([
 				{
 					name: "name",
@@ -14471,10 +24059,10 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
 					label: "room_color",
 					selector: { color_rgb: {} }
 				}
-			], i, (e) => this.change(l2(t, n.id, tD(e))))}
+			], i, (e) => this.change(b4(t, n.id, pO(e))))}
         ${r?.color ? v`<button
                 class="reset-color"
-                @click=${() => this.change(l2(t, n.id, { color: void 0 }))}
+                @click=${() => this.change(b4(t, n.id, { color: void 0 }))}
               >
                 ${w(e, "automatic_color")}
               </button>` : y}`
@@ -14488,7 +24076,7 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
 			name: "hide",
 			label: "entities",
 			selector: { entity: { multiple: !0 } }
-		}], { hide: (t.hide ?? []).map(R) }, ({ hide: e }) => this.change(y2(t, Array.isArray(e) ? e : [])))}`;
+		}], { hide: (t.hide ?? []).map(L) }, ({ hide: e }) => this.change(r3(t, Array.isArray(e) ? e : [])))}`;
 	}
 	leftOutHints(e, t) {
 		return v`<p class="note">${w(e, "left_out_hints_note")}</p>
@@ -14496,7 +24084,7 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
 			name: "leave_out",
 			label: "entities",
 			selector: { entity: { multiple: !0 } }
-		}], { leave_out: (t.hints?.leave_out ?? []).map(R) }, ({ leave_out: e }) => this.change(b2(t, Array.isArray(e) ? e : [])))}`;
+		}], { leave_out: (t.hints?.leave_out ?? []).map(L) }, ({ leave_out: e }) => this.change(i3(t, Array.isArray(e) ? e : [])))}`;
 	}
 	pages(e, t) {
 		let n = t.views ?? [];
@@ -14513,7 +24101,7 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
 		return this.row({
 			list: "pages",
 			key: i,
-			label: EE(n.title) || w(e, "new_page"),
+			label: dO(n.title) || w(e, "new_page"),
 			isSortable: !0,
 			head: n.icon ? v`<ha-icon class="room" .icon=${n.icon}></ha-icon>` : y,
 			tools: this.tool("mdi:delete-outline", "remove", n.title, () => this.removePage(t, r)),
@@ -14536,13 +24124,13 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
 			], {
 				title: n.title,
 				icon: n.icon,
-				path: Ta(n, r)
-			}, (e) => this.changePage(t, r, tD(e)))}
+				path: fs(n, r)
+			}, (e) => this.changePage(t, r, pO(e)))}
         ${n.sections ? v`<p class="note">${w(e, "sections_note")}</p>` : v`<fh-cards-editor
                 .hass=${e}
                 .cards=${n.cards ?? []}
                 @fh-cards-changed=${(e) => {
-				this.isCodeInvalid = !e.detail.isValid, this.change(p2(this.config, r, { cards: e.detail.cards }));
+				this.isCodeInvalid = !e.detail.isValid, this.change(w4(this.config, r, { cards: e.detail.cards }));
 			}}
               ></fh-cards-editor>`}`
 		});
@@ -14550,24 +24138,24 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
 	pagesForBar(e, t) {
 		let n = (e, n) => {
 			let r = e.map(({ path: e }) => e);
-			return lx(t, e.filter(({ path: e }, t) => e !== "home" && r.indexOf(e) === t), n);
+			return x5(t, e.filter(({ path: e }, t) => e !== "home" && r.indexOf(e) === t), n);
 		};
-		if (!this.isTakenOver) return n(cx(e, t, X(e, t).layout), () => !0);
-		let r = yh(e);
+		if (!this.isTakenOver) return n(b5(e, t, X(e, t).layout), () => !0);
+		let r = i_(e);
 		if (typeof r == "object" && r.bars?.size) return n([...r.bars.values()].flat(), r.hasPage);
 	}
 	bar(e, t) {
 		let n = this.pagesForBar(e, t);
 		return n ? this.group("bar", "mdi:dock-bottom", v`<p class="note">${w(e, n.length > 0 ? "bar_note" : "bar_empty")}</p>
         <ul data-list="bar" @keydown=${this.sort.onKey}>
-          ${S(ux(t, n), ({ path: e }) => e, (n) => this.pageInBar(e, t, n))}
+          ${S(S5(t, n), ({ path: e }) => e, (n) => this.pageInBar(e, t, n))}
         </ul>
-        ${t.bar?.order ? v`<button class="reset-bar" @click=${() => this.change(C2(t))}>
+        ${t.bar?.order ? v`<button class="reset-bar" @click=${() => this.change(s3(t))}>
                 <ha-icon icon="mdi:restore"></ha-icon>${w(e, "default_order")}
               </button>` : y}`) : y;
 	}
 	pageInBar(e, t, n) {
-		let r = t.bar?.hide?.includes(n.path) === !0, i = EE(n.title) || w(e, "new_page");
+		let r = t.bar?.hide?.includes(n.path) === !0, i = dO(n.title) || w(e, "new_page");
 		return this.row({
 			list: "bar",
 			key: n.path,
@@ -14577,16 +24165,16 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
 			head: v`<ha-icon class="room" .icon=${n.icon ?? "mdi:view-dashboard-outline"}></ha-icon>`,
 			tools: this.tool(r ? "mdi:eye-off-outline" : "mdi:eye-outline", r ? "show" : "hide", i, () => this.change(function(e, t, n) {
 				let r = (e.bar?.hide ?? []).filter((e) => e !== t);
-				return S2(e, { hide: n ? [...r, t] : r });
+				return o3(e, { hide: n ? [...r, t] : r });
 			}(t, n.path, !r)))
 		});
 	}
 	popups(e, t) {
-		let n = ds.filter((e) => !(e in (t.popups?.domains ?? {}))).map((t) => ({
+		let n = wc.filter((e) => !(e in (t.popups?.domains ?? {}))).map((t) => ({
 			value: t,
 			label: this.kind(e, t)
 		})), r = (e, n) => {
-			n && this.open(`popups/${e}/${n}`) && this.change(m2(t, e, n, {}));
+			n && this.open(`popups/${e}/${n}`) && this.change(T4(t, e, n, {}));
 		};
 		return v`<p class="note">${w(e, "popups_note")}</p>
       <ul data-list="popups">
@@ -14603,7 +24191,7 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
 			note: w(e, n === "domains" ? "all_of_kind" : "only_this_device"),
 			tools: this.tool("mdi:delete-outline", "reset", n === "domains" ? this.kind(e, r) : K(e.states[r], r), () => this.change(function(e, t, n) {
 				let r = { ...e.popups?.[t] };
-				return delete r[n], h2({
+				return delete r[n], E4({
 					...e,
 					popups: {
 						...e.popups,
@@ -14622,10 +24210,10 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
 			}], {
 				title: i.title,
 				icon: i.icon
-			}, (e) => this.change(m2(t, n, r, tD(e))))}
+			}, (e) => this.change(T4(t, n, r, pO(e))))}
                 ${i.sections || i.add ? v`<button
                         class="reset-content"
-                        @click=${() => this.change(m2(t, n, r, {
+                        @click=${() => this.change(T4(t, n, r, {
 				sections: void 0,
 				add: void 0
 			}))}
@@ -14645,7 +24233,7 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
 				mode: "dropdown",
 				options: n
 			} }
-		}], {}, ({ entity: e, kind: t }) => e ? r("entities", EE(e)) : r("domains", EE(t)))}`;
+		}], {}, ({ entity: e, kind: t }) => e ? r("entities", dO(e)) : r("domains", dO(t)))}`;
 	}
 	row({ list: e, key: t, label: n, note: r, isHidden: i = !1, isSortable: a = !1, head: o = y, tools: s, details: c }) {
 		let l = `${e}/${t}`, u = this.opened === l, d = [
@@ -14707,38 +24295,38 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
 	moveRoom(e, t) {
 		let { hass: n, config: r } = this;
 		if (!n || !r) return;
-		let i = bT(c2(n, r), e, t);
+		let i = aD(y4(n, r), e, t);
 		this.announce(i[t].name, t, i.length), this.change(function(e, t) {
 			let n = (e.room_order ?? []).filter((e) => !t.includes(e));
-			return s2(e, { room_order: [...t, ...n] });
+			return v4(e, { room_order: [...t, ...n] });
 		}(r, i.map(({ id: e }) => e)));
 	}
 	moveInBar(e, t) {
 		let { hass: n, config: r } = this, i = n && r && this.pagesForBar(n, r);
 		if (!i) return;
-		let a = bT(ux(r, i), e, t);
+		let a = aD(S5(r, i), e, t);
 		this.announce(a[t].title, t, a.length);
 		let o = (e) => e.map(({ path: e }) => e);
 		this.change(function(e, t, n) {
 			let r = (e) => {
 				let r = t.slice(0, e);
-				return T2(t.slice(e), n.filter((e) => !r.includes(e)));
+				return l3(t.slice(e), n.filter((e) => !r.includes(e)));
 			}, i = t.findIndex((e, t) => r(t)), a = (e.bar?.order ?? []).filter((e) => !t.includes(e));
-			return S2(e, { order: [...t.slice(0, i), ...a] });
+			return o3(e, { order: [...t.slice(0, i), ...a] });
 		}(r, o(a), o(i)));
 	}
 	changePage(e, t, n) {
-		let r = this.pageKeys[t], i = this.pathsInBar.get(r) ?? Ta(e.views[t], t);
-		n.path !== void 0 && (w2(e, t, n.path) ? this.pathsInBar.set(r, i) : this.pathsInBar.delete(r)), this.change(p2(e, t, n, i));
+		let r = this.pageKeys[t], i = this.pathsInBar.get(r) ?? fs(e.views[t], t);
+		n.path !== void 0 && (c3(e, t, n.path) ? this.pathsInBar.set(r, i) : this.pathsInBar.delete(r)), this.change(w4(e, t, n, i));
 	}
 	movePage(e, t) {
 		let { config: n } = this;
-		n && (this.announce(n.views[e].title, t, n.views.length), this.pageKeys = bT(this.pageKeys, e, t), this.change(u2(n, (n) => bT(n, e, t))));
+		n && (this.announce(n.views[e].title, t, n.views.length), this.pageKeys = aD(this.pageKeys, e, t), this.change(x4(n, (n) => aD(n, e, t))));
 	}
 	removePage(e, t) {
 		this.opened === `pages/${this.pageKeys[t]}` && (this.isCodeInvalid = !1, this.opened = void 0);
 		let n = this.pathsInBar.get(this.pageKeys[t]);
-		this.pageKeys = this.pageKeys.filter((e, n) => n !== t), this.change(f2(e, t, n));
+		this.pageKeys = this.pageKeys.filter((e, n) => n !== t), this.change(C4(e, t, n));
 	}
 	newPageKey() {
 		return this.lastPageKey += 1, this.lastPageKey;
@@ -14756,13 +24344,13 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
 		let { hass: t } = this;
 		if (!t) return;
 		this.config = e;
-		let n = h2(e);
+		let n = E4(e);
 		try {
 			if (this.isCodeInvalid) throw Error(w(t, "code_invalid"));
-			Sa(n, t);
+			ls(n, t);
 		} catch (e) {
-			let n = e instanceof Error ? e.message : String(e);
-			this.message = `${w(t, "not_applied")} ${n.replace(/^Full House Dashboard: /, "")}`, this.reportCheck(!1);
+			let n = (e instanceof Error ? e.message : String(e)).replace(/^Full House Dashboard: /, "");
+			this.message = w(t, "not_applied", { details: n }), this.reportCheck(!1);
 			return;
 		}
 		this.message = "", this.reportCheck(!0);
@@ -14774,78 +24362,78 @@ var EE = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eD = {
 		})));
 	}
 };
-b3(), rb(), db(), E(), I(), p4(), b4();
-var oD = {
-	"fh-slider": lw,
-	"fh-switch": nx,
-	"fh-dial": ow,
-	...sT,
-	"fh-popup-editor": sE,
-	"fh-section-editor": nE,
-	"fh-cards-editor": gT,
-	"fh-settings-editor": aD,
-	"fh-settings-dialog": y4,
-	"fh-card-editor": Tg,
-	"fh-embedded-card": uw,
-	"fh-popup": uE,
-	"fh-entity-card": ix,
-	"fh-room-card": ub,
-	"fh-header-card": v3,
-	"fh-heading-card": e9,
-	"fh-devices-card": E8,
-	"fh-navigation-card": _9,
+ab(), h8(), C8(), T(), F(), w3(), i6();
+var vO = {
+	"fh-slider": xT,
+	"fh-switch": m5,
+	"fh-dial": vT,
+	...yE,
+	"fh-popup-editor": yD,
+	"fh-section-editor": mD,
+	"fh-cards-editor": tD,
+	"fh-settings-editor": _O,
+	"fh-settings-dialog": r6,
+	"fh-card-editor": u1,
+	"fh-embedded-card": ST,
+	"fh-popup": SD,
+	"fh-entity-card": g5,
+	"fh-room-card": S8,
+	"fh-header-card": rb,
+	"fh-heading-card": fS,
+	"fh-devices-card": d5,
+	"fh-navigation-card": nC,
 	"fh-active-card": r,
-	"fh-hints-card": f9,
-	"fh-appliance-card": w8,
-	"fh-today-card": mC,
-	"fh-today-page-card": yC,
-	"fh-topic-card": bC,
-	"fh-unassigned-card": CC,
-	"fh-household-card": h9,
-	"fh-security-card": v9,
-	"fh-found-card": s9,
-	"fh-found-link-card": c9,
-	"ll-strategy-dashboard-full-house": TE
+	"fh-hints-card": wS,
+	"fh-appliance-card": l5,
+	"fh-today-card": Ew,
+	"fh-today-page-card": iT,
+	"fh-topic-card": aT,
+	"fh-unassigned-card": cT,
+	"fh-household-card": eC,
+	"fh-security-card": rC,
+	"fh-found-card": yS,
+	"fh-found-link-card": bS,
+	"ll-strategy-dashboard-full-house": uO
 };
-function sD() {
+function yO() {
 	(function() {
-		if (document.getElementById(ma)) return;
+		if (document.getElementById(ts)) return;
 		let e = document.createElement("style");
-		e.id = ma, e.textContent = `${gr}
+		e.id = ts, e.textContent = `${na}
 ${(
 		// src/core/tokens.ts
 		function() {
 			let e = {
-				"accent-base": bi.base,
-				"accent-bright": bi.bright,
-				...Ti
+				"accent-base": oo.base,
+				"accent-bright": oo.bright,
+				...fo
 			};
 			return [
-				`:root { ${ha(e)} }`,
-				...da.flatMap((e) => {
-					let { shared: t, light: n, dark: r } = ua[e], i = `:root[data-fh-style="${e}"]`;
-					return [`${i} { ${ha({
+				`:root { ${ns(e)} }`,
+				...To.flatMap((e) => {
+					let { shared: t, light: n, dark: r } = wo[e], i = `:root[data-fh-style="${e}"]`;
+					return [`${i} { ${ns({
 						...t,
 						...n
-					})} }`, `${i}[data-fh-mode="dark"] { ${ha(r)} }`];
+					})} }`, `${i}[data-fh-mode="dark"] { ${ns(r)} }`];
 				}),
-				Tr.flatMap((e) => ["light", "dark"].flatMap((t) => yr.map((n) => `:root[data-fh-style="${e}"][data-fh-mode="${t}"][data-fh-time="${n}"] { ${Object.entries(ci[e](t, n)).map(([e, t]) => `--fh-${e}: ${t};`).join(" ")} }`))).join("\n")
+				da.flatMap((e) => ["light", "dark"].flatMap((t) => aa.map((n) => `:root[data-fh-style="${e}"][data-fh-mode="${t}"][data-fh-time="${n}"] { ${Object.entries(xa[e](t, n)).map(([e, t]) => `--fh-${e}: ${t};`).join(" ")} }`))).join("\n")
 			].join("\n");
 		})()}`, document.head.append(e);
 	})(), customElements.get("fh-popup") || (
 	// src/popup/back-button.ts
 	function() {
 		let e = (e) => {
-			d4 === 0 && l4(e) && window.history.back();
+			S3 === 0 && b3(e) && window.history.back();
 		};
 		window.addEventListener("popstate", (t) => e(t.state)), e(window.history.state);
 	})();
-	for (let [e, t] of Object.entries(oD)) customElements.get(e) || customElements.define(e, t);
+	for (let [e, t] of Object.entries(vO)) customElements.get(e) || customElements.define(e, t);
 	(
 	// src/cards/picker.ts
 	function() {
 		window.customCards = window.customCards ?? [];
-		for (let e of tb) window.customCards.some(({ type: t }) => t === `fh-${e}-card`) || window.customCards.push(nb(e));
+		for (let e of p8) window.customCards.some(({ type: t }) => t === `fh-${e}-card`) || window.customCards.push(m8(e));
 	})(), window.customStrategies = window.customStrategies ?? [], window.customStrategies.some((e) => e.type === "full-house") || window.customStrategies.push({
 		type: "full-house",
 		strategyType: "dashboard",
@@ -14856,5 +24444,5 @@ ${(
 		}
 	});
 }
-sD();
-export { sD as register };
+yO();
+export { yO as register };

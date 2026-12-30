@@ -76,7 +76,7 @@ export class NavigationCard extends FullHouseCard<NavigationCardConfig> {
         min-width: 62px;
         max-width: 140px;
         min-height: 52px;
-        padding: 6px;
+        padding: 6px 2px;
         box-sizing: border-box;
         border-radius: calc(var(--fh-radius) - 6px);
         color: var(--fh-text-soft);

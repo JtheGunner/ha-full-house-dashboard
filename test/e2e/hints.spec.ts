@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { t } from "../../src/core/i18n";
 import { en } from "../../src/core/locales/en";
 import { dashboardPath, saveDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
@@ -12,6 +13,8 @@ const TOLERANCE_PX = 1;
 const TITLE_SPACE_PX = 12;
 /** What must not move; "Active now" makes room for the hints. */
 const STEADY = /^fh-(header|today|room|topic|unassigned)-card/;
+
+const hintsSaid = (count: number): string => t({}, "count_hints", { count });
 
 /** Sets a state as an integration would, or removes the entity that was made up. */
 async function report(entityId: string, state?: string, attributes?: object): Promise<void> {
@@ -61,10 +64,10 @@ test("a hint that comes and goes moves no room and leaves no gap", async ({
   const card = page.locator("fh-hints-card");
   await expect(card).toBeAttached();
   await expect(card).toBeHidden();
-  const chip = page.locator("fh-header-card .chip").filter({ hasText: new RegExp(en.hint) });
+  const chip = page.locator("fh-header-card .chip").filter({ hasText: /hint/ });
   const isPhone = project.name === "phone";
   await expect(chip).toHaveCount(isPhone ? 1 : 0);
-  if (isPhone) await expect(chip).toHaveText(`0 ${en.hints}`);
+  if (isPhone) await expect(chip).toHaveText(hintsSaid(0));
   await expectNoGap();
   // The chip for people comes last and stands beside the one for the hints.
   await expect(
@@ -86,7 +89,7 @@ test("a hint that comes and goes moves no room and leaves no gap", async ({
     const places = await placesOfChips();
     await charge(level);
     await expect(card).toBeVisible({ visible: isThere });
-    if (isPhone) await expect(chip).toHaveText(isThere ? `1 ${en.hint}` : `0 ${en.hints}`);
+    if (isPhone) await expect(chip).toHaveText(isThere ? hintsSaid(1) : hintsSaid(0));
     const shifts = (await layout.finish()).filter(({ card: name }) => STEADY.test(name));
     expect(shifts.length).toBeGreaterThan(5);
     const moved = shifts.filter(
@@ -109,12 +112,12 @@ test("the hints stand above what is active, and on a phone a chip leads there", 
   await page.goto(`${dashboard}/home`);
   const card = page.locator("fh-hints-card");
   const title = card.getByRole("heading");
-  await expect(title).toHaveText(`3 ${en.hints}`);
+  await expect(title).toHaveText(hintsSaid(3));
   const top = async (selector: string): Promise<number> =>
     (await page.locator(selector).last().boundingBox())!.y;
   expect(await top("fh-hints-card")).toBeLessThan(await top("fh-active-card"));
 
-  const chip = page.locator("fh-header-card").getByRole("button", { name: `3 ${en.hints}` });
+  const chip = page.locator("fh-header-card").getByRole("button", { name: hintsSaid(3) });
   if (project.name === "desktop") {
     await expect(chip).toHaveCount(0);
     expect(await top("fh-hints-card")).toBeLessThan(await top("fh-room-card"));
@@ -137,11 +140,11 @@ test("many hints stay short until the rest is opened", async ({ page, dashboard,
     for (const plant of plants) await report(plant, "problem", { problem: "moisture low" });
     await page.goto(`${dashboard}/home`);
     const card = page.locator("fh-hints-card");
-    await expect(card.getByRole("heading")).toHaveText(`7 ${en.hints}`);
+    await expect(card.getByRole("heading")).toHaveText(hintsSaid(7));
     const lines = card.locator(".line");
     const limit = project.name === "phone" ? 3 : 5;
     await expect(lines).toHaveCount(limit);
-    const more = en.and_more.replace("{count}", String(7 - limit));
+    const more = t({}, "more_hints", { count: 7 - limit });
     await press(card.getByRole("button", { name: more }));
     await expect(lines).toHaveCount(7);
     await press(card.getByRole("button", { name: en.show_less }));

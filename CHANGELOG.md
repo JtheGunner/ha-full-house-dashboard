@@ -6,6 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- 15 more languages: Chinese (Simplified), Czech, Danish, Dutch, French, Hungarian, Italian, Norwegian (Bokmål), Polish, Portuguese, Portuguese (Brazil), Russian, Spanish, Swedish and Ukrainian. They are translated by machine; corrections are welcome.
 - The bar at the bottom now changes between home, Today, Household, Security and your own pages from every page and every room, also without own pages. A small number says what is open or needs you. Hide and sort its pages in the settings or with `bar`, see [Bar at the bottom](docs/configuration.md#bar-at-the-bottom).
 - **Today**, above the rooms: the next events of your calendars, or your open tasks. Its page shows seven days and your to-do lists, where you can tick tasks off.
 - **Household** and **Security**, below the rooms, each with a page: machines with the time that is left, robots, plants and parts that wear out; windows, also motorised ones, doors, locks, alarm systems, detectors and who is at home. They appear by themselves when there is something for them.
@@ -48,6 +49,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- Counts read right for several: "3 problems" and "3 batteries low" instead of "3 problem" and "3 battery low".
 - A change in the popup editor or on "What was found" no longer makes the page jump and its cards fade in again.
 - "Customise popup" is no longer offered on dashboards without settings of this project, where the change cannot be saved.
 - In the dark, the level of a part that is due is easier to read in the popup.

@@ -289,6 +289,14 @@ describe("several people", () => {
     expect(look(trio(...states), { language: "de" }).chip).toBe(german);
   });
 
+  it("are counted in the forms of the language", () => {
+    const one = trio("home", "unknown", "not_home");
+    const two = trio("unknown", "unknown", "home");
+    expect(look(one, { language: "pl" }).chip).toBe("1 w domu · 1 niepewna");
+    expect(look(two, { language: "pl" }).chip).toBe("1 w domu · 2 niepewne");
+    expect(look(two, { language: "fr" }).chip).toBe("1 à la maison · 2 incertains");
+  });
+
   it("wait for each other", () =>
     expect(
       look(trio("home", "home", "home"), { checks: { "person.ben": undefined } }).chip,

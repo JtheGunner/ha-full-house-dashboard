@@ -139,7 +139,7 @@ test("an open popup follows the mode at once", async ({
 }) => {
   await chooseTheme(homeAssistant, { theme: "", dark: false });
   await page.goto(`${dashboard}/home`);
-  await press(page.locator("fh-header-card").getByRole("button", { name: en.lights_on }));
+  await press(page.locator("fh-header-card").getByRole("button", { name: /\d lights on/ }));
   const popup = page.getByRole("dialog");
   await expect(popup).toBeVisible();
   const colour = (): Promise<string> =>

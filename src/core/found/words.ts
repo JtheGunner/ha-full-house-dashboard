@@ -22,7 +22,7 @@ const ABILITIES: Record<AbilityName, { text: LocaleKey; things: LocaleKey; icon:
   care: { text: "found_care", things: "found_plants", icon: "mdi:flower-outline" },
   events: { text: "found_events", things: "found_calendars", icon: "mdi:calendar-outline" },
   tasks: { text: "found_tasks", things: "found_lists", icon: "mdi:format-list-checks" },
-  person: { text: "found_person", things: "people", icon: "mdi:account-outline" },
+  person: { text: "found_person", things: "found_people", icon: "mdi:account-outline" },
 };
 
 const REASONS: Record<LeftReason, LocaleKey> = {
@@ -40,7 +40,7 @@ const REASONS: Record<LeftReason, LocaleKey> = {
 export const QUESTIONS: Record<Question, { text: LocaleKey; things: LocaleKey }> = {
   left_or_used: { text: "found_ask_level", things: "found_parts" },
   part_of_building: { text: "found_ask_building", things: "found_contacts" },
-  is_program: { text: "found_ask_program", things: "devices" },
+  is_program: { text: "found_ask_program", things: "found_devices" },
 };
 
 export const THINGS = Object.fromEntries(
@@ -59,4 +59,4 @@ export const abilityText = (hass: HomeAssistant, { ability, entities }: Rated): 
   t(hass, isMower(entities[0]) ? "found_mows" : ABILITIES[ability].text);
 
 export const reasonText = (hass: HomeAssistant, reason: LeftReason): string =>
-  t(hass, REASONS[reason]).replaceAll("{count}", String(MAX_PER_INTEGRATION));
+  t(hass, REASONS[reason], { count: MAX_PER_INTEGRATION });

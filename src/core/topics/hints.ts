@@ -2,7 +2,7 @@ import { entityIdSet, type FullHouseConfig } from "../config";
 import type { Discovery } from "../discovery/discovery";
 import { areaRank, deviceEntities, lowBatteries, POPUP_DOMAINS } from "../home-model";
 import type { Home } from "../home-model";
-import { asTitle, t, type LocaleKey } from "../i18n";
+import { t, type LocaleKey } from "../i18n";
 import { nameOfDevice } from "../names";
 import { domainOf, formatPercent, isActive, reportedNumber } from "../state";
 import type { HomeAssistant } from "../types";
@@ -159,7 +159,7 @@ function upkeepIn(
 function sayingOf(hass: HomeAssistant, needs: Need[]): Pick<Hint, "text" | "pieces" | "value"> {
   const [{ part, onlyPart } = {}] = needs as Partial<Need>[];
   if (onlyPart)
-    return { text: t(hass, "part_due").replace("{part}", onlyPart.name), value: onlyPart.amount };
+    return { text: t(hass, "part_due", { part: onlyPart.name }), value: onlyPart.amount };
   return { text: needs.map(({ text }) => text).join(" · "), pieces: part && [part] };
 }
 
@@ -189,7 +189,7 @@ function batteryText(
 ): Pick<Hint, "text" | "value"> {
   const level = reportedNumber(hass, battery);
   return {
-    text: asTitle(t(hass, "battery_low")),
+    text: t(hass, "device_battery_low"),
     value: level === undefined ? undefined : formatPercent(hass, level),
   };
 }

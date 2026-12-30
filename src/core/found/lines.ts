@@ -48,8 +48,9 @@ export interface FoundLine {
   icon: string;
   /** The same for lines of the same kind and reason, which can stand together. */
   kind: string;
-  /** What such lines are together, and what applies to all of them. */
+  /** What several of them are together, with their number. */
   things: LocaleKey;
+  /** What applies to all of them. */
   shared: string;
   /** What the buttons change; without it there is nothing to choose. */
   subject?: Subject;
@@ -317,9 +318,9 @@ function withParts(hass: HomeAssistant, item: Rated): string {
   const text = abilityText(hass, item);
   if (!item.parts) return text;
   const names = distinctParts(hass, item.parts).map(({ sensor }) => nameOnDevice(hass, sensor));
-  const more = names.length - MAX_PARTS;
-  const rest = more > 0 ? ` ${t(hass, "and_more").replace("{count}", String(more))}` : "";
-  return `${text}: ${names.slice(0, MAX_PARTS).join(", ")}${rest}`;
+  const first = names.slice(0, MAX_PARTS).join(", ");
+  const count = names.length - MAX_PARTS;
+  return `${text}: ${count > 0 ? t(hass, "parts_and_more", { first, count }) : first}`;
 }
 
 function doubtLines({ hass, discovery, index }: Context): FoundLine[] {
@@ -374,7 +375,7 @@ function hiddenLine(hass: HomeAssistant, topic: TopicName): FoundLine {
     text,
     icon: "mdi:eye-off-outline",
     kind: `hidden ${topic}`,
-    things: "devices",
+    things: "found_devices",
     shared: text,
   };
 }
@@ -400,7 +401,7 @@ function withoutTopic({ hass, config, discovery, index, chosen }: Context): Foun
       text,
       icon: "mdi:help-circle-outline",
       kind: "none",
-      things: "entities",
+      things: "found_entities",
       shared: text,
     }));
 }

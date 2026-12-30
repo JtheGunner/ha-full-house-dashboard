@@ -1,5 +1,6 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { warningStyle } from "../core/accent";
+import { requireOption } from "../core/card-options";
 import { tileFor } from "../core/discovery/discovery";
 import type { Tile } from "../core/discovery/layout";
 import { EveryMinute } from "../core/every-minute";
@@ -64,8 +65,7 @@ export class TopicCard extends FullHouseCard<TopicCardConfig> {
   }
 
   override setConfig(config: TopicCardConfig): void {
-    if (!Object.hasOwn(TOPIC_LOOKS, config.topic ?? ""))
-      throw new Error("Full House: a topic is required");
+    requireOption(config, "topic", Object.keys(TOPIC_LOOKS));
     super.setConfig(config);
   }
 
