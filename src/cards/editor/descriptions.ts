@@ -25,6 +25,7 @@ const CHIP_FIELDS: Record<(typeof CHIPS)[number], { label: LocaleKey; isOfRoom?:
   humidity: { label: "chip_humidity", isOfRoom: true },
   presence: { label: "chip_presence", isOfRoom: true },
   all_good: { label: "all_good" },
+  dark_mode: { label: "chip_dark_mode" },
 };
 
 const flag = (name: string, label: LocaleKey, helper?: LocaleKey): CardField => ({
