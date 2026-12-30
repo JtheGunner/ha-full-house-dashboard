@@ -84,9 +84,10 @@ describe("fh-popup", () => {
     const violet = (): HomeAssistant =>
       withState(home(), "light.one", "on", { rgb_color: [120, 60, 180] });
 
-    it("is that of the device, except in focus", async () => {
+    it("is that of the device, except in focus and theme", async () => {
       expect(await fill(violet(), "lamplight", { entityId: "light.one" })).toBe("#783cb4");
       expect(await fill(violet(), "focus", { entityId: "light.one" })).toBe("");
+      expect(await fill(violet(), "theme", { entityId: "light.one" })).toBe("");
       const [lamp, tv] = [
         await fill(violet(), "rooms", { entityId: "light.one" }),
         await fill(violet(), "rooms", { entityId: "media_player.tv" }),

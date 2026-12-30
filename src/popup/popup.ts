@@ -1,7 +1,7 @@
 import { css, html, nothing, LitElement, type PropertyValues, type TemplateResult } from "lit";
 import { keyed } from "lit/directives/keyed.js";
 import { accentStyle, deviceColor } from "../core/accent";
-import { KINDS, modeOf, styleOf } from "../core/tokens";
+import { isPlain, KINDS, modeOf, styleOf } from "../core/tokens";
 import { homeOf, EMPTY_CONFIG } from "../cards/base-card";
 import { deviceList, deviceListStyles } from "../cards/device-list";
 import { deviceSwitch } from "../components/switch";
@@ -226,7 +226,7 @@ export class FullHousePopup extends LitElement {
   /** The colour the card of the device has; the popup is solid, so all styles need the same contrast. */
   private accent(hass: HomeAssistant, target: PopupTarget): string {
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
-    if (style === "focus") return "";
+    if (isPlain(style)) return "";
     if (!("entityId" in target))
       return accentStyle(target.kind && KINDS[target.kind][mode], SOLID_STYLE, mode);
     const room = roomOf(hass, homeOf(hass, this.dashboard), target.entityId);
@@ -289,7 +289,7 @@ export class FullHousePopup extends LitElement {
     hass: HomeAssistant,
     target: Extract<PopupTarget, { entities: string[] }>,
   ): TemplateResult {
-    const isColored = target.kind !== undefined && styleOf(this.dashboard) !== "focus";
+    const isColored = target.kind !== undefined && !isPlain(styleOf(this.dashboard));
     const circle = html`<span class="circle ${isColored ? "active" : ""}">
       <ha-icon .icon=${target.icon}></ha-icon>
     </span>`;

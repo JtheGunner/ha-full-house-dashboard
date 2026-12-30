@@ -1,7 +1,17 @@
-import { contrast, legible, parseColor, type Rgb, toCss } from "./color";
+import {
+  GRAPHIC_RATIO,
+  INK,
+  legible,
+  parseColor,
+  type Rgb,
+  TEXT_RATIO,
+  textOn,
+  toCss,
+  WHITE,
+} from "./color";
 import type { Room } from "./home-model";
 import { domainOf, lookOf } from "./state";
-import { KINDS, type StyleName, WARNING } from "./tokens";
+import { isPlain, KINDS, type PlainStyle, type StyleName, WARNING } from "./tokens";
 import type { HassEntityState } from "./types";
 
 type Mode = "light" | "dark";
@@ -10,16 +20,11 @@ type Mode = "light" | "dark";
  * The least favourable colour of a card that is on, behind icon, slider and switch. In `sky` the
  * dark card is glass, so it is as light as the lightest part of a sky makes it; in the light, a card at rest in front of the hills is the darkest.
  */
-export const GROUNDS: Record<Exclude<StyleName, "focus">, Record<Mode, string>> = {
+export const GROUNDS: Record<Exclude<StyleName, PlainStyle>, Record<Mode, string>> = {
   lamplight: { light: "#f4eee9", dark: "#2a2f37" },
   rooms: { light: "#f4eee9", dark: "#2a2f37" },
   sky: { light: "#ceb5c5", dark: "#7d6363" },
 };
-
-const TEXT_RATIO = 4.5;
-const GRAPHIC_RATIO = 3;
-const WHITE: Rgb = [255, 255, 255];
-const INK: Rgb = [21, 24, 28];
 
 const OPEN_LOCK = new Set(["unlocked", "open", "opening", "jammed"]);
 
@@ -31,14 +36,14 @@ export function lampColor(state: HassEntityState | undefined): string | undefine
   return isColor ? rgb.map((value: number) => Math.round(value)).join(", ") : undefined;
 }
 
-/** The colour of a device in the style, as it is before it is made legible; none in `focus`. */
+/** The colour of a device in the style, as it is before it is made legible; none in `focus` and `theme`. */
 export function deviceColor(
   state: HassEntityState | undefined,
   style: StyleName,
   mode: Mode,
   room?: Pick<Room, "color">,
 ): string | undefined {
-  if (style === "focus") return undefined;
+  if (isPlain(style)) return undefined;
   if (state && domainOf(state.entity_id) === "lock" && OPEN_LOCK.has(state.state)) return WARNING;
   if (style === "rooms" && room) return room.color;
   const { kind } = lookOf(state);
@@ -48,17 +53,16 @@ export function deviceColor(
 /** Sets the accent of a card or popup to the colour, as far as needed darker or lighter. */
 export function accentStyle(color: string | undefined, style: StyleName, mode: Mode): string {
   const wanted = color === undefined ? undefined : parseColor(color);
-  if (!wanted || style === "focus") return "";
+  if (!wanted || isPlain(style)) return "";
   // Glass is as dark as the sky behind it, so on a dark card the colour is always the lighter one.
   const grounds = [GROUNDS.lamplight[mode], GROUNDS[style][mode]].map((text) => parseColor(text)!);
   const on = (ratio: number): Rgb =>
     grounds.reduce((color, ground) => legible(color, ground, ratio), wanted);
   const accent = on(GRAPHIC_RATIO);
-  const isWhiteLegible = contrast(WHITE, accent) >= TEXT_RATIO;
   const values = {
     accent,
     "accent-text": on(TEXT_RATIO),
-    "on-accent": isWhiteLegible ? WHITE : legible(INK, accent, TEXT_RATIO),
+    "on-accent": textOn(accent),
     fill: accent,
     "switch-on": accent,
     "switch-knob": mode === "light" ? WHITE : INK,

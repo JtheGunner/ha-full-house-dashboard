@@ -7,6 +7,7 @@ import {
   type FullHouseConfig,
   type ViewConfig,
 } from "../core/config";
+import { parseColor } from "../core/color";
 import { HA_THEME_CSS } from "../core/ha-theme";
 import { POPUP_DOMAINS } from "../core/home-model";
 import { t, type LocaleKey } from "../core/i18n";
@@ -28,7 +29,7 @@ import {
   type RoomEntry,
 } from "../core/settings-edit";
 import { SOLID_SURFACES } from "../core/surfaces";
-import { applyLook, STYLE_NAMES, styleOf } from "../core/tokens";
+import { ACCENT, applyLook, STYLE_NAMES, styleOf } from "../core/tokens";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { editorStyles, listStyles } from "../popup/editor/editor-styles";
 import { loadEditorElements } from "../popup/editor/ha-elements";
@@ -57,6 +58,7 @@ const PARSERS: Record<string, (value: unknown) => unknown> = {
   path: (value) => text(value).trim(),
   weather: text,
   color: (value) => fromRgb(value),
+  accent_color: (value) => fromRgb(value),
 };
 
 /** The changed fields of a form as they are stored. */
@@ -73,6 +75,7 @@ const toRgb = (color: string | number[] | undefined): number[] | undefined =>
   color === undefined ? undefined : String(color).split(",").map(Number);
 const fromRgb = (value: unknown): string | undefined =>
   Array.isArray(value) ? value.join(", ") : undefined;
+const STANDARD_ACCENT = parseColor(ACCENT.base)!.join(", ");
 
 /**
  * The settings of the whole dashboard. Home Assistant shows them in its own dialog, which also
@@ -265,37 +268,59 @@ export class SettingsEditor extends LitElement {
 
   private general(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
     const styles = STYLE_NAMES.map((value) => ({ value, label: t(hass, `style_${value}`) }));
-    return this.form(
+    const accent = {
+      name: "accent_color",
+      label: "accent_color",
+      selector: { color_rgb: {} },
+    } as const;
+    const themeColor = {
+      name: "theme_color",
+      label: "theme_color",
+      selector: { boolean: {} },
+    } as const;
+    const isFocus = styleOf(config) === "focus";
+    const isLamplight = styleOf(config) === "lamplight";
+    return html`${this.form(
       [
         { name: "title", label: "title", selector: { text: {} } },
-        {
-          name: "style",
-          label: "style",
-          selector: { select: { mode: "dropdown", options: styles } },
-        },
-        ...(styleOf(config) === "lamplight"
-          ? [{ name: "theme_color", label: "theme_color" as const, selector: { boolean: {} } }]
-          : []),
         {
           name: "weather",
           label: "weather",
           selector: { entity: { filter: { domain: "weather" } } },
         },
+        {
+          name: "style",
+          label: "style",
+          selector: { select: { mode: "dropdown", options: styles } },
+        },
+        ...(isFocus ? [accent] : []),
+        ...(isLamplight ? [themeColor] : []),
       ],
       {
         title: config.title,
         style: styleOf(config),
-        theme_color: config.theme_color === true,
+        ...(isFocus && { accent_color: toRgb(config.accent_color ?? STANDARD_ACCENT) }),
+        ...(isLamplight && { theme_color: config.theme_color === true }),
         weather: config.weather,
       },
       (changed) => {
+        const next = stored(changed);
         // The default is not worth an entry, and neither is the former name for it.
-        const isDefault = (changed.style ?? styleOf(config)) === styleOf({});
-        this.change(
-          changeSettings(config, { ...stored(changed), ...(isDefault && { style: undefined }) }),
-        );
+        if ((changed.style ?? styleOf(config)) === styleOf({})) next.style = undefined;
+        if (next.accent_color === STANDARD_ACCENT) next.accent_color = undefined;
+        this.change(changeSettings(config, next));
       },
-    );
+    )}
+    ${
+      isFocus && config.accent_color
+        ? html`<button
+            class="reset-accent"
+            @click=${() => this.change(changeSettings(config, { accent_color: undefined }))}
+          >
+            <ha-icon icon="mdi:restore"></ha-icon>${t(hass, "standard_color")}
+          </button>`
+        : nothing
+    }`;
   }
 
   private rooms(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {

@@ -76,13 +76,22 @@ describe("entity lists", () => {
 });
 
 describe("the style", () => {
-  it("knows the four styles and the name of the former one", () => {
+  it("knows the five styles and the name of the former one", () => {
     const type = "custom:full-house";
-    for (const style of ["lamplight", "rooms", "sky", "focus", "air"] as const)
+    for (const style of ["lamplight", "rooms", "sky", "focus", "theme", "air"] as const)
       expect(() => validateConfig({ type, style })).not.toThrow();
     expect(() => validateConfig({ type, style: "loud" as never })).toThrow(
-      /lamplight, rooms, sky or focus/,
+      /lamplight, rooms, sky, focus or theme/,
     );
+  });
+
+  it("takes a colour for what is on and refuses anything else", () => {
+    const type = "custom:full-house";
+    expect(() => validateConfig({ type, accent_color: "18, 112, 122" })).not.toThrow();
+    for (const accent_color of ["teal", "300, 0, 0", "1, 2", 5, null])
+      expect(() => validateConfig({ type, accent_color: accent_color as never })).toThrow(
+        /accent_color must look like "90, 160, 110"/,
+      );
   });
 
   it("takes the colour of the theme only with true or false", () => {

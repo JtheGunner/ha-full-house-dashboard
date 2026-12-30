@@ -6,7 +6,7 @@ How the Full House Dashboard looks and moves. Read this before you change or add
 
 ## Principles
 
-1. **Colour means something.** It shows what is running or which room it is, and what gives light. A device card stays neutral; only its icon, slider and switch are coloured. Never use a colour as mere decoration. In `focus` there is one colour, and it means "on".
+1. **Colour means something.** It shows what is running or which room it is, and what gives light. A device card stays neutral; only its icon, slider and switch are coloured. Never use a colour as mere decoration. In `focus` and `theme` there is one colour, and it means "on".
 2. **Few things, clearly.** Remove before you add. One card shows one thing: what it is, how it is, and its most frequent control.
 3. **The number is the picture.** A temperature or a count is large. No banners and no photos; the only pictures are the quiet ones behind the page.
 4. **Readable from a distance.** The dashboard hangs on walls. Text is at least 13 px and keeps a contrast of 4.5:1, icons, sliders and switches 3:1. Colours that come from outside, from a bulb or the configuration, are made darker or lighter until they do (`src/core/color.ts`).
@@ -14,7 +14,7 @@ How the Full House Dashboard looks and moves. Read this before you change or add
 6. **It is not Home Assistant's look.** No Roboto, no filled icons, no square cards with hard shadows. Sidebar and history chart stay Home Assistant's.
 7. **Calm colours.** Muted tones, no signal colours except for a warning. When in doubt, take the quieter one.
 
-## The four styles
+## The five styles
 
 Set with `style:` in the configuration; `lamplight` is the default. They share layout, components, sizes, font, words and behaviour, and differ in colour, surface and background only.
 
@@ -28,6 +28,7 @@ Set with `style:` in the configuration; `lamplight` is the default. They share l
 | Device that is off | Steps back: see-through, thin outline, no shadow               | Like `lamplight`                                               | Glass                                                       | Thin outline                       |
 | Without a device   | The text colour is the accent                                  | Like `lamplight`                                               | Like `lamplight`                                            | The accent                         |
 
+- `theme` is built like `focus`, but page, cards, controls, text and accent come from the Home Assistant theme of the user, see [Colours of the user](#colours-of-the-user).
 - The first room is twice as wide: the first of `room_order`, else the room with the most devices.
 - The card follows what a device does, the switch whether it is switched on. The card of a thermostat that is not heating right now steps back, its switch stays coloured.
 - Popups and settings are solid in every style (`src/core/surfaces.ts`).
@@ -68,20 +69,42 @@ Values and drawings are in `src/core/scenes.ts`. No `backdrop-filter`: glass is 
 
 ## Colour
 
-- **Accent:** `#12707a` carries white text. `#6cc7d0` is the same hue for text and icons on dark. Both are the constant `ACCENT` in `src/core/tokens.ts`, the only place to change them. White on the accent needs a contrast of at least 4.5:1.
+- **Accent:** in `focus`, unless the configuration names another with `accent_color`. `#12707a` carries white text. `#6cc7d0` is the same hue for text and icons on dark. Both are the constant `ACCENT` in `src/core/tokens.ts`, the only place to change them. White on the accent needs a contrast of at least 4.5:1.
 - **Kinds of devices**, on light / on dark: `light` (`#ffc05c` / `#ffc05c`) a lamp that reports no colour, `heat` (`#9c523b` / `#cf9079`) heating, `cool` (`#3b7186` / `#86b3c4`) cooling, `cover` (`#3f7568` / `#86afa4`) covers, vacuums, fans, plants and presence, `media` (`#4f6791` / `#8fa5c9`) media, switches, locks, cameras and everything else.
-- **A device** takes the colour of its light or its kind in `lamplight` and `sky`, that of its room in `rooms`, and the accent in `focus`. `src/core/accent.ts` makes it legible and sets it on the card or popup; controls only read the tokens and know nothing about styles.
-- **A popup** has the colour of its device, one with a list that of the kind (`kind` of `PopupTarget`). **Chips** have icons in the colour of what they stand for in `lamplight` and `rooms`, in the text colour in `sky`, in the accent in `focus`.
-- **Settings and the bar at the bottom** show no device, so their accent is the text colour, in `focus` the accent.
+- **A device** takes the colour of its light or its kind in `lamplight` and `sky`, that of its room in `rooms`, and the accent in `focus` and `theme`. `src/core/accent.ts` makes it legible and sets it on the card or popup; controls only read the tokens and know nothing about styles.
+- **A popup** has the colour of its device, one with a list that of the kind (`kind` of `PopupTarget`). **Chips** have icons in the colour of what they stand for in `lamplight` and `rooms`, in the text colour in `sky`, in the accent in `focus` and `theme`.
+- **Settings and the bar at the bottom** show no device, so their accent is the text colour, in `focus` and `theme` the accent.
 - **Cards that are not ours** use `accent-foreign` as their general accent.
 - **Rooms** take these colours in turn, unless the configuration names one: `47, 122, 76`, `178, 84, 26`, `106, 86, 184`, `28, 115, 146`, `168, 66, 92`, `122, 108, 40`, `52, 92, 176`, `140, 72, 140`.
 - **A lit room in `lamplight`** has a bright, warm ground from `#fff8ea` to `#ffeccb`, also in the dark, with the text `#2a1a08`. On it lies one light per lamp from above the upper edge, larger and stronger the brighter it is, at one of three places from right to left, and fades softly towards the bottom. A light is 62 % the colour of its lamp and 38 % `#fff3dc`, so that no lamp glares; that of a white lamp gets a little `#ffdca8`, so that the room stands out from a white one. The more lamps are on, the less each adds: many together stay as soft as a few. A lamp keeps its place also while it is off, so switching one never moves the light of another. A group counts as one lamp. Deep colours are lightened until the text is legible (`src/core/lamp-light.ts`).
 - **With `theme_color`** all lamps of a lit room shine in the primary colour of the Home Assistant theme, muted in the same way with white, on white with 8 to 17 % of that colour, with the text `#15181c`. Brightness counts as before. A very pale theme colour is darkened until a lit room stands out from a white one. Only the lit room tiles of `lamplight` take the colour of the theme; if it cannot be read, the lamps keep their own (`src/core/theme-color.ts`).
 - **A room in `rooms`** has 13 % of its colour on the surface, in the dark 20 %; with light 30 to 42 %, in the dark 46 to 36 %. Its icon appears once more, large and pale, cut off by the lower right corner (`src/core/room-look.ts`).
-- **The small round icons** of a tile are filled with the colour of their device while it is on; on a lit tile, except in `sky`, they are white with a coloured icon.
-- **Warning** is `#be4a32`, stronger than the colour of heating: an open lock, low battery, problem, a part that is due, and the question before unlocking or resetting.
-- Components read `var(--fh-…)` only. A colour written directly into a component is a mistake; the exceptions are the colours of the rooms (`ROOM_COLORS` in `src/core/tokens.ts`) and what `room-look.ts`, `lamp-light.ts`, `accent.ts` and `scenes.ts` in `src/core/` compute, the white knob of switch, slider and ring with its shadow, the white that `tint-white` mixes into a colour, the scales for colour temperature and hue, and the six colour swatches of a lamp.
+- **The small round icons** of a tile are filled with the colour of their device while it is on; on a lit tile, except in `sky`, they are white with a coloured icon. In `focus` and `theme` they have the colour of the text on the tile instead, which is dark on a light accent.
+- **Warning** is `#be4a32`, stronger than the colour of heating, in `theme` made darker or lighter where the cards need it: an open lock, low battery, problem, a part that is due, and the question before unlocking or resetting.
+- Components read `var(--fh-…)` only. A colour written directly into a component is a mistake; the exceptions are the colours of the rooms (`ROOM_COLORS` in `src/core/tokens.ts`) and what `room-look.ts`, `lamp-light.ts`, `accent.ts`, `filled.ts`, `theme-colors.ts` and `scenes.ts` in `src/core/` compute, the white knob of switch, slider and ring with its shadow, the white that `tint-white` mixes into a colour, the scales for colour temperature and hue, and the six colour swatches of a lamp.
 - On a card that is on the tokens themselves change (`.surface.on` in `src/cards/base-card.ts`), so whatever sits on it needs no rule of its own. Tokens ending in `-on` hold what applies there, those ending in `-rest` what applies to a device that is off.
+
+### Colours of the user
+
+In `focus` with an `accent_color`, and in `theme`:
+
+- A card that is on is filled with **exactly** the colour that was chosen. The text on it is white where that is legible, else dark, and its controls take the colour of the text (`src/core/filled.ts`).
+- As text, icon, slider or switch on the page, on cards and in popups the colour is made darker or lighter until the contrast is right.
+
+`theme` reads the theme of the user (`src/core/theme-colors.ts`):
+
+| Here                    | Variable of the theme                        |
+| ----------------------- | -------------------------------------------- |
+| Page, bar on top, popup | `primary-background-color`                   |
+| Cards                   | `card-background-color`                      |
+| Controls                | `secondary-background-color`                 |
+| Text, quiet text        | `primary-text-color`, `secondary-text-color` |
+| Lines and outlines      | `divider-color`                              |
+| Accent                  | `primary-color`                              |
+
+- What the theme lacks comes from `focus`, not from Home Assistant, which fills in colours of its own. Its default theme counts as complete. So does the colour of cards or controls on which the text of the page would not be legible.
+- Light or dark follows the page of the theme, because Home Assistant calls a dark theme without modes light.
+- See-through cards become solid. Pictures, fonts, shapes and a theme set for a single page are left out.
 
 ## Type
 
@@ -359,6 +382,10 @@ Short and plain, in English and German. "2 lights on", not "Status: 2 active". S
 | `control-on`     | `rgba(255, 255, 255, 0.18)`                                                   | `rgba(255, 255, 255, 0.18)`                                                   |
 | `track-on`       | `rgba(255, 255, 255, 0.34)`                                                   | `rgba(255, 255, 255, 0.34)`                                                   |
 | `shadow-on`      | `0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)` | `0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)` |
+
+### Values of `theme`
+
+Those of `focus`, in whose place the colours of the theme are put while the dashboard is shown.
 
 <!-- /values -->
 

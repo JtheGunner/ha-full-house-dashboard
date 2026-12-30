@@ -4,7 +4,7 @@ import { parseColor } from "../../core/color";
 import { entityIdOf, isEntityItem, type EntityItem } from "../../core/config";
 import { roomOf, type Home } from "../../core/home-model";
 import { t, type LocaleKey } from "../../core/i18n";
-import { modeOf } from "../../core/tokens";
+import { isPlain, modeOf } from "../../core/tokens";
 import type { HomeAssistant } from "../../core/types";
 import { CHIPS } from "../header-card";
 import { automaticButtons } from "../room-card";
@@ -205,8 +205,8 @@ const entity: CardDescription = {
   ],
   toForm: (hass, config, home, style) => {
     const id = String(config.entity);
-    // The style "focus" has no colours of devices.
-    const shown = style === "focus" ? "lamplight" : style;
+    // A style with a single colour has no colours of devices.
+    const shown = isPlain(style) ? "lamplight" : style;
     const color = deviceColor(hass.states[id], shown, modeOf(hass), roomOf(hass, home, id));
     return colorToForm(config, color);
   },
