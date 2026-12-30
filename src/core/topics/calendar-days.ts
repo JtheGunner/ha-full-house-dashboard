@@ -121,10 +121,11 @@ export function eventsByDay(
     events.filter(({ calendar }) => !hidden.has(calendar)),
     chosen,
   ).filter((event) => !now || !isOver(hass, event, now));
-  // Only what also ends together is the same, or a day of the longer one would be missing.
-  const single = groupsOf(counting, (event) => daysOfEvent(hass, event)[1]).flatMap((together) =>
-    withoutRepeats(hass, together),
-  );
+  // Only what also ends together is the same, or the longer one would be missing. The end of an
+  // all-day event can be written in two ways, and that of the others with any time zone.
+  const endOf = (event: CalendarEvent): string | number =>
+    event.isAllDay ? daysOfEvent(hass, event)[1] : Date.parse(event.end);
+  const single = groupsOf(counting, endOf).flatMap((together) => withoutRepeats(hass, together));
   const placed = single.map((event) => ({ event, days: daysOfEvent(hass, event) }));
   const byDay = new Map<string, CalendarEvent[]>();
   for (const day of daysOf(span)) {

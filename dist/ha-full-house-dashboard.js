@@ -17320,10 +17320,15 @@ function v6(e, t) {
 			let t = r.find((t) => t.every((t) => _6(e, t, i)));
 			t ? t.push(i) : r.push([i]);
 		}
-		return r.map((t) => ({
-			...t.find((t) => !ub(e, t)) ?? t[0],
-			title: t[0].title
-		}));
+		return r.map((t) => {
+			let n = t.find((t) => !ub(e, t)) ?? t[0], { location: r } = t.find((e) => e.location) ?? {}, { description: i } = t.find((e) => e.description) ?? {};
+			return {
+				...r && { location: r },
+				...i && { description: i },
+				...n,
+				title: t[0].title
+			};
+		});
 	});
 }
 function J(e, t) {
@@ -24541,7 +24546,7 @@ function SM(e, t) {
 	return [i, r > n ? J(e, /* @__PURE__ */ new Date(r - 1)) : i];
 }
 function CM(e, t, n, { hidden: r, chosen: i, now: a }) {
-	let o = g6(lb(t.filter(({ calendar: e }) => !r.has(e)), i).filter((t) => !a || !p6(e, t, a)), (t) => SM(e, t)[1]).flatMap((t) => v6(e, t)).map((t) => ({
+	let o = g6(lb(t.filter(({ calendar: e }) => !r.has(e)), i).filter((t) => !a || !p6(e, t, a)), (t) => t.isAllDay ? SM(e, t)[1] : Date.parse(t.end)).flatMap((t) => v6(e, t)).map((t) => ({
 		event: t,
 		days: SM(e, t)
 	})), s = /* @__PURE__ */ new Map();

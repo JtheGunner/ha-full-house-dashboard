@@ -222,6 +222,51 @@ describe("eventsByDay", () => {
     expect(placed([short, long])).toEqual(["2026-12-30: Camp, Camp", "2026-12-31: Camp"]);
   });
 
+  it.each([
+    ["two calendars", WORK],
+    ["one calendar", FAMILY],
+  ])("does not take events of %s for one that end at different times", (_name, calendar) => {
+    const start = "2026-12-29T18:00:00+01:00";
+    const short = timed("Training", start, "2026-12-29T19:00:00+01:00");
+    const long = timed("Training", start, "2026-12-29T20:00:00+01:00", calendar);
+    const ofDay = eventsByDay(hass, [short, long], WEEK, { hidden: NONE, chosen: NONE }).get(
+      TODAY,
+    )!;
+    expect(ofDay.map((event) => timeOnDay(hass, event, TODAY))).toEqual([
+      "18:00 – 19:00",
+      "18:00 – 20:00",
+    ]);
+  });
+
+  it("takes events for one that end at the same moment, however it is written", () => {
+    const home = timed("Training", "2026-12-29T18:00:00+01:00", "2026-12-29T19:00:00+01:00");
+    const utc = timed("Training", "2026-12-29T17:00:00Z", "2026-12-29T18:00:00.000Z", WORK);
+    expect(placed([home, utc])).toEqual(["2026-12-29: Training"]);
+  });
+
+  it("takes all-day events for one by their last day, also when the end is written as the start", () => {
+    const usual = allDay("Camp", "2026-12-30", "2026-12-31");
+    const other = allDay("Camp", "2026-12-30", "2026-12-30", WORK);
+    expect(placed([usual, other])).toEqual(["2026-12-30: Camp"]);
+  });
+
+  it("takes over the place and description that the event it keeps does not have", () => {
+    const [start, end] = ["2026-12-29T18:00:00+01:00", "2026-12-29T19:00:00+01:00"];
+    const kept = { ...timed("Training", start, end), location: "Gym" };
+    const other = {
+      ...timed("Training", start, end, WORK),
+      location: "Somewhere else",
+      description: "Bring water",
+    };
+    for (const events of [
+      [kept, other],
+      [other, kept],
+    ]) {
+      const byDay = eventsByDay(hass, events, WEEK, { hidden: NONE, chosen: NONE });
+      expect(byDay.get(TODAY)).toEqual([{ ...kept, description: "Bring water" }]);
+    }
+  });
+
   it("leaves out a calendar that only counts by all it has, unless it is chosen", () => {
     const weeks = Array.from({ length: 4 }, (_, index) => {
       const start = daysAfter("2026-12-28", index * 7);

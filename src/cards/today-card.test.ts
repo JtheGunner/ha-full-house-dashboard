@@ -543,6 +543,21 @@ describe("fh-today-page-card", () => {
     expect(lines(element)[0]).toBe("# Tuesday, December 29");
   });
 
+  it("counts and lists events of one title and begin that end at different times", async () => {
+    const element = await page(homeWith(CALENDARS));
+    await press(element, button(element, "Month"));
+    const start = "2026-12-29T18:00:00+01:00";
+    connection.last(FAMILY).push([event("Training", start, "2026-12-29T19:00:00+01:00")]);
+    connection.last(WASTE).push([event("Training", start, "2026-12-29T20:00:00+01:00")]);
+    await element.updateComplete;
+    await grid(element)!.updateComplete;
+    expect(textOf(dayIn(element, "2026-12-29").querySelector(".count")!)).toBe("2");
+    expect(lines(element).slice(1)).toEqual([
+      "18:00 – 19:00 | Training | Now · Family",
+      "18:00 – 20:00 | Training | Now · Waste",
+    ]);
+  });
+
   it("stays at the same time of the year when the view changes", async () => {
     const element = await page(homeWith([CALENDARS[0]!]));
     for (let step = 0; step < 5; step += 1) await press(element, button(element, "Later"));

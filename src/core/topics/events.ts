@@ -196,7 +196,10 @@ function isSameEvent(hass: HomeAssistant, a: CalendarEvent, b: CalendarEvent): b
   );
 }
 
-/** One event for all that are the same, with the fullest title, and rather one's own than a holiday. */
+/**
+ * One event for all that are the same, with the fullest title, and rather one's own than a holiday.
+ * It takes over the place and description it does not have itself.
+ */
 export function withoutRepeats(hass: HomeAssistant, events: CalendarEvent[]): CalendarEvent[] {
   // Decides every case, so that the order of the calendars does not matter.
   const byWorth = (a: CalendarEvent, b: CalendarEvent): number =>
@@ -215,7 +218,14 @@ export function withoutRepeats(hass: HomeAssistant, events: CalendarEvent[]): Ca
       }
       return same.map((group) => {
         const own = group.find((event) => !isHoliday(hass, event)) ?? group[0]!;
-        return { ...own, title: group[0]!.title };
+        const { location } = group.find((event) => event.location) ?? {};
+        const { description } = group.find((event) => event.description) ?? {};
+        return {
+          ...(location && { location }),
+          ...(description && { description }),
+          ...own,
+          title: group[0]!.title,
+        };
       });
     },
   );
