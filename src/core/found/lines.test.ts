@@ -24,7 +24,7 @@ import {
   many,
   single,
 } from "../../../test/homes/parts";
-import { checksWith, JUMPY, person, template, tracker } from "../../../test/presence";
+import { checksWith, JUMPY, person, STEADY, template, tracker } from "../../../test/presence";
 import type { TopicsConfig } from "../config";
 import { isAlone } from "./lines";
 
@@ -212,6 +212,45 @@ describe("the lines", () => {
       expect(adaIn([...ada, ...DOORS], checks)).toBe(line);
       expect(adaIn([...ada, ...DOORS], checks, { hide: ["security"] })).toBe(line);
       expect(page(ada).lines.map(({ place }) => place)).toEqual(["people"]);
+    });
+
+    it.each([
+      ["one tracker that nothing uses", STEADY, "Steady, changes in 7 days: 12"],
+      ["a refused question for its use", { changes: 1, days: 7 }, "Steady, changes in 7 days: 1"],
+    ])("give a reason for %s", (_, check, reason) => {
+      const one = [person("ada", "home", ["wifi"], "wifi"), tracker("wifi", "home")];
+      const checks = { "person.ada": check, "device_tracker.wifi": check };
+      const source = "Person · Source: Person in Home Assistant";
+      expect(adaIn(one, checks)).toContain(`| ${source} · ${reason} [`);
+      expect(adaIn([person("ada", "home")], checks)).toContain(`| ${source} · ${reason} [`);
+    });
+
+    it("give the agreement of several trackers as the reason, not of one that is left aside", () => {
+      const agreeing = [ada[0]!, tracker("phone", "home", { type: "gps" }), ada[2]!];
+      const source = "Person · Source: Person in Home Assistant";
+      expect(adaIn(agreeing)).toContain(`| ${source} · The reliable sources agree [`);
+      expect(adaIn(agreeing, { "device_tracker.phone": JUMPY })).toContain(
+        `| ${source} · Steady, changes in 7 days: 12 · Phone: changes too often`,
+      );
+      const german = pageOf(fixtureHass({}, agreeing, "de")).lines[0]!;
+      expect(german.text).toMatch(/ · Die verlässlichen Quellen stimmen überein$/);
+      const alone = pageOf(fixtureHass({}, [person("ada", "home")], "de")).lines[0]!;
+      expect(alone.text).toMatch(/ · Beständig, Wechsel in 7 Tagen: 12$/);
+    });
+
+    it("keep the space for every reason", () => {
+      for (const [language, reasons] of [
+        ["en", ["The reliable sources agree", "Steady, changes in 7 days: 12"]],
+        ["de", ["Die verlässlichen Quellen stimmen überein", "Beständig, Wechsel in 7 Tagen: 12"]],
+      ] as const) {
+        const { longest } = pageOf(fixtureHass({}, ada, language)).lines[0]!;
+        const head = longest!.split(" · ").slice(1, 3).join(" · ");
+        for (const reason of reasons)
+          expect(head.length).toBeGreaterThanOrEqual(
+            `${language === "de" ? "Quelle" : "Source"}: Person in Home Assistant · ${reason}`
+              .length,
+          );
+      }
     });
 
     it("say why nothing is sure", () => {

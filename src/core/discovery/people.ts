@@ -47,14 +47,21 @@ const canCombine = (fact: Fact): boolean =>
   HELPER_DOMAINS.includes(fact.domain) &&
   (fact.domain !== "binary_sensor" || fact.deviceClass === "" || isPresenceSensor(fact));
 
-/** A router can carry the trackers of everything in its network, also of switches and access points. */
-const isHub = (hass: HomeAssistant, { facts }: Thing): boolean =>
-  new Set(
-    facts
-      .filter(isTracker)
-      .map(({ id }) => hass.states[id]?.attributes.mac)
-      .filter((mac) => typeof mac === "string"),
-  ).size > 1;
+/** How a phone is known apart from the network. */
+const OUTSIDE_NETWORK = ["gps", "bluetooth", "bluetooth_le"];
+
+/**
+ * A router can carry the trackers of everything in its network, also of switches and access points.
+ * One that cannot be reached does not say what it is and counts as one of the network.
+ */
+function isHub(hass: HomeAssistant, { facts }: Thing): boolean {
+  const trackers = facts.filter(isTracker).map(({ id }) => hass.states[id]?.attributes ?? {});
+  const inNetwork = trackers.filter(
+    ({ source_type }) => !OUTSIDE_NETWORK.includes(String(source_type)),
+  );
+  const addresses = trackers.map(({ mac }) => mac).filter((mac) => typeof mac === "string");
+  return inNetwork.length > 1 || new Set(addresses).size > 1;
+}
 
 /** Finds what can tell where each person is. A tracker that belongs to nobody is never offered. */
 export function findPresence(

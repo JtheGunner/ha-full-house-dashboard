@@ -368,6 +368,8 @@ export const de: Record<LocaleKey, string> = {
   found_source: "Quelle",
   found_combines: "Fasst mehrere Quellen zusammen",
   found_helper: "Ein Helfer für Anwesenheit",
+  found_agreed: "Die verlässlichen Quellen stimmen überein",
+  found_steady: "Beständig, Wechsel in 7 Tagen: {count}",
   found_used: "Von einer Automation oder einem Helfer verwendet",
   found_disputed: "Nicht sicher, die Quellen widersprechen sich",
   found_person_itself: "Person in Home Assistant",

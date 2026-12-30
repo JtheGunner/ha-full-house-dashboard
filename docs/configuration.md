@@ -115,14 +115,14 @@ People are not a topic of their own: the header says who is at home, and Securit
 
 For every person, the dashboard looks for something that can tell:
 
-- the person itself in Home Assistant, the trackers assigned to it, and other trackers on the same devices. A tracker that belongs to nobody, such as that of a switch or an access point, never counts
+- the person itself in Home Assistant, the trackers assigned to it, and other trackers on the same devices, unless the device is a router with several of them. A tracker that belongs to nobody, such as that of a switch or an access point, never counts
 - helpers, such as a group, that combine only these. A template or Bayesian helper does not say what it reads. With the class `presence` and without an area, it belongs to the only person of the home; with several people, "What was found" asks whose it is
 
 What it says counts only while it can be believed. A source is left aside while it is unknown or unavailable, when it changed between home and not home more than 35 times in 7 days, when there are less than 2 days of history, and when it is a position (GPS) that is older than 24 hours. If the rest contradict each other, the person is "Not sure".
 
 What wins, the strongest first: your choice in `presence`, a helper, then the person and its trackers. Your choice counts in spite of many changes or a missing history. While it says nothing or is too old, the person is unsure, and nothing else takes its place.
 
-"What was found" names the source of every person and the reason, with a button for each source and "Automatic". In `presence` you can also name any other entity that is `home` or `not_home`, `on` or `off`. A person without a tracker is always unsure, unless a helper tells more; leave it out if it should not count.
+"What was found" names the source of every person and the reason, such as that the reliable sources agree or how often it changed, with a button for each source and "Automatic". In `presence` you can also name any other entity that is `home` or `not_home`, `on` or `off`. A person without a tracker is always unsure, unless a helper tells more; leave it out if it should not count.
 
 In a room, `topics` changes only the sockets of machines, with `switchable`. A window that you leave out here is still in its room. A machine that you leave out also disappears from "Active now", but its socket still asks before it switches off, because the machine runs as before.
 

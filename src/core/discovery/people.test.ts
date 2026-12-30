@@ -57,6 +57,25 @@ describe("the trackers of a person", () => {
     expect(sources([ADA, PHONE, ...network])["person.ada"]).toEqual(OWN);
   });
 
+  it("are only the assigned ones where a device has several of the network without an address", () => {
+    const inNetwork = (name: string): FixtureEntity => tracker(name, "home", { device: "router" });
+    const network = ["wifi", "switch"].map(inNetwork);
+    expect(sources([ADA, PHONE, ...network])["person.ada"]).toEqual(OWN);
+    // One that cannot be reached does not say what it is.
+    const silent = network.map((entity) => ({ ...entity, state: "unavailable", attributes: {} }));
+    expect(sources([ADA, PHONE, ...silent])["person.ada"]).toEqual(OWN);
+  });
+
+  it("are both of a phone that is known in the network and by its position", () => {
+    const wifi = tracker("wifi", "home", { device: "phone" });
+    const gps = tracker("gps", "home", { type: "gps", device: "phone" });
+    expect(sources([person("ada", "home", ["wifi"]), wifi, gps])["person.ada"]).toEqual([
+      "person.ada",
+      "device_tracker.wifi",
+      "device_tracker.gps",
+    ]);
+  });
+
   it("are not those of another person on a shared device", () => {
     const shared = tracker("ben_wifi", "home", { device: "wifi" });
     expect(sources([ADA, BEN, PHONE, WIFI, shared])["person.ada"]).toEqual(OWN);

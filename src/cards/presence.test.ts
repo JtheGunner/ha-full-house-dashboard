@@ -140,16 +140,40 @@ describe("the chip for people", () => {
   });
 });
 
-it("notices that a router carries its whole network once it can be reached", () => {
+describe("a router with the trackers of its network", () => {
   const config = { type: "custom:full-house" };
-  const inNetwork = (name: string): FixtureEntity => tracker(name, "home", { device: "router" });
-  const before = connected([person("ada", "home", ["wifi"]), ...["wifi", "switch"].map(inNetwork)]);
+  const beside = (name: string, type: string): FixtureEntity =>
+    tracker(name, "home", { type, device: "router" });
   const trackers = (hass: HomeAssistant): string[] =>
     discoveryFor(hass, config).presence.persons[0]!.trackers;
-  expect(trackers(before)).toEqual(["device_tracker.wifi", "device_tracker.switch"]);
-  const wifi = withState(before, "device_tracker.wifi", "home", { mac: "00:00:5E:00:53:01" });
-  const both = withState(wifi, "device_tracker.switch", "home", { mac: "00:00:5E:00:53:02" });
-  expect(trackers(both)).toEqual(["device_tracker.wifi"]);
+  const network = (type: string): HomeAssistant =>
+    connected([person("ada", "home", ["wifi"]), beside("wifi", type), beside("switch", type)]);
+  const OWN = ["device_tracker.wifi"];
+
+  it("gives only the assigned one, whether or not it can be reached", () => {
+    const reached = network("router");
+    expect(trackers(reached)).toEqual(OWN);
+    const silent = ["wifi", "switch"].reduce(
+      (hass, name) =>
+        withState(hass, `device_tracker.${name}`, "unavailable", { source_type: undefined }),
+      reached,
+    );
+    expect(trackers(silent)).toEqual(OWN);
+  });
+
+  it("is noticed when its trackers say only later what they are", () => {
+    const both = [...OWN, "device_tracker.switch"];
+    const byType = network("bluetooth");
+    expect(trackers(byType)).toEqual(both);
+    const router = { source_type: "router" };
+    const wifi = withState(byType, "device_tracker.wifi", "home", router);
+    expect(trackers(withState(wifi, "device_tracker.switch", "home", router))).toEqual(OWN);
+    const byAddress = network("bluetooth");
+    expect(trackers(byAddress)).toEqual(both);
+    const first = withState(byAddress, "device_tracker.wifi", "home", { mac: "00:00:5E:00:53:01" });
+    const second = { mac: "00:00:5E:00:53:02" };
+    expect(trackers(withState(first, "device_tracker.switch", "home", second))).toEqual(OWN);
+  });
 });
 
 describe("the people of Security", () => {

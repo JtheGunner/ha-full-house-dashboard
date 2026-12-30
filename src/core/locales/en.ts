@@ -363,6 +363,8 @@ export const en = {
   found_source: "Source",
   found_combines: "Combines several sources",
   found_helper: "A helper for presence",
+  found_agreed: "The reliable sources agree",
+  found_steady: "Steady, changes in 7 days: {count}",
   found_used: "Used by an automation or a helper",
   found_disputed: "Not sure, the sources contradict each other",
   found_person_itself: "Person in Home Assistant",

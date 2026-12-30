@@ -56,7 +56,7 @@ export function personText(
     now.source
       ? join([
           `${t(hass, "found_source")}: ${sourceName(hass, person, now.source.id)}`,
-          ...reasonsFor(person, now.source).map((reason) => t(hass, reason)),
+          ...reasonsFor(hass, person, now.source, isAgreed(person, now)),
         ])
       : join([
           t(hass, now.isDisputed ? "found_disputed" : "not_sure"),
@@ -68,6 +68,10 @@ export function personText(
     }),
   ]);
 }
+
+/** Whether several trackers say the same. The person itself only repeats one of them. */
+const isAgreed = ({ trackers }: Person, { read }: Whereabouts): boolean =>
+  read.filter(({ id, problem }) => !problem && trackers.includes(id)).length > 1;
 
 /**
  * As long as `personText` can become through other states or another choice. Only a press or a visit
@@ -85,10 +89,13 @@ function longestText(
   const isUsed = (id: string): boolean => combined.has(id) || (checks(id)?.automations ?? 0) > 0;
   const heads = options.flatMap(({ id }) => {
     const source = `${t(hass, "found_source")}: ${sourceName(hass, person, id)}`;
-    const reasons = reasonsFor({ ...person, chosen: undefined }, { id, isUsed: isUsed(id) });
+    const read = { id, isUsed: isUsed(id), changes: checks(id)?.changes };
+    const automatic = { ...person, chosen: undefined };
     return [
       join([source, t(hass, "found_chosen")]),
-      join([source, ...reasons.map((reason) => t(hass, reason))]),
+      ...[true, false].map((isAgreed) =>
+        join([source, ...reasonsFor(hass, automatic, read, isAgreed)]),
+      ),
     ];
   });
   const sources = options.map(({ id }) => {
@@ -114,14 +121,24 @@ function longestText(
   ]);
 }
 
-function reasonsFor(person: Person, { id, isUsed }: Pick<Source, "id" | "isUsed">): LocaleKey[] {
-  if (person.chosen !== undefined) return ["found_chosen"];
+/** Why a source is believed; there always is a reason. */
+function reasonsFor(
+  hass: HomeAssistant,
+  person: Person,
+  { id, isUsed, changes = 0 }: Pick<Source, "id" | "isUsed" | "changes">,
+  isAgreed: boolean,
+): string[] {
+  if (person.chosen !== undefined) return [t(hass, "found_chosen")];
   const helper = person.helpers.find((other) => other.id === id);
+  const reasons = [
+    helper && t(hass, helper.members.length > 0 ? "found_combines" : "found_helper"),
+    isUsed && t(hass, "found_used"),
+  ].filter((reason) => typeof reason === "string");
+  if (reasons.length > 0) return reasons;
   return [
-    ...(helper
-      ? [helper.members.length > 0 ? ("found_combines" as const) : ("found_helper" as const)]
-      : []),
-    ...(isUsed ? (["found_used"] as const) : []),
+    isAgreed
+      ? t(hass, "found_agreed")
+      : t(hass, "found_steady").replace("{count}", String(changes)),
   ];
 }
 
