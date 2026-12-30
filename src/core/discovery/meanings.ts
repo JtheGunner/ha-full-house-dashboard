@@ -50,6 +50,8 @@ const hasAny = (words: ReadonlySet<string>, ...wanted: string[]): boolean =>
 
 /** The first rule that fits counts. */
 const RULES: Rule[] = [
+  // First, because the key of a problem names what is affected.
+  { field: "technology", name: "fault", fits: isFault },
   {
     field: "activity",
     name: "steps",
@@ -97,7 +99,6 @@ const RULES: Rule[] = [
     name: "pressure",
     fits: (_, words) => words.has("blood") && words.has("pressure"),
   },
-  { field: "technology", name: "fault", fits: isFault },
   { field: "technology", name: "storage", fits: (fact) => fact.deviceClass === "data_size" },
   {
     field: "technology",

@@ -20,28 +20,53 @@ describe("meaningOf", () => {
     [{ unit: "steps" }, "activity steps"],
     [{ key: "flights_climbed" }, "activity floors"],
     [{ key: "active_calories", deviceClass: "energy", unit: "kcal" }, "activity calories"],
+    [{ key: "active_minutes", unit: "min" }, "activity minutes"],
+    [{ deviceClass: "distance", unit: "km" }, "activity distance"],
     [{ key: "resting_heart_rate" }, "health pulse"],
     [{ deviceClass: "weight", unit: "kg" }, "health weight"],
+    [{ deviceClass: "blood_glucose_concentration", unit: "mg/dL" }, "health glucose"],
+    [{ key: "sleep_duration", unit: "h" }, "health sleep"],
+    [{ key: "body_fat", unit: "%" }, "health body"],
+    [{ key: "respiratory_rate" }, "health breath"],
+    [{ key: "systolic_blood_pressure", unit: "mmHg" }, "health pressure"],
     [{ deviceClass: "data_size", unit: "GB" }, "technology storage"],
     [{ unit: "Mbit/s" }, "technology traffic"],
     [{ key: "cpu_used", unit: "%" }, "technology load"],
+    [{ unit: "ms" }, "technology latency"],
     [
       { domain: "binary_sensor", deviceClass: "problem", category: "diagnostic" },
       "technology fault",
     ],
+    [{ deviceClass: "power", unit: "W" }, "energy power"],
     [{ deviceClass: "energy", unit: "kWh" }, "energy energy"],
     [{ deviceClass: "energy", unit: "kWh", key: "grid_import" }, "energy grid"],
     [{ deviceClass: "aqi" }, "environment air"],
+    [{ key: "pollen_birch" }, "environment pollen"],
+    [{ key: "uv_index" }, "environment uv"],
+    [{ unit: "gCO2eq/kWh" }, "environment carbon"],
+    [{ key: "repositories" }, "development repositories"],
+    [{ key: "latest_commit" }, "development changes"],
     [{ key: "open_pull_requests" }, "development reviews"],
     [{ key: "issues_open" }, "development tickets"],
+    [{ key: "latest_release" }, "development releases"],
+    [{ key: "build_result" }, "development builds"],
+    [{ key: "stars" }, "development popularity"],
     [{ domain: "media_player" }, "media player"],
   ] as [Partial<Fact>, string][])("reads %j as %s", (rest, expected) => {
     const meaning = meaningOf(fact(rest));
     expect(`${meaning?.field} ${meaning?.name}`).toBe(expected);
   });
 
+  it("takes a problem for a fault, whatever its key speaks of", () => {
+    const problem = { domain: "binary_sensor", deviceClass: "problem" };
+    for (const key of ["body_sensor", "sleep_tracking", "steps"])
+      expect(meaningOf(fact({ ...problem, key }))).toEqual({ field: "technology", name: "fault" });
+  });
+
   it.each([
     [{}],
+    [{ domain: "binary_sensor", deviceClass: "connectivity", category: "diagnostic" }],
+    [{ domain: "binary_sensor", deviceClass: "running", key: "build", category: "diagnostic" }],
     [{ key: "uvular" }],
     [{ key: "total_calories", deviceClass: "energy", unit: "kcal" }],
     [{ key: "active_days_this_month", unit: "d" }],
