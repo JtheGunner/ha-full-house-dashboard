@@ -319,6 +319,8 @@ export const en = {
   field_environment: "Environment",
   found_recognised: "Recognised, its page follows",
   found_accepted: "Accepted, its page follows",
+  found_left_out_with_field: "Left out with its field",
+  found_private_device: "A private device",
   found_no_page: "Without a page yet",
   found_browser: "A browser that shows the dashboard",
   found_browsers: "browsers",

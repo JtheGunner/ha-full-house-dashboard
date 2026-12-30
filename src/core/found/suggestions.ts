@@ -19,8 +19,8 @@ const ORDER: FieldName[] = ["health", "development", "energy", "environment", "m
 const DAILY: FieldName[] = ["activity", "health"];
 const DAY = 24 * 3_600_000;
 const SYNC_CLASSES = ["timestamp", "date"];
-/** Whole keys or their end: the last update of a firmware says nothing about the values. */
-const SYNC_KEY = /(^|_)last_sync[a-z]*$|^last_update$/;
+/** The last update of something else, such as a firmware, says nothing about the values. */
+const SYNC_KEY = /(^|_)last_sync|^last_update$/;
 /** `Date.parse` alone would also take a plain number for a date. */
 const DATE = /^\d{4}-\d{2}-\d{2}/;
 const DATE_ALONE = /^\d{4}-\d{2}-\d{2}$/;

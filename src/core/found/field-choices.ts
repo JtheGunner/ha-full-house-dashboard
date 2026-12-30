@@ -142,7 +142,8 @@ export function fieldText(
   { source }: Pick<Subject, "source">,
   { is, option }: LineState,
 ): string {
-  if (is === "suggested") return t(hass, "found_suggested");
+  // Only said after a choice was taken back, which does not make it a suggestion.
+  if (is === "suggested") return t(hass, "found_presence_automatic");
   const text = t(hass, is === "recognised" ? "found_recognised" : "found_accepted");
   // The name of a field says it already.
   return source !== undefined && option

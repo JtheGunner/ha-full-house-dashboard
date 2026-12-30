@@ -323,6 +323,8 @@ export const de: Record<LocaleKey, string> = {
   field_environment: "Umwelt",
   found_recognised: "Erkannt, Seite folgt",
   found_accepted: "Angenommen, Seite folgt",
+  found_left_out_with_field: "Mit seinem Bereich weggelassen",
+  found_private_device: "Ein privates Gerät",
   found_no_page: "Noch ohne Seite",
   found_browser: "Ein Browser, der das Dashboard zeigt",
   found_browsers: "Browser",

@@ -1,7 +1,6 @@
 import { entityIdSet, type FullHouseConfig, type TopicName } from "../config";
 import type { Question } from "../discovery/abilities";
 import { ASKED_ABILITY, type Discovery } from "../discovery/discovery";
-import { BROWSERS } from "../discovery/integrations";
 import type { Thing } from "../discovery/inventory";
 import { topicOf } from "../discovery/layout";
 import { SHOWN_FROM, type Rated } from "../discovery/rating";
@@ -16,6 +15,7 @@ import { fieldLines } from "./field-lines";
 import { presenceLines } from "./people";
 import {
   indexOf,
+  isBrowser,
   isMissingInToday,
   isWhole,
   placeName,
@@ -23,6 +23,7 @@ import {
   type Index,
   type Place,
 } from "./places";
+import { isOfPrivateDevice } from "./private";
 import {
   abilityIcon,
   abilityText,
@@ -108,7 +109,11 @@ export function foundIn(
   const { privateThings } = discovery.fields;
   const isVisible = ({ isPrivate, subject }: FoundLine): boolean =>
     hass.user?.is_admin === true ||
-    !(isPrivate || (subject?.thing && privateThings.has(subject.thing)));
+    !(
+      isPrivate ||
+      (subject?.thing && privateThings.has(subject.thing)) ||
+      subject?.ids.some((id) => isOfPrivateDevice(hass, discovery, id))
+    );
   const groups: FoundGroup[] = ["suggested", "shown", "unsure", "sockets", "left_out"];
   const rank = ({ group, topic, place }: FoundLine): number =>
     groups.indexOf(group) * 100 +
@@ -116,8 +121,8 @@ export function foundIn(
   return lines
     .filter(isVisible)
     .map((line) =>
-      line.group === "shown" && !line.place
-        ? { ...line, place: placeOf(discovery, line.topic!, line.subject?.thing) }
+      line.group === "shown" && !line.place && line.topic
+        ? { ...line, place: placeOf(discovery, line.topic, line.subject?.thing) }
         : line,
     )
     .sort((a, b) => rank(a) - rank(b))
@@ -409,7 +414,7 @@ function withoutTopic({ hass, config, discovery, index, chosen }: Context): Foun
       (id) =>
         hass.states[id] &&
         !hidden.has(id) &&
-        !BROWSERS.has(hass.entities[id]?.platform ?? "") &&
+        !isBrowser(hass, id) &&
         !index.rated.has(id) &&
         !index.doubts.has(id) &&
         !discovery.people.includes(id) &&
@@ -424,6 +429,7 @@ function withoutTopic({ hass, config, discovery, index, chosen }: Context): Foun
       kind: "none",
       things: "entities",
       shared: text,
+      isPrivate: isOfPrivateDevice(hass, discovery, id),
     }));
 }
 

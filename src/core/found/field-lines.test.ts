@@ -3,19 +3,22 @@ import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
 import {
   adminOf,
   AREAS,
+  buttons,
   configOf,
   deviceNamed,
   linesOf,
   page,
+  type Page,
   pageOf,
   press,
   written,
 } from "../../../test/found";
 import { HOMES } from "../../../test/homes";
-import { browser, many, reading, single } from "../../../test/homes/parts";
-import { checksWith } from "../../../test/presence";
+import { browser, machine, many, reading, single, socket } from "../../../test/homes/parts";
+import { checksWith, person, template, tracker } from "../../../test/presence";
 import type { TopicsConfig } from "../config";
 import type { HomeAssistant } from "../types";
+import { changedText, stateOf } from "./choices";
 import { leaveAllOut } from "./field-choices";
 import { foundIn } from "./lines";
 
@@ -109,15 +112,25 @@ describe("the lines of fields", () => {
     ]);
   });
 
-  it("list a browser as left out, and as nothing once it is shown", () => {
+  it("list a browser as left out, and once it is shown with the way back", () => {
     const browserPage = page(BROWSER);
     expect(written(browserPage)).toEqual([
       "left_out: Wall browser | A browser that shows the dashboard [show]",
     ]);
     const shown = press(browserPage, "Wall browser", "show");
     expect(shown.config.topics).toEqual({ show: ["media_player.browser"] });
-    expect(written(shown)).toEqual([]);
-    expect(linesOf(BROWSER, { show: ["light.browser"] })).toEqual([]);
+    const line = "shown: Wall browser | A browser that shows the dashboard · Chosen by you";
+    expect(written(shown)).toEqual([`${line} [leave_out]`]);
+    const both = page(BROWSER, { show: ["light.browser", "media_player.browser"] });
+    expect(written(both)).toEqual([`${line} [leave_out]`]);
+    for (const start of [shown, both, page(BROWSER, { show: ["light.browser"] })]) {
+      const back = press(start, "Wall browser", "leave_out");
+      expect(back.config.topics).not.toHaveProperty("show");
+      expect(written(back)).toEqual(written(browserPage));
+      // The line of before says the same.
+      expect(buttons({ ...back, lines: start.lines }, start.lines[0]!)).toEqual(["show"]);
+    }
+    expect(linesOf(BROWSER, { show: ["light.browser"] }).join()).toContain("Wall browser");
   });
 
   it("have none for an open field that is not suggested", () => {
@@ -206,6 +219,71 @@ describe("what is private", () => {
   });
 });
 
+describe("names of private devices for others", () => {
+  const BAND = deviceNamed(
+    "Band",
+    [...SERVER, sensor("band", "heart_rate")].map((entity) => ({
+      ...entity,
+      device: "band",
+      platform: "mqtt",
+    })),
+  );
+  const PLAIN = deviceNamed(
+    "Shelf",
+    SERVER.map((entity) => ({
+      ...entity,
+      id: entity.id.replace("server", "shelf"),
+      device: "shelf",
+      platform: "mqtt",
+    })),
+  );
+
+  it("are missing in a field that was left out, with the line if nothing else is left", () => {
+    const activity: TopicsConfig = { fields: { activity: "leave_out" } };
+    expect(admins(WATCH, activity).join()).toContain("Activity · Watch");
+    expect(others(WATCH, activity)).toEqual([]);
+    const technology: TopicsConfig = { fields: { technology: "leave_out" } };
+    expect(others(BAND, technology)).toEqual([]);
+    expect(admins([...BAND, ...PLAIN], technology).join()).toContain("Technology · Band, Shelf");
+    expect(others([...BAND, ...PLAIN], technology)).toEqual([
+      "left_out: Technology · Shelf | Left out by you [show]",
+    ]);
+  });
+
+  it("are missing where no topic takes what was chosen", () => {
+    const topics: TopicsConfig = { show: ["sensor.watch_heart_rate"] };
+    expect(admins(WATCH, topics).join()).toContain("no topic for it yet");
+    expect(others(WATCH, topics)).toEqual([
+      "shown: Watch | Activity · Recognised, its page follows [leave_out]",
+    ]);
+  });
+
+  it("are missing at a helper and a socket", () => {
+    const people = [person("ada", "home"), person("ben", "home")];
+    const helper = template("somebody", "on", { device: "watch" });
+    expect(admins([...people, helper, ...WATCH]).join()).toContain("Somebody");
+    expect(others([...people, helper, ...WATCH]).join()).not.toContain("Somebody");
+    const plug = [...socket("coffee", "kitchen"), sensor("coffee", "heart_rate")];
+    const home = [...machine("washer", "miele", "kitchen"), ...plug];
+    expect(admins(home).join()).toContain("switch.coffee");
+    expect(others(home).join()).not.toContain("switch.coffee");
+  });
+
+  it("are replaced where a phone is the source of a person", () => {
+    const phone = tracker("phone", "home", { device: "phone" });
+    const home = [
+      person("ada", "home", ["phone"], "phone"),
+      phone,
+      sensor("phone", "heart_rate", { platform: "mobile_app" }),
+    ];
+    const topics: TopicsConfig = { presence: { "person.ada": phone.id } };
+    expect(admins(home, topics).join()).toContain("Source: Phone");
+    const { lines } = pageOf(homeOf(home), configOf(topics));
+    expect(lines[0]!.text).toContain("Source: A private device");
+    expect(lines.map(({ text, longest }) => text + longest).join()).not.toContain("Phone");
+  });
+});
+
 describe("a choice about a field", () => {
   it("leads back to the field alone after a source was left out and shown again", () => {
     const start = at([...CODE, ...TRACKER]);
@@ -238,6 +316,40 @@ describe("a choice about a field", () => {
     const without = press(start, "Watch", "leave_out");
     expect(written(without)).toEqual(["left_out: Watch | Left out by you [show]"]);
     expect(press(without, "Watch", "show").config).toEqual(start.config);
+  });
+
+  it("says that a source is left out with its field, and can still show it", () => {
+    const topics: TopicsConfig = {
+      fields: { development: "leave_out" },
+      sources: { mystery_tracker: "leave_out" },
+    };
+    const start = at([...CODE, ...TRACKER], topics);
+    const [line] = start.lines.filter(({ name }) => name === "Tracker");
+    const says = (now: Page): string =>
+      changedText(
+        now.hass,
+        now.discovery,
+        line!.subject!,
+        stateOf(now.hass, now.config, now.discovery, line!.subject!),
+        line!.before!,
+      );
+    const withField = press(start, "Tracker", "show");
+    expect(says(withField)).toBe("Left out with its field");
+    const again = press({ ...withField, lines: start.lines }, "Tracker", "show");
+    expect(again.config.topics!.sources).toEqual({ mystery_tracker: "development" });
+    expect(says(again)).toBe("Development · Accepted, its page follows");
+  });
+
+  it("calls nothing useful that is no suggestion", () => {
+    const start = at([sensor("football", "goals")], { sources: { mystery_football: "media" } });
+    const [line] = start.lines;
+    const without = press(start, "mystery_football", "leave_out");
+    const back = press({ ...without, lines: start.lines }, "mystery_football", "show");
+    const state = stateOf(back.hass, back.config, back.discovery, line!.subject!);
+    expect(back.config.topics).toBeUndefined();
+    expect(changedText(back.hass, back.discovery, line!.subject!, state, line!.before!)).toBe(
+      "Automatic",
+    );
   });
 
   it("puts what fits no field into one of three", () => {

@@ -116,12 +116,21 @@ export class FoundSession {
     return toYaml({ topics: config.topics ?? {} }, "  ");
   }
 
-  /** Shows a choice at once and saves it. If that fails, it returns and its line says so. */
-  async choose(hass: HomeAssistant, key: string, change: Change, setting?: string): Promise<void> {
+  /**
+   * Shows a choice at once and saves it. If that fails, it returns and its line says so. `covered`:
+   * the keys of the other lines it decides about, whose earlier failures no longer matter.
+   */
+  async choose(
+    hass: HomeAssistant,
+    key: string,
+    change: Change,
+    setting?: string,
+    covered: string[] = [],
+  ): Promise<void> {
     const made: Made = { key, setting, change, isSaved: false };
     // An earlier choice of the same setting stays until this one is saved: it applies again if that fails.
     this.made = [...this.made, made];
-    this.errors.delete(key);
+    for (const other of [key, ...covered]) this.errors.delete(other);
     this.changed();
     if (this.isFile) {
       this.replaceEarlier(made);

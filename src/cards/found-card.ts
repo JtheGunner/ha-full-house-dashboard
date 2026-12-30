@@ -17,7 +17,7 @@ import { placedByHand } from "../core/found/by-hand";
 import { foundIn, isAlone, type FoundGroup, type FoundLine } from "../core/found/lines";
 import { personText } from "../core/found/people";
 import { placeName, type Place } from "../core/found/places";
-import { restOf, type RestSource } from "../core/found/rest";
+import { addableIn, restOf, type RestSource } from "../core/found/rest";
 import type { Home } from "../core/home-model";
 import { EveryMinute } from "../core/every-minute";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
@@ -54,6 +54,8 @@ interface Context {
 /** What a button is about: a line, or something that is only counted. */
 type Target = Pick<FoundLine, "key" | "name" | "text" | "subject" | "before"> & {
   group?: FoundGroup;
+  /** The lines that a choice about all of them decides about. */
+  covers?: Target[];
 };
 
 /** Every choice about the same field or source has the same key, on whatever line, so that the last one counts. */
@@ -157,7 +159,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         color: var(--fh-on-accent);
         background: var(--fh-accent);
       }
-      .choices button:disabled:not(.waiting) {
+      .choices :is(button:disabled:not(.waiting), [aria-disabled="true"]) {
         opacity: 0.4;
         cursor: default;
       }
@@ -565,14 +567,13 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     lines: FoundLine[],
   ): TemplateResult | typeof nothing {
     if (!context.canChoose || lines.length < 2) return nothing;
-    const subjects = lines
-      .filter((line) => this.stateOf(context, line)?.is === "suggested")
-      .map(({ subject }) => subject!);
-    const target = { key: ALL, name: "", text: t(context.hass, "found_now_left_out") };
+    const covers = lines.filter((line) => this.stateOf(context, line)?.is === "suggested");
+    const text = t(context.hass, "found_now_left_out");
+    const target: Target = { key: ALL, name: "", text, covers };
     const choice: Choice = {
       label: "leave_all_out",
-      isDisabled: subjects.length < 2,
-      change: leaveAllOut(subjects),
+      isDisabled: covers.length < 2,
+      change: leaveAllOut(covers.map(({ subject }) => subject!)),
     };
     return html`<div class="choices all">${this.button(context, view, target, choice, ALL)}</div>`;
   }
@@ -624,6 +625,8 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   ): TemplateResult {
     const { label, text = t(hass, label), other, isPressed, isDisabled = false } = choice;
     const { name } = target;
+    // Truly disabled, the button that was just pressed would lose the focus.
+    const isKept = isDisabled && this.session!.pressed === id;
     return html`<button
       class=${isWaiting && !isDisabled ? "asks waiting" : "asks"}
       data-id=${id}
@@ -631,8 +634,10 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
       aria-label=${name ? `${text}: ${name}` : text}
       aria-expanded=${choice.asks ? this.session!.opened.has(id) : nothing}
       aria-pressed=${isPressed ?? nothing}
-      ?disabled=${isDisabled || isWaiting}
+      aria-disabled=${isKept ? "true" : nothing}
+      ?disabled=${(isDisabled && !isKept) || isWaiting}
       @click=${() => {
+        if (isDisabled) return;
         if (choice.asks) return this.toggle(id);
         // The answer that applies already.
         if (isPressed) return;
@@ -640,7 +645,8 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         session.frozen ??= view;
         session.pressed = id;
         this.said = target;
-        void session.choose(this.hass!, choiceKey(target), choice.change, choice.setting);
+        const covered = (target.covers ?? []).map(choiceKey);
+        void session.choose(this.hass!, choiceKey(target), choice.change, choice.setting, covered);
       }}
     >
       <span
@@ -680,21 +686,29 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     const { hass } = context;
     const rest = restOf(hass, view.discovery, this.session!.localize);
     if (!rest) return nothing;
+    const isOpen = this.session!.opened.has(REST);
+    const addable = isOpen ? addableIn(hass, context.config) : undefined;
     return html`<ul class="surface" role="list">
       <li>${this.opener(REST, "mdi:counter", rest.title, t(hass, "found_rest_note"))}</li>
       ${
-        this.session!.opened.has(REST)
-          ? rest.sources.map((source) => this.restSource(context, view, source))
+        addable
+          ? rest.sources.map((source) => this.restSource(context, view, source, addable))
           : nothing
       }
     </ul>`;
   }
 
-  private restSource(context: Context, view: FoundView, source: RestSource): TemplateResult {
+  private restSource(
+    context: Context,
+    view: FoundView,
+    source: RestSource,
+    addable: ReadonlySet<string>,
+  ): TemplateResult {
     const { hass, canChoose } = context;
     const { id, name, count, devices, isFixed } = source;
     if (!canChoose || isFixed) return this.restLine(name, count);
-    if (!devices) return this.restItem(context, view, source, `rest ${id}`);
+    if (!devices)
+      return this.restItem(context, view, source, `rest ${id}`, { isDisabled: !addable.has(id) });
     const key = `devices ${id}`;
     const more = devices.length - MAX_DEVICES;
     // Opens like a question; its answers are lines of their own.
@@ -704,7 +718,9 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
       this.session!.opened.has(key)
         ? html`${devices
             .slice(0, MAX_DEVICES)
-            .map((device) => this.restItem(context, view, device, `rest ${id} ${device.id}`, true))}
+            .map((device) =>
+              this.restItem(context, view, device, `rest ${id} ${device.id}`, { isDevice: true }),
+            )}
           ${
             more > 0
               ? html`<li class="source device">
@@ -733,7 +749,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     view: FoundView,
     { id, name, count }: Pick<RestSource, "id" | "name" | "count">,
     key: string,
-    isDevice = false,
+    { isDevice = false, isDisabled = false } = {},
   ): TemplateResult {
     const { hass, config } = context;
     const subject = sourceSubject(id);
@@ -742,7 +758,8 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     const state = this.stateOf(context, target)!;
     const choice: Choice = {
       label: "add_source",
-      asks: placesFor(id, FIELD_NAMES, state),
+      isDisabled,
+      asks: placesFor(id, FIELD_NAMES, state).map((place) => ({ ...place, isDisabled })),
       change: (config) => config,
     };
     const now = this.changeOf(context, target);

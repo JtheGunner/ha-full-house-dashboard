@@ -1,3 +1,4 @@
+import { entityIdSet } from "../config";
 import type { Field, Source } from "../discovery/fields";
 import type { FieldName } from "../discovery/meanings";
 import { t, type LocaleKey } from "../i18n";
@@ -5,6 +6,8 @@ import { nameOfDevice } from "../names";
 import type { HomeAssistant } from "../types";
 import { fieldSubject, fieldText, sourceSubject } from "./field-choices";
 import type { Context, FoundLine } from "./lines";
+import { isBrowser } from "./places";
+import { isIntegration, isPrivateSource } from "./private";
 import { integrationName } from "./rest";
 import { suggestionsOf } from "./suggestions";
 import { BROWSER_ICON, FIELDS, firstOf, measuresText, SOURCE_ICON } from "./words";
@@ -18,9 +21,6 @@ export function fieldLines(context: Context): FoundLine[] {
     ...browserLines(context),
   ];
 }
-
-/** Else it is a device, or an entity without one. */
-const isIntegration = ({ id, platform }: Source): boolean => id === platform;
 
 const nameOfSource = (hass: HomeAssistant, source: Source): string =>
   isIntegration(source)
@@ -77,15 +77,11 @@ function amountText(hass: HomeAssistant, sources: Source[]): string {
 
 /** Each source of what is clear or accepted. */
 function sourceLines({ hass, discovery }: Context): FoundLine[] {
-  const { fields, privateThings } = discovery.fields;
   // Steps may be seen by everybody, also those of a watch that knows the pulse.
   const isPrivate = (field: Field, source: Source): boolean =>
     field.isPrivate ||
-    source.isPrivate ||
-    (field.name !== "activity" &&
-      !isIntegration(source) &&
-      source.things.some((thing) => privateThings.has(thing)));
-  return fields
+    (field.name === "activity" ? source.isPrivate : isPrivateSource(discovery, source));
+  return discovery.fields.fields
     .filter(({ status }) => status === "clear" || status === "accepted")
     .flatMap((field) =>
       field.sources.map((source): FoundLine => {
@@ -113,13 +109,17 @@ function sourceLines({ hass, discovery }: Context): FoundLine[] {
 function leftOutLines({ hass, config, discovery }: Context): FoundLine[] {
   const { fields, leftOut } = discovery.fields;
   const text = t(hass, "found_by_user");
+  const isAdmin = hass.user?.is_admin === true;
   const shared = { group: "left_out", text, things: "found_field_sources", shared: text } as const;
   return [
     ...fields
       .filter(({ name }) => config.topics?.fields?.[name] === "leave_out")
       .map(({ name, status, sources, isPrivate }): FoundLine => {
         // With a source by hand, only that one is known here, and it is not left out.
-        const named = status === "left_out" ? sources : [];
+        const known = status === "left_out" ? sources : [];
+        const named = isAdmin
+          ? known
+          : known.filter((source) => !isPrivateSource(discovery, source));
         return {
           ...shared,
           key: `left field ${name}`,
@@ -127,7 +127,7 @@ function leftOutLines({ hass, config, discovery }: Context): FoundLine[] {
           icon: FIELDS[name].icon,
           kind: `left field ${name}`,
           subject: fieldSubject(name),
-          isPrivate,
+          isPrivate: isPrivate || (known.length > 0 && named.length === 0),
           hasIntegration: named.some(isIntegration),
         };
       }),
@@ -144,17 +144,32 @@ function leftOutLines({ hass, config, discovery }: Context): FoundLine[] {
   ];
 }
 
-function browserLines({ hass, discovery }: Context): FoundLine[] {
-  const text = t(hass, "found_browser");
-  return discovery.browsers.map((id) => ({
-    key: `browser ${id}`,
-    group: "left_out",
-    name: nameOfDevice(hass, id),
-    text,
-    icon: BROWSER_ICON,
-    kind: "browser",
-    things: "found_browsers",
-    shared: text,
-    subject: { type: "device", ids: [id], leads: [id], leave: [id] },
-  }));
+function browserLines({ hass, config, discovery, chosen }: Context): FoundLine[] {
+  const lineOf = (ids: string[], isShown: boolean): FoundLine => {
+    const what = t(hass, "found_browser");
+    const text = isShown ? `${what} · ${t(hass, "found_chosen")}` : what;
+    return {
+      key: `browser ${ids[0]!}`,
+      group: isShown ? "shown" : "left_out",
+      name: nameOfDevice(hass, ids[0]!),
+      text,
+      icon: BROWSER_ICON,
+      kind: `browser ${isShown}`,
+      things: "found_browsers",
+      shared: text,
+      subject: { type: "device", ids, leads: ids, leave: ids },
+    };
+  };
+  const hidden = entityIdSet(config.hide);
+  // One line for each device, which goes back only without all of its choices.
+  const shown = new Map<string, string[]>();
+  for (const id of chosen) {
+    if (!isBrowser(hass, id) || hidden.has(id)) continue;
+    const device = hass.entities[id]?.device_id ?? id;
+    shown.set(device, [...(shown.get(device) ?? []), id]);
+  }
+  return [
+    ...[...shown.values()].map((ids) => lineOf(ids, true)),
+    ...discovery.browsers.map((id) => lineOf([id], false)),
+  ];
 }

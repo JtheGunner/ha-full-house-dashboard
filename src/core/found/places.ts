@@ -1,10 +1,12 @@
 import type { TopicName } from "../config";
 import type { Discovery } from "../discovery/discovery";
 import { topicOf, type Tile } from "../discovery/layout";
+import { BROWSERS } from "../discovery/integrations";
 import type { Thing } from "../discovery/inventory";
 import type { Rated } from "../discovery/rating";
 import type { LocaleKey } from "../i18n";
 import { TOPIC_LOOKS } from "../topics/summary";
+import type { HomeAssistant } from "../types";
 
 /** People and fields have a heading of their own, because no topic decides about them. */
 export type Place = Tile["topic"] | "today" | "people" | "fields";
@@ -52,6 +54,10 @@ export const placeOf = (
     ? layout.today && "today"
     : layout.tiles.find((tile) => tile[topic].some((item) => !thing || item.thing.id === thing.id))
         ?.topic;
+
+/** Whether it belongs to a browser that shows the dashboard. */
+export const isBrowser = (hass: HomeAssistant, id: string): boolean =>
+  hass.states[id] !== undefined && BROWSERS.has(hass.entities[id]?.platform ?? "");
 
 /** The list of a new installation counts, but is not enough for Today. */
 export const isMissingInToday = ({ layout }: Discovery, { ability }: Rated): boolean =>

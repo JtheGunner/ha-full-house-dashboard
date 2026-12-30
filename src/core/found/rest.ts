@@ -1,3 +1,4 @@
+import { entityIdSet, type FullHouseConfig } from "../config";
 import type { Discovery, RestOfPlatform } from "../discovery/discovery";
 import { CARRIERS } from "../discovery/integrations";
 import type { Thing } from "../discovery/inventory";
@@ -52,6 +53,27 @@ export function restOf(
       return rest.map((item) => sourceOf(hass, item, localize));
     },
   };
+}
+
+/**
+ * The integrations that a choice would still change something for: the choice for a device wins over
+ * the one for its integration.
+ */
+export function addableIn(hass: HomeAssistant, { hide, topics }: FullHouseConfig): Set<string> {
+  const hidden = entityIdSet(hide);
+  const decided = new Set(Object.keys(topics?.sources ?? {}));
+  return new Set(
+    Object.values(hass.entities)
+      .filter(
+        (entry) =>
+          !entry.hidden &&
+          !entry.entity_category &&
+          !hidden.has(entry.entity_id) &&
+          !decided.has(entry.device_id ?? entry.entity_id) &&
+          hass.states[entry.entity_id] !== undefined,
+      )
+      .map(({ platform }) => platform ?? ""),
+  );
 }
 
 const sumOf = (list: { count: number }[]): number =>

@@ -202,8 +202,9 @@ describe("isCurrent", () => {
     ["last_update", true],
     ["firmware_last_update", false],
     ["last_update_check", false],
-    ["last_sync_duration", false],
-  ])("knows by the end of the key whether %s is a synchronisation", (key, isSync) => {
+    ["last_sync_time", true],
+    ["last_sync_status_changed", true],
+  ])("knows by the key whether %s is a synchronisation", (key, isSync) => {
     expect(isScaleCurrent([...old, sync(ago(HOUR), key)])).toBe(isSync);
   });
 
@@ -221,6 +222,6 @@ describe("isCurrent", () => {
 
   it("does not take another time for a synchronisation", () => {
     expect(isScaleCurrent([...old, sync(ago(HOUR), "sleep_end")])).toBe(false);
-    expect(isScaleCurrent([...old, sync(ago(HOUR), "last_sync", "duration")])).toBe(false);
+    expect(isScaleCurrent([...old, sync(ago(HOUR), "last_sync_duration", "duration")])).toBe(false);
   });
 });

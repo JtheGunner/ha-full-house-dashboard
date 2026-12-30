@@ -1012,8 +1012,31 @@ describe("fields of life and suggestions on fh-found-card", () => {
       sources: { Pool: "leave_out" },
     });
     expect(visible(itemOf(element, HEALTH))).toContain("Now left out");
-    expect(button(element, "Leave all out").disabled).toBe(true);
+    expect(button(element, "Leave all out").getAttribute("aria-disabled")).toBe("true");
     expect(textOf(find(element, ".said"))).toBe("Now left out");
+    await press(element, "Leave all out");
+    expect(saves()).toBe(2);
+  });
+
+  it("keeps the focus on the button that left out all", async () => {
+    const { element, server } = await open([...POOL, ...SCALE]);
+    button(element, "Leave all out").focus();
+    await press(element, "Leave all out");
+    const next = await drawnAnew(element, server);
+    expect(button(next, "Leave all out").disabled).toBe(false);
+    expect(next.shadowRoot!.activeElement).toBe(button(next, "Leave all out"));
+  });
+
+  it("forgets that a line was not saved once leaving all out was", async () => {
+    const { element, server } = await open([...POOL, ...SCALE]);
+    server.failure = { message: "Disk full" };
+    await press(element, `Show: ${HEALTH}`);
+    expect(visible(itemOf(element, HEALTH))).toContain("Not saved, see below");
+    server.failure = undefined;
+    await press(element, "Leave all out");
+    for (const name of [HEALTH, "Pool"])
+      expect(visible(itemOf(element, name))).toContain("Now left out");
+    expect(findAll(element, "[role=alert]")).toHaveLength(0);
   });
 
   it("can change one of them right afterwards", async () => {
@@ -1195,6 +1218,55 @@ describe("fields of life and suggestions on fh-found-card", () => {
       await press(element, "Add: thing2");
       await press(element, "Energy: thing2");
       expect(server.topics).toEqual({ sources: { thing2: "energy" } });
+    });
+
+    it.each(["leave_out", "energy"] as const)(
+      "is faint where the choice for every device wins: %s",
+      async (choice) => {
+        const status = value("Pool", "status");
+        const spare = { ...value("Spare", "status"), platform: "mystery_Pool" };
+        const setting = {
+          ...value("Lid", "mode", { category: "config" }),
+          platform: "mystery_Pool",
+        };
+        const extra = { ...value("Hub", "x"), platform: "mystery_Pool" };
+        const topics: TopicsConfig = { sources: { Pool: choice } };
+        const entities = choice === "energy" ? [...POOL, setting, extra] : [status, setting];
+        if (choice === "energy") topics.sources!.Hub = "leave_out";
+        const { element, server } = await open(entities, { server: new Server(topics) });
+        await openRest(element);
+        expect(button(element, "Add: mystery_Pool").disabled).toBe(true);
+        element.remove();
+        const more = await show(connect(fixtureHass(AREAS, [...entities, spare]), server), {
+          type,
+          topics,
+        });
+        await settle(more);
+        expect(button(more, "Add: mystery_Pool").disabled).toBe(false);
+      },
+    );
+
+    it("turns faint once the last device has a choice of its own", async () => {
+      const { element, server } = await open(POOL);
+      await openRest(element);
+      await press(element, "Add: mystery_Pool");
+      expect(button(element, "Media: mystery_Pool").disabled).toBe(false);
+      await press(element, "Leave out: Pool");
+      expect(server.topics).toEqual({ sources: { Pool: "leave_out" } });
+      expect(button(element, "Add: mystery_Pool").disabled).toBe(true);
+      expect(button(element, "Media: mystery_Pool").disabled).toBe(true);
+    });
+
+    it("has an effect for a device of a carrier, also if that was left out", async () => {
+      const topics: TopicsConfig = { sources: { thing: "leave_out", mqtt: "media" } };
+      const server = new Server(topics);
+      const { element } = await open([value("thing", "x", { platform: "mqtt" })], { server });
+      await openRest(element);
+      await press(element, "Add: mqtt");
+      await press(element, "Add: thing");
+      await press(element, "Energy: thing");
+      expect(server.topics!.sources).toEqual({ thing: "energy", mqtt: "media" });
+      expect(textOf(findAll(element, ".device")[0]!)).toContain("Energy · Accepted");
     });
 
     it("has no button for what has only settings", async () => {

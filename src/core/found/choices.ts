@@ -1,10 +1,10 @@
 import { entityIdSet, type FullHouseConfig } from "../config";
 import type { Question } from "../discovery/abilities";
 import type { Discovery } from "../discovery/discovery";
-import { BROWSERS } from "../discovery/integrations";
 import type { Thing } from "../discovery/inventory";
 import { topicOf } from "../discovery/layout";
 import type { FieldName } from "../discovery/meanings";
+import { browsersOf } from "../home-model";
 import { t, type LocaleKey } from "../i18n";
 import {
   assignHelper,
@@ -16,7 +16,7 @@ import {
 } from "../topics-edit";
 import type { HomeAssistant } from "../types";
 import { fieldChoicesOf, fieldStateOf, fieldText } from "./field-choices";
-import { indexOf, isMissingInToday, placeName, placeOf } from "./places";
+import { indexOf, isBrowser, isMissingInToday, placeName, placeOf } from "./places";
 
 /** What a line stands for, and what its buttons change. */
 export interface Subject {
@@ -88,8 +88,8 @@ export function stateOf(
   if (type === "field" || type === "source") return fieldStateOf(hass, config, discovery, subject);
   const id = leads[0]!;
   // Browsers are in no list of what was found.
-  if (discovery.browsers.includes(id)) return { is: "left_out" };
-  if (hass.states[id] && BROWSERS.has(hass.entities[id]?.platform ?? "")) return { is: "shown" };
+  if (isBrowser(hass, id))
+    return { is: browsersOf(hass, config.topics).has(id) ? "left_out" : "shown" };
   if (type === "socket") {
     if (discovery.sockets.has(id)) return { is: "no_switch" };
     // Without a machine beside it, it is no socket and has its switch anyway.
@@ -229,7 +229,10 @@ export function changedText(
       if (before.is === "shown") return t(hass, isUsed ? "found_read_used" : "found_read_left");
       return placeText(hass, discovery, subject);
     case "left_out":
-      return t(hass, "found_now_left_out");
+      return t(
+        hass,
+        subject.type === "source" && option ? "found_left_out_with_field" : "found_now_left_out",
+      );
     case "taken":
       return t(hass, "found_with_device");
     case "switch":
