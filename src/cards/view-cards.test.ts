@@ -165,9 +165,18 @@ describe("fh-header-card", () => {
     const own = await battery({ sky: { colors: ["#999999"] } });
     expect(own.classList).toContain("in-front-of-own");
     expect(own.style.getPropertyValue("--fh-warning-text")).toMatch(/^#/);
-    const builtIn = await battery({ rooms: { colors: ["#999999"] } });
-    expect(builtIn.classList).not.toContain("in-front-of-own");
-    expect(builtIn.style.length).toBe(0);
+    const picture = await battery({ sky: { evening: { image: "/local/a.jpg" } } });
+    expect(picture.classList).toContain("in-front-of-own");
+    expect(picture.style.getPropertyValue("--fh-warning-text")).toMatch(/^#/);
+    // One with a mistake is not painted.
+    for (const backgrounds of [
+      { rooms: { colors: ["#999999"] } },
+      { sky: { image: "media-source://camera/camera.door" } },
+    ]) {
+      const builtIn = await battery(backgrounds);
+      expect(builtIn.classList).not.toContain("in-front-of-own");
+      expect(builtIn.style.length).toBe(0);
+    }
   });
 
   it("changes the background with the clock, although nothing changes in the home", async () => {

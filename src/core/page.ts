@@ -52,12 +52,13 @@ const BELOW_THE_BAR = {
 
 /**
  * The bar shows the piece of the background that lies behind it, solid, so that no text shines
- * through. The picture therefore has the size of the page and not of the bar. The styles without a
+ * through. The background therefore has the size of the page and not of the bar. The styles without a
  * picture name none; there the bar keeps its colour and shadow.
  */
 const BAR: Record<string, string> = {
   "background-image": "var(--fh-header-image, none)",
-  "background-size": "100% 100dvh",
+  "background-size": "var(--fh-background-size, 100% 100dvh)",
+  "background-position": "center top",
   "background-repeat": "no-repeat",
   "--bar-box-shadow": "var(--fh-header-shadow, inherit)",
 };

@@ -90,11 +90,16 @@ export const paintableAt = (
 ): Background | undefined =>
   backgroundProblem(backgrounds) ? undefined : backgroundAt(backgrounds, style, time);
 
+/**
+ * Whether the address is a path of this Home Assistant. Browsers read a backslash as a slash and
+ * drop tabs and line breaks, so both could turn an address that begins with one slash into the
+ * address of another host.
+ */
+export const isOwnAddress = (address: string): boolean => /^\/(?![/\\])[^\t\n\r]*$/.test(address);
+
 /** An address of this Home Assistant, or a picture of one of its media sources. */
 const isImage = (image: string): boolean =>
-  // Browsers read a backslash as a slash and drop tabs and line breaks, so both could turn an
-  // address that begins with one slash into the address of another host.
-  /^(media-source:\/\/.|\/(?![/\\]))[^\t\n\r]*$/.test(image);
+  isOwnAddress(image) || /^media-source:\/\/.[^\t\n\r]*$/.test(image);
 
 type Check = (value: unknown) => LocaleKey | undefined;
 

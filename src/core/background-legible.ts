@@ -1,6 +1,6 @@
 /** Keeps text legible in front of an own background, whatever colours the user chose. */
 import type { Stop } from "./background";
-import { contrast, luminance, mix, type Rgb, TEXT_RATIO } from "./color";
+import { BLACK, contrast, luminance, mix, type Rgb, TEXT_RATIO, WHITE } from "./color";
 
 /** A colour that lets what lies behind it through, unless its alpha is 1. */
 export interface Layer {
@@ -61,14 +61,20 @@ export const softShare = (surfaces: Surfaces): number =>
   lowestContrast(surfaces.page, surfaces, SOFT_PERCENT) >= TEXT_RATIO ? SOFT_PERCENT : 100;
 
 /**
+ * What a page has to give for this soft text: the reserve, or less where a theme has less even on
+ * its plain page, which no background has to beat.
+ */
+const wantedContrast = (surfaces: Surfaces, softPercent: number): number =>
+  Math.min(SAFE_RATIO, lowestContrast(surfaces.page, surfaces, softPercent));
+
+/**
  * The colours, each mixed with the plain page only as far as the text needs. Between two colours a
  * gradient can be darker or lighter than at both ends, so there both give way together. At the
  * latest, everything ends as the plain page.
  */
 export function adaptStops(stops: Stop[], surfaces: Surfaces): Stop[] {
   const softPercent = softShare(surfaces);
-  // A theme may leave less than the reserve even on its plain page, and no colour has to be better.
-  const wanted = Math.min(SAFE_RATIO, lowestContrast(surfaces.page, surfaces, softPercent));
+  const wanted = wantedContrast(surfaces, softPercent);
   const isLegible = (page: Rgb): boolean => lowestContrast(page, surfaces, softPercent) >= wanted;
   const percents = stops.map(() => 100);
   const adapted = (index: number): Stop => {
@@ -95,6 +101,25 @@ export function adaptStops(stops: Stop[], surfaces: Surfaces): Stop[] {
       }
   }
   return stops.map((_, index) => adapted(index));
+}
+
+/** The darkest and the lightest pixel first, because they decide nearly always, then all greys. */
+const PIXELS: Rgb[] = [BLACK, WHITE, ...colorsBetween(BLACK, WHITE)];
+
+/**
+ * How much of the page colour has to cover a picture, in whole percent, so that text is legible
+ * whatever the picture shows. A coloured pixel is never worse than the grey ones.
+ */
+export function minimumVeil(surfaces: Surfaces): number {
+  const softPercent = softShare(surfaces);
+  const wanted = wantedContrast(surfaces, softPercent);
+  const isLegible = (veil: number): boolean =>
+    PIXELS.every(
+      (pixel) => lowestContrast(mix(surfaces.page, veil, pixel), surfaces, softPercent) >= wanted,
+    );
+  let veil = 0;
+  while (veil < 100 && !isLegible(veil)) veil += 1;
+  return veil;
 }
 
 /** The glass with this much of the page colour behind it, as one layer. */

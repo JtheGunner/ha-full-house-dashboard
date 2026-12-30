@@ -1,5 +1,6 @@
-import { paintableAt } from "./background";
-import { backgroundValues } from "./background-paint";
+import { type Background, isPicture, paintableAt } from "./background";
+import { backgroundValues, type Picture } from "./background-paint";
+import { pictureFor, type PictureHass } from "./background-picture";
 import type { FullHouseConfig } from "./config";
 import { parseColor, toCss } from "./color";
 import { filledValues } from "./filled";
@@ -274,7 +275,13 @@ const declarations = (values: Tokens): string =>
     .join(" ");
 
 export function tokensCss(): string {
-  const common = { "accent-base": ACCENT.base, "accent-bright": ACCENT.bright, ...ALIKE };
+  const common = {
+    "accent-base": ACCENT.base,
+    "accent-bright": ACCENT.bright,
+    ...ALIKE,
+    // Of the background in the bar; a picture has another one.
+    "background-size": "100% 100dvh",
+  };
   return [
     `:root { ${declarations(common)} }`,
     ...STYLE_NAMES.flatMap((name) => {
@@ -302,7 +309,7 @@ export const modeOf = (hass: Pick<HomeAssistant, "themes">): "light" | "dark" =>
   hass.themes?.darkMode ? "dark" : "light";
 
 type LookConfig = Pick<FullHouseConfig, "style" | "accent_color" | "backgrounds">;
-type LookHass = Pick<HomeAssistant, "themes" | "selectedTheme" | "states">;
+type LookHass = Pick<HomeAssistant, "themes" | "selectedTheme"> & PictureHass;
 
 const fallbackOf = ({
   background,
@@ -344,25 +351,47 @@ function usualLook(hass: LookHass, config: LookConfig): Look {
   return { mode, values: filledValues(own, grounds, mode) };
 }
 
+interface Own {
+  background: Background | undefined;
+  /** Nothing while it is not there; the built-in background stays then. */
+  picture: Picture | undefined;
+}
+
 /** Light or dark, and the values that differ from those of the style. */
-function lookFor(hass: LookHass, config: LookConfig, time: TimeOfDay): Look {
+function lookFor(hass: LookHass, config: LookConfig, { background, picture }: Own): Look {
   const look = usualLook(hass, config);
-  const style = styleOf(config);
-  const own = paintableAt(config.backgrounds, style, time);
-  const values = own && backgroundValues(own, style, look.mode, look.values);
+  const values =
+    background && backgroundValues(background, styleOf(config), look.mode, look.values, picture);
   return values ? { ...look, values: { ...look.values, ...values } } : look;
 }
 
-let known: { key: unknown[]; look: Look } | undefined;
+/** Works something out again only when a part of the key is another one than the last time. */
+function remembered<T>(): (key: unknown[], workOut: () => T) => T {
+  let last: { key: unknown[]; value: T } | undefined;
+  return (key, workOut) => {
+    if (!last || key.some((part, index) => part !== last!.key[index]))
+      last = { key, value: workOut() };
+    return last.value;
+  };
+}
+
+const rememberedBackground = remembered<Background | undefined>();
+const rememberedLook = remembered<Look>();
 
 /** Every card asks with every change of a state; Home Assistant has new `themes` for a new theme. */
 function cachedLook(hass: LookHass, config: LookConfig, time: TimeOfDay): Look {
   const { accent_color, backgrounds } = config;
+  const style = styleOf(config);
+  const background = rememberedBackground([backgrounds, style, time], () =>
+    paintableAt(backgrounds, style, time),
+  );
+  const picture =
+    background && isPicture(background)
+      ? pictureFor(hass, background.image, applyAgain)
+      : undefined;
   const primaryColor = hass.selectedTheme?.primaryColor;
-  const key = [hass.themes, primaryColor, styleOf(config), accent_color, backgrounds, time];
-  if (!known || key.some((part, index) => part !== known!.key[index]))
-    known = { key, look: lookFor(hass, config, time) };
-  return known.look;
+  const key = [hass.themes, primaryColor, style, accent_color, background, picture];
+  return rememberedLook(key, () => lookFor(hass, config, { background, picture }));
 }
 
 let shown: Tokens = {};
@@ -377,11 +406,19 @@ function show(values: Tokens): void {
   shown = values;
 }
 
+/** What the page shows, for a picture that is there only later. */
+let latest: { hass: LookHass; config: LookConfig } | undefined;
+
+function applyAgain(): void {
+  if (latest) applyLook(latest.hass, latest.config);
+}
+
 /**
  * Light or dark follows Home Assistant, in `theme` the page of the theme; the style the dashboard
  * that is shown, and the background the time of day.
  */
 export function applyLook(hass: LookHass, config: LookConfig): void {
+  latest = { hass, config };
   const { dataset } = document.documentElement;
   const time = timeOfDay(hass.states, new Date());
   const { mode, values } = cachedLook(hass, config, time);

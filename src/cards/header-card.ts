@@ -13,6 +13,7 @@ import {
   temperatureOf,
 } from "../core/state";
 import { accentStyle, warningStyle } from "../core/accent";
+import { ownGrounds } from "../core/background-paint";
 import { checkOptions } from "../core/card-options";
 import { entityIdSet } from "../core/config";
 import { canSwitchMode, switchMode } from "../core/dark-mode";
@@ -554,7 +555,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const { backgrounds } = this.dashboard;
     const isColored = chip.kind && (style === "lamplight" || style === "rooms");
     const accent = isColored ? accentStyle(KINDS[chip.kind!][mode], style, mode, backgrounds) : "";
-    const isInFrontOfOwn = Boolean(backgrounds?.[style]);
+    const isInFrontOfOwn = ownGrounds(backgrounds, style, mode) !== undefined;
     const warning = chip.isWarning && isInFrontOfOwn ? warningStyle(style, mode, backgrounds) : "";
     const className = `chip surface ${chip.isWarning ? "warning" : ""} ${chip.isReserved ? "reserved" : ""} ${isInFrontOfOwn ? "in-front-of-own" : ""}`;
     return target

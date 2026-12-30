@@ -207,3 +207,53 @@ describe("in front of own colours", () => {
     expect(warningStyle("sky", "dark", backgrounds)).toBe(warningStyle("sky", "dark"));
   });
 });
+
+describe("in front of a picture", () => {
+  /** Each card at rest and each that is on, over a black and a white pixel under the veil. */
+  function cardsOver(style: StyleName, mode: "light" | "dark", veil?: number): [Rgb, Rgb][] {
+    const own = { image: "/local/a.jpg", veil };
+    const values = backgroundValues(own, style, mode, {}, { url: "/local/a.jpg", ratio: 1 })!;
+    const usual = surfacesOf(style, mode, {}, true);
+    const rest = values.surface ? readThemeColor(values.surface)! : usual.rest;
+    const { alpha } = readThemeColor(/rgba\([^)]*\)/.exec(values.background!)![0])!;
+    return [
+      [0, 0, 0],
+      [255, 255, 255],
+    ].map((pixel) => {
+      const page = mix(usual.page, alpha * 100, pixel as unknown as Rgb);
+      const [, atRest, on] = groundsOver(page, { ...usual, rest });
+      return [atRest!, on!];
+    });
+  }
+  const worst = (color: Rgb, grounds: Rgb[]): number =>
+    Math.min(...grounds.map((ground) => contrast(color, ground)));
+
+  // Until the picture is there the built-in background shows, so both count.
+  const colored = STYLES_AND_MODES.filter(([style]) => style !== "focus" && style !== "theme");
+  it.each(colored)("keeps accents legible in %s, %s", (style, mode) => {
+    const builtIn = parseColor(GROUNDS[style as keyof typeof GROUNDS][mode])!;
+    for (const veil of [undefined, 80]) {
+      const grounds = [...cardsOver(style, mode, veil).flat(), builtIn];
+      const backgrounds = { [style]: { evening: { image: "/local/a.jpg", veil } } };
+      for (const device of ["#ffc05c", "#9c523b", "#ffffff", "#000000"]) {
+        const values = read(accentStyle(device, style, mode, backgrounds));
+        const of = (name: string): Rgb => parseColor(values[`--fh-${name}`]!)!;
+        expect(worst(of("accent"), grounds), device).toBeGreaterThanOrEqual(3);
+        expect(worst(of("accent-text"), grounds), device).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  const withWarning = STYLES_AND_MODES.filter(([style]) => style !== "theme");
+  it.each(withWarning)("keeps a warning legible and a colour in %s, %s", (style, mode) => {
+    const builtIn = style === "sky" ? restingGlass(mode) : [];
+    for (const veil of [undefined, 80, 95]) {
+      const css = warningStyle(style, mode, { [style]: { image: "/local/a.jpg", veil } });
+      const warning = parseColor(read(css)["--fh-warning-text"]!)!;
+      const atRest = cardsOver(style, mode, veil).map(([rest]) => rest);
+      expect(worst(warning, [...atRest, ...builtIn]), `${veil}`).toBeGreaterThanOrEqual(4.5);
+      const [red, green, blue] = warning;
+      expect(red - Math.max(green, blue), `${veil}: ${warning}`).toBeGreaterThan(30);
+    }
+  });
+});

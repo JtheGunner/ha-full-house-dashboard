@@ -6,6 +6,7 @@ import {
   type ColorsBackground,
   isPicture,
   paintableAt,
+  type PictureBackground,
   readStops,
   type Stop,
 } from "./background";
@@ -14,6 +15,7 @@ import {
   colorsOf,
   groundsOver,
   type Layer,
+  minimumVeil,
   restGlass,
   softShare,
   type Surfaces,
@@ -54,16 +56,22 @@ function layerOf(name: string, style: StyleName, mode: Mode, values: Tokens): La
   return other ? layerOf(other, style, mode, values) : readThemeColor(value)!;
 }
 
+/** The style whose card that is on `sky` borrows in front of a picture. */
+const SOLID_WHEN_ON: StyleName = "lamplight";
+
 type SurfacesOf = (style: StyleName, mode: Mode, values: Tokens, isPicture: boolean) => Surfaces;
 
 /**
  * What the text of a style lies on. `values` are those the look has already; they come before the
- * values of the style.
+ * values of the style. White glass would need a much stronger veil in front of a picture, so there
+ * `sky` has glass in the colour of the page, and a solid card for one that is on.
  */
-export const surfacesOf: SurfacesOf = (style, mode, values) => {
+export const surfacesOf: SurfacesOf = (style, mode, values, isPicture) => {
   const layer = (name: string): Layer => layerOf(name, style, mode, values);
   const page = parseColor(values.background ?? PAGE[mode])!;
-  const rest = layer("surface-rest");
+  const isTinted = isPicture && style === "sky";
+  const glass = layer("surface-rest");
+  const rest = isTinted ? { ...glass, color: page } : glass;
   const target = contrast(BLACK, page) >= contrast(WHITE, page) ? BLACK : WHITE;
   const grounds = [page, mix(rest.color, rest.alpha * 100, page)];
   return {
@@ -72,25 +80,59 @@ export const surfacesOf: SurfacesOf = (style, mode, values) => {
     text: legibleOnAll(layer("text").color, grounds, TEXT_RATIO, target),
     textOn: layer("text-on").color,
     rest,
-    on: layer("surface-on"),
+    on: isTinted ? layerOf("surface-on", SOLID_WHEN_ON, mode, {}) : layer("surface-on"),
   };
 };
 
-interface Adapted {
-  stops: Stop[];
+/** An own background as it is painted. */
+interface InFront {
+  /** The colours the page has with it, or the darkest and the lightest one it can have. */
   pages: Rgb[];
-  /** With the glass that is needed in front of these colours. */
+  /** With the glass that is needed in front of them. */
   surfaces: Surfaces;
+}
+
+/** In the dark `sky`, no card at rest may outshine the built-in one, for the sake of a warning. */
+function withDenserGlass(pages: Rgb[], surfaces: Surfaces, style: StyleName, mode: Mode): InFront {
+  if (style !== "sky" || mode === "light") return { pages, surfaces };
+  return {
+    pages,
+    surfaces: { ...surfaces, rest: restGlass(pages, surfaces, parseColor(SKY_AT_REST)!) },
+  };
+}
+
+interface AdaptedColors extends InFront {
+  stops: Stop[];
   isDenser: boolean;
 }
 
-function adapt(own: ColorsBackground, style: StyleName, mode: Mode, values: Tokens): Adapted {
+function adaptColors(
+  own: ColorsBackground,
+  style: StyleName,
+  mode: Mode,
+  values: Tokens,
+): AdaptedColors {
   const usual = surfacesOf(style, mode, values, false);
   const stops = adaptStops(readStops(own.colors), usual);
-  const pages = colorsOf(stops);
-  const isDarkSky = style === "sky" && mode === "dark";
-  const rest = isDarkSky ? restGlass(pages, usual, parseColor(SKY_AT_REST)!) : usual.rest;
-  return { stops, pages, surfaces: { ...usual, rest }, isDenser: rest !== usual.rest };
+  const inFront = withDenserGlass(colorsOf(stops), usual, style, mode);
+  return { ...inFront, stops, isDenser: inFront.surfaces.rest !== usual.rest };
+}
+
+interface VeiledPicture extends InFront {
+  /** In percent; never less than text needs. */
+  veil: number;
+}
+
+function veilPicture(
+  own: PictureBackground,
+  style: StyleName,
+  mode: Mode,
+  values: Tokens,
+): VeiledPicture {
+  const usual = surfacesOf(style, mode, values, true);
+  const veil = Math.max(minimumVeil(usual), own.veil ?? 0);
+  const pages = [BLACK, WHITE].map((pixel) => mix(usual.page, veil, pixel));
+  return { ...withDenserGlass(pages, usual, style, mode), veil };
 }
 
 function gradient({ shape, angle = 180 }: ColorsBackground, stops: Stop[]): string {
@@ -111,7 +153,7 @@ const solidGrounds = (style: StyleName, mode: Mode, values: Tokens): Rgb[] =>
     : [];
 
 /** Soft text is also in popups and on controls, where a theme may leave less room than on its page. */
-function softText({ surfaces }: Adapted, solid: Rgb[]): string {
+function softText(surfaces: Surfaces, solid: Rgb[]): string {
   const { text } = surfaces;
   const percent = softShare(surfaces);
   const isLegible = solid.every(
@@ -132,26 +174,80 @@ type BackgroundValues = (
   picture?: Picture,
 ) => Tokens | undefined;
 
-/**
- * The values for an own background, to be put over `values`, those the look has already. Nothing
- * for a picture that is not there yet.
- */
-export const backgroundValues: BackgroundValues = (own, style, mode, values) => {
-  if (isPicture(own)) return undefined;
-  const adapted = adapt(own, style, mode, values);
-  const { stops, pages, surfaces, isDenser } = adapted;
+/** Accent and text in front of an own background. */
+function legibleValues(
+  { pages, surfaces }: InFront,
+  style: StyleName,
+  mode: Mode,
+  values: Tokens,
+): Tokens {
   const solid = solidGrounds(style, mode, values);
   // Only an accent of the user is made legible; the built-in one stays what it is.
   const accent = isPlain(style) ? parseColor(values["accent-base"] ?? "") : undefined;
   return {
     ...(accent && filledValues(accent, [...solid, ...pages], mode)),
+    text: toCss(surfaces.text),
+    "text-soft": softText(surfaces, solid),
+  };
+}
+
+type ColorsValues = (own: ColorsBackground, style: StyleName, mode: Mode, values: Tokens) => Tokens;
+
+const colorsValues: ColorsValues = (own, style, mode, values) => {
+  const adapted = adaptColors(own, style, mode, values);
+  const { stops, surfaces, isDenser } = adapted;
+  return {
+    ...legibleValues(adapted, style, mode, values),
     background: gradient(own, stops),
     header: toCss(stops[0]!.color),
     ...ALL_IN_BAR,
-    text: toCss(surfaces.text),
-    "text-soft": softText(adapted, solid),
     ...(isDenser && { surface: glassCss(surfaces.rest) }),
   };
+};
+
+/** The address as CSS, in which nothing can end the quotes or the line. */
+const urlCss = (address: string): string => {
+  const escaped = address.replace(
+    /["\\()\s]/g,
+    (character) => `\\${character.codePointAt(0)!.toString(16)} `,
+  );
+  return `url("${escaped}")`;
+};
+
+type PictureValues = (
+  own: PictureBackground,
+  style: StyleName,
+  mode: Mode,
+  values: Tokens,
+  picture: Picture,
+) => Tokens;
+
+const pictureValues: PictureValues = (own, style, mode, values, { url, ratio }) => {
+  const veiled = veilPicture(own, style, mode, values);
+  const { page, rest, on } = veiled.surfaces;
+  const tint = glassCss({ color: page, alpha: Number((veiled.veil / 100).toFixed(4)) });
+  const veil = `linear-gradient(${tint}, ${tint})`;
+  // `cover`, written out: the bar is not as high as the page and would get another piece with it.
+  const size = `max(100%, 100dvh * ${Number(ratio.toFixed(4))}) auto`;
+  return {
+    ...legibleValues(veiled, style, mode, values),
+    background: `${veil}, ${urlCss(url)} center top / ${size} no-repeat, ${toCss(page)}`,
+    header: toCss(page),
+    ...ALL_IN_BAR,
+    // The bar takes images only; page.ts gives it the place, and this the size.
+    "header-image": `${veil}, ${urlCss(url)}`,
+    "background-size": size,
+    ...(style === "sky" && { surface: glassCss(rest), "surface-on": toCss(on.color) }),
+  };
+};
+
+/**
+ * The values for an own background, to be put over `values`, those the look has already. Nothing
+ * for a picture that is not there yet.
+ */
+export const backgroundValues: BackgroundValues = (own, style, mode, values, picture) => {
+  if (!isPicture(own)) return colorsValues(own, style, mode, values);
+  return picture && pictureValues(own, style, mode, values, picture);
 };
 
 /** The least favourable card at rest and card that is on. */
@@ -173,8 +269,10 @@ function findGrounds(
 ): OwnGrounds | undefined {
   const all = new Set(TIMES.map((time) => paintableAt(backgrounds, style, time)));
   const cards = [...all].flatMap((own) => {
-    if (!own || isPicture(own)) return [];
-    const { pages, surfaces } = adapt(own, style, mode, {});
+    if (!own) return [];
+    const { pages, surfaces } = isPicture(own)
+      ? veilPicture(own, style, mode, {})
+      : adaptColors(own, style, mode, {});
     return pages.map((page) => groundsOver(page, surfaces));
   });
   if (cards.length === 0) return undefined;
@@ -189,8 +287,9 @@ function findGrounds(
 const knownGrounds = new WeakMap<Backgrounds, Map<string, OwnGrounds | undefined>>();
 
 /**
- * The least favourable cards in front of the own colours of a style, at any time of day, so that no
- * accent changes with the hour. Every device asks each time it is drawn, so the answer is kept.
+ * The least favourable cards in front of the own backgrounds of a style, at any time of day, so that
+ * no accent changes with the hour. A picture counts before it is there. Every device asks each time
+ * it is drawn, so the answer is kept.
  */
 export function ownGrounds(
   backgrounds: Backgrounds | undefined,

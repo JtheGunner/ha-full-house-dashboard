@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NASTY, pagesOf, randomColors, STYLES_AND_MODES } from "../../test/backgrounds";
+import { FakeImages } from "../../test/images";
 import { warningStyle } from "./accent";
 import type { Backgrounds } from "./background";
+import { forgetPictures } from "./background-picture";
 import { contrast, mix, parseColor, type Rgb } from "./color";
 import { DISC, GLOW, SKY } from "./scenes";
 import { readThemeColor } from "./theme-colors";
@@ -218,6 +220,66 @@ describe("tokens", () => {
       applyLook({ states: { ...DAY } }, config);
       expect(once).toBeGreaterThan(0);
       expect(reads).toBe(once);
+    });
+
+    describe("with a picture", () => {
+      const images = new FakeImages();
+      const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
+      beforeEach(() => images.install());
+      afterEach(() => {
+        forgetPictures();
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+      });
+      const evening = (image: string): Backgrounds => ({ sky: { evening: { image } } });
+
+      it("keeps the built-in background until the picture is there, then shows it by itself", async () => {
+        const config = { style: "sky", backgrounds: evening("/local/a.jpg") } as const;
+        applyLook({ states: EVENING }, config);
+        expect(root.style.length).toBe(0);
+        images.last().finish(1500, 1000);
+        await settle();
+        expect(inline("background")).toContain('url("/local/a.jpg")');
+        expect(inline("background-size")).toBe("max(100%, 100dvh * 1.5) auto");
+        applyLook({ states: DAY }, config);
+        expect(root.style.length).toBe(0);
+      });
+
+      it("shows what is wanted now, not the picture that is ready last", async () => {
+        const show = (image: string): void =>
+          applyLook({ states: EVENING }, { style: "sky", backgrounds: evening(image) });
+        show("/local/a.jpg");
+        show("/local/b.jpg");
+        const [first, second] = images.all;
+        second!.finish();
+        await settle();
+        first!.finish();
+        await settle();
+        expect(inline("background")).toContain("/local/b.jpg");
+        applyLook({ states: EVENING }, { style: "sky" });
+        expect(root.style.length).toBe(0);
+      });
+
+      it("keeps the built-in background after a failure", async () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        const config = { style: "sky", backgrounds: evening("/local/a.jpg") } as const;
+        applyLook({ states: EVENING }, config);
+        images.last().fail();
+        await settle();
+        applyLook({ states: { ...EVENING } }, config);
+        expect(root.style.length).toBe(0);
+        expect([images.all.length, warn.mock.calls.length]).toEqual([1, 1]);
+      });
+
+      it("does not touch the page with every state", async () => {
+        const config = { style: "sky", backgrounds: evening("/local/a.jpg") } as const;
+        applyLook({ states: EVENING }, config);
+        images.last().finish();
+        await settle();
+        const write = vi.spyOn(root.style, "setProperty");
+        applyLook({ states: { ...EVENING } }, config);
+        expect(write).not.toHaveBeenCalled();
+      });
     });
 
     const [, builtInAccent] = /--fh-accent-base: (#\w+)/.exec(tokensCss())!;

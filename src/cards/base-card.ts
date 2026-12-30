@@ -8,6 +8,7 @@ import {
   type PropertyValues,
   type TemplateResult,
 } from "lit";
+import { retryPictures } from "../core/background-picture";
 import type { FullHouseConfig } from "../core/config";
 import { discoveryOf, type Discovery } from "../core/discovery/discovery";
 import { areHintsOffered, onHintsOffered } from "../core/hints-place";
@@ -285,6 +286,8 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
     this.stopListening = () => stops.forEach((stop) => stop());
     // The answer may have come while the card was away.
     this.onAnswer();
+    // A page was opened, so a picture that could not be loaded gets another chance.
+    retryPictures();
     if (this.hass && this.config && this.isLookKnown) applyLook(this.hass, this.dashboard);
   }
 

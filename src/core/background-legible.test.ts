@@ -8,9 +8,9 @@ import {
 } from "../../test/backgrounds";
 import { SKY_AT_REST } from "./accent";
 import { readStops } from "./background";
-import { adaptStops, groundsOver, restGlass, softShare } from "./background-legible";
+import { adaptStops, groundsOver, minimumVeil, restGlass, softShare } from "./background-legible";
 import { surfacesOf } from "./background-paint";
-import { contrast, luminance, mix, parseColor, type Rgb } from "./color";
+import { BLACK, contrast, luminance, mix, parseColor, type Rgb, WHITE } from "./color";
 
 const color = (text: string): Rgb => parseColor(text)!;
 
@@ -71,6 +71,53 @@ describe("adaptStops", () => {
     const smooth = readStops(["#11a2e8 0", "#fb09c0 100"]);
     expect(adaptStops(edge, surfaces)).toEqual(edge);
     expect(adaptStops(smooth, surfaces)).not.toEqual(smooth);
+  });
+});
+
+describe("minimumVeil", () => {
+  /** Every corner of the colours, the greys, and some colours in between. */
+  const PIXELS: Rgb[] = [
+    ...[0, 255].flatMap((r) => [0, 255].flatMap((g) => [0, 255].map((b): Rgb => [r, g, b]))),
+    ...Array.from({ length: 256 }, (_, grey): Rgb => [grey, grey, grey]),
+    ...randomColors(200).flat().map(color),
+  ];
+
+  it.each(STYLES_AND_MODES)("keeps text legible on every pixel in %s, %s", (style, mode) => {
+    const surfaces = surfacesOf(style, mode, {}, true);
+    const veil = minimumVeil(surfaces);
+    expect(Number.isInteger(veil)).toBe(true);
+    for (const more of [veil, veil + 0.5, veil + 10, 95])
+      for (const pixel of PIXELS) expectLegible(mix(surfaces.page, more, pixel), surfaces);
+  });
+
+  it.each(STYLES_AND_MODES)("is no stronger than needed in %s, %s", (style, mode) => {
+    const surfaces = surfacesOf(style, mode, {}, true);
+    const less = minimumVeil(surfaces) - 2;
+    const lowest = [BLACK, WHITE].map((pixel) => {
+      const page = mix(surfaces.page, less, pixel);
+      return contrast(mix(surfaces.text, 88, page), page);
+    });
+    expect(Math.min(...lowest)).toBeLessThan(4.5);
+  });
+
+  it("looks at what lies between black and white, where a text can be lost although both ends are fine", () => {
+    // Text of a medium tone stands out from black and from white, but not from a medium grey.
+    const [page, text] = [WHITE, color("#757575")];
+    const solid = { color: page, alpha: 1 };
+    const surfaces = { page, text, textOn: text, rest: solid, on: solid };
+    const veil = minimumVeil(surfaces);
+    for (let grey = 0; grey < 256; grey++) {
+      const ground = mix(page, veil, [grey, grey, grey]);
+      expect(contrast(text, ground), `${grey}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("asks for no more than the plain page of a theme gives", () => {
+    const [page, text] = [color("#757575"), color("#010101")];
+    const solid = { color: page, alpha: 1 };
+    const veil = minimumVeil({ page, text, textOn: text, rest: solid, on: solid });
+    expect(veil).toBeLessThanOrEqual(100);
+    expect(contrast(text, mix(page, veil, BLACK))).toBeGreaterThanOrEqual(4.5);
   });
 });
 

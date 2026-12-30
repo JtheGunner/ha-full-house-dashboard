@@ -8,7 +8,7 @@ How the Full House Dashboard looks and moves. Read this before you change or add
 
 1. **Colour means something.** It shows what is running or which room it is, and what gives light. A device card stays neutral; only its icon, slider and switch are coloured. Never use a colour as mere decoration. In `focus` and `theme` there is one colour, and it means "on".
 2. **Few things, clearly.** Remove before you add. One card shows one thing: what it is, how it is, and its most frequent control.
-3. **The number is the picture.** A temperature or a count is large. No banners and no photos; the only pictures are the quiet ones behind the page.
+3. **The number is the picture.** A temperature or a count is large. No banners and no photos of our own; the only pictures are the quiet ones behind the page, and one the user puts there.
 4. **Readable from a distance.** The dashboard hangs on walls. Text is at least 13 px and keeps a contrast of 4.5:1, icons, sliders and switches 3:1. Colours that come from outside, from a bulb or the configuration, are made darker or lighter until they do (`src/core/color.ts`).
 5. **Nothing moves away from under a finger.** Cards keep their place and size when something is switched: the control of a device that is off stays, faint and without effect. Only these still work then, in the popup: brightness, colour, speed and preset of a light or fan, which switch it on, and the lists of a thermostat, which it keeps for later. The state on a card is one line; the popup has the full text. The upper edge of the popup is fixed. For the same reason the chip for lights stays with "0 lights on", and where a lock, a gate, a garage door or a motorised window can be operated, the chip for what is open stays with "0 open". Every chip with a count but the one for people is as wide as its longest form for counts with as many digits. A hint that comes or goes moves nothing either: its chip has a row of its own and always the same size, and "All good" keeps its space among the chips. Only the list "Active now" beside the rooms and, on dashboards that have it, the card with the hints show and hide whole cards, because they hold what is running and what needs the user; they therefore come last. Where "Active now" is above the rooms, it is a row that is always equally high. The line about suggestions comes and goes as well, and is therefore the last in its column.
 6. **It is not Home Assistant's look.** No Roboto, no filled icons, no square cards with hard shadows. Sidebar and history chart stay Home Assistant's.
@@ -71,7 +71,7 @@ Values are in `src/core/scenes.ts`. No `backdrop-filter`: glass is a see-through
 
 ### Own backgrounds
 
-With `backgrounds` in the configuration, a style has colours of the user in place of its built-in background, for the whole day or for single times of day. One colour is a plain area, several are a gradient, linear or as a circle from the middle. It fills page and bar like the built-in ones, also in `focus` and `theme`, whose bar then has no shadow.
+With `backgrounds` in the configuration, a style has colours or a picture of the user in place of its built-in background, for the whole day or for single times of day. One colour is a plain area, several are a gradient, linear or as a circle from the middle. It fills page and bar like the built-in ones, also in `focus` and `theme`, whose bar then has no shadow.
 
 The user may choose any colours, and all text stays legible in front of them:
 
@@ -79,9 +79,16 @@ The user may choose any colours, and all text stays legible in front of them:
 - **Colours give way, not the text.** Normal and soft text reach 4.5:1 on the bare page, on a see-through card at rest and on a see-through card that is on. Where they do not, the colour is mixed with the plain page (`#fbfbfc`, in the dark `#101215`, in `theme` that of the theme) in steps of 2 %, each colour only as far as needed. What lies between two colours is checked as well, because yellow and blue have a dark middle; there both give way. The configuration keeps what the user chose.
 - **In `theme`** a text can be hard to read even on the plain page or on the cards when it is softer. Soft text then has the full colour of the text, and if that is not enough, the text moves towards black or white.
 - **The glass of a card at rest in dark `sky` becomes denser** in front of light colours, with as much of the plain page behind its white as it takes. The card is then never lighter than in front of the built-in sky (`SKY_AT_REST`), and a warning on it stays a colour instead of turning almost white.
-- **Colours of devices and warnings** are made legible on the cards in front of the own colours as well, for the least favourable time of day, so that they do not change with the hour. So are an own accent in `focus` and that of `theme`, also on the page. The built-in accent stays as it is. A warning is written on cards at rest only, so only those count for it. The icon of a warning chip takes the colour of a written warning then.
+- **Colours of devices and warnings** are made legible on the cards in front of the own background as well, for the least favourable time of day, so that they do not change with the hour. So are an own accent in `focus` and that of `theme`, also on the page. The built-in accent stays as it is. A warning is written on cards at rest only, so only those count for it. The icon of a warning chip takes the colour of a written warning then.
 
-`src/core/background-legible.ts` works this out, `background-paint.ts` turns it into values for the page.
+**A picture** cannot be changed colour by colour, so it lies under a veil in the plain page colour of the mode, in `theme` that of the theme:
+
+- **The veil** is as strong as text needs in front of a white and a black pixel and everything in between: 56 % in the light, in the dark 63 % in `sky` with its white text and 66 % in the other styles. In `theme` it depends on the colours of the theme. The user may choose a stronger one; a weaker one counts as the minimum.
+- **`sky` changes its glass:** white glass would need a veil of about 79 % in the dark. In front of a picture a card at rest therefore has glass in the page colour, in the dark as dense as a warning needs, and a card that is on is solid (`#fff`, in the dark `#2a2f37`). The other styles keep their cards.
+- **It covers the page,** centred, from the upper edge: as wide as the page, or wider where its height would not reach the lower edge. The bar has another size than the page, so this size is written out (`--fh-background-size`) and the same for both; no seam shows between them.
+- **Colours of devices and warnings** are legible in front of the picture and of the built-in background, which shows until the picture is loaded and after a failure. The change is made in one step, once the picture is decoded.
+
+`src/core/background-legible.ts` works this out, `background-paint.ts` turns it into values for the page, and `background-picture.ts` loads the pictures.
 
 ## Colour
 
