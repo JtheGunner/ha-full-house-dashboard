@@ -30,7 +30,7 @@ Add the dashboard and it is ready: a home view, a view for every room, a page fo
 - 🃏 **Cards for your own dashboards**: rooms, devices and more, each with a visual editor
 - 🛠 **Changed in the UI**, so YAML is optional
 - 🌓 **Light and dark**, in five styles, three of which follow the time of day
-- 🌎 **English and German**, following your Home Assistant language
+- 🌎 **17 languages**, following your Home Assistant language ([which ones](#-languages))
 
 <div align="center">
 <img src="docs/images/popup-light.png" alt="Popup of a group of lights" width="24%">
@@ -128,6 +128,14 @@ A vacuum often brings hundreds of entities. For Dreame, Roborock, Ecovacs, Xiaom
 ## 🌬️ Air purifiers
 
 For Xiaomi air purifiers, including Airfresh, the popup shows how long the filters last, fine dust, temperature, humidity and CO2, and leaves out technical values. [What is recognised](docs/configuration.md#air-purifiers)
+
+---
+
+## 🌎 Languages
+
+The dashboard speaks the language of your Home Assistant profile: Chinese (Simplified), Czech, Danish, Dutch, English, French, German, Hungarian, Italian, Norwegian (Bokmål), Polish, Portuguese, Portuguese (Brazil), Russian, Spanish, Swedish and Ukrainian. In any other language it is in English.
+
+All but English and German are translated by machine. If something reads wrong in your language, please open an issue or a pull request: every language is one file in [`src/core/locales/`](src/core/locales).
 
 ---
 
