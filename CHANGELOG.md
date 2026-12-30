@@ -37,6 +37,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The browser asks before you close or reload the page while a change is still being saved.
 - The switch of a plug with a child lock or a status light in its settings is shown in its room.
 - The socket of a machine has no switch on its card any more, and its popup asks before it switches off. While a machine has no area, that applies to every socket that measures power, and in a home with a machine also to a socket without an area. Hiding a sensor of either changes nothing about it. The switch of a machine that measures its own power, the switch of a socket with a night light and a group of switches with such a socket are treated the same way. `topics: switchable` brings the switch back.
+- A room tile no longer counts the socket of a machine as a device that is on. It counts the machine instead, while its program runs, is paused or waits for its start. A socket in `topics: switchable` counts like any other switch.
 - In a home with a lock, a gate, a garage door or a motorised window, the header always has the chip for what is open, with "0 open" or "All good" when nothing is, so that unlocking a door moves no card.
 - The paths `topic-today`, `topic-household`, `topic-security`, `topic-home`, `topic-unassigned` and `topic-found` belong to the dashboard. An own page needs another one.
 - Without `style:` the dashboard now shows `lamplight`. Set `style: focus` for the former look.
