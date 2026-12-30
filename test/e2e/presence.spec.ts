@@ -107,12 +107,23 @@ test("the header says who is at home from the sources that are steady", async ({
   );
 });
 
-test("a source can be chosen on the page What was found", async ({ page, dashboard, press }) => {
+test("a source can be chosen on the page What was found", async ({
+  page,
+  dashboard,
+  press,
+  homeAssistant,
+}) => {
   await page.goto(`${dashboard}/topic-found`);
   const mia = page.locator("fh-found-card li.item").filter({ hasText: "Mia" }).first();
   await expect(mia).toContainText("Mia Handy: changes too often, 46 times in 7 days");
   await press(mia.getByRole("button", { name: "Mia Handy: Mia" }));
   await expect(mia).toContainText(`Source: Mia Handy · ${en.found_chosen}`);
+  // The page says so at once, and saves meanwhile.
+  await expect
+    .poll(() => homeAssistant.call("lovelace/config", { url_path: dashboard.slice(1) }))
+    .toMatchObject({
+      strategy: { topics: { presence: { "person.mia": "device_tracker.mia_phone" } } },
+    });
   await page.goto(`${dashboard}/home`);
   await expect(
     page.locator("fh-header-card .chip").filter({ hasText: "0 at home · 1 unsure" }),
