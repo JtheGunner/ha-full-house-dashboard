@@ -1,13 +1,17 @@
 import type { HomeAssistant } from "../../src/core/types";
+import { developer } from "./developer";
 import { empty } from "./empty";
 import { everythingOffline } from "./everything-offline";
 import { familyHouse } from "./family-house";
 import { largeHome } from "./large-home";
 import { newInstallation } from "./new-installation";
+import { nothingUseful } from "./nothing-useful";
+import { poolAndGadgets } from "./pool-and-gadgets";
 import { sharedFlat } from "./shared-flat";
 import { smallFlat } from "./small-flat";
 import { thirtyContacts } from "./thirty-contacts";
 import { unknownIntegrations } from "./unknown-integrations";
+import { watchAndServer } from "./watch-and-server";
 
 /** Invented homes, as different from each other as real ones. */
 export const HOMES: Record<string, () => HomeAssistant> = {
@@ -19,5 +23,9 @@ export const HOMES: Record<string, () => HomeAssistant> = {
   thirtyContacts,
   unknownIntegrations,
   everythingOffline,
+  watchAndServer,
+  poolAndGadgets,
+  developer,
+  nothingUseful,
   empty,
 };

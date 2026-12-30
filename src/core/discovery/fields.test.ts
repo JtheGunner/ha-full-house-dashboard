@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
 import { detector, light, machine, many, reading, single, socket } from "../../../test/homes/parts";
+import type { TopicsConfig } from "../config";
 import { understand } from "./abilities";
 import { findFields, type Fields, type Source } from "./fields";
 import { takeInventory } from "./inventory";
 import type { FieldName } from "./meanings";
 
-function fieldsOf(entities: FixtureEntity[], shown: string[] = []): Fields {
+function fieldsOf(entities: FixtureEntity[], shown: string[] = [], topics?: TopicsConfig): Fields {
   const inventory = takeInventory(fixtureHass({ bath: "Bath", kitchen: "Kitchen" }, entities));
-  return findFields({ inventory, ...understand(inventory), shown: new Set(shown) });
+  return findFields({ inventory, ...understand(inventory), shown: new Set(shown), topics });
 }
 
 const names = ({ fields }: Fields): string[] =>
@@ -435,5 +436,170 @@ describe("findFields", () => {
     ]);
     const fields = fieldsOf([...servers, meter("socket")], ["sensor.socket_power"]);
     expect(fieldOf(fields, "energy")).toMatchObject({ isNew: false, sources: [{ id: "socket" }] });
+  });
+});
+
+describe("the choices of the user", () => {
+  const chosen = (entities: FixtureEntity[], topics: TopicsConfig): Fields =>
+    fieldsOf(entities, [], topics);
+  const code = (platform: string) =>
+    keyed(`${platform}_project`, platform, "stars", "open_issues", "latest_release");
+  const football = many(44, (index) => sensor("club", `${index}`, { platform: "football" }));
+  const ids = (sources: Source[] = []): string[] => sources.map(({ id }) => id);
+
+  it("accept a field or leave it out", () => {
+    const both = [...watch(), ...server()];
+    const fields = chosen(both, { fields: { health: "show", activity: "leave_out" } });
+    expect(names(fields)).toEqual(["activity left_out", "health accepted", "technology clear"]);
+    expect(fieldOf(fields, "activity")).toMatchObject({
+      hasEnough: false,
+      sources: [{ id: "watch" }],
+    });
+    expect(names(chosen(both, { fields: { technology: "show" } }))).toContain(
+      "technology accepted",
+    );
+  });
+
+  it("give an accepted field enough", () => {
+    const fields = chosen(code("github"), { fields: { development: "show" } });
+    expect(fieldOf(fields, "development").hasEnough).toBe(true);
+  });
+
+  it("make no field without a source", () => {
+    expect(chosen([], { fields: { energy: "show", media: "leave_out" } }).fields).toEqual([]);
+  });
+
+  it("take a new integration into an accepted field", () => {
+    const topics: TopicsConfig = { fields: { development: "show" } };
+    const fields = chosen([...code("github"), ...code("gitlab")], topics);
+    expect(names(fields)).toEqual(["development accepted"]);
+    expect(ids(fieldOf(fields, "development").sources)).toEqual(["github", "gitlab"]);
+  });
+
+  it("leave one of two sources out", () => {
+    const fields = chosen([...code("github"), ...code("gitlab")], {
+      sources: { github: "leave_out" },
+    });
+    expect(names(fields)).toEqual(["development open"]);
+    expect(ids(fieldOf(fields, "development").sources)).toEqual(["gitlab"]);
+    expect(fields.leftOut).toMatchObject([
+      { id: "github", platform: "github", isByHand: true, things: [{ id: "github_project" }] },
+    ]);
+    expect(meanings(fields.leftOut[0]!)).toEqual(["popularity", "tickets", "releases"]);
+  });
+
+  it("keep the energy of the home when one of three meters is left out", () => {
+    const meters = [meter("one"), meter("two"), meter("three")];
+    const fields = chosen(meters, { sources: { one: "leave_out" } });
+    expect(ids(fieldOf(fields, "energy").sources)).toEqual(["two", "three"]);
+    expect(ids(fields.leftOut)).toEqual(["one"]);
+  });
+
+  it("leave a device out of all its fields", () => {
+    const fields = chosen([...watch("one"), ...watch("two")], { sources: { one: "leave_out" } });
+    expect(fields.fields.map(({ sources }) => ids(sources))).toEqual([["two"], ["two"]]);
+    expect(ids(fields.leftOut)).toEqual(["one"]);
+  });
+
+  it("leave a candidate out", () => {
+    const fields = chosen(pool(), { sources: { pool: "leave_out" } });
+    expect(fields).toMatchObject({ fields: [], candidates: [], leftOut: [{ id: "pool" }] });
+    expect(meanings(fields.leftOut[0]!)).toEqual(["ph", "volume_flow_rate"]);
+  });
+
+  it("put a candidate into a field", () => {
+    const fields = chosen(pool(), { sources: { pool: "environment" } });
+    expect(names(fields)).toEqual(["environment accepted"]);
+    expect(fields).toMatchObject({ candidates: [], leftOut: [] });
+  });
+
+  it("make a source of what says nothing", () => {
+    const fields = chosen(football, { sources: { football: "media" } });
+    expect(names(fields)).toEqual(["media accepted"]);
+    const [source] = fieldOf(fields, "media").sources;
+    expect(source).toMatchObject({ id: "football", platform: "football", isByHand: true });
+    expect(source!.values).toEqual([{ meaning: "other", entities: football.map(({ id }) => id) }]);
+  });
+
+  it("keep a field clear that is so by itself", () => {
+    const sources = { football: "technology" } as const;
+    const fields = chosen([...server(), ...football], { sources });
+    expect(names(fields)).toEqual(["technology clear"]);
+    const found = fieldOf(fields, "technology").sources;
+    expect(found.map(({ id, isByHand }) => [id, isByHand])).toEqual([
+      ["mystery_server", false],
+      ["football", true],
+    ]);
+    expect(names(chosen(football, { sources, fields: { technology: "show" } }))).toEqual([
+      "technology accepted",
+    ]);
+  });
+
+  it("take a whole integration as one source, also what would be activity and health", () => {
+    const watches = [...watch("one"), ...watch("two")];
+    const fields = chosen(watches, { sources: { mystery_watch: "health" } });
+    expect(names(fields)).toEqual(["health accepted"]);
+    const { sources } = fieldOf(fields, "health");
+    expect(ids(sources)).toEqual(["mystery_watch"]);
+    expect(sources[0]!.things).toHaveLength(2);
+    expect(meanings(sources[0]!)).toEqual(["other", "pulse"]);
+  });
+
+  it("believe the choice for a device more than that for its integration", () => {
+    const sources = { mystery_watch: "leave_out", two: "health" } as const;
+    const fields = chosen([...watch("one"), ...watch("two")], { sources });
+    expect(names(fields)).toEqual(["health accepted"]);
+    expect(ids(fieldOf(fields, "health").sources)).toEqual(["two"]);
+    expect(fields.leftOut).toMatchObject([{ id: "mystery_watch", things: [{ id: "one" }] }]);
+  });
+
+  it("believe the choice for a source more than that for its field", () => {
+    const fields = chosen([...code("github"), ...code("gitlab")], {
+      fields: { development: "leave_out" },
+      sources: { github: "development" },
+    });
+    expect(names(fields)).toEqual(["development accepted"]);
+    expect(ids(fieldOf(fields, "development").sources)).toEqual(["github"]);
+  });
+
+  it("name an entity without a device by its id", () => {
+    const helper = {
+      ...sensor("", "tank", { deviceClass: "volume", unit: "L" }),
+      device: undefined,
+    };
+    const fields = chosen([helper], { sources: { [helper.id]: "environment" } });
+    expect(ids(fieldOf(fields, "environment").sources)).toEqual([helper.id]);
+  });
+
+  it("win over what is known about an integration", () => {
+    const entities = [sensor("copy", "size", { deviceClass: "data_size", platform: "backup" })];
+    expect(names(chosen(entities, { sources: { backup: "technology" } }))).toEqual([
+      "technology clear",
+    ]);
+  });
+
+  it("take no settings, but name the faults among them", () => {
+    const entities: FixtureEntity[] = [
+      ...football.slice(0, 1),
+      sensor("club", "setting", { platform: "football", category: "config" }),
+      { ...detector("problem", "club"), platform: "football", category: "diagnostic" },
+    ];
+    const { fields } = chosen(entities, { sources: { football: "media" } });
+    expect(fields[0]!.sources[0]).toMatchObject({
+      values: [{ meaning: "other", entities: [football[0]!.id] }],
+      faults: ["binary_sensor.club"],
+    });
+  });
+
+  it("change nothing when what they name is gone", () => {
+    const entities = [...watch(), ...pool(), ...code("github")];
+    expect(chosen(entities, { sources: { gone: "energy", lost: "leave_out" } })).toEqual(
+      fieldsOf(entities),
+    );
+  });
+
+  it("find nothing for an integration with the name of a method", () => {
+    const entities = code("constructor");
+    expect(names(chosen(entities, { sources: {}, fields: {} }))).toEqual(["development open"]);
   });
 });

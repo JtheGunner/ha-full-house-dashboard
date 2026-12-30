@@ -2,11 +2,11 @@
  * Groups sensors by where they come from and by the field of life they speak of. One value alone
  * can mislead, so a field needs an anchor.
  */
-import type { TopicsConfig } from "../config";
+import type { FieldChoice, SourceChoice, TopicsConfig } from "../config";
 import type { AbilityName, Doubt, Found } from "./abilities";
 import { CARRIERS, KNOWN_FIELDS } from "./integrations";
 import type { Fact, Inventory, Thing } from "./inventory";
-import { FIELD_NAMES, isEveryday, meaningOf, type FieldName } from "./meanings";
+import { FIELD_NAMES, isEveryday, meaningOf, type FieldName, type Meaning } from "./meanings";
 
 export interface Value {
   meaning: string;
@@ -61,6 +61,8 @@ interface Reading {
   /** Without one, the value is only one of everyday life. */
   field?: FieldName;
   meaning: string;
+  /** Whether the user decided where it belongs. */
+  isDecided?: boolean;
 }
 
 /** Everything one source says, before it is known which field that belongs to. */
@@ -75,10 +77,23 @@ interface Group {
 interface Claim {
   group: Group;
   readings: Reading[];
+  /** Only of what the user put there. */
+  chosen?: Chosen;
+}
+
+/** What the user decided about, as one source. */
+interface Chosen {
+  /** The name that the choice has in `topics.sources`. */
+  id: string;
+  choice: SourceChoice;
+  readings: Reading[];
+  faults: string[];
 }
 
 interface Survey {
+  /** Also of what the user decided about, because it still says something about the home. */
   readings: Reading[];
+  chosen: Chosen[];
   everyday: Map<Thing, Reading[]>;
   faults: Map<Thing, Fact[]>;
   /** The origins that tell the weather. */
@@ -118,10 +133,13 @@ const BESIDE_POWER = ["volume_storage", "volume", "volume_flow_rate", "ph", "pre
 const PERSONAL: FieldName[] = ["activity", "health"];
 const SHARED = FIELD_NAMES.filter((name) => !PERSONAL.includes(name));
 const CLEAR: FieldName[] = ["activity", "technology"];
+/** The meaning of what only the user understands. */
+const OTHER = "other";
 
 export function findFields(context: FieldContext): Fields {
-  const { inventory, shown } = context;
-  const { readings, everyday, faults, weather, switching, changingAir } = survey(context);
+  const { inventory, shown, topics } = context;
+  const surveyed = survey(context);
+  const { readings, chosen, faults, weather, switching, changingAir } = surveyed;
   const homeWith = (all: Reading[]): Home => ({
     realAreas: inventory.realAreas,
     weather,
@@ -129,13 +147,31 @@ export function findFields(context: FieldContext): Fields {
     measuresEnergy: measuresEnergy(all, switching),
   });
   const isUnshown = ({ fact }: Reading): boolean => !shown.has(fact.id);
-  const claims = claimsOf(readings, homeWith(readings));
+  const claims = claimsOf(
+    readings.filter(({ isDecided }) => !isDecided),
+    homeWith(readings),
+  );
+  for (const item of chosen)
+    if (item.choice !== "leave_out")
+      addTo(claims, item.choice, {
+        group: { id: item.id, known: item.choice, readings: item.readings },
+        readings: item.readings,
+        chosen: item,
+      });
   const unshownHome = homeWith(readings.filter(isUnshown));
 
   const fields = FIELD_NAMES.filter((name) => claims.has(name)).map((name): Field => {
-    const claimed = claims.get(name)!;
-    const sources = claimed.map(({ group, readings: own }) => sourceOf(group.id, own, faults));
-    const status = CLEAR.includes(name) ? "clear" : "open";
+    const all = claims.get(name)!;
+    const byHand = all.filter((claim) => claim.chosen);
+    const isLeftOut = topics?.fields?.[name] === "leave_out";
+    // A source that the user put into a field they left out is there alone.
+    const claimed = isLeftOut && byHand.length > 0 ? byHand : all;
+    const sources = claimed.map((claim) =>
+      claim.chosen
+        ? chosenSource(claim.chosen)
+        : sourceOf(claim.group.id, claim.readings, faultsOf(claim.readings, faults)),
+    );
+    const status = statusOf(name, topics?.fields?.[name], byHand.length > 0);
     return {
       name,
       status,
@@ -148,29 +184,55 @@ export function findFields(context: FieldContext): Fields {
     };
   });
 
+  const leftOut = chosen.filter(({ choice }) => choice === "leave_out").map(chosenSource);
+  return { fields, candidates: candidatesOf(surveyed, claims), leftOut };
+}
+
+function candidatesOf(
+  { readings, everyday, faults }: Survey,
+  claims: ReadonlyMap<FieldName, Claim[]>,
+): Source[] {
   // Many devices measure their power besides what they are for, so energy settles nothing.
   const settled = new Set(
-    fields
-      .filter(({ name }) => name !== "energy")
-      .flatMap(({ sources }) => sources.flatMap(({ things }) => things)),
+    [...claims]
+      .filter(([name]) => name !== "energy")
+      .flatMap(([, claimed]) => claimed.flatMap((claim) => claim.readings))
+      .map(({ thing }) => thing),
   );
   const measuring = new Set(ofField("energy", readings).map(({ thing }) => thing));
-  const candidates = [...everyday]
+  return [...everyday]
     .filter(
       ([thing, values]) => !settled.has(thing) && isWorthOffering(values, measuring.has(thing)),
     )
-    .map(([thing, values]) => sourceOf(thing.id, values, faults))
+    .map(([thing, values]) => sourceOf(thing.id, values, faultsOf(values, faults)))
     .sort((a, b) => b.values.length - a.values.length);
-  return { fields, candidates, leftOut: [] };
+}
+
+/** Everything that a source stands for. */
+export const entitiesOf = ({ values, faults }: Source): string[] => [
+  ...values.flatMap(({ entities }) => entities),
+  ...faults,
+];
+
+function statusOf(
+  name: FieldName,
+  choice: FieldChoice | undefined,
+  hasSourceByHand: boolean,
+): Field["status"] {
+  if (choice === "leave_out" && !hasSourceByHand) return "left_out";
+  if (CLEAR.includes(name) && choice !== "show") return "clear";
+  return choice === "show" || hasSourceByHand ? "accepted" : "open";
 }
 
 /** The only walk over all entities. */
-function survey({ inventory, found, doubts }: FieldContext): Survey {
+function survey({ inventory, found, doubts, topics }: FieldContext): Survey {
   const understood = new Set([
     ...found.filter(({ ability }) => WHOLE_DEVICE.includes(ability)).map(({ thing }) => thing),
     ...doubts.map(({ thing }) => thing),
   ]);
+  const sources = new Map(Object.entries(topics?.sources ?? {}));
   const readings: Reading[] = [];
+  const chosen = new Map<string, Chosen>();
   const everyday: Survey["everyday"] = new Map();
   const faults: Survey["faults"] = new Map();
   const weather: Survey["weather"] = new Set();
@@ -182,8 +244,11 @@ function survey({ inventory, found, doubts }: FieldContext): Survey {
       if (fact.domain === "weather") weather.add(originOf(fact, thing));
       if (fact.domain === "switch" && !fact.category) switching.add(thing);
       if (AIR_DOMAINS.includes(fact.domain)) changingAir.add(thing);
-      if (KNOWN_FIELDS[fact.platform] === "none") continue;
-      if (!isUnderstood && !thing.isService && isOfEverydayLife(fact))
+      const key = [thing.id, fact.platform].find((id) => sources.has(id));
+      const isDecided = key !== undefined;
+      if (isDecided) choose(chosen, key, sources.get(key)!, fact, thing);
+      if (knownField(fact.platform) === "none") continue;
+      if (!isDecided && !isUnderstood && !thing.isService && isOfEverydayLife(fact))
         addTo(everyday, thing, { fact, thing, meaning: fact.deviceClass });
       const meaning = meaningOf(fact);
       if (!meaning) continue;
@@ -193,10 +258,42 @@ function survey({ inventory, found, doubts }: FieldContext): Survey {
       // A speaker of the home is no service.
       if (field === "media" && !thing.isService) continue;
       if (name === "fault") addTo(faults, thing, fact);
-      readings.push({ fact, thing, field, meaning: name });
+      readings.push({ fact, thing, field, meaning: name, isDecided });
     }
   }
-  return { readings, everyday, faults, weather, switching, changingAir };
+  return {
+    readings,
+    // Settings alone are nothing to show.
+    chosen: [...chosen.values()].filter((item) => item.readings.length > 0),
+    everyday,
+    faults,
+    weather,
+    switching,
+    changingAir,
+  };
+}
+
+/** Adds a fact to what the user decided about, whatever it says. */
+function choose(
+  chosen: Map<string, Chosen>,
+  id: string,
+  choice: SourceChoice,
+  fact: Fact,
+  thing: Thing,
+): void {
+  const item = chosen.get(id) ?? { id, choice, readings: [], faults: [] };
+  chosen.set(id, item);
+  const meaning = meaningOf(fact);
+  if (meaning?.name === "fault") item.faults.push(fact.id);
+  if (fact.category) return;
+  item.readings.push({ fact, thing, meaning: meaningFor(choice, fact, meaning) });
+}
+
+/** In a field, only its own meanings count. What is left out keeps what it says. */
+function meaningFor(choice: SourceChoice, fact: Fact, meaning: Meaning | undefined): string {
+  if (choice === "leave_out")
+    return meaning?.name ?? (isOfEverydayLife(fact) ? fact.deviceClass : OTHER);
+  return meaning?.field === choice ? meaning.name : OTHER;
 }
 
 function claimsOf(readings: Reading[], home: Home): Map<FieldName, Claim[]> {
@@ -222,7 +319,7 @@ function groupsOf(readings: Reading[]): { personal: Group[]; shared: Group[] } {
   const shared = new Map<string, Group>();
   for (const reading of readings) {
     const { fact, thing } = reading;
-    const known = knownField(fact.platform);
+    const known = fieldKnownFor(fact.platform);
     const isPersonal = PERSONAL.includes(known ?? reading.field!);
     const id = isPersonal ? thing.id : originOf(fact, thing);
     const groups = isPersonal && !known ? personal : shared;
@@ -237,8 +334,11 @@ function groupsOf(readings: Reading[]): { personal: Group[]; shared: Group[] } {
 const originOf = ({ platform }: Fact, thing: Thing): string =>
   CARRIERS.has(platform) ? thing.id : platform;
 
-function knownField(platform: string): FieldName | undefined {
-  const known = KNOWN_FIELDS[platform];
+const knownField = (platform: string): FieldName | "none" | undefined =>
+  Object.hasOwn(KNOWN_FIELDS, platform) ? KNOWN_FIELDS[platform] : undefined;
+
+function fieldKnownFor(platform: string): FieldName | undefined {
+  const known = knownField(platform);
   return known === "none" ? undefined : known;
 }
 
@@ -324,22 +424,31 @@ const isWorthOffering = (values: Reading[], isMeasuring: boolean): boolean =>
     ? values.some(({ fact }) => BESIDE_POWER.includes(fact.deviceClass))
     : values.length > 1 || values.some(({ fact }) => isEveryday(fact));
 
-function sourceOf(id: string, readings: Reading[], faults: Survey["faults"]): Source {
-  const things = [...new Set(readings.map(({ thing }) => thing))];
+const thingsOf = (readings: Reading[]): Thing[] => [...new Set(readings.map(({ thing }) => thing))];
+
+/** The faults that the same origins tell about the same devices. */
+function faultsOf(readings: Reading[], faults: Survey["faults"]): string[] {
   const origins = new Set(readings.map(({ fact, thing }) => originOf(fact, thing)));
+  return thingsOf(readings).flatMap((thing) =>
+    (faults.get(thing) ?? [])
+      .filter((fact) => origins.has(originOf(fact, thing)))
+      .map(({ id }) => id),
+  );
+}
+
+const chosenSource = ({ id, readings, faults }: Chosen): Source =>
+  sourceOf(id, readings, faults, true);
+
+function sourceOf(id: string, readings: Reading[], faults: string[], isByHand = false): Source {
   const values = new Map<string, string[]>();
   for (const { meaning, fact } of readings) addTo(values, meaning, fact.id);
   return {
     id,
     platform: readings[0]!.fact.platform,
-    things,
+    things: thingsOf(readings),
     values: [...values].map(([meaning, entities]) => ({ meaning, entities })),
-    faults: things.flatMap((thing) =>
-      (faults.get(thing) ?? [])
-        .filter((fact) => origins.has(originOf(fact, thing)))
-        .map(({ id: entity }) => entity),
-    ),
-    isByHand: false,
+    faults,
+    isByHand,
   };
 }
 

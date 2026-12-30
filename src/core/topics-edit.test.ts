@@ -3,7 +3,9 @@ import type { FullHouseConfig, TopicsConfig } from "./config";
 import {
   assignHelper,
   bringBack,
+  chooseField,
   choosePresence,
+  chooseSource,
   leaveOutThing,
   makeSwitchable,
   showThing,
@@ -69,6 +71,28 @@ describe("the source of a person", () => {
   });
 });
 
+describe("a choice for what was found", () => {
+  it("is stored for a field and taken back without a trace", () => {
+    const chosen = chooseField(config(), "health", "leave_out");
+    expect(chosen).toEqual(config({ fields: { health: "leave_out" } }));
+    expect(chooseField(chosen, "health")).toEqual(config());
+    expect(chooseField(chosen, "health", "show")).toEqual(config({ fields: { health: "show" } }));
+  });
+
+  it("is stored for a source beside others", () => {
+    const both = chooseSource(config({ sources: { a: "energy" } }), "b", "leave_out");
+    expect(both).toEqual(config({ sources: { a: "energy", b: "leave_out" } }));
+    expect(chooseSource(both, "a")).toEqual(config({ sources: { b: "leave_out" } }));
+  });
+
+  it("takes any text for the name of a source", () => {
+    const before = config();
+    expect(chooseSource(before, "constructor")).toBe(before);
+    const chosen = chooseSource(before, "constructor", "media");
+    expect(Object.entries(chosen.topics!.sources!)).toEqual([["constructor", "media"]]);
+  });
+});
+
 it("knows both spellings, and keeps the one that is there", () => {
   const written = config({ show: [{ entity: ID }] });
   expect(showThing(written, ID)).toEqual(written);
@@ -83,6 +107,8 @@ it("changes nothing the second time, not even the order, and never its input", (
     (now: FullHouseConfig) => makeSwitchable(now, ID, true),
     (now: FullHouseConfig) => choosePresence(now, "person.ada", ID),
     (now: FullHouseConfig) => assignHelper(now, ID, "person.ada"),
+    (now: FullHouseConfig) => chooseField(now, "energy", "show"),
+    (now: FullHouseConfig) => chooseSource(now, "github", "leave_out"),
     (now: FullHouseConfig) => assignHelper(now, ID),
   ]) {
     const once = change(before);

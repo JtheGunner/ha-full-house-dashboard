@@ -9,8 +9,9 @@ import {
   type Question,
   type WearPart,
 } from "./abilities";
+import { entitiesOf, findFields, type Fields } from "./fields";
 import { takeInventory, type Fact, type Inventory, type Thing } from "./inventory";
-import { decide, topicItems, type Layout, type Tile, type TopicItems } from "./layout";
+import { decide, idsInRooms, topicItems, type Layout, type Tile, type TopicItems } from "./layout";
 import { findPresence, sourcesOf, type Presence } from "./people";
 import { rate, type Rated } from "./rating";
 
@@ -27,7 +28,9 @@ export interface Discovery {
   rated: Rated[];
   /** Open questions only. */
   doubts: Doubt[];
-  /** How many entities have no ability, by integration, the most first. */
+  /** Fields of life that sensors speak of, with the choices of the user. */
+  fields: Fields;
+  /** How many entities have neither an ability nor a field, by integration, the most first. */
   rest: { platform: string; count: number }[];
   /** Switches that probably give a machine its power and must not be switched off by accident. */
   sockets: ReadonlySet<string>;
@@ -115,6 +118,18 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
     visible.has(id),
   );
   const presence = findPresence(hass, inventory, topics);
+  const { household, security } = topicItems(rated);
+  const fields = findFields({
+    inventory,
+    found,
+    doubts,
+    shown: new Set([
+      ...idsInRooms(home),
+      ...[...household, ...security].flatMap(({ entities }) => entities),
+      ...(home.weather ? [home.weather] : []),
+    ]),
+    topics,
+  });
   return {
     layout: decide(rated, {
       inventory,
@@ -124,10 +139,11 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
       rooms: config.rooms,
     }),
     items: topicItems(rated, topics),
-    building: topicItems(rated).security,
+    building: security,
     rated,
     doubts: doubts.filter(({ entity }) => !leftOut.has(entity)),
-    rest: restOf(inventory, found, doubts, presence),
+    fields,
+    rest: restOf(inventory, found, doubts, presence, fields),
     sockets: new Set(sockets.filter((id) => !switchable.has(id))),
     switchable: sockets.filter((id) => switchable.has(id)),
     people: found.filter(({ ability }) => ability === "person").flatMap(({ entities }) => entities),
@@ -140,6 +156,7 @@ function restOf(
   found: Found[],
   doubts: Doubt[],
   { persons, asked, dismissed }: Presence,
+  { fields }: Fields,
 ): Discovery["rest"] {
   const known = new Set([
     ...found.flatMap(({ entities }) => entities),
@@ -147,6 +164,7 @@ function restOf(
     ...persons.flatMap(sourcesOf),
     ...asked,
     ...dismissed,
+    ...fields.flatMap(({ sources }) => sources.flatMap(entitiesOf)),
   ]);
   const counts = new Map<string, number>();
   for (const { facts } of things)

@@ -487,6 +487,8 @@ export const de: Record<LocaleKey, string> = {
   config_entities: "braucht eine Liste von Entitäten wie light.kitchen",
   config_topics: "braucht Einträge wie show, leave_out oder hide",
   config_presence: "braucht Einträge wie person.ada: binary_sensor.ada_home",
+  config_fields: "braucht Einträge wie development: show oder health: leave_out",
+  config_sources: "braucht Einträge wie github: development oder github: leave_out",
   config_hints: "braucht einen Eintrag leave_out",
   config_topic: "darf nur today, household und security enthalten",
   config_bar: "braucht Einträge wie hide oder order",

@@ -99,7 +99,9 @@ describe("discoveryOf", () => {
     const { rest } = discover([
       ...contact("door"),
       level("filter", "hood"),
-      ...many(3, (index) => reading("power", `meter${index}`, undefined, { platform: "meters" })),
+      ...many(3, (index) =>
+        reading("humidity", `meter${index}`, undefined, { platform: "meters" }),
+      ),
       { id: "sensor.sun", unregistered: true },
     ]);
     // The battery of the contact and the sun have no integration here.
@@ -367,5 +369,58 @@ describe("discoveryOf", () => {
       topics: { leave_out: ["person.mia"] },
     });
     expect([layout.people, found.people]).toEqual([["person.alex"], ["person.alex", "person.mia"]]);
+  });
+});
+
+describe("the fields", () => {
+  const server = (rest: Partial<FixtureEntity> = {}): FixtureEntity[] => [
+    {
+      id: "sensor.server_size",
+      device: "server",
+      platform: "mystery_server",
+      attributes: { device_class: "data_size", unit_of_measurement: "GB" },
+      ...rest,
+    },
+    {
+      id: "sensor.server_load",
+      device: "server",
+      platform: "mystery_server",
+      key: "cpu_load",
+      attributes: { unit_of_measurement: "%" },
+      ...rest,
+    },
+  ];
+
+  it("take their sources out of the rest, unless they were left out", () => {
+    expect(discover(server())).toMatchObject({ fields: { fields: [{ sources: [{}] }] }, rest: [] });
+    const { fields, rest } = discover(server(), {
+      topics: { sources: { mystery_server: "leave_out" } },
+    });
+    expect(fields).toMatchObject({ fields: [], leftOut: [{ id: "mystery_server" }] });
+    expect(rest).toEqual([{ platform: "mystery_server", count: 2 }]);
+  });
+
+  it("know nothing of an integration that is hidden, whatever was chosen", () => {
+    const hide = server().map(({ id }) => id);
+    for (const choice of [undefined, "technology", "leave_out"] as const)
+      expect(
+        discover(server(), {
+          hide,
+          topics: choice && { sources: { mystery_server: choice } },
+        }).fields,
+      ).toEqual({ fields: [], candidates: [], leftOut: [] });
+  });
+
+  it("are no news when a room shows them", () => {
+    const radio = (area?: string): FixtureEntity => ({
+      id: "media_player.radio",
+      device: "radio",
+      platform: "mystery_radio",
+      service: true,
+      area,
+    });
+    const isNew = (entities: FixtureEntity[]) => discover(entities).fields.fields[0]!.isNew;
+    expect(isNew([light("lamp", "kitchen"), radio()])).toBe(true);
+    expect(isNew([light("lamp", "kitchen"), radio("kitchen")])).toBe(false);
   });
 });

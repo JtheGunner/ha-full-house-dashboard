@@ -481,6 +481,8 @@ export const en = {
   config_entities: "needs a list of entities such as light.kitchen",
   config_topics: "needs entries such as show, leave_out or hide",
   config_presence: "needs entries such as person.ada: binary_sensor.ada_home",
+  config_fields: "needs entries such as development: show or health: leave_out",
+  config_sources: "needs entries such as github: development or github: leave_out",
   config_hints: "needs an entry leave_out",
   config_topic: "can only contain today, household and security",
   config_bar: "needs entries such as hide or order",

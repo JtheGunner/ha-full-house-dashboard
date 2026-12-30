@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { HOMES } from "../../../test/homes";
 import { mapIds, offline, renamed, withArea, withDevice } from "../../../test/homes/changes";
 import { largeHome } from "../../../test/homes/large-home";
+import { developer } from "../../../test/homes/developer";
 import {
   calendar,
   contact,
@@ -24,7 +25,7 @@ const CONFIG = { type: "custom:full-house" };
 const discover = (hass: HomeAssistant): Discovery =>
   discoveryOf(hass, CONFIG, buildHome(hass, CONFIG));
 
-/** The whole decision in readable form, one line per tile, device and reason. */
+/** The whole decision in readable form, one line per tile, device, reason and field. */
 function describeDecision({
   layout,
   rated,
@@ -32,6 +33,7 @@ function describeDecision({
   rest,
   sockets,
   presence: { persons, asked },
+  fields: { fields, candidates },
 }: Discovery): string[] {
   const { today, tiles, people, unassigned } = layout;
   const line = ({ ability, entities, points, reasons }: Rated): string =>
@@ -60,6 +62,11 @@ function describeDecision({
       "unsure",
       doubts.map(({ entity, question }) => `  ${entity}: ${question}`),
     ),
+    ...fields.map(({ name, status, sources }) => {
+      const things = new Set(sources.flatMap((source) => source.things));
+      return `field ${name}: ${status} · ${sources.length} sources, ${things.size} things`;
+    }),
+    ...candidates.map(({ id }) => `candidate: ${id}`),
     ...(sockets.size > 0 ? [`sockets: ${[...sockets].join(" ")}`] : []),
     ...(rest.length > 0
       ? [`rest: ${rest.map(({ platform, count }) => `${count} ${platform || "?"}`).join(", ")}`]
@@ -103,8 +110,9 @@ describe("the decision", () => {
       "  -1 events: calendar.workdays · service, only_counts",
       "unsure",
       "  binary_sensor.fridge_door: part_of_building",
+      "field energy: open · 3 sources, 3 things",
       "sockets: switch.washer_plug switch.coffee",
-      "rest: 21 ?",
+      "rest: 15 ?",
     ]
   `));
   it("largeHome", () => {
@@ -139,8 +147,9 @@ describe("the decision", () => {
         "unsure",
         "  sensor.alpha: is_program",
         "  sensor.beta: is_program",
+        "field media: open · 1 sources, 1 things",
         "sockets: switch.washer_plug switch.dryer_plug",
-        "rest: 1000 repositories, 500 builds, 56 ?, 2 servers",
+        "rest: 1000 repositories, 500 builds, 55 ?, 2 servers",
       ]
     `);
   });
@@ -217,6 +226,39 @@ describe("the decision", () => {
       "rest: 4 ?",
     ]
   `));
+  it("watchAndServer", () =>
+    expect(decisionOf("watchAndServer")).toMatchInlineSnapshot(`
+    [
+      "field activity: clear · 1 sources, 1 things",
+      "field health: open · 1 sources, 1 things",
+      "field technology: clear · 1 sources, 1 things",
+      "rest: 1 ?",
+    ]
+  `));
+  it("poolAndGadgets", () =>
+    expect(decisionOf("poolAndGadgets")).toMatchInlineSnapshot(`
+    [
+      "candidate: pool",
+      "rest: 40 mystery_gadget, 4 ?, 2 mystery_pool",
+    ]
+  `));
+  it("developer", () =>
+    expect(decisionOf("developer")).toMatchInlineSnapshot(`
+    [
+      "field development: open · 2 sources, 45 things",
+      "rest: 352 mystery_tracker, 299 mystery_code",
+    ]
+  `));
+  it("nothingUseful", () => {
+    const decision = decisionOf("nothingUseful");
+    expect(decision.filter((line) => /^(field|candidate)/.test(line))).toEqual([]);
+    expect(decision).toMatchInlineSnapshot(`
+      [
+        "no room: media_player.browser",
+        "rest: 100 mystery_club, 100 mystery_quiz, 100 mystery_gadget, 2 browser_mod, 1 ?, 1 mystery_car, 1 mystery_scale, 1 mystery_copy",
+      ]
+    `);
+  });
   it("empty", () => expect(decisionOf("empty")).toMatchInlineSnapshot(`[]`));
 });
 
@@ -283,13 +325,8 @@ describe.each(Object.keys(HOMES))("in %s", (name) => {
   });
 });
 
-it.each([
-  ["", () => false],
-  [", half of them hidden", (index: number) => index % 2 === 0],
-])("decides about 4000 entities%s in at most 25 ms", (_, isHidden) => {
-  const hass = largeHome(3850);
-  Object.values(hass.entities).forEach((entry, index) => (entry.hidden = isHidden(index)));
-  expect(Object.keys(hass.states).length).toBeGreaterThanOrEqual(4000);
+/** The fastest of several runs, because a busy computer only ever adds time. */
+function timeOf(hass: HomeAssistant): number {
   const home = buildHome(hass, CONFIG);
   const times = Array.from({ length: 20 }, () => {
     const start = performance.now();
@@ -297,6 +334,28 @@ it.each([
     discoveryOf(hass, CONFIG, { ...home });
     return performance.now() - start;
   });
-  // The fastest, because a busy computer only ever adds time.
-  expect(Math.min(...times)).toBeLessThan(25);
+  return Math.min(...times);
+}
+
+it.each([
+  ["", () => false],
+  [", half of them hidden", (index: number) => index % 2 === 0],
+])("decides about 4000 entities%s in at most 25 ms", (_, isHidden) => {
+  const hass = largeHome(3850);
+  Object.values(hass.entities).forEach((entry, index) => (entry.hidden = isHidden(index)));
+  expect(Object.keys(hass.states).length).toBeGreaterThanOrEqual(4000);
+  expect(timeOf(hass)).toBeLessThan(25);
+});
+
+it("decides about a large home with 1800 values of a developer in at most 25 ms", () => {
+  const large = largeHome(1500);
+  const added = developer();
+  expect(Object.keys(added.states)).toHaveLength(1800);
+  const hass: HomeAssistant = {
+    ...large,
+    states: { ...large.states, ...added.states },
+    entities: { ...large.entities, ...added.entities },
+    devices: { ...large.devices, ...added.devices },
+  };
+  expect(timeOf(hass)).toBeLessThan(25);
 });

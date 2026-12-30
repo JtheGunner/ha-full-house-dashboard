@@ -196,13 +196,13 @@ describe("fh-found-card", () => {
   it("counts the rest, which can be opened as well", async () => {
     const element = await show(connect(largeHome(), new Server()), { type });
     const rest = find(element, ".rest");
-    expect(textOf(rest)).toContain("1502 further values of 3 integrations and 56 without one");
+    expect(textOf(rest)).toContain("1502 further values of 3 integrations and 55 without one");
     rest.click();
     await element.updateComplete;
     expect(findAll(element, ".source").map(textOf)).toEqual([
       "repositories 1000",
       "builds 500",
-      "Without an integration 56",
+      "Without an integration 55",
       "servers 2",
     ]);
   });
