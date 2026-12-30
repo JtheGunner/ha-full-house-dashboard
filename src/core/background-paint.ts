@@ -59,17 +59,22 @@ function layerOf(name: string, style: StyleName, mode: Mode, values: Tokens): La
 /** The style whose card that is on `sky` borrows in front of a picture. */
 const SOLID_WHEN_ON: StyleName = "lamplight";
 
-type SurfacesOf = (style: StyleName, mode: Mode, values: Tokens, isPicture: boolean) => Surfaces;
+type SurfacesOf = (
+  style: StyleName,
+  mode: Mode,
+  values: Tokens,
+  isInFrontOfPicture: boolean,
+) => Surfaces;
 
 /**
  * What the text of a style lies on. `values` are those the look has already; they come before the
  * values of the style. White glass would need a much stronger veil in front of a picture, so there
  * `sky` has glass in the colour of the page, and a solid card for one that is on.
  */
-export const surfacesOf: SurfacesOf = (style, mode, values, isPicture) => {
+export const surfacesOf: SurfacesOf = (style, mode, values, isInFrontOfPicture) => {
   const layer = (name: string): Layer => layerOf(name, style, mode, values);
   const page = parseColor(values.background ?? PAGE[mode])!;
-  const isTinted = isPicture && style === "sky";
+  const isTinted = isInFrontOfPicture && style === "sky";
   const glass = layer("surface-rest");
   const rest = isTinted ? { ...glass, color: page } : glass;
   const target = contrast(BLACK, page) >= contrast(WHITE, page) ? BLACK : WHITE;

@@ -9,6 +9,8 @@ const HOUR_MS = 60 * 60 * 1000;
 /** Home Assistant signs the address of a media source for this long. */
 const VALID_FOR_MS = 24 * HOUR_MS;
 const RENEW_AFTER_MS = 23 * HOUR_MS;
+/** A failure can be short, such as while Home Assistant starts, and a wall tablet is never reloaded. */
+const RETRY_AFTER_MS = 5 * 60 * 1000;
 
 const MEDIA_SOURCE = "media-source://";
 const IMAGE_ENTITY = "media-source://image/";
@@ -21,7 +23,10 @@ interface Entry {
   picture?: Picture;
   /** Until when the picture may stay although it could not be renewed. */
   validUntil: number;
-  /** Held, so that the browser keeps the decoded picture for the page. */
+  /**
+   * Read by nobody, but not to be removed: while it is held, the browser can probably paint the
+   * picture again from memory, also when its address has expired.
+   */
   element?: HTMLImageElement;
   /** Who wants to know when the picture is there; the same function counts once. */
   listeners: Set<() => void>;
@@ -40,7 +45,7 @@ export function forgetPictures(): void {
   followed = new WeakSet();
 }
 
-/** Lets pictures that failed be asked for again: the connection is back, or a page was opened. */
+/** Lets pictures that failed be asked for again at once: the connection is back, or a page was opened. */
 export function retryPictures(): void {
   for (const [image, entry] of entries)
     if (entry.phase === "failed") {
@@ -144,12 +149,15 @@ function isDue({ phase, source, askedAt }: Entry, wanted: string): boolean {
   // One that is loading may finish first, else an entity that changes often would never show any.
   if (phase === "loading") return false;
   if (source !== wanted) return true;
-  return phase === "ready" && isMediaSource(source) && Date.now() - askedAt >= RENEW_AFTER_MS;
+  const age = Date.now() - askedAt;
+  if (phase === "failed") return age >= RETRY_AFTER_MS;
+  return isMediaSource(source) && age >= RENEW_AFTER_MS;
 }
 
 /**
  * The picture when it is ready, the same object until there is another one; else starts loading and
- * calls `onReady` once it is. Every change of a state asks, so an address is renewed without a timer.
+ * calls `onReady` once it is. Every change of a state asks, so an address is renewed, and
+ * a failed picture asked for again, without a timer.
  */
 export function pictureFor(
   hass: PictureHass,

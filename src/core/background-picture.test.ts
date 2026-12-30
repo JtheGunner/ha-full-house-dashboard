@@ -6,7 +6,8 @@ import { FakeImages } from "../../test/images";
 import { forgetPictures, pictureFor, retryPictures } from "./background-picture";
 import type { HomeAssistant } from "./types";
 
-const HOUR = 60 * 60 * 1000;
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
 const LAKE = "media-source://image_upload/lake";
 const WOOD = "media-source://image_upload/wood";
 const FRAME = "media-source://image/image.frame";
@@ -197,6 +198,26 @@ describe("pictureFor", () => {
       expect(images.all).toHaveLength(1);
     });
 
+    it("shows one that was unavailable at first, and asks again for one that failed", async () => {
+      const { hass } = home();
+      expect(urlIn(changed(hass, "unavailable", "a"))).toBeUndefined();
+      expect(images.all).toHaveLength(0);
+      urlIn(hass);
+      images.last().fail();
+      await settle();
+      urlIn(changed(hass, "unavailable", "a"));
+      // Back with the same address as before.
+      urlIn(hass);
+      expect(images.all).toHaveLength(1);
+      vi.advanceTimersByTime(5 * MINUTE);
+      urlIn(hass);
+      expect(images.all).toHaveLength(2);
+      images.last().finish();
+      await settle();
+      expect(urlIn(hass)).toContain("token=a");
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
     it("tries again when the entity has another picture", async () => {
       const { hass } = home();
       urlIn(hass);
@@ -280,6 +301,53 @@ describe("pictureFor", () => {
     await settle();
     expect(onReady).toHaveBeenCalledTimes(1);
     expect(ask()?.url).toBe("/lake");
+  });
+
+  it("asks again five minutes after a failure, not before, and warns once only", async () => {
+    // Home Assistant can be connected before its media sources are ready.
+    const { hass, callWS } = home("/lake");
+    callWS.mockRejectedValueOnce(new Error("unknown command"));
+    callWS.mockRejectedValueOnce(new Error("unknown command"));
+    const onReady = vi.fn();
+    const askAfter = async (ms: number): Promise<number> => {
+      vi.advanceTimersByTime(ms);
+      expect(pictureFor(hass, LAKE, onReady)).toBeUndefined();
+      await settle();
+      return callWS.mock.calls.length;
+    };
+    expect(await askAfter(0)).toBe(1);
+    expect(await askAfter(5 * MINUTE - 1000)).toBe(1);
+    expect(await askAfter(1000)).toBe(2);
+    expect(await askAfter(5 * MINUTE - 1000)).toBe(2);
+    expect(await askAfter(1000)).toBe(3);
+    images.last().finish();
+    await settle();
+    expect(onReady).toHaveBeenCalledTimes(1);
+    expect(pictureFor(hass, LAKE, onReady)?.url).toBe("/lake");
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks again after a failed renewal and keeps the old picture meanwhile", async () => {
+    const { hass, callWS } = home("/lake?1", "/lake?2");
+    const urlNow = (): string | undefined => pictureFor(hass, LAKE, vi.fn())?.url;
+    urlNow();
+    await settle();
+    images.last().finish();
+    await settle();
+    callWS.mockRejectedValueOnce(new Error("lost"));
+    vi.advanceTimersByTime(23 * HOUR);
+    urlNow();
+    await settle();
+    expect(urlNow()).toBe("/lake?1");
+    expect(callWS).toHaveBeenCalledTimes(2);
+    vi.advanceTimersByTime(5 * MINUTE);
+    expect(urlNow()).toBe("/lake?1");
+    await settle();
+    expect(callWS).toHaveBeenCalledTimes(3);
+    expect(urlNow()).toBe("/lake?1");
+    images.last().finish();
+    await settle();
+    expect(urlNow()).toBe("/lake?2");
   });
 
   it("tries again when a page is opened, but only what failed", async () => {

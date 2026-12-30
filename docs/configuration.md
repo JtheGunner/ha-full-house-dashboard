@@ -96,7 +96,7 @@ strategy:
 - `colors` holds one to eight colours, each `#rgb`, `#rrggbb` or `"r, g, b"`, optionally followed by its place in percent. A colour without a place is spread evenly by its position in the list. One colour is a plain area.
 - `image` is a `media-source://` id or an address that starts with a single `/`, such as `/local/evening.jpg` for a file in the folder `www`. Other addresses are refused, so the dashboard loads nothing from the internet by itself; a media source that leads to another host is not shown either. Cameras are streams and are refused as well.
 - An image entity, `media-source://image/image.…`, shows its still picture and follows its changes.
-- A picture covers the page from the upper edge, centred. While it loads, and when it cannot be loaded, the built-in background shows. The reason is in the console of the browser; the dashboard tries again when a page is opened or the connection returns.
+- A picture covers the page from the upper edge, centred. While it loads, and when it cannot be loaded, the built-in background shows. The reason is in the console of the browser; the dashboard tries again after five minutes, and at once when another page is opened or the connection returns.
 - `veil` is how strongly the page colour covers a picture, from 0 to 100 percent. Where less would make text hard to read, the legible minimum counts, also without `veil`: 56 in the light, 63 (`sky`) or 66 in the dark. In `theme` it depends on your theme: one whose text is hardly legible on its own plain page can need so strong a veil that the picture is not visible.
 - What is missing stays built in. One definition serves light and dark, and choosing another style keeps it.
 
