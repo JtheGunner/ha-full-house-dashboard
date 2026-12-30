@@ -82,6 +82,14 @@ export function backgroundAt(
   return isWholeDay(own) ? own : own[time];
 }
 
+/** The same, but nothing where there is a mistake: a block written by hand is not checked before. */
+export const paintableAt = (
+  backgrounds: Backgrounds | undefined,
+  style: StyleName,
+  time: TimeOfDay,
+): Background | undefined =>
+  backgroundProblem(backgrounds) ? undefined : backgroundAt(backgrounds, style, time);
+
 /** An address of this Home Assistant, or a picture of one of its media sources. */
 const isImage = (image: string): boolean =>
   // Browsers read a backslash as a slash and drop tabs and line breaks, so both could turn an

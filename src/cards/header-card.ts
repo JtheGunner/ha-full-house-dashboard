@@ -479,7 +479,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   private hintChip(hass: HomeAssistant): TemplateResult | typeof nothing {
     if (!this.hasHintChip || !canHaveHints(this.home(hass), this.discovery(hass))) return nothing;
     return html`<fh-hint-chip
-      style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}
+      style=${warningStyle(styleOf(this.dashboard), modeOf(hass), this.dashboard.backgrounds)}
       .hass=${hass}
       .hints=${this.hints(hass)}
       .isPending=${this.areHintsPending}
@@ -545,7 +545,9 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const { target } = chip;
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
     const isColored = chip.kind && (style === "lamplight" || style === "rooms");
-    const accent = isColored ? accentStyle(KINDS[chip.kind!][mode], style, mode) : "";
+    const accent = isColored
+      ? accentStyle(KINDS[chip.kind!][mode], style, mode, this.dashboard.backgrounds)
+      : "";
     const className = `chip surface ${chip.isWarning ? "warning" : ""} ${chip.isReserved ? "reserved" : ""}`;
     return target
       ? html`<button

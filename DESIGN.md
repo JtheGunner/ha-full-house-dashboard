@@ -36,7 +36,7 @@ Set with `style:` in the configuration; `lamplight` is the default. They share l
 
 ## Time of day
 
-Morning, day, evening and night follow the sun where Home Assistant knows it: night below −6°, day above 6°, in between morning while it rises and evening while it sets. Else they follow the clock, in the hours of the greeting. The background changes at once and lies still while the page scrolls. It starts at the upper edge of the screen. The bar at the top always shows the piece of it that lies there, solid and without a shadow: the page looks of one piece, and no text shines through under the menus. In `focus` and `theme`, on pages with a background of their own and while cards are edited, the bar has one colour. In `sky` light mode is always a light sky with dark text and dark mode a deep one with light text, also at night.
+Morning, day, evening and night follow the sun where Home Assistant knows it: night below −6°, day above 6°, in between morning while it rises and evening while it sets. Else they follow the clock, in the hours of the greeting. The background changes at once and lies still while the page scrolls. It starts at the upper edge of the screen. The bar at the top always shows the piece of it that lies there, solid and without a shadow: the page looks of one piece, and no text shines through under the menus. In `focus` and `theme` without an [own background](#own-backgrounds), on pages for which Home Assistant has a background and while cards are edited, the bar has one colour. In `sky` light mode is always a light sky with dark text and dark mode a deep one with light text, also at night.
 
 `lamplight`, two tones from the top, which end in the page:
 
@@ -69,6 +69,20 @@ The sky is calm: no sun, no moon and no shapes, whose edges would travel behind 
 
 Values are in `src/core/scenes.ts`. No `backdrop-filter`: glass is a see-through colour, because blurring is slow on a wall tablet.
 
+### Own backgrounds
+
+With `backgrounds` in the configuration, a style has colours of the user in place of its built-in background, for the whole day or for single times of day. One colour is a plain area, several are a gradient, linear or as a circle from the middle. It fills page and bar like the built-in ones, also in `focus` and `theme`, whose bar then has no shadow.
+
+The user may choose any colours, and all text stays legible in front of them:
+
+- **Text** has the neutral colour of the mode in every style, in `theme` that of the theme. Soft text is 88 % of it.
+- **Colours give way, not the text.** Normal and soft text reach 4.5:1 on the bare page, on a see-through card at rest and on a see-through card that is on. Where they do not, the colour is mixed with the plain page (`#fbfbfc`, in the dark `#101215`, in `theme` that of the theme) in steps of 2 %, each colour only as far as needed. What lies between two colours is checked as well, because yellow and blue have a dark middle; there both give way. The configuration keeps what the user chose.
+- **In `theme`** a text can be hard to read even on the plain page or on the cards when it is softer. Soft text then has the full colour of the text, and if that is not enough, the text moves towards black or white.
+- **The glass of a card at rest in dark `sky` becomes denser** in front of light colours, with as much of the plain page behind its white as it takes. The card is then never lighter than in front of the built-in sky (`SKY_AT_REST`), and a warning on it stays a colour instead of turning almost white.
+- **Colours of devices and warnings** are made legible on the cards in front of the own colours as well, for the least favourable time of day, so that they do not change with the hour. So are an own accent in `focus` and that of `theme`, also on the page. The built-in accent stays as it is.
+
+`src/core/background-legible.ts` works this out, `background-paint.ts` turns it into values for the page.
+
 ## Colour
 
 - **Accent:** in `focus`, unless the configuration names another with `accent_color`. `#12707a` carries white text. `#6cc7d0` is the same hue for text and icons on dark. Both are the constant `ACCENT` in `src/core/tokens.ts`, the only place to change them. White on the accent needs a contrast of at least 4.5:1.
@@ -83,7 +97,7 @@ Values are in `src/core/scenes.ts`. No `backdrop-filter`: glass is a see-through
 - **A room in `rooms`** has 13 % of its colour on the surface, in the dark 20 %; with light 30 to 42 %, in the dark 46 to 36 %. Its icon appears once more, large and pale, cut off by the lower right corner (`src/core/room-look.ts`).
 - **The small round icons** of a tile are filled with the colour of their device while it is on; on a lit tile, except in `sky`, they are white with a coloured icon. In `focus` and `theme` they have the colour of the text on the tile instead, which is dark on a light accent.
 - **Warning** is `#be4a32`, stronger than the colour of heating, in `theme` made darker or lighter where the cards need it: an open lock, low battery, problem, a part or maintenance that is due, a machine that has stopped, danger in the topic Security, the icon of every hint, a task that could not be saved, and the question before unlocking, resetting or switching off a socket. Where it is written on a card, it is made darker or lighter until it is legible there, and no further, so that it is still a colour in front of a dark sky (`warningStyle` in `src/core/accent.ts`). It is written only on cards at rest.
-- Components read `var(--fh-…)` only. A colour written directly into a component is a mistake; the exceptions are the colours of the rooms (`ROOM_COLORS` in `src/core/tokens.ts`) and what `room-look.ts`, `lamp-light.ts`, `accent.ts`, `filled.ts`, `theme-colors.ts` and `scenes.ts` in `src/core/` compute, the white knob of switch, slider and ring with its shadow, the white that `tint-white` mixes into a colour, the scales for colour temperature and hue, and the six colour swatches of a lamp.
+- Components read `var(--fh-…)` only. A colour written directly into a component is a mistake; the exceptions are the colours of the rooms (`ROOM_COLORS` in `src/core/tokens.ts`) and what `room-look.ts`, `lamp-light.ts`, `accent.ts`, `filled.ts`, `theme-colors.ts`, `scenes.ts` and `background-paint.ts` in `src/core/` compute, the white knob of switch, slider and ring with its shadow, the white that `tint-white` mixes into a colour, the scales for colour temperature and hue, and the six colour swatches of a lamp.
 - On a card that is on the tokens themselves change (`.surface.on` in `src/cards/base-card.ts`), so whatever sits on it needs no rule of its own. Tokens ending in `-on` hold what applies there, those ending in `-rest` what applies to a device that is off.
 
 ### Colours of the user

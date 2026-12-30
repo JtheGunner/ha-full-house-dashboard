@@ -26,7 +26,8 @@ export const GLOW: PerTime<readonly [string, string]> = {
     night: ["#1a2350", "#131829"],
   },
 };
-const PAGE = { light: "#fbfbfc", dark: "#101215" };
+/** The plain page of the styles that have no colour of their own there. */
+export const PAGE = { light: "#fbfbfc", dark: "#101215" };
 
 /** `rooms`: the page and a large disc on it. */
 export const DISC: PerTime<readonly [string, string]> = {
@@ -173,7 +174,7 @@ interface Scene {
 }
 
 /** The bar shows the same value. */
-const ALL_IN_BAR = { "header-image": "var(--fh-background)", "header-shadow": "none" };
+export const ALL_IN_BAR = { "header-image": "var(--fh-background)", "header-shadow": "none" };
 
 function glow(mode: Mode, time: TimeOfDay): Scene {
   const [top, next] = GLOW[mode][time];

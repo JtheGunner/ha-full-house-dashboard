@@ -1,3 +1,5 @@
+import type { Backgrounds } from "./background";
+import { ownGrounds } from "./background-paint";
 import {
   GRAPHIC_RATIO,
   INK,
@@ -65,12 +67,15 @@ export const machineColor = (
   ...look: [style: StyleName, mode: Mode, room?: Pick<Room, "color">]
 ): string | undefined => (state === "stopped" ? WARNING : deviceColor(sensor, ...look));
 
-function groundsOf(style: StyleName, mode: Mode): string[] {
+function groundsOf(style: StyleName, mode: Mode, backgrounds?: Backgrounds): string[] {
   // Glass is as dark as the sky behind it, so on a dark card the colour is always the lighter one.
   // The cards of `focus` leave more contrast than those of `lamplight`.
-  return [GROUNDS.lamplight, GROUNDS[isPlain(style) ? "lamplight" : style]].map(
-    (ground) => ground[mode],
-  );
+  const builtIn = [GROUNDS.lamplight, GROUNDS[isPlain(style) ? "lamplight" : style]];
+  const own = ownGrounds(backgrounds, style, mode);
+  return [
+    ...builtIn.map((ground) => ground[mode]),
+    ...(own ? [own.rest, own.on].map((ground) => toCss(ground)) : []),
+  ];
 }
 
 const legibleOn = (grounds: string[], color: Rgb, ratio: number): Rgb =>
@@ -79,19 +84,32 @@ const legibleOn = (grounds: string[], color: Rgb, ratio: number): Rgb =>
 /**
  * Sets the colour of a warning that is written on a card at rest, as `--fh-warning-text`. In `theme`
  * the warning is legible already, and only the page of the theme tells whether it is light or dark.
+ * `backgrounds` are the own ones, for what is not in a popup.
  */
-export function warningStyle(style: StyleName, mode: Mode): string {
+export function warningStyle(style: StyleName, mode: Mode, backgrounds?: Backgrounds): string {
   if (style === "theme") return "";
+  // The glass in front of an own background keeps to `SKY_AT_REST` as well, see `restGlass`.
   const isDarkSky = style === "sky" && mode === "dark";
-  const grounds = isDarkSky ? [GROUNDS.lamplight.dark, SKY_AT_REST] : groundsOf(style, mode);
+  const grounds = isDarkSky
+    ? [GROUNDS.lamplight.dark, SKY_AT_REST]
+    : groundsOf(style, mode, backgrounds);
   return `--fh-warning-text: ${toCss(legibleOn(grounds, parseColor(WARNING)!, TEXT_RATIO))};`;
 }
 
-/** Sets the accent of a card or popup to the colour, as far as needed darker or lighter. */
-export function accentStyle(color: string | undefined, style: StyleName, mode: Mode): string {
+/**
+ * Sets the accent of a card or popup to the colour, as far as needed darker or lighter.
+ * `backgrounds` are the own ones, for what is not in a popup.
+ */
+export function accentStyle(
+  color: string | undefined,
+  style: StyleName,
+  mode: Mode,
+  backgrounds?: Backgrounds,
+): string {
   const wanted = color === undefined ? undefined : parseColor(color);
   if (!wanted || isPlain(style)) return "";
-  const on = (ratio: number): Rgb => legibleOn(groundsOf(style, mode), wanted, ratio);
+  const grounds = groundsOf(style, mode, backgrounds);
+  const on = (ratio: number): Rgb => legibleOn(grounds, wanted, ratio);
   const accent = on(GRAPHIC_RATIO);
   const values = {
     accent,

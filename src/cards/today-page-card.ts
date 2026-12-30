@@ -122,7 +122,10 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
       this.listView(hass, known),
     );
     const failed = lists.flatMap(({ lines }) => lines.filter(({ hasFailed }) => hasFailed));
-    return html`<div class="columns" style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}>
+    return html`<div
+        class="columns"
+        style=${warningStyle(styleOf(this.dashboard), modeOf(hass), this.dashboard.backgrounds)}
+      >
         ${
           today.calendars.length > 0
             ? html`<div class="page">${this.days(hass, now)}</div>`

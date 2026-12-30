@@ -163,7 +163,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
     const name = config.name || nameInRoom(full, config.full_name ? undefined : room?.name);
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
     const color = colorText(config.color) ?? deviceColor(state, style, mode, room);
-    const accent = accentStyle(color, style, mode);
+    const accent = accentStyle(color, style, mode, this.dashboard.backgrounds);
     const missing = isUnavailable(state);
     const surface = `surface ${missing ? "missing" : ""} ${isActive(state) ? "on" : ""}`;
     const control =

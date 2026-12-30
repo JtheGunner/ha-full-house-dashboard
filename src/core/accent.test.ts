@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
+import { MODES, NASTY, pagesOf, randomColors } from "../../test/backgrounds";
 import { accentStyle, deviceColor, GROUNDS, SKY_AT_REST, warningStyle } from "./accent";
+import { groundsOver } from "./background-legible";
+import { backgroundValues, surfacesOf } from "./background-paint";
 import { contrast, mix, parseColor, type Rgb } from "./color";
 import type { Room } from "./home-model";
 import { skyColors } from "./scenes";
 import { TIMES } from "./time-of-day";
 import { KINDS, STYLE_NAMES, STYLES, type StyleName, WARNING } from "./tokens";
+import { readThemeColor } from "./theme-colors";
 import type { HassEntityState } from "./types";
 
 const entity = (id: string, state: string, attributes: object = {}): HassEntityState => ({
@@ -146,5 +150,49 @@ describe("warningStyle", () => {
       ...restingGlass("dark").map((tone) => contrast([255, 255, 255], tone)),
     );
     expect(contrast([255, 255, 255], parseColor(SKY_AT_REST)!)).toBeCloseTo(lightest, 1);
+  });
+});
+
+describe("in front of own colours", () => {
+  const cases = (["lamplight", "rooms", "sky"] as const).flatMap((style) =>
+    MODES.map((mode) => [style, mode] as const),
+  );
+  /** Each card at rest and each that is on, in front of the colours. */
+  function cardsOver(colors: string[], style: StyleName, mode: "light" | "dark"): [Rgb, Rgb][] {
+    const values = backgroundValues({ colors }, style, mode, {})!;
+    const surfaces = surfacesOf(style, mode, {}, false);
+    const rest = values.surface ? readThemeColor(values.surface)! : surfaces.rest;
+    return pagesOf(values.background!).map((page) => {
+      const [, atRest, on] = groundsOver(page, { ...surfaces, rest });
+      return [atRest!, on!];
+    });
+  }
+
+  it.each(cases)("keeps accents and warnings legible in %s, %s", (style, mode) => {
+    for (const colors of [...NASTY, ...randomColors(40)]) {
+      const backgrounds = { [style]: { colors } };
+      const cards = cardsOver(colors, style, mode);
+      const warning = read(warningStyle(style, mode, backgrounds))["--fh-warning-text"]!;
+      const worst = (color: string, grounds: Rgb[]): number =>
+        Math.min(...grounds.map((ground) => contrast(parseColor(color)!, ground)));
+      const atRest = cards.map(([rest]) => rest);
+      expect(worst(warning, atRest), `${colors}`).toBeGreaterThanOrEqual(4.5);
+      for (const device of ["#ffc05c", "#9c523b", "#ffffff", "#000000"]) {
+        const values = read(accentStyle(device, style, mode, backgrounds));
+        for (const [name, ratio] of [
+          ["accent", 3],
+          ["accent-text", 4.5],
+        ] as const)
+          expect(
+            worst(values[`--fh-${name}`]!, cards.flat()),
+            `${name} of ${device} in front of ${colors}`,
+          ).toBeGreaterThanOrEqual(ratio);
+      }
+    }
+  });
+
+  it("keeps the warning of the dark sky as it is", () => {
+    const backgrounds = { sky: { colors: ["#777777"] } };
+    expect(warningStyle("sky", "dark", backgrounds)).toBe(warningStyle("sky", "dark"));
   });
 });

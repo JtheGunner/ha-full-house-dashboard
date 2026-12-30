@@ -30,7 +30,8 @@ export function mix(color: Rgb, percent: number, other: Rgb): Rgb {
   return [part(0), part(1), part(2)];
 }
 
-function luminance(color: Rgb): number {
+/** How light a colour is as WCAG 2 defines it, from 0 to 1. */
+export function luminance(color: Rgb): number {
   const [red, green, blue] = color.map((channel) => {
     const value = channel / 255;
     return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;

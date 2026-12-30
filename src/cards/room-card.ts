@@ -439,7 +439,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     const openPopup = (): void => this.popup({ entityId: id });
     return html`<button
       class="device ${hasOnOff(id) && isActive(state) ? "active" : ""} ${state ? "" : "missing"}"
-      style=${accentStyle(deviceColor(state, style, mode, room), style, mode)}
+      style=${accentStyle(deviceColor(state, style, mode, room), style, mode, this.dashboard.backgrounds)}
       aria-label="${friendlyName(state, id)}: ${stateText(hass, state)}"
       @click=${(event: Event) => {
         if (!state) return;
