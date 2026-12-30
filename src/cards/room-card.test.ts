@@ -99,6 +99,24 @@ describe("fh-room-card options", () => {
       );
   });
 
+  it("shows a warm light in sky as bright as its tile allows", async () => {
+    const dashboard = { ...OURS, style: "sky" as const };
+    const accent = (element: RoomCard): string =>
+      buttons(element)[0]!.style.getPropertyValue("--fh-accent");
+    const expected = (ground: "on" | "rest"): string =>
+      /--fh-accent: (#\w+)/.exec(
+        accentStyle("#ffc05c", "sky", "light", { ground, isLight: true }),
+      )![1]!;
+    expect(accent(await tile({ dashboard }))).toBe(expected("on"));
+    // The lamp of another room on a tile without light.
+    const hass = fixtureHass({ living: "Living room", hall: "Hall" }, [
+      ...ENTITIES,
+      { id: "light.hall", state: "off", area: "hall" },
+    ]);
+    const other = await tile({ dashboard, room: "hall", buttons: ["light.lamp"] }, hass);
+    expect(accent(other)).toBe(expected("rest"));
+  });
+
   it("prefers a fixed subtitle to that of an entity", async () => {
     const card = await tile({ subtitle: "Upstairs", subtitle_entity: "sensor.wet" });
     expect(textOf(find(card, ".label"))).toBe("Upstairs");

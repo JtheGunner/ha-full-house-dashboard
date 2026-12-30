@@ -1,5 +1,5 @@
 import { css, html, nothing, type TemplateResult } from "lit";
-import { accentStyle, deviceColor } from "../core/accent";
+import { accentStyle, deviceColor, type Ground, isLight } from "../core/accent";
 import { runTap, automaticTap, type CardAction, type TileButton } from "../core/card-actions";
 import { checkOptions, colorText, valueText } from "../core/card-options";
 import { entityIdOf } from "../core/config";
@@ -407,7 +407,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     // On a lit tile the small icons lie on white, also in the dark.
     const mode = isLit && styleOf(this.dashboard) !== "sky" ? "light" : modeOf(hass);
     return html`<div class="icons ${isOwn ? "own" : ""}">
-      ${shown.map((button) => this.icon(hass, button, room, mode))}
+      ${shown.map((button) => this.icon(hass, button, room, mode, isLit ? "on" : "rest"))}
     </div>`;
   }
 
@@ -416,13 +416,17 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     { entity: id, icon, tap_action }: TileButton,
     room: Room,
     mode: ReturnType<typeof modeOf>,
+    ground: Ground,
   ): TemplateResult {
     const state = hass.states[id];
     const style = styleOf(this.dashboard);
     const openPopup = (): void => this.popup({ entityId: id });
     return html`<button
       class="device ${hasOnOff(id) && isActive(state) ? "active" : ""} ${state ? "" : "missing"}"
-      style=${accentStyle(deviceColor(state, style, mode, room), style, mode)}
+      style=${accentStyle(deviceColor(state, style, mode, room), style, mode, {
+        ground,
+        isLight: isLight(state),
+      })}
       aria-label="${friendlyName(state, id)}: ${stateText(hass, state)}"
       @click=${(event: Event) => {
         if (!state) return;

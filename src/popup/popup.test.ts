@@ -14,6 +14,7 @@ import { find, findAll, mount, recordCalls, textOf, withState } from "../../test
 import { bathroom, NOW, RUNNING, WASHER, washer, withSocket } from "../../test/washer";
 import type { FullHouseConfig, PopupsConfig, PopupSection } from "../core/config";
 import { forgetDashboards } from "../core/shown-dashboard";
+import { accentStyle } from "../core/accent";
 import type { StyleName } from "../core/tokens";
 import type { HomeAssistant, LovelaceCard, LovelaceCardConfig } from "../core/types";
 import { openPopup, updatePopup, type PopupTarget } from "./controller";
@@ -128,6 +129,18 @@ describe("fh-popup", () => {
       const list = { title: "Lights on", icon: "mdi:lightbulb", entities: ["light.one"] };
       expect(await fill(violet(), "sky", { ...list, kind: "light" })).toMatch(/^#/);
       expect(await fill(violet(), "sky", list)).toBe("");
+    });
+
+    it("shows warm light in sky without brown, also for a list of lights", async () => {
+      const css = accentStyle("#ffc05c", "sky", "light", { ground: "popup", isLight: true });
+      const bright = /--fh-fill: (#\w+)/.exec(css)![1];
+      const list = { title: "Lights on", icon: "mdi:lightbulb", entities: ["light.one"] };
+      expect(await fill(home(), "sky", { entityId: "light.one" })).toBe(bright);
+      expect(await fill(home(), "sky", { ...list, kind: "light" })).toBe(bright);
+      for (const style of ["lamplight", "rooms"] as const)
+        expect(await fill(home(), style, { ...list, kind: "light" })).toBe("#a87f3d");
+      const tv = { entityId: "media_player.tv" };
+      expect(await fill(home(), "sky", tv)).toBe(await fill(home(), "lamplight", tv));
     });
 
     it("follows the lamp while the popup is open", async () => {

@@ -1,6 +1,6 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { deviceSwitch } from "../components/switch";
-import { accentStyle, deviceColor } from "../core/accent";
+import { accentStyle, deviceColor, isLight } from "../core/accent";
 import { runTap, type CardAction } from "../core/card-actions";
 import { checkOptions, colorText, requireOption } from "../core/card-options";
 import { CLIMATE, COVER, MEDIA, stepTemperature, supports } from "../core/features";
@@ -162,8 +162,11 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
     const room = this.roomOf(hass, config.entity);
     const name = config.name || nameInRoom(full, config.full_name ? undefined : room?.name);
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
-    const color = colorText(config.color) ?? deviceColor(state, style, mode, room);
-    const accent = accentStyle(color, style, mode);
+    const own = colorText(config.color);
+    const accent = accentStyle(own ?? deviceColor(state, style, mode, room), style, mode, {
+      ground: isActive(state) ? "on" : "rest",
+      isLight: own === undefined && isLight(state),
+    });
     const missing = isUnavailable(state);
     const surface = `surface ${missing ? "missing" : ""} ${isActive(state) ? "on" : ""}`;
     const control =
