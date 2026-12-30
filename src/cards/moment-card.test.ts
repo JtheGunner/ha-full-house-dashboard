@@ -393,13 +393,28 @@ describe("the change", () => {
     expect(titles(element)).toEqual(["Morning", "Noon"]);
   });
 
-  it("waits for an open popup and comes once it is closed", async () => {
+  it("waits for an open popup and comes 60 s after it is closed", async () => {
     const element = await show(on(RULES));
     openPopup(element.hass!, { type: "x" }, { entityId: LAMP });
     await until(element, "10:30");
     expect(titles(element)).toEqual(["Morning"]);
+    // As with the gesture for going back, of which the page hears no input.
     popup().remove();
-    await pass(element);
+    await pass(element, 59 * SECOND);
+    expect(titles(element)).toEqual(["Morning"]);
+    await pass(element, SECOND);
+    expect(titles(element)).toEqual(["Morning", "Noon"]);
+  });
+
+  it("counts from the opening of a popup, too", async () => {
+    const element = await show(on(RULES));
+    await until(element, "09:59:50");
+    openPopup(element.hass!, { type: "x" }, { entityId: LAMP });
+    await pass(element, 5 * SECOND);
+    popup().remove();
+    await until(element, "10:00:54");
+    expect(titles(element)).toEqual(["Morning"]);
+    await until(element, "10:00:55");
     expect(titles(element)).toEqual(["Morning", "Noon"]);
   });
 
@@ -1056,7 +1071,9 @@ describe("the dots", () => {
     await pass(element, MINUTE);
     expect(titles(element)).toEqual(["Noon"]);
     popup().remove();
-    await pass(element);
+    await pass(element, 19 * SECOND);
+    expect(titles(element)).toEqual(["Noon"]);
+    await pass(element, SECOND);
     expect(titles(element)).toEqual(["Noon", "Morning"]);
   });
 

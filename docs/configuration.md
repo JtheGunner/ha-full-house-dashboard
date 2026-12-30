@@ -126,7 +126,7 @@ moment:
 
 The dots at the end of the title stand for everything that comes up today; the one that applies now has a ring. A tap on them, or a swipe, shows the next one. After 20 seconds without a touch the area returns to what applies.
 
-The content changes only when nobody has used the page for a minute and no popup is open. The area keeps its height all the time, so nothing below it moves.
+The content changes only when nobody has used the page for a minute and no popup is open. The minute begins anew when a popup opens or closes. The area keeps its height all the time, so nothing below it moves.
 
 After "Take control" the rules stay in the settings behind the gear, see [there](#after-take-control).
 

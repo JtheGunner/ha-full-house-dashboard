@@ -99,8 +99,8 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
   });
   private isBrowsing = false;
   /**
-   * An input that the page does not hear of: whoever opens a page has just touched something, and
-   * the taps of a screen reader come without one.
+   * An input that the page does not hear of: whoever opens a page has just touched something, the
+   * taps of a screen reader come without one, and so does the gesture that closes a popup.
    */
   private usedAt = -Infinity;
   private isInView = true;
@@ -156,7 +156,10 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
     this.isFresh = true;
     this.undecidedSince = undefined;
     this.usedAt = Date.now();
-    const update = (): void => this.requestUpdate();
+    const onPopup = (): void => {
+      this.usedAt = Date.now();
+      this.requestUpdate();
+    };
     const onVisibility = (): void => {
       if (!document.hidden) this.isFresh = true;
       this.requestUpdate();
@@ -171,7 +174,7 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
     const onInput = (): void => {
       if (this.clock.isLate) this.requestUpdate();
     };
-    const stops = [watchInput(onInput), onPopupToggle(update), this.watchView()];
+    const stops = [watchInput(onInput), onPopupToggle(onPopup), this.watchView()];
     this.stopWatching = () => {
       document.removeEventListener("visibilitychange", onVisibility);
       this.calm.removeEventListener("change", onCalm);

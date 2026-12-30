@@ -25844,7 +25844,9 @@ var mF = 44, hF = 2e3, gF = "(prefers-reduced-motion: reduce)", _F = {}, vF = (e
 	}
 	connectedCallback() {
 		super.connectedCallback(), this.isInView = !0, this.isFresh = !0, this.undecidedSince = void 0, this.usedAt = Date.now();
-		let e = () => this.requestUpdate(), t = () => {
+		let e = () => {
+			this.usedAt = Date.now(), this.requestUpdate();
+		}, t = () => {
 			document.hidden || (this.isFresh = !0), this.requestUpdate();
 		}, n = () => {
 			this.calm.matches && this.layers.leaving && this.layers.settle(), this.requestUpdate();
