@@ -113,6 +113,7 @@ export const cs: Locale = {
   presence_on: "Obsazeno",
   presence_off: "Prázdno",
   unavailable: "Nedostupné",
+  lamp_not_reachable: "Zapnuto · lampa bez spojení",
   increase: "Tepleji",
   decrease: "Chladněji",
   card_failed: "Tuto kartu se nepodařilo zobrazit",
@@ -248,6 +249,18 @@ export const cs: Locale = {
   left_out_hints: "Vynechaná upozornění",
   left_out_hints_note:
     "Upozornění na tyto entity se nezobrazují, například na baterii, díl nebo rostlinu. Nebezpečí se zobrazí vždy.",
+  light_pairs: "Lampa a spínač",
+  light_pairs_note:
+    "Kde spínač napájí lampu, mohou být oba jedním světlem: spínač ho zapíná a vypíná, lampa mění jas a barvu. Vyberte oba, abyste je propojili.",
+  pair_switch: "Spínač",
+  pair_lamp: "Lampa",
+  pair_switched_by: "Spíná {name}",
+  pair_rests:
+    "Spíná {name}. Teď nemá žádný účinek, protože jedno z nich je skryté nebo chybí, nebo jsou v různých oblastech.",
+  release: "Rozpojit",
+  pair_same: "Vyberte dvě různá světla.",
+  pair_taken: "Jedno z nich už je propojené. Nejprve tuto dvojici rozpojte.",
+  pair_other_area: "Obě musí být ve stejné oblasti, nebo obě bez oblasti.",
   pages_note: "Vaše vlastní stránky. Zobrazuje je i lišta dole.",
   add_page: "Přidat stránku",
   new_page: "Nová stránka",
@@ -505,6 +518,12 @@ export const cs: Locale = {
   class_ph: "pH",
   class_precipitation: "srážky",
   class_pressure: "tlak",
+  found_pair: "Lampa a spínač · {room}",
+  found_pair_question: "Napájí {switch} světlo {lamp}? Po propojení jsou jedním světlem.",
+  connect: "Propojit",
+  keep_apart: "Nepropojovat",
+  found_connected: "Nyní jedno světlo",
+  found_apart: "Nepropojeno",
   found_where: "Kam to patří?",
   leave_all_out: "Vynechat vše",
   add_source: "Přidat",
@@ -588,7 +607,7 @@ export const cs: Locale = {
   found_settled: "Vyřešeno jinou volbou",
   found_not_saved: "Neuloženo, viz níže",
   found_yaml:
-    "Tento ovládací panel je uložen v souboru YAML, který Home Assistant nemůže měnit. Vložte toto do svého souboru pod strategy:, místo topics, pokud tam už je.",
+    "Tento ovládací panel je uložen v souboru YAML, který Home Assistant nemůže měnit. Vložte toto do svého souboru pod strategy:, místo topics nebo light_pairs, pokud tam už je.",
   found_same_kind: "{things} stejného druhu",
   found_programs: {
     one: "{count} spotřebič",
@@ -790,6 +809,9 @@ export const cs: Locale = {
   config_presence: "potřebuje položky jako person.ada: binary_sensor.ada_home",
   config_fields: "potřebuje položky jako development: show nebo health: leave_out",
   config_sources: "potřebuje položky jako github: development nebo github: leave_out",
+  config_light_pairs:
+    "potřebuje položky jako light.hall_switch: light.hall_lamp nebo false místo lampy",
+  config_light_pair_twice: "obsahuje světlo, které už je v jiné položce",
   config_hints: "potřebuje položku leave_out",
   config_topic: "smí obsahovat jen today, household a security",
   config_bar: "potřebuje položky jako hide nebo order",
