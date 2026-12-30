@@ -123,6 +123,49 @@ describe("the icon of anything else that can be open", () => {
   });
 });
 
+describe("a motorised window", () => {
+  const skylight = (state: string): FixtureEntity =>
+    named(
+      single("cover", "skylight", undefined, { attributes: { device_class: "window" } }),
+      state,
+      "Skylight",
+    );
+  const contactOf = (state: string): FixtureEntity => ({
+    ...detector("window", "skylight"),
+    id: "binary_sensor.skylight_contact",
+    state,
+  });
+
+  it("counts as open until it is closed, with the icon of an open window", () => {
+    for (const state of ["open", "opening", "closing"]) {
+      const result = view([skylight(state)]);
+      expect(result.open, state).toEqual(["cover.skylight"]);
+      expect(result.groups[0]!.lines[0]!.icon, state).toBe("mdi:window-open-variant");
+    }
+    expect(view([skylight("closed")])).toMatchObject({ open: [], unreachable: 0 });
+  });
+
+  it.each<[cover: string, contact: string, text: string, open: number, unreachable: number]>([
+    ["closed", "off", "Closed", 0, 0],
+    ["open", "on", "Open", 1, 0],
+    ["open", "off", "Open", 1, 0],
+    ["closed", "on", "Window open", 1, 0],
+    ["closed", "unavailable", "Not reachable", 0, 1],
+    ["unavailable", "off", "Not reachable", 0, 1],
+    ["unavailable", "on", "Window open · Opener not reachable", 1, 1],
+    ["open", "unavailable", "Open · Contact not reachable", 1, 1],
+  ])(
+    "that is %s with its contact %s is one line: %s",
+    (cover, contact, text, open, unreachable) => {
+      const result = view([skylight(cover), contactOf(contact)]);
+      expect(lines(result)).toEqual(["# Other", `Skylight: ${text}`]);
+      expect(result.watched).toBe(1);
+      expect(result.open).toHaveLength(open);
+      expect(result.unreachable).toBe(unreachable);
+    },
+  );
+});
+
 describe("a lock among several contacts", () => {
   it("has a line of its own, and so has each contact", () => {
     const wired = (id: string, state: string): FixtureEntity => ({

@@ -89,7 +89,7 @@ topics:
 | `show`       | Entities that are shown whatever their points are, as long as the dashboard recognised what they can do. It also answers an open question with yes, such as "Is this a window?" A calendar here also shows events that only count, such as week numbers | The points decide; an open question stays open  |
 | `used`       | Levels of a part, such as a filter, that say what is used up and therefore rise. This alone also answers the question                                                                                                                                   | Read from the key; if that is unclear, it asks  |
 | `leave_out`  | Entities the topics do not show. Any entity that the dashboard reads of a machine or a robot, such as its state or the time left, leaves out the whole device with its parts to replace. The level of a part leaves out only that part                  | Nothing is left out                             |
-| `switchable` | Switches that were taken for the socket of a machine, because they measure power in its area, or anywhere while a machine has no area. Their cards have a switch again, which acts without a question                                                   | No switch on the card, and the popup asks first |
+| `switchable` | Switches that were taken for the socket of a machine, because they measure power in its area or on the machine itself, or anywhere while a machine has no area. Their cards have a switch again, which acts without a question                          | No switch on the card, and the popup asks first |
 | `hide`       | Whole topics: `today`, `household` or `security`. They have no tile, card or page; a machine that runs is still under "Active now"                                                                                                                      | Every topic that has something to show          |
 
 What wins, the strongest first:
@@ -295,6 +295,8 @@ Without a room: a greeting, the date and what matters in the home. With a room: 
 - With a room: `temperature`, `humidity`, `presence`
 
 `device` stands for devices that need you or cannot be reached, and for an alarm system that is about to go off, where no tile of a topic on the dashboard says so. A tap lists them. The home view of this project has such a tile as soon as there is more than one device to watch; a dashboard made without this project has none.
+
+`openings` counts windows, doors, locks that are not locked, and covers of the class `garage`, `gate`, `door` or `window`, such as a motorised skylight. Blinds, shutters, curtains, awnings and shades do not count. Where a lock or such a cover can be operated from the dashboard, the chip stays with "0 open", so that nothing moves when you unlock a door. While all is good, "All good" takes its place; while one of them cannot be reached, it says that.
 
 "All good" counts hidden warnings as well: while there is a problem, an open window or door, a low battery or a device that needs you or cannot be reached, it does not appear.
 

@@ -41,6 +41,8 @@ interface Opening extends Watched {
   text: string;
   icon: string;
   isWarning: boolean;
+  /** Whether the dashboard can open or close it now. */
+  canOperate: boolean;
 }
 
 interface Sign extends Watched {
@@ -127,6 +129,12 @@ export function findingsOf(hass: HomeAssistant, config: FullHouseConfig, items: 
 export const openIn = ({ openings }: Findings): string[] =>
   openings.filter(({ isWrong }) => isWrong).map(({ shownBy }) => shownBy);
 
+/** What may stand open without saying so. */
+export const silentOpeningsIn = ({ openings }: Findings): string[] =>
+  openings
+    .filter(({ isWrong, isUnreachable }) => isUnreachable && !isWrong)
+    .map(({ entity }) => entity);
+
 export const unreachableIn = ({ openings, detectors, alarms }: Findings): Watched[] =>
   [...openings, ...detectors, ...alarms].filter(({ isUnreachable }) => isUnreachable);
 
@@ -173,6 +181,7 @@ function openingOf(hass: HomeAssistant, thing: Thing, lead: Fact, contact?: Fact
   const state = reportedState(hass, lead.id);
   const contactState = contact && reportedState(hass, contact.id);
   const isLock = lead.domain === "lock";
+  const isWindow = lead.deviceClass === "window";
   const isLeadOpen = state !== undefined && !isClosed(lead.domain, state);
   const isDoorOpen = contactState === "on";
   const isContactSilent = contact !== undefined && contactState === undefined;
@@ -181,7 +190,9 @@ function openingOf(hass: HomeAssistant, thing: Thing, lead: Fact, contact?: Fact
   const silent = (part: LocaleKey): string => `${t(hass, part)} ${t(hass, "not_reachable")}`;
   const texts = [
     // An open gate says so itself.
-    ...(isDoorOpen && (isLock || !isLeadOpen) ? [t(hass, "door_open")] : []),
+    ...(isDoorOpen && (isLock || !isLeadOpen)
+      ? [t(hass, isWindow ? "window_open" : "door_open")]
+      : []),
     ...(isLeadOpen ? [stateText(hass, hass.states[lead.id])] : []),
     ...(state === undefined ? [silent(isLock ? "door_lock" : "door_opener")] : []),
     ...(isContactSilent ? [silent("door_contact")] : []),
@@ -202,6 +213,7 @@ function openingOf(hass: HomeAssistant, thing: Thing, lead: Fact, contact?: Fact
     text: isOpen ? texts.join(" · ") : known,
     icon: iconNow ?? lookOf(hass.states[lead.id]).icon,
     isWarning: isOpen && isLock,
+    canOperate: lead.domain !== "binary_sensor" && state !== undefined,
   };
 }
 

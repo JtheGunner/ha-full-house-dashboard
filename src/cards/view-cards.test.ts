@@ -297,6 +297,82 @@ describe("fh-header-card", () => {
       });
     });
 
+    describe("a home in which something can be opened or closed from here", () => {
+      const lock = (state: string, name = "front"): FixtureEntity =>
+        single("lock", name, undefined, { state });
+      const thirsty: FixtureEntity = { id: "plant.fern", state: "problem" };
+      const slot = (element: HeaderCard): HTMLButtonElement =>
+        find<HTMLButtonElement>(element, "button.chip");
+      const widths = (element: HeaderCard): string[] =>
+        find(element, ".steady").dataset.widest!.split("\n");
+
+      it("keeps the chip with nothing open, which opens nothing then", async () => {
+        const closed = await header(fixtureHass({}, [lock("locked"), thirsty]));
+        expect(chips(closed)).toEqual(["0 open"]);
+        expect(slot(closed).disabled).toBe(true);
+        const open = await header(fixtureHass({}, [lock("unlocked"), thirsty]));
+        expect(chips(open)).toEqual(["1 open"]);
+        expect(slot(open).disabled).toBe(false);
+        expect(widths(open)).toEqual(widths(closed));
+      });
+
+      it("says in the same place that all is good, and is as wide", async () => {
+        const closed = await header(fixtureHass({}, [lock("locked")]));
+        const open = await header(fixtureHass({}, [lock("unlocked")]));
+        expect([chips(closed), chips(open)]).toEqual([["All good"], ["1 open"]]);
+        expect(widths(closed)).toEqual(["8 open", "All good"]);
+        expect(widths(open)).toEqual(widths(closed));
+      });
+
+      it("has room for as many as can be open", async () => {
+        const doors = Array.from({ length: 10 }, (_, index) => lock("locked", `door_${index}`));
+        expect(widths(await header(fixtureHass({}, doors)))[0]).toBe("88 open");
+      });
+
+      it("keeps the count where the chip for good news is hidden", async () => {
+        const options = { hide_chips: ["all_good"] };
+        const element = await header(fixtureHass({}, [lock("locked")]), options);
+        expect(chips(element)).toEqual(["0 open"]);
+      });
+
+      it("does not sound as if all was closed while one cannot be reached", async () => {
+        const doors = (state: string): FixtureEntity[] => [
+          lock(state),
+          contact("cellar", "unavailable"),
+        ];
+        const closed = await header(fixtureHass({}, doors("locked")));
+        expect(chips(closed)).toEqual(["1 not reachable"]);
+        slot(closed).click();
+        expect(document.querySelector<FullHousePopup>("fh-popup")!.stack).toMatchObject([
+          { title: "Not reachable", entities: ["binary_sensor.cellar"] },
+        ]);
+        const open = await header(fixtureHass({}, doors("unlocked")));
+        expect(chips(open)).toEqual(["1 open"]);
+        expect(widths(open)).toEqual(widths(closed));
+      });
+
+      it("counts a motorised window, also when only its contact says that it is open", async () => {
+        const skylight = (cover: string, pane: string): FixtureEntity[] => [
+          single("cover", "roof", undefined, {
+            state: cover,
+            attributes: { device_class: "window" },
+          }),
+          { ...detector("window", "roof"), state: pane },
+        ];
+        expect(await chipsOf(skylight("open", "on"))).toEqual(["1 open"]);
+        expect(await chipsOf(skylight("closed", "on"))).toEqual(["1 open"]);
+        expect(await chipsOf(skylight("closed", "off"))).toEqual(["All good"]);
+      });
+
+      it("has no chip for a blind or for contacts alone", async () => {
+        const blind = single("cover", "blind", undefined, {
+          state: "open",
+          attributes: { device_class: "blind" },
+        });
+        expect(await chipsOf([blind, thirsty, contact("cellar", "off")])).toEqual([]);
+      });
+    });
+
     describe("a single device without a tile", () => {
       const stack = (): unknown => document.querySelector<FullHousePopup>("fh-popup")!.stack;
       const robot = (state: string, filter = "50"): FixtureEntity[] => {

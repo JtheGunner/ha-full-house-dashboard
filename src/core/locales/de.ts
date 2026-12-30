@@ -223,6 +223,7 @@ export const de: Record<LocaleKey, string> = {
   all_closed: "Alles zu",
   watched: "überwacht",
   door_open: "Tür offen",
+  window_open: "Fenster offen",
   door_lock: "Schloss",
   door_opener: "Antrieb",
   door_contact: "Kontakt",
@@ -293,7 +294,7 @@ export const de: Record<LocaleKey, string> = {
     "Das hat das Dashboard nur zum Teil erkannt und verwendet es deshalb nicht in den Themen. Tippe auf einen Namen, um das Gerät anzusehen.",
   found_sockets: "Steckdosen von Geräten",
   found_sockets_note:
-    "Diese Steckdosen messen Strom und versorgen vielleicht ein Gerät mit Programm, weil es im selben Raum steht oder keinem Raum zugeordnet ist. Ohne deine Wahl haben ihre Karten keinen Schalter, weil ein Tippen ein Programm abbrechen könnte. Mit einem Schalter auf der Karte schaltet ein Tippen ohne Rückfrage.",
+    "Diese Steckdosen und Schalter messen Strom. Sie schalten ein Gerät mit Programm selbst oder versorgen vielleicht eines, weil es im selben Raum steht oder keinem Raum zugeordnet ist. Ohne deine Wahl haben ihre Karten keinen Schalter, weil ein Tippen ein Programm abbrechen könnte. Mit einem Schalter auf der Karte schaltet ein Tippen ohne Rückfrage.",
   found_left_out: "Weggelassen",
   found_program: "Läuft mit Programm",
   found_cleans: "Reinigt von selbst",

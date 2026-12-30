@@ -134,8 +134,10 @@ function restOf({ things }: Inventory, found: Found[], doubts: Doubt[]): Discove
 }
 
 /**
- * Nothing in Home Assistant connects a socket with its machine. So every socket that measures power
- * counts that is in the area of a machine, and every one while the area of a machine is not known.
+ * The switches that may cut a running program off. A machine that measures its own power has one of
+ * its own. Nothing in Home Assistant connects any other socket with its machine. So every socket that
+ * measures power counts that is in the area of a machine, and every one while the area of a machine
+ * is not known.
  */
 function socketsOf({ things }: Inventory, rated: Rated[]): string[] {
   // Also those that the user left out: they run as before.
@@ -149,12 +151,17 @@ function socketsOf({ things }: Inventory, rated: Rated[]): string[] {
     }),
   );
   const isNear = (areaId: string | undefined): boolean => areas.has(undefined) || areas.has(areaId);
-  const isSocket = (facts: Fact[]): boolean =>
-    facts.some(({ domain, deviceClass }) => domain === "sensor" && deviceClass === "power") &&
-    !facts.some(({ domain, category }) => !category && LEADING_DOMAINS.includes(domain));
-  return things
-    .filter((thing) => !machineThings.has(thing) && isSocket(thing.facts))
-    .flatMap(({ facts }) => facts)
-    .filter(({ domain, category, areaId }) => domain === "switch" && !category && isNear(areaId))
-    .map(({ id }) => id);
+  const measuresPower = (facts: Fact[]): boolean =>
+    facts.some(({ domain, deviceClass }) => domain === "sensor" && deviceClass === "power");
+  const leadsElsewhere = (facts: Fact[]): boolean =>
+    facts.some(({ domain, category }) => !category && LEADING_DOMAINS.includes(domain));
+  return things.flatMap((thing) => {
+    const { facts } = thing;
+    const isMachine = machineThings.has(thing);
+    if (!measuresPower(facts) || (!isMachine && leadsElsewhere(facts))) return [];
+    return facts
+      .filter(({ domain, category }) => domain === "switch" && !category)
+      .filter(({ areaId }) => isMachine || isNear(areaId))
+      .map(({ id }) => id);
+  });
 }

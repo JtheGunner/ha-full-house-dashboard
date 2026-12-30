@@ -171,13 +171,27 @@ describe("discoveryOf", () => {
         expect(sockets([...washer, ...plug, extra]), extra.id).toEqual(["switch.plug"]);
     });
 
-    it("takes neither its settings nor the machine itself", () => {
+    it("does not take its settings", () => {
       const setting = { device: "plug", id: "switch.led", category: "config" as const };
       expect(sockets([...washer, ...socket("plug", "bath"), { ...setting, area: "bath" }])).toEqual(
         ["switch.plug"],
       );
-      expect(sockets([...washer, ...socket("washer", "bath")])).toEqual([]);
     });
+
+    it("protects the switch of a machine that measures its own power, wherever that is", () => {
+      const own = [...washer, ...socket("washer", "bath")];
+      expect(sockets(own)).toEqual(["switch.washer"]);
+      const setting = { ...single("switch", "washer", "bath"), id: "switch.washer_led" };
+      expect(sockets([...own, { ...setting, category: "config" }])).toEqual(["switch.washer"]);
+      // The light in a machine does not make it a lamp.
+      expect(sockets([...own, light("washer", "bath")])).toEqual(["switch.washer"]);
+      expect(discover(own, { topics: { switchable: ["switch.washer"] } })).toMatchObject({
+        switchable: ["switch.washer"],
+      });
+    });
+
+    it("leaves the switch of a machine that measures no power", () =>
+      expect(sockets([...washer, single("switch", "washer", "bath")])).toEqual([]));
 
     it("still protects the socket of a machine that the user left out, for it runs as before", () => {
       const topics = { leave_out: ["sensor.washer"] };
@@ -187,10 +201,10 @@ describe("discoveryOf", () => {
       expect(sockets(devices, { topics: { ...topics, switchable } })).toEqual([]);
     });
 
-    it("takes the switch of a machine for no socket, also when the machine is left out", () => {
+    it("protects the switch of a machine also when the machine is left out", () => {
       const topics = { leave_out: ["sensor.washer"] };
       const own = [...washer, ...socket("washer", "bath"), ...machine("dryer", "miele", "bath")];
-      expect(sockets(own, { topics })).toEqual([]);
+      expect(sockets(own, { topics })).toEqual(["switch.washer"]);
     });
 
     it("gives back what the user wants to switch", () =>

@@ -96,7 +96,8 @@ const DOMAIN_ABILITIES: { ability: AbilityName; domains: string[] }[] = [
 ];
 /** Leading kinds that a door can have itself, such as a lock with a camera or a gate with a light. */
 const DOOR_DOMAINS = ["lock", "cover", "light", "camera", "media_player"];
-const BUILDING_COVERS = ["garage", "gate", "door"];
+/** Covers that close the building; a blind or an awning does not. */
+const BUILDING_COVERS = ["garage", "gate", "door", "window"];
 /** What a contact may report besides, without being part of something larger. */
 const SURROUNDINGS = [
   ...OPENING_CLASSES,
@@ -269,7 +270,7 @@ function openingsOf({ facts }: Thing, { shown }: AnsweredIds): Findings {
     ({ domain, deviceClass }) =>
       domain === "binary_sensor" && OPENING_CLASSES.includes(deviceClass),
   );
-  const locksAndGates = main.filter(
+  const locksAndCovers = main.filter(
     (fact) =>
       (fact.domain === "lock" && !isChildLock(fact)) ||
       (fact.domain === "cover" && BUILDING_COVERS.includes(fact.deviceClass)),
@@ -279,7 +280,7 @@ function openingsOf({ facts }: Thing, { shown }: AnsweredIds): Findings {
     doubts: [],
   });
   // A door that stands open with its bolt out must not count as closed, so both stay together.
-  if (locksAndGates.length > 0) return opens([...locksAndGates, ...contacts]);
+  if (locksAndCovers.length > 0) return opens([...locksAndCovers, ...contacts]);
   if (contacts.length === 0) return nothing();
   // On a blind or a camera, a contact is a function of the device as well. A lock that is left here
   // is a child lock and says nothing about the device.

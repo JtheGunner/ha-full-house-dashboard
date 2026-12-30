@@ -336,6 +336,14 @@ describe("a choice on fh-found-card", () => {
     expect(server.topics).toBeUndefined();
   });
 
+  it("lists the switch of a machine that measures its own power", async () => {
+    const own = socket("washer", "kitchen").map((entity) => named(entity, "Washer power"));
+    const { element, server } = await open([...machine("washer", "miele", "kitchen"), ...own]);
+    expect(textOf(find(element, ".page"))).toContain("switch a machine themselves");
+    await press(element, "Add a switch: Washer power");
+    expect(server.topics).toEqual({ switchable: ["switch.washer"] });
+  });
+
   it("saves two that follow each other at once", async () => {
     const { element, server } = await open();
     button(element, "Leave out: Front").click();

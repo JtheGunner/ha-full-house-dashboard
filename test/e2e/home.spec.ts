@@ -1,9 +1,14 @@
+import type { Locator } from "@playwright/test";
+import { en } from "../../src/core/locales/en";
 import { dashboardPath, saveDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
 import { watchLayout } from "./support/layout";
 
 const ROOMS = ["Wohnzimmer", "Badezimmer", "Eingang", "Küche", "Schlafzimmer"];
 const LIGHT = "light.bath_ceiling";
+const LOCK = "lock.front_lock";
+/** The door that stands open in the invented home. */
+const OPEN_DOOR = "binary_sensor.balcony_door";
 const TOLERANCE_PX = 1;
 /** Everything the topics add to the home view. */
 const TOPIC_CARDS = [
@@ -71,5 +76,48 @@ for (const style of ["lamplight", "rooms", "sky", "focus", "theme"])
         ({ position, height }) => position > TOLERANCE_PX || height > TOLERANCE_PX,
       );
       expect(moved, `cards that moved while the light was turned ${state}`).toEqual([]);
+    }
+  });
+
+for (const [home, topics, closed] of [
+  ["with something else to report", {}, `0 ${en.open_now}`],
+  ["in which all is good", { hide: ["household"] }, en.all_good],
+] as const)
+  test(`unlocking a door moves no card in a home ${home}`, async ({
+    page,
+    dashboard,
+    homeAssistant,
+  }, { project }) => {
+    const act = (service: "lock" | "unlock"): Promise<unknown> =>
+      homeAssistant.call("call_service", {
+        domain: "lock",
+        service,
+        service_data: { entity_id: LOCK },
+      });
+    await saveDashboard(homeAssistant, dashboardPath(project.name), {
+      // Without the chip for the low battery, the one for what is open would begin a new line.
+      hide: ["sensor.a_plant_battery"],
+      topics: { leave_out: [OPEN_DOOR], ...topics },
+    });
+    await act("lock");
+    await page.goto(`${dashboard}/home`);
+    const chip = (text: string): Locator =>
+      page.locator("fh-header-card .chip").filter({ hasText: text });
+    await expect(chip(closed)).toBeVisible();
+    try {
+      for (const [service, text] of [
+        ["unlock", `1 ${en.open_now}`],
+        ["lock", closed],
+      ] as const) {
+        const layout = await watchLayout(page);
+        await act(service);
+        await expect(chip(text)).toBeVisible();
+        const moved = (await layout.finish()).filter(
+          ({ position, height }) => position > TOLERANCE_PX || height > TOLERANCE_PX,
+        );
+        expect(moved, `cards that moved with ${service}`).toEqual([]);
+      }
+    } finally {
+      await act("lock");
     }
   });

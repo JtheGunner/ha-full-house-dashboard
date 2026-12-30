@@ -277,12 +277,24 @@ describe("understand", () => {
       ]),
     );
 
-    it.each(["garage", "gate", "door"])("finds a cover of the class %s", (deviceClass) =>
+    it.each(["garage", "gate", "door", "window"])("finds a cover of the class %s", (deviceClass) =>
       expect(summary([part("cover.a", { deviceClass })])).toEqual(["opens: cover.a"]),
     );
 
-    it("does not take a blind for an opening", () =>
-      expect(summary([part("cover.a", { deviceClass: "blind" })])).toEqual([]));
+    it.each(["blind", "shutter", "curtain", "awning", "shade", "damper", ""])(
+      "takes no cover of the class '%s' for an opening",
+      (deviceClass) => expect(summary([part("cover.a", { deviceClass })])).toEqual([]),
+    );
+
+    it("keeps a motorised window, its contact and its blind apart from each other", () => {
+      const skylight = [
+        part("cover.window", { deviceClass: "window" }),
+        part("cover.blind", { deviceClass: "blind" }),
+        part("binary_sensor.window", { deviceClass: "window" }),
+      ];
+      expect(summary(skylight)).toEqual(["opens: cover.window binary_sensor.window"]);
+      expect(questions(skylight)).toEqual([]);
+    });
 
     it("keeps lock and door contact together", () => {
       const front = part("binary_sensor.front", { deviceClass: "door" });

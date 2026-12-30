@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { largeHome } from "../../test/homes/large-home";
-import { level } from "../../test/homes/parts";
+import { level, socket } from "../../test/homes/parts";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import { bathroom, NOW, RUNNING, WASHER, washer, withSocket } from "../../test/washer";
 import type { FullHouseConfig, PopupsConfig, PopupSection } from "../core/config";
@@ -1035,6 +1035,19 @@ describe("the popup of the socket of a machine", () => {
     const popup = await open(alone, { entityId: "switch.plug" });
     expect(findAll(popup, "header fh-switch")).toHaveLength(1);
     expect(findAll(popup, "fh-socket-controls")).toHaveLength(0);
+  });
+
+  it("is also that of a switch on the machine itself, which is a card among its rows", async () => {
+    const hass = bathroom(...washer(RUNNING), ...socket("washer", "bath"));
+    const own = await open(hass, { entityId: "switch.washer" });
+    expect(findAll(own, "header fh-switch")).toHaveLength(0);
+    expect(findAll(own, "fh-socket-controls")).toHaveLength(1);
+    const popup = await open(hass, { entityId: WASHER });
+    const [card, ...others] = findAll<EntityCard>(popup, "fh-entity-card");
+    expect([card!.config!.entity, others.length]).toEqual(["switch.washer", 0]);
+    expect(findAll(card!, "fh-switch")).toHaveLength(0);
+    const lists = findAll<EmbeddedCard>(popup, "fh-embedded-card").map((item) => item.config!);
+    expect(JSON.stringify(lists)).not.toContain("switch.");
   });
 
   it("is never bypassed by a row of the same device", async () => {

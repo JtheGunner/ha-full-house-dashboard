@@ -36,6 +36,8 @@ export interface Summary {
   isWarning: boolean;
   /** Whether nothing is going on. */
   isQuiet: boolean;
+  /** Whether nothing is going on besides what stands open. */
+  isQuietButOpen: boolean;
 }
 
 /** Something to report: its figure, and what it is about. */
@@ -58,13 +60,14 @@ export function summaryOf(
   const alarm = alarmOf(findings.alarms);
   const isReported = alarm?.isWrong || alarm?.isPending || alarm?.isUnreachable;
   const alarmState = alarm && !isReported ? [alarm.place] : [];
+  const open = openReport(hass, config, findings);
   // The most urgent first: it gives the figure, and the line mentions the others.
   const reports = [
     ...(danger
       ? [{ figure: danger.name, details: [listOf(danger.places), ...otherDangers.map(dangerText)] }]
       : []),
     ...pendingStates(findings).map((figure) => ({ figure, details: alarm ? [alarm.name] : [] })),
-    ...openReport(hass, config, findings),
+    ...open,
     ...needsReport(hass, config, tile, now),
     ...unreachableReport(hass, tile, findings, now),
   ];
@@ -80,6 +83,7 @@ export function summaryOf(
     line: [...details, ...alarmState.filter((state) => state !== figure)].join(" · "),
     isWarning: danger !== undefined,
     isQuiet: first === undefined,
+    isQuietButOpen: reports.length === open.length,
   };
 }
 

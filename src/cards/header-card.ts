@@ -16,7 +16,7 @@ import { checkOptions } from "../core/card-options";
 import { KINDS, modeOf, styleOf } from "../core/tokens";
 import { adaptFrame } from "../core/page";
 import { timeByClock, type TimeOfDay } from "../core/time-of-day";
-import { dangersOf, findingsOf, openIn } from "../core/topics/security";
+import { dangersOf, findingsOf, openIn, silentOpeningsIn } from "../core/topics/security";
 import { isTopic, summaryOf, TOPIC_LOOKS, untoldOf } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
@@ -66,11 +66,20 @@ interface Chip {
   isWarning?: boolean;
   text: string;
   target?: PopupTarget;
-  /** Keeps the chip as wide as this text would be. */
+  /** Keeps the chip as wide as the longest of these lines would be. */
   widest?: string;
   /** Shows a zero and opens nothing. */
   isIdle?: boolean;
 }
+
+const OPEN_ICON = "mdi:window-open-variant";
+
+const allGoodChip = (hass: HomeAssistant): Chip => ({
+  name: "all_good",
+  icon: "mdi:check-circle-outline",
+  kind: "cover",
+  text: t(hass, "all_good"),
+});
 
 const activeOf = (hass: HomeAssistant, pick: (room: Room) => string[], home: Home): string[] =>
   home.rooms.flatMap(pick).filter((id) => isActive(hass.states[id]));
@@ -94,11 +103,21 @@ interface Reports {
   batteries: string[];
   /** What no tile and no other chip says. */
   rest?: Chip;
-  /** Whether the topics have nothing to report either, and nothing is out of reach. */
-  isQuiet: boolean;
+  /** Whether nothing else is wrong, no topic has anything to report and nothing is out of reach. */
+  isGoodButOpen: boolean;
+  /** What can stand open, if one of it can be opened or closed from the dashboard. */
+  operable?: Operable;
 }
 
-/** The title of a view with chips that appear only when they have something to say, except for the lights. */
+interface Operable {
+  total: number;
+  /** Those of which nobody knows whether they are closed. */
+  silent: string[];
+  /** Whether a part of any cannot be reached, also of one that is open. */
+  hasUnreachable: boolean;
+}
+
+/** The title of a view with chips that appear only when they have something to say, except for what can be operated. */
 export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   static override styles = [
     cardStyles,
@@ -196,6 +215,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         height: 0;
         overflow: hidden;
         visibility: hidden;
+        white-space: pre;
       }
       .chip.warning ha-icon {
         color: color-mix(in srgb, var(--fh-warning), #fff var(--fh-tint-white));
@@ -363,29 +383,45 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const discovery = this.discovery(hass);
     const { items } = discovery;
     const batteries = lowBatteries(hass, home);
-    const { isQuiet } = summaryOf(hass, dashboard, { topic: "home", ...items }, new Date());
-    const rest = isQuiet ? undefined : this.withoutTile(hass, discovery);
+    const everything = { topic: "home", ...items } as const;
+    const { isQuietButOpen } = summaryOf(hass, dashboard, everything, new Date());
+    const rest = isQuietButOpen ? undefined : this.withoutTile(hass, discovery);
     // What no topic watches is reported by nothing while it cannot be reached.
     const isKnown = (id: string): boolean => reportedState(hass, id) !== undefined;
     const isOn = (id: string): boolean => isActive(hass.states[id]);
     if (dashboard.topics?.hide?.includes("security")) {
       const contacts = home.rooms.flatMap(({ openings }) => openings);
+      const problems = home.problems.filter(isOn);
       return {
-        problems: home.problems.filter(isOn),
+        problems,
         openings: contacts.filter(isOn),
         batteries,
         rest,
-        isQuiet: isQuiet && [...home.problems, ...contacts].every(isKnown),
+        isGoodButOpen:
+          isQuietButOpen &&
+          problems.length + batteries.length === 0 &&
+          [...home.problems, ...contacts].every(isKnown),
       };
     }
     const unsure = unsureOpenings(home, discovery);
     const findings = findingsOf(hass, dashboard, items.security);
+    const { openings } = findings;
+    const problems = dangersOf(hass, findings).flatMap(({ entities }) => entities);
+    const unknown = unsure.filter((id) => !isKnown(id));
     return {
-      problems: dangersOf(hass, findings).flatMap(({ entities }) => entities),
+      problems,
       openings: [...openIn(findings), ...unsure.filter(isOn)],
       batteries,
       rest,
-      isQuiet: isQuiet && unsure.every(isKnown),
+      isGoodButOpen: isQuietButOpen && problems.length + batteries.length + unknown.length === 0,
+      operable: openings.some(({ canOperate }) => canOperate)
+        ? {
+            total: openings.length + unsure.length,
+            silent: [...silentOpeningsIn(findings), ...unknown],
+            hasUnreachable:
+              unknown.length > 0 || openings.some(({ isUnreachable }) => isUnreachable),
+          }
+        : undefined,
     };
   }
 
@@ -418,7 +454,8 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   private homeChips(hass: HomeAssistant): Chip[] {
     const home = this.home(hass);
     const lights = this.lit(hass);
-    const { problems, openings, batteries, rest, isQuiet } = this.reports(hass);
+    const reports = this.reports(hass);
+    const { problems, openings, batteries, rest, isGoodButOpen, operable } = reports;
     const chips: Chip[] = [];
     const list = (
       name: ChipName,
@@ -450,17 +487,49 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       });
     list("problems", "problem", "mdi:alert-outline", problems);
     chips.push(...this.lightsChip(hass, lights));
-    list("openings", "open_now", "mdi:window-open-variant", openings, "cover");
+    if (operable) chips.push(this.openingsChip(hass, reports, operable));
+    else list("openings", "open_now", OPEN_ICON, openings, "cover");
     if (rest) chips.push(rest);
     list("batteries", "battery_low", "mdi:battery-alert-variant-outline", batteries);
-    if (isQuiet && problems.length + openings.length + batteries.length === 0)
-      chips.push({
-        name: "all_good",
-        icon: "mdi:check-circle-outline",
-        kind: "cover",
-        text: t(hass, "all_good"),
-      });
+    if (!operable && isGoodButOpen && openings.length === 0) chips.push(allGoodChip(hass));
     return chips;
+  }
+
+  /**
+   * Stays with nothing open and keeps its width, so that unlocking a door never moves the rooms.
+   * "All good" has the same place, because it would come and go at the same moment.
+   */
+  private openingsChip(
+    hass: HomeAssistant,
+    { openings, rest, isGoodButOpen }: Reports,
+    { total, silent, hasUnreachable }: Operable,
+  ): Chip {
+    const open = t(hass, "open_now");
+    const notReachable = t(hass, "not_reachable");
+    const canBeGood = isGoodButOpen && !this.config?.hide_chips?.includes("all_good");
+    // What another chip says is not repeated.
+    const canBeSilent = hasUnreachable && !rest;
+    const most = "8".repeat(String(total).length);
+    const widest = [
+      `${most} ${open}`,
+      ...(canBeGood ? [t(hass, "all_good")] : []),
+      ...(canBeSilent ? [`${most} ${notReachable}`] : []),
+    ].join("\n");
+    if (canBeGood && openings.length === 0) return { ...allGoodChip(hass), widest };
+    // "0 open" alone would sound as if everything was closed.
+    const isSilent = canBeSilent && openings.length === 0;
+    const text = isSilent ? notReachable : open;
+    const icon = isSilent ? "mdi:help-circle-outline" : OPEN_ICON;
+    const entities = isSilent ? silent : openings;
+    return {
+      name: "openings",
+      icon,
+      kind: "cover",
+      text: `${entities.length} ${text}`,
+      widest,
+      isIdle: entities.length === 0,
+      target: { title: asTitle(text), icon, entities, kind: "cover" },
+    };
   }
 
   /** Stays without a light on and keeps its width, so that switching one never moves the rooms. */

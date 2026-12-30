@@ -7,7 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - **Today**, above the rooms: the next events of your calendars, or your open tasks. Its page shows seven days and your to-do lists, where you can tick tasks off.
-- **Household** and **Security**, below the rooms, each with a page: machines with the time that is left, robots, plants and parts that wear out; windows, doors, locks, alarm systems, detectors and who is at home. They appear by themselves when there is something for them.
+- **Household** and **Security**, below the rooms, each with a page: machines with the time that is left, robots, plants and parts that wear out; windows, also motorised ones, doors, locks, alarm systems, detectors and who is at home. They appear by themselves when there is something for them.
 - **What was found**, a page that says why something is shown or left out, with buttons to correct it. The option is `topics`, see [Topics](docs/configuration.md#topics).
 - A card and a popup for machines such as washing machines, dryers and dishwashers, with program, progress, time left and the buttons for pause and resume where there are some. They are under "Active now" while they run or need you.
 - Devices without a room are shown after the rooms: by kind when most of your devices have no area, else as one line that opens their page.
@@ -26,7 +26,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - "Upkeep" is in the popup of every device with parts that wear out, such as a printer or a lawn mower, and lists all of them. While a part is due, it is shown even if your saved `sections` leave it out.
 - The browser asks before you close or reload the page while a change is still being saved.
 - The switch of a plug with a child lock or a status light in its settings is shown in its room.
-- The socket of a machine has no switch on its card any more, and its popup asks before it switches off. While a machine has no area, that applies to every socket that measures power. `topics: switchable` brings the switch back.
+- The socket of a machine has no switch on its card any more, and its popup asks before it switches off. While a machine has no area, that applies to every socket that measures power. The switch of a machine that measures its own power is treated the same way. `topics: switchable` brings the switch back.
+- In a home with a lock, a gate, a garage door or a motorised window, the header always has the chip for what is open, with "0 open" or "All good" when nothing is, so that unlocking a door moves no card.
 - The paths `topic-today`, `topic-household`, `topic-security`, `topic-home`, `topic-unassigned` and `topic-found` belong to the dashboard. An own page needs another one.
 - Without `style:` the dashboard now shows `lamplight`. Set `style: focus` for the former look.
 - Without `title:` Home Assistant's bar at the top shows no title. Before, it showed "Home".
