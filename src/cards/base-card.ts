@@ -209,7 +209,10 @@ export const cardStyles = css`
   }
 `;
 
-/** Home Assistant puts the new cards of a page in place right after it took the old ones away. */
+/**
+ * Home Assistant puts the new cards of a page in place right after it took the old ones away. A card
+ * that joins a list just when another one leaves it does not fade in either, which is no loss.
+ */
 const REDRAW_MS = 100;
 let takenAway: { page: string; at: number } | undefined;
 

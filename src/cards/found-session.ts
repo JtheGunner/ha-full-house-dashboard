@@ -30,8 +30,7 @@ export class FoundSession {
   frozen: FoundView | undefined;
   /** The parts that are open. */
   readonly opened = new Set<string>();
-  /** Knows the names of integrations, once they are loaded. */
-  localize: HomeAssistant["localize"];
+  private names: HomeAssistant["localize"];
   /** The button that was pressed last, which gets the focus back. */
   pressed: string | undefined;
 
@@ -46,6 +45,17 @@ export class FoundSession {
   onChange(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  /** Knows the names of integrations, once they are loaded. */
+  get localize(): HomeAssistant["localize"] {
+    return this.names;
+  }
+
+  /** They can arrive when Home Assistant has replaced the card that asked for them. */
+  setLocalize(localize: HomeAssistant["localize"]): void {
+    this.names = localize;
+    this.changed();
   }
 
   /** The configuration with what was chosen, also before Home Assistant has it. */

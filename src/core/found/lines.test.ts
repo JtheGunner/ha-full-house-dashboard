@@ -52,6 +52,16 @@ describe("the lines", () => {
     expect(places(contact("front", "hall"))).toEqual(["binary_sensor.front: undefined"]);
   });
 
+  it("say of every calendar that events that only count are left out", () => {
+    const note = "Events that only count, such as week numbers, are left out";
+    expect(linesOf([calendar("family")])).toEqual([
+      `shown: calendar.family | Calendar · ${note} [leave_out]`,
+    ]);
+    expect(linesOf([calendar("family")], { leave_out: ["calendar.family"] })).toEqual([
+      "left_out: calendar.family | Calendar · Left out by you [show]",
+    ]);
+  });
+
   it("ask what is unsure, with an answer for each case", () => {
     const door = [single("switch", "fridge"), { ...contact("fridge")[0]!, name: "Door" }];
     const lines = linesOf([FILTER, ...door]);

@@ -55,7 +55,7 @@ export function stateOf(
   const id = leads[0]!;
   if (type === "socket") {
     if (discovery.sockets.has(id)) return { is: "no_switch" };
-    // Without its machine it is no socket any more, and has its switch anyway.
+    // Without a machine beside it, it is no socket and has its switch anyway.
     return { is: discovery.switchable.includes(id) ? "switch" : "settled" };
   }
   const { rated, doubts, leftWhole } = indexOf(discovery);

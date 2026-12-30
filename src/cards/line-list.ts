@@ -1,7 +1,7 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { languageOf } from "../core/i18n";
-import type { Line } from "../core/topics/household";
+import type { Line, Piece } from "../core/topics/household";
 import type { HomeAssistant } from "../core/types";
 import type { FullHouseCardConfig } from "./base-card";
 
@@ -51,6 +51,25 @@ export const lineListStyles = css`
   .line .label {
     min-height: 1.35em;
   }
+  /* What does not fit beside the first piece wraps out of sight, so that no figure is cut. */
+  .pieces {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.3em;
+    height: 1.35em;
+  }
+  .piece {
+    display: flex;
+    gap: 0.3em;
+    max-width: 100%;
+  }
+  .what {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .amount {
+    flex: none;
+  }
   .line.open :is(.icon, .label) {
     font-weight: 600;
     color: var(--fh-text);
@@ -85,6 +104,18 @@ export const lineListStyles = css`
   }
 `;
 
+const piecesOf = (pieces: Piece[]): TemplateResult =>
+  html`<span class="label pieces">
+    ${pieces.map(
+      ({ name, amount }, index) =>
+        html`<span class="piece">
+          ${index === 0 ? nothing : html`<span class="dot">·</span>`}
+          <span class="what">${name}</span>
+          ${amount === undefined ? nothing : html`<span class="amount">${amount}</span>`}
+        </span>`,
+    )}
+  </span>`;
+
 /** Devices one below the other, each with one line of text; a tap opens the device. */
 export const lineList = (
   hass: HomeAssistant,
@@ -95,7 +126,7 @@ export const lineList = (
     ${repeat(
       lines,
       ({ entity }) => entity,
-      ({ entity, name, text, icon, level, isWarning, isOpen }) =>
+      ({ entity, name, text, pieces, icon, level, isWarning, isOpen }) =>
         html`<li>
           <button
             class="line ${isOpen ? "open" : ""} ${isWarning ? "warning" : ""}"
@@ -104,7 +135,7 @@ export const lineList = (
             <span class="icon"><ha-icon .icon=${icon}></ha-icon></span>
             <span>
               <span class="name">${name}</span>
-              <span class="label">${text}</span>
+              ${pieces ? piecesOf(pieces) : html`<span class="label">${text}</span>`}
             </span>
             ${
               // The text says the level as well.

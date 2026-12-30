@@ -150,10 +150,16 @@ describe("discoveryOf", () => {
       expect(sockets([...washer, ...socket("washer", "bath")])).toEqual([]);
     });
 
-    it("ignores a machine that the user left out, which is no socket either", () => {
+    it("still protects the socket of a machine that the user left out, for it runs as before", () => {
       const topics = { leave_out: ["sensor.washer"] };
       const devices = [...washer, single("switch", "washer", "bath"), ...socket("plug", "bath")];
-      expect(sockets(devices, { topics })).toEqual([]);
+      expect(sockets(devices, { topics })).toEqual(["switch.plug"]);
+      const switchable = ["switch.plug"];
+      expect(sockets(devices, { topics: { ...topics, switchable } })).toEqual([]);
+    });
+
+    it("takes the switch of a machine for no socket, also when the machine is left out", () => {
+      const topics = { leave_out: ["sensor.washer"] };
       const own = [...washer, ...socket("washer", "bath"), ...machine("dryer", "miele", "bath")];
       expect(sockets(own, { topics })).toEqual([]);
     });

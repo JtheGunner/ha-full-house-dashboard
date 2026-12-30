@@ -181,9 +181,31 @@ describe("fh-found-card", () => {
     expect(findAll(element, ".source").map(textOf)).toContain("Build server 500");
   });
 
-  it("lists integrations by their domain when their names cannot be loaded", async () => {
+  it("shows names that arrive after Home Assistant has drawn the page anew", async () => {
     const hass = connect(largeHome(), new Server());
-    const load = vi.fn().mockRejectedValue(new Error("offline"));
+    let arrive: (localize: (key: string) => string) => void = () => undefined;
+    const load = (): Promise<(key: string) => string> =>
+      new Promise((resolve) => (arrive = resolve));
+    const old = await show({ ...hass, loadBackendTranslation: load }, { type });
+    find(old, ".rest").click();
+    old.remove();
+    const element = await show({ ...hass, loadBackendTranslation: load }, { type });
+    expect(findAll(element, ".source").map(textOf)).toContain("builds 500");
+    arrive((key) => (key === "component.builds.title" ? "Build server" : ""));
+    await settle(element);
+    expect(findAll(element, ".source").map(textOf)).toContain("Build server 500");
+  });
+
+  it.each([
+    ["later", () => Promise.reject(new Error("offline"))],
+    [
+      "at once",
+      () => {
+        throw new Error("changed");
+      },
+    ],
+  ])("lists integrations by their domain when loading names fails %s", async (_when, load) => {
+    const hass = connect(largeHome(), new Server());
     const element = await show({ ...hass, loadBackendTranslation: load }, { type });
     find(element, ".rest").click();
     await settle(element);

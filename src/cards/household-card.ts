@@ -17,6 +17,7 @@ const DONE_ICON = "mdi:check";
 const settled = (line: Line, text: string): Line => ({
   ...line,
   text,
+  pieces: undefined,
   icon: DONE_ICON,
   level: undefined,
   isWarning: false,
@@ -101,7 +102,12 @@ export class HouseholdCard extends FullHouseCard<TopicPageConfig> {
       ),
       silent: take(this.silent, view.silent, (line) => settled(line, t(hass, "reachable_again"))),
       // Only its levels can be missing here; an outdated one must not look current.
-      fine: take(this.fine, view.fine, (line) => ({ ...line, text: "–", level: undefined })),
+      fine: take(this.fine, view.fine, (line) => ({
+        ...line,
+        text: "–",
+        pieces: undefined,
+        level: undefined,
+      })),
     };
   }
 }

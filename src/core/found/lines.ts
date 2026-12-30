@@ -255,6 +255,8 @@ function deviceLine(context: Context, items: Rated[]): FoundLine {
   const why = isShown
     ? ids.some((id) => chosen.has(id)) && t(hass, "found_chosen")
     : reason && reasonText(hass, reason);
+  // Which calendars that concerns is only known when their events arrive.
+  const note = isShown && ability === "events" && t(hass, "found_counting");
   const isOne = ids.length === 1 || !lead.startsWith("binary_sensor.");
   const name =
     topic === "household" || !isOne
@@ -268,12 +270,13 @@ function deviceLine(context: Context, items: Rated[]): FoundLine {
     text: join([
       ...unique(told.map((item) => withParts(hass, item))),
       isShown && areaOf(context, thing, lead),
+      note,
       why,
     ]),
     icon: abilityIcon(ability, lead),
     kind: [topic, isShown, ...items.map((item) => item.ability), reason].join(" "),
     things: THINGS[ability],
-    shared: join([...what, !isShown && why]),
+    shared: join([...what, note, !isShown && why]),
     subject: {
       type: "device",
       thing,

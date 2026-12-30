@@ -247,9 +247,9 @@ describe("the socket of a machine", () => {
     expect(document.querySelector("fh-popup")).not.toBeNull();
   });
 
-  it("has its switch when the user says so, or when there is no machine for them", async () => {
+  it("has its switch only when the user says so, not when the machine is left out", async () => {
     expect(await switches({ switchable: ["switch.plug"] })).toBe(1);
-    expect(await switches({ leave_out: [WASHER] })).toBe(1);
+    expect(await switches({ leave_out: [WASHER] })).toBe(0);
   });
 
   it("follows the settings of the dashboard a card was added to by hand", async () => {

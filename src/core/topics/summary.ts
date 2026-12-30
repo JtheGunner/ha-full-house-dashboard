@@ -38,6 +38,8 @@ export interface Summary {
 interface Report {
   figure: string;
   details: string[];
+  /** What the line says of it behind something more urgent, if not the figure. */
+  mention?: string;
 }
 
 export function summaryOf(
@@ -64,7 +66,10 @@ export function summaryOf(
   ];
   const [first, ...others] = reports;
   const { figure, details } = first
-    ? { figure: first.figure, details: [...first.details, ...others.map((other) => other.figure)] }
+    ? {
+        figure: first.figure,
+        details: [...first.details, ...others.map(({ mention, figure }) => mention ?? figure)],
+      }
     : quietReport(hass, tile, findings);
   return {
     figure,
@@ -162,7 +167,8 @@ function needsReport(
   const { needs } = householdOf(hass, config, household, now);
   if (needs.length === 0) return [];
   const words = t(hass, needs.length === 1 ? "needs_you" : "need_you");
-  return [{ figure: `${needs.length} ${words}`, details: [listOf(needs.map(({ name }) => name))] }];
+  const names = listOf(needs.map(({ name }) => name));
+  return [{ figure: `${needs.length} ${words}`, details: [names], mention: `${names} ${words}` }];
 }
 
 /** A device of both topics counts once. */

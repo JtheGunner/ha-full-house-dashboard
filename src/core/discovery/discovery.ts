@@ -138,9 +138,9 @@ function restOf({ things }: Inventory, found: Found[], doubts: Doubt[]): Discove
  * counts where a machine is: in the same area, or without an area like the machine.
  */
 function socketsOf({ things }: Inventory, rated: Rated[]): string[] {
-  const areas = new Set(machinesOf({ rated }).map(({ thing }) => thing.areaId));
-  // Also one that the user left out has a switch of its own, not a socket.
+  // Also those that the user left out: they run as before.
   const machines = rated.filter(({ program }) => program).map(({ thing }) => thing);
+  const areas = new Set(machines.map(({ areaId }) => areaId));
   const isSocket = (facts: Fact[]): boolean =>
     facts.some(({ domain, deviceClass }) => domain === "sensor" && deviceClass === "power") &&
     !facts.some(({ domain }) => LEADING_DOMAINS.includes(domain));

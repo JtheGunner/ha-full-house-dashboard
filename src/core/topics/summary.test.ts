@@ -118,6 +118,20 @@ describe("an open door whose lock cannot be reached", () => {
   });
 });
 
+describe("a tile for both topics", () => {
+  const line = (entities: FixtureEntity[], language?: string): string =>
+    summary("home", [...partsOf({ door: "on" }), ...entities], language).line;
+
+  it("names what needs the user behind what is more urgent", () => {
+    expect(line(washer("finished"))).toBe("Kitchen · Washer needs you");
+    expect(line([...washer("finished"), ...plants(1)])).toBe(
+      "Kitchen · Washer, plant.dry_1 need you",
+    );
+    expect(line(washer("finished"), "de")).toBe("Kitchen · Washer braucht dich");
+    expect(line(washer("off"))).toBe("Kitchen");
+  });
+});
+
 describe("the tile Household", () => {
   const household = (needs: number, language?: string): string =>
     summary("household", plants(needs), language).figure;
@@ -158,7 +172,7 @@ describe("a shared tile", () => {
     expect(shared("off", "off")).toMatchObject({ figure: "All good", isQuiet: true });
     expect(shared("finished", "on")).toMatchObject({
       figure: "1 open",
-      line: "Kitchen · 1 needs you",
+      line: "Kitchen · Washer needs you",
     });
     expect(shared("finished", "on", "security").figure).toBe("1 open");
   });

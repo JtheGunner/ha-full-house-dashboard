@@ -302,6 +302,7 @@ export const de: Record<LocaleKey, string> = {
     "Home Assistant legt diese Liste von selbst an. Sie erscheint unter Heute, sobald es einen Kalender oder eine andere Liste gibt.",
   found_too_many:
     "Dieser Dienst hat mehr als {count} davon, und nur die ersten {count} werden angezeigt",
+  found_counting: "Termine, die nur zählen, etwa Kalenderwochen, werden weggelassen",
   found_only_counts: "Zählt nur Tage, etwa Arbeitstage, und enthält keine Termine von dir",
   found_schedule: "Der Zeitplan eines Geräts, kein Kalender von dir",
   found_mirror:

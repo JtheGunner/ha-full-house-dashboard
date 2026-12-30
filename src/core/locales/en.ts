@@ -298,6 +298,7 @@ export const en = {
     "Home Assistant sets this list up by itself. It appears in Today as soon as there is a calendar or another list.",
   found_too_many:
     "This service has more than {count} of them, and only the first {count} are shown",
+  found_counting: "Events that only count, such as week numbers, are left out",
   found_only_counts: "Only counts days, such as workdays, and has no events of yours",
   found_schedule: "The schedule of a device, not a calendar of yours",
   found_mirror:

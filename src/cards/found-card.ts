@@ -505,11 +505,13 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
 
   /** Home Assistant loads the names of integrations only for pages of its own. */
   private async loadNames(): Promise<void> {
-    if (this.session!.localize) return;
-    // Without them, the integrations are listed by their domain.
-    const localize = await this.hass?.loadBackendTranslation?.("title").catch(() => undefined);
-    if (!localize) return;
-    this.session!.localize = localize;
-    this.requestUpdate();
+    const session = this.session!;
+    if (session.localize) return;
+    try {
+      const localize = await this.hass?.loadBackendTranslation?.("title");
+      if (localize) session.setLocalize(localize);
+    } catch {
+      // Without them, the integrations are listed by their domain.
+    }
   }
 }

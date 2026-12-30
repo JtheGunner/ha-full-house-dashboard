@@ -69,6 +69,27 @@ describe("SteadyLines", () => {
   });
 });
 
+describe("a line with levels", () => {
+  it("can cut the name of a part, never its figure", async () => {
+    const part = (key: string, name: string, state: string): FixtureEntity =>
+      level(key, "robot", "hall", { name, deviceName: "Robot", state });
+    const element = await household(
+      topicHass(
+        [part("filter_left", "Remaining filter life", "38"), part("brush_left", "Brush", "60")],
+        AREAS,
+      ),
+    );
+    expect(lines(element)).toContain("Robot: Remaining filter life 38 % · Brush 60 %");
+    const pieces = findAll(element, ".piece").map((piece) =>
+      [...piece.children].map((child) => `${child.className}: ${textOf(child)}`),
+    );
+    expect(pieces).toEqual([
+      ["what: Remaining filter life", "amount: 38 %"],
+      ["dot: ·", "what: Brush", "amount: 60 %"],
+    ]);
+  });
+});
+
 describe("the headings of the lists", () => {
   it("are one level below the heading of a section, and look the same", async () => {
     const hass = topicHass([plant("Fern", "problem"), plant("Ivy", "ok"), opening("Hatch", "on")]);

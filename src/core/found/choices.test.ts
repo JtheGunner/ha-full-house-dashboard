@@ -254,10 +254,23 @@ it("an answered part that was left out before its device stays left out", () => 
   expect(decided(back)).toEqual(decided(at));
 });
 
-it("a socket is settled once its machine is left out, for then it has its switch", () => {
+it("a socket stays one when its machine is left out", () => {
   const at = page([...machine("washer", "miele", "kitchen"), ...socket("coffee", "kitchen")]);
   const plug = lineOf(at, "switch.coffee");
   const without = pressOn(at, lineOf(at, "sensor.washer"), "leave_out");
+  expect(stateIn(without, plug)).toEqual({ is: "no_switch" });
+  const given = pressOn(without, plug, "add_switch");
+  expect(given.config.topics?.switchable).toEqual(["switch.coffee"]);
+  expect(stateIn(given, plug)).toEqual({ is: "switch" });
+});
+
+it("a socket is settled once the only machine beside it turns out to be none", () => {
+  const status = single("sensor", "oven", "kitchen", {
+    attributes: { device_class: "enum", options: ["off", "running", "finished"] },
+  });
+  const at = page([status, ...socket("coffee", "kitchen")], { show: ["sensor.oven"] });
+  const plug = lineOf(at, "switch.coffee");
+  const without = pressOn(at, lineOf(at, "sensor.oven"), "leave_out");
   expect(stateIn(without, plug)).toEqual({ is: "settled" });
   expect(choicesOf(plug.subject!, { is: "settled" })).toMatchObject([{ isDisabled: true }]);
 });
