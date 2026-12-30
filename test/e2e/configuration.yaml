@@ -9,6 +9,10 @@ http:
   server_host: 127.0.0.1
   server_port: !env_var E2E_PORT
 frontend:
+  # Colours in different spellings, for the switch that takes the colour of the theme.
+  themes:
+    Violet: { primary-color: "hsl(255, 60%, 60%)" }
+    Red: { primary-color: "#d0453a" }
 history:
 logbook:
 config:
