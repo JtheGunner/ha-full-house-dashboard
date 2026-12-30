@@ -157,6 +157,19 @@ describe("a tile of an entity", () => {
 });
 
 describe("a tile of a word", () => {
+  it.each([
+    ["ru", "1 лампа горит", "3 открытые задачи", "Календарь не читается"],
+    ["uk", "1 лампа світиться", "3 відкриті справи", "Календар не читається"],
+    ["cs", "1 světlo svítí", "3 úkoly ke splnění", "Kalendář nelze načíst"],
+    ["pl", "1 światło włączone", "3 zadania do zrobienia", "Kalendarz nieczytelny"],
+  ])("has short texts of its own in %s", (language, lights, tasks, calendarText) => {
+    const hass = speaking(homeOf(lamp("on"), todos("3"), calendar("sports")), language);
+    const tiles = tilesOf(["lights", "tasks", "events"], hass, {
+      events: { state: "failed", events: [] },
+    });
+    expect(tiles.map(({ state }) => state)).toEqual([lights, tasks, calendarText]);
+  });
+
   it.each(["events", "tasks", "weather", "lights", "openings"] as const)(
     "is missing for %s in a home without a source",
     (word) => {

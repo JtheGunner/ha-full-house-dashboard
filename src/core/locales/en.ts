@@ -344,6 +344,13 @@ export const en = {
   moment_tasks_unreadable: "Tasks not readable",
   // The state of the tile "Lights" of the moment area: none of the lights is on.
   moment_lights_off: "All off",
+  // The state of the tile with the next event: a calendar cannot be read.
+  // This and the next two stand in a small tile, so they have to be short.
+  moment_calendar_unreadable: "A calendar is not readable",
+  // The state of the tile for tasks: {count} tasks of the to-do lists are open.
+  moment_open_tasks: { one: "{count} task open", other: "{count} tasks open" },
+  // The state of the tile "Lights": {count} lights are on.
+  moment_lights_on: { one: "{count} light on", other: "{count} lights on" },
   // The moment area has neither a tile nor a card to show.
   moment_nothing: "Nothing right now",
   // The name of the moment area while none of its rules applies.

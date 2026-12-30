@@ -1558,6 +1558,19 @@ yr, br = e((() => {
 		moment_no_tasks: "Není co dělat",
 		moment_tasks_unreadable: "Úkoly nelze načíst",
 		moment_lights_off: "Vše zhasnuto",
+		moment_calendar_unreadable: "Kalendář nelze načíst",
+		moment_open_tasks: {
+			one: "{count} úkol ke splnění",
+			few: "{count} úkoly ke splnění",
+			many: "{count} úkolu ke splnění",
+			other: "{count} úkolů ke splnění"
+		},
+		moment_lights_on: {
+			one: "{count} světlo svítí",
+			few: "{count} světla svítí",
+			many: "{count} světla svítí",
+			other: "{count} světel svítí"
+		},
 		moment_nothing: "Právě teď nic",
 		moment_otherwise: "Doma",
 		moment_show_all: "Zobrazit vše",
@@ -1610,10 +1623,10 @@ yr, br = e((() => {
 		in_hours: "za {value} h",
 		today: "Dnes",
 		open_tasks: {
-			one: "{count} úkol ke splnění",
-			few: "{count} úkoly ke splnění",
-			many: "{count} úkolu ke splnění",
-			other: "{count} úkolů ke splnění"
+			one: "{count} nesplněný úkol",
+			few: "{count} nesplněné úkoly",
+			many: "{count} nesplněného úkolu",
+			other: "{count} nesplněných úkolů"
 		},
 		overdue: "Po termínu",
 		no_date: "Bez termínu",
@@ -2362,6 +2375,15 @@ xr, Sr = e((() => {
 		moment_no_tasks: "Intet at gøre",
 		moment_tasks_unreadable: "Opgaver kan ikke læses",
 		moment_lights_off: "Alle er slukket",
+		moment_calendar_unreadable: "En kalender kan ikke læses",
+		moment_open_tasks: {
+			one: "{count} åben opgave",
+			other: "{count} åbne opgaver"
+		},
+		moment_lights_on: {
+			one: "{count} lampe tændt",
+			other: "{count} lamper tændt"
+		},
 		moment_nothing: "Intet lige nu",
 		moment_otherwise: "Hjemme",
 		moment_show_all: "Vis alt",
@@ -3104,6 +3126,15 @@ Cr, wr = e((() => {
 		moment_no_tasks: "Nichts zu tun",
 		moment_tasks_unreadable: "Aufgaben nicht lesbar",
 		moment_lights_off: "Alle aus",
+		moment_calendar_unreadable: "Ein Kalender ist nicht lesbar",
+		moment_open_tasks: {
+			one: "{count} Aufgabe offen",
+			other: "{count} Aufgaben offen"
+		},
+		moment_lights_on: {
+			one: "{count} Licht an",
+			other: "{count} Lichter an"
+		},
 		moment_nothing: "Gerade nichts",
 		moment_otherwise: "Zuhause",
 		moment_show_all: "Alles zeigen",
@@ -3846,6 +3877,15 @@ Tr, Er = e((() => {
 		moment_no_tasks: "Nothing to do",
 		moment_tasks_unreadable: "Tasks not readable",
 		moment_lights_off: "All off",
+		moment_calendar_unreadable: "A calendar is not readable",
+		moment_open_tasks: {
+			one: "{count} task open",
+			other: "{count} tasks open"
+		},
+		moment_lights_on: {
+			one: "{count} light on",
+			other: "{count} lights on"
+		},
 		moment_nothing: "Nothing right now",
 		moment_otherwise: "At home",
 		moment_show_all: "Show all",
@@ -4588,6 +4628,15 @@ ei, ti = e((() => {
 		moment_no_tasks: "Nada que hacer",
 		moment_tasks_unreadable: "Tareas no legibles",
 		moment_lights_off: "Todas apagadas",
+		moment_calendar_unreadable: "Un calendario no es legible",
+		moment_open_tasks: {
+			one: "{count} tarea pendiente",
+			other: "{count} tareas pendientes"
+		},
+		moment_lights_on: {
+			one: "{count} luz encendida",
+			other: "{count} luces encendidas"
+		},
 		moment_nothing: "Nada por ahora",
 		moment_otherwise: "En casa",
 		moment_show_all: "Mostrar todo",
@@ -5330,6 +5379,15 @@ ni, ri = e((() => {
 		moment_no_tasks: "Rien à faire",
 		moment_tasks_unreadable: "Tâches illisibles",
 		moment_lights_off: "Toutes éteintes",
+		moment_calendar_unreadable: "Un calendrier est illisible",
+		moment_open_tasks: {
+			one: "{count} tâche à faire",
+			other: "{count} tâches à faire"
+		},
+		moment_lights_on: {
+			one: "{count} lumière allumée",
+			other: "{count} lumières allumées"
+		},
 		moment_nothing: "Rien pour le moment",
 		moment_otherwise: "À la maison",
 		moment_show_all: "Tout afficher",
@@ -6072,6 +6130,15 @@ ii, ai = e((() => {
 		moment_no_tasks: "Nincs teendő",
 		moment_tasks_unreadable: "Nem olvasható",
 		moment_lights_off: "Mind lekapcsolva",
+		moment_calendar_unreadable: "Egy naptár nem olvasható",
+		moment_open_tasks: {
+			one: "{count} nyitott teendő",
+			other: "{count} nyitott teendő"
+		},
+		moment_lights_on: {
+			one: "{count} lámpa ég",
+			other: "{count} lámpa ég"
+		},
 		moment_nothing: "Most nincs semmi",
 		moment_otherwise: "Otthon",
 		moment_show_all: "Az összes",
@@ -6814,6 +6881,15 @@ oi, si = e((() => {
 		moment_no_tasks: "Niente da fare",
 		moment_tasks_unreadable: "Attività illeggibili",
 		moment_lights_off: "Tutte spente",
+		moment_calendar_unreadable: "Un calendario è illeggibile",
+		moment_open_tasks: {
+			one: "{count} attività da fare",
+			other: "{count} attività da fare"
+		},
+		moment_lights_on: {
+			one: "{count} luce accesa",
+			other: "{count} luci accese"
+		},
 		moment_nothing: "Niente al momento",
 		moment_otherwise: "A casa",
 		moment_show_all: "Mostra tutto",
@@ -7556,6 +7632,15 @@ ci, li = e((() => {
 		moment_no_tasks: "Ingenting å gjøre",
 		moment_tasks_unreadable: "Oppgaver kan ikke leses",
 		moment_lights_off: "Alle er av",
+		moment_calendar_unreadable: "En kalender kan ikke leses",
+		moment_open_tasks: {
+			one: "{count} oppgave gjenstår",
+			other: "{count} oppgaver gjenstår"
+		},
+		moment_lights_on: {
+			one: "{count} lys på",
+			other: "{count} lys på"
+		},
 		moment_nothing: "Ingenting akkurat nå",
 		moment_otherwise: "Hjemme",
 		moment_show_all: "Vis alt",
@@ -8298,6 +8383,15 @@ ui, di = e((() => {
 		moment_no_tasks: "Niets te doen",
 		moment_tasks_unreadable: "Taken niet leesbaar",
 		moment_lights_off: "Alles uit",
+		moment_calendar_unreadable: "Een agenda is niet leesbaar",
+		moment_open_tasks: {
+			one: "{count} taak open",
+			other: "{count} taken open"
+		},
+		moment_lights_on: {
+			one: "{count} lamp aan",
+			other: "{count} lampen aan"
+		},
 		moment_nothing: "Nu even niets",
 		moment_otherwise: "Thuis",
 		moment_show_all: "Alles tonen",
@@ -9076,6 +9170,19 @@ fi, pi = e((() => {
 		moment_no_tasks: "Nic do zrobienia",
 		moment_tasks_unreadable: "Zadania nieczytelne",
 		moment_lights_off: "Wszystkie zgaszone",
+		moment_calendar_unreadable: "Kalendarz nieczytelny",
+		moment_open_tasks: {
+			one: "{count} zadanie do zrobienia",
+			few: "{count} zadania do zrobienia",
+			many: "{count} zadań do zrobienia",
+			other: "{count} zadania do zrobienia"
+		},
+		moment_lights_on: {
+			one: "{count} światło włączone",
+			few: "{count} światła włączone",
+			many: "{count} świateł włączonych",
+			other: "{count} światła włączonego"
+		},
 		moment_nothing: "Teraz nic",
 		moment_otherwise: "W domu",
 		moment_show_all: "Pokaż wszystko",
@@ -9138,7 +9245,7 @@ fi, pi = e((() => {
 		nothing_planned: "Nic nie zaplanowano",
 		no_open_tasks: "Brak zadań do zrobienia",
 		calendar_unreadable: "Nie można odczytać jednego z kalendarzy",
-		calendar_unreadable_short: "Kalendarz nieczytelny",
+		calendar_unreadable_short: "Nie można odczytać kalendarza",
 		tasks_unreadable: "Nie można odczytać zadań",
 		list_unreadable: "Nie można odczytać tej listy",
 		next_days: "Najbliższe siedem dni",
@@ -9880,6 +9987,15 @@ mi, hi = e((() => {
 		moment_no_tasks: "Nada para fazer",
 		moment_tasks_unreadable: "Tarefas ilegíveis",
 		moment_lights_off: "Todas apagadas",
+		moment_calendar_unreadable: "Um calendário está ilegível",
+		moment_open_tasks: {
+			one: "{count} tarefa por fazer",
+			other: "{count} tarefas por fazer"
+		},
+		moment_lights_on: {
+			one: "{count} luz acesa",
+			other: "{count} luzes acesas"
+		},
 		moment_nothing: "Nada de momento",
 		moment_otherwise: "Em casa",
 		moment_show_all: "Mostrar tudo",
@@ -10622,6 +10738,15 @@ gi, _i = e((() => {
 		moment_no_tasks: "Nada a fazer",
 		moment_tasks_unreadable: "Tarefas ilegíveis",
 		moment_lights_off: "Todas apagadas",
+		moment_calendar_unreadable: "Um calendário está ilegível",
+		moment_open_tasks: {
+			one: "{count} tarefa pendente",
+			other: "{count} tarefas pendentes"
+		},
+		moment_lights_on: {
+			one: "{count} luz acesa",
+			other: "{count} luzes acesas"
+		},
 		moment_nothing: "Nada no momento",
 		moment_otherwise: "Em casa",
 		moment_show_all: "Mostrar tudo",
@@ -11068,10 +11193,10 @@ vi, yi = e((() => {
 			other: "Есть проблемы"
 		},
 		lights_on: {
-			one: "{count} лампа горит",
-			few: "{count} лампы горят",
-			many: "{count} ламп горят",
-			other: "{count} лампы горит"
+			one: "{count} светильник включён",
+			few: "{count} светильника включены",
+			many: "{count} светильников включено",
+			other: "{count} светильника включено"
 		},
 		title_lights_on: {
 			one: "Свет включён",
@@ -11400,6 +11525,19 @@ vi, yi = e((() => {
 		moment_no_tasks: "Дел нет",
 		moment_tasks_unreadable: "Задачи не читаются",
 		moment_lights_off: "Всё погашено",
+		moment_calendar_unreadable: "Календарь не читается",
+		moment_open_tasks: {
+			one: "{count} открытая задача",
+			few: "{count} открытые задачи",
+			many: "{count} открытых задач",
+			other: "{count} открытой задачи"
+		},
+		moment_lights_on: {
+			one: "{count} лампа горит",
+			few: "{count} лампы горят",
+			many: "{count} ламп горят",
+			other: "{count} лампы горит"
+		},
 		moment_nothing: "Сейчас ничего нет",
 		moment_otherwise: "Дома",
 		moment_show_all: "Показать всё",
@@ -11452,10 +11590,10 @@ vi, yi = e((() => {
 		in_hours: "через {value} ч",
 		today: "Сегодня",
 		open_tasks: {
-			one: "{count} открытая задача",
-			few: "{count} открытые задачи",
-			many: "{count} открытых задач",
-			other: "{count} открытой задачи"
+			one: "{count} невыполненная задача",
+			few: "{count} невыполненные задачи",
+			many: "{count} невыполненных задач",
+			other: "{count} невыполненной задачи"
 		},
 		overdue: "Просрочено",
 		no_date: "Без даты",
@@ -11771,7 +11909,7 @@ vi, yi = e((() => {
 		room_color_note: "Если не выбрано — как у комнаты. В стилях «Небо», «Однотонный» и «Тема» цвета комнат не видны.",
 		wide: "Вдвое шире",
 		subtitle: "Вторая строка",
-		subtitle_note: "Если пусто — что происходит в комнате, например «2 лампы горят»",
+		subtitle_note: "Если пусто — что происходит в комнате, например «2 светильника включены»",
 		subtitle_entity: "Вторая строка из объекта",
 		subtitle_entity_note: "Показывается, пока текст выше пуст",
 		hide_subtitle: "Скрыть вторую строку",
@@ -12204,6 +12342,15 @@ bi, xi = e((() => {
 		moment_no_tasks: "Inget att göra",
 		moment_tasks_unreadable: "Uppgifter kan inte läsas",
 		moment_lights_off: "Alla är släckta",
+		moment_calendar_unreadable: "En kalender kan inte läsas",
+		moment_open_tasks: {
+			one: "{count} uppgift kvar",
+			other: "{count} uppgifter kvar"
+		},
+		moment_lights_on: {
+			one: "{count} lampa tänd",
+			other: "{count} lampor tända"
+		},
 		moment_nothing: "Inget just nu",
 		moment_otherwise: "Hemma",
 		moment_show_all: "Visa allt",
@@ -12650,10 +12797,10 @@ Si, Ci = e((() => {
 			other: "Є проблеми"
 		},
 		lights_on: {
-			one: "{count} лампа світиться",
-			few: "{count} лампи світяться",
-			many: "{count} ламп світяться",
-			other: "{count} лампи світиться"
+			one: "{count} світильник увімкнено",
+			few: "{count} світильники ввімкнено",
+			many: "{count} світильників увімкнено",
+			other: "{count} світильника ввімкнено"
 		},
 		title_lights_on: {
 			one: "Світло ввімкнено",
@@ -12982,6 +13129,19 @@ Si, Ci = e((() => {
 		moment_no_tasks: "Справ немає",
 		moment_tasks_unreadable: "Справи не читаються",
 		moment_lights_off: "Усе погашено",
+		moment_calendar_unreadable: "Календар не читається",
+		moment_open_tasks: {
+			one: "{count} відкрита справа",
+			few: "{count} відкриті справи",
+			many: "{count} відкритих справ",
+			other: "{count} відкритої справи"
+		},
+		moment_lights_on: {
+			one: "{count} лампа світиться",
+			few: "{count} лампи світяться",
+			many: "{count} ламп світяться",
+			other: "{count} лампи світиться"
+		},
 		moment_nothing: "Зараз нічого немає",
 		moment_otherwise: "Вдома",
 		moment_show_all: "Показати все",
@@ -13034,10 +13194,10 @@ Si, Ci = e((() => {
 		in_hours: "за {value} год",
 		today: "Сьогодні",
 		open_tasks: {
-			one: "{count} відкрита справа",
-			few: "{count} відкриті справи",
-			many: "{count} відкритих справ",
-			other: "{count} відкритої справи"
+			one: "{count} невиконана справа",
+			few: "{count} невиконані справи",
+			many: "{count} невиконаних справ",
+			other: "{count} невиконаної справи"
 		},
 		overdue: "Прострочено",
 		no_date: "Без дати",
@@ -13353,7 +13513,7 @@ Si, Ci = e((() => {
 		room_color_note: "Якщо не вибрано — як у кімнати. У стилях «Небо», «Однотонний» і «Тема» кольорів кімнат не видно.",
 		wide: "Удвічі ширша",
 		subtitle: "Другий рядок",
-		subtitle_note: "Якщо порожньо — що відбувається в кімнаті, наприклад «2 лампи світяться»",
+		subtitle_note: "Якщо порожньо — що відбувається в кімнаті, наприклад «2 світильники ввімкнено»",
 		subtitle_entity: "Другий рядок із сутності",
 		subtitle_entity_note: "Показується, доки текст вище порожній",
 		hide_subtitle: "Сховати другий рядок",
@@ -13732,6 +13892,9 @@ wi, Ti = e((() => {
 		moment_no_tasks: "没有要做的事",
 		moment_tasks_unreadable: "无法读取任务",
 		moment_lights_off: "已全部关灯",
+		moment_calendar_unreadable: "有日历无法读取",
+		moment_open_tasks: { other: "{count} 项待办" },
+		moment_lights_on: { other: "{count} 盏灯亮着" },
 		moment_nothing: "暂时没有内容",
 		moment_otherwise: "在家",
 		moment_show_all: "显示全部",
@@ -25523,7 +25686,7 @@ var nF = (e, t = []) => t.filter((t) => e.states[t]), rF = ({ config: e, discove
 			name: s?.title ?? w(t, "today"),
 			state: s ? gb(t, s, i) : w(t, {
 				loading: "moment_loading",
-				failed: "calendar_unreadable_short",
+				failed: "moment_calendar_unreadable",
 				ready: "moment_no_events"
 			}[r.state]),
 			isActive: !1,
@@ -25538,7 +25701,7 @@ var nF = (e, t = []) => t.filter((t) => e.states[t]), rF = ({ config: e, discove
 			id: "tasks",
 			icon: "mdi:checkbox-marked-outline",
 			name: o.length > 0 ? w(t, "today") : W(t.states[a], a),
-			state: r > 0 ? w(t, "open_tasks", { count: r }) : w(t, i),
+			state: r > 0 ? w(t, "moment_open_tasks", { count: r }) : w(t, i),
 			isActive: !1,
 			tap: oF(e)
 		};
@@ -25563,7 +25726,7 @@ var nF = (e, t = []) => t.filter((t) => e.states[t]), rF = ({ config: e, discove
 			id: "lights",
 			icon: Sx,
 			name: w(e, "lights"),
-			state: i > 0 ? w(e, "lights_on", { count: i }) : w(e, "moment_lights_off"),
+			state: i > 0 ? w(e, "moment_lights_on", { count: i }) : w(e, "moment_lights_off"),
 			isActive: i > 0,
 			kind: "light",
 			tap: i > 0 ? { popup: xx(e, n) } : void 0

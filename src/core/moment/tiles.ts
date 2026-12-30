@@ -159,7 +159,7 @@ function eventsTile(context: TileContext): MomentTile | undefined {
   const next = isLoading ? undefined : nextOne(hass, events.events, now, chosen);
   const quiet = {
     loading: "moment_loading",
-    failed: "calendar_unreadable_short",
+    failed: "moment_calendar_unreadable",
     ready: "moment_no_events",
   } as const;
   return {
@@ -185,7 +185,7 @@ function tasksTile(context: TileContext): MomentTile | undefined {
     id: "tasks",
     icon: "mdi:checkbox-marked-outline",
     name: others.length > 0 ? t(hass, "today") : friendlyName(hass.states[only], only),
-    state: count > 0 ? t(hass, "open_tasks", { count }) : t(hass, quiet),
+    state: count > 0 ? t(hass, "moment_open_tasks", { count }) : t(hass, quiet),
     isActive: false,
     tap: todayPage(context),
   };
@@ -213,7 +213,7 @@ function lightsTile({ hass, home }: TileContext): MomentTile | undefined {
     id: "lights",
     icon: LIGHTS_ICON,
     name: t(hass, "lights"),
-    state: count > 0 ? t(hass, "lights_on", { count }) : t(hass, "moment_lights_off"),
+    state: count > 0 ? t(hass, "moment_lights_on", { count }) : t(hass, "moment_lights_off"),
     isActive: count > 0,
     kind: "light",
     tap: count > 0 ? { popup: litList(hass, lit) } : undefined,
