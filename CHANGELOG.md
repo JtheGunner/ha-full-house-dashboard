@@ -51,6 +51,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - A room tile whose room is missing, gone or has nothing to show now says so, and so does the header of a room that is gone. An empty device list asks for devices.
 - A header card added by hand changes Home Assistant's bar at the top only on a dashboard with settings of this project. Before, it did so on every dashboard.
 - The background runs to the upper edge of the screen, behind the menus in Home Assistant's bar at the top. Before, it ended below the bar with a straight edge.
+- On "What was found", "Left out" and lines that stand for several look like something to tap: a line with an arrow in a circle, which also shows whether it is open.
 
 ### Removed
 
