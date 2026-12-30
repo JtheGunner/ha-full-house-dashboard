@@ -21,10 +21,7 @@ export interface Layout {
   isTodayGone?: boolean;
   /** The most important first. */
   tiles: Tile[];
-  /**
-   * Persons for the card of Security; empty when it has no devices. A single door has no tile, but
-   * a dashboard that is edited by hand may still have the card.
-   */
+  /** Everybody whom the user did not leave out, whatever topics there are. */
   people: string[];
   /**
    * Devices of the kinds that belong into rooms, but that no room shows: without an area, or in one
@@ -55,7 +52,7 @@ const BEST_COUNT = 5;
 const DEFAULT_LIST = "shopping_list";
 const ROOM_DOMAINS = ["light", "climate", "cover", "media_player", "fan", "lock", "vacuum"];
 
-/** The topic that takes what has an ability. People only accompany Security. */
+/** The topic that takes what has an ability. Security lists people, too, but they do not depend on it. */
 export function topicOf(ability: AbilityName): TopicName {
   if (TODAY.includes(ability)) return "today";
   return HOUSEHOLD.includes(ability) ? "household" : "security";
@@ -87,7 +84,7 @@ export function decide(rated: Rated[], context: Context): Layout {
   return {
     today: todayOf(inToday("events"), inToday("tasks"), topics),
     tiles,
-    people: security.length > 0 ? peopleOf(inventory, topics) : [],
+    people: peopleOf(inventory, topics),
     unassigned: unassignedOf(inventory, home, screens, rooms),
   };
 }

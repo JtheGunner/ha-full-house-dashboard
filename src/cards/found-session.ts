@@ -12,6 +12,8 @@ type Change = (config: FullHouseConfig) => FullHouseConfig;
 /** What the user chose for a line, until the dashboard says it itself. */
 interface Made {
   key: string;
+  /** What it sets, where a line has several settings; a later choice replaces only the same one. */
+  setting: string | undefined;
   change: Change;
   isSaved: boolean;
 }
@@ -107,9 +109,9 @@ export class FoundSession {
   }
 
   /** Shows a choice at once and saves it. If that fails, it returns and its line says so. */
-  async choose(hass: HomeAssistant, key: string, change: Change): Promise<void> {
-    const made: Made = { key, change, isSaved: false };
-    // An earlier choice for the line stays until this one is saved: it applies again if that fails.
+  async choose(hass: HomeAssistant, key: string, change: Change, setting?: string): Promise<void> {
+    const made: Made = { key, setting, change, isSaved: false };
+    // An earlier choice of the same setting stays until this one is saved: it applies again if that fails.
     this.made = [...this.made, made];
     this.errors.delete(key);
     this.changed();
@@ -144,7 +146,11 @@ export class FoundSession {
   }
 
   private isAfter(other: Made, made: Made): boolean {
-    return other.key === made.key && this.made.indexOf(other) > this.made.indexOf(made);
+    return (
+      other.key === made.key &&
+      other.setting === made.setting &&
+      this.made.indexOf(other) > this.made.indexOf(made)
+    );
   }
 
   private drop(made: Made): void {

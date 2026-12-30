@@ -37,13 +37,11 @@ export function placedByHand(discovery: Discovery, cards: TopicCards): Discovery
   for (const topic of ["security", "household"] as const)
     if (listed[topic].length > 0 && !tiles.some((tile) => tile[topic].length > 0))
       tiles.push({ topic, household: [], security: [], [topic]: listed[topic] });
-  const hasSecurity = tiles.some(({ security }) => security.length > 0);
   return {
     ...discovery,
     layout: {
       ...layout,
       tiles,
-      people: hasSecurity ? layout.people : [],
       today: hasToday ? layout.today : undefined,
       isTodayGone: !hasToday,
     },

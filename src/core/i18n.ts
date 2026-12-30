@@ -136,5 +136,5 @@ export function widestCount(hass: User, key: LocaleKey, max: number): string {
     .join("\n");
 }
 
-/** A weekday as a title of its own; in many languages it begins with a small letter. */
+/** A weekday, or where somebody is, as a text of its own; in many languages it begins small. */
 export const asTitle = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);

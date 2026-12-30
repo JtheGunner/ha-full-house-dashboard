@@ -1,16 +1,24 @@
 import { entityIdSet, type FullHouseConfig } from "../config";
-import type { AbilityName, Question } from "../discovery/abilities";
+import type { Question } from "../discovery/abilities";
 import type { Discovery } from "../discovery/discovery";
 import type { Thing } from "../discovery/inventory";
 import { topicOf } from "../discovery/layout";
 import { t, type LocaleKey } from "../i18n";
-import { bringBack, leaveOutThing, makeSwitchable, showThing } from "../topics-edit";
+import {
+  assignHelper,
+  bringBack,
+  choosePresence,
+  leaveOutThing,
+  makeSwitchable,
+  showThing,
+} from "../topics-edit";
 import type { HomeAssistant } from "../types";
 import { indexOf, isMissingInToday, placeName, placeOf } from "./places";
 
 /** What a line stands for, and what its buttons change. */
 export interface Subject {
-  type: "device" | "question" | "socket";
+  /** "presence" is a helper that may speak for one of several people. */
+  type: "device" | "question" | "socket" | "person" | "presence";
   question?: Question;
   thing?: Thing;
   /** Everything the line stands for; of these, whatever was left out comes back together. */
@@ -19,6 +27,8 @@ export interface Subject {
   leads: string[];
   /** What has to be left out so that nothing of it stays. */
   leave: string[];
+  /** The sources of a person, or the people a helper may mean. */
+  options?: { id: string; name: string }[];
 }
 
 /** What applies to a line right now. */
@@ -34,15 +44,21 @@ export interface LineState {
     | "switch"
     | "no_switch";
   isUsed?: boolean;
+  /** Which of the options applies; none where the dashboard decides. */
+  option?: string;
 }
 
 export interface Choice {
   label: LocaleKey;
+  /** Instead of the label, such as the name of a source. */
+  text?: string;
   /** The label that the button has after a press; both take the same space. */
   other?: LocaleKey;
   /** Whether this is the answer that applies; undefined for a button that is no answer. */
   isPressed?: boolean;
   isDisabled?: boolean;
+  /** Tells apart what a button changes, where a line has settings that do not replace each other. */
+  setting?: "presence";
   change: (config: FullHouseConfig) => FullHouseConfig;
 }
 
@@ -50,7 +66,7 @@ export function stateOf(
   hass: HomeAssistant,
   config: FullHouseConfig,
   discovery: Discovery,
-  { type, question, thing, ids, leads }: Subject,
+  { type, question, thing, leads }: Subject,
 ): LineState {
   const id = leads[0]!;
   if (type === "socket") {
@@ -62,11 +78,17 @@ export function stateOf(
   const item = rated.get(id);
   const isWorn = item ? item.ability === "wears" : question === "left_or_used";
   if (hass.states[id] === undefined) return { is: "settled" };
-  if (discovery.people.includes(id)) {
-    if (!placeOf(discovery, "security")) return { is: "settled" };
-    if (discovery.layout.people.includes(id)) return { is: "shown" };
-    const isLeft = ids.some((other) => entityIdSet(config.topics?.leave_out).has(other));
-    return { is: isLeft ? "left_out" : "settled" };
+  if (type === "person") {
+    const isLeft = entityIdSet(config.topics?.leave_out).has(id);
+    if (!discovery.layout.people.includes(id)) return { is: isLeft ? "left_out" : "settled" };
+    return { is: "shown", option: config.topics?.presence?.[id] };
+  }
+  if (type === "presence") {
+    const { persons, asked, dismissed } = discovery.presence;
+    const meant = persons.find(({ chosen }) => chosen === id);
+    if (meant) return { is: "shown", option: meant.id };
+    if (dismissed.includes(id)) return { is: "left_out" };
+    return { is: asked.includes(id) ? "unsure" : "settled" };
   }
   if (isWorn && leftWhole.has(thing?.id ?? "")) return { is: "taken" };
   if (item)
@@ -87,8 +109,8 @@ const all =
     ids.reduce(edit, config);
 
 /** The buttons of a line. How many there are never changes, so that nothing moves. */
-export function choicesOf(subject: Subject, { is, isUsed }: LineState): Choice[] {
-  const { type, question, ids, leads, leave } = subject;
+export function choicesOf(subject: Subject, { is, isUsed, option }: LineState): Choice[] {
+  const { type, question, ids, leads, leave, options = [] } = subject;
   const isDisabled = is === "taken" || is === "settled";
   const show = (meaning?: "left" | "used") => (config: FullHouseConfig) =>
     leads.reduce((now, id) => showThing(now, id, meaning), all(ids, bringBack)(config));
@@ -103,6 +125,48 @@ export function choicesOf(subject: Subject, { is, isUsed }: LineState): Choice[]
         other,
         isDisabled,
         change: (config) => makeSwitchable(config, ids[0]!, !hasSwitch),
+      },
+    ];
+  }
+  if (type === "person") {
+    const id = ids[0]!;
+    const isShown = is === "shown";
+    return [
+      {
+        label: "found_presence_automatic",
+        isPressed: isShown && option === undefined,
+        isDisabled: !isShown,
+        setting: "presence",
+        change: (config) => choosePresence(config, id),
+      },
+      ...options.map((source): Choice => ({
+        label: "found_source",
+        text: source.name,
+        isPressed: isShown && option === source.id,
+        isDisabled: !isShown,
+        setting: "presence",
+        change: (config) => choosePresence(config, id, source.id),
+      })),
+      isShown
+        ? { label: "leave_out", other: "show", change: leaveOut }
+        : { label: "show", other: "leave_out", isDisabled, change: all(ids, bringBack) },
+    ];
+  }
+  if (type === "presence") {
+    const id = ids[0]!;
+    return [
+      ...options.map((person): Choice => ({
+        label: "found_person",
+        text: person.name,
+        isPressed: is === "shown" && option === person.id,
+        isDisabled,
+        change: (config) => assignHelper(config, id, person.id),
+      })),
+      {
+        label: "leave_out",
+        isPressed: is === "left_out",
+        isDisabled,
+        change: (config) => assignHelper(config, id),
       },
     ];
   }
@@ -129,11 +193,15 @@ export function changedText(
   hass: HomeAssistant,
   discovery: Discovery,
   subject: Subject,
-  { is, isUsed }: LineState,
+  { is, isUsed, option }: LineState,
   before: LineState,
 ): string {
   switch (is) {
     case "shown":
+      if (subject.type === "presence") {
+        const name = subject.options?.find(({ id }) => id === option)?.name;
+        return t(hass, "found_presence_for", { name: name ?? "" });
+      }
       if (before.is === "shown") return t(hass, isUsed ? "found_read_used" : "found_read_left");
       return placeText(hass, discovery, subject);
     case "left_out":
@@ -155,11 +223,11 @@ export function changedText(
 function placeText(
   hass: HomeAssistant,
   discovery: Discovery,
-  { leads: [id = ""] }: Subject,
+  { type, leads: [id = ""] }: Subject,
 ): string {
   const item = indexOf(discovery).rated.get(id);
-  const ability: AbilityName = item?.ability ?? "person";
-  const place = placeOf(discovery, topicOf(ability), item?.thing);
+  const place =
+    type === "person" ? "people" : item && placeOf(discovery, topicOf(item.ability), item.thing);
   return place
     ? `${t(hass, "found_now_in")}: ${t(hass, placeName(place))}`
     : t(hass, "found_now_without_tile");

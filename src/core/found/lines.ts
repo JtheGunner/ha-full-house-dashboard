@@ -7,9 +7,11 @@ import { SHOWN_FROM, type Rated } from "../discovery/rating";
 import { t, type LocaleKey } from "../i18n";
 import { friendlyName, nameOfDevice, nameOnDevice } from "../names";
 import { roomName } from "../topics/security";
+import type { SourceChecks } from "../topics/presence";
 import type { HomeAssistant } from "../types";
 import { distinctParts } from "../upkeep";
 import { stateOf, type LineState, type Subject } from "./choices";
+import { presenceLines } from "./people";
 import {
   indexOf,
   isMissingInToday,
@@ -41,6 +43,8 @@ export interface FoundLine {
   place?: Place;
   name: string;
   text: string;
+  /** The longest that the text can become while the page is open, which keeps that space. */
+  longest?: string;
   icon: string;
   /** The same for lines of the same kind and reason, which can stand together. */
   kind: string;
@@ -59,6 +63,7 @@ export function foundIn(
   hass: HomeAssistant,
   config: FullHouseConfig,
   discovery: Discovery,
+  checks: SourceChecks,
 ): FoundLine[] {
   const context: Context = {
     hass,
@@ -73,10 +78,10 @@ export function foundIn(
     tiles[0]?.topic === "household"
       ? ["today", "household", "security"]
       : ["today", "security", "household"];
-  const places: (Place | undefined)[] = ["today", ...tiles.map(({ topic }) => topic)];
+  const places: (Place | undefined)[] = ["today", ...tiles.map(({ topic }) => topic), "people"];
   const lines = [
     ...ratedLines(context).filter(({ topic }) => !hidden.has(topic!)),
-    ...(hidden.has("security") ? [] : peopleLines(context)),
+    ...presenceLines(hass, discovery, checks),
     ...doubtLines(context).filter(({ topic }) => !hidden.has(topic!)),
     ...[...discovery.sockets, ...discovery.switchable].map((id) => socketLine(context, id)),
     ...topics
@@ -90,7 +95,7 @@ export function foundIn(
     (group === "shown" ? places.indexOf(place) * 10 + topics.indexOf(topic!) : 0);
   return lines
     .map((line) =>
-      line.group === "shown"
+      line.group === "shown" && !line.place
         ? { ...line, place: placeOf(discovery, line.topic!, line.subject?.thing) }
         : line,
     )
@@ -318,35 +323,6 @@ function withParts(hass: HomeAssistant, item: Rated): string {
   return `${text}: ${count > 0 ? t(hass, "parts_and_more", { first, count }) : first}`;
 }
 
-/** Without Security there is no place for people, and no choice either. */
-function peopleLines({ hass, config, discovery, chosen }: Context): FoundLine[] {
-  const { people, layout } = discovery;
-  const leftOut = entityIdSet(config.topics?.leave_out);
-  return people.map((id) => {
-    const isPlaced = placeOf(discovery, "security") !== undefined;
-    const isShown = isPlaced && layout.people.includes(id);
-    const hasPlace = isShown || (isPlaced && leftOut.has(id));
-    const why = !hasPlace
-      ? "found_with_security"
-      : !isShown
-        ? "found_by_user"
-        : chosen.has(id) && "found_chosen";
-    const shared = join([t(hass, "found_person"), !isShown && why && t(hass, why)]);
-    return {
-      key: `person ${id}`,
-      group: isShown ? "shown" : "left_out",
-      topic: "security",
-      name: friendlyName(hass.states[id], id),
-      text: join([t(hass, "found_person"), why && t(hass, why)]),
-      icon: abilityIcon("person"),
-      kind: `person ${isShown}`,
-      things: THINGS.person,
-      shared,
-      subject: hasPlace ? { type: "device", ids: [id], leads: [id], leave: [id] } : undefined,
-    };
-  });
-}
-
 function doubtLines({ hass, discovery, index }: Context): FoundLine[] {
   return discovery.doubts
     .filter(({ thing, question }) => question !== "left_or_used" || !index.leftWhole.has(thing.id))
@@ -415,7 +391,8 @@ function withoutTopic({ hass, config, discovery, index, chosen }: Context): Foun
         !hidden.has(id) &&
         !index.rated.has(id) &&
         !index.doubts.has(id) &&
-        !discovery.people.includes(id),
+        !discovery.people.includes(id) &&
+        !discovery.presence.asked.includes(id),
     )
     .map((id) => ({
       key: `none ${id}`,

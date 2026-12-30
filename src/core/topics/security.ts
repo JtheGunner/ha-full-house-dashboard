@@ -5,9 +5,10 @@ import type { Rated } from "../discovery/rating";
 import { areaName, areaRank } from "../home-model";
 import { t, type LocaleKey } from "../i18n";
 import { friendlyName, nameInRoom, nameOfDevice } from "../names";
-import { isUnavailable, lookOf, openIcon, reportedState, stateText } from "../state";
+import { lookOf, openIcon, reportedState, stateText } from "../state";
 import type { HomeAssistant } from "../types";
 import type { Line } from "./household";
+import { whereaboutsText, type Whereabouts } from "./presence";
 
 export interface SecurityView {
   /** There whenever something could tell a danger, so that an alarm moves nothing. */
@@ -71,7 +72,7 @@ export function securityOf(
   hass: HomeAssistant,
   config: FullHouseConfig,
   items: Rated[],
-  people: string[],
+  people: Whereabouts[],
 ): SecurityView {
   const findings = findingsOf(hass, config, items);
   const { openings, alarms } = findings;
@@ -86,15 +87,15 @@ export function securityOf(
       isWarning: alarm.isWrong,
     },
     groups: groupsOf(hass, config, openings),
-    people: people.map((id) => ({
-      entity: id,
-      name: friendlyName(hass.states[id], id),
-      text:
-        reportedState(hass, id) === undefined
-          ? t(hass, isUnavailable(hass.states[id]) ? "unavailable" : "location_unknown")
-          : stateText(hass, hass.states[id]),
-      icon: lookOf(hass.states[id]).icon,
-    })),
+    people: people.map((whereabouts) => {
+      const { id } = whereabouts.person;
+      return {
+        entity: id,
+        name: friendlyName(hass.states[id], id),
+        text: whereaboutsText(hass, whereabouts),
+        icon: lookOf(hass.states[id]).icon,
+      };
+    }),
     open: openings.filter(({ isWrong }) => isWrong).map(({ entity }) => entity),
     watched: openings.length,
     unreachable: new Set(unreachableIn(findings).map(({ thing }) => thing)).size,

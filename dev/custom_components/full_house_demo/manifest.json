@@ -1,6 +1,7 @@
 {
   "domain": "full_house_demo",
   "name": "Full House Demo",
+  "after_dependencies": ["recorder"],
   "codeowners": [],
   "config_flow": true,
   "documentation": "https://github.com/JtheGunner/ha-full-house-dashboard",

@@ -139,6 +139,23 @@ describe("the topics", () => {
     );
   });
 
+  it("names a source for a person", () => {
+    const presence = { "person.ada": "binary_sensor.ada_home" };
+    expect(check({ topics: { presence } })).not.toThrow();
+    for (const wrong of [
+      [],
+      "person.ada",
+      null,
+      { ada: "binary_sensor.ada_home" },
+      { "light.ada": "binary_sensor.ada_home" },
+      { "person.ada": "home" },
+      { "person.ada": ["binary_sensor.ada_home"] },
+    ])
+      expect(check({ topics: { presence: wrong } }), JSON.stringify(wrong)).toThrow(
+        /topics\.presence needs entries such as person\.ada/,
+      );
+  });
+
   it("hides only topics that exist", () => {
     expect(check({ topics: { hide: "today" } })).toThrow("topics.hide must be a list");
     expect(check({ topics: { hide: ["today", "energy"] } })).toThrow(/topics\.hide.*household/);

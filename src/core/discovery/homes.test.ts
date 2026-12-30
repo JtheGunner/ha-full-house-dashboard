@@ -17,6 +17,7 @@ import type { FixtureEntity } from "../../../test/fixture";
 import { buildHome } from "../home-model";
 import type { HomeAssistant } from "../types";
 import { discoveryOf, type Discovery } from "./discovery";
+import { sourcesOf } from "./people";
 import type { Rated } from "./rating";
 
 const CONFIG = { type: "custom:full-house" };
@@ -24,7 +25,14 @@ const discover = (hass: HomeAssistant): Discovery =>
   discoveryOf(hass, CONFIG, buildHome(hass, CONFIG));
 
 /** The whole decision in readable form, one line per tile, device and reason. */
-function describeDecision({ layout, rated, doubts, rest, sockets }: Discovery): string[] {
+function describeDecision({
+  layout,
+  rated,
+  doubts,
+  rest,
+  sockets,
+  presence: { persons, asked },
+}: Discovery): string[] {
   const { today, tiles, people, unassigned } = layout;
   const line = ({ ability, entities, points, reasons }: Rated): string =>
     [`  ${points} ${ability}: ${entities.join(" + ")}`, reasons.join(", ")]
@@ -40,6 +48,10 @@ function describeDecision({ layout, rated, doubts, rest, sockets }: Discovery): 
       ...group(" security", security.map(line)),
     ]),
     ...(people.length > 0 ? [`people: ${people.join(" ")}`] : []),
+    ...persons
+      .filter(({ helpers, trackers }) => helpers.length + trackers.length > 0)
+      .map((person) => `  ${person.id}: ${sourcesOf(person).join(" ")}`),
+    ...asked.map((id) => `  ${id}: whose presence?`),
     ...(unassigned.entities.length > 0
       ? [`no room${unassigned.isMost ? " (most)" : ""}: ${unassigned.entities.join(" ")}`]
       : []),
@@ -59,10 +71,11 @@ const decisionOf = (name: string): string[] => describeDecision(discover(HOMES[n
 describe("the decision", () => {
   it("smallFlat", () =>
     expect(decisionOf("smallFlat")).toMatchInlineSnapshot(`
-    [
-      "rest: 10 ?",
-    ]
-  `));
+      [
+        "people: person.alex",
+        "rest: 10 ?",
+      ]
+    `));
   it("familyHouse", () =>
     expect(decisionOf("familyHouse")).toMatchInlineSnapshot(`
     [
@@ -141,6 +154,21 @@ describe("the decision", () => {
       "people: person.owner",
       "no room (most): light.lamp_1 light.lamp_2 light.lamp_3 light.lamp_4 light.lamp_5 climate.heating media_player.speaker",
       "rest: 11 ?",
+    ]
+  `));
+  it("sharedFlat", () =>
+    expect(decisionOf("sharedFlat")).toMatchInlineSnapshot(`
+    [
+      "tile security",
+      " security",
+      "  5 opens: lock.front · can_act, in_room",
+      "  4 opens: binary_sensor.living_window · in_room",
+      "people: person.ada person.ben person.cleo",
+      "  person.ada: group.ada person.ada device_tracker.ada_phone device_tracker.ada_wifi",
+      "  person.ben: person.ben device_tracker.ben_wifi device_tracker.ben_phone",
+      "  person.cleo: person.cleo device_tracker.cleo_wifi",
+      "  binary_sensor.anybody: whose presence?",
+      "rest: 5 ?",
     ]
   `));
   it("thirtyContacts", () => {

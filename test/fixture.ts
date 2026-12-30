@@ -8,6 +8,8 @@ export interface FixtureEntity {
   deviceName?: string;
   /** When its state changed last. */
   changed?: string;
+  /** When it was sent last, also without another state. */
+  updated?: string;
   category?: "config" | "diagnostic";
   hidden?: boolean;
   /** The key and the name the integration gives the entity. */
@@ -60,6 +62,7 @@ export function fixtureHass(
       state: entity.state ?? "off",
       attributes: entity.attributes ?? {},
       last_changed: entity.changed,
+      last_updated: entity.updated,
     };
   }
   return hass;
