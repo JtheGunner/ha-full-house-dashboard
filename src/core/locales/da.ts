@@ -298,6 +298,8 @@ export const da: Locale = {
   not_sure: "Ikke sikkert",
   not_assigned: "Ikke tildelt",
   assign_devices: "Knyt dine enheder til områder i Home Assistant, så bliver de til rum.",
+  assign_to_room:
+    "Knyt disse enheder til et rums område i Home Assistant, så vises de der. Det, du ikke har brug for, skjuler du i betjeningspanelets indstillinger.",
   devices_without_room: { one: "{count} enhed uden rum", other: "{count} enheder uden rum" },
   done: "Færdig",
   reachable_again: "Kan nås igen",

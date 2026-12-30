@@ -315,7 +315,7 @@ A card follows the settings of the dashboard it is on, such as style, rooms and 
 
 ### Room card
 
-One room at a glance: name, temperature, what is going on, and buttons for its most important devices.
+One room at a glance: name, temperature, whether somebody is there, what is going on, and buttons for its most important devices.
 
 | Option               | Meaning                                                                                                                         | Without it                                          |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -526,6 +526,8 @@ icon: mdi:lightbulb-outline
 A right click on a button of a room tile opens its popup, and so does a long press where the browser reports one. This has not been checked on iOS.
 
 The automatic buttons are one per kind of thing, such as light, media or cover, and more of a kind if space is left.
+
+A room with a presence sensor shows beside its icon whether somebody is there: a filled circle for occupied, the plain icon for empty, a question mark for not reachable. Several sensors count as one. This is no button, and it is there only with automatic buttons: with `buttons` or `hide_buttons` it is missing. To see the presence among your own buttons, add the sensor to `buttons`; "Use automatic selection as a start" in the editor does so.
 
 `tap_action` is written as in other Home Assistant cards. `more-info` opens the popup of this dashboard; on the room tile it lists the devices of the room. Home Assistant runs the other actions, with its own confirmation and error messages.
 
