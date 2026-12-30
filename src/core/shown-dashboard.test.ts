@@ -119,6 +119,17 @@ describe("shownDashboard", () => {
   });
 
   it.each([
+    [{ next_event: true }, true],
+    [{}, false],
+    [{ next_event: false }, false],
+    [{ next_event: true, room: "living" }, false],
+    [{ next_event: true, hide_date: true }, false],
+  ])("knows whether a header with %j shows what is on today", async (options, hasToday) => {
+    const header = { type: "custom:fh-header-card", ...options };
+    expect((await answered({ views: [{ cards: [header] }] })).byHand!.hasToday).toBe(hasToday);
+  });
+
+  it.each([
     ["a stack inside a stack", { cards: [{ cards: [{ cards: [card("sky")] }] }] }],
     ["the sidebar", { sidebar: { sections: [{ cards: [card("sky")] }] } }],
   ])("finds the configuration in %s", async (_, view) => {

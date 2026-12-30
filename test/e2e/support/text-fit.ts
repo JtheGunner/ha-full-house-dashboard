@@ -9,6 +9,8 @@ export const ownTexts = (locale: Locale): string[] =>
   Object.values(locale)
     .flatMap((text) => (typeof text === "string" ? [text] : Object.values(text)))
     .filter((text) => !NAMES.test(text))
+    // One of nothing but values, such as a day and a time, would be found in any title.
+    .filter((text) => /\p{L}/u.test(text.replace(/\{\w+\}/g, "")))
     .map((text) => text.replace(/[.*+?^$()|[\]\\/]/g, "\\$&").replace(/\{\w+\}/g, ".{1,12}"))
     .map((text) => `^${text}$`);
 

@@ -19,8 +19,8 @@ import {
 
 /** The cards of the topics on the home view, each list with its heading. */
 export interface TopicSections {
-  /** Before the rooms. */
-  today: LovelaceCardConfig[];
+  /** Whether there are events or tasks, which the header has beside its date. */
+  hasToday: boolean;
   /** Devices that no room shows, after the rooms. */
   unassigned: LovelaceCardConfig[];
   /** After those. */
@@ -38,7 +38,7 @@ export function topicSections(
     topic,
   }));
   return {
-    today: today ? [{ type: "custom:fh-today-card", dashboard: config }] : [],
+    hasToday: today !== undefined,
     unassigned:
       unassigned.entities.length > 0
         ? [

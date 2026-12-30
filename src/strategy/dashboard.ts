@@ -28,7 +28,7 @@ function homeView(
   hass: HomeAssistant,
   config: FullHouseConfig,
   rooms: Room[],
-  { today, unassigned, topics }: TopicSections,
+  { hasToday, unassigned, topics }: TopicSections,
 ): GeneratedView {
   const card = (type: string, extra: object = {}): LovelaceCardConfig => ({
     type: `custom:${type}`,
@@ -47,8 +47,10 @@ function homeView(
         type: "grid",
         column_span: 2,
         cards: [
-          card("fh-header-card", { grid_options: { columns: "full" } }),
-          ...today,
+          card("fh-header-card", {
+            ...(hasToday && { next_event: true }),
+            grid_options: { columns: "full" },
+          }),
           // Without rooms, such as in a new installation, the heading would stand above nothing.
           ...(rooms.length > 0 ? [heading(config, t(hass, "rooms"))] : []),
           ...withMainRoom(config, rooms).map(({ room, wide }) =>

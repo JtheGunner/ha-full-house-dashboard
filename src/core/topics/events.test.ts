@@ -8,8 +8,10 @@ import {
   homeTime,
   nextDays,
   nextEventOf,
+  nextOne,
   nextThree,
   onlyCounts,
+  shortWhen,
   toEvent,
   upcoming,
   type CalendarEvent,
@@ -388,6 +390,54 @@ describe("nextThree", () => {
   it("shows fewer when there are fewer", () => {
     expect(threeTitles(film)).toEqual(["Film night"]);
     expect(threeTitles()).toEqual([]);
+  });
+});
+
+describe("nextOne", () => {
+  const holiday = allDay("Local holiday", "2026-12-29", undefined, "calendar.free_days");
+  const next = (...events: CalendarEvent[]): string | undefined =>
+    nextOne(hass, events, NOW)?.title;
+
+  it("prefers a time to a whole day and that to a holiday, on the earliest day", () => {
+    expect(next(holiday, birthday, film, dentist)).toBe("Film night");
+    expect(next(holiday, birthday, dentist)).toBe("Mia's birthday");
+    expect(next(dentist, holiday)).toBe("Local holiday");
+    expect(next(dentist)).toBe("Dentist");
+    expect(next()).toBeUndefined();
+  });
+
+  it("prefers what is running to what comes later today", () => {
+    const running = timed("Yoga", "2026-12-29T18:00:00+01:00", "2026-12-29T19:00:00+01:00");
+    expect(next(film, running)).toBe("Yoga");
+  });
+
+  it("looks seven days ahead, today included", () => {
+    const at = (day: string) => timed(day, day + "T10:00:00+01:00", day + "T11:00:00+01:00");
+    expect(next(at("2027-01-04"))).toBe("2027-01-04");
+    expect(next(at("2027-01-05"))).toBeUndefined();
+  });
+});
+
+describe("shortWhen", () => {
+  const when = (event: CalendarEvent, now = NOW, at = hass) => shortWhen(at, event, now);
+  const friday = timed("Party", "2027-01-01T20:00:00+01:00", "2027-01-01T23:00:00+01:00");
+
+  it("says the time today, and the day as well later", () => {
+    expect(when(film)).toBe("20:30");
+    expect(when(film, new Date(film.start))).toBe("Now");
+    expect(when(birthday)).toBe("All day");
+    expect(when(dentist)).toBe("Tomorrow 15:00");
+    expect(when(friday)).toBe("Fri 20:00");
+    expect(when(allDay("Trip", "2026-12-30"))).toBe("Tomorrow");
+    expect(when(allDay("Trip", "2027-01-01"))).toBe("Fri");
+  });
+
+  it("goes by the day and the language at home", () => {
+    // There it is 2:30 on the day of the film already.
+    expect(when(film, NOW, home("Asia/Tokyo"))).toBe("04:30");
+    expect(when(film, NOW, home("America/New_York"))).toBe("14:30");
+    expect(when(dentist, NOW, home(undefined, "de"))).toBe("Morgen 15:00");
+    expect(when(friday, NOW, home(undefined, "de"))).toBe("Fr 20:00");
   });
 });
 

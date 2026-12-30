@@ -1,7 +1,7 @@
 import type { Locator } from "@playwright/test";
 import { en } from "../../src/core/locales/en";
 import type { HomeAssistantClient } from "./support/client";
-import { dashboardPath, saveDashboard } from "./support/dashboards";
+import { dashboardPath, saveDashboard, savePlainDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
 import { watchLayout } from "./support/layout";
 
@@ -38,13 +38,17 @@ const statusOf = async (client: HomeAssistantClient, summary: string): Promise<s
   return items.find((item) => item.summary === summary)!.status;
 };
 
-test("today is above the rooms and the topics are below them", async ({ page, dashboard }) => {
+test("today is only in the header and the topics are below the rooms", async ({
+  page,
+  dashboard,
+}) => {
   await page.goto(`${dashboard}/home`);
-  const today = page.locator("fh-today-card");
+  const today = page.locator("fh-header-card button.date");
   const tiles = page.locator("fh-topic-card");
   const rooms = page.locator("fh-room-card");
-  // It is there whatever the time is, unlike an event that may be over.
-  await expect(today).toContainText("Geburtstag Mia");
+  // Late in the evening the film is over, and the birthday is left.
+  await expect(today).toContainText(/Filmabend|Geburtstag Mia/);
+  await expect(page.locator("fh-today-card")).toHaveCount(0);
   await expect(tiles).toHaveCount(2);
   for (const name of [en.topic_security, en.topic_household])
     await expect(tiles.filter({ hasText: name })).toHaveCount(1);
@@ -60,7 +64,7 @@ test("a tile opens its page and back returns", async ({ page, dashboard, press }
   await page.goto(`${dashboard}/home`);
   const tile = (name: string): Locator => page.locator("fh-topic-card", { hasText: name });
   for (const [card, path, content] of [
-    [page.locator("fh-today-card"), "topic-today", "fh-today-page-card"],
+    [page.locator("fh-header-card button.date"), "topic-today", "fh-today-page-card"],
     [tile(en.topic_household), "topic-household", "fh-household-card"],
     [tile(en.topic_security), "topic-security", "fh-security-card"],
   ] as const) {
@@ -190,16 +194,21 @@ test("a long title makes no page wider than the screen", async ({
   dashboard,
   homeAssistant,
 }, { project }) => {
-  // Without calendars the home view shows the tasks as well.
-  await saveDashboard(homeAssistant, dashboardPath(project.name), {
-    topics: { leave_out: ["calendar.family", "calendar.week_numbers"] },
-  });
+  // Without calendars the card for today shows the tasks as well.
+  const settings = { topics: { leave_out: ["calendar.family", "calendar.week_numbers"] } };
+  const path = dashboardPath(project.name);
   await callTodo(homeAssistant, "add_item", { item: LONG_TITLE, due_date: "2020-01-01" });
   try {
     for (const [view, card] of [
-      ["home", "fh-today-card"],
+      ["plain", "fh-today-card"],
       ["topic-today", "fh-today-page-card"],
     ] as const) {
+      // The home view does not have the card any more, but a dashboard edited by hand can.
+      if (view === "plain")
+        await savePlainDashboard(homeAssistant, path, [
+          { type: `custom:${card}`, dashboard: { type: "custom:full-house", ...settings } },
+        ]);
+      else await saveDashboard(homeAssistant, path, settings);
       await page.goto(`${dashboard}/${view}`);
       await expect(page.locator(card)).toContainText(LONG_TITLE);
       const [content, screen] = await page.evaluate(() => [

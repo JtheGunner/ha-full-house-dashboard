@@ -1,6 +1,6 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import type { Discovery } from "../core/discovery/discovery";
-import type { Tile } from "../core/discovery/layout";
+import type { Layout, Tile } from "../core/discovery/layout";
 import { EveryMinute } from "../core/every-minute";
 import { offerHints } from "../core/hints-place";
 import { lowBatteries, type Home, type Room } from "../core/home-model";
@@ -14,10 +14,15 @@ import {
 } from "../core/state";
 import { accentStyle, warningStyle } from "../core/accent";
 import { checkOptions } from "../core/card-options";
+import { entityIdSet } from "../core/config";
 import { canSwitchMode, switchMode } from "../core/dark-mode";
 import { KINDS, modeOf, styleOf } from "../core/tokens";
 import { adaptFrame } from "../core/page";
+import { navigate, TOPIC_PATHS } from "../core/navigate";
 import { timeByClock, type TimeOfDay } from "../core/time-of-day";
+import { besideDate } from "../core/topics/beside-date";
+import { watchEvents } from "../core/topics/event-store";
+import { dayOf, formatDay } from "../core/topics/events";
 import {
   everybodyIn,
   shownPersons,
@@ -41,6 +46,7 @@ import { openSettings } from "../strategy/settings-dialog";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { notice, noticeStyles } from "./notice";
 import { PresenceCheck } from "./presence-check";
+import { Subscription } from "./subscription";
 
 /** "device" is what devices report for which there is no tile. */
 export const HOME_CHIPS = [
@@ -64,6 +70,8 @@ export interface HeaderCardConfig extends FullHouseCardConfig {
   /** Replaces the greeting or the name of the room. */
   title?: string;
   hide_date?: boolean;
+  /** Shows the next event beside the date, or how many tasks are open. */
+  next_event?: boolean;
   hide_chips?: ChipName[];
 }
 
@@ -153,6 +161,9 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       }
       /* In the middle of the first line, without making it higher. */
       .settings {
+        /* Above the line of the date, whose area for a finger reaches up to here. */
+        position: relative;
+        z-index: 1;
         flex: none;
         display: grid;
         place-items: center;
@@ -194,6 +205,48 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       }
       .date {
         margin-top: 6px;
+      }
+      /* As high as the date alone, so that nothing moves when an event comes or goes. */
+      .date.with-more {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        width: fit-content;
+        max-width: 100%;
+        height: 1.35em;
+        overflow: visible;
+        --mdc-icon-size: 18px;
+      }
+      /* An event ends before the sun. Our own words are never cut and may reach into its glow. */
+      :host([look="sky"]) .date.with-title {
+        max-width: calc(100% - 64px);
+      }
+      /* The title of the event is last, so that only it is cut. */
+      .date .line {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .date strong {
+        font-weight: 600;
+        color: var(--fh-text);
+      }
+      .date ha-icon {
+        flex: none;
+      }
+      button.date::before {
+        content: "";
+        position: absolute;
+        inset: -13px 0;
+      }
+      button.date:focus-visible {
+        border-radius: 4px;
+      }
+      @media (hover: hover) {
+        button.date:hover ha-icon {
+          color: var(--fh-text);
+        }
       }
       fh-hint-chip {
         margin-top: 16px;
@@ -256,6 +309,11 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   private readonly presence = new PresenceCheck(this, (hass) =>
     this.hasPeople ? sourcesToCheck(shownPersons(this.discovery(hass))) : [],
   );
+  private readonly events = new Subscription(
+    this,
+    watchEvents,
+    (hass) => this.today(hass)?.calendars ?? [],
+  );
 
   constructor() {
     super();
@@ -275,6 +333,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       room: "text",
       title: "text",
       hide_date: "flag",
+      next_event: "flag",
       hide_chips: { listOf: CHIPS },
     });
     super.setConfig(config);
@@ -340,7 +399,18 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     return !this.config?.room && !this.config?.hide_chips?.includes("people");
   }
 
+  /** The calendars and lists that count, where something may stand beside the date. */
+  private today(hass: HomeAssistant): Layout["today"] {
+    const { room, hide_date, next_event } = this.config ?? {};
+    return next_event && !room && !hide_date ? this.discovery(hass).layout.today : undefined;
+  }
+
   protected override watched(hass: HomeAssistant): string[] {
+    const { calendars = [], lists = [] } = this.today(hass) ?? {};
+    return [...calendars, ...lists, ...this.watchedForChips(hass)];
+  }
+
+  private watchedForChips(hass: HomeAssistant): string[] {
     if (!this.hasChips) return [];
     const home = this.home(hass);
     const ids = home.rooms.flatMap((room) => [
@@ -373,11 +443,6 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const user = hass.user?.name?.split(" ")[0];
     const title =
       config.title || room?.name || area?.name || (user ? `${greeting}, ${user}` : greeting);
-    const date = new Intl.DateTimeFormat(languageOf(hass), {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-    }).format(now);
     let chips: Chip[] | undefined;
     if (!area && this.hasChips) chips = this.homeChips(hass);
     else if (room) chips = this.roomChips(hass, room);
@@ -385,8 +450,32 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         <h1>${title}</h1>
         ${this.settings(hass)}
       </div>
-      ${area || config.hide_date ? nothing : html`<div class="label date">${date}</div>`}
+      ${area || config.hide_date ? nothing : this.dateLine(hass, now)}
       ${area ? nothing : this.hintChip(hass)} ${chips ? this.chipRow(hass, chips) : nothing}`;
+  }
+
+  /** A line of its own, always equally high; a button only where there is more than the date. */
+  private dateLine(hass: HomeAssistant, now: Date): TemplateResult {
+    if (!this.config?.next_event) {
+      const parts = { weekday: "long", day: "numeric", month: "long" } as const;
+      const date = new Intl.DateTimeFormat(languageOf(hass), parts).format(now);
+      return html`<div class="label date">${date}</div>`;
+    }
+    // Short from the start, and the day at home, by which "Tomorrow" beside it counts.
+    const parts = { weekday: "short", day: "numeric", month: "short" } as const;
+    const date = formatDay(hass, dayOf(hass, now), parts);
+    const today = this.today(hass);
+    const known = this.events.known ?? { state: "loading", events: [] };
+    const chosen = entityIdSet(this.dashboard.topics?.show);
+    const more = today && besideDate(hass, today, known, now, chosen);
+    if (!more) return html`<div class="label date">${date}</div>`;
+    const className = "label date with-more" + (more.isEvent ? " with-title" : "");
+    const text = more.isQuiet ? more.text : html`<strong>${more.text}</strong>`;
+    const line = html`<span class="line">${date} · ${text}</span>`;
+    if (!this.hasPage(TOPIC_PATHS.today)) return html`<div class=${className}>${line}</div>`;
+    return html`<button class=${className} @click=${() => navigate(this, TOPIC_PATHS.today)}>
+      ${line}<ha-icon icon="mdi:chevron-right"></ha-icon>
+    </button>`;
   }
 
   /** In a row of its own and always equally large, so that no hint ever moves anything. */

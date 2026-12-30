@@ -8,7 +8,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - 15 more languages: Chinese (Simplified), Czech, Danish, Dutch, French, Hungarian, Italian, Norwegian (Bokmål), Polish, Portuguese, Portuguese (Brazil), Russian, Spanish, Swedish and Ukrainian. They are translated by machine; corrections are welcome.
 - The bar at the bottom now changes between home, Today, Household, Security and your own pages from every page and every room, also without own pages. A small number says what is open or needs you. Hide and sort its pages in the settings or with `bar`, see [Bar at the bottom](docs/configuration.md#bar-at-the-bottom).
-- **Today**, above the rooms: the next events of your calendars, or your open tasks. Its page shows seven days and your to-do lists, where you can tick tasks off.
+- **Today**: the next event of your calendars stands beside the date below the greeting, or how many tasks are open. A tap opens its page with seven days and your to-do lists, where you can tick tasks off.
 - **Household** and **Security**, below the rooms, each with a page: machines with the time that is left, robots, plants and parts that wear out; windows, also motorised ones, doors, locks, alarm systems, detectors and who is at home. They appear by themselves when there is something for them.
 - **What was found**, a page that says why something is shown or left out, with buttons to correct it. The option is `topics`, see [Topics](docs/configuration.md#topics).
 - A chip under the greeting says who is at home, and Security says it of everybody, but only while the sources can be believed: what is unknown, too old, changes too often or contradicts the rest is "Not sure". "What was found" names the source of each person and the reason, and lets you choose another one. The option is `topics.presence`, see [Who is at home](docs/configuration.md#who-is-at-home). Leave the chip out with `hide_chips: [people]`.
@@ -23,6 +23,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Icon, slider and switch of a device take the colour of its light, its kind or its room, always with enough contrast. So do popups and the chips under the greeting.
 - Seven cards in Home Assistant's card picker, for your own pages and dashboards: room, device, device list, active now, hints, header and heading. All but the hints, which have no options, have a visual editor.
 - Options for these cards, such as own buttons on a room tile, another value or second line, hidden parts and what a tap does. See [cards](docs/configuration.md#cards).
+- `next_event: true` in the header card, also a switch in its editor, for dashboards after "Take control" and your own pages.
 - Settings after "Take control": administrators open them with a gear in the header card. Style, title, weather, rooms, hidden devices, topics and popups then apply to all cards of the dashboard, also when it was taken over with an earlier version. See [after "Take control"](docs/configuration.md#after-take-control).
 - "Customise popup" and "What was found" also save after "Take control".
 
