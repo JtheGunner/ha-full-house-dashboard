@@ -4,7 +4,7 @@ import type { AbilityName } from "./discovery/abilities";
 import { partsOf, type Discovery } from "./discovery/discovery";
 import type { Fact, Thing } from "./discovery/inventory";
 import { partNamed } from "./discovery/words";
-import { partLevels, type DevicePart } from "./preset";
+import { partLevels, sensorsOf, type DevicePart } from "./preset";
 import type { HomeAssistant } from "./types";
 import { mainPartKey } from "./vacuum-preset";
 
@@ -74,11 +74,24 @@ export function upkeepOf(
   };
 }
 
-/** Whether a line speaks of a part of this device that is due, so without those the user left out. */
-export function hasDuePart(hass: HomeAssistant, discovery: Rated, entityId: string): boolean {
-  const thing = thingOf(discovery, entityId);
-  const parts = thing ? distinctParts(hass, partsOf(discovery, thing)) : [];
-  return partLevels(hass, { parts }).some(({ isDue }) => isDue);
+/**
+ * Whether a line speaks of a part that is due and that the upkeep of this device lists, so without
+ * those the user left out. The part can be one of its station, which has a line of its own.
+ */
+export function hasDuePart(
+  hass: HomeAssistant,
+  config: FullHouseConfig,
+  discovery: Rated,
+  entityId: string,
+): boolean {
+  const told = new Set(
+    discovery.rated.flatMap(({ isShown, parts = [] }) =>
+      isShown ? parts.map(({ sensor }) => sensor) : [],
+    ),
+  );
+  const listed = upkeepOf(hass, config, discovery, entityId)?.parts ?? [];
+  const parts = listed.flatMap(sensorsOf).filter(({ sensor }) => told.has(sensor));
+  return partLevels(hass, { parts: distinctParts(hass, parts) }).some(({ isDue }) => isDue);
 }
 
 /** Abilities with an entity that a line opens instead of a part. */

@@ -1,5 +1,5 @@
 import { entityIdOf, type EntityItem } from "./config";
-import { domainOf, reportedNumber } from "./state";
+import { domainOf, DURATIONS, reportedNumber } from "./state";
 import type { HassEntityRegistryEntry, HomeAssistant } from "./types";
 
 /** What wears out or needs cleaning, by the sensor that tells its level. */
@@ -123,8 +123,15 @@ export function partLevels(
       (a, b) =>
         Number(b.isDue) - Number(a.isDue) ||
         Number(b.isPercent) - Number(a.isPercent) ||
-        a.value - b.value,
+        comparable(hass, a) - comparable(hass, b),
     );
+}
+
+/** The value of a level, times in one unit. */
+function comparable(hass: HomeAssistant, { source, value, isPercent }: PartLevel): number {
+  if (isPercent) return value;
+  const unit = String(hass.states[source]?.attributes.unit_of_measurement);
+  return value * (DURATIONS[unit] ?? DURATIONS.h!);
 }
 
 /**

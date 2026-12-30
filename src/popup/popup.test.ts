@@ -787,6 +787,37 @@ describe("the upkeep in the popup of any device with parts", () => {
     expect(sections[1]!.querySelector("fh-upkeep-controls")).not.toBeNull();
   });
 
+  describe("with a part of the station that is due", () => {
+    const VACUUM = { entityId: "vacuum.robot" };
+    const popups: PopupsConfig = { domains: { vacuum: { sections: ["controls", "history"] } } };
+    const strainer = "sensor.dock_strainer_time_left";
+    const robot = (state: string): HomeAssistant => {
+      const hass = fixtureHass({ living: "Living" }, [
+        { id: "vacuum.robot", device: "robot", area: "living" },
+        part("filter_left", "robot", "60"),
+        part("strainer_time_left", "dock", state, { attributes: { unit_of_measurement: "h" } }),
+      ]);
+      hass.devices.robot!.identifiers = [["roborock", "abc"]];
+      hass.devices.dock!.identifiers = [["roborock", "abc_dock"]];
+      return hass;
+    };
+
+    it("is shown although saved sections lack it", async () => {
+      const popup = await open(robot("0"), VACUUM, popups);
+      expect(await upkeepOf(popup)).toContain("strainer_time_left 0 !");
+      popup.remove();
+      const fine = await open(robot("9"), VACUUM, popups);
+      expect(findAll(fine, "fh-upkeep-controls")).toHaveLength(0);
+    });
+
+    it("stays hidden where the user left that part out", async () => {
+      openPopup(robot("0"), { type: "x", popups, topics: { leave_out: [strainer] } }, VACUUM);
+      const popup = document.querySelector<FullHousePopup>("fh-popup")!;
+      await popup.updateComplete;
+      expect(findAll(popup, "fh-upkeep-controls")).toHaveLength(0);
+    });
+  });
+
   it("stays hidden where the user left the part out", async () => {
     openPopup(
       printer("50", "3"),

@@ -399,7 +399,8 @@ export class FullHousePopup extends LitElement {
   private sections(hass: HomeAssistant, entityId: string, saved: PopupSection[]): PopupSection[] {
     const sections = withNeededControls(hass, entityId, this.dashboard, saved);
     const isDue =
-      this.wasDue.get(entityId) ?? hasDuePart(hass, discoveryFor(hass, this.dashboard), entityId);
+      this.wasDue.get(entityId) ??
+      hasDuePart(hass, this.dashboard, discoveryFor(hass, this.dashboard), entityId);
     this.wasDue.set(entityId, isDue);
     return isDue ? withUpkeep(sections) : sections;
   }

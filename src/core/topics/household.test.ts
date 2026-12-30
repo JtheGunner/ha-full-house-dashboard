@@ -112,6 +112,21 @@ describe("what needs the user", () => {
     expect(text("60", "3", "2", "1")).toBe("Ink 3 1 % and 2 more");
   });
 
+  it("names the most worn part, whatever the unit of its time", () => {
+    const part = (name: string, state: string, unit: string): FixtureEntity =>
+      level(`${name}_time_left`, "robot", "kitchen", {
+        name,
+        deviceName: "Robot",
+        state,
+        attributes: { unit_of_measurement: unit },
+      });
+    const parts = [part("filter", "-2", "d"), part("brush", "-10", "h")];
+    expect(brief(view(parts).needs)).toEqual(["Robot: filter -2 d and 1 more"]);
+    expect(brief(view([part("filter", "5", "d"), part("brush", "10", "h")]).fine)).toEqual([
+      "Robot: brush 10 h",
+    ]);
+  });
+
   it("counts a part once that tells its level in percent and as a time", () => {
     const brush = (key: string, state: string, unit: string): FixtureEntity =>
       level(key, "robot", "kitchen", {

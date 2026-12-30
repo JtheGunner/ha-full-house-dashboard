@@ -2,7 +2,7 @@ import type { Found, ProgramParts } from "../discovery/abilities";
 import { programState, type ProgramState } from "../discovery/words";
 import { asTitle, t } from "../i18n";
 import { nameOfDevice } from "../names";
-import { formatTime, reportedNumber, reportedState, stateText } from "../state";
+import { DURATIONS, formatTime, reportedNumber, reportedState, stateText } from "../state";
 import type { HomeAssistant } from "../types";
 
 /** What a card says about a machine that runs a program. */
@@ -26,14 +26,6 @@ export interface MachineView {
 /** Fits every machine; which one it is cannot be told from what integrations say. */
 export const MACHINE_ICON = "mdi:progress-clock";
 const MINUTE = 60_000;
-const DURATIONS: Record<string, number> = {
-  ms: 1,
-  s: 1000,
-  min: MINUTE,
-  h: 60 * MINUTE,
-  d: 24 * 60 * MINUTE,
-  w: 7 * 24 * 60 * MINUTE,
-};
 /** A machine that stays finished until it is switched off would remind for days. */
 const REMIND_MS = 12 * 60 * MINUTE;
 /** The load is still inside, so this state reminds as long as it lasts. */

@@ -1,6 +1,17 @@
 import { languageOf, t, type LocaleKey } from "./i18n";
 import type { HassEntityState, HomeAssistant } from "./types";
 
+const MINUTE = 60_000;
+/** The units of a time, in milliseconds. */
+export const DURATIONS: Record<string, number> = {
+  ms: 1,
+  s: 1000,
+  min: MINUTE,
+  h: 60 * MINUTE,
+  d: 24 * 60 * MINUTE,
+  w: 7 * 24 * 60 * MINUTE,
+};
+
 /** What a device does for the home; each kind has a colour, see `KINDS` in tokens.ts. */
 export type KindName = "light" | "heat" | "cool" | "media" | "cover";
 

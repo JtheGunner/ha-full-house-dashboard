@@ -96,6 +96,19 @@ describe("the sensors of one part", () => {
   });
 });
 
+describe("the order of parts", () => {
+  it("compares times in one unit", () => {
+    expect(
+      saysOf("main_brush_left d 5", "side_brush_left h 10", "filter_left min 90", "mop_left w 1"),
+    ).toEqual([
+      "filter_left min 90",
+      "side_brush_left h 10",
+      "main_brush_left d 5",
+      "mop_left w 1",
+    ]);
+  });
+});
+
 describe("the level of a part with several sensors", () => {
   it.each([
     ["the percentage first", ["filter_left % 60", "filter_time_left h 90"], "filter_left % 60"],
