@@ -23,7 +23,7 @@ export const sourceSubject = (source: string, field?: FieldName): Subject => ({
   ...NO_ENTITIES,
 });
 
-/** For a suggestion about several devices, which get the same answer. */
+/** For a line about several devices, which get the same answer. */
 export const alikeSubject = (sources: string[]): Subject => ({
   ...sourceSubject(sources[0]!),
   ...(sources.length > 1 && { alike: sources }),
@@ -84,8 +84,12 @@ export function fieldStateOf(
     // What is gone has no say.
     .filter(({ is }) => is !== "settled");
   if (!first) return { is: "settled" };
-  const isSame = others.every(({ is, option }) => is === first.is && option === first.option);
-  return isSame ? first : { is: "suggested" };
+  const states = [first, ...others];
+  // What was left out can be taken back as long as something of it still is.
+  const left = subject.isSuggestion ? undefined : states.find(({ is }) => is === "left_out");
+  if (left) return left;
+  if (states.every(({ is, option }) => is === first.is && option === first.option)) return first;
+  return { is: states.some(({ is }) => is === "suggested") ? "suggested" : "mixed" };
 }
 
 function stateOfOne(
@@ -172,7 +176,15 @@ const showField = (name: FieldName): Effect => ({
 function showSources(ids: string[], { field }: Subject, state: LineState): Effect {
   // Left out by itself; with its field, it has to be put there.
   if (state.is === "left_out" && !state.option)
-    return { change: (config) => chooseSources(config, ids) };
+    return {
+      change: (config) => {
+        const { sources = {} } = config.topics ?? {};
+        return chooseSources(
+          config,
+          ids.filter((id) => sources[id] === "leave_out"),
+        );
+      },
+    };
   const target = (state.option as FieldName | undefined) ?? field;
   return target ? { change: (config) => chooseSources(config, ids, target) } : askPlace(ids, state);
 }

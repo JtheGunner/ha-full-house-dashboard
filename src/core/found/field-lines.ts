@@ -4,12 +4,13 @@ import type { FieldName } from "../discovery/meanings";
 import { t } from "../i18n";
 import { nameOfDevice } from "../names";
 import type { HomeAssistant } from "../types";
+import { alikeAmong, platformOf } from "./alike";
 import { alikeSubject, fieldSubject, fieldText, sourceSubject } from "./field-choices";
 import type { Context, FoundLine } from "./lines";
 import { isBrowser } from "./places";
 import { isIntegration, isPrivateSource } from "./private";
 import { integrationName } from "./rest";
-import { suggestionsOf } from "./suggestions";
+import { namesOf, suggestionsOf } from "./suggestions";
 import { BROWSER_ICON, FIELDS, firstOf, measuresText, SOURCE_ICON } from "./words";
 
 /** Everything about fields of life, and the browsers that are left out. */
@@ -39,14 +40,17 @@ const MAX_NAMED = 3;
 function nameOfAlike(hass: HomeAssistant, sources: Source[]): string {
   if (sources.length <= MAX_NAMED)
     return sources.map((source) => nameOfSource(hass, source)).join(", ");
-  const { platform } = sources[0]!;
+  const platform = platformOf(sources[0]!);
   const from = platform ? integrationName(hass, platform) : t(hass, "without_integration");
   return `${from} · ${t(hass, "found_devices", { count: sources.length })}`;
 }
 
+const isNamedByIntegration = (sources: Source[]): boolean =>
+  sources.length > MAX_NAMED || sources.some(isIntegration);
+
 function suggestedLines({ hass, discovery, offered, now }: Context): FoundLine[] {
   const suggestions = suggestionsOf(hass, discovery, now, offered);
-  for (const { key } of suggestions) offered.add(key);
+  for (const item of suggestions) for (const name of namesOf(item)) offered.set(name, item.key);
   return suggestions.map(({ key, field, sources }): FoundLine => {
     const text = field ? amountText(hass, field.sources) : reasonFor(hass, sources[0]!);
     return {
@@ -64,9 +68,7 @@ function suggestedLines({ hass, discovery, offered, now }: Context): FoundLine[]
         isSuggestion: true,
       },
       isPrivate: field ? field.isPrivate : sources.some(({ isPrivate }) => isPrivate),
-      hasIntegration: field
-        ? field.sources.some(isIntegration)
-        : sources.length > MAX_NAMED || sources.some(isIntegration),
+      hasIntegration: field ? field.sources.some(isIntegration) : isNamedByIntegration(sources),
     };
   });
 }
@@ -145,16 +147,23 @@ function leftOutLines({ hass, config, discovery }: Context): FoundLine[] {
           hasIntegration: named.some(isIntegration),
         };
       }),
-    ...leftOut.map((source): FoundLine => ({
-      ...shared,
-      key: `left source ${source.id}`,
-      name: nameOfSource(hass, source),
-      icon: SOURCE_ICON,
-      kind: "left source",
-      subject: sourceSubject(source.id),
-      isPrivate: source.isPrivate,
-      hasIntegration: isIntegration(source),
-    })),
+    // Together, because one that is still left out would answer for one that was taken back.
+    ...[...alikeAmong(leftOut).values()].flatMap((alike): FoundLine[] => {
+      const sources = isAdmin ? alike : alike.filter((it) => !isPrivateSource(discovery, it));
+      if (sources.length === 0) return [];
+      return [
+        {
+          ...shared,
+          key: `left source ${sources[0]!.id}`,
+          name: nameOfAlike(hass, sources),
+          icon: SOURCE_ICON,
+          kind: "left source",
+          subject: alikeSubject(sources.map(({ id }) => id)),
+          isPrivate: sources.some(({ isPrivate }) => isPrivate),
+          hasIntegration: isNamedByIntegration(sources),
+        },
+      ];
+    }),
   ];
 }
 

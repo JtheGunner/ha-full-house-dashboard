@@ -18,7 +18,7 @@ import { browser, machine, many, reading, single, socket } from "../../../test/h
 import { checksWith, person, template, tracker } from "../../../test/presence";
 import type { TopicsConfig } from "../config";
 import type { HomeAssistant } from "../types";
-import { changedText, stateOf } from "./choices";
+import { changedText, choicesOf, stateOf } from "./choices";
 import { leaveAllOut } from "./field-choices";
 import { foundIn } from "./lines";
 import { addableIn, restOf } from "./rest";
@@ -524,15 +524,56 @@ describe("alike devices of a carrier", () => {
     expect(lines[0]!.name).toBe("MQTT · 4 устройства");
   });
 
-  it("are left out with one entry each, and brought back one by one", () => {
+  it("are left out with one entry each, and brought back with one line", () => {
     const without = press(at([...carried(4), ...TANK]), "MQTT · 4 devices", "leave_out");
     expect(without.config.topics).toEqual({ sources: sources(4, "leave_out") });
     expect(written(without)).toEqual([
       OF_TANK,
-      ...many(4, (index) => [`left_out: Meter ${index} | Left out by you [show]`]),
+      "left_out: MQTT · 4 devices | Left out by you [show]",
     ]);
-    const back = press(without, "Meter 2", "show");
-    expect(Object.keys(back.config.topics!.sources!)).toEqual(["meter_1", "meter_3", "meter_4"]);
+    const back = press(without, "MQTT · 4 devices", "show");
+    expect(back.config.topics).toBeUndefined();
+    expect(written(back)[0]).toBe(`suggested: MQTT · 4 devices | ${REASON}`);
+    // The line of before has the question as well.
+    const [, left] = without.lines;
+    expect(buttons(back, left!)).toEqual(["show"]);
+    const state = stateOf(back.hass, back.config, back.discovery, left!.subject!);
+    expect(choicesOf(left!.subject!, state)[0]!.asks).toHaveLength(3);
+  });
+
+  it("are one line when left out only if they measure the same", () => {
+    const gas = classed("boiler", "gas").map((entity) => ({ ...entity, platform: "mqtt" }));
+    // What nobody reads in everyday life makes no difference, as for a suggestion.
+    const signal = { ...sensor("meter_1", "signal"), platform: "mqtt" };
+    const lamps = ["a", "b"].map((name) => single("light", name, undefined, { platform: "mqtt" }));
+    const names = (entities: FixtureEntity[], choices: TopicsConfig["sources"]) =>
+      at(entities, { sources: choices }).lines.map(({ name }) => name);
+    const left = { ...sources(2, "leave_out"), boiler: "leave_out" } as const;
+    expect(names([signal, ...carried(2), ...deviceNamed("Boiler", gas)], left)).toEqual([
+      "Meter 1, Meter 2",
+      "Boiler",
+    ]);
+    expect(names(lamps, { a: "leave_out", b: "leave_out" })).toHaveLength(2);
+  });
+
+  it("are left out for others without the private ones", () => {
+    const pulse = { ...sensor("meter_2", "heart_rate"), platform: "mqtt" };
+    const topics: TopicsConfig = { sources: sources(5, "leave_out") };
+    const home = [...carried(5), pulse];
+    expect(admins(home, topics)).toEqual(["left_out: MQTT · 5 devices | Left out by you [show]"]);
+    expect(others(home, topics)).toEqual(["left_out: MQTT · 4 devices | Left out by you [show]"]);
+    const alone: TopicsConfig = { sources: { meter_2: "leave_out" } };
+    expect(others(home, alone)).toEqual([]);
+  });
+
+  it("are brought back without touching what was decided differently meanwhile", () => {
+    const { lines } = at(carried(3), { sources: sources(3, "leave_out") });
+    const now = {
+      ...at(carried(3), { sources: { ...sources(3, "leave_out"), meter_2: "energy" } }),
+      lines,
+    };
+    const back = press(now, "Meter 1, Meter 2, Meter 3", "show");
+    expect(back.config.topics).toEqual({ sources: { meter_2: "energy" } });
   });
 
   it("are put into a field with one entry each", () => {
@@ -570,6 +611,21 @@ describe("alike devices of a carrier", () => {
     expect(now({}, 0)).toEqual(["show-", "leave_out-"]);
   });
 
+  it("are open only while one of them is undecided", () => {
+    const { lines } = at(carried(3));
+    const [{ subject, before }] = lines as [(typeof lines)[number]];
+    const now = (choices: TopicsConfig["sources"]) => {
+      const { hass, config, discovery } = at(carried(3), { sources: choices });
+      const state = stateOf(hass, config, discovery, subject!);
+      return [state.is, changedText(hass, discovery, subject!, state, before!)];
+    };
+    expect(now({ meter_1: "leave_out", meter_2: "energy" })[0]).toBe("suggested");
+    expect(now({ ...sources(3, "leave_out"), meter_2: "energy" })).toEqual([
+      "mixed",
+      "Settled by another choice",
+    ]);
+  });
+
   it("have no line for a new one after they were left out, which can be added", () => {
     const now = at(carried(4), { sources: sources(3, "leave_out") });
     expect(written(now).filter((line) => !line.startsWith("left_out"))).toEqual([]);
@@ -581,13 +637,13 @@ describe("alike devices of a carrier", () => {
 
 describe("what was suggested", () => {
   it("stays on the page when its values are unknown", () => {
-    const offered = new Set<string>();
+    const offered = new Map<string, string>();
     const linesIn = (entities: FixtureEntity[]) => {
       const { hass, config, discovery } = at(entities);
       return foundIn(hass, config, discovery, checksWith(), offered).map(({ key }) => key);
     };
     expect(linesIn(SCALE)).toEqual(["field health"]);
-    expect(offered).toEqual(new Set(["field health"]));
+    expect([...offered.keys()]).toEqual(["field health"]);
     expect(linesIn(SCALE.map((entity) => ({ ...entity, state: "unknown" })))).toEqual([
       "field health",
     ]);

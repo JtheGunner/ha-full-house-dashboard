@@ -49,6 +49,7 @@ const everything = [
 
 interface Asked {
   config?: FullHouseConfig;
+  /** The keys of what the page has shown. */
   offered?: ReadonlySet<string>;
   isAdmin?: boolean;
   change?: (discovery: Discovery) => Discovery;
@@ -59,11 +60,12 @@ const homeOf = (entities: FixtureEntity[], isAdmin = true): HomeAssistant => ({
 });
 function keysOf(
   entities: FixtureEntity[],
-  { config = configOf(), offered, isAdmin, change = (found) => found }: Asked = {},
+  { config = configOf(), offered = new Set(), isAdmin, change = (found) => found }: Asked = {},
 ): string[] {
   const hass = homeOf(entities, isAdmin);
   const discovery = change(discoveryOf(hass, config, buildHome(hass, config)));
-  return suggestionsOf(hass, discovery, NOW, offered).map(({ key }) => key);
+  const keys = new Map([...offered].map((key) => [key, key]));
+  return suggestionsOf(hass, discovery, NOW, keys).map(({ key }) => key);
 }
 
 describe("suggestionsOf", () => {
@@ -220,9 +222,78 @@ describe("many devices of one integration", () => {
   it("stay offered when a second one comes or goes", () => {
     const old = { state: "unknown" };
     const one = new Set(["source meter_1"]);
-    expect(keysOf(all(water(2, "mqtt"), old), { offered: one })).toEqual(["alike mqtt water"]);
+    expect(keysOf(all(water(2, "mqtt"), old), { offered: one })).toEqual(["source meter_1"]);
     const both = new Set(["alike mqtt water"]);
-    expect(keysOf(all(water(1, "mqtt"), old), { offered: both })).toEqual(["source meter_1"]);
+    expect(keysOf(all(water(1, "mqtt"), old), { offered: both })).toEqual(["alike mqtt water"]);
+  });
+
+  describe("whose suggestion was offered", () => {
+    const old = { state: "unknown" };
+    const socket = single("switch", "plug", undefined, { platform: "acme" });
+
+    it("keep it when they become one for the whole integration, and when they are parted", () => {
+      const one = new Set(["source meter_2"]);
+      expect(keysOf(all(water(2, "acme"), old), { offered: one })).toEqual(["source meter_2"]);
+      const acme = new Set(["source acme"]);
+      const parted = [...all(water(2, "acme"), old), socket];
+      expect(keysOf(parted, { offered: acme })).toEqual(["source acme"]);
+    });
+
+    it("keep only one line for it when they are parted by what they measure", () => {
+      const gas = sensor("boiler", "gas", {
+        platform: "acme",
+        attributes: { device_class: "gas" },
+      });
+      const offered = new Set(["source acme"]);
+      expect(keysOf([...water(2, "acme"), gas, socket, ...tank], { offered })).toEqual([
+        "source acme",
+        "source tank",
+      ]);
+    });
+
+    it("never share a key", () => {
+      const offered = new Map([
+        ["alike mqtt water", "source meter_1"],
+        ["source meter_1", "source meter_1"],
+      ]);
+      const flow = sensor("meter_1", "flow", {
+        platform: "mqtt",
+        attributes: { device_class: "volume_flow_rate" },
+      });
+      const hass = homeOf([...water(3, "mqtt"), flow]);
+      const discovery = discoveryOf(hass, configOf(), buildHome(hass, configOf()));
+      const found = suggestionsOf(hass, discovery, NOW, offered);
+      expect(found).toHaveLength(2);
+      expect(new Set(found.map(({ key }) => key)).size).toBe(2);
+      const kept = found.find(({ key }) => key === "source meter_1");
+      expect(kept!.sources!.map(({ id }) => id)).toEqual(["meter_2", "meter_3"]);
+    });
+  });
+
+  describe("with values of two integrations", () => {
+    const gas = (device: string, platform: string): FixtureEntity =>
+      sensor(device, "gas", { platform, attributes: { device_class: "gas" } });
+    const both = [...water(1, "mqtt"), gas("meter_1", "other")];
+    const config = chooseSource(configOf(), "meter_1", "leave_out");
+
+    it("answer for each integration only with what it measures itself", () => {
+      expect(keysOf([...both, gas("a", "mqtt")], { config })).toEqual(["source a"]);
+      expect(keysOf([...both, gas("a", "other")], { config })).toEqual([]);
+      const second = both.map((entity) => ({
+        ...entity,
+        id: `${entity.id}_2`,
+        device: "meter_2",
+      }));
+      expect(keysOf([...both, ...second], { config })).toEqual([]);
+    });
+
+    it("are not alike when the values come from the other one", () => {
+      const swapped = [
+        ...all(water(1, "other"), { id: "sensor.b_water", device: "b" }),
+        gas("b", "mqtt"),
+      ];
+      expect(keysOf([...both, ...swapped])).toEqual(["source meter_1", "source b"]);
+    });
   });
 
   describe("of different kinds", () => {
@@ -334,7 +405,7 @@ describe("many devices of one integration", () => {
       it("stay as long as they were offered before", () => {
         const offered = new Set(["source meter_2"]);
         expect(keysOf(mixed, { offered, config: without("meter_1") })).toEqual([
-          METERS,
+          "source meter_2",
           "source tank",
         ]);
       });

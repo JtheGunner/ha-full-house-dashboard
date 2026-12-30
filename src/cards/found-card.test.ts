@@ -1146,7 +1146,7 @@ describe("fields of life and suggestions on fh-found-card", () => {
     next.remove();
     window.history.replaceState(null, "", PAGE);
     const again = await show(hass, server.saved.strategy!);
-    expect(headings(again)).toContain("Left out · 3");
+    expect(headings(again)).toContain("Left out · 1");
     expect(labels(again)).toEqual(["Show: Pool", "Leave out: Pool"]);
   });
 
@@ -1242,6 +1242,103 @@ describe("fields of life and suggestions on fh-found-card", () => {
       const next = await drawnAnew(element, server);
       expect(isPressed(next, "Energy: Two")).toBe("false");
       expect(isPressed(next, `Leave out: ${GROUP}`)).toBe("true");
+    });
+
+    it("takes back all of them with one change, and asks again", async () => {
+      const server = new Server({ sources: of("leave_out") });
+      const { element, hass } = await open(meters, { server });
+      find(element, "h2 button").click();
+      await settle(element);
+      await press(element, `Show: ${GROUP}`);
+      expect(saves(server)).toBe(1);
+      expect(server.topics).toBeUndefined();
+      await press(element, `Show: ${GROUP}`);
+      expect(textOf(find(element, "[role=group]"))).toContain("Where does it belong?");
+      window.history.replaceState(null, "", "/my-home/home");
+      element.remove();
+      window.history.replaceState(null, "", PAGE);
+      const again = await show(hass, server.saved.strategy!);
+      expect(headings(again)[0]).toBe("Could be useful");
+      expect(names(again)).toEqual([GROUP]);
+    });
+
+    it("keeps an open question when others of its kind come or it is parted", async () => {
+      for (const platform of ["mqtt", "acme"]) {
+        const same = meters.map((entity) => ({ ...entity, platform }));
+        const plug = value("Plug", "state", { id: "switch.plug", platform });
+        const { element, server } = await open(same.slice(0, 1));
+        await press(element, "Show: One");
+        for (const [home, name] of [
+          [same.slice(0, 2), platform === "mqtt" ? "One, Two" : "acme"],
+          [[...same.slice(0, 2), plug], "One, Two"],
+          [same.slice(0, 1), "One"],
+        ] as const) {
+          element.hass = connect(fixtureHass(AREAS, [...home]), server);
+          await settle(element);
+          expect(names(element)).toEqual([name]);
+          expect(isOpen(element, `Show: ${name}`)).toBe("true");
+        }
+        window.history.replaceState(null, "", "/my-home/home");
+        element.remove();
+        window.history.replaceState(null, "", PAGE);
+      }
+    });
+
+    it("has nothing more to leave out once each of them was decided differently", async () => {
+      const { element } = await open([...meters.slice(0, 2), ...POOL]);
+      await toRest(element);
+      for (const [name, field] of [
+        ["One", "Energy"],
+        ["Two", "Environment"],
+      ]) {
+        await press(element, `Add: ${name}`);
+        await press(element, `${field}: ${name}`);
+      }
+      expect(visible(itemOf(element, "One, Two"))).toContain("Settled by another choice");
+      expect(button(element, "Leave all out").disabled).toBe(true);
+      await press(element, "Leave out: One, Two");
+      expect(visible(itemOf(element, "One, Two"))).toContain("Now left out");
+    });
+
+    it("says at a group that a choice about one of it waits to be copied into a file", async () => {
+      const { element, server } = await open([...meters.slice(0, 2), ...POOL, ...SCALE]);
+      await toRest(element);
+      server.failure = { message: "Not supported" };
+      for (const name of ["Pool", HEALTH]) {
+        const label = name === "Pool" ? "Leave out" : "Show";
+        await press(element, `${label}: ${name}`);
+      }
+      await press(element, "Add: One");
+      await press(element, "Energy: One");
+      await press(element, "Add: Two");
+      await press(element, "Energy: Two");
+      expect(visible(itemOf(element, "One, Two"))).toContain("Not saved, see below");
+      expect(find(element, "pre").textContent).toBe(
+        toYaml(
+          {
+            topics: {
+              sources: { Pool: "leave_out", One: "energy", Two: "energy" },
+              fields: { health: "show" },
+            },
+          },
+          "  ",
+        ),
+      );
+    });
+
+    it("forgets that a group was not saved once each of them was", async () => {
+      const { element, server } = await open(meters.slice(0, 2));
+      await toRest(element);
+      server.failure = { message: "Disk full" };
+      await press(element, "Leave out: One, Two");
+      server.failure = undefined;
+      await press(element, "Add: One");
+      await press(element, "Energy: One");
+      expect(visible(itemOf(element, "One, Two"))).toContain("Not saved, see below");
+      await press(element, "Add: Two");
+      await press(element, "Energy: Two");
+      expect(findAll(element, "[role=alert]")).toHaveLength(0);
+      expect(visible(itemOf(element, "One, Two"))).toContain("Energy · Accepted");
     });
 
     it("forgets that one of them was not saved once all of them were", async () => {

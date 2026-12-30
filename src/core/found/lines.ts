@@ -74,7 +74,7 @@ export function foundIn(
   config: FullHouseConfig,
   discovery: Discovery,
   checks: SourceChecks,
-  offered: Set<string> = new Set(),
+  offered: Map<string, string> = new Map(),
   now = new Date(),
 ): FoundLine[] {
   const context: Context = {
@@ -141,7 +141,7 @@ export interface Context {
   discovery: Discovery;
   index: Index;
   chosen: ReadonlySet<string>;
-  offered: Set<string>;
+  offered: Map<string, string>;
   now: Date;
 }
 

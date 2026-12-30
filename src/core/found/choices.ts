@@ -34,7 +34,7 @@ export interface Subject {
   field?: FieldName;
   /** An integration, a device or an entity, by the name it has in `topics.sources`. */
   source?: string;
-  /** All of them, where one suggestion asks about several devices. */
+  /** All of them, where one line is about several devices. */
   alike?: string[];
   /** Whether a field or source is in question, instead of having one button for the opposite. */
   isSuggestion?: boolean;
@@ -52,6 +52,8 @@ export interface LineState {
     | "taken"
     /** No longer in question after another choice. */
     | "settled"
+    /** Several devices that were all decided, but not in the same way. */
+    | "mixed"
     | "switch"
     | "no_switch"
     /** A field or source nobody has decided about. */
@@ -244,6 +246,7 @@ export function changedText(
     case "unsure":
       return t(hass, "found_unsure");
     case "settled":
+    case "mixed":
       return t(hass, "found_settled");
     case "suggested":
     case "recognised":

@@ -15,11 +15,26 @@ interface Made {
   key: string;
   /** What it sets, where a line has several settings; a later choice replaces only the same one. */
   setting: string | undefined;
-  /** The keys of the single devices that it sets as well. */
-  parts: ReadonlySet<string>;
+  /** The keys of everything it decides about, such as each device of a group. */
+  sets: ReadonlySet<string>;
   change: Change;
   isSaved: boolean;
+  /** Its place in the order of all choices. */
+  at: number;
 }
+
+/** A choice that was not saved. */
+interface Failure {
+  setting: string | undefined;
+  message: string;
+  change: Change;
+  /** What it was about and nobody has decided since. */
+  open: Set<string>;
+  at: number;
+}
+
+const isWithin = (some: ReadonlySet<string>, all: ReadonlySet<string>): boolean =>
+  [...some].every((key) => all.has(key));
 
 /** The lines as they were at the first choice. They stay like that, only their state goes on. */
 export interface FoundView {
@@ -43,14 +58,15 @@ export class FoundSession {
   frozen: FoundView | undefined;
   /** The parts that are open. */
   readonly opened = new Set<string>();
-  /** What was suggested stays, whatever its values become. */
-  readonly offered = new Set<string>();
+  /** What was suggested stays, whatever its values become, with the key it had. */
+  readonly offered = new Map<string, string>();
   private names: HomeAssistant["localize"];
   /** The button that was pressed last, which gets the focus back. */
   pressed: string | undefined;
 
   private made: Made[] = [];
-  private readonly errors = new Map<string, { message: string; change: Change }>();
+  private readonly errors = new Map<string, Failure>();
+  private count = 0;
   private isFile = false;
   /** Whether that file has the settings at its top level, as after "Take control". */
   private isBlock = false;
@@ -89,7 +105,9 @@ export class FoundSession {
             made.isSaved &&
             isKnown(
               made,
-              ...all.slice(index + 1).filter((it) => it.isSaved && made.parts.has(it.key)),
+              ...all
+                .slice(index + 1)
+                .filter((it) => it.isSaved && [...it.sets].some((key) => made.sets.has(key))),
             )
           ),
       );
@@ -105,9 +123,14 @@ export class FoundSession {
     return this.corrected.config;
   }
 
-  hasProblem(key: string): boolean {
-    const isAbout = (made: Made): boolean => made.key === key || made.parts.has(key);
-    return this.errors.has(key) || (this.isFile && this.made.some(isAbout));
+  /** Whether the choice with this key failed, or waits to be copied into a file. */
+  hasProblem(key: string, sets: string[] = [key]): boolean {
+    const isWaiting = (made: Made): boolean => sets.some((it) => made.sets.has(it));
+    return this.hasFailed(key) || (this.isFile && this.made.some(isWaiting));
+  }
+
+  hasFailed(key: string): boolean {
+    return this.errors.has(key);
   }
 
   /** Why something was not saved. */
@@ -131,27 +154,32 @@ export class FoundSession {
   }
 
   /**
-   * Shows a choice at once and saves it. If that fails, it returns and its line says so. `parts`:
-   * the keys of the single devices that it sets as well. `covered`: those of the other lines it
-   * decides about. Their earlier failures no longer matter.
+   * Shows a choice at once and saves it. If that fails, it returns and its line says so. `sets`:
+   * the keys of everything it decides about, if that is not only the line itself.
    */
   async choose(
     hass: HomeAssistant,
     key: string,
     change: Change,
-    {
-      setting,
-      parts = [],
-      covered = [],
-    }: { setting?: string | undefined; parts?: string[]; covered?: string[] } = {},
+    { setting, sets = [key] }: { setting?: string | undefined; sets?: string[] } = {},
   ): Promise<void> {
-    const made: Made = { key, setting, parts: new Set(parts), change, isSaved: false };
+    const made: Made = {
+      key,
+      setting,
+      sets: new Set(sets),
+      change,
+      isSaved: false,
+      at: this.count++,
+    };
     // An earlier choice of the same setting stays until this one is saved: it applies again if that fails.
     this.made = [...this.made, made];
-    for (const other of [key, ...parts, ...covered]) this.errors.delete(other);
+    for (const [other, failure] of this.errors)
+      if (other === key || (failure.setting === setting && isWithin(failure.open, made.sets)))
+        this.errors.delete(other);
     this.changed();
     if (this.isFile) {
       this.replaceEarlier(made);
+      this.changed();
       return;
     }
     try {
@@ -167,25 +195,29 @@ export class FoundSession {
         this.isFile = true;
         this.isBlock = error.block !== undefined;
       } else {
-        const isLast = !this.made.some((other) => this.isAfter(other, made));
         this.drop(made);
         const message = error instanceof Error ? error.message : String(error);
-        if (isLast) this.errors.set(key, { message, change });
+        const later = this.made.filter(
+          ({ at, setting: other }) => at > made.at && other === setting,
+        );
+        const open = new Set(sets.filter((it) => !later.some((other) => other.sets.has(it))));
+        if (open.size > 0) this.errors.set(key, { setting, message, change, open, at: made.at });
       }
     }
     this.changed();
   }
 
+  /** What it decides about needs neither the earlier choices nor their failures any more. */
   private replaceEarlier(made: Made): void {
-    this.made = this.made.filter((other) => !this.isAfter(made, other));
-  }
-
-  private isAfter(other: Made, made: Made): boolean {
-    return (
-      (other.key === made.key || other.parts.has(made.key)) &&
-      other.setting === made.setting &&
-      this.made.indexOf(other) > this.made.indexOf(made)
+    this.made = this.made.filter(
+      (other) =>
+        other.at >= made.at || other.setting !== made.setting || !isWithin(other.sets, made.sets),
     );
+    for (const [key, { open, at, setting }] of this.errors) {
+      if (at > made.at || setting !== made.setting) continue;
+      for (const it of made.sets) open.delete(it);
+      if (open.size === 0) this.errors.delete(key);
+    }
   }
 
   private drop(made: Made): void {

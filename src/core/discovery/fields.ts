@@ -506,7 +506,7 @@ const meaningsOf = (readings: Reading[]): Set<string> =>
   new Set(readings.map(({ meaning }) => meaning));
 
 /** Numbers and valves can have such a class as well, but they are set, not read. */
-const isOfEverydayLife = (fact: Fact): boolean =>
+export const isOfEverydayLife = (fact: Fact): boolean =>
   fact.domain === "sensor" &&
   !fact.category &&
   (isEveryday(fact) || fact.deviceClass === "pressure");

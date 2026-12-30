@@ -54,20 +54,20 @@ interface Context {
 /** What a button is about: a line, or something that is only counted. */
 type Target = Pick<FoundLine, "key" | "name" | "text" | "subject" | "before"> & {
   group?: FoundGroup;
-  /** The lines that a choice about all of them decides about. */
-  covers?: Target[];
+  /** The keys of what a choice about several lines decides about. */
+  sets?: string[];
 };
 
 /** Every choice about the same field or source has the same key, on whatever line, so that the last one counts. */
 const choiceKey = ({ key, subject }: Target): string => {
-  if (subject?.alike) return key;
+  if (subject?.alike) return `several ${key}`;
   if (subject?.source !== undefined) return `source ${subject.source}`;
   return subject?.field ? `field ${subject.field}` : key;
 };
 
-/** The keys of the single devices that a choice about several of them sets. */
-const partKeys = ({ subject }: Target): string[] =>
-  (subject?.alike ?? []).map((source) => `source ${source}`);
+/** The keys of everything that a choice for it decides about. */
+const setKeys = (target: Target): string[] =>
+  target.sets ?? target.subject?.alike?.map((source) => `source ${source}`) ?? [choiceKey(target)];
 
 /** What applies to the whole page, as far as the dashboard has settings of its own. */
 function noteFor(at: { isAdmin: boolean; isByHand: boolean; canChoose: boolean }): LocaleKey {
@@ -560,11 +560,13 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   /** Whether the last choice about it was not saved, also one about all suggestions. */
   private hasProblem(context: Context, line: Target): boolean {
     const session = this.session!;
-    if (session.hasProblem(choiceKey(line))) return true;
-    if (line.group !== "suggested" || !session.hasProblem(ALL)) return false;
-    // In a file, the choice stays and waits to be copied; else what it was about is undecided again.
-    const is = session.linesToCopy(this.dashboard) === undefined ? "suggested" : "left_out";
-    return this.stateOf(context, line)?.is === is;
+    if (session.hasProblem(choiceKey(line), setKeys(line))) return true;
+    // What it was about is undecided again.
+    return (
+      line.group === "suggested" &&
+      session.hasFailed(ALL) &&
+      this.stateOf(context, line)?.is === "suggested"
+    );
   }
 
   /** Below the suggestions while there were several, so that nothing moves when one is decided. */
@@ -574,13 +576,21 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     lines: FoundLine[],
   ): TemplateResult | typeof nothing {
     if (!context.canChoose || lines.length < 2) return nothing;
-    const covers = lines.filter((line) => this.stateOf(context, line)?.is === "suggested");
+    const isOpen = (line: Target): boolean => this.stateOf(context, line)?.is === "suggested";
+    const undecided = lines.filter(isOpen).map((line) => {
+      const { subject } = line;
+      if (!subject?.alike) return line;
+      const alike = subject.alike.filter((source) =>
+        isOpen({ ...line, subject: { ...subject, source, alike: [source] } }),
+      );
+      return { ...line, subject: { ...subject, alike } };
+    });
     const text = t(context.hass, "found_now_left_out");
-    const target: Target = { key: ALL, name: "", text, covers };
+    const target: Target = { key: ALL, name: "", text, sets: undecided.flatMap(setKeys) };
     const choice: Choice = {
       label: "leave_all_out",
-      isDisabled: covers.length < 2,
-      change: leaveAllOut(covers.map(({ subject }) => subject!)),
+      isDisabled: undecided.length < 2,
+      change: leaveAllOut(undecided.map(({ subject }) => subject!)),
     };
     return html`<div class="choices all">${this.button(context, view, target, choice, ALL)}</div>`;
   }
@@ -652,11 +662,9 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         session.frozen ??= view;
         session.pressed = id;
         this.said = target;
-        const covers = target.covers ?? [];
         void session.choose(this.hass!, choiceKey(target), choice.change, {
           setting: choice.setting,
-          parts: partKeys(target),
-          covered: covers.flatMap((line) => [choiceKey(line), ...partKeys(line)]),
+          sets: setKeys(target),
         });
       }}
     >
