@@ -43,7 +43,7 @@ async function takeControl(page: Page, press: Press): Promise<void> {
   // Home Assistant is in edit mode now, where the gear would have no use.
   await expect(page.locator("fh-header-card").first()).toBeVisible();
   await expect(page.getByRole("button", { name: en.dashboard_settings })).toHaveCount(0);
-  await press(page.locator("hui-root").getByRole("button", { name: "Done" }));
+  await press(page.locator("hui-root").getByRole("button", { name: "Done", exact: true }));
 }
 
 async function chooseStyle(page: Page, press: Press, label: string): Promise<void> {
@@ -184,6 +184,10 @@ test("a choice on what was found counts for all cards after taking control", asy
   await page.goto(`${dashboard}/topic-found`);
   await press(card.getByRole("button", { name: new RegExp(`^${en.found_left_out}`) }));
   await press(card.getByRole("button", { name: `${en.show}: ${WASHER}` }));
+  // Loading another page would break off what is being saved.
+  await expect
+    .poll(async () => (await saved(homeAssistant, dashboard)).full_house?.topics ?? {})
+    .not.toHaveProperty("leave_out");
   await page.goto(`${dashboard}/home`);
   await expect(machine).toBeVisible();
 });

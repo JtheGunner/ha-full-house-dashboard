@@ -17,7 +17,9 @@ import { buildHome } from "../home-model";
 import type { FullHouseConfig } from "../config";
 import type { LocaleKey } from "../i18n";
 import { choicesOf, stateOf, type LineState } from "./choices";
-import type { FoundLine } from "./lines";
+import type { TopicCards } from "../shown-dashboard";
+import { placedByHand } from "./by-hand";
+import { foundIn, type FoundLine } from "./lines";
 
 describe("a choice", () => {
   it("leaves a whole device out and brings exactly that back", () => {
@@ -335,6 +337,37 @@ const PAGES: [string, () => Page][] = [
   ["a washer with a leak sensor", () => page([...LEAKY_WASHER, ...DOORS])],
   ["a robot with an unclear part", () => page([...ROBOT, unclearPart, ...DOORS])],
 ];
+
+/** What can be left of the cards of the topics after "Take control". */
+const LEFT_CARDS: [string, TopicCards][] = [
+  ["all cards", { topicTiles: new Set(["household", "security"]), hasToday: true }],
+  ["one tile for all", { topicTiles: new Set(["home"]), hasToday: false }],
+  ["only Household", { topicTiles: new Set(["household"]), hasToday: false }],
+  ["no card", { topicTiles: new Set(), hasToday: false }],
+];
+
+describe.each(LEFT_CARDS)("on a dashboard edited by hand with %s", (_name, cards) => {
+  it.each(PAGES)("no button is without effect in %s", (_home, open) => {
+    const { hass, config } = open();
+    const home = buildHome(hass, config);
+    const placed = (next: FullHouseConfig): Page => {
+      const discovery = placedByHand(discoveryOf(hass, next, { ...home }), cards);
+      return { hass, config: next, discovery, lines: [] };
+    };
+    const at = placed(config);
+    const lines = foundIn(hass, config, at.discovery).filter(({ subject }) => subject);
+    const kinds = [...new Map(lines.map((line) => [line.kind + line.text, line])).values()];
+    for (const line of kinds)
+      for (const choice of choicesOf(line.subject!, stateIn(at, line))) {
+        if (choice.isDisabled || choice.isPressed) continue;
+        const now = placed(choice.change(config));
+        const isChanged =
+          JSON.stringify(decided(now)) !== JSON.stringify(decided(at)) ||
+          now.discovery.doubts.length !== at.discovery.doubts.length;
+        expect(isChanged, `${line.key} ${choice.label}`).toBe(true);
+      }
+  });
+});
 
 describe.each(PAGES)("in %s", (_name, open) => {
   const at = open();
