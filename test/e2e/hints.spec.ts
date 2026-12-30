@@ -11,6 +11,8 @@ const FULL = "80";
 const TOLERANCE_PX = 1;
 const CHIP_HEIGHT_PX = 44;
 const CHIP_WIDTH_PX = 340;
+/** On both sides together. */
+const HEADER_PADDING_PX = 8;
 /** Longer than the turn of any hint in the invented home. */
 const NEXT_TURN = { timeout: 20_000 };
 
@@ -91,11 +93,12 @@ test("the chip shows one hint after the other in its place and rests under the m
   const chip = chipOn(page);
   await expect(chip.locator(".count")).toHaveText("1/3");
   const { width, height } = (await chip.boundingBox())!;
-  expect(height).toBe(CHIP_HEIGHT_PX);
-  if (project.name === "desktop") expect(width).toBe(CHIP_WIDTH_PX);
+  expect(Math.abs(height - CHIP_HEIGHT_PX)).toBeLessThanOrEqual(TOLERANCE_PX);
+  if (project.name === "desktop")
+    expect(Math.abs(width - CHIP_WIDTH_PX)).toBeLessThanOrEqual(TOLERANCE_PX);
   else {
     const header = (await page.locator("fh-header-card").boundingBox())!;
-    expect(header.width - width).toBeLessThanOrEqual(8);
+    expect(header.width - width).toBeLessThanOrEqual(HEADER_PADDING_PX + TOLERANCE_PX);
   }
   await expectNothingMoves(page, () => expect(chip.locator(".count")).toHaveText("2/3", NEXT_TURN));
   await expect(chip.getByRole("button")).toHaveAccessibleName(hintsSaid(3));

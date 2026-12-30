@@ -440,7 +440,9 @@ export class HintChip extends LitElement {
     else this.holds.delete(reason);
     if (wasHeld === this.holds.size > 0) return;
     if (!wasHeld) {
-      if (this.timer !== undefined) this.left -= performance.now() - this.since;
+      // A change that is due already, because the browser was busy, comes right after the rest.
+      if (this.timer !== undefined)
+        this.left = Math.max(1, this.left - (performance.now() - this.since));
       clearTimeout(this.timer);
       this.timer = undefined;
       this.pauseMotions();

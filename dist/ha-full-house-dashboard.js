@@ -21633,7 +21633,7 @@ var iE = 6e3, aE = 2e3, oE = 3e4, sE = 40, cE = 4e3, lE = 420, uE = 6, dE = 14, 
 	hold(e, t) {
 		let n = this.holds.size > 0;
 		if (t ? this.holds.add(e) : this.holds.delete(e), n !== this.holds.size > 0) {
-			if (!n) this.timer !== void 0 && (this.left -= performance.now() - this.since), clearTimeout(this.timer), this.timer = void 0, this.pauseMotions();
+			if (!n) this.timer !== void 0 && (this.left = Math.max(1, this.left - (performance.now() - this.since))), clearTimeout(this.timer), this.timer = void 0, this.pauseMotions();
 			else {
 				for (let e of this.motions) e.playState === "paused" && e.play();
 				this.left > 0 && this.run();
