@@ -17,7 +17,7 @@ import {
 } from "../../test/homes/parts";
 import "../../test/mount";
 import type { Page } from "../core/bar";
-import type { FullHouseConfig, ViewConfig } from "../core/config";
+import type { FullHouseConfig, MomentRule, ViewConfig } from "../core/config";
 import { buildHome } from "../core/home-model";
 import type { HomeAssistant } from "../core/types";
 import { FullHouseStrategy, generateDashboard } from "./dashboard";
@@ -551,6 +551,69 @@ describe("devices without a room", () => {
   it("move to their room with an area, without any other disappearing", () => {
     const views = viewsOf([...placed, light("lost", "living"), ...lost.slice(1)]);
     expect(cardOf(views)).toMatchObject({ entities: ["lock.front", "climate.heating"] });
+  });
+});
+
+describe("moment area on the home view", () => {
+  const MOMENT = { enabled: true };
+  const RULES: MomentRule[] = [
+    {
+      name: "Evening",
+      icon: "mdi:weather-night",
+      when: { type: "time", start: "18:00", end: "23:00" },
+    },
+  ];
+
+  const cardsOf = (config: FullHouseConfig, hass: HomeAssistant = home()) =>
+    automatic(config, hass).views[0]!.sections[0]!.cards;
+
+  /** The generated sections, without the configuration each card holds in `dashboard`. */
+  const sectionsWithoutConfig = (config: FullHouseConfig, hass: HomeAssistant = home()) =>
+    everything(config, hass).views.map(({ sections }) =>
+      sections.map((section) => ({
+        ...section,
+        cards: section.cards.map((card) =>
+          Object.fromEntries(Object.entries(card).filter(([key]) => key !== "dashboard")),
+        ),
+      })),
+    );
+
+  it("is the second card of the home view, right after the header", () => {
+    const config = { ...CONFIG, moment: MOMENT };
+    const cards = cardsOf(config);
+    expect(cards[1]).toEqual({
+      type: "custom:fh-moment-card",
+      dashboard: config,
+      grid_options: { columns: "full" },
+    });
+    expect(cards[2]).toEqual({
+      type: "custom:fh-heading-card",
+      dashboard: config,
+      heading: "Rooms",
+    });
+  });
+
+  it("is there without rooms too, right after the header", () => {
+    const config = { ...CONFIG, moment: MOMENT };
+    const cards = cardsOf(config, fixtureHass({}, []));
+    expect(cards.map(({ type }) => type).slice(0, 2)).toEqual([
+      "custom:fh-header-card",
+      "custom:fh-moment-card",
+    ]);
+    expect(cards.some(({ type }) => type === "custom:fh-heading-card")).toBe(false);
+  });
+
+  it("is missing without the setting", () => {
+    expect(cardsOf(CONFIG).some(({ type }) => type === "custom:fh-moment-card")).toBe(false);
+  });
+
+  it.each([
+    ["switched off", { enabled: false, rules: RULES }],
+    ["switched off without rules", { enabled: false }],
+  ])("is missing when %s, and every section is as without the setting", (_, moment) => {
+    const config = { ...CONFIG, moment };
+    expect(cardsOf(config).some(({ type }) => type === "custom:fh-moment-card")).toBe(false);
+    expect(sectionsWithoutConfig(config)).toEqual(sectionsWithoutConfig(CONFIG));
   });
 });
 

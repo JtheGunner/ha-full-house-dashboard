@@ -18801,6 +18801,7 @@ function T9(e, t, n, { hasToday: r, unassigned: i, topics: a, suggestions: o }) 
 					...r && { next_event: !0 },
 					grid_options: { columns: "full" }
 				}),
+				...t.moment?.enabled ? [s("fh-moment-card", { grid_options: { columns: "full" } })] : [],
 				...n.length > 0 ? [p9(t, w(e, "rooms"))] : [],
 				...n9(t, n).map(({ room: e, wide: t }) => s("fh-room-card", {
 					room: e.id,
