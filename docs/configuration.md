@@ -155,21 +155,21 @@ The bar also leaves out a page whose topic is hidden with [`topics: hide`](#topi
 
 ## Popups
 
-| Key             | Meaning                                       |
-| --------------- | --------------------------------------------- |
-| `title`, `icon` | Instead of those of the device                |
-| `sections`      | Replaces the automatic content, in this order |
-| `add`           | Own content after the automatic one           |
+| Key             | Meaning                                                    |
+| --------------- | ---------------------------------------------------------- |
+| `title`, `icon` | Instead of those of the device                             |
+| `sections`      | Replaces the automatic content, in this order              |
+| `add`           | Own content after the automatic one, but above the history |
 
 Sections that exist already:
 
-| Name       | Shows                                                |
-| ---------- | ---------------------------------------------------- |
-| `controls` | The controls of the device                           |
-| `members`  | The single lights of a group                         |
-| `upkeep`   | The level of every part of the device that wears out |
-| `history`  | The history                                          |
-| `device`   | "More from this device"                              |
+| Name       | Shows                                                     |
+| ---------- | --------------------------------------------------------- |
+| `controls` | The controls of the device                                |
+| `members`  | The single lights of a group                              |
+| `upkeep`   | The level of every part of the device that wears out      |
+| `device`   | "More from this device"                                   |
+| `history`  | The history, always last unless `sections` says otherwise |
 
 Without `upkeep` in `sections`, it is hidden only while no part is due. If one is due when the popup opens, it is shown after the controls, so that you find what the line in Household speaks of.
 

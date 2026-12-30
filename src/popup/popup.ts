@@ -507,14 +507,6 @@ export class FullHousePopup extends LitElement {
             ></fh-upkeep-controls>`,
           )
         : nothing;
-    if (section === "history") {
-      const isOfPart = partsOnlyOf(discoveryFor(hass, this.dashboard), entityId);
-      const title = [t(hass, "history"), isOfPart && nameOnDevice(hass, entityId)];
-      return this.block(
-        title.filter(Boolean).join(" · "),
-        this.card({ type: "history-graph", hours_to_show: 24, entities: [entityId] }),
-      );
-    }
     if (section === "device") {
       const others = this.others(hass, entityId, all);
       const isKnown = presetOf(hass, entityId, this.dashboard.hide) !== undefined;
@@ -540,6 +532,14 @@ export class FullHousePopup extends LitElement {
                 : nothing
             }`,
           );
+    }
+    if (section === "history") {
+      const isOfPart = partsOnlyOf(discoveryFor(hass, this.dashboard), entityId);
+      const title = [t(hass, "history"), isOfPart && nameOnDevice(hass, entityId)];
+      return this.block(
+        title.filter(Boolean).join(" · "),
+        this.card({ type: "history-graph", hours_to_show: 24, entities: [entityId] }),
+      );
     }
     if (section.type === "cards")
       return this.block(

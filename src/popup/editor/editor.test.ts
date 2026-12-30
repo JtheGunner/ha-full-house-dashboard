@@ -61,10 +61,10 @@ afterEach(() => document.body.replaceChildren());
 describe("fh-popup-editor", () => {
   it("hides a section for this device", async () => {
     const { element, saved, closed } = await editor();
-    expect(rows(element)).toEqual(["+ Controls", "+ History", "+ More from this device"]);
+    expect(rows(element)).toEqual(["+ Controls", "+ More from this device", "+ History"]);
     expect(find<HTMLButtonElement>(element, "button.primary").disabled).toBe(true);
     await press(element, labelled("Hide: History"));
-    expect(rows(element)).toEqual(["+ Controls", "- History", "+ More from this device"]);
+    expect(rows(element)).toEqual(["+ Controls", "+ More from this device", "- History"]);
     await save(element);
     const popups = { entities: { "climate.a": { sections: ["controls", "device"] } } };
     await vi.waitFor(() => expect(saved).toEqual([{ type: TYPE, popups }]));
@@ -75,7 +75,7 @@ describe("fh-popup-editor", () => {
     const { element, saved } = await editor();
     await press(element, labelled("Hide: History"));
     await chooseAll(element);
-    expect(rows(element)[1]).toBe("- History");
+    expect(rows(element)[2]).toBe("- History");
     await save(element);
     await vi.waitFor(() =>
       expect(saved[0]!.popups).toEqual({
@@ -88,9 +88,9 @@ describe("fh-popup-editor", () => {
     const { element } = await editor({
       entities: { "climate.a": { sections: ["history"] }, "climate.b": { sections: [] } },
     });
-    expect(rows(element)[0]).toBe("+ History");
+    expect(rows(element)).toEqual(["- Controls", "- More from this device", "+ History"]);
     await chooseAll(element);
-    expect(rows(element)).toEqual(["+ Controls", "+ History", "+ More from this device"]);
+    expect(rows(element)).toEqual(["+ Controls", "+ More from this device", "+ History"]);
     expect(textOf(find(element, ".note"))).toMatch(/keep their own content: 1/);
   });
 
@@ -101,14 +101,14 @@ describe("fh-popup-editor", () => {
     handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
     await element.updateComplete;
     await element.updateComplete;
-    expect(rows(element)[0]).toBe("+ History");
+    expect(rows(element)[1]).toBe("+ History");
     expect(element.shadowRoot!.activeElement).toBe(handle);
-    expect(textOf(find(element, ".announcement"))).toBe("History: 1 / 3");
+    expect(textOf(find(element, ".announcement"))).toBe("History: 2 / 3");
     await save(element);
     await vi.waitFor(() =>
       expect(saved[0]!.popups!.entities!["climate.a"]!.sections).toEqual([
-        "history",
         "controls",
+        "history",
         "device",
       ]),
     );
@@ -125,7 +125,7 @@ describe("fh-popup-editor", () => {
     window.dispatchEvent(new PointerEvent("pointerup"));
     window.dispatchEvent(new PointerEvent("pointermove", { clientY: 500 }));
     await element.updateComplete;
-    expect(rows(element)).toEqual(["+ History", "+ Controls", "+ More from this device"]);
+    expect(rows(element)).toEqual(["+ More from this device", "+ Controls", "+ History"]);
   });
 
   it("adds a text, but refuses to save it empty", async () => {
@@ -136,13 +136,14 @@ describe("fh-popup-editor", () => {
     expect(saved).toEqual([]);
     fill(element, { type: "text", text: "Bleed the radiator" });
     await element.updateComplete;
-    expect(rows(element)[3]).toBe("+ Bleed the radiator");
+    // Above the history, which stays last.
+    expect(rows(element).slice(2)).toEqual(["+ Bleed the radiator", "+ History"]);
     await save(element);
     await vi.waitFor(() =>
-      expect(saved[0]!.popups!.entities!["climate.a"]!.sections!.at(-1)).toEqual({
-        type: "text",
-        text: "Bleed the radiator",
-      }),
+      expect(saved[0]!.popups!.entities!["climate.a"]!.sections!.slice(-2)).toEqual([
+        { type: "text", text: "Bleed the radiator" },
+        "history",
+      ]),
     );
   });
 
@@ -156,7 +157,7 @@ describe("fh-popup-editor", () => {
     await press(element, labelled("Remove: Note"));
     expect(rows(element)).toHaveLength(3);
     await press(element, ".reset");
-    expect(rows(element)).toEqual(["+ Controls", "+ History", "+ More from this device"]);
+    expect(rows(element)).toEqual(["+ Controls", "+ More from this device", "+ History"]);
     expect(find<HTMLButtonElement>(element, ".reset").disabled).toBe(true);
     await save(element);
     await vi.waitFor(() => expect(saved).toEqual([{ type: TYPE }]));
@@ -191,7 +192,7 @@ describe("fh-popup-editor", () => {
       entity: "switch.plug",
     });
     await press(element, ".reset");
-    expect(rows(element).slice(0, 2)).toEqual(["+ Controls", "+ History"]);
+    expect(rows(element).at(-1)).toBe("+ History");
     await save(element);
     await vi.waitFor(() =>
       expect(saved).toEqual([{ type: TYPE, popups: { domains: popups.domains } }]),

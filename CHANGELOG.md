@@ -31,6 +31,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed
 
 - The chips for problems and low batteries are gone where the hints are shown, also on a dashboard after "Take control". With `hide_chips: [hints]` in the header card and without the hints card they are back.
+- The history is always the last part of a popup, below "More from this device" and your own content. An order you have saved yourself stays.
 - "Upkeep" is in the popup of every device with parts that wear out, such as a printer or a lawn mower, and lists all of them. While a part is due, it is shown even if your saved `sections` leave it out.
 - The browser asks before you close or reload the page while a change is still being saved.
 - The switch of a plug with a child lock or a status light in its settings is shown in its room.
