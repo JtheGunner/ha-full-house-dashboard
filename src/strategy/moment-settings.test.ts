@@ -561,6 +561,14 @@ describe("the notes of the rules", () => {
     ]);
   });
 
+  it("say at otherwise when all of its tiles are gone, but not while one is left", async () => {
+    const nothing = "Nothing of this is there, so the rule is skipped.";
+    const gone = await settings({ otherwise: { tiles: ["light.gone"] } });
+    expect(rows(gone)).toEqual([`Otherwise${nothing}`]);
+    const partly = await settings({ otherwise: { tiles: ["light.gone", LAMP] } });
+    expect(rows(partly)).toEqual(["OtherwiseApplies now"]);
+  });
+
   it("leave neither timer nor subscription nor listener behind", async () => {
     const connection = new FakeConnection();
     const element = await settings({ rules: [match()] }, { hass: homeWith(ENTITIES, connection) });

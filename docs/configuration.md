@@ -108,7 +108,7 @@ moment:
 | `rules`     | When to show what. Each has a `name`, `when`, either `tiles` or `cards`, and maybe an `icon` | Only `otherwise` is shown                                  |
 | `otherwise` | `tiles` or `cards` for the time when no rule applies                                         | Weather, lights, openings and open tasks, if you have them |
 
-**The first rule in the list that applies wins.** So put the special ones at the top and the ones for every day at the end. The settings do that for a new rule, and there you can drag it to another place. A rule is skipped while nothing of what it names exists.
+**The first rule in the list that applies wins.** So put the special ones at the top and the ones for every day at the end. The settings do that for a new rule, and there you can drag it to another place. A rule is skipped while nothing of what it names exists. If nothing of `otherwise` exists any more, the area shows the same as without it.
 
 `when` has one of three kinds:
 

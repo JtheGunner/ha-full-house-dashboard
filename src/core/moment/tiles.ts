@@ -90,11 +90,13 @@ export const isTopicHidden = (word: MomentWord, topics: TopicsConfig = {}): bool
   return topic !== undefined && Boolean(topics.hide?.includes(topic));
 };
 
-/** What `otherwise` shows when it has nothing of its own. */
-export function contentOf({ rule }: Choice, { moment, topics }: FullHouseConfig): MomentContent {
+/** What a choice shows. The area picks for itself where `otherwise` has nothing, or nothing any more. */
+export function contentOf({ rule }: Choice, context: TileContext): MomentContent {
   if (rule) return rule;
+  const { moment, topics } = context.config;
   const { otherwise } = moment ?? {};
-  if (otherwise?.tiles?.length || otherwise?.cards?.length) return otherwise;
+  const isChosen = Boolean(otherwise?.tiles?.length || otherwise?.cards?.length);
+  if (otherwise && isChosen && !isGoneForGood(otherwise, context)) return otherwise;
   return { tiles: AUTOMATIC_TILES.filter((word) => !isTopicHidden(word, topics)) };
 }
 
@@ -103,6 +105,21 @@ export function hasContent(
   context: TileContext,
 ): boolean {
   return cards.length > 0 || momentTiles(tiles, context).length > 0;
+}
+
+/** While Home Assistant starts, its integrations bring their entities one after the other. */
+const STARTING = ["NOT_RUNNING", "STARTING"];
+
+/** Whether none of the chosen tiles exists, and not just because Home Assistant is still loading. */
+export function isGoneForGood(content: MomentContent, context: TileContext): boolean {
+  const { hass } = context;
+  const { tiles = [] } = content;
+  if (tiles.length === 0 || hasContent(content, context)) return false;
+  // An entity that Home Assistant knows, but that has no state yet, is still to come.
+  const isLoading =
+    STARTING.includes(hass.config?.state ?? "") ||
+    tiles.some((item) => !isWord(item) && hass.entities[entityIdOf(item)] !== undefined);
+  return !isLoading;
 }
 
 /** The entities whose change can change one of these tiles. */

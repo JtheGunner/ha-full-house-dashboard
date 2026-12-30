@@ -5,7 +5,7 @@ import { recordCalls, withState } from "../../../test/mount";
 import { topicHass } from "../../../test/topics";
 import { bathroom, RUNNING, WASHER, washer } from "../../../test/washer";
 import { automaticTap } from "../card-actions";
-import type { FullHouseConfig, MomentItem } from "../config";
+import type { FullHouseConfig, MomentContent, MomentItem } from "../config";
 import { discoveryOf } from "../discovery/discovery";
 import { buildHome } from "../home-model";
 import { TOPIC_PATHS } from "../navigate";
@@ -17,6 +17,7 @@ import {
   AUTOMATIC_TILES,
   contentOf,
   hasContent,
+  isGoneForGood,
   momentTiles,
   watchedByTiles,
   type MomentTile,
@@ -405,25 +406,30 @@ describe("the content of a choice", () => {
 
   it("is that of its rule", () => {
     const own = { ...rule, tiles: [LAMP] };
-    expect(contentOf({ key: "0", rule: own }, { type: "x" }).tiles).toEqual([LAMP]);
+    expect(contentOf({ key: "0", rule: own }, contextOf(homeOf())).tiles).toEqual([LAMP]);
   });
 
+  const otherwiseIn = (
+    hass: HomeAssistant,
+    otherwise?: MomentContent,
+    extra: Partial<FullHouseConfig> = {},
+  ): MomentContent => {
+    const config: FullHouseConfig = { type: "x", moment: { otherwise }, ...extra };
+    return contentOf({ key: "otherwise" }, contextOf(hass, { config }));
+  };
+
   it("is that of otherwise when it has any", () => {
-    const tiles = { tiles: ["weather" as const] };
-    const cards = { cards: [{ type: "custom:some-card" }] };
-    expect(contentOf({ key: "otherwise" }, { type: "x", moment: { otherwise: tiles } })).toEqual(
-      tiles,
-    );
-    expect(contentOf({ key: "otherwise" }, { type: "x", moment: { otherwise: cards } })).toEqual(
-      cards,
-    );
+    const hass = homeOf(...everything());
+    const tiles: MomentContent = { tiles: ["weather"] };
+    const cards: MomentContent = { cards: [{ type: "custom:some-card" }] };
+    expect(otherwiseIn(hass, tiles)).toEqual(tiles);
+    expect(otherwiseIn(hass, cards)).toEqual(cards);
   });
 
   it.each([undefined, {}, { tiles: [] }, { cards: [] }])(
     "is chosen by the area itself with otherwise as %j",
     (otherwise) => {
-      const config = { type: "x", moment: { otherwise } };
-      expect(contentOf({ key: "otherwise" }, config)).toEqual({ tiles: AUTOMATIC_TILES });
+      expect(otherwiseIn(homeOf(), otherwise)).toEqual({ tiles: AUTOMATIC_TILES });
     },
   );
 
@@ -432,12 +438,58 @@ describe("the content of a choice", () => {
     ["security", ["weather", "lights", "tasks"]],
     ["household", ["weather", "lights", "openings", "tasks"]],
   ] as const)("does not pick the tile of the hidden topic %s by itself", (topic, tiles) => {
-    const config: FullHouseConfig = { type: "x", topics: { hide: [topic] } };
-    expect(contentOf({ key: "otherwise" }, config)).toEqual({ tiles });
-    const otherwise = { tiles: ["tasks" as const, "openings" as const] };
-    expect(contentOf({ key: "otherwise" }, { ...config, moment: { otherwise } })).toEqual(
-      otherwise,
-    );
+    const hass = homeOf(...everything());
+    const hidden = { topics: { hide: [topic] } };
+    expect(otherwiseIn(hass, undefined, hidden)).toEqual({ tiles });
+    const otherwise: MomentContent = { tiles: ["tasks", "openings"] };
+    expect(otherwiseIn(hass, otherwise, hidden)).toEqual(otherwise);
+  });
+
+  describe("of otherwise whose tiles are gone", () => {
+    const gone: MomentContent = { tiles: ["light.gone", "weather"] };
+
+    it("is chosen by the area itself", () => {
+      expect(otherwiseIn(homeOf(lamp()), gone)).toEqual({ tiles: AUTOMATIC_TILES });
+    });
+
+    it("stays while one of them is there", () => {
+      const partly: MomentContent = { tiles: ["light.gone", LAMP] };
+      expect(otherwiseIn(homeOf(lamp()), partly)).toEqual(partly);
+    });
+
+    it.each([
+      ["NOT_RUNNING", false],
+      ["STARTING", false],
+      ["RUNNING", true],
+    ])("waits while Home Assistant is %s: %s", (state, isGone) => {
+      const hass = homeOf(lamp());
+      const config = { ...hass.config, state };
+      const context = contextOf({ ...hass, config });
+      expect(isGoneForGood(gone, context)).toBe(isGone);
+      const expected = isGone ? { tiles: AUTOMATIC_TILES } : gone;
+      expect(otherwiseIn({ ...hass, config }, gone)).toEqual(expected);
+    });
+
+    it("waits for the state of an entity that Home Assistant knows", () => {
+      const hass = homeOf(lamp(), single("light", "late", "hall"));
+      const { [LAMP]: lampState } = hass.states;
+      const states = { [LAMP]: lampState! };
+      const late: MomentContent = { tiles: ["light.late"] };
+      expect(otherwiseIn({ ...hass, states }, late)).toEqual(late);
+    });
+
+    it("is not so while the calendars have not answered", () => {
+      const hass = homeOf(lamp(), calendar("sports"));
+      const config: FullHouseConfig = { type: "x", moment: { otherwise: { tiles: ["events"] } } };
+      const context = contextOf(hass, { config, events: { state: "loading", events: [] } });
+      expect(contentOf({ key: "otherwise" }, context)).toEqual({ tiles: ["events"] });
+    });
+
+    it("is no matter of cards or of nothing chosen", () => {
+      const context = contextOf(homeOf(lamp()));
+      expect(isGoneForGood({ cards: [{ type: "x" }] }, context)).toBe(false);
+      expect(isGoneForGood({ tiles: [] }, context)).toBe(false);
+    });
   });
 
   it("picks weather, lights, openings and tasks", () => {

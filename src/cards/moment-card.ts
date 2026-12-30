@@ -10,7 +10,7 @@ import {
 import { MomentLayers, momentLayerStyles, STAGE_PX, type Layer } from "../components/moment-layers";
 import { Swipe, type SwipeStep } from "../components/swipe";
 import { TapGuard } from "../components/tap-guard";
-import type { MomentConfig, MomentContent } from "../core/config";
+import type { MomentConfig } from "../core/config";
 import { todaySources } from "../core/discovery/layout";
 import { t } from "../core/i18n";
 import { lastInputAt, watchInput } from "../core/last-input";
@@ -128,7 +128,7 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
   );
   /** For the tile with the next event. */
   private readonly events: Subscription<Events> = new Subscription(this, watchEvents, (hass) =>
-    this.canShowEvents ? this.calendarsOfToday(hass) : this.events.known && [],
+    this.canShowEvents(hass) ? this.calendarsOfToday(hass) : this.events.known && [],
   );
   private readonly swipe = new Swipe(this, (step) => this.browse(step));
   private readonly taps = new TapGuard(this, () => this.layers.openSince);
@@ -215,20 +215,17 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
     return !this.ownDashboard && this.answer === "pending";
   }
 
-  private get canShowEvents(): boolean {
+  private canShowEvents(hass: HomeAssistant): boolean {
     const { moment } = this;
     if (!moment) return false;
-    const contents = [...(moment.rules ?? []), this.contentOf({ key: "otherwise" })];
+    const otherwise = contentOf({ key: "otherwise" }, this.context(hass));
+    const contents = [...(moment.rules ?? []), otherwise];
     return contents.some(({ tiles }) => tiles?.includes("events"));
   }
 
   /** Also with the topic Today hidden: a rule that names the next event means it. */
   private calendarsOfToday(hass: HomeAssistant): string[] {
     return todaySources(this.discovery(hass).rated, this.dashboard.topics)?.calendars ?? [];
-  }
-
-  private contentOf(choice: Choice): MomentContent {
-    return contentOf(choice, this.dashboard);
   }
 
   private context(hass: HomeAssistant): TileContext {
@@ -310,9 +307,9 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
     this.act(found);
     this.ids = [
       ...ruleCalendars(moment),
-      ...(this.canShowEvents ? this.calendarsOfToday(hass) : []),
+      ...(this.canShowEvents(hass) ? this.calendarsOfToday(hass) : []),
       ...this.layers.all.flatMap(({ choice }) =>
-        watchedByTiles(this.contentOf(choice).tiles ?? [], context),
+        watchedByTiles(contentOf(choice, context).tiles ?? [], context),
       ),
     ];
   }
@@ -419,7 +416,7 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
 
   private showAll(hass: HomeAssistant, choice: Choice): void {
     const [title, icon] = [nameOf(hass, choice), iconOf(choice)];
-    this.popup({ title, icon, moment: this.contentOf(choice) });
+    this.popup({ title, icon, moment: contentOf(choice, this.context(hass)) });
   }
 
   private showAllState(): MomentHead["showAll"] {
@@ -478,7 +475,7 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   private drawLayer(context: TileContext, layer: Layer): TemplateResult {
-    const { tiles, cards } = this.contentOf(layer.choice);
+    const { tiles, cards } = contentOf(layer.choice, context);
     // A card of others may have sliders or maps of its own.
     const isOwn = !cards?.length;
     const isAside = layer !== this.layers.shown;

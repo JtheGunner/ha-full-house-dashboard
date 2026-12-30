@@ -1282,6 +1282,14 @@ describe("the content", () => {
     expect(popup().stack).toEqual([{ entityId: COFFEE }]);
   });
 
+  it("is chosen by the area itself once nothing of otherwise is left", async () => {
+    const element = await show(on([], { otherwise: { tiles: ["light.gone"] } }));
+    expect(tiles(layers(element)[0]!).map(textOf)).toEqual(["Lights 1 light on"]);
+    element.hass = { ...element.hass!, states: {} };
+    await pass(element);
+    expect(textOf(find(layers(element)[0]!, ".nothing"))).toBe("Nothing right now");
+  });
+
   it("hands every new state of the home to cards of others", async () => {
     cardsOfOthers();
     const element = await show(on([withCard(MORNING, "map")]));

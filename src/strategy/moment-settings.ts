@@ -26,7 +26,7 @@ import {
 } from "../core/moment/edit";
 import { iconOf, momentAt, ruleCalendars } from "../core/moment/engine";
 import { LookTimer } from "../core/moment/look-timer";
-import { hasContent, type TileContext } from "../core/moment/tiles";
+import { hasContent, isGoneForGood, type TileContext } from "../core/moment/tiles";
 import { memoryAfter, whenOf, type FormMemory } from "../core/moment/when-fields";
 import { joined, whenText } from "../core/moment/when-text";
 import { moveItem } from "../core/popup-edit";
@@ -260,7 +260,9 @@ export class MomentSettings extends LitElement {
         list: LIST,
         key: OTHERWISE,
         label: t(hass, "moment_else"),
-        note: nowIf(OTHERWISE),
+        note: isGoneForGood(this.moment.otherwise ?? {}, context)
+          ? t(hass, "moment_no_content")
+          : nowIf(OTHERWISE),
         head: html`<ha-icon class="room" .icon=${iconOf({})}></ha-icon>`,
         tools: nothing,
         details: () => this.content(hass, OTHERWISE, this.moment.otherwise ?? {}),
