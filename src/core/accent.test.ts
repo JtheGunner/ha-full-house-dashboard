@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { accentStyle, deviceColor, GROUNDS, SKY_AT_REST, warningStyle } from "./accent";
+import { accentStyle, deviceColor, discStyle, GROUNDS, SKY_AT_REST, warningStyle } from "./accent";
 import { contrast, mix, parseColor, type Rgb } from "./color";
 import type { Room } from "./home-model";
 import { HILLS_COVER, SKY } from "./scenes";
-import { KINDS, STYLE_NAMES, STYLES, type StyleName, WARNING } from "./tokens";
+import {
+  CHIP_COLORS,
+  KINDS,
+  STYLE_NAMES,
+  STYLES,
+  type StyleName,
+  tokensCss,
+  WARNING,
+} from "./tokens";
 import type { HassEntityState } from "./types";
 
 const entity = (id: string, state: string, attributes: object = {}): HassEntityState => ({
@@ -100,6 +108,51 @@ describe("accentStyle", () => {
 
   it("sets nothing for something that is no colour", () => {
     expect(accentStyle("red; background: url(x)", "sky", "light")).toBe("");
+  });
+});
+
+describe("the disc behind the icon of a chip", () => {
+  const MODES = ["light", "dark"] as const;
+  /** In degrees, red at both ends. */
+  const hueOf = ([red, green, blue]: Rgb): number =>
+    (Math.atan2(Math.sqrt(3) * (green - blue), 2 * red - green - blue) * 180) / Math.PI;
+  const all = Object.entries(CHIP_COLORS).flatMap(([name, colors]) =>
+    MODES.map((mode) => [name, mode, colors[mode]] as const),
+  );
+
+  it.each(all)("has the colour of %s in %s unchanged, with a legible icon", (_name, _mode, own) => {
+    const { "background-color": disc, color: icon } = read(discStyle(own));
+    expect(disc).toBe(own);
+    expect(contrast(parseColor(icon!)!, parseColor(own)!)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(all)("leaves red and orange-red to warnings: %s in %s", (_name, _mode, own) => {
+    const distance = Math.abs(hueOf(parseColor(own)!) - hueOf(parseColor(WARNING)!));
+    expect(Math.min(distance, 360 - distance)).toBeGreaterThan(20);
+  });
+
+  it("has a legible icon in the colour of a warning", () => {
+    const icon = parseColor(/--fh-on-warning: (#\w+)/.exec(tokensCss())![1]!)!;
+    expect(contrast(icon, parseColor(WARNING)!)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(MODES)("has a legible icon where it has no colour, in %s", (mode) => {
+    for (const style of ["lamplight", "rooms"] as const) {
+      const values: Record<string, string> = STYLES[style][mode];
+      const disc = parseColor(values.control!)!;
+      for (const icon of ["text", "text-soft"])
+        expect(contrast(parseColor(values[icon]!)!, disc), icon).toBeGreaterThanOrEqual(3);
+    }
+    const sky: Record<string, string> = STYLES.sky[mode];
+    const share = (name: string): number => Number(/ (\d+)%/.exec(sky[name]!)![1]);
+    for (const { text } of Object.values(SKY[mode])) {
+      const ink = parseColor(text)!;
+      for (const glass of restingGlass(mode)) {
+        const disc = mix(ink, share("control"), glass);
+        // The icon of an idle chip has the quiet colour, the fainter of the two.
+        expect(contrast(mix(ink, share("text-soft"), disc), disc)).toBeGreaterThanOrEqual(3);
+      }
+    }
   });
 });
 

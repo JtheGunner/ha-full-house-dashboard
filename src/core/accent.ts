@@ -86,6 +86,10 @@ export function warningStyle(style: StyleName, mode: Mode): string {
   return `--fh-warning-text: ${toCss(legibleOn(grounds, parseColor(WARNING)!, TEXT_RATIO))};`;
 }
 
+/** A disc in exactly this colour of the tokens, and on it an icon that is legible. */
+export const discStyle = (color: string): string =>
+  `background-color: ${color}; color: ${toCss(textOn(parseColor(color)!))};`;
+
 /** Sets the accent of a card or popup to the colour, as far as needed darker or lighter. */
 export function accentStyle(color: string | undefined, style: StyleName, mode: Mode): string {
   const wanted = color === undefined ? undefined : parseColor(color);
