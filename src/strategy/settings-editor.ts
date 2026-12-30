@@ -1,6 +1,7 @@
 import { css, html, LitElement, nothing, unsafeCSS, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { discoveryFor } from "../cards/base-card";
+import type { StyleBackground } from "../core/background";
 import { existingPages, PAGE_ICON, pagesOf, sortedPages, type Page } from "../core/bar";
 import {
   entityIdOf,
@@ -18,6 +19,7 @@ import { HOME_PATH, TOPIC_PATHS } from "../core/navigate";
 import { moveItem, type EditScope } from "../core/popup-edit";
 import {
   addPage,
+  changeBackground,
   changePage,
   changePages,
   changePopup,
@@ -283,8 +285,15 @@ export class SettingsEditor extends LitElement {
     const { hass, config } = this;
     if (!hass || !config) return nothing;
     if (this.hasForm === undefined) return html`<p class="note">${t(hass, "loading")}</p>`;
-    if (!this.hasForm) return html`<p class="note">${t(hass, "no_form")}</p>`;
-    return html`${this.message ? html`<p class="problem" role="alert">${this.message}</p>` : nothing}
+    const problem = this.message
+      ? html`<p class="problem" role="alert">${this.message}</p>`
+      : nothing;
+    // The colours of a background need no form of Home Assistant.
+    if (!this.hasForm)
+      return html`${problem}
+        <p class="note">${t(hass, "no_form")}</p>
+        ${this.background(hass, config)}`;
+    return html`${problem}
       ${this.group("general", "mdi:tune-variant", this.general(hass, config), true)}
       ${this.group("rooms", "mdi:floor-plan", this.rooms(hass, config))}
       ${this.group("hidden_devices", "mdi:eye-off-outline", this.hiddenDevices(hass, config))}
@@ -409,7 +418,17 @@ export class SettingsEditor extends LitElement {
             <ha-icon icon="mdi:restore"></ha-icon>${t(hass, "standard_color")}
           </button>`
         : nothing
-    }`;
+    }
+    ${this.background(hass, config)}`;
+  }
+
+  private background(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
+    return html`<fh-background-settings
+      .hass=${hass}
+      .config=${config}
+      @background-changed=${({ detail }: CustomEvent<{ value: StyleBackground | undefined }>) =>
+        this.change(changeBackground(this.config!, styleOf(this.config!), detail.value))}
+    ></fh-background-settings>`;
   }
 
   private rooms(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {

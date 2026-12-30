@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { contrast, mix, parseColor, type Rgb } from "./color";
-import { DISC, GLOW, SKY, sceneCss, SCENE_STYLES, skyColors } from "./scenes";
+import {
+  DISC,
+  GLOW,
+  PAGE,
+  sceneBackground,
+  sceneColors,
+  SKY,
+  sceneCss,
+  SCENE_STYLES,
+  skyColors,
+} from "./scenes";
 import { STYLES } from "./tokens";
 import { TIMES } from "./time-of-day";
 
@@ -48,6 +58,25 @@ describe("the background of the page", () => {
         const picture = values["--fh-header-image"];
         expect(picture, `${mode} ${time}`).toBe("var(--fh-background)");
       }
+  });
+
+  it.each(SCENE_STYLES)("is the same for a preview of %s", (style) => {
+    for (const [mode, time] of LOOKS)
+      expect(sceneBackground(style, mode, time)).toBe(rule(style, mode, time)["--fh-background"]);
+  });
+
+  it.each(["focus", "theme"] as const)("is the plain page in %s", (style) => {
+    expect(sceneBackground(style, "dark", "evening")).toBe(PAGE.dark);
+    expect(sceneColors(style, "light", "day")).toEqual([PAGE.light]);
+  });
+
+  it.each(SCENE_STYLES)("tells the colours of %s, from the upper edge on", (style) => {
+    for (const [mode, time] of LOOKS) {
+      const values = rule(style, mode, time);
+      const colors = sceneColors(style, mode, time);
+      expect(colors[0]).toBe(values["--fh-header"]);
+      for (const color of colors) expect(values["--fh-background"]).toContain(color);
+    }
   });
 
   it("loads nothing from the internet", () => {

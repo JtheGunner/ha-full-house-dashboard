@@ -38,7 +38,7 @@ export const MAX_COLORS = 8;
 export const isPicture = (background: Background): background is PictureBackground =>
   (background as Partial<PictureBackground>).image !== undefined;
 
-const isWholeDay = (own: StyleBackground): own is Background => {
+export const isWholeDay = (own: StyleBackground): own is Background => {
   const { colors, image } = own as Partial<ColorsBackground & PictureBackground>;
   return colors !== undefined || image !== undefined;
 };

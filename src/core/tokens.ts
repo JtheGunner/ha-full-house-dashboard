@@ -5,7 +5,8 @@ import type { FullHouseConfig } from "./config";
 import { parseColor, toCss } from "./color";
 import { filledValues } from "./filled";
 import { FONT_CSS } from "./fonts";
-import { sceneCss } from "./scenes";
+import { remembered } from "./remembered";
+import { sceneCss, sceneValues } from "./scenes";
 import { type TimeOfDay, timeOfDay } from "./time-of-day";
 import type { KindName } from "./state";
 import { type Fallback, isOwnColor, type Look, readThemeColor, themeLook } from "./theme-colors";
@@ -18,6 +19,7 @@ import type { HomeAssistant } from "./types";
  */
 export const ACCENT = { base: "#12707a", bright: "#6cc7d0" };
 
+type Mode = "light" | "dark";
 export type Tokens = Record<string, string>;
 
 interface Style {
@@ -269,21 +271,32 @@ export const styleOf = ({ style = DEFAULT_STYLE }: Pick<FullHouseConfig, "style"
 
 const ELEMENT_ID = "full-house-tokens";
 
-const declarations = (values: Tokens): string =>
+export const declarations = (values: Tokens): string =>
   Object.entries(values)
     .map(([name, value]) => `--fh-${name}: ${value};`)
     .join(" ");
 
+const COMMON: Tokens = {
+  "accent-base": ACCENT.base,
+  "accent-bright": ACCENT.bright,
+  ...ALIKE,
+  // Of the background in the bar; a picture has another one.
+  "background-size": "100% 100dvh",
+};
+
+type StyleTokens = (style: StyleName, mode: Mode, time: TimeOfDay) => Tokens;
+
+/** All values of a style as the page has them, for a part that shows another look than the page. */
+export const styleTokens: StyleTokens = (style, mode, time) => ({
+  ...COMMON,
+  ...STYLES[style].shared,
+  ...STYLES[style][mode],
+  ...sceneValues(style, mode, time),
+});
+
 export function tokensCss(): string {
-  const common = {
-    "accent-base": ACCENT.base,
-    "accent-bright": ACCENT.bright,
-    ...ALIKE,
-    // Of the background in the bar; a picture has another one.
-    "background-size": "100% 100dvh",
-  };
   return [
-    `:root { ${declarations(common)} }`,
+    `:root { ${declarations(COMMON)} }`,
     ...STYLE_NAMES.flatMap((name) => {
       const { shared, light, dark } = STYLES[name];
       const root = `:root[data-fh-style="${name}"]`;
@@ -305,11 +318,11 @@ export function installTokens(): void {
   document.head.append(style);
 }
 
-export const modeOf = (hass: Pick<HomeAssistant, "themes">): "light" | "dark" =>
+export const modeOf = (hass: Pick<HomeAssistant, "themes">): Mode =>
   hass.themes?.darkMode ? "dark" : "light";
 
-type LookConfig = Pick<FullHouseConfig, "style" | "accent_color" | "backgrounds">;
-type LookHass = Pick<HomeAssistant, "themes" | "selectedTheme"> & PictureHass;
+export type LookConfig = Pick<FullHouseConfig, "style" | "accent_color" | "backgrounds">;
+export type LookHass = Pick<HomeAssistant, "themes" | "selectedTheme"> & PictureHass;
 
 const fallbackOf = ({
   background,
@@ -339,9 +352,11 @@ function lookOfTheme(hass: LookHass, isDark: boolean): Look {
   return themeLook(read, FALLBACK, isDark, { warning: WARNING, caution: CAUTION });
 }
 
-/** The look with the background that is built in. */
-function usualLook(hass: LookHass, config: LookConfig): Look {
-  const mode = modeOf(hass);
+/**
+ * The look with the background that is built in. In `theme` only the present mode can be asked for:
+ * Home Assistant tells the colours of a theme for that one only.
+ */
+export function usualLook(hass: LookHass, config: LookConfig, mode = modeOf(hass)): Look {
   const style = styleOf(config);
   if (style === "theme") return lookOfTheme(hass, mode === "dark");
   const own = style === "focus" ? parseColor(String(config.accent_color ?? "")) : undefined;
@@ -358,21 +373,16 @@ interface Own {
 }
 
 /** Light or dark, and the values that differ from those of the style. */
-function lookFor(hass: LookHass, config: LookConfig, { background, picture }: Own): Look {
-  const look = usualLook(hass, config);
+export function lookFor(
+  hass: LookHass,
+  config: LookConfig,
+  { background, picture }: Own,
+  mode?: Mode,
+): Look {
+  const look = usualLook(hass, config, mode);
   const values =
     background && backgroundValues(background, styleOf(config), look.mode, look.values, picture);
   return values ? { ...look, values: { ...look.values, ...values } } : look;
-}
-
-/** Works something out again only when a part of the key is another one than the last time. */
-function remembered<T>(): (key: unknown[], workOut: () => T) => T {
-  let last: { key: unknown[]; value: T } | undefined;
-  return (key, workOut) => {
-    if (!last || key.some((part, index) => part !== last!.key[index]))
-      last = { key, value: workOut() };
-    return last.value;
-  };
 }
 
 const rememberedBackground = remembered<Background | undefined>();

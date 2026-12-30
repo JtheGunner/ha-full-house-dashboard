@@ -19,6 +19,7 @@ import { TodayPageCard } from "./cards/today-page-card";
 import { TopicCard } from "./cards/topic-card";
 import { UnassignedCard } from "./cards/unassigned-card";
 import { FullHouseDial } from "./components/dial";
+import { BackgroundPreview } from "./components/background-preview";
 import { GradientEditor } from "./components/gradient-editor";
 import { HintChip } from "./components/hint-chip";
 import { FullHouseSlider } from "./components/slider";
@@ -33,6 +34,7 @@ import { PopupEditor } from "./popup/editor/popup-editor";
 import { SectionEditor } from "./popup/editor/section-editor";
 import { HintList } from "./popup/hint-list";
 import { FullHousePopup } from "./popup/popup";
+import { BackgroundSettings } from "./strategy/background-settings";
 import { FullHouseStrategy } from "./strategy/dashboard";
 import { SettingsDialog } from "./strategy/settings-dialog";
 import { SettingsEditor } from "./strategy/settings-editor";
@@ -57,11 +59,13 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-dial": FullHouseDial,
   "fh-hint-chip": HintChip,
   "fh-gradient-editor": GradientEditor,
+  "fh-background-preview": BackgroundPreview,
   ...CONTROL_ELEMENTS,
   "fh-popup-editor": PopupEditor,
   "fh-section-editor": SectionEditor,
   "fh-cards-editor": CardsEditor,
   "fh-settings-editor": SettingsEditor,
+  "fh-background-settings": BackgroundSettings,
   "fh-settings-dialog": SettingsDialog,
   "fh-card-editor": CardEditor,
   "fh-embedded-card": EmbeddedCard,

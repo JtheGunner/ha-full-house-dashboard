@@ -1,5 +1,6 @@
 import { mix, parseColor, type Rgb, toCss } from "./color";
 import { TIMES, type TimeOfDay } from "./time-of-day";
+import type { StyleName } from "./tokens";
 
 /**
  * What lies behind the page in the styles that follow the time of day, described in DESIGN.md. Each
@@ -176,23 +177,38 @@ interface Scene {
 /** The bar shows the same value. */
 export const ALL_IN_BAR = { "header-image": "var(--fh-background)", "header-shadow": "none" };
 
-function glow(mode: Mode, time: TimeOfDay): Scene {
+type SceneStyle = (typeof SCENE_STYLES)[number];
+
+const isScene = (style: StyleName): style is SceneStyle =>
+  (SCENE_STYLES as readonly string[]).includes(style);
+
+const COLORS: Record<SceneStyle, (mode: Mode, time: TimeOfDay) => string[]> = {
+  lamplight: (mode, time) => [...GLOW[mode][time], PAGE[mode]],
+  rooms: (mode, time) => [...DISC[mode][time]],
+  sky: (mode, time) => [...SKY[mode][time].tones],
+};
+
+type OfLook<T> = (style: StyleName, mode: Mode, time: TimeOfDay) => T;
+
+/** The colours of the built-in background, the one at the upper edge first. */
+export const sceneColors: OfLook<string[]> = (style, mode, time) =>
+  isScene(style) ? COLORS[style](mode, time) : [PAGE[mode]];
+
+function glow(mode: Mode, time: TimeOfDay): string {
   const [top, next] = GLOW[mode][time];
-  const background = `linear-gradient(180deg, ${top}, ${next} 189px, ${PAGE[mode]} 420px)`;
-  return { background, header: top, ...ALL_IN_BAR };
+  return `linear-gradient(180deg, ${top}, ${next} 189px, ${PAGE[mode]} 420px)`;
 }
 
-function disc(mode: Mode, time: TimeOfDay): Scene {
+function disc(mode: Mode, time: TimeOfDay): string {
   const [page, color] = DISC[mode][time];
   const ring = (percent: number): string =>
     toCss(mix(parseColor(color)!, percent, parseColor(page)!));
   const circles = `${color} 230px, ${ring(52)} 231px 320px, ${ring(18)} 321px 420px, ${page} 421px`;
-  const background = `radial-gradient(circle at ${DISC_PLACE[time]}, ${circles})`;
-  return { background, header: page, ...ALL_IN_BAR };
+  return `radial-gradient(circle at ${DISC_PLACE[time]}, ${circles})`;
 }
 
-function sky(mode: Mode, time: TimeOfDay): Scene {
-  const { text, tones, light, strength } = SKY[mode][time];
+function sky(mode: Mode, time: TimeOfDay): string {
+  const { tones, light, strength } = SKY[mode][time];
   const opacity = STARS_OPACITY[time];
   const stars = opacity
     ? STARS.map(
@@ -207,22 +223,32 @@ function sky(mode: Mode, time: TimeOfDay): Scene {
     return place > 0 && place < 1 ? `${tone} ${place * 100}%` : tone;
   });
   const air = `linear-gradient(180deg, ${stops.join(", ")})`;
-  return {
-    background: [...stars, shine, air].join(", "),
-    header: tones[0],
-    ...ALL_IN_BAR,
-    text,
-  };
+  return [...stars, shine, air].join(", ");
 }
 
 const PAINT = { lamplight: glow, rooms: disc, sky };
+
+/** The built-in background as a value for `background`, for the page and for its preview. */
+export const sceneBackground: OfLook<string> = (style, mode, time) =>
+  isScene(style) ? PAINT[style](mode, time) : PAGE[mode];
+
+/** What depends on the time of day. */
+export const sceneValues: OfLook<Partial<Scene>> = (style, mode, time) =>
+  isScene(style)
+    ? {
+        background: sceneBackground(style, mode, time),
+        header: sceneColors(style, mode, time)[0]!,
+        ...ALL_IN_BAR,
+        ...(style === "sky" && { text: SKY[mode][time].text }),
+      }
+    : {};
 
 /** One rule per style, light or dark, and time of day. */
 export function sceneCss(): string {
   const rules = SCENE_STYLES.flatMap((style) =>
     (["light", "dark"] as const).flatMap((mode) =>
       TIMES.map((time) => {
-        const values = Object.entries(PAINT[style](mode, time))
+        const values = Object.entries(sceneValues(style, mode, time))
           .map(([name, value]) => `--fh-${name}: ${value};`)
           .join(" ");
         return `:root[data-fh-style="${style}"][data-fh-mode="${mode}"][data-fh-time="${time}"] { ${values} }`;
