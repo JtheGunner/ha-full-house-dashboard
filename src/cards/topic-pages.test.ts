@@ -276,7 +276,7 @@ describe("fh-security-card", () => {
       "# Other",
       "Hatch: Closed",
       "# People",
-      "Alex: Home",
+      "Alex: Not sure",
     ]);
     const marks = findAll(element, ".line").map((line) =>
       ["open", "warning"].filter((name) => line.classList.contains(name)).join(" "),

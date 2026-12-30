@@ -72,6 +72,16 @@ export function renamed(hass: HomeAssistant): { hass: HomeAssistant; back: Map<s
       Object.entries(record).map(([id, value]) => [rename(id), change(value, rename(id))]),
     );
 
+  /** Helpers name their members, and people their trackers. */
+  const withMembers = (attributes: Record<string, unknown>): Record<string, unknown> =>
+    Object.fromEntries(
+      Object.entries(attributes).map(([key, value]) => {
+        if (key === "source") return [key, entity(String(value))];
+        const isList = ["entity_id", "device_trackers"].includes(key) && Array.isArray(value);
+        return [key, isList ? value.map(entity) : value];
+      }),
+    );
+
   return {
     back,
     hass: {
@@ -79,7 +89,7 @@ export function renamed(hass: HomeAssistant): { hass: HomeAssistant; back: Map<s
       states: rekey(hass.states, entity, (state, id) => ({
         ...state,
         entity_id: id,
-        attributes: { ...state.attributes, friendly_name: `Name ${id}` },
+        attributes: { ...withMembers(state.attributes), friendly_name: `Name ${id}` },
       })),
       entities: rekey(hass.entities, entity, (entry, id) => ({
         ...entry,

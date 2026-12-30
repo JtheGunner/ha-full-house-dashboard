@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { FullHouseConfig, TopicsConfig } from "./config";
-import { bringBack, leaveOutThing, makeSwitchable, showThing } from "./topics-edit";
+import {
+  assignHelper,
+  bringBack,
+  choosePresence,
+  leaveOutThing,
+  makeSwitchable,
+  showThing,
+} from "./topics-edit";
 
 const type = "custom:full-house";
 const ID = "sensor.filter";
@@ -43,6 +50,25 @@ it("gives a socket its switch and takes it again", () => {
   expect(makeSwitchable(given, "switch.coffee", false)).toEqual(config());
 });
 
+describe("the source of a person", () => {
+  const [ada, ben, helper] = ["person.ada", "person.ben", "binary_sensor.home"];
+
+  it("is chosen and taken back without another trace", () => {
+    const chosen = choosePresence(config(), ada, helper);
+    expect(chosen).toEqual(config({ presence: { [ada]: helper } }));
+    expect(choosePresence(chosen, ada)).toEqual({ type, title: "Kept" });
+    const both = choosePresence(chosen, ben, ben);
+    expect(choosePresence(both, ada)).toEqual(config({ presence: { [ben]: ben } }));
+  });
+
+  it("is a helper for one person at most", () => {
+    const forAda = assignHelper(config({ leave_out: [helper] }), helper, ada);
+    expect(forAda).toEqual(config({ presence: { [ada]: helper } }));
+    expect(assignHelper(forAda, helper, ben)).toEqual(config({ presence: { [ben]: helper } }));
+    expect(assignHelper(forAda, helper)).toEqual(config({ leave_out: [helper] }));
+  });
+});
+
 it("knows both spellings, and keeps the one that is there", () => {
   const written = config({ show: [{ entity: ID }] });
   expect(showThing(written, ID)).toEqual(written);
@@ -55,6 +81,9 @@ it("changes nothing the second time, not even the order, and never its input", (
     (now: FullHouseConfig) => showThing(now, ID, "used"),
     (now: FullHouseConfig) => leaveOutThing(now, ID),
     (now: FullHouseConfig) => makeSwitchable(now, ID, true),
+    (now: FullHouseConfig) => choosePresence(now, "person.ada", ID),
+    (now: FullHouseConfig) => assignHelper(now, ID, "person.ada"),
+    (now: FullHouseConfig) => assignHelper(now, ID),
   ]) {
     const once = change(before);
     expect(JSON.stringify(change(once))).toBe(JSON.stringify(once));

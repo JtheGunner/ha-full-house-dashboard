@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { FixtureEntity } from "../../../test/fixture";
+import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
 import {
+  configOf,
   deviceNamed,
   DOORS,
   FILTER,
@@ -22,8 +23,9 @@ import {
   list,
   many,
   single,
-  unregistered,
 } from "../../../test/homes/parts";
+import { checksWith, JUMPY, person, template, tracker } from "../../../test/presence";
+import type { TopicsConfig } from "../config";
 import { isAlone } from "./lines";
 
 describe("the lines", () => {
@@ -186,18 +188,91 @@ describe("the lines", () => {
     expect(lines).toEqual([expect.stringMatching(/^left_out: light\.lamp \| .*no topic.* \[\]$/)]);
   });
 
-  it("know people where Security shows them", () => {
-    const alex = named(unregistered("person.alex", "home"), "Alex");
-    expect(linesOf([alex])).toEqual([
-      expect.stringMatching(/^left_out: Alex \| .*together with Security \[\]$/),
-    ]);
-    const at = page([alex, ...DOORS]);
-    expect(written(at)).toContain("shown: Alex | Person [leave_out]");
-    const without = press(at, "Alex", "leave_out");
-    expect(written(without)).toContain("left_out: Alex | Person · Left out by you [show]");
-    expect(written(press(without, "Alex", "show"))).toContain(
-      "shown: Alex | Person · Chosen by you [leave_out]",
-    );
+  describe("of people", () => {
+    const ada = [
+      person("ada", "home", ["phone", "wifi"], "wifi"),
+      tracker("phone", "not_home", { type: "gps" }),
+      tracker("wifi", "home"),
+    ];
+    const sources = "Automatic*, Person in Home Assistant, Phone, Wifi";
+    const adaIn = (entities: FixtureEntity[], checks = {}, topics?: TopicsConfig): string =>
+      written(pageOf(fixtureHass({}, entities), configOf(topics), checksWith(checks)))
+        .find((line) => line.includes(": Ada |"))!
+        .replace("found_presence_automatic", "Automatic");
+
+    it("name the source and why it is believed, whatever topics there are", () => {
+      const used = { "device_tracker.wifi": { changes: 16, days: 7, automations: 1 } };
+      const checks = { ...used, "device_tracker.phone": JUMPY, "person.ada": JUMPY };
+      const text =
+        "Person · Source: Wifi · Used by an automation or a helper · " +
+        "Person in Home Assistant: changes too often, 46 times in 7 days · " +
+        "Phone: changes too often, 46 times in 7 days";
+      const line = `shown: Ada | ${text} [${sources}, leave_out]`;
+      expect(adaIn(ada, checks)).toBe(line);
+      expect(adaIn([...ada, ...DOORS], checks)).toBe(line);
+      expect(adaIn([...ada, ...DOORS], checks, { hide: ["security"] })).toBe(line);
+      expect(page(ada).lines.map(({ place }) => place)).toEqual(["people"]);
+    });
+
+    it("say why nothing is sure", () => {
+      expect(adaIn(ada)).toContain(
+        "Not sure, the sources contradict each other · Person in Home Assistant: at home · " +
+          "Phone: away · Wifi: at home [",
+      );
+      expect(adaIn([person("ada", "home")], { "person.ada": {} })).toContain(
+        "Not sure · Person in Home Assistant: less than two days of history [",
+      );
+      expect(adaIn(ada, { "person.ada": undefined })).toContain("The sources are being checked [");
+    });
+
+    it("let the user choose a source, take that back and leave the person out", () => {
+      const at = page(ada);
+      const chosen = press(at, "Ada", "Phone");
+      expect(chosen.config.topics).toEqual({ presence: { "person.ada": "device_tracker.phone" } });
+      expect(written(chosen)).toEqual([
+        "shown: Ada | Person · Source: Phone · Chosen by you " +
+          "[found_presence_automatic, Person in Home Assistant, Phone*, Wifi, leave_out]",
+      ]);
+      expect(press(chosen, "Ada", "found_presence_automatic").config.topics).toBeUndefined();
+      const without = press(chosen, "Ada", "leave_out");
+      expect(written(without)).toEqual([
+        "left_out: Ada | Person · Left out by you " +
+          "[found_presence_automatic-, Person in Home Assistant-, Phone-, Wifi-, show]",
+      ]);
+      // The source is still the chosen one then.
+      expect(press(without, "Ada", "show").config).toEqual(chosen.config);
+    });
+
+    it("list a source that only the code names, and tell apart what has the same name", () => {
+      const twin = named(tracker("other", "home"), "Wifi");
+      const at = page([person("ada", "home", ["wifi", "other"]), ada[2]!, twin], {
+        presence: { "person.ada": "input_boolean.ada" },
+      });
+      expect(at.lines[0]!.subject!.options!.map(({ name }) => name)).toEqual([
+        "Person in Home Assistant",
+        "Wifi (device_tracker.wifi)",
+        "Wifi (device_tracker.other)",
+        "input_boolean.ada",
+      ]);
+      expect(at.lines[0]!.text).toBe(
+        "Person · Not sure · Chosen by you · input_boolean.ada: says nothing right now",
+      );
+    });
+
+    it("ask for whom a helper speaks, and take the answer back", () => {
+      const at = page([person("ada", "home"), person("ben", "home"), template("somebody", "on")]);
+      expect(written(at)[2]).toMatch(
+        /^unsure: Somebody \| This helper .* \[Ada, Ben, leave_out\]$/,
+      );
+      const ben = press(at, "Somebody", "Ben");
+      expect(ben.config.topics).toEqual({ presence: { "person.ben": "binary_sensor.somebody" } });
+      expect(ben.lines.map(({ name }) => name)).toEqual(["Ada", "Ben"]);
+      const none = press(at, "Somebody", "leave_out");
+      expect(written(none)[2]).toBe("left_out: Somebody | Left out by you [Ada, Ben, leave_out*]");
+      expect(press(none, "Somebody", "Ada").config.topics).toEqual({
+        presence: { "person.ada": "binary_sensor.somebody" },
+      });
+    });
   });
 });
 

@@ -600,6 +600,7 @@ describe("the editor of the header card", () => {
       "device",
       "batteries",
       "all_good",
+      "people",
       "dark_mode",
     ]);
     await fill(element, { room: "bath" });

@@ -139,13 +139,14 @@ describe("decide", () => {
 
   describe("people", () => {
     it("does not count them", () => {
-      expect(layoutOf([alex, mia])).toEqual(layoutOf([]));
+      expect({ ...layoutOf([alex, mia]), people: [] }).toEqual(layoutOf([]));
       expect(tiles([alex, mia, ...door])).toEqual([]);
-      expect(layoutOf([alex, mia, ...washer, ...dryer]).people).toEqual([]);
     });
 
-    it("shows them in Security, also when that is only a section", () => {
+    it("knows them whatever topics there are", () => {
       const people = ["person.alex", "person.mia"];
+      expect(layoutOf([alex, mia]).people).toEqual(people);
+      expect(layoutOf([alex, mia, ...washer, ...dryer]).people).toEqual(people);
       expect(layoutOf([alex, mia, ...door, ...window]).people).toEqual(people);
       expect(layoutOf([alex, mia, ...washer, ...door]).people).toEqual(people);
     });
@@ -159,11 +160,11 @@ describe("decide", () => {
   describe("hidden topics", () => {
     const all = [...washer, ...dryer, ...door, ...window, alex, calendar("family")];
 
-    it("removes Security with its people", () => {
+    it("removes Security, but not the people", () => {
       const layout = layoutOf(all, { hide: ["security"] });
       expect(layout.tiles.map(({ topic }) => topic)).toEqual(["household"]);
       expect(layout.tiles[0]!.security).toEqual([]);
-      expect(layout.people).toEqual([]);
+      expect(layout.people).toEqual(["person.alex"]);
     });
 
     it("removes the others", () => {

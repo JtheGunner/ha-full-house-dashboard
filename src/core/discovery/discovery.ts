@@ -11,6 +11,7 @@ import {
 } from "./abilities";
 import { takeInventory, type Fact, type Inventory, type Thing } from "./inventory";
 import { decide, topicItems, type Layout, type Tile, type TopicItems } from "./layout";
+import { findPresence, sourcesOf, type Presence } from "./people";
 import { rate, type Rated } from "./rating";
 
 export interface Discovery {
@@ -34,6 +35,8 @@ export interface Discovery {
   switchable: string[];
   /** Everybody, also whom the user left out. */
   people: string[];
+  /** What can tell where they are. */
+  presence: Presence;
 }
 
 /** The ability that a doubt is about. */
@@ -111,6 +114,7 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   const sockets = [...direct, ...groupsWith(hass, inventory, guarded)].filter((id) =>
     visible.has(id),
   );
+  const presence = findPresence(hass, inventory, topics);
   return {
     layout: decide(rated, {
       inventory,
@@ -123,17 +127,26 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
     building: topicItems(rated).security,
     rated,
     doubts: doubts.filter(({ entity }) => !leftOut.has(entity)),
-    rest: restOf(inventory, found, doubts),
+    rest: restOf(inventory, found, doubts, presence),
     sockets: new Set(sockets.filter((id) => !switchable.has(id))),
     switchable: sockets.filter((id) => switchable.has(id)),
     people: found.filter(({ ability }) => ability === "person").flatMap(({ entities }) => entities),
+    presence,
   };
 }
 
-function restOf({ things }: Inventory, found: Found[], doubts: Doubt[]): Discovery["rest"] {
+function restOf(
+  { things }: Inventory,
+  found: Found[],
+  doubts: Doubt[],
+  { persons, asked, dismissed }: Presence,
+): Discovery["rest"] {
   const known = new Set([
     ...found.flatMap(({ entities }) => entities),
     ...doubts.map(({ entity }) => entity),
+    ...persons.flatMap(sourcesOf),
+    ...asked,
+    ...dismissed,
   ]);
   const counts = new Map<string, number>();
   for (const { facts } of things)

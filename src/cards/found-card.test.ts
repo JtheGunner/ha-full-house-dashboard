@@ -514,11 +514,11 @@ describe("a choice after Home Assistant has taken control", () => {
     expect(labels(kept.element)).toContain("Leave out: Family");
   });
 
-  it("is offered for people only where Security shows them", async () => {
+  it("is offered for people whether or not Security shows them", async () => {
     const person = named(single("person", "ada", undefined, { state: "home" }), "Ada");
     const { element } = await open([...DOORS, person], { server: takenOver([]) });
-    await openLeftOut(element);
-    expect(visible(itemOf(element, "Ada"))).toBe("Ada Person · Appears together with Security");
+    expect(headings(element)).toContain("People");
+    expect(labels(element)).toContain("Leave out: Ada");
     element.remove();
     forgetDashboards();
     const kept = await open([...DOORS, person], { server: takenOver([tile("security")]) });

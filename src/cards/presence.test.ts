@@ -1,0 +1,204 @@
+import type { LitElement } from "lit";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FixtureEntity } from "../../test/fixture";
+import { contact } from "../../test/homes/parts";
+import { find, findAll, mount, textOf, withState } from "../../test/mount";
+import { combining, historyWith, person, tracker } from "../../test/presence";
+import { topicHass } from "../../test/topics";
+import type { TopicsConfig } from "../core/config";
+import { forgetPresenceChecks } from "../core/topics/presence-store";
+import type { HomeAssistant } from "../core/types";
+
+type Card = LitElement & { hass: HomeAssistant | undefined };
+interface Question {
+  type: string;
+  entity_ids?: string[];
+}
+
+const NOW = new Date("2026-01-05T12:00:00Z");
+const ADA = [
+  person("ada", "home", ["phone", "wifi"], "wifi"),
+  tracker("phone", "home", { type: "gps", updated: "2026-01-05T11:00:00Z" }),
+  tracker("wifi", "home"),
+];
+const BEN = person("ben", "not_home");
+const STEADY = { "person.ada": 4, "device_tracker.phone": 4, "device_tracker.wifi": 4 };
+
+let questions: Question[];
+const connected = (
+  entities: FixtureEntity[],
+  changes: Record<string, number> = { ...STEADY, "person.ben": 4 },
+  language = "en",
+): HomeAssistant => ({
+  ...topicHass(entities, { hall: "Hall" }, language),
+  callWS: (async (question: Question) => {
+    if (question.type === "search/related") return { automation: ["automation.a"] };
+    if (question.type !== "history/history_during_period") throw new Error("unknown command");
+    questions.push(question);
+    return historyWith(changes);
+  }) as HomeAssistant["callWS"],
+});
+const card = (tag: string, hass: HomeAssistant, topics?: TopicsConfig, extra = {}): Promise<Card> =>
+  mount<Card>(tag, {
+    hass,
+    config: {
+      type: "",
+      dashboard: { type: "custom:full-house", ...(topics && { topics }) },
+      ...extra,
+    },
+  });
+const settle = async (element: Card): Promise<void> => {
+  await vi.advanceTimersByTimeAsync(0);
+  await element.updateComplete;
+};
+const chips = (element: Element): string[] => findAll(element, ".chip").map(textOf);
+const people = (element: Element): string[] =>
+  findAll(element, ".line")
+    .map(textOf)
+    .filter((text) => /^(Ada|Ben)/.test(text));
+
+beforeEach(() => {
+  questions = [];
+  vi.useFakeTimers({ now: NOW });
+});
+afterEach(() => {
+  document.body.replaceChildren();
+  forgetPresenceChecks();
+  vi.useRealTimers();
+});
+
+describe("the chip for people", () => {
+  it("appears once the sources were checked, also without anything for Security", async () => {
+    const element = await card("fh-header-card", connected(ADA));
+    expect(chips(element)).not.toContain("Ada at home");
+    await settle(element);
+    expect(chips(element)).toContain("Ada at home");
+  });
+
+  it("only tells, and does nothing when it is tapped", async () => {
+    const element = await card("fh-header-card", connected(ADA, STEADY, "de"));
+    await settle(element);
+    const chip = findAll(element, ".chip").find((item) => textOf(item) === "Ada zu Hause")!;
+    expect(chip.localName).not.toBe("button");
+    chip.click();
+    expect(document.querySelector("fh-popup")).toBeNull();
+  });
+
+  it("follows a position that grows too old without a new state", async () => {
+    const phone = tracker("phone", "home", { type: "gps", updated: "2026-01-04T12:01:30Z" });
+    const element = await card(
+      "fh-header-card",
+      connected([person("ada", "home", ["phone"], "phone"), phone]),
+    );
+    await settle(element);
+    expect(chips(element)).toContain("Ada at home");
+    await vi.advanceTimersByTimeAsync(120_000);
+    await element.updateComplete;
+    expect(chips(element)).not.toContain("Ada at home");
+    const { states } = element.hass!;
+    const fresh = { ...states["device_tracker.phone"]!, last_updated: "2026-01-05T12:02:00Z" };
+    element.hass = { ...element.hass!, states: { ...states, "device_tracker.phone": fresh } };
+    await element.updateComplete;
+    expect(chips(element)).toContain("Ada at home");
+  });
+
+  it("goes with the people that are left out, not with the topic Security", async () => {
+    const all = [...ADA, BEN, ...contact("door", "hall")];
+    const hidden = await card("fh-header-card", connected(all), { hide: ["security"] });
+    await settle(hidden);
+    expect(chips(hidden)).toContain("1 at home");
+    const less = await card("fh-header-card", connected(all), { leave_out: ["person.ben"] });
+    await settle(less);
+    expect(chips(less)).toContain("Ada at home");
+  });
+
+  it("asks nothing where it cannot appear", async () => {
+    const all = [...ADA, ...contact("door", "hall")];
+    for (const extra of [{ hide_chips: ["people"] }, { room: "hall" }]) {
+      const element = await card("fh-header-card", connected(all), {}, extra);
+      await settle(element);
+      expect(chips(element)).not.toContain("Ada at home");
+    }
+    expect(questions).toEqual([]);
+  });
+
+  it("notices a helper whose members change", async () => {
+    const group = combining("group.ada", "not_home", ["device_tracker.other"]);
+    const element = await card(
+      "fh-header-card",
+      connected([...ADA, group], { ...STEADY, "group.ada": 4 }),
+    );
+    await settle(element);
+    expect(chips(element)).toContain("Ada at home");
+    element.hass = withState(element.hass!, "group.ada", "not_home", {
+      entity_id: ["device_tracker.phone", "device_tracker.wifi"],
+    });
+    await element.updateComplete;
+    await settle(element);
+    expect(chips(element)).toContain("Ada away");
+  });
+});
+
+describe("the people of Security", () => {
+  const HOME = [...contact("door", "hall"), ...ADA, BEN];
+
+  it("have a dash while they are checked, and share the question with the header", async () => {
+    const hass = connected(HOME, { ...STEADY, "person.ben": 46 });
+    const element = await card("fh-security-card", hass);
+    const header = await card("fh-header-card", hass);
+    expect(people(element)).toEqual(["Ada –", "Ben –"]);
+    await settle(element);
+    await settle(header);
+    expect(people(element)).toEqual(["Ada Home", "Ben Not sure"]);
+    expect(chips(header)).toContain("1 at home · 1 unsure");
+    expect(questions).toHaveLength(1);
+    expect(questions[0]!.entity_ids).toEqual([
+      "person.ada",
+      "device_tracker.phone",
+      "device_tracker.wifi",
+      "person.ben",
+    ]);
+  });
+
+  it("say what the source says that the user chose", async () => {
+    const hass = connected(HOME, { ...STEADY, "person.ben": 46 });
+    const presence = { "person.ben": "person.ben" };
+    const element = await card("fh-security-card", hass, { presence });
+    await settle(element);
+    expect(people(element)).toEqual(["Ada Home", "Ben Away"]);
+    expect(questions[0]!.entity_ids!).not.toContain("person.ben");
+  });
+});
+
+describe("the people of What was found", () => {
+  it("have a button for each source, which says at once what is read then", async () => {
+    window.history.replaceState(null, "", "/my-home/topic-found");
+    let saved: { strategy: { type: string; topics?: TopicsConfig } } = {
+      strategy: { type: "custom:full-house" },
+    };
+    const hass = connected(ADA, { ...STEADY, "device_tracker.phone": 46, "person.ada": 46 });
+    const { callWS } = hass;
+    hass.user = { is_admin: true };
+    hass.callWS = (async (message: { type: string; config?: typeof saved }) => {
+      if (message.type === "lovelace/config") return structuredClone(saved);
+      if (message.type !== "lovelace/config/save") return callWS!(message as never);
+      saved = structuredClone(message.config!);
+      return null;
+    }) as HomeAssistant["callWS"];
+    const element = await card("fh-found-card", hass);
+    await settle(element);
+    await settle(element);
+    const said = (): string =>
+      textOf(findAll(element, "li.item .label:not([aria-hidden=true])")[0]!);
+    expect(said()).toMatch(/^Person · Source: Wifi · Used by an automation .* 46 times in 7 days$/);
+    const phone = find(element, 'button[aria-label="Phone: Ada"]');
+    phone.click();
+    await settle(element);
+    expect(said()).toBe("Person · Source: Phone · Chosen by you");
+    expect(phone.getAttribute("aria-pressed")).toBe("true");
+    expect(saved.strategy.topics).toEqual({ presence: { "person.ada": "device_tracker.phone" } });
+    find(element, 'button[aria-label="Automatic: Ada"]').click();
+    await settle(element);
+    expect(saved.strategy.topics).toBeUndefined();
+  });
+});

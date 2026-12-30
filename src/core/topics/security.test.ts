@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { FixtureEntity } from "../../../test/fixture";
 import { detector, single, unregistered } from "../../../test/homes/parts";
+import { checksWith, person } from "../../../test/presence";
 import { itemsOf, topicHass } from "../../../test/topics";
 import type { FullHouseConfig, TopicsConfig } from "../config";
+import { takeInventory } from "../discovery/inventory";
+import { findPresence } from "../discovery/people";
+import type { HomeAssistant } from "../types";
+import { everybodyIn, whereaboutsOf, type SourceCheck, type Whereabouts } from "./presence";
 import { securityOf, type SecurityView } from "./security";
 
 const AREAS = { kitchen: "Kitchen", bath: "Bathroom", hall: "Hall" };
@@ -31,22 +36,30 @@ const smoke = (state: string, name = "Smoke detector", area = "hall"): FixtureEn
 const alarm = (state: string, name = "alarm"): FixtureEntity =>
   named(single("alarm_control_panel", name), state, "Alarm system");
 
+const everybody = (
+  hass: HomeAssistant,
+  checks: Record<string, SourceCheck | undefined> = {},
+): Whereabouts[] => {
+  const presence = findPresence(hass, takeInventory(hass));
+  const people = presence.persons.map(({ id }) => id);
+  return everybodyIn(hass, { presence, layout: { people } }, checksWith(checks));
+};
 const view = (
   entities: FixtureEntity[],
   {
     topics,
     config,
-    people = [],
+    checks,
     language,
   }: {
     topics?: TopicsConfig;
     config?: Partial<FullHouseConfig>;
-    people?: string[];
+    checks?: Record<string, SourceCheck | undefined>;
     language?: string;
   } = {},
 ): SecurityView => {
   const hass = topicHass(entities, AREAS, language);
-  return securityOf(hass, { type: "x", ...config }, itemsOf(hass, topics), people);
+  return securityOf(hass, { type: "x", ...config }, itemsOf(hass, topics), everybody(hass, checks));
 };
 const lines = ({ groups }: SecurityView): string[] =>
   groups.flatMap((group) => [
@@ -267,13 +280,21 @@ describe("openings", () => {
   });
 
   it("are not reachable, never closed, when they are gone", () => {
-    const hass = topicHass([contact("Window", "on"), smoke("on"), alarm("triggered")]);
-    const gone = securityOf({ ...hass, states: {} }, { type: "x" }, itemsOf(hass), ["person.gone"]);
+    const hass = topicHass([
+      contact("Window", "on"),
+      smoke("on"),
+      alarm("triggered"),
+      person("gone", "home"),
+    ]);
+    const { persons, combined } = findPresence(hass, takeInventory(hass));
+    const empty = { ...hass, states: {} };
+    const whereabouts = whereaboutsOf(empty, persons[0]!, { combined }, checksWith(), new Date());
+    const gone = securityOf(empty, { type: "x" }, itemsOf(hass), [whereabouts]);
     expect(gone).toMatchObject({
       danger: { text: "2 not reachable", isWarning: false },
       alarm: { text: "Not reachable" },
       groups: [{ lines: [{ text: "Not reachable" }] }],
-      people: [{ text: "Not available" }],
+      people: [{ text: "Not sure" }],
       open: [],
       watched: 1,
       unreachable: 3,
@@ -395,12 +416,17 @@ describe("alarm system and people", () => {
       unregistered("person.alex", "not_home"),
       unregistered("person.mia", "unknown"),
       unregistered("person.kim", "unavailable"),
+      unregistered("person.lou", "home"),
+      unregistered("person.max", "home"),
     ];
-    const result = view(people, { people: people.map(({ id }) => id) });
+    const checks = { "person.lou": { changes: 46, days: 7 }, "person.max": undefined };
+    const result = view(people, { checks });
     expect(result.people.map(({ entity, text }) => [entity, text])).toEqual([
       ["person.alex", "Away"],
-      ["person.mia", "Location unknown"],
-      ["person.kim", "Not available"],
+      ["person.mia", "Not sure"],
+      ["person.kim", "Not sure"],
+      ["person.lou", "Not sure"],
+      ["person.max", "–"],
     ]);
     expect(result).toMatchObject({ watched: 0, unreachable: 0 });
   });

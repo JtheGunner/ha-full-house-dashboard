@@ -52,14 +52,24 @@ function groupsIn(hass: HomeAssistant): string {
     .join("|");
 }
 
+/** The trackers of the people, and what helpers for presence combine; both can be edited at any time. */
+function sourcesIn(hass: HomeAssistant): string {
+  return Object.keys(hass.states)
+    .filter((id) => /^(person|group|binary_sensor|device_tracker)\./.test(id))
+    .map((id) => hass.states[id]!.attributes)
+    .flatMap(({ entity_id, device_trackers }) => [entity_id, device_trackers])
+    .filter(Array.isArray)
+    .join("|");
+}
+
 /**
- * The rooms and their devices; computed again only when the registries, the entities or the
- * groups of lights and switches change.
+ * The rooms and their devices; computed again only when the registries, the entities, the groups of
+ * lights and switches or the sources of people change.
  */
 export function homeOf(hass: HomeAssistant, config: FullHouseConfig): Home {
   const cached = homes.get(config);
   if (cached?.hass === hass) return cached.home;
-  const groups = groupsIn(hass);
+  const groups = `${groupsIn(hass)} ${sourcesIn(hass)}`;
   const stateCount = Object.keys(hass.states).length;
   if (
     cached &&

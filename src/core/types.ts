@@ -3,6 +3,8 @@ export interface HassEntityState {
   state: string;
   attributes: Record<string, unknown>;
   last_changed?: string;
+  /** Also after a change of the attributes alone. */
+  last_updated?: string;
 }
 
 export interface HassEntityRegistryEntry {

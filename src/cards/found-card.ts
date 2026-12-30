@@ -12,18 +12,21 @@ import {
 } from "../core/found/choices";
 import { placedByHand } from "../core/found/by-hand";
 import { foundIn, isAlone, type FoundGroup, type FoundLine } from "../core/found/lines";
+import { personText } from "../core/found/people";
 import { placeName, type Place } from "../core/found/places";
 import { restOf } from "../core/found/rest";
 import type { Home } from "../core/home-model";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
 import type { TopicCards } from "../core/shown-dashboard";
 import { modeOf, styleOf } from "../core/tokens";
+import { sourcesToCheck } from "../core/topics/presence";
 import type { HomeAssistant } from "../core/types";
 import { askStyles } from "../popup/controls/ask-controller";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { leaveSession, openSession, type FoundSession, type FoundView } from "./found-session";
 import { headingStyles, listHeading } from "./heading-card";
 import { lineListStyles } from "./line-list";
+import { PresenceCheck } from "./presence-check";
 
 /** From here on, lines of the same kind and reason stand together and are opened with a tap. */
 const BUNDLE_FROM = 6;
@@ -122,6 +125,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         font-size: 14px;
         font-weight: 600;
         text-align: center;
+        overflow-wrap: anywhere;
         border-radius: var(--fh-radius-control);
         background: var(--fh-control);
       }
@@ -209,6 +213,10 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     `,
   ];
 
+  private readonly presence = new PresenceCheck(this, (hass) => {
+    const { config } = this;
+    return config ? sourcesToCheck(this.discoveryNow(hass).presence.persons) : [];
+  });
   private session: FoundSession | undefined;
   private stopSession: (() => void) | undefined;
   /** What was found with the choices that the dashboard does not have yet. */
@@ -246,6 +254,11 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     if (!id || !isFree) return;
     const buttons = [...this.renderRoot.querySelectorAll<HTMLElement>(".choices button")];
     buttons.find(({ dataset }) => dataset.id === id)?.focus({ preventScroll: true });
+  }
+
+  /** With the choices so far. */
+  private discoveryNow(hass: HomeAssistant): Discovery {
+    return this.discoveryWith(hass, this.session?.configOf(this.dashboard) ?? this.dashboard);
   }
 
   private discoveryWith(hass: HomeAssistant, config: FullHouseConfig): Discovery {
@@ -291,7 +304,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   private viewOf({ hass, config, discovery }: Context): FoundView {
-    const lines = foundIn(hass, config, discovery);
+    const lines = foundIn(hass, config, discovery, this.presence.checks);
     return { lines, isAlone: isAlone(discovery, lines) };
   }
 
@@ -423,7 +436,13 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     const state = this.stateOf(context, line);
     const { subject, before } = line;
     if (!subject || !state || !before) return undefined;
-    if (state.is === before.is && state.isUsed === before.isUsed) return undefined;
+    // What is known of a source also changes without a choice, once it was checked.
+    if (subject.type === "person" && state.is === "shown" && before.is === "shown") {
+      const now = personText(hass, discovery, this.presence.checks, subject.leads[0]!);
+      return now === line.text ? undefined : now;
+    }
+    if (state.is === before.is && state.isUsed === before.isUsed && state.option === before.option)
+      return undefined;
     return changedText(hass, discovery, subject, state, before);
   }
 
@@ -462,7 +481,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     { hass, isWaiting }: Context,
     view: FoundView,
     line: FoundLine,
-    { label, other, isPressed, isDisabled = false, change }: Choice,
+    { label, text = t(hass, label), other, isPressed, isDisabled = false, change }: Choice,
     index: number,
   ): TemplateResult {
     const id = `${line.key} ${index}`;
@@ -470,7 +489,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
       class=${isWaiting && !isDisabled ? "asks waiting" : "asks"}
       data-id=${id}
       data-other=${other ? t(hass, other) : ""}
-      aria-label="${t(hass, label)}: ${line.name}"
+      aria-label="${text}: ${line.name}"
       aria-pressed=${isPressed ?? nothing}
       ?disabled=${isDisabled || isWaiting}
       @click=${() => {
@@ -483,7 +502,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         void session.choose(this.hass!, line.key, change);
       }}
     >
-      <span>${t(hass, label)}</span>
+      <span>${text}</span>
     </button>`;
   }
 

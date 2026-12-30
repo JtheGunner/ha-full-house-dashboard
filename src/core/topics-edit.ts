@@ -1,4 +1,4 @@
-import { entityIdOf, type EntityItem, type FullHouseConfig } from "./config";
+import { entityIdOf, type EntityItem, type FullHouseConfig, type TopicsConfig } from "./config";
 import { changeSettings } from "./settings-edit";
 
 type ListName = "show" | "used" | "leave_out" | "switchable";
@@ -31,6 +31,35 @@ export const leaveOutThing = (config: FullHouseConfig, id: string): FullHouseCon
 /** Leaves it to the points again whether something is shown. */
 export const bringBack = (config: FullHouseConfig, id: string): FullHouseConfig =>
   put(config, "leave_out", id, false);
+
+/** Which entity tells whether a person is at home; without one, the dashboard decides again. */
+export function choosePresence(
+  config: FullHouseConfig,
+  person: string,
+  source?: string,
+): FullHouseConfig {
+  if (config.topics?.presence?.[person] === source) return config;
+  const presence = { ...config.topics?.presence };
+  if (source === undefined) delete presence[person];
+  else presence[person] = source;
+  const topics: TopicsConfig = { ...config.topics, presence };
+  if (Object.keys(presence).length === 0) delete topics.presence;
+  return changeSettings(config, { topics });
+}
+
+/** For whom a helper speaks: one person at most, or nobody. */
+export function assignHelper(
+  config: FullHouseConfig,
+  helper: string,
+  person?: string,
+): FullHouseConfig {
+  const free = Object.entries(config.topics?.presence ?? {})
+    .filter(([other, source]) => source === helper && other !== person)
+    .reduce((now, [other]) => choosePresence(now, other), config);
+  return person === undefined
+    ? leaveOutThing(free, helper)
+    : choosePresence(bringBack(free, helper), person, helper);
+}
 
 /** Whether the card of a socket has a switch, which switches without a question. */
 export const makeSwitchable = (
