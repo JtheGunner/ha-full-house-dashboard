@@ -62,6 +62,8 @@ export interface FullHouseConfig {
   title?: string;
   /** How the dashboard looks, see DESIGN.md. */
   style?: StyleName | "air";
+  /** In `lamplight`, lit rooms take the primary colour of the theme instead of that of their lamps. */
+  theme_color?: boolean;
   room_order?: string[];
   rooms?: Record<string, RoomConfig>;
   /** Entity ids that are left out everywhere. */
@@ -166,6 +168,8 @@ export function validateConfig(
   };
   if (config.style !== undefined && !STYLE_NAMES.includes(styleOf(config)))
     fail("style", "config_style");
+  if (config.theme_color !== undefined && typeof config.theme_color !== "boolean")
+    fail("theme_color", "config_flag");
   for (const key of ["hide", "room_order", "views"] as const) {
     if (config[key] !== undefined && !Array.isArray(config[key])) fail(key, "config_list");
   }

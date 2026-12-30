@@ -159,6 +159,7 @@ export const de: Record<LocaleKey, string> = {
   style_rooms: "Raumfarben – jeder Raum hat seine eigene",
   style_sky: "Himmel – vor dem Himmel der Tageszeit",
   style_focus: "Einfarbig – eine Farbe für alles, was an ist",
+  theme_color: "Farbe des Themes verwenden, statt der Farben der Lampen",
   weather: "Wetter",
   rooms_note:
     "Neue Räume erscheinen von selbst. Der erste ist der grösste, sobald du sie sortiert hast.",

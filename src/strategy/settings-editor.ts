@@ -273,13 +273,21 @@ export class SettingsEditor extends LitElement {
           label: "style",
           selector: { select: { mode: "dropdown", options: styles } },
         },
+        ...(styleOf(config) === "lamplight"
+          ? [{ name: "theme_color", label: "theme_color" as const, selector: { boolean: {} } }]
+          : []),
         {
           name: "weather",
           label: "weather",
           selector: { entity: { filter: { domain: "weather" } } },
         },
       ],
-      { title: config.title, style: styleOf(config), weather: config.weather },
+      {
+        title: config.title,
+        style: styleOf(config),
+        theme_color: config.theme_color === true,
+        weather: config.weather,
+      },
       (changed) => {
         // The default is not worth an entry, and neither is the former name for it.
         const isDefault = (changed.style ?? styleOf(config)) === styleOf({});

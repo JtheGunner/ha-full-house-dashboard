@@ -156,6 +156,7 @@ export const en = {
   style_rooms: "Room colours – every room has its own",
   style_sky: "Sky – in front of the sky of the hour",
   style_focus: "Plain – one colour for what is on",
+  theme_color: "Use the colour of the theme instead of those of the lamps",
   weather: "Weather",
   rooms_note:
     "New rooms appear on their own. The first one is the largest once you have sorted them.",
