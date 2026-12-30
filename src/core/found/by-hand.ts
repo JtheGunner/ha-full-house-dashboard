@@ -4,7 +4,8 @@ import type { Tile } from "../discovery/layout";
 import type { TopicCards } from "../shown-dashboard";
 import { TOPIC_LOOKS } from "../topics/summary";
 
-const TOPICS = Object.keys(TOPIC_LOOKS) as Tile["topic"][];
+const isTopic = (topic: unknown): topic is Tile["topic"] =>
+  typeof topic === "string" && Object.hasOwn(TOPIC_LOOKS, topic);
 
 /**
  * What was found, with the places of a dashboard that is edited by hand. Its tiles and pages stay as
@@ -15,9 +16,8 @@ export function placedByHand(
   { topicTiles, hasToday }: TopicCards,
 ): Discovery {
   const { layout } = discovery;
-  const tiles = TOPICS.filter((topic) => topicTiles.has(topic)).flatMap(
-    (topic) => tileFor(discovery, topic) ?? [],
-  );
+  // In the order they have on the dashboard.
+  const tiles = [...topicTiles].filter(isTopic).flatMap((topic) => tileFor(discovery, topic) ?? []);
   const hasSecurity = tiles.some(({ security }) => security.length > 0);
   return {
     ...discovery,

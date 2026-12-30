@@ -464,6 +464,25 @@ describe("a choice after Home Assistant has taken control", () => {
     expect(textOf(find(none.element, ".page"))).toContain("has no tile for these");
   });
 
+  it("lists the topics in the order of their tiles on the dashboard", async () => {
+    const both = [...DOORS, ...vacuum("robot", "hall"), ...vacuum("mopper", "hall")];
+    for (const [topics, order] of [
+      [
+        ["security", "household"],
+        ["Security", "Household"],
+      ],
+      [
+        ["household", "security"],
+        ["Household", "Security"],
+      ],
+    ] as const) {
+      const { element } = await open(both, { server: takenOver(topics.map(tile)) });
+      expect(headings(element)).toEqual(["Shown", ...order]);
+      element.remove();
+      forgetDashboards();
+    }
+  });
+
   it("is not offered for calendars where no card shows them", async () => {
     const server = takenOver([tile("security")]);
     const { element } = await open([...DOORS, CALENDAR], { server });

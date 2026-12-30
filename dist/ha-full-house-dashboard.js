@@ -7888,9 +7888,9 @@ function w3(e, t, { leads: [n = ""] }) {
 	return r ? `${x(e, "found_now_in")}: ${x(e, y3(r))}` : x(e, "found_now_in_room");
 }
 Y(), b1();
-var T3 = Object.keys(v1);
+var T3 = (e) => typeof e == "string" && Object.hasOwn(v1, e);
 function E3(e, { topicTiles: t, hasToday: n }) {
-	let { layout: r } = e, i = T3.filter((e) => t.has(e)).flatMap((t) => Ef(e, t) ?? []), a = i.some(({ security: e }) => e.length > 0);
+	let { layout: r } = e, i = [...t].filter(T3).flatMap((t) => Ef(e, t) ?? []), a = i.some(({ security: e }) => e.length > 0);
 	return {
 		...e,
 		layout: {
