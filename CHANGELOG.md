@@ -11,7 +11,10 @@ All notable changes to this project are documented here. The format follows [Kee
 - **What was found**, a page that says why something is shown or left out, with buttons to correct it. The option is `topics`, see [Topics](docs/configuration.md#topics).
 - A card and a popup for machines such as washing machines, dryers and dishwashers, with program, progress, time left and the buttons for pause and resume where there are some. They are under "Active now" while they run or need you.
 - Devices without a room are shown after the rooms: by kind when most of your devices have no area, else as one line that opens their page.
-- Three styles: `lamplight`, in which rooms glow in the light of their lamps, `rooms`, in which every room has its own colour, and `sky`, in front of the sky of the hour. Their background follows the sun through morning, day, evening and night.
+- Three styles: `lamplight`, in which rooms glow softly in the light of their lamps, `rooms`, in which every room has its own colour, and `sky`, in front of the sky of the hour. Their background follows the sun through morning, day, evening and night.
+- `theme_color: true`, also a switch in the settings: lit rooms in `lamplight` take the primary colour of your Home Assistant theme instead of the colours of their lamps.
+- The style `theme`, in the colours of your Home Assistant theme. It follows at once when you choose another one.
+- An own colour for the style `focus`, in the settings or with `accent_color`.
 - Icon, slider and switch of a device take the colour of its light, its kind or its room, always with enough contrast. So do popups and the chips under the greeting.
 - Six cards in Home Assistant's card picker, for your own pages and dashboards: room, device, device list, active now, header and heading. Each has a visual editor.
 - Options for these cards, such as own buttons on a room tile, another value or second line, hidden parts and what a tap does. See [cards](docs/configuration.md#cards).

@@ -159,6 +159,10 @@ export const en = {
   style_rooms: "Room colours – every room has its own",
   style_sky: "Sky – in front of the sky of the hour",
   style_focus: "Plain – one colour for what is on",
+  style_theme: "Theme – in the colours of your Home Assistant theme",
+  accent_color: "Colour of what is on",
+  standard_color: "Standard colour",
+  theme_color: "Use the colour of the theme instead of those of the lamps",
   weather: "Weather",
   rooms_note:
     "New rooms appear on their own. The first one is the largest once you have sorted them.",
@@ -357,7 +361,7 @@ export const en = {
   as_room: "Empty: as in the room",
   as_device: "Empty: as on the device",
   room_color_note:
-    "Without a choice: as in the room. The styles Sky and Plain show no room colours.",
+    "Without a choice: as in the room. The styles Sky, Plain and Theme show no room colours.",
   wide: "Twice as wide",
   subtitle: "Second line",
   subtitle_note: 'Empty: what goes on in the room, such as "2 lights on"',
@@ -381,7 +385,7 @@ export const en = {
   full_name: "Show the full name",
   full_name_note: "Also with the name of the room in it",
   device_color_note:
-    "Without a choice: the colour of the device. The style Plain keeps its own colour.",
+    "Without a choice: the colour of the device. The styles Plain and Theme keep their own colour.",
   hide_control: "Hide slider and buttons",
   hide_control_note: "The switch stays",
   areas_note: "Empty: all rooms",
@@ -408,7 +412,7 @@ export const en = {
   config_view_reserved:
     'must not begin with "room-" or be that of a topic, such as topic-today; these paths belong to the rooms and topics',
   config_view_path: "is used twice; every page needs its own path",
-  config_style: "must be lamplight, rooms, sky or focus",
+  config_style: "must be lamplight, rooms, sky, focus or theme",
   config_list: "must be a list",
   config_color: 'must look like "90, 160, 110"',
   config_section: "must be a name or a section with a type",

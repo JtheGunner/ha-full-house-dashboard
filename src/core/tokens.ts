@@ -1,15 +1,19 @@
 import type { FullHouseConfig } from "./config";
+import { parseColor, toCss } from "./color";
+import { filledValues } from "./filled";
 import { FONT_CSS } from "./fonts";
 import { sceneCss } from "./scenes";
 import { timeOfDay } from "./time-of-day";
 import type { KindName } from "./state";
+import { type Fallback, isOwnColor, type Look, readThemeColor, themeLook } from "./theme-colors";
 import type { HomeAssistant } from "./types";
 
 /**
- * The accent colour of the style `focus`, the only place to change it. `base` carries white text;
+ * The accent colour of the style `focus` unless the configuration names one, the only place to
+ * change it. `base` carries white text;
  * `bright` is the same hue for text and icons on a dark background.
  */
-const ACCENT = { base: "#12707a", bright: "#6cc7d0" };
+export const ACCENT = { base: "#12707a", bright: "#6cc7d0" };
 
 type Tokens = Record<string, string>;
 
@@ -43,11 +47,13 @@ export const ROOM_COLORS = [
   "140, 72, 140",
 ];
 
+const CAUTION = "#c27b0a";
+
 const ALIKE: Tokens = {
   warning: WARNING,
   // For text; a card that writes a warning sets it to what is legible there, see `warningStyle`.
   "warning-text": "var(--fh-warning)",
-  caution: "#c27b0a",
+  caution: CAUTION,
   "on-warning": "#fff",
 };
 
@@ -171,6 +177,37 @@ const SOFT_SHADOW =
   "0 0 0 1px color-mix(in srgb, var(--fh-text) 7%, transparent), 0 8px 20px -14px rgba(0, 0, 0, 0.2)";
 
 /**
+ * A style with one colour for whatever is on. Where the configuration or the theme names colours,
+ * `applyLook` puts them on the page in place of these.
+ */
+const PLAIN: Style = {
+  shared: {
+    ...SHAPES,
+    accent: "var(--fh-accent-base)",
+    "on-accent": "#fff",
+    fill: "var(--fh-accent-base)",
+    "switch-on": "var(--fh-accent-base)",
+    "switch-knob": "#fff",
+    "icon-on": "var(--fh-accent-base)",
+    "shadow-accent": "0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)",
+  },
+  light: {
+    "accent-text": "var(--fh-accent-base)",
+    background: "#fbfbfc",
+    header: "#fbfbfc",
+    ...LIGHT,
+    ...FILLED,
+  },
+  dark: {
+    "accent-text": "var(--fh-accent-bright)",
+    background: "#101215",
+    header: "#101215",
+    ...DARK,
+    ...FILLED,
+  },
+};
+
+/**
  * Every colour, radius, size and shadow of the dashboard, described in DESIGN.md. Cards and popups
  * read only `--fh-*`. Names ending in `-on` apply to a card that is on, `-rest` to a device that is
  * off. The background of the new styles depends on the time of day, see scenes.ts.
@@ -211,37 +248,16 @@ export const STYLES = {
         "inset 0 1px 0 rgba(255, 255, 255, 0.31), inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 16px 34px -18px #000",
     },
   },
-  focus: {
-    shared: {
-      ...SHAPES,
-      accent: "var(--fh-accent-base)",
-      "on-accent": "#fff",
-      fill: "var(--fh-accent-base)",
-      "switch-on": "var(--fh-accent-base)",
-      "switch-knob": "#fff",
-      "icon-on": "var(--fh-accent-base)",
-      "shadow-accent":
-        "0 10px 22px -8px color-mix(in srgb, var(--fh-accent-base) 65%, transparent)",
-    },
-    light: {
-      "accent-text": "var(--fh-accent-base)",
-      background: "#fbfbfc",
-      header: "#fbfbfc",
-      ...LIGHT,
-      ...FILLED,
-    },
-    dark: {
-      "accent-text": "var(--fh-accent-bright)",
-      background: "#101215",
-      header: "#101215",
-      ...DARK,
-      ...FILLED,
-    },
-  },
+  focus: PLAIN,
+  theme: PLAIN,
 } satisfies Record<string, Style>;
 
 export type StyleName = keyof typeof STYLES;
 export const STYLE_NAMES = Object.keys(STYLES) as StyleName[];
+/** The styles in which a card that is on is filled, and devices and rooms have no colour. */
+export type PlainStyle = "focus" | "theme";
+export const isPlain = (style: StyleName): style is PlainStyle =>
+  style === "focus" || style === "theme";
 const DEFAULT_STYLE: StyleName = "lamplight";
 
 /** The former style `air` is shown as the one closest to it. */
@@ -283,18 +299,81 @@ export function installTokens(): void {
 export const modeOf = (hass: Pick<HomeAssistant, "themes">): "light" | "dark" =>
   hass.themes?.darkMode ? "dark" : "light";
 
-/**
- * Light or dark follows Home Assistant, the style the dashboard that is shown, and the background
- * the time of day.
- */
-export function applyLook(
-  hass: Pick<HomeAssistant, "themes" | "states">,
-  config: Pick<FullHouseConfig, "style">,
-): void {
-  const { dataset } = document.documentElement;
+type LookConfig = Pick<FullHouseConfig, "style" | "accent_color">;
+type LookHass = Pick<HomeAssistant, "themes" | "selectedTheme" | "states">;
+
+const fallbackOf = ({
+  background,
+  popup,
+  surface,
+  control,
+  text,
+  line,
+  ...others
+}: Tokens): Fallback => ({
+  background: background!,
+  popup: popup!,
+  surface: surface!,
+  control: control!,
+  text: text!,
+  "text-soft": others["text-soft"]!,
+  line: line!,
+  accent: ACCENT.base,
+});
+const FALLBACK = { light: fallbackOf(PLAIN.light), dark: fallbackOf(PLAIN.dark) };
+
+/** Home Assistant puts the theme of the user on the root; further inside the dashboard has its own. */
+function lookOfTheme(hass: LookHass, isDark: boolean): Look {
+  const styles = getComputedStyle(document.documentElement);
+  const read = (name: string): ReturnType<typeof readThemeColor> =>
+    isOwnColor(hass, name) ? readThemeColor(styles.getPropertyValue(`--${name}`)) : undefined;
+  return themeLook(read, FALLBACK, isDark, { warning: WARNING, caution: CAUTION });
+}
+
+/** Light or dark, and the values that differ from those of the style. */
+function lookFor(hass: LookHass, config: LookConfig): Look {
   const mode = modeOf(hass);
+  const style = styleOf(config);
+  if (style === "theme") return lookOfTheme(hass, mode === "dark");
+  const own = style === "focus" ? parseColor(String(config.accent_color ?? "")) : undefined;
+  if (!own || toCss(own) === ACCENT.base) return { mode, values: {} };
+  const { background, surface, popup, control } = PLAIN[mode];
+  const grounds = [background, surface, popup, control].map((color) => parseColor(color!)!);
+  return { mode, values: filledValues(own, grounds, mode) };
+}
+
+let known: { key: unknown[]; look: Look } | undefined;
+
+/** Every card asks with every change of a state; Home Assistant has new `themes` for a new theme. */
+function cachedLook(hass: LookHass, config: LookConfig): Look {
+  const key = [hass.themes, hass.selectedTheme?.primaryColor, styleOf(config), config.accent_color];
+  if (!known || key.some((part, index) => part !== known!.key[index]))
+    known = { key, look: lookFor(hass, config) };
+  return known.look;
+}
+
+let shown: Tokens = {};
+
+/** Puts the values on the page, before those of the style, and takes the previous ones away. */
+function show(values: Tokens): void {
+  if (values === shown) return;
+  const { style } = document.documentElement;
+  for (const name of Object.keys(shown))
+    if (!(name in values)) style.removeProperty(`--fh-${name}`);
+  for (const [name, value] of Object.entries(values)) style.setProperty(`--fh-${name}`, value);
+  shown = values;
+}
+
+/**
+ * Light or dark follows Home Assistant, in `theme` the page of the theme; the style the dashboard
+ * that is shown, and the background the time of day.
+ */
+export function applyLook(hass: LookHass, config: LookConfig): void {
+  const { dataset } = document.documentElement;
+  const { mode, values } = cachedLook(hass, config);
   const time = timeOfDay(hass.states, new Date());
   const style = styleOf(config);
+  show(values);
   if (dataset.fhMode !== mode) dataset.fhMode = mode;
   if (dataset.fhStyle !== style) dataset.fhStyle = style;
   if (dataset.fhTime !== time) dataset.fhTime = time;

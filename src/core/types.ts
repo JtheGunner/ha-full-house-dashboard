@@ -35,6 +35,10 @@ export interface HassArea {
   humidity_entity_id?: string | null;
 }
 
+type ThemeColors = Record<string, unknown>;
+/** The variables a theme names, without the leading dashes; `modes` has those for one mode only. */
+export type Theme = ThemeColors & { modes?: { light?: ThemeColors; dark?: ThemeColors } };
+
 export interface HomeAssistant {
   states: Record<string, HassEntityState>;
   entities: Record<string, HassEntityRegistryEntry>;
@@ -47,7 +51,14 @@ export interface HomeAssistant {
   /** The settings of the home, not of the user. */
   config?: { time_zone?: string };
   user?: { id?: string; name?: string; is_admin?: boolean };
-  themes?: { darkMode?: boolean };
+  themes?: {
+    darkMode?: boolean;
+    /** The name of the theme that is shown. */
+    theme?: string;
+    themes?: Record<string, Theme>;
+  };
+  /** What the user chose in the profile; another object after every change. */
+  selectedTheme?: { theme?: string; primaryColor?: string } | null;
   formatEntityState?: (state: HassEntityState, value?: string) => string;
   formatEntityAttributeValue?: (
     state: HassEntityState,

@@ -407,3 +407,34 @@ describe("fh-room-card with a machine", () => {
     expect(switches).toEqual([1, 0]);
   });
 });
+
+describe("a lit room in the colour of the theme", () => {
+  const { style } = document.documentElement;
+  const surface = (card: Element): string =>
+    find(card, ".surface").style.getPropertyValue("--fh-surface-on");
+  const themed = (): Promise<RoomCard> =>
+    tile({ dashboard: { ...OURS, theme_color: true } } as Partial<RoomCardConfig>);
+  afterEach(() => void style.removeProperty("--primary-color"));
+
+  it("uses it only when the dashboard asks for it", async () => {
+    style.setProperty("--primary-color", "#009ac7");
+    const [byLamps, byTheme] = [surface(await tile()), surface(await themed())];
+    expect(byTheme).toContain("radial-gradient");
+    expect(byTheme).not.toBe(byLamps);
+  });
+
+  it("stays in the light of the lamps when the theme has no colour", async () => {
+    expect(surface(await themed())).toBe(surface(await tile()));
+  });
+
+  it("follows when another theme is chosen", async () => {
+    style.setProperty("--primary-color", "#009ac7");
+    const card = await themed();
+    const before = surface(card);
+    // Home Assistant keeps the list of themes and only names another one.
+    style.setProperty("--primary-color", "#d0453a");
+    card.hass = { ...card.hass!, selectedTheme: { theme: "Red" } };
+    await card.updateComplete;
+    expect(surface(card)).not.toBe(before);
+  });
+});

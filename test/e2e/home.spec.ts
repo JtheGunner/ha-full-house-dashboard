@@ -35,7 +35,7 @@ test("the bar at the top shows the title only when one is set", async ({
   await expect(title).toHaveText("Villa");
 });
 
-for (const style of ["lamplight", "rooms", "sky", "focus"])
+for (const style of ["lamplight", "rooms", "sky", "focus", "theme"])
   test(`switching a light moves no card in the style ${style}`, async ({
     page,
     dashboard,

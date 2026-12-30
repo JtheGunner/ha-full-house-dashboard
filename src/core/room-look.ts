@@ -1,5 +1,5 @@
 import { legible, mix, parseColor, type Rgb, toCss } from "./color";
-import { type Lamp, LIT_TEXT, LIT_TEXT_SOFT, lampLight } from "./lamp-light";
+import { type Lamp, lampLight } from "./lamp-light";
 import type { StyleName } from "./tokens";
 
 type Mode = "light" | "dark";
@@ -12,6 +12,8 @@ interface RoomLook {
   isLit: boolean;
   /** One for each light of the room, nothing for one that is off. */
   lamps: (Lamp | undefined)[];
+  /** In `lamplight`, all lamps shine in this colour instead of their own. */
+  themeColor?: Rgb;
 }
 
 const TEXT_RATIO = 4.5;
@@ -60,7 +62,7 @@ function tinted(color: Rgb, mode: Mode, isLit: boolean): string {
 }
 
 /** Sets the colours of a room tile, in the styles where a room has some. */
-export function roomStyle({ color, style, mode, isLit, lamps }: RoomLook): string {
+export function roomStyle({ color, style, mode, isLit, lamps, themeColor }: RoomLook): string {
   const wanted = parseColor(color);
   if (!wanted) return "";
   if (style === "rooms") return tinted(wanted, mode, isLit);
@@ -69,12 +71,13 @@ export function roomStyle({ color, style, mode, isLit, lamps }: RoomLook): strin
     return declarations({
       "icon-rest": onAll(wanted, [parseColor(TINTS[mode].base)!], GRAPHIC_RATIO),
     });
+  const { surface, text, soft } = lampLight(lamps, themeColor);
   return declarations({
-    "surface-on": lampLight(lamps),
-    "text-on": LIT_TEXT,
-    "text-soft-on": LIT_TEXT_SOFT,
+    "surface-on": surface,
+    "text-on": text,
+    "text-soft-on": soft,
     "control-on": "rgba(255, 255, 255, 0.34)",
-    "accent-text": LIT_TEXT,
-    "icon-on": LIT_TEXT,
+    "accent-text": text,
+    "icon-on": text,
   });
 }

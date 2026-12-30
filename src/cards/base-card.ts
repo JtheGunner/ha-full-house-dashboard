@@ -139,13 +139,15 @@ export const cardStyles = css`
     background: var(--fh-surface-on);
     box-shadow: var(--fh-shadow-on);
   }
-  /* The style "focus": the whole card has the accent, so controls on it turn white. */
-  :host([look="focus"]) .surface.on {
-    --fh-accent-text: var(--fh-on-accent);
-    --fh-fill: var(--fh-on-accent);
-    --fh-switch-on: var(--fh-on-accent);
-    --fh-switch-knob: var(--fh-accent);
-    --fh-icon-on: var(--fh-on-accent);
+  /* The whole card has the accent, so controls on it take the colour of its text. */
+  :host(:is([look="focus"], [look="theme"])) .surface.on {
+    --fh-accent: var(--fh-surface-on);
+    --fh-accent-text: var(--fh-text-on);
+    --fh-fill: var(--fh-text-on);
+    --fh-switch-on: var(--fh-text-on);
+    --fh-switch-knob: var(--fh-surface-on);
+    --fh-icon-on: var(--fh-text-on);
+    --fh-round-on: var(--fh-text-on);
   }
   button {
     font: inherit;
@@ -171,7 +173,7 @@ export const cardStyles = css`
   .cover:focus-visible {
     outline: none;
   }
-  /* Inside the card: on one that is on, the ring is white and would vanish on a light page. */
+  /* Inside the card: on one that is on, the ring has the colour of the text and would vanish on a light page. */
   .cover:focus-visible::before {
     outline: 2px solid var(--fh-accent-text);
     outline-offset: -5px;
@@ -365,6 +367,7 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
       old.locale !== now.locale ||
       old.language !== now.language ||
       old.themes !== now.themes ||
+      old.selectedTheme !== now.selectedTheme ||
       old.formatEntityState !== now.formatEntityState ||
       this.drawn !== this.home(now) ||
       this.watched(now).some((id) => old.states[id] !== now.states[id])

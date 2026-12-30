@@ -53,9 +53,9 @@ describe("deviceColor", () => {
     expect(deviceColor(entity("lock.a", "locked"), "sky", "light")).toBe(KINDS.media.light);
   });
 
-  it("leaves focus to its accent", () => {
-    expect(deviceColor(heating, "focus", "light", room)).toBeUndefined();
-    expect(accentStyle(undefined, "focus", "light")).toBe("");
+  it.each(["focus", "theme"] as const)("leaves %s to its accent", (style) => {
+    expect(deviceColor(heating, style, "light", room)).toBeUndefined();
+    expect(accentStyle("1, 2, 3", style, "light")).toBe("");
   });
 
   it("has a colour for a device that is missing", () => {
@@ -107,7 +107,9 @@ describe("warningStyle", () => {
   const warning = (style: StyleName, mode: "light" | "dark"): Rgb =>
     parseColor(read(warningStyle(style, mode))["--fh-warning-text"]!)!;
 
-  it.each(STYLE_NAMES)("keeps the text of a warning legible on a card at rest in %s", (style) => {
+  // In `theme` it is one of the colours of the theme, see topic-colors.test.ts.
+  const computed = STYLE_NAMES.filter((name) => name !== "theme");
+  it.each(computed)("keeps the text of a warning legible on a card at rest in %s", (style) => {
     for (const mode of ["light", "dark"] as const) {
       const color = warning(style, mode);
       const values: Record<string, string> = STYLES[style][mode];
