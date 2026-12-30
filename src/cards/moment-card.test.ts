@@ -34,6 +34,12 @@ const MORNING = time("Morning", "05:00", "10:00");
 const NOON = time("Noon", "10:00", "18:00", { tiles: [COFFEE] });
 const EVENING = time("Evening", "18:00", "05:00");
 const RULES = [MORNING, NOON, EVENING];
+/** A few minutes apart, for two changes in a row: every minute that passes is drawn. */
+const SOON = [
+  time("Morning", "05:00", "09:03"),
+  time("Noon", "09:03", "09:06"),
+  time("Evening", "09:06", "05:00"),
+];
 const match: MomentRule = {
   name: "Match",
   when: { type: "calendar", calendar: SPORTS },
@@ -515,12 +521,12 @@ describe("a change that nobody sees", () => {
 
   it("comes without a fade out of view", async () => {
     const see = sight();
-    const element = await show(on(RULES));
+    const element = await show(on(SOON));
     see(false);
-    await until(element, "10:00");
+    await until(element, "09:03");
     expect([titles(element), looks(element)]).toEqual([["Noon"], ["still"]]);
     see(true);
-    await until(element, "18:00");
+    await until(element, "09:06");
     expect(looks(element)).toEqual(["leaving", "entering"]);
   });
 
@@ -817,13 +823,13 @@ describe("with less motion", () => {
 
   it("follows the setting while the page is open", async () => {
     const reduce = reduceMotion(false);
-    const element = await show(on(RULES));
-    await until(element, "10:00");
+    const element = await show(on(SOON));
+    await until(element, "09:03");
     expect(looks(element)).toEqual(["leaving", "entering"]);
     reduce(true);
     await element.updateComplete;
     expect(looks(element)).toEqual(["still"]);
-    await until(element, "18:00");
+    await until(element, "09:06");
     expect([titles(element), looks(element)]).toEqual([["Evening"], ["still"]]);
   });
 });
