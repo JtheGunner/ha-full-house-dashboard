@@ -506,7 +506,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     { hass, isWaiting }: Context,
     view: FoundView,
     line: FoundLine,
-    { label, text = t(hass, label), other, isPressed, isDisabled = false, change }: Choice,
+    { label, text = t(hass, label), other, isPressed, isDisabled = false, setting, change }: Choice,
     index: number,
   ): TemplateResult {
     const id = `${line.key} ${index}`;
@@ -524,7 +524,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         session.frozen ??= view;
         session.pressed = id;
         this.said = { key: line.key, name: line.name };
-        void session.choose(this.hass!, line.key, change);
+        void session.choose(this.hass!, line.key, change, setting);
       }}
     >
       <span>${text}</span>

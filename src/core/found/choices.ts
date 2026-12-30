@@ -57,6 +57,8 @@ export interface Choice {
   /** Whether this is the answer that applies; undefined for a button that is no answer. */
   isPressed?: boolean;
   isDisabled?: boolean;
+  /** Tells apart what a button changes, where a line has settings that do not replace each other. */
+  setting?: "presence";
   change: (config: FullHouseConfig) => FullHouseConfig;
 }
 
@@ -134,6 +136,7 @@ export function choicesOf(subject: Subject, { is, isUsed, option }: LineState): 
         label: "found_presence_automatic",
         isPressed: isShown && option === undefined,
         isDisabled: !isShown,
+        setting: "presence",
         change: (config) => choosePresence(config, id),
       },
       ...options.map((source): Choice => ({
@@ -141,6 +144,7 @@ export function choicesOf(subject: Subject, { is, isUsed, option }: LineState): 
         text: source.name,
         isPressed: isShown && option === source.id,
         isDisabled: !isShown,
+        setting: "presence",
         change: (config) => choosePresence(config, id, source.id),
       })),
       isShown

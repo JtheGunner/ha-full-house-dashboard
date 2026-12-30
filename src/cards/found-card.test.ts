@@ -13,9 +13,11 @@ import {
   vacuum,
 } from "../../test/homes/parts";
 import { find, findAll, mount, textOf, withState } from "../../test/mount";
+import { person, template, tracker } from "../../test/presence";
 import type { FullHouseConfig, TopicsConfig } from "../core/config";
 import { forgetDashboards, noteDashboard } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
+import { toYaml } from "../core/yaml";
 import type { FullHousePopup } from "../popup/popup";
 import type { FoundCard } from "./found-card";
 
@@ -56,6 +58,7 @@ class Server {
     const answer = structuredClone(this.saved);
     await Promise.resolve();
     if (type === "lovelace/config") return answer;
+    if (type !== "lovelace/config/save") throw new Error("unknown command");
     if (this.failure) throw this.failure;
     this.saved = structuredClone(config!);
     return null;
@@ -426,6 +429,137 @@ describe("a choice on fh-found-card", () => {
     await press(element, "Show: Front");
     await press(element, "Leave out: Hood filter");
     expect(find(element, "pre").textContent).toContain("leave_out:\n      - sensor.hood_filter");
+  });
+
+  describe("for people", () => {
+    const PEOPLE = [
+      person("ada", "home", ["phone", "wifi"], "wifi"),
+      tracker("phone", "home", { type: "gps" }),
+      tracker("wifi", "home"),
+      person("ben", "home"),
+      template("somebody", "on"),
+    ];
+    const PHONE = { "person.ada": "device_tracker.phone" };
+    const SOMEBODY = "binary_sensor.somebody";
+    const LEFT = { leave_out: ["person.ada"] };
+    /** The buttons of a person, or those for a helper. */
+    const pressed = (element: Element, name: string): (string | null)[] =>
+      [...itemOf(element, name).querySelectorAll('button[aria-pressed="true"]')].map((item) =>
+        textOf(item),
+      );
+    const isOut = (element: Element): boolean =>
+      labels(element).includes("Show: Ada") && button(element, "Phone: Ada").disabled;
+
+    /** What is pressed, and the topics that follow from it, from these on. */
+    const CASES: [string, TopicsConfig, string[], TopicsConfig][] = [
+      ["show, source", LEFT, ["Show: Ada", "Phone: Ada"], { presence: PHONE }],
+      ["source, leave out", {}, ["Phone: Ada", "Leave out: Ada"], { presence: PHONE, ...LEFT }],
+      [
+        "source, leave out, show",
+        {},
+        ["Phone: Ada", "Leave out: Ada", "Show: Ada"],
+        { presence: PHONE },
+      ],
+      [
+        "source, automatic, leave out",
+        {},
+        ["Phone: Ada", "Automatic: Ada", "Leave out: Ada"],
+        LEFT,
+      ],
+      [
+        "another source",
+        { presence: PHONE },
+        ["Wifi: Ada", "Leave out: Ada", "Show: Ada", "Person in Home Assistant: Ada"],
+        { presence: { "person.ada": "person.ada" } },
+      ],
+      [
+        "two people",
+        {},
+        ["Phone: Ada", "Person in Home Assistant: Ben", "Leave out: Ada"],
+        { presence: { ...PHONE, "person.ben": "person.ben" }, ...LEFT },
+      ],
+      [
+        "a helper for one, then for the other",
+        {},
+        ["Ada: Somebody", "Ben: Somebody"],
+        { presence: { "person.ben": SOMEBODY } },
+      ],
+      [
+        "a helper for one, who leaves it",
+        {},
+        ["Ada: Somebody", "Automatic: Ada", "Leave out: Ben"],
+        { leave_out: ["person.ben"] },
+      ],
+      [
+        "a helper for one, then for nobody",
+        {},
+        ["Ada: Somebody", "Leave out: Somebody"],
+        { leave_out: [SOMEBODY] },
+      ],
+    ];
+
+    it.each(CASES)("saves all of it: %s", async (_, topics, presses, expected) => {
+      const server = new Server(topics);
+      const { element } = await open(PEOPLE, { server });
+      if (topics.leave_out) await openLeftOut(element);
+      for (const label of presses) await press(element, label);
+      expect(server.topics).toEqual(Object.keys(expected).length > 0 ? expected : undefined);
+      expect(isOut(element)).toBe(expected.leave_out?.includes("person.ada") ?? false);
+      expect(findAll(element, "[role=alert]")).toHaveLength(0);
+    });
+
+    it.each(CASES)("collects all of it for a file: %s", async (_, topics, presses, expected) => {
+      const server = new Server(topics);
+      server.failure = { message: "Not supported" };
+      const { element } = await open(PEOPLE, { server });
+      if (topics.leave_out) await openLeftOut(element);
+      for (const label of presses) await press(element, label);
+      expect(find(element, "pre").textContent).toBe(toYaml({ topics: expected }, "  "));
+      expect(isOut(element)).toBe(expected.leave_out?.includes("person.ada") ?? false);
+    });
+
+    it("says that a source was not saved, although leaving the person out was", async () => {
+      const server = new Server();
+      const { element } = await open(PEOPLE, { server });
+      const { callWS } = server;
+      let count = 0;
+      element.hass = {
+        ...element.hass!,
+        callWS: (async (message: { type: string }) => {
+          if (message.type === "lovelace/config/save" && ++count === 1)
+            throw { message: "Disk full" };
+          return callWS!(message as never);
+        }) as HomeAssistant["callWS"],
+      };
+      await element.updateComplete;
+      button(element, "Phone: Ada").click();
+      await element.updateComplete;
+      button(element, "Leave out: Ada").click();
+      await settle(element);
+      expect(server.topics).toEqual(LEFT);
+      expect(textOf(find(element, "[role=alert]"))).toContain("Disk full");
+      expect(isOut(element)).toBe(true);
+      await press(element, "Show: Ada");
+      expect(pressed(element, "Ada")).toEqual(["Automatic"]);
+      await press(element, "Phone: Ada");
+      expect(server.topics).toEqual({ presence: PHONE });
+      expect(pressed(element, "Ada")).toEqual(["Phone"]);
+      expect(findAll(element, "[role=alert]")).toHaveLength(0);
+    });
+
+    it("goes back to the source before when another one is not saved", async () => {
+      const server = new Server();
+      const { element } = await open(PEOPLE, { server });
+      await press(element, "Phone: Ada");
+      server.failure = { message: "Disk full" };
+      await press(element, "Wifi: Ada");
+      expect(pressed(element, "Ada")).toEqual(["Phone"]);
+      expect(visible(itemOf(element, "Ada"))).toContain("Not saved, see below");
+      await press(element, "Ada: Somebody");
+      expect(pressed(element, "Somebody")).toEqual([]);
+      expect(pressed(element, "Ada")).toEqual(["Phone"]);
+      expect(server.topics).toEqual({ presence: PHONE });
+    });
   });
 
   it("waits until the saved dashboard is known, without another look", async () => {

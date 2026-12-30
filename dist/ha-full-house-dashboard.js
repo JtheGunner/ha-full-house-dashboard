@@ -8676,6 +8676,7 @@ function Tx(e, { is: t, isUsed: n, option: r }) {
 				label: "found_presence_automatic",
 				isPressed: n && r === void 0,
 				isDisabled: !n,
+				setting: "presence",
 				change: (t) => mx(t, e)
 			},
 			...l.map((t) => ({
@@ -8683,6 +8684,7 @@ function Tx(e, { is: t, isUsed: n, option: r }) {
 				text: t.name,
 				isPressed: n && r === t.id,
 				isDisabled: !n,
+				setting: "presence",
 				change: (n) => mx(n, e, t.id)
 			})),
 			n ? {
@@ -9141,25 +9143,26 @@ var b7 = class {
 		let t = this.configOf(e);
 		return this.isBlock ? n4({ [rh]: t }) : n4({ topics: t.topics ?? {} }, "  ");
 	}
-	async choose(e, t, n) {
-		let r = {
+	async choose(e, t, n, r) {
+		let i = {
 			key: t,
+			setting: r,
 			change: n,
 			isSaved: !1
 		};
-		if (this.made = [...this.made, r], this.errors.delete(t), this.changed(), this.isFile) this.replaceEarlier(r);
+		if (this.made = [...this.made, i], this.errors.delete(t), this.changed(), this.isFile) this.replaceEarlier(i);
 		else {
 			try {
-				await Ty(e, this.urlPath, n), r.isSaved = !0;
+				await Ty(e, this.urlPath, n), i.isSaved = !0;
 				let t = yh(e, this.urlPath);
-				typeof t == "object" && t.source !== "strategy" && (this.settled = void 0), this.replaceEarlier(r);
+				typeof t == "object" && t.source !== "strategy" && (this.settled = void 0), this.replaceEarlier(i);
 			} catch (e) {
 				if (e instanceof e2 && e.reason === "yaml") this.isFile = !0, this.isBlock = e.block !== void 0;
 				else {
-					let i = !this.made.some((e) => this.isAfter(e, r));
-					this.drop(r);
+					let r = !this.made.some((e) => this.isAfter(e, i));
+					this.drop(i);
 					let a = e instanceof Error ? e.message : String(e);
-					i && this.errors.set(t, {
+					r && this.errors.set(t, {
 						message: a,
 						change: n
 					});
@@ -9172,7 +9175,7 @@ var b7 = class {
 		this.made = this.made.filter((t) => !this.isAfter(e, t));
 	}
 	isAfter(e, t) {
-		return e.key === t.key && this.made.indexOf(e) > this.made.indexOf(t);
+		return e.key === t.key && e.setting === t.setting && this.made.indexOf(e) > this.made.indexOf(t);
 	}
 	drop(e) {
 		this.made = this.made.filter((t) => t !== e);
@@ -9871,11 +9874,11 @@ var r9 = 6, i9 = "rest", a9 = class extends Q {
             </span>` : y}
     </li>`;
 	}
-	button({ hass: e, isWaiting: t }, n, r, { label: i, text: a = w(e, i), other: o, isPressed: s, isDisabled: c = !1, change: l }, u) {
-		let d = `${r.key} ${u}`;
+	button({ hass: e, isWaiting: t }, n, r, { label: i, text: a = w(e, i), other: o, isPressed: s, isDisabled: c = !1, setting: l, change: u }, d) {
+		let f = `${r.key} ${d}`;
 		return v`<button
       class=${t && !c ? "asks waiting" : "asks"}
-      data-id=${d}
+      data-id=${f}
       data-other=${o ? w(e, o) : ""}
       aria-label="${a}: ${r.name}"
       aria-pressed=${s ?? y}
@@ -9883,10 +9886,10 @@ var r9 = 6, i9 = "rest", a9 = class extends Q {
       @click=${() => {
 			if (s) return;
 			let e = this.session;
-			e.frozen ??= n, e.pressed = d, this.said = {
+			e.frozen ??= n, e.pressed = f, this.said = {
 				key: r.key,
 				name: r.name
-			}, e.choose(this.hass, r.key, l);
+			}, e.choose(this.hass, r.key, u, l);
 		}}
     >
       <span>${a}</span>
