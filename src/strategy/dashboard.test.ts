@@ -305,13 +305,14 @@ describe("topics", () => {
     expect(shared.at(-1)!.title).toBe("At home");
     const both = [
       "Security, fh-security-card",
-      "Household, fh-appliance-card sensor.washer",
+      "Household, fh-appliance-card sensor.washer, fh-devices-card robots",
       "fh-household-card",
     ];
     expect(sections(shared.at(-1)!)).toEqual(both);
     expect(sections(viewsOf([...washer!, ...DOORS]).at(-1)!)).toEqual(both);
     expect(sections(viewsOf([...MACHINES, ...contact("front")]).at(-1)!)).toEqual([
-      "Household, fh-appliance-card sensor.washer, fh-appliance-card sensor.dryer",
+      "Household, fh-appliance-card sensor.washer, fh-appliance-card sensor.dryer, " +
+        "fh-devices-card robots",
       "fh-household-card",
       "Security, fh-security-card",
     ]);

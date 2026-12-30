@@ -1,6 +1,7 @@
 import type { TopicName } from "../config";
 import type { Discovery } from "../discovery/discovery";
 import { topicOf, type Tile } from "../discovery/layout";
+import type { Thing } from "../discovery/inventory";
 import type { Rated } from "../discovery/rating";
 import type { LocaleKey } from "../i18n";
 import { TOPIC_LOOKS } from "../topics/summary";
@@ -37,11 +38,19 @@ export function indexOf(discovery: Discovery): Index {
 export const isWhole = ({ ability, program }: Rated): boolean =>
   ability === "cleans" || program !== undefined;
 
-/** Small topics share a tile, so the page of a topic may have another name. */
-export const placeOf = ({ layout }: Discovery, topic: TopicName): Place | undefined =>
+/**
+ * Small topics share a tile, so the page of a topic may have another name. On a dashboard that is
+ * edited by hand, a topic may show only some of its devices, so `thing` asks for one of them.
+ */
+export const placeOf = (
+  { layout }: Discovery,
+  topic: TopicName,
+  thing?: Thing,
+): Place | undefined =>
   topic === "today"
     ? layout.today && "today"
-    : layout.tiles.find((tile) => tile[topic].length > 0)?.topic;
+    : layout.tiles.find((tile) => tile[topic].some((item) => !thing || item.thing.id === thing.id))
+        ?.topic;
 
 /** The list of a new installation counts, but is not enough for Today. */
 export const isMissingInToday = ({ layout }: Discovery, { ability }: Rated): boolean =>

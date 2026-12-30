@@ -2,7 +2,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { HOMES } from "../../test/homes";
 import { largeHome } from "../../test/homes/large-home";
-import { contact, level, list, many, single, socket, vacuum } from "../../test/homes/parts";
+import {
+  contact,
+  level,
+  list,
+  machine,
+  many,
+  single,
+  socket,
+  vacuum,
+} from "../../test/homes/parts";
 import { find, findAll, mount, textOf, withState } from "../../test/mount";
 import type { FullHouseConfig, TopicsConfig } from "../core/config";
 import { forgetDashboards, noteDashboard } from "../core/shown-dashboard";
@@ -525,6 +534,66 @@ describe("a choice after Home Assistant has taken control", () => {
       server: takenOver([{ type: "custom:fh-household-card" }]),
     });
     expect(headings(element)).toEqual(["Shown", "Household"]);
+  });
+
+  /** Two with parts, one without. */
+  const PLAIN = named(single("vacuum", "plain", "hall", { state: "docked" }), "Plain");
+  /** The names below the heading of Household, and those below the note without a place. */
+  const placed = (element: Element): Record<string, string[]> =>
+    Object.fromEntries(
+      findAll(element, ".group h3, .group p").map((head) => [
+        /no tile/.test(textOf(head)) ? "none" : textOf(head),
+        [...(head.nextElementSibling?.querySelectorAll(".name") ?? [])].map(textOf),
+      ]),
+    );
+
+  it("counts the list of robots and the card of a machine as places for their devices", async () => {
+    const washer = machine("washer", "miele", "hall");
+    const cards = [tile("security"), { type: "custom:fh-devices-card", robots: true }];
+    const { element } = await open([...DOORS, ...ROBOTS, ...washer], { server: takenOver(cards) });
+    expect(placed(element).Household).toHaveLength(2);
+    expect(placed(element).none).toHaveLength(1);
+    element.remove();
+    forgetDashboards();
+    const both = [...cards, { type: "custom:fh-appliance-card", entity: "sensor.washer" }];
+    const next = await open([...DOORS, ...ROBOTS, ...washer], { server: takenOver(both) });
+    expect(placed(next.element).Household).toHaveLength(3);
+    expect(placed(next.element).none).toBeUndefined();
+    next.element.remove();
+    forgetDashboards();
+    // A list with devices of its own is none of Household.
+    const own = { type: "custom:fh-devices-card", robots: true, entities: ["light.a"] };
+    const last = await open([...DOORS, ...ROBOTS], { server: takenOver([tile("security"), own]) });
+    expect(placed(last.element).none).toHaveLength(2);
+  });
+
+  it("names the lines of Household only for what they always have", async () => {
+    const lines = { type: "custom:fh-household-card" };
+    const { element } = await open([...ROBOTS, PLAIN], { server: takenOver([lines]) });
+    expect(placed(element).Household).toHaveLength(2);
+    expect(placed(element).none).toEqual(["Plain"]);
+    element.remove();
+    forgetDashboards();
+    const list = { type: "custom:fh-devices-card", robots: true };
+    const both = await open([...ROBOTS, PLAIN], { server: takenOver([lines, list]) });
+    expect(placed(both.element).Household).toContain("Plain");
+  });
+
+  it("speaks of the header only where one says what needs the user", async () => {
+    const header = { type: "custom:fh-header-card" };
+    for (const [cards, isThere] of [
+      [[], false],
+      [[header], true],
+      [[{ ...header, room: "hall" }], false],
+      [[{ ...header, hide_chips: ["device"] }], false],
+    ] as [object[], boolean][]) {
+      const { element } = await open(DOORS, { server: takenOver(cards) });
+      const text = textOf(find(element, ".page"));
+      expect(text.includes("The header card says"), JSON.stringify(cards)).toBe(isThere);
+      expect(text).not.toContain("no card lists them");
+      element.remove();
+      forgetDashboards();
+    }
   });
 
   it("says at the lines without a place that no card is left for them", async () => {

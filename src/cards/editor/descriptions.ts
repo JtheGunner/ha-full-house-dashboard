@@ -220,8 +220,11 @@ const entity: CardDescription = {
 const isOnlyEntity = (entry: unknown): entry is { entity: string } =>
   typeof entry === "object" && entry !== null && Object.keys(entry).join() === "entity";
 
+/** Devices that were chosen win over the robots, see the card. */
+const hasRobots = ({ robots, entities }: Values): boolean => robots === true && !entities;
+
 const devices: CardDescription = {
-  fields: (hass) => [
+  fields: (hass, config) => [
     {
       name: "entities",
       label: "devices",
@@ -229,16 +232,22 @@ const devices: CardDescription = {
         name: { label: "name", helper: "device_name_note", selector: { text: {} } },
         icon: { label: "icon", helper: "as_device", selector: { icon: {} } },
       }),
-      required: true,
+      required: !hasRobots(config),
     },
+    flag("robots", "robots", "robots_note"),
     flag("full_name", "full_name", "full_name_note"),
   ],
-  toForm: (_hass, config) => listToForm(config, "entities"),
-  fromForm: (_hass, changed) => {
+  toForm: (_hass, config) => ({ ...listToForm(config, "entities"), robots: hasRobots(config) }),
+  // Only one of the two applies, so choosing one gives up the other where it can be seen.
+  fromForm: (_hass, changed, config) => {
+    if ("robots" in changed)
+      return { ...changed, entities: changed.robots ? undefined : (config.entities ?? []) };
     if (!("entities" in changed)) return changed;
     const entries = Array.isArray(changed.entities) ? cleanEntries(changed.entities) : [];
+    if (entries.length === 0 && hasRobots(config)) return { ...changed, entities: undefined };
     return {
       ...changed,
+      robots: undefined,
       entities: entries.map((entry) => (isOnlyEntity(entry) ? entry.entity : entry)),
     };
   },

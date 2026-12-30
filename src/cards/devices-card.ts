@@ -1,6 +1,8 @@
-import { nothing, type TemplateResult } from "lit";
+import { css, html, nothing, type TemplateResult } from "lit";
 import { checkOptions, requireOption } from "../core/card-options";
 import { entityIdOf } from "../core/config";
+import { machinesOf } from "../core/discovery/discovery";
+import { languageOf, t } from "../core/i18n";
 import { roomGroups } from "../core/room-groups";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
@@ -21,7 +23,18 @@ const PREVIEWED_DEVICES = 4;
 
 /** Several devices, such as all of one kind in a room. */
 export class DevicesCard extends FullHouseCard<DevicesCardConfig> {
-  static override styles = [cardStyles, deviceListStyles, noticeStyles];
+  static override styles = [
+    cardStyles,
+    deviceListStyles,
+    noticeStyles,
+    css`
+      p {
+        margin: 0 4px;
+        font-size: 14px;
+        color: var(--fh-text-soft);
+      }
+    `,
+  ];
 
   static getStubConfig(hass: HomeAssistant): object {
     const [room] = shownRooms(hass);
@@ -60,11 +73,18 @@ export class DevicesCard extends FullHouseCard<DevicesCardConfig> {
     );
   }
 
+  /** On the page of Household, nothing else would say so once its last device was left out. */
+  private withoutRobots(hass: HomeAssistant): TemplateResult | typeof nothing {
+    if (machinesOf(this.discovery(hass)).length > 0) return nothing;
+    return html`<p lang=${languageOf(hass)}>${t(hass, "no_devices_left")}</p>`;
+  }
+
   protected override render(): TemplateResult | typeof nothing {
     const { hass, config } = this;
     if (!hass || !config) return nothing;
     const items = this.items(hass);
-    if (items.length === 0) return config.entities ? notice(hass, "devices_missing") : nothing;
+    if (items.length === 0)
+      return config.entities ? notice(hass, "devices_missing") : this.withoutRobots(hass);
     return deviceList(hass, this.ownDashboard, items, config.full_name);
   }
 }

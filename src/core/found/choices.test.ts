@@ -339,26 +339,34 @@ const PAGES: [string, () => Page][] = [
 ];
 
 /** What can be left of the cards of the topics after "Take control". */
-const LEFT_CARDS: [string, TopicCards][] = [
+const NO_CARDS: TopicCards = {
+  topicTiles: new Set(),
+  topicPages: new Set(),
+  hasRobots: false,
+  machines: new Set(),
+  hasToday: false,
+  hasHeader: false,
+};
+const LEFT_CARDS: [string, Partial<TopicCards>][] = [
   [
     "all cards",
     {
       topicTiles: new Set(["household", "security"]),
       topicPages: new Set(["household", "security"]),
+      hasRobots: true,
       hasToday: true,
+      hasHeader: true,
     },
   ],
-  ["one tile for all", { topicTiles: new Set(["home"]), topicPages: new Set(), hasToday: false }],
-  [
-    "only Household",
-    { topicTiles: new Set(["household"]), topicPages: new Set(), hasToday: false },
-  ],
+  ["one tile for all", { topicTiles: new Set(["home"]) }],
+  ["only Household", { topicTiles: new Set(["household"]) }],
   [
     "Household and the page of Security",
-    { topicTiles: new Set(["household"]), topicPages: new Set(["security"]), hasToday: false },
+    { topicTiles: new Set(["household"]), topicPages: new Set(["security"]) },
   ],
-  ["only pages", { topicTiles: new Set(), topicPages: new Set(["security"]), hasToday: false }],
-  ["no card", { topicTiles: new Set(), topicPages: new Set(), hasToday: false }],
+  ["only pages", { topicPages: new Set(["security", "household"]) }],
+  ["only the robots", { hasRobots: true }],
+  ["no card", {}],
 ];
 
 describe.each(LEFT_CARDS)("on a dashboard edited by hand with %s", (_name, cards) => {
@@ -366,7 +374,10 @@ describe.each(LEFT_CARDS)("on a dashboard edited by hand with %s", (_name, cards
     const { hass, config } = open();
     const home = buildHome(hass, config);
     const placed = (next: FullHouseConfig): Page => {
-      const discovery = placedByHand(discoveryOf(hass, next, { ...home }), cards);
+      const discovery = placedByHand(discoveryOf(hass, next, { ...home }), {
+        ...NO_CARDS,
+        ...cards,
+      });
       return { hass, config: next, discovery, lines: [] };
     };
     const at = placed(config);

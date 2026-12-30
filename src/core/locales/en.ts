@@ -11,6 +11,7 @@ export const en = {
   media: "Media",
   devices: "Devices",
   sensors: "Sensors",
+  no_devices_left: "No machine or robot is left here",
   devices_missing: "Choose devices",
   room_missing: "Choose a room",
   room_unknown: "This room no longer exists",
@@ -274,7 +275,8 @@ export const en = {
   found_note_by_hand:
     "The automatic selection finds this. You can correct it, and your choice counts at once for the cards that are on your dashboard. New tiles, cards and pages no longer appear by themselves, because you edit it by hand now.",
   found_no_tile:
-    "Your dashboard has no tile for these, and no card lists them. They stay in their rooms, and the header card says when they need you.",
+    "Your dashboard has no tile for these, and no list of Security or Household that always shows them. What has a room stays in it.",
+  found_header_speaks: "The header card says when they need you.",
   found_alone:
     "A single device gets no topic of its own. It stays in its room, and the top of the home view says when it needs you.",
   found_nothing:
@@ -327,7 +329,7 @@ export const en = {
   found_no_topic: "You want to see this, but there is no topic for it yet",
   found_with_security: "Appears together with Security",
   found_now_in: "Now shown in",
-  found_now_in_room: "Now only in its room",
+  found_now_without_tile: "Now counts for the topics, without a tile",
   found_now_left_out: "Now left out",
   found_with_device: "Left out with its device",
   found_settled: "Settled by another choice",
@@ -386,6 +388,9 @@ export const en = {
     "Default: switches a light, runs a scene, a script or a button, and opens the popup of everything else. Holding opens the popup in browsers that report it.",
   tap_device_note: "Default: opens the popup",
   device_name_note: "Empty: the name of the device, without that of its room",
+  robots: "All robots",
+  robots_note:
+    'The robots that vacuum, mop or mow, as chosen under "What was found". Choosing devices above turns this off.',
   full_name: "Show the full name",
   full_name_note: "Also with the name of the room in it",
   device_color_note:

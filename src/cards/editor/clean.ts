@@ -20,6 +20,7 @@ const OPTIONS = new Set([
   "hide_value",
   "icon",
   "name",
+  "robots",
   "room",
   "subtitle",
   "subtitle_attribute",

@@ -16,6 +16,7 @@ import { placeName, type Place } from "../core/found/places";
 import { restOf } from "../core/found/rest";
 import type { Home } from "../core/home-model";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
+import type { TopicCards } from "../core/shown-dashboard";
 import { modeOf, styleOf } from "../core/tokens";
 import type { HomeAssistant } from "../core/types";
 import { askStyles } from "../popup/controls/ask-controller";
@@ -283,7 +284,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
       >
         <p>${t(hass, view.lines.length > 0 ? note : "found_nothing")}</p>
         ${view.isAlone && !isByHand ? html`<p>${t(hass, "found_alone")}</p>` : nothing}
-        ${view.lines.length > 0 ? this.groups(context, view, isByHand) : nothing}
+        ${view.lines.length > 0 ? this.groups(context, view, saved?.byHand) : nothing}
         ${this.rest(context)} ${this.problem(hass, session)}
       </div>
       <span class="said" role="status">${this.saidText(context, view)}</span>`;
@@ -294,7 +295,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     return { lines, isAlone: isAlone(discovery, lines) };
   }
 
-  private groups(context: Context, view: FoundView, isByHand: boolean): TemplateResult {
+  private groups(context: Context, view: FoundView, byHand?: TopicCards): TemplateResult {
     const { hass } = context;
     const of = (group: FoundGroup): FoundLine[] =>
       view.lines.filter((line) => line.group === group);
@@ -321,7 +322,10 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     // Lines without a place come first, right below "Shown".
     const placeHead = (place: Place | undefined): TemplateResult | typeof nothing => {
       if (place) return listHeading(t(hass, placeName(place)), true);
-      return isByHand ? html`<p>${t(hass, "found_no_tile")}</p>` : nothing;
+      if (!byHand) return nothing;
+      return html`<p>
+        ${t(hass, "found_no_tile")} ${byHand.hasHeader ? t(hass, "found_header_speaks") : nothing}
+      </p>`;
     };
     const isOpen = this.session!.opened.has("left_out");
     return html`<div class="group">

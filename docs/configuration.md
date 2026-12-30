@@ -159,7 +159,7 @@ Administrators change it with the **gear** beside the title in the header card, 
 | `hide`                                                      | Applies to counts, popups and automatic buttons. A list with chosen devices that is already on a page keeps them; remove them there    |
 | `room_order`, `views`, `rooms`: `hide`                      | Not in the settings, because you arrange rooms and pages yourself. What is stored stays, and a room hidden before is still not counted |
 
-- **What was found:** the page still explains and corrects the selection. The gear leads there as well as the link on the page of a topic, as long as you keep the page. It names only places that are on your dashboard: tiles, and the cards of Security and Household. Without a card for today, calendars and lists cannot be chosen; without a tile for a topic, the header card says what needs you. As with the gear, there is no choice while you edit the dashboard.
+- **What was found:** the page still explains and corrects the selection. The gear leads there as well as the link on the page of a topic, as long as you keep the page. It names only places that are on your dashboard: tiles, and the cards that always show a device of Security or Household. Without a card for today, calendars and lists cannot be chosen; without a tile for a topic, the header card says what needs you. As with the gear, there is no choice while you edit the dashboard.
 - **Taken over earlier:** a dashboard without the block uses the first copy it finds on a card. The first change creates the block. If the copies differ, all cards then follow the block; the copies stay but no longer count.
 - **YAML mode:** Home Assistant cannot save such a dashboard. The settings and "What was found" show the finished block to copy.
 
@@ -259,7 +259,7 @@ entities:
 full_name: true
 ```
 
-While the list is empty, the card asks you to choose devices. With `robots: true` it follows [`topics`](#topics) and `hide`, and is not there without a robot; the page of Household uses it. A list with `entities` always shows exactly these devices.
+While the list is empty, the card asks you to choose devices. With `robots: true` it follows [`topics`](#topics) and `hide`, and is empty without a robot, or says so where there is no machine either; the page of Household uses it. A list with `entities` always shows exactly these devices.
 
 ### Active now card
 

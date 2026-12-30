@@ -421,7 +421,11 @@ describe("a change in one field", () => {
       change: { name: "Den" },
     },
     devices: {
-      config: { entities: ["light.b", entry, { entity: "light.c" }], full_name: true },
+      config: {
+        entities: ["light.b", entry, { entity: "light.c" }],
+        robots: true,
+        full_name: true,
+      },
       change: { full_name: undefined },
     },
     active: {
@@ -501,6 +505,39 @@ describe("the editor of the devices card", () => {
       { type: devices, entities: [] },
       { type: devices, entities: [], full_name: true },
     ]);
+  });
+});
+
+describe("the editor of the list of robots", () => {
+  const type = "custom:fh-devices-card";
+  const isRequired = (element: CardEditor): unknown => field(element, "entities").required;
+
+  it("shows that the robots are chosen, and asks for no devices", async () => {
+    const element = await editor("devices", { robots: true });
+    expect(form(element).data.robots).toBe(true);
+    expect(isRequired(element)).toBe(false);
+    await fill(element, { full_name: true });
+    expect(saved).toEqual([{ type, robots: true, full_name: true }]);
+  });
+
+  it("turns the switch off with the first device, and drops the devices with the switch", async () => {
+    const element = await editor("devices", { robots: true });
+    await fill(element, { entities: [{ entity: "light.a" }] });
+    expect(form(element).data.robots).toBeFalsy();
+    expect(isRequired(element)).toBe(true);
+    await fill(element, { robots: true });
+    await fill(element, { robots: false });
+    expect(saved).toEqual([
+      { type, entities: ["light.a"] },
+      { type, robots: true },
+      { type, entities: [] },
+    ]);
+  });
+
+  it("shows the switch off where devices win", async () => {
+    const element = await editor("devices", { robots: true, entities: ["light.a"] });
+    expect(form(element).data.robots).toBe(false);
+    expect(isRequired(element)).toBe(true);
   });
 });
 

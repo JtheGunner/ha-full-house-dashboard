@@ -16,8 +16,14 @@ export interface TopicCards {
   topicTiles: ReadonlySet<unknown>;
   /** The topics whose devices a card of their page lists. */
   topicPages: ReadonlySet<PageTopic>;
+  /** Whether a card lists the robots that the topic Household has. */
+  hasRobots: boolean;
+  /** The entities of machines that have a card. */
+  machines: ReadonlySet<unknown>;
   /** Whether a card shows events and tasks. */
   hasToday: boolean;
+  /** Whether a header says what devices without a tile need. */
+  hasHeader: boolean;
 }
 
 /** What the saved dashboard of a page says about the cards on it. */
@@ -59,19 +65,25 @@ export function forgetDashboards(): void {
 }
 
 /** The cards on a dashboard, however deep they sit in stacks, sections and sidebars. */
-function cardsIn(node: unknown): { type?: unknown; topic?: unknown }[] {
+function cardsIn(node: unknown): Record<string, unknown>[] {
   if (typeof node !== "object" || node === null) return [];
+  const own = node as Record<string, unknown>;
   // A copy of the settings has the pages of the user as they once were.
   const deeper = Object.entries(node).flatMap(([key, value]) =>
     key === "dashboard" ? [] : cardsIn(value),
   );
-  return "type" in node ? [node, ...deeper] : deeper;
+  return "type" in own ? [own, ...deeper] : deeper;
 }
 
 const PAGE_CARDS: [type: string, topic: PageTopic][] = [
   ["custom:fh-security-card", "security"],
   ["custom:fh-household-card", "household"],
 ];
+/** The chip that says it is only on the home view, and can be hidden. */
+const speaksForDevices = ({ type, room, hide_chips }: Record<string, unknown>): boolean =>
+  type === "custom:fh-header-card" &&
+  !room &&
+  !(Array.isArray(hide_chips) && hide_chips.includes("device"));
 const TODAY_CARDS: unknown[] = ["custom:fh-today-card", "custom:fh-today-page-card"];
 
 function read(saved: SavedDashboard): ShownDashboard {
@@ -96,6 +108,15 @@ function read(saved: SavedDashboard): ShownDashboard {
           ([, topic]) => topic,
         ),
       ),
+      // Devices of the user's own win over the robots.
+      hasRobots: cards.some(
+        ({ type, robots, entities }) =>
+          type === "custom:fh-devices-card" && robots === true && !entities,
+      ),
+      machines: new Set(
+        cards.filter(({ type }) => type === "custom:fh-appliance-card").map(({ entity }) => entity),
+      ),
+      hasHeader: cards.some(speaksForDevices),
       hasToday: cards.some(({ type }) => TODAY_CARDS.includes(type)),
     },
   };

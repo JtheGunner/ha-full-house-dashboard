@@ -157,9 +157,10 @@ function placeText(
   discovery: Discovery,
   { leads: [id = ""] }: Subject,
 ): string {
-  const ability: AbilityName = indexOf(discovery).rated.get(id)?.ability ?? "person";
-  const place = placeOf(discovery, topicOf(ability));
+  const item = indexOf(discovery).rated.get(id);
+  const ability: AbilityName = item?.ability ?? "person";
+  const place = placeOf(discovery, topicOf(ability), item?.thing);
   return place
     ? `${t(hass, "found_now_in")}: ${t(hass, placeName(place))}`
-    : t(hass, "found_now_in_room");
+    : t(hass, "found_now_without_tile");
 }

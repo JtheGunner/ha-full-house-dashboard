@@ -1513,9 +1513,17 @@ describe("the topics after Home Assistant has taken control", () => {
     expect(await listed({ robots: true, ...own }, { leave_out: ["vacuum.robot"] })).toBe(1);
   });
 
-  it("leave no trace of a list of robots without any", async () => {
-    const element = await show("fh-devices-card", { robots: true }, {}, doors);
-    expect(findAll(element, ".notice, .devices")).toEqual([]);
+  it("let the list of robots say that nothing is left, unless a machine is", async () => {
+    const list = async (entities: FixtureEntity[], topics: TopicsConfig): Promise<Element> => {
+      forgetDashboards();
+      return show("fh-devices-card", { robots: true }, topics, entities);
+    };
+    const robot = vacuum("robot", "bath");
+    const left = "No machine or robot is left here";
+    expect(textOf(find(await list(robot, { leave_out: ["vacuum.robot"] }), "p"))).toBe(left);
+    expect(textOf(find(await list(machine, { leave_out: [WASHER] }), "p"))).toBe(left);
+    expect(findAll(await list(machine, {}), "p, .notice, .devices")).toEqual([]);
+    expect(findAll(await list([...machine, ...robot], {}), "p")).toEqual([]);
   });
 });
 

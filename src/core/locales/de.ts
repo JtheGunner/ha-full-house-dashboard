@@ -13,6 +13,7 @@ export const de: Record<LocaleKey, string> = {
   media: "Medien",
   devices: "Geräte",
   sensors: "Sensoren",
+  no_devices_left: "Hier ist kein Gerät und kein Roboter mehr",
   devices_missing: "Wähle Geräte",
   room_missing: "Wähle einen Raum",
   room_unknown: "Diesen Raum gibt es nicht mehr",
@@ -278,7 +279,8 @@ export const de: Record<LocaleKey, string> = {
   found_note_by_hand:
     "Das findet die automatische Auswahl. Du kannst es korrigieren, und deine Wahl gilt sofort für die Karten auf deinem Dashboard. Neue Kacheln, Karten und Seiten erscheinen nicht mehr von selbst, weil du es jetzt von Hand bearbeitest.",
   found_no_tile:
-    "Dein Dashboard hat dafür keine Kachel, und keine Karte führt sie auf. Diese Geräte bleiben in ihren Räumen, und die Kopfzeile sagt, wenn sie dich brauchen.",
+    "Dein Dashboard hat dafür keine Kachel und keine Liste von Sicherheit oder Haushalt, die sie immer zeigt. Was einen Raum hat, bleibt dort.",
+  found_header_speaks: "Die Kopfzeile sagt, wenn sie dich brauchen.",
   found_alone:
     "Ein einzelnes Gerät bekommt kein eigenes Thema. Es bleibt in seinem Raum, und oben auf der Startseite steht, wenn es dich braucht.",
   found_nothing:
@@ -332,7 +334,7 @@ export const de: Record<LocaleKey, string> = {
   found_no_topic: "Das möchtest du sehen, aber es gibt noch kein Thema dafür",
   found_with_security: "Erscheint zusammen mit Sicherheit",
   found_now_in: "Jetzt angezeigt unter",
-  found_now_in_room: "Jetzt nur in seinem Raum",
+  found_now_without_tile: "Zählt jetzt zu den Themen, ohne Kachel",
   found_now_left_out: "Jetzt weggelassen",
   found_with_device: "Mit seinem Gerät weggelassen",
   found_settled: "Durch eine andere Wahl erledigt",
@@ -392,6 +394,9 @@ export const de: Record<LocaleKey, string> = {
     "Standard: schaltet ein Licht, führt eine Szene, ein Skript oder eine Taste aus und öffnet bei allem anderen das Pop-up. Gedrückt halten öffnet das Pop-up in Browsern, die es melden.",
   tap_device_note: "Standard: öffnet das Pop-up",
   device_name_note: "Leer: der Name des Geräts, ohne den seines Raums",
+  robots: "Alle Roboter",
+  robots_note:
+    "Die Roboter, die saugen, wischen oder mähen, wie unter «Was gefunden wurde» gewählt. Geräte oben auszuwählen schaltet das aus.",
   full_name: "Vollen Namen anzeigen",
   full_name_note: "Auch mit dem Namen des Raums darin",
   device_color_note:

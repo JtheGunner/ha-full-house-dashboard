@@ -36,7 +36,7 @@ export interface FoundLine {
   key: string;
   group: FoundGroup;
   topic?: TopicName;
-  /** The page that shows it now; missing where it is only in its room. */
+  /** The page that shows it now; missing where no tile or list of a topic has it. */
   place?: Place;
   name: string;
   text: string;
@@ -88,7 +88,9 @@ export function foundIn(
     (group === "shown" ? places.indexOf(place) * 10 + topics.indexOf(topic!) : 0);
   return lines
     .map((line) =>
-      line.group === "shown" ? { ...line, place: placeOf(discovery, line.topic!) } : line,
+      line.group === "shown"
+        ? { ...line, place: placeOf(discovery, line.topic!, line.subject?.thing) }
+        : line,
     )
     .sort((a, b) => rank(a) - rank(b))
     .map((line) =>
