@@ -29,10 +29,10 @@ export const ru: Locale = {
     other: "{count} батареи разряжено",
   },
   title_batteries_low: {
-    one: "Низкий заряд батареи",
-    few: "Низкий заряд батарей",
-    many: "Низкий заряд батарей",
-    other: "Низкий заряд батарей",
+    one: "Низкий заряд",
+    few: "Низкий заряд",
+    many: "Низкий заряд",
+    other: "Низкий заряд",
   },
   count_problems: {
     one: "{count} проблема",

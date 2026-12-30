@@ -179,6 +179,26 @@ describe("the other languages", () => {
     expect(Object.keys(dictionaries).sort().join(" ")).toBe(promised);
   });
 
+  it("counts in Portuguese as in Portugal unless Brazil is meant", () => {
+    const lights = (language: string, count: number): string =>
+      t({ language }, "lights_on", { count }).replace(/^\d+ /, "");
+    for (const language of ["pt", "pt-PT", "pt-AO"]) {
+      expect(lights(language, 0), language).toBe(lights(language, 2));
+      expect(lights(language, 1), language).not.toBe(lights(language, 2));
+    }
+    expect(lights("pt-BR", 0)).toBe(lights("pt-BR", 1));
+    // Dates and numbers, too: Intl takes "pt" for Brazil.
+    expect(languageOf({ language: "pt" })).toBe("pt-PT");
+    expect(languageOf({ language: "pt-BR" })).toBe("pt-BR");
+  });
+
+  it.each(["ru", "uk"])("has titles without a number that fit 1 and 21 in %s", (language) => {
+    for (const [key, text] of Object.entries(dictionaries[language]!)) {
+      if (typeof text === "string" || text.other.includes("{count}")) continue;
+      expect(new Set(formsOf(text)).size, key).toBe(1);
+    }
+  });
+
   it.each(["pl", "ru", "uk", "cs"])("tells one, few and many apart in %s", (language) => {
     const words = [1, 2, 5, 22].map((count) =>
       t({ language }, "lights_on", { count }).replace(String(count), ""),

@@ -44,6 +44,9 @@ export const dictionaries: Record<string, Locale> = {
 /** Norwegian without saying which one is Bokmål. */
 const ALIASES: Record<string, string> = { no: "nb" };
 
+/** Where Intl means another country than the dictionary: "pt" alone counts and writes as in Brazil. */
+const INTL_TAGS: Record<string, string> = { pt: "pt-PT" };
+
 /** From here on, no count below a million needs a form that a smaller one has not needed already. */
 const ALL_FORMS_BY = 200;
 
@@ -81,7 +84,7 @@ function spokenTo(hass: User): { language: string; dictionary: string } {
   if (known) return known;
   const dictionary = dictionaryOf(wanted);
   const found = dictionary
-    ? { language: tagOf(wanted), dictionary }
+    ? { language: INTL_TAGS[wanted.toLowerCase()] ?? tagOf(wanted), dictionary }
     : { language: "en", dictionary: "en" };
   spoken.set(wanted, found);
   return found;
@@ -92,7 +95,8 @@ export const languageOf = (hass: User): string => spokenTo(hass).language;
 
 const pluralRules = new Map<string, Intl.PluralRules>();
 
-function categoryOf(language: string, count: number): Intl.LDMLPluralRule {
+function categoryOf(dictionary: string, count: number): Intl.LDMLPluralRule {
+  const language = INTL_TAGS[dictionary] ?? dictionary;
   const rules = pluralRules.get(language) ?? new Intl.PluralRules(language);
   pluralRules.set(language, rules);
   return rules.select(count);
@@ -100,11 +104,11 @@ function categoryOf(language: string, count: number): Intl.LDMLPluralRule {
 
 /** A text before its placeholders are filled, in the form for `count` if it has several. */
 function patternOf(hass: User, key: LocaleKey, count: unknown): string {
-  const { language, dictionary } = spokenTo(hass);
+  const { dictionary } = spokenTo(hass);
   const texts: Locale = dictionaries[dictionary] ?? en;
   const text = texts[key];
   if (typeof text === "string") return text;
-  return (typeof count === "number" && text[categoryOf(language, count)]) || text.other;
+  return (typeof count === "number" && text[categoryOf(dictionary, count)]) || text.other;
 }
 
 /** In one pass, so that a value such as a name is never taken for a placeholder. */
