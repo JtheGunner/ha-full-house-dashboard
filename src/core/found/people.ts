@@ -3,6 +3,8 @@ import { sourcesOf, type Person } from "../discovery/people";
 import { t, type LocaleKey } from "../i18n";
 import { friendlyName } from "../names";
 import {
+  canBeStale,
+  pastProblem,
   whereaboutsOf,
   type Problem,
   type Source,
@@ -67,7 +69,52 @@ export function personText(
   ]);
 }
 
-function reasonsFor(person: Person, { id, isUsed }: Source): LocaleKey[] {
+/**
+ * As long as `personText` can become through other states or another choice. Only a press or a visit
+ * may move what is on the page, not a phone that comes home.
+ */
+function longestText(
+  hass: HomeAssistant,
+  person: Person,
+  options: NonNullable<Subject["options"]>,
+  { combined }: Discovery["presence"],
+  checks: SourceChecks,
+): string {
+  const longest = (texts: string[]): string =>
+    texts.reduce((found, text) => (text.length > found.length ? text : found), "");
+  const isUsed = (id: string): boolean => combined.has(id) || (checks(id)?.automations ?? 0) > 0;
+  const heads = options.flatMap(({ id }) => {
+    const source = `${t(hass, "found_source")}: ${sourceName(hass, person, id)}`;
+    const reasons = reasonsFor({ ...person, chosen: undefined }, { id, isUsed: isUsed(id) });
+    return [
+      join([source, t(hass, "found_chosen")]),
+      join([source, ...reasons.map((reason) => t(hass, reason))]),
+    ];
+  });
+  const sources = options.map(({ id }) => {
+    const { changes, days } = checks(id) ?? {};
+    const problems = new Set([
+      "unknown" as const,
+      ...(canBeStale(hass, id) ? ["stale" as const] : []),
+      ...(checks(id) ? [pastProblem({ changes, days })] : []),
+    ]);
+    const texts = [...problems].map((problem) =>
+      whatIsSaid(hass, { isDisputed: true }, { problem, isHome: false, changes }),
+    );
+    return `${sourceName(hass, person, id)}: ${longest(texts.map((text) => text ?? ""))}`;
+  });
+  return join([
+    t(hass, "found_person"),
+    longest([
+      ...heads,
+      t(hass, "found_disputed"),
+      join([t(hass, "not_sure"), t(hass, "found_chosen")]),
+    ]),
+    ...sources,
+  ]);
+}
+
+function reasonsFor(person: Person, { id, isUsed }: Pick<Source, "id" | "isUsed">): LocaleKey[] {
   if (person.chosen !== undefined) return ["found_chosen"];
   const helper = person.helpers.find((other) => other.id === id);
   return [
@@ -81,8 +128,8 @@ function reasonsFor(person: Person, { id, isUsed }: Source): LocaleKey[] {
 /** Why a source is not believed, or what it says where others say something else. */
 function whatIsSaid(
   hass: HomeAssistant,
-  { isDisputed }: Whereabouts,
-  { problem, isHome, changes }: Source,
+  { isDisputed }: Pick<Whereabouts, "isDisputed">,
+  { problem, isHome, changes }: Omit<Source, "id" | "isUsed">,
 ): string | undefined {
   if (problem) return t(hass, PROBLEMS[problem]).replace("{count}", String(changes));
   return isDisputed ? t(hass, isHome ? "at_home" : "away") : undefined;
@@ -99,12 +146,14 @@ export function presenceLines(
   const people = presence.persons.map((person): FoundLine => {
     const { id } = person;
     const isShown = layout.people.includes(id);
+    const options = sourceOptions(hass, person);
     return {
       key: `person ${id}`,
       group: isShown ? "shown" : "left_out",
       place: isShown ? "people" : undefined,
       name: nameOf(hass, id),
       text: personText(hass, discovery, checks, id),
+      longest: isShown ? longestText(hass, person, options, presence, checks) : undefined,
       icon: abilityIcon("person"),
       kind: `person ${isShown}`,
       things: THINGS.person,
@@ -114,7 +163,7 @@ export function presenceLines(
         ids: [id],
         leads: [id],
         leave: [id],
-        options: sourceOptions(hass, person),
+        options,
       },
     };
   });

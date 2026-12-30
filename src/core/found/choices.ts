@@ -1,5 +1,5 @@
 import { entityIdSet, type FullHouseConfig } from "../config";
-import type { AbilityName, Question } from "../discovery/abilities";
+import type { Question } from "../discovery/abilities";
 import type { Discovery } from "../discovery/discovery";
 import type { Thing } from "../discovery/inventory";
 import { topicOf } from "../discovery/layout";
@@ -219,11 +219,11 @@ export function changedText(
 function placeText(
   hass: HomeAssistant,
   discovery: Discovery,
-  { leads: [id = ""] }: Subject,
+  { type, leads: [id = ""] }: Subject,
 ): string {
   const item = indexOf(discovery).rated.get(id);
-  const ability: AbilityName = item?.ability ?? "person";
-  const place = placeOf(discovery, topicOf(ability), item?.thing);
+  const place =
+    type === "person" ? "people" : item && placeOf(discovery, topicOf(item.ability), item.thing);
   return place
     ? `${t(hass, "found_now_in")}: ${t(hass, placeName(place))}`
     : t(hass, "found_now_without_tile");

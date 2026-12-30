@@ -43,6 +43,8 @@ export interface FoundLine {
   place?: Place;
   name: string;
   text: string;
+  /** The longest that the text can become while the page is open, which keeps that space. */
+  longest?: string;
   icon: string;
   /** The same for lines of the same kind and reason, which can stand together. */
   kind: string;

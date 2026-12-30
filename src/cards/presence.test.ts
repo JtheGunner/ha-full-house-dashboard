@@ -6,6 +6,7 @@ import { find, findAll, mount, textOf, withState } from "../../test/mount";
 import { combining, historyWith, person, tracker } from "../../test/presence";
 import { topicHass } from "../../test/topics";
 import type { TopicsConfig } from "../core/config";
+import { discoveryFor } from "./base-card";
 import { forgetPresenceChecks } from "../core/topics/presence-store";
 import type { HomeAssistant } from "../core/types";
 
@@ -139,6 +140,18 @@ describe("the chip for people", () => {
   });
 });
 
+it("notices that a router carries its whole network once it can be reached", () => {
+  const config = { type: "custom:full-house" };
+  const inNetwork = (name: string): FixtureEntity => tracker(name, "home", { device: "router" });
+  const before = connected([person("ada", "home", ["wifi"]), ...["wifi", "switch"].map(inNetwork)]);
+  const trackers = (hass: HomeAssistant): string[] =>
+    discoveryFor(hass, config).presence.persons[0]!.trackers;
+  expect(trackers(before)).toEqual(["device_tracker.wifi", "device_tracker.switch"]);
+  const wifi = withState(before, "device_tracker.wifi", "home", { mac: "00:00:5E:00:53:01" });
+  const both = withState(wifi, "device_tracker.switch", "home", { mac: "00:00:5E:00:53:02" });
+  expect(trackers(both)).toEqual(["device_tracker.wifi"]);
+});
+
 describe("the people of Security", () => {
   const HOME = [...contact("door", "hall"), ...ADA, BEN];
 
@@ -171,6 +184,32 @@ describe("the people of Security", () => {
 });
 
 describe("the people of What was found", () => {
+  const said = (element: Element): string =>
+    textOf(findAll(element, "li.item .label:not([aria-hidden=true])")[0]!);
+  /** What keeps the space of the line, whatever its text says. */
+  const space = (element: Element): string => textOf(find(element, ".texts > .space"));
+
+  it("follow their sources and the clock while the page is open, in the same space", async () => {
+    const phone = tracker("phone", "home", { type: "gps", updated: "2026-01-04T12:01:30Z" });
+    const element = await card("fh-found-card", connected([ADA[0]!, phone, ADA[2]!]));
+    await settle(element);
+    const before = space(element);
+    expect(said(element)).toBe(
+      "Person · Source: Person in Home Assistant · Used by an automation or a helper",
+    );
+    element.hass = withState(element.hass!, "device_tracker.wifi", "not_home");
+    await element.updateComplete;
+    expect(said(element)).toContain("the sources contradict each other");
+    await vi.advanceTimersByTimeAsync(120_000);
+    await element.updateComplete;
+    expect(said(element)).toContain("Phone: no new position for more than a day");
+    expect(space(element)).toBe(before);
+    // It has room for the longest that can be said of each source.
+    expect(before.length).toBeGreaterThan(said(element).length);
+    expect(before).toContain("Phone: no new position for more than a day");
+    expect(before).toContain("Wifi: says nothing right now");
+  });
+
   it("have a button for each source, which says at once what is read then", async () => {
     window.history.replaceState(null, "", "/my-home/topic-found");
     let saved: { strategy: { type: string; topics?: TopicsConfig } } = {
@@ -188,13 +227,13 @@ describe("the people of What was found", () => {
     const element = await card("fh-found-card", hass);
     await settle(element);
     await settle(element);
-    const said = (): string =>
-      textOf(findAll(element, "li.item .label:not([aria-hidden=true])")[0]!);
-    expect(said()).toMatch(/^Person · Source: Wifi · Used by an automation .* 46 times in 7 days$/);
+    expect(said(element)).toMatch(
+      /^Person · Source: Wifi · Used by an automation .* 46 times in 7 days$/,
+    );
     const phone = find(element, 'button[aria-label="Phone: Ada"]');
     phone.click();
     await settle(element);
-    expect(said()).toBe("Person · Source: Phone · Chosen by you");
+    expect(said(element)).toBe("Person · Source: Phone · Chosen by you");
     expect(phone.getAttribute("aria-pressed")).toBe("true");
     expect(saved.strategy.topics).toEqual({ presence: { "person.ada": "device_tracker.phone" } });
     find(element, 'button[aria-label="Automatic: Ada"]').click();

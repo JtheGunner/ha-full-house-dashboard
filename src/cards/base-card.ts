@@ -52,13 +52,15 @@ function groupsIn(hass: HomeAssistant): string {
     .join("|");
 }
 
-/** The trackers of the people, and what helpers for presence combine; both can be edited at any time. */
+/**
+ * What decides which sources a person has: the trackers of the people and what helpers combine, which
+ * can be edited at any time, and the addresses, by which a router is told once it can be reached.
+ */
 function sourcesIn(hass: HomeAssistant): string {
   return Object.keys(hass.states)
     .filter((id) => /^(person|group|binary_sensor|device_tracker)\./.test(id))
     .map((id) => hass.states[id]!.attributes)
-    .flatMap(({ entity_id, device_trackers }) => [entity_id, device_trackers])
-    .filter(Array.isArray)
+    .map(({ entity_id, device_trackers, mac }) => [entity_id, device_trackers, mac].join(";"))
     .join("|");
 }
 

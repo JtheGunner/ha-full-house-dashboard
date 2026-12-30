@@ -685,7 +685,18 @@ describe("a choice after Home Assistant has taken control", () => {
     const { element } = await open([DOORS[0]!, ADA], { server });
     await openLeftOut(element);
     await press(element, "Show: Ada");
-    expect(visible(itemOf(element, "Ada"))).toMatch(/Now shown in: Security/);
+    expect(visible(itemOf(element, "Ada"))).toMatch(/Now shown in: People/);
+  });
+
+  it.each([
+    ["en", "Show", "Now shown in: People"],
+    ["de", "Anzeigen", "Jetzt angezeigt unter: Personen"],
+  ])("names the heading of people without Security, too: %s", async (language, show, text) => {
+    const server = new Server({ leave_out: ["person.ada"] });
+    const { element } = await open([ADA], { server, language });
+    await openLeftOut(element);
+    await press(element, `${show}: Ada`);
+    expect(visible(itemOf(element, "Ada"))).toContain(text);
   });
 
   it("shows the whole block to copy where the dashboard is a file", async () => {

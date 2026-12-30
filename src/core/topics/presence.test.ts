@@ -213,6 +213,27 @@ describe("a helper", () => {
   });
 });
 
+describe("a helper that is a tracker with a position", () => {
+  const helper: FixtureEntity = {
+    ...combining("device_tracker.ada", "home", ["device_tracker.phone", "device_tracker.wifi"]),
+    updated: hoursAgo(1000),
+  };
+  helper.attributes!.source_type = "gps";
+  const disputed = ada("not_home", "not_home", "home");
+
+  it("is never too old, whether it was found or chosen", () => {
+    expect(said([...disputed, helper])).toBe("home, device_tracker.ada");
+    const topics = { presence: { "person.ada": helper.id } };
+    expect(said([...disputed, helper], { topics })).toBe("home, device_tracker.ada");
+  });
+
+  it("makes the person that repeats it no older either", () => {
+    const follower = person("ada", "home", ["ada"], "ada");
+    const checks = { "device_tracker.ada": JUMPY };
+    expect(said([follower, helper], { checks })).toMatch(/^home, person.ada/);
+  });
+});
+
 describe("the choice of the user", () => {
   const choose = (source: string): TopicsConfig => ({ presence: { "person.ada": source } });
   const helper = combining("group.ada", "home", ["device_tracker.phone", "device_tracker.wifi"]);

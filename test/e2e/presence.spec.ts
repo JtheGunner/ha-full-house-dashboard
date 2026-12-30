@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { en } from "../../src/core/locales/en";
 import { HomeAssistantClient } from "./support/client";
 import { expect, test } from "./support/fixtures";
+import { watchLayout } from "./support/layout";
 
 const WEEK_MS = 7 * 24 * 3_600_000;
 const SOURCES = [
@@ -128,6 +129,39 @@ test("a source can be chosen on the page What was found", async ({
   await expect(
     page.locator("fh-header-card .chip").filter({ hasText: "0 at home · 1 unsure" }),
   ).toBeVisible();
+});
+
+test("the page What was found follows a source and moves nothing", async ({ page, dashboard }) => {
+  const [url, token] = [process.env.E2E_URL!, process.env.E2E_TOKEN!];
+  const wifi = `${url}/api/states/device_tracker.mia_wifi`;
+  const headers = { Authorization: `Bearer ${token}` };
+  const before = (await (await fetch(wifi, { headers })).json()) as object;
+  const send = async (state: object): Promise<void> => {
+    const response = await fetch(wifi, { method: "POST", headers, body: JSON.stringify(state) });
+    expect(response.ok).toBe(true);
+  };
+  await page.goto(`${dashboard}/topic-found`);
+  const mia = page.locator("fh-found-card li.item").filter({ hasText: "Mia" }).first();
+  const said = mia.locator(".label:not([aria-hidden=true])");
+  await expect(said).toContainText("46 times in 7 days");
+  const tops = (): Promise<number[]> =>
+    page
+      .locator("fh-found-card button")
+      .evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().top));
+  const layout = await watchLayout(page);
+  const start = await tops();
+  try {
+    await send({ ...before, state: "unavailable" });
+    await expect(said).toContainText(`Mia WLAN: ${en.found_source_unknown}`);
+    expect(await tops()).toEqual(start);
+  } finally {
+    await send(before);
+  }
+  await expect(said).not.toContainText("Mia WLAN:");
+  expect(await tops()).toEqual(start);
+  expect((await layout.finish()).filter(({ position, height }) => position + height > 1)).toEqual(
+    [],
+  );
 });
 
 test("somebody who is no administrator sees it, too", async ({

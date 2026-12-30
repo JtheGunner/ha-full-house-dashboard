@@ -17,11 +17,12 @@ import { personText } from "../core/found/people";
 import { placeName, type Place } from "../core/found/places";
 import { restOf } from "../core/found/rest";
 import type { Home } from "../core/home-model";
+import { EveryMinute } from "../core/every-minute";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
 import { TOPIC_PATHS } from "../core/navigate";
 import type { ShownDashboard, TopicCards } from "../core/shown-dashboard";
 import { modeOf, styleOf } from "../core/tokens";
-import { sourcesToCheck } from "../core/topics/presence";
+import { sourcesToCheck, sourcesToWatch } from "../core/topics/presence";
 import type { HomeAssistant } from "../core/types";
 import { askStyles } from "../popup/controls/ask-controller";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
@@ -97,6 +98,10 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         min-height: 44px;
         display: grid;
         align-content: center;
+      }
+      /* The text of a person changes and has space for the longest, which needs the whole width. */
+      .person > .words {
+        flex-basis: 75%;
       }
       .texts {
         display: grid;
@@ -226,6 +231,12 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   /** What a screen reader says after a choice. */
   private said: { key: string; name: string } | undefined;
 
+  constructor() {
+    super();
+    // A position becomes too old without a new state.
+    new EveryMinute(this);
+  }
+
   override connectedCallback(): void {
     super.connectedCallback();
     this.session = openSession();
@@ -243,9 +254,9 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     return { columns: "full", rows: "auto" };
   }
 
-  /** What was found depends on what there is, never on a state. */
-  protected override watched(): string[] {
-    return [];
+  /** What was found depends on what there is; only the lines of people depend on states, too. */
+  protected override watched(hass: HomeAssistant): string[] {
+    return sourcesToWatch(this.discoveryNow(hass).presence.persons);
   }
 
   /** After Home Assistant has drawn the page anew, whoever uses a keyboard goes on where they were. */
@@ -458,15 +469,18 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
 
   private item(context: Context, view: FoundView, line: FoundLine): TemplateResult {
     const { canChoose } = context;
-    const { key, name, text, icon, subject, group } = line;
+    const { key, name, text, longest, icon, subject, group } = line;
     const change = this.changeOf(context, line);
     const state = this.stateOf(context, line);
     const words = html`<span class="name">${name}</span>
       <span class="texts">
         <span class="label" aria-hidden=${change === undefined ? nothing : "true"}>${text}</span>
         ${change === undefined ? nothing : html`<span class="label">${change}</span>`}
+        ${longest === undefined ? nothing : html`<span class="label space" aria-hidden="true">${longest}</span>`}
       </span>`;
-    return html`<li class="item ${this.session!.hasProblem(key) ? "warning" : ""}">
+    return html`<li
+      class="item ${this.session!.hasProblem(key) ? "warning" : ""} ${longest === undefined ? "" : "person"}"
+    >
       <span class="icon"><ha-icon .icon=${icon}></ha-icon></span>
       ${
         group === "unsure"

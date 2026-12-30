@@ -2,7 +2,7 @@ import { sourcesOf, type Person, type Presence } from "../discovery/people";
 import { asTitle, t } from "../i18n";
 import { friendlyName } from "../names";
 import { domainOf, reportedState, stateText } from "../state";
-import type { HomeAssistant } from "../types";
+import type { HassEntityState, HomeAssistant } from "../types";
 
 export const DAY = 24 * 3_600_000;
 /** How far back a source is looked at. */
@@ -58,19 +58,32 @@ export function meansHome(entityId: string, state: string | undefined): boolean 
   return state === "not_home" || state === "off" ? false : undefined;
 }
 
+/** What combines others says something new only when they do; its age means nothing. */
+const isPosition = ({ attributes: { source_type, entity_id } }: HassEntityState): boolean =>
+  source_type === "gps" && !Array.isArray(entity_id);
+
+/** Whether a source can become too old; a person can through each of its trackers. */
+export function canBeStale(hass: HomeAssistant, id: string): boolean {
+  const state = hass.states[id];
+  if (!state) return false;
+  const { device_trackers: trackers } = state.attributes;
+  const read = domainOf(id) === "person" && Array.isArray(trackers) ? trackers : [];
+  return isPosition(state) || read.some((tracker) => tracker !== id && canBeStale(hass, tracker));
+}
+
 /** What is wrong with a source right now, whatever its past is. */
 function presentProblem(hass: HomeAssistant, id: string, now: Date): Problem | undefined {
   const state = hass.states[id];
   if (!state || meansHome(id, reportedState(hass, id)) === undefined) return "unknown";
-  const { source_type, source } = state.attributes;
+  const { source } = state.attributes;
   const age = now.getTime() - Date.parse(state.last_updated ?? "");
-  if (source_type === "gps" && age > STALE_AFTER) return "stale";
+  if (isPosition(state) && age > STALE_AFTER) return "stale";
   // A person only repeats what one of its trackers has said.
   const isRepeated = domainOf(id) === "person" && typeof source === "string" && source !== id;
   return isRepeated && hass.states[source] ? presentProblem(hass, source, now) : undefined;
 }
 
-function pastProblem({ changes, days = 0 }: SourceCheck): Problem | undefined {
+export function pastProblem({ changes, days = 0 }: SourceCheck): Problem | undefined {
   if (changes === undefined) return "no_history";
   if (changes > MAX_CHANGES) return "jumpy";
   return days < MIN_DAYS ? "no_history" : undefined;
