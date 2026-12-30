@@ -149,7 +149,7 @@ describe("generateDashboard", () => {
 
   it("speaks German, and English when the language is unknown or missing", () => {
     expect(headings(automatic(CONFIG, home("de")).views[2])[0]).toBe("Licht");
-    expect(headings(automatic(CONFIG, home("fr")).views[2])[0]).toBe("Lights");
+    expect(headings(automatic(CONFIG, home("fi")).views[2])[0]).toBe("Lights");
     const without = { ...home(), locale: undefined };
     expect(headings(automatic(CONFIG, without).views[2])[0]).toBe("Lights");
   });

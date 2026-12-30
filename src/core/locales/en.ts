@@ -40,6 +40,7 @@ export const en = {
   title_open: "Open",
   active_now: "Active now",
   nothing_active: "Nothing is active right now",
+  // A button; `all_off` below is a state.
   all_lights_off: "All lights off",
   devices_on: { one: "{count} device on", other: "{count} devices on" },
   all_off: "All off",
@@ -224,6 +225,7 @@ export const en = {
   hours_left: "{value} h",
   // Devices, doors, windows and detectors.
   count_not_reachable: { one: "{count} not reachable", other: "{count} not reachable" },
+  // Heading above one or more devices.
   title_not_reachable: "Not reachable",
   // The state of one device, door, detector or alarm system.
   device_not_reachable: "Not reachable",
@@ -231,6 +233,7 @@ export const en = {
   count_need_you: { one: "{count} needs you", other: "{count} need you" },
   // Names of devices. The form fits how many there are, which the text itself does not say.
   need_you_names: { one: "needs you: {names}", other: "need you: {names}" },
+  // Heading above one or more devices.
   title_needs_you: "Needs you",
   all_done: "All done",
   maintenance_due: "Maintenance due",

@@ -65,6 +65,23 @@ describe("fh-room-card options", () => {
     expect(names(card)).toEqual(["light.lamp", "media_player.tv", "climate.heating"]);
   });
 
+  it("keeps space for everything a tile can say, unseen and unsaid", async () => {
+    const card = await tile();
+    const hidden = findAll(card, "[data-text]").map((element) => element.getAttribute("data-text"));
+    expect(hidden).toEqual([
+      "All off",
+      "8 lights on",
+      "8 light on",
+      "Heating",
+      "Climate on",
+      "Media on",
+      "8 devices on",
+      "8 device on",
+    ]);
+    // What the user wrote stays one line that can be cut.
+    expect(findAll(await tile({ subtitle: "Upstairs" }), ".words")).toHaveLength(0);
+  });
+
   it("takes its own name, icon and colour, for the device icons in rooms too", async () => {
     const dashboard = { ...OURS, style: "rooms" as const };
     const plain = await tile({ dashboard });

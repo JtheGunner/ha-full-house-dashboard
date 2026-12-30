@@ -114,9 +114,9 @@ describe("fh-header-card", () => {
   it("writes text and date in German, and both in English for other languages", async () => {
     const german = await header(home("de"));
     expect(textOf(find(german, ".label"))).toBe("Montag, 5. Januar");
-    const french = await header(home("fr"));
-    expect(textOf(find(french, "h1"))).toBe("Good morning");
-    expect(textOf(find(french, ".label"))).toBe("Monday, January 5");
+    const finnish = await header(home("fi"));
+    expect(textOf(find(finnish, "h1"))).toBe("Good morning");
+    expect(textOf(find(finnish, ".label"))).toBe("Monday, January 5");
   });
 
   it("keeps the chip for lights when none is on, so that the rooms stay where they are", async () => {

@@ -1,12 +1,48 @@
+import { cs } from "./locales/cs";
+import { da } from "./locales/da";
 import { de } from "./locales/de";
 import { en, type Locale, type LocaleKey } from "./locales/en";
+import { es } from "./locales/es";
+import { fr } from "./locales/fr";
+import { hu } from "./locales/hu";
+import { it } from "./locales/it";
+import { nb } from "./locales/nb";
+import { nl } from "./locales/nl";
+import { pl } from "./locales/pl";
+import { pt } from "./locales/pt";
+import { ptBR } from "./locales/pt-BR";
+import { ru } from "./locales/ru";
+import { sv } from "./locales/sv";
+import { uk } from "./locales/uk";
+import { zhHans } from "./locales/zh-Hans";
 import type { HomeAssistant } from "./types";
 
 export type { LocaleKey };
 
 type User = Pick<HomeAssistant, "locale" | "language">;
 
-export const dictionaries: Record<string, Locale> = { en, de };
+export const dictionaries: Record<string, Locale> = {
+  en,
+  de,
+  fr,
+  it,
+  es,
+  pt,
+  "pt-BR": ptBR,
+  nl,
+  pl,
+  cs,
+  hu,
+  sv,
+  da,
+  nb,
+  ru,
+  uk,
+  "zh-Hans": zhHans,
+};
+
+/** Norwegian without saying which one is Bokmål. */
+const ALIASES: Record<string, string> = { no: "nb" };
 
 /** From here on, no count below a million needs a form that a smaller one has not needed already. */
 const ALL_FORMS_BY = 200;
@@ -29,7 +65,8 @@ function localeOf(language: string): Intl.Locale | undefined {
 export function dictionaryOf(language: string): string | undefined {
   const locale = localeOf(language);
   if (!locale) return undefined;
-  const { language: base, region } = locale;
+  const { region } = locale;
+  const base = ALIASES[locale.language] ?? locale.language;
   return [`${base}-${region}`, `${base}-${locale.maximize().script}`, base].find((name) =>
     Object.hasOwn(dictionaries, name),
   );

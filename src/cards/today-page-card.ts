@@ -52,10 +52,12 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
       .event {
         grid-template-columns: 76px minmax(0, 1fr);
       }
+      /* Up to two lines, for which a line of the list always has space. */
       .event .when {
+        max-height: 2.7em;
         overflow: hidden;
         text-overflow: ellipsis;
-        white-space: nowrap;
+        line-height: 1.35;
         font-size: 14px;
         font-weight: 600;
         color: var(--fh-text-soft);

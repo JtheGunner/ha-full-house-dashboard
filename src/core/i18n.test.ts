@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { dictionaries, dictionaryOf, languageOf, t, widestCount } from "./i18n";
 import { en, type LocaleKey, type PluralForms } from "./locales/en";
 
@@ -22,6 +22,24 @@ describe("dictionaryOf", () => {
     ["", undefined],
     ["x", undefined],
     ["fi", undefined],
+    ["fr-CA", "fr"],
+    ["es-419", "es"],
+    ["pt", "pt"],
+    ["pt-PT", "pt"],
+    ["pt-AO", "pt"],
+    ["pt-BR", "pt-BR"],
+    ["pt-br", "pt-BR"],
+    ["no", "nb"],
+    ["nb-NO", "nb"],
+    ["nn", undefined],
+    ["zh", "zh-Hans"],
+    ["zh-CN", "zh-Hans"],
+    ["zh-SG", "zh-Hans"],
+    ["zh-Hans", "zh-Hans"],
+    ["zh-TW", undefined],
+    ["zh-HK", undefined],
+    ["zh-MO", undefined],
+    ["zh-Hant", undefined],
     ["constructor", undefined],
   ])("finds for %j the dictionary %j", (language, expected) => {
     expect(dictionaryOf(language)).toBe(expected);
@@ -33,7 +51,7 @@ describe("languageOf", () => {
     [{ locale: { language: "de" } }, "de"],
     [{ locale: { language: "de-CH" } }, "de-CH"],
     [{ locale: { language: "en-GB" } }, "en-GB"],
-    [{ locale: { language: "fr" } }, "en"],
+    [{ locale: { language: "fi" } }, "en"],
     [{ locale: { language: "" } }, "en"],
     [{ locale: { language: "" }, language: "de" }, "de"],
     [{ language: "de" }, "de"],
@@ -52,7 +70,7 @@ describe("t", () => {
     expect(t({ locale: { language: "de" } }, "rooms")).toBe("Räume");
     expect(t({ locale: { language: "de_CH" } }, "rooms")).toBe("Räume");
     expect(t({ locale: { language: "en" } }, "rooms")).toBe("Rooms");
-    expect(t({ locale: { language: "fr" } }, "rooms")).toBe("Rooms");
+    expect(t({ locale: { language: "fi" } }, "rooms")).toBe("Rooms");
     expect(t({}, "rooms")).toBe("Rooms");
   });
 
@@ -155,40 +173,31 @@ describe("widestCount", () => {
   });
 });
 
-describe("languages with other forms and variants", () => {
-  const LIGHTS: Record<string, PluralForms> = {
-    pl: { one: "{count} a", few: "{count} b", many: "{count} c", other: "{count} d" },
-    pt: { other: "{count} pt" },
-    "pt-BR": { other: "{count} br" },
-    "zh-Hans": { other: "{count} hans" },
-  };
-
-  beforeAll(() => {
-    for (const [name, lights_on] of Object.entries(LIGHTS))
-      dictionaries[name] = { ...en, lights_on };
-  });
-  afterAll(() => {
-    for (const name of Object.keys(LIGHTS)) delete dictionaries[name];
+describe("the other languages", () => {
+  it("are the ones the README promises", () => {
+    const promised = "cs da de en es fr hu it nb nl pl pt pt-BR ru sv uk zh-Hans";
+    expect(Object.keys(dictionaries).sort().join(" ")).toBe(promised);
   });
 
-  it("tells few from many", () => {
-    const lights = [1, 2, 5, 21, 22].map((count) => t({ language: "pl" }, "lights_on", { count }));
-    expect(lights).toEqual(["1 a", "2 b", "5 c", "21 c", "22 b"]);
-    expect(widestCount({ language: "pl" }, "lights_on", 300)).toBe("888 c\n888 a\n888 b");
+  it.each(["pl", "ru", "uk", "cs"])("tells one, few and many apart in %s", (language) => {
+    const words = [1, 2, 5, 22].map((count) =>
+      t({ language }, "lights_on", { count }).replace(String(count), ""),
+    );
+    expect(new Set(words.slice(0, 3)).size).toBe(3);
+    // Czech goes by the whole number, the others by its last digit.
+    expect(words[3]).toBe(language === "cs" ? words[2] : words[1]);
+    expect(widestCount({ language }, "lights_on", 300).split("\n")).toHaveLength(3);
   });
 
-  it("falls back to the form for all others", () => {
-    expect(t({ language: "pt" }, "lights_on", { count: 1 })).toBe("1 pt");
-  });
-
-  it.each([
-    ["pt-PT", "pt"],
-    ["pt-br", "pt-BR"],
-    ["zh", "zh-Hans"],
-    ["zh-CN", "zh-Hans"],
-    ["zh-TW", undefined],
-    ["zh-Hant", undefined],
-  ])("does not mix up variants: %s has %s", (language, expected) => {
-    expect(dictionaryOf(language)).toBe(expected);
-  });
+  it.each(Object.keys(dictionaries).filter((language) => language !== "en"))(
+    "are translated: %s",
+    (language) => {
+      const same = (Object.keys(en) as LocaleKey[]).filter((key) => {
+        const text = formsOf(dictionaries[language]![key]).at(-1)!;
+        const english = formsOf(en[key]).at(-1)!;
+        return text === english && english.split(" ").length >= 3;
+      });
+      expect(same.length, same.join(", ")).toBeLessThanOrEqual(15);
+    },
+  );
 });
