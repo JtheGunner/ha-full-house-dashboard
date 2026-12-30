@@ -562,6 +562,16 @@ describe("the choices of the user", () => {
     expect(ids(fieldOf(fields, "development").sources)).toEqual(["github"]);
   });
 
+  it("accept a clear field that was left out, once a source is put into it", () => {
+    const topics: TopicsConfig = {
+      fields: { technology: "leave_out" },
+      sources: { football: "technology" },
+    };
+    const fields = chosen([...server(), ...football], topics);
+    expect(names(fields)).toEqual(["technology accepted"]);
+    expect(ids(fieldOf(fields, "technology").sources)).toEqual(["football"]);
+  });
+
   it("name an entity without a device by its id", () => {
     const helper = {
       ...sensor("", "tank", { deviceClass: "volume", unit: "L" }),
@@ -601,5 +611,53 @@ describe("the choices of the user", () => {
   it("find nothing for an integration with the name of a method", () => {
     const entities = code("constructor");
     expect(names(chosen(entities, { sources: {}, fields: {} }))).toEqual(["development open"]);
+  });
+});
+
+describe("what is private", () => {
+  const PRIVATE = { isPrivate: true };
+  const PUBLIC = { isPrivate: false };
+
+  it("is the health of a watch, not its activity", () => {
+    const fields = fieldsOf([...watch(), ...server()]);
+    expect(fieldOf(fields, "activity").sources).toMatchObject([PUBLIC]);
+    expect(fieldOf(fields, "health").sources).toMatchObject([PRIVATE]);
+    expect(fieldOf(fields, "technology").sources).toMatchObject([PUBLIC]);
+  });
+
+  it("stays so when the watch is left out", () => {
+    const sources = { watch: "leave_out", mystery_server: "leave_out" } as const;
+    const { leftOut } = fieldsOf([...watch(), ...server()], [], { sources });
+    expect(leftOut).toMatchObject([
+      { id: "watch", ...PRIVATE },
+      { id: "mystery_server", ...PUBLIC },
+    ]);
+  });
+
+  it.each([
+    ["health", true, true],
+    ["technology", true, false],
+    ["activity", false, false],
+  ] as const)("depends on what is put into %s", (choice, isWatchPrivate, isPoolPrivate) => {
+    const sources = { watch: choice, pool: choice };
+    const fields = fieldsOf([...watch(), ...pool()], [], { sources });
+    expect(fieldOf(fields, choice).sources.map(({ isPrivate }) => isPrivate)).toEqual([
+      isWatchPrivate,
+      isPoolPrivate,
+    ]);
+  });
+
+  it("is a blood pressure that is only offered", () => {
+    const value = (key: string) =>
+      sensor("cuff", key, { key, deviceClass: "pressure", unit: "mmHg" });
+    const { candidates } = fieldsOf([
+      value("blood_pressure_systolic"),
+      value("blood_pressure_diastolic"),
+      ...pool(),
+    ]);
+    expect(candidates.map(({ id, isPrivate }) => [id, isPrivate])).toEqual([
+      ["pool", false],
+      ["cuff", true],
+    ]);
   });
 });

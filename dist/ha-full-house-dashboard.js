@@ -157,8 +157,8 @@ var tn = Object.defineProperty, e = (e, t, n) => () => {
 	return t & 1 || tn(n, Symbol.toStringTag, { value: "Module" }), t & 2 ? n : Object.preventExtensions(n);
 }, 
 // node_modules/@lit/reactive-element/css-tag.js
-h5, i, a, o, s, c, l, u, d, f = e((() => {
-	h5 = globalThis, i = h5.ShadowRoot && (h5.ShadyCSS === void 0 || h5.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, a = Symbol(), o = /* @__PURE__ */ new WeakMap(), s = class {
+g5, i, a, o, s, c, l, u, d, f = e((() => {
+	g5 = globalThis, i = g5.ShadowRoot && (g5.ShadyCSS === void 0 || g5.ShadyCSS.nativeShadow) && "adoptedStyleSheets" in Document.prototype && "replace" in CSSStyleSheet.prototype, a = Symbol(), o = /* @__PURE__ */ new WeakMap(), s = class {
 		constructor(e, t, n) {
 			if (this._$cssResult$ = !0, n !== a) throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");
 			this.cssText = e, this.t = t;
@@ -184,7 +184,7 @@ h5, i, a, o, s, c, l, u, d, f = e((() => {
 	}, u = (e, t) => {
 		if (i) e.adoptedStyleSheets = t.map((e) => e instanceof CSSStyleSheet ? e : e.styleSheet);
 		else for (let n of t) {
-			let t = document.createElement("style"), r = h5.litNonce;
+			let t = document.createElement("style"), r = g5.litNonce;
 			r !== void 0 && t.setAttribute("nonce", r), t.textContent = n.cssText, e.appendChild(t);
 		}
 	}, d = i ? (e) => e : (e) => e instanceof CSSStyleSheet ? ((e) => {
@@ -4076,13 +4076,13 @@ function ef({ inventory: e, found: t, doubts: n, topics: r }) {
 			n.domain === "weather" && u.add(vf(n, t)), n.domain === "switch" && !n.category && d.add(t), df.includes(n.domain) && f.add(t);
 			let r = [t.id, n.platform].find((e) => a.has(e)), i = r !== void 0;
 			if (i && tf(s, r, a.get(r), n, t), yf(n.platform) === "none") continue;
-			!i && !e && !t.isService && Cf(n) && lf(c, t, {
+			let p = Tn(n);
+			if (!i && !e && !t.isService && Cf(n) && lf(c, t, {
 				fact: n,
 				thing: t,
+				field: p?.field,
 				meaning: n.deviceClass
-			});
-			let p = Tn(n);
-			if (!p) continue;
+			}), !p) continue;
 			let { field: m, name: h } = p;
 			e && m !== "energy" || (m !== "media" || t.isService) && (h === "fault" && lf(l, t, n), o.push({
 				fact: n,
@@ -4115,6 +4115,7 @@ function tf(e, t, n, r, i) {
 	o?.name === "fault" && a.faults.push(r.id), r.category || a.readings.push({
 		fact: r,
 		thing: i,
+		field: o?.field,
 		meaning: n === "leave_out" ? o?.name ?? (Cf(r) ? r.deviceClass : gf) : o?.field === n ? o.name : gf
 	});
 }
@@ -4146,26 +4147,27 @@ function sf(e, t) {
 	let n = new Set(e.map(({ fact: e, thing: t }) => vf(e, t)));
 	return Tf(e).flatMap((e) => (t.get(e) ?? []).filter((t) => n.has(vf(t, e))).map(({ id: e }) => e));
 }
-function cf(e, t, n, r = !1) {
-	let i = /* @__PURE__ */ new Map();
-	for (let { meaning: e, fact: n } of t) lf(i, e, n.id);
+function cf(e, t, n) {
+	let r = /* @__PURE__ */ new Map();
+	for (let { meaning: e, fact: n } of t) lf(r, e, n.id);
 	return {
 		id: e,
 		platform: t[0].fact.platform,
 		things: Tf(t),
-		values: [...i].map(([e, t]) => ({
+		values: [...r].map(([e, t]) => ({
 			meaning: e,
 			entities: t
 		})),
 		faults: n,
-		isByHand: r
+		isByHand: !1,
+		isPrivate: ep(t)
 	};
 }
 function lf(e, t, n) {
 	let r = e.get(t);
 	r ? r.push(n) : e.set(t, [n]);
 }
-var uf, df, ff, pf, mf, hf, gf, _f, vf, yf, bf, xf, Sf, Cf, wf, Tf, Ef, ep = e((() => {
+var uf, df, ff, pf, mf, hf, gf, _f, vf, yf, bf, xf, Sf, Cf, wf, Tf, Ef, ep, tp = e((() => {
 	Td(), ur(), uf = [
 		"program",
 		"cleans",
@@ -4199,10 +4201,14 @@ var uf, df, ff, pf, mf, hf, gf, _f, vf, yf, bf, xf, Sf, Cf, wf, Tf, Ef, ep = e((
 		energy: (e, t, { measuresEnergy: n }) => n,
 		media: () => !0,
 		environment: (e, t, { realAreas: n, weather: r, changingAir: i }) => e.every(({ fact: e, thing: t }) => !r.has(vf(e, t)) && !i.has(t) && !(e.areaId && n.has(e.areaId)))
-	}, xf = (e, t) => t.filter(({ field: t }) => t === e), Sf = (e) => new Set(e.map(({ meaning: e }) => e)), Cf = (e) => e.domain === "sensor" && !e.category && (lr(e) || e.deviceClass === "pressure"), wf = (e, t) => t ? e.some(({ fact: e }) => ff.includes(e.deviceClass)) : e.length > 1 || e.some(({ fact: e }) => lr(e)), Tf = (e) => [...new Set(e.map(({ thing: e }) => e))], Ef = ({ id: e, readings: t, faults: n }) => cf(e, t, n, !0);
+	}, xf = (e, t) => t.filter(({ field: t }) => t === e), Sf = (e) => new Set(e.map(({ meaning: e }) => e)), Cf = (e) => e.domain === "sensor" && !e.category && (lr(e) || e.deviceClass === "pressure"), wf = (e, t) => t ? e.some(({ fact: e }) => ff.includes(e.deviceClass)) : e.length > 1 || e.some(({ fact: e }) => lr(e)), Tf = (e) => [...new Set(e.map(({ thing: e }) => e))], Ef = ({ id: e, choice: t, readings: n, faults: r }) => ({
+		...cf(e, n, r),
+		isByHand: !0,
+		isPrivate: t === "health" || t !== "activity" && ep(n)
+	}), ep = (e) => e.some(({ field: e }) => e === "health");
 }));
 // src/core/discovery/inventory.ts
-function tp(e, t = []) {
+function np(e, t = []) {
 	let n = z(t), r = /* @__PURE__ */ new Map(), i = /* @__PURE__ */ new Map(), a = /* @__PURE__ */ new Set(), o = /* @__PURE__ */ new Set(), s = 0, c = (t, c) => {
 		if (!e.states[t]) return;
 		let l = c?.device_id ? e.devices[c.device_id] : void 0, u = function(e, t, n, r, i) {
@@ -4210,8 +4216,8 @@ function tp(e, t = []) {
 			return {
 				id: t,
 				domain: W(t),
-				deviceClass: np(a),
-				unit: np(o),
+				deviceClass: rp(a),
+				unit: rp(o),
 				options: Array.isArray(s) ? s.filter((e) => typeof e == "string") : [],
 				features: typeof c == "number" ? c : 0,
 				key: n?.translation_key ?? "",
@@ -4240,47 +4246,47 @@ function tp(e, t = []) {
 		realAreas: o
 	};
 }
-var np, rp = e((() => {
-	B(), G(), np = (e) => typeof e == "string" ? e : "";
+var rp, ip = e((() => {
+	B(), G(), rp = (e) => typeof e == "string" ? e : "";
 }));
 // src/core/discovery/layout.ts
-function ip(e) {
-	return pp.includes(e) ? "today" : up.includes(e) ? "household" : "security";
-}
 function ap(e) {
+	return mp.includes(e) ? "today" : dp.includes(e) ? "household" : "security";
+}
+function op(e) {
 	let t = /* @__PURE__ */ new Map();
 	for (let { thing: n, points: r } of e) t.set(n, Math.max(r, t.get(n) ?? r));
-	return [...t.values()].sort((e, t) => t - e).slice(0, hp).reduce((e, t) => e + t, 0);
+	return [...t.values()].sort((e, t) => t - e).slice(0, gp).reduce((e, t) => e + t, 0);
 }
-function op({ facts: e }, t) {
-	let n = Sp(t);
+function sp({ facts: e }, t) {
+	let n = Cp(t);
 	return e.some(({ id: e }) => n.has(e));
 }
-function sp({ things: e }, t) {
+function cp({ things: e }, t) {
 	let n = z(t.leave_out);
 	return e.flatMap(({ facts: e }) => e).filter(({ id: e, domain: t }) => t === "person" && !n.has(e)).map(({ id: e }) => e);
 }
-function cp({ things: e }, t, n, r) {
-	let i = Sp(t), a = e.flatMap(lp).filter(({ id: e }) => !n.has(e)), o = ({ areaId: e }) => !!(e && r?.[e]?.hide);
+function lp({ things: e }, t, n, r) {
+	let i = Cp(t), a = e.flatMap(up).filter(({ id: e }) => !n.has(e)), o = ({ areaId: e }) => !!(e && r?.[e]?.hide);
 	return {
 		entities: a.filter((e) => !i.has(e.id) && !o(e)).map(({ id: e }) => e),
 		isMost: a.filter(({ areaId: e }) => !e).length > a.length / 2
 	};
 }
-function lp({ facts: e, isService: t }) {
-	return t ? [] : e.filter(({ domain: e, category: t }) => !t && _p.includes(e));
+function up({ facts: e, isService: t }) {
+	return t ? [] : e.filter(({ domain: e, category: t }) => !t && vp.includes(e));
 }
-var up, dp, fp, pp, mp, hp, gp, _p, vp, yp, bp, xp, Sp, Cp, wp = e((() => {
-	B(), up = [
+var dp, fp, pp, mp, hp, gp, _p, vp, yp, bp, xp, Sp, Cp, wp, Tp = e((() => {
+	B(), dp = [
 		"program",
 		"cleans",
 		"wears",
 		"care"
-	], dp = [
+	], fp = [
 		"opens",
 		"guards",
 		"danger"
-	], fp = ["guards", "danger"], pp = ["events", "tasks"], mp = 2, hp = 5, gp = "shopping_list", _p = [
+	], pp = ["guards", "danger"], mp = ["events", "tasks"], hp = 2, gp = 5, _p = "shopping_list", vp = [
 		"light",
 		"climate",
 		"cover",
@@ -4288,10 +4294,10 @@ var up, dp, fp, pp, mp, hp, gp, _p, vp, yp, bp, xp, Sp, Cp, wp = e((() => {
 		"fan",
 		"lock",
 		"vacuum"
-	], vp = (e, t, n, r) => t.hide?.includes(n) ? [] : e.filter(({ isShown: e, ability: t }) => e && r.includes(t)), yp = (e, t = {}) => ({
-		household: vp(e, t, "household", up),
-		security: vp(e, t, "security", dp)
-	}), bp = (e) => [...new Set(e.map(({ thing: e }) => e))], xp = (e) => bp(e).length >= mp || e.some(({ ability: e }) => fp.includes(e)), Sp = ({ rooms: e }) => new Set(e.flatMap(Cp)), Cp = (e) => [
+	], yp = (e, t, n, r) => t.hide?.includes(n) ? [] : e.filter(({ isShown: e, ability: t }) => e && r.includes(t)), bp = (e, t = {}) => ({
+		household: yp(e, t, "household", dp),
+		security: yp(e, t, "security", fp)
+	}), xp = (e) => [...new Set(e.map(({ thing: e }) => e))], Sp = (e) => xp(e).length >= hp || e.some(({ ability: e }) => pp.includes(e)), Cp = ({ rooms: e }) => new Set(e.flatMap(wp)), wp = (e) => [
 		...e.lights,
 		...Object.values(e.lightMembers).flat(),
 		...e.climates,
@@ -4303,22 +4309,22 @@ var up, dp, fp, pp, mp, hp, gp, _p, vp, yp, bp, xp, Sp, Cp, wp = e((() => {
 	];
 }));
 // src/core/discovery/people.ts
-function Tp(e, { facts: t }) {
-	let n = t.filter(am).map(({ id: t }) => e.states[t]?.attributes ?? {}), r = n.filter(({ source_type: e }) => !cm.includes(String(e))), i = n.map(({ mac: e }) => e).filter((e) => typeof e == "string");
+function Ep(e, { facts: t }) {
+	let n = t.filter(om).map(({ id: t }) => e.states[t]?.attributes ?? {}), r = n.filter(({ source_type: e }) => !lm.includes(String(e))), i = n.map(({ mac: e }) => e).filter((e) => typeof e == "string");
 	return r.length > 1 || new Set(i).size > 1;
 }
-function Ep(e, { things: t, withHidden: n }, r = {}) {
-	let i = z(r.leave_out), a = t.flatMap(({ facts: e }) => e), o = new Map([...t, ...n].map((e) => [e.id, e])), s = [...o.values()].flatMap(({ facts: e }) => e), c = s.filter(im), l = c.length === 1, u = (t) => rm(e.states[t]?.attributes.device_trackers), d = new Set(c.flatMap(({ id: e }) => u(e))), f = (t) => rm(e.states[t]?.attributes.entity_id), p = (e, t = [e]) => f(e).filter((e) => !t.includes(e)).flatMap((e) => [e, ...p(e, [...t, e])]), m = a.filter((e) => sm(e) && !i.has(e.id)).map(({ id: e }) => ({
+function em(e, { things: t, withHidden: n }, r = {}) {
+	let i = z(r.leave_out), a = t.flatMap(({ facts: e }) => e), o = new Map([...t, ...n].map((e) => [e.id, e])), s = [...o.values()].flatMap(({ facts: e }) => e), c = s.filter(am), l = c.length === 1, u = (t) => im(e.states[t]?.attributes.device_trackers), d = new Set(c.flatMap(({ id: e }) => u(e))), f = (t) => im(e.states[t]?.attributes.entity_id), p = (e, t = [e]) => f(e).filter((e) => !t.includes(e)).flatMap((e) => [e, ...p(e, [...t, e])]), m = a.filter((e) => cm(e) && !i.has(e.id)).map(({ id: e }) => ({
 		id: e,
 		members: [...new Set(p(e))]
-	})).filter(({ members: e }) => e.length > 0), h = a.filter(({ id: e, domain: t, deviceClass: n, platform: r, areaId: i }) => t === "binary_sensor" && n === "presence" && nm.includes(r) && i === void 0 && f(e).length === 0).map(({ id: e }) => e), g = (t) => {
-		let n = u(t), r = n.map((t) => o.get(e.entities[t]?.device_id ?? t)).filter((t) => t !== void 0 && !Tp(e, t)).flatMap((e) => e.facts).filter((e) => (am(e) || om(e)) && !d.has(e.id));
+	})).filter(({ members: e }) => e.length > 0), h = a.filter(({ id: e, domain: t, deviceClass: n, platform: r, areaId: i }) => t === "binary_sensor" && n === "presence" && rm.includes(r) && i === void 0 && f(e).length === 0).map(({ id: e }) => e), g = (t) => {
+		let n = u(t), r = n.map((t) => o.get(e.entities[t]?.device_id ?? t)).filter((t) => t !== void 0 && !Ep(e, t)).flatMap((e) => e.facts).filter((e) => (om(e) || sm(e)) && !d.has(e.id));
 		return /* @__PURE__ */ new Set([
 			t,
 			...n,
 			...r.map((e) => e.id)
 		]);
-	}, _ = a.filter(im).map(({ id: e }) => {
+	}, _ = a.filter(am).map(({ id: e }) => {
 		let t = g(e), n = (e) => t.has(e) || f(e).length > 0, o = m.filter(({ members: e }) => e.every(n) && e.some((e) => t.has(e))), s = l ? h.filter((e) => !i.has(e)) : [], c = [...o, ...s.map((e) => ({
 			id: e,
 			members: []
@@ -4326,7 +4332,7 @@ function Ep(e, { things: t, withHidden: n }, r = {}) {
 		return {
 			id: e,
 			helpers: c,
-			trackers: a.filter((e) => am(e) && t.has(e.id) && !i.has(e.id)).map((e) => e.id).filter((e) => !c.some((t) => t.id === e)),
+			trackers: a.filter((e) => om(e) && t.has(e.id) && !i.has(e.id)).map((e) => e.id).filter((e) => !c.some((t) => t.id === e)),
 			...u !== void 0 && { chosen: u }
 		};
 	}), ee = new Set(_.map(({ chosen: e }) => e)), te = _.length > 0 ? h.filter((e) => !ee.has(e)) : [];
@@ -4334,23 +4340,23 @@ function Ep(e, { things: t, withHidden: n }, r = {}) {
 		persons: _,
 		asked: l ? [] : te.filter((e) => !i.has(e)),
 		dismissed: te.filter((e) => i.has(e)),
-		combined: new Set(s.filter(({ domain: e }) => em.includes(e)).flatMap(({ id: e }) => f(e)))
+		combined: new Set(s.filter(({ domain: e }) => tm.includes(e)).flatMap(({ id: e }) => f(e)))
 	};
 }
-var em, tm, nm, rm, im, am, om, sm, cm, lm, um = e((() => {
-	B(), em = [
+var tm, nm, rm, im, am, om, sm, cm, lm, um, dm = e((() => {
+	B(), tm = [
 		"group",
 		"binary_sensor",
 		"device_tracker"
-	], tm = [
+	], nm = [
 		"presence",
 		"occupancy",
 		"connectivity"
-	], nm = ["template", "bayesian"], rm = (e) => Array.isArray(e) ? e.filter((e) => typeof e == "string") : [], im = ({ domain: e }) => e === "person", am = ({ domain: e }) => e === "device_tracker", om = ({ domain: e, deviceClass: t }) => e === "binary_sensor" && tm.includes(t), sm = (e) => em.includes(e.domain) && (e.domain !== "binary_sensor" || e.deviceClass === "" || om(e)), cm = [
+	], rm = ["template", "bayesian"], im = (e) => Array.isArray(e) ? e.filter((e) => typeof e == "string") : [], am = ({ domain: e }) => e === "person", om = ({ domain: e }) => e === "device_tracker", sm = ({ domain: e, deviceClass: t }) => e === "binary_sensor" && nm.includes(t), cm = (e) => tm.includes(e.domain) && (e.domain !== "binary_sensor" || e.deviceClass === "" || sm(e)), lm = [
 		"gps",
 		"bluetooth",
 		"bluetooth_le"
-	], lm = ({ id: e, helpers: t, trackers: n }) => [
+	], um = ({ id: e, helpers: t, trackers: n }) => [
 		...t.map((e) => e.id),
 		e,
 		...n
@@ -4360,16 +4366,16 @@ var em, tm, nm, rm, im, am, om, sm, cm, lm, um = e((() => {
 function q(e, t) {
 	return (Number(e.attributes.supported_features ?? 0) & t) !== 0;
 }
-function dm(e) {
+function fm(e) {
 	let t = Number(e.attributes.target_temp_step);
 	return t > 0 ? t : .5;
 }
-function fm(e, t, n) {
-	let { min_temp: r, max_temp: i } = e.attributes, a = Number((t + n * dm(e)).toFixed(2));
+function pm(e, t, n) {
+	let { min_temp: r, max_temp: i } = e.attributes, a = Number((t + n * fm(e)).toFixed(2));
 	return Math.min(Number(i ?? 1e400), Math.max(Number(r ?? -1e400), a));
 }
-var pm, mm, J, hm, gm, _m, vm, ym, bm = e((() => {
-	pm = {
+var mm, hm, J, gm, _m, vm, ym, bm, xm = e((() => {
+	mm = {
 		TARGET: 1,
 		RANGE: 2,
 		FAN: 8,
@@ -4377,7 +4383,7 @@ var pm, mm, J, hm, gm, _m, vm, ym, bm = e((() => {
 		SWING: 32,
 		TURN_OFF: 128,
 		TURN_ON: 256
-	}, mm = {
+	}, hm = {
 		OPEN: 1,
 		CLOSE: 2,
 		POSITION: 4,
@@ -4394,7 +4400,7 @@ var pm, mm, J, hm, gm, _m, vm, ym, bm = e((() => {
 		VOLUME_STEP: 1024,
 		SOURCE: 2048,
 		PLAY: 16384
-	}, hm = {
+	}, gm = {
 		PAUSE: 4,
 		STOP: 8,
 		RETURN: 16,
@@ -4402,20 +4408,20 @@ var pm, mm, J, hm, gm, _m, vm, ym, bm = e((() => {
 		LOCATE: 512,
 		START: 8192,
 		CLEAN_AREA: 16384
-	}, gm = { UPDATE: 4 }, _m = {
+	}, _m = { UPDATE: 4 }, vm = {
 		SPEED: 1,
 		PRESET: 8,
 		TURN_OFF: 16,
 		TURN_ON: 32
-	}, vm = {
+	}, ym = {
 		light: void 0,
 		switch: void 0,
 		input_boolean: void 0,
 		humidifier: void 0,
-		fan: _m,
-		climate: pm,
+		fan: vm,
+		climate: mm,
 		media_player: J
-	}, ym = (e) => ![
+	}, bm = (e) => ![
 		"off",
 		"standby",
 		"unknown",
@@ -4423,18 +4429,18 @@ var pm, mm, J, hm, gm, _m, vm, ym, bm = e((() => {
 	].includes(e.state);
 }));
 // src/core/discovery/rating.ts
-function xm(e, t, n = {}) {
+function Sm(e, t, n = {}) {
 	let r = z(n.show), i = function(e, t) {
-		let n = new Set(e.filter(({ ability: e, entities: n }) => eh.includes(e) && n.some((e) => t.has(e))).map(({ thing: e }) => e));
-		return e.flatMap((e) => (e.ability === "wears" || eh.includes(e.ability)) && n.has(e.thing) ? [{
+		let n = new Set(e.filter(({ ability: e, entities: n }) => th.includes(e) && n.some((e) => t.has(e))).map(({ thing: e }) => e));
+		return e.flatMap((e) => (e.ability === "wears" || th.includes(e.ability)) && n.has(e.thing) ? [{
 			entry: e,
 			isLeftOut: !0
 		}] : [!1, !0].map((n) => ({
-			entry: ah(e, (e) => t.has(e) === n),
+			entry: oh(e, (e) => t.has(e) === n),
 			isLeftOut: n
 		})).filter(({ entry: { entities: e } }) => e.length > 0));
-	}(e.filter(({ ability: e }) => e !== "person").flatMap(ih), z(n.leave_out)).map(({ entry: e, isLeftOut: n }) => {
-		let r = Cm(e, t), i = Sm(e, r);
+	}(e.filter(({ ability: e }) => e !== "person").flatMap(ah), z(n.leave_out)).map(({ entry: e, isLeftOut: n }) => {
+		let r = wm(e, t), i = Cm(e, r);
 		return {
 			entry: e,
 			isLeftOut: n,
@@ -4443,9 +4449,9 @@ function xm(e, t, n = {}) {
 			isEnough: !n && (e.ability === "danger" || i >= 2)
 		};
 	}), a = function(e) {
-		let t = /* @__PURE__ */ new Map(), n = e.filter(({ ability: e }) => Em.includes(e)).map((e) => ({
+		let t = /* @__PURE__ */ new Map(), n = e.filter(({ ability: e }) => eh.includes(e)).map((e) => ({
 			entry: e,
-			fact: oh(e)[0]
+			fact: sh(e)[0]
 		})).sort((e, t) => e.fact.position - t.fact.position).filter(({ entry: e, fact: n }) => {
 			let r = `${e.ability} ${n.platform}`, i = (t.get(r) ?? 0) + 1;
 			return t.set(r, i), i > 20;
@@ -4467,33 +4473,33 @@ function xm(e, t, n = {}) {
 		};
 	});
 }
-function Sm({ ability: e }, t) {
-	let n = Tm.use[e];
-	return n === void 0 ? 0 : t.reduce((e, t) => e + Tm.reasons[t], n);
+function Cm({ ability: e }, t) {
+	let n = Em.use[e];
+	return n === void 0 ? 0 : t.reduce((e, t) => e + Em.reasons[t], n);
 }
-function Cm(e, { realAreas: t }) {
-	let { ability: n, thing: r } = e, i = oh(e), a = {
-		can_act: wm(e, i),
+function wm(e, { realAreas: t }) {
+	let { ability: n, thing: r } = e, i = sh(e), a = {
+		can_act: Tm(e, i),
 		in_room: i.some(({ areaId: e }) => e !== void 0 && t.has(e)),
 		service: r.isService,
-		mirror: n === "tasks" && !i.some(sh),
-		only_counts: n === "events" && i.some(({ platform: e }) => th.includes(e)),
-		device_schedule: n === "events" && !r.isService && r.facts.some(({ domain: e, category: t }) => !t && nh.includes(e))
+		mirror: n === "tasks" && !i.some(ch),
+		only_counts: n === "events" && i.some(({ platform: e }) => nh.includes(e)),
+		device_schedule: n === "events" && !r.isService && r.facts.some(({ domain: e, category: t }) => !t && rh.includes(e))
 	};
 	return Object.keys(a).filter((e) => a[e]);
 }
-function wm({ ability: e, program: t, parts: n }, r) {
+function Tm({ ability: e, program: t, parts: n }, r) {
 	switch (e) {
 		case "program": return !!(t?.pause ?? t?.resume ?? t?.unload);
-		case "cleans": return r.some(({ domain: e, features: t }) => e === "vacuum" && (t & (hm.START | hm.PAUSE)) !== 0);
+		case "cleans": return r.some(({ domain: e, features: t }) => e === "vacuum" && (t & (gm.START | gm.PAUSE)) !== 0);
 		case "wears": return !!n?.some(({ reset: e }) => e);
 		case "opens": return r.some(({ domain: e }) => e === "lock" || e === "cover");
-		case "tasks": return r.some(sh);
+		case "tasks": return r.some(ch);
 		default: return !1;
 	}
 }
-var Tm, Em, eh, th, nh, rh, ih, ah, oh, sh, ch = e((() => {
-	B(), bm(), H(), Tm = {
+var Em, eh, th, nh, rh, ih, ah, oh, sh, ch, lh = e((() => {
+	B(), xm(), H(), Em = {
 		use: {
 			program: 3,
 			opens: 3,
@@ -4512,45 +4518,45 @@ var Tm, Em, eh, th, nh, rh, ih, ah, oh, sh, ch = e((() => {
 			only_counts: -3,
 			device_schedule: -3
 		}
-	}, Em = ["events", "tasks"], eh = ["program", "cleans"], th = ["workday"], nh = [
+	}, eh = ["events", "tasks"], th = ["program", "cleans"], nh = ["workday"], rh = [
 		...uc,
 		"switch",
 		"valve"
-	], rh = 3, ih = (e) => Em.includes(e.ability) ? e.entities.map((t) => ({
+	], ih = 3, ah = (e) => eh.includes(e.ability) ? e.entities.map((t) => ({
 		...e,
 		entities: [t]
-	})) : [e], ah = (e, t) => ({
+	})) : [e], oh = (e, t) => ({
 		...e,
 		entities: e.entities.filter(t),
 		...e.parts && { parts: e.parts.filter(({ sensor: e }) => t(e)) }
-	}), oh = ({ thing: e, entities: t }) => e.facts.filter(({ id: e }) => t.includes(e)), sh = ({ features: e }) => (e & rh) === rh;
+	}), sh = ({ thing: e, entities: t }) => e.facts.filter(({ id: e }) => t.includes(e)), ch = ({ features: e }) => (e & ih) === ih;
 }));
 // src/core/discovery/discovery.ts
-function lh(e, t, n) {
-	let r = mh.get(n);
+function uh(e, t, n) {
+	let r = hh.get(n);
 	if (r) return r;
 	let i = function(e, t, n) {
-		let { topics: r } = t, i = tp(e, t.hide), { found: a, doubts: o } = wu(i, r), s = z(r?.leave_out), c = o.filter(({ entity: e }) => s.has(e)).map(({ thing: e, entity: t, question: n }) => ({
-			ability: ph[n],
+		let { topics: r } = t, i = np(e, t.hide), { found: a, doubts: o } = wu(i, r), s = z(r?.leave_out), c = o.filter(({ entity: e }) => s.has(e)).map(({ thing: e, entity: t, question: n }) => ({
+			ability: mh[n],
 			thing: e,
 			entities: [t],
 			asked: n
-		})), l = z(r?.switchable), u = [...xm(a, i, r), ...xm(c, i, r)], d = function(e, t, n) {
+		})), l = z(r?.switchable), u = [...Sm(a, i, r), ...Sm(c, i, r)], d = function(e, t, n) {
 			let { things: r, withHidden: i } = e, a = [...t, ...wu({
 				...e,
 				things: i
 			}, n).found].filter(({ program: e }) => e).map((e) => ({
 				id: e.thing.id,
-				areas: [e.thing.areaId, _h(e) ?? e.thing.areaId]
+				areas: [e.thing.areaId, vh(e) ?? e.thing.areaId]
 			}));
 			if (a.length === 0) return [];
 			let o = new Set(a.map(({ id: e }) => e)), s = new Set(a.flatMap((e) => e.areas)), c = new Map(r.map((e) => [e.id, e])), l = new Map(i.map((e) => [e.id, e]));
 			return [...r.map((e) => l.get(e.id) ?? e), ...i.filter(({ id: e }) => !c.has(e))].flatMap(({ id: e, facts: t }) => {
-				if (!t.some(xh)) return [];
+				if (!t.some(Sh)) return [];
 				let n = o.has(e);
-				return !n && c.get(e)?.facts.some(bh) ? [] : t.filter(({ domain: e, category: t }) => e === "switch" && !t).filter(({ areaId: e }) => n || e === void 0 || s.has(void 0) || s.has(e)).map((e) => e.id);
+				return !n && c.get(e)?.facts.some(xh) ? [] : t.filter(({ domain: e, category: t }) => e === "switch" && !t).filter(({ areaId: e }) => n || e === void 0 || s.has(void 0) || s.has(e)).map((e) => e.id);
 			});
-		}(i, u, r), f = d.filter((e) => !l.has(e)), p = new Set(i.things.flatMap(({ facts: e }) => e.map(({ id: e }) => e))), m = [...d, ...fh(e, i, f)].filter((e) => p.has(e)), h = Ep(e, i, r), { household: g, security: _ } = yp(u), ee = (
+		}(i, u, r), f = d.filter((e) => !l.has(e)), p = new Set(i.things.flatMap(({ facts: e }) => e.map(({ id: e }) => e))), m = [...d, ...ph(e, i, f)].filter((e) => p.has(e)), h = em(e, i, r), { household: g, security: _ } = bp(u), ee = (
 		// src/core/discovery/fields.ts
 		function(e) {
 			let { inventory: t, shown: n, topics: r } = e, i = ef(e), { readings: a, chosen: o, faults: s, weather: c, switching: l, changingAir: u } = i, d = (e) => ({
@@ -4601,7 +4607,7 @@ function lh(e, t, n) {
 			});
 			let m = d(a.filter(f)), h = En.filter((e) => p.has(e)).map((e) => {
 				let t = p.get(e), n = t.filter((e) => e.chosen), i = r?.fields?.[e] === "leave_out" && n.length > 0 ? n : t, a = i.map((e) => e.chosen ? Ef(e.chosen) : cf(e.group.id, e.readings, sf(e.readings, s))), o = function(e, t, n) {
-					return t === "leave_out" && !n ? "left_out" : hf.includes(e) && t !== "show" ? "clear" : t === "show" || n ? "accepted" : "open";
+					return t === "leave_out" && !n ? "left_out" : t ? "accepted" : hf.includes(e) ? "clear" : n ? "accepted" : "open";
 				}(e, r?.fields?.[e], n.length > 0);
 				return {
 					name: e,
@@ -4625,7 +4631,7 @@ function lh(e, t, n) {
 			found: a,
 			doubts: o,
 			shown: /* @__PURE__ */ new Set([
-				...Sp(n),
+				...Cp(n),
 				...[...g, ..._].flatMap(({ entities: e }) => e),
 				...n.weather ? [n.weather] : []
 			]),
@@ -4633,8 +4639,8 @@ function lh(e, t, n) {
 		});
 		return {
 			layout: function(e, t) {
-				let { inventory: n, home: r, screens: i, topics: a = {}, rooms: o } = t, { household: s, security: c } = yp(e, a), l = function(e, t, n) {
-					let r = xp(e), i = xp(t);
+				let { inventory: n, home: r, screens: i, topics: a = {}, rooms: o } = t, { household: s, security: c } = bp(e, a), l = function(e, t, n) {
+					let r = Sp(e), i = Sp(t);
 					if (r && i) {
 						let n = [{
 							topic: "security",
@@ -4645,7 +4651,7 @@ function lh(e, t, n) {
 							household: e,
 							security: []
 						}];
-						return ap(e) > ap(t) ? n.reverse() : n;
+						return op(e) > op(t) ? n.reverse() : n;
 					}
 					if (i) return [{
 						topic: "security",
@@ -4657,17 +4663,17 @@ function lh(e, t, n) {
 						household: e,
 						security: t
 					}];
-					let a = bp([...e, ...t]);
-					return a.length === 0 || a.length === 1 && op(a[0], n) ? [] : [{
+					let a = xp([...e, ...t]);
+					return a.length === 0 || a.length === 1 && sp(a[0], n) ? [] : [{
 						topic: "home",
 						household: e,
 						security: t
 					}];
-				}(s, c, r), u = (t) => vp(e, a, "today", [t]);
+				}(s, c, r), u = (t) => yp(e, a, "today", [t]);
 				return {
 					today: function(e, t, n) {
 						let r = z(n.show);
-						if (e.length === 0 && !t.some(({ thing: e, entities: t }) => e.facts.some(({ id: e, platform: n }) => t.includes(e) && (n !== gp || r.has(e))))) return;
+						if (e.length === 0 && !t.some(({ thing: e, entities: t }) => e.facts.some(({ id: e, platform: n }) => t.includes(e) && (n !== _p || r.has(e))))) return;
 						let i = (e) => e.flatMap(({ entities: e }) => e);
 						return {
 							calendars: i(e),
@@ -4675,8 +4681,8 @@ function lh(e, t, n) {
 						};
 					}(u("events"), u("tasks"), a),
 					tiles: l,
-					people: sp(n, a),
-					unassigned: cp(n, r, i, o)
+					people: cp(n, a),
+					unassigned: lp(n, r, i, o)
 				};
 			}(u, {
 				inventory: i,
@@ -4685,21 +4691,21 @@ function lh(e, t, n) {
 				topics: r,
 				rooms: t.rooms
 			}),
-			items: yp(u, r),
+			items: bp(u, r),
 			building: _,
 			rated: u,
 			doubts: o.filter(({ entity: e }) => !s.has(e)),
 			fields: ee,
-			rest: dh(i, a, o, h, ee),
+			rest: fh(i, a, o, h, ee),
 			sockets: new Set(m.filter((e) => !l.has(e))),
 			switchable: m.filter((e) => l.has(e)),
 			people: a.filter(({ ability: e }) => e === "person").flatMap(({ entities: e }) => e),
 			presence: h
 		};
 	}(e, t, n);
-	return mh.set(n, i), i;
+	return hh.set(n, i), i;
 }
-function uh({ layout: e, items: t }, n) {
+function dh({ layout: e, items: t }, n) {
 	let r = e.tiles.find((e) => e.topic === n);
 	if (r) return r;
 	let i = n === "security" ? [] : t.household, a = n === "household" ? [] : t.security;
@@ -4709,11 +4715,11 @@ function uh({ layout: e, items: t }, n) {
 		security: a
 	} : void 0;
 }
-function dh({ things: e }, t, n, { persons: r, asked: i, dismissed: a }, { fields: o }) {
+function fh({ things: e }, t, n, { persons: r, asked: i, dismissed: a }, { fields: o }) {
 	let s = /* @__PURE__ */ new Set([
 		...t.flatMap(({ entities: e }) => e),
 		...n.map(({ entity: e }) => e),
-		...r.flatMap(lm),
+		...r.flatMap(um),
 		...i,
 		...a,
 		...o.flatMap(({ sources: e }) => e.flatMap(_f))
@@ -4724,7 +4730,7 @@ function dh({ things: e }, t, n, { persons: r, asked: i, dismissed: a }, { field
 		count: t
 	})).sort((e, t) => t.count - e.count);
 }
-function fh(e, { things: t }, n) {
+function ph(e, { things: t }, n) {
 	if (n.length === 0) return [];
 	let r = new Set(n), i = (t, n = /* @__PURE__ */ new Set()) => {
 		let a = e.states[t]?.attributes.entity_id;
@@ -4734,28 +4740,28 @@ function fh(e, { things: t }, n) {
 	};
 	return t.flatMap(({ facts: e }) => e).filter(({ id: e, domain: t }) => t === "switch" && !r.has(e) && i(e)).map(({ id: e }) => e);
 }
-var ph, mh, hh, gh, _h, vh, yh, bh, xh, Y = e((() => {
-	B(), H(), Sd(), ep(), rp(), wp(), um(), ch(), ph = {
+var mh, hh, gh, _h, vh, yh, bh, xh, Sh, Y = e((() => {
+	B(), H(), Sd(), tp(), ip(), Tp(), dm(), lh(), mh = {
 		left_or_used: "wears",
 		part_of_building: "opens",
 		is_program: "program"
-	}, mh = /* @__PURE__ */ new WeakMap(), hh = ({ rated: e }) => e.filter(({ isShown: e, program: t }) => e && t), gh = (e, t) => hh(e).find(({ program: e }) => e?.state === t), _h = ({ program: e, thing: t }) => t.facts.find(({ id: t }) => t === e?.state)?.areaId, vh = ({ rated: e }, t) => e.flatMap((e) => e.isShown && e.thing === t ? e.parts ?? [] : []), yh = [
+	}, hh = /* @__PURE__ */ new WeakMap(), gh = ({ rated: e }) => e.filter(({ isShown: e, program: t }) => e && t), _h = (e, t) => gh(e).find(({ program: e }) => e?.state === t), vh = ({ program: e, thing: t }) => t.facts.find(({ id: t }) => t === e?.state)?.areaId, yh = ({ rated: e }, t) => e.flatMap((e) => e.isShown && e.thing === t ? e.parts ?? [] : []), bh = [
 		"climate",
 		"media_player",
 		"vacuum",
 		"lawn_mower",
 		"humidifier",
 		"camera"
-	], bh = ({ domain: e, category: t }) => !t && yh.includes(e), xh = ({ domain: e, deviceClass: t }) => e === "sensor" && t === "power";
+	], xh = ({ domain: e, category: t }) => !t && bh.includes(e), Sh = ({ domain: e, deviceClass: t }) => e === "sensor" && t === "power";
 })), 
 // src/core/every-minute.ts
-Sh, Ch, wh = e((() => {
-	Sh = 6e4, Ch = class {
+Ch, wh, Th = e((() => {
+	Ch = 6e4, wh = class {
 		constructor(e) {
 			this.host = e, e.addController(this);
 		}
 		hostConnected() {
-			this.timer = setInterval(() => this.host.requestUpdate(), Sh);
+			this.timer = setInterval(() => this.host.requestUpdate(), Ch);
 		}
 		hostDisconnected() {
 			clearInterval(this.timer);
@@ -4763,12 +4769,12 @@ Sh, Ch, wh = e((() => {
 	};
 }));
 // src/core/topics/machine.ts
-function Th(e, t, n) {
-	let r = lg(t), i = tg(e, r), a = e.states[r.state]?.attributes.icon;
+function Eh(e, t, n) {
+	let r = ug(t), i = ng(e, r), a = e.states[r.state]?.attributes.icon;
 	return {
 		entity: r.state,
 		name: tu(e, r.state),
-		icon: typeof a == "string" ? a : ig,
+		icon: typeof a == "string" ? a : ag,
 		state: i,
 		...function(e, t, n, r) {
 			if (n === "unreachable") return {
@@ -4780,18 +4786,18 @@ function Th(e, t, n) {
 				figure: i,
 				detail: ""
 			};
-			let a = rg(e, t.program);
+			let a = ig(e, t.program);
 			if (n === "finished" || n === "stopped") return {
 				figure: i,
 				detail: a ?? "",
 				program: a
 			};
-			let [o, s] = ng(e, t, n, r), c = o ?? s, l = {
+			let [o, s] = rg(e, t, n, r), c = o ?? s, l = {
 				running: c,
 				waiting: s,
 				paused: void 0
-			}[n], u = l && Tc(e, l), d = n === "waiting" ? void 0 : rg(e, t.phase), f = (c && function(e, t) {
-				let n = Math.max(1, Math.round((e.getTime() - t.getTime()) / ag));
+			}[n], u = l && Tc(e, l), d = n === "waiting" ? void 0 : ig(e, t.phase), f = (c && function(e, t) {
+				let n = Math.max(1, Math.round((e.getTime() - t.getTime()) / og));
 				return n < 60 ? `${n} min` : `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")} h`;
 			}(c, r)) ?? d ?? i;
 			return {
@@ -4812,68 +4818,68 @@ function Th(e, t, n) {
 		}(e, r, i, n)
 	};
 }
-function Eh(e, t) {
-	let { maintenance: n } = lg(t), r = n ? e.states[n] : void 0;
+function eg(e, t) {
+	let { maintenance: n } = ug(t), r = n ? e.states[n] : void 0;
 	if (r?.state !== "on") return;
 	let i = r.attributes.due_tasks;
 	return Array.isArray(i) ? i.map((e) => Object(e).name).filter((e) => typeof e == "string") : [];
 }
-function eg(e, t, n) {
-	let r = lg(t);
-	if (!["finished", "stopped"].includes(tg(e, r))) return !1;
+function tg(e, t, n) {
+	let r = ug(t);
+	if (!["finished", "stopped"].includes(ng(e, r))) return !1;
 	let { state: i, last_changed: a } = e.states[r.state];
-	return i === sg || !a || n.getTime() - Date.parse(a) < og;
+	return i === cg || !a || n.getTime() - Date.parse(a) < sg;
 }
-function tg(e, { state: t }) {
+function ng(e, { state: t }) {
 	let n = U(e, t);
 	return n === void 0 ? "unreachable" : bn(n) ?? "off";
 }
-function ng(e, { state: t, remaining: n, end: r }, i, a) {
+function rg(e, { state: t, remaining: n, end: r }, i, a) {
 	let o = n && e.states[n]?.attributes.unit_of_measurement, s = (vc(e, n) ?? NaN) * (tl[String(o)] ?? NaN), c = [n, t].map((t) => Date.parse(t && e.states[t]?.last_changed || "")), l = i === "running" && Math.max(...c) || a.getTime();
 	return [Math.min(l, a.getTime()) + s, Date.parse(r && U(e, r) || "")].map((e) => e > a.getTime() ? new Date(e) : void 0);
 }
-function rg(e, t) {
+function ig(e, t) {
 	let n = t && U(e, t);
-	if (t && n && !cg.includes(n)) return [
+	if (t && n && !lg.includes(n)) return [
 		"off",
 		"finished",
 		"stopped"
 	].includes(bn(n) ?? "") ? void 0 : Cc(e, e.states[t]);
 }
-var ig, ag, og, sg, cg, lg, ug, dg, fg = e((() => {
-	wn(), E(), G(), ig = "mdi:progress-clock", ag = 6e4, og = 720 * ag, sg = "clean", cg = [
+var ag, og, sg, cg, lg, ug, dg, fg, pg = e((() => {
+	wn(), E(), G(), ag = "mdi:progress-clock", og = 6e4, sg = 720 * og, cg = "clean", lg = [
 		"none",
 		"no_program",
 		"not_running"
-	], lg = ({ program: e, entities: t }) => e ?? { state: t[0] ?? "" }, ug = (e, t) => [
+	], ug = ({ program: e, entities: t }) => e ?? { state: t[0] ?? "" }, dg = (e, t) => [
 		"running",
 		"paused",
 		"waiting"
-	].includes(tg(e, lg(t))), dg = (e, t, n) => ug(e, t) || eg(e, t, n);
+	].includes(ng(e, ug(t))), fg = (e, t, n) => dg(e, t) || tg(e, t, n);
 }));
-function* pg(e) {
+function* mg(e) {
 	let t = e;
 	for (; t;) t instanceof Element ? (yield t, t = t.assignedSlot ?? t.parentNode) : t = t instanceof ShadowRoot ? t.host : null;
 }
-var mg, hg, gg, _g, vg = e((() => {
-	mg = /* @__PURE__ */ new Set(), hg = /* @__PURE__ */ new Set(), gg = () => [...mg][0], _g = class {
+var hg, gg, _g, vg, yg = e((() => {
+	hg = /* @__PURE__ */ new Set(), gg = /* @__PURE__ */ new Set(), _g = () => [...hg][0], vg = class {
 		constructor(e) {
 			this.host = e, this.isBelow = !1, this.check = () => {
-				let e = gg();
+				let e = _g();
 				e !== this.observed && (this.observed && this.observer?.unobserve(this.observed), e && this.observer?.observe(e), this.observed = e);
 				let t = e !== void 0 && function(e, t) {
 					let n = e.getBoundingClientRect();
 					if (n.width === 0) return !1;
-					let r = [...pg(t)].find((e) => e.getBoundingClientRect().width > 0);
+					let r = [...mg(t)].find((e) => e.getBoundingClientRect().width > 0);
 					if (!r) return !1;
 					let i = r.getBoundingClientRect();
-					return [...pg(e)].includes(r) ? n.width >= i.width - 80 : Math.min(n.right, i.right) - Math.max(n.left, i.left) > 0 && i.top > n.top;
+					return [...mg(e)].includes(r) ? n.width >= i.width - 80 : Math.min(n.right, i.right) - Math.max(n.left, i.left) > 0 && i.top > n.top;
 				}(this.host, e);
 				t !== this.isBelow && (this.isBelow = t, this.host.requestUpdate());
 			}, e.addController(this);
 		}
 		hostConnected() {
-			this.observer = new ResizeObserver(this.check), this.observer.observe(this.host), hg.add(this.check), this.stopListening = () => hg.delete(this.check), this.check();
+			this.observer = new ResizeObserver(this.check), this.observer.observe(this.host), gg.add(this.check), this.stopListening = () => gg.delete(this.check), this.check();
 		}
 		hostDisconnected() {
 			this.stopListening?.(), this.observer?.disconnect(), this.observed = void 0;
@@ -4881,47 +4887,47 @@ var mg, hg, gg, _g, vg = e((() => {
 	};
 }));
 // src/core/saved-dashboard.ts
-function yg() {
+function bg() {
 	let e = window.location.pathname.split("/")[1] ?? "";
 	return e === "" || e === "lovelace" ? null : e;
 }
-function bg(e) {
+function xg(e) {
 	if (typeof e == "object" && e) {
-		if ("dashboard" in e && Tg(e.dashboard)) return e.dashboard;
+		if ("dashboard" in e && Eg(e.dashboard)) return e.dashboard;
 		for (let t of Object.values(e)) {
-			let e = bg(t);
+			let e = xg(t);
 			if (e) return e;
 		}
 	}
 }
-function xg(e) {
-	if (Tg(e.strategy)) return {
+function Sg(e) {
+	if (Eg(e.strategy)) return {
 		config: e.strategy,
 		source: "strategy"
 	};
 	if (e.strategy) return;
-	let t = e[wg];
+	let t = e[Tg];
 	if (L(t)) return {
 		config: {
 			...t,
-			type: Cg
+			type: wg
 		},
 		source: "block"
 	};
-	let n = bg(e.views);
+	let n = xg(e.views);
 	return n && {
 		config: n,
 		source: "card"
 	};
 }
-function Sg(e, t, { config: n, source: r }, i) {
+function Cg(e, t, { config: n, source: r }, i) {
 	if (r === "strategy") return {
 		...t,
 		strategy: i
 	};
 	let a = function(e, t, n) {
 		let r = /* @__PURE__ */ new Map();
-		t.title !== n.title && r.set(vr, { title: Eg(n) });
+		t.title !== n.title && r.set(vr, { title: e_(n) });
 		let { rooms: i } = nc(e, n);
 		for (let a of Object.keys({
 			...t.rooms,
@@ -4943,17 +4949,17 @@ function Sg(e, t, { config: n, source: r }, i) {
 	return {
 		...t,
 		...a.get(vr),
-		[wg]: i,
+		[Tg]: i,
 		views: o
 	};
 }
-var Cg, wg, Tg, Eg, e_, t_, n_ = e((() => {
-	B(), H(), O(), Cg = "custom:full-house", wg = "full_house", Tg = (e) => L(e) && e.type === "custom:full-house", Eg = (e) => e.title ?? "", e_ = /* @__PURE__ */ new WeakSet(), t_ = (e) => e_.has(e);
+var wg, Tg, Eg, e_, t_, n_, r_ = e((() => {
+	B(), H(), O(), wg = "custom:full-house", Tg = "full_house", Eg = (e) => L(e) && e.type === "custom:full-house", e_ = (e) => e.title ?? "", t_ = /* @__PURE__ */ new WeakSet(), n_ = (e) => t_.has(e);
 }));
 // src/core/answer.ts
-async function r_(e, t) {
+async function i_(e, t) {
 	let n, r = new Promise((e, r) => {
-		n = setTimeout(() => r(t()), i_);
+		n = setTimeout(() => r(t()), a_);
 	});
 	try {
 		return await Promise.race([e, r]);
@@ -4961,32 +4967,32 @@ async function r_(e, t) {
 		clearTimeout(n);
 	}
 }
-var i_, a_ = e((() => {
-	i_ = 15e3;
+var a_, o_ = e((() => {
+	a_ = 15e3;
 }));
 // src/core/shown-dashboard.ts
-function o_(e) {
-	return g_.add(e), () => g_.delete(e);
-}
 function s_(e) {
+	return __.add(e), () => __.delete(e);
+}
+function c_(e) {
 	if (typeof e != "object" || !e) return [];
-	let t = Object.entries(e).flatMap(([e, t]) => e === "dashboard" ? [] : s_(t));
+	let t = Object.entries(e).flatMap(([e, t]) => e === "dashboard" ? [] : c_(t));
 	return "type" in e ? [e, ...t] : t;
 }
-function c_(e, { type: t, room: n, hide_chips: r }, i) {
+function l_(e, { type: t, room: n, hide_chips: r }, i) {
 	if (t !== "custom:fh-header-card" || n) return !1;
 	let a = Array.isArray(r) ? r : [];
-	return (e !== "security" || i || !a.includes("problems")) && !y_[e].some((e) => a.includes(e));
+	return (e !== "security" || i || !a.includes("problems")) && !b_[e].some((e) => a.includes(e));
 }
-function l_(e) {
-	let t = xg(e);
+function u_(e) {
+	let t = Sg(e);
 	if (t?.source === "strategy") return {
 		...t,
 		canSavePopups: !0,
 		hasPage: () => !0,
 		hasRoomPage: () => !0
 	};
-	let n = Array.isArray(e.views) ? e.views : [], r = (e) => n.some((t) => L(t) && t.path === e), i = s_(n), a = i.some(({ type: e }) => e === "custom:fh-hints-card");
+	let n = Array.isArray(e.views) ? e.views : [], r = (e) => n.some((t) => L(t) && t.path === e), i = c_(n), a = i.some(({ type: e }) => e === "custom:fh-hints-card");
 	return {
 		...t,
 		canSavePopups: t !== void 0,
@@ -4994,74 +5000,74 @@ function l_(e) {
 		hasRoomPage: (e) => r(yr(e)),
 		bars: new Map(n.flatMap((e) => {
 			let t = function(e) {
-				let t = s_(e).find(({ type: e }) => e === "custom:fh-navigation-card");
-				return t && (Array.isArray(t.pages) ? t.pages.filter(b_) : []);
+				let t = c_(e).find(({ type: e }) => e === "custom:fh-navigation-card");
+				return t && (Array.isArray(t.pages) ? t.pages.filter(x_) : []);
 			}(e);
 			return L(e) && t ? [[String(e.path), t]] : [];
 		})),
 		byHand: {
 			topicTiles: new Set(i.filter(({ type: e }) => e === "custom:fh-topic-card").map(({ topic: e }) => e)),
-			topicPages: new Set(v_.filter(([e]) => i.some(({ type: t }) => t === e)).map(([, e]) => e)),
+			topicPages: new Set(y_.filter(([e]) => i.some(({ type: t }) => t === e)).map(([, e]) => e)),
 			hasRobots: i.some(({ type: e, robots: t, entities: n }) => e === "custom:fh-devices-card" && t === !0 && !n),
 			machines: new Set(i.filter(({ type: e }) => e === "custom:fh-appliance-card").map(({ entity: e }) => e)),
-			headerTopics: new Set(["security", "household"].filter((e) => i.some((t) => c_(e, t, a)))),
+			headerTopics: new Set(["security", "household"].filter((e) => i.some((t) => l_(e, t, a)))),
 			hasHints: a,
-			hasToday: i.some(({ type: e }) => x_.includes(e))
+			hasToday: i.some(({ type: e }) => S_.includes(e))
 		}
 	};
 }
-function u_(e, t) {
+function d_(e, t) {
 	return typeof t == "object" ? t.source === "block" ? t.config : e ?? t.config : e;
 }
-function d_(e, t) {
-	h_.set(e, {
-		answer: l_(t),
+function f_(e, t) {
+	g_.set(e, {
+		answer: u_(t),
 		isAsking: !1,
 		isStale: !1,
 		retryAt: 0
-	}), g_.forEach((e) => e());
+	}), __.forEach((e) => e());
 }
-async function f_(e, t, n) {
+async function p_(e, t, n) {
 	n.isAsking = !0, n.isStale = !1;
 	try {
-		n.answer = l_(await r_(e.callWS({
+		n.answer = u_(await i_(e.callWS({
 			type: "lovelace/config",
 			url_path: t
 		}), () => /* @__PURE__ */ Error("no answer")));
 	} catch (e) {
-		console.warn("Full House: the dashboard could not be read", e), n.answer === "pending" && (n.answer = "unknown"), n.isStale = !0, n.retryAt = Date.now() + m_;
+		console.warn("Full House: the dashboard could not be read", e), n.answer === "pending" && (n.answer = "unknown"), n.isStale = !0, n.retryAt = Date.now() + h_;
 	}
-	n.isAsking = !1, h_.get(t) === n && g_.forEach((e) => e());
+	n.isAsking = !1, g_.get(t) === n && __.forEach((e) => e());
 }
-function p_(e, t = yg()) {
-	let n = h_.get(t);
+function m_(e, t = bg()) {
+	let n = g_.get(t);
 	return e.callWS ? (n || (n = {
 		answer: "pending",
 		isAsking: !1,
 		isStale: !0,
 		retryAt: 0
-	}, h_.set(t, n)), function(e) {
+	}, g_.set(t, n)), function(e) {
 		let { connection: t } = e;
-		t && !__.has(t) && (__.add(t), t.subscribeEvents(({ data: e }) => {
-			let t = h_.get(e.url_path === "lovelace" ? null : e.url_path);
+		t && !v_.has(t) && (v_.add(t), t.subscribeEvents(({ data: e }) => {
+			let t = g_.get(e.url_path === "lovelace" ? null : e.url_path);
 			t && (t.isStale = !0, t.retryAt = 0);
 		}, "lovelace_updated").catch((e) => console.warn("Full House: no dashboard events", e)));
-	}(e), !n.isAsking && n.isStale && Date.now() >= n.retryAt && f_(e, t, n), n.answer) : n?.answer ?? "unknown";
+	}(e), !n.isAsking && n.isStale && Date.now() >= n.retryAt && p_(e, t, n), n.answer) : n?.answer ?? "unknown";
 }
-var m_, h_, g_, __, v_, y_, b_, x_, S_ = e((() => {
-	a_(), B(), O(), n_(), m_ = 3e4, h_ = /* @__PURE__ */ new Map(), g_ = /* @__PURE__ */ new Set(), __ = /* @__PURE__ */ new WeakSet(), v_ = [["custom:fh-security-card", "security"], ["custom:fh-household-card", "household"]], y_ = {
+var h_, g_, __, v_, y_, b_, x_, S_, C_ = e((() => {
+	o_(), B(), O(), r_(), h_ = 3e4, g_ = /* @__PURE__ */ new Map(), __ = /* @__PURE__ */ new Set(), v_ = /* @__PURE__ */ new WeakSet(), y_ = [["custom:fh-security-card", "security"], ["custom:fh-household-card", "household"]], b_ = {
 		household: ["device"],
 		security: ["device", "openings"]
-	}, b_ = (e) => L(e) && typeof e.path == "string" && typeof e.title == "string", x_ = ["custom:fh-today-card", "custom:fh-today-page-card"];
+	}, x_ = (e) => L(e) && typeof e.path == "string" && typeof e.title == "string", S_ = ["custom:fh-today-card", "custom:fh-today-page-card"];
 }));
 // src/popup/controller.ts
-function C_() {
+function w_() {
 	return document.querySelector("home-assistant")?.shadowRoot ?? document.body;
 }
-var w_, T_ = e((() => {})), 
+var T_, E_ = e((() => {})), 
 // src/popup/editor/editor-styles.ts
-E_, e1, t1, n1 = e((() => {
-	E_ = l`
+e1, t1, n1, r1 = e((() => {
+	e1 = l`
   button,
   input,
   textarea {
@@ -5134,7 +5140,7 @@ E_, e1, t1, n1 = e((() => {
     outline: 2px solid var(--fh-accent-text);
     outline-offset: 2px;
   }
-`, e1 = l`
+`, t1 = l`
   ul {
     margin: 0;
     padding: 0;
@@ -5177,7 +5183,7 @@ E_, e1, t1, n1 = e((() => {
     overflow: hidden;
     clip-path: inset(50%);
   }
-`, t1 = l`
+`, n1 = l`
   .footer {
     position: sticky;
     bottom: 0;
@@ -5209,12 +5215,12 @@ E_, e1, t1, n1 = e((() => {
 `;
 }));
 // src/popup/editor/ha-elements.ts
-function r1() {
-	return s1 ??= i1().then((e) => (e.cardEditor || (s1 = void 0), e));
+function i1() {
+	return c1 ??= a1().then((e) => (e.cardEditor || (c1 = void 0), e));
 }
-async function i1() {
+async function a1() {
 	try {
-		await Promise.race([a1(), c1()]);
+		await Promise.race([o1(), l1()]);
 	} catch (e) {
 		console.warn("Full House Dashboard: Home Assistant's card editor is not available", e);
 	}
@@ -5226,34 +5232,34 @@ async function i1() {
 		yaml: e("ha-yaml-editor")
 	};
 }
-async function a1() {
+async function o1() {
 	let e = await window.loadCardHelpers?.();
 	e && (e.createCardElement({
 		type: "vertical-stack",
 		cards: []
 	}), await customElements.whenDefined("hui-vertical-stack-card"), await customElements.get("hui-vertical-stack-card").getConfigElement?.());
 }
-var o1, s1, c1, l1 = e((() => {
-	o1 = 5e3, c1 = () => new Promise((e, t) => setTimeout(() => t(/* @__PURE__ */ Error("loading took too long")), o1));
-})), u1, d1, f1, p1, m1, h1, g1 = e((() => {
-	B(), u1 = /* @__PURE__ */ new Set(/* @__PURE__ */ "areas.buttons.color.entities.entity.exclude.full_name.heading.hide_buttons.hide_chips.hide_control.hide_date.hide_subtitle.hide_value.icon.name.robots.room.subtitle.subtitle_attribute.subtitle_entity.tap_action.title.value_attribute.value_entity.wide".split(".")), d1 = /* @__PURE__ */ new Set([
+var s1, c1, l1, u1 = e((() => {
+	s1 = 5e3, l1 = () => new Promise((e, t) => setTimeout(() => t(/* @__PURE__ */ Error("loading took too long")), s1));
+})), d1, f1, p1, m1, h1, g1, _1 = e((() => {
+	B(), d1 = /* @__PURE__ */ new Set(/* @__PURE__ */ "areas.buttons.color.entities.entity.exclude.full_name.heading.hide_buttons.hide_chips.hide_control.hide_date.hide_subtitle.hide_value.icon.name.robots.room.subtitle.subtitle_attribute.subtitle_entity.tap_action.title.value_attribute.value_entity.wide".split(".")), f1 = /* @__PURE__ */ new Set([
 		"entity",
 		"name",
 		"icon",
 		"tap_action"
-	]), f1 = ["buttons", "entities"], p1 = (e) => e == null || e === !1 || typeof e == "string" && e.trim() === "" || Array.isArray(e) && e.length === 0, m1 = (e, t) => Object.fromEntries(Object.entries(e).filter(([e, n]) => !t.has(e) || !p1(n))), h1 = (e) => e.map((e) => L(e) ? m1(e, d1) : e).filter((e) => !p1(L(e) ? e.entity : e));
+	]), p1 = ["buttons", "entities"], m1 = (e) => e == null || e === !1 || typeof e == "string" && e.trim() === "" || Array.isArray(e) && e.length === 0, h1 = (e, t) => Object.fromEntries(Object.entries(e).filter(([e, n]) => !t.has(e) || !m1(n))), g1 = (e) => e.map((e) => L(e) ? h1(e, f1) : e).filter((e) => !m1(L(e) ? e.entity : e));
 })), 
 // src/cards/editor/card-editor.ts
-_1 = /* @__PURE__ */ t({
-	CardEditor: () => y1,
-	cardEditor: () => v1
+v1 = /* @__PURE__ */ t({
+	CardEditor: () => b1,
+	cardEditor: () => y1
 });
-function v1(e) {
+function y1(e) {
 	let t = document.createElement("fh-card-editor");
 	return t.description = e, t;
 }
-var y1, b1 = e((() => {
-	x(), B(), E(), S_(), I(), n1(), l1(), $(), g1(), y1 = class extends b {
+var b1, x1 = e((() => {
+	x(), B(), E(), C_(), I(), r1(), u1(), $(), _1(), b1 = class extends b {
 		constructor(...e) {
 			super(...e), this.known = "";
 		}
@@ -5266,7 +5272,7 @@ var y1, b1 = e((() => {
 			};
 		}
 		static {
-			this.styles = [E_, l`
+			this.styles = [e1, l`
       :host {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
@@ -5279,7 +5285,7 @@ var y1, b1 = e((() => {
 			t !== this.known && (this.known = t, this.draft = e);
 		}
 		connectedCallback() {
-			super.connectedCallback(), this.stopListening = o_(() => this.requestUpdate()), r1().then(({ form: e }) => this.hasForm = e);
+			super.connectedCallback(), this.stopListening = s_(() => this.requestUpdate()), i1().then(({ form: e }) => this.hasForm = e);
 		}
 		disconnectedCallback() {
 			super.disconnectedCallback(), this.stopListening?.();
@@ -5297,10 +5303,10 @@ var y1, b1 = e((() => {
         </button>`)}`;
 		}
 		dashboard(e, { dashboard: t }) {
-			return u_(L(t) ? t : void 0, p_(e)) ?? o5;
+			return d_(L(t) ? t : void 0, m_(e)) ?? s5;
 		}
 		home(e, t) {
-			return i5(e, this.dashboard(e, t));
+			return a5(e, this.dashboard(e, t));
 		}
 		form(e, t, n, r) {
 			let i = (t, r) => {
@@ -5338,11 +5344,11 @@ var y1, b1 = e((() => {
 			let i = (
 			// src/cards/editor/clean.ts
 			function(e) {
-				let t = f1.filter((t) => Array.isArray(e[t])).map((t) => [t, h1(e[t])]);
-				return m1({
+				let t = p1.filter((t) => Array.isArray(e[t])).map((t) => [t, g1(e[t])]);
+				return h1({
 					...e,
 					...Object.fromEntries(t)
-				}, u1);
+				}, d1);
 			})(r), [a, o] = [this.home(t, r), this.dashboard(t, r)];
 			for (let { name: e, required: s } of n.fields(t, r, a, o)) s && Array.isArray(r[e]) && (i[e] ??= []);
 			let s = JSON.stringify(i);
@@ -5354,9 +5360,9 @@ var y1, b1 = e((() => {
 		}
 	};
 }));
-function x1(e, t, n, r) {
+function S1(e, t, n, r) {
 	if (uo(t)) return;
-	if (e && W(e.entity_id) === "lock" && e0.has(e.state)) return ba;
+	if (e && W(e.entity_id) === "lock" && t0.has(e.state)) return ba;
 	if (t === "rooms" && r) return r.color;
 	let { kind: i } = bc(e);
 	return (i === "light" ? (
@@ -5366,18 +5372,18 @@ function x1(e, t, n, r) {
 		return Array.isArray(t) && t.length === 3 && t.every((e) => Number.isFinite(e)) ? t.map((e) => Math.round(e)).join(", ") : void 0;
 	})(e) : void 0) ?? ya[i][n];
 }
-function S1(e, t) {
-	return [T1.lamplight, T1[uo(e) ? "lamplight" : e]].map((e) => e[t]);
-}
 function C1(e, t) {
-	if (e === "theme") return "";
-	let n = e === "sky" && t === "dark" ? [T1.lamplight.dark, E1] : S1(e, t);
-	return `--fh-warning-text: ${N(n0(n, k(ba), Tr))};`;
+	return [E1.lamplight, E1[uo(e) ? "lamplight" : e]].map((e) => e[t]);
 }
-function w1(e, t, n) {
+function w1(e, t) {
+	if (e === "theme") return "";
+	let n = e === "sky" && t === "dark" ? [E1.lamplight.dark, e0] : C1(e, t);
+	return `--fh-warning-text: ${N(r0(n, k(ba), Tr))};`;
+}
+function T1(e, t, n) {
 	let r = e === void 0 ? void 0 : k(e);
 	if (!r || uo(t)) return "";
-	let i = (e) => n0(S1(t, n), r, e), a = i(3), o = {
+	let i = (e) => r0(C1(t, n), r, e), a = i(3), o = {
 		accent: a,
 		"accent-text": i(Tr),
 		"on-accent": ei(a),
@@ -5388,8 +5394,8 @@ function w1(e, t, n) {
 	};
 	return Object.entries(o).map(([e, t]) => `--fh-${e}: ${N(t)};`).join(" ");
 }
-var T1, E1, e0, t0, n0, r0 = e((() => {
-	ti(), G(), I(), T1 = {
+var E1, e0, t0, n0, r0, i0 = e((() => {
+	ti(), G(), I(), E1 = {
 		lamplight: {
 			light: "#f4eee9",
 			dark: "#2a2f37"
@@ -5402,25 +5408,25 @@ var T1, E1, e0, t0, n0, r0 = e((() => {
 			light: "#ceb5c5",
 			dark: "#7d6363"
 		}
-	}, E1 = "#2f5869", e0 = /* @__PURE__ */ new Set([
+	}, e0 = "#2f5869", t0 = /* @__PURE__ */ new Set([
 		"unlocked",
 		"open",
 		"opening",
 		"jammed"
-	]), t0 = ({ state: e }, t, ...n) => e === "stopped" ? ba : x1(t, ...n), n0 = (e, t, n) => e.reduce((e, t) => xr(e, k(t), n), t);
+	]), n0 = ({ state: e }, t, ...n) => e === "stopped" ? ba : S1(t, ...n), r0 = (e, t, n) => e.reduce((e, t) => xr(e, k(t), n), t);
 }));
 // src/core/dark-mode.ts
-function i0({ themes: e }) {
+function a0({ themes: e }) {
 	if (typeof e?.darkMode != "boolean") return !1;
 	let t = e.themes?.[e.theme ?? ""];
 	return !t || !!(t.modes?.light && t.modes.dark);
 }
-var a0 = e((() => {
+var o0 = e((() => {
 	I();
 })), 
 // src/core/ha-theme.ts
-o0, s0, c0, l0, u0 = e((() => {
-	o0 = {
+s0, c0, l0, u0, d0 = e((() => {
+	s0 = {
 		"primary-color": "accent",
 		"accent-color": "accent",
 		"info-color": "accent",
@@ -5451,11 +5457,11 @@ o0, s0, c0, l0, u0 = e((() => {
 		"state-lock-open-color": "warning",
 		"state-lock-opening-color": "accent",
 		"state-lock-jammed-color": "warning"
-	}, s0 = {
+	}, c0 = {
 		accent: "var(--fh-accent-foreign)",
 		caution: "var(--fh-caution)",
 		warning: "var(--fh-warning)"
-	}, c0 = {
+	}, l0 = {
 		"--ha-card-background": "var(--fh-surface)",
 		"--card-background-color": "var(--fh-surface-solid)",
 		"--primary-background-color": "var(--fh-popup)",
@@ -5479,21 +5485,21 @@ o0, s0, c0, l0, u0 = e((() => {
 		"--ha-switch-checked-border-color": "var(--fh-switch-on)",
 		"--ha-switch-checked-thumb-background-color": "var(--fh-switch-knob)",
 		"--ha-switch-checked-thumb-border-color": "var(--fh-switch-knob)",
-		...Object.fromEntries(Object.entries(o0).map(([e, t]) => [`--${e}`, s0[t]]))
-	}, l0 = Object.entries(c0).map(([e, t]) => `${e}: ${t};`).join(" ");
+		...Object.fromEntries(Object.entries(s0).map(([e, t]) => [`--${e}`, c0[t]]))
+	}, u0 = Object.entries(l0).map(([e, t]) => `${e}: ${t};`).join(" ");
 }));
 // src/core/page.ts
-function d0(e, t) {
+function f0(e, t) {
 	let n = e;
 	for (; n;) {
 		if (n instanceof HTMLElement && n.localName === t) return n;
 		n = n.parentNode ?? (n instanceof ShadowRoot ? n.host : null);
 	}
 }
-function f0(e, t) {
+function p0(e, t) {
 	if (!e) return () => void 0;
-	let { style: n } = e, r = h0.get(e) ?? /* @__PURE__ */ new Map();
-	h0.set(e, r);
+	let { style: n } = e, r = g0.get(e) ?? /* @__PURE__ */ new Map();
+	g0.set(e, r);
 	for (let [e, i] of Object.entries(t)) {
 		let t = r.get(e) ?? {
 			users: 0,
@@ -5514,19 +5520,19 @@ function f0(e, t) {
 		}
 	};
 }
-function p0(e, t = !0) {
-	let n = d0(e, "hui-root"), r = n?.shadowRoot?.querySelector("hui-view-background"), i = [f0(n, m0)];
-	return t && i.push(f0(r ?? void 0, g0)), () => i.forEach((e) => e());
+function m0(e, t = !0) {
+	let n = f0(e, "hui-root"), r = n?.shadowRoot?.querySelector("hui-view-background"), i = [p0(n, h0)];
+	return t && i.push(p0(r ?? void 0, _0)), () => i.forEach((e) => e());
 }
-var m0, h0, g0, _0, v0, y0 = e((() => {
-	u0(), m0 = {
+var h0, g0, _0, v0, y0, b0 = e((() => {
+	d0(), h0 = {
 		"--app-header-background-color": "var(--fh-header)",
 		"--app-header-text-color": "var(--fh-text)",
 		"--app-header-border-bottom": "none",
 		"font-family": "var(--fh-font)",
 		"--ha-section-grid-column-gap": "var(--fh-gap)",
 		"--ha-section-grid-row-gap": "var(--fh-gap)"
-	}, h0 = /* @__PURE__ */ new WeakMap(), g0 = {
+	}, g0 = /* @__PURE__ */ new WeakMap(), _0 = {
 		position: "fixed",
 		top: "calc(var(--header-height, 0px) + var(--safe-area-inset-top, 0px))",
 		width: "auto",
@@ -5534,34 +5540,34 @@ var m0, h0, g0, _0, v0, y0 = e((() => {
 		bottom: "0",
 		left: "var(--ha-sidebar-width, 0px)",
 		right: "0"
-	}, _0 = (e) => f0(d0(e, "hui-view-container"), c0), v0 = (e, t) => f0(d0(e, "hui-view-container"), { "padding-bottom": t });
+	}, v0 = (e) => p0(f0(e, "hui-view-container"), l0), y0 = (e, t) => p0(f0(e, "hui-view-container"), { "padding-bottom": t });
 }));
 // src/core/topics/presence.ts
-function b0(e, t) {
+function x0(e, t) {
 	if (t && t !== "unknown" && t !== "unavailable") return ["person", "device_tracker"].includes(W(e)) ? t === "home" : t === "home" || t === "on" ? !0 : t === "not_home" || t === "off" ? !1 : void 0;
 }
-function x0(e, t) {
+function S0(e, t) {
 	let n = e.states[t];
 	if (!n) return !1;
 	let { device_trackers: r } = n.attributes, i = W(t) === "person" && Array.isArray(r) ? r : [];
-	return tv(n) || i.some((n) => n !== t && x0(e, n));
+	return nv(n) || i.some((n) => n !== t && S0(e, n));
 }
-function S0(e, t, n) {
+function C0(e, t, n) {
 	let r = e.states[t];
-	if (!r || b0(t, U(e, t)) === void 0) return "unknown";
+	if (!r || x0(t, U(e, t)) === void 0) return "unknown";
 	let { source: i } = r.attributes, a = n.getTime() - Date.parse(r.last_updated ?? "");
-	return tv(r) && a > ev ? "stale" : W(t) === "person" && typeof i == "string" && i !== t && e.states[i] ? S0(e, i, n) : void 0;
+	return nv(r) && a > tv ? "stale" : W(t) === "person" && typeof i == "string" && i !== t && e.states[i] ? C0(e, i, n) : void 0;
 }
-function C0({ changes: e, days: t = 0 }) {
+function w0({ changes: e, days: t = 0 }) {
 	return e === void 0 ? "no_history" : e > 35 ? "jumpy" : t < 2 ? "no_history" : void 0;
 }
-function w0(e, t, { combined: n }, r, i) {
+function T0(e, t, { combined: n }, r, i) {
 	let a = (a) => {
 		let o = r(a) ?? {}, s = a === t.chosen;
 		return {
 			id: a,
-			isHome: b0(a, U(e, a)),
-			problem: S0(e, a, i) ?? (s ? void 0 : C0(o)),
+			isHome: x0(a, U(e, a)),
+			problem: C0(e, a, i) ?? (s ? void 0 : w0(o)),
 			changes: o.changes,
 			isUsed: n.has(a) || (o.automations ?? 0) > 0
 		};
@@ -5574,34 +5580,34 @@ function w0(e, t, { combined: n }, r, i) {
 	});
 	if (t.chosen !== void 0) {
 		let e = a(t.chosen);
-		return o([e], nv([e])[0]);
+		return o([e], rv([e])[0]);
 	}
-	if (lm(t).some((e) => r(e) === void 0)) return {
+	if (um(t).some((e) => r(e) === void 0)) return {
 		person: t,
 		is: "checking",
 		read: []
 	};
-	let s = t.helpers.map(({ id: e }) => a(e)), c = new Set(nv(s).map(({ id: e }) => e)), l = new Set(t.helpers.filter(({ id: e }) => c.has(e)).flatMap(({ members: e }) => e)), u = nv(s).filter(({ id: e }) => !l.has(e));
+	let s = t.helpers.map(({ id: e }) => a(e)), c = new Set(rv(s).map(({ id: e }) => e)), l = new Set(t.helpers.filter(({ id: e }) => c.has(e)).flatMap(({ members: e }) => e)), u = rv(s).filter(({ id: e }) => !l.has(e));
 	if (u.length > 0) {
-		let e = rv(u) ?? rv(u.filter(({ isUsed: e }) => e));
+		let e = iv(u) ?? iv(u.filter(({ isUsed: e }) => e));
 		return o(s, e, !e);
 	}
-	let d = [t.id, ...t.trackers].map(a), f = rv(nv(d));
-	return o([...s, ...d], f, !f && nv(d).length > 0);
+	let d = [t.id, ...t.trackers].map(a), f = iv(rv(d));
+	return o([...s, ...d], f, !f && rv(d).length > 0);
 }
-function T0(e, { person: { id: t }, is: n, source: r, read: i }) {
+function E0(e, { person: { id: t }, is: n, source: r, read: i }) {
 	if (n === "checking") return "–";
 	if (!r) return w(e, "not_sure");
-	let a = nv(i).find((e) => e.id === t);
+	let a = rv(i).find((e) => e.id === t);
 	return a && a.isHome === r.isHome ? Cc(e, e.states[t]) : T(w(e, n === "home" ? "at_home" : "away"));
 }
-var E0, ev, tv, nv, rv, iv, av, ov, sv, cv = e((() => {
-	um(), E(), G(), ev = E0 = 864e5, tv = ({ attributes: { source_type: e, entity_id: t } }) => e === "gps" && !Array.isArray(t), nv = (e) => e.filter(({ problem: e }) => !e), rv = (e) => e.every(({ isHome: t }) => t === e[0]?.isHome) ? e.find(({ isUsed: e }) => e) ?? e[0] : void 0, iv = (e, { presence: t, layout: n }, r, i = /* @__PURE__ */ new Date()) => av({
+var ev, tv, nv, rv, iv, av, ov, sv, cv, lv = e((() => {
+	dm(), E(), G(), tv = ev = 864e5, nv = ({ attributes: { source_type: e, entity_id: t } }) => e === "gps" && !Array.isArray(t), rv = (e) => e.filter(({ problem: e }) => !e), iv = (e) => e.every(({ isHome: t }) => t === e[0]?.isHome) ? e.find(({ isUsed: e }) => e) ?? e[0] : void 0, av = (e, { presence: t, layout: n }, r, i = /* @__PURE__ */ new Date()) => ov({
 		presence: t,
 		layout: n
-	}).map((n) => w0(e, n, t, r, i)), av = ({ presence: e, layout: t }) => e.persons.filter(({ id: e }) => t.people.includes(e)), ov = (e) => [...new Set(e.filter(({ chosen: e }) => e === void 0).flatMap(lm))], sv = (e) => e.flatMap((e) => [...lm(e), ...e.chosen ? [e.chosen] : []]);
+	}).map((n) => T0(e, n, t, r, i)), ov = ({ presence: e, layout: t }) => e.persons.filter(({ id: e }) => t.people.includes(e)), sv = (e) => [...new Set(e.filter(({ chosen: e }) => e === void 0).flatMap(um))], cv = (e) => e.flatMap((e) => [...um(e), ...e.chosen ? [e.chosen] : []]);
 }));
-function lv(e, t, n) {
+function uv(e, t, n) {
 	let r = n.filter(({ isShown: e }) => e), i = (e) => r.filter((t) => t.ability === e).map(({ thing: e, entities: t }) => ({
 		thing: e,
 		facts: e.facts.filter(({ id: e }) => t.includes(e))
@@ -5611,14 +5617,14 @@ function lv(e, t, n) {
 			let t = e.filter(({ domain: e }) => e !== "binary_sensor"), n = e.filter(({ domain: e }) => e === "binary_sensor");
 			return t.length === 1 && n.length === 1 ? [[t[0], n[0]]] : e.map((e) => [e]);
 		}(n).map(([n, r]) => function(e, t, n, r) {
-			let i = U(e, n.id), a = r && U(e, r.id), o = n.domain === "lock", s = n.deviceClass === "window", c = i !== void 0 && !xv(n.domain, i), l = a === "on", u = r !== void 0 && a === void 0, d = c || l, f = i === void 0 || u, p = (t) => `${w(e, t)} ${w(e, "not_reachable")}`, m = [
+			let i = U(e, n.id), a = r && U(e, r.id), o = n.domain === "lock", s = n.deviceClass === "window", c = i !== void 0 && !Sv(n.domain, i), l = a === "on", u = r !== void 0 && a === void 0, d = c || l, f = i === void 0 || u, p = (t) => `${w(e, t)} ${w(e, "not_reachable")}`, m = [
 				...l && (o || !c) ? [w(e, s ? "window_open" : "door_open")] : [],
 				...c ? [Cc(e, e.states[n.id])] : [],
 				...i === void 0 ? [p(o ? "door_lock" : "door_opener")] : [],
 				...u ? [p("door_contact")] : []
-			], h = f ? Sv(e) : Cc(e, e.states[n.id]), g = o ? l ? "mdi:door-open" : yv[i ?? ""] ?? "mdi:lock-open-variant-outline" : ll(n.deviceClass), _ = d ? g : f ? o ? "mdi:lock-question" : "mdi:help-circle-outline" : void 0;
+			], h = f ? Cv(e) : Cc(e, e.states[n.id]), g = o ? l ? "mdi:door-open" : bv[i ?? ""] ?? "mdi:lock-open-variant-outline" : ll(n.deviceClass), _ = d ? g : f ? o ? "mdi:lock-question" : "mdi:help-circle-outline" : void 0;
 			return {
-				...vv(e, t, n),
+				...yv(e, t, n),
 				shownBy: r && l && !c ? r.id : n.id,
 				isWrong: d,
 				isUnreachable: f,
@@ -5629,11 +5635,11 @@ function lv(e, t, n) {
 			};
 		}(e, t, n, r))).sort((e, t) => a(e.areaId) - a(t.areaId)),
 		detectors: i("danger").flatMap(({ thing: n, facts: r }) => r.map((r) => function(e, t, n, r) {
-			let i = U(e, r.id), a = vv(e, n, r);
+			let i = U(e, r.id), a = yv(e, n, r);
 			return {
 				...a,
 				kind: r.deviceClass,
-				place: _v(e, t, a.areaId) ?? a.name,
+				place: vv(e, t, a.areaId) ?? a.name,
 				isWrong: i === "on",
 				isUnreachable: i === void 0
 			};
@@ -5641,9 +5647,9 @@ function lv(e, t, n) {
 		alarms: i("guards").flatMap(({ thing: t, facts: n }) => n.map((n) => function(e, t, n) {
 			let r = U(e, n.id);
 			return {
-				...vv(e, t, n),
+				...yv(e, t, n),
 				kind: "alarm",
-				place: r === void 0 ? Sv(e) : Cc(e, e.states[n.id]),
+				place: r === void 0 ? Cv(e) : Cc(e, e.states[n.id]),
 				isWrong: r === "triggered",
 				isUnreachable: r === void 0,
 				isPending: r === "pending"
@@ -5651,9 +5657,9 @@ function lv(e, t, n) {
 		}(e, t, n)))
 	};
 }
-function uv(e, { detectors: t, alarms: n }) {
+function dv(e, { detectors: t, alarms: n }) {
 	let r = [...t, ...n].filter(({ isWrong: e }) => e);
-	return dv.map((t) => {
+	return fv.map((t) => {
 		let n = r.filter((e) => e.kind === t);
 		return {
 			name: w(e, `danger_${t}`),
@@ -5662,21 +5668,21 @@ function uv(e, { detectors: t, alarms: n }) {
 		};
 	}).filter(({ entities: e }) => e.length > 0);
 }
-var dv, fv, pv, mv, hv, gv, _v, vv, yv, bv, xv, Sv, Cv, wv, Tv, Ev, ey = e((() => {
-	H(), E(), G(), cv(), dv = [
+var fv, pv, mv, hv, gv, _v, vv, yv, bv, xv, Sv, Cv, wv, Tv, Ev, ey, ty = e((() => {
+	H(), E(), G(), lv(), fv = [
 		"smoke",
 		"carbon_monoxide",
 		"gas",
 		"alarm",
 		"moisture"
-	], fv = ({ doubts: e }) => e.filter(({ question: e }) => e === "part_of_building").map(({ entity: e }) => e), pv = ({ openings: e }) => e.filter(({ isWrong: e }) => e).map(({ shownBy: e }) => e), mv = ({ openings: e }) => e.filter(({ isWrong: e, isUnreachable: t }) => t && !e).map(({ entity: e }) => e), hv = ({ openings: e, detectors: t, alarms: n }) => [
+	], pv = ({ doubts: e }) => e.filter(({ question: e }) => e === "part_of_building").map(({ entity: e }) => e), mv = ({ openings: e }) => e.filter(({ isWrong: e }) => e).map(({ shownBy: e }) => e), hv = ({ openings: e }) => e.filter(({ isWrong: e, isUnreachable: t }) => t && !e).map(({ entity: e }) => e), gv = ({ openings: e, detectors: t, alarms: n }) => [
 		...e,
 		...t,
 		...n
-	].filter(({ isUnreachable: e }) => e), gv = (e) => e.find(({ isWrong: e }) => e) ?? e.find(({ isPending: e }) => e) ?? e[0], _v = (e, t, n) => {
+	].filter(({ isUnreachable: e }) => e), _v = (e) => e.find(({ isWrong: e }) => e) ?? e.find(({ isPending: e }) => e) ?? e[0], vv = (e, t, n) => {
 		let r = e.areas[n ?? ""];
 		return r && mc(t, r);
-	}, vv = (e, t, { id: n, areaId: r }) => {
+	}, yv = (e, t, { id: n, areaId: r }) => {
 		let i = r ?? t.areaId;
 		return {
 			entity: n,
@@ -5684,13 +5690,13 @@ var dv, fv, pv, mv, hv, gv, _v, vv, yv, bv, xv, Sv, Cv, wv, Tv, Ev, ey = e((() =
 			name: e.states[n] ? K(e.states[n], n) : tu(e, n),
 			areaId: i !== void 0 && e.areas[i] ? i : void 0
 		};
-	}, yv = { jammed: "mdi:lock-alert-outline" }, bv = {
+	}, bv = { jammed: "mdi:lock-alert-outline" }, xv = {
 		lock: "locked",
 		cover: "closed"
-	}, xv = (e, t) => t === (bv[e] ?? "off"), Sv = (e) => T(w(e, "not_reachable")), Cv = ({ detectors: e, alarms: t }) => [...e, ...t].filter(({ isWrong: e }) => e), wv = ({ name: e, places: t }) => `${e}: ${t.join(", ")}`, Tv = ({ alarms: e }) => Ev(e.filter(({ isPending: e }) => e)), Ev = (e) => [...new Set(e.map(({ place: e }) => e))];
+	}, Sv = (e, t) => t === (xv[e] ?? "off"), Cv = (e) => T(w(e, "not_reachable")), wv = ({ detectors: e, alarms: t }) => [...e, ...t].filter(({ isWrong: e }) => e), Tv = ({ name: e, places: t }) => `${e}: ${t.join(", ")}`, Ev = ({ alarms: e }) => ey(e.filter(({ isPending: e }) => e)), ey = (e) => [...new Set(e.map(({ place: e }) => e))];
 }));
 // src/core/device-preset.ts
-function ty(e, t, n) {
+function ny(e, t, n) {
 	switch (W(t)) {
 		case "vacuum": {
 			let r = ru(e, t, n);
@@ -5710,11 +5716,11 @@ function ty(e, t, n) {
 		}
 	}
 }
-var ny = e((() => {
+var ry = e((() => {
 	El(), G(), Su();
 }));
 // src/core/upkeep.ts
-function ry(e, t) {
+function iy(e, t) {
 	let n = /* @__PURE__ */ new Map();
 	for (let r of t) {
 		let t = e.entities[r.sensor], i = t?.translation_key, a = i ? `${t.device_id ?? ""} ${Cn(_u(i))}` : `sensor ${r.sensor}`;
@@ -5732,49 +5738,49 @@ function ry(e, t) {
 		}];
 	});
 }
-function iy(e, t, n, r) {
-	let i = ty(e, r, t.hide), a = oy(n, r), o = i?.parts ?? [], s = a ? vh(n, a) : [], c = z(t.topics?.used), l = [...o.map((e) => ({
+function ay(e, t, n, r) {
+	let i = ny(e, r, t.hide), a = sy(n, r), o = i?.parts ?? [], s = a ? yh(n, a) : [], c = z(t.topics?.used), l = [...o.map((e) => ({
 		...e,
 		isUsed: c.has(e.sensor)
 	})), ...s.filter(({ sensor: e }) => !o.some((t) => t.sensor === e))];
 	if (l.length !== 0) return {
-		parts: ry(e, l),
+		parts: iy(e, l),
 		keepsUnknownParts: i?.keepsUnknownParts ?? !0
 	};
 }
-function ay(e, t) {
-	let n = oy(e, t);
-	if (!n || !vh(e, n).some(({ sensor: e }) => e === t) || e.rated.some((e) => e.isShown && e.thing === n && sy.includes(e.ability)) || n.facts.some(({ domain: e }) => e === "fan")) return;
-	let r = n.facts.filter(cy);
+function oy(e, t) {
+	let n = sy(e, t);
+	if (!n || !yh(e, n).some(({ sensor: e }) => e === t) || e.rated.some((e) => e.isShown && e.thing === n && cy.includes(e.ability)) || n.facts.some(({ domain: e }) => e === "fan")) return;
+	let r = n.facts.filter(ly);
 	return { state: r.length === 1 ? r[0].id : void 0 };
 }
-var oy, sy, cy, ly = e((() => {
-	B(), ny(), Y(), wn(), bl(), Su(), oy = ({ rated: e }, t) => e.find(({ thing: e }) => e.facts.some(({ id: e }) => e === t))?.thing, sy = [
+var sy, cy, ly, uy = e((() => {
+	B(), ry(), Y(), wn(), bl(), Su(), sy = ({ rated: e }, t) => e.find(({ thing: e }) => e.facts.some(({ id: e }) => e === t))?.thing, cy = [
 		"program",
 		"cleans",
 		"care"
-	], cy = ({ domain: e, deviceClass: t, category: n }) => e === "sensor" && t === "enum" && n === void 0;
+	], ly = ({ domain: e, deviceClass: t, category: n }) => e === "sensor" && t === "enum" && n === void 0;
 }));
 // src/core/topics/household.ts
-function uy(e) {
+function dy(e) {
 	let t = e?.attributes.icon;
-	return typeof t == "string" ? t : Ty;
+	return typeof t == "string" ? t : Ey;
 }
-function dy(e, t, n, r, i = !1) {
-	let a = fy(e, n).map((t) => ({
+function fy(e, t, n, r, i = !1) {
+	let a = py(e, n).map((t) => ({
 		device: t,
-		needs: hy(e, t, r)
-	})).filter(({ needs: e }) => !i || e.length === 0 || !e.every(wy)), o = a.map(({ device: e }) => e), s = a.flatMap(({ device: t, needs: n }) => n.length === 0 && py(e, t) ? [] : [{
+		needs: gy(e, t, r)
+	})).filter(({ needs: e }) => !i || e.length === 0 || !e.every(Ty)), o = a.map(({ device: e }) => e), s = a.flatMap(({ device: t, needs: n }) => n.length === 0 && my(e, t) ? [] : [{
 		device: t,
-		...gy(e, t, i ? n.filter((e) => !wy(e)) : n)
+		..._y(e, t, i ? n.filter((e) => !Ty(e)) : n)
 	}]), c = Ts(e, t), l = s.sort((e, t) => e.rank - t.rank || c(e.device.thing.areaId) - c(t.device.thing.areaId)), u = o.filter((e) => !s.some((t) => t.device === e));
 	return {
-		machines: o.flatMap(({ machine: t }) => t ? [Th(e, t, r)] : []),
+		machines: o.flatMap(({ machine: t }) => t ? [Eh(e, t, r)] : []),
 		vacuums: o.flatMap(({ cleaners: e }) => e),
 		needs: l.filter(({ rank: e }) => e < 1e400).map(({ line: e }) => e),
 		fine: l.filter(({ rank: e, line: t }) => e === 1e400 && t.text !== "").map(({ line: e }) => e),
 		silent: u.map((t) => ({
-			...gy(e, t, []).line,
+			..._y(e, t, []).line,
 			text: T(w(e, "not_reachable")),
 			pieces: void 0,
 			level: void 0
@@ -5782,7 +5788,7 @@ function dy(e, t, n, r, i = !1) {
 		unreachable: u.length
 	};
 }
-function fy(e, t) {
+function py(e, t) {
 	let n = /* @__PURE__ */ new Map();
 	for (let e of t) {
 		if (!e.isShown) continue;
@@ -5796,61 +5802,61 @@ function fy(e, t) {
 	}
 	return [...n.values()].map((t) => ({
 		...t,
-		parts: ry(e, t.parts)
+		parts: iy(e, t.parts)
 	}));
 }
-function py(e, t) {
-	let { machine: n, plants: r, parts: i } = t, a = r2(t), o = n?.program?.maintenance;
-	return a.some((t) => U(e, t) === void 0) || i.some((t) => i2(e, [t]).length === 0 && _l(t).some(({ sensor: t }) => _c(e.states[t]))) || o !== void 0 && _c(e.states[o]) || a.length === 0 && i2(e, i).length === 0 || r.some((t) => xy(e, t)?.length === 0);
+function my(e, t) {
+	let { machine: n, plants: r, parts: i } = t, a = i2(t), o = n?.program?.maintenance;
+	return a.some((t) => U(e, t) === void 0) || i.some((t) => a2(e, [t]).length === 0 && _l(t).some(({ sensor: t }) => _c(e.states[t]))) || o !== void 0 && _c(e.states[o]) || a.length === 0 && a2(e, i).length === 0 || r.some((t) => Sy(e, t)?.length === 0);
 }
-function my(e) {
+function hy(e) {
 	let t = e.thing.facts.find(({ domain: e }) => e === "fan");
-	return r2(e)[0] ?? t?.id ?? e.parts[0].sensor;
+	return i2(e)[0] ?? t?.id ?? e.parts[0].sensor;
 }
-function hy(e, t, n) {
+function gy(e, t, n) {
 	let { thing: r, machine: i, cleaners: a, plants: o, parts: s } = t, c = [], l = (e, t, n) => {
 		c.push({
 			kind: e,
 			text: t,
-			rank: Cy[e],
-			isWarning: wy({ kind: e }),
+			rank: wy[e],
+			isWarning: Ty({ kind: e }),
 			...n
 		});
 	};
-	if (i && eg(e, i, n)) {
-		let { figure: t, state: r, entity: a } = Th(e, i, n);
+	if (i && tg(e, i, n)) {
+		let { figure: t, state: r, entity: a } = Eh(e, i, n);
 		l(r === "stopped" ? "fault" : "finished", t, { source: a });
 	}
-	for (let t of a) e.states[t]?.state === "error" && l("fault", by(e, r, t), { source: t });
-	i && Eh(e, i) && l("maintenance", w(e, "maintenance_due"), { source: i.program?.maintenance });
-	let u = i2(e, s).filter(({ isDue: e }) => e), d = vy(e, u);
-	d && l("part", a2(d), {
+	for (let t of a) e.states[t]?.state === "error" && l("fault", xy(e, r, t), { source: t });
+	i && eg(e, i) && l("maintenance", w(e, "maintenance_due"), { source: i.program?.maintenance });
+	let u = a2(e, s).filter(({ isDue: e }) => e), d = yy(e, u);
+	d && l("part", o2(d), {
 		part: d,
 		onlyPart: u.length === 1 ? d : void 0
 	});
-	for (let t of o) for (let { text: n, isBattery: r } of xy(e, t) ?? []) l(r ? "plant_battery" : "plant", n, { source: t });
+	for (let t of o) for (let { text: n, isBattery: r } of Sy(e, t) ?? []) l(r ? "plant_battery" : "plant", n, { source: t });
 	return c;
 }
-function gy(e, t, n) {
-	let r = my(t), [i] = i2(e, t.parts), a = n.length > 0 ? n.find((e) => e.part)?.part : i, o = n.length > 0 ? n.filter((e) => !e.part).map(({ text: e }) => e) : t.plants.map((t) => Cc(e, e.states[t])), s = [...o.length > 0 ? [{ name: o.join(" · ") }] : [], ...a ? [a] : []];
+function _y(e, t, n) {
+	let r = hy(t), [i] = a2(e, t.parts), a = n.length > 0 ? n.find((e) => e.part)?.part : i, o = n.length > 0 ? n.filter((e) => !e.part).map(({ text: e }) => e) : t.plants.map((t) => Cc(e, e.states[t])), s = [...o.length > 0 ? [{ name: o.join(" · ") }] : [], ...a ? [a] : []];
 	return {
 		rank: Math.min(...n.map(({ rank: e }) => e)),
 		line: {
 			entity: r,
 			name: tu(e, r),
-			text: s.map(a2).join(" · "),
+			text: s.map(o2).join(" · "),
 			pieces: a && s,
-			icon: _y(e, t, r),
+			icon: vy(e, t, r),
 			level: n.length === 0 || i?.isDue ? i?.percent : void 0,
 			isWarning: n.some(({ isWarning: e }) => e)
 		}
 	};
 }
-function _y(e, { machine: t }, n) {
+function vy(e, { machine: t }, n) {
 	let r = e.states[n], i = r?.attributes.icon;
-	return typeof i == "string" ? i : t ? ig : n.startsWith("sensor.") ? uy(r) : bc(r).icon;
+	return typeof i == "string" ? i : t ? ag : n.startsWith("sensor.") ? dy(r) : bc(r).icon;
 }
-function vy(e, [t, ...n]) {
+function yy(e, [t, ...n]) {
 	if (!t || n.length === 0) return t;
 	let r = w(e, "and_more").replace("{count}", String(n.length));
 	return {
@@ -5858,7 +5864,7 @@ function vy(e, [t, ...n]) {
 		amount: `${t.amount} ${r}`
 	};
 }
-function yy(e, { source: t, value: n, isPercent: r, isUsed: i, isDue: a }) {
+function by(e, { source: t, value: n, isPercent: r, isUsed: i, isDue: a }) {
 	let o = r ? ul(e, n) : Cc(e, e.states[t]);
 	return {
 		name: nu(e, t),
@@ -5867,26 +5873,26 @@ function yy(e, { source: t, value: n, isPercent: r, isUsed: i, isDue: a }) {
 		isDue: a
 	};
 }
-function by(e, { facts: t }, n) {
+function xy(e, { facts: t }, n) {
 	let r = t.map(({ id: e }) => e).filter((t) => bu(e, t) && iu(e, t));
 	return r.length > 0 ? r.map((t) => au(e, t)).join(" · ") : ou(e, e.states[n]);
 }
-function xy(e, t) {
+function Sy(e, t) {
 	let n = e.states[t];
 	if (n?.state !== "problem") return;
-	let r = Sy(n.attributes), i = r.filter(({ status: e }) => e !== "unavailable");
+	let r = Cy(n.attributes), i = r.filter(({ status: e }) => e !== "unavailable");
 	if (r.length > 0 && i.length === 0) return [];
 	let a = i.flatMap(({ reading: t, status: n }) => {
 		if (t === "battery" && n === "low") return [{
 			text: T(w(e, "battery_low")),
 			isBattery: !0
 		}];
-		let [r, i] = [Ey.get(t), e2.get(n)];
+		let [r, i] = [e2.get(t), t2.get(n)];
 		return r && i ? [{ text: `${w(e, r)} ${w(e, i)}` }] : [];
 	});
 	return a.length > 0 ? a : [{ text: w(e, "needs_care") }];
 }
-function Sy({ problems: e, problem: t }) {
+function Cy({ problems: e, problem: t }) {
 	return (Array.isArray(e) && e.length > 0 ? e.map((e) => {
 		let { sensor_type: t, status: n } = Object(e);
 		return [t, n];
@@ -5895,104 +5901,104 @@ function Sy({ problems: e, problem: t }) {
 		status: String(t).toLowerCase()
 	}));
 }
-var Cy, wy, Ty, Ey, e2, t2, n2, r2, i2, a2, o2 = e((() => {
-	H(), E(), bl(), G(), ly(), Su(), fg(), Cy = {
+var wy, Ty, Ey, e2, t2, n2, r2, i2, a2, o2, s2 = e((() => {
+	H(), E(), bl(), G(), uy(), Su(), pg(), wy = {
 		finished: 0,
 		fault: 0,
 		maintenance: 1,
 		part: 2,
 		plant: 3,
 		plant_battery: 3
-	}, wy = ({ kind: e }) => e !== "finished", Ty = "mdi:progress-wrench", Ey = /* @__PURE__ */ new Map([
+	}, Ty = ({ kind: e }) => e !== "finished", Ey = "mdi:progress-wrench", e2 = /* @__PURE__ */ new Map([
 		["moisture", "plant_moisture"],
 		["conductivity", "plant_conductivity"],
 		["temperature", "plant_temperature"],
 		["humidity", "plant_humidity"],
 		["illuminance", "brightness"],
 		["brightness", "brightness"]
-	]), e2 = /* @__PURE__ */ new Map([["low", "too_low"], ["high", "too_high"]]), t2 = (e, t, n) => fy(e, t).filter((t) => py(e, t) && hy(e, t, n).length === 0).map((t) => ({
+	]), t2 = /* @__PURE__ */ new Map([["low", "too_low"], ["high", "too_high"]]), n2 = (e, t, n) => py(e, t).filter((t) => my(e, t) && gy(e, t, n).length === 0).map((t) => ({
 		thing: t.thing,
-		name: tu(e, my(t))
-	})), n2 = (e, t, n, r) => fy(e, t).map((t) => {
-		let i = my(t), a = t.parts.filter((e) => !_l(e).some(({ sensor: e }) => r.has(e)));
+		name: tu(e, hy(t))
+	})), r2 = (e, t, n, r) => py(e, t).map((t) => {
+		let i = hy(t), a = t.parts.filter((e) => !_l(e).some(({ sensor: e }) => r.has(e)));
 		return {
 			thing: t.thing,
 			entity: i,
 			name: tu(e, i),
-			icon: _y(e, t, i),
-			needs: hy(e, {
+			icon: vy(e, t, i),
+			needs: gy(e, {
 				...t,
 				parts: a
 			}, n).filter(({ source: e }) => e === void 0 || !r.has(e))
 		};
-	}), r2 = ({ machine: e, cleaners: t, plants: n }) => [
+	}), i2 = ({ machine: e, cleaners: t, plants: n }) => [
 		...e?.program ? [e.program.state] : [],
 		...t,
 		...n
-	], i2 = (e, t) => pl(e, { parts: t }).map((t) => yy(e, t)), a2 = ({ name: e, amount: t }) => t === void 0 ? e : `${e} ${t}`;
+	], a2 = (e, t) => pl(e, { parts: t }).map((t) => by(e, t)), o2 = ({ name: e, amount: t }) => t === void 0 ? e : `${e} ${t}`;
 }));
 // src/core/topics/watched.ts
-function s2(e, t) {
-	let n = c2.get(t);
+function c2(e, t) {
+	let n = l2.get(t);
 	if (n) return n;
 	let r = t.flatMap(({ ability: t, entities: n, thing: { facts: r } }) => [...n, ...r.filter(({ id: n, domain: r }) => t === "cleans" && bu(e, n) || t === "wears" && r === "fan").map(({ id: e }) => e)]), i = [...new Set(r)];
-	return c2.set(t, i), i;
+	return l2.set(t, i), i;
 }
-var c2, l2 = e((() => {
-	Su(), c2 = /* @__PURE__ */ new WeakMap();
+var l2, u2 = e((() => {
+	Su(), l2 = /* @__PURE__ */ new WeakMap();
 }));
 // src/core/topics/hints.ts
-function u2(e, t) {
+function d2(e, t) {
 	let { hass: n, config: r } = e, i = Ts(n, r), a = /* @__PURE__ */ new Set();
 	return [
-		...d2(e),
-		...f2(e, t),
-		...p2(e, t)
-	].filter(({ key: e }) => !a.has(e) && a.add(e)).sort((e, t) => g2.indexOf(e.urgency) - g2.indexOf(t.urgency) || i(e.areaId) - i(t.areaId));
+		...f2(e),
+		...p2(e, t),
+		...m2(e, t)
+	].filter(({ key: e }) => !a.has(e) && a.add(e)).sort((e, t) => _2.indexOf(e.urgency) - _2.indexOf(t.urgency) || i(e.areaId) - i(t.areaId));
 }
-function d2({ hass: e, config: t, home: n, discovery: r }) {
+function f2({ hass: e, config: t, home: n, discovery: r }) {
 	return (t.topics?.hide?.includes("security") ? n.problems.filter((t) => yc(e.states[t])).map((n) => ({
 		entity: n,
 		kind: String(e.states[n].attributes.device_class),
-		place: _v(e, t, h2(e, n))
-	})) : Cv(lv(e, t, r.items.security))).map(({ entity: t, kind: n, place: r }) => {
+		place: vv(e, t, g2(e, n))
+	})) : wv(uv(e, t, r.items.security))).map(({ entity: t, kind: n, place: r }) => {
 		let i = tu(e, t);
 		return {
-			key: `${E2(e, t)}|${n}`,
+			key: `${e4(e, t)}|${n}`,
 			entity: t,
 			name: i,
 			text: w(e, `danger_${n}`),
 			value: r && !i.includes(r) ? r : void 0,
-			icon: _2,
+			icon: v2,
 			isDanger: !0,
 			urgency: "danger",
-			areaId: h2(e, t)
+			areaId: g2(e, t)
 		};
 	});
 }
-function f2({ hass: e, home: t, discovery: n, now: r }, i) {
-	return n2(e, n.items.household, r, i).flatMap(({ thing: n, entity: r, name: a, icon: o, needs: s }) => {
+function p2({ hass: e, home: t, discovery: n, now: r }, i) {
+	return r2(e, n.items.household, r, i).flatMap(({ thing: n, entity: r, name: a, icon: o, needs: s }) => {
 		let c = {
 			entity: r,
 			name: a,
 			isDanger: !1,
 			areaId: n.areaId
 		};
-		return [...new Set(s.filter(wy).map(({ kind: e }) => e))].flatMap((a) => {
+		return [...new Set(s.filter(Ty).map(({ kind: e }) => e))].flatMap((a) => {
 			let l = s.filter((e) => e.kind === a);
 			if (a === "plant_battery") {
 				let a = function(e, t, n) {
 					let { sensors: r } = e.states[n]?.attributes ?? {}, { battery: i } = Object(r);
 					if (typeof i == "string" && e.states[i]) return i;
-					let a = E2(e, n);
-					return t.batteries.find((t) => E2(e, t) === a);
+					let a = e4(e, n);
+					return t.batteries.find((t) => e4(e, t) === a);
 				}(e, t, r);
 				return a && i.has(a) ? [] : [{
 					...c,
-					...m2(e, a),
-					key: w2(e, a ?? r),
-					areaId: n.areaId ?? (a && h2(e, a)),
-					icon: v2,
+					...h2(e, a),
+					key: T2(e, a ?? r),
+					areaId: n.areaId ?? (a && g2(e, a)),
+					icon: y2,
 					urgency: "battery"
 				}];
 			}
@@ -6010,77 +6016,77 @@ function f2({ hass: e, home: t, discovery: n, now: r }, i) {
 				}(e, l),
 				key: `${n.id}|${a}`,
 				icon: o,
-				urgency: y2[a]
+				urgency: b2[a]
 			}];
 		});
 	});
 }
-function p2({ hass: e, home: t, config: n }, r) {
+function m2({ hass: e, home: t, config: n }, r) {
 	return rc(e, t).filter((e) => !r.has(e)).map((t) => {
 		let r = function(e, t, n) {
-			let r = (e) => pc.indexOf(W(e)), [i] = ic(e, n, t.hide).filter((t) => r(t) >= 0 && T2(e, t) !== "battery").sort((e, t) => r(e) - r(t) || e.length - t.length);
+			let r = (e) => pc.indexOf(W(e)), [i] = ic(e, n, t.hide).filter((t) => r(t) >= 0 && E2(e, t) !== "battery").sort((e, t) => r(e) - r(t) || e.length - t.length);
 			return i ?? n;
 		}(e, n, t);
 		return {
-			...m2(e, t),
-			key: w2(e, t),
+			...h2(e, t),
+			key: T2(e, t),
 			entity: r,
 			name: tu(e, r),
-			icon: v2,
+			icon: y2,
 			isDanger: !1,
 			urgency: "battery",
-			areaId: h2(e, t)
+			areaId: g2(e, t)
 		};
 	});
 }
-function m2(e, t) {
+function h2(e, t) {
 	let n = vc(e, t);
 	return {
 		text: T(w(e, "battery_low")),
 		value: n === void 0 ? void 0 : ul(e, n)
 	};
 }
-function h2(e, t) {
+function g2(e, t) {
 	let n = e.entities[t], r = n?.device_id ? e.devices[n.device_id] : void 0;
 	return n?.area_id ?? r?.area_id ?? void 0;
 }
-var g2, _2, v2, y2, b2, x2, S2, C2, w2, T2, E2, e4 = e((() => {
-	B(), H(), E(), G(), o2(), ey(), l2(), g2 = [
+var _2, v2, y2, b2, x2, S2, C2, w2, T2, E2, e4, t4 = e((() => {
+	B(), H(), E(), G(), s2(), ty(), u2(), _2 = [
 		"danger",
 		"fault",
 		"upkeep",
 		"plant",
 		"battery"
-	], _2 = "mdi:alert-outline", v2 = "mdi:battery-alert-variant-outline", y2 = {
+	], v2 = "mdi:alert-outline", y2 = "mdi:battery-alert-variant-outline", b2 = {
 		fault: "fault",
 		maintenance: "upkeep",
 		part: "upkeep",
 		plant: "plant"
-	}, b2 = (e) => u2(e, z(e.config.hints?.leave_out)), x2 = (e) => u2(e, /* @__PURE__ */ new Set()).length > 0, S2 = (e, t, { items: n }) => [
-		...s2(e, n.household),
-		...s2(e, n.security),
+	}, x2 = (e) => d2(e, z(e.config.hints?.leave_out)), S2 = (e) => d2(e, /* @__PURE__ */ new Set()).length > 0, C2 = (e, t, { items: n }) => [
+		...c2(e, n.household),
+		...c2(e, n.security),
 		...t.batteries,
 		...t.problems
-	], C2 = (e, { items: t }) => t.household.length + e.batteries.length + e.problems.length, w2 = (e, t) => `${E2(e, t)}|battery`, T2 = (e, t) => e.states[t]?.attributes.device_class, E2 = (e, t) => e.entities[t]?.device_id ?? t;
+	], w2 = (e, { items: t }) => t.household.length + e.batteries.length + e.problems.length, T2 = (e, t) => `${e4(e, t)}|battery`, E2 = (e, t) => e.states[t]?.attributes.device_class, e4 = (e, t) => e.entities[t]?.device_id ?? t;
 }));
 // src/core/topics/summary.ts
-function t4(e, t, n, r, i = [], a) {
-	let o = lv(e, t, n.security), [s, ...c] = uv(e, o), l = gv(o.alarms), u = l?.isWrong || l?.isPending || l?.isUnreachable, d = l && !u ? [l.place] : [], f = r4(e, t, o), p = [
+function n4(e, t, n, r, i = [], a) {
+	let o = uv(e, t, n.security), [s, ...c] = dv(e, o), l = _v(o.alarms), u = l?.isWrong || l?.isPending || l?.isUnreachable, d = l && !u ? [l.place] : [], f = i4(e, t, o), p = [
 		...s ? [{
 			figure: s.name,
-			details: [l4(s.places), ...c.map(wv)]
+			details: [u4(s.places), ...c.map(Tv)]
 		}] : [],
-		...Tv(o).map((e) => ({
+		...Ev(o).map((e) => ({
 			figure: e,
 			details: l ? [l.name] : []
 		})),
 		...f,
-		...i4(e, t, n, r, a !== void 0),
-		...a4(e, n, o, r)
+		...a4(e, t, n, r, a !== void 0),
+		...o4(e, n, o, r)
 	], [m, ...h] = p, { figure: g, details: _ } = m ? {
 		figure: m.figure,
 		details: [...m.details, ...h.map(({ mention: e, figure: t }) => e ?? t)]
-	} : o4(e, n, o, i.filter((t) => U(e, t) !== "off"), a?.hasHints);
+	} : s4(e, n, o, i.filter((t) => U(e, t) !== "off"), a?.hasHints);
 	return {
 		figure: g,
 		line: [..._, ...d.filter((e) => e !== g)].join(" · "),
@@ -6089,15 +6095,15 @@ function t4(e, t, n, r, i = [], a) {
 		isQuietButOpen: p.length === f.length
 	};
 }
-function n4(e, t, n, r, i, a = !1) {
+function r4(e, t, n, r, i, a = !1) {
 	let { items: o } = n, s = new Set(r.flatMap((e) => {
-		let t = uh(n, e);
+		let t = dh(n, e);
 		return t ? [...t.household, ...t.security] : [];
-	})), c = lv(e, t, o.security), l = [
+	})), c = uv(e, t, o.security), l = [
 		...c.openings,
 		...c.detectors,
 		...c.alarms
-	], u = new Set(l.filter(({ isWrong: e }) => e).map(({ thing: e }) => e)), d = (e) => !s.has(e) && !u.has(e.thing), f = o.household.filter(d), p = o.security.filter(d), m = lv(e, t, p), { needs: h, silent: g } = dy(e, t, f, i, a), _ = m.alarms.filter(({ isPending: e }) => e), ee = hv(m), te = h.length + g.length > 0, ne = _.length + ee.length > 0, re = new Map(f.flatMap(({ thing: e }) => e.facts.map(({ id: t }) => [t, e]))), ie = /* @__PURE__ */ new Set(), ae = ({ thing: e }) => !ie.has(e) && !!ie.add(e), oe = (e) => e.map(({ entity: e }) => ({
+	], u = new Set(l.filter(({ isWrong: e }) => e).map(({ thing: e }) => e)), d = (e) => !s.has(e) && !u.has(e.thing), f = o.household.filter(d), p = o.security.filter(d), m = uv(e, t, p), { needs: h, silent: g } = fy(e, t, f, i, a), _ = m.alarms.filter(({ isPending: e }) => e), ee = gv(m), te = h.length + g.length > 0, ne = _.length + ee.length > 0, re = new Map(f.flatMap(({ thing: e }) => e.facts.map(({ id: t }) => [t, e]))), ie = /* @__PURE__ */ new Set(), ae = ({ thing: e }) => !ie.has(e) && !!ie.add(e), oe = (e) => e.map(({ entity: e }) => ({
 		entity: e,
 		thing: re.get(e)
 	})), se = [
@@ -6106,7 +6112,7 @@ function n4(e, t, n, r, i, a = !1) {
 		["not_reachable", [...oe(g), ...ee]]
 	].map(([e, t]) => [e, t.filter(ae).map(({ entity: e }) => e)]).filter(([, e]) => e.length > 0);
 	if (se.length !== 0) return {
-		figure: t4(e, t, {
+		figure: n4(e, t, {
 			topic: "home",
 			household: f,
 			security: p
@@ -6114,43 +6120,43 @@ function n4(e, t, n, r, i, a = !1) {
 		title: se.length === 1 ? se[0][0] : "devices",
 		topic: te ? ne ? "home" : "household" : "security",
 		entities: se.flatMap(([, e]) => e),
-		saidSilent: _.length + h.length === 0 ? mv(m) : []
+		saidSilent: _.length + h.length === 0 ? hv(m) : []
 	};
 }
-function r4(e, t, { openings: n }) {
+function i4(e, t, { openings: n }) {
 	let r = n.filter(({ isWrong: e }) => e);
 	if (r.length === 0) return [];
-	let i = r.map(({ areaId: n, name: r }) => _v(e, t, n) ?? r);
+	let i = r.map(({ areaId: n, name: r }) => vv(e, t, n) ?? r);
 	return [{
 		figure: `${r.length} ${w(e, "open_now")}`,
-		details: [l4(i)]
+		details: [u4(i)]
 	}];
 }
-function i4(e, t, { household: n }, r, i) {
-	let { needs: a } = dy(e, t, n, r, i);
+function a4(e, t, { household: n }, r, i) {
+	let { needs: a } = fy(e, t, n, r, i);
 	if (a.length === 0) return [];
-	let o = (t) => w(e, t === 1 ? "needs_you" : "need_you"), s = new Set(a.map(({ name: e }) => e)), c = l4([...s]);
+	let o = (t) => w(e, t === 1 ? "needs_you" : "need_you"), s = new Set(a.map(({ name: e }) => e)), c = u4([...s]);
 	return [{
 		figure: `${a.length} ${o(a.length)}`,
 		details: [c],
 		mention: `${o(s.size)}: ${c}`
 	}];
 }
-function a4(e, { household: t }, n, r) {
-	let i = new Map([...hv(n), ...t2(e, t, r)].map(({ thing: e, name: t }) => [e, t]));
+function o4(e, { household: t }, n, r) {
+	let i = new Map([...gv(n), ...n2(e, t, r)].map(({ thing: e, name: t }) => [e, t]));
 	return i.size === 0 ? [] : [{
 		figure: `${i.size} ${w(e, "not_reachable")}`,
-		details: [l4([...i.values()])]
+		details: [u4([...i.values()])]
 	}];
 }
-function o4(e, { topic: t, household: n, security: r }, { openings: i, detectors: a, alarms: o }, s, c = !1) {
-	let l = (t) => [`${t} ${w(e, "watched")}`], u = gv(o), d = new Set([...n, ...r].map(({ thing: e }) => e)), f = (t) => c ? l(d.size)[0] : w(e, t);
-	if (u4({
+function s4(e, { topic: t, household: n, security: r }, { openings: i, detectors: a, alarms: o }, s, c = !1) {
+	let l = (t) => [`${t} ${w(e, "watched")}`], u = _v(o), d = new Set([...n, ...r].map(({ thing: e }) => e)), f = (t) => c ? l(d.size)[0] : w(e, t);
+	if (d4({
 		topic: t,
 		household: n,
 		security: r
 	}) && s.length > 0) {
-		let t = s.map((t) => K(e.states[t], t)), n = [`${w(e, "found_unsure")}: ${l4(t)}`], [r] = l(i.length + a.length);
+		let t = s.map((t) => K(e.states[t], t)), n = [`${w(e, "found_unsure")}: ${u4(t)}`], [r] = l(i.length + a.length);
 		return i.length + a.length > 0 ? {
 			figure: r,
 			details: n
@@ -6176,8 +6182,8 @@ function o4(e, { topic: t, household: n, security: r }, { openings: i, detectors
 		details: u ? [u.name] : []
 	};
 }
-var s4, c4, l4, u4, d4 = e((() => {
-	Y(), E(), G(), o2(), ey(), s4 = {
+var c4, l4, u4, d4, f4 = e((() => {
+	Y(), E(), G(), s2(), ty(), c4 = {
 		household: {
 			name: "topic_household",
 			icon: "mdi:washing-machine"
@@ -6190,58 +6196,58 @@ var s4, c4, l4, u4, d4 = e((() => {
 			name: "topic_home",
 			icon: "mdi:home-heart"
 		}
-	}, c4 = (e) => typeof e == "string" && Object.hasOwn(s4, e), l4 = (e) => [...new Set(e)].join(", "), u4 = ({ topic: e, security: t }) => e !== "household" || t.length > 0;
+	}, l4 = (e) => typeof e == "string" && Object.hasOwn(c4, e), u4 = (e) => [...new Set(e)].join(", "), d4 = ({ topic: e, security: t }) => e !== "household" || t.length > 0;
 }));
 // src/core/hold-place.ts
-function f4() {
+function p4() {
 	let { body: e, documentElement: t } = document, n = window.location.pathname, r = !0, i = () => {
 		if (r) {
 			r = !1;
-			for (let e of m4) window.removeEventListener(e, a);
-			--h4 > 0 || (e.style.minHeight = "", t.style.removeProperty("overflow-anchor"));
+			for (let e of h4) window.removeEventListener(e, a);
+			--g4 > 0 || (e.style.minHeight = "", t.style.removeProperty("overflow-anchor"));
 		}
 	}, a = () => {
 		window.location.pathname !== n && i();
 	};
-	e.style.minHeight = `${t.scrollHeight}px`, t.style.setProperty("overflow-anchor", "none"), h4 += 1;
-	for (let e of m4) window.addEventListener(e, a);
-	return () => void setTimeout(i, p4);
+	e.style.minHeight = `${t.scrollHeight}px`, t.style.setProperty("overflow-anchor", "none"), g4 += 1;
+	for (let e of h4) window.addEventListener(e, a);
+	return () => void setTimeout(i, m4);
 }
-var p4, m4, h4, g4 = e((() => {
-	p4 = 2e3, m4 = ["location-changed", "popstate"], h4 = 0;
+var m4, h4, g4, _4 = e((() => {
+	m4 = 2e3, h4 = ["location-changed", "popstate"], g4 = 0;
 }));
 // src/core/dashboard-store.ts
-function _4(e, t) {
-	if (e instanceof x4) return e;
+function v4(e, t) {
+	if (e instanceof S4) return e;
 	let n = typeof e == "object" && e && "message" in e ? String(e.message) : String(e);
-	return /not supported/i.test(n) ? new x4("yaml", n, t) : new x4("other", n);
+	return /not supported/i.test(n) ? new S4("yaml", n, t) : new S4("other", n);
 }
-async function v4(e) {
-	S4 += 1, window.addEventListener("beforeunload", C4);
+async function y4(e) {
+	C4 += 1, window.addEventListener("beforeunload", w4);
 	try {
 		return await e;
 	} finally {
-		--S4 === 0 && window.removeEventListener("beforeunload", C4);
+		--C4 === 0 && window.removeEventListener("beforeunload", w4);
 	}
 }
-function y4(e, t, n) {
-	let r = v4((w4.get(t) ?? Promise.resolve()).then(() => b4(e, t, n)));
-	return w4.set(t, r.catch(() => void 0)), r;
+function b4(e, t, n) {
+	let r = y4((T4.get(t) ?? Promise.resolve()).then(() => x4(e, t, n)));
+	return T4.set(t, r.catch(() => void 0)), r;
 }
-async function b4(e, t, n) {
+async function x4(e, t, n) {
 	let r;
 	try {
-		if (!e.callWS) throw new x4("other", w(e, "no_connection"));
-		let i = () => new x4("other", w(e, "no_answer")), a = await r_(e.callWS({
+		if (!e.callWS) throw new S4("other", w(e, "no_connection"));
+		let i = () => new S4("other", w(e, "no_answer")), a = await i_(e.callWS({
 			type: "lovelace/config",
 			url_path: t
-		}), i), o = xg(a);
-		if (!o) throw new x4("other", w(e, "not_our_dashboard"));
+		}), i), o = Sg(a);
+		if (!o) throw new S4("other", w(e, "not_our_dashboard"));
 		let s = n(o.config);
-		xo(s, e), o.source !== "strategy" && (r = { [wg]: s });
-		let c = Sg(e, a, o, s), l = f4();
+		xo(s, e), o.source !== "strategy" && (r = { [Tg]: s });
+		let c = Cg(e, a, o, s), l = p4();
 		try {
-			await r_(e.callWS({
+			await i_(e.callWS({
 				type: "lovelace/config/save",
 				url_path: t,
 				config: c
@@ -6249,17 +6255,17 @@ async function b4(e, t, n) {
 		} finally {
 			l();
 		}
-		return d_(t, c), s;
+		return f_(t, c), s;
 	} catch (e) {
-		throw _4(e, r);
+		throw v4(e, r);
 	}
 }
-var x4, S4, C4, w4, T4, E4 = e((() => {
-	a_(), B(), g4(), E(), n_(), S_(), x4 = class extends Error {
+var S4, C4, w4, T4, E4, e3 = e((() => {
+	o_(), B(), _4(), E(), r_(), C_(), S4 = class extends Error {
 		constructor(e, t, n) {
 			super(t), this.reason = e, this.block = n;
 		}
-	}, S4 = 0, C4 = (e) => e.preventDefault(), w4 = /* @__PURE__ */ new Map(), T4 = (e, t, n) => y4(e, t, ({ popups: e, ...t }) => {
+	}, C4 = 0, w4 = (e) => e.preventDefault(), T4 = /* @__PURE__ */ new Map(), E4 = (e, t, n) => b4(e, t, ({ popups: e, ...t }) => {
 		let r = n(e);
 		return r ? {
 			...t,
@@ -6268,18 +6274,18 @@ var x4, S4, C4, w4, T4, E4 = e((() => {
 	});
 }));
 // src/core/settings-edit.ts
-function e3(e) {
-	return Object.fromEntries(Object.entries(e).filter(([, e]) => !d3(e)));
+function t3(e) {
+	return Object.fromEntries(Object.entries(e).filter(([, e]) => !f3(e)));
 }
-function t3(e, t) {
+function n3(e, t) {
 	let n = {
 		...e,
 		...t
 	};
-	for (let e of Object.keys(t)) d3(n[e]) && delete n[e];
+	for (let e of Object.keys(t)) f3(n[e]) && delete n[e];
 	return n;
 }
-function n3(e, t) {
+function r3(e, t) {
 	let n = Object.fromEntries(Object.entries(t.rooms ?? {}).map(([e, t]) => [e, {
 		...t,
 		hide: !1
@@ -6295,7 +6301,7 @@ function n3(e, t) {
 		isHidden: t.rooms?.[e]?.hide === !0
 	}));
 }
-function r3(e, t, n) {
+function i3(e, t, n) {
 	let r = {
 		...e.rooms?.[t],
 		...n
@@ -6305,27 +6311,27 @@ function r3(e, t, n) {
 		"icon",
 		"color",
 		"hide"
-	]) d3(r[e]) && delete r[e];
-	return t3(e, { rooms: e3({
+	]) f3(r[e]) && delete r[e];
+	return n3(e, { rooms: t3({
 		...e.rooms,
 		[t]: r
 	}) });
 }
-function i3(e, t) {
-	return t3(e, { views: t(h3(e.views)) });
+function a3(e, t) {
+	return n3(e, { views: t(g3(e.views)) });
 }
-function a3(e, t, n) {
+function o3(e, t, n) {
 	if (!e.bar || t === n) return e;
 	let r = (e = []) => e.flatMap((e) => e === t ? n === void 0 ? [] : [n] : [e]);
-	return g3(e, {
+	return _3(e, {
 		hide: r(e.bar.hide),
 		order: r(e.bar.order)
 	});
 }
-function o3(e, t, n = Eo(e.views[t], t)) {
-	return a3(i3(e, (e) => e.filter((e, n) => n !== t)), n);
+function s3(e, t, n = Eo(e.views[t], t)) {
+	return o3(a3(e, (e) => e.filter((e, n) => n !== t)), n);
 }
-function s3(e, t, n, r = Eo(e.views[t], t)) {
+function c3(e, t, n, r = Eo(e.views[t], t)) {
 	let i = (e.views ?? []).map((e, r) => {
 		if (r !== t) return e;
 		let i = {
@@ -6337,9 +6343,9 @@ function s3(e, t, n, r = Eo(e.views[t], t)) {
 		...e,
 		views: i
 	}, o = Eo(i[t], t);
-	return !("path" in n) || v3(e, t, o) ? a : a3(a, r, o);
+	return !("path" in n) || y3(e, t, o) ? a : o3(a, r, o);
 }
-function c3(e, t, n, r) {
+function l3(e, t, n, r) {
 	let i = {
 		...e.popups?.[t]?.[n],
 		...r
@@ -6355,17 +6361,17 @@ function c3(e, t, n, r) {
 		}
 	};
 }
-function l3(e) {
+function u3(e) {
 	if (!e.popups) return e;
 	let t = { ...e.popups };
 	for (let e of ["domains", "entities"]) {
-		let n = e3(t[e] ?? {});
-		d3(n) ? delete t[e] : t[e] = n;
+		let n = t3(t[e] ?? {});
+		f3(n) ? delete t[e] : t[e] = n;
 	}
-	return t3(e, { popups: t });
+	return n3(e, { popups: t });
 }
-function u3(e, t, n) {
-	if (y3(t, n)) return e;
+function d3(e, t, n) {
+	if (b3(t, n)) return e;
 	let r = n === void 0 && L(t);
 	if (!L(n) && !r) return n;
 	let [i, a, o] = [
@@ -6375,60 +6381,60 @@ function u3(e, t, n) {
 	].map((e) => L(e) ? e : {}), s = Object.fromEntries(Object.keys({
 		...i,
 		...o
-	}).map((e) => [e, u3(i[e], a[e], o[e])]).filter(([, e]) => e !== void 0));
-	return r && d3(s) ? void 0 : s;
+	}).map((e) => [e, d3(i[e], a[e], o[e])]).filter(([, e]) => e !== void 0));
+	return r && f3(s) ? void 0 : s;
 }
-var d3, f3, p3, m3, h3, g3, _3, v3, y3, b3, x3 = e((() => {
-	B(), H(), O(), d3 = (e) => e == null || e === "" || e === !1 || typeof e == "object" && Object.keys(e).length === 0, f3 = (e, t = []) => e.map((e) => t.find((t) => R(t) === e) ?? e), p3 = (e, t) => t3(e, { hide: f3(t, e.hide) }), m3 = (e, t) => t3(e, { hints: e3({
+var f3, p3, m3, h3, g3, _3, v3, y3, b3, x3, S3 = e((() => {
+	B(), H(), O(), f3 = (e) => e == null || e === "" || e === !1 || typeof e == "object" && Object.keys(e).length === 0, p3 = (e, t = []) => e.map((e) => t.find((t) => R(t) === e) ?? e), m3 = (e, t) => n3(e, { hide: p3(t, e.hide) }), h3 = (e, t) => n3(e, { hints: t3({
 		...e.hints,
-		leave_out: f3(t, e.hints?.leave_out)
-	}) }), h3 = (e = []) => e.map((e, t) => ({
+		leave_out: p3(t, e.hints?.leave_out)
+	}) }), g3 = (e = []) => e.map((e, t) => ({
 		...e,
 		path: Eo(e, t)
-	})), g3 = (e, t) => t3(e, { bar: e3({
+	})), _3 = (e, t) => n3(e, { bar: t3({
 		...e.bar,
 		...t
-	}) }), _3 = (e) => g3(e, { order: void 0 }), v3 = (e, t, n) => ["home", ...Object.values(D)].includes(n) || (e.views ?? []).some((e, r) => r !== t && Eo(e, r) === n), y3 = (e, t) => JSON.stringify(e) === JSON.stringify(t), b3 = (e, t, n) => u3(e, t, n);
+	}) }), v3 = (e) => _3(e, { order: void 0 }), y3 = (e, t, n) => ["home", ...Object.values(D)].includes(n) || (e.views ?? []).some((e, r) => r !== t && Eo(e, r) === n), b3 = (e, t) => JSON.stringify(e) === JSON.stringify(t), x3 = (e, t, n) => d3(e, t, n);
 }));
 // src/core/yaml.ts
-function S3(e) {
-	return typeof e == "string" ? w3.test(e) && !T3.test(e) && !e.endsWith(" ") ? e : JSON.stringify(e) : JSON.stringify(e) ?? "null";
+function C3(e) {
+	return typeof e == "string" ? T3.test(e) && !E3.test(e) && !e.endsWith(" ") ? e : JSON.stringify(e) : JSON.stringify(e) ?? "null";
 }
-function C3(e, t = "") {
-	if (typeof e != "object" || !e) return `${t}${S3(e)}`;
-	if (E3(e)) return `${t}${Array.isArray(e) ? "[]" : "{}"}`;
+function w3(e, t = "") {
+	if (typeof e != "object" || !e) return `${t}${C3(e)}`;
+	if (e6(e)) return `${t}${Array.isArray(e) ? "[]" : "{}"}`;
 	let n = `${t}  `;
-	return Array.isArray(e) ? e.map((e) => `${t}- ${C3(e, n).trimStart()}`).join("\n") : Object.entries(e).filter(([, e]) => e !== void 0).map(([e, r]) => typeof r == "object" && r && !E3(r) ? `${t}${S3(e)}:
-${C3(r, n)}` : `${t}${S3(e)}: ${C3(r)}`).join("\n");
+	return Array.isArray(e) ? e.map((e) => `${t}- ${w3(e, n).trimStart()}`).join("\n") : Object.entries(e).filter(([, e]) => e !== void 0).map(([e, r]) => typeof r == "object" && r && !e6(r) ? `${t}${C3(e)}:
+${w3(r, n)}` : `${t}${C3(e)}: ${w3(r)}`).join("\n");
 }
-var w3, T3, E3, e6 = e((() => {
-	w3 = /^[A-Za-zÀ-ž][\wÀ-ž ./-]*$/, T3 = /^(true|false|null|yes|no|on|off|y|n)$/i, E3 = (e) => Object.keys(e).length === 0;
-})), t6, n6, r6, i6, a6, o6, s6 = e((() => {
-	t6 = "fhPopup", n6 = 300, r6 = (e) => typeof e == "object" && !!e && t6 in e, i6 = Promise.resolve(), a6 = 0, o6 = class {
+var T3, E3, e6, t6 = e((() => {
+	T3 = /^[A-Za-zÀ-ž][\wÀ-ž ./-]*$/, E3 = /^(true|false|null|yes|no|on|off|y|n)$/i, e6 = (e) => Object.keys(e).length === 0;
+})), n6, r6, i6, a6, o6, s6, c6 = e((() => {
+	n6 = "fhPopup", r6 = 300, i6 = (e) => typeof e == "object" && !!e && n6 in e, a6 = Promise.resolve(), o6 = 0, s6 = class {
 		constructor(e) {
 			this.onBack = e, this.isEntered = !1, this.onPopState = (e) => {
-				r6(e.state) || this.onBack();
+				i6(e.state) || this.onBack();
 			};
 		}
 		async enter() {
-			this.isEntered = !0, a6 += 1, await i6, this.isEntered && (window.addEventListener("popstate", this.onPopState), this.mark());
+			this.isEntered = !0, o6 += 1, await a6, this.isEntered && (window.addEventListener("popstate", this.onPopState), this.mark());
 		}
 		leave() {
-			return !this.isEntered || (this.isEntered = !1, --a6, window.removeEventListener("popstate", this.onPopState), !r6(window.history.state)) || (i6 = new Promise((e) => {
+			return !this.isEntered || (this.isEntered = !1, --o6, window.removeEventListener("popstate", this.onPopState), !i6(window.history.state)) || (a6 = new Promise((e) => {
 				let t = () => {
 					window.removeEventListener("popstate", t), clearTimeout(n), e();
-				}, n = setTimeout(t, n6);
+				}, n = setTimeout(t, r6);
 				window.addEventListener("popstate", t);
-			}), window.history.back()), i6;
+			}), window.history.back()), a6;
 		}
 		mark() {
-			this.isEntered && !r6(window.history.state) && window.history.pushState({ [t6]: !0 }, "");
+			this.isEntered && !i6(window.history.state) && window.history.pushState({ [n6]: !0 }, "");
 		}
 	};
 })), 
 // src/core/surfaces.ts
-c6, l6 = e((() => {
-	x(), c6 = l`
+l6, u6 = e((() => {
+	x(), l6 = l`
   --fh-surface: var(--fh-surface-solid);
   --fh-surface-rest: var(--fh-surface-solid);
   --fh-shadow: var(--fh-shadow-solid);
@@ -6436,8 +6442,8 @@ c6, l6 = e((() => {
 `;
 })), 
 // src/popup/frame-styles.ts
-u6, d6 = e((() => {
-	x(), l6(), u6 = l`
+d6, f6 = e((() => {
+	x(), u6(), d6 = l`
   dialog {
     width: min(560px, calc(100vw - 32px));
     max-width: none;
@@ -6445,7 +6451,7 @@ u6, d6 = e((() => {
     padding: 0;
     border: 0;
     border-radius: var(--fh-radius-popup);
-    ${c6}
+    ${l6}
     color: var(--fh-text);
     background: var(--fh-popup);
     box-shadow: var(--fh-shadow-popup);
@@ -6572,8 +6578,8 @@ u6, d6 = e((() => {
     }
   }
 `;
-})), f6, p6, m6 = e((() => {
-	x(), E4(), E(), x3(), e6(), s6(), T_(), n1(), d6(), f6 = (e) => e instanceof Error ? e.message : String(e), p6 = class extends b {
+})), p6, m6, h6 = e((() => {
+	x(), e3(), E(), S3(), t6(), c6(), E_(), r1(), f6(), p6 = (e) => e instanceof Error ? e.message : String(e), m6 = class extends b {
 		static {
 			this.properties = {
 				hass: { attribute: !1 },
@@ -6587,9 +6593,9 @@ u6, d6 = e((() => {
 		}
 		static {
 			this.styles = [
-				E_,
-				u6,
-				t1,
+				e1,
+				d6,
+				n1,
 				l`
       .body {
         padding-bottom: 0;
@@ -6602,7 +6608,7 @@ u6, d6 = e((() => {
 			];
 		}
 		constructor() {
-			super(), this.urlPath = null, this.path = "", this.backButton = new o6(() => this.requestClose()), this.onUnload = (e) => e.preventDefault(), this.onNavigate = () => {
+			super(), this.urlPath = null, this.path = "", this.backButton = new s6(() => this.requestClose()), this.onUnload = (e) => e.preventDefault(), this.onNavigate = () => {
 				window.location.pathname !== this.path && this.requestClose();
 			}, this.requestClose = () => {
 				this.isSaving ? this.backButton.mark() : this.isChanged ? (this.isAsking = !0, this.backButton.mark()) : this.remove();
@@ -6629,7 +6635,7 @@ u6, d6 = e((() => {
 			try {
 				this.opened && e?.setConfig(this.opened);
 			} catch (e) {
-				this.message = f6(e);
+				this.message = p6(e);
 			}
 		}
 		updated() {
@@ -6694,10 +6700,10 @@ u6, d6 = e((() => {
 			if (e && t && n && !this.isSaving) {
 				this.isSaving = !0, this.message = "", this.yaml = "";
 				try {
-					await y4(e, this.urlPath, (e) => b3(e, t, n)), this.remove();
+					await b4(e, this.urlPath, (e) => x3(e, t, n)), this.remove();
 				} catch (t) {
-					let n = t instanceof x4 ? t.block : void 0;
-					this.message = n ? w(e, "yaml_settings") : `${w(e, "save_failed")}: ${f6(t)}`, n && (this.yaml = C3(n));
+					let n = t instanceof S4 ? t.block : void 0;
+					this.message = n ? w(e, "yaml_settings") : `${w(e, "save_failed")}: ${p6(t)}`, n && (this.yaml = w3(n));
 				} finally {
 					this.isSaving = !1;
 				}
@@ -6706,8 +6712,8 @@ u6, d6 = e((() => {
 	};
 })), 
 // src/cards/notice.ts
-h6, g6, _6 = e((() => {
-	x(), E(), h6 = l`
+g6, _6, v6 = e((() => {
+	x(), E(), g6 = l`
   .surface.notice {
     display: flex;
     flex-direction: column;
@@ -6718,54 +6724,54 @@ h6, g6, _6 = e((() => {
     color: var(--fh-text-soft);
     overflow-wrap: anywhere;
   }
-`, g6 = (e, t) => v`<div class="surface notice" lang=${C(e)}>${w(e, t)}</div>`;
+`, _6 = (e, t) => v`<div class="surface notice" lang=${C(e)}>${w(e, t)}</div>`;
 }));
-async function v6(e, t) {
+async function y6(e, t) {
 	let n = t.map((e) => {
 		let t = {
-			check: w6.get(e)?.check,
+			check: T6.get(e)?.check,
 			isAsking: !0,
 			askAt: 0
 		};
-		return w6.set(e, t), {
+		return T6.set(e, t), {
 			id: e,
 			entry: t
 		};
-	}), [r, ...i] = await Promise.all([y6(e, t), ...n.map(({ id: t, entry: n }) => n.check?.automations ?? x6(e, t, n))]);
+	}), [r, ...i] = await Promise.all([b6(e, t), ...n.map(({ id: t, entry: n }) => n.check?.automations ?? S6(e, t, n))]);
 	n.forEach(({ id: e, entry: t }, n) => {
 		t.check = {
 			...r ? r(e) : t.check,
 			automations: i[n]
-		}, t.isAsking = !1, t.askAt = Date.now() + (r ? S6 : C6);
+		}, t.isAsking = !1, t.askAt = Date.now() + (r ? C6 : w6);
 	});
-	for (let e of [...T6]) e();
+	for (let e of [...E6]) e();
 }
-async function y6(e, t) {
+async function b6(e, t) {
 	let n = Date.now(), r = {
 		type: "history/history_during_period",
-		start_time: (/* @__PURE__ */ new Date(n - 7 * E0)).toISOString(),
+		start_time: (/* @__PURE__ */ new Date(n - 7 * ev)).toISOString(),
 		entity_ids: t,
 		minimal_response: !0,
 		no_attributes: !0
 	};
 	try {
-		let t = await r_(e.callWS(r), eb);
-		return (e) => b6(e, L(t) ? t[e] : void 0, n);
+		let t = await i_(e.callWS(r), tb);
+		return (e) => x6(e, L(t) ? t[e] : void 0, n);
 	} catch (e) {
 		console.warn("Full House: the history of the people could not be read", e);
 	}
 }
-function b6(e, t, n) {
+function x6(e, t, n) {
 	let r = (Array.isArray(t) ? t : []).filter(L).map(({ s: t, lu: n }) => ({
-		isHome: b0(e, String(t)),
+		isHome: x0(e, String(t)),
 		at: Number(n) * 1e3
 	})).filter(({ isHome: e, at: t }) => e !== void 0 && Number.isFinite(t));
 	return r.length === 0 ? {} : {
 		changes: r.filter(({ isHome: e }, t) => t > 0 && e !== r[t - 1].isHome).length,
-		days: (n - r[0].at) / E0
+		days: (n - r[0].at) / ev
 	};
 }
-async function x6(e, t, { check: n }) {
+async function S6(e, t, { check: n }) {
 	if (n) return;
 	let r = {
 		type: "search/related",
@@ -6773,24 +6779,24 @@ async function x6(e, t, { check: n }) {
 		item_id: t
 	};
 	try {
-		let t = await r_(e.callWS(r), eb), n = L(t) ? t.automation : void 0;
+		let t = await i_(e.callWS(r), tb), n = L(t) ? t.automation : void 0;
 		return Array.isArray(n) ? n.length : 0;
 	} catch {}
 }
-var S6, C6, w6, T6, E6, eb, tb = e((() => {
-	a_(), B(), cv(), S6 = 36e5, C6 = 3e5, w6 = /* @__PURE__ */ new Map(), T6 = /* @__PURE__ */ new Set(), E6 = (e, t) => e.callWS ? w6.get(t)?.check : {}, eb = () => /* @__PURE__ */ Error("no answer");
+var C6, w6, T6, E6, eb, tb, nb = e((() => {
+	o_(), B(), lv(), C6 = 36e5, w6 = 3e5, T6 = /* @__PURE__ */ new Map(), E6 = /* @__PURE__ */ new Set(), eb = (e, t) => e.callWS ? T6.get(t)?.check : {}, tb = () => /* @__PURE__ */ Error("no answer");
 })), 
 // src/cards/presence-check.ts
-nb, rb = e((() => {
-	tb(), nb = class {
+rb, ib = e((() => {
+	nb(), rb = class {
 		constructor(e, t) {
-			this.host = e, this.idsOf = t, this.checks = (e) => this.host.hass && E6(this.host.hass, e), e.addController(this);
+			this.host = e, this.idsOf = t, this.checks = (e) => this.host.hass && eb(this.host.hass, e), e.addController(this);
 		}
 		hostConnected() {
 			this.stop = (
 			// src/core/topics/presence-store.ts
 			function(e) {
-				return T6.add(e), () => T6.delete(e);
+				return E6.add(e), () => E6.delete(e);
 			})(() => this.host.requestUpdate());
 		}
 		hostUpdated() {
@@ -6798,10 +6804,10 @@ nb, rb = e((() => {
 			e && function(e, t) {
 				if (!e.callWS) return;
 				let n = Date.now(), r = t.filter((e) => {
-					let t = w6.get(e);
+					let t = T6.get(e);
 					return !t || !t.isAsking && n >= t.askAt;
 				});
-				r.length > 0 && v6(e, r);
+				r.length > 0 && y6(e, r);
 			}(e, this.idsOf(e));
 		}
 		hostDisconnected() {
@@ -6810,8 +6816,8 @@ nb, rb = e((() => {
 	};
 })), 
 // src/cards/header-card.ts
-ib, ab, ob, sb, cb, lb, ub, db, fb, pb, mb = e((() => {
-	x(), wh(), vg(), H(), E(), G(), r0(), Ss(), a0(), I(), y0(), yi(), cv(), ey(), e4(), d4(), l2(), m6(), $(), _6(), rb(), ib = [
+ab, ob, sb, cb, lb, ub, db, fb, pb, mb, hb = e((() => {
+	x(), Th(), yg(), H(), E(), G(), i0(), Ss(), o0(), I(), b0(), yi(), lv(), ty(), t4(), f4(), u2(), h6(), $(), v6(), ib(), ab = [
 		"weather",
 		"hints",
 		"problems",
@@ -6822,25 +6828,25 @@ ib, ab, ob, sb, cb, lb, ub, db, fb, pb, mb = e((() => {
 		"all_good",
 		"people",
 		"dark_mode"
-	], ab = [
+	], ob = [
 		"temperature",
 		"humidity",
 		"presence"
-	], ob = [...ib, ...ab], sb = {
+	], sb = [...ab, ...ob], cb = {
 		night: "good_night",
 		morning: "good_morning",
 		day: "good_afternoon",
 		evening: "good_evening"
-	}, cb = (e) => sb[gi(e)], lb = "mdi:window-open-variant", ub = (e) => ({
+	}, lb = (e) => cb[gi(e)], ub = "mdi:window-open-variant", db = (e) => ({
 		name: "all_good",
 		icon: "mdi:check-circle-outline",
 		kind: "cover",
 		text: w(e, "all_good")
-	}), db = (e, t, n) => n.rooms.flatMap(t).filter((t) => yc(e.states[t])), fb = class extends Q {
+	}), fb = (e, t, n) => n.rooms.flatMap(t).filter((t) => yc(e.states[t])), pb = class extends Q {
 		static {
 			this.styles = [
 				Z,
-				h6,
+				g6,
 				l`
       :host {
         position: relative;
@@ -6946,20 +6952,20 @@ ib, ab, ob, sb, cb, lb, ub, db, fb, pb, mb = e((() => {
 			];
 		}
 		constructor() {
-			super(), this.hintsBelow = new _g(this), this.presence = new nb(this, (e) => this.hasPeople ? ov(av(this.discovery(e))) : []), new Ch(this);
+			super(), this.hintsBelow = new vg(this), this.presence = new rb(this, (e) => this.hasPeople ? sv(ov(this.discovery(e))) : []), new wh(this);
 		}
 		static getStubConfig() {
 			return {};
 		}
 		static getConfigElement() {
-			return a5("header");
+			return o5("header");
 		}
 		setConfig(e) {
 			ls(e, {
 				room: "text",
 				title: "text",
 				hide_date: "flag",
-				hide_chips: { listOf: ob }
+				hide_chips: { listOf: sb }
 			}), super.setConfig(e);
 		}
 		connectedCallback() {
@@ -6977,12 +6983,12 @@ ib, ab, ob, sb, cb, lb, ub, db, fb, pb, mb = e((() => {
 					let { answer: e } = this;
 					if (typeof e != "object" || !e.config) return;
 				}
-				this.restoreFrame = p0(this);
+				this.restoreFrame = m0(this);
 			}
 		}
 		get hasChips() {
 			let { room: e, hide_chips: t } = this.config ?? {};
-			return (e ? ab : ib).some((e) => !t?.includes(e));
+			return (e ? ob : ab).some((e) => !t?.includes(e));
 		}
 		get hasPeople() {
 			return !this.config?.room && !this.config?.hide_chips?.includes("people");
@@ -7004,18 +7010,18 @@ ib, ab, ob, sb, cb, lb, ub, db, fb, pb, mb = e((() => {
 			let r = this.discovery(e);
 			return [
 				...n,
-				...s2(e, r.items.household),
-				...s2(e, r.building),
-				...fv(r),
-				...this.hasPeople ? sv(av(r)) : []
+				...c2(e, r.items.household),
+				...c2(e, r.building),
+				...pv(r),
+				...this.hasPeople ? cv(ov(r)) : []
 			];
 		}
 		render() {
 			let { hass: e, config: t } = this;
 			if (!e || !t) return y;
 			let n = t.room ? e.areas[t.room] : void 0;
-			if (t.room && !n) return g6(e, "room_unknown");
-			let r = this.home(e).rooms.find((e) => e.id === t.room), i = /* @__PURE__ */ new Date(), a = w(e, cb(i.getHours())), o = e.user?.name?.split(" ")[0], s = t.title || r?.name || n?.name || (o ? `${a}, ${o}` : a), c = new Intl.DateTimeFormat(C(e), {
+			if (t.room && !n) return _6(e, "room_unknown");
+			let r = this.home(e).rooms.find((e) => e.id === t.room), i = /* @__PURE__ */ new Date(), a = w(e, lb(i.getHours())), o = e.user?.name?.split(" ")[0], s = t.title || r?.name || n?.name || (o ? `${a}, ${o}` : a), c = new Intl.DateTimeFormat(C(e), {
 				weekday: "long",
 				day: "numeric",
 				month: "long"
@@ -7039,13 +7045,13 @@ ib, ab, ob, sb, cb, lb, ub, db, fb, pb, mb = e((() => {
       @click=${() => (
 			// src/strategy/settings-dialog.ts
 			function(e, t, n) {
-				if (C_().querySelector("fh-settings-dialog")) return;
+				if (w_().querySelector("fh-settings-dialog")) return;
 				let r = document.createElement("fh-settings-dialog");
 				Object.assign(r, {
 					hass: e,
 					urlPath: t,
 					opened: n
-				}), C_().appendChild(r);
+				}), w_().appendChild(r);
 			})(e, this.urlPath ?? null, n)}
     >
       <ha-icon icon="mdi:cog-outline"></ha-icon>
@@ -7056,7 +7062,7 @@ ib, ab, ob, sb, cb, lb, ub, db, fb, pb, mb = e((() => {
 			return r.length === 0 && n.length > 0 ? y : v`<div class="chips">${r.map((t) => this.chip(e, t))}</div>`;
 		}
 		chip(e, t) {
-			let n = t.widest ? v`<span class="steady" data-widest=${t.widest}>${t.text}</span>` : t.text, r = v`<ha-icon .icon=${t.icon}></ha-icon>${n}`, { target: i, action: a } = t, o = a?.run ?? (i && (() => this.popup(i))), [s, c] = [P(this.dashboard), F(e)], l = t.kind && (s === "lamplight" || s === "rooms") ? w1(ya[t.kind][c], s, c) : "", u = `chip surface ${t.isWarning ? "warning" : ""} ${t.isReserved ? "reserved" : ""}`;
+			let n = t.widest ? v`<span class="steady" data-widest=${t.widest}>${t.text}</span>` : t.text, r = v`<ha-icon .icon=${t.icon}></ha-icon>${n}`, { target: i, action: a } = t, o = a?.run ?? (i && (() => this.popup(i))), [s, c] = [P(this.dashboard), F(e)], l = t.kind && (s === "lamplight" || s === "rooms") ? T1(ya[t.kind][c], s, c) : "", u = `chip surface ${t.isWarning ? "warning" : ""} ${t.isReserved ? "reserved" : ""}`;
 			return o ? v`<button
           class=${u}
           style=${l}
@@ -7069,13 +7075,13 @@ ib, ab, ob, sb, cb, lb, ub, db, fb, pb, mb = e((() => {
         </button>` : v`<span class=${u} style=${l}>${r}</span>`;
 		}
 		lit(e) {
-			return db(e, (e) => e.lights, this.home(e));
+			return fb(e, (e) => e.lights, this.home(e));
 		}
 		reports(e) {
-			let { dashboard: t } = this, n = this.home(e), r = this.discovery(e), { items: i } = r, a = rc(e, n), { isQuietButOpen: o } = t4(e, t, {
+			let { dashboard: t } = this, n = this.home(e), r = this.discovery(e), { items: i } = r, a = rc(e, n), { isQuietButOpen: o } = n4(e, t, {
 				topic: "home",
 				...i
-			}, /* @__PURE__ */ new Date()), s = o ? void 0 : this.untold(e, r), c = s && this.deviceChip(e, s), l = (t) => U(e, t) !== void 0, u = (t) => yc(e.states[t]), d = fv(r);
+			}, /* @__PURE__ */ new Date()), s = o ? void 0 : this.untold(e, r), c = s && this.deviceChip(e, s), l = (t) => U(e, t) !== void 0, u = (t) => yc(e.states[t]), d = pv(r);
 			if (t.topics?.hide?.includes("security")) {
 				let i = n.rooms.flatMap(({ openings: e }) => e), s = n.problems.filter(u), f = {
 					topic: "security",
@@ -7087,13 +7093,13 @@ ib, ab, ob, sb, cb, lb, ub, db, fb, pb, mb = e((() => {
 					openings: i.filter(u),
 					batteries: a,
 					rest: c,
-					isGoodButOpen: o && s.length + a.length === 0 && [...n.problems, ...i].every(l) && t4(e, t, f, /* @__PURE__ */ new Date()).isQuiet && d.every((t) => U(e, t) === "off")
+					isGoodButOpen: o && s.length + a.length === 0 && [...n.problems, ...i].every(l) && n4(e, t, f, /* @__PURE__ */ new Date()).isQuiet && d.every((t) => U(e, t) === "off")
 				};
 			}
-			let f = lv(e, t, i.security), { openings: p } = f, m = uv(e, f).flatMap(({ entities: e }) => e), h = d.filter((e) => !l(e)), g = [...mv(f), ...h], _ = this.config?.hide_chips?.includes("device"), ee = new Set(_ ? [] : s?.saidSilent);
+			let f = uv(e, t, i.security), { openings: p } = f, m = dv(e, f).flatMap(({ entities: e }) => e), h = d.filter((e) => !l(e)), g = [...hv(f), ...h], _ = this.config?.hide_chips?.includes("device"), ee = new Set(_ ? [] : s?.saidSilent);
 			return {
 				problems: m,
-				openings: [...pv(f), ...d.filter(u)],
+				openings: [...mv(f), ...d.filter(u)],
 				batteries: a,
 				rest: c,
 				isGoodButOpen: o && m.length + a.length + h.length === 0,
@@ -7109,14 +7115,14 @@ ib, ab, ob, sb, cb, lb, ub, db, fb, pb, mb = e((() => {
 			let t = this.isAutomatic ? "unknown" : this.answer;
 			if (t === "pending") return;
 			let n = typeof t == "object" ? t.byHand?.topicTiles : void 0;
-			return n ? [...n].filter(c4) : e.tiles.map(({ topic: e }) => e);
+			return n ? [...n].filter(l4) : e.tiles.map(({ topic: e }) => e);
 		}
 		untold(e, t) {
 			let n = this.topicsWithTile(t);
-			return n && n4(e, this.dashboard, t, n, /* @__PURE__ */ new Date(), this.hasHintsCard);
+			return n && r4(e, this.dashboard, t, n, /* @__PURE__ */ new Date(), this.hasHintsCard);
 		}
 		deviceChip(e, { figure: t, title: n, topic: r, entities: i }) {
-			let { icon: a } = s4[r];
+			let { icon: a } = c4[r];
 			return {
 				name: "device",
 				icon: a,
@@ -7148,15 +7154,15 @@ ib, ab, ob, sb, cb, lb, ub, db, fb, pb, mb = e((() => {
 			}, f = t.weather ? e.states[t.weather] : void 0, p = f?.attributes.temperature;
 			f && typeof p == "number" && u.push({
 				name: "weather",
-				icon: pb[f.state] ?? "mdi:weather-partly-cloudy",
+				icon: mb[f.state] ?? "mdi:weather-partly-cloudy",
 				kind: "media",
 				text: `${wc(e, p)} ${e.formatEntityState?.(f) ?? ""}`.trim(),
 				target: { entityId: f.entity_id }
 			});
 			let { hasHintsCard: m } = this;
-			m && this.hintsBelow.isBelow && u.push(this.hintsChip(e)), m || d("problems", "problem", "mdi:alert-outline", i), u.push(...this.lightsChip(e, n)), l ? u.push(this.openingsChip(e, r, l)) : d("openings", "open_now", lb, a, "cover"), s && u.push(s), m === !1 && d("batteries", "battery_low", "mdi:battery-alert-variant-outline", o);
+			m && this.hintsBelow.isBelow && u.push(this.hintsChip(e)), m || d("problems", "problem", "mdi:alert-outline", i), u.push(...this.lightsChip(e, n)), l ? u.push(this.openingsChip(e, r, l)) : d("openings", "open_now", ub, a, "cover"), s && u.push(s), m === !1 && d("batteries", "battery_low", "mdi:battery-alert-variant-outline", o);
 			let h = c && a.length === 0;
-			return !l && h && !m && u.push(ub(e)), this.hasPeople && u.push(...this.peopleChip(e)), i0(e) && u.push({
+			return !l && h && !m && u.push(db(e)), this.hasPeople && u.push(...this.peopleChip(e)), a0(e) && u.push({
 				name: "dark_mode",
 				icon: "mdi:theme-light-dark",
 				text: "",
@@ -7175,7 +7181,7 @@ ib, ab, ob, sb, cb, lb, ub, db, fb, pb, mb = e((() => {
 					}(this, e)
 				}
 			}), !l && a.length === 0 && m && u.push({
-				...ub(e),
+				...db(e),
 				isReserved: !h
 			}), u;
 		}
@@ -7186,10 +7192,10 @@ ib, ab, ob, sb, cb, lb, ub, db, fb, pb, mb = e((() => {
 				...o ? [`${d} ${c}`] : []
 			].join("\n");
 			if (u && t.length === 0) return {
-				...ub(e),
+				...db(e),
 				widest: f
 			};
-			let p = t.length === 0 && !a, m = p ? c : s, h = p ? "mdi:help-circle-outline" : lb, g = p ? i : t;
+			let p = t.length === 0 && !a, m = p ? c : s, h = p ? "mdi:help-circle-outline" : ub, g = p ? i : t;
 			return {
 				name: "openings",
 				icon: h,
@@ -7206,7 +7212,7 @@ ib, ab, ob, sb, cb, lb, ub, db, fb, pb, mb = e((() => {
 			};
 		}
 		peopleChip(e) {
-			let t = iv(e, this.discovery(e), this.presence.checks), n = function(e, t) {
+			let t = av(e, this.discovery(e), this.presence.checks), n = function(e, t) {
 				let n = (e) => t.filter(({ is: t }) => t === e).length, [r, i] = [n("home"), n("unsure")];
 				if (!(i === t.length || n("checking") > 0)) {
 					if (t.length === 1) {
@@ -7224,13 +7230,13 @@ ib, ab, ob, sb, cb, lb, ub, db, fb, pb, mb = e((() => {
 			}] : [];
 		}
 		hintsChip(e) {
-			let [t, n] = [this.home(e), this.discovery(e)], { length: r } = b2({
+			let [t, n] = [this.home(e), this.discovery(e)], { length: r } = x2({
 				hass: e,
 				config: this.dashboard,
 				home: t,
 				discovery: n,
 				now: /* @__PURE__ */ new Date()
-			}), i = [r, w(e, r === 1 ? "hint" : "hints")].join(" "), a = "8".repeat(String(C2(t, n)).length);
+			}), i = [r, w(e, r === 1 ? "hint" : "hints")].join(" "), a = "8".repeat(String(w2(t, n)).length);
 			return {
 				name: "hints",
 				icon: "mdi:bell-alert-outline",
@@ -7240,7 +7246,7 @@ ib, ab, ob, sb, cb, lb, ub, db, fb, pb, mb = e((() => {
 				isIdle: r === 0,
 				action: {
 					label: i,
-					run: () => gg()?.showHints()
+					run: () => _g()?.showHints()
 				}
 			};
 		}
@@ -7290,7 +7296,7 @@ ib, ab, ob, sb, cb, lb, ub, db, fb, pb, mb = e((() => {
 				target: { entityId: a }
 			}), n;
 		}
-	}, pb = {
+	}, mb = {
 		"clear-night": "mdi:weather-night",
 		cloudy: "mdi:weather-cloudy",
 		fog: "mdi:weather-fog",
@@ -7305,11 +7311,11 @@ ib, ab, ob, sb, cb, lb, ub, db, fb, pb, mb = e((() => {
 	};
 }));
 // src/core/card-actions.ts
-function hb(e, t, n) {
-	let r = W(t), i = _b[r];
+function gb(e, t, n) {
+	let r = W(t), i = vb[r];
 	i ? e.callService(r, i, { entity_id: t }) : n();
 }
-function gb(e, t) {
+function _b(e, t) {
 	let { entityId: n, action: r, automatic: i, openPopup: a } = t;
 	if (!r) return i();
 	if (r.action !== "none") {
@@ -7327,20 +7333,20 @@ function gb(e, t) {
 		}));
 	}
 }
-var _b, vb = e((() => {
-	G(), _b = {
+var vb, yb = e((() => {
+	G(), vb = {
 		light: "toggle",
 		scene: "turn_on",
 		script: "turn_on",
 		button: "press",
 		input_button: "press"
 	};
-})), yb, bb, xb, Sb, Cb, wb, Tb, Eb, e8, t8, n8, r8, i8, a8 = e((() => {
-	ti(), yb = [
+})), bb, xb, Sb, Cb, wb, Tb, Eb, e8, t8, n8, r8, i8, a8, o8 = e((() => {
+	ti(), bb = [
 		255,
 		255,
 		255
-	], bb = {
+	], xb = {
 		base: [
 			255,
 			243,
@@ -7349,26 +7355,26 @@ var _b, vb = e((() => {
 		ground: ["#fff8ea", "#ffeccb"],
 		text: "#2a1a08",
 		soft: "#3a280c"
-	}, xb = [
+	}, Sb = [
 		255,
 		220,
 		168
-	], Sb = 1.25, Cb = 5, wb = [8, 17], Tb = {
+	], Cb = 1.25, wb = 5, Tb = [8, 17], Eb = {
 		text: "#15181c",
 		soft: "#262c33"
-	}, Eb = 1.6, e8 = [
+	}, e8 = 1.6, t8 = [
 		92,
 		50,
 		8
-	], t8 = 62, n8 = 6, r8 = [[.55, 38], [.16, 72]], i8 = (e) => Math.round(e * 1e3) / 1e3;
+	], n8 = 62, r8 = 6, i8 = [[.55, 38], [.16, 72]], a8 = (e) => Math.round(e * 1e3) / 1e3;
 }));
-function o8({ color: e, style: t, mode: n, isLit: r, lamps: i, themeColor: a }) {
+function s8({ color: e, style: t, mode: n, isLit: r, lamps: i, themeColor: a }) {
 	let o = k(e);
 	if (!o) return "";
 	if (t === "rooms") return (
 	// src/core/room-look.ts
 	function(e, t, n) {
-		let { text: r, soft: i } = d8[t], { base: a, rest: o, lit: s } = l8[t], c = (t, n) => xr(A(e, t, k(n)), k(i), s8);
+		let { text: r, soft: i } = f8[t], { base: a, rest: o, lit: s } = u8[t], c = (t, n) => xr(A(e, t, k(n)), k(i), c8);
 		if (!n) {
 			let t = c(o, a), n = {
 				surface: N(t),
@@ -7376,56 +7382,56 @@ function o8({ color: e, style: t, mode: n, isLit: r, lamps: i, themeColor: a }) 
 				"text-soft": i,
 				"accent-text": r
 			};
-			return f8({
+			return p8({
 				...n,
-				"icon-rest": p8(e, [t], c8)
+				"icon-rest": m8(e, [t], l8)
 			});
 		}
-		let [l, u] = s.map((e) => c(e, u8[t]));
-		return f8({
+		let [l, u] = s.map((e) => c(e, d8[t]));
+		return p8({
 			"surface-on": `linear-gradient(155deg, ${N(l)}, ${N(u)})`,
 			"text-on": r,
 			"text-soft-on": i,
 			"control-on": t === "light" ? "rgba(255, 255, 255, 0.38)" : "rgba(255, 255, 255, 0.11)",
 			"accent-text": r,
-			"icon-on": p8(e, [l, u], c8)
+			"icon-on": m8(e, [l, u], l8)
 		});
 	})(o, n, r);
 	if (t !== "lamplight") return "";
-	if (!r) return f8({ "icon-rest": p8(o, [k(l8[n].base)], c8) });
+	if (!r) return p8({ "icon-rest": m8(o, [k(u8[n].base)], l8) });
 	let { surface: s, text: c, soft: l } = function(e, t) {
-		let n = t && xr(t, yb, Eb), { base: r, ground: i, text: a, soft: o } = n ? function(e) {
-			let [t, n] = wb.map((t) => N(A(e, t, yb)));
+		let n = t && xr(t, bb, e8), { base: r, ground: i, text: a, soft: o } = n ? function(e) {
+			let [t, n] = Tb.map((t) => N(A(e, t, bb)));
 			return {
-				...Tb,
-				base: yb,
+				...Eb,
+				base: bb,
 				ground: [t, n]
 			};
-		}(n) : bb, s = 1 / Math.max(1, e.filter(Boolean).length / 2);
+		}(n) : xb, s = 1 / Math.max(1, e.filter(Boolean).length / 2);
 		return {
 			surface: [...e.flatMap((e, t) => {
 				let i = e && (n ?? k(e.color));
 				if (!i) return [];
-				let { brightness: a } = e, c = A(i, t8, r), l = xr(n ? c : (
+				let { brightness: a } = e, c = A(i, n8, r), l = xr(n ? c : (
 				// src/core/lamp-light.ts
 				function(e) {
-					for (let t = 100; t > 0; t -= Cb) {
-						let n = A(e, t, xb);
-						if (j(n, yb) >= Sb) return n;
+					for (let t = 100; t > 0; t -= wb) {
+						let n = A(e, t, Sb);
+						if (j(n, bb) >= Cb) return n;
 					}
-					return xb;
-				})(c), k(o), n8).join(", "), u = `${i8(60 + .4 * a)}% ${i8(85 + .5 * a)}%`, d = 1 - (1 - (50 + .35 * a) / 100) ** s, f = [
-					`rgba(${l}, ${i8(d)})`,
-					...r8.map(([e, t]) => `rgba(${l}, ${i8(d * e)}) ${t}%`),
+					return Sb;
+				})(c), k(o), r8).join(", "), u = `${a8(60 + .4 * a)}% ${a8(85 + .5 * a)}%`, d = 1 - (1 - (50 + .35 * a) / 100) ** s, f = [
+					`rgba(${l}, ${a8(d)})`,
+					...i8.map(([e, t]) => `rgba(${l}, ${a8(d * e)}) ${t}%`),
 					`rgba(${l}, 0)`
 				];
-				return `radial-gradient(${u} at ${e8[t % e8.length]}% -12%, ${f.join(", ")})`;
+				return `radial-gradient(${u} at ${t8[t % t8.length]}% -12%, ${f.join(", ")})`;
 			}), `linear-gradient(200deg, ${i.join(", ")})`].join(", "),
 			text: a,
 			soft: o
 		};
 	}(i, a);
-	return f8({
+	return p8({
 		"surface-on": s,
 		"text-on": c,
 		"text-soft-on": l,
@@ -7434,8 +7440,8 @@ function o8({ color: e, style: t, mode: n, isLit: r, lamps: i, themeColor: a }) 
 		"icon-on": c
 	});
 }
-var s8, c8, l8, u8, d8, f8, p8, m8 = e((() => {
-	ti(), a8(), s8 = 4.5, c8 = 3, l8 = {
+var c8, l8, u8, d8, f8, p8, m8, h8 = e((() => {
+	ti(), o8(), c8 = 4.5, l8 = 3, u8 = {
 		light: {
 			base: "#ffffff",
 			rest: 13,
@@ -7446,10 +7452,10 @@ var s8, c8, l8, u8, d8, f8, p8, m8 = e((() => {
 			rest: 20,
 			lit: [46, 36]
 		}
-	}, u8 = {
+	}, d8 = {
 		light: "#ffffff",
 		dark: "#23262c"
-	}, d8 = {
+	}, f8 = {
 		light: {
 			text: "#15181c",
 			soft: "#4b535d"
@@ -7458,20 +7464,20 @@ var s8, c8, l8, u8, d8, f8, p8, m8 = e((() => {
 			text: "#f2f4f6",
 			soft: "#c3cad2"
 		}
-	}, f8 = (e) => Object.entries(e).map(([e, t]) => `--fh-${e}: ${t};`).join(" "), p8 = (e, t, n) => N(t.reduce((e, t) => xr(e, t, n), e));
-})), h8, g8 = e((() => {
+	}, p8 = (e) => Object.entries(e).map(([e, t]) => `--fh-${e}: ${t};`).join(" "), m8 = (e, t, n) => N(t.reduce((e, t) => xr(e, t, n), e));
+})), g8, _8 = e((() => {
 	ti();
 }));
 // src/core/main-room.ts
-function _8(e, t) {
-	let n = e.room_order?.length ? t[0] : t.reduce((e, t) => v8(t) > v8(e) ? t : e, t[0]);
+function v8(e, t) {
+	let n = e.room_order?.length ? t[0] : t.reduce((e, t) => y8(t) > y8(e) ? t : e, t[0]);
 	return [n, ...t.filter((e) => e !== n)].filter((e) => e !== void 0).map((e) => ({
 		room: e,
 		wide: e === n
 	}));
 }
-var v8, y8 = e((() => {
-	v8 = (e) => [
+var y8, b8 = e((() => {
+	y8 = (e) => [
 		e.lights,
 		e.climates,
 		e.covers,
@@ -7479,19 +7485,19 @@ var v8, y8 = e((() => {
 		e.devices
 	].flat().length;
 }));
-function b8(e) {
-	let t = p_(e), n = typeof t == "object" && t.config || o5;
-	return _8(n, i5(e, n).rooms).map(({ room: e }) => e);
-}
 function x8(e) {
+	let t = m_(e), n = typeof t == "object" && t.config || s5;
+	return v8(n, a5(e, n).rooms).map(({ room: e }) => e);
+}
+function S8(e) {
 	let t = Object.keys(e.states).filter((t) => {
 		let n = e.entities[t];
 		return !n?.hidden && !n?.entity_category;
 	});
 	return t.find((e) => W(e) === "light") ?? t.find((e) => pc.includes(W(e)));
 }
-var S8, C8, w8 = e((() => {
-	H(), E(), y8(), S_(), G(), $(), S8 = [
+var C8, w8, T8 = e((() => {
+	H(), E(), b8(), C_(), G(), $(), C8 = [
 		"room",
 		"entity",
 		"devices",
@@ -7499,7 +7505,7 @@ var S8, C8, w8 = e((() => {
 		"header",
 		"active",
 		"hints"
-	], C8 = (e) => ({
+	], w8 = (e) => ({
 		type: `fh-${e}-card`,
 		get name() {
 			return w({ language: document.documentElement.lang }, `card_${e}_name`);
@@ -7509,24 +7515,24 @@ var S8, C8, w8 = e((() => {
 		},
 		preview: !0
 	});
-})), T8, E8, ex, tx, nx, rx, ix, ax = e((() => {
-	x(), r0(), vb(), Ss(), B(), E(), O(), m8(), g8(), I(), G(), $(), _6(), w8(), T8 = 3, E8 = 5, ex = /^(switch|input_boolean|fan|humidifier|vacuum|lawn_mower)\./, tx = (e) => e.devices.filter((e) => ex.test(e)), nx = (e) => [
+})), E8, ex, tx, nx, rx, ix, ax, ox = e((() => {
+	x(), i0(), yb(), Ss(), B(), E(), O(), h8(), _8(), I(), G(), $(), v6(), T8(), E8 = 3, ex = 5, tx = /^(switch|input_boolean|fan|humidifier|vacuum|lawn_mower)\./, nx = (e) => e.devices.filter((e) => tx.test(e)), rx = (e) => [
 		e.lights,
 		e.media,
 		e.climates,
 		e.covers,
 		e.openings,
 		e.presence
-	], rx = (e, t, n) => (
+	], ix = (e, t, n) => (
 	// src/cards/room-card.ts
 	function(e, t, n) {
-		let r = (t) => Number(!yc(e.states[t])), i = nx(t).map((e) => e === t.lights ? e : [...e].sort((e, t) => r(e) - r(t))), a = i.map((e) => e[0]).filter((e) => e !== void 0), o = i.flatMap((e) => e.slice(1));
+		let r = (t) => Number(!yc(e.states[t])), i = rx(t).map((e) => e === t.lights ? e : [...e].sort((e, t) => r(e) - r(t))), a = i.map((e) => e[0]).filter((e) => e !== void 0), o = i.flatMap((e) => e.slice(1));
 		return [...a, ...o].slice(0, n);
-	})(e, t, n ? E8 : T8).map((e) => ({ entity: e })), ix = class extends Q {
+	})(e, t, n ? ex : E8).map((e) => ({ entity: e })), ax = class extends Q {
 		static {
 			this.styles = [
 				Z,
-				h6,
+				g6,
 				l`
       .surface {
         display: flex;
@@ -7626,11 +7632,11 @@ var S8, C8, w8 = e((() => {
 			];
 		}
 		static getStubConfig(e) {
-			let [t] = b8(e);
+			let [t] = x8(e);
 			return t ? { room: t.id } : {};
 		}
 		static getConfigElement() {
-			return a5("room");
+			return o5("room");
 		}
 		setConfig(e) {
 			ls(e, {
@@ -7678,8 +7684,8 @@ var S8, C8, w8 = e((() => {
 				...(i ?? []).map(R)
 			], o = [t.temperature, t.humidity];
 			return [
-				...nx(t).flat(),
-				...tx(t),
+				...rx(t).flat(),
+				...nx(t),
 				...o,
 				...a
 			].filter((e) => e !== void 0);
@@ -7691,12 +7697,12 @@ var S8, C8, w8 = e((() => {
 			if (!n) return this.missingRoom(e, t.room);
 			t.tap_action || this.answer;
 			let r = n.lights.some((t) => yc(e.states[t])), [i, a] = [P(this.dashboard), F(e)], o = n.lights.map((t) => function(e, t) {
-				let n = yc(e) ? x1(e, "lamplight", t) : void 0;
+				let n = yc(e) ? S1(e, "lamplight", t) : void 0;
 				return n === void 0 ? void 0 : {
 					color: n,
 					brightness: xc(e) ?? 100
 				};
-			}(e.states[t], a)), s = o8({
+			}(e.states[t], a)), s = s8({
 				color: n.color,
 				style: i,
 				mode: a,
@@ -7704,7 +7710,7 @@ var S8, C8, w8 = e((() => {
 				lamps: o,
 				themeColor: this.dashboard.theme_color ? function() {
 					let e = getComputedStyle(document.documentElement).getPropertyValue("--primary-color").trim();
-					return e !== h8?.text && (h8 = {
+					return e !== g8?.text && (g8 = {
 						text: e,
 						color: k(e) ?? (
 						// src/core/theme-color.ts
@@ -7722,7 +7728,7 @@ var S8, C8, w8 = e((() => {
 								a
 							] : void 0;
 						})(e)
-					}), h8.color;
+					}), g8.color;
 				}() : void 0
 			});
 			return v`<div class="surface ${r ? "on" : ""}" style=${s} lang=${C(e)}>
@@ -7742,7 +7748,7 @@ var S8, C8, w8 = e((() => {
 		}
 		missingRoom(e, t) {
 			let n = "room_missing";
-			return t && (n = e.areas[t] ? "room_empty" : "room_unknown"), g6(e, n);
+			return t && (n = e.areas[t] ? "room_empty" : "room_unknown"), _6(e, n);
 		}
 		value(e, t) {
 			let { hide_value: n, value_entity: r, value_attribute: i } = this.config;
@@ -7759,12 +7765,12 @@ var S8, C8, w8 = e((() => {
 				let i = n(t.climates).map((t) => e.states[t]);
 				if (i.length > 0) return w(e, i.some(({ state: e, attributes: t }) => ["heating", "preheating"].includes(String(t.hvac_action ?? (e === "heat" ? "heating" : "")))) ? "heating_on" : "climate_on");
 				if (n(t.media).length > 0) return w(e, "media_on");
-				let a = n(tx(t)).length;
+				let a = n(nx(t)).length;
 				return a > 0 ? `${a} ${w(e, a === 1 ? "device_on" : "devices_on")}` : w(e, "all_off");
 			}(e, t));
 		}
 		tap(e, t, n) {
-			gb(e.currentTarget, {
+			_b(e.currentTarget, {
 				action: this.config.tap_action,
 				automatic: () => this.openRoom(t, n),
 				openPopup: (e) => e ? this.popup({ entityId: e }) : this.listDevices(t, n)
@@ -7787,7 +7793,7 @@ var S8, C8, w8 = e((() => {
 			});
 		}
 		icons(e, t, n) {
-			let { buttons: r, wide: i } = this.config, a = (r ?? []).map((e) => typeof e == "string" ? { entity: e } : e), o = a.length > 0, s = o ? a : rx(e, t, i === !0), c = n && P(this.dashboard) !== "sky" ? "light" : F(e);
+			let { buttons: r, wide: i } = this.config, a = (r ?? []).map((e) => typeof e == "string" ? { entity: e } : e), o = a.length > 0, s = o ? a : ix(e, t, i === !0), c = n && P(this.dashboard) !== "sky" ? "light" : F(e);
 			return v`<div class="icons ${o ? "own" : ""}">
       ${s.map((n) => this.icon(e, n, t, c))}
     </div>`;
@@ -7796,13 +7802,13 @@ var S8, C8, w8 = e((() => {
 			let o = e.states[t], s = P(this.dashboard), c = () => this.popup({ entityId: t });
 			return v`<button
       class="device ${al(t) && yc(o) ? "active" : ""} ${o ? "" : "missing"}"
-      style=${w1(x1(o, s, a, i), s, a)}
+      style=${T1(S1(o, s, a, i), s, a)}
       aria-label="${K(o, t)}: ${Cc(e, o)}"
       @click=${(n) => {
-				o && gb(n.currentTarget, {
+				o && _b(n.currentTarget, {
 					entityId: t,
 					action: r,
-					automatic: () => hb(e, t, c),
+					automatic: () => gb(e, t, c),
 					openPopup: (e = t) => this.popup({ entityId: e })
 				});
 			}}
@@ -7816,15 +7822,15 @@ var S8, C8, w8 = e((() => {
 	};
 })), 
 // src/cards/editor/descriptions.ts
-ox = /* @__PURE__ */ t({ DESCRIPTIONS: () => n5 }), sx, cx, lx, ux, dx, fx, px, mx, hx, gx, _x, vx, yx, bx, xx, Sx, Cx, wx, Tx, Ex, e5, t5, n5, r5 = e((() => {
-	r0(), Ss(), ti(), B(), Y(), H(), E(), I(), $(), mb(), ax(), g1(), sx = [
+sx = /* @__PURE__ */ t({ DESCRIPTIONS: () => r5 }), cx, lx, ux, dx, fx, px, mx, hx, gx, _x, vx, yx, bx, xx, Sx, Cx, wx, Tx, Ex, e5, t5, n5, r5, i5 = e((() => {
+	i0(), Ss(), ti(), B(), Y(), H(), E(), I(), $(), hb(), ox(), _1(), cx = [
 		"more-info",
 		"navigate",
 		"url",
 		"perform-action",
 		"assist",
 		"none"
-	], cx = ["toggle", ...sx], lx = {
+	], lx = ["toggle", ...cx], ux = {
 		weather: "weather",
 		hints: "chip_hints",
 		problems: "chip_problems",
@@ -7838,15 +7844,15 @@ ox = /* @__PURE__ */ t({ DESCRIPTIONS: () => n5 }), sx, cx, lx, ux, dx, fx, px, 
 		all_good: "all_good",
 		people: "chip_people",
 		dark_mode: "chip_dark_mode"
-	}, ux = (e, t, n) => ({
+	}, dx = (e, t, n) => ({
 		name: e,
 		label: t,
 		helper: n,
 		selector: { boolean: {} }
-	}), dx = (e) => e.rooms.map(({ id: e, name: t }) => ({
+	}), fx = (e) => e.rooms.map(({ id: e, name: t }) => ({
 		value: e,
 		label: t
-	})), fx = (e, t, n, r, i) => {
+	})), px = (e, t, n, r, i) => {
 		let a = {
 			name: t,
 			label: r,
@@ -7860,7 +7866,7 @@ ox = /* @__PURE__ */ t({ DESCRIPTIONS: () => n5 }), sx, cx, lx, ux, dx, fx, px, 
 			selector: { attribute: {} },
 			context: { filter_entity: t }
 		}] : [a];
-	}, px = (e, t) => ({ object: {
+	}, mx = (e, t) => ({ object: {
 		multiple: !0,
 		label_field: "entity",
 		fields: {
@@ -7875,7 +7881,7 @@ ox = /* @__PURE__ */ t({ DESCRIPTIONS: () => n5 }), sx, cx, lx, ux, dx, fx, px, 
 				selector: i
 			}]))
 		}
-	} }), mx = (e, t) => {
+	} }), hx = (e, t) => {
 		let n = e[t];
 		if (!Array.isArray(n)) return e;
 		let r = n.map((e) => typeof e == "string" ? { entity: e } : e);
@@ -7883,20 +7889,20 @@ ox = /* @__PURE__ */ t({ DESCRIPTIONS: () => n5 }), sx, cx, lx, ux, dx, fx, px, 
 			...e,
 			[t]: r
 		};
-	}, hx = (e, t) => {
+	}, gx = (e, t) => {
 		let n = ds(e.color ?? t);
 		return {
 			...e,
 			color: typeof n == "string" ? k(n) : void 0
 		};
-	}, gx = (e) => "color" in e ? {
+	}, _x = (e) => "color" in e ? {
 		...e,
 		color: ds(e.color)
-	} : e, _x = (e) => e.color ? [{
+	} : e, vx = (e) => e.color ? [{
 		label: "automatic_color",
 		icon: "mdi:palette-outline",
 		change: { color: void 0 }
-	}] : [], vx = (e, t, n, r) => {
+	}] : [], yx = (e, t, n, r) => {
 		let [i, a] = [`${r}_entity`, `${r}_attribute`];
 		if (!(i in t)) return t;
 		let o = e.states[String(t[i])]?.attributes ?? {};
@@ -7904,7 +7910,7 @@ ox = /* @__PURE__ */ t({ DESCRIPTIONS: () => n5 }), sx, cx, lx, ux, dx, fx, px, 
 			...t,
 			[a]: void 0
 		};
-	}, yx = {
+	}, bx = {
 		fields: (e, t, n) => [
 			{
 				name: "room",
@@ -7912,11 +7918,11 @@ ox = /* @__PURE__ */ t({ DESCRIPTIONS: () => n5 }), sx, cx, lx, ux, dx, fx, px, 
 				helper: "room_note",
 				selector: { select: {
 					mode: "dropdown",
-					options: dx(n)
+					options: fx(n)
 				} },
 				required: !0
 			},
-			ux("wide", "wide"),
+			dx("wide", "wide"),
 			{
 				name: "name",
 				label: "name",
@@ -7941,14 +7947,14 @@ ox = /* @__PURE__ */ t({ DESCRIPTIONS: () => n5 }), sx, cx, lx, ux, dx, fx, px, 
 				helper: "subtitle_note",
 				selector: { text: {} }
 			},
-			...fx(t, "subtitle_entity", "subtitle_attribute", "subtitle_entity", "subtitle_entity_note"),
-			ux("hide_subtitle", "hide_subtitle"),
-			...fx(t, "value_entity", "value_attribute", "value_entity", "value_note"),
-			ux("hide_value", "hide_value"),
+			...px(t, "subtitle_entity", "subtitle_attribute", "subtitle_entity", "subtitle_entity_note"),
+			dx("hide_subtitle", "hide_subtitle"),
+			...px(t, "value_entity", "value_attribute", "value_entity", "value_note"),
+			dx("hide_value", "hide_value"),
 			{
 				name: "buttons",
 				label: "buttons",
-				selector: px(e, {
+				selector: mx(e, {
 					icon: {
 						label: "icon",
 						helper: "as_device",
@@ -7957,22 +7963,22 @@ ox = /* @__PURE__ */ t({ DESCRIPTIONS: () => n5 }), sx, cx, lx, ux, dx, fx, px, 
 					tap_action: {
 						label: "tap",
 						helper: "tap_button_note",
-						selector: { ui_action: { actions: cx } }
+						selector: { ui_action: { actions: lx } }
 					}
 				})
 			},
-			ux("hide_buttons", "hide_buttons"),
+			dx("hide_buttons", "hide_buttons"),
 			{
 				name: "tap_action",
 				label: "tap",
 				helper: "tap_room_note",
-				selector: { ui_action: { actions: sx } }
+				selector: { ui_action: { actions: cx } }
 			}
 		],
-		toForm: (e, t, n) => hx(mx(t, "buttons"), n.rooms.find(({ id: e }) => e === t.room)?.color),
+		toForm: (e, t, n) => gx(hx(t, "buttons"), n.rooms.find(({ id: e }) => e === t.room)?.color),
 		fromForm: (e, t, n) => {
-			let r = vx(e, gx(t), n, "value");
-			return vx(e, r, n, "subtitle");
+			let r = yx(e, _x(t), n, "value");
+			return yx(e, r, n, "subtitle");
 		},
 		actions: (e, t, n) => [...function(e, t, n) {
 			if (Array.isArray(t.buttons) && t.buttons.length > 0) return [{
@@ -7980,14 +7986,14 @@ ox = /* @__PURE__ */ t({ DESCRIPTIONS: () => n5 }), sx, cx, lx, ux, dx, fx, px, 
 				icon: "mdi:restore",
 				change: { buttons: void 0 }
 			}];
-			let r = n.rooms.find(({ id: e }) => e === t.room), i = r ? rx(e, r, t.wide === !0) : [];
+			let r = n.rooms.find(({ id: e }) => e === t.room), i = r ? ix(e, r, t.wide === !0) : [];
 			return i.length === 0 ? [] : [{
 				label: "buttons_take_over",
 				icon: "mdi:playlist-edit",
 				change: { buttons: i }
 			}];
-		}(e, t, n), ..._x(t)]
-	}, bx = {
+		}(e, t, n), ...vx(t)]
+	}, xx = {
 		fields: () => [
 			{
 				name: "entity",
@@ -8001,7 +8007,7 @@ ox = /* @__PURE__ */ t({ DESCRIPTIONS: () => n5 }), sx, cx, lx, ux, dx, fx, px, 
 				helper: "device_name_note",
 				selector: { text: {} }
 			},
-			ux("full_name", "full_name", "full_name_note"),
+			dx("full_name", "full_name", "full_name_note"),
 			{
 				name: "icon",
 				label: "icon",
@@ -8014,29 +8020,29 @@ ox = /* @__PURE__ */ t({ DESCRIPTIONS: () => n5 }), sx, cx, lx, ux, dx, fx, px, 
 				helper: "device_color_note",
 				selector: { color_rgb: {} }
 			},
-			ux("hide_control", "hide_control", "hide_control_note"),
+			dx("hide_control", "hide_control", "hide_control_note"),
 			{
 				name: "tap_action",
 				label: "tap",
 				helper: "tap_device_note",
 				selector: { ui_action: {
-					actions: cx,
+					actions: lx,
 					default_action: "more-info"
 				} }
 			}
 		],
 		toForm: (e, t, n, r) => {
-			let i = String(t.entity), a = uo(r) ? "lamplight" : r, o = x1(e.states[i], a, F(e), ac(e, n, i));
-			return hx(t, o);
+			let i = String(t.entity), a = uo(r) ? "lamplight" : r, o = S1(e.states[i], a, F(e), ac(e, n, i));
+			return gx(t, o);
 		},
-		fromForm: (e, t) => gx(t),
-		actions: (e, t) => _x(t)
-	}, xx = (e) => typeof e == "object" && !!e && Object.keys(e).join() === "entity", Sx = ({ robots: e, entities: t }) => e === !0 && !t, Cx = {
+		fromForm: (e, t) => _x(t),
+		actions: (e, t) => vx(t)
+	}, Sx = (e) => typeof e == "object" && !!e && Object.keys(e).join() === "entity", Cx = ({ robots: e, entities: t }) => e === !0 && !t, wx = {
 		fields: (e, t) => [
 			{
 				name: "entities",
 				label: "devices",
-				selector: px(e, {
+				selector: mx(e, {
 					name: {
 						label: "name",
 						helper: "device_name_note",
@@ -8048,14 +8054,14 @@ ox = /* @__PURE__ */ t({ DESCRIPTIONS: () => n5 }), sx, cx, lx, ux, dx, fx, px, 
 						selector: { icon: {} }
 					}
 				}),
-				required: !Sx(t)
+				required: !Cx(t)
 			},
-			ux("robots", "robots", "robots_note"),
-			ux("full_name", "full_name", "full_name_note")
+			dx("robots", "robots", "robots_note"),
+			dx("full_name", "full_name", "full_name_note")
 		],
 		toForm: (e, t) => ({
-			...mx(t, "entities"),
-			robots: Sx(t)
+			...hx(t, "entities"),
+			robots: Cx(t)
 		}),
 		fromForm: (e, t, n) => {
 			if ("robots" in t) return {
@@ -8063,17 +8069,17 @@ ox = /* @__PURE__ */ t({ DESCRIPTIONS: () => n5 }), sx, cx, lx, ux, dx, fx, px, 
 				entities: t.robots ? void 0 : n.entities ?? []
 			};
 			if (!("entities" in t)) return t;
-			let r = Array.isArray(t.entities) ? h1(t.entities) : [];
-			return r.length === 0 && Sx(n) ? {
+			let r = Array.isArray(t.entities) ? g1(t.entities) : [];
+			return r.length === 0 && Cx(n) ? {
 				...t,
 				entities: void 0
 			} : {
 				...t,
 				robots: void 0,
-				entities: r.map((e) => xx(e) ? e.entity : e)
+				entities: r.map((e) => Sx(e) ? e.entity : e)
 			};
 		}
-	}, wx = ({ exclude: e }) => Array.isArray(e) ? e.filter(is) : [], Tx = {
+	}, Tx = ({ exclude: e }) => Array.isArray(e) ? e.filter(is) : [], Ex = {
 		fields: (e, t, n, r) => [{
 			name: "areas",
 			label: "rooms",
@@ -8082,7 +8088,7 @@ ox = /* @__PURE__ */ t({ DESCRIPTIONS: () => n5 }), sx, cx, lx, ux, dx, fx, px, 
 				mode: "dropdown",
 				multiple: !0,
 				options: function(e, t, n) {
-					let r = /* @__PURE__ */ new Set([...t.rooms.map(({ id: e }) => e), ...hh(X(e, n)).map(_h)]);
+					let r = /* @__PURE__ */ new Set([...t.rooms.map(({ id: e }) => e), ...gh(X(e, n)).map(vh)]);
 					return ws(e, n).filter(({ area_id: e }) => r.has(e)).map((e) => ({
 						value: e.area_id,
 						label: mc(n, e)
@@ -8096,20 +8102,20 @@ ox = /* @__PURE__ */ t({ DESCRIPTIONS: () => n5 }), sx, cx, lx, ux, dx, fx, px, 
 		}],
 		toForm: (e, t) => ({
 			...t,
-			exclude: wx(t).map(R)
+			exclude: Tx(t).map(R)
 		}),
 		fromForm: (e, t, n) => {
 			if (!Array.isArray(t.exclude)) return t;
-			let r = new Map(wx(n).map((e) => [R(e), e]));
+			let r = new Map(Tx(n).map((e) => [R(e), e]));
 			return {
 				...t,
 				exclude: t.exclude.map((e) => r.get(e) ?? e)
 			};
 		}
-	}, Ex = { fields: (e, t, n) => {
-		let r = !!t.room, i = (r ? ab : ib).map((t) => ({
+	}, e5 = { fields: (e, t, n) => {
+		let r = !!t.room, i = (r ? ob : ab).map((t) => ({
 			value: t,
-			label: w(e, lx[t])
+			label: w(e, ux[t])
 		}));
 		return [
 			{
@@ -8118,7 +8124,7 @@ ox = /* @__PURE__ */ t({ DESCRIPTIONS: () => n5 }), sx, cx, lx, ux, dx, fx, px, 
 				helper: "header_room_note",
 				selector: { select: {
 					mode: "dropdown",
-					options: dx(n)
+					options: fx(n)
 				} }
 			},
 			{
@@ -8127,7 +8133,7 @@ ox = /* @__PURE__ */ t({ DESCRIPTIONS: () => n5 }), sx, cx, lx, ux, dx, fx, px, 
 				helper: r ? "as_room" : "greeting_note",
 				selector: { text: {} }
 			},
-			...r ? [] : [ux("hide_date", "hide_date")],
+			...r ? [] : [dx("hide_date", "hide_date")],
 			{
 				name: "hide_chips",
 				label: "hide_chips",
@@ -8139,7 +8145,7 @@ ox = /* @__PURE__ */ t({ DESCRIPTIONS: () => n5 }), sx, cx, lx, ux, dx, fx, px, 
 				} }
 			}
 		];
-	} }, e5 = { fields: () => [{
+	} }, t5 = { fields: () => [{
 		name: "heading",
 		label: "heading",
 		selector: { text: {} },
@@ -8148,21 +8154,21 @@ ox = /* @__PURE__ */ t({ DESCRIPTIONS: () => n5 }), sx, cx, lx, ux, dx, fx, px, 
 		name: "icon",
 		label: "icon",
 		selector: { icon: {} }
-	}] }, t5 = {
+	}] }, n5 = {
 		note: "hints_card_note",
 		fields: () => []
-	}, n5 = {
-		room: yx,
-		entity: bx,
-		devices: Cx,
-		active: Tx,
-		header: Ex,
-		heading: e5,
-		hints: t5
+	}, r5 = {
+		room: bx,
+		entity: xx,
+		devices: wx,
+		active: Ex,
+		header: e5,
+		heading: t5,
+		hints: n5
 	};
 }));
-function i5(e, t) {
-	let n = s5.get(t);
+function a5(e, t) {
+	let n = c5.get(t);
 	if (n?.hass === e) return n.home;
 	if (n && (
 	// src/cards/base-card.ts
@@ -8171,11 +8177,11 @@ function i5(e, t) {
 		let n = Object.keys(t.states);
 		return n.length !== e.ids.length || n.some((t, n) => t !== e.ids[n]) ? !1 : e.deciding.every(([e, n]) => {
 			let r = t.states[e];
-			return r === n || l5(r) === l5(n);
+			return r === n || u5(r) === u5(n);
 		});
 	})(n, e)) return n.hass = e, n.deciding = n.deciding.map(([t]) => [t, e.states[t]]), n.home;
-	let r = nc(e, t), { entities: i, devices: a, areas: o, states: s } = e, c = Object.keys(s), l = c.filter((e) => c5.test(e)).map((e) => [e, s[e]]);
-	return s5.set(t, {
+	let r = nc(e, t), { entities: i, devices: a, areas: o, states: s } = e, c = Object.keys(s), l = c.filter((e) => l5.test(e)).map((e) => [e, s[e]]);
+	return c5.set(t, {
 		hass: e,
 		entities: i,
 		devices: a,
@@ -8185,17 +8191,17 @@ function i5(e, t) {
 		home: r
 	}), r;
 }
-async function a5(e) {
-	let [{ cardEditor: t }, { DESCRIPTIONS: n }] = await Promise.all([Promise.resolve().then(() => (b1(), _1)), Promise.resolve().then(() => (r5(), ox))]);
+async function o5(e) {
+	let [{ cardEditor: t }, { DESCRIPTIONS: n }] = await Promise.all([Promise.resolve().then(() => (x1(), v1)), Promise.resolve().then(() => (i5(), sx))]);
 	return t(n[e]);
 }
-var o5, s5, c5, l5, X, Z, u5, d5, Q, $ = e((() => {
-	x(), Y(), vg(), H(), O(), n_(), S_(), I(), T_(), o5 = { type: "custom:full-house" }, s5 = /* @__PURE__ */ new WeakMap(), c5 = /^(light|switch|person|group|binary_sensor|device_tracker)\./, l5 = ({ attributes: e }) => [
+var s5, c5, l5, u5, X, Z, d5, f5, Q, $ = e((() => {
+	x(), Y(), yg(), H(), O(), r_(), C_(), I(), E_(), s5 = { type: "custom:full-house" }, c5 = /* @__PURE__ */ new WeakMap(), l5 = /^(light|switch|person|group|binary_sensor|device_tracker)\./, u5 = ({ attributes: e }) => [
 		e.entity_id,
 		e.device_trackers,
 		e.source_type,
 		e.mac
-	].join(";"), X = (e, t) => lh(e, t, i5(e, t)), Z = l`
+	].join(";"), X = (e, t) => uh(e, t, a5(e, t)), Z = l`
   :host {
     display: block;
     color: var(--fh-text);
@@ -8318,7 +8324,7 @@ var o5, s5, c5, l5, X, Z, u5, d5, Q, $ = e((() => {
       animation: none !important;
     }
   }
-`, u5 = 100, Q = class extends b {
+`, d5 = 100, Q = class extends b {
 		constructor(...e) {
 			super(...e), this.page = "", this.isAnswerNew = !1, this.onAnswer = () => {
 				this.isAutomatic || (this.isAnswerNew = !0, this.requestUpdate());
@@ -8339,12 +8345,12 @@ var o5, s5, c5, l5, X, Z, u5, d5, Q, $ = e((() => {
 			this.styles = Z;
 		}
 		connectedCallback() {
-			super.connectedCallback(), this.urlPath = yg(), this.page = window.location.pathname;
-			let e = d5?.page === this.page && performance.now() - d5.at < u5;
-			this.toggleAttribute("redrawn", e), this.stopListening = o_(this.onAnswer), this.onAnswer(), this.hass && this.config && this.isLookKnown && _a(this.hass, this.dashboard);
+			super.connectedCallback(), this.urlPath = bg(), this.page = window.location.pathname;
+			let e = f5?.page === this.page && performance.now() - f5.at < d5;
+			this.toggleAttribute("redrawn", e), this.stopListening = s_(this.onAnswer), this.onAnswer(), this.hass && this.config && this.isLookKnown && _a(this.hass, this.dashboard);
 		}
 		disconnectedCallback() {
-			super.disconnectedCallback(), this.stopListening?.(), d5 = {
+			super.disconnectedCallback(), this.stopListening?.(), f5 = {
 				page: this.page,
 				at: performance.now()
 			};
@@ -8363,28 +8369,28 @@ var o5, s5, c5, l5, X, Z, u5, d5, Q, $ = e((() => {
 		}
 		get ownDashboard() {
 			let e = this.config?.dashboard;
-			return e === o5 ? void 0 : e;
+			return e === s5 ? void 0 : e;
 		}
 		get isAutomatic() {
-			return this.ownDashboard !== void 0 && t_(this.ownDashboard);
+			return this.ownDashboard !== void 0 && n_(this.ownDashboard);
 		}
 		get answer() {
-			return this.hass ? p_(this.hass, this.urlPath) : "pending";
+			return this.hass ? m_(this.hass, this.urlPath) : "pending";
 		}
 		get hasHintsCard() {
 			if (this.isAutomatic) return !0;
 			let { answer: e } = this;
-			if (e !== "pending") return e === "unknown" ? gg() !== void 0 : !e.byHand || e.byHand.hasHints;
+			if (e !== "pending") return e === "unknown" ? _g() !== void 0 : !e.byHand || e.byHand.hasHints;
 		}
 		get dashboard() {
 			let { ownDashboard: e } = this;
-			return e && this.isAutomatic ? e : u_(e, this.answer) ?? o5;
+			return e && this.isAutomatic ? e : d_(e, this.answer) ?? s5;
 		}
 		get isLookKnown() {
 			return this.isAutomatic || this.answer !== "pending";
 		}
 		home(e) {
-			return i5(e, this.dashboard);
+			return a5(e, this.dashboard);
 		}
 		discovery(e) {
 			return X(e, this.dashboard);
@@ -8408,7 +8414,7 @@ var o5, s5, c5, l5, X, Z, u5, d5, Q, $ = e((() => {
 		}
 		popup(e) {
 			this.hass && function(e, t, n) {
-				w_?.isConnected || (w_ = document.createElement("fh-popup"), C_().appendChild(w_)), w_.hass = e, w_.open(t, n);
+				T_?.isConnected || (T_ = document.createElement("fh-popup"), w_().appendChild(T_)), T_.hass = e, T_.open(t, n);
 			}(this.hass, this.dashboard, e);
 		}
 		shouldUpdate(e) {
@@ -8419,18 +8425,18 @@ var o5, s5, c5, l5, X, Z, u5, d5, Q, $ = e((() => {
 		}
 		willUpdate(e) {
 			super.willUpdate(e), this.isAnswerNew = !1, this.preview && this.ownDashboard && function(e) {
-				e_.delete(e);
+				t_.delete(e);
 			}(this.ownDashboard), this.look = P(this.dashboard), this.hass && (this.isLookKnown && _a(this.hass, this.dashboard), this.drawn = this.home(this.hass));
 		}
 		requestUpdate(e, t) {
 			super.requestUpdate(e, t), e === "hass" && this.hass && (function(e) {
-				w_?.isConnected && w_.hass !== e && (w_.hass = e);
+				T_?.isConnected && T_.hass !== e && (T_.hass = e);
 			}(this.hass), this.isConnected && this.config && this.isLookKnown && _a(this.hass, this.dashboard));
 		}
 	};
 }));
 x(), B();
-var f5 = l`
+var p5 = l`
   .devices {
     display: grid;
     gap: var(--fh-gap);
@@ -8439,7 +8445,7 @@ var f5 = l`
       minmax(var(--tile-min, max(140px, calc(50% - var(--fh-gap)))), 1fr)
     );
   }
-`, p5 = (e, t, n, r = !1) => S(n, R, (n) => {
+`, m5 = (e, t, n, r = !1) => S(n, R, (n) => {
 	let { entity: i, name: a, icon: o } = typeof n == "string" ? { entity: n } : n;
 	return v`<fh-entity-card
       .hass=${e}
@@ -8452,14 +8458,14 @@ var f5 = l`
 		dashboard: t
 	}}
     ></fh-entity-card>`;
-}), m5 = (...e) => v`<div class="devices">${p5(...e)}</div>`;
-x(), Ss(), B(), Y(), wh(), E(), G(), fg(), $(), _6();
+}), h5 = (...e) => v`<div class="devices">${m5(...e)}</div>`;
+x(), Ss(), B(), Y(), Th(), E(), G(), pg(), $(), v6();
 var r = class extends Q {
 	static {
 		this.styles = [
 			Z,
-			f5,
-			h6,
+			p5,
+			g6,
 			l`
       .empty {
         padding: 18px;
@@ -8470,13 +8476,13 @@ var r = class extends Q {
 		];
 	}
 	constructor() {
-		super(), new Ch(this);
+		super(), new wh(this);
 	}
 	static getStubConfig() {
 		return {};
 	}
 	static getConfigElement() {
-		return a5("active");
+		return o5("active");
 	}
 	setConfig(e) {
 		ls(e, {
@@ -8501,7 +8507,7 @@ var r = class extends Q {
 	}
 	machines(e) {
 		let t = this.excluded();
-		return hh(this.discovery(e)).filter((e) => this.isChosen(_h(e)) && !e.entities.some((e) => t.has(e)));
+		return gh(this.discovery(e)).filter((e) => this.isChosen(vh(e)) && !e.entities.some((e) => t.has(e)));
 	}
 	watched(e) {
 		return [...this.machines(e).flatMap(({ entities: e }) => e), ...this.devices(e)];
@@ -8510,8 +8516,8 @@ var r = class extends Q {
 		let { hass: e } = this;
 		if (!e) return y;
 		let { areas: t } = this.config ?? {};
-		if (t?.length && !t.some((t) => e.areas[t])) return g6(e, "room_unknown");
-		let n = this.machines(e), r = /* @__PURE__ */ new Date(), i = [...n.filter((t) => ug(e, t)), ...n.filter((t) => eg(e, t, r))], a = new Set(i.flatMap(({ thing: e }) => e.facts.map(({ id: e }) => e))), o = this.devices(e).filter((t) => yc(e.states[t]) && !_c(e.states[t]) && !a.has(t));
+		if (t?.length && !t.some((t) => e.areas[t])) return _6(e, "room_unknown");
+		let n = this.machines(e), r = /* @__PURE__ */ new Date(), i = [...n.filter((t) => dg(e, t)), ...n.filter((t) => tg(e, t, r))], a = new Set(i.flatMap(({ thing: e }) => e.facts.map(({ id: e }) => e))), o = this.devices(e).filter((t) => yc(e.states[t]) && !_c(e.states[t]) && !a.has(t));
 		return i.length + o.length === 0 ? v`<div class="surface empty">${w(e, "nothing_active")}</div>` : v`<div class="devices">
       ${S(i.map(({ program: e }) => e.state), (e) => e, (t) => v`<fh-appliance-card
             .hass=${e}
@@ -8521,13 +8527,13 @@ var r = class extends Q {
 			dashboard: this.ownDashboard
 		}}
           ></fh-appliance-card>`)}
-      ${p5(e, this.ownDashboard, o, !0)}
+      ${m5(e, this.ownDashboard, o, !0)}
     </div>`;
 	}
 };
 // src/components/progress.ts
 x();
-var g5 = l`
+var _5 = l`
   .progress {
     height: 6px;
     border-radius: 3px;
@@ -8550,7 +8556,7 @@ var g5 = l`
     }
   }
 `;
-function _5(e, t) {
+function v5(e, t) {
 	return t === void 0 ? v`<div class="progress unknown"></div>` : v`<div
     class="progress"
     role="progressbar"
@@ -8562,12 +8568,12 @@ function _5(e, t) {
     <span style="width: ${t}%"></span>
   </div>`;
 }
-x(), r0(), Ss(), Y(), wh(), I(), fg(), $();
-var v5 = class extends Q {
+x(), i0(), Ss(), Y(), Th(), I(), pg(), $();
+var y5 = class extends Q {
 	static {
 		this.styles = [
 			Z,
-			g5,
+			_5,
 			l`
       /* In a list with two columns it takes both. */
       :host {
@@ -8617,13 +8623,13 @@ var v5 = class extends Q {
 		];
 	}
 	constructor() {
-		super(), new Ch(this);
+		super(), new wh(this);
 	}
 	setConfig(e) {
 		cs(e, "entity"), ls(e, { entity: "entity" }), super.setConfig(e);
 	}
 	machine(e) {
-		return this.config && gh(this.discovery(e), this.config.entity);
+		return this.config && _h(this.discovery(e), this.config.entity);
 	}
 	watched(e) {
 		return this.machine(e)?.entities ?? [];
@@ -8631,25 +8637,25 @@ var v5 = class extends Q {
 	render() {
 		let { hass: e } = this, t = e && this.machine(e);
 		if (!t) return y;
-		let n = /* @__PURE__ */ new Date(), r = Th(e, t, n), { entity: i, name: a, figure: o, detail: s, progress: c, state: l } = r, [u, d] = [P(this.dashboard), F(e)], f = t0(r, e.states[i], u, d, this.roomOf(e, i)), p = dg(e, t, n);
-		return v`<div class=${`surface ${l === "unreachable" ? "missing" : ""} ${p ? "on" : ""}`} style=${w1(f, u, d)}>
+		let n = /* @__PURE__ */ new Date(), r = Eh(e, t, n), { entity: i, name: a, figure: o, detail: s, progress: c, state: l } = r, [u, d] = [P(this.dashboard), F(e)], f = n0(r, e.states[i], u, d, this.roomOf(e, i)), p = fg(e, t, n);
+		return v`<div class=${`surface ${l === "unreachable" ? "missing" : ""} ${p ? "on" : ""}`} style=${T1(f, u, d)}>
       <span class="icon"><ha-icon .icon=${r.icon}></ha-icon></span>
       <button class="text cover" @click=${() => this.popup({ entityId: i })}>
         <span class="name">${a}</span>
         <span class="figure">${o}</span>
         <span class="label">${s}</span>
       </button>
-      ${t.program?.progress ? _5(a, c) : y}
+      ${t.program?.progress ? v5(a, c) : y}
     </div>`;
 	}
 };
-b1(), x(), Ss(), B(), Y(), E(), $(), _6(), w8();
-var y5 = 4, b5 = class extends Q {
+x1(), x(), Ss(), B(), Y(), E(), $(), v6(), T8();
+var b5 = 4, x5 = class extends Q {
 	static {
 		this.styles = [
 			Z,
-			f5,
-			h6,
+			p5,
+			g6,
 			l`
       p {
         margin: 0 4px;
@@ -8660,15 +8666,15 @@ var y5 = 4, b5 = class extends Q {
 		];
 	}
 	static getStubConfig(e) {
-		let [t] = b8(e);
+		let [t] = x8(e);
 		return { entities: ((t ? [
 			t.lights,
 			t.devices,
 			...Cs(t).map((e) => e.entities)
-		] : []).find((e) => e.length > 0) ?? [x8(e)].filter((e) => e !== void 0)).slice(0, y5) };
+		] : []).find((e) => e.length > 0) ?? [S8(e)].filter((e) => e !== void 0)).slice(0, b5) };
 	}
 	static getConfigElement() {
-		return a5("devices");
+		return o5("devices");
 	}
 	setConfig(e) {
 		ls(e, {
@@ -8691,17 +8697,17 @@ var y5 = 4, b5 = class extends Q {
 		return t || !n ? t ?? [] : this.discovery(e).items.household.flatMap(({ ability: e, entities: t }) => e === "cleans" ? t : []);
 	}
 	withoutRobots(e) {
-		return hh(this.discovery(e)).length > 0 ? this.preview ? g6(e, "no_robots") : y : v`<p lang=${C(e)}>${w(e, "no_devices_left")}</p>`;
+		return gh(this.discovery(e)).length > 0 ? this.preview ? _6(e, "no_robots") : y : v`<p lang=${C(e)}>${w(e, "no_devices_left")}</p>`;
 	}
 	render() {
 		let { hass: e, config: t } = this;
 		if (!e || !t) return y;
 		let n = this.items(e);
-		return n.length === 0 ? t.entities ? g6(e, "devices_missing") : this.withoutRobots(e) : m5(e, this.ownDashboard, n, t.full_name);
+		return n.length === 0 ? t.entities ? _6(e, "devices_missing") : this.withoutRobots(e) : h5(e, this.ownDashboard, n, t.full_name);
 	}
 }, 
 // src/core/pending.ts
-x5 = 5e3, S5 = class {
+S5 = 5e3, C5 = class {
 	constructor(e) {
 		this.host = e, this.chosen = /* @__PURE__ */ new Map(), e.addController(this);
 	}
@@ -8712,14 +8718,14 @@ x5 = 5e3, S5 = class {
 		return this.chosen.get(e) === t && this.chosen.delete(e), this.chosen.get(e) ?? t;
 	}
 	choose(e, t) {
-		this.chosen.set(e, t), clearTimeout(this.timer), this.timer = setTimeout(() => this.forget(), x5), this.host.requestUpdate();
+		this.chosen.set(e, t), clearTimeout(this.timer), this.timer = setTimeout(() => this.forget(), S5), this.host.requestUpdate();
 	}
 	forget() {
 		clearTimeout(this.timer), this.chosen.size !== 0 && (this.chosen.clear(), this.host.requestUpdate());
 	}
 };
-x(), bm(), G();
-var C5 = class extends b {
+x(), xm(), G();
+var w5 = class extends b {
 	static {
 		this.properties = {
 			checked: { type: Boolean },
@@ -8793,7 +8799,7 @@ var C5 = class extends b {
   `;
 	}
 	constructor() {
-		super(), this.pending = new S5(this), this.checked = !1, this.label = "";
+		super(), this.pending = new C5(this), this.checked = !1, this.label = "";
 	}
 	get isOn() {
 		return this.pending.value("on", Number(this.checked)) === 1;
@@ -8814,25 +8820,25 @@ var C5 = class extends b {
 		this.pending.choose("on", Number(e)), this.dispatchEvent(new CustomEvent("fh-toggle", { detail: { on: e } }));
 	}
 };
-function w5(e, t, n) {
+function T5(e, t, n) {
 	if (!t || !function(e) {
 		let t = e.entity_id.split(".")[0] ?? "";
-		if (!(t in vm) || e.state === "unavailable") return !1;
-		let n = vm[t];
-		return !n || q(e, ym(e) ? n.TURN_OFF : n.TURN_ON);
+		if (!(t in ym) || e.state === "unavailable") return !1;
+		let n = ym[t];
+		return !n || q(e, bm(e) ? n.TURN_OFF : n.TURN_ON);
 	}(t)) return y;
 	let { entity_id: r } = t;
 	return v`<fh-switch
-    .checked=${ym(t)}
+    .checked=${bm(t)}
     .label=${n}
     .device=${r}
     @fh-toggle=${(t) => void e.callService(W(r), t.detail.on ? "turn_on" : "turn_off", { entity_id: r })}
   ></fh-switch>`;
 }
-x(), r0(), vb(), Ss(), bm(), E(), G(), I(), $(), w8();
-var T5 = class extends Q {
+x(), i0(), yb(), Ss(), xm(), E(), G(), I(), $(), T8();
+var E5 = class extends Q {
 	constructor(...e) {
-		super(...e), this.pending = new S5(this);
+		super(...e), this.pending = new C5(this);
 	}
 	static {
 		this.styles = [Z, l`
@@ -8910,11 +8916,11 @@ var T5 = class extends Q {
     `];
 	}
 	static getStubConfig(e) {
-		let t = b8(e), [n = x8(e) ?? ""] = [...t.flatMap((e) => [...e.lights, ...e.devices]), ...t.flatMap(Cs).flatMap((e) => e.entities)];
+		let t = x8(e), [n = S8(e) ?? ""] = [...t.flatMap((e) => [...e.lights, ...e.devices]), ...t.flatMap(Cs).flatMap((e) => e.entities)];
 		return { entity: n };
 	}
 	static getConfigElement() {
-		return a5("entity");
+		return o5("entity");
 	}
 	setConfig(e) {
 		cs(e, "entity"), ls(e, {
@@ -8938,14 +8944,14 @@ var T5 = class extends Q {
 	render() {
 		let { hass: e, config: t } = this;
 		if (!e || !t) return y;
-		let n = e.states[t.entity], r = K(n, t.entity), i = this.roomOf(e, t.entity), a = t.name || eu(r, t.full_name ? void 0 : i?.name), [o, s] = [P(this.dashboard), F(e)], c = w1(ds(t.color) ?? x1(n, o, s, i), o, s), l = _c(n), u = `surface ${l ? "missing" : ""} ${yc(n) ? "on" : ""}`, d = l || !n || t.hide_control ? y : this.control(e, n, a);
+		let n = e.states[t.entity], r = K(n, t.entity), i = this.roomOf(e, t.entity), a = t.name || eu(r, t.full_name ? void 0 : i?.name), [o, s] = [P(this.dashboard), F(e)], c = T1(ds(t.color) ?? S1(n, o, s, i), o, s), l = _c(n), u = `surface ${l ? "missing" : ""} ${yc(n) ? "on" : ""}`, d = l || !n || t.hide_control ? y : this.control(e, n, a);
 		return v`<div class=${u} style=${c}>
       <span class="icon"><ha-icon .icon=${t.icon || bc(n).icon}></ha-icon></span>
       <button class="text cover" @click=${(e) => this.tap(e)}>
         <span class="name">${a}</span>
         <span class="label">${Cc(e, n)}</span>
       </button>
-      ${this.isSocket(e, t.entity) ? y : w5(e, n, a)}
+      ${this.isSocket(e, t.entity) ? y : T5(e, n, a)}
       ${d === y ? y : v`<div class="control">${d}</div>`}
     </div>`;
 	}
@@ -8954,7 +8960,7 @@ var T5 = class extends Q {
 	}
 	tap(e) {
 		let { entity: t, tap_action: n } = this.config, r = (e = t) => this.popup({ entityId: e });
-		gb(e.currentTarget, {
+		_b(e.currentTarget, {
 			entityId: t,
 			action: n,
 			automatic: r,
@@ -8973,7 +8979,7 @@ var T5 = class extends Q {
         ></fh-slider>` : y;
 			case "cover": {
 				let e = t.attributes.current_position;
-				return typeof e != "number" || !q(t, mm.POSITION) ? y : v`<fh-slider
+				return typeof e != "number" || !q(t, hm.POSITION) ? y : v`<fh-slider
           .value=${e}
           label=${n}
           unit=" %"
@@ -9005,10 +9011,10 @@ var T5 = class extends Q {
 	}
 	climateButtons(e, t, n) {
 		let r = t.attributes.temperature, i = typeof r == "number" ? r : void 0;
-		if (i === void 0 && !q(t, pm.TARGET | pm.RANGE)) return y;
+		if (i === void 0 && !q(t, mm.TARGET | mm.RANGE)) return y;
 		let a = i === void 0 || t.state === "off", o = (e) => () => {
 			if (i === void 0) return;
-			let n = fm(t, this.pending.value("temperature", i), e);
+			let n = pm(t, this.pending.value("temperature", i), e);
 			this.pending.choose("temperature", n), this.call("climate", "set_temperature", { temperature: n });
 		};
 		return v`<button
@@ -9038,14 +9044,14 @@ var T5 = class extends Q {
 		});
 	}
 };
-B(), E(), O(), d4();
-var E5 = "mdi:calendar-outline", e7 = [
+B(), E(), O(), f4();
+var e7 = "mdi:calendar-outline", t7 = [
 	"household",
 	"security",
 	"home"
-], t7 = (e) => e7.find((t) => D[t] === e);
-function n7(e, t, { today: n, tiles: r }) {
-	let i = e7.filter((e) => r.some((t) => t.topic === e)), a = (t.views ?? []).map((e, t) => ({
+], n7 = (e) => t7.find((t) => D[t] === e);
+function r7(e, t, { today: n, tiles: r }) {
+	let i = t7.filter((e) => r.some((t) => t.topic === e)), a = (t.views ?? []).map((e, t) => ({
 		view: e,
 		path: Eo(e, t)
 	}));
@@ -9058,12 +9064,12 @@ function n7(e, t, { today: n, tiles: r }) {
 		...n ? [{
 			title: w(e, "today"),
 			path: D.today,
-			icon: E5
+			icon: e7
 		}] : [],
 		...i.map((t) => ({
-			title: w(e, s4[t].name),
+			title: w(e, c4[t].name),
 			path: D[t],
-			icon: s4[t].icon
+			icon: c4[t].icon
 		})),
 		...a.filter(({ view: e }) => !e.subview).map(({ view: { title: e, icon: t, visible: n }, path: r }) => ({
 			title: e,
@@ -9073,18 +9079,18 @@ function n7(e, t, { today: n, tiles: r }) {
 		}))
 	];
 }
-function r7({ topics: e }, t, n) {
+function i7({ topics: e }, t, n) {
 	let r = (t) => {
 		let n = function(e) {
 			if (e === D.today) return ["today"];
-			let t = t7(e);
+			let t = n7(e);
 			return t ? t === "home" ? ["household", "security"] : [t] : [];
 		}(t);
 		return n.length > 0 && n.every((t) => e?.hide?.includes(t));
 	};
 	return t.filter(({ path: e }) => n(e) && !r(e));
 }
-function i7({ bar: e }, t) {
+function a7({ bar: e }, t) {
 	let n = ({ path: t }) => {
 		if (t === "home") return -1;
 		let n = e?.order?.indexOf(t) ?? -1;
@@ -9092,22 +9098,22 @@ function i7({ bar: e }, t) {
 	};
 	return [...t].sort((e, t) => n(e) - n(t));
 }
-var a7 = ({ visible: e }, t) => Array.isArray(e) ? e.some(({ user: e }) => e === t.user?.id) : e !== !1;
-function o7(e, t, n, r) {
-	let i = r7(t, n, r).filter((n) => a7(n, e) && !((e) => e !== "home" && t.bar?.hide?.includes(e) === !0)(n.path));
-	return i.length < 2 ? [] : i7(t, i);
-}
-B(), x3();
+var o7 = ({ visible: e }, t) => Array.isArray(e) ? e.some(({ user: e }) => e === t.user?.id) : e !== !1;
 function s7(e, t, n, r) {
+	let i = i7(t, n, r).filter((n) => o7(n, e) && !((e) => e !== "home" && t.bar?.hide?.includes(e) === !0)(n.path));
+	return i.length < 2 ? [] : a7(t, i);
+}
+B(), S3();
+function c7(e, t, n, r) {
 	let i = e.topics?.[t] ?? [];
 	if (i.some((e) => R(e) === n) === r) return e;
 	let a = r ? [...i, n] : i.filter((e) => R(e) !== n), o = {
 		...e.topics,
 		[t]: a
 	};
-	return a.length === 0 && delete o[t], t3(e, { topics: o });
+	return a.length === 0 && delete o[t], n3(e, { topics: o });
 }
-var c7 = (e, t) => s7(s7(e, "show", t, !1), "leave_out", t, !0), l7 = (e, t) => s7(e, "leave_out", t, !1), u7 = (e, t, n) => function(e, t, n, r) {
+var l7 = (e, t) => c7(c7(e, "show", t, !1), "leave_out", t, !0), u7 = (e, t) => c7(e, "leave_out", t, !1), d7 = (e, t, n) => function(e, t, n, r) {
 	let i = new Map(Object.entries(e.topics?.[t] ?? {}));
 	if (i.get(n) === r) return e;
 	r === void 0 ? i.delete(n) : i.set(n, r);
@@ -9115,31 +9121,31 @@ var c7 = (e, t) => s7(s7(e, "show", t, !1), "leave_out", t, !0), l7 = (e, t) => 
 		...e.topics,
 		[t]: Object.fromEntries(i)
 	};
-	return i.size === 0 && delete a[t], t3(e, { topics: a });
+	return i.size === 0 && delete a[t], n3(e, { topics: a });
 }(e, "presence", t, n);
-function d7(e, t, n) {
-	let r = Object.entries(e.topics?.presence ?? {}).filter(([e, r]) => r === t && e !== n).reduce((e, [t]) => u7(e, t), e);
-	return n === void 0 ? c7(r, t) : u7(l7(r, t), n, t);
+function f7(e, t, n) {
+	let r = Object.entries(e.topics?.presence ?? {}).filter(([e, r]) => r === t && e !== n).reduce((e, [t]) => d7(e, t), e);
+	return n === void 0 ? l7(r, t) : d7(u7(r, t), n, t);
 }
-var f7 = (e, t, n) => s7(e, "switchable", t, n);
-wp(), d4();
-var p7 = /* @__PURE__ */ new WeakMap();
-function m7(e) {
-	let t = p7.get(e);
+var p7 = (e, t, n) => c7(e, "switchable", t, n);
+Tp(), f4();
+var m7 = /* @__PURE__ */ new WeakMap();
+function h7(e) {
+	let t = m7.get(e);
 	if (t) return t;
 	let n = {
 		rated: new Map(e.rated.flatMap((e) => e.entities.map((t) => [t, e]))),
 		doubts: new Set(e.doubts.map(({ entity: e }) => e)),
-		leftWhole: new Set(e.rated.filter((e) => h7(e) && e.reasons.includes("left_out")).map(({ thing: e }) => e.id))
+		leftWhole: new Set(e.rated.filter((e) => g7(e) && e.reasons.includes("left_out")).map(({ thing: e }) => e.id))
 	};
-	return p7.set(e, n), n;
+	return m7.set(e, n), n;
 }
-var h7 = ({ ability: e, program: t }) => e === "cleans" || t !== void 0, g7 = ({ layout: e }, t, n) => t === "today" ? e.today && "today" : e.tiles.find((e) => e[t].some((e) => !n || e.thing.id === n.id))?.topic, _7 = ({ layout: e }, { ability: t }) => ip(t) === "today" && !e.today, v7 = (e) => e === "today" || e === "people" ? e : s4[e].name;
-B(), wp(), E();
-function y7(e, t, n, { type: r, question: i, thing: a, leads: o }) {
+var g7 = ({ ability: e, program: t }) => e === "cleans" || t !== void 0, _7 = ({ layout: e }, t, n) => t === "today" ? e.today && "today" : e.tiles.find((e) => e[t].some((e) => !n || e.thing.id === n.id))?.topic, v7 = ({ layout: e }, { ability: t }) => ap(t) === "today" && !e.today, y7 = (e) => e === "today" || e === "people" ? e : c4[e].name;
+B(), Tp(), E();
+function b7(e, t, n, { type: r, question: i, thing: a, leads: o }) {
 	let s = o[0];
 	if (r === "socket") return n.sockets.has(s) ? { is: "no_switch" } : { is: n.switchable.includes(s) ? "switch" : "settled" };
-	let { rated: c, doubts: l, leftWhole: u } = m7(n), d = c.get(s), f = d ? d.ability === "wears" : i === "left_or_used";
+	let { rated: c, doubts: l, leftWhole: u } = h7(n), d = c.get(s), f = d ? d.ability === "wears" : i === "left_or_used";
 	if (e.states[s] === void 0) return { is: "settled" };
 	if (r === "person") {
 		let e = z(t.topics?.leave_out).has(s);
@@ -9155,24 +9161,24 @@ function y7(e, t, n, { type: r, question: i, thing: a, leads: o }) {
 			option: i.id
 		} : r.includes(s) ? { is: "left_out" } : { is: t.includes(s) ? "unsure" : "settled" };
 	}
-	return f && u.has(a?.id ?? "") ? { is: "taken" } : d ? d.isShown && !_7(n, d) ? {
+	return f && u.has(a?.id ?? "") ? { is: "taken" } : d ? d.isShown && !v7(n, d) ? {
 		is: "shown",
 		...i === "left_or_used" && { isUsed: d.parts?.find(({ sensor: e }) => e === s)?.isUsed === !0 }
 	} : { is: "left_out" } : { is: l.has(s) ? "unsure" : "settled" };
 }
-var b7 = (e, t) => (n) => e.reduce(t, n);
-function x7(e, { is: t, isUsed: n, option: r }) {
+var x7 = (e, t) => (n) => e.reduce(t, n);
+function S7(e, { is: t, isUsed: n, option: r }) {
 	let { type: i, question: a, ids: o, leads: s, leave: c, options: l = [] } = e, u = t === "taken" || t === "settled", d = (e) => (t) => s.reduce((t, n) => function(e, t, n) {
-		let r = s7(l7(e, t), "show", t, !0);
-		return n ? s7(r, "used", t, n === "used") : r;
-	}(t, n, e), b7(o, l7)(t)), f = b7(c, c7);
+		let r = c7(u7(e, t), "show", t, !0);
+		return n ? c7(r, "used", t, n === "used") : r;
+	}(t, n, e), x7(o, u7)(t)), f = x7(c, l7);
 	if (i === "socket") {
 		let e = t === "switch", n = ["add_switch", "remove_switch"], [r, i] = e ? n.reverse() : n;
 		return [{
 			label: r,
 			other: i,
 			isDisabled: u,
-			change: (t) => f7(t, o[0], !e)
+			change: (t) => p7(t, o[0], !e)
 		}];
 	}
 	if (i === "person") {
@@ -9183,7 +9189,7 @@ function x7(e, { is: t, isUsed: n, option: r }) {
 				isPressed: n && r === void 0,
 				isDisabled: !n,
 				setting: "presence",
-				change: (t) => u7(t, e)
+				change: (t) => d7(t, e)
 			},
 			...l.map((t) => ({
 				label: "found_source",
@@ -9191,7 +9197,7 @@ function x7(e, { is: t, isUsed: n, option: r }) {
 				isPressed: n && r === t.id,
 				isDisabled: !n,
 				setting: "presence",
-				change: (n) => u7(n, e, t.id)
+				change: (n) => d7(n, e, t.id)
 			})),
 			n ? {
 				label: "leave_out",
@@ -9201,7 +9207,7 @@ function x7(e, { is: t, isUsed: n, option: r }) {
 				label: "show",
 				other: "leave_out",
 				isDisabled: u,
-				change: b7(o, l7)
+				change: x7(o, u7)
 			}
 		];
 	}
@@ -9212,12 +9218,12 @@ function x7(e, { is: t, isUsed: n, option: r }) {
 			text: n.name,
 			isPressed: t === "shown" && r === n.id,
 			isDisabled: u,
-			change: (t) => d7(t, e, n.id)
+			change: (t) => f7(t, e, n.id)
 		})), {
 			label: "leave_out",
 			isPressed: t === "left_out",
 			isDisabled: u,
-			change: (t) => d7(t, e)
+			change: (t) => f7(t, e)
 		}];
 	}
 	if (i === "device") return t === "shown" ? [{
@@ -9252,14 +9258,14 @@ function x7(e, { is: t, isUsed: n, option: r }) {
 		...u && { isDisabled: u }
 	}));
 }
-function S7(e, t, n, { is: r, isUsed: i, option: a }, o) {
+function C7(e, t, n, { is: r, isUsed: i, option: a }, o) {
 	switch (r) {
 		case "shown":
 			if (n.type === "presence") {
 				let t = n.options?.find(({ id: e }) => e === a)?.name;
 				return w(e, "found_presence_for").replace("{name}", t ?? "");
 			}
-			return o.is === "shown" ? w(e, i ? "found_read_used" : "found_read_left") : C7(e, t, n);
+			return o.is === "shown" ? w(e, i ? "found_read_used" : "found_read_left") : w7(e, t, n);
 		case "left_out": return w(e, "found_now_left_out");
 		case "taken": return w(e, "found_with_device");
 		case "switch": return w(e, "found_has_switch");
@@ -9268,16 +9274,16 @@ function S7(e, t, n, { is: r, isUsed: i, option: a }, o) {
 		case "settled": return w(e, "found_settled");
 	}
 }
-function C7(e, t, { type: n, leads: [r = ""] }) {
-	let i = m7(t).rated.get(r), a = n === "person" ? "people" : i && g7(t, ip(i.ability), i.thing);
-	return a ? `${w(e, "found_now_in")}: ${w(e, v7(a))}` : w(e, "found_now_without_tile");
+function w7(e, t, { type: n, leads: [r = ""] }) {
+	let i = h7(t).rated.get(r), a = n === "person" ? "people" : i && _7(t, ap(i.ability), i.thing);
+	return a ? `${w(e, "found_now_in")}: ${w(e, y7(a))}` : w(e, "found_now_without_tile");
 }
-function w7({ items: { household: e } }, { topicPages: t, hasRobots: n, machines: r }) {
+function T7({ items: { household: e } }, { topicPages: t, hasRobots: n, machines: r }) {
 	let i = e.filter(({ ability: e }) => e === "wears" || e === "care"), a = new Set(t.has("household") ? i.map(({ thing: e }) => e) : []);
 	return e.filter(({ ability: e, program: t, thing: i }) => a.has(i) || n && e === "cleans" || t !== void 0 && r.has(t.state));
 }
-Y(), d4(), ch(), E();
-var T7 = {
+Y(), f4(), lh(), E();
+var E7 = {
 	program: {
 		text: "found_program",
 		things: "found_programs",
@@ -9328,7 +9334,7 @@ var T7 = {
 		things: "people",
 		icon: "mdi:account-outline"
 	}
-}, E7 = {
+}, e9 = {
 	left_out: "found_by_user",
 	too_many: "found_too_many",
 	only_counts: "found_only_counts",
@@ -9337,7 +9343,7 @@ var T7 = {
 	service: "found_service",
 	default_list: "found_default_list",
 	today_gone: "found_today_gone"
-}, e9 = {
+}, t9 = {
 	left_or_used: {
 		text: "found_ask_level",
 		things: "found_parts"
@@ -9350,31 +9356,31 @@ var T7 = {
 		text: "found_ask_program",
 		things: "devices"
 	}
-}, t9 = Object.fromEntries(Object.entries(T7).map(([e, { things: t }]) => [e, t])), n9 = "found_parts", r9 = "mdi:power-socket-eu", i9 = (e = "") => e.startsWith("lawn_mower."), a9 = (e, t) => i9(t) ? "mdi:robot-mower-outline" : T7[e].icon, o9 = (e, { ability: t, entities: n }) => w(e, i9(n[0]) ? "found_mows" : T7[t].text), s9 = (e, t) => w(e, E7[t]).replaceAll("{count}", "20");
-um(), E(), cv();
-var c9 = {
+}, n9 = Object.fromEntries(Object.entries(E7).map(([e, { things: t }]) => [e, t])), r9 = "found_parts", i9 = "mdi:power-socket-eu", a9 = (e = "") => e.startsWith("lawn_mower."), o9 = (e, t) => a9(t) ? "mdi:robot-mower-outline" : E7[e].icon, s9 = (e, { ability: t, entities: n }) => w(e, a9(n[0]) ? "found_mows" : E7[t].text), c9 = (e, t) => w(e, e9[t]).replaceAll("{count}", "20");
+dm(), E(), lv();
+var l9 = {
 	unknown: "found_source_unknown",
 	stale: "found_source_stale",
 	jumpy: "found_source_jumpy",
 	no_history: "found_source_no_history"
-}, l9 = (e) => e.filter(Boolean).join(" · "), u9 = (e, t) => K(e.states[t], t), d9 = (e, t, n) => n === t.id ? w(e, "found_person_itself") : u9(e, n);
-function f9(e, { presence: t, layout: n }, r, i) {
+}, u9 = (e) => e.filter(Boolean).join(" · "), d9 = (e, t) => K(e.states[t], t), f9 = (e, t, n) => n === t.id ? w(e, "found_person_itself") : d9(e, n);
+function p9(e, { presence: t, layout: n }, r, i) {
 	let a = w(e, "found_person"), o = t.persons.find((e) => e.id === i);
-	if (!o || !n.people.includes(i)) return l9([a, w(e, "found_by_user")]);
-	let s = w0(e, o, t, r, /* @__PURE__ */ new Date());
-	return s.is === "checking" ? l9([a, w(e, "found_checking")]) : l9([
+	if (!o || !n.people.includes(i)) return u9([a, w(e, "found_by_user")]);
+	let s = T0(e, o, t, r, /* @__PURE__ */ new Date());
+	return s.is === "checking" ? u9([a, w(e, "found_checking")]) : u9([
 		a,
-		s.source ? l9([`${w(e, "found_source")}: ${d9(e, o, s.source.id)}`, ...h9(e, o, s.source, p9(o, s))]) : l9([w(e, s.isDisputed ? "found_disputed" : "not_sure"), o.chosen && w(e, "found_chosen")]),
+		s.source ? u9([`${w(e, "found_source")}: ${f9(e, o, s.source.id)}`, ...g9(e, o, s.source, m9(o, s))]) : u9([w(e, s.isDisputed ? "found_disputed" : "not_sure"), o.chosen && w(e, "found_chosen")]),
 		...s.read.map((t) => {
-			let n = g9(e, s, t);
-			return n && `${d9(e, o, t.id)}: ${n}`;
+			let n = _9(e, s, t);
+			return n && `${f9(e, o, t.id)}: ${n}`;
 		})
 	]);
 }
-var p9 = ({ trackers: e }, { read: t }) => t.filter(({ id: t, problem: n }) => !n && e.includes(t)).length > 1;
-function m9(e, t, n, { combined: r }, i) {
+var m9 = ({ trackers: e }, { read: t }) => t.filter(({ id: t, problem: n }) => !n && e.includes(t)).length > 1;
+function h9(e, t, n, { combined: r }, i) {
 	let a = (e) => e.reduce((e, t) => t.length > e.length ? t : e, ""), o = n.flatMap(({ id: n }) => {
-		let a = `${w(e, "found_source")}: ${d9(e, t, n)}`, o = {
+		let a = `${w(e, "found_source")}: ${f9(e, t, n)}`, o = {
 			id: n,
 			isUsed: r.has(n) || (i(n)?.automations ?? 0) > 0,
 			changes: i(n)?.changes
@@ -9382,43 +9388,43 @@ function m9(e, t, n, { combined: r }, i) {
 			...t,
 			chosen: void 0
 		};
-		return [l9([a, w(e, "found_chosen")]), ...[!0, !1].map((t) => l9([a, ...h9(e, s, o, t)]))];
+		return [u9([a, w(e, "found_chosen")]), ...[!0, !1].map((t) => u9([a, ...g9(e, s, o, t)]))];
 	}), s = n.map(({ id: n }) => {
 		let { changes: r, days: o } = i(n) ?? {}, s = [.../* @__PURE__ */ new Set([
 			"unknown",
-			...x0(e, n) ? ["stale"] : [],
-			...i(n) ? [C0({
+			...S0(e, n) ? ["stale"] : [],
+			...i(n) ? [w0({
 				changes: r,
 				days: o
 			})] : []
-		])].map((t) => g9(e, { isDisputed: !0 }, {
+		])].map((t) => _9(e, { isDisputed: !0 }, {
 			problem: t,
 			isHome: !1,
 			changes: r
 		}));
-		return `${d9(e, t, n)}: ${a(s.map((e) => e ?? ""))}`;
+		return `${f9(e, t, n)}: ${a(s.map((e) => e ?? ""))}`;
 	});
-	return l9([
+	return u9([
 		w(e, "found_person"),
 		a([
 			...o,
 			w(e, "found_disputed"),
-			l9([w(e, "not_sure"), w(e, "found_chosen")])
+			u9([w(e, "not_sure"), w(e, "found_chosen")])
 		]),
 		...s
 	]);
 }
-function h9(e, t, { id: n, isUsed: r, changes: i = 0 }, a) {
+function g9(e, t, { id: n, isUsed: r, changes: i = 0 }, a) {
 	if (t.chosen !== void 0) return [w(e, "found_chosen")];
 	let o = t.helpers.find((e) => e.id === n), s = [o && w(e, o.members.length > 0 ? "found_combines" : "found_helper"), r && w(e, "found_used")].filter((e) => typeof e == "string");
 	return s.length > 0 ? s : [a ? w(e, "found_agreed") : w(e, "found_steady").replace("{count}", String(i))];
 }
-function g9(e, { isDisputed: t }, { problem: n, isHome: r, changes: i }) {
-	return n ? w(e, c9[n]).replace("{count}", String(i)) : t ? w(e, r ? "at_home" : "away") : void 0;
+function _9(e, { isDisputed: t }, { problem: n, isHome: r, changes: i }) {
+	return n ? w(e, l9[n]).replace("{count}", String(i)) : t ? w(e, r ? "at_home" : "away") : void 0;
 }
-B(), Y(), wp(), ch(), E(), ey(), ly();
-var _9 = (e) => [...new Set(e)], v9 = (e) => e.filter(Boolean).join(" · ");
-function y9({ index: e }, t) {
+B(), Y(), Tp(), lh(), E(), ty(), uy();
+var v9 = (e) => [...new Set(e)], y9 = (e) => e.filter(Boolean).join(" · ");
+function b9({ index: e }, t) {
 	let { parts: n, thing: r } = t;
 	if (!n || e.leftWhole.has(r.id)) return [t];
 	let i = n.filter(({ isAnswered: e }) => !e), a = (e) => ({
@@ -9428,15 +9434,15 @@ function y9({ index: e }, t) {
 	});
 	return [...n.filter(({ isAnswered: e }) => e).map((e) => a([e])), ...i.length > 0 ? [a(i)] : []];
 }
-var b9 = ({ ability: e }) => x9({ ability: e }) || e === "wears", x9 = ({ ability: e }) => e === "program" || e === "cleans", S9 = ({ parts: e, reasons: t }) => t.includes("left_out") && (e ?? []).some(({ isAnswered: e }) => !e);
-function C9({ index: e, discovery: t }, { ability: n, parts: r, program: i, thing: a }) {
-	if (n === "program") return i || t.rated.some((e) => e.thing === a && S9(e)) ? void 0 : "is_program";
+var x9 = ({ ability: e }) => S9({ ability: e }) || e === "wears", S9 = ({ ability: e }) => e === "program" || e === "cleans", C9 = ({ parts: e, reasons: t }) => t.includes("left_out") && (e ?? []).some(({ isAnswered: e }) => !e);
+function w9({ index: e, discovery: t }, { ability: n, parts: r, program: i, thing: a }) {
+	if (n === "program") return i || t.rated.some((e) => e.thing === a && C9(e)) ? void 0 : "is_program";
 	if (!(n !== "wears" || e.leftWhole.has(a.id))) return !r || r[0]?.isAnswered ? "left_or_used" : void 0;
 }
-var w9 = ({ hass: e, config: t }, n, r) => {
+var T9 = ({ hass: e, config: t }, n, r) => {
 	let i = n.facts.find((e) => e.id === r);
-	return _v(e, t, i?.areaId ?? n.areaId);
-}, T9 = (e, t, n) => ({
+	return vv(e, t, i?.areaId ?? n.areaId);
+}, E9 = (e, t, n) => ({
 	type: "question",
 	question: n,
 	thing: e,
@@ -9444,28 +9450,28 @@ var w9 = ({ hass: e, config: t }, n, r) => {
 	leads: [t],
 	leave: [t]
 });
-function E9(e, t, n) {
+function eS(e, t, n) {
 	let { hass: r } = e, { thing: i, ability: a, isShown: o, parts: s } = t, c = t.entities[0], l = s?.[0]?.isUsed ? "found_read_used" : "found_read_left", u = w(r, o ? "found_part" : "found_by_user");
 	return {
 		key: `asked ${c}`,
 		group: o ? "shown" : "left_out",
-		topic: ip(a),
+		topic: ap(a),
 		name: K(r.states[c], c),
-		text: o ? v9([
+		text: o ? y9([
 			u,
 			w(r, l),
-			w9(e, i, c)
+			T9(e, i, c)
 		]) : u,
-		icon: a9(a),
+		icon: o9(a),
 		kind: `${n} ${o}`,
-		things: n === "left_or_used" ? n9 : t9[a],
+		things: n === "left_or_used" ? r9 : n9[a],
 		shared: u,
-		subject: T9(i, c, n)
+		subject: E9(i, c, n)
 	};
 }
-var eS = ({ layout: e }, { ability: t }) => e.isTodayGone === !0 && ip(t) === "today";
-function tS({ discovery: e }, t) {
-	return eS(e, t) ? "today_gone" : t.isShown ? _7(e, t) ? "default_list" : void 0 : [
+var tS = ({ layout: e }, { ability: t }) => e.isTodayGone === !0 && ap(t) === "today";
+function nS({ discovery: e }, t) {
+	return tS(e, t) ? "today_gone" : t.isShown ? v7(e, t) ? "default_list" : void 0 : [
 		"left_out",
 		"too_many",
 		"only_counts",
@@ -9474,43 +9480,43 @@ function tS({ discovery: e }, t) {
 		"service"
 	].find((e) => t.reasons.includes(e));
 }
-function nS({ ability: e, asked: t, entities: n, parts: r, points: i, program: a }) {
+function rS({ ability: e, asked: t, entities: n, parts: r, points: i, program: a }) {
 	if (t) return a ? [a.state] : n;
 	let o = (r ?? []).filter(({ isAnswered: e }) => e);
 	return o.length > 0 ? o.map(({ sensor: e }) => e) : e !== "danger" && i < 2 ? n.slice(0, 1) : [];
 }
-var rS = ({ rated: e }, { asked: t, program: n, thing: r }) => t && n ? e.filter((e) => e.thing === r && e.isShown && e.ability === "wears") : [], iS = 4;
-function aS(e, t) {
-	let n = o9(e, t);
+var iS = ({ rated: e }, { asked: t, program: n, thing: r }) => t && n ? e.filter((e) => e.thing === r && e.isShown && e.ability === "wears") : [], aS = 4;
+function oS(e, t) {
+	let n = s9(e, t);
 	if (!t.parts) return n;
-	let r = ry(e, t.parts).map(({ sensor: t }) => nu(e, t)), i = r.length - iS, a = i > 0 ? ` ${w(e, "and_more").replace("{count}", String(i))}` : "";
-	return `${n}: ${r.slice(0, iS).join(", ")}${a}`;
+	let r = iy(e, t.parts).map(({ sensor: t }) => nu(e, t)), i = r.length - aS, a = i > 0 ? ` ${w(e, "and_more").replace("{count}", String(i))}` : "";
+	return `${n}: ${r.slice(0, aS).join(", ")}${a}`;
 }
-function oS({ hass: e, discovery: t, index: n }) {
+function sS({ hass: e, discovery: t, index: n }) {
 	return t.doubts.filter(({ thing: e, question: t }) => t !== "left_or_used" || !n.leftWhole.has(e.id)).map(({ thing: t, entity: n, question: r }) => {
-		let i = ph[r], a = w(e, e9[r].text);
+		let i = mh[r], a = w(e, t9[r].text);
 		return {
 			key: `asked ${n}`,
 			group: "unsure",
-			topic: ip(i),
+			topic: ap(i),
 			name: K(e.states[n], n),
 			text: a,
-			icon: a9(i),
+			icon: o9(i),
 			kind: r,
-			things: e9[r].things,
+			things: t9[r].things,
 			shared: a,
-			subject: T9(t, n, r)
+			subject: E9(t, n, r)
 		};
 	});
 }
-function sS({ hass: e, config: t, discovery: n }, r) {
+function cS({ hass: e, config: t, discovery: n }, r) {
 	let i = !n.sockets.has(r), a = w(e, i ? "found_has_switch" : "found_no_switch"), o = e.entities[r], s = o?.area_id ?? e.devices[o?.device_id ?? ""]?.area_id ?? void 0;
 	return {
 		key: `socket ${r}`,
 		group: "sockets",
 		name: K(e.states[r], r),
-		text: v9([a, _v(e, t, s)]),
-		icon: r9,
+		text: y9([a, vv(e, t, s)]),
+		icon: i9,
 		kind: `socket ${i}`,
 		things: "found_socket_list",
 		shared: a,
@@ -9522,8 +9528,8 @@ function sS({ hass: e, config: t, discovery: n }, r) {
 		}
 	};
 }
-var cS = ({ rated: e, doubts: t }, n) => e.some(({ ability: e }) => ip(e) === n) || t.some(({ question: e }) => ip(ph[e]) === n);
-function lS({ hass: e, config: t, discovery: n, index: r, chosen: i }) {
+var lS = ({ rated: e, doubts: t }, n) => e.some(({ ability: e }) => ap(e) === n) || t.some(({ question: e }) => ap(mh[e]) === n);
+function uS({ hass: e, config: t, discovery: n, index: r, chosen: i }) {
 	let a = z(t.hide), o = w(e, "found_no_topic");
 	return [...i].filter((t) => e.states[t] && !a.has(t) && !r.rated.has(t) && !r.doubts.has(t) && !n.people.includes(t) && !n.presence.asked.includes(t)).map((t) => ({
 		key: `none ${t}`,
@@ -9536,8 +9542,8 @@ function lS({ hass: e, config: t, discovery: n, index: r, chosen: i }) {
 		shared: o
 	}));
 }
-var uS = ({ layout: e }, t) => e.tiles.length === 0 && t.some(({ group: e, topic: t }) => e === "shown" && (t === "household" || t === "security"));
-function dS(e, { rest: t }, n = e.localize) {
+var dS = ({ layout: e }, t) => e.tiles.length === 0 && t.some(({ group: e, topic: t }) => e === "shown" && (t === "household" || t === "security"));
+function fS(e, { rest: t }, n = e.localize) {
 	if (t.length === 0) return;
 	let r = (t, n) => w(e, t).replace("{count}", String(n)), i = t.filter(({ platform: e }) => e !== ""), a = (e) => e.reduce((e, { count: t }) => e + t, 0), o = a(t) - a(i), s = i.length > 0 ? a(i) : o, c = [`${s} ${w(e, s === 1 ? "further_value" : "further_values")}`];
 	return i.length > 0 && c.push(r(i.length === 1 ? "of_integration" : "of_integrations", i.length)), i.length > 0 && o > 0 && c.push(r("and_without_integration", o)), {
@@ -9550,7 +9556,7 @@ function dS(e, { rest: t }, n = e.localize) {
 }
 // src/popup/controls/ask-controller.ts
 E(), x();
-var fS = 5e3, pS = l`
+var pS = 5e3, mS = l`
   .said {
     position: absolute;
     width: 1px;
@@ -9559,8 +9565,8 @@ var fS = 5e3, pS = l`
     clip-path: inset(50%);
     white-space: nowrap;
   }
-`, mS = l`
-  ${pS}
+`, hS = l`
+  ${mS}
   /* Both labels lie on each other, so that the button has the same size with either. */
   .asks {
     display: grid;
@@ -9579,7 +9585,7 @@ var fS = 5e3, pS = l`
     color: var(--fh-on-warning);
     background: var(--fh-warning);
   }
-`, hS = class {
+`, gS = class {
 	constructor(e) {
 		this.host = e, e.addController(this);
 	}
@@ -9606,13 +9612,13 @@ var fS = 5e3, pS = l`
       <span class="said" role="status">${s ? c(n) : ""}</span>`;
 	}
 	ask(e) {
-		clearTimeout(this.timer), this.asking = e, this.timer = setTimeout(() => this.stop(), fS), this.host.requestUpdate();
+		clearTimeout(this.timer), this.asking = e, this.timer = setTimeout(() => this.stop(), pS), this.host.requestUpdate();
 	}
 };
-E4(), n_(), S_(), e6();
-var gS = class {
+e3(), r_(), C_(), t6();
+var _S = class {
 	constructor() {
-		this.path = window.location.pathname, this.opened = /* @__PURE__ */ new Set(), this.made = [], this.errors = /* @__PURE__ */ new Map(), this.isFile = !1, this.isBlock = !1, this.urlPath = yg(), this.listeners = /* @__PURE__ */ new Set();
+		this.path = window.location.pathname, this.opened = /* @__PURE__ */ new Set(), this.made = [], this.errors = /* @__PURE__ */ new Map(), this.isFile = !1, this.isBlock = !1, this.urlPath = bg(), this.listeners = /* @__PURE__ */ new Set();
 	}
 	onChange(e) {
 		return this.listeners.add(e), () => this.listeners.delete(e);
@@ -9647,7 +9653,7 @@ var gS = class {
 	linesToCopy(e) {
 		if (!this.isFile || this.made.length === 0) return;
 		let t = this.configOf(e);
-		return this.isBlock ? C3({ [wg]: t }) : C3({ topics: t.topics ?? {} }, "  ");
+		return this.isBlock ? w3({ [Tg]: t }) : w3({ topics: t.topics ?? {} }, "  ");
 	}
 	async choose(e, t, n, r) {
 		let i = {
@@ -9659,11 +9665,11 @@ var gS = class {
 		if (this.made = [...this.made, i], this.errors.delete(t), this.changed(), this.isFile) this.replaceEarlier(i);
 		else {
 			try {
-				await y4(e, this.urlPath, n), i.isSaved = !0;
-				let t = p_(e, this.urlPath);
+				await b4(e, this.urlPath, n), i.isSaved = !0;
+				let t = m_(e, this.urlPath);
 				typeof t == "object" && t.source !== "strategy" && (this.settled = void 0), this.replaceEarlier(i);
 			} catch (e) {
-				if (e instanceof x4 && e.reason === "yaml") this.isFile = !0, this.isBlock = e.block !== void 0;
+				if (e instanceof S4 && e.reason === "yaml") this.isFile = !0, this.isBlock = e.block !== void 0;
 				else {
 					let r = !this.made.some((e) => this.isAfter(e, i));
 					this.drop(i);
@@ -9690,9 +9696,9 @@ var gS = class {
 		this.corrected = void 0;
 		for (let e of this.listeners) e();
 	}
-}, _S, vS = () => _S?.path === window.location.pathname;
+}, vS, yS = () => vS?.path === window.location.pathname;
 x(), Ss(), E(), $();
-var yS = l`
+var bS = l`
   h2,
   h3 {
     margin: 12px 4px 4px;
@@ -9701,11 +9707,11 @@ var yS = l`
     font-weight: 600;
     letter-spacing: -0.01em;
   }
-`, bS = (e, t = !1) => t ? v`<h3>${e}</h3>` : v`<h2>${e}</h2>`, xS = class extends Q {
+`, xS = (e, t = !1) => t ? v`<h3>${e}</h3>` : v`<h2>${e}</h2>`, SS = class extends Q {
 	static {
 		this.styles = [
 			Z,
-			yS,
+			bS,
 			l`
       ha-icon {
         display: inline-flex;
@@ -9720,7 +9726,7 @@ var yS = l`
 		return { heading: w(e, "heading") };
 	}
 	static getConfigElement() {
-		return a5("heading");
+		return o5("heading");
 	}
 	setConfig(e) {
 		cs(e, "heading"), ls(e, {
@@ -9743,7 +9749,7 @@ var yS = l`
 	}
 };
 x(), E();
-var SS = l`
+var CS = l`
   .page {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -9827,11 +9833,11 @@ var SS = l`
   .warning .level span {
     background: var(--fh-warning-text);
   }
-`, CS = (e) => v`<span class="label pieces">
+`, wS = (e) => v`<span class="label pieces">
     ${e.map(({ name: e, amount: t }, n) => v`${n === 0 ? y : v`<span class="dot">·</span>`}
           <span class="what">${e}</span>
           ${t === void 0 ? y : v`<span class="amount">${t}</span>`}`)}
-  </span>`, wS = (e, t, n) => v`<ul class="surface" role="list" lang=${C(e)}>
+  </span>`, TS = (e, t, n) => v`<ul class="surface" role="list" lang=${C(e)}>
     ${S(t, ({ entity: e }) => e, ({ entity: e, name: t, text: r, pieces: i, icon: a, level: o, isWarning: s, isOpen: c }) => v`<li>
           <button
             class="line ${c ? "open" : ""} ${s ? "warning" : ""}"
@@ -9840,14 +9846,14 @@ var SS = l`
             <span class="icon"><ha-icon .icon=${a}></ha-icon></span>
             <span>
               <span class="name">${t}</span>
-              ${i ? CS(i) : v`<span class="label">${r}</span>`}
+              ${i ? wS(i) : v`<span class="label">${r}</span>`}
             </span>
             ${o === void 0 ? y : v`<span class="level" aria-hidden="true">
                     <span style="width: ${Math.min(100, Math.max(0, o))}%"></span>
                   </span>`}
           </button>
         </li>`)}
-  </ul>`, TS = class {
+  </ul>`, ES = class {
 	constructor() {
 		this.shown = [];
 	}
@@ -9856,14 +9862,14 @@ var SS = l`
 		return this.shown = [...r, ...e.filter(({ entity: e }) => !i.has(e))], this.shown;
 	}
 };
-x(), r0(), Y(), wh(), E(), O(), I(), cv(), $(), rb();
-var ES = 6, eC = "rest", tC = class extends Q {
+x(), i0(), Y(), Th(), E(), O(), I(), lv(), $(), ib();
+var eC = 6, tC = "rest", nC = class extends Q {
 	static {
 		this.styles = [
 			Z,
-			yS,
-			SS,
-			mS,
+			bS,
+			CS,
+			hS,
 			l`
       /* A button at the far end of a wide screen would not look as if it belonged to its name. */
       .page {
@@ -10026,16 +10032,16 @@ var ES = 6, eC = "rest", tC = class extends Q {
 		];
 	}
 	constructor() {
-		super(), this.presence = new nb(this, (e) => {
+		super(), this.presence = new rb(this, (e) => {
 			let { config: t } = this;
-			return t ? ov(this.discoveryNow(e).presence.persons) : [];
-		}), new Ch(this);
+			return t ? sv(this.discoveryNow(e).presence.persons) : [];
+		}), new wh(this);
 	}
 	connectedCallback() {
-		super.connectedCallback(), this.session = (_S && vS() || (_S = new gS()), _S), this.stopSession = this.session.onChange(() => this.requestUpdate()), this.requestUpdate();
+		super.connectedCallback(), this.session = (vS && yS() || (vS = new _S()), vS), this.stopSession = this.session.onChange(() => this.requestUpdate()), this.requestUpdate();
 	}
 	disconnectedCallback() {
-		super.disconnectedCallback(), this.stopSession?.(), vS() || (_S = void 0);
+		super.disconnectedCallback(), this.stopSession?.(), yS() || (vS = void 0);
 	}
 	getGridOptions() {
 		return {
@@ -10044,7 +10050,7 @@ var ES = 6, eC = "rest", tC = class extends Q {
 		};
 	}
 	watched(e) {
-		return sv(this.discoveryNow(e).presence.persons);
+		return cv(this.discoveryNow(e).presence.persons);
 	}
 	firstUpdated(e) {
 		super.firstUpdated(e);
@@ -10060,7 +10066,7 @@ var ES = 6, eC = "rest", tC = class extends Q {
 		return (this.corrected?.config !== t || this.corrected.home !== n) && (this.corrected = {
 			config: t,
 			home: n,
-			discovery: lh(e, t, { ...n })
+			discovery: uh(e, t, { ...n })
 		}), this.corrected.discovery;
 	}
 	render() {
@@ -10068,9 +10074,9 @@ var ES = 6, eC = "rest", tC = class extends Q {
 		let { hass: t, session: n } = this;
 		if (!t || !n) return y;
 		let r = this.isAutomatic ? "unknown" : this.answer, i = typeof r == "object" ? r : void 0, a = i?.canSavePopups === !1, o = n.configOf(this.dashboard), s = this.discoveryWith(t, o), c = i?.byHand ? function(e, t) {
-			let { layout: n, items: r } = e, { topicTiles: i, topicPages: a, hasToday: o } = t, s = [...i].filter(c4).flatMap((t) => uh(e, t) ?? []), c = {
+			let { layout: n, items: r } = e, { topicTiles: i, topicPages: a, hasToday: o } = t, s = [...i].filter(l4).flatMap((t) => dh(e, t) ?? []), c = {
 				security: a.has("security") ? r.security : [],
-				household: w7(e, t)
+				household: T7(e, t)
 			};
 			for (let e of ["security", "household"]) c[e].length > 0 && !s.some((t) => t[e].length > 0) && s.push({
 				topic: e,
@@ -10101,7 +10107,7 @@ var ES = 6, eC = "rest", tC = class extends Q {
 		return v`<div
         class="page"
         lang=${C(t)}
-        style="${C1(P(this.dashboard), F(t))} --space-below: ${this.hasBar(t, i) ? 84 : 14}px"
+        style="${w1(P(this.dashboard), F(t))} --space-below: ${this.hasBar(t, i) ? 84 : 14}px"
       >
         <p>${w(t, f.lines.length > 0 ? m : "found_nothing")}</p>
         ${f.isAlone && !p ? v`<p>${w(t, "found_alone")}</p>` : y}
@@ -10112,7 +10118,7 @@ var ES = 6, eC = "rest", tC = class extends Q {
 	}
 	hasBar(e, t) {
 		let { dashboard: n } = this;
-		return o7(e, n, t?.bars ? t.bars.get(D.found) ?? [] : n7(e, n, this.discovery(e).layout), (e) => this.hasPage(e)).length > 0;
+		return s7(e, n, t?.bars ? t.bars.get(D.found) ?? [] : r7(e, n, this.discovery(e).layout), (e) => this.hasPage(e)).length > 0;
 	}
 	viewOf({ hass: e, config: t, discovery: n }) {
 		let r = function(e, t, n, r) {
@@ -10120,7 +10126,7 @@ var ES = 6, eC = "rest", tC = class extends Q {
 				hass: e,
 				config: t,
 				discovery: n,
-				index: m7(n),
+				index: h7(n),
 				chosen: z(t.topics?.show)
 			}, a = new Set(t.topics?.hide), { tiles: o } = n.layout, s = o[0]?.topic === "household" ? [
 				"today",
@@ -10137,35 +10143,35 @@ var ES = 6, eC = "rest", tC = class extends Q {
 			], l = [
 				...function(e) {
 					let { discovery: t, index: n } = e, r = /* @__PURE__ */ new Map(), i = [];
-					for (let a of t.rated.flatMap((t) => y9(e, t))) {
-						let t = C9(e, a);
+					for (let a of t.rated.flatMap((t) => b9(e, t))) {
+						let t = w9(e, a);
 						if (t) {
-							i.push(E9(e, a, t));
+							i.push(eS(e, a, t));
 							continue;
 						}
-						let { ability: o, thing: s, entities: c, isShown: l } = a, u = ip(o), d = u === "today" ? c[0] : "", f = !l && n.leftWhole.has(s.id) && b9(a), p = [
+						let { ability: o, thing: s, entities: c, isShown: l } = a, u = ap(o), d = u === "today" ? c[0] : "", f = !l && n.leftWhole.has(s.id) && x9(a), p = [
 							u,
 							s.id,
 							d,
 							l,
-							f || tS(e, a)
+							f || nS(e, a)
 						].join(" ");
 						r.set(p, [...r.get(p) ?? [], a]);
 					}
 					return [...i, ...[...r.values()].map((t) => function(e, t) {
-						let { hass: n, discovery: r, chosen: i } = e, [a, ...o] = [...t].sort((e, t) => Number(x9(t)) - Number(x9(e))), { thing: s, ability: c } = a, l = ip(c), u = rS(r, a), d = a.program?.state ?? a.entities[0], f = a.isShown && !_7(r, a), p = eS(r, a), m = tS(e, a), h = h7(a), g = h && !a.isShown ? t.filter(({ parts: e }) => !e) : t, _ = _9([...g, ...u].flatMap(({ entities: e }) => e)), ee = h && !f ? [a] : [a, ...o], te = _9(ee.map((e) => o9(n, e))), ne = _.some((e) => i.has(e)), re = f ? ne && w(n, "found_chosen") : m && s9(n, m), ie = f && c === "events" && !ne && w(n, "found_counting"), ae = _.length === 1 || !d.startsWith("binary_sensor."), oe = l === "household" || !ae ? tu(n, d) : K(n.states[d], d);
+						let { hass: n, discovery: r, chosen: i } = e, [a, ...o] = [...t].sort((e, t) => Number(S9(t)) - Number(S9(e))), { thing: s, ability: c } = a, l = ap(c), u = iS(r, a), d = a.program?.state ?? a.entities[0], f = a.isShown && !v7(r, a), p = tS(r, a), m = nS(e, a), h = g7(a), g = h && !a.isShown ? t.filter(({ parts: e }) => !e) : t, _ = v9([...g, ...u].flatMap(({ entities: e }) => e)), ee = h && !f ? [a] : [a, ...o], te = v9(ee.map((e) => s9(n, e))), ne = _.some((e) => i.has(e)), re = f ? ne && w(n, "found_chosen") : m && c9(n, m), ie = f && c === "events" && !ne && w(n, "found_counting"), ae = _.length === 1 || !d.startsWith("binary_sensor."), oe = l === "household" || !ae ? tu(n, d) : K(n.states[d], d);
 						return {
 							key: `${l} ${f} ${d}`,
 							group: f ? "shown" : "left_out",
 							topic: l,
 							name: oe,
-							text: v9([
-								..._9(ee.map((e) => aS(n, e))),
-								f && w9(e, s, d),
+							text: y9([
+								...v9(ee.map((e) => oS(n, e))),
+								f && T9(e, s, d),
 								ie,
 								re
 							]),
-							icon: a9(c, d),
+							icon: o9(c, d),
 							kind: [
 								l,
 								f,
@@ -10173,8 +10179,8 @@ var ES = 6, eC = "rest", tC = class extends Q {
 								m,
 								ie
 							].join(" "),
-							things: t9[c],
-							shared: v9([
+							things: n9[c],
+							shared: y9([
 								...te,
 								ie,
 								!f && re
@@ -10183,8 +10189,8 @@ var ES = 6, eC = "rest", tC = class extends Q {
 								type: "device",
 								thing: s,
 								ids: _,
-								leads: _9([d, ...[...g, ...u].flatMap(nS)]),
-								leave: h ? _9([d, ...[...o.filter(({ ability: e }) => e !== "wears"), ...u].flatMap(({ entities: e }) => e)]) : _
+								leads: v9([d, ...[...g, ...u].flatMap(rS)]),
+								leave: h ? v9([d, ...[...o.filter(({ ability: e }) => e !== "wears"), ...u].flatMap(({ entities: e }) => e)]) : _
 							}
 						};
 					}(e, t))];
@@ -10192,9 +10198,9 @@ var ES = 6, eC = "rest", tC = class extends Q {
 				...function(e, t, n) {
 					let { presence: r, layout: i } = t, a = w(e, "found_person"), o = r.persons.map((o) => {
 						let { id: s } = o, c = i.people.includes(s), l = function(e, t) {
-							let n = [.../* @__PURE__ */ new Set([...lm(t), ...t.chosen ? [t.chosen] : []])].map((n) => ({
+							let n = [.../* @__PURE__ */ new Set([...um(t), ...t.chosen ? [t.chosen] : []])].map((n) => ({
 								id: n,
-								name: d9(e, t, n)
+								name: f9(e, t, n)
 							}));
 							return n.map(({ id: e, name: t }) => ({
 								id: e,
@@ -10205,13 +10211,13 @@ var ES = 6, eC = "rest", tC = class extends Q {
 							key: `person ${s}`,
 							group: c ? "shown" : "left_out",
 							place: c ? "people" : void 0,
-							name: u9(e, s),
-							text: f9(e, t, n, s),
-							longest: c ? m9(e, o, l, r, n) : void 0,
-							icon: a9("person"),
+							name: d9(e, s),
+							text: p9(e, t, n, s),
+							longest: c ? h9(e, o, l, r, n) : void 0,
+							icon: o9("person"),
 							kind: `person ${c}`,
-							things: t9.person,
-							shared: c ? a : l9([a, w(e, "found_by_user")]),
+							things: n9.person,
+							shared: c ? a : u9([a, w(e, "found_by_user")]),
 							subject: {
 								type: "person",
 								ids: [s],
@@ -10222,7 +10228,7 @@ var ES = 6, eC = "rest", tC = class extends Q {
 						};
 					}), s = r.persons.filter(({ id: e }) => i.people.includes(e)).map(({ id: t }) => ({
 						id: t,
-						name: u9(e, t)
+						name: d9(e, t)
 					}));
 					if (s.length === 0) return o;
 					let c = [...r.asked, ...r.dismissed].map((t) => {
@@ -10230,9 +10236,9 @@ var ES = 6, eC = "rest", tC = class extends Q {
 						return {
 							key: `presence ${t}`,
 							group: n ? "unsure" : "left_out",
-							name: u9(e, t),
+							name: d9(e, t),
 							text: i,
-							icon: a9("person"),
+							icon: o9("person"),
 							kind: `presence ${n}`,
 							things: "found_helpers",
 							shared: i,
@@ -10247,14 +10253,14 @@ var ES = 6, eC = "rest", tC = class extends Q {
 					});
 					return [...o, ...c];
 				}(e, n, r),
-				...oS(i).filter(({ topic: e }) => !a.has(e)),
-				...[...n.sockets, ...n.switchable].map((e) => sS(i, e)),
-				...s.filter((e) => a.has(e) && cS(n, e)).map((t) => function(e, t) {
+				...sS(i).filter(({ topic: e }) => !a.has(e)),
+				...[...n.sockets, ...n.switchable].map((e) => cS(i, e)),
+				...s.filter((e) => a.has(e) && lS(n, e)).map((t) => function(e, t) {
 					let n = w(e, "found_topic_hidden");
 					return {
 						key: `hidden ${t}`,
 						group: "left_out",
-						name: w(e, v7(t)),
+						name: w(e, y7(t)),
 						text: n,
 						icon: "mdi:eye-off-outline",
 						kind: `hidden ${t}`,
@@ -10262,7 +10268,7 @@ var ES = 6, eC = "rest", tC = class extends Q {
 						shared: n
 					};
 				}(e, t)),
-				...lS(i)
+				...uS(i)
 			], u = [
 				"shown",
 				"unsure",
@@ -10271,15 +10277,15 @@ var ES = 6, eC = "rest", tC = class extends Q {
 			], d = ({ group: e, topic: t, place: n }) => u.indexOf(e) * 100 + (e === "shown" ? c.indexOf(n) * 10 + s.indexOf(t) : 0);
 			return l.map((e) => e.group === "shown" && !e.place ? {
 				...e,
-				place: g7(n, e.topic, e.subject?.thing)
+				place: _7(n, e.topic, e.subject?.thing)
 			} : e).sort((e, t) => d(e) - d(t)).map((r) => r.subject ? {
 				...r,
-				before: y7(e, t, n, r.subject)
+				before: b7(e, t, n, r.subject)
 			} : r);
 		}(e, t, n, this.presence.checks);
 		return {
 			lines: r,
-			isAlone: uS(n, r)
+			isAlone: dS(n, r)
 		};
 	}
 	groups(e, t, n) {
@@ -10289,11 +10295,11 @@ var ES = 6, eC = "rest", tC = class extends Q {
 			i("sockets"),
 			i("left_out")
 		], l = (n) => this.list(e, t, n), u = (e, t, n) => n.length === 0 ? y : v`<div class="group">
-            ${bS(w(r, e))}
+            ${xS(w(r, e))}
             <p>${w(r, t)}</p>
             ${l(n)}
           </div>`, d = [...new Set(a.map(({ place: e }) => e))], f = (e) => {
-			if (e) return bS(w(r, v7(e)), !0);
+			if (e) return xS(w(r, y7(e)), !0);
 			if (!n) return y;
 			let t = a.every(({ place: e, topic: t }) => e || t === "today" || t && n.headerTopics.has(t));
 			return v`<p>
@@ -10302,7 +10308,7 @@ var ES = 6, eC = "rest", tC = class extends Q {
       </p>`;
 		}, p = this.session.opened.has("left_out");
 		return v`<div class="group">
-        ${bS(w(r, "found_shown"))}
+        ${xS(w(r, "found_shown"))}
         ${d.length === 0 ? v`<div class="surface empty">${w(r, "found_none")}</div>` : d.map((e) => v`${f(e)} ${l(a.filter((t) => t.place === e))}`)}
       </div>
       ${u("found_unsure", "found_unsure_note", o)}
@@ -10320,7 +10326,7 @@ var ES = 6, eC = "rest", tC = class extends Q {
 	list(e, t, n) {
 		let r = /* @__PURE__ */ new Map();
 		for (let e of n) r.set(e.kind, [...r.get(e.kind) ?? [], e]);
-		let i = [...r.values()].flatMap((e) => e.length < ES ? e.map((e) => [e]) : [e]);
+		let i = [...r.values()].flatMap((e) => e.length < eC ? e.map((e) => [e]) : [e]);
 		return v`<ul class="surface" role="list">
       ${S(i, ([e]) => e.key, (n) => n.length === 1 ? this.item(e, t, n[0]) : this.bundle(e, t, n))}
     </ul>`;
@@ -10334,7 +10340,7 @@ var ES = 6, eC = "rest", tC = class extends Q {
 	}
 	opener(e, t, n, r) {
 		return v`<button
-      class="bundle ${e === eC ? eC : ""}"
+      class="bundle ${e === tC ? tC : ""}"
       aria-expanded=${this.session.opened.has(e)}
       @click=${() => this.toggle(e)}
     >
@@ -10347,7 +10353,7 @@ var ES = 6, eC = "rest", tC = class extends Q {
     </button>`;
 	}
 	stateOf({ hass: e, config: t, discovery: n }, r) {
-		return r.subject && y7(e, t, n, r.subject);
+		return r.subject && b7(e, t, n, r.subject);
 	}
 	changeOf(e, t) {
 		let { hass: n, discovery: r } = e;
@@ -10355,10 +10361,10 @@ var ES = 6, eC = "rest", tC = class extends Q {
 		let i = this.stateOf(e, t), { subject: a, before: o } = t;
 		if (a && i && o) {
 			if (a.type === "person" && i.is === "shown" && o.is === "shown") {
-				let e = f9(n, r, this.presence.checks, a.leads[0]);
+				let e = p9(n, r, this.presence.checks, a.leads[0]);
 				return e === t.text ? void 0 : e;
 			}
-			if (i.is !== o.is || i.isUsed !== o.isUsed || i.option !== o.option) return S7(n, r, a, i, o);
+			if (i.is !== o.is || i.isUsed !== o.isUsed || i.option !== o.option) return C7(n, r, a, i, o);
 		}
 	}
 	item(e, t, n) {
@@ -10376,7 +10382,7 @@ var ES = 6, eC = "rest", tC = class extends Q {
               ${p}
             </button>` : v`<span class="words">${p}</span>`}
       ${r && l && f ? v`<span class="choices">
-              ${x7(l, f).map((r, i) => this.button(e, t, n, r, i))}
+              ${S7(l, f).map((r, i) => this.button(e, t, n, r, i))}
             </span>` : y}
     </li>`;
 	}
@@ -10406,10 +10412,10 @@ var ES = 6, eC = "rest", tC = class extends Q {
 		return n ? `${n.name}: ${this.changeOf(e, n) ?? n.text}` : "";
 	}
 	rest({ hass: e, discovery: t }) {
-		let n = dS(e, t, this.session.localize);
+		let n = fS(e, t, this.session.localize);
 		return n ? v`<ul class="surface" role="list">
-      <li>${this.opener(eC, "mdi:counter", n.title, w(e, "found_rest_note"))}</li>
-      ${this.session.opened.has(eC) ? n.sources.map(({ name: e, count: t }) => v`<li class="source"><span>${e}</span> <span>${t}</span></li>`) : y}
+      <li>${this.opener(tC, "mdi:counter", n.title, w(e, "found_rest_note"))}</li>
+      ${this.session.opened.has(tC) ? n.sources.map(({ name: e, count: t }) => v`<li class="source"><span>${e}</span> <span>${t}</span></li>`) : y}
     </ul>` : y;
 	}
 	problem(e, t) {
@@ -10423,7 +10429,7 @@ var ES = 6, eC = "rest", tC = class extends Q {
 	}
 	toggle(e) {
 		let { opened: t } = this.session;
-		t.delete(e) || t.add(e), e === eC && this.loadNames(), this.requestUpdate();
+		t.delete(e) || t.add(e), e === tC && this.loadNames(), this.requestUpdate();
 	}
 	async loadNames() {
 		let e = this.session;
@@ -10434,7 +10440,7 @@ var ES = 6, eC = "rest", tC = class extends Q {
 	}
 };
 x(), E(), O(), $();
-var nC = class extends Q {
+var rC = class extends Q {
 	static {
 		this.styles = [Z, l`
       button {
@@ -10468,16 +10474,16 @@ var nC = class extends Q {
     </button>`;
 	}
 };
-x(), r0(), wh(), vg(), E(), I(), e4(), $();
-var rC = "(max-width: 870px)", iC = 3, aC = 5, oC = class extends Q {
+x(), i0(), Th(), yg(), E(), I(), t4(), $();
+var iC = "(max-width: 870px)", aC = 3, oC = 5, sC = class extends Q {
 	static {
 		this.properties = { isOpen: { state: !0 } };
 	}
 	static {
 		this.styles = [
 			Z,
-			yS,
-			SS,
+			bS,
+			CS,
 			l`
       :host {
         /* Below the bar of Home Assistant when the chip leads here. */
@@ -10525,20 +10531,20 @@ var rC = "(max-width: 870px)", iC = 3, aC = 5, oC = class extends Q {
 		];
 	}
 	constructor() {
-		super(), this.connectedWhileHidden = !0, this.narrow = window.matchMedia(rC), this.onWidth = () => this.requestUpdate(), this.isOpen = !1, new Ch(this);
+		super(), this.connectedWhileHidden = !0, this.narrow = window.matchMedia(iC), this.onWidth = () => this.requestUpdate(), this.isOpen = !1, new wh(this);
 	}
 	static getStubConfig() {
 		return {};
 	}
 	static getConfigElement() {
-		return a5("hints");
+		return o5("hints");
 	}
 	connectedCallback() {
 		super.connectedCallback(), this.stopOffering = (
 		// src/core/hints-place.ts
 		function(e) {
-			return mg.add(e), hg.forEach((e) => e()), () => {
-				mg.delete(e), hg.forEach((e) => e());
+			return hg.add(e), gg.forEach((e) => e()), () => {
+				hg.delete(e), gg.forEach((e) => e());
 			};
 		})(this), this.narrow.addEventListener("change", this.onWidth);
 	}
@@ -10556,10 +10562,10 @@ var rC = "(max-width: 870px)", iC = 3, aC = 5, oC = class extends Q {
 		}), this.renderRoot.querySelector("h2")?.focus({ preventScroll: !0 });
 	}
 	watched(e) {
-		return S2(e, this.home(e), this.discovery(e));
+		return C2(e, this.home(e), this.discovery(e));
 	}
 	hints(e) {
-		return b2({
+		return x2({
 			hass: e,
 			config: this.dashboard,
 			home: this.home(e),
@@ -10581,8 +10587,8 @@ var rC = "(max-width: 870px)", iC = 3, aC = 5, oC = class extends Q {
 	render() {
 		let { hass: e } = this;
 		if (!e || this.hidden) return y;
-		let t = this.hints(e), { length: n } = t, r = this.narrow.matches ? iC : aC, i = this.isOpen ? t : t.slice(0, r);
-		return v`<div class="page" style=${C1(P(this.dashboard), F(e))}>
+		let t = this.hints(e), { length: n } = t, r = this.narrow.matches ? aC : oC, i = this.isOpen ? t : t.slice(0, r);
+		return v`<div class="page" style=${w1(P(this.dashboard), F(e))}>
       <h2 tabindex="-1">${n} ${w(e, n === 1 ? "hint" : "hints")}</h2>
       ${n === 0 ? v`<div class="surface empty">${w(e, "no_hints")}</div>` : v`<ul class="surface" role="list" lang=${C(e)}>
               ${S(i, ({ key: e }) => e, (e) => v`<li>${this.line(e)}</li>`)}
@@ -10598,7 +10604,7 @@ var rC = "(max-width: 870px)", iC = 3, aC = 5, oC = class extends Q {
       <span class="icon"><ha-icon .icon=${a}></ha-icon></span>
       <span>
         <span class="name">${t}</span>
-        ${r ? CS(r) : v`<span class="label">${n}</span>`}
+        ${r ? wS(r) : v`<span class="label">${n}</span>`}
       </span>
       ${i === void 0 ? y : v`<span class="value">${i}</span>`}
     </button>`;
@@ -10614,27 +10620,27 @@ var rC = "(max-width: 870px)", iC = 3, aC = 5, oC = class extends Q {
     </button>`;
 	}
 };
-x(), r0(), wh(), E(), I(), o2(), l2(), $();
-var sC = "mdi:check", cC = (e, t) => ({
+x(), i0(), Th(), E(), I(), s2(), u2(), $();
+var cC = "mdi:check", lC = (e, t) => ({
 	...e,
 	text: t,
 	pieces: void 0,
-	icon: sC,
+	icon: cC,
 	level: void 0,
 	isWarning: !1
-}), lC = class extends Q {
+}), uC = class extends Q {
 	static {
 		this.styles = [
 			Z,
-			yS,
-			SS
+			bS,
+			CS
 		];
 	}
 	constructor() {
-		super(), this.needs = new TS(), this.silent = new TS(), this.fine = new TS(), new Ch(this);
+		super(), this.needs = new ES(), this.silent = new ES(), this.fine = new ES(), new wh(this);
 	}
 	connectedCallback() {
-		super.connectedCallback(), this.needs = new TS(), this.silent = new TS(), this.fine = new TS(), this.requestUpdate();
+		super.connectedCallback(), this.needs = new ES(), this.silent = new ES(), this.fine = new ES(), this.requestUpdate();
 	}
 	getGridOptions() {
 		return {
@@ -10646,27 +10652,27 @@ var sC = "mdi:check", cC = (e, t) => ({
 		return this.discovery(e).items.household;
 	}
 	watched(e) {
-		return s2(e, this.items(e));
+		return c2(e, this.items(e));
 	}
 	render() {
 		let { hass: e } = this, t = e && this.items(e);
 		if (!t || t.length === 0) return y;
-		let { needs: n, silent: r, fine: i } = this.lines(e, t), a = (e) => bS(e, this.config?.below_heading), o = (t, n) => n.length === 0 ? y : v`${a(t)} ${wS(e, n, (e) => this.popup({ entityId: e }))}`, s = T(w(e, "needs_you")), c = n.length + r.length === 0;
-		return v`<div class="page" style=${C1(P(this.dashboard), F(e))}>
+		let { needs: n, silent: r, fine: i } = this.lines(e, t), a = (e) => xS(e, this.config?.below_heading), o = (t, n) => n.length === 0 ? y : v`${a(t)} ${TS(e, n, (e) => this.popup({ entityId: e }))}`, s = T(w(e, "needs_you")), c = n.length + r.length === 0;
+		return v`<div class="page" style=${w1(P(this.dashboard), F(e))}>
       ${c ? v`${a(s)}
               <div class="surface empty">${w(e, "all_done")}</div>` : o(s, n)}
       ${o(T(w(e, "not_reachable")), r)} ${o(w(e, "all_good"), i)}
     </div>`;
 	}
 	lines(e, t) {
-		let n = dy(e, this.dashboard, t, /* @__PURE__ */ new Date()), r = new Set(t.flatMap(({ thing: e }) => e.facts.map(({ id: e }) => e))), i = /* @__PURE__ */ new Set(), a = (e, t, n) => {
+		let n = fy(e, this.dashboard, t, /* @__PURE__ */ new Date()), r = new Set(t.flatMap(({ thing: e }) => e.facts.map(({ id: e }) => e))), i = /* @__PURE__ */ new Set(), a = (e, t, n) => {
 			let a = ({ entity: e }) => r.has(e) && !i.has(e), o = e.update(t.filter(a), n).filter(a);
 			for (let { entity: e } of o) i.add(e);
 			return o;
 		}, o = new Map(n.silent.map((e) => [e.entity, e]));
 		return {
-			needs: a(this.needs, n.needs, (t) => o.get(t.entity) ?? cC(t, w(e, "done"))),
-			silent: a(this.silent, n.silent, (t) => cC(t, w(e, "reachable_again"))),
+			needs: a(this.needs, n.needs, (t) => o.get(t.entity) ?? lC(t, w(e, "done"))),
+			silent: a(this.silent, n.silent, (t) => lC(t, w(e, "reachable_again"))),
 			fine: a(this.fine, n.fine, (e) => ({
 				...e,
 				text: "–",
@@ -10676,8 +10682,8 @@ var sC = "mdi:check", cC = (e, t) => ({
 		};
 	}
 };
-x(), B(), Y(), wh(), E(), O(), y0(), d4(), l2(), $();
-var uC = 5, dC = class extends Q {
+x(), B(), Y(), Th(), E(), O(), b0(), f4(), u2(), $();
+var dC = 5, fC = class extends Q {
 	static {
 		this.styles = [Z, l`
       :host {
@@ -10771,12 +10777,12 @@ var uC = 5, dC = class extends Q {
     `];
 	}
 	constructor() {
-		super(), this.restore = [], this.isNew = !0, new Ch(this);
+		super(), this.restore = [], this.isNew = !0, new wh(this);
 	}
 	connectedCallback() {
 		super.connectedCallback();
 		let { current: e } = this.config ?? {}, t = this.dashboard.views?.find((t, n) => Eo(t, n) === e);
-		this.restore = [p0(this, t?.background === void 0)], t && this.restore.push(_0(this)), this.isNew = !0, this.requestUpdate();
+		this.restore = [m0(this, t?.background === void 0)], t && this.restore.push(v0(this)), this.isNew = !0, this.requestUpdate();
 	}
 	disconnectedCallback() {
 		super.disconnectedCallback();
@@ -10790,7 +10796,7 @@ var uC = 5, dC = class extends Q {
 		if (!this.isConnected) return;
 		let e = this.renderRoot.querySelector(".bar");
 		if (!e) return this.leaveSpace();
-		this.releaseSpace ??= v0(this, "calc(84px + var(--safe-area-inset-bottom, 0px))"), this.isNew && function(e) {
+		this.releaseSpace ??= y0(this, "calc(84px + var(--safe-area-inset-bottom, 0px))"), this.isNew && function(e) {
 			let t = e.querySelector("[aria-current]");
 			if (!t) return;
 			let n = (e) => {
@@ -10802,11 +10808,11 @@ var uC = 5, dC = class extends Q {
 	}
 	pages(e) {
 		let { pages: t = [] } = this.config ?? {};
-		return o7(e, this.dashboard, t, (e) => this.hasPage(e));
+		return s7(e, this.dashboard, t, (e) => this.hasPage(e));
 	}
 	tile(e, { path: t }) {
-		let n = t7(t);
-		return n && uh(this.discovery(e), n);
+		let n = n7(t);
+		return n && dh(this.discovery(e), n);
 	}
 	getCardSize() {
 		return 0;
@@ -10820,7 +10826,7 @@ var uC = 5, dC = class extends Q {
 	watched(e) {
 		return this.pages(e).flatMap((t) => {
 			let n = this.tile(e, t);
-			return n ? [...s2(e, n.household), ...s2(e, n.security)] : [];
+			return n ? [...c2(e, n.household), ...c2(e, n.security)] : [];
 		});
 	}
 	render() {
@@ -10828,7 +10834,7 @@ var uC = 5, dC = class extends Q {
 		if (!e || !t) return y;
 		let n = this.pages(e);
 		if (n.length === 0) return y;
-		let r = n.length > uC ? "scrolls" : n.length === uC ? "full" : "";
+		let r = n.length > dC ? "scrolls" : n.length === dC ? "full" : "";
 		return v`<nav aria-label=${w(e, "pages")}>
       <div class="bar ${r}">
         ${n.map((n) => v`<button
@@ -10846,7 +10852,7 @@ var uC = 5, dC = class extends Q {
 		let n = this.tile(e, t);
 		if (!n) return y;
 		let { count: r, isWarning: i } = function(e, t, n, r) {
-			let { openings: i, detectors: a, alarms: o } = lv(e, t, n.security), { needs: s } = dy(e, t, n.household, r), c = [...a, ...o].filter(({ isWrong: e }) => e), l = i.filter(({ isWrong: e }) => e), u = o.filter(({ isPending: e }) => e);
+			let { openings: i, detectors: a, alarms: o } = uv(e, t, n.security), { needs: s } = fy(e, t, n.household, r), c = [...a, ...o].filter(({ isWrong: e }) => e), l = i.filter(({ isWrong: e }) => e), u = o.filter(({ isPending: e }) => e);
 			return {
 				count: c.length + l.length + u.length + s.length,
 				isWarning: c.length > 0
@@ -10855,12 +10861,12 @@ var uC = 5, dC = class extends Q {
 		return r === 0 ? y : v`<span class="count ${i ? "warning" : ""}">${r}</span>`;
 	}
 };
-x(), r0(), wh(), E(), I(), cv(), ey(), d4(), l2(), $(), rb();
-var fC = class extends Q {
+x(), i0(), Th(), E(), I(), lv(), ty(), f4(), u2(), $(), ib();
+var pC = class extends Q {
 	static {
 		this.styles = [
 			Z,
-			SS,
+			CS,
 			l`
       /* Smaller than the title of a section, below which it can stand. */
       h2,
@@ -10908,10 +10914,10 @@ var fC = class extends Q {
 		];
 	}
 	constructor() {
-		super(), this.presence = new nb(this, (e) => {
+		super(), this.presence = new rb(this, (e) => {
 			let t = this.discovery(e);
-			return t.items.security.length > 0 ? ov(av(t)) : [];
-		}), new Ch(this);
+			return t.items.security.length > 0 ? sv(ov(t)) : [];
+		}), new wh(this);
 	}
 	getGridOptions() {
 		return {
@@ -10921,26 +10927,26 @@ var fC = class extends Q {
 	}
 	watched(e) {
 		let t = this.discovery(e);
-		return [...s2(e, t.items.security), ...sv(av(t))];
+		return [...c2(e, t.items.security), ...cv(ov(t))];
 	}
 	render() {
 		let { hass: e } = this;
 		if (!e) return y;
 		let t = this.discovery(e), { items: n } = t;
 		if (n.security.length === 0) return y;
-		let r = iv(e, t, this.presence.checks), { danger: i, alarm: a, groups: o, people: s } = (
+		let r = av(e, t, this.presence.checks), { danger: i, alarm: a, groups: o, people: s } = (
 		// src/core/topics/security.ts
 		function(e, t, n, r) {
-			let i = lv(e, t, n), { openings: a, alarms: o } = i, s = gv(o);
+			let i = uv(e, t, n), { openings: a, alarms: o } = i, s = _v(o);
 			return {
 				danger: function(e, t) {
 					let { detectors: n, alarms: r } = t, i = [...n, ...r];
 					if (i.length === 0) return;
-					let a = uv(e, t), o = i.filter(({ isPending: e, isUnreachable: t }) => e || t), s = new Set(i.filter(({ isUnreachable: e }) => e).map(({ thing: e }) => e)), c = [
-						...a.map(wv),
-						...Tv(t),
+					let a = dv(e, t), o = i.filter(({ isPending: e, isUnreachable: t }) => e || t), s = new Set(i.filter(({ isUnreachable: e }) => e).map(({ thing: e }) => e)), c = [
+						...a.map(Tv),
+						...Ev(t),
 						...s.size > 0 ? [`${s.size} ${w(e, "not_reachable")}`] : []
-					], l = n.length > 0 ? [w(e, "no_danger")] : Ev(r), u = a.length > 0 ? a.flatMap(({ entities: e }) => e) : (o.length > 0 ? o : i).map(({ entity: e }) => e);
+					], l = n.length > 0 ? [w(e, "no_danger")] : ey(r), u = a.length > 0 ? a.flatMap(({ entities: e }) => e) : (o.length > 0 ? o : i).map(({ entity: e }) => e);
 					return {
 						text: (c.length > 0 ? c : l).join(" · "),
 						isWarning: a.length > 0,
@@ -10960,7 +10966,7 @@ var fC = class extends Q {
 						let n = r.get(u) ?? [];
 						r.set(u, n), n.push({
 							entity: i,
-							name: eu(a, _v(e, t, u)),
+							name: eu(a, vv(e, t, u)),
 							text: o,
 							icon: s,
 							isWarning: c,
@@ -10968,7 +10974,7 @@ var fC = class extends Q {
 						});
 					}
 					return [...r].map(([n, r]) => ({
-						name: _v(e, t, n) ?? w(e, "without_area"),
+						name: vv(e, t, n) ?? w(e, "without_area"),
 						lines: r
 					}));
 				}(e, t, a),
@@ -10977,29 +10983,29 @@ var fC = class extends Q {
 					return {
 						entity: n,
 						name: K(e.states[n], n),
-						text: T0(e, t),
+						text: E0(e, t),
 						icon: bc(e.states[n]).icon
 					};
 				}),
 				open: a.filter(({ isWrong: e }) => e).map(({ entity: e }) => e),
 				watched: a.length,
-				unreachable: new Set(hv(i).map(({ thing: e }) => e)).size
+				unreachable: new Set(gv(i).map(({ thing: e }) => e)).size
 			};
-		})(e, this.dashboard, n.security, r), c = (t) => wS(e, t, (e) => this.popup({ entityId: e })), l = [...o, {
+		})(e, this.dashboard, n.security, r), c = (t) => TS(e, t, (e) => this.popup({ entityId: e })), l = [...o, {
 			name: w(e, "people"),
 			lines: s
 		}];
-		return v`<div class="page" style=${C1(P(this.dashboard), F(e))}>
+		return v`<div class="page" style=${w1(P(this.dashboard), F(e))}>
       ${i ? this.danger(e, i) : y} ${a ? c([a]) : y}
       <div class="groups">
         ${l.filter(({ lines: e }) => e.length > 0).map(({ name: e, lines: t }) => v`<section>
-                ${bS(e, this.config?.below_heading)} ${c(t)}
+                ${xS(e, this.config?.below_heading)} ${c(t)}
               </section>`)}
       </div>
     </div>`;
 	}
 	danger(e, { text: t, isWarning: n, entities: r }) {
-		let { icon: i } = s4.security, [a, ...o] = r;
+		let { icon: i } = c4.security, [a, ...o] = r;
 		return v`<button class="danger surface ${n ? "warning" : ""}" @click=${() => this.popup(a !== void 0 && o.length === 0 ? { entityId: a } : {
 			title: w(e, "detectors"),
 			icon: i,
@@ -11013,13 +11019,13 @@ var fC = class extends Q {
 	}
 };
 E(), G();
-var pC = 6e4, mC = 1440 * pC, hC = 7, gC = 10, _C = 3, vC = "holiday", yC = /^\d{4}-\d{2}-\d{2}$/, bC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}.*(Z|[+-]\d{2}:\d{2})$/, xC = (e) => Object(e);
-function SC(e, t) {
-	let { summary: n, ...r } = xC(t), i = typeof n == "string" ? n.trim() : "", [a, o] = [r.start, r.end].map((e) => {
-		let { date: t, dateTime: n } = xC(e), r = t ?? n ?? e;
+var mC = 6e4, hC = 1440 * mC, gC = 7, _C = 10, vC = 3, yC = "holiday", bC = /^\d{4}-\d{2}-\d{2}$/, xC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}.*(Z|[+-]\d{2}:\d{2})$/, SC = (e) => Object(e);
+function CC(e, t) {
+	let { summary: n, ...r } = SC(t), i = typeof n == "string" ? n.trim() : "", [a, o] = [r.start, r.end].map((e) => {
+		let { date: t, dateTime: n } = SC(e), r = t ?? n ?? e;
 		return typeof r == "string" ? r : "";
-	}), s = CC(a) && CC(o);
-	if (i !== "" && (s || wC(a) && wC(o))) return {
+	}), s = wC(a) && wC(o);
+	if (i !== "" && (s || TC(a) && TC(o))) return {
 		calendar: e,
 		title: i,
 		start: a,
@@ -11027,30 +11033,30 @@ function SC(e, t) {
 		isAllDay: s
 	};
 }
-var CC = (e) => yC.test(e) && !Number.isNaN(Date.parse(e)) && lw(e, 0) === e, wC = (e) => bC.test(e) && !Number.isNaN(Date.parse(e)), TC = (e) => e.length >= _C && e.every(({ title: e, isAllDay: t }) => t && /\p{Nd}/u.test(e)) && new Set(e.map(({ title: e }) => e)).size === e.length && new Set(e.map(({ title: e }) => e.replace(/\p{Nd}+/gu, ""))).size === 1, EC = /* @__PURE__ */ new Set();
-function ew(e, t, n, r = EC) {
-	let i = sw(e, n), a = ({ isAllDay: e, start: t, end: r }) => e ? r <= i && t < i : Date.parse(r) <= n.getTime();
+var wC = (e) => bC.test(e) && !Number.isNaN(Date.parse(e)) && uw(e, 0) === e, TC = (e) => xC.test(e) && !Number.isNaN(Date.parse(e)), EC = (e) => e.length >= vC && e.every(({ title: e, isAllDay: t }) => t && /\p{Nd}/u.test(e)) && new Set(e.map(({ title: e }) => e)).size === e.length && new Set(e.map(({ title: e }) => e.replace(/\p{Nd}+/gu, ""))).size === 1, ew = /* @__PURE__ */ new Set();
+function tw(e, t, n, r = ew) {
+	let i = cw(e, n), a = ({ isAllDay: e, start: t, end: r }) => e ? r <= i && t < i : Date.parse(r) <= n.getTime();
 	return function(e, t) {
-		let n = (t, n) => n.title.length - t.title.length || Number(tw(e, t)) - Number(tw(e, n)) || nw(t.calendar, n.calendar) || nw(t.title, n.title);
-		return rw(t, ({ isAllDay: e, start: t }) => e ? t : Date.parse(t)).flatMap((t) => {
+		let n = (t, n) => n.title.length - t.title.length || Number(nw(e, t)) - Number(nw(e, n)) || rw(t.calendar, n.calendar) || rw(t.title, n.title);
+		return iw(t, ({ isAllDay: e, start: t }) => e ? t : Date.parse(t)).flatMap((t) => {
 			let r = [];
 			for (let i of [...t].sort(n)) {
-				let t = r.find((t) => t.every((t) => aw(e, t, i)));
+				let t = r.find((t) => t.every((t) => ow(e, t, i)));
 				t ? t.push(i) : r.push([i]);
 			}
 			return r.map((t) => ({
-				...t.find((t) => !tw(e, t)) ?? t[0],
+				...t.find((t) => !nw(e, t)) ?? t[0],
 				title: t[0].title
 			}));
 		});
-	}(e, rw(t, ({ calendar: e }) => e).filter((e) => r.has(e[0].calendar) || !TC(e)).flat().filter((e) => !a(e))).map((t) => ({
+	}(e, iw(t, ({ calendar: e }) => e).filter((e) => r.has(e[0].calendar) || !EC(e)).flat().filter((e) => !a(e))).map((t) => ({
 		event: t,
-		day: cw(e, t, n),
+		day: lw(e, t, n),
 		time: t.isAllDay ? -1e400 : Date.parse(t.start)
-	})).sort((e, t) => nw(e.day, t.day) || nw(e.time, t.time)).map(({ event: e }) => e);
+	})).sort((e, t) => rw(e.day, t.day) || rw(e.time, t.time)).map(({ event: e }) => e);
 }
-var tw = (e, { calendar: t }) => e.entities[t]?.platform === vC, nw = (e, t) => e < t ? -1 : +(e > t);
-function rw(e, t) {
+var nw = (e, { calendar: t }) => e.entities[t]?.platform === yC, rw = (e, t) => e < t ? -1 : +(e > t);
+function iw(e, t) {
 	let n = /* @__PURE__ */ new Map();
 	for (let r of e) {
 		let e = t(r);
@@ -11058,40 +11064,40 @@ function rw(e, t) {
 	}
 	return [...n.values()];
 }
-var iw = (e, t) => t.startsWith(e) && !/^[\p{L}\p{M}\p{N}]/u.test(t.slice(e.length));
-function aw(e, t, n) {
-	return t.title === n.title || t.isAllDay && t.calendar !== n.calendar && (tw(e, t) || tw(e, n)) && (iw(t.title, n.title) || iw(n.title, t.title));
+var aw = (e, t) => t.startsWith(e) && !/^[\p{L}\p{M}\p{N}]/u.test(t.slice(e.length));
+function ow(e, t, n) {
+	return t.title === n.title || t.isAllDay && t.calendar !== n.calendar && (nw(e, t) || nw(e, n)) && (aw(t.title, n.title) || aw(n.title, t.title));
 }
-var ow = /* @__PURE__ */ new Map();
-function sw(e, t) {
-	let n = e.config?.time_zone, r = ow.get(n) ?? new Intl.DateTimeFormat("en-CA", { timeZone: n });
-	return ow.set(n, r), r.format(t);
+var sw = /* @__PURE__ */ new Map();
+function cw(e, t) {
+	let n = e.config?.time_zone, r = sw.get(n) ?? new Intl.DateTimeFormat("en-CA", { timeZone: n });
+	return sw.set(n, r), r.format(t);
 }
-function cw(e, t, n) {
-	let r = t.isAllDay ? t.start : sw(e, new Date(t.start)), i = sw(e, n);
+function lw(e, t, n) {
+	let r = t.isAllDay ? t.start : cw(e, new Date(t.start)), i = cw(e, n);
 	return r < i ? i : r;
 }
-var lw = (e, t) => new Date(Date.parse(e) + t * mC).toISOString().slice(0, 10);
-function uw(e, t, n = "00:00:00") {
-	let r = Date.parse(`${t}T${n}Z`), [i, a] = [-864e5, mC].map((t) => new Date(r - dw(e, new Date(r + t)))), o = (t) => t.getTime() + dw(e, t) === r;
+var uw = (e, t) => new Date(Date.parse(e) + t * hC).toISOString().slice(0, 10);
+function dw(e, t, n = "00:00:00") {
+	let r = Date.parse(`${t}T${n}Z`), [i, a] = [-864e5, hC].map((t) => new Date(r - fw(e, new Date(r + t)))), o = (t) => t.getTime() + fw(e, t) === r;
 	return !o(i) && o(a) ? a : i;
 }
-function dw(e, t) {
+function fw(e, t) {
 	let n = new Intl.DateTimeFormat("en-GB", {
 		timeStyle: "medium",
 		timeZone: e.config?.time_zone
 	}).format(t);
-	return Date.parse(`${sw(e, t)}T${n}Z`) - Math.floor(t.getTime() / 1e3) * 1e3;
+	return Date.parse(`${cw(e, t)}T${n}Z`) - Math.floor(t.getTime() / 1e3) * 1e3;
 }
-function fw(e, t, n) {
+function pw(e, t, n) {
 	if (t.isAllDay) return w(e, "all_day");
 	let r = new Date(t.start);
 	return r <= n ? w(e, "now") : Tc(e, r);
 }
-function pw(e, t, n) {
-	let r = sw(e, n);
-	return t === r ? w(e, "today") : t === lw(r, 1) ? w(e, "tomorrow") : function(e, t, n) {
-		let r = t >= n && t < lw(n, 7) ? { weekday: "long" } : {
+function mw(e, t, n) {
+	let r = cw(e, n);
+	return t === r ? w(e, "today") : t === uw(r, 1) ? w(e, "tomorrow") : function(e, t, n) {
+		let r = t >= n && t < uw(n, 7) ? { weekday: "long" } : {
 			weekday: "short",
 			day: "numeric",
 			month: "short"
@@ -11104,7 +11110,7 @@ function pw(e, t, n) {
 }
 // src/core/topics/feed.ts
 G();
-var mw = 3e4, hw = class {
+var hw = 3e4, gw = class {
 	constructor(e) {
 		this.source = e, this.feedsOf = /* @__PURE__ */ new WeakMap();
 	}
@@ -11112,7 +11118,7 @@ var mw = 3e4, hw = class {
 		let i = this.feedsOf.get(t) ?? /* @__PURE__ */ new Map();
 		this.feedsOf.set(t, i);
 		let a = n.map((n) => {
-			let r = i.get(n) ?? new gw(this.source, e, t, n);
+			let r = i.get(n) ?? new _w(this.source, e, t, n);
 			return r.follow(e), i.set(n, r), {
 				id: n,
 				feed: r
@@ -11129,7 +11135,7 @@ var mw = 3e4, hw = class {
 			for (let { id: e, feed: t } of a) !t.listeners.delete(o) || t.listeners.size > 0 || (t.stop(), i.delete(e));
 		};
 	}
-}, gw = class {
+}, _w = class {
 	constructor(e, t, n, r) {
 		this.source = e, this.hass = t, this.connection = n, this.id = r, this.known = {
 			state: "loading",
@@ -11167,7 +11173,7 @@ var mw = 3e4, hw = class {
 		});
 	}
 	fail() {
-		clearTimeout(this.retry), this.retry = setTimeout(() => this.start(), mw);
+		clearTimeout(this.retry), this.retry = setTimeout(() => this.start(), hw);
 		let e = this.isReturning && this.known.state === "ready";
 		this.isReturning = !1, e || this.tell({
 			state: "failed",
@@ -11181,22 +11187,22 @@ var mw = 3e4, hw = class {
 };
 // src/core/topics/event-store.ts
 G();
-var _w = 28, vw = (e, t) => lw(sw(e, t), _w), yw = new hw({
+var vw = 28, yw = (e, t) => uw(cw(e, t), vw), bw = new gw({
 	message: (e, t, n) => ({
 		type: "calendar/event/subscribe",
 		entity_id: t,
-		start: uw(e, sw(e, n)).toISOString(),
-		end: uw(e, vw(e, n)).toISOString()
+		start: dw(e, cw(e, n)).toISOString(),
+		end: dw(e, yw(e, n)).toISOString()
 	}),
 	read: (e, t) => {
 		let { events: n } = Object(t);
-		if (Array.isArray(n)) return n.map((t) => SC(e, t)).filter((e) => e !== void 0);
+		if (Array.isArray(n)) return n.map((t) => CC(e, t)).filter((e) => e !== void 0);
 	},
-	renewAt: (e, t) => uw(e, lw(sw(e, t), 1))
+	renewAt: (e, t) => dw(e, uw(cw(e, t), 1))
 });
-function bw(e, t, n) {
+function xw(e, t, n) {
 	let r = [...new Set(t)];
-	return e.connection ? yw.watch(e, e.connection, r, (e) => n(xw(e))) : (n(xw(r.map((t) => function(e, t) {
+	return e.connection ? bw.watch(e, e.connection, r, (e) => n(Sw(e))) : (n(Sw(r.map((t) => function(e, t) {
 		if (U(e, t) === void 0) return {
 			state: "failed",
 			entries: []
@@ -11204,9 +11210,9 @@ function bw(e, t, n) {
 		let n = /* @__PURE__ */ new Date(), r = function(e, t) {
 			let { message: n, start_time: r, end_time: i, all_day: a } = e.states[t]?.attributes ?? {}, [o, s] = [r, i].map((t) => {
 				let [n = "", r = ""] = String(t).split(" ");
-				return a === !0 || !wC(`${n}T${r}Z`) ? n : uw(e, n, r).toISOString();
+				return a === !0 || !TC(`${n}T${r}Z`) ? n : dw(e, n, r).toISOString();
 			});
-			return SC(t, {
+			return CC(t, {
 				summary: n,
 				start: o,
 				end: s
@@ -11214,11 +11220,11 @@ function bw(e, t, n) {
 		}(e, t);
 		return {
 			state: "ready",
-			entries: r && cw(e, r, n) < vw(e, n) ? [r] : []
+			entries: r && lw(e, r, n) < yw(e, n) ? [r] : []
 		};
 	}(e, t)))), () => void 0);
 }
-function xw(e) {
+function Sw(e) {
 	let t = (t) => e.some(({ state: e }) => e === t);
 	return {
 		state: t("loading") ? "loading" : t("failed") ? "failed" : "ready",
@@ -11226,21 +11232,21 @@ function xw(e) {
 	};
 }
 E(), G();
-var Sw = {
+var Cw = {
 	open: "needs_action",
 	done: "completed"
 };
-function Cw(e, t) {
+function ww(e, t) {
 	let { uid: n, summary: r, status: i, due: a } = Object(t), o = typeof r == "string" ? r.trim() : "";
-	if (!(o === "" || i !== Sw.open && i !== Sw.done)) return {
+	if (!(o === "" || i !== Cw.open && i !== Cw.done)) return {
 		list: e,
 		uid: typeof n == "string" && n !== "" ? n : r,
 		title: o,
-		...typeof a == "string" && Tw(a) && { due: a },
-		isDone: i === Sw.done
+		...typeof a == "string" && Ew(a) && { due: a },
+		isDone: i === Cw.done
 	};
 }
-var ww = (e) => /(Z|[+-]\d{2}:\d{2})$/.test(e), Tw = (e) => CC(e) || wC(ww(e) ? e : `${e}Z`), Ew = new hw({
+var Tw = (e) => /(Z|[+-]\d{2}:\d{2})$/.test(e), Ew = (e) => wC(e) || TC(Tw(e) ? e : `${e}Z`), eT = new gw({
 	message: (e, t) => ({
 		type: "todo/item/subscribe",
 		entity_id: t
@@ -11249,15 +11255,15 @@ var ww = (e) => /(Z|[+-]\d{2}:\d{2})$/.test(e), Tw = (e) => CC(e) || wC(ww(e) ? 
 		if (!Array.isArray(t)) return;
 		let n = /* @__PURE__ */ new Map();
 		for (let r of t) {
-			let t = Cw(e, r);
+			let t = ww(e, r);
 			t && !n.has(t.uid) && n.set(t.uid, t);
 		}
 		return [...n.values()];
 	}(e, Object(t).items)
 });
-function eT(e, t, n) {
+function tT(e, t, n) {
 	let r = [...new Set(t)];
-	return e.connection ? Ew.watch(e, e.connection, r, (e) => n(e.map(({ state: e, entries: t }, n) => ({
+	return e.connection ? eT.watch(e, e.connection, r, (e) => n(e.map(({ state: e, entries: t }, n) => ({
 		list: r[n],
 		state: e,
 		tasks: t
@@ -11267,50 +11273,50 @@ function eT(e, t, n) {
 		tasks: []
 	}))), () => void 0);
 }
-async function tT(e, t, n) {
+async function nT(e, t, n) {
 	await e.callService("todo", "update_item", {
 		entity_id: t.list,
 		item: t.uid,
-		status: n ? Sw.done : Sw.open
+		status: n ? Cw.done : Cw.open
 	});
 }
-var nT = (e, t) => t.map((t) => vc(e, t.list) === void 0 ? {
+var rT = (e, t) => t.map((t) => vc(e, t.list) === void 0 ? {
 	...t,
 	state: "failed",
 	tasks: []
 } : t);
-function rT(e, { due: t }) {
+function iT(e, { due: t }) {
 	if (t === void 0) return;
 	let [n = "", r] = t.split("T");
 	if (r === void 0) return { day: n };
-	let i = ww(t) ? new Date(t) : uw(e, n, r);
+	let i = Tw(t) ? new Date(t) : dw(e, n, r);
 	return {
-		day: sw(e, i),
+		day: cw(e, i),
 		time: i
 	};
 }
-function iT(e, t) {
+function aT(e, t) {
 	let n = t.filter(({ isDone: e }) => !e);
 	return [...n.flatMap((t) => {
-		let n = rT(e, t);
+		let n = iT(e, t);
 		return n ? [{
 			task: t,
 			day: n.day,
 			time: n.time?.getTime() ?? -1e400
 		}] : [];
-	}).sort((e, t) => nw(e.day, t.day) || nw(e.time, t.time)).map(({ task: e }) => e), ...n.filter(({ due: e }) => e === void 0)];
+	}).sort((e, t) => rw(e.day, t.day) || rw(e.time, t.time)).map(({ task: e }) => e), ...n.filter(({ due: e }) => e === void 0)];
 }
-function aT(e, t, n) {
-	let r = rT(e, t);
+function oT(e, t, n) {
+	let r = iT(e, t);
 	if (r) return {
-		day: pw(e, r.day, n),
+		day: mw(e, r.day, n),
 		...r.time && { time: Tc(e, r.time) },
-		isOverdue: !t.isDone && (r.time ? r.time <= n : r.day < sw(e, n))
+		isOverdue: !t.isDone && (r.time ? r.time <= n : r.day < cw(e, n))
 	};
 }
 // src/cards/subscription.ts
 G();
-var oT = class {
+var sT = class {
 	constructor(e, t, n) {
 		this.host = e, this.watch = t, this.idsOf = n, e.addController(this);
 	}
@@ -11335,12 +11341,12 @@ var oT = class {
 		}), i?.();
 	}
 };
-x(), B(), wh(), E(), O(), $();
-var sT = 3, cT = class extends Q {
+x(), B(), Th(), E(), O(), $();
+var cT = 3, lT = class extends Q {
 	static {
 		this.styles = [
 			Z,
-			yS,
+			bS,
 			l`
       .head {
         display: flex;
@@ -11425,10 +11431,10 @@ var sT = 3, cT = class extends Q {
 		];
 	}
 	constructor() {
-		super(), this.events = new oT(this, bw, (e) => this.today(e)?.calendars), this.tasks = new oT(this, eT, (e) => {
+		super(), this.events = new sT(this, xw, (e) => this.today(e)?.calendars), this.tasks = new sT(this, tT, (e) => {
 			let t = this.today(e);
 			return t && (t.calendars.length > 0 ? [] : t.lists);
-		}), new Ch(this);
+		}), new wh(this);
 	}
 	getGridOptions() {
 		return {
@@ -11459,7 +11465,7 @@ var sT = 3, cT = class extends Q {
       <div class="surface">
         ${this.pageButton(D.today, y, s)}
         <ul role="list" lang=${C(e)}>
-          ${Array.from({ length: sT }, (e, t) => {
+          ${Array.from({ length: cT }, (e, t) => {
 			let { when: n, title: r, detail: i } = o[t] ?? {};
 			return v`<li
               class=${a ? "message" : ""}
@@ -11478,34 +11484,34 @@ var sT = 3, cT = class extends Q {
 			state: "loading",
 			events: []
 		}, i = function(e, t, n, r) {
-			let i = ew(e, t, n, r), a = i.map((t) => ({
+			let i = tw(e, t, n, r), a = i.map((t) => ({
 				event: t,
-				day: cw(e, t, n),
-				rank: tw(e, t) ? 2 : Number(t.isAllDay)
-			})).sort((e, t) => nw(e.day, t.day) || e.rank - t.rank).slice(0, 3).map(({ event: e }) => e);
+				day: lw(e, t, n),
+				rank: nw(e, t) ? 2 : Number(t.isAllDay)
+			})).sort((e, t) => rw(e.day, t.day) || e.rank - t.rank).slice(0, 3).map(({ event: e }) => e);
 			return i.filter((e) => a.includes(e));
 		}(e, r, t, this.chosen());
 		return i.length > 0 ? i.map((n) => ({
 			title: n.title,
 			...function(e, t, n) {
-				let r = cw(e, t, n), i = K(e.states[t.calendar], t.calendar), a = fw(e, t, n), o = new Date(t.start);
-				return r === sw(e, n) ? {
+				let r = lw(e, t, n), i = K(e.states[t.calendar], t.calendar), a = pw(e, t, n), o = new Date(t.start);
+				return r === cw(e, n) ? {
 					when: a,
 					detail: !t.isAllDay && o > n ? function(e, t, n) {
-						let r = Math.max(1, Math.round((t.getTime() - n.getTime()) / pC)), i = r < 60 ? `${r} min` : `${Math.round(r / 60)} h`;
+						let r = Math.max(1, Math.round((t.getTime() - n.getTime()) / mC)), i = r < 60 ? `${r} min` : `${Math.round(r / 60)} h`;
 						return `${w(e, "in_time")} ${i}`;
 					}(e, o, n) : i
 				} : {
-					when: pw(e, r, n),
+					when: mw(e, r, n),
 					detail: t.isAllDay ? i : a
 				};
 			}(e, n, t)
 		})) : n === "loading" ? "loading" : n === "failed" ? "calendar_unreadable" : "nothing_planned";
 	}
 	taskRows(e, t) {
-		let n = nT(e, this.tasks.known ?? []), r = iT(e, n.flatMap(({ tasks: e }) => e)).slice(0, sT);
+		let n = rT(e, this.tasks.known ?? []), r = aT(e, n.flatMap(({ tasks: e }) => e)).slice(0, cT);
 		return r.length > 0 ? r.map((n) => function(e, t, n) {
-			let r = aT(e, t, n), i = K(e.states[t.list], t.list);
+			let r = oT(e, t, n), i = K(e.states[t.list], t.list);
 			return {
 				when: r?.isOverdue ? w(e, "overdue") : r?.day ?? w(e, "no_date"),
 				title: t.title,
@@ -11515,7 +11521,7 @@ var sT = 3, cT = class extends Q {
 	}
 }, 
 // src/cards/steady-tasks.ts
-lT = 5, uT = 6e4, dT = class {
+uT = 5, dT = 6e4, fT = class {
 	constructor(e, t) {
 		this.save = e, this.changed = t, this.shown = [], this.reported = [], this.choices = /* @__PURE__ */ new Map();
 	}
@@ -11524,7 +11530,7 @@ lT = 5, uT = 6e4, dT = class {
 		let n = new Map(t.map((e) => [e.uid, e])), r = this.shown.map((e) => n.get(e.uid) ?? {
 			...e,
 			isDone: !0
-		}), i = new Set(r.map(({ uid: e }) => e)), a = iT(e, t).filter(({ uid: e }) => !i.has(e)), o = a.slice(0, Math.max(0, lT - r.length));
+		}), i = new Set(r.map(({ uid: e }) => e)), a = aT(e, t).filter(({ uid: e }) => !i.has(e)), o = a.slice(0, Math.max(0, uT - r.length));
 		return this.shown = [...r, ...o], {
 			lines: this.shown.map((e) => this.withChoice(e)),
 			more: a.length - o.length
@@ -11563,22 +11569,22 @@ lT = 5, uT = 6e4, dT = class {
 					break;
 				}
 			}
-			t.isRunning = !1, t.until = Date.now() + uT, this.changed();
+			t.isRunning = !1, t.until = Date.now() + dT, this.changed();
 		}
 	}
 };
-x(), r0(), B(), wh(), bm(), E(), I(), $();
-var fT = {
+x(), i0(), B(), Th(), xm(), E(), I(), $();
+var pT = {
 	loading: "loading",
 	ready: "nothing_planned",
 	failed: "calendar_unreadable"
-}, pT = class extends Q {
+}, mT = class extends Q {
 	static {
 		this.styles = [
 			Z,
-			yS,
-			SS,
-			pS,
+			bS,
+			CS,
+			mS,
 			l`
       .columns {
         display: grid;
@@ -11614,7 +11620,7 @@ var fT = {
 		];
 	}
 	constructor() {
-		super(), this.events = new oT(this, bw, (e) => this.today(e)?.calendars), this.tasks = new oT(this, eT, (e) => this.today(e)?.lists), this.steady = /* @__PURE__ */ new Map(), new Ch(this);
+		super(), this.events = new sT(this, xw, (e) => this.today(e)?.calendars), this.tasks = new sT(this, tT, (e) => this.today(e)?.lists), this.steady = /* @__PURE__ */ new Map(), new wh(this);
 	}
 	connectedCallback() {
 		super.connectedCallback(), this.steady = /* @__PURE__ */ new Map(), this.requestUpdate();
@@ -11635,8 +11641,8 @@ var fT = {
 	render() {
 		let { hass: e } = this, t = e && this.today(e);
 		if (!t) return y;
-		let n = /* @__PURE__ */ new Date(), r = nT(e, this.tasks.known ?? []).map((t) => this.listView(e, t)), i = r.flatMap(({ lines: e }) => e.filter(({ hasFailed: e }) => e));
-		return v`<div class="columns" style=${C1(P(this.dashboard), F(e))}>
+		let n = /* @__PURE__ */ new Date(), r = rT(e, this.tasks.known ?? []).map((t) => this.listView(e, t)), i = r.flatMap(({ lines: e }) => e.filter(({ hasFailed: e }) => e));
+		return v`<div class="columns" style=${w1(P(this.dashboard), F(e))}>
         ${t.calendars.length > 0 ? v`<div class="page">${this.days(e, n)}</div>` : y}
         ${r.length > 0 ? v`<div class="page">
                 ${S(r, ({ list: e }) => e, (t) => this.list(e, t, n))}
@@ -11651,14 +11657,14 @@ var fT = {
 			state: "loading",
 			events: []
 		}, i = function(e, t, n, r) {
-			let i = lw(sw(e, n), hC);
-			return rw(ew(e, t, n, r), (t) => cw(e, t, n)).map((t) => ({
-				day: cw(e, t[0], n),
-				events: t.slice(0, gC),
-				more: Math.max(0, t.length - gC)
+			let i = uw(cw(e, n), gC);
+			return iw(tw(e, t, n, r), (t) => lw(e, t, n)).map((t) => ({
+				day: lw(e, t[0], n),
+				events: t.slice(0, _C),
+				more: Math.max(0, t.length - _C)
 			})).filter(({ day: e }) => e < i);
 		}(e, r, t, z(this.dashboard.topics?.show));
-		return i.length === 0 ? v`${bS(w(e, "next_days"))} ${this.empty(e, fT[n])}` : i.map(({ day: n, events: r, more: i }) => v`${bS(pw(e, n, t))}
+		return i.length === 0 ? v`${xS(w(e, "next_days"))} ${this.empty(e, pT[n])}` : i.map(({ day: n, events: r, more: i }) => v`${xS(mw(e, n, t))}
           <ul class="surface" role="list" lang=${C(e)}>
             ${r.map((n) => this.event(e, n, t))} ${this.more(e, i)}
           </ul>`);
@@ -11666,7 +11672,7 @@ var fT = {
 	event(e, t, n) {
 		return v`<li>
       <div class="line event">
-        <span class="when">${fw(e, t, n)}</span>
+        <span class="when">${pw(e, t, n)}</span>
         <span>
           <span class="name">${t.title}</span>
           <span class="label">${K(e.states[t.calendar], t.calendar)}</span>
@@ -11692,12 +11698,12 @@ var fT = {
 	steadyOf(e) {
 		let t = this.steady.get(e);
 		if (t) return t;
-		let n = new dT((e, t) => tT(this.hass, e, t), () => this.requestUpdate());
+		let n = new fT((e, t) => nT(this.hass, e, t), () => this.requestUpdate());
 		return this.steady.set(e, n), n;
 	}
 	list(e, t, n) {
-		let { list: r, message: i, lines: a, more: o } = t, s = e.states[r], c = s !== void 0 && q(s, gm.UPDATE);
-		return v`${bS(K(s, r))}
+		let { list: r, message: i, lines: a, more: o } = t, s = e.states[r], c = s !== void 0 && q(s, _m.UPDATE);
+		return v`${xS(K(s, r))}
     ${i ? this.empty(e, i) : v`<ul class="surface" role="list" lang=${C(e)}>
             ${S(a, ({ uid: e }) => e, (t) => v`<li>${this.task(e, t, c, n)}</li>`)}
             ${this.more(e, o)}
@@ -11707,7 +11713,7 @@ var fT = {
 		let { title: i, isDone: a, hasFailed: o } = t, s = v`<span>
       <span class="name">${i}</span>
       <span class="label">${o ? w(e, "save_failed") : function(e, t, n) {
-			let r = aT(e, t, n);
+			let r = oT(e, t, n);
 			return r ? [
 				r.isOverdue && w(e, "overdue"),
 				r.day,
@@ -11736,8 +11742,8 @@ var fT = {
 		return v`<div class="surface empty">${w(e, t)}</div>`;
 	}
 };
-x(), r0(), Y(), wh(), E(), O(), I(), ey(), e4(), d4(), l2(), $();
-var mT = class extends Q {
+x(), i0(), Y(), Th(), E(), O(), I(), ty(), t4(), f4(), u2(), $();
+var hT = class extends Q {
 	static {
 		this.styles = [Z, l`
       .surface {
@@ -11775,23 +11781,23 @@ var mT = class extends Q {
     `];
 	}
 	constructor() {
-		super(), new Ch(this);
+		super(), new wh(this);
 	}
 	setConfig(e) {
-		if (!Object.hasOwn(s4, e.topic ?? "")) throw Error("Full House: a topic is required");
+		if (!Object.hasOwn(c4, e.topic ?? "")) throw Error("Full House: a topic is required");
 		super.setConfig(e);
 	}
 	tile(e) {
 		let t = this.config?.topic;
-		return t && uh(this.discovery(e), t);
+		return t && dh(this.discovery(e), t);
 	}
 	unsure(e, t) {
-		return u4(t) ? fv(this.discovery(e)) : [];
+		return d4(t) ? pv(this.discovery(e)) : [];
 	}
 	hintsCard(e, t) {
 		if (!this.hasHintsCard) return;
 		let [n, r] = [this.home(e), this.discovery(e)];
-		return { hasHints: x2({
+		return { hasHints: S2({
 			hass: e,
 			config: this.dashboard,
 			home: n,
@@ -11802,19 +11808,19 @@ var mT = class extends Q {
 	watched(e) {
 		let t = this.tile(e);
 		return t ? [
-			...s2(e, t.household),
-			...s2(e, t.security),
+			...c2(e, t.household),
+			...c2(e, t.security),
 			...this.unsure(e, t),
-			...this.hasHintsCard ? S2(e, this.home(e), this.discovery(e)) : []
+			...this.hasHintsCard ? C2(e, this.home(e), this.discovery(e)) : []
 		] : [];
 	}
 	render() {
 		let { hass: e } = this, t = e && this.tile(e);
 		if (!t) return y;
-		let { name: n, icon: r } = s4[t.topic], i = /* @__PURE__ */ new Date(), { figure: a, line: o, isWarning: s, isQuiet: c } = t4(e, this.dashboard, t, i, this.unsure(e, t), this.hintsCard(e, i));
+		let { name: n, icon: r } = c4[t.topic], i = /* @__PURE__ */ new Date(), { figure: a, line: o, isWarning: s, isQuiet: c } = n4(e, this.dashboard, t, i, this.unsure(e, t), this.hintsCard(e, i));
 		return v`<div
       class="surface ${c ? "quiet" : ""} ${s ? "warning" : ""}"
-      style=${C1(P(this.dashboard), F(e))}
+      style=${w1(P(this.dashboard), F(e))}
     >
       <span class="icon"><ha-icon .icon=${r}></ha-icon></span>
       ${this.pageButton(D[t.topic], v`<span class="name">${w(e, n)}</span>
@@ -11824,14 +11830,14 @@ var mT = class extends Q {
 	}
 };
 x(), Ss(), B(), H(), E(), O(), $();
-var hT = "mdi:home-search-outline", gT = 7, _T = class extends Q {
+var gT = "mdi:home-search-outline", _T = 7, vT = class extends Q {
 	constructor(...e) {
 		super(...e), this.lists = /* @__PURE__ */ new Map();
 	}
 	static {
 		this.styles = [
 			Z,
-			yS,
+			bS,
 			l`
       /* The kinds of a row share its width, so that no row ends in an empty space. */
       .kinds {
@@ -11893,18 +11899,18 @@ var hT = "mdi:home-search-outline", gT = 7, _T = class extends Q {
 		let { hass: e, config: t } = this;
 		if (!e || !t) return y;
 		let n = tc(e, t.entities.map(R)), r = n.reduce((e, { entities: t }) => e + t.length, 0);
-		return r === 0 ? y : t.is_most ? v`${bS(w(e, "not_assigned"))}
+		return r === 0 ? y : t.is_most ? v`${xS(w(e, "not_assigned"))}
       <p>${w(e, "assign_devices")}</p>
       <div class="kinds">
-        ${S(n, ({ title: e }) => e, ({ title: t, entities: n }) => v`<section class=${n.length >= gT ? "long" : ""}>
-              ${bS(w(e, t), !0)}
+        ${S(n, ({ title: e }) => e, ({ title: t, entities: n }) => v`<section class=${n.length >= _T ? "long" : ""}>
+              ${xS(w(e, t), !0)}
               <fh-devices-card
                 .hass=${e}
                 .config=${this.listConfig(t, n)}
               ></fh-devices-card>
             </section>`)}
       </div>` : v`<div class="surface">
-        <span class="icon"><ha-icon .icon=${hT}></ha-icon></span>
+        <span class="icon"><ha-icon .icon=${gT}></ha-icon></span>
         ${this.pageButton(D.unassigned, v`<span class="name"
             >${r} ${w(e, r === 1 ? "device_without_room" : "devices_without_room")}</span
           >`)}
@@ -11923,20 +11929,20 @@ var hT = "mdi:home-search-outline", gT = 7, _T = class extends Q {
 };
 // src/components/dial.ts
 x();
-var vT = 130, yT = 135, bT = 270, xT = 54, ST = (e, t) => {
-	let n = (e + yT) * Math.PI / 180, r = (e) => (vT + t * e).toFixed(1);
+var yT = 130, bT = 135, xT = 270, ST = 54, CT = (e, t) => {
+	let n = (e + bT) * Math.PI / 180, r = (e) => (yT + t * e).toFixed(1);
 	return `${r(Math.cos(n))} ${r(Math.sin(n))}`;
-}, CT = `M${ST(0, 96)}A96 96 0 1 1 ${ST(bT, 96)}`, wT = `M${ST(0, 96)}h0.01`, TT = Array.from({ length: 55 }, (e, t) => {
-	let n = t / xT * bT;
-	return `M${ST(n, 112)}L${ST(n, t % 9 == 0 ? 124 : 118)}`;
-}), ET = {
+}, wT = `M${CT(0, 96)}A96 96 0 1 1 ${CT(xT, 96)}`, TT = `M${CT(0, 96)}h0.01`, ET = Array.from({ length: 55 }, (e, t) => {
+	let n = t / ST * xT;
+	return `M${CT(n, 112)}L${CT(n, t % 9 == 0 ? 124 : 118)}`;
+}), eE = {
 	ArrowRight: 1,
 	ArrowUp: 1,
 	ArrowLeft: -1,
 	ArrowDown: -1,
 	PageUp: 4,
 	PageDown: -4
-}, eE = class extends b {
+}, tE = class extends b {
 	static {
 		this.properties = {
 			value: { type: Number },
@@ -11991,7 +11997,7 @@ var vT = 130, yT = 135, bT = 270, xT = 54, ST = (e, t) => {
       transition: stroke 0.3s;
     }
     .knob {
-      transform-origin: ${vT}px ${vT}px;
+      transform-origin: ${yT}px ${yT}px;
       transition: transform 0.3s ease-out;
     }
     .knob path {
@@ -12059,7 +12065,7 @@ var vT = 130, yT = 135, bT = 270, xT = 54, ST = (e, t) => {
   `;
 	}
 	constructor() {
-		super(), this.pending = new S5(this), this.value = 0, this.min = 0, this.max = 100, this.step = 1, this.label = "", this.note = "", this.format = String, this.disabled = !1;
+		super(), this.pending = new C5(this), this.value = 0, this.min = 0, this.max = 100, this.step = 1, this.label = "", this.note = "", this.format = String, this.disabled = !1;
 	}
 	willUpdate(e) {
 		e.has("value") && this.pending.forget(), this.disabled && this.onCancel();
@@ -12074,17 +12080,17 @@ var vT = 130, yT = 135, bT = 270, xT = 54, ST = (e, t) => {
 		let e = this.current, t = this.disabled ? 0 : this.shareOf(e), n = this.disabled ? "–" : this.format(e);
 		return v`<svg viewBox="0 0 260 226" class=${this.dragged === void 0 ? "" : "dragging"}>
         <g class="ticks">
-          ${TT.map((e, n) => ct`<path class=${!this.disabled && n / xT <= t ? "on" : ""} d=${e} />`)}
+          ${ET.map((e, n) => ct`<path class=${!this.disabled && n / ST <= t ? "on" : ""} d=${e} />`)}
         </g>
-        <path class="ring" d=${CT} />
-        <path class="value" pathLength="100" stroke-dasharray="${t * 100} 200" d=${CT} />
-        <g class="knob" style="transform:rotate(${t * bT}deg)">
-          <path d=${wT} />
-          <path d=${wT} />
+        <path class="ring" d=${wT} />
+        <path class="value" pathLength="100" stroke-dasharray="${t * 100} 200" d=${wT} />
+        <g class="knob" style="transform:rotate(${t * xT}deg)">
+          <path d=${TT} />
+          <path d=${TT} />
         </g>
         <path
           class="touch"
-          d=${CT}
+          d=${wT}
           role="slider"
           tabindex=${this.disabled ? -1 : 0}
           aria-disabled=${this.disabled}
@@ -12110,8 +12116,8 @@ var vT = 130, yT = 135, bT = 270, xT = 54, ST = (e, t) => {
 		return Math.min(this.max, Math.max(this.min, t));
 	}
 	valueAt(e) {
-		let t = this.getBoundingClientRect(), n = t.width / 260 || 1, r = e.clientX - t.left - vT * n, i = e.clientY - t.top - vT * n, a = (Math.atan2(i, r) * 180 / Math.PI - yT + 720) % 360, o = a > 315 ? 0 : Math.min(bT, a);
-		return this.toStep(this.min + o / bT * (this.max - this.min));
+		let t = this.getBoundingClientRect(), n = t.width / 260 || 1, r = e.clientX - t.left - yT * n, i = e.clientY - t.top - yT * n, a = (Math.atan2(i, r) * 180 / Math.PI - bT + 720) % 360, o = a > 315 ? 0 : Math.min(xT, a);
+		return this.toStep(this.min + o / xT * (this.max - this.min));
 	}
 	onDown(e) {
 		e.button !== 0 || this.disabled || (this.pointerId = e.pointerId, e.currentTarget.setPointerCapture(e.pointerId), this.dragged = this.valueAt(e));
@@ -12129,7 +12135,7 @@ var vT = 130, yT = 135, bT = 270, xT = 54, ST = (e, t) => {
 	}
 	onKey(e) {
 		if (this.disabled) return;
-		let t = ET[e.key], n = t === void 0 ? void 0 : this.current + t * this.step;
+		let t = eE[e.key], n = t === void 0 ? void 0 : this.current + t * this.step;
 		e.key === "Home" && (n = this.min), e.key === "End" && (n = this.max), n !== void 0 && (e.preventDefault(), this.commit(this.toStep(n)));
 	}
 	commit(e) {
@@ -12138,14 +12144,14 @@ var vT = 130, yT = 135, bT = 270, xT = 54, ST = (e, t) => {
 };
 // src/components/slider.ts
 x();
-var tE = {
+var nE = {
 	ArrowRight: 1,
 	ArrowUp: 1,
 	ArrowLeft: -1,
 	ArrowDown: -1,
 	PageUp: 10,
 	PageDown: -10
-}, nE = 6, rE = class extends b {
+}, rE = 6, iE = class extends b {
 	static {
 		this.properties = {
 			value: { type: Number },
@@ -12246,7 +12252,7 @@ var tE = {
   `;
 	}
 	constructor() {
-		super(), this.pending = new S5(this), this.value = 0, this.min = 0, this.max = 100, this.label = "", this.unit = "", this.kind = "fill", this.disabled = !1;
+		super(), this.pending = new C5(this), this.value = 0, this.min = 0, this.max = 100, this.label = "", this.unit = "", this.kind = "fill", this.disabled = !1;
 	}
 	willUpdate(e) {
 		e.has("value") && this.pending.forget(), this.disabled && this.onCancel();
@@ -12285,7 +12291,7 @@ var tE = {
 		}, e.currentTarget.setPointerCapture(e.pointerId));
 	}
 	onMove(e) {
-		this.start?.pointerId === e.pointerId && (this.dragged === void 0 && Math.abs(e.clientX - this.start.x) < nE || (this.dragged = this.valueAt(e)));
+		this.start?.pointerId === e.pointerId && (this.dragged === void 0 && Math.abs(e.clientX - this.start.x) < rE || (this.dragged = this.valueAt(e)));
 	}
 	onUp(e) {
 		this.start?.pointerId === e.pointerId && this.commit(this.valueAt(e));
@@ -12295,15 +12301,15 @@ var tE = {
 	}
 	onKey(e) {
 		if (this.disabled) return;
-		let t = tE[e.key], n;
+		let t = nE[e.key], n;
 		t !== void 0 && (n = this.pending.value("value", this.value) + t * (this.max - this.min) / 100), e.key === "Home" && (n = this.min), e.key === "End" && (n = this.max), n !== void 0 && (e.preventDefault(), this.commit(Math.round(Math.min(this.max, Math.max(this.min, n)))));
 	}
 	commit(e) {
 		this.start = void 0, this.dragged = void 0, this.pending.choose("value", e), this.dispatchEvent(new CustomEvent("fh-change", { detail: { value: e } }));
 	}
 };
-x(), u0(), E();
-var iE = class extends b {
+x(), d0(), E();
+var aE = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -12317,7 +12323,7 @@ var iE = class extends b {
     :host {
       display: block;
       min-width: 0;
-      ${c(l0)}
+      ${c(u0)}
     }
     .failed {
       padding: 16px;
@@ -12328,7 +12334,7 @@ var iE = class extends b {
   `;
 	}
 	willUpdate(e) {
-		e.has("config") && !aE(e.get("config"), this.config) && this.load(), this.card && this.hass && (this.card.hass = this.hass);
+		e.has("config") && !oE(e.get("config"), this.config) && this.load(), this.card && this.hass && (this.card.hass = this.hass);
 	}
 	render() {
 		return this.failed === void 0 ? v`${this.card}` : v`<div class="failed">
@@ -12340,7 +12346,7 @@ var iE = class extends b {
 		if (this.card = void 0, this.failed = void 0, e) try {
 			if (!window.loadCardHelpers) throw Error(e.type);
 			let t = await window.loadCardHelpers();
-			if (this.config !== e && !aE(this.config, e)) return;
+			if (this.config !== e && !oE(this.config, e)) return;
 			let n = t.createCardElement(e);
 			this.hass && (n.hass = this.hass), this.card = n;
 		} catch (e) {
@@ -12348,11 +12354,11 @@ var iE = class extends b {
 		}
 	}
 };
-function aE(e, t) {
+function oE(e, t) {
 	return e === t || JSON.stringify(e) === JSON.stringify(t);
 }
 x(), G();
-var oE = l`
+var sE = l`
   .panel {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -12456,7 +12462,7 @@ var oE = l`
       transition: none;
     }
   }
-`, sE = class extends b {
+`, cE = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -12464,7 +12470,7 @@ var oE = l`
 		};
 	}
 	static {
-		this.styles = oE;
+		this.styles = sE;
 	}
 	isUsable(e) {
 		return !_c(e);
@@ -12522,8 +12528,8 @@ var oE = l`
 		return (n) => this.hass?.formatEntityAttributeValue?.(e, t, n) ?? n;
 	}
 };
-x(), $(), Y(), wh(), E(), G(), fg();
-var cE = class extends sE {
+x(), $(), Y(), Th(), E(), G(), pg();
+var lE = class extends cE {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -12533,8 +12539,8 @@ var cE = class extends sE {
 	}
 	static {
 		this.styles = [
-			oE,
-			g5,
+			sE,
+			_5,
 			l`
       .time {
         display: flex;
@@ -12573,18 +12579,18 @@ var cE = class extends sE {
 		];
 	}
 	constructor() {
-		super(), new Ch(this);
+		super(), new wh(this);
 	}
 	isUsable() {
 		return !0;
 	}
 	controls(e) {
-		let t = X(e, this.dashboard ?? o5), n = gh(t, this.entity);
+		let t = X(e, this.dashboard ?? s5), n = _h(t, this.entity);
 		if (!n?.program) return [];
-		let r = n.program, i = Th(e, n, /* @__PURE__ */ new Date()), a = r.remaining !== void 0 || r.end !== void 0, o = Eh(e, n);
+		let r = n.program, i = Eh(e, n, /* @__PURE__ */ new Date()), a = r.remaining !== void 0 || r.end !== void 0, o = eg(e, n);
 		return [
 			this.time(e, i),
-			r.progress ? _5(i.name, i.progress) : y,
+			r.progress ? v5(i.name, i.progress) : y,
 			r.program ? this.line(w(e, "program"), i.program) : y,
 			r.phase && a ? this.line(w(e, "phase"), i.phase) : y,
 			a ? this.line(T(w(e, "done_at")), i.doneAt) : y,
@@ -12623,8 +12629,8 @@ var cE = class extends sE {
     </div>`;
 	}
 };
-x(), bm(), E(), G();
-var lE = {
+x(), xm(), E(), G();
+var uE = {
 	off: "mdi:power",
 	heat: "mdi:fire",
 	cool: "mdi:snowflake",
@@ -12632,12 +12638,12 @@ var lE = {
 	auto: "mdi:thermostat-auto",
 	dry: "mdi:water-percent",
 	fan_only: "mdi:fan"
-}, uE = class extends sE {
+}, dE = class extends cE {
 	constructor(...e) {
-		super(...e), this.pending = new S5(this);
+		super(...e), this.pending = new C5(this);
 	}
 	static {
-		this.styles = [oE, l`
+		this.styles = [sE, l`
       .target {
         display: grid;
         place-items: center;
@@ -12676,7 +12682,7 @@ var lE = {
     `];
 	}
 	controls(e, t) {
-		let { attributes: n } = t, r = n.current_temperature, i = typeof r == "number" ? `${w(e, "now")} ${wc(e, r)}` : "", a = q(t, pm.RANGE) && (typeof n.target_temp_low == "number" || !q(t, pm.TARGET)), o = a ? [this.target(e, t, "target_temp_low", w(e, "heat_to"), i), this.target(e, t, "target_temp_high", w(e, "cool_to"), "")] : [this.target(e, t, "temperature", w(e, "target_temperature"), i)], s = typeof n.temperature == "number" || q(t, pm.TARGET | pm.RANGE), c = v`<div class="dial-row spacer" aria-hidden="true">
+		let { attributes: n } = t, r = n.current_temperature, i = typeof r == "number" ? `${w(e, "now")} ${wc(e, r)}` : "", a = q(t, mm.RANGE) && (typeof n.target_temp_low == "number" || !q(t, mm.TARGET)), o = a ? [this.target(e, t, "target_temp_low", w(e, "heat_to"), i), this.target(e, t, "target_temp_high", w(e, "cool_to"), "")] : [this.target(e, t, "temperature", w(e, "target_temperature"), i)], s = typeof n.temperature == "number" || q(t, mm.TARGET | mm.RANGE), c = v`<div class="dial-row spacer" aria-hidden="true">
       <span></span><fh-dial disabled></fh-dial>
     </div>`;
 		return [
@@ -12685,18 +12691,18 @@ var lE = {
                       <div class="range">${o}</div>` : o}
             </div>`] : o,
 			this.modes(e, t),
-			q(t, pm.FAN) ? this.option(e, t, "fan_mode", "fan_modes", "fan_speed") : y,
-			q(t, pm.PRESET) ? this.option(e, t, "preset_mode", "preset_modes", "preset") : y,
-			q(t, pm.SWING) ? this.option(e, t, "swing_mode", "swing_modes", "swing") : y
+			q(t, mm.FAN) ? this.option(e, t, "fan_mode", "fan_modes", "fan_speed") : y,
+			q(t, mm.PRESET) ? this.option(e, t, "preset_mode", "preset_modes", "preset") : y,
+			q(t, mm.SWING) ? this.option(e, t, "swing_mode", "swing_modes", "swing") : y
 		];
 	}
 	target(e, t, n, r, i) {
 		let a = t.attributes[n], o = typeof a == "number";
-		if (!o && !q(t, n === "temperature" ? pm.TARGET : pm.RANGE)) return i ? this.row(i, "", y) : y;
+		if (!o && !q(t, n === "temperature" ? mm.TARGET : mm.RANGE)) return i ? this.row(i, "", y) : y;
 		let s = !o || t.state === "off", c = (e) => () => {
 			if (!o) return;
 			let r = this.pending.value(n, a);
-			this.pending.choose(n, fm(t, r, e)), this.sendTarget(t, n);
+			this.pending.choose(n, pm(t, r, e)), this.sendTarget(t, n);
 		}, l = (e, t, n) => v`<button
         ?disabled=${s}
         aria-label="${r}: ${t}"
@@ -12711,7 +12717,7 @@ var lE = {
           .value=${o ? this.pending.value(n, a) : 0}
           .min=${Number(t.attributes.min_temp ?? 7)}
           .max=${Number(t.attributes.max_temp ?? 35)}
-          .step=${dm(t)}
+          .step=${fm(t)}
           .label=${r}
           .note=${i}
           .format=${(t) => wc(e, t)}
@@ -12738,7 +12744,7 @@ var lE = {
 	modes(e, t) {
 		let n = t.attributes.hvac_modes;
 		return !Array.isArray(n) || n.length < 2 ? y : this.buttons(n.map(String).map((n) => ({
-			icon: lE[n] ?? "mdi:thermostat",
+			icon: uE[n] ?? "mdi:thermostat",
 			label: e.formatEntityState?.(t, n) ?? n,
 			on: n === t.state,
 			action: () => this.call("set_hvac_mode", { hvac_mode: n })
@@ -12748,36 +12754,36 @@ var lE = {
 		return this.choice(w(e, i), t.attributes[r], t.attributes[n], this.attributeText(t, n), (e) => this.call(`set_${n}`, { [n]: e }));
 	}
 };
-x(), bm(), E();
-var dE = [
+x(), xm(), E();
+var fE = [
 	"curtain",
 	"door",
 	"gate"
-], fE = class extends sE {
+], pE = class extends cE {
 	controls(e, t) {
-		let { current_position: n, current_tilt_position: r } = t.attributes, i = dE.includes(String(t.attributes.device_class)), a = t.attributes.assumed_state === !0;
+		let { current_position: n, current_tilt_position: r } = t.attributes, i = fE.includes(String(t.attributes.device_class)), a = t.attributes.assumed_state === !0;
 		return [
-			q(t, mm.POSITION) && typeof n == "number" ? this.slider(w(e, "position"), n, "set_cover_position", "position") : y,
+			q(t, hm.POSITION) && typeof n == "number" ? this.slider(w(e, "position"), n, "set_cover_position", "position") : y,
 			this.buttons([
-				...q(t, mm.OPEN) ? [{
+				...q(t, hm.OPEN) ? [{
 					icon: i ? "mdi:arrow-expand-horizontal" : "mdi:arrow-up",
 					label: w(e, "open"),
 					disabled: !a && (n === 100 || n === void 0 && t.state === "open"),
 					action: () => this.call("open_cover")
 				}] : [],
-				...q(t, mm.STOP) ? [{
+				...q(t, hm.STOP) ? [{
 					icon: "mdi:stop",
 					label: w(e, "stop"),
 					action: () => this.call("stop_cover")
 				}] : [],
-				...q(t, mm.CLOSE) ? [{
+				...q(t, hm.CLOSE) ? [{
 					icon: i ? "mdi:arrow-collapse-horizontal" : "mdi:arrow-down",
 					label: w(e, "close_cover"),
 					disabled: !a && t.state === "closed",
 					action: () => this.call("close_cover")
 				}] : []
 			]),
-			q(t, mm.TILT_POSITION) && typeof r == "number" ? this.slider(w(e, "tilt"), r, "set_cover_tilt_position", "tilt_position") : y
+			q(t, hm.TILT_POSITION) && typeof r == "number" ? this.slider(w(e, "tilt"), r, "set_cover_tilt_position", "tilt_position") : y
 		];
 	}
 	slider(e, t, n, r) {
@@ -12789,26 +12795,26 @@ var dE = [
       ></fh-slider>`);
 	}
 };
-x(), bm(), E();
-var pE = class extends sE {
+x(), xm(), E();
+var mE = class extends cE {
 	controls(e, t) {
 		let n = t.state === "on", r = Number(t.attributes.percentage ?? 0);
-		return [q(t, _m.SPEED) ? this.row(w(e, "fan_speed"), n ? `${Math.round(r)} %` : "–", v`<fh-slider
+		return [q(t, vm.SPEED) ? this.row(w(e, "fan_speed"), n ? `${Math.round(r)} %` : "–", v`<fh-slider
               label=${w(e, "fan_speed")}
               unit=" %"
               .value=${n ? r : 0}
               @fh-change=${(e) => this.call("set_percentage", { percentage: e.detail.value })}
-            ></fh-slider>`) : y, q(t, _m.PRESET) ? this.choice(w(e, "preset"), t.attributes.preset_modes, t.attributes.preset_mode, this.attributeText(t, "preset_mode"), (e) => this.call("set_preset_mode", { preset_mode: e })) : y];
+            ></fh-slider>`) : y, q(t, vm.PRESET) ? this.choice(w(e, "preset"), t.attributes.preset_modes, t.attributes.preset_mode, this.attributeText(t, "preset_mode"), (e) => this.call("set_preset_mode", { preset_mode: e })) : y];
 	}
 };
 x(), E(), G();
-var mE = [
+var hE = [
 	"hs",
 	"xy",
 	"rgb",
 	"rgbw",
 	"rgbww"
-], hE = [
+], gE = [
 	{
 		key: "color_orange",
 		shown: "#ff8a3d",
@@ -12839,9 +12845,9 @@ var mE = [
 		shown: "#6cc04a",
 		hs: [105, 80]
 	}
-], gE = class extends sE {
+], _E = class extends cE {
 	static {
-		this.styles = [oE, l`
+		this.styles = [sE, l`
       .colors {
         display: flex;
         justify-content: space-between;
@@ -12857,7 +12863,7 @@ var mE = [
     `];
 	}
 	controls(e, t) {
-		let n = t.state === "on", { attributes: r } = t, i = Array.isArray(r.supported_color_modes) ? r.supported_color_modes : [], a = xc(t) ?? 0, o = Number(r.min_color_temp_kelvin ?? 2e3), s = Number(r.max_color_temp_kelvin ?? 6500), c = r.color_temp_kelvin, l = r.hs_color, u = Array.isArray(l) ? Number(l[0]) : 0, d = mE.includes(String(r.color_mode));
+		let n = t.state === "on", { attributes: r } = t, i = Array.isArray(r.supported_color_modes) ? r.supported_color_modes : [], a = xc(t) ?? 0, o = Number(r.min_color_temp_kelvin ?? 2e3), s = Number(r.max_color_temp_kelvin ?? 6500), c = r.color_temp_kelvin, l = r.hs_color, u = Array.isArray(l) ? Number(l[0]) : 0, d = hE.includes(String(r.color_mode));
 		return [
 			Sc(t) ? this.row(w(e, "brightness"), n ? `${a} %` : "–", v`<fh-slider
               label=${w(e, "brightness")}
@@ -12875,7 +12881,7 @@ var mE = [
               .value=${typeof c == "number" ? c : (o + s) / 2}
               @fh-change=${this.change((e) => ({ color_temp_kelvin: e }))}
             ></fh-slider>`) : y,
-			i.some((e) => mE.includes(String(e))) ? this.row(w(e, "color"), n && d ? `${Math.round(u)}°` : "–", v`<fh-slider
+			i.some((e) => hE.includes(String(e))) ? this.row(w(e, "color"), n && d ? `${Math.round(u)}°` : "–", v`<fh-slider
                 kind="hue"
                 label=${w(e, "color")}
                 unit="°"
@@ -12884,7 +12890,7 @@ var mE = [
                 @fh-change=${this.change((e) => ({ hs_color: [e, 100] }))}
               ></fh-slider>
               <div class="colors">
-                ${hE.map(({ key: t, shown: n, hs: r }) => v`<button
+                ${gE.map(({ key: t, shown: n, hs: r }) => v`<button
                       class="color"
                       aria-label=${w(e, t)}
                       title=${w(e, t)}
@@ -12899,14 +12905,14 @@ var mE = [
 	}
 };
 x(), E();
-var _E = ["locked", "locking"], vE = class extends sE {
+var vE = ["locked", "locking"], yE = class extends cE {
 	constructor(...e) {
-		super(...e), this.question = new hS(this);
+		super(...e), this.question = new gS(this);
 	}
 	static {
 		this.styles = [
-			oE,
-			mS,
+			sE,
+			hS,
 			l`
       .note {
         font-size: 14px;
@@ -12917,11 +12923,11 @@ var _E = ["locked", "locking"], vE = class extends sE {
 		];
 	}
 	controls(e, t) {
-		return t.attributes.code_format ? [v`<div class="note">${w(e, "lock_needs_code")}</div>`] : [_E.includes(t.state) ? this.question.button(w(e, "unlock"), () => this.call("unlock"), w(e, "unlock_confirm")) : this.question.button(w(e, "lock"), () => this.call("lock"))];
+		return t.attributes.code_format ? [v`<div class="note">${w(e, "lock_needs_code")}</div>`] : [vE.includes(t.state) ? this.question.button(w(e, "unlock"), () => this.call("unlock"), w(e, "unlock_confirm")) : this.question.button(w(e, "lock"), () => this.call("lock"))];
 	}
 };
-x(), bm(), E(), G();
-var yE = (e) => ["off", "standby"].includes(e.state), bE = class extends sE {
+x(), xm(), E(), G();
+var bE = (e) => ["off", "standby"].includes(e.state), xE = class extends cE {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -12930,7 +12936,7 @@ var yE = (e) => ["off", "standby"].includes(e.state), bE = class extends sE {
 		};
 	}
 	static {
-		this.styles = [oE, l`
+		this.styles = [sE, l`
       .now {
         display: flex;
         align-items: center;
@@ -12990,7 +12996,7 @@ var yE = (e) => ["off", "standby"].includes(e.state), bE = class extends sE {
 			this.nowPlaying(e, t),
 			this.playback(e, t),
 			this.volume(e, t),
-			q(t, J.SOURCE) ? this.choice(w(e, "source"), t.attributes.source_list, t.attributes.source, (e) => e, (e) => this.call("select_source", { source: e }), yE(t)) : y
+			q(t, J.SOURCE) ? this.choice(w(e, "source"), t.attributes.source_list, t.attributes.source, (e) => e, (e) => this.call("select_source", { source: e }), bE(t)) : y
 		];
 	}
 	nowPlaying(e, t) {
@@ -13008,7 +13014,7 @@ var yE = (e) => ["off", "standby"].includes(e.state), bE = class extends sE {
     </div>`;
 	}
 	playback(e, t) {
-		let n = t.state === "playing", r = yE(t), i = [];
+		let n = t.state === "playing", r = bE(t), i = [];
 		return q(t, J.PREVIOUS) && i.push({
 			icon: "mdi:skip-previous",
 			label: w(e, "previous"),
@@ -13027,7 +13033,7 @@ var yE = (e) => ["off", "standby"].includes(e.state), bE = class extends sE {
 		}), this.buttons(i);
 	}
 	volume(e, t) {
-		let n = t.attributes.volume_level, r = yE(t), i = !["playing", "paused"].includes(t.state), a = typeof n == "number" ? n : i ? 0 : void 0, o = t.attributes.is_volume_muted === !0, s = q(t, J.MUTE) ? v`<button
+		let n = t.attributes.volume_level, r = bE(t), i = !["playing", "paused"].includes(t.state), a = typeof n == "number" ? n : i ? 0 : void 0, o = t.attributes.is_volume_muted === !0, s = q(t, J.MUTE) ? v`<button
           class=${o ? "on" : ""}
           aria-label=${w(e, "mute")}
           ?disabled=${r}
@@ -13068,34 +13074,34 @@ var yE = (e) => ["off", "standby"].includes(e.state), bE = class extends sE {
       </div>`) : s;
 	}
 };
-bm(), E();
-var xE = class extends sE {
+xm(), E();
+var SE = class extends cE {
 	constructor(...e) {
-		super(...e), this.question = new hS(this);
+		super(...e), this.question = new gS(this);
 	}
 	static {
-		this.styles = [oE, mS];
+		this.styles = [sE, hS];
 	}
 	willUpdate() {
 		let e = this.hass?.states[this.entity];
-		e && ym(e) || this.question.stop();
+		e && bm(e) || this.question.stop();
 	}
 	controls(e, t) {
-		return [ym(t) ? this.question.button(w(e, "turn_off"), () => this.call("turn_off"), w(e, "turn_off_confirm")) : this.question.button(w(e, "turn_on"), () => this.call("turn_on"))];
+		return [bm(t) ? this.question.button(w(e, "turn_off"), () => this.call("turn_off"), w(e, "turn_off_confirm")) : this.question.button(w(e, "turn_on"), () => this.call("turn_on"))];
 	}
 };
-x(), $(), E(), bl(), G(), ly();
-var SE = (e, { parts: t }, n) => t.filter(({ sensor: e }) => !n.some((t) => t.sensor === e)).map((t) => ({
+x(), $(), E(), bl(), G(), uy();
+var CE = (e, { parts: t }, n) => t.filter(({ sensor: e }) => !n.some((t) => t.sensor === e)).map((t) => ({
 	...t,
 	isPercent: gl(e, t.sensor)
 }));
-function CE(e, { source: t, value: n, isPercent: r, isUsed: i }) {
+function wE(e, { source: t, value: n, isPercent: r, isUsed: i }) {
 	let a = Cc(e, e.states[t]);
 	return i ? r ? `${ul(e, n)} ${w(e, "part_left")}` : `${a} ${w(e, "part_used")}` : a;
 }
-var wE = class extends sE {
+var TE = class extends cE {
 	constructor(...e) {
-		super(...e), this.atOpening = [], this.question = new hS(this);
+		super(...e), this.atOpening = [], this.question = new gS(this);
 	}
 	static {
 		this.properties = {
@@ -13106,8 +13112,8 @@ var wE = class extends sE {
 	}
 	static {
 		this.styles = [
-			oE,
-			mS,
+			sE,
+			hS,
 			l`
       .part {
         /* Holds what only a screen reader finds, else it would lie outside of the list that scrolls. */
@@ -13166,11 +13172,11 @@ var wE = class extends sE {
 		e.has("entity") && (this.atOpening = []);
 	}
 	controls(e) {
-		let t = this.dashboard ?? o5, n = iy(e, t, X(e, t), this.entity);
+		let t = this.dashboard ?? s5, n = ay(e, t, X(e, t), this.entity);
 		if (!n) return [];
 		let r = pl(e, n);
 		if (this.atOpening.length === 0) {
-			let t = n.keepsUnknownParts ? SE(e, n, r) : [];
+			let t = n.keepsUnknownParts ? CE(e, n, r) : [];
 			this.atOpening = [...r, ...t];
 		}
 		return this.atOpening.map((t) => this.level(e, t, r.find(({ sensor: e }) => e === t.sensor)));
@@ -13181,7 +13187,7 @@ var wE = class extends sE {
       <div class="row">
         <div class="caption">
           <span title=${a}>${a}</span
-          ><span class="value">${i ? CE(e, i) : "–"}</span>
+          ><span class="value">${i ? wE(e, i) : "–"}</span>
         </div>
         ${r ? v`<div class="level">
                 <span style="width: ${Math.min(100, Math.max(0, o))}%"></span>
@@ -13196,19 +13202,19 @@ var wE = class extends sE {
 	}
 }, 
 // src/core/vacuum-rooms.ts
-TE = 3e3;
-async function EE(e, t) {
+EE = 3e3;
+async function eD(e, t) {
 	if (!e.callWS) throw Error("no connection");
 	let n, r = new Promise((e, t) => {
-		n = setTimeout(() => t(/* @__PURE__ */ Error("no answer")), TE);
+		n = setTimeout(() => t(/* @__PURE__ */ Error("no answer")), EE);
 	}), i = e.callWS({
 		type: "config/entity_registry/get",
 		entity_id: t
 	}), { options: a } = await Promise.race([i, r]).finally(() => clearTimeout(n));
 	return Object.entries(a?.vacuum?.area_mapping ?? {}).filter(([t, n]) => n.length > 0 && e.areas[t]).map(([e]) => e);
 }
-x(), bm(), H(), E(), G(), Su();
-var eD = class extends sE {
+x(), xm(), H(), E(), G(), Su();
+var tD = class extends cE {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -13220,7 +13226,7 @@ var eD = class extends sE {
 		};
 	}
 	static {
-		this.styles = [oE, l`
+		this.styles = [sE, l`
       .alert {
         min-height: 44px;
         padding: 10px 14px;
@@ -13267,18 +13273,18 @@ var eD = class extends sE {
 	}
 	willUpdate(e) {
 		e.has("entity") && (this.areas = void 0, this.chosen = [], this.alertHeight = void 0, this.asked = void 0);
-		let t = this.hass?.states[this.entity], n = !!t && !_c(t) && q(t, hm.CLEAN_AREA);
+		let t = this.hass?.states[this.entity], n = !!t && !_c(t) && q(t, gm.CLEAN_AREA);
 		this.hass && n && this.asked !== this.entity && (this.asked = this.entity, this.loadAreas(this.hass, this.entity)), this.toggleAttribute("loading", n && this.areas === void 0);
 	}
 	async loadAreas(e, t) {
-		let n = await EE(e, t).catch((e) => (console.warn("Full House Dashboard: the rooms of the vacuum are not known", e), "failed"));
+		let n = await eD(e, t).catch((e) => (console.warn("Full House Dashboard: the rooms of the vacuum are not known", e), "failed"));
 		t === this.entity && (this.areas = n);
 	}
 	controls(e, t) {
 		let n = ru(e, this.entity, this.dashboard?.hide), r = function(e, t) {
 			let n = e.entities[t]?.device_id, r = e.states[t]?.attributes.battery_level, i = n && Object.values(e.entities).find((t) => t.device_id === n && V(t.entity_id) === "sensor" && e.states[t.entity_id]?.attributes.device_class === "battery"), a = i ? e.states[i.entity_id]?.state : r, o = a == null || a === "" ? NaN : Number(a);
 			return Number.isFinite(o) ? Math.round(o) : void 0;
-		}(e, this.entity), i = [this.buttons(this.mainButtons(e, t)), n ? this.alert(e, t, n) : y], a = q(t, hm.CLEAN_AREA);
+		}(e, this.entity), i = [this.buttons(this.mainButtons(e, t)), n ? this.alert(e, t, n) : y], a = q(t, gm.CLEAN_AREA);
 		return a && this.areas === void 0 ? i : [
 			...i,
 			a ? this.rooms(e) : y,
@@ -13288,27 +13294,27 @@ var eD = class extends sE {
 		];
 	}
 	mainButtons(e, t) {
-		let n = ["cleaning", "returning"].includes(t.state), r = n && q(t, hm.PAUSE), i = [];
+		let n = ["cleaning", "returning"].includes(t.state), r = n && q(t, gm.PAUSE), i = [];
 		return r ? i.push({
 			icon: "mdi:pause",
 			label: w(e, "pause"),
 			action: () => this.call("pause")
-		}) : q(t, hm.START) && i.push({
+		}) : q(t, gm.START) && i.push({
 			icon: "mdi:play",
 			label: w(e, "start"),
 			disabled: t.state === "cleaning",
 			action: () => this.call("start")
-		}), q(t, hm.STOP) && i.push({
+		}), q(t, gm.STOP) && i.push({
 			icon: "mdi:stop",
 			label: w(e, "stop"),
 			disabled: !n && t.state !== "paused",
 			action: () => this.call("stop")
-		}), q(t, hm.RETURN) && i.push({
+		}), q(t, gm.RETURN) && i.push({
 			icon: "mdi:home-import-outline",
 			label: w(e, "return_home"),
 			disabled: ["docked", "returning"].includes(t.state),
 			action: () => this.call("return_to_base")
-		}), q(t, hm.LOCATE) && i.push({
+		}), q(t, gm.LOCATE) && i.push({
 			icon: "mdi:map-marker-outline",
 			label: w(e, "locate"),
 			action: () => this.call("locate")
@@ -13361,7 +13367,7 @@ var eD = class extends sE {
         </button>`);
 	}
 	settings(e, t, n) {
-		let r = [q(t, hm.SPEED) ? this.choice(w(e, "suction"), t.attributes.fan_speed_list, t.attributes.fan_speed, this.attributeText(t, "fan_speed"), (e) => this.call("set_fan_speed", { fan_speed: e })) : y, ...(n?.settings ?? []).map((t) => this.setting(e, t))].filter((e) => e !== y);
+		let r = [q(t, gm.SPEED) ? this.choice(w(e, "suction"), t.attributes.fan_speed_list, t.attributes.fan_speed, this.attributeText(t, "fan_speed"), (e) => this.call("set_fan_speed", { fan_speed: e })) : y, ...(n?.settings ?? []).map((t) => this.setting(e, t))].filter((e) => e !== y);
 		return r.length === 0 ? y : v`<div class="settings">${r}</div>`;
 	}
 	setting(e, t) {
@@ -13383,18 +13389,18 @@ var eD = class extends sE {
 	}
 };
 x(), G(), $(), Y();
-var tD = {
-	"fh-light-controls": gE,
-	"fh-climate-controls": uE,
-	"fh-cover-controls": fE,
-	"fh-media-controls": bE,
-	"fh-vacuum-controls": eD,
-	"fh-upkeep-controls": wE,
-	"fh-fan-controls": pE,
-	"fh-lock-controls": vE,
-	"fh-appliance-controls": cE,
-	"fh-socket-controls": xE
-}, nD = /* @__PURE__ */ new Set([
+var nD = {
+	"fh-light-controls": _E,
+	"fh-climate-controls": dE,
+	"fh-cover-controls": pE,
+	"fh-media-controls": xE,
+	"fh-vacuum-controls": tD,
+	"fh-upkeep-controls": TE,
+	"fh-fan-controls": mE,
+	"fh-lock-controls": yE,
+	"fh-appliance-controls": lE,
+	"fh-socket-controls": SE
+}, rD = /* @__PURE__ */ new Set([
 	"light",
 	"climate",
 	"cover",
@@ -13403,10 +13409,10 @@ var tD = {
 	"fan",
 	"lock",
 	"weather"
-]), rD = (e, t, n) => gh(X(e, n), t) !== void 0, iD = (e, t, n) => X(e, n).sockets.has(t), aD = iD, oD = (e, t, n, r) => aD(e, t, n) && !r.includes("controls") ? ["controls", ...r] : r;
+]), iD = (e, t, n) => _h(X(e, n), t) !== void 0, aD = (e, t, n) => X(e, n).sockets.has(t), oD = aD, sD = (e, t, n, r) => oD(e, t, n) && !r.includes("controls") ? ["controls", ...r] : r;
 // node_modules/lit-html/directives/keyed.js
 Ct();
-var sD = n(class extends nn {
+var cD = n(class extends nn {
 	constructor() {
 		super(...arguments), this.key = y;
 	}
@@ -13417,11 +13423,11 @@ var sD = n(class extends nn {
 		return t !== this.key && (un(e), this.key = t), n;
 	}
 });
-x(), E(), n1(), l1();
-var cD = {
+x(), E(), r1(), u1();
+var lD = {
 	config: { views: [] },
 	editMode: !0
-}, lD = { views: [] }, uD = class extends b {
+}, uD = { views: [] }, dD = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -13433,7 +13439,7 @@ var cD = {
 		};
 	}
 	static {
-		this.styles = [E_, l`
+		this.styles = [e1, l`
       :host {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
@@ -13454,7 +13460,7 @@ var cD = {
 		}, this.cards = [], this.selected = 0, this.revision = 0, this.isInvalid = !1;
 	}
 	connectedCallback() {
-		super.connectedCallback(), r1().then((e) => this.elements = e);
+		super.connectedCallback(), i1().then((e) => this.elements = e);
 	}
 	render() {
 		let { hass: e, elements: t } = this;
@@ -13495,7 +13501,7 @@ var cD = {
 	picker(e, t) {
 		return t.picker ? v`<hui-card-picker
       .hass=${e}
-      .lovelace=${lD}
+      .lovelace=${uD}
       @config-changed=${(e) => {
 			e.stopPropagation(), e.detail.config && this.add(e.detail.config);
 		}}
@@ -13505,13 +13511,13 @@ var cD = {
 		let r = (e) => this.changeCards(this.cards.map((t, n) => n === this.selected ? e : t));
 		return t.cardEditor ? v`<hui-card-element-editor
         .hass=${e}
-        .lovelace=${cD}
+        .lovelace=${lD}
         .value=${n}
         @value-changed=${this.codeListener}
         @config-changed=${(e) => {
 			e.stopPropagation();
 			let { config: t, error: n } = e.detail;
-			dD(t) && !n ? r(t) : this.reportInvalid();
+			fD(t) && !n ? r(t) : this.reportInvalid();
 		}}
       ></hui-card-element-editor>
       <button class="code" ?disabled=${this.isInvalid} @click=${this.toggleMode}>
@@ -13519,13 +13525,13 @@ var cD = {
       </button>` : this.yaml(e, t, n, r);
 	}
 	yaml(e, t, n, r) {
-		return t.yaml ? v`${sD(this.revision, v`<ha-yaml-editor
+		return t.yaml ? v`${cD(this.revision, v`<ha-yaml-editor
         .hass=${e}
         .defaultValue=${n}
         @value-changed=${(e) => {
 			e.stopPropagation();
 			let { value: t, isValid: n } = e.detail;
-			n && dD(t) ? r(t) : this.reportInvalid();
+			n && fD(t) ? r(t) : this.reportInvalid();
 		}}
       ></ha-yaml-editor>`)}` : v`<p class="note">${w(e, "no_card_editor")}</p>`;
 	}
@@ -13553,13 +13559,13 @@ var cD = {
 			isValid: !this.isInvalid
 		} }));
 	}
-}, dD = (e) => typeof e == "object" && !!e && "type" in e && typeof e.type == "string" && e.type !== "";
+}, fD = (e) => typeof e == "object" && !!e && "type" in e && typeof e.type == "string" && e.type !== "";
 B(), G();
-function fD(e, t, n) {
+function pD(e, t, n) {
 	return yo(e, n === "entities" ? { domains: t?.domains } : void 0).sections;
 }
-var pD = (e) => e.filter(({ isVisible: e }) => e).map(({ section: e }) => e);
-function mD(e, t, n) {
+var mD = (e) => e.filter(({ isVisible: e }) => e).map(({ section: e }) => e);
+function hD(e, t, n) {
 	let r = Math.min(e.length - 1, Math.max(0, n)), i = e.filter((e, n) => n !== t);
 	return [
 		...i.slice(0, r),
@@ -13567,22 +13573,22 @@ function mD(e, t, n) {
 		...i.slice(r)
 	];
 }
-var hD = (e) => e?.sections !== void 0 || e?.add !== void 0;
-function gD(e, t, n, r, i, a = (e) => e) {
-	let o = W(t), s = (e) => vD(a(e), i), c = xD(s(r), s(fD(t, e, n))), l = c ? {} : { sections: r }, u = { ...e?.entities }, d = { ...e?.domains };
-	if (u[t] = yD(u[t]), n === "domains") {
+var gD = (e) => e?.sections !== void 0 || e?.add !== void 0;
+function _D(e, t, n, r, i, a = (e) => e) {
+	let o = W(t), s = (e) => yD(a(e), i), c = SD(s(r), s(pD(t, e, n))), l = c ? {} : { sections: r }, u = { ...e?.entities }, d = { ...e?.domains };
+	if (u[t] = bD(u[t]), n === "domains") {
 		d[o] = {
-			...yD(d[o]),
+			...bD(d[o]),
 			...l
 		};
 		for (let [t, n] of Object.entries(u)) {
-			if (W(t) !== o || !hD(n)) continue;
+			if (W(t) !== o || !gD(n)) continue;
 			let r = yo(t, e).sections;
-			xD(r, yo(t, {
+			SD(r, yo(t, {
 				domains: d,
 				entities: u
 			}).sections) || (u[t] = {
-				...yD(n),
+				...bD(n),
 				sections: r
 			});
 		}
@@ -13594,29 +13600,29 @@ function gD(e, t, n, r, i, a = (e) => e) {
 			...e && { add: [] }
 		};
 	}
-	return bD({
-		domains: bD(d),
-		entities: bD(u)
+	return xD({
+		domains: xD(d),
+		entities: xD(u)
 	});
 }
-function _D(e, t, n = !1) {
+function vD(e, t, n = !1) {
 	return So.filter((r) => (r !== "controls" || t) && (r !== "members" || W(e) === "light") && (r !== "upkeep" || n || ["vacuum", "fan"].includes(W(e))));
 }
-var vD = (e, t) => e.filter((e) => typeof e != "string" || t.includes(e));
-function yD(e) {
+var yD = (e, t) => e.filter((e) => typeof e != "string" || t.includes(e));
+function bD(e) {
 	let t = { ...e };
 	return delete t.sections, delete t.add, t;
 }
-function bD(e) {
+function xD(e) {
 	let t = Object.entries(e).filter(([, e]) => Object.keys(e ?? {}).length > 0);
 	return t.length === 0 ? void 0 : Object.fromEntries(t);
 }
-var xD = (e, t) => JSON.stringify(e) === JSON.stringify(t);
-x(), B(), E(), n1(), l1();
-var SD = [{
+var SD = (e, t) => JSON.stringify(e) === JSON.stringify(t);
+x(), B(), E(), r1(), u1();
+var CD = [{
 	name: "entities",
 	selector: { entity: { multiple: !0 } }
-}], CD = class extends b {
+}], wD = class extends b {
 	constructor(...e) {
 		super(...e), this.isValid = !0;
 	}
@@ -13629,7 +13635,7 @@ var SD = [{
 		};
 	}
 	static {
-		this.styles = [E_, l`
+		this.styles = [e1, l`
       :host {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
@@ -13638,7 +13644,7 @@ var SD = [{
     `];
 	}
 	connectedCallback() {
-		super.connectedCallback(), r1().then(({ form: e }) => this.hasForm = e);
+		super.connectedCallback(), i1().then(({ form: e }) => this.hasForm = e);
 	}
 	render() {
 		let { hass: e, section: t } = this;
@@ -13675,7 +13681,7 @@ var SD = [{
 		return this.hasForm ? v`<ha-form
         .hass=${e}
         .data=${{ entities: n }}
-        .schema=${SD}
+        .schema=${CD}
         .computeLabel=${(t) => w(e, t.name)}
         @value-changed=${(e) => {
 			e.stopPropagation(), this.change({
@@ -13708,7 +13714,7 @@ var SD = [{
 	}
 }, 
 // src/popup/editor/sort-controller.ts
-wD = class {
+TD = class {
 	constructor(e, t) {
 		this.host = e, this.move = t, this.onKey = (e) => {
 			let t = e.target, n = {
@@ -13717,10 +13723,10 @@ wD = class {
 			}[e.key];
 			if (n === void 0 || !t.classList.contains("handle")) return;
 			e.preventDefault();
-			let r = TD(t);
+			let r = ED(t);
 			r && (this.moveTo(r.list, r.key, this.indexOf(r.list, r.key) + n), this.host.updateComplete.then(() => t.focus()));
 		}, this.start = (e) => {
-			e.button === 0 && (this.dragged = TD(e.currentTarget), this.host.requestUpdate(), window.addEventListener("pointermove", this.onDrag), window.addEventListener("pointerup", this.stop), window.addEventListener("pointercancel", this.stop));
+			e.button === 0 && (this.dragged = ED(e.currentTarget), this.host.requestUpdate(), window.addEventListener("pointermove", this.onDrag), window.addEventListener("pointerup", this.stop), window.addEventListener("pointercancel", this.stop));
 		}, this.onDrag = (e) => {
 			if (!this.dragged) return;
 			let { list: t, key: n } = this.dragged, r = this.rows(t).filter((t) => {
@@ -13749,21 +13755,21 @@ wD = class {
 		r >= 0 && r !== i && this.move(e, r, i);
 	}
 };
-function TD(e) {
+function ED(e) {
 	let t = e.closest("li")?.dataset.key, n = e.closest("ul")?.dataset.list;
 	return t === void 0 || n === void 0 ? void 0 : {
 		list: n,
 		key: t
 	};
 }
-x(), $(), E4(), E(), G(), ly(), e6(), n1();
-var ED = {
+x(), $(), e3(), E(), G(), uy(), t6(), r1();
+var eO = {
 	controls: "controls",
 	members: "single_lights",
 	upkeep: "upkeep",
 	history: "history",
 	device: "also_on_device"
-}, eO = [
+}, tO = [
 	{
 		section: {
 			type: "text",
@@ -13785,7 +13791,7 @@ var ED = {
 		},
 		icon: "mdi:card-outline"
 	}
-], tO = class extends b {
+], nO = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -13805,9 +13811,9 @@ var ED = {
 	}
 	static {
 		this.styles = [
-			E_,
 			e1,
 			t1,
+			n1,
 			l`
       :host {
         display: grid;
@@ -13853,9 +13859,9 @@ var ED = {
 		];
 	}
 	constructor() {
-		super(), this.sort = new wD(this, (e, t, n) => this.move(t, n)), this.onUnload = (e) => e.preventDefault(), this.complete = (e) => {
+		super(), this.sort = new TD(this, (e, t, n) => this.move(t, n)), this.onUnload = (e) => e.preventDefault(), this.complete = (e) => {
 			let { hass: t, entity: n, dashboard: r } = this;
-			return t ? oD(t, n, r, e) : e;
+			return t ? sD(t, n, r, e) : e;
 		}, this.urlPath = null, this.scope = "entities", this.items = [], this.isDirty = !1, this.isAsking = !1, this.isSaving = !1, this.message = "", this.yaml = "", this.announcement = "";
 	}
 	disconnectedCallback() {
@@ -13872,7 +13878,7 @@ var ED = {
       </ul>
       <div class="announcement" aria-live="polite">${this.announcement}</div>
       <div class="row add">
-        ${eO.map(({ section: t, icon: n }) => v`<button data-type=${t.type} @click=${() => this.add(t)}>
+        ${tO.map(({ section: t, icon: n }) => v`<button data-type=${t.type} @click=${() => this.add(t)}>
               <ha-icon .icon=${n}></ha-icon>${w(e, `add_${t.type}`)}
             </button>`)}
       </div>
@@ -13891,7 +13897,7 @@ var ED = {
         />
         ${t}
       </label>`, i = function(e, t) {
-			return Object.entries(t?.entities ?? {}).filter(([t, n]) => t !== e && W(t) === W(e) && hD(n)).length;
+			return Object.entries(t?.entities ?? {}).filter(([t, n]) => t !== e && W(t) === W(e) && gD(n)).length;
 		}(this.entity, this.dashboard.popups);
 		return v`<fieldset>
       <legend>${w(e, "applies_to")}</legend>
@@ -13924,7 +13930,7 @@ var ED = {
           <ha-icon icon="mdi:drag-horizontal-variant"></ha-icon>
         </button>
         <span class="grow">${a}</span>
-        ${r === "controls" && aD(e, this.entity, this.dashboard) ? y : typeof r == "string" ? s(i ? "mdi:eye-outline" : "mdi:eye-off-outline", i ? "hide" : "show", () => this.change(n, { isVisible: !i })) : v`${s(o ? "mdi:chevron-up" : "mdi:pencil-outline", "edit", () => this.open(o ? void 0 : n), o)}
+        ${r === "controls" && oD(e, this.entity, this.dashboard) ? y : typeof r == "string" ? s(i ? "mdi:eye-outline" : "mdi:eye-off-outline", i ? "hide" : "show", () => this.change(n, { isVisible: !i })) : v`${s(o ? "mdi:chevron-up" : "mdi:pencil-outline", "edit", () => this.open(o ? void 0 : n), o)}
                 ${s("mdi:delete-outline", "remove", () => this.removeItem(n))}`}
       </div>
       ${o && typeof r != "string" ? v`<fh-section-editor
@@ -13961,17 +13967,17 @@ var ED = {
 	}
 	label(e) {
 		let { hass: t } = this;
-		return t ? typeof e == "string" ? w(t, ED[e]) : e.title ? e.title : e.type === "text" ? e.text.trim().split("\n")[0] || w(t, "text") : e.type === "entities" ? w(t, "entities") : [w(t, "cards"), ...e.cards.map(({ type: e }) => e)].join(" · ") : "";
+		return t ? typeof e == "string" ? w(t, eO[e]) : e.title ? e.title : e.type === "text" ? e.text.trim().split("\n")[0] || w(t, "text") : e.type === "entities" ? w(t, "entities") : [w(t, "cards"), ...e.cards.map(({ type: e }) => e)].join(" · ") : "";
 	}
 	available() {
 		let { hass: e, entity: t, dashboard: n } = this;
-		if (!e) return _D(t, !1);
-		let r = iy(e, n, X(e, n), t);
-		return _D(t, ((e, t, n) => nD.has(W(t)) || rD(e, t, n) || iD(e, t, n))(e, t, n), !!r);
+		if (!e) return vD(t, !1);
+		let r = ay(e, n, X(e, n), t);
+		return vD(t, ((e, t, n) => rD.has(W(t)) || iD(e, t, n) || aD(e, t, n))(e, t, n), !!r);
 	}
 	draft(e) {
 		return function(e, t) {
-			let n = vD(e, t), r = t.filter((e) => !n.includes(e));
+			let n = yD(e, t), r = t.filter((e) => !n.includes(e));
 			return [...n.map((e) => ({
 				section: e,
 				isVisible: !0
@@ -14018,17 +14024,17 @@ var ED = {
 		this.setItems(this.items.filter((t) => t.key !== e));
 	}
 	automatic() {
-		return this.draft(fD(this.entity, this.dashboard.popups, this.scope));
+		return this.draft(pD(this.entity, this.dashboard.popups, this.scope));
 	}
 	isAutomatic() {
-		let e = (e) => JSON.stringify(pD(e));
+		let e = (e) => JSON.stringify(mD(e));
 		return e(this.items) === e(this.automatic());
 	}
 	reset() {
 		this.setItems(this.automatic()), this.opened = void 0;
 	}
 	move(e, t) {
-		this.setItems(mD(this.items, e, t)), this.announcement = `${this.label(this.items[t].section)}: ${t + 1} / ${this.items.length}`;
+		this.setItems(hD(this.items, e, t)), this.announcement = `${this.label(this.items[t].section)}: ${t + 1} / ${this.items.length}`;
 	}
 	async save() {
 		let { hass: e } = this;
@@ -14038,13 +14044,13 @@ var ED = {
 			this.opened = t.key, this.message = w(e, "section_empty");
 			return;
 		}
-		let n = pD(this.items), r = (e) => gD(e, this.entity, this.scope, n, this.available(), this.complete);
+		let n = mD(this.items), r = (e) => _D(e, this.entity, this.scope, n, this.available(), this.complete);
 		this.isSaving = !0;
 		try {
-			this.finish(await T4(e, this.urlPath, r));
+			this.finish(await E4(e, this.urlPath, r));
 		} catch (t) {
-			let n = t instanceof x4 && t.reason === "yaml", i = n ? t.block : void 0, a = t instanceof Error ? t.message : String(t);
-			this.message = n ? w(e, i ? "yaml_settings" : "yaml_dashboard") : `${w(e, "save_failed")}: ${a}`, n && (this.yaml = C3(i ?? { popups: r(this.dashboard.popups) ?? {} }));
+			let n = t instanceof S4 && t.reason === "yaml", i = n ? t.block : void 0, a = t instanceof Error ? t.message : String(t);
+			this.message = n ? w(e, i ? "yaml_settings" : "yaml_dashboard") : `${w(e, "save_failed")}: ${a}`, n && (this.yaml = w3(i ?? { popups: r(this.dashboard.popups) ?? {} }));
 		} finally {
 			this.isSaving = !1;
 		}
@@ -14056,8 +14062,8 @@ var ED = {
 		this.isDirty = !1, this.isAsking = !1, this.dispatchEvent(new CustomEvent("fh-editor-close", { detail: { dashboard: e } }));
 	}
 };
-x(), r0(), I(), $(), B(), ny(), Y(), H(), E(), bl(), G(), o2(), fg(), ly(), n_(), S_(), s6(), d6();
-var nO = 12, rO = "lamplight", iO = class extends b {
+x(), i0(), I(), $(), B(), ry(), Y(), H(), E(), bl(), G(), s2(), pg(), uy(), r_(), C_(), c6(), f6();
+var rO = 12, iO = "lamplight", aO = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -14066,7 +14072,7 @@ var nO = 12, rO = "lamplight", iO = class extends b {
 		};
 	}
 	static {
-		this.styles = [u6, l`
+		this.styles = [d6, l`
       .circle {
         display: grid;
         place-items: center;
@@ -14140,16 +14146,16 @@ var nO = 12, rO = "lamplight", iO = class extends b {
       .body.editing {
         padding-bottom: 0;
       }
-      ${f5}
+      ${p5}
     `];
 	}
 	constructor() {
-		super(), this.dashboard = o5, this.backButton = new o6(() => this.goBack()), this.path = "", this.urlPath = null, this.readings = /* @__PURE__ */ new Map(), this.wasDue = /* @__PURE__ */ new Map(), this.withLines = /* @__PURE__ */ new Set(), this.isClosing = !1, this.onNavigate = () => {
+		super(), this.dashboard = s5, this.backButton = new s6(() => this.goBack()), this.path = "", this.urlPath = null, this.readings = /* @__PURE__ */ new Map(), this.wasDue = /* @__PURE__ */ new Map(), this.withLines = /* @__PURE__ */ new Set(), this.isClosing = !1, this.onNavigate = () => {
 			window.location.pathname !== this.path && (this.canLeaveEditor() ? this.close() : this.backButton.mark());
 		}, this.stack = [], this.isEditing = !1;
 	}
 	connectedCallback() {
-		super.connectedCallback(), this.path = window.location.pathname, this.urlPath = yg(), this.stopListening = o_(() => this.requestUpdate()), window.addEventListener("location-changed", this.onNavigate), this.backButton.enter();
+		super.connectedCallback(), this.path = window.location.pathname, this.urlPath = bg(), this.stopListening = s_(() => this.requestUpdate()), window.addEventListener("location-changed", this.onNavigate), this.backButton.enter();
 	}
 	disconnectedCallback() {
 		super.disconnectedCallback(), this.stopListening?.(), window.removeEventListener("location-changed", this.onNavigate), this.backButton.leave();
@@ -14194,24 +14200,24 @@ var nO = 12, rO = "lamplight", iO = class extends b {
 	accent(e, t) {
 		let [n, r] = [P(this.dashboard), F(e)];
 		if (uo(n)) return "";
-		if (!("entityId" in t)) return w1(t.kind && ya[t.kind][r], rO, r);
-		let i = ac(e, i5(e, this.dashboard), t.entityId), a = e.states[t.entityId], o = this.machine(e, t.entityId);
-		return w1(o ? t0(Th(e, o, /* @__PURE__ */ new Date()), a, n, r, i) : x1(a, n, r, i), rO, r);
+		if (!("entityId" in t)) return T1(t.kind && ya[t.kind][r], iO, r);
+		let i = ac(e, a5(e, this.dashboard), t.entityId), a = e.states[t.entityId], o = this.machine(e, t.entityId);
+		return T1(o ? n0(Eh(e, o, /* @__PURE__ */ new Date()), a, n, r, i) : S1(a, n, r, i), iO, r);
 	}
 	machine(e, t) {
-		return gh(X(e, this.dashboard), t);
+		return _h(X(e, this.dashboard), t);
 	}
 	upkeep(e, t) {
-		return iy(e, this.dashboard, X(e, this.dashboard), t);
+		return ay(e, this.dashboard, X(e, this.dashboard), t);
 	}
 	hasUpkeepLines(e, t) {
 		let n = this.upkeep(e, t);
 		return n ? ((n.keepsUnknownParts || pl(e, n).length > 0) && this.withLines.add(t), this.withLines.has(t)) : !1;
 	}
 	sections(e, t, n) {
-		let r = oD(e, t, this.dashboard, n), i = this.wasDue.get(t) ?? function(e, t, n, r) {
+		let r = sD(e, t, this.dashboard, n), i = this.wasDue.get(t) ?? function(e, t, n, r) {
 			let i = new Set(n.rated.flatMap(({ isShown: e, parts: t = [] }) => e ? t.map(({ sensor: e }) => e) : []));
-			return pl(e, { parts: ry(e, (iy(e, t, n, r)?.parts ?? []).flatMap(_l).filter(({ sensor: e }) => i.has(e))) }).some(({ isDue: e }) => e);
+			return pl(e, { parts: iy(e, (ay(e, t, n, r)?.parts ?? []).flatMap(_l).filter(({ sensor: e }) => i.has(e))) }).some(({ isDue: e }) => e);
 		}(e, this.dashboard, X(e, this.dashboard), t);
 		return this.wasDue.set(t, i), i ? function(e) {
 			if (e.includes("upkeep")) return e;
@@ -14230,7 +14236,7 @@ var nO = 12, rO = "lamplight", iO = class extends b {
 		e.target === e.currentTarget && (!this.isClosing && (this.isEditing || this.stack.length > 1) ? (e.currentTarget.showModal(), this.renderRoot.querySelector("h2")?.focus(), this.goBack()) : (this.stack = [], this.isEditing = !1, this.remove()));
 	}
 	header(e, t, n, r, i) {
-		let a = i !== void 0 && this.isSocket(e, i), o = a || i !== void 0 && !!this.machine(e, i), s = i && !a && !this.isEditing ? w5(e, e.states[i], t) : y;
+		let a = i !== void 0 && this.isSocket(e, i), o = a || i !== void 0 && !!this.machine(e, i), s = i && !a && !this.isEditing ? T5(e, e.states[i], t) : y;
 		return v`<header>
       ${this.stack.length > 1 || this.isEditing ? v`<button class="tool" aria-label=${w(e, "back")} @click=${this.goBack}>
               <ha-icon icon="mdi:arrow-left"></ha-icon>
@@ -14272,11 +14278,11 @@ var nO = 12, rO = "lamplight", iO = class extends b {
       </div>`;
 	}
 	entity(e, t) {
-		let n = e.states[t], r = yo(t, this.dashboard.popups), i = this.machine(e, t), a = /* @__PURE__ */ new Date(), o = i && Th(e, i, a), s = ay(X(e, this.dashboard), t), c = i ? dg(e, i, a) : !s && yc(n), l = s ? uy(n) : (o ?? bc(n)).icon, u = v`<span class="circle ${c ? "active" : ""}">
+		let n = e.states[t], r = yo(t, this.dashboard.popups), i = this.machine(e, t), a = /* @__PURE__ */ new Date(), o = i && Eh(e, i, a), s = oy(X(e, this.dashboard), t), c = i ? fg(e, i, a) : !s && yc(n), l = s ? dy(n) : (o ?? bc(n)).icon, u = v`<span class="circle ${c ? "active" : ""}">
       <ha-icon .icon=${r.icon ?? l}></ha-icon>
-    </span>`, d = ac(e, i5(e, this.dashboard), t)?.name, f = s ? tu(e, t) : o?.name ?? K(n, t), p = r.title ?? eu(f, d), m = s ? s.state : t, h = [d, m && Cc(e, e.states[m])].filter(Boolean).join(" · "), g = this.sections(e, t, r.sections);
+    </span>`, d = ac(e, a5(e, this.dashboard), t)?.name, f = s ? tu(e, t) : o?.name ?? K(n, t), p = r.title ?? eu(f, d), m = s ? s.state : t, h = [d, m && Cc(e, e.states[m])].filter(Boolean).join(" · "), g = this.sections(e, t, r.sections);
 		return v`${this.header(e, p, h, u, t)}
-    ${sD(t, v`<div class="body ${this.isEditing ? "editing" : ""}">
+    ${cD(t, v`<div class="body ${this.isEditing ? "editing" : ""}">
         ${this.isEditing ? this.editor(t) : this.content(e, t, g)}
       </div>`)}`;
 	}
@@ -14292,7 +14298,7 @@ var nO = 12, rO = "lamplight", iO = class extends b {
       </div>`;
 	}
 	canSavePopups(e) {
-		let t = p_(e, this.urlPath);
+		let t = m_(e, this.urlPath);
 		return typeof t != "object" || t.canSavePopups;
 	}
 	editor(e) {
@@ -14307,7 +14313,7 @@ var nO = 12, rO = "lamplight", iO = class extends b {
     ></fh-popup-editor>`;
 	}
 	singleLights(e, t) {
-		let { rooms: n } = i5(e, this.dashboard), r = n.find(({ lightMembers: e }) => t in e);
+		let { rooms: n } = a5(e, this.dashboard), r = n.find(({ lightMembers: e }) => t in e);
 		if (r) return r.lightMembers[t];
 		let { unassigned: i } = X(e, this.dashboard).layout;
 		return function(e, t, n) {
@@ -14326,7 +14332,7 @@ var nO = 12, rO = "lamplight", iO = class extends b {
               .dashboard=${this.dashboard}
             ></fh-upkeep-controls>`) : y;
 		if (n === "history") {
-			let n = ay(X(e, this.dashboard), t), r = [w(e, "history"), n && nu(e, t)];
+			let n = oy(X(e, this.dashboard), t), r = [w(e, "history"), n && nu(e, t)];
 			return this.block(r.filter(Boolean).join(" · "), this.card({
 				type: "history-graph",
 				hours_to_show: 24,
@@ -14334,7 +14340,7 @@ var nO = 12, rO = "lamplight", iO = class extends b {
 			}));
 		}
 		if (n === "device") {
-			let n = this.others(e, t, r), i = ty(e, t, this.dashboard.hide) !== void 0, a = (t) => W(t) === "lock" || this.isSocket(e, t), o = n.filter(a), s = n.filter((e) => !a(e));
+			let n = this.others(e, t, r), i = ny(e, t, this.dashboard.hide) !== void 0, a = (t) => W(t) === "lock" || this.isSocket(e, t), o = n.filter(a), s = n.filter((e) => !a(e));
 			return n.length === 0 ? y : this.block(w(e, "also_on_device"), v`${this.entityCards(o)}
             ${s.length > 0 ? this.card({
 				type: "entities",
@@ -14348,13 +14354,13 @@ var nO = 12, rO = "lamplight", iO = class extends b {
 		return n.type === "cards" ? this.block(n.title, n.cards.map((e) => this.card(e))) : n.type === "entities" ? this.block(n.title, this.entityCards(n.entities.map(R), !0)) : this.block(n.title, v`<div class="text">${n.text}</div>`);
 	}
 	others(e, t, n) {
-		let { hide: r } = this.dashboard, i = ty(e, t, r), a = this.upkeep(e, t), o = n.includes("controls"), s = n.includes("upkeep"), c = o && s ? vl(i) : void 0;
+		let { hide: r } = this.dashboard, i = ny(e, t, r), a = this.upkeep(e, t), o = n.includes("controls"), s = n.includes("upkeep"), c = o && s ? vl(i) : void 0;
 		if (c) {
 			let n = this.readings.get(t) ?? c.filter((t) => !_c(e.states[t]));
 			return this.readings.set(t, n), n;
 		}
 		let l = this.machine(e, t), u = [...o ? i?.controls ?? l?.entities ?? [] : [], ...s && a ? yl(a) : []];
-		return ic(e, t, r).filter((e) => !u.includes(e)).slice(0, nO);
+		return ic(e, t, r).filter((e) => !u.includes(e)).slice(0, rO);
 	}
 	controls(e, t) {
 		if (W(t) === "weather") return this.block(void 0, this.card({
@@ -14375,12 +14381,12 @@ var nO = 12, rO = "lamplight", iO = class extends b {
       ></fh-vacuum-controls>`;
 				case "fan": return v`<fh-fan-controls .hass=${e} .entity=${t}></fh-fan-controls>`;
 				case "lock": return v`<fh-lock-controls .hass=${e} .entity=${t}></fh-lock-controls>`;
-				case "sensor": return rD(e, t, n) ? v`<fh-appliance-controls
+				case "sensor": return iD(e, t, n) ? v`<fh-appliance-controls
             .hass=${e}
             .entity=${t}
             .dashboard=${n}
           ></fh-appliance-controls>` : y;
-				case "switch": return iD(e, t, n) ? v`<fh-socket-controls
+				case "switch": return aD(e, t, n) ? v`<fh-socket-controls
             .hass=${e}
             .entity=${t}
             .dashboard=${n}
@@ -14397,31 +14403,31 @@ var nO = 12, rO = "lamplight", iO = class extends b {
 		return v`<fh-embedded-card .hass=${this.hass} .config=${e}></fh-embedded-card>`;
 	}
 	entityCards(e, t = !1) {
-		return !this.hass || e.length === 0 ? y : m5(this.hass, this.dashboard, e, t);
+		return !this.hass || e.length === 0 ? y : h5(this.hass, this.dashboard, e, t);
 	}
 };
-mb(), E();
-var aO = "var(--fh-background)", oO = (e, t) => ({
+hb(), E();
+var oO = "var(--fh-background)", sO = (e, t) => ({
 	type: "custom:fh-heading-card",
 	dashboard: e,
 	heading: t
-}), sO = (e, t, n) => n.map(({ title: n, entities: r }) => ({
+}), cO = (e, t, n) => n.map(({ title: n, entities: r }) => ({
 	type: "grid",
-	cards: [oO(t, w(e, n)), {
+	cards: [sO(t, w(e, n)), {
 		type: "custom:fh-devices-card",
 		entities: r,
 		dashboard: t
 	}]
-})), cO = (e) => ({
+})), lO = (e) => ({
 	title: e,
 	hide_date: !0,
-	hide_chips: [...ib]
-}), lO = ({ config: e, header: t, sections: n, ...r }) => ({
+	hide_chips: [...ab]
+}), uO = ({ config: e, header: t, sections: n, ...r }) => ({
 	...r,
 	subview: !0,
 	type: "sections",
 	max_columns: 3,
-	background: aO,
+	background: oO,
 	sections: [{
 		type: "grid",
 		column_span: 3,
@@ -14433,8 +14439,8 @@ var aO = "var(--fh-background)", oO = (e, t) => ({
 		}]
 	}, ...n]
 });
-H(), E(), O(), d4();
-function uO(e, t, { layout: { today: n, tiles: r, unassigned: i } }) {
+H(), E(), O(), f4();
+function dO(e, t, { layout: { today: n, tiles: r, unassigned: i } }) {
 	let a = r.map(({ topic: e }) => ({
 		type: "custom:fh-topic-card",
 		dashboard: t,
@@ -14451,69 +14457,69 @@ function uO(e, t, { layout: { today: n, tiles: r, unassigned: i } }) {
 			entities: i.entities,
 			is_most: i.isMost
 		}] : [],
-		topics: a.length > 0 ? [oO(t, w(e, "topics")), ...a] : []
+		topics: a.length > 0 ? [sO(t, w(e, "topics")), ...a] : []
 	};
 }
-var dO = (e, t, { layout: { today: n, tiles: r, unassigned: i } }) => [
+var fO = (e, t, { layout: { today: n, tiles: r, unassigned: i } }) => [
 	...n ? [function(e, t) {
 		let n = w(e, "today");
-		return lO({
+		return uO({
 			config: t,
 			title: n,
 			path: D.today,
-			icon: E5,
-			header: cO(n),
-			sections: [fO({
+			icon: e7,
+			header: lO(n),
+			sections: [pO({
 				type: "custom:fh-today-page-card",
 				dashboard: t
-			}), pO(t)]
+			}), mO(t)]
 		});
 	}(e, t)] : [],
 	...r.map((n) => function(e, t, n) {
-		let { name: r, icon: i } = s4[n.topic], a = w(e, r), o = mO(e, t, n), s = hO(e, t, n);
-		return lO({
+		let { name: r, icon: i } = c4[n.topic], a = w(e, r), o = hO(e, t, n), s = gO(e, t, n);
+		return uO({
 			config: t,
 			title: a,
 			path: D[n.topic],
 			icon: i,
-			header: cO(a),
-			sections: [...n.topic === "household" ? [...o, ...s] : [...s, ...o], pO(t)]
+			header: lO(a),
+			sections: [...n.topic === "household" ? [...o, ...s] : [...s, ...o], mO(t)]
 		});
 	}(e, t, n)),
 	...i.entities.length > 0 && !i.isMost ? [function(e, t, n) {
 		let r = w(e, "not_assigned");
-		return lO({
+		return uO({
 			config: t,
 			title: r,
 			path: D.unassigned,
-			icon: hT,
-			header: cO(r),
-			sections: sO(e, t, tc(e, n))
+			icon: gT,
+			header: lO(r),
+			sections: cO(e, t, tc(e, n))
 		});
 	}(e, t, i.entities)] : [],
 	function(e, t) {
 		let n = w(e, "found");
-		return lO({
+		return uO({
 			config: t,
 			title: n,
 			path: D.found,
 			icon: "mdi:text-search",
-			header: cO(n),
-			sections: [fO({
+			header: lO(n),
+			sections: [pO({
 				type: "custom:fh-found-card",
 				dashboard: t
 			})]
 		});
 	}(e, t)
-], fO = (e) => ({
+], pO = (e) => ({
 	type: "grid",
 	column_span: 3,
 	cards: [e]
-}), pO = (e) => fO({
+}), mO = (e) => pO({
 	type: "custom:fh-found-link-card",
 	dashboard: e
 });
-function mO(e, t, { household: n, security: r }) {
+function hO(e, t, { household: n, security: r }) {
 	if (n.length === 0) return [];
 	let i = n.flatMap(({ program: e }) => e ? [e.state] : []), a = i.length > 0 || n.some(({ ability: e }) => e === "cleans"), o = r.length > 0, s = {
 		type: "custom:fh-household-card",
@@ -14527,7 +14533,7 @@ function mO(e, t, { household: n, security: r }) {
 		type: "custom:fh-devices-card",
 		dashboard: t,
 		robots: !0
-	}] : []], l = oO(t, w(e, o ? "topic_household" : "devices"));
+	}] : []], l = sO(t, w(e, o ? "topic_household" : "devices"));
 	return c.length === 0 ? [{
 		type: "grid",
 		cards: [...o ? [l] : [], s]
@@ -14539,7 +14545,7 @@ function mO(e, t, { household: n, security: r }) {
 		cards: [s]
 	}];
 }
-function hO(e, t, { household: n, security: r }) {
+function gO(e, t, { household: n, security: r }) {
 	if (r.length === 0) return [];
 	let i = n.length > 0, a = {
 		type: "custom:fh-security-card",
@@ -14548,35 +14554,35 @@ function hO(e, t, { household: n, security: r }) {
 	};
 	return i ? [{
 		type: "grid",
-		cards: [oO(t, w(e, "topic_security")), a]
+		cards: [sO(t, w(e, "topic_security")), a]
 	}] : [{
 		type: "grid",
 		column_span: 3,
 		cards: [a]
 	}];
 }
-$(), B(), Y(), E(), y8(), O(), n_();
-function gO(e, t, n, { today: r, unassigned: i, topics: a }) {
+$(), B(), Y(), E(), b8(), O(), r_();
+function _O(e, t, n, { today: r, unassigned: i, topics: a }) {
 	let o = (e, n = {}) => ({
 		type: `custom:${e}`,
 		dashboard: t,
 		...n
 	});
 	return {
-		title: Eg(t),
+		title: e_(t),
 		path: vr,
 		icon: "mdi:home-outline",
 		type: "sections",
 		max_columns: 3,
-		background: aO,
+		background: oO,
 		sections: [{
 			type: "grid",
 			column_span: 2,
 			cards: [
 				o("fh-header-card", { grid_options: { columns: "full" } }),
 				...r,
-				...n.length > 0 ? [oO(t, w(e, "rooms"))] : [],
-				..._8(t, n).map(({ room: e, wide: t }) => o("fh-room-card", {
+				...n.length > 0 ? [sO(t, w(e, "rooms"))] : [],
+				...v8(t, n).map(({ room: e, wide: t }) => o("fh-room-card", {
 					room: e.id,
 					wide: t
 				})),
@@ -14589,16 +14595,16 @@ function gO(e, t, n, { today: r, unassigned: i, topics: a }) {
 			cards: [o("fh-hints-card")]
 		}, {
 			type: "grid",
-			cards: [oO(t, w(e, "active_now")), o("fh-active-card")]
+			cards: [sO(t, w(e, "active_now")), o("fh-active-card")]
 		}] }
 	};
 }
-var _O = (e) => typeof e == "object" && !!e && !("visibility" in e) && !("strategy" in e) && !("disabled" in e) && e.type !== "conditional";
-function vO(e, t, n, r) {
+var vO = (e) => typeof e == "object" && !!e && !("visibility" in e) && !("strategy" in e) && !("disabled" in e) && e.type !== "conditional";
+function yO(e, t, n, r) {
 	let i = e.map(t).lastIndexOf(!0);
 	return i < 0 ? [...e, r] : e.map((e, t) => t === i ? n(e) : e);
 }
-var yO = class extends HTMLElement {
+var bO = class extends HTMLElement {
 	static {
 		this.registryDependencies = [
 			"entities",
@@ -14618,24 +14624,24 @@ var yO = class extends HTMLElement {
 	static async generate(e, t) {
 		return function(e, t) {
 			xo(e, t), function(e) {
-				e_.add(e);
+				t_.add(e);
 			}(e);
-			let n = i5(t, e), r = lh(t, e, n), i = [
-				gO(t, e, n.rooms, uO(t, e, r)),
+			let n = a5(t, e), r = uh(t, e, n), i = [
+				_O(t, e, n.rooms, dO(t, e, r)),
 				...n.rooms.map((n) => function(e, t, n) {
-					return lO({
+					return uO({
 						config: t,
 						title: n.name,
 						path: yr(n.id),
 						icon: n.icon,
 						header: { room: n.id },
-						sections: sO(e, t, Cs(n))
+						sections: cO(e, t, Cs(n))
 					});
 				}(t, e, n)),
-				...dO(t, e, r)
+				...fO(t, e, r)
 			];
 			return {
-				title: Eg(e),
+				title: e_(e),
 				views: function(e, t, n, r) {
 					let i = (t) => ({
 						type: "custom:fh-navigation-card",
@@ -14653,7 +14659,7 @@ var yO = class extends HTMLElement {
 						...function(e, t, n) {
 							if (!e.sections) return {
 								...e,
-								cards: vO(e.cards ?? [], _O, (e) => ({
+								cards: yO(e.cards ?? [], vO, (e) => ({
 									type: "vertical-stack",
 									...e.view_layout !== void 0 && { view_layout: e.view_layout },
 									cards: [e, t]
@@ -14665,7 +14671,7 @@ var yO = class extends HTMLElement {
 							};
 							return {
 								...e,
-								sections: vO(e.sections, (e) => _O(e) && r(e).some(_O), (e) => ({
+								sections: yO(e.sections, (e) => vO(e) && r(e).some(vO), (e) => ({
 									...e,
 									cards: [...r(e), t]
 								}), {
@@ -14682,26 +14688,26 @@ var yO = class extends HTMLElement {
 						subview: !0
 					}))];
 				}(e, i, (e.views ?? []).map((e, t) => ({
-					background: aO,
+					background: oO,
 					...e.sections && { type: "sections" },
 					...e,
 					path: Eo(e, t)
-				})), n7(t, e, r.layout)),
-				[wg]: e
+				})), r7(t, e, r.layout)),
+				[Tg]: e
 			};
 		}(e, t);
 	}
 };
-x(), $(), B(), ti(), u0(), H(), E(), O(), x3(), S_(), l6(), I(), n1(), l1();
-var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
-	title: bO,
-	name: bO,
-	icon: bO,
-	path: (e) => bO(e).trim(),
-	weather: bO,
-	color: (e) => wO(e),
-	accent_color: (e) => wO(e)
-}, SO = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [e, xO[e]?.(t) ?? t])), CO = (e) => e === void 0 ? void 0 : String(e).split(",").map(Number), wO = (e) => Array.isArray(e) ? e.join(", ") : void 0, TO = k(va.base).join(", "), EO = class extends b {
+x(), $(), B(), ti(), d0(), H(), E(), O(), S3(), C_(), u6(), I(), r1(), u1();
+var xO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", SO = {
+	title: xO,
+	name: xO,
+	icon: xO,
+	path: (e) => xO(e).trim(),
+	weather: xO,
+	color: (e) => TO(e),
+	accent_color: (e) => TO(e)
+}, CO = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [e, SO[e]?.(t) ?? t])), wO = (e) => e === void 0 ? void 0 : String(e).split(",").map(Number), TO = (e) => Array.isArray(e) ? e.join(", ") : void 0, EO = k(va.base).join(", "), ek = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -14715,8 +14721,8 @@ var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
 	}
 	static {
 		this.styles = [
-			E_,
 			e1,
+			t1,
 			l`
       :host {
         display: grid;
@@ -14724,10 +14730,10 @@ var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
         gap: 12px;
         color: var(--fh-text);
         font-family: var(--fh-font);
-        ${c6}
+        ${l6}
         /* No device is shown here, so there is no colour of a kind either. */
         --fh-accent-foreign: var(--fh-accent-text);
-        ${c(l0)}
+        ${c(u0)}
       }
       details {
         border-radius: var(--fh-radius);
@@ -14818,14 +14824,14 @@ var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
 		];
 	}
 	constructor() {
-		super(), this.known = "", this.isCodeInvalid = !1, this.pageKeys = [], this.lastPageKey = 0, this.pathsInBar = /* @__PURE__ */ new Map(), this.sort = new wD(this, (e, t, n) => e === "rooms" ? this.moveRoom(t, n) : e === "bar" ? this.moveInBar(t, n) : this.movePage(t, n)), this.addPage = () => {
+		super(), this.known = "", this.isCodeInvalid = !1, this.pageKeys = [], this.lastPageKey = 0, this.pathsInBar = /* @__PURE__ */ new Map(), this.sort = new TD(this, (e, t, n) => e === "rooms" ? this.moveRoom(t, n) : e === "bar" ? this.moveInBar(t, n) : this.movePage(t, n)), this.addPage = () => {
 			let { hass: e, config: t } = this;
 			if (!e || !t) return;
 			let n = this.newPageKey();
 			this.open(`pages/${n}`) && (this.pageKeys = [...this.pageKeys, n], this.change(function(e, t) {
-				let n = h3(e.views), r = n.map(({ path: e }) => e), i = n.length + 1;
+				let n = g3(e.views), r = n.map(({ path: e }) => e), i = n.length + 1;
 				for (; r.includes(`page-${i}`);) i += 1;
-				return t3(e, { views: [...n, {
+				return n3(e, { views: [...n, {
 					title: t,
 					path: `page-${i}`,
 					cards: []
@@ -14839,7 +14845,7 @@ var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
 		t !== this.known && (this.known = t, this.config = e, this.pageKeys = (e.views ?? []).map(() => this.newPageKey()), this.pathsInBar.clear(), this.opened = void 0, this.message = "", this.isCodeInvalid = !1);
 	}
 	connectedCallback() {
-		super.connectedCallback(), this.stopListening = o_(() => this.requestUpdate()), r1().then(({ form: e }) => this.hasForm = e);
+		super.connectedCallback(), this.stopListening = s_(() => this.requestUpdate()), i1().then(({ form: e }) => this.hasForm = e);
 	}
 	disconnectedCallback() {
 		super.disconnectedCallback(), this.stopListening?.();
@@ -14861,7 +14867,7 @@ var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
       <div class="announcement" aria-live="polite">${this.announcement}</div>` : v`<p class="note">${w(e, "no_form")}</p>`;
 	}
 	foundLink(e, t) {
-		let n = p_(e);
+		let n = m_(e);
 		if (!(typeof n == "object" && n.canSavePopups && n.hasPage(D.found))) return y;
 		let r = window.location.pathname.split("/")[1] ?? "", i = !this.isTakenOver && JSON.stringify(n.config) !== JSON.stringify(t);
 		return v`<div class="found-link">
@@ -14918,29 +14924,29 @@ var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
 		], {
 			title: t.title,
 			style: P(t),
-			...a && { accent_color: CO(t.accent_color ?? TO) },
+			...a && { accent_color: wO(t.accent_color ?? EO) },
 			...o && { theme_color: t.theme_color === !0 },
 			weather: t.weather
 		}, (e) => {
-			let n = SO(e);
-			(e.style ?? P(t)) === P({}) && (n.style = void 0), n.accent_color === TO && (n.accent_color = void 0), this.change(t3(t, n));
+			let n = CO(e);
+			(e.style ?? P(t)) === P({}) && (n.style = void 0), n.accent_color === EO && (n.accent_color = void 0), this.change(n3(t, n));
 		})}
     ${a && t.accent_color ? v`<button
             class="reset-accent"
-            @click=${() => this.change(t3(t, { accent_color: void 0 }))}
+            @click=${() => this.change(n3(t, { accent_color: void 0 }))}
           >
             <ha-icon icon="mdi:restore"></ha-icon>${w(e, "standard_color")}
           </button>` : y}`;
 	}
 	rooms(e, t) {
-		let { isTakenOver: n } = this, r = n3(e, t).filter((e) => !(n && e.isHidden)), i = r.length > 0 || X(e, t).layout.unassigned.entities.length > 0;
+		let { isTakenOver: n } = this, r = r3(e, t).filter((e) => !(n && e.isHidden)), i = r.length > 0 || X(e, t).layout.unassigned.entities.length > 0;
 		return v`<p class="note">${w(e, i ? n ? "rooms_note_taken_over" : "rooms_note" : "no_rooms")}</p>
       <ul data-list="rooms" @keydown=${this.sort.onKey}>
         ${S(r, ({ id: e }) => e, (n) => this.room(e, t, n))}
       </ul>
       ${t.room_order && !n ? v`<button
               class="reset-order"
-              @click=${() => this.change(t3(t, { room_order: void 0 }))}
+              @click=${() => this.change(n3(t, { room_order: void 0 }))}
             >
               <ha-icon icon="mdi:sort-alphabetical-ascending"></ha-icon>${w(e, "sort_by_name")}
             </button>` : y}`;
@@ -14949,7 +14955,7 @@ var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
 		let r = t.rooms?.[n.id], i = {
 			name: r?.name,
 			icon: r?.icon,
-			color: CO(n.color)
+			color: wO(n.color)
 		};
 		return this.row({
 			list: "rooms",
@@ -14958,7 +14964,7 @@ var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
 			isHidden: n.isHidden,
 			isSortable: !this.isTakenOver,
 			head: v`<ha-icon class="room" .icon=${n.icon}></ha-icon>`,
-			tools: this.isTakenOver ? y : this.tool(n.isHidden ? "mdi:eye-off-outline" : "mdi:eye-outline", n.isHidden ? "show" : "hide", n.name, () => this.change(r3(t, n.id, { hide: !n.isHidden }))),
+			tools: this.isTakenOver ? y : this.tool(n.isHidden ? "mdi:eye-off-outline" : "mdi:eye-outline", n.isHidden ? "show" : "hide", n.name, () => this.change(i3(t, n.id, { hide: !n.isHidden }))),
 			details: () => v`${this.form([
 				{
 					name: "name",
@@ -14975,10 +14981,10 @@ var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
 					label: "room_color",
 					selector: { color_rgb: {} }
 				}
-			], i, (e) => this.change(r3(t, n.id, SO(e))))}
+			], i, (e) => this.change(i3(t, n.id, CO(e))))}
         ${r?.color ? v`<button
                 class="reset-color"
-                @click=${() => this.change(r3(t, n.id, { color: void 0 }))}
+                @click=${() => this.change(i3(t, n.id, { color: void 0 }))}
               >
                 ${w(e, "automatic_color")}
               </button>` : y}`
@@ -14992,7 +14998,7 @@ var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
 			name: "hide",
 			label: "entities",
 			selector: { entity: { multiple: !0 } }
-		}], { hide: (t.hide ?? []).map(R) }, ({ hide: e }) => this.change(p3(t, Array.isArray(e) ? e : [])))}`;
+		}], { hide: (t.hide ?? []).map(R) }, ({ hide: e }) => this.change(m3(t, Array.isArray(e) ? e : [])))}`;
 	}
 	leftOutHints(e, t) {
 		return v`<p class="note">${w(e, "left_out_hints_note")}</p>
@@ -15000,7 +15006,7 @@ var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
 			name: "leave_out",
 			label: "entities",
 			selector: { entity: { multiple: !0 } }
-		}], { leave_out: (t.hints?.leave_out ?? []).map(R) }, ({ leave_out: e }) => this.change(m3(t, Array.isArray(e) ? e : [])))}`;
+		}], { leave_out: (t.hints?.leave_out ?? []).map(R) }, ({ leave_out: e }) => this.change(h3(t, Array.isArray(e) ? e : [])))}`;
 	}
 	pages(e, t) {
 		let n = t.views ?? [];
@@ -15017,7 +15023,7 @@ var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
 		return this.row({
 			list: "pages",
 			key: i,
-			label: bO(n.title) || w(e, "new_page"),
+			label: xO(n.title) || w(e, "new_page"),
 			isSortable: !0,
 			head: n.icon ? v`<ha-icon class="room" .icon=${n.icon}></ha-icon>` : y,
 			tools: this.tool("mdi:delete-outline", "remove", n.title, () => this.removePage(t, r)),
@@ -15041,12 +15047,12 @@ var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
 				title: n.title,
 				icon: n.icon,
 				path: Eo(n, r)
-			}, (e) => this.changePage(t, r, SO(e)))}
+			}, (e) => this.changePage(t, r, CO(e)))}
         ${n.sections ? v`<p class="note">${w(e, "sections_note")}</p>` : v`<fh-cards-editor
                 .hass=${e}
                 .cards=${n.cards ?? []}
                 @fh-cards-changed=${(e) => {
-				this.isCodeInvalid = !e.detail.isValid, this.change(s3(this.config, r, { cards: e.detail.cards }));
+				this.isCodeInvalid = !e.detail.isValid, this.change(c3(this.config, r, { cards: e.detail.cards }));
 			}}
               ></fh-cards-editor>`}`
 		});
@@ -15054,24 +15060,24 @@ var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
 	pagesForBar(e, t) {
 		let n = (e, n) => {
 			let r = e.map(({ path: e }) => e);
-			return r7(t, e.filter(({ path: e }, t) => e !== "home" && r.indexOf(e) === t), n);
+			return i7(t, e.filter(({ path: e }, t) => e !== "home" && r.indexOf(e) === t), n);
 		};
-		if (!this.isTakenOver) return n(n7(e, t, X(e, t).layout), () => !0);
-		let r = p_(e);
+		if (!this.isTakenOver) return n(r7(e, t, X(e, t).layout), () => !0);
+		let r = m_(e);
 		if (typeof r == "object" && r.bars?.size) return n([...r.bars.values()].flat(), r.hasPage);
 	}
 	bar(e, t) {
 		let n = this.pagesForBar(e, t);
 		return n ? this.group("bar", "mdi:dock-bottom", v`<p class="note">${w(e, n.length > 0 ? "bar_note" : "bar_empty")}</p>
         <ul data-list="bar" @keydown=${this.sort.onKey}>
-          ${S(i7(t, n), ({ path: e }) => e, (n) => this.pageInBar(e, t, n))}
+          ${S(a7(t, n), ({ path: e }) => e, (n) => this.pageInBar(e, t, n))}
         </ul>
-        ${t.bar?.order ? v`<button class="reset-bar" @click=${() => this.change(_3(t))}>
+        ${t.bar?.order ? v`<button class="reset-bar" @click=${() => this.change(v3(t))}>
                 <ha-icon icon="mdi:restore"></ha-icon>${w(e, "default_order")}
               </button>` : y}`) : y;
 	}
 	pageInBar(e, t, n) {
-		let r = t.bar?.hide?.includes(n.path) === !0, i = bO(n.title) || w(e, "new_page");
+		let r = t.bar?.hide?.includes(n.path) === !0, i = xO(n.title) || w(e, "new_page");
 		return this.row({
 			list: "bar",
 			key: n.path,
@@ -15081,7 +15087,7 @@ var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
 			head: v`<ha-icon class="room" .icon=${n.icon ?? "mdi:view-dashboard-outline"}></ha-icon>`,
 			tools: this.tool(r ? "mdi:eye-off-outline" : "mdi:eye-outline", r ? "show" : "hide", i, () => this.change(function(e, t, n) {
 				let r = (e.bar?.hide ?? []).filter((e) => e !== t);
-				return g3(e, { hide: n ? [...r, t] : r });
+				return _3(e, { hide: n ? [...r, t] : r });
 			}(t, n.path, !r)))
 		});
 	}
@@ -15090,7 +15096,7 @@ var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
 			value: t,
 			label: this.kind(e, t)
 		})), r = (e, n) => {
-			n && this.open(`popups/${e}/${n}`) && this.change(c3(t, e, n, {}));
+			n && this.open(`popups/${e}/${n}`) && this.change(l3(t, e, n, {}));
 		};
 		return v`<p class="note">${w(e, "popups_note")}</p>
       <ul data-list="popups">
@@ -15107,7 +15113,7 @@ var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
 			note: w(e, n === "domains" ? "all_of_kind" : "only_this_device"),
 			tools: this.tool("mdi:delete-outline", "reset", n === "domains" ? this.kind(e, r) : K(e.states[r], r), () => this.change(function(e, t, n) {
 				let r = { ...e.popups?.[t] };
-				return delete r[n], l3({
+				return delete r[n], u3({
 					...e,
 					popups: {
 						...e.popups,
@@ -15126,10 +15132,10 @@ var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
 			}], {
 				title: i.title,
 				icon: i.icon
-			}, (e) => this.change(c3(t, n, r, SO(e))))}
+			}, (e) => this.change(l3(t, n, r, CO(e))))}
                 ${i.sections || i.add ? v`<button
                         class="reset-content"
-                        @click=${() => this.change(c3(t, n, r, {
+                        @click=${() => this.change(l3(t, n, r, {
 				sections: void 0,
 				add: void 0
 			}))}
@@ -15149,7 +15155,7 @@ var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
 				mode: "dropdown",
 				options: n
 			} }
-		}], {}, ({ entity: e, kind: t }) => e ? r("entities", bO(e)) : r("domains", bO(t)))}`;
+		}], {}, ({ entity: e, kind: t }) => e ? r("entities", xO(e)) : r("domains", xO(t)))}`;
 	}
 	row({ list: e, key: t, label: n, note: r, isHidden: i = !1, isSortable: a = !1, head: o = y, tools: s, details: c }) {
 		let l = `${e}/${t}`, u = this.opened === l, d = [
@@ -15211,38 +15217,38 @@ var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
 	moveRoom(e, t) {
 		let { hass: n, config: r } = this;
 		if (!n || !r) return;
-		let i = mD(n3(n, r), e, t);
+		let i = hD(r3(n, r), e, t);
 		this.announce(i[t].name, t, i.length), this.change(function(e, t) {
 			let n = (e.room_order ?? []).filter((e) => !t.includes(e));
-			return t3(e, { room_order: [...t, ...n] });
+			return n3(e, { room_order: [...t, ...n] });
 		}(r, i.map(({ id: e }) => e)));
 	}
 	moveInBar(e, t) {
 		let { hass: n, config: r } = this, i = n && r && this.pagesForBar(n, r);
 		if (!i) return;
-		let a = mD(i7(r, i), e, t);
+		let a = hD(a7(r, i), e, t);
 		this.announce(a[t].title, t, a.length);
 		let o = (e) => e.map(({ path: e }) => e);
 		this.change(function(e, t, n) {
 			let r = (e) => {
 				let r = t.slice(0, e);
-				return y3(t.slice(e), n.filter((e) => !r.includes(e)));
+				return b3(t.slice(e), n.filter((e) => !r.includes(e)));
 			}, i = t.findIndex((e, t) => r(t)), a = (e.bar?.order ?? []).filter((e) => !t.includes(e));
-			return g3(e, { order: [...t.slice(0, i), ...a] });
+			return _3(e, { order: [...t.slice(0, i), ...a] });
 		}(r, o(a), o(i)));
 	}
 	changePage(e, t, n) {
 		let r = this.pageKeys[t], i = this.pathsInBar.get(r) ?? Eo(e.views[t], t);
-		n.path !== void 0 && (v3(e, t, n.path) ? this.pathsInBar.set(r, i) : this.pathsInBar.delete(r)), this.change(s3(e, t, n, i));
+		n.path !== void 0 && (y3(e, t, n.path) ? this.pathsInBar.set(r, i) : this.pathsInBar.delete(r)), this.change(c3(e, t, n, i));
 	}
 	movePage(e, t) {
 		let { config: n } = this;
-		n && (this.announce(n.views[e].title, t, n.views.length), this.pageKeys = mD(this.pageKeys, e, t), this.change(i3(n, (n) => mD(n, e, t))));
+		n && (this.announce(n.views[e].title, t, n.views.length), this.pageKeys = hD(this.pageKeys, e, t), this.change(a3(n, (n) => hD(n, e, t))));
 	}
 	removePage(e, t) {
 		this.opened === `pages/${this.pageKeys[t]}` && (this.isCodeInvalid = !1, this.opened = void 0);
 		let n = this.pathsInBar.get(this.pageKeys[t]);
-		this.pageKeys = this.pageKeys.filter((e, n) => n !== t), this.change(o3(e, t, n));
+		this.pageKeys = this.pageKeys.filter((e, n) => n !== t), this.change(s3(e, t, n));
 	}
 	newPageKey() {
 		return this.lastPageKey += 1, this.lastPageKey;
@@ -15260,7 +15266,7 @@ var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
 		let { hass: t } = this;
 		if (!t) return;
 		this.config = e;
-		let n = l3(e);
+		let n = u3(e);
 		try {
 			if (this.isCodeInvalid) throw Error(w(t, "code_invalid"));
 			xo(n, t);
@@ -15278,40 +15284,40 @@ var bO = (e) => typeof e == "string" && e.trim() !== "" ? e : "", xO = {
 		})));
 	}
 };
-mb(), w8(), ax(), E(), I(), s6(), m6();
-var ek = {
-	"fh-slider": rE,
-	"fh-switch": C5,
-	"fh-dial": eE,
-	...tD,
-	"fh-popup-editor": tO,
-	"fh-section-editor": CD,
-	"fh-cards-editor": uD,
-	"fh-settings-editor": EO,
-	"fh-settings-dialog": p6,
-	"fh-card-editor": y1,
-	"fh-embedded-card": iE,
-	"fh-popup": iO,
-	"fh-entity-card": T5,
-	"fh-room-card": ix,
-	"fh-header-card": fb,
-	"fh-heading-card": xS,
-	"fh-devices-card": b5,
-	"fh-navigation-card": dC,
+hb(), T8(), ox(), E(), I(), c6(), h6();
+var tk = {
+	"fh-slider": iE,
+	"fh-switch": w5,
+	"fh-dial": tE,
+	...nD,
+	"fh-popup-editor": nO,
+	"fh-section-editor": wD,
+	"fh-cards-editor": dD,
+	"fh-settings-editor": ek,
+	"fh-settings-dialog": m6,
+	"fh-card-editor": b1,
+	"fh-embedded-card": aE,
+	"fh-popup": aO,
+	"fh-entity-card": E5,
+	"fh-room-card": ax,
+	"fh-header-card": pb,
+	"fh-heading-card": SS,
+	"fh-devices-card": x5,
+	"fh-navigation-card": fC,
 	"fh-active-card": r,
-	"fh-hints-card": oC,
-	"fh-appliance-card": v5,
-	"fh-today-card": cT,
-	"fh-today-page-card": pT,
-	"fh-topic-card": mT,
-	"fh-unassigned-card": _T,
-	"fh-household-card": lC,
-	"fh-security-card": fC,
-	"fh-found-card": tC,
-	"fh-found-link-card": nC,
-	"ll-strategy-dashboard-full-house": yO
+	"fh-hints-card": sC,
+	"fh-appliance-card": y5,
+	"fh-today-card": lT,
+	"fh-today-page-card": mT,
+	"fh-topic-card": hT,
+	"fh-unassigned-card": vT,
+	"fh-household-card": uC,
+	"fh-security-card": pC,
+	"fh-found-card": nC,
+	"fh-found-link-card": rC,
+	"ll-strategy-dashboard-full-house": bO
 };
-function tk() {
+function nk() {
 	(function() {
 		if (document.getElementById(po)) return;
 		let e = document.createElement("style");
@@ -15340,16 +15346,16 @@ ${(
 	// src/popup/back-button.ts
 	function() {
 		let e = (e) => {
-			a6 === 0 && r6(e) && window.history.back();
+			o6 === 0 && i6(e) && window.history.back();
 		};
 		window.addEventListener("popstate", (t) => e(t.state)), e(window.history.state);
 	})();
-	for (let [e, t] of Object.entries(ek)) customElements.get(e) || customElements.define(e, t);
+	for (let [e, t] of Object.entries(tk)) customElements.get(e) || customElements.define(e, t);
 	(
 	// src/cards/picker.ts
 	function() {
 		window.customCards = window.customCards ?? [];
-		for (let e of S8) window.customCards.some(({ type: t }) => t === `fh-${e}-card`) || window.customCards.push(C8(e));
+		for (let e of C8) window.customCards.some(({ type: t }) => t === `fh-${e}-card`) || window.customCards.push(w8(e));
 	})(), window.customStrategies = window.customStrategies ?? [], window.customStrategies.some((e) => e.type === "full-house") || window.customStrategies.push({
 		type: "full-house",
 		strategyType: "dashboard",
@@ -15360,5 +15366,5 @@ ${(
 		}
 	});
 }
-tk();
-export { tk as register };
+nk();
+export { nk as register };

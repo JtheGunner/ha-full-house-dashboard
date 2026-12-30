@@ -23,6 +23,8 @@ export interface Source {
   /** Entities of class `problem` that come from this source itself. */
   faults: string[];
   isByHand: boolean;
+  /** Tells something about somebody's health, whatever became of it. */
+  isPrivate: boolean;
 }
 
 export interface Field {
@@ -58,7 +60,7 @@ export interface FieldContext {
 interface Reading {
   fact: Fact;
   thing: Thing;
-  /** Without one, the value is only one of everyday life. */
+  /** The field its own meaning speaks of, also when the user put the value elsewhere. */
   field?: FieldName;
   meaning: string;
   /** Whether the user decided where it belongs. */
@@ -220,8 +222,9 @@ function statusOf(
   hasSourceByHand: boolean,
 ): Field["status"] {
   if (choice === "leave_out" && !hasSourceByHand) return "left_out";
-  if (CLEAR.includes(name) && choice !== "show") return "clear";
-  return choice === "show" || hasSourceByHand ? "accepted" : "open";
+  if (choice) return "accepted";
+  if (CLEAR.includes(name)) return "clear";
+  return hasSourceByHand ? "accepted" : "open";
 }
 
 /** The only walk over all entities. */
@@ -248,9 +251,9 @@ function survey({ inventory, found, doubts, topics }: FieldContext): Survey {
       const isDecided = key !== undefined;
       if (isDecided) choose(chosen, key, sources.get(key)!, fact, thing);
       if (knownField(fact.platform) === "none") continue;
-      if (!isDecided && !isUnderstood && !thing.isService && isOfEverydayLife(fact))
-        addTo(everyday, thing, { fact, thing, meaning: fact.deviceClass });
       const meaning = meaningOf(fact);
+      if (!isDecided && !isUnderstood && !thing.isService && isOfEverydayLife(fact))
+        addTo(everyday, thing, { fact, thing, field: meaning?.field, meaning: fact.deviceClass });
       if (!meaning) continue;
       const { field, name } = meaning;
       // What a machine uses is no part of its program, so it still counts.
@@ -286,7 +289,12 @@ function choose(
   const meaning = meaningOf(fact);
   if (meaning?.name === "fault") item.faults.push(fact.id);
   if (fact.category) return;
-  item.readings.push({ fact, thing, meaning: meaningFor(choice, fact, meaning) });
+  item.readings.push({
+    fact,
+    thing,
+    field: meaning?.field,
+    meaning: meaningFor(choice, fact, meaning),
+  });
 }
 
 /** In a field, only its own meanings count. What is left out keeps what it says. */
@@ -436,10 +444,16 @@ function faultsOf(readings: Reading[], faults: Survey["faults"]): string[] {
   );
 }
 
-const chosenSource = ({ id, readings, faults }: Chosen): Source =>
-  sourceOf(id, readings, faults, true);
+const chosenSource = ({ id, choice, readings, faults }: Chosen): Source => ({
+  ...sourceOf(id, readings, faults),
+  isByHand: true,
+  isPrivate: choice === "health" || (choice !== "activity" && speaksOfHealth(readings)),
+});
 
-function sourceOf(id: string, readings: Reading[], faults: string[], isByHand = false): Source {
+const speaksOfHealth = (readings: Reading[]): boolean =>
+  readings.some(({ field }) => field === "health");
+
+function sourceOf(id: string, readings: Reading[], faults: string[]): Source {
   const values = new Map<string, string[]>();
   for (const { meaning, fact } of readings) addTo(values, meaning, fact.id);
   return {
@@ -448,7 +462,8 @@ function sourceOf(id: string, readings: Reading[], faults: string[], isByHand = 
     things: thingsOf(readings),
     values: [...values].map(([meaning, entities]) => ({ meaning, entities })),
     faults,
-    isByHand,
+    isByHand: false,
+    isPrivate: speaksOfHealth(readings),
   };
 }
 

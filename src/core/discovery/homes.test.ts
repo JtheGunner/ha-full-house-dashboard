@@ -15,6 +15,7 @@ import {
   vacuum,
 } from "../../../test/homes/parts";
 import type { FixtureEntity } from "../../../test/fixture";
+import type { FullHouseConfig, TopicsConfig } from "../config";
 import { buildHome } from "../home-model";
 import type { HomeAssistant } from "../types";
 import { discoveryOf, type Discovery } from "./discovery";
@@ -326,12 +327,12 @@ describe.each(Object.keys(HOMES))("in %s", (name) => {
 });
 
 /** The fastest of several runs, because a busy computer only ever adds time. */
-function timeOf(hass: HomeAssistant): number {
-  const home = buildHome(hass, CONFIG);
+function timeOf(hass: HomeAssistant, config: FullHouseConfig = CONFIG): number {
+  const home = buildHome(hass, config);
   const times = Array.from({ length: 20 }, () => {
     const start = performance.now();
     // Another object for the same home, so that nothing is taken from the cache.
-    discoveryOf(hass, CONFIG, { ...home });
+    discoveryOf(hass, config, { ...home });
     return performance.now() - start;
   });
   return Math.min(...times);
@@ -347,7 +348,13 @@ it.each([
   expect(timeOf(hass)).toBeLessThan(25);
 });
 
-it("decides about a large home with 1800 values of a developer in at most 25 ms", () => {
+it.each<[string, TopicsConfig | undefined]>([
+  ["", undefined],
+  [
+    " and choices about them",
+    { sources: { mystery_code: "energy", repositories: "leave_out", project_2: "media" } },
+  ],
+])("decides about a large home with 1800 values of a developer%s in at most 25 ms", (_, topics) => {
   const large = largeHome(1500);
   const added = developer();
   expect(Object.keys(added.states)).toHaveLength(1800);
@@ -357,5 +364,5 @@ it("decides about a large home with 1800 values of a developer in at most 25 ms"
     entities: { ...large.entities, ...added.entities },
     devices: { ...large.devices, ...added.devices },
   };
-  expect(timeOf(hass)).toBeLessThan(25);
+  expect(timeOf(hass, { ...CONFIG, topics })).toBeLessThan(25);
 });
