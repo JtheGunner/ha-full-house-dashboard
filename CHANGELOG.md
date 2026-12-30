@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Today**, above the rooms: the next events of your calendars, or your open tasks. Its page shows seven days and your to-do lists, where you can tick tasks off.
 - **Household** and **Security**, below the rooms, each with a page: machines with the time that is left, robots, plants and parts that wear out; windows, also motorised ones, doors, locks, alarm systems, detectors and who is at home. They appear by themselves when there is something for them.
 - **What was found**, a page that says why something is shown or left out, with buttons to correct it. The option is `topics`, see [Topics](docs/configuration.md#topics).
+- **Suggestions**: the dashboard now also recognises what sensors say about activity, health, technology, development, energy, media and the environment, and devices such as a pool or a tank. "What was found" lists it and asks where it cannot know whether you want it, at most three questions at a time; a line at the end of the home view tells administrators about them. These fields have no pages yet. The options are `topics.fields` and `topics.sources`, see [Fields and suggestions](docs/configuration.md#fields-and-suggestions).
 - A chip under the greeting says who is at home, and Security says it of everybody, but only while the sources can be believed: what is unknown, too old, changes too often or contradicts the rest is "Not sure". "What was found" names the source of each person and the reason, and lets you choose another one. The option is `topics.presence`, see [Who is at home](docs/configuration.md#who-is-at-home). Leave the chip out with `hide_chips: [people]`.
 - **Hints**, one card for everything that needs you: dangers, faults, upkeep, plants and low batteries, the most urgent first. It stands above "Active now" and vanishes when there is nothing. On a phone a chip under the greeting leads to it. Leave single hints out in the settings or with `hints: leave_out`, see [Hints card](docs/configuration.md#hints-card).
 - A card and a popup for machines such as washing machines, dryers and dishwashers, with program, progress, time left and the buttons for pause and resume where there are some. They are under "Active now" while they run or need you.
@@ -27,6 +28,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- Browsers of Browser Mod are no media players any more; bring one back with `topics: show` or on "What was found", see [Browsers](docs/configuration.md#browsers).
 - The chips for problems and low batteries are gone where the card with the hints is. A dashboard after "Take control" keeps them until you add that card.
 - "Upkeep" is in the popup of every device with parts that wear out, such as a printer or a lawn mower, and lists all of them. While a part is due, it is shown even if your saved `sections` leave it out.
 - The browser asks before you close or reload the page while a change is still being saved.
