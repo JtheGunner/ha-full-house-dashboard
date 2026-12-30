@@ -1,4 +1,4 @@
-import { css, html, nothing, LitElement, type PropertyValues, type TemplateResult } from "lit";
+import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { keyed } from "lit/directives/keyed.js";
 import {
   accentStyle,
@@ -9,10 +9,10 @@ import {
   warningStyle,
 } from "../core/accent";
 import { isPlain, KINDS, modeOf, styleOf } from "../core/tokens";
-import { discoveryFor, homeOf, EMPTY_CONFIG } from "../cards/base-card";
+import { discoveryFor, EMPTY_CONFIG, homeOf } from "../cards/base-card";
 import { deviceList, deviceListStyles } from "../cards/device-list";
 import { deviceSwitch } from "../components/switch";
-import { entityIdOf, resolvePopup, type FullHouseConfig, type PopupSection } from "../core/config";
+import { entityIdOf, type FullHouseConfig, type PopupSection, resolvePopup } from "../core/config";
 import { presetOf } from "../core/device-preset";
 import { machineFor } from "../core/discovery/discovery";
 import type { Rated } from "../core/discovery/rating";
@@ -25,7 +25,7 @@ import { dangersAmong, hintsOf } from "../core/topics/hints";
 import { iconOfParts } from "../core/topics/household";
 import { isBusy, machineOf } from "../core/topics/machine";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
-import { hasDuePart, partsOnlyOf, upkeepOf, type Upkeep } from "../core/upkeep";
+import { hasDuePart, partsOnlyOf, type Upkeep, upkeepOf } from "../core/upkeep";
 import { currentUrlPath, isGenerated } from "../core/saved-dashboard";
 import { configFor, onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
 import { BackButton } from "./back-button";
@@ -518,14 +518,6 @@ export class FullHousePopup extends LitElement {
             ></fh-upkeep-controls>`,
           )
         : nothing;
-    if (section === "history") {
-      const isOfPart = partsOnlyOf(discoveryFor(hass, this.dashboard), entityId);
-      const title = [t(hass, "history"), isOfPart && nameOnDevice(hass, entityId)];
-      return this.block(
-        title.filter(Boolean).join(" · "),
-        this.card({ type: "history-graph", hours_to_show: 24, entities: [entityId] }),
-      );
-    }
     if (section === "device") {
       const others = this.others(hass, entityId, all);
       const isKnown = presetOf(hass, entityId, this.dashboard.hide) !== undefined;
@@ -551,6 +543,14 @@ export class FullHousePopup extends LitElement {
                 : nothing
             }`,
           );
+    }
+    if (section === "history") {
+      const isOfPart = partsOnlyOf(discoveryFor(hass, this.dashboard), entityId);
+      const title = [t(hass, "history"), isOfPart && nameOnDevice(hass, entityId)];
+      return this.block(
+        title.filter(Boolean).join(" · "),
+        this.card({ type: "history-graph", hours_to_show: 24, entities: [entityId] }),
+      );
     }
     if (section.type === "cards")
       return this.block(

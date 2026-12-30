@@ -12,16 +12,24 @@ describe("resolvePopup", () => {
       "controls",
       "members",
       "upkeep",
-      "history",
       "device",
+      "history",
     ]);
   });
 
-  it("adds own content after the automatic one", () => {
+  it("adds own content after the automatic one, but above the history", () => {
     const text = { type: "text" as const, text: "Hello" };
     const popup = resolvePopup("light.a", { entities: { "light.a": { add: [text] } } });
     expect(popup.sections).toHaveLength(6);
-    expect(popup.sections[5]).toEqual(text);
+    expect(popup.sections.slice(-2)).toEqual([text, "history"]);
+  });
+
+  it("keeps an own order, also with the history in the middle", () => {
+    const text = { type: "text" as const, text: "Hello" };
+    const popup = resolvePopup("light.a", {
+      entities: { "light.a": { sections: ["controls", "history"], add: [text] } },
+    });
+    expect(popup.sections).toEqual(["controls", "history", text]);
   });
 
   it("prefers the entity over its domain, option by option", () => {
