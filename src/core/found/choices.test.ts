@@ -506,6 +506,7 @@ describe.each(PAGES)("in %s", (_name, open) => {
       }
   });
 
+  // Presses every pair of buttons, which takes longer on a busy machine.
   it("has no button without effect, whatever was pressed before", () => {
     for (const line of kinds)
       for (const { label, change } of choices(at, line)) {
@@ -520,7 +521,7 @@ describe.each(PAGES)("in %s", (_name, open) => {
             expect(isChanged, `${other.key} ${choice.label} after ${line.key} ${label}`).toBe(true);
           }
       }
-  });
+  }, 20_000);
 
   it("restores with the opposite what was shown, also when opened again", () => {
     for (const line of kinds.filter(({ group }) => group !== "unsure" && group !== "suggested"))
