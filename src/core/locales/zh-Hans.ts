@@ -490,6 +490,8 @@ export const zhHans: Locale = {
   hide_control_note: "开关会保留",
   areas_note: "留空：所有房间",
   exclude: "从不显示",
+  active_row: "显示为可滑动的一行",
+  active_row_note: "高度始终不变，适合手机",
   header_room_note: "留空：显示问候语和全屋状态",
   greeting_note: "留空：显示问候语",
   hide_date: "隐藏日期",

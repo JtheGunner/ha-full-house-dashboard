@@ -10,7 +10,7 @@ How the Full House Dashboard looks and moves. Read this before you change or add
 2. **Few things, clearly.** Remove before you add. One card shows one thing: what it is, how it is, and its most frequent control.
 3. **The number is the picture.** A temperature or a count is large. No banners and no photos; the only pictures are the quiet ones behind the page.
 4. **Readable from a distance.** The dashboard hangs on walls. Text is at least 13 px and keeps a contrast of 4.5:1, icons, sliders and switches 3:1. Colours that come from outside, from a bulb or the configuration, are made darker or lighter until they do (`src/core/color.ts`).
-5. **Nothing moves away from under a finger.** Cards keep their place and size when something is switched: the control of a device that is off stays, faint and without effect. Only these still work then, in the popup: brightness, colour, speed and preset of a light or fan, which switch it on, and the lists of a thermostat, which it keeps for later. The state on a card is one line; the popup has the full text. The upper edge of the popup is fixed. For the same reason the chip for lights stays with "0 lights on", and where a lock, a gate, a garage door or a motorised window can be operated, the chip for what is open stays with "0 open". Every chip with a count but the one for people is as wide as its longest form for counts with as many digits. A hint that comes or goes moves nothing either: its chip has a row of its own and always the same size, and "All good" keeps its space among the chips. Only the list "Active now" and, on dashboards that have it, the card with the hints show and hide whole cards, because they hold what is running and what needs the user; they therefore come last. The line about suggestions comes and goes as well, and is therefore the last in its column.
+5. **Nothing moves away from under a finger.** Cards keep their place and size when something is switched: the control of a device that is off stays, faint and without effect. Only these still work then, in the popup: brightness, colour, speed and preset of a light or fan, which switch it on, and the lists of a thermostat, which it keeps for later. The state on a card is one line; the popup has the full text. The upper edge of the popup is fixed. For the same reason the chip for lights stays with "0 lights on", and where a lock, a gate, a garage door or a motorised window can be operated, the chip for what is open stays with "0 open". Every chip with a count but the one for people is as wide as its longest form for counts with as many digits. A hint that comes or goes moves nothing either: its chip has a row of its own and always the same size, and "All good" keeps its space among the chips. Only the list "Active now" beside the rooms and, on dashboards that have it, the card with the hints show and hide whole cards, because they hold what is running and what needs the user; they therefore come last. Where "Active now" is above the rooms, it is a row that is always equally high. The line about suggestions comes and goes as well, and is therefore the last in its column.
 6. **It is not Home Assistant's look.** No Roboto, no filled icons, no square cards with hard shadows. Sidebar and history chart stay Home Assistant's.
 7. **Calm colours.** Muted tones, no signal colours except for a warning. When in doubt, take the quieter one.
 
@@ -109,19 +109,19 @@ In `focus` with an `accent_color`, and in `theme`:
 
 ## Type
 
-| Use                                | Size                            | Weight         |
-| ---------------------------------- | ------------------------------- | -------------- |
-| Title of a view                    | 30 px, in a narrow header 22 px | `weight-title` |
-| Large figure in the ring           | 30–54 px, with the ring         | `weight-title` |
-| Figure of a machine                | 24 px, in the popup 30 px       | `weight-title` |
-| Figure of a topic                  | 24 px                           | `weight-title` |
-| Title of a popup                   | 19 px                           | 600            |
-| Title of a group                   | 18 px, in the popup 17 px       | 600            |
-| Name on a card                     | 16 px, on a room tile 17 px     | 600            |
-| Name of a room or page above lines | 15 px                           | 600            |
-| Caption of a control               | 15 px                           | 600            |
-| State, secondary text, chips       | 14 px                           | 400 to 500     |
-| Text under an icon, code           | 13 px                           | 600, code 400  |
+| Use                                | Size                                                       | Weight         |
+| ---------------------------------- | ---------------------------------------------------------- | -------------- |
+| Title of a view                    | 30 px, in a narrow header 22 px                            | `weight-title` |
+| Large figure in the ring           | 30–54 px, with the ring                                    | `weight-title` |
+| Figure of a machine                | 24 px, in the popup 30 px                                  | `weight-title` |
+| Figure of a topic                  | 24 px                                                      | `weight-title` |
+| Title of a popup                   | 19 px                                                      | 600            |
+| Title of a group                   | 18 px, in the popup 17 px                                  | 600            |
+| Name on a card                     | 16 px, on a room tile 17 px, in the row "Active now" 14 px | 600            |
+| Name of a room or page above lines | 15 px                                                      | 600            |
+| Caption of a control               | 15 px                                                      | 600            |
+| State, secondary text, chips       | 14 px                                                      | 400 to 500     |
+| Text under an icon, code           | 13 px                                                      | 600, code 400  |
 
 Digits are tabular, so that changing values do not jitter. The fonts are part of the built file; nothing is loaded from the internet.
 
@@ -130,6 +130,10 @@ Digits are tabular, so that changing values do not jitter. The fonts are part of
 - **Icons:** Material Design Icons, always the `-outline` variant where one exists. Plain signs such as close, plus and those for playback stay as they are, because their outlines are hard to read. What can stand open, such as a window, a door, a gate or a lock, shows in its icon whether it does.
 - **Room tile** (`fh-room-card`): the automatic buttons are one per kind of thing, at most three, on a wide tile five. Own buttons all show, in their order; what does not fit wraps to a further row and the tile grows. The automatic line below the name is never cut: where any text it can say needs two lines, every tile always has space for two, so that switching a light moves nothing. A second line of the user's own stays one line and can be cut. The button of something that is neither on nor off, such as a sensor, never looks switched on. The button of an entity that is gone stays, faint, with a warning icon. A tile that cannot show its room says why, on the surface colour of its style; the header of a room that no longer exists, an empty device list and "active now" without a room that exists do the same.
 - **Switch** (`fh-switch`): for everything that can be on or off, at the top right of the card and in the header of the popup. There is no second button "Turn on". It moves at once and returns if the device does not follow. The socket of a machine is the exception, see below.
+- **Active now** (`fh-active-card`): what is running and which machines need the user. Beside the rooms it is a list of cards. Where Home Assistant has only one column, as on a phone, it is one flat row between the header and the rooms, and the list is gone.
+  - **The row** scrolls sideways up to both edges of the screen, never the page. Each device is a piece of 206 × 60 px, so that the next one is cut and shows that there is more: icon of 24 px, name and state on one line each, both cut, and one round button of 44 px. A tap on the rest opens the popup.
+  - **The button** does what the control on the card of the device does: pause or play for a player, neutral like there, else the switch, round and with `mdi:power`, in the colour of a switch. A robot vacuum or lawn mower, whose card has no control, has a neutral button here as well: pause while it works or returns, play to go on while it is paused. The button is missing where a device cannot do its action, and for a machine, whose program is paused in its popup. There are no sliders.
+  - **The height stays** with one device, with ten and with none; then "Nothing is active right now" stands there in quiet text. Machines come first, as in the list. While a finger is on the row, and half a second longer, nothing comes or goes. Once the row is scrolled, what is in view stays in its place when others come or go before it.
 - **Slider** (`fh-slider`): 6 px on cards, `size-bar` in the popup, always with a white knob. Sends the value once the user lets go.
 - **Ring** (`fh-dial`): for one target temperature, with minus and plus beside it. The text below the figure stays inside the ring and wraps. Only the ring takes the finger, so the page still scrolls.
 - **Card:** the whole card opens the popup; controls lie above it. The ring for keyboard focus is drawn inside the card, so that it is visible on a coloured one, too.

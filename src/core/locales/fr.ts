@@ -551,6 +551,8 @@ export const fr: Locale = {
   hide_control_note: "L'interrupteur reste",
   areas_note: "Vide : toutes les pièces",
   exclude: "Ne jamais afficher",
+  active_row: "Afficher sur une seule ligne à faire défiler",
+  active_row_note: "Toujours de la même hauteur, pour un téléphone",
   header_room_note: "Vide : le message d'accueil et l'état de toute la maison",
   greeting_note: "Vide : le message d'accueil",
   hide_date: "Masquer la date",
