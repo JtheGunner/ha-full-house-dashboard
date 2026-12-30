@@ -153,7 +153,7 @@ export const hintLineStyles = css`
     font-weight: 600;
     color: var(--fh-warning-text);
   }
-  .hint.done .icon {
+  .hint.settled .icon {
     color: var(--fh-text-soft);
   }
   .value {
@@ -170,10 +170,10 @@ export const hintLineStyles = css`
 export const hintLine = (
   { entity, name, text, pieces, value, icon, isDanger }: Hint,
   open: (entity: string) => void,
-  isDone = false,
+  isSettled = false,
 ): TemplateResult =>
   html`<button
-    class="line hint ${isDanger ? "danger" : ""} ${isDone ? "done" : ""}"
+    class="line hint ${isDanger ? "danger" : ""} ${isSettled ? "settled" : ""}"
     @click=${() => open(entity)}
   >
     <span class="icon"><ha-icon .icon=${icon}></ha-icon></span>

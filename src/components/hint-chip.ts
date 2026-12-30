@@ -45,6 +45,7 @@ export class HintChip extends LitElement {
   static override properties = {
     hass: { attribute: false },
     hints: { attribute: false },
+    isPending: { attribute: false },
     turn: { state: true },
     leaving: { state: true },
   };
@@ -257,6 +258,8 @@ export class HintChip extends LitElement {
   declare hass: HomeAssistant | undefined;
   /** The most urgent first. */
   declare hints: Hint[];
+  /** Whether the settings are not known yet: then there may be more hints than these. */
+  declare isPending: boolean;
   declare turn: Turn | undefined;
   /** What was shown before, while it slides out. */
   declare leaving: Turn | undefined;
@@ -284,6 +287,7 @@ export class HintChip extends LitElement {
   constructor() {
     super();
     this.hints = [];
+    this.isPending = false;
   }
 
   override connectedCallback(): void {
@@ -473,13 +477,18 @@ export class HintChip extends LitElement {
     this.hold("focus", (currentTarget as Element).matches(":focus-visible"));
   }
 
+  private nothingShown(hass: HomeAssistant): string {
+    return t(hass, this.isPending ? "chip_hints" : "no_hints");
+  }
+
   /** What a screen reader says; it does not follow the turns, only a danger is named. */
   private label(hass: HomeAssistant): string {
     const { length: count } = this.hints;
-    if (count === 0) return t(hass, "no_hints");
+    if (count === 0) return this.nothingShown(hass);
     const hint = this.turn?.hint;
     if (!hint?.isDanger) return t(hass, "count_hints", { count });
     const danger = [hint.name, hint.text, hint.value].filter(Boolean).join(" · ");
+    if (this.isPending) return danger;
     return t(hass, "count_hints_danger", { count, danger });
   }
 
@@ -524,7 +533,9 @@ export class HintChip extends LitElement {
           ({ hint }) => hint?.key,
           (one) =>
             html`<span class="icon ${icons.length > 1 ? look(one) : ""}">
-              <ha-icon .icon=${one.hint?.icon ?? "mdi:check"}></ha-icon>
+              <ha-icon
+                .icon=${one.hint?.icon ?? (this.isPending ? "mdi:bell-outline" : "mdi:check")}
+              ></ha-icon>
             </span>`,
         )}
       </span>
@@ -546,7 +557,7 @@ export class HintChip extends LitElement {
   }
 
   private text(hass: HomeAssistant, { hint }: Turn): TemplateResult {
-    if (!hint) return html`<span class="run">${t(hass, "no_hints")}</span>`;
+    if (!hint) return html`<span class="run">${this.nothingShown(hass)}</span>`;
     const { name, text, brief, value, isDanger } = hint;
     // The values stand in the list; of a danger, the value is its place.
     const problem = [brief ?? text, isDanger && value].filter(Boolean).join(" · ");

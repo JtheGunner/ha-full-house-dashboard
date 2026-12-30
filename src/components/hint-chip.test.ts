@@ -14,6 +14,7 @@ const hint = (name: string, extra: Partial<Hint> = {}): Hint => ({
   value: "8 %",
   icon: "mdi:battery-alert-variant-outline",
   isDanger: false,
+  tellers: [],
   ...extra,
 });
 const smoke = (name = "Detector"): Hint =>
@@ -111,6 +112,30 @@ describe("fh-hint-chip", () => {
     expect(vi.getTimerCount()).toBe(0);
     await change(element, [hint("a")]);
     expect([shown(element), button(element).className]).toEqual(["a Battery low", ""]);
+  });
+
+  it("claims nothing while the settings are not known, but tells a danger", async () => {
+    const element = await mount<HintChip>("fh-hint-chip", {
+      hass: hass(),
+      hints: [],
+      isPending: true,
+    });
+    const look = (): unknown[] => [
+      shown(element),
+      label(element),
+      button(element).className,
+      find<HTMLElement & { icon: string }>(element, "ha-icon").icon,
+    ];
+    expect(look()).toEqual(["Hints", "Hints", "calm", "mdi:bell-outline"]);
+    element.isPending = false;
+    await element.updateComplete;
+    const none = "No hints at the moment";
+    expect(look()).toEqual([none, none, "calm", "mdi:check"]);
+    element.isPending = true;
+    await change(element, [smoke()]);
+    expect(shown(element)).toBe("Detector Smoke · Hall");
+    // How many there are is not known yet.
+    expect(label(element)).toBe("Detector · Smoke · Hall");
   });
 
   it("leaves the values of parts to the list", async () => {

@@ -3,15 +3,15 @@ import { repeat } from "lit/directives/repeat.js";
 import { cardStyles } from "../cards/base-card";
 import { hintLine, hintLineStyles, lineListStyles } from "../cards/line-list";
 import { languageOf, t } from "../core/i18n";
-import type { Hint } from "../core/topics/hints";
 import type { HomeAssistant } from "../core/types";
+import type { ListedHint } from "./listed-hints";
 
 /** All hints in a popup, with the same lines as on their card. */
 export class HintList extends LitElement {
   static override properties = {
     hass: { attribute: false },
     hints: { attribute: false },
-    current: { attribute: false },
+    isPending: { attribute: false },
     open: { attribute: false },
   };
 
@@ -28,20 +28,21 @@ export class HintList extends LitElement {
   ];
 
   declare hass: HomeAssistant | undefined;
-  declare hints: Hint[];
-  /** The keys of those that are not done yet. */
-  declare current: ReadonlySet<string>;
+  declare hints: ListedHint[];
+  /** Whether the settings are not known yet, so that there may be more. */
+  declare isPending: boolean;
   declare open: (entity: string) => void;
 
   protected override render(): TemplateResult | typeof nothing {
-    const { hass, hints, current, open } = this;
+    const { hass, hints, isPending, open } = this;
     if (!hass) return nothing;
-    if (hints.length === 0) return html`<div class="surface empty">${t(hass, "no_hints")}</div>`;
+    if (hints.length === 0)
+      return html`<div class="surface empty">${t(hass, isPending ? "loading" : "no_hints")}</div>`;
     return html`<ul class="surface" role="list" lang=${languageOf(hass)}>
       ${repeat(
         hints,
         ({ key }) => key,
-        (hint) => html`<li>${hintLine(hint, open, !current.has(hint.key))}</li>`,
+        (hint) => html`<li>${hintLine(hint, open, hint.isSettled)}</li>`,
       )}
     </ul>`;
   }

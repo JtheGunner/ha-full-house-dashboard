@@ -1,13 +1,21 @@
 import { entityIdSet, type FullHouseConfig } from "../config";
 import type { Discovery } from "../discovery/discovery";
 import type { Rated } from "../discovery/rating";
-import { areaRank, deviceEntities, lowBatteries, POPUP_DOMAINS } from "../home-model";
+import { areaRank, deviceEntities, isBatteryLow, lowBatteries, POPUP_DOMAINS } from "../home-model";
 import type { Home } from "../home-model";
 import { languageOf, t, type LocaleKey } from "../i18n";
 import { nameOfDevice } from "../names";
 import { domainOf, formatPercent, isActive, reportedNumber } from "../state";
 import type { HomeAssistant } from "../types";
-import { isHint, needsIn, type Need, type NeedKind, type Piece } from "./household";
+import {
+  byState,
+  isHint,
+  needsIn,
+  type Need,
+  type NeedKind,
+  type Piece,
+  type Teller,
+} from "./household";
 import { dangerSigns, findingsOf, roomName } from "./security";
 import { watchedIn } from "./watched";
 
@@ -27,6 +35,8 @@ export interface Hint {
   value?: string;
   icon: string;
   isDanger: boolean;
+  /** What told it. That it is no longer among the hints does not say yet that all is well. */
+  tellers: Teller[];
 }
 
 export interface HintSource {
@@ -63,6 +73,9 @@ const URGENCY: Record<Exclude<NeedKind, "finished" | "plant_battery">, Urgency> 
 export const hintsOf = (source: HintSource): Hint[] =>
   collect(source, entityIdSet(source.config.hints?.leave_out));
 
+/** All that can be said before the settings are known: a danger cannot be left out. */
+export const dangersAmong = (hints: Hint[]): Hint[] => hints.filter(({ isDanger }) => isDanger);
+
 /** Whether there is any hint, also one that the user left out: then nothing may say that all is done. */
 export const hasHints = (source: HintSource): boolean => collect(source, new Set()).length > 0;
 
@@ -88,13 +101,20 @@ function collect(source: HintSource, leftOut: ReadonlySet<string>): Hint[] {
   const { hass, config } = source;
   const rankOf = areaRank(hass, config);
   // A device appears once for each problem. A plant comes before the sensor of its battery.
-  const seen = new Set<string>();
-  return [...dangersIn(source), ...upkeepIn(source, leftOut), ...batteriesIn(source, leftOut)]
-    .filter(({ key }) => !seen.has(key) && seen.add(key))
-    .sort(
-      (a, b) =>
-        ORDER.indexOf(a.urgency) - ORDER.indexOf(b.urgency) || rankOf(a.areaId) - rankOf(b.areaId),
-    );
+  const found = new Map<string, Found>();
+  for (const hint of [
+    ...dangersIn(source),
+    ...upkeepIn(source, leftOut),
+    ...batteriesIn(source, leftOut),
+  ]) {
+    const known = found.get(hint.key);
+    const tellers = [...(known?.tellers ?? []), ...hint.tellers];
+    found.set(hint.key, { ...(known ?? hint), tellers });
+  }
+  return [...found.values()].sort(
+    (a, b) =>
+      ORDER.indexOf(a.urgency) - ORDER.indexOf(b.urgency) || rankOf(a.areaId) - rankOf(b.areaId),
+  );
 }
 
 /** Without the topic Security, from the detectors of the home. */
@@ -119,6 +139,7 @@ function dangersIn({ hass, config, home, discovery }: HintSource): Found[] {
       value: place && !name.includes(place) ? place : undefined,
       icon: DANGER_ICON,
       isDanger: true,
+      tellers: [byState(entity, kind === "alarm" ? "triggered" : "on")],
       urgency: "danger",
       areaId: areaOf(hass, entity),
     };
@@ -133,6 +154,7 @@ function upkeepIn(
   return needsIn(hass, discovery.items.household, now, leftOut).flatMap(
     ({ thing, entity, name, icon, needs }) => {
       const base = { entity, name, isDanger: false, areaId: thing.areaId };
+      const tellersOf = (ofKind: Need[]): Teller[] => ofKind.flatMap(({ tellers }) => tellers);
       const kinds = new Set(needs.filter(isHint).map(({ kind }) => kind));
       return [...kinds].flatMap((kind): Found[] => {
         const ofKind = needs.filter((need) => need.kind === kind);
@@ -144,6 +166,7 @@ function upkeepIn(
               ...base,
               ...batteryText(hass, battery),
               key: batteryKey(hass, battery ?? entity),
+              tellers: tellersOf(ofKind),
               areaId: thing.areaId ?? (battery && areaOf(hass, battery)),
               icon: BATTERY_ICON,
               urgency: "battery",
@@ -155,6 +178,7 @@ function upkeepIn(
             ...base,
             ...sayingOf(hass, ofKind),
             key: `${thing.id}|${kind}`,
+            tellers: tellersOf(ofKind),
             icon,
             urgency: URGENCY[kind as keyof typeof URGENCY],
           },
@@ -192,6 +216,7 @@ function batteriesIn({ hass, home, config }: HintSource, leftOut: ReadonlySet<st
         name: nameOfDevice(hass, entity),
         icon: BATTERY_ICON,
         isDanger: false,
+        tellers: [{ id, says: (later) => isBatteryLow(later, id) }],
         urgency: "battery",
         areaId: areaOf(hass, id),
       };
