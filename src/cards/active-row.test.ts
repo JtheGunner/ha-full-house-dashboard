@@ -59,6 +59,7 @@ async function roundButton(card: ActiveCard, entity: string): Promise<HTMLButton
 beforeEach(() => void vi.useFakeTimers());
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.useRealTimers();
   document.querySelector("fh-popup")?.remove();
   document.body.replaceChildren();
@@ -222,6 +223,44 @@ describe("fh-active-card as a row", () => {
     vi.advanceTimersByTime(200);
     await card.updateComplete;
     expect(ids(card)).toEqual([TV]);
+  });
+
+  it("hears the end of a touch on a button that has gone since", async () => {
+    const card = await row(home());
+    const button = await roundButton(card, TV);
+    button.dispatchEvent(new Event("pointerdown", { bubbles: true, composed: true }));
+    await tell(card, withState(home(), TV, "off"));
+    const tv = pieces(card).find(({ config }) => config.entity === TV)!;
+    await tv.updateComplete;
+    expect(button.isConnected).toBe(false);
+
+    // The browser tells it to the button alone.
+    button.dispatchEvent(new Event("touchend", { bubbles: true, composed: true }));
+    vi.advanceTimersByTime(600);
+    await card.updateComplete;
+    expect(ids(card)).toEqual([FAN_ID]);
+  });
+
+  it("stands at its start again after nothing was active", async () => {
+    const off = withState(withState(home(), TV, "off"), FAN_ID, "off");
+    const card = await row(home());
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      const index = pieces(card).indexOf(this as Listed);
+      return (
+        index < 0 ? { left: 0, right: 1000 } : { left: index * 100, right: index * 100 + 90 }
+      ) as DOMRect;
+    });
+    const swiped = find(card, ".row");
+    swiped.scrollLeft = 50;
+    swiped.dispatchEvent(new Event("scroll"));
+    await tell(card, off);
+    expect(ids(card)).toEqual([]);
+    await tell(card, withState(off, FAN_ID, "on"));
+    await tell(card, home());
+    expect(ids(card)).toEqual([TV, FAN_ID]);
+    expect(find(card, ".row").scrollLeft).toBe(0);
   });
 
   it("does nothing while Home Assistant has it off the page, and is up to date afterwards", async () => {

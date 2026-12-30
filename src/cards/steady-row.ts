@@ -19,6 +19,8 @@ function focusedIn(root: ParentNode & DocumentOrShadowRoot): Element | null {
  */
 export class SteadyRow implements ReactiveController {
   private isTouched = false;
+  /** Where the end of a touch is told. */
+  private targets: EventTarget[] = [];
   private timer: ReturnType<typeof setTimeout> | undefined;
   private isScrolled = false;
   /** Where the pieces in view were before the update, the one to follow first. */
@@ -43,13 +45,16 @@ export class SteadyRow implements ReactiveController {
     return this.isTouched || this.timer !== undefined;
   }
 
-  readonly onPointerDown = (): void => {
+  readonly onPointerDown = (event: Event): void => {
     clearTimeout(this.timer);
     this.timer = undefined;
     if (this.isTouched) return;
     this.isTouched = true;
-    // It can end anywhere on the page.
-    for (const end of ENDS) window.addEventListener(end, this.onEnd);
+    // It can end anywhere on the page. A touch ends where it began, also when that has been taken off
+    // the page since, such as the button of a device that has gone off: then the window hears nothing.
+    this.targets = [window, ...event.composedPath().slice(0, 1)];
+    for (const target of this.targets)
+      for (const end of ENDS) target.addEventListener(end, this.onEnd);
   };
 
   readonly onScroll = (event: Event): void => {
@@ -73,7 +78,9 @@ export class SteadyRow implements ReactiveController {
   };
 
   private stopListening(): void {
-    for (const end of ENDS) window.removeEventListener(end, this.onEnd);
+    for (const target of this.targets)
+      for (const end of ENDS) target.removeEventListener(end, this.onEnd);
+    this.targets = [];
   }
 
   private rest(): void {
@@ -114,7 +121,11 @@ export class SteadyRow implements ReactiveController {
 
   hostUpdated(): void {
     const { row, places, focused } = this;
-    if (!row) return;
+    if (!row) {
+      // The next one stands at its start.
+      this.isScrolled = false;
+      return;
+    }
     const kept = places.find(([piece]) => piece.parentNode === row);
     if (kept) {
       const moved = kept[0].getBoundingClientRect().left - kept[1];

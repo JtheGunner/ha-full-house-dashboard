@@ -20526,10 +20526,10 @@ function CT(e) {
 }
 var wT = class {
 	constructor(e) {
-		this.host = e, this.isTouched = !1, this.isScrolled = !1, this.places = [], this.onPointerDown = () => {
+		this.host = e, this.isTouched = !1, this.targets = [], this.isScrolled = !1, this.places = [], this.onPointerDown = (e) => {
 			if (clearTimeout(this.timer), this.timer = void 0, !this.isTouched) {
-				this.isTouched = !0;
-				for (let e of ST) window.addEventListener(e, this.onEnd);
+				this.isTouched = !0, this.targets = [window, ...e.composedPath().slice(0, 1)];
+				for (let e of this.targets) for (let t of ST) e.addEventListener(t, this.onEnd);
 			}
 		}, this.onScroll = (e) => {
 			this.isScrolled = Math.abs(e.currentTarget.scrollLeft) >= 1, this.timer !== void 0 && this.rest();
@@ -20550,7 +20550,8 @@ var wT = class {
 		return this.isTouched || this.timer !== void 0;
 	}
 	stopListening() {
-		for (let e of ST) window.removeEventListener(e, this.onEnd);
+		for (let e of this.targets) for (let t of ST) e.removeEventListener(t, this.onEnd);
+		this.targets = [];
 	}
 	rest() {
 		clearTimeout(this.timer), this.timer = setTimeout(() => {
@@ -20581,7 +20582,10 @@ var wT = class {
 	}
 	hostUpdated() {
 		let { row: e, places: t, focused: n } = this;
-		if (!e) return;
+		if (!e) {
+			this.isScrolled = !1;
+			return;
+		}
 		let r = t.find(([t]) => t.parentNode === e);
 		if (r) {
 			let t = r[0].getBoundingClientRect().left - r[1];
