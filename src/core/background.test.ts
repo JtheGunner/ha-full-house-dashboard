@@ -30,6 +30,11 @@ describe("isPicture", () => {
     expect(isPicture({ image: "/local/a.jpg" })).toBe(true);
     expect(isPicture({ colors: ["#fff"] })).toBe(false);
   });
+
+  it("takes a key without a value for absent", () => {
+    const colors = { colors: ["#fff"], image: undefined };
+    expect(isPicture(colors)).toBe(false);
+  });
 });
 
 describe("backgroundAt", () => {
@@ -42,6 +47,14 @@ describe("backgroundAt", () => {
     expect(backgroundAt({ sky: {} }, "sky", "day")).toBeUndefined();
     expect(backgroundAt({ sky: evening }, "rooms", "day")).toBeUndefined();
     expect(backgroundAt(undefined, "sky", "day")).toBeUndefined();
+  });
+
+  it("takes a key without a value for absent", () => {
+    const evening = { colors: ["#123456"] };
+    // As an editor may leave it behind after removing a background for the whole day.
+    const sky = { colors: undefined, image: undefined, evening };
+    expect(backgroundAt({ sky }, "sky", "evening")).toBe(evening);
+    expect(backgroundProblem({ sky })).toBeUndefined();
   });
 });
 
@@ -86,6 +99,8 @@ describe("backgroundProblem", () => {
     [{ sky: { image: "/\t/example.org/a.jpg" } }, "sky.image", "config_background_image"],
     [{ sky: { image: "media-source://" } }, "sky.image", "config_background_image"],
     [{ sky: { image: 7 } }, "sky.image", "config_background_image"],
+    // Cannot be turned into a text.
+    [{ sky: { image: { toString: 1 } } }, "sky.image", "config_background_image"],
     [
       { sky: { image: "media-source://camera/camera.door" } },
       "sky.image",

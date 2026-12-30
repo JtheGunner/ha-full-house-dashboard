@@ -1513,7 +1513,7 @@ function ba(e, t) {
 	}
 }
 var xa, Sa, Ca, wa, Ta, Ea, eo, to, no, ro, io = e((() => {
-	En(), z(), rr(), A(), xa = 8, Sa = /^(.*[^,\s])\s+(\d+(?:\.\d+)?)$/, Ca = (e) => typeof e == "string" && /^(media-source:\/\/.|\/(?![/\\]))[^\t\n\r]*$/.test(e), wa = (e) => Array.isArray(e) && e.length >= 1 && e.length <= xa && e.every((e) => typeof e == "string" && (
+	En(), z(), rr(), A(), xa = 8, Sa = /^(.*[^,\s])\s+(\d+(?:\.\d+)?)$/, Ca = (e) => /^(media-source:\/\/.|\/(?![/\\]))[^\t\n\r]*$/.test(e), wa = (e) => Array.isArray(e) && e.length >= 1 && e.length <= xa && e.every((e) => typeof e == "string" && (
 	// src/core/background.ts
 	function(e) {
 		let [, t = e, n] = Sa.exec(e.trim()) ?? [], r = C(t), i = t.startsWith("#") ? [] : t.split(",");
@@ -1521,7 +1521,7 @@ var xa, Sa, Ca, wa, Ta, Ea, eo, to, no, ro, io = e((() => {
 			color: r,
 			place: Number(n)
 		} : void 0;
-	})(e)) ? void 0 : "config_background_colors", Ta = (e) => String(e).startsWith("media-source://camera/") ? "config_background_camera" : Ca(e) ? void 0 : "config_background_image", Ea = {
+	})(e)) ? void 0 : "config_background_colors", Ta = (e) => typeof e == "string" ? e.startsWith("media-source://camera/") ? "config_background_camera" : Ca(e) ? void 0 : "config_background_image" : "config_background_image", Ea = {
 		colors: wa,
 		shape: (e) => e === "linear" || e === "radial" ? void 0 : "config_background_shape",
 		angle: (e) => Number.isFinite(e) ? void 0 : "config_background_angle"
@@ -11687,9 +11687,9 @@ oc, sc = e((() => {
 		config_background_colors: "требует от одного до восьми цветов, например \"#2a7b9b 50\" или \"90, 160, 110\"",
 		config_background_image: "требует идентификатора media-source:// или адреса, начинающегося с одного /",
 		config_background_camera: "не может быть камерой; выберите неподвижное изображение",
-		config_background_veil: "допускает только число от 0 до 100 и только для изображения",
-		config_background_shape: "допускает только linear или radial и только для цветов",
-		config_background_angle: "допускает только число градусов и только для цветов"
+		config_background_veil: "допускает только число от 0 до 100 и применяется только к изображению",
+		config_background_shape: "допускает только linear или radial и применяется только к цветам",
+		config_background_angle: "допускает только число градусов и применяется только к цветам"
 	};
 })), 
 // src/core/locales/sv.ts
@@ -13141,9 +13141,9 @@ uc, dc = e((() => {
 		config_background_colors: "потребує від одного до восьми кольорів, наприклад \"#2a7b9b 50\" або \"90, 160, 110\"",
 		config_background_image: "потребує ідентифікатора media-source:// або адреси, що починається з одного /",
 		config_background_camera: "не може бути камерою; виберіть нерухоме зображення",
-		config_background_veil: "допускає лише число від 0 до 100 і лише для зображення",
-		config_background_shape: "допускає лише linear або radial і лише для кольорів",
-		config_background_angle: "допускає лише число градусів і лише для кольорів"
+		config_background_veil: "допускає лише число від 0 до 100 і застосовується лише до зображення",
+		config_background_shape: "допускає лише linear або radial і застосовується лише до кольорів",
+		config_background_angle: "допускає лише число градусів і застосовується лише до кольорів"
 	};
 })), 
 // src/core/locales/zh-Hans.ts

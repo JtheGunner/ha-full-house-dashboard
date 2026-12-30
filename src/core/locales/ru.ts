@@ -818,7 +818,7 @@ export const ru: Locale = {
   config_background_image:
     "требует идентификатора media-source:// или адреса, начинающегося с одного /",
   config_background_camera: "не может быть камерой; выберите неподвижное изображение",
-  config_background_veil: "допускает только число от 0 до 100 и только для изображения",
-  config_background_shape: "допускает только linear или radial и только для цветов",
-  config_background_angle: "допускает только число градусов и только для цветов",
+  config_background_veil: "допускает только число от 0 до 100 и применяется только к изображению",
+  config_background_shape: "допускает только linear или radial и применяется только к цветам",
+  config_background_angle: "допускает только число градусов и применяется только к цветам",
 };

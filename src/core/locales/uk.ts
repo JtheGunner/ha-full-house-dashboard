@@ -815,7 +815,7 @@ export const uk: Locale = {
   config_background_image:
     "потребує ідентифікатора media-source:// або адреси, що починається з одного /",
   config_background_camera: "не може бути камерою; виберіть нерухоме зображення",
-  config_background_veil: "допускає лише число від 0 до 100 і лише для зображення",
-  config_background_shape: "допускає лише linear або radial і лише для кольорів",
-  config_background_angle: "допускає лише число градусів і лише для кольорів",
+  config_background_veil: "допускає лише число від 0 до 100 і застосовується лише до зображення",
+  config_background_shape: "допускає лише linear або radial і застосовується лише до кольорів",
+  config_background_angle: "допускає лише число градусів і застосовується лише до кольорів",
 };

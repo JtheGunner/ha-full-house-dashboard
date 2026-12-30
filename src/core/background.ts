@@ -34,8 +34,14 @@ export interface Stop {
 
 const MAX_COLORS = 8;
 
+// A key with the value `undefined` counts as absent, here and wherever a configuration is read.
 export const isPicture = (background: Background): background is PictureBackground =>
-  "image" in background;
+  (background as Partial<PictureBackground>).image !== undefined;
+
+const isWholeDay = (own: StyleBackground): own is Background => {
+  const { colors, image } = own as Partial<ColorsBackground & PictureBackground>;
+  return colors !== undefined || image !== undefined;
+};
 
 /**
  * A colour and, after its last space, maybe a place. A number after a comma is a channel of
@@ -73,12 +79,11 @@ export function backgroundAt(
 ): Background | undefined {
   const own = backgrounds?.[style];
   if (!own) return undefined;
-  return "colors" in own || "image" in own ? own : own[time];
+  return isWholeDay(own) ? own : own[time];
 }
 
 /** An address of this Home Assistant, or a picture of one of its media sources. */
-const isImage = (image: unknown): boolean =>
-  typeof image === "string" &&
+const isImage = (image: string): boolean =>
   // Browsers read a backslash as a slash and drop tabs and line breaks, so both could turn an
   // address that begins with one slash into the address of another host.
   /^(media-source:\/\/.|\/(?![/\\]))[^\t\n\r]*$/.test(image);
@@ -94,8 +99,9 @@ const checkColors: Check = (colors) =>
     : "config_background_colors";
 
 const checkImage: Check = (image) => {
+  if (typeof image !== "string") return "config_background_image";
   // A camera is a stream, which never finishes loading.
-  if (String(image).startsWith("media-source://camera/")) return "config_background_camera";
+  if (image.startsWith("media-source://camera/")) return "config_background_camera";
   return isImage(image) ? undefined : "config_background_image";
 };
 
