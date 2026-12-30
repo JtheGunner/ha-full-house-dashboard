@@ -26,6 +26,13 @@ const barLook = (page: Page): Promise<string[]> =>
 
 const pictureOf = async (page: Page): Promise<string> => (await barLook(page))[1]!;
 
+/** Goes to another page as a tap does, without loading anything again. */
+const open = (page: Page, path: string): Promise<void> =>
+  page.evaluate((to) => {
+    window.history.pushState(null, "", to);
+    window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
+  }, path);
+
 /** Leaves room for the clock, as the app of a phone does, and hides what the bar holds. */
 async function prepareBar(page: Page): Promise<void> {
   await page.evaluate((height) => {
@@ -148,45 +155,114 @@ test("the bar shows the background on every page, and on the next dashboard its 
   const own = await barLook(page);
   expect(own[1]).toBe("none");
 
-  const open = (path: string): Promise<void> =>
-    page.evaluate((to) => {
-      window.history.pushState(null, "", to);
-      window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
-    }, path);
   await page.goto(`${dashboard}/home`);
   await page.locator("fh-room-card").first().waitFor();
   for (const view of ["room-wohnzimmer", "topic-security", "home"]) {
-    await open(`${dashboard}/${view}`);
+    await open(page, `${dashboard}/${view}`);
     await expect(page).toHaveURL(`${dashboard}/${view}`);
     await expect(page.locator("fh-header-card").first()).toBeVisible();
     await expect.poll(() => pictureOf(page), view).toContain("gradient(");
   }
-  await open(`/${other}/plain`);
+  await open(page, `/${other}/plain`);
   await page.locator("hui-heading-card").waitFor();
   await expect.poll(() => barLook(page)).toEqual(own);
   await expect(page.locator("hui-view-background")).not.toHaveAttribute("style", /fixed/);
 });
 
-test("the bar keeps its colour on a page with an own background and while cards are edited", async ({
-  page,
-  dashboard,
-  homeAssistant,
-}) => {
-  const cards = [{ type: "custom:fh-header-card", dashboard: { type: "custom:full-house" } }];
-  const view = { type: "sections", sections: [{ cards }] };
-  await homeAssistant.call("lovelace/config/save", {
+const HEADER = { type: "custom:fh-header-card", dashboard: { type: "custom:full-house" } };
+const NAVIGATION = {
+  type: "custom:fh-navigation-card",
+  dashboard: { type: "custom:full-house" },
+  current: "home",
+  pages: [
+    { title: "Ours", path: "ours" },
+    { title: "Red", path: "red" },
+  ],
+};
+const RED = "rgb(200, 0, 0)";
+
+/** A dashboard with a page that has our background and one that has its own. */
+const saveTwoPages = (
+  client: HomeAssistantClient,
+  dashboard: string,
+  cards: object[],
+): Promise<unknown> => {
+  const view = { type: "sections", sections: [{ cards }], subview: true };
+  return client.call("lovelace/config/save", {
     url_path: dashboard.slice(1),
     config: {
       views: [
         { ...view, title: "Ours", path: "ours", background: "var(--fh-background)" },
-        { ...view, title: "Red", path: "red", subview: true, background: "rgb(200, 0, 0)" },
+        { ...view, title: "Red", path: "red", background: RED },
       ],
     },
   });
-  await page.goto(`${dashboard}/red`);
-  await page.locator("fh-header-card").waitFor();
-  expect(await pictureOf(page)).toBe("none");
+};
 
+for (const [name, cards] of [
+  ["a header", [HEADER]],
+  ["a header and the bar at the bottom", [HEADER, NAVIGATION]],
+] as const)
+  test(`the bar follows the background from page to page and back, with ${name}`, async ({
+    page,
+    dashboard,
+    homeAssistant,
+  }) => {
+    await saveTwoPages(homeAssistant, dashboard, [...cards]);
+    await page.goto(`${dashboard}/ours`);
+    const bar = page.locator("hui-root .header");
+    const height = (await bar.boundingBox())!.height;
+    const layerTop = (): Promise<number> =>
+      page
+        .locator("hui-view-background")
+        .evaluate((element) => element.getBoundingClientRect().top);
+    const expectOurs = async (visit: string): Promise<void> => {
+      await expect.poll(() => pictureOf(page), visit).toContain("gradient(");
+      await expect.poll(layerTop, visit).toBe(0);
+    };
+    const expectOwn = async (visit: string): Promise<void> => {
+      await expect(page.locator("hui-view-background"), visit).toHaveCSS("background-color", RED);
+      await expect.poll(() => pictureOf(page), visit).toBe("none");
+      await expect.poll(layerTop, visit).toBe(height);
+    };
+    await expectOurs("first visit");
+    await open(page, `${dashboard}/red`);
+    await expectOwn("first visit");
+
+    // From now on Home Assistant has both pages and puts them back as they were.
+    await page.evaluate((red) => {
+      const root = document
+        .querySelector("home-assistant")!
+        .shadowRoot!.querySelector("home-assistant-main")!
+        .shadowRoot!.querySelector("ha-panel-lovelace")!
+        .shadowRoot!.querySelector("hui-root")!.shadowRoot!;
+      const wrong: string[] = [];
+      const look = (): void => {
+        const layer = getComputedStyle(root.querySelector("hui-view-background")!);
+        const image = getComputedStyle(root.querySelector(".header")!).backgroundImage;
+        if ((layer.backgroundColor === red) !== (image === "none"))
+          wrong.push(`${window.location.pathname}: ${image.slice(0, 30)}`);
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+      Object.assign(window, { wrong });
+    }, RED);
+    for (const visit of ["second visit", "third visit"]) {
+      await open(page, `${dashboard}/ours`);
+      await expectOurs(visit);
+      await open(page, `${dashboard}/red`);
+      await expectOwn(visit);
+    }
+    const wrong = await page.evaluate(() => (window as unknown as { wrong: string[] }).wrong);
+    expect(wrong, "frames with the bar of the other page").toEqual([]);
+  });
+
+test("the bar keeps its colour while cards are edited", async ({
+  page,
+  dashboard,
+  homeAssistant,
+}) => {
+  await saveTwoPages(homeAssistant, dashboard, [HEADER]);
   await page.goto(`${dashboard}/ours`);
   await expect.poll(() => pictureOf(page)).toContain("gradient(");
   const [, , , before] = await barLook(page);

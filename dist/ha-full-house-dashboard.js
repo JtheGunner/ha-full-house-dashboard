@@ -14589,11 +14589,25 @@ function i0(e, t) {
 	};
 }
 function a0(e, { isEdited: t, isPinned: n = !0 }) {
-	let r = r0(e, "hui-root"), i = (e) => r?.shadowRoot?.querySelector(e) ?? void 0, a = i("hui-view-background"), o = a?.background === o0, s = [i0(r, s0)];
-	return n && s.push(i0(a, {
-		...l0,
-		...o ? u0 : d0
-	})), n && o && !t && s.push(i0(i(".header"), f0)), () => s.forEach((e) => e());
+	let r = r0(e, "hui-root"), i = (e) => r?.shadowRoot?.querySelector(e) ?? void 0, a = i0(r, s0), o = i("hui-view-background");
+	if (!o || !n) return a;
+	let s = function(e, t) {
+		let n = () => e.background === o0, r = n(), i = t(r), a = new MutationObserver(() => {
+			n() !== r && (r = !r, i(), i = t(r));
+		});
+		return a.observe(e, { attributeFilter: ["style"] }), () => {
+			a.disconnect(), i();
+		};
+	}(o, (e) => {
+		let n = e ? u0 : d0, r = [i0(o, {
+			...l0,
+			...n
+		})];
+		return e && !t && r.push(i0(i(".header"), f0)), () => r.forEach((e) => e());
+	});
+	return () => {
+		s(), a();
+	};
 }
 var o0, s0, c0, l0, u0, d0, f0, p0, m0, h0 = e((() => {
 	n0(), o0 = "var(--fh-background)", s0 = {
