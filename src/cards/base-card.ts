@@ -10,6 +10,7 @@ import {
 } from "lit";
 import type { FullHouseConfig } from "../core/config";
 import { discoveryOf, type Discovery } from "../core/discovery/discovery";
+import { hintsPlace } from "../core/hints-place";
 import { buildHome, roomOf, type Home, type Room } from "../core/home-model";
 import { navigate } from "../core/navigate";
 import { currentUrlPath, isGenerated, unmarkGenerated } from "../core/saved-dashboard";
@@ -314,6 +315,16 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   /** What the saved dashboard says; a card on a dashboard that builds itself need not ask. */
   protected get answer(): DashboardAnswer {
     return this.hass ? shownDashboard(this.hass, this.urlPath) : "pending";
+  }
+
+  /** Whether the dashboard has the card with the hints; undefined while that is not known. */
+  protected get hasHintsCard(): boolean | undefined {
+    if (this.isAutomatic) return true;
+    const { answer } = this;
+    if (answer === "pending") return undefined;
+    // Without an answer, only the page itself tells.
+    if (answer === "unknown") return hintsPlace() !== undefined;
+    return answer.byHand ? answer.byHand.hasHints : true;
   }
 
   protected get dashboard(): FullHouseConfig {

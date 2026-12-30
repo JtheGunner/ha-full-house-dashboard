@@ -43,6 +43,12 @@ export interface Summary {
   isQuietButOpen: boolean;
 }
 
+/** That the dashboard has the card with the hints, which the tiles do not repeat, except for danger. */
+export interface HintsCard {
+  /** Whether there are hints, also ones that the user left out: then nothing says that all is done. */
+  hasHints: boolean;
+}
+
 /** Something to report: its figure, and what it is about. */
 interface Report {
   figure: string;
@@ -58,6 +64,7 @@ export function summaryOf(
   tile: Tile,
   now: Date,
   unsure: string[] = [],
+  hintsCard?: HintsCard,
 ): Summary {
   const findings = findingsOf(hass, config, tile.security);
   const dangers = dangersOf(hass, findings);
@@ -73,7 +80,7 @@ export function summaryOf(
       : []),
     ...pendingStates(findings).map((figure) => ({ figure, details: alarm ? [alarm.name] : [] })),
     ...open,
-    ...needsReport(hass, config, tile, now),
+    ...needsReport(hass, config, tile, now, hintsCard !== undefined),
     ...unreachableReport(hass, tile, findings, now),
   ];
   const [first, ...others] = reports;
@@ -87,6 +94,7 @@ export function summaryOf(
         tile,
         findings,
         unsure.filter((id) => reportedState(hass, id) !== "off"),
+        hintsCard?.hasHints,
       );
   return {
     figure,
@@ -137,6 +145,7 @@ export function untoldOf(
   discovery: Pick<Discovery, "layout" | "items">,
   topics: Tile["topic"][],
   now: Date,
+  hasHintsCard = false,
 ): Untold | undefined {
   const { items } = discovery;
   const told = new Set<Rated>(
@@ -152,7 +161,7 @@ export function untoldOf(
   const household = items.household.filter(isUntold);
   const security = items.security.filter(isUntold);
   const findings = findingsOf(hass, config, security);
-  const { needs, silent } = householdOf(hass, config, household, now);
+  const { needs, silent } = householdOf(hass, config, household, now, hasHintsCard);
   const pending = findings.alarms.filter(({ isPending }) => isPending);
   const unreachable = unreachableIn(findings);
   const isHouseholdSpeaking = needs.length + silent.length > 0;
@@ -176,7 +185,14 @@ export function untoldOf(
   const present = kinds.filter(([, entities]) => entities.length > 0);
   if (present.length === 0) return undefined;
   return {
-    figure: summaryOf(hass, config, { topic: "home", household, security }, now).figure,
+    figure: summaryOf(
+      hass,
+      config,
+      { topic: "home", household, security },
+      now,
+      [],
+      hasHintsCard ? { hasHints: true } : undefined,
+    ).figure,
     title: present.length === 1 ? present[0]![0] : "devices",
     topic: isHouseholdSpeaking ? (isSecuritySpeaking ? "home" : "household") : "security",
     entities: present.flatMap(([, entities]) => entities),
@@ -203,8 +219,9 @@ function needsReport(
   config: FullHouseConfig,
   { household }: Tile,
   now: Date,
+  withoutHints: boolean,
 ): Report[] {
-  const { needs } = householdOf(hass, config, household, now);
+  const { needs } = householdOf(hass, config, household, now, withoutHints);
   if (needs.length === 0) return [];
   const words = (count: number): string => t(hass, count === 1 ? "needs_you" : "need_you");
   const names = new Set(needs.map(({ name }) => name));
@@ -247,23 +264,27 @@ function quietReport(
   { topic, household, security }: Tile,
   { openings, detectors, alarms }: Findings,
   notClosed: string[],
+  hasHints = false,
 ): Report {
   const watched = (count: number): string[] => [`${count} ${t(hass, "watched")}`];
   const alarm = alarmOf(alarms);
+  const things = new Set([...household, ...security].map(({ thing }) => thing));
+  // Beside hints, only a number is neither wrong nor a repetition.
+  const good = (key: LocaleKey): string => (hasHints ? watched(things.size)[0]! : t(hass, key));
   if (speaksOfBuilding({ topic, household, security }) && notClosed.length > 0) {
     const names = notClosed.map((id) => friendlyName(hass.states[id], id));
     const details = [`${t(hass, "found_unsure")}: ${listOf(names)}`];
     const [count] = watched(openings.length + detectors.length);
     if (openings.length + detectors.length > 0) return { figure: count!, details };
-    return { figure: alarm?.place ?? t(hass, "all_done"), details };
+    return { figure: alarm?.place ?? good("all_done"), details };
   }
   const isShared = topic === "home" && household.length > 0 && security.length > 0;
-  if (isShared) return { figure: t(hass, "all_good"), details: [] };
+  if (isShared) return { figure: good("all_good"), details: [] };
   if (topic === "household" || security.length === 0)
-    return { figure: t(hass, "all_done"), details: [] };
+    return { figure: good("all_done"), details: [] };
   if (openings.length > 0)
     return { figure: t(hass, "all_closed"), details: watched(openings.length) };
   if (detectors.length > 0)
     return { figure: t(hass, "no_danger"), details: watched(detectors.length) };
-  return { figure: alarm?.place ?? t(hass, "all_good"), details: alarm ? [alarm.name] : [] };
+  return { figure: alarm?.place ?? good("all_good"), details: alarm ? [alarm.name] : [] };
 }

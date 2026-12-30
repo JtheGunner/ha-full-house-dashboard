@@ -23,6 +23,11 @@ export const de: Record<LocaleKey, string> = {
   switch_to_dark: "Zu Dunkel wechseln",
   switch_to_light: "Zu Hell wechseln",
   battery_low: "Batterie schwach",
+  hint: "Hinweis",
+  hints: "Hinweise",
+  no_hints: "Zurzeit keine Hinweise",
+  part_due: "{part} fällig",
+  show_less: "Weniger anzeigen",
   problem: "Problem",
   lights_on: "Lichter an",
   light_on: "Licht an",
@@ -156,6 +161,9 @@ export const de: Record<LocaleKey, string> = {
   card_header_description: "Zeigt eine Begrüssung oder einen Raum mit dem, was gerade wichtig ist.",
   card_active_name: "Full House Gerade aktiv",
   card_active_description: "Zeigt alles ausser Licht, was gerade läuft.",
+  card_hints_name: "Full House Hinweise",
+  card_hints_description:
+    "Zeigt, was dich braucht: Gefahren, Störungen, Wartung, Pflanzen und schwache Batterien.",
   general: "Allgemein",
   title: "Titel",
   name: "Name",
@@ -183,6 +191,9 @@ export const de: Record<LocaleKey, string> = {
   hidden_note: "Diese Entitäten erscheinen nirgends im Dashboard.",
   hidden_note_taken_over:
     "Diese Entitäten fehlen in Zählern, Pop-ups und automatischen Knöpfen. Aus Listen auf deinen Seiten entfernst du sie selbst.",
+  left_out_hints: "Weggelassene Hinweise",
+  left_out_hints_note:
+    "Hinweise zu diesen Entitäten erscheinen nicht, zum Beispiel zu einer Batterie, einem Teil oder einer Pflanze. Gefahren erscheinen immer.",
   pages_note: "Deine eigenen Seiten. Die Leiste unten zeigt sie ebenfalls.",
   add_page: "Seite hinzufügen",
   new_page: "Neue Seite",
@@ -295,8 +306,10 @@ export const de: Record<LocaleKey, string> = {
   found_no_tile:
     "Dein Dashboard hat keine Kachel für diese Geräte und keine Liste von Sicherheit oder Haushalt, die sie immer zeigt. Was einen Raum hat, bleibt dort.",
   found_header_speaks: "Die Kopfzeile sagt, wenn diese Geräte dich brauchen.",
+  found_header_and_hints_speak:
+    "Die Kopfzeile und die Karte mit den Hinweisen sagen, wenn diese Geräte dich brauchen.",
   found_alone:
-    "Ein einzelnes Gerät bekommt kein eigenes Thema. Es bleibt in seinem Raum, und oben auf der Startseite steht, wenn es dich braucht.",
+    "Ein einzelnes Gerät bekommt kein eigenes Thema. Es bleibt in seinem Raum, und auf der Startseite steht, wenn es dich braucht.",
   found_nothing:
     "Für die Themen wurde noch nichts gefunden. Waschmaschinen, Fenster, Pflanzen, Kalender und Ähnliches erscheinen hier von selbst.",
   found_shown: "Angezeigt",
@@ -441,13 +454,16 @@ export const de: Record<LocaleKey, string> = {
   hide_chips_note: "Die anderen erscheinen, wenn sie etwas zu sagen haben",
   chip_people: "Wer zu Hause ist",
   chip_dark_mode: "Umschalter für Hell und Dunkel",
-  chip_problems: "Probleme",
+  chip_hints: "Hinweise (wo ihre Karte weiter unten steht)",
+  chip_problems: "Probleme (ohne die Karte für Hinweise)",
   chip_openings: "Offene Fenster und Türen",
   chip_device: "Geräte, die dich brauchen oder nicht erreichbar sind",
-  chip_batteries: "Schwache Batterien",
+  chip_batteries: "Schwache Batterien (ohne die Karte für Hinweise)",
   chip_temperature: "Temperatur",
   chip_humidity: "Luftfeuchtigkeit",
   chip_presence: "Anwesenheit",
+  hints_card_note:
+    "Diese Karte hat keine eigenen Einstellungen. Was du in den Einstellungen des Dashboards weglässt, fehlt auch hier.",
   heading: "Überschrift",
   config_required: "fehlt",
   config_view: "braucht einen Titel",
@@ -469,6 +485,7 @@ export const de: Record<LocaleKey, string> = {
   config_entities: "braucht eine Liste von Entitäten wie light.kitchen",
   config_topics: "braucht Einträge wie show, leave_out oder hide",
   config_presence: "braucht Einträge wie person.ada: binary_sensor.ada_home",
+  config_hints: "braucht einen Eintrag leave_out",
   config_topic: "darf nur today, household und security enthalten",
   config_bar: "braucht Einträge wie hide oder order",
   config_paths: "muss eine Liste von Pfaden sein, zum Beispiel topic-today",

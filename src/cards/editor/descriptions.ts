@@ -19,6 +19,7 @@ const DEVICE_ACTIONS = ["toggle", ...ROOM_ACTIONS];
 
 const CHIP_LABELS: Record<ChipName, LocaleKey> = {
   weather: "weather",
+  hints: "chip_hints",
   problems: "chip_problems",
   lights: "lights",
   openings: "chip_openings",
@@ -342,7 +343,9 @@ const heading: CardDescription = {
   ],
 };
 
+const hints: CardDescription = { note: "hints_card_note", fields: () => [] };
+
 export const DESCRIPTIONS: Record<
-  "room" | "entity" | "devices" | "active" | "header" | "heading",
+  "room" | "entity" | "devices" | "active" | "header" | "heading" | "hints",
   CardDescription
-> = { room, entity, devices, active, header, heading };
+> = { room, entity, devices, active, header, heading, hints };

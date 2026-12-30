@@ -154,12 +154,19 @@ describe("fh-card-editor", () => {
 
   it("does not throw for a card that is not finished or not right", async () => {
     for (const card of Object.keys(DESCRIPTIONS) as (keyof typeof DESCRIPTIONS)[]) {
+      if (DESCRIPTIONS[card].note) continue;
       const element = await editor(card);
       expect(names(element).length).toBeGreaterThan(0);
     }
     const wrong = { buttons: "x", entities: 5, exclude: [null], color: "red", dashboard: "x" };
     for (const card of ["room", "devices", "active"] as const)
       expect(names(await editor(card, wrong)).length).toBeGreaterThan(0);
+  });
+
+  it("says where the settings are of a card that has none of its own", async () => {
+    const element = await editor("hints");
+    expect(textOf(find(element, ".note"))).toContain("the settings of the dashboard");
+    expect(findAll(element, "ha-form, button")).toHaveLength(0);
   });
 
   it("points to the code when Home Assistant's form is missing", async () => {
@@ -389,7 +396,10 @@ describe("a change in one field", () => {
   const kept = { dashboard, grid_options, note: { deep: [false, null, ""] } };
   const entry = { entity: "light.a", name: "Lamp", icon: "mdi:lamp" };
 
-  const EVERY_OPTION: Record<keyof typeof DESCRIPTIONS, { config: Values; change: Values }> = {
+  const EVERY_OPTION: Record<
+    Exclude<keyof typeof DESCRIPTIONS, "hints">,
+    { config: Values; change: Values }
+  > = {
     room: {
       config: {
         room: "bath",
@@ -438,7 +448,7 @@ describe("a change in one field", () => {
     },
     heading: { config: { heading: "Lights", icon: "mdi:lamp" }, change: { heading: "Lamps" } },
   };
-  const cards = Object.keys(EVERY_OPTION) as (keyof typeof DESCRIPTIONS)[];
+  const cards = Object.keys(EVERY_OPTION) as (keyof typeof EVERY_OPTION)[];
 
   it.each(cards)("leaves everything else as it is: %s", async (card) => {
     const { config, change } = EVERY_OPTION[card];
@@ -594,6 +604,7 @@ describe("the editor of the header card", () => {
     const element = await editor("header", { hide_chips: ["weather"] });
     expect(chips(element)).toEqual([
       "weather",
+      "hints",
       "problems",
       "lights",
       "openings",

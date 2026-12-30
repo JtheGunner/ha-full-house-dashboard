@@ -21,6 +21,8 @@ export interface TopicCards {
   hasRobots: boolean;
   /** The entities of machines that have a card. */
   machines: ReadonlySet<unknown>;
+  /** Whether there is the card with the hints. */
+  hasHints: boolean;
   /** Whether a card shows events and tasks. */
   hasToday: boolean;
   /** The topics for whose devices without a tile a header says when they need the user. */
@@ -82,16 +84,22 @@ const PAGE_CARDS: [type: string, topic: PageTopic][] = [
   ["custom:fh-security-card", "security"],
   ["custom:fh-household-card", "household"],
 ];
-/** The chips of the header that together say what devices of a topic need. */
+/** The chips of the header that together say what devices of a topic need, beside the hints. */
 const TOPIC_CHIPS: Record<PageTopic, string[]> = {
   household: ["device"],
-  security: ["device", "openings", "problems"],
+  security: ["device", "openings"],
 };
 /** Only the header of the home view has these chips, and each can be hidden. */
-function speaksFor(topic: PageTopic, { type, room, hide_chips }: Record<string, unknown>): boolean {
+function speaksFor(
+  topic: PageTopic,
+  { type, room, hide_chips }: Record<string, unknown>,
+  hasHints: boolean,
+): boolean {
   if (type !== "custom:fh-header-card" || room) return false;
   const hidden: unknown[] = Array.isArray(hide_chips) ? hide_chips : [];
-  return !TOPIC_CHIPS[topic].some((chip) => hidden.includes(chip));
+  // A danger is one of the hints, or has a chip of its own.
+  const isDangerTold = topic !== "security" || hasHints || !hidden.includes("problems");
+  return isDangerTold && !TOPIC_CHIPS[topic].some((chip) => hidden.includes(chip));
 }
 
 const isPage = (page: unknown): page is Page =>
@@ -113,6 +121,7 @@ function read(saved: SavedDashboard): ShownDashboard {
   const hasPage = (path: string): boolean =>
     views.some((view) => isRecord(view) && view.path === path);
   const cards = cardsIn(views);
+  const hasHints = cards.some(({ type }) => type === "custom:fh-hints-card");
   return {
     ...settings,
     canSavePopups: settings !== undefined,
@@ -143,9 +152,10 @@ function read(saved: SavedDashboard): ShownDashboard {
       ),
       headerTopics: new Set(
         (["security", "household"] as const).filter((topic) =>
-          cards.some((card) => speaksFor(topic, card)),
+          cards.some((card) => speaksFor(topic, card, hasHints)),
         ),
       ),
+      hasHints,
       hasToday: cards.some(({ type }) => TODAY_CARDS.includes(type)),
     },
   };

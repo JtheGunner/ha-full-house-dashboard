@@ -7,7 +7,8 @@ import { t } from "../core/i18n";
 import { TOPIC_PATHS } from "../core/navigate";
 import { modeOf, styleOf } from "../core/tokens";
 import { unsureOpenings } from "../core/topics/security";
-import { speaksOfBuilding, summaryOf, TOPIC_LOOKS } from "../core/topics/summary";
+import { hasHints, watchedForHints } from "../core/topics/hints";
+import { speaksOfBuilding, summaryOf, TOPIC_LOOKS, type HintsCard } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
@@ -77,6 +78,12 @@ export class TopicCard extends FullHouseCard<TopicCardConfig> {
     return speaksOfBuilding(tile) ? unsureOpenings(this.discovery(hass)) : [];
   }
 
+  private hintsCard(hass: HomeAssistant, now: Date): HintsCard | undefined {
+    if (!this.hasHintsCard) return undefined;
+    const [home, discovery] = [this.home(hass), this.discovery(hass)];
+    return { hasHints: hasHints({ hass, config: this.dashboard, home, discovery, now }) };
+  }
+
   protected override watched(hass: HomeAssistant): string[] {
     const tile = this.tile(hass);
     return tile
@@ -84,6 +91,9 @@ export class TopicCard extends FullHouseCard<TopicCardConfig> {
           ...watchedIn(hass, tile.household),
           ...watchedIn(hass, tile.security),
           ...this.unsure(hass, tile),
+          ...(this.hasHintsCard
+            ? watchedForHints(hass, this.home(hass), this.discovery(hass))
+            : []),
         ]
       : [];
   }
@@ -93,12 +103,14 @@ export class TopicCard extends FullHouseCard<TopicCardConfig> {
     const tile = hass && this.tile(hass);
     if (!tile) return nothing;
     const { name, icon } = TOPIC_LOOKS[tile.topic];
+    const now = new Date();
     const { figure, line, isWarning, isQuiet } = summaryOf(
       hass,
       this.dashboard,
       tile,
-      new Date(),
+      now,
       this.unsure(hass, tile),
+      this.hintsCard(hass, now),
     );
     return html`<div
       class="surface ${isQuiet ? "quiet" : ""} ${isWarning ? "warning" : ""}"

@@ -362,7 +362,8 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
           place || topic === "today" || (topic && byHand.headerTopics.has(topic)),
       );
       return html`<p>
-        ${t(hass, "found_no_tile")} ${isToldByHeader ? t(hass, "found_header_speaks") : nothing}
+        ${t(hass, "found_no_tile")}
+        ${isToldByHeader ? t(hass, byHand.hasHints ? "found_header_and_hints_speak" : "found_header_speaks") : nothing}
       </p>`;
     };
     const isOpen = this.session!.opened.has("left_out");

@@ -357,6 +357,7 @@ const NO_CARDS: TopicCards = {
   topicPages: new Set(),
   hasRobots: false,
   machines: new Set(),
+  hasHints: false,
   hasToday: false,
   headerTopics: new Set(),
 };

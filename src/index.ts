@@ -7,6 +7,7 @@ import { FoundCard } from "./cards/found-card";
 import { FoundLinkCard } from "./cards/found-link-card";
 import { HeaderCard } from "./cards/header-card";
 import { HeadingCard } from "./cards/heading-card";
+import { HintsCard } from "./cards/hints-card";
 import { HouseholdCard } from "./cards/household-card";
 import { NavigationCard } from "./cards/navigation-card";
 import { registerCards } from "./cards/picker";
@@ -66,6 +67,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-devices-card": DevicesCard,
   "fh-navigation-card": NavigationCard,
   "fh-active-card": ActiveCard,
+  "fh-hints-card": HintsCard,
   "fh-appliance-card": ApplianceCard,
   "fh-today-card": TodayCard,
   "fh-today-page-card": TodayPageCard,
