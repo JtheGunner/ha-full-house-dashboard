@@ -15,6 +15,7 @@ import { summaryOf, TOPIC_LOOKS, untoldOf } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
 import type { PopupTarget } from "../popup/controller";
+import { openSettings } from "../strategy/settings-dialog";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { notice, noticeStyles } from "./notice";
 
@@ -103,7 +104,31 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         position: relative;
         padding: 4px;
       }
+      .top {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      /* In the middle of the first line, without making it higher. */
+      .settings {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        margin: -5px 0;
+        border-radius: 50%;
+        color: var(--fh-text-soft);
+        --mdc-icon-size: 24px;
+      }
+      @media (hover: hover) {
+        .settings:hover {
+          color: var(--fh-text);
+        }
+      }
       h1 {
+        flex: 1;
+        min-width: 0;
         margin: 0;
         font-size: 30px;
         line-height: 1.15;
@@ -122,7 +147,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         background: var(--fh-sun);
         pointer-events: none;
       }
-      :host([look="sky"]) h1 {
+      :host([look="sky"]) .top {
         padding-right: 64px;
       }
       .date {
@@ -265,9 +290,32 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     let chips: Chip[] | undefined;
     if (!area && this.hasChips) chips = this.homeChips(hass);
     else if (room) chips = this.roomChips(hass, room);
-    return html`<h1>${title}</h1>
+    return html`<div class="top">
+        <h1>${title}</h1>
+        ${this.settings(hass)}
+      </div>
       ${area || config.hide_date ? nothing : html`<div class="label date">${date}</div>`}
       ${chips ? this.chipRow(hass, chips) : nothing}`;
+  }
+
+  /**
+   * The way to the settings once Home Assistant has taken control; before, its own menu leads there.
+   * While cards are edited, Home Assistant would overwrite what is saved here.
+   */
+  private settings(hass: HomeAssistant): TemplateResult | typeof nothing {
+    if (this.isAutomatic || this.preview || !hass.user?.is_admin) return nothing;
+    const { answer } = this;
+    if (typeof answer !== "object" || !answer.config || answer.source === "strategy")
+      return nothing;
+    const { config } = answer;
+    return html`<button
+      class="settings"
+      aria-label=${t(hass, "dashboard_settings")}
+      title=${t(hass, "dashboard_settings")}
+      @click=${() => openSettings(hass, this.urlPath ?? null, config)}
+    >
+      <ha-icon icon="mdi:cog-outline"></ha-icon>
+    </button>`;
   }
 
   private chipRow(hass: HomeAssistant, chips: Chip[]): TemplateResult | typeof nothing {
@@ -333,10 +381,10 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
 
   /** The topics whose tiles speak for their devices; nothing while the settings are not known. */
   private topicsWithTile({ layout }: Discovery): Tile["topic"][] | undefined {
-    const { answer } = this;
-    if (answer === "pending" && !this.ownDashboard) return undefined;
-    const saved = typeof answer === "object" ? answer.topicTiles : undefined;
-    // Without an answer, a generated header can rely on the tiles made with it.
+    // The tiles of a dashboard that builds itself are made with its header.
+    const answer = this.isAutomatic ? "unknown" : this.answer;
+    if (answer === "pending") return undefined;
+    const saved = typeof answer === "object" ? answer.byHand?.topicTiles : undefined;
     return saved
       ? TOPICS.filter((topic) => saved.has(topic))
       : layout.tiles.map(({ topic }) => topic);

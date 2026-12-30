@@ -2,7 +2,7 @@ import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import { isRecord, type FullHouseConfig } from "../../core/config";
 import type { Home } from "../../core/home-model";
 import { t, type LocaleKey } from "../../core/i18n";
-import { onDashboardAnswer, shownDashboard } from "../../core/shown-dashboard";
+import { configFor, onDashboardAnswer, shownDashboard } from "../../core/shown-dashboard";
 import { styleOf, type StyleName } from "../../core/tokens";
 import type { HomeAssistant } from "../../core/types";
 import { editorStyles } from "../../popup/editor/editor-styles";
@@ -108,9 +108,8 @@ export class CardEditor extends LitElement {
   }
 
   private dashboard(hass: HomeAssistant, { dashboard }: Values): FullHouseConfig {
-    if (isRecord(dashboard)) return dashboard as unknown as FullHouseConfig;
-    const answer = shownDashboard(hass);
-    return (typeof answer === "object" && answer.config) || EMPTY_CONFIG;
+    const own = isRecord(dashboard) ? (dashboard as unknown as FullHouseConfig) : undefined;
+    return configFor(own, shownDashboard(hass)) ?? EMPTY_CONFIG;
   }
 
   /** The rooms as the card itself finds them. */

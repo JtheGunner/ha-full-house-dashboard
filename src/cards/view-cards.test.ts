@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { LitElement } from "lit";
+import { afterEach, beforeEach, describe, expect, it, vi, onTestFinished } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { detector, level, machine, single, vacuum } from "../../test/homes/parts";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import { bathroom, hoursAgo, NOW, RUNNING, WASHER, washer, type Says } from "../../test/washer";
-import type { TopicsConfig } from "../core/config";
+import type { FullHouseConfig, TopicsConfig } from "../core/config";
 import type { Room } from "../core/home-model";
 import { forgetDashboards } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
@@ -15,6 +16,9 @@ import type { DevicesCard } from "./devices-card";
 import type { EntityCard } from "./entity-card";
 import { CHIPS, greetingKey, HOME_CHIPS, type HeaderCard } from "./header-card";
 import type { HeadingCard } from "./heading-card";
+import { markGenerated, unmarkGenerated } from "../core/saved-dashboard";
+import { generateDashboard } from "../strategy/dashboard";
+import type { SettingsDialog } from "../strategy/settings-dialog";
 import { roomText, tileEntities, type RoomCard } from "./room-card";
 
 const ENTITIES: FixtureEntity[] = [
@@ -1257,6 +1261,8 @@ describe("a card added by hand", () => {
 
     it("leaves two devices to the tile on the generated dashboard", async () => {
       const generated = { dashboard: SKY.strategy };
+      markGenerated(SKY.strategy as FullHouseConfig);
+      onTestFinished(() => unmarkGenerated(SKY.strategy as FullHouseConfig));
       for (const extra of [{}, generated])
         expect((await chipsOn(SKY, [window("a"), window("b")], extra)).slice(1)).toEqual([[], []]);
       const [, before, after] = await chipsOn(SKY, [window("a")], generated);
@@ -1276,6 +1282,12 @@ describe("a card added by hand", () => {
       expect(without).toEqual(["2 not reachable"]);
       const [, , kept] = await chipsOn({ views: [{ cards: [TILE] }] }, two, extra);
       expect(kept).toEqual([]);
+    });
+
+    it("waits after Home Assistant took over, where a tile may say it already", async () => {
+      const extra = { dashboard: { type: "custom:full-house" } };
+      const saved = { full_house: {}, views: [{ cards: [TILE] }] };
+      expect((await chipsOn(saved, [window("a")], extra)).slice(1)).toEqual([[], []]);
     });
 
     it("speaks only for the topic that has no tile", async () => {
@@ -1387,5 +1399,174 @@ describe("a card added by hand", () => {
     await vi.advanceTimersByTimeAsync(0);
     await element.updateComplete;
     expect(color()).toBe(after);
+  });
+});
+
+describe("a card with a copy of the configuration", () => {
+  const COPY: FullHouseConfig = { type: "custom:full-house", style: "rooms" };
+  const heading = (hass: HomeAssistant, dashboard: FullHouseConfig): Promise<HeadingCard> =>
+    mount<HeadingCard>("fh-heading-card", {
+      hass,
+      config: { type: "", heading: "Lights", dashboard },
+    });
+  const answering = (answer: () => unknown): HomeAssistant => ({
+    ...home(),
+    callWS: vi.fn(async () => answer()) as HomeAssistant["callWS"],
+  });
+  const settled = async (card: HeadingCard): Promise<void> => {
+    await new Promise((resolve) => setTimeout(resolve));
+    await card.updateComplete;
+  };
+
+  it.each([
+    ["the block of the dashboard", () => ({ full_house: { style: "sky" }, views: [] }), "sky"],
+    ["its copy without a block", () => ({ views: [] }), "rooms"],
+  ])("follows %s", async (_, answer, look) => {
+    document.documentElement.dataset.fhStyle = "focus";
+    const card = await heading(answering(answer), COPY);
+    expect(document.documentElement.dataset.fhStyle).toBe("focus");
+    await settled(card);
+    expect(card.look).toBe(look);
+    expect(document.documentElement.dataset.fhStyle).toBe(look);
+  });
+
+  it("follows its copy when the dashboard cannot be read", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const hass = answering(() => {
+      throw new Error("down");
+    });
+    const card = await heading(hass, COPY);
+    await settled(card);
+    expect(card.look).toBe("rooms");
+    expect(document.documentElement.dataset.fhStyle).toBe("rooms");
+  });
+
+  it("does not ask while the dashboard builds itself", async () => {
+    const hass = answering(() => ({ full_house: { style: "sky" } }));
+    const config: FullHouseConfig = { ...COPY };
+    generateDashboard(config, hass);
+    const card = await heading(hass, config);
+    expect(document.documentElement.dataset.fhStyle).toBe("rooms");
+    await settled(card);
+    expect(card.look).toBe("rooms");
+    expect(hass.callWS).not.toHaveBeenCalled();
+  });
+});
+
+describe("the topics after Home Assistant has taken control", () => {
+  const copy: FullHouseConfig = { type: "custom:full-house" };
+  /** Cards keep the settings they were made with; what was saved since is in the block. */
+  const show = async (
+    tag: string,
+    config: object,
+    topics: TopicsConfig,
+    entities: FixtureEntity[],
+  ): Promise<LitElement> => {
+    const callWS = (async () => ({
+      full_house: { topics },
+      views: [],
+    })) as HomeAssistant["callWS"];
+    const element = await mount<LitElement>(tag, {
+      hass: { ...fixtureHass({ bath: "Bathroom" }, entities), callWS },
+      config: { type: "", dashboard: copy, ...config },
+    });
+    await new Promise((resolve) => setTimeout(resolve));
+    await element.updateComplete;
+    return element;
+  };
+  const machine = washer(RUNNING, "washer", "bath");
+  const doors = ["front", "back"].map((name) => detector("door", name, "bath"));
+
+  it("are read from the block by tile, page and machine", async () => {
+    const shown = (element: Element): number =>
+      findAll(element, "fh-appliance-card, .figure").length;
+    const cards: [string, object, string, FixtureEntity[]][] = [
+      ["fh-topic-card", { topic: "household" }, WASHER, machine],
+      ["fh-appliance-card", { entity: WASHER }, WASHER, machine],
+      ["fh-active-card", {}, WASHER, [...machine, detector("motion", "hall", "bath")]],
+    ];
+    for (const [tag, config, id, entities] of cards) {
+      expect(shown(await show(tag, config, {}, entities)), tag).toBe(1);
+      forgetDashboards();
+      expect(shown(await show(tag, config, { leave_out: [id] }, entities)), tag).toBe(0);
+      forgetDashboards();
+    }
+    const page = await show("fh-security-card", {}, { leave_out: ["binary_sensor.front"] }, doors);
+    expect(findAll(page, "button.line")).toHaveLength(1);
+  });
+});
+
+describe("the way to the settings", () => {
+  const type = "custom:full-house";
+  const COPY = { views: [{ cards: [{ type: "", dashboard: { type, style: "rooms" } }] }] };
+  const BLOCK = { full_house: { type, style: "sky" }, views: [] };
+
+  async function gears(
+    saved: unknown,
+    { isAdmin = true, ...props }: { isAdmin?: boolean; room?: string; preview?: boolean } = {},
+  ): Promise<HTMLElement[]> {
+    const hass: HomeAssistant = {
+      ...home(),
+      user: { is_admin: isAdmin },
+      callWS: (async () => saved) as HomeAssistant["callWS"],
+    };
+    const { room, preview } = props;
+    const card = await mount<HeaderCard>("fh-header-card", {
+      hass,
+      config: { type: "", room },
+      preview,
+    });
+    expect(findAll(card, "button.settings")).toHaveLength(0);
+    await new Promise((resolve) => setTimeout(resolve));
+    await card.updateComplete;
+    return findAll(card, "button.settings");
+  }
+
+  it.each([
+    ["with the block", BLOCK, {}, 1],
+    ["with only a copy on a card", COPY, {}, 1],
+    ["on the page of a room", BLOCK, { room: "living" }, 1],
+    ["not for others than administrators", BLOCK, { isAdmin: false }, 0],
+    ["not while cards are edited or previewed", BLOCK, { preview: true }, 0],
+    ["not where the dashboard builds itself", { strategy: { type } }, {}, 0],
+    ["not on a dashboard of another kind", { views: [] }, {}, 0],
+  ])("is there %s", async (_, saved, options, count) => {
+    expect(await gears(saved, options)).toHaveLength(count);
+  });
+
+  it("appears without a reload once Home Assistant has taken control", async () => {
+    const config: FullHouseConfig = { type };
+    const hass: HomeAssistant = {
+      ...home(),
+      user: { is_admin: true },
+      callWS: vi.fn(async () => BLOCK) as HomeAssistant["callWS"],
+    };
+    generateDashboard(config, hass);
+    const card = await mount<HeaderCard>("fh-header-card", {
+      hass,
+      config: { type: "", dashboard: config },
+      preview: false,
+    });
+    expect(hass.callWS).not.toHaveBeenCalled();
+    // It keeps the cards and starts its edit mode, which a dashboard that builds itself never has.
+    for (const preview of [true, false]) {
+      card.preview = preview;
+      await card.updateComplete;
+      await new Promise((resolve) => setTimeout(resolve));
+      await card.updateComplete;
+      expect(findAll(card, "button.settings")).toHaveLength(preview ? 0 : 1);
+    }
+    expect(card.look).toBe("sky");
+  });
+
+  it("opens them", async () => {
+    const [gear] = await gears(BLOCK);
+    expect(gear!.getAttribute("aria-label")).toBe("Dashboard settings");
+    gear!.click();
+    const dialog = document.querySelector<SettingsDialog>("fh-settings-dialog")!;
+    await dialog.updateComplete;
+    expect(textOf(find(dialog, "h2"))).toBe("Dashboard settings");
+    expect(dialog.opened).toEqual({ type, style: "sky" });
+    dialog.remove();
   });
 });

@@ -15,6 +15,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - Icon, slider and switch of a device take the colour of its light, its kind or its room, always with enough contrast. So do popups and the chips under the greeting.
 - Six cards in Home Assistant's card picker, for your own pages and dashboards: room, device, device list, active now, header and heading. Each has a visual editor.
 - Options for these cards, such as own buttons on a room tile, another value or second line, hidden parts and what a tap does. See [cards](docs/configuration.md#cards).
+- Settings after "Take control": administrators open them with a gear in the header card. Style, title, weather, rooms, hidden devices, topics and popups then apply to all cards of the dashboard, also when it was taken over with an earlier version. See [after "Take control"](docs/configuration.md#after-take-control).
+- "Customise popup" and "What was found" also save after "Take control".
 
 ### Changed
 
@@ -22,6 +24,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The socket of a machine has no switch on its card any more, and its popup asks before it switches off. `topics: switchable` brings the switch back.
 - The paths `topic-today`, `topic-household`, `topic-security`, `topic-home`, `topic-unassigned` and `topic-found` belong to the dashboard. An own page needs another one.
 - Without `style:` the dashboard now shows `lamplight`. Set `style: focus` for the former look.
+- Without `title:` Home Assistant's bar at the top shows no title. Before, it showed "Home".
 - The rooms have new colours, unless you have chosen your own.
 - A card added by hand takes the style and settings of the dashboard it is on.
 - A room tile without a page for its room opens a popup with the devices of the room.
@@ -35,7 +38,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - A change in the popup editor or on "What was found" no longer makes the page jump and its cards fade in again.
-- "Customise popup" is no longer offered where the change cannot be saved, for example after "Take control".
+- "Customise popup" is no longer offered on dashboards without settings of this project, where the change cannot be saved.
 - Scenes and buttons no longer count as active.
 
 ## [0.2.1] - 2026-12-29

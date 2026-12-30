@@ -129,11 +129,13 @@ export const en = {
   save_failed: "Not saved",
   no_connection: "Home Assistant cannot be reached.",
   no_answer: "Home Assistant does not answer. The changes may have been saved all the same.",
-  not_our_dashboard:
-    "This page is no longer a Full House dashboard. It may have been changed to manual editing.",
+  not_our_dashboard: "This page is no longer a Full House dashboard.",
   code_invalid: "The code of this card is not valid yet. Correct it or remove the card.",
   yaml_dashboard:
     "This dashboard is kept in a YAML file, which Home Assistant cannot change. Replace the popups in your file with this:",
+  yaml_settings:
+    "This dashboard is kept in a YAML file, which Home Assistant cannot change. Put this at the top level of your file, in place of an existing block full_house:",
+  dashboard_settings: "Dashboard settings",
   strategy_description: "Builds itself from your rooms and devices.",
   card_room_name: "Full House Room",
   card_room_description: "Shows one room at a glance with its most important devices.",
@@ -160,12 +162,16 @@ export const en = {
   weather: "Weather",
   rooms_note:
     "New rooms appear on their own. The first one is the largest once you have sorted them.",
+  rooms_note_taken_over:
+    "You arrange the rooms yourself on the dashboard. Name, icon and colour apply to all cards.",
   no_rooms: "No rooms yet. Assign your devices to areas in Home Assistant.",
   room_color: "Colour (shows in Lamplight and Room colours)",
   automatic_color: "Automatic colour",
   sort_by_name: "Sort by name",
   hidden_devices: "Hidden devices",
   hidden_note: "These entities do not appear anywhere on the dashboard.",
+  hidden_note_taken_over:
+    "These entities are missing from counts, popups and automatic buttons. Remove them yourself from lists on your pages.",
   pages_note: "Your own pages. A bar at the bottom changes between them.",
   add_page: "Add page",
   new_page: "New page",
@@ -256,7 +262,11 @@ export const en = {
   found_note_read:
     "The dashboard has chosen this by itself. Here you see why. Only administrators can change it.",
   found_note_fixed:
-    "This dashboard is edited by hand now, so nothing can be chosen here. The page shows what the automatic selection finds.",
+    "This dashboard has no settings of its own, so nothing can be chosen here. The page shows what the automatic selection finds.",
+  found_note_by_hand:
+    "The automatic selection finds this. You can correct it, and your choice counts at once for the cards that are on your dashboard. New tiles, cards and pages no longer appear by themselves, because you edit it by hand now.",
+  found_no_tile:
+    "Your dashboard has no tile for these. They stay in their rooms, and the header card says when they need you.",
   found_alone:
     "A single device gets no topic of its own. It stays in its room, and the top of the home view says when it needs you.",
   found_nothing:
@@ -296,6 +306,7 @@ export const en = {
   found_by_user: "Left out by you",
   found_default_list:
     "Home Assistant sets this list up by itself. It appears in Today as soon as there is a calendar or another list.",
+  found_today_gone: "Your dashboard has no card for today any more",
   found_too_many:
     "This service has more than {count} of them, and only the first {count} are shown",
   found_counting: "Week numbers and the like are left out",

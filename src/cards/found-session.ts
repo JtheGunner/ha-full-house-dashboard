@@ -1,6 +1,9 @@
 import type { FullHouseConfig } from "../core/config";
-import { currentUrlPath, saveDashboard, SaveError } from "../core/dashboard-store";
+import { saveSettings, SaveError } from "../core/dashboard-store";
 import type { FoundLine } from "../core/found/lines";
+import type { LocaleKey } from "../core/i18n";
+import { currentUrlPath, SETTINGS_KEY } from "../core/saved-dashboard";
+import { shownDashboard } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
 import { toYaml } from "../core/yaml";
 
@@ -37,6 +40,8 @@ export class FoundSession {
   private made: Made[] = [];
   private readonly errors = new Map<string, { message: string; change: Change }>();
   private isFile = false;
+  /** Whether that file has the settings at its top level, as after "Take control". */
+  private isBlock = false;
   private readonly urlPath = currentUrlPath();
   private readonly listeners = new Set<() => void>();
   private settled: FullHouseConfig | undefined;
@@ -86,11 +91,19 @@ export class FoundSession {
     return [...new Set([...this.errors.values()].map(({ message }) => message))];
   }
 
+  /** Where in the file it belongs. */
+  get fileNote(): LocaleKey {
+    return this.isBlock ? "yaml_settings" : "found_yaml";
+  }
+
   /** What belongs into the file of the dashboard, if it is kept in one. */
   linesToCopy(dashboard: FullHouseConfig): string | undefined {
     if (!this.isFile || this.made.length === 0) return undefined;
+    const config = this.configOf(dashboard);
+    // A dashboard that was taken over earlier may not have the block yet, so it is there as a whole.
+    if (this.isBlock) return toYaml({ [SETTINGS_KEY]: config });
     // With the indentation it has below `strategy`.
-    return toYaml({ topics: this.configOf(dashboard).topics ?? {} }, "  ");
+    return toYaml({ topics: config.topics ?? {} }, "  ");
   }
 
   /** Shows a choice at once and saves it. If that fails, it returns and its line says so. */
@@ -105,12 +118,18 @@ export class FoundSession {
       return;
     }
     try {
-      await saveDashboard(hass, this.urlPath, change);
+      await saveSettings(hass, this.urlPath, change);
       made.isSaved = true;
+      // After "Take control" the cards have the new settings already, not only once Home Assistant
+      // has drawn the dashboard anew.
+      const shown = shownDashboard(hass, this.urlPath);
+      if (typeof shown === "object" && shown.source !== "strategy") this.settled = undefined;
       this.replaceEarlier(made);
     } catch (error) {
-      if (error instanceof SaveError && error.reason === "yaml") this.isFile = true;
-      else {
+      if (error instanceof SaveError && error.reason === "yaml") {
+        this.isFile = true;
+        this.isBlock = error.block !== undefined;
+      } else {
         const isLast = !this.made.some((other) => this.isAfter(other, made));
         this.drop(made);
         const message = error instanceof Error ? error.message : String(error);

@@ -17,6 +17,8 @@ export interface Tile extends TopicItems {
 
 export interface Layout {
   today?: { calendars: string[]; lists: string[] };
+  /** The dashboard is edited by hand and has no card for today any more. */
+  isTodayGone?: boolean;
   /** The most important first. */
   tiles: Tile[];
   /** Persons for the page with Security; empty when there is none. */

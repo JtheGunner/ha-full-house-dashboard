@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../test/fixture";
-import { saveDashboard } from "./dashboard-store";
+import { saveSettings } from "./dashboard-store";
 import type { HomeAssistant } from "./types";
 
 const height = (): string => document.body.style.minHeight;
@@ -26,7 +26,7 @@ async function save(failure?: Error): Promise<string | undefined> {
     if (failure) throw failure;
     return null;
   }) as HomeAssistant["callWS"];
-  await saveDashboard(hass, "home", (config) => ({ ...config, hide: [] })).catch(() => undefined);
+  await saveSettings(hass, "home", (config) => ({ ...config, hide: [] })).catch(() => undefined);
   return held;
 }
 

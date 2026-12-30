@@ -1,17 +1,30 @@
 import { answerOf } from "./answer";
-import type { FullHouseConfig } from "./config";
-import { currentUrlPath, STRATEGY_TYPE } from "./dashboard-store";
+import { isRecord, type FullHouseConfig } from "./config";
 import { roomPath } from "./navigate";
+import {
+  currentUrlPath,
+  settingsIn,
+  type SavedDashboard,
+  type SettingsSource,
+} from "./saved-dashboard";
 import type { HomeAssistant } from "./types";
+
+export interface TopicCards {
+  /** The topics that have a tile. */
+  topicTiles: ReadonlySet<unknown>;
+  /** Whether a card shows events and tasks. */
+  hasToday: boolean;
+}
 
 /** What the saved dashboard of a page says about the cards on it. */
 export interface ShownDashboard {
   config?: FullHouseConfig;
+  source?: SettingsSource;
   canSavePopups: boolean;
   hasPage(path: string): boolean;
   hasRoomPage(roomId: string): boolean;
-  /** The topics that have a tile; undefined where the strategy decides. */
-  topicTiles?: ReadonlySet<unknown>;
+  /** What is there of the topics where the dashboard is edited by hand; undefined with the strategy. */
+  byHand?: TopicCards;
 }
 
 /** "pending": asked, no answer yet. "unknown": error, silence for 15 s, or no `callWS`. */
@@ -28,11 +41,6 @@ interface Lookup {
   retryAt: number;
 }
 
-interface SavedDashboard {
-  strategy?: { type?: unknown };
-  views?: unknown;
-}
-
 const lookups = new Map<string | null, Lookup>();
 const listeners = new Set<() => void>();
 const subscribed = new WeakSet<NonNullable<HomeAssistant["connection"]>>();
@@ -46,48 +54,56 @@ export function forgetDashboards(): void {
   lookups.clear();
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
-
-const isOurs = (value: unknown): value is FullHouseConfig =>
-  isRecord(value) && value.type === STRATEGY_TYPE;
-
-/** The first configuration a card carries, however deep it sits in stacks, sections and sidebars. */
-function configOnCard(node: unknown): FullHouseConfig | undefined {
-  if (!isRecord(node)) return undefined;
-  if (isOurs(node.dashboard)) return node.dashboard;
-  for (const child of Object.values(node)) {
-    const found = configOnCard(child);
-    if (found) return found;
-  }
-  return undefined;
+/** The cards on a dashboard, however deep they sit in stacks, sections and sidebars. */
+function cardsIn(node: unknown): { type?: unknown; topic?: unknown }[] {
+  if (typeof node !== "object" || node === null) return [];
+  // A copy of the settings has the pages of the user as they once were.
+  const deeper = Object.entries(node).flatMap(([key, value]) =>
+    key === "dashboard" ? [] : cardsIn(value),
+  );
+  return "type" in node ? [node, ...deeper] : deeper;
 }
 
-/** The topics of all tiles, however deep they sit. */
-function topicTilesIn(node: unknown): unknown[] {
-  if (!isRecord(node)) return [];
-  if (node.type === "custom:fh-topic-card") return [node.topic];
-  return Object.values(node).flatMap(topicTilesIn);
-}
+const TODAY_CARDS: unknown[] = ["custom:fh-today-card", "custom:fh-today-page-card"];
 
 function read(saved: SavedDashboard): ShownDashboard {
-  if (isOurs(saved.strategy))
-    return {
-      config: saved.strategy,
-      canSavePopups: true,
-      hasPage: () => true,
-      hasRoomPage: () => true,
-    };
+  const settings = settingsIn(saved);
+  if (settings?.source === "strategy")
+    return { ...settings, canSavePopups: true, hasPage: () => true, hasRoomPage: () => true };
   const views: unknown[] = Array.isArray(saved.views) ? saved.views : [];
   const hasPage = (path: string): boolean =>
     views.some((view) => isRecord(view) && view.path === path);
+  const cards = cardsIn(views);
   return {
-    config: configOnCard(views),
-    canSavePopups: false,
+    ...settings,
+    canSavePopups: settings !== undefined,
     hasPage,
     hasRoomPage: (roomId) => hasPage(roomPath(roomId)),
-    topicTiles: new Set(topicTilesIn(views)),
+    byHand: {
+      topicTiles: new Set(
+        cards.filter(({ type }) => type === "custom:fh-topic-card").map(({ topic }) => topic),
+      ),
+      hasToday: cards.some(({ type }) => TODAY_CARDS.includes(type)),
+    },
   };
+}
+
+/**
+ * The configuration that applies to a card with a copy of its own. Once Home Assistant has taken
+ * control, the block of the dashboard wins, so that there is one place to change the settings.
+ */
+export function configFor(
+  own: FullHouseConfig | undefined,
+  answer: DashboardAnswer,
+): FullHouseConfig | undefined {
+  if (typeof answer !== "object") return own;
+  return answer.source === "block" ? answer.config : (own ?? answer.config);
+}
+
+/** Takes over what has just been saved, so that all cards show it at once. */
+export function noteDashboard(urlPath: string | null, saved: SavedDashboard): void {
+  lookups.set(urlPath, { answer: read(saved), isAsking: false, isStale: false, retryAt: 0 });
+  listeners.forEach((listener) => listener());
 }
 
 function watchChanges(hass: HomeAssistant): void {

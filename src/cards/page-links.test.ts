@@ -1,8 +1,9 @@
 import type { LitElement } from "lit";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { light, single } from "../../test/homes/parts";
 import { findAll, mount, textOf } from "../../test/mount";
 import { topicHass } from "../../test/topics";
+import { markGenerated } from "../core/saved-dashboard";
 import { forgetDashboards } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
 
@@ -51,6 +52,18 @@ describe.each([
     expect(before).toBe(1);
     expect(findAll(element, "button")).toHaveLength(0);
     expect(textOf(element.shadowRoot as unknown as Element)).toContain(text);
+  });
+
+  it("is there while the dashboard builds itself, which needs no question", async () => {
+    const dashboard = { ...OURS };
+    markGenerated(dashboard);
+    const callWS = vi.fn();
+    const element = await mount<LitElement>(tag, {
+      hass: { ...topicHass(entities), callWS },
+      config: { type: "", dashboard, ...options },
+    });
+    expect(findAll(element, "button")).toHaveLength(1);
+    expect(callWS).not.toHaveBeenCalled();
   });
 
   it.each([

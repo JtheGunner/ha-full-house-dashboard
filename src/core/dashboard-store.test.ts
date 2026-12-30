@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../test/fixture";
-import { currentUrlPath, saveDashboard, savePopups } from "./dashboard-store";
 import type { FullHouseConfig, PopupsConfig } from "./config";
+import { savePopups, saveSettings } from "./dashboard-store";
+import { currentUrlPath } from "./saved-dashboard";
+import { forgetDashboards, shownDashboard } from "./shown-dashboard";
 import type { HomeAssistant } from "./types";
 
 type Message = { type: string; [key: string]: unknown };
@@ -19,7 +21,10 @@ function connected(answer: (message: Message) => unknown): {
   return { hass, sent };
 }
 
-afterEach(() => window.history.replaceState(null, "", "/"));
+afterEach(() => {
+  window.history.replaceState(null, "", "/");
+  forgetDashboards();
+});
 
 const save = (
   hass: HomeAssistant,
@@ -67,7 +72,7 @@ describe("savePopups", () => {
   it("never overwrites a dashboard of another kind", async () => {
     const { hass, sent } = connected(() => ({ views: [] }));
     await expect(save(hass, () => undefined)).rejects.toMatchObject({
-      message: expect.stringMatching(/no longer a Full House dashboard/),
+      message: expect.stringMatching(/no longer a Full House dashboard\.$/),
     });
     expect(sent).toHaveLength(1);
   });
@@ -99,7 +104,7 @@ describe("savePopups", () => {
   });
 });
 
-describe("saveDashboard", () => {
+describe("saveSettings", () => {
   const add = (id: string) => (config: FullHouseConfig) => ({
     ...config,
     hide: [...(config.hide ?? []), id],
@@ -122,21 +127,133 @@ describe("saveDashboard", () => {
     const { hass, saved } = keeping();
     const popups = { entities: { "light.a": { title: "A" } } };
     await Promise.all([
-      saveDashboard(hass, "home", add("light.a")),
+      saveSettings(hass, "home", add("light.a")),
       savePopups(hass, "home", () => popups),
-      saveDashboard(hass, "home", add("light.b")),
+      saveSettings(hass, "home", add("light.b")),
     ]);
     expect(saved()).toEqual({ type: "custom:full-house", hide: ["light.a", "light.b"], popups });
   });
 
   it("goes on after a change that failed", async () => {
     const { hass, saved } = keeping();
-    const broken = saveDashboard(hass, "home", () => {
+    const broken = saveSettings(hass, "home", () => {
       throw new Error("no");
     });
-    const next = saveDashboard(hass, "home", add("light.b"));
+    const next = saveSettings(hass, "home", add("light.b"));
     await expect(broken).rejects.toMatchObject({ reason: "other", message: "no" });
     await next;
     expect(saved().hide).toEqual(["light.b"]);
+  });
+});
+
+describe("saving after Home Assistant has taken control", () => {
+  const type = "custom:full-house";
+  const views = [
+    {
+      title: "Old",
+      path: "home",
+      sections: [
+        {
+          cards: [{ type: "custom:fh-room-card", room: "living", dashboard: { type, title: "A" } }],
+        },
+        { cards: [{ type: "markdown", content: "Mine" }] },
+      ],
+    },
+    { title: "Living room", icon: "mdi:sofa", path: "room-living", cards: [] },
+    { title: "Living room", path: "mine", cards: [] },
+  ];
+  const living = (answer: Parameters<typeof connected>[0]) => {
+    const { hass, sent } = connected(answer);
+    const areas = fixtureHass({ living: "Living room" }, [{ id: "light.a", area: "living" }]);
+    return { hass: { ...areas, callWS: hass.callWS }, sent };
+  };
+  type Sent = { full_house: FullHouseConfig; title?: string; views: typeof views };
+  const saving = async (
+    saved: object,
+    change: (config: FullHouseConfig) => FullHouseConfig,
+  ): Promise<Sent> => {
+    const { hass, sent } = living(({ type: name }) => (name === "lovelace/config" ? saved : null));
+    await saveSettings(hass, "home", change);
+    return sent[1]!.config as Sent;
+  };
+
+  it("changes only the popups in the block", async () => {
+    const saved = { title: "A", full_house: { type, style: "sky" }, views };
+    const { hass, sent } = living(() => saved);
+    const popups = { domains: { light: { title: "Lamp" } } };
+    const next = { type, style: "sky", popups };
+    expect(await savePopups(hass, "home", () => popups)).toEqual(next);
+    expect(sent[1]!.config).toEqual({ ...saved, full_house: next });
+    expect(shownDashboard(hass, "home")).toMatchObject({ source: "block", config: next });
+  });
+
+  it("lets one change follow the other there, too", async () => {
+    let kept: object = { views };
+    const { hass } = living(async ({ type: name, config }) => {
+      const answer = structuredClone(kept);
+      await new Promise((resolve) => setTimeout(resolve));
+      if (name === "lovelace/config") return answer;
+      kept = config as object;
+      return null;
+    });
+    await Promise.all([
+      saveSettings(hass, "home", (config) => ({ ...config, style: "sky" })),
+      savePopups(hass, "home", () => ({ domains: { light: { title: "Lamp" } } })),
+      saveSettings(hass, "home", (config) => ({ ...config, hide: ["light.a"] })),
+    ]);
+    expect(kept).toEqual({
+      full_house: {
+        type,
+        title: "A",
+        style: "sky",
+        popups: { domains: { light: { title: "Lamp" } } },
+        hide: ["light.a"],
+      },
+      views,
+    });
+  });
+
+  it("creates the block from the first copy and leaves every card alone", async () => {
+    const sent = await saving({ views }, (config) => ({ ...config, style: "sky" }));
+    expect(sent).toEqual({ full_house: { type, title: "A", style: "sky" }, views });
+  });
+
+  it.each([
+    ["B", "B"],
+    [undefined, ""],
+  ])("shows the title %s in the view as well", async (title, shown) => {
+    const saved = { title: "A", full_house: { type, title: "A" }, views };
+    const sent = await saving(saved, (config) => ({ ...config, title }));
+    expect(sent.title).toBe(shown);
+    expect(sent.views).toEqual([{ ...views[0], title: shown }, views[1], views[2]]);
+  });
+
+  it("shows name and icon of a room in its view, and the area's name without them", async () => {
+    const rooms = { living: { name: "Lounge", icon: "mdi:lamp" }, gone: { name: "Gone" } };
+    const named = await saving({ full_house: { type }, views }, (config) => ({ ...config, rooms }));
+    expect(named.views).toEqual([
+      views[0],
+      { ...views[1], title: "Lounge", icon: "mdi:lamp" },
+      views[2],
+    ]);
+    const saved = { full_house: { type, rooms }, views: named.views };
+    const plain = await saving(saved, (config) => ({ ...config, rooms: undefined }));
+    expect(plain.views[1]).toMatchObject({ title: "Living room", icon: "mdi:home-outline" });
+  });
+
+  it("hands out the block when the dashboard is kept in a file", async () => {
+    const failing = (saved: object): HomeAssistant =>
+      living(({ type: name }) => {
+        if (name === "lovelace/config") return saved;
+        throw { message: "Not supported" };
+      }).hass;
+    const popups = { domains: { light: { title: "Lamp" } } };
+    await expect(savePopups(failing({ views }), "home", () => popups)).rejects.toMatchObject({
+      reason: "yaml",
+      block: { full_house: { type, title: "A", popups } },
+    });
+    await expect(
+      savePopups(failing({ strategy: { type } }), "home", () => popups),
+    ).rejects.toMatchObject({ reason: "yaml", block: undefined });
   });
 });

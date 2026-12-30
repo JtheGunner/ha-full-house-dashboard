@@ -9,7 +9,8 @@ export type LeftReason =
       Reason,
       "left_out" | "too_many" | "only_counts" | "device_schedule" | "mirror" | "service"
     >
-  | "default_list";
+  | "default_list"
+  | "today_gone";
 
 const ABILITIES: Record<AbilityName, { text: LocaleKey; things: LocaleKey; icon: string }> = {
   program: { text: "found_program", things: "found_programs", icon: "mdi:washing-machine" },
@@ -32,6 +33,7 @@ const REASONS: Record<LeftReason, LocaleKey> = {
   mirror: "found_mirror",
   service: "found_service",
   default_list: "found_default_list",
+  today_gone: "found_today_gone",
 };
 
 /** What a doubt leaves open, and what several of them are together. */

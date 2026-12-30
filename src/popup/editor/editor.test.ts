@@ -252,6 +252,22 @@ describe("fh-popup-editor", () => {
     expect(element.isDirty).toBe(true);
   });
 
+  it("offers the whole block when Home Assistant has taken control of a YAML dashboard", async () => {
+    const { element } = await editor(undefined, () => {
+      throw { message: "Not supported" };
+    });
+    const { callWS } = element.hass!;
+    element.hass!.callWS = (async (message: { type: string }) =>
+      message.type === "lovelace/config"
+        ? { full_house: { style: "sky" }, views: [] }
+        : callWS!(message)) as HomeAssistant["callWS"];
+    await press(element, labelled("Hide: History"));
+    await save(element);
+    await vi.waitFor(() => expect(findAll(element, "pre")).toHaveLength(1));
+    expect(find(element, "pre").textContent).toMatch(/^full_house:\n {2}style: sky\n/);
+    expect(textOf(find(element, ".problem"))).toContain("full_house");
+  });
+
   it("takes back YAML for a scope that is no longer chosen", async () => {
     const { element } = await editor(undefined, () => {
       throw { message: "Not supported" };

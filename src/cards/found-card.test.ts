@@ -5,7 +5,7 @@ import { largeHome } from "../../test/homes/large-home";
 import { contact, level, list, many, single, socket, vacuum } from "../../test/homes/parts";
 import { find, findAll, mount, textOf, withState } from "../../test/mount";
 import type { FullHouseConfig, TopicsConfig } from "../core/config";
-import { forgetDashboards } from "../core/shown-dashboard";
+import { forgetDashboards, noteDashboard } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
 import type { FullHousePopup } from "../popup/popup";
 import type { FoundCard } from "./found-card";
@@ -25,7 +25,11 @@ const FILTER = named(level("filter", "hood", "kitchen"), "Hood filter");
 const TICKETS = named(list("tickets", 0), "Tickets");
 const ENTITIES = [...DOORS, FILTER, TICKETS];
 
-type Saved = { strategy?: FullHouseConfig; views?: unknown[] };
+type Saved = {
+  strategy?: FullHouseConfig;
+  full_house?: Partial<FullHouseConfig>;
+  views?: unknown[];
+};
 
 /** What Home Assistant keeps, and how it answers. */
 class Server {
@@ -49,7 +53,7 @@ class Server {
   }) as HomeAssistant["callWS"];
 
   get topics(): TopicsConfig | undefined {
-    return this.saved.strategy?.topics;
+    return (this.saved.strategy ?? this.saved.full_house)?.topics;
   }
 }
 
@@ -404,12 +408,96 @@ describe("a choice on fh-found-card", () => {
     expect(items(element)).toHaveLength(3);
   });
 
-  it("is not offered after Take control, and the page says why", async () => {
+  it("is not offered where the dashboard has no settings, and the page says why", async () => {
     const server = new Server();
     server.saved = { views: [] };
     const { element } = await open(ENTITIES, { server });
     expect(findAll(element, ".choices button")).toHaveLength(0);
-    expect(textOf(find(element, ".page"))).toContain("edited by hand now");
+    expect(textOf(find(element, ".page"))).toContain("has no settings of its own");
+  });
+});
+
+describe("a choice after Home Assistant has taken control", () => {
+  const tile = (topic: string): object => ({ type: "custom:fh-topic-card", topic });
+  const TODAY = { type: "custom:fh-today-card" };
+  const takenOver = (cards: object[], topics?: TopicsConfig): Server => {
+    const server = new Server();
+    server.saved = { full_house: { ...(topics && { topics }) }, views: [{ cards }] };
+    return server;
+  };
+  const CALENDAR = named(single("calendar", "family"), "Family");
+
+  it("is saved with the settings and applies at once, without a new page", async () => {
+    const server = takenOver([tile("security")]);
+    const { element } = await open(ENTITIES, { server });
+    expect(textOf(find(element, ".page"))).toContain("New tiles, cards and pages no longer appear");
+    await press(element, "Leave out: Front");
+    expect(server.topics).toEqual({ leave_out: ["binary_sensor.front"] });
+    expect(server.saved.views).toEqual([{ cards: [tile("security")] }]);
+    expect(visible(itemOf(element, "Front"))).toBe("Front Now left out Show");
+    await press(element, "Show: Front");
+    expect(server.topics).toEqual({ show: ["binary_sensor.front"] });
+    expect(visible(itemOf(element, "Front"))).toBe("Front Can stand open · Hall Leave out");
+  });
+
+  it("gives way to what was changed elsewhere afterwards", async () => {
+    const server = takenOver([tile("security")]);
+    const { element } = await open(ENTITIES, { server });
+    await press(element, "Leave out: Front");
+    noteDashboard("my-home", takenOver([tile("security")]).saved);
+    await settle(element);
+    expect(visible(itemOf(element, "Front"))).toBe("Front Can stand open · Hall Leave out");
+  });
+
+  it("names only places that are on the dashboard", async () => {
+    const both = [...DOORS, ...vacuum("robot", "hall"), ...vacuum("mopper", "hall")];
+    const { element } = await open(both, { server: takenOver([tile("household")]) });
+    expect(headings(element)).toEqual(["Shown", "Household"]);
+    expect(names(element).slice(0, 2)).toEqual(["Front", "Back"]);
+    await press(element, "Leave out: Front");
+    window.history.replaceState(null, "", "/");
+    element.remove();
+    forgetDashboards();
+    window.history.replaceState(null, "", PAGE);
+    const none = await open(both, { server: takenOver([]) });
+    expect(headings(none.element)).toEqual(["Shown"]);
+    expect(textOf(find(none.element, ".page"))).toContain("has no tile for these");
+  });
+
+  it("is not offered for calendars where no card shows them", async () => {
+    const server = takenOver([tile("security")]);
+    const { element } = await open([...DOORS, CALENDAR], { server });
+    await openLeftOut(element);
+    expect(visible(itemOf(element, "Family"))).toBe(
+      "Family Calendar · Your dashboard has no card for today any more",
+    );
+    expect(labels(element)).toEqual(["Leave out: Front", "Leave out: Back"]);
+    element.remove();
+    forgetDashboards();
+    const kept = await open([...DOORS, CALENDAR], { server: takenOver([tile("security"), TODAY]) });
+    expect(labels(kept.element)).toContain("Leave out: Family");
+  });
+
+  it("is offered for people only where Security shows them", async () => {
+    const person = named(single("person", "ada", undefined, { state: "home" }), "Ada");
+    const { element } = await open([...DOORS, person], { server: takenOver([]) });
+    await openLeftOut(element);
+    expect(visible(itemOf(element, "Ada"))).toBe("Ada Person · Appears together with Security");
+    element.remove();
+    forgetDashboards();
+    const kept = await open([...DOORS, person], { server: takenOver([tile("security")]) });
+    expect(labels(kept.element)).toContain("Leave out: Ada");
+  });
+
+  it("shows the whole block to copy where the dashboard is a file", async () => {
+    const server = takenOver([tile("security")], { hide: ["today"] });
+    server.failure = { message: "Not supported" };
+    const { element } = await open(ENTITIES, { server });
+    await press(element, "Leave out: Front");
+    expect(textOf(find(element, "[role=alert]"))).toMatch(/at the top level of your file/);
+    expect(find(element, "pre").textContent).toMatch(
+      /^full_house:\n[^]*topics:\n +hide:\n +- today\n +leave_out:\n +- binary_sensor.front/,
+    );
   });
 });
 

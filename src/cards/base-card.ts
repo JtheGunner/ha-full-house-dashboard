@@ -10,10 +10,15 @@ import {
 } from "lit";
 import type { FullHouseConfig } from "../core/config";
 import { discoveryOf, type Discovery } from "../core/discovery/discovery";
-import { currentUrlPath } from "../core/dashboard-store";
 import { buildHome, roomOf, type Home, type Room } from "../core/home-model";
 import { navigate } from "../core/navigate";
-import { onDashboardAnswer, shownDashboard, type DashboardAnswer } from "../core/shown-dashboard";
+import { currentUrlPath, isGenerated, unmarkGenerated } from "../core/saved-dashboard";
+import {
+  configFor,
+  onDashboardAnswer,
+  shownDashboard,
+  type DashboardAnswer,
+} from "../core/shown-dashboard";
 import { applyLook, styleOf, type StyleName } from "../core/tokens";
 import type { HomeAssistant } from "../core/types";
 import { openPopup, updatePopup } from "../popup/controller";
@@ -220,25 +225,26 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   static override properties: PropertyDeclarations = {
     hass: { attribute: false },
     config: { state: true },
+    preview: { attribute: false },
     look: { type: String, reflect: true },
   };
   static override styles: CSSResultGroup = cardStyles;
 
   declare hass: HomeAssistant | undefined;
   declare config: C | undefined;
+  /** Set by Home Assistant while cards are edited, and in previews. */
+  declare preview: boolean | undefined;
   /** The style of the dashboard, for the parts that differ in more than their colours. */
   declare look: StyleName | undefined;
   /** The home that is drawn; it also changes when an entity is gone, which nothing watches then. */
   private drawn: Home | undefined;
 
   /** The page the card is on; while it is away, the browser may show another dashboard. */
-  private urlPath: string | null | undefined;
+  protected urlPath: string | null | undefined;
   /** The address of the view, which is another one already when the view is left. */
   private page = "";
   private stopListening: (() => void) | undefined;
   private isAnswerNew = false;
-  /** Whether the card shows something that depends on the saved dashboard. */
-  private hasAsked = false;
 
   /** Home Assistant keeps the views of other dashboards and puts them back as they were. */
   override connectedCallback(): void {
@@ -260,7 +266,7 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   }
 
   private readonly onAnswer = (): void => {
-    if (this.ownDashboard && !this.hasAsked) return;
+    if (this.isAutomatic) return;
     this.isAnswerNew = true;
     this.requestUpdate();
   };
@@ -286,21 +292,25 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
     return own === EMPTY_CONFIG ? undefined : own;
   }
 
-  /** What the saved dashboard says; a card that asks is drawn again when the answer is there. */
+  /** Whether the card is on a dashboard that builds itself; then its configuration is the current one. */
+  protected get isAutomatic(): boolean {
+    return this.ownDashboard !== undefined && isGenerated(this.ownDashboard);
+  }
+
+  /** What the saved dashboard says; a card on a dashboard that builds itself need not ask. */
   protected get answer(): DashboardAnswer {
-    this.hasAsked = true;
     return this.hass ? shownDashboard(this.hass, this.urlPath) : "pending";
   }
 
   protected get dashboard(): FullHouseConfig {
-    if (this.ownDashboard) return this.ownDashboard;
-    const { answer } = this;
-    return (typeof answer === "object" && answer.config) || EMPTY_CONFIG;
+    const { ownDashboard } = this;
+    if (ownDashboard && this.isAutomatic) return ownDashboard;
+    return configFor(ownDashboard, this.answer) ?? EMPTY_CONFIG;
   }
 
   /** Before that, the card must not touch the style of the page. */
   protected get isLookKnown(): boolean {
-    return this.ownDashboard !== undefined || this.answer !== "pending";
+    return this.isAutomatic || this.answer !== "pending";
   }
 
   protected home(hass: HomeAssistant): Home {
@@ -315,13 +325,19 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
     return roomOf(hass, this.home(hass), entityId);
   }
 
+  /** Whether a page of the generated dashboard is there; only where it is known to be gone, it is not. */
+  protected hasPage(path: string): boolean {
+    if (this.isAutomatic) return true;
+    const { answer } = this;
+    return typeof answer !== "object" || answer.hasPage(path);
+  }
+
   /**
    * A button over the whole card that opens a page. Where that page is known to be gone, such as
    * deleted after "Take control", only its content is left.
    */
   protected pageButton(path: string, content: unknown, label?: string): TemplateResult {
-    const { answer } = this;
-    if (typeof answer === "object" && !answer.hasPage(path)) return html`<div>${content}</div>`;
+    if (!this.hasPage(path)) return html`<div>${content}</div>`;
     return html`<button
       class="cover"
       aria-label=${label ?? nothing}
@@ -358,6 +374,8 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     this.isAnswerNew = false;
+    // A dashboard that builds itself has no edit mode: Home Assistant has just taken control.
+    if (this.preview && this.ownDashboard) unmarkGenerated(this.ownDashboard);
     this.look = styleOf(this.dashboard);
     if (!this.hass) return;
     if (this.isLookKnown) applyLook(this.hass, this.dashboard);

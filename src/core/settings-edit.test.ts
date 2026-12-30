@@ -10,6 +10,7 @@ import {
   changeRoom,
   changeSettings,
   hideEntities,
+  mergeSettings,
   orderRooms,
   popupEntries,
   removePopup,
@@ -165,5 +166,46 @@ describe("popups", () => {
     expect(
       removePopup({ type, popups: { entities: popups.entities } }, "entities", "light.a"),
     ).toEqual({ type });
+  });
+});
+
+describe("mergeSettings", () => {
+  const opened: FullHouseConfig = {
+    type,
+    title: "Home",
+    popups: { domains: { light: { title: "Lamp" } } },
+  };
+
+  it("keeps what was saved elsewhere in the meantime", () => {
+    const saved: FullHouseConfig = {
+      ...opened,
+      weather: "weather.a",
+      popups: { ...opened.popups, entities: { "light.a": { sections: [] } } },
+    };
+    const edited: FullHouseConfig = {
+      type,
+      style: "sky",
+      popups: { domains: { light: { title: "Lights" } } },
+    };
+    expect(mergeSettings(saved, opened, edited)).toEqual({
+      type,
+      style: "sky",
+      weather: "weather.a",
+      popups: {
+        domains: { light: { title: "Lights" } },
+        entities: { "light.a": { sections: [] } },
+      },
+    });
+  });
+
+  it("removes what was removed, but nothing beside it", () => {
+    expect(mergeSettings(opened, opened, { type, title: "Home" })).toEqual({ type, title: "Home" });
+    const saved = {
+      ...opened,
+      popups: { domains: { light: { title: "Lamp" }, fan: { title: "Fan" } } },
+    };
+    expect(mergeSettings(saved, opened, { type, title: "Home" }).popups).toEqual({
+      domains: { fan: { title: "Fan" } },
+    });
   });
 });

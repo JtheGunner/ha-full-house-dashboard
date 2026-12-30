@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../test/fixture";
 import {
   forgetDashboards,
+  noteDashboard,
   onDashboardAnswer,
   shownDashboard,
   type ShownDashboard,
@@ -71,7 +72,7 @@ describe("shownDashboard", () => {
       views: [{ path: "home", sections: [{ cards: [card("rooms")] }] }, { path: "room-living" }],
     });
     expect(shown.config?.style).toBe("rooms");
-    expect(shown.canSavePopups).toBe(false);
+    expect(shown.canSavePopups).toBe(true);
     expect(shown.hasRoomPage("living")).toBe(true);
     expect(shown.hasRoomPage("bath")).toBe(false);
   });
@@ -86,17 +87,28 @@ describe("shownDashboard", () => {
     });
     expect(shown.hasPage("topic-today")).toBe(true);
     expect(shown.hasPage("topic-security")).toBe(false);
-    expect([...shown.topicTiles!]).toEqual(["security"]);
+    expect([...shown.byHand!.topicTiles]).toEqual(["security"]);
+    expect(shown.byHand!.hasToday).toBe(false);
   });
 
   it("leaves pages and tiles to the strategy, and finds none on a foreign dashboard", async () => {
     const ours = await answered({ strategy: { type: "custom:full-house" } });
     expect(ours.hasPage("topic-today")).toBe(true);
-    expect(ours.topicTiles).toBeUndefined();
+    expect(ours.byHand).toBeUndefined();
     forgetDashboards();
     const foreign = await answered({ views: [] });
     expect(foreign.hasPage("topic-today")).toBe(false);
-    expect(foreign.topicTiles!.size).toBe(0);
+    expect(foreign.byHand!.topicTiles.size).toBe(0);
+  });
+
+  it("counts only the cards that are there, not those in a copy of the settings", async () => {
+    const tile = { type: "custom:fh-topic-card", topic: "home" };
+    const views = [{ title: "Mine", cards: [tile] }];
+    const copy = { type: "custom:full-house", views };
+    const today = { type: "custom:fh-today-card", dashboard: copy };
+    const { byHand } = await answered({ full_house: copy, views: [{ cards: [today] }] });
+    expect(byHand!.topicTiles.size).toBe(0);
+    expect(byHand!.hasToday).toBe(true);
   });
 
   it.each([
@@ -198,5 +210,21 @@ describe("shownDashboard", () => {
 
   it("does not know at once without a connection", () => {
     expect(shownDashboard(fixtureHass({}, []), "home")).toBe("unknown");
+  });
+
+  it("takes over what has just been saved without asking", async () => {
+    const { hass, sent } = connected(() => ({ full_house: { style: "rooms" } }));
+    shownDashboard(hass, "home");
+    await settle();
+    const listener = vi.fn();
+    const stop = onDashboardAnswer(listener);
+    noteDashboard("home", { full_house: { style: "sky" } });
+    expect(shownDashboard(hass, "home")).toMatchObject({
+      source: "block",
+      config: { style: "sky" },
+    });
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(sent).toHaveLength(1);
+    stop();
   });
 });

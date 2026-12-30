@@ -33,10 +33,10 @@ export class FoundLinkCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   protected override render(): TemplateResult | typeof nothing {
-    const { hass, answer } = this;
+    const { hass } = this;
     if (!hass) return nothing;
     // Deleted after "Take control", it leads nowhere.
-    if (typeof answer === "object" && !answer.hasPage(TOPIC_PATHS.found)) return nothing;
+    if (!this.hasPage(TOPIC_PATHS.found)) return nothing;
     return html`<button @click=${() => navigate(this, TOPIC_PATHS.found)}>
       ${t(hass, "found")}<ha-icon icon="mdi:chevron-right"></ha-icon>
     </button>`;

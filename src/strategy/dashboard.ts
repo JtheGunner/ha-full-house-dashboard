@@ -7,6 +7,7 @@ import { t } from "../core/i18n";
 import { withMainRoom } from "../core/main-room";
 import { HOME_PATH, roomPath } from "../core/navigate";
 import { roomGroups } from "../core/room-groups";
+import { barTitle, markGenerated, SETTINGS_KEY } from "../core/saved-dashboard";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { topicSections, topicViews, type TopicSections } from "./topic-views";
 import { BACKGROUND, heading, kindSections, subview, type GeneratedView } from "./view";
@@ -17,6 +18,8 @@ export type OwnView = ViewConfig & { path: string };
 export interface GeneratedDashboard {
   title: string;
   views: (GeneratedView | OwnView)[];
+  /** For the time after "Take control", when the strategy is gone. */
+  [SETTINGS_KEY]: FullHouseConfig;
 }
 
 function homeView(
@@ -31,7 +34,7 @@ function homeView(
     ...extra,
   });
   return {
-    title: config.title ?? t(hass, "home"),
+    title: barTitle(config),
     path: HOME_PATH,
     icon: "mdi:home-outline",
     type: "sections",
@@ -193,6 +196,7 @@ export function generateDashboard(
   hass: HomeAssistant,
 ): GeneratedDashboard {
   validateConfig(config, hass);
+  markGenerated(config);
   // The same home as the cards have, so that both know the same topics.
   const home = homeOf(hass, config);
   const discovery = discoveryOf(hass, config, home);
@@ -202,8 +206,9 @@ export function generateDashboard(
     ...topicViews(hass, config, discovery),
   ];
   return {
-    title: config.title ?? t(hass, "home"),
+    title: barTitle(config),
     views: withNavigation(config, automatic, ownViews(config), t(hass, "home")),
+    [SETTINGS_KEY]: config,
   };
 }
 

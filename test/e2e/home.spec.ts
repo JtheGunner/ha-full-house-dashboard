@@ -20,6 +20,21 @@ test("the home view shows the rooms", async ({ page, dashboard }) => {
   await expect(tiles).toHaveCount(ROOMS.length);
 });
 
+test("the bar at the top shows the title only when one is set", async ({
+  page,
+  dashboard,
+  homeAssistant,
+}, { project }) => {
+  const title = page.locator("hui-root .main-title");
+  await page.goto(`${dashboard}/home`);
+  await expect(page.locator("fh-room-card").first()).toBeVisible();
+  await expect(title).toHaveText("");
+
+  await saveDashboard(homeAssistant, dashboardPath(project.name), { title: "Villa" });
+  await page.goto(`${dashboard}/home`);
+  await expect(title).toHaveText("Villa");
+});
+
 for (const style of ["lamplight", "rooms", "sky", "focus"])
   test(`switching a light moves no card in the style ${style}`, async ({
     page,

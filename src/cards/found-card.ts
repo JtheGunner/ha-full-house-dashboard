@@ -10,6 +10,7 @@ import {
   type Choice,
   type LineState,
 } from "../core/found/choices";
+import { placedByHand } from "../core/found/by-hand";
 import { foundIn, isAlone, type FoundGroup, type FoundLine } from "../core/found/lines";
 import { placeName } from "../core/found/places";
 import { restOf } from "../core/found/rest";
@@ -251,17 +252,21 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   protected override render(): TemplateResult | typeof nothing {
     const { hass, session } = this;
     if (!hass || !session) return nothing;
-    const { answer } = this;
-    // Until the answer is there, it is most likely the dashboard that made this page. The buttons
-    // are drawn then, so that nothing moves, but do nothing yet.
-    const isFixed = typeof answer === "object" && !answer.canSavePopups;
+    // On a dashboard that builds itself there is nothing to ask. Until an answer is there, choices
+    // are most likely possible: the buttons are drawn, so that nothing moves, but do nothing yet.
+    const answer = this.isAutomatic ? "unknown" : this.answer;
+    const saved = typeof answer === "object" ? answer : undefined;
+    const isFixed = saved?.canSavePopups === false;
     const config = session.configOf(this.dashboard);
-    const discovery = this.discoveryWith(hass, config);
+    const found = this.discoveryWith(hass, config);
+    const discovery = saved?.byHand ? placedByHand(found, saved.byHand) : found;
     const canChoose = !isFixed && hass.user?.is_admin === true;
     const isWaiting = answer === "pending";
     const context: Context = { hass, config, discovery, canChoose, isWaiting };
     const view = session.frozen ?? this.viewOf(context);
-    const note = isFixed ? "found_note_fixed" : canChoose ? "found_note" : "found_note_read";
+    const isByHand = !isFixed && saved?.byHand !== undefined;
+    const chosenNote = isByHand ? "found_note_by_hand" : "found_note";
+    const note = isFixed ? "found_note_fixed" : canChoose ? chosenNote : "found_note_read";
     const hasBar = this.dashboard.views?.some(({ subview }) => !subview);
     return html`<div
         class="page"
@@ -269,7 +274,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         style="${warningStyle(styleOf(this.dashboard), modeOf(hass))} --space-below: ${hasBar ? 84 : 14}px"
       >
         <p>${t(hass, view.lines.length > 0 ? note : "found_nothing")}</p>
-        ${view.isAlone ? html`<p>${t(hass, "found_alone")}</p>` : nothing}
+        ${view.isAlone ? html`<p>${t(hass, saved?.byHand ? "found_no_tile" : "found_alone")}</p>` : nothing}
         ${view.lines.length > 0 ? this.groups(context, view) : nothing} ${this.rest(context)}
         ${this.problem(hass, session)}
       </div>
@@ -490,7 +495,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     if (messages.length === 0 && lines === undefined) return nothing;
     return html`<div class="problem">
       <p role="alert">
-        ${lines === undefined ? `${t(hass, "save_failed")}: ${messages.join(" ")}` : t(hass, "found_yaml")}
+        ${lines === undefined ? `${t(hass, "save_failed")}: ${messages.join(" ")}` : t(hass, session.fileNote)}
       </p>
       ${lines === undefined ? nothing : html`<pre tabindex="0">${lines}</pre>`}
     </div>`;

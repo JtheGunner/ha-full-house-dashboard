@@ -204,6 +204,10 @@ function questionLine(context: Context, item: Rated, question: Question): FoundL
   };
 }
 
+/** No choice could bring it back. */
+const isTodayGone = ({ layout }: Discovery, { ability }: Rated): boolean =>
+  layout.isTodayGone === true && topicOf(ability) === "today";
+
 /** Why something is not shown, the reason that explains most first. */
 function leftReason({ discovery }: Context, item: Rated): LeftReason | undefined {
   const order: LeftReason[] = [
@@ -214,6 +218,7 @@ function leftReason({ discovery }: Context, item: Rated): LeftReason | undefined
     "mirror",
     "service",
   ];
+  if (isTodayGone(discovery, item)) return "today_gone";
   if (item.isShown) return isMissingInToday(discovery, item) ? "default_list" : undefined;
   return order.find((reason) => (item.reasons as string[]).includes(reason));
 }
@@ -244,6 +249,7 @@ function deviceLine(context: Context, items: Rated[]): FoundLine {
   const along = partsAlong(discovery, main!);
   const lead = main!.program?.state ?? main!.entities[0]!;
   const isShown = main!.isShown && !isMissingInToday(discovery, main!);
+  const isGone = isTodayGone(discovery, main!);
   const reason = leftReason(context, main!);
   const whole = isWhole(main!);
   // A part that was left out before its device would else come back with it.
@@ -277,21 +283,23 @@ function deviceLine(context: Context, items: Rated[]): FoundLine {
     kind: [topic, isShown, ...items.map((item) => item.ability), reason].join(" "),
     things: THINGS[ability],
     shared: join([...what, note, !isShown && why]),
-    subject: {
-      type: "device",
-      thing,
-      ids,
-      leads: unique([lead, ...[...meant, ...along].flatMap(needWord)]),
-      // The parts of a real machine go with it, see `rate`.
-      leave: whole
-        ? unique([
-            lead,
-            ...[...others.filter(({ ability }) => ability !== "wears"), ...along].flatMap(
-              ({ entities }) => entities,
-            ),
-          ])
-        : ids,
-    },
+    subject: isGone
+      ? undefined
+      : {
+          type: "device",
+          thing,
+          ids,
+          leads: unique([lead, ...[...meant, ...along].flatMap(needWord)]),
+          // The parts of a real machine go with it, see `rate`.
+          leave: whole
+            ? unique([
+                lead,
+                ...[...others.filter(({ ability }) => ability !== "wears"), ...along].flatMap(
+                  ({ entities }) => entities,
+                ),
+              ])
+            : ids,
+        },
   };
 }
 
@@ -308,11 +316,12 @@ function withParts(hass: HomeAssistant, item: Rated): string {
 }
 
 /** Without Security there is no place for people, and no choice either. */
-function peopleLines({ hass, discovery, chosen }: Context): FoundLine[] {
+function peopleLines({ hass, config, discovery, chosen }: Context): FoundLine[] {
   const { people, layout } = discovery;
-  const hasPlace = placeOf(discovery, "security") !== undefined;
+  const leftOut = entityIdSet(config.topics?.leave_out);
   return people.map((id) => {
     const isShown = layout.people.includes(id);
+    const hasPlace = placeOf(discovery, "security") !== undefined && (isShown || leftOut.has(id));
     const why = !hasPlace
       ? "found_with_security"
       : !isShown

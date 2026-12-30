@@ -2,43 +2,41 @@ import { answerOf } from "./answer";
 import { validateConfig, type FullHouseConfig, type PopupsConfig } from "./config";
 import { holdPlace } from "./hold-place";
 import { t } from "./i18n";
+import { SETTINGS_KEY, settingsIn, withSettings, type SavedDashboard } from "./saved-dashboard";
+import { noteDashboard } from "./shown-dashboard";
 import type { HomeAssistant } from "./types";
-
-export const STRATEGY_TYPE = "custom:full-house";
 
 /** Why a change could not be saved; `yaml`: the dashboard is kept in a file. */
 export class SaveError extends Error {
   constructor(
     readonly reason: "yaml" | "other",
     message: string,
+    /** What belongs at the top level of the file once Home Assistant has taken control. */
+    readonly block?: object,
   ) {
     super(message);
   }
 }
 
-/** The dashboard of the current page; Home Assistant's default one has no path of its own. */
-export function currentUrlPath(): string | null {
-  const path = window.location.pathname.split("/")[1] ?? "";
-  return path === "" || path === "lovelace" ? null : path;
-}
-
-function toSaveError(error: unknown): SaveError {
+function toSaveError(error: unknown, block?: object): SaveError {
   if (error instanceof SaveError) return error;
   const message =
     typeof error === "object" && error !== null && "message" in error
       ? String(error.message)
       : String(error);
-  return new SaveError(/not supported/i.test(message) ? "yaml" : "other", message);
+  return /not supported/i.test(message)
+    ? new SaveError("yaml", message, block)
+    : new SaveError("other", message);
 }
 
 /** The last change of each dashboard, so that the next one starts from its result. */
 const running = new Map<string | null, Promise<unknown>>();
 
 /**
- * Changes the settings in the saved dashboard and returns its new configuration. It starts from what
- * is saved now, so that changes made elsewhere in the meantime survive. One change follows the other.
+ * Changes the settings of the saved dashboard and returns the new ones. It starts from what is
+ * saved now, so that changes made elsewhere in the meantime survive. One change follows the other.
  */
-export function saveDashboard(
+export function saveSettings(
   hass: HomeAssistant,
   url_path: string | null,
   change: (config: FullHouseConfig) => FullHouseConfig,
@@ -57,43 +55,41 @@ async function save(
   url_path: string | null,
   change: (config: FullHouseConfig) => FullHouseConfig,
 ): Promise<FullHouseConfig> {
+  let block: object | undefined;
   try {
     if (!hass.callWS) throw new SaveError("other", t(hass, "no_connection"));
     const silence = (): SaveError => new SaveError("other", t(hass, "no_answer"));
     const saved = await answerOf(
-      hass.callWS<{ strategy?: FullHouseConfig }>({ type: "lovelace/config", url_path }),
+      hass.callWS<SavedDashboard>({ type: "lovelace/config", url_path }),
       silence,
     );
-    if (saved.strategy?.type !== STRATEGY_TYPE)
-      throw new SaveError("other", t(hass, "not_our_dashboard"));
-    const strategy = change(saved.strategy);
+    const settings = settingsIn(saved);
+    if (!settings) throw new SaveError("other", t(hass, "not_our_dashboard"));
+    const next = change(settings.config);
     // A configuration that fails here would replace the whole dashboard with an error.
-    validateConfig(strategy, hass);
+    validateConfig(next, hass);
+    if (settings.source !== "strategy") block = { [SETTINGS_KEY]: next };
+    const config = withSettings(hass, saved, settings, next);
     const letGo = holdPlace();
     try {
-      await answerOf(
-        hass.callWS({ type: "lovelace/config/save", url_path, config: { ...saved, strategy } }),
-        silence,
-      );
+      await answerOf(hass.callWS({ type: "lovelace/config/save", url_path, config }), silence);
     } finally {
       letGo();
     }
-    return strategy;
+    noteDashboard(url_path, config);
+    return next;
   } catch (error) {
-    throw toSaveError(error);
+    throw toSaveError(error, block);
   }
 }
 
-/** Changes only the popups of the saved dashboard. */
+/** Changes only the popups. */
 export const savePopups = (
   hass: HomeAssistant,
   url_path: string | null,
   change: (popups: PopupsConfig | undefined) => PopupsConfig | undefined,
 ): Promise<FullHouseConfig> =>
-  saveDashboard(hass, url_path, (config) => {
-    const next: FullHouseConfig = { ...config };
-    const popups = change(config.popups);
-    if (popups) next.popups = popups;
-    else delete next.popups;
-    return next;
+  saveSettings(hass, url_path, ({ popups, ...config }) => {
+    const next = change(popups);
+    return next ? { ...config, popups: next } : config;
   });

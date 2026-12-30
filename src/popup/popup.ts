@@ -13,17 +13,17 @@ import { deviceEntities, roomOf } from "../core/home-model";
 import { t } from "../core/i18n";
 import { friendlyName, nameInRoom, nameOfDevice, nameOnDevice } from "../core/names";
 import { inUpkeep, partLevels, readingsOf } from "../core/preset";
-import { SOLID_SURFACES } from "../core/surfaces";
 import { domainOf, isActive, isUnavailable, lookOf, stateText } from "../core/state";
 import { iconOfParts } from "../core/topics/household";
 import { isBusy, machineOf } from "../core/topics/machine";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { hasDuePart, partsOnlyOf, upkeepOf, type Upkeep } from "../core/upkeep";
-import { currentUrlPath } from "../core/dashboard-store";
+import { currentUrlPath } from "../core/saved-dashboard";
 import { onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
 import { BackButton } from "./back-button";
 import { controlsFor, withNeededControls, withUpkeep } from "./controls";
 import type { PopupTarget } from "./controller";
+import { frameStyles } from "./frame-styles";
 import type { PopupEditor } from "./editor/popup-editor";
 
 const MAX_DEVICE_ENTITIES = 12;
@@ -38,214 +38,85 @@ export class FullHousePopup extends LitElement {
     isEditing: { state: true },
   };
 
-  static override styles = css`
-    dialog {
-      width: min(560px, calc(100vw - 32px));
-      max-width: none;
-      max-height: min(860px, calc(100dvh - 48px));
-      padding: 0;
-      border: 0;
-      border-radius: var(--fh-radius-popup);
-      ${SOLID_SURFACES}
-      color: var(--fh-text);
-      background: var(--fh-popup);
-      box-shadow: var(--fh-shadow-popup);
-      overflow: hidden;
-      /* The upper edge is fixed: whatever changes below, the switch stays under the finger. */
-      margin: max(24px, calc((100dvh - 860px) / 2)) auto auto;
-      font-family: var(--fh-font);
-      font-variant-numeric: tabular-nums;
-      -webkit-font-smoothing: antialiased;
-    }
-    dialog[open] {
-      display: flex;
-      flex-direction: column;
-      animation: appear 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-    dialog::backdrop {
-      background: var(--fh-backdrop);
-      animation: dim 0.24s ease-out;
-    }
-    @keyframes appear {
-      from {
-        opacity: 0;
-        transform: translateY(16px) scale(0.97);
+  static override styles = [
+    frameStyles,
+    css`
+      .circle {
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 48px;
+        height: 48px;
+        border-radius: var(--fh-radius-icon);
+        --mdc-icon-size: 24px;
+        color: var(--fh-text-soft);
+        background: var(--fh-control);
+        transition: color 0.2s;
       }
-    }
-    @keyframes slide-in {
-      from {
-        transform: translateY(100%);
+      .circle.active {
+        color: var(--fh-on-accent);
+        background: var(--fh-icon-on);
       }
-    }
-    @keyframes dim {
-      from {
-        opacity: 0;
+      .label {
+        font-size: 14px;
+        text-wrap: balance;
+        color: var(--fh-text-soft);
       }
-    }
-    header {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 20px 18px 14px;
-    }
-    .circle {
-      display: grid;
-      place-items: center;
-      flex: none;
-      width: 48px;
-      height: 48px;
-      border-radius: var(--fh-radius-icon);
-      --mdc-icon-size: 24px;
-      color: var(--fh-text-soft);
-      background: var(--fh-control);
-      transition: color 0.2s;
-    }
-    .circle.active {
-      color: var(--fh-on-accent);
-      background: var(--fh-icon-on);
-    }
-    .titles {
-      flex: 1;
-      min-width: 0;
-    }
-    h2 {
-      margin: 0;
-      font-size: 19px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-      line-height: 1.25;
-      overflow-wrap: anywhere;
-    }
-    /* Focused by the popup itself when its content changes; it is no control. */
-    h2:focus {
-      outline: none;
-    }
-    .label {
-      font-size: 14px;
-      text-wrap: balance;
-      color: var(--fh-text-soft);
-    }
-    /* Where a tap switches the device, its state changes and must not add a line. */
-    .titles:is(.steady, :has(+ fh-switch)) .label {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .tool,
-    .wide {
-      font: inherit;
-      color: inherit;
-      border: 0;
-      cursor: pointer;
-      background: var(--fh-control);
-    }
-    .tool {
-      display: grid;
-      place-items: center;
-      flex: none;
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      --mdc-icon-size: 20px;
-    }
-    .wide {
-      min-height: 48px;
-      border-radius: var(--fh-radius-control);
-      font-size: 14px;
-      font-weight: 600;
-    }
-    .foot {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 0 8px;
-    }
-    .quiet {
-      padding: 0 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      color: var(--fh-text-soft);
-      background: none;
-      --mdc-icon-size: 18px;
-    }
-    @media (hover: hover) {
-      .tool:hover,
-      .wide:hover {
-        background: color-mix(in srgb, var(--fh-text) 8%, var(--fh-control));
+      /* Where a tap switches the device, its state changes and must not add a line. */
+      .titles:is(.steady, :has(+ fh-switch)) .label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
-    }
-    button:focus-visible {
-      outline: 2px solid var(--fh-accent-text);
-      outline-offset: 2px;
-    }
-    .body {
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      padding: 2px 18px 24px;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 20px;
-    }
-    section {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 10px;
-    }
-    section:has(> [hidden]:last-child) {
-      display: none;
-    }
-    /* Its height is not known yet; what follows would jump from under a finger. */
-    section:has(> [loading]) ~ * {
-      visibility: hidden;
-    }
-    h3 {
-      margin: 0 2px;
-      font-size: 17px;
-      font-weight: 600;
-    }
-    .text {
-      padding: 16px 18px;
-      border-radius: var(--fh-radius);
-      background: var(--fh-surface);
-      box-shadow: var(--fh-shadow);
-      font-size: 14px;
-      line-height: 1.5;
-      white-space: pre-line;
-    }
-    @media (max-width: 600px) {
-      dialog {
-        width: 100vw;
-        height: calc(100dvh - 24px);
-        max-height: none;
-        margin: 24px 0 0;
-        border-radius: var(--fh-radius-popup) var(--fh-radius-popup) 0 0;
+      .foot {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0 8px;
       }
-      dialog[open] {
-        animation: slide-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+      .quiet {
+        padding: 0 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        color: var(--fh-text-soft);
+        background: none;
+        --mdc-icon-size: 18px;
       }
-      .body {
-        flex: 1;
-        align-content: start;
-        padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      section {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
       }
-    }
-    /* The buttons of the editor stick to the bottom edge and bring their own space. */
-    .body.editing {
-      padding-bottom: 0;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      * {
-        transition: none !important;
+      section:has(> [hidden]:last-child) {
+        display: none;
       }
-      dialog[open],
-      dialog::backdrop {
-        animation: none;
+      /* Its height is not known yet; what follows would jump from under a finger. */
+      section:has(> [loading]) ~ * {
+        visibility: hidden;
       }
-    }
-    ${deviceListStyles}
-  `;
+      h3 {
+        margin: 0 2px;
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .text {
+        padding: 16px 18px;
+        border-radius: var(--fh-radius);
+        background: var(--fh-surface);
+        box-shadow: var(--fh-shadow);
+        font-size: 14px;
+        line-height: 1.5;
+        white-space: pre-line;
+      }
+      /* The buttons of the editor stick to the bottom edge and bring their own space. */
+      .body.editing {
+        padding-bottom: 0;
+      }
+      ${deviceListStyles}
+    `,
+  ];
 
   declare hass: HomeAssistant | undefined;
   declare stack: PopupTarget[];
