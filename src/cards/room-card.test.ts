@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
+import { socket } from "../../test/homes/parts";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import { bathroom, RUNNING, WASHER, washer, withSocket } from "../../test/washer";
 import { accentStyle } from "../core/accent";
+import type { TopicsConfig } from "../core/config";
 import { forgetDashboards } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
 import { presenceOf, RoomCard, type RoomCardConfig } from "./room-card";
@@ -534,6 +536,82 @@ describe("fh-room-card with a machine", () => {
       "switch.plug",
     ]);
     expect(switches).toEqual([1, 0]);
+  });
+
+  const says = (card: Element): string => textOf(find(card, ".words .label"));
+  const topics = (topics: TopicsConfig): Partial<RoomCardConfig> => ({
+    dashboard: { ...OURS, topics },
+  });
+  const STOPPED = { ...RUNNING, state: "off" };
+  const fan: FixtureEntity = { id: "fan.washer", device: "washer", area: "bath", state: "on" };
+
+  it("does not count the socket of a machine that is off", async () => {
+    const hass = withState(withSocket(), WASHER, "off");
+    expect(hass.states["switch.plug"]!.state).toBe("on");
+    expect(says(await bath({}, hass))).toBe("All off");
+  });
+
+  it("counts a machine that runs once, with its socket and the entities of its device", async () => {
+    expect(says(await bath({}))).toBe("1 device on");
+    const hass = withSocket("on", fan, ...socket("washer", "bath"));
+    expect(says(await bath({}, withState(hass, "switch.washer", "on")))).toBe("1 device on");
+  });
+
+  it.each([
+    ["paused", "1 device on"],
+    ["delay_wait", "1 device on"],
+    ["finished", "All off"],
+    ["interrupted", "All off"],
+    ["unavailable", "All off"],
+  ])("counts a machine only while its program is under way: %s", async (state, expected) => {
+    expect(says(await bath({}, withState(withSocket(), WASHER, state)))).toBe(expected);
+  });
+
+  it("counts a fan of a machine that is off like any other", async () => {
+    expect(says(await bath({}, bathroom(...washer(STOPPED), fan)))).toBe("1 device on");
+  });
+
+  it("counts a socket without a machine", async () => {
+    expect(
+      says(await bath({}, withState(bathroom(...socket("plug", "bath")), "switch.plug", "on"))),
+    ).toBe("1 device on");
+  });
+
+  it("counts any other switch beside a machine", async () => {
+    const pump: FixtureEntity = { id: "switch.pump", area: "bath", state: "on" };
+    const hass = withState(withSocket("on", pump), WASHER, "off");
+    expect(says(await bath({}, hass))).toBe("1 device on");
+  });
+
+  it("counts a socket that the user wants to switch", async () => {
+    const hass = withState(withSocket(), WASHER, "off");
+    const card = await bath(topics({ switchable: ["switch.plug"] }), hass);
+    expect(says(card)).toBe("1 device on");
+  });
+
+  it("counts neither a machine that the user left out nor its socket", async () => {
+    expect(says(await bath(topics({ leave_out: [WASHER] })))).toBe("All off");
+  });
+
+  it("counts a machine only in its own room", async () => {
+    const hass = bathroom(...washer(RUNNING, "washer", "cellar"));
+    expect(says(await bath({}, hass))).toBe("All off");
+  });
+
+  it("speaks of the lights before a machine", async () => {
+    expect(says(await bath({}, withState(withSocket(), "light.bath", "on")))).toBe("1 light on");
+  });
+
+  it("follows a machine that starts and stops while nothing else changes", async () => {
+    const card = await bath({}, withState(withSocket(), WASHER, "off"));
+    for (const [state, expected] of [
+      ["running", "1 device on"],
+      ["off", "All off"],
+    ] as const) {
+      card.hass = withState(card.hass!, WASHER, state);
+      await card.updateComplete;
+      expect(says(card)).toBe(expected);
+    }
   });
 });
 
