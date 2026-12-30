@@ -28,8 +28,8 @@ export const en = {
   switch_to_dark: "Switch to dark mode",
   switch_to_light: "Switch to light mode",
   // `count_…` is a short text in the header or on a tile, `title_…` the title of the list behind it.
-  count_batteries_low: { one: "{count} battery low", other: "{count} battery low" },
-  title_batteries_low: "Battery low",
+  count_batteries_low: { one: "{count} battery low", other: "{count} batteries low" },
+  title_batteries_low: { one: "Battery low", other: "Batteries low" },
   // Detectors that warn (smoke, gas, water) and sensors that report a problem.
   count_problems: { one: "{count} problem", other: "{count} problems" },
   title_problems: { one: "Problem", other: "Problems" },
@@ -296,9 +296,12 @@ export const en = {
   tasks_unreadable: "The tasks cannot be read",
   list_unreadable: "This list cannot be read",
   next_days: "Next seven days",
-  // At the end of a list of events or tasks.
-  and_more: { one: "and {count} more", other: "and {count} more" },
-  // More parts of a device, behind the names of the first ones or the level of the worst.
+  // Events of a calendar: the last line of a day on the page Today.
+  more_events: { one: "and {count} more", other: "and {count} more" },
+  // Tasks of a to-do list: the last line of a list on the page Today.
+  more_tasks: { one: "and {count} more", other: "and {count} more" },
+  // Parts of a device to replace, such as filters and brushes. `{first}` has the names of the first
+  // ones, or the level of the most worn one, such as "3 %".
   parts_and_more: { one: "{first} and {count} more", other: "{first} and {count} more" },
   leave_out: "Leave out",
   level_left: "What is left",

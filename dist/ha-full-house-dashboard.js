@@ -822,9 +822,12 @@ mn, hn = e((() => {
 		switch_to_light: "Zu Hell wechseln",
 		count_batteries_low: {
 			one: "{count} Batterie schwach",
-			other: "{count} Batterie schwach"
+			other: "{count} Batterien schwach"
 		},
-		title_batteries_low: "Batterie schwach",
+		title_batteries_low: {
+			one: "Batterie schwach",
+			other: "Batterien schwach"
+		},
 		count_problems: {
 			one: "{count} Problem",
 			other: "{count} Probleme"
@@ -1104,12 +1107,16 @@ mn, hn = e((() => {
 		tasks_unreadable: "Die Aufgaben können nicht gelesen werden",
 		list_unreadable: "Diese Liste kann nicht gelesen werden",
 		next_days: "Nächste sieben Tage",
-		and_more: {
+		more_events: {
+			one: "und {count} weiterer",
+			other: "und {count} weitere"
+		},
+		more_tasks: {
 			one: "und {count} weitere",
 			other: "und {count} weitere"
 		},
 		parts_and_more: {
-			one: "{first} und {count} weitere",
+			one: "{first} und {count} weiteres",
 			other: "{first} und {count} weitere"
 		},
 		leave_out: "Weglassen",
@@ -1351,9 +1358,12 @@ gn, _n = e((() => {
 		switch_to_light: "Switch to light mode",
 		count_batteries_low: {
 			one: "{count} battery low",
-			other: "{count} battery low"
+			other: "{count} batteries low"
 		},
-		title_batteries_low: "Battery low",
+		title_batteries_low: {
+			one: "Battery low",
+			other: "Batteries low"
+		},
 		count_problems: {
 			one: "{count} problem",
 			other: "{count} problems"
@@ -1633,7 +1643,11 @@ gn, _n = e((() => {
 		tasks_unreadable: "The tasks cannot be read",
 		list_unreadable: "This list cannot be read",
 		next_days: "Next seven days",
-		and_more: {
+		more_events: {
+			one: "and {count} more",
+			other: "and {count} more"
+		},
+		more_tasks: {
 			one: "and {count} more",
 			other: "and {count} more"
 		},
@@ -10375,7 +10389,8 @@ var T5 = {
 		}(e, r, t, L(this.dashboard.topics?.show));
 		return i.length === 0 ? v`${d8(C(e, "next_days"))} ${this.empty(e, T5[n])}` : i.map(({ day: n, events: r, more: i }) => v`${d8(Ex(e, n, t))}
           <ul class="surface" role="list" lang=${S(e)}>
-            ${r.map((n) => this.event(e, n, t))} ${this.more(e, i)}
+            ${r.map((n) => this.event(e, n, t))}
+            ${this.more(e, "more_events", i)}
           </ul>`);
 	}
 	event(e, t, n) {
@@ -10415,7 +10430,7 @@ var T5 = {
 		return v`${d8(K(s, r))}
     ${i ? this.empty(e, i) : v`<ul class="surface" role="list" lang=${S(e)}>
             ${pn(a, ({ uid: e }) => e, (t) => v`<li>${this.task(e, t, c, n)}</li>`)}
-            ${this.more(e, o)}
+            ${this.more(e, "more_tasks", o)}
           </ul>`}`;
 	}
 	task(e, t, n, r) {
@@ -10444,8 +10459,8 @@ var T5 = {
       ${s}
     </button>` : v`<div class="line fixed ${c}">${s}</div>`;
 	}
-	more(e, t) {
-		return t === 0 ? y : v`<li class="more">${C(e, "and_more", { count: t })}</li>`;
+	more(e, t, n) {
+		return n === 0 ? y : v`<li class="more">${C(e, t, { count: n })}</li>`;
 	}
 	empty(e, t) {
 		return v`<div class="surface empty">${C(e, t)}</div>`;

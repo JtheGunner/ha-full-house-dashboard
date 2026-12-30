@@ -66,7 +66,7 @@ describe("t", () => {
   });
 
   it("leaves values as they are", () => {
-    expect(t({}, "and_more", { count: "{count} $& $1" })).toBe("and {count} $& $1 more");
+    expect(t({}, "more_tasks", { count: "{count} $& $1" })).toBe("and {count} $& $1 more");
   });
 
   it.each(Object.entries(dictionaries))("has every text in %s", (_, dictionary) => {
@@ -108,6 +108,15 @@ describe("whole texts", () => {
     ["in_minutes", { value: 42 }, "in 42 min", "in 42 min"],
     ["hours_left", { value: "1:20" }, "1:20 h", "1:20 h"],
     ["now_degrees", { value: "21°" }, "Now 21°", "Jetzt 21°"],
+    ["parts_and_more", { first: "Filter", count: 2 }, "Filter and 2 more", "Filter und 2 weitere"],
+    ["more_events", { count: 1 }, "and 1 more", "und 1 weiterer"],
+    ["more_events", { count: 2 }, "and 2 more", "und 2 weitere"],
+    ["more_tasks", { count: 1 }, "and 1 more", "und 1 weitere"],
+    ["more_tasks", { count: 2 }, "and 2 more", "und 2 weitere"],
+    ["count_batteries_low", { count: 1 }, "1 battery low", "1 Batterie schwach"],
+    ["count_batteries_low", { count: 3 }, "3 batteries low", "3 Batterien schwach"],
+    ["title_batteries_low", { count: 1 }, "Battery low", "Batterie schwach"],
+    ["title_batteries_low", { count: 3 }, "Batteries low", "Batterien schwach"],
     ["device_not_reachable", {}, "Not reachable", "Nicht erreichbar"],
     ["device_battery_low", {}, "Battery low", "Batterie schwach"],
     ["found_devices", { count: 6 }, "6 devices", "6 Geräte"],
@@ -123,7 +132,7 @@ describe("whole texts", () => {
       "parts_and_more",
       { first: "Filter, Brush", count: 1 },
       "Filter, Brush and 1 more",
-      "Filter, Brush und 1 weitere",
+      "Filter, Brush und 1 weiteres",
     ],
   ] satisfies [LocaleKey, Record<string, string | number>, string, string][])(
     "says %s with %j",

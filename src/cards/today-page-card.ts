@@ -153,7 +153,8 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
       ({ day, events, more }) =>
         html`${listHeading(dayWords(hass, day, now))}
           <ul class="surface" role="list" lang=${languageOf(hass)}>
-            ${events.map((event) => this.event(hass, event, now))} ${this.more(hass, more)}
+            ${events.map((event) => this.event(hass, event, now))}
+            ${this.more(hass, "more_events", more)}
           </ul>`,
     );
   }
@@ -208,7 +209,7 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
               ({ uid }) => uid,
               (line) => html`<li>${this.task(hass, line, canTick, now)}</li>`,
             )}
-            ${this.more(hass, more)}
+            ${this.more(hass, "more_tasks", more)}
           </ul>`
     }`;
   }
@@ -236,9 +237,13 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
     </button>`;
   }
 
-  private more(hass: HomeAssistant, count: number): TemplateResult | typeof nothing {
+  private more(
+    hass: HomeAssistant,
+    text: LocaleKey,
+    count: number,
+  ): TemplateResult | typeof nothing {
     if (count === 0) return nothing;
-    return html`<li class="more">${t(hass, "and_more", { count })}</li>`;
+    return html`<li class="more">${t(hass, text, { count })}</li>`;
   }
 
   private empty(hass: HomeAssistant, message: LocaleKey): TemplateResult {
