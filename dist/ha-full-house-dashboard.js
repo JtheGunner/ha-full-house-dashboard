@@ -3237,8 +3237,8 @@ Sn, Cn = e((() => {
 		program_finished: "Terminado",
 		program_stopped: "Interrumpido",
 		program_off: "Apagado",
-		done_at: "termina a las {time}",
-		title_done_at: "Termina a las",
+		done_at: "fin: {time}",
+		title_done_at: "Fin",
 		minutes_left: "{value} min",
 		hours_left: "{value} h",
 		count_not_reachable: {
@@ -3794,7 +3794,7 @@ wn, Tn = e((() => {
 		title_needs_you: "Besoin de vous",
 		all_done: "Tout est fait",
 		maintenance_due: "Entretien nécessaire",
-		part_left: "{amount} restants",
+		part_left: "reste {amount}",
 		part_used: "{amount} d'utilisation",
 		needs_care: "Demande des soins",
 		plant_moisture_low: "Sol trop sec",
@@ -4845,8 +4845,8 @@ tr, nr = e((() => {
 		program_finished: "Terminato",
 		program_stopped: "Interrotto",
 		program_off: "Spento",
-		done_at: "fine alle {time}",
-		title_done_at: "Fine alle",
+		done_at: "fine: {time}",
+		title_done_at: "Fine",
 		minutes_left: "{value} min",
 		hours_left: "{value} h",
 		count_not_reachable: {
@@ -7059,8 +7059,8 @@ lr, ur = e((() => {
 		program_finished: "Terminado",
 		program_stopped: "Interrompido",
 		program_off: "Desligado",
-		done_at: "termina às {time}",
-		title_done_at: "Termina às",
+		done_at: "fim: {time}",
+		title_done_at: "Fim",
 		minutes_left: "{value} min",
 		hours_left: "{value} h",
 		count_not_reachable: {
@@ -7595,8 +7595,8 @@ dr, fr = e((() => {
 		program_finished: "Concluído",
 		program_stopped: "Interrompido",
 		program_off: "Desligado",
-		done_at: "termina às {time}",
-		title_done_at: "Termina às",
+		done_at: "fim: {time}",
+		title_done_at: "Fim",
 		minutes_left: "{value} min",
 		hours_left: "{value} h",
 		count_not_reachable: {
@@ -10910,9 +10910,9 @@ var us, I, L, ds, fs, ps, ms, hs, gs, _s, R = e((() => {
 	};
 }));
 // src/core/card-options.ts
-function vs(e, t) {
-	let n = e[t];
-	Ss(n) && ic(t, "config_required");
+function vs(e, t, n) {
+	let r = e[t], i = !n || n.includes(r);
+	(Ss(r) || !i) && ic(t, "config_required");
 }
 function ys(e, t) {
 	for (let [n, r] of Object.entries(t)) {
@@ -18736,7 +18736,7 @@ var n9 = {
 		return v`<div class="surface empty">${C(e, t)}</div>`;
 	}
 };
-x(), T_(), Y(), Em(), w(), E(), P(), a0(), _v(), bv(), $();
+x(), T_(), ac(), Y(), Em(), w(), E(), P(), a0(), _v(), bv(), $();
 var i9 = class extends Q {
 	static {
 		this.styles = [Z, l`
@@ -18778,8 +18778,7 @@ var i9 = class extends Q {
 		super(), new Tm(this);
 	}
 	setConfig(e) {
-		if (!Object.hasOwn(pv, e.topic ?? "")) throw Error("Full House: a topic is required");
-		super.setConfig(e);
+		vs(e, "topic", Object.keys(pv)), super.setConfig(e);
 	}
 	tile(e) {
 		let t = this.config?.topic;

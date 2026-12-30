@@ -37,7 +37,15 @@ afterEach(() => {
 describe("fh-topic-card", () => {
   it("needs a topic", () => {
     const element = document.createElement("fh-topic-card") as TopicCard;
-    expect(() => element.setConfig({ type: "" } as never)).toThrow(/topic/);
+    const configure = (topic?: string) => () => element.setConfig({ type: "", topic } as never);
+    expect(configure()).toThrow("Full House: topic is required");
+    expect(configure("garden")).toThrow("Full House: topic is required");
+    document.documentElement.lang = "fr";
+    try {
+      expect(configure()).toThrow("Full House: topic est obligatoire");
+    } finally {
+      document.documentElement.lang = "";
+    }
   });
 
   it("shows icon, name, figure and line, and opens its page", async () => {

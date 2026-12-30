@@ -60,9 +60,10 @@ const fail = (option: string, reason: LocaleKey, detail = ""): never => {
 };
 
 /** For what a card cannot do without; `checkOptions` passes over absent options. */
-export function requireOption(config: object, option: string): void {
+export function requireOption(config: object, option: string, known?: readonly string[]): void {
   const value = (config as Record<string, unknown>)[option];
-  if (isAbsent(value)) fail(option, "config_required");
+  const isKnown = !known || known.includes(value as string);
+  if (isAbsent(value) || !isKnown) fail(option, "config_required");
 }
 
 /** Throws "Full House: <option> <reason>" in the language of the page. */

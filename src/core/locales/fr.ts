@@ -228,7 +228,7 @@ export const fr: Locale = {
   title_needs_you: "Besoin de vous",
   all_done: "Tout est fait",
   maintenance_due: "Entretien nécessaire",
-  part_left: "{amount} restants",
+  part_left: "reste {amount}",
   part_used: "{amount} d'utilisation",
   needs_care: "Demande des soins",
   plant_moisture_low: "Sol trop sec",
