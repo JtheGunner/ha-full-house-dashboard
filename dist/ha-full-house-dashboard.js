@@ -29576,11 +29576,16 @@ function bR(e, t) {
 	return n?.area_id ?? e.devices[n?.device_id ?? ""]?.area_id ?? "";
 }
 L(), Eb();
-var xR = 864e5, SR = 60, CR = "00:00", wR = 5, TR = (e, { yearly: t, weekdays: n }, r) => ({
-	isYearly: typeof t == "boolean" ? t : e.type === "date" ? nz(e, r) : void 0,
-	hasAllDays: Array.isArray(n) ? n.length === tl.length : r.hasAllDays
-});
-function ER(e, t, n = {}) {
+var xR = 864e5, SR = 366, CR = 60, wR = "00:00", TR = 5;
+function ER(e, t, n) {
+	let { yearly: r, weekdays: i, to: a } = t;
+	return {
+		isYearly: e.type === "date" ? r ?? rz(e, n) : void 0,
+		hasAllDays: Array.isArray(i) ? i.length === tl.length : n.hasAllDays,
+		hasChosenLast: "to" in t ? !!a : n.hasChosenLast
+	};
+}
+function ez(e, t, n = {}) {
 	switch (e.type) {
 		case "time": return {
 			start: e.start,
@@ -29588,7 +29593,7 @@ function ER(e, t, n = {}) {
 			weekdays: e.weekdays ?? (n.hasAllDays ? [...tl] : [])
 		};
 		case "date": return {
-			yearly: nz(e, n),
+			yearly: rz(e, n),
 			...sz(e, t),
 			start: e.start,
 			end: e.end
@@ -29601,9 +29606,9 @@ function ER(e, t, n = {}) {
 		};
 	}
 }
-function ez(e, t, n, r = {}) {
+function tz(e, t, n, r = {}) {
 	let i = { ...t };
-	for (let e of ["start", "end"]) e in i && (i[e] = tz(i[e]));
+	for (let e of ["start", "end"]) e in i && (i[e] = nz(i[e]));
 	if ("search" in i && !String(i.search ?? "").trim() && (i.search = void 0), e.type !== "date") return i;
 	let { yearly: a, from: o, to: s, ...c } = i;
 	return {
@@ -29613,7 +29618,7 @@ function ez(e, t, n, r = {}) {
 				start: void 0,
 				end: void 0
 			};
-			let { start: n = CR, end: r = CR } = {
+			let { start: n = wR, end: r = wR } = {
 				...e,
 				...t
 			};
@@ -29624,10 +29629,10 @@ function ez(e, t, n, r = {}) {
 		}(e, i) : {},
 		...a === void 0 ? {} : function(e, t, n) {
 			let { from: r, to: i } = e;
-			if (t === nz(e)) return {};
+			if (t === rz(e)) return {};
 			if (t) return {
-				from: r?.slice(wR),
-				to: i?.slice(wR)
+				from: r?.slice(TR),
+				to: i?.slice(TR)
 			};
 			let [a, o] = lz(r, i, cz(n));
 			return {
@@ -29635,29 +29640,32 @@ function ez(e, t, n, r = {}) {
 				to: o && uz(o)
 			};
 		}(e, a === !0, n),
-		..."from" in i ? rz(e, "from", o, r) : {},
-		..."to" in i ? rz(e, "to", s, r) : {}
+		..."from" in i ? iz(e, "from", o, r) : {},
+		..."to" in i ? iz(e, "to", s, r) : {}
 	};
 }
-var tz = (e) => typeof e == "string" && e ? e.slice(0, 5) : void 0;
-function nz({ from: e, to: t }, n = {}) {
+var nz = (e) => typeof e == "string" && e ? e.slice(0, 5) : void 0;
+function rz({ from: e, to: t }, n = {}) {
 	let r = e ?? t;
 	return r === void 0 ? n.isYearly ?? !0 : r.length === 5;
 }
-function rz(e, t, n, r) {
+function iz(e, t, n, r) {
 	if (typeof n != "string" || !n) return { [t]: void 0 };
-	let i = nz(e, r) ? n.slice(wR) : n, { from: a, to: o } = e;
-	return (t === "from" ? iz(e, i) : function(e, t, n) {
-		return e === void 0 ? t === void 0 : n >= e ? !1 : az(n) || e === t && oz(n, e) < SR;
+	let i = rz(e, r) ? n.slice(TR) : n, { from: a, to: o } = e;
+	return (t === "from" ? az(e, i, r) : function(e, t, n) {
+		return e === void 0 ? t === void 0 : oz(n) ? n < e : e === t && function(e, t) {
+			let n = (Date.parse(`2000-${t}`) - Date.parse(`2000-${e}`)) / xR;
+			return n < 0 ? n + SR : n;
+		}(n, e) < CR;
 	}(a, o, i)) ? {
 		from: i,
 		to: i
 	} : { [t]: i };
 }
-var iz = ({ from: e, to: t }, n) => e === t || t !== void 0 && az(n) && n > t, az = (e) => e.length > 5, oz = (e, t) => (Date.parse(`2000-${t}`) - Date.parse(`2000-${e}`)) / xR;
+var az = ({ from: e, to: t }, n, { hasChosenLast: r }) => e === t && !r || t !== void 0 && oz(n) && n > t, oz = (e) => e.length > 5;
 function sz(e, t) {
 	let { from: n, to: r } = e;
-	if (!nz(e)) return {
+	if (!rz(e)) return {
 		from: n,
 		to: r
 	};
@@ -29672,7 +29680,7 @@ function sz(e, t) {
 var cz = (e) => Number(e.slice(0, 4)), lz = (e, t, n) => {
 	let r = e !== void 0 && t !== void 0 && t < e;
 	return [e && `${n}-${e}`, t && `${n + Number(r)}-${t}`];
-}, uz = (e) => _b(e) ? e : J(`${e.slice(0, wR)}03-01`, -1);
+}, uz = (e) => _b(e) ? e : J(`${e.slice(0, TR)}03-01`, -1);
 L(), T(), V(), Eb();
 var dz = "2026-01-05", fz = " · ", pz = (e, t) => e === t ? e : `${e} – ${t}`, mz = (...e) => e.filter(Boolean).join(fz), hz = (e, t, n) => ua(Tb(e, J(dz, tl.indexOf(t)), { weekday: n }));
 function gz(e, t, n) {
@@ -29884,7 +29892,7 @@ function Ez(e, { name: t, icon: n, when: r }, { hasCalendars: i, today: a, memor
 				}
 			];
 		}
-	}(e, r.type), ER(r, a, o), s.when)}`;
+	}(e, r.type), ez(r, a, o), s.when)}`;
 }
 function eB(e, { tiles: t = [], cards: n = [] }, { kind: r, isLocked: i }, a) {
 	let o = Tz(e, {
@@ -30175,7 +30183,7 @@ var sB = class extends b {
 					let r = t.rules?.[n]?.when;
 					if (!r) return t;
 					let { memory: i } = this;
-					return this.memory = TR(r, e, i), _R(t, n, ez(r, e, o, i));
+					return this.memory = ER(r, e, i), _R(t, n, tz(r, e, o, i));
 				})
 			})}
         ${this.content(i, n, t)}`

@@ -6,7 +6,8 @@ type Values = Record<string, unknown>;
 type DateWhen = Extract<MomentWhen, { type: "date" }>;
 
 const DAY = 24 * 60 * 60_000;
-/** Earlier than this, a last day before the first one means a range over New Year. */
+const LEAP_YEAR_DAYS = 366;
+/** Further back than this, a last day before the first one means a range over New Year. */
 const JUST_BEFORE_DAYS = 60;
 const MIDNIGHT = "00:00";
 const YEAR_LENGTH = "YYYY-".length;
@@ -17,22 +18,19 @@ export interface FormMemory {
   isYearly?: boolean;
   /** All days of the week were chosen, which is stored like none. */
   hasAllDays?: boolean;
+  /** The last day was chosen and is not just that of a new rule, so it stays. */
+  hasChosenLast?: boolean;
 }
 
 /** What to remember after a change of these fields. */
-export const memoryAfter = (
-  when: MomentWhen,
-  { yearly, weekdays }: Values,
-  memory: FormMemory,
-): FormMemory => ({
-  isYearly:
-    typeof yearly === "boolean"
-      ? yearly
-      : when.type === "date"
-        ? isYearly(when, memory)
-        : undefined,
-  hasAllDays: Array.isArray(weekdays) ? weekdays.length === WEEKDAYS.length : memory.hasAllDays,
-});
+export function memoryAfter(when: MomentWhen, changed: Values, memory: FormMemory): FormMemory {
+  const { yearly, weekdays, to } = changed;
+  return {
+    isYearly: when.type === "date" ? ((yearly as boolean) ?? isYearly(when, memory)) : undefined,
+    hasAllDays: Array.isArray(weekdays) ? weekdays.length === WEEKDAYS.length : memory.hasAllDays,
+    hasChosenLast: "to" in changed ? Boolean(to) : memory.hasChosenLast,
+  };
+}
 
 /** What the form shows of a rule; its fields for days need a year. `today` is the day at home. */
 export function fieldsOf(when: MomentWhen, today: string, memory: FormMemory = {}): Values {
@@ -112,13 +110,19 @@ function changedDay(
   if (typeof value !== "string" || !value) return { [key]: undefined };
   const day = isYearly(when, memory) ? value.slice(YEAR_LENGTH) : value;
   const { from, to }: Partial<DateWhen> = when;
-  const isFollowed = key === "from" ? movesLast(when, day) : movesFirst(from, to, day);
+  const isFollowed = key === "from" ? movesLast(when, day, memory) : movesFirst(from, to, day);
   return isFollowed ? { from: day, to: day } : { [key]: day };
 }
 
-/** A rule for one day moves as a whole; one that happens once cannot end before it starts. */
-const movesLast = ({ from, to }: Partial<DateWhen>, day: string): boolean =>
-  from === to || (to !== undefined && hasYear(day) && day > to);
+/**
+ * A rule for one day moves as a whole until its last day is chosen; one that happens once cannot
+ * end before it starts.
+ */
+const movesLast = (
+  { from, to }: Partial<DateWhen>,
+  day: string,
+  { hasChosenLast }: FormMemory,
+): boolean => (from === to && !hasChosenLast) || (to !== undefined && hasYear(day) && day > to);
 
 /**
  * A later last day makes a range out of one day, so the first one stays. Not so when it is just
@@ -126,15 +130,17 @@ const movesLast = ({ from, to }: Partial<DateWhen>, day: string): boolean =>
  */
 function movesFirst(from: string | undefined, to: string | undefined, day: string): boolean {
   if (from === undefined) return to === undefined;
-  if (day >= from) return false;
-  return hasYear(day) || (from === to && daysBetween(day, from) < JUST_BEFORE_DAYS);
+  if (hasYear(day)) return day < from;
+  return from === to && daysUntil(day, from) < JUST_BEFORE_DAYS;
 }
 
 const hasYear = (day: string): boolean => day.length > "MM-DD".length;
 
-/** Of two days without a year, counted in one that has every day. */
-const daysBetween = (first: string, last: string): number =>
-  (Date.parse(`2000-${last}`) - Date.parse(`2000-${first}`)) / DAY;
+/** From one day of every year to the next time of another, counted in a year that has every day. */
+function daysUntil(day: string, next: string): number {
+  const days = (Date.parse(`2000-${next}`) - Date.parse(`2000-${day}`)) / DAY;
+  return days < 0 ? days + LEAP_YEAR_DAYS : days;
+}
 
 /** Both days with or without a year, which is this one, or the next for an end after New Year. */
 function convertedDays(when: DateWhen, toYearly: boolean, today: string): Values {

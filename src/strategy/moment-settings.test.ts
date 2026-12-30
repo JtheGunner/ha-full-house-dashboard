@@ -315,6 +315,14 @@ describe("a rule", () => {
     expect(stored()[0]!.when).toEqual({ type: "date", from: "12-06", to: "12-26" });
   });
 
+  it("keeps a last day that was chosen before the first one", async () => {
+    const element = await settings();
+    await press(element, ".add-date");
+    await fill(element, "to", "2026-12-26");
+    await fill(element, "from", "2026-12-01");
+    expect(stored()[0]!.when).toEqual({ type: "date", from: "12-01", to: "12-26" });
+  });
+
   it("stays a rule for once while both days are empty", async () => {
     const when = { type: "date", from: "2026-12-01", to: "2026-12-26" };
     const element = await settings({ rules: [time("Once", "", "", { when })] });

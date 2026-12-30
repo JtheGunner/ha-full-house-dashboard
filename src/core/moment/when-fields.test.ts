@@ -109,6 +109,66 @@ describe("the fields of a date", () => {
     );
   });
 
+  it.each([
+    ["01-05", "2026-12-31", "12-31"],
+    ["01-05", "2026-12-20", "12-20"],
+    ["01-01", "2026-12-31", "12-31"],
+    ["12-31", "2026-12-30", "12-30"],
+    ["03-01", "2028-02-29", "02-29"],
+    ["02-29", "2028-02-28", "02-28"],
+    // The longest way back that moves both: 59 days, with 29 February among them.
+    ["03-10", "2026-01-11", "01-11"],
+  ])("take the first day along from %s to %s, also over New Year", (day, to, expected) => {
+    expect(after(date(day, day), { to })).toEqual(date(expected, expected));
+  });
+
+  it.each([
+    ["12-30", "2027-01-06", "01-06"],
+    ["12-31", "2027-01-01", "01-01"],
+    ["01-05", "2026-01-06", "01-06"],
+    ["02-28", "2028-02-29", "02-29"],
+    ["02-29", "2028-03-01", "03-01"],
+    ["03-10", "2026-01-10", "01-10"],
+  ])("make a range from %s to %s", (day, to, expected) => {
+    expect(after(date(day, day), { to })).toEqual(date(day, expected));
+  });
+
+  it("need no New Year where they have years", () => {
+    const once = date("2026-01-05", "2026-01-05");
+    expect(after(once, { to: "2026-12-31" })).toEqual(date("2026-01-05", "2026-12-31"));
+    expect(after(once, { to: "2025-12-31" })).toEqual(date("2025-12-31", "2025-12-31"));
+  });
+
+  it("can be chosen in either order", () => {
+    /** Chooses one day after the other in the same open row. */
+    const choose = (start: string, ...steps: Record<string, unknown>[]): MomentWhen => {
+      let when = date(start, start);
+      let memory: FormMemory = {};
+      for (const changed of steps) {
+        const next = after(when, changed, memory);
+        memory = memoryAfter(when, changed, memory);
+        when = next;
+      }
+      return when;
+    };
+    const [first, last] = [{ from: "2026-12-01" }, { to: "2026-12-26" }];
+    for (const steps of [
+      [first, last],
+      [last, first],
+    ]) {
+      expect(choose("12-30", ...steps)).toEqual(date("12-01", "12-26"));
+      expect(choose("2026-12-30", ...steps)).toEqual(date("2026-12-01", "2026-12-26"));
+    }
+    // Chosen, but before the first day: nothing that happens once can end before it starts.
+    expect(choose("2026-12-30", last, { from: "2026-12-28" })).toEqual(
+      date("2026-12-28", "2026-12-28"),
+    );
+    // Emptied, it is not chosen any more.
+    expect(choose("12-30", last, { to: undefined }, { from: undefined }, first)).toEqual(
+      date("12-01", "12-01"),
+    );
+  });
+
   it("let every range be chosen, the first day before the last", () => {
     for (const [from, to] of [
       ["2026-12-01", "2026-12-26"],
