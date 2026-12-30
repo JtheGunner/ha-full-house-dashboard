@@ -114,14 +114,16 @@ export class MomentContentView extends LitElement {
         line-height: 17px;
         white-space: normal;
       }
-      @container (max-width: 320px) {
+      /* Tiles below about 164 px: the narrowest phones, and the popup of narrow ones. */
+      @container (max-width: 334px) {
         .tile {
-          gap: 8px;
-          padding: 0 8px;
+          gap: 6px;
+          padding: 0 6px;
         }
         .circle {
-          width: 32px;
-          height: 32px;
+          width: 28px;
+          height: 28px;
+          --mdc-icon-size: 18px;
         }
       }
       .cards {

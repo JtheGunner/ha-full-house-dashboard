@@ -331,6 +331,11 @@ export const en = {
   moment_until: "until {time}",
   // {time} is when something else of today starts.
   moment_from: "from {time}",
+  // The names of two tiles of the moment area and what one says while it waits. They stand in a
+  // small tile on one line, so each must be short: at most about eleven letters.
+  moment_weather: "Weather",
+  moment_security: "Security",
+  moment_loading: "Loading …",
   // The state of a tile of the moment area: no event of the calendars is coming up.
   moment_no_events: "No events",
   // The state of a tile of the moment area: no task of the to-do lists is open.

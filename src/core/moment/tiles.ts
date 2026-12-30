@@ -158,7 +158,7 @@ function eventsTile(context: TileContext): MomentTile | undefined {
   const chosen = entityIdSet(config.topics?.show);
   const next = isLoading ? undefined : nextOne(hass, events.events, now, chosen);
   const quiet = {
-    loading: "loading",
+    loading: "moment_loading",
     failed: "calendar_unreadable_short",
     ready: "moment_no_events",
   } as const;
@@ -197,7 +197,7 @@ function weatherTile({ hass, home }: TileContext): MomentTile | undefined {
   return {
     id: "weather",
     icon: weatherIcon(state),
-    name: t(hass, "weather"),
+    name: t(hass, "moment_weather"),
     state: weatherText(hass, state) ?? stateText(hass, state),
     isActive: false,
     kind: "media",
@@ -229,7 +229,7 @@ function openingsTile({
 }: TileContext): MomentTile | undefined {
   const { open, silent, hasContacts } = openOrUnsureNow(hass, config, home, discovery);
   if (!hasContacts) return undefined;
-  const tile = { id: "openings", name: t(hass, "topic_security"), kind: "cover" } as const;
+  const tile = { id: "openings", name: t(hass, "moment_security"), kind: "cover" } as const;
   // "All closed" would be a claim about what cannot be reached.
   const isSilent = open.length === 0 && silent.length > 0;
   const entities = isSilent ? silent : open;

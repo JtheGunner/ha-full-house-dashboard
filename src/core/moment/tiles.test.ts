@@ -53,6 +53,12 @@ const FRIDGE = "binary_sensor.fridge";
 
 const homeOf = (...entities: FixtureEntity[]): HomeAssistant => topicHass(entities, AREAS);
 
+const speaking = (hass: HomeAssistant, language: string): HomeAssistant => ({
+  ...hass,
+  language,
+  locale: { ...hass.locale!, language },
+});
+
 const READY: Events = { state: "ready", events: [] };
 
 function contextOf(hass: HomeAssistant, extra: Partial<TileContext> = {}): TileContext {
@@ -247,6 +253,24 @@ describe("a tile of a word", () => {
         },
       },
     });
+  });
+
+  it.each([
+    ["openings", "pl", "Ochrona"],
+    ["openings", "ru", "Охрана"],
+    ["weather", "pt", "Tempo"],
+    ["weather", "pt-BR", "Tempo"],
+  ] as const)("has a name for %s in %s that fits on a narrow tile", (word, language, name) => {
+    const hass = speaking(homeOf(door(), weather), language);
+    expect(tileOf(word, hass).name).toBe(name);
+  });
+
+  it.each([
+    ["pl", "Ładowanie…"],
+    ["uk", "Зачекайте…"],
+  ])("says in %s that it waits for a calendar in a word that fits", (language, state) => {
+    const hass = speaking(homeOf(calendar("sports")), language);
+    expect(tileOf("events", hass, { events: withEvent("loading") }).state).toBe(state);
   });
 
   it("is quiet and no button with no light on", () => {

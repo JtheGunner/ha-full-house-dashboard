@@ -1551,6 +1551,9 @@ yr, br = e((() => {
 		moment_in_calendar: "{time} v kalendáři",
 		moment_until: "do {time}",
 		moment_from: "od {time}",
+		moment_weather: "Počasí",
+		moment_security: "Zabezpečení",
+		moment_loading: "Načítání…",
 		moment_no_events: "Žádné události",
 		moment_no_tasks: "Není co dělat",
 		moment_tasks_unreadable: "Úkoly nelze načíst",
@@ -2352,6 +2355,9 @@ xr, Sr = e((() => {
 		moment_in_calendar: "{time} i kalenderen",
 		moment_until: "indtil kl. {time}",
 		moment_from: "fra kl. {time}",
+		moment_weather: "Vejr",
+		moment_security: "Sikkerhed",
+		moment_loading: "Indlæser …",
 		moment_no_events: "Ingen aftaler",
 		moment_no_tasks: "Intet at gøre",
 		moment_tasks_unreadable: "Opgaver kan ikke læses",
@@ -3091,6 +3097,9 @@ Cr, wr = e((() => {
 		moment_in_calendar: "{time} im Kalender",
 		moment_until: "bis {time}",
 		moment_from: "ab {time}",
+		moment_weather: "Wetter",
+		moment_security: "Sicherheit",
+		moment_loading: "Wird geladen …",
 		moment_no_events: "Keine Termine",
 		moment_no_tasks: "Nichts zu tun",
 		moment_tasks_unreadable: "Aufgaben nicht lesbar",
@@ -3830,6 +3839,9 @@ Tr, Er = e((() => {
 		moment_in_calendar: "{time} in the calendar",
 		moment_until: "until {time}",
 		moment_from: "from {time}",
+		moment_weather: "Weather",
+		moment_security: "Security",
+		moment_loading: "Loading …",
 		moment_no_events: "No events",
 		moment_no_tasks: "Nothing to do",
 		moment_tasks_unreadable: "Tasks not readable",
@@ -4569,6 +4581,9 @@ ei, ti = e((() => {
 		moment_in_calendar: "{time} en el calendario",
 		moment_until: "hasta las {time}",
 		moment_from: "desde las {time}",
+		moment_weather: "Tiempo",
+		moment_security: "Seguridad",
+		moment_loading: "Cargando…",
 		moment_no_events: "No hay eventos",
 		moment_no_tasks: "Nada que hacer",
 		moment_tasks_unreadable: "Tareas no legibles",
@@ -5308,6 +5323,9 @@ ni, ri = e((() => {
 		moment_in_calendar: "{time} dans le calendrier",
 		moment_until: "jusqu'à {time}",
 		moment_from: "à partir de {time}",
+		moment_weather: "Météo",
+		moment_security: "Sécurité",
+		moment_loading: "Chargement…",
 		moment_no_events: "Aucun événement",
 		moment_no_tasks: "Rien à faire",
 		moment_tasks_unreadable: "Tâches illisibles",
@@ -6047,6 +6065,9 @@ ii, ai = e((() => {
 		moment_in_calendar: "{time} a naptárban",
 		moment_until: "vége: {time}",
 		moment_from: "kezdés: {time}",
+		moment_weather: "Időjárás",
+		moment_security: "Biztonság",
+		moment_loading: "Betöltés…",
 		moment_no_events: "Nincs esemény",
 		moment_no_tasks: "Nincs teendő",
 		moment_tasks_unreadable: "Nem olvasható",
@@ -6786,6 +6807,9 @@ oi, si = e((() => {
 		moment_in_calendar: "{time} in calendario",
 		moment_until: "fino alle {time}",
 		moment_from: "dalle {time}",
+		moment_weather: "Meteo",
+		moment_security: "Sicurezza",
+		moment_loading: "Caricamento…",
 		moment_no_events: "Nessun evento",
 		moment_no_tasks: "Niente da fare",
 		moment_tasks_unreadable: "Attività illeggibili",
@@ -7525,6 +7549,9 @@ ci, li = e((() => {
 		moment_in_calendar: "{time} i kalenderen",
 		moment_until: "til kl. {time}",
 		moment_from: "fra kl. {time}",
+		moment_weather: "Vær",
+		moment_security: "Sikkerhet",
+		moment_loading: "Laster inn …",
 		moment_no_events: "Ingen avtaler",
 		moment_no_tasks: "Ingenting å gjøre",
 		moment_tasks_unreadable: "Oppgaver kan ikke leses",
@@ -8264,6 +8291,9 @@ ui, di = e((() => {
 		moment_in_calendar: "{time} in de agenda",
 		moment_until: "tot {time}",
 		moment_from: "vanaf {time}",
+		moment_weather: "Weer",
+		moment_security: "Beveiliging",
+		moment_loading: "Laden …",
 		moment_no_events: "Geen afspraken",
 		moment_no_tasks: "Niets te doen",
 		moment_tasks_unreadable: "Taken niet leesbaar",
@@ -9039,6 +9069,9 @@ fi, pi = e((() => {
 		moment_in_calendar: "{time} w kalendarzu",
 		moment_until: "do {time}",
 		moment_from: "od {time}",
+		moment_weather: "Pogoda",
+		moment_security: "Ochrona",
+		moment_loading: "Ładowanie…",
 		moment_no_events: "Brak wydarzeń",
 		moment_no_tasks: "Nic do zrobienia",
 		moment_tasks_unreadable: "Zadania nieczytelne",
@@ -9840,6 +9873,9 @@ mi, hi = e((() => {
 		moment_in_calendar: "{time} no calendário",
 		moment_until: "até às {time}",
 		moment_from: "desde as {time}",
+		moment_weather: "Tempo",
+		moment_security: "Segurança",
+		moment_loading: "A carregar…",
 		moment_no_events: "Sem eventos",
 		moment_no_tasks: "Nada para fazer",
 		moment_tasks_unreadable: "Tarefas ilegíveis",
@@ -10579,6 +10615,9 @@ gi, _i = e((() => {
 		moment_in_calendar: "{time} no calendário",
 		moment_until: "até {time}",
 		moment_from: "a partir de {time}",
+		moment_weather: "Tempo",
+		moment_security: "Segurança",
+		moment_loading: "Carregando…",
 		moment_no_events: "Nenhum evento",
 		moment_no_tasks: "Nada a fazer",
 		moment_tasks_unreadable: "Tarefas ilegíveis",
@@ -11354,6 +11393,9 @@ vi, yi = e((() => {
 		moment_in_calendar: "{time} в календаре",
 		moment_until: "до {time}",
 		moment_from: "с {time}",
+		moment_weather: "Погода",
+		moment_security: "Охрана",
+		moment_loading: "Загрузка…",
 		moment_no_events: "Событий нет",
 		moment_no_tasks: "Дел нет",
 		moment_tasks_unreadable: "Задачи не читаются",
@@ -12155,6 +12197,9 @@ bi, xi = e((() => {
 		moment_in_calendar: "{time} i kalendern",
 		moment_until: "till kl. {time}",
 		moment_from: "från kl. {time}",
+		moment_weather: "Väder",
+		moment_security: "Säkerhet",
+		moment_loading: "Läser in …",
 		moment_no_events: "Inga händelser",
 		moment_no_tasks: "Inget att göra",
 		moment_tasks_unreadable: "Uppgifter kan inte läsas",
@@ -12930,6 +12975,9 @@ Si, Ci = e((() => {
 		moment_in_calendar: "{time} у календарі",
 		moment_until: "до {time}",
 		moment_from: "з {time}",
+		moment_weather: "Погода",
+		moment_security: "Безпека",
+		moment_loading: "Зачекайте…",
 		moment_no_events: "Подій немає",
 		moment_no_tasks: "Справ немає",
 		moment_tasks_unreadable: "Справи не читаються",
@@ -13677,6 +13725,9 @@ wi, Ti = e((() => {
 		moment_in_calendar: "日历：{time}",
 		moment_until: "至 {time}",
 		moment_from: "{time} 起",
+		moment_weather: "天气",
+		moment_security: "安全",
+		moment_loading: "正在加载…",
 		moment_no_events: "没有日程",
 		moment_no_tasks: "没有要做的事",
 		moment_tasks_unreadable: "无法读取任务",
@@ -25401,7 +25452,7 @@ var hP = (e, t = []) => t.filter((t) => e.states[t]), gP = ({ config: e, discove
 			icon: "mdi:calendar",
 			name: s?.title ?? w(t, "today"),
 			state: s ? sb(t, s, i) : w(t, {
-				loading: "loading",
+				loading: "moment_loading",
 				failed: "calendar_unreadable_short",
 				ready: "moment_no_events"
 			}[r.state]),
@@ -25427,7 +25478,7 @@ var hP = (e, t = []) => t.filter((t) => e.states[t]), gP = ({ config: e, discove
 		if (n) return {
 			id: "weather",
 			icon: nd(n),
-			name: w(e, "weather"),
+			name: w(e, "moment_weather"),
 			state: du(e, n) ?? mu(e, n),
 			isActive: !1,
 			kind: "media",
@@ -25460,7 +25511,7 @@ var hP = (e, t = []) => t.filter((t) => e.states[t]), gP = ({ config: e, discove
 		if (!s) return;
 		let c = {
 			id: "openings",
-			name: w(e, "topic_security"),
+			name: w(e, "moment_security"),
 			kind: "cover"
 		}, l = a.length === 0 && o.length > 0, u = l ? o : a;
 		if (u.length === 0) return {
@@ -27419,14 +27470,16 @@ var gI = (e) => {
         line-height: 17px;
         white-space: normal;
       }
-      @container (max-width: 320px) {
+      /* Tiles below about 164 px: the narrowest phones, and the popup of narrow ones. */
+      @container (max-width: 334px) {
         .tile {
-          gap: 8px;
-          padding: 0 8px;
+          gap: 6px;
+          padding: 0 6px;
         }
         .circle {
-          width: 32px;
-          height: 32px;
+          width: 28px;
+          height: 28px;
+          --mdc-icon-size: 18px;
         }
       }
       .cards {

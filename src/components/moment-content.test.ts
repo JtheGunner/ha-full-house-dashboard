@@ -96,7 +96,7 @@ describe("fh-moment-content tiles", () => {
     expect(textOf(tilesOf(element)[0]!)).toBe("Lamp On");
   });
 
-  it("have two lines for the state in the same height, so that our own words fit", async () => {
+  it("let the state wrap and have the height for two lines of it below the name", async () => {
     const element = await show({ tiles: [tile("events")] });
     const label = getComputedStyle(find(element, ".tile .label"));
     const name = getComputedStyle(find(element, ".tile .name"));
