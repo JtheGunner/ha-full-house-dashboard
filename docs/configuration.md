@@ -58,7 +58,7 @@ strategy:
 | `hide`         | Entities to leave out everywhere                                                                                                  | Nothing is hidden                                                   |
 | `rooms`        | Per area id: `name`, `icon`, `color` as `"r, g, b"` (seen in `lamplight` and `rooms`), `hide`                                     | Name and icon of the area                                           |
 | `topics`       | What the topics show, see [Topics](#topics)                                                                                       | The dashboard decides                                               |
-| `hints`        | `leave_out`: entities without a hint, see [Hints card](#hints-card)                                                               | Every hint is shown                                                 |
+| `hints`        | `leave_out`: entities without a hint, see [Hints](#hints)                                                                         | Every hint is shown                                                 |
 | `views`        | Own pages. The [bar at the bottom](#bar-at-the-bottom) shows them, too                                                            | Only the automatic pages                                            |
 | `bar`          | Which pages the [bar at the bottom](#bar-at-the-bottom) leaves out (`hide`) and which come first (`order`)                        | All pages in their usual order                                      |
 | `popups`       | Changes to popups, for all devices of a kind (`domains`) or for one device (`entities`). One device wins over a kind              | Every popup shows what matters by itself                            |
@@ -199,7 +199,7 @@ Administrators change it with the **gear** beside the title in the header card, 
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `style`, `accent_color`, `theme_color`, `weather`, `popups` | As before                                                                                                                              |
 | `topics`                                                    | Applies to the cards, tiles and pages that are there, to the header, "Active now" and popups. None of them is added for something new  |
-| `hints`                                                     | Applies to the hints card and its chip. If that card is missing, add it from the card picker                                           |
+| `hints`                                                     | Applies to the chip in the header card and to the hints card                                                                           |
 | `title`                                                     | Also changes the title of the page with the path `home`                                                                                |
 | `rooms`: `name`, `icon`, `color`                            | Name and icon also change on the page with the path `room-<area id>`                                                                   |
 | `hide`                                                      | Applies to counts, popups and automatic buttons. A list with chosen devices that is already on a page keeps them; remove them there    |
@@ -327,15 +327,19 @@ A machine is listed with the area it is in, and not at all when one of the entit
 
 Of the `areas`, those that no longer exist are passed over. When none of them exists, the card says so.
 
-### Hints card
+### Hints
 
-Everything that needs you in one list, the most urgent first: dangers, faults such as a robot that is stuck or a machine that has stopped, maintenance and parts that are due, plants, and low batteries. A tap opens the device. The card has no options of its own.
+Everything that needs you, the most urgent first: dangers, faults such as a robot that is stuck or a machine that has stopped, maintenance and parts that are due, plants, and low batteries.
+
+A chip under the greeting shows them one after the other, each for 6 seconds or until a long text has run through. A danger stays until it is over. A tap lists them all, and a tap on a line opens the device. The chip is in every [header card](#header-card) without a room, also on a dashboard after "Take control"; leave it out with `hide_chips: [hints]`.
+
+The hints are also a card, for your own pages. It has no options of its own:
 
 ```yaml
 type: custom:fh-hints-card
 ```
 
-On the automatic home view it stands above "Active now", on a phone below the topics. A phone shows three hints and a larger screen five; "and 2 more" opens the rest. Without a hint the card is not there.
+A phone shows three hints and a larger screen five; "and 2 more" opens the rest. Without a hint the card is not there.
 
 A finished machine is no hint, and neither is a device that cannot be reached: the tile of Household says so.
 
@@ -350,9 +354,9 @@ hints:
     - binary_sensor.washer_maintenance_due # this maintenance
 ```
 
-It is the entity that tells the problem. This changes only the card and its chip: the page of Household still lists everything, and nothing says "All good" because of it. Dangers cannot be left out here. To drop a detector altogether, use [`topics: leave_out`](#topics) or `hide`.
+It is the entity that tells the problem. This changes only the chip and the card: the page of Household still lists everything, and nothing says "All good" because of it. Dangers cannot be left out here. To drop a detector altogether, use [`topics: leave_out`](#topics) or `hide`.
 
-A dashboard with this card does not repeat its hints: the header has no chips `problems` and `batteries`, and the tiles say only what is not in the list. Danger is also on the tile of Security.
+A dashboard with the chip or the card does not repeat its hints: the header has no chips `problems` and `batteries`, and the tiles say only what is not in the list. Danger is also on the tile of Security.
 
 ### Header card
 
@@ -368,7 +372,7 @@ Without a room: a greeting, the date and what matters in the home. With a room: 
 - Without a room: `weather`, `hints`, `problems`, `lights`, `openings`, `device`, `batteries`, `all_good`, `people`, `dark_mode`
 - With a room: `temperature`, `humidity`, `presence`
 
-`hints` leads to the [hints card](#hints-card) where that is further down on the page, as on a phone, and stays with "0 hints" when there are none. `problems` and `batteries` appear only on a dashboard without that card.
+`hints` shows the [hints](#hints) one after the other and stays with "No hints at the moment" when there are none. It is missing where nothing in your home can tell a hint. `problems` and `batteries` appear only on a dashboard that has neither this chip nor the hints card.
 
 `device` stands for devices that need you or cannot be reached, and for an alarm system that is about to go off, where no tile of a topic on the dashboard says so. A tap lists them. The home view of this project has such a tile as soon as there is more than one device to watch; a dashboard made without this project has none.
 

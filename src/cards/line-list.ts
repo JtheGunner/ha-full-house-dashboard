@@ -1,6 +1,7 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { languageOf } from "../core/i18n";
+import type { Hint } from "../core/topics/hints";
 import type { Line, Piece } from "../core/topics/household";
 import type { HomeAssistant } from "../core/types";
 import type { FullHouseCardConfig } from "./base-card";
@@ -143,18 +144,65 @@ export const lineList = (
     )}
   </ul>`;
 
+/** For lines of hints, beside `lineListStyles`. */
+export const hintLineStyles = css`
+  .hint .icon {
+    color: var(--fh-warning-text);
+  }
+  .hint.danger .label {
+    font-weight: 600;
+    color: var(--fh-warning-text);
+  }
+  .hint.done .icon {
+    color: var(--fh-text-soft);
+  }
+  .value {
+    max-width: 8em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 14px;
+    color: var(--fh-text-soft);
+  }
+`;
+
+/** One hint; a tap opens its device. */
+export const hintLine = (
+  { entity, name, text, pieces, value, icon, isDanger }: Hint,
+  open: (entity: string) => void,
+  isDone = false,
+): TemplateResult =>
+  html`<button
+    class="line hint ${isDanger ? "danger" : ""} ${isDone ? "done" : ""}"
+    @click=${() => open(entity)}
+  >
+    <span class="icon"><ha-icon .icon=${icon}></ha-icon></span>
+    <span>
+      <span class="name">${name}</span>
+      ${pieces ? piecesOf(pieces) : html`<span class="label">${text}</span>`}
+    </span>
+    ${value === undefined ? nothing : html`<span class="value">${value}</span>`}
+  </button>`;
+
+interface Entry {
+  entity: string;
+  /** Where one device can have several entries. */
+  key?: string;
+}
+const keyOf = ({ key, entity }: Entry): string => key ?? entity;
+
 /**
  * Keeps entries and their order while a page is open: new ones come last, and `done` says what is
  * left of one that is no longer in the list.
  */
-export class SteadyLines {
-  private shown: Line[] = [];
+export class SteadyLines<T extends Entry = Line> {
+  private shown: T[] = [];
 
-  update(lines: Line[], done: (line: Line) => Line): Line[] {
-    const current = new Map(lines.map((line) => [line.entity, line]));
-    const kept = this.shown.map((line) => current.get(line.entity) ?? done(line));
-    const known = new Set(kept.map(({ entity }) => entity));
-    this.shown = [...kept, ...lines.filter(({ entity }) => !known.has(entity))];
+  update(lines: T[], done: (line: T) => T): T[] {
+    const current = new Map(lines.map((line) => [keyOf(line), line]));
+    const kept = this.shown.map((line) => current.get(keyOf(line)) ?? done(line));
+    const known = new Set(kept.map(keyOf));
+    this.shown = [...kept, ...lines.filter((line) => !known.has(keyOf(line)))];
     return this.shown;
   }
 }

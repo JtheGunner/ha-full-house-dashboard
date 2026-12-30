@@ -3,6 +3,14 @@ import { vi } from "vitest";
 import "../src/index";
 import type { HomeAssistant } from "../src/core/types";
 
+/** Browsers do not report a cancelled animation as an unhandled error, unlike happy-dom. */
+const { animate } = Element.prototype;
+Element.prototype.animate = function (...options): Animation {
+  const animation = animate.apply(this, options);
+  animation.finished.catch(() => undefined);
+  return animation;
+};
+
 export interface ServiceCall {
   domain: string;
   service: string;

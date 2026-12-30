@@ -40,6 +40,11 @@ export const en = {
   title_open: "Open",
   // Dangers, faults, upkeep, plants and low batteries, together on one card.
   count_hints: { one: "{count} hint", other: "{count} hints" },
+  // Read aloud for the chip with the hints; {danger} is a device, what it reports and where.
+  count_hints_danger: {
+    one: "Danger: {danger}. {count} hint",
+    other: "Danger: {danger}. {count} hints",
+  },
   no_hints: "No hints at the moment",
   // The name of a part that wears out, such as "Filter".
   part_due: "{part} due",
@@ -529,11 +534,11 @@ export const en = {
   hide_chips_note: "The others appear when they have something to say",
   chip_people: "Who is at home",
   chip_dark_mode: "Switch for light and dark",
-  chip_hints: "Hints (where their card is further down)",
-  chip_problems: "Problems (without the card for hints)",
+  chip_hints: "Hints",
+  chip_problems: "Problems (where no hints are shown)",
   chip_openings: "Open windows and doors",
   chip_device: "Devices that need you or are not reachable",
-  chip_batteries: "Low batteries (without the card for hints)",
+  chip_batteries: "Low batteries (where no hints are shown)",
   chip_temperature: "Temperature",
   chip_humidity: "Humidity",
   chip_presence: "Presence",

@@ -43,8 +43,8 @@ export interface Summary {
   isQuietButOpen: boolean;
 }
 
-/** That the dashboard has the card with the hints, which the tiles do not repeat, except for danger. */
-export interface HintsCard {
+/** That the dashboard shows the hints, which the tiles do not repeat, except for danger. */
+export interface ShownHints {
   /** Whether there are hints, also ones that the user left out: then nothing says that all is done. */
   hasHints: boolean;
 }
@@ -64,7 +64,7 @@ export function summaryOf(
   tile: Tile,
   now: Date,
   unsure: string[] = [],
-  hintsCard?: HintsCard,
+  shownHints?: ShownHints,
 ): Summary {
   const findings = findingsOf(hass, config, tile.security);
   const dangers = dangersOf(hass, findings);
@@ -80,7 +80,7 @@ export function summaryOf(
       : []),
     ...pendingStates(findings).map((figure) => ({ figure, details: alarm ? [alarm.name] : [] })),
     ...open,
-    ...needsReport(hass, config, tile, now, hintsCard !== undefined),
+    ...needsReport(hass, config, tile, now, shownHints !== undefined),
     ...unreachableReport(hass, tile, findings, now),
   ];
   const [first, ...others] = reports;
@@ -94,7 +94,7 @@ export function summaryOf(
         tile,
         findings,
         unsure.filter((id) => reportedState(hass, id) !== "off"),
-        hintsCard?.hasHints,
+        shownHints?.hasHints,
       );
   return {
     figure,
@@ -147,7 +147,7 @@ export function untoldOf(
   discovery: Pick<Discovery, "layout" | "items">,
   topics: Tile["topic"][],
   now: Date,
-  hasHintsCard = false,
+  areHintsShown = false,
 ): Untold | undefined {
   const { items } = discovery;
   const told = new Set<Rated>(
@@ -163,7 +163,7 @@ export function untoldOf(
   const household = items.household.filter(isUntold);
   const security = items.security.filter(isUntold);
   const findings = findingsOf(hass, config, security);
-  const { needs, silent } = householdOf(hass, config, household, now, hasHintsCard);
+  const { needs, silent } = householdOf(hass, config, household, now, areHintsShown);
   const pending = findings.alarms.filter(({ isPending }) => isPending);
   const unreachable = unreachableIn(findings);
   const isHouseholdSpeaking = needs.length + silent.length > 0;
@@ -194,7 +194,7 @@ export function untoldOf(
       { topic: "home", household, security },
       now,
       [],
-      hasHintsCard ? { hasHints: true } : undefined,
+      areHintsShown ? { hasHints: true } : undefined,
     ).figure,
     counted:
       pending.length > 0

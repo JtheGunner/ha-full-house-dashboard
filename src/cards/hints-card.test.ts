@@ -45,39 +45,17 @@ const card = (hass: HomeAssistant, extra: object = {}, props: object = {}): Prom
   });
 const names = (element: HintsCard): string[] => findAll(element, ".line .name").map(textOf);
 
-/** Tests have no layout, so everything on the page gets the place it would have. */
-function placeCards(layout: "beside" | "below"): void {
-  const isBelow = layout === "below";
-  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
-    this: HTMLElement,
-  ) {
-    const isHints = this.localName === "fh-hints-card" && !this.hidden;
-    if (isHints || this.className === "sidebar")
-      return isBelow ? new DOMRect(0, 900, 375, 300) : new DOMRect(900, 0, 375, 300);
-    if (this.localName === "fh-header-card") return new DOMRect(0, 0, 375, 100);
-    return new DOMRect();
-  });
-}
-
-/** The header, with the card where the dashboard has it. */
-async function page(
-  hass: HomeAssistant,
-  config: object = {},
-): Promise<{ header: HeaderCard; hints: HintsCard }> {
-  const dashboard = generated();
-  const header = await mount<HeaderCard>("fh-header-card", {
+/** The header alone, as on the generated home view. */
+const page = (hass: HomeAssistant, config: object = {}): Promise<HeaderCard> =>
+  mount<HeaderCard>("fh-header-card", {
     hass,
-    config: { type: "", dashboard, ...config },
+    config: { type: "", dashboard: generated(), ...config },
   });
-  const hints = document.createElement("fh-hints-card") as HintsCard;
-  Object.assign(hints, { hass, config: { type: "", dashboard } });
-  const sidebar = document.body.appendChild(document.createElement("div"));
-  sidebar.className = "sidebar";
-  sidebar.append(hints);
-  await hints.updateComplete;
-  await header.updateComplete;
-  return { header, hints };
-}
+/** What the chip with the hints says to a screen reader; undefined where it is missing. */
+const hintsIn = (header: HeaderCard): string | null | undefined => {
+  const [chip] = findAll(header, "fh-hint-chip");
+  return chip && find(chip, "button").getAttribute("aria-label");
+};
 const chips = (header: HeaderCard): string[] => findAll(header, ".chip:not(.reserved)").map(textOf);
 /** Every chip, also one that only keeps its space, by the longest text it has space for. */
 const spaces = (header: HeaderCard): string[] =>
@@ -133,7 +111,7 @@ describe("fh-hints-card", () => {
     expect(await show("5")).toBe(false);
     expect(names(element)).toEqual(["Remote"]);
     expect(told).toEqual([{ value: false }, { value: true }]);
-    // Else Home Assistant would take it off the page, where the header looks for it.
+    // Else Home Assistant would take it off the page, where others look for it.
     expect(element.connectedWhileHidden).toBe(true);
   });
 
@@ -181,68 +159,58 @@ describe("fh-hints-card", () => {
   });
 });
 
-describe("the chip that leads to the hints", () => {
-  it("replaces those for problems and batteries on a phone", async () => {
-    placeCards("below");
-    const { header } = await page(home(battery("Remote"), smoke));
-    expect(chips(header)).toEqual(["2 hints"]);
+describe("the chip with the hints in the header", () => {
+  it("replaces those for problems and batteries, on every dashboard", async () => {
+    const hass = home(battery("Remote"), smoke);
+    for (const config of [{}, { dashboard: undefined }]) {
+      const header = await page(hass, config);
+      expect([hintsIn(header), chips(header)]).toEqual([
+        "Danger: Detector · Smoke · Hall. 2 hints",
+        [],
+      ]);
+    }
   });
 
-  it("is missing where the card is beside the rooms, like the two others", async () => {
-    placeCards("beside");
-    const { header } = await page(home(battery("Remote"), smoke));
-    expect(chips(header)).toEqual([]);
-  });
-
-  it("stays without a hint, faint and as wide as before", async () => {
-    placeCards("below");
+  it("stays without a hint, and is missing only where there can be none", async () => {
     const hass = home(battery("Remote", "80"));
-    const { header } = await page(hass);
-    const chip = find<HTMLButtonElement>(header, "button.chip");
-    const widest = (): string | undefined => find(header, ".steady").dataset.widest;
-    const width = widest();
-    expect([textOf(chip), chip.disabled]).toEqual(["0 hints", true]);
+    const header = await page(hass);
+    expect(hintsIn(header)).toBe("No hints at the moment");
     header.hass = withState(hass, "sensor.Remote_battery", "8");
     await header.updateComplete;
-    expect([textOf(chip), chip.disabled]).toEqual(["1 hint", false]);
-    expect([width, widest()]).toEqual(["8 hints\n8 hint", "8 hints\n8 hint"]);
+    expect(hintsIn(header)).toBe("1 hint");
+    expect(hintsIn(await page(home({ ...smoke, state: "off" })))).toBe("No hints at the moment");
+    expect(hintsIn(await page(home(detector("window", "window", "hall"))))).toBeUndefined();
+    expect(hintsIn(await page(hass, { room: "hall" }))).toBeUndefined();
   });
 
-  it("scrolls to the list and moves the focus there, without motion where that is wanted", async () => {
-    placeCards("below");
-    const { header, hints } = await page(home(battery("Remote")));
-    const scroll = vi.spyOn(hints, "scrollIntoView").mockImplementation(() => undefined);
-    find(header, "button.chip").click();
-    expect(scroll).toHaveBeenLastCalledWith({ behavior: "smooth", block: "start" });
-    expect(hints.shadowRoot!.activeElement).toBe(find(hints, "h2"));
-    vi.spyOn(window, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
-    find(header, "button.chip").click();
-    expect(scroll).toHaveBeenLastCalledWith({ behavior: "auto", block: "start" });
+  it("opens the list of all hints", async () => {
+    const header = await page(home(battery("Remote")));
+    find(find(header, "fh-hint-chip"), "button").click();
+    const popup = document.querySelector<FullHousePopup>("fh-popup")!;
+    expect(popup.stack).toEqual([{ hints: true }]);
   });
 
-  it("can be hidden", async () => {
-    placeCards("below");
-    const { header } = await page(home(battery("Remote")), { hide_chips: ["hints"] });
-    expect(chips(header)).toEqual([]);
-  });
-
-  it("goes with the card", async () => {
-    placeCards("below");
-    const { header, hints } = await page(home(battery("Remote")));
-    hints.remove();
+  it("can be hidden; then the card or the former chips say it", async () => {
+    const hidden = { hide_chips: ["hints"], dashboard: undefined };
+    const hass = home(battery("Remote"), smoke);
+    const header = await page(hass, hidden);
+    expect([hintsIn(header), chips(header)]).toEqual([undefined, ["1 problem", "1 battery low"]]);
+    const hints = await card(hass, { dashboard: undefined });
     await header.updateComplete;
     expect(chips(header)).toEqual([]);
+    hints.remove();
+    await header.updateComplete;
+    expect(chips(header)).toEqual(["1 problem", "1 battery low"]);
   });
 
   it("leaves out what the settings leave out, but then nothing says that all is good", async () => {
-    placeCards("below");
     const hints = { leave_out: ["sensor.Remote_battery"] };
-    const { header } = await page(home(battery("Remote")), { dashboard: generated({ hints }) });
-    expect(chips(header)).toEqual(["0 hints"]);
+    const header = await page(home(battery("Remote")), { dashboard: generated({ hints }) });
+    expect([hintsIn(header), chips(header)]).toEqual(["No hints at the moment", []]);
   });
 });
 
-describe("the chips beside the card with the hints", () => {
+describe("the chips below the hints", () => {
   const lock = single("lock", "front", "hall", { state: "locked" });
 
   it.each([
@@ -250,7 +218,7 @@ describe("the chips beside the card with the hints", () => {
     ["a lock", [lock], ["All good"], ["0 open"]],
   ])("keep their space with %s when a hint comes", async (_, entities, before, after) => {
     const hass = home(...entities, battery("Remote", "80"));
-    const { header } = await page(hass);
+    const header = await page(hass);
     const space = spaces(header);
     expect(chips(header)).toEqual(before);
     header.hass = withState(hass, "sensor.Remote_battery", "8");
@@ -259,18 +227,14 @@ describe("the chips beside the card with the hints", () => {
     expect(spaces(header)).toEqual(space);
   });
 
-  it.each([
-    ["beside", []],
-    ["below", ["88 hints\n88 hint"]],
-  ] as const)("keep the one for people in its place, with the list %s", async (layout, first) => {
-    placeCards(layout);
+  it("keep the one for people in its place", async () => {
     const all = home(battery("Remote", "80"), person("ada", "home"));
     const hass: HomeAssistant = {
       ...all,
       themes: { darkMode: false } as HomeAssistant["themes"],
       callWS: (async () => historyWith({ "person.ada": 4 })) as HomeAssistant["callWS"],
     };
-    const { header } = await page(hass);
+    const header = await page(hass);
     const settle = async (): Promise<void> => {
       await new Promise((resolve) => setTimeout(resolve));
       await header.updateComplete;
@@ -278,19 +242,14 @@ describe("the chips beside the card with the hints", () => {
     await settle();
     const space = spaces(header);
     // What a hint takes away comes last, so nothing stands behind it.
-    expect(space.map((text) => text.replace(/^8+/gm, "88"))).toEqual([
-      ...first,
-      "Ada at home",
-      "",
-      "All good",
-    ]);
+    expect(space).toEqual(["Ada at home", "", "All good"]);
     header.hass = withState(header.hass!, "sensor.Remote_battery", "8");
     await settle();
     expect(chips(header)).toContain("Ada at home");
     expect(chips(header)).not.toContain("All good");
     expect(spaces(header)).toEqual(space);
     const without = await page(header.hass, { hide_chips: ["people"] });
-    expect(spaces(without.header)).toEqual(space.filter((text) => text !== "Ada at home"));
+    expect(spaces(without)).toEqual(space.filter((text) => text !== "Ada at home"));
   });
 });
 
@@ -317,16 +276,21 @@ describe("a dashboard that is edited by hand", () => {
       }),
     );
 
-  it("keeps the chips for problems and batteries until it has the card", async () => {
-    const troubled = [battery("Remote"), smoke];
-    const before = await show<HeaderCard>("fh-header-card", troubled, "fh-topic-card");
-    expect(chips(before)).toEqual(["1 problem", "1 battery low"]);
-    forgetDashboards();
-    const after = await show<HeaderCard>("fh-header-card", troubled, "fh-hints-card");
-    expect(chips(after)).toEqual([]);
+  it("has the chips for problems and batteries while nothing else shows the hints", async () => {
+    const chipsBeside = async (...cards: string[]): Promise<string[]> => {
+      forgetDashboards();
+      const header = await mount<HeaderCard>("fh-header-card", {
+        hass: { ...home(battery("Remote"), smoke), callWS: server(...cards) },
+        config: { type: "", hide_chips: ["hints"] },
+      });
+      return chips(await settled(header));
+    };
+    expect(await chipsBeside("fh-topic-card")).toEqual(["1 problem", "1 battery low"]);
+    expect(await chipsBeside("fh-hints-card")).toEqual([]);
+    expect(await chipsBeside("fh-header-card")).toEqual([]);
   });
 
-  it("keeps the text of its tile until it has the card", async () => {
+  it("keeps the text of its tile until it shows the hints", async () => {
     const figure = async (...cards: string[]): Promise<string> => {
       forgetDashboards();
       const tile = await show<TopicCard>("fh-topic-card", plants("problem"), ...cards);
@@ -334,10 +298,11 @@ describe("a dashboard that is edited by hand", () => {
     };
     expect(await figure("fh-topic-card")).toBe("1 needs you");
     expect(await figure("fh-topic-card", "fh-hints-card")).toBe("2 watched");
+    expect(await figure("fh-topic-card", "fh-header-card")).toBe("2 watched");
   });
 });
 
-describe("a tile beside the card with the hints", () => {
+describe("a tile beside the hints", () => {
   it("changes its text when a battery becomes low, without repeating it", async () => {
     const hass = home(...plants("ok"), battery("Remote", "80"));
     const tile = await mount<TopicCard>("fh-topic-card", {

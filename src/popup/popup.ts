@@ -1,9 +1,10 @@
 import { css, html, nothing, LitElement, type PropertyValues, type TemplateResult } from "lit";
 import { keyed } from "lit/directives/keyed.js";
-import { accentStyle, deviceColor, machineColor } from "../core/accent";
+import { accentStyle, deviceColor, machineColor, warningStyle } from "../core/accent";
 import { isPlain, KINDS, modeOf, styleOf } from "../core/tokens";
 import { discoveryFor, homeOf, EMPTY_CONFIG } from "../cards/base-card";
 import { deviceList, deviceListStyles } from "../cards/device-list";
+import { SteadyLines } from "../cards/line-list";
 import { deviceSwitch } from "../components/switch";
 import { entityIdOf, resolvePopup, type FullHouseConfig, type PopupSection } from "../core/config";
 import { presetOf } from "../core/device-preset";
@@ -14,6 +15,7 @@ import { t } from "../core/i18n";
 import { friendlyName, nameInRoom, nameOfDevice, nameOnDevice } from "../core/names";
 import { inUpkeep, partLevels, readingsOf } from "../core/preset";
 import { domainOf, isActive, isUnavailable, lookOf, stateText } from "../core/state";
+import { hintsOf, type Hint } from "../core/topics/hints";
 import { iconOfParts } from "../core/topics/household";
 import { isBusy, machineOf } from "../core/topics/machine";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
@@ -29,6 +31,16 @@ import type { PopupEditor } from "./editor/popup-editor";
 const MAX_DEVICE_ENTITIES = 12;
 /** A style whose cards are as solid as the popup. */
 const SOLID_STYLE = "lamplight";
+
+/** What is left in the open list of a hint that is gone. */
+const settled = (hass: HomeAssistant, hint: Hint): Hint => ({
+  ...hint,
+  text: t(hass, "done"),
+  pieces: undefined,
+  value: undefined,
+  icon: "mdi:check",
+  isDanger: false,
+});
 
 /** The one popup of the dashboard. Its frame is the same for every content, also for your own. */
 export class FullHousePopup extends LitElement {
@@ -137,6 +149,8 @@ export class FullHousePopup extends LitElement {
   private readonly wasDue = new Map<string, boolean>();
   /** The devices whose upkeep has had lines; its heading stays when their sensors drop out. */
   private readonly withLines = new Set<string>();
+  /** The hints this popup has listed; they keep their places, also after a look at a device. */
+  private readonly hints = new SteadyLines<Hint>();
   /** Whether the popup closes the dialog itself; any other close is only a request. */
   private isClosing = false;
 
@@ -231,13 +245,19 @@ export class FullHousePopup extends LitElement {
         if (event.target === event.currentTarget && !this.isEditing) this.close();
       }}
     >
-      ${"entityId" in target ? this.entity(hass, target.entityId) : this.list(hass, target)}
+      ${this.view(hass, target)}
     </dialog>`;
+  }
+
+  private view(hass: HomeAssistant, target: PopupTarget): TemplateResult {
+    if ("entityId" in target) return this.entity(hass, target.entityId);
+    return "hints" in target ? this.allHints(hass) : this.list(hass, target);
   }
 
   /** The colour the card of the device has; the popup is solid, so all styles need the same contrast. */
   private accent(hass: HomeAssistant, target: PopupTarget): string {
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
+    if ("hints" in target) return warningStyle(style === "sky" ? SOLID_STYLE : style, mode);
     if (isPlain(style)) return "";
     if (!("entityId" in target))
       return accentStyle(target.kind && KINDS[target.kind][mode], SOLID_STYLE, mode);
@@ -320,7 +340,7 @@ export class FullHousePopup extends LitElement {
       ${circle}
       <div class="titles ${isSteady ? "steady" : ""}">
         <h2 id="title" tabindex="-1">${title}</h2>
-        <div class="label">${label}</div>
+        ${label ? html`<div class="label">${label}</div>` : nothing}
       </div>
       ${toggle}
       <button class="tool" aria-label=${t(hass, "close")} @click=${this.requestClose}>
@@ -337,6 +357,26 @@ export class FullHousePopup extends LitElement {
     root?.dispatchEvent(
       new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }),
     );
+  }
+
+  private allHints(hass: HomeAssistant): TemplateResult {
+    const config = this.dashboard;
+    const [home, discovery] = [homeOf(hass, config), discoveryFor(hass, config)];
+    const current = hintsOf({ hass, config, home, discovery, now: new Date() });
+    const { length: count } = current;
+    const title = count === 0 ? t(hass, "chip_hints") : t(hass, "count_hints", { count });
+    const circle = html`<span class="circle">
+      <ha-icon icon="mdi:bell-alert-outline"></ha-icon>
+    </span>`;
+    return html`${this.header(hass, title, "", circle)}
+      <div class="body">
+        <fh-hint-list
+          .hass=${hass}
+          .hints=${this.hints.update(current, (hint) => settled(hass, hint))}
+          .current=${new Set(current.map(({ key }) => key))}
+          .open=${(entityId: string) => this.open(config, { entityId })}
+        ></fh-hint-list>
+      </div>`;
   }
 
   private list(

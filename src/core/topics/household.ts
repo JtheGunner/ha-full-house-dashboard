@@ -76,6 +76,8 @@ export interface Need {
   part?: Piece;
   /** The same part, as long as no other is due. */
   onlyPart?: Piece;
+  /** The names of all parts that are due, the most worn first. */
+  dueParts?: string[];
   /** The smaller, the more urgent. */
   rank: number;
   isWarning: boolean;
@@ -124,7 +126,7 @@ const PLANT_PROBLEMS = new Map<string, LocaleKey>([
   ["battery low", "device_battery_low"],
 ]);
 
-/** Where the card with the hints is, what it says can be left out. */
+/** Where the hints are shown, what they say can be left out. */
 export function householdOf(
   hass: HomeAssistant,
   config: FullHouseConfig,
@@ -254,7 +256,7 @@ function needsOf(hass: HomeAssistant, device: Device, now: Date): Need[] {
   const add = (
     kind: NeedKind,
     text: string,
-    rest: Pick<Need, "source" | "part" | "onlyPart">,
+    rest: Pick<Need, "source" | "part" | "onlyPart" | "dueParts">,
   ): void => {
     needs.push({ kind, text, rank: RANK[kind], isWarning: isHint({ kind }), ...rest });
   };
@@ -270,7 +272,11 @@ function needsOf(hass: HomeAssistant, device: Device, now: Date): Need[] {
   const due = levelsOf(hass, parts).filter(({ isDue }) => isDue);
   const worst = worstOf(hass, due);
   if (worst)
-    add("part", textOf(worst), { part: worst, onlyPart: due.length === 1 ? worst : undefined });
+    add("part", textOf(worst), {
+      part: worst,
+      onlyPart: due.length === 1 ? worst : undefined,
+      dueParts: due.map(({ name }) => name),
+    });
   for (const plant of plants)
     for (const { text, isBattery } of plantProblems(hass, plant) ?? [])
       add(isBattery ? "plant_battery" : "plant", text, { source: plant });

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { largeHome } from "../../test/homes/large-home";
-import { level, socket } from "../../test/homes/parts";
+import { level, reading, socket } from "../../test/homes/parts";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import { bathroom, NOW, RUNNING, WASHER, washer, withSocket } from "../../test/washer";
 import type { FullHouseConfig, PopupsConfig, PopupSection } from "../core/config";
@@ -274,6 +274,60 @@ describe("fh-popup", () => {
     updatePopup(withState(hass, "light.group", "off"));
     await popup.updateComplete;
     expect(textOf(find(popup, "header .label"))).toBe("Living room · off");
+  });
+});
+
+describe("all hints", () => {
+  const battery = (name: string, state: string): FixtureEntity =>
+    reading("battery", name, "living", { deviceName: name, state });
+  const lines = (popup: Element): string[] =>
+    findAll(find(popup, "fh-hint-list"), ".line").map(textOf);
+  const show = async (popup: FullHousePopup, hass: HomeAssistant): Promise<void> => {
+    popup.hass = hass;
+    await popup.updateComplete;
+    await find<FullHousePopup>(popup, "fh-hint-list").updateComplete;
+  };
+  const three = fixtureHass({ living: "Living room" }, [
+    battery("a", "8"),
+    battery("b", "80"),
+    battery("c", "5"),
+  ]);
+
+  it("are one line each; a tap opens the device, and back leads to the list", async () => {
+    const popup = await open(three, { hints: true });
+    expect(textOf(find(popup, "h2"))).toBe("2 hints");
+    expect(lines(popup)).toEqual(["a Battery low 8 %", "c Battery low 5 %"]);
+    find(find(popup, "fh-hint-list"), ".line").click();
+    await popup.updateComplete;
+    expect(textOf(find(popup, "h2"))).toContain("a");
+    expect(popup.stack.at(-1)).toEqual({ entityId: "sensor.a_battery" });
+    button(popup, "Back").click();
+    await popup.updateComplete;
+    expect(textOf(find(popup, "h2"))).toBe("2 hints");
+  });
+
+  it("keep their places: what is done stays, also after a look at a device, new ones come last", async () => {
+    const popup = await open(three, { hints: true });
+    find(find(popup, "fh-hint-list"), ".line").click();
+    await popup.updateComplete;
+    const done = withState(three, "sensor.a_battery", "90");
+    popup.hass = done;
+    await popup.updateComplete;
+    button(popup, "Back").click();
+    await popup.updateComplete;
+    await show(popup, withState(done, "sensor.b_battery", "3"));
+    expect(textOf(find(popup, "h2"))).toBe("2 hints");
+    expect(lines(popup)).toEqual(["a Done", "c Battery low 5 %", "b Battery low 3 %"]);
+    popup.close();
+    popup.remove();
+    const again = await open(popup.hass!, { hints: true });
+    expect(lines(again)).toEqual(["b Battery low 3 %", "c Battery low 5 %"]);
+  });
+
+  it("say it when there is none", async () => {
+    const popup = await open(home(), { hints: true });
+    expect(textOf(find(popup, "h2"))).toBe("Hints");
+    expect(textOf(find(find(popup, "fh-hint-list"), ".empty"))).toBe("No hints at the moment");
   });
 });
 

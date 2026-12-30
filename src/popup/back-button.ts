@@ -7,6 +7,21 @@ const isMarked = (state: unknown): boolean =>
 
 let leaving: Promise<void> = Promise.resolve();
 let openPopups = 0;
+const listeners = new Set<() => void>();
+
+/** Whether a popup or the settings of the dashboard lie above the page right now. */
+export const isPopupOpen = (): boolean => openPopups > 0;
+
+/** Tells when a popup opens or closes; returns how to stop it. */
+export function onPopupToggle(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function countPopups(change: number): void {
+  openPopups += change;
+  listeners.forEach((listener) => listener());
+}
 
 /**
  * Leaves history entries whose popup is gone: after a card inside it has opened another page, or
@@ -31,7 +46,7 @@ export class BackButton {
 
   async enter(): Promise<void> {
     this.isEntered = true;
-    openPopups += 1;
+    countPopups(1);
     await leaving;
     if (!this.isEntered) return;
     window.addEventListener("popstate", this.onPopState);
@@ -42,7 +57,7 @@ export class BackButton {
   leave(): Promise<void> {
     if (!this.isEntered) return leaving;
     this.isEntered = false;
-    openPopups -= 1;
+    countPopups(-1);
     window.removeEventListener("popstate", this.onPopState);
     if (!isMarked(window.history.state)) return leaving;
     leaving = new Promise((resolve) => {

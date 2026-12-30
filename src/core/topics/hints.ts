@@ -1,8 +1,9 @@
 import { entityIdSet, type FullHouseConfig } from "../config";
 import type { Discovery } from "../discovery/discovery";
+import type { Rated } from "../discovery/rating";
 import { areaRank, deviceEntities, lowBatteries, POPUP_DOMAINS } from "../home-model";
 import type { Home } from "../home-model";
-import { t, type LocaleKey } from "../i18n";
+import { languageOf, t, type LocaleKey } from "../i18n";
 import { nameOfDevice } from "../names";
 import { domainOf, formatPercent, isActive, reportedNumber } from "../state";
 import type { HomeAssistant } from "../types";
@@ -18,6 +19,8 @@ export interface Hint {
   entity: string;
   name: string;
   text: string;
+  /** What the chip says instead, where the text has values that only the list shows. */
+  brief?: string;
   /** The text in pieces, if one of them has an amount. */
   pieces?: Piece[];
   /** What is left, or where the danger is. */
@@ -43,6 +46,9 @@ interface Found extends Hint {
   areaId?: string;
 }
 
+/** Detectors and alarm systems. */
+const TELLS_DANGER: ReadonlySet<Rated["ability"]> = new Set(["danger", "guards"]);
+
 const DANGER_ICON = "mdi:alert-outline";
 const BATTERY_ICON = "mdi:battery-alert-variant-outline";
 
@@ -53,7 +59,7 @@ const URGENCY: Record<Exclude<NeedKind, "finished" | "plant_battery">, Urgency> 
   plant: "plant",
 };
 
-/** The hints as the card lists them, without those that the user left out. */
+/** The hints as they are shown, without those that the user left out. */
 export const hintsOf = (source: HintSource): Hint[] =>
   collect(source, entityIdSet(source.config.hints?.leave_out));
 
@@ -72,9 +78,11 @@ export const watchedForHints = (
   ...home.problems,
 ];
 
-/** How many hints there can be at most, about. It keeps the width of the chip. */
-export const possibleHints = (home: Home, { items }: HintSource["discovery"]): number =>
-  items.household.length + home.batteries.length + home.problems.length;
+/** Whether anything in the home could ever tell a hint; only then there is a place for them. */
+export const canHaveHints = (home: Home, { items }: HintSource["discovery"]): boolean =>
+  home.batteries.length + home.problems.length > 0 ||
+  items.household.some(({ isShown }) => isShown) ||
+  items.security.some(({ isShown, ability }) => isShown && TELLS_DANGER.has(ability));
 
 function collect(source: HintSource, leftOut: ReadonlySet<string>): Hint[] {
   const { hass, config } = source;
@@ -156,11 +164,20 @@ function upkeepIn(
   );
 }
 
-function sayingOf(hass: HomeAssistant, needs: Need[]): Pick<Hint, "text" | "pieces" | "value"> {
-  const [{ part, onlyPart } = {}] = needs as Partial<Need>[];
+function sayingOf(
+  hass: HomeAssistant,
+  needs: Need[],
+): Pick<Hint, "text" | "brief" | "pieces" | "value"> {
+  const [{ part, onlyPart, dueParts } = {}] = needs as Partial<Need>[];
   if (onlyPart)
     return { text: t(hass, "part_due", { part: onlyPart.name }), value: onlyPart.amount };
-  return { text: needs.map(({ text }) => text).join(" · "), pieces: part && [part] };
+  return {
+    text: needs.map(({ text }) => text).join(" · "),
+    brief:
+      dueParts &&
+      t(hass, "part_due", { part: new Intl.ListFormat(languageOf(hass)).format(dueParts) }),
+    pieces: part && [part],
+  };
 }
 
 function batteriesIn({ hass, home, config }: HintSource, leftOut: ReadonlySet<string>): Found[] {

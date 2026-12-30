@@ -79,17 +79,7 @@ const coloursOf = (page: Page): Promise<string[]> =>
   });
 
 const PAGES: [path: string, cards: string[]][] = [
-  [
-    "home",
-    [
-      "fh-header-card",
-      "fh-today-card",
-      "fh-topic-card",
-      "fh-room-card",
-      "fh-hints-card",
-      "fh-active-card",
-    ],
-  ],
+  ["home", ["fh-header-card", "fh-today-card", "fh-topic-card", "fh-room-card", "fh-active-card"]],
   ["topic-today", ["fh-today-page-card"]],
   ["topic-household", ["fh-household-card"]],
   ["topic-security", ["fh-security-card"]],
