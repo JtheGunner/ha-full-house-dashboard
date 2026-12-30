@@ -85,6 +85,7 @@ describe("colorText", () => {
 });
 
 describe("valueText", () => {
+  const home = { lightPairs: {} };
   const hass = fixtureHass({}, [
     { id: "sensor.a", state: "21", attributes: { level: 0, on: false, empty: null } },
   ]);
@@ -95,16 +96,16 @@ describe("valueText", () => {
       formatEntityState: () => "21 °C",
       formatEntityAttributeValue: (_: unknown, attribute: string) => `${attribute}: 0 %`,
     };
-    expect(valueText(formatting, "sensor.a")).toBe("21 °C");
-    expect(valueText(formatting, "sensor.a", "level")).toBe("level: 0 %");
-    expect(valueText(formatting, "sensor.a", "missing")).toBe("–");
-    expect(valueText(formatting, "sensor.a", "empty")).toBe("–");
+    expect(valueText(formatting, home, "sensor.a")).toBe("21 °C");
+    expect(valueText(formatting, home, "sensor.a", "level")).toBe("level: 0 %");
+    expect(valueText(formatting, home, "sensor.a", "missing")).toBe("–");
+    expect(valueText(formatting, home, "sensor.a", "empty")).toBe("–");
   });
 
   it("shows values that are falsy but real", () => {
-    expect(valueText(hass, "sensor.a")).toBe("21");
-    expect(valueText(hass, "sensor.a", "level")).toBe("0");
-    expect(valueText(hass, "sensor.a", "on")).toBe("false");
+    expect(valueText(hass, home, "sensor.a")).toBe("21");
+    expect(valueText(hass, home, "sensor.a", "level")).toBe("0");
+    expect(valueText(hass, home, "sensor.a", "on")).toBe("false");
   });
 
   it.each([
@@ -113,6 +114,6 @@ describe("valueText", () => {
     ["sensor.a", "missing"],
     ["sensor.a", "empty"],
   ])("shows a dash for %s %s", (id, attribute) => {
-    expect(valueText(hass, id, attribute)).toBe("–");
+    expect(valueText(hass, home, id, attribute)).toBe("–");
   });
 });

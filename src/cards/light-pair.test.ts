@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { lampWithSwitch, LIGHT_PAIRS, PAIR, fixtureHass } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import type { FullHouseSlider } from "../components/slider";
@@ -131,16 +131,62 @@ describe("a lamp and its switch on a card", () => {
     ]);
   });
 
-  it("let Home Assistant ask first where the card wants that", async () => {
-    const hass = home(true);
-    const calls = recordCalls(hass);
-    const tap_action = { action: "toggle", confirmation: true };
-    const element = await card(hass, { entity: lampId, tap_action });
-    const asked = vi.fn();
-    element.addEventListener("hass-action", (event) => asked((event as CustomEvent).detail.config));
-    find(element, ".cover").click();
-    expect(asked).toHaveBeenCalledWith({ entity: switchId, tap_action });
-    expect(calls).toEqual([]);
+  it("are not followed by an action that switches something else", async () => {
+    const tap_action = { action: "perform-action", perform_action: "script.leave" };
+    const element = await card(home(true), { entity: lampId, tap_action });
+    expect(await askedBy(element, ".cover")).toEqual([{ entity: switchId, tap_action }]);
+  });
+});
+
+/** What Home Assistant is given to do after a tap. */
+async function askedBy(element: Element, selector: string): Promise<unknown[]> {
+  const asked: unknown[] = [];
+  element.addEventListener("hass-action", (event) =>
+    asked.push((event as CustomEvent<{ config: unknown }>).detail.config),
+  );
+  find(element, selector).click();
+  return asked;
+}
+
+describe("a tap on a lamp and its switch that Home Assistant asks about first", () => {
+  const confirmation = { text: "Sure?" };
+  const tap_action = { action: "toggle", confirmation };
+  const onCard = (hass: HomeAssistant): Promise<Element> =>
+    card(hass, { entity: lampId, tap_action });
+  const onTile = (hass: HomeAssistant): Promise<Element> => {
+    const buttons = [{ entity: lampId, tap_action }];
+    const config = { type: "", dashboard, room: "hall", buttons };
+    return mount<RoomCard>("fh-room-card", { hass, config });
+  };
+  const places = [
+    ["card", onCard, ".cover"],
+    ["button of a tile", onTile, ".device"],
+  ] as const;
+  const cases = [
+    ["on", "on", "turn_off", [switchId]],
+    ["on", "off", "turn_on", [switchId, lampId]],
+    ["on", "unavailable", "turn_off", [switchId]],
+    ["off", "off", "turn_on", [switchId, lampId]],
+    ["off", "unavailable", "turn_on", [switchId]],
+  ] as const;
+
+  describe.each(places)("on a %s", (_place, show, selector) => {
+    it.each(cases)("goes by what is shown with %s and %s", async (on, lamp, service, entity_id) => {
+      const hass = withState(withState(home(true), switchId, on), lampId, lamp);
+      const calls = recordCalls(hass);
+      expect(await askedBy(await show(hass), selector)).toEqual([
+        {
+          entity: switchId,
+          tap_action: {
+            action: "perform-action",
+            perform_action: `light.${service}`,
+            target: { entity_id },
+            confirmation,
+          },
+        },
+      ]);
+      expect(calls).toEqual([]);
+    });
   });
 });
 
@@ -170,6 +216,42 @@ describe("a lamp and its switch on the tile of the room", () => {
     element.hass = withState(home(true), lampId, "off");
     await element.updateComplete;
     expect(textOf(find(element, ".label"))).toBe("All off");
+  });
+
+  describe.each([switchId, lampId])("as a value or second line under %s", (id) => {
+    const texts = async (hass: HomeAssistant, attribute?: string): Promise<string[]> => {
+      const value = { value_entity: id, value_attribute: attribute };
+      const subtitle = { subtitle_entity: id, subtitle_attribute: attribute };
+      const element = await tile(hass, { ...value, ...subtitle });
+      return [".temperature", ".label"].map((selector) => textOf(find(element, selector)));
+    };
+
+    it("say what the light does", async () => {
+      expect(await texts(home(true))).toEqual(["on", "on"]);
+      expect(await texts(home(false))).toEqual(["off", "off"]);
+      expect(await texts(withState(home(true), lampId, "off"))).toEqual(["off", "off"]);
+      const text = "On · lamp not reachable";
+      expect(await texts(away())).toEqual([text, text]);
+      expect(await texts(withState(home(true), switchId, "unavailable"))).toEqual([
+        "unavailable",
+        "unavailable",
+      ]);
+    });
+
+    it("have the attributes of the lamp, and those only the switch has", async () => {
+      expect(await texts(home(true), "brightness")).toEqual(["128", "128"]);
+      expect(await texts(home(false), "brightness")).toEqual(["–", "–"]);
+      const hass = withState(home(true), switchId, "on", { relay: 2 });
+      expect(await texts(hass, "relay")).toEqual(["2", "2"]);
+    });
+
+    it("follow the lamp", async () => {
+      const hass = home(true);
+      const element = await tile(hass, { value_entity: id, value_attribute: "brightness" });
+      element.hass = withState(hass, lampId, "on", { brightness: 255 });
+      await element.updateComplete;
+      expect(textOf(find(element, ".temperature"))).toBe("255");
+    });
   });
 
   it("have one button where both were chosen, which goes to the switch", async () => {

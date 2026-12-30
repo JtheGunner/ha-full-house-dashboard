@@ -209,7 +209,7 @@ You need not write it yourself. While the switch is off and the lamp is unavaila
 - **The lamp was turned off by itself,** for example by voice: the light is off. Turning it on also turns on the lamp.
 - **The switch cannot be reached:** the light is unavailable, also if the lamp answers.
 - **Popup:** the history and the Home Assistant details are those of the switch. Changes to the popup are stored under the id of the switch; those of the lamp stay and count again once the pair is released.
-- **Cards and lists of your own** can name either of the two; both show the pair. A list that names both shows it once.
+- **Cards and lists of your own** can name either of the two; both show the pair. A list that names both shows it once. An own value or second line of a room tile says what the light does, and an action `toggle` goes by what is shown, also with a confirmation.
 - **Limits:** both must be entities of the kind `light`, in the same area or both in none, and each can be in one pair only. While one of them is hidden or missing, for example after you renamed it, the pair has no effect and the other one is a light as usual.
 
 ## Own pages

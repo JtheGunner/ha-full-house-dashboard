@@ -123,7 +123,7 @@ describe("switching", () => {
   it("toggles by what is shown", () => {
     const hass = pair("on", "off");
     const sent = recordCalls(hass);
-    pairToggle(hass, stateOf(hass))!();
+    pairToggle(hass, stateOf(hass))!.run();
     expect(sent.map(({ service }) => service)).toEqual(["turn_on", "turn_on"]);
     expect(pairToggle(hass, hass.states[lampId])).toBeUndefined();
   });

@@ -373,7 +373,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
   private value(hass: HomeAssistant, room: Room): string | undefined {
     const { hide_value, value_entity, value_attribute } = this.config!;
     if (hide_value) return undefined;
-    if (value_entity) return valueText(hass, value_entity, value_attribute);
+    if (value_entity) return valueText(hass, this.home(hass), value_entity, value_attribute);
     const temperature = temperatureOf(hass, room.temperature);
     return temperature === undefined ? undefined : formatDegrees(hass, temperature);
   }
@@ -381,7 +381,8 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
   private subtitle(hass: HomeAssistant, room: Room): TemplateResult {
     const { subtitle, subtitle_entity, subtitle_attribute } = this.config!;
     if (subtitle || subtitle_entity) {
-      const text = subtitle || valueText(hass, subtitle_entity!, subtitle_attribute);
+      const text =
+        subtitle || valueText(hass, this.home(hass), subtitle_entity!, subtitle_attribute);
       return html`<span class="label">${text}</span>`;
     }
     const discovery = this.discovery(hass);
@@ -454,7 +455,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
         runTap(event.currentTarget as HTMLElement, {
           entityId: state.entity_id,
           action: tap_action,
-          automatic: toggle ?? (() => automaticTap(hass, id, openPopup)),
+          automatic: toggle?.run ?? (() => automaticTap(hass, id, openPopup)),
           toggle,
           openPopup: (entityId = id) => this.popup({ entityId }),
         });

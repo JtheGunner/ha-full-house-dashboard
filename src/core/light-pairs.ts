@@ -116,6 +116,7 @@ export function shownState(
   if (!lampId || !switched || !lamp) return switched;
   const isOn = switched.state === "on" && lamp.state !== "off";
   const chosen = chosenFor(hass, lampId);
+  const own = Object.entries(switched.attributes).filter(([name]) => !LIT_ATTRIBUTES.has(name));
   const reported = Object.entries(lamp.attributes).filter(
     ([name]) => isOn || !LIT_ATTRIBUTES.has(name),
   );
@@ -123,8 +124,7 @@ export function shownState(
     ...switched,
     state: switched.state === "on" && !isOn ? "off" : switched.state,
     attributes: {
-      icon: switched.attributes.icon,
-      ...Object.fromEntries(reported),
+      ...Object.fromEntries([...own, ...reported]),
       friendly_name: lamp.attributes.friendly_name || lampId,
       ...attributesOf(chosen),
     },
@@ -137,15 +137,23 @@ export function shownState(
 }
 
 /**
- * Switches a pair, always at the switch. A lamp that was turned off on its own, such as by voice,
- * would stay dark with power alone.
+ * What has to be switched: always the switch. A lamp that was turned off on its own, such as by
+ * voice, would stay dark with power alone.
  */
+export function switchedParts(
+  hass: HomeAssistant,
+  { entity_id, lamp }: ShownState,
+  on: boolean,
+): string[] {
+  const isDark = on && lamp && hass.states[lamp.id]?.state === "off";
+  return isDark ? [entity_id, lamp.id] : [entity_id];
+}
+
+/** Switches a pair. */
 export function switchPair(hass: HomeAssistant, state: ShownState, on: boolean): void {
-  const { entity_id, lamp } = state;
-  if (!on && lamp) forgetLampValues([lamp.id]);
-  void hass.callService("light", on ? "turn_on" : "turn_off", { entity_id });
-  if (on && lamp && hass.states[lamp.id]?.state === "off")
-    void hass.callService("light", "turn_on", { entity_id: lamp.id });
+  if (!on && state.lamp) forgetLampValues([state.lamp.id]);
+  for (const entity_id of switchedParts(hass, state, on))
+    void hass.callService("light", on ? "turn_on" : "turn_off", { entity_id });
 }
 
 /** Switches off a list of lights; what waits for their lamps is not sent any more. */

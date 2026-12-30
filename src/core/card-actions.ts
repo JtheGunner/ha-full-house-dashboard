@@ -1,4 +1,4 @@
-import { switchPair, type ShownState } from "./light-pairs";
+import { switchedParts, switchPair, type ShownState } from "./light-pairs";
 import { domainOf } from "./state";
 import type { HomeAssistant } from "./types";
 
@@ -29,15 +29,28 @@ export function automaticTap(hass: HomeAssistant, entityId: string, openPopup: (
   else openPopup();
 }
 
-/**
- * Switches a lamp that has a switch, or nothing for everything else, which Home Assistant can
- * switch as well.
- */
+/** How a tap switches a lamp that has a switch. What is shown decides, not one of the two. */
+export interface PairToggle {
+  run: () => void;
+  /** The same for Home Assistant, which asks first. */
+  action: CardAction;
+}
+
+/** Nothing for everything but a pair, because Home Assistant can switch that itself. */
 export function pairToggle(
   hass: HomeAssistant,
   state: ShownState | undefined,
-): (() => void) | undefined {
-  return state?.lamp && (() => switchPair(hass, state, state.state !== "on"));
+): PairToggle | undefined {
+  if (!state?.lamp) return undefined;
+  const on = state.state !== "on";
+  return {
+    run: () => switchPair(hass, state, on),
+    action: {
+      action: "perform-action",
+      perform_action: on ? "light.turn_on" : "light.turn_off",
+      target: { entity_id: switchedParts(hass, state, on) },
+    },
+  };
 }
 
 /** Runs the chosen action of a tap, or `automatic` where none is chosen. */
@@ -47,15 +60,18 @@ export function runTap(
     entityId?: string;
     action?: CardAction;
     automatic: () => void;
-    /** Takes the place of Home Assistant's own way to switch, unless that has to ask first. */
-    toggle?: () => void;
+    /** Takes the place of Home Assistant's own way to switch. */
+    toggle?: PairToggle;
     openPopup: (entityId?: string) => void;
   },
 ): void {
-  const { entityId, action, automatic, toggle, openPopup } = options;
-  if (!action) return automatic();
-  if (action.action === "none") return;
-  if (action.action === "toggle" && toggle && !action.confirmation) return toggle();
+  const { entityId, action: chosen, automatic, toggle, openPopup } = options;
+  if (!chosen) return automatic();
+  if (chosen.action === "none") return;
+  const { confirmation } = chosen;
+  const isPairToggle = chosen.action === "toggle" && toggle !== undefined;
+  if (isPairToggle && !confirmation) return toggle.run();
+  const action = isPairToggle ? { ...toggle.action, confirmation } : chosen;
   if (action.action === "more-info")
     return openPopup(typeof action.entity === "string" ? action.entity : entityId);
   // Home Assistant runs it, with its own confirmation and error messages.
