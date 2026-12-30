@@ -75,6 +75,8 @@ Next to the rooms, the home view shows what concerns the whole home. Each topic 
 
 The dashboard looks at what a device can do, never at its name, so it works in every language. Under **What was found**, at the end of each of these pages, it gives the reason for every decision. One tap corrects it. [How it decides](docs/configuration.md#topics)
 
+It also recognises sensors about activity, health, technology, development, energy, media and the environment. Where it cannot know whether you want them, it asks on the same page, with at most three questions at a time. These fields have no pages of their own yet. [Fields and suggestions](docs/configuration.md#fields-and-suggestions)
+
 > [!NOTE]
 > The socket of a washing machine gets no switch on its card, because one tap would stop the program. Its popup asks before it switches off.
 
@@ -85,7 +87,7 @@ The dashboard looks at what a device can do, never at its name, so it works in e
 |     | Where                                                                                          | What you can change                                                                                                           |
 | --- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | 🏠  | The gear beside the title of every page, or **Edit dashboard** in the menu                     | Title, style, colour of the theme, weather, rooms, hidden devices, left-out hints, pages, bar, names and icons of popups      |
-| 🔎  | **What was found**, at the end of the page of a topic and of the settings                      | What the topics show, and which sockets have a switch                                                                         |
+| 🔎  | **What was found**, at the end of the page of a topic and of the settings                      | What the topics show, suggestions, and which sockets have a switch                                                            |
 | ⚙️  | The same gear after "Take control"                                                             | Title, style, colour of the theme, weather, look of the rooms, hidden devices, left-out hints, bar, names and icons of popups |
 | 💬  | **Customise popup**, at the end of every device popup                                          | What a popup shows, for one device or for all of its kind                                                                     |
 | 🃏  | Your own pages under **Edit dashboard**; **Add card** and **Edit card** in any other dashboard | Single cards: what they show and what a tap does, see [cards](docs/configuration.md#cards)                                    |

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { HOMES } from "../../../test/homes";
 import { mapIds, offline, renamed, withArea, withDevice } from "../../../test/homes/changes";
 import { largeHome } from "../../../test/homes/large-home";
+import { developer } from "../../../test/homes/developer";
+import { manyKinds, manyMeters } from "../../../test/homes/many-meters";
 import {
   calendar,
   contact,
@@ -14,6 +16,11 @@ import {
   vacuum,
 } from "../../../test/homes/parts";
 import type { FixtureEntity } from "../../../test/fixture";
+import type { FullHouseConfig, TopicsConfig } from "../config";
+import { suggestionsOf } from "../found/suggestions";
+import { alikeSubject, leaveAllOut } from "../found/field-choices";
+import { foundIn } from "../found/lines";
+import { checksWith } from "../../../test/presence";
 import { buildHome } from "../home-model";
 import type { HomeAssistant } from "../types";
 import { discoveryOf, type Discovery } from "./discovery";
@@ -24,7 +31,7 @@ const CONFIG = { type: "custom:full-house" };
 const discover = (hass: HomeAssistant): Discovery =>
   discoveryOf(hass, CONFIG, buildHome(hass, CONFIG));
 
-/** The whole decision in readable form, one line per tile, device and reason. */
+/** The whole decision in readable form, one line per tile, device, reason and field. */
 function describeDecision({
   layout,
   rated,
@@ -32,6 +39,7 @@ function describeDecision({
   rest,
   sockets,
   presence: { persons, asked },
+  fields: { fields, candidates },
 }: Discovery): string[] {
   const { today, tiles, people, unassigned } = layout;
   const line = ({ ability, entities, points, reasons }: Rated): string =>
@@ -60,6 +68,11 @@ function describeDecision({
       "unsure",
       doubts.map(({ entity, question }) => `  ${entity}: ${question}`),
     ),
+    ...fields.map(({ name, status, sources }) => {
+      const things = new Set(sources.flatMap((source) => source.things));
+      return `field ${name}: ${status} · ${sources.length} sources, ${things.size} things`;
+    }),
+    ...candidates.map(({ id }) => `candidate: ${id}`),
     ...(sockets.size > 0 ? [`sockets: ${[...sockets].join(" ")}`] : []),
     ...(rest.length > 0
       ? [`rest: ${rest.map(({ platform, count }) => `${count} ${platform || "?"}`).join(", ")}`]
@@ -103,6 +116,7 @@ describe("the decision", () => {
       "  -1 events: calendar.workdays · service, only_counts",
       "unsure",
       "  binary_sensor.fridge_door: part_of_building",
+      "field energy: open · 3 sources, 3 things",
       "sockets: switch.washer_plug switch.coffee",
       "rest: 21 ?",
     ]
@@ -139,6 +153,7 @@ describe("the decision", () => {
         "unsure",
         "  sensor.alpha: is_program",
         "  sensor.beta: is_program",
+        "field media: open · 1 sources, 1 things",
         "sockets: switch.washer_plug switch.dryer_plug",
         "rest: 1000 repositories, 500 builds, 56 ?, 2 servers",
       ]
@@ -217,6 +232,46 @@ describe("the decision", () => {
       "rest: 4 ?",
     ]
   `));
+  it("watchAndServer", () =>
+    expect(decisionOf("watchAndServer")).toMatchInlineSnapshot(`
+    [
+      "field activity: clear · 1 sources, 1 things",
+      "field health: open · 1 sources, 1 things",
+      "field technology: clear · 1 sources, 1 things",
+      "rest: 1 ?, 1 mystery_watch",
+    ]
+  `));
+  it("poolAndGadgets", () =>
+    expect(decisionOf("poolAndGadgets")).toMatchInlineSnapshot(`
+    [
+      "candidate: pool",
+      "rest: 40 mystery_gadget, 4 ?, 2 mystery_pool",
+    ]
+  `));
+  it("developer", () =>
+    expect(decisionOf("developer")).toMatchInlineSnapshot(`
+    [
+      "field development: open · 2 sources, 45 things",
+      "rest: 920 mystery_code, 880 mystery_tracker",
+    ]
+  `));
+  it("nothingUseful", () => {
+    const decision = decisionOf("nothingUseful");
+    expect(decision.filter((line) => /^(field|candidate)/.test(line))).toEqual([]);
+    expect(decision).toMatchInlineSnapshot(`
+      [
+        "rest: 100 mystery_club, 100 mystery_quiz, 100 mystery_gadget, 1 ?, 1 mystery_car, 1 mystery_scale, 1 mystery_copy",
+      ]
+    `);
+  });
+  it("manyMeters", () =>
+    expect(decisionOf("manyMeters")).toMatchInlineSnapshot(`
+    [
+      "candidate: mystery_meters",
+      "candidate: tank",
+      "rest: 300 mystery_meters, 1 ?, 1 mystery_tank",
+    ]
+  `));
   it("empty", () => expect(decisionOf("empty")).toMatchInlineSnapshot(`[]`));
 });
 
@@ -283,6 +338,22 @@ describe.each(Object.keys(HOMES))("in %s", (name) => {
   });
 });
 
+/** The fastest of several runs, because a busy computer only ever adds time. */
+function fastest(run: () => unknown): number {
+  const times = Array.from({ length: 20 }, () => {
+    const start = performance.now();
+    run();
+    return performance.now() - start;
+  });
+  return Math.min(...times);
+}
+
+function timeOf(hass: HomeAssistant, config: FullHouseConfig = CONFIG): number {
+  const home = buildHome(hass, config);
+  // Another object for the same home, so that nothing is taken from the cache.
+  return fastest(() => discoveryOf(hass, config, { ...home }));
+}
+
 it.each([
   ["", () => false],
   [", half of them hidden", (index: number) => index % 2 === 0],
@@ -290,13 +361,59 @@ it.each([
   const hass = largeHome(3850);
   Object.values(hass.entities).forEach((entry, index) => (entry.hidden = isHidden(index)));
   expect(Object.keys(hass.states).length).toBeGreaterThanOrEqual(4000);
-  const home = buildHome(hass, CONFIG);
-  const times = Array.from({ length: 20 }, () => {
-    const start = performance.now();
-    // Another object for the same home, so that nothing is taken from the cache.
-    discoveryOf(hass, CONFIG, { ...home });
-    return performance.now() - start;
+  expect(timeOf(hass)).toBeLessThan(25);
+});
+
+it("decides about 4000 meters of one integration in at most 25 ms", () =>
+  expect(timeOf(manyMeters(4000))).toBeLessThan(25));
+
+describe.each([
+  ["alike", () => manyMeters(4000, "mqtt"), 4001],
+  ["of all kinds", () => manyKinds(4000), 1000],
+])("4000 entities of a carrier, %s", (_, homeOf, count) => {
+  const hass = { ...homeOf(), user: { is_admin: true } };
+  const found = discover(hass);
+  const linesIn = (discovery: Discovery, config: FullHouseConfig) =>
+    foundIn(hass, config, discovery, checksWith());
+  const allLeft = leaveAllOut([alikeSubject(found.fields.candidates.map(({ id }) => id))]);
+
+  it("are decided about in at most 25 ms", () => {
+    expect(found.fields.candidates.length).toBeGreaterThanOrEqual(count);
+    expect(timeOf(hass)).toBeLessThan(25);
   });
-  // The fastest, because a busy computer only ever adds time.
-  expect(Math.min(...times)).toBeLessThan(25);
+
+  it("are suggested in at most 10 ms, also when nothing is current", () => {
+    const old = new Date("2100-01-01");
+    for (const now of [new Date(), old])
+      expect(fastest(() => suggestionsOf(hass, found, now))).toBeLessThan(10);
+  });
+
+  it("are left out and listed without a delay", () => {
+    expect(fastest(() => allLeft(CONFIG))).toBeLessThan(10);
+    const config = allLeft(CONFIG);
+    const without = discoveryOf(hass, config, buildHome(hass, config));
+    expect(without.fields.candidates).toEqual([]);
+    expect(timeOf(hass, config)).toBeLessThan(25);
+    expect(fastest(() => linesIn(found, CONFIG))).toBeLessThan(25);
+    expect(fastest(() => linesIn(without, config))).toBeLessThan(50);
+  });
+});
+
+it.each<[string, TopicsConfig | undefined]>([
+  ["", undefined],
+  [
+    " and choices about them",
+    { sources: { mystery_code: "energy", repositories: "leave_out", project_2: "media" } },
+  ],
+])("decides about a large home with 1800 values of a developer%s in at most 25 ms", (_, topics) => {
+  const large = largeHome(1500);
+  const added = developer();
+  expect(Object.keys(added.states)).toHaveLength(1800);
+  const hass: HomeAssistant = {
+    ...large,
+    states: { ...large.states, ...added.states },
+    entities: { ...large.entities, ...added.entities },
+    devices: { ...large.devices, ...added.devices },
+  };
+  expect(timeOf(hass, { ...CONFIG, topics })).toBeLessThan(25);
 });

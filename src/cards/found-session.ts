@@ -1,11 +1,13 @@
 import type { FullHouseConfig } from "../core/config";
 import { saveSettings, SaveError } from "../core/dashboard-store";
+import type { Discovery } from "../core/discovery/discovery";
 import type { FoundLine } from "../core/found/lines";
 import type { LocaleKey } from "../core/i18n";
 import { currentUrlPath, SETTINGS_KEY } from "../core/saved-dashboard";
 import { shownDashboard } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
 import { toYaml } from "../core/yaml";
+import type { Waiting } from "../core/found/waiting";
 
 type Change = (config: FullHouseConfig) => FullHouseConfig;
 
@@ -14,15 +16,37 @@ interface Made {
   key: string;
   /** What it sets, where a line has several settings; a later choice replaces only the same one. */
   setting: string | undefined;
+  /** The keys of everything it decides about, such as each device of a group. */
+  sets: ReadonlySet<string>;
   change: Change;
   isSaved: boolean;
+  /** Its place in the order of all choices. */
+  at: number;
 }
+
+/** A choice that was not saved. */
+interface Failure {
+  setting: string | undefined;
+  message: string;
+  change: Change;
+  /** What it was about and nobody has decided since. */
+  open: Set<string>;
+  at: number;
+}
+
+const isWithin = (some: ReadonlySet<string>, all: ReadonlySet<string>): boolean =>
+  [...some].every((key) => all.has(key));
 
 /** The lines as they were at the first choice. They stay like that, only their state goes on. */
 export interface FoundView {
   lines: FoundLine[];
   /** Whether there is no topic, which the page explains. */
   isAlone: boolean;
+  /** What the lines were made from; the rest is counted from it. */
+  config: FullHouseConfig;
+  discovery: Discovery;
+  /** Whether the names of integrations were known. */
+  isNamed: boolean;
 }
 
 /**
@@ -35,12 +59,17 @@ export class FoundSession {
   frozen: FoundView | undefined;
   /** The parts that are open. */
   readonly opened = new Set<string>();
+  /** What was suggested stays, whatever its values become, with the key it had. */
+  readonly offered = new Map<string, string>();
+  /** Why something in the rest is no question, as it was when the rest was opened first. */
+  waiting: Waiting | undefined;
   private names: HomeAssistant["localize"];
   /** The button that was pressed last, which gets the focus back. */
   pressed: string | undefined;
 
   private made: Made[] = [];
-  private readonly errors = new Map<string, { message: string; change: Change }>();
+  private readonly errors = new Map<string, Failure>();
+  private count = 0;
   private isFile = false;
   /** Whether that file has the settings at its top level, as after "Take control". */
   private isBlock = false;
@@ -69,9 +98,22 @@ export class FoundSession {
   configOf(dashboard: FullHouseConfig): FullHouseConfig {
     if (this.settled !== dashboard) {
       // What the dashboard says by now is not repeated, so that a later change elsewhere counts.
-      const isKnown = ({ change }: { change: Change }): boolean =>
-        JSON.stringify(change(dashboard)) === JSON.stringify(dashboard);
-      this.made = this.made.filter((made) => !(made.isSaved && isKnown(made)));
+      const isKnown = (...changes: { change: Change }[]): boolean =>
+        JSON.stringify(changes.reduce((config, { change }) => change(config), dashboard)) ===
+        JSON.stringify(dashboard);
+      // With what was chosen later about a part of it, which else would make it look unknown.
+      this.made = this.made.filter(
+        (made, index, all) =>
+          !(
+            made.isSaved &&
+            isKnown(
+              made,
+              ...all
+                .slice(index + 1)
+                .filter((it) => it.isSaved && [...it.sets].some((key) => made.sets.has(key))),
+            )
+          ),
+      );
       for (const [key, error] of this.errors) if (isKnown(error)) this.errors.delete(key);
       this.settled = dashboard;
       this.corrected = undefined;
@@ -84,8 +126,14 @@ export class FoundSession {
     return this.corrected.config;
   }
 
-  hasProblem(key: string): boolean {
-    return this.errors.has(key) || (this.isFile && this.made.some((made) => made.key === key));
+  /** Whether the choice with this key failed, or waits to be copied into a file. */
+  hasProblem(key: string, sets: string[] = [key]): boolean {
+    const isWaiting = (made: Made): boolean => sets.some((it) => made.sets.has(it));
+    return this.hasFailed(key) || (this.isFile && this.made.some(isWaiting));
+  }
+
+  hasFailed(key: string): boolean {
+    return this.errors.has(key);
   }
 
   /** Why something was not saved. */
@@ -108,15 +156,33 @@ export class FoundSession {
     return toYaml({ topics: config.topics ?? {} }, "  ");
   }
 
-  /** Shows a choice at once and saves it. If that fails, it returns and its line says so. */
-  async choose(hass: HomeAssistant, key: string, change: Change, setting?: string): Promise<void> {
-    const made: Made = { key, setting, change, isSaved: false };
+  /**
+   * Shows a choice at once and saves it. If that fails, it returns and its line says so. `sets`:
+   * the keys of everything it decides about, if that is not only the line itself.
+   */
+  async choose(
+    hass: HomeAssistant,
+    key: string,
+    change: Change,
+    { setting, sets = [key] }: { setting?: string | undefined; sets?: string[] } = {},
+  ): Promise<void> {
+    const made: Made = {
+      key,
+      setting,
+      sets: new Set(sets),
+      change,
+      isSaved: false,
+      at: this.count++,
+    };
     // An earlier choice of the same setting stays until this one is saved: it applies again if that fails.
     this.made = [...this.made, made];
-    this.errors.delete(key);
+    for (const [other, failure] of this.errors)
+      if (other === key || (failure.setting === setting && isWithin(failure.open, made.sets)))
+        this.errors.delete(other);
     this.changed();
     if (this.isFile) {
       this.replaceEarlier(made);
+      this.changed();
       return;
     }
     try {
@@ -132,25 +198,29 @@ export class FoundSession {
         this.isFile = true;
         this.isBlock = error.block !== undefined;
       } else {
-        const isLast = !this.made.some((other) => this.isAfter(other, made));
         this.drop(made);
         const message = error instanceof Error ? error.message : String(error);
-        if (isLast) this.errors.set(key, { message, change });
+        const later = this.made.filter(
+          ({ at, setting: other }) => at > made.at && other === setting,
+        );
+        const open = new Set(sets.filter((it) => !later.some((other) => other.sets.has(it))));
+        if (open.size > 0) this.errors.set(key, { setting, message, change, open, at: made.at });
       }
     }
     this.changed();
   }
 
+  /** What it decides about needs neither the earlier choices nor their failures any more. */
   private replaceEarlier(made: Made): void {
-    this.made = this.made.filter((other) => !this.isAfter(made, other));
-  }
-
-  private isAfter(other: Made, made: Made): boolean {
-    return (
-      other.key === made.key &&
-      other.setting === made.setting &&
-      this.made.indexOf(other) > this.made.indexOf(made)
+    this.made = this.made.filter(
+      (other) =>
+        other.at >= made.at || other.setting !== made.setting || !isWithin(other.sets, made.sets),
     );
+    for (const [key, { open, at, setting }] of this.errors) {
+      if (at > made.at || setting !== made.setting) continue;
+      for (const it of made.sets) open.delete(it);
+      if (open.size === 0) this.errors.delete(key);
+    }
   }
 
   private drop(made: Made): void {

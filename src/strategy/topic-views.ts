@@ -25,6 +25,8 @@ export interface TopicSections {
   unassigned: LovelaceCardConfig[];
   /** After those. */
   topics: LovelaceCardConfig[];
+  /** At the very end. Always there, because it hides itself while nothing is open. */
+  suggestions: LovelaceCardConfig[];
 }
 
 export function topicSections(
@@ -51,6 +53,7 @@ export function topicSections(
           ]
         : [],
     topics: cards.length > 0 ? [heading(config, t(hass, "topics")), ...cards] : [],
+    suggestions: [{ type: "custom:fh-suggestions-card", dashboard: config }],
   };
 }
 

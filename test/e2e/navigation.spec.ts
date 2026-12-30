@@ -87,7 +87,9 @@ test("the bar leaves the end of every page free", async ({ page, dashboard }) =>
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     const boxes = await page
       .locator("hui-view-container")
-      .locator("fh-active-card, fh-devices-card, fh-found-link-card, fh-found-card, fh-topic-card")
+      .locator(
+        "fh-active-card, fh-devices-card, fh-found-link-card, fh-found-card, fh-topic-card, fh-suggestions-card",
+      )
       .evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().bottom));
     const bar = (await barOn(page).boundingBox())!;
     expect(Math.max(...boxes), `end of ${path}`).toBeLessThanOrEqual(bar.y);

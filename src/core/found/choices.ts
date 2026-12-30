@@ -3,6 +3,8 @@ import type { Question } from "../discovery/abilities";
 import type { Discovery } from "../discovery/discovery";
 import type { Thing } from "../discovery/inventory";
 import { topicOf } from "../discovery/layout";
+import type { FieldName } from "../discovery/meanings";
+import { browsersOf } from "../home-model";
 import { t, type LocaleKey } from "../i18n";
 import {
   assignHelper,
@@ -13,12 +15,13 @@ import {
   showThing,
 } from "../topics-edit";
 import type { HomeAssistant } from "../types";
-import { indexOf, isMissingInToday, placeName, placeOf } from "./places";
+import { fieldChoicesOf, fieldStateOf, fieldText } from "./field-choices";
+import { indexOf, isBrowser, isMissingInToday, placeName, placeOf } from "./places";
 
 /** What a line stands for, and what its buttons change. */
 export interface Subject {
   /** "presence" is a helper that may speak for one of several people. */
-  type: "device" | "question" | "socket" | "person" | "presence";
+  type: "device" | "question" | "socket" | "person" | "presence" | "field" | "source";
   question?: Question;
   thing?: Thing;
   /** Everything the line stands for; of these, whatever was left out comes back together. */
@@ -27,6 +30,14 @@ export interface Subject {
   leads: string[];
   /** What has to be left out so that nothing of it stays. */
   leave: string[];
+  /** The field of life, also the one in which a source is listed. */
+  field?: FieldName;
+  /** An integration, a device or an entity, by the name it has in `topics.sources`. */
+  source?: string;
+  /** All of them, where one line is about several devices. */
+  alike?: string[];
+  /** Whether a field or source is in question, instead of having one button for the opposite. */
+  isSuggestion?: boolean;
   /** The sources of a person, or the people a helper may mean. */
   options?: { id: string; name: string }[];
 }
@@ -41,10 +52,17 @@ export interface LineState {
     | "taken"
     /** No longer in question after another choice. */
     | "settled"
+    /** Several devices that were all decided, but not in the same way. */
+    | "mixed"
     | "switch"
-    | "no_switch";
+    | "no_switch"
+    /** A field or source nobody has decided about. */
+    | "suggested"
+    /** Clear without a decision. */
+    | "recognised"
+    | "accepted";
   isUsed?: boolean;
-  /** Which of the options applies; none where the dashboard decides. */
+  /** Which of the options applies; none where the dashboard decides. Of a source, its field. */
   option?: string;
 }
 
@@ -59,6 +77,8 @@ export interface Choice {
   isDisabled?: boolean;
   /** Tells apart what a button changes, where a line has settings that do not replace each other. */
   setting?: "presence";
+  /** A press opens these below the line, instead of changing something. */
+  asks?: Choice[];
   change: (config: FullHouseConfig) => FullHouseConfig;
 }
 
@@ -66,9 +86,14 @@ export function stateOf(
   hass: HomeAssistant,
   config: FullHouseConfig,
   discovery: Discovery,
-  { type, question, thing, leads }: Subject,
+  subject: Subject,
 ): LineState {
+  const { type, question, thing, leads } = subject;
+  if (type === "field" || type === "source") return fieldStateOf(hass, config, discovery, subject);
   const id = leads[0]!;
+  // Browsers are in no list of what was found.
+  if (isBrowser(hass, id))
+    return { is: browsersOf(hass, config.topics).has(id) ? "left_out" : "shown" };
   if (type === "socket") {
     if (discovery.sockets.has(id)) return { is: "no_switch" };
     // Without a machine beside it, it is no socket and has its switch anyway.
@@ -109,8 +134,10 @@ const all =
     ids.reduce(edit, config);
 
 /** The buttons of a line. How many there are never changes, so that nothing moves. */
-export function choicesOf(subject: Subject, { is, isUsed, option }: LineState): Choice[] {
+export function choicesOf(subject: Subject, state: LineState): Choice[] {
+  const { is, isUsed, option } = state;
   const { type, question, ids, leads, leave, options = [] } = subject;
+  if (type === "field" || type === "source") return fieldChoicesOf(subject, state);
   const isDisabled = is === "taken" || is === "settled";
   const show = (meaning?: "left" | "used") => (config: FullHouseConfig) =>
     leads.reduce((now, id) => showThing(now, id, meaning), all(ids, bringBack)(config));
@@ -193,9 +220,10 @@ export function changedText(
   hass: HomeAssistant,
   discovery: Discovery,
   subject: Subject,
-  { is, isUsed, option }: LineState,
+  state: LineState,
   before: LineState,
 ): string {
+  const { is, isUsed, option } = state;
   switch (is) {
     case "shown":
       if (subject.type === "presence") {
@@ -205,7 +233,10 @@ export function changedText(
       if (before.is === "shown") return t(hass, isUsed ? "found_read_used" : "found_read_left");
       return placeText(hass, discovery, subject);
     case "left_out":
-      return t(hass, "found_now_left_out");
+      return t(
+        hass,
+        subject.type === "source" && option ? "found_left_out_with_field" : "found_now_left_out",
+      );
     case "taken":
       return t(hass, "found_with_device");
     case "switch":
@@ -215,7 +246,12 @@ export function changedText(
     case "unsure":
       return t(hass, "found_unsure");
     case "settled":
+    case "mixed":
       return t(hass, "found_settled");
+    case "suggested":
+    case "recognised":
+    case "accepted":
+      return fieldText(hass, subject, state);
   }
 }
 

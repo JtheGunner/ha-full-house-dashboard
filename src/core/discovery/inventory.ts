@@ -27,6 +27,8 @@ export interface Thing {
   /** The area of the device, else that of its first entity with one. */
   areaId?: string;
   isService: boolean;
+  /** Whether it is a device in Home Assistant, also a service, and not an entity without one. */
+  isDevice: boolean;
 }
 
 export interface Inventory {
@@ -51,10 +53,11 @@ export function takeInventory(hass: HomeAssistant, hide: EntityItem[] = []): Inv
     const fact = factOf(hass, id, entry, device?.area_id, position++);
     const thingId = entry?.device_id ?? id;
     const isService = device?.entry_type === "service";
+    const isDevice = Boolean(entry?.device_id);
     const addTo = (all: Map<string, Thing>): void => {
       const known = all.get(thingId);
       const areaId = device?.area_id ?? undefined;
-      const thing = known ?? { id: thingId, facts: [], areaId, isService };
+      const thing = known ?? { id: thingId, facts: [], areaId, isService, isDevice };
       if (!known) all.set(thingId, thing);
       thing.facts.push(fact);
       thing.areaId ??= fact.areaId;

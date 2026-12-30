@@ -109,6 +109,13 @@ export const vacuum = (name: string, area?: string): FixtureEntity[] => [
   button("reset_filter", name, area),
 ];
 
+/** A browser that shows the dashboard, as Browser Mod makes a device of it. */
+export const browser = (area?: string, platform = "browser_mod"): FixtureEntity[] => [
+  single("light", "browser", area, { platform }),
+  { ...detector("motion", "browser", area), platform },
+  single("media_player", "browser", area, { platform }),
+];
+
 /** A list of its own, without a device, or one of the account `device`. */
 export const list = (name: string, features: number, rest?: Rest): FixtureEntity => ({
   id: `todo.${name}`,

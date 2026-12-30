@@ -1,6 +1,7 @@
 """The invented home. It copies the awkward parts of real ones: devices with dozens of settings,
 several raw readings per presence sensor, light groups, plants, machines behind a socket, a calendar
-that only counts, a list of somebody else's tickets and an area for online services."""
+that only counts, a list of somebody else's tickets, an area for online services and a pool that fits
+no topic."""
 
 DOMAIN = "full_house_demo"
 PLATFORMS = ["binary_sensor", "button", "calendar", "climate", "cover", "device_tracker", "fan", "light", "lock", "media_player", "select", "sensor", "switch", "todo", "vacuum", "weather"]
@@ -30,6 +31,7 @@ DEVICE_NAMES = {
     "washer_plug": "Steckdose Waschmaschine",
     "dryer_plug": "Steckdose Wäschetrockner",
     "printer": "Drucker",
+    "pool": "Pool",
 }
 
 # Keys and states of real machines, as `ha_washdata` describes them.
@@ -88,6 +90,8 @@ ENTITIES = [
     ("binary_sensor", "kitchen_window", "Fenster Küche", "Küche", "kitchen_window", {"class": "window"}),
     ("cover", "kitchen_blind", "Storen Küche", "Küche", "kitchen_blind", {"position": 0, "tilt": 40}),
     ("switch", "coffee", "Kaffeemaschine Küche", "Küche", "coffee", {}),
+    # With the two sockets, the third device that measures power. It cannot switch anything.
+    ("sensor", "fridge_power", "Kühlschrank Leistung", "Küche", "fridge_meter", {"class": "power", "value": 38}),
     ("fan", "kitchen_purifier", "Luftreiniger Küche", "Küche", "kitchen_purifier", {}),
     # As with real purifiers, temperature, humidity and PM10 have a class but no key of their own.
     ("sensor", "kitchen_purifier_pm25", "PM2.5", "Küche", "kitchen_purifier", {"tk": "aqi", "class": "pm25", "value": 7}),
@@ -132,6 +136,9 @@ ENTITIES = [
     ("binary_sensor", "entrance_motion", "Bewegung Eingang", "Eingang", "entrance_motion", {"class": "motion"}),
     ("media_player", "radio_service", "Internetradio", "Online-Dienste", "radio_service", {"state": "idle", "service": True}),
     ("sensor", "followers", "Follower", "Online-Dienste", "social", {"value": 128, "service": True}),
+    # What it measures fits no topic, but somebody reads it in everyday life.
+    ("sensor", "pool_ph", "pH-Wert", None, "pool", {"short_name": True, "class": "ph", "value": 7.2}),
+    ("sensor", "pool_flow", "Durchfluss", None, "pool", {"short_name": True, "class": "volume_flow_rate", "value": 8.4}),
     ("device_tracker", "mia_phone", "Mia Handy", None, None, {"gps": True}),
     ("device_tracker", "mia_wifi", "Mia WLAN", None, None, {"home": True}),
     ("device_tracker", "ben_wifi", "Ben WLAN", None, None, {}),

@@ -11,9 +11,11 @@ import type { SourceChecks } from "../topics/presence";
 import type { HomeAssistant } from "../types";
 import { distinctParts } from "../upkeep";
 import { stateOf, type LineState, type Subject } from "./choices";
+import { fieldLines } from "./field-lines";
 import { presenceLines } from "./people";
 import {
   indexOf,
+  isBrowser,
   isMissingInToday,
   isWhole,
   placeName,
@@ -21,6 +23,7 @@ import {
   type Index,
   type Place,
 } from "./places";
+import { isOfPrivateDevice } from "./private";
 import {
   abilityIcon,
   abilityText,
@@ -29,10 +32,11 @@ import {
   reasonText,
   SOCKET_ICON,
   THINGS,
+  firstOf,
   type LeftReason,
 } from "./words";
 
-export type FoundGroup = "shown" | "unsure" | "sockets" | "left_out";
+export type FoundGroup = "suggested" | "shown" | "unsure" | "sockets" | "left_out";
 
 /** A line of the page "What was found". */
 export interface FoundLine {
@@ -56,14 +60,22 @@ export interface FoundLine {
   subject?: Subject;
   /** What applied when the text was written. */
   before?: LineState;
+  /** Only administrators may see it. */
+  isPrivate?: boolean;
+  /** Whether the name of an integration is in it, which Home Assistant has to load. */
+  hasIntegration?: boolean;
+  /** Whether it is a browser that shows the dashboard, which no tile and no page is for. */
+  isBrowser?: boolean;
 }
 
-/** All lines in their order. */
+/** All lines in their order. `offered` keeps what was suggested, and gets what is now. */
 export function foundIn(
   hass: HomeAssistant,
   config: FullHouseConfig,
   discovery: Discovery,
   checks: SourceChecks,
+  offered: Map<string, string> = new Map(),
+  now = new Date(),
 ): FoundLine[] {
   const context: Context = {
     hass,
@@ -71,6 +83,8 @@ export function foundIn(
     discovery,
     index: indexOf(discovery),
     chosen: entityIdSet(config.topics?.show),
+    offered,
+    now,
   };
   const hidden = new Set(config.topics?.hide);
   const { tiles } = discovery.layout;
@@ -78,7 +92,12 @@ export function foundIn(
     tiles[0]?.topic === "household"
       ? ["today", "household", "security"]
       : ["today", "security", "household"];
-  const places: (Place | undefined)[] = ["today", ...tiles.map(({ topic }) => topic), "people"];
+  const places: (Place | undefined)[] = [
+    "today",
+    ...tiles.map(({ topic }) => topic),
+    "people",
+    "fields",
+  ];
   const lines = [
     ...ratedLines(context).filter(({ topic }) => !hidden.has(topic!)),
     ...presenceLines(hass, discovery, checks),
@@ -88,15 +107,25 @@ export function foundIn(
       .filter((topic) => hidden.has(topic) && hasAny(discovery, topic))
       .map((topic) => hiddenLine(hass, topic)),
     ...withoutTopic(context),
+    ...fieldLines(context),
   ];
-  const groups: FoundGroup[] = ["shown", "unsure", "sockets", "left_out"];
+  const { privateThings } = discovery.fields;
+  const isVisible = ({ isPrivate, subject }: FoundLine): boolean =>
+    hass.user?.is_admin === true ||
+    !(
+      isPrivate ||
+      (subject?.thing && privateThings.has(subject.thing)) ||
+      subject?.ids.some((id) => isOfPrivateDevice(hass, discovery, id))
+    );
+  const groups: FoundGroup[] = ["suggested", "shown", "unsure", "sockets", "left_out"];
   const rank = ({ group, topic, place }: FoundLine): number =>
     groups.indexOf(group) * 100 +
     (group === "shown" ? places.indexOf(place) * 10 + topics.indexOf(topic!) : 0);
   return lines
+    .filter(isVisible)
     .map((line) =>
-      line.group === "shown" && !line.place
-        ? { ...line, place: placeOf(discovery, line.topic!, line.subject?.thing) }
+      line.group === "shown" && !line.place && line.topic
+        ? { ...line, place: placeOf(discovery, line.topic, line.subject?.thing) }
         : line,
     )
     .sort((a, b) => rank(a) - rank(b))
@@ -105,12 +134,15 @@ export function foundIn(
     );
 }
 
-interface Context {
+/** What the lines are made of. */
+export interface Context {
   hass: HomeAssistant;
   config: FullHouseConfig;
   discovery: Discovery;
   index: Index;
   chosen: ReadonlySet<string>;
+  offered: Map<string, string>;
+  now: Date;
 }
 
 const unique = (texts: string[]): string[] => [...new Set(texts)];
@@ -311,16 +343,12 @@ function deviceLine(context: Context, items: Rated[]): FoundLine {
   };
 }
 
-const MAX_PARTS = 4;
-
 /** Names the parts, so that a device of which only one was left out can be told apart. */
 function withParts(hass: HomeAssistant, item: Rated): string {
   const text = abilityText(hass, item);
   if (!item.parts) return text;
   const names = distinctParts(hass, item.parts).map(({ sensor }) => nameOnDevice(hass, sensor));
-  const first = names.slice(0, MAX_PARTS).join(", ");
-  const count = names.length - MAX_PARTS;
-  return `${text}: ${count > 0 ? t(hass, "parts_and_more", { first, count }) : first}`;
+  return `${text}: ${firstOf(hass, names, "parts_and_more")}`;
 }
 
 function doubtLines({ hass, discovery, index }: Context): FoundLine[] {
@@ -389,6 +417,7 @@ function withoutTopic({ hass, config, discovery, index, chosen }: Context): Foun
       (id) =>
         hass.states[id] &&
         !hidden.has(id) &&
+        !isBrowser(hass, id) &&
         !index.rated.has(id) &&
         !index.doubts.has(id) &&
         !discovery.people.includes(id) &&
@@ -403,6 +432,7 @@ function withoutTopic({ hass, config, discovery, index, chosen }: Context): Foun
       kind: "none",
       things: "found_entities",
       shared: text,
+      isPrivate: isOfPrivateDevice(hass, discovery, id),
     }));
 }
 

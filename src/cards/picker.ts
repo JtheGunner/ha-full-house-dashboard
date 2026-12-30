@@ -1,4 +1,5 @@
-import { POPUP_DOMAINS, type Room } from "../core/home-model";
+import type { FullHouseConfig } from "../core/config";
+import { browsersOf, POPUP_DOMAINS, type Room } from "../core/home-model";
 import { t } from "../core/i18n";
 import { withMainRoom } from "../core/main-room";
 import { shownDashboard } from "../core/shown-dashboard";
@@ -43,21 +44,26 @@ export function registerCards(): void {
   }
 }
 
+function configOf(hass: HomeAssistant): FullHouseConfig {
+  const answer = shownDashboard(hass);
+  return (typeof answer === "object" && answer.config) || EMPTY_CONFIG;
+}
+
 /** The rooms in the order in which the dashboard shows them, for the previews. */
 export function shownRooms(hass: HomeAssistant): Room[] {
-  const answer = shownDashboard(hass);
-  const config = (typeof answer === "object" && answer.config) || EMPTY_CONFIG;
+  const config = configOf(hass);
   return withMainRoom(config, homeOf(hass, config).rooms).map(({ room }) => room);
 }
 
 /**
  * A device for the previews of a home whose devices are in no room yet: a light if there is one.
- * As in the rooms, what is hidden or a setting of a device does not count.
+ * As in the rooms, what is hidden, a setting of a device or a browser does not count.
  */
 export function anyDevice(hass: HomeAssistant): string | undefined {
+  const browsers = browsersOf(hass, configOf(hass).topics);
   const ids = Object.keys(hass.states).filter((id) => {
     const entry = hass.entities[id];
-    return !entry?.hidden && !entry?.entity_category;
+    return !entry?.hidden && !entry?.entity_category && !browsers.has(id);
   });
   return (
     ids.find((id) => domainOf(id) === "light") ??
