@@ -15,4 +15,12 @@ describe("swipeOf", () => {
   ])("by %i px across and %i px down is %s", (x, y, expected) => {
     expect(swipeOf({ x: 200, y: 100 }, { x: 200 + x, y: 100 + y })).toBe(expected);
   });
+
+  it.each([
+    [40, "next"],
+    [-40, "previous"],
+    [39, undefined],
+  ])("from right to left, by %i px across is %s", (x, expected) => {
+    expect(swipeOf({ x: 200, y: 100 }, { x: 200 + x, y: 100 }, true)).toBe(expected);
+  });
 });

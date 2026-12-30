@@ -1126,6 +1126,17 @@ describe("a swipe", () => {
     expect(titles(element)).toEqual(["Evening"]);
   });
 
+  it("follows the direction of writing", async () => {
+    const element = await show(on(RULES));
+    element.style.direction = "rtl";
+    swipe(find(element, ".head"), 40);
+    await pass(element, 180);
+    expect(titles(element)).toEqual(["Noon"]);
+    swipe(find(element, ".head"), -40);
+    await pass(element, 180);
+    expect(titles(element)).toEqual(["Morning"]);
+  });
+
   it("does nothing when it is short or steep", async () => {
     const element = await show(on(RULES));
     swipe(find(element, ".head"), -39);

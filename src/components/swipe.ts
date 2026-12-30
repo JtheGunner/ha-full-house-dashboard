@@ -11,12 +11,15 @@ interface Point {
   y: number;
 }
 
-/** What a finger asked for that moved so far; nothing when it was short or rather a scroll. */
-export function swipeOf(from: Point, to: Point): SwipeStep | undefined {
+/**
+ * What a finger asked for that moved so far; nothing when it was short or rather a scroll. The next
+ * comes from where a line ends, which from right to left is on the left.
+ */
+export function swipeOf(from: Point, to: Point, isRightToLeft = false): SwipeStep | undefined {
   const [across, down] = [to.x - from.x, to.y - from.y];
   if (Math.abs(across) < SWIPE_PX || Math.abs(across) < STEEPNESS * Math.abs(down))
     return undefined;
-  return across < 0 ? "next" : "previous";
+  return across < 0 !== isRightToLeft ? "next" : "previous";
 }
 
 const pointOf = ({ clientX, clientY }: PointerEvent): Point => ({ x: clientX, y: clientY });
@@ -37,7 +40,8 @@ export class Swipe {
       const { from } = this;
       if (from?.pointerId !== event.pointerId) return;
       this.from = undefined;
-      const step = swipeOf(from, pointOf(event));
+      const isRightToLeft = getComputedStyle(host).direction === "rtl";
+      const step = swipeOf(from, pointOf(event), isRightToLeft);
       if (!step) return;
       this.endedAt = performance.now();
       onSwipe(step);
