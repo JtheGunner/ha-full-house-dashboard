@@ -11,7 +11,7 @@ import { buildHome } from "../home-model";
 import type { HomeAssistant } from "../types";
 import { householdOf } from "./household";
 import { securityOf } from "./security";
-import { summaryOf, untoldOf, type Summary } from "./summary";
+import { summaryOf, untoldOf, type Summary, type Untold } from "./summary";
 
 const NOW = new Date("2026-12-29T18:20:00Z");
 const CONFIG = { type: "x" };
@@ -205,11 +205,12 @@ describe("a shared tile", () => {
 });
 
 describe("what no tile says", () => {
-  const topicOf = (entities: FixtureEntity[]): string | undefined => {
+  const untold = (entities: FixtureEntity[]): Untold | undefined => {
     const hass = topicHass(entities, AREAS);
     const discovery = discoveryOf(hass, CONFIG, buildHome(hass, CONFIG));
-    return untoldOf(hass, CONFIG, discovery, [], NOW)?.topic;
+    return untoldOf(hass, CONFIG, discovery, [], NOW);
   };
+  const topicOf = (entities: FixtureEntity[]): string | undefined => untold(entities)?.topic;
   const healthy = machine("dryer", "miele", "kitchen").map((part) => ({ ...part, state: "off" }));
   const silent = machine("dryer", "miele", "kitchen").map((part) => ({
     ...part,
@@ -225,6 +226,22 @@ describe("what no tile says", () => {
   it("belongs to neither when both report", () => {
     expect(topicOf([...silent, ...windows])).toBe("home");
     expect(topicOf([...plants(1), ...windows])).toBe("home");
+  });
+
+  it("knows what its figure says of the building, not what stands behind it", () => {
+    // In the order of their rooms.
+    const ids = ["binary_sensor.other", "binary_sensor.door"];
+    expect(untold(windows)).toMatchObject({ figure: "2 not reachable", saidSilent: ids });
+    expect(untold([...silent, ...windows])).toMatchObject({
+      figure: "3 not reachable",
+      saidSilent: ids,
+    });
+    expect(untold([...plants(1), ...windows])).toMatchObject({
+      figure: "1 needs you",
+      saidSilent: [],
+    });
+    const alarm = PARTS.alarm!("pending");
+    expect(untold([alarm, ...windows])).toMatchObject({ figure: "Pending", saidSilent: [] });
   });
 });
 

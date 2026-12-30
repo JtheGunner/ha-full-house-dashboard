@@ -24,7 +24,7 @@ import {
   silentOpeningsIn,
   unsureOpenings,
 } from "../core/topics/security";
-import { isTopic, summaryOf, TOPIC_LOOKS, untoldOf } from "../core/topics/summary";
+import { isTopic, summaryOf, TOPIC_LOOKS, untoldOf, type Untold } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
 import type { PopupTarget } from "../popup/controller";
@@ -112,6 +112,8 @@ interface Operable {
   total: number;
   /** Those of which nobody knows whether they are closed. */
   silent: string[];
+  /** Whether the chip for devices says that all of these cannot be reached. */
+  isSilenceSaid: boolean;
   /** Whether a part of any cannot be reached, also of one that is open. */
   hasUnreachable: boolean;
 }
@@ -392,7 +394,8 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const batteries = lowBatteries(hass, home);
     const everything = { topic: "home", ...items } as const;
     const { isQuietButOpen } = summaryOf(hass, dashboard, everything, new Date());
-    const rest = isQuietButOpen ? undefined : this.withoutTile(hass, discovery);
+    const untold = isQuietButOpen ? undefined : this.untold(hass, discovery);
+    const rest = untold && this.deviceChip(hass, untold);
     // What no topic watches is reported by nothing while it cannot be reached.
     const isKnown = (id: string): boolean => reportedState(hass, id) !== undefined;
     const isOn = (id: string): boolean => isActive(hass.states[id]);
@@ -423,6 +426,9 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const { openings } = findings;
     const problems = dangersOf(hass, findings).flatMap(({ entities }) => entities);
     const unknown = unsure.filter((id) => !isKnown(id));
+    const silent = [...silentOpeningsIn(findings), ...unknown];
+    const isRestHidden = this.config?.hide_chips?.includes("device");
+    const said = new Set(isRestHidden ? [] : untold?.saidSilent);
     return {
       problems,
       openings: [...openIn(findings), ...unsure.filter(isOn)],
@@ -432,7 +438,8 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       operable: openings.some(({ canOperate }) => canOperate)
         ? {
             total: openings.length + unsure.length,
-            silent: [...silentOpeningsIn(findings), ...unknown],
+            silent,
+            isSilenceSaid: silent.every((id) => said.has(id)),
             hasUnreachable:
               unknown.length > 0 || openings.some(({ isUnreachable }) => isUnreachable),
           }
@@ -450,13 +457,12 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   }
 
   /** What no tile on the dashboard says, such as for a single device in a room. */
-  private withoutTile(hass: HomeAssistant, discovery: Discovery): Chip | undefined {
+  private untold(hass: HomeAssistant, discovery: Discovery): Untold | undefined {
     const topics = this.topicsWithTile(discovery);
-    if (!topics) return undefined;
-    const now = new Date();
-    const untold = untoldOf(hass, this.dashboard, discovery, topics, now);
-    if (!untold) return undefined;
-    const { figure, title, topic, entities } = untold;
+    return topics && untoldOf(hass, this.dashboard, discovery, topics, new Date());
+  }
+
+  private deviceChip(hass: HomeAssistant, { figure, title, topic, entities }: Untold): Chip {
     const { icon } = TOPIC_LOOKS[topic];
     return {
       name: "device",
@@ -526,23 +532,22 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
    */
   private openingsChip(
     hass: HomeAssistant,
-    { openings, rest, isGoodButOpen }: Reports,
-    { total, silent, hasUnreachable }: Operable,
+    { openings, isGoodButOpen }: Reports,
+    { total, silent, isSilenceSaid, hasUnreachable }: Operable,
   ): Chip {
     const open = t(hass, "open_now");
     const notReachable = t(hass, "not_reachable");
     const canBeGood = isGoodButOpen && !this.config?.hide_chips?.includes("all_good");
-    // What another chip says is not repeated.
-    const canBeSilent = hasUnreachable && !rest;
     const most = "8".repeat(String(total).length);
     const widest = [
       `${most} ${open}`,
       ...(canBeGood ? [t(hass, "all_good")] : []),
-      ...(canBeSilent ? [`${most} ${notReachable}`] : []),
+      // Also while the chip for devices says it, because that one can go when a door is unlocked.
+      ...(hasUnreachable ? [`${most} ${notReachable}`] : []),
     ].join("\n");
     if (canBeGood && openings.length === 0) return { ...allGoodChip(hass), widest };
-    // "0 open" alone would sound as if everything was closed.
-    const isSilent = canBeSilent && openings.length === 0;
+    // "0 open" alone would sound as if everything was closed; what another chip says is not repeated.
+    const isSilent = openings.length === 0 && !isSilenceSaid;
     const text = isSilent ? notReachable : open;
     const icon = isSilent ? "mdi:help-circle-outline" : OPEN_ICON;
     const entities = isSilent ? silent : openings;

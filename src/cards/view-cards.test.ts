@@ -1504,6 +1504,71 @@ describe("a card added by hand", () => {
       });
     });
 
+    describe("beside the chip that stays for what can be opened from here", () => {
+      const lock = (state: string): FixtureEntity => single("lock", "front", undefined, { state });
+      const widths = (element: Element): string[] =>
+        find(element, ".steady").dataset.widest!.split("\n");
+      const ROOM = ["8 open", "8 not reachable"];
+
+      it("does not hide a silent window behind a plant that needs water", async () => {
+        const all = [lock("locked"), window("a"), plant("problem")];
+        const [element, , after] = await chipsOn(FOREIGN, all);
+        expect(after).toEqual(["1 not reachable", "1 needs you"]);
+        findAll(element, "button.chip")[0]!.click();
+        expect(document.querySelector<FullHousePopup>("fh-popup")!.stack.at(-1)).toMatchObject({
+          title: "Not reachable",
+          entities: ["binary_sensor.a"],
+        });
+      });
+
+      it.each(["problem", "unavailable"])(
+        "says it beside the tile Security while only Household has none, plant %s",
+        async (state) => {
+          const plants = [plant(state), { id: "plant.palm", state: "ok" }];
+          const all = [lock("locked"), window("a"), ...plants];
+          const [, , after] = await chipsOn({ views: [{ cards: [TILE] }] }, all);
+          const rest = state === "problem" ? "1 needs you" : "1 not reachable";
+          expect(after).toEqual(["1 not reachable", rest]);
+        },
+      );
+
+      it("does not repeat it where the chip for devices says it of every opening", async () => {
+        const [, , alone] = await chipsOn(FOREIGN, [lock("locked"), window("a")]);
+        expect(alone).toEqual(["0 open", "1 not reachable"]);
+        const all = [lock("locked"), window("a"), window("b"), plant("unavailable")];
+        const [element, , after] = await chipsOn(FOREIGN, all);
+        expect(after).toEqual(["0 open", "3 not reachable"]);
+        expect(widths(element)).toEqual(ROOM);
+      });
+
+      it("says it while the chip for devices leaves one of them out", async () => {
+        // Nobody knows yet whether this one belongs to the building.
+        const box = [window("box"), single("switch", "box", "living")];
+        const [, , after] = await chipsOn(FOREIGN, [lock("locked"), window("a"), ...box]);
+        expect(after).toEqual(["2 not reachable", "1 not reachable"]);
+      });
+
+      it("says it while the chip for devices is hidden", async () => {
+        const all = [lock("locked"), window("a")];
+        const [, , after] = await chipsOn(FOREIGN, all, { hide_chips: ["device"] });
+        expect(after).toEqual(["1 not reachable"]);
+      });
+
+      it("stays as wide while a door is unlocked, whatever the other chip says", async () => {
+        // The contact of the door itself is silent, so the other chip goes while the door is open.
+        const pane = { ...detector("door", "front"), state: "unavailable" };
+        for (const others of [[], [plant("problem")], [window("a")]]) {
+          const [element, , closed] = await chipsOn(FOREIGN, [lock("locked"), pane, ...others]);
+          expect(closed).toHaveLength(2);
+          expect(widths(element)).toEqual(ROOM);
+          element.hass = withState(element.hass!, "lock.front", "unlocked");
+          await element.updateComplete;
+          expect(chips(element)[0]).toBe("1 open");
+          expect(widths(element)).toEqual(ROOM);
+        }
+      });
+    });
+
     it("names an alarm system that is about to go off", async () => {
       const alarm = single("alarm_control_panel", "alarm", undefined, { state: "pending" });
       const [element, , after] = await chipsOn(FOREIGN, [alarm]);

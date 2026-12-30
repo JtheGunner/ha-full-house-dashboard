@@ -15,6 +15,7 @@ import {
   findingsOf,
   pendingStates,
   roomName,
+  silentOpeningsIn,
   unreachableIn,
   type Findings,
 } from "./security";
@@ -104,6 +105,8 @@ export interface Untold {
   topic: Tile["topic"];
   /** One for each device. */
   entities: string[];
+  /** What can stand open and of which the figure itself says that it cannot be reached. */
+  saidSilent: string[];
 }
 
 /**
@@ -159,6 +162,8 @@ export function untoldOf(
     title: present.length === 1 ? present[0]![0] : "devices",
     topic: isHouseholdSpeaking ? (isSecuritySpeaking ? "home" : "household") : "security",
     entities: present.flatMap(([, entities]) => entities),
+    // Anything else is more urgent, and then the figure is about that.
+    saidSilent: pending.length + needs.length === 0 ? silentOpeningsIn(findings) : [],
   };
 }
 
