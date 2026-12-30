@@ -42,7 +42,7 @@ strategy:
 
 | Option         | Meaning                                                                                                                     | Without it                                                          |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `title`        | Title of the dashboard and of its home view in Home Assistant's bar at the top. The greeting stays                          | "Home"                                                              |
+| `title`        | Title of the dashboard and of its home view in Home Assistant's bar at the top. The greeting stays                          | No title                                                            |
 | `style`        | `lamplight`, `rooms`, `sky`, `focus` or `theme`, see [the styles](../README.md#-styles). The former `air` shows `lamplight` | `lamplight`                                                         |
 | `accent_color` | Colour of what is on, as `"r, g, b"`. Seen in `focus` only                                                                  | Teal                                                                |
 | `weather`      | Weather entity                                                                                                              | The first one found                                                 |
