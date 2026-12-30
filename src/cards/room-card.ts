@@ -332,6 +332,22 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     return { columns: this.config?.wide ? 12 : 6, rows: "auto", min_columns: 3 };
   }
 
+  private shownPresence: string[] = [];
+
+  /**
+   * The sensors of the room and those this tile showed before they lost their state. The room no
+   * longer knows them, but "empty" would be a guess while they still belong to it.
+   */
+  private presenceIn(hass: HomeAssistant, room: Room): string[] {
+    const gone = this.shownPresence.filter((id) => {
+      const entry = hass.entities[id];
+      if (!entry || entry.hidden || hass.states[id] || room.presence.includes(id)) return false;
+      return (entry.area_id ?? hass.devices[entry.device_id ?? ""]?.area_id) === room.id;
+    });
+    this.shownPresence = [...room.presence, ...gone];
+    return this.shownPresence;
+  }
+
   /** The room with what the card names itself; its colour then counts for the whole tile. */
   private room(hass: HomeAssistant): Room | undefined {
     const room = this.home(hass).rooms.find((room) => room.id === this.config?.room);
@@ -342,6 +358,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       name: name || room.name,
       icon: icon || room.icon,
       color: colorText(color) || room.color,
+      presence: this.presenceIn(hass, room),
     };
   }
 

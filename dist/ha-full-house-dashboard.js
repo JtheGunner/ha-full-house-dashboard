@@ -19518,6 +19518,9 @@ var TC, EC, ew = e((() => {
 			icon: "mdi:help-circle-outline"
 		}
 	}, lw = class extends Q {
+		constructor(...e) {
+			super(...e), this.shownPresence = [];
+		}
 		static {
 			this.styles = [
 				Z,
@@ -19689,6 +19692,13 @@ var TC, EC, ew = e((() => {
 				min_columns: 3
 			};
 		}
+		presenceIn(e, t) {
+			let n = this.shownPresence.filter((n) => {
+				let r = e.entities[n];
+				return !r || r.hidden || e.states[n] || t.presence.includes(n) ? !1 : (r.area_id ?? e.devices[r.device_id ?? ""]?.area_id) === t.id;
+			});
+			return this.shownPresence = [...t.presence, ...n], this.shownPresence;
+		}
 		room(e) {
 			let t = this.home(e).rooms.find((e) => e.id === this.config?.room);
 			if (!t) return;
@@ -19697,7 +19707,8 @@ var TC, EC, ew = e((() => {
 				...t,
 				name: n || t.name,
 				icon: r || t.icon,
-				color: cl(i) || t.color
+				color: cl(i) || t.color,
+				presence: this.presenceIn(e, t)
 			};
 		}
 		watched(e) {

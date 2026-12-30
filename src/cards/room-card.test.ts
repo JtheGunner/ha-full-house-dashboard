@@ -383,6 +383,44 @@ describe("the presence on a room tile", () => {
     }
   });
 
+  describe("when a sensor loses its state while the tile is shown", () => {
+    const without = (hass: HomeAssistant, id: string): HomeAssistant => ({
+      ...hass,
+      states: Object.fromEntries(Object.entries(hass.states).filter(([known]) => known !== id)),
+    });
+
+    it.each<[string, string[], string]>([
+      ["the only one", ["on"], "Presence: Not reachable"],
+      ["one beside another that is off", ["off", "off"], "Presence: Not reachable"],
+      ["one beside another that is on", ["off", "on"], "Presence: Occupied"],
+    ])("counts %s as not reachable until it is back", async (_, states, expected) => {
+      const hass = withPresence(...states);
+      const card = await tile({}, hass);
+      const before = labels(card);
+      card.hass = without(hass, RADAR);
+      await card.updateComplete;
+      expect(labels(card)).toEqual([expected]);
+      card.hass = { ...card.hass };
+      await card.updateComplete;
+      expect(labels(card)).toEqual([expected]);
+      card.hass = hass;
+      await card.updateComplete;
+      expect(labels(card)).toEqual(before);
+    });
+
+    it("forgets one that is removed or moved to another room", async () => {
+      const hass = withPresence("off", "off");
+      const { [RADAR]: entry, ...entities } = hass.entities;
+      const moved = { ...entities, [RADAR]: { ...entry!, area_id: "elsewhere" } };
+      for (const registry of [entities, moved]) {
+        const card = await tile({}, hass);
+        card.hass = { ...without(hass, RADAR), entities: registry };
+        await card.updateComplete;
+        expect(labels(card)).toEqual(["Presence: Empty"]);
+      }
+    });
+  });
+
   it("takes the colour of the sensor, that of the room in rooms and none in focus", async () => {
     const accent = async (style: "lamplight" | "rooms" | "focus"): Promise<string> => {
       const card = await tile({ dashboard: { ...OURS, style } }, withPresence("on"));
