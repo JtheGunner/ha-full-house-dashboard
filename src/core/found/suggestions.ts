@@ -109,17 +109,61 @@ interface Entry {
   item: Suggestion;
   /** The surest first: a group stays the same one without a device that measures more by now. */
   names: [kind: string[], own: string[], others: string[]];
-  isWorthIt: () => boolean;
+  /** Those of its kind that are shown elsewhere and no part of the question. */
+  aside: Source[];
+  /** Why it is not worth a question now, if so. */
+  obstacle: () => WaitReason | undefined;
+}
+
+/** Shown elsewhere, answered by a choice about something alike, without a value, or not its turn. */
+export type WaitReason = "shown" | "answered" | "outdated" | "later";
+
+/** Everything that could be a question, and the keys of what is one now. */
+interface Judged {
+  entries: Entry[];
+  keys: ReadonlyMap<Suggestion, string>;
 }
 
 /** `offered` stays as long as it is undecided, whatever its values say by now, with its key. */
 export function suggestionsOf(
   hass: HomeAssistant,
-  { fields: { fields, candidates, leftOut }, shown }: Discovery,
+  discovery: Discovery,
   now = new Date(),
   offered: Offered = new Map(),
 ): Suggestion[] {
-  if (!hass.user?.is_admin) return [];
+  const { entries, keys } = judge(hass, discovery, now, offered);
+  return entries.flatMap(({ item }) => {
+    const key = keys.get(item);
+    return key === undefined ? [] : [{ ...item, key }];
+  });
+}
+
+/** What could be a question but is none, `asked` being the keys of those that the page has. */
+export function waitsFor(
+  hass: HomeAssistant,
+  discovery: Discovery,
+  asked: ReadonlySet<string>,
+  now: Date,
+  offered: Offered,
+): { reason: WaitReason; field?: FieldName | undefined; sources: Source[] }[] {
+  const { entries, keys } = judge(hass, discovery, now, offered);
+  return entries.flatMap(({ item, aside, obstacle }) => {
+    const { field, sources = field?.sources ?? [] } = item;
+    const isAsked = asked.has(keys.get(item) ?? "");
+    return [
+      ...(isAsked ? [] : [{ reason: obstacle() ?? "later", field: field?.name, sources }]),
+      ...(aside.length > 0 ? [{ reason: "shown" as const, sources: aside }] : []),
+    ];
+  });
+}
+
+function judge(
+  hass: HomeAssistant,
+  { fields: { fields, candidates, leftOut }, shown }: Discovery,
+  now: Date,
+  offered: Offered,
+): Judged {
+  if (!hass.user?.is_admin) return { entries: [], keys: new Map() };
   const isAnswered = answeredBy(leftOut);
   const entries: Entry[] = [];
   for (const name of ORDER) {
@@ -129,8 +173,13 @@ export function suggestionsOf(
     entries.push({
       item: { key, field },
       names: [[key], [], []],
-      isWorthIt: () =>
-        field.isNew && field.sources.some((source) => isCurrent(hass, source, name, now)),
+      aside: [],
+      obstacle: () => {
+        if (!field.isNew) return "shown";
+        return field.sources.some((source) => isCurrent(hass, source, name, now))
+          ? undefined
+          : "outdated";
+      },
     });
   }
   for (const [kind, alike] of alikeAmong(candidates)) {
@@ -138,6 +187,7 @@ export function suggestionsOf(
     const sources = unshown.length > 0 ? unshown : alike;
     const { id, platform } = sources[0]!;
     const key = sources.length === 1 ? `source ${id}` : kind;
+    const isAsked = new Set(sources);
     entries.push({
       item: { key, sources },
       names: [
@@ -148,30 +198,33 @@ export function suggestionsOf(
           ...(CARRIERS.has(platform) ? [] : [platform]),
         ].map((name) => `source ${name}`),
       ],
-      isWorthIt: () =>
-        unshown.length > 0 &&
-        !isAnswered(sources[0]!) &&
-        sources.some((source) => isCurrent(hass, source, undefined, now)),
+      aside: alike.filter((source) => !isAsked.has(source)),
+      obstacle: () => {
+        if (unshown.length === 0) return "shown";
+        if (isAnswered(sources[0]!)) return "answered";
+        return sources.some((source) => isCurrent(hass, source, undefined, now))
+          ? undefined
+          : "outdated";
+      },
     });
   }
   const stays = keptOf(entries, offered);
   const all = entries
-    .filter(({ item, isWorthIt }) => stays.has(item) || isWorthIt())
+    .filter(({ item, obstacle }) => stays.has(item) || obstacle() === undefined)
     .map(({ item }) => item);
   // What somebody already sees is not pushed out by something more important.
   const free = Math.max(0, MAX_SUGGESTIONS - stays.size);
   const added = new Set(inTurns(all, new Set(stays.keys())).slice(0, free));
   const used = new Set(stays.values());
-  return all.flatMap((item) => {
-    const kept = stays.get(item);
-    if (kept !== undefined) return [{ ...item, key: kept }];
-    if (!added.has(item)) return [];
+  const keys = new Map(stays);
+  for (const item of added) {
     let { key } = item;
     // What was grouped differently before can still have it.
     while (used.has(key)) key += "+";
     used.add(key);
-    return [{ ...item, key }];
-  });
+    keys.set(item, key);
+  }
+  return { entries, keys };
 }
 
 /** What was offered before, with the key it had. Each key goes on with one suggestion only. */

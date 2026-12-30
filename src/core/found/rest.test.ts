@@ -9,7 +9,7 @@ describe("the rest", () => {
   const restText = (hass: HomeAssistant): string => restOf(hass, pageOf(hass).discovery)!.title;
 
   it("is only counted, with the number of integrations", () => {
-    expect(restText(largeHome())).toBe("1502 further values of 3 integrations and 55 without one");
+    expect(restText(largeHome())).toBe("1502 further values of 3 integrations and 56 without one");
     expect(restText(fixtureHass({}, [{ id: "sensor.a", platform: "hue" }]))).toBe(
       "1 further value of 1 integration",
     );

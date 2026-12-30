@@ -488,6 +488,9 @@ export const hu: Locale = {
   without_integration: "Integráció nélkül",
   found_rest_note:
     "Ezeket a témakörök nem tudják használni. Köztük vannak a szobáiban lévő lámpák, fűtések és más eszközök, amelyek ott is maradnak. A többi, például egy telefon, táblagép vagy autó értékei, keveset árulnak el az otthonáról, ezért itt csak a számuk látszik. Ez nem hiba.",
+  waits_outdated: "Nincs aktuális érték",
+  waits_later: "Előbb más kérdések",
+  waits_shown: "Máshol már látható",
   found_link_note: "Nézze meg, mi miért jelenik meg vagy marad ki, és javítsa ki.",
   found_unsaved: "Előbb mentse a módosításait. Ha megnyitja ezt az oldalt, elvesznek.",
   room: "Szoba",

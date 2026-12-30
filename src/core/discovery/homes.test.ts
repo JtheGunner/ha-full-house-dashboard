@@ -118,7 +118,7 @@ describe("the decision", () => {
       "  binary_sensor.fridge_door: part_of_building",
       "field energy: open · 3 sources, 3 things",
       "sockets: switch.washer_plug switch.coffee",
-      "rest: 15 ?",
+      "rest: 21 ?",
     ]
   `));
   it("largeHome", () => {
@@ -155,7 +155,7 @@ describe("the decision", () => {
         "  sensor.beta: is_program",
         "field media: open · 1 sources, 1 things",
         "sockets: switch.washer_plug switch.dryer_plug",
-        "rest: 1000 repositories, 500 builds, 55 ?, 2 servers",
+        "rest: 1000 repositories, 500 builds, 56 ?, 2 servers",
       ]
     `);
   });
@@ -238,7 +238,7 @@ describe("the decision", () => {
       "field activity: clear · 1 sources, 1 things",
       "field health: open · 1 sources, 1 things",
       "field technology: clear · 1 sources, 1 things",
-      "rest: 1 ?",
+      "rest: 1 ?, 1 mystery_watch",
     ]
   `));
   it("poolAndGadgets", () =>
@@ -252,7 +252,7 @@ describe("the decision", () => {
     expect(decisionOf("developer")).toMatchInlineSnapshot(`
     [
       "field development: open · 2 sources, 45 things",
-      "rest: 352 mystery_tracker, 299 mystery_code",
+      "rest: 920 mystery_code, 880 mystery_tracker",
     ]
   `));
   it("nothingUseful", () => {

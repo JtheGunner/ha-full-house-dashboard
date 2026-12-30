@@ -491,6 +491,9 @@ export const es: Locale = {
   without_integration: "Sin integración",
   found_rest_note:
     "Las categorías no pueden aprovechar estos elementos. Entre ellos hay luces, calefacción y otros dispositivos de tus habitaciones, que siguen allí. Los demás, como los valores de un móvil, una tableta o un coche, dicen poco de tu casa y aquí solo se cuentan. No es ningún error.",
+  waits_outdated: "Sin valor actual",
+  waits_later: "Antes hay otras preguntas",
+  waits_shown: "Ya se muestra en otro lugar",
   found_link_note: "Mira por qué algo se muestra o se excluye, y corrígelo.",
   found_unsaved: "Guarda primero los cambios. Se perderán si abres esta página.",
   room: "Habitación",

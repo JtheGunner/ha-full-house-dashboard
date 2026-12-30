@@ -495,6 +495,9 @@ export const nl: Locale = {
   without_integration: "Zonder integratie",
   found_rest_note:
     "Hier kunnen de onderwerpen niets mee. Verlichting, verwarming en andere apparaten uit je kamers horen erbij en blijven daar. De rest, zoals de waarden van een telefoon, tablet of auto, zegt weinig over je huis en wordt hier alleen geteld. Dat is geen fout.",
+  waits_outdated: "Geen actuele waarde",
+  waits_later: "Eerst andere vragen",
+  waits_shown: "Al elders getoond",
   found_link_note: "Bekijk waarom iets wordt getoond of weggelaten, en corrigeer het.",
   found_unsaved: "Sla eerst je wijzigingen op. Ze gaan verloren als je deze pagina opent.",
   room: "Kamer",

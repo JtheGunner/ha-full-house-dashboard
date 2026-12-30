@@ -17,7 +17,8 @@ import { placedByHand } from "../core/found/by-hand";
 import { foundIn, isAlone, type FoundGroup, type FoundLine } from "../core/found/lines";
 import { personText } from "../core/found/people";
 import { placeName, type Place } from "../core/found/places";
-import { addableIn, restOf, type RestSource } from "../core/found/rest";
+import { addableIn, restOf, type RestDevice, type RestSource } from "../core/found/rest";
+import { waitingIn, type Waiting } from "../core/found/waiting";
 import type { Home } from "../core/home-model";
 import { EveryMinute } from "../core/every-minute";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
@@ -703,9 +704,10 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
 
   private rest(context: Context, view: FoundView): TemplateResult | typeof nothing {
     const { hass } = context;
-    const rest = restOf(hass, view.discovery, this.session!.localize);
-    if (!rest) return nothing;
     const isOpen = this.session!.opened.has(REST);
+    const waiting = isOpen ? this.waitingNow(context, view) : undefined;
+    const rest = restOf(hass, view.discovery, this.session!.localize, waiting);
+    if (!rest) return nothing;
     const addable = isOpen ? addableIn(hass, context.config) : undefined;
     return html`<ul class="surface" role="list">
       <li>${this.opener(REST, "mdi:counter", rest.title, t(hass, "found_rest_note"))}</li>
@@ -717,6 +719,15 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     </ul>`;
   }
 
+  private waitingNow({ hass, isWaiting }: Context, view: FoundView): Waiting {
+    const session = this.session!;
+    if (session.waiting) return session.waiting;
+    const waiting = waitingIn(hass, view.discovery, view.lines, session.offered);
+    // The saved settings can still change what was found.
+    if (!isWaiting) session.waiting = waiting;
+    return waiting;
+  }
+
   private restSource(
     context: Context,
     view: FoundView,
@@ -724,8 +735,8 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     addable: ReadonlySet<string>,
   ): TemplateResult {
     const { hass, canChoose } = context;
-    const { id, name, count, devices, isFixed } = source;
-    if (!canChoose || isFixed) return this.restLine(name, count);
+    const { id, name, count, devices, isFixed, waits } = source;
+    if (!canChoose || isFixed) return this.restLine(name, count, nothing, waits);
     if (!devices)
       return this.restItem(context, view, source, `rest ${id}`, { isDisabled: !addable.has(id) });
     const key = `devices ${id}`;
@@ -755,9 +766,11 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     name: string,
     count: number,
     button: TemplateResult | typeof nothing = nothing,
+    waits?: string,
   ): TemplateResult {
     return html`<li class="source">
-      <span>${name}</span> <span>${count}</span>
+      <span>${name} ${waits ? html`<span class="label">${waits}</span>` : nothing}</span>
+      <span>${count}</span>
       ${button === nothing ? nothing : html`<span class="choices">${button}</span>`}
     </li>`;
   }
@@ -766,7 +779,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   private restItem(
     context: Context,
     view: FoundView,
-    { id, name, count }: Pick<RestSource, "id" | "name" | "count">,
+    { id, name, count, waits }: RestDevice,
     key: string,
     { isDevice = false, isDisabled = false } = {},
   ): TemplateResult {
@@ -784,12 +797,16 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
       change: (config) => config,
     };
     const now = this.changeOf(context, target);
+    const isChanged = now !== undefined && !isOpen;
     return html`<li
       class="source ${isDevice ? "device" : ""} ${this.hasProblem(context, target) ? "warning" : ""}"
     >
       <span
         >${name}
-        ${now !== undefined && !isOpen ? html`<span class="label">${now}</span>` : nothing}</span
+        <span class="texts">
+          ${waits ? html`<span class="label" aria-hidden=${isChanged ? "true" : nothing}>${waits}</span>` : nothing}
+          ${isChanged ? html`<span class="label">${now}</span>` : nothing}
+        </span></span
       >
       <span>${count}</span>
       <span class="choices">${this.button(context, view, target, choice, key)}</span>

@@ -494,6 +494,9 @@ export const fr: Locale = {
   without_integration: "Sans intégration",
   found_rest_note:
     "Les rubriques n'en ont pas l'usage. Les lumières, le chauffage et d'autres appareils de vos pièces en font partie et y restent. Les autres, comme les valeurs d'un téléphone, d'une tablette ou d'une voiture, en disent peu sur votre logement et sont seulement comptées ici. Ce n'est pas une erreur.",
+  waits_outdated: "Aucune valeur actuelle",
+  waits_later: "D'autres questions d'abord",
+  waits_shown: "Déjà affiché ailleurs",
   found_link_note: "Voyez pourquoi un élément est affiché ou exclu, et corrigez-le.",
   found_unsaved:
     "Enregistrez d'abord vos modifications. Elles seront perdues si vous ouvrez cette page.",

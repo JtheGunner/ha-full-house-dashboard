@@ -482,6 +482,9 @@ export const sv: Locale = {
   without_integration: "Utan integration",
   found_rest_note:
     "De här har ämnena ingen användning för. Lampor, värme och andra enheter i dina rum hör dit och finns kvar i rummen. Resten, till exempel värden från en telefon, en surfplatta eller en bil, säger inte mycket om ditt hem och tas här bara med i räkningen. Det är inget fel.",
+  waits_outdated: "Inget aktuellt värde",
+  waits_later: "Andra frågor kommer först",
+  waits_shown: "Visas redan på annat ställe",
   found_link_note: "Se varför något visas eller utelämnas, och rätta det.",
   found_unsaved: "Spara dina ändringar först. De går förlorade när du öppnar den här sidan.",
   room: "Rum",

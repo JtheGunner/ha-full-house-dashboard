@@ -691,6 +691,9 @@ export const cs: Locale = {
   without_integration: "Bez integrace",
   found_rest_note:
     "Pro tyto položky nemají témata využití. Patří k nim i světla, topení a další zařízení z vašich místností, která tam zůstávají. Ostatní, například hodnoty z telefonu, tabletu nebo auta, o vašem domově moc neříkají a zde se jen počítají. Není to chyba.",
+  waits_outdated: "Žádná aktuální hodnota",
+  waits_later: "Nejdřív jiné otázky",
+  waits_shown: "Už se zobrazuje jinde",
   found_link_note: "Podívejte se, proč se něco zobrazuje nebo vynechává, a opravte to.",
   found_unsaved: "Nejdříve uložte změny. Otevřením této stránky o ně přijdete.",
   room: "Místnost",

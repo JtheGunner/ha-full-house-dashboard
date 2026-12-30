@@ -7,6 +7,7 @@ import { currentUrlPath, SETTINGS_KEY } from "../core/saved-dashboard";
 import { shownDashboard } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
 import { toYaml } from "../core/yaml";
+import type { Waiting } from "../core/found/waiting";
 
 type Change = (config: FullHouseConfig) => FullHouseConfig;
 
@@ -60,6 +61,8 @@ export class FoundSession {
   readonly opened = new Set<string>();
   /** What was suggested stays, whatever its values become, with the key it had. */
   readonly offered = new Map<string, string>();
+  /** Why something in the rest is no question, as it was when the rest was opened first. */
+  waiting: Waiting | undefined;
   private names: HomeAssistant["localize"];
   /** The button that was pressed last, which gets the focus back. */
   pressed: string | undefined;

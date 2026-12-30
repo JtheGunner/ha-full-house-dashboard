@@ -481,6 +481,9 @@ export const nb: Locale = {
   without_integration: "Uten integrasjon",
   found_rest_note:
     "Disse har ikke emnene bruk for. Lys, varme og andre enheter i rommene dine er blant dem, og blir værende der. Resten, for eksempel verdier fra en telefon, et nettbrett eller en bil, sier lite om hjemmet ditt og blir bare talt opp her. Det er ingen feil.",
+  waits_outdated: "Ingen aktuell verdi",
+  waits_later: "Andre spørsmål kommer først",
+  waits_shown: "Vises allerede et annet sted",
   found_link_note: "Se hvorfor noe vises eller er utelatt, og rett på det.",
   found_unsaved: "Lagre endringene dine først. De går tapt når du åpner denne siden.",
   room: "Rom",

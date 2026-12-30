@@ -442,6 +442,9 @@ export const zhHans: Locale = {
   without_integration: "不属于任何集成",
   found_rest_note:
     "各类别用不到这些内容。其中包括您房间里的灯、供暖和其他设备，它们会保留在原处。其余内容，例如手机、平板电脑或汽车的数值，与您的家关系不大，在此仅作计数。这不是故障。",
+  waits_outdated: "没有当前数值",
+  waits_later: "先回答其他问题",
+  waits_shown: "已在别处显示",
   found_link_note: "查看某项内容为何显示或被排除，并进行更正。",
   found_unsaved: "请先保存更改。打开此页面后，未保存的更改将会丢失。",
   room: "房间",

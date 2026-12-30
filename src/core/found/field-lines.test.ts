@@ -140,6 +140,8 @@ describe("the lines of fields", () => {
     const old = SCALE.map((entity) => ({ ...entity, updated: "2020-01-01T00:00:00Z" }));
     expect(admins(old)).toEqual([]);
     expect(others(CODE)).toEqual([]);
+    const { hass, discovery } = at(old);
+    expect(restOf(hass, discovery)!.sources).toMatchObject([{ id: "mystery_scale", count: 2 }]);
   });
 
   it("come after the topics and people, under a heading of their own", () => {

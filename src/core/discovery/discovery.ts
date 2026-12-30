@@ -40,7 +40,10 @@ export interface Discovery {
   fields: Fields;
   /** What rooms, topics or the header show. */
   shown: ReadonlySet<string>;
-  /** How many entities have neither an ability nor a field, by integration, the most first. */
+  /**
+   * How many entities have neither an ability nor a field that is decided, by integration, the most
+   * first.
+   */
   rest: RestOfPlatform[];
   /** Switches that probably give a machine its power and must not be switched off by accident. */
   sockets: ReadonlySet<string>;
@@ -193,7 +196,10 @@ function restOf(
     ...persons.flatMap(sourcesOf),
     ...asked,
     ...dismissed,
-    ...fields.flatMap(({ sources }) => sources.flatMap(entitiesOf)),
+    // An open field may be no question at the moment, and then nothing else on the page has it.
+    ...fields
+      .filter(({ status }) => status !== "open")
+      .flatMap(({ sources }) => sources.flatMap(entitiesOf)),
   ]);
   const platforms = new Map<string, Map<Thing, number>>();
   for (const thing of things)

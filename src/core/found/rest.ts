@@ -5,6 +5,9 @@ import type { Thing } from "../discovery/inventory";
 import { t } from "../i18n";
 import { nameOfDevice } from "../names";
 import type { HomeAssistant } from "../types";
+import type { Waiting } from "./waiting";
+
+export type RestDevice = Pick<RestSource, "id" | "name" | "count" | "waits">;
 
 export interface RestSource {
   /** The integration, empty for what has none. */
@@ -13,8 +16,10 @@ export interface RestSource {
   count: number;
   /** Has only settings and diagnostics, so no field can take it. */
   isFixed?: boolean;
+  /** Which field it speaks of or what it measures, and why that is no question now. */
+  waits?: string | undefined;
   /** Of an integration that only carries devices of others, those that a field can take. */
-  devices?: { id: string; name: string; count: number }[];
+  devices?: RestDevice[];
 }
 
 export interface Rest {
@@ -35,6 +40,7 @@ export function restOf(
   hass: HomeAssistant,
   discovery: Discovery,
   localize = hass.localize,
+  waiting?: Waiting,
 ): Rest | undefined {
   const rest = hass.user?.is_admin ? discovery.rest : withoutPrivate(discovery);
   if (rest.length === 0) return undefined;
@@ -50,7 +56,7 @@ export function restOf(
   return {
     title,
     get sources() {
-      return rest.map((item) => sourceOf(hass, item, localize));
+      return rest.map((item) => sourceOf(hass, item, localize, waiting));
     },
   };
 }
@@ -95,11 +101,14 @@ function sourceOf(
   hass: HomeAssistant,
   { platform, count, things }: RestOfPlatform,
   localize: HomeAssistant["localize"],
+  waiting?: Waiting,
 ): RestSource {
+  const waits = waiting?.of(platform);
   const source = {
     id: platform,
     name: platform ? integrationName(hass, platform, localize) : t(hass, "without_integration"),
     count,
+    ...(waits && { waits }),
   };
   if (!CARRIERS.has(platform)) {
     const isUsable = ({ facts }: Thing): boolean =>
@@ -108,11 +117,12 @@ function sourceOf(
   }
   const devices = things
     .filter(({ thing }) => thing.facts.some(({ category }) => !category))
-    .map((item) => ({
-      id: item.thing.id,
-      name: nameOfDevice(hass, item.thing.facts[0]!.id),
-      count: item.count,
-    }))
-    .sort((a, b) => b.count - a.count);
+    .map(({ thing, count }): RestDevice => {
+      const waits = waiting?.of(platform, thing.id);
+      const name = nameOfDevice(hass, thing.facts[0]!.id);
+      return { id: thing.id, name, count, ...(waits && { waits }) };
+    })
+    // Only the first ones are listed, and what waits must be among them.
+    .sort((a, b) => Number(Boolean(b.waits)) - Number(Boolean(a.waits)) || b.count - a.count);
   return devices.length > 0 ? { ...source, devices } : { ...source, isFixed: true };
 }

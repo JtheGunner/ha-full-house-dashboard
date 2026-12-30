@@ -486,6 +486,9 @@ export const pt: Locale = {
   without_integration: "Sem integração",
   found_rest_note:
     "As categorias não têm utilidade para estes elementos. Entre eles estão as luzes, o aquecimento e outros dispositivos das suas divisões, que permanecem lá. Os restantes, como os valores de um telemóvel, de um tablet ou de um carro, dizem pouco sobre a sua casa e aqui são apenas contados. Não se trata de um erro.",
+  waits_outdated: "Sem valor atual",
+  waits_later: "Primeiro, outras perguntas",
+  waits_shown: "Já é mostrado noutro local",
   found_link_note: "Veja porque é que algo é mostrado ou excluído e corrija-o.",
   found_unsaved: "Guarde primeiro as alterações. Serão perdidas se abrir esta página.",
   room: "Divisão",

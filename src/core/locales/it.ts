@@ -490,6 +490,9 @@ export const it: Locale = {
   without_integration: "Senza integrazione",
   found_rest_note:
     "Alle categorie questi elementi non servono. Tra loro ci sono luci, riscaldamento e altri dispositivi delle tue stanze, che restano lì. Gli altri, come i valori di un telefono, di un tablet o di un'auto, dicono poco sulla tua casa e qui vengono solo contati. Non è un errore.",
+  waits_outdated: "Nessun valore attuale",
+  waits_later: "Prima altre domande",
+  waits_shown: "Già mostrato altrove",
   found_link_note: "Scopri perché qualcosa viene mostrato o escluso, e correggilo.",
   found_unsaved: "Salva prima le modifiche. Andranno perse se apri questa pagina.",
   room: "Stanza",

@@ -692,6 +692,9 @@ export const pl: Locale = {
   without_integration: "Bez integracji",
   found_rest_note:
     "Tematy nie mają dla nich zastosowania. Są wśród nich światła, ogrzewanie i inne urządzenia z twoich pokoi, które tam pozostają. Reszta, na przykład wartości z telefonu, tabletu lub samochodu, niewiele mówi o twoim domu i jest tu tylko liczona. To nie jest błąd.",
+  waits_outdated: "Brak aktualnej wartości",
+  waits_later: "Najpierw inne pytania",
+  waits_shown: "Już widoczne gdzie indziej",
   found_link_note: "Zobacz, dlaczego coś jest pokazywane lub pomijane, i popraw to.",
   found_unsaved: "Najpierw zapisz zmiany. Przepadną, gdy otworzysz tę stronę.",
   room: "Pokój",

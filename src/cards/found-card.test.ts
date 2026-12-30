@@ -130,6 +130,7 @@ beforeEach(() => window.history.replaceState(null, "", PAGE));
 afterEach(() => {
   // Leaving the page as Home Assistant does it: first the address, then the elements.
   window.history.replaceState(null, "", "/");
+  window.dispatchEvent(new Event("location-changed"));
   document.body.replaceChildren();
   forgetDashboards();
 });
@@ -220,13 +221,13 @@ describe("fh-found-card", () => {
   it("counts the rest, which can be opened as well", async () => {
     const element = await show(connect(largeHome(), new Server()), { type });
     const rest = find(element, ".rest");
-    expect(textOf(rest)).toContain("1502 further values of 3 integrations and 55 without one");
+    expect(textOf(rest)).toContain("1502 further values of 3 integrations and 56 without one");
     rest.click();
     await element.updateComplete;
     expect(findAll(element, ".source").map(textOf)).toEqual([
       "repositories 1000 Add",
       "builds 500 Add",
-      "Without an integration 55 Add",
+      "Without an integration 56 Add",
       "servers 2 Add",
     ]);
   });
@@ -1469,6 +1470,86 @@ describe("fields of life and suggestions on fh-found-card", () => {
       );
       const next = await drawnAnew(element, server);
       expect(findAll(next, ".source")).toHaveLength(2);
+    });
+
+    describe("what waits for a question", () => {
+      const old = (entities: FixtureEntity[]): FixtureEntity[] =>
+        entities.map((entity) => ({ ...entity, updated: "2020-01-01T00:00:00Z" }));
+      const METERS = many(3, (index) =>
+        value(`Meter_${index}`, "power", {
+          platform: "mystery_meters",
+          attributes: { device_class: "power" },
+        }),
+      );
+      const POLLEN = [value("Station", "pollen")];
+      const FIVE = [...SCALE, ...CODE, ...METERS, ...POLLEN, ...POOL];
+      const WAITS = "Environment · Other questions come first";
+      const lineOf = (element: Element, name: string): HTMLElement =>
+        findAll(element, ".source").find((line) => textOf(line).startsWith(name))!;
+
+      it("says why, and can be added", async () => {
+        const { element, server, hass } = await open(FIVE);
+        expect(items(element)).toHaveLength(3);
+        await openRest(element);
+        expect(visible(lineOf(element, "mystery_Station"))).toBe(`mystery_Station ${WAITS} 1 Add`);
+        expect(visible(lineOf(element, "mystery_Scale"))).toBe("mystery_Scale 2 Add");
+        await press(element, "Add: mystery_Station");
+        await press(element, "Environment: mystery_Station");
+        expect(server.topics).toEqual({ sources: { mystery_Station: "environment" } });
+        window.history.replaceState(null, "", "/my-home/home");
+        element.remove();
+        window.history.replaceState(null, "", PAGE);
+        const again = await show(hass, server.saved.strategy!);
+        expect(headings(again)).toContain("Without a page yet");
+        expect(names(again)).toContain("mystery_Station");
+      });
+
+      it("keeps its reason while the page is open, also when it is drawn anew", async () => {
+        const { element, server } = await open(FIVE);
+        await openRest(element);
+        const waiting = (card: Element): string[] =>
+          findAll(card, ".source")
+            .map(textOf)
+            .filter((text) => text.includes("Other questions"));
+        const order = (card: Element): (string | null)[] =>
+          findAll(card, ".source button").map((item) => item.getAttribute("aria-label"));
+        const [before, places] = [waiting(element), order(element)];
+        expect(before).toHaveLength(2);
+        const next = await drawnAnew(element, server);
+        next.hass = connect(fixtureHass(AREAS, old(FIVE)), server);
+        await settle(next);
+        expect(waiting(next)).toEqual(before);
+        // With the questions gone, it still says what applied when the page was opened.
+        await press(next, "Leave all out");
+        const last = await drawnAnew(next, server);
+        expect(waiting(last)).toEqual(before);
+        expect(order(last)).toEqual(places);
+      });
+
+      it("names a device of a carrier once its devices are open", async () => {
+        const scale = old(SCALE).map((entity) => ({ ...entity, platform: "mqtt" }));
+        const { element } = await open(scale);
+        await openRest(element);
+        expect(findAll(element, ".source").map(textOf)).toEqual(["mqtt 2 Add"]);
+        await press(element, "Add: mqtt");
+        expect(textOf(find(element, ".device"))).toBe("Scale Health · No current value 2 Add");
+      });
+
+      it("says it at the integration where nothing can be chosen", async () => {
+        const scale = old(SCALE).map((entity) => ({ ...entity, platform: "mqtt" }));
+        const { element } = await open(scale);
+        element.preview = true;
+        await openRest(element);
+        expect(findAll(element, ".source").map(textOf)).toEqual([
+          "mqtt Health · No current value 2",
+        ]);
+      });
+
+      it("is told to nobody else", async () => {
+        const { element } = await open([...old(SCALE), ...old(METERS)], { isAdmin: false });
+        await openRest(element);
+        expect(findAll(element, ".source").map(textOf)).toEqual(["mystery_meters 3"]);
+      });
     });
 
     it("opens the devices of an integration that only carries them", async () => {
