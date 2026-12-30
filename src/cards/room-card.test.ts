@@ -426,6 +426,19 @@ describe("the presence on a room tile", () => {
       expect(labels(card)).toEqual(before);
     });
 
+    it("keeps a room that has nothing else, until the sensor is removed", async () => {
+      const hass = fixtureHass({ living: "Living room" }, [sensor(RADAR, "on")]);
+      const card = await tile({}, hass);
+      card.hass = without(hass, RADAR);
+      await card.updateComplete;
+      expect(labels(card)).toEqual(["Presence: Not reachable"]);
+      expect(find(card, ".name").textContent).toContain("Living room");
+      card.hass = { ...card.hass, entities: {} };
+      await card.updateComplete;
+      expect(labels(card)).toEqual([]);
+      expect(card.shadowRoot!.textContent).toContain("This room is hidden");
+    });
+
     it("forgets one that is removed or moved to another room", async () => {
       const hass = withPresence("off", "off");
       const { [RADAR]: entry, ...entities } = hass.entities;

@@ -19574,9 +19574,6 @@ var cw, lw, uw = e((() => {
 			icon: "mdi:help-circle-outline"
 		}
 	}, yw = class extends Q {
-		constructor(...e) {
-			super(...e), this.shownPresence = [];
-		}
 		static {
 			this.styles = [
 				Z,
@@ -19631,7 +19628,7 @@ var cw, lw, uw = e((() => {
       }
       /* A state of any length stays inside the tile. */
       .temperature {
-        margin-left: auto;
+        margin-inline-start: auto;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -19748,23 +19745,25 @@ var cw, lw, uw = e((() => {
 				min_columns: 3
 			};
 		}
-		presenceIn(e, t) {
-			let n = this.shownPresence.filter((n) => {
+		roomWithGone(e) {
+			let t = this.config?.room, n = this.home(e).rooms.find((e) => e.id === t), r = this.lastRoom?.id === t ? this.lastRoom : void 0, i = (r?.presence ?? []).filter((n) => {
 				let r = e.entities[n];
-				return !r || r.hidden || e.states[n] || t.presence.includes(n) ? !1 : (r.area_id ?? e.devices[r.device_id ?? ""]?.area_id) === t.id;
-			});
-			return this.shownPresence = [...t.presence, ...n], this.shownPresence;
+				return !r || r.hidden || e.states[n] ? !1 : (r.area_id ?? e.devices[r.device_id ?? ""]?.area_id) === t;
+			}), a = n ?? (i.length > 0 ? r : void 0);
+			return this.lastRoom = a && {
+				...a,
+				presence: [...n?.presence ?? [], ...i]
+			}, this.lastRoom;
 		}
 		room(e) {
-			let t = this.home(e).rooms.find((e) => e.id === this.config?.room);
+			let t = this.roomWithGone(e);
 			if (!t) return;
 			let { name: n, icon: r, color: i } = this.config;
 			return {
 				...t,
 				name: n || t.name,
 				icon: r || t.icon,
-				color: pl(i) || t.color,
-				presence: this.presenceIn(e, t)
+				color: pl(i) || t.color
 			};
 		}
 		watched(e) {

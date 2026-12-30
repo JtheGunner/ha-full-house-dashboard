@@ -121,3 +121,25 @@ test("a tap on the presence opens the room", async ({ page, dashboard }) => {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page).toHaveURL(`${dashboard}/room-eingang`);
 });
+
+test("the temperature is at the end of the tile in both directions of writing", async ({
+  page,
+  dashboard,
+}) => {
+  await page.goto(`${dashboard}/home`);
+  const card = page.locator("fh-room-card", { hasText: "Wohnzimmer" });
+  await expect(card.locator(".temperature")).toBeVisible();
+  for (const direction of ["ltr", "rtl"]) {
+    // Home Assistant sets the direction here, not on the document.
+    await page
+      .locator("home-assistant")
+      .evaluate((app: HTMLElement, dir) => (app.style.direction = dir), direction);
+    const gap = await card.locator(".top").evaluate((top, isRtl) => {
+      const [row, temperature] = [top, top.querySelector(".temperature")!].map((element) =>
+        element.getBoundingClientRect(),
+      );
+      return isRtl ? temperature!.left - row!.left : row!.right - temperature!.right;
+    }, direction === "rtl");
+    expect(Math.abs(gap), direction).toBeLessThanOrEqual(TOLERANCE_PX);
+  }
+});

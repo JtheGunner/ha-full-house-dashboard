@@ -214,7 +214,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       }
       /* A state of any length stays inside the tile. */
       .temperature {
-        margin-left: auto;
+        margin-inline-start: auto;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -332,25 +332,30 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     return { columns: this.config?.wide ? 12 : 6, rows: "auto", min_columns: 3 };
   }
 
-  private shownPresence: string[] = [];
+  private lastRoom: Room | undefined;
 
   /**
-   * The sensors of the room and those this tile showed before they lost their state. The room no
-   * longer knows them, but "empty" would be a guess while they still belong to it.
+   * The room as it was found, with the sensors that this tile showed before they lost their state.
+   * The home no longer knows those, nor a room of nothing else, but "empty" would be a guess while
+   * they still belong to it.
    */
-  private presenceIn(hass: HomeAssistant, room: Room): string[] {
-    const gone = this.shownPresence.filter((id) => {
-      const entry = hass.entities[id];
-      if (!entry || entry.hidden || hass.states[id] || room.presence.includes(id)) return false;
-      return (entry.area_id ?? hass.devices[entry.device_id ?? ""]?.area_id) === room.id;
+  private roomWithGone(hass: HomeAssistant): Room | undefined {
+    const id = this.config?.room;
+    const found = this.home(hass).rooms.find((room) => room.id === id);
+    const last = this.lastRoom?.id === id ? this.lastRoom : undefined;
+    const gone = (last?.presence ?? []).filter((sensor) => {
+      const entry = hass.entities[sensor];
+      if (!entry || entry.hidden || hass.states[sensor]) return false;
+      return (entry.area_id ?? hass.devices[entry.device_id ?? ""]?.area_id) === id;
     });
-    this.shownPresence = [...room.presence, ...gone];
-    return this.shownPresence;
+    const room = found ?? (gone.length > 0 ? last : undefined);
+    this.lastRoom = room && { ...room, presence: [...(found?.presence ?? []), ...gone] };
+    return this.lastRoom;
   }
 
   /** The room with what the card names itself; its colour then counts for the whole tile. */
   private room(hass: HomeAssistant): Room | undefined {
-    const room = this.home(hass).rooms.find((room) => room.id === this.config?.room);
+    const room = this.roomWithGone(hass);
     if (!room) return undefined;
     const { name, icon, color } = this.config!;
     return {
@@ -358,7 +363,6 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       name: name || room.name,
       icon: icon || room.icon,
       color: colorText(color) || room.color,
-      presence: this.presenceIn(hass, room),
     };
   }
 
