@@ -1,7 +1,13 @@
 import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { discoveryFor } from "../../cards/base-card";
-import type { CustomSection, FullHouseConfig, PopupsConfig, PopupSection } from "../../core/config";
+import {
+  beforeHistory,
+  type CustomSection,
+  type FullHouseConfig,
+  type PopupsConfig,
+  type PopupSection,
+} from "../../core/config";
 import { SaveError, savePopups } from "../../core/dashboard-store";
 import { t, type LocaleKey } from "../../core/i18n";
 import {
@@ -358,7 +364,8 @@ export class PopupEditor extends LitElement {
   private add(section: CustomSection): void {
     const key = Math.max(-1, ...this.items.map((item) => item.key)) + 1;
     if (!this.open(key)) return;
-    this.setItems([...this.items, { key, section, isVisible: true }]);
+    const item: DraftItem = { key, section, isVisible: true };
+    this.setItems(beforeHistory(this.items, [item], (other) => other.section));
     void this.updateComplete.then(() =>
       this.renderRoot.querySelector(`[data-key="${key}"]`)?.scrollIntoView?.({ block: "nearest" }),
     );
