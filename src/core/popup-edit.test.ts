@@ -35,6 +35,15 @@ describe("draftOf", () => {
     expect(new Set(items.map(({ key }) => key)).size).toBe(4);
     expect(visibleSections(items)).toEqual(["history", NOTE]);
   });
+
+  it("keeps the history last when something hidden is shown again", () => {
+    const items = draftOf(["controls", "history"], ["controls", "device", "history"]);
+    expect(items.map(({ section, isVisible }) => [section, isVisible])).toEqual([
+      ["controls", true],
+      ["device", false],
+      ["history", true],
+    ]);
+  });
 });
 
 describe("availableSections", () => {
@@ -42,17 +51,17 @@ describe("availableSections", () => {
     expect(availableSections("light.a", true)).toEqual([
       "controls",
       "members",
-      "history",
       "device",
+      "history",
     ]);
     expect(availableSections("vacuum.a", true)).toEqual([
       "controls",
       "upkeep",
-      "history",
       "device",
+      "history",
     ]);
-    expect(availableSections("fan.a", true)).toEqual(["controls", "upkeep", "history", "device"]);
-    expect(availableSections("sensor.a", false)).toEqual(["history", "device"]);
+    expect(availableSections("fan.a", true)).toEqual(["controls", "upkeep", "device", "history"]);
+    expect(availableSections("sensor.a", false)).toEqual(["device", "history"]);
   });
 });
 
@@ -81,7 +90,7 @@ describe("applySections", () => {
   it("saves nothing that equals the automatic content", () => {
     expect(applySections(undefined, "light.a", "entities", [...ALL])).toBeUndefined();
     expect(
-      applySections(undefined, "climate.a", "domains", ["controls", "history", "device"]),
+      applySections(undefined, "climate.a", "domains", ["controls", "device", "history"]),
     ).toBeUndefined();
   });
 
@@ -102,7 +111,7 @@ describe("applySections", () => {
     const popups: PopupsConfig = { domains: { light: { add: [NOTE] } } };
     const next = applySections(popups, "light.a", "entities", ["controls"]);
     expect(resolvePopup("light.a", next).sections).toEqual(["controls"]);
-    expect(resolvePopup("light.b", next).sections).toEqual([...ALL, NOTE]);
+    expect(resolvePopup("light.b", next).sections).toEqual([...ALL.slice(0, -1), NOTE, "history"]);
   });
 
   it("applies a change of the kind to this device, too, and spares other own popups", () => {

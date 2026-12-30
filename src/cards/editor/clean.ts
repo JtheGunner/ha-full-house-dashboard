@@ -23,6 +23,7 @@ const OPTIONS = new Set([
   "next_event",
   "robots",
   "room",
+  "row",
   "subtitle",
   "subtitle_attribute",
   "subtitle_entity",

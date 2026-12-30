@@ -536,6 +536,8 @@ export const de: Locale = {
   hide_control_note: "Der Schalter bleibt",
   areas_note: "Leer: alle Räume",
   exclude: "Nie anzeigen",
+  active_row: "Als eine Reihe zum Wischen zeigen",
+  active_row_note: "Immer gleich hoch, für das Handy",
   header_room_note: "Leer: die Begrüssung und der Zustand des ganzen Zuhauses",
   greeting_note: "Leer: die Begrüssung",
   hide_date: "Datum ausblenden",
