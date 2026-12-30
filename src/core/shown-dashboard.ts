@@ -1,4 +1,5 @@
 import { answerOf } from "./answer";
+import type { Page } from "./bar";
 import { isRecord, type FullHouseConfig, type TopicName } from "./config";
 import { roomPath } from "./navigate";
 import {
@@ -35,6 +36,8 @@ export interface ShownDashboard {
   hasRoomPage(roomId: string): boolean;
   /** What is there of the topics where the dashboard is edited by hand; undefined with the strategy. */
   byHand?: TopicCards;
+  /** The pages in the bar of each view that has one, by its path; only where `byHand` is there. */
+  bars?: ReadonlyMap<string, Page[]>;
 }
 
 /** "pending": asked, no answer yet. "unknown": error, silence for 15 s, or no `callWS`. */
@@ -90,6 +93,16 @@ function speaksFor(topic: PageTopic, { type, room, hide_chips }: Record<string, 
   const hidden: unknown[] = Array.isArray(hide_chips) ? hide_chips : [];
   return !TOPIC_CHIPS[topic].some((chip) => hidden.includes(chip));
 }
+
+const isPage = (page: unknown): page is Page =>
+  isRecord(page) && typeof page.path === "string" && typeof page.title === "string";
+
+/** The pages that the bar on a view knows. */
+function barOn(view: unknown): Page[] | undefined {
+  const bar = cardsIn(view).find(({ type }) => type === "custom:fh-navigation-card");
+  return bar && (Array.isArray(bar.pages) ? bar.pages.filter(isPage) : []);
+}
+
 const TODAY_CARDS: unknown[] = ["custom:fh-today-card", "custom:fh-today-page-card"];
 
 function read(saved: SavedDashboard): ShownDashboard {
@@ -105,6 +118,12 @@ function read(saved: SavedDashboard): ShownDashboard {
     canSavePopups: settings !== undefined,
     hasPage,
     hasRoomPage: (roomId) => hasPage(roomPath(roomId)),
+    bars: new Map(
+      views.flatMap((view) => {
+        const pages = barOn(view);
+        return isRecord(view) && pages ? [[String(view.path), pages] as const] : [];
+      }),
+    ),
     byHand: {
       topicTiles: new Set(
         cards.filter(({ type }) => type === "custom:fh-topic-card").map(({ topic }) => topic),
