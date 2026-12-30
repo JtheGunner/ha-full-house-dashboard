@@ -13,6 +13,7 @@ import { NavigationCard } from "./cards/navigation-card";
 import { registerCards } from "./cards/picker";
 import { RoomCard } from "./cards/room-card";
 import { SecurityCard } from "./cards/security-card";
+import { SuggestionsCard } from "./cards/suggestions-card";
 import { TodayCard } from "./cards/today-card";
 import { TodayPageCard } from "./cards/today-page-card";
 import { TopicCard } from "./cards/topic-card";
@@ -77,6 +78,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-security-card": SecurityCard,
   "fh-found-card": FoundCard,
   "fh-found-link-card": FoundLinkCard,
+  "fh-suggestions-card": SuggestionsCard,
   "ll-strategy-dashboard-full-house": FullHouseStrategy,
 };
 

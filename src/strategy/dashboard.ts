@@ -27,7 +27,7 @@ function homeView(
   hass: HomeAssistant,
   config: FullHouseConfig,
   rooms: Room[],
-  { today, unassigned, topics }: TopicSections,
+  { today, unassigned, topics, suggestions }: TopicSections,
 ): GeneratedView {
   const card = (type: string, extra: object = {}): LovelaceCardConfig => ({
     type: `custom:${type}`,
@@ -55,6 +55,7 @@ function homeView(
           ),
           ...unassigned,
           ...topics,
+          ...suggestions,
         ],
       },
     ],

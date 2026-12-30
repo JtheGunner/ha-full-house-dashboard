@@ -45,6 +45,8 @@ const everything = (config: FullHouseConfig, hass: HomeAssistant) =>
 const isFoundLink = ({ cards }: GeneratedView["sections"][number]): boolean =>
   cards[0]?.type === "custom:fh-found-link-card";
 
+const SUGGESTIONS = "custom:fh-suggestions-card";
+
 const isBar = ({ type }: { type: string }): boolean => type === "custom:fh-navigation-card";
 
 /** Without "What was found", the links to it and the bar, which are on every page. */
@@ -246,6 +248,7 @@ describe("topics", () => {
       "Topics",
       "household",
       "security",
+      SUGGESTIONS,
     ]);
     expect(topicPages(views)).toEqual(["topic-household", "topic-security"]);
     const page = views.find(({ path }) => path === "topic-household")!;
@@ -291,6 +294,17 @@ describe("topics", () => {
     expect(
       topicPages(viewsOf([...MACHINES, ...DOORS], { topics: { hide: ["security"] } })),
     ).toEqual(["topic-household"]);
+  });
+
+  it("have the line about suggestions after them, at the very end", () => {
+    for (const entities of [[], [...MACHINES, ...DOORS]]) {
+      const [view] = viewsOf(entities);
+      expect(view!.sections[0]!.cards.at(-1)).toEqual({
+        type: "custom:fh-suggestions-card",
+        dashboard: CONFIG,
+      });
+      expect(outline(view!).filter((item) => item === SUGGESTIONS)).toHaveLength(1);
+    }
   });
 
   it("have machines and vacuums in one section and the lines in another", () => {
@@ -476,6 +490,7 @@ describe("devices without a room", () => {
       "custom:fh-unassigned-card",
       "Topics",
       "security",
+      SUGGESTIONS,
     ]);
   });
 
@@ -521,7 +536,11 @@ describe("devices without a room", () => {
 
   it("leave no empty heading where there are no rooms", () => {
     const views = viewsOf([light("lost"), single("climate", "heating")]);
-    expect(outline(views[0]!)).toEqual(["custom:fh-header-card", "custom:fh-unassigned-card"]);
+    expect(outline(views[0]!)).toEqual([
+      "custom:fh-header-card",
+      "custom:fh-unassigned-card",
+      SUGGESTIONS,
+    ]);
   });
 
   it("have neither card nor page where there are none", () => {

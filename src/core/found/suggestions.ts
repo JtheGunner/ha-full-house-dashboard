@@ -1,7 +1,7 @@
 /** What is worth a question right now. What was recognised never depends on it. */
 import type { Discovery } from "../discovery/discovery";
 import { entitiesOf, type Field, type Source } from "../discovery/fields";
-import type { Thing } from "../discovery/inventory";
+import type { Fact, Thing } from "../discovery/inventory";
 import type { FieldName } from "../discovery/meanings";
 import { reportedState } from "../state";
 import type { HomeAssistant } from "../types";
@@ -50,13 +50,13 @@ export function isCurrent(
 const lastUpdate = (hass: HomeAssistant, id: string): number =>
   Date.parse(hass.states[id]?.last_updated ?? hass.states[id]?.last_changed ?? "");
 
+const isSyncTime = ({ domain, deviceClass, key }: Fact): boolean =>
+  domain === "sensor" && SYNC_CLASSES.includes(deviceClass) && SYNC_KEY.test(key);
+
 /** When the device says it was synchronised last, if it does. */
 function lastSync(hass: HomeAssistant, { facts }: Thing): number | undefined {
   const times = facts
-    .filter(
-      ({ domain, deviceClass, key }) =>
-        domain === "sensor" && SYNC_CLASSES.includes(deviceClass) && SYNC_KEY.test(key),
-    )
+    .filter(isSyncTime)
     .map(({ id }) => reportedState(hass, id) ?? "")
     .filter((state) => DATE.test(state))
     // Without a time, it may have been at any time of that day.
@@ -64,6 +64,16 @@ function lastSync(hass: HomeAssistant, { facts }: Thing): number | undefined {
     .filter((time) => !Number.isNaN(time));
   return times.length > 0 ? Math.max(...times) : undefined;
 }
+
+/** The entities that can decide whether something is suggested. */
+export const watchedForSuggestions = ({ fields: { fields, candidates } }: Discovery): string[] =>
+  [
+    ...fields.filter(({ status }) => status === "open").flatMap(({ sources }) => sources),
+    ...candidates,
+  ].flatMap(({ values, things }) => [
+    ...values.flatMap(({ entities }) => entities),
+    ...things.flatMap(({ facts }) => facts.filter(isSyncTime).map(({ id }) => id)),
+  ]);
 
 /** `offered`: keys that stay as long as they are undecided, whatever their values say by now. */
 export function suggestionsOf(

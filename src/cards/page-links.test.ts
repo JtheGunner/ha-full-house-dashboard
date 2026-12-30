@@ -1,5 +1,6 @@
 import type { LitElement } from "lit";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { adminOf } from "../../test/found";
 import { light, single } from "../../test/homes/parts";
 import { findAll, mount, textOf } from "../../test/mount";
 import { topicHass } from "../../test/topics";
@@ -13,6 +14,13 @@ const entities = [
   { id: "plant.a", state: "ok" },
   { id: "plant.b", state: "ok" },
   single("calendar", "family", undefined, { platform: "local_calendar", state: "off" }),
+  // Something for a suggestion, which only an administrator is told about.
+  ...["body_fat", "sleep"].map((key) => ({
+    id: `sensor.scale_${key}`,
+    device: "scale",
+    key,
+    platform: "mystery_scale",
+  })),
 ];
 
 afterEach(() => {
@@ -25,6 +33,7 @@ describe.each([
   ["fh-topic-card", { topic: "household" }, "topic-household", "Household"],
   ["fh-today-card", {}, "topic-today", "Nothing planned"],
   ["fh-found-link-card", {}, "topic-found", ""],
+  ["fh-suggestions-card", {}, "topic-found", ""],
   [
     "fh-unassigned-card",
     { entities: ["light.lost"], is_most: false },
@@ -38,7 +47,7 @@ describe.each([
       return saved;
     }) as HomeAssistant["callWS"];
     const element = await mount<LitElement>(tag, {
-      hass: { ...topicHass(entities), callWS },
+      hass: { ...adminOf(topicHass(entities)), callWS },
       config: { type: "", dashboard: OURS, ...options },
     });
     const before = findAll(element, "button").length;
@@ -59,7 +68,7 @@ describe.each([
     markGenerated(dashboard);
     const callWS = vi.fn();
     const element = await mount<LitElement>(tag, {
-      hass: { ...topicHass(entities), callWS },
+      hass: { ...adminOf(topicHass(entities)), callWS },
       config: { type: "", dashboard, ...options },
     });
     expect(findAll(element, "button")).toHaveLength(1);

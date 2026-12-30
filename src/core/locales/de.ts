@@ -26,6 +26,8 @@ export const de: Record<LocaleKey, string> = {
   hint: "Hinweis",
   hints: "Hinweise",
   no_hints: "Zurzeit keine Hinweise",
+  one_suggestion: "1 Vorschlag",
+  suggestions: "{count} Vorschläge",
   part_due: "{part} fällig",
   show_less: "Weniger anzeigen",
   problem: "Problem",

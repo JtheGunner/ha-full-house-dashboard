@@ -24,6 +24,8 @@ export const en = {
   hint: "hint",
   hints: "hints",
   no_hints: "No hints at the moment",
+  one_suggestion: "1 suggestion",
+  suggestions: "{count} suggestions",
   part_due: "{part} due",
   show_less: "Show less",
   problem: "problem",

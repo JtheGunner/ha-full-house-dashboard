@@ -9,6 +9,7 @@ import { hintsOf, watchedForHints, type Hint } from "../core/topics/hints";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { headingStyles } from "./heading-card";
+import { hiddenStyles, setHidden } from "./hiding";
 import { lineListStyles, piecesOf } from "./line-list";
 
 /** Where Home Assistant itself changes to the layout of a phone. */
@@ -25,13 +26,11 @@ export class HintsCard extends FullHouseCard<FullHouseCardConfig> implements Hin
     cardStyles,
     headingStyles,
     lineListStyles,
+    hiddenStyles,
     css`
       :host {
         /* Below the bar of Home Assistant when the chip leads here. */
         scroll-margin-top: calc(var(--header-height, 56px) + var(--safe-area-inset-top, 0px) + 8px);
-      }
-      :host([hidden]) {
-        display: none;
       }
       h2:focus {
         outline: none;
@@ -137,17 +136,7 @@ export class HintsCard extends FullHouseCard<FullHouseCardConfig> implements Hin
     const { hass } = this;
     if (!hass) return;
     // While cards are edited, an empty card has to stay where it can be taken.
-    const isHidden = !this.preview && this.hints(hass).length === 0;
-    if (isHidden === this.hidden) return;
-    this.hidden = isHidden;
-    // Home Assistant takes the space of the card and its section away.
-    this.dispatchEvent(
-      new CustomEvent("card-visibility-changed", {
-        detail: { value: !isHidden },
-        bubbles: true,
-        composed: true,
-      }),
-    );
+    setHidden(this, !this.preview && this.hints(hass).length === 0);
   }
 
   protected override render(): TemplateResult | typeof nothing {

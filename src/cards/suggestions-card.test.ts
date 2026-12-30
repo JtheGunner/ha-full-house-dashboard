@@ -1,0 +1,169 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FixtureEntity } from "../../test/fixture";
+import { adminOf } from "../../test/found";
+import { light, many, reading } from "../../test/homes/parts";
+import { find, findAll, mount, textOf, withState } from "../../test/mount";
+import { topicHass } from "../../test/topics";
+import type { FullHouseConfig } from "../core/config";
+import { markGenerated } from "../core/saved-dashboard";
+import { forgetDashboards } from "../core/shown-dashboard";
+import { chooseField } from "../core/topics-edit";
+import type { HomeAssistant } from "../core/types";
+import type { SuggestionsCard } from "./suggestions-card";
+
+const NOW = new Date("2026-12-30T12:00:00Z");
+const HOUR = 3_600_000;
+
+const sensor = (device: string, key: string, rest: Partial<FixtureEntity> = {}): FixtureEntity => ({
+  id: `sensor.${device}_${key}`,
+  device,
+  key,
+  platform: `mystery_${device}`,
+  ...rest,
+});
+const health = [sensor("scale", "body_fat"), sensor("scale", "sleep")];
+const development = ["stars", "open_issues", "latest_release"].map((key) =>
+  sensor("code", key, { service: true }),
+);
+const energy = many(3, (index) => reading("power", `meter_${index}`));
+
+const home = (entities: FixtureEntity[], language?: string): HomeAssistant =>
+  adminOf(topicHass(entities, {}, language));
+
+const generated = (settings: Partial<FullHouseConfig> = {}): FullHouseConfig => {
+  const dashboard = { type: "custom:full-house", ...settings };
+  markGenerated(dashboard);
+  return dashboard;
+};
+const card = (hass: HomeAssistant, extra: object = {}, props: object = {}) =>
+  mount<SuggestionsCard>("fh-suggestions-card", {
+    hass,
+    config: { type: "", dashboard: generated(), ...extra },
+    ...props,
+  });
+/** What visibility Home Assistant was told about. */
+const toldBy = (element: SuggestionsCard): unknown[] => {
+  const told: unknown[] = [];
+  element.addEventListener("card-visibility-changed", (event) =>
+    told.push((event as CustomEvent).detail),
+  );
+  return told;
+};
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW, toFake: ["Date", "setInterval", "clearInterval"] });
+  window.history.replaceState(null, "", "/full-house/home");
+});
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  forgetDashboards();
+});
+
+describe("fh-suggestions-card", () => {
+  it.each([
+    ["en", health, "1 suggestion"],
+    ["en", [...health, ...development, ...energy], "3 suggestions"],
+    ["de", health, "1 Vorschlag"],
+    ["de", [...health, ...development, ...energy], "3 Vorschläge"],
+  ])("says in %s how many are open", async (language, entities, text) => {
+    const element = await card(home(entities, language));
+    expect(element.hidden).toBe(false);
+    const button = find(element, "button");
+    expect(textOf(button)).toBe(text);
+    expect(button.hasAttribute("aria-label")).toBe(false);
+    expect(findAll(element, "ha-icon").map((icon) => icon.getAttribute("aria-hidden"))).toEqual([
+      "true",
+      "true",
+    ]);
+  });
+
+  it("opens What was found, and takes nothing away", async () => {
+    const element = await card(home(health));
+    find(element, "button").click();
+    await element.updateComplete;
+    expect(window.location.pathname).toBe("/full-house/topic-found");
+    expect(textOf(find(element, "button"))).toBe("1 suggestion");
+  });
+
+  it.each([
+    ["without a suggestion", home([light("lamp")]), {}, {}],
+    ["for somebody who is no administrator", topicHass(health), {}, {}],
+    ["while cards are edited", home(health), {}, { preview: true }],
+  ])("leaves nothing behind %s", async (_, hass, extra, props) => {
+    const element = await card(hass, extra, props);
+    expect(element.hidden).toBe(true);
+    expect(findAll(element, "button")).toHaveLength(0);
+    // Else Home Assistant would take it off the page, and it could not come back.
+    expect(element.connectedWhileHidden).toBe(true);
+  });
+
+  it("leaves nothing behind when its page is gone, and tells Home Assistant", async () => {
+    const hass = { ...home(health), callWS: vi.fn() };
+    hass.callWS.mockResolvedValue({ views: [{ path: "home" }] });
+    const element = await card(hass, { dashboard: { type: "custom:full-house" } });
+    const told = toldBy(element);
+    await new Promise((resolve) => setTimeout(resolve));
+    await element.updateComplete;
+    expect(element.hidden).toBe(true);
+    expect(findAll(element, "button")).toHaveLength(0);
+    expect(told).toEqual([{ value: false }]);
+  });
+
+  it("appears when a choice elsewhere is taken back", async () => {
+    const left = chooseField({ type: "custom:full-house" }, "health", "leave_out");
+    const element = await card(home(health), { dashboard: generated(left) });
+    const told = toldBy(element);
+    expect(element.hidden).toBe(true);
+    element.config = { type: "", dashboard: generated() };
+    await element.updateComplete;
+    expect(element.hidden).toBe(false);
+    expect(textOf(find(element, "button"))).toBe("1 suggestion");
+    expect(told).toEqual([{ value: true }]);
+  });
+
+  it("appears once a value is known", async () => {
+    const hass = home(health.map((entity) => ({ ...entity, state: "unknown" })));
+    const element = await card(hass);
+    expect(element.hidden).toBe(true);
+    element.hass = withState(hass, "sensor.scale_sleep", "7");
+    await element.updateComplete;
+    expect(element.hidden).toBe(false);
+  });
+
+  it("appears once the device says it was synchronised", async () => {
+    const old = { updated: new Date(NOW.getTime() - 72 * HOUR).toISOString() };
+    const hass = home([
+      ...health.map((entity) => ({ ...entity, ...old })),
+      sensor("scale", "last_sync", {
+        state: "unknown",
+        category: "diagnostic",
+        attributes: { device_class: "timestamp" },
+      }),
+    ]);
+    const element = await card(hass);
+    expect(element.hidden).toBe(true);
+    element.hass = withState(hass, "sensor.scale_last_sync", NOW.toISOString());
+    await element.updateComplete;
+    expect(element.hidden).toBe(false);
+  });
+
+  it("goes when its value becomes too old, without a new state", async () => {
+    const updated = new Date(NOW.getTime() - 24 * HOUR + 30_000).toISOString();
+    const element = await card(home(health.map((entity) => ({ ...entity, updated }))));
+    expect(element.hidden).toBe(false);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await element.updateComplete;
+    expect(element.hidden).toBe(true);
+  });
+
+  it("is not drawn by states that decide about nothing", async () => {
+    const hass = home([...health, light("lamp")]);
+    const element = await card(hass);
+    const render = vi.spyOn(element as unknown as { render(): unknown }, "render");
+    element.hass = withState(hass, "light.lamp", "on");
+    await element.updateComplete;
+    expect(render).not.toHaveBeenCalled();
+  });
+});
