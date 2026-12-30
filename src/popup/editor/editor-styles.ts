@@ -128,7 +128,7 @@ export const footerStyles = css`
     bottom: 0;
     z-index: 1;
     margin: 0 -16px;
-    padding: 12px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+    padding: 12px 16px calc(20px + var(--popup-inset-below, 0px));
     background: var(--fh-popup);
     display: grid;
     gap: 10px;
