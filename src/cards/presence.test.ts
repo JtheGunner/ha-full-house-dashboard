@@ -176,6 +176,60 @@ describe("a router with the trackers of its network", () => {
   });
 });
 
+describe("what a person's sources are", () => {
+  const OWN = ["device_tracker.phone", "device_tracker.wifi"];
+  const HOME = connected([
+    person("ada", "home", ["phone", "wifi", "tablet"]),
+    tracker("phone", "home", { type: "gps" }),
+    tracker("wifi", "home"),
+    tracker("tablet", "home"),
+    tracker("watch", "home"),
+    combining("group.ada", "home", OWN),
+    combining("group.both", "home", OWN),
+    combining("binary_sensor.ada", "on", OWN),
+  ]);
+  /** Only the states change; Home Assistant lists some entities in no registry. */
+  const without = (hass: HomeAssistant, ...ids: string[]): HomeAssistant => ({
+    ...hass,
+    states: Object.fromEntries(Object.entries(hass.states).filter(([id]) => !ids.includes(id))),
+  });
+  const members = (id: string, entity_id?: string[]): HomeAssistant =>
+    withState(HOME, id, "home", { entity_id });
+
+  it.each<[string, HomeAssistant, HomeAssistant]>([
+    [
+      "a person gets another tracker",
+      HOME,
+      withState(HOME, "person.ada", "home", { device_trackers: [...OWN, "device_tracker.watch"] }),
+    ],
+    ["a group is edited", members("group.ada", ["device_tracker.watch"]), HOME],
+    ["a group reports its members later", members("group.ada"), HOME],
+    ["a helper reports its members later", members("binary_sensor.ada"), HOME],
+    ["a group appears", without(HOME, "group.ada"), HOME],
+    ["a group disappears", HOME, without(HOME, "group.ada")],
+    ["a group replaces an equal one", without(HOME, "group.both"), without(HOME, "group.ada")],
+    ["a helper appears", without(HOME, "binary_sensor.ada"), HOME],
+    ["a helper disappears", HOME, without(HOME, "binary_sensor.ada")],
+    ["a tracker appears", without(HOME, "device_tracker.wifi"), HOME],
+    ["a tracker disappears", HOME, without(HOME, "device_tracker.wifi")],
+    [
+      "a tracker replaces an equal one",
+      without(HOME, "device_tracker.tablet"),
+      without(HOME, "device_tracker.wifi"),
+    ],
+  ])("is noticed when %s, and when that is undone", (_, before, after) => {
+    const config = { type: "custom:full-house" };
+    const sources = (hass: HomeAssistant, asked = config): unknown =>
+      discoveryFor(hass, asked).presence;
+    // A configuration that was never asked about has nothing to remember.
+    const [first, second] = [before, after].map((hass) => sources(hass, { ...config }));
+    expect(second).not.toEqual(first);
+    expect(sources(before)).toEqual(first);
+    expect(sources(after)).toEqual(second);
+    expect(sources(before)).toEqual(first);
+  });
+});
+
 describe("the people of Security", () => {
   const HOME = [...contact("door", "hall"), ...ADA, BEN];
 

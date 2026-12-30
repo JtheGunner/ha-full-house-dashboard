@@ -1325,6 +1325,25 @@ describe("homeOf", () => {
     expect(homeOf(later, config).rooms[0]!.lightMembers).toEqual({ "light.lamp": ["light.spot"] });
   });
 
+  it("notices each time that a group of switches is edited, and nothing else about it", () => {
+    const config = { type: "custom:full-house" };
+    const hass = fixtureHass({ living: "Living room" }, [
+      { id: "switch.group", area: "living" },
+      { id: "switch.lamp", area: "living" },
+    ]);
+    const first = homeOf(hass, config);
+    const edited = withState(hass, "switch.group", "on", { entity_id: ["switch.lamp"] });
+    const second = homeOf(edited, config);
+    expect(second).not.toBe(first);
+    const renamed = withState(edited, "switch.group", "off", { friendly_name: "All" });
+    expect(homeOf(renamed, config)).toBe(second);
+    const switched = withState(renamed, "switch.lamp", "off");
+    expect(homeOf(switched, config)).toBe(second);
+    expect(homeOf(withState(switched, "switch.group", "off", { entity_id: [] }), config)).not.toBe(
+      second,
+    );
+  });
+
   it("draws again when a device moves to another room", async () => {
     const hass = fixtureHass({ living: "Living room", bath: "Bathroom" }, [
       { id: "light.lamp", area: "living", device: "lamp" },

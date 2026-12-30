@@ -21,7 +21,7 @@ import {
   type DashboardAnswer,
 } from "../core/shown-dashboard";
 import { applyLook, styleOf, type StyleName } from "../core/tokens";
-import type { HomeAssistant } from "../core/types";
+import type { HassEntityState, HomeAssistant } from "../core/types";
 import { openPopup, updatePopup } from "../popup/controller";
 import type { DESCRIPTIONS } from "./editor/descriptions";
 
@@ -35,36 +35,50 @@ export const EMPTY_CONFIG: FullHouseConfig = { type: "custom:full-house" };
 
 interface CachedHome {
   hass: HomeAssistant;
-  groups: string;
   entities: HomeAssistant["entities"];
   devices: HomeAssistant["devices"];
   areas: HomeAssistant["areas"];
-  stateCount: number;
+  /** Every entity with a state. */
+  ids: string[];
+  /** Those whose attributes decide what the home is made of, as they were last seen. */
+  deciding: [id: string, state: HassEntityState][];
   home: Home;
 }
 
 const homes = new WeakMap<FullHouseConfig, CachedHome>();
 
-/** Which lights and switches belong to which group; a group may report them only after a while. */
-function groupsIn(hass: HomeAssistant): string {
-  return Object.keys(hass.entities)
-    .filter((id) => id.startsWith("light.") || id.startsWith("switch."))
-    .map((id) => hass.states[id]?.attributes.entity_id)
-    .join("|");
-}
+const DECIDING = /^(light|switch|person|group|binary_sensor|device_tracker)\./;
 
 /**
- * What decides which sources a person has: the trackers of the people and what helpers combine, which
- * can be edited at any time, and the kind and address of the trackers, by which a router is told.
+ * What an entity decides: which lights and switches belong to a group, and which sources a person
+ * has. Those are the trackers of the person and what helpers combine, and the kind and address of the
+ * trackers, by which a router is told. All of it can be edited at any time, and be reported late.
  */
-function sourcesIn(hass: HomeAssistant): string {
-  return Object.keys(hass.states)
-    .filter((id) => /^(person|group|binary_sensor|device_tracker)\./.test(id))
-    .map((id) => hass.states[id]!.attributes)
-    .map(({ entity_id, device_trackers, source_type, mac }) =>
-      [entity_id, device_trackers, source_type, mac].join(";"),
-    )
-    .join("|");
+const decisionOf = ({ attributes }: HassEntityState): string =>
+  [attributes.entity_id, attributes.device_trackers, attributes.source_type, attributes.mac].join(
+    ";",
+  );
+
+/**
+ * Whether nothing changed that the home is made of. This runs at every change of any state, so it
+ * looks only at the entities that can decide something, and closer only at those that changed.
+ */
+function isStillHome(cached: CachedHome, hass: HomeAssistant): boolean {
+  if (
+    cached.entities !== hass.entities ||
+    cached.devices !== hass.devices ||
+    cached.areas !== hass.areas
+  ) {
+    return false;
+  }
+  const ids = Object.keys(hass.states);
+  if (ids.length !== cached.ids.length || ids.some((id, index) => id !== cached.ids[index])) {
+    return false;
+  }
+  return cached.deciding.every(([id, seen]) => {
+    const state = hass.states[id]!;
+    return state === seen || decisionOf(state) === decisionOf(seen);
+  });
 }
 
 /**
@@ -74,22 +88,18 @@ function sourcesIn(hass: HomeAssistant): string {
 export function homeOf(hass: HomeAssistant, config: FullHouseConfig): Home {
   const cached = homes.get(config);
   if (cached?.hass === hass) return cached.home;
-  const groups = `${groupsIn(hass)} ${sourcesIn(hass)}`;
-  const stateCount = Object.keys(hass.states).length;
-  if (
-    cached &&
-    cached.entities === hass.entities &&
-    cached.devices === hass.devices &&
-    cached.areas === hass.areas &&
-    cached.stateCount === stateCount &&
-    cached.groups === groups
-  ) {
+  if (cached && isStillHome(cached, hass)) {
     cached.hass = hass;
+    cached.deciding = cached.deciding.map(([id]) => [id, hass.states[id]!]);
     return cached.home;
   }
   const home = buildHome(hass, config);
-  const { entities, devices, areas } = hass;
-  homes.set(config, { hass, groups, entities, devices, areas, stateCount, home });
+  const { entities, devices, areas, states } = hass;
+  const ids = Object.keys(states);
+  const deciding = ids
+    .filter((id) => DECIDING.test(id))
+    .map((id): [string, HassEntityState] => [id, states[id]!]);
+  homes.set(config, { hass, entities, devices, areas, ids, deciding, home });
   return home;
 }
 
