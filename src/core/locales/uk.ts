@@ -859,6 +859,9 @@ export const uk: Locale = {
   background_veil: "Вуаль",
   background_veil_note:
     "Колір сторінки накриває зображення, щоб текст залишався читабельним. Там, де тексту потрібно більше, наприклад у темному режимі, вуаль посилюється сама.",
+  background_camera: "Камера не може бути тлом. Виберіть нерухоме зображення.",
+  background_picture_invalid: "Це зображення не можна використати. Виберіть інше в Home Assistant.",
+  background_picture_failed: "Це зображення зараз не завантажується, тому показано вбудоване тло.",
   background_no_form:
     "Тут не можна вибрати зображення, бо бракує форми Home Assistant. Його можна вказати в коді панелі.",
   background_preview: "Попередній перегляд",
@@ -867,5 +870,5 @@ export const uk: Locale = {
   mode_dark: "Темний",
   background_reset: "Повернути вбудоване тло",
   background_reset_time: "{time}: повернути вбудоване тло",
-  background_reset_all: "Повернути вбудоване тло для будь-якої пори доби",
+  background_reset_all: "Повернути вбудоване тло для кожної пори доби",
 };

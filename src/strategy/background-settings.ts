@@ -11,6 +11,7 @@ import {
   type Slot,
   writeDrafts,
 } from "../core/background-drafts";
+import { hasPictureFailed, onPictureAnswer } from "../core/background-picture";
 import type { FullHouseConfig } from "../core/config";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
 import { builtInColors, lowestVeil, previewModes } from "../core/look-preview";
@@ -41,6 +42,8 @@ const lookKey = (hass: HomeAssistant, config: FullHouseConfig): unknown[] => [
   styleOf(config),
   config.accent_color,
 ];
+
+const presentTime = (hass: HomeAssistant): TimeOfDay => timeOfDay(hass.states, new Date());
 
 const isOwn = ({ kind }: Draft): boolean => kind !== "built-in";
 
@@ -108,7 +111,7 @@ export class BackgroundSettings extends LitElement {
         padding: 6px 6px 8px;
         text-align: start;
       }
-      .tile[aria-pressed="true"] {
+      .tile[aria-expanded="true"] {
         /* Inside, because the ring around a button is that of the keyboard focus. */
         box-shadow: inset 0 0 0 2px var(--fh-text);
       }
@@ -188,21 +191,35 @@ export class BackgroundSettings extends LitElement {
   declare drafts: Partial<Record<StyleName, Drafts>>;
   /** The time of day whose choice is shown below the tiles. */
   declare opened: TimeOfDay | undefined;
-  /** Why the latest choice does not count. */
+  /** Why the latest picture does not count. */
   declare problem: LocaleKey | undefined;
 
   /** What is stored for each style as far as we know, as text; every change is handed back. */
   private readonly known = new Map<StyleName, string>();
+  /** Styles whose drafts changed while another one was shown; told once they are shown again. */
+  private readonly late = new Set<StyleName>();
   /** What was picked, with its title and thumbnail, which the field shows. */
   private readonly picked = new Map<string, Media>();
   // Every change of a state asks for these, and both take many steps.
   private readonly rememberedVeil = remembered<number>();
   private readonly rememberedStart = remembered<ColorsBackground>();
   private shownStyle: StyleName | undefined;
+  private stopListening: (() => void) | undefined;
 
   constructor() {
     super();
     this.drafts = {};
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    // The previews load the pictures; what became of one is said here.
+    this.stopListening = onPictureAnswer(() => this.requestUpdate());
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.stopListening?.();
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -220,7 +237,13 @@ export class BackgroundSettings extends LitElement {
     const text = JSON.stringify(own) ?? "";
     if (this.known.get(style) === text) return;
     this.known.set(style, text);
+    this.late.delete(style);
     this.drafts = { ...this.drafts, [style]: readDrafts(own, this.drafts[style]) };
+  }
+
+  protected override updated(): void {
+    const { shownStyle } = this;
+    if (shownStyle && this.late.delete(shownStyle)) this.tell(shownStyle);
   }
 
   protected override render(): TemplateResult | typeof nothing {
@@ -232,36 +255,39 @@ export class BackgroundSettings extends LitElement {
     return html`<div class="settings">
       <h3 id="title">${t(hass, "background_of", { style: t(hass, `style_name_${style}`) })}</h3>
       <div class="choices" role="group" aria-labelledby="title">
-        ${this.choice(hass, drafts, "whole-day", "built-in", "background_day")}
-        ${this.kinds(hass, drafts, "whole-day")}
+        ${this.choice(hass, style, "whole-day", "built-in", "background_day")}
+        ${this.kinds(hass, style, "whole-day")}
       </div>
       ${
         isWholeDay
           ? this.editor(hass, config, drafts, "whole-day")
           : this.throughDay(hass, config, drafts)
       }
-      ${this.previews(hass, config, drafts)} ${this.reset(hass, drafts)}
+      ${this.previews(hass, config, drafts)} ${this.reset(hass, style, drafts)}
     </div>`;
   }
 
   private choice(
     hass: HomeAssistant,
-    drafts: Drafts,
+    style: StyleName,
     slot: Slot,
     kind: Draft["kind"],
     label: LocaleKey,
   ): TemplateResult {
     return html`<button
-      aria-pressed=${drafts[slot].kind === kind}
-      @click=${() => this.change(changeDraft(drafts, slot, { kind }))}
+      aria-pressed=${this.drafts[style]![slot].kind === kind}
+      @click=${() => {
+        this.problem = undefined;
+        this.change(style, slot, { kind });
+      }}
     >
       ${t(hass, label)}
     </button>`;
   }
 
-  private kinds(hass: HomeAssistant, drafts: Drafts, slot: Slot): TemplateResult {
-    return html`${this.choice(hass, drafts, slot, "colors", "background_colors")}
-    ${this.choice(hass, drafts, slot, "picture", "background_picture")}`;
+  private kinds(hass: HomeAssistant, style: StyleName, slot: Slot): TemplateResult {
+    return html`${this.choice(hass, style, slot, "colors", "background_colors")}
+    ${this.choice(hass, style, slot, "picture", "background_picture")}`;
   }
 
   private throughDay(hass: HomeAssistant, config: FullHouseConfig, drafts: Drafts): TemplateResult {
@@ -280,12 +306,14 @@ export class BackgroundSettings extends LitElement {
     time: TimeOfDay,
   ): TemplateResult {
     const background = backgroundOf(drafts[time]);
+    const isOpen = this.opened === time;
     return html`<button
       class="tile"
       data-time=${time}
-      aria-pressed=${this.opened === time}
+      aria-expanded=${isOpen}
+      aria-controls=${isOpen ? "time-settings" : nothing}
       @click=${() => {
-        this.opened = this.opened === time ? undefined : time;
+        this.opened = isOpen ? undefined : time;
         this.problem = undefined;
       }}
     >
@@ -313,10 +341,10 @@ export class BackgroundSettings extends LitElement {
     time: TimeOfDay,
   ): TemplateResult {
     const name = t(hass, `time_${time}`);
-    return html`<div class="part time">
+    return html`<div class="part time" id="time-settings">
       <h4 id="time">${name}</h4>
       <div class="choices" role="group" aria-labelledby="time">
-        ${this.kinds(hass, drafts, time)}
+        ${this.kinds(hass, styleOf(config), time)}
       </div>
       ${this.editor(hass, config, drafts, time)}
       ${
@@ -324,7 +352,7 @@ export class BackgroundSettings extends LitElement {
           ? html`<button
               class="reset"
               @click=${() => {
-                this.change(changeDraft(drafts, time, { kind: "built-in" }));
+                this.change(styleOf(config), time, { kind: "built-in" });
                 void this.focusLater(`[data-time=${time}]`);
               }}
             >
@@ -360,7 +388,8 @@ export class BackgroundSettings extends LitElement {
     slot: Slot,
   ): TemplateResult {
     const { colors } = drafts[slot];
-    const time = slot === "whole-day" ? "day" : slot;
+    const style = styleOf(config);
+    const time = slot === "whole-day" ? presentTime(hass) : slot;
     const start = this.rememberedStart([...lookKey(hass, config), time], () => ({
       colors: builtInColors(hass, config, time),
     }));
@@ -368,7 +397,7 @@ export class BackgroundSettings extends LitElement {
         .hass=${hass}
         .value=${colors ?? start}
         @gradient-changed=${(event: CustomEvent<{ value: ColorsBackground }>) =>
-          this.change(changeDraft(drafts, slot, { colors: event.detail.value }))}
+          this.change(style, slot, { colors: event.detail.value })}
       ></fh-gradient-editor>
       ${colors ? nothing : html`<p class="note">${t(hass, "background_no_colors")}</p>`}`;
   }
@@ -385,14 +414,13 @@ export class BackgroundSettings extends LitElement {
     return html`<div class="part">
       ${
         hasForm
-          ? this.pictureField(hass, drafts, slot)
+          ? this.pictureField(hass, styleOf(config), slot)
           : html`<p class="note">${t(hass, "background_no_form")}</p>`
       }
+      ${this.problem ? html`<p class="problem" role="alert">${t(hass, this.problem)}</p>` : nothing}
       ${
-        this.problem
-          ? html`<p class="problem" role="alert">
-              ${t(hass, "not_applied", { details: t(hass, this.problem) })}
-            </p>`
+        image && hasPictureFailed(hass, image)
+          ? html`<p class="note" role="status">${t(hass, "background_picture_failed")}</p>`
           : nothing
       }
       ${
@@ -403,8 +431,8 @@ export class BackgroundSettings extends LitElement {
     </div>`;
   }
 
-  private pictureField(hass: HomeAssistant, drafts: Drafts, slot: Slot): TemplateResult {
-    const { image } = drafts[slot];
+  private pictureField(hass: HomeAssistant, style: StyleName, slot: Slot): TemplateResult {
+    const { image } = this.drafts[style]![slot];
     const media = image && (this.picked.get(image) ?? { media_content_id: image });
     return html`<ha-form
       .hass=${hass}
@@ -417,7 +445,7 @@ export class BackgroundSettings extends LitElement {
         const media = event.detail.value.image;
         const id = media?.media_content_id || undefined;
         if (media && id) this.picked.set(id, media);
-        this.change(changeDraft(drafts, slot, { image: id }));
+        this.takePicture(style, slot, id);
       }}
     ></ha-form>`;
   }
@@ -428,6 +456,7 @@ export class BackgroundSettings extends LitElement {
     drafts: Drafts,
     slot: Slot,
   ): TemplateResult {
+    const style = styleOf(config);
     const minimum = this.lowestVeil(hass, config);
     const strongest = Math.max(STRONGEST_VEIL, minimum);
     const veil = Math.min(strongest, Math.max(minimum, Math.round(drafts[slot].veil ?? 0)));
@@ -448,7 +477,7 @@ export class BackgroundSettings extends LitElement {
           @input=${(event: Event) => {
             const value = Number((event.target as HTMLInputElement).value);
             // The minimum counts anyway, so it is not worth an entry.
-            this.change(changeDraft(drafts, slot, { veil: value > minimum ? value : undefined }));
+            this.change(style, slot, { veil: value > minimum ? value : undefined });
           }}
         />
       </label>
@@ -462,7 +491,7 @@ export class BackgroundSettings extends LitElement {
 
   private previews(hass: HomeAssistant, config: FullHouseConfig, drafts: Drafts): TemplateResult {
     const isWholeDay = isOwn(drafts["whole-day"]);
-    const time = this.opened ?? timeOfDay(hass.states, new Date());
+    const time = (isWholeDay ? undefined : this.opened) ?? presentTime(hass);
     const background = backgroundOf(drafts[isWholeDay ? "whole-day" : time]);
     const modes = previewModes(hass, config);
     const title = isWholeDay
@@ -494,13 +523,18 @@ export class BackgroundSettings extends LitElement {
     </figure>`;
   }
 
-  private reset(hass: HomeAssistant, drafts: Drafts): TemplateResult | typeof nothing {
+  private reset(
+    hass: HomeAssistant,
+    style: StyleName,
+    drafts: Drafts,
+  ): TemplateResult | typeof nothing {
     const isWholeDay = isOwn(drafts["whole-day"]);
     if (!isWholeDay && !TIMES.some((time) => isOwn(drafts[time]))) return nothing;
     return html`<button
       class="reset"
       @click=${() => {
-        this.change(builtInDrafts(drafts));
+        this.problem = undefined;
+        this.store(style, builtInDrafts(this.drafts[style]!));
         void this.focusLater(".choices button");
       }}
     >
@@ -515,15 +549,42 @@ export class BackgroundSettings extends LitElement {
     this.renderRoot.querySelector<HTMLElement>(selector)?.focus();
   }
 
-  /** Shows what was entered and tells what is to be stored, but only what the dashboard can show. */
-  private change(drafts: Drafts): void {
-    const style = this.shownStyle!;
-    const value = writeDrafts(drafts);
-    this.problem = backgroundProblem({ [style]: value })?.message;
-    if (this.problem) return;
+  /** Whether the choice for this part is on the screen. */
+  private isShown(style: StyleName, slot: Slot): boolean {
+    if (style !== this.shownStyle) return false;
+    const isWholeDay = isOwn(this.drafts[style]!["whole-day"]);
+    return slot === (isWholeDay ? "whole-day" : this.opened);
+  }
+
+  /** A picture can be uploaded long after the user went on to another time or style. */
+  private takePicture(style: StyleName, slot: Slot, image: string | undefined): void {
+    const problem = image && backgroundProblem({ [style]: { image } })?.message;
+    if (!problem) this.change(style, slot, { image });
+    else if (this.isShown(style, slot))
+      this.problem =
+        problem === "config_background_camera" ? "background_camera" : "background_picture_invalid";
+  }
+
+  /**
+   * Every field changes its own style and time, on top of what is there now: it may fire when
+   * something else is shown already.
+   */
+  private change(style: StyleName, slot: Slot, change: Partial<Draft>): void {
+    if (this.isShown(style, slot)) this.problem = undefined;
+    this.store(style, changeDraft(this.drafts[style]!, slot, change));
+  }
+
+  private store(style: StyleName, drafts: Drafts): void {
     this.drafts = { ...this.drafts, [style]: drafts };
+    if (style === this.shownStyle) this.tell(style);
+    else this.late.add(style);
+  }
+
+  /** Tells what is to be stored for the style that is shown, but only what the dashboard can show. */
+  private tell(style: StyleName): void {
+    const value = writeDrafts(this.drafts[style]!);
     const text = JSON.stringify(value) ?? "";
-    if (text === this.known.get(style)) return;
+    if (text === this.known.get(style) || backgroundProblem({ [style]: value })) return;
     this.known.set(style, text);
     this.dispatchEvent(new CustomEvent("background-changed", { detail: { value } }));
   }

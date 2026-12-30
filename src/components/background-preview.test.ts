@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { STYLES_AND_MODES } from "../../test/backgrounds";
 import { fixtureHass } from "../../test/fixture";
 import { FakeImages } from "../../test/images";
-import { find, mount, withState } from "../../test/mount";
+import { find, findAll, mount, textOf, withState } from "../../test/mount";
 import type { Background } from "../core/background";
 import { backgroundValues } from "../core/background-paint";
 import { forgetPictures } from "../core/background-picture";
@@ -58,6 +58,16 @@ describe("fh-background-preview", () => {
     expect(tokenOf(element, "background")).toBe(
       backgroundValues(PICTURE, "sky", "light", {}, picture)!.background,
     );
+  });
+
+  it("says on and off in the words of Home Assistant", async () => {
+    const localize = (key: string): string =>
+      ({
+        "component.light.entity_component._.state.on": "An",
+        "component.light.entity_component._.state.off": "Aus",
+      })[key] ?? "";
+    const element = await preview({ hass: { ...home(), localize } });
+    expect(findAll(element, ".state").map(textOf)).toEqual(["Aus", "An"]);
   });
 
   it("works nothing out again for the state of a device", async () => {

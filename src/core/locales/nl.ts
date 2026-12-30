@@ -654,6 +654,11 @@ export const nl: Locale = {
   background_veil: "Sluier",
   background_veil_note:
     "De kleur van de pagina bedekt de afbeelding, zodat tekst leesbaar blijft. Waar tekst meer nodig heeft, zoals in de donkere modus, wordt de sluier vanzelf sterker.",
+  background_camera: "Een camera kan niet de achtergrond zijn. Kies een stilstaand beeld.",
+  background_picture_invalid:
+    "Deze afbeelding kan niet worden gebruikt. Kies er een uit Home Assistant.",
+  background_picture_failed:
+    "Deze afbeelding kan nu niet worden geladen, daarom zie je de ingebouwde achtergrond.",
   background_no_form:
     "Hier kun je geen afbeelding kiezen, omdat het formulier van Home Assistant ontbreekt. Je kunt er een opgeven in de code van het dashboard.",
   background_preview: "Voorbeeld",

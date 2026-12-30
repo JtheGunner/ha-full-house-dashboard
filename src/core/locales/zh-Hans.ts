@@ -588,6 +588,9 @@ export const zhHans: Locale = {
   background_veil: "遮罩",
   background_veil_note:
     "页面颜色会覆盖在图片上，让文字保持清晰。文字需要时（例如在深色模式下），遮罩会自动加强。",
+  background_camera: "摄像头不能用作背景。请选择静态图片。",
+  background_picture_invalid: "无法使用此图片。请从 Home Assistant 中选择一张。",
+  background_picture_failed: "目前无法加载此图片，因此显示内置背景。",
   background_no_form:
     "此处无法选择图片，因为缺少 Home Assistant 的表单。您可以在仪表盘的代码中填写图片。",
   background_preview: "预览",

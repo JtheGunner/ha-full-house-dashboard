@@ -640,6 +640,10 @@ export const sv: Locale = {
   background_veil: "Slöja",
   background_veil_note:
     "Sidans färg täcker bilden så att texten går att läsa. Där texten behöver mer, till exempel i mörkt läge, blir slöjan starkare av sig själv.",
+  background_camera: "En kamera kan inte vara bakgrund. Välj en stillbild.",
+  background_picture_invalid: "Den här bilden går inte att använda. Välj en från Home Assistant.",
+  background_picture_failed:
+    "Den här bilden går inte att läsa in just nu, därför visas den inbyggda bakgrunden.",
   background_no_form:
     "Det går inte att välja en bild här, eftersom Home Assistants formulär saknas. Du kan ange en i koden för kontrollpanelen.",
   background_preview: "Förhandsvisning",
@@ -648,5 +652,5 @@ export const sv: Locale = {
   mode_dark: "Mörkt",
   background_reset: "Tillbaka till den inbyggda",
   background_reset_time: "{time}: tillbaka till den inbyggda",
-  background_reset_all: "Tillbaka till den inbyggda för alla tider",
+  background_reset_all: "Tillbaka till den inbyggda för alla tider på dygnet",
 };

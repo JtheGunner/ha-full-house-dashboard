@@ -156,7 +156,8 @@ export class BackgroundPreview extends LitElement {
       hass.localize,
       styleOf(config),
       config.accent_color,
-      this.background,
+      // By its content, because it can be the same one in a new object.
+      JSON.stringify(this.background),
       this.picture,
       this.mode,
       this.time,

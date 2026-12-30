@@ -3,7 +3,13 @@ import { FakeConnection } from "../../test/connection";
 import { fixtureHass } from "../../test/fixture";
 import { withState } from "../../test/mount";
 import { FakeImages } from "../../test/images";
-import { forgetPictures, pictureFor, retryPictures } from "./background-picture";
+import {
+  forgetPictures,
+  hasPictureFailed,
+  onPictureAnswer,
+  pictureFor,
+  retryPictures,
+} from "./background-picture";
 import type { HomeAssistant } from "./types";
 
 const MINUTE = 60 * 1000;
@@ -380,5 +386,59 @@ describe("pictureFor", () => {
     await settle();
     expect(pictureFor(hass, WOOD, vi.fn())?.url).toBe("/wood");
     expect(pictureFor(hass, LAKE, vi.fn())?.url).toBe("/lake");
+  });
+});
+
+describe("hasPictureFailed", () => {
+  it("is known after the attempt, loads nothing, and ends with the next one", async () => {
+    const { hass, callWS } = home("/lake");
+    expect(hasPictureFailed(hass, LAKE)).toBe(false);
+    expect(callWS).not.toHaveBeenCalled();
+    const onAnswer = vi.fn();
+    const stop = onPictureAnswer(onAnswer);
+    pictureFor(hass, LAKE, vi.fn());
+    await settle();
+    expect(hasPictureFailed(hass, LAKE)).toBe(false);
+    images.last().fail();
+    await settle();
+    expect(onAnswer).toHaveBeenCalledTimes(1);
+    expect(hasPictureFailed(hass, LAKE)).toBe(true);
+    vi.advanceTimersByTime(HOUR);
+    expect(hasPictureFailed(hass, LAKE)).toBe(true);
+    expect(callWS).toHaveBeenCalledTimes(1);
+    pictureFor(hass, LAKE, vi.fn());
+    await settle();
+    images.last().finish();
+    await settle();
+    expect(onAnswer).toHaveBeenCalledTimes(2);
+    expect(hasPictureFailed(hass, LAKE)).toBe(false);
+    stop();
+    pictureFor(hass, WOOD, vi.fn());
+    await settle();
+    images.last().finish();
+    await settle();
+    expect(onAnswer).toHaveBeenCalledTimes(2);
+  });
+
+  it("is not the case while the old picture is still shown", async () => {
+    const { hass, callWS } = home("/lake");
+    pictureFor(hass, LAKE, vi.fn());
+    await settle();
+    images.last().finish();
+    await settle();
+    callWS.mockRejectedValue(new Error("lost"));
+    vi.advanceTimersByTime(23 * HOUR);
+    pictureFor(hass, LAKE, vi.fn());
+    await settle();
+    expect(hasPictureFailed(hass, LAKE)).toBe(false);
+    vi.advanceTimersByTime(HOUR);
+    expect(hasPictureFailed(hass, LAKE)).toBe(true);
+  });
+
+  it("is the case for an image entity that is unavailable or missing", () => {
+    const { hass } = home();
+    expect(hasPictureFailed(hass, FRAME)).toBe(false);
+    expect(hasPictureFailed(withState(hass, "image.frame", "unavailable"), FRAME)).toBe(true);
+    expect(hasPictureFailed({ ...hass, states: {} }, FRAME)).toBe(true);
   });
 });

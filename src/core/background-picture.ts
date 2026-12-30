@@ -37,6 +37,8 @@ let entries = new Map<string, Entry>();
 /** The pictures of which a failure was reported. */
 let reported = new Set<string>();
 let followed = new WeakSet<object>();
+/** Who wants to know of every picture that was loaded or could not be. */
+const answerListeners = new Set<() => void>();
 
 /** For tests. */
 export function forgetPictures(): void {
@@ -119,6 +121,7 @@ function followConnection({ connection }: PictureHass): void {
 async function load(hass: PictureHass, image: string, entry: Entry): Promise<void> {
   const { source, askedAt, listeners } = entry;
   const validUntil = isMediaSource(source) ? askedAt + VALID_FOR_MS : 0;
+  const tell = (all: Set<() => void>): void => [...all].forEach((listener) => listener());
   const finish = (changes: Partial<Entry>): boolean => {
     // Forgotten meanwhile.
     if (entries.get(image) !== entry) return false;
@@ -135,15 +138,30 @@ async function load(hass: PictureHass, image: string, entry: Entry): Promise<voi
     if (!finish({ phase: "failed" })) return;
     report(image, error);
     followConnection(hass);
+    tell(answerListeners);
     return;
   }
   // Outside, so that a mistake of a listener is not taken for one of the picture.
-  listeners.forEach((listener) => listener());
+  tell(listeners);
+  tell(answerListeners);
+}
+
+/** Calls `listener` after every attempt to load a picture, until the returned function is called. */
+export function onPictureAnswer(listener: () => void): () => void {
+  answerListeners.add(listener);
+  return () => void answerListeners.delete(listener);
 }
 
 /** What is shown now: after a failure the old picture, but only as long as its address is valid. */
 const pictureOf = ({ phase, validUntil, picture }: Entry): Picture | undefined =>
   phase === "failed" && Date.now() >= validUntil ? undefined : picture;
+
+/** Whether nothing can be shown for the picture after the last attempt. Loads nothing. */
+export function hasPictureFailed(hass: PictureHass, image: string): boolean {
+  if (sourceOf(hass, image) === undefined) return true;
+  const entry = entries.get(image);
+  return entry?.phase === "failed" && pictureOf(entry) === undefined;
+}
 
 function isDue({ phase, source, askedAt }: Entry, wanted: string): boolean {
   // One that is loading may finish first, else an entity that changes often would never show any.

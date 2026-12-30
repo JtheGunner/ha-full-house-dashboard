@@ -862,6 +862,11 @@ export const ru: Locale = {
   background_veil: "Вуаль",
   background_veil_note:
     "Цвет страницы накрывает изображение, чтобы текст оставался читаемым. Там, где тексту нужно больше, например в тёмном режиме, вуаль усиливается сама.",
+  background_camera: "Камера не может быть фоном. Выберите неподвижное изображение.",
+  background_picture_invalid:
+    "Это изображение нельзя использовать. Выберите другое в Home Assistant.",
+  background_picture_failed:
+    "Это изображение сейчас не загружается, поэтому показан встроенный фон.",
   background_no_form:
     "Здесь нельзя выбрать изображение, потому что нет формы Home Assistant. Его можно указать в коде панели.",
   background_preview: "Предпросмотр",
@@ -870,5 +875,5 @@ export const ru: Locale = {
   mode_dark: "Тёмный",
   background_reset: "Вернуть встроенный фон",
   background_reset_time: "{time}: вернуть встроенный фон",
-  background_reset_all: "Вернуть встроенный фон для любого времени суток",
+  background_reset_all: "Вернуть встроенный фон для каждого времени суток",
 };

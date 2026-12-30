@@ -650,6 +650,11 @@ export const it: Locale = {
   background_veil: "Velo",
   background_veil_note:
     "Il colore della pagina copre l'immagine perché il testo resti leggibile. Dove il testo ne ha bisogno, ad esempio in modalità scura, il velo diventa più intenso da solo.",
+  background_camera: "Una telecamera non può fare da sfondo. Scegli un'immagine fissa.",
+  background_picture_invalid:
+    "Questa immagine non può essere usata. Scegline una da Home Assistant.",
+  background_picture_failed:
+    "Al momento non è possibile caricare questa immagine, quindi viene mostrato lo sfondo integrato.",
   background_no_form:
     "Qui non è possibile scegliere un'immagine, perché manca il modulo di Home Assistant. Puoi indicarla nel codice della plancia.",
   background_preview: "Anteprima",
@@ -658,5 +663,5 @@ export const it: Locale = {
   mode_dark: "Scuro",
   background_reset: "Torna allo sfondo integrato",
   background_reset_time: "{time}: torna allo sfondo integrato",
-  background_reset_all: "Torna allo sfondo integrato per tutta la giornata",
+  background_reset_all: "Torna allo sfondo integrato per tutti i momenti della giornata",
 };

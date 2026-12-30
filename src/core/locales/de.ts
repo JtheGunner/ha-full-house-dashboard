@@ -640,6 +640,11 @@ export const de: Locale = {
   background_veil: "Schleier",
   background_veil_note:
     "Die Farbe der Seite bedeckt das Bild, damit Text lesbar bleibt. Wo Text mehr braucht, etwa im dunklen Modus, wird der Schleier von selbst stärker.",
+  background_camera: "Eine Kamera kann nicht der Hintergrund sein. Wähle ein Standbild.",
+  background_picture_invalid:
+    "Dieses Bild lässt sich nicht verwenden. Wähle eines aus Home Assistant.",
+  background_picture_failed:
+    "Dieses Bild lässt sich gerade nicht laden, deshalb ist der eingebaute Hintergrund zu sehen.",
   background_no_form:
     "Ein Bild lässt sich hier nicht auswählen, weil das Formular von Home Assistant fehlt. Du kannst es im Code des Dashboards eintragen.",
   background_preview: "Vorschau",

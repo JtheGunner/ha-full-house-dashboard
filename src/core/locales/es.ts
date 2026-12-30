@@ -649,6 +649,10 @@ export const es: Locale = {
   background_veil: "Velo",
   background_veil_note:
     "El color de la página cubre la imagen para que el texto siga siendo legible. Donde el texto lo necesita, por ejemplo en el modo oscuro, el velo se refuerza solo.",
+  background_camera: "Una cámara no puede ser el fondo. Elige una imagen fija.",
+  background_picture_invalid: "Esta imagen no se puede usar. Elige una de Home Assistant.",
+  background_picture_failed:
+    "Esta imagen no se puede cargar ahora mismo, por eso se muestra el fondo integrado.",
   background_no_form:
     "Aquí no se puede elegir una imagen, porque falta el formulario de Home Assistant. Puedes indicarla en el código del panel de control.",
   background_preview: "Vista previa",
@@ -657,5 +661,5 @@ export const es: Locale = {
   mode_dark: "Oscuro",
   background_reset: "Volver al fondo integrado",
   background_reset_time: "{time}: volver al fondo integrado",
-  background_reset_all: "Volver al fondo integrado en todos los momentos del día",
+  background_reset_all: "Volver al fondo integrado para todos los momentos del día",
 };

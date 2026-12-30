@@ -647,6 +647,10 @@ export const hu: Locale = {
   background_veil: "Fátyol",
   background_veil_note:
     "Az oldal színe takarja a képet, hogy a szöveg olvasható maradjon. Ahol a szövegnek több kell, például sötét módban, a fátyol magától erősebb lesz.",
+  background_camera: "Kamera nem lehet háttér. Válasszon állóképet.",
+  background_picture_invalid: "Ez a kép nem használható. Válasszon egyet a Home Assistantból.",
+  background_picture_failed:
+    "Ezt a képet most nem lehet betölteni, ezért a beépített háttér látszik.",
   background_no_form:
     "Itt nem lehet képet választani, mert hiányzik a Home Assistant űrlapja. A képet az irányítópult kódjában adhatja meg.",
   background_preview: "Előnézet",
@@ -655,5 +659,5 @@ export const hu: Locale = {
   mode_dark: "Sötét",
   background_reset: "Vissza a beépített háttérhez",
   background_reset_time: "{time}: vissza a beépített háttérhez",
-  background_reset_all: "Vissza a beépített háttérhez minden napszakban",
+  background_reset_all: "Minden napszak vissza a beépített háttérhez",
 };

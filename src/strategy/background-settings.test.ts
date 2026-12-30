@@ -1,11 +1,11 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../test/fixture";
 import { FakeImages } from "../../test/images";
-import { find, findAll, mount, textOf } from "../../test/mount";
-import type { BackgroundPreview } from "../components/background-preview";
+import { find, findAll, mount, textOf, withState } from "../../test/mount";
+import { BackgroundPreview } from "../components/background-preview";
 import type { GradientEditor } from "../components/gradient-editor";
 import { backgroundProblem, type StyleBackground } from "../core/background";
-import { forgetPictures } from "../core/background-picture";
+import { forgetPictures, retryPictures } from "../core/background-picture";
 import type { FullHouseConfig } from "../core/config";
 import { dictionaries } from "../core/i18n";
 import { SKY } from "../core/scenes";
@@ -85,13 +85,20 @@ const paint = async (element: BackgroundSettings, value: object): Promise<void> 
   gradient(element).dispatchEvent(new CustomEvent("gradient-changed", { detail: { value } }));
   await element.updateComplete;
 };
-const pick = async (element: BackgroundSettings, id: string | undefined): Promise<void> => {
+/** The answer of a form, which may have been removed while a picture was uploaded. */
+const answer = async (
+  element: BackgroundSettings,
+  form: Element,
+  id: string | undefined,
+): Promise<void> => {
   const image = id && { media_content_id: id, media_content_type: "image/png", metadata: {} };
-  find(element, "ha-form").dispatchEvent(
+  form.dispatchEvent(
     new CustomEvent("value-changed", { detail: { value: { image } }, bubbles: true }),
   );
   await element.updateComplete;
 };
+const pick = (element: BackgroundSettings, id: string | undefined): Promise<void> =>
+  answer(element, find(element, "ha-form"), id);
 const slider = (element: Element): HTMLInputElement => find(element, "input[type=range]");
 const slide = async (element: BackgroundSettings, value: number): Promise<void> => {
   slider(element).value = String(value);
@@ -138,11 +145,24 @@ describe("fh-background-settings", () => {
     ]);
   });
 
+  it("opens the choice of a time below the tiles and closes it again", async () => {
+    const element = await settings();
+    const tile = (): HTMLElement => find(element, "[data-time=evening]");
+    expect(tile().getAttribute("aria-expanded")).toBe("false");
+    expect(tile().hasAttribute("aria-pressed")).toBe(false);
+    await press(element, "Evening Built in");
+    expect(tile().getAttribute("aria-expanded")).toBe("true");
+    expect(find(element, `#${tile().getAttribute("aria-controls")}`)).toBe(find(element, ".time"));
+    await press(element, "Evening Built in");
+    expect(tile().getAttribute("aria-expanded")).toBe("false");
+    expect(tile().hasAttribute("aria-controls")).toBe(false);
+    expect(findAll(element, ".time")).toHaveLength(0);
+  });
+
   it("stores one time only and marks its tile", async () => {
     const element = await settings({ style: "sky" });
     expect(findAll(element, ".time")).toHaveLength(0);
     await press(element, "Evening Built in");
-    expect(button(element, "Evening Built in").getAttribute("aria-pressed")).toBe("true");
     find(element, ".time button").click();
     await element.updateComplete;
     // Nothing is chosen yet, so nothing changes.
@@ -169,6 +189,13 @@ describe("fh-background-settings", () => {
     document.documentElement.removeAttribute("style");
     expect(gradient(element).value).toEqual({ colors: ["#ddeeff"] });
     expect(sent).toEqual([]);
+  });
+
+  it("starts for the whole day with the colours of the time that the preview shows", async () => {
+    const element = await settings({ style: "sky" }, home(-20));
+    await press(element, "Colours");
+    expect(gradient(element).value).toEqual({ colors: SKY.light.night.tones });
+    expect(large(element).map(({ time }) => time)).toEqual(["night", "night"]);
   });
 
   it("goes back to built in for one time and for all", async () => {
@@ -280,8 +307,8 @@ describe("fh-background-settings", () => {
     const element = await settings({ backgrounds: { lamplight: { image: UPLOADED } } });
     await pick(element, "media-source://camera/camera.door");
     expect(sent).toEqual([]);
-    expect(textOf(find(element, "[role=alert]"))).toContain(
-      "cannot be a camera; choose a still picture",
+    expect(textOf(find(element, "[role=alert]"))).toBe(
+      "A camera cannot be the background. Choose a still picture.",
     );
     expect(find<Form>(element, "ha-form").data.image).toMatchObject({ media_content_id: UPLOADED });
     await pick(element, "/local/a.jpg");
@@ -326,5 +353,173 @@ describe("fh-background-settings", () => {
     await press(element, "Colours");
     await paint(element, BLUE);
     expect(sent).toEqual([undefined, BLUE]);
+  });
+
+  it("forgets a refusal with the next choice", async () => {
+    const element = await settings({ backgrounds: { lamplight: { image: UPLOADED } } });
+    const refuse = () => pick(element, "media-source://camera/camera.door");
+    await refuse();
+    await press(element, "Back to built in", "Picture");
+    expect(findAll(element, "[role=alert]")).toHaveLength(0);
+    await press(element, "Through the day", "Evening Built in");
+    findAll(element, ".time .choices button")[1]!.click();
+    await element.updateComplete;
+    await refuse();
+    expect(findAll(element, "[role=alert]")).toHaveLength(1);
+    await press(element, "Picture");
+    expect(findAll(element, "[role=alert]")).toHaveLength(0);
+  });
+
+  it("says when a picture is of no use for another reason", async () => {
+    const element = await settings();
+    await press(element, "Picture");
+    await pick(element, "https://example.com/a.jpg");
+    expect(sent).toEqual([]);
+    expect(textOf(find(element, "[role=alert]"))).toBe(
+      "This picture cannot be used. Choose one from Home Assistant.",
+    );
+  });
+
+  describe("what comes late", () => {
+    const openTime = async (element: BackgroundSettings, time: string, kind: number) => {
+      find(element, `[data-time=${time}]`).click();
+      await element.updateComplete;
+      findAll(element, ".time .choices button")[kind]!.click();
+      await element.updateComplete;
+    };
+    const [COLORS, PICTURE] = [0, 1];
+
+    it("a picture stays with its style and is told once that style is shown again", async () => {
+      const element = await settings({ backgrounds: { sky: BLUE } });
+      await press(element, "Picture");
+      const form = find(element, "ha-form");
+      await chooseStyle(element, "sky");
+      await answer(element, form, UPLOADED);
+      expect(sent).toEqual([]);
+      expect(gradient(element).value).toEqual(BLUE);
+      expect(element.config!.backgrounds).toEqual({ sky: BLUE });
+      await chooseStyle(element, "lamplight");
+      expect(find<Form>(element, "ha-form").data.image).toMatchObject({
+        media_content_id: UPLOADED,
+      });
+      // It is shown now, so it has to be saved, too.
+      expect(sent).toEqual([{ image: UPLOADED }]);
+      expect(element.config!.backgrounds).toEqual({ sky: BLUE, lamplight: { image: UPLOADED } });
+    });
+
+    it("a picture stays with its time, beside newer changes", async () => {
+      const element = await settings();
+      await openTime(element, "evening", PICTURE);
+      const form = find(element, "ha-form");
+      await openTime(element, "morning", COLORS);
+      await paint(element, RED);
+      await answer(element, form, UPLOADED);
+      expect(sent).toEqual([{ morning: RED }, { morning: RED, evening: { image: UPLOADED } }]);
+      expect(gradient(element).value).toEqual(RED);
+    });
+
+    it("a picture is only kept where colours were chosen meanwhile", async () => {
+      const element = await settings();
+      await press(element, "Picture");
+      const form = find(element, "ha-form");
+      await press(element, "Colours");
+      await paint(element, RED);
+      await answer(element, form, UPLOADED);
+      expect(sent).toEqual([RED]);
+      await press(element, "Picture");
+      expect(sent.at(-1)).toEqual({ image: UPLOADED });
+    });
+
+    it("a camera is refused without a word at another time or style", async () => {
+      const element = await settings();
+      await openTime(element, "evening", PICTURE);
+      const form = find(element, "ha-form");
+      await openTime(element, "morning", PICTURE);
+      await answer(element, form, "media-source://camera/camera.door");
+      expect(findAll(element, "[role=alert]")).toHaveLength(0);
+      await chooseStyle(element, "sky");
+      await answer(element, form, "media-source://camera/camera.door");
+      await chooseStyle(element, "lamplight");
+      expect(sent).toEqual([]);
+    });
+
+    it("colours and veil stay with their style and time", async () => {
+      const element = await settings({
+        backgrounds: { lamplight: { evening: RED, night: { image: UPLOADED } }, sky: BLUE },
+      });
+      find(element, "[data-time=evening]").click();
+      await element.updateComplete;
+      const editor = gradient(element);
+      find(element, "[data-time=night]").click();
+      await element.updateComplete;
+      const veil = slider(element);
+      editor.dispatchEvent(new CustomEvent("gradient-changed", { detail: { value: BLUE } }));
+      await element.updateComplete;
+      expect(sent).toEqual([{ evening: BLUE, night: { image: UPLOADED } }]);
+      await chooseStyle(element, "sky");
+      veil.value = "80";
+      veil.dispatchEvent(new Event("input"));
+      editor.dispatchEvent(new CustomEvent("gradient-changed", { detail: { value: RED } }));
+      await element.updateComplete;
+      expect(sent).toHaveLength(1);
+      await chooseStyle(element, "lamplight");
+      expect(sent.slice(1)).toEqual([{ evening: RED, night: { image: UPLOADED, veil: 80 } }]);
+    });
+  });
+
+  describe("a picture that is shown", () => {
+    const PHOTO = "/local/a.jpg";
+    const answered = async (element: BackgroundSettings): Promise<void> => {
+      await new Promise((resolve) => setTimeout(resolve));
+      await element.updateComplete;
+    };
+    const FAILED = "cannot be loaded";
+
+    it("is not worked out again for the state of a device", async () => {
+      const element = await settings({
+        backgrounds: { lamplight: { evening: { image: PHOTO, veil: 80 }, night: BLUE } },
+      });
+      await press(element, "Evening Own");
+      images.last().finish();
+      await answered(element);
+      const render = vi.spyOn(
+        BackgroundPreview.prototype as unknown as { render: () => unknown },
+        "render",
+      );
+      element.hass = withState(element.hass!, "sun.sun", "above_horizon");
+      await answered(element);
+      expect(render).not.toHaveBeenCalled();
+      await slide(element, 85);
+      await answered(element);
+      // Its tile, and the previews for light and dark.
+      expect(render).toHaveBeenCalledTimes(3);
+    });
+
+    it("says when it cannot be loaded, without asking again and again", async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const element = await settings({ backgrounds: { lamplight: { image: PHOTO } } });
+      expect(notes(element)).not.toContain(FAILED);
+      images.last().fail();
+      await answered(element);
+      expect(notes(element)).toContain(FAILED);
+      element.hass = withState(element.hass!, "sun.sun", "above_horizon");
+      await answered(element);
+      expect(images.all).toHaveLength(1);
+      // The connection is back, and the picture as well.
+      retryPictures();
+      element.hass = { ...element.hass! };
+      await answered(element);
+      images.last().finish();
+      await answered(element);
+      expect(images.all).toHaveLength(2);
+      expect(notes(element)).not.toContain(FAILED);
+    });
+
+    it("says so for an image entity that is unavailable", async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const image = "media-source://image/image.door";
+      const element = await settings({ backgrounds: { lamplight: { image } } });
+      expect(notes(element)).toContain(FAILED);
+    });
   });
 });

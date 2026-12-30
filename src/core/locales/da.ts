@@ -641,6 +641,10 @@ export const da: Locale = {
   background_veil: "Slør",
   background_veil_note:
     "Sidens farve dækker billedet, så teksten kan læses. Hvor teksten har brug for mere, for eksempel i mørk tilstand, bliver sløret kraftigere af sig selv.",
+  background_camera: "Et kamera kan ikke være baggrund. Vælg et stillbillede.",
+  background_picture_invalid: "Dette billede kan ikke bruges. Vælg et fra Home Assistant.",
+  background_picture_failed:
+    "Dette billede kan ikke indlæses lige nu, så den indbyggede baggrund vises.",
   background_no_form:
     "Der kan ikke vælges et billede her, fordi Home Assistants formular mangler. Du kan angive et i koden til betjeningspanelet.",
   background_preview: "Forhåndsvisning",
@@ -649,5 +653,5 @@ export const da: Locale = {
   mode_dark: "Mørk",
   background_reset: "Tilbage til den indbyggede",
   background_reset_time: "{time}: tilbage til den indbyggede",
-  background_reset_all: "Tilbage til den indbyggede på alle tidspunkter",
+  background_reset_all: "Tilbage til den indbyggede for alle tidspunkter",
 };

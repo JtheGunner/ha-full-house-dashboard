@@ -852,6 +852,9 @@ export const pl: Locale = {
   background_veil: "Przesłona",
   background_veil_note:
     "Kolor strony przykrywa obraz, aby tekst był czytelny. Tam, gdzie tekst tego wymaga, na przykład w trybie ciemnym, przesłona sama staje się mocniejsza.",
+  background_camera: "Kamera nie może być tłem. Wybierz nieruchomy obraz.",
+  background_picture_invalid: "Nie można użyć tego obrazu. Wybierz obraz z Home Assistant.",
+  background_picture_failed: "Nie można teraz wczytać tego obrazu, dlatego widać wbudowane tło.",
   background_no_form:
     "Nie można tu wybrać obrazu, ponieważ brakuje formularza Home Assistant. Możesz go podać w kodzie panelu.",
   background_preview: "Podgląd",
@@ -860,5 +863,5 @@ export const pl: Locale = {
   mode_dark: "Ciemny",
   background_reset: "Przywróć wbudowane tło",
   background_reset_time: "{time}: przywróć wbudowane tło",
-  background_reset_all: "Przywróć wbudowane tło o każdej porze dnia",
+  background_reset_all: "Przywróć wbudowane tło dla wszystkich pór dnia",
 };

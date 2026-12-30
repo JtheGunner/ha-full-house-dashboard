@@ -706,6 +706,11 @@ export const en = {
   background_veil: "Veil",
   background_veil_note:
     "The colour of the page covers the picture so that text stays legible. Where text needs more, such as in dark mode, the veil gets stronger by itself.",
+  // At the field for the picture: why the choice does not count, or why it is not to be seen.
+  background_camera: "A camera cannot be the background. Choose a still picture.",
+  background_picture_invalid: "This picture cannot be used. Choose one from Home Assistant.",
+  background_picture_failed:
+    "This picture cannot be loaded right now, so the built-in background shows.",
   background_no_form:
     "A picture cannot be chosen here, because Home Assistant's form is missing. You can enter one in the code of the dashboard.",
   background_preview: "Preview",

@@ -658,6 +658,11 @@ export const fr: Locale = {
   background_veil: "Voile",
   background_veil_note:
     "La couleur de la page recouvre l'image pour que le texte reste lisible. Là où le texte en a besoin, par exemple en mode sombre, le voile se renforce de lui-même.",
+  background_camera: "Une caméra ne peut pas servir d'arrière-plan. Choisissez une image fixe.",
+  background_picture_invalid:
+    "Cette image ne peut pas être utilisée. Choisissez-en une dans Home Assistant.",
+  background_picture_failed:
+    "Cette image ne peut pas être chargée pour le moment, l'arrière-plan intégré est donc affiché.",
   background_no_form:
     "Impossible de choisir une image ici, car le formulaire de Home Assistant est absent. Vous pouvez en indiquer une dans le code du tableau de bord.",
   background_preview: "Aperçu",
@@ -666,5 +671,5 @@ export const fr: Locale = {
   mode_dark: "Sombre",
   background_reset: "Revenir à l'arrière-plan intégré",
   background_reset_time: "{time} : revenir à l'arrière-plan intégré",
-  background_reset_all: "Revenir à l'arrière-plan intégré à tout moment de la journée",
+  background_reset_all: "Revenir à l'arrière-plan intégré pour tous les moments de la journée",
 };

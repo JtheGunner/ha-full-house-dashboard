@@ -850,6 +850,9 @@ export const cs: Locale = {
   background_veil: "Závoj",
   background_veil_note:
     "Barva stránky překrývá obrázek, aby text zůstal čitelný. Kde to text potřebuje, například v tmavém režimu, závoj sám zesílí.",
+  background_camera: "Kamera nemůže být pozadím. Vyberte statický obrázek.",
+  background_picture_invalid: "Tento obrázek nelze použít. Vyberte jiný z Home Assistantu.",
+  background_picture_failed: "Tento obrázek teď nelze načíst, proto se zobrazuje vestavěné pozadí.",
   background_no_form:
     "Obrázek tu nelze vybrat, protože chybí formulář Home Assistantu. Můžete ho zadat v kódu ovládacího panelu.",
   background_preview: "Náhled",
@@ -858,5 +861,5 @@ export const cs: Locale = {
   mode_dark: "Tmavý",
   background_reset: "Zpět na vestavěné pozadí",
   background_reset_time: "{time}: zpět na vestavěné pozadí",
-  background_reset_all: "Zpět na vestavěné pozadí po celý den",
+  background_reset_all: "Zpět na vestavěné pozadí pro všechny denní doby",
 };
