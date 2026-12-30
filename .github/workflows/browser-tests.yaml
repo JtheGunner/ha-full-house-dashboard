@@ -32,6 +32,14 @@ jobs:
           cache-dependency-glob: test/e2e/home-assistant-version.txt
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium
+      # Our font has no Cyrillic letters. The runner would take DejaVu Sans, which is far wider than what
+      # phones have, and texts would not fit that do on every phone. Roboto is the font of Android.
+      - name: Use the font of a phone where ours has no letters
+        run: |
+          sudo apt-get install --yes fonts-roboto
+          mkdir -p ~/.config/fontconfig
+          cp test/e2e/fonts.conf ~/.config/fontconfig/fonts.conf
+          fc-match system-ui:bold | tee /dev/stderr | grep --quiet Roboto
       - run: npm run test:e2e
         env:
           # Empty means the version in test/e2e/home-assistant-version.txt.
