@@ -12,7 +12,14 @@ import { roomGroups } from "../core/room-groups";
 import { barTitle, markGenerated, SETTINGS_KEY } from "../core/saved-dashboard";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { topicSections, topicViews, type TopicSections } from "./topic-views";
-import { heading, kindSections, subview, type GeneratedView } from "./view";
+import {
+  heading,
+  IN_COLUMNS,
+  IN_ONE_COLUMN,
+  kindSections,
+  subview,
+  type GeneratedView,
+} from "./view";
 
 /** A page of the user keeps whatever Home Assistant allows in a view. */
 export type OwnView = ViewConfig & { path: string };
@@ -35,6 +42,11 @@ function homeView(
     dashboard: config,
     ...extra,
   });
+  /** Beside the rooms, or above them in one row; Home Assistant takes the other one off the page. */
+  const active = (visibility: object[], extra: object = {}): LovelaceCardConfig[] => [
+    { ...heading(config, t(hass, "active_now")), visibility },
+    card("fh-active-card", { ...extra, visibility }),
+  ];
   return {
     title: barTitle(config),
     path: HOME_PATH,
@@ -51,6 +63,7 @@ function homeView(
             ...(hasToday && { next_event: true }),
             grid_options: { columns: "full" },
           }),
+          ...active(IN_ONE_COLUMN, { row: true }),
           // Without rooms, such as in a new installation, the heading would stand above nothing.
           ...(rooms.length > 0 ? [heading(config, t(hass, "rooms"))] : []),
           ...withMainRoom(config, rooms).map(({ room, wide }) =>
@@ -63,9 +76,9 @@ function homeView(
       },
     ],
     sidebar: {
-      sections: [
-        { type: "grid", cards: [heading(config, t(hass, "active_now")), card("fh-active-card")] },
-      ],
+      sections: [{ type: "grid", cards: active(IN_COLUMNS) }],
+      // Otherwise an empty one leaves a gap at the end of the page.
+      visibility: IN_COLUMNS,
     },
   };
 }

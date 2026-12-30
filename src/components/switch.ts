@@ -5,12 +5,16 @@ import { PendingValues } from "../core/pending";
 import { domainOf } from "../core/state";
 import type { HomeAssistant } from "../core/types";
 
-/** An on/off switch. It moves at once and returns if the device does not follow. */
+/**
+ * An on/off switch. It moves at once and returns if the device does not follow. Where there is no
+ * space for the slide, it is `round`, with the sign for power.
+ */
 export class FullHouseSwitch extends LitElement {
   static override properties = {
     checked: { type: Boolean },
     label: { type: String },
     device: { attribute: false },
+    round: { type: Boolean, reflect: true },
   };
 
   static override styles = css`
@@ -69,7 +73,33 @@ export class FullHouseSwitch extends LitElement {
       outline: 2px solid var(--fh-accent-text);
       outline-offset: 2px;
     }
+    :host([round]) button {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      color: var(--fh-text);
+      background: var(--fh-control);
+      --mdc-icon-size: 22px;
+      transition:
+        background 0.2s,
+        color 0.2s,
+        scale 0.12s;
+    }
+    :host([round]) button:active {
+      scale: 0.94;
+    }
+    :host([round]) button[aria-checked="true"] {
+      color: var(--fh-switch-knob);
+      background: var(--fh-switch-on);
+    }
+    :host([round]) button::before,
+    :host([round]) button::after {
+      content: none;
+    }
     @media (prefers-reduced-motion: reduce) {
+      :host([round]) button,
       button,
       button::after {
         transition: none;
@@ -81,6 +111,7 @@ export class FullHouseSwitch extends LitElement {
   declare label: string;
   /** Whose switch this is; lists and popups reuse the element for another device. */
   declare device: string | undefined;
+  declare round: boolean;
 
   private readonly pending = new PendingValues(this);
 
@@ -88,6 +119,7 @@ export class FullHouseSwitch extends LitElement {
     super();
     this.checked = false;
     this.label = "";
+    this.round = false;
   }
 
   private get isOn(): boolean {
@@ -104,7 +136,9 @@ export class FullHouseSwitch extends LitElement {
       aria-checked=${this.isOn}
       aria-label=${this.label}
       @click=${this.toggle}
-    ></button>`;
+    >
+      ${this.round ? html`<ha-icon icon="mdi:power"></ha-icon>` : nothing}
+    </button>`;
   }
 
   private toggle(): void {
@@ -119,6 +153,7 @@ export function deviceSwitch(
   hass: HomeAssistant,
   state: ShownState | undefined,
   label: string,
+  isRound = false,
 ): TemplateResult | typeof nothing {
   if (!state || !canSwitch(state)) return nothing;
   const { entity_id } = state;
@@ -130,6 +165,7 @@ export function deviceSwitch(
     .checked=${isSwitchedOn(state)}
     .label=${label}
     .device=${entity_id}
+    .round=${isRound}
     @fh-toggle=${(event: CustomEvent<{ on: boolean }>) => change(event.detail.on)}
   ></fh-switch>`;
 }

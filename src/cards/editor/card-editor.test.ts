@@ -439,7 +439,11 @@ describe("a change in one field", () => {
       change: { full_name: undefined },
     },
     active: {
-      config: { areas: ["bath"], exclude: ["light.b", { entity: "light.a", note: false }] },
+      config: {
+        areas: ["bath"],
+        exclude: ["light.b", { entity: "light.a", note: false }],
+        row: true,
+      },
       change: { areas: ["kitchen"] },
     },
     header: {

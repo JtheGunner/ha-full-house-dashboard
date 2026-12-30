@@ -554,6 +554,8 @@ export const nb: Locale = {
   hide_control_note: "Av/på-bryteren blir værende",
   areas_note: "Tomt: alle rom",
   exclude: "Vis aldri",
+  active_row: "Vis som én rad du kan sveipe i",
+  active_row_note: "Alltid like høy, for en telefon",
   header_room_note: "Tomt: hilsenen og tilstanden i hele hjemmet",
   greeting_note: "Tomt: hilsenen",
   hide_date: "Skjul datoen",

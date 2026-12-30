@@ -566,6 +566,8 @@ export const es: Locale = {
   hide_control_note: "El interruptor se mantiene",
   areas_note: "Vacío: todas las habitaciones",
   exclude: "No mostrar nunca",
+  active_row: "Mostrar en una sola fila deslizable",
+  active_row_note: "Siempre con la misma altura, para el teléfono",
   header_room_note: "Vacío: el saludo y el estado de toda la casa",
   greeting_note: "Vacío: el saludo",
   hide_date: "Ocultar la fecha",

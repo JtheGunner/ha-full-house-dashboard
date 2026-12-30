@@ -96,6 +96,19 @@ describe("a lamp and its switch on a card", () => {
     ]);
   });
 
+  it("are switched at the switch by the round button of a row, too", async () => {
+    const hass = home(true);
+    const calls = recordCalls(hass);
+    const element = await card(hass, { entity: lampId });
+    element.pill = true;
+    await element.updateComplete;
+    expect(find<FullHouseSwitch>(element, "fh-switch").round).toBe(true);
+    toggle(element);
+    expect(calls).toEqual([
+      { domain: "light", service: "turn_off", data: { entity_id: switchId } },
+    ]);
+  });
+
   it("follow both states", async () => {
     const hass = home(true);
     const element = await card(hass, { entity: switchId });

@@ -570,6 +570,8 @@ export const nl: Locale = {
   hide_control_note: "De schakelaar blijft",
   areas_note: "Leeg: alle kamers",
   exclude: "Nooit tonen",
+  active_row: "Als één rij tonen om door te vegen",
+  active_row_note: "Altijd even hoog, voor een telefoon",
   header_room_note: "Leeg: de begroeting en de toestand van het hele huis",
   greeting_note: "Leeg: de begroeting",
   hide_date: "Datum verbergen",
