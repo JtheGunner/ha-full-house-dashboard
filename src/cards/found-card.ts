@@ -323,8 +323,12 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     const placeHead = (place: Place | undefined): TemplateResult | typeof nothing => {
       if (place) return listHeading(t(hass, placeName(place)), true);
       if (!byHand) return nothing;
+      const isToldByHeader = shown.every(
+        ({ place, topic }) =>
+          place || topic === "today" || (topic && byHand.headerTopics.has(topic)),
+      );
       return html`<p>
-        ${t(hass, "found_no_tile")} ${byHand.hasHeader ? t(hass, "found_header_speaks") : nothing}
+        ${t(hass, "found_no_tile")} ${isToldByHeader ? t(hass, "found_header_speaks") : nothing}
       </p>`;
     };
     const isOpen = this.session!.opened.has("left_out");

@@ -22,8 +22,8 @@ export interface TopicCards {
   machines: ReadonlySet<unknown>;
   /** Whether a card shows events and tasks. */
   hasToday: boolean;
-  /** Whether a header says what devices without a tile need. */
-  hasHeader: boolean;
+  /** The topics for whose devices without a tile a header says when they need the user. */
+  headerTopics: ReadonlySet<PageTopic>;
 }
 
 /** What the saved dashboard of a page says about the cards on it. */
@@ -79,11 +79,17 @@ const PAGE_CARDS: [type: string, topic: PageTopic][] = [
   ["custom:fh-security-card", "security"],
   ["custom:fh-household-card", "household"],
 ];
-/** The chip that says it is only on the home view, and can be hidden. */
-const speaksForDevices = ({ type, room, hide_chips }: Record<string, unknown>): boolean =>
-  type === "custom:fh-header-card" &&
-  !room &&
-  !(Array.isArray(hide_chips) && hide_chips.includes("device"));
+/** The chips of the header that together say what devices of a topic need. */
+const TOPIC_CHIPS: Record<PageTopic, string[]> = {
+  household: ["device"],
+  security: ["device", "openings", "problems"],
+};
+/** Only the header of the home view has these chips, and each can be hidden. */
+function speaksFor(topic: PageTopic, { type, room, hide_chips }: Record<string, unknown>): boolean {
+  if (type !== "custom:fh-header-card" || room) return false;
+  const hidden: unknown[] = Array.isArray(hide_chips) ? hide_chips : [];
+  return !TOPIC_CHIPS[topic].some((chip) => hidden.includes(chip));
+}
 const TODAY_CARDS: unknown[] = ["custom:fh-today-card", "custom:fh-today-page-card"];
 
 function read(saved: SavedDashboard): ShownDashboard {
@@ -116,7 +122,11 @@ function read(saved: SavedDashboard): ShownDashboard {
       machines: new Set(
         cards.filter(({ type }) => type === "custom:fh-appliance-card").map(({ entity }) => entity),
       ),
-      hasHeader: cards.some(speaksForDevices),
+      headerTopics: new Set(
+        (["security", "household"] as const).filter((topic) =>
+          cards.some((card) => speaksFor(topic, card)),
+        ),
+      ),
       hasToday: cards.some(({ type }) => TODAY_CARDS.includes(type)),
     },
   };

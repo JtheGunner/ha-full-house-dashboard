@@ -579,6 +579,14 @@ describe("a choice after Home Assistant has taken control", () => {
     expect(placed(both.element).Household).toContain("Plain");
   });
 
+  it("says in plain words what a device without a tile has after it was shown again", async () => {
+    const server = takenOver([], { leave_out: ["binary_sensor.back"] });
+    const { element } = await open(DOORS, { server });
+    await openLeftOut(element);
+    await press(element, "Show: Back");
+    expect(visible(itemOf(element, "Back"))).toContain("Now included, without its own tile");
+  });
+
   it("speaks of the header only where one says what needs the user", async () => {
     const header = { type: "custom:fh-header-card" };
     for (const [cards, isThere] of [
@@ -586,6 +594,9 @@ describe("a choice after Home Assistant has taken control", () => {
       [[header], true],
       [[{ ...header, room: "hall" }], false],
       [[{ ...header, hide_chips: ["device"] }], false],
+      [[{ ...header, hide_chips: ["openings"] }], false],
+      [[{ ...header, hide_chips: ["problems"] }], false],
+      [[{ ...header, hide_chips: ["openings"] }, header], true],
     ] as [object[], boolean][]) {
       const { element } = await open(DOORS, { server: takenOver(cards) });
       const text = textOf(find(element, ".page"));
@@ -594,6 +605,10 @@ describe("a choice after Home Assistant has taken control", () => {
       element.remove();
       forgetDashboards();
     }
+    // Doors have chips of their own, robots do not.
+    const cards = [{ ...header, hide_chips: ["openings", "problems"] }];
+    const { element } = await open(ROBOTS, { server: takenOver(cards) });
+    expect(textOf(find(element, ".page"))).toContain("The header card says");
   });
 
   it("says at the lines without a place that no card is left for them", async () => {

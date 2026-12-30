@@ -345,7 +345,7 @@ const NO_CARDS: TopicCards = {
   hasRobots: false,
   machines: new Set(),
   hasToday: false,
-  hasHeader: false,
+  headerTopics: new Set(),
 };
 const LEFT_CARDS: [string, Partial<TopicCards>][] = [
   [
@@ -355,7 +355,7 @@ const LEFT_CARDS: [string, Partial<TopicCards>][] = [
       topicPages: new Set(["household", "security"]),
       hasRobots: true,
       hasToday: true,
-      hasHeader: true,
+      headerTopics: new Set(["household", "security"]),
     },
   ],
   ["one tile for all", { topicTiles: new Set(["home"]) }],

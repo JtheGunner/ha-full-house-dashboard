@@ -75,7 +75,8 @@ export class DevicesCard extends FullHouseCard<DevicesCardConfig> {
 
   /** On the page of Household, nothing else would say so once its last device was left out. */
   private withoutRobots(hass: HomeAssistant): TemplateResult | typeof nothing {
-    if (machinesOf(this.discovery(hass)).length > 0) return nothing;
+    if (machinesOf(this.discovery(hass)).length > 0)
+      return this.preview ? notice(hass, "no_robots") : nothing;
     return html`<p lang=${languageOf(hass)}>${t(hass, "no_devices_left")}</p>`;
   }
 

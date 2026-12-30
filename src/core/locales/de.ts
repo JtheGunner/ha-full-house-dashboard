@@ -13,6 +13,7 @@ export const de: Record<LocaleKey, string> = {
   media: "Medien",
   devices: "Geräte",
   sensors: "Sensoren",
+  no_robots: "Zurzeit keine Roboter",
   no_devices_left: "Hier ist kein Gerät und kein Roboter mehr",
   devices_missing: "Wähle Geräte",
   room_missing: "Wähle einen Raum",
@@ -279,8 +280,8 @@ export const de: Record<LocaleKey, string> = {
   found_note_by_hand:
     "Das findet die automatische Auswahl. Du kannst es korrigieren, und deine Wahl gilt sofort für die Karten auf deinem Dashboard. Neue Kacheln, Karten und Seiten erscheinen nicht mehr von selbst, weil du es jetzt von Hand bearbeitest.",
   found_no_tile:
-    "Dein Dashboard hat dafür keine Kachel und keine Liste von Sicherheit oder Haushalt, die sie immer zeigt. Was einen Raum hat, bleibt dort.",
-  found_header_speaks: "Die Kopfzeile sagt, wenn sie dich brauchen.",
+    "Dein Dashboard hat keine Kachel für diese Geräte und keine Liste von Sicherheit oder Haushalt, die sie immer zeigt. Was einen Raum hat, bleibt dort.",
+  found_header_speaks: "Die Kopfzeile sagt, wenn diese Geräte dich brauchen.",
   found_alone:
     "Ein einzelnes Gerät bekommt kein eigenes Thema. Es bleibt in seinem Raum, und oben auf der Startseite steht, wenn es dich braucht.",
   found_nothing:
@@ -334,7 +335,7 @@ export const de: Record<LocaleKey, string> = {
   found_no_topic: "Das möchtest du sehen, aber es gibt noch kein Thema dafür",
   found_with_security: "Erscheint zusammen mit Sicherheit",
   found_now_in: "Jetzt angezeigt unter",
-  found_now_without_tile: "Zählt jetzt zu den Themen, ohne Kachel",
+  found_now_without_tile: "Jetzt dabei, ohne eigene Kachel",
   found_now_left_out: "Jetzt weggelassen",
   found_with_device: "Mit seinem Gerät weggelassen",
   found_settled: "Durch eine andere Wahl erledigt",

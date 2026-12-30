@@ -1522,7 +1522,12 @@ describe("the topics after Home Assistant has taken control", () => {
     const left = "No machine or robot is left here";
     expect(textOf(find(await list(robot, { leave_out: ["vacuum.robot"] }), "p"))).toBe(left);
     expect(textOf(find(await list(machine, { leave_out: [WASHER] }), "p"))).toBe(left);
-    expect(findAll(await list(machine, {}), "p, .notice, .devices")).toEqual([]);
+    const beside = (await list(machine, {})) as DevicesCard;
+    expect(findAll(beside, "p, .notice, .devices")).toEqual([]);
+    // Whoever edits the page has to see that there is a card.
+    beside.preview = true;
+    await beside.updateComplete;
+    expect(textOf(find(beside, ".notice"))).toBe("No robots at the moment");
     expect(findAll(await list([...machine, ...robot], {}), "p")).toEqual([]);
   });
 });
