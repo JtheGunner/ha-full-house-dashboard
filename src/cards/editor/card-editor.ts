@@ -29,6 +29,8 @@ export interface EditorAction {
 
 /** What the editor has to know about a card. */
 export interface CardDescription {
+  /** In place of the fields, for a card that has none. */
+  note?: LocaleKey;
   /** `dashboard` is the configuration that applies to the card. */
   fields(hass: HomeAssistant, config: Values, home: Home, dashboard: FullHouseConfig): CardField[];
   /** The configuration as the fields can show it. */
@@ -91,6 +93,7 @@ export class CardEditor extends LitElement {
   protected override render(): TemplateResult | typeof nothing {
     const { hass, draft, description } = this;
     if (!hass || !draft || !description) return nothing;
+    if (description.note) return html`<p class="note">${t(hass, description.note)}</p>`;
     if (this.hasForm === undefined) return html`<p class="note">${t(hass, "loading")}</p>`;
     if (!this.hasForm) return html`<p class="note">${t(hass, "no_form")}</p>`;
     const home = this.home(hass, draft);

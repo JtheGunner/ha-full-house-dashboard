@@ -10,6 +10,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Today**, above the rooms: the next events of your calendars, or your open tasks. Its page shows seven days and your to-do lists, where you can tick tasks off.
 - **Household** and **Security**, below the rooms, each with a page: machines with the time that is left, robots, plants and parts that wear out; windows, also motorised ones, doors, locks, alarm systems, detectors and who is at home. They appear by themselves when there is something for them.
 - **What was found**, a page that says why something is shown or left out, with buttons to correct it. The option is `topics`, see [Topics](docs/configuration.md#topics).
+- **Hints**, one card for everything that needs you: dangers, faults, upkeep, plants and low batteries, the most urgent first. It stands above "Active now" and vanishes when there is nothing. On a phone a chip under the greeting leads to it. Leave single hints out in the settings or with `hints: leave_out`, see [Hints card](docs/configuration.md#hints-card).
 - A card and a popup for machines such as washing machines, dryers and dishwashers, with program, progress, time left and the buttons for pause and resume where there are some. They are under "Active now" while they run or need you.
 - Devices without a room are shown after the rooms: by kind when most of your devices have no area, else as one line that opens their page.
 - Three styles: `lamplight`, in which rooms glow softly in the light of their lamps, `rooms`, in which every room has its own colour, and `sky`, in front of the sky of the hour. Their background follows the sun through morning, day, evening and night.
@@ -18,13 +19,14 @@ All notable changes to this project are documented here. The format follows [Kee
 - An own colour for the style `focus`, in the settings or with `accent_color`.
 - A chip under the greeting switches between light and dark, in all of Home Assistant and for good. Your theme stays. Leave it out of a header card with `hide_chips: [dark_mode]`.
 - Icon, slider and switch of a device take the colour of its light, its kind or its room, always with enough contrast. So do popups and the chips under the greeting.
-- Six cards in Home Assistant's card picker, for your own pages and dashboards: room, device, device list, active now, header and heading. Each has a visual editor.
+- Seven cards in Home Assistant's card picker, for your own pages and dashboards: room, device, device list, active now, hints, header and heading. All but the hints, which have no options, have a visual editor.
 - Options for these cards, such as own buttons on a room tile, another value or second line, hidden parts and what a tap does. See [cards](docs/configuration.md#cards).
 - Settings after "Take control": administrators open them with a gear in the header card. Style, title, weather, rooms, hidden devices, topics and popups then apply to all cards of the dashboard, also when it was taken over with an earlier version. See [after "Take control"](docs/configuration.md#after-take-control).
 - "Customise popup" and "What was found" also save after "Take control".
 
 ### Changed
 
+- The chips for problems and low batteries are gone where the card with the hints is. A dashboard after "Take control" keeps them until you add that card.
 - "Upkeep" is in the popup of every device with parts that wear out, such as a printer or a lawn mower, and lists all of them. While a part is due, it is shown even if your saved `sections` leave it out.
 - The browser asks before you close or reload the page while a change is still being saved.
 - The switch of a plug with a child lock or a status light in its settings is shown in its room.

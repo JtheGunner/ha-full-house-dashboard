@@ -291,6 +291,7 @@ describe("fh-topic-card", () => {
         "fh-today-page-card",
         "fh-household-card",
         "fh-security-card",
+        "fh-hints-card",
       ].map((tag) => mount<TopicCard>(tag, { hass, config: { type: "", dashboard } })),
     ]);
     // The copies are made before, because Home Assistant hands them out ready-made.

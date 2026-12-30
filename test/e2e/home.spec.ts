@@ -95,7 +95,7 @@ for (const [home, topics, closed] of [
         service_data: { entity_id: LOCK },
       });
     await saveDashboard(homeAssistant, dashboardPath(project.name), {
-      // Without the chip for the low battery, the one for what is open would begin a new line.
+      // With a low battery, no chip would say that all is good.
       hide: ["sensor.a_plant_battery"],
       topics: { leave_out: [OPEN_DOOR], ...topics },
     });
