@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FixtureEntity } from "../../../test/fixture";
 import {
+  deviceNamed,
   DOORS,
   FILTER,
   linesOf,
@@ -32,6 +33,65 @@ describe("the lines", () => {
       "shown: binary_sensor.back | Can stand open · Hall [leave_out]",
       "shown: Robot | Cleans by itself · Has parts to replace: filter left, main brush left · Hall [leave_out]",
     ]);
+  });
+
+  describe("name a part once that tells its level in percent and as a time", () => {
+    const part = (key: string, name: string, unit: string): FixtureEntity => ({
+      ...level(key, "robot", "hall", { attributes: { unit_of_measurement: unit } }),
+      name,
+    });
+    const pair = (stem: string, name: string): FixtureEntity[] => [
+      part(`${stem}_time_left`, `${name} (time left)`, "h"),
+      part(`${stem}_left`, name, "%"),
+    ];
+    const robotWith = (...parts: FixtureEntity[]): FixtureEntity[] =>
+      deviceNamed("Robot", [single("vacuum", "robot", "hall"), ...parts]);
+    const three = [
+      ...pair("main_brush", "main brush"),
+      ...pair("side_brush", "side brush"),
+      ...pair("filter", "filter"),
+    ];
+
+    it("under the name of the percentage", () => {
+      expect(linesOf(robotWith(...three))).toEqual([
+        "shown: Robot | Cleans by itself · Has parts to replace: main brush, side brush, filter · Hall [leave_out]",
+      ]);
+    });
+
+    it("and count it once among those that are not named", () => {
+      const six = [
+        ...three,
+        ...pair("mop_pad", "mop"),
+        ...pair("tank_filter", "tank filter"),
+        part("strainer_time_left", "strainer", "h"),
+      ];
+      expect(linesOf(robotWith(...six))[0]).toContain(
+        "replace: main brush, side brush, filter, mop and 2 more · Hall",
+      );
+    });
+
+    it("and leave out both sensors, and bring both back", () => {
+      const both = ["sensor.robot_main_brush_time_left", "sensor.robot_main_brush_left"];
+      const alone = deviceNamed("Robot", pair("main_brush", "main brush"));
+      const without = press(page(alone), "Robot", "leave_out");
+      expect(without.config.topics).toEqual({ leave_out: both });
+      expect(written(without)).toEqual([
+        "left_out: Robot | Has parts to replace: main brush · Left out by you [show]",
+      ]);
+      const back = press(without, "Robot", "show");
+      expect(back.config.topics).not.toHaveProperty("leave_out");
+      expect(back.discovery.rated).toMatchObject([{ entities: both, isShown: true }]);
+    });
+
+    it("but tell two apart of which only one is left out", () => {
+      const lines = linesOf(robotWith(...pair("filter", "filter")), {
+        leave_out: ["sensor.robot_filter_left"],
+      });
+      expect(lines).toEqual([
+        "shown: Robot | Cleans by itself · Has parts to replace: filter (time left) · Hall [leave_out]",
+        "left_out: Robot | Has parts to replace: filter · Left out by you [show]",
+      ]);
+    });
   });
 
   it("know the page on which something really is", () => {

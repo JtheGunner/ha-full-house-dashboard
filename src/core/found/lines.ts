@@ -8,6 +8,7 @@ import { t, type LocaleKey } from "../i18n";
 import { friendlyName, nameOfDevice, nameOnDevice } from "../names";
 import { roomName } from "../topics/security";
 import type { HomeAssistant } from "../types";
+import { distinctParts } from "../upkeep";
 import { stateOf, type LineState, type Subject } from "./choices";
 import {
   indexOf,
@@ -310,7 +311,7 @@ const MAX_PARTS = 4;
 function withParts(hass: HomeAssistant, item: Rated): string {
   const text = abilityText(hass, item);
   if (!item.parts) return text;
-  const names = item.parts.map(({ sensor }) => nameOnDevice(hass, sensor));
+  const names = distinctParts(hass, item.parts).map(({ sensor }) => nameOnDevice(hass, sensor));
   const more = names.length - MAX_PARTS;
   const rest = more > 0 ? ` ${t(hass, "and_more").replace("{count}", String(more))}` : "";
   return `${text}: ${names.slice(0, MAX_PARTS).join(", ")}${rest}`;

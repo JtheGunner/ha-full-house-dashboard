@@ -75,6 +75,7 @@ export interface Doubt {
 export type Answers = Pick<TopicsConfig, "show" | "used" | "leave_out">;
 
 interface AnsweredIds {
+  leftOut: ReadonlySet<string>;
   shown: ReadonlySet<string>;
   used: ReadonlySet<string>;
 }
@@ -85,6 +86,7 @@ interface Findings {
 }
 
 const CLEANING_DOMAINS = ["vacuum", "lawn_mower"];
+const DATA_CLASSES = ["data_size", "data_rate"];
 /** Abilities that the kind of an entity says alone. */
 const DOMAIN_ABILITIES: { ability: AbilityName; domains: string[] }[] = [
   { ability: "cleans", domains: CLEANING_DOMAINS },
@@ -130,6 +132,7 @@ export function understand(
 ): { found: Found[]; doubts: Doubt[] } {
   const leftOut = entityIdSet(answers.leave_out);
   const ids = {
+    leftOut,
     shown: new Set([...entityIdSet(answers.show)].filter((id) => !leftOut.has(id))),
     used: entityIdSet(answers.used),
   };
@@ -195,6 +198,17 @@ function tellsProgram({ domain, deviceClass, options }: Fact): boolean {
   );
 }
 
+/**
+ * Whether the integration that tells the state also measures amounts of data or data rates, so that
+ * the device is a computer. A router adds what a washing machine transfers to the device of the
+ * machine, which says nothing about it.
+ */
+const isComputer = (facts: Fact[], state: Fact): boolean =>
+  facts.some(
+    ({ domain, deviceClass, platform }) =>
+      domain === "sensor" && DATA_CLASSES.includes(deviceClass) && platform === state.platform,
+  );
+
 /** The state whose values say the most. That of the phase counts only where there is no other. */
 function programStateOf(facts: Fact[]): Fact | undefined {
   const all = facts.filter(tellsProgram);
@@ -204,7 +218,7 @@ function programStateOf(facts: Fact[]): Fact | undefined {
   return shortestKey(candidates.filter((fact) => knownWords(fact) === most));
 }
 
-function programOf(thing: Thing, { shown }: AnsweredIds): Findings {
+function programOf(thing: Thing, { leftOut, shown }: AnsweredIds): Findings {
   const { facts } = thing;
   if (facts.some(({ domain }) => CLEANING_DOMAINS.includes(domain))) return nothing();
   const state = programStateOf(facts);
@@ -228,6 +242,9 @@ function programOf(thing: Thing, { shown }: AnsweredIds): Findings {
     hasWord("progress"),
   );
   const isAsked = !remaining && !end && !progress;
+  // What the user left out stays a doubt, so that it can be brought back.
+  if (isAsked && !shown.has(state.id) && !leftOut.has(state.id) && isComputer(facts, state))
+    return nothing();
   if (isAsked && !shown.has(state.id))
     return { found: [], doubts: [{ entity: state.id, question: "is_program" }] };
 

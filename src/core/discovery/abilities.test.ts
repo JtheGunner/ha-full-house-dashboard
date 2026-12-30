@@ -76,6 +76,55 @@ describe("understand", () => {
       expect(questions(server)).toEqual(["sensor.status: is_program"]);
     });
 
+    describe("of a virtual machine", () => {
+      const status = enumOf("sensor.status", "status", "running", "stopped", "paused");
+      const isRunning = part("binary_sensor.running", { deviceClass: "running" });
+      const processor = part("sensor.processor", { key: "cpu", unit: "%" });
+      const data = (deviceClass: string, unit: string): FixtureEntity =>
+        part("sensor.data", { key: "data", deviceClass, unit, category: "diagnostic" });
+      const memory = data("data_size", "GiB");
+      const all = [status, isRunning, processor, memory];
+
+      it.each([
+        ["an amount of data", memory],
+        ["a data rate", data("data_rate", "MB/s")],
+      ])("asks nothing where the device measures %s", (_, reading) => {
+        expect(examine([status, isRunning, processor, reading])).toEqual({ found: [], doubts: [] });
+      });
+
+      it("asks where nothing measures data", () => {
+        expect(questions([status, isRunning, processor])).toEqual(["sensor.status: is_program"]);
+      });
+
+      it("keeps to what the user has said", () => {
+        expect(summary(all, { show: ["sensor.status"] })).toEqual(["program: sensor.status"]);
+        // It stays on "What was found", where it can be brought back.
+        for (const show of [[], ["sensor.status"]])
+          expect(questions(all, { show, leave_out: ["sensor.status"] })).toEqual([
+            "sensor.status: is_program",
+          ]);
+      });
+    });
+
+    it("does not take a machine in the wireless network for a computer", () => {
+      const signal = part("sensor.signal", {
+        key: "wifi",
+        deviceClass: "signal_strength",
+        unit: "dBm",
+      });
+      // A router adds what the machine transfers to the same device.
+      const traffic = part("sensor.traffic", {
+        deviceClass: "data_rate",
+        unit: "MB/s",
+        platform: "router",
+      });
+      for (const reading of [signal, traffic])
+        expect(questions([washer, reading])).toEqual(["sensor.state: is_program"]);
+      // With a time that is left, it is a machine whatever else it measures.
+      const own = { ...traffic, platform: undefined };
+      expect(summary([washer, remaining, own])).toEqual(["program: sensor.state sensor.left"]);
+    });
+
     it("takes no paper printer for a machine", () => {
       const printer = [
         enumOf("sensor.printer", "printer", "idle", "printing", "stopped"),
