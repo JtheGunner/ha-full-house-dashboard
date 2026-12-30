@@ -311,6 +311,7 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
       old.locale !== now.locale ||
       old.language !== now.language ||
       old.themes !== now.themes ||
+      old.selectedTheme !== now.selectedTheme ||
       old.formatEntityState !== now.formatEntityState ||
       this.watched(now).some((id) => old.states[id] !== now.states[id])
     );

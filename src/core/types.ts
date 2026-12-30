@@ -43,6 +43,8 @@ export interface HomeAssistant {
   language?: string;
   user?: { id?: string; name?: string; is_admin?: boolean };
   themes?: { darkMode?: boolean };
+  /** What the user chose in the profile; another object after every change. */
+  selectedTheme?: object | null;
   formatEntityState?: (state: HassEntityState, value?: string) => string;
   formatEntityAttributeValue?: (
     state: HassEntityState,
