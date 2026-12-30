@@ -1,0 +1,255 @@
+import type { PopupTarget } from "../../popup/controller";
+import {
+  entityIdOf,
+  entityIdSet,
+  MOMENT_WORDS,
+  type FullHouseConfig,
+  type MomentConfig,
+  type MomentContent,
+  type MomentItem,
+  type MomentWord,
+} from "../config";
+import type { Discovery } from "../discovery/discovery";
+import type { Home } from "../home-model";
+import { t } from "../i18n";
+import { TOPIC_PATHS } from "../navigate";
+import { friendlyName } from "../names";
+import {
+  hasOnOff,
+  isActive,
+  lookOf,
+  reportedNumber,
+  stateText,
+  weatherIcon,
+  weatherText,
+  type KindName,
+} from "../state";
+import type { Events } from "../topics/event-store";
+import { nextOne, shortWhen } from "../topics/events";
+import { LIGHTS_ICON, litList, litNow } from "../topics/lit-now";
+import { OPEN_ICON, openingsList, openNow } from "../topics/open-now";
+import { unsureOpenings } from "../topics/security";
+import { openCount } from "../topics/tasks";
+import type { HomeAssistant } from "../types";
+import type { Choice } from "./engine";
+
+/** An entity to tap, a popup to open or a page to go to. */
+export type TileTap = { automatic: string } | { popup: PopupTarget } | { page: string };
+
+export interface MomentTile {
+  /** The word or the entity id. */
+  id: string;
+  icon: string;
+  name: string;
+  state: string;
+  isActive: boolean;
+  kind?: KindName;
+  /** Without one the tile is no button. */
+  tap?: TileTap;
+}
+
+export interface TileContext {
+  hass: HomeAssistant;
+  config: FullHouseConfig;
+  home: Home;
+  discovery: Discovery;
+  events: Events;
+  now: Date;
+  hasPage: (path: string) => boolean;
+}
+
+/** What the area shows when nobody chose anything. */
+export const AUTOMATIC_TILES: MomentItem[] = ["weather", "lights", "openings", "tasks"];
+
+const isWord = (item: MomentItem): item is MomentWord =>
+  (MOMENT_WORDS as readonly unknown[]).includes(item);
+
+/**
+ * One tile for each item that exists. Only what is gone, and a word without a source in the home,
+ * has none: what has nothing to report keeps its tile, so that none vanishes under a finger.
+ */
+export function momentTiles(items: MomentItem[], context: TileContext): MomentTile[] {
+  return items.flatMap((item) => {
+    const tile = isWord(item)
+      ? WORD_TILES[item](context)
+      : entityTile(context.hass, entityIdOf(item));
+    return tile ? [tile] : [];
+  });
+}
+
+/** What `otherwise` shows when it has nothing of its own. */
+export function contentOf({ rule }: Choice, { otherwise }: MomentConfig): MomentContent {
+  if (rule) return rule;
+  const hasOwn = otherwise?.tiles?.length || otherwise?.cards?.length;
+  return hasOwn ? otherwise : { tiles: AUTOMATIC_TILES };
+}
+
+export function hasContent(
+  { tiles = [], cards = [] }: MomentContent,
+  context: TileContext,
+): boolean {
+  return cards.length > 0 || momentTiles(tiles, context).length > 0;
+}
+
+/** The entities whose change can change one of these tiles. */
+export function watchedByTiles(items: MomentItem[], context: TileContext): string[] {
+  return [
+    ...new Set(
+      items.flatMap((item) => (isWord(item) ? WORD_SOURCES[item](context) : [entityIdOf(item)])),
+    ),
+  ];
+}
+
+function entityTile(hass: HomeAssistant, id: string): MomentTile | undefined {
+  const state = hass.states[id];
+  if (!state) return undefined;
+  const { icon, kind } = lookOf(state);
+  return {
+    id,
+    icon,
+    name: friendlyName(state, id),
+    state: stateText(hass, state),
+    // The number of a reading is neither on nor off.
+    isActive: hasOnOff(id) && isActive(state),
+    kind,
+    tap: { automatic: id },
+  };
+}
+
+const existing = (hass: HomeAssistant, ids: string[] = []): string[] =>
+  ids.filter((id) => hass.states[id]);
+
+const calendarsOf = ({ hass, discovery }: TileContext): string[] =>
+  existing(hass, discovery.layout.today?.calendars);
+
+const listsOf = ({ hass, discovery }: TileContext): string[] =>
+  existing(hass, discovery.layout.today?.lists);
+
+const todayPage = ({ hasPage }: TileContext): TileTap | undefined =>
+  hasPage(TOPIC_PATHS.today) ? { page: TOPIC_PATHS.today } : undefined;
+
+/** The next event, with its title as name; else why there is none to name. */
+function eventsTile(context: TileContext): MomentTile | undefined {
+  const { hass, config, events, now } = context;
+  if (calendarsOf(context).length === 0) return undefined;
+  // A calendar that answers later could have an earlier event.
+  const isLoading = events.state === "loading";
+  const chosen = entityIdSet(config.topics?.show);
+  const next = isLoading ? undefined : nextOne(hass, events.events, now, chosen);
+  const quiet = {
+    loading: "loading",
+    failed: "calendar_unreadable_short",
+    ready: "moment_no_events",
+  } as const;
+  return {
+    id: "events",
+    icon: "mdi:calendar",
+    name: next?.title ?? t(hass, "today"),
+    state: next ? shortWhen(hass, next, now) : t(hass, quiet[events.state]),
+    isActive: false,
+    tap: todayPage(context),
+  };
+}
+
+function tasksTile(context: TileContext): MomentTile | undefined {
+  const { hass } = context;
+  const lists = listsOf(context);
+  if (lists.length === 0) return undefined;
+  const count = openCount(hass, lists);
+  // A list that cannot be read does not say that nothing is open.
+  const isUnreadable = lists.some((id) => reportedNumber(hass, id) === undefined);
+  const quiet = isUnreadable ? "tasks_unreadable" : "moment_no_tasks";
+  const [only, ...others] = lists as [string, ...string[]];
+  return {
+    id: "tasks",
+    icon: "mdi:checkbox-marked-outline",
+    name: others.length > 0 ? t(hass, "today") : friendlyName(hass.states[only], only),
+    state: count > 0 ? t(hass, "open_tasks", { count }) : t(hass, quiet),
+    isActive: false,
+    tap: todayPage(context),
+  };
+}
+
+function weatherTile({ hass, home }: TileContext): MomentTile | undefined {
+  const state = home.weather ? hass.states[home.weather] : undefined;
+  if (!state) return undefined;
+  return {
+    id: "weather",
+    icon: weatherIcon(state),
+    name: t(hass, "weather"),
+    state: weatherText(hass, state) ?? stateText(hass, state),
+    isActive: false,
+    kind: "media",
+    tap: { popup: { entityId: state.entity_id } },
+  };
+}
+
+function lightsTile({ hass, home }: TileContext): MomentTile | undefined {
+  const { lit, total } = litNow(hass, home);
+  if (total === 0) return undefined;
+  const count = lit.length;
+  return {
+    id: "lights",
+    icon: LIGHTS_ICON,
+    name: t(hass, "lights"),
+    state: count > 0 ? t(hass, "lights_on", { count }) : t(hass, "moment_lights_off"),
+    isActive: count > 0,
+    kind: "light",
+    tap: count > 0 ? { popup: litList(hass, lit) } : undefined,
+  };
+}
+
+function openingsTile({
+  hass,
+  config,
+  home,
+  discovery,
+  hasPage,
+}: TileContext): MomentTile | undefined {
+  const { open, silent, total } = openNow(hass, config, home, discovery);
+  if (total === 0) return undefined;
+  const tile = { id: "openings", name: t(hass, "topic_security"), kind: "cover" } as const;
+  // "All closed" would be a claim about what cannot be reached.
+  const isSilent = open.length === 0 && silent.length > 0;
+  const entities = isSilent ? silent : open;
+  if (entities.length === 0)
+    return {
+      ...tile,
+      icon: "mdi:window-closed-variant",
+      state: t(hass, "all_closed"),
+      isActive: false,
+      tap: hasPage(TOPIC_PATHS.security) ? { page: TOPIC_PATHS.security } : undefined,
+    };
+  const list = openingsList(hass, entities, isSilent);
+  const count = entities.length;
+  return {
+    ...tile,
+    icon: isSilent ? list.icon : OPEN_ICON,
+    state: t(hass, isSilent ? "count_not_reachable" : "count_open", { count }),
+    isActive: !isSilent,
+    tap: { popup: list },
+  };
+}
+
+const WORD_TILES: Record<MomentWord, (context: TileContext) => MomentTile | undefined> = {
+  events: eventsTile,
+  tasks: tasksTile,
+  weather: weatherTile,
+  lights: lightsTile,
+  openings: openingsTile,
+};
+
+/** The entities that a word speaks of. */
+const WORD_SOURCES: Record<MomentWord, (context: TileContext) => string[]> = {
+  events: calendarsOf,
+  tasks: listsOf,
+  weather: ({ home }) => (home.weather ? [home.weather] : []),
+  lights: ({ home }) => home.rooms.flatMap((room) => room.lights),
+  openings: ({ home, discovery }) => [
+    ...home.rooms.flatMap((room) => room.openings),
+    ...unsureOpenings(discovery),
+    ...discovery.building
+      .filter(({ ability }) => ability === "opens")
+      .flatMap(({ entities }) => entities),
+  ],
+};

@@ -329,6 +329,12 @@ export const en = {
   moment_until: "until {time}",
   // {time} is when something else of today starts.
   moment_from: "from {time}",
+  // The state of a tile of the moment area: no event of the calendars is coming up.
+  moment_no_events: "No events",
+  // The state of a tile of the moment area: no task of the to-do lists is open.
+  moment_no_tasks: "Nothing to do",
+  // The state of the tile "Lights" of the moment area: none of the lights is on.
+  moment_lights_off: "All off",
   tomorrow: "Tomorrow",
   // A weekday or "Tomorrow", then a time, such as "Tomorrow 15:00".
   day_and_time: "{day} {time}",

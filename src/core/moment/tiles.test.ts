@@ -1,0 +1,335 @@
+import { describe, expect, it } from "vitest";
+import type { FixtureEntity } from "../../../test/fixture";
+import { calendar, detector, EDITABLE, list, single } from "../../../test/homes/parts";
+import { recordCalls, withState } from "../../../test/mount";
+import { topicHass } from "../../../test/topics";
+import { automaticTap } from "../card-actions";
+import type { FullHouseConfig, MomentItem } from "../config";
+import { discoveryOf } from "../discovery/discovery";
+import { buildHome } from "../home-model";
+import { TOPIC_PATHS } from "../navigate";
+import type { Events } from "../topics/event-store";
+import { homeTime } from "../topics/events";
+import type { HomeAssistant } from "../types";
+import {
+  AUTOMATIC_TILES,
+  contentOf,
+  hasContent,
+  momentTiles,
+  watchedByTiles,
+  type MomentTile,
+  type TileContext,
+} from "./tiles";
+
+const AREAS = { hall: "Hall" };
+const SPORTS = "calendar.sports";
+const TODOS = "todo.chores";
+const WEATHER = "weather.home";
+const LAMP = "light.lamp";
+const DOOR = "binary_sensor.patio";
+
+const lamp = (state = "off"): FixtureEntity => single("light", "lamp", "hall", { state });
+const door = (state = "off"): FixtureEntity => ({ ...detector("door", "patio", "hall"), state });
+const weather: FixtureEntity = {
+  id: WEATHER,
+  state: "cloudy",
+  attributes: { temperature: 4, friendly_name: "Forecast" },
+};
+const todos = (state = "3"): FixtureEntity =>
+  list("chores", EDITABLE, {
+    state,
+    attributes: { friendly_name: "Chores", supported_features: EDITABLE },
+  });
+const everything = (): FixtureEntity[] => [lamp(), door(), weather, todos(), calendar("sports")];
+
+const homeOf = (...entities: FixtureEntity[]): HomeAssistant => topicHass(entities, AREAS);
+
+const READY: Events = { state: "ready", events: [] };
+
+function contextOf(hass: HomeAssistant, extra: Partial<TileContext> = {}): TileContext {
+  const config: FullHouseConfig = extra.config ?? { type: "x" };
+  const home = buildHome(hass, config);
+  return {
+    hass,
+    config,
+    home,
+    discovery: discoveryOf(hass, config, home),
+    events: READY,
+    now: homeTime(hass, "2026-12-30", "12:00:00"),
+    hasPage: () => true,
+    ...extra,
+  };
+}
+
+const tilesOf = (
+  items: MomentItem[],
+  hass: HomeAssistant,
+  extra?: Partial<TileContext>,
+): MomentTile[] => momentTiles(items, contextOf(hass, extra));
+
+const tileOf = (item: MomentItem, hass: HomeAssistant, extra?: Partial<TileContext>): MomentTile =>
+  tilesOf([item], hass, extra)[0]!;
+
+const withEvent = (state: Events["state"], title?: string): Events => ({
+  state,
+  events: title
+    ? [
+        {
+          calendar: SPORTS,
+          title,
+          start: "2026-12-30T14:00:00+01:00",
+          end: "2026-12-30T16:00:00+01:00",
+          isAllDay: false,
+        },
+      ]
+    : [],
+});
+
+describe("a tile of an entity", () => {
+  it("is missing for what does not exist", () => {
+    expect(tilesOf(["light.gone", { entity: "switch.gone" }], homeOf(lamp()))).toEqual([]);
+  });
+
+  it("stays while the entity cannot be reached", () => {
+    expect(tileOf(LAMP, homeOf(lamp("unavailable")))).toMatchObject({
+      id: LAMP,
+      state: "Not available",
+      isActive: false,
+    });
+  });
+
+  it("shows name, state, icon and kind of a device that is on", () => {
+    const hass = homeOf({ ...lamp("on"), attributes: { friendly_name: "Reading lamp" } });
+    expect(tileOf({ entity: LAMP }, hass)).toEqual({
+      id: LAMP,
+      icon: "mdi:lightbulb-outline",
+      name: "Reading lamp",
+      state: "Open",
+      isActive: true,
+      kind: "light",
+      tap: { automatic: LAMP },
+    });
+  });
+
+  it("is never active for a reading", () => {
+    const hass = homeOf({ id: "sensor.level", state: "42" });
+    expect(tileOf("sensor.level", hass)).toMatchObject({
+      isActive: false,
+      tap: { automatic: "sensor.level" },
+    });
+  });
+
+  it("toggles a light and opens the popup of a switch", () => {
+    const hass = homeOf(lamp(), single("switch", "plug", "hall"));
+    const calls = recordCalls(hass);
+    const opened: string[] = [];
+    for (const tile of tilesOf([LAMP, "switch.plug"], hass)) {
+      expect(tile.tap).toEqual({ automatic: tile.id });
+      automaticTap(hass, tile.id, () => opened.push(tile.id));
+    }
+    expect(calls.map(({ domain, service }) => `${domain}.${service}`)).toEqual(["light.toggle"]);
+    expect(opened).toEqual(["switch.plug"]);
+  });
+});
+
+describe("a tile of a word", () => {
+  it.each(["events", "tasks", "weather", "lights", "openings"] as const)(
+    "is missing for %s in a home without a source",
+    (word) => {
+      expect(tilesOf([word], homeOf({ id: "sensor.level", state: "1" }))).toEqual([]);
+    },
+  );
+
+  it("is missing for a source that is gone", () => {
+    const config: FullHouseConfig = { type: "x", weather: "weather.gone" };
+    expect(tilesOf(["weather"], homeOf(lamp()), { config })).toEqual([]);
+  });
+
+  it("shows the next event and leads to Today", () => {
+    const events = withEvent("ready", "Cup final");
+    expect(tileOf("events", homeOf(calendar("sports")), { events })).toMatchObject({
+      id: "events",
+      name: "Cup final",
+      state: "14:00",
+      tap: { page: TOPIC_PATHS.today },
+    });
+  });
+
+  it.each([
+    ["ready", "No events"],
+    ["loading", "Loading …"],
+    ["failed", "A calendar is not readable"],
+  ] as const)("says without an event while the calendars are %s: %s", (state, text) => {
+    const events = withEvent(state);
+    expect(tileOf("events", homeOf(calendar("sports")), { events })).toMatchObject({
+      name: "Today",
+      state: text,
+    });
+  });
+
+  it("waits for all calendars before it names an event", () => {
+    const events = withEvent("loading", "Cup final");
+    expect(tileOf("events", homeOf(calendar("sports")), { events }).state).toBe("Loading …");
+  });
+
+  it.each([
+    ["3", "3 tasks open"],
+    ["0", "Nothing to do"],
+    ["unavailable", "The tasks cannot be read"],
+  ])("says of a list with %s open tasks: %s", (state, text) => {
+    expect(tileOf("tasks", homeOf(todos(state), calendar("sports")))).toMatchObject({
+      id: "tasks",
+      name: "Chores",
+      state: text,
+      tap: { page: TOPIC_PATHS.today },
+    });
+  });
+
+  it("names several lists after Today", () => {
+    const hass = homeOf(todos(), list("errands", EDITABLE));
+    expect(tileOf("tasks", hass)).toMatchObject({ name: "Today", state: "6 tasks open" });
+  });
+
+  it("is no button where there is no page Today", () => {
+    const hass = homeOf(todos(), calendar("sports"));
+    for (const tile of tilesOf(["events", "tasks"], hass, { hasPage: () => false }))
+      expect(tile.tap).toBeUndefined();
+  });
+
+  it("shows the weather and opens its popup", () => {
+    expect(tileOf("weather", homeOf(weather))).toEqual({
+      id: "weather",
+      icon: "mdi:weather-cloudy",
+      name: "Weather",
+      state: "4° Cloudy",
+      isActive: false,
+      kind: "media",
+      tap: { popup: { entityId: WEATHER } },
+    });
+  });
+
+  it("keeps the weather while it cannot be reached", () => {
+    const hass = homeOf({ id: WEATHER, state: "unavailable" });
+    expect(tileOf("weather", hass).state).toBe("Not available");
+  });
+
+  it("counts the lights and opens the list of the chip", () => {
+    expect(tileOf("lights", homeOf(lamp("on")))).toMatchObject({
+      name: "Lights",
+      state: "1 light on",
+      isActive: true,
+      kind: "light",
+      tap: {
+        popup: {
+          title: "Light on",
+          icon: "mdi:lightbulb-group-outline",
+          entities: [LAMP],
+          kind: "light",
+          allOff: true,
+        },
+      },
+    });
+  });
+
+  it("is quiet and no button with no light on", () => {
+    const tile = tileOf("lights", homeOf(lamp()));
+    expect(tile).toMatchObject({ state: "All off", isActive: false });
+    expect(tile.tap).toBeUndefined();
+  });
+
+  it("counts what stands open and opens the list of the chip", () => {
+    expect(tileOf("openings", homeOf(door("on")))).toMatchObject({
+      name: "Security",
+      icon: "mdi:window-open-variant",
+      state: "1 open",
+      isActive: true,
+      kind: "cover",
+      tap: {
+        popup: {
+          title: "Open",
+          icon: "mdi:window-open-variant",
+          entities: [DOOR],
+          kind: "cover",
+        },
+      },
+    });
+  });
+
+  it("leads to Security with nothing open, where there is that page", () => {
+    const hass = homeOf(door());
+    expect(tileOf("openings", hass)).toMatchObject({
+      state: "All closed",
+      isActive: false,
+      tap: { page: TOPIC_PATHS.security },
+    });
+    const tile = tileOf("openings", hass, { hasPage: () => false });
+    expect(tile.state).toBe("All closed");
+    expect(tile.tap).toBeUndefined();
+  });
+
+  it("never says that all is closed while a contact cannot be reached", () => {
+    expect(tileOf("openings", homeOf(door("unavailable")))).toMatchObject({
+      icon: "mdi:help-circle-outline",
+      state: "1 not reachable",
+      tap: { popup: { title: "Not reachable", entities: [DOOR] } },
+    });
+  });
+
+  it("keeps every tile when a window closes", () => {
+    const hass = homeOf(...everything().filter(({ id }) => id !== DOOR), door("on"));
+    const ids = (one: HomeAssistant): string[] => tilesOf(AUTOMATIC_TILES, one).map(({ id }) => id);
+    expect(ids(hass)).toEqual(["weather", "lights", "openings", "tasks"]);
+    expect(ids(withState(hass, DOOR, "off"))).toEqual(ids(hass));
+  });
+});
+
+describe("the content of a choice", () => {
+  const rule = { name: "Rule", when: { type: "time", start: "05:00", end: "10:00" } as const };
+
+  it("is that of its rule", () => {
+    const own = { ...rule, tiles: [LAMP] };
+    expect(contentOf({ key: "0", rule: own }, {}).tiles).toEqual([LAMP]);
+  });
+
+  it("is that of otherwise when it has any", () => {
+    const tiles = { tiles: ["weather" as const] };
+    const cards = { cards: [{ type: "custom:some-card" }] };
+    expect(contentOf({ key: "otherwise" }, { otherwise: tiles })).toEqual(tiles);
+    expect(contentOf({ key: "otherwise" }, { otherwise: cards })).toEqual(cards);
+  });
+
+  it.each([undefined, {}, { tiles: [] }, { cards: [] }])(
+    "is chosen by the area itself with otherwise as %j",
+    (otherwise) => {
+      expect(contentOf({ key: "otherwise" }, { otherwise })).toEqual({ tiles: AUTOMATIC_TILES });
+    },
+  );
+
+  it("picks weather, lights, openings and tasks", () => {
+    expect(AUTOMATIC_TILES).toEqual(["weather", "lights", "openings", "tasks"]);
+  });
+
+  it("counts with a tile that exists or with a card", () => {
+    const context = contextOf(homeOf(lamp()));
+    expect(hasContent({ tiles: ["weather", LAMP] }, context)).toBe(true);
+    expect(hasContent({ tiles: ["weather", "light.gone"] }, context)).toBe(false);
+    expect(hasContent({ cards: [{ type: "custom:some-card" }] }, context)).toBe(true);
+    expect(hasContent({ cards: [] }, context)).toBe(false);
+    expect(hasContent({}, context)).toBe(false);
+  });
+});
+
+describe("watchedByTiles", () => {
+  it("has every entity that can change a tile", () => {
+    const hass = homeOf(...everything(), single("switch", "plug", "hall"));
+    const items: MomentItem[] = [...AUTOMATIC_TILES, "events", { entity: "switch.plug" }, LAMP];
+    expect(watchedByTiles(items, contextOf(hass)).sort()).toEqual(
+      [WEATHER, LAMP, DOOR, TODOS, SPORTS, "switch.plug"].sort(),
+    );
+  });
+
+  it("has an entity that does not exist yet, and nothing of words that are not asked for", () => {
+    const hass = homeOf(...everything());
+    expect(watchedByTiles(["switch.later"], contextOf(hass))).toEqual(["switch.later"]);
+  });
+});
