@@ -10,11 +10,18 @@ import {
 import { MomentLayers, momentLayerStyles, STAGE_PX, type Layer } from "../components/moment-layers";
 import { Swipe, type SwipeStep } from "../components/swipe";
 import { TapGuard } from "../components/tap-guard";
-import type { MomentConfig, MomentContent, MomentRule } from "../core/config";
+import type { MomentConfig, MomentContent } from "../core/config";
 import { todaySources } from "../core/discovery/layout";
 import { t } from "../core/i18n";
 import { lastInputAt, watchInput } from "../core/last-input";
-import { momentAt, reasonOf, ruleCalendars, type Choice, type Moment } from "../core/moment/engine";
+import {
+  iconOf,
+  momentAt,
+  reasonOf,
+  ruleCalendars,
+  type Choice,
+  type Moment,
+} from "../core/moment/engine";
 import {
   contentOf,
   hasContent,
@@ -46,14 +53,6 @@ const ANSWER_MS = 2000;
 const CALM = "(prefers-reduced-motion: reduce)";
 /** What the previews show without settings. */
 const AUTOMATIC: MomentConfig = {};
-
-const KIND_ICONS: Record<MomentRule["when"]["type"], string> = {
-  time: "mdi:clock-outline",
-  date: "mdi:calendar-star",
-  calendar: "mdi:calendar-search",
-};
-const iconOf = ({ rule }: Choice): string =>
-  rule ? (rule.icon ?? KIND_ICONS[rule.when.type]) : "mdi:home-outline";
 
 const nameOf = (hass: HomeAssistant, { rule }: Choice): string =>
   rule?.name ?? t(hass, "moment_otherwise");

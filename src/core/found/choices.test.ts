@@ -403,6 +403,7 @@ const NO_CARDS: TopicCards = {
   hasHintsCard: false,
   hasHints: false,
   hasToday: false,
+  hasMomentCard: false,
   headerTopics: new Set(),
 };
 const LEFT_CARDS: [string, Partial<TopicCards>][] = [

@@ -1,4 +1,5 @@
 import { css, html, LitElement, nothing, unsafeCSS, type TemplateResult } from "lit";
+import { keyed } from "lit/directives/keyed.js";
 import { repeat } from "lit/directives/repeat.js";
 import { discoveryFor } from "../cards/base-card";
 import { existingPages, PAGE_ICON, pagesOf, sortedPages, type Page } from "../core/bar";
@@ -7,6 +8,7 @@ import {
   validateConfig,
   viewPath,
   type FullHouseConfig,
+  type MomentConfig,
   type ViewConfig,
 } from "../core/config";
 import { parseColor } from "../core/color";
@@ -46,6 +48,7 @@ import { loadEditorElements } from "../popup/editor/ha-elements";
 import { SortController } from "../popup/editor/sort-controller";
 import { form, partStyles, row, text, tool, type List, type Values } from "./settings-parts";
 
+type MomentChanged = CustomEvent<{ moment: MomentConfig; isValid: boolean }>;
 type CardsChanged = CustomEvent<{ cards: LovelaceCardConfig[]; isValid: boolean }>;
 
 const PARSERS: Record<string, (value: unknown) => unknown> = {
@@ -192,6 +195,10 @@ export class SettingsEditor extends LitElement {
   /** What Home Assistant has, as text; it hands every change back. */
   private known = "";
   private isCodeInvalid = false;
+  /** The same of the moment area, whose rows open and close apart from the others. */
+  private isMomentCodeInvalid = false;
+  /** Counts the configurations from outside; the moment area begins anew with each. */
+  private revision = 0;
   private stopListening: (() => void) | undefined;
   /** One per page; neither place nor address stays the same while a page is changed. */
   private pageKeys: number[] = [];
@@ -226,6 +233,8 @@ export class SettingsEditor extends LitElement {
     this.opened = undefined;
     this.message = "";
     this.isCodeInvalid = false;
+    this.isMomentCodeInvalid = false;
+    this.revision += 1;
   }
 
   override connectedCallback(): void {
@@ -253,6 +262,7 @@ export class SettingsEditor extends LitElement {
     return html`${this.message ? html`<p class="problem" role="alert">${this.message}</p>` : nothing}
       ${this.group("general", "mdi:tune-variant", this.general(hass, config), true)}
       ${this.group("rooms", "mdi:floor-plan", this.rooms(hass, config))}
+      ${this.group("moment", "mdi:clock-star-four-points-outline", this.moment(hass, config))}
       ${this.group("hidden_devices", "mdi:eye-off-outline", this.hiddenDevices(hass, config))}
       ${this.group("left_out_hints", "mdi:bell-off-outline", this.leftOutHints(hass, config))}
       ${
@@ -452,6 +462,25 @@ export class SettingsEditor extends LitElement {
             : nothing
         }`,
     });
+  }
+
+  private moment(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
+    const shown = shownDashboard(hass);
+    // As long as nobody knows, the card may well be there.
+    const hasCard = typeof shown !== "object" || shown.byHand?.hasMomentCard !== false;
+    return html`${keyed(
+      this.revision,
+      html`<fh-moment-settings
+        .hass=${hass}
+        .config=${config}
+        .isTakenOver=${this.isTakenOver}
+        .hasCard=${hasCard}
+        @fh-moment-changed=${({ detail }: MomentChanged) => {
+          this.isMomentCodeInvalid = !detail.isValid;
+          this.change(changeSettings(this.config!, { moment: detail.moment }));
+        }}
+      ></fh-moment-settings>`,
+    )}`;
   }
 
   private hiddenDevices(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
@@ -760,7 +789,7 @@ export class SettingsEditor extends LitElement {
     this.config = config;
     const next = withoutEmptyPopups(config);
     try {
-      if (this.isCodeInvalid) throw new Error(t(hass, "code_invalid"));
+      if (this.isCodeInvalid || this.isMomentCodeInvalid) throw new Error(t(hass, "code_invalid"));
       validateConfig(next, hass);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

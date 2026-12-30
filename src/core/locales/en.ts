@@ -346,6 +346,64 @@ export const en = {
   // What the button with the dots does, for a screen reader. The area shows one content of several
   // of the day: {place} is the number of the one that is shown, {count} is how many there are.
   moment_next: "Show what comes next ({place} of {count})",
+  // The settings of the moment area: the title of their group, like the name of the card.
+  moment: "Moment",
+  moment_note:
+    "An area above the rooms that shows what matters now. The first rule that applies counts.",
+  moment_enabled: "Show the area",
+  moment_height: "Height",
+  // The heights to choose from.
+  moment_height_small: "Small",
+  moment_height_medium: "Medium",
+  moment_height_large: "Large",
+  // Buttons that add a rule, which applies at a time of day, on a date or during events of a
+  // calendar.
+  moment_add_time: "Add time",
+  moment_add_date: "Add date",
+  moment_add_calendar: "Add calendar",
+  moment_suggest: "Fill in suggestions",
+  // {names} are the names of the rules that were added, such as "Morning, Day, Evening".
+  moment_suggested: "Added: {names}",
+  moment_suggested_none: "The suggestions are already there.",
+  // The names of the rules that are suggested, each for a part of the day.
+  moment_morning: "Morning",
+  moment_day: "Day",
+  moment_evening: "Evening",
+  // The name of a new rule until the user gives it another one.
+  moment_new_rule: "New rule",
+  // The last row below the rules: what is shown when none of them applies.
+  moment_else: "Otherwise",
+  // What decides when a rule applies: the time, the date or a calendar.
+  moment_kind: "Kind of rule",
+  moment_time: "Time",
+  moment_date: "Date",
+  // From which time until which time a rule applies.
+  moment_start: "From",
+  moment_end: "Until",
+  moment_weekdays: "Only on these days",
+  moment_first_day: "First day",
+  moment_last_day: "Last day",
+  moment_yearly: "Every year",
+  moment_calendar: "Calendar",
+  moment_search: "Only events with this text",
+  // How long a rule applies already before an event of the calendar, and still after it.
+  moment_before: "Minutes before",
+  moment_after: "Minutes after",
+  moment_content: "Content",
+  moment_content_tiles: "Devices and information",
+  moment_content_cards: "Own cards",
+  // What an area can show besides single devices, and two of the choices.
+  moment_words: "Information",
+  moment_word_events: "Next event",
+  moment_word_tasks: "Open tasks",
+  moment_devices: "Devices",
+  // A note at the rule that applies at the moment, after when it does, such as "05:00 – 10:00 ·
+  // Applies now".
+  moment_now: "Applies now",
+  moment_calendar_failed: "This calendar cannot be read.",
+  moment_no_content: "Nothing of this is there, so the rule is skipped.",
+  // {card} is the name of the card as Home Assistant lists it in its picker.
+  moment_needs_card: 'Add the card "{card}" to the page to see the area.',
   tomorrow: "Tomorrow",
   // A weekday or "Tomorrow", then a time, such as "Tomorrow 15:00".
   day_and_time: "{day} {time}",

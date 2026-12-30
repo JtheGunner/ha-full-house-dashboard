@@ -8,6 +8,7 @@ import {
   type MomentItem,
   type MomentWord,
   type TopicName,
+  type TopicsConfig,
 } from "../config";
 import type { Discovery } from "../discovery/discovery";
 import { todaySources, type Layout } from "../discovery/layout";
@@ -60,9 +61,9 @@ export interface TileContext {
 }
 
 /** What the area shows when nobody chose anything. */
-export const AUTOMATIC_TILES: MomentItem[] = ["weather", "lights", "openings", "tasks"];
+export const AUTOMATIC_TILES: MomentWord[] = ["weather", "lights", "openings", "tasks"];
 
-const isWord = (item: MomentItem): item is MomentWord =>
+export const isWord = (item: MomentItem): item is MomentWord =>
   (MOMENT_WORDS as readonly unknown[]).includes(item);
 
 /**
@@ -78,10 +79,16 @@ export function momentTiles(items: MomentItem[], context: TileContext): MomentTi
   });
 }
 
-/** The words that the area does not pick by itself while their topic is hidden. */
 const TOPIC_OF_WORD: Partial<Record<MomentWord, TopicName>> = {
+  events: "today",
   tasks: "today",
   openings: "security",
+};
+
+/** Whether nothing but the user may pick the word, because its topic is hidden. */
+export const isTopicHidden = (word: MomentWord, topics: TopicsConfig = {}): boolean => {
+  const topic = TOPIC_OF_WORD[word];
+  return topic !== undefined && Boolean(topics.hide?.includes(topic));
 };
 
 /** What `otherwise` shows when it has nothing of its own. */
@@ -89,11 +96,7 @@ export function contentOf({ rule }: Choice, { moment, topics }: FullHouseConfig)
   if (rule) return rule;
   const { otherwise } = moment ?? {};
   if (otherwise?.tiles?.length || otherwise?.cards?.length) return otherwise;
-  const isHidden = (item: MomentItem): boolean => {
-    const topic = isWord(item) ? TOPIC_OF_WORD[item] : undefined;
-    return topic !== undefined && Boolean(topics?.hide?.includes(topic));
-  };
-  return { tiles: AUTOMATIC_TILES.filter((item) => !isHidden(item)) };
+  return { tiles: AUTOMATIC_TILES.filter((word) => !isTopicHidden(word, topics)) };
 }
 
 export function hasContent(

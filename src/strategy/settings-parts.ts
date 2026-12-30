@@ -148,6 +148,7 @@ export function form(
   fields: Field[],
   data: Values,
   change: (values: Values) => void,
+  isDisabled = false,
 ): TemplateResult {
   const labels = Object.fromEntries(fields.map(({ name, label }) => [name, label]));
   const helpers = Object.fromEntries(fields.map(({ name, helper }) => [name, helper]));
@@ -156,6 +157,7 @@ export function form(
   return html`<ha-form
     .hass=${hass}
     .data=${data}
+    .disabled=${isDisabled}
     .schema=${fields.map(({ name, selector }) => ({ name, selector }))}
     .computeLabel=${({ name }: { name: string }) => t(hass, labels[name]!)}
     .computeHelper=${helperOf}

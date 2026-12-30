@@ -34,7 +34,17 @@ type ClockWhen = Exclude<MomentWhen, CalendarWhen>;
 
 const MINUTE = 60_000;
 /** How long a calendar rule runs ahead of and behind its event if it does not say. */
-const LEAD_MINUTES = 30;
+export const LEAD_MINUTES = 30;
+
+const KIND_ICONS: Record<MomentWhen["type"], string> = {
+  time: "mdi:clock-outline",
+  date: "mdi:calendar-star",
+  calendar: "mdi:calendar-search",
+};
+
+/** The icon of a rule, or of what is shown while none applies. */
+export const iconOf = ({ rule }: Pick<Choice, "rule">): string =>
+  rule ? (rule.icon ?? KIND_ICONS[rule.when.type]) : "mdi:home-outline";
 
 export const ruleCalendars = (moment: MomentConfig): string[] => [
   ...new Set(

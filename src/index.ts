@@ -35,6 +35,7 @@ import { SectionEditor } from "./popup/editor/section-editor";
 import { HintList } from "./popup/hint-list";
 import { FullHousePopup } from "./popup/popup";
 import { FullHouseStrategy } from "./strategy/dashboard";
+import { MomentSettings } from "./strategy/moment-settings";
 import { SettingsDialog } from "./strategy/settings-dialog";
 import { SettingsEditor } from "./strategy/settings-editor";
 
@@ -63,6 +64,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-section-editor": SectionEditor,
   "fh-cards-editor": CardsEditor,
   "fh-settings-editor": SettingsEditor,
+  "fh-moment-settings": MomentSettings,
   "fh-settings-dialog": SettingsDialog,
   "fh-card-editor": CardEditor,
   "fh-embedded-card": EmbeddedCard,
