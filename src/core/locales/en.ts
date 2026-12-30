@@ -322,6 +322,13 @@ export const en = {
   reachable_again: "Reachable again",
   detectors: "Detectors",
   all_day: "All day",
+  // Why the moment area shows what it does. {time} is a time of day such as "14:00": when the
+  // event of the calendar starts.
+  moment_in_calendar: "{time} in the calendar",
+  // {time} is when what is shown ends.
+  moment_until: "until {time}",
+  // {time} is when something else of today starts.
+  moment_from: "from {time}",
   tomorrow: "Tomorrow",
   // A weekday or "Tomorrow", then a time, such as "Tomorrow 15:00".
   day_and_time: "{day} {time}",
