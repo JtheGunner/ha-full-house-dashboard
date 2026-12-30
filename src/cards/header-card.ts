@@ -156,7 +156,14 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         position: relative;
         padding: 4px;
       }
+      /*
+       * Above the line of the date, whose area for a finger reaches up to the buttons. Only they
+       * take a tap here, so that the area goes on beside them.
+       */
       .top {
+        position: relative;
+        z-index: 1;
+        pointer-events: none;
         container-type: inline-size;
         display: flex;
         align-items: flex-start;
@@ -164,8 +171,6 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       }
       /* In the middle of the first line, without making it higher. */
       .round {
-        /* Above the line of the date, whose area for a finger reaches up to here. */
-        z-index: 1;
         flex: none;
         display: grid;
         place-items: center;
@@ -173,6 +178,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         height: 44px;
         margin: -5px 0;
         border-radius: 50%;
+        pointer-events: auto;
         --mdc-icon-size: 20px;
       }
       h1 {

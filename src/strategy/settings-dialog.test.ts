@@ -169,6 +169,62 @@ describe("fh-settings-dialog", () => {
     });
   });
 
+  describe("the page behind it", () => {
+    const mine = { title: "Mine", path: "mine", cards: [] };
+    /** Saves `edited` while the page is open and tells where that leads. */
+    const saveOn = async (
+      path: string,
+      before: Partial<FullHouseConfig>,
+      edited: Partial<FullHouseConfig>,
+      source: SettingsSource = "strategy",
+    ): Promise<string> => {
+      window.history.replaceState(null, "", `/dashboard/${path}`);
+      const config = { ...CONFIG, ...before };
+      const now = source === "strategy" ? { strategy: config } : { full_house: config, views: [] };
+      const dialog = await open(config, undefined, now, source);
+      find(dialog, "fh-settings-editor").dispatchEvent(
+        new CustomEvent("config-changed", { detail: { config: { ...CONFIG, ...edited } } }),
+      );
+      await settled(dialog);
+      await press(dialog, "button.primary");
+      expect(sent.some((message) => message.type === "lovelace/config/save")).toBe(true);
+      expect(dialog.isConnected).toBe(false);
+      // Longer than the step back in the history may take.
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      return window.location.pathname.replace("/dashboard/", "");
+    };
+
+    it.each<[string, string, Partial<FullHouseConfig>, Partial<FullHouseConfig>]>([
+      ["a room that is hidden", "room-bath", {}, { rooms: { bath: { hide: true } } }],
+      ["an own page that is deleted", "mine", { views: [mine] }, {}],
+      ["What was found when it is hidden", "topic-found", {}, { hide_found: true }],
+    ])("is left for the home page: %s", async (_, path, before, edited) => {
+      expect(await saveOn(path, before, edited)).toBe("home");
+    });
+
+    it.each<[string, string, Partial<FullHouseConfig>, Partial<FullHouseConfig>]>([
+      ["a room", "room-bath", {}, { style: "sky" }],
+      ["an own page", "mine", { views: [mine] }, { views: [mine], style: "sky" }],
+      ["What was found", "topic-found", {}, { style: "sky" }],
+      [
+        "What was found, opened by its address although it is hidden",
+        "topic-found",
+        { hide_found: true },
+        { hide_found: true, style: "sky" },
+      ],
+      ["What was found when it is shown again", "topic-found", { hide_found: true }, {}],
+      ["another page when What was found is hidden", "room-bath", {}, { hide_found: true }],
+    ])("stays when it is still there: %s", async (_, path, before, edited) => {
+      expect(await saveOn(path, before, edited)).toBe(path);
+    });
+
+    it("is left after taking control only when What was found is hidden there", async () => {
+      expect(await saveOn("topic-found", {}, { hide_found: true }, "block")).toBe("home");
+      // The settings do not tell which pages there are then.
+      expect(await saveOn("mine", {}, { hide_found: true }, "block")).toBe("mine");
+    });
+  });
+
   it("says so when the settings are not valid", async () => {
     const dialog = await open({ type, hide: "light.a" as never });
     expect(textOf(find(dialog, ".problem"))).toMatch(/hide/);

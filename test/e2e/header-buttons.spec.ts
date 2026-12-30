@@ -163,6 +163,39 @@ for (const style of ["lamplight", "rooms", "sky", "focus", "theme"])
     expect(await toLight.boundingBox()).toEqual(before);
   });
 
+// In older browsers the container of the title is a layer of its own; `contain` makes it one here.
+for (const isLayer of [false, true])
+  test(`buttons and date share their space${isLayer ? " in older browsers" : ""}`, async ({
+    page,
+    dashboard,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto(`${dashboard}/home`);
+    await expect(page.locator("fh-header-card button.date")).toBeVisible();
+    await (await watchLayout(page)).finish();
+    const hits = await page.locator("fh-header-card").evaluate((host, hasLayer) => {
+      const root = host.shadowRoot!;
+      if (hasLayer) root.querySelector<HTMLElement>(".top")!.style.contain = "layout";
+      const at = (x: number, y: number): string =>
+        root.elementFromPoint(x, y)?.closest("button")?.className ?? "none";
+      const button = root.querySelector(".round")!.getBoundingClientRect();
+      const date = root.querySelector("button.date")!.getBoundingClientRect();
+      const title = document.createRange();
+      title.selectNodeContents(root.querySelector("h1")!);
+      const above = date.top - 11;
+      return {
+        isShared: date.right > button.left + 22 && button.bottom > above,
+        button: at(button.left + 22, button.bottom - 2),
+        onTitle: at(date.left + 20, above),
+        besideTitle: at((title.getBoundingClientRect().right + button.left) / 2, above),
+      };
+    }, isLayer);
+    expect(hits.isShared).toBe(true);
+    expect(hits.button).toContain("round");
+    expect(hits.onTitle).toContain("date");
+    expect(hits.besideTitle).toContain("date");
+  });
+
 test("on a dashboard of another kind only light and dark is there", async ({
   page,
   dashboard,
@@ -247,12 +280,15 @@ test("a page that goes with the change leads home", async ({
   for (const [view, group, action] of [
     ["room-kuche", "rooms", `${en.hide}: Küche`],
     ["mine", "pages", `${en.remove}: Mine`],
+    ["topic-found", undefined, undefined],
   ] as const) {
     await page.goto(`${dashboard}/topic-today`);
     await page.goto(`${dashboard}/${view}`);
     const dialog = await openSettings(page, press);
-    await press(dialog.locator(`[data-group=${group}] > summary`));
-    await press(dialog.getByRole("button", { name: action }));
+    if (group) {
+      await press(dialog.locator(`[data-group=${group}] > summary`));
+      await press(dialog.getByRole("button", { name: action }));
+    } else await press(dialog.locator(".found-link ha-selector-boolean"));
     await press(dialog.getByRole("button", { name: en.save, exact: true }));
     await expect(dialog).toBeHidden();
     await expect(page).toHaveURL(`${dashboard}/home`);

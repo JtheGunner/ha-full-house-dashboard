@@ -16862,11 +16862,16 @@ var l5, u5, d5 = e((() => {
 			} finally {
 				this.isSaving = !1;
 			}
-			!this.isConnected && this.source === "strategy" && await this.leaveGonePage(e, r);
+			if (this.isConnected) return;
+			let i = !t.hide_found && n.hide_found === !0;
+			this.isPageGone(e, r, i) && await this.goHome();
 		}
-		async leaveGonePage(e, t) {
-			let n = this.path.split("/")[2];
-			n && Number.isNaN(Number(n)) && (r5(t, e).views.some((e) => e.path === n) || (await this.backButton.leave(), window.location.pathname === this.path && ui(document.body, di, !0)));
+		isPageGone(e, t, n) {
+			let r = this.path.split("/")[2];
+			return r === E.found ? n : this.source !== "strategy" || !r || !Number.isNaN(Number(r)) ? !1 : !r5(t, e).views.some((e) => e.path === r);
+		}
+		async goHome() {
+			await this.backButton.leave(), window.location.pathname === this.path && ui(document.body, di, !0);
 		}
 	};
 })), 
@@ -17045,7 +17050,14 @@ r7, i7, a7, o7, s7, c7, l7, u7, d7, f7, p7, m7, h7 = e((() => {
         position: relative;
         padding: 4px;
       }
+      /*
+       * Above the line of the date, whose area for a finger reaches up to the buttons. Only they
+       * take a tap here, so that the area goes on beside them.
+       */
       .top {
+        position: relative;
+        z-index: 1;
+        pointer-events: none;
         container-type: inline-size;
         display: flex;
         align-items: flex-start;
@@ -17053,8 +17065,6 @@ r7, i7, a7, o7, s7, c7, l7, u7, d7, f7, p7, m7, h7 = e((() => {
       }
       /* In the middle of the first line, without making it higher. */
       .round {
-        /* Above the line of the date, whose area for a finger reaches up to here. */
-        z-index: 1;
         flex: none;
         display: grid;
         place-items: center;
@@ -17062,6 +17072,7 @@ r7, i7, a7, o7, s7, c7, l7, u7, d7, f7, p7, m7, h7 = e((() => {
         height: 44px;
         margin: -5px 0;
         border-radius: 50%;
+        pointer-events: auto;
         --mdc-icon-size: 20px;
       }
       h1 {

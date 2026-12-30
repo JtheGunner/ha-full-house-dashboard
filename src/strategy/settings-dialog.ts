@@ -2,7 +2,7 @@ import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import type { FullHouseConfig } from "../core/config";
 import { SaveError, saveSettings } from "../core/dashboard-store";
 import { t } from "../core/i18n";
-import { HOME_PATH, navigate } from "../core/navigate";
+import { HOME_PATH, navigate, TOPIC_PATHS } from "../core/navigate";
 import type { SavedSettings, SettingsSource } from "../core/saved-dashboard";
 import { mergeSettings } from "../core/settings-edit";
 import type { HomeAssistant } from "../core/types";
@@ -226,18 +226,29 @@ export class SettingsDialog extends LitElement {
     } finally {
       this.isSaving = false;
     }
-    if (!this.isConnected && this.source === "strategy") await this.leaveGonePage(hass, strategy);
+    if (this.isConnected) return;
+    const isFoundHidden = !opened.hide_found && edited.hide_found === true;
+    if (this.isPageGone(hass, strategy, isFoundHidden)) await this.goHome();
   }
 
   /**
-   * Goes home where the page behind the dialog went with the change, such as a room that was hidden.
-   * Home Assistant would show another page in its place, or the old one until it is loaded again.
+   * Whether the page behind the dialog went with the change, such as a room that was hidden. Home
+   * Assistant would show another page in its place, or the old one until it is loaded again.
    */
-  private async leaveGonePage(hass: HomeAssistant, config: FullHouseConfig): Promise<void> {
+  private isPageGone(
+    hass: HomeAssistant,
+    config: FullHouseConfig,
+    isFoundHidden: boolean,
+  ): boolean {
     const path = this.path.split("/")[2];
+    // It keeps its address, so only the change that hides it leads away.
+    if (path === TOPIC_PATHS.found) return isFoundHidden;
     // Home Assistant also knows its pages by their number.
-    if (!path || !Number.isNaN(Number(path))) return;
-    if (generateDashboard(config, hass).views.some((view) => view.path === path)) return;
+    if (this.source !== "strategy" || !path || !Number.isNaN(Number(path))) return false;
+    return !generateDashboard(config, hass).views.some((view) => view.path === path);
+  }
+
+  private async goHome(): Promise<void> {
     // Our entry leaves the history first, which leads back to the page.
     await this.backButton.leave();
     if (window.location.pathname === this.path) navigate(document.body, HOME_PATH, true);

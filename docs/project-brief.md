@@ -80,7 +80,7 @@ A change the dashboard could not show is not handed over; the editor says why an
 A gear beside the title of every page opens the settings in our own dialog (`src/strategy/settings-dialog.ts`), for administrators. Decided by the maintainer: they are always one tap away. Home Assistant's own dialog cannot be opened from outside without its internal components. Ours has the same editor with everything it offers there, except for the code.
 
 - **Saving** goes through `saveSettings` and `mergeSettings`, like after "Take control". Only `strategy` is replaced, so an automatic dashboard stays automatic.
-- **A page that goes with the change**, such as that of a room that was just hidden, is left for the home page. Home Assistant would show another page under the old address, or the old page until it is loaded again.
+- **A page that goes with the change**, such as that of a room that was just hidden, is left for the home page. Home Assistant would show another page under the old address, or the old page until it is loaded again. "What was found" is left, too, by the change that hides it, also after "Take control". It keeps its address, so later changes made there do not lead away.
 - **In YAML mode** the dialog shows the finished block: `strategy:`, or `full_house:` after "Take control".
 - The place of the gear is kept free until it is known whose dashboard this is, so that the button beside it does not move.
 
