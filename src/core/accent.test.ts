@@ -146,16 +146,9 @@ describe("the colour of a light in sky", () => {
       const of = valuesOf(color, mode, ground);
       for (const back of behind(mode, ground)) {
         const where = `${color} on ${back}`;
-        // The lower end of the dark day is a little lighter than GROUNDS.sky.dark, so there it is
-        // just short of 3 and 4.5. The colours of the dark mode are left as they are.
-        const isShort = mode === "dark" && ground === "on";
         for (const name of COLORED)
-          expect(contrast(of(name), back), `${name} ${where}`).toBeGreaterThanOrEqual(
-            isShort ? 2.97 : 3,
-          );
-        expect(contrast(of("accent-text"), back), where).toBeGreaterThanOrEqual(
-          isShort ? 4.4 : 4.5,
-        );
+          expect(contrast(of(name), back), `${name} ${where}`).toBeGreaterThanOrEqual(3);
+        expect(contrast(of("accent-text"), back), where).toBeGreaterThanOrEqual(4.5);
       }
       expect(contrast(of("on-accent"), of("accent")), color).toBeGreaterThanOrEqual(4.5);
       expect(contrast(of("switch-knob"), of("switch-on")), color).toBeGreaterThanOrEqual(3);
@@ -175,26 +168,39 @@ describe("the colour of a light in sky", () => {
       expect(toHsv(valuesOf(color, "light", "on")("accent"))[1]).toBeLessThan(0.2);
   });
 
-  it("knows the darkest card that is on", () => {
-    const darkest = Math.min(
-      ...glass("light", "surface-on").map((tone) => contrast([0, 0, 0], tone)),
-    );
-    const known = contrast([0, 0, 0], parseColor(LIGHT_GROUNDS.on)!);
-    expect(known).toBeLessThanOrEqual(darkest);
-    expect(known).toBeCloseTo(darkest, 0);
+  it.each([
+    ["light", [0, 0, 0]],
+    ["dark", [255, 255, 255]],
+  ] as const)("knows the least favourable card that is on: %s", (mode, text) => {
+    const least = Math.min(...glass(mode, "surface-on").map((tone) => contrast(text, tone)));
+    const known = contrast(text, parseColor(LIGHT_GROUNDS[mode].on)!);
+    expect(known).toBeLessThanOrEqual(least);
+    expect(known).toBeGreaterThan(least * 0.98);
   });
 
-  it("changes nothing in the dark, in other styles and for what is no light", () => {
+  it("is hardly lighter in the dark than on the ground of other devices", () => {
+    for (const color of LIGHTS) {
+      const [now, usual] = [
+        accentStyle(color, "sky", "dark", { ground: "on", isLight: true }),
+        accentStyle(color, "sky", "dark"),
+      ].map((css) => parseColor(read(css)["--fh-accent"]!)!);
+      for (const index of [0, 1, 2] as const)
+        expect(Math.abs(now![index] - usual![index]), color).toBeLessThanOrEqual(10);
+    }
+  });
+
+  it("changes nothing in other styles and for what is no light", () => {
     const usual = (style: StyleName, mode: "light" | "dark") => accentStyle("#ffc05c", style, mode);
     for (const ground of ["on", "rest"] as const) {
       const light = { ground, isLight: true };
-      expect(accentStyle("#ffc05c", "sky", "dark", light)).toBe(usual("sky", "dark"));
       for (const style of STYLE_NAMES.filter((name) => name !== "sky"))
         expect(accentStyle("#ffc05c", style, "light", light)).toBe(usual(style, "light"));
-      expect(accentStyle("#ffc05c", "sky", "light", { ground, isLight: false })).toBe(
-        usual("sky", "light"),
-      );
+      for (const mode of ["light", "dark"] as const)
+        expect(accentStyle("#cf9079", "sky", mode, { ground, isLight: false })).toBe(
+          accentStyle("#cf9079", "sky", mode),
+        );
     }
+    expect(read(accentStyle("#cf9079", "sky", "dark"))["--fh-accent"]).toBe("#e0b8a9");
     for (const mode of ["light", "dark"] as const)
       expect(accentStyle("#ffc05c", "sky", mode, { ground: "popup", isLight: false })).toBe(
         usual("lamplight", mode),

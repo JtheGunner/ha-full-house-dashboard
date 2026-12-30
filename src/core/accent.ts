@@ -44,13 +44,13 @@ const SKY_LIGHT: Record<string, string> = STYLES.sky.light;
 export type Ground = "on" | "rest" | "popup";
 
 /**
- * What the colour of a light has to stand out from in the light `sky`. A card that is on is almost
- * white there, whatever the sky behind it, so a light needs to be darkened far less.
+ * What the colour of a light has to stand out from in `sky`. In the light, a card that is on is
+ * almost white, whatever the sky behind it, so a light needs to be darkened far less. In the dark,
+ * it is lightest at the lower end of the day.
  */
-export const LIGHT_GROUNDS: Record<Ground, string> = {
-  on: "#f9f8f8",
-  rest: GROUNDS.sky.light,
-  popup: SKY_LIGHT["popup"]!,
+export const LIGHT_GROUNDS: Record<Mode, Record<Ground, string>> = {
+  light: { on: "#f9f8f8", rest: GROUNDS.sky.light, popup: SKY_LIGHT["popup"]! },
+  dark: { on: "#4d717f", rest: GROUNDS.sky.dark, popup: GROUNDS.lamplight.dark },
 };
 
 const OPEN_LOCK = new Set(["unlocked", "open", "opening", "jammed"]);
@@ -115,10 +115,12 @@ interface AccentPlace {
   isLight: boolean;
 }
 
-/** Makes the colour of a light legible in the light `sky`, without turning warm light brown. */
-function lightInSky(color: Rgb, ground: Ground, ratio: number): Rgb {
-  const background = parseColor(LIGHT_GROUNDS[ground])!;
-  return (isWarm(color) ? legibleWarm : legible)(color, background, ratio);
+/** Makes the colour of a light legible in `sky`, without turning warm light brown. */
+function lightInSky(color: Rgb, mode: Mode, ground: Ground, ratio: number): Rgb {
+  const background = LIGHT_GROUNDS[mode][ground];
+  // As for every device, the colour is always the lighter one on a dark card, see groundsOf.
+  if (mode === "dark") return legibleOn([GROUNDS.lamplight.dark, background], color, ratio);
+  return (isWarm(color) ? legibleWarm : legible)(color, parseColor(background)!, ratio);
 }
 
 /** Sets the accent of a card or popup to the colour, as far as needed darker or lighter. */
@@ -132,8 +134,8 @@ export function accentStyle(
   if (!wanted || isPlain(style)) return "";
   const grounds = groundsOf(ground === "popup" ? SOLID_STYLE : style, mode);
   const on = (ratio: number): Rgb =>
-    isLight && style === "sky" && mode === "light"
-      ? lightInSky(wanted, ground, ratio)
+    isLight && style === "sky"
+      ? lightInSky(wanted, mode, ground, ratio)
       : legibleOn(grounds, wanted, ratio);
   const accent = on(GRAPHIC_RATIO);
   const values = {

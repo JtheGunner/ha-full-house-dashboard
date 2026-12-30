@@ -16815,9 +16815,9 @@ function m3(e, t, n, { ground: r, isLight: i } = {
 }) {
 	let a = e === void 0 ? void 0 : O(e);
 	if (!a || fc(t)) return "";
-	let o = f3(r === "popup" ? _3 : t, n), s = (e) => i && t === "sky" && n === "light" ? function(e, t, n) {
-		let r = O(y3[t]);
-		return (function(e) {
+	let o = f3(r === "popup" ? _3 : t, n), s = (e) => i && t === "sky" ? function(e, t, n, r) {
+		let i = y3[t][n];
+		return t === "dark" ? C3([h3.lamplight.dark, i], e, r) : (function(e) {
 			let [t, n] = _a(e);
 			return t >= Ca.from && t <= Ca.to && n >= wa;
 		}(e) ? function(e, t, n) {
@@ -16828,8 +16828,8 @@ function m3(e, t, n, { ground: r, isLight: i } = {
 			}, [i] = _a(e);
 			for (; i > Ta && r(i) < Ea;) i = Math.max(Ta, i - 1);
 			return va(i, r(i));
-		} : ha)(e, r, n);
-	}(a, r, e) : C3(o, a, e), c = s(3), l = {
+		} : ha)(e, O(i), r);
+	}(a, n, r, e) : C3(o, a, e), c = s(3), l = {
 		accent: c,
 		"accent-text": s(xa),
 		"on-accent": eo(c),
@@ -16855,9 +16855,16 @@ var h3, g3, _3, v3, y3, b3, x3, S3, C3, w3 = e((() => {
 			dark: "#7d6363"
 		}
 	}, g3 = "#2f5869", _3 = "lamplight", v3 = uc.sky.light, y3 = {
-		on: "#f9f8f8",
-		rest: h3.sky.light,
-		popup: v3.popup
+		light: {
+			on: "#f9f8f8",
+			rest: h3.sky.light,
+			popup: v3.popup
+		},
+		dark: {
+			on: "#4d717f",
+			rest: h3.sky.dark,
+			popup: h3.lamplight.dark
+		}
 	}, b3 = /* @__PURE__ */ new Set([
 		"unlocked",
 		"open",
