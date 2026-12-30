@@ -97,8 +97,15 @@ describe.each(["Europe/Zurich", "America/New_York"])("in a process in %s", (proc
       },
     );
 
-    it.each(["2026-03-29", "2026-10-25"])("applies in the night of %s", (day) => {
-      expect(applies(time("02:30", "04:00"), `${day}T03:30`)).toBe(true);
+    // In spring 02:30 is skipped and counts as before the change, in autumn it comes twice.
+    it.each([
+      ["2026-03-29", "2026-03-29T01:30:00Z", "2026-03-29T02:00:00Z"],
+      ["2026-10-25", "2026-10-25T00:30:00Z", "2026-10-25T03:00:00Z"],
+    ])("applies in the night of %s", (day, start, end) => {
+      const { current } = evaluate({ rules: [time("02:30", "04:00")] }, `${day}T03:30`);
+      expect(current.key).toBe("0");
+      expect(current.span?.start.toISOString()).toBe(new Date(start).toISOString());
+      expect(current.span?.end.toISOString()).toBe(new Date(end).toISOString());
     });
   });
 
@@ -183,7 +190,7 @@ describe.each(["Europe/Zurich", "America/New_York"])("in a process in %s", (proc
       expect(applies(match({ after: 30 }), "2026-12-31T00:10", [late])).toBe(true);
     });
 
-    it("takes of several events the earliest to start that contains now", () => {
+    it("takes of several running events the earliest to start", () => {
       const events = [
         timed("2026-12-30T15:00", "2026-12-30T17:00", "Later"),
         timed("2026-12-30T14:00", "2026-12-30T16:00", "Earlier"),
@@ -196,6 +203,40 @@ describe.each(["Europe/Zurich", "America/New_York"])("in a process in %s", (proc
         isAllDay: false,
         event: events[1],
       });
+    });
+  });
+
+  describe("a calendar rule whose events overlap with their leads and follows", () => {
+    const shown = (now: string, events: CalendarEvent[]): string | undefined =>
+      evaluate({ rules: [match()] }, now, sports(events)).current.span?.event?.title;
+    const first = timed("2026-12-30T14:00", "2026-12-30T15:00", "A");
+    const second = timed("2026-12-30T15:00", "2026-12-30T16:00", "B");
+
+    it.each([
+      ["14:50", "A"],
+      ["15:00", "B"],
+      ["15:10", "B"],
+    ])("takes the event that is running, at %s: %s", (clock, title) => {
+      expect(shown(`2026-12-30T${clock}`, [first, second])).toBe(title);
+    });
+
+    it("takes the next one in a gap", () => {
+      const next = timed("2026-12-30T15:40", "2026-12-30T16:00", "Next");
+      const later = timed("2026-12-30T15:45", "2026-12-30T16:00", "Later");
+      expect(shown("2026-12-30T15:20", [later, first, next])).toBe("Next");
+    });
+
+    it("takes the one that ended last once all are over", () => {
+      const longer = timed("2026-12-30T14:30", "2026-12-30T15:10", "Longer");
+      const shorter = timed("2026-12-30T14:45", "2026-12-30T15:05", "Shorter");
+      expect(shown("2026-12-30T15:20", [first, longer, shorter])).toBe("Longer");
+    });
+
+    it("takes a running event with a time before an all-day one", () => {
+      const cup = allDay("2026-12-30", "2026-12-31");
+      expect(shown("2026-12-30T14:30", [cup, first])).toBe("A");
+      expect(shown("2026-12-30T13:45", [first, cup])).toBe("Cup");
+      expect(shown("2026-12-30T15:10", [first, cup])).toBe("Cup");
     });
   });
 
@@ -296,6 +337,15 @@ describe.each(["Europe/Zurich", "America/New_York"])("in a process in %s", (proc
     ])("counts %s", (_name, event, isThere) => {
       const { day } = evaluate({ rules: [match()] }, "2026-12-30T12:00", sports([event]));
       expect(day.some(({ key }) => key === "0")).toBe(isThere);
+    });
+
+    it("keeps the place of an all-day event beside one that starts today", () => {
+      const tournament = allDay("2026-12-28", "2027-01-03");
+      const events = [timed("2026-12-30T18:00", "2026-12-30T19:00"), tournament];
+      const rules = [time("05:00", "10:00"), match()];
+      const { day } = evaluate({ rules }, "2026-12-30T12:00", sports(events));
+      expect(keys(day)).toEqual(["1", "0"]);
+      expect(day[0]!.span?.event).toBe(tournament);
     });
 
     it("has each calendar rule once, with its first event that starts today", () => {

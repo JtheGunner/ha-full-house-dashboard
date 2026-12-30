@@ -63,7 +63,11 @@ export function momentAt(
   const winner = rules.findIndex(({ spans }) => spans.some(isNow));
   const applying = rules[winner];
   const current: Choice = applying
-    ? { key: applying.key, rule: applying.rule, span: applying.spans.find(isNow)! }
+    ? {
+        key: applying.key,
+        rule: applying.rule,
+        span: foremost(applying.spans.filter(isNow), now),
+      }
     : { key: "otherwise" };
   const above = applying ? rules.slice(0, winner) : rules;
   const isUndecided = above.some(
@@ -76,8 +80,12 @@ export function momentAt(
       const ofToday = spans.filter(
         ({ start, end }) => start < end && start < dayEnd && end > dayStart,
       );
-      // What starts today, so that the order does not change at midnight.
-      const span = ofToday.find(({ start }) => start >= dayStart) ?? ofToday[0];
+      // An all-day one keeps its place for all its days. Else what starts today, so that the order
+      // does not change at midnight.
+      const span =
+        ofToday.find(({ isAllDay }) => isAllDay) ??
+        ofToday.find(({ start }) => start >= dayStart) ??
+        ofToday[0];
       return span ? [{ key, rule, span }] : [];
     })
     .sort((a, b) => Number(b.span.isAllDay) - Number(a.span.isAllDay) || byStart(a.span, b.span));
@@ -95,6 +103,28 @@ export function reasonOf(hass: HomeAssistant, { span }: Choice, isCurrent: boole
   return isCurrent
     ? t(hass, "moment_until", { time: formatTime(hass, span.end) })
     : t(hass, "moment_from", { time: formatTime(hass, span.start) });
+}
+
+/**
+ * Of the spans of a rule that contain `now`, which overlap where events follow each other: that of
+ * an event that is running, the earliest one with a time before an all-day one; else that of the
+ * next event; else that of the one that ended last.
+ */
+function foremost(spans: Span[], now: Date): Span {
+  const rankOf = (span: Span): [rank: number, order: number] => {
+    // Without the lead and the follow.
+    const { event, isAllDay } = span;
+    const [start, end] =
+      event && !isAllDay
+        ? [Date.parse(event.start), Date.parse(event.end)]
+        : [span.start.getTime(), span.end.getTime()];
+    if (start > now.getTime()) return [2, start];
+    if (end <= now.getTime()) return [3, -end];
+    return [Number(isAllDay), start];
+  };
+  return spans
+    .map((span) => ({ span, by: rankOf(span) }))
+    .sort((a, b) => a.by[0] - b.by[0] || a.by[1] - b.by[1])[0]!.span;
 }
 
 const byStart = (a: Span, b: Span): number => a.start.getTime() - b.start.getTime();
