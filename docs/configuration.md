@@ -9,7 +9,7 @@ Most of it needs no YAML:
 - **"Customise popup"** at the end of every device popup: what the popup shows.
 - **The editor of a single card**, on your own pages and in a dashboard you arrange yourself: see [Cards](#cards).
 
-All of these are for administrators. A dashboard in YAML mode cannot be saved by Home Assistant; the popup editor and "What was found" then show the finished block to copy.
+Changes are for administrators. "What was found" is open to everybody, only without its buttons. A dashboard in YAML mode cannot be saved by Home Assistant; the popup editor and "What was found" then show the finished block to copy.
 
 ## All options
 
@@ -65,10 +65,10 @@ What concerns the whole home has a tile or card on the home view and a page: **T
 The dashboard decides in three steps:
 
 1. **What can it do?** It reads the kind of an entity, its device class, its unit and the key its integration gives it. Names, entity ids and translated texts play no part, and neither do states.
-2. **How useful is it?** Points say how much something helps in everyday life. There is one more for what is in a room and for what you can operate here, and there are fewer for services, for lists that only repeat those of another service, and for calendars that only count days. From two points on it is shown. Detectors for danger are always shown.
+2. **How useful is it?** Points say how much something helps in everyday life. There is one more for what is in a room and for what you can operate here, and there are fewer for services, for lists that only repeat those of another service, for calendars that only count days, and for the calendar of a device with a schedule, such as a mower. From two points on it is shown. Detectors for danger are always shown. One integration can fill at most 20 calendars and 20 lists. The shopping list that Home Assistant sets up itself does not bring up Today alone, only beside a calendar or another list.
 3. **Where does it go?** With enough devices, a topic gets a tile of its own.
 
-The page **What was found** lists the result with its reasons. Buttons on it correct a decision and store it under `topics`. Where the dashboard recognised something only in part, it asks there instead of guessing. The rest is only counted, and the rooms stay as they are.
+The page **What was found** lists the result with its reasons. Buttons on it correct a decision and store it under `topics`. Where the dashboard recognised something only in part, it asks there instead of guessing. The rest is only counted.
 
 ```yaml
 topics:
@@ -79,23 +79,23 @@ topics:
   hide: [security]
 ```
 
-| Key          | Meaning                                                                                                                   | Without it                                      |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `show`       | Entities that are shown whatever their points are. It also answers an open question with yes, such as "Is this a window?" | The points decide; an open question stays open  |
-| `used`       | Levels of a part, such as a filter, that say what is used up and therefore rise. This alone also answers the question     | Read from the key; if that is unclear, it asks  |
-| `leave_out`  | Entities the topics do not show. With the main entity of a machine or a robot, its parts to replace are left out as well  | Nothing is left out                             |
-| `switchable` | Switches that were taken for the socket of a machine. Their cards have a switch again, which acts without a question      | No switch on the card, and the popup asks first |
-| `hide`       | Whole topics: `today`, `household` or `security`                                                                          | Every topic that has something to show          |
+| Key          | Meaning                                                                                                                                                                                                                                | Without it                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `show`       | Entities that are shown whatever their points are, as long as the dashboard recognised what they can do. It also answers an open question with yes, such as "Is this a window?"                                                        | The points decide; an open question stays open  |
+| `used`       | Levels of a part, such as a filter, that say what is used up and therefore rise. This alone also answers the question                                                                                                                  | Read from the key; if that is unclear, it asks  |
+| `leave_out`  | Entities the topics do not show. Any entity that the dashboard reads of a machine or a robot, such as its state or the time left, leaves out the whole device with its parts to replace. The level of a part leaves out only that part | Nothing is left out                             |
+| `switchable` | Switches that were taken for the socket of a machine. Their cards have a switch again, which acts without a question                                                                                                                   | No switch on the card, and the popup asks first |
+| `hide`       | Whole topics: `today`, `household` or `security`. They have no tile, card or page; a machine that runs is still under "Active now"                                                                                                     | Every topic that has something to show          |
 
 What wins, the strongest first:
 
 1. `hide` of the whole dashboard: the entity is gone everywhere, also from "What was found".
-2. `topics: hide`: nothing of this topic is shown.
+2. `topics: hide`: the topic has no tile, card or page.
 3. `leave_out`, also over `show`.
-4. `show` and `used`.
+4. `show` and `used`, for what was recognised.
 5. The points.
 
-`topics` never changes a room. A window that you leave out here is still in its room. A machine that you leave out also disappears from "Active now".
+In a room, `topics` changes only the sockets of machines, with `switchable`. A window that you leave out here is still in its room. A machine that you leave out also disappears from "Active now", but its socket still asks before it switches off, because the machine runs as before.
 
 ## Own pages
 

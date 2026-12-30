@@ -33,7 +33,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
-- Saving a change no longer makes the page jump and its cards fade in again.
+- A change in the popup editor or on "What was found" no longer makes the page jump and its cards fade in again.
 - "Customise popup" is no longer offered where the change cannot be saved, for example after "Take control".
 - Scenes and buttons no longer count as active.
 
