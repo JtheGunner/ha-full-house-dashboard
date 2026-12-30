@@ -9,6 +9,8 @@ export interface Field {
   /** A sentence below the field. */
   helper?: LocaleKey;
   selector: object;
+  /** Always has a value, so there is no button to empty it. */
+  required?: boolean;
 }
 
 export type Values = Record<string, unknown>;
@@ -158,7 +160,7 @@ export function form(
     .hass=${hass}
     .data=${data}
     .disabled=${isDisabled}
-    .schema=${fields.map(({ name, selector }) => ({ name, selector }))}
+    .schema=${fields.map(({ name, selector, required }) => ({ name, selector, required }))}
     .computeLabel=${({ name }: { name: string }) => t(hass, labels[name]!)}
     .computeHelper=${helperOf}
     @value-changed=${(event: CustomEvent<{ value: Values }>) => {

@@ -12,7 +12,7 @@ import type { MomentSettings } from "./moment-settings";
 type Select = { select: { options: { value: string; label: string }[] } };
 type Form = HTMLElement & {
   data: Record<string, unknown>;
-  schema: { name: string; selector: Select }[];
+  schema: { name: string; selector: Select; required?: boolean }[];
   disabled: boolean;
 };
 type Change = { moment: MomentConfig; isValid: boolean };
@@ -106,6 +106,9 @@ const formWith = (element: MomentSettings, field: string): Form => {
   if (!found) throw new Error(`no field ${field}`);
   return found;
 };
+/** Whether the field cannot be emptied. */
+const isRequired = (element: MomentSettings, field: string): boolean | undefined =>
+  formWith(element, field).schema.find(({ name }) => name === field)!.required;
 const hasField = (element: MomentSettings, field: string): boolean =>
   findAll<Form>(element, "ha-form").some(({ schema }) => schema.some(({ name }) => name === field));
 const optionsOf = (element: MomentSettings, field: string): string[] =>
@@ -359,6 +362,14 @@ describe("a rule", () => {
     await fill(element, "search", "Cup");
     await fill(element, "before", 60);
     expect(stored()[0]!.when).toMatchObject({ search: "Cup", before: 60 });
+  });
+
+  it("has no empty choice where one of the options always applies", async () => {
+    const element = await settings({ rules: RULES });
+    await edit(element, "Noon");
+    for (const field of ["height", "kind", "content"])
+      expect(isRequired(element, field), field).toBe(true);
+    expect(isRequired(element, "icon")).toBeUndefined();
   });
 
   it("survives fields that are emptied", async () => {

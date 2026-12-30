@@ -186,6 +186,7 @@ export class MomentSettings extends LitElement {
             name: "height",
             label: "moment_height",
             selector: { select: { mode: "dropdown", options: heights } },
+            required: true,
           },
         ],
         { enabled: moment.enabled === true, height: moment.height ?? "medium" },

@@ -29763,9 +29763,10 @@ function Cz(e, t, n, r, i = !1) {
     .hass=${e}
     .data=${n}
     .disabled=${i}
-    .schema=${t.map(({ name: e, selector: t }) => ({
+    .schema=${t.map(({ name: e, selector: t, required: n }) => ({
 		name: e,
-		selector: t
+		selector: t,
+		required: n
 	}))}
     .computeLabel=${({ name: t }) => w(e, a[t])}
     .computeHelper=${({ name: t }) => o[t] && w(e, o[t])}
@@ -29810,7 +29811,8 @@ function eB(e, { name: t, icon: n, when: r }, { hasCalendars: i, today: a, memor
 			selector: { select: {
 				mode: "dropdown",
 				options: c
-			} }
+			} },
+			required: !0
 		}
 	], {
 		name: t,
@@ -29906,7 +29908,8 @@ function tB(e, { tiles: t = [], cards: n = [] }, { kind: r, isLocked: i }, a) {
 		selector: { select: {
 			mode: "dropdown",
 			options: o
-		} }
+		} },
+		required: !0
 	}], { content: r }, ({ content: e }) => e && a.kind(e), i)}
   ${r === "tiles" ? function(e, t, n) {
 		return Cz(e, [{
@@ -30097,7 +30100,8 @@ var cB = class extends b {
 			selector: { select: {
 				mode: "dropdown",
 				options: r
-			} }
+			} },
+			required: !0
 		}], {
 			enabled: n.enabled === !0,
 			height: n.height ?? "medium"
