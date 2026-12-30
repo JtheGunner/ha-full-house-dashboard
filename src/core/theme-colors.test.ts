@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { contrast, parseColor, type Rgb } from "./color";
-import { readThemeColor, themeLook } from "./theme-colors";
+import { isOwnColor, readThemeColor, themeLook } from "./theme-colors";
 
 const FALLBACK = {
   light: {
     background: "#fbfbfc",
+    popup: "#f5f6f8",
     surface: "#fff",
     control: "#f1f3f5",
     text: "#15181c",
@@ -14,6 +15,7 @@ const FALLBACK = {
   },
   dark: {
     background: "#101215",
+    popup: "#15181b",
     surface: "#191c20",
     control: "#262a30",
     text: "#f2f4f6",
@@ -32,7 +34,10 @@ const LIGHT = {
   "primary-color": "#009ac7",
 };
 const look = (theme: Record<string, string>, isDark = false) =>
-  themeLook((name) => readThemeColor(theme[name] ?? ""), FALLBACK, isDark);
+  themeLook((name) => readThemeColor(theme[name] ?? ""), FALLBACK, isDark, {
+    warning: "#be4a32",
+    caution: "#c27b0a",
+  });
 const color = (text: string | undefined): Rgb => parseColor(text!)!;
 
 describe("readThemeColor", () => {
@@ -96,6 +101,7 @@ describe("themeLook", () => {
   it("falls back to its own colours for what the theme lacks", () => {
     expect(look({}).values).toMatchObject({
       background: "#fbfbfc",
+      popup: "#f5f6f8",
       surface: "#ffffff",
       control: "#f1f3f5",
       text: "#15181c",
@@ -132,13 +138,52 @@ describe("themeLook", () => {
         const on = (name: string) => contrast(color(values[name]), color(values[ground]));
         for (const name of ["text", "text-soft", "accent-text", "warning"])
           expect(on(name), `${name} on ${ground}, ${other}`).toBeGreaterThanOrEqual(4.5);
-        for (const name of ["accent", "switch-on", "icon-on", "fill"])
+        for (const name of ["accent", "switch-on", "icon-on", "fill", "caution"])
           expect(on(name), `${name} on ${ground}, ${other}`).toBeGreaterThanOrEqual(3);
       }
       expect(contrast(color(values["on-warning"]), color(values.warning))).toBeGreaterThanOrEqual(
         4.5,
       );
     }
+  });
+});
+
+describe("isOwnColor", () => {
+  const themes = {
+    theme: "Forest",
+    themes: {
+      Forest: {
+        "primary-background-color": "#eee",
+        modes: { dark: { "card-background-color": "#111" } },
+      },
+      Palette: { "ha-color-primary-40": "#123456", "ha-color-text-primary": "#222" },
+    },
+  };
+
+  it("tells what a theme names, also in the present mode only", () => {
+    expect(isOwnColor({ themes }, "primary-background-color")).toBe(true);
+    expect(isOwnColor({ themes }, "card-background-color")).toBe(false);
+    const dark = { ...themes, darkMode: true };
+    expect(isOwnColor({ themes: dark }, "card-background-color")).toBe(true);
+    expect(isOwnColor({ themes }, "secondary-background-color")).toBe(false);
+  });
+
+  it("knows the newer names behind a variable", () => {
+    const palette = { ...themes, theme: "Palette" };
+    expect(isOwnColor({ themes: palette }, "primary-color")).toBe(true);
+    expect(isOwnColor({ themes: palette }, "primary-text-color")).toBe(true);
+    expect(isOwnColor({ themes: palette }, "secondary-text-color")).toBe(false);
+  });
+
+  it("counts the primary colour chosen in the user profile", () => {
+    expect(isOwnColor({ themes }, "primary-color")).toBe(false);
+    const selectedTheme = { primaryColor: "#ff0000" };
+    expect(isOwnColor({ themes, selectedTheme }, "primary-color")).toBe(true);
+  });
+
+  it("takes all colours of Home Assistant's own theme", () => {
+    expect(isOwnColor({ themes: { ...themes, theme: "default" } }, "divider-color")).toBe(true);
+    expect(isOwnColor({}, "divider-color")).toBe(true);
   });
 });
 

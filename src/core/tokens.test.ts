@@ -113,6 +113,17 @@ describe("tokens", () => {
       expect(inline("accent-base")).toBe("#aa0000");
     });
 
+    it("ignores what Home Assistant fills in for a theme that lacks it", () => {
+      const filledIn = setTheme({
+        "primary-background-color": "#eef5e9",
+        "secondary-background-color": "#e5e5e5",
+      });
+      const Forest = { "primary-background-color": "#eef5e9" };
+      const themes = { ...filledIn, theme: "Forest", themes: { Forest } };
+      applyLook({ states: {}, themes }, { style: "theme" });
+      expect([inline("background"), inline("control")]).toEqual(["#eef5e9", "#f1f3f5"]);
+    });
+
     it("follows the theme when it changes", () => {
       let themes = setTheme({ "primary-background-color": "#fafafa", "primary-color": "#aa0000" });
       applyLook({ states: {}, themes }, { style: "theme" });

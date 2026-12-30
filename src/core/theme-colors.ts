@@ -1,6 +1,7 @@
 import {
   BLACK,
   contrast,
+  GRAPHIC_RATIO,
   legibleOnAll,
   mix,
   parseColor,
@@ -11,6 +12,7 @@ import {
   WHITE,
 } from "./color";
 import { filledValues } from "./filled";
+import type { HomeAssistant } from "./types";
 
 type Mode = "light" | "dark";
 
@@ -22,7 +24,7 @@ interface ThemeColor {
 
 /** The colours a theme is asked for, and what stands in for one it lacks. */
 export type Fallback = Record<
-  "background" | "surface" | "control" | "text" | "text-soft" | "line" | "accent",
+  "background" | "popup" | "surface" | "control" | "text" | "text-soft" | "line" | "accent",
   string
 >;
 
@@ -36,6 +38,29 @@ const TRACK_TINT = 18;
 const CONTROL_TINT = 7;
 /** Two surfaces with less contrast than this look the same. */
 const VISIBLE_RATIO = 1.03;
+
+/** Newer names by which a theme may set the same colour. */
+const NEWER_NAMES: Record<string, RegExp> = {
+  "primary-color": /^ha-color-primary-/,
+  "primary-text-color": /^ha-color-text-primary$/,
+  "secondary-text-color": /^ha-color-text-secondary$/,
+};
+
+/**
+ * Whether the variable comes from the theme that is shown, or from the user. On the page Home
+ * Assistant fills in its own colour for what a theme lacks. Its own theme lacks nothing.
+ */
+export function isOwnColor(
+  { themes, selectedTheme }: Pick<HomeAssistant, "themes" | "selectedTheme">,
+  name: string,
+): boolean {
+  const theme = themes?.themes?.[themes.theme ?? ""];
+  if (!theme) return true;
+  if (name === "primary-color" && selectedTheme?.primaryColor) return true;
+  const { modes, ...always } = theme;
+  const names = Object.keys({ ...always, ...modes?.[themes?.darkMode ? "dark" : "light"] });
+  return names.some((own) => own === name || NEWER_NAMES[name]?.test(own));
+}
 
 const amount = (text: string, whole: number): number =>
   text.endsWith("%") ? (Number(text.slice(0, -1)) / 100) * whole : Number(text);
@@ -100,15 +125,15 @@ export function themeLook(
   read: (name: string) => ThemeColor | undefined,
   fallback: Record<Mode, Fallback>,
   isDark: boolean,
-  warningColor = "#be4a32",
+  signals: { warning: string; caution: string },
 ): Look {
   const over = (name: string, ground: Rgb): Rgb | undefined => {
     const found = read(name);
     return found && mix(found.color, found.alpha * 100, ground);
   };
   const usual = fallback[isDark ? "dark" : "light"];
-  const background =
-    over("primary-background-color", isDark ? BLACK : WHITE) ?? parseColor(usual.background)!;
+  const page = over("primary-background-color", isDark ? BLACK : WHITE);
+  const background = page ?? parseColor(usual.background)!;
   // Home Assistant calls a dark theme without modes light, so only its page tells.
   const mode = contrast(BLACK, background) >= contrast(WHITE, background) ? "light" : "dark";
   const target = mode === "light" ? BLACK : WHITE;
@@ -119,9 +144,11 @@ export function themeLook(
   const surface = ground(over("card-background-color", background), own.surface);
   const wanted = ground(over("secondary-background-color", surface), own.control);
   const control = contrast(wanted, surface) < VISIBLE_RATIO ? besides(surface, target) : wanted;
-  const grounds = [background, surface, control];
+  const popup = page ?? parseColor(own.popup)!;
+  const grounds = [background, popup, surface, control];
 
-  const warning = legibleOnAll(parseColor(warningColor)!, grounds, TEXT_RATIO, target);
+  const warning = legibleOnAll(parseColor(signals.warning)!, grounds, TEXT_RATIO, target);
+  const caution = legibleOnAll(parseColor(signals.caution)!, grounds, GRAPHIC_RATIO, target);
   const textGrounds = [...grounds, mix(warning, WARNING_TINT, surface)];
   const text = (name: string, instead: string): Rgb =>
     legibleOnAll(over(name, surface) ?? parseColor(instead)!, textGrounds, TEXT_RATIO, target);
@@ -134,7 +161,7 @@ export function themeLook(
     values: {
       background: toCss(background),
       header: toCss(background),
-      popup: toCss(background),
+      popup: toCss(popup),
       surface: toCss(surface),
       "surface-solid": toCss(surface),
       control: toCss(control),
@@ -145,6 +172,7 @@ export function themeLook(
       shadow: `0 0 0 1px ${line}`,
       "shadow-solid": `0 0 0 1px ${line}`,
       warning: toCss(warning),
+      caution: toCss(caution),
       "on-warning": toCss(textOn(warning)),
       // The warning is legible as it is.
       "tint-white": "0%",

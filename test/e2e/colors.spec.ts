@@ -49,8 +49,11 @@ test("the style theme follows the theme without a reload, on cards and in a popu
     await chooseTheme(page, "Forest", false);
     await expect.poll(() => background(lit)).toBe(rgb("#8a2be2"));
     expect(await token(page, "surface")).toBe("#fbfff8");
+    // The theme lacks it: Home Assistant fills in its own colour, the dashboard keeps the usual one.
+    expect(await token(page, "control")).toBe("#f1f3f5");
     await chooseTheme(page, "Forest", true);
     await expect.poll(() => token(page, "background")).toBe("#10210f");
+    expect(await token(page, "control")).toBe("#262a30");
     expect(await page.evaluate(() => document.documentElement.dataset.fhMode)).toBe("dark");
 
     await press(page.locator("fh-entity-card .text").first());

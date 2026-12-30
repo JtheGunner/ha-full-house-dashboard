@@ -5,7 +5,7 @@ import { FONT_CSS } from "./fonts";
 import { sceneCss } from "./scenes";
 import { timeOfDay } from "./time-of-day";
 import type { KindName } from "./state";
-import { type Fallback, type Look, readThemeColor, themeLook } from "./theme-colors";
+import { type Fallback, isOwnColor, type Look, readThemeColor, themeLook } from "./theme-colors";
 import type { HomeAssistant } from "./types";
 
 /**
@@ -47,7 +47,9 @@ export const ROOM_COLORS = [
   "140, 72, 140",
 ];
 
-const ALIKE: Tokens = { warning: WARNING, caution: "#c27b0a", "on-warning": "#fff" };
+const CAUTION = "#c27b0a";
+
+const ALIKE: Tokens = { warning: WARNING, caution: CAUTION, "on-warning": "#fff" };
 
 /** Sizes and shapes, the same in every style. */
 const SHAPES: Tokens = {
@@ -292,10 +294,19 @@ export const modeOf = (hass: Pick<HomeAssistant, "themes">): "light" | "dark" =>
   hass.themes?.darkMode ? "dark" : "light";
 
 type LookConfig = Pick<FullHouseConfig, "style" | "accent_color">;
-type LookHass = Pick<HomeAssistant, "themes" | "states">;
+type LookHass = Pick<HomeAssistant, "themes" | "selectedTheme" | "states">;
 
-const fallbackOf = ({ background, surface, control, text, line, ...others }: Tokens): Fallback => ({
+const fallbackOf = ({
+  background,
+  popup,
+  surface,
+  control,
+  text,
+  line,
+  ...others
+}: Tokens): Fallback => ({
   background: background!,
+  popup: popup!,
   surface: surface!,
   control: control!,
   text: text!,
@@ -306,18 +317,18 @@ const fallbackOf = ({ background, surface, control, text, line, ...others }: Tok
 const FALLBACK = { light: fallbackOf(PLAIN.light), dark: fallbackOf(PLAIN.dark) };
 
 /** Home Assistant puts the theme of the user on the root; further inside the dashboard has its own. */
-function lookOfTheme(isDark: boolean): Look {
+function lookOfTheme(hass: LookHass, isDark: boolean): Look {
   const styles = getComputedStyle(document.documentElement);
   const read = (name: string): ReturnType<typeof readThemeColor> =>
-    readThemeColor(styles.getPropertyValue(`--${name}`));
-  return themeLook(read, FALLBACK, isDark, WARNING);
+    isOwnColor(hass, name) ? readThemeColor(styles.getPropertyValue(`--${name}`)) : undefined;
+  return themeLook(read, FALLBACK, isDark, { warning: WARNING, caution: CAUTION });
 }
 
 /** Light or dark, and the values that differ from those of the style. */
 function lookFor(hass: LookHass, config: LookConfig): Look {
   const mode = modeOf(hass);
   const style = styleOf(config);
-  if (style === "theme") return lookOfTheme(mode === "dark");
+  if (style === "theme") return lookOfTheme(hass, mode === "dark");
   const own = style === "focus" ? parseColor(String(config.accent_color ?? "")) : undefined;
   if (!own || toCss(own) === ACCENT.base) return { mode, values: {} };
   const { background, surface, popup, control } = PLAIN[mode];
