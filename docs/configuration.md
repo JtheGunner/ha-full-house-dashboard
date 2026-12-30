@@ -134,7 +134,7 @@ Many sensors belong to no topic, but still say something useful. The dashboard s
 > [!NOTE]
 > The fields have no pages of their own yet. "What was found" lists them under **Without a page yet**, and your choice is kept for the time when they have one.
 
-**Suggestions** are questions the dashboard cannot answer itself. An administrator finds them under **Could be useful** on "What was found", and a line on the home view says how many there are: at the end of the main column, so on a phone "Active now" follows below it. There is one question per field, whatever the number of integrations, and there are at most three at a time; when one is decided, the next moves up. A device that fits no field, such as a pool or a tank, is suggested on its own if it measures something people read in everyday life, for example a fill level, a flow, pH, costs or rain. Its "Show" asks where it belongs. Several such devices of one integration are one question under its name, and the answer also covers those that are added later. If the integration has other things as well, such as sockets, or only carries devices of others, such as MQTT, ESPHome or Zigbee, devices that measure the same are one question ("MQTT · 300 devices"), and the answer is stored for each of them. After "Show", devices of that kind that are added later are therefore a new question. Once you leave a device out, the dashboard does not ask about others of the same integration that measure nothing further, also when they are added later; you can still add them at the end of the page. What you left out is listed in the same way under **Left out**, and **Show** there takes it back for all of them, so that the question comes again. Different integrations take turns, so that one with many kinds of devices does not push out the others.
+**Suggestions** are questions the dashboard cannot answer itself. An administrator finds them under **Could be useful** on "What was found", and a line on the home view says how many there are: at the end of the main column, below the rooms and the topics. There is one question per field, whatever the number of integrations, and there are at most three at a time; when one is decided, the next moves up. A device that fits no field, such as a pool or a tank, is suggested on its own if it measures something people read in everyday life, for example a fill level, a flow, pH, costs or rain. Its "Show" asks where it belongs. Several such devices of one integration are one question under its name, and the answer also covers those that are added later. If the integration has other things as well, such as sockets, or only carries devices of others, such as MQTT, ESPHome or Zigbee, devices that measure the same are one question ("MQTT · 300 devices"), and the answer is stored for each of them. After "Show", devices of that kind that are added later are therefore a new question. Once you leave a device out, the dashboard does not ask about others of the same integration that measure nothing further, also when they are added later; you can still add them at the end of the page. What you left out is listed in the same way under **Left out**, and **Show** there takes it back for all of them, so that the question comes again. Different integrations take turns, so that one with many kinds of devices does not push out the others.
 
 Nothing is suggested that the dashboard shows already, that has no value at the moment, or whose values are old: 24 hours for activity and health, 7 days for everything else. If the device says when it was last synchronised, that time counts. Home Assistant sets the time of every value anew when it starts, so something old can be suggested again for that long after a restart.
 
@@ -290,7 +290,7 @@ A card follows the settings of the dashboard it is on, such as style, rooms and 
 
 ### Room card
 
-One room at a glance: name, temperature, what is going on, and buttons for its most important devices.
+One room at a glance: name, temperature, whether somebody is there, what is going on, and buttons for its most important devices.
 
 | Option               | Meaning                                                                                                                         | Without it                                          |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -375,16 +375,31 @@ While the list is empty, the card asks you to choose devices. With `robots: true
 
 The media players, thermostats, fans, humidifiers, vacuums and lawn mowers that are running, and machines such as a washing machine while they run or need you.
 
-| Option    | Meaning                        | Without it       |
-| --------- | ------------------------------ | ---------------- |
-| `areas`   | Area ids: only these rooms     | All rooms        |
-| `exclude` | Entities that are never listed | Nothing left out |
+| Option    | Meaning                                                                                  | Without it             |
+| --------- | ---------------------------------------------------------------------------------------- | ---------------------- |
+| `areas`   | Area ids: only these rooms                                                               | All rooms              |
+| `exclude` | Entities that are never listed                                                           | Nothing left out       |
+| `row`     | `true`: one flat row to swipe sideways, always equally high, also when nothing is active | Cards below each other |
 
 ```yaml
 type: custom:fh-active-card
 areas: [wohnzimmer, kuche]
 exclude: [media_player.living_speaker]
 ```
+
+The home view shows the list beside the rooms, and on a phone the row above them. It has both, and the condition `view_columns` under `visibility` shows the one that fits the number of columns. A dashboard on which you took control earlier stays as it is. To have the row there, add the card above the rooms:
+
+```yaml
+type: custom:fh-active-card
+row: true
+visibility:
+  - condition: view_columns
+    max: 1
+```
+
+Give the card in the sidebar and its heading the same condition with `min: 2` instead of `max: 1`, and the sidebar as well, so that no gap is left at the end of the page. With that condition on the sidebar, everything else you add to it is missing on a phone, too.
+
+In the row a device has at most one button: pause or play for a player, pause or resume for a robot vacuum or lawn mower, else its switch. A machine has none; its popup has what it can do.
 
 A machine is listed with the area it is in, and not at all when one of the entities its card reads is in `exclude`.
 
@@ -486,6 +501,8 @@ icon: mdi:lightbulb-outline
 A right click on a button of a room tile opens its popup, and so does a long press where the browser reports one. This has not been checked on iOS.
 
 The automatic buttons are one per kind of thing, such as light, media or cover, and more of a kind if space is left.
+
+A room with a presence sensor shows beside its icon whether somebody is there: a filled circle for occupied, the plain icon for empty, a question mark for not reachable. Several sensors count as one. This is no button, and it is there only with automatic buttons: with `buttons` or `hide_buttons` it is missing. To see the presence among your own buttons, add the sensor to `buttons`; "Use automatic selection as a start" in the editor does so.
 
 `tap_action` is written as in other Home Assistant cards. `more-info` opens the popup of this dashboard; on the room tile it lists the devices of the room. Home Assistant runs the other actions, with its own confirmation and error messages.
 

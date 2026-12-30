@@ -546,6 +546,8 @@ export const hu: Locale = {
   hide_control_note: "A kapcsoló megmarad",
   areas_note: "Üresen: minden szoba",
   exclude: "Soha ne jelenjen meg",
+  active_row: "Megjelenítés egyetlen, húzható sorban",
+  active_row_note: "Mindig egyforma magas, telefonra",
   header_room_note: "Üresen: az üdvözlés és az egész otthon állapota",
   greeting_note: "Üresen: az üdvözlés",
   hide_date: "Dátum elrejtése",

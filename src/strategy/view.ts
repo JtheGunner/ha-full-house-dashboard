@@ -21,8 +21,18 @@ export interface GeneratedView {
   background: string;
   sections: GeneratedSection[];
   /** Beside the sections, or below them where there is only one column. */
-  sidebar?: { sections: GeneratedSection[] };
+  sidebar?: { sections: GeneratedSection[]; visibility?: Condition[] };
 }
+
+type Condition = Record<string, unknown>;
+
+/**
+ * When Home Assistant has only one column for a page and puts the sidebar below the sections, and
+ * when it has several. It decides by the width of the page, not of the screen, so no query for the
+ * screen would always agree with it.
+ */
+export const IN_ONE_COLUMN: Condition[] = [{ condition: "view_columns", max: 1 }];
+export const IN_COLUMNS: Condition[] = [{ condition: "view_columns", min: 2 }];
 
 export const heading = (dashboard: FullHouseConfig, text: string): LovelaceCardConfig => ({
   type: "custom:fh-heading-card",

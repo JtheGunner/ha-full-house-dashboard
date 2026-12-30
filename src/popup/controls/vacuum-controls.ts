@@ -4,6 +4,7 @@ import { supports, VACUUM } from "../../core/features";
 import { batteryOf } from "../../core/home-model";
 import { languageOf, t } from "../../core/i18n";
 import { nameOnDevice } from "../../core/names";
+import { robotAction } from "../../core/robot-action";
 import { isUnavailable, reportedState } from "../../core/state";
 import type { HassEntityState, HomeAssistant } from "../../core/types";
 import {
@@ -141,9 +142,8 @@ export class VacuumControls extends DeviceControls {
 
   private mainButtons(hass: HomeAssistant, state: HassEntityState): IconButton[] {
     const isRunning = ["cleaning", "returning"].includes(state.state);
-    const canPause = isRunning && supports(state, VACUUM.PAUSE);
     const buttons: IconButton[] = [];
-    if (canPause)
+    if (robotAction(state)?.isPause)
       buttons.push({
         icon: "mdi:pause",
         label: t(hass, "pause"),

@@ -538,6 +538,8 @@ export const sv: Locale = {
   hide_control_note: "Brytaren finns kvar",
   areas_note: "Tomt: alla rum",
   exclude: "Visa aldrig",
+  active_row: "Visa som en rad att svepa i",
+  active_row_note: "Alltid lika hög, för en telefon",
   header_room_note: "Tomt: hälsningen och läget i hela hemmet",
   greeting_note: "Tomt: hälsningen",
   hide_date: "Dölj datumet",

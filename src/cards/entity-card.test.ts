@@ -322,6 +322,28 @@ describe("options of fh-entity-card", () => {
     );
   });
 
+  describe("a warm light in the style sky", () => {
+    const sky = { type: "custom:full-house", style: "sky" };
+    const accentOf = async (state: string, config: object = {}): Promise<string> => {
+      const element = await card(withState(hass(), "light.lamp", state), "light.lamp", {
+        dashboard: sky,
+        ...config,
+      });
+      return find(element, ".surface").style.getPropertyValue("--fh-accent");
+    };
+    const expected = (ground: "on" | "rest", isLight: boolean): string =>
+      /--fh-accent: (#\w+)/.exec(accentStyle("#ffc05c", "sky", "light", { ground, isLight }))![1]!;
+
+    it("stands out from its card, on or at rest", async () => {
+      expect(await accentOf("on")).toBe(expected("on", true));
+      expect(await accentOf("off")).toBe(expected("rest", true));
+    });
+
+    it("is left to a colour of its own", async () => {
+      expect(await accentOf("on", { color: "255, 192, 92" })).toBe(expected("on", false));
+    });
+  });
+
   it("has one colour in the style focus, also with a colour of its own", async () => {
     const dashboard = { type: "custom:full-house", style: "focus" };
     const element = await card(hass(), "light.lamp", { color: "200, 30, 30", dashboard });

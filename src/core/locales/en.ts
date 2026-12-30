@@ -592,6 +592,9 @@ export const en = {
   hide_control_note: "The switch stays",
   areas_note: "Empty: all rooms",
   exclude: "Never show",
+  // In the editor of the card "Active now".
+  active_row: "Show as one row to swipe",
+  active_row_note: "Always equally high, for a phone",
   header_room_note: "Empty: the greeting and the state of the whole home",
   greeting_note: "Empty: the greeting",
   hide_date: "Hide the date",

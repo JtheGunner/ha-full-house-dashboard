@@ -548,6 +548,8 @@ export const it: Locale = {
   hide_control_note: "L'interruttore rimane",
   areas_note: "Vuoto: tutte le stanze",
   exclude: "Non mostrare mai",
+  active_row: "Mostra in un'unica riga da scorrere",
+  active_row_note: "Sempre della stessa altezza, per il telefono",
   header_room_note: "Vuoto: il saluto e lo stato di tutta la casa",
   greeting_note: "Vuoto: il saluto",
   hide_date: "Nascondi la data",

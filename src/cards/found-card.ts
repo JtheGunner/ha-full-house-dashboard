@@ -37,6 +37,7 @@ import { PresenceCheck } from "./presence-check";
 /** From here on, lines of the same kind and reason stand together and are opened with a tap. */
 const BUNDLE_FROM = 6;
 const REST = "rest";
+const LEFT_OUT = "left_out";
 /** The choice about all suggestions at once. */
 const ALL = "all";
 /** An integration can carry hundreds. */
@@ -189,19 +190,19 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
       .all {
         padding: 0 16px;
       }
-      .bundle,
-      h2 button {
+      /* A group that opens is a line on a surface of its own, not a heading above nothing. */
+      h2.surface {
+        margin-inline: 0;
+        padding: 0;
+      }
+      h2 .name {
+        font-size: inherit;
+      }
+      .bundle {
         width: 100%;
-        min-height: 44px;
         display: flex;
         align-items: center;
         gap: 14px;
-      }
-      h2 button {
-        font-weight: inherit;
-        border-radius: var(--fh-radius-control);
-      }
-      .bundle {
         min-height: 64px;
         padding: 10px 16px;
         border-radius: var(--fh-radius);
@@ -223,6 +224,16 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         --mdc-icon-size: 22px;
         color: var(--fh-text-soft);
         transition: transform 0.2s;
+      }
+      /* Looks like a button, so that the line does not pass for one that only tells something. */
+      .bundle .arrow {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        color: var(--fh-text);
+        background: var(--fh-control);
       }
       [aria-expanded="true"] .arrow {
         transform: rotate(180deg);
@@ -454,7 +465,6 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
       const told = hasHintsCard ? "found_no_tile_but_header_and_hints" : "found_no_tile_but_header";
       return html`<p>${t(hass, isToldByHeader ? told : "found_no_tile")}</p>`;
     };
-    const isOpen = this.session!.opened.has("left_out");
     return html`${group("found_suggested", "found_suggested_note", suggested, this.leaveAll(context, view, suggested))}
       <div class="group">
         ${listHeading(t(hass, "found_shown"))}
@@ -471,13 +481,10 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         leftOut.length === 0
           ? nothing
           : html`<div class="group">
-              <h2>
-                <button aria-expanded=${isOpen} @click=${() => this.toggle("left_out")}>
-                  <span>${t(hass, "found_left_out")} · ${leftOut.length}</span>
-                  <ha-icon class="arrow" icon="mdi:chevron-down"></ha-icon>
-                </button>
+              <h2 class="surface">
+                ${this.opener(LEFT_OUT, "mdi:eye-off-outline", `${t(hass, "found_left_out")} · ${leftOut.length}`)}
               </h2>
-              ${isOpen ? list(leftOut) : nothing}
+              ${this.session!.opened.has(LEFT_OUT) ? list(leftOut) : nothing}
             </div>`
       }`;
   }
@@ -522,7 +529,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   /** A line that opens what belongs to it. */
-  private opener(id: string, icon: string, name: string, text: string): TemplateResult {
+  private opener(id: string, icon: string, name: string, text?: string): TemplateResult {
     return html`<button
       class="bundle ${id === REST ? REST : ""}"
       aria-expanded=${this.session!.opened.has(id)}
@@ -531,7 +538,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
       <span class="icon"><ha-icon .icon=${icon}></ha-icon></span>
       <span class="words">
         <span class="name">${name}</span>
-        <span class="label">${text}</span>
+        ${text ? html`<span class="label">${text}</span>` : nothing}
       </span>
       <ha-icon class="arrow" icon="mdi:chevron-down"></ha-icon>
     </button>`;

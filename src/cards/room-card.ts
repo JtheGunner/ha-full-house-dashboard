@@ -1,5 +1,5 @@
 import { css, html, nothing, type TemplateResult } from "lit";
-import { accentStyle, deviceColor } from "../core/accent";
+import { accentStyle, deviceColor, type Ground, isLight } from "../core/accent";
 import { runTap, automaticTap, type CardAction, type TileButton } from "../core/card-actions";
 import { checkOptions, colorText, valueText } from "../core/card-options";
 import { entityIdOf } from "../core/config";
@@ -20,6 +20,7 @@ import {
   hasOnOff,
   isActive,
   lookOf,
+  reportedState,
   stateText,
   temperatureOf,
 } from "../core/state";
@@ -63,14 +64,13 @@ const runningDevices = (room: Room, { sockets }: Discovery): string[] =>
 const machinesIn = (room: Room, discovery: Discovery): Rated[] =>
   machinesOf(discovery).filter((machine) => areaOfMachine(machine) === room.id);
 
-/** Everything the small icons can show, by kind. */
+/** Everything the small icons can show, by kind; the presence has a place of its own. */
 const kindsOf = (room: Room): string[][] => [
   room.lights,
   room.media,
   room.climates,
   room.covers,
   room.openings,
-  room.presence,
 ];
 
 /**
@@ -91,6 +91,22 @@ export function tileEntities(hass: HomeAssistant, room: Room, max: number): stri
 /** The buttons of a tile without its own. */
 export const automaticButtons = (hass: HomeAssistant, room: Room, isWide: boolean): TileButton[] =>
   tileEntities(hass, room, isWide ? MAX_ICONS_WIDE : MAX_ICONS).map((entity) => ({ entity }));
+
+export type Presence = "present" | "absent" | "unreachable";
+
+/** What all presence sensors of a room say together. It is empty only when each of them says so. */
+export function presenceOf(hass: HomeAssistant, sensors: string[]): Presence | undefined {
+  if (sensors.length === 0) return undefined;
+  if (sensors.some((id) => isActive(hass.states[id]))) return "present";
+  const isKnown = sensors.every((id) => reportedState(hass, id) !== undefined);
+  return isKnown ? "absent" : "unreachable";
+}
+
+const PRESENCE_LOOK: Record<Presence, { text: LocaleKey; icon: string }> = {
+  present: { text: "presence_on", icon: "mdi:motion-sensor" },
+  absent: { text: "presence_off", icon: "mdi:motion-sensor" },
+  unreachable: { text: "device_not_reachable", icon: "mdi:help-circle-outline" },
+};
 
 /** What goes on in a room, in a few words. */
 export function roomText(hass: HomeAssistant, room: Room, discovery: Discovery): string {
@@ -177,17 +193,41 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       }
       .top {
         display: flex;
-        justify-content: space-between;
         align-items: center;
         gap: 8px;
         min-height: 28px;
         font-weight: 600;
       }
+      /* As large in every state, so that a change moves nothing. */
+      .presence {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: var(--fh-radius-small);
+        --mdc-icon-size: 20px;
+        color: var(--fh-text-soft);
+        transition:
+          background 0.2s,
+          color 0.2s;
+      }
       /* A state of any length stays inside the tile. */
       .temperature {
+        margin-inline-start: auto;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+      }
+      /* On a very narrow tile the rest moves together, so that the temperature is not cut. */
+      @container (max-width: 120px) {
+        .with-presence {
+          gap: 4px;
+          margin-inline: -8px;
+        }
+        .with-presence .icon {
+          --mdc-icon-size: 20px;
+        }
       }
       .open {
         margin-top: auto;
@@ -246,12 +286,12 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       .device.missing {
         opacity: 0.5;
       }
-      .device.active {
+      :is(.device, .presence).active {
         color: var(--fh-on-accent);
         background: var(--fh-accent);
       }
       /* On a coloured tile a white one stands out; the card of "sky" is white itself. */
-      :host(:not([look="sky"])) .surface.on .device.active {
+      :host(:not([look="sky"])) .surface.on :is(.device, .presence).active {
         color: var(--fh-accent);
         background: var(--fh-round-on);
       }
@@ -292,9 +332,30 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     return { columns: this.config?.wide ? 12 : 6, rows: "auto", min_columns: 3 };
   }
 
+  private lastRoom: Room | undefined;
+
+  /**
+   * The room as it was found, with the sensors that this tile showed before they lost their state.
+   * The home no longer knows those, nor a room of nothing else, but "empty" would be a guess while
+   * they still belong to it.
+   */
+  private roomWithGone(hass: HomeAssistant): Room | undefined {
+    const id = this.config?.room;
+    const found = this.home(hass).rooms.find((room) => room.id === id);
+    const last = this.lastRoom?.id === id ? this.lastRoom : undefined;
+    const gone = (last?.presence ?? []).filter((sensor) => {
+      const entry = hass.entities[sensor];
+      if (!entry || entry.hidden || hass.states[sensor]) return false;
+      return (entry.area_id ?? hass.devices[entry.device_id ?? ""]?.area_id) === id;
+    });
+    const room = found ?? (gone.length > 0 ? last : undefined);
+    this.lastRoom = room && { ...room, presence: [...(found?.presence ?? []), ...gone] };
+    return this.lastRoom;
+  }
+
   /** The room with what the card names itself; its colour then counts for the whole tile. */
   private room(hass: HomeAssistant): Room | undefined {
-    const room = this.home(hass).rooms.find((room) => room.id === this.config?.room);
+    const room = this.roomWithGone(hass);
     if (!room) return undefined;
     const { name, icon, color } = this.config!;
     return {
@@ -314,7 +375,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     const discovery = this.discovery(hass);
     const machines = machinesIn(room, discovery).map(({ program }) => program?.state);
     const devices = [...runningDevices(room, discovery), ...machines];
-    return [...kindsOf(room).flat(), ...devices, ...air, ...chosen].filter(
+    return [...kindsOf(room).flat(), ...room.presence, ...devices, ...air, ...chosen].filter(
       (id) => id !== undefined,
     );
   }
@@ -337,16 +398,18 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       lamps,
       themeColor: this.dashboard.theme_color ? themeColor() : undefined,
     });
+    const presence = this.presence(hass, room, isLit);
     return html`<div class="surface ${isLit ? "on" : ""}" style=${look} lang=${languageOf(hass)}>
       ${
         style === "rooms"
           ? html`<ha-icon class="mark" aria-hidden="true" .icon=${room.icon}></ha-icon>`
           : nothing
       }
-      <div class="top">
+      <div class="top ${presence === nothing ? "" : "with-presence"}">
         <span class="icon">
           <ha-icon .icon=${room.icon}></ha-icon>
         </span>
+        ${presence}
         <span class="temperature">${this.value(hass, room)}</span>
       </div>
       <button class="open cover" @click=${(event: Event) => this.tap(event, hass, room)}>
@@ -414,17 +477,44 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     this.popup({ title: room.name, icon: room.icon, entities, groups });
   }
 
-  private icons(hass: HomeAssistant, room: Room, isLit: boolean): TemplateResult {
+  /** On a lit tile, what is filled lies on white, also in the dark. */
+  private iconMode(hass: HomeAssistant, isLit: boolean): ReturnType<typeof modeOf> {
+    return isLit && styleOf(this.dashboard) !== "sky" ? "light" : modeOf(hass);
+  }
+
+  /** Only told, never a button. Who chooses the buttons also chooses whether to show the presence. */
+  private presence(
+    hass: HomeAssistant,
+    room: Room,
+    isLit: boolean,
+  ): TemplateResult | typeof nothing {
+    const { buttons, hide_buttons } = this.config!;
+    const presence = presenceOf(hass, room.presence);
+    if (!presence || hide_buttons || buttons?.length) return nothing;
+    const { text, icon } = PRESENCE_LOOK[presence];
+    const sensor = room.presence.map((id) => hass.states[id]).find(isActive);
+    const [style, mode] = [styleOf(this.dashboard), this.iconMode(hass, isLit)];
+    return html`<span
+      class="presence ${sensor ? "active" : ""}"
+      style=${sensor ? accentStyle(deviceColor(sensor, style, mode, room), style, mode) : ""}
+      role="img"
+      aria-label="${t(hass, "chip_presence")}: ${t(hass, text)}"
+    >
+      <ha-icon .icon=${icon}></ha-icon>
+    </span>`;
+  }
+
+  private icons(hass: HomeAssistant, room: Room, isLit: boolean): TemplateResult | typeof nothing {
     const { buttons, wide } = this.config!;
     const own = (buttons ?? []).map((button) =>
       typeof button === "string" ? { entity: button } : button,
     );
     const isOwn = own.length > 0;
     const shown = isOwn ? own : automaticButtons(hass, room, wide === true);
-    // On a lit tile the small icons lie on white, also in the dark.
-    const mode = isLit && styleOf(this.dashboard) !== "sky" ? "light" : modeOf(hass);
+    if (shown.length === 0) return nothing;
+    const mode = this.iconMode(hass, isLit);
     return html`<div class="icons ${isOwn ? "own" : ""}">
-      ${shown.map((button) => this.icon(hass, button, room, mode))}
+      ${shown.map((button) => this.icon(hass, button, room, mode, isLit ? "on" : "rest"))}
     </div>`;
   }
 
@@ -433,13 +523,17 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     { entity: id, icon, tap_action }: TileButton,
     room: Room,
     mode: ReturnType<typeof modeOf>,
+    ground: Ground,
   ): TemplateResult {
     const state = hass.states[id];
     const style = styleOf(this.dashboard);
     const openPopup = (): void => this.popup({ entityId: id });
     return html`<button
       class="device ${hasOnOff(id) && isActive(state) ? "active" : ""} ${state ? "" : "missing"}"
-      style=${accentStyle(deviceColor(state, style, mode, room), style, mode)}
+      style=${accentStyle(deviceColor(state, style, mode, room), style, mode, {
+        ground,
+        isLight: isLight(state),
+      })}
       aria-label="${friendlyName(state, id)}: ${stateText(hass, state)}"
       @click=${(event: Event) => {
         if (!state) return;
