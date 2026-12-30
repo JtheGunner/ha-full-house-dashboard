@@ -5,7 +5,7 @@ import { t } from "../core/i18n";
 import { withMainRoom } from "../core/main-room";
 import { HOME_PATH, roomPath } from "../core/navigate";
 import { roomGroups } from "../core/room-groups";
-import { markGenerated, SETTINGS_KEY } from "../core/saved-dashboard";
+import { barTitle, markGenerated, SETTINGS_KEY } from "../core/saved-dashboard";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 
 interface GeneratedSection {
@@ -52,7 +52,7 @@ function homeView(hass: HomeAssistant, config: FullHouseConfig, rooms: Room[]): 
     ...extra,
   });
   return {
-    title: config.title ?? t(hass, "home"),
+    title: barTitle(config),
     path: HOME_PATH,
     icon: "mdi:home-outline",
     type: "sections",
@@ -239,7 +239,7 @@ export function generateDashboard(
     ...rooms.map((room) => roomView(hass, config, room)),
   ];
   return {
-    title: config.title ?? t(hass, "home"),
+    title: barTitle(config),
     views: withNavigation(config, automatic, ownViews(config), t(hass, "home")),
     [SETTINGS_KEY]: config,
   };
