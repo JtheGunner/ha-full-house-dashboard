@@ -150,7 +150,8 @@ function spansOf(
     return [daysAfter(today, -1), today]
       .filter((day) => startsOn(when, day))
       .map((day) => daySpan(hass, when, day));
-  const search = (when.search ?? "").toLowerCase();
+  // Titles come without spaces around them, and one at the end of the text is easily overlooked.
+  const search = (when.search ?? "").trim().toLowerCase();
   return (known.get(when.calendar)?.entries ?? [])
     .filter(({ title }) => title.toLowerCase().includes(search))
     .map((event) => eventSpan(hass, when, event));

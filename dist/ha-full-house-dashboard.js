@@ -25396,7 +25396,7 @@ function pP(e, t, n, r, i) {
 				let { from: n, to: r } = e, i = n.length === 5 ? t.slice(5) : t;
 				return n <= r ? i >= n && i <= r : i >= n || i <= r;
 			}(t, e)).map((n) => _P(e, t, n));
-			let i = (t.search ?? "").toLowerCase();
+			let i = (t.search ?? "").trim().toLowerCase();
 			return (n.get(t.calendar)?.entries ?? []).filter(({ title: e }) => e.toLowerCase().includes(i)).map((n) => vP(e, t, n));
 		}(e, t.when, n, a).sort(hP);
 		return [{

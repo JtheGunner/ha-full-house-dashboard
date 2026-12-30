@@ -168,6 +168,21 @@ describe.each(["Europe/Zurich", "America/New_York"])("in a process in %s", (proc
       expect(applies(match({ search: "formula 1" }), "2026-12-30T15:00", [found])).toBe(expected);
     });
 
+    it.each(["Formula 1 ", "  Formula 1"])("ignores spaces around the text %j", (search) => {
+      const found = timed("2026-12-30T14:00", "2026-12-30T16:00", "Formula 1");
+      expect(applies(match({ search }), "2026-12-30T15:00", [found])).toBe(true);
+    });
+
+    it("applies to every event when the text is only spaces", () => {
+      const found = timed("2026-12-30T14:00", "2026-12-30T16:00", "Final");
+      expect(applies(match({ search: "  " }), "2026-12-30T15:00", [found])).toBe(true);
+    });
+
+    it("keeps the spaces inside the text", () => {
+      const found = timed("2026-12-30T14:00", "2026-12-30T16:00", "Formula1");
+      expect(applies(match({ search: "Formula 1 " }), "2026-12-30T15:00", [found])).toBe(false);
+    });
+
     it.each(["2026-12-29T23:45", "2026-12-31T00:15"])(
       "has no lead or follow for an all-day event, at %s",
       (now) => {
