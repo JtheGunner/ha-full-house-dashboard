@@ -217,6 +217,18 @@ describe("a new rule", () => {
     expect(formWith(element, "name").data).toMatchObject({ name: "New rule", kind });
   });
 
+  it("comes into view and gets the focus", async () => {
+    const seen = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => undefined);
+    const element = await settings({ rules: RULES });
+    await press(element, ".add-time");
+    expect(element.shadowRoot!.activeElement?.getAttribute("aria-label")).toBe("Move: New rule");
+    expect(seen).toHaveBeenCalledOnce();
+    await press(element, ".add-date");
+    const [first] = findAll(element, "li");
+    expect(first!.contains(element.shadowRoot!.activeElement)).toBe(true);
+    seen.mockRestore();
+  });
+
   it("starts with the day at home, not that of the browser", async () => {
     vi.setSystemTime(new Date("2026-12-31T23:30:00+01:00"));
     const hass = { ...homeWith(), config: { time_zone: "Pacific/Auckland" } };
@@ -264,6 +276,54 @@ describe("a rule", () => {
     expect(selector.select.options).toHaveLength(7);
     await fill(element, "weekdays", ["tue", "mon"]);
     expect(stored()[0]!.when).toMatchObject({ weekdays: ["mon", "tue"] });
+  });
+
+  it("shows all seven days while it is open, which is stored as every day", async () => {
+    const element = await settings({ rules: RULES });
+    await edit(element, "Noon");
+    const all = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+    await fill(element, "weekdays", all);
+    expect(stored()[1]!.when).toEqual(RULES[1]!.when);
+    expect(formWith(element, "weekdays").data.weekdays).toEqual(all);
+    await fill(element, "weekdays", all.slice(1));
+    expect(stored()[1]!.when).toMatchObject({ weekdays: all.slice(1) });
+    await fill(element, "weekdays", []);
+    expect(formWith(element, "weekdays").data.weekdays).toEqual([]);
+  });
+
+  it("takes two changes before it is drawn again", async () => {
+    const element = await settings({ rules: [match()] });
+    await edit(element, "Match");
+    const send = (field: string, value: unknown): void => {
+      const form = formWith(element, field);
+      const detail = { value: { ...form.data, [field]: value } };
+      form.dispatchEvent(new CustomEvent("value-changed", { detail }));
+    };
+    send("search", "Cup");
+    send("before", 60);
+    send("words", ["weather"]);
+    send("devices", [LAMP]);
+    expect(stored()[0]!.when).toMatchObject({ search: "Cup", before: 60 });
+    expect(stored()[0]!.tiles).toEqual(["weather", LAMP]);
+    const once = time("Once", "", "", {
+      when: { type: "date", from: "2026-12-01", to: "2026-12-26" },
+    });
+    element.config = { type, moment: { rules: [once] } };
+    await settled(element);
+    send("yearly", true);
+    send("from", "2026-12-06");
+    expect(stored()[0]!.when).toEqual({ type: "date", from: "12-06", to: "12-26" });
+  });
+
+  it("stays a rule for once while both days are empty", async () => {
+    const when = { type: "date", from: "2026-12-01", to: "2026-12-26" };
+    const element = await settings({ rules: [time("Once", "", "", { when })] });
+    await edit(element, "Once");
+    await fill(element, "from", undefined);
+    await fill(element, "to", undefined);
+    expect(formWith(element, "yearly").data.yearly).toBe(false);
+    await fill(element, "from", "2027-02-01");
+    expect(stored()[0]!.when).toEqual({ type: "date", from: "2027-02-01", to: "2027-02-01" });
   });
 
   it("comes every year or once", async () => {
@@ -372,6 +432,27 @@ describe("the content of a rule", () => {
     expect(changes).toHaveLength(1);
   });
 
+  it("is not locked by the late word of an editor whose row is closed", async () => {
+    const withCards = (name: string): MomentRule => ({
+      ...time(name, "08:00", "12:00", { tiles: undefined }),
+      cards: CARDS,
+    });
+    const element = await settings({ rules: [withCards("A"), withCards("B")] });
+    await edit(element, "A");
+    const late = find(element, "fh-cards-editor");
+    const tell = (cards: object[], isValid: boolean): void =>
+      void late.dispatchEvent(new CustomEvent("fh-cards-changed", { detail: { cards, isValid } }));
+    await edit(element, "B");
+    tell(CARDS, false);
+    await settled(element);
+    expect(formWith(element, "content").disabled).toBe(false);
+    await tellCards(element, CARDS, false);
+    const more = [...CARDS, { type: "map" }];
+    tell(more, true);
+    expect(stored()[0]!.cards).toEqual(more);
+    expect(changes.at(-1)!.isValid).toBe(false);
+  });
+
   it("cannot be left while its code is not valid, but goes with its rule", async () => {
     const element = await settings({ rules: [{ ...RULES[0]!, tiles: undefined, cards: CARDS }] });
     await edit(element, "Morning");
@@ -429,7 +510,8 @@ describe("the notes of the rules", () => {
   it("follow the events of a calendar and say when it cannot be read", async () => {
     const connection = new FakeConnection();
     const element = await settings({ rules: [match()] }, { hass: homeWith(ENTITIES, connection) });
-    expect(rows(element)[0]).toBe("MatchSports");
+    // Until it has answered, nobody knows which one applies.
+    expect(rows(element)).toEqual(["MatchSports", "Otherwise"]);
     connection
       .last(SPORTS)
       .push([

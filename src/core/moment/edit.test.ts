@@ -16,6 +16,7 @@ import {
   validateConfig,
   type FullHouseConfig,
   type MomentConfig,
+  type MomentItem,
   type MomentRule,
 } from "../config";
 import { discoveryOf } from "../discovery/discovery";
@@ -172,8 +173,8 @@ function suggested(
   expect(() => validateConfig({ ...config, moment: { rules } })).not.toThrow();
   return rules;
 }
-const tilesOf = (...home: Parameters<typeof suggested>): unknown[] =>
-  suggested(...home).map(({ tiles }) => tiles);
+const tilesOf = (...home: Parameters<typeof suggested>): MomentItem[][] =>
+  suggested(...home).map(({ tiles }) => tiles!);
 
 describe("suggestions", () => {
   it("are three rules that cover the day", () => {
@@ -211,12 +212,49 @@ describe("suggestions", () => {
     expect(evening).toContain("media_player.radio");
   });
 
-  it("have six tiles at most", () => {
+  it("have two devices of a kind at most, so that there is room for the others", () => {
     const lights = many(8, (index) => light(`lamp_${index}`, "living"));
-    const [morning, , evening] = tilesOf([...HOME, ...lights]) as string[][];
-    expect(morning).toHaveLength(6);
-    expect(morning!.slice(0, 3)).toEqual(["events", "weather", "cover.blind"]);
-    expect(evening).toHaveLength(6);
+    const covers = many(3, (index) => single("cover", `awning_${index}`, "living"));
+    const [morning, , evening] = tilesOf([...HOME, ...lights, ...covers]);
+    expect(morning).toEqual([
+      "events",
+      "weather",
+      "cover.awning_1",
+      "cover.awning_2",
+      "light.lamp_1",
+      "light.lamp_2",
+    ]);
+    expect(evening).toEqual([
+      "light.lamp_1",
+      "light.lamp_2",
+      "media_player.screen",
+      "openings",
+      "lock.front",
+      "scene.cosy",
+    ]);
+  });
+
+  it("have one television, and count only what may be suggested", () => {
+    const second = { ...television, id: "media_player.projector", device: "projector" };
+    const lights = many(3, (index) => light(`lamp_${index}`, "living"));
+    const [, , evening] = tilesOf([...HOME, second, ...lights], { hide: ["light.lamp_1"] });
+    expect(evening!.slice(0, 4)).toEqual([
+      "light.lamp_2",
+      "light.lamp_3",
+      "media_player.projector",
+      "openings",
+    ]);
+  });
+
+  it("have six tiles at most", () => {
+    const more = [
+      ...machine("dryer", "home_connect", "bath"),
+      ...machine("dishwasher", "home_connect", "living"),
+      ...vacuum("mop", "bath"),
+    ];
+    const [, day] = tilesOf([...HOME, ...more]);
+    expect(day).toHaveLength(6);
+    expect(day!.at(-1)).toBe("openings");
   });
 
   it("never have what is hidden or left out", () => {
@@ -228,9 +266,14 @@ describe("suggestions", () => {
     expect(tiles).toContain("scene.away");
   });
 
-  it("have no scene of a hidden room", () => {
-    const tiles = tilesOf(HOME, { rooms: { living: { hide: true } } }).flat();
-    expect(tiles).not.toContain("scene.cosy");
+  it("have nothing of a hidden room", () => {
+    const tiles = tilesOf(HOME, { rooms: { bath: { hide: true } } }).flat();
+    for (const id of ["sensor.washer", "lock.front", "climate.heating_bath"])
+      expect(tiles).not.toContain(id);
+    expect(tiles).toContain("vacuum.robot");
+    const others = tilesOf(HOME, { rooms: { living: { hide: true } } }).flat();
+    for (const id of ["vacuum.robot", "scene.cosy"]) expect(others).not.toContain(id);
+    expect(others).toContain("sensor.washer");
   });
 
   it("leave out the words of a hidden topic, and its devices", () => {

@@ -27,7 +27,7 @@ import {
 import { iconOf, momentAt, ruleCalendars } from "../core/moment/engine";
 import { LookTimer } from "../core/moment/look-timer";
 import { hasContent, type TileContext } from "../core/moment/tiles";
-import { whenOf } from "../core/moment/when-fields";
+import { memoryAfter, whenOf, type FormMemory } from "../core/moment/when-fields";
 import { joined, whenText } from "../core/moment/when-text";
 import { moveItem } from "../core/popup-edit";
 import { changeSettings } from "../core/settings-edit";
@@ -110,6 +110,8 @@ export class MomentSettings extends LitElement {
   private readonly kinds = new Map<string, ContentKind>();
   /** The tiles and cards of a row that are not shown any more, in case the user goes back. */
   private readonly kept = new Map<string, MomentContent>();
+  /** Of the form of the open row. */
+  private memory: FormMemory = {};
   /** The code of a card in the open row is not valid; it would be lost with another row. */
   private isCodeInvalid = false;
   private readonly clock = new LookTimer(() => this.requestUpdate());
@@ -220,20 +222,23 @@ export class MomentSettings extends LitElement {
       hasPage: () => false,
     };
     const known: CalendarsKnown = this.calendars.known ?? new Map();
-    const { current } = momentAt(
+    const { current, isUndecided } = momentAt(
       hass,
       this.moment,
       known,
       context.now,
       (rule) => isValid(rule) && hasContent(rule, context),
     );
+    // A calendar that has not answered yet could still put another rule first.
+    const nowIf = (key: string): string =>
+      !isUndecided && current.key === key ? t(hass, "moment_now") : "";
     const isUnreadable = ({ when }: MomentRule): boolean =>
       when.type === "calendar" &&
       (!hass.states[when.calendar] || known.get(when.calendar)?.state === "failed");
     const statusOf = (rule: MomentRule, index: number): string => {
       if (isUnreadable(rule)) return t(hass, "moment_calendar_failed");
       if (!hasContent(rule, context)) return t(hass, "moment_no_content");
-      return current.key === String(index) ? t(hass, "moment_now") : "";
+      return nowIf(String(index));
     };
     const noteOf = (rule: MomentRule, index: number): string =>
       isValid(rule) ? joined(whenText(hass, rule.when), statusOf(rule, index)) : "";
@@ -253,7 +258,7 @@ export class MomentSettings extends LitElement {
         list: LIST,
         key: OTHERWISE,
         label: t(hass, "moment_else"),
-        note: current.key === OTHERWISE ? t(hass, "moment_now") : "",
+        note: nowIf(OTHERWISE),
         head: html`<ha-icon class="room" .icon=${iconOf({})}></ha-icon>`,
         tools: nothing,
         details: () => this.content(hass, OTHERWISE, this.moment.otherwise ?? {}),
@@ -280,17 +285,23 @@ export class MomentSettings extends LitElement {
         html`${ruleForm(
           hass,
           rule,
-          { hasCalendars: calendarsIn(hass).length > 0, today },
+          { hasCalendars: calendarsIn(hass).length > 0, today, memory: this.memory },
           {
             rule: (changed) => change((moment, index) => changeRule(moment, index, changed)),
-            kind: (type) =>
+            kind: (type) => {
+              this.memory = {};
               change((moment, index) =>
                 changeKind(moment, index, type, calendarsIn(hass)[0], today),
-              ),
+              );
+            },
             when: (changed) =>
-              change((moment, index) =>
-                changeWhen(moment, index, whenOf(rule.when, changed, today)),
-              ),
+              change((moment, index) => {
+                const when = moment.rules?.[index]?.when;
+                if (!when) return moment;
+                const { memory } = this;
+                this.memory = memoryAfter(when, changed, memory);
+                return changeWhen(moment, index, whenOf(when, changed, today, memory));
+              }),
           },
         )}
         ${this.content(hass, key, rule)}`,
@@ -305,16 +316,18 @@ export class MomentSettings extends LitElement {
       { kind, isLocked: this.isCodeInvalid },
       {
         kind: (next) => {
-          this.kept.set(key, { ...this.kept.get(key), [kind]: content[kind] });
+          this.kept.set(key, { ...this.kept.get(key), [kind]: this.contentAt(key)[kind] });
           this.kinds.set(key, next);
           this.changeContent(key, { [next]: this.kept.get(key)?.[next] });
         },
-        tiles: (tiles) => this.changeContent(key, { tiles }),
+        tiles: (change) =>
+          this.changeContent(key, { tiles: change(this.contentAt(key).tiles ?? []) }),
         cards: ({ detail }: CardsChanged) => {
           // The editor may tell of its last state late, when its rule or its place is gone.
           const isGone = key !== OTHERWISE && !this.keys.includes(key);
           if (isGone || this.kinds.get(key) === "tiles") return;
-          this.isCodeInvalid = !detail.isValid;
+          // That of a closed row has nothing on screen that could be lost.
+          if (this.opened === `${LIST}/${key}`) this.isCodeInvalid = !detail.isValid;
           this.kinds.set(key, "cards");
           this.changeContent(key, { cards: detail.cards });
         },
@@ -324,6 +337,12 @@ export class MomentSettings extends LitElement {
 
   private kindOf(key: string, { cards }: MomentContent): ContentKind {
     return this.kinds.get(key) ?? (cards ? "cards" : "tiles");
+  }
+
+  /** The content of a row as it is now, not as it was drawn last. */
+  private contentAt(key: string): MomentContent {
+    const content = key === OTHERWISE ? this.moment.otherwise : this.rules[this.keys.indexOf(key)];
+    return content ?? {};
   }
 
   /** Sets the one kind of content and drops the other. */
@@ -359,6 +378,14 @@ export class MomentSettings extends LitElement {
     );
     this.keys = [...this.keys.slice(0, index), key, ...this.keys.slice(index)];
     this.change(moment);
+    void this.updateComplete.then(() => this.showRow(key));
+  }
+
+  /** Brings a new row into view and moves the focus there, so that it is announced. */
+  private showRow(key: string): void {
+    const added = this.renderRoot.querySelector(`li[data-key="${key}"] .row`);
+    added?.scrollIntoView({ block: "center" });
+    added?.querySelector("button")?.focus({ preventScroll: true });
   }
 
   private readonly suggest = (): void => {
@@ -400,6 +427,7 @@ export class MomentSettings extends LitElement {
   private open(id: string | undefined): boolean {
     if (this.isCodeInvalid) return false;
     this.opened = id;
+    this.memory = {};
     return true;
   }
 

@@ -23,6 +23,8 @@ import { hasContent, isTopicHidden, type TileContext } from "./tiles";
 export type WhenType = MomentWhen["type"];
 
 const MAX_SUGGESTED = 6;
+/** Of one kind, so that many lights leave room for what else matters. */
+const MAX_OF_KIND = 2;
 
 const isEmpty = (value: unknown): boolean =>
   value === undefined ||
@@ -150,14 +152,16 @@ export function suggestRules(
   const word = (name: MomentWord): MomentItem[] =>
     !isTopicHidden(name, topics) && hasContent({ tiles: [name] }, context) ? [name] : [];
   const unwanted = new Set([...entityIdSet(config.hide), ...entityIdSet(topics?.leave_out)]);
+  const few = (ids: string[], count = MAX_OF_KIND): string[] =>
+    [...new Set(ids)]
+      .filter((id) => !unwanted.has(id) && !config.rooms?.[areaOf(hass, id)]?.hide)
+      .slice(0, count);
   const suggest = (
     key: "moment_morning" | "moment_day" | "moment_evening",
     [start, end]: [string, string],
     items: MomentItem[],
   ): MomentRule => {
-    const tiles = [...new Set(items)]
-      .filter((item) => !unwanted.has(String(item)))
-      .slice(0, MAX_SUGGESTED);
+    const tiles = items.slice(0, MAX_SUGGESTED);
     return {
       name: t(hass, key),
       when: { type: "time", start, end },
@@ -178,28 +182,33 @@ export function suggestRules(
     suggest(
       "moment_morning",
       ["05:00", "10:00"],
-      [...word("events"), ...word("weather"), ...(main?.covers ?? []), ...(main?.lights ?? [])],
+      [
+        ...word("events"),
+        ...word("weather"),
+        ...few(main?.covers ?? []),
+        ...few(main?.lights ?? []),
+      ],
     ),
     suggest(
       "moment_day",
       ["10:00", "18:00"],
       [
         ...word("tasks"),
-        ...machines,
-        ...vacuums,
+        ...few(machines),
+        ...few(vacuums),
         ...word("openings"),
-        ...rooms.flatMap(({ room }) => room.climates),
+        ...few(rooms.flatMap(({ room }) => room.climates)),
       ],
     ),
     suggest(
       "moment_evening",
       ["18:00", "05:00"],
       [
-        ...(main?.lights ?? []),
-        ...televisionsOf(hass, main),
+        ...few(main?.lights ?? []),
+        ...few(televisionsOf(hass, main), 1),
         ...word("openings"),
-        ...locks,
-        ...scenesOf(hass, config, main),
+        ...few(locks),
+        ...few(scenesOf(hass, main)),
       ],
     ),
   ];
@@ -212,24 +221,21 @@ const entitiesWith = (items: Rated[], wanted: Rated["ability"]): string[] =>
 function televisionsOf(hass: HomeAssistant, room: Room | undefined): string[] {
   const players = room?.media ?? [];
   const televisions = players.filter((id) => hass.states[id]?.attributes.device_class === "tv");
-  return televisions.length > 0 ? televisions : players.slice(0, 1);
+  return televisions.length > 0 ? televisions : players;
+}
+
+/** The area of an entity, else that of its device. */
+function areaOf(hass: HomeAssistant, id: string): string {
+  const entry = hass.entities[id];
+  return entry?.area_id ?? hass.devices[entry?.device_id ?? ""]?.area_id ?? "";
 }
 
 /** Those of the main room first; scenes are in no list of the home model. */
-function scenesOf(
-  hass: HomeAssistant,
-  { rooms }: FullHouseConfig,
-  main: Room | undefined,
-): string[] {
-  const areaOf = (id: string): string => {
-    const entry = hass.entities[id];
-    return entry?.area_id ?? hass.devices[entry?.device_id ?? ""]?.area_id ?? "";
-  };
+function scenesOf(hass: HomeAssistant, main: Room | undefined): string[] {
   const scenes = Object.keys(hass.states)
     .filter((id) => domainOf(id) === "scene")
-    .filter((id) => !hass.entities[id]?.hidden && !hass.entities[id]?.entity_category)
-    .filter((id) => !rooms?.[areaOf(id)]?.hide);
-  const isInMain = (id: string): boolean => main !== undefined && areaOf(id) === main.id;
+    .filter((id) => !hass.entities[id]?.hidden && !hass.entities[id]?.entity_category);
+  const isInMain = (id: string): boolean => main !== undefined && areaOf(hass, id) === main.id;
   return [...scenes.filter(isInMain), ...scenes.filter((id) => !isInMain(id))];
 }
 

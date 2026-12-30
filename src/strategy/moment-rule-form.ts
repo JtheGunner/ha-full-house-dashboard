@@ -11,7 +11,7 @@ import {
 import { t, type LocaleKey } from "../core/i18n";
 import type { WhenType } from "../core/moment/edit";
 import { isWord } from "../core/moment/tiles";
-import { fieldsOf } from "../core/moment/when-fields";
+import { fieldsOf, type FormMemory } from "../core/moment/when-fields";
 import { weekdayName } from "../core/moment/when-text";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { form, text, type Field, type Values } from "./settings-parts";
@@ -39,6 +39,9 @@ const optionsOf = <T extends string>(
 ): { value: T; label: string }[] =>
   (Object.keys(labels) as T[]).map((value) => ({ value, label: t(hass, labels[value]) }));
 
+/** Takes what follows from the tiles as they are by then. */
+type ChangeTiles = (change: (tiles: MomentItem[]) => MomentItem[]) => void;
+
 export interface RuleChanges {
   rule: (change: Partial<MomentRule>) => void;
   kind: (type: WhenType) => void;
@@ -50,7 +53,7 @@ export interface RuleChanges {
 export function ruleForm(
   hass: HomeAssistant,
   { name, icon, when }: MomentRule,
-  { hasCalendars, today }: { hasCalendars: boolean; today: string },
+  { hasCalendars, today, memory }: { hasCalendars: boolean; today: string; memory: FormMemory },
   changes: RuleChanges,
 ): TemplateResult {
   const kinds = optionsOf(hass, KIND_LABELS).filter(
@@ -74,7 +77,7 @@ export function ruleForm(
       if (texts.length > 0) changes.rule(Object.fromEntries(texts));
     },
   )}
-  ${form(hass, whenFields(hass, when.type), fieldsOf(when, today), changes.when)}`;
+  ${form(hass, whenFields(hass, when.type), fieldsOf(when, today, memory), changes.when)}`;
 }
 
 function whenFields(hass: HomeAssistant, type: WhenType): Field[] {
@@ -117,7 +120,7 @@ export function contentForm(
   { kind, isLocked }: { kind: ContentKind; isLocked: boolean },
   changes: {
     kind: (kind: ContentKind) => void;
-    tiles: (tiles: MomentItem[]) => void;
+    tiles: ChangeTiles;
     cards: (event: CardsChanged) => void;
   },
 ): TemplateResult {
@@ -146,13 +149,7 @@ export function contentForm(
   }`;
 }
 
-function tilesForm(
-  hass: HomeAssistant,
-  tiles: MomentItem[],
-  change: (tiles: MomentItem[]) => void,
-): TemplateResult {
-  const words = tiles.filter(isWord);
-  const devices = tiles.filter((item) => !isWord(item)).map(entityIdOf);
+function tilesForm(hass: HomeAssistant, tiles: MomentItem[], change: ChangeTiles): TemplateResult {
   const options = MOMENT_WORDS.map((value) => ({ value, label: t(hass, WORD_LABELS[value]) }));
   return form(
     hass,
@@ -168,14 +165,20 @@ function tilesForm(
         selector: { entity: { multiple: true, reorder: true } },
       },
     ],
-    { words, devices },
-    (changed) => {
-      const chosen = { words, devices, ...changed };
-      const ids = [chosen.words, chosen.devices].flatMap((list) =>
-        Array.isArray(list) ? (list as string[]) : [],
-      );
-      // Entries that stay keep the way they were written.
-      change(ids.map((id) => tiles.find((item) => entityIdOf(item) === id) ?? id));
-    },
+    partsOf(tiles),
+    (changed) =>
+      change((current) => {
+        const { words, devices } = { ...partsOf(current), ...changed };
+        const ids = [words, devices].flatMap((list) =>
+          Array.isArray(list) ? (list as string[]) : [],
+        );
+        // Entries that stay keep the way they were written.
+        return ids.map((id) => current.find((item) => entityIdOf(item) === id) ?? id);
+      }),
   );
 }
+
+const partsOf = (tiles: MomentItem[]): Values => ({
+  words: tiles.filter(isWord),
+  devices: tiles.filter((item) => !isWord(item)).map(entityIdOf),
+});

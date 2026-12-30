@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { validateConfig, type MomentWhen } from "../config";
 import { changeWhen } from "./edit";
-import { fieldsOf, whenOf } from "./when-fields";
+import { fieldsOf, memoryAfter, whenOf, type FormMemory } from "./when-fields";
 
 const TODAY = "2026-12-30";
 
 /** What is stored after the form reported these changed fields. */
-function after(when: object, changed: Record<string, unknown>): MomentWhen {
+function after(when: object, changed: Record<string, unknown>, memory?: FormMemory): MomentWhen {
   const rules = [{ name: "A", when: when as MomentWhen }];
-  const moment = changeWhen({ rules }, 0, whenOf(when as MomentWhen, changed, TODAY));
+  const moment = changeWhen({ rules }, 0, whenOf(when as MomentWhen, changed, TODAY, memory));
   return moment.rules![0]!.when;
 }
 const isValid = (when: MomentWhen): boolean => {
@@ -89,6 +89,56 @@ describe("the fields of a date", () => {
     const once = date("2026-12-01", "2026-12-26");
     expect(after(once, { from: "2026-12-28" })).toEqual(date("2026-12-28", "2026-12-28"));
     expect(after(once, { to: "2026-11-20" })).toEqual(date("2026-11-20", "2026-11-20"));
+  });
+
+  it.each([
+    ["later", "2026-12-31", date("12-31", "12-31")],
+    ["earlier", "2026-01-05", date("01-05", "01-05")],
+  ])("move both days while they are the same: a %s first day", (_, from, expected) => {
+    expect(after(date("12-30", "12-30"), { from })).toEqual(expected);
+  });
+
+  it("take the first day along rather than cover most of the year", () => {
+    const today = date("12-30", "12-30");
+    expect(after(today, { to: "2026-12-26" })).toEqual(date("12-26", "12-26"));
+    // A few days, also over New Year, are what was meant.
+    expect(after(today, { to: "2026-12-31" })).toEqual(date("12-30", "12-31"));
+    expect(after(today, { to: "2027-01-06" })).toEqual(date("12-30", "01-06"));
+    expect(after(date("2026-12-30", "2026-12-30"), { from: "2026-12-24" })).toEqual(
+      date("2026-12-24", "2026-12-24"),
+    );
+  });
+
+  it("let every range be chosen, the first day before the last", () => {
+    for (const [from, to] of [
+      ["2026-12-01", "2026-12-26"],
+      ["2026-03-01", "2026-10-31"],
+      ["2026-10-01", "2027-05-31"],
+    ]) {
+      const first = after(date("12-30", "12-30"), { from });
+      expect(after(first, { to })).toEqual(date(from!.slice(5), to!.slice(5)));
+    }
+  });
+
+  it("stay days of one year when both are emptied", () => {
+    let when = date("2026-12-01", "2026-12-26");
+    let memory: FormMemory = {};
+    const change = (changed: Record<string, unknown>): void => {
+      const next = after(when, changed, memory);
+      memory = memoryAfter(when, changed, memory);
+      when = next;
+    };
+    change({ from: undefined });
+    change({ to: undefined });
+    expect(fieldsOf(when, TODAY, memory)).toMatchObject({ yearly: false });
+    change({ from: "2027-02-01" });
+    expect(when).toEqual(date("2027-02-01", "2027-02-01"));
+    change({ from: undefined });
+    change({ to: undefined });
+    change({ yearly: true });
+    expect(fieldsOf(when, TODAY, memory)).toMatchObject({ yearly: true });
+    change({ to: "2027-02-03" });
+    expect(when).toEqual(date("02-03", "02-03"));
   });
 
   it("set and clear both times together", () => {

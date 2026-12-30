@@ -632,6 +632,25 @@ describe("the moment area", () => {
     ]);
   });
 
+  it("hands an edited rule to Home Assistant, and its row stays open when it comes back", async () => {
+    const element = await editor({ moment: { rules: [rule("A"), rule("B")] } });
+    const inside = area(element);
+    find(inside, labelled("Edit: B")).click();
+    await inside.updateComplete;
+    const nameForm = (): Form =>
+      findAll<Form>(inside, "ha-form").find(({ schema }) => schema[0]?.name === "name")!;
+    const form = nameForm();
+    form.dispatchEvent(
+      new CustomEvent("value-changed", { detail: { value: { ...form.data, name: "Lunch" } } }),
+    );
+    await settled(element);
+    await inside.updateComplete;
+    expect(saved).toEqual([{ type, moment: { rules: [rule("A"), rule("Lunch")] } }]);
+    expect(area(element)).toBe(inside);
+    expect(nameForm()).toBe(form);
+    expect(form.data.name).toBe("Lunch");
+  });
+
   it("says why a rule does not count yet and keeps it on screen", async () => {
     const element = await editor({ moment: { rules: [rule("A")] } });
     await tell(element, { rules: [rule("")] });
