@@ -23,8 +23,8 @@ function amountOf(hass: HomeAssistant, { source, value, isPercent, isUsed }: Par
   const reported = stateText(hass, hass.states[source]);
   if (!isUsed) return reported;
   return isPercent
-    ? `${formatPercent(hass, value)} ${t(hass, "part_left")}`
-    : `${reported} ${t(hass, "part_used")}`;
+    ? t(hass, "part_left", { amount: formatPercent(hass, value) })
+    : t(hass, "part_used", { amount: reported });
 }
 
 /** How long the parts of a device still last. Resetting one asks first, it cannot be undone. */

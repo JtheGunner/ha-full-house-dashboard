@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { t } from "../../src/core/i18n";
 import { en } from "../../src/core/locales/en";
 import type { HomeAssistantClient } from "./support/client";
 import { deviceOf } from "./support/devices";
@@ -9,7 +10,7 @@ import { watchLayout } from "./support/layout";
 /** Three devices of the invented home measure power, and its pool fits no field. */
 const ENERGY = `${en.field_energy} · Full House Demo`;
 const POOL = "Pool";
-const OPEN = en.suggestions.replace("{count}", "2");
+const OPEN = t({}, "count_suggestions", { count: 2 });
 
 const lineOn = (page: Page): Locator => page.locator("fh-suggestions-card");
 const cardOn = (page: Page): Locator => page.locator("fh-found-card");
@@ -117,7 +118,7 @@ test("what was left out can be brought back", async ({ page, dashboard, press, h
   await expect(linesBelow(page, en.found_suggested)).toHaveCount(1);
   await expect(linesBelow(page, en.found_suggested)).toContainText(POOL);
   await page.goto(`${dashboard}/home`);
-  await expect(lineOn(page)).toContainText(en.one_suggestion);
+  await expect(lineOn(page)).toContainText(t({}, "count_suggestions", { count: 1 }));
 });
 
 test("somebody who is no administrator sees no suggestions", async ({

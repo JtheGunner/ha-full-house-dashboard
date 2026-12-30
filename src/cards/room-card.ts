@@ -4,7 +4,7 @@ import { runTap, automaticTap, type CardAction, type TileButton } from "../core/
 import { checkOptions, colorText, valueText } from "../core/card-options";
 import { entityIdOf } from "../core/config";
 import type { Room } from "../core/home-model";
-import { languageOf, t, type LocaleKey } from "../core/i18n";
+import { languageOf, t, widestCount, type LocaleKey } from "../core/i18n";
 import { friendlyName } from "../core/names";
 import { navigate, roomPath } from "../core/navigate";
 import type { Lamp } from "../core/lamp-light";
@@ -88,7 +88,7 @@ export const automaticButtons = (hass: HomeAssistant, room: Room, isWide: boolea
 export function roomText(hass: HomeAssistant, room: Room): string {
   const active = (ids: string[]) => ids.filter((id) => isActive(hass.states[id]));
   const lights = active(room.lights).length;
-  if (lights > 0) return `${lights} ${t(hass, lights === 1 ? "light_on" : "lights_on")}`;
+  if (lights > 0) return t(hass, "lights_on", { count: lights });
   const climates = active(room.climates).map((id) => hass.states[id]!);
   if (climates.length > 0) {
     const heats = climates.some(({ state, attributes }) =>
@@ -100,8 +100,25 @@ export function roomText(hass: HomeAssistant, room: Room): string {
   }
   if (active(room.media).length > 0) return t(hass, "media_on");
   const devices = active(runningDevices(room)).length;
-  if (devices > 0) return `${devices} ${t(hass, devices === 1 ? "device_on" : "devices_on")}`;
+  if (devices > 0) return t(hass, "devices_on", { count: devices });
   return t(hass, "all_off");
+}
+
+/**
+ * Everything `roomText` can say of any room, so that tiles beside each other keep the same height,
+ * also when one of them has no heating.
+ */
+export function roomTexts(hass: HomeAssistant, room: Room): string[] {
+  const counted = (key: LocaleKey, ids: string[]): string[] =>
+    widestCount(hass, key, Math.max(ids.length, 9)).split("\n");
+  return [
+    t(hass, "all_off"),
+    ...counted("lights_on", room.lights),
+    t(hass, "heating_on"),
+    t(hass, "climate_on"),
+    t(hass, "media_on"),
+    ...counted("devices_on", runningDevices(room)),
+  ];
 }
 
 /** What a lamp adds to the light of its room; nothing while it is off. */
@@ -166,6 +183,18 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
         font-size: 17px;
         hyphens: auto;
         overflow-wrap: break-word;
+      }
+      /* Our own words are never cut: a long one takes a second line, which then is always there. */
+      .words {
+        display: grid;
+      }
+      .words > * {
+        grid-area: 1 / 1;
+        white-space: normal;
+      }
+      .words > [data-text]::after {
+        content: attr(data-text);
+        visibility: hidden;
       }
       .icons {
         display: flex;
@@ -306,11 +335,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       </div>
       <button class="open cover" @click=${(event: Event) => this.tap(event, hass, room)}>
         <span class="name">${room.name}</span>
-        ${
-          config.hide_subtitle
-            ? nothing
-            : html`<span class="label">${this.subtitle(hass, room)}</span>`
-        }
+        ${config.hide_subtitle ? nothing : this.subtitle(hass, room)}
       </button>
       ${config.hide_buttons ? nothing : this.icons(hass, room, isLit)}
     </div>`;
@@ -330,11 +355,19 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     return temperature === undefined ? undefined : formatDegrees(hass, temperature);
   }
 
-  private subtitle(hass: HomeAssistant, room: Room): string {
+  private subtitle(hass: HomeAssistant, room: Room): TemplateResult {
     const { subtitle, subtitle_entity, subtitle_attribute } = this.config!;
-    if (subtitle) return subtitle;
-    if (subtitle_entity) return valueText(hass, subtitle_entity, subtitle_attribute);
-    return roomText(hass, room);
+    if (subtitle || subtitle_entity) {
+      const text = subtitle || valueText(hass, subtitle_entity!, subtitle_attribute);
+      return html`<span class="label">${text}</span>`;
+    }
+    // As high as the longest one, so that switching a light never moves what is below.
+    return html`<span class="words">
+      <span class="label">${roomText(hass, room)}</span>
+      ${roomTexts(hass, room).map(
+        (text) => html`<span class="label" aria-hidden="true" data-text=${text}></span>`,
+      )}
+    </span>`;
   }
 
   private tap(event: Event, hass: HomeAssistant, room: Room): void {

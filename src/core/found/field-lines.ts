@@ -1,7 +1,7 @@
 import { entityIdSet } from "../config";
 import type { Field, Source } from "../discovery/fields";
 import type { FieldName } from "../discovery/meanings";
-import { t, type LocaleKey } from "../i18n";
+import { t } from "../i18n";
 import { nameOfDevice } from "../names";
 import type { HomeAssistant } from "../types";
 import { fieldSubject, fieldText, sourceSubject } from "./field-choices";
@@ -30,7 +30,7 @@ const nameOfSource = (hass: HomeAssistant, source: Source): string =>
 const nameOfField = (hass: HomeAssistant, name: FieldName, sources: Source[]): string => {
   const names = sources.map((source) => nameOfSource(hass, source));
   const field = t(hass, FIELDS[name].name);
-  return names.length > 0 ? `${field} · ${firstOf(hass, names)}` : field;
+  return names.length > 0 ? `${field} · ${firstOf(hass, names, "sources_and_more")}` : field;
 };
 
 function suggestedLines({ hass, discovery, offered, now }: Context): FoundLine[] {
@@ -65,14 +65,10 @@ function suggestedLines({ hass, discovery, offered, now }: Context): FoundLine[]
 
 /** From how much it comes. */
 function amountText(hass: HomeAssistant, sources: Source[]): string {
-  const counted = (count: number, one: LocaleKey, several: LocaleKey): string =>
-    t(hass, count === 1 ? one : several).replace("{count}", String(count));
   const integrations = new Set(sources.map(({ platform }) => platform).filter(Boolean)).size;
-  const things = new Set(sources.flatMap((source) => source.things)).size;
-  return [
-    ...(integrations > 0 ? [counted(integrations, "found_sources_one", "found_sources")] : []),
-    counted(things, "found_devices_one", "found_devices"),
-  ].join(", ");
+  const count = new Set(sources.flatMap((source) => source.things)).size;
+  const things = t(hass, "found_field_devices", { count });
+  return integrations > 0 ? t(hass, "found_integrations", { count: integrations, things }) : things;
 }
 
 /** Each source of what is clear or accepted. */

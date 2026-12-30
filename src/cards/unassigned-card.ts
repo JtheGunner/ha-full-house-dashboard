@@ -97,9 +97,7 @@ export class UnassignedCard extends FullHouseCard<UnassignedCardConfig> {
         <span class="icon"><ha-icon .icon=${UNASSIGNED_ICON}></ha-icon></span>
         ${this.pageButton(
           TOPIC_PATHS.unassigned,
-          html`<span class="name"
-            >${count} ${t(hass, count === 1 ? "device_without_room" : "devices_without_room")}</span
-          >`,
+          html`<span class="name">${t(hass, "devices_without_room", { count })}</span>`,
         )}
       </div>`;
     return html`${listHeading(t(hass, "not_assigned"))}

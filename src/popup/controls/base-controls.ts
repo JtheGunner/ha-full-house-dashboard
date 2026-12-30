@@ -83,6 +83,8 @@ export const controlStyles = css`
     font-size: 13px;
     line-height: 1.2;
     overflow-wrap: anywhere;
+    hyphens: auto;
+    hyphenate-limit-chars: 10 4 4;
   }
   button:disabled,
   select:disabled {

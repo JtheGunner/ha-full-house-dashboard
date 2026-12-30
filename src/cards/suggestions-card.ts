@@ -52,10 +52,7 @@ export class SuggestionsCard extends FullHouseCard<FullHouseCardConfig> {
   protected override render(): TemplateResult | typeof nothing {
     const { hass, count } = this;
     if (!hass || count === 0) return nothing;
-    const text =
-      count === 1
-        ? t(hass, "one_suggestion")
-        : t(hass, "suggestions").replace("{count}", String(count));
+    const text = t(hass, "count_suggestions", { count });
     return html`<button @click=${() => navigate(this, TOPIC_PATHS.found)}>
       <ha-icon icon="mdi:lightbulb-on-outline" aria-hidden="true"></ha-icon>${text}<ha-icon
         icon="mdi:chevron-right"

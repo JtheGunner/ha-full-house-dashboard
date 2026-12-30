@@ -9,6 +9,7 @@ import {
   list,
   machine,
   many,
+  reading,
   single,
   socket,
   vacuum,
@@ -193,6 +194,28 @@ describe("fh-found-card", () => {
     await element.updateComplete;
     expect(names(element).filter((name) => name.includes("tickets"))).toHaveLength(83);
   });
+
+  it.each([
+    ["en", "6 sources", "6 browsers of the same kind"],
+    ["de", "6 Quellen", "6 Browser derselben Art"],
+    ["ru", "6 источников", "6 браузеров одного типа"],
+  ])(
+    "counts sources and browsers that stand together in %s",
+    async (language, sources, browsers) => {
+      const meters = many(6, (index) =>
+        reading("power", `meter${index}`, "", { platform: "mqtt" }),
+      );
+      const screens = many(6, (index) => ({
+        ...browser()[0]!,
+        id: `media_player.screen${index}`,
+        device: `screen${index}`,
+      }));
+      const server = new Server({ fields: { energy: "show" } });
+      const { element } = await open([...meters, ...screens], { server, language });
+      await openLeftOut(element);
+      expect(findAll(element, ".bundle:not(.rest) .name").map(textOf)).toEqual([sources, browsers]);
+    },
+  );
 
   it("counts the rest, which can be opened as well", async () => {
     const element = await show(connect(largeHome(), new Server()), { type });

@@ -1,6 +1,6 @@
 import type { Found, ProgramParts } from "../discovery/abilities";
 import { programState, type ProgramState } from "../discovery/words";
-import { asTitle, t } from "../i18n";
+import { t } from "../i18n";
 import { nameOfDevice } from "../names";
 import { DURATIONS, formatTime, reportedNumber, reportedState, stateText } from "../state";
 import type { HomeAssistant } from "../types";
@@ -89,7 +89,7 @@ function saysOf(
   state: MachineView["state"],
   now: Date,
 ): Omit<MachineView, "entity" | "name" | "icon" | "state"> {
-  if (state === "unreachable") return { figure: asTitle(t(hass, "not_reachable")), detail: "" };
+  if (state === "unreachable") return { figure: t(hass, "device_not_reachable"), detail: "" };
   const word = t(hass, `program_${state}`);
   if (state === "off") return { figure: word, detail: "" };
   const name = wordsOf(hass, program.program);
@@ -103,13 +103,13 @@ function saysOf(
   const doneAt = doneTime && formatTime(hass, doneTime);
   // Before the start there is no phase yet.
   const phase = state === "waiting" ? undefined : wordsOf(hass, program.phase);
-  const figure = (end && timeLeft(end, now)) ?? phase ?? word;
+  const figure = (end && timeLeft(hass, end, now)) ?? phase ?? word;
   return {
     figure,
     detail: [
       state === "running" || figure === word ? undefined : word,
       name,
-      doneAt && `${t(hass, "done_at")} ${doneAt}`,
+      doneAt && t(hass, "done_at", { time: doneAt }),
     ]
       .filter((text) => text !== undefined)
       .join(" · "),
@@ -144,10 +144,11 @@ function endsOf(
 }
 
 /** "42 min" or "1:20 h" */
-function timeLeft(end: Date, now: Date): string {
+function timeLeft(hass: HomeAssistant, end: Date, now: Date): string {
   const minutes = Math.max(1, Math.round((end.getTime() - now.getTime()) / MINUTE));
-  if (minutes < 60) return `${minutes} min`;
-  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")} h`;
+  if (minutes < 60) return t(hass, "minutes_left", { value: minutes });
+  const value = `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+  return t(hass, "hours_left", { value });
 }
 
 /** The name of a program or phase, as long as there is one. */

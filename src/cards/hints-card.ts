@@ -147,7 +147,7 @@ export class HintsCard extends FullHouseCard<FullHouseCardConfig> implements Hin
     const limit = this.narrow.matches ? SHOWN_NARROW : SHOWN_WIDE;
     const shown = this.isOpen ? hints : hints.slice(0, limit);
     return html`<div class="page" style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}>
-      <h2 tabindex="-1">${count} ${t(hass, count === 1 ? "hint" : "hints")}</h2>
+      <h2 tabindex="-1">${t(hass, "count_hints", { count })}</h2>
       ${
         count === 0
           ? html`<div class="surface empty">${t(hass, "no_hints")}</div>`
@@ -184,7 +184,7 @@ export class HintsCard extends FullHouseCard<FullHouseCardConfig> implements Hin
       aria-expanded=${isOpen}
       @click=${() => (this.isOpen = !isOpen)}
     >
-      ${isOpen ? t(hass, "show_less") : t(hass, "and_more").replace("{count}", String(others))}
+      ${isOpen ? t(hass, "show_less") : t(hass, "more_hints", { count: others })}
     </button>`;
   }
 }

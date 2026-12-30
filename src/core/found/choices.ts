@@ -224,7 +224,7 @@ export function changedText(
     case "shown":
       if (subject.type === "presence") {
         const name = subject.options?.find(({ id }) => id === option)?.name;
-        return t(hass, "found_presence_for").replace("{name}", name ?? "");
+        return t(hass, "found_presence_for", { name: name ?? "" });
       }
       if (before.is === "shown") return t(hass, isUsed ? "found_read_used" : "found_read_left");
       return placeText(hass, discovery, subject);

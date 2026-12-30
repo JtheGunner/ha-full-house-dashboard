@@ -2,7 +2,7 @@ import { html, nothing, type TemplateResult } from "lit";
 import { warningStyle } from "../core/accent";
 import type { Rated } from "../core/discovery/rating";
 import { EveryMinute } from "../core/every-minute";
-import { asTitle, t } from "../core/i18n";
+import { t } from "../core/i18n";
 import { modeOf, styleOf } from "../core/tokens";
 import { householdOf, type Line } from "../core/topics/household";
 import { watchedIn } from "../core/topics/watched";
@@ -69,7 +69,7 @@ export class HouseholdCard extends FullHouseCard<TopicPageConfig> {
       lines.length === 0
         ? nothing
         : html`${heading(title)} ${lineList(hass, lines, (entityId) => this.popup({ entityId }))}`;
-    const needsTitle = asTitle(t(hass, "needs_you"));
+    const needsTitle = t(hass, "title_needs_you");
     const isAllDone = needs.length + silent.length === 0;
     return html`<div class="page" style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}>
       ${
@@ -78,7 +78,7 @@ export class HouseholdCard extends FullHouseCard<TopicPageConfig> {
               <div class="surface empty">${t(hass, "all_done")}</div>`
           : list(needsTitle, needs)
       }
-      ${list(asTitle(t(hass, "not_reachable")), silent)} ${list(t(hass, "all_good"), fine)}
+      ${list(t(hass, "title_not_reachable"), silent)} ${list(t(hass, "all_good"), fine)}
     </div>`;
   }
 

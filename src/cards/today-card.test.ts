@@ -385,6 +385,14 @@ describe("fh-today-page-card", () => {
     expect(lines(element).at(-1)).toBe("and 3 more");
   });
 
+  it("says in German that there is one more event, not one more task", async () => {
+    const element = await page(homeWith([CALENDARS[0]!], "de"));
+    const many = Array.from({ length: 11 }, (_, index) => ({ ...film, summary: `Film ${index}!` }));
+    connection.last(FAMILY).push(many);
+    await element.updateComplete;
+    expect(lines(element).at(-1)).toBe("und 1 weiterer");
+  });
+
   it("says when there is no event in these days, or none can be read", async () => {
     const element = await page(homeWith([CALENDARS[0]!]));
     const says = (text: string): void =>

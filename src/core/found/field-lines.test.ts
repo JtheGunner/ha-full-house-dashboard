@@ -166,6 +166,14 @@ describe("the lines of fields", () => {
     ]);
   });
 
+  it("have the case and the forms of Russian", () => {
+    const { lines } = pageOf(adminOf(homeOf([...POOL, ...CODE], "ru")));
+    expect(lines.map(({ name, text }) => `${name} | ${text}`)).toEqual([
+      "Разработка · Code host | 1 интеграция, 2 устройства или проекта",
+      "Pool | Измеряет pH и расход, не подходит ни к одной категории",
+    ]);
+  });
+
   it("list a source by hand in a field that was left out, and still offer the field", () => {
     const topics: TopicsConfig = {
       fields: { development: "leave_out" },

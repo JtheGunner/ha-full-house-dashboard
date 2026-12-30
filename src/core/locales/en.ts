@@ -1,3 +1,10 @@
+/**
+ * A text with one form for each kind of count that a language tells apart; which these are says
+ * `Intl.PluralRules`. In some languages "one" also stands for 21, so a form always has the number
+ * where English has it, and where English has none it must fit both.
+ */
+export type PluralForms = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
+
 export const en = {
   home: "Home",
   rooms: "Rooms",
@@ -20,23 +27,30 @@ export const en = {
   all_good: "All good",
   switch_to_dark: "Switch to dark mode",
   switch_to_light: "Switch to light mode",
-  battery_low: "battery low",
-  hint: "hint",
-  hints: "hints",
+  // `count_…` is a short text in the header or on a tile, `title_…` the title of the list behind it.
+  count_batteries_low: { one: "{count} battery low", other: "{count} batteries low" },
+  title_batteries_low: { one: "Battery low", other: "Batteries low" },
+  // Detectors that warn (smoke, gas, water) and sensors that report a problem.
+  count_problems: { one: "{count} problem", other: "{count} problems" },
+  title_problems: { one: "Problem", other: "Problems" },
+  lights_on: { one: "{count} light on", other: "{count} lights on" },
+  title_lights_on: { one: "Light on", other: "Lights on" },
+  // Windows, doors, locks and gates that are open: a state, not the button `open`.
+  count_open: { one: "{count} open", other: "{count} open" },
+  title_open: "Open",
+  // Dangers, faults, upkeep, plants and low batteries, together on one card.
+  count_hints: { one: "{count} hint", other: "{count} hints" },
   no_hints: "No hints at the moment",
-  one_suggestion: "1 suggestion",
-  suggestions: "{count} suggestions",
+  // What could be useful, on a line of the home view that leads to "What was found".
+  count_suggestions: { one: "{count} suggestion", other: "{count} suggestions" },
+  // The name of a part that wears out, such as "Filter".
   part_due: "{part} due",
   show_less: "Show less",
-  problem: "problem",
-  lights_on: "lights on",
-  light_on: "light on",
-  open_now: "open",
   active_now: "Active now",
   nothing_active: "Nothing is active right now",
+  // A button; `all_off` below is a state.
   all_lights_off: "All lights off",
-  device_on: "device on",
-  devices_on: "devices on",
+  devices_on: { one: "{count} device on", other: "{count} devices on" },
   all_off: "All off",
   heating_on: "Heating",
   climate_on: "Climate on",
@@ -64,6 +78,7 @@ export const en = {
   decrease: "Cooler",
   card_failed: "This card could not be shown",
   now: "Now",
+  now_degrees: "Now {value}",
   target_temperature: "Target temperature",
   heat_to: "Heat to",
   cool_to: "Cool to",
@@ -204,7 +219,7 @@ export const en = {
   add_popup_kind: "Add for all devices of a kind",
   reset_content: "Reset content to default",
   no_form: "The form is not available here. Change the settings in the code of the dashboard.",
-  not_applied: "The latest change does not count yet:",
+  not_applied: "The latest change does not count yet: {details}",
   pages: "Pages",
   bar: "Bar",
   bar_home: "Home",
@@ -222,28 +237,52 @@ export const en = {
   program_finished: "Finished",
   program_stopped: "Stopped",
   program_off: "Off",
-  done_at: "done at",
-  not_reachable: "not reachable",
-  needs_you: "needs you",
-  need_you: "need you",
+  done_at: "done at {time}",
+  // A caption beside a time of day.
+  title_done_at: "Done at",
+  // What is left of the time, such as "42 min" or "1:20 h".
+  minutes_left: "{value} min",
+  hours_left: "{value} h",
+  // Devices, doors, windows and detectors.
+  count_not_reachable: { one: "{count} not reachable", other: "{count} not reachable" },
+  // Heading above one or more devices.
+  title_not_reachable: "Not reachable",
+  // The state of one device, door, detector or alarm system.
+  device_not_reachable: "Not reachable",
+  // Devices, such as a finished washing machine or a dry plant.
+  count_need_you: { one: "{count} needs you", other: "{count} need you" },
+  // Names of devices. The form fits how many there are, which the text itself does not say.
+  need_you_names: { one: "needs you: {names}", other: "need you: {names}" },
+  // Heading above one or more devices.
+  title_needs_you: "Needs you",
   all_done: "All done",
   maintenance_due: "Maintenance due",
-  part_left: "left",
-  part_used: "used",
+  // The amount has its unit, such as "5 %" or "12 h".
+  part_left: "{amount} left",
+  part_used: "{amount} used",
   needs_care: "Needs care",
-  plant_moisture: "Moisture",
-  plant_conductivity: "Nutrients",
-  plant_temperature: "Temperature",
-  plant_humidity: "Humidity",
-  too_low: "too low",
-  too_high: "too high",
+  plant_moisture_low: "Moisture too low",
+  plant_moisture_high: "Moisture too high",
+  plant_conductivity_low: "Nutrients too low",
+  plant_conductivity_high: "Nutrients too high",
+  plant_temperature_low: "Temperature too low",
+  plant_temperature_high: "Temperature too high",
+  plant_humidity_low: "Humidity too low",
+  plant_humidity_high: "Humidity too high",
+  plant_brightness_low: "Brightness too low",
+  plant_brightness_high: "Brightness too high",
+  // The state of one plant sensor.
+  device_battery_low: "Battery low",
   all_closed: "All closed",
-  watched: "watched",
+  // Doors, windows, locks and detectors that the dashboard keeps an eye on.
+  count_watched: { one: "{count} watched", other: "{count} watched" },
   door_open: "Door open",
   window_open: "Window open",
-  door_lock: "Lock",
-  door_opener: "Opener",
-  door_contact: "Contact",
+  door_lock_silent: "Lock not reachable",
+  // The drive of a gate or garage door.
+  door_opener_silent: "Opener not reachable",
+  // The sensor that tells whether a door or window is open.
+  door_contact_silent: "Contact not reachable",
   without_area: "Other",
   no_danger: "No danger",
   danger_smoke: "Smoke",
@@ -256,24 +295,31 @@ export const en = {
   topic_home: "At home",
   topics: "Topics",
   people: "People",
+  // Where a person is, after a name and a colon, or alone and then with a capital letter.
   at_home: "at home",
   away: "away",
+  name_at_home: "{name} at home",
+  name_away: "{name} away",
+  // How many people are at home, and of how many it is not known.
+  count_at_home: { one: "{count} at home", other: "{count} at home" },
   nobody_home: "Nobody at home",
-  unsure: "unsure",
+  count_unsure: { one: "{count} unsure", other: "{count} unsure" },
   not_sure: "Not sure",
   not_assigned: "Not assigned",
   assign_devices: "Assign your devices to areas in Home Assistant, and they become rooms.",
-  device_without_room: "device without a room",
-  devices_without_room: "devices without a room",
+  devices_without_room: {
+    one: "{count} device without a room",
+    other: "{count} devices without a room",
+  },
   done: "Done",
   reachable_again: "Reachable again",
   detectors: "Detectors",
   all_day: "All day",
   tomorrow: "Tomorrow",
-  in_time: "in",
+  in_minutes: "in {value} min",
+  in_hours: "in {value} h",
   today: "Today",
-  open_task: "task open",
-  open_tasks: "tasks open",
+  open_tasks: { one: "{count} task open", other: "{count} tasks open" },
   overdue: "Overdue",
   no_date: "No date",
   nothing_planned: "Nothing planned",
@@ -282,7 +328,19 @@ export const en = {
   tasks_unreadable: "The tasks cannot be read",
   list_unreadable: "This list cannot be read",
   next_days: "Next seven days",
-  and_more: "and {count} more",
+  // Events of a calendar: the last line of a day on the page Today.
+  more_events: { one: "and {count} more", other: "and {count} more" },
+  // Tasks of a to-do list: the last line of a list on the page Today.
+  more_tasks: { one: "and {count} more", other: "and {count} more" },
+  // Hints: the button below the first ones.
+  more_hints: { one: "and {count} more", other: "and {count} more" },
+  // Parts of a device to replace, such as filters and brushes. `{first}` has the names of the first
+  // ones, or the level of the most worn one, such as "3 %".
+  parts_and_more: { one: "{first} and {count} more", other: "{first} and {count} more" },
+  // Names of integrations and devices, the first ones in `{first}`.
+  sources_and_more: { one: "{first} and {count} more", other: "{first} and {count} more" },
+  // Devices of an integration: the last line of a list.
+  more_devices: { one: "and {count} more", other: "and {count} more" },
   leave_out: "Leave out",
   level_left: "What is left",
   level_used: "What is used up",
@@ -303,15 +361,19 @@ export const en = {
     "The automatic selection finds this. You can correct it, and your choice counts at once for the cards that are on your dashboard. New tiles, cards and pages no longer appear by themselves, because you edit it by hand now.",
   found_no_tile:
     "Your dashboard has no tile for these devices, and no list of Security or Household that always shows them. What has a room stays in it.",
-  found_header_speaks: "The header card says when these devices need you.",
-  found_header_and_hints_speak:
-    "The header card and the card with the hints say when these devices need you.",
+  // The text above and one more sentence.
+  found_no_tile_but_header:
+    "Your dashboard has no tile for these devices, and no list of Security or Household that always shows them. What has a room stays in it. The header card says when these devices need you.",
+  found_no_tile_but_header_and_hints:
+    "Your dashboard has no tile for these devices, and no list of Security or Household that always shows them. What has a room stays in it. The header card and the card with the hints say when these devices need you.",
   found_alone:
     "A single device gets no topic of its own. It stays in its room, and the home view says when it needs you.",
   found_nothing:
     "Nothing has been found for the topics yet. Washing machines, windows, plants, calendars and the like appear here by themselves.",
+  // A heading above questions.
   found_suggested: "Could be useful",
   found_suggested_note: "The dashboard recognised these, but does not know if you want them.",
+  // Fields of life: headings, and buttons that say where something belongs. Development is that of software.
   field_activity: "Activity",
   field_health: "Health",
   field_technology: "Technology",
@@ -319,18 +381,26 @@ export const en = {
   field_energy: "Energy",
   field_media: "Media",
   field_environment: "Environment",
+  // What a source of values is. Its page does not exist yet and comes with a later version.
   found_recognised: "Recognised, its page follows",
   found_accepted: "Accepted, its page follows",
+  // A field is one of the seven above, not a topic.
   found_left_out_with_field: "Left out with its field",
+  // In place of the name of a device with values about somebody's health.
   found_private_device: "A private device",
   found_no_page: "Without a page yet",
   found_browser: "A browser that shows the dashboard",
-  found_browsers: "browsers",
-  found_field_sources: "sources",
-  found_sources: "{count} integrations",
-  found_sources_one: "{count} integration",
-  found_devices: "{count} devices or projects",
-  found_devices_one: "{count} device or project",
+  // What several lines of the same kind are together, with their number.
+  found_browsers: { one: "{count} browser", other: "{count} browsers" },
+  found_field_sources: { one: "{count} source", other: "{count} sources" },
+  // Such as repositories.
+  found_field_devices: { one: "{count} device or project", other: "{count} devices or projects" },
+  // `{things}` is the text above, with its number.
+  found_integrations: {
+    one: "{count} integration, {things}",
+    other: "{count} integrations, {things}",
+  },
+  // `{what}` is a list of the texts below, such as "volume and pressure". Write them as they fit here.
   found_measures: "Measures {what}, fits no topic",
   class_volume_storage: "fill level",
   class_volume: "volume",
@@ -380,6 +450,7 @@ export const en = {
   found_default_list:
     "Home Assistant sets this list up by itself. It appears in Today as soon as there is a calendar or another list.",
   found_today_gone: "Your dashboard has no card for today any more",
+  // The count is always 20.
   found_too_many:
     "This service has more than {count} of them, and only the first {count} are shown",
   found_counting: "Week numbers and the like are left out",
@@ -394,9 +465,10 @@ export const en = {
   found_presence_asked:
     "This helper says whether somebody is at home. Whom does it mean? Leave it out if it means nobody in particular.",
   found_presence_for: "Now tells whether {name} is at home",
-  found_helpers: "helpers for presence",
+  // Helpers of Home Assistant, such as a switch or a group.
+  found_helpers: { one: "{count} helper for presence", other: "{count} helpers for presence" },
   found_checking: "The sources are being checked",
-  found_source: "Source",
+  found_source: "Source: {name}",
   found_combines: "Combines several sources",
   found_helper: "A helper for presence",
   found_agreed: "The reliable sources agree",
@@ -404,9 +476,13 @@ export const en = {
   found_used: "Used by an automation or a helper",
   found_disputed: "Not sure, the sources contradict each other",
   found_person_itself: "Person in Home Assistant",
+  // The next four follow the name of a source and a colon.
   found_source_unknown: "says nothing right now",
   found_source_stale: "no new position for more than a day",
-  found_source_jumpy: "changes too often, {count} times in 7 days",
+  found_source_jumpy: {
+    one: "changes too often, {count} time in 7 days",
+    other: "changes too often, {count} times in 7 days",
+  },
   found_source_no_history: "less than two days of history",
   found_now_in: "Now shown in",
   found_now_without_tile: "Now included, without its own tile",
@@ -416,24 +492,41 @@ export const en = {
   found_not_saved: "Not saved, see below",
   found_yaml:
     "This dashboard is kept in a YAML file, which Home Assistant cannot change. Put this into your file under strategy:, in place of topics if it is already there.",
-  found_same_kind: "of the same kind",
-  found_programs: "machines",
-  found_cleaners: "robots",
-  found_worn: "devices with parts to replace",
-  found_parts: "parts to replace",
-  found_openings: "windows, doors and locks",
-  found_alarms: "alarm systems",
-  found_detectors: "detectors",
-  found_plants: "plants",
-  found_calendars: "calendars",
-  found_lists: "to-do lists",
-  found_contacts: "contacts",
-  found_socket_list: "sockets",
-  further_value: "further value",
-  further_values: "further values",
-  of_integration: "of {count} integration",
-  of_integrations: "of {count} integrations",
-  and_without_integration: "and {count} without one",
+  // `{things}` is one of the texts below, with its number.
+  found_same_kind: "{things} of the same kind",
+  found_programs: { one: "{count} machine", other: "{count} machines" },
+  found_cleaners: { one: "{count} robot", other: "{count} robots" },
+  found_worn: {
+    one: "{count} device with parts to replace",
+    other: "{count} devices with parts to replace",
+  },
+  found_parts: { one: "{count} part to replace", other: "{count} parts to replace" },
+  found_openings: {
+    one: "{count} window, door or lock",
+    other: "{count} windows, doors and locks",
+  },
+  found_alarms: { one: "{count} alarm system", other: "{count} alarm systems" },
+  found_detectors: { one: "{count} detector", other: "{count} detectors" },
+  found_plants: { one: "{count} plant", other: "{count} plants" },
+  found_calendars: { one: "{count} calendar", other: "{count} calendars" },
+  found_lists: { one: "{count} to-do list", other: "{count} to-do lists" },
+  // Sensors on doors and windows, not people.
+  found_contacts: { one: "{count} contact", other: "{count} contacts" },
+  found_socket_list: { one: "{count} socket", other: "{count} sockets" },
+  found_people: { one: "{count} person", other: "{count} people" },
+  found_devices: { one: "{count} device", other: "{count} devices" },
+  found_entities: { one: "{count} entity", other: "{count} entities" },
+  further_values: { one: "{count} further value", other: "{count} further values" },
+  // `{values}` is the text above, with its number.
+  of_integrations: {
+    one: "{values} of {count} integration",
+    other: "{values} of {count} integrations",
+  },
+  // `{values}` is the text above, with both numbers; `{count}` are further values.
+  and_without_integration: {
+    one: "{values} and {count} without one",
+    other: "{values} and {count} without one",
+  },
   without_integration: "Without an integration",
   found_rest_note:
     "The topics have no use for these. Lights, heating and other devices of your rooms are among them and stay there. The others, such as the values of a phone, a tablet or a car, say little about your home and are only counted here. That is no fault.",
@@ -533,3 +626,8 @@ export const en = {
 } as const;
 
 export type LocaleKey = keyof typeof en;
+
+/** What every language has to say; a text has forms where the English one has them. */
+export type Locale = {
+  [K in LocaleKey]: (typeof en)[K] extends string ? string : PluralForms;
+};

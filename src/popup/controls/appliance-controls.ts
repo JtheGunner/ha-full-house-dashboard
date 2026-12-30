@@ -5,7 +5,7 @@ import type { FullHouseConfig } from "../../core/config";
 import type { ProgramParts } from "../../core/discovery/abilities";
 import { machineFor } from "../../core/discovery/discovery";
 import { EveryMinute } from "../../core/every-minute";
-import { asTitle, t } from "../../core/i18n";
+import { t } from "../../core/i18n";
 import { isUnavailable } from "../../core/state";
 import { dueMaintenance, machineOf, type MachineView } from "../../core/topics/machine";
 import type { HomeAssistant } from "../../core/types";
@@ -86,7 +86,7 @@ export class ApplianceControls extends DeviceControls {
       has.program ? this.line(t(hass, "program"), view.program) : nothing,
       // Without a time, the phase is the figure already.
       has.phase && hasEnd ? this.line(t(hass, "phase"), view.phase) : nothing,
-      hasEnd ? this.line(asTitle(t(hass, "done_at")), view.doneAt) : nothing,
+      hasEnd ? this.line(t(hass, "title_done_at"), view.doneAt) : nothing,
       has.pause || has.resume || has.unload
         ? html`<div class="actions">
             ${this.buttons(this.actions(hass, has, view.state), true)}

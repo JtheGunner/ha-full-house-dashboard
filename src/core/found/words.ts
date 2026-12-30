@@ -23,7 +23,7 @@ const ABILITIES: Record<AbilityName, { text: LocaleKey; things: LocaleKey; icon:
   care: { text: "found_care", things: "found_plants", icon: "mdi:flower-outline" },
   events: { text: "found_events", things: "found_calendars", icon: "mdi:calendar-outline" },
   tasks: { text: "found_tasks", things: "found_lists", icon: "mdi:format-list-checks" },
-  person: { text: "found_person", things: "people", icon: "mdi:account-outline" },
+  person: { text: "found_person", things: "found_people", icon: "mdi:account-outline" },
 };
 
 const REASONS: Record<LeftReason, LocaleKey> = {
@@ -41,7 +41,7 @@ const REASONS: Record<LeftReason, LocaleKey> = {
 export const QUESTIONS: Record<Question, { text: LocaleKey; things: LocaleKey }> = {
   left_or_used: { text: "found_ask_level", things: "found_parts" },
   part_of_building: { text: "found_ask_building", things: "found_contacts" },
-  is_program: { text: "found_ask_program", things: "devices" },
+  is_program: { text: "found_ask_program", things: "found_devices" },
 };
 
 export const THINGS = Object.fromEntries(
@@ -79,7 +79,7 @@ const CLASSES: Record<string, LocaleKey> = {
 export function measuresText(hass: HomeAssistant, classes: string[]): string {
   const names = classes.flatMap((name) => CLASSES[name] ?? []).map((key) => t(hass, key));
   const list = new Intl.ListFormat(languageOf(hass), { type: "conjunction" });
-  return t(hass, "found_measures").replace("{what}", () => list.format(names));
+  return t(hass, "found_measures", { what: list.format(names) });
 }
 
 const isMower = (entityId = ""): boolean => entityId.startsWith("lawn_mower.");
@@ -92,13 +92,13 @@ export const abilityText = (hass: HomeAssistant, { ability, entities }: Rated): 
   t(hass, isMower(entities[0]) ? "found_mows" : ABILITIES[ability].text);
 
 export const reasonText = (hass: HomeAssistant, reason: LeftReason): string =>
-  t(hass, REASONS[reason]).replaceAll("{count}", String(MAX_PER_INTEGRATION));
+  t(hass, REASONS[reason], { count: MAX_PER_INTEGRATION });
 
 const MAX_NAMES = 4;
 
 /** The first names of a list, and how many more there are. */
-export function firstOf(hass: HomeAssistant, names: string[]): string {
-  const more = names.length - MAX_NAMES;
-  const rest = more > 0 ? ` ${t(hass, "and_more").replace("{count}", String(more))}` : "";
-  return `${names.slice(0, MAX_NAMES).join(", ")}${rest}`;
+export function firstOf(hass: HomeAssistant, names: string[], more: LocaleKey): string {
+  const first = names.slice(0, MAX_NAMES).join(", ");
+  const count = names.length - MAX_NAMES;
+  return count > 0 ? t(hass, more, { first, count }) : first;
 }

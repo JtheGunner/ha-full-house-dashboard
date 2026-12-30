@@ -4,7 +4,7 @@ import type { Tile } from "../core/discovery/layout";
 import { EveryMinute } from "../core/every-minute";
 import { hintsPlace, HintsBelow } from "../core/hints-place";
 import { lowBatteries, type Home, type Room } from "../core/home-model";
-import { asTitle, languageOf, t, type LocaleKey } from "../core/i18n";
+import { languageOf, t, widestCount, type LocaleKey } from "../core/i18n";
 import {
   formatDegrees,
   isActive,
@@ -105,6 +105,10 @@ const allGoodChip = (hass: HomeAssistant): Chip => ({
   kind: "cover",
   text: t(hass, "all_good"),
 });
+
+/** The width for every count with as many digits, whose form can be longer or shorter. */
+const widestLike = (hass: HomeAssistant, text: LocaleKey, count: number): string =>
+  widestCount(hass, text, 10 ** String(count).length - 1);
 
 const activeOf = (hass: HomeAssistant, pick: (room: Room) => string[], home: Home): string[] =>
   home.rooms.flatMap(pick).filter((id) => isActive(hass.states[id]));
@@ -491,13 +495,17 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     );
   }
 
-  private deviceChip(hass: HomeAssistant, { figure, title, topic, entities }: Untold): Chip {
+  private deviceChip(
+    hass: HomeAssistant,
+    { figure, counted, title, topic, entities }: Untold,
+  ): Chip {
     const { icon } = TOPIC_LOOKS[topic];
     return {
       name: "device",
       icon,
       text: figure,
-      target: { title: asTitle(t(hass, title)), icon, entities },
+      widest: counted && widestLike(hass, counted.text, counted.count),
+      target: { title: t(hass, title), icon, entities },
     };
   }
 
@@ -509,20 +517,22 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const chips: Chip[] = [];
     const list = (
       name: ChipName,
-      key: LocaleKey,
+      text: LocaleKey,
+      title: LocaleKey,
       icon: string,
       entities: string[],
       kind?: KindName,
     ): void => {
-      if (entities.length === 0) return;
-      const text = t(hass, key);
+      const count = entities.length;
+      if (count === 0) return;
       chips.push({
         name,
         icon,
         kind,
         isWarning: kind === undefined,
-        text: `${entities.length} ${text}`,
-        target: { title: asTitle(text), icon, entities, kind },
+        text: t(hass, text, { count }),
+        widest: widestLike(hass, text, count),
+        target: { title: t(hass, title, { count }), icon, entities, kind },
       });
     };
     const weather = home.weather ? hass.states[home.weather] : undefined;
@@ -537,14 +547,21 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       });
     const { hasHintsCard } = this;
     if (hasHintsCard && this.hintsBelow.isBelow) chips.push(this.hintsChip(hass));
-    if (!hasHintsCard) list("problems", "problem", "mdi:alert-outline", problems);
+    if (!hasHintsCard)
+      list("problems", "count_problems", "title_problems", "mdi:alert-outline", problems);
     chips.push(...this.lightsChip(hass, lights));
     if (operable) chips.push(this.openingsChip(hass, reports, operable));
-    else list("openings", "open_now", OPEN_ICON, openings, "cover");
+    else list("openings", "count_open", "title_open", OPEN_ICON, openings, "cover");
     if (rest) chips.push(rest);
     // Before the answer it would only come and go, unlike a danger, which cannot wait.
     if (hasHintsCard === false)
-      list("batteries", "battery_low", "mdi:battery-alert-variant-outline", batteries);
+      list(
+        "batteries",
+        "count_batteries_low",
+        "title_batteries_low",
+        "mdi:battery-alert-variant-outline",
+        batteries,
+      );
     const isGood = isGoodButOpen && openings.length === 0;
     if (!operable && isGood && !hasHintsCard) chips.push(allGoodChip(hass));
     if (this.hasPeople) chips.push(...this.peopleChip(hass));
@@ -573,32 +590,33 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     { openings, isGoodButOpen }: Reports,
     { total, silent, isSilenceSaid, hasUnreachable }: Operable,
   ): Chip {
-    const open = t(hass, "open_now");
-    const notReachable = t(hass, "not_reachable");
     const isGoodHidden = this.config?.hide_chips?.includes("all_good");
     const canBeGood = isGoodButOpen && !isGoodHidden;
-    const most = "8".repeat(String(total).length);
     const widest = [
-      `${most} ${open}`,
+      widestCount(hass, "count_open", total),
       // With the card for the hints also beside a hint, which comes and goes without a chip.
       ...(canBeGood || (this.hasHintsCard && !isGoodHidden) ? [t(hass, "all_good")] : []),
       // Also while the chip for devices says it, because that one can go when a door is unlocked.
-      ...(hasUnreachable ? [`${most} ${notReachable}`] : []),
+      ...(hasUnreachable ? [widestCount(hass, "count_not_reachable", total)] : []),
     ].join("\n");
     if (canBeGood && openings.length === 0) return { ...allGoodChip(hass), widest };
     // "0 open" alone would sound as if everything was closed; what another chip says is not repeated.
     const isSilent = openings.length === 0 && !isSilenceSaid;
-    const text = isSilent ? notReachable : open;
     const icon = isSilent ? "mdi:help-circle-outline" : OPEN_ICON;
     const entities = isSilent ? silent : openings;
     return {
       name: "openings",
       icon,
       kind: "cover",
-      text: `${entities.length} ${text}`,
+      text: t(hass, isSilent ? "count_not_reachable" : "count_open", { count: entities.length }),
       widest,
       isIdle: entities.length === 0,
-      target: { title: asTitle(text), icon, entities, kind: "cover" },
+      target: {
+        title: t(hass, isSilent ? "title_not_reachable" : "title_open"),
+        icon,
+        entities,
+        kind: "cover",
+      },
     };
   }
 
@@ -620,14 +638,13 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       discovery,
       now: new Date(),
     });
-    const text = [count, t(hass, count === 1 ? "hint" : "hints")].join(" ");
-    const most = "8".repeat(String(possibleHints(home, discovery)).length);
+    const text = t(hass, "count_hints", { count });
     return {
       name: "hints",
       icon: "mdi:bell-alert-outline",
       isWarning: count > 0,
       text,
-      widest: [most, t(hass, "hints")].join(" "),
+      widest: widestCount(hass, "count_hints", possibleHints(home, discovery)),
       isIdle: count === 0,
       action: { label: text, run: () => hintsPlace()?.showHints() },
     };
@@ -638,16 +655,22 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const total = this.home(hass).rooms.flatMap((room) => room.lights).length;
     if (total === 0) return [];
     const icon = "mdi:lightbulb-group-outline";
-    const text = t(hass, entities.length === 1 ? "light_on" : "lights_on");
+    const count = entities.length;
     return [
       {
         name: "lights",
         icon,
-        text: `${entities.length} ${text}`,
-        widest: `${"8".repeat(String(total).length)} ${t(hass, "lights_on")}`,
-        isIdle: entities.length === 0,
+        text: t(hass, "lights_on", { count }),
+        widest: widestCount(hass, "lights_on", total),
+        isIdle: count === 0,
         kind: "light",
-        target: { title: asTitle(text), icon, entities, kind: "light", allOff: true },
+        target: {
+          title: t(hass, "title_lights_on", { count }),
+          icon,
+          entities,
+          kind: "light",
+          allOff: true,
+        },
       },
     ];
   }

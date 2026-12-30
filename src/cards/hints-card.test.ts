@@ -205,7 +205,7 @@ describe("the chip that leads to the hints", () => {
     header.hass = withState(hass, "sensor.Remote_battery", "8");
     await header.updateComplete;
     expect([textOf(chip), chip.disabled]).toEqual(["1 hint", false]);
-    expect([width, widest()]).toEqual(["8 hints", "8 hints"]);
+    expect([width, widest()]).toEqual(["8 hints\n8 hint", "8 hints\n8 hint"]);
   });
 
   it("scrolls to the list and moves the focus there, without motion where that is wanted", async () => {
@@ -261,7 +261,7 @@ describe("the chips beside the card with the hints", () => {
 
   it.each([
     ["beside", []],
-    ["below", ["88 hints"]],
+    ["below", ["88 hints\n88 hint"]],
   ] as const)("keep the one for people in its place, with the list %s", async (layout, first) => {
     placeCards(layout);
     const all = home(battery("Remote", "80"), person("ada", "home"));
@@ -278,7 +278,7 @@ describe("the chips beside the card with the hints", () => {
     await settle();
     const space = spaces(header);
     // What a hint takes away comes last, so nothing stands behind it.
-    expect(space.map((text) => text.replace(/^8+/, "88"))).toEqual([
+    expect(space.map((text) => text.replace(/^8+/gm, "88"))).toEqual([
       ...first,
       "Ada at home",
       "",

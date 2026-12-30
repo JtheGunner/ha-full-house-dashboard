@@ -1,0 +1,195 @@
+import type { Locator, Page } from "@playwright/test";
+import { dictionaries } from "../../src/core/i18n";
+import type { HomeAssistantClient } from "./support/client";
+import { savePlainDashboard } from "./support/dashboards";
+import { expect, test } from "./support/fixtures";
+import { watchLayout } from "./support/layout";
+import { misfits, ownTexts } from "./support/text-fit";
+
+/** Long words, long texts, another alphabet, and one without spaces. */
+const LANGUAGES = ["de", "fr", "hu", "ru", "zh-Hans"];
+const LIGHT = "light.bath_ceiling";
+const MACHINE = "sensor.washer_state";
+const TOLERANCE_PX = 1;
+/** Below its middle, where the text stands, the ring is narrower than at its widest. */
+const INSIDE_OF_RING = 0.85;
+
+interface State {
+  entity_id: string;
+  state: string;
+  attributes: object;
+}
+
+const PAGES = [
+  ["home", "fh-topic-card"],
+  ["topic-today", "fh-today-page-card"],
+  ["topic-household", "fh-household-card"],
+  ["topic-security", "fh-security-card"],
+  ["topic-found", "fh-found-card"],
+] as const;
+
+test.use({ viewport: { width: 360, height: 780 } });
+test.skip(({ isMobile }) => !isMobile, "only a phone is this narrow");
+
+const speak = (client: HomeAssistantClient, language: string): Promise<unknown> =>
+  client.call("frontend/set_user_data", { key: "language", value: { language } });
+
+/** The browser remembers the language, too, and shows it until the user's is known. */
+async function choose(page: Page, client: HomeAssistantClient, language: string): Promise<void> {
+  await speak(client, language);
+  await page.addInitScript(
+    (value) => localStorage.setItem("selectedLanguage", JSON.stringify(value)),
+    language,
+  );
+}
+
+/** Fonts and cards are there and stand still. */
+const still = async (page: Page): Promise<void> => void (await watchLayout(page));
+
+/** Nothing of ours is wider than the screen or its place, and none of our words is cut. */
+async function expectToFit(page: Page, language: string, where: string): Promise<void> {
+  const [content, screen] = await page.evaluate(() => [
+    document.documentElement.scrollWidth,
+    window.innerWidth,
+  ]);
+  expect.soft(content, where).toBeLessThanOrEqual(screen!);
+  expect.soft(await misfits(page, ownTexts(dictionaries[language]!)), where).toEqual([]);
+}
+
+// The language belongs to the user, so every other test would see it, too.
+test.afterEach(async ({ homeAssistant }) => {
+  await speak(homeAssistant, "en");
+});
+
+for (const language of LANGUAGES)
+  test(`every text fits on a narrow phone in ${language}`, async ({
+    page,
+    dashboard,
+    press,
+    homeAssistant,
+  }) => {
+    const words = dictionaries[language]!;
+    await choose(page, homeAssistant, language);
+    for (const [path, card] of PAGES) {
+      await page.goto(`${dashboard}/${path}`);
+      await expect(page.locator(card).first()).toBeVisible();
+      if (path === "home") {
+        const { good_morning, good_afternoon, good_evening, good_night } = words;
+        const greetings = [good_morning, good_afternoon, good_evening, good_night].join("|");
+        await expect(page.locator("fh-header-card h1")).toHaveText(new RegExp(`^(${greetings})`));
+      }
+      await still(page);
+      await expectToFit(page, language, path);
+      if (path === "home") {
+        const heights = await page
+          .locator("fh-room-card")
+          .evaluateAll((tiles) => tiles.slice(1).map((tile) => tile.clientHeight));
+        expect.soft(new Set(heights).size, `heights of the rooms: ${heights}`).toBe(1);
+      }
+    }
+
+    await page.goto(`${dashboard}/room-kuche`);
+    await press(
+      page
+        .locator("fh-entity-card")
+        .getByRole("button", { name: /^Deckenlicht/ })
+        .first(),
+    );
+    const popup = page.getByRole("dialog", { name: "Deckenlicht" });
+    await expect(popup.getByRole("button", { name: words.edit_popup })).toBeVisible();
+    await still(page);
+    await expectToFit(page, language, "popup of a light");
+    await press(popup.getByRole("button", { name: words.close, exact: true }));
+    await expect(popup).toBeHidden();
+
+    await press(
+      page
+        .locator("fh-entity-card")
+        .getByRole("button", { name: /^Heizung/ })
+        .first(),
+    );
+    const dial = page.getByRole("dialog", { name: "Heizung" }).locator("fh-dial");
+    await expect(dial).toBeVisible();
+    await still(page);
+    await expectToFit(page, language, "popup of a heating");
+    const [note, ring] = await dial.evaluate(({ shadowRoot }) =>
+      [".note", ".ring"].map(
+        (part) => shadowRoot!.querySelector(part)!.getBoundingClientRect().width,
+      ),
+    );
+    expect.soft(note, "the text in the ring").toBeLessThan(ring! * INSIDE_OF_RING);
+
+    // Our own dialog for the settings; before taking control, the same editor is in that of Home Assistant.
+    await savePlainDashboard(homeAssistant, dashboard.slice(1), [
+      { type: "custom:fh-header-card", dashboard: { type: "custom:full-house" } },
+    ]);
+    await page.goto(`${dashboard}/plain`);
+    await press(page.getByRole("button", { name: words.dashboard_settings }));
+    const settings = page.getByRole("dialog", { name: words.dashboard_settings });
+    const closed = settings.locator("details:not([open]) > summary");
+    await expect(closed.first()).toBeVisible();
+    while ((await closed.count()) > 0) await press(closed.first());
+    await still(page);
+    await expectToFit(page, language, "settings");
+  });
+
+test("switching a light moves no card in Russian", async ({
+  page,
+  dashboard,
+  press,
+  homeAssistant,
+}) => {
+  const turnOff = (): Promise<unknown> =>
+    homeAssistant.call("call_service", {
+      domain: "light",
+      service: "turn_off",
+      service_data: { entity_id: LIGHT },
+    });
+  await choose(page, homeAssistant, "ru");
+  await turnOff();
+  await page.goto(`${dashboard}/home`);
+  const tile = page.locator("fh-room-card", { hasText: "Badezimmer" });
+  const light: Locator = tile.getByRole("button", { name: "Deckenlicht Badezimmer" });
+  // Otherwise the press may scroll the page, which moves every card.
+  await light.scrollIntoViewIfNeeded();
+  for (const state of ["on", "off"]) {
+    const layout = await watchLayout(page);
+    await press(light);
+    await expect.poll(() => homeAssistant.stateOf(LIGHT)).toBe(state);
+    const shifts = await layout.finish();
+    expect(shifts.length).toBeGreaterThan(0);
+    const moved = shifts.filter(
+      ({ position, height }) => position > TOLERANCE_PX || height > TOLERANCE_PX,
+    );
+    expect(moved, `cards that moved while the light was turned ${state}`).toEqual([]);
+    await expectToFit(page, "ru", `home with the light ${state}`);
+  }
+});
+
+test("a machine that cannot be reached says so in full in German", async ({
+  page,
+  dashboard,
+  homeAssistant,
+}) => {
+  const states = await homeAssistant.call<State[]>("get_states");
+  const machine = states.find(({ entity_id }) => entity_id === MACHINE)!;
+  const setState = async (state: string): Promise<void> => {
+    const { ok } = await fetch(`${process.env.E2E_URL}/api/states/${MACHINE}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${process.env.E2E_TOKEN}` },
+      body: JSON.stringify({ state, attributes: machine.attributes }),
+    });
+    expect(ok).toBe(true);
+  };
+  await choose(page, homeAssistant, "de");
+  await setState("unavailable");
+  try {
+    await page.goto(`${dashboard}/topic-household`);
+    const card = page.locator("fh-appliance-card", { hasText: "Waschmaschine" });
+    await expect(card).toContainText(dictionaries.de!.device_not_reachable);
+    await still(page);
+    await expectToFit(page, "de", "topic-household");
+  } finally {
+    await setState(machine.state);
+  }
+});

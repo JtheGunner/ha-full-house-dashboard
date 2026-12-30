@@ -113,7 +113,7 @@ describe("what becomes a hint", () => {
   it("speaks German", () => {
     const list = [ink("5"), ink("3", "Cyan"), battery("remote", "8"), fern("moisture low")];
     expect(brief(hints(list, {}, "de"))).toEqual([
-      "Printer | Cyan 3 % und 1 weitere",
+      "Printer | Cyan 3 % und 1 weiteres",
       "Fern | Feuchtigkeit zu niedrig",
       "Remote | Batterie schwach | 8 %",
     ]);
