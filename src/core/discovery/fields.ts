@@ -20,7 +20,7 @@ export interface Source {
   /** Only those with one of the values. */
   things: Thing[];
   values: Value[];
-  /** Entities of class `problem`. */
+  /** Entities of class `problem` that come from this source itself. */
   faults: string[];
   isByHand: boolean;
 }
@@ -80,9 +80,11 @@ interface Claim {
 interface Survey {
   readings: Reading[];
   everyday: Map<Thing, Reading[]>;
-  faults: Map<Thing, string[]>;
+  faults: Map<Thing, Fact[]>;
   /** The origins that tell the weather. */
   weather: Set<string>;
+  /** Devices that switch something, such as a socket. */
+  switching: Set<Thing>;
 }
 
 /** What an anchor needs to know besides the source. */
@@ -105,6 +107,10 @@ const WHOLE_DEVICE: AbilityName[] = [
   "danger",
   "care",
 ];
+/** Such a device measures the air it changes itself, which is that of a room. */
+const AIR_DOMAINS = ["fan", "humidifier", "climate"];
+/** What a device that measures its power is for, if it is no meter, plug or heat pump. */
+const BESIDE_POWER = ["volume_storage", "volume", "volume_flow_rate", "ph", "precipitation"];
 /** Decided by value and by device, because a device stands for one person. */
 const PERSONAL: FieldName[] = ["activity", "health"];
 const SHARED = FIELD_NAMES.filter((name) => !PERSONAL.includes(name));
@@ -112,11 +118,11 @@ const CLEAR: FieldName[] = ["activity", "technology"];
 
 export function findFields(context: FieldContext): Fields {
   const { inventory, shown } = context;
-  const { readings, everyday, faults, weather } = survey(context);
+  const { readings, everyday, faults, weather, switching } = survey(context);
   const homeWith = (all: Reading[]): Home => ({
     realAreas: inventory.realAreas,
     weather,
-    measuresEnergy: measuresEnergy(all),
+    measuresEnergy: measuresEnergy(all, switching),
   });
   const isUnshown = ({ fact }: Reading): boolean => !shown.has(fact.id);
   const claims = claimsOf(readings, homeWith(readings));
@@ -164,10 +170,14 @@ function survey({ inventory, found, doubts }: FieldContext): Survey {
   const everyday: Survey["everyday"] = new Map();
   const faults: Survey["faults"] = new Map();
   const weather: Survey["weather"] = new Set();
+  const switching: Survey["switching"] = new Set();
+  const changingAir = new Set<Thing>();
   for (const thing of inventory.things) {
     const isUnderstood = understood.has(thing);
     for (const fact of thing.facts) {
       if (fact.domain === "weather") weather.add(originOf(fact, thing));
+      if (fact.domain === "switch" && !fact.category) switching.add(thing);
+      if (AIR_DOMAINS.includes(fact.domain)) changingAir.add(thing);
       if (KNOWN_FIELDS[fact.platform] === "none") continue;
       if (!isUnderstood && !thing.isService && isOfEverydayLife(fact))
         addTo(everyday, thing, { fact, thing, meaning: fact.deviceClass });
@@ -178,11 +188,19 @@ function survey({ inventory, found, doubts }: FieldContext): Survey {
       if (isUnderstood && field !== "energy") continue;
       // A speaker of the home is no service.
       if (field === "media" && !thing.isService) continue;
-      if (name === "fault") addTo(faults, thing, fact.id);
+      if (name === "fault") addTo(faults, thing, fact);
       readings.push({ fact, thing, field, meaning: name });
     }
   }
-  return { readings, everyday, faults, weather };
+  return {
+    readings: readings.filter(
+      ({ field, thing }) => field !== "environment" || !changingAir.has(thing),
+    ),
+    everyday,
+    faults,
+    weather,
+    switching,
+  };
 }
 
 function claimsOf(readings: Reading[], home: Home): Map<FieldName, Claim[]> {
@@ -258,6 +276,8 @@ const ANCHORS: Record<FieldName, (own: Reading[], all: Reading[], home: Home) =>
   development: (own) => new Set(own.map(({ fact }) => fact.key)).size >= 3,
   energy: (_own, _all, { measuresEnergy: isMeasured }) => isMeasured,
   media: () => true,
+  // One sensor inside silences the whole integration: it makes sensors for rooms, and one without an
+  // area is more likely not assigned yet than outside.
   environment: (own, _all, { realAreas, weather }) =>
     own.every(
       ({ fact, thing }) =>
@@ -269,12 +289,16 @@ function hasSteps(readings: Reading[]): boolean {
   return readings.some(({ meaning }) => meaning === "steps");
 }
 
-/** One socket with a meter says nothing about the home, so all sources count together. */
-function measuresEnergy(readings: Reading[]): boolean {
+/**
+ * One socket with a meter says nothing about the home, so all sources count together. A helper
+ * without a device only repeats what a device measures. A socket can call what it gives "import",
+ * so it is no meter of the house.
+ */
+function measuresEnergy(readings: Reading[], switching: ReadonlySet<Thing>): boolean {
   const own = ofField("energy", readings);
   return (
-    own.some(({ meaning }) => meaning === "grid") ||
-    new Set(own.map(({ thing }) => thing)).size >= 3
+    own.some(({ meaning, thing }) => meaning === "grid" && !switching.has(thing)) ||
+    new Set(own.map(({ thing }) => thing).filter(({ isDevice }) => isDevice)).size >= 3
   );
 }
 
@@ -296,19 +320,15 @@ const isOfEverydayLife = (fact: Fact): boolean =>
   !fact.category &&
   (isEveryday(fact) || fact.deviceClass === "pressure");
 
-/**
- * One pressure alone may be that of a tyre or of the air. The cost that a metering plug reports is
- * only another word for its energy.
- */
-function isWorthOffering(values: Reading[], isMeasuring: boolean): boolean {
-  const telling = isMeasuring
-    ? values.filter(({ fact }) => fact.deviceClass !== "monetary")
-    : values;
-  return telling.length > 1 || telling.some(({ fact }) => isEveryday(fact));
-}
+/** One pressure alone may be that of a tyre or of the air. */
+const isWorthOffering = (values: Reading[], isMeasuring: boolean): boolean =>
+  isMeasuring
+    ? values.some(({ fact }) => BESIDE_POWER.includes(fact.deviceClass))
+    : values.length > 1 || values.some(({ fact }) => isEveryday(fact));
 
 function sourceOf(id: string, readings: Reading[], faults: Survey["faults"]): Source {
   const things = [...new Set(readings.map(({ thing }) => thing))];
+  const origins = new Set(readings.map(({ fact, thing }) => originOf(fact, thing)));
   const values = new Map<string, string[]>();
   for (const { meaning, fact } of readings) addTo(values, meaning, fact.id);
   return {
@@ -316,7 +336,11 @@ function sourceOf(id: string, readings: Reading[], faults: Survey["faults"]): So
     platform: readings[0]!.fact.platform,
     things,
     values: [...values].map(([meaning, entities]) => ({ meaning, entities })),
-    faults: things.flatMap((thing) => faults.get(thing) ?? []),
+    faults: things.flatMap((thing) =>
+      (faults.get(thing) ?? [])
+        .filter((fact) => origins.has(originOf(fact, thing)))
+        .map(({ id: entity }) => entity),
+    ),
     isByHand: false,
   };
 }

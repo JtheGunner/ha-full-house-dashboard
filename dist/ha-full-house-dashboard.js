@@ -3798,16 +3798,17 @@ function od(e, t = []) {
 				areaId: n?.area_id ?? r ?? void 0,
 				position: i
 			};
-		}(e, t, c, l?.area_id, s++), d = c?.device_id ?? t, f = l?.entry_type === "service", p = (e) => {
+		}(e, t, c, l?.area_id, s++), d = c?.device_id ?? t, f = l?.entry_type === "service", p = !!c?.device_id, m = (e) => {
 			let t = e.get(d), n = l?.area_id ?? void 0, r = t ?? {
 				id: d,
 				facts: [],
 				areaId: n,
-				isService: f
+				isService: f,
+				isDevice: p
 			};
 			t || e.set(d, r), r.facts.push(u), r.areaId ??= u.areaId;
 		};
-		p(i), c?.hidden || n.has(t) ? a.add(d) : (p(r), l && !f && u.areaId && o.add(u.areaId));
+		m(i), c?.hidden || n.has(t) ? a.add(d) : (m(r), l && !f && u.areaId && o.add(u.areaId));
 	};
 	for (let t of Object.values(e.entities)) c(t.entity_id, t);
 	for (let t of Object.keys(e.states)) e.entities[t] || c(t);

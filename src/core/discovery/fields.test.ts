@@ -170,6 +170,35 @@ describe("findFields", () => {
     expect(names(fieldsOf([sensor("meter", "in", grid)]))).toEqual(["energy open"]);
   });
 
+  it("counts only devices, but lists what has none", () => {
+    const helper = (name: string): FixtureEntity => ({
+      ...sensor("", name, { deviceClass: "energy", unit: "kWh", platform: "utility_meter" }),
+      device: undefined,
+    });
+    const helpers = [helper("daily"), helper("monthly")];
+    expect(names(fieldsOf([meter("one"), ...helpers]))).toEqual([]);
+    const fields = fieldsOf([meter("one"), meter("two"), meter("three"), ...helpers]);
+    expect(fieldOf(fields, "energy").sources).toHaveLength(5);
+    const grid = { ...helper("grid"), key: "grid_import" };
+    expect(names(fieldsOf([grid]))).toEqual(["energy open"]);
+  });
+
+  it("does not take a socket for the meter of the house", () => {
+    const platform = "mystery_energy";
+    const counter = (device: string) =>
+      sensor(device, "in", {
+        key: "total_energy_import_kwh",
+        deviceClass: "energy",
+        unit: "kWh",
+        platform,
+      });
+    const plug = [counter("plug"), single("switch", "plug", undefined, { platform })];
+    expect(names(fieldsOf(plug))).toEqual([]);
+    expect(names(fieldsOf([...plug, meter("one"), meter("two")]))).toEqual(["energy open"]);
+    const setting = single("switch", "p1", undefined, { platform, category: "config" });
+    expect(names(fieldsOf([counter("p1"), setting]))).toEqual(["energy open"]);
+  });
+
   it("recognises what a service plays", () => {
     const player = (service: boolean) =>
       fieldsOf([
@@ -195,6 +224,22 @@ describe("findFields", () => {
       single("weather", "town", undefined, { device, platform: "mqtt" });
     expect(names(fieldsOf([outside, weather("other")]))).toEqual(["environment open"]);
     expect(names(fieldsOf([outside, weather("station")]))).toEqual([]);
+  });
+
+  it("is silent about an integration that also measures inside", () => {
+    expect(names(fieldsOf([air("station"), air("sensor", "kitchen")]))).toEqual([]);
+  });
+
+  it.each(["fan", "humidifier", "climate"])("takes no air from a device with a %s", (domain) => {
+    const purifier = [
+      air("purifier"),
+      single(domain, "purifier", undefined, { platform: "mystery_air" }),
+    ];
+    expect(names(fieldsOf(purifier))).toEqual([]);
+    const fields = fieldsOf([...purifier, air("station")]);
+    expect(fieldOf(fields, "environment").sources[0]!.things.map(({ id }) => id)).toEqual([
+      "station",
+    ]);
   });
 
   it("gives a source that fits two fields to the one that says more", () => {
@@ -228,6 +273,21 @@ describe("findFields", () => {
     const [source] = fieldOf(fields, "technology").sources;
     expect(source!.faults).toEqual(["binary_sensor.server"]);
     expect(meanings(source!)).toEqual(["storage", "load", "fault"]);
+  });
+
+  it("names only the faults that the source itself tells", () => {
+    const fault = (name: string, platform: string): FixtureEntity => ({
+      ...detector("problem", name),
+      device: "server",
+      platform,
+    });
+    const fields = fieldsOf([
+      ...server(),
+      fault("own", "mystery_server"),
+      fault("foreign", "mystery_router"),
+    ]);
+    const [source] = fieldOf(fields, "technology").sources;
+    expect(source!.faults).toEqual(["binary_sensor.own"]);
   });
 
   it("offers a pool without a field", () => {
@@ -265,6 +325,30 @@ describe("findFields", () => {
     expect(names(recognised)).toEqual(["energy open"]);
     expect(recognised.candidates).toEqual([]);
     expect(fieldsOf([cost("bill")]).candidates).toHaveLength(1);
+  });
+
+  it("does not offer a meter of the house or a heat pump", () => {
+    const of = (device: string, name: string, deviceClass: string, key?: string) =>
+      sensor(device, name, {
+        deviceClass,
+        key,
+        unit: deviceClass === "energy" ? "kWh" : undefined,
+        platform: "esphome",
+      });
+    const house = fieldsOf([
+      of("meter", "power", "power"),
+      of("meter", "in", "energy", "grid_import"),
+      of("meter", "gas", "gas"),
+      of("meter", "water", "water"),
+    ]);
+    expect(names(house)).toEqual(["energy open"]);
+    expect(house.candidates).toEqual([]);
+    const pump = [
+      of("pump", "power", "power"),
+      of("pump", "in", "pressure"),
+      of("pump", "out", "pressure"),
+    ];
+    expect(fieldsOf(pump).candidates).toEqual([]);
   });
 
   it("splits carriers by device", () => {
