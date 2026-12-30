@@ -487,7 +487,7 @@ export const da: Locale = {
   },
   without_integration: "Uden integration",
   found_rest_note:
-    "Dem kan emnerne ikke bruge til noget. Lys, varme og andre enheder i dine rum er blandt dem og bliver dér. Resten, f.eks. værdier fra en telefon, en tablet eller en bil, siger ikke meget om dit hjem og bliver her kun talt med. Det er ikke en fejl.",
+    "Dem kan emnerne ikke bruge til noget. Lys, varme og andre enheder i dine rum er blandt dem og bliver dér. De fleste andre, f.eks. værdier fra en telefon, en tablet eller en bil, siger ikke meget om dit hjem og bliver her kun talt med. Det er ikke en fejl.",
   waits_outdated: "Ingen aktuel værdi",
   waits_later: "Andre spørgsmål kommer først",
   waits_shown: "Vises allerede et andet sted",

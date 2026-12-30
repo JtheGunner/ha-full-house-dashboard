@@ -490,7 +490,7 @@ export const ptBR: Locale = {
   },
   without_integration: "Sem integração",
   found_rest_note:
-    "As categorias não têm uso para estes itens. Entre eles estão luzes, aquecimento e outros dispositivos dos seus cômodos, que continuam lá. Os outros, como os valores de um celular, de um tablet ou de um carro, dizem pouco sobre a sua casa e aqui são apenas contados. Isso não é um erro.",
+    "As categorias não têm uso para estes itens. Entre eles estão luzes, aquecimento e outros dispositivos dos seus cômodos, que continuam lá. A maioria dos outros, como os valores de um celular, de um tablet ou de um carro, diz pouco sobre a sua casa e aqui é apenas contada. Isso não é um erro.",
   waits_outdated: "Sem valor atual",
   waits_later: "Primeiro, outras perguntas",
   waits_shown: "Já é mostrado em outro lugar",

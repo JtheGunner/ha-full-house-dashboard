@@ -498,7 +498,7 @@ export const nl: Locale = {
   },
   without_integration: "Zonder integratie",
   found_rest_note:
-    "Hier kunnen de onderwerpen niets mee. Verlichting, verwarming en andere apparaten uit je kamers horen erbij en blijven daar. De rest, zoals de waarden van een telefoon, tablet of auto, zegt weinig over je huis en wordt hier alleen geteld. Dat is geen fout.",
+    "Hier kunnen de onderwerpen niets mee. Verlichting, verwarming en andere apparaten uit je kamers horen erbij en blijven daar. Het meeste andere, zoals de waarden van een telefoon, tablet of auto, zegt weinig over je huis en wordt hier alleen geteld. Dat is geen fout.",
   waits_outdated: "Geen actuele waarde",
   waits_later: "Eerst andere vragen",
   waits_shown: "Al elders getoond",

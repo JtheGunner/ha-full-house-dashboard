@@ -497,7 +497,7 @@ export const fr: Locale = {
   },
   without_integration: "Sans intégration",
   found_rest_note:
-    "Les rubriques n'en ont pas l'usage. Les lumières, le chauffage et d'autres appareils de vos pièces en font partie et y restent. Les autres, comme les valeurs d'un téléphone, d'une tablette ou d'une voiture, en disent peu sur votre logement et sont seulement comptées ici. Ce n'est pas une erreur.",
+    "Les rubriques n'en ont pas l'usage. Les lumières, le chauffage et d'autres appareils de vos pièces en font partie et y restent. La plupart des autres, comme les valeurs d'un téléphone, d'une tablette ou d'une voiture, en disent peu sur votre logement et sont seulement comptées ici. Ce n'est pas une erreur.",
   waits_outdated: "Aucune valeur actuelle",
   waits_later: "D'autres questions d'abord",
   waits_shown: "Déjà affiché ailleurs",

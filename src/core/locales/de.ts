@@ -482,7 +482,7 @@ export const de: Locale = {
   },
   without_integration: "Ohne Integration",
   found_rest_note:
-    "Damit können die Themen nichts anfangen. Lichter, Heizungen und andere Geräte deiner Räume gehören dazu und bleiben dort. Die anderen, etwa die Werte eines Handys, Tablets oder Autos, sagen wenig über dein Zuhause und werden hier nur gezählt. Das ist kein Fehler.",
+    "Damit können die Themen nichts anfangen. Lichter, Heizungen und andere Geräte deiner Räume gehören dazu und bleiben dort. Die meisten anderen, etwa die Werte eines Handys, Tablets oder Autos, sagen wenig über dein Zuhause und werden hier nur gezählt. Das ist kein Fehler.",
   waits_outdated: "Kein aktueller Wert",
   waits_later: "Andere Fragen zuerst",
   waits_shown: "Schon anderswo angezeigt",

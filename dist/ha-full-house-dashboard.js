@@ -1841,7 +1841,7 @@ pr, mr = e((() => {
 			other: "{values} a {count} bez integrace"
 		},
 		without_integration: "Bez integrace",
-		found_rest_note: "Pro tyto položky nemají témata využití. Patří k nim i světla, topení a další zařízení z vašich místností, která tam zůstávají. Ostatní, například hodnoty z telefonu, tabletu nebo auta, o vašem domově moc neříkají a zde se jen počítají. Není to chyba.",
+		found_rest_note: "Pro tyto položky nemají témata využití. Patří k nim i světla, topení a další zařízení z vašich místností, která tam zůstávají. Většina ostatních, například hodnoty z telefonu, tabletu nebo auta, o vašem domově moc neříká a zde se jen počítá. Není to chyba.",
 		waits_outdated: "Žádná aktuální hodnota",
 		waits_later: "Nejdřív jiné otázky",
 		waits_shown: "Už se zobrazuje jinde",
@@ -2505,7 +2505,7 @@ hr, gr = e((() => {
 			other: "{values} og {count} uden integration"
 		},
 		without_integration: "Uden integration",
-		found_rest_note: "Dem kan emnerne ikke bruge til noget. Lys, varme og andre enheder i dine rum er blandt dem og bliver dér. Resten, f.eks. værdier fra en telefon, en tablet eller en bil, siger ikke meget om dit hjem og bliver her kun talt med. Det er ikke en fejl.",
+		found_rest_note: "Dem kan emnerne ikke bruge til noget. Lys, varme og andre enheder i dine rum er blandt dem og bliver dér. De fleste andre, f.eks. værdier fra en telefon, en tablet eller en bil, siger ikke meget om dit hjem og bliver her kun talt med. Det er ikke en fejl.",
 		waits_outdated: "Ingen aktuel værdi",
 		waits_later: "Andre spørgsmål kommer først",
 		waits_shown: "Vises allerede et andet sted",
@@ -3169,7 +3169,7 @@ _r, vr = e((() => {
 			other: "{values} und {count} ohne Integration"
 		},
 		without_integration: "Ohne Integration",
-		found_rest_note: "Damit können die Themen nichts anfangen. Lichter, Heizungen und andere Geräte deiner Räume gehören dazu und bleiben dort. Die anderen, etwa die Werte eines Handys, Tablets oder Autos, sagen wenig über dein Zuhause und werden hier nur gezählt. Das ist kein Fehler.",
+		found_rest_note: "Damit können die Themen nichts anfangen. Lichter, Heizungen und andere Geräte deiner Räume gehören dazu und bleiben dort. Die meisten anderen, etwa die Werte eines Handys, Tablets oder Autos, sagen wenig über dein Zuhause und werden hier nur gezählt. Das ist kein Fehler.",
 		waits_outdated: "Kein aktueller Wert",
 		waits_later: "Andere Fragen zuerst",
 		waits_shown: "Schon anderswo angezeigt",
@@ -3833,7 +3833,7 @@ yr, br = e((() => {
 			other: "{values} and {count} without one"
 		},
 		without_integration: "Without an integration",
-		found_rest_note: "The topics have no use for these. Lights, heating and other devices of your rooms are among them and stay there. The others, such as the values of a phone, a tablet or a car, say little about your home and are only counted here. That is no fault.",
+		found_rest_note: "The topics have no use for these. Lights, heating and other devices of your rooms are among them and stay there. Most of the others, such as the values of a phone, a tablet or a car, say little about your home and are only counted here. That is no fault.",
 		waits_outdated: "No current value",
 		waits_later: "Other questions come first",
 		waits_shown: "Already shown elsewhere",
@@ -4497,7 +4497,7 @@ xr, Sr = e((() => {
 			other: "{values} y {count} sin integración"
 		},
 		without_integration: "Sin integración",
-		found_rest_note: "Las categorías no pueden aprovechar estos elementos. Entre ellos hay luces, calefacción y otros dispositivos de tus habitaciones, que siguen allí. Los demás, como los valores de un móvil, una tableta o un coche, dicen poco de tu casa y aquí solo se cuentan. No es ningún error.",
+		found_rest_note: "Las categorías no pueden aprovechar estos elementos. Entre ellos hay luces, calefacción y otros dispositivos de tus habitaciones, que siguen allí. La mayoría de los demás, como los valores de un móvil, una tableta o un coche, dice poco de tu casa y aquí solo se cuenta. No es ningún error.",
 		waits_outdated: "Sin valor actual",
 		waits_later: "Antes hay otras preguntas",
 		waits_shown: "Ya se muestra en otro lugar",
@@ -5161,7 +5161,7 @@ Cr, wr = e((() => {
 			other: "{values} et {count} sans intégration"
 		},
 		without_integration: "Sans intégration",
-		found_rest_note: "Les rubriques n'en ont pas l'usage. Les lumières, le chauffage et d'autres appareils de vos pièces en font partie et y restent. Les autres, comme les valeurs d'un téléphone, d'une tablette ou d'une voiture, en disent peu sur votre logement et sont seulement comptées ici. Ce n'est pas une erreur.",
+		found_rest_note: "Les rubriques n'en ont pas l'usage. Les lumières, le chauffage et d'autres appareils de vos pièces en font partie et y restent. La plupart des autres, comme les valeurs d'un téléphone, d'une tablette ou d'une voiture, en disent peu sur votre logement et sont seulement comptées ici. Ce n'est pas une erreur.",
 		waits_outdated: "Aucune valeur actuelle",
 		waits_later: "D'autres questions d'abord",
 		waits_shown: "Déjà affiché ailleurs",
@@ -5825,7 +5825,7 @@ Tr, Er = e((() => {
 			other: "{values} és {count} integráció nélkül"
 		},
 		without_integration: "Integráció nélkül",
-		found_rest_note: "Ezeket a témakörök nem tudják használni. Köztük vannak a szobáiban lévő lámpák, fűtések és más eszközök, amelyek ott is maradnak. A többi, például egy telefon, táblagép vagy autó értékei, keveset árulnak el az otthonáról, ezért itt csak a számuk látszik. Ez nem hiba.",
+		found_rest_note: "Ezeket a témakörök nem tudják használni. Köztük vannak a szobáiban lévő lámpák, fűtések és más eszközök, amelyek ott is maradnak. A többi nagy része, például egy telefon, táblagép vagy autó értékei, keveset árul el az otthonáról, ezért itt csak a számuk látszik. Ez nem hiba.",
 		waits_outdated: "Nincs aktuális érték",
 		waits_later: "Előbb más kérdések",
 		waits_shown: "Máshol már látható",
@@ -6489,7 +6489,7 @@ ei, ti = e((() => {
 			other: "{values} e {count} senza integrazione"
 		},
 		without_integration: "Senza integrazione",
-		found_rest_note: "Alle categorie questi elementi non servono. Tra loro ci sono luci, riscaldamento e altri dispositivi delle tue stanze, che restano lì. Gli altri, come i valori di un telefono, di un tablet o di un'auto, dicono poco sulla tua casa e qui vengono solo contati. Non è un errore.",
+		found_rest_note: "Alle categorie questi elementi non servono. Tra loro ci sono luci, riscaldamento e altri dispositivi delle tue stanze, che restano lì. La maggior parte degli altri, come i valori di un telefono, di un tablet o di un'auto, dice poco sulla tua casa e qui viene solo contata. Non è un errore.",
 		waits_outdated: "Nessun valore attuale",
 		waits_later: "Prima altre domande",
 		waits_shown: "Già mostrato altrove",
@@ -7153,7 +7153,7 @@ ni, ri = e((() => {
 			other: "{values} og {count} uten integrasjon"
 		},
 		without_integration: "Uten integrasjon",
-		found_rest_note: "Disse har ikke emnene bruk for. Lys, varme og andre enheter i rommene dine er blant dem, og blir værende der. Resten, for eksempel verdier fra en telefon, et nettbrett eller en bil, sier lite om hjemmet ditt og blir bare talt opp her. Det er ingen feil.",
+		found_rest_note: "Disse har ikke emnene bruk for. Lys, varme og andre enheter i rommene dine er blant dem, og blir værende der. De fleste andre, for eksempel verdier fra en telefon, et nettbrett eller en bil, sier lite om hjemmet ditt og blir bare talt opp her. Det er ingen feil.",
 		waits_outdated: "Ingen aktuell verdi",
 		waits_later: "Andre spørsmål kommer først",
 		waits_shown: "Vises allerede et annet sted",
@@ -7817,7 +7817,7 @@ ii, ai = e((() => {
 			other: "{values} en {count} zonder integratie"
 		},
 		without_integration: "Zonder integratie",
-		found_rest_note: "Hier kunnen de onderwerpen niets mee. Verlichting, verwarming en andere apparaten uit je kamers horen erbij en blijven daar. De rest, zoals de waarden van een telefoon, tablet of auto, zegt weinig over je huis en wordt hier alleen geteld. Dat is geen fout.",
+		found_rest_note: "Hier kunnen de onderwerpen niets mee. Verlichting, verwarming en andere apparaten uit je kamers horen erbij en blijven daar. Het meeste andere, zoals de waarden van een telefoon, tablet of auto, zegt weinig over je huis en wordt hier alleen geteld. Dat is geen fout.",
 		waits_outdated: "Geen actuele waarde",
 		waits_later: "Eerst andere vragen",
 		waits_shown: "Al elders getoond",
@@ -8579,7 +8579,7 @@ oi, si = e((() => {
 			other: "{values} i {count} bez integracji"
 		},
 		without_integration: "Bez integracji",
-		found_rest_note: "Tematy nie mają dla nich zastosowania. Są wśród nich światła, ogrzewanie i inne urządzenia z twoich pokoi, które tam pozostają. Reszta, na przykład wartości z telefonu, tabletu lub samochodu, niewiele mówi o twoim domu i jest tu tylko liczona. To nie jest błąd.",
+		found_rest_note: "Tematy nie mają dla nich zastosowania. Są wśród nich światła, ogrzewanie i inne urządzenia z twoich pokoi, które tam pozostają. Większość pozostałych, na przykład wartości z telefonu, tabletu lub samochodu, niewiele mówi o twoim domu i jest tu tylko liczona. To nie jest błąd.",
 		waits_outdated: "Brak aktualnej wartości",
 		waits_later: "Najpierw inne pytania",
 		waits_shown: "Już widoczne gdzie indziej",
@@ -9243,7 +9243,7 @@ ci, li = e((() => {
 			other: "{values} e {count} sem integração"
 		},
 		without_integration: "Sem integração",
-		found_rest_note: "As categorias não têm utilidade para estes elementos. Entre eles estão as luzes, o aquecimento e outros dispositivos das suas divisões, que permanecem lá. Os restantes, como os valores de um telemóvel, de um tablet ou de um carro, dizem pouco sobre a sua casa e aqui são apenas contados. Não se trata de um erro.",
+		found_rest_note: "As categorias não têm utilidade para estes elementos. Entre eles estão as luzes, o aquecimento e outros dispositivos das suas divisões, que permanecem lá. A maioria dos restantes, como os valores de um telemóvel, de um tablet ou de um carro, diz pouco sobre a sua casa e aqui é apenas contada. Não se trata de um erro.",
 		waits_outdated: "Sem valor atual",
 		waits_later: "Primeiro, outras perguntas",
 		waits_shown: "Já é mostrado noutro local",
@@ -9907,7 +9907,7 @@ ui, di = e((() => {
 			other: "{values} e {count} sem integração"
 		},
 		without_integration: "Sem integração",
-		found_rest_note: "As categorias não têm uso para estes itens. Entre eles estão luzes, aquecimento e outros dispositivos dos seus cômodos, que continuam lá. Os outros, como os valores de um celular, de um tablet ou de um carro, dizem pouco sobre a sua casa e aqui são apenas contados. Isso não é um erro.",
+		found_rest_note: "As categorias não têm uso para estes itens. Entre eles estão luzes, aquecimento e outros dispositivos dos seus cômodos, que continuam lá. A maioria dos outros, como os valores de um celular, de um tablet ou de um carro, diz pouco sobre a sua casa e aqui é apenas contada. Isso não é um erro.",
 		waits_outdated: "Sem valor atual",
 		waits_later: "Primeiro, outras perguntas",
 		waits_shown: "Já é mostrado em outro lugar",
@@ -10669,7 +10669,7 @@ fi, pi = e((() => {
 			other: "{values} и {count} без интеграции"
 		},
 		without_integration: "Без интеграции",
-		found_rest_note: "Для категорий это не нужно. Сюда входят свет, отопление и другие устройства ваших комнат, и они остаются на своих местах. Остальное, например данные телефона, планшета или автомобиля, мало говорит о вашем доме и здесь только подсчитано. Это не ошибка.",
+		found_rest_note: "Для категорий это не нужно. Сюда входят свет, отопление и другие устройства ваших комнат, и они остаются на своих местах. Большая часть остального, например данные телефона, планшета или автомобиля, мало говорит о вашем доме и здесь только подсчитана. Это не ошибка.",
 		waits_outdated: "Нет актуального значения",
 		waits_later: "Сначала другие вопросы",
 		waits_shown: "Уже показано в другом месте",
@@ -11333,7 +11333,7 @@ mi, hi = e((() => {
 			other: "{values} och {count} utan integration"
 		},
 		without_integration: "Utan integration",
-		found_rest_note: "De här har ämnena ingen användning för. Lampor, värme och andra enheter i dina rum hör dit och finns kvar i rummen. Resten, till exempel värden från en telefon, en surfplatta eller en bil, säger inte mycket om ditt hem och tas här bara med i räkningen. Det är inget fel.",
+		found_rest_note: "De här har ämnena ingen användning för. Lampor, värme och andra enheter i dina rum hör dit och finns kvar i rummen. De flesta andra, till exempel värden från en telefon, en surfplatta eller en bil, säger inte mycket om ditt hem och tas här bara med i räkningen. Det är inget fel.",
 		waits_outdated: "Inget aktuellt värde",
 		waits_later: "Andra frågor kommer först",
 		waits_shown: "Visas redan på annat ställe",
@@ -12095,7 +12095,7 @@ gi, _i = e((() => {
 			other: "{values} і {count} без інтеграції"
 		},
 		without_integration: "Без інтеграції",
-		found_rest_note: "Для категорій це не потрібно. Сюди належать світло, опалення та інші пристрої ваших кімнат, і вони залишаються на своїх місцях. Решта, наприклад дані телефону, планшета чи автомобіля, мало говорить про ваш дім і тут лише підрахована. Це не помилка.",
+		found_rest_note: "Для категорій це не потрібно. Сюди належать світло, опалення та інші пристрої ваших кімнат, і вони залишаються на своїх місцях. Більшість іншого, наприклад дані телефону, планшета чи автомобіля, мало говорить про ваш дім і тут лише підрахована. Це не помилка.",
 		waits_outdated: "Немає актуального значення",
 		waits_later: "Спочатку інші запитання",
 		waits_shown: "Уже показано в іншому місці",
@@ -12612,7 +12612,7 @@ vi, yi = e((() => {
 		of_integrations: { other: "{values}，来自 {count} 个集成" },
 		and_without_integration: { other: "{values}，还有 {count} 个不属于任何集成" },
 		without_integration: "不属于任何集成",
-		found_rest_note: "各类别用不到这些内容。其中包括您房间里的灯、供暖和其他设备，它们会保留在原处。其余内容，例如手机、平板电脑或汽车的数值，与您的家关系不大，在此仅作计数。这不是故障。",
+		found_rest_note: "各类别用不到这些内容。其中包括您房间里的灯、供暖和其他设备，它们会保留在原处。其余内容（例如手机、平板电脑或汽车的数值）大多与您的家关系不大，在此仅作计数。这不是故障。",
 		waits_outdated: "没有当前数值",
 		waits_later: "先回答其他问题",
 		waits_shown: "已在别处显示",

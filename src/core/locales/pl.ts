@@ -697,7 +697,7 @@ export const pl: Locale = {
   },
   without_integration: "Bez integracji",
   found_rest_note:
-    "Tematy nie mają dla nich zastosowania. Są wśród nich światła, ogrzewanie i inne urządzenia z twoich pokoi, które tam pozostają. Reszta, na przykład wartości z telefonu, tabletu lub samochodu, niewiele mówi o twoim domu i jest tu tylko liczona. To nie jest błąd.",
+    "Tematy nie mają dla nich zastosowania. Są wśród nich światła, ogrzewanie i inne urządzenia z twoich pokoi, które tam pozostają. Większość pozostałych, na przykład wartości z telefonu, tabletu lub samochodu, niewiele mówi o twoim domu i jest tu tylko liczona. To nie jest błąd.",
   waits_outdated: "Brak aktualnej wartości",
   waits_later: "Najpierw inne pytania",
   waits_shown: "Już widoczne gdzie indziej",

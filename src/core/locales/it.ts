@@ -493,7 +493,7 @@ export const it: Locale = {
   },
   without_integration: "Senza integrazione",
   found_rest_note:
-    "Alle categorie questi elementi non servono. Tra loro ci sono luci, riscaldamento e altri dispositivi delle tue stanze, che restano lì. Gli altri, come i valori di un telefono, di un tablet o di un'auto, dicono poco sulla tua casa e qui vengono solo contati. Non è un errore.",
+    "Alle categorie questi elementi non servono. Tra loro ci sono luci, riscaldamento e altri dispositivi delle tue stanze, che restano lì. La maggior parte degli altri, come i valori di un telefono, di un tablet o di un'auto, dice poco sulla tua casa e qui viene solo contata. Non è un errore.",
   waits_outdated: "Nessun valore attuale",
   waits_later: "Prima altre domande",
   waits_shown: "Già mostrato altrove",

@@ -491,7 +491,7 @@ export const hu: Locale = {
   },
   without_integration: "Integráció nélkül",
   found_rest_note:
-    "Ezeket a témakörök nem tudják használni. Köztük vannak a szobáiban lévő lámpák, fűtések és más eszközök, amelyek ott is maradnak. A többi, például egy telefon, táblagép vagy autó értékei, keveset árulnak el az otthonáról, ezért itt csak a számuk látszik. Ez nem hiba.",
+    "Ezeket a témakörök nem tudják használni. Köztük vannak a szobáiban lévő lámpák, fűtések és más eszközök, amelyek ott is maradnak. A többi nagy része, például egy telefon, táblagép vagy autó értékei, keveset árul el az otthonáról, ezért itt csak a számuk látszik. Ez nem hiba.",
   waits_outdated: "Nincs aktuális érték",
   waits_later: "Előbb más kérdések",
   waits_shown: "Máshol már látható",

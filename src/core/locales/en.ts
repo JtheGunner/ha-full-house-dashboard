@@ -534,7 +534,7 @@ export const en = {
   },
   without_integration: "Without an integration",
   found_rest_note:
-    "The topics have no use for these. Lights, heating and other devices of your rooms are among them and stay there. The others, such as the values of a phone, a tablet or a car, say little about your home and are only counted here. That is no fault.",
+    "The topics have no use for these. Lights, heating and other devices of your rooms are among them and stay there. Most of the others, such as the values of a phone, a tablet or a car, say little about your home and are only counted here. That is no fault.",
   // Why something in that list is no question at the moment, after what it is and a dot.
   waits_outdated: "No current value",
   waits_later: "Other questions come first",
