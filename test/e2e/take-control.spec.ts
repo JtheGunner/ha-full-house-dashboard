@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { t } from "../../src/core/i18n";
 import { en } from "../../src/core/locales/en";
 import type { HomeAssistantClient } from "./support/client";
 import { savePlainDashboard } from "./support/dashboards";
@@ -208,6 +209,14 @@ test("a suggestion can be decided after taking control", async ({
   await expect(page).toHaveURL(/\/topic-found$/);
   const card = page.locator("fh-found-card");
   await press(card.getByRole("button", { name: new RegExp(`^${en.show}: ${en.field_energy} · `) }));
+  await expect
+    .poll(async () => (await saved(homeAssistant, dashboard)).full_house?.topics)
+    .toEqual({ fields: { energy: "show" } });
+  await page.goto(`${dashboard}/home`);
+  await page.reload();
+  await expect(line).toHaveText(t({}, "count_suggestions", { count: 1 }));
+
+  await press(line.getByRole("button"));
   await press(card.getByRole("button", { name: `${en.leave_out}: Pool`, exact: true }));
   await expect
     .poll(async () => (await saved(homeAssistant, dashboard)).full_house?.topics)

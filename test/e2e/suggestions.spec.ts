@@ -130,6 +130,7 @@ test("somebody who is no administrator sees no suggestions", async ({
     await page.goto(`${dashboard}/home`);
     await expect(page.locator("fh-topic-card").first()).toBeVisible();
     await (await watchLayout(page)).finish();
+    await expect(lineOn(page)).toBeAttached();
     await expect(lineOn(page)).toBeHidden();
     await page.goto(`${dashboard}/topic-found`);
     await expect(cardOn(page)).toContainText(en.found_note_read);
