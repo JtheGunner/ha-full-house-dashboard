@@ -248,7 +248,7 @@ Stage 1 is finished and its layout approved by the maintainer. The device popups
 - An area counts as a room only if it has a light, thermostat, cover, presence sensor or contact. An area for online services is none.
 - Lights in a group of the same room are folded into the group and appear in its popup.
 - A light on a device with a media player is the screen of a browser or tablet, not a light of the room; also while the media player is hidden.
-- Lights, thermostats, covers, media players, fans, locks and vacuums that no room shows, because they have no area or one that is no room, appear after the rooms: by kind where fewer than half of them have an area, else as one line that opens their own page. Services and what is hidden are not among them, and a light group stands for its lights as in a room.
+- Lights, thermostats, covers, media players, fans, locks and vacuums that no room shows, because they have no area or one that is no room, appear after the rooms: by kind where fewer than half of them have an area, else as one line that opens their own page. Services and what is hidden are not among them, and a light group stands for its lights as in a room, which its popup lists.
 - Switches and cameras of a device that has a main entity (vacuum, light, thermostat, ...) are its settings and do not appear on their own. The same applies to switches of presence sensors.
 - One presence sensor per device: its result, not raw readings such as "moving target".
 - The open window detection of a thermostat is not a window.

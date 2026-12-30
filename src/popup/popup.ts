@@ -9,7 +9,7 @@ import { entityIdOf, resolvePopup, type FullHouseConfig, type PopupSection } fro
 import { presetOf } from "../core/device-preset";
 import { machineFor } from "../core/discovery/discovery";
 import type { Rated } from "../core/discovery/rating";
-import { deviceEntities, roomOf } from "../core/home-model";
+import { deviceEntities, looseMembers, roomOf } from "../core/home-model";
 import { t } from "../core/i18n";
 import { friendlyName, nameInRoom, nameOfDevice, nameOnDevice } from "../core/names";
 import { inUpkeep, partLevels, readingsOf } from "../core/preset";
@@ -438,6 +438,15 @@ export class FullHousePopup extends LitElement {
     ></fh-popup-editor>`;
   }
 
+  /** The lights that a group stands for, in its room or in the list of what no room shows. */
+  private singleLights(hass: HomeAssistant, group: string): string[] {
+    const { rooms } = homeOf(hass, this.dashboard);
+    const room = rooms.find(({ lightMembers }) => group in lightMembers);
+    if (room) return room.lightMembers[group]!;
+    const { unassigned } = discoveryFor(hass, this.dashboard).layout;
+    return looseMembers(hass, unassigned.entities, group);
+  }
+
   private section(
     hass: HomeAssistant,
     entityId: string,
@@ -446,9 +455,7 @@ export class FullHousePopup extends LitElement {
   ): TemplateResult | typeof nothing {
     if (section === "controls") return this.controls(hass, entityId);
     if (section === "members") {
-      const members = homeOf(hass, this.dashboard).rooms.flatMap(
-        (room) => room.lightMembers[entityId] ?? [],
-      );
+      const members = this.singleLights(hass, entityId);
       return members.length === 0
         ? nothing
         : this.block(t(hass, "single_lights"), this.entityCards(members));

@@ -132,6 +132,12 @@ function foldLights(
 const sortedOf = (ids: string[], domain: string): string[] =>
   ids.filter((id) => domainOf(id) === domain).sort();
 
+/** The single lights that a group stands for in such a list. */
+export function looseMembers(hass: HomeAssistant, ids: string[], group: string): string[] {
+  const lights = sortedOf(ids, "light").filter((id) => hass.states[id]);
+  return foldLights(hass, lights).members[group] ?? [];
+}
+
 /** Devices that no room shows, by kind as a room lists them; without those that are gone. */
 export function looseKinds(hass: HomeAssistant, ids: string[]): DeviceGroup[] {
   const known = ids.filter((id) => hass.states[id]);

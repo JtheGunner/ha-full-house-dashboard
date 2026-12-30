@@ -74,6 +74,22 @@ describe("fh-popup", () => {
     expect(embedded(popup)).toEqual(["history-graph"]);
   });
 
+  it("shows the single lights of a group that no room has", async () => {
+    const inside = ["light.a", "light.b", "light.sink", "light.secret", "light.gone"];
+    const hass = fixtureHass({ kitchen: "Kitchen" }, [
+      { id: "light.group", state: "on", attributes: { entity_id: inside } },
+      { id: "light.b", state: "off" },
+      { id: "light.a", state: "on" },
+      // Has its own place in its room.
+      { id: "light.sink", state: "on", area: "kitchen" },
+      { id: "light.secret", state: "on", hidden: true },
+    ]);
+    const popup = await open(hass, { entityId: "light.group" });
+    expect(headings(popup)).toEqual(["Single lights", "History"]);
+    const cards = findAll<EntityCard>(popup, "fh-entity-card");
+    expect(cards.map(({ config }) => config!.entity)).toEqual(["light.a", "light.b"]);
+  });
+
   describe("colour", () => {
     const dashboard = (style: StyleName): FullHouseConfig => ({ type: "custom:full-house", style });
     const fill = async (hass: HomeAssistant, style: StyleName, target: PopupTarget) => {
