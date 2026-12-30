@@ -2,9 +2,9 @@ import { css, html, nothing, type PropertyValues, type TemplateResult } from "li
 import type { FullHouseConfig } from "../../core/config";
 import { supports, VACUUM } from "../../core/features";
 import { batteryOf } from "../../core/home-model";
-import { languageOf, t } from "../../core/i18n";
+import { asTitle, languageOf, t } from "../../core/i18n";
 import { nameOnDevice } from "../../core/names";
-import { isUnavailable } from "../../core/state";
+import { isUnavailable, reportedState } from "../../core/state";
 import type { HassEntityState, HomeAssistant } from "../../core/types";
 import {
   alertText,
@@ -188,6 +188,7 @@ export class VacuumControls extends DeviceControls {
       ...alerts.map((id) => alertText(hass, id)),
     ].join(" · ");
     const { alertHeight } = this;
+    const isSilent = reportedState(hass, state.entity_id) === undefined;
     return html`<div role="status" class="row">
       <button
         class="alert ${alertHeight === undefined ? "" : "full"}"
@@ -195,7 +196,7 @@ export class VacuumControls extends DeviceControls {
         ?disabled=${text === "" && alertHeight === undefined}
         @click=${this.toggleAlert}
       >
-        ${text || t(hass, "all_good")}
+        ${text || (isSilent ? asTitle(t(hass, "not_reachable")) : t(hass, "all_good"))}
       </button>
     </div>`;
   }

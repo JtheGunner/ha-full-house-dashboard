@@ -418,6 +418,13 @@ describe("fh-vacuum-controls", () => {
     expect([textOf(line), line.disabled]).toEqual(["Water shortage", false]);
   });
 
+  it("does not say that all is good while the vacuum says nothing", async () => {
+    const { element } = await controls("fh-vacuum-controls", robot("unknown"), [
+      { id: "binary_sensor.w", key: "water_shortage", device: "robot" },
+    ]);
+    expect(textOf(find(element, ".alert"))).toBe("Not reachable");
+  });
+
   it("asks for the rooms when the vacuum offers them only later", async () => {
     const hass = fixtureHass({ bath: "Bath" }, [robot("docked")]);
     hass.callWS = mapping({ bath: ["1"] }) as HomeAssistant["callWS"];

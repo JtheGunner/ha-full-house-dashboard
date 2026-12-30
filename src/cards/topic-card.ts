@@ -7,7 +7,7 @@ import { t } from "../core/i18n";
 import { TOPIC_PATHS } from "../core/navigate";
 import { modeOf, styleOf } from "../core/tokens";
 import { unsureOpenings } from "../core/topics/security";
-import { summaryOf, TOPIC_LOOKS } from "../core/topics/summary";
+import { speaksOfBuilding, summaryOf, TOPIC_LOOKS } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
@@ -73,8 +73,8 @@ export class TopicCard extends FullHouseCard<TopicCardConfig> {
     return topic && tileFor(this.discovery(hass), topic);
   }
 
-  private unsure(hass: HomeAssistant, { topic }: Tile): string[] {
-    return topic === "household" ? [] : unsureOpenings(this.home(hass), this.discovery(hass));
+  private unsure(hass: HomeAssistant, tile: Tile): string[] {
+    return speaksOfBuilding(tile) ? unsureOpenings(this.discovery(hass)) : [];
   }
 
   protected override watched(hass: HomeAssistant): string[] {

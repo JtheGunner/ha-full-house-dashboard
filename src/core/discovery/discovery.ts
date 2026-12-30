@@ -1,5 +1,5 @@
 import { entityIdSet, type FullHouseConfig, type TopicsConfig } from "../config";
-import { LEADING_DOMAINS, screenLights, type Home } from "../home-model";
+import { screenLights, type Home } from "../home-model";
 import type { HomeAssistant } from "../types";
 import {
   understand,
@@ -17,6 +17,8 @@ export interface Discovery {
   layout: Layout;
   /** What Household and Security know, whether they have a tile or not. */
   items: TopicItems;
+  /** What Security would know if it was not hidden: without it, nothing may claim that all is well. */
+  building: Rated[];
   /**
    * Everything that was recognised, also what is not shown. A doubt that the user left out is here
    * with the reason `left_out`, under the ability it could have, without `program` or `parts`.
@@ -103,7 +105,12 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   const switchable = entityIdSet(topics?.switchable);
   // Rated apart, so that a machine that is none does not take the parts of its device along.
   const rated = [...rate(found, inventory, topics), ...rate(dismissed, inventory, topics)];
-  const sockets = socketsOf(inventory, rated, topics);
+  const direct = socketsOf(inventory, rated, topics);
+  const guarded = direct.filter((id) => !switchable.has(id));
+  const visible = new Set(inventory.things.flatMap(({ facts }) => facts.map(({ id }) => id)));
+  const sockets = [...direct, ...groupsWith(hass, inventory, guarded)].filter((id) =>
+    visible.has(id),
+  );
   return {
     layout: decide(rated, {
       inventory,
@@ -113,6 +120,7 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
       rooms: config.rooms,
     }),
     items: topicItems(rated, topics),
+    building: topicItems(rated).security,
     rated,
     doubts: doubts.filter(({ entity }) => !leftOut.has(entity)),
     rest: restOf(inventory, found, doubts),
@@ -143,7 +151,8 @@ function restOf({ things }: Inventory, found: Found[], doubts: Doubt[]): Discove
  * not known.
  *
  * Hiding something never takes the protection away: a machine runs, and a socket gives it its power,
- * whether their sensors are shown or not. Only a switch that is hidden itself needs none.
+ * whether their sensors are shown or not. Hidden switches are in the result, because a visible group
+ * can switch them.
  */
 function socketsOf(inventory: Inventory, rated: Rated[], topics?: TopicsConfig): string[] {
   const { things, withHidden } = inventory;
@@ -160,22 +169,52 @@ function socketsOf(inventory: Inventory, rated: Rated[], topics?: TopicsConfig):
   const areas = new Set(machines.flatMap((machine) => machine.areas));
   const isNear = (areaId: string | undefined): boolean =>
     areaId === undefined || areas.has(undefined) || areas.has(areaId);
-  const measuringIds = new Set(
-    [...things, ...withHidden].filter(({ facts }) => facts.some(isPower)).map(({ id }) => id),
-  );
-  return things
-    .filter(({ id }) => measuringIds.has(id))
-    .flatMap(({ id, facts }) => {
-      const isMachine = machineIds.has(id);
-      if (!isMachine && facts.some(leads)) return [];
-      return facts
-        .filter(({ domain, category }) => domain === "switch" && !category)
-        .filter(({ areaId }) => isMachine || isNear(areaId))
-        .map((fact) => fact.id);
-    });
+  const visible = new Map(things.map((thing) => [thing.id, thing]));
+  const complete = new Map(withHidden.map((thing) => [thing.id, thing]));
+  const all = [
+    ...things.map((thing) => complete.get(thing.id) ?? thing),
+    ...withHidden.filter(({ id }) => !visible.has(id)),
+  ];
+  return all.flatMap(({ id, facts }) => {
+    if (!facts.some(isPower)) return [];
+    const isMachine = machineIds.has(id);
+    if (!isMachine && visible.get(id)?.facts.some(isConsumer)) return [];
+    return facts
+      .filter(({ domain, category }) => domain === "switch" && !category)
+      .filter(({ areaId }) => isMachine || isNear(areaId))
+      .map((fact) => fact.id);
+  });
 }
 
+/** The groups of switches that switch one of these, also through another group. */
+function groupsWith(hass: HomeAssistant, { things }: Inventory, sockets: string[]): string[] {
+  if (sockets.length === 0) return [];
+  const known = new Set(sockets);
+  const switchesOne = (id: string, seen: ReadonlySet<string> = new Set()): boolean => {
+    const members = hass.states[id]?.attributes.entity_id;
+    if (!Array.isArray(members) || seen.has(id)) return false;
+    const path = new Set([...seen, id]);
+    return members.some((member) => known.has(member) || switchesOne(String(member), path));
+  };
+  return things
+    .flatMap(({ facts }) => facts)
+    .filter(({ id, domain }) => domain === "switch" && !known.has(id) && switchesOne(id))
+    .map(({ id }) => id);
+}
+
+/**
+ * Kinds of devices that only use power. A light, a fan, a cover or a lock says less: a socket can
+ * have a night light, and Home Assistant can show one channel of a relay as any of them.
+ */
+const CONSUMER_DOMAINS = [
+  "climate",
+  "media_player",
+  "vacuum",
+  "lawn_mower",
+  "humidifier",
+  "camera",
+];
+const isConsumer = ({ domain, category }: Fact): boolean =>
+  !category && CONSUMER_DOMAINS.includes(domain);
 const isPower = ({ domain, deviceClass }: Fact): boolean =>
   domain === "sensor" && deviceClass === "power";
-const leads = ({ domain, category }: Fact): boolean =>
-  !category && LEADING_DOMAINS.includes(domain);

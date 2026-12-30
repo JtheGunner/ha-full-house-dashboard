@@ -209,10 +209,87 @@ describe("discoveryOf", () => {
       });
     });
 
-    it("needs a reading of power and nothing else that leads", () => {
-      expect(sockets([...washer, single("switch", "plug", "bath")])).toEqual([]);
-      const lamp = [...socket("lamp", "bath"), light("lamp", "bath")];
-      expect(sockets([...washer, ...lamp])).toEqual([]);
+    it("needs a reading of power", () =>
+      expect(sockets([...washer, single("switch", "plug", "bath")])).toEqual([]));
+
+    describe("on a device with something that leads", () => {
+      const plug = socket("plug", "bath");
+      const beside = (domain: string, area = "bath"): FixtureEntity[] => [
+        ...washer,
+        ...socket("plug", area),
+        single(domain, "plug", area),
+      ];
+
+      it.each(["light", "fan", "cover", "lock"])(
+        "protects the switch beside a %s, which a socket or a relay can have as well",
+        (domain) => {
+          expect(sockets(beside(domain))).toEqual(["switch.plug"]);
+          expect(sockets(beside(domain, "kitchen"))).toEqual([]);
+        },
+      );
+
+      it.each(["climate", "media_player", "vacuum", "lawn_mower", "humidifier", "camera"])(
+        "leaves the switch of a %s, which gives nothing else its power",
+        (domain) => expect(sockets(beside(domain))).toEqual([]),
+      );
+
+      it("goes by the same rules for hidden sensors, the area and the choice of the user", () => {
+        const night = [...washer, ...plug, light("plug", "bath")];
+        for (const hide of [["sensor.plug_power"], ["sensor.washer"], ["light.plug"]])
+          expect(sockets(night, { hide }), hide[0]).toEqual(["switch.plug"]);
+        expect(sockets([...washer, ...socket("plug"), light("plug")])).toEqual(["switch.plug"]);
+        const { sockets: guarded, switchable } = discover(night, {
+          topics: { switchable: ["switch.plug"] },
+        });
+        expect([[...guarded], switchable]).toEqual([[], ["switch.plug"]]);
+      });
+
+      it("has nothing to protect on a lamp that only measures its power", () =>
+        expect(
+          sockets([...washer, light("lamp", "bath"), reading("power", "lamp", "bath")]),
+        ).toEqual([]));
+    });
+
+    describe("in a group of switches", () => {
+      const group = (name: string, ...members: string[]): FixtureEntity => ({
+        id: `switch.${name}`,
+        attributes: { entity_id: members },
+      });
+      const home = [...washer, ...socket("plug", "bath")];
+
+      it("protects the group as well, also through another group", () => {
+        const groups = [
+          group("outer", "switch.inner"),
+          group("inner", "switch.plug", "switch.tv"),
+          group("others", "switch.tv"),
+        ];
+        expect(sockets([...home, ...groups])).toEqual([
+          "switch.plug",
+          "switch.outer",
+          "switch.inner",
+        ]);
+      });
+
+      it("protects it while the group hides its members", () =>
+        expect(sockets([...home, group("all", "switch.plug")], { hide: ["switch.plug"] })).toEqual([
+          "switch.all",
+        ]));
+
+      it("gives the group back alone, or with its only socket", () => {
+        const all = [...home, group("all", "switch.plug")];
+        expect(sockets(all, { topics: { switchable: ["switch.all"] } })).toEqual(["switch.plug"]);
+        expect(sockets(all, { topics: { switchable: ["switch.plug"] } })).toEqual([]);
+      });
+
+      it("lists neither among the devices without a room", () => {
+        const all = [...machine("washer", "miele"), ...socket("plug"), group("all", "switch.plug")];
+        const { sockets: guarded, layout } = discover(all);
+        expect([...guarded]).toEqual(["switch.plug", "switch.all"]);
+        expect(layout.unassigned.entities).toEqual([]);
+      });
+
+      it("bears a group that contains itself", () =>
+        expect(sockets([...home, group("loop", "switch.loop")])).toEqual(["switch.plug"]));
     });
 
     it("looks where the machine says it is, and where its device is", () => {

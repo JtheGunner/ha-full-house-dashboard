@@ -284,8 +284,13 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     ]);
     const own = [...ids, ...home.batteries, ...home.problems, home.weather ?? ""];
     if (this.config?.room) return own;
-    const { household, security } = this.discovery(hass).items;
-    return [...own, ...watchedIn(hass, household), ...watchedIn(hass, security)];
+    const discovery = this.discovery(hass);
+    return [
+      ...own,
+      ...watchedIn(hass, discovery.items.household),
+      ...watchedIn(hass, discovery.building),
+      ...unsureOpenings(discovery),
+    ];
   }
 
   protected override render(): TemplateResult | typeof nothing {
@@ -383,9 +388,15 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     // What no topic watches is reported by nothing while it cannot be reached.
     const isKnown = (id: string): boolean => reportedState(hass, id) !== undefined;
     const isOn = (id: string): boolean => isActive(hass.states[id]);
+    const unsure = unsureOpenings(discovery);
     if (dashboard.topics?.hide?.includes("security")) {
       const contacts = home.rooms.flatMap(({ openings }) => openings);
       const problems = home.problems.filter(isOn);
+      const building: Tile = {
+        topic: "security",
+        household: [],
+        security: discovery.building,
+      };
       return {
         problems,
         openings: contacts.filter(isOn),
@@ -394,10 +405,12 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         isGoodButOpen:
           isQuietButOpen &&
           problems.length + batteries.length === 0 &&
-          [...home.problems, ...contacts].every(isKnown),
+          [...home.problems, ...contacts].every(isKnown) &&
+          // No chip names these then, but good news would be wrong.
+          summaryOf(hass, dashboard, building, new Date()).isQuiet &&
+          unsure.every((id) => reportedState(hass, id) === "off"),
       };
     }
-    const unsure = unsureOpenings(home, discovery);
     const findings = findingsOf(hass, dashboard, items.security);
     const { openings } = findings;
     const problems = dangersOf(hass, findings).flatMap(({ entities }) => entities);

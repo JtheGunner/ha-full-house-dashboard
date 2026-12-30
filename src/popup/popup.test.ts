@@ -1050,6 +1050,17 @@ describe("the popup of the socket of a machine", () => {
     expect(JSON.stringify(lists)).not.toContain("switch.");
   });
 
+  it("is also behind the row of a plug with a night light", async () => {
+    const night: FixtureEntity = { id: "light.plug", device: "plug", area: "bath", state: "on" };
+    const popup = await open(withSocket("on", night), { entityId: "light.plug" });
+    const [card, ...others] = findAll<EntityCard>(popup, "fh-entity-card");
+    expect([card!.config!.entity, others.length]).toEqual(["switch.plug", 0]);
+    await card!.updateComplete;
+    expect(findAll(card!, "fh-switch")).toHaveLength(0);
+    const lists = findAll<EmbeddedCard>(popup, "fh-embedded-card").map((item) => item.config!);
+    expect(JSON.stringify(lists)).not.toContain("switch.");
+  });
+
   it("is never bypassed by a row of the same device", async () => {
     const second = { id: "switch.plug_2", state: "on", device: "plug", area: "bath" };
     const popup = await open(withSocket("on", second), { entityId: "sensor.plug_power" });

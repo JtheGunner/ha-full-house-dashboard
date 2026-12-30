@@ -297,6 +297,61 @@ describe("fh-header-card", () => {
       });
     });
 
+    describe("something open outside of the rooms", () => {
+      const box = (state: string, area?: string): FixtureEntity[] => [
+        { ...detector("window", "box", area), state },
+        single("switch", "box", area),
+      ];
+      const PLACES: [string, string | undefined, object][] = [
+        ["without an area", undefined, {}],
+        ["in a hidden room", "living", { rooms: { living: { hide: true } } }],
+      ];
+
+      it.each(PLACES)("counts while nobody knows what it is: %s", async (_, area, settings) => {
+        const make = (state: string): HomeAssistant =>
+          fixtureHass({ living: "Living room" }, [contact("cellar", "off"), ...box(state, area)]);
+        const element = await header(make("off"), { dashboard: { type: "x", ...settings } });
+        expect(chips(element)).toEqual(["All good"]);
+        element.hass = withState(element.hass!, "binary_sensor.box", "on");
+        await element.updateComplete;
+        expect(chips(element)).toEqual(["1 open"]);
+        element.hass = withState(element.hass, "binary_sensor.box", "unavailable");
+        await element.updateComplete;
+        expect(chips(element)).toEqual([]);
+      });
+
+      it.each(PLACES)(
+        "is not good news while Security is hidden: %s",
+        async (_, area, settings) => {
+          const dashboard = { type: "x", topics: { hide: ["security"] }, ...settings };
+          const all = [...box("off", area), contact("cellar", "off", area)];
+          const element = await header(fixtureHass({ living: "Living room" }, all), { dashboard });
+          expect(chips(element)).toEqual(["All good"]);
+          for (const id of ["binary_sensor.box", "binary_sensor.cellar"])
+            for (const state of ["on", "unavailable"]) {
+              const closed = element.hass!;
+              element.hass = withState(closed, id, state);
+              await element.updateComplete;
+              expect(chips(element), `${id} ${state}`).toEqual([]);
+              element.hass = closed;
+              await element.updateComplete;
+              expect(chips(element)).toEqual(["All good"]);
+            }
+        },
+      );
+
+      it("says nothing of what was left out or hidden", async () => {
+        const hass = fixtureHass({}, [...box("on"), contact("cellar", "off")]);
+        for (const settings of [
+          { topics: { leave_out: ["binary_sensor.box"] } },
+          { hide: ["binary_sensor.box"] },
+        ])
+          expect(chips(await header(hass, { dashboard: { type: "x", ...settings } }))).toEqual([
+            "All good",
+          ]);
+      });
+    });
+
     describe("a home in which something can be opened or closed from here", () => {
       const lock = (state: string, name = "front"): FixtureEntity =>
         single("lock", name, undefined, { state });
@@ -439,7 +494,10 @@ describe("fh-header-card", () => {
       const topics: TopicsConfig = { hide: ["household", "security"] };
       expect(await chipsOf(HOUSE, topics)).toEqual(["0 lights on", "1 open"]);
       const quiet = HOUSE.filter(({ id }) => id !== "binary_sensor.terrace");
-      expect(await chipsOf([...quiet, { id: "plant.fern", state: "problem" }], topics)).toEqual([
+      // A door in no room, the lock and the garage are open: no chip names them, but all is not good.
+      expect(await chipsOf(quiet, topics)).toEqual(["0 lights on"]);
+      const dry: FixtureEntity = { id: "plant.fern", state: "problem" };
+      expect(await chipsOf([lamp, contact("cellar", "off"), dry], topics)).toEqual([
         "0 lights on",
         "All good",
       ]);

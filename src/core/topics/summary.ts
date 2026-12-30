@@ -214,6 +214,10 @@ function unreachableReport(
   ];
 }
 
+/** The tile Household takes the few windows of a home that has no tile for them. */
+export const speaksOfBuilding = ({ topic, security }: Tile): boolean =>
+  topic !== "household" || security.length > 0;
+
 /** Good news, in words that fit what is there; none for the building while `notClosed` has something. */
 function quietReport(
   hass: HomeAssistant,
@@ -223,7 +227,7 @@ function quietReport(
 ): Report {
   const watched = (count: number): string[] => [`${count} ${t(hass, "watched")}`];
   const alarm = alarmOf(alarms);
-  if (topic !== "household" && notClosed.length > 0) {
+  if (speaksOfBuilding({ topic, household, security }) && notClosed.length > 0) {
     const names = notClosed.map((id) => friendlyName(hass.states[id], id));
     const details = [`${t(hass, "found_unsure")}: ${listOf(names)}`];
     const [count] = watched(openings.length + detectors.length);

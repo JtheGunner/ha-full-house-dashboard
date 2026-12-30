@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fixtureHass } from "../../test/fixture";
+import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import { withSocket, WASHER } from "../../test/washer";
 import { accentStyle } from "../core/accent";
@@ -250,6 +250,25 @@ describe("the socket of a machine", () => {
   it("has its switch only when the user says so, not when the machine is left out", async () => {
     expect(await switches({ switchable: ["switch.plug"] })).toBe(1);
     expect(await switches({ leave_out: [WASHER] })).toBe(0);
+  });
+
+  it("has none on the card of a group with it, also when that names its members later", async () => {
+    const group = (members?: string[]): FixtureEntity => ({
+      id: "switch.all",
+      state: "on",
+      attributes: { entity_id: members },
+    });
+    const element = await card(withSocket("on", group()), "switch.all");
+    expect(findAll(element, "fh-switch")).toHaveLength(1);
+    element.hass = {
+      ...element.hass!,
+      states: {
+        ...element.hass!.states,
+        "switch.all": withSocket("on", group(["switch.plug"])).states["switch.all"]!,
+      },
+    };
+    await element.updateComplete;
+    expect(findAll(element, "fh-switch")).toHaveLength(0);
   });
 
   it("follows the settings of the dashboard a card was added to by hand", async () => {

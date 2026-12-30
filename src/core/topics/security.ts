@@ -2,7 +2,7 @@ import type { FullHouseConfig } from "../config";
 import type { Discovery } from "../discovery/discovery";
 import type { Fact, Thing } from "../discovery/inventory";
 import type { Rated } from "../discovery/rating";
-import { areaName, areaRank, type Home } from "../home-model";
+import { areaName, areaRank } from "../home-model";
 import { asTitle, t, type LocaleKey } from "../i18n";
 import { friendlyName, nameInRoom, nameOfDevice } from "../names";
 import { isUnavailable, lookOf, openIcon, reportedState, stateText } from "../state";
@@ -127,15 +127,11 @@ export function findingsOf(hass: HomeAssistant, config: FullHouseConfig, items: 
 }
 
 /**
- * Contacts in rooms of which nobody has said yet whether they belong to the building. The header
- * counts them while they are open, the tile does not; but neither says that all is well then.
+ * Contacts, wherever they are, of which nobody has said yet whether they belong to the building. The
+ * header counts them while they are open, the tile does not; but neither says that all is well then.
  */
-export function unsureOpenings(home: Home, { doubts }: Pick<Discovery, "doubts">): string[] {
-  const unsure = new Set(
-    doubts.filter(({ question }) => question === "part_of_building").map(({ entity }) => entity),
-  );
-  return home.rooms.flatMap(({ openings }) => openings).filter((id) => unsure.has(id));
-}
+export const unsureOpenings = ({ doubts }: Pick<Discovery, "doubts">): string[] =>
+  doubts.filter(({ question }) => question === "part_of_building").map(({ entity }) => entity);
 
 /** What stands open, one entity for each. */
 export const openIn = ({ openings }: Findings): string[] =>

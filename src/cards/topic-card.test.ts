@@ -17,6 +17,8 @@ const plants = (state: string, name = "Fern"): FixtureEntity[] => [
   { ...unregistered("plant.a", state), attributes: { friendly_name: name } },
   unregistered("plant.b"),
 ];
+/** Enough for a tile of their own, which then also takes a single door. */
+const manyPlants = many(4, (index) => unregistered(`plant.many_${index}`));
 const tile = (
   hass: HomeAssistant,
   topic: string,
@@ -96,6 +98,42 @@ describe("fh-topic-card", () => {
       element.hass = withState(element.hass!, "binary_sensor.box", "off");
       await element.updateComplete;
       expect(says(element)[1]).toBe("All closed");
+    });
+
+    it.each<[string, string | undefined, object]>([
+      ["without an area", undefined, {}],
+      ["in a hidden room", "hall", { rooms: { hall: { hide: true } } }],
+      ["in an area with nothing else", "attic", {}],
+    ])("counts it wherever it is: %s", async (_, area, settings) => {
+      const box = (state: string): HomeAssistant =>
+        topicHass(
+          [
+            {
+              ...detector("window", "box", area),
+              state,
+              attributes: { device_class: "window", friendly_name: "Box" },
+            },
+            single("switch", "box", area),
+            { ...detector("door", "a"), state: "off" },
+            { ...detector("door", "b"), state: "off" },
+          ],
+          { ...AREAS, attic: "Attic" },
+        );
+      const element = await tile(box("off"), "security", { type: "x", ...settings });
+      expect(says(element)[1]).toBe("All closed");
+      for (const state of ["on", "unavailable"]) {
+        element.hass = box(state);
+        await element.updateComplete;
+        expect(says(element), state).toEqual(["Security", "2 watched", "Unsure: Box"]);
+      }
+    });
+
+    it("says it on the tile Household, too, where that speaks for the windows", async () => {
+      const element = await tile(withBox("on", door("off"), ...manyPlants), "household");
+      expect(says(element)).toEqual(["Household", "1 watched", "Unsure: Box"]);
+      element.hass = withState(element.hass!, "binary_sensor.box", "off");
+      await element.updateComplete;
+      expect(says(element)[1]).toBe("All done");
     });
 
     it("says nothing else that sounds as if all was fine", async () => {

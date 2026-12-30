@@ -44,22 +44,22 @@ interface CachedHome {
 
 const homes = new WeakMap<FullHouseConfig, CachedHome>();
 
-/** Which lights belong to which group; a group may report them only after a while. */
-function lightGroups(hass: HomeAssistant): string {
+/** Which lights and switches belong to which group; a group may report them only after a while. */
+function groupsIn(hass: HomeAssistant): string {
   return Object.keys(hass.entities)
-    .filter((id) => id.startsWith("light."))
+    .filter((id) => id.startsWith("light.") || id.startsWith("switch."))
     .map((id) => hass.states[id]?.attributes.entity_id)
     .join("|");
 }
 
 /**
- * The rooms and their devices; computed again only when the registries, the entities or the light
- * groups change.
+ * The rooms and their devices; computed again only when the registries, the entities or the
+ * groups of lights and switches change.
  */
 export function homeOf(hass: HomeAssistant, config: FullHouseConfig): Home {
   const cached = homes.get(config);
   if (cached?.hass === hass) return cached.home;
-  const groups = lightGroups(hass);
+  const groups = groupsIn(hass);
   const stateCount = Object.keys(hass.states).length;
   if (
     cached &&
