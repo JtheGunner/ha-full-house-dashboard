@@ -1,7 +1,11 @@
 export type Rgb = readonly [number, number, number];
 
-const BLACK: Rgb = [0, 0, 0];
-const WHITE: Rgb = [255, 255, 255];
+export const BLACK: Rgb = [0, 0, 0];
+export const WHITE: Rgb = [255, 255, 255];
+export const INK: Rgb = [21, 24, 28];
+/** The contrast that text needs, and that of icons, sliders and switches, see DESIGN.md. */
+export const TEXT_RATIO = 4.5;
+export const GRAPHIC_RATIO = 3;
 const STEP_PERCENT = 2;
 
 /** Reads `#rgb`, `#rrggbb` and `r, g, b`; nothing for anything else. */
@@ -49,3 +53,16 @@ export function legible(color: Rgb, background: Rgb, ratio: number): Rgb {
   }
   return target;
 }
+
+/** The colour, moved towards `target` until it stands out from every one of the backgrounds. */
+export function legibleOnAll(color: Rgb, grounds: Rgb[], ratio: number, target: Rgb): Rgb {
+  for (let percent = 100; percent > 0; percent -= STEP_PERCENT) {
+    const candidate = mix(color, percent, target);
+    if (grounds.every((ground) => contrast(candidate, ground) >= ratio)) return candidate;
+  }
+  return target;
+}
+
+/** White text where it is legible on the colour, else dark text. */
+export const textOn = (color: Rgb): Rgb =>
+  contrast(WHITE, color) >= TEXT_RATIO ? WHITE : legible(INK, color, TEXT_RATIO);

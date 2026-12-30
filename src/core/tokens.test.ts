@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { contrast, parseColor } from "./color";
 import { DISC, GLOW, SKY } from "./scenes";
 import {
   applyLook,
   installTokens,
+  isPlain,
   KINDS,
   ROOM_COLORS,
   STYLES,
@@ -33,7 +34,7 @@ describe("tokens", () => {
       const { light, dark } = STYLES[name];
       expect(Object.keys(dark).sort()).toEqual(Object.keys(light).sort());
       expect(namesOf(STYLES[name])).toEqual(
-        name === "focus" ? names : names.filter((key) => !perTime.includes(key)),
+        isPlain(name) ? names : names.filter((key) => !perTime.includes(key)),
       );
     }
   });
@@ -76,6 +77,53 @@ describe("tokens", () => {
     expect([dataset.fhMode, dataset.fhStyle]).toEqual(["light", styleOf({})]);
   });
 
+  describe("own colours", () => {
+    const root = document.documentElement;
+    const inline = (name: string): string => root.style.getPropertyValue(`--fh-${name}`);
+    const setTheme = (colors: Record<string, string>): { darkMode: boolean } => {
+      for (const [name, value] of Object.entries(colors))
+        root.style.setProperty(`--${name}`, value);
+      // Home Assistant hands out a new object with every change of the theme.
+      return { darkMode: false };
+    };
+    afterEach(() => {
+      applyLook({ states: {} }, {});
+      root.removeAttribute("style");
+    });
+
+    it("fills focus with the colour of the configuration", () => {
+      applyLook({ states: {} }, { style: "focus", accent_color: "255, 212, 0" });
+      expect([inline("accent-base"), inline("text-on")]).toEqual(["#ffd400", "#15181c"]);
+    });
+
+    it("changes nothing without one", () => {
+      applyLook({ states: {} }, { style: "focus" });
+      expect(root.style.length).toBe(0);
+    });
+
+    it("keeps the colour out of the other styles and takes it away again", () => {
+      const accent_color = "255, 212, 0";
+      applyLook({ states: {} }, { style: "focus", accent_color });
+      for (const style of ["lamplight", "rooms", "sky"] as const) {
+        applyLook({ states: {} }, { style, accent_color });
+        expect(root.style.length).toBe(0);
+      }
+      const themes = setTheme({ "primary-color": "#aa0000" });
+      applyLook({ states: {}, themes }, { style: "theme", accent_color });
+      expect(inline("accent-base")).toBe("#aa0000");
+    });
+
+    it("follows the theme when it changes", () => {
+      let themes = setTheme({ "primary-background-color": "#fafafa", "primary-color": "#aa0000" });
+      applyLook({ states: {}, themes }, { style: "theme" });
+      expect([inline("background"), root.dataset.fhMode]).toEqual(["#fafafa", "light"]);
+      themes = setTheme({ "primary-background-color": "#1a1b26", "primary-color": "#7aa2f7" });
+      applyLook({ states: {}, themes }, { style: "theme" });
+      expect([inline("background"), root.dataset.fhMode]).toEqual(["#1a1b26", "dark"]);
+      expect(inline("accent-base")).toBe("#7aa2f7");
+    });
+  });
+
   it("follows the time of day", () => {
     const sun = { entity_id: "sun.sun", state: "below_horizon", attributes: { elevation: -20 } };
     applyLook({ states: { "sun.sun": sun } }, { style: "sky" });
@@ -89,19 +137,27 @@ describe("tokens", () => {
 });
 
 describe("DESIGN.md", () => {
-  it.each(STYLE_NAMES)("lists the values of %s as the code has them", (name) => {
-    const { shared, light, dark } = STYLES[name];
-    const row = (cells: string[]): string => `| ${cells.join(" | ")} |`;
-    const rows = [
-      ...Object.entries(shared).map(([key, value]) => row([`\`${key}\``, `\`${value}\``])),
-      ...Object.entries(light).map(([key, value]) =>
-        row([`\`${key}\``, `\`${value}\``, `\`${(dark as Record<string, string>)[key]}\``]),
-      ),
-    ];
-    const start = design.indexOf(`### Values of \`${name}\``);
-    const section = design.slice(start, design.indexOf("\n### ", start + 1));
-    expect(rows.filter((line) => !section.replace(/ {2,}/g, " ").includes(line))).toEqual([]);
+  it("describes theme by the values of focus, which it falls back to", () => {
+    expect(STYLES.theme).toBe(STYLES.focus);
+    expect(design).toContain("### Values of `theme`");
   });
+
+  it.each(STYLE_NAMES.filter((name) => name !== "theme"))(
+    "lists the values of %s as the code has them",
+    (name) => {
+      const { shared, light, dark } = STYLES[name];
+      const row = (cells: string[]): string => `| ${cells.join(" | ")} |`;
+      const rows = [
+        ...Object.entries(shared).map(([key, value]) => row([`\`${key}\``, `\`${value}\``])),
+        ...Object.entries(light).map(([key, value]) =>
+          row([`\`${key}\``, `\`${value}\``, `\`${(dark as Record<string, string>)[key]}\``]),
+        ),
+      ];
+      const start = design.indexOf(`### Values of \`${name}\``);
+      const section = design.slice(start, design.indexOf("\n### ", start + 1));
+      expect(rows.filter((line) => !section.replace(/ {2,}/g, " ").includes(line))).toEqual([]);
+    },
+  );
 
   it("lists the colours of the times of day as the code has them", () => {
     const pictures = [GLOW, DISC].flatMap((all) => Object.values(all).flatMap(Object.values));

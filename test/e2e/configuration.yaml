@@ -9,6 +9,22 @@ http:
   server_host: 127.0.0.1
   server_port: !env_var E2E_PORT
 frontend:
+  themes:
+    Forest:
+      primary-color: "#8a2be2"
+      modes:
+        light:
+          primary-background-color: "#eef5e9"
+          card-background-color: "#fbfff8"
+        dark:
+          primary-background-color: "#10210f"
+          card-background-color: "#1b331a"
+    # Without modes, as older themes are: Home Assistant calls it light.
+    Old night:
+      primary-color: "#ffd400"
+      primary-background-color: "#1a1b26"
+      card-background-color: "#24283b"
+      primary-text-color: "#c0caf5"
 history:
 logbook:
 config:

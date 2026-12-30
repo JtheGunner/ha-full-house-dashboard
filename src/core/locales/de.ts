@@ -159,6 +159,9 @@ export const de: Record<LocaleKey, string> = {
   style_rooms: "Raumfarben – jeder Raum hat seine eigene",
   style_sky: "Himmel – vor dem Himmel der Tageszeit",
   style_focus: "Einfarbig – eine Farbe für alles, was an ist",
+  style_theme: "Theme – in den Farben deines Home-Assistant-Themes",
+  accent_color: "Farbe für alles, was an ist",
+  standard_color: "Standardfarbe",
   weather: "Wetter",
   rooms_note:
     "Neue Räume erscheinen von selbst. Der erste ist der grösste, sobald du sie sortiert hast.",
@@ -194,7 +197,7 @@ export const de: Record<LocaleKey, string> = {
   as_room: "Leer: wie beim Raum",
   as_device: "Leer: wie beim Gerät",
   room_color_note:
-    "Ohne Auswahl: wie beim Raum. Die Stile Himmel und Einfarbig zeigen keine Raumfarben.",
+    "Ohne Auswahl: wie beim Raum. Die Stile Himmel, Einfarbig und Theme zeigen keine Raumfarben.",
   wide: "Doppelt so breit",
   subtitle: "Zweite Zeile",
   subtitle_note: "Leer: was im Raum läuft, zum Beispiel «2 Lichter an»",
@@ -218,7 +221,7 @@ export const de: Record<LocaleKey, string> = {
   full_name: "Vollen Namen anzeigen",
   full_name_note: "Auch mit dem Namen des Raums darin",
   device_color_note:
-    "Ohne Auswahl: die Farbe des Geräts. Der Stil Einfarbig behält seine eigene Farbe.",
+    "Ohne Auswahl: die Farbe des Geräts. Die Stile Einfarbig und Theme behalten ihre eigene Farbe.",
   hide_control: "Regler und Tasten ausblenden",
   hide_control_note: "Der Schalter bleibt",
   areas_note: "Leer: alle Räume",
@@ -243,7 +246,7 @@ export const de: Record<LocaleKey, string> = {
     'muss ein Text aus Buchstaben (ohne Umlaute), Ziffern, "-" und "_" sein, zum Beispiel energie; Zahlen gehen nicht',
   config_view_reserved: 'darf nicht mit "room-" beginnen; diese Pfade gehören den Räumen',
   config_view_path: "kommt doppelt vor; jede Seite braucht einen eigenen Pfad",
-  config_style: "muss lamplight, rooms, sky oder focus sein",
+  config_style: "muss lamplight, rooms, sky, focus oder theme sein",
   config_list: "muss eine Liste sein",
   config_color: 'muss so aussehen: "90, 160, 110"',
   config_section: "muss ein Name oder ein Abschnitt mit einem Typ sein",

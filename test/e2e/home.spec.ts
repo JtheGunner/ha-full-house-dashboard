@@ -15,7 +15,7 @@ test("the home view shows the rooms", async ({ page, dashboard }) => {
   await expect(tiles).toHaveCount(ROOMS.length);
 });
 
-for (const style of ["lamplight", "rooms", "sky", "focus"])
+for (const style of ["lamplight", "rooms", "sky", "focus", "theme"])
   test(`switching a light moves no card in the style ${style}`, async ({
     page,
     dashboard,

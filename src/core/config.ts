@@ -62,6 +62,8 @@ export interface FullHouseConfig {
   title?: string;
   /** How the dashboard looks, see DESIGN.md. */
   style?: StyleName | "air";
+  /** What is on in the style `focus`, as "r, g, b". */
+  accent_color?: string;
   room_order?: string[];
   rooms?: Record<string, RoomConfig>;
   /** Entity ids that are left out everywhere. */
@@ -122,6 +124,12 @@ function hasFittingContent(view: Record<string, unknown>): boolean {
 /** "r, g, b" */
 export const COLOR_PATTERN = /^\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}$/;
 
+const isColor = (value: unknown): boolean =>
+  COLOR_PATTERN.test(String(value)) &&
+  String(value)
+    .split(",")
+    .every((channel) => Number(channel) <= 255);
+
 type Fail = (path: string, key: LocaleKey) => never;
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -166,6 +174,8 @@ export function validateConfig(
   };
   if (config.style !== undefined && !STYLE_NAMES.includes(styleOf(config)))
     fail("style", "config_style");
+  if (config.accent_color !== undefined && !isColor(config.accent_color))
+    fail("accent_color", "config_color");
   for (const key of ["hide", "room_order", "views"] as const) {
     if (config[key] !== undefined && !Array.isArray(config[key])) fail(key, "config_list");
   }

@@ -87,16 +87,58 @@ describe("fh-settings-editor", () => {
     ]);
   });
 
-  it("offers four styles and drops the former name with the next change", async () => {
+  it("offers five styles and drops the former name with the next change", async () => {
     const element = await editor({ style: "air" });
     const form = find<Form>(element, "[data-group=general] ha-form");
     expect(form.data.style).toBe("lamplight");
     const { schema } = form as unknown as { schema: { name: string; selector: object }[] };
     expect(schema.find(({ name }) => name === "style")!.selector).toMatchObject({
-      select: { options: ["lamplight", "rooms", "sky", "focus"].map((value) => ({ value })) },
+      select: {
+        options: ["lamplight", "rooms", "sky", "focus", "theme"].map((value) => ({ value })),
+      },
     });
     await fill(element, "[data-group=general]", { title: "Our home" });
     expect(saved).toEqual([{ type, title: "Our home" }]);
+  });
+
+  describe("own colour", () => {
+    const fields = (element: SettingsEditor): string[] =>
+      find<Form>(element, "[data-group=general] ha-form").schema.map(({ name }) => name);
+
+    it("is offered in the style focus only", async () => {
+      // Last, so that the button for the standard colour stands right below it.
+      expect(fields(await editor({ style: "focus" })).slice(-2)).toEqual(["style", "accent_color"]);
+      for (const style of ["lamplight", "rooms", "sky", "theme"] as const)
+        expect(fields(await editor({ style, accent_color: "1, 2, 3" }))).not.toContain(
+          "accent_color",
+        );
+    });
+
+    it("starts with the standard, is stored and goes back to it", async () => {
+      const element = await editor({ style: "focus" });
+      const form = find<Form>(element, "[data-group=general] ha-form");
+      expect(form.data.accent_color).toEqual([18, 112, 122]);
+      expect(findAll(element, ".reset-accent")).toHaveLength(0);
+      await fill(element, "[data-group=general]", { accent_color: [200, 30, 90] });
+      await press(element, ".reset-accent");
+      expect(saved).toEqual([
+        { type, style: "focus", accent_color: "200, 30, 90" },
+        { type, style: "focus" },
+      ]);
+    });
+
+    it("is not stored when it is the standard", async () => {
+      const element = await editor({ style: "focus", accent_color: "1, 2, 3" });
+      await fill(element, "[data-group=general]", { accent_color: [18, 112, 122] });
+      expect(saved).toEqual([{ type, style: "focus" }]);
+    });
+
+    it("outlasts a change of the style", async () => {
+      const element = await editor({ style: "focus", accent_color: "1, 2, 3" });
+      await fill(element, "[data-group=general]", { style: "sky" });
+      await fill(element, "[data-group=general]", { style: "focus" });
+      expect(saved.at(-1)).toEqual({ type, style: "focus", accent_color: "1, 2, 3" });
+    });
   });
 
   it("chooses the weather and goes back to the automatic one", async () => {

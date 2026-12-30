@@ -28,7 +28,7 @@ Add the dashboard and it is ready: a home view, a view for every room, and a pop
 - 🧩 **Your own content in any popup**: text, entities or any card
 - 🃏 **Cards for your own dashboards**: rooms, devices and more, each with a visual editor
 - 🛠 **Changed in the UI**, so YAML is optional
-- 🌓 **Light and dark**, in four styles, three of which follow the time of day
+- 🌓 **Light and dark**, in five styles, three of which follow the time of day
 - 🌎 **English and German**, following your Home Assistant language
 
 <div align="center">
@@ -79,14 +79,15 @@ Add the dashboard and it is ready: a home view, a view for every room, and a pop
 
 ## 🎨 Styles
 
-Choose one under **Edit dashboard**. Except in `focus`, the background follows the sun: morning, day, evening and night.
+Choose one under **Edit dashboard**. Except in `focus` and `theme`, the background follows the sun: morning, day, evening and night.
 
 |     | Style                    | What it looks like                                                   |
 | --- | ------------------------ | -------------------------------------------------------------------- |
 | 💡  | `lamplight`, the default | Rooms glow in the light of their lamps, as in the picture at the top |
 | 🏠  | `rooms`                  | Every room has a colour of its own                                   |
 | 🌄  | `sky`                    | Everything floats in front of the sky of the hour                    |
-| ⚪  | `focus`                  | Plain: one colour for whatever is on                                 |
+| ⚪  | `focus`                  | Plain: one colour of your choice for whatever is on                  |
+| 🎨  | `theme`                  | Like `focus`, in the colours of your Home Assistant theme            |
 
 <div align="center">
 <img src="docs/images/style-rooms.png" alt="The home view in the style rooms" width="32%">

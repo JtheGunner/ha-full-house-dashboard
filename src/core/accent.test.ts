@@ -43,9 +43,9 @@ describe("deviceColor", () => {
     expect(deviceColor(entity("lock.a", "locked"), "sky", "light")).toBe(KINDS.media.light);
   });
 
-  it("leaves focus to its accent", () => {
-    expect(deviceColor(heating, "focus", "light", room)).toBeUndefined();
-    expect(accentStyle(undefined, "focus", "light")).toBe("");
+  it.each(["focus", "theme"] as const)("leaves %s to its accent", (style) => {
+    expect(deviceColor(heating, style, "light", room)).toBeUndefined();
+    expect(accentStyle("1, 2, 3", style, "light")).toBe("");
   });
 
   it("has a colour for a device that is missing", () => {
