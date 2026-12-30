@@ -305,6 +305,7 @@ export const hu: Locale = {
   moment_no_events: "Nincs esemény",
   moment_no_tasks: "Nincs teendő",
   moment_lights_off: "Mind lekapcsolva",
+  moment_nothing: "Most nincs semmi",
   tomorrow: "Holnap",
   day_and_time: "{day} {time}",
   in_minutes: "{value} perc múlva",

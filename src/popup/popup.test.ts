@@ -9,10 +9,14 @@ import {
   socket,
   unregistered,
   vacuum,
+  calendar,
 } from "../../test/homes/parts";
+import { FakeConnection } from "../../test/connection";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import { bathroom, NOW, RUNNING, WASHER, washer, withSocket } from "../../test/washer";
-import type { FullHouseConfig, PopupsConfig, PopupSection } from "../core/config";
+import { topicHass } from "../../test/topics";
+import type { MomentContentView } from "../components/moment-content";
+import type { FullHouseConfig, MomentContent, PopupsConfig, PopupSection } from "../core/config";
 import { forgetDashboards } from "../core/shown-dashboard";
 import type { StyleName } from "../core/tokens";
 import type { HomeAssistant, LovelaceCard, LovelaceCardConfig } from "../core/types";
@@ -1298,5 +1302,125 @@ describe("the popup of the socket of a machine", () => {
     expect(cards).toEqual(["switch.plug", "switch.plug_2"]);
     const lists = findAll<EmbeddedCard>(popup, "fh-embedded-card").map((card) => card.config!);
     expect(JSON.stringify(lists)).not.toContain("switch.");
+  });
+});
+
+describe("the moment area", () => {
+  const SPORTS = "calendar.sports";
+  const area = (connection?: FakeConnection): HomeAssistant => ({
+    ...topicHass(
+      [
+        single("light", "lamp", "living", { state: "on", attributes: { friendly_name: "Lamp" } }),
+        single("switch", "coffee", "living", { attributes: { friendly_name: "Coffee" } }),
+        calendar("sports"),
+      ],
+      { living: "Living room" },
+    ),
+    connection,
+  });
+  const target = (moment: MomentContent): PopupTarget => ({
+    title: "Morning",
+    icon: "mdi:weather-sunset-up",
+    moment,
+  });
+  const content = async (popup: FullHousePopup): Promise<MomentContentView> => {
+    await popup.updateComplete;
+    const element = find<MomentContentView>(popup, "fh-moment-content");
+    await element.updateComplete;
+    return element;
+  };
+  const tiles = async (popup: FullHousePopup): Promise<string[]> =>
+    findAll(await content(popup), ".tile").map(textOf);
+  const say = (connection: FakeConnection, title: string, start: Date): void =>
+    connection.last(SPORTS).push([
+      {
+        summary: title,
+        start: start.toISOString(),
+        end: new Date(start.getTime() + 3_600_000).toISOString(),
+      },
+    ]);
+
+  afterEach(() => {
+    vi.useRealTimers();
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("shows its title and all of its tiles, live", async () => {
+    const hass = area();
+    const popup = await open(hass, target({ tiles: ["light.lamp", "switch.coffee"] }));
+    expect(textOf(find(popup, "h2"))).toBe("Morning");
+    expect(await tiles(popup)).toEqual(["Lamp Open", "Coffee Closed"]);
+    updatePopup(withState(hass, "light.lamp", "off"));
+    expect(await tiles(popup)).toEqual(["Lamp Closed", "Coffee Closed"]);
+  });
+
+  it("shows all of its cards and keeps them while the home changes", async () => {
+    const made: string[] = [];
+    window.loadCardHelpers = async () => ({
+      createCardElement: ({ type }) => {
+        made.push(type);
+        return document.createElement("div") as unknown as LovelaceCard;
+      },
+    });
+    const hass = area();
+    const popup = await open(hass, target({ cards: [{ type: "gauge" }, { type: "button" }] }));
+    await (
+      await content(popup)
+    ).ready;
+    updatePopup(withState(hass, "light.lamp", "off"));
+    await (
+      await content(popup)
+    ).ready;
+    expect(made).toEqual(["gauge", "button"]);
+    expect(findAll(await content(popup), "fh-embedded-card")).toHaveLength(2);
+  });
+
+  it("opens a device one level deeper, and back returns", async () => {
+    const popup = await open(area(), target({ tiles: ["switch.coffee"] }));
+    find(await content(popup), "button.tile").click();
+    await popup.updateComplete;
+    expect(popup.stack.at(-1)).toEqual({ entityId: "switch.coffee" });
+    button(popup, "Back").click();
+    expect(await tiles(popup)).toEqual(["Coffee Closed"]);
+    expect(textOf(find(popup, "h2"))).toBe("Morning");
+  });
+
+  it("closes when a tile leads to a page", async () => {
+    window.history.replaceState(null, "", "/lovelace/home");
+    const popup = await open(area(), target({ tiles: ["events"] }));
+    find(await content(popup), "button.tile").click();
+    expect(window.location.pathname).toBe("/lovelace/topic-today");
+    await vi.waitFor(() => expect(popup.isConnected).toBe(false));
+  });
+
+  it("asks the calendars only while it shows the next event, and ends that with it", async () => {
+    const connection = new FakeConnection();
+    const popup = await open(area(connection), target({ tiles: ["events"] }));
+    expect(connection.of(SPORTS)).toHaveLength(1);
+    const [subscription] = connection.of(SPORTS);
+    subscription!.confirm();
+    say(connection, "Final", new Date(Date.now() + 86_400_000));
+    expect((await tiles(popup))[0]).toMatch(/^Final Tomorrow/);
+    button(popup, "Close").click();
+    await vi.waitFor(() => expect(subscription!.end).toHaveBeenCalled());
+  });
+
+  it("asks no calendar for other popups or tiles", async () => {
+    const connection = new FakeConnection();
+    await open(area(connection), { entityId: "light.lamp" });
+    await open(area(connection), target({ tiles: ["light.lamp"] }));
+    expect(connection.subscriptions).toHaveLength(0);
+  });
+
+  it("refreshes its times every minute", async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date", "setInterval", "clearInterval"] });
+    const connection = new FakeConnection();
+    const popup = await open(area(connection), target({ tiles: ["events"] }));
+    say(connection, "Final", new Date(NOW.getTime() + 30_000));
+    const before = await tiles(popup);
+    vi.advanceTimersByTime(60_000);
+    const after = await tiles(popup);
+    expect(after).not.toEqual(before);
+    expect(after).toEqual(["Final Now"]);
   });
 });

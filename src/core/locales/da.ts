@@ -296,6 +296,7 @@ export const da: Locale = {
   moment_no_events: "Ingen aftaler",
   moment_no_tasks: "Intet at gøre",
   moment_lights_off: "Alle er slukket",
+  moment_nothing: "Intet lige nu",
   tomorrow: "I morgen",
   day_and_time: "{day} {time}",
   in_minutes: "om {value} min.",

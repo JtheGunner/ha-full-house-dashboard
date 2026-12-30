@@ -304,6 +304,7 @@ export const pt: Locale = {
   moment_no_events: "Sem eventos",
   moment_no_tasks: "Nada para fazer",
   moment_lights_off: "Todas apagadas",
+  moment_nothing: "Nada de momento",
   tomorrow: "Amanhã",
   day_and_time: "{day} {time}",
   in_minutes: "daqui a {value} min",

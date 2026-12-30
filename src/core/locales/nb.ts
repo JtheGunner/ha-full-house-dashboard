@@ -296,6 +296,7 @@ export const nb: Locale = {
   moment_no_events: "Ingen avtaler",
   moment_no_tasks: "Ingenting å gjøre",
   moment_lights_off: "Alle er av",
+  moment_nothing: "Ingenting akkurat nå",
   tomorrow: "I morgen",
   day_and_time: "{day} {time}",
   in_minutes: "om {value} min",

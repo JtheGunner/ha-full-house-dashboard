@@ -335,6 +335,8 @@ export const en = {
   moment_no_tasks: "Nothing to do",
   // The state of the tile "Lights" of the moment area: none of the lights is on.
   moment_lights_off: "All off",
+  // The moment area has neither a tile nor a card to show.
+  moment_nothing: "Nothing right now",
   tomorrow: "Tomorrow",
   // A weekday or "Tomorrow", then a time, such as "Tomorrow 15:00".
   day_and_time: "{day} {time}",

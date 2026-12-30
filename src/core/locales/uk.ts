@@ -385,6 +385,7 @@ export const uk: Locale = {
   moment_no_events: "Подій немає",
   moment_no_tasks: "Справ немає",
   moment_lights_off: "Усе погашено",
+  moment_nothing: "Зараз нічого немає",
   tomorrow: "Завтра",
   day_and_time: "{day} {time}",
   in_minutes: "за {value} хв",

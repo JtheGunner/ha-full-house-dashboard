@@ -302,6 +302,7 @@ export const ptBR: Locale = {
   moment_no_events: "Nenhum evento",
   moment_no_tasks: "Nada a fazer",
   moment_lights_off: "Todas apagadas",
+  moment_nothing: "Nada no momento",
   tomorrow: "Amanhã",
   day_and_time: "{day} {time}",
   in_minutes: "em {value} min",

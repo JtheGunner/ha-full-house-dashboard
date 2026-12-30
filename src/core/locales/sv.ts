@@ -298,6 +298,7 @@ export const sv: Locale = {
   moment_no_events: "Inga händelser",
   moment_no_tasks: "Inget att göra",
   moment_lights_off: "Alla är släckta",
+  moment_nothing: "Inget just nu",
   tomorrow: "I morgon",
   day_and_time: "{day} {time}",
   in_minutes: "om {value} min",

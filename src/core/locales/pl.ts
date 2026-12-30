@@ -378,6 +378,7 @@ export const pl: Locale = {
   moment_no_events: "Brak wydarzeń",
   moment_no_tasks: "Nic do zrobienia",
   moment_lights_off: "Wszystkie zgaszone",
+  moment_nothing: "Teraz nic",
   tomorrow: "Jutro",
   day_and_time: "{day} {time}",
   in_minutes: "za {value} min",

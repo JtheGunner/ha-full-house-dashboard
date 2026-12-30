@@ -386,6 +386,7 @@ export const ru: Locale = {
   moment_no_events: "Событий нет",
   moment_no_tasks: "Дел нет",
   moment_lights_off: "Всё погашено",
+  moment_nothing: "Сейчас ничего нет",
   tomorrow: "Завтра",
   day_and_time: "{day} {time}",
   in_minutes: "через {value} мин",

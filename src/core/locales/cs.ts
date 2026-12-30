@@ -379,6 +379,7 @@ export const cs: Locale = {
   moment_no_events: "Žádné události",
   moment_no_tasks: "Není co dělat",
   moment_lights_off: "Vše zhasnuto",
+  moment_nothing: "Právě teď nic",
   tomorrow: "Zítra",
   day_and_time: "{day} {time}",
   in_minutes: "za {value} min",
