@@ -52,10 +52,13 @@ describe("the lines", () => {
     expect(places(contact("front", "hall"))).toEqual(["binary_sensor.front: undefined"]);
   });
 
-  it("say of every calendar that events that only count are left out", () => {
+  it("say of every calendar that events that only count are left out, unless it was chosen", () => {
     const note = "Week numbers and the like are left out";
     expect(linesOf([calendar("family")])).toEqual([
       `shown: calendar.family | Calendar · ${note} [leave_out]`,
+    ]);
+    expect(linesOf([calendar("family")], { show: ["calendar.family"] })).toEqual([
+      "shown: calendar.family | Calendar · Chosen by you [leave_out]",
     ]);
     expect(linesOf([calendar("family")], { leave_out: ["calendar.family"] })).toEqual([
       "left_out: calendar.family | Calendar · Left out by you [show]",

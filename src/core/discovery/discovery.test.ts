@@ -130,16 +130,45 @@ describe("discoveryOf", () => {
       expect(sockets(socket("plug", "bath"))).toEqual([]);
     });
 
-    it("looks without an area only for a machine without one", () => {
+    it("takes every one while the area of a machine is not known", () => {
       const plugs = [...socket("plug"), ...socket("other", "bath")];
       expect(sockets([...washer, ...plugs])).toEqual(["switch.other"]);
-      expect(sockets([...machine("washer", "miele"), ...plugs])).toEqual(["switch.plug"]);
+      const all = ["switch.plug", "switch.other"];
+      expect(sockets([...machine("washer", "miele"), ...plugs])).toEqual(all);
+      expect(sockets([...machine("washer", "miele", "kitchen"), ...plugs])).toEqual([]);
+      const dryer = machine("dryer", "miele", "kitchen");
+      expect(sockets([...dryer, ...machine("washer", "miele"), ...plugs])).toEqual(all);
+      const topics = { switchable: ["switch.plug"] };
+      expect(sockets([...machine("washer", "miele"), ...plugs], { topics })).toEqual([
+        "switch.other",
+      ]);
+      const leftOut = { leave_out: ["sensor.washer"] };
+      expect(sockets([...machine("washer", "miele"), ...plugs], { topics: leftOut })).toEqual(all);
     });
 
     it("needs a reading of power and nothing else that leads", () => {
       expect(sockets([...washer, single("switch", "plug", "bath")])).toEqual([]);
       const lamp = [...socket("lamp", "bath"), light("lamp", "bath")];
       expect(sockets([...washer, ...lamp])).toEqual([]);
+    });
+
+    it("looks where the machine says it is, and where its device is", () => {
+      const plugs = [...socket("plug", "bath"), ...socket("other", "kitchen")];
+      const all = fixtureHass({}, [...machine("washer", "miele", "kitchen"), ...plugs]);
+      all.entities["sensor.washer"]!.area_id = "bath";
+      const config: FullHouseConfig = { type: "custom:full-house" };
+      const { sockets } = discoveryOf(all, config, buildHome(all, config));
+      expect([...sockets]).toEqual(["switch.plug", "switch.other"]);
+    });
+
+    it("does not mind a leading kind that is only a setting or a report of the plug", () => {
+      const plug = socket("plug", "bath");
+      const extras: FixtureEntity[] = [
+        { ...single("lock", "plug", "bath"), category: "config" },
+        { ...light("plug", "bath"), device: "plug", category: "diagnostic" },
+      ];
+      for (const extra of extras)
+        expect(sockets([...washer, ...plug, extra]), extra.id).toEqual(["switch.plug"]);
     });
 
     it("takes neither its settings nor the machine itself", () => {

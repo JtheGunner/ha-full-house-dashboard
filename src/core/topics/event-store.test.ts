@@ -226,10 +226,10 @@ describe("a calendar that fails", () => {
     connection.last(FAMILY).refuse();
     connection.last(WASTE).push([paper]);
     await settle();
-    expect(card.last()).toEqual(["ready", "Paper"]);
+    expect(card.last()).toEqual(["failed", "Paper"]);
   });
 
-  it("says so only when all have failed", async () => {
+  it("says so as soon as all have answered or failed", async () => {
     const card = watch([FAMILY, WASTE]);
     connection.last(FAMILY).refuse();
     await settle();

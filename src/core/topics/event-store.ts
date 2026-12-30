@@ -13,7 +13,7 @@ import { Feeds, type FeedState, type Known } from "./feed";
 
 /**
  * What the calendars say together. They are loading until each has answered, with the events that
- * have arrived so far, and have failed only when all have.
+ * have arrived so far, and have failed when one has: nobody knows then what is missing.
  */
 export type Events = { state: FeedState; events: CalendarEvent[] };
 
@@ -57,10 +57,9 @@ export function watchEvents(
 }
 
 function together(parts: Known<CalendarEvent>[]): Events {
-  const isFailed = parts.length > 0 && parts.every(({ state }) => state === "failed");
-  const isLoading = parts.some(({ state }) => state === "loading");
+  const isAny = (wanted: FeedState): boolean => parts.some(({ state }) => state === wanted);
   return {
-    state: isFailed ? "failed" : isLoading ? "loading" : "ready",
+    state: isAny("loading") ? "loading" : isAny("failed") ? "failed" : "ready",
     events: parts.flatMap(({ entries }) => entries),
   };
 }

@@ -252,7 +252,7 @@ export const en = {
   no_date: "No date",
   nothing_planned: "Nothing planned",
   no_open_tasks: "No open tasks",
-  calendar_unreadable: "The calendar cannot be read",
+  calendar_unreadable: "A calendar cannot be read",
   tasks_unreadable: "The tasks cannot be read",
   list_unreadable: "This list cannot be read",
   next_days: "Next seven days",
@@ -289,7 +289,7 @@ export const en = {
     "The dashboard recognised these only in part, so it does not use them in the topics. Tap a name to look at the device.",
   found_sockets: "Sockets of machines",
   found_sockets_note:
-    "These sockets measure power where a machine is, so they may supply it. Without your choice, their cards have no switch, because one tap could stop a program. With a switch on the card, one tap switches without a question.",
+    "These sockets measure power and may supply a machine, because it is in the same room or has no room. Without your choice, their cards have no switch, because one tap could stop a program. With a switch on the card, one tap switches without a question.",
   found_left_out: "Left out",
   found_program: "Runs a program",
   found_cleans: "Cleans by itself",

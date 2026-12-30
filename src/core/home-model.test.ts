@@ -169,3 +169,16 @@ describe("deviceEntities", () => {
     expect(deviceEntities(hass, "climate.heating")).toEqual(["sensor.valve"]);
   });
 });
+
+describe("a plug with settings of a leading kind", () => {
+  it("has its switch in the room", () => {
+    const hass = fixtureHass({ bath: "Bath" }, [
+      { id: "light.bath", area: "bath" },
+      { id: "switch.plug", area: "bath", device: "plug" },
+      { id: "lock.plug", area: "bath", device: "plug", category: "config" },
+      { id: "switch.lamp", area: "bath", device: "lamp" },
+      { id: "light.lamp", area: "bath", device: "lamp" },
+    ]);
+    expect(buildHome(hass, { type: "x" }).rooms[0]!.devices).toEqual(["switch.plug"]);
+  });
+});

@@ -148,7 +148,15 @@ describe("fh-today-card", () => {
     connection.last(FAMILY).push(null);
     connection.last(WASTE).push(null);
     await element.updateComplete;
-    check("The calendar cannot be read");
+    check("A calendar cannot be read");
+    // Nobody knows whether something is planned in it.
+    connection.last(WASTE).push([]);
+    await element.updateComplete;
+    check("A calendar cannot be read");
+    connection.last(WASTE).push([dentist]);
+    await element.updateComplete;
+    expect(rows(element)).toHaveLength(1);
+    expect(count(element)).toBe(3);
   });
 
   it("gives an empty part the height of its line, so that a row does not grow", async () => {
@@ -387,7 +395,35 @@ describe("fh-today-page-card", () => {
     says("Nothing planned");
     connection.last(FAMILY).push(null);
     await element.updateComplete;
-    says("The calendar cannot be read");
+    says("A calendar cannot be read");
+  });
+
+  it("does not say that nothing is planned while one of several calendars cannot be read", async () => {
+    const element = await page(homeWith(CALENDARS));
+    connection.last(FAMILY).push([]);
+    connection.last(WASTE).push(null);
+    await element.updateComplete;
+    expect(lines(element)).toEqual(["# Next seven days", "A calendar cannot be read"]);
+  });
+
+  it("shows week numbers only where the user has chosen the calendar", async () => {
+    const weeks = ["2026-12-29", "2027-01-05", "2027-01-12"].map((day, index) =>
+      event(`Week ${index}`, day, day),
+    );
+    for (const [topics, isThere] of [
+      [{}, false],
+      [{ show: [FAMILY] }, true],
+    ] as const)
+      for (const tag of ["fh-today-card", "fh-today-page-card"]) {
+        const element = await mount<Card>(tag, {
+          hass: homeWith([CALENDARS[0]!]),
+          config: { type: "", dashboard: { ...DASHBOARD, topics } },
+        });
+        connection.last(FAMILY).push(weeks);
+        await element.updateComplete;
+        expect(findAll(element, ".name").map(textOf).includes("Week 0"), tag).toBe(isThere);
+        element.remove();
+      }
   });
 
   it("says which list cannot be read and keeps the others", async () => {

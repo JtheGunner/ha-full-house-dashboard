@@ -253,7 +253,7 @@ Stage 1 is finished and its layout approved by the maintainer. The device popups
 - The open window detection of a thermostat is not a window.
 - The room temperature comes from the area's setting, else a sensor that also measures humidity, else the thermostat. Plant sensors do not count.
 - A machine that runs a program is shown under "Active now" while it runs or needs the user, with its own card and popup.
-- A switch that measures power in the area of such a machine counts as its socket: no switch on its card, and its popup asks before it switches off. That button is shown whatever sections were saved. A machine that the user left out of the topics still counts, because it runs as before; only `topics.switchable` gives the switch back.
+- A switch that measures power in the area of such a machine counts as its socket, and while a machine has no area, every such switch in the home does. What only sets or reports something on the plug, such as a child lock, does not matter. A socket has no switch on its card, and its popup asks before it switches off. That button is shown whatever sections were saved. A machine that the user left out of the topics still counts, because it runs as before; only `topics.switchable` gives the switch back.
 - Low battery: 20 % or less, or the device's own warning; one entry per device.
 
 What the topics show is decided in `src/core/discovery/`, in four steps. Names, entity ids, translated texts and states decide nothing in them.
@@ -265,7 +265,9 @@ What the topics show is decided in `src/core/discovery/`, in four steps. Names, 
 
 - The corrections of the user (`topics`) win over the points: `leave_out` over `show`, and `hide` over both.
 - Machines are told by a state with fixed options that knows "running" and one of "finished", "paused" or "waiting", and by a time or a progress. A state alone is a question, because printers and computers have one as well.
-- A calendar that only counts, such as one with week numbers, cannot be told from its registry entry. The card for today leaves out its events when they arrive (`src/core/topics/events.ts`); "What was found" lists it as shown and says of every calendar that such events are left out.
+- A calendar that only counts, such as one with week numbers, cannot be told from its registry entry. The card for today leaves out its events when they arrive (`src/core/topics/events.ts`); "What was found" lists it as shown and says of every calendar that such events are left out. A calendar in `topics.show` keeps all its events.
+- Events that start together with the same title are one. A holiday also joins an all-day event of another calendar whose title is the shorter or longer one, to the end of a word ("New Year", "New Year's Day"); two events of one's own never become one that way. Only the platform `holiday` tells holidays. A holiday calendar from Google, CalDAV or a link has nothing in the registry that the frontend gets, so there a holiday with two different names appears twice.
+- A calendar that cannot be read is said only where there is no event to show, because then nobody knows whether something is planned.
 - To change what is chosen, change `POINTS` or the word tables, each with a test in one of the invented homes (`test/homes/`).
 
 ### Configuration

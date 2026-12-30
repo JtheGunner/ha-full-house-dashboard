@@ -256,7 +256,7 @@ export const de: Record<LocaleKey, string> = {
   no_date: "Ohne Datum",
   nothing_planned: "Nichts geplant",
   no_open_tasks: "Keine offenen Aufgaben",
-  calendar_unreadable: "Der Kalender kann nicht gelesen werden",
+  calendar_unreadable: "Ein Kalender kann nicht gelesen werden",
   tasks_unreadable: "Die Aufgaben können nicht gelesen werden",
   list_unreadable: "Diese Liste kann nicht gelesen werden",
   next_days: "Nächste sieben Tage",
@@ -293,7 +293,7 @@ export const de: Record<LocaleKey, string> = {
     "Das hat das Dashboard nur zum Teil erkannt und verwendet es deshalb nicht in den Themen. Tippe auf einen Namen, um das Gerät anzusehen.",
   found_sockets: "Steckdosen von Geräten",
   found_sockets_note:
-    "Diese Steckdosen messen Strom, wo ein Gerät mit Programm steht, und versorgen es vielleicht. Ohne deine Wahl haben ihre Karten keinen Schalter, weil ein Tippen ein Programm abbrechen könnte. Mit einem Schalter auf der Karte schaltet ein Tippen ohne Rückfrage.",
+    "Diese Steckdosen messen Strom und versorgen vielleicht ein Gerät mit Programm, weil es im selben Raum steht oder keinem Raum zugeordnet ist. Ohne deine Wahl haben ihre Karten keinen Schalter, weil ein Tippen ein Programm abbrechen könnte. Mit einem Schalter auf der Karte schaltet ein Tippen ohne Rückfrage.",
   found_left_out: "Weggelassen",
   found_program: "Läuft mit Programm",
   found_cleans: "Reinigt von selbst",

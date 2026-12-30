@@ -260,11 +260,10 @@ function deviceLine(context: Context, items: Rated[]): FoundLine {
   // What is left out as a whole says no more than what it is.
   const told = whole && !isShown ? [main!] : [main!, ...others];
   const what = unique(told.map((item) => abilityText(hass, item)));
-  const why = isShown
-    ? ids.some((id) => chosen.has(id)) && t(hass, "found_chosen")
-    : reason && reasonText(hass, reason);
-  // Which calendars that concerns is only known when their events arrive.
-  const note = isShown && ability === "events" && t(hass, "found_counting");
+  const isChosen = ids.some((id) => chosen.has(id));
+  const why = isShown ? isChosen && t(hass, "found_chosen") : reason && reasonText(hass, reason);
+  // Which calendars that concerns is only known when their events arrive. A chosen one keeps all.
+  const note = isShown && ability === "events" && !isChosen && t(hass, "found_counting");
   const isOne = ids.length === 1 || !lead.startsWith("binary_sensor.");
   const name =
     topic === "household" || !isOne
@@ -282,7 +281,7 @@ function deviceLine(context: Context, items: Rated[]): FoundLine {
       why,
     ]),
     icon: abilityIcon(ability, lead),
-    kind: [topic, isShown, ...items.map((item) => item.ability), reason].join(" "),
+    kind: [topic, isShown, ...items.map((item) => item.ability), reason, note].join(" "),
     things: THINGS[ability],
     shared: join([...what, note, !isShown && why]),
     subject: isGone

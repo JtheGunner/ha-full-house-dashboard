@@ -265,6 +265,13 @@ describe("fh-header-card", () => {
         expect(await chipsOf([lamp, ...box("off")])).toEqual(["0 lights on", "All good"]);
       });
 
+      it("is not good news while it cannot be reached, but no warning either", async () => {
+        for (const state of ["unavailable", "unknown"])
+          expect(await chipsOf([lamp, ...box(state)]), state).toEqual(["0 lights on"]);
+        const topics: TopicsConfig = { leave_out: ["binary_sensor.box"] };
+        expect(await chipsOf([lamp, ...box("unavailable")], topics)).toContain("All good");
+      });
+
       it("adds to what the tile counts, which speaks only of what it watches", async () => {
         const hass = fixtureHass({ living: "Living room" }, [...HOUSE, ...box("on")]);
         const config = { type: "", topic: "security", dashboard: { type: "x" } };
@@ -362,6 +369,9 @@ describe("fh-header-card", () => {
       ]);
       const smoke = { ...detector("smoke", "smoke"), state: "on" };
       expect(await chipsOf([smoke], topics)).toEqual(["1 problem"]);
+      expect(await chipsOf([{ ...smoke, state: "unavailable" }], topics)).toEqual([]);
+      const gone = { ...detector("window", "gone", "living"), state: "unavailable" };
+      expect(await chipsOf([lamp, gone], topics)).toEqual(["0 lights on"]);
     });
 
     it("follows an entity that only a topic knows", async () => {

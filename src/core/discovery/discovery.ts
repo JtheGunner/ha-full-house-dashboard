@@ -135,18 +135,26 @@ function restOf({ things }: Inventory, found: Found[], doubts: Doubt[]): Discove
 
 /**
  * Nothing in Home Assistant connects a socket with its machine. So every socket that measures power
- * counts where a machine is: in the same area, or without an area like the machine.
+ * counts that is in the area of a machine, and every one while the area of a machine is not known.
  */
 function socketsOf({ things }: Inventory, rated: Rated[]): string[] {
   // Also those that the user left out: they run as before.
-  const machines = rated.filter(({ program }) => program).map(({ thing }) => thing);
-  const areas = new Set(machines.map(({ areaId }) => areaId));
+  const machines = rated.filter(({ program }) => program);
+  const machineThings = new Set(machines.map(({ thing }) => thing));
+  // The entity of a machine can have another area than its device.
+  const areas = new Set(
+    machines.flatMap((machine) => {
+      const { areaId } = machine.thing;
+      return [areaId, areaOfMachine(machine) ?? areaId];
+    }),
+  );
+  const isNear = (areaId: string | undefined): boolean => areas.has(undefined) || areas.has(areaId);
   const isSocket = (facts: Fact[]): boolean =>
     facts.some(({ domain, deviceClass }) => domain === "sensor" && deviceClass === "power") &&
-    !facts.some(({ domain }) => LEADING_DOMAINS.includes(domain));
+    !facts.some(({ domain, category }) => !category && LEADING_DOMAINS.includes(domain));
   return things
-    .filter((thing) => !machines.includes(thing) && isSocket(thing.facts))
+    .filter((thing) => !machineThings.has(thing) && isSocket(thing.facts))
     .flatMap(({ facts }) => facts)
-    .filter(({ domain, category, areaId }) => domain === "switch" && !category && areas.has(areaId))
+    .filter(({ domain, category, areaId }) => domain === "switch" && !category && isNear(areaId))
     .map(({ id }) => id);
 }

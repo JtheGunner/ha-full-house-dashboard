@@ -69,13 +69,23 @@ export const onlyCounts = (events: CalendarEvent[]): boolean =>
   new Set(events.map(({ title }) => title)).size === events.length &&
   new Set(events.map(({ title }) => title.replace(/\p{Nd}+/gu, ""))).size === 1;
 
-/** The events that count and are not over, by day; within a day all-day ones first, then by time. */
-export function upcoming(hass: HomeAssistant, events: CalendarEvent[], now: Date): CalendarEvent[] {
+const NONE: ReadonlySet<string> = new Set();
+
+/**
+ * The events that count and are not over, by day; within a day all-day ones first, then by time.
+ * Of a calendar that is `chosen` by the user, all count.
+ */
+export function upcoming(
+  hass: HomeAssistant,
+  events: CalendarEvent[],
+  now: Date,
+  chosen: ReadonlySet<string> = NONE,
+): CalendarEvent[] {
   const today = dayOf(hass, now);
   const isOver = ({ isAllDay, start, end }: CalendarEvent): boolean =>
     isAllDay ? end <= today && start < today : Date.parse(end) <= now.getTime();
   const counting = groupsOf(events, ({ calendar }) => calendar)
-    .filter((ofCalendar) => !onlyCounts(ofCalendar))
+    .filter((ofCalendar) => chosen.has(ofCalendar[0]!.calendar) || !onlyCounts(ofCalendar))
     .flat();
   return withoutRepeats(
     hass,
@@ -95,16 +105,17 @@ export function nextThree(
   hass: HomeAssistant,
   events: CalendarEvent[],
   now: Date,
+  chosen?: ReadonlySet<string>,
 ): CalendarEvent[] {
   const rankOf = (event: CalendarEvent): number =>
     isHoliday(hass, event) ? 2 : Number(event.isAllDay);
-  const inOrder = upcoming(hass, events, now);
-  const chosen = inOrder
+  const inOrder = upcoming(hass, events, now, chosen);
+  const next = inOrder
     .map((event) => ({ event, day: dayOfEvent(hass, event, now), rank: rankOf(event) }))
     .sort((a, b) => compare(a.day, b.day) || a.rank - b.rank)
     .slice(0, 3)
     .map(({ event }) => event);
-  return inOrder.filter((event) => chosen.includes(event));
+  return inOrder.filter((event) => next.includes(event));
 }
 
 const isHoliday = (hass: HomeAssistant, { calendar }: CalendarEvent): boolean =>
@@ -125,22 +136,46 @@ function groupsOf(
   return [...groups.values()];
 }
 
+/** Whether a title says the same as a longer one that goes on after a word, such as "New Year". */
+const isShortFor = (title: string, longer: string): boolean =>
+  longer.startsWith(title) && !/^[\p{L}\p{M}\p{N}]/u.test(longer.slice(title.length));
+
 /**
- * Of events that start together and are called the same, the one with the fullest title; of equal
- * titles, rather that of the family than that of a holiday calendar.
+ * Whether two events that start together are one. Titles that only begin alike can be two events
+ * of one's own ("Meeting", "Meeting Anna"), so that is enough only for a holiday, which another
+ * calendar may have under a shorter or longer name.
  */
+function isSameEvent(hass: HomeAssistant, a: CalendarEvent, b: CalendarEvent): boolean {
+  if (a.title === b.title) return true;
+  return (
+    a.isAllDay &&
+    a.calendar !== b.calendar &&
+    (isHoliday(hass, a) || isHoliday(hass, b)) &&
+    (isShortFor(a.title, b.title) || isShortFor(b.title, a.title))
+  );
+}
+
+/** One event for all that are the same, with the fullest title, and rather one's own than a holiday. */
 function withoutRepeats(hass: HomeAssistant, events: CalendarEvent[]): CalendarEvent[] {
   // Decides every case, so that the order of the calendars does not matter.
   const byWorth = (a: CalendarEvent, b: CalendarEvent): number =>
     b.title.length - a.title.length ||
     Number(isHoliday(hass, a)) - Number(isHoliday(hass, b)) ||
-    compare(a.calendar, b.calendar);
+    compare(a.calendar, b.calendar) ||
+    compare(a.title, b.title);
   return groupsOf(events, ({ isAllDay, start }) => (isAllDay ? start : Date.parse(start))).flatMap(
     (together) => {
-      const kept: CalendarEvent[] = [];
-      for (const event of [...together].sort(byWorth))
-        if (!kept.some(({ title }) => title.startsWith(event.title))) kept.push(event);
-      return kept;
+      const same: CalendarEvent[][] = [];
+      for (const event of [...together].sort(byWorth)) {
+        // With each of them, so that a holiday does not join two events that are not the same.
+        const known = same.find((group) => group.every((other) => isSameEvent(hass, other, event)));
+        if (known) known.push(event);
+        else same.push([event]);
+      }
+      return same.map((group) => {
+        const own = group.find((event) => !isHoliday(hass, event)) ?? group[0]!;
+        return { ...own, title: group[0]!.title };
+      });
     },
   );
 }
@@ -153,9 +188,14 @@ export interface EventDay {
 }
 
 /** The days of the next week that have an event, for the page. */
-export function nextDays(hass: HomeAssistant, events: CalendarEvent[], now: Date): EventDay[] {
+export function nextDays(
+  hass: HomeAssistant,
+  events: CalendarEvent[],
+  now: Date,
+  chosen?: ReadonlySet<string>,
+): EventDay[] {
   const end = daysAfter(dayOf(hass, now), PAGE_DAYS);
-  return groupsOf(upcoming(hass, events, now), (event) => dayOfEvent(hass, event, now))
+  return groupsOf(upcoming(hass, events, now, chosen), (event) => dayOfEvent(hass, event, now))
     .map((ofDay) => ({
       day: dayOfEvent(hass, ofDay[0]!, now),
       events: ofDay.slice(0, MAX_PER_DAY),

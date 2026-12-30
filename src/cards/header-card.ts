@@ -4,7 +4,13 @@ import type { Tile } from "../core/discovery/layout";
 import { EveryMinute } from "../core/every-minute";
 import { lowBatteries, type Home, type Room } from "../core/home-model";
 import { asTitle, languageOf, t, type LocaleKey } from "../core/i18n";
-import { formatDegrees, isActive, type KindName, temperatureOf } from "../core/state";
+import {
+  formatDegrees,
+  isActive,
+  type KindName,
+  reportedState,
+  temperatureOf,
+} from "../core/state";
 import { accentStyle } from "../core/accent";
 import { checkOptions } from "../core/card-options";
 import { KINDS, modeOf, styleOf } from "../core/tokens";
@@ -70,15 +76,15 @@ const activeOf = (hass: HomeAssistant, pick: (room: Room) => string[], home: Hom
   home.rooms.flatMap(pick).filter((id) => isActive(hass.states[id]));
 
 /**
- * Contacts in rooms that stand open and of which nobody has said yet whether they belong to the
+ * Contacts in rooms of which nobody has said yet whether they belong to the
  * building. Here, chip and tile may differ: the tile speaks only of what it watches, but the header
  * must not say that all is good while a window may be open.
  */
-function unsureOpenings(hass: HomeAssistant, home: Home, { doubts }: Discovery): string[] {
+function unsureOpenings(home: Home, { doubts }: Discovery): string[] {
   const unsure = new Set(
     doubts.filter(({ question }) => question === "part_of_building").map(({ entity }) => entity),
   );
-  return activeOf(hass, (room) => room.openings, home).filter((id) => unsure.has(id));
+  return home.rooms.flatMap(({ openings }) => openings).filter((id) => unsure.has(id));
 }
 
 /** What the chips of the home report; danger and what is open come from the topic Security. */
@@ -88,7 +94,7 @@ interface Reports {
   batteries: string[];
   /** What no tile and no other chip says. */
   rest?: Chip;
-  /** Whether the topics have nothing to report either. */
+  /** Whether the topics have nothing to report either, and nothing is out of reach. */
   isQuiet: boolean;
 }
 
@@ -359,21 +365,27 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const batteries = lowBatteries(hass, home);
     const { isQuiet } = summaryOf(hass, dashboard, { topic: "home", ...items }, new Date());
     const rest = isQuiet ? undefined : this.withoutTile(hass, discovery);
-    if (dashboard.topics?.hide?.includes("security"))
+    // What no topic watches is reported by nothing while it cannot be reached.
+    const isKnown = (id: string): boolean => reportedState(hass, id) !== undefined;
+    const isOn = (id: string): boolean => isActive(hass.states[id]);
+    if (dashboard.topics?.hide?.includes("security")) {
+      const contacts = home.rooms.flatMap(({ openings }) => openings);
       return {
-        problems: home.problems.filter((id) => isActive(hass.states[id])),
-        openings: activeOf(hass, (room) => room.openings, home),
+        problems: home.problems.filter(isOn),
+        openings: contacts.filter(isOn),
         batteries,
         rest,
-        isQuiet,
+        isQuiet: isQuiet && [...home.problems, ...contacts].every(isKnown),
       };
+    }
+    const unsure = unsureOpenings(home, discovery);
     const findings = findingsOf(hass, dashboard, items.security);
     return {
       problems: dangersOf(hass, findings).flatMap(({ entities }) => entities),
-      openings: [...openIn(findings), ...unsureOpenings(hass, home, discovery)],
+      openings: [...openIn(findings), ...unsure.filter(isOn)],
       batteries,
       rest,
-      isQuiet,
+      isQuiet: isQuiet && unsure.every(isKnown),
     };
   }
 

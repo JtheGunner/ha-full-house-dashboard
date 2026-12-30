@@ -1,4 +1,5 @@
 import { css, html, nothing, type TemplateResult } from "lit";
+import { entityIdSet } from "../core/config";
 import type { Layout } from "../core/discovery/layout";
 import { EveryMinute } from "../core/every-minute";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
@@ -139,6 +140,11 @@ export class TodayCard extends FullHouseCard<FullHouseCardConfig> {
     return { columns: "full", rows: "auto" };
   }
 
+  /** What the user wants to see, also when it would not count. */
+  private chosen(): ReadonlySet<string> {
+    return entityIdSet(this.dashboard.topics?.show);
+  }
+
   private today(hass: HomeAssistant): Today | undefined {
     return this.config && this.discovery(hass).layout.today;
   }
@@ -189,7 +195,7 @@ export class TodayCard extends FullHouseCard<FullHouseCardConfig> {
 
   private eventRows(hass: HomeAssistant, now: Date): Row[] | LocaleKey {
     const { state, events } = this.events.known ?? { state: "loading", events: [] };
-    const next = nextThree(hass, events, now);
+    const next = nextThree(hass, events, now, this.chosen());
     if (next.length > 0)
       return next.map((event) => ({ title: event.title, ...eventWords(hass, event, now) }));
     if (state === "loading") return "loading";

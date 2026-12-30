@@ -228,7 +228,65 @@ describe("upcoming", () => {
     );
     const orders = [events, [...events].reverse(), [events[1]!, events[0]!, events[2]!]];
     for (const order of orders)
-      expect(upcomingTitles(order).sort()).toEqual(["Trip to Bern", "Trip to Rome"]);
+      expect(upcomingTitles(order).sort()).toEqual(["Trip", "Trip to Bern", "Trip to Rome"]);
+  });
+
+  it("never takes two events of one's own for one because their titles begin alike", () => {
+    const start = ["2026-12-30T15:00:00+01:00", "2026-12-30T16:00:00+01:00"] as const;
+    const pairs = [
+      ["Ben", "Benno"],
+      ["Meeting", "Meeting Anna"],
+    ];
+    for (const [short, long] of pairs as [string, string][])
+      for (const calendar of ["calendar.family", "calendar.work"]) {
+        const day = allDay(long, "2026-12-30", undefined, calendar);
+        expect(upcomingTitles([allDay(short, "2026-12-30"), day])).toHaveLength(2);
+        const time = timed(long, ...start, calendar);
+        expect(upcomingTitles([timed(short, ...start), time])).toHaveLength(2);
+      }
+  });
+
+  it("takes an event for a holiday only where a word ends", () => {
+    const holiday = (title: string): CalendarEvent =>
+      allDay(title, "2027-01-01", undefined, "calendar.free_days");
+    expect(upcomingTitles([allDay("New", "2027-01-01"), holiday("Newcomers' Day")])).toHaveLength(
+      2,
+    );
+    expect(upcomingTitles([allDay("New Year party", "2027-01-01"), holiday("New Year")])).toEqual([
+      "New Year party",
+    ]);
+    const start = ["2027-01-01T00:00:00+01:00", "2027-01-02T00:00:00+01:00"] as const;
+    const midnight = timed("New Year's Day", ...start, "calendar.free_days");
+    expect(upcomingTitles([timed("New Year", ...start), midnight])).toHaveLength(2);
+  });
+
+  it("does not let a holiday join events that are not the same", () => {
+    const own = ["New Year", "New Year's Day party"].map((title) => allDay(title, "2027-01-01"));
+    const holiday = allDay("New Year's Day", "2027-01-01", undefined, "calendar.free_days");
+    for (const order of [
+      [...own, holiday],
+      [holiday, ...own],
+    ])
+      expect(upcomingTitles(order).sort()).toEqual(["New Year", "New Year's Day party"]);
+    const alike = [allDay("New Year", "2027-01-01"), allDay("New", "2027-01-01")];
+    expect(upcomingTitles([...alike, holiday])).toHaveLength(2);
+  });
+
+  it("keeps an event of one's own that is a holiday as one's own, with the fuller title", () => {
+    const own = allDay("New Year", "2027-01-01");
+    const holiday = allDay("New Year's Day", "2027-01-01", undefined, "calendar.free_days");
+    expect(upcoming(hass, [holiday, own], NOW)).toEqual([{ ...own, title: "New Year's Day" }]);
+  });
+
+  it("keeps a calendar that only counts where the user wants to see it", () => {
+    const weeks = [0, 7, 14].map((days) =>
+      allDay(`Week ${days}`, daysAfter("2026-12-28", days), undefined, "calendar.weeks"),
+    );
+    const chosen = new Set(["calendar.weeks"]);
+    expect(upcoming(hass, weeks, new Date("2026-12-28T12:00:00Z"), chosen)).toHaveLength(3);
+    expect(nextThree(hass, weeks, new Date("2026-12-28T12:00:00Z"), chosen)).toHaveLength(3);
+    expect(nextDays(hass, weeks, new Date("2026-12-28T12:00:00Z"), chosen)).toHaveLength(1);
+    expect(upcoming(hass, weeks, NOW, new Set(["calendar.family"]))).toEqual([]);
   });
 
   it("keeps events apart that start at other times or are called otherwise", () => {

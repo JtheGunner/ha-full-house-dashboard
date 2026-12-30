@@ -321,9 +321,13 @@ class HomeBuilder {
       .filter((other) => other !== id);
   }
 
+  /** The settings and reports of a device, such as the child lock of a plug, do not lead it. */
   private belongsToOther(id: string, except: string[]): boolean {
     return this.siblings(id).some(
-      (other) => LEADING_DOMAINS.includes(domainOf(other)) && !except.includes(domainOf(other)),
+      (other) =>
+        LEADING_DOMAINS.includes(domainOf(other)) &&
+        !except.includes(domainOf(other)) &&
+        !this.hass.entities[other]?.entity_category,
     );
   }
 

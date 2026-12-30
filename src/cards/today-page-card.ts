@@ -1,6 +1,7 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { warningStyle } from "../core/accent";
+import { entityIdSet } from "../core/config";
 import type { Layout } from "../core/discovery/layout";
 import { EveryMinute } from "../core/every-minute";
 import { supports, TODO } from "../core/features";
@@ -144,7 +145,7 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
 
   private days(hass: HomeAssistant, now: Date): TemplateResult | TemplateResult[] {
     const { state, events } = this.events.known ?? { state: "loading", events: [] };
-    const days = nextDays(hass, events, now);
+    const days = nextDays(hass, events, now, entityIdSet(this.dashboard.topics?.show));
     if (days.length === 0) {
       return html`${listHeading(t(hass, "next_days"))} ${this.empty(hass, NO_EVENTS[state])}`;
     }
