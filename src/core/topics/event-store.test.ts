@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeConnection } from "../../../test/connection";
 import { topicHass } from "../../../test/topics";
 import type { HomeAssistant } from "../types";
-import { watchEvents, type Events } from "./event-store";
+import { watchEvents, type CalendarEvents } from "./event-store";
+import type { Span } from "./feed";
 
 const FAMILY = "calendar.family";
 const WASTE = "calendar.waste";
@@ -28,9 +29,9 @@ beforeEach(() => {
 afterEach(() => void vi.useRealTimers());
 
 /** Watches, and keeps what it was told. */
-function watch(calendars = [FAMILY], home = hass) {
-  const told: Events[] = [];
-  const stop = watchEvents(home, calendars, (events) => told.push(events));
+function watch(calendars = [FAMILY], home = hass, span?: Span) {
+  const told: CalendarEvents[] = [];
+  const stop = watchEvents(home, calendars, (events) => told.push(events), span);
   return {
     told,
     stop,
@@ -149,10 +150,48 @@ describe("the subscriptions", () => {
   });
 });
 
+describe("the subscriptions for other days", () => {
+  const march = { first: "2027-03-01", end: "2027-04-12" };
+
+  it("ask for whole days at home, also when the clock changes in between", () => {
+    watch([FAMILY], hass, march);
+    expect(connection.last(FAMILY).message).toMatchObject({
+      start: "2027-02-28T23:00:00.000Z",
+      end: "2027-04-11T22:00:00.000Z",
+    });
+  });
+
+  it("are apart from those for the next days, and shared by their own days", () => {
+    const [usual, other, same] = [
+      watch(),
+      watch([FAMILY], hass, march),
+      watch([FAMILY], hass, { ...march }),
+    ];
+    expect(connection.of(FAMILY)).toHaveLength(2);
+    connection.of(FAMILY)[0]!.push([dentist]);
+    connection.of(FAMILY)[1]!.push([]);
+    expect([usual, other, same].map(({ last }) => last())).toEqual([
+      ["ready", "Dentist"],
+      ["ready"],
+      ["ready"],
+    ]);
+  });
+
+  it("end when nobody listens, and are not renewed at midnight", async () => {
+    const card = watch([FAMILY], hass, march);
+    connection.last(FAMILY).confirm();
+    await settle();
+    expect(vi.getTimerCount()).toBe(0);
+    card.stop();
+    await settle();
+    expect(connection.last(FAMILY).end).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("what a card is told", () => {
   it("is at once that events are loading, then what has arrived", () => {
     const card = watch();
-    expect(card.told).toEqual([{ state: "loading", events: [] }]);
+    expect(card.told).toEqual([{ state: "loading", events: [], states: { [FAMILY]: "loading" } }]);
     connection.last(FAMILY).push([dentist]);
     expect(card.told.at(-1)).toEqual({
       state: "ready",
@@ -165,6 +204,7 @@ describe("what a card is told", () => {
           isAllDay: false,
         },
       ],
+      states: { [FAMILY]: "ready" },
     });
     connection.last(FAMILY).push([]);
     expect(card.last()).toEqual(["ready"]);
@@ -210,7 +250,7 @@ describe("what a card is told", () => {
   });
 
   it("is ready without a calendar", () => {
-    expect(watch([]).told).toEqual([{ state: "ready", events: [] }]);
+    expect(watch([]).told).toEqual([{ state: "ready", events: [], states: {} }]);
   });
 
   it("leaves out events that cannot be read", () => {

@@ -1,9 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { accentStyle, deviceColor, GROUNDS, SKY_AT_REST, warningStyle } from "./accent";
+import {
+  accentStyle,
+  calendarColor,
+  deviceColor,
+  GROUNDS,
+  SKY_AT_REST,
+  warningStyle,
+} from "./accent";
 import { contrast, mix, parseColor, type Rgb } from "./color";
 import type { Room } from "./home-model";
 import { HILLS_COVER, SKY } from "./scenes";
-import { KINDS, STYLE_NAMES, STYLES, type StyleName, WARNING } from "./tokens";
+import { KINDS, ROOM_COLORS, STYLE_NAMES, STYLES, type StyleName, WARNING } from "./tokens";
 import type { HassEntityState } from "./types";
 
 const entity = (id: string, state: string, attributes: object = {}): HassEntityState => ({
@@ -100,6 +107,30 @@ describe("accentStyle", () => {
 
   it("sets nothing for something that is no colour", () => {
     expect(accentStyle("red; background: url(x)", "sky", "light")).toBe("");
+  });
+});
+
+describe("calendarColor", () => {
+  it("is one for each calendar in turn, legible on a card at rest", () => {
+    for (const style of ["lamplight", "rooms", "sky"] as const)
+      for (const mode of ["light", "dark"] as const) {
+        const colors = ROOM_COLORS.map((_, index) => calendarColor(index, style, mode)!);
+        expect(new Set(colors).size, `${style} ${mode}`).toBe(ROOM_COLORS.length);
+        expect(calendarColor(ROOM_COLORS.length, style, mode)).toBe(colors[0]);
+        const values: Record<string, string> = STYLES[style][mode];
+        const grounds = [parseColor(values["surface-solid"]!)!];
+        if (style === "sky") grounds.push(...restingGlass(mode));
+        for (const color of colors)
+          for (const ground of grounds)
+            expect(contrast(parseColor(color)!, ground), `${style} ${mode}`).toBeGreaterThanOrEqual(
+              3,
+            );
+      }
+  });
+
+  it("is missing where a colour means that something is on", () => {
+    expect(calendarColor(0, "focus", "light")).toBeUndefined();
+    expect(calendarColor(0, "theme", "dark")).toBeUndefined();
   });
 });
 

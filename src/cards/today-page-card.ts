@@ -1,6 +1,6 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
-import { warningStyle } from "../core/accent";
+import { calendarColor, warningStyle } from "../core/accent";
 import { entityIdSet } from "../core/config";
 import type { Layout } from "../core/discovery/layout";
 import { EveryMinute } from "../core/every-minute";
@@ -8,9 +8,25 @@ import { supports, TODO } from "../core/features";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
 import { friendlyName } from "../core/names";
 import { modeOf, styleOf } from "../core/tokens";
-import { watchEvents } from "../core/topics/event-store";
-import { dayWords, nextDays, timeOfEvent, type CalendarEvent } from "../core/topics/events";
-import type { FeedState } from "../core/topics/feed";
+import {
+  agendaOf,
+  agendaOffset,
+  daysOf,
+  eventsByDay,
+  firstWeekday,
+  isIn,
+  isRunning,
+  isSameMonth,
+  monthOf,
+  monthOffset,
+  timeOnDay,
+  wordsOfDay,
+  wordsOfMonth,
+  wordsOfSpan,
+} from "../core/topics/calendar-days";
+import { watchEvents, type CalendarEvents } from "../core/topics/event-store";
+import { dayOf, dayWords, type CalendarEvent } from "../core/topics/events";
+import type { Span } from "../core/topics/feed";
 import { dueText, readableOnly, setDone, watchTasks, type ListTasks } from "../core/topics/tasks";
 import type { HomeAssistant } from "../core/types";
 import { saidStyles } from "../popup/controls/ask-controller";
@@ -20,12 +36,29 @@ import { lineListStyles } from "./line-list";
 import { SteadyTasks, type TaskLine } from "./steady-tasks";
 import { Subscription } from "./subscription";
 
-/** What stands in place of the events when there are none. */
-const NO_EVENTS: Record<FeedState, LocaleKey> = {
-  loading: "loading",
-  ready: "nothing_planned",
-  failed: "calendar_unreadable",
-};
+/** Where in the calendar the page is, counted in pages from the one with today. */
+interface Place {
+  view: "agenda" | "month";
+  offset: number;
+  /** The day of the month that was pressed. */
+  day?: string;
+}
+
+const START: Place = { view: "agenda", offset: 0 };
+const VIEWS = [
+  ["agenda", "view_agenda"],
+  ["month", "view_month"],
+] as const;
+
+/** What is shown of the calendar at a place. */
+interface Shown extends Place {
+  today: string;
+  span: Span;
+  asked: Span | undefined;
+  /** The month of the grid and the day whose events are below it. */
+  month?: { first: string; day: string };
+  title: string;
+}
 
 /** A list as it is drawn: a word instead of its lines while these are not known. */
 interface ListView {
@@ -35,7 +68,7 @@ interface ListView {
   more: number;
 }
 
-/** The events of the next seven days, and the open tasks of every list. */
+/** The calendar, as a list of seven days or as a month, and the open tasks of every list. */
 export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
   static override styles = [
     cardStyles,
@@ -43,14 +76,140 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
     lineListStyles,
     saidStyles,
     css`
+      .frame {
+        container-type: inline-size;
+      }
       .columns {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
         align-items: start;
         gap: var(--fh-gap);
       }
+      .columns:has(> .calendar) {
+        grid-template-columns: minmax(0, 760px);
+      }
+      @container (min-width: 720px) {
+        .columns:has(> .calendar + .page) {
+          grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+          column-gap: 28px;
+        }
+      }
+      .bar,
+      .period,
+      .views,
+      .filter {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .bar,
+      .filter {
+        flex-wrap: wrap;
+      }
+      /* Whether there is one row or two depends on the space only, never on the title. */
+      .period {
+        flex: 1 1 280px;
+        min-width: 0;
+      }
+      /* Two lines are not higher than the arrows. */
+      .period h2 {
+        margin: 0 4px;
+        line-height: 1.2;
+      }
+      .bar button,
+      .filter button {
+        min-height: 44px;
+        font-size: 14px;
+        font-weight: 600;
+        --mdc-icon-size: 20px;
+      }
+      .round {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 44px;
+        border-radius: 50%;
+        background: var(--fh-surface);
+        box-shadow: var(--fh-shadow);
+      }
+      .now {
+        padding: 0 16px;
+        border-radius: 99px;
+        background: var(--fh-surface);
+        box-shadow: var(--fh-shadow);
+      }
+      .now[aria-disabled="true"] {
+        opacity: 0.4;
+        cursor: default;
+      }
+      .segments {
+        display: flex;
+        border-radius: 99px;
+        background: var(--fh-control);
+      }
+      .segments button {
+        padding: 0 16px;
+        border-radius: 99px;
+        color: var(--fh-text-soft);
+      }
+      .segments button[aria-pressed="true"] {
+        color: var(--fh-text);
+        background: var(--fh-surface-solid);
+        box-shadow: var(--fh-shadow-solid);
+      }
+      .filter button {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        max-width: 100%;
+        padding: 0 14px;
+        border-radius: 99px;
+        background: var(--fh-surface);
+        box-shadow: var(--fh-shadow);
+      }
+      .filter button > span:not(.stroke) {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .filter .stroke {
+        height: 18px;
+      }
+      .filter ha-icon {
+        flex: none;
+        color: var(--fh-text-soft);
+      }
+      .filter button[aria-pressed="false"] {
+        color: var(--fh-text-soft);
+        background: none;
+        box-shadow: var(--fh-shadow-rest);
+      }
+      .filter button[aria-pressed="false"] .stroke {
+        opacity: 0.4;
+      }
+      .stroke {
+        flex: none;
+        width: 4px;
+        border-radius: 2px;
+      }
+      .grid {
+        padding: 4px 6px 6px;
+      }
+      .note {
+        margin: 0 4px;
+        font-size: 14px;
+        line-height: 1.35;
+        color: var(--fh-text-soft);
+        overflow-wrap: anywhere;
+      }
       .event {
-        grid-template-columns: 76px minmax(0, 1fr);
+        grid-template-columns: 84px minmax(0, 1fr);
+      }
+      .event:has(.stroke) {
+        grid-template-columns: 84px 4px minmax(0, 1fr);
+      }
+      .event .stroke {
+        height: 36px;
       }
       /* Up to two lines, for which a line of the list always has space. */
       .event .when {
@@ -82,9 +241,13 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
     this,
     watchEvents,
     (hass) => this.today(hass)?.calendars,
+    (hass) => this.shown(hass, new Date()).asked,
   );
   private readonly tasks = new Subscription(this, watchTasks, (hass) => this.today(hass)?.lists);
   private steady = new Map<string, SteadyTasks>();
+  private place = START;
+  /** The calendars that are switched off on this page. */
+  private switchedOff: ReadonlySet<string> = new Set();
 
   constructor() {
     super();
@@ -92,10 +255,12 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
     new EveryMinute(this);
   }
 
-  /** Home Assistant keeps a page that was shown; when it is opened again, what is done is gone. */
+  /** Home Assistant keeps a page that was shown; when it is opened again, it begins anew. */
   override connectedCallback(): void {
-    super.connectedCallback();
     this.steady = new Map();
+    this.place = START;
+    this.switchedOff = new Set();
+    super.connectedCallback();
     this.requestUpdate();
   }
 
@@ -122,54 +287,218 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
       this.listView(hass, known),
     );
     const failed = lists.flatMap(({ lines }) => lines.filter(({ hasFailed }) => hasFailed));
-    return html`<div class="columns" style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}>
-        ${
-          today.calendars.length > 0
-            ? html`<div class="page">${this.days(hass, now)}</div>`
-            : nothing
-        }
-        ${
-          lists.length > 0
-            ? html`<div class="page">
-                ${repeat(
-                  lists,
-                  ({ list }) => list,
-                  (view) => this.list(hass, view, now),
-                )}
-              </div>`
-            : nothing
-        }
+    return html`<div class="frame">
+        <div class="columns" style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}>
+          ${today.calendars.length > 0 ? this.calendar(hass, today.calendars, now) : nothing}
+          ${
+            lists.length > 0
+              ? html`<div class="page">
+                  ${repeat(
+                    lists,
+                    ({ list }) => list,
+                    (view) => this.list(hass, view, now),
+                  )}
+                </div>`
+              : nothing
+          }
+        </div>
       </div>
       <span class="said" role="status">
         ${failed.map(({ title }) => `${title}: ${t(hass, "save_failed")}`).join(", ")}
       </span>`;
   }
 
-  private days(hass: HomeAssistant, now: Date): TemplateResult | TemplateResult[] {
-    const { state, events } = this.events.known ?? { state: "loading", events: [] };
-    const days = nextDays(hass, events, now, entityIdSet(this.dashboard.topics?.show));
-    if (days.length === 0) {
-      return html`${listHeading(t(hass, "next_days"))} ${this.empty(hass, NO_EVENTS[state])}`;
+  private go(place: Place): void {
+    this.place = place;
+    this.requestUpdate();
+  }
+
+  private shown(hass: HomeAssistant, now: Date): Shown {
+    const { place } = this;
+    const today = dayOf(hass, now);
+    if (place.view === "agenda") {
+      const { shown, asked } = agendaOf(today, place.offset);
+      return { ...place, today, span: shown, asked, title: wordsOfSpan(hass, shown, today) };
     }
-    return days.map(
-      ({ day, events, more }) =>
-        html`${listHeading(dayWords(hass, day, now))}
+    const { shown, asked, month } = monthOf(today, place.offset, firstWeekday(hass));
+    const usual = isSameMonth(today, month) ? today : month;
+    const day = place.day && isIn(shown, place.day) ? place.day : usual;
+    const title = wordsOfMonth(hass, month);
+    return { ...place, today, span: shown, asked, month: { first: month, day }, title };
+  }
+
+  private calendar(hass: HomeAssistant, calendars: string[], now: Date): TemplateResult {
+    const shown = this.shown(hass, now);
+    const { view, offset, today, span, month } = shown;
+    const { events, states } = this.events.known ?? { events: [], states: {} };
+    const byDay = eventsByDay(hass, events, span, {
+      hidden: this.switchedOff,
+      chosen: entityIdSet(this.dashboard.topics?.show),
+      now: view === "agenda" && offset === 0 ? now : undefined,
+    });
+    const colors = this.colors(hass, calendars);
+    const days = month ? [month.day] : [...byDay.keys()];
+    const lists = days.flatMap((day) => {
+      const ofDay = byDay.get(day);
+      const heading = listHeading(month ? wordsOfDay(hass, day) : dayWords(hass, day, now), true);
+      const lines = ofDay?.map((event) => this.event(hass, event, day, now, colors));
+      if (!lines) return month ? [heading] : [];
+      return [
+        html`${heading}
           <ul class="surface" role="list" lang=${languageOf(hass)}>
-            ${events.map((event) => this.event(hass, event, now))}
-            ${this.more(hass, "more_events", more)}
+            ${lines}
           </ul>`,
+      ];
+    });
+    const isEmpty = !days.some((day) => byDay.has(day));
+    return html`<div class="page calendar">
+      ${this.bar(hass, shown)}
+      ${calendars.length > 1 ? this.filter(hass, calendars, colors) : nothing}
+      ${
+        month
+          ? html`<div class="surface grid">
+              <fh-month-grid
+                .hass=${hass}
+                .days=${daysOf(span)}
+                .month=${month.first}
+                .today=${today}
+                .chosen=${month.day}
+                .counts=${new Map([...byDay].map(([day, { length }]) => [day, length]))}
+                @fh-choose=${({ detail }: CustomEvent<string>) =>
+                  this.go({ view, offset, day: detail })}
+              ></fh-month-grid>
+            </div>`
+          : nothing
+      }
+      ${lists} ${this.state(hass, calendars, states, isEmpty)}
+    </div>`;
+  }
+
+  /** What stands in place of events, and which calendars are missing among them. */
+  private state(
+    hass: HomeAssistant,
+    calendars: string[],
+    states: CalendarEvents["states"],
+    isEmpty: boolean,
+  ): (TemplateResult | typeof nothing)[] {
+    const on = calendars.filter((calendar) => !this.switchedOff.has(calendar));
+    if (on.length === 0) return [this.empty(hass, "no_calendar_selected")];
+    const unreadable = on.filter((calendar) => states[calendar] === "failed");
+    const isLoading = on.some((calendar) => (states[calendar] ?? "loading") === "loading");
+    const message = isLoading ? "loading" : unreadable.length === 0 ? "no_events" : undefined;
+    const names = unreadable.map((calendar) => friendlyName(hass.states[calendar], calendar));
+    return [
+      isEmpty && message ? this.empty(hass, message) : nothing,
+      names.length > 0
+        ? html`<p class="note">${t(hass, "calendars_unreadable", { names: names.join(", ") })}</p>`
+        : nothing,
+    ];
+  }
+
+  private bar(hass: HomeAssistant, shown: Shown): TemplateResult {
+    const { view, offset, today, title, month } = shown;
+    const isToday = offset === 0 && (!month || month.day === today);
+    const arrow = (label: LocaleKey, icon: string, step: number): TemplateResult =>
+      html`<button
+        class="round"
+        aria-label=${t(hass, label)}
+        title=${t(hass, label)}
+        @click=${() => this.go({ view, offset: offset + step })}
+      >
+        <ha-icon .icon=${icon}></ha-icon>
+      </button>`;
+    return html`<div class="bar">
+      <div class="period">
+        ${arrow("earlier", "mdi:chevron-left", -1)} ${arrow("later", "mdi:chevron-right", 1)}
+        <h2 aria-live="polite">${title}</h2>
+      </div>
+      <div class="views">
+        <div class="segments" role="group" aria-label=${t(hass, "view")}>
+          ${VIEWS.map(
+            ([name, label]) =>
+              html`<button
+                aria-pressed=${name === view}
+                @click=${() => name !== view && this.go(this.inView(name, shown))}
+              >
+                ${t(hass, label)}
+              </button>`,
+          )}
+        </div>
+        <button
+          class="now"
+          aria-disabled=${isToday}
+          @click=${() => !isToday && this.go({ view, offset: 0 })}
+        >
+          ${t(hass, "today")}
+        </button>
+      </div>
+    </div>`;
+  }
+
+  /** The other view at the same time of the year. */
+  private inView(view: Place["view"], { today, span, offset, month }: Shown): Place {
+    if (view === "agenda") return { view, offset: agendaOffset(today, month?.day ?? today) };
+    return offset === 0
+      ? { view, offset }
+      : { view, offset: monthOffset(today, span.first), day: span.first };
+  }
+
+  private filter(
+    hass: HomeAssistant,
+    calendars: string[],
+    colors: Map<string, string>,
+  ): TemplateResult {
+    return html`<div class="filter" role="group" aria-label=${t(hass, "calendars")}>
+      ${calendars.map((calendar) => {
+        const isOn = !this.switchedOff.has(calendar);
+        return html`<button aria-pressed=${isOn} @click=${() => this.toggle(calendar)}>
+          ${this.stroke(colors.get(calendar))}
+          <span>${friendlyName(hass.states[calendar], calendar)}</span>
+          <ha-icon .icon=${isOn ? "mdi:eye-outline" : "mdi:eye-off-outline"}></ha-icon>
+        </button>`;
+      })}
+    </div>`;
+  }
+
+  private toggle(calendar: string): void {
+    const hidden = new Set(this.switchedOff);
+    if (!hidden.delete(calendar)) hidden.add(calendar);
+    this.switchedOff = hidden;
+    this.requestUpdate();
+  }
+
+  private colors(hass: HomeAssistant, calendars: string[]): Map<string, string> {
+    const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
+    return new Map(
+      calendars.flatMap((calendar, index) => {
+        const color = calendarColor(index, style, mode);
+        return color ? [[calendar, color] as const] : [];
+      }),
     );
   }
 
-  private event(hass: HomeAssistant, event: CalendarEvent, now: Date): TemplateResult {
+  private stroke(color: string | undefined): TemplateResult | typeof nothing {
+    return color ? html`<span class="stroke" style="background: ${color}"></span>` : nothing;
+  }
+
+  private event(
+    hass: HomeAssistant,
+    event: CalendarEvent,
+    day: string,
+    now: Date,
+    colors: Map<string, string>,
+  ): TemplateResult {
+    const calendar = friendlyName(hass.states[event.calendar], event.calendar);
+    const isNow = day === dayOf(hass, now) && isRunning(event, now);
     return html`<li>
-      <div class="line event">
-        <span class="when">${timeOfEvent(hass, event, now)}</span>
+      <button class="line event" @click=${() => this.popup({ event })}>
+        <span class="when">${timeOnDay(hass, event, day)}</span>
+        ${this.stroke(colors.get(event.calendar))}
         <span>
           <span class="name">${event.title}</span>
-          <span class="label">${friendlyName(hass.states[event.calendar], event.calendar)}</span>
+          <span class="label">${isNow ? `${t(hass, "now")} · ${calendar}` : calendar}</span>
         </span>
-      </div>
+      </button>
     </li>`;
   }
 
@@ -211,7 +540,7 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
               ({ uid }) => uid,
               (line) => html`<li>${this.task(hass, line, canTick, now)}</li>`,
             )}
-            ${this.more(hass, "more_tasks", more)}
+            ${this.more(hass, more)}
           </ul>`
     }`;
   }
@@ -239,13 +568,9 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
     </button>`;
   }
 
-  private more(
-    hass: HomeAssistant,
-    text: LocaleKey,
-    count: number,
-  ): TemplateResult | typeof nothing {
+  private more(hass: HomeAssistant, count: number): TemplateResult | typeof nothing {
     if (count === 0) return nothing;
-    return html`<li class="more">${t(hass, text, { count })}</li>`;
+    return html`<li class="more">${t(hass, "more_tasks", { count })}</li>`;
   }
 
   private empty(hass: HomeAssistant, message: LocaleKey): TemplateResult {

@@ -11,20 +11,31 @@ export interface Known<T> {
 
 export type Connection = NonNullable<HomeAssistant["connection"]>;
 
+/** The days asked for, such as those of a month; `end` is not one of them any more. */
+export interface Span {
+  first: string;
+  end: string;
+}
+
 /** What differs between the kinds of entities one can subscribe to. */
 export interface Source<T> {
   /** What Home Assistant is asked for. */
-  message(hass: HomeAssistant, id: string, now: Date): { type: string; [key: string]: unknown };
+  message(
+    hass: HomeAssistant,
+    id: string,
+    now: Date,
+    span?: Span,
+  ): { type: string; [key: string]: unknown };
   /** What it answered, or nothing if that cannot be read. */
   read(id: string, answer: unknown): T[] | undefined;
-  /** When to ask anew, although nothing went wrong. */
+  /** When to ask anew, although nothing went wrong; not for a span, which stays the same. */
   renewAt?(hass: HomeAssistant, now: Date): Date;
 }
 
 /** While Home Assistant starts, its calendars and lists are not ready yet. */
 const RETRY_MS = 30_000;
 
-/** One subscription per entity for all cards, for as long as somebody listens. */
+/** One subscription per entity and span for all cards, for as long as somebody listens. */
 export class Feeds<T> {
   /** By connection, because `hass` is a new object after every change. */
   private readonly feedsOf = new WeakMap<Connection, Map<string, Feed<T>>>();
@@ -40,14 +51,16 @@ export class Feeds<T> {
     connection: Connection,
     ids: string[],
     listener: (known: Known<T>[]) => void,
+    span?: Span,
   ): () => void {
     const feeds = this.feedsOf.get(connection) ?? new Map<string, Feed<T>>();
     this.feedsOf.set(connection, feeds);
     const watched = ids.map((id) => {
-      const feed = feeds.get(id) ?? new Feed(this.source, hass, connection, id);
+      const key = span ? [id, span.first, span.end].join() : id;
+      const feed = feeds.get(key) ?? new Feed(this.source, hass, connection, id, span);
       feed.follow(hass);
-      feeds.set(id, feed);
-      return { id, feed };
+      feeds.set(key, feed);
+      return { key, feed };
     });
     // One card that cannot take it must not keep the others from being told.
     const tell = (): void => {
@@ -60,10 +73,10 @@ export class Feeds<T> {
     for (const { feed } of watched) feed.listeners.add(tell);
     tell();
     return () => {
-      for (const { id, feed } of watched) {
+      for (const { key, feed } of watched) {
         if (!feed.listeners.delete(tell) || feed.listeners.size > 0) continue;
         feed.stop();
-        feeds.delete(id);
+        feeds.delete(key);
       }
     };
   }
@@ -87,6 +100,7 @@ class Feed<T> {
     private hass: HomeAssistant,
     private readonly connection: Connection,
     private readonly id: string,
+    private readonly span?: Span,
   ) {
     connection.addEventListener?.("ready", this.onReady);
     this.start();
@@ -139,12 +153,12 @@ class Feed<T> {
     const now = new Date();
     this.subscription = this.connection.subscribeMessage<unknown>(
       (answer) => turn === this.turn && this.receive(answer),
-      this.source.message(this.hass, this.id, now),
+      this.source.message(this.hass, this.id, now, this.span),
       // The connection would not tell that an entity is not ready yet after a restart.
       { resubscribe: this.connection.addEventListener === undefined },
     );
     this.subscription.catch(() => turn === this.turn && !this.isAway() && this.fail());
-    const renewAt = this.source.renewAt?.(this.hass, now);
+    const renewAt = this.span ? undefined : this.source.renewAt?.(this.hass, now);
     if (renewAt) this.renewal = setTimeout(() => this.start(), renewAt.getTime() - now.getTime());
   }
 

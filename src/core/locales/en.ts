@@ -338,9 +338,32 @@ export const en = {
   calendar_unreadable_short: "A calendar is not readable",
   tasks_unreadable: "The tasks cannot be read",
   list_unreadable: "This list cannot be read",
-  next_days: "Next seven days",
-  // Events of a calendar: the last line of a day on the page Today.
-  more_events: { one: "and {count} more", other: "and {count} more" },
+  // The page Today: names the two buttons for its views, for screen readers.
+  view: "View",
+  view_agenda: "Agenda",
+  view_month: "Month",
+  // The two arrows that go to other days or another month, for screen readers.
+  earlier: "Earlier",
+  later: "Later",
+  // Names the buttons that switch single calendars off, for screen readers.
+  calendars: "Calendars",
+  // In place of the events of any days, also past ones.
+  no_events: "No events",
+  no_calendar_selected: "No calendar is selected",
+  // One calendar or several.
+  calendars_unreadable: "Cannot be read: {names}",
+  // Two times, or two dates with their times.
+  from_to: "{start} – {end}",
+  // An event over several days, on its first and on its last day.
+  from_time: "from {time}",
+  until_time: "until {time}",
+  // Events of a day in the month grid, for screen readers.
+  day_events: { one: "{day}, {count} event", other: "{day}, {count} events" },
+  // Captions in the details of an event.
+  event_when: "When",
+  event_calendar: "Calendar",
+  event_place: "Place",
+  event_description: "Description",
   // Tasks of a to-do list: the last line of a list on the page Today.
   more_tasks: { one: "and {count} more", other: "and {count} more" },
   // Hints: the button below the first ones.
