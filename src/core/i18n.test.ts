@@ -1,11 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { dictionaries, dictionaryOf, languageOf, t, widestCount } from "./i18n";
-import { en, type PluralForms } from "./locales/en";
+import { en, type LocaleKey, type PluralForms } from "./locales/en";
 
 const german = { language: "de" };
 
 const formsOf = (text: string | PluralForms): string[] =>
   typeof text === "string" ? [text] : Object.values(text);
+
+const placeholdersOf = (text: string): string[] => [...new Set(text.match(/\{\w+\}/g))].sort();
+
+/** Has a form of its own only for millions there. */
+const MANY_IS_MILLIONS = ["fr", "it", "es", "pt", "pt-BR"];
 
 describe("dictionaryOf", () => {
   it.each([
@@ -68,6 +73,56 @@ describe("t", () => {
     expect(Object.keys(dictionary).sort()).toEqual(Object.keys(en).sort());
     for (const text of Object.values(dictionary).flatMap(formsOf)) expect(text.trim()).not.toBe("");
   });
+});
+
+describe.each(Object.entries(dictionaries))("the dictionary %s", (language, dictionary) => {
+  const texts = Object.entries(dictionary) as [LocaleKey, string | PluralForms][];
+
+  it("has the placeholders of the English text in every form, and no others", () => {
+    for (const [key, text] of texts) {
+      const [expected] = formsOf(en[key]).map(placeholdersOf);
+      for (const form of formsOf(text)) expect(placeholdersOf(form), key).toEqual(expected);
+    }
+  });
+
+  it("has exactly the forms that its language tells apart", () => {
+    const categories = new Intl.PluralRules(language).resolvedOptions().pluralCategories;
+    const isNeeded = (category: string): boolean =>
+      category !== "many" || !MANY_IS_MILLIONS.includes(language);
+    const needed = categories.filter(isNeeded).sort();
+    const withForms = texts.filter(([, text]) => typeof text !== "string");
+    expect(withForms.length).toBeGreaterThan(20);
+    for (const [key, text] of withForms)
+      expect(Object.keys(text).filter(isNeeded).sort(), key).toEqual(needed);
+  });
+});
+
+describe("whole texts", () => {
+  it.each([
+    ["count_need_you", { count: 1 }, "1 needs you", "1 braucht dich"],
+    ["count_need_you", { count: 2 }, "2 need you", "2 brauchen dich"],
+    ["need_you_names", { count: 1, names: "Fern" }, "needs you: Fern", "braucht dich: Fern"],
+    ["need_you_names", { count: 2, names: "A, B" }, "need you: A, B", "brauchen dich: A, B"],
+    ["part_left", { amount: "5 %" }, "5 % left", "5 % übrig"],
+    ["part_used", { amount: "9 h" }, "9 h used", "9 h benutzt"],
+    ["in_minutes", { value: 42 }, "in 42 min", "in 42 min"],
+    ["hours_left", { value: "1:20" }, "1:20 h", "1:20 h"],
+    ["now_degrees", { value: "21°" }, "Now 21°", "Jetzt 21°"],
+    ["door_opener_silent", {}, "Opener not reachable", "Antrieb nicht erreichbar"],
+    ["plant_brightness_high", {}, "Brightness too high", "Helligkeit zu hoch"],
+    [
+      "parts_and_more",
+      { first: "Filter, Brush", count: 1 },
+      "Filter, Brush and 1 more",
+      "Filter, Brush und 1 weitere",
+    ],
+  ] satisfies [LocaleKey, Record<string, string | number>, string, string][])(
+    "says %s with %j",
+    (key, values, inEnglish, inGerman) => {
+      expect(t({}, key, values)).toBe(inEnglish);
+      expect(t(german, key, values)).toBe(inGerman);
+    },
+  );
 });
 
 describe("widestCount", () => {

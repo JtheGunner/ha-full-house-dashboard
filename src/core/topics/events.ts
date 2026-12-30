@@ -281,8 +281,9 @@ export function dayWords(hass: HomeAssistant, day: string, now: Date): string {
 /** "in 42 min" or "in 2 h", which is enough beside the exact time. */
 function timeUntil(hass: HomeAssistant, start: Date, now: Date): string {
   const minutes = Math.max(1, Math.round((start.getTime() - now.getTime()) / MINUTE));
-  const left = minutes < 60 ? `${minutes} min` : `${Math.round(minutes / 60)} h`;
-  return `${t(hass, "in_time")} ${left}`;
+  return minutes < 60
+    ? t(hass, "in_minutes", { value: minutes })
+    : t(hass, "in_hours", { value: Math.round(minutes / 60) });
 }
 
 /** The weekday; in the past and from the seventh day on with the date, as it means the next one. */

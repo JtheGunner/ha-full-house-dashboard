@@ -95,5 +95,5 @@ export function widestCount(hass: User, key: LocaleKey, max: number): string {
     .join("\n");
 }
 
-/** Texts that usually follow a number, such as "lights on", as a title of their own. */
+/** A weekday as a title of its own; in many languages it begins with a small letter. */
 export const asTitle = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);

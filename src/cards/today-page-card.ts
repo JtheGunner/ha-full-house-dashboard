@@ -238,7 +238,7 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
 
   private more(hass: HomeAssistant, count: number): TemplateResult | typeof nothing {
     if (count === 0) return nothing;
-    return html`<li class="more">${t(hass, "and_more").replace("{count}", String(count))}</li>`;
+    return html`<li class="more">${t(hass, "and_more", { count })}</li>`;
   }
 
   private empty(hass: HomeAssistant, message: LocaleKey): TemplateResult {

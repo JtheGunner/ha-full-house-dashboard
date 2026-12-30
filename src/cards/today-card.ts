@@ -168,11 +168,7 @@ export class TodayCard extends FullHouseCard<FullHouseCardConfig> {
     return html`<div class="head">
         <h2>${title}</h2>
         ${
-          count > 0
-            ? html`<span class="count">
-                ${count} ${t(hass, count === 1 ? "open_task" : "open_tasks")}
-              </span>`
-            : nothing
+          count > 0 ? html`<span class="count">${t(hass, "open_tasks", { count })}</span>` : nothing
         }
       </div>
       <div class="surface">

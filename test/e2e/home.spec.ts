@@ -1,4 +1,5 @@
 import type { Locator } from "@playwright/test";
+import { t } from "../../src/core/i18n";
 import { en } from "../../src/core/locales/en";
 import { dashboardPath, saveDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
@@ -80,7 +81,7 @@ for (const style of ["lamplight", "rooms", "sky", "focus", "theme"])
   });
 
 for (const [home, topics, closed] of [
-  ["with something else to report", {}, `0 ${en.open_now}`],
+  ["with something else to report", {}, t({}, "count_open", { count: 0 })],
   ["in which all is good", { hide: ["household"] }, en.all_good],
 ] as const)
   test(`unlocking a door moves no card in a home ${home}`, async ({
@@ -106,7 +107,7 @@ for (const [home, topics, closed] of [
     await expect(chip(closed)).toBeVisible();
     try {
       for (const [service, text] of [
-        ["unlock", `1 ${en.open_now}`],
+        ["unlock", t({}, "count_open", { count: 1 })],
         ["lock", closed],
       ] as const) {
         const layout = await watchLayout(page);

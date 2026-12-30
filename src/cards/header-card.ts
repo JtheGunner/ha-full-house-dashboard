@@ -3,7 +3,7 @@ import type { Discovery } from "../core/discovery/discovery";
 import type { Tile } from "../core/discovery/layout";
 import { EveryMinute } from "../core/every-minute";
 import { lowBatteries, type Home, type Room } from "../core/home-model";
-import { asTitle, languageOf, t, widestCount, type LocaleKey } from "../core/i18n";
+import { languageOf, t, widestCount, type LocaleKey } from "../core/i18n";
 import {
   formatDegrees,
   isActive,
@@ -468,7 +468,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       name: "device",
       icon,
       text: figure,
-      target: { title: asTitle(t(hass, title)), icon, entities },
+      target: { title: t(hass, title), icon, entities },
     };
   }
 
@@ -480,20 +480,20 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const chips: Chip[] = [];
     const list = (
       name: ChipName,
-      key: LocaleKey,
+      text: LocaleKey,
+      title: LocaleKey,
       icon: string,
       entities: string[],
       kind?: KindName,
     ): void => {
       if (entities.length === 0) return;
-      const text = t(hass, key);
       chips.push({
         name,
         icon,
         kind,
         isWarning: kind === undefined,
-        text: `${entities.length} ${text}`,
-        target: { title: asTitle(text), icon, entities, kind },
+        text: t(hass, text, { count: entities.length }),
+        target: { title: t(hass, title), icon, entities, kind },
       });
     };
     const weather = home.weather ? hass.states[home.weather] : undefined;
@@ -506,12 +506,18 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         text: `${formatDegrees(hass, outside)} ${hass.formatEntityState?.(weather) ?? ""}`.trim(),
         target: { entityId: weather.entity_id },
       });
-    list("problems", "problem", "mdi:alert-outline", problems);
+    list("problems", "count_problems", "title_problems", "mdi:alert-outline", problems);
     chips.push(...this.lightsChip(hass, lights));
     if (operable) chips.push(this.openingsChip(hass, reports, operable));
-    else list("openings", "open_now", OPEN_ICON, openings, "cover");
+    else list("openings", "count_open", "title_open", OPEN_ICON, openings, "cover");
     if (rest) chips.push(rest);
-    list("batteries", "battery_low", "mdi:battery-alert-variant-outline", batteries);
+    list(
+      "batteries",
+      "count_batteries_low",
+      "title_batteries_low",
+      "mdi:battery-alert-variant-outline",
+      batteries,
+    );
     if (!operable && isGoodButOpen && openings.length === 0) chips.push(allGoodChip(hass));
     if (canSwitchMode(hass))
       chips.push({
@@ -535,30 +541,31 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     { openings, isGoodButOpen }: Reports,
     { total, silent, isSilenceSaid, hasUnreachable }: Operable,
   ): Chip {
-    const open = t(hass, "open_now");
-    const notReachable = t(hass, "not_reachable");
     const canBeGood = isGoodButOpen && !this.config?.hide_chips?.includes("all_good");
-    const most = "8".repeat(String(total).length);
     const widest = [
-      `${most} ${open}`,
+      widestCount(hass, "count_open", total),
       ...(canBeGood ? [t(hass, "all_good")] : []),
       // Also while the chip for devices says it, because that one can go when a door is unlocked.
-      ...(hasUnreachable ? [`${most} ${notReachable}`] : []),
+      ...(hasUnreachable ? [widestCount(hass, "count_not_reachable", total)] : []),
     ].join("\n");
     if (canBeGood && openings.length === 0) return { ...allGoodChip(hass), widest };
     // "0 open" alone would sound as if everything was closed; what another chip says is not repeated.
     const isSilent = openings.length === 0 && !isSilenceSaid;
-    const text = isSilent ? notReachable : open;
     const icon = isSilent ? "mdi:help-circle-outline" : OPEN_ICON;
     const entities = isSilent ? silent : openings;
     return {
       name: "openings",
       icon,
       kind: "cover",
-      text: `${entities.length} ${text}`,
+      text: t(hass, isSilent ? "count_not_reachable" : "count_open", { count: entities.length }),
       widest,
       isIdle: entities.length === 0,
-      target: { title: asTitle(text), icon, entities, kind: "cover" },
+      target: {
+        title: t(hass, isSilent ? "title_not_reachable" : "title_open"),
+        icon,
+        entities,
+        kind: "cover",
+      },
     };
   }
 

@@ -151,8 +151,8 @@ export function untoldOf(
   const kinds: [LocaleKey, string[]][] = (
     [
       ["topic_security", pending],
-      ["needs_you", ofLines(needs)],
-      ["not_reachable", [...ofLines(silent), ...unreachable]],
+      ["title_needs_you", ofLines(needs)],
+      ["title_not_reachable", [...ofLines(silent), ...unreachable]],
     ] satisfies [LocaleKey, { entity: string; thing: Thing }[]][]
   ).map(([title, found]) => [title, found.filter(isNew).map(({ entity }) => entity)]);
   const present = kinds.filter(([, entities]) => entities.length > 0);
@@ -177,7 +177,7 @@ function openReport(
   const open = openings.filter(({ isWrong }) => isWrong);
   if (open.length === 0) return [];
   const places = open.map(({ areaId, name }) => roomName(hass, config, areaId) ?? name);
-  return [{ figure: `${open.length} ${t(hass, "open_now")}`, details: [listOf(places)] }];
+  return [{ figure: t(hass, "count_open", { count: open.length }), details: [listOf(places)] }];
 }
 
 function needsReport(
@@ -188,15 +188,14 @@ function needsReport(
 ): Report[] {
   const { needs } = householdOf(hass, config, household, now);
   if (needs.length === 0) return [];
-  const words = (count: number): string => t(hass, count === 1 ? "needs_you" : "need_you");
-  const names = new Set(needs.map(({ name }) => name));
-  const list = listOf([...names]);
+  const devices = new Set(needs.map(({ name }) => name));
+  const names = listOf([...devices]);
   return [
     {
-      figure: `${needs.length} ${words(needs.length)}`,
-      details: [list],
+      figure: t(hass, "count_need_you", { count: needs.length }),
+      details: [names],
       // The words first: the end of the line can be cut.
-      mention: `${words(names.size)}: ${list}`,
+      mention: t(hass, "need_you_names", { count: devices.size, names }),
     },
   ];
 }
@@ -215,7 +214,10 @@ function unreachableReport(
   );
   if (names.size === 0) return [];
   return [
-    { figure: `${names.size} ${t(hass, "not_reachable")}`, details: [listOf([...names.values()])] },
+    {
+      figure: t(hass, "count_not_reachable", { count: names.size }),
+      details: [listOf([...names.values()])],
+    },
   ];
 }
 
@@ -230,13 +232,13 @@ function quietReport(
   { openings, detectors, alarms }: Findings,
   notClosed: string[],
 ): Report {
-  const watched = (count: number): string[] => [`${count} ${t(hass, "watched")}`];
+  const watched = (count: number): string => t(hass, "count_watched", { count });
   const alarm = alarmOf(alarms);
   if (speaksOfBuilding({ topic, household, security }) && notClosed.length > 0) {
     const names = notClosed.map((id) => friendlyName(hass.states[id], id));
     const details = [`${t(hass, "found_unsure")}: ${listOf(names)}`];
-    const [count] = watched(openings.length + detectors.length);
-    if (openings.length + detectors.length > 0) return { figure: count!, details };
+    const count = openings.length + detectors.length;
+    if (count > 0) return { figure: watched(count), details };
     return { figure: alarm?.place ?? t(hass, "all_done"), details };
   }
   const isShared = topic === "home" && household.length > 0 && security.length > 0;
@@ -244,8 +246,8 @@ function quietReport(
   if (topic === "household" || security.length === 0)
     return { figure: t(hass, "all_done"), details: [] };
   if (openings.length > 0)
-    return { figure: t(hass, "all_closed"), details: watched(openings.length) };
+    return { figure: t(hass, "all_closed"), details: [watched(openings.length)] };
   if (detectors.length > 0)
-    return { figure: t(hass, "no_danger"), details: watched(detectors.length) };
+    return { figure: t(hass, "no_danger"), details: [watched(detectors.length)] };
   return { figure: alarm?.place ?? t(hass, "all_good"), details: alarm ? [alarm.name] : [] };
 }

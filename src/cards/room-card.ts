@@ -100,7 +100,7 @@ export function roomText(hass: HomeAssistant, room: Room): string {
   }
   if (active(room.media).length > 0) return t(hass, "media_on");
   const devices = active(runningDevices(room)).length;
-  if (devices > 0) return `${devices} ${t(hass, devices === 1 ? "device_on" : "devices_on")}`;
+  if (devices > 0) return t(hass, "devices_on", { count: devices });
   return t(hass, "all_off");
 }
 

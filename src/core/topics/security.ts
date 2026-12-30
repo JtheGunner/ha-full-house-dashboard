@@ -3,7 +3,7 @@ import type { Discovery } from "../discovery/discovery";
 import type { Fact, Thing } from "../discovery/inventory";
 import type { Rated } from "../discovery/rating";
 import { areaName, areaRank } from "../home-model";
-import { asTitle, t, type LocaleKey } from "../i18n";
+import { t, type LocaleKey } from "../i18n";
 import { friendlyName, nameInRoom, nameOfDevice } from "../names";
 import { isUnavailable, lookOf, openIcon, reportedState, stateText } from "../state";
 import type { HomeAssistant } from "../types";
@@ -195,15 +195,14 @@ function openingOf(hass: HomeAssistant, thing: Thing, lead: Fact, contact?: Fact
   const isContactSilent = contact !== undefined && contactState === undefined;
   const isOpen = isLeadOpen || isDoorOpen;
   const isUnreachable = state === undefined || isContactSilent;
-  const silent = (part: LocaleKey): string => `${t(hass, part)} ${t(hass, "not_reachable")}`;
   const texts = [
     // An open gate says so itself.
     ...(isDoorOpen && (isLock || !isLeadOpen)
       ? [t(hass, isWindow ? "window_open" : "door_open")]
       : []),
     ...(isLeadOpen ? [stateText(hass, hass.states[lead.id])] : []),
-    ...(state === undefined ? [silent(isLock ? "door_lock" : "door_opener")] : []),
-    ...(isContactSilent ? [silent("door_contact")] : []),
+    ...(state === undefined ? [t(hass, isLock ? "door_lock_silent" : "door_opener_silent")] : []),
+    ...(isContactSilent ? [t(hass, "door_contact_silent")] : []),
   ];
   const known = isUnreachable ? notReachable(hass) : stateText(hass, hass.states[lead.id]);
   const iconWhenOpen = !isLock
@@ -230,7 +229,7 @@ const OPEN_LOCK_ICONS: Record<string, string> = { jammed: "mdi:lock-alert-outlin
 const CLOSED: Record<string, string> = { lock: "locked", cover: "closed" };
 const isClosed = (domain: string, state: string): boolean => state === (CLOSED[domain] ?? "off");
 
-const notReachable = (hass: HomeAssistant): string => asTitle(t(hass, "not_reachable"));
+const notReachable = (hass: HomeAssistant): string => t(hass, "title_not_reachable");
 
 function detectorOf(hass: HomeAssistant, config: FullHouseConfig, thing: Thing, fact: Fact): Sign {
   const state = reportedState(hass, fact.id);
@@ -293,7 +292,7 @@ function dangerLine(hass: HomeAssistant, findings: Findings): SecurityView["dang
   const texts = [
     ...dangers.map(dangerText),
     ...pendingStates(findings),
-    ...(offline.size > 0 ? [`${offline.size} ${t(hass, "not_reachable")}`] : []),
+    ...(offline.size > 0 ? [t(hass, "count_not_reachable", { count: offline.size })] : []),
   ];
   // Only a detector can rule out a danger; an alarm system alone just says how it is.
   const quiet = detectors.length > 0 ? [t(hass, "no_danger")] : statesOf(alarms);

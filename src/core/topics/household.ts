@@ -3,7 +3,7 @@ import type { Found } from "../discovery/abilities";
 import type { Thing } from "../discovery/inventory";
 import type { Rated } from "../discovery/rating";
 import { areaRank } from "../home-model";
-import { asTitle, t, type LocaleKey } from "../i18n";
+import { t, type LocaleKey } from "../i18n";
 import { nameOfDevice, nameOnDevice } from "../names";
 import { partLevels, sensorsOf, type DevicePart, type PartLevel } from "../preset";
 import { formatPercent, isUnavailable, lookOf, reportedState, stateText } from "../state";
@@ -65,6 +65,7 @@ interface Need {
 }
 
 interface Level extends Piece {
+  amount: string;
   /** What is left in percent, where that is known. */
   percent?: number;
   isDue: boolean;
@@ -79,17 +80,21 @@ export function iconOfParts(part: HassEntityState | undefined): string {
   return typeof own === "string" ? own : PART_ICON;
 }
 
-const PLANT_READINGS = new Map<string, LocaleKey>([
-  ["moisture", "plant_moisture"],
-  ["conductivity", "plant_conductivity"],
-  ["temperature", "plant_temperature"],
-  ["humidity", "plant_humidity"],
-  ["illuminance", "brightness"],
-  ["brightness", "brightness"],
-]);
-const PLANT_LIMITS = new Map<string, LocaleKey>([
-  ["low", "too_low"],
-  ["high", "too_high"],
+/** By reading and status. */
+const PLANT_PROBLEMS = new Map<string, LocaleKey>([
+  ["moisture low", "plant_moisture_low"],
+  ["moisture high", "plant_moisture_high"],
+  ["conductivity low", "plant_conductivity_low"],
+  ["conductivity high", "plant_conductivity_high"],
+  ["temperature low", "plant_temperature_low"],
+  ["temperature high", "plant_temperature_high"],
+  ["humidity low", "plant_humidity_low"],
+  ["humidity high", "plant_humidity_high"],
+  ["illuminance low", "plant_brightness_low"],
+  ["illuminance high", "plant_brightness_high"],
+  ["brightness low", "plant_brightness_low"],
+  ["brightness high", "plant_brightness_high"],
+  ["battery low", "title_batteries_low"],
 ]);
 
 export function householdOf(
@@ -119,7 +124,7 @@ export function householdOf(
       .map(({ line }) => line),
     silent: silent.map((device) => ({
       ...lineOf(hass, device, []).line,
-      text: asTitle(t(hass, "not_reachable")),
+      text: t(hass, "title_not_reachable"),
       pieces: undefined,
       level: undefined,
     })),
@@ -254,8 +259,8 @@ const levelsOf = (hass: HomeAssistant, parts: DevicePart[]): Level[] =>
 function worstDue(hass: HomeAssistant, parts: DevicePart[]): Piece | undefined {
   const [worst, ...others] = levelsOf(hass, parts).filter(({ isDue }) => isDue);
   if (!worst || others.length === 0) return worst;
-  const more = t(hass, "and_more").replace("{count}", String(others.length));
-  return { name: worst.name, amount: `${worst.amount} ${more}` };
+  const { name, amount } = worst;
+  return { name, amount: t(hass, "parts_and_more", { first: amount, count: others.length }) };
 }
 
 const textOf = ({ name, amount }: Piece): string =>
@@ -268,7 +273,7 @@ function describe(
   const amount = isPercent ? formatPercent(hass, value) : stateText(hass, hass.states[source]);
   return {
     name: nameOnDevice(hass, source),
-    amount: isUsed ? `${amount} ${t(hass, isPercent ? "part_left" : "part_used")}` : amount,
+    amount: isUsed ? t(hass, isPercent ? "part_left" : "part_used", { amount }) : amount,
     percent: isPercent ? value : undefined,
     isDue,
   };
@@ -295,9 +300,8 @@ function plantProblems(hass: HomeAssistant, plant: string): string[] | undefined
   const known = problems.filter(({ status }) => status !== "unavailable");
   if (problems.length > 0 && known.length === 0) return [];
   const texts = known.flatMap(({ reading, status }) => {
-    if (reading === "battery" && status === "low") return [asTitle(t(hass, "battery_low"))];
-    const [what, limit] = [PLANT_READINGS.get(reading), PLANT_LIMITS.get(status)];
-    return what && limit ? [`${t(hass, what)} ${t(hass, limit)}`] : [];
+    const text = PLANT_PROBLEMS.get(`${reading} ${status}`);
+    return text ? [t(hass, text)] : [];
   });
   return texts.length > 0 ? texts : [t(hass, "needs_care")];
 }

@@ -1,11 +1,23 @@
 import type { LitElement } from "lit";
-import { afterEach, beforeEach, describe, expect, it, vi, onTestFinished } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  onTestFinished,
+} from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { detector, level, machine, single, vacuum } from "../../test/homes/parts";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import { bathroom, hoursAgo, NOW, RUNNING, WASHER, washer, type Says } from "../../test/washer";
 import type { FullHouseConfig, TopicsConfig } from "../core/config";
 import type { Room } from "../core/home-model";
+import { dictionaries } from "../core/i18n";
+import { en } from "../core/locales/en";
 import { forgetDashboards } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
 import type { FullHousePopup } from "../popup/popup";
@@ -369,6 +381,43 @@ describe("fh-header-card", () => {
         expect(chips(open)).toEqual(["1 open"]);
         expect(slot(open).disabled).toBe(false);
         expect(widths(open)).toEqual(widths(closed));
+      });
+
+      describe("in a language in which the form for one is the longest", () => {
+        // Not asked for by any other test here, as the dictionary for a language is looked up once.
+        const LANGUAGE = "eo";
+
+        beforeAll(() => {
+          dictionaries[LANGUAGE] = {
+            ...en,
+            lights_on: { one: "{count} single light on", other: "{count} on" },
+            count_open: { one: "{count} single door open", other: "{count} open" },
+          };
+        });
+        afterAll(() => delete dictionaries[LANGUAGE]);
+
+        it.each([0, 1, 2])(
+          "keeps the width of the chips for lights and doors at %i",
+          async (on) => {
+            const doors = [0, 1].map((index) =>
+              lock(index < on ? "unlocked" : "locked", `door_${index}`),
+            );
+            const lights = [0, 1].map((index) =>
+              single("light", `lamp_${index}`, "living", { state: index < on ? "on" : "off" }),
+            );
+            const element = await header(
+              fixtureHass({ living: "Living room" }, [...doors, ...lights, thirsty], LANGUAGE),
+            );
+            const steady = findAll<HTMLElement>(element, ".steady");
+            expect(steady.map((chip) => chip.dataset.widest)).toEqual([
+              "8 on\n8 single light on",
+              "8 open\n8 single door open",
+            ]);
+            expect(steady.map((chip) => chip.textContent)).toEqual(
+              on === 1 ? ["1 single light on", "1 single door open"] : [`${on} on`, `${on} open`],
+            );
+          },
+        );
       });
 
       it("says in the same place that all is good, and is as wide", async () => {
