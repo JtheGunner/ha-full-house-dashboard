@@ -53,6 +53,16 @@ describe("turnOf", () => {
     expect(turn({ isSeen: false, isPopupOpen: true })).toEqual(AT_ONCE);
   });
 
+  it("changes at once when nobody sees it, also while somebody browses", () => {
+    expect(turn({ isSeen: false, isBrowsing: true, lastInput: 99_000 })).toEqual(AT_ONCE);
+    expect(turn({ isSeen: false, isBrowsing: true, isPopupOpen: true })).toEqual(AT_ONCE);
+  });
+
+  it("does not wait for an input that lies ahead, because the clock was set back", () => {
+    expect(turn({ lastInput: 100_001 })).toEqual(SLOWLY);
+    expect(turn({ isBrowsing: true, lastInput: 9_000_000 })).toEqual(SLOWLY);
+  });
+
   it("returns after browsing sooner than it changes after ordinary use", () => {
     expect(turn({ isBrowsing: true, lastInput: 90_000 })).toEqual(waitFor(10_000));
     expect(turn({ isBrowsing: true, lastInput: 80_001 })).toEqual(waitFor(1));

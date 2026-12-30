@@ -39,7 +39,7 @@ export class Swipe {
       this.from = undefined;
       const step = swipeOf(from, pointOf(event));
       if (!step) return;
-      this.endedAt = Date.now();
+      this.endedAt = performance.now();
       onSwipe(step);
     });
     host.addEventListener("click", this.onClick, { capture: true });
@@ -56,7 +56,7 @@ export class Swipe {
   }
 
   private readonly onClick = (event: Event): void => {
-    if (Date.now() - this.endedAt >= CLICK_MS) return;
+    if (performance.now() - this.endedAt >= CLICK_MS) return;
     this.endedAt = -Infinity;
     event.preventDefault();
     event.stopPropagation();

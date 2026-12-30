@@ -12,7 +12,8 @@ const listeners = new Set<() => void>();
 /** Runs on every move of the pointer, so it does no more than this. */
 function note(): void {
   last = Date.now();
-  listeners.forEach((listener) => listener());
+  // A copy: one that is added meanwhile hears only of the next input.
+  [...listeners].forEach((listener) => listener());
 }
 
 /** When the page was last used while somebody was listening, as `Date.now()`. */

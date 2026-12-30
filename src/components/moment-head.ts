@@ -22,8 +22,8 @@ export interface MomentHead {
   titles: MomentTitle[];
   /** One for each content of the day; both are true unless somebody browses. */
   choices: { isShown: boolean; isCurrent: boolean }[];
-  /** Whether "Show all" is there, and has just come with the content that is fading in. */
-  showAll: "none" | "still" | "entering";
+  /** Whether "Show all" is there, and whether it comes or goes with its content. */
+  showAll: "none" | "still" | "entering" | "leaving";
   onShowAll: () => void;
   onNext: () => void;
   /** For a swipe that begins on the head. */
@@ -168,6 +168,8 @@ export function momentHead(hass: HomeAssistant, head: MomentHead): TemplateResul
             type="button"
             class="all ${showAll}"
             aria-haspopup="dialog"
+            ?inert=${showAll === "leaving"}
+            aria-hidden=${showAll === "leaving" ? "true" : nothing}
             @click=${head.onShowAll}
           >
             ${t(hass, "moment_show_all")}

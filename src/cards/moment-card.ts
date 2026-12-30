@@ -1,9 +1,15 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import type { MomentContentView } from "../components/moment-content";
-import { momentHead, momentHeadStyles, type MomentTitle } from "../components/moment-head";
+import {
+  momentHead,
+  momentHeadStyles,
+  type MomentHead,
+  type MomentTitle,
+} from "../components/moment-head";
 import { MomentLayers, momentLayerStyles, STAGE_PX, type Layer } from "../components/moment-layers";
 import { Swipe, type SwipeStep } from "../components/swipe";
+import { TapGuard } from "../components/tap-guard";
 import type { MomentConfig, MomentContent, MomentRule } from "../core/config";
 import { todaySources } from "../core/discovery/layout";
 import { t } from "../core/i18n";
@@ -16,6 +22,7 @@ import {
   watchedByTiles,
   type TileContext,
 } from "../core/moment/tiles";
+import { LookTimer } from "../core/moment/look-timer";
 import { turnOf, type Turn } from "../core/moment/turn";
 import {
   watchEachCalendar,
@@ -35,7 +42,6 @@ type Height = NonNullable<MomentConfig["height"]>;
 const HEAD_PX = 44;
 /** How long a calendar that could still change the content is waited for. */
 const ANSWER_MS = 2000;
-const MINUTE = 60_000;
 
 const CALM = "(prefers-reduced-motion: reduce)";
 /** What the previews show without settings. */
@@ -91,20 +97,24 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
     requestUpdate: () => this.requestUpdate(),
     isCalm: () => this.calm.matches,
     isStillDue: (next) => this.isStillDue(next),
-    onLeave: () => this.noteFocus(),
   });
   private isBrowsing = false;
-  /** Not every tap comes with an input that the page hears of, such as that of a screen reader. */
-  private browsedAt = -Infinity;
+  /**
+   * An input that the page does not hear of: whoever opens a page has just touched something, and
+   * the taps of a screen reader come without one.
+   */
+  private usedAt = -Infinity;
   private isInView = true;
   /** Nobody has seen the content since it was right: at first, and after nobody could see it. */
   private isFresh = true;
   private undecidedSince: number | undefined;
-  private isFocusLeaving = false;
+  /** The part with the focus before it was drawn anew. */
+  private focused: Element | null | undefined;
+  /** The card itself asks to be drawn, whatever has changed in the home at the same time. */
+  private isLookDue = true;
   /** The entities of what is shown and of the rules. */
   private ids: string[] = [];
-  /** For the next look at the clock. */
-  private timer: ReturnType<typeof setTimeout> | undefined;
+  private readonly clock = new LookTimer(() => this.requestUpdate());
   private readonly calm = window.matchMedia(CALM);
   private stopWatching: (() => void) | undefined;
 
@@ -122,6 +132,7 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
     this.canShowEvents ? this.calendarsOfToday(hass) : this.events.known && [],
   );
   private readonly swipe = new Swipe(this, (step) => this.browse(step));
+  private readonly taps = new TapGuard(this, () => this.layers.openSince);
 
   constructor() {
     super();
@@ -145,6 +156,7 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
     this.isInView = true;
     this.isFresh = true;
     this.undecidedSince = undefined;
+    this.usedAt = Date.now();
     const update = (): void => this.requestUpdate();
     const onVisibility = (): void => {
       if (!document.hidden) this.isFresh = true;
@@ -156,8 +168,11 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
     };
     document.addEventListener("visibilitychange", onVisibility);
     this.calm.addEventListener("change", onCalm);
-    // Only while somebody listens is it noted when the page was last used.
-    const stops = [watchInput(() => undefined), onPopupToggle(update), this.watchView()];
+    // Also so that it is noted when the page was last used.
+    const onInput = (): void => {
+      if (this.clock.isLate) this.requestUpdate();
+    };
+    const stops = [watchInput(onInput), onPopupToggle(update), this.watchView()];
     this.stopWatching = () => {
       document.removeEventListener("visibilitychange", onVisibility);
       this.calm.removeEventListener("change", onCalm);
@@ -169,7 +184,7 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.stopWatching?.();
-    clearTimeout(this.timer);
+    this.clock.stop();
     this.layers.settle();
   }
 
@@ -232,6 +247,7 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
 
   /** Cards of others get every change of the home, also those that this card has no use for. */
   override requestUpdate(name?: PropertyKey, old?: unknown): void {
+    if (name === undefined) this.isLookDue = true;
     super.requestUpdate(name, old);
     if (name !== "hass" || !this.hasUpdated) return;
     for (const layer of this.renderRoot.querySelectorAll<MomentContentView>(".layer:not(.own)"))
@@ -240,7 +256,8 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
 
   /** Off the page it would start timers and subscriptions that nobody ends; it draws when it is back. */
   protected override shouldUpdate(changed: PropertyValues): boolean {
-    return this.isConnected && super.shouldUpdate(changed);
+    const isDue = this.isLookDue && this.hass !== undefined && this.config !== undefined;
+    return this.isConnected && (isDue || super.shouldUpdate(changed));
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -252,6 +269,7 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
   /** Not in `willUpdate`, because the subscriptions follow a new home only after that. */
   protected override update(changed: PropertyValues): void {
     this.lookAround();
+    this.focused = this.shadowRoot?.activeElement;
     super.update(changed);
   }
 
@@ -259,10 +277,10 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
     this.layers.awaitNext(
       () => this.renderRoot.querySelector<MomentContentView>(".layer.waiting")?.ready,
     );
-    if (!this.isFocusLeaving) return;
-    this.isFocusLeaving = false;
-    const active = this.shadowRoot?.activeElement;
-    if (active && !active.hasAttribute("inert")) return;
+    const { focused } = this;
+    this.focused = undefined;
+    // The focus must not go with what leaves.
+    if (!focused || (focused.isConnected && !focused.hasAttribute("inert"))) return;
     const [dots, head] = [".dots", ".head"].map((part) =>
       this.renderRoot.querySelector<HTMLElement>(part),
     );
@@ -271,7 +289,9 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
 
   /** Finds out what applies now, and changes to it if this is the time. */
   private lookAround(): void {
-    clearTimeout(this.timer);
+    this.isLookDue = false;
+    if (this.clock.isLate) this.isFresh = true;
+    this.clock.stop();
     const { hass, moment } = this;
     this.takeSettings(moment);
     if (!hass || !moment) {
@@ -312,11 +332,11 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
       return;
     }
     const patience = this.patience(found);
-    if (patience > 0) return this.lookAgain(patience);
+    if (patience > 0) return this.clock.start(patience);
     const { layers } = this;
     if (!this.isSeen) layers.settle();
     // One change at a time; its end looks again.
-    else if (layers.isBusy) return;
+    else if (layers.isBusy) return this.clock.start();
     if (layers.shown?.choice.key === found.current.key) this.isBrowsing = false;
     const turn = this.turn(found);
     this.isFresh = false;
@@ -325,7 +345,7 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
       this.isBrowsing = false;
       layers.show(found.current);
     }
-    this.lookAgain(turn.do === "wait" ? turn.ms : MINUTE);
+    this.clock.start(turn.do === "wait" ? turn.ms : undefined);
   }
 
   /** How much longer to wait for a calendar that could put another rule first. */
@@ -334,8 +354,9 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
       this.undecidedSince = undefined;
       return 0;
     }
-    this.undecidedSince ??= Date.now();
-    return this.undecidedSince + ANSWER_MS - Date.now();
+    // Not the time of day, which can be set back.
+    this.undecidedSince ??= performance.now();
+    return this.undecidedSince + ANSWER_MS - performance.now();
   }
 
   private get isSeen(): boolean {
@@ -343,9 +364,11 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   private turn({ current }: Moment): Turn {
+    const now = Date.now();
     return turnOf({
-      now: Date.now(),
-      lastInput: Math.max(lastInputAt(), this.browsedAt),
+      now,
+      // One that lies ahead is from before the clock was set back, and must not hide a later one.
+      lastInput: Math.max(...[lastInputAt(), this.usedAt].filter((at) => at <= now)),
       isPopupOpen: isPopupOpen(),
       isSeen: this.isSeen,
       shown: this.layers.shown?.choice.key,
@@ -354,23 +377,12 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
     });
   }
 
-  /** After `ms`, but at the next full minute at the latest, when another rule can begin. */
-  private lookAgain(ms: number): void {
-    const wait = Math.min(ms, MINUTE - (Date.now() % MINUTE));
-    this.timer = setTimeout(() => this.requestUpdate(), wait);
-  }
-
   /** Somebody may have come back to the page while the new content was made. */
   private isStillDue({ choice }: Layer): boolean {
     const { found } = this;
     if (found?.current.key !== choice.key || this.turn(found).do !== "change") return false;
     this.isBrowsing = false;
     return true;
-  }
-
-  /** Before the content goes: the focus must not go with it. */
-  private noteFocus(): void {
-    if (this.shadowRoot?.activeElement?.matches(".layer, .all")) this.isFocusLeaving = true;
   }
 
   /** What one can browse; what is shown keeps its place at the end when it is not of the day. */
@@ -394,7 +406,7 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
     const target = choices[(place + (step === "next" ? 1 : count - 1)) % count]!;
     const isBack = target.key === found.current.key;
     layers.settle();
-    this.browsedAt = Date.now();
+    this.usedAt = Date.now();
     this.isBrowsing = !isBack;
     if (target.key !== shown.choice.key)
       layers.prepare(isBack ? found.current : target, isBack, "quick");
@@ -408,6 +420,13 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
     this.popup({ title, icon, moment: this.contentOf(choice) });
   }
 
+  private showAllState(): MomentHead["showAll"] {
+    const { shown, leaving } = this.layers;
+    const [isWanted, wasWanted] = [shown, leaving].map((layer) => layer && this.isCut(layer));
+    if (isWanted) return wasWanted === false ? "entering" : "still";
+    return wasWanted ? "leaving" : "none";
+  }
+
   private isCut({ height = 0 }: Layer): boolean {
     // A browser may round up what fits exactly.
     return Math.floor(height) > STAGE_PX[this.size];
@@ -416,9 +435,8 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
   protected override render(): TemplateResult | typeof nothing {
     const { hass, found, layers } = this;
     if (!hass || this.hidden) return nothing;
-    const { all, shown, leaving, next } = layers;
+    const { all, shown, next } = layers;
     const isWhole = all.every((layer) => layer.height !== undefined && !this.isCut(layer));
-    const isNewlyCut = leaving !== undefined && !this.isCut(leaving);
     const context = this.context(hass);
     return html`<div class="moment ${layers.pace}">
       ${momentHead(hass, {
@@ -427,12 +445,16 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
           isShown: key === shown?.choice.key,
           isCurrent: key === found?.current.key,
         })),
-        showAll: !shown || !this.isCut(shown) ? "none" : isNewlyCut ? "entering" : "still",
+        showAll: this.showAllState(),
         onShowAll: () => shown && this.showAll(hass, shown.choice),
         onNext: () => this.browse("next"),
         onPointerDown: this.swipe.start,
       })}
-      <div class="stage ${isWhole ? "whole" : ""}" @focusout=${this.onFocusOut}>
+      <div
+        class="stage ${isWhole ? "whole" : ""}"
+        @focusout=${this.onFocusOut}
+        @click=${this.taps.onClick}
+      >
         ${repeat(
           all,
           ({ id }) => id,
@@ -458,9 +480,10 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
     // A card of others may have sliders or maps of its own.
     const isOwn = !cards?.length;
     const isAside = layer !== this.layers.shown;
+    const isInert = isAside || this.layers.isVeiled;
     return html`<fh-moment-content
       class="layer ${this.layers.lookOf(layer)} ${isOwn ? "own" : ""}"
-      ?inert=${isAside}
+      ?inert=${isInert}
       aria-hidden=${isAside ? "true" : nothing}
       .hass=${context.hass}
       .dashboard=${this.dashboard}

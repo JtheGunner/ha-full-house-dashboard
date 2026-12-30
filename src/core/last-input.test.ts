@@ -105,6 +105,19 @@ describe("watchInput", () => {
     expect(remove.mock.calls).toEqual(add.mock.calls);
   });
 
+  it("tells a listener that is added by another one only of the next input", () => {
+    const late = vi.fn();
+    let isAdded = false;
+    watch(() => {
+      if (!isAdded) watch(late);
+      isAdded = true;
+    });
+    input("keydown");
+    expect(late).not.toHaveBeenCalled();
+    input("keydown");
+    expect(late).toHaveBeenCalledOnce();
+  });
+
   it("does no harm when stopped twice", () => {
     const listener = vi.fn();
     const stopFirst = watch(listener);

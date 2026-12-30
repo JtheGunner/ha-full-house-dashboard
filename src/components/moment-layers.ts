@@ -17,6 +17,8 @@ const ENTER_MS = 700;
 const ENTER_DELAY_MS = 200;
 const QUICK_MS = 180;
 const FADE_MS: Record<Pace, number> = { slow: ENTER_DELAY_MS + ENTER_MS, quick: QUICK_MS };
+/** For how long new content takes no taps, because it can hardly be seen yet. */
+const VEILED_MS: Record<Pace, number> = { slow: FADE_MS.slow / 2, quick: FADE_MS.quick };
 /** How long a fade waits for a new card; somebody who taps wants to see something soon. */
 const READY_MS: Record<Pace, number> = { slow: 2000, quick: 300 };
 
@@ -39,8 +41,6 @@ interface LayersHost {
   isCalm(): boolean;
   /** Asked right before a change that comes on its own. */
   isStillDue(next: Layer): boolean;
-  /** The content that is shown is about to go. */
-  onLeave(): void;
 }
 
 export const momentLayerStyles = css`
@@ -105,8 +105,13 @@ export class MomentLayers {
   leaving: Layer | undefined;
   next: Layer | undefined;
   pace: Pace = "slow";
+  /** Since when what is shown takes taps, by `performance.now()`; it can lie ahead. */
+  openSince = -Infinity;
+  /** Whether what is shown can hardly be seen yet. */
+  isVeiled = false;
   private awaited: Layer | undefined;
   private lastId = 0;
+  private veilTimer: ReturnType<typeof setTimeout> | undefined;
   /** For the end of a fade, or of the wait before it. */
   private timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -132,12 +137,12 @@ export class MomentLayers {
   show(choice: Choice): void {
     const { shown } = this;
     if (shown?.choice.key === choice.key) return;
+    if (shown) this.openAfter();
     // Other settings only change what is there: often just a name or a time is another one.
     if (shown?.choice.key === FORMER) {
       this.shown = { ...shown, choice, isCurrent: true };
       return;
     }
-    this.host.onLeave();
     this.shown = this.layerOf(choice, true);
   }
 
@@ -159,9 +164,16 @@ export class MomentLayers {
     void ready()?.then(begin);
   }
 
+  /** At least later than the press of a tap that is not over yet when the content changes. */
+  private openAfter(ms = 1): void {
+    this.openSince = Math.max(this.openSince, performance.now() + ms);
+  }
+
   /** Ends a fade at once, and gives up one that has not begun. */
   settle(): void {
     clearTimeout(this.timer);
+    clearTimeout(this.veilTimer);
+    this.isVeiled = false;
     this.leaving = undefined;
     this.next = undefined;
   }
@@ -200,14 +212,23 @@ export class MomentLayers {
     this.next = undefined;
     host.requestUpdate();
     if (pace === "slow" && !host.isStillDue(next)) return;
-    host.onLeave();
-    if (!host.isCalm()) {
-      this.leaving = this.shown;
-      this.timer = setTimeout(() => {
-        this.leaving = undefined;
-        host.requestUpdate();
-      }, FADE_MS[pace]);
-    }
+    if (host.isCalm()) this.openAfter();
+    else this.fade();
     this.shown = next;
+  }
+
+  private fade(): void {
+    const { pace, host } = this;
+    this.leaving = this.shown;
+    this.isVeiled = true;
+    this.openAfter(VEILED_MS[pace]);
+    this.veilTimer = setTimeout(() => {
+      this.isVeiled = false;
+      host.requestUpdate();
+    }, VEILED_MS[pace]);
+    this.timer = setTimeout(() => {
+      this.leaving = undefined;
+      host.requestUpdate();
+    }, FADE_MS[pace]);
   }
 }

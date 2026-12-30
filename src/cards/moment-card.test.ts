@@ -168,7 +168,19 @@ const event = (summary: string, start: string, end: string): object => ({
   end: at(end).toISOString(),
 });
 
+/** With the focus in another shadow tree a browser answers null, while happy-dom fails. */
+function answerFocusElsewhere(): void {
+  const { get } = Object.getOwnPropertyDescriptor(ShadowRoot.prototype, "activeElement")!;
+  vi.spyOn(ShadowRoot.prototype, "activeElement", "get").mockImplementation(function (
+    this: ShadowRoot,
+  ) {
+    const isInside = this.host.contains(document.activeElement);
+    return isInside ? (get!.call(this) as Element | null) : null;
+  });
+}
+
 beforeEach(() => {
+  answerFocusElsewhere();
   // What was noted of the page in an earlier test lies before all of this one.
   vi.useFakeTimers({ now: at("00:00") });
   const stop = watchInput(() => undefined);
@@ -335,7 +347,7 @@ describe("the change", () => {
     expect(find(element, ".moment").classList.contains("slow")).toBe(true);
     const [old, next] = layers(element);
     expect([old!.inert, old!.getAttribute("aria-hidden")]).toEqual([true, "true"]);
-    expect([next!.inert, next!.hasAttribute("aria-hidden")]).toEqual([false, false]);
+    expect(next!.hasAttribute("aria-hidden")).toBe(false);
     expect(getComputedStyle(old!).gridArea).toBe(getComputedStyle(next!).gridArea);
     await pass(element, 899);
     expect(layers(element)).toHaveLength(2);
@@ -521,6 +533,238 @@ describe("a change that nobody sees", () => {
     document.body.append(element);
     await element.updateComplete;
     expect([titles(element), looks(element)]).toEqual([["Noon"], ["still"]]);
+  });
+});
+
+describe("a card that comes back in the same moment as a new state of the home", () => {
+  const back = [
+    [
+      "after",
+      (element: MomentCard, hass: HomeAssistant) => {
+        document.body.append(element);
+        element.hass = hass;
+      },
+    ],
+    [
+      "before",
+      (element: MomentCard, hass: HomeAssistant) => {
+        element.hass = hass;
+        document.body.append(element);
+      },
+    ],
+  ] as const;
+
+  it.each(back)("shows what applies, with the state %s it", async (_, putBack) => {
+    const element = await show(on(RULES));
+    element.remove();
+    vi.setSystemTime(at("11:00"));
+    putBack(element, withState(element.hass!, SPORTS, "on"));
+    await element.updateComplete;
+    expect(titles(element)).toEqual(["Noon"]);
+  });
+
+  it.each(back)("goes on looking at the clock, with the state %s it", async (_, putBack) => {
+    const element = await show(on(RULES));
+    element.remove();
+    await vi.advanceTimersByTimeAsync(SECOND);
+    putBack(element, withState(element.hass!, SPORTS, "on"));
+    await until(element, "10:30");
+    expect(titles(element)).toEqual(["Noon"]);
+  });
+
+  it("does not miss the answer of a calendar either", async () => {
+    const connection = new FakeConnection();
+    const element = await show(on([match, ...RULES]), { hass: home(connection) });
+    connection.last(SPORTS).push([event("Final", "09:00", "10:00")]);
+    element.hass = withState(element.hass!, "switch.coffee", "off");
+    await element.updateComplete;
+    expect(titles(element)).toEqual(["Match"]);
+  });
+});
+
+describe("a card that has just appeared", () => {
+  it("waits as after an input, because somebody has opened the page", async () => {
+    vi.setSystemTime(at("09:59:55"));
+    // On another page, where nobody listens.
+    touch();
+    vi.setSystemTime(at("09:59:56"));
+    const element = await show(on(RULES));
+    expect(titles(element)).toEqual(["Morning"]);
+    await until(element, "10:00:55");
+    expect(titles(element)).toEqual(["Morning"]);
+    await until(element, "10:00:56");
+    expect(titles(element)).toEqual(["Morning", "Noon"]);
+  });
+});
+
+describe("a device that wakes up", () => {
+  const sleepUntil = (clock: string): void => void vi.setSystemTime(at(clock));
+
+  it("shows the right content at the first input, without a fade", async () => {
+    const element = await show(on(RULES));
+    await until(element, "09:00:30");
+    sleepUntil("11:00");
+    touch();
+    await element.updateComplete;
+    expect([titles(element), looks(element)]).toEqual([["Noon"], ["still"]]);
+  });
+
+  it("shows it with the next look at the clock, also when it was just touched", async () => {
+    const element = await show(on(RULES));
+    await until(element, "09:00:30");
+    sleepUntil("11:00");
+    await pass(element, 30 * SECOND);
+    expect([titles(element), looks(element)]).toEqual([["Noon"], ["still"]]);
+  });
+
+  it("does so in the middle of a fade", async () => {
+    const element = await show(on(RULES));
+    await until(element, "10:00");
+    await pass(element, 100);
+    sleepUntil("19:00");
+    touch();
+    await element.updateComplete;
+    expect([titles(element), looks(element)]).toEqual([["Evening"], ["still"]]);
+  });
+
+  it("waits as usual when it was only a little late", async () => {
+    const element = await show(on(RULES));
+    await until(element, "09:59:58");
+    sleepUntil("10:00:01");
+    touch();
+    await pass(element, 2 * SECOND);
+    expect(titles(element)).toEqual(["Morning"]);
+  });
+
+  it("does not let the tap that woke it reach the new content", async () => {
+    const hass = home();
+    const calls = recordCalls(hass);
+    const element = await show(on([{ ...NOON, tiles: [LAMP] }]), { hass });
+    await until(element, "09:00:30");
+    sleepUntil("11:00");
+    const press = { pointerId: 1, isPrimary: true, bubbles: true, composed: true };
+    tiles(layers(element)[0]!)[0]?.dispatchEvent(new PointerEvent("pointerdown", press));
+    await pass(element);
+    expect(titles(element)).toEqual(["Noon"]);
+    await pass(element, 150);
+    const [tile] = tiles(layers(element)[0]!);
+    tile!.dispatchEvent(new PointerEvent("pointerup", press));
+    tile!.click();
+    expect(calls).toEqual([]);
+    tile!.dispatchEvent(new PointerEvent("pointerdown", press));
+    tile!.dispatchEvent(new PointerEvent("pointerup", press));
+    tile!.click();
+    expect(calls).toHaveLength(1);
+  });
+
+  it("takes that tap when the content is still the same", async () => {
+    const hass = home();
+    const calls = recordCalls(hass);
+    const element = await show(on(RULES), { hass });
+    await until(element, "09:00:30");
+    sleepUntil("09:45");
+    const press = { pointerId: 1, isPrimary: true, bubbles: true, composed: true };
+    const [tile] = tiles(layers(element)[0]!);
+    tile!.dispatchEvent(new PointerEvent("pointerdown", press));
+    await pass(element, 50);
+    tile!.dispatchEvent(new PointerEvent("pointerup", press));
+    tile!.click();
+    expect(calls).toHaveLength(1);
+  });
+});
+
+describe("a clock that is set back", () => {
+  it("does not freeze the area", async () => {
+    vi.setSystemTime(at("12:00"));
+    const element = await show(on(RULES));
+    touch();
+    vi.setSystemTime(at("09:00"));
+    await pass(element, MINUTE);
+    await pass(element, 900);
+    expect(titles(element)).toEqual(["Morning"]);
+  });
+
+  it("still waits for an input after that", async () => {
+    vi.setSystemTime(at("12:00"));
+    const element = await show(on(RULES));
+    vi.setSystemTime(at("09:30"));
+    touch();
+    await pass(element, 59 * SECOND);
+    expect(titles(element)).toEqual(["Noon"]);
+    vi.setSystemTime(at("09:00"));
+    touch();
+    await pass(element, 59 * SECOND);
+    expect(titles(element)).toEqual(["Noon"]);
+  });
+
+  it("does not leave the area empty while a calendar is loading", async () => {
+    const hass = home(new FakeConnection());
+    const element = await show(on([match, MORNING]), { hass });
+    vi.setSystemTime(at("08:00"));
+    await pass(element, 2 * SECOND);
+    expect(titles(element)).toEqual(["Morning"]);
+  });
+});
+
+describe("a tap during a fade", () => {
+  const press = (target: Element, type: string): void =>
+    void target.dispatchEvent(
+      new PointerEvent(type, { pointerId: 1, isPrimary: true, bubbles: true, composed: true }),
+    );
+  const LIGHTS = [MORNING, { ...NOON, tiles: [LAMP] }];
+
+  it("reaches no content during the first half of a slow one", async () => {
+    const element = await show(on(RULES));
+    await until(element, "10:00");
+    const inert = (): boolean[] => layers(element).map((layer) => layer.inert);
+    expect(inert()).toEqual([true, true]);
+    await pass(element, 449);
+    expect(inert()).toEqual([true, true]);
+    await pass(element, 1);
+    expect([looks(element), inert()]).toEqual([
+      ["leaving", "entering"],
+      [true, false],
+    ]);
+    await pass(element, 450);
+    expect(inert()).toEqual([false]);
+  });
+
+  it("reaches no content during a quick one", async () => {
+    const element = await show(on(RULES));
+    dots(element)!.click();
+    await pass(element, 179);
+    expect(layers(element).map((layer) => layer.inert)).toEqual([true, true]);
+    await pass(element, 1);
+    expect(layers(element).map((layer) => layer.inert)).toEqual([false]);
+  });
+
+  it("that began on the old content does nothing to the new one", async () => {
+    const hass = home();
+    const calls = recordCalls(hass);
+    const element = await show(on(LIGHTS), { hass });
+    await until(element, "09:59:59");
+    press(tiles(layers(element)[0]!)[0]!, "pointerdown");
+    dots(element)!.click();
+    await pass(element, 400);
+    const [tile] = tiles(layers(element)[0]!);
+    press(tile!, "pointerup");
+    tile!.click();
+    expect(calls).toEqual([]);
+    // The keyboard has nothing to do with that.
+    await pass(element, SECOND);
+    tile!.click();
+    expect(calls).toHaveLength(1);
+  });
+
+  it("still reaches the dots", async () => {
+    const element = await show(on(RULES));
+    press(dots(element)!, "pointerdown");
+    dots(element)!.click();
+    await pass(element, 50);
+    press(dots(element)!, "pointerup");
+    dots(element)!.click();
+    await pass(element, 180);
+    expect(titles(element)).toEqual(["Evening"]);
   });
 });
 
@@ -920,6 +1164,21 @@ describe("Show all", () => {
     expect(buttons).toEqual(["all", "dots"]);
   });
 
+  it("goes with the content that needed it and keeps its space until then", async () => {
+    heightsAre(({ tiles: shown = [] }) => (shown[0]?.id === LAMP ? 900 : 60));
+    const element = await show(on(RULES));
+    const button = showAll(element)!;
+    expect(button.inert).toBe(false);
+    button.focus();
+    await until(element, "10:00");
+    expect(showAll(element)).toBe(button);
+    expect(button.classList.contains("leaving")).toBe(true);
+    expect([button.inert, button.getAttribute("aria-hidden")]).toEqual([true, "true"]);
+    expect(element.shadowRoot!.activeElement).toBe(dots(element));
+    await pass(element, 900);
+    expect(showAll(element)).toBeUndefined();
+  });
+
   it("opens a popup with all of the content", async () => {
     heightsAre(() => 900);
     const rule = { ...MORNING, icon: "mdi:coffee", tiles: all };
@@ -1000,6 +1259,18 @@ describe("the keyboard focus", () => {
     connection.last(SPORTS).push([]);
     await until(element, "09:05");
     expect(titles(element)).toEqual(["At home"]);
+    expect(element.shadowRoot!.activeElement).toBe(find(element, ".head"));
+  });
+
+  it("moves from the dots to the head when they disappear", async () => {
+    const connection = new FakeConnection();
+    const element = await show(on([match, MORNING]), { hass: home(connection) });
+    connection.last(SPORTS).push([event("Final", "15:00", "16:00")]);
+    await pass(element);
+    dots(element)!.focus();
+    connection.last(SPORTS).push([]);
+    await pass(element);
+    expect(dots(element)).toBeUndefined();
     expect(element.shadowRoot!.activeElement).toBe(find(element, ".head"));
   });
 

@@ -28,6 +28,8 @@ export function turnOf(state: TurnState): Turn {
   if (state.shown === state.current) return { do: "stay" };
   if (state.shown === undefined || !state.isSeen) return { do: "change", fade: "none" };
   if (state.isPopupOpen) return { do: "stay" };
-  const ms = (state.isBrowsing ? RETURN_MS : IDLE_MS) - (state.now - state.lastInput);
+  // One that lies ahead was noted before the clock was set back, nobody knows how long ago.
+  const idle = state.now < state.lastInput ? Infinity : state.now - state.lastInput;
+  const ms = (state.isBrowsing ? RETURN_MS : IDLE_MS) - idle;
   return ms > 0 ? { do: "wait", ms } : { do: "change", fade: "slow" };
 }
