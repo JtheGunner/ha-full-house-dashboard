@@ -32,14 +32,19 @@ export class SuggestionsCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   protected override watched(hass: HomeAssistant): string[] {
-    return hass.user?.is_admin ? watchedForSuggestions(this.discovery(hass)) : [];
+    return this.canSuggest(hass) ? watchedForSuggestions(this.discovery(hass)) : [];
+  }
+
+  /** Until the saved settings are known, they could have left everything out. */
+  private canSuggest(hass: HomeAssistant): boolean {
+    return hass.user?.is_admin === true && this.isLookKnown;
   }
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     const { hass } = this;
     if (!hass) return;
-    const isWanted = !this.preview && this.hasPage(TOPIC_PATHS.found);
+    const isWanted = this.canSuggest(hass) && !this.preview && this.hasPage(TOPIC_PATHS.found);
     this.count = isWanted ? suggestionsOf(hass, this.discovery(hass)).length : 0;
     setHidden(this, this.count === 0);
   }

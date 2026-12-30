@@ -345,7 +345,7 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
     return configFor(ownDashboard, this.answer) ?? EMPTY_CONFIG;
   }
 
-  /** Before that, the card must not touch the style of the page. */
+  /** Whether the settings are known. Before that, the card must not touch the style of the page. */
   protected get isLookKnown(): boolean {
     return this.isAutomatic || this.answer !== "pending";
   }

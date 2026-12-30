@@ -9,7 +9,7 @@ import { markGenerated } from "../core/saved-dashboard";
 import { forgetDashboards } from "../core/shown-dashboard";
 import { chooseField } from "../core/topics-edit";
 import type { HomeAssistant } from "../core/types";
-import type { SuggestionsCard } from "./suggestions-card";
+import { SuggestionsCard } from "./suggestions-card";
 
 const NOW = new Date("2026-12-30T12:00:00Z");
 const HOUR = 3_600_000;
@@ -49,6 +49,19 @@ const toldBy = (element: SuggestionsCard): unknown[] => {
   );
   return told;
 };
+/** On a dashboard after "Take control", whose settings are only known once they are loaded. */
+const takenOver = async (hass: HomeAssistant) => {
+  const element = await card(hass, { dashboard: { type: "custom:full-house" } });
+  const told = toldBy(element);
+  expect(element.hidden).toBe(true);
+  expect(findAll(element, "button")).toHaveLength(0);
+  await new Promise((resolve) => setTimeout(resolve));
+  await element.updateComplete;
+  return { element, told };
+};
+interface Looking {
+  discovery(hass: HomeAssistant): unknown;
+}
 
 beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date", "setInterval", "clearInterval"] });
@@ -99,16 +112,46 @@ describe("fh-suggestions-card", () => {
     expect(element.connectedWhileHidden).toBe(true);
   });
 
-  it("leaves nothing behind when its page is gone, and tells Home Assistant", async () => {
+  it("leaves nothing behind when its page is gone", async () => {
     const hass = { ...home(health), callWS: vi.fn() };
     hass.callWS.mockResolvedValue({ views: [{ path: "home" }] });
-    const element = await card(hass, { dashboard: { type: "custom:full-house" } });
-    const told = toldBy(element);
-    await new Promise((resolve) => setTimeout(resolve));
-    await element.updateComplete;
+    const { element, told } = await takenOver(hass);
     expect(element.hidden).toBe(true);
     expect(findAll(element, "button")).toHaveLength(0);
-    expect(told).toEqual([{ value: false }]);
+    expect(told).toEqual([]);
+  });
+
+  it("waits for the saved settings, which can leave everything out", async () => {
+    const left = chooseField({ type: "custom:full-house" }, "health", "leave_out");
+    const views = [{ path: "home" }, { path: "topic-found" }];
+    for (const [full_house, isHidden] of [
+      [left, true],
+      [{ type: "custom:full-house" }, false],
+    ] as const) {
+      const callWS = vi.fn().mockResolvedValue({ full_house, views });
+      const { element, told } = await takenOver({ ...home(health), callWS });
+      expect(element.hidden).toBe(isHidden);
+      expect(told).toEqual(isHidden ? [] : [{ value: true }]);
+      element.remove();
+      forgetDashboards();
+    }
+  });
+
+  it("counts by its own settings when there is no answer", async () => {
+    const callWS = vi.fn().mockRejectedValue(new Error("down"));
+    const { element } = await takenOver({ ...home(health), callWS });
+    expect(textOf(find(element, "button"))).toBe("1 suggestion");
+  });
+
+  it("looks for nothing for somebody who is no administrator", async () => {
+    const look = vi.spyOn(SuggestionsCard.prototype as unknown as Looking, "discovery");
+    const hass = topicHass(health);
+    const element = await card(hass);
+    element.hass = withState(hass, "sensor.scale_sleep", "7");
+    await element.updateComplete;
+    expect(look).not.toHaveBeenCalled();
+    await card(home(health));
+    expect(look).toHaveBeenCalled();
   });
 
   it("appears when a choice elsewhere is taken back", async () => {

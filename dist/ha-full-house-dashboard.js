@@ -11644,13 +11644,16 @@ var hT = class extends Q {
 		};
 	}
 	watched(e) {
-		return e.user?.is_admin ? TS(this.discovery(e)) : [];
+		return this.canSuggest(e) ? TS(this.discovery(e)) : [];
+	}
+	canSuggest(e) {
+		return e.user?.is_admin === !0 && this.isLookKnown;
 	}
 	willUpdate(e) {
 		super.willUpdate(e);
 		let { hass: t } = this;
 		if (!t) return;
-		let n = !this.preview && this.hasPage(D.found);
+		let n = this.canSuggest(t) && !this.preview && this.hasPage(D.found);
 		this.count = n ? ES(t, this.discovery(t)).length : 0, iT(this, this.count === 0);
 	}
 	render() {
