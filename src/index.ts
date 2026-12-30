@@ -19,6 +19,7 @@ import { TodayPageCard } from "./cards/today-page-card";
 import { TopicCard } from "./cards/topic-card";
 import { UnassignedCard } from "./cards/unassigned-card";
 import { FullHouseDial } from "./components/dial";
+import { GradientEditor } from "./components/gradient-editor";
 import { HintChip } from "./components/hint-chip";
 import { FullHouseSlider } from "./components/slider";
 import { FullHouseSwitch } from "./components/switch";
@@ -55,6 +56,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-switch": FullHouseSwitch,
   "fh-dial": FullHouseDial,
   "fh-hint-chip": HintChip,
+  "fh-gradient-editor": GradientEditor,
   ...CONTROL_ELEMENTS,
   "fh-popup-editor": PopupEditor,
   "fh-section-editor": SectionEditor,

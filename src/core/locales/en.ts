@@ -654,6 +654,31 @@ export const en = {
   config_background_veil: "must be a number from 0 to 100, and only goes with a picture",
   config_background_shape: "must be linear or radial, and only goes with colours",
   config_background_angle: "must be a number of degrees, and only goes with colours",
+  // The editor for the colours of a background. The bar shows the gradient, with a point per colour.
+  gradient_note: "Tap the bar to add a colour, and drag a point to move it.",
+  gradient_colors: "Colours of the gradient",
+  // The name of a point on the bar, read aloud; {color} is a code such as #2a7b9b.
+  gradient_point: "Colour {number}: {color}",
+  // Names of the fields in the row of a colour, read aloud. The first opens a picker.
+  gradient_pick: "Choose colour {number}",
+  gradient_color_text: "Colour {number} as text",
+  gradient_place: "Place of colour {number} in percent",
+  gradient_remove: "Remove colour {number}",
+  gradient_add: "Add colour",
+  gradient_full: "A gradient has at most eight colours.",
+  gradient_shape: "Shape of the gradient",
+  // The two shapes of a gradient: along a line, or in circles from the middle.
+  gradient_linear: "Linear",
+  gradient_radial: "Radial",
+  // The direction of a linear gradient, before a number of degrees.
+  gradient_angle: "Angle",
+  // Ready-made colours to choose from; the title of the list, then the name of each.
+  gradient_templates: "Templates",
+  gradient_template: "Template {number}",
+  // Below a field whose text does not count.
+  gradient_color_invalid: "Write a colour such as #2a7b9b or 42, 123, 155.",
+  gradient_place_invalid: "Write a number from 0 to 100.",
+  gradient_angle_invalid: "Write a number such as 90.",
 } as const;
 
 export type LocaleKey = keyof typeof en;
