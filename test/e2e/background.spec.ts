@@ -1,5 +1,6 @@
 import { dashboardPath, saveDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
+import { TOP_BAR } from "./support/top-bar";
 
 test("the background fills the page beside the sidebar and stays while the page scrolls", async ({
   page,
@@ -52,7 +53,7 @@ test("the sun of the style sky lies behind no text and leaves with the title", a
     const { x, y, radius, reach } = await sunOf();
     expect(radius).toBeGreaterThan(15);
     const bar = await page
-      .locator("hui-root .header")
+      .locator(TOP_BAR)
       .evaluate((element) => element.getBoundingClientRect().bottom);
     expect(y - reach, "the bar at the top cuts the light").toBeGreaterThanOrEqual(bar);
     const texts = page.locator(
