@@ -293,6 +293,7 @@ const active: CardDescription = {
       label: "exclude",
       selector: { entity: { multiple: true } },
     },
+    flag("row", "active_row", "active_row_note"),
   ],
   toForm: (_hass, config) => ({ ...config, exclude: excluded(config).map(entityIdOf) }),
   fromForm: (_hass, changed, config) => {

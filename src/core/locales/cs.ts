@@ -763,6 +763,8 @@ export const cs: Locale = {
   hide_control_note: "Spínač zůstane",
   areas_note: "Prázdné: všechny místnosti",
   exclude: "Nikdy nezobrazovat",
+  active_row: "Zobrazit v jedné řadě k posouvání",
+  active_row_note: "Vždy stejně vysoké, pro telefon",
   header_room_note: "Prázdné: pozdrav a stav celého domova",
   greeting_note: "Prázdné: pozdrav",
   hide_date: "Skrýt datum",
