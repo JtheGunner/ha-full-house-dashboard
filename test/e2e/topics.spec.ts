@@ -79,14 +79,47 @@ test("one press does not switch the socket of a machine off", async ({
   press,
   homeAssistant,
 }) => {
+  const sent: string[] = [];
+  page.on("websocket", (socket) =>
+    socket.on("framesent", ({ payload }) => sent.push(String(payload))),
+  );
   await page.goto(`${dashboard}/room-badezimmer`);
   const card = page.locator("fh-entity-card", { hasText: "Steckdose Waschmaschine" });
   await expect(card.getByRole("switch")).toHaveCount(0);
   await press(card);
   const popup = page.getByRole("dialog", { name: "Steckdose Waschmaschine" });
   await press(popup.getByRole("button", { name: en.turn_off, exact: true }));
-  await expect(popup.getByRole("button", { name: en.turn_off_confirm })).toBeVisible();
+  const confirm = popup.getByRole("button", { name: en.turn_off_confirm });
+  await expect(confirm).toBeVisible();
+  // What is sent counts: the state would still be "on" while a wrong command is on its way.
+  const switched = (): string[] => sent.filter((message) => message.includes('"turn_off"'));
+  expect(switched()).toEqual([]);
   expect(await homeAssistant.stateOf(SOCKET)).toBe("on");
+  await press(confirm);
+  try {
+    await expect.poll(() => homeAssistant.stateOf(SOCKET)).toBe("off");
+    expect(switched()).toHaveLength(1);
+  } finally {
+    await homeAssistant.call("call_service", {
+      domain: "switch",
+      service: "turn_on",
+      service_data: { entity_id: SOCKET },
+    });
+  }
+});
+
+test("a socket stays without a switch when its machine is left out", async ({
+  page,
+  dashboard,
+  homeAssistant,
+}, { project }) => {
+  await saveDashboard(homeAssistant, dashboardPath(project.name), {
+    topics: { leave_out: ["sensor.washer_state", "sensor.dryer_state"] },
+  });
+  await page.goto(`${dashboard}/room-badezimmer`);
+  const card = page.locator("fh-entity-card", { hasText: "Steckdose Waschmaschine" });
+  await expect(card).toBeVisible();
+  await expect(card.getByRole("switch")).toHaveCount(0);
 });
 
 test("ticking off a task changes its list, and a second press brings it back", async ({
@@ -130,14 +163,20 @@ test("a choice on what was found moves nothing and is still there after a reload
     await button(before, name).evaluate((target) => target.scrollIntoView({ block: "center" }));
     await (await watchLayout(page)).finish();
     const { top } = await boxOf(button(before, name));
+    const moved = async (): Promise<number> =>
+      Math.abs((await boxOf(button(after, name))).top - top);
+    const drawnBefore = (await card.elementHandle())!;
 
     await press(button(before, name));
-    // The focus is on the new button only after Home Assistant has drawn the page anew.
+    // The choice shows at once, in the old card; then Home Assistant draws the page anew.
+    await expect.poll(() => drawnBefore.evaluate(({ isConnected }) => isConnected)).toBe(false);
     await expect(button(after, name)).toBeFocused();
     await (await watchLayout(page)).finish();
     await expect(page).toHaveURL(/\/topic-found$/);
-    const moved = Math.abs((await boxOf(button(after, name))).top - top);
-    expect(moved, `pixels that ${name} moved`).toBeLessThanOrEqual(TOLERANCE_PX);
+    expect(await moved(), `pixels that ${name} moved`).toBeLessThanOrEqual(TOLERANCE_PX);
+    // Until then the page is kept as high as it was.
+    await expect.poll(() => page.evaluate(() => document.body.style.minHeight)).toBe("");
+    expect(await moved(), `pixels that ${name} moved later`).toBeLessThanOrEqual(TOLERANCE_PX);
   }
 
   await page.reload();
