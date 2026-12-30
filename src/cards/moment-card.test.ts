@@ -657,6 +657,34 @@ describe("a device that wakes up", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it("does not let it through either when the new content is drawn before the card hears of it", async () => {
+    const hass = home();
+    const calls = recordCalls(hass);
+    const element = await show(on([MORNING, { ...NOON, tiles: [LAMP] }]), { hass });
+    await until(element, "09:00:30");
+    sleepUntil("11:00");
+    // Between two listeners a browser runs what waits, which `dispatchEvent` does not.
+    const draw = (): void => {
+      vi.advanceTimersByTime(50);
+      (element as unknown as { performUpdate(): void }).performUpdate();
+      vi.advanceTimersByTime(50);
+    };
+    window.addEventListener("pointerdown", draw, { capture: true, once: true });
+    const press = { pointerId: 1, isPrimary: true, bubbles: true, composed: true };
+    const tap = (type: string): void =>
+      void tiles(layers(element)[0]!)[0]!.dispatchEvent(new PointerEvent(type, press));
+    tap("pointerdown");
+    expect(titles(element)).toEqual(["Noon"]);
+    await pass(element, 50);
+    tap("pointerup");
+    tiles(layers(element)[0]!)[0]!.click();
+    expect(calls).toEqual([]);
+    tap("pointerdown");
+    tap("pointerup");
+    tiles(layers(element)[0]!)[0]!.click();
+    expect(calls).toHaveLength(1);
+  });
+
   it("takes that tap when the content is still the same", async () => {
     const hass = home();
     const calls = recordCalls(hass);
