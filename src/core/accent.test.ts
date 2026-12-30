@@ -17,12 +17,15 @@ const heating = entity("climate.a", "heat");
 const room = { color: "47, 122, 76" } as Room;
 
 /** What lies behind a card at rest in `sky`: the page of every time, seen through its glass. */
-const restingGlass = (mode: "light" | "dark"): Rgb[] => {
-  const white = Number(/([\d.]+)\)$/.exec(STYLES.sky[mode].surface)![1]) * 100;
+const restingGlass = (mode: "light" | "dark"): Rgb[] => glass(mode, "surface");
+
+/** The page of every time of `sky`, seen through the glass of a card at rest or of one that is on. */
+function glass(mode: "light" | "dark", name: "surface" | "surface-on"): Rgb[] {
+  const white = Number(/([\d.]+)\)$/.exec(STYLES.sky[mode][name])![1]) * 100;
   return TIMES.flatMap((time) => skyColors(mode, time)).map((page) =>
     mix([255, 255, 255], white, page),
   );
-};
+}
 
 /** The declarations as an object. */
 const read = (css: string): Record<string, string> =>
@@ -95,6 +98,19 @@ describe("accentStyle", () => {
         for (const ground of restingGlass(mode))
           expect(contrast(accent, ground), `${color} on ${ground}`).toBeGreaterThanOrEqual(3);
       }
+  });
+
+  it("knows the least favourable card of `sky`", () => {
+    const worst = (text: Rgb, grounds: Rgb[]): number =>
+      Math.min(...grounds.map((ground) => contrast(text, ground)));
+    for (const [mode, text, name] of [
+      ["light", [0, 0, 0], "surface"],
+      ["dark", [255, 255, 255], "surface-on"],
+    ] as const)
+      expect(contrast(text, parseColor(GROUNDS.sky[mode])!), mode).toBeCloseTo(
+        worst(text, glass(mode, name)),
+        1,
+      );
   });
 
   it("sets nothing for something that is no colour", () => {

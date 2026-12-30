@@ -239,7 +239,7 @@ export const STYLES = {
       ...GLASS,
       text: "#fff",
       surface: "rgba(255, 255, 255, 0.11)",
-      "surface-on": "rgba(255, 255, 255, 0.2)",
+      "surface-on": "rgba(255, 255, 255, 0.19)",
       "text-on": "#fff",
       "text-soft-on": "rgba(255, 255, 255, 0.88)",
       "control-on": "rgba(255, 255, 255, 0.14)",

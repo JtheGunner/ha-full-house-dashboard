@@ -148,13 +148,13 @@ function airAt(tones: Sky["tones"], height: number): Rgb {
 }
 
 /**
- * The page of `sky` at every 2 % of its height, without the light and with as much of it as reaches
- * that height, for what has to be legible there.
+ * The page of `sky` at every 0.5 % of its height, without the light and with as much of it as
+ * reaches that height, for what has to be legible there. Wider steps miss the worst place.
  */
 export function skyColors(mode: Mode, time: TimeOfDay): Rgb[] {
   const { tones, light, strength } = SKY[mode][time];
   const middle = LIGHT_PLACE[time][1];
-  return Array.from({ length: 51 }, (_, step) => step * 2).flatMap((percent) => {
+  return Array.from({ length: 201 }, (_, step) => step / 2).flatMap((percent) => {
     const air = airAt(tones, percent / 100);
     const near = Math.max(0, 1 - Math.abs(percent - middle) / LIGHT_REACH[1]);
     return [air, mix(parseColor(light)!, 100 * strength * near, air)];

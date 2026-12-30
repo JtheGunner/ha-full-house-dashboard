@@ -13543,7 +13543,7 @@ var _s, vs, ys, bs, xs, Ss, Cs, ws, Ts, Es, ec, tc, nc, rc, ic, ac, oc, sc, cc, 
 				...ic,
 				text: "#fff",
 				surface: "rgba(255, 255, 255, 0.11)",
-				"surface-on": "rgba(255, 255, 255, 0.2)",
+				"surface-on": "rgba(255, 255, 255, 0.19)",
 				"text-on": "#fff",
 				"text-soft-on": "rgba(255, 255, 255, 0.88)",
 				"control-on": "rgba(255, 255, 255, 0.14)",
@@ -16828,9 +16828,9 @@ var d3, f3, p3, m3, h3, g3 = e((() => {
 		},
 		sky: {
 			light: "#d6ddf2",
-			dark: "#836561"
+			dark: "#82635f"
 		}
-	}, f3 = "#7a5158", p3 = /* @__PURE__ */ new Set([
+	}, f3 = "#765450", p3 = /* @__PURE__ */ new Set([
 		"unlocked",
 		"open",
 		"opening",

@@ -25,14 +25,14 @@ type Mode = "light" | "dark";
 export const GROUNDS: Record<Exclude<StyleName, PlainStyle>, Record<Mode, string>> = {
   lamplight: { light: "#f4eee9", dark: "#2a2f37" },
   rooms: { light: "#f4eee9", dark: "#2a2f37" },
-  sky: { light: "#d6ddf2", dark: "#836561" },
+  sky: { light: "#d6ddf2", dark: "#82635f" },
 };
 
 /**
  * The same for what is written on a card at rest, which lets less of the dark sky through. A ground
  * as light as that of a card that is on would leave nothing but white of a warning.
  */
-export const SKY_AT_REST = "#7a5158";
+export const SKY_AT_REST = "#765450";
 
 const OPEN_LOCK = new Set(["unlocked", "open", "opening", "jammed"]);
 
