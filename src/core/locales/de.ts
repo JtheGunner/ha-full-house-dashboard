@@ -288,6 +288,8 @@ export const de: Locale = {
   not_sure: "Nicht sicher",
   not_assigned: "Nicht zugeordnet",
   assign_devices: "Ordne deine Geräte in Home Assistant Bereichen zu, dann werden daraus Räume.",
+  assign_to_room:
+    "Ordne diese Geräte in Home Assistant dem Bereich eines Raums zu, dann erscheinen sie dort. Was du nicht brauchst, blendest du in den Einstellungen des Dashboards aus.",
   devices_without_room: { one: "{count} Gerät ohne Raum", other: "{count} Geräte ohne Raum" },
   done: "Erledigt",
   reachable_again: "Wieder erreichbar",

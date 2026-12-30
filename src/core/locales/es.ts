@@ -291,6 +291,8 @@ export const es: Locale = {
   not_assigned: "Sin asignar",
   assign_devices:
     "Asigna tus dispositivos a áreas en Home Assistant y se convertirán en habitaciones.",
+  assign_to_room:
+    "Asigna estos dispositivos al área de una habitación en Home Assistant y aparecerán allí. Lo que no necesites, ocúltalo en los ajustes del panel de control.",
   devices_without_room: {
     one: "{count} dispositivo sin habitación",
     other: "{count} dispositivos sin habitación",

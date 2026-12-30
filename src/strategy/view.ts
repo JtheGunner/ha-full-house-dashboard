@@ -51,16 +51,21 @@ export const titleOnly = (title: string): Partial<HeaderCardConfig> => ({
   hide_chips: [...HOME_CHIPS],
 });
 
-/** A page below the home view: its title in the full width, then its sections side by side. */
+/**
+ * A page below the home view: its title in the full width, with a note below it where there is one,
+ * then its sections side by side.
+ */
 export const subview = ({
   config,
   header,
+  note,
   sections,
   ...view
 }: Pick<GeneratedView, "title" | "path" | "icon" | "sections"> & {
   config: FullHouseConfig;
   /** What the header shows, see `HeaderCardConfig`. */
   header: Pick<HeaderCardConfig, "room" | "title" | "hide_date" | "hide_chips">;
+  note?: LovelaceCardConfig;
 }): GeneratedView => ({
   ...view,
   subview: true,
@@ -78,6 +83,7 @@ export const subview = ({
           ...header,
           grid_options: { columns: "full" },
         },
+        ...(note ? [note] : []),
       ],
     },
     ...sections,

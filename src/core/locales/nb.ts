@@ -285,6 +285,8 @@ export const nb: Locale = {
   not_sure: "Ikke sikkert",
   not_assigned: "Ikke tilordnet",
   assign_devices: "Koble enhetene dine til områder i Home Assistant, så blir de til rom.",
+  assign_to_room:
+    "Koble disse enhetene til området for et rom i Home Assistant, så vises de der. Det du ikke trenger, skjuler du i innstillingene for dashbordet.",
   devices_without_room: { one: "{count} enhet uten rom", other: "{count} enheter uten rom" },
   done: "Ferdig",
   reachable_again: "Svarer igjen",

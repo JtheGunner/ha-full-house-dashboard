@@ -4,6 +4,7 @@ import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { HOMES } from "../../test/homes";
 import { withDevice } from "../../test/homes/changes";
 import {
+  browser,
   calendar,
   contact,
   EDITABLE,
@@ -509,6 +510,7 @@ describe("devices without a room", () => {
     });
     expect(page.sections[0]!.cards).toMatchObject([
       { type: "custom:fh-header-card", title: "Not assigned" },
+      { type: "custom:fh-unassigned-note-card", dashboard: CONFIG },
     ]);
     expect(
       page.sections.slice(1).map(({ cards }) => cards.map((c) => c.heading ?? c.entities)),
@@ -546,6 +548,27 @@ describe("devices without a room", () => {
     const views = viewsOf(placed);
     expect(cardOf(views)).toBeUndefined();
     expect(pageOf(views)).toBeUndefined();
+  });
+
+  it("are none where only browsers that show the dashboard have no room", () => {
+    // With a second page, so that there is a bar.
+    const hass = fixtureHass(AREAS, [...placed, ...browser(), ...contact("a"), ...contact("b")]);
+    const { views } = everything(CONFIG, hass);
+    expect(cardOf(views)).toBeUndefined();
+    expect(pageOf(views)).toBeUndefined();
+    const bars = views.flatMap(({ sections }) =>
+      sections.flatMap(({ cards }) => cards.filter(isBar)),
+    );
+    expect(bars).toHaveLength(views.length);
+    for (const { pages } of bars)
+      expect((pages as Page[]).map(({ path }) => path)).toEqual(["home", "topic-security"]);
+  });
+
+  it("do not include such a browser where others have no room", () => {
+    const views = viewsOf([...placed, ...lost, ...browser()]);
+    expect(cardOf(views)).toMatchObject({
+      entities: ["light.lost", "lock.front", "climate.heating"],
+    });
   });
 
   it("move to their room with an area, without any other disappearing", () => {

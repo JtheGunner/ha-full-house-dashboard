@@ -290,6 +290,8 @@ export const it: Locale = {
   not_assigned: "Non assegnati",
   assign_devices:
     "Assegna i tuoi dispositivi alle aree in Home Assistant e diventeranno le tue stanze.",
+  assign_to_room:
+    "Assegna questi dispositivi all'area di una stanza in Home Assistant e appariranno lì. Ciò che non ti serve, nascondilo nelle impostazioni della plancia.",
   devices_without_room: {
     one: "{count} dispositivo senza stanza",
     other: "{count} dispositivi senza stanza",

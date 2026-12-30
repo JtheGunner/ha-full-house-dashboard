@@ -287,6 +287,8 @@ export const sv: Locale = {
   not_sure: "Inte säkert",
   not_assigned: "Utan område",
   assign_devices: "Koppla dina enheter till områden i Home Assistant, så blir de till rum.",
+  assign_to_room:
+    "Koppla de här enheterna till ett rums område i Home Assistant, så visas de där. Det du inte behöver döljer du i kontrollpanelens inställningar.",
   devices_without_room: { one: "{count} enhet utan rum", other: "{count} enheter utan rum" },
   done: "Klar",
   reachable_again: "Kan nås igen",

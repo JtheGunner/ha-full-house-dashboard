@@ -314,6 +314,9 @@ export const en = {
   not_sure: "Not sure",
   not_assigned: "Not assigned",
   assign_devices: "Assign your devices to areas in Home Assistant, and they become rooms.",
+  // On the page of the devices without a room, below its title.
+  assign_to_room:
+    "Assign these devices to the area of a room in Home Assistant, and they appear there. Hide what you do not need in the settings of the dashboard.",
   devices_without_room: {
     one: "{count} device without a room",
     other: "{count} devices without a room",

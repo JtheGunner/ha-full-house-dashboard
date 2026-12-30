@@ -94,7 +94,7 @@ const wide = (card: LovelaceCardConfig): GeneratedSection => ({
 const foundLink = (config: FullHouseConfig): GeneratedSection =>
   wide({ type: "custom:fh-found-link-card", dashboard: config });
 
-/** Grouped by kind, like the page of a room. */
+/** What to do with them, then the devices grouped by kind, like the page of a room. */
 function unassignedView(
   hass: HomeAssistant,
   config: FullHouseConfig,
@@ -107,6 +107,7 @@ function unassignedView(
     path: TOPIC_PATHS.unassigned,
     icon: UNASSIGNED_ICON,
     header: titleOnly(title),
+    note: { type: "custom:fh-unassigned-note-card", dashboard: config },
     sections: kindSections(hass, config, looseKinds(hass, entities)),
   });
 }
