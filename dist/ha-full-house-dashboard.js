@@ -24623,7 +24623,7 @@ var fM = 8, pM = l`
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 6px;
+    gap: 8px;
     min-width: 44px;
     padding: 0 8px;
     font-size: 14px;
@@ -24637,7 +24637,7 @@ var fM = 8, pM = l`
     height: 6px;
     border-radius: 50%;
     background: currentColor;
-    opacity: 0.65;
+    opacity: ${.8};
   }
   .dot.shown {
     color: var(--fh-text);

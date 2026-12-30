@@ -930,6 +930,16 @@ describe("the dots", () => {
     expect([minWidth, height]).toEqual(["44px", "44px"]);
   });
 
+  it("keep clear of the ring around the current one", async () => {
+    const button = dots(await show(on(RULES)))!;
+    const current = getComputedStyle(button.querySelector(".shown.now")!);
+    const { width, outlineWidth, outlineOffset, scale } = current;
+    const [size, line, offset] = [width, outlineWidth, outlineOffset].map(parseFloat);
+    const ring = (size! / 2 + line! + offset!) * Number(scale);
+    const free = size! / 2 + parseFloat(getComputedStyle(button).gap) - ring;
+    expect(free).toBeGreaterThan(2);
+  });
+
   it("are as many as 8, then a text", async () => {
     expect(marks(await show(on(hourly(8))))).toHaveLength(8);
     const element = await show(on(hourly(12)));

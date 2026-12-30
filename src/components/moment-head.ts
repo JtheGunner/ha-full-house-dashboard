@@ -5,6 +5,8 @@ import type { HomeAssistant } from "../core/types";
 
 /** With more choices than this, dots could not be told apart any more. */
 const MAX_DOTS = 8;
+/** Quieter than the one that is shown, and still seen on every page. */
+export const DOT_OPACITY = 0.8;
 
 /** What the head says about one content of the moment area. */
 export interface MomentTitle {
@@ -110,7 +112,7 @@ export const momentHeadStyles = css`
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 6px;
+    gap: 8px;
     min-width: 44px;
     padding: 0 8px;
     font-size: 14px;
@@ -124,7 +126,7 @@ export const momentHeadStyles = css`
     height: 6px;
     border-radius: 50%;
     background: currentColor;
-    opacity: 0.65;
+    opacity: ${DOT_OPACITY};
   }
   .dot.shown {
     color: var(--fh-text);
