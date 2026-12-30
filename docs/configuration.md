@@ -132,7 +132,7 @@ Many sensors belong to no topic, but still say something useful. The dashboard s
 > [!NOTE]
 > The fields have no pages of their own yet. "What was found" lists them under **Without a page yet**, and your choice is kept for the time when they have one.
 
-**Suggestions** are questions the dashboard cannot answer itself. An administrator finds them under **Could be useful** on "What was found", and a line at the end of the home view says how many there are. There is one question per field, whatever the number of integrations, and there are at most three at a time; when one is decided, the next moves up. A device that fits no field, such as a pool or a tank, is suggested on its own if it measures something people read in everyday life, for example a fill level, a flow, pH, costs or rain. "Show" then asks where it belongs.
+**Suggestions** are questions the dashboard cannot answer itself. An administrator finds them under **Could be useful** on "What was found", and a line on the home view says how many there are: at the end of the main column, so on a phone the hints and "Active now" follow below it. There is one question per field, whatever the number of integrations, and there are at most three at a time; when one is decided, the next moves up. A device that fits no field, such as a pool or a tank, is suggested on its own if it measures something people read in everyday life, for example a fill level, a flow, pH, costs or rain. "Show" then asks where it belongs.
 
 Nothing is suggested that the dashboard shows already, that has no value at the moment, or whose values are old: 24 hours for activity and health, 7 days for everything else. If the device says when it was last synchronised, that time counts. Home Assistant sets the time of every value anew when it starts, so something old can be suggested again for that long after a restart.
 
@@ -160,7 +160,7 @@ topics:
 
 ### Browsers
 
-Browser Mod makes a device with a media player of every browser that shows the dashboard. Such a browser is left out of the rooms, the devices without a room and "Active now". "What was found" lists it under "Left out", and **Show** brings its player back. In YAML, that is `show` with the player:
+Browser Mod makes a device with a media player of every browser that shows the dashboard. Such a browser is left out of the rooms, the devices without a room and "Active now". "What was found" lists it under "Left out", and **Show** brings the whole device back, not only its player. In YAML, `show` with one of its entities, such as the player, does the same:
 
 ```yaml
 topics:
