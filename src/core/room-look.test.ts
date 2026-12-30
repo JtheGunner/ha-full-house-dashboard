@@ -42,6 +42,19 @@ describe("roomStyle", () => {
     expect(value(roomStyle({ ...common, isLit: true, lamps }), "surface-on")).toContain("radial");
   });
 
+  it("lights a room in the colour of the theme, but only in lamplight", () => {
+    const lamps = [{ color: "#ffc05c", brightness: 50 }];
+    const common = { color: ROOM_COLORS[0]!, mode: "dark", isLit: true, lamps } as const;
+    const themeColor = [0, 154, 199] as const;
+    const [byLamps, byTheme] = [undefined, themeColor].map((themeColor) =>
+      roomStyle({ ...common, style: "lamplight", themeColor }),
+    );
+    expect(value(byTheme!, "surface-on")).not.toBe(value(byLamps!, "surface-on"));
+    expect(value(byTheme!, "text-on")).toBe("#15181c");
+    for (const style of ["rooms", "sky", "focus"] as const)
+      expect(roomStyle({ ...common, style, themeColor })).toBe(roomStyle({ ...common, style }));
+  });
+
   it("leaves sky and focus as they are", () => {
     for (const style of ["sky", "focus"] as const)
       expect(roomStyle({ color: "1, 2, 3", style, mode: "dark", isLit: true, lamps: [] })).toBe("");

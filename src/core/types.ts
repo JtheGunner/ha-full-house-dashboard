@@ -52,8 +52,8 @@ export interface HomeAssistant {
     theme?: string;
     themes?: Record<string, Theme>;
   };
-  /** What the user chose in the profile. */
-  selectedTheme?: { primaryColor?: string } | null;
+  /** What the user chose in the profile; another object after every change. */
+  selectedTheme?: { theme?: string; primaryColor?: string } | null;
   formatEntityState?: (state: HassEntityState, value?: string) => string;
   formatEntityAttributeValue?: (
     state: HassEntityState,

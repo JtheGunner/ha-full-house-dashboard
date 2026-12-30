@@ -159,6 +159,7 @@ export const en = {
   style_theme: "Theme – in the colours of your Home Assistant theme",
   accent_color: "Colour of what is on",
   standard_color: "Standard colour",
+  theme_color: "Use the colour of the theme instead of those of the lamps",
   weather: "Weather",
   rooms_note:
     "New rooms appear on their own. The first one is the largest once you have sorted them.",

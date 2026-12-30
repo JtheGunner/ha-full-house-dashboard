@@ -273,7 +273,13 @@ export class SettingsEditor extends LitElement {
       label: "accent_color",
       selector: { color_rgb: {} },
     } as const;
+    const themeColor = {
+      name: "theme_color",
+      label: "theme_color",
+      selector: { boolean: {} },
+    } as const;
     const isFocus = styleOf(config) === "focus";
+    const isLamplight = styleOf(config) === "lamplight";
     return html`${this.form(
       [
         { name: "title", label: "title", selector: { text: {} } },
@@ -288,11 +294,13 @@ export class SettingsEditor extends LitElement {
           selector: { select: { mode: "dropdown", options: styles } },
         },
         ...(isFocus ? [accent] : []),
+        ...(isLamplight ? [themeColor] : []),
       ],
       {
         title: config.title,
         style: styleOf(config),
         ...(isFocus && { accent_color: toRgb(config.accent_color ?? STANDARD_ACCENT) }),
+        ...(isLamplight && { theme_color: config.theme_color === true }),
         weather: config.weather,
       },
       (changed) => {

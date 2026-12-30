@@ -10,6 +10,7 @@ import { navigate, roomPath } from "../core/navigate";
 import type { Lamp } from "../core/lamp-light";
 import { roomGroups } from "../core/room-groups";
 import { roomStyle } from "../core/room-look";
+import { themeColor } from "../core/theme-color";
 import { modeOf, styleOf } from "../core/tokens";
 import {
   brightnessPercent,
@@ -283,7 +284,14 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     const isLit = room.lights.some((id) => isActive(hass.states[id]));
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
     const lamps = room.lights.map((id) => lampOf(hass.states[id], mode));
-    const look = roomStyle({ color: room.color, style, mode, isLit, lamps });
+    const look = roomStyle({
+      color: room.color,
+      style,
+      mode,
+      isLit,
+      lamps,
+      themeColor: this.dashboard.theme_color ? themeColor() : undefined,
+    });
     return html`<div class="surface ${isLit ? "on" : ""}" style=${look} lang=${languageOf(hass)}>
       ${
         style === "rooms"

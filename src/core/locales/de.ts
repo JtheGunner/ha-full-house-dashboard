@@ -162,6 +162,7 @@ export const de: Record<LocaleKey, string> = {
   style_theme: "Theme – in den Farben deines Home-Assistant-Themes",
   accent_color: "Farbe für alles, was an ist",
   standard_color: "Standardfarbe",
+  theme_color: "Farbe des Themes verwenden, statt der Farben der Lampen",
   weather: "Wetter",
   rooms_note:
     "Neue Räume erscheinen von selbst. Der erste ist der grösste, sobald du sie sortiert hast.",

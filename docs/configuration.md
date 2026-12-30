@@ -4,7 +4,7 @@ Everything is optional. Without any configuration the dashboard shows what it fi
 
 Most of it needs no YAML:
 
-- **"Edit dashboard"** in the menu of the dashboard: title, style, colour of the style `focus`, weather, rooms, hidden devices, own pages, title and icon of popups.
+- **"Edit dashboard"** in the menu of the dashboard: title, style, colour of the style `focus`, colour of the theme, weather, rooms, hidden devices, own pages, title and icon of popups.
 - **"Customise popup"** at the end of every device popup: what the popup shows.
 - **The editor of a single card**, on your own pages and in a dashboard you arrange yourself: see [Cards](#cards).
 
@@ -40,17 +40,18 @@ strategy:
           - { type: text, title: Note, text: Close the curtain first. }
 ```
 
-| Option         | Meaning                                                                                                                     | Without it                                                          |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `title`        | Title of the dashboard and of its home view in Home Assistant's bar at the top. The greeting stays                          | No title                                                            |
-| `style`        | `lamplight`, `rooms`, `sky`, `focus` or `theme`, see [the styles](../README.md#-styles). The former `air` shows `lamplight` | `lamplight`                                                         |
-| `accent_color` | Colour of what is on, as `"r, g, b"`. Seen in `focus` only                                                                  | Teal                                                                |
-| `weather`      | Weather entity                                                                                                              | The first one found                                                 |
-| `room_order`   | Area ids, in the order you want; the others follow by name. The first one gets a wide tile                                  | By name; the room with the most devices comes first, on a wide tile |
-| `hide`         | Entities to leave out everywhere                                                                                            | Nothing is hidden                                                   |
-| `rooms`        | Per area id: `name`, `icon`, `color` as `"r, g, b"` (seen in `lamplight` and `rooms`), `hide`                               | Name and icon of the area                                           |
-| `views`        | Own pages. With at least one, a bar at the bottom changes between the pages                                                 | No bar                                                              |
-| `popups`       | Changes to popups, for all devices of a kind (`domains`) or for one device (`entities`). One device wins over a kind        | Every popup shows what matters by itself                            |
+| Option         | Meaning                                                                                                                           | Without it                                                          |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `title`        | Title of the dashboard and of its home view in Home Assistant's bar at the top. The greeting stays                                | No title                                                            |
+| `style`        | `lamplight`, `rooms`, `sky`, `focus` or `theme`, see [the styles](../README.md#-styles). The former `air` shows `lamplight`       | `lamplight`                                                         |
+| `accent_color` | Colour of what is on, as `"r, g, b"`. Seen in `focus` only                                                                        | Teal                                                                |
+| `theme_color`  | `true`: lit rooms take the primary colour of your Home Assistant theme instead of the colours of their lamps. Only in `lamplight` | `false`                                                             |
+| `weather`      | Weather entity                                                                                                                    | The first one found                                                 |
+| `room_order`   | Area ids, in the order you want; the others follow by name. The first one gets a wide tile                                        | By name; the room with the most devices comes first, on a wide tile |
+| `hide`         | Entities to leave out everywhere                                                                                                  | Nothing is hidden                                                   |
+| `rooms`        | Per area id: `name`, `icon`, `color` as `"r, g, b"` (seen in `lamplight` and `rooms`), `hide`                                     | Name and icon of the area                                           |
+| `views`        | Own pages. With at least one, a bar at the bottom changes between the pages                                                       | No bar                                                              |
+| `popups`       | Changes to popups, for all devices of a kind (`domains`) or for one device (`entities`). One device wins over a kind              | Every popup shows what matters by itself                            |
 
 Lists of entities, in `hide` and in popups, accept `light.status_led` as well as `{ entity: light.status_led }`.
 
@@ -104,13 +105,13 @@ views:
 
 Administrators change it with the **gear** beside the title in the header card, on the home page and on the page of every room. It is not there while you edit the dashboard: leave the edit mode first. Without any header card, add one from the card picker.
 
-| Setting                                      | After "Take control"                                                                                                                   |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `style`, `accent_color`, `weather`, `popups` | As before                                                                                                                              |
-| `title`                                      | Also changes the title of the page with the path `home`                                                                                |
-| `rooms`: `name`, `icon`, `color`             | Name and icon also change on the page with the path `room-<area id>`                                                                   |
-| `hide`                                       | Applies to counts, popups and automatic buttons. A list of devices that is already on a page keeps them; remove them there             |
-| `room_order`, `views`, `rooms`: `hide`       | Not in the settings, because you arrange rooms and pages yourself. What is stored stays, and a room hidden before is still not counted |
+| Setting                                                     | After "Take control"                                                                                                                   |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `style`, `accent_color`, `theme_color`, `weather`, `popups` | As before                                                                                                                              |
+| `title`                                                     | Also changes the title of the page with the path `home`                                                                                |
+| `rooms`: `name`, `icon`, `color`                            | Name and icon also change on the page with the path `room-<area id>`                                                                   |
+| `hide`                                                      | Applies to counts, popups and automatic buttons. A list of devices that is already on a page keeps them; remove them there             |
+| `room_order`, `views`, `rooms`: `hide`                      | Not in the settings, because you arrange rooms and pages yourself. What is stored stays, and a room hidden before is still not counted |
 
 - **Taken over earlier:** a dashboard without the block uses the first copy it finds on a card. The first change creates the block. If the copies differ, all cards then follow the block; the copies stay but no longer count.
 - **YAML mode:** Home Assistant cannot save such a dashboard. The settings show the finished block to copy.

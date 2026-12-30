@@ -93,4 +93,9 @@ describe("the style", () => {
         /accent_color must look like "90, 160, 110"/,
       );
   });
+
+  it("takes the colour of the theme only with true or false", () => {
+    for (const theme_color of [true, false]) expect(check({ theme_color })).not.toThrow();
+    expect(check({ theme_color: "blue" })).toThrow(/theme_color must be true or false/);
+  });
 });

@@ -141,6 +141,20 @@ describe("fh-settings-editor", () => {
     });
   });
 
+  it("offers the colour of the theme only in lamplight and stores it only when it is on", async () => {
+    const element = await editor();
+    const general = () => find<Form>(element, "[data-group=general] ha-form");
+    const names = () => general().schema.map(({ name }) => name);
+    expect(names()).toEqual(["title", "weather", "style", "theme_color"]);
+    expect(general().data.theme_color).toBe(false);
+    await fill(element, "[data-group=general]", { theme_color: true });
+    expect(general().data.theme_color).toBe(true);
+    await fill(element, "[data-group=general]", { theme_color: false });
+    expect(saved).toEqual([{ type, theme_color: true }, { type }]);
+    await fill(element, "[data-group=general]", { style: "rooms" });
+    expect(names()).toEqual(["title", "weather", "style"]);
+  });
+
   it("chooses the weather and goes back to the automatic one", async () => {
     const element = await editor();
     await fill(element, "[data-group=general]", { weather: "weather.home" });
