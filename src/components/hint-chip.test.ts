@@ -59,6 +59,7 @@ afterEach(() => {
   document.body.replaceChildren();
   vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("fh-hint-chip", () => {
@@ -212,6 +213,61 @@ describe("the chip rests", () => {
     document.querySelector("fh-popup")!.remove();
     await pass(element, 6000);
     expect(shown(element)).toBe("b Battery low");
+  });
+
+  it("with keyboard focus, but not with that of a tap", async () => {
+    const element = await chip(THREE);
+    const isVisible = vi.spyOn(button(element), "matches").mockReturnValue(true);
+    button(element).focus();
+    expect(isVisible).toHaveBeenCalledWith(":focus-visible");
+    await pass(element, 60_000);
+    expect(shown(element)).toBe("a Battery low");
+    button(element).blur();
+    await pass(element, 6000);
+    expect(shown(element)).toBe("b Battery low");
+    isVisible.mockReturnValue(false);
+    button(element).focus();
+    await pass(element, 6000);
+    expect(shown(element)).toBe("c Battery low");
+  });
+
+  it("out of sight", async () => {
+    let see: (isIntersecting: boolean) => void = () => undefined;
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe = vi.fn();
+        disconnect = vi.fn();
+        constructor(tell: (entries: { isIntersecting: boolean }[]) => void) {
+          see = (isIntersecting) => tell([{ isIntersecting }]);
+        }
+      },
+    );
+    const element = await chip(THREE);
+    see(true);
+    await pass(element, 1000);
+    see(false);
+    expect(vi.getTimerCount()).toBe(0);
+    await pass(element, 60_000);
+    expect(shown(element)).toBe("a Battery low");
+    see(true);
+    await pass(element, 5000);
+    expect(shown(element)).toBe("b Battery low");
+  });
+
+  it("and makes up for a change that was due before the rest began", async () => {
+    const element = await chip(THREE);
+    // The browser was busy or asleep, so the time is over but the timer has not run.
+    const now = performance.now();
+    vi.spyOn(performance, "now").mockReturnValue(now + 10_000);
+    point(element, "pointerenter", "mouse");
+    await pass(element, 60_000);
+    expect(shown(element)).toBe("a Battery low");
+    point(element, "pointerleave", "mouse");
+    await pass(element, 1);
+    expect(shown(element)).toBe("b Battery low");
+    await pass(element, 6000);
+    expect(shown(element)).toBe("c Battery low");
   });
 
   it("when it is taken off the page, and goes on when it is back", async () => {

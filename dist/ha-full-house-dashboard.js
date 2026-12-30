@@ -14657,11 +14657,25 @@ function o0(e, t) {
 	};
 }
 function s0(e, { isEdited: t, isPinned: n = !0 }) {
-	let r = a0(e, "hui-root"), i = (e) => r?.shadowRoot?.querySelector(e) ?? void 0, a = i("hui-view-background"), o = a?.background === c0, s = [o0(r, l0)];
-	return n && s.push(o0(a, {
-		...d0,
-		...o ? f0 : p0
-	})), n && o && !t && s.push(o0(i(".header"), m0)), () => s.forEach((e) => e());
+	let r = a0(e, "hui-root"), i = (e) => r?.shadowRoot?.querySelector(e) ?? void 0, a = o0(r, l0), o = i("hui-view-background");
+	if (!o || !n) return a;
+	let s = function(e, t) {
+		let n = () => e.background === c0, r = n(), i = t(r), a = new MutationObserver(() => {
+			n() !== r && (r = !r, i(), i = t(r));
+		});
+		return a.observe(e, { attributeFilter: ["style"] }), () => {
+			a.disconnect(), i();
+		};
+	}(o, (e) => {
+		let n = e ? f0 : p0, r = [o0(o, {
+			...d0,
+			...n
+		})];
+		return e && !t && r.push(o0(i(".header"), m0)), () => r.forEach((e) => e());
+	});
+	return () => {
+		s(), a();
+	};
 }
 var c0, l0, u0, d0, f0, p0, m0, h0, g0, _0 = e((() => {
 	i0(), c0 = "var(--fh-background)", l0 = {
@@ -21801,7 +21815,7 @@ var hE = 6e3, gE = 2e3, _E = 3e4, vE = 40, yE = 4e3, bE = 420, xE = 6, SE = 14, 
 	hold(e, t) {
 		let n = this.holds.size > 0;
 		if (t ? this.holds.add(e) : this.holds.delete(e), n !== this.holds.size > 0) {
-			if (!n) this.timer !== void 0 && (this.left -= performance.now() - this.since), clearTimeout(this.timer), this.timer = void 0, this.pauseMotions();
+			if (!n) this.timer !== void 0 && (this.left = Math.max(1, this.left - (performance.now() - this.since))), clearTimeout(this.timer), this.timer = void 0, this.pauseMotions();
 			else {
 				for (let e of this.motions) e.playState === "paused" && e.play();
 				this.left > 0 && this.run();

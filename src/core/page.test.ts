@@ -65,6 +65,29 @@ describe("the bar of Home Assistant", () => {
     expect(topOf(page)).toContain("--header-height");
   });
 
+  it("follows the background, which Home Assistant hands over after it put a page back", async () => {
+    const page = frame("red");
+    /** As the element does it: the property first, then its style. */
+    const handOver = async (background: string): Promise<void> => {
+      Object.assign(page.layer, { background });
+      page.layer.style.setProperty("--view-background", background);
+      await Promise.resolve();
+    };
+    const undo = [cardIn(page), cardIn(page)].map((card) => adaptFrame(card, { isEdited: false }));
+    for (let visit = 0; visit < 2; visit++) {
+      await handOver(BACKGROUND);
+      expect(pictureOf(page)).not.toBe("");
+      expect(topOf(page)).toMatch(/^0(px)?$/);
+      await handOver("red");
+      expect(pictureOf(page)).toBe("");
+      expect(topOf(page)).toContain("--header-height");
+    }
+    undo.forEach((restore) => restore());
+    await handOver(BACKGROUND);
+    expect(page.bar.style.cssText).toBe("");
+    expect(topOf(page)).toBe("");
+  });
+
   it("leaves a background alone that is not to be pinned", () => {
     const page = frame("red");
     adaptFrame(cardIn(page), { isEdited: false, isPinned: false });

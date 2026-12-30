@@ -95,6 +95,31 @@ interface FrameOptions {
 }
 
 /**
+ * Runs `apply` for the background of the page and again when it becomes ours or another one, and
+ * returns how to undo it. Home Assistant puts a page it has shown before back in place and hands its
+ * background to `layer` only afterwards. The layer then writes it into its style, which is noticed
+ * before the next frame is painted.
+ */
+function followBackground(layer: HTMLElement, apply: (isOurs: boolean) => () => void): () => void {
+  // The background of a page can also be one the user chose.
+  const isOursNow = (): boolean =>
+    (layer as { background?: unknown } & HTMLElement).background === BACKGROUND;
+  let isOurs = isOursNow();
+  let undo = apply(isOurs);
+  const observer = new MutationObserver(() => {
+    if (isOursNow() === isOurs) return;
+    isOurs = !isOurs;
+    undo();
+    undo = apply(isOurs);
+  });
+  observer.observe(layer, { attributeFilter: ["style"] });
+  return () => {
+    observer.disconnect();
+    undo();
+  };
+}
+
+/**
  * Adapts the frame while `card` is on the page and returns how to undo it. It belongs to the page,
  * not to our cards, and other dashboards may use the same one afterwards.
  */
@@ -102,13 +127,19 @@ export function adaptFrame(card: Element, { isEdited, isPinned = true }: FrameOp
   const root = around(card, "hui-root");
   const find = (selector: string): HTMLElement | undefined =>
     root?.shadowRoot?.querySelector<HTMLElement>(selector) ?? undefined;
+  const restoreRoot = adapt(root, FRAME);
   const layer = find("hui-view-background");
-  // Home Assistant hands it the background of the page, which can be one the user chose.
-  const isOurs = (layer as { background?: unknown } | undefined)?.background === BACKGROUND;
-  const undo = [adapt(root, FRAME)];
-  if (isPinned) undo.push(adapt(layer, { ...PINNED, ...(isOurs ? FROM_THE_TOP : BELOW_THE_BAR) }));
-  if (isPinned && isOurs && !isEdited) undo.push(adapt(find(".header"), BAR));
-  return () => undo.forEach((restore) => restore());
+  if (!layer || !isPinned) return restoreRoot;
+  const restoreBackground = followBackground(layer, (isOurs) => {
+    const place = isOurs ? FROM_THE_TOP : BELOW_THE_BAR;
+    const undo = [adapt(layer, { ...PINNED, ...place })];
+    if (isOurs && !isEdited) undo.push(adapt(find(".header"), BAR));
+    return () => undo.forEach((restore) => restore());
+  });
+  return () => {
+    restoreBackground();
+    restoreRoot();
+  };
 }
 
 /** Gives everything on the page the look of the dashboard, also cards that are not ours. */
