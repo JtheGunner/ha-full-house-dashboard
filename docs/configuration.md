@@ -41,7 +41,7 @@ strategy:
 
 | Option       | Meaning                                                                                                              | Without it                                                          |
 | ------------ | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `title`      | Title of the dashboard and of its home view in Home Assistant's bar at the top. The greeting stays                   | "Home"                                                              |
+| `title`      | Title of the dashboard and of its home view in Home Assistant's bar at the top. The greeting stays                   | No title                                                            |
 | `style`      | `lamplight`, `rooms`, `sky` or `focus`, see [the styles](../README.md#-styles). The former `air` shows `lamplight`   | `lamplight`                                                         |
 | `weather`    | Weather entity                                                                                                       | The first one found                                                 |
 | `room_order` | Area ids, in the order you want; the others follow by name. The first one gets a wide tile                           | By name; the room with the most devices comes first, on a wide tile |

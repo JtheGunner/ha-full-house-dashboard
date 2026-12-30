@@ -16,6 +16,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed
 
 - Without `style:` the dashboard now shows `lamplight`. Set `style: focus` for the former look.
+- Without `title:` Home Assistant's bar at the top shows no title. Before, it showed "Home".
 - The rooms have new colours, unless you have chosen your own.
 - A card added by hand takes the style and settings of the dashboard it is on.
 - A room tile without a page for its room opens a popup with the devices of the room.

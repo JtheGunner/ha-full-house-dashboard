@@ -34,8 +34,7 @@ const headings = (view: GeneratedView | undefined): unknown[] =>
 
 describe("generateDashboard", () => {
   it("needs no configuration: a home view and one subview per room", () => {
-    const { title, views } = automatic(CONFIG, home());
-    expect(title).toBe("Home");
+    const { views } = automatic(CONFIG, home());
     expect(views.map(({ path, subview }) => [path, subview ?? false])).toEqual([
       ["home", false],
       ["room-bath", true],
@@ -308,11 +307,18 @@ describe("pages of the user", () => {
 
 describe("title", () => {
   it("names the home view, which Home Assistant shows at the top", () => {
-    const hass = fixtureHass({}, []);
-    const titleOf = (title?: string) =>
-      generateDashboard({ type: "custom:full-house", title }, hass).views[0]!.title;
-    expect(titleOf()).toBe("Home");
-    expect(titleOf("Villa")).toBe("Villa");
+    const config = { type: "custom:full-house", title: "Villa" };
+    const { title, views } = generateDashboard(config, fixtureHass({}, []));
+    expect(title).toBe("Villa");
+    expect(views[0]!.title).toBe("Villa");
+  });
+
+  it.each(["en", "de"])("stays empty when none is set, in %s", (language) => {
+    const hass = fixtureHass({}, [], language);
+    const { title, views } = generateDashboard({ type: "custom:full-house" }, hass);
+    expect(title).toBe("");
+    // Not left out: Home Assistant would show the name of the dashboard instead.
+    expect(views[0]!.title).toBe("");
   });
 
   it("does not replace the word in the bar, where a long title has no space", () => {
