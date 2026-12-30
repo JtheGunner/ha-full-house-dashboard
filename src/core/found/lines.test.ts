@@ -53,7 +53,7 @@ describe("the lines", () => {
   });
 
   it("say of every calendar that events that only count are left out", () => {
-    const note = "Events that only count, such as week numbers, are left out";
+    const note = "Week numbers and the like are left out";
     expect(linesOf([calendar("family")])).toEqual([
       `shown: calendar.family | Calendar · ${note} [leave_out]`,
     ]);
