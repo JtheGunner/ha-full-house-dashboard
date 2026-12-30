@@ -8,8 +8,6 @@ import { openCount } from "./tasks";
 /** What stands beside the date in the header. */
 export interface BesideDate {
   text: string;
-  /** Ends with a title, which can have any length. */
-  isEvent?: boolean;
   /** Says only that something is not known, which must not stand out. */
   isQuiet?: boolean;
 }
@@ -26,7 +24,7 @@ export function besideDate(
     // One that answers later could have an earlier event.
     if (state === "loading") return undefined;
     const next = nextOne(hass, events, now, chosen);
-    if (next) return { text: `${shortWhen(hass, next, now)} ${next.title}`, isEvent: true };
+    if (next) return { text: `${shortWhen(hass, next, now)} ${next.title}` };
     // Nobody knows then whether something is planned.
     if (state === "failed") return { text: t(hass, "calendar_unreadable_short"), isQuiet: true };
   }

@@ -17249,18 +17249,15 @@ function r8(e, { calendars: t, lists: n }, { state: r, events: i }, a, o) {
 			let [i] = f6(e, d6(e, t, n, r), n);
 			return i && h6(e, i, n) < ub(Y(e, n), S6) ? i : void 0;
 		}(e, i, a, o);
-		if (t) return {
-			text: `${function(e, t, n) {
-				let [r, i] = [h6(e, t, n), Y(e, n)], a = v6(e, t, n);
-				if (r === i) return a;
-				let o = r === ub(i, 1) ? w(e, "tomorrow") : ua(db(e, r, { weekday: "short" }));
-				return t.isAllDay ? o : w(e, "day_and_time", {
-					day: o,
-					time: a
-				});
-			}(e, t, a)} ${t.title}`,
-			isEvent: !0
-		};
+		if (t) return { text: `${function(e, t, n) {
+			let [r, i] = [h6(e, t, n), Y(e, n)], a = v6(e, t, n);
+			if (r === i) return a;
+			let o = r === ub(i, 1) ? w(e, "tomorrow") : ua(db(e, r, { weekday: "short" }));
+			return t.isAllDay ? o : w(e, "day_and_time", {
+				day: o,
+				time: a
+			});
+		}(e, t, a)} ${t.title}` };
 		if (r === "failed") return {
 			text: w(e, "calendar_unreadable_short"),
 			isQuiet: !0
@@ -18745,7 +18742,7 @@ aS, oS, sS, cS, lS, uS, dS, fS, pS, mS, hS, gS, _S = e((() => {
         hyphens: auto;
         hyphenate-limit-chars: 11 4 4;
       }
-      /* Where the buttons and the sun leave little space; the first line stays in their middle. */
+      /* Where the buttons leave little space; the first line stays in their middle. */
       @container (max-width: 280px) {
         h1 {
           min-height: 34.5px;
@@ -18753,9 +18750,6 @@ aS, oS, sS, cS, lS, uS, dS, fS, pS, mS, hS, gS, _S = e((() => {
           font-size: 22px;
           line-height: 1.2;
         }
-      }
-      :host([look="sky"]) .top {
-        padding-right: 64px;
       }
       .date {
         margin-top: 6px;
@@ -18771,10 +18765,6 @@ aS, oS, sS, cS, lS, uS, dS, fS, pS, mS, hS, gS, _S = e((() => {
         height: 1.35em;
         overflow: visible;
         --mdc-icon-size: 18px;
-      }
-      /* An event ends before the sun. Our own words are never cut and may reach into its glow. */
-      :host([look="sky"]) .date.with-title {
-        max-width: calc(100% - 64px);
       }
       /* The title of the event is last, so that only it is cut. */
       .date .line {
@@ -18979,7 +18969,7 @@ aS, oS, sS, cS, lS, uS, dS, fS, pS, mS, hS, gS, _S = e((() => {
 				events: []
 			}, a = L(this.dashboard.topics?.show), o = r && r8(e, r, i, t, a);
 			if (!o) return v`<div class="label date">${n}</div>`;
-			let s = "label date with-more" + (o.isEvent ? " with-title" : ""), c = o.isQuiet ? o.text : v`<strong>${o.text}</strong>`, l = v`<span class="line">${n} · ${c}</span>`;
+			let s = "label date with-more", c = o.isQuiet ? o.text : v`<strong>${o.text}</strong>`, l = v`<span class="line">${n} · ${c}</span>`;
 			return this.hasPage(E.today) ? v`<button class=${s} @click=${() => da(this, E.today)}>
       ${l}<ha-icon icon="mdi:chevron-right"></ha-icon>
     </button>` : v`<div class=${s}>${l}</div>`;

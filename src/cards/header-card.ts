@@ -195,7 +195,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         hyphens: auto;
         hyphenate-limit-chars: 11 4 4;
       }
-      /* Where the buttons and the sun leave little space; the first line stays in their middle. */
+      /* Where the buttons leave little space; the first line stays in their middle. */
       @container (max-width: 280px) {
         h1 {
           min-height: 34.5px;
@@ -203,9 +203,6 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
           font-size: 22px;
           line-height: 1.2;
         }
-      }
-      :host([look="sky"]) .top {
-        padding-right: 64px;
       }
       .date {
         margin-top: 6px;
@@ -221,10 +218,6 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         height: 1.35em;
         overflow: visible;
         --mdc-icon-size: 18px;
-      }
-      /* An event ends before the sun. Our own words are never cut and may reach into its glow. */
-      :host([look="sky"]) .date.with-title {
-        max-width: calc(100% - 64px);
       }
       /* The title of the event is last, so that only it is cut. */
       .date .line {
@@ -473,7 +466,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const chosen = entityIdSet(this.dashboard.topics?.show);
     const more = today && besideDate(hass, today, known, now, chosen);
     if (!more) return html`<div class="label date">${date}</div>`;
-    const className = "label date with-more" + (more.isEvent ? " with-title" : "");
+    const className = "label date with-more";
     const text = more.isQuiet ? more.text : html`<strong>${more.text}</strong>`;
     const line = html`<span class="line">${date} · ${text}</span>`;
     if (!this.hasPage(TOPIC_PATHS.today)) return html`<div class=${className}>${line}</div>`;

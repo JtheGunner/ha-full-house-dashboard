@@ -106,18 +106,9 @@ test("a dashboard taken over before there was a block is changed in one place, t
   const after = await saved(homeAssistant, dashboard);
   expect(after).toEqual({ views, full_house: { type: TYPE, style: "sky" } });
 
-  // The gear keeps clear of the sun and is large enough for a finger.
-  const gear = page.getByRole("button", { name: en.dashboard_settings });
-  const box = (await gear.boundingBox())!;
+  // The gear is large enough for a finger.
+  const box = (await page.getByRole("button", { name: en.dashboard_settings }).boundingBox())!;
   expect(Math.round(Math.min(box.width, box.height))).toBeGreaterThanOrEqual(44);
-  const sun = await page.locator("fh-header-card").evaluate((element) => {
-    const style = getComputedStyle(element, "::before");
-    const [size, end] = [style.width, style.right].map(parseFloat);
-    // The disc is smaller than the square with its light, see background.spec.ts.
-    const middle = element.getBoundingClientRect().right - end! - size! / 2;
-    return middle - size! / 2 / 1.9;
-  });
-  expect(box.x + box.width).toBeLessThanOrEqual(sun);
 });
 
 test("a popup is customised after taking control", async ({
