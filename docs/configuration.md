@@ -122,7 +122,7 @@ moment:
 > Put times and days in quotes, such as `"18:00"` and `"2026-12-24"`. Without them, YAML reads some of them as a number or a date. All times are those of your home, not of the device you look at.
 
 - **`tiles`** are entities, or one of five words: `events` (the next event), `tasks` (how many are open), `weather`, `lights` (how many are on) and `openings` (what is open). A tap does the same as on the [buttons of a room](#taps).
-- **`cards`** are any cards, one below the other. What is higher than the area is cut, and **Show all** opens the rest in a popup.
+- **`cards`** are any cards, one below the other. What is higher than the area is cut, and **Show all** opens the rest in a popup. The [moment card](#moment-card) itself cannot be one of them: in its place stands a note.
 
 The dots at the end of the title stand for everything that comes up today; the one that applies now has a ring. A tap on them, or a swipe, shows the next one. After 20 seconds without a touch the area returns to what applies.
 

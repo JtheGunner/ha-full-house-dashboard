@@ -398,6 +398,7 @@ export const pl: Locale = {
     many: "{count} świateł włączonych",
     other: "{count} światła włączonego",
   },
+  moment_nested: "Ten obszar nie może zawierać samego siebie.",
   moment_nothing: "Teraz nic",
   moment_otherwise: "W domu",
   moment_show_all: "Pokaż wszystko",

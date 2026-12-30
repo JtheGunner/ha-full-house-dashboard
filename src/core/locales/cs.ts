@@ -399,6 +399,7 @@ export const cs: Locale = {
     many: "{count} světla svítí",
     other: "{count} světel svítí",
   },
+  moment_nested: "Tato oblast nemůže obsahovat sama sebe.",
   moment_nothing: "Právě teď nic",
   moment_otherwise: "Doma",
   moment_show_all: "Zobrazit vše",

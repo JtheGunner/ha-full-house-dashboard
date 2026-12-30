@@ -315,6 +315,7 @@ export const hu: Locale = {
   moment_calendar_unreadable: "Egy naptár nem olvasható",
   moment_open_tasks: { one: "{count} nyitott teendő", other: "{count} nyitott teendő" },
   moment_lights_on: { one: "{count} lámpa ég", other: "{count} lámpa ég" },
+  moment_nested: "Ez a terület nem tartalmazhatja önmagát.",
   moment_nothing: "Most nincs semmi",
   moment_otherwise: "Otthon",
   moment_show_all: "Az összes",

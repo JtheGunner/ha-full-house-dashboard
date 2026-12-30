@@ -298,6 +298,7 @@ export const zhHans: Locale = {
   moment_calendar_unreadable: "有日历无法读取",
   moment_open_tasks: { other: "{count} 项待办" },
   moment_lights_on: { other: "{count} 盏灯亮着" },
+  moment_nested: "此区域不能包含自身。",
   moment_nothing: "暂时没有内容",
   moment_otherwise: "在家",
   moment_show_all: "显示全部",

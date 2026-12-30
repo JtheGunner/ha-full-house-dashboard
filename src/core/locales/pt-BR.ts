@@ -311,6 +311,7 @@ export const ptBR: Locale = {
   moment_calendar_unreadable: "Um calendário está ilegível",
   moment_open_tasks: { one: "{count} tarefa pendente", other: "{count} tarefas pendentes" },
   moment_lights_on: { one: "{count} luz acesa", other: "{count} luzes acesas" },
+  moment_nested: "Esta área não pode conter a si mesma.",
   moment_nothing: "Nada no momento",
   moment_otherwise: "Em casa",
   moment_show_all: "Mostrar tudo",

@@ -404,6 +404,7 @@ export const uk: Locale = {
     many: "{count} ламп світяться",
     other: "{count} лампи світиться",
   },
+  moment_nested: "Ця область не може містити саму себе.",
   moment_nothing: "Зараз нічого немає",
   moment_otherwise: "Вдома",
   moment_show_all: "Показати все",

@@ -1,3 +1,4 @@
+import type { LitElement } from "lit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeConnection } from "../../test/connection";
 import type { FixtureEntity } from "../../test/fixture";
@@ -9,7 +10,7 @@ import type { FullHouseConfig, MomentConfig, MomentRule } from "../core/config";
 import { watchInput } from "../core/last-input";
 import { markGenerated } from "../core/saved-dashboard";
 import { forgetDashboards, noteDashboard } from "../core/shown-dashboard";
-import type { HomeAssistant, LovelaceCard } from "../core/types";
+import type { HomeAssistant, LovelaceCard, LovelaceCardConfig } from "../core/types";
 import type { FullHousePopup } from "../popup/popup";
 import { openPopup } from "../popup/controller";
 import type { MomentCard } from "./moment-card";
@@ -1391,6 +1392,125 @@ describe("while cards are edited", () => {
     expect(titles(element)).toEqual(["At home"]);
     expect(tiles(layers(element)[0]!).map(textOf)).toEqual(["Lights 1 light on"]);
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("a moment card within the moment area", () => {
+  const NOTE = "This area cannot contain itself.";
+  /** So many that nesting without end shows, and few enough that the test ends. */
+  const MOST = 5;
+  const MOMENT = { type: "custom:fh-moment-card" };
+  const STACK = { type: "vertical-stack", cards: [MOMENT] };
+
+  /** Home Assistant's way of making cards; the stack keeps its cards in its shadow root. */
+  function cardsAreMade(): MomentCard[] {
+    const made: MomentCard[] = [];
+    const create = (config: LovelaceCardConfig): LovelaceCard => {
+      if (config.type === MOMENT.type && made.length < MOST) {
+        const card = document.createElement("fh-moment-card") as MomentCard;
+        card.setConfig(config);
+        card.hass = home();
+        made.push(card);
+        return card as unknown as LovelaceCard;
+      }
+      const stack = document.createElement("div");
+      const root = stack.attachShadow({ mode: "open" });
+      for (const card of (config.cards ?? []) as LovelaceCardConfig[])
+        root.appendChild(document.createElement("div")).append(create(card));
+      return stack as unknown as LovelaceCard;
+    };
+    window.loadCardHelpers = async () => ({ createCardElement: create });
+    return made;
+  }
+  const rule = (card: object): MomentRule => ({
+    name: "Self",
+    when: { type: "time", start: "00:00", end: "00:00" },
+    cards: [card as LovelaceCardConfig],
+  });
+  /** Saves the rule, so that every moment card without settings of its own finds it. */
+  const save = (moment: MomentConfig): void => {
+    const strategy = { type: "custom:full-house", moment };
+    noteDashboard(null, { strategy });
+  };
+  const expectQuiet = (card: MomentCard): void => {
+    expect(textOf(find(card, ".notice"))).toBe(NOTE);
+    expect(card.hidden).toBe(false);
+    expect(getComputedStyle(card).height).not.toBe("172px");
+    expect(findAll(card, ".moment, fh-moment-content")).toHaveLength(0);
+  };
+
+  describe.each([
+    ["directly", MOMENT],
+    ["through a stack", STACK],
+  ])("%s", (_, card) => {
+    it("says so and makes no further one", async () => {
+      const made = cardsAreMade();
+      save(on([rule(card)]));
+      const element = await show(undefined, { config: { type: "" } });
+      await pass(element, 5 * SECOND);
+      expect(made).toHaveLength(1);
+      expectQuiet(made[0]!);
+      expect(titles(element)).toEqual(["Self"]);
+    });
+
+    it("does so in the popup with all of the content", async () => {
+      const made = cardsAreMade();
+      const moment = on([rule(card)]);
+      save(moment);
+      openPopup(home(), settings(moment), { title: "Self", icon: "", moment: rule(card) });
+      await popup().updateComplete;
+      await vi.advanceTimersByTimeAsync(SECOND);
+      expect(made).toHaveLength(1);
+      expectQuiet(made[0]!);
+    });
+
+    it("does so in the settings of the area", async () => {
+      const made = cardsAreMade();
+      save(on([rule(card)]));
+      const element = await mount<LitElement>("fh-moment-settings", {
+        hass: home(),
+        config: { type: "x", moment: on([rule(card)]) },
+      });
+      find(element, `button[aria-label="Edit: Self"]`).click();
+      // So long the settings wait for the editor of Home Assistant, which tests do not have.
+      await vi.advanceTimersByTimeAsync(6 * SECOND);
+      expect(made).toHaveLength(1);
+      expectQuiet(made[0]!);
+    });
+  });
+
+  it("starts no timer, no listener and no subscription", async () => {
+    const connection = new FakeConnection();
+    save(on([match, { ...MORNING, tiles: ["events"] }]));
+    const outside = document.body.appendChild(document.createElement("fh-moment-content"));
+    const inner = document.createElement("fh-moment-card") as MomentCard;
+    inner.hass = home(connection);
+    inner.setConfig({ type: "" });
+    const listen = [window, document].map((target) => vi.spyOn(target, "addEventListener"));
+    outside.append(inner);
+    await pass(inner);
+    expectQuiet(inner);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(connection.subscriptions).toHaveLength(0);
+    listen.forEach((added) => expect(added).not.toHaveBeenCalled());
+  });
+
+  it("works again once it is moved out, and stops when it is moved in", async () => {
+    const made = cardsAreMade();
+    save(on([rule(STACK)]));
+    const element = await show(undefined, { config: { type: "" } });
+    await pass(element, SECOND);
+    const [inner] = made;
+    save(on(RULES));
+    document.body.append(inner!);
+    await pass(inner!);
+    expect(findAll(inner!, ".notice")).toHaveLength(0);
+    expect(titles(inner!)).toEqual(["Morning"]);
+    expect(getComputedStyle(inner!).height).toBe("172px");
+    const other = document.body.appendChild(document.createElement("fh-moment-content"));
+    other.append(inner!);
+    await pass(inner!);
+    expectQuiet(inner!);
   });
 });
 

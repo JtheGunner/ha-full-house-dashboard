@@ -315,6 +315,7 @@ export const es: Locale = {
   moment_calendar_unreadable: "Un calendario no es legible",
   moment_open_tasks: { one: "{count} tarea pendiente", other: "{count} tareas pendientes" },
   moment_lights_on: { one: "{count} luz encendida", other: "{count} luces encendidas" },
+  moment_nested: "Esta área no puede contenerse a sí misma.",
   moment_nothing: "Nada por ahora",
   moment_otherwise: "En casa",
   moment_show_all: "Mostrar todo",

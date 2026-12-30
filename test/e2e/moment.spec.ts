@@ -223,6 +223,34 @@ test("a card that is higher than the area opens in a popup", async ({
   await expect(popup).toBeHidden();
 });
 
+test("an area that contains its own card says so, and the page stays usable", async ({
+  page,
+  dashboard,
+  press,
+  homeAssistant,
+}, { project }) => {
+  const self: MomentRule = {
+    name: "Self",
+    when: { type: "time", start: "00:00", end: "00:00" },
+    cards: [{ type: "vertical-stack", cards: [{ type: "custom:fh-moment-card" }] }],
+  };
+  await show(homeAssistant, project.name, { enabled: true, rules: [self] });
+  await page.goto(`${dashboard}/home`);
+  await expect(area(page).locator(".notice")).toHaveText([en.moment_nested]);
+  await still(page);
+  await expect(area(page)).toHaveCount(2);
+  await expect(title(page)).toHaveText(["Self"]);
+  await expect(rooms(page).first()).toBeVisible();
+
+  const dialog = await openSettings(page, press);
+  await edit(dialog, press, "Self");
+  await expect(dialog.locator("fh-moment-card .notice")).toHaveText([en.moment_nested]);
+  await press(dialog.getByRole("button", { name: `${en.remove}: Self`, exact: true }));
+  await save(dialog, press);
+  await expect(title(page)).toHaveText([en.moment_otherwise]);
+  await expect(area(page)).toHaveCount(1);
+});
+
 test("the area is set up with suggestions and switched off again", async ({
   page,
   dashboard,

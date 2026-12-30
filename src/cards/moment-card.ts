@@ -31,6 +31,7 @@ import {
 } from "../core/moment/tiles";
 import { LookTimer } from "../core/moment/look-timer";
 import { turnOf, type Turn } from "../core/moment/turn";
+import { around } from "../core/page";
 import {
   watchEachCalendar,
   watchEvents,
@@ -42,6 +43,7 @@ import { isPopupOpen, onPopupToggle } from "../popup/back-button";
 import type { PopupTarget } from "../popup/controller";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { hiddenStyles, setHidden } from "./hiding";
+import { notice, noticeStyles } from "./notice";
 import { Subscription } from "./subscription";
 
 type Height = NonNullable<MomentConfig["height"]>;
@@ -51,8 +53,14 @@ const HEAD_PX = 44;
 const ANSWER_MS = 2000;
 
 const CALM = "(prefers-reduced-motion: reduce)";
+/** Where the content of the area is shown or chosen. */
+const OWN_PLACES = ["fh-moment-card", "fh-moment-content", "fh-moment-settings"];
 /** What the previews show without settings. */
 const AUTOMATIC: MomentConfig = {};
+
+/** Whether a card is part of what the area shows, however deep in stacks and other cards. */
+const isInOwnContent = ({ parentNode }: Node): boolean =>
+  parentNode !== null && OWN_PLACES.some((name) => around(parentNode, name) !== undefined);
 
 const nameOf = (hass: HomeAssistant, { rule }: Choice): string =>
   rule?.name ?? t(hass, "moment_otherwise");
@@ -70,6 +78,7 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
     cardStyles,
     momentHeadStyles,
     momentLayerStyles,
+    noticeStyles,
     css`
       :host {
         height: ${HEAD_PX + STAGE_PX.medium}px;
@@ -79,6 +88,9 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
       }
       :host([size="large"]) {
         height: ${HEAD_PX + STAGE_PX.large}px;
+      }
+      :host([nested]) {
+        height: auto;
       }
     `,
     hiddenStyles,
@@ -98,6 +110,8 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
     isStillDue: (next) => this.isStillDue(next),
   });
   private isBrowsing = false;
+  /** It would find the rule that shows it and show itself again, without end. */
+  private isNested = false;
   /**
    * An input that the page does not hear of: whoever opens a page has just touched something, the
    * taps of a screen reader come without one, and so does the gesture that closes a popup.
@@ -151,7 +165,12 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   override connectedCallback(): void {
+    // Before the subscriptions begin. The place can be another one each time.
+    this.isNested = isInOwnContent(this);
+    this.toggleAttribute("nested", this.isNested);
     super.connectedCallback();
+    this.requestUpdate();
+    if (this.isNested) return;
     this.isInView = true;
     this.isFresh = true;
     this.undecidedSince = undefined;
@@ -180,12 +199,12 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
       this.calm.removeEventListener("change", onCalm);
       stops.forEach((stop) => stop());
     };
-    this.requestUpdate();
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.stopWatching?.();
+    this.stopWatching = undefined;
     this.clock.stop();
     this.layers.settle();
   }
@@ -205,6 +224,7 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
 
   /** The settings of the area where it is to be seen. */
   private get moment(): MomentConfig | undefined {
+    if (this.isNested) return undefined;
     const { moment } = this.dashboard;
     if (this.preview) return moment ?? AUTOMATIC;
     return moment?.enabled ? moment : undefined;
@@ -262,7 +282,7 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     this.size = this.moment?.height ?? "medium";
-    setHidden(this, !this.moment && !this.isPending);
+    setHidden(this, !this.isNested && !this.moment && !this.isPending);
   }
 
   /** Not in `willUpdate`, because the subscriptions follow a new home only after that. */
@@ -434,6 +454,7 @@ export class MomentCard extends FullHouseCard<FullHouseCardConfig> {
   protected override render(): TemplateResult | typeof nothing {
     const { hass, found, layers } = this;
     if (!hass || this.hidden) return nothing;
+    if (this.isNested) return notice(hass, "moment_nested");
     const { all, shown, next } = layers;
     const isWhole = all.every((layer) => layer.height !== undefined && !this.isCut(layer));
     const context = this.context(hass);

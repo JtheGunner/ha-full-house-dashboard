@@ -308,6 +308,7 @@ export const sv: Locale = {
   moment_calendar_unreadable: "En kalender kan inte läsas",
   moment_open_tasks: { one: "{count} uppgift kvar", other: "{count} uppgifter kvar" },
   moment_lights_on: { one: "{count} lampa tänd", other: "{count} lampor tända" },
+  moment_nested: "Det här området kan inte innehålla sig självt.",
   moment_nothing: "Inget just nu",
   moment_otherwise: "Hemma",
   moment_show_all: "Visa allt",

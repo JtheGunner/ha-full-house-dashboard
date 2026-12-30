@@ -405,6 +405,7 @@ export const ru: Locale = {
     many: "{count} ламп горят",
     other: "{count} лампы горит",
   },
+  moment_nested: "Эта область не может содержать саму себя.",
   moment_nothing: "Сейчас ничего нет",
   moment_otherwise: "Дома",
   moment_show_all: "Показать всё",

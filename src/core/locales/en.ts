@@ -351,6 +351,8 @@ export const en = {
   moment_open_tasks: { one: "{count} task open", other: "{count} tasks open" },
   // The state of the tile "Lights": {count} lights are on.
   moment_lights_on: { one: "{count} light on", other: "{count} lights on" },
+  // Instead of the moment area, where somebody has put its card into its own content.
+  moment_nested: "This area cannot contain itself.",
   // The moment area has neither a tile nor a card to show.
   moment_nothing: "Nothing right now",
   // The name of the moment area while none of its rules applies.
