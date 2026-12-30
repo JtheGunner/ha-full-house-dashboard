@@ -31,6 +31,8 @@ export interface Discovery {
   doubts: Doubt[];
   /** Fields of life that sensors speak of, with the choices of the user. */
   fields: Fields;
+  /** What rooms, topics or the header show. */
+  shown: ReadonlySet<string>;
   /** How many entities have neither an ability nor a field, by integration, the most first. */
   rest: { platform: string; count: number }[];
   /** Switches that probably give a machine its power and must not be switched off by accident. */
@@ -124,17 +126,12 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   );
   const presence = findPresence(hass, inventory, topics);
   const { household, security } = topicItems(rated);
-  const fields = findFields({
-    inventory,
-    found,
-    doubts,
-    shown: new Set([
-      ...idsInRooms(home),
-      ...[...household, ...security].flatMap(({ entities }) => entities),
-      ...(home.weather ? [home.weather] : []),
-    ]),
-    topics,
-  });
+  const shown = new Set([
+    ...idsInRooms(home),
+    ...[...household, ...security].flatMap(({ entities }) => entities),
+    ...(home.weather ? [home.weather] : []),
+  ]);
+  const fields = findFields({ inventory, found, doubts, shown, topics });
   return {
     layout: decide(rated, {
       inventory,
@@ -148,6 +145,7 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
     rated,
     doubts: doubts.filter(({ entity }) => !leftOut.has(entity)),
     fields,
+    shown,
     rest: restOf(inventory, found, doubts, presence, fields),
     sockets: new Set(sockets.filter((id) => !switchable.has(id))),
     switchable: sockets.filter((id) => switchable.has(id)),

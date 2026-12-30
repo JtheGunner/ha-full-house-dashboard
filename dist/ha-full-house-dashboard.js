@@ -4560,7 +4560,11 @@ function fh(e, t, n) {
 				let n = o.has(e);
 				return !n && c.get(e)?.facts.some(Ch) ? [] : t.filter(({ domain: e, category: t }) => e === "switch" && !t).filter(({ areaId: e }) => n || e === void 0 || s.has(void 0) || s.has(e)).map((e) => e.id);
 			});
-		}(a, d, r), p = f.filter((e) => !u.has(e)), m = new Set(a.things.flatMap(({ facts: e }) => e.map(({ id: e }) => e))), h = [...f, ...hh(e, a, p)].filter((e) => m.has(e)), g = nm(e, a, r), { household: _, security: ee } = Sp(d), te = (
+		}(a, d, r), p = f.filter((e) => !u.has(e)), m = new Set(a.things.flatMap(({ facts: e }) => e.map(({ id: e }) => e))), h = [...f, ...hh(e, a, p)].filter((e) => m.has(e)), g = nm(e, a, r), { household: _, security: ee } = Sp(d), te = /* @__PURE__ */ new Set([
+			...Tp(n),
+			...[..._, ...ee].flatMap(({ entities: e }) => e),
+			...n.weather ? [n.weather] : []
+		]), ne = (
 		// src/core/discovery/fields.ts
 		function(e) {
 			let { inventory: t, shown: n, topics: r } = e, i = nf(e), { readings: a, chosen: o, faults: s, weather: c, switching: l, changingAir: u } = i, d = (e) => ({
@@ -4634,11 +4638,7 @@ function fh(e, t, n) {
 			inventory: a,
 			found: o,
 			doubts: s,
-			shown: /* @__PURE__ */ new Set([
-				...Tp(n),
-				...[..._, ...ee].flatMap(({ entities: e }) => e),
-				...n.weather ? [n.weather] : []
-			]),
+			shown: te,
 			topics: r
 		});
 		return {
@@ -4699,8 +4699,9 @@ function fh(e, t, n) {
 			building: ee,
 			rated: d,
 			doubts: s.filter(({ entity: e }) => !c.has(e)),
-			fields: te,
-			rest: mh(a, o, s, g, te),
+			fields: ne,
+			shown: te,
+			rest: mh(a, o, s, g, ne),
 			sockets: new Set(h.filter((e) => !u.has(e))),
 			switchable: h.filter((e) => u.has(e)),
 			people: o.filter(({ ability: e }) => e === "person").flatMap(({ entities: e }) => e),
