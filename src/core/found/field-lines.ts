@@ -1,0 +1,160 @@
+import type { Field, Source } from "../discovery/fields";
+import type { FieldName } from "../discovery/meanings";
+import { t, type LocaleKey } from "../i18n";
+import { nameOfDevice } from "../names";
+import type { HomeAssistant } from "../types";
+import { fieldSubject, fieldText, sourceSubject } from "./field-choices";
+import type { Context, FoundLine } from "./lines";
+import { integrationName } from "./rest";
+import { suggestionsOf } from "./suggestions";
+import { BROWSER_ICON, FIELDS, firstOf, measuresText, SOURCE_ICON } from "./words";
+
+/** Everything about fields of life, and the browsers that are left out. */
+export function fieldLines(context: Context): FoundLine[] {
+  return [
+    ...suggestedLines(context),
+    ...sourceLines(context),
+    ...leftOutLines(context),
+    ...browserLines(context),
+  ];
+}
+
+/** Else it is a device, or an entity without one. */
+const isIntegration = ({ id, platform }: Source): boolean => id === platform;
+
+const nameOfSource = (hass: HomeAssistant, source: Source): string =>
+  isIntegration(source)
+    ? integrationName(hass, source.platform)
+    : nameOfDevice(hass, source.values[0]!.entities[0]!);
+
+const nameOfField = (hass: HomeAssistant, name: FieldName, sources: Source[]): string => {
+  const names = sources.map((source) => nameOfSource(hass, source));
+  const field = t(hass, FIELDS[name].name);
+  return names.length > 0 ? `${field} · ${firstOf(hass, names)}` : field;
+};
+
+function suggestedLines({ hass, discovery, offered, now }: Context): FoundLine[] {
+  const suggestions = suggestionsOf(hass, discovery, now, offered);
+  for (const { key } of suggestions) offered.add(key);
+  return suggestions.map(({ key, field, source }): FoundLine => {
+    const text = field
+      ? amountText(hass, field.sources)
+      : measuresText(
+          hass,
+          source.values.map(({ meaning }) => meaning),
+        );
+    return {
+      key,
+      group: "suggested",
+      name: field ? nameOfField(hass, field.name, field.sources) : nameOfSource(hass, source),
+      text,
+      icon: field ? FIELDS[field.name].icon : SOURCE_ICON,
+      // Never together: each is a question of its own.
+      kind: key,
+      things: "found_field_sources",
+      shared: text,
+      subject: {
+        ...(field ? fieldSubject(field.name) : sourceSubject(source.id)),
+        isSuggestion: true,
+      },
+      isPrivate: field ? field.isPrivate : source.isPrivate,
+      hasIntegration: (field ? field.sources : [source]).some(isIntegration),
+    };
+  });
+}
+
+/** From how much it comes. */
+function amountText(hass: HomeAssistant, sources: Source[]): string {
+  const counted = (count: number, one: LocaleKey, several: LocaleKey): string =>
+    t(hass, count === 1 ? one : several).replace("{count}", String(count));
+  const integrations = new Set(sources.map(({ platform }) => platform).filter(Boolean)).size;
+  const things = new Set(sources.flatMap((source) => source.things)).size;
+  return [
+    ...(integrations > 0 ? [counted(integrations, "found_sources_one", "found_sources")] : []),
+    counted(things, "found_devices_one", "found_devices"),
+  ].join(", ");
+}
+
+/** Each source of what is clear or accepted. */
+function sourceLines({ hass, discovery }: Context): FoundLine[] {
+  const { fields, privateThings } = discovery.fields;
+  // Steps may be seen by everybody, also those of a watch that knows the pulse.
+  const isPrivate = (field: Field, source: Source): boolean =>
+    field.isPrivate ||
+    source.isPrivate ||
+    (field.name !== "activity" &&
+      !isIntegration(source) &&
+      source.things.some((thing) => privateThings.has(thing)));
+  return fields
+    .filter(({ status }) => status === "clear" || status === "accepted")
+    .flatMap((field) =>
+      field.sources.map((source): FoundLine => {
+        const { name, status } = field;
+        const is = status === "clear" ? "recognised" : "accepted";
+        const text = fieldText(hass, { source: source.id }, { is, option: name });
+        return {
+          key: `source ${name} ${source.id}`,
+          group: "shown",
+          place: "fields",
+          name: nameOfSource(hass, source),
+          text,
+          icon: FIELDS[name].icon,
+          kind: `source ${name}`,
+          things: "found_field_sources",
+          shared: text,
+          subject: sourceSubject(source.id, name),
+          isPrivate: isPrivate(field, source),
+          hasIntegration: isIntegration(source),
+        };
+      }),
+    );
+}
+
+function leftOutLines({ hass, config, discovery }: Context): FoundLine[] {
+  const { fields, leftOut } = discovery.fields;
+  const text = t(hass, "found_by_user");
+  const shared = { group: "left_out", text, things: "found_field_sources", shared: text } as const;
+  return [
+    ...fields
+      .filter(({ name }) => config.topics?.fields?.[name] === "leave_out")
+      .map(({ name, status, sources, isPrivate }): FoundLine => {
+        // With a source by hand, only that one is known here, and it is not left out.
+        const named = status === "left_out" ? sources : [];
+        return {
+          ...shared,
+          key: `left field ${name}`,
+          name: nameOfField(hass, name, named),
+          icon: FIELDS[name].icon,
+          kind: `left field ${name}`,
+          subject: fieldSubject(name),
+          isPrivate,
+          hasIntegration: named.some(isIntegration),
+        };
+      }),
+    ...leftOut.map((source): FoundLine => ({
+      ...shared,
+      key: `left source ${source.id}`,
+      name: nameOfSource(hass, source),
+      icon: SOURCE_ICON,
+      kind: "left source",
+      subject: sourceSubject(source.id),
+      isPrivate: source.isPrivate,
+      hasIntegration: isIntegration(source),
+    })),
+  ];
+}
+
+function browserLines({ hass, discovery }: Context): FoundLine[] {
+  const text = t(hass, "found_browser");
+  return discovery.browsers.map((id) => ({
+    key: `browser ${id}`,
+    group: "left_out",
+    name: nameOfDevice(hass, id),
+    text,
+    icon: BROWSER_ICON,
+    kind: "browser",
+    things: "found_browsers",
+    shared: text,
+    subject: { type: "device", ids: [id], leads: [id], leave: [id] },
+  }));
+}

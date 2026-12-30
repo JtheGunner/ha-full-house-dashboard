@@ -45,6 +45,8 @@ export interface Fields {
   candidates: Source[];
   /** Left out one by one with `topics.sources`, whatever they are. */
   leftOut: Source[];
+  /** Everything with a value about somebody's health, also if that is not enough for the field. */
+  privateThings: ReadonlySet<Thing>;
 }
 
 export interface FieldContext {
@@ -135,6 +137,8 @@ const BESIDE_POWER = ["volume_storage", "volume", "volume_flow_rate", "ph", "pre
 const PERSONAL: FieldName[] = ["activity", "health"];
 const SHARED = FIELD_NAMES.filter((name) => !PERSONAL.includes(name));
 const CLEAR: FieldName[] = ["activity", "technology"];
+/** Whether a field gets its place without a question. */
+export const isClear = (name: FieldName): boolean => CLEAR.includes(name);
 /** The meaning of what only the user understands. */
 const OTHER = "other";
 
@@ -187,7 +191,15 @@ export function findFields(context: FieldContext): Fields {
   });
 
   const leftOut = chosen.filter(({ choice }) => choice === "leave_out").map(chosenSource);
-  return { fields, candidates: candidatesOf(surveyed, claims), leftOut };
+  const privateThings = new Set(
+    [
+      ...ofField("health", readings),
+      ...chosen.flatMap((item) =>
+        item.choice === "health" ? item.readings : ofField("health", item.readings),
+      ),
+    ].map(({ thing }) => thing),
+  );
+  return { fields, candidates: candidatesOf(surveyed, claims), leftOut, privateThings };
 }
 
 function candidatesOf(
@@ -223,7 +235,7 @@ function statusOf(
 ): Field["status"] {
   if (choice === "leave_out" && !hasSourceByHand) return "left_out";
   if (choice) return "accepted";
-  if (CLEAR.includes(name)) return "clear";
+  if (isClear(name)) return "clear";
   return hasSourceByHand ? "accepted" : "open";
 }
 

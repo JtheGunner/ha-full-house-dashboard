@@ -1,5 +1,6 @@
 import type { FullHouseConfig } from "../core/config";
 import { saveSettings, SaveError } from "../core/dashboard-store";
+import type { Discovery } from "../core/discovery/discovery";
 import type { FoundLine } from "../core/found/lines";
 import type { LocaleKey } from "../core/i18n";
 import { currentUrlPath, SETTINGS_KEY } from "../core/saved-dashboard";
@@ -23,6 +24,11 @@ export interface FoundView {
   lines: FoundLine[];
   /** Whether there is no topic, which the page explains. */
   isAlone: boolean;
+  /** What the lines were made from; the rest is counted from it. */
+  config: FullHouseConfig;
+  discovery: Discovery;
+  /** Whether the names of integrations were known. */
+  isNamed: boolean;
 }
 
 /**
@@ -35,6 +41,8 @@ export class FoundSession {
   frozen: FoundView | undefined;
   /** The parts that are open. */
   readonly opened = new Set<string>();
+  /** What was suggested stays, whatever its values become. */
+  readonly offered = new Set<string>();
   private names: HomeAssistant["localize"];
   /** The button that was pressed last, which gets the focus back. */
   pressed: string | undefined;

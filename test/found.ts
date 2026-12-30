@@ -29,6 +29,10 @@ export function pageOf(
   const discovery = discoveryOf(hass, config, buildHome(hass, config));
   return { hass, config, discovery, lines: foundIn(hass, config, discovery, checks) };
 }
+export const adminOf = (hass: HomeAssistant): HomeAssistant => ({
+  ...hass,
+  user: { is_admin: true },
+});
 export const page = (entities: FixtureEntity[], topics?: TopicsConfig): Page =>
   pageOf(fixtureHass(AREAS, entities), configOf(topics));
 
@@ -64,6 +68,9 @@ export const DOORS = ["front", "back"].flatMap((name) => contact(name, "hall"));
 export function press(at: Page, name: string, label: string): Page {
   const { subject } = at.lines.find((line) => line.name === name)!;
   const state = stateOf(at.hass, at.config, at.discovery, subject!);
-  const choice = choicesOf(subject!, state).find((item) => (item.text ?? item.label) === label)!;
+  // Also what a button asks for.
+  const choice = choicesOf(subject!, state)
+    .flatMap((item) => [item, ...(item.asks ?? [])])
+    .find((item) => (item.text ?? item.label) === label)!;
   return pageOf(at.hass, choice.change(at.config));
 }

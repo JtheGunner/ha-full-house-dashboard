@@ -106,9 +106,13 @@ describe("discoveryOf", () => {
       { id: "sensor.sun", unregistered: true },
     ]);
     // The battery of the contact and the sun have no integration here.
-    expect(rest).toEqual([
+    expect(rest).toMatchObject([
       { platform: "meters", count: 3 },
       { platform: "", count: 2 },
+    ]);
+    expect(rest[1]!.things).toMatchObject([
+      { thing: { id: "door" }, count: 1 },
+      { thing: { id: "sensor.sun" }, count: 1 },
     ]);
   });
 
@@ -398,7 +402,7 @@ describe("the fields", () => {
       topics: { sources: { mystery_server: "leave_out" } },
     });
     expect(fields).toMatchObject({ fields: [], leftOut: [{ id: "mystery_server" }] });
-    expect(rest).toEqual([{ platform: "mystery_server", count: 2 }]);
+    expect(rest).toMatchObject([{ platform: "mystery_server", count: 2 }]);
   });
 
   it("know nothing of an integration that is hidden, whatever was chosen", () => {
@@ -409,7 +413,7 @@ describe("the fields", () => {
           hide,
           topics: choice && { sources: { mystery_server: choice } },
         }).fields,
-      ).toEqual({ fields: [], candidates: [], leftOut: [] });
+      ).toMatchObject({ fields: [], candidates: [], leftOut: [] });
   });
 
   it("are no news when a room shows them", () => {
@@ -451,7 +455,7 @@ describe("a browser that shows the dashboard", () => {
     const service = browser().map((entity) => ({ ...entity, service: true }));
     const { rest, fields } = discover(service);
     expect(rest).toEqual([]);
-    expect(fields).toEqual({ fields: [], candidates: [], leftOut: [] });
+    expect(fields).toMatchObject({ fields: [], candidates: [], leftOut: [] });
     const topics = { sources: { browser_mod: "media" } } as const;
     expect(discover(service, { topics }).fields.fields).toEqual([]);
   });

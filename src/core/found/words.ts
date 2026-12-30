@@ -1,6 +1,7 @@
 import type { AbilityName, Question } from "../discovery/abilities";
+import type { FieldName } from "../discovery/meanings";
 import { MAX_PER_INTEGRATION, type Rated, type Reason } from "../discovery/rating";
-import { t, type LocaleKey } from "../i18n";
+import { languageOf, t, type LocaleKey } from "../i18n";
 import type { HomeAssistant } from "../types";
 
 /** Why something is not shown. */
@@ -49,6 +50,38 @@ export const THINGS = Object.fromEntries(
 export const PART_THINGS: LocaleKey = "found_parts";
 export const SOCKET_ICON = "mdi:power-socket-eu";
 
+/** The fields of life. */
+export const FIELDS: Record<FieldName, { name: LocaleKey; icon: string }> = {
+  activity: { name: "field_activity", icon: "mdi:walk" },
+  health: { name: "field_health", icon: "mdi:heart-outline" },
+  technology: { name: "field_technology", icon: "mdi:lan" },
+  development: { name: "field_development", icon: "mdi:source-branch" },
+  energy: { name: "field_energy", icon: "mdi:lightning-bolt-outline" },
+  media: { name: "field_media", icon: "mdi:play-circle-outline" },
+  environment: { name: "field_environment", icon: "mdi:leaf" },
+};
+export const SOURCE_ICON = "mdi:gauge";
+export const BROWSER_ICON = "mdi:monitor";
+
+/** What something without a field measures, by its class. */
+const CLASSES: Record<string, LocaleKey> = {
+  volume_storage: "class_volume_storage",
+  volume: "class_volume",
+  volume_flow_rate: "class_volume_flow_rate",
+  water: "class_water",
+  gas: "class_gas",
+  monetary: "class_monetary",
+  ph: "class_ph",
+  precipitation: "class_precipitation",
+  pressure: "class_pressure",
+};
+
+export function measuresText(hass: HomeAssistant, classes: string[]): string {
+  const names = classes.flatMap((name) => CLASSES[name] ?? []).map((key) => t(hass, key));
+  const list = new Intl.ListFormat(languageOf(hass), { type: "conjunction" });
+  return t(hass, "found_measures").replace("{what}", () => list.format(names));
+}
+
 const isMower = (entityId = ""): boolean => entityId.startsWith("lawn_mower.");
 
 /** The same whatever the state is, because no state draws the page. */
@@ -60,3 +93,12 @@ export const abilityText = (hass: HomeAssistant, { ability, entities }: Rated): 
 
 export const reasonText = (hass: HomeAssistant, reason: LeftReason): string =>
   t(hass, REASONS[reason]).replaceAll("{count}", String(MAX_PER_INTEGRATION));
+
+const MAX_NAMES = 4;
+
+/** The first names of a list, and how many more there are. */
+export function firstOf(hass: HomeAssistant, names: string[]): string {
+  const more = names.length - MAX_NAMES;
+  const rest = more > 0 ? ` ${t(hass, "and_more").replace("{count}", String(more))}` : "";
+  return `${names.slice(0, MAX_NAMES).join(", ")}${rest}`;
+}

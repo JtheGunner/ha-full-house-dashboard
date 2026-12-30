@@ -1,0 +1,290 @@
+import { describe, expect, it } from "vitest";
+import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
+import {
+  adminOf,
+  AREAS,
+  configOf,
+  deviceNamed,
+  linesOf,
+  page,
+  pageOf,
+  press,
+  written,
+} from "../../../test/found";
+import { HOMES } from "../../../test/homes";
+import { browser, many, reading, single } from "../../../test/homes/parts";
+import { checksWith } from "../../../test/presence";
+import type { TopicsConfig } from "../config";
+import type { HomeAssistant } from "../types";
+import { leaveAllOut } from "./field-choices";
+import { foundIn } from "./lines";
+
+const NAMES: Record<string, string> = {
+  "component.mystery_code.title": "Code host",
+  "component.mystery_tracker.title": "Tracker",
+  "component.mystery_server.title": "Server farm",
+};
+const sensor = (device: string, key: string, rest: Partial<FixtureEntity> = {}): FixtureEntity => ({
+  id: `sensor.${device}_${key}`,
+  device,
+  key,
+  platform: `mystery_${device}`,
+  ...rest,
+});
+const classed = (device: string, ...classes: string[]): FixtureEntity[] =>
+  classes.map((name) => sensor(device, name, { attributes: { device_class: name } }));
+
+const WATCH = deviceNamed("Watch", [sensor("watch", "steps"), sensor("watch", "heart_rate")]);
+const SCALE = deviceNamed("Scale", [sensor("scale", "body_fat"), sensor("scale", "sleep")]);
+const CODE = ["stars", "open_issues", "latest_release"].flatMap((key) =>
+  many(2, (index) => ({
+    ...sensor("code", key, { service: true }),
+    id: `sensor.project_${index}_${key}`,
+    device: `project_${index}`,
+  })),
+);
+const TRACKER = ["open_tickets", "issues", "releases"].map((key) =>
+  sensor("tracker", key, { service: true }),
+);
+const SERVER = [
+  sensor("server", "size", { attributes: { device_class: "data_size" } }),
+  sensor("server", "cpu_load", { attributes: { unit_of_measurement: "%" } }),
+];
+const POOL = deviceNamed("Pool", classed("pool", "ph", "volume_flow_rate"));
+const TANK = deviceNamed("Tank", classed("tank", "volume_storage"));
+const BROWSER = deviceNamed("Wall browser", browser());
+
+const homeOf = (entities: FixtureEntity[], language = "en"): HomeAssistant => ({
+  ...fixtureHass(AREAS, entities, language),
+  localize: (key: string) => NAMES[key] ?? "",
+});
+const at = (entities: FixtureEntity[], topics?: TopicsConfig) =>
+  pageOf(adminOf(homeOf(entities)), configOf(topics));
+const admins = (entities: FixtureEntity[], topics?: TopicsConfig): string[] =>
+  written(at(entities, topics));
+const others = (entities: FixtureEntity[], topics?: TopicsConfig): string[] =>
+  written(pageOf(homeOf(entities), configOf(topics)));
+
+describe("the lines of fields", () => {
+  it("suggest a field with its integrations and how much there is", () => {
+    expect(admins([...CODE, ...TRACKER])).toEqual([
+      "suggested: Development · Code host, Tracker | 2 integrations, 3 devices or projects [show, leave_out]",
+    ]);
+    expect(admins(SCALE)).toEqual([
+      "suggested: Health · Scale | 1 integration, 1 device or project [show, leave_out]",
+    ]);
+  });
+
+  it("suggest what fits no field with what it measures", () => {
+    expect(admins([...POOL, ...TANK])).toEqual([
+      "suggested: Pool | Measures pH and flow, fits no topic [show, leave_out]",
+      "suggested: Tank | Measures fill level, fits no topic [show, leave_out]",
+    ]);
+  });
+
+  it("list each source of a clear field without a question", () => {
+    expect(others([...WATCH, ...SERVER])).toEqual([
+      "shown: Watch | Activity · Recognised, its page follows [leave_out]",
+      "shown: Server farm | Technology · Recognised, its page follows [leave_out]",
+    ]);
+  });
+
+  it("list each source of an accepted field", () => {
+    const topics: TopicsConfig = { fields: { development: "show" }, sources: { pool: "energy" } };
+    expect(others([...CODE, ...TRACKER, ...POOL], topics)).toEqual([
+      "shown: Code host | Development · Accepted, its page follows [leave_out]",
+      "shown: Tracker | Development · Accepted, its page follows [leave_out]",
+      "shown: Pool | Energy · Accepted, its page follows [leave_out]",
+    ]);
+  });
+
+  it("keep what was left out, with the way back", () => {
+    const topics: TopicsConfig = {
+      fields: { development: "leave_out" },
+      sources: { pool: "leave_out" },
+    };
+    expect(others([...CODE, ...POOL], topics)).toEqual([
+      "left_out: Development · Code host | Left out by you [show]",
+      "left_out: Pool | Left out by you [show]",
+    ]);
+  });
+
+  it("list a browser as left out, and as nothing once it is shown", () => {
+    const browserPage = page(BROWSER);
+    expect(written(browserPage)).toEqual([
+      "left_out: Wall browser | A browser that shows the dashboard [show]",
+    ]);
+    const shown = press(browserPage, "Wall browser", "show");
+    expect(shown.config.topics).toEqual({ show: ["media_player.browser"] });
+    expect(written(shown)).toEqual([]);
+    expect(linesOf(BROWSER, { show: ["light.browser"] })).toEqual([]);
+  });
+
+  it("have none for an open field that is not suggested", () => {
+    const old = SCALE.map((entity) => ({ ...entity, updated: "2020-01-01T00:00:00Z" }));
+    expect(admins(old)).toEqual([]);
+    expect(others(CODE)).toEqual([]);
+  });
+
+  it("come after the topics and people, under a heading of their own", () => {
+    const ada = single("person", "ada", undefined, { state: "home" });
+    const door = single("lock", "front", "hall");
+    const { lines } = at([...SERVER, ada, door, { ...door, id: "lock.back", device: "back" }]);
+    expect(lines.map(({ place }) => place)).toEqual(["security", "security", "people", "fields"]);
+  });
+
+  it("name only the first of many sources", () => {
+    const plugs = many(7, (index) =>
+      deviceNamed(`Meter ${index}`, [
+        reading("power", `meter_${index}`, undefined, { platform: "mqtt" }),
+      ]),
+    );
+    expect(admins(plugs)).toEqual([
+      "suggested: Energy · Meter 1, Meter 2, Meter 3, Meter 4 and 3 more | 1 integration, 7 devices or projects [show, leave_out]",
+    ]);
+  });
+
+  it("speak German", () => {
+    const { lines } = pageOf(adminOf(homeOf([...POOL, ...CODE, ...SERVER], "de")));
+    expect(lines.map(({ name, text }) => `${name} | ${text}`)).toEqual([
+      "Entwicklung · Code host | 1 Integration, 2 Geräte oder Projekte",
+      "Pool | Misst pH-Wert und Durchfluss, passt zu keinem Thema",
+      "Server farm | Technik · Erkannt, Seite folgt",
+    ]);
+  });
+
+  it("list a source by hand in a field that was left out, and still offer the field", () => {
+    const topics: TopicsConfig = {
+      fields: { development: "leave_out" },
+      sources: { mystery_tracker: "development" },
+    };
+    const here = at([...CODE, ...TRACKER], topics);
+    expect(written(here)).toEqual([
+      "shown: Tracker | Development · Accepted, its page follows [leave_out]",
+      "left_out: Development | Left out by you [show]",
+    ]);
+    const back = press(here, "Development", "show");
+    expect(back.config.topics!.fields).toEqual({ development: "show" });
+    expect(back.lines.map(({ name }) => name)).toEqual(["Code host", "Tracker"]);
+  });
+});
+
+describe("what is private", () => {
+  const HEALTH = "Health";
+  const speaksOf = (lines: string[], word: string): boolean =>
+    lines.some((line) => line.includes(word));
+
+  it.each<[string, TopicsConfig | undefined]>([
+    ["suggested", undefined],
+    ["accepted", { fields: { health: "show" } }],
+    ["left out", { fields: { health: "leave_out" } }],
+  ])("is missing for others while health is %s", (_, topics) => {
+    expect(speaksOf(admins(SCALE, topics), "Scale")).toBe(true);
+    expect(others(SCALE, topics)).toEqual([]);
+    expect(speaksOf(others([...WATCH, ...SCALE], topics), HEALTH)).toBe(false);
+  });
+
+  it.each(["leave_out", "activity", "technology", "health"] as const)(
+    "is a watch with a pulse whose source is %s",
+    (choice) => {
+      const topics: TopicsConfig = { sources: { watch: choice } };
+      expect(speaksOf(admins(WATCH, topics), "Watch")).toBe(true);
+      expect(others(WATCH, topics)).toEqual([]);
+    },
+  );
+
+  it("is also the name of a private device in the lines of the topics", () => {
+    const brush: FixtureEntity = {
+      ...sensor("brush", "head_left", { category: "diagnostic" }),
+      key: "filter_left",
+      attributes: { unit_of_measurement: "%" },
+    };
+    const device = deviceNamed("Toothbrush", [brush, sensor("brush", "heart_rate")]);
+    const topics: TopicsConfig = { sources: { brush: "health" } };
+    expect(speaksOf(admins(device, topics), "Toothbrush")).toBe(true);
+    expect(others(device, topics)).toEqual([]);
+  });
+});
+
+describe("a choice about a field", () => {
+  it("leads back to the field alone after a source was left out and shown again", () => {
+    const start = at([...CODE, ...TRACKER]);
+    const accepted = press(start, "Development · Code host, Tracker", "show");
+    expect(accepted.config.topics).toEqual({ fields: { development: "show" } });
+    const without = press(accepted, "Code host", "leave_out");
+    expect(without.config.topics!.sources).toEqual({ mystery_code: "leave_out" });
+    expect(written(without)).toEqual([
+      "shown: Tracker | Development · Accepted, its page follows [leave_out]",
+      "left_out: Code host | Left out by you [show]",
+    ]);
+    expect(press(without, "Code host", "show").config).toEqual(accepted.config);
+  });
+
+  it("takes a clear field back by itself, and accepts another one", () => {
+    const clear = at(SERVER, { fields: { technology: "leave_out" } });
+    expect(press(clear, "Technology · Server farm", "show").config.topics).toBeUndefined();
+    const open = at(CODE, { fields: { development: "leave_out" } });
+    expect(press(open, "Development · Code host", "show").config.topics).toEqual({
+      fields: { development: "show" },
+    });
+  });
+
+  it("leaves out a whole watch, and brings both halves back", () => {
+    const start = at(WATCH, { fields: { health: "show" } });
+    expect(start.lines.map(({ name, text }) => `${name} ${text.split(" ")[0]}`)).toEqual([
+      "Watch Activity",
+      "Watch Health",
+    ]);
+    const without = press(start, "Watch", "leave_out");
+    expect(written(without)).toEqual(["left_out: Watch | Left out by you [show]"]);
+    expect(press(without, "Watch", "show").config).toEqual(start.config);
+  });
+
+  it("puts what fits no field into one of three", () => {
+    const start = at(POOL);
+    const into = press(start, "Pool", "field_environment");
+    expect(into.config.topics).toEqual({ sources: { pool: "environment" } });
+    expect(written(into)).toEqual([
+      "shown: Pool | Environment · Accepted, its page follows [leave_out]",
+    ]);
+  });
+
+  it("lets a field without a source disappear", () => {
+    const without = press(at(CODE, { fields: { development: "show" } }), "Code host", "leave_out");
+    expect(written(without)).toEqual(["left_out: Code host | Left out by you [show]"]);
+  });
+
+  it("can leave out all that is undecided, and nothing else", () => {
+    const start = at([...SCALE, ...CODE, ...POOL]);
+    const subjects = start.lines.map(({ subject }) => subject!);
+    const change = leaveAllOut(subjects);
+    expect(change(start.config).topics).toEqual({
+      fields: { health: "leave_out", development: "leave_out" },
+      sources: { pool: "leave_out" },
+    });
+    const decided = configOf({ fields: { health: "show" }, sources: { pool: "energy" } });
+    expect(change(decided).topics).toEqual({
+      fields: { health: "show", development: "leave_out" },
+      sources: { pool: "energy" },
+    });
+  });
+});
+
+describe("what was suggested", () => {
+  it("stays on the page when its values are unknown", () => {
+    const offered = new Set<string>();
+    const linesIn = (entities: FixtureEntity[]) => {
+      const { hass, config, discovery } = at(entities);
+      return foundIn(hass, config, discovery, checksWith(), offered).map(({ key }) => key);
+    };
+    expect(linesIn(SCALE)).toEqual(["field health"]);
+    expect(offered).toEqual(new Set(["field health"]));
+    expect(linesIn(SCALE.map((entity) => ({ ...entity, state: "unknown" })))).toEqual([
+      "field health",
+    ]);
+  });
+});
+
+it("has lines for nothing in a home that says nothing", () => {
+  expect(written(pageOf(adminOf(HOMES.nothingUseful!()))).join()).not.toMatch(/suggested|page f/);
+});

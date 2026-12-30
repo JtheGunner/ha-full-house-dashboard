@@ -6,8 +6,8 @@ import type { Rated } from "../discovery/rating";
 import type { LocaleKey } from "../i18n";
 import { TOPIC_LOOKS } from "../topics/summary";
 
-/** People have a heading of their own, because no topic decides about them. */
-export type Place = Tile["topic"] | "today" | "people";
+/** People and fields have a heading of their own, because no topic decides about them. */
+export type Place = Tile["topic"] | "today" | "people" | "fields";
 
 /** Where to find an entity again, built once per discovery. */
 export interface Index {
@@ -57,5 +57,7 @@ export const placeOf = (
 export const isMissingInToday = ({ layout }: Discovery, { ability }: Rated): boolean =>
   topicOf(ability) === "today" && !layout.today;
 
-export const placeName = (place: Place): LocaleKey =>
-  place === "today" || place === "people" ? place : TOPIC_LOOKS[place].name;
+export const placeName = (place: Place): LocaleKey => {
+  if (place === "fields") return "found_no_page";
+  return place === "today" || place === "people" ? place : TOPIC_LOOKS[place].name;
+};

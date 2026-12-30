@@ -16,6 +16,13 @@ import { decide, idsInRooms, topicItems, type Layout, type Tile, type TopicItems
 import { findPresence, sourcesOf, type Presence } from "./people";
 import { rate, type Rated } from "./rating";
 
+/** What an integration has beyond that, also by device. */
+export interface RestOfPlatform {
+  platform: string;
+  count: number;
+  things: { thing: Thing; count: number }[];
+}
+
 export interface Discovery {
   layout: Layout;
   /** What Household and Security know, whether they have a tile or not. */
@@ -34,7 +41,7 @@ export interface Discovery {
   /** What rooms, topics or the header show. */
   shown: ReadonlySet<string>;
   /** How many entities have neither an ability nor a field, by integration, the most first. */
-  rest: { platform: string; count: number }[];
+  rest: RestOfPlatform[];
   /** Switches that probably give a machine its power and must not be switched off by accident. */
   sockets: ReadonlySet<string>;
   /** Those among them that the user wants to switch all the same; `sockets` lacks them. */
@@ -188,12 +195,19 @@ function restOf(
     ...dismissed,
     ...fields.flatMap(({ sources }) => sources.flatMap(entitiesOf)),
   ]);
-  const counts = new Map<string, number>();
-  for (const { facts } of things)
-    for (const { id, platform } of facts)
-      if (!known.has(id)) counts.set(platform, (counts.get(platform) ?? 0) + 1);
-  return [...counts]
-    .map(([platform, count]) => ({ platform, count }))
+  const platforms = new Map<string, Map<Thing, number>>();
+  for (const thing of things)
+    for (const { id, platform } of thing.facts) {
+      if (known.has(id)) continue;
+      const counts = platforms.get(platform) ?? new Map<Thing, number>();
+      platforms.set(platform, counts.set(thing, (counts.get(thing) ?? 0) + 1));
+    }
+  return [...platforms]
+    .map(([platform, counts]) => ({
+      platform,
+      count: [...counts.values()].reduce((sum, count) => sum + count, 0),
+      things: [...counts].map(([thing, count]) => ({ thing, count })),
+    }))
     .sort((a, b) => b.count - a.count);
 }
 
