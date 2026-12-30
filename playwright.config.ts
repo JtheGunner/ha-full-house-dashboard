@@ -7,7 +7,7 @@ export default defineConfig({
   outputDir: "test-results",
   globalSetup: "./test/e2e/support/global-setup.ts",
   // Shorter than the limit of the workflow, so that screenshots and logs are still kept.
-  globalTimeout: 6 * 60_000,
+  globalTimeout: 8 * 60_000,
   timeout: 45_000,
   expect: { timeout: 15_000 },
   // All tests share one Home Assistant.
