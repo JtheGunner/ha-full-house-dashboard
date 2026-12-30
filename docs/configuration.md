@@ -88,6 +88,8 @@ topics:
   leave_out: [calendar.waste]
   switchable: [switch.kitchen_socket]
   hide: [security]
+  presence:
+    person.ada: binary_sensor.ada_home
 ```
 
 | Key          | Meaning                                                                                                                                                                                                                                                                                                                                              | Without it                                      |
@@ -97,6 +99,7 @@ topics:
 | `leave_out`  | Entities the topics do not show. Any entity that the dashboard reads of a machine or a robot, such as its state or the time left, leaves out the whole device with its parts to replace. The level of a part leaves out only that part                                                                                                               | Nothing is left out                             |
 | `switchable` | Switches that were taken for the socket of a machine, because they measure power in its area or on the machine itself, or anywhere while the machine or the switch has no area. This includes sockets with a light, such as a night light, and groups of switches with such a socket. Their cards have a switch again, which acts without a question | No switch on the card, and the popup asks first |
 | `hide`       | Whole topics: `today`, `household` or `security`. They have no tile, card or page; a machine that runs is still under "Active now"                                                                                                                                                                                                                   | Every topic that has something to show          |
+| `presence`   | For a person, the entity that tells whether it is at home, see [Who is at home](#who-is-at-home)                                                                                                                                                                                                                                                     | The dashboard decides                           |
 
 What wins, the strongest first:
 
@@ -105,6 +108,21 @@ What wins, the strongest first:
 3. `leave_out`, also over `show`.
 4. `show` and `used`, for what was recognised.
 5. The points.
+
+### Who is at home
+
+People are not a topic of their own: the header says who is at home, and Security lists everybody. Both work with `hide: [security]`, and `leave_out` with a `person.*` takes somebody out of both.
+
+For every person, the dashboard looks for something that can tell:
+
+- the person itself in Home Assistant, the trackers assigned to it, and other trackers on the same devices, unless the device is a router with several of them. A tracker that belongs to nobody, such as that of a switch or an access point, never counts
+- helpers, such as a group, that combine only these. A template or Bayesian helper does not say what it reads. With the class `presence` and without an area, it belongs to the only person of the home; with several people, "What was found" asks whose it is
+
+What it says counts only while it can be believed. A source is left aside while it is unknown or unavailable, when it changed between home and not home more than 35 times in 7 days, when there are less than 2 days of history, and when it is a position (GPS) that is older than 24 hours. If the rest contradict each other, the person is "Not sure".
+
+What wins, the strongest first: your choice in `presence`, a helper, then the person and its trackers. Your choice counts in spite of many changes or a missing history. While it says nothing or is too old, the person is unsure, and nothing else takes its place.
+
+"What was found" names the source of every person and the reason, such as that the reliable sources agree or how often it changed, with a button for each source and "Automatic". In `presence` you can also name any other entity that is `home` or `not_home`, `on` or `off`. A person without a tracker is always unsure, unless a helper tells more; leave it out if it should not count.
 
 In a room, `topics` changes only the sockets of machines, with `switchable`. A window that you leave out here is still in its room. A machine that you leave out also disappears from "Active now", but its socket still asks before it switches off, because the machine runs as before.
 
@@ -347,7 +365,7 @@ Without a room: a greeting, the date and what matters in the home. With a room: 
 | `hide_date`  | `true`: no date. A room has none anyway                             | Shown                          |
 | `hide_chips` | List of the chips below the title to leave out, from the list below | All that have something to say |
 
-- Without a room: `weather`, `hints`, `problems`, `lights`, `openings`, `device`, `batteries`, `all_good`, `dark_mode`
+- Without a room: `weather`, `hints`, `problems`, `lights`, `openings`, `device`, `batteries`, `all_good`, `people`, `dark_mode`
 - With a room: `temperature`, `humidity`, `presence`
 
 `hints` leads to the [hints card](#hints-card) where that is further down on the page, as on a phone, and stays with "0 hints" when there are none. `problems` and `batteries` appear only on a dashboard without that card.
@@ -355,6 +373,8 @@ Without a room: a greeting, the date and what matters in the home. With a room: 
 `device` stands for devices that need you or cannot be reached, and for an alarm system that is about to go off, where no tile of a topic on the dashboard says so. A tap lists them. The home view of this project has such a tile as soon as there is more than one device to watch; a dashboard made without this project has none.
 
 `openings` counts windows, doors, locks that are not locked, and covers of the class `garage`, `gate`, `door` or `window`, such as a motorised skylight. Blinds, shutters, curtains, awnings and shades do not count. Where a lock or such a cover can be operated from the dashboard, the chip stays with "0 open", so that nothing moves when you unlock a door. While all is good, "All good" takes its place; while one of them cannot be reached, it says that, unless the chip `device` already says it of all of them.
+
+`people` says who is at home, such as "Ada at home", "2 at home" or "1 at home · 1 unsure", and does nothing when you tap it. It appears once the sources were checked, a moment after the first card, and is missing while nothing is sure. See [Who is at home](#who-is-at-home).
 
 `dark_mode` is only an icon at the end of the row. A tap switches between light and dark, for your user and in all of Home Assistant; your theme and its colours stay. To let the mode follow your device again, choose "Auto" for the theme in your Home Assistant user profile. The chip is missing when the chosen theme does not have both modes. The pages of the topics have a header without chips.
 

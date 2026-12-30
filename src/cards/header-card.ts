@@ -19,6 +19,13 @@ import { KINDS, modeOf, styleOf } from "../core/tokens";
 import { adaptFrame } from "../core/page";
 import { timeByClock, type TimeOfDay } from "../core/time-of-day";
 import {
+  everybodyIn,
+  shownPersons,
+  sourcesToCheck,
+  sourcesToWatch,
+  whoIsHome,
+} from "../core/topics/presence";
+import {
   dangersOf,
   findingsOf,
   openIn,
@@ -33,6 +40,7 @@ import type { PopupTarget } from "../popup/controller";
 import { openSettings } from "../strategy/settings-dialog";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { notice, noticeStyles } from "./notice";
+import { PresenceCheck } from "./presence-check";
 
 /** "device" is what devices report for which there is no tile. */
 export const HOME_CHIPS = [
@@ -44,6 +52,7 @@ export const HOME_CHIPS = [
   "device",
   "batteries",
   "all_good",
+  "people",
   "dark_mode",
 ] as const;
 export const ROOM_CHIPS = ["temperature", "humidity", "presence"] as const;
@@ -234,6 +243,9 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
 
   private readonly hintsBelow = new HintsBelow(this);
   private restoreFrame: (() => void) | undefined;
+  private readonly presence = new PresenceCheck(this, (hass) =>
+    this.hasPeople ? sourcesToCheck(shownPersons(this.discovery(hass))) : [],
+  );
 
   constructor() {
     super();
@@ -289,6 +301,11 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     return (room ? ROOM_CHIPS : HOME_CHIPS).some((name) => !hide_chips?.includes(name));
   }
 
+  /** Whether the chip for people can appear. */
+  private get hasPeople(): boolean {
+    return !this.config?.room && !this.config?.hide_chips?.includes("people");
+  }
+
   protected override watched(hass: HomeAssistant): string[] {
     if (!this.hasChips) return [];
     const home = this.home(hass);
@@ -306,6 +323,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       ...watchedIn(hass, discovery.items.household),
       ...watchedIn(hass, discovery.building),
       ...unsureOpenings(discovery),
+      ...(this.hasPeople ? sourcesToWatch(shownPersons(discovery)) : []),
     ];
   }
 
@@ -529,6 +547,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       list("batteries", "battery_low", "mdi:battery-alert-variant-outline", batteries);
     const isGood = isGoodButOpen && openings.length === 0;
     if (!operable && isGood && !hasHintsCard) chips.push(allGoodChip(hass));
+    if (this.hasPeople) chips.push(...this.peopleChip(hass));
     if (canSwitchMode(hass))
       chips.push({
         name: "dark_mode",
@@ -581,6 +600,14 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       isIdle: entities.length === 0,
       target: { title: asTitle(text), icon, entities, kind: "cover" },
     };
+  }
+
+  /** Late in the row, because it appears only once the sources were checked. */
+  private peopleChip(hass: HomeAssistant): Chip[] {
+    const everyone = everybodyIn(hass, this.discovery(hass), this.presence.checks);
+    const text = whoIsHome(hass, everyone);
+    const icon = everyone.length === 1 ? "mdi:account-outline" : "mdi:account-multiple-outline";
+    return text ? [{ name: "people", icon, kind: "cover", text }] : [];
   }
 
   /** Leads to the list. Stays without a hint and keeps its width, so that none moves the rooms. */

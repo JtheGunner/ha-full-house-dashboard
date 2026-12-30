@@ -4,6 +4,7 @@ import { everythingOffline } from "./everything-offline";
 import { familyHouse } from "./family-house";
 import { largeHome } from "./large-home";
 import { newInstallation } from "./new-installation";
+import { sharedFlat } from "./shared-flat";
 import { smallFlat } from "./small-flat";
 import { thirtyContacts } from "./thirty-contacts";
 import { unknownIntegrations } from "./unknown-integrations";
@@ -14,6 +15,7 @@ export const HOMES: Record<string, () => HomeAssistant> = {
   familyHouse,
   largeHome: () => largeHome(),
   newInstallation,
+  sharedFlat,
   thirtyContacts,
   unknownIntegrations,
   everythingOffline,

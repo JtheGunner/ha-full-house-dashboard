@@ -66,12 +66,24 @@ test("a hint that comes and goes moves no room and leaves no gap", async ({
   await expect(chip).toHaveCount(isPhone ? 1 : 0);
   if (isPhone) await expect(chip).toHaveText(`0 ${en.hints}`);
   await expectNoGap();
+  // The chip for people comes last and stands beside the one for the hints.
+  await expect(
+    page.locator("fh-header-card .chip").filter({ hasText: `1 ${en.at_home}` }),
+  ).toBeVisible();
+  const placesOfChips = (): Promise<number[][]> =>
+    page.locator("fh-header-card .chip").evaluateAll((all) =>
+      all.map((one) => {
+        const { x, y, width } = one.getBoundingClientRect();
+        return [x, y, width];
+      }),
+    );
 
   for (const [level, isThere] of [
     [LOW, true],
     [FULL, false],
   ] as const) {
     const layout = await watchLayout(page);
+    const places = await placesOfChips();
     await charge(level);
     await expect(card).toBeVisible({ visible: isThere });
     if (isPhone) await expect(chip).toHaveText(isThere ? `1 ${en.hint}` : `0 ${en.hints}`);
@@ -80,6 +92,10 @@ test("a hint that comes and goes moves no room and leaves no gap", async ({
     const moved = shifts.filter(
       ({ position, height }) => position > TOLERANCE_PX || height > TOLERANCE_PX,
     );
+    const chipsAfter = await placesOfChips();
+    expect(chipsAfter).toHaveLength(places.length);
+    const distances = chipsAfter.flat().map((at, index) => Math.abs(at - places.flat()[index]!));
+    expect(Math.max(...distances), "pixels that a chip moved").toBeLessThanOrEqual(TOLERANCE_PX);
     expect(moved, `cards that moved with the battery at ${level} %`).toEqual([]);
   }
   await expectNoGap();

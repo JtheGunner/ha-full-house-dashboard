@@ -13,19 +13,23 @@ import {
 } from "../core/found/choices";
 import { placedByHand } from "../core/found/by-hand";
 import { foundIn, isAlone, type FoundGroup, type FoundLine } from "../core/found/lines";
+import { personText } from "../core/found/people";
 import { placeName, type Place } from "../core/found/places";
 import { restOf } from "../core/found/rest";
 import type { Home } from "../core/home-model";
+import { EveryMinute } from "../core/every-minute";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
 import { TOPIC_PATHS } from "../core/navigate";
 import type { ShownDashboard, TopicCards } from "../core/shown-dashboard";
 import { modeOf, styleOf } from "../core/tokens";
+import { sourcesToCheck, sourcesToWatch } from "../core/topics/presence";
 import type { HomeAssistant } from "../core/types";
 import { askStyles } from "../popup/controls/ask-controller";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { leaveSession, openSession, type FoundSession, type FoundView } from "./found-session";
 import { headingStyles, listHeading } from "./heading-card";
 import { lineListStyles } from "./line-list";
+import { PresenceCheck } from "./presence-check";
 
 /** From here on, lines of the same kind and reason stand together and are opened with a tap. */
 const BUNDLE_FROM = 6;
@@ -95,6 +99,10 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         display: grid;
         align-content: center;
       }
+      /* The text of a person changes and has space for the longest, which needs the whole width. */
+      .person > .words {
+        flex-basis: 75%;
+      }
       .texts {
         display: grid;
       }
@@ -124,6 +132,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         font-size: 14px;
         font-weight: 600;
         text-align: center;
+        overflow-wrap: anywhere;
         border-radius: var(--fh-radius-control);
         background: var(--fh-control);
       }
@@ -211,12 +220,22 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     `,
   ];
 
+  private readonly presence = new PresenceCheck(this, (hass) => {
+    const { config } = this;
+    return config ? sourcesToCheck(this.discoveryNow(hass).presence.persons) : [];
+  });
   private session: FoundSession | undefined;
   private stopSession: (() => void) | undefined;
   /** What was found with the choices that the dashboard does not have yet. */
   private corrected: { config: FullHouseConfig; home: Home; discovery: Discovery } | undefined;
   /** What a screen reader says after a choice. */
   private said: { key: string; name: string } | undefined;
+
+  constructor() {
+    super();
+    // A position becomes too old without a new state.
+    new EveryMinute(this);
+  }
 
   override connectedCallback(): void {
     super.connectedCallback();
@@ -235,9 +254,9 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     return { columns: "full", rows: "auto" };
   }
 
-  /** What was found depends on what there is, never on a state. */
-  protected override watched(): string[] {
-    return [];
+  /** What was found depends on what there is; only the lines of people depend on states, too. */
+  protected override watched(hass: HomeAssistant): string[] {
+    return sourcesToWatch(this.discoveryNow(hass).presence.persons);
   }
 
   /** After Home Assistant has drawn the page anew, whoever uses a keyboard goes on where they were. */
@@ -248,6 +267,11 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     if (!id || !isFree) return;
     const buttons = [...this.renderRoot.querySelectorAll<HTMLElement>(".choices button")];
     buttons.find(({ dataset }) => dataset.id === id)?.focus({ preventScroll: true });
+  }
+
+  /** With the choices so far. */
+  private discoveryNow(hass: HomeAssistant): Discovery {
+    return this.discoveryWith(hass, this.session?.configOf(this.dashboard) ?? this.dashboard);
   }
 
   private discoveryWith(hass: HomeAssistant, config: FullHouseConfig): Discovery {
@@ -301,7 +325,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   private viewOf({ hass, config, discovery }: Context): FoundView {
-    const lines = foundIn(hass, config, discovery);
+    const lines = foundIn(hass, config, discovery, this.presence.checks);
     return { lines, isAlone: isAlone(discovery, lines) };
   }
 
@@ -434,21 +458,30 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     const state = this.stateOf(context, line);
     const { subject, before } = line;
     if (!subject || !state || !before) return undefined;
-    if (state.is === before.is && state.isUsed === before.isUsed) return undefined;
+    // What is known of a source also changes without a choice, once it was checked.
+    if (subject.type === "person" && state.is === "shown" && before.is === "shown") {
+      const now = personText(hass, discovery, this.presence.checks, subject.leads[0]!);
+      return now === line.text ? undefined : now;
+    }
+    if (state.is === before.is && state.isUsed === before.isUsed && state.option === before.option)
+      return undefined;
     return changedText(hass, discovery, subject, state, before);
   }
 
   private item(context: Context, view: FoundView, line: FoundLine): TemplateResult {
     const { canChoose } = context;
-    const { key, name, text, icon, subject, group } = line;
+    const { key, name, text, longest, icon, subject, group } = line;
     const change = this.changeOf(context, line);
     const state = this.stateOf(context, line);
     const words = html`<span class="name">${name}</span>
       <span class="texts">
         <span class="label" aria-hidden=${change === undefined ? nothing : "true"}>${text}</span>
         ${change === undefined ? nothing : html`<span class="label">${change}</span>`}
+        ${longest === undefined ? nothing : html`<span class="label space" aria-hidden="true">${longest}</span>`}
       </span>`;
-    return html`<li class="item ${this.session!.hasProblem(key) ? "warning" : ""}">
+    return html`<li
+      class="item ${this.session!.hasProblem(key) ? "warning" : ""} ${longest === undefined ? "" : "person"}"
+    >
       <span class="icon"><ha-icon .icon=${icon}></ha-icon></span>
       ${
         group === "unsure"
@@ -473,7 +506,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     { hass, isWaiting }: Context,
     view: FoundView,
     line: FoundLine,
-    { label, other, isPressed, isDisabled = false, change }: Choice,
+    { label, text = t(hass, label), other, isPressed, isDisabled = false, setting, change }: Choice,
     index: number,
   ): TemplateResult {
     const id = `${line.key} ${index}`;
@@ -481,7 +514,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
       class=${isWaiting && !isDisabled ? "asks waiting" : "asks"}
       data-id=${id}
       data-other=${other ? t(hass, other) : ""}
-      aria-label="${t(hass, label)}: ${line.name}"
+      aria-label="${text}: ${line.name}"
       aria-pressed=${isPressed ?? nothing}
       ?disabled=${isDisabled || isWaiting}
       @click=${() => {
@@ -491,10 +524,10 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         session.frozen ??= view;
         session.pressed = id;
         this.said = { key: line.key, name: line.name };
-        void session.choose(this.hass!, line.key, change);
+        void session.choose(this.hass!, line.key, change, setting);
       }}
     >
-      <span>${t(hass, label)}</span>
+      <span>${text}</span>
     </button>`;
   }
 

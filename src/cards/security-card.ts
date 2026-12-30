@@ -1,8 +1,10 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { warningStyle } from "../core/accent";
+import { EveryMinute } from "../core/every-minute";
 import { t } from "../core/i18n";
 import { modeOf, styleOf } from "../core/tokens";
 import type { Line } from "../core/topics/household";
+import { everybodyIn, shownPersons, sourcesToCheck, sourcesToWatch } from "../core/topics/presence";
 import { securityOf, type SecurityView } from "../core/topics/security";
 import { TOPIC_LOOKS } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
@@ -10,6 +12,7 @@ import type { HomeAssistant } from "../core/types";
 import { cardStyles, FullHouseCard } from "./base-card";
 import { listHeading } from "./heading-card";
 import { lineList, lineListStyles, type TopicPageConfig } from "./line-list";
+import { PresenceCheck } from "./presence-check";
 
 /** Danger, the alarm system, everything that can be open by room, and who is at home. */
 export class SecurityCard extends FullHouseCard<TopicPageConfig> {
@@ -62,21 +65,37 @@ export class SecurityCard extends FullHouseCard<TopicPageConfig> {
     `,
   ];
 
+  private readonly presence = new PresenceCheck(this, (hass) => {
+    const discovery = this.discovery(hass);
+    return discovery.items.security.length > 0 ? sourcesToCheck(shownPersons(discovery)) : [];
+  });
+
+  constructor() {
+    super();
+    // A position becomes too old without a new state.
+    new EveryMinute(this);
+  }
+
   override getGridOptions(): Record<string, unknown> {
     return { columns: "full", rows: "auto" };
   }
 
   protected override watched(hass: HomeAssistant): string[] {
-    const { items, layout } = this.discovery(hass);
-    return [...watchedIn(hass, items.security), ...layout.people];
+    const discovery = this.discovery(hass);
+    return [
+      ...watchedIn(hass, discovery.items.security),
+      ...sourcesToWatch(shownPersons(discovery)),
+    ];
   }
 
   protected override render(): TemplateResult | typeof nothing {
     const { hass } = this;
     if (!hass) return nothing;
-    const { items, layout } = this.discovery(hass);
+    const discovery = this.discovery(hass);
+    const { items } = discovery;
     if (items.security.length === 0) return nothing;
-    const view = securityOf(hass, this.dashboard, items.security, layout.people);
+    const everyone = everybodyIn(hass, discovery, this.presence.checks);
+    const view = securityOf(hass, this.dashboard, items.security, everyone);
     const { danger, alarm, groups, people } = view;
     const list = (lines: Line[]): TemplateResult =>
       lineList(hass, lines, (entityId) => this.popup({ entityId }));

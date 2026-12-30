@@ -3,9 +3,11 @@ import { discoveryOf, type Discovery } from "../src/core/discovery/discovery";
 import { choicesOf, stateOf } from "../src/core/found/choices";
 import { foundIn, type FoundLine } from "../src/core/found/lines";
 import { buildHome } from "../src/core/home-model";
+import type { SourceChecks } from "../src/core/topics/presence";
 import type { HomeAssistant } from "../src/core/types";
 import { fixtureHass, type FixtureEntity } from "./fixture";
 import { contact, level, vacuum } from "./homes/parts";
+import { checksWith } from "./presence";
 
 export const AREAS = { hall: "Hall", kitchen: "Kitchen" };
 export const configOf = (topics?: TopicsConfig): FullHouseConfig => ({
@@ -19,9 +21,13 @@ export interface Page {
   discovery: Discovery;
   lines: FoundLine[];
 }
-export function pageOf(hass: HomeAssistant, config = configOf()): Page {
+export function pageOf(
+  hass: HomeAssistant,
+  config = configOf(),
+  checks: SourceChecks = checksWith(),
+): Page {
   const discovery = discoveryOf(hass, config, buildHome(hass, config));
-  return { hass, config, discovery, lines: foundIn(hass, config, discovery) };
+  return { hass, config, discovery, lines: foundIn(hass, config, discovery, checks) };
 }
 export const page = (entities: FixtureEntity[], topics?: TopicsConfig): Page =>
   pageOf(fixtureHass(AREAS, entities), configOf(topics));
@@ -29,8 +35,8 @@ export const page = (entities: FixtureEntity[], topics?: TopicsConfig): Page =>
 export const buttons = ({ hass, config, discovery }: Page, line: FoundLine): string[] =>
   line.subject
     ? choicesOf(line.subject, stateOf(hass, config, discovery, line.subject)).map(
-        ({ label, isPressed, isDisabled }) =>
-          `${label}${isPressed ? "*" : ""}${isDisabled ? "-" : ""}`,
+        ({ label, text = label, isPressed, isDisabled }) =>
+          `${text}${isPressed ? "*" : ""}${isDisabled ? "-" : ""}`,
       )
     : [];
 /** One text per line: its group, name, text and buttons; a star marks what is chosen. */
@@ -58,6 +64,6 @@ export const DOORS = ["front", "back"].flatMap((name) => contact(name, "hall"));
 export function press(at: Page, name: string, label: string): Page {
   const { subject } = at.lines.find((line) => line.name === name)!;
   const state = stateOf(at.hass, at.config, at.discovery, subject!);
-  const choice = choicesOf(subject!, state).find((item) => item.label === label)!;
+  const choice = choicesOf(subject!, state).find((item) => (item.text ?? item.label) === label)!;
   return pageOf(at.hass, choice.change(at.config));
 }

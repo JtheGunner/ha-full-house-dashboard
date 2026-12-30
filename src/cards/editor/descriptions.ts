@@ -29,6 +29,7 @@ const CHIP_LABELS: Record<ChipName, LocaleKey> = {
   humidity: "chip_humidity",
   presence: "chip_presence",
   all_good: "all_good",
+  people: "chip_people",
   dark_mode: "chip_dark_mode",
 };
 

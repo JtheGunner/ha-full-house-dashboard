@@ -2,11 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FixtureEntity } from "../../test/fixture";
 import { detector, many, reading, single, unregistered } from "../../test/homes/parts";
 import { find, findAll, mount, textOf, withState } from "../../test/mount";
+import { historyWith, person } from "../../test/presence";
 import { topicHass } from "../../test/topics";
 import { NOW } from "../../test/washer";
 import type { FullHouseConfig } from "../core/config";
 import { markGenerated } from "../core/saved-dashboard";
 import { forgetDashboards } from "../core/shown-dashboard";
+import { forgetPresenceChecks } from "../core/topics/presence-store";
 import type { HomeAssistant } from "../core/types";
 import type { FullHousePopup } from "../popup/popup";
 import type { HeaderCard } from "./header-card";
@@ -91,6 +93,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   forgetDashboards();
+  forgetPresenceChecks();
 });
 
 describe("fh-hints-card", () => {
@@ -254,6 +257,40 @@ describe("the chips beside the card with the hints", () => {
     await header.updateComplete;
     expect(chips(header)).toEqual(after);
     expect(spaces(header)).toEqual(space);
+  });
+
+  it.each([
+    ["beside", []],
+    ["below", ["88 hints"]],
+  ] as const)("keep the one for people in its place, with the list %s", async (layout, first) => {
+    placeCards(layout);
+    const all = home(battery("Remote", "80"), person("ada", "home"));
+    const hass: HomeAssistant = {
+      ...all,
+      themes: { darkMode: false } as HomeAssistant["themes"],
+      callWS: (async () => historyWith({ "person.ada": 4 })) as HomeAssistant["callWS"],
+    };
+    const { header } = await page(hass);
+    const settle = async (): Promise<void> => {
+      await new Promise((resolve) => setTimeout(resolve));
+      await header.updateComplete;
+    };
+    await settle();
+    const space = spaces(header);
+    // What a hint takes away comes last, so nothing stands behind it.
+    expect(space.map((text) => text.replace(/^8+/, "88"))).toEqual([
+      ...first,
+      "Ada at home",
+      "",
+      "All good",
+    ]);
+    header.hass = withState(header.hass!, "sensor.Remote_battery", "8");
+    await settle();
+    expect(chips(header)).toContain("Ada at home");
+    expect(chips(header)).not.toContain("All good");
+    expect(spaces(header)).toEqual(space);
+    const without = await page(header.hass, { hide_chips: ["people"] });
+    expect(spaces(without.header)).toEqual(space.filter((text) => text !== "Ada at home"));
   });
 });
 

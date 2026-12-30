@@ -35,6 +35,10 @@ full_house_demo:
 person:
   - id: mia
     name: Mia
+    device_trackers: [device_tracker.mia_phone, device_tracker.mia_wifi]
+  - id: ben
+    name: Ben
+    device_trackers: [device_tracker.ben_wifi]
 lovelace:
   resource_mode: yaml
   resources:

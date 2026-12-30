@@ -12,6 +12,7 @@ import {
 } from "../../../test/found";
 import { HOMES } from "../../../test/homes";
 import { contact, detector, level, machine, single, socket } from "../../../test/homes/parts";
+import { checksWith } from "../../../test/presence";
 import { discoveryOf } from "../discovery/discovery";
 import { buildHome } from "../home-model";
 import type { FullHouseConfig } from "../config";
@@ -278,7 +279,10 @@ it("a socket is settled once the only machine beside it turns out to be none", (
 });
 
 /** What the topics show, entity by entity, and which sockets have a switch. */
-function decided({ discovery: { rated, layout, people, sockets, switchable } }: Page): string[] {
+function decided({
+  config,
+  discovery: { rated, layout, people, sockets, switchable },
+}: Page): string[] {
   const isToday = (ability: string): boolean => ["events", "tasks"].includes(ability);
   return [
     ...rated
@@ -289,10 +293,14 @@ function decided({ discovery: { rated, layout, people, sockets, switchable } }: 
         ),
       ),
     ...people.filter((id) => layout.people.includes(id)).map((id) => `${id} `),
+    ...Object.entries(config.topics?.presence ?? {}).map((choice) => choice.join(" by ")),
     ...sockets,
     ...switchable.map((id) => `${id} switch`),
   ].sort();
 }
+
+const openQuestions = ({ discovery: { doubts, presence } }: Page): number =>
+  doubts.length + presence.asked.length;
 
 /** What a line may say, by what was decided. */
 function expectedStates(at: Page, { subject }: FoundLine): LineState["is"][] {
@@ -300,6 +308,11 @@ function expectedStates(at: Page, { subject }: FoundLine): LineState["is"][] {
   const { sockets, switchable, doubts, rated } = at.discovery;
   if (subject!.type === "socket")
     return [sockets.has(id) ? "no_switch" : switchable.includes(id) ? "switch" : "settled"];
+  if (subject!.type === "presence") {
+    const { asked, persons, dismissed } = at.discovery.presence;
+    if (persons.some(({ chosen }) => chosen === id)) return ["shown"];
+    return [asked.includes(id) ? "unsure" : dismissed.includes(id) ? "left_out" : "settled"];
+  }
   if (decided(at).some((entry) => entry.startsWith(`${id} `))) return ["shown"];
   const isPart = rated.some(
     ({ ability, entities }) => ability === "wears" && entities.includes(id),
@@ -382,7 +395,9 @@ describe.each(LEFT_CARDS)("on a dashboard edited by hand with %s", (_name, cards
       return { hass, config: next, discovery, lines: [] };
     };
     const at = placed(config);
-    const lines = foundIn(hass, config, at.discovery).filter(({ subject }) => subject);
+    const lines = foundIn(hass, config, at.discovery, checksWith()).filter(
+      ({ subject }) => subject,
+    );
     const kinds = [...new Map(lines.map((line) => [line.kind + line.text, line])).values()];
     for (const line of kinds)
       for (const choice of choicesOf(line.subject!, stateIn(at, line))) {
@@ -390,7 +405,7 @@ describe.each(LEFT_CARDS)("on a dashboard edited by hand with %s", (_name, cards
         const now = placed(choice.change(config));
         const isChanged =
           JSON.stringify(decided(now)) !== JSON.stringify(decided(at)) ||
-          now.discovery.doubts.length !== at.discovery.doubts.length;
+          openQuestions(now) !== openQuestions(at);
         expect(isChanged, `${line.key} ${choice.label}`).toBe(true);
       }
   });
@@ -443,12 +458,12 @@ describe.each(PAGES)("in %s", (_name, open) => {
       for (const { label, change } of choices(at, line)) {
         const now = after(change(at.config));
         const states = JSON.stringify(decided(now));
-        const doubts = now.discovery.doubts.length;
+        const doubts = openQuestions(now);
         for (const other of kinds)
           for (const choice of choices(now, other)) {
             const next = after(choice.change(now.config));
             const isChanged =
-              JSON.stringify(decided(next)) !== states || next.discovery.doubts.length !== doubts;
+              JSON.stringify(decided(next)) !== states || openQuestions(next) !== doubts;
             expect(isChanged, `${other.key} ${choice.label} after ${line.key} ${label}`).toBe(true);
           }
       }

@@ -72,6 +72,8 @@ export interface TopicsConfig {
   leave_out?: EntityItem[];
   /** Switches that were taken for the socket of an appliance by mistake. */
   switchable?: EntityItem[];
+  /** Which entity tells whether a person is at home, by the id of the person. */
+  presence?: Record<string, string>;
   hide?: TopicName[];
 }
 
@@ -201,6 +203,12 @@ function checkSection(section: unknown, path: string, fail: Fail): void {
   }
 }
 
+const isPresenceChoice = ([person, source]: [string, unknown]): boolean =>
+  person.startsWith("person.") &&
+  isEntityItem(person) &&
+  typeof source === "string" &&
+  isEntityItem(source);
+
 function checkTopics(topics: unknown, fail: Fail): void {
   if (topics === undefined) return;
   if (!isRecord(topics)) return fail("topics", "config_topics");
@@ -212,6 +220,10 @@ function checkTopics(topics: unknown, fail: Fail): void {
       if (!list.every((name) => TOPIC_NAMES.includes(name))) fail("topics.hide", "config_topic");
     } else if (!list.every(isEntityItem)) fail(`topics.${key}`, "config_entities");
   }
+  const { presence } = topics;
+  if (presence === undefined) return;
+  if (!isRecord(presence) || !Object.entries(presence).every(isPresenceChoice))
+    fail("topics.presence", "config_presence");
 }
 
 function checkHints(hints: unknown, fail: Fail): void {

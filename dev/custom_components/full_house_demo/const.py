@@ -3,7 +3,7 @@ several raw readings per presence sensor, light groups, plants, machines behind 
 that only counts, a list of somebody else's tickets and an area for online services."""
 
 DOMAIN = "full_house_demo"
-PLATFORMS = ["binary_sensor", "button", "calendar", "climate", "cover", "fan", "light", "lock", "media_player", "select", "sensor", "switch", "todo", "vacuum", "weather"]
+PLATFORMS = ["binary_sensor", "button", "calendar", "climate", "cover", "device_tracker", "fan", "light", "lock", "media_player", "select", "sensor", "switch", "todo", "vacuum", "weather"]
 
 AREAS = {
     "Wohnzimmer": "mdi:sofa",
@@ -132,6 +132,11 @@ ENTITIES = [
     ("binary_sensor", "entrance_motion", "Bewegung Eingang", "Eingang", "entrance_motion", {"class": "motion"}),
     ("media_player", "radio_service", "Internetradio", "Online-Dienste", "radio_service", {"state": "idle", "service": True}),
     ("sensor", "followers", "Follower", "Online-Dienste", "social", {"value": 128, "service": True}),
+    ("device_tracker", "mia_phone", "Mia Handy", None, None, {"gps": True}),
+    ("device_tracker", "mia_wifi", "Mia WLAN", None, None, {"home": True}),
+    ("device_tracker", "ben_wifi", "Ben WLAN", None, None, {}),
+    # A network knows more than people.
+    ("device_tracker", "network_switch", "Netzwerk-Switch", None, None, {"home": True}),
     # The days are counted from today, so that there is always something to see.
     ("calendar", "family", "Familie", None, None, {"events": [
         {"title": "Geburtstag Mia", "day": 0},
@@ -145,3 +150,12 @@ ENTITIES = [
     ("todo", "tickets", "Tickets Hausverwaltung", None, None, {"items": [("Klingel im Treppenhaus prüfen", None), ("Kellerlicht ersetzen", None)]}),
     ("weather", "weather", "Wetter", None, None, {}),
 ]
+
+# The state at the end of the invented past week, and how often it changed. The phone is jumpy.
+PRESENCE_CHANGES = {
+    "person.mia": ("home", 12),
+    "device_tracker.mia_phone": ("not_home", 46),
+    "device_tracker.mia_wifi": ("home", 12),
+    "person.ben": ("not_home", 9),
+    "device_tracker.ben_wifi": ("not_home", 9),
+}
