@@ -166,9 +166,17 @@ function needsReport(
 ): Report[] {
   const { needs } = householdOf(hass, config, household, now);
   if (needs.length === 0) return [];
-  const words = t(hass, needs.length === 1 ? "needs_you" : "need_you");
-  const names = listOf(needs.map(({ name }) => name));
-  return [{ figure: `${needs.length} ${words}`, details: [names], mention: `${names} ${words}` }];
+  const words = (count: number): string => t(hass, count === 1 ? "needs_you" : "need_you");
+  const names = new Set(needs.map(({ name }) => name));
+  const list = listOf([...names]);
+  return [
+    {
+      figure: `${needs.length} ${words(needs.length)}`,
+      details: [list],
+      // The words first: the end of the line can be cut.
+      mention: `${words(names.size)}: ${list}`,
+    },
+  ];
 }
 
 /** A device of both topics counts once. */

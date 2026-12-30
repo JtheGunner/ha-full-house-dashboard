@@ -122,8 +122,10 @@ There is one exception: a sensor without a `translation_key` is recognised by it
 - When settings exist per room under the same key, those with ids such as `select.<vacuum>_room_1_cleaning_mode` are never used, and of the others the shortest is that of the whole vacuum. Whoever renames the ids of the rooms may have to `hide` them.
 - Roborock's station is a device of its own. It belongs to the vacuum whose identifier it carries, followed by `_dock`.
 - An entity the user has hidden is not replaced by a similar one.
-- Roborock's Q10 reports how long a part has been used, not what is left. That does not tell when it is due, so it has no upkeep.
+- Roborock's Q10 reports how long a part has been used, not what is left. That does not tell when it is due, so the preset has no upkeep for it. A level whose meaning the user gave on "What was found" is listed.
 - The keys were read from the source of the integrations. Only the invented home has been tried, not a vacuum of each make.
+
+**Upkeep of any device** (`src/core/upkeep.ts`): the popup lists the parts its preset knows and those that the topics found, each once, so it never lacks what a line in Household has said. This also covers devices without a preset, such as printers, lawn mowers and washing machines.
 
 **Air purifiers** (`src/core/air-purifier-preset.ts`), entities of the kind `fan` with the keys of `xiaomi_miio`, including Airfresh VA2, VA4, A1 and T2017:
 
@@ -134,7 +136,7 @@ There is one exception: a sensor without a `translation_key` is recognised by it
 | More from this device | PM2.5, PM10, temperature, humidity and CO2, only when a filter and a reading are known; otherwise the first twelve entities                                    |
 
 - PM2.5 has the key `aqi` on most models and none on Airfresh A1 and T2017, where its `device_class` tells. The integration sets `aqi` in its source (read in Home Assistant 2026.12.2), but its text files do not contain it.
-- The days that are left are not shown; the percentage is enough.
+- The days that are left and the hours used are not shown where there is a percentage; it is enough.
 - A fan without a known filter is not taken for a purifier, whatever it measures.
 - A filter that reports nothing when the popup opens has a line with a dash, so that nothing moves when its value arrives.
 - IKEA's purifiers (`tradfri`) use the keys `aqi` and `filter_life_remaining` as well and are recognised, too. They report the filter in hours.

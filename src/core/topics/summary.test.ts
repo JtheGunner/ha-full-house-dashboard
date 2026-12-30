@@ -123,12 +123,17 @@ describe("a tile for both topics", () => {
     summary("home", [...partsOf({ door: "on" }), ...entities], language).line;
 
   it("names what needs the user behind what is more urgent", () => {
-    expect(line(washer("finished"))).toBe("Kitchen · Washer needs you");
-    expect(line([...washer("finished"), ...plants(1)])).toBe(
-      "Kitchen · Washer, plant.dry_1 need you",
-    );
-    expect(line(washer("finished"), "de")).toBe("Kitchen · Washer braucht dich");
+    expect(line(washer("finished"))).toBe("Kitchen · needs you: Washer");
+    const several = [...washer("finished"), ...plants(1)];
+    expect(line(several)).toBe("Kitchen · need you: Washer, plant.dry_1");
+    expect(line(washer("finished"), "de")).toBe("Kitchen · braucht dich: Washer");
+    expect(line(several, "de")).toBe("Kitchen · brauchen dich: Washer, plant.dry_1");
     expect(line(washer("off"))).toBe("Kitchen");
+  });
+
+  it("speaks of one name when two devices share it", () => {
+    const ferns = many(2, (index) => named(unregistered(`plant.fern_${index}`), "problem", "Fern"));
+    expect(line(ferns)).toBe("Kitchen · needs you: Fern");
   });
 });
 
@@ -172,7 +177,7 @@ describe("a shared tile", () => {
     expect(shared("off", "off")).toMatchObject({ figure: "All good", isQuiet: true });
     expect(shared("finished", "on")).toMatchObject({
       figure: "1 open",
-      line: "Kitchen · Washer needs you",
+      line: "Kitchen · needs you: Washer",
     });
     expect(shared("finished", "on", "security").figure).toBe("1 open");
   });

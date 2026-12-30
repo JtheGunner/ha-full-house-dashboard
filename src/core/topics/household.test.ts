@@ -100,9 +100,32 @@ describe("what needs the user", () => {
     const { needs } = view([...washer("finished", "on"), ink("5"), ink("3", {}, "Cyan")]);
     expect(brief(needs)).toEqual([
       "Washer: Finished · Maintenance due",
-      "Printer: Cyan 3 % · Black 5 %",
+      "Printer: Cyan 3 % and 1 more",
     ]);
     expect(needs[1]!.level).toBe(3);
+  });
+
+  it("counts the parts that are due, not those that are good", () => {
+    const text = (...states: string[]): string =>
+      view(states.map((state, index) => ink(state, {}, `Ink ${index}`))).needs[0]!.text;
+    expect(text("3", "60", "70")).toBe("Ink 0 3 %");
+    expect(text("60", "3", "2", "1")).toBe("Ink 3 1 % and 2 more");
+  });
+
+  it("counts a part once that tells its level in percent and as a time", () => {
+    const brush = (key: string, state: string, unit: string): FixtureEntity =>
+      level(key, "robot", "kitchen", {
+        name: "Brush",
+        deviceName: "Robot",
+        state,
+        attributes: { unit_of_measurement: unit },
+      });
+    const both = [brush("main_brush_time_left", "0", "h"), brush("main_brush_left", "2", "%")];
+    expect(brief(view(both).needs)).toEqual(["Robot: Brush 2 %"]);
+  });
+
+  it("names only the least good part when all are good", () => {
+    expect(brief(view([ink("70"), ink("60", {}, "Cyan")]).fine)).toEqual(["Printer: Cyan 60 %"]);
   });
 
   it("has a level only where the text says it", () => {

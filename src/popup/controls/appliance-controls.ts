@@ -3,11 +3,10 @@ import { discoveryFor, EMPTY_CONFIG } from "../../cards/base-card";
 import { progressBar, progressStyles } from "../../components/progress";
 import type { FullHouseConfig } from "../../core/config";
 import type { ProgramParts } from "../../core/discovery/abilities";
-import { machineFor, partsOf } from "../../core/discovery/discovery";
+import { machineFor } from "../../core/discovery/discovery";
 import { EveryMinute } from "../../core/every-minute";
 import { asTitle, t } from "../../core/i18n";
 import { isUnavailable } from "../../core/state";
-import { dueParts } from "../../core/topics/household";
 import { dueMaintenance, machineOf, type MachineView } from "../../core/topics/machine";
 import type { HomeAssistant } from "../../core/types";
 import { controlStyles, DeviceControls, type IconButton } from "./base-controls";
@@ -93,8 +92,7 @@ export class ApplianceControls extends DeviceControls {
             ${this.buttons(this.actions(hass, has, view.state), true)}
           </div>`
         : nothing,
-      tasks ? this.due(t(hass, "maintenance_due"), tasks) : nothing,
-      ...dueParts(hass, partsOf(discovery, machine.thing)).map((part) => this.due(part)),
+      tasks ? this.due(hass, tasks) : nothing,
     ];
   }
 
@@ -136,9 +134,9 @@ export class ApplianceControls extends DeviceControls {
     ];
   }
 
-  private due(what: string, tasks: string[] = []): TemplateResult {
+  private due(hass: HomeAssistant, tasks: string[]): TemplateResult {
     return html`<div class="row maintenance">
-      <div class="caption">${what}</div>
+      <div class="caption">${t(hass, "maintenance_due")}</div>
       ${tasks.length > 0 ? html`<div class="tasks">${tasks.join(" · ")}</div>` : nothing}
     </div>`;
   }

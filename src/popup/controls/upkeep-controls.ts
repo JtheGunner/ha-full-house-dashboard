@@ -1,11 +1,12 @@
 import { css, html, nothing, type PropertyValues } from "lit";
-import { entityIdSet, type FullHouseConfig } from "../../core/config";
-import { presetOf } from "../../core/device-preset";
+import { discoveryFor, EMPTY_CONFIG } from "../../cards/base-card";
+import type { FullHouseConfig } from "../../core/config";
 import { t } from "../../core/i18n";
 import { nameOnDevice } from "../../core/names";
-import { isPercentage, partLevels, type DevicePreset, type PartLevel } from "../../core/preset";
+import { isPercentage, partLevels, type PartLevel } from "../../core/preset";
 import { formatPercent, stateText } from "../../core/state";
 import type { HomeAssistant } from "../../core/types";
+import { upkeepOf, type Upkeep } from "../../core/upkeep";
 import { AskController, askStyles } from "./ask-controller";
 import { controlStyles, DeviceControls } from "./base-controls";
 
@@ -13,11 +14,7 @@ import { controlStyles, DeviceControls } from "./base-controls";
 type PartLine = Pick<PartLevel, "sensor" | "reset" | "isPercent">;
 
 /** The parts whose sensor reports nothing right now. */
-const withoutLevel = (
-  hass: HomeAssistant,
-  { parts }: DevicePreset,
-  levels: PartLevel[],
-): PartLine[] =>
+const withoutLevel = (hass: HomeAssistant, { parts }: Upkeep, levels: PartLevel[]): PartLine[] =>
   parts
     .filter(({ sensor }) => !levels.some((level) => level.sensor === sensor))
     .map((part) => ({ ...part, isPercent: isPercentage(hass, part.sensor) }));
@@ -53,6 +50,10 @@ export class UpkeepControls extends DeviceControls {
       /* What does not fit is cut; a second line would move the others when a level changes. */
       .part .row {
         grid-template-columns: minmax(0, 1fr);
+      }
+      /* Without a button, no gap for one either. */
+      .part .row:only-child {
+        grid-column: 1 / -1;
       }
       .part .caption {
         gap: 6px;
@@ -104,11 +105,12 @@ export class UpkeepControls extends DeviceControls {
   }
 
   protected override controls(hass: HomeAssistant): unknown[] {
-    const preset = presetOf(hass, this.entity, this.dashboard?.hide);
-    if (!preset) return [];
-    const levels = partLevels(hass, preset, entityIdSet(this.dashboard?.topics?.used));
+    const dashboard = this.dashboard ?? EMPTY_CONFIG;
+    const upkeep = upkeepOf(hass, dashboard, discoveryFor(hass, dashboard), this.entity);
+    if (!upkeep) return [];
+    const levels = partLevels(hass, upkeep);
     if (this.atOpening.length === 0) {
-      const unknown = preset.keepsUnknownParts ? withoutLevel(hass, preset, levels) : [];
+      const unknown = upkeep.keepsUnknownParts ? withoutLevel(hass, upkeep, levels) : [];
       this.atOpening = [...levels, ...unknown];
     }
     return this.atOpening.map((part) =>

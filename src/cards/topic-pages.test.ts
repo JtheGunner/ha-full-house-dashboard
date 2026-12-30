@@ -70,22 +70,29 @@ describe("SteadyLines", () => {
 });
 
 describe("a line with levels", () => {
-  it("can cut the name of a part, never its figure", async () => {
-    const part = (key: string, name: string, state: string): FixtureEntity =>
-      level(key, "robot", "hall", { name, deviceName: "Robot", state });
-    const element = await household(
-      topicHass(
-        [part("filter_left", "Remaining filter life", "38"), part("brush_left", "Brush", "60")],
-        AREAS,
-      ),
+  const part = (key: string, name: string, state: string): FixtureEntity =>
+    level(key, "robot", "hall", { name, deviceName: "Robot", state });
+  /** What can be cut is in brackets. */
+  const piecesOf = async (...parts: FixtureEntity[]): Promise<string[]> => {
+    const element = await household(topicHass(parts, AREAS));
+    return [...find(element, ".pieces").children].map((child) =>
+      child.classList.contains("what") ? `[${textOf(child)}]` : textOf(child),
     );
-    expect(lines(element)).toContain("Robot: Remaining filter life 38 % · Brush 60 %");
-    const pieces = findAll(element, ".piece").map((piece) =>
-      [...piece.children].map((child) => `${child.className}: ${textOf(child)}`),
-    );
-    expect(pieces).toEqual([
-      ["what: Remaining filter life", "amount: 38 %"],
-      ["dot: ·", "what: Brush", "amount: 60 %"],
+  };
+
+  it("can cut the name of a part, never its figure or how many more are due", async () => {
+    const filter = part("filter_left", "Remaining filter life", "3");
+    expect(await piecesOf(filter)).toEqual(["[Remaining filter life]", "3 %"]);
+    expect(await piecesOf(filter, part("brush_left", "Brush", "5"))).toEqual([
+      "[Remaining filter life]",
+      "3 % and 1 more",
+    ]);
+    const done = washer({ state: "finished", time: "0", changed: hoursAgo(1) }, "robot");
+    expect(await piecesOf(...done, filter)).toEqual([
+      "[Finished]",
+      "·",
+      "[Remaining filter life]",
+      "3 %",
     ]);
   });
 });

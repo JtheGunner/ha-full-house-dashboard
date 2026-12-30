@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
+import { largeHome } from "../../test/homes/large-home";
+import { level } from "../../test/homes/parts";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import { bathroom, NOW, RUNNING, WASHER, washer, withSocket } from "../../test/washer";
 import type { FullHouseConfig, PopupsConfig, PopupSection } from "../core/config";
@@ -638,6 +640,18 @@ describe("the popup of an air purifier", () => {
     expect(rows(popup)).toEqual([{ entity: "sensor.temperature", name: "Temperature" }]);
   });
 
+  it("has one line for a filter that also tells its time", async () => {
+    const time = (key: string, unit: string): FixtureEntity => ({
+      ...filter,
+      id: `sensor.${key}`,
+      key,
+      attributes: { unit_of_measurement: unit },
+    });
+    const times = [time("filter_hours_used", "h"), time("filter_left_time", "d")];
+    const popup = await open(purifier(...times, filter), { entityId: "fan.a" });
+    expect(await levels(popup)).toEqual(["Filter42"]);
+  });
+
   it("shows what it has when no filter is known", async () => {
     const popup = await open(purifier(buzzer, temperature, humidity), { entityId: "fan.a" });
     expect(headings(popup)).toEqual(["History", "More from this device"]);
@@ -679,6 +693,79 @@ describe("the popup of an air purifier", () => {
       expect(await levels(popup)).toEqual(["Filter42"]);
     },
   );
+});
+
+describe("the upkeep in the popup of any device with parts", () => {
+  const upkeepOf = async (popup: Element): Promise<string[]> => {
+    const upkeep = find<UpkeepControls>(popup, "fh-upkeep-controls");
+    await upkeep.updateComplete;
+    return findAll(upkeep, ".part").map(
+      (part) =>
+        [...part.querySelectorAll(".caption > *")].map(textOf).join(" ") +
+        (part.classList.contains("due") ? " !" : ""),
+    );
+  };
+  const listed = (popup: Element): string =>
+    JSON.stringify(findAll<EmbeddedCard>(popup, "fh-embedded-card").map(({ config }) => config));
+  const part = (key: string, device: string, state: string, rest = {}): FixtureEntity =>
+    level(key, device, "living", { name: key, state, ...rest });
+
+  it("lists all inks of a printer, whichever one was opened", async () => {
+    let hass = largeHome();
+    for (const ink of ["black", "cyan"]) hass = withState(hass, `sensor.printer_${ink}`, "3");
+    const popup = await open(hass, { entityId: "sensor.printer_black" });
+    expect(headings(popup)[0]).toBe("Upkeep");
+    expect(await upkeepOf(popup)).toHaveLength(2);
+    expect((await upkeepOf(popup)).every((text) => text.endsWith("!"))).toBe(true);
+  });
+
+  it("does not repeat them under what else the device offers", async () => {
+    // Many printers do not mark their inks as diagnostic.
+    const ink = (name: string, state: string): FixtureEntity =>
+      part("marker", "printer", state, { id: `sensor.${name}`, category: undefined, name });
+    const status = { id: "sensor.status", device: "printer", area: "living" };
+    const hass = fixtureHass({}, [ink("black", "3"), ink("cyan", "60"), status]);
+    const popup = await open(hass, { entityId: "sensor.black" });
+    expect(await upkeepOf(popup)).toEqual(["black 3 !", "cyan 60"]);
+    expect(listed(popup)).toContain("sensor.status");
+    expect(listed(popup)).not.toContain("sensor.cyan");
+  });
+
+  it.each(["vacuum", "lawn_mower"])(
+    "lists good parts of a %s as well as due ones",
+    async (kind) => {
+      const hass = fixtureHass({}, [
+        { id: `${kind}.robot`, device: "robot", area: "living" },
+        part("filter_left", "robot", "60"),
+        part("main_brush_left", "robot", "4"),
+        part("main_brush_time_left", "robot", "0", { attributes: { unit_of_measurement: "h" } }),
+        part("blade_left", "robot", "80"),
+      ]);
+      const popup = await open(hass, { entityId: `${kind}.robot` });
+      expect(await upkeepOf(popup)).toEqual([
+        "main_brush_left 4 !",
+        "filter_left 60",
+        "blade_left 80",
+      ]);
+    },
+  );
+
+  it("lists those of a machine below its controls", async () => {
+    const parts = [part("filter_left", "washer", "5"), part("brush_left", "washer", "60")];
+    const popup = await open(bathroom(...washer(RUNNING), ...parts), { entityId: WASHER });
+    expect(headings(popup)[0]).toBe("Upkeep");
+    expect(await upkeepOf(popup)).toEqual(["filter_left 5 % !", "brush_left 60 %"]);
+  });
+
+  it("is offered in the editor", async () => {
+    const hass = { ...largeHome(), user: { is_admin: true } };
+    const popup = await open(hass, { entityId: "sensor.printer_black" });
+    find(popup, "button.edit").click();
+    await popup.updateComplete;
+    const editor = find<PopupEditor>(popup, "fh-popup-editor");
+    await editor.updateComplete;
+    expect(textOf(find(editor, "li"))).toContain("Upkeep");
+  });
 });
 
 describe("the popup of a machine", () => {

@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- "Upkeep" is in the popup of every device with parts that wear out, such as a printer or a lawn mower, and lists all of them.
 - The socket of a machine has no switch on its card any more, and its popup asks before it switches off. `topics: switchable` brings the switch back.
 - The paths `topic-today`, `topic-household`, `topic-security`, `topic-home`, `topic-unassigned` and `topic-found` belong to the dashboard. An own page needs another one.
 - Without `style:` the dashboard now shows `lamplight`. Set `style: focus` for the former look.

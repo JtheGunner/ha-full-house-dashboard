@@ -111,13 +111,13 @@ A page is written like a view in any other dashboard. It needs a `title` and eit
 
 Sections that exist already:
 
-| Name       | Shows                                                    |
-| ---------- | -------------------------------------------------------- |
-| `controls` | The controls of the device                               |
-| `members`  | The single lights of a group                             |
-| `upkeep`   | Parts of a robot vacuum or an air purifier that wear out |
-| `history`  | The history                                              |
-| `device`   | "More from this device"                                  |
+| Name       | Shows                                                |
+| ---------- | ---------------------------------------------------- |
+| `controls` | The controls of the device                           |
+| `members`  | The single lights of a group                         |
+| `upkeep`   | The level of every part of the device that wears out |
+| `history`  | The history                                          |
+| `device`   | "More from this device"                              |
 
 Own content, in `sections` or `add`, each with an optional `title`:
 

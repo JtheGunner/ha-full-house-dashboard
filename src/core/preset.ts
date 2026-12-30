@@ -2,11 +2,18 @@ import { entityIdOf, type EntityItem } from "./config";
 import { domainOf, reportedNumber } from "./state";
 import type { HassEntityRegistryEntry, HomeAssistant } from "./types";
 
+/** What wears out or needs cleaning, by the sensor that tells its level. */
+export interface DevicePart {
+  sensor: string;
+  reset?: string;
+  /** Whether the sensor says what is used up, not what is left. */
+  isUsed?: boolean;
+}
+
 /** What the presets of all kinds of devices have in common. */
 export interface DevicePreset {
   readings: string[];
-  /** What wears out or needs cleaning, by the sensor that tells what is left of it. */
-  parts: { sensor: string; reset?: string }[];
+  parts: DevicePart[];
 }
 
 export interface Recognised {
@@ -87,15 +94,14 @@ export function levelOf(hass: HomeAssistant, sensor: string, isUsed = false): Le
   return { value, isPercent: true, isUsed, isDue };
 }
 
-/** The parts with a known level, the most urgent first. `used` are those that count up. */
+/** The parts with a known level, the most urgent first. */
 export function partLevels(
   hass: HomeAssistant,
-  preset: DevicePreset,
-  used: ReadonlySet<string> = new Set(),
+  { parts }: Pick<DevicePreset, "parts">,
 ): PartLevel[] {
-  return preset.parts
+  return parts
     .flatMap((part) => {
-      const level = levelOf(hass, part.sensor, used.has(part.sensor));
+      const level = levelOf(hass, part.sensor, part.isUsed);
       return level ? [{ ...part, ...level }] : [];
     })
     .sort(
@@ -113,6 +119,6 @@ export function partLevels(
 export const readingsOf = (preset: DevicePreset | undefined): string[] | undefined =>
   preset && preset.parts.length > 0 && preset.readings.length > 0 ? preset.readings : undefined;
 
-/** What the upkeep shows of the preset. */
-export const inUpkeep = ({ parts }: DevicePreset): string[] =>
+/** What the upkeep shows. */
+export const inUpkeep = ({ parts }: Pick<DevicePreset, "parts">): string[] =>
   parts.flatMap(({ sensor, reset }) => (reset ? [sensor, reset] : [sensor]));

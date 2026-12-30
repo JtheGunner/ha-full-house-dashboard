@@ -17,6 +17,7 @@ import { SOLID_SURFACES } from "../core/surfaces";
 import { domainOf, isActive, isUnavailable, lookOf, stateText } from "../core/state";
 import { isBusy, machineOf } from "../core/topics/machine";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
+import { upkeepOf, type Upkeep } from "../core/upkeep";
 import { currentUrlPath } from "../core/dashboard-store";
 import { onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
 import { BackButton } from "./back-button";
@@ -374,6 +375,10 @@ export class FullHousePopup extends LitElement {
     return machineFor(discoveryFor(hass, this.dashboard), entityId);
   }
 
+  private upkeep(hass: HomeAssistant, entityId: string): Upkeep | undefined {
+    return upkeepOf(hass, this.dashboard, discoveryFor(hass, this.dashboard), entityId);
+  }
+
   /** Whether a switch probably gives a machine its power; its controls ask before they cut it off. */
   private isSocket(hass: HomeAssistant, entityId: string): boolean {
     return discoveryFor(hass, this.dashboard).sockets.has(entityId);
@@ -544,7 +549,7 @@ export class FullHousePopup extends LitElement {
         : this.block(t(hass, "single_lights"), this.entityCards(members));
     }
     if (section === "upkeep")
-      return presetOf(hass, entityId, this.dashboard.hide)?.parts.length
+      return this.upkeep(hass, entityId)
         ? this.block(
             t(hass, "upkeep"),
             html`<fh-upkeep-controls
@@ -599,6 +604,7 @@ export class FullHousePopup extends LitElement {
   private others(hass: HomeAssistant, entityId: string, sections: PopupSection[]): string[] {
     const { hide } = this.dashboard;
     const preset = presetOf(hass, entityId, hide);
+    const upkeep = this.upkeep(hass, entityId);
     const hasControls = sections.includes("controls");
     const hasUpkeep = sections.includes("upkeep");
     const readings = hasControls && hasUpkeep ? readingsOf(preset) : undefined;
@@ -611,7 +617,7 @@ export class FullHousePopup extends LitElement {
     const machine = this.machine(hass, entityId);
     const shown = [
       ...(hasControls ? (preset?.controls ?? machine?.entities ?? []) : []),
-      ...(hasUpkeep && preset ? inUpkeep(preset) : []),
+      ...(hasUpkeep && upkeep ? inUpkeep(upkeep) : []),
     ];
     return deviceEntities(hass, entityId, hide)
       .filter((id) => !shown.includes(id))

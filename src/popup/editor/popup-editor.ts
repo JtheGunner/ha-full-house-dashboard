@@ -1,5 +1,6 @@
 import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
+import { discoveryFor } from "../../cards/base-card";
 import type { CustomSection, FullHouseConfig, PopupsConfig, PopupSection } from "../../core/config";
 import { SaveError, savePopups } from "../../core/dashboard-store";
 import { t, type LocaleKey } from "../../core/i18n";
@@ -17,6 +18,7 @@ import {
 } from "../../core/popup-edit";
 import { domainOf } from "../../core/state";
 import type { HomeAssistant } from "../../core/types";
+import { upkeepOf } from "../../core/upkeep";
 import { toYaml } from "../../core/yaml";
 import { hasControls, needsControls, withNeededControls } from "../controls";
 import { editorStyles, listStyles } from "./editor-styles";
@@ -333,7 +335,9 @@ export class PopupEditor extends LitElement {
 
   private available() {
     const { hass, entity, dashboard } = this;
-    return availableSections(entity, !!hass && hasControls(hass, entity, dashboard));
+    if (!hass) return availableSections(entity, false);
+    const hasUpkeep = upkeepOf(hass, dashboard, discoveryFor(hass, dashboard), entity);
+    return availableSections(entity, hasControls(hass, entity, dashboard), !!hasUpkeep);
   }
 
   private readonly complete = (sections: PopupSection[]): PopupSection[] => {

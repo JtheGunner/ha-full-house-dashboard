@@ -80,7 +80,7 @@ export function tileFor(
   return household.length + security.length > 0 ? { topic, household, security } : undefined;
 }
 
-/** The parts of a device that wear out, unless the user left them out. */
+/** The levels of parts that a device tells, unless the user left them out. */
 export const partsOf = ({ rated }: Pick<Discovery, "rated">, thing: Thing): WearPart[] =>
   rated.flatMap((item) => (item.isShown && item.thing === thing ? (item.parts ?? []) : []));
 

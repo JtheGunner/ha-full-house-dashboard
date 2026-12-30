@@ -8,10 +8,11 @@ import { nameOfDevice, nameOnDevice } from "../names";
 import { levelOf } from "../preset";
 import { formatPercent, isUnavailable, lookOf, reportedState, stateText } from "../state";
 import type { HomeAssistant } from "../types";
+import { distinctParts } from "../upkeep";
 import { alertText, errorText, isAlerting, reportsError } from "../vacuum-preset";
 import { dueMaintenance, MACHINE_ICON, machineOf, needsUser, type MachineView } from "./machine";
 
-/** A part of a text. Where space is short, the name is cut and the amount is not. */
+/** A piece of a text. Where space is short, the name is cut and the amount is not. */
 export interface Piece {
   name: string;
   amount?: string;
@@ -23,7 +24,7 @@ export interface Line {
   entity: string;
   name: string;
   text: string;
-  /** The text in its parts, if one of them has an amount. */
+  /** The text in pieces, if one of them has an amount. */
   pieces?: Piece[];
   icon: string;
   /** What is left of its most worn part, in percent; only where the text says it as well. */
@@ -54,7 +55,10 @@ interface Device {
   parts: WearPart[];
 }
 
-interface Need extends Piece {
+interface Need {
+  text: string;
+  /** The worn part that it is about. */
+  part?: Piece;
   /** The smaller, the more urgent. */
   rank: number;
   isWarning: boolean;
@@ -139,7 +143,13 @@ function devicesOf(items: Rated[]): Device[] {
     if (ability === "care") device.plants.push(...entities);
     device.parts.push(...parts);
   }
-  return [...devices.values()];
+  return [...devices.values()].map((device) => ({
+    ...device,
+    parts: distinctParts(
+      device.parts,
+      (sensor) => device.thing.facts.find(({ id }) => id === sensor)?.key,
+    ),
+  }));
 }
 
 /** What stands for the device itself, not for a part of it. */
@@ -177,18 +187,18 @@ function needsOf(hass: HomeAssistant, device: Device, now: Date): Need[] {
   const needs: Need[] = [];
   if (machine && needsUser(hass, machine, now)) {
     const { figure, state } = machineOf(hass, machine, now);
-    needs.push({ name: figure, rank: RANK.machine, isWarning: state === "stopped" });
+    needs.push({ text: figure, rank: RANK.machine, isWarning: state === "stopped" });
   }
   for (const cleaner of cleaners)
     if (hass.states[cleaner]?.state === "error")
-      needs.push({ name: faultOf(hass, thing, cleaner), rank: RANK.machine, isWarning: true });
+      needs.push({ text: faultOf(hass, thing, cleaner), rank: RANK.machine, isWarning: true });
   if (machine && dueMaintenance(hass, machine))
-    needs.push({ name: t(hass, "maintenance_due"), rank: RANK.maintenance, isWarning: true });
-  for (const { name, amount } of dueLevels(hass, parts))
-    needs.push({ name, amount, rank: RANK.part, isWarning: true });
+    needs.push({ text: t(hass, "maintenance_due"), rank: RANK.maintenance, isWarning: true });
+  const worst = worstDue(hass, parts);
+  if (worst) needs.push({ text: textOf(worst), part: worst, rank: RANK.part, isWarning: true });
   for (const plant of plants)
     for (const text of plantProblems(hass, plant) ?? [])
-      needs.push({ name: text, rank: RANK.plant, isWarning: true });
+      needs.push({ text, rank: RANK.plant, isWarning: true });
   return needs;
 }
 
@@ -196,10 +206,16 @@ function lineOf(hass: HomeAssistant, device: Device, needs: Need[]): { rank: num
   const entity = entityOf(device);
   const levels = levelsOf(hass, device.parts);
   const [worst] = levels;
-  const pieces: Piece[] =
+  // Of several parts, the text has the most worn one; the popup lists them all.
+  const part = needs.length > 0 ? needs.find((need) => need.part)?.part : worst;
+  const others =
     needs.length > 0
-      ? needs
-      : [...device.plants.map((id) => ({ name: stateText(hass, hass.states[id]) })), ...levels];
+      ? needs.filter((need) => !need.part).map(({ text }) => text)
+      : device.plants.map((id) => stateText(hass, hass.states[id]));
+  const pieces: Piece[] = [
+    ...(others.length > 0 ? [{ name: others.join(" · ") }] : []),
+    ...(part ? [part] : []),
+  ];
   return {
     // Without a need it is beyond all others.
     rank: Math.min(...needs.map(({ rank }) => rank)),
@@ -207,9 +223,7 @@ function lineOf(hass: HomeAssistant, device: Device, needs: Need[]): { rank: num
       entity,
       name: nameOfDevice(hass, entity),
       text: pieces.map(textOf).join(" · "),
-      pieces: pieces.some(({ amount }) => amount !== undefined)
-        ? pieces.map(({ name, amount }) => ({ name, amount }))
-        : undefined,
+      pieces: part && pieces,
       icon: iconOf(hass, device, entity),
       // Beside a need, the text has only the parts that are due.
       level: needs.length === 0 || worst?.isDue ? worst?.percent : undefined,
@@ -235,15 +249,16 @@ const levelsOf = (hass: HomeAssistant, parts: WearPart[]): Level[] =>
         Number(b.isDue) - Number(a.isDue) || (a.percent ?? Infinity) - (b.percent ?? Infinity) || 0,
     );
 
-const dueLevels = (hass: HomeAssistant, parts: WearPart[]): Level[] =>
-  levelsOf(hass, parts).filter(({ isDue }) => isDue);
+/** The most worn part that is due, and how many more are. */
+function worstDue(hass: HomeAssistant, parts: WearPart[]): Piece | undefined {
+  const [worst, ...others] = levelsOf(hass, parts).filter(({ isDue }) => isDue);
+  if (!worst || others.length === 0) return worst;
+  const more = t(hass, "and_more").replace("{count}", String(others.length));
+  return { name: worst.name, amount: `${worst.amount} ${more}` };
+}
 
 const textOf = ({ name, amount }: Piece): string =>
   amount === undefined ? name : `${name} ${amount}`;
-
-/** What the list says about the parts that are due. */
-export const dueParts = (hass: HomeAssistant, parts: WearPart[]): string[] =>
-  dueLevels(hass, parts).map(textOf);
 
 function describe(hass: HomeAssistant, { sensor, isUsed }: WearPart): Level | undefined {
   const level = levelOf(hass, sensor, isUsed);

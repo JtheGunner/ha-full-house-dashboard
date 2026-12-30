@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { FixtureEntity } from "../../../test/fixture";
-import { level } from "../../../test/homes/parts";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../../test/mount";
 import { bathroom, NOW, RUNNING, WASHER, washer, type Says } from "../../../test/washer";
 import type { FullHouseConfig } from "../../core/config";
@@ -105,20 +103,6 @@ describe("fh-appliance-controls", () => {
       due_tasks: [null, { id: "x" }, 3],
     });
     expect(textOf(find(await controls(nameless), ".maintenance"))).toBe("Maintenance due");
-  });
-
-  it("names worn parts that are due like the list does", async () => {
-    const filter = (state: string): FixtureEntity =>
-      level("filter_left", "washer", "bath", { name: "Filter", state });
-    const worn = await controls(bathroom(...washer(RUNNING), filter("5")));
-    expect(findAll(worn, ".maintenance").map(textOf)).toEqual(["Filter 5 %"]);
-    const both = await controls(bathroom(...washer({ ...RUNNING, due: ["Descale"] }), filter("5")));
-    expect(findAll(both, ".maintenance").map(textOf)).toEqual([
-      "Maintenance due Descale",
-      "Filter 5 %",
-    ]);
-    const fine = await controls(bathroom(...washer(RUNNING), filter("50")));
-    expect(findAll(fine, ".maintenance")).toHaveLength(0);
   });
 
   it.each(["paused", "delay_wait", "off", "finished", "unavailable"])(

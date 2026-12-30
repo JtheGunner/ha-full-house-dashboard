@@ -51,19 +51,13 @@ export const lineListStyles = css`
   .line .label {
     min-height: 1.35em;
   }
-  /* What does not fit beside the first piece wraps out of sight, so that no figure is cut. */
+  /* Names are cut, figures and what stands with them never. */
   .pieces {
     display: flex;
-    flex-wrap: wrap;
-    column-gap: 0.3em;
-    height: 1.35em;
-  }
-  .piece {
-    display: flex;
     gap: 0.3em;
-    max-width: 100%;
   }
   .what {
+    min-width: 1.2em;
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -108,11 +102,9 @@ const piecesOf = (pieces: Piece[]): TemplateResult =>
   html`<span class="label pieces">
     ${pieces.map(
       ({ name, amount }, index) =>
-        html`<span class="piece">
-          ${index === 0 ? nothing : html`<span class="dot">·</span>`}
+        html`${index === 0 ? nothing : html`<span class="dot">·</span>`}
           <span class="what">${name}</span>
-          ${amount === undefined ? nothing : html`<span class="amount">${amount}</span>`}
-        </span>`,
+          ${amount === undefined ? nothing : html`<span class="amount">${amount}</span>`}`,
     )}
   </span>`;
 

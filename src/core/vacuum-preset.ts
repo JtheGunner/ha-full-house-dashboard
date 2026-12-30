@@ -147,6 +147,10 @@ export const vacuumPartResets = (sensorKey: string): string[] | undefined =>
     ? [`reset_${sensorKey}`]
     : PARTS.find(({ sensors }) => sensors.includes(sensorKey))?.resets;
 
+/** The keys of all sensors for the same part as this one, the best first; undefined for no known part. */
+export const vacuumPartSensors = (sensorKey: string): string[] | undefined =>
+  PARTS.find(({ sensors }) => sensors.includes(sensorKey))?.sensors;
+
 /** The device of an entity, and its station where the integration makes that a device of its own. */
 function devicesOf(hass: HomeAssistant, entityId: string): Set<string> {
   const own = hass.entities[entityId]?.device_id;

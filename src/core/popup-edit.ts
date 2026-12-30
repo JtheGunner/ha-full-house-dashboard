@@ -111,12 +111,16 @@ export function applySections(
 }
 
 /** The automatic sections that can show something for a kind of device. */
-export function availableSections(entityId: string, hasControls: boolean): BuiltInSection[] {
+export function availableSections(
+  entityId: string,
+  hasControls: boolean,
+  hasUpkeep = false,
+): BuiltInSection[] {
   return BUILT_IN_SECTIONS.filter(
     (section) =>
       (section !== "controls" || hasControls) &&
       (section !== "members" || domainOf(entityId) === "light") &&
-      (section !== "upkeep" || ["vacuum", "fan"].includes(domainOf(entityId))),
+      (section !== "upkeep" || hasUpkeep || ["vacuum", "fan"].includes(domainOf(entityId))),
   );
 }
 
