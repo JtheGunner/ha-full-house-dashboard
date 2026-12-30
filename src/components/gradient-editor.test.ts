@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { find, findAll, mount, textOf } from "../../test/mount";
-import { backgroundProblem, type ColorsBackground, readStops } from "../core/background";
+import {
+  backgroundProblem,
+  type ColorsBackground,
+  MAX_COLORS,
+  readStops,
+} from "../core/background";
 import { adaptStops } from "../core/background-legible";
 import { surfacesOf } from "../core/background-paint";
 import type { Rgb } from "../core/color";
@@ -82,6 +87,11 @@ const angleField = (element: Element): HTMLInputElement | null =>
 /** What says why the text of a field does not count. */
 const reasonOf = (element: Element, field: HTMLElement): string =>
   textOf(find(element, `#${field.getAttribute("aria-describedby")}`));
+
+async function leave(element: GradientEditor, field: HTMLElement): Promise<void> {
+  field.dispatchEvent(new FocusEvent("blur"));
+  await element.updateComplete;
+}
 
 function button(element: Element, name: string): HTMLButtonElement {
   const found = findAll<HTMLButtonElement>(element, "button").find(
@@ -206,6 +216,51 @@ describe("the bar", () => {
     pointer(track, "pointercancel", 70);
     pointer(track, "pointermove", 90);
     expect(colors()).toEqual(THREE);
+  });
+
+  it("adds nothing when the finger leaves the bar downwards before it is lifted", async () => {
+    const { element, values } = await editor(BLACK_TO_WHITE);
+    const bar = find(element, ".bar");
+    pointer(bar, "pointerdown", 30, { clientY: 20 });
+    pointer(bar, "pointerup", 30, { clientY: 90 });
+    pointer(bar, "pointerdown", 30, { clientY: 20 });
+    pointer(bar, "pointermove", 30, { clientY: 90 });
+    pointer(bar, "pointerup", 30, { clientY: 20 });
+    expect(values).toEqual([]);
+    pointer(bar, "pointerdown", 30, { clientY: 20 });
+    pointer(bar, "pointerup", 30, { clientY: 23 });
+    expect(values).toHaveLength(1);
+  });
+
+  it.each<[string, (element: GradientEditor) => void]>([
+    ["a point is removed", (element) => button(element, "Remove colour 2").click()],
+    ["the held point is removed", (element) => press(points(element)[0]!, "Delete")],
+    ["a template is chosen", (element) => button(element, "Template 1").click()],
+    ["a colour is added", (element) => button(element, "Add colour").click()],
+    ["the shape changes", (element) => button(element, "Radial").click()],
+  ])("brings nothing back when %s in a drag that is then cancelled", async (_, act) => {
+    const { element, values } = await editor(THREE);
+    const track = find(element, ".track");
+    pointer(points(element)[0]!, "pointerdown", 0);
+    pointer(track, "pointermove", 20);
+    await element.updateComplete;
+    act(element);
+    await element.updateComplete;
+    const [count, colors] = [values.length, values.at(-1)!.colors];
+    pointer(track, "pointermove", 70);
+    pointer(track, "pointercancel", 70);
+    await element.updateComplete;
+    expect(values).toHaveLength(count);
+    expect(points(element)).toHaveLength(colors.length);
+  });
+
+  it("keeps its points when the template that is shown is chosen again in a drag", async () => {
+    const { element } = await editor(GRADIENT_TEMPLATES[0]!);
+    pointer(points(element)[0]!, "pointerdown", 0);
+    button(element, "Template 1").click();
+    pointer(find(element, ".track"), "pointercancel", 0);
+    await element.updateComplete;
+    expect(points(element)).toHaveLength(3);
   });
 
   it("ends the drag when the capture of the pointer is lost", async () => {
@@ -364,8 +419,9 @@ describe("adding and removing", () => {
 
   it("allows as many colours as the configuration", () => {
     const sky = (count: number): object => ({ sky: { colors: Array(count).fill("#fff") } });
-    expect(backgroundProblem(sky(8))).toBeUndefined();
-    expect(backgroundProblem(sky(9))).toBeDefined();
+    expect(MAX_COLORS).toBe(8);
+    expect(backgroundProblem(sky(MAX_COLORS))).toBeUndefined();
+    expect(backgroundProblem(sky(MAX_COLORS + 1))).toBeDefined();
   });
 
   it("shows one colour as a plain area, moves its point and takes a second one", async () => {
@@ -391,16 +447,51 @@ describe("the fields", () => {
     const [field] = hexFields(element);
     await type(element, field!, "#2A7B");
     expect(values).toEqual([]);
+    // The rest may follow, so nothing is wrong yet.
+    expect(field!.getAttribute("aria-invalid")).toBe("false");
+    await leave(element, field!);
     expect(field!.value).toBe("#2A7B");
     expect(field!.getAttribute("aria-invalid")).toBe("true");
     expect(reasonOf(element, field!)).toBe("Write a colour such as #2a7b9b or 42, 123, 155.");
-    field!.dispatchEvent(new FocusEvent("blur"));
-    await element.updateComplete;
-    expect(field!.value).toBe("#2A7B");
     await type(element, field!, "#2A7B9B");
     expect(colors()).toEqual(["#2a7b9b 0", "#00ff00 50", "#0000ff 100"]);
     expect(field!.getAttribute("aria-invalid")).toBe("false");
     expect(field!.hasAttribute("aria-describedby")).toBe(false);
+  });
+
+  it.each(["300, 0, 0", "0, 0, 256", "300", "#fff 50", "#ggg", "blue", "#1234567", "1, 2, 3, 4"])(
+    "refuses %s at once, as the configuration would, and keeps the text",
+    async (text) => {
+      const { element, values } = await editor(THREE);
+      const [field] = hexFields(element);
+      await type(element, field!, text);
+      expect(values).toEqual([]);
+      expect(field!.value).toBe(text);
+      expect(field!.getAttribute("aria-invalid")).toBe("true");
+      expect(reasonOf(element, field!)).toBe("Write a colour such as #2a7b9b or 42, 123, 155.");
+      await leave(element, field!);
+      expect(field!.value).toBe(text);
+      expect(field!.getAttribute("aria-invalid")).toBe("true");
+    },
+  );
+
+  it("marks nothing while a valid text is typed letter by letter", async () => {
+    const { element, values } = await editor(THREE);
+    for (const [field, text] of [
+      [hexFields(element)[0]!, "#2a7b9b"],
+      [hexFields(element)[1]!, "42, 123, 155"],
+      [placeFields(element)[0]!, "62,5"],
+      [placeFields(element)[1]!, "7.25"],
+      [angleField(element)!, "-45,5"],
+    ] as const)
+      for (let length = 0; length <= text.length; length += 1) {
+        await type(element, field, text.slice(0, length));
+        expect(field.getAttribute("aria-invalid"), text.slice(0, length)).toBe("false");
+      }
+    expect(values.at(-1)).toEqual({
+      colors: ["#2a7b9b 7.25", "#2a7b9b 62.5", "#0000ff 100"],
+      angle: -45.5,
+    });
   });
 
   it.each([
@@ -431,6 +522,7 @@ describe("the fields", () => {
     const [field] = placeFields(element);
     for (const text of ["", "150", "-1", "x"]) {
       await type(element, field!, text);
+      await leave(element, field!);
       expect(field!.value).toBe(text);
       expect(field!.getAttribute("aria-invalid")).toBe("true");
       expect(reasonOf(element, field!)).toBe("Write a number from 0 to 100.");
@@ -469,6 +561,7 @@ describe("the fields", () => {
     const { element, values } = await editor(BLACK_TO_WHITE);
     const field = angleField(element)!;
     await type(element, field, "-");
+    await leave(element, field);
     expect(values).toEqual([]);
     expect(field.getAttribute("aria-invalid")).toBe("true");
     expect(reasonOf(element, field)).toBe("Write a number such as 90.");

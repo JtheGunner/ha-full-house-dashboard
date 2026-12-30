@@ -16,8 +16,6 @@ export interface Gradient {
   angle: number;
 }
 
-/** As many as `backgroundProblem` allows. */
-export const MAX_COLORS = 8;
 const DEFAULT_ANGLE = 180;
 
 /** Two decimals: a third of the way is 33.33, not 33.333333333333336. */

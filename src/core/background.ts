@@ -32,7 +32,7 @@ export interface Stop {
   place: number;
 }
 
-const MAX_COLORS = 8;
+export const MAX_COLORS = 8;
 
 // A key with the value `undefined` counts as absent, here and wherever a configuration is read.
 export const isPicture = (background: Background): background is PictureBackground =>
@@ -43,6 +43,12 @@ const isWholeDay = (own: StyleBackground): own is Background => {
   return colors !== undefined || image !== undefined;
 };
 
+/** A colour without a place. `parseColor` cuts a channel above 255 off; here it is a mistake. */
+export function readPlainColor(text: string): Rgb | undefined {
+  const channels = text.trim().startsWith("#") ? [] : text.split(",");
+  return channels.some((channel) => Number(channel) > 255) ? undefined : parseColor(text);
+}
+
 /**
  * A colour and, after its last space, maybe a place. A number after a comma is a channel of
  * `r, g, b`, not a place.
@@ -51,10 +57,8 @@ const PLACED = /^(.*[^,\s])\s+(\d+(?:\.\d+)?)$/;
 
 function readColor(text: string): { color: Rgb; place?: number } | undefined {
   const [, written = text, place] = PLACED.exec(text.trim()) ?? [];
-  const color = parseColor(written);
-  // `parseColor` cuts a channel above 255 off; here it is a mistake.
-  const channels = written.startsWith("#") ? [] : written.split(",");
-  if (!color || channels.some((channel) => Number(channel) > 255)) return undefined;
+  const color = readPlainColor(written);
+  if (!color) return undefined;
   if (place === undefined) return { color };
   return Number(place) <= 100 ? { color, place: Number(place) } : undefined;
 }

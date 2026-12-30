@@ -8,15 +8,14 @@ import {
   unsafeCSS,
 } from "lit";
 import { repeat } from "lit/directives/repeat.js";
-import type { ColorsBackground } from "../core/background";
-import { parseColor, type Rgb, toCss } from "../core/color";
+import { type ColorsBackground, MAX_COLORS, readPlainColor } from "../core/background";
+import { type Rgb, toCss } from "../core/color";
 import {
   barCss,
   changePoint,
   colorAt,
   freestPlace,
   type Gradient,
-  MAX_COLORS,
   type Point,
   readGradient,
   swatchCss,
@@ -53,6 +52,7 @@ const INSET_PX = 22;
 interface Gesture {
   pointerId: number;
   x: number;
+  y: number;
   /** The point that is held, and the gradient before it was moved. */
   held?: { point: Point; before: Gradient };
   hasMoved: boolean;
@@ -68,16 +68,30 @@ interface Field {
   inputMode?: "decimal";
   problem: LocaleKey;
   isValid: (text: string) => boolean;
+  /** Whether more letters can make the text valid, so that it is not wrong yet. */
+  isBeginning: (text: string) => boolean;
   take: (text: string) => void;
 }
 
+const numberOf = (text: string): number => Number(text.replace(",", "."));
+
 const placeOf = (text: string): number | undefined => {
-  const place = /^\d+([.,]\d+)?$/.test(text.trim()) ? Number(text.replace(",", ".")) : NaN;
+  const place = /^\d+([.,]\d+)?$/.test(text.trim()) ? numberOf(text) : NaN;
   return place <= 100 ? Number(place.toFixed(2)) : undefined;
 };
 
+const isPlaceBeginning = (text: string): boolean =>
+  /^(\d+[.,]?)?$/.test(text.trim()) && numberOf(text) <= 100;
+
 const angleOf = (text: string): number | undefined =>
-  /^-?\d+([.,]\d+)?$/.test(text.trim()) ? Number(text.replace(",", ".")) : undefined;
+  /^-?\d+([.,]\d+)?$/.test(text.trim()) ? numberOf(text) : undefined;
+
+const isAngleBeginning = (text: string): boolean => /^-?(\d+[.,]?)?$/.test(text.trim());
+
+const isColorBeginning = (text: string): boolean =>
+  /^#[\da-f]{0,6}$/i.test(text.trim()) ||
+  (/^\s*(\d+\s*(,\s*(\d+\s*(,\s*)?)?)?)?$/.test(text) &&
+    text.split(",").every((channel) => Number(channel) <= 255));
 
 /**
  * Edits the colours of a background on a bar with points. Shows `value` and fires
@@ -90,6 +104,7 @@ export class GradientEditor extends LitElement {
     gradient: { state: true },
     selected: { state: true },
     drafts: { state: true },
+    typing: { state: true },
     announcement: { state: true },
   };
 
@@ -255,8 +270,10 @@ export class GradientEditor extends LitElement {
         box-shadow: inset 0 0 0 1px var(--fh-line);
       }
       .templates button[aria-pressed="true"] {
-        outline: 2px solid var(--fh-text);
-        outline-offset: 2px;
+        /* Inside, because the ring around a button is that of the keyboard focus. */
+        box-shadow:
+          inset 0 0 0 3px var(--fh-text),
+          inset 0 0 0 5px var(--fh-surface);
       }
       /* Six in a row would be narrower than a finger needs. */
       @container (max-width: 303px) {
@@ -296,6 +313,8 @@ export class GradientEditor extends LitElement {
   declare selected: number | undefined;
   /** Texts of fields that are being typed or are not valid. */
   declare drafts: Record<string, string>;
+  /** The field that is being typed in. */
+  declare typing: string | undefined;
   declare announcement: string;
 
   /**
@@ -434,8 +453,9 @@ export class GradientEditor extends LitElement {
       class: "hex",
       label: t(hass, "gradient_color_text", { number }),
       problem: "gradient_color_invalid",
-      isValid: (text) => parseColor(text) !== undefined,
-      take: (text) => this.changePoint(id, { color: parseColor(text)! }),
+      isValid: (text) => readPlainColor(text) !== undefined,
+      isBeginning: isColorBeginning,
+      take: (text) => this.changePoint(id, { color: readPlainColor(text)! }),
     };
     const placeField: Field = {
       key: `${id}-place`,
@@ -445,6 +465,7 @@ export class GradientEditor extends LitElement {
       inputMode: "decimal",
       problem: "gradient_place_invalid",
       isValid: (text) => placeOf(text) !== undefined,
+      isBeginning: isPlaceBeginning,
       take: (text) => this.changePoint(id, { place: placeOf(text)! }),
     };
     return html`<li
@@ -477,9 +498,11 @@ export class GradientEditor extends LitElement {
     </li>`;
   }
 
-  private isInvalid({ key, isValid }: Field): boolean {
+  /** Whether to say that the text does not count: at once only where no more letters can help. */
+  private isWrong({ key, isValid, isBeginning }: Field): boolean {
     const draft = this.drafts[key];
-    return draft !== undefined && !isValid(draft);
+    if (draft === undefined || isValid(draft)) return false;
+    return this.typing !== key || !isBeginning(draft);
   }
 
   /**
@@ -488,7 +511,7 @@ export class GradientEditor extends LitElement {
    */
   private field(field: Field): TemplateResult {
     const { key, text, label, inputMode } = field;
-    const isInvalid = this.isInvalid(field);
+    const isWrong = this.isWrong(field);
     return html`<input
       type="text"
       class=${field.class}
@@ -498,23 +521,25 @@ export class GradientEditor extends LitElement {
       spellcheck="false"
       inputmode=${inputMode ?? nothing}
       aria-label=${label ?? nothing}
-      aria-invalid=${isInvalid}
-      aria-describedby=${isInvalid ? `reason-${key}` : nothing}
+      aria-invalid=${isWrong}
+      aria-describedby=${isWrong ? `reason-${key}` : nothing}
       .value=${this.drafts[key] ?? text}
       @input=${(event: Event) => {
         const typed = (event.target as HTMLInputElement).value;
         if (field.isValid(typed)) field.take(typed);
         // After the change, which forgets what was typed before.
         this.drafts = { ...this.drafts, [key]: typed };
+        this.typing = key;
       }}
       @blur=${() => {
-        if (!this.isInvalid(field)) this.dropDraft(key);
+        this.typing = undefined;
+        if (field.isValid(this.drafts[key] ?? text)) this.dropDraft(key);
       }}
     />`;
   }
 
   private reason(hass: HomeAssistant, field: Field): TemplateResult | typeof nothing {
-    if (!this.isInvalid(field)) return nothing;
+    if (!this.isWrong(field)) return nothing;
     return html`<p class="note reason" id="reason-${field.key}">${t(hass, field.problem)}</p>`;
   }
 
@@ -546,6 +571,7 @@ export class GradientEditor extends LitElement {
       class: "angle",
       problem: "gradient_angle_invalid",
       isValid: (text) => angleOf(text) !== undefined,
+      isBeginning: isAngleBeginning,
       take: (text) => this.change({ ...gradient, angle: angleOf(text)! }),
     };
     const isLinear = gradient.shape === "linear";
@@ -599,13 +625,14 @@ export class GradientEditor extends LitElement {
 
   private readonly onDown = (event: PointerEvent): void => {
     if (event.button !== 0 || this.gesture || !this.gradient) return;
-    const { pointerId, clientX: x } = event;
+    const { pointerId, clientX: x, clientY: y } = event;
     const id = Number((event.target as HTMLElement).closest<HTMLElement>(".point")?.dataset.id);
     const point = this.gradient.points.find((other) => other.id === id);
     if (point) this.selected = point.id;
     this.gesture = {
       pointerId,
       x,
+      y,
       hasMoved: false,
       ...(point && { held: { point, before: this.gradient } }),
     };
@@ -617,11 +644,15 @@ export class GradientEditor extends LitElement {
     const { gesture } = this;
     if (gesture?.pointerId !== event.pointerId) return;
     const distance = event.clientX - gesture.x;
-    if (!gesture.hasMoved && Math.abs(distance) < DRAG_START_PX) return;
+    // A point moves along the bar only, but a tap on the bar may not leave its place in any way.
+    const moved = gesture.held
+      ? Math.abs(distance)
+      : Math.hypot(distance, event.clientY - gesture.y);
+    if (!gesture.hasMoved && moved < DRAG_START_PX) return;
     this.gesture = { ...gesture, hasMoved: true };
     if (!gesture.held) return;
     const { id, place } = gesture.held.point;
-    this.movePoint(id, place + this.percentOf(distance));
+    this.movePoint(id, place + this.percentOf(distance), true);
   };
 
   private readonly onUp = (event: PointerEvent): void => {
@@ -671,14 +702,15 @@ export class GradientEditor extends LitElement {
   }
 
   /** To a whole percent; nobody can aim at less with a finger or a key. */
-  private movePoint(id: number, place: number): void {
+  private movePoint(id: number, place: number, isDrag = false): void {
     this.dropDraft(`${id}-place`);
-    this.changePoint(id, { place: withinBar(Math.round(place)) });
+    this.changePoint(id, { place: withinBar(Math.round(place)) }, isDrag);
   }
 
-  private changePoint(id: number, change: { color?: Rgb; place?: number }): void {
+  private changePoint(id: number, change: { color?: Rgb; place?: number }, isDrag = false): void {
     const { gradient } = this;
-    if (gradient) this.change({ ...gradient, points: changePoint(gradient.points, id, change) });
+    if (!gradient) return;
+    this.change({ ...gradient, points: changePoint(gradient.points, id, change) }, isDrag);
   }
 
   /** The new point, unless the gradient is full. */
@@ -738,8 +770,12 @@ export class GradientEditor extends LitElement {
     );
   }
 
-  /** Shows the change and tells it, unless it is none. */
-  private change(gradient: Gradient): void {
+  /**
+   * Shows the change and tells it, unless it is none. One from elsewhere ends a drag: cancelled
+   * later, the drag would bring back the gradient from before that change.
+   */
+  private change(gradient: Gradient, isDrag = false): void {
+    if (!isDrag) this.gesture = undefined;
     const isNew = !this.gradient || !isSame(gradient, this.gradient);
     this.gradient = gradient;
     if (!isNew) return;
@@ -753,4 +789,4 @@ const isSame = (a: Gradient, b: Gradient): boolean =>
   JSON.stringify(writeGradient(a)) === JSON.stringify(writeGradient(b));
 
 const colorOf = (event: Event): Rgb | undefined =>
-  parseColor((event.target as HTMLInputElement).value);
+  readPlainColor((event.target as HTMLInputElement).value);
