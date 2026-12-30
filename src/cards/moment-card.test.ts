@@ -279,6 +279,13 @@ describe("the place of the moment area", () => {
       expect(heights(loading)).toEqual(expected);
     });
 
+    it("cuts no shadow at its sides and still has the width of the card", async () => {
+      const stage = getComputedStyle(find(await show(on(RULES, { height })), ".stage"));
+      const [margin, padding] = [parseFloat(stage.marginLeft), parseFloat(stage.paddingLeft)];
+      expect(padding).toBeGreaterThanOrEqual(8);
+      expect(margin).toBe(-padding);
+    });
+
     it("tells Home Assistant how much space it needs", async () => {
       const element = await show(on(RULES, { height }));
       expect(element.getCardSize()).toBe(Math.ceil(parseInt(whole) / 50));

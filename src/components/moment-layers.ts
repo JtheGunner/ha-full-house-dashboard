@@ -51,8 +51,8 @@ export const momentLayerStyles = css`
     align-items: start;
     box-sizing: content-box;
     height: ${STAGE_PX.medium}px;
-    margin: -1px -4px;
-    padding: 1px 4px;
+    margin: -1px -8px;
+    padding: 1px 8px;
     overflow: hidden;
   }
   :host([size="small"]) .stage {

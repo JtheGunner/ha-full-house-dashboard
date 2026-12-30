@@ -24690,8 +24690,8 @@ var hM = {
     align-items: start;
     box-sizing: content-box;
     height: ${hM.medium}px;
-    margin: -1px -4px;
-    padding: 1px 4px;
+    margin: -1px -8px;
+    padding: 1px 8px;
     overflow: hidden;
   }
   :host([size="small"]) .stage {
