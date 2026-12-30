@@ -1,3 +1,4 @@
+import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { isUnavailable } from "./state";
 import type { HassEntityState, HomeAssistant } from "./types";
 
@@ -53,6 +54,28 @@ export const isAway = (state: HassEntityState | undefined): boolean =>
 export function onLampValues(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
+}
+
+/** Draws an element again after such a change, as long as it shows a lamp with a switch. */
+export class LampValueUpdates implements ReactiveController {
+  private stop: (() => void) | undefined;
+
+  constructor(
+    private readonly host: ReactiveControllerHost,
+    private readonly showsPair: () => boolean,
+  ) {
+    host.addController(this);
+  }
+
+  hostConnected(): void {
+    this.stop = onLampValues(() => {
+      if (this.showsPair()) this.host.requestUpdate();
+    });
+  }
+
+  hostDisconnected(): void {
+    this.stop?.();
+  }
 }
 
 const notify = (): void => [...listeners].forEach((listener) => listener());

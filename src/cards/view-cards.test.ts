@@ -886,6 +886,7 @@ describe("fh-room-card", () => {
       covers: [],
       openings: [],
       presence: [],
+      lightPairs: {},
       ...lists,
     }) as unknown as Room;
   const states = (...entities: [string, string][]): HomeAssistant =>

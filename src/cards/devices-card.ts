@@ -3,6 +3,7 @@ import { checkOptions, requireOption } from "../core/card-options";
 import { entityIdOf } from "../core/config";
 import { machinesOf } from "../core/discovery/discovery";
 import { languageOf, t } from "../core/i18n";
+import { withoutDoubles } from "../core/light-pairs";
 import { roomGroups } from "../core/room-groups";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
@@ -67,7 +68,7 @@ export class DevicesCard extends FullHouseCard<DevicesCardConfig> {
   /** Devices that the user has chosen stay, whatever is chosen for the topics. */
   private items(hass: HomeAssistant): DeviceItem[] {
     const { entities, robots } = this.config ?? {};
-    if (entities || !robots) return entities ?? [];
+    if (entities || !robots) return withoutDoubles(this.home(hass), entities ?? []);
     return this.discovery(hass).items.household.flatMap(({ ability, entities }) =>
       ability === "cleans" ? entities : [],
     );

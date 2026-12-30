@@ -1,10 +1,11 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { deviceSwitch } from "../components/switch";
 import { accentStyle, deviceColor } from "../core/accent";
-import { runTap, type CardAction } from "../core/card-actions";
+import { pairToggle, runTap, type CardAction } from "../core/card-actions";
 import { checkOptions, colorText, requireOption } from "../core/card-options";
 import { CLIMATE, COVER, MEDIA, stepTemperature, supports } from "../core/features";
 import { t } from "../core/i18n";
+import { adjustLight, type ShownState } from "../core/light-pairs";
 import { friendlyName, nameInRoom } from "../core/names";
 import { PendingValues } from "../core/pending";
 import { roomGroups } from "../core/room-groups";
@@ -157,7 +158,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
   protected override render(): TemplateResult | typeof nothing {
     const { hass, config } = this;
     if (!hass || !config) return nothing;
-    const state = hass.states[config.entity];
+    const state = this.shownStateOf(hass, config.entity);
     const full = friendlyName(state, config.entity);
     const room = this.roomOf(hass, config.entity);
     const name = config.name || nameInRoom(full, config.full_name ? undefined : room?.name);
@@ -186,11 +187,14 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
 
   private tap(event: Event): void {
     const { entity, tap_action } = this.config!;
+    const { hass } = this;
+    const state = hass && this.shownStateOf(hass, entity);
     const openPopup = (entityId = entity): void => this.popup({ entityId });
     runTap(event.currentTarget as HTMLElement, {
-      entityId: entity,
+      entityId: state?.entity_id ?? entity,
       action: tap_action,
       automatic: openPopup,
+      toggle: hass && pairToggle(hass, state),
       openPopup,
     });
   }
@@ -198,7 +202,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
   /** Stays while the device is off, only faint, so that the card keeps its height when switched. */
   private control(
     hass: HomeAssistant,
-    state: HassEntityState,
+    state: ShownState,
     name: string,
   ): TemplateResult | typeof nothing {
     switch (domainOf(state.entity_id)) {
@@ -207,11 +211,11 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
         return html`<fh-slider
           .value=${brightnessPercent(state) ?? 0}
           .min=${1}
-          .disabled=${state.state !== "on"}
+          .disabled=${state.state !== "on" || state.lamp?.is === "away"}
           label="${name}: ${t(hass, "brightness")}"
           unit=" %"
           @fh-change=${(event: CustomEvent<{ value: number }>) =>
-            this.call("light", "turn_on", { brightness_pct: event.detail.value })}
+            adjustLight(hass, state, { brightness_pct: event.detail.value })}
         ></fh-slider>`;
       case "cover": {
         const position = state.attributes.current_position;

@@ -1,0 +1,291 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { lampWithSwitch, LIGHT_PAIRS, PAIR, fixtureHass } from "../../test/fixture";
+import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
+import type { FullHouseSlider } from "../components/slider";
+import type { FullHouseSwitch } from "../components/switch";
+import type { FullHouseConfig } from "../core/config";
+import { forgetLampValues } from "../core/lamp-values";
+import { forgetDashboards } from "../core/shown-dashboard";
+import type { HomeAssistant } from "../core/types";
+import type { LightControls } from "../popup/controls/light-controls";
+import { openPopup, updatePopup, type PopupTarget } from "../popup/controller";
+import type { EmbeddedCard } from "../popup/embedded-card";
+import type { FullHousePopup } from "../popup/popup";
+import type { DevicesCard } from "./devices-card";
+import type { EntityCard } from "./entity-card";
+import type { HeaderCard } from "./header-card";
+import type { RoomCard } from "./room-card";
+
+const { switchId, lampId } = PAIR;
+const dashboard: FullHouseConfig = { type: "", light_pairs: LIGHT_PAIRS };
+
+/** The pair and a plain lamp in the hall; both devices of the pair have more than the light. */
+const home = (on: boolean): HomeAssistant =>
+  fixtureHass({ hall: "Hall" }, [
+    ...lampWithSwitch("hall", { on }),
+    { id: "sensor.wall_switch_power", state: "8", area: "hall", device: "wall_switch" },
+    { id: "sensor.arc_lamp_signal", state: "-60", area: "hall", device: "arc_lamp" },
+    { id: "light.shelf", area: "hall", attributes: { friendly_name: "Shelf" } },
+  ]);
+/** The switch is on for an hour, but the lamp does not answer. */
+function away(): HomeAssistant {
+  const hass = withState(home(true), lampId, "unavailable");
+  hass.states[switchId]!.last_changed = new Date(Date.now() - 3_600_000).toISOString();
+  return hass;
+}
+
+const card = <T extends EntityCard>(hass: HomeAssistant, config: object): Promise<T> =>
+  mount<T>("fh-entity-card", { hass, config: { type: "", dashboard, ...config } });
+const slider = (host: Element): FullHouseSlider => find<FullHouseSlider>(host, "fh-slider");
+const slide = (element: Element, value: number): boolean =>
+  slider(element).dispatchEvent(new CustomEvent("fh-change", { detail: { value } }));
+const toggle = (host: Element): void =>
+  find(find<FullHouseSwitch>(host, "fh-switch"), "button").click();
+
+async function popup(hass: HomeAssistant, target: PopupTarget, config = dashboard) {
+  openPopup(hass, config, target);
+  const element = document.querySelector<FullHousePopup>("fh-popup")!;
+  await element.updateComplete;
+  return element;
+}
+
+afterEach(() => {
+  forgetLampValues([lampId]);
+  document.querySelector("fh-popup")?.remove();
+  document.body.replaceChildren();
+  forgetDashboards();
+});
+
+describe("a lamp and its switch on a card", () => {
+  it.each([switchId, lampId])("are one light under %s", async (entity) => {
+    const hass = home(true);
+    const calls = recordCalls(hass);
+    const element = await card(hass, { entity });
+    expect(textOf(find(element, ".name"))).toBe("Arc lamp");
+    expect(textOf(find(element, ".label"))).toBe("50 %");
+    slide(element, 40);
+    toggle(element);
+    expect(calls.map(({ service, data }) => [service, data])).toEqual([
+      ["turn_on", { entity_id: lampId, brightness_pct: 40 }],
+      ["turn_off", { entity_id: switchId }],
+    ]);
+  });
+
+  it("keep a name of the card", async () => {
+    const element = await card(home(true), { entity: lampId, name: "Reading" });
+    expect(textOf(find(element, ".name"))).toBe("Reading");
+  });
+
+  it("are off and not out of reach while the switch is off", async () => {
+    const element = await card(home(false), { entity: switchId });
+    expect(textOf(find(element, ".label"))).toBe("off");
+    expect(findAll(element, ".missing")).toHaveLength(0);
+    expect(slider(element).disabled).toBe(true);
+  });
+
+  it("can still be switched when the lamp does not answer", async () => {
+    const hass = away();
+    const calls = recordCalls(hass);
+    const element = await card(hass, { entity: switchId });
+    expect(textOf(find(element, ".label"))).toBe("On · lamp not reachable");
+    expect(findAll(element, ".surface.on")).toHaveLength(1);
+    expect(slider(element).disabled).toBe(true);
+    toggle(element);
+    expect(calls).toEqual([
+      { domain: "light", service: "turn_off", data: { entity_id: switchId } },
+    ]);
+  });
+
+  it("follow both states", async () => {
+    const hass = home(true);
+    const element = await card(hass, { entity: switchId });
+    element.hass = withState(hass, lampId, "on", { brightness: 255 });
+    await element.updateComplete;
+    expect(textOf(find(element, ".label"))).toBe("100 %");
+    element.hass = withState(element.hass, switchId, "off");
+    await element.updateComplete;
+    expect(textOf(find(element, ".label"))).toBe("off");
+  });
+
+  it("are switched as one by an action of the card, too", async () => {
+    const hass = withState(home(true), lampId, "off");
+    const calls = recordCalls(hass);
+    const element = await card(hass, { entity: lampId, tap_action: { action: "toggle" } });
+    find(element, ".cover").click();
+    expect(calls.map(({ service, data }) => [service, data?.entity_id])).toEqual([
+      ["turn_on", switchId],
+      ["turn_on", lampId],
+    ]);
+  });
+
+  it("let Home Assistant ask first where the card wants that", async () => {
+    const hass = home(true);
+    const calls = recordCalls(hass);
+    const tap_action = { action: "toggle", confirmation: true };
+    const element = await card(hass, { entity: lampId, tap_action });
+    const asked = vi.fn();
+    element.addEventListener("hass-action", (event) => asked((event as CustomEvent).detail.config));
+    find(element, ".cover").click();
+    expect(asked).toHaveBeenCalledWith({ entity: switchId, tap_action });
+    expect(calls).toEqual([]);
+  });
+});
+
+it("a list with both shows one light, and keeps its config", async () => {
+  const entities = [lampId, "light.shelf", { entity: switchId }];
+  const config = { type: "", dashboard, entities };
+  const element = await mount<DevicesCard>("fh-devices-card", { hass: home(true), config });
+  const shown = findAll<EntityCard>(element, "fh-entity-card").map(({ config }) => config!.entity);
+  expect(shown).toEqual([lampId, "light.shelf"]);
+  expect(element.config!.entities).toBe(entities);
+});
+
+describe("a lamp and its switch on the tile of the room", () => {
+  const tile = (hass: HomeAssistant, extra: object = {}): Promise<RoomCard> =>
+    mount<RoomCard>("fh-room-card", {
+      hass,
+      config: { type: "", dashboard, room: "hall", ...extra },
+    });
+
+  it("count as one light", async () => {
+    const element = await tile(home(true));
+    expect(textOf(find(element, ".label"))).toBe("1 light on");
+    expect(findAll(element, ".device").map((icon) => icon.getAttribute("aria-label"))).toEqual([
+      "Shelf: off",
+      "Arc lamp: 50 %",
+    ]);
+    element.hass = withState(home(true), lampId, "off");
+    await element.updateComplete;
+    expect(textOf(find(element, ".label"))).toBe("All off");
+  });
+
+  it("have one button where both were chosen, which goes to the switch", async () => {
+    const hass = home(false);
+    const calls = recordCalls(hass);
+    const element = await tile(hass, { buttons: [lampId, switchId] });
+    const [button, ...others] = findAll(element, ".device");
+    expect(others).toHaveLength(0);
+    button!.click();
+    expect(calls).toEqual([{ domain: "light", service: "turn_on", data: { entity_id: switchId } }]);
+  });
+});
+
+describe("a lamp and its switch in the header", () => {
+  const lightsOn = async (hass: HomeAssistant): Promise<string | undefined> => {
+    const config = { type: "", dashboard };
+    const element = await mount<HeaderCard>("fh-header-card", { hass, config });
+    const chip = findAll(element, "button, .chip").find((item) => /lights? on/.test(textOf(item)));
+    return chip && /\d+ lights? on/.exec(textOf(chip))![0];
+  };
+
+  it("count as one light that is on, also when the lamp does not answer", async () => {
+    expect(await lightsOn(home(true))).toBe("1 light on");
+    expect(await lightsOn(away())).toBe("1 light on");
+    expect(await lightsOn(home(false))).toBe("0 lights on");
+    expect(await lightsOn(withState(home(true), lampId, "off"))).toBe("0 lights on");
+  });
+
+  it("are switched off at the switch", async () => {
+    const hass = home(true);
+    const calls = recordCalls(hass);
+    const element = await popup(hass, {
+      title: "1 light on",
+      icon: "mdi:lightbulb-outline",
+      entities: [switchId],
+      allOff: true,
+    });
+    find(element, ".wide").click();
+    expect(calls).toEqual([
+      { domain: "light", service: "turn_off", data: { entity_id: [switchId] } },
+    ]);
+  });
+});
+
+describe("the popup of a lamp and its switch", () => {
+  const label = (element: Element): string => textOf(find(element, ".label > :first-child"));
+  const embedded = (element: Element) =>
+    findAll<EmbeddedCard>(element, "fh-embedded-card").map(({ config }) => config!);
+
+  it("has the name of the lamp, the history of the switch and both devices", async () => {
+    const element = await popup(home(true), { entityId: lampId });
+    expect(textOf(find(element, "h2"))).toBe("Arc lamp");
+    expect(label(element)).toBe("Hall · 50 %");
+    const [history, device] = embedded(element);
+    expect(history!.entities).toEqual([switchId]);
+    expect(device!.entities).toEqual(["sensor.wall_switch_power", "sensor.arc_lamp_signal"]);
+  });
+
+  it("says that the lamp does not answer, in a space that is always there", async () => {
+    const hass = away();
+    const element = await popup(hass, { entityId: switchId });
+    const text = "Hall · On · lamp not reachable";
+    expect(label(element)).toBe(text);
+    expect(findAll(element, "fh-switch")).toHaveLength(1);
+    updatePopup(withState(home(true), lampId, "on"));
+    await element.updateComplete;
+    expect(label(element)).toBe("Hall · 50 %");
+    expect(find(element, "[data-text]").dataset.text).toBe(text);
+  });
+
+  it("opens the details of the switch", async () => {
+    const root = document.createElement("home-assistant");
+    document.body.append(root);
+    const opened = new Promise((resolve) =>
+      root.addEventListener("hass-more-info", (event) => resolve((event as CustomEvent).detail)),
+    );
+    const element = await popup(home(true), { entityId: lampId });
+    find(element, ".details").click();
+    expect(await opened).toEqual({ entityId: switchId });
+  });
+
+  it("takes its own content from the switch, and that of the lamp again once released", async () => {
+    const entities = { [switchId]: { title: "Both" }, [lampId]: { title: "Alone" } };
+    const popups = { popups: { entities } };
+    const both = await popup(home(true), { entityId: lampId }, { ...dashboard, ...popups });
+    expect(textOf(find(both, "h2"))).toBe("Both");
+    both.close();
+    const released = { type: "", light_pairs: { [switchId]: false as const }, ...popups };
+    const alone = await popup(home(true), { entityId: lampId }, released);
+    expect(textOf(find(alone, "h2"))).toBe("Alone");
+  });
+});
+
+describe("the controls of a lamp and its switch", () => {
+  const controls = (hass: HomeAssistant): Promise<LightControls> =>
+    mount<LightControls>("fh-light-controls", { hass, entity: switchId, dashboard });
+  const values = (element: Element): string[] => findAll(element, ".value").map(textOf);
+
+  it("turn the light on with a value, and show it while the lamp is starting", async () => {
+    const hass = home(false);
+    const calls = recordCalls(hass);
+    const element = await controls(hass);
+    expect(values(element)).toEqual(["–", "–", "–"]);
+    slide(element, 30);
+    await element.updateComplete;
+    expect(calls).toEqual([{ domain: "light", service: "turn_on", data: { entity_id: switchId } }]);
+    expect(values(element)).toEqual(["30 %", "–", "–"]);
+    expect(slider(element).value).toBe(30);
+    const card = await mount<EntityCard>("fh-entity-card", {
+      hass,
+      config: { type: "", dashboard, entity: switchId },
+    });
+    const on = withState(hass, switchId, "on");
+    on.states[switchId]!.last_changed = new Date().toISOString();
+    card.hass = element.hass = on;
+    await element.updateComplete;
+    expect(values(element)).toEqual(["30 %", "–", "–"]);
+    expect(slider(element).disabled).toBe(false);
+    card.hass = element.hass = withState(on, lampId, "on", { brightness: 255 });
+    expect(calls.at(-1)!.data).toEqual({ entity_id: lampId, brightness_pct: 30 });
+  });
+
+  it("are pale and locked when the lamp does not answer", async () => {
+    const element = await controls(away());
+    const sliders = findAll<FullHouseSlider>(element, "fh-slider");
+    expect(sliders.map(({ disabled }) => disabled)).toEqual([true, true, true]);
+    expect(findAll<HTMLButtonElement>(element, ".color").every(({ disabled }) => disabled)).toBe(
+      true,
+    );
+    expect(values(element)).toEqual(["–", "–", "–"]);
+  });
+});

@@ -1,3 +1,4 @@
+import { switchPair, type ShownState } from "./light-pairs";
 import { domainOf } from "./state";
 import type { HomeAssistant } from "./types";
 
@@ -28,6 +29,17 @@ export function automaticTap(hass: HomeAssistant, entityId: string, openPopup: (
   else openPopup();
 }
 
+/**
+ * Switches a lamp that has a switch, or nothing for everything else, which Home Assistant can
+ * switch as well.
+ */
+export function pairToggle(
+  hass: HomeAssistant,
+  state: ShownState | undefined,
+): (() => void) | undefined {
+  return state?.lamp && (() => switchPair(hass, state, state.state !== "on"));
+}
+
 /** Runs the chosen action of a tap, or `automatic` where none is chosen. */
 export function runTap(
   node: HTMLElement,
@@ -35,12 +47,15 @@ export function runTap(
     entityId?: string;
     action?: CardAction;
     automatic: () => void;
+    /** Takes the place of Home Assistant's own way to switch, unless that has to ask first. */
+    toggle?: () => void;
     openPopup: (entityId?: string) => void;
   },
 ): void {
-  const { entityId, action, automatic, openPopup } = options;
+  const { entityId, action, automatic, toggle, openPopup } = options;
   if (!action) return automatic();
   if (action.action === "none") return;
+  if (action.action === "toggle" && toggle && !action.confirmation) return toggle();
   if (action.action === "more-info")
     return openPopup(typeof action.entity === "string" ? action.entity : entityId);
   // Home Assistant runs it, with its own confirmation and error messages.

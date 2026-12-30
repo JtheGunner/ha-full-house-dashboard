@@ -1,8 +1,9 @@
 import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { canSwitch, isSwitchedOn } from "../core/features";
+import { switchPair, type ShownState } from "../core/light-pairs";
 import { PendingValues } from "../core/pending";
 import { domainOf } from "../core/state";
-import type { HassEntityState, HomeAssistant } from "../core/types";
+import type { HomeAssistant } from "../core/types";
 
 /** An on/off switch. It moves at once and returns if the device does not follow. */
 export class FullHouseSwitch extends LitElement {
@@ -116,18 +117,19 @@ export class FullHouseSwitch extends LitElement {
 /** The switch of a device, or nothing when it cannot be switched. */
 export function deviceSwitch(
   hass: HomeAssistant,
-  state: HassEntityState | undefined,
+  state: ShownState | undefined,
   label: string,
 ): TemplateResult | typeof nothing {
   if (!state || !canSwitch(state)) return nothing;
   const { entity_id } = state;
+  const change = (on: boolean): void => {
+    if (state.lamp) switchPair(hass, state, on);
+    else void hass.callService(domainOf(entity_id), on ? "turn_on" : "turn_off", { entity_id });
+  };
   return html`<fh-switch
     .checked=${isSwitchedOn(state)}
     .label=${label}
     .device=${entity_id}
-    @fh-toggle=${(event: CustomEvent<{ on: boolean }>) =>
-      void hass.callService(domainOf(entity_id), event.detail.on ? "turn_on" : "turn_off", {
-        entity_id,
-      })}
+    @fh-toggle=${(event: CustomEvent<{ on: boolean }>) => change(event.detail.on)}
   ></fh-switch>`;
 }
