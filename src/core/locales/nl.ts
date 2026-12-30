@@ -603,4 +603,17 @@ export const nl: Locale = {
   config_action: "heeft een actie nodig, zoals action: toggle",
   config_buttons: "heeft een lijst nodig van items met een entiteit",
   config_list_of: "moet een lijst zijn van:",
+  config_moment: "moet de onderdelen enabled, height, rules of otherwise hebben",
+  config_height: "moet small, medium of large zijn",
+  config_name: "moet een tekst zijn die niet leeg is",
+  config_moment_content: "kan tiles of cards hebben, niet allebei",
+  config_moment_tiles:
+    "moet een lijst zijn met entiteits-ID's of de woorden events, tasks, weather, lights en openings",
+  config_when: "moet het type time, date of calendar hebben",
+  config_time: 'moet een tijd tussen aanhalingstekens zijn, zoals "18:00"',
+  config_date: 'moet een dag tussen aanhalingstekens zijn, zoals "12-24" of "2026-12-24"',
+  config_date_end: "moet dezelfde vorm hebben als from en mag er met een jaartal niet vóór liggen",
+  config_weekdays: "moet een lijst zijn van mon, tue, wed, thu, fri, sat en sun",
+  config_calendar: "moet de ID van een agenda zijn",
+  config_minutes: "moet een getal van 0 tot en met 180 zijn",
 };

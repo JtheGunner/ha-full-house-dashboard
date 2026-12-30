@@ -641,6 +641,20 @@ export const en = {
   config_action: "needs an action such as action: toggle",
   config_buttons: "needs a list of entries with an entity",
   config_list_of: "must be a list of:",
+  // The settings of the moment area; the names of its parts, types and words stay as they are.
+  config_moment: "must have the parts enabled, height, rules or otherwise",
+  config_height: "must be small, medium or large",
+  config_name: "must be a text that is not empty",
+  config_moment_content: "can have either tiles or cards, not both",
+  config_moment_tiles:
+    "must be a list of entity ids or the words events, tasks, weather, lights and openings",
+  config_when: "must have the type time, date or calendar",
+  config_time: 'must be a time in quotes, such as "18:00"',
+  config_date: 'must be a day in quotes, such as "12-24" or "2026-12-24"',
+  config_date_end: "must have the same form as from, and must not be before it if it has a year",
+  config_weekdays: "must be a list of mon, tue, wed, thu, fri, sat and sun",
+  config_calendar: "must be the id of a calendar",
+  config_minutes: "must be a number from 0 to 180",
 } as const;
 
 export type LocaleKey = keyof typeof en;

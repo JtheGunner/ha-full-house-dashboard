@@ -196,3 +196,109 @@ describe("the topics", () => {
     expect(check(page("topic-garden"))).not.toThrow();
   });
 });
+
+describe("validateConfig: moment", () => {
+  const rejects = (moment: unknown, path: string) =>
+    expect(check({ moment })).toThrow(`Full House Dashboard: ${path} `);
+  const withRule = (rule: object) => ({
+    rules: [{ name: "Rule", when: { type: "time", start: "05:00", end: "10:00" }, ...rule }],
+  });
+  const time = { type: "time", start: "05:00", end: "10:00" };
+  const date = { type: "date", from: "12-01", to: "12-26" };
+  const calendar = { type: "calendar", calendar: "calendar.sports" };
+
+  it("accepts the three kinds of rules", () => {
+    const moment = {
+      enabled: true,
+      height: "medium",
+      rules: [
+        {
+          name: "Formula 1",
+          icon: "mdi:racing-helmet",
+          when: { ...calendar, search: "Formula 1", before: 30, after: 30 },
+          cards: [{ type: "custom:some-race-card" }],
+        },
+        {
+          name: "Advent",
+          when: { ...date, start: "17:00", end: "22:00" },
+          tiles: ["light.fairy_lights", { entity: "switch.christmas_tree" }],
+        },
+        {
+          name: "Morning",
+          when: { ...time, weekdays: ["mon", "tue", "wed", "thu", "fri"] },
+          tiles: ["events", "tasks", "weather", "lights", "openings", "cover.bedroom"],
+        },
+      ],
+      otherwise: { tiles: ["weather", "lights"] },
+    };
+    expect(check({ moment })).not.toThrow();
+  });
+
+  it.each([
+    {},
+    { enabled: false },
+    { height: "small" },
+    { height: "large" },
+    { rules: [] },
+    { otherwise: {} },
+    { otherwise: { cards: [] } },
+    withRule({}),
+    withRule({ when: { ...date, from: "02-29", to: "02-29" } }),
+    withRule({ when: { ...date, from: "12-20", to: "01-06" } }),
+    withRule({ when: { ...date, from: "2026-12-24", to: "2026-12-24" } }),
+    withRule({ when: { ...time, start: "00:00", end: "23:59", weekdays: [] } }),
+    withRule({ when: calendar }),
+    withRule({ when: { ...calendar, before: 0, after: 180 } }),
+  ])("accepts %j", (moment) => {
+    expect(check({ moment })).not.toThrow();
+  });
+
+  it.each([
+    [[], "moment"],
+    [{ enabled: "yes" }, "moment.enabled"],
+    [{ height: "huge" }, "moment.height"],
+    [{ rules: {} }, "moment.rules"],
+    [{ rules: [null] }, "moment.rules[0].name"],
+    [{ otherwise: [] }, "moment.otherwise"],
+    [{ otherwise: { tiles: [], cards: [] } }, "moment.otherwise"],
+    [{ otherwise: { tiles: ["evnts"] } }, "moment.otherwise.tiles"],
+    [{ otherwise: { cards: {} } }, "moment.otherwise.cards"],
+  ])("rejects %j", rejects);
+
+  it.each([
+    [{ name: undefined }, "name"],
+    [{ name: "   " }, "name"],
+    [{ icon: 1 }, "icon"],
+    [{ tiles: "weather" }, "tiles"],
+    [{ tiles: ["evnts"] }, "tiles"],
+    [{ cards: {} }, "cards"],
+    [{ when: undefined }, "when"],
+    [{ when: { type: "sun" } }, "when"],
+    [{ when: { ...time, start: 1080 } }, "when.start"],
+    [{ when: { ...time, start: "24:00" } }, "when.start"],
+    [{ when: { ...time, end: undefined } }, "when.end"],
+    [{ when: { ...time, weekdays: ["monday"] } }, "when.weekdays"],
+    [{ when: { ...time, weekdays: "mon" } }, "when.weekdays"],
+    [{ when: { ...date, from: new Date() } }, "when.from"],
+    [{ when: { ...date, from: "02-30" } }, "when.from"],
+    [{ when: { ...date, from: "13-01" } }, "when.from"],
+    [{ when: { ...date, from: "2026-02-29" } }, "when.from"],
+    [{ when: { ...date, to: undefined } }, "when.to"],
+    [{ when: { ...date, to: "2026-12-26" } }, "when.to"],
+    [{ when: { ...date, from: "2026-12-26", to: "2026-12-01" } }, "when.to"],
+    [{ when: { ...date, start: "17:00" } }, "when.end"],
+    [{ when: { ...date, end: "22:00" } }, "when.start"],
+    [{ when: { ...calendar, calendar: "light.x" } }, "when.calendar"],
+    [{ when: { ...calendar, search: 1 } }, "when.search"],
+    [{ when: { ...calendar, before: 181 } }, "when.before"],
+    [{ when: { ...calendar, before: -1 } }, "when.before"],
+    [{ when: { ...calendar, before: "30" } }, "when.before"],
+    [{ when: { ...calendar, after: 181 } }, "when.after"],
+  ])("rejects a rule with %j", (rule, path) => {
+    rejects(withRule(rule), `moment.rules[0].${path}`);
+  });
+
+  it("rejects a rule with tiles and cards", () => {
+    rejects(withRule({ tiles: [], cards: [] }), "moment.rules[0]");
+  });
+});

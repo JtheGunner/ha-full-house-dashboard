@@ -596,4 +596,17 @@ export const hu: Locale = {
   config_action: "műveletet igényel, például action: toggle",
   config_buttons: "entitást tartalmazó bejegyzések listáját igényli",
   config_list_of: "csak ezekből álló lista lehet:",
+  config_moment: "csak az enabled, height, rules vagy otherwise részeket tartalmazhatja",
+  config_height: "csak small, medium vagy large lehet",
+  config_name: "csak nem üres szöveg lehet",
+  config_moment_content: "vagy tiles, vagy cards bejegyzése lehet, mindkettő nem",
+  config_moment_tiles:
+    "entitásazonosítók vagy a következő szavak listája lehet: events, tasks, weather, lights és openings",
+  config_when: "típusa time, date vagy calendar lehet",
+  config_time: 'idézőjelek közé írt időpont lehet, például "18:00"',
+  config_date: 'idézőjelek közé írt nap lehet, például "12-24" vagy "2026-12-24"',
+  config_date_end: "ugyanolyan formájú legyen, mint a from, és évszámmal nem lehet korábbi nála",
+  config_weekdays: "ezekből álló lista lehet: mon, tue, wed, thu, fri, sat és sun",
+  config_calendar: "egy naptár azonosítója lehet",
+  config_minutes: "0 és 180 közötti szám lehet",
 };

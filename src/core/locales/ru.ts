@@ -809,4 +809,17 @@ export const ru: Locale = {
   config_action: "требует действия, например action: toggle",
   config_buttons: "требует списка записей с объектом",
   config_list_of: "допускает только список из:",
+  config_moment: "должно содержать части enabled, height, rules или otherwise",
+  config_height: "допускает только small, medium или large",
+  config_name: "допускает только непустой текст",
+  config_moment_content: "может содержать либо tiles, либо cards, но не оба",
+  config_moment_tiles:
+    "допускает только список идентификаторов объектов или слов events, tasks, weather, lights и openings",
+  config_when: "требует типа time, date или calendar",
+  config_time: 'допускает только время в кавычках, например "18:00"',
+  config_date: 'допускает только день в кавычках, например "12-24" или "2026-12-24"',
+  config_date_end: "должно иметь тот же формат, что и from, а с годом не может быть раньше него",
+  config_weekdays: "допускает только список из mon, tue, wed, thu, fri, sat и sun",
+  config_calendar: "должно быть идентификатором календаря",
+  config_minutes: "допускает только число от 0 до 180",
 };

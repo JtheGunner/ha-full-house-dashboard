@@ -599,4 +599,17 @@ export const es: Locale = {
   config_action: "necesita una acción como action: toggle",
   config_buttons: "necesita una lista de entradas con una entidad",
   config_list_of: "debe ser una lista de:",
+  config_moment: "debe tener las partes enabled, height, rules u otherwise",
+  config_height: "debe ser small, medium o large",
+  config_name: "debe ser un texto que no esté vacío",
+  config_moment_content: "puede tener tiles o cards, pero no ambos",
+  config_moment_tiles:
+    "debe ser una lista de ID de entidades o de las palabras events, tasks, weather, lights y openings",
+  config_when: "debe tener el tipo time, date o calendar",
+  config_time: 'debe ser una hora entre comillas, como "18:00"',
+  config_date: 'debe ser un día entre comillas, como "12-24" o "2026-12-24"',
+  config_date_end: "debe tener la misma forma que from y, si lleva año, no puede ser anterior",
+  config_weekdays: "debe ser una lista de mon, tue, wed, thu, fri, sat y sun",
+  config_calendar: "debe ser el ID de un calendario",
+  config_minutes: "debe ser un número de 0 a 180",
 };

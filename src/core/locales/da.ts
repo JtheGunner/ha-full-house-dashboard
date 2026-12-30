@@ -589,4 +589,17 @@ export const da: Locale = {
   config_action: "skal have en handling som f.eks. action: toggle",
   config_buttons: "skal have en liste over punkter med en entitet",
   config_list_of: "skal være en liste med:",
+  config_moment: "skal have punkterne enabled, height, rules eller otherwise",
+  config_height: "skal være small, medium eller large",
+  config_name: "skal være en tekst, der ikke er tom",
+  config_moment_content: "kan have enten tiles eller cards, ikke begge dele",
+  config_moment_tiles:
+    "skal være en liste over entitets-id'er eller ordene events, tasks, weather, lights og openings",
+  config_when: "skal have typen time, date eller calendar",
+  config_time: 'skal være et klokkeslæt i anførselstegn, f.eks. "18:00"',
+  config_date: 'skal være en dag i anførselstegn, f.eks. "12-24" eller "2026-12-24"',
+  config_date_end: "skal have samme form som from og må med årstal ikke ligge før den",
+  config_weekdays: "skal være en liste med mon, tue, wed, thu, fri, sat og sun",
+  config_calendar: "skal være id'et på en kalender",
+  config_minutes: "skal være et tal fra 0 til 180",
 };

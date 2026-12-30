@@ -539,4 +539,17 @@ export const zhHans: Locale = {
   config_action: "需要动作，例如 action: toggle",
   config_buttons: "需要由包含实体的条目组成的列表",
   config_list_of: "必须是由以下值组成的列表：",
+  config_moment: "需要 enabled、height、rules 或 otherwise 部分",
+  config_height: "必须是 small、medium 或 large",
+  config_name: "必须是非空文本",
+  config_moment_content: "只能使用 tiles 或 cards 其中之一，不能同时使用",
+  config_moment_tiles:
+    "必须是由实体 ID 或单词 events、tasks、weather、lights 和 openings 组成的列表",
+  config_when: "需要 time、date 或 calendar 类型",
+  config_time: '必须是加引号的时间，例如 "18:00"',
+  config_date: '必须是加引号的日期，例如 "12-24" 或 "2026-12-24"',
+  config_date_end: "必须与 from 格式相同；如果带年份，不能早于 from",
+  config_weekdays: "必须是由 mon、tue、wed、thu、fri、sat 和 sun 组成的列表",
+  config_calendar: "必须是日历的 ID",
+  config_minutes: "必须是 0 到 180 之间的数字",
 };

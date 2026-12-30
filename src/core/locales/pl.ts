@@ -800,4 +800,17 @@ export const pl: Locale = {
   config_action: "wymaga akcji, takiej jak action: toggle",
   config_buttons: "wymaga listy wpisów z encją",
   config_list_of: "musi być listą złożoną z:",
+  config_moment: "musi zawierać części enabled, height, rules lub otherwise",
+  config_height: "musi mieć wartość small, medium lub large",
+  config_name: "musi być niepustym tekstem",
+  config_moment_content: "może zawierać tiles albo cards, ale nie oba",
+  config_moment_tiles:
+    "musi być listą identyfikatorów encji lub słów events, tasks, weather, lights i openings",
+  config_when: "musi mieć typ time, date lub calendar",
+  config_time: 'musi być godziną w cudzysłowie, na przykład "18:00"',
+  config_date: 'musi być dniem w cudzysłowie, na przykład "12-24" lub "2026-12-24"',
+  config_date_end: "musi mieć tę samą postać co from, a z rokiem nie może być wcześniejszy",
+  config_weekdays: "musi być listą złożoną z mon, tue, wed, thu, fri, sat i sun",
+  config_calendar: "musi być identyfikatorem kalendarza",
+  config_minutes: "musi być liczbą od 0 do 180",
 };

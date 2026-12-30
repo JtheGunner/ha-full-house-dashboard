@@ -799,4 +799,17 @@ export const cs: Locale = {
   config_action: "potřebuje akci, například action: toggle",
   config_buttons: "potřebuje seznam položek s entitou",
   config_list_of: "musí být seznam složený z:",
+  config_moment: "musí mít položky enabled, height, rules nebo otherwise",
+  config_height: "musí být small, medium nebo large",
+  config_name: "musí být neprázdný text",
+  config_moment_content: "může mít buď tiles, nebo cards, ne obojí",
+  config_moment_tiles:
+    "musí být seznam ID entit nebo slov events, tasks, weather, lights a openings",
+  config_when: "musí mít typ time, date nebo calendar",
+  config_time: 'musí být čas v uvozovkách, například "18:00"',
+  config_date: 'musí být den v uvozovkách, například "12-24" nebo "2026-12-24"',
+  config_date_end: "musí mít stejný tvar jako from a s rokem nesmí být dřívější",
+  config_weekdays: "musí být seznam složený z mon, tue, wed, thu, fri, sat a sun",
+  config_calendar: "musí být ID kalendáře",
+  config_minutes: "musí být číslo od 0 do 180",
 };

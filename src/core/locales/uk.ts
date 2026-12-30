@@ -807,4 +807,18 @@ export const uk: Locale = {
   config_action: "потребує дії, наприклад action: toggle",
   config_buttons: "потребує списку записів із сутністю",
   config_list_of: "допускає лише список із:",
+  config_moment: "має містити частини enabled, height, rules або otherwise",
+  config_height: "допускає лише small, medium або large",
+  config_name: "допускає лише непорожній текст",
+  config_moment_content: "може містити або tiles, або cards, але не обидва",
+  config_moment_tiles:
+    "допускає лише список ідентифікаторів сутностей або слів events, tasks, weather, lights і openings",
+  config_when: "потребує типу time, date або calendar",
+  config_time: 'допускає лише час у лапках, наприклад "18:00"',
+  config_date: 'допускає лише день у лапках, наприклад "12-24" або "2026-12-24"',
+  config_date_end:
+    "має бути в тому самому форматі, що й from, а з роком не може бути раніше за нього",
+  config_weekdays: "допускає лише список із mon, tue, wed, thu, fri, sat і sun",
+  config_calendar: "має бути ідентифікатором календаря",
+  config_minutes: "допускає лише число від 0 до 180",
 };

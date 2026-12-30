@@ -588,4 +588,17 @@ export const sv: Locale = {
   config_action: "behöver en åtgärd, till exempel action: toggle",
   config_buttons: "behöver en lista med poster som har en entitet",
   config_list_of: "måste vara en lista med:",
+  config_moment: "måste ha delarna enabled, height, rules eller otherwise",
+  config_height: "måste vara small, medium eller large",
+  config_name: "måste vara en text som inte är tom",
+  config_moment_content: "kan ha antingen tiles eller cards, inte båda",
+  config_moment_tiles:
+    "måste vara en lista med entitets-id:n eller orden events, tasks, weather, lights och openings",
+  config_when: "måste ha typen time, date eller calendar",
+  config_time: 'måste vara ett klockslag inom citattecken, till exempel "18:00"',
+  config_date: 'måste vara en dag inom citattecken, till exempel "12-24" eller "2026-12-24"',
+  config_date_end: "måste ha samma form som from och får med årtal inte ligga före den",
+  config_weekdays: "måste vara en lista med mon, tue, wed, thu, fri, sat och sun",
+  config_calendar: "måste vara id:t för en kalender",
+  config_minutes: "måste vara ett tal från 0 till 180",
 };

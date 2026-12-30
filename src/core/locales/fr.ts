@@ -603,4 +603,17 @@ export const fr: Locale = {
   config_action: "doit indiquer une action comme action: toggle",
   config_buttons: "doit contenir une liste d'entrées avec une entité",
   config_list_of: "doit être une liste de :",
+  config_moment: "doit contenir les parties enabled, height, rules ou otherwise",
+  config_height: "doit être small, medium ou large",
+  config_name: "doit être un texte non vide",
+  config_moment_content: "peut contenir soit tiles, soit cards, mais pas les deux",
+  config_moment_tiles:
+    "doit être une liste d'identifiants d'entités ou des mots events, tasks, weather, lights et openings",
+  config_when: "doit avoir le type time, date ou calendar",
+  config_time: 'doit être une heure entre guillemets, par exemple "18:00"',
+  config_date: 'doit être un jour entre guillemets, par exemple "12-24" ou "2026-12-24"',
+  config_date_end: "doit avoir la même forme que from et, avec une année, ne pas le précéder",
+  config_weekdays: "doit être une liste composée de mon, tue, wed, thu, fri, sat et sun",
+  config_calendar: "doit être l'identifiant d'un calendrier",
+  config_minutes: "doit être un nombre de 0 à 180",
 };

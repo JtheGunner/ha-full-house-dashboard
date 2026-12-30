@@ -588,4 +588,17 @@ export const de: Locale = {
   config_action: "braucht eine Aktion wie action: toggle",
   config_buttons: "braucht eine Liste von Einträgen mit einer Entität",
   config_list_of: "muss eine Liste sein aus:",
+  config_moment: "muss die Teile enabled, height, rules oder otherwise haben",
+  config_height: "muss small, medium oder large sein",
+  config_name: "muss ein Text sein, der nicht leer ist",
+  config_moment_content: "kann entweder tiles oder cards haben, nicht beides",
+  config_moment_tiles:
+    "muss eine Liste aus Entitäts-IDs oder den Wörtern events, tasks, weather, lights und openings sein",
+  config_when: "muss den Typ time, date oder calendar haben",
+  config_time: 'muss eine Uhrzeit in Anführungszeichen sein, zum Beispiel "18:00"',
+  config_date: 'muss ein Tag in Anführungszeichen sein, zum Beispiel "12-24" oder "2026-12-24"',
+  config_date_end: "muss dieselbe Form haben wie from und darf mit Jahr nicht davor liegen",
+  config_weekdays: "muss eine Liste aus mon, tue, wed, thu, fri, sat und sun sein",
+  config_calendar: "muss die ID eines Kalenders sein",
+  config_minutes: "muss eine Zahl von 0 bis 180 sein",
 };
