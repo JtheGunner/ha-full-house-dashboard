@@ -231,15 +231,15 @@ describe("findFields", () => {
   });
 
   it.each(["fan", "humidifier", "climate"])("takes no air from a device with a %s", (domain) => {
-    const purifier = [
-      air("purifier"),
-      single(domain, "purifier", undefined, { platform: "mystery_air" }),
+    const purifier = (area?: string, platform = "mystery_air") => [
+      air("purifier", area, platform),
+      single(domain, "purifier", area, { platform }),
     ];
-    expect(names(fieldsOf(purifier))).toEqual([]);
-    const fields = fieldsOf([...purifier, air("station")]);
-    expect(fieldOf(fields, "environment").sources[0]!.things.map(({ id }) => id)).toEqual([
-      "station",
-    ]);
+    expect(names(fieldsOf(purifier()))).toEqual([]);
+    expect(names(fieldsOf([...purifier(), air("station")]))).toEqual([]);
+    expect(names(fieldsOf([...purifier("kitchen"), air("monitor")]))).toEqual([]);
+    const carried = fieldsOf([...purifier(undefined, "mqtt"), air("station", undefined, "mqtt")]);
+    expect(fieldOf(carried, "environment").sources.map(({ id }) => id)).toEqual(["station"]);
   });
 
   it("gives a source that fits two fields to the one that says more", () => {

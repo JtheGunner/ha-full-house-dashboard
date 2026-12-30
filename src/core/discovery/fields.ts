@@ -85,12 +85,15 @@ interface Survey {
   weather: Set<string>;
   /** Devices that switch something, such as a socket. */
   switching: Set<Thing>;
+  /** Devices that change the air of a room, such as a purifier. */
+  changingAir: Set<Thing>;
 }
 
 /** What an anchor needs to know besides the source. */
 interface Home {
   realAreas: ReadonlySet<string>;
   weather: ReadonlySet<string>;
+  changingAir: ReadonlySet<Thing>;
   measuresEnergy: boolean;
 }
 
@@ -118,10 +121,11 @@ const CLEAR: FieldName[] = ["activity", "technology"];
 
 export function findFields(context: FieldContext): Fields {
   const { inventory, shown } = context;
-  const { readings, everyday, faults, weather, switching } = survey(context);
+  const { readings, everyday, faults, weather, switching, changingAir } = survey(context);
   const homeWith = (all: Reading[]): Home => ({
     realAreas: inventory.realAreas,
     weather,
+    changingAir,
     measuresEnergy: measuresEnergy(all, switching),
   });
   const isUnshown = ({ fact }: Reading): boolean => !shown.has(fact.id);
@@ -171,7 +175,7 @@ function survey({ inventory, found, doubts }: FieldContext): Survey {
   const faults: Survey["faults"] = new Map();
   const weather: Survey["weather"] = new Set();
   const switching: Survey["switching"] = new Set();
-  const changingAir = new Set<Thing>();
+  const changingAir: Survey["changingAir"] = new Set();
   for (const thing of inventory.things) {
     const isUnderstood = understood.has(thing);
     for (const fact of thing.facts) {
@@ -192,15 +196,7 @@ function survey({ inventory, found, doubts }: FieldContext): Survey {
       readings.push({ fact, thing, field, meaning: name });
     }
   }
-  return {
-    readings: readings.filter(
-      ({ field, thing }) => field !== "environment" || !changingAir.has(thing),
-    ),
-    everyday,
-    faults,
-    weather,
-    switching,
-  };
+  return { readings, everyday, faults, weather, switching, changingAir };
 }
 
 function claimsOf(readings: Reading[], home: Home): Map<FieldName, Claim[]> {
@@ -276,12 +272,14 @@ const ANCHORS: Record<FieldName, (own: Reading[], all: Reading[], home: Home) =>
   development: (own) => new Set(own.map(({ fact }) => fact.key)).size >= 3,
   energy: (_own, _all, { measuresEnergy: isMeasured }) => isMeasured,
   media: () => true,
-  // One sensor inside silences the whole integration: it makes sensors for rooms, and one without an
-  // area is more likely not assigned yet than outside.
-  environment: (own, _all, { realAreas, weather }) =>
+  // One sensor or purifier inside silences the whole integration: it makes devices for rooms, and
+  // one without an area is more likely not assigned yet than outside.
+  environment: (own, _all, { realAreas, weather, changingAir }) =>
     own.every(
       ({ fact, thing }) =>
-        !weather.has(originOf(fact, thing)) && !(fact.areaId && realAreas.has(fact.areaId)),
+        !weather.has(originOf(fact, thing)) &&
+        !changingAir.has(thing) &&
+        !(fact.areaId && realAreas.has(fact.areaId)),
     ),
 };
 
