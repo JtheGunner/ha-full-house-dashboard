@@ -54,7 +54,7 @@ Home Assistant calls `generate(config, hass)` and shows the dashboard configurat
 - `getConfigElement` provides the visual editor of the strategy, an official interface. Home Assistant shows it in its own dialog ("Edit dashboard"), hands over the configuration with `setConfig`, takes changes from `config-changed`, saves and offers the YAML code. Its "Cancel" drops changes without asking. When `setConfig` throws, it shows the code. With `noEditor` there would be no dialog at all.
 - `static registryDependencies` of the strategy names the registries after whose change Home Assistant generates the dashboard again. A version that does not know it generates the dashboard only when it is opened; everything else works the same.
 - There is no native action to open a popup with own content, so the popup is an own element.
-- The frontend's internal components are not a supported interface for custom cards and change almost monthly. Use as few as possible; at present `ha-icon` and `window.loadCardHelpers`; in the popup editor and the settings `hui-card-picker`, `hui-card-element-editor`, `ha-form` and `ha-yaml-editor`, each with a fallback; `ha-form` also in the editor of the cards, which shows a note instead when it is missing, with the selectors `ui_action`, `attribute`, `color_rgb` and `object` with `fields`; the `hass-action` event, by which a card hands a tap action to Home Assistant; the websocket command `lovelace/config` and the `lovelace_updated` event, by which cards read the dashboard they are on; `hui-root`, whose bar and gaps `src/core/page.ts` adapts while the dashboard is shown, and `hui-view-container`, which gets space for the bar at the bottom; `hui-view-background`, which `src/core/page.ts` pins so that the background stays in place while the page scrolls (`background-attachment: fixed` scrolls on iOS; without the element the background scrolls with the page); `--ha-sidebar-width`, by which the bar finds the middle of the page; plus the names of Home Assistant's colour variables in `src/core/ha-theme.ts`.
+- The frontend's internal components are not a supported interface for custom cards and change almost monthly. Use as few as possible; at present `ha-icon` and `window.loadCardHelpers`; in the popup editor and the settings `hui-card-picker`, `hui-card-element-editor`, `ha-form` and `ha-yaml-editor`, each with a fallback; `ha-form` also in the editor of the cards, which shows a note instead when it is missing, with the selectors `ui_action`, `attribute`, `color_rgb` and `object` with `fields`; the `hass-action` event, by which a card hands a tap action to Home Assistant; the websocket command `lovelace/config` and the `lovelace_updated` event, by which cards read the dashboard they are on; the websocket commands `calendar/event/subscribe` and `todo/item/subscribe`, by which Today gets events and tasks, each with a message on its card when it is refused; `hass.loadBackendTranslation("title")`, which loads the names of integrations for "What was found" (without it, their domains are listed); `hui-root`, whose bar and gaps `src/core/page.ts` adapts while the dashboard is shown, and `hui-view-container`, which gets space for the bar at the bottom; `hui-view-background`, which `src/core/page.ts` pins so that the background stays in place while the page scrolls (`background-attachment: fixed` scrolls on iOS; without the element the background scrolls with the page); `--ha-sidebar-width`, by which the bar finds the middle of the page; plus the names of Home Assistant's colour variables in `src/core/ha-theme.ts`.
 - The popup is attached inside the shadow root of `<home-assistant>`. Built-in cards find their data only there, and their events reach Home Assistant only from there.
 
 ## Settings of the dashboard
@@ -98,9 +98,9 @@ The title of a topic page is an ordinary header card with `hide_date` and every 
 The page "What was found" (`topic-found`) is generated for every home. `src/core/found/` turns what was found into lines (`lines.ts`), their states and choices (`choices.ts`) and the counted rest (`rest.ts`), `src/core/topics-edit.ts` turns a choice into a change of `topics`, and `src/cards/found-card.ts` shows it:
 
 - A line stands for a device on a page of a topic. Leaving out a machine or a vacuum takes its parts along, but nothing else on the device: a leak sensor on a washer goes on warning. "Show" brings back exactly what the line stands for. A choice concerns only the topics; the rooms stay as they are. A level that only the user could explain has a line of its own.
-- Saving makes Home Assistant draw the dashboard anew. What is open, the order of the lines and choices on their way therefore live in `src/cards/found-session.ts`, as long as the address stays the same. Nothing of it is stored in the browser.
+- Saving makes Home Assistant take all cards away and draw the dashboard anew. What is open, the order of the lines and choices on their way therefore live in `src/cards/found-session.ts`, as long as the address stays the same. Nothing of it is stored in the browser. `src/core/hold-place.ts` keeps the height of the page meanwhile, so that it does not jump, and cards that replace others on the same page do not fade in (`src/cards/base-card.ts`).
 - Only administrators have buttons, and only while the dashboard is generated. After "Take control" the page says why there are none.
-- What the topics cannot use is only counted, by integration, with the names Home Assistant has for them (`component.<domain>.title`) where they are loaded.
+- What the topics cannot use is only counted, by integration, with the names Home Assistant has for them (`component.<domain>.title`). A dashboard does not have these names, so they are loaded when the list is opened.
 
 What is neither on nor off, such as a sensor or a choice, does not look switched on as a button of a room tile (`hasOnOff` in `src/core/state.ts`). On a device card and in popups it still does, because the dashboard shows low batteries that way.
 
@@ -177,7 +177,7 @@ These elements are internal and may change with any release. So `src/popup/edito
 2. **Everyday use:** all common device types with their own popups, a simple popup editor in the UI, tested with a real home.
 3. **Extension:** full visual editor, more integrations (presets as in House of Cards), documentation, release.
 
-The maintainer has released stage 3. The visual editor, the presets for robot vacuums and air purifiers, and everything a release needs exist; further presets follow, each on its own. About 80–90 % of a home should be right without configuration; the rest needs simple settings that survive updates.
+The maintainer has released stage 3. The visual editor, the topics with "What was found", the presets for robot vacuums and air purifiers, and everything a release needs exist; further presets follow, each on its own. About 80–90 % of a home should be right without configuration; the rest needs simple settings that survive updates.
 
 ## What exists
 
@@ -213,7 +213,7 @@ Stage 1 is finished and its layout approved by the maintainer. The device popups
 | `src/popup/`                                   | Popup frame, back button, embedding of other cards in the dashboard's colours                                                                                             |
 | `src/popup/controls/`                          | Own controls per kind of device                                                                                                                                           |
 | `src/popup/editor/`                            | The popup editor                                                                                                                                                          |
-| `src/core/popup-edit.ts`, `dashboard-store.ts` | What the editor changes in the configuration, and saving it                                                                                                               |
+| `src/core/popup-edit.ts`, `dashboard-store.ts` | What the editor changes in the configuration, and saving it; `hold-place.ts` keeps the page in place meanwhile                                                            |
 | `dev/custom_components/full_house_demo/`       | An invented home with the awkward cases of real ones                                                                                                                      |
 | `scripts/release-notes.ts`                     | The notes of a release, taken from the changelog                                                                                                                          |
 | `test/`, `src/**/*.test.ts`                    | Tests next to the code; `test/fixture.ts` builds a home, `test/mount.ts` shows an element                                                                                 |
@@ -233,6 +233,18 @@ Stage 1 is finished and its layout approved by the maintainer. The device popups
 - A machine that runs a program is shown under "Active now" while it runs or needs the user, with its own card and popup.
 - A switch that measures power in the area of such a machine counts as its socket: no switch on its card, and its popup asks before it switches off. That button is shown whatever sections were saved. `topics.switchable` gives the switch back.
 - Low battery: 20 % or less, or the device's own warning; one entry per device.
+
+What the topics show is decided in `src/core/discovery/`, in four steps. Names, entity ids, translated texts and states decide nothing in them.
+
+1. **Inventory** (`inventory.ts`): the entities as facts, grouped by device. Hidden ones and those in `hide` are not among them.
+2. **Understand** (`abilities.ts`, `words.ts`): what a device can do, from kind, device class, unit, options and `translation_key`. The words integrations use for states, times and parts are in `words.ts`. What is recognised only in part becomes a question on "What was found", never a guess.
+3. **Rate** (`rating.ts`): points for the use in everyday life, more in a room and for what can be operated, fewer for services, copies of other lists and calendars that only count. From two points on it is shown; danger always is. An integration can fill at most 20 calendars and 20 lists.
+4. **Decide** (`layout.ts`): two tiles when Household and Security each have two devices or a detector or alarm system; one tile that takes the rest along when only one has; else a shared one. A single device in a room gets none.
+
+- The corrections of the user (`topics`) win over the points: `leave_out` over `show`, and `hide` over both.
+- Machines are told by a state with fixed options that knows "running" and one of "finished", "paused" or "waiting", and by a time or a progress. A state alone is a question, because printers and computers have one as well.
+- A calendar that only counts, such as one with week numbers, cannot be told from its registry entry. The card for today leaves out its events when they arrive (`src/core/topics/events.ts`); "What was found" lists it as shown.
+- To change what is chosen, change `POINTS` or the word tables, each with a test in one of the invented homes (`test/homes/`).
 
 ### Configuration
 
@@ -279,7 +291,7 @@ npm run test:e2e -- --project=phone -g "popup"   # only some of them
 
 It builds the dashboard, installs Home Assistant into a temporary folder, starts it on a free port of 127.0.0.1, goes through the first setup, runs the tests, stops it and removes the folder. The first run downloads Home Assistant; later ones take it from uv's cache.
 
-- **Covered** (`test/e2e/*.spec.ts`): the home view shows the rooms; switching a light moves no card and changes no height in any style, not even for a moment; the background fills the page beside the sidebar and stays while the page scrolls; the back button closes a popup; a card added in the popup editor is still there after a reload (this one fails when `hui-card-picker` is missing, although the editor has a fallback); in the upkeep of a vacuum, name and level fit beside the button, the button is equally wide with every label, and it stays red under the mouse while it asks; a room card added with the card picker keeps what was changed in its editor; cards on a dashboard made by hand work without room pages and leave the bar alone; own buttons of a room card stay large enough and apart.
+- **Covered** (`test/e2e/*.spec.ts`): the home view shows the rooms; switching a light moves no card and changes no height in any style, not even for a moment; the background fills the page beside the sidebar and stays while the page scrolls; the back button closes a popup; a card added in the popup editor is still there after a reload (this one fails when `hui-card-picker` is missing, although the editor has a fallback); in the upkeep of a vacuum, name and level fit beside the button, the button is equally wide with every label, and it stays red under the mouse while it asks; a room card added with the card picker keeps what was changed in its editor; cards on a dashboard made by hand work without room pages and leave the bar alone; own buttons of a room card stay large enough and apart; today is above the rooms and the tiles of the topics are below them; a tile opens its page and back returns; one press does not switch the socket of a machine off; ticking off a task reaches the list; a choice on "What was found" moves nothing and is still there after a reload; a very long title makes no page wider than the screen.
 - **After a failure** `test-results/` holds screenshots, traces (`npx playwright show-trace <trace.zip>`) and the log of Home Assistant. On GitHub they are an artifact of the run, kept for seven days.
 - **Dashboards:** one per screen size, stored by Home Assistant, because it cannot save one in YAML mode. Every test starts with the automatic content.
 - **Version:** `test/e2e/home-assistant-version.txt` is the only place. Raise it by hand after a release of Home Assistant and run the tests.
@@ -368,6 +380,8 @@ Not checked yet:
 - [x] A real home, for selection and speed, from a read-only snapshot. With about 4000 entities, building the rooms takes about 15 to 25 ms once and less than 1 ms per state change. Drawing was measured with the invented home and a processor slowed down six times: scrolling stays smooth, opening a light popup stalls once for about 0.3 s
 - [ ] Light groups that do not name their lights, such as those of Zigbee2MQTT: Home Assistant shows group and lights side by side, and so does the dashboard. `hide` helps until there is a better way
 - [ ] Editors of community cards inside the popup editor
+- [ ] The topics with real devices: machines, alarm systems, locks and to-do lists of other integrations. Their keys were read from the source of the integrations; only the invented home has been tried. "Unloaded" and the maintenance of a machine need the integration `ha_washdata`, which the invented home does not have
+- [ ] Whether the points suit most homes. They are a start, to be adjusted with experience
 
 Missing:
 

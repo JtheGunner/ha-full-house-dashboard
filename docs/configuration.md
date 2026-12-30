@@ -5,10 +5,11 @@ Everything is optional. Without any configuration the dashboard shows what it fi
 Most of it needs no YAML:
 
 - **"Edit dashboard"** in the menu of the dashboard: title, style, weather, rooms, hidden devices, own pages, title and icon of popups.
+- **"What was found"** at the end of the page of a topic and of "Edit dashboard": what the [topics](#topics) show.
 - **"Customise popup"** at the end of every device popup: what the popup shows.
 - **The editor of a single card**, on your own pages and in a dashboard you arrange yourself: see [Cards](#cards).
 
-All three are for administrators. A dashboard in YAML mode cannot be saved by Home Assistant; the popup editor then shows the finished block to copy.
+All of these are for administrators. A dashboard in YAML mode cannot be saved by Home Assistant; the popup editor and "What was found" then show the finished block to copy.
 
 ## All options
 
@@ -23,6 +24,8 @@ strategy:
   rooms:
     living_room: { name: Lounge, icon: mdi:sofa, color: "90, 160, 110" }
     storage: { hide: true }
+  topics:
+    leave_out: [calendar.waste]
   views:
     - title: Energy
       icon: mdi:lightning-bolt-outline
@@ -47,12 +50,52 @@ strategy:
 | `room_order` | Area ids, in the order you want; the others follow by name. The first one gets a wide tile                           | By name; the room with the most devices comes first, on a wide tile |
 | `hide`       | Entities to leave out everywhere                                                                                     | Nothing is hidden                                                   |
 | `rooms`      | Per area id: `name`, `icon`, `color` as `"r, g, b"` (seen in `lamplight` and `rooms`), `hide`                        | Name and icon of the area                                           |
+| `topics`     | What the topics show, see [Topics](#topics)                                                                          | The dashboard decides                                               |
 | `views`      | Own pages. With at least one, a bar at the bottom changes between the pages                                          | No bar                                                              |
 | `popups`     | Changes to popups, for all devices of a kind (`domains`) or for one device (`entities`). One device wins over a kind | Every popup shows what matters by itself                            |
 
-Lists of entities, in `hide` and in popups, accept `light.status_led` as well as `{ entity: light.status_led }`.
+Lists of entities, in `hide`, `topics` and popups, accept `light.status_led` as well as `{ entity: light.status_led }`.
 
 An area id is the last part of the address when you open the area in Home Assistant's settings.
+
+## Topics
+
+What concerns the whole home has a tile or card on the home view and a page: **Today**, **Household** and **Security**. A home with too little for both Household and Security gets one shared tile, and a single machine or contact stays in its room.
+
+The dashboard decides in three steps:
+
+1. **What can it do?** It reads the kind of an entity, its device class, its unit and the key its integration gives it. Names, entity ids and translated texts play no part, and neither do states.
+2. **How useful is it?** Points say how much something helps in everyday life. There is one more for what is in a room and for what you can operate here, and there are fewer for services, for lists that only repeat those of another service, and for calendars that only count days. From two points on it is shown. Detectors for danger are always shown.
+3. **Where does it go?** With enough devices, a topic gets a tile of its own.
+
+The page **What was found** lists the result with its reasons. Buttons on it correct a decision and store it under `topics`. Where the dashboard recognised something only in part, it asks there instead of guessing. The rest is only counted, and the rooms stay as they are.
+
+```yaml
+topics:
+  show: [todo.tickets, sensor.robot_brush]
+  used: [sensor.robot_brush]
+  leave_out: [calendar.waste]
+  switchable: [switch.kitchen_socket]
+  hide: [security]
+```
+
+| Key          | Meaning                                                                                                                   | Without it                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `show`       | Entities that are shown whatever their points are. It also answers an open question with yes, such as "Is this a window?" | The points decide; an open question stays open  |
+| `used`       | Levels of a part, such as a filter, that say what is used up and therefore rise. This alone also answers the question     | Read from the key; if that is unclear, it asks  |
+| `leave_out`  | Entities the topics do not show. With the main entity of a machine or a robot, its parts to replace are left out as well  | Nothing is left out                             |
+| `switchable` | Switches that were taken for the socket of a machine. Their cards have a switch again, which acts without a question      | No switch on the card, and the popup asks first |
+| `hide`       | Whole topics: `today`, `household` or `security`                                                                          | Every topic that has something to show          |
+
+What wins, the strongest first:
+
+1. `hide` of the whole dashboard: the entity is gone everywhere, also from "What was found".
+2. `topics: hide`: nothing of this topic is shown.
+3. `leave_out`, also over `show`.
+4. `show` and `used`.
+5. The points.
+
+`topics` never changes a room. A window that you leave out here is still in its room. A machine that you leave out also disappears from "Active now".
 
 ## Own pages
 
