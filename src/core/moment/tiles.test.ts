@@ -193,7 +193,7 @@ describe("a tile of a word", () => {
   it.each([
     ["3", "3 tasks open"],
     ["0", "Nothing to do"],
-    ["unavailable", "The tasks cannot be read"],
+    ["unavailable", "Tasks not readable"],
   ])("says of a list with %s open tasks: %s", (state, text) => {
     expect(tileOf("tasks", homeOf(todos(state), calendar("sports")))).toMatchObject({
       id: "tasks",

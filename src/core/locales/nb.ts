@@ -298,6 +298,7 @@ export const nb: Locale = {
   moment_from: "fra kl. {time}",
   moment_no_events: "Ingen avtaler",
   moment_no_tasks: "Ingenting å gjøre",
+  moment_tasks_unreadable: "Oppgaver kan ikke leses",
   moment_lights_off: "Alle er av",
   moment_nothing: "Ingenting akkurat nå",
   moment_otherwise: "Hjemme",

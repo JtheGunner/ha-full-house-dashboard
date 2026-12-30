@@ -50,6 +50,7 @@ export class MomentContentView extends LitElement {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         grid-auto-rows: 60px;
         gap: 8px;
+        container-type: inline-size;
       }
       .tile {
         display: flex;
@@ -104,6 +105,24 @@ export class MomentContentView extends LitElement {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+      }
+      /* Two lines, because a tile on a phone is too narrow for our own words on one. */
+      .label {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-height: 17px;
+        white-space: normal;
+      }
+      @container (max-width: 320px) {
+        .tile {
+          gap: 8px;
+          padding: 0 8px;
+        }
+        .circle {
+          width: 32px;
+          height: 32px;
+        }
       }
       .cards {
         display: grid;

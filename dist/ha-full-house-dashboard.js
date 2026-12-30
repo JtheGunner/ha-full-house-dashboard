@@ -1553,6 +1553,7 @@ yr, br = e((() => {
 		moment_from: "od {time}",
 		moment_no_events: "Žádné události",
 		moment_no_tasks: "Není co dělat",
+		moment_tasks_unreadable: "Úkoly nelze načíst",
 		moment_lights_off: "Vše zhasnuto",
 		moment_nothing: "Právě teď nic",
 		moment_otherwise: "Doma",
@@ -1606,10 +1607,10 @@ yr, br = e((() => {
 		in_hours: "za {value} h",
 		today: "Dnes",
 		open_tasks: {
-			one: "{count} nesplněný úkol",
-			few: "{count} nesplněné úkoly",
-			many: "{count} nesplněného úkolu",
-			other: "{count} nesplněných úkolů"
+			one: "{count} úkol ke splnění",
+			few: "{count} úkoly ke splnění",
+			many: "{count} úkolu ke splnění",
+			other: "{count} úkolů ke splnění"
 		},
 		overdue: "Po termínu",
 		no_date: "Bez termínu",
@@ -2351,6 +2352,7 @@ xr, Sr = e((() => {
 		moment_from: "fra kl. {time}",
 		moment_no_events: "Ingen aftaler",
 		moment_no_tasks: "Intet at gøre",
+		moment_tasks_unreadable: "Opgaver kan ikke læses",
 		moment_lights_off: "Alle er slukket",
 		moment_nothing: "Intet lige nu",
 		moment_otherwise: "Hjemme",
@@ -3087,6 +3089,7 @@ Cr, wr = e((() => {
 		moment_from: "ab {time}",
 		moment_no_events: "Keine Termine",
 		moment_no_tasks: "Nichts zu tun",
+		moment_tasks_unreadable: "Aufgaben nicht lesbar",
 		moment_lights_off: "Alle aus",
 		moment_nothing: "Gerade nichts",
 		moment_otherwise: "Zuhause",
@@ -3823,6 +3826,7 @@ Tr, Er = e((() => {
 		moment_from: "from {time}",
 		moment_no_events: "No events",
 		moment_no_tasks: "Nothing to do",
+		moment_tasks_unreadable: "Tasks not readable",
 		moment_lights_off: "All off",
 		moment_nothing: "Nothing right now",
 		moment_otherwise: "At home",
@@ -4559,6 +4563,7 @@ ei, ti = e((() => {
 		moment_from: "desde las {time}",
 		moment_no_events: "No hay eventos",
 		moment_no_tasks: "Nada que hacer",
+		moment_tasks_unreadable: "Tareas no legibles",
 		moment_lights_off: "Todas apagadas",
 		moment_nothing: "Nada por ahora",
 		moment_otherwise: "En casa",
@@ -5295,6 +5300,7 @@ ni, ri = e((() => {
 		moment_from: "à partir de {time}",
 		moment_no_events: "Aucun événement",
 		moment_no_tasks: "Rien à faire",
+		moment_tasks_unreadable: "Tâches illisibles",
 		moment_lights_off: "Toutes éteintes",
 		moment_nothing: "Rien pour le moment",
 		moment_otherwise: "À la maison",
@@ -6031,10 +6037,11 @@ ii, ai = e((() => {
 		moment_from: "kezdés: {time}",
 		moment_no_events: "Nincs esemény",
 		moment_no_tasks: "Nincs teendő",
+		moment_tasks_unreadable: "Nem olvasható",
 		moment_lights_off: "Mind lekapcsolva",
 		moment_nothing: "Most nincs semmi",
 		moment_otherwise: "Otthon",
-		moment_show_all: "Összes megjelenítése",
+		moment_show_all: "Az összes",
 		moment_next: "A következő megjelenítése ({place}/{count})",
 		moment: "A megfelelő pillanatban",
 		moment_note: "Egy terület a szobák felett, amely azt mutatja, ami most számít. Az első teljesülő szabály érvényes.",
@@ -6767,6 +6774,7 @@ oi, si = e((() => {
 		moment_from: "dalle {time}",
 		moment_no_events: "Nessun evento",
 		moment_no_tasks: "Niente da fare",
+		moment_tasks_unreadable: "Attività illeggibili",
 		moment_lights_off: "Tutte spente",
 		moment_nothing: "Niente al momento",
 		moment_otherwise: "A casa",
@@ -7503,6 +7511,7 @@ ci, li = e((() => {
 		moment_from: "fra kl. {time}",
 		moment_no_events: "Ingen avtaler",
 		moment_no_tasks: "Ingenting å gjøre",
+		moment_tasks_unreadable: "Oppgaver kan ikke leses",
 		moment_lights_off: "Alle er av",
 		moment_nothing: "Ingenting akkurat nå",
 		moment_otherwise: "Hjemme",
@@ -8239,6 +8248,7 @@ ui, di = e((() => {
 		moment_from: "vanaf {time}",
 		moment_no_events: "Geen afspraken",
 		moment_no_tasks: "Niets te doen",
+		moment_tasks_unreadable: "Taken niet leesbaar",
 		moment_lights_off: "Alles uit",
 		moment_nothing: "Nu even niets",
 		moment_otherwise: "Thuis",
@@ -9011,6 +9021,7 @@ fi, pi = e((() => {
 		moment_from: "od {time}",
 		moment_no_events: "Brak wydarzeń",
 		moment_no_tasks: "Nic do zrobienia",
+		moment_tasks_unreadable: "Zadania nieczytelne",
 		moment_lights_off: "Wszystkie zgaszone",
 		moment_nothing: "Teraz nic",
 		moment_otherwise: "W domu",
@@ -9074,7 +9085,7 @@ fi, pi = e((() => {
 		nothing_planned: "Nic nie zaplanowano",
 		no_open_tasks: "Brak zadań do zrobienia",
 		calendar_unreadable: "Nie można odczytać jednego z kalendarzy",
-		calendar_unreadable_short: "Nie można odczytać kalendarza",
+		calendar_unreadable_short: "Kalendarz nieczytelny",
 		tasks_unreadable: "Nie można odczytać zadań",
 		list_unreadable: "Nie można odczytać tej listy",
 		next_days: "Najbliższe siedem dni",
@@ -9806,9 +9817,10 @@ mi, hi = e((() => {
 		all_day: "Todo o dia",
 		moment_in_calendar: "{time} no calendário",
 		moment_until: "até às {time}",
-		moment_from: "a partir das {time}",
+		moment_from: "desde as {time}",
 		moment_no_events: "Sem eventos",
 		moment_no_tasks: "Nada para fazer",
+		moment_tasks_unreadable: "Tarefas ilegíveis",
 		moment_lights_off: "Todas apagadas",
 		moment_nothing: "Nada de momento",
 		moment_otherwise: "Em casa",
@@ -10545,6 +10557,7 @@ gi, _i = e((() => {
 		moment_from: "a partir de {time}",
 		moment_no_events: "Nenhum evento",
 		moment_no_tasks: "Nada a fazer",
+		moment_tasks_unreadable: "Tarefas ilegíveis",
 		moment_lights_off: "Todas apagadas",
 		moment_nothing: "Nada no momento",
 		moment_otherwise: "Em casa",
@@ -10990,10 +11003,10 @@ vi, yi = e((() => {
 			other: "Есть проблемы"
 		},
 		lights_on: {
-			one: "{count} светильник включён",
-			few: "{count} светильника включены",
-			many: "{count} светильников включено",
-			other: "{count} светильника включено"
+			one: "{count} лампа горит",
+			few: "{count} лампы горят",
+			many: "{count} ламп горят",
+			other: "{count} лампы горит"
 		},
 		title_lights_on: {
 			one: "Свет включён",
@@ -11317,6 +11330,7 @@ vi, yi = e((() => {
 		moment_from: "с {time}",
 		moment_no_events: "Событий нет",
 		moment_no_tasks: "Дел нет",
+		moment_tasks_unreadable: "Задачи не читаются",
 		moment_lights_off: "Всё погашено",
 		moment_nothing: "Сейчас ничего нет",
 		moment_otherwise: "Дома",
@@ -11370,10 +11384,10 @@ vi, yi = e((() => {
 		in_hours: "через {value} ч",
 		today: "Сегодня",
 		open_tasks: {
-			one: "{count} невыполненная задача",
-			few: "{count} невыполненные задачи",
-			many: "{count} невыполненных задач",
-			other: "{count} невыполненной задачи"
+			one: "{count} открытая задача",
+			few: "{count} открытые задачи",
+			many: "{count} открытых задач",
+			other: "{count} открытой задачи"
 		},
 		overdue: "Просрочено",
 		no_date: "Без даты",
@@ -11689,7 +11703,7 @@ vi, yi = e((() => {
 		room_color_note: "Если не выбрано — как у комнаты. В стилях «Небо», «Однотонный» и «Тема» цвета комнат не видны.",
 		wide: "Вдвое шире",
 		subtitle: "Вторая строка",
-		subtitle_note: "Если пусто — что происходит в комнате, например «2 светильника включены»",
+		subtitle_note: "Если пусто — что происходит в комнате, например «2 лампы горят»",
 		subtitle_entity: "Вторая строка из объекта",
 		subtitle_entity_note: "Показывается, пока текст выше пуст",
 		hide_subtitle: "Скрыть вторую строку",
@@ -12115,6 +12129,7 @@ bi, xi = e((() => {
 		moment_from: "från kl. {time}",
 		moment_no_events: "Inga händelser",
 		moment_no_tasks: "Inget att göra",
+		moment_tasks_unreadable: "Uppgifter kan inte läsas",
 		moment_lights_off: "Alla är släckta",
 		moment_nothing: "Inget just nu",
 		moment_otherwise: "Hemma",
@@ -12560,10 +12575,10 @@ Si, Ci = e((() => {
 			other: "Є проблеми"
 		},
 		lights_on: {
-			one: "{count} світильник увімкнено",
-			few: "{count} світильники ввімкнено",
-			many: "{count} світильників увімкнено",
-			other: "{count} світильника ввімкнено"
+			one: "{count} лампа світиться",
+			few: "{count} лампи світяться",
+			many: "{count} ламп світяться",
+			other: "{count} лампи світиться"
 		},
 		title_lights_on: {
 			one: "Світло ввімкнено",
@@ -12887,6 +12902,7 @@ Si, Ci = e((() => {
 		moment_from: "з {time}",
 		moment_no_events: "Подій немає",
 		moment_no_tasks: "Справ немає",
+		moment_tasks_unreadable: "Справи не читаються",
 		moment_lights_off: "Усе погашено",
 		moment_nothing: "Зараз нічого немає",
 		moment_otherwise: "Вдома",
@@ -12940,10 +12956,10 @@ Si, Ci = e((() => {
 		in_hours: "за {value} год",
 		today: "Сьогодні",
 		open_tasks: {
-			one: "{count} невиконана справа",
-			few: "{count} невиконані справи",
-			many: "{count} невиконаних справ",
-			other: "{count} невиконаної справи"
+			one: "{count} відкрита справа",
+			few: "{count} відкриті справи",
+			many: "{count} відкритих справ",
+			other: "{count} відкритої справи"
 		},
 		overdue: "Прострочено",
 		no_date: "Без дати",
@@ -13259,7 +13275,7 @@ Si, Ci = e((() => {
 		room_color_note: "Якщо не вибрано — як у кімнати. У стилях «Небо», «Однотонний» і «Тема» кольорів кімнат не видно.",
 		wide: "Удвічі ширша",
 		subtitle: "Другий рядок",
-		subtitle_note: "Якщо порожньо — що відбувається в кімнаті, наприклад «2 світильники ввімкнено»",
+		subtitle_note: "Якщо порожньо — що відбувається в кімнаті, наприклад «2 лампи світяться»",
 		subtitle_entity: "Другий рядок із сутності",
 		subtitle_entity_note: "Показується, доки текст вище порожній",
 		hide_subtitle: "Сховати другий рядок",
@@ -13631,6 +13647,7 @@ wi, Ti = e((() => {
 		moment_from: "{time} 起",
 		moment_no_events: "没有日程",
 		moment_no_tasks: "没有要做的事",
+		moment_tasks_unreadable: "无法读取任务",
 		moment_lights_off: "已全部关灯",
 		moment_nothing: "暂时没有内容",
 		moment_otherwise: "在家",
@@ -25021,7 +25038,7 @@ var eP = (e, t = []) => t.filter((t) => e.states[t]), tP = ({ config: e, discove
 	tasks: function(e) {
 		let { hass: t } = e, n = rP(e);
 		if (n.length === 0) return;
-		let r = p8(t, n), i = n.some((e) => su(t, e) === void 0) ? "tasks_unreadable" : "moment_no_tasks", [a, ...o] = n;
+		let r = p8(t, n), i = n.some((e) => su(t, e) === void 0) ? "moment_tasks_unreadable" : "moment_no_tasks", [a, ...o] = n;
 		return {
 			id: "tasks",
 			icon: "mdi:checkbox-marked-outline",
@@ -26964,6 +26981,7 @@ var tI = (e) => {
         grid-template-columns: repeat(2, minmax(0, 1fr));
         grid-auto-rows: 60px;
         gap: 8px;
+        container-type: inline-size;
       }
       .tile {
         display: flex;
@@ -27018,6 +27036,24 @@ var tI = (e) => {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+      }
+      /* Two lines, because a tile on a phone is too narrow for our own words on one. */
+      .label {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-height: 17px;
+        white-space: normal;
+      }
+      @container (max-width: 320px) {
+        .tile {
+          gap: 8px;
+          padding: 0 8px;
+        }
+        .circle {
+          width: 32px;
+          height: 32px;
+        }
       }
       .cards {
         display: grid;

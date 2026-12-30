@@ -307,10 +307,11 @@ export const hu: Locale = {
   moment_from: "kezdés: {time}",
   moment_no_events: "Nincs esemény",
   moment_no_tasks: "Nincs teendő",
+  moment_tasks_unreadable: "Nem olvasható",
   moment_lights_off: "Mind lekapcsolva",
   moment_nothing: "Most nincs semmi",
   moment_otherwise: "Otthon",
-  moment_show_all: "Összes megjelenítése",
+  moment_show_all: "Az összes",
   moment_next: "A következő megjelenítése ({place}/{count})",
   moment: "A megfelelő pillanatban",
   moment_note:

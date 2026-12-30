@@ -300,6 +300,7 @@ export const sv: Locale = {
   moment_from: "från kl. {time}",
   moment_no_events: "Inga händelser",
   moment_no_tasks: "Inget att göra",
+  moment_tasks_unreadable: "Uppgifter kan inte läsas",
   moment_lights_off: "Alla är släckta",
   moment_nothing: "Inget just nu",
   moment_otherwise: "Hemma",

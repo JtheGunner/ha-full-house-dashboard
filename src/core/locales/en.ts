@@ -335,6 +335,8 @@ export const en = {
   moment_no_events: "No events",
   // The state of a tile of the moment area: no task of the to-do lists is open.
   moment_no_tasks: "Nothing to do",
+  // The same when a to-do list cannot be read. It stands in a small tile, so it has to be short.
+  moment_tasks_unreadable: "Tasks not readable",
   // The state of the tile "Lights" of the moment area: none of the lights is on.
   moment_lights_off: "All off",
   // The moment area has neither a tile nor a card to show.

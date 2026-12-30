@@ -179,7 +179,7 @@ function tasksTile(context: TileContext): MomentTile | undefined {
   const count = openCount(hass, lists);
   // A list that cannot be read does not say that nothing is open.
   const isUnreadable = lists.some((id) => reportedNumber(hass, id) === undefined);
-  const quiet = isUnreadable ? "tasks_unreadable" : "moment_no_tasks";
+  const quiet = isUnreadable ? "moment_tasks_unreadable" : "moment_no_tasks";
   const [only, ...others] = lists as [string, ...string[]];
   return {
     id: "tasks",

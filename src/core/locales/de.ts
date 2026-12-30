@@ -301,6 +301,7 @@ export const de: Locale = {
   moment_from: "ab {time}",
   moment_no_events: "Keine Termine",
   moment_no_tasks: "Nichts zu tun",
+  moment_tasks_unreadable: "Aufgaben nicht lesbar",
   moment_lights_off: "Alle aus",
   moment_nothing: "Gerade nichts",
   moment_otherwise: "Zuhause",

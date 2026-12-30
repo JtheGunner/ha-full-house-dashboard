@@ -96,6 +96,15 @@ describe("fh-moment-content tiles", () => {
     expect(textOf(tilesOf(element)[0]!)).toBe("Lamp On");
   });
 
+  it("have two lines for the state in the same height, so that our own words fit", async () => {
+    const element = await show({ tiles: [tile("events")] });
+    const label = getComputedStyle(find(element, ".tile .label"));
+    const name = getComputedStyle(find(element, ".tile .name"));
+    expect([label.whiteSpace, name.whiteSpace]).toEqual(["normal", "nowrap"]);
+    const height = parseFloat(name.fontSize) * 1.3 + 2 * parseFloat(label.lineHeight);
+    expect(height).toBeLessThan(60);
+  });
+
   it("are no button without a tap", async () => {
     const element = await show({ tiles: [tile("events", { tap: undefined })] });
     expect(findAll(element, "button")).toHaveLength(0);

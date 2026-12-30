@@ -290,6 +290,7 @@ export const zhHans: Locale = {
   moment_from: "{time} 起",
   moment_no_events: "没有日程",
   moment_no_tasks: "没有要做的事",
+  moment_tasks_unreadable: "无法读取任务",
   moment_lights_off: "已全部关灯",
   moment_nothing: "暂时没有内容",
   moment_otherwise: "在家",

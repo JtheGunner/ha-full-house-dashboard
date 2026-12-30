@@ -308,6 +308,7 @@ export const nl: Locale = {
   moment_from: "vanaf {time}",
   moment_no_events: "Geen afspraken",
   moment_no_tasks: "Niets te doen",
+  moment_tasks_unreadable: "Taken niet leesbaar",
   moment_lights_off: "Alles uit",
   moment_nothing: "Nu even niets",
   moment_otherwise: "Thuis",

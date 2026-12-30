@@ -311,6 +311,7 @@ export const fr: Locale = {
   moment_from: "à partir de {time}",
   moment_no_events: "Aucun événement",
   moment_no_tasks: "Rien à faire",
+  moment_tasks_unreadable: "Tâches illisibles",
   moment_lights_off: "Toutes éteintes",
   moment_nothing: "Rien pour le moment",
   moment_otherwise: "À la maison",
