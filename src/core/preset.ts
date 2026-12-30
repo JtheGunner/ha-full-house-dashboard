@@ -8,6 +8,8 @@ export interface DevicePart {
   reset?: string;
   /** Whether the sensor says what is used up, not what is left. */
   isUsed?: boolean;
+  /** Other sensors of the same part, the best first. */
+  also?: DevicePart[];
 }
 
 /** What the presets of all kinds of devices have in common. */
@@ -67,7 +69,10 @@ export interface Level {
 }
 
 export interface PartLevel extends Level {
+  /** Stands for the part, whichever of its sensors tells the level. */
   sensor: string;
+  /** The sensor that tells this level. */
+  source: string;
   reset?: string;
 }
 
@@ -94,16 +99,26 @@ export function levelOf(hass: HomeAssistant, sensor: string, isUsed = false): Le
   return { value, isPercent: true, isUsed, isDue };
 }
 
+/** All sensors of a part, the best first. */
+export const sensorsOf = ({ also = [], ...part }: DevicePart): DevicePart[] => [part, ...also];
+
+/** What the sensors of a part say: the first that says it is due, else the first that is known. */
+function levelOfPart(hass: HomeAssistant, part: DevicePart): PartLevel | undefined {
+  const levels = sensorsOf(part).flatMap(({ sensor, isUsed }) => {
+    const level = levelOf(hass, sensor, isUsed);
+    return level ? [{ ...level, sensor: part.sensor, source: sensor, reset: part.reset }] : [];
+  });
+  return levels.find(({ isDue }) => isDue) ?? levels[0];
+}
+
 /** The parts with a known level, the most urgent first. */
 export function partLevels(
   hass: HomeAssistant,
   { parts }: Pick<DevicePreset, "parts">,
 ): PartLevel[] {
   return parts
-    .flatMap((part) => {
-      const level = levelOf(hass, part.sensor, part.isUsed);
-      return level ? [{ ...part, ...level }] : [];
-    })
+    .map((part) => levelOfPart(hass, part))
+    .filter((level) => level !== undefined)
     .sort(
       (a, b) =>
         Number(b.isDue) - Number(a.isDue) ||
@@ -121,4 +136,4 @@ export const readingsOf = (preset: DevicePreset | undefined): string[] | undefin
 
 /** What the upkeep shows. */
 export const inUpkeep = ({ parts }: Pick<DevicePreset, "parts">): string[] =>
-  parts.flatMap(({ sensor, reset }) => (reset ? [sensor, reset] : [sensor]));
+  parts.flatMap(sensorsOf).flatMap(({ sensor, reset }) => (reset ? [sensor, reset] : [sensor]));

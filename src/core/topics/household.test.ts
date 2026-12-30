@@ -124,6 +124,23 @@ describe("what needs the user", () => {
     expect(brief(view(both).needs)).toEqual(["Robot: Brush 2 %"]);
   });
 
+  it("is about whatever sensor of a part says that it is due", () => {
+    const part = (key: string, state: string, unit: string): FixtureEntity =>
+      level(key, "robot", "kitchen", {
+        name: key,
+        deviceName: "Robot",
+        state,
+        attributes: { unit_of_measurement: unit },
+      });
+    for (const percent of ["15", "unknown", "unavailable"]) {
+      const pair = [part("mop_pad_left", percent, "%"), part("mop_pad_time_left", "0", "h")];
+      const { needs, silent } = view(pair);
+      expect(brief(needs)).toEqual(["Robot: mop_pad_time_left 0 h"]);
+      expect(silent).toEqual([]);
+      expect(needs[0]!.level).toBeUndefined();
+    }
+  });
+
   it("names only the least good part when all are good", () => {
     expect(brief(view([ink("70"), ink("60", {}, "Cyan")]).fine)).toEqual(["Printer: Cyan 60 %"]);
   });

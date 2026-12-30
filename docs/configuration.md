@@ -119,6 +119,8 @@ Sections that exist already:
 | `history`  | The history                                          |
 | `device`   | "More from this device"                              |
 
+Without `upkeep` in `sections`, it is hidden only while no part is due. If one is due when the popup opens, it is shown after the controls, so that you find what the line in Household speaks of.
+
 Own content, in `sections` or `add`, each with an optional `title`:
 
 ```yaml

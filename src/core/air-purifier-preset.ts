@@ -17,17 +17,6 @@ const PARTS: { sensor: string; resets: string[] }[] = [
 export const purifierPartResets = (sensorKey: string): string[] | undefined =>
   PARTS.find(({ sensor }) => sensor === sensorKey)?.resets;
 
-/** The keys of all sensors for the same filter, the best first. */
-const SAME_FILTER = [
-  ["filter_life_remaining", "filter_left_time", "filter_hours_used"],
-  ["dust_filter_life_remaining", "dust_filter_life_remaining_days"],
-  ["upper_filter_life_remaining", "upper_filter_life_remaining_days"],
-];
-
-/** The keys of all sensors for the same filter as this one; undefined for no known filter. */
-export const purifierPartSensors = (sensorKey: string): string[] | undefined =>
-  SAME_FILTER.find((sensors) => sensors.includes(sensorKey));
-
 /** Marks a reading that is recognised by its `device_class`; no key of an integration has a colon. */
 const CLASS = "class:";
 

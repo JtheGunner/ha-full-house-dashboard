@@ -127,6 +127,11 @@ There is one exception: a sensor without a `translation_key` is recognised by it
 
 **Upkeep of any device** (`src/core/upkeep.ts`): the popup lists the parts its preset knows and those that the topics found, each once, so it never lacks what a line in Household has said. This also covers devices without a preset, such as printers, lawn mowers and washing machines.
 
+- Sensors of one device are about the same part when their keys are the same without the words for time, rest and use (`partNamed` in `src/core/discovery/words.ts`), and when they differ in unit or in left and used: `mop_pad_left` in percent and `mop_pad_time_left` in hours. Where two have the same key, unit and meaning, all with this key stay parts of their own. Only pairs without a word in common are listed, in the preset for vacuums.
+- The percentage counts first, then what is left, then what is used; a sensor that is unknown is passed over. The part is due if one of its sensors says so, and its line shows that one.
+- Saved sections without `upkeep` hide it only while no part is due. The editor lists it as hidden, so that it can be brought back. Parts left out under `topics` do not count.
+- A device that has nothing but parts opens with one of them. The popup then has the name of the device, and its state if exactly one sensor of the class `enum` tells it.
+
 **Air purifiers** (`src/core/air-purifier-preset.ts`), entities of the kind `fan` with the keys of `xiaomi_miio`, including Airfresh VA2, VA4, A1 and T2017:
 
 | Part of the popup     | Content                                                                                                                                                        |
@@ -136,7 +141,7 @@ There is one exception: a sensor without a `translation_key` is recognised by it
 | More from this device | PM2.5, PM10, temperature, humidity and CO2, only when a filter and a reading are known; otherwise the first twelve entities                                    |
 
 - PM2.5 has the key `aqi` on most models and none on Airfresh A1 and T2017, where its `device_class` tells. The integration sets `aqi` in its source (read in Home Assistant 2026.12.2), but its text files do not contain it.
-- The days that are left and the hours used are not shown where there is a percentage; it is enough.
+- The days that are left and the hours used are shown only where the percentage is unknown, or where the days say that the filter is due.
 - A fan without a known filter is not taken for a purifier, whatever it measures.
 - A filter that reports nothing when the popup opens has a line with a dash, so that nothing moves when its value arrives.
 - IKEA's purifiers (`tradfri`) use the keys `aqi` and `filter_life_remaining` as well and are recognised, too. They report the filter in hours.

@@ -1,13 +1,13 @@
 import type { FullHouseConfig } from "../config";
-import type { Found, WearPart } from "../discovery/abilities";
+import type { Found } from "../discovery/abilities";
 import type { Thing } from "../discovery/inventory";
 import type { Rated } from "../discovery/rating";
 import { areaRank } from "../home-model";
 import { asTitle, t, type LocaleKey } from "../i18n";
 import { nameOfDevice, nameOnDevice } from "../names";
-import { levelOf } from "../preset";
+import { partLevels, sensorsOf, type DevicePart, type PartLevel } from "../preset";
 import { formatPercent, isUnavailable, lookOf, reportedState, stateText } from "../state";
-import type { HomeAssistant } from "../types";
+import type { HassEntityState, HomeAssistant } from "../types";
 import { distinctParts } from "../upkeep";
 import { alertText, errorText, isAlerting, reportsError } from "../vacuum-preset";
 import { dueMaintenance, MACHINE_ICON, machineOf, needsUser, type MachineView } from "./machine";
@@ -52,7 +52,7 @@ interface Device {
   machine?: Found;
   cleaners: string[];
   plants: string[];
-  parts: WearPart[];
+  parts: DevicePart[];
 }
 
 interface Need {
@@ -73,6 +73,12 @@ interface Level extends Piece {
 const RANK = { machine: 0, maintenance: 1, part: 2, plant: 3 };
 const PART_ICON = "mdi:progress-wrench";
 
+/** The icon of a device that only one of its parts stands for. */
+export function iconOfParts(part: HassEntityState | undefined): string {
+  const own = part?.attributes.icon;
+  return typeof own === "string" ? own : PART_ICON;
+}
+
 const PLANT_READINGS = new Map<string, LocaleKey>([
   ["moisture", "plant_moisture"],
   ["conductivity", "plant_conductivity"],
@@ -92,7 +98,7 @@ export function householdOf(
   items: Rated[],
   now: Date,
 ): HouseholdView {
-  const devices = devicesOf(items);
+  const devices = devicesOf(hass, items);
   const lines = devices.flatMap((device) => {
     const needs = needsOf(hass, device, now);
     const isKnown = needs.length > 0 || !isUnreachable(hass, device);
@@ -127,11 +133,11 @@ export const unreachableInHousehold = (
   items: Rated[],
   now: Date,
 ): { thing: Thing; name: string }[] =>
-  devicesOf(items)
+  devicesOf(hass, items)
     .filter((device) => isUnreachable(hass, device) && needsOf(hass, device, now).length === 0)
     .map((device) => ({ thing: device.thing, name: nameOfDevice(hass, entityOf(device)) }));
 
-function devicesOf(items: Rated[]): Device[] {
+function devicesOf(hass: HomeAssistant, items: Rated[]): Device[] {
   const devices = new Map<Thing, Device>();
   for (const item of items) {
     if (!item.isShown) continue;
@@ -145,10 +151,7 @@ function devicesOf(items: Rated[]): Device[] {
   }
   return [...devices.values()].map((device) => ({
     ...device,
-    parts: distinctParts(
-      device.parts,
-      (sensor) => device.thing.facts.find(({ id }) => id === sensor)?.key,
-    ),
+    parts: distinctParts(hass, device.parts),
   }));
 }
 
@@ -167,10 +170,13 @@ function isUnreachable(hass: HomeAssistant, device: Device): boolean {
   const { machine, plants, parts } = device;
   const main = mainOf(device);
   const maintenance = machine?.program?.maintenance;
-  const details = [...parts.map(({ sensor }) => sensor), ...(maintenance ? [maintenance] : [])];
+  const isSilent = (part: DevicePart): boolean =>
+    levelsOf(hass, [part]).length === 0 &&
+    sensorsOf(part).some(({ sensor }) => isUnavailable(hass.states[sensor]));
   return (
     main.some((id) => reportedState(hass, id) === undefined) ||
-    details.some((id) => isUnavailable(hass.states[id])) ||
+    parts.some(isSilent) ||
+    (maintenance !== undefined && isUnavailable(hass.states[maintenance])) ||
     (main.length === 0 && levelsOf(hass, parts).length === 0) ||
     plants.some((id) => plantProblems(hass, id)?.length === 0)
   );
@@ -233,24 +239,19 @@ function lineOf(hass: HomeAssistant, device: Device, needs: Need[]): { rank: num
 }
 
 function iconOf(hass: HomeAssistant, { machine }: Device, entity: string): string {
-  const own = hass.states[entity]?.attributes.icon;
+  const state = hass.states[entity];
+  const own = state?.attributes.icon;
   if (typeof own === "string") return own;
   if (machine) return MACHINE_ICON;
-  return entity.startsWith("sensor.") ? PART_ICON : lookOf(hass.states[entity]).icon;
+  return entity.startsWith("sensor.") ? iconOfParts(state) : lookOf(state).icon;
 }
 
-/** The levels that are known, the most worn part first and times after percentages. */
-const levelsOf = (hass: HomeAssistant, parts: WearPart[]): Level[] =>
-  parts
-    .map((part) => describe(hass, part))
-    .filter((level) => level !== undefined)
-    .sort(
-      (a, b) =>
-        Number(b.isDue) - Number(a.isDue) || (a.percent ?? Infinity) - (b.percent ?? Infinity) || 0,
-    );
+/** The levels that are known, the most urgent first. */
+const levelsOf = (hass: HomeAssistant, parts: DevicePart[]): Level[] =>
+  partLevels(hass, { parts }).map((level) => describe(hass, level));
 
 /** The most worn part that is due, and how many more are. */
-function worstDue(hass: HomeAssistant, parts: WearPart[]): Piece | undefined {
+function worstDue(hass: HomeAssistant, parts: DevicePart[]): Piece | undefined {
   const [worst, ...others] = levelsOf(hass, parts).filter(({ isDue }) => isDue);
   if (!worst || others.length === 0) return worst;
   const more = t(hass, "and_more").replace("{count}", String(others.length));
@@ -260,13 +261,13 @@ function worstDue(hass: HomeAssistant, parts: WearPart[]): Piece | undefined {
 const textOf = ({ name, amount }: Piece): string =>
   amount === undefined ? name : `${name} ${amount}`;
 
-function describe(hass: HomeAssistant, { sensor, isUsed }: WearPart): Level | undefined {
-  const level = levelOf(hass, sensor, isUsed);
-  if (!level) return undefined;
-  const { value, isPercent, isDue } = level;
-  const amount = isPercent ? formatPercent(hass, value) : stateText(hass, hass.states[sensor]);
+function describe(
+  hass: HomeAssistant,
+  { source, value, isPercent, isUsed, isDue }: PartLevel,
+): Level {
+  const amount = isPercent ? formatPercent(hass, value) : stateText(hass, hass.states[source]);
   return {
-    name: nameOnDevice(hass, sensor),
+    name: nameOnDevice(hass, source),
     amount: isUsed ? `${amount} ${t(hass, isPercent ? "part_left" : "part_used")}` : amount,
     percent: isPercent ? value : undefined,
     isDue,

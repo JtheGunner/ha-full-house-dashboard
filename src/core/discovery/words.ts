@@ -163,7 +163,25 @@ const LEVELS = {
   /** Only a percentage of life is what is left; in hours, some count up. */
   leftInPercent: ["life"],
   used: ["used", "usage", "saturation"],
+  /** Say how a level is measured, not of what. */
+  measure: [
+    "life",
+    "lifetime",
+    "lifespan",
+    "time",
+    "hour",
+    "hours",
+    "day",
+    "days",
+    "minutes",
+    "percent",
+    "percentage",
+    "level",
+  ],
 };
+const NO_PART = [...LEVELS.left, ...LEVELS.used, ...LEVELS.measure].filter(
+  (word) => !LEVELS.parts.includes(word),
+);
 
 /** Without months: their unit `m` is also that of metres. */
 export const TIME_UNITS = ["s", "min", "h", "d", "w"];
@@ -186,6 +204,13 @@ export function timeMeaning(key: string): TimeMeaning | undefined {
 }
 
 export const namesWearPart = (key: string): boolean => hasWord(key, LEVELS.parts);
+
+/** The part a key is about, without what it says of it: `main_brush` for `main_brush_time_left`. */
+export const partNamed = (key: string): string =>
+  key
+    .split("_")
+    .filter((word) => !NO_PART.includes(word))
+    .join("_") || key;
 
 /** Undefined when the key names no part that wears out. */
 export function levelMeaning(key: string, unit: string): LevelMeaning | undefined {

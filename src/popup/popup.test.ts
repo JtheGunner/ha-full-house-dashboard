@@ -757,14 +757,126 @@ describe("the upkeep in the popup of any device with parts", () => {
     expect(await upkeepOf(popup)).toEqual(["filter_left 5 % !", "brush_left 60 %"]);
   });
 
-  it("is offered in the editor", async () => {
-    const hass = { ...largeHome(), user: { is_admin: true } };
-    const popup = await open(hass, { entityId: "sensor.printer_black" });
+  const printer = (black: string, cyan: string): HomeAssistant =>
+    withState(withState(largeHome(), "sensor.printer_black", black), "sensor.printer_cyan", cyan);
+  const PRINTER = { entityId: "sensor.printer_black" };
+  const onlyHistory: PopupsConfig = { domains: { sensor: { sections: ["history"] } } };
+
+  it("is shown although saved sections lack it, but only while a part is due", async () => {
+    const fine = await open(printer("50", "60"), PRINTER, onlyHistory);
+    expect(findAll(fine, "fh-upkeep-controls")).toHaveLength(0);
+    // Nothing may appear above what the user is looking at.
+    fine.hass = printer("50", "3");
+    await fine.updateComplete;
+    expect(findAll(fine, "fh-upkeep-controls")).toHaveLength(0);
+    fine.remove();
+
+    const due = await open(printer("50", "3"), PRINTER, onlyHistory);
+    expect(headings(due)[0]).toBe("Upkeep");
+    due.hass = printer("50", "100");
+    await due.updateComplete;
+    expect(headings(due)[0]).toBe("Upkeep");
+  });
+
+  it("comes after the controls where saved sections lack it", async () => {
+    const popups: PopupsConfig = { domains: { sensor: { sections: ["controls", "history"] } } };
+    const worn = part("filter_left", "washer", "5");
+    const popup = await open(bathroom(...washer(RUNNING), worn), { entityId: WASHER }, popups);
+    const sections = findAll(popup, ".body > section");
+    expect(sections[0]!.querySelector("fh-appliance-controls")).not.toBeNull();
+    expect(sections[1]!.querySelector("fh-upkeep-controls")).not.toBeNull();
+  });
+
+  it("stays hidden where the user left the part out", async () => {
+    openPopup(
+      printer("50", "3"),
+      { type: "x", popups: onlyHistory, topics: { leave_out: ["sensor.printer_cyan"] } },
+      PRINTER,
+    );
+    const popup = document.querySelector<FullHousePopup>("fh-popup")!;
+    await popup.updateComplete;
+    expect(findAll(popup, "fh-upkeep-controls")).toHaveLength(0);
+  });
+
+  it.each([
+    ["shown", undefined, "+ Upkeep"],
+    ["hidden, so that it can be brought back", onlyHistory, "- Upkeep"],
+  ])("is offered in the editor as %s", async (_how, popups, row) => {
+    const hass = { ...printer("50", "3"), user: { is_admin: true } };
+    const popup = await open(hass, PRINTER, popups);
     find(popup, "button.edit").click();
     await popup.updateComplete;
     const editor = find<PopupEditor>(popup, "fh-popup-editor");
     await editor.updateComplete;
-    expect(textOf(find(editor, "li"))).toContain("Upkeep");
+    const rows = findAll(editor, "li").map(
+      (item) => `${item.classList.contains("hidden") ? "-" : "+"} ${textOf(item)}`,
+    );
+    expect(rows).toContain(row);
+  });
+
+  it("has no heading for a vacuum that tells nothing, and keeps it when it falls silent", async () => {
+    const robot = (state: string): HomeAssistant =>
+      fixtureHass({}, [
+        { id: "vacuum.robot", device: "robot" },
+        part("filter_left", "robot", state),
+        part("main_brush_left", "robot", state),
+      ]);
+    const silent = await open(robot("unavailable"), { entityId: "vacuum.robot" });
+    expect(headings(silent)).not.toContain("Upkeep");
+    silent.remove();
+    const popup = await open(robot("50"), { entityId: "vacuum.robot" });
+    popup.hass = robot("unavailable");
+    await popup.updateComplete;
+    expect(headings(popup)).toContain("Upkeep");
+    expect(await upkeepOf(popup)).toEqual(["main_brush_left –", "filter_left –"]);
+  });
+
+  it("does not list a second sensor of a part under what else the device offers", async () => {
+    const hass = fixtureHass({}, [
+      { id: "lawn_mower.robot", device: "robot" },
+      part("blade_left", "robot", "50", { category: undefined }),
+      part("blade_used", "robot", "9", {
+        category: undefined,
+        attributes: { unit_of_measurement: "h" },
+      }),
+    ]);
+    const popup = await open(hass, { entityId: "lawn_mower.robot" });
+    expect(await upkeepOf(popup)).toEqual(["blade_left 50"]);
+    expect(listed(popup)).not.toContain("blade_used");
+  });
+
+  describe("of a device that has nothing but parts", () => {
+    const ink = (name: string, state: string): FixtureEntity =>
+      part("marker", "printer", state, { id: `sensor.${name}`, name, deviceName: "Printer" });
+    const status = (id = "status"): FixtureEntity => ({
+      id: `sensor.${id}`,
+      device: "printer",
+      deviceName: "Printer",
+      area: "living",
+      state: "idle",
+      attributes: { device_class: "enum", options: ["idle", "printing"] },
+    });
+    const header = async (...entities: FixtureEntity[]): Promise<string[]> => {
+      const hass = fixtureHass({ living: "Living room" }, [
+        { id: "light.a", area: "living" },
+        ink("black", "3"),
+        ink("cyan", "60"),
+        ...entities,
+      ]);
+      const popup = await open(hass, { entityId: "sensor.black" });
+      const texts = [textOf(find(popup, "h2")), textOf(find(popup, "header .label"))];
+      expect(find(popup, ".circle").classList.contains("active")).toBe(false);
+      expect(headings(popup)).toContain("History · black");
+      popup.remove();
+      return texts;
+    };
+
+    it("has its name, and its state if it has one", async () => {
+      expect(await header(status())).toEqual(["Printer", "Living room · idle"]);
+      expect(await header()).toEqual(["Printer", "Living room"]);
+      // Nothing says which of two is the state.
+      expect(await header(status(), status("tray"))).toEqual(["Printer", "Living room"]);
+    });
   });
 });
 

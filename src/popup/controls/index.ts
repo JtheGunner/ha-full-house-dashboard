@@ -58,6 +58,13 @@ export const withNeededControls = (
     ? ["controls", ...sections]
     : sections;
 
+/** The sections of a popup, with the upkeep after the controls. */
+export function withUpkeep(sections: PopupSection[]): PopupSection[] {
+  if (sections.includes("upkeep")) return sections;
+  const place = sections.indexOf("controls") + 1;
+  return [...sections.slice(0, place), "upkeep", ...sections.slice(place)];
+}
+
 export const hasControls = (
   hass: HomeAssistant,
   entity: string,

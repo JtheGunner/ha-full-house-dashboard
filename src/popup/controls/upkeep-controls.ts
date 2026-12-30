@@ -19,8 +19,8 @@ const withoutLevel = (hass: HomeAssistant, { parts }: Upkeep, levels: PartLevel[
     .filter(({ sensor }) => !levels.some((level) => level.sensor === sensor))
     .map((part) => ({ ...part, isPercent: isPercentage(hass, part.sensor) }));
 
-function amountOf(hass: HomeAssistant, { sensor, value, isPercent, isUsed }: PartLevel): string {
-  const reported = stateText(hass, hass.states[sensor]);
+function amountOf(hass: HomeAssistant, { source, value, isPercent, isUsed }: PartLevel): string {
+  const reported = stateText(hass, hass.states[source]);
   if (!isUsed) return reported;
   return isPercent
     ? `${formatPercent(hass, value)} ${t(hass, "part_left")}`
@@ -123,7 +123,9 @@ export class UpkeepControls extends DeviceControls {
   }
 
   private level(hass: HomeAssistant, { sensor, reset, isPercent }: PartLine, now?: PartLevel) {
-    const name = nameOnDevice(hass, sensor);
+    const name = nameOnDevice(hass, now?.source ?? sensor);
+    // The bar keeps its space, but says nothing where only a time is known.
+    const percent = now?.isPercent ? now.value : 0;
     return html`<div class="part ${now?.isDue ? "due" : ""}">
       <div class="row">
         <div class="caption">
@@ -133,7 +135,7 @@ export class UpkeepControls extends DeviceControls {
         ${
           isPercent
             ? html`<div class="level">
-                <span style="width: ${Math.min(100, Math.max(0, now?.value ?? 0))}%"></span>
+                <span style="width: ${Math.min(100, Math.max(0, percent))}%"></span>
               </div>`
             : nothing
         }
