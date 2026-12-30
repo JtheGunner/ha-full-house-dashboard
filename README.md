@@ -84,7 +84,7 @@ The dashboard looks at what a device can do, never at its name, so it works in e
 
 |     | Where                                                                                          | What you can change                                                                                      |
 | --- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| 🏠  | **Edit dashboard**, in the menu of the dashboard                                               | Title, style, colour of the theme, weather, rooms, hidden devices, own pages, names and icons of popups  |
+| 🏠  | **Edit dashboard**, in the menu of the dashboard                                               | Title, style, colour of the theme, weather, rooms, hidden devices, pages, bar, names and icons of popups |
 | 🔎  | **What was found**, at the end of the page of a topic and of the settings                      | What the topics show, and which sockets have a switch                                                    |
 | ⚙️  | The gear in the header card, for administrators, after "Take control"                          | Title, style, colour of the theme, weather, look of the rooms, hidden devices, names and icons of popups |
 | 💬  | **Customise popup**, at the end of every device popup                                          | What a popup shows, for one device or for all of its kind                                                |

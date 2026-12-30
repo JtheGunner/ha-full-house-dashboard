@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import { warningStyle } from "../core/accent";
+import { pagesInBar, pagesOf } from "../core/bar";
 import type { FullHouseConfig } from "../core/config";
 import { discoveryOf, type Discovery } from "../core/discovery/discovery";
 import {
@@ -17,7 +18,8 @@ import { placeName, type Place } from "../core/found/places";
 import { restOf } from "../core/found/rest";
 import type { Home } from "../core/home-model";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
-import type { TopicCards } from "../core/shown-dashboard";
+import { TOPIC_PATHS } from "../core/navigate";
+import type { ShownDashboard, TopicCards } from "../core/shown-dashboard";
 import { modeOf, styleOf } from "../core/tokens";
 import { sourcesToCheck } from "../core/topics/presence";
 import type { HomeAssistant } from "../core/types";
@@ -289,11 +291,10 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     const view = session.frozen ?? this.viewOf(context);
     const isByHand = saved?.byHand !== undefined;
     const note = isFixed ? "found_note_fixed" : noteFor({ isAdmin, isByHand, canChoose });
-    const hasBar = this.dashboard.views?.some(({ subview }) => !subview);
     return html`<div
         class="page"
         lang=${languageOf(hass)}
-        style="${warningStyle(styleOf(this.dashboard), modeOf(hass))} --space-below: ${hasBar ? 84 : 14}px"
+        style="${warningStyle(styleOf(this.dashboard), modeOf(hass))} --space-below: ${this.hasBar(hass, saved) ? 84 : 14}px"
       >
         <p>${t(hass, view.lines.length > 0 ? note : "found_nothing")}</p>
         ${view.isAlone && !isByHand ? html`<p>${t(hass, "found_alone")}</p>` : nothing}
@@ -301,6 +302,15 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         ${this.rest(context)} ${this.problem(hass, session)}
       </div>
       <span class="said" role="status">${this.saidText(context, view)}</span>`;
+  }
+
+  /** Whether the bar floats above the end of this page. */
+  private hasBar(hass: HomeAssistant, saved: ShownDashboard | undefined): boolean {
+    const { dashboard } = this;
+    const pages = saved?.bars
+      ? (saved.bars.get(TOPIC_PATHS.found) ?? [])
+      : pagesOf(hass, dashboard, this.discovery(hass).layout);
+    return pagesInBar(hass, dashboard, pages, (path) => this.hasPage(path)).length > 0;
   }
 
   private viewOf({ hass, config, discovery }: Context): FoundView {

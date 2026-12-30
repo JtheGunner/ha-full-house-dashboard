@@ -4,7 +4,7 @@ Everything is optional. Without any configuration the dashboard shows what it fi
 
 Most of it needs no YAML:
 
-- **"Edit dashboard"** in the menu of the dashboard: title, style, colour of the style `focus`, colour of the theme, weather, rooms, hidden devices, own pages, title and icon of popups.
+- **"Edit dashboard"** in the menu of the dashboard: title, style, colour of the style `focus`, colour of the theme, weather, rooms, hidden devices, own pages, the bar at the bottom, title and icon of popups.
 - **"What was found"** at the end of the page of a topic and of "Edit dashboard": what the [topics](#topics) show.
 - **"Customise popup"** at the end of every device popup: what the popup shows.
 - **The editor of a single card**, on your own pages and in a dashboard you arrange yourself: see [Cards](#cards).
@@ -32,6 +32,8 @@ strategy:
       icon: mdi:lightning-bolt-outline
       path: energy
       cards: [{ type: energy-distribution }]
+  bar:
+    order: [energy]
   popups:
     domains:
       light:
@@ -54,7 +56,8 @@ strategy:
 | `hide`         | Entities to leave out everywhere                                                                                                  | Nothing is hidden                                                   |
 | `rooms`        | Per area id: `name`, `icon`, `color` as `"r, g, b"` (seen in `lamplight` and `rooms`), `hide`                                     | Name and icon of the area                                           |
 | `topics`       | What the topics show, see [Topics](#topics)                                                                                       | The dashboard decides                                               |
-| `views`        | Own pages. With at least one, a bar at the bottom changes between the pages                                                       | No bar                                                              |
+| `views`        | Own pages. The [bar at the bottom](#bar-at-the-bottom) shows them, too                                                            | Only the automatic pages                                            |
+| `bar`          | Which pages the [bar at the bottom](#bar-at-the-bottom) leaves out (`hide`) and which come first (`order`)                        | All pages in their usual order                                      |
 | `popups`       | Changes to popups, for all devices of a kind (`domains`) or for one device (`entities`). One device wins over a kind              | Every popup shows what matters by itself                            |
 
 Lists of entities, in `hide`, `topics` and popups, accept `light.status_led` as well as `{ entity: light.status_led }`.
@@ -124,6 +127,27 @@ In a room, `topics` changes only the sockets of machines, with `switchable`. A w
 
 A page is written like a view in any other dashboard. It needs a `title` and either `cards` or `sections`. Panels and views with a strategy are not possible, because the bar has no place in them. `path` is optional. It may contain letters, digits, `-` and `_`, must be unique, and cannot be `home`, a number, start with `room-` or be one of the paths of the topics: `topic-today`, `topic-household`, `topic-security`, `topic-home`, `topic-unassigned` and `topic-found`. Cards that are not from this project take on the colours, corners and font of the dashboard.
 
+## Bar at the bottom
+
+The bar changes between the pages, from every page and every room. It appears as soon as there is a second page besides the home page, and shows them in this order: the home page, Today, Household, Security, or the shared page of the last two, then your own pages as they stand in `views`. In a room, on devices without a room and on "What was found", the home page is marked, and a tap leads there.
+
+A small number says how much is open, dangerous or needs you on a page. In the colour of a warning it means danger.
+
+```yaml
+bar:
+  hide: [topic-security]
+  order: [energy, topic-today]
+```
+
+| Key     | Meaning                                                                                        | Without it      |
+| ------- | ---------------------------------------------------------------------------------------------- | --------------- |
+| `hide`  | Paths of pages that the bar leaves out. You still reach them with their address and their tile | All pages       |
+| `order` | Paths of the pages that come first, after the home page. The others follow in the order above  | The order above |
+
+The paths of the automatic pages are `topic-today`, `topic-household`, `topic-security` and `topic-home`, the shared page. An own page has its `path`. The home page always comes first and cannot be hidden. A path without a page is ignored. In "Edit dashboard" you find all this under **Bar**.
+
+The bar also leaves out a page whose topic is hidden with [`topics: hide`](#topics), a page that `visible` does not show to the user, and own pages with `subview: true`.
+
 ## Popups
 
 | Key             | Meaning                                       |
@@ -175,6 +199,7 @@ Administrators change it with the **gear** beside the title in the header card, 
 | `title`                                                     | Also changes the title of the page with the path `home`                                                                                |
 | `rooms`: `name`, `icon`, `color`                            | Name and icon also change on the page with the path `room-<area id>`                                                                   |
 | `hide`                                                      | Applies to counts, popups and automatic buttons. A list with chosen devices that is already on a page keeps them; remove them there    |
+| `bar`                                                       | Applies to the bars that are there, without the pages you deleted. A dashboard taken over before it had a bar gets none                |
 | `room_order`, `views`, `rooms`: `hide`                      | Not in the settings, because you arrange rooms and pages yourself. What is stored stays, and a room hidden before is still not counted |
 
 - **What was found:** the page still explains and corrects the selection. The gear leads there as well as the link on the page of a topic, as long as you keep the page. It names only places that are on your dashboard: tiles, and the cards that always show a device of Security or Household. Without a card for today, calendars and lists cannot be chosen; without a tile for a topic, the header card says what needs you. As with the gear, there is no choice while you edit the dashboard.
