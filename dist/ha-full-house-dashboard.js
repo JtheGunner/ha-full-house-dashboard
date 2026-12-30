@@ -26442,6 +26442,10 @@ var tL = [
         align-content: start;
         gap: 12px;
       }
+      /* Holds what is only for screen readers, which would make a dialog around it higher. */
+      .editor {
+        position: relative;
+      }
       .track {
         position: relative;
         height: 44px;
