@@ -326,6 +326,9 @@ const header: CardDescription = {
       },
       // Only the header of the home has a date.
       ...(isOfRoom ? [] : [flag("hide_date", "hide_date")]),
+      ...(isOfRoom || config.hide_date
+        ? []
+        : [flag("next_event", "next_event", "next_event_note")]),
       {
         name: "hide_chips",
         label: "hide_chips",

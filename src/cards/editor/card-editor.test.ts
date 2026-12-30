@@ -619,4 +619,15 @@ describe("the editor of the header card", () => {
     expect(names(element)).not.toContain("hide_date");
     expect(saved.at(-1)!.hide_chips).toEqual(["weather"]);
   });
+
+  it("offers the next event only where there is a date, and does not store that it is off", async () => {
+    const element = await editor("header", {});
+    expect(names(element)).toContain("next_event");
+    await fill(element, { next_event: true });
+    expect(saved.at(-1)!.next_event).toBe(true);
+    await fill(element, { next_event: false });
+    expect(saved.at(-1)!).not.toHaveProperty("next_event");
+    await fill(element, { hide_date: true });
+    expect(names(element)).not.toContain("next_event");
+  });
 });

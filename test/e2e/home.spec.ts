@@ -12,10 +12,7 @@ const LOCK = "lock.front_lock";
 const OPEN_DOOR = "binary_sensor.balcony_door";
 const TOLERANCE_PX = 1;
 /** Everything the topics add to the home view. */
-const TOPIC_CARDS = [
-  ["fh-today-card", 1],
-  ["fh-topic-card", 2],
-] as const;
+const TOPIC_CARDS = [["fh-topic-card", 2]] as const;
 
 test("the home view shows the rooms", async ({ page, dashboard }) => {
   await page.goto(`${dashboard}/home`);
@@ -59,8 +56,9 @@ for (const style of ["lamplight", "rooms", "sky", "focus", "theme"])
     const light = tile.getByRole("button", { name: "Deckenlicht Badezimmer" });
     await expect(light).toHaveAccessibleName(/: Off$/);
     for (const [topic, count] of TOPIC_CARDS) await expect(page.locator(topic)).toHaveCount(count);
-    // Otherwise the press may scroll the page, which moves every card.
-    await light.scrollIntoViewIfNeeded();
+    // Otherwise the press may scroll the page, which moves every card. In the middle, where the bar
+    // at the bottom does not cover it.
+    await light.evaluate((target) => target.scrollIntoView({ block: "center" }));
 
     for (const [state, label] of [
       ["on", /: On$/],

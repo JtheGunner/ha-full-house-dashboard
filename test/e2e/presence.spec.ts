@@ -1,8 +1,10 @@
 import type { Page } from "@playwright/test";
 import { en } from "../../src/core/locales/en";
 import type { HomeAssistantClient } from "./support/client";
+import { dashboardPath, savePlainDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
 import { asGuest } from "./support/guest";
+import { holdHistory } from "./support/history";
 import { watchLayout } from "./support/layout";
 
 const WEEK_MS = 7 * 24 * 3_600_000;
@@ -55,6 +57,27 @@ test("the header says who is at home from the sources that are steady", async ({
     `History of the invented home (${project.name}): ${SOURCES.length} sources, ${rows} rows, ` +
       `${(bytes / 1024).toFixed(1)} KB, ${ms.toFixed(0)} ms`,
   );
+});
+
+test("nothing moves when it is known who is at home", async ({ page, dashboard, homeAssistant }, {
+  project,
+}) => {
+  // Only as many chips as fill the first row, so that the one for people begins another.
+  await savePlainDashboard(homeAssistant, dashboardPath(project.name), [
+    { type: "custom:fh-header-card", hide_chips: ["dark_mode", "openings", "all_good"] },
+    { type: "custom:fh-heading-card", heading: "Rooms" },
+  ]);
+  const history = await holdHistory(page);
+  await page.goto(`${dashboard}/plain`);
+  await expect(page.locator("fh-header-card .chip").first()).toBeVisible();
+  const layout = await watchLayout(page);
+  await expect(chip(page)).toBeHidden();
+
+  history.release();
+  await expect(chip(page)).toBeVisible();
+  const shifts = await layout.finish();
+  expect(shifts).toHaveLength(2);
+  expect(shifts.filter(({ position, height }) => position > 1 || height > 1)).toEqual([]);
 });
 
 test("a source can be chosen on the page What was found", async ({

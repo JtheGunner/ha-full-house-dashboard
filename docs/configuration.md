@@ -71,7 +71,7 @@ An area id is the last part of the address when you open the area in Home Assist
 
 ## Topics
 
-What concerns the whole home has a tile or card on the home view and a page: **Today**, **Household** and **Security**. A home with too little for both Household and Security gets one shared tile, and a single machine or contact stays in its room.
+What concerns the whole home has a page: **Today**, **Household** and **Security**. The next event stands beside the date at the top of the home view, or the number of open tasks where nothing is planned for seven days; the other two have a tile there. A home with too little for both Household and Security gets one shared tile, and a single machine or contact stays in its room.
 
 The dashboard decides in three steps:
 
@@ -102,7 +102,7 @@ topics:
 | `used`       | Levels of a part, such as a filter, that say what is used up and therefore rise. This alone also answers the question                                                                                                                                                                                                                                | Read from the key; if that is unclear, it asks  |
 | `leave_out`  | Entities the topics do not show. Any entity that the dashboard reads of a machine or a robot, such as its state or the time left, leaves out the whole device with its parts to replace. The level of a part leaves out only that part                                                                                                               | Nothing is left out                             |
 | `switchable` | Switches that were taken for the socket of a machine, because they measure power in its area or on the machine itself, or anywhere while the machine or the switch has no area. This includes sockets with a light, such as a night light, and groups of switches with such a socket. Their cards have a switch again, which acts without a question | No switch on the card, and the popup asks first |
-| `hide`       | Whole topics: `today`, `household` or `security`. They have no tile, card or page; a machine that runs is still under "Active now"                                                                                                                                                                                                                   | Every topic that has something to show          |
+| `hide`       | Whole topics: `today`, `household` or `security`. They have no tile, no page and nothing beside the date; a machine that runs is still under "Active now"                                                                                                                                                                                            | Every topic that has something to show          |
 | `presence`   | For a person, the entity that tells whether it is at home, see [Who is at home](#who-is-at-home)                                                                                                                                                                                                                                                     | The dashboard decides                           |
 | `fields`     | Whether a whole field of life is wanted: `show` or `leave_out`, see [Fields and suggestions](#fields-and-suggestions)                                                                                                                                                                                                                                | Two fields are clear, the others are suggested  |
 | `sources`    | Where one integration or device belongs: the name of a field, or `leave_out`, see [Fields and suggestions](#fields-and-suggestions)                                                                                                                                                                                                                  | The dashboard decides                           |
@@ -266,7 +266,7 @@ Administrators change it with the **gear** beside the title in the header card, 
 | `bar`                                                       | Applies to the bars that are there, without the pages you deleted. A dashboard taken over before it had a bar gets none                |
 | `room_order`, `views`, `rooms`: `hide`                      | Not in the settings, because you arrange rooms and pages yourself. What is stored stays, and a room hidden before is still not counted |
 
-- **What was found:** the page still explains and corrects the selection. The gear leads there as well as the link on the page of a topic, as long as you keep the page. It names only places that are on your dashboard: tiles, and the cards that always show a device of Security or Household. Without a card for today, calendars and lists cannot be chosen; without a tile for a topic, the header card says what needs you. As with the gear, there is no choice while you edit the dashboard.
+- **What was found:** the page still explains and corrects the selection. The gear leads there as well as the link on the page of a topic, as long as you keep the page. It names only places that are on your dashboard: tiles, and the cards that always show a device of Security or Household. Without a card for today and without `next_event` in a header card, calendars and lists cannot be chosen; without a tile for a topic, the header card says what needs you. As with the gear, there is no choice while you edit the dashboard.
 - **Taken over earlier:** a dashboard without the block uses the first copy it finds on a card. The first change creates the block. If the copies differ, all cards then follow the block; the copies stay but no longer count.
 - **YAML mode:** Home Assistant cannot save such a dashboard. The settings and "What was found" show the finished block to copy.
 
@@ -427,10 +427,13 @@ Without a room: a greeting, the date and what matters in the home. With a room: 
 | `room`       | Area id                                                             | The header of the whole home   |
 | `title`      | Instead of the greeting or the name of the room                     | Greeting or name of the room   |
 | `hide_date`  | `true`: no date. A room has none anyway                             | Shown                          |
+| `next_event` | `true`: the next event beside the date, which is short then         | Only the date                  |
 | `hide_chips` | List of the chips below the title to leave out, from the list below | All that have something to say |
 
 - Without a room: `weather`, `hints`, `problems`, `lights`, `openings`, `device`, `batteries`, `all_good`, `people`, `dark_mode`
 - With a room: `temperature`, `humidity`, `presence`
+
+`next_event` shows one event of the next seven days, such as "Tomorrow 15:00 Dentist". Without one it says how many tasks are open, and nothing when there are none. A tap opens the page Today; on a dashboard without that page the line is only text. It takes the calendars and lists that the topic [Today](#topics) has, so `topics: hide: [today]` empties it. The home view that builds itself has this option already. On a dashboard that still has the card for today above the rooms after "Take control", you switch it on in the editor of the header card, and may then remove the card `fh-today-card`. It has no effect with `hide_date` and for a room.
 
 `hints` shows the [hints](#hints) one after the other and stays with "No hints at the moment" when there are none. It is missing where nothing in your home can tell a hint. `problems` and `batteries` appear only on a dashboard that has neither this chip nor the hints card.
 

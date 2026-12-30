@@ -117,6 +117,11 @@ function barOn(view: unknown): Page[] | undefined {
 
 const TODAY_CARDS: unknown[] = ["custom:fh-today-card", "custom:fh-today-page-card"];
 
+/** Whether a card shows events and tasks; a header has them beside its date. */
+const isOfToday = ({ type, room, hide_date, next_event }: Record<string, unknown>): boolean =>
+  TODAY_CARDS.includes(type) ||
+  (type === "custom:fh-header-card" && next_event === true && !room && !hide_date);
+
 function read(saved: SavedDashboard): ShownDashboard {
   const settings = settingsIn(saved);
   if (settings?.source === "strategy")
@@ -163,7 +168,7 @@ function read(saved: SavedDashboard): ShownDashboard {
       ),
       hasHintsCard,
       hasHints,
-      hasToday: cards.some(({ type }) => TODAY_CARDS.includes(type)),
+      hasToday: cards.some(isOfToday),
     },
   };
 }

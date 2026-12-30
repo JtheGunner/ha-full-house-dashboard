@@ -52,7 +52,8 @@ const settle = async (element: Card): Promise<void> => {
   await vi.advanceTimersByTimeAsync(0);
   await element.updateComplete;
 };
-const chips = (element: Element): string[] => findAll(element, ".chip").map(textOf);
+const chips = (element: Element): string[] => findAll(element, ".chip:not(.reserved)").map(textOf);
+const reserved = (element: Element): string[] => findAll(element, ".chip.reserved").map(textOf);
 const people = (element: Element): string[] =>
   findAll(element, ".line")
     .map(textOf)
@@ -74,6 +75,20 @@ describe("the chip for people", () => {
     expect(chips(element)).not.toContain("Ada at home");
     await settle(element);
     expect(chips(element)).toContain("Ada at home");
+  });
+
+  it("has its place kept free while the sources are being checked, so that no row is added", async () => {
+    const element = await card("fh-header-card", connected(ADA));
+    expect(reserved(element)).toContain("Ada at home");
+    await settle(element);
+    expect(reserved(element)).not.toContain("Ada at home");
+  });
+
+  it("has no place where nothing can be sure anyway", async () => {
+    const element = await card("fh-header-card", connected([person("ada", "unknown")]));
+    expect(reserved(element).join()).not.toContain("Ada");
+    await settle(element);
+    expect(chips(element).join()).not.toContain("Ada");
   });
 
   it("only tells, and does nothing when it is tapped", async () => {
