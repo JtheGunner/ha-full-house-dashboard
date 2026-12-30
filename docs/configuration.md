@@ -4,7 +4,7 @@ Everything is optional. Without any configuration the dashboard shows what it fi
 
 Most of it needs no YAML:
 
-- **"Edit dashboard"** in the menu of the dashboard: title, style, colour of the style `focus`, colour of the theme, weather, rooms, hidden devices, own pages, title and icon of popups.
+- **"Edit dashboard"** in the menu of the dashboard: title, style, colour of the style `focus`, colour of the theme, weather, rooms, hidden devices, left-out hints, own pages, the bar at the bottom, title and icon of popups.
 - **"What was found"** at the end of the page of a topic and of "Edit dashboard": what the [topics](#topics) show.
 - **"Customise popup"** at the end of every device popup: what the popup shows.
 - **The editor of a single card**, on your own pages and in a dashboard you arrange yourself: see [Cards](#cards).
@@ -27,11 +27,15 @@ strategy:
     storage: { hide: true }
   topics:
     leave_out: [calendar.waste]
+  hints:
+    leave_out: [sensor.remote_battery]
   views:
     - title: Energy
       icon: mdi:lightning-bolt-outline
       path: energy
       cards: [{ type: energy-distribution }]
+  bar:
+    order: [energy]
   popups:
     domains:
       light:
@@ -54,10 +58,12 @@ strategy:
 | `hide`         | Entities to leave out everywhere                                                                                                  | Nothing is hidden                                                   |
 | `rooms`        | Per area id: `name`, `icon`, `color` as `"r, g, b"` (seen in `lamplight` and `rooms`), `hide`                                     | Name and icon of the area                                           |
 | `topics`       | What the topics show, see [Topics](#topics)                                                                                       | The dashboard decides                                               |
-| `views`        | Own pages. With at least one, a bar at the bottom changes between the pages                                                       | No bar                                                              |
+| `hints`        | `leave_out`: entities without a hint, see [Hints card](#hints-card)                                                               | Every hint is shown                                                 |
+| `views`        | Own pages. The [bar at the bottom](#bar-at-the-bottom) shows them, too                                                            | Only the automatic pages                                            |
+| `bar`          | Which pages the [bar at the bottom](#bar-at-the-bottom) leaves out (`hide`) and which come first (`order`)                        | All pages in their usual order                                      |
 | `popups`       | Changes to popups, for all devices of a kind (`domains`) or for one device (`entities`). One device wins over a kind              | Every popup shows what matters by itself                            |
 
-Lists of entities, in `hide`, `topics` and popups, accept `light.status_led` as well as `{ entity: light.status_led }`.
+Lists of entities, in `hide`, `topics`, `hints` and popups, accept `light.status_led` as well as `{ entity: light.status_led }`.
 
 The style `theme` takes its colours from the Home Assistant theme you chose in your user profile and follows it at once when you change it. Colours that would be hard to read are made darker or lighter, and what the theme lacks comes from `focus`. A background picture and a theme set for a single page are not used.
 
@@ -105,6 +111,27 @@ In a room, `topics` changes only the sockets of machines, with `switchable`. A w
 ## Own pages
 
 A page is written like a view in any other dashboard. It needs a `title` and either `cards` or `sections`. Panels and views with a strategy are not possible, because the bar has no place in them. `path` is optional. It may contain letters, digits, `-` and `_`, must be unique, and cannot be `home`, a number, start with `room-` or be one of the paths of the topics: `topic-today`, `topic-household`, `topic-security`, `topic-home`, `topic-unassigned` and `topic-found`. Cards that are not from this project take on the colours, corners and font of the dashboard.
+
+## Bar at the bottom
+
+The bar changes between the pages, from every page and every room. It appears as soon as there is a second page besides the home page, and shows them in this order: the home page, Today, Household, Security, or the shared page of the last two, then your own pages as they stand in `views`. In a room, on devices without a room and on "What was found", the home page is marked, and a tap leads there.
+
+A small number says how much is open, dangerous or needs you on a page. In the colour of a warning it means danger.
+
+```yaml
+bar:
+  hide: [topic-security]
+  order: [energy, topic-today]
+```
+
+| Key     | Meaning                                                                                        | Without it      |
+| ------- | ---------------------------------------------------------------------------------------------- | --------------- |
+| `hide`  | Paths of pages that the bar leaves out. You still reach them with their address and their tile | All pages       |
+| `order` | Paths of the pages that come first, after the home page. The others follow in the order above  | The order above |
+
+The paths of the automatic pages are `topic-today`, `topic-household`, `topic-security` and `topic-home`, the shared page. An own page has its `path`. The home page always comes first and cannot be hidden. A path without a page is ignored. In "Edit dashboard" you find all this under **Bar**.
+
+The bar also leaves out a page whose topic is hidden with [`topics: hide`](#topics), a page that `visible` does not show to the user, and own pages with `subview: true`.
 
 ## Popups
 
@@ -154,9 +181,11 @@ Administrators change it with the **gear** beside the title in the header card, 
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `style`, `accent_color`, `theme_color`, `weather`, `popups` | As before                                                                                                                              |
 | `topics`                                                    | Applies to the cards, tiles and pages that are there, to the header, "Active now" and popups. None of them is added for something new  |
+| `hints`                                                     | Applies to the hints card and its chip. If that card is missing, add it from the card picker                                           |
 | `title`                                                     | Also changes the title of the page with the path `home`                                                                                |
 | `rooms`: `name`, `icon`, `color`                            | Name and icon also change on the page with the path `room-<area id>`                                                                   |
 | `hide`                                                      | Applies to counts, popups and automatic buttons. A list with chosen devices that is already on a page keeps them; remove them there    |
+| `bar`                                                       | Applies to the bars that are there, without the pages you deleted. A dashboard taken over before it had a bar gets none                |
 | `room_order`, `views`, `rooms`: `hide`                      | Not in the settings, because you arrange rooms and pages yourself. What is stored stays, and a room hidden before is still not counted |
 
 - **What was found:** the page still explains and corrects the selection. The gear leads there as well as the link on the page of a topic, as long as you keep the page. It names only places that are on your dashboard: tiles, and the cards that always show a device of Security or Household. Without a card for today, calendars and lists cannot be chosen; without a tile for a topic, the header card says what needs you. As with the gear, there is no choice while you edit the dashboard.
@@ -165,7 +194,7 @@ Administrators change it with the **gear** beside the title in the header card, 
 
 ## Cards
 
-The dashboard is made of cards that also work one by one: on your [own pages](#own-pages), in any other dashboard, and after "Take control". Every card in the list of cards has a visual editor. Where you find it depends on the dashboard:
+The dashboard is made of cards that also work one by one: on your [own pages](#own-pages), in any other dashboard, and after "Take control". Every card in the list of cards has a visual editor, apart from the hints card, which has nothing to set. Where you find it depends on the dashboard:
 
 - **On your own pages:** choose **Edit dashboard** in the menu of the dashboard and open the page under **Pages**. Search for "Full House" in the list of cards and pick one, or choose the pencil beside a card that is there already. **Another card** adds a further one. These pages have no edit mode of their own, and the cards of a page made of `sections` can only be changed in the code.
 - **In any other dashboard, and after "Take control":** switch to edit mode, choose **Add card** and search for "Full House" under **By card**. **Edit card** changes one that is there already.
@@ -280,6 +309,33 @@ A machine is listed with the area it is in, and not at all when one of the entit
 
 Of the `areas`, those that no longer exist are passed over. When none of them exists, the card says so.
 
+### Hints card
+
+Everything that needs you in one list, the most urgent first: dangers, faults such as a robot that is stuck or a machine that has stopped, maintenance and parts that are due, plants, and low batteries. A tap opens the device. The card has no options of its own.
+
+```yaml
+type: custom:fh-hints-card
+```
+
+On the automatic home view it stands above "Active now", on a phone below the topics. A phone shows three hints and a larger screen five; "and 2 more" opens the rest. Without a hint the card is not there.
+
+A finished machine is no hint, and neither is a device that cannot be reached: the tile of Household says so.
+
+To leave out a hint for good, choose the entity under **Left-out hints** in "Edit dashboard", or write it down:
+
+```yaml
+hints:
+  leave_out:
+    - sensor.remote_battery # its low battery
+    - sensor.robot_filter # this part; other parts of the device still count
+    - plant.palm # what the plant lacks
+    - binary_sensor.washer_maintenance_due # this maintenance
+```
+
+It is the entity that tells the problem. This changes only the card and its chip: the page of Household still lists everything, and nothing says "All good" because of it. Dangers cannot be left out here. To drop a detector altogether, use [`topics: leave_out`](#topics) or `hide`.
+
+A dashboard with this card does not repeat its hints: the header has no chips `problems` and `batteries`, and the tiles say only what is not in the list. Danger is also on the tile of Security.
+
 ### Header card
 
 Without a room: a greeting, the date and what matters in the home. With a room: its name and climate.
@@ -291,14 +347,16 @@ Without a room: a greeting, the date and what matters in the home. With a room: 
 | `hide_date`  | `true`: no date. A room has none anyway                             | Shown                          |
 | `hide_chips` | List of the chips below the title to leave out, from the list below | All that have something to say |
 
-- Without a room: `weather`, `problems`, `lights`, `openings`, `device`, `batteries`, `all_good`, `dark_mode`
+- Without a room: `weather`, `hints`, `problems`, `lights`, `openings`, `device`, `batteries`, `all_good`, `dark_mode`
 - With a room: `temperature`, `humidity`, `presence`
+
+`hints` leads to the [hints card](#hints-card) where that is further down on the page, as on a phone, and stays with "0 hints" when there are none. `problems` and `batteries` appear only on a dashboard without that card.
 
 `device` stands for devices that need you or cannot be reached, and for an alarm system that is about to go off, where no tile of a topic on the dashboard says so. A tap lists them. The home view of this project has such a tile as soon as there is more than one device to watch; a dashboard made without this project has none.
 
 `openings` counts windows, doors, locks that are not locked, and covers of the class `garage`, `gate`, `door` or `window`, such as a motorised skylight. Blinds, shutters, curtains, awnings and shades do not count. Where a lock or such a cover can be operated from the dashboard, the chip stays with "0 open", so that nothing moves when you unlock a door. While all is good, "All good" takes its place; while one of them cannot be reached, it says that, unless the chip `device` already says it of all of them.
 
-`dark_mode` is the last chip, only an icon. A tap switches between light and dark, for your user and in all of Home Assistant; your theme and its colours stay. To let the mode follow your device again, choose "Auto" for the theme in your Home Assistant user profile. The chip is missing when the chosen theme does not have both modes. The pages of the topics have a header without chips.
+`dark_mode` is only an icon at the end of the row. A tap switches between light and dark, for your user and in all of Home Assistant; your theme and its colours stay. To let the mode follow your device again, choose "Auto" for the theme in your Home Assistant user profile. The chip is missing when the chosen theme does not have both modes. The pages of the topics have a header without chips.
 
 "All good" counts hidden warnings as well: while there is a problem, an open window or door, a low battery or a device that needs you or cannot be reached, it does not appear. That includes contacts without an area or in a hidden room, and all of Security while that topic is hidden. What you left out or hid yourself does not count.
 

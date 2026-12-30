@@ -1,4 +1,5 @@
 import { answerOf } from "./answer";
+import type { Page } from "./bar";
 import { isRecord, type FullHouseConfig, type TopicName } from "./config";
 import { roomPath } from "./navigate";
 import {
@@ -20,6 +21,8 @@ export interface TopicCards {
   hasRobots: boolean;
   /** The entities of machines that have a card. */
   machines: ReadonlySet<unknown>;
+  /** Whether there is the card with the hints. */
+  hasHints: boolean;
   /** Whether a card shows events and tasks. */
   hasToday: boolean;
   /** The topics for whose devices without a tile a header says when they need the user. */
@@ -35,6 +38,8 @@ export interface ShownDashboard {
   hasRoomPage(roomId: string): boolean;
   /** What is there of the topics where the dashboard is edited by hand; undefined with the strategy. */
   byHand?: TopicCards;
+  /** The pages in the bar of each view that has one, by its path; only where `byHand` is there. */
+  bars?: ReadonlyMap<string, Page[]>;
 }
 
 /** "pending": asked, no answer yet. "unknown": error, silence for 15 s, or no `callWS`. */
@@ -79,17 +84,33 @@ const PAGE_CARDS: [type: string, topic: PageTopic][] = [
   ["custom:fh-security-card", "security"],
   ["custom:fh-household-card", "household"],
 ];
-/** The chips of the header that together say what devices of a topic need. */
+/** The chips of the header that together say what devices of a topic need, beside the hints. */
 const TOPIC_CHIPS: Record<PageTopic, string[]> = {
   household: ["device"],
-  security: ["device", "openings", "problems"],
+  security: ["device", "openings"],
 };
 /** Only the header of the home view has these chips, and each can be hidden. */
-function speaksFor(topic: PageTopic, { type, room, hide_chips }: Record<string, unknown>): boolean {
+function speaksFor(
+  topic: PageTopic,
+  { type, room, hide_chips }: Record<string, unknown>,
+  hasHints: boolean,
+): boolean {
   if (type !== "custom:fh-header-card" || room) return false;
   const hidden: unknown[] = Array.isArray(hide_chips) ? hide_chips : [];
-  return !TOPIC_CHIPS[topic].some((chip) => hidden.includes(chip));
+  // A danger is one of the hints, or has a chip of its own.
+  const isDangerTold = topic !== "security" || hasHints || !hidden.includes("problems");
+  return isDangerTold && !TOPIC_CHIPS[topic].some((chip) => hidden.includes(chip));
 }
+
+const isPage = (page: unknown): page is Page =>
+  isRecord(page) && typeof page.path === "string" && typeof page.title === "string";
+
+/** The pages that the bar on a view knows. */
+function barOn(view: unknown): Page[] | undefined {
+  const bar = cardsIn(view).find(({ type }) => type === "custom:fh-navigation-card");
+  return bar && (Array.isArray(bar.pages) ? bar.pages.filter(isPage) : []);
+}
+
 const TODAY_CARDS: unknown[] = ["custom:fh-today-card", "custom:fh-today-page-card"];
 
 function read(saved: SavedDashboard): ShownDashboard {
@@ -100,11 +121,18 @@ function read(saved: SavedDashboard): ShownDashboard {
   const hasPage = (path: string): boolean =>
     views.some((view) => isRecord(view) && view.path === path);
   const cards = cardsIn(views);
+  const hasHints = cards.some(({ type }) => type === "custom:fh-hints-card");
   return {
     ...settings,
     canSavePopups: settings !== undefined,
     hasPage,
     hasRoomPage: (roomId) => hasPage(roomPath(roomId)),
+    bars: new Map(
+      views.flatMap((view) => {
+        const pages = barOn(view);
+        return isRecord(view) && pages ? [[String(view.path), pages] as const] : [];
+      }),
+    ),
     byHand: {
       topicTiles: new Set(
         cards.filter(({ type }) => type === "custom:fh-topic-card").map(({ topic }) => topic),
@@ -124,9 +152,10 @@ function read(saved: SavedDashboard): ShownDashboard {
       ),
       headerTopics: new Set(
         (["security", "household"] as const).filter((topic) =>
-          cards.some((card) => speaksFor(topic, card)),
+          cards.some((card) => speaksFor(topic, card, hasHints)),
         ),
       ),
+      hasHints,
       hasToday: cards.some(({ type }) => TODAY_CARDS.includes(type)),
     },
   };

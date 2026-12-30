@@ -1,8 +1,9 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { fixtureHass } from "../../test/fixture";
+import { fixtureHass, type FixtureEntity } from "../../test/fixture";
+import { detector } from "../../test/homes/parts";
 import { find, findAll, mount, textOf } from "../../test/mount";
 import type { FullHouseConfig } from "../core/config";
-import { forgetDashboards } from "../core/shown-dashboard";
+import { forgetDashboards, noteDashboard } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
 import { FullHouseStrategy } from "./dashboard";
 import type { SettingsEditor } from "./settings-editor";
@@ -20,10 +21,14 @@ beforeAll(() => {
 beforeEach(() => (saved = []));
 afterEach(() => document.body.replaceChildren());
 
-async function editor(config: Partial<FullHouseConfig> = {}): Promise<SettingsEditor> {
+async function editor(
+  config: Partial<FullHouseConfig> = {},
+  others: FixtureEntity[] = [],
+): Promise<SettingsEditor> {
   const hass = fixtureHass({ bath: "Bath", kitchen: "Kitchen" }, [
     { id: "light.bath", area: "bath", attributes: { friendly_name: "Mirror" } },
     { id: "light.kitchen", area: "kitchen" },
+    ...others,
   ]);
   const element = await mount<SettingsEditor>("fh-settings-editor", { hass });
   element.setConfig({ type, ...config });
@@ -56,8 +61,8 @@ const fill = async (element: SettingsEditor, selector: string, values: object): 
   );
   await settled(element);
 };
-const down = async (element: SettingsEditor, label: string): Promise<void> => {
-  find(element, labelled(label)).dispatchEvent(
+const down = async (element: SettingsEditor, label: string, list = ""): Promise<void> => {
+  find(element, `${list && `ul[data-list=${list}] `}${labelled(label)}`).dispatchEvent(
     new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
   );
   await settled(element);
@@ -240,6 +245,16 @@ describe("fh-settings-editor", () => {
     const element = await editor();
     await fill(element, "[data-group=hidden_devices]", { hide: ["light.bath"] });
     expect(saved).toEqual([{ type, hide: ["light.bath"] }]);
+  });
+
+  it("leaves hints out, and shows which ones", async () => {
+    const element = await editor({ hints: { leave_out: [{ entity: "sensor.a" }] } });
+    const group = "[data-group=left_out_hints]";
+    expect(textOf(find(element, group))).toContain("Dangers always appear");
+    await fill(element, group, { leave_out: ["sensor.a", "plant.b"] });
+    expect(saved).toEqual([{ type, hints: { leave_out: [{ entity: "sensor.a" }, "plant.b"] } }]);
+    await fill(element, group, { leave_out: [] });
+    expect(saved.at(-1)).toEqual({ type });
   });
 
   it("adds a page and keeps it open while its address is typed", async () => {
@@ -435,6 +450,76 @@ describe("the link to what was found", () => {
   });
 });
 
+describe("the bar", () => {
+  const doors = ["front", "back"].map((name) => detector("door", name));
+  const views = [
+    { title: "Energy", path: "energy", cards: [] },
+    { title: "Garden", path: "garden", cards: [] },
+    { title: "Inside", path: "inside", cards: [], subview: true },
+  ];
+
+  it("lists the pages besides the home page, sorts them by keyboard and goes back", async () => {
+    const element = await editor({ views }, doors);
+    expect(rows(element, "bar")).toEqual(["Security", "Energy", "Garden"]);
+    expect(findAll(element, ".reset-bar")).toHaveLength(0);
+    await down(element, "Move: Security", "bar");
+    expect(textOf(find(element, ".announcement"))).toBe("Security: 2 / 3");
+    expect(rows(element, "bar")).toEqual(["Energy", "Security", "Garden"]);
+    await press(element, ".reset-bar");
+    expect(saved).toEqual([
+      { type, views, bar: { order: ["energy"] } },
+      { type, views },
+    ]);
+  });
+
+  it("hides a page, which stays in the list", async () => {
+    const element = await editor({}, doors);
+    await press(element, labelled("Hide: Security"));
+    expect(rows(element, "bar")).toEqual(["Security"]);
+    await press(element, labelled("Show: Security"));
+    expect(saved).toEqual([{ type, bar: { hide: ["topic-security"] } }, { type }]);
+  });
+
+  it("says when there is nothing to change to", async () => {
+    expect(textOf(find(await editor(), "[data-group=bar] .note"))).toMatch(/^The bar appears as/);
+  });
+
+  it("keeps pages apart while an address on the way is that of another page", async () => {
+    const element = await editor({ views, bar: { hide: ["energy"], order: ["garden", "energy"] } });
+    await press(element, labelled("Edit: Garden"));
+    for (const path of ["energy", "energy-2"]) await fill(element, "[data-list=pages]", { path });
+    expect(saved).toHaveLength(1);
+    expect(saved[0]!.bar).toEqual({ hide: ["energy"], order: ["energy-2", "energy"] });
+    await press(element, labelled("Remove: Energy"));
+    expect(saved[1]!.bar).toEqual({ order: ["energy-2"] });
+  });
+
+  it("is there after Take control where the dashboard has one, with the pages that are left", async () => {
+    const page = (path: string): object => ({ title: path, path });
+    const card = {
+      type: "custom:fh-navigation-card",
+      pages: ["home", "topic-today", "topic-household", "energy"].map(page),
+    };
+    const show = async (cards: object[]): Promise<SettingsEditor> => {
+      forgetDashboards();
+      noteDashboard(null, {
+        full_house: { type },
+        views: ["home", "topic-household", "energy"].map((path) => ({ path, cards })),
+      });
+      const element = await editor();
+      element.isTakenOver = true;
+      await settled(element);
+      return element;
+    };
+    const element = await show([{ type: "vertical-stack", cards: [card] }]);
+    expect(rows(element, "bar")).toEqual(["topic-household", "energy"]);
+    await press(element, labelled("Hide: energy"));
+    expect(saved).toEqual([{ type, bar: { hide: ["energy"] } }]);
+    expect(findAll(await show([]), "[data-group=bar]")).toHaveLength(0);
+    forgetDashboards();
+  });
+});
+
 describe("after Home Assistant has taken control", () => {
   const takenOver = async (config: Partial<FullHouseConfig> = {}): Promise<SettingsEditor> => {
     const element = await editor(config);
@@ -447,7 +532,13 @@ describe("after Home Assistant has taken control", () => {
 
   it("offers no pages, because they are arranged by hand", async () => {
     expect(groups(await editor())).toContain("pages");
-    expect(groups(await takenOver())).toEqual(["general", "rooms", "hidden_devices", "popups"]);
+    expect(groups(await takenOver())).toEqual([
+      "general",
+      "rooms",
+      "hidden_devices",
+      "left_out_hints",
+      "popups",
+    ]);
   });
 
   it("offers neither order nor hiding of rooms, but their name", async () => {

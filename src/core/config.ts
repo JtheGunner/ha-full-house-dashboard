@@ -75,6 +75,19 @@ export interface TopicsConfig {
   hide?: TopicName[];
 }
 
+/** What the card with the hints and its chip do without. */
+export interface HintsConfig {
+  /** The entities that tell a problem: a battery, a part, a plant or a maintenance. Never a danger. */
+  leave_out?: EntityItem[];
+}
+
+/** What differs in the bar at the bottom; pages are named by their paths. */
+export interface BarConfig {
+  hide?: string[];
+  /** The others follow in their usual order. The home page is always the first. */
+  order?: string[];
+}
+
 /** Only what differs from the automatic dashboard; everything is optional. */
 export interface FullHouseConfig {
   type: string;
@@ -90,10 +103,12 @@ export interface FullHouseConfig {
   /** Entity ids that are left out everywhere. */
   hide?: EntityItem[];
   topics?: TopicsConfig;
+  hints?: HintsConfig;
   weather?: string;
   popups?: PopupsConfig;
-  /** Further pages; with more than one page a bar at the bottom changes between them. */
+  /** Further pages. */
   views?: ViewConfig[];
+  bar?: BarConfig;
 }
 
 /** The paths of the pages in `views`. */
@@ -199,6 +214,26 @@ function checkTopics(topics: unknown, fail: Fail): void {
   }
 }
 
+function checkHints(hints: unknown, fail: Fail): void {
+  if (hints === undefined) return;
+  if (!isRecord(hints)) return fail("hints", "config_hints");
+  const { leave_out: list } = hints;
+  if (list === undefined) return;
+  if (!Array.isArray(list)) return fail("hints.leave_out", "config_list");
+  if (!list.every(isEntityItem)) fail("hints.leave_out", "config_entities");
+}
+
+function checkBar(bar: unknown, fail: Fail): void {
+  if (bar === undefined) return;
+  if (!isRecord(bar)) return fail("bar", "config_bar");
+  for (const key of ["hide", "order"]) {
+    const list = bar[key];
+    if (list === undefined) continue;
+    if (!Array.isArray(list) || !list.every((path) => typeof path === "string"))
+      fail(`bar.${key}`, "config_paths");
+  }
+}
+
 /** Throws a readable error for the parts of the configuration a user writes by hand. */
 export function validateConfig(
   config: FullHouseConfig,
@@ -218,6 +253,8 @@ export function validateConfig(
   }
   if (config.hide && !config.hide.every(isEntityItem)) fail("hide", "config_entities");
   checkTopics(config.topics, fail);
+  checkHints(config.hints, fail);
+  checkBar(config.bar, fail);
   for (const [areaId, room] of Object.entries(config.rooms ?? {})) {
     if (room?.color !== undefined && !COLOR_PATTERN.test(room.color))
       fail(`rooms.${areaId}.color`, "config_color");

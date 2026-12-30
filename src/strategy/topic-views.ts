@@ -1,4 +1,5 @@
 import { UNASSIGNED_ICON } from "../cards/unassigned-card";
+import { TODAY_ICON } from "../core/bar";
 import type { FullHouseConfig } from "../core/config";
 import type { Discovery } from "../core/discovery/discovery";
 import type { Tile } from "../core/discovery/layout";
@@ -113,7 +114,7 @@ function todayView(hass: HomeAssistant, config: FullHouseConfig): GeneratedView 
     config,
     title,
     path: TOPIC_PATHS.today,
-    icon: "mdi:calendar-outline",
+    icon: TODAY_ICON,
     header: titleOnly(title),
     sections: [wide({ type: "custom:fh-today-page-card", dashboard: config }), foundLink(config)],
   });

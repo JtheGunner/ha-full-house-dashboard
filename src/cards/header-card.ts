@@ -2,6 +2,7 @@ import { css, html, nothing, type TemplateResult } from "lit";
 import type { Discovery } from "../core/discovery/discovery";
 import type { Tile } from "../core/discovery/layout";
 import { EveryMinute } from "../core/every-minute";
+import { hintsPlace, HintsBelow } from "../core/hints-place";
 import { lowBatteries, type Home, type Room } from "../core/home-model";
 import { languageOf, t, widestCount, type LocaleKey } from "../core/i18n";
 import {
@@ -24,6 +25,7 @@ import {
   silentOpeningsIn,
   unsureOpenings,
 } from "../core/topics/security";
+import { hintsOf, possibleHints } from "../core/topics/hints";
 import { isTopic, summaryOf, TOPIC_LOOKS, untoldOf, type Untold } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
@@ -35,6 +37,7 @@ import { notice, noticeStyles } from "./notice";
 /** "device" is what devices report for which there is no tile. */
 export const HOME_CHIPS = [
   "weather",
+  "hints",
   "problems",
   "lights",
   "openings",
@@ -81,6 +84,8 @@ interface Chip {
   widest?: string;
   /** Shows a zero and opens nothing. */
   isIdle?: boolean;
+  /** Only keeps its space and shows nothing. */
+  isReserved?: boolean;
 }
 
 const OPEN_ICON = "mdi:window-open-variant";
@@ -222,12 +227,16 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         visibility: hidden;
         white-space: pre;
       }
+      .chip.reserved {
+        visibility: hidden;
+      }
       .chip.warning ha-icon {
         color: color-mix(in srgb, var(--fh-warning), #fff var(--fh-tint-white));
       }
     `,
   ];
 
+  private readonly hintsBelow = new HintsBelow(this);
   private restoreFrame: (() => void) | undefined;
 
   constructor() {
@@ -370,7 +379,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
     const isColored = chip.kind && (style === "lamplight" || style === "rooms");
     const accent = isColored ? accentStyle(KINDS[chip.kind!][mode], style, mode) : "";
-    const className = `chip surface ${chip.isWarning ? "warning" : ""}`;
+    const className = `chip surface ${chip.isWarning ? "warning" : ""} ${chip.isReserved ? "reserved" : ""}`;
     return run
       ? html`<button
           class=${className}
@@ -463,7 +472,9 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   /** What no tile on the dashboard says, such as for a single device in a room. */
   private untold(hass: HomeAssistant, discovery: Discovery): Untold | undefined {
     const topics = this.topicsWithTile(discovery);
-    return topics && untoldOf(hass, this.dashboard, discovery, topics, new Date());
+    return (
+      topics && untoldOf(hass, this.dashboard, discovery, topics, new Date(), this.hasHintsCard)
+    );
   }
 
   private deviceChip(
@@ -516,19 +527,25 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         text: `${formatDegrees(hass, outside)} ${hass.formatEntityState?.(weather) ?? ""}`.trim(),
         target: { entityId: weather.entity_id },
       });
-    list("problems", "count_problems", "title_problems", "mdi:alert-outline", problems);
+    const { hasHintsCard } = this;
+    if (hasHintsCard && this.hintsBelow.isBelow) chips.push(this.hintsChip(hass));
+    if (!hasHintsCard)
+      list("problems", "count_problems", "title_problems", "mdi:alert-outline", problems);
     chips.push(...this.lightsChip(hass, lights));
     if (operable) chips.push(this.openingsChip(hass, reports, operable));
     else list("openings", "count_open", "title_open", OPEN_ICON, openings, "cover");
     if (rest) chips.push(rest);
-    list(
-      "batteries",
-      "count_batteries_low",
-      "title_batteries_low",
-      "mdi:battery-alert-variant-outline",
-      batteries,
-    );
-    if (!operable && isGoodButOpen && openings.length === 0) chips.push(allGoodChip(hass));
+    // Before the answer it would only come and go, unlike a danger, which cannot wait.
+    if (hasHintsCard === false)
+      list(
+        "batteries",
+        "count_batteries_low",
+        "title_batteries_low",
+        "mdi:battery-alert-variant-outline",
+        batteries,
+      );
+    const isGood = isGoodButOpen && openings.length === 0;
+    if (!operable && isGood && !hasHintsCard) chips.push(allGoodChip(hass));
     if (canSwitchMode(hass))
       chips.push({
         name: "dark_mode",
@@ -539,6 +556,9 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
           run: () => switchMode(this, hass),
         },
       });
+    // A hint takes the good news away. Last in the row, the space it leaves is not seen.
+    if (!operable && openings.length === 0 && hasHintsCard)
+      chips.push({ ...allGoodChip(hass), isReserved: !isGood });
     return chips;
   }
 
@@ -551,10 +571,12 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     { openings, isGoodButOpen }: Reports,
     { total, silent, isSilenceSaid, hasUnreachable }: Operable,
   ): Chip {
-    const canBeGood = isGoodButOpen && !this.config?.hide_chips?.includes("all_good");
+    const isGoodHidden = this.config?.hide_chips?.includes("all_good");
+    const canBeGood = isGoodButOpen && !isGoodHidden;
     const widest = [
       widestCount(hass, "count_open", total),
-      ...(canBeGood ? [t(hass, "all_good")] : []),
+      // With the card for the hints also beside a hint, which comes and goes without a chip.
+      ...(canBeGood || (this.hasHintsCard && !isGoodHidden) ? [t(hass, "all_good")] : []),
       // Also while the chip for devices says it, because that one can go when a door is unlocked.
       ...(hasUnreachable ? [widestCount(hass, "count_not_reachable", total)] : []),
     ].join("\n");
@@ -576,6 +598,28 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         entities,
         kind: "cover",
       },
+    };
+  }
+
+  /** Leads to the list. Stays without a hint and keeps its width, so that none moves the rooms. */
+  private hintsChip(hass: HomeAssistant): Chip {
+    const [home, discovery] = [this.home(hass), this.discovery(hass)];
+    const { length: count } = hintsOf({
+      hass,
+      config: this.dashboard,
+      home,
+      discovery,
+      now: new Date(),
+    });
+    const text = t(hass, "count_hints", { count });
+    return {
+      name: "hints",
+      icon: "mdi:bell-alert-outline",
+      isWarning: count > 0,
+      text,
+      widest: widestCount(hass, "count_hints", possibleHints(home, discovery)),
+      isIdle: count === 0,
+      action: { label: text, run: () => hintsPlace()?.showHints() },
     };
   }
 

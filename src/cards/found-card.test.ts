@@ -129,6 +129,31 @@ afterEach(() => {
   forgetDashboards();
 });
 
+describe("the panel at the end of the page", () => {
+  const spaceBelow = (element: Element): string =>
+    find(element, ".page").style.getPropertyValue("--space-below").trim();
+
+  it("stays above the bar where the topics bring one", async () => {
+    expect(spaceBelow((await open()).element)).toBe("84px");
+    expect(spaceBelow((await open([FILTER])).element)).toBe("14px");
+    const server = new Server({ hide: ["security"] });
+    expect(spaceBelow((await open(ENTITIES, { server })).element)).toBe("14px");
+  });
+
+  it("asks the page itself once the dashboard is edited by hand", async () => {
+    const after = async (cards: object[]): Promise<string> => {
+      forgetDashboards();
+      const server = new Server();
+      const views = ["home", "topic-security", "topic-found"].map((path) => ({ path, cards }));
+      server.saved = { full_house: {}, views };
+      return spaceBelow((await open(ENTITIES, { server })).element);
+    };
+    const pages = ["home", "topic-security"].map((path) => ({ title: path, path }));
+    expect(await after([])).toBe("14px");
+    expect(await after([{ type: "custom:fh-navigation-card", pages }])).toBe("84px");
+  });
+});
+
 describe("fh-found-card", () => {
   it("shows what is shown, unsure and left out, each with its reason", async () => {
     const { element } = await open();
@@ -613,6 +638,12 @@ describe("a choice after Home Assistant has taken control", () => {
       element.remove();
       forgetDashboards();
     }
+    // The card with the hints also tells a danger.
+    const withHints = [{ ...header, hide_chips: ["problems"] }, { type: "custom:fh-hints-card" }];
+    const beside = await open(DOORS, { server: takenOver(withHints) });
+    expect(textOf(find(beside.element, ".page"))).toContain("the card with the hints say when");
+    beside.element.remove();
+    forgetDashboards();
     // Doors have chips of their own, robots do not.
     const cards = [{ ...header, hide_chips: ["openings", "problems"] }];
     const { element } = await open(ROBOTS, { server: takenOver(cards) });

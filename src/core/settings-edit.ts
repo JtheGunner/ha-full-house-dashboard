@@ -2,6 +2,8 @@ import {
   entityIdOf,
   isRecord,
   viewPath,
+  type EntityItem,
+  type BarConfig,
   type FullHouseConfig,
   type PopupConfig,
   type PopupsConfig,
@@ -9,6 +11,7 @@ import {
   type ViewConfig,
 } from "./config";
 import { buildHome } from "./home-model";
+import { HOME_PATH, TOPIC_PATHS } from "./navigate";
 import type { EditScope } from "./popup-edit";
 import type { HomeAssistant } from "./types";
 
@@ -80,11 +83,18 @@ export function changeRoom(
   return changeSettings(config, { rooms: compact({ ...config.rooms, [id]: room }) });
 }
 
-/** Sets the hidden entities; entries that stay keep the way they were written. */
-export function hideEntities(config: FullHouseConfig, ids: string[]): FullHouseConfig {
-  const hide = ids.map((id) => config.hide?.find((item) => entityIdOf(item) === id) ?? id);
-  return changeSettings(config, { hide });
-}
+/** The entities with these ids; entries that stay keep the way they were written. */
+const chosen = (ids: string[], before: EntityItem[] = []): EntityItem[] =>
+  ids.map((id) => before.find((item) => entityIdOf(item) === id) ?? id);
+
+export const hideEntities = (config: FullHouseConfig, ids: string[]): FullHouseConfig =>
+  changeSettings(config, { hide: chosen(ids, config.hide) });
+
+/** Sets the entities about which there are no hints. */
+export const leaveOutHints = (config: FullHouseConfig, ids: string[]): FullHouseConfig =>
+  changeSettings(config, {
+    hints: compact({ ...config.hints, leave_out: chosen(ids, config.hints?.leave_out) }),
+  });
 
 /**
  * Writes down the paths that follow from the position of a page. Without it, a page would get
@@ -111,11 +121,78 @@ export function changePages(
   return changeSettings(config, { views: change(withPaths(config.views)) });
 }
 
-/** Changes one page in its place; everything it does not know stays. */
+const changeBar = (config: FullHouseConfig, change: BarConfig): FullHouseConfig =>
+  changeSettings(config, { bar: compact({ ...config.bar, ...change }) });
+
+export function hideInBar(
+  config: FullHouseConfig,
+  path: string,
+  isHidden: boolean,
+): FullHouseConfig {
+  const others = (config.bar?.hide ?? []).filter((other) => other !== path);
+  return changeBar(config, { hide: isHidden ? [...others, path] : others });
+}
+
+/**
+ * Stores the order of the bar, up to where the rest follows as in `automatic`. Pages that are not
+ * there right now stay in the list.
+ */
+export function orderBar(
+  config: FullHouseConfig,
+  paths: string[],
+  automatic: string[],
+): FullHouseConfig {
+  const isRest = (count: number): boolean => {
+    const first = paths.slice(0, count);
+    return isSame(
+      paths.slice(count),
+      automatic.filter((path) => !first.includes(path)),
+    );
+  };
+  const count = paths.findIndex((_, index) => isRest(index));
+  const others = (config.bar?.order ?? []).filter((path) => !paths.includes(path));
+  return changeBar(config, { order: [...paths.slice(0, count), ...others] });
+}
+
+export const resetBarOrder = (config: FullHouseConfig): FullHouseConfig =>
+  changeBar(config, { order: undefined });
+
+/** Gives a page another name in the bar, or none. */
+function renameInBar(config: FullHouseConfig, from: string, to?: string): FullHouseConfig {
+  if (!config.bar || from === to) return config;
+  const renamed = (paths: string[] = []): string[] =>
+    paths.flatMap((path) => (path !== from ? [path] : to === undefined ? [] : [to]));
+  return changeBar(config, {
+    hide: renamed(config.bar.hide),
+    order: renamed(config.bar.order),
+  });
+}
+
+/** Whether another page has this path. */
+export const isPathTaken = (config: FullHouseConfig, index: number, path: string): boolean =>
+  [HOME_PATH, ...Object.values<string>(TOPIC_PATHS)].includes(path) ||
+  (config.views ?? []).some((view, other) => other !== index && viewPath(view, other) === path);
+
+/** Removes a page, also from the bar, which knows it as `inBar`. */
+export function removePage(
+  config: FullHouseConfig,
+  index: number,
+  inBar = viewPath(config.views![index]!, index),
+): FullHouseConfig {
+  const next = changePages(config, (views) => views.filter((_, other) => other !== index));
+  return renameInBar(next, inBar);
+}
+
+/**
+ * Changes one page in its place; everything it does not know stays. The bar knows the page as
+ * `inBar` and follows its path, except to one that another page has: that cannot be saved, and
+ * nothing could tell the two apart afterwards.
+ */
 export function changePage(
   config: FullHouseConfig,
   index: number,
   change: Partial<ViewConfig>,
+  inBar = viewPath(config.views![index]!, index),
 ): FullHouseConfig {
   const views = (config.views ?? []).map((view, other) => {
     if (other !== index) return view;
@@ -123,7 +200,10 @@ export function changePage(
     if (!next.icon) delete next.icon;
     return next;
   });
-  return { ...config, views };
+  const next = { ...config, views };
+  const path = viewPath(views[index]!, index);
+  if (!("path" in change) || isPathTaken(config, index, path)) return next;
+  return renameInBar(next, inBar, path);
 }
 
 /** The popups with changes of their own, those of a whole kind first. */

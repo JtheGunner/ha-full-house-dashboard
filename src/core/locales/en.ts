@@ -38,6 +38,12 @@ export const en = {
   // Windows, doors, locks and gates that are open: a state, not the button `open`.
   count_open: { one: "{count} open", other: "{count} open" },
   title_open: "Open",
+  // Dangers, faults, upkeep, plants and low batteries, together on one card.
+  count_hints: { one: "{count} hint", other: "{count} hints" },
+  no_hints: "No hints at the moment",
+  // The name of a part that wears out, such as "Filter".
+  part_due: "{part} due",
+  show_less: "Show less",
   active_now: "Active now",
   nothing_active: "Nothing is active right now",
   // A button; `all_off` below is a state.
@@ -167,6 +173,9 @@ export const en = {
   card_header_description: "Shows a greeting or a room with what matters right now.",
   card_active_name: "Full House Active Now",
   card_active_description: "Shows everything but lights that is running right now.",
+  card_hints_name: "Full House Hints",
+  card_hints_description:
+    "Shows what needs you: dangers, faults, upkeep, plants and low batteries.",
   general: "General",
   title: "Title",
   name: "Name",
@@ -194,7 +203,10 @@ export const en = {
   hidden_note: "These entities do not appear anywhere on the dashboard.",
   hidden_note_taken_over:
     "These entities are missing from counts, popups and automatic buttons. Remove them yourself from lists on your pages.",
-  pages_note: "Your own pages. A bar at the bottom changes between them.",
+  left_out_hints: "Left-out hints",
+  left_out_hints_note:
+    "Hints about these entities do not appear, such as those about a battery, a part or a plant. Dangers always appear.",
+  pages_note: "Your own pages. The bar at the bottom shows them, too.",
   add_page: "Add page",
   new_page: "New page",
   sections_note: "This page consists of sections. Change its content in the code of the dashboard.",
@@ -207,6 +219,12 @@ export const en = {
   no_form: "The form is not available here. Change the settings in the code of the dashboard.",
   not_applied: "The latest change does not count yet: {details}",
   pages: "Pages",
+  bar: "Bar",
+  bar_home: "Home",
+  bar_note:
+    'The bar at the bottom changes between these pages. "Home" always comes first. A page that you hide is only missing in the bar.',
+  bar_empty: 'The bar appears as soon as there is a page besides "Home".',
+  default_order: "Default order",
   program: "Program",
   phase: "Phase",
   resume: "Resume",
@@ -303,6 +321,8 @@ export const en = {
   more_events: { one: "and {count} more", other: "and {count} more" },
   // Tasks of a to-do list: the last line of a list on the page Today.
   more_tasks: { one: "and {count} more", other: "and {count} more" },
+  // Hints: the button below the first ones.
+  more_hints: { one: "and {count} more", other: "and {count} more" },
   // Parts of a device to replace, such as filters and brushes. `{first}` has the names of the first
   // ones, or the level of the most worn one, such as "3 %".
   parts_and_more: { one: "{first} and {count} more", other: "{first} and {count} more" },
@@ -329,8 +349,10 @@ export const en = {
   // The text above and one more sentence.
   found_no_tile_but_header:
     "Your dashboard has no tile for these devices, and no list of Security or Household that always shows them. What has a room stays in it. The header card says when these devices need you.",
+  found_no_tile_but_header_and_hints:
+    "Your dashboard has no tile for these devices, and no list of Security or Household that always shows them. What has a room stays in it. The header card and the card with the hints say when these devices need you.",
   found_alone:
-    "A single device gets no topic of its own. It stays in its room, and the top of the home view says when it needs you.",
+    "A single device gets no topic of its own. It stays in its room, and the home view says when it needs you.",
   found_nothing:
     "Nothing has been found for the topics yet. Washing machines, windows, plants, calendars and the like appear here by themselves.",
   found_shown: "Shown",
@@ -475,13 +497,16 @@ export const en = {
   hide_chips: "Hide below the title",
   hide_chips_note: "The others appear when they have something to say",
   chip_dark_mode: "Switch for light and dark",
-  chip_problems: "Problems",
+  chip_hints: "Hints (where their card is further down)",
+  chip_problems: "Problems (without the card for hints)",
   chip_openings: "Open windows and doors",
   chip_device: "Devices that need you or are not reachable",
-  chip_batteries: "Low batteries",
+  chip_batteries: "Low batteries (without the card for hints)",
   chip_temperature: "Temperature",
   chip_humidity: "Humidity",
   chip_presence: "Presence",
+  hints_card_note:
+    "This card has no settings of its own. What you leave out in the settings of the dashboard is missing here, too.",
   heading: "Heading",
   config_required: "is required",
   config_view: "needs a title",
@@ -502,7 +527,10 @@ export const en = {
   config_cards: "needs a list of cards",
   config_entities: "needs a list of entities such as light.kitchen",
   config_topics: "needs entries such as show, leave_out or hide",
+  config_hints: "needs an entry leave_out",
   config_topic: "can only contain today, household and security",
+  config_bar: "needs entries such as hide or order",
+  config_paths: "must be a list of paths such as topic-today",
   config_text: "needs a text",
   config_flag: "must be true or false",
   config_entity: "needs an entity such as light.kitchen",

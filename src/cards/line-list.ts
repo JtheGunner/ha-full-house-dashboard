@@ -98,7 +98,8 @@ export const lineListStyles = css`
   }
 `;
 
-const piecesOf = (pieces: Piece[]): TemplateResult =>
+/** A line of text in which names are cut and amounts are not. */
+export const piecesOf = (pieces: Piece[]): TemplateResult =>
   html`<span class="label pieces">
     ${pieces.map(
       ({ name, amount }, index) =>
