@@ -399,7 +399,7 @@ visibility:
 
 Give the card in the sidebar and its heading the same condition with `min: 2` instead of `max: 1`, and the sidebar as well, so that no gap is left at the end of the page. With that condition on the sidebar, everything else you add to it is missing on a phone, too.
 
-In the row a device has at most one button: pause or play, else its switch.
+In the row a device has at most one button: pause or play for a player, pause or resume for a robot vacuum or lawn mower, else its switch. A machine has none; its popup has what it can do.
 
 A machine is listed with the area it is in, and not at all when one of the entities its card reads is in `exclude`.
 

@@ -203,11 +203,89 @@ test.describe("on a phone", () => {
     }
     await page.evaluate(() => (document.documentElement.dir = "ltr"));
 
+    const robot = pieceOf(page, "Staubsauger");
+    await robot.getByRole("button", { name: en.pause }).tap();
+    await expect.poll(() => homeAssistant.stateOf("vacuum.robot")).toBe("paused");
+    await robot.getByRole("button", { name: en.resume }).tap();
+    await expect.poll(() => homeAssistant.stateOf("vacuum.robot")).toBe("cleaning");
+
     await fan.getByRole("switch").tap();
     await expect.poll(() => homeAssistant.stateOf("fan.bedroom_fan")).toBe("off");
     await expect(fan).toHaveCount(0);
     await row.evaluate((element) => (element.scrollLeft = 0));
     await pieceOf(page, "Waschmaschine").getByRole("button").tap();
     await expect(page.getByRole("dialog", { name: "Waschmaschine" })).toBeVisible();
+  });
+
+  test("the keyboard focus moves on inside the row when its device goes", async ({
+    page,
+    dashboard,
+    homeAssistant,
+  }) => {
+    await turn(homeAssistant, "on");
+    await page.goto(`${dashboard}/home`);
+    const row = rowOn(page);
+    const all = DEVICES.length + MACHINES.length;
+    await expect(row.locator("> *")).toHaveCount(all);
+    const focused = (): Promise<string | undefined> =>
+      row.evaluate((element) => {
+        const piece = (element.getRootNode() as ShadowRoot).activeElement;
+        return (piece as (HTMLElement & { config: { entity: string } }) | null)?.config.entity;
+      });
+
+    // In the middle the one after it takes the focus, at the end the one before it.
+    for (const [index, neighbour] of [
+      [5, 6],
+      [all - 2, all - 3],
+    ] as const) {
+      const entities = Object.keys(await placesOf(row));
+      const entity = entities[index]!;
+      await row.locator("> *").nth(index).getByRole("button").first().focus();
+      expect(await focused()).toBe(entity);
+      const device = DEVICES.filter(([id]) => id === entity);
+      await turn(homeAssistant, "off", device);
+      await expect(row.locator("> *")).toHaveCount(entities.length - 1);
+      expect(await focused()).toBe(entities[neighbour]);
+    }
+  });
+
+  test("nothing comes or goes while a finger is on the row", async ({
+    page,
+    dashboard,
+    homeAssistant,
+  }) => {
+    const coming = DEVICES.filter(([entity]) => entity === "fan.bedroom_fan");
+    const going = DEVICES.filter(([entity]) => entity === "climate.bath_heating");
+    await turn(homeAssistant, "on");
+    await turn(homeAssistant, "off", coming);
+    await page.goto(`${dashboard}/home`);
+    const row = rowOn(page);
+    await expect(row.locator("> *")).toHaveCount(DEVICES.length + MACHINES.length - 1);
+    await (await watchLayout(page)).finish();
+    const heating = pieceOf(page, "Heizung Badezimmer");
+    const fan = pieceOf(page, "Ventilator");
+
+    const { x, y, width, height } = (await row.locator("> *").nth(1).boundingBox())!;
+    const client = await page.context().newCDPSession(page);
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", moved = 0): Promise<unknown> =>
+      client.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x: x + width / 4 - moved, y: y + height / 2 }],
+      });
+    // It swipes, which cancels the pointer for the page, and then rests on the row.
+    await touch("touchStart");
+    for (const moved of [20, 60, 100]) await touch("touchMove", moved);
+    await expect.poll(() => row.evaluate((element) => element.scrollLeft)).toBeGreaterThan(50);
+    const before = await placesOf(row);
+    await turn(homeAssistant, "off", going);
+    await turn(homeAssistant, "on", coming);
+    // What it says is up to date, but it is still there, also longer than the rest after a touch.
+    await expect(heating.getByRole("switch")).toHaveAttribute("aria-checked", "false");
+    await page.waitForTimeout(700);
+    expect(await placesOf(row)).toEqual(before);
+
+    await touch("touchEnd");
+    await expect(heating).toHaveCount(0);
+    await expect(fan).toHaveCount(1);
   });
 });

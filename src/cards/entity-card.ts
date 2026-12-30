@@ -7,6 +7,7 @@ import { CLIMATE, COVER, MEDIA, stepTemperature, supports } from "../core/featur
 import { t } from "../core/i18n";
 import { friendlyName, nameInRoom } from "../core/names";
 import { PendingValues } from "../core/pending";
+import { robotAction } from "../core/robot-action";
 import { roomGroups } from "../core/room-groups";
 import {
   brightnessPercent,
@@ -223,15 +224,36 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
     return deviceSwitch(hass, state, name, this.pill);
   }
 
-  /** The most frequent of the usual controls that takes one tap: playback, else the switch. */
+  /** The most frequent control that takes one tap: playback, that of a robot, else the switch. */
   private mainAction(
     hass: HomeAssistant,
     state: HassEntityState | undefined,
     name: string,
   ): TemplateResult | typeof nothing {
-    const isPlayer = state !== undefined && domainOf(state.entity_id) === "media_player";
-    const playback = isPlayer && !isIdle(state) ? this.playback(hass, state, name) : nothing;
-    return playback === nothing ? this.switchOf(hass, state, name) : playback;
+    if (!state) return nothing;
+    const isPlayer = domainOf(state.entity_id) === "media_player";
+    const own =
+      isPlayer && !isIdle(state)
+        ? this.playback(hass, state, name)
+        : this.robotButton(hass, state, name);
+    return own === nothing ? this.switchOf(hass, state, name) : own;
+  }
+
+  /** Only in a row; the card of a robot leaves this to the popup. */
+  private robotButton(
+    hass: HomeAssistant,
+    state: HassEntityState,
+    name: string,
+  ): TemplateResult | typeof nothing {
+    const action = robotAction(state);
+    if (!action) return nothing;
+    return html`<button
+      class="action"
+      aria-label="${name}: ${t(hass, action.isPause ? "pause" : "resume")}"
+      @click=${() => this.call(domainOf(state.entity_id), action.service)}
+    >
+      <ha-icon .icon=${action.isPause ? "mdi:pause" : "mdi:play"}></ha-icon>
+    </button>`;
   }
 
   private tap(event: Event): void {

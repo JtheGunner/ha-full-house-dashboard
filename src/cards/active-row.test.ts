@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import { bathroom, RUNNING, washer, WASHER, withSocket } from "../../test/washer";
-import { CLIMATE, FAN, MEDIA } from "../core/features";
+import { CLIMATE, FAN, MEDIA, MOWER, VACUUM } from "../core/features";
 import type { HomeAssistant } from "../core/types";
 import type { ActiveCard } from "./active-card";
 import type { EntityCard } from "./entity-card";
@@ -122,7 +122,60 @@ describe("fh-active-card as a row", () => {
     ]);
   });
 
-  it("has no button where the card has no simple action, and never a slider", async () => {
+  it.each([
+    ["vacuum.robot", "cleaning", VACUUM, "start"],
+    ["vacuum.robot", "returning", VACUUM, "start"],
+    ["lawn_mower.robot", "mowing", MOWER, "start_mowing"],
+    ["lawn_mower.robot", "returning", MOWER, "start_mowing"],
+  ])("pauses %s while it is %s, and lets it go on", async (id, works, can, start) => {
+    const supported_features = can.PAUSE | can.START;
+    const attributes = { friendly_name: "Robot", supported_features };
+    const hass = home({ id, state: works, area: "living", attributes });
+    const calls = recordCalls(hass);
+    const card = await row(hass);
+    const pause = await roundButton(card, id);
+    expect(pause.getAttribute("aria-label")).toBe("Robot: Pause");
+    pause.click();
+    await tell(card, withState(hass, id, "paused"));
+    const resume = await roundButton(card, id);
+    expect(resume.getAttribute("aria-label")).toBe("Robot: Resume");
+    resume.click();
+    const [domain] = id.split(".");
+    const data = { entity_id: id };
+    expect(calls).toEqual([
+      { domain, service: "pause", data },
+      { domain, service: start, data },
+    ]);
+  });
+
+  it.each([
+    ["vacuum.robot", "cleaning", VACUUM.START],
+    ["vacuum.robot", "returning", VACUUM.START],
+    ["vacuum.robot", "paused", VACUUM.PAUSE],
+    ["vacuum.robot", "error", VACUUM.START | VACUUM.PAUSE],
+    ["lawn_mower.robot", "mowing", MOWER.START],
+    ["lawn_mower.robot", "returning", MOWER.START],
+    ["lawn_mower.robot", "paused", MOWER.PAUSE],
+  ])("has no button for %s in the state %s with the features %i", async (id, state, features) => {
+    const attributes = { supported_features: features };
+    const piece = await mount<EntityCard>("fh-entity-card", {
+      hass: home({ id, state, area: "living", attributes }),
+      config: { type: "", entity: id },
+      pill: true,
+    });
+    expect(findAll(piece, ".action, fh-switch")).toEqual([]);
+  });
+
+  it("leaves the card of a robot without a button", async () => {
+    const attributes = { supported_features: VACUUM.START | VACUUM.PAUSE };
+    const card = await mount<EntityCard>("fh-entity-card", {
+      hass: home({ id: "vacuum.robot", state: "cleaning", area: "living", attributes }),
+      config: { type: "", entity: "vacuum.robot" },
+    });
+    expect(findAll(card, "button")).toHaveLength(1);
+  });
+
+  it("has no button where a device offers no simple action, and never a slider", async () => {
     const vacuum = { id: "vacuum.robot", state: "cleaning", area: "living" };
     const card = await row(home(vacuum, ...washer(RUNNING, "washer", "living")));
     for (const piece of pieces(card)) await piece.updateComplete;
