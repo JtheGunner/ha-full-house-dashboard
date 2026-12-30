@@ -19,12 +19,13 @@ All notable changes to this project are documented here. The format follows [Kee
 - `theme_color: true`, also a switch in the settings: lit rooms in `lamplight` take the primary colour of your Home Assistant theme instead of the colours of their lamps.
 - The style `theme`, in the colours of your Home Assistant theme. It follows at once when you choose another one.
 - An own colour for the style `focus`, in the settings or with `accent_color`.
-- A chip under the greeting switches between light and dark, in all of Home Assistant and for good. Your theme stays. Leave it out of a header card with `hide_chips: [dark_mode]`.
+- Two round buttons beside the title of every page: one switches between light and dark, in all of Home Assistant and for good, and your theme stays; the other, for administrators, opens the settings of the dashboard. Leave the first out of a header card with `hide_chips: [dark_mode]`.
+- "What was found" can be hidden, together with every link to it, with a switch at the end of the settings or with `hide_found`. What you have chosen there still counts.
 - Icon, slider and switch of a device take the colour of its light, its kind or its room, always with enough contrast. So do popups and the chips under the greeting.
 - Seven cards in Home Assistant's card picker, for your own pages and dashboards: room, device, device list, active now, hints, header and heading. All but the hints, which have no options, have a visual editor.
 - Options for these cards, such as own buttons on a room tile, another value or second line, hidden parts and what a tap does. See [cards](docs/configuration.md#cards).
 - `next_event: true` in the header card, also a switch in its editor, for dashboards after "Take control" and your own pages.
-- Settings after "Take control": administrators open them with a gear in the header card. Style, title, weather, rooms, hidden devices, topics and popups then apply to all cards of the dashboard, also when it was taken over with an earlier version. See [after "Take control"](docs/configuration.md#after-take-control).
+- Settings after "Take control": administrators open them with the same gear in the header card. Style, title, weather, rooms, hidden devices, topics and popups then apply to all cards of the dashboard, also when it was taken over with an earlier version. See [after "Take control"](docs/configuration.md#after-take-control).
 - "Customise popup" and "What was found" also save after "Take control".
 
 ### Changed

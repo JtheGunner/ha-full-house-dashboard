@@ -194,6 +194,8 @@ export const cs: Locale = {
     "Tento ovládací panel je uložen v souboru YAML, který Home Assistant nemůže měnit. Nahraďte vyskakovací okna (popups) ve svém souboru tímto:",
   yaml_settings:
     "Tento ovládací panel je uložen v souboru YAML, který Home Assistant nemůže měnit. Vložte toto na nejvyšší úroveň svého souboru místo případného stávajícího bloku full_house:",
+  yaml_strategy:
+    "Tento ovládací panel je uložen v souboru YAML, který Home Assistant nemůže měnit. Nahraďte blok strategy: ve svém souboru tímto:",
   dashboard_settings: "Nastavení ovládacího panelu",
   strategy_description: "Sestaví se sám z vašich místností a zařízení.",
   card_room_name: "Full House – místnost",
@@ -631,6 +633,8 @@ export const cs: Locale = {
     "Pro tyto položky nemají témata využití. Patří k nim i světla, topení a další zařízení z vašich místností, která tam zůstávají. Ostatní, například hodnoty z telefonu, tabletu nebo auta, o vašem domově moc neříkají a zde se jen počítají. Není to chyba.",
   found_link_note: "Podívejte se, proč se něco zobrazuje nebo vynechává, a opravte to.",
   found_unsaved: "Nejdříve uložte změny. Otevřením této stránky o ně přijdete.",
+  hide_found: "Skrýt „Co bylo nalezeno“",
+  hide_found_note: "Všechny odkazy na tuto stránku zmizí. Co jste na ní zvolili, platí dál.",
   room: "Místnost",
   entity: "Entita",
   attribute: "Atribut",
@@ -676,7 +680,6 @@ export const cs: Locale = {
   hide_date: "Skrýt datum",
   next_event: "Zobrazit vedle data nejbližší událost",
   next_event_note: "Bez události: počet nesplněných úkolů",
-  hide_chips: "Skrýt pod titulkem",
   hide_chips_note: "Ostatní se objeví, když mají co sdělit",
   chip_people: "Kdo je doma",
   chip_dark_mode: "Přepínač světlého a tmavého režimu",

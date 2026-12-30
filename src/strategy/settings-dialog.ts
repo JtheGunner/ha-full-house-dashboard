@@ -2,6 +2,8 @@ import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import type { FullHouseConfig } from "../core/config";
 import { SaveError, saveSettings } from "../core/dashboard-store";
 import { t } from "../core/i18n";
+import { HOME_PATH, navigate } from "../core/navigate";
+import type { SavedSettings, SettingsSource } from "../core/saved-dashboard";
 import { mergeSettings } from "../core/settings-edit";
 import type { HomeAssistant } from "../core/types";
 import { toYaml } from "../core/yaml";
@@ -9,14 +11,15 @@ import { BackButton } from "../popup/back-button";
 import { host } from "../popup/controller";
 import { editorStyles, footerStyles } from "../popup/editor/editor-styles";
 import { frameStyles } from "../popup/frame-styles";
+import { generateDashboard } from "./dashboard";
 import type { SettingsEditor } from "./settings-editor";
 
 const messageOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
 /**
- * The settings of a dashboard that Home Assistant has taken control of. Its own dialog for them is
- * gone then, so this one also saves.
+ * The settings of a dashboard, one tap away from every page. Home Assistant's own dialog for them
+ * cannot be opened from here and is gone once it has taken control, so this one also saves.
  */
 export class SettingsDialog extends LitElement {
   static override properties = {
@@ -56,6 +59,8 @@ export class SettingsDialog extends LitElement {
 
   /** The settings before the first change. */
   opened: FullHouseConfig | undefined;
+  /** Where the settings are kept; "strategy": the dashboard builds itself. */
+  source: SettingsSource = "strategy";
   /** Where to save, even if the page behind the dialog changes. */
   urlPath: string | null = null;
   private path = "";
@@ -149,7 +154,8 @@ export class SettingsDialog extends LitElement {
       <div class="body">
         <fh-settings-editor
           .hass=${hass}
-          .isTakenOver=${true}
+          .isTakenOver=${this.source !== "strategy"}
+          .isInOwnDialog=${true}
           .inert=${this.isSaving}
           @config-changed=${this.onChange}
           @fh-settings-checked=${(event: CustomEvent<{ isValid: boolean }>) => {
@@ -204,18 +210,37 @@ export class SettingsDialog extends LitElement {
     this.isSaving = true;
     this.message = "";
     this.yaml = "";
+    let strategy = edited;
     try {
-      await saveSettings(hass, this.urlPath, (saved) => mergeSettings(saved, opened, edited));
+      await saveSettings(
+        hass,
+        this.urlPath,
+        (saved) => (strategy = mergeSettings(saved, opened, edited)),
+      );
       this.remove();
     } catch (error) {
-      const block = error instanceof SaveError ? error.block : undefined;
-      this.message = block
-        ? t(hass, "yaml_settings")
-        : `${t(hass, "save_failed")}: ${messageOf(error)}`;
-      if (block) this.yaml = toYaml(block);
+      if (error instanceof SaveError && error.reason === "yaml") {
+        this.message = t(hass, error.block ? "yaml_settings" : "yaml_strategy");
+        this.yaml = toYaml(error.block ?? { strategy });
+      } else this.message = `${t(hass, "save_failed")}: ${messageOf(error)}`;
     } finally {
       this.isSaving = false;
     }
+    if (!this.isConnected && this.source === "strategy") await this.leaveGonePage(hass, strategy);
+  }
+
+  /**
+   * Goes home where the page behind the dialog went with the change, such as a room that was hidden.
+   * Home Assistant would show another page in its place, or the old one until it is loaded again.
+   */
+  private async leaveGonePage(hass: HomeAssistant, config: FullHouseConfig): Promise<void> {
+    const path = this.path.split("/")[2];
+    // Home Assistant also knows its pages by their number.
+    if (!path || !Number.isNaN(Number(path))) return;
+    if (generateDashboard(config, hass).views.some((view) => view.path === path)) return;
+    // Our entry leaves the history first, which leads back to the page.
+    await this.backButton.leave();
+    if (window.location.pathname === this.path) navigate(document.body, HOME_PATH, true);
   }
 }
 
@@ -223,10 +248,10 @@ export class SettingsDialog extends LitElement {
 export function openSettings(
   hass: HomeAssistant,
   urlPath: string | null,
-  config: FullHouseConfig,
+  { config, source }: SavedSettings,
 ): void {
   if (host().querySelector("fh-settings-dialog")) return;
   const dialog = document.createElement("fh-settings-dialog") as SettingsDialog;
-  Object.assign(dialog, { hass, urlPath, opened: config });
+  Object.assign(dialog, { hass, urlPath, opened: config, source });
   host().appendChild(dialog);
 }

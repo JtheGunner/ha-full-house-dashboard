@@ -152,6 +152,8 @@ export const da: Locale = {
     "Dette betjeningspanel ligger i en YAML-fil, som Home Assistant ikke kan ændre. Erstat pop op-vinduerne i din fil med dette:",
   yaml_settings:
     "Dette betjeningspanel ligger i en YAML-fil, som Home Assistant ikke kan ændre. Indsæt dette på øverste niveau i din fil i stedet for en eventuel eksisterende blok full_house:",
+  yaml_strategy:
+    "Dette betjeningspanel ligger i en YAML-fil, som Home Assistant ikke kan ændre. Erstat blokken strategy: i din fil med dette:",
   dashboard_settings: "Indstillinger for betjeningspanel",
   strategy_description: "Bygger sig selv op ud fra dine rum og enheder.",
   card_room_name: "Full House Rum",
@@ -451,6 +453,8 @@ export const da: Locale = {
     "Dem kan emnerne ikke bruge til noget. Lys, varme og andre enheder i dine rum er blandt dem og bliver dér. Resten, f.eks. værdier fra en telefon, en tablet eller en bil, siger ikke meget om dit hjem og bliver her kun talt med. Det er ikke en fejl.",
   found_link_note: "Se, hvorfor noget vises eller er udeladt, og ret det.",
   found_unsaved: "Gem dine ændringer først. De går tabt, når du åbner denne side.",
+  hide_found: "Skjul ”Hvad der blev fundet”",
+  hide_found_note: "Alle links til denne side forsvinder. Det, du har valgt der, gælder stadig.",
   room: "Rum",
   entity: "Entitet",
   attribute: "Egenskab",
@@ -494,7 +498,6 @@ export const da: Locale = {
   hide_date: "Skjul datoen",
   next_event: "Vis næste begivenhed ved siden af datoen",
   next_event_note: "Uden en begivenhed: antallet af åbne opgaver",
-  hide_chips: "Vis ikke under titlen",
   hide_chips_note: "De andre vises, når de har noget at sige",
   chip_people: "Hvem der er hjemme",
   chip_dark_mode: "Skift mellem lys og mørk",

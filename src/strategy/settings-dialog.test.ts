@@ -2,6 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { fixtureHass } from "../../test/fixture";
 import { find, findAll, textOf } from "../../test/mount";
 import type { FullHouseConfig } from "../core/config";
+import type { SettingsSource } from "../core/saved-dashboard";
 import { forgetDashboards } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
 import { openSettings, type SettingsDialog } from "./settings-dialog";
@@ -15,7 +16,10 @@ beforeAll(() => {
     customElements.define("ha-form", class extends HTMLElement {});
 });
 
-let sent: { type: string; config?: { full_house: FullHouseConfig } }[] = [];
+let sent: {
+  type: string;
+  config?: { full_house?: FullHouseConfig; strategy?: FullHouseConfig };
+}[] = [];
 beforeEach(() => (sent = []));
 afterEach(() => {
   document.querySelector("fh-settings-dialog")?.remove();
@@ -32,13 +36,14 @@ async function open(
   config = CONFIG,
   save: () => unknown = () => null,
   now: object = { full_house: CONFIG, views: [] },
+  source: SettingsSource = "block",
 ): Promise<SettingsDialog> {
   const hass = fixtureHass({ bath: "Bath" }, [{ id: "light.bath", area: "bath" }]);
   hass.callWS = (async (message: (typeof sent)[number]) => {
     sent.push(message);
     return message.type === "lovelace/config" ? now : save();
   }) as HomeAssistant["callWS"];
-  openSettings(hass, "home", config);
+  openSettings(hass, "home", { config, source });
   const dialog = document.querySelector<SettingsDialog>("fh-settings-dialog")!;
   await settled(dialog);
   // The link to "What was found" looks up the dashboard of the page.
@@ -124,6 +129,44 @@ describe("fh-settings-dialog", () => {
     expect(find(dialog, "pre").textContent).toMatch(/^full_house:\n[^]*style: sky/);
     await change(dialog, { style: "focus" });
     expect(findAll(dialog, "pre")).toHaveLength(0);
+  });
+
+  describe("on a dashboard that builds itself", () => {
+    const openAutomatic = (save?: () => unknown): Promise<SettingsDialog> =>
+      open(CONFIG, save, { strategy: { ...CONFIG, weather: "weather.a" } }, "strategy");
+
+    it("saves into the strategy, so that it goes on building itself", async () => {
+      const dialog = await openAutomatic();
+      await change(dialog, { style: "sky" });
+      await press(dialog, "button.primary");
+      const strategy = { ...CONFIG, weather: "weather.a", style: "sky" };
+      expect(sent.at(-1)!.config).toEqual({ strategy });
+      expect(dialog.isConnected).toBe(false);
+    });
+
+    it("offers what only the strategy can do", async () => {
+      const offered = (dialog: SettingsDialog): number[] =>
+        ["[data-group=pages]", '[aria-label="Hide: Bath"]', '[aria-label="Move: Bath"]'].map(
+          (selector) => findAll(find(dialog, "fh-settings-editor"), selector).length,
+        );
+      const automatic = await openAutomatic();
+      expect(offered(automatic)).toEqual([1, 1, 1]);
+      automatic.remove();
+      expect(offered(await open())).toEqual([0, 0, 0]);
+    });
+
+    it("shows the block of the strategy when it is kept in a file", async () => {
+      const dialog = await openAutomatic(() => {
+        throw { message: "Not supported" };
+      });
+      await change(dialog, { style: "sky" });
+      await press(dialog, "button.primary");
+      const block = find(dialog, "pre").textContent;
+      expect(block).toMatch(/^strategy:\n/);
+      expect(block).toContain("style: sky");
+      expect(block).toContain("weather: weather.a");
+      expect(textOf(find(dialog, ".problem"))).toContain("the block strategy:");
+    });
   });
 
   it("says so when the settings are not valid", async () => {

@@ -12,7 +12,7 @@ import type { FullHouseConfig } from "../core/config";
 import { discoveryOf, type Discovery } from "../core/discovery/discovery";
 import { areHintsOffered, onHintsOffered } from "../core/hints-place";
 import { buildHome, roomOf, type Home, type Room } from "../core/home-model";
-import { navigate } from "../core/navigate";
+import { navigate, TOPIC_PATHS } from "../core/navigate";
 import { currentUrlPath, isGenerated, unmarkGenerated } from "../core/saved-dashboard";
 import {
   configFor,
@@ -368,8 +368,12 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
     return roomOf(hass, this.home(hass), entityId);
   }
 
-  /** Whether a page of the generated dashboard is there; only where it is known to be gone, it is not. */
+  /**
+   * Whether a link may lead to a page of the generated dashboard: not where the page is known to be
+   * gone, and not where the settings hide it.
+   */
   protected hasPage(path: string): boolean {
+    if (path === TOPIC_PATHS.found && this.dashboard.hide_found) return false;
     if (this.isAutomatic) return true;
     const { answer } = this;
     return typeof answer !== "object" || answer.hasPage(path);

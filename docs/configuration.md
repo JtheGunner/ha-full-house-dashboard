@@ -4,12 +4,12 @@ Everything is optional. Without any configuration the dashboard shows what it fi
 
 Most of it needs no YAML:
 
-- **"Edit dashboard"** in the menu of the dashboard: title, style, colour of the style `focus`, colour of the theme, weather, rooms, hidden devices, left-out hints, own pages, the bar at the bottom, title and icon of popups.
-- **"What was found"** at the end of the page of a topic and of "Edit dashboard": what the [topics](#topics) show.
+- **The gear** beside the title of every page, or **"Edit dashboard"** in the menu of the dashboard: title, style, colour of the style `focus`, colour of the theme, weather, rooms, hidden devices, left-out hints, own pages, the bar at the bottom, title and icon of popups.
+- **"What was found"** at the end of the page of a topic and of the settings: what the [topics](#topics) show.
 - **"Customise popup"** at the end of every device popup: what the popup shows.
 - **The editor of a single card**, on your own pages and in a dashboard you arrange yourself: see [Cards](#cards).
 
-Changes are for administrators. "What was found" is open to everybody, only without its buttons. A dashboard in YAML mode cannot be saved by Home Assistant; the popup editor and "What was found" then show the finished block to copy.
+Changes are for administrators. "What was found" is open to everybody, only without its buttons. A dashboard in YAML mode cannot be saved by Home Assistant; the settings, the popup editor and "What was found" then show the finished block to copy.
 
 ## All options
 
@@ -27,6 +27,7 @@ strategy:
     storage: { hide: true }
   topics:
     leave_out: [calendar.waste]
+  hide_found: true
   hints:
     leave_out: [sensor.remote_battery]
   views:
@@ -58,6 +59,7 @@ strategy:
 | `hide`         | Entities to leave out everywhere                                                                                                  | Nothing is hidden                                                   |
 | `rooms`        | Per area id: `name`, `icon`, `color` as `"r, g, b"` (seen in `lamplight` and `rooms`), `hide`                                     | Name and icon of the area                                           |
 | `topics`       | What the topics show, see [Topics](#topics)                                                                                       | The dashboard decides                                               |
+| `hide_found`   | `true`: no link leads to "What was found", see [Topics](#topics)                                                                  | Links on the pages of the topics and in the settings                |
 | `hints`        | `leave_out`: entities without a hint, see [Hints](#hints)                                                                         | Every hint is shown                                                 |
 | `views`        | Own pages. The [bar at the bottom](#bar-at-the-bottom) shows them, too                                                            | Only the automatic pages                                            |
 | `bar`          | Which pages the [bar at the bottom](#bar-at-the-bottom) leaves out (`hide`) and which come first (`order`)                        | All pages in their usual order                                      |
@@ -79,7 +81,7 @@ The dashboard decides in three steps:
 2. **How useful is it?** Points say how much something helps in everyday life. There is one more for what is in a room and for what you can operate here, and there are fewer for services, for lists that only repeat those of another service, for calendars that only count days, and for the calendar of a device with a schedule, such as a mower. From two points on it is shown. Detectors for danger are always shown. One integration can fill at most 20 calendars and 20 lists. The shopping list that Home Assistant sets up itself does not bring up Today alone, only beside a calendar or another list.
 3. **Where does it go?** With enough devices, a topic gets a tile of its own.
 
-The page **What was found** lists the result with its reasons. Buttons on it correct a decision and store it under `topics`, also [after "Take control"](#after-take-control). Where the dashboard recognised something only in part, it asks there instead of guessing. The rest is only counted.
+The page **What was found** lists the result with its reasons. Buttons on it correct a decision and store it under `topics`, also [after "Take control"](#after-take-control). Where the dashboard recognised something only in part, it asks there instead of guessing. The rest is only counted. If you do not need the page, hide it with the switch at the end of the settings or with `hide_found: true`: every link to it is gone then, while your choices still count. Its address, with `topic-found` at the end, still opens it.
 
 ```yaml
 topics:
@@ -193,12 +195,13 @@ views:
     # …
 ```
 
-Administrators change it with the **gear** beside the title in the header card, on the home page and on the page of every room. It is not there while you edit the dashboard: leave the edit mode first. Without any header card, add one from the card picker.
+Administrators change it with the **gear** beside the title in the header card, as before. It is not there while you edit the dashboard: leave the edit mode first. Without any header card, add one from the card picker.
 
 | Setting                                                     | After "Take control"                                                                                                                   |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `style`, `accent_color`, `theme_color`, `weather`, `popups` | As before                                                                                                                              |
 | `topics`                                                    | Applies to the cards, tiles and pages that are there, to the header, "Active now" and popups. None of them is added for something new  |
+| `hide_found`                                                | As before. The switch is missing once you have deleted the page                                                                        |
 | `hints`                                                     | Applies to the chip in the header card and to the hints card                                                                           |
 | `title`                                                     | Also changes the title of the page with the path `home`                                                                                |
 | `rooms`: `name`, `icon`, `color`                            | Name and icon also change on the page with the path `room-<area id>`                                                                   |
@@ -362,16 +365,17 @@ A dashboard with the chip or the card does not repeat its hints: the header has 
 
 Without a room: a greeting, the date and what matters in the home. With a room: its name and climate.
 
-| Option       | Meaning                                                             | Without it                     |
-| ------------ | ------------------------------------------------------------------- | ------------------------------ |
-| `room`       | Area id                                                             | The header of the whole home   |
-| `title`      | Instead of the greeting or the name of the room                     | Greeting or name of the room   |
-| `hide_date`  | `true`: no date. A room has none anyway                             | Shown                          |
-| `next_event` | `true`: the next event beside the date, which is short then         | Only the date                  |
-| `hide_chips` | List of the chips below the title to leave out, from the list below | All that have something to say |
+| Option       | Meaning                                                                               | Without it                     |
+| ------------ | ------------------------------------------------------------------------------------- | ------------------------------ |
+| `room`       | Area id                                                                               | The header of the whole home   |
+| `title`      | Instead of the greeting or the name of the room                                       | Greeting or name of the room   |
+| `hide_date`  | `true`: no date. A room has none anyway                                               | Shown                          |
+| `next_event` | `true`: the next event beside the date, which is short then                           | Only the date                  |
+| `hide_chips` | List of the chips below the title, and of the button for light and dark, to leave out | All that have something to say |
 
-- Without a room: `weather`, `hints`, `problems`, `lights`, `openings`, `device`, `batteries`, `all_good`, `people`, `dark_mode`
+- Without a room: `weather`, `hints`, `problems`, `lights`, `openings`, `device`, `batteries`, `all_good`, `people`
 - With a room: `temperature`, `humidity`, `presence`
+- In every header: `dark_mode`, the round button for light and dark
 
 `next_event` shows one event of the next seven days, such as "Tomorrow 15:00 Dentist". Without one it says how many tasks are open, and nothing when there are none. A tap opens the page Today; on a dashboard without that page the line is only text. It takes the calendars and lists that the topic [Today](#topics) has, so `topics: hide: [today]` empties it. The home view that builds itself has this option already. On a dashboard that still has the card for today above the rooms after "Take control", you switch it on in the editor of the header card, and may then remove the card `fh-today-card`. It has no effect with `hide_date` and for a room.
 
@@ -383,7 +387,7 @@ Without a room: a greeting, the date and what matters in the home. With a room: 
 
 `people` says who is at home, such as "Ada at home", "2 at home" or "1 at home · 1 unsure", and does nothing when you tap it. It appears once the sources were checked, a moment after the first card, and is missing while nothing is sure. See [Who is at home](#who-is-at-home).
 
-`dark_mode` is only an icon at the end of the row. A tap switches between light and dark, for your user and in all of Home Assistant; your theme and its colours stay. To let the mode follow your device again, choose "Auto" for the theme in your Home Assistant user profile. The chip is missing when the chosen theme does not have both modes. The pages of the topics have a header without chips.
+Two round buttons stand beside the title of every header. The gear opens the settings of the dashboard. Only administrators see it, only on a dashboard with settings of this project, and not while cards are edited. The other one, `dark_mode`, is for everybody: a tap switches between light and dark, for your user and in all of Home Assistant; your theme and its colours stay. To let the mode follow your device again, choose "Auto" for the theme in your Home Assistant user profile. It is missing when the chosen theme does not have both modes. On a dashboard taken over with an earlier version, the headers of the topic pages name `dark_mode` in `hide_chips`; remove it there to get the button.
 
 "All good" counts hidden warnings as well: while there is a problem, an open window or door, a low battery or a device that needs you or cannot be reached, it does not appear. That includes contacts without an area or in a hidden room, and all of Security while that topic is hidden. What you left out or hid yourself does not count.
 

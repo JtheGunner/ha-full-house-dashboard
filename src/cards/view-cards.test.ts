@@ -677,41 +677,42 @@ describe("fh-header-card", () => {
   });
 });
 
-describe("the chip for light and dark", () => {
+describe("the round button for light and dark", () => {
   const themed = (darkMode?: boolean, language = "en"): HomeAssistant => ({
     ...home(language),
     themes: { darkMode, theme: "default", themes: {} },
   });
   const header = (hass: HomeAssistant, extra: object = {}): Promise<HeaderCard> =>
     mount<HeaderCard>("fh-header-card", { hass, config: withoutHints(extra) });
-  const labels = (element: Element): (string | null)[] =>
-    findAll(element, ".chip").map((chip) => chip.getAttribute("aria-label"));
+  const TO_DARK = "Switch to dark mode";
+  const buttons = (element: Element): (string | null)[] =>
+    findAll(element, ".top button").map((button) => button.getAttribute("aria-label"));
 
   it.each([
-    ["en", false, "Switch to dark mode"],
+    ["en", false, TO_DARK],
     ["en", true, "Switch to light mode"],
     ["de", false, "Zu Dunkel wechseln"],
     ["de", true, "Zu Hell wechseln"],
-  ])("is the last one and names what it does: %s, dark %s", async (language, dark, label) => {
+  ])("names what it does and is no chip: %s, dark %s", async (language, dark, label) => {
     const element = await header(themed(dark, language));
-    expect(labels(element)).toEqual([null, null, null, label]);
-    const chip = find<HTMLButtonElement>(element, "button.chip:last-child");
-    expect(chip.title).toBe(label);
-    expect(textOf(chip)).toBe("");
-    expect(chip.querySelector<HTMLElement & { icon: string }>("ha-icon")!.icon).toBe(
+    expect(buttons(element)).toEqual([label]);
+    const button = find<HTMLButtonElement>(element, "button.mode");
+    expect(button.title).toBe(label);
+    expect(textOf(button)).toBe("");
+    expect(button.querySelector<HTMLElement & { icon: string }>("ha-icon")!.icon).toBe(
       "mdi:theme-light-dark",
     );
-    expect(chip.style.getPropertyValue("--fh-accent-text")).toBe("");
+    expect(findAll(element, ".chip")).toHaveLength(3);
   });
 
   it("asks Home Assistant for the other mode with every tap", async () => {
     const element = await header({ ...themed(false), selectedTheme: { theme: "default" } });
     const asked: unknown[] = [];
     element.addEventListener("settheme", (event) => asked.push((event as CustomEvent).detail));
-    find(element, ".chip:last-child").click();
+    find(element, "button.mode").click();
     element.hass = { ...themed(true), selectedTheme: { theme: "default", dark: true } };
     await element.updateComplete;
-    find(element, ".chip:last-child").click();
+    find(element, "button.mode").click();
     expect(asked).toEqual([
       { theme: "default", dark: true },
       { theme: "default", dark: false },
@@ -719,11 +720,21 @@ describe("the chip for light and dark", () => {
     expect(document.querySelector("fh-popup")).toBeNull();
   });
 
-  it("is missing when hidden, on a room and when Home Assistant cannot switch", async () => {
-    const others = [null, null, null];
-    expect(labels(await header(themed(false), { hide_chips: ["dark_mode"] }))).toEqual(others);
-    expect(labels(await header(themed(false), { room: "living" }))).toEqual(others);
-    expect(labels(await header(themed()))).toEqual(others);
+  it("is on every page, also without a chip, and open to everybody", async () => {
+    const hass = { ...themed(false), user: { name: "Alex", is_admin: false } };
+    for (const extra of [{}, { room: "living" }, titleOnly("Security")])
+      expect(buttons(await header(hass, extra)), JSON.stringify(extra)).toEqual([TO_DARK]);
+  });
+
+  it("is missing when hidden and when Home Assistant cannot switch, without a gap", async () => {
+    for (const element of [
+      await header(themed(false), { hide_chips: ["dark_mode"] }),
+      await header(themed(false), { hide_chips: ["dark_mode"], room: "living" }),
+      await header(themed()),
+    ]) {
+      expect(find(element, ".top").children).toHaveLength(1);
+      expect(findAll(element, ".chip")).toHaveLength(3);
+    }
   });
 });
 
@@ -1964,7 +1975,8 @@ describe("the way to the settings", () => {
     ["on the page of a room", BLOCK, { room: "living" }, 1],
     ["not for others than administrators", BLOCK, { isAdmin: false }, 0],
     ["not while cards are edited or previewed", BLOCK, { preview: true }, 0],
-    ["not where the dashboard builds itself", { strategy: { type } }, {}, 0],
+    ["where the dashboard builds itself", { strategy: { type } }, {}, 1],
+    ["not for others there", { strategy: { type } }, { isAdmin: false }, 0],
     ["not on a dashboard of another kind", { views: [] }, {}, 0],
   ])("is there %s", async (_, saved, options, count) => {
     expect(await gears(saved, options)).toHaveLength(count);
@@ -1983,6 +1995,8 @@ describe("the way to the settings", () => {
       config: { type: "", dashboard: config },
       preview: false,
     });
+    // A dashboard that builds itself is known at once and without a question.
+    expect(findAll(card, "button.settings")).toHaveLength(1);
     expect(hass.callWS).not.toHaveBeenCalled();
     // It keeps the cards and starts its edit mode, which a dashboard that builds itself never has.
     for (const preview of [true, false]) {
@@ -2003,6 +2017,29 @@ describe("the way to the settings", () => {
     await dialog.updateComplete;
     expect(textOf(find(dialog, "h2"))).toBe("Dashboard settings");
     expect(dialog.opened).toEqual({ type, style: "sky" });
+    expect(dialog.source).toBe("block");
     dialog.remove();
+  });
+
+  it("opens them as those of a dashboard that builds itself", async () => {
+    const [gear] = await gears({ strategy: { type, style: "sky" } });
+    gear!.click();
+    const dialog = document.querySelector<SettingsDialog>("fh-settings-dialog")!;
+    expect(dialog.opened).toEqual({ type, style: "sky" });
+    expect(dialog.source).toBe("strategy");
+    dialog.remove();
+  });
+
+  it("keeps its place while the answer is awaited, so that the button beside it stays", async () => {
+    const hass: HomeAssistant = {
+      ...home(),
+      user: { is_admin: true },
+      callWS: (async () => ({ views: [] })) as HomeAssistant["callWS"],
+    };
+    const card = await mount<HeaderCard>("fh-header-card", { hass, config: { type: "" } });
+    expect(findAll(card, ".top .reserved")).toHaveLength(1);
+    await new Promise((resolve) => setTimeout(resolve));
+    await card.updateComplete;
+    expect(find(card, ".top").children).toHaveLength(1);
   });
 });

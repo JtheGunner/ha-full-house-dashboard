@@ -156,6 +156,8 @@ export const nl: Locale = {
     "Dit dashboard staat in een YAML-bestand, dat Home Assistant niet kan wijzigen. Vervang de pop-ups in je bestand door dit:",
   yaml_settings:
     "Dit dashboard staat in een YAML-bestand, dat Home Assistant niet kan wijzigen. Zet dit op het hoogste niveau van je bestand, in plaats van een bestaand blok full_house:",
+  yaml_strategy:
+    "Dit dashboard staat in een YAML-bestand, dat Home Assistant niet kan wijzigen. Vervang het blok strategy: in je bestand door dit:",
   dashboard_settings: "Dashboardinstellingen",
   strategy_description: "Bouwt zichzelf op uit je kamers en apparaten.",
   card_room_name: "Full House Kamer",
@@ -462,6 +464,9 @@ export const nl: Locale = {
     "Hier kunnen de onderwerpen niets mee. Verlichting, verwarming en andere apparaten uit je kamers horen erbij en blijven daar. De rest, zoals de waarden van een telefoon, tablet of auto, zegt weinig over je huis en wordt hier alleen geteld. Dat is geen fout.",
   found_link_note: "Bekijk waarom iets wordt getoond of weggelaten, en corrigeer het.",
   found_unsaved: "Sla eerst je wijzigingen op. Ze gaan verloren als je deze pagina opent.",
+  hide_found: "“Wat er gevonden is” verbergen",
+  hide_found_note:
+    "Alle links naar deze pagina verdwijnen. Wat je daar hebt gekozen, blijft gelden.",
   room: "Kamer",
   entity: "Entiteit",
   attribute: "Attribuut",
@@ -507,7 +512,6 @@ export const nl: Locale = {
   hide_date: "Datum verbergen",
   next_event: "Volgende afspraak naast de datum tonen",
   next_event_note: "Zonder afspraak: hoeveel taken er open zijn",
-  hide_chips: "Niet tonen onder de titel",
   hide_chips_note: "De andere verschijnen als ze iets te melden hebben",
   chip_people: "Wie er thuis is",
   chip_dark_mode: "Schakelaar voor licht en donker",

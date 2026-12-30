@@ -99,6 +99,11 @@ describe("the style", () => {
     for (const theme_color of [true, false]) expect(check({ theme_color })).not.toThrow();
     expect(check({ theme_color: "blue" })).toThrow(/theme_color must be true or false/);
   });
+
+  it("hides what was found only with true or false", () => {
+    for (const hide_found of [true, false]) expect(check({ hide_found })).not.toThrow();
+    expect(check({ hide_found: "yes" })).toThrow(/hide_found must be true or false/);
+  });
 });
 
 describe("the hints", () => {
