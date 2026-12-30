@@ -72,7 +72,7 @@ describe("suggestionsOf", () => {
     const discovery = discoveryOf(hass, configOf(), buildHome(hass, configOf()));
     expect(suggestionsOf(hass, discovery, NOW)).toEqual([
       { key: "field health", field: discovery.fields.fields[0] },
-      { key: "source pool", source: discovery.fields.candidates[0] },
+      { key: "source pool", sources: [discovery.fields.candidates[0]] },
     ]);
   });
 
@@ -161,17 +161,109 @@ describe("many devices of one integration", () => {
     ]);
   });
 
-  it("are suggested one by one when the integration only carries them", () => {
-    expect(keysOf([...water(300, "mqtt"), ...tank])).toEqual([
-      "source meter_1",
-      "source meter_2",
-      "source meter_3",
-    ]);
+  it.each(["mqtt", "esphome", "template", "zha", ""])(
+    "are one suggestion also when %j only carries them",
+    (platform) => {
+      const meters = `alike ${platform} water`;
+      expect(keysOf([...water(300, platform), ...tank])).toEqual([meters, "source tank"]);
+      expect(keysOf([...water(300, platform), ...all(tank, { platform })])).toEqual([
+        meters,
+        "source tank",
+      ]);
+    },
+  );
+
+  it("are one suggestion as helpers without a device", () => {
+    const helpers = ["daily", "weekly", "monthly"].map((key) => ({
+      ...sensor("water", key, {
+        platform: "utility_meter",
+        attributes: { device_class: "water" },
+      }),
+      device: undefined,
+    }));
+    expect(keysOf([...helpers, ...tank])).toEqual(["alike utility_meter water", "source tank"]);
   });
 
-  it("are asked about after one was left out when the integration only carries them", () => {
+  it("have all their sources in it", () => {
+    const hass = homeOf(water(300, "mqtt"));
+    const { fields, ...found } = discoveryOf(hass, configOf(), buildHome(hass, configOf()));
+    const [suggestion] = suggestionsOf(hass, { ...found, fields }, NOW);
+    expect(suggestion!.sources).toEqual(fields.candidates);
+  });
+
+  it("are no question any more once one was left out, also when a new one comes", () => {
     const config = chooseSource(configOf(), "meter_1", "leave_out");
-    expect(keysOf(water(3, "mqtt"), { config })).toEqual(["source meter_2", "source meter_3"]);
+    expect(keysOf(water(1, "mqtt"), { config })).toEqual([]);
+    expect(keysOf([...water(3, "mqtt"), ...tank], { config })).toEqual(["source tank"]);
+    const further = sensor("meter_3", "gas", {
+      platform: "mqtt",
+      attributes: { device_class: "gas" },
+    });
+    expect(keysOf([...water(3, "mqtt"), further], { config })).toEqual(["source meter_3"]);
+  });
+
+  it("are current as long as one of them is", () => {
+    const [first, ...others] = water(3, "mqtt");
+    const old = all(others, { updated: ago(8 * DAY) });
+    expect(keysOf([first!, ...old])).toEqual(["alike mqtt water"]);
+    expect(keysOf(all([first!, ...old], { state: "unknown" }))).toEqual([]);
+  });
+
+  it("are asked about without those that are shown elsewhere", () => {
+    const hass = homeOf(water(3, "mqtt"));
+    const discovery = discoveryOf(hass, configOf(), buildHome(hass, configOf()));
+    const shown = new Set(["sensor.meter_2_water"]);
+    const [suggestion] = suggestionsOf(hass, { ...discovery, shown }, NOW);
+    expect(suggestion!.sources!.map(({ id }) => id)).toEqual(["meter_1", "meter_3"]);
+  });
+
+  it("stay offered when a second one comes or goes", () => {
+    const old = { state: "unknown" };
+    const one = new Set(["source meter_1"]);
+    expect(keysOf(all(water(2, "mqtt"), old), { offered: one })).toEqual(["alike mqtt water"]);
+    const both = new Set(["alike mqtt water"]);
+    expect(keysOf(all(water(1, "mqtt"), old), { offered: both })).toEqual(["source meter_1"]);
+  });
+
+  describe("of different kinds", () => {
+    const kinds = (platform: string, ...classes: string[]): FixtureEntity[] =>
+      classes.flatMap((name) =>
+        many(2, (index) =>
+          sensor(`${name}_${index}`, "value", { platform, attributes: { device_class: name } }),
+        ),
+      );
+    const four = kinds("mqtt", "water", "gas", "ph", "monetary");
+
+    it("take turns with another integration", () => {
+      expect(keysOf(four)).toEqual(["alike mqtt water", "alike mqtt gas", "alike mqtt ph"]);
+      expect(keysOf([...four, ...tank])).toEqual([
+        "alike mqtt water",
+        "alike mqtt gas",
+        "source tank",
+      ]);
+      expect(keysOf([...four, ...kinds("zha", "volume", "precipitation"), ...tank])).toEqual([
+        "alike mqtt water",
+        "alike zha volume",
+        "source tank",
+      ]);
+    });
+
+    it("have had their turn with what was offered", () => {
+      const offered = new Set(["alike mqtt ph", "alike mqtt monetary"]);
+      expect(keysOf([...four, ...tank], { offered })).toEqual([
+        "alike mqtt ph",
+        "alike mqtt monetary",
+        "source tank",
+      ]);
+    });
+
+    it("come after the fields", () => {
+      expect(keysOf([...four, ...health, ...development, ...tank])).toEqual([
+        "field health",
+        "field development",
+        "alike mqtt water",
+      ]);
+    });
   });
 
   it("are not asked about together after one of them was left out", () => {
@@ -183,10 +275,19 @@ describe("many devices of one integration", () => {
     const socket = single("switch", "plug", undefined, { platform: "mystery_meters" });
     const mixed = [...water(300, "mystery_meters"), socket, ...tank];
 
-    it("take one place at a time", () => {
-      expect(keysOf(mixed)).toEqual(["source meter_1", "source tank"]);
-      const config = chooseSource(configOf(), "meter_1", "environment");
-      expect(keysOf(mixed, { config })).toEqual(["source meter_2", "source tank"]);
+    const METERS = "alike mystery_meters water";
+
+    it("are one suggestion, and one kind at a time", () => {
+      expect(keysOf(mixed)).toEqual([METERS, "source tank"]);
+      const gas = sensor("gas", "use", {
+        platform: "mystery_meters",
+        attributes: { device_class: "gas" },
+      });
+      expect(keysOf([...mixed, gas])).toEqual([METERS, "source tank"]);
+      const config = chooseSource(configOf(), "gas", "environment");
+      expect(keysOf([...mixed, gas], { config })).toEqual([METERS, "source tank"]);
+      const without = chooseSource(configOf(), "meter_1", "leave_out");
+      expect(keysOf([...mixed, gas], { config: without })).toEqual(["source tank", "source gas"]);
     });
 
     describe("once one of them was left out", () => {
@@ -201,7 +302,7 @@ describe("many devices of one integration", () => {
         const config = without("meter_1");
         expect(keysOf(mixed, { config })).toEqual(["source tank"]);
         expect(keysOf(mixed, { config: chooseSource(config, "meter_1") })).toEqual([
-          "source meter_1",
+          METERS,
           "source tank",
         ]);
       });
@@ -233,40 +334,17 @@ describe("many devices of one integration", () => {
       it("stay as long as they were offered before", () => {
         const offered = new Set(["source meter_2"]);
         expect(keysOf(mixed, { offered, config: without("meter_1") })).toEqual([
-          "source meter_2",
+          METERS,
           "source tank",
         ]);
       });
-    });
-
-    it("keep what was offered, and add no other as long as that is undecided", () => {
-      const offered = new Set(["source meter_2"]);
-      expect(keysOf(mixed, { offered })).toEqual(["source meter_2", "source tank"]);
-      const both = new Set(["source meter_2", "source meter_5"]);
-      expect(keysOf(mixed, { offered: both })).toEqual([
-        "source meter_2",
-        "source meter_5",
-        "source tank",
-      ]);
-    });
-
-    it("pass over one without a current value", () => {
-      const [first, ...others] = mixed;
-      expect(keysOf([{ ...first!, state: "unknown" }, ...others])).toEqual([
-        "source meter_2",
-        "source tank",
-      ]);
     });
 
     it("take a place beside a field of the same integration", () => {
       const meters = many(3, (index) =>
         reading("power", `plug_${index}`, undefined, { platform: "mystery_meters" }),
       );
-      expect(keysOf([...mixed, ...meters])).toEqual([
-        "field energy",
-        "source meter_1",
-        "source tank",
-      ]);
+      expect(keysOf([...mixed, ...meters])).toEqual(["field energy", METERS, "source tank"]);
     });
   });
 });

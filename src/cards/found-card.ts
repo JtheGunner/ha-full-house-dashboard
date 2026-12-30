@@ -60,9 +60,14 @@ type Target = Pick<FoundLine, "key" | "name" | "text" | "subject" | "before"> & 
 
 /** Every choice about the same field or source has the same key, on whatever line, so that the last one counts. */
 const choiceKey = ({ key, subject }: Target): string => {
+  if (subject?.alike) return key;
   if (subject?.source !== undefined) return `source ${subject.source}`;
   return subject?.field ? `field ${subject.field}` : key;
 };
+
+/** The keys of the single devices that a choice about several of them sets. */
+const partKeys = ({ subject }: Target): string[] =>
+  (subject?.alike ?? []).map((source) => `source ${source}`);
 
 /** What applies to the whole page, as far as the dashboard has settings of its own. */
 function noteFor(at: { isAdmin: boolean; isByHand: boolean; canChoose: boolean }): LocaleKey {
@@ -479,7 +484,11 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   /** Many lines of one kind are one line that opens; what is closed is not drawn. */
   private list(context: Context, view: FoundView, lines: FoundLine[]): TemplateResult {
     const kinds = new Map<string, FoundLine[]>();
-    for (const line of lines) kinds.set(line.kind, [...(kinds.get(line.kind) ?? []), line]);
+    for (const line of lines) {
+      const same = kinds.get(line.kind);
+      if (same) same.push(line);
+      else kinds.set(line.kind, [line]);
+    }
     const entries = [...kinds.values()].flatMap((same) =>
       same.length < BUNDLE_FROM ? same.map((line) => [line]) : [same],
     );
@@ -643,8 +652,12 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         session.frozen ??= view;
         session.pressed = id;
         this.said = target;
-        const covered = (target.covers ?? []).map(choiceKey);
-        void session.choose(this.hass!, choiceKey(target), choice.change, choice.setting, covered);
+        const covers = target.covers ?? [];
+        void session.choose(this.hass!, choiceKey(target), choice.change, {
+          setting: choice.setting,
+          parts: partKeys(target),
+          covered: covers.flatMap((line) => [choiceKey(line), ...partKeys(line)]),
+        });
       }}
     >
       <span
@@ -759,7 +772,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
       label: "add_source",
       // What is open can always be closed.
       isDisabled: isDisabled && !isOpen,
-      asks: placesFor(id, FIELD_NAMES, state).map((place) => ({ ...place, isDisabled })),
+      asks: placesFor([id], FIELD_NAMES, state).map((place) => ({ ...place, isDisabled })),
       change: (config) => config,
     };
     const now = this.changeOf(context, target);

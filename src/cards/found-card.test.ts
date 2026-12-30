@@ -1137,8 +1137,8 @@ describe("fields of life and suggestions on fh-found-card", () => {
     const home = [...meters, plug, ...POOL];
     const { element, server, hass } = await open(home);
     const before = names(element);
-    expect(before).toEqual(["Pool", "One"]);
-    await press(element, "Leave out: One");
+    expect(before).toEqual(["Pool", "One, Two, Three"]);
+    await press(element, "Leave out: One, Two, Three");
     expect(names(element)).toEqual(before);
     const next = await drawnAnew(element, server);
     expect(names(next)).toEqual(before);
@@ -1146,8 +1146,115 @@ describe("fields of life and suggestions on fh-found-card", () => {
     next.remove();
     window.history.replaceState(null, "", PAGE);
     const again = await show(hass, server.saved.strategy!);
-    expect(headings(again)).toContain("Left out · 1");
+    expect(headings(again)).toContain("Left out · 3");
     expect(labels(again)).toEqual(["Show: Pool", "Leave out: Pool"]);
+  });
+
+  describe("with alike devices of a carrier", () => {
+    const meters = ["One", "Two", "Three", "Four"].map((name) =>
+      value(name, "use", { platform: "mqtt", attributes: { device_class: "water" } }),
+    );
+    const GROUP = "mqtt · 4 devices";
+    const of = (choice: "leave_out" | "environment") => ({
+      One: choice,
+      Two: choice,
+      Three: choice,
+      Four: choice,
+    });
+    const saves = ({ sent }: Server): number => sent.filter((type) => type.endsWith("save")).length;
+    const toRest = async (element: FoundCard): Promise<void> => {
+      await openRest(element);
+      await press(element, "Add: mqtt");
+    };
+
+    it("saves one answer for all of them, and moves nothing", async () => {
+      const { element, server } = await open([...meters, ...POOL]);
+      const before = names(element);
+      expect(before).toEqual(["Pool", GROUP]);
+      await press(element, `Show: ${GROUP}`);
+      expect(saves(server)).toBe(0);
+      await press(element, `Environment: ${GROUP}`);
+      expect(saves(server)).toBe(1);
+      expect(server.topics).toEqual({ sources: of("environment") });
+      expect(visible(itemOf(element, GROUP))).toContain("Environment · Accepted");
+      const next = await drawnAnew(element, server);
+      expect(names(next)).toEqual(before);
+      await press(next, `Leave out: ${GROUP}`);
+      expect(saves(server)).toBe(2);
+      expect(server.topics).toEqual({ sources: of("leave_out") });
+      expect(isPressed(next, `Leave out: ${GROUP}`)).toBe("true");
+      expect(names(next)).toEqual(before);
+    });
+
+    it("says that an answer was not saved, and takes it back", async () => {
+      const { element, server } = await open([...meters, ...POOL]);
+      server.failure = { message: "Disk full" };
+      await press(element, `Leave out: ${GROUP}`);
+      expect(visible(itemOf(element, GROUP))).toContain("Not saved, see below");
+      expect(isPressed(element, `Leave out: ${GROUP}`)).toBe("false");
+      server.failure = undefined;
+      await press(element, `Leave out: ${GROUP}`);
+      expect(server.topics).toEqual({ sources: of("leave_out") });
+      expect(findAll(element, "[role=alert]")).toHaveLength(0);
+    });
+
+    it("leaves all of them out with everything else", async () => {
+      const { element, server } = await open([...meters, ...POOL]);
+      await press(element, "Leave all out");
+      expect(saves(server)).toBe(1);
+      expect(server.topics).toEqual({ sources: { Pool: "leave_out", ...of("leave_out") } });
+      expect(visible(itemOf(element, GROUP))).toContain("Now left out");
+    });
+
+    it("collects the answer for a file", async () => {
+      const { element, server } = await open(meters);
+      server.failure = { message: "Not supported" };
+      await press(element, `Leave out: ${GROUP}`);
+      expect(find(element, "pre").textContent).toBe(
+        toYaml({ topics: { sources: of("leave_out") } }, "  "),
+      );
+    });
+
+    it("keeps the last answer about one of them, also when it is drawn anew", async () => {
+      const { element, server } = await open(meters);
+      await press(element, `Leave out: ${GROUP}`);
+      await toRest(element);
+      await press(element, "Add: Two");
+      await press(element, "Energy: Two");
+      const one = { ...of("leave_out"), Two: "energy" };
+      expect(server.topics).toEqual({ sources: one });
+      const next = await drawnAnew(element, server);
+      expect(isPressed(next, "Energy: Two")).toBe("true");
+      expect(isPressed(next, `Leave out: ${GROUP}`)).toBe("false");
+      await press(next, `Leave out: ${GROUP}`);
+      expect(server.topics).toEqual({ sources: of("leave_out") });
+      const last = await drawnAnew(next, server);
+      expect(isPressed(last, "Energy: Two")).toBe("false");
+      expect(isPressed(last, `Leave out: ${GROUP}`)).toBe("true");
+    });
+
+    it("does not repeat an earlier answer about one of them after one about all", async () => {
+      const { element, server } = await open(meters);
+      await toRest(element);
+      await press(element, "Add: Two");
+      await press(element, "Energy: Two");
+      await press(element, `Leave out: ${GROUP}`);
+      const next = await drawnAnew(element, server);
+      expect(isPressed(next, "Energy: Two")).toBe("false");
+      expect(isPressed(next, `Leave out: ${GROUP}`)).toBe("true");
+    });
+
+    it("forgets that one of them was not saved once all of them were", async () => {
+      const { element, server } = await open(meters);
+      await toRest(element);
+      await press(element, "Add: Two");
+      server.failure = { message: "Disk full" };
+      await press(element, "Energy: Two");
+      expect(findAll(element, "[role=alert]")).toHaveLength(1);
+      server.failure = undefined;
+      await press(element, `Leave out: ${GROUP}`);
+      expect(findAll(element, "[role=alert]")).toHaveLength(0);
+    });
   });
 
   it("agrees on both lines of a watch, whatever is pressed on either", async () => {

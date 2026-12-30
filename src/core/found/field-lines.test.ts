@@ -28,6 +28,7 @@ const NAMES: Record<string, string> = {
   "component.mystery_tracker.title": "Tracker",
   "component.mystery_server.title": "Server farm",
   "component.mystery_meters.title": "Flat meters",
+  "component.mqtt.title": "MQTT",
 };
 const sensor = (device: string, key: string, rest: Partial<FixtureEntity> = {}): FixtureEntity => ({
   id: `sensor.${device}_${key}`,
@@ -492,6 +493,89 @@ describe("many devices of one integration", () => {
     expect(buttons(now, lines[0]!)).toEqual(["show", "leave_out"]);
     const without = press(now, "Meter 1", "leave_out");
     expect(without.config.topics).toEqual({ sources: { meter_1: "leave_out" } });
+  });
+});
+
+describe("alike devices of a carrier", () => {
+  const carried = (count: number, platform = "mqtt"): FixtureEntity[] =>
+    many(count, (index) =>
+      deviceNamed(`Meter ${index}`, classed(`meter_${index}`, "water")).map((entity) => ({
+        ...entity,
+        platform,
+      })),
+    );
+  const REASON = "Measures water use, fits no topic [show, leave_out]";
+  const OF_TANK = "suggested: Tank | Measures fill level, fits no topic [show, leave_out]";
+  const sources = (count: number, choice: "leave_out" | "environment") =>
+    Object.fromEntries(many(count, (index) => [[`meter_${index}`, choice]]));
+
+  it("are named one by one up to three, else with their number", () => {
+    expect(admins(carried(3))).toEqual([`suggested: Meter 1, Meter 2, Meter 3 | ${REASON}`]);
+    const start = at([...carried(300), ...TANK]);
+    expect(written(start)).toEqual([`suggested: MQTT · 300 devices | ${REASON}`, OF_TANK]);
+    expect(start.lines.map(({ hasIntegration }) => hasIntegration)).toEqual([true, false]);
+    expect(admins(carried(4, ""))).toEqual([
+      `suggested: Without an integration · 4 devices | ${REASON}`,
+    ]);
+  });
+
+  it("have the forms of Russian", () => {
+    const { lines } = pageOf(adminOf(homeOf(carried(4), "ru")));
+    expect(lines[0]!.name).toBe("MQTT · 4 устройства");
+  });
+
+  it("are left out with one entry each, and brought back one by one", () => {
+    const without = press(at([...carried(4), ...TANK]), "MQTT · 4 devices", "leave_out");
+    expect(without.config.topics).toEqual({ sources: sources(4, "leave_out") });
+    expect(written(without)).toEqual([
+      OF_TANK,
+      ...many(4, (index) => [`left_out: Meter ${index} | Left out by you [show]`]),
+    ]);
+    const back = press(without, "Meter 2", "show");
+    expect(Object.keys(back.config.topics!.sources!)).toEqual(["meter_1", "meter_3", "meter_4"]);
+  });
+
+  it("are put into a field with one entry each", () => {
+    const into = press(at(carried(4)), "MQTT · 4 devices", "field_environment");
+    expect(into.config.topics).toEqual({ sources: sources(4, "environment") });
+    expect(written(into)).toHaveLength(4);
+    expect(written(into)[0]).toBe(
+      "shown: Meter 1 | Environment · Accepted, its page follows [leave_out]",
+    );
+  });
+
+  it("are all left out with everything else, but not what was decided meanwhile", () => {
+    const start = at([...carried(3), ...TANK]);
+    const change = leaveAllOut(start.lines.map(({ subject }) => subject!));
+    expect(change(start.config).topics).toEqual({
+      sources: { ...sources(3, "leave_out"), tank: "leave_out" },
+    });
+    expect(change(configOf({ sources: { meter_2: "energy" } })).topics!.sources).toEqual({
+      ...sources(3, "leave_out"),
+      meter_2: "energy",
+      tank: "leave_out",
+    });
+  });
+
+  it("have an answer only where it applies to all of them", () => {
+    const { lines } = at(carried(3));
+    const now = (choices: TopicsConfig["sources"], count = 3) =>
+      buttons({ ...at(carried(count), { sources: choices }), lines }, lines[0]!);
+    expect(now(sources(3, "leave_out"))).toEqual(["show", "leave_out*"]);
+    expect(now(sources(3, "environment"))).toEqual(["show*", "leave_out"]);
+    expect(now({ meter_1: "leave_out" })).toEqual(["show", "leave_out"]);
+    expect(now({ ...sources(3, "leave_out"), meter_2: "energy" })).toEqual(["show", "leave_out"]);
+    // One that is gone has no say.
+    expect(now(sources(2, "leave_out"), 2)).toEqual(["show", "leave_out*"]);
+    expect(now({}, 0)).toEqual(["show-", "leave_out-"]);
+  });
+
+  it("have no line for a new one after they were left out, which can be added", () => {
+    const now = at(carried(4), { sources: sources(3, "leave_out") });
+    expect(written(now).filter((line) => !line.startsWith("left_out"))).toEqual([]);
+    const [rest] = restOf(now.hass, now.discovery)!.sources;
+    expect(rest!.devices!.map(({ id }) => id)).toContain("meter_4");
+    expect(addableIn(now.hass, now.config)).toContain("mqtt");
   });
 });
 

@@ -3,7 +3,7 @@ import { HOMES } from "../../../test/homes";
 import { mapIds, offline, renamed, withArea, withDevice } from "../../../test/homes/changes";
 import { largeHome } from "../../../test/homes/large-home";
 import { developer } from "../../../test/homes/developer";
-import { manyMeters } from "../../../test/homes/many-meters";
+import { manyKinds, manyMeters } from "../../../test/homes/many-meters";
 import {
   calendar,
   contact,
@@ -17,6 +17,10 @@ import {
 } from "../../../test/homes/parts";
 import type { FixtureEntity } from "../../../test/fixture";
 import type { FullHouseConfig, TopicsConfig } from "../config";
+import { suggestionsOf } from "../found/suggestions";
+import { alikeSubject, leaveAllOut } from "../found/field-choices";
+import { foundIn } from "../found/lines";
+import { checksWith } from "../../../test/presence";
 import { buildHome } from "../home-model";
 import type { HomeAssistant } from "../types";
 import { discoveryOf, type Discovery } from "./discovery";
@@ -335,15 +339,19 @@ describe.each(Object.keys(HOMES))("in %s", (name) => {
 });
 
 /** The fastest of several runs, because a busy computer only ever adds time. */
-function timeOf(hass: HomeAssistant, config: FullHouseConfig = CONFIG): number {
-  const home = buildHome(hass, config);
+function fastest(run: () => unknown): number {
   const times = Array.from({ length: 20 }, () => {
     const start = performance.now();
-    // Another object for the same home, so that nothing is taken from the cache.
-    discoveryOf(hass, config, { ...home });
+    run();
     return performance.now() - start;
   });
   return Math.min(...times);
+}
+
+function timeOf(hass: HomeAssistant, config: FullHouseConfig = CONFIG): number {
+  const home = buildHome(hass, config);
+  // Another object for the same home, so that nothing is taken from the cache.
+  return fastest(() => discoveryOf(hass, config, { ...home }));
 }
 
 it.each([
@@ -358,6 +366,38 @@ it.each([
 
 it("decides about 4000 meters of one integration in at most 25 ms", () =>
   expect(timeOf(manyMeters(4000))).toBeLessThan(25));
+
+describe.each([
+  ["alike", () => manyMeters(4000, "mqtt"), 4001],
+  ["of all kinds", () => manyKinds(4000), 1000],
+])("4000 entities of a carrier, %s", (_, homeOf, count) => {
+  const hass = { ...homeOf(), user: { is_admin: true } };
+  const found = discover(hass);
+  const linesIn = (discovery: Discovery, config: FullHouseConfig) =>
+    foundIn(hass, config, discovery, checksWith());
+  const allLeft = leaveAllOut([alikeSubject(found.fields.candidates.map(({ id }) => id))]);
+
+  it("are decided about in at most 25 ms", () => {
+    expect(found.fields.candidates.length).toBeGreaterThanOrEqual(count);
+    expect(timeOf(hass)).toBeLessThan(25);
+  });
+
+  it("are suggested in at most 10 ms, also when nothing is current", () => {
+    const old = new Date("2100-01-01");
+    for (const now of [new Date(), old])
+      expect(fastest(() => suggestionsOf(hass, found, now))).toBeLessThan(10);
+  });
+
+  it("are left out and listed without a delay", () => {
+    expect(fastest(() => allLeft(CONFIG))).toBeLessThan(10);
+    const config = allLeft(CONFIG);
+    const without = discoveryOf(hass, config, buildHome(hass, config));
+    expect(without.fields.candidates).toEqual([]);
+    expect(timeOf(hass, config)).toBeLessThan(25);
+    expect(fastest(() => linesIn(found, CONFIG))).toBeLessThan(25);
+    expect(fastest(() => linesIn(without, config))).toBeLessThan(50);
+  });
+});
 
 it.each<[string, TopicsConfig | undefined]>([
   ["", undefined],

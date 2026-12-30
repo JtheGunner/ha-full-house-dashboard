@@ -15,6 +15,8 @@ interface Made {
   key: string;
   /** What it sets, where a line has several settings; a later choice replaces only the same one. */
   setting: string | undefined;
+  /** The keys of the single devices that it sets as well. */
+  parts: ReadonlySet<string>;
   change: Change;
   isSaved: boolean;
 }
@@ -77,9 +79,20 @@ export class FoundSession {
   configOf(dashboard: FullHouseConfig): FullHouseConfig {
     if (this.settled !== dashboard) {
       // What the dashboard says by now is not repeated, so that a later change elsewhere counts.
-      const isKnown = ({ change }: { change: Change }): boolean =>
-        JSON.stringify(change(dashboard)) === JSON.stringify(dashboard);
-      this.made = this.made.filter((made) => !(made.isSaved && isKnown(made)));
+      const isKnown = (...changes: { change: Change }[]): boolean =>
+        JSON.stringify(changes.reduce((config, { change }) => change(config), dashboard)) ===
+        JSON.stringify(dashboard);
+      // With what was chosen later about a part of it, which else would make it look unknown.
+      this.made = this.made.filter(
+        (made, index, all) =>
+          !(
+            made.isSaved &&
+            isKnown(
+              made,
+              ...all.slice(index + 1).filter((it) => it.isSaved && made.parts.has(it.key)),
+            )
+          ),
+      );
       for (const [key, error] of this.errors) if (isKnown(error)) this.errors.delete(key);
       this.settled = dashboard;
       this.corrected = undefined;
@@ -93,7 +106,8 @@ export class FoundSession {
   }
 
   hasProblem(key: string): boolean {
-    return this.errors.has(key) || (this.isFile && this.made.some((made) => made.key === key));
+    const isAbout = (made: Made): boolean => made.key === key || made.parts.has(key);
+    return this.errors.has(key) || (this.isFile && this.made.some(isAbout));
   }
 
   /** Why something was not saved. */
@@ -117,20 +131,24 @@ export class FoundSession {
   }
 
   /**
-   * Shows a choice at once and saves it. If that fails, it returns and its line says so. `covered`:
-   * the keys of the other lines it decides about, whose earlier failures no longer matter.
+   * Shows a choice at once and saves it. If that fails, it returns and its line says so. `parts`:
+   * the keys of the single devices that it sets as well. `covered`: those of the other lines it
+   * decides about. Their earlier failures no longer matter.
    */
   async choose(
     hass: HomeAssistant,
     key: string,
     change: Change,
-    setting?: string,
-    covered: string[] = [],
+    {
+      setting,
+      parts = [],
+      covered = [],
+    }: { setting?: string | undefined; parts?: string[]; covered?: string[] } = {},
   ): Promise<void> {
-    const made: Made = { key, setting, change, isSaved: false };
+    const made: Made = { key, setting, parts: new Set(parts), change, isSaved: false };
     // An earlier choice of the same setting stays until this one is saved: it applies again if that fails.
     this.made = [...this.made, made];
-    for (const other of [key, ...covered]) this.errors.delete(other);
+    for (const other of [key, ...parts, ...covered]) this.errors.delete(other);
     this.changed();
     if (this.isFile) {
       this.replaceEarlier(made);
@@ -164,7 +182,7 @@ export class FoundSession {
 
   private isAfter(other: Made, made: Made): boolean {
     return (
-      other.key === made.key &&
+      (other.key === made.key || other.parts.has(made.key)) &&
       other.setting === made.setting &&
       this.made.indexOf(other) > this.made.indexOf(made)
     );

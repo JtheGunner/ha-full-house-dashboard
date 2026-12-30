@@ -4,7 +4,7 @@ import type { FieldName } from "../discovery/meanings";
 import { t } from "../i18n";
 import { nameOfDevice } from "../names";
 import type { HomeAssistant } from "../types";
-import { fieldSubject, fieldText, sourceSubject } from "./field-choices";
+import { alikeSubject, fieldSubject, fieldText, sourceSubject } from "./field-choices";
 import type { Context, FoundLine } from "./lines";
 import { isBrowser } from "./places";
 import { isIntegration, isPrivateSource } from "./private";
@@ -33,15 +33,26 @@ const nameOfField = (hass: HomeAssistant, name: FieldName, sources: Source[]): s
   return names.length > 0 ? `${field} · ${firstOf(hass, names, "sources_and_more")}` : field;
 };
 
+/** More of them are told by their integration and their number. */
+const MAX_NAMED = 3;
+
+function nameOfAlike(hass: HomeAssistant, sources: Source[]): string {
+  if (sources.length <= MAX_NAMED)
+    return sources.map((source) => nameOfSource(hass, source)).join(", ");
+  const { platform } = sources[0]!;
+  const from = platform ? integrationName(hass, platform) : t(hass, "without_integration");
+  return `${from} · ${t(hass, "found_devices", { count: sources.length })}`;
+}
+
 function suggestedLines({ hass, discovery, offered, now }: Context): FoundLine[] {
   const suggestions = suggestionsOf(hass, discovery, now, offered);
   for (const { key } of suggestions) offered.add(key);
-  return suggestions.map(({ key, field, source }): FoundLine => {
-    const text = field ? amountText(hass, field.sources) : reasonFor(hass, source);
+  return suggestions.map(({ key, field, sources }): FoundLine => {
+    const text = field ? amountText(hass, field.sources) : reasonFor(hass, sources[0]!);
     return {
       key,
       group: "suggested",
-      name: field ? nameOfField(hass, field.name, field.sources) : nameOfSource(hass, source),
+      name: field ? nameOfField(hass, field.name, field.sources) : nameOfAlike(hass, sources),
       text,
       icon: field ? FIELDS[field.name].icon : SOURCE_ICON,
       // Never together: each is a question of its own.
@@ -49,11 +60,13 @@ function suggestedLines({ hass, discovery, offered, now }: Context): FoundLine[]
       things: "found_field_sources",
       shared: text,
       subject: {
-        ...(field ? fieldSubject(field.name) : sourceSubject(source.id)),
+        ...(field ? fieldSubject(field.name) : alikeSubject(sources.map(({ id }) => id))),
         isSuggestion: true,
       },
-      isPrivate: field ? field.isPrivate : source.isPrivate,
-      hasIntegration: (field ? field.sources : [source]).some(isIntegration),
+      isPrivate: field ? field.isPrivate : sources.some(({ isPrivate }) => isPrivate),
+      hasIntegration: field
+        ? field.sources.some(isIntegration)
+        : sources.length > MAX_NAMED || sources.some(isIntegration),
     };
   });
 }

@@ -7,10 +7,10 @@ import type { FieldName } from "../discovery/meanings";
 import { reportedState } from "../state";
 import type { HomeAssistant } from "../types";
 
-/** Either a field or a source without one. */
+/** Either a field, or sources without one that measure the same, so that one answer is enough. */
 export type Suggestion =
-  | { key: string; field: Field; source?: undefined }
-  | { key: string; source: Source; field?: undefined };
+  | { key: string; field: Field; sources?: undefined }
+  | { key: string; sources: Source[]; field?: undefined };
 
 export const MAX_SUGGESTIONS = 3;
 
@@ -76,32 +76,46 @@ export const watchedForSuggestions = ({ fields: { fields, candidates } }: Discov
     ...things.flatMap(({ facts }) => facts.filter(isSyncTime).map(({ id }) => id)),
   ]);
 
-/** Its integration, unless that only carries devices. A field is a question of its own. */
-const originOf = ({ key, source }: Suggestion): string =>
-  source && !CARRIERS.has(source.platform) ? `platform ${source.platform}` : key;
+const meaningsOf = ({ values }: Source): string[] => values.map(({ meaning }) => meaning).sort();
 
-const meaningsOf = ({ values }: Source): string[] => values.map(({ meaning }) => meaning);
+/** The same for all sources of one integration that measure the same. */
+const kindOf = (source: Source): string =>
+  `alike ${source.platform} ${meaningsOf(source).join(" ")}`;
 
-/**
- * Whether the user left out a device of the same integration that measures all of this as well. An
- * integration that only carries devices says nothing about how alike they are.
- */
+/** The candidates in groups that measure the same, in the order of the first of each. */
+function alikeAmong(candidates: Source[]): Map<string, Source[]> {
+  const kinds = new Map<string, Source[]>();
+  for (const source of candidates) {
+    const kind = kindOf(source);
+    const alike = kinds.get(kind);
+    if (alike) alike.push(source);
+    else kinds.set(kind, [source]);
+  }
+  return kinds;
+}
+
+/** Whether the user left out something of the same integration that measures all of this as well. */
 function answeredBy(leftOut: Source[]): (source: Source) => boolean {
-  const answers = leftOut.map((source) => {
+  // Hundreds that were left out together say the same.
+  const answers = new Map<string, Map<string, Set<string>>>();
+  for (const source of leftOut) {
     const ids = new Set(source.values.flatMap(({ entities }) => entities));
-    const facts = source.things.flatMap((thing) => thing.facts.filter(({ id }) => ids.has(id)));
-    return {
-      platforms: new Set(facts.map(({ platform }) => platform)),
-      meanings: new Set(meaningsOf(source)),
-    };
-  });
-  return (source) =>
-    !CARRIERS.has(source.platform) &&
-    answers.some(
-      ({ platforms, meanings }) =>
-        platforms.has(source.platform) &&
-        meaningsOf(source).every((meaning) => meanings.has(meaning)),
+    const meanings = meaningsOf(source);
+    for (const { facts } of source.things)
+      for (const { id, platform } of facts) {
+        if (!ids.has(id)) continue;
+        const known = answers.get(platform) ?? new Map<string, Set<string>>();
+        answers.set(platform, known);
+        const kind = meanings.join(" ");
+        if (!known.has(kind)) known.set(kind, new Set(meanings));
+      }
+  }
+  return (source) => {
+    const meanings = meaningsOf(source);
+    return [...(answers.get(source.platform)?.values() ?? [])].some((left) =>
+      meanings.every((meaning) => left.has(meaning)),
     );
+  };
 }
 
 /** `offered`: keys that stay as long as they are undecided, whatever their values say by now. */
@@ -113,34 +127,61 @@ export function suggestionsOf(
 ): Suggestion[] {
   if (!hass.user?.is_admin) return [];
   const isAnswered = answeredBy(leftOut);
-  const isWorthIt = ({ key, field, source }: Suggestion): boolean => {
-    if (offered.has(key)) return true;
-    if (field)
-      return field.isNew && field.sources.some((item) => isCurrent(hass, item, field.name, now));
-    return (
-      !isAnswered(source) &&
-      !entitiesOf(source).some((id) => shown.has(id)) &&
-      isCurrent(hass, source, undefined, now)
-    );
+  const stays = new Set<Suggestion>();
+  const all: Suggestion[] = [];
+  const add = (item: Suggestion, isOffered: boolean, isWorthIt: () => boolean): void => {
+    if (isOffered) stays.add(item);
+    if (isOffered || isWorthIt()) all.push(item);
   };
-  const open = ORDER.flatMap((name) =>
-    fields.filter((field) => field.name === name && field.status === "open"),
-  );
-  const all = [
-    ...open.map((field): Suggestion => ({ key: `field ${field.name}`, field })),
-    ...candidates.map((source): Suggestion => ({ key: `source ${source.id}`, source })),
-  ].filter(isWorthIt);
-  // What somebody already sees is not pushed out by something more important.
-  const isOffered = ({ key }: Suggestion): boolean => offered.has(key);
-  const free = Math.max(0, MAX_SUGGESTIONS - all.filter(isOffered).length);
-  // Many devices of one integration would else take every place.
-  const origins = new Set(all.filter(isOffered).map(originOf));
-  const added: Suggestion[] = [];
-  for (const item of all) {
-    const origin = originOf(item);
-    if (added.length === free || origins.has(origin)) continue;
-    origins.add(origin);
-    added.push(item);
+  for (const name of ORDER) {
+    const field = fields.find((item) => item.name === name && item.status === "open");
+    if (!field) continue;
+    const key = `field ${name}`;
+    add(
+      { key, field },
+      offered.has(key),
+      () => field.isNew && field.sources.some((source) => isCurrent(hass, source, name, now)),
+    );
   }
-  return all.filter((item) => isOffered(item) || added.includes(item));
+  for (const [kind, alike] of alikeAmong(candidates)) {
+    const unshown = alike.filter((source) => !entitiesOf(source).some((id) => shown.has(id)));
+    const sources = unshown.length > 0 ? unshown : alike;
+    const key = sources.length === 1 ? `source ${sources[0]!.id}` : kind;
+    add(
+      { key, sources },
+      // It has another key once a second one comes or goes.
+      offered.has(kind) || alike.some(({ id }) => offered.has(`source ${id}`)),
+      () =>
+        unshown.length > 0 &&
+        !isAnswered(sources[0]!) &&
+        sources.some((source) => isCurrent(hass, source, undefined, now)),
+    );
+  }
+  // What somebody already sees is not pushed out by something more important.
+  const free = Math.max(0, MAX_SUGGESTIONS - stays.size);
+  const added = new Set(inTurns(all, stays).slice(0, free));
+  return all.filter((item) => stays.has(item) || added.has(item));
+}
+
+/**
+ * What can still be added, the first of each integration before the second of any. An integration
+ * that only carries devices can have several, because they have nothing to do with each other.
+ */
+function inTurns(all: Suggestion[], stays: ReadonlySet<Suggestion>): Suggestion[] {
+  const turns = new Map<string, number>();
+  const turnOf = ({ sources }: Suggestion): number => {
+    // A field is a question of its own, and more important.
+    if (!sources) return -1;
+    const { platform } = sources[0]!;
+    const turn = turns.get(platform) ?? 0;
+    turns.set(platform, turn + 1);
+    return turn;
+  };
+  for (const item of stays) turnOf(item);
+  return all
+    .filter((item) => !stays.has(item))
+    .map((item) => ({ item, turn: turnOf(item) }))
+    .filter(({ item, turn }) => turn < 1 || CARRIERS.has(item.sources![0]!.platform))
+    .sort((a, b) => a.turn - b.turn)
+    .map(({ item }) => item);
 }

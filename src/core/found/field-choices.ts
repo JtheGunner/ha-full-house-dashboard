@@ -1,9 +1,9 @@
 import type { FullHouseConfig } from "../config";
 import type { Discovery } from "../discovery/discovery";
-import { isClear } from "../discovery/fields";
+import { isClear, type Field, type Fields } from "../discovery/fields";
 import type { FieldName } from "../discovery/meanings";
 import { t } from "../i18n";
-import { chooseField, chooseSource } from "../topics-edit";
+import { chooseField, chooseSources } from "../topics-edit";
 import type { HomeAssistant } from "../types";
 import type { Choice, LineState, Subject } from "./choices";
 import { FIELDS } from "./words";
@@ -23,6 +23,16 @@ export const sourceSubject = (source: string, field?: FieldName): Subject => ({
   ...NO_ENTITIES,
 });
 
+/** For a suggestion about several devices, which get the same answer. */
+export const alikeSubject = (sources: string[]): Subject => ({
+  ...sourceSubject(sources[0]!),
+  ...(sources.length > 1 && { alike: sources }),
+});
+
+/** The names in `topics.sources` that a choice sets. */
+export const sourcesIn = ({ source, alike }: Subject): string[] =>
+  alike ?? (source === undefined ? [] : [source]);
+
 /** Where something that fits no field can belong. The others need values that it does not have. */
 const OPEN_TO_ALL: FieldName[] = ["technology", "environment", "energy"];
 
@@ -33,13 +43,58 @@ const STATES = {
   left_out: "left_out",
 } as const;
 
-/** What applies to a field or a source. */
+interface SourceIndex {
+  leftOut: ReadonlySet<string>;
+  /** The fields that a source is in. */
+  fields: ReadonlyMap<string, Pick<Field, "name" | "status">[]>;
+  candidates: ReadonlySet<string>;
+}
+const indexes = new WeakMap<Fields, SourceIndex>();
+
+/** Kept, because a home can have thousands of sources and each asks for its state. */
+function indexOf(found: Fields): SourceIndex {
+  const known = indexes.get(found);
+  if (known) return known;
+  const fields = new Map<string, Field[]>();
+  for (const field of found.fields)
+    for (const { id } of field.sources) fields.set(id, [...(fields.get(id) ?? []), field]);
+  const index = {
+    leftOut: new Set(found.leftOut.map(({ id }) => id)),
+    fields,
+    // A device can also be one of several that are asked about together by now.
+    candidates: new Set(
+      found.candidates.flatMap(({ id, things }) => [id, ...things.map((thing) => thing.id)]),
+    ),
+  };
+  indexes.set(found, index);
+  return index;
+}
+
+/** What applies to a field or a source, or to all of several sources. */
 export function fieldStateOf(
   hass: HomeAssistant,
   config: FullHouseConfig,
-  { fields: { fields, candidates, leftOut } }: Discovery,
+  discovery: Discovery,
+  subject: Subject,
+): LineState {
+  const { alike, ...rest } = subject;
+  if (!alike) return stateOfOne(hass, config, discovery, subject);
+  const [first, ...others] = alike
+    .map((source) => stateOfOne(hass, config, discovery, { ...rest, source }))
+    // What is gone has no say.
+    .filter(({ is }) => is !== "settled");
+  if (!first) return { is: "settled" };
+  const isSame = others.every(({ is, option }) => is === first.is && option === first.option);
+  return isSame ? first : { is: "suggested" };
+}
+
+function stateOfOne(
+  hass: HomeAssistant,
+  config: FullHouseConfig,
+  { fields: found }: Discovery,
   { source: id, field: name }: Subject,
 ): LineState {
+  const { fields } = found;
   if (id === undefined) {
     const field = fields.find((item) => item.name === name);
     if (!field) return { is: "settled" };
@@ -47,15 +102,13 @@ export function fieldStateOf(
     const isLeftOut = config.topics?.fields?.[field.name] === "leave_out";
     return { is: isLeftOut ? "left_out" : STATES[field.status] };
   }
-  if (leftOut.some((source) => source.id === id)) return { is: "left_out" };
-  const having = fields.filter(({ sources }) => sources.some((source) => source.id === id));
+  const index = indexOf(found);
+  if (index.leftOut.has(id)) return { is: "left_out" };
+  const having = index.fields.get(id) ?? [];
   // A watch can be in two fields, and each has a line of its own.
   const field = having.find((item) => item.name === name) ?? having[0];
   if (field) return { is: STATES[field.status], option: field.name };
-  // A device can also be one of several that are asked about together by now.
-  const isUndecided =
-    candidates.some((source) => source.id === id || source.things.some((it) => it.id === id)) ||
-    (name !== undefined && exists(hass, id));
+  const isUndecided = index.candidates.has(id) || (name !== undefined && exists(hass, id));
   return { is: isUndecided ? "suggested" : "settled" };
 }
 
@@ -68,33 +121,34 @@ const exists = (hass: HomeAssistant, id: string): boolean =>
 
 const isIn = ({ is }: LineState): boolean => is === "recognised" || is === "accepted";
 
-/** One button for each field that a source can be put into. */
+/** One button for each field that sources can be put into. */
 export const placesFor = (
-  source: string,
+  sources: string[],
   names: readonly FieldName[],
   state: LineState,
 ): Choice[] =>
   names.map((name) => ({
     label: FIELDS[name].name,
     isPressed: isIn(state) && state.option === name,
-    change: (config) => chooseSource(config, source, name),
+    change: (config) => chooseSources(config, sources, name),
   }));
 
 export function fieldChoicesOf(subject: Subject, state: LineState): Choice[] {
   const { source, field, isSuggestion } = subject;
+  const sources = sourcesIn(subject);
   const isDisabled = state.is === "settled";
-  const show = source === undefined ? showField(field!) : showSource(source, subject, state);
+  const show = source === undefined ? showField(field!) : showSources(sources, subject, state);
   const leaveOut = (config: FullHouseConfig): FullHouseConfig =>
     source === undefined
       ? chooseField(config, field!, "leave_out")
-      : chooseSource(config, source, "leave_out");
+      : chooseSources(config, sources, "leave_out");
   if (isSuggestion)
     return [
       {
         label: "show",
         isPressed: isIn(state),
         isDisabled,
-        ...(source === undefined ? show : askPlace(source, state)),
+        ...(source === undefined ? show : askPlace(sources, state)),
       },
       {
         label: "leave_out",
@@ -115,26 +169,30 @@ const showField = (name: FieldName): Effect => ({
   change: (config) => chooseField(config, name, isClear(name) ? undefined : "show"),
 });
 
-function showSource(id: string, { field }: Subject, state: LineState): Effect {
+function showSources(ids: string[], { field }: Subject, state: LineState): Effect {
   // Left out by itself; with its field, it has to be put there.
   if (state.is === "left_out" && !state.option)
-    return { change: (config) => chooseSource(config, id) };
+    return { change: (config) => chooseSources(config, ids) };
   const target = (state.option as FieldName | undefined) ?? field;
-  return target ? { change: (config) => chooseSource(config, id, target) } : askPlace(id, state);
+  return target ? { change: (config) => chooseSources(config, ids, target) } : askPlace(ids, state);
 }
 
-const askPlace = (source: string, state: LineState): Effect => ({
+const askPlace = (sources: string[], state: LineState): Effect => ({
   change: (config) => config,
-  asks: placesFor(source, OPEN_TO_ALL, state),
+  asks: placesFor(sources, OPEN_TO_ALL, state),
 });
 
 /** Leaves out everything that nobody has decided about yet. */
 export const leaveAllOut =
   (subjects: Subject[]) =>
   (config: FullHouseConfig): FullHouseConfig =>
-    subjects.reduce((now, { field, source }) => {
-      if (source !== undefined)
-        return now.topics?.sources?.[source] ? now : chooseSource(now, source, "leave_out");
+    subjects.reduce((now, subject) => {
+      const { field, source } = subject;
+      if (source !== undefined) {
+        const decided = now.topics?.sources ?? {};
+        const open = sourcesIn(subject).filter((id) => !decided[id]);
+        return chooseSources(now, open, "leave_out");
+      }
       return !field || now.topics?.fields?.[field] ? now : chooseField(now, field, "leave_out");
     }, config);
 

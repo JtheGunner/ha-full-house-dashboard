@@ -34,6 +34,8 @@ export interface Subject {
   field?: FieldName;
   /** An integration, a device or an entity, by the name it has in `topics.sources`. */
   source?: string;
+  /** All of them, where one suggestion asks about several devices. */
+  alike?: string[];
   /** Whether a field or source is in question, instead of having one button for the opposite. */
   isSuggestion?: boolean;
   /** The sources of a person, or the people a helper may mean. */

@@ -40,17 +40,18 @@ export const leaveOutThing = (config: FullHouseConfig, id: string): FullHouseCon
 export const bringBack = (config: FullHouseConfig, id: string): FullHouseConfig =>
   put(config, "leave_out", id, false);
 
-/** Stores a choice for a name or takes it back; what is left empty goes. */
+/** Stores a choice for names or takes it back; what is left empty goes. */
 function choose(
   config: FullHouseConfig,
   part: "presence" | "fields" | "sources",
-  name: string,
+  names: string[],
   choice?: string,
 ): FullHouseConfig {
   const choices = new Map<string, string>(Object.entries(config.topics?.[part] ?? {}));
-  if (choices.get(name) === choice) return config;
-  if (choice === undefined) choices.delete(name);
-  else choices.set(name, choice);
+  if (names.every((name) => choices.get(name) === choice)) return config;
+  for (const name of names)
+    if (choice === undefined) choices.delete(name);
+    else choices.set(name, choice);
   const topics: TopicsConfig = { ...config.topics, [part]: Object.fromEntries(choices) };
   if (choices.size === 0) delete topics[part];
   return changeSettings(config, { topics });
@@ -61,21 +62,28 @@ export const choosePresence = (
   config: FullHouseConfig,
   person: string,
   source?: string,
-): FullHouseConfig => choose(config, "presence", person, source);
+): FullHouseConfig => choose(config, "presence", [person], source);
 
 /** Whether a field is wanted; without a choice, the dashboard decides again. */
 export const chooseField = (
   config: FullHouseConfig,
   name: FieldName,
   choice?: FieldChoice,
-): FullHouseConfig => choose(config, "fields", name, choice);
+): FullHouseConfig => choose(config, "fields", [name], choice);
 
 /** Where an integration, a device or an entity without one belongs, or that it is left out. */
 export const chooseSource = (
   config: FullHouseConfig,
   id: string,
   choice?: SourceChoice,
-): FullHouseConfig => choose(config, "sources", id, choice);
+): FullHouseConfig => chooseSources(config, [id], choice);
+
+/** The same for many at once, because each change copies all choices. */
+export const chooseSources = (
+  config: FullHouseConfig,
+  ids: string[],
+  choice?: SourceChoice,
+): FullHouseConfig => choose(config, "sources", ids, choice);
 
 /** For whom a helper speaks: one person at most, or nobody. */
 export function assignHelper(
