@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { accentStyle, deviceColor, GROUNDS, SKY_AT_REST, warningStyle } from "./accent";
-import { contrast, mix, parseColor, type Rgb } from "./color";
+import {
+  accentStyle,
+  deviceColor,
+  type Ground,
+  GROUNDS,
+  LIGHT_GROUNDS,
+  SKY_AT_REST,
+  warningStyle,
+} from "./accent";
+import { contrast, mix, parseColor, type Rgb, toHsv } from "./color";
 import type { Room } from "./home-model";
 import { HILLS_COVER, SKY } from "./scenes";
 import { KINDS, STYLE_NAMES, STYLES, type StyleName, WARNING } from "./tokens";
@@ -15,15 +23,16 @@ const lamp = (rgb: unknown): HassEntityState => entity("light.a", "on", { rgb_co
 const heating = entity("climate.a", "heat");
 const room = { color: "47, 122, 76" } as Room;
 
-/** What lies behind a card at rest in `sky`: every tone and the hills, seen through its glass. */
-const restingGlass = (mode: "light" | "dark"): Rgb[] => {
-  const white = Number(/([\d.]+)\)$/.exec(STYLES.sky[mode].surface)![1]) * 100;
+/** What lies behind a card in `sky`: every tone and the hills, seen through its glass. */
+const glass = (mode: "light" | "dark", surface: "surface" | "surface-on"): Rgb[] => {
+  const white = Number(/([\d.]+)\)$/.exec(STYLES.sky[mode][surface])![1]) * 100;
   return Object.values(SKY[mode]).flatMap(({ tones, hills }) => {
     const behind = tones.map((tone) => parseColor(tone)!);
     behind.push(mix(parseColor(hills)!, HILLS_COVER, behind.at(-1)!));
     return behind.map((tone) => mix([255, 255, 255], white, tone));
   });
 };
+const restingGlass = (mode: "light" | "dark"): Rgb[] => glass(mode, "surface");
 
 /** The declarations as an object. */
 const read = (css: string): Record<string, string> =>
@@ -100,6 +109,107 @@ describe("accentStyle", () => {
 
   it("sets nothing for something that is no colour", () => {
     expect(accentStyle("red; background: url(x)", "sky", "light")).toBe("");
+  });
+});
+
+describe("the colour of a light in sky", () => {
+  const WARM = ["#ffc05c", "255, 167, 89", "255, 206, 166", "#ffff00"];
+  const LIGHTS = [...WARM, "#ff0000", "#00ff00", "#0000ff", "#ffffff", "214, 225, 255", "#000000"];
+  const COLORED = ["accent", "fill", "switch-on", "icon-on"];
+  const valuesOf = (color: string, mode: "light" | "dark", ground: Ground) => {
+    const values = read(accentStyle(color, "sky", mode, { ground, isLight: true }));
+    return (name: string): Rgb => parseColor(values[`--fh-${name}`]!)!;
+  };
+  /** What really lies behind it, at every time of day. */
+  const behind = (mode: "light" | "dark", ground: Ground): Rgb[] => {
+    const values: Record<string, string> = STYLES.sky[mode];
+    if (ground === "popup")
+      return [values["popup"]!, values["surface-solid"]!].map((color) => parseColor(color)!);
+    return ground === "on" ? glass(mode, "surface-on") : restingGlass(mode);
+  };
+
+  it.each(["on", "popup"] as const)("keeps warm light bright and rich, not brown: %s", (ground) => {
+    for (const color of WARM)
+      for (const name of COLORED) {
+        const [, saturation, value] = toHsv(valuesOf(color, "light", ground)(name));
+        const wanted = Math.max(0.85, toHsv(parseColor(color)!)[1]);
+        expect(saturation, `${name} ${color}`).toBeGreaterThanOrEqual(wanted);
+        expect(value, `${name} ${color}`).toBeGreaterThanOrEqual(0.75);
+      }
+  });
+
+  const places = (["light", "dark"] as const).flatMap((mode) =>
+    (["on", "rest", "popup"] as const).map((ground) => [mode, ground] as const),
+  );
+  it.each(places)("is legible on what lies behind it: %s, %s", (mode, ground) => {
+    for (const color of LIGHTS) {
+      const of = valuesOf(color, mode, ground);
+      for (const back of behind(mode, ground)) {
+        const where = `${color} on ${back}`;
+        for (const name of COLORED)
+          expect(contrast(of(name), back), `${name} ${where}`).toBeGreaterThanOrEqual(3);
+        expect(contrast(of("accent-text"), back), where).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(contrast(of("on-accent"), of("accent")), color).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(of("switch-knob"), of("switch-on")), color).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it.each(["#ff0000", "#00ff00", "#0000ff"])("keeps the hue of %s", (color) => {
+    for (const ground of ["on", "rest", "popup"] as const) {
+      const [hue] = toHsv(valuesOf(color, "light", ground)("accent"));
+      const distance = Math.abs(hue - toHsv(parseColor(color)!)[0]);
+      expect(Math.min(distance, 360 - distance)).toBeLessThanOrEqual(10);
+    }
+  });
+
+  it("darkens neutral and cold white as any other colour", () => {
+    for (const color of ["#ffffff", "214, 225, 255"])
+      expect(toHsv(valuesOf(color, "light", "on")("accent"))[1]).toBeLessThan(0.2);
+  });
+
+  it.each([
+    ["light", [0, 0, 0]],
+    ["dark", [255, 255, 255]],
+  ] as const)("knows the least favourable card that is on: %s", (mode, text) => {
+    const least = Math.min(...glass(mode, "surface-on").map((tone) => contrast(text, tone)));
+    const known = contrast(text, parseColor(LIGHT_GROUNDS[mode].on)!);
+    expect(known).toBeLessThanOrEqual(least);
+    expect(known).toBeGreaterThan(least * 0.98);
+  });
+
+  it("is hardly lighter in the dark than on the ground of other devices", () => {
+    for (const color of LIGHTS) {
+      const [now, usual] = [
+        accentStyle(color, "sky", "dark", { ground: "on", isLight: true }),
+        accentStyle(color, "sky", "dark"),
+      ].map((css) => parseColor(read(css)["--fh-accent"]!)!);
+      for (const index of [0, 1, 2] as const)
+        expect(Math.abs(now![index] - usual![index]), color).toBeLessThanOrEqual(10);
+    }
+  });
+
+  it("changes nothing in other styles and for what is no light", () => {
+    const usual = (style: StyleName, mode: "light" | "dark") => accentStyle("#ffc05c", style, mode);
+    for (const ground of ["on", "rest"] as const) {
+      const light = { ground, isLight: true };
+      for (const style of STYLE_NAMES.filter((name) => name !== "sky"))
+        expect(accentStyle("#ffc05c", style, "light", light)).toBe(usual(style, "light"));
+      for (const mode of ["light", "dark"] as const)
+        expect(accentStyle("#cf9079", "sky", mode, { ground, isLight: false })).toBe(
+          accentStyle("#cf9079", "sky", mode),
+        );
+    }
+    expect(read(accentStyle("#cf9079", "sky", "dark"))["--fh-accent"]).toBe("#e0b8a9");
+    for (const mode of ["light", "dark"] as const)
+      expect(accentStyle("#ffc05c", "sky", mode, { ground: "popup", isLight: false })).toBe(
+        usual("lamplight", mode),
+      );
+    expect(accentStyle("#ffc05c", "sky", "dark", { ground: "popup", isLight: true })).toBe(
+      usual("lamplight", "dark"),
+    );
+    expect(read(usual("sky", "light"))["--fh-accent"]).toBe("#80612e");
+    expect(read(usual("lamplight", "light"))["--fh-accent"]).toBe("#a87f3d");
   });
 });
 

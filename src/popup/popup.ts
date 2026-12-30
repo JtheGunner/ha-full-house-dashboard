@@ -1,6 +1,13 @@
 import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { keyed } from "lit/directives/keyed.js";
-import { accentStyle, deviceColor, machineColor, warningStyle } from "../core/accent";
+import {
+  accentStyle,
+  deviceColor,
+  isLight,
+  machineColor,
+  SOLID_STYLE,
+  warningStyle,
+} from "../core/accent";
 import { isPlain, KINDS, modeOf, styleOf } from "../core/tokens";
 import { discoveryFor, EMPTY_CONFIG, homeOf } from "../cards/base-card";
 import { deviceList, deviceListStyles } from "../cards/device-list";
@@ -38,8 +45,6 @@ import { ListedHints } from "./listed-hints";
 import type { PopupEditor } from "./editor/popup-editor";
 
 const MAX_DEVICE_ENTITIES = 12;
-/** A style whose cards are as solid as the popup. */
-const SOLID_STYLE = "lamplight";
 
 /** The one popup of the dashboard. Its frame is the same for every content, also for your own. */
 export class FullHousePopup extends LitElement {
@@ -290,14 +295,20 @@ export class FullHousePopup extends LitElement {
     if ("hints" in target) return warningStyle(style === "sky" ? SOLID_STYLE : style, mode);
     if (isPlain(style)) return "";
     if (!("entityId" in target))
-      return accentStyle(target.kind && KINDS[target.kind][mode], SOLID_STYLE, mode);
+      return accentStyle(target.kind && KINDS[target.kind][mode], style, mode, {
+        ground: "popup",
+        isLight: target.kind === "light",
+      });
     const room = roomOf(hass, this.home(hass), target.entityId);
     const state = this.stateOf(hass, target.entityId);
     const machine = this.machine(hass, target.entityId);
     const color = machine
       ? machineColor(machineOf(hass, machine, new Date()), state, style, mode, room)
       : deviceColor(state, style, mode, room);
-    return accentStyle(color, SOLID_STYLE, mode);
+    return accentStyle(color, style, mode, {
+      ground: "popup",
+      isLight: !machine && isLight(state),
+    });
   }
 
   private machine(hass: HomeAssistant, entityId: string): Rated | undefined {
