@@ -292,6 +292,21 @@ describe("the editor of the room card", () => {
     expect(saved.at(-1)).toEqual({ type: room, room: "kitchen", ...(wide && { wide }) });
   });
 
+  it.each([
+    ["kitchen", [...LIGHTS.slice(0, 3), "binary_sensor.a"]],
+    ["attic", ["binary_sensor.attic"]],
+  ])("takes the first presence sensor over as the last button: %s", async (id, expected) => {
+    const attributes = { device_class: "occupancy" };
+    const hass = fixtureHass({ kitchen: "Kitchen", attic: "Attic" }, [
+      ...LIGHTS.map((light) => ({ id: light, area: "kitchen" })),
+      { id: "binary_sensor.a", area: "kitchen", attributes },
+      { id: "binary_sensor.b", area: "kitchen", attributes },
+      { id: "binary_sensor.attic", area: "attic", attributes },
+    ]);
+    await press(await editor("room", { room: id }, hass), TAKE_OVER);
+    expect(saved.at(-1)!.buttons).toEqual(expected.map((entity) => ({ entity })));
+  });
+
   it("offers no start where there is no room yet", async () => {
     expect(buttons(await editor("room"))).toEqual([]);
   });

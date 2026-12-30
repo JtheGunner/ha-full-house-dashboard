@@ -31,6 +31,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- Every room tile with automatic buttons shows its presence sensors in the same place, beside the icon of the room: occupied, empty or not reachable. Before, they were among the small buttons and missing where lights, media, heating or covers took the space.
 - Browsers of Browser Mod are no media players any more; bring one back with `topics: show` or on "What was found", see [Browsers](docs/configuration.md#browsers).
 - The chips for problems and low batteries are gone where the hints are shown, also on a dashboard after "Take control". With `hide_chips: [hints]` in the header card and without the hints card they are back.
 - "Upkeep" is in the popup of every device with parts that wear out, such as a printer or a lawn mower, and lists all of them. While a part is due, it is shown even if your saved `sections` leave it out.
