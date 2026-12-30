@@ -14,9 +14,20 @@ import { misfits, ownTexts } from "./support/text-fit";
 /** From a jump in time to the change that is watched. */
 const LEAD_MS = 3000;
 const TOLERANCE_PX = 1;
+const MANY_DEVICES = [
+  "light.living_group",
+  "media_player.living_tv",
+  "lock.front_lock",
+  "sensor.washer_state",
+  "sensor.dryer_state",
+];
+/** So many frames in the same place are no pause within a movement. */
+const REST_FRAMES = 10;
 /** The head of the area and a stage for two rows of tiles. */
 const MEDIUM_PX = 172;
 const FAMILY = "calendar.family";
+/** The name of `calendar.week_numbers`. */
+const OTHER_CALENDAR = "Kalenderwochen";
 const [BATH, HALL] = ["light.bath_ceiling", "light.entrance_ceiling"] as const;
 /** The words that need no entity, all of them. */
 const WORDS = ["events", "tasks", "weather", "lights", "openings"] as const;
@@ -85,27 +96,41 @@ async function goToJustBefore(page: Page, time: string): Promise<void> {
   await page.clock.fastForward(today(time).getTime() - LEAD_MS - now);
 }
 
-/** Where the first room is in every frame while the area fades from one content to the next. */
-async function topsWhileFading(page: Page): Promise<number[]> {
-  const [card, room] = await Promise.all([
-    area(page).elementHandle(),
-    rooms(page).first().elementHandle(),
-  ]);
-  return page.evaluate(
-    ([card, room]) =>
-      new Promise<number[]>((resolve) => {
-        const tops: number[] = [];
-        const look = (): void => {
-          const isFading = card!.shadowRoot!.querySelector(".leaving, .entering") !== null;
-          if (isFading) tops.push(room!.getBoundingClientRect().top);
-          if (tops.length > 0 && !isFading) resolve(tops);
-          else requestAnimationFrame(look);
-        };
-        look();
-      }),
-    [card, room] as const,
-  );
+/** One picture of the page: how far down the first room is, and what the area shows. */
+interface Frame {
+  top: number;
+  titles: number;
+  isFading: boolean;
 }
+
+/** Notes every frame from the moment the first room is drawn. To be called before the page loads. */
+const watchFrames = (page: Page): Promise<unknown> =>
+  page.addInitScript(() => {
+    const frames: Frame[] = [];
+    Object.assign(window, { frames });
+    const search = (root: ParentNode, name: string): Element | null =>
+      root.querySelector(name) ??
+      [...root.querySelectorAll("*")].reduce<Element | null>(
+        (found, { shadowRoot }) => found ?? (shadowRoot && search(shadowRoot, name)),
+        null,
+      );
+    let [room, card]: (Element | null)[] = [null, null];
+    const look = (): void => {
+      room = room?.isConnected ? room : search(document, "fh-room-card");
+      card = card?.isConnected ? card : search(document, "fh-moment-card");
+      const content = card?.shadowRoot;
+      if (content && room?.shadowRoot?.querySelector(".surface"))
+        frames.push({
+          top: room.getBoundingClientRect().top,
+          titles: content.querySelectorAll("h2").length,
+          isFading: content.querySelector(".leaving, .entering") !== null,
+        });
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+const framesOf = (page: Page): Promise<Frame[]> =>
+  page.evaluate(() => (window as unknown as { frames: Frame[] }).frames);
 
 async function openSettings(page: Page, press: Press, words: Locale = en): Promise<Locator> {
   await press(page.getByRole("button", { name: words.dashboard_settings }));
@@ -120,6 +145,9 @@ async function save(dialog: Locator, press: Press): Promise<void> {
   await press(dialog.getByRole("button", { name: en.save, exact: true }));
   await expect(dialog).toBeHidden();
 }
+/** The link is drawn together with the note, and only once it is known which cards are there. */
+const expectToKnowTheDashboard = (dialog: Locator): Promise<void> =>
+  expect(dialog.getByRole("link", { name: en.found })).toBeVisible();
 const enable = (dialog: Locator): Locator =>
   dialog.locator("fh-moment-settings ha-selector-boolean ha-switch").first();
 const edit = (dialog: Locator, press: Press, name: string): Promise<void> =>
@@ -132,18 +160,34 @@ test("the rooms stay where they are, whatever the area shows", async ({
 }, { project }) => {
   await show(homeAssistant, project.name, { enabled: true, rules: [FILM, DAY, TALL] });
   const calendars = await interceptCalendars(page, { hold: true });
+  await watchFrames(page);
   // All of it within one greeting, whose length is not the same at every time of day.
   await page.clock.install({ time: today("18:40") });
   await page.goto(`${dashboard}/home`);
   await expect(rooms(page).first()).toBeVisible();
-  await still(page);
-  const top = await topOf(rooms(page).first());
+  // The cards come in with a short movement of their own.
+  const atRest = async (): Promise<boolean> => {
+    const last = (await framesOf(page)).slice(-REST_FRAMES).map(({ top }) => top);
+    return last.length === REST_FRAMES && new Set(last).size === 1;
+  };
+  await expect.poll(atRest, { intervals: [50] }).toBe(true);
+  const unanswered = await framesOf(page);
+  // The area is still empty, so the calendar has not been answered and nothing is shown instead.
+  expect(unanswered.filter(({ titles }) => titles > 0)).toEqual([]);
+  const { top } = unanswered.at(-1)!;
+  const expectNoMove = (frames: Frame[], when: string): void => {
+    const moved = frames.filter((frame) => Math.abs(frame.top - top) > TOLERANCE_PX);
+    expect(moved, `the first room ${when}`).toEqual([]);
+  };
   expect((await area(page).boundingBox())!.height).toBe(MEDIUM_PX);
 
   calendars.release();
   await expect(title(page)).toHaveText(["Day"]);
   await still(page);
-  expect(await topOf(rooms(page).first())).toBeCloseTo(top, 0);
+  expectNoMove(
+    (await framesOf(page)).slice(unanswered.length),
+    "from the answer of the calendar on",
+  );
 
   const steps = [
     ["19:00", "Tall"],
@@ -151,14 +195,15 @@ test("the rooms stay where they are, whatever the area shows", async ({
     ["20:00", "Film"],
   ] as const;
   for (const [time, name] of steps) {
+    // With the time in which the new content is made, before anybody sees it.
+    const { length } = await framesOf(page);
     await goToJustBefore(page, time);
-    const tops = await topsWhileFading(page);
     await expect(title(page)).toHaveText([name]);
-    expect(tops.length, `frames of the fade at ${time}`).toBeGreaterThan(5);
-    const moved = tops.filter((now) => Math.abs(now - top) > TOLERANCE_PX);
-    expect(moved, `the first room during the fade at ${time}`).toEqual([]);
     await still(page);
-    expect(await topOf(rooms(page).first()), name).toBeCloseTo(top, 0);
+    const frames = (await framesOf(page)).slice(length);
+    const fading = frames.filter(({ isFading }) => isFading);
+    expect(fading.length, `frames of the fade at ${time}`).toBeGreaterThan(5);
+    expectNoMove(frames, `around the change at ${time}`);
   }
 });
 
@@ -241,10 +286,22 @@ test("Home Assistant's fields show and change when a rule applies", async ({
   await edit(dialog, press, "Christmas");
   await expect(settings.locator("ha-selector-date ha-date-input")).toHaveCount(2);
   await expect(times).toHaveCount(2);
+  await press(settings.locator("ha-date-input").first());
+  const days = page.locator("ha-dialog-date-picker");
+  await press(days.getByText("3", { exact: true }).first());
+  await press(days.getByRole("button", { name: "OK" }));
+  await expect(settings.locator("ha-date-input input").first()).toHaveValue(/\b0?3\b/);
 
   await edit(dialog, press, "Film");
   const minutes = settings.locator("ha-selector-number");
-  await expect(settings.locator("ha-selector-entity").first()).toContainText("Familie");
+  const calendar = settings.locator("ha-selector-entity").first();
+  await expect(calendar).toContainText("Familie");
+  await press(calendar.locator("ha-entity-picker"));
+  await page.getByPlaceholder(/^Search/).fill(OTHER_CALENDAR);
+  await press(page.getByRole("option", { name: OTHER_CALENDAR }).first());
+  // The list keeps the focus until it is closed.
+  await expect(page.getByPlaceholder(/^Search/)).toBeHidden();
+  await expect(calendar).toContainText(OTHER_CALENDAR);
   await expect(minutes).toHaveCount(2);
   const before = minutes.first().getByRole("spinbutton");
   await expect(before).toHaveValue("30");
@@ -255,8 +312,8 @@ test("Home Assistant's fields show and change when a rule applies", async ({
   const { moment } = (await saved(homeAssistant, dashboard)).strategy!;
   expect(moment!.rules).toEqual([
     { ...DAY, when: { ...DAY.when, start: "09:00" } },
-    christmas,
-    { ...FILM, when: { ...FILM.when, before: 45 } },
+    { ...christmas, when: { ...christmas.when, from: "12-03" } },
+    { ...FILM, when: { ...FILM.when, calendar: "calendar.week_numbers", before: 45 } },
   ]);
 });
 
@@ -278,6 +335,7 @@ test("after taking control changed rules reach the card", async ({
   await takeControl(page, press);
 
   const dialog = await openSettings(page, press);
+  await expectToKnowTheDashboard(dialog);
   await expect(dialog).not.toContainText(t({}, "moment_needs_card", { card: en.card_moment_name }));
   for (const name of ["Always", "Late"])
     await press(dialog.getByRole("button", { name: `${en.remove}: ${name}`, exact: true }));
@@ -316,7 +374,9 @@ test("taken control of while the area is off, the card can be added by hand", as
 
   await page.goto(`${dashboard}/home`);
   await expect(tiles(page).first()).toBeVisible();
-  await expect(await openSettings(page, press)).not.toContainText(note);
+  const reopened = await openSettings(page, press);
+  await expectToKnowTheDashboard(reopened);
+  await expect(reopened).not.toContainText(note);
 });
 
 test("fingers switch only what they can see", async ({ page, dashboard, hasTouch, homeAssistant }, {
@@ -381,8 +441,8 @@ test.describe("on the narrowest phone", () => {
     await client.call("frontend/set_user_data", { key: "language", value: { language } });
   };
 
-  // Long words, long texts and another alphabet.
-  for (const language of ["de", "hu", "pt", "ru"])
+  // Those with the longest names, states and reasons, and another alphabet.
+  for (const language of ["cs", "hu", "pl", "uk"])
     test(`no text of the area is cut in ${language}`, async ({
       page,
       dashboard,
@@ -394,15 +454,9 @@ test.describe("on the narrowest phone", () => {
         await still(page);
         const width = await page.evaluate(() => document.documentElement.scrollWidth);
         expect.soft(width, where).toBeLessThanOrEqual(320);
-        const cut = await misfits(page, ownTexts(words));
-        // The name of a tile may be cut, like that of any device. The bar at the bottom, whose
-        // names are titles, is not made for a screen this narrow in every language.
-        expect
-          .soft(
-            cut.filter((text) => !/\(span\.(name|title)\)$/.test(text)),
-            where,
-          )
-          .toEqual([]);
+        // The bar at the bottom is checked on a wider phone, in languages.spec.ts.
+        const cut = await misfits(page, ownTexts(words), ["fh-navigation-card"]);
+        expect.soft(cut, where).toEqual([]);
       };
       await speak(homeAssistant, language);
       await page.addInitScript(
@@ -413,13 +467,25 @@ test.describe("on the narrowest phone", () => {
         enabled: true,
         height: "large",
         rules: [{ ...FILM, tiles: [...WORDS] }, TALL],
-        otherwise: { tiles: [...WORDS] },
+        // More than the area holds, for the popup, whose tiles are narrower still.
+        otherwise: { tiles: [...WORDS, ...MANY_DEVICES] },
       });
+      const calendars = await interceptCalendars(page, { hold: true });
       await page.clock.install({ time: today("19:40") });
       await page.goto(`${dashboard}/home`);
+      await expect(tiles(page).first()).toContainText(words.moment_loading);
+      await expectToFit("while the calendar is silent");
+      calendars.release();
+      await expect(tiles(page).first()).not.toContainText(words.moment_loading);
       await expect(title(page)).toHaveText([words.moment_otherwise]);
-      await expect(tiles(page)).toHaveCount(WORDS.length);
+      await expect(tiles(page)).toHaveCount(WORDS.length + MANY_DEVICES.length);
       await expectToFit("without a rule");
+      await press(area(page).getByRole("button", { name: words.moment_show_all }));
+      const popup = page.getByRole("dialog");
+      await expect(popup.locator(".tile")).toHaveCount(WORDS.length + MANY_DEVICES.length);
+      await expectToFit("popup");
+      await press(popup.getByRole("button", { name: words.close, exact: true }));
+      await expect(popup).toBeHidden();
       // The dots lead through all of the day: why it is shown is another text for each.
       for (const name of ["Tall", "Film"]) {
         await press(area(page).locator("button.dots"));
