@@ -2,6 +2,7 @@ import {
   entityIdOf,
   isRecord,
   viewPath,
+  type EntityItem,
   type FullHouseConfig,
   type PopupConfig,
   type PopupsConfig,
@@ -80,11 +81,18 @@ export function changeRoom(
   return changeSettings(config, { rooms: compact({ ...config.rooms, [id]: room }) });
 }
 
-/** Sets the hidden entities; entries that stay keep the way they were written. */
-export function hideEntities(config: FullHouseConfig, ids: string[]): FullHouseConfig {
-  const hide = ids.map((id) => config.hide?.find((item) => entityIdOf(item) === id) ?? id);
-  return changeSettings(config, { hide });
-}
+/** The entities with these ids; entries that stay keep the way they were written. */
+const chosen = (ids: string[], before: EntityItem[] = []): EntityItem[] =>
+  ids.map((id) => before.find((item) => entityIdOf(item) === id) ?? id);
+
+export const hideEntities = (config: FullHouseConfig, ids: string[]): FullHouseConfig =>
+  changeSettings(config, { hide: chosen(ids, config.hide) });
+
+/** Sets the entities about which there are no hints. */
+export const leaveOutHints = (config: FullHouseConfig, ids: string[]): FullHouseConfig =>
+  changeSettings(config, {
+    hints: compact({ ...config.hints, leave_out: chosen(ids, config.hints?.leave_out) }),
+  });
 
 /**
  * Writes down the paths that follow from the position of a page. Without it, a page would get

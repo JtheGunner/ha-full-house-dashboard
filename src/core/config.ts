@@ -75,6 +75,12 @@ export interface TopicsConfig {
   hide?: TopicName[];
 }
 
+/** What the card with the hints and its chip do without. */
+export interface HintsConfig {
+  /** The entities that tell a problem: a battery, a part, a plant or a maintenance. Never a danger. */
+  leave_out?: EntityItem[];
+}
+
 /** Only what differs from the automatic dashboard; everything is optional. */
 export interface FullHouseConfig {
   type: string;
@@ -90,6 +96,7 @@ export interface FullHouseConfig {
   /** Entity ids that are left out everywhere. */
   hide?: EntityItem[];
   topics?: TopicsConfig;
+  hints?: HintsConfig;
   weather?: string;
   popups?: PopupsConfig;
   /** Further pages; with more than one page a bar at the bottom changes between them. */
@@ -199,6 +206,15 @@ function checkTopics(topics: unknown, fail: Fail): void {
   }
 }
 
+function checkHints(hints: unknown, fail: Fail): void {
+  if (hints === undefined) return;
+  if (!isRecord(hints)) return fail("hints", "config_hints");
+  const { leave_out: list } = hints;
+  if (list === undefined) return;
+  if (!Array.isArray(list)) return fail("hints.leave_out", "config_list");
+  if (!list.every(isEntityItem)) fail("hints.leave_out", "config_entities");
+}
+
 /** Throws a readable error for the parts of the configuration a user writes by hand. */
 export function validateConfig(
   config: FullHouseConfig,
@@ -218,6 +234,7 @@ export function validateConfig(
   }
   if (config.hide && !config.hide.every(isEntityItem)) fail("hide", "config_entities");
   checkTopics(config.topics, fail);
+  checkHints(config.hints, fail);
   for (const [areaId, room] of Object.entries(config.rooms ?? {})) {
     if (room?.color !== undefined && !COLOR_PATTERN.test(room.color))
       fail(`rooms.${areaId}.color`, "config_color");

@@ -21,6 +21,11 @@ export const en = {
   switch_to_dark: "Switch to dark mode",
   switch_to_light: "Switch to light mode",
   battery_low: "battery low",
+  hint: "hint",
+  hints: "hints",
+  no_hints: "No hints at the moment",
+  part_due: "{part} due",
+  show_less: "Show less",
   problem: "problem",
   lights_on: "lights on",
   light_on: "light on",
@@ -153,6 +158,9 @@ export const en = {
   card_header_description: "Shows a greeting or a room with what matters right now.",
   card_active_name: "Full House Active Now",
   card_active_description: "Shows everything but lights that is running right now.",
+  card_hints_name: "Full House Hints",
+  card_hints_description:
+    "Shows what needs you: dangers, faults, upkeep, plants and low batteries.",
   general: "General",
   title: "Title",
   name: "Name",
@@ -180,6 +188,9 @@ export const en = {
   hidden_note: "These entities do not appear anywhere on the dashboard.",
   hidden_note_taken_over:
     "These entities are missing from counts, popups and automatic buttons. Remove them yourself from lists on your pages.",
+  left_out_hints: "Left-out hints",
+  left_out_hints_note:
+    "Hints about these entities do not appear, such as those about a battery, a part or a plant. Dangers always appear.",
   pages_note: "Your own pages. A bar at the bottom changes between them.",
   add_page: "Add page",
   new_page: "New page",
@@ -281,8 +292,10 @@ export const en = {
   found_no_tile:
     "Your dashboard has no tile for these devices, and no list of Security or Household that always shows them. What has a room stays in it.",
   found_header_speaks: "The header card says when these devices need you.",
+  found_header_and_hints_speak:
+    "The header card and the card with the hints say when these devices need you.",
   found_alone:
-    "A single device gets no topic of its own. It stays in its room, and the top of the home view says when it needs you.",
+    "A single device gets no topic of its own. It stays in its room, and the home view says when it needs you.",
   found_nothing:
     "Nothing has been found for the topics yet. Washing machines, windows, plants, calendars and the like appear here by themselves.",
   found_shown: "Shown",
@@ -409,13 +422,16 @@ export const en = {
   hide_chips: "Hide below the title",
   hide_chips_note: "The others appear when they have something to say",
   chip_dark_mode: "Switch for light and dark",
-  chip_problems: "Problems",
+  chip_hints: "Hints (where their card is further down)",
+  chip_problems: "Problems (without the card for hints)",
   chip_openings: "Open windows and doors",
   chip_device: "Devices that need you or are not reachable",
-  chip_batteries: "Low batteries",
+  chip_batteries: "Low batteries (without the card for hints)",
   chip_temperature: "Temperature",
   chip_humidity: "Humidity",
   chip_presence: "Presence",
+  hints_card_note:
+    "This card has no settings of its own. What you leave out in the settings of the dashboard is missing here, too.",
   heading: "Heading",
   config_required: "is required",
   config_view: "needs a title",
@@ -436,6 +452,7 @@ export const en = {
   config_cards: "needs a list of cards",
   config_entities: "needs a list of entities such as light.kitchen",
   config_topics: "needs entries such as show, leave_out or hide",
+  config_hints: "needs an entry leave_out",
   config_topic: "can only contain today, household and security",
   config_text: "needs a text",
   config_flag: "must be true or false",

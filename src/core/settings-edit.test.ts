@@ -10,6 +10,7 @@ import {
   changeRoom,
   changeSettings,
   hideEntities,
+  leaveOutHints,
   mergeSettings,
   orderRooms,
   popupEntries,
@@ -43,6 +44,14 @@ describe("settings", () => {
       "light.c",
     ]);
     expect(hideEntities(config, [])).toEqual({ type });
+  });
+
+  it("leaves hints out and removes the setting with the last one", () => {
+    const config: FullHouseConfig = { type, hints: { leave_out: [{ entity: "sensor.a" }] } };
+    expect(leaveOutHints(config, ["sensor.a", "plant.b"]).hints).toEqual({
+      leave_out: [{ entity: "sensor.a" }, "plant.b"],
+    });
+    expect(leaveOutHints(config, [])).toEqual({ type });
   });
 });
 

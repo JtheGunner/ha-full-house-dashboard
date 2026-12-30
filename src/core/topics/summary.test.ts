@@ -11,7 +11,7 @@ import { buildHome } from "../home-model";
 import type { HomeAssistant } from "../types";
 import { householdOf } from "./household";
 import { securityOf } from "./security";
-import { summaryOf, untoldOf, type Summary, type Untold } from "./summary";
+import { summaryOf, untoldOf, type HintsCard, type Summary, type Untold } from "./summary";
 
 const NOW = new Date("2026-12-29T18:20:00Z");
 const CONFIG = { type: "x" };
@@ -46,7 +46,12 @@ const washer = (state: string): FixtureEntity[] => [
   },
 ];
 
-function summary(topic: Tile["topic"], entities: FixtureEntity[], language?: string): Summary {
+function summary(
+  topic: Tile["topic"],
+  entities: FixtureEntity[],
+  language?: string,
+  hintsCard?: HintsCard,
+): Summary {
   const hass = topicHass(entities, AREAS, language);
   const items = itemsOf(hass, { show: ["sensor.washer"] });
   const of = (...abilities: string[]) => items.filter(({ ability }) => abilities.includes(ability));
@@ -55,7 +60,7 @@ function summary(topic: Tile["topic"], entities: FixtureEntity[], language?: str
     household: of("program", "cleans", "wears", "care"),
     security: of("opens", "guards", "danger"),
   };
-  return summaryOf(hass, CONFIG, tile, NOW);
+  return summaryOf(hass, CONFIG, tile, NOW, [], hintsCard);
 }
 const security = (states: Record<string, string>, language?: string): Summary =>
   summary("security", partsOf(states), language);
@@ -242,6 +247,61 @@ describe("what no tile says", () => {
     });
     const alarm = PARTS.alarm!("pending");
     expect(untold([alarm, ...windows])).toMatchObject({ figure: "Pending", saidSilent: [] });
+  });
+});
+
+describe("beside the card with the hints", () => {
+  const beside = (entities: FixtureEntity[], hasHints = true, language?: string): Summary =>
+    summary("household", entities, language, { hasHints });
+
+  it("a tile says what the card does not, such as that a machine is finished", () => {
+    const home = [...washer("finished"), ...plants(2)];
+    expect(beside(home)).toMatchObject({ figure: "1 needs you", line: "Washer" });
+    expect(summary("household", home).figure).toBe("3 need you");
+  });
+
+  it("a tile neither repeats the hints nor claims that all is done", () => {
+    expect(beside(plants(2))).toMatchObject({ figure: "3 watched", line: "", isQuiet: true });
+    expect(beside(plants(2), true, "de").figure).toBe("3 überwacht");
+    // The hint is about something else, such as a battery.
+    expect(beside(plants(0, 2)).figure).toBe("2 watched");
+    expect(beside(plants(0, 2), false).figure).toBe("All done");
+  });
+
+  it("a shared tile does not claim that all is good", () => {
+    const home = [...plants(0, 2), ...partsOf({ door: "off" })];
+    expect(summary("home", home, "en", { hasHints: true }).figure).toBe("3 watched");
+    expect(summary("home", home, "en", { hasHints: false }).figure).toBe("All good");
+  });
+
+  it("a tile still says what cannot be reached, without the devices that have a hint", () => {
+    const silent = washer("unavailable");
+    expect(beside([...silent, ...plants(1)])).toMatchObject({
+      figure: "1 not reachable",
+      line: "Washer",
+    });
+  });
+
+  it("a tile still warns of a danger and says what is open", () => {
+    const states = { smoke: "on", door: "on" };
+    const tile = summary("security", partsOf(states), "en", { hasHints: true });
+    expect(tile).toMatchObject({ figure: "Smoke", line: "Hall · 1 open", isWarning: true });
+    const closed = summary("security", partsOf({ door: "off" }), "en", { hasHints: true });
+    expect(closed.figure).toBe("All closed");
+  });
+
+  it("the chip for devices leaves the hints to the card", () => {
+    const untold = (entities: FixtureEntity[]): Untold | undefined => {
+      const hass = topicHass(entities, AREAS);
+      const discovery = discoveryOf(hass, CONFIG, buildHome(hass, CONFIG));
+      return untoldOf(hass, CONFIG, discovery, [], NOW, true);
+    };
+    expect(untold(plants(1))).toBeUndefined();
+    const silent = partsOf({ door: "unavailable" });
+    expect(untold([...plants(1), ...silent])).toMatchObject({
+      figure: "1 not reachable",
+      entities: ["binary_sensor.door"],
+    });
   });
 });
 

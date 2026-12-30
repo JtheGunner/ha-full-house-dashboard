@@ -272,6 +272,13 @@ export function dangersOf(
   }).filter(({ entities }) => entities.length > 0);
 }
 
+/** Every single danger, with where it is or what the alarm system says. */
+export const dangerSigns = ({
+  detectors,
+  alarms,
+}: Findings): { entity: string; kind: string; place: string }[] =>
+  [...detectors, ...alarms].filter(({ isWrong }) => isWrong);
+
 export const dangerText = ({ name, places }: { name: string; places: string[] }): string =>
   `${name}: ${places.join(", ")}`;
 

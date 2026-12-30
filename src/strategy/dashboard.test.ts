@@ -109,10 +109,11 @@ describe("generateDashboard", () => {
     }
   });
 
-  it("puts what is active beside the rooms, without tabs on a phone", () => {
+  it("puts the hints and what is active beside the rooms, without tabs on a phone", () => {
     const [view, ...rooms] = automatic(CONFIG, home()).views;
     expect(view!.sidebar).toEqual({
       sections: [
+        { type: "grid", cards: [{ type: "custom:fh-hints-card", dashboard: CONFIG }] },
         {
           type: "grid",
           cards: [

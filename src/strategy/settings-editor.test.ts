@@ -242,6 +242,16 @@ describe("fh-settings-editor", () => {
     expect(saved).toEqual([{ type, hide: ["light.bath"] }]);
   });
 
+  it("leaves hints out, and shows which ones", async () => {
+    const element = await editor({ hints: { leave_out: [{ entity: "sensor.a" }] } });
+    const group = "[data-group=left_out_hints]";
+    expect(textOf(find(element, group))).toContain("Dangers always appear");
+    await fill(element, group, { leave_out: ["sensor.a", "plant.b"] });
+    expect(saved).toEqual([{ type, hints: { leave_out: [{ entity: "sensor.a" }, "plant.b"] } }]);
+    await fill(element, group, { leave_out: [] });
+    expect(saved.at(-1)).toEqual({ type });
+  });
+
   it("adds a page and keeps it open while its address is typed", async () => {
     const element = await editor();
     await press(element, ".add-page");
@@ -447,7 +457,13 @@ describe("after Home Assistant has taken control", () => {
 
   it("offers no pages, because they are arranged by hand", async () => {
     expect(groups(await editor())).toContain("pages");
-    expect(groups(await takenOver())).toEqual(["general", "rooms", "hidden_devices", "popups"]);
+    expect(groups(await takenOver())).toEqual([
+      "general",
+      "rooms",
+      "hidden_devices",
+      "left_out_hints",
+      "popups",
+    ]);
   });
 
   it("offers neither order nor hiding of rooms, but their name", async () => {

@@ -23,6 +23,7 @@ import {
   changeRoom,
   changeSettings,
   hideEntities,
+  leaveOutHints,
   orderRooms,
   popupEntries,
   removePopup,
@@ -268,6 +269,7 @@ export class SettingsEditor extends LitElement {
       ${this.group("general", "mdi:tune-variant", this.general(hass, config), true)}
       ${this.group("rooms", "mdi:floor-plan", this.rooms(hass, config))}
       ${this.group("hidden_devices", "mdi:eye-off-outline", this.hiddenDevices(hass, config))}
+      ${this.group("left_out_hints", "mdi:bell-off-outline", this.leftOutHints(hass, config))}
       ${
         this.isTakenOver
           ? nothing
@@ -447,6 +449,16 @@ export class SettingsEditor extends LitElement {
         [{ name: "hide", label: "entities", selector: { entity: { multiple: true } } }],
         { hide: (config.hide ?? []).map(entityIdOf) },
         ({ hide }) => this.change(hideEntities(config, Array.isArray(hide) ? hide : [])),
+      )}`;
+  }
+
+  private leftOutHints(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
+    return html`<p class="note">${t(hass, "left_out_hints_note")}</p>
+      ${this.form(
+        [{ name: "leave_out", label: "entities", selector: { entity: { multiple: true } } }],
+        { leave_out: (config.hints?.leave_out ?? []).map(entityIdOf) },
+        ({ leave_out }) =>
+          this.change(leaveOutHints(config, Array.isArray(leave_out) ? leave_out : [])),
       )}`;
   }
 

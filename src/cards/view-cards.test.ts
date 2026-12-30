@@ -700,7 +700,7 @@ describe("options of fh-header-card", () => {
   });
 
   it.each([
-    [{ hide_chips: ["clock"] }, /hide_chips must be a list of: weather, problems/],
+    [{ hide_chips: ["clock"] }, /hide_chips must be a list of: weather, hints, problems/],
     [{ hide_chips: "lights" }, /hide_chips must be a list of/],
     [{ hide_date: "yes" }, /hide_date must be true or false/],
     [{ title: 5 }, /title needs a text/],
@@ -1423,7 +1423,8 @@ describe("a card added by hand", () => {
       state,
     });
     const plant = (state: string): FixtureEntity => ({ id: "plant.fern", state });
-    const chips = (element: Element): string[] => findAll(element, ".chip").map(textOf);
+    const chips = (element: Element): string[] =>
+      findAll(element, ".chip:not(.reserved)").map(textOf);
     /** The chips before and after the saved dashboard is known. */
     const chipsOn = async (
       saved: unknown,

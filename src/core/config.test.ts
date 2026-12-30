@@ -101,6 +101,20 @@ describe("the style", () => {
   });
 });
 
+describe("the hints", () => {
+  it("take entities to leave out", () => {
+    const leave_out = ["sensor.battery", { entity: "plant.palm" }];
+    for (const hints of [{}, { leave_out }]) expect(check({ hints })).not.toThrow();
+    expect(check({ hints: ["plant.palm"] })).toThrow(/hints needs an entry leave_out/);
+    expect(check({ hints: { leave_out: "plant.palm" } })).toThrow(
+      /hints\.leave_out must be a list/,
+    );
+    expect(check({ hints: { leave_out: ["palm"] } })).toThrow(
+      /hints\.leave_out needs a list of entities/,
+    );
+  });
+});
+
 describe("the topics", () => {
   const lists = ["show", "used", "leave_out", "switchable"];
 

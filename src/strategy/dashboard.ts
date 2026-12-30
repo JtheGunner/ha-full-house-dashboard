@@ -59,6 +59,8 @@ function homeView(
     ],
     sidebar: {
       sections: [
+        // A section of its own, so that nothing is left of it without a hint.
+        { type: "grid", cards: [card("fh-hints-card")] },
         { type: "grid", cards: [heading(config, t(hass, "active_now")), card("fh-active-card")] },
       ],
     },

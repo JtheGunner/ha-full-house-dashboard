@@ -12,6 +12,7 @@ const PICKABLE = [
   en.card_devices_name,
   en.card_header_name,
   en.card_heading_name,
+  en.card_hints_name,
   en.card_room_name,
 ];
 

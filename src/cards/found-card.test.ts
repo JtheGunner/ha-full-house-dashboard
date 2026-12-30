@@ -613,6 +613,12 @@ describe("a choice after Home Assistant has taken control", () => {
       element.remove();
       forgetDashboards();
     }
+    // The card with the hints also tells a danger.
+    const withHints = [{ ...header, hide_chips: ["problems"] }, { type: "custom:fh-hints-card" }];
+    const beside = await open(DOORS, { server: takenOver(withHints) });
+    expect(textOf(find(beside.element, ".page"))).toContain("the card with the hints say when");
+    beside.element.remove();
+    forgetDashboards();
     // Doors have chips of their own, robots do not.
     const cards = [{ ...header, hide_chips: ["openings", "problems"] }];
     const { element } = await open(ROBOTS, { server: takenOver(cards) });
