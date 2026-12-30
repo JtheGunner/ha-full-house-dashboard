@@ -89,7 +89,7 @@ export class UnassignedCard extends FullHouseCard<UnassignedCardConfig> {
   protected override render(): TemplateResult | typeof nothing {
     const { hass, config } = this;
     if (!hass || !config) return nothing;
-    const groups = looseKinds(hass, config.entities.map(entityIdOf));
+    const groups = looseKinds(hass, this.home(hass), config.entities.map(entityIdOf));
     const count = groups.reduce((sum, { entities }) => sum + entities.length, 0);
     if (count === 0) return nothing;
     if (!config.is_most)

@@ -476,11 +476,11 @@ export class FullHousePopup extends LitElement {
 
   /** The lights that a group stands for, in its room or in the list of what no room shows. */
   private singleLights(hass: HomeAssistant, group: string): string[] {
-    const { rooms } = homeOf(hass, this.dashboard);
-    const room = rooms.find(({ lightMembers }) => group in lightMembers);
+    const home = homeOf(hass, this.dashboard);
+    const room = home.rooms.find(({ lightMembers }) => group in lightMembers);
     if (room) return room.lightMembers[group]!;
     const { unassigned } = discoveryFor(hass, this.dashboard).layout;
-    return looseMembers(hass, unassigned.entities, group);
+    return looseMembers(hass, home, unassigned.entities, group);
   }
 
   private section(

@@ -51,14 +51,18 @@ const homes = new WeakMap<FullHouseConfig, CachedHome>();
 const DECIDING = /^(light|switch|person|group|binary_sensor|device_tracker)\./;
 
 /**
- * What an entity decides: which lights and switches belong to a group, and which sources a person
- * has. Those are the trackers of the person and what helpers combine, and the kind and address of the
+ * What an entity decides: which lights and switches belong to a group, what a light can do, which
+ * tells whether it may be the switch of a lamp, and which sources a person has. Those are the trackers of the person and what helpers combine, and the kind and address of the
  * trackers, by which a router is told. All of it can be edited at any time, and be reported late.
  */
 const decisionOf = ({ attributes }: HassEntityState): string =>
-  [attributes.entity_id, attributes.device_trackers, attributes.source_type, attributes.mac].join(
-    ";",
-  );
+  [
+    attributes.entity_id,
+    attributes.supported_color_modes,
+    attributes.device_trackers,
+    attributes.source_type,
+    attributes.mac,
+  ].join(";");
 
 /**
  * Whether nothing changed that the home is made of. This runs at every change of any state, so it
