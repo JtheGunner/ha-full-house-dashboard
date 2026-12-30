@@ -7,11 +7,12 @@ import type { Room } from "../core/home-model";
 import { t } from "../core/i18n";
 import { withMainRoom } from "../core/main-room";
 import { HOME_PATH, roomPath } from "../core/navigate";
+import { BACKGROUND } from "../core/page";
 import { roomGroups } from "../core/room-groups";
 import { barTitle, markGenerated, SETTINGS_KEY } from "../core/saved-dashboard";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { topicSections, topicViews, type TopicSections } from "./topic-views";
-import { BACKGROUND, heading, kindSections, subview, type GeneratedView } from "./view";
+import { heading, kindSections, subview, type GeneratedView } from "./view";
 
 /** A page of the user keeps whatever Home Assistant allows in a view. */
 export type OwnView = ViewConfig & { path: string };

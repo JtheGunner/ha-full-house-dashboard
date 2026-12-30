@@ -102,16 +102,24 @@ export const HILLS_COVER = 100 * (1 - HILLS.reduce((sky, [opacity]) => sky * (1 
 
 interface Scene {
   background: string;
+  /** The colour at the upper edge, for the bar of Home Assistant where it can show no picture. */
   header: string;
+  /** What that bar shows of the background, see page.ts: all but the ground, which is far below. */
+  "header-image": string;
+  /** The background runs on below the bar, so nothing may draw a line there. */
+  "header-shadow": string;
   text?: string;
   /** Drawn by the header card, so that it leaves with the title and never lies behind a card. */
   sun?: string;
 }
 
+/** Without a ground, the bar shows the same value. */
+const ALL_IN_BAR = { "header-image": "var(--fh-background)", "header-shadow": "none" };
+
 function glow(mode: Mode, time: TimeOfDay): Scene {
   const [top, next] = GLOW[mode][time];
   const background = `linear-gradient(180deg, ${top}, ${next} 189px, ${PAGE[mode]} 420px)`;
-  return { background, header: top };
+  return { background, header: top, ...ALL_IN_BAR };
 }
 
 function disc(mode: Mode, time: TimeOfDay): Scene {
@@ -119,7 +127,8 @@ function disc(mode: Mode, time: TimeOfDay): Scene {
   const ring = (percent: number): string =>
     toCss(mix(parseColor(color)!, percent, parseColor(page)!));
   const circles = `${color} 230px, ${ring(52)} 231px 320px, ${ring(18)} 321px 420px, ${page} 421px`;
-  return { background: `radial-gradient(circle at ${DISC_PLACE[time]}, ${circles})`, header: page };
+  const background = `radial-gradient(circle at ${DISC_PLACE[time]}, ${circles})`;
+  return { background, header: page, ...ALL_IN_BAR };
 }
 
 function hills(color: string): string {
@@ -141,12 +150,17 @@ function sky(mode: Mode, time: TimeOfDay): Scene {
           `radial-gradient(circle at ${place}, rgba(255, 255, 255, ${opacity}) ${radius / 2}px, transparent ${radius + 0.5}px)`,
       )
     : [];
-  const background = [
-    `${hills(ground)} bottom / 100% min(46%, 50vh) no-repeat`,
-    ...stars,
-    `linear-gradient(180deg, ${tones[0]}, ${tones[1]} 46%, ${tones[2]})`,
-  ].join(", ");
-  return { background, header: tones[0], text, sun };
+  const air = [...stars, `linear-gradient(180deg, ${tones[0]}, ${tones[1]} 46%, ${tones[2]})`].join(
+    ", ",
+  );
+  return {
+    background: `${hills(ground)} bottom / 100% min(46%, 50vh) no-repeat, ${air}`,
+    header: tones[0],
+    "header-image": air,
+    "header-shadow": "none",
+    text,
+    sun,
+  };
 }
 
 const PAINT = { lamplight: glow, rooms: disc, sky };
