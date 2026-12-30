@@ -189,6 +189,14 @@ describe("findFields", () => {
     ]);
   });
 
+  it("asks each device of a carrier for the weather", () => {
+    const outside = air("station", undefined, "mqtt");
+    const weather = (device: string) =>
+      single("weather", "town", undefined, { device, platform: "mqtt" });
+    expect(names(fieldsOf([outside, weather("other")]))).toEqual(["environment open"]);
+    expect(names(fieldsOf([outside, weather("station")]))).toEqual([]);
+  });
+
   it("gives a source that fits two fields to the one that says more", () => {
     const platform = "mystery_server";
     const power = reading("power", "server", undefined, { platform });
@@ -234,6 +242,29 @@ describe("findFields", () => {
     const { fields, candidates } = fieldsOf([...pool(), oxygen]);
     expect(fields).toEqual([]);
     expect(candidates).toHaveLength(1);
+  });
+
+  it("offers a pool that also measures its power", () => {
+    const power = meter("pool", "mystery_pool");
+    const { fields, candidates } = fieldsOf([
+      ...pool(),
+      power,
+      ...["one", "two", "three"].map((name) => meter(name)),
+    ]);
+    expect(fields.map(({ name }) => name)).toEqual(["energy"]);
+    expect(candidates.map(({ id }) => id)).toEqual(["pool"]);
+  });
+
+  it("does not offer a plug that reports its cost", () => {
+    const cost = (name: string) => sensor(name, "cost", { deviceClass: "monetary", unit: "EUR" });
+    const plug = (name: string) => [...socket(name), cost(name)];
+    const pressure = sensor("one", "pressure", { deviceClass: "pressure", unit: "bar" });
+    expect(fieldsOf(plug("one"))).toMatchObject({ fields: [], candidates: [] });
+    expect(fieldsOf([...plug("one"), pressure]).candidates).toEqual([]);
+    const recognised = fieldsOf(["one", "two", "three"].flatMap(plug));
+    expect(names(recognised)).toEqual(["energy open"]);
+    expect(recognised.candidates).toEqual([]);
+    expect(fieldsOf([cost("bill")]).candidates).toHaveLength(1);
   });
 
   it("splits carriers by device", () => {

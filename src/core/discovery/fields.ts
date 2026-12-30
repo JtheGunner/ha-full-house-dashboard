@@ -81,7 +81,7 @@ interface Survey {
   readings: Reading[];
   everyday: Map<Thing, Reading[]>;
   faults: Map<Thing, string[]>;
-  /** The integrations that tell the weather. */
+  /** The origins that tell the weather. */
   weather: Set<string>;
 }
 
@@ -138,9 +138,17 @@ export function findFields(context: FieldContext): Fields {
     };
   });
 
-  const inField = new Set(fields.flatMap(({ sources }) => sources.flatMap(({ things }) => things)));
+  // Many devices measure their power besides what they are for, so energy settles nothing.
+  const settled = new Set(
+    fields
+      .filter(({ name }) => name !== "energy")
+      .flatMap(({ sources }) => sources.flatMap(({ things }) => things)),
+  );
+  const measuring = new Set(ofField("energy", readings).map(({ thing }) => thing));
   const candidates = [...everyday]
-    .filter(([thing, values]) => !inField.has(thing) && isWorthOffering(values))
+    .filter(
+      ([thing, values]) => !settled.has(thing) && isWorthOffering(values, measuring.has(thing)),
+    )
     .map(([thing, values]) => sourceOf(thing.id, values, faults))
     .sort((a, b) => b.values.length - a.values.length);
   return { fields, candidates, leftOut: [] };
@@ -159,7 +167,7 @@ function survey({ inventory, found, doubts }: FieldContext): Survey {
   for (const thing of inventory.things) {
     const isUnderstood = understood.has(thing);
     for (const fact of thing.facts) {
-      if (fact.domain === "weather") weather.add(fact.platform);
+      if (fact.domain === "weather") weather.add(originOf(fact, thing));
       if (KNOWN_FIELDS[fact.platform] === "none") continue;
       if (!isUnderstood && !thing.isService && isOfEverydayLife(fact))
         addTo(everyday, thing, { fact, thing, meaning: fact.deviceClass });
@@ -202,7 +210,7 @@ function groupsOf(readings: Reading[]): { personal: Group[]; shared: Group[] } {
     const { fact, thing } = reading;
     const known = knownField(fact.platform);
     const isPersonal = PERSONAL.includes(known ?? reading.field!);
-    const id = isPersonal || CARRIERS.has(fact.platform) ? thing.id : fact.platform;
+    const id = isPersonal ? thing.id : originOf(fact, thing);
     const groups = isPersonal && !known ? personal : shared;
     const group = groups.get(id);
     if (group) group.readings.push(reading);
@@ -210,6 +218,10 @@ function groupsOf(readings: Reading[]): { personal: Group[]; shared: Group[] } {
   }
   return { personal: [...personal.values()], shared: [...shared.values()] };
 }
+
+/** Where a value comes from: the integration, or the device if the integration only carries it. */
+const originOf = ({ platform }: Fact, thing: Thing): string =>
+  CARRIERS.has(platform) ? thing.id : platform;
 
 function knownField(platform: string): FieldName | undefined {
   const known = KNOWN_FIELDS[platform];
@@ -248,7 +260,8 @@ const ANCHORS: Record<FieldName, (own: Reading[], all: Reading[], home: Home) =>
   media: () => true,
   environment: (own, _all, { realAreas, weather }) =>
     own.every(
-      ({ fact }) => !weather.has(fact.platform) && !(fact.areaId && realAreas.has(fact.areaId)),
+      ({ fact, thing }) =>
+        !weather.has(originOf(fact, thing)) && !(fact.areaId && realAreas.has(fact.areaId)),
     ),
 };
 
@@ -283,9 +296,16 @@ const isOfEverydayLife = (fact: Fact): boolean =>
   !fact.category &&
   (isEveryday(fact) || fact.deviceClass === "pressure");
 
-/** One pressure alone may be that of a tyre or of the air. */
-const isWorthOffering = (values: Reading[]): boolean =>
-  values.length > 1 || values.some(({ fact }) => isEveryday(fact));
+/**
+ * One pressure alone may be that of a tyre or of the air. The cost that a metering plug reports is
+ * only another word for its energy.
+ */
+function isWorthOffering(values: Reading[], isMeasuring: boolean): boolean {
+  const telling = isMeasuring
+    ? values.filter(({ fact }) => fact.deviceClass !== "monetary")
+    : values;
+  return telling.length > 1 || telling.some(({ fact }) => isEveryday(fact));
+}
 
 function sourceOf(id: string, readings: Reading[], faults: Survey["faults"]): Source {
   const things = [...new Set(readings.map(({ thing }) => thing))];
