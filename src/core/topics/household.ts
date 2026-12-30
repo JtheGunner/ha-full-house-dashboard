@@ -5,7 +5,7 @@ import type { Rated } from "../discovery/rating";
 import { areaRank } from "../home-model";
 import { t, type LocaleKey } from "../i18n";
 import { nameOfDevice, nameOnDevice } from "../names";
-import { partLevels, sensorsOf, type DevicePart, type PartLevel } from "../preset";
+import { levelOf, partLevels, sensorsOf, type DevicePart, type PartLevel } from "../preset";
 import { formatPercent, isUnavailable, lookOf, reportedState, stateText } from "../state";
 import type { HassEntityState, HomeAssistant } from "../types";
 import { distinctParts } from "../upkeep";
@@ -46,6 +46,22 @@ export interface HouseholdView {
   unreachable: number;
 }
 
+/** An entity that told a problem, and what it says of that problem now. */
+export interface Teller {
+  id: string;
+  /** Whether the problem is still there; undefined while the entity cannot say. */
+  says(hass: HomeAssistant): boolean | undefined;
+}
+
+/** Tells a problem by one state. */
+export const byState = (id: string, problem: string): Teller => ({
+  id,
+  says: (hass) => {
+    const state = reportedState(hass, id);
+    return state === undefined ? undefined : state === problem;
+  },
+});
+
 /** What a device needs, for the hints. */
 export interface DeviceNeeds {
   thing: Thing;
@@ -72,10 +88,14 @@ export interface Need {
   text: string;
   /** The entity that tells it; none for parts, of which several can be meant. */
   source?: string;
+  /** All that tell it. */
+  tellers: Teller[];
   /** The worn part that it is about. */
   part?: Piece;
   /** The same part, as long as no other is due. */
   onlyPart?: Piece;
+  /** The names of all parts that are due, the most worn first. */
+  dueParts?: string[];
   /** The smaller, the more urgent. */
   rank: number;
   isWarning: boolean;
@@ -83,6 +103,7 @@ export interface Need {
 
 interface Level extends Piece {
   amount: string;
+  teller: Teller;
   /** What is left in percent, where that is known. */
   percent?: number;
   isDue: boolean;
@@ -124,7 +145,7 @@ const PLANT_PROBLEMS = new Map<string, LocaleKey>([
   ["battery low", "device_battery_low"],
 ]);
 
-/** Where the card with the hints is, what it says can be left out. */
+/** Where the hints are shown, what they say can be left out. */
 export function householdOf(
   hass: HomeAssistant,
   config: FullHouseConfig,
@@ -254,26 +275,48 @@ function needsOf(hass: HomeAssistant, device: Device, now: Date): Need[] {
   const add = (
     kind: NeedKind,
     text: string,
-    rest: Pick<Need, "source" | "part" | "onlyPart">,
+    rest: Pick<Need, "source" | "tellers" | "part" | "onlyPart" | "dueParts">,
   ): void => {
     needs.push({ kind, text, rank: RANK[kind], isWarning: isHint({ kind }), ...rest });
   };
   if (machine && needsUser(hass, machine, now)) {
     const { figure, state, entity } = machineOf(hass, machine, now);
-    add(state === "stopped" ? "fault" : "finished", figure, { source: entity });
+    const says: Teller["says"] = (later) => {
+      const view = machineOf(later, machine, now);
+      return view.state === "unreachable" ? undefined : view.state === state;
+    };
+    add(state === "stopped" ? "fault" : "finished", figure, {
+      source: entity,
+      tellers: [{ id: entity, says }],
+    });
   }
   for (const cleaner of cleaners)
     if (hass.states[cleaner]?.state === "error")
-      add("fault", faultOf(hass, thing, cleaner), { source: cleaner });
-  if (machine && dueMaintenance(hass, machine))
-    add("maintenance", t(hass, "maintenance_due"), { source: machine.program?.maintenance });
+      add("fault", faultOf(hass, thing, cleaner), {
+        source: cleaner,
+        tellers: [byState(cleaner, "error")],
+      });
+  const maintenance = machine?.program?.maintenance;
+  if (machine && maintenance && dueMaintenance(hass, machine))
+    add("maintenance", t(hass, "maintenance_due"), {
+      source: maintenance,
+      tellers: [byState(maintenance, "on")],
+    });
   const due = levelsOf(hass, parts).filter(({ isDue }) => isDue);
   const worst = worstOf(hass, due);
   if (worst)
-    add("part", textOf(worst), { part: worst, onlyPart: due.length === 1 ? worst : undefined });
+    add("part", textOf(worst), {
+      tellers: due.map(({ teller }) => teller),
+      part: worst,
+      onlyPart: due.length === 1 ? worst : undefined,
+      dueParts: due.map(({ name }) => name),
+    });
   for (const plant of plants)
     for (const { text, isBattery } of plantProblems(hass, plant) ?? [])
-      add(isBattery ? "plant_battery" : "plant", text, { source: plant });
+      add(isBattery ? "plant_battery" : "plant", text, {
+        source: plant,
+        tellers: [plantTeller(plant, isBattery)],
+      });
   return needs;
 }
 
@@ -339,6 +382,8 @@ function describe(
     amount: isUsed ? t(hass, isPercent ? "part_left" : "part_used", { amount }) : amount,
     percent: isPercent ? value : undefined,
     isDue,
+    // Another sensor of the part may still report while the one that said it is due does not.
+    teller: { id: source, says: (later) => levelOf(later, source, isUsed)?.isDue },
   };
 }
 
@@ -371,6 +416,21 @@ function plantProblems(
   });
   return texts.length > 0 ? texts : [{ text: t(hass, "needs_care") }];
 }
+
+/** Its battery is a problem of its own. A plant names a sensor that is silent among its problems. */
+const plantTeller = (plant: string, isBattery = false): Teller => ({
+  id: plant,
+  says: (hass) => {
+    if (reportedState(hass, plant) === undefined) return undefined;
+    const problems = plantProblems(hass, plant) ?? [];
+    if (problems.some((problem) => (problem.isBattery ?? false) === isBattery)) return true;
+    const { state, attributes } = hass.states[plant]!;
+    const isSilent = problemsIn(attributes).some(
+      ({ reading, status }) => status === "unavailable" && (reading === "battery") === isBattery,
+    );
+    return state === "problem" && isSilent ? undefined : false;
+  },
+});
 
 /**
  * Home Assistant itself has a text such as "moisture low, temperature unavailable", other

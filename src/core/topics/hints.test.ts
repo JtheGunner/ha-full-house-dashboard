@@ -133,6 +133,7 @@ describe("a device with several reasons", () => {
     expect(hint).toMatchObject({
       text: "Cyan 3 % and 2 more",
       pieces: [{ name: "Cyan", amount: "3 % and 2 more" }],
+      brief: "Cyan, Yellow, and Black due",
     });
     expect(hint!.value).toBeUndefined();
   });
