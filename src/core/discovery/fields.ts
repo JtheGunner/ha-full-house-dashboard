@@ -447,7 +447,8 @@ function faultsOf(readings: Reading[], faults: Survey["faults"]): string[] {
 const chosenSource = ({ id, choice, readings, faults }: Chosen): Source => ({
   ...sourceOf(id, readings, faults),
   isByHand: true,
-  isPrivate: choice === "health" || (choice !== "activity" && speaksOfHealth(readings)),
+  // Put into activity by hand, it holds all its values, also those of health.
+  isPrivate: choice === "health" || speaksOfHealth(readings),
 });
 
 const speaksOfHealth = (readings: Reading[]): boolean =>

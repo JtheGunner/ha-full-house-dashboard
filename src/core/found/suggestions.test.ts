@@ -189,6 +189,24 @@ describe("isCurrent", () => {
     expect(isScaleCurrent([...all(health, { state: "unknown" }), sync(ago(HOUR))])).toBe(false);
   });
 
+  it("takes a date without a time for the end of that day", () => {
+    const on = (date: string) => isScaleCurrent([...old, sync(date, "last_sync", "date")]);
+    expect(on("2026-12-29")).toBe(true);
+    expect(on("2026-12-27")).toBe(false);
+  });
+
+  it.each([
+    ["last_sync", true],
+    ["last_synced", true],
+    ["last_synchronization", true],
+    ["last_update", true],
+    ["firmware_last_update", false],
+    ["last_update_check", false],
+    ["last_sync_duration", false],
+  ])("knows by the end of the key whether %s is a synchronisation", (key, isSync) => {
+    expect(isScaleCurrent([...old, sync(ago(HOUR), key)])).toBe(isSync);
+  });
+
   it("takes a synchronisation in the future for one of now", () => {
     expect(isScaleCurrent([...old, sync(ago(-2 * DAY))])).toBe(true);
   });

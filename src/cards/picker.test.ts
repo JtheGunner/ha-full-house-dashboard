@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
+import { browser } from "../../test/homes/parts";
 import "../../test/mount";
 import { forgetDashboards, shownDashboard } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
@@ -148,6 +149,17 @@ describe("stub configurations", () => {
     expect(stubOf("devices", alone)).toEqual({ entities: [] });
     const hass = fixtureHass({}, [light, { id: "switch.a", ...kind }, { id: "fan.a" }]);
     expect(stubOf("entity", hass)).toEqual({ entity: "fan.a" });
+  });
+
+  it("passes over a browser that shows the dashboard, unless the user wants it", async () => {
+    expect(stubOf("entity", fixtureHass({}, browser()))).toEqual({ entity: "" });
+    const hass = fixtureHass({}, [...browser(), { id: "fan.a" }]);
+    expect(stubOf("entity", hass)).toEqual({ entity: "fan.a" });
+    const wanted = await homeOn(
+      { topics: { show: ["media_player.browser"] } },
+      fixtureHass({}, browser()),
+    );
+    expect(stubOf("entity", wanted)).toEqual({ entity: "light.browser" });
   });
 
   it("takes a device that Home Assistant's registry does not know", () => {

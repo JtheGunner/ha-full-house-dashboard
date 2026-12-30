@@ -637,7 +637,7 @@ describe("what is private", () => {
   it.each([
     ["health", true, true],
     ["technology", true, false],
-    ["activity", false, false],
+    ["activity", true, false],
   ] as const)("depends on what is put into %s", (choice, isWatchPrivate, isPoolPrivate) => {
     const sources = { watch: choice, pool: choice };
     const fields = fieldsOf([...watch(), ...pool()], [], { sources });

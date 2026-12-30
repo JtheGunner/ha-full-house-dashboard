@@ -7,11 +7,9 @@ import { reportedState } from "../state";
 import type { HomeAssistant } from "../types";
 
 /** Either a field or a source without one. */
-export interface Suggestion {
-  key: string;
-  field?: Field;
-  source?: Source;
-}
+export type Suggestion =
+  | { key: string; field: Field; source?: undefined }
+  | { key: string; source: Source; field?: undefined };
 
 export const MAX_SUGGESTIONS = 3;
 
@@ -21,9 +19,11 @@ const ORDER: FieldName[] = ["health", "development", "energy", "environment", "m
 const DAILY: FieldName[] = ["activity", "health"];
 const DAY = 24 * 3_600_000;
 const SYNC_CLASSES = ["timestamp", "date"];
-const SYNC_KEYS = ["last_sync", "last_synced", "last_update"];
+/** Whole keys or their end: the last update of a firmware says nothing about the values. */
+const SYNC_KEY = /(^|_)last_sync[a-z]*$|^last_update$/;
 /** `Date.parse` alone would also take a plain number for a date. */
 const DATE = /^\d{4}-\d{2}-\d{2}/;
+const DATE_ALONE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Whether at least one value of the source is known and not outdated. */
 export function isCurrent(
@@ -55,13 +55,12 @@ function lastSync(hass: HomeAssistant, { facts }: Thing): number | undefined {
   const times = facts
     .filter(
       ({ domain, deviceClass, key }) =>
-        domain === "sensor" &&
-        SYNC_CLASSES.includes(deviceClass) &&
-        SYNC_KEYS.some((name) => key.includes(name)),
+        domain === "sensor" && SYNC_CLASSES.includes(deviceClass) && SYNC_KEY.test(key),
     )
     .map(({ id }) => reportedState(hass, id) ?? "")
     .filter((state) => DATE.test(state))
-    .map((state) => Date.parse(state))
+    // Without a time, it may have been at any time of that day.
+    .map((state) => Date.parse(DATE_ALONE.test(state) ? `${state}T23:59:59` : state))
     .filter((time) => !Number.isNaN(time));
   return times.length > 0 ? Math.max(...times) : undefined;
 }
@@ -79,7 +78,7 @@ export function suggestionsOf(
     if (field)
       return field.isNew && field.sources.some((item) => isCurrent(hass, item, field.name, now));
     return (
-      !entitiesOf(source!).some((id) => shown.has(id)) && isCurrent(hass, source!, undefined, now)
+      !entitiesOf(source).some((id) => shown.has(id)) && isCurrent(hass, source, undefined, now)
     );
   };
   const open = ORDER.flatMap((name) =>
@@ -90,6 +89,8 @@ export function suggestionsOf(
     ...candidates.map((source): Suggestion => ({ key: `source ${source.id}`, source })),
   ].filter(isWorthIt);
   // What somebody already sees is not pushed out by something more important.
-  let free = MAX_SUGGESTIONS - all.filter(({ key }) => offered.has(key)).length;
-  return all.filter(({ key }) => offered.has(key) || free-- > 0);
+  const isOffered = ({ key }: Suggestion): boolean => offered.has(key);
+  const free = Math.max(0, MAX_SUGGESTIONS - all.filter(isOffered).length);
+  const added = all.filter((item) => !isOffered(item)).slice(0, free);
+  return all.filter((item) => isOffered(item) || added.includes(item));
 }
