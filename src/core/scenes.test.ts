@@ -34,6 +34,18 @@ describe("the background of the page", () => {
     expect(new Set(all).size).toBe(8);
   });
 
+  it.each(SCENE_STYLES)("gives the bar all of %s but the ground", (style) => {
+    for (const mode of MODES)
+      for (const time of TIMES) {
+        const values = rule(style, mode, time);
+        const background = values["--fh-background"]!;
+        const picture = values["--fh-header-image"]!.replace("var(--fh-background)", background);
+        expect(background.endsWith(picture), `${mode} ${time}`).toBe(true);
+        // One size counts for all layers there, so none may have a place or a size of its own.
+        expect(picture).not.toMatch(/url\(|no-repeat/);
+      }
+  });
+
   it("loads nothing from the internet", () => {
     expect(sceneCss().replaceAll("http://www.w3.org/2000/svg", "")).not.toMatch(/https?:/);
   });

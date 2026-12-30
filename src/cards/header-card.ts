@@ -1,4 +1,4 @@
-import { css, html, nothing, type TemplateResult } from "lit";
+import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import type { Discovery } from "../core/discovery/discovery";
 import type { Tile } from "../core/discovery/layout";
 import { EveryMinute } from "../core/every-minute";
@@ -281,12 +281,17 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    this.restoreFrame?.();
-    this.restoreFrame = undefined;
+    this.leaveFrame();
   }
 
-  protected override updated(): void {
+  protected override updated(changed: PropertyValues): void {
+    if (changed.has("preview")) this.leaveFrame();
     this.adaptWhereOurs();
+  }
+
+  private leaveFrame(): void {
+    this.restoreFrame?.();
+    this.restoreFrame = undefined;
   }
 
   /** A dashboard of another kind keeps its own bar; without an answer this may be one. */
@@ -296,7 +301,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       const { answer } = this;
       if (typeof answer !== "object" || !answer.config) return;
     }
-    this.restoreFrame = adaptFrame(this);
+    this.restoreFrame = adaptFrame(this, { isEdited: this.preview });
   }
 
   /** Without any, only the title is left, which no state changes. */

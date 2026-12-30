@@ -1,5 +1,8 @@
 import { HA_THEME } from "./ha-theme";
 
+/** The background of our pages, as it stands in their configuration. */
+export const BACKGROUND = "var(--fh-background)";
+
 /** Home Assistant's frame of the dashboard: its bar on top, and the gaps between the cards. */
 const FRAME: Record<string, string> = {
   "--app-header-background-color": "var(--fh-header)",
@@ -35,12 +38,28 @@ function around(card: Element, localName: string): HTMLElement | undefined {
  */
 const PINNED: Record<string, string> = {
   position: "fixed",
-  top: "calc(var(--header-height, 0px) + var(--safe-area-inset-top, 0px))",
   width: "auto",
   height: "auto",
   bottom: "0",
   left: "var(--ha-sidebar-width, 0px)",
   right: "0",
+};
+/** Ours starts at the upper edge of the screen, also behind the clock of a phone. */
+const FROM_THE_TOP = { top: "0" };
+const BELOW_THE_BAR = {
+  top: "calc(var(--header-height, 0px) + var(--safe-area-inset-top, 0px))",
+};
+
+/**
+ * The bar shows the piece of the background that lies behind it, solid, so that no text shines
+ * through. The picture therefore has the size of the page and not of the bar. The styles without a
+ * picture name none; there the bar keeps its colour and shadow.
+ */
+const BAR: Record<string, string> = {
+  "background-image": "var(--fh-header-image, none)",
+  "background-size": "100% 100dvh",
+  "background-repeat": "no-repeat",
+  "--bar-box-shadow": "var(--fh-header-shadow, inherit)",
 };
 
 function adapt(element: HTMLElement | undefined, values: Record<string, string>): () => void {
@@ -68,15 +87,27 @@ function adapt(element: HTMLElement | undefined, values: Record<string, string>)
   };
 }
 
+interface FrameOptions {
+  /** While cards are edited, the bar is Home Assistant's own. */
+  isEdited: boolean | undefined;
+  /** Whether the background stays in place while the page scrolls. */
+  isPinned?: boolean;
+}
+
 /**
  * Adapts the frame while `card` is on the page and returns how to undo it. It belongs to the page,
  * not to our cards, and other dashboards may use the same one afterwards.
  */
-export function adaptFrame(card: Element, isBackgroundOurs = true): () => void {
+export function adaptFrame(card: Element, { isEdited, isPinned = true }: FrameOptions): () => void {
   const root = around(card, "hui-root");
-  const background = root?.shadowRoot?.querySelector<HTMLElement>("hui-view-background");
+  const find = (selector: string): HTMLElement | undefined =>
+    root?.shadowRoot?.querySelector<HTMLElement>(selector) ?? undefined;
+  const layer = find("hui-view-background");
+  // Home Assistant hands it the background of the page, which can be one the user chose.
+  const isOurs = (layer as { background?: unknown } | undefined)?.background === BACKGROUND;
   const undo = [adapt(root, FRAME)];
-  if (isBackgroundOurs) undo.push(adapt(background ?? undefined, PINNED));
+  if (isPinned) undo.push(adapt(layer, { ...PINNED, ...(isOurs ? FROM_THE_TOP : BELOW_THE_BAR) }));
+  if (isPinned && isOurs && !isEdited) undo.push(adapt(find(".header"), BAR));
   return () => undo.forEach((restore) => restore());
 }
 
