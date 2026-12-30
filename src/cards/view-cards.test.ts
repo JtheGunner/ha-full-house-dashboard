@@ -23,7 +23,7 @@ import type { HomeAssistant } from "../core/types";
 import type { FullHousePopup } from "../popup/popup";
 import { titleOnly } from "../strategy/view";
 import type { ActiveCard } from "./active-card";
-import { homeOf } from "./base-card";
+import { discoveryFor, homeOf } from "./base-card";
 import type { DevicesCard } from "./devices-card";
 import type { EntityCard } from "./entity-card";
 import { CHIPS, greetingKey, HOME_CHIPS, type HeaderCard } from "./header-card";
@@ -1089,7 +1089,7 @@ describe("fh-room-card", () => {
         .map(([id]) => id)
         .filter((id) => !/^(light|climate|media_player)\./.test(id)),
     };
-    expect(roomText(hass, room(lists))).toBe(expected);
+    expect(roomText(hass, room(lists), discoveryFor(hass, { type: "" }))).toBe(expected);
   });
 
   it("follows a device that is only in its text", async () => {

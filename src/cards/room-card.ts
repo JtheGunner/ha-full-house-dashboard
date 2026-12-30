@@ -9,6 +9,8 @@ import {
 } from "../core/card-actions";
 import { checkOptions, colorText, valueText } from "../core/card-options";
 import { entityIdOf } from "../core/config";
+import { areaOfMachine, machinesOf, type Discovery } from "../core/discovery/discovery";
+import type { Rated } from "../core/discovery/rating";
 import type { Room } from "../core/home-model";
 import { languageOf, t, widestCount, type LocaleKey } from "../core/i18n";
 import { friendlyName } from "../core/names";
@@ -28,6 +30,7 @@ import {
   stateText,
   temperatureOf,
 } from "../core/state";
+import { isRunning } from "../core/topics/machine";
 import type { HassEntityState, HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { notice, noticeStyles } from "./notice";
@@ -60,7 +63,12 @@ const MAX_ICONS_WIDE = 5;
 /** What can run in a room besides lights, climate and media; locks, cameras and plants cannot. */
 const RUNNING = /^(switch|input_boolean|fan|humidifier|vacuum|lawn_mower)\./;
 
-const runningDevices = (room: Room): string[] => room.devices.filter((id) => RUNNING.test(id));
+/** The socket of a machine is always on, so it says nothing; the machine counts instead. */
+const runningDevices = (room: Room, { sockets }: Discovery): string[] =>
+  room.devices.filter((id) => RUNNING.test(id) && !sockets.has(id));
+
+const machinesIn = (room: Room, discovery: Discovery): Rated[] =>
+  machinesOf(discovery).filter((machine) => areaOfMachine(machine) === room.id);
 
 /** Everything the small icons can show, by kind. */
 const kindsOf = (room: Room): string[][] => [
@@ -92,7 +100,7 @@ export const automaticButtons = (hass: HomeAssistant, room: Room, isWide: boolea
   tileEntities(hass, room, isWide ? MAX_ICONS_WIDE : MAX_ICONS).map((entity) => ({ entity }));
 
 /** What goes on in a room, in a few words. */
-export function roomText(hass: HomeAssistant, room: Room): string {
+export function roomText(hass: HomeAssistant, room: Room, discovery: Discovery): string {
   const active = (ids: string[]) => ids.filter((id) => isActive(shownState(hass, room, id)));
   const lights = active(room.lights).length;
   if (lights > 0) return t(hass, "lights_on", { count: lights });
@@ -106,7 +114,11 @@ export function roomText(hass: HomeAssistant, room: Room): string {
     return t(hass, heats ? "heating_on" : "climate_on");
   }
   if (active(room.media).length > 0) return t(hass, "media_on");
-  const devices = active(runningDevices(room)).length;
+  const machines = machinesIn(room, discovery).filter((machine) => isRunning(hass, machine));
+  // A machine counts once, also when its device has a fan or a switch as well.
+  const ofMachines = new Set(machines.flatMap(({ thing }) => thing.facts.map(({ id }) => id)));
+  const others = active(runningDevices(room, discovery)).filter((id) => !ofMachines.has(id));
+  const devices = machines.length + others.length;
   if (devices > 0) return t(hass, "devices_on", { count: devices });
   return t(hass, "all_off");
 }
@@ -115,16 +127,17 @@ export function roomText(hass: HomeAssistant, room: Room): string {
  * Everything `roomText` can say of any room, so that tiles beside each other keep the same height,
  * also when one of them has no heating.
  */
-export function roomTexts(hass: HomeAssistant, room: Room): string[] {
-  const counted = (key: LocaleKey, ids: string[]): string[] =>
-    widestCount(hass, key, Math.max(ids.length, 9)).split("\n");
+export function roomTexts(hass: HomeAssistant, room: Room, discovery: Discovery): string[] {
+  const counted = (key: LocaleKey, count: number): string[] =>
+    widestCount(hass, key, Math.max(count, 9)).split("\n");
+  const devices = [...machinesIn(room, discovery), ...runningDevices(room, discovery)];
   return [
     t(hass, "all_off"),
-    ...counted("lights_on", room.lights),
+    ...counted("lights_on", room.lights.length),
     t(hass, "heating_on"),
     t(hass, "climate_on"),
     t(hass, "media_on"),
-    ...counted("devices_on", runningDevices(room)),
+    ...counted("devices_on", devices.length),
   ];
 }
 
@@ -305,7 +318,10 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     const { value_entity, subtitle_entity, buttons } = this.config!;
     const chosen = [value_entity, subtitle_entity, ...(buttons ?? []).map(entityIdOf)];
     const air = [room.temperature, room.humidity];
-    return [...kindsOf(room).flat(), ...runningDevices(room), ...air, ...chosen].filter(
+    const discovery = this.discovery(hass);
+    const machines = machinesIn(room, discovery).map(({ program }) => program?.state);
+    const devices = [...runningDevices(room, discovery), ...machines];
+    return [...kindsOf(room).flat(), ...devices, ...air, ...chosen].filter(
       (id) => id !== undefined,
     );
   }
@@ -368,10 +384,11 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       const text = subtitle || valueText(hass, subtitle_entity!, subtitle_attribute);
       return html`<span class="label">${text}</span>`;
     }
+    const discovery = this.discovery(hass);
     // As high as the longest one, so that switching a light never moves what is below.
     return html`<span class="words">
-      <span class="label">${roomText(hass, room)}</span>
-      ${roomTexts(hass, room).map(
+      <span class="label">${roomText(hass, room, discovery)}</span>
+      ${roomTexts(hass, room, discovery).map(
         (text) => html`<span class="label" aria-hidden="true" data-text=${text}></span>`,
       )}
     </span>`;

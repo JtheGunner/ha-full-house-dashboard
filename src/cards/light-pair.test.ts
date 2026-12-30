@@ -210,7 +210,7 @@ describe("the popup of a lamp and its switch", () => {
     const element = await popup(home(true), { entityId: lampId });
     expect(textOf(find(element, "h2"))).toBe("Arc lamp");
     expect(label(element)).toBe("Hall · 50 %");
-    const [history, device] = embedded(element);
+    const [device, history] = embedded(element);
     expect(history!.entities).toEqual([switchId]);
     expect(device!.entities).toEqual(["sensor.wall_switch_power", "sensor.arc_lamp_signal"]);
   });
