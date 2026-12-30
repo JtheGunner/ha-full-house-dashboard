@@ -3,6 +3,7 @@
  * can mislead, so a field needs an anchor.
  */
 import type { FieldChoice, SourceChoice, TopicsConfig } from "../config";
+import { LEADING_DOMAINS } from "../home-model";
 import type { AbilityName, Doubt, Found } from "./abilities";
 import { CARRIERS, KNOWN_FIELDS } from "./integrations";
 import type { Fact, Inventory, Thing } from "./inventory";
@@ -41,7 +42,10 @@ export interface Field {
 export interface Fields {
   /** In the order of `FIELD_NAMES`. */
   fields: Field[];
-  /** Devices that people could want to see, but that fit no field. The most meanings first. */
+  /**
+   * What people could want to see, but that fits no field: a device, or an integration when a choice
+   * about it means nothing but such devices. The most meanings first.
+   */
   candidates: Source[];
   /** Left out one by one with `topics.sources`, whatever they are. */
   leftOut: Source[];
@@ -98,6 +102,8 @@ interface Survey {
   /** Also of what the user decided about, because it still says something about the home. */
   readings: Reading[];
   chosen: Chosen[];
+  /** Everything the user decided about, also without a meaning. */
+  decided: ReadonlySet<Fact>;
   everyday: Map<Thing, Reading[]>;
   faults: Map<Thing, Fact[]>;
   /** The origins that tell the weather. */
@@ -106,6 +112,8 @@ interface Survey {
   switching: Set<Thing>;
   /** Devices that change the air of a room, such as a purifier. */
   changingAir: Set<Thing>;
+  /** Devices that are recognised as a whole or in question. */
+  understood: ReadonlySet<Thing>;
 }
 
 /** What an anchor needs to know besides the source. */
@@ -139,6 +147,8 @@ const SHARED = FIELD_NAMES.filter((name) => !PERSONAL.includes(name));
 const CLEAR: FieldName[] = ["activity", "technology"];
 /** Whether a field gets its place without a question. */
 export const isClear = (name: FieldName): boolean => CLEAR.includes(name);
+/** What one operates, which rooms and other cards have a use for. */
+const OPERATED_DOMAINS = [...LEADING_DOMAINS, "switch"];
 /** The meaning of what only the user understands. */
 const OTHER = "other";
 
@@ -199,13 +209,15 @@ export function findFields(context: FieldContext): Fields {
       ),
     ].map(({ thing }) => thing),
   );
-  return { fields, candidates: candidatesOf(surveyed, claims), leftOut, privateThings };
+  return { fields, candidates: candidatesOf(context, surveyed, claims), leftOut, privateThings };
 }
 
 function candidatesOf(
-  { readings, everyday, faults }: Survey,
+  context: FieldContext,
+  survey: Survey,
   claims: ReadonlyMap<FieldName, Claim[]>,
 ): Source[] {
+  const { readings, everyday, faults } = survey;
   // Many devices measure their power besides what they are for, so energy settles nothing.
   const settled = new Set(
     [...claims]
@@ -214,12 +226,58 @@ function candidatesOf(
       .map(({ thing }) => thing),
   );
   const measuring = new Set(ofField("energy", readings).map(({ thing }) => thing));
-  return [...everyday]
-    .filter(
+  const devices = new Map(
+    [...everyday].filter(
       ([thing, values]) => !settled.has(thing) && isWorthOffering(values, measuring.has(thing)),
-    )
-    .map(([thing, values]) => sourceOf(thing.id, values, faultsOf(values, faults)))
+    ),
+  );
+  const alike = alikeIn(devices, context, survey, claims);
+  const candidates = new Map<string, Reading[]>();
+  for (const [thing, values] of devices) {
+    const { platform } = values[0]!.fact;
+    const id = alike.has(platform) ? platform : thing.id;
+    for (const value of values) addTo(candidates, id, value);
+  }
+  return [...candidates]
+    .map(([id, values]) => sourceOf(id, values, faultsOf(values, faults)))
     .sort((a, b) => b.values.length - a.values.length);
+}
+
+/**
+ * The integrations with several such devices and nothing else that is recognised, so that one
+ * question is enough for all of them. What the user decided about a device alone stays as it is.
+ */
+function alikeIn(
+  devices: ReadonlyMap<Thing, Reading[]>,
+  { inventory, shown }: FieldContext,
+  { understood, decided }: Survey,
+  claims: ReadonlyMap<FieldName, Claim[]>,
+): ReadonlySet<string> {
+  const counts = new Map<string, number>();
+  const others = new Set<string>();
+  for (const values of devices.values()) {
+    const platforms = new Set(values.map(({ fact }) => fact.platform));
+    for (const platform of platforms) {
+      counts.set(platform, (counts.get(platform) ?? 0) + 1);
+      if (platforms.size > 1) others.add(platform);
+    }
+  }
+  const alike = [...counts].filter(([id, count]) => count > 1 && !CARRIERS.has(id));
+  if (alike.length === 0) return new Set();
+
+  for (const { chosen, readings } of [...claims.values()].flat())
+    if (!chosen) for (const { fact } of readings) others.add(fact.platform);
+  for (const thing of inventory.things) {
+    for (const fact of thing.facts) {
+      if (decided.has(fact)) continue;
+      const isUsed =
+        !devices.has(thing) &&
+        !fact.category &&
+        (shown.has(fact.id) || OPERATED_DOMAINS.includes(fact.domain));
+      if (isUsed || understood.has(thing)) others.add(fact.platform);
+    }
+  }
+  return new Set(alike.map(([id]) => id).filter((id) => !others.has(id)));
 }
 
 /** Everything that a source stands for. */
@@ -248,6 +306,7 @@ function survey({ inventory, found, doubts, topics }: FieldContext): Survey {
   const sources = new Map(Object.entries(topics?.sources ?? {}));
   const readings: Reading[] = [];
   const chosen = new Map<string, Chosen>();
+  const decided = new Set<Fact>();
   const everyday: Survey["everyday"] = new Map();
   const faults: Survey["faults"] = new Map();
   const weather: Survey["weather"] = new Set();
@@ -261,7 +320,10 @@ function survey({ inventory, found, doubts, topics }: FieldContext): Survey {
       if (AIR_DOMAINS.includes(fact.domain)) changingAir.add(thing);
       const key = [thing.id, fact.platform].find((id) => sources.has(id));
       const isDecided = key !== undefined;
-      if (isDecided) choose(chosen, key, sources.get(key)!, fact, thing);
+      if (isDecided) {
+        decided.add(fact);
+        choose(chosen, key, sources.get(key)!, fact, thing);
+      }
       if (knownField(fact.platform) === "none") continue;
       const meaning = meaningOf(fact);
       if (!isDecided && !isUnderstood && !thing.isService && isOfEverydayLife(fact))
@@ -280,11 +342,13 @@ function survey({ inventory, found, doubts, topics }: FieldContext): Survey {
     readings,
     // Settings alone are nothing to show.
     chosen: [...chosen.values()].filter((item) => item.readings.length > 0),
+    decided,
     everyday,
     faults,
     weather,
     switching,
     changingAir,
+    understood,
   };
 }
 

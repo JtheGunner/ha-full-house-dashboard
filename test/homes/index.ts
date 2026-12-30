@@ -4,6 +4,7 @@ import { empty } from "./empty";
 import { everythingOffline } from "./everything-offline";
 import { familyHouse } from "./family-house";
 import { largeHome } from "./large-home";
+import { manyMeters } from "./many-meters";
 import { newInstallation } from "./new-installation";
 import { nothingUseful } from "./nothing-useful";
 import { poolAndGadgets } from "./pool-and-gadgets";
@@ -27,5 +28,6 @@ export const HOMES: Record<string, () => HomeAssistant> = {
   poolAndGadgets,
   developer,
   nothingUseful,
+  manyMeters: () => manyMeters(),
   empty,
 };

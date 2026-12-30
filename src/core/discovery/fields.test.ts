@@ -614,6 +614,109 @@ describe("the choices of the user", () => {
   });
 });
 
+describe("many devices of one integration", () => {
+  const tank = (name: string, platform = "mystery_tanks"): FixtureEntity =>
+    sensor(name, "level", { deviceClass: "volume_storage", unit: "L", platform });
+  const TWO = [tank("one"), tank("two")];
+  const offered = (entities: FixtureEntity[], topics?: TopicsConfig): string[] =>
+    fieldsOf(entities, [], topics).candidates.map(({ id }) => id);
+
+  it("are one candidate, with everything they measure", () => {
+    const flow = sensor("two", "flow", {
+      deviceClass: "volume_flow_rate",
+      platform: "mystery_tanks",
+    });
+    const { candidates } = fieldsOf([...TWO, flow, tank("other", "mystery_other")]);
+    expect(candidates).toMatchObject([
+      { id: "mystery_tanks", platform: "mystery_tanks", isByHand: false, isPrivate: false },
+      { id: "other" },
+    ]);
+    expect(candidates[0]!.things.map(({ id }) => id)).toEqual(["one", "two"]);
+    expect(candidates[0]!.values).toEqual([
+      { meaning: "volume_storage", entities: ["sensor.one_level", "sensor.two_level"] },
+      { meaning: "volume_flow_rate", entities: ["sensor.two_flow"] },
+    ]);
+  });
+
+  it("are private as soon as one of them is", () => {
+    const pressure = ["blood_pressure_systolic", "blood_pressure_diastolic"].map((key) =>
+      sensor("cuff", key, { key, deviceClass: "pressure", platform: "mystery_tanks" }),
+    );
+    expect(fieldsOf([...TWO, ...pressure]).candidates).toMatchObject([
+      { id: "mystery_tanks", isPrivate: true },
+    ]);
+  });
+
+  it("stay apart when the integration only carries them", () => {
+    expect(offered([tank("one", "mqtt"), tank("two", "mqtt")])).toEqual(["one", "two"]);
+  });
+
+  it("are the device itself while there is only one", () => {
+    expect(offered([tank("one")])).toEqual(["one"]);
+  });
+
+  const shared = { platform: "mystery_tanks" };
+  it.each<[string, FixtureEntity[]]>([
+    ["energy", many(3, (index) => meter(`meter_${index}`, "mystery_tanks"))],
+    ["another field", server("box").map((entity) => ({ ...entity, ...shared }))],
+    ["a machine", machine("washer", "miele", "bath").map((entity) => ({ ...entity, ...shared }))],
+    [
+      "a question",
+      [
+        {
+          ...single("sensor", "steamer", undefined, shared),
+          attributes: { device_class: "enum", options: ["idle", "running", "done"] },
+        },
+      ],
+    ],
+    ["a socket", socket("plug").map((entity) => ({ ...entity, ...shared }))],
+    ["a lamp", [{ ...light("lamp", "kitchen"), ...shared }]],
+    [
+      "a value of another device",
+      [
+        ...pool("mixed", "mystery_pool"),
+        {
+          ...tank("mixed"),
+          id: "sensor.mixed_level",
+        },
+      ],
+    ],
+  ])("stay apart beside %s of the same integration", (_, others) => {
+    const ids = offered([...TWO, ...others]);
+    expect(ids).toEqual(expect.arrayContaining(["one", "two"]));
+    expect(ids).not.toContain("mystery_tanks");
+  });
+
+  it("stay together beside values and settings that say nothing", () => {
+    const hub = [
+      sensor("hub", "state", shared),
+      { ...single("switch", "hub", undefined, shared), category: "config" as const },
+    ];
+    expect(offered([...TWO, ...hub])).toEqual(["mystery_tanks"]);
+  });
+
+  it("leave out of the group what was decided about one of them", () => {
+    const entities = [...TWO, tank("three")];
+    for (const choice of ["environment", "leave_out"] as const)
+      expect(offered(entities, { sources: { one: choice } })).toEqual(["mystery_tanks"]);
+    expect(offered(TWO, { sources: { one: "environment" } })).toEqual(["two"]);
+    const fields = fieldsOf(entities, [], {
+      sources: { one: "environment", mystery_tanks: "leave_out" },
+    });
+    expect(fields.candidates).toEqual([]);
+    expect(fields.leftOut).toMatchObject([
+      { id: "mystery_tanks", things: [{ id: "two" }, { id: "three" }] },
+    ]);
+    expect(fieldOf(fields, "environment").sources).toMatchObject([{ id: "one" }]);
+  });
+
+  it("are not asked about again after one answer, also not for a new one", () => {
+    const sources = { mystery_tanks: "leave_out" } as const;
+    expect(offered([...TWO, tank("new")], { sources })).toEqual([]);
+    expect(offered([...TWO, tank("new")])).toEqual(["mystery_tanks"]);
+  });
+});
+
 describe("what is private", () => {
   const PRIVATE = { isPrivate: true };
   const PUBLIC = { isPrivate: false };

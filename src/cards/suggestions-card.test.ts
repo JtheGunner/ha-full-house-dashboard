@@ -27,6 +27,14 @@ const development = ["stars", "open_issues", "latest_release"].map((key) =>
 );
 const energy = many(3, (index) => reading("power", `meter_${index}`));
 
+/** All of one integration, so they are one question. */
+const meters = many(300, (index) =>
+  sensor(`water_${index}`, "use", {
+    platform: "mystery_meters",
+    attributes: { device_class: "water" },
+  }),
+);
+
 const home = (entities: FixtureEntity[], language?: string): HomeAssistant =>
   adminOf(topicHass(entities, {}, language));
 
@@ -78,6 +86,7 @@ describe("fh-suggestions-card", () => {
   it.each([
     ["en", health, "1 suggestion"],
     ["en", [...health, ...development, ...energy], "3 suggestions"],
+    ["en", meters, "1 suggestion"],
     ["de", health, "1 Vorschlag"],
     ["de", [...health, ...development, ...energy], "3 Vorschläge"],
   ])("says in %s how many are open", async (language, entities, text) => {

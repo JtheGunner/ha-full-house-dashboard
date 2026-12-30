@@ -280,7 +280,7 @@ What was found is decided in `src/core/discovery/` and `src/core/found/`, in six
 3. **Rate** (`rating.ts`): points for the use in everyday life, more in a room and for what can be operated, fewer for services, copies of other lists, calendars that only count and the calendar of a device with a schedule. From two points on it is shown; danger always is. An integration can fill at most 20 calendars and 20 lists.
 4. **Decide** (`layout.ts`): two tiles when Household and Security each have two devices or a detector or alarm system; one tile that takes the rest along when only one has; else a shared one. A single device in a room gets none. The default shopping list alone gives no Today.
 5. **Fields** (`meanings.ts`, `fields.ts`, `integrations.ts`): each sensor has at most one meaning, told by class, unit and the words of its key. The sensors of one source together belong to a field if its anchor holds, see below.
-6. **Suggestions** (`src/core/found/suggestions.ts`): which open fields and devices without a field are worth a question now.
+6. **Suggestions** (`src/core/found/suggestions.ts`): which open fields, and devices or integrations without a field, are worth a question now.
 
 The anchors of the fields exist because one value alone misleads:
 
@@ -300,8 +300,9 @@ The anchors of the fields exist because one value alone misleads:
 - `KNOWN_FIELDS` names the field of the few integrations whose values cannot tell it, or that they have none.
 - Water and gas are values of everyday life, not energy, so a single meter is offered as a device.
 - A device without a field is a candidate if it is no service and measures something of `EVERYDAY_CLASSES`, or more than one pressure; a single one may be that of a tyre. One that also measures power needs a value beyond costs, water and gas; otherwise a plug with a price would be a second question about energy.
+- Several such devices of one integration are one candidate, under the name of the integration, so that a house with 300 meters gets one question. This only holds while a choice for the integration means nothing but these devices: none of its values is in a field, none of its other devices is recognised as a whole, in question, shown in a room or something one operates, such as a socket. A device that was decided by its id counts as gone. Otherwise, and for `CARRIERS`, each device is a candidate, and only one per integration is suggested at a time; for `CARRIERS` each device counts by itself.
 - A field is suggested while it is open, its anchor still holds without what rooms, topics or the header show, and at least one value is known and not old: 24 hours for activity and health, 7 days for the rest. A `last_sync` or `last_update` of the device counts instead of the time of the value. Home Assistant sets the time of every value anew when it starts, so something old can come back for that long. What was recognised never depends on it.
-- The order is health, development, energy, environment, media, then devices with the most meanings first.
+- The order is health, development, energy, environment, media, then what has no field, with the most meanings first.
 - `Field.hasEnough` says whether a field is worth a page: it is clear or accepted, and has two different meanings or a source with several devices. Nothing uses it yet.
 
 - The corrections of the user (`topics`) win over the points: `leave_out` over `show`, and `hide` over both.

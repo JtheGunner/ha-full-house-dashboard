@@ -52,8 +52,10 @@ export function fieldStateOf(
   // A watch can be in two fields, and each has a line of its own.
   const field = having.find((item) => item.name === name) ?? having[0];
   if (field) return { is: STATES[field.status], option: field.name };
+  // A device can also be one of several that are asked about together by now.
   const isUndecided =
-    candidates.some((source) => source.id === id) || (name !== undefined && exists(hass, id));
+    candidates.some((source) => source.id === id || source.things.some((it) => it.id === id)) ||
+    (name !== undefined && exists(hass, id));
   return { is: isUndecided ? "suggested" : "settled" };
 }
 

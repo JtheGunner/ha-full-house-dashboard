@@ -26,6 +26,7 @@ const NAMES: Record<string, string> = {
   "component.mystery_code.title": "Code host",
   "component.mystery_tracker.title": "Tracker",
   "component.mystery_server.title": "Server farm",
+  "component.mystery_meters.title": "Flat meters",
 };
 const sensor = (device: string, key: string, rest: Partial<FixtureEntity> = {}): FixtureEntity => ({
   id: `sensor.${device}_${key}`,
@@ -387,6 +388,58 @@ describe("a choice about a field", () => {
       fields: { health: "show", development: "leave_out" },
       sources: { pool: "energy" },
     });
+  });
+});
+
+describe("many devices of one integration", () => {
+  const METERS = many(300, (index) =>
+    deviceNamed(`Meter ${index}`, classed(`meter_${index}`, index % 2 === 0 ? "water" : "gas")).map(
+      (entity) => ({ ...entity, platform: "mystery_meters" }),
+    ),
+  );
+  const LINE =
+    "suggested: Flat meters | 300 devices or projects · Measures gas use and water use, fits no topic [show, leave_out]";
+  const OF_TANK = "suggested: Tank | Measures fill level, fits no topic [show, leave_out]";
+
+  it("are one line with the name of the integration", () => {
+    const start = at([...METERS, ...TANK]);
+    expect(written(start)).toEqual([LINE, OF_TANK]);
+    expect(start.lines.map(({ hasIntegration }) => hasIntegration)).toEqual([true, false]);
+  });
+
+  it("are left out and brought back with one entry", () => {
+    const start = at([...METERS, ...TANK]);
+    const without = press(start, "Flat meters", "leave_out");
+    expect(without.config.topics).toEqual({ sources: { mystery_meters: "leave_out" } });
+    expect(written(without)).toEqual([OF_TANK, "left_out: Flat meters | Left out by you [show]"]);
+    const back = press(without, "Flat meters", "show");
+    expect(back.config.topics).toBeUndefined();
+    expect(written(back)).toEqual(written(start));
+  });
+
+  it("are put into a field with one entry", () => {
+    const into = press(at(METERS), "Flat meters", "field_environment");
+    expect(into.config.topics).toEqual({ sources: { mystery_meters: "environment" } });
+    expect(written(into)).toEqual([
+      "shown: Flat meters | Environment · Accepted, its page follows [leave_out]",
+    ]);
+  });
+
+  it("are one entry when everything is left out", () => {
+    const start = at([...METERS, ...TANK]);
+    const change = leaveAllOut(start.lines.map(({ subject }) => subject!));
+    expect(change(start.config).topics).toEqual({
+      sources: { mystery_meters: "leave_out", tank: "leave_out" },
+    });
+  });
+
+  it("can still be decided by a line of before there was a second one", () => {
+    const [first, second] = [METERS.slice(0, 1), METERS.slice(0, 2)];
+    const { lines } = at(first);
+    const now = { ...at(second), lines };
+    expect(buttons(now, lines[0]!)).toEqual(["show", "leave_out"]);
+    const without = press(now, "Meter 1", "leave_out");
+    expect(without.config.topics).toEqual({ sources: { meter_1: "leave_out" } });
   });
 });
 

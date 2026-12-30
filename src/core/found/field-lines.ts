@@ -37,12 +37,7 @@ function suggestedLines({ hass, discovery, offered, now }: Context): FoundLine[]
   const suggestions = suggestionsOf(hass, discovery, now, offered);
   for (const { key } of suggestions) offered.add(key);
   return suggestions.map(({ key, field, source }): FoundLine => {
-    const text = field
-      ? amountText(hass, field.sources)
-      : measuresText(
-          hass,
-          source.values.map(({ meaning }) => meaning),
-        );
+    const text = field ? amountText(hass, field.sources) : reasonFor(hass, source);
     return {
       key,
       group: "suggested",
@@ -61,6 +56,16 @@ function suggestedLines({ hass, discovery, offered, now }: Context): FoundLine[]
       hasIntegration: (field ? field.sources : [source]).some(isIntegration),
     };
   });
+}
+
+/** What it measures, and how many devices do so where that is more than one. */
+function reasonFor(hass: HomeAssistant, { values, things }: Source): string {
+  const text = measuresText(
+    hass,
+    values.map(({ meaning }) => meaning),
+  );
+  const count = things.length;
+  return count > 1 ? `${t(hass, "found_field_devices", { count })} · ${text}` : text;
 }
 
 /** From how much it comes. */

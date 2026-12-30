@@ -1,6 +1,7 @@
 /** What is worth a question right now. What was recognised never depends on it. */
 import type { Discovery } from "../discovery/discovery";
 import { entitiesOf, type Field, type Source } from "../discovery/fields";
+import { CARRIERS } from "../discovery/integrations";
 import type { Fact, Thing } from "../discovery/inventory";
 import type { FieldName } from "../discovery/meanings";
 import { reportedState } from "../state";
@@ -75,6 +76,10 @@ export const watchedForSuggestions = ({ fields: { fields, candidates } }: Discov
     ...things.flatMap(({ facts }) => facts.filter(isSyncTime).map(({ id }) => id)),
   ]);
 
+/** Its integration, unless that only carries devices. A field is a question of its own. */
+const originOf = ({ key, source }: Suggestion): string =>
+  source && !CARRIERS.has(source.platform) ? `platform ${source.platform}` : key;
+
 /** `offered`: keys that stay as long as they are undecided, whatever their values say by now. */
 export function suggestionsOf(
   hass: HomeAssistant,
@@ -101,6 +106,14 @@ export function suggestionsOf(
   // What somebody already sees is not pushed out by something more important.
   const isOffered = ({ key }: Suggestion): boolean => offered.has(key);
   const free = Math.max(0, MAX_SUGGESTIONS - all.filter(isOffered).length);
-  const added = all.filter((item) => !isOffered(item)).slice(0, free);
+  // Many devices of one integration would else take every place.
+  const origins = new Set(all.filter(isOffered).map(originOf));
+  const added: Suggestion[] = [];
+  for (const item of all) {
+    const origin = originOf(item);
+    if (added.length === free || origins.has(origin)) continue;
+    origins.add(origin);
+    added.push(item);
+  }
   return all.filter((item) => isOffered(item) || added.includes(item));
 }

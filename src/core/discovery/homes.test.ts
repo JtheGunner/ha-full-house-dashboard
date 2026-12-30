@@ -3,6 +3,7 @@ import { HOMES } from "../../../test/homes";
 import { mapIds, offline, renamed, withArea, withDevice } from "../../../test/homes/changes";
 import { largeHome } from "../../../test/homes/large-home";
 import { developer } from "../../../test/homes/developer";
+import { manyMeters } from "../../../test/homes/many-meters";
 import {
   calendar,
   contact,
@@ -259,6 +260,14 @@ describe("the decision", () => {
       ]
     `);
   });
+  it("manyMeters", () =>
+    expect(decisionOf("manyMeters")).toMatchInlineSnapshot(`
+    [
+      "candidate: mystery_meters",
+      "candidate: tank",
+      "rest: 300 mystery_meters, 1 ?, 1 mystery_tank",
+    ]
+  `));
   it("empty", () => expect(decisionOf("empty")).toMatchInlineSnapshot(`[]`));
 });
 
@@ -346,6 +355,9 @@ it.each([
   expect(Object.keys(hass.states).length).toBeGreaterThanOrEqual(4000);
   expect(timeOf(hass)).toBeLessThan(25);
 });
+
+it("decides about 4000 meters of one integration in at most 25 ms", () =>
+  expect(timeOf(manyMeters(4000))).toBeLessThan(25));
 
 it.each<[string, TopicsConfig | undefined]>([
   ["", undefined],

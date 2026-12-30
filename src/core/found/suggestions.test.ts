@@ -148,6 +148,69 @@ describe("suggestionsOf", () => {
   });
 });
 
+describe("many devices of one integration", () => {
+  const water = (count: number, platform: string): FixtureEntity[] =>
+    many(count, (index) =>
+      sensor(`meter_${index}`, "water", { platform, attributes: { device_class: "water" } }),
+    );
+
+  it("are one suggestion and leave room for others", () => {
+    expect(keysOf([...water(300, "mystery_meters"), ...tank])).toEqual([
+      "source mystery_meters",
+      "source tank",
+    ]);
+  });
+
+  it("are suggested one by one when the integration only carries them", () => {
+    expect(keysOf([...water(300, "mqtt"), ...tank])).toEqual([
+      "source meter_1",
+      "source meter_2",
+      "source meter_3",
+    ]);
+  });
+
+  describe("beside a socket", () => {
+    const socket = single("switch", "plug", undefined, { platform: "mystery_meters" });
+    const mixed = [...water(300, "mystery_meters"), socket, ...tank];
+
+    it("take one place at a time", () => {
+      expect(keysOf(mixed)).toEqual(["source meter_1", "source tank"]);
+      const config = chooseSource(configOf(), "meter_1", "leave_out");
+      expect(keysOf(mixed, { config })).toEqual(["source meter_2", "source tank"]);
+    });
+
+    it("keep what was offered, and add no other as long as that is undecided", () => {
+      const offered = new Set(["source meter_2"]);
+      expect(keysOf(mixed, { offered })).toEqual(["source meter_2", "source tank"]);
+      const both = new Set(["source meter_2", "source meter_5"]);
+      expect(keysOf(mixed, { offered: both })).toEqual([
+        "source meter_2",
+        "source meter_5",
+        "source tank",
+      ]);
+    });
+
+    it("pass over one without a current value", () => {
+      const [first, ...others] = mixed;
+      expect(keysOf([{ ...first!, state: "unknown" }, ...others])).toEqual([
+        "source meter_2",
+        "source tank",
+      ]);
+    });
+
+    it("take a place beside a field of the same integration", () => {
+      const meters = many(3, (index) =>
+        reading("power", `plug_${index}`, undefined, { platform: "mystery_meters" }),
+      );
+      expect(keysOf([...mixed, ...meters])).toEqual([
+        "field energy",
+        "source meter_1",
+        "source tank",
+      ]);
+    });
+  });
+});
+
 describe("isCurrent", () => {
   const isScaleCurrent = (entities: FixtureEntity[], field: FieldName | undefined = "health") => {
     const hass = homeOf(entities);
