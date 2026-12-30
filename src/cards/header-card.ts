@@ -769,8 +769,8 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   }
 
   /**
-   * Late in the row, because it appears only once the sources were checked. While the past of the sources is being checked, keeps the place for what it says if that is
-   * fine, so that no new row moves the rooms.
+   * Late in the row, because it appears only once the sources were checked. Until then it keeps the
+   * place for what it says if all is fine, so that no new row moves the rooms.
    */
   private peopleChip(hass: HomeAssistant): Chip[] {
     const discovery = this.discovery(hass);
