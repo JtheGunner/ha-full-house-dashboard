@@ -27390,14 +27390,6 @@ var mF = 12, hF = "lamplight", gF = class extends b {
               .entity=${t}
               .dashboard=${this.dashboard}
             ></fh-upkeep-controls>`) : y;
-		if (n === "history") {
-			let n = ev(X(e, this.dashboard), t), r = [w(e, "history"), n && af(e, t)];
-			return this.block(r.filter(Boolean).join(" · "), this.card({
-				type: "history-graph",
-				hours_to_show: 24,
-				entities: [t]
-			}));
-		}
 		if (n === "device") {
 			let n = this.others(e, t, r), i = C0(e, t, this.dashboard.hide) !== void 0, a = (t) => B(t) === "lock" || this.isSocket(e, t), o = n.filter(a), s = n.filter((e) => !a(e));
 			return n.length === 0 ? y : this.block(w(e, "also_on_device"), v`${this.entityCards(o)}
@@ -27409,6 +27401,14 @@ var mF = 12, hF = "lamplight", gF = class extends b {
 				})) : s,
 				show_header_toggle: !1
 			}) : y}`);
+		}
+		if (n === "history") {
+			let n = ev(X(e, this.dashboard), t), r = [w(e, "history"), n && af(e, t)];
+			return this.block(r.filter(Boolean).join(" · "), this.card({
+				type: "history-graph",
+				hours_to_show: 24,
+				entities: [t]
+			}));
 		}
 		return n.type === "cards" ? this.block(n.title, n.cards.map((e) => this.card(e))) : n.type === "entities" ? this.block(n.title, this.entityCards(n.entities.map(I), !0)) : this.block(n.title, v`<div class="text">${n.text}</div>`);
 	}

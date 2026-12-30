@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { en } from "../../src/core/locales/en";
+import { interceptCalendars } from "./support/calendars";
 import type { HomeAssistantClient } from "./support/client";
 import { dashboardPath, saveDashboard, savePlainDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
@@ -168,10 +169,31 @@ for (const isLayer of [false, true])
   test(`buttons and date share their space${isLayer ? " in older browsers" : ""}`, async ({
     page,
     dashboard,
-  }) => {
+    homeAssistant,
+  }, { project }) => {
+    // They only share it below a title of one line and beside a long event. The greeting and the
+    // next event change with the time of day, so both are given here.
+    await interceptCalendars(page, {
+      change: (message) => message.replace(/Filmabend|Geburtstag Mia/g, LONG_ROOM),
+    });
+    const header = {
+      type: "custom:fh-header-card",
+      title: "Hello, Demo",
+      next_event: true,
+      dashboard: { type: TYPE },
+    };
+    // The date is a button only where there is a page for today.
+    const views = [
+      { path: "plain", type: "sections", sections: [{ cards: [header] }] },
+      { path: "topic-today", type: "sections", sections: [] },
+    ];
+    await homeAssistant.call("lovelace/config/save", {
+      url_path: dashboardPath(project.name),
+      config: { views },
+    });
     await page.setViewportSize({ width: 320, height: 800 });
-    await page.goto(`${dashboard}/home`);
-    await expect(page.locator("fh-header-card button.date")).toBeVisible();
+    await page.goto(`${dashboard}/plain`);
+    await expect(page.locator("fh-header-card button.date")).toContainText(LONG_ROOM);
     await (await watchLayout(page)).finish();
     const hits = await page.locator("fh-header-card").evaluate((host, hasLayer) => {
       const root = host.shadowRoot!;
