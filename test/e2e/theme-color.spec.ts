@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { en } from "../../src/core/locales/en";
+import type { HomeAssistantClient } from "./support/client";
 import { expect, test } from "./support/fixtures";
 
 const LIGHT = "light.kitchen_ceiling";
@@ -11,17 +12,21 @@ const lightOf = (page: Page): Promise<string | undefined> =>
     .first()
     .evaluate((tile) => /rgba\((\d+, \d+, \d+)/.exec(getComputedStyle(tile).backgroundImage)?.[1]);
 
-/** What the profile page does when the user picks a theme. */
-const chooseTheme = (page: Page, theme: string): Promise<void> =>
-  page.evaluate((theme) => {
-    const event = new CustomEvent("settheme", { detail: { theme } });
-    document.querySelector("home-assistant")!.dispatchEvent(event);
-  }, theme);
+/**
+ * Where the profile page stores the choice; open pages follow at once. It belongs to the user, so
+ * every other test would see it, too.
+ */
+const chooseTheme = (client: HomeAssistantClient, theme: string): Promise<unknown> =>
+  client.call("frontend/set_user_data", { key: "theme", value: { theme } });
 
 const strongest = (color: string | undefined): string => {
   const channels = (color ?? "").split(", ").map(Number);
   return ["red", "green", "blue"][channels.indexOf(Math.max(...channels))] ?? "none";
 };
+
+test.afterEach(async ({ homeAssistant }) => {
+  await chooseTheme(homeAssistant, "");
+});
 
 test("lit rooms take the colour of the theme and follow when another one is chosen", async ({
   page,
@@ -34,8 +39,8 @@ test("lit rooms take the colour of the theme and follow when another one is chos
     service: "turn_on",
     target: { entity_id: LIGHT },
   });
+  await chooseTheme(homeAssistant, "Violet");
   await page.goto(`${dashboard}/home`);
-  await chooseTheme(page, "Violet");
   await page.locator("fh-room-card .surface.on").first().waitFor();
   const byLamps = await lightOf(page);
 
@@ -48,7 +53,7 @@ test("lit rooms take the colour of the theme and follow when another one is chos
 
   await expect.poll(() => lightOf(page)).not.toBe(byLamps);
   await expect.poll(async () => strongest(await lightOf(page))).toBe("blue");
-  await chooseTheme(page, "Red");
+  await chooseTheme(homeAssistant, "Red");
   await expect.poll(async () => strongest(await lightOf(page))).toBe("red");
   const saved = await homeAssistant.call<{ strategy: object }>("lovelace/config", {
     url_path: dashboard.slice(1),

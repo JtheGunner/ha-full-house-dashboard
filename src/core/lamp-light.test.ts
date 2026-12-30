@@ -92,6 +92,14 @@ describe("lampLight", () => {
     for (const [red, , blue] of groundsIn(surface)) expect(blue).toBeGreaterThan(red);
   });
 
+  it.each(["255, 249, 251", "#ffffff", "#ffd1a3", "#fffde0"])(
+    "sets a lit room apart from a white tile in the light of %s",
+    (color) => {
+      const tile = strongest(surfaceOf([{ color, brightness: 71 }]));
+      expect(contrast(tile, [255, 255, 255])).toBeGreaterThan(1.15);
+    },
+  );
+
   it.each(THEMES)("sets a lit room apart from a white tile with the theme %s", (theme) => {
     const tile = strongest(surfaceOf([warm], theme));
     expect(contrast(tile, [255, 255, 255])).toBeGreaterThan(1.15);

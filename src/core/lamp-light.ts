@@ -1,4 +1,4 @@
-import { legible, mix, parseColor, type Rgb, toCss } from "./color";
+import { contrast, legible, mix, parseColor, type Rgb, toCss } from "./color";
 
 /** A lamp that is on: its colour, and its brightness in percent. */
 export interface Lamp {
@@ -30,6 +30,10 @@ const WARM: Tile = {
   text: "#2a1a08",
   soft: "#3a280c",
 };
+/** The light of a white lamp gets as much of this as it takes to tell a lit tile from a white one. */
+const GLOW: Rgb = [255, 220, 168];
+const GLOW_RATIO = 1.25;
+const GLOW_STEP = 5;
 /** How many percent of the colour of the theme are on the white tile. */
 const THEME_GROUND = [8, 17] as const;
 const THEME_TEXT = { text: "#15181c", soft: "#262c33" };
@@ -49,6 +53,14 @@ const FADE = [
 ] as const;
 
 const round = (value: number): number => Math.round(value * 1000) / 1000;
+
+function glowing(color: Rgb): Rgb {
+  for (let percent = 100; percent > 0; percent -= GLOW_STEP) {
+    const candidate = mix(color, percent, GLOW);
+    if (contrast(candidate, WHITE) >= GLOW_RATIO) return candidate;
+  }
+  return GLOW;
+}
 
 function themed(color: Rgb): Tile {
   const [top, bottom] = THEME_GROUND.map((percent) => toCss(mix(color, percent, WHITE)));
@@ -70,7 +82,9 @@ export function lampLight(lamps: (Lamp | undefined)[], theme?: Rgb): LampLight {
     if (!color) return [];
     const { brightness } = lamp;
     // Deep colours get lighter, because the text of the tile lies on them.
-    const channels = legible(mix(color, MUTED, base), parseColor(soft)!, LIGHT_RATIO).join(", ");
+    const muted = mix(color, MUTED, base);
+    const light = themeColor ? muted : glowing(muted);
+    const channels = legible(light, parseColor(soft)!, LIGHT_RATIO).join(", ");
     const size = `${round(60 + 0.4 * brightness)}% ${round(85 + 0.5 * brightness)}%`;
     const strength = 1 - (1 - (50 + 0.35 * brightness) / 100) ** share;
     const stops = [
