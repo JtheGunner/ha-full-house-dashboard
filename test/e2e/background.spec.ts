@@ -9,15 +9,16 @@ test("the background fills the page beside the sidebar and stays while the page 
   await page.locator("fh-room-card").first().waitFor();
   const place = (): Promise<number[]> =>
     page.locator("hui-view-background").evaluate((element) => {
-      const { left, right, bottom } = element.getBoundingClientRect();
-      return [left, right, bottom].map(Math.round);
+      const { left, top, right, bottom } = element.getBoundingClientRect();
+      return [left, top, right, bottom].map(Math.round);
     });
   const content = await page.locator("hui-view-container").boundingBox();
   const { width, height } = page.viewportSize()!;
-  await expect.poll(place).toEqual([Math.round(content!.x), width, height]);
+  // Also behind the bar at the top, see top-bar.spec.ts.
+  await expect.poll(place).toEqual([Math.round(content!.x), 0, width, height]);
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-  expect(await place()).toEqual([Math.round(content!.x), width, height]);
+  expect(await place()).toEqual([Math.round(content!.x), 0, width, height]);
 });
 
 test("the sun of the style sky lies behind no text and leaves with the title", async ({
@@ -51,8 +52,8 @@ test("the sun of the style sky lies behind no text and leaves with the title", a
     const { x, y, radius, reach } = await sunOf();
     expect(radius).toBeGreaterThan(15);
     const bar = await page
-      .locator("hui-view-background")
-      .evaluate((element) => element.getBoundingClientRect().top);
+      .locator("hui-root .header")
+      .evaluate((element) => element.getBoundingClientRect().bottom);
     expect(y - reach, "the bar at the top cuts the light").toBeGreaterThanOrEqual(bar);
     const texts = page.locator(
       "fh-header-card :is(h1, .date, .chip), hui-heading-card, fh-room-card, fh-entity-card",

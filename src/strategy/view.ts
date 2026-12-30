@@ -1,6 +1,7 @@
 import { HOME_CHIPS, type HeaderCardConfig } from "../cards/header-card";
 import type { FullHouseConfig } from "../core/config";
 import { t } from "../core/i18n";
+import { BACKGROUND } from "../core/page";
 import type { DeviceGroup } from "../core/room-groups";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 
@@ -22,8 +23,6 @@ export interface GeneratedView {
   /** Beside the sections, or below them where there is only one column. */
   sidebar?: { sections: GeneratedSection[] };
 }
-
-export const BACKGROUND = "var(--fh-background)";
 
 export const heading = (dashboard: FullHouseConfig, text: string): LovelaceCardConfig => ({
   type: "custom:fh-heading-card",

@@ -36,7 +36,7 @@ Set with `style:` in the configuration; `lamplight` is the default. They share l
 
 ## Time of day
 
-Morning, day, evening and night follow the sun where Home Assistant knows it: night below −6°, day above 6°, in between morning while it rises and evening while it sets. Else they follow the clock, in the hours of the greeting. The background changes at once and lies still while the page scrolls. The sun of `sky` stands beside the title and leaves with it, so that no text ever lies in front of it. In `sky` light mode is always a light sky with dark text and dark mode a deep one with light text, also at night.
+Morning, day, evening and night follow the sun where Home Assistant knows it: night below −6°, day above 6°, in between morning while it rises and evening while it sets. Else they follow the clock, in the hours of the greeting. The background changes at once and lies still while the page scrolls. It starts at the upper edge of the screen. The bar at the top always shows the piece of it that lies there, solid and without a shadow: the page looks of one piece, and no text shines through under the menus. In `focus` and `theme`, on pages with a background of their own and while cards are edited, the bar has one colour. The sun of `sky` stands beside the title and leaves with it, so that no text ever lies in front of it. In `sky` light mode is always a light sky with dark text and dark mode a deep one with light text, also at night.
 
 `lamplight`, two tones from the top, which end in the page:
 

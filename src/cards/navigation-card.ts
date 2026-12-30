@@ -1,4 +1,4 @@
-import { css, html, nothing, type TemplateResult } from "lit";
+import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { PAGE_ICON, pagesInBar, topicAt, type Page } from "../core/bar";
 import { viewPath } from "../core/config";
 import { tileFor } from "../core/discovery/discovery";
@@ -144,18 +144,28 @@ export class NavigationCard extends FullHouseCard<NavigationCardConfig> {
 
   override connectedCallback(): void {
     super.connectedCallback();
-    const { current } = this.config ?? {};
-    const own = this.dashboard.views?.find((view, index) => viewPath(view, index) === current);
-    this.restore = [adaptFrame(this, own?.background === undefined)];
-    if (own) this.restore.push(adaptCards(this));
+    this.adaptPage();
     this.isNew = true;
     this.requestUpdate(); // for the space, when Home Assistant puts the page back
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    for (const undo of this.restore) undo();
+    this.leavePage();
     this.leaveSpace();
+  }
+
+  private adaptPage(): void {
+    const { current } = this.config ?? {};
+    const own = this.dashboard.views?.find((view, index) => viewPath(view, index) === current);
+    const isPinned = own?.background === undefined;
+    this.restore = [adaptFrame(this, { isEdited: this.preview, isPinned })];
+    if (own) this.restore.push(adaptCards(this));
+  }
+
+  private leavePage(): void {
+    for (const undo of this.restore) undo();
+    this.restore = [];
   }
 
   private leaveSpace(): void {
@@ -163,8 +173,12 @@ export class NavigationCard extends FullHouseCard<NavigationCardConfig> {
     this.releaseSpace = undefined;
   }
 
-  protected override updated(): void {
+  protected override updated(changed: PropertyValues): void {
     if (!this.isConnected) return;
+    if (changed.has("preview")) {
+      this.leavePage();
+      this.adaptPage();
+    }
     const bar = this.renderRoot.querySelector<HTMLElement>(".bar");
     if (!bar) return this.leaveSpace();
     this.releaseSpace ??= keepSpaceBelow(this, "calc(84px + var(--safe-area-inset-bottom, 0px))");
