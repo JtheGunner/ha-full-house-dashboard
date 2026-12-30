@@ -124,6 +124,16 @@ describe("tokens", () => {
       expect([inline("background"), inline("control")]).toEqual(["#eef5e9", "#f1f3f5"]);
     });
 
+    it("follows the primary colour of the user profile, also with the same themes", () => {
+      const themes = setTheme({ "primary-color": "#aa0000" });
+      const applied = (primaryColor: string): string => {
+        document.documentElement.style.setProperty("--primary-color", primaryColor);
+        applyLook({ states: {}, themes, selectedTheme: { primaryColor } }, { style: "theme" });
+        return inline("accent-base");
+      };
+      expect([applied("#aa0000"), applied("#00aa00")]).toEqual(["#aa0000", "#00aa00"]);
+    });
+
     it("follows the theme when it changes", () => {
       let themes = setTheme({ "primary-background-color": "#fafafa", "primary-color": "#aa0000" });
       applyLook({ states: {}, themes }, { style: "theme" });

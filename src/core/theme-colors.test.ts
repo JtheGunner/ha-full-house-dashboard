@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { contrast, parseColor, type Rgb } from "./color";
+import { contrast, mix, parseColor, type Rgb } from "./color";
 import { isOwnColor, readThemeColor, themeLook } from "./theme-colors";
 
 const FALLBACK = {
@@ -125,7 +125,7 @@ describe("themeLook", () => {
 
   const page = ["#ffffff", "#000000", "#777777", "#ffff00", "#1a237e", "#c62828"];
   it.each(page)("keeps everything legible on a page in %s", (background) => {
-    for (const other of ["#ffffff", "#000000", "#7f7f7f", "#00ff00", "#e91e63"]) {
+    for (const other of ["#ffffff", "#000000", "#777777", "#7f7f7f", "#00ff00", "#e91e63"]) {
       const { values } = look({
         "primary-background-color": background,
         "card-background-color": other,
@@ -134,6 +134,9 @@ describe("themeLook", () => {
         "secondary-text-color": background,
         "primary-color": other,
       });
+      // The notes in a popup and in the settings: a tint of the warning on the card.
+      const note = mix(color(values.warning), 14, color(values.surface));
+      expect(contrast(color(values.text), note), `note, ${other}`).toBeGreaterThanOrEqual(4.5);
       for (const ground of ["background", "surface", "control", "popup"]) {
         const on = (name: string) => contrast(color(values[name]), color(values[ground]));
         for (const name of ["text", "text-soft", "accent-text", "warning"])

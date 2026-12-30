@@ -141,7 +141,10 @@ export function themeLook(
   const ground = (color: Rgb | undefined, instead: string): Rgb =>
     color && contrast(target, color) >= TEXT_RATIO ? color : parseColor(instead)!;
 
-  const surface = ground(over("card-background-color", background), own.surface);
+  // A note lies on a tint of the warning, which is at most as strong as the text itself.
+  const card = over("card-background-color", background);
+  const isNoteLegible = card && contrast(target, mix(target, WARNING_TINT, card)) >= TEXT_RATIO;
+  const surface = ground(isNoteLegible ? card : undefined, own.surface);
   const wanted = ground(over("secondary-background-color", surface), own.control);
   const control = contrast(wanted, surface) < VISIBLE_RATIO ? besides(surface, target) : wanted;
   const popup = page ?? parseColor(own.popup)!;

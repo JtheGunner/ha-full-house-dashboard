@@ -336,15 +336,14 @@ function lookFor(hass: LookHass, config: LookConfig): Look {
   return { mode, values: filledValues(own, grounds, mode) };
 }
 
-let known: { themes: unknown; style: StyleName; accent: unknown; look: Look } | undefined;
+let known: { key: unknown[]; look: Look } | undefined;
 
 /** Every card asks with every change of a state; Home Assistant has new `themes` for a new theme. */
 function cachedLook(hass: LookHass, config: LookConfig): Look {
-  const { themes } = hass;
-  const [style, accent] = [styleOf(config), config.accent_color];
-  if (known?.themes !== themes || known?.style !== style || known?.accent !== accent)
-    known = { themes, style, accent, look: lookFor(hass, config) };
-  return known!.look;
+  const key = [hass.themes, hass.selectedTheme?.primaryColor, styleOf(config), config.accent_color];
+  if (!known || key.some((part, index) => part !== known!.key[index]))
+    known = { key, look: lookFor(hass, config) };
+  return known.look;
 }
 
 let shown: Tokens = {};
