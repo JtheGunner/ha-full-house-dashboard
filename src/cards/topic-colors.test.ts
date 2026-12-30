@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { warningStyle } from "../core/accent";
-import { contrast, parseColor, type Rgb } from "../core/color";
+import { contrast, mix, parseColor, type Rgb } from "../core/color";
 import type { FullHouseConfig } from "../core/config";
 import { applyLook, STYLES, tokensCss } from "../core/tokens";
 import type { HomeAssistant } from "../core/types";
+import { ApplianceControls } from "../popup/controls/appliance-controls";
+import { UpkeepControls } from "../popup/controls/upkeep-controls";
 
 const LOUD = ["#ffffff", "#000000", "#ffff00", "#0000ff", "#ff0000", "#808080", "#ffd400"];
 const PAGES = ["#ffffff", "#000000", "#777777", "#1a1b26", "#ffff00", "#c62828"];
@@ -90,6 +92,26 @@ describe("the cards of the topics in the colours of the user", () => {
         const themes: HomeAssistant["themes"] = { darkMode: mode === "dark" };
         applyLook({ states: {}, themes }, { style: "theme" });
         expectLegible(shown("theme", mode), `${other}, ${mode}`);
+      }
+  });
+});
+
+describe("a warning written in a popup", () => {
+  const written = [
+    ["a due part", UpkeepControls.styles, ".due .value"],
+    ["maintenance", ApplianceControls.styles, ".maintenance .caption"],
+  ] as const;
+  it.each(written)("is legible in every style for %s", (_name, styles, selector) => {
+    const css = String(styles);
+    const rule = css.slice(css.indexOf(`${selector} {`));
+    const value = /color: (.+);/.exec(rule)![1]!;
+    for (const [name, { shared, light, dark }] of Object.entries(STYLES))
+      for (const [mode, values] of Object.entries({ light, dark })) {
+        const all: Record<string, string> = { ...COMMON, ...shared, ...values };
+        const white = value.includes("--fh-tint-white") ? Number.parseInt(all["tint-white"]!) : 0;
+        const color = mix([255, 255, 255], white, parseColor(all.warning!)!);
+        const ground = parseColor(all["surface-solid"]!)!;
+        expect(contrast(color, ground), `${name}, ${mode}`).toBeGreaterThanOrEqual(4.5);
       }
   });
 });

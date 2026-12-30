@@ -42,6 +42,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - A change in the popup editor or on "What was found" no longer makes the page jump and its cards fade in again.
 - "Customise popup" is no longer offered on dashboards without settings of this project, where the change cannot be saved.
+- In the dark, the level of a part that is due is easier to read in the popup.
 - Scenes and buttons no longer count as active.
 
 ## [0.2.1] - 2026-12-29

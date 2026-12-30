@@ -11356,7 +11356,7 @@ var u7 = class extends b5 {
         background: var(--fh-text-soft);
       }
       .due .value {
-        color: var(--fh-warning);
+        color: color-mix(in srgb, var(--fh-warning), #fff var(--fh-tint-white));
       }
       .due .level span {
         background: var(--fh-warning);
