@@ -10,10 +10,14 @@ import {
   changeRoom,
   changeSettings,
   hideEntities,
+  hideInBar,
   mergeSettings,
+  orderBar,
   orderRooms,
   popupEntries,
+  removePage,
   removePopup,
+  resetBarOrder,
   roomEntries,
   withoutEmptyPopups,
 } from "./settings-edit";
@@ -124,6 +128,64 @@ describe("pages", () => {
     expect(changePage({ type, views }, 0, { title: "B", icon: "" }).views).toEqual([
       { title: "B", theme: "x", cards: [] },
     ]);
+  });
+});
+
+describe("the bar", () => {
+  const PATHS = ["topic-today", "topic-household", "topic-security", "energy"];
+  const order = (paths: string[], config: Partial<FullHouseConfig> = {}): FullHouseConfig =>
+    orderBar({ type, ...config }, paths, PATHS);
+
+  it("stores only what differs from the usual order", () => {
+    expect(order(["energy", "topic-today", "topic-household", "topic-security"]).bar).toEqual({
+      order: ["energy"],
+    });
+    expect(order(["topic-household", "topic-today", "energy", "topic-security"]).bar).toEqual({
+      order: ["topic-household", "topic-today", "energy"],
+    });
+    expect(order(PATHS, { bar: { order: ["energy"] } })).toEqual({ type });
+  });
+
+  it("keeps the place of a page that is not there right now", () => {
+    expect(order(PATHS, { bar: { order: ["topic-home"], hide: ["energy"] } }).bar).toEqual({
+      order: ["topic-home"],
+      hide: ["energy"],
+    });
+  });
+
+  it("hides a page, brings it back and forgets the order", () => {
+    const hidden = hideInBar({ type }, "energy", true);
+    expect(hidden).toEqual({ type, bar: { hide: ["energy"] } });
+    expect(hideInBar(hidden, "energy", false)).toEqual({ type });
+    expect(resetBarOrder({ type, bar: { order: ["a"], hide: ["b"] } }).bar).toEqual({
+      hide: ["b"],
+    });
+  });
+
+  it("follows a page to its new address and forgets it with the page", () => {
+    const config: FullHouseConfig = {
+      type,
+      views: [
+        { title: "A", cards: [] },
+        { title: "B", path: "b", cards: [] },
+      ],
+      bar: { hide: ["page-1"], order: ["b", "page-1"] },
+    };
+    const moved = changePage(config, 0, { path: "a" });
+    expect(moved.bar).toEqual({ hide: ["a"], order: ["b", "a"] });
+    expect(changePage(config, 0, { title: "New" }).bar).toBe(config.bar);
+    expect(changePage(config, 0, { path: "b" }).bar).toBe(config.bar);
+    expect(removePage(moved, 0).bar).toEqual({ order: ["b"] });
+    expect(removePage(removePage(moved, 0), 0)).toEqual({ type });
+  });
+
+  it.each<[unknown, RegExp]>([
+    ["energy", /bar needs entries/],
+    [{ hide: "energy" }, /bar\.hide must be a list of paths/],
+    [{ order: [1] }, /bar\.order must be a list of paths/],
+  ])("refuses %j", (bar, message) => {
+    expect(() => validateConfig({ type, bar: bar as never })).toThrow(message);
+    expect(() => validateConfig({ type, bar: { hide: ["gone"], order: [] } })).not.toThrow();
   });
 });
 

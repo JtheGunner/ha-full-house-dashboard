@@ -13,10 +13,12 @@ export const TOPIC_PATHS = {
   found: "topic-found",
 } as const;
 
-/** Opens another view of the same dashboard. */
+/** Opens another view of the same dashboard; the one that is open already needs no step back. */
 export function navigate(node: HTMLElement, viewPath: string): void {
   const dashboard = window.location.pathname.split("/")[1] ?? "";
-  window.history.pushState(null, "", `/${dashboard}/${viewPath}`);
+  const target = `/${dashboard}/${viewPath}`;
+  if (window.location.pathname === target) return;
+  window.history.pushState(null, "", target);
   node.dispatchEvent(
     new CustomEvent("location-changed", {
       detail: { replace: false },
