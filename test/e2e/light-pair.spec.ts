@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { t } from "../../src/core/i18n";
 import { en } from "../../src/core/locales/en";
 import type { HomeAssistantClient } from "./support/client";
-import { saveDashboard } from "./support/dashboards";
+import { saveDashboard, savePlainDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
 import { watchLayout } from "./support/layout";
 
@@ -14,12 +14,12 @@ const NAME = "Bogenlampe";
 /** The switch, as it is called without its lamp. */
 const SWITCH_NAME = "Licht";
 
-const turn = (client: HomeAssistantClient, service: "turn_on" | "turn_off"): Promise<unknown> =>
-  client.call("call_service", {
-    domain: "light",
-    service,
-    target: { entity_id: SWITCH },
-  });
+const turn = (
+  client: HomeAssistantClient,
+  service: "turn_on" | "turn_off",
+  entity_id = SWITCH,
+): Promise<unknown> =>
+  client.call("call_service", { domain: "light", service, target: { entity_id } });
 const savedPairs = async (client: HomeAssistantClient, dashboard: string): Promise<unknown> => {
   const { strategy } = await client.call<{ strategy: { light_pairs?: object } }>(
     "lovelace/config",
@@ -93,6 +93,36 @@ test("the light is switched at the switch, and a brightness waits for the lamp",
   await expect.poll(() => homeAssistant.stateOf(SWITCH)).toBe("on");
   await expect.poll(() => brightnessOf(homeAssistant), { timeout: 10_000 }).toBeGreaterThan(178);
   await expect(slider).toHaveAttribute("aria-valuenow", String(chosen));
+});
+
+test("a tap that asks first turns on a lamp that was turned off on its own", async ({
+  page,
+  dashboard,
+  press,
+  homeAssistant,
+}) => {
+  const tap_action = { action: "toggle", confirmation: { text: "Switch the lamp?" } };
+  await savePlainDashboard(homeAssistant, dashboard.slice(1), [
+    { type: "custom:fh-entity-card", entity: LAMP, tap_action, dashboard: PAIRED },
+  ]);
+  await turn(homeAssistant, "turn_on");
+  await expect.poll(() => homeAssistant.stateOf(LAMP), { timeout: 10_000 }).toBe("on");
+  await turn(homeAssistant, "turn_off", LAMP);
+  await page.goto(`${dashboard}/plain`);
+  const card = cardOf(page, NAME);
+  await expect(card).toContainText("Off");
+  const tap = async (): Promise<void> => {
+    await press(card.getByRole("button", { name: new RegExp(`^${NAME}`) }));
+    await expect(page.getByText("Switch the lamp?")).toBeVisible();
+    await press(page.getByRole("button", { name: "OK", exact: true }));
+    await expect(page.getByText("Switch the lamp?")).toBeHidden();
+  };
+  await tap();
+  await expect.poll(() => homeAssistant.stateOf(LAMP)).toBe("on");
+  expect(await homeAssistant.stateOf(SWITCH)).toBe("on");
+  await expect(card).toContainText(/\d+ %/);
+  await tap();
+  await expect.poll(() => homeAssistant.stateOf(SWITCH)).toBe("off");
 });
 
 test("a pair is released in the settings, and stays two lights", async ({
