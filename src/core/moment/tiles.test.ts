@@ -42,6 +42,13 @@ const todos = (state = "3"): FixtureEntity =>
   });
 const everything = (): FixtureEntity[] => [lamp(), door(), weather, todos(), calendar("sports")];
 
+/** A contact that may belong to the home or to the device, such as a fridge, in no room. */
+const fridge = (state: string): FixtureEntity[] => [
+  { ...detector("door", "fridge"), state },
+  { id: "number.fridge_target", device: "fridge", state: "4" },
+];
+const FRIDGE = "binary_sensor.fridge";
+
 const homeOf = (...entities: FixtureEntity[]): HomeAssistant => topicHass(entities, AREAS);
 
 const READY: Events = { state: "ready", events: [] };
@@ -275,6 +282,48 @@ describe("a tile of a word", () => {
     });
   });
 
+  it.each(["on", "unavailable"])(
+    "does not claim all closed with an unsure contact that is %s and Security hidden",
+    (state) => {
+      const config: FullHouseConfig = { type: "x", topics: { hide: ["security"] } };
+      const hass = homeOf(door(), ...fridge(state));
+      expect(tileOf("openings", hass, { config })).toMatchObject({
+        icon: "mdi:help-circle-outline",
+        state: "1 not reachable",
+        tap: { popup: { title: "Not reachable", entities: [FRIDGE] } },
+      });
+    },
+  );
+
+  it("has the tiles of Today that a rule names, also while the topic is hidden", () => {
+    const config: FullHouseConfig = { type: "x", topics: { hide: ["today"] } };
+    const hass = homeOf(todos(), calendar("sports"));
+    const context = contextOf(hass, { config, hasPage: () => false });
+    const tiles = momentTiles(["events", "tasks"], context);
+    expect(tiles.map(({ id, state }) => [id, state])).toEqual([
+      ["events", "No events"],
+      ["tasks", "3 tasks open"],
+    ]);
+    expect(tiles.map(({ tap }) => tap)).toEqual([undefined, undefined]);
+    expect(watchedByTiles(["events", "tasks"], context)).toEqual([SPORTS, TODOS]);
+  });
+
+  it("leaves out what the user left out, also while Today is hidden", () => {
+    const config: FullHouseConfig = {
+      type: "x",
+      hide: [SPORTS],
+      topics: { hide: ["today"], leave_out: [TODOS] },
+    };
+    const hass = homeOf(todos(), calendar("sports"));
+    expect(tilesOf(["events", "tasks"], hass, { config })).toEqual([]);
+  });
+
+  it("has no tasks for the shopping list of every home alone", () => {
+    const config: FullHouseConfig = { type: "x", topics: { hide: ["today"] } };
+    const hass = homeOf(list("shopping", EDITABLE, { platform: "shopping_list" }));
+    expect(tilesOf(["tasks"], hass, { config })).toEqual([]);
+  });
+
   it("keeps every tile when a window closes", () => {
     const hass = homeOf(...everything().filter(({ id }) => id !== DOOR), door("on"));
     const ids = (one: HomeAssistant): string[] => tilesOf(AUTOMATIC_TILES, one).map(({ id }) => id);
@@ -288,22 +337,40 @@ describe("the content of a choice", () => {
 
   it("is that of its rule", () => {
     const own = { ...rule, tiles: [LAMP] };
-    expect(contentOf({ key: "0", rule: own }, {}).tiles).toEqual([LAMP]);
+    expect(contentOf({ key: "0", rule: own }, { type: "x" }).tiles).toEqual([LAMP]);
   });
 
   it("is that of otherwise when it has any", () => {
     const tiles = { tiles: ["weather" as const] };
     const cards = { cards: [{ type: "custom:some-card" }] };
-    expect(contentOf({ key: "otherwise" }, { otherwise: tiles })).toEqual(tiles);
-    expect(contentOf({ key: "otherwise" }, { otherwise: cards })).toEqual(cards);
+    expect(contentOf({ key: "otherwise" }, { type: "x", moment: { otherwise: tiles } })).toEqual(
+      tiles,
+    );
+    expect(contentOf({ key: "otherwise" }, { type: "x", moment: { otherwise: cards } })).toEqual(
+      cards,
+    );
   });
 
   it.each([undefined, {}, { tiles: [] }, { cards: [] }])(
     "is chosen by the area itself with otherwise as %j",
     (otherwise) => {
-      expect(contentOf({ key: "otherwise" }, { otherwise })).toEqual({ tiles: AUTOMATIC_TILES });
+      const config = { type: "x", moment: { otherwise } };
+      expect(contentOf({ key: "otherwise" }, config)).toEqual({ tiles: AUTOMATIC_TILES });
     },
   );
+
+  it.each([
+    ["today", ["weather", "lights", "openings"]],
+    ["security", ["weather", "lights", "tasks"]],
+    ["household", ["weather", "lights", "openings", "tasks"]],
+  ] as const)("does not pick the tile of the hidden topic %s by itself", (topic, tiles) => {
+    const config: FullHouseConfig = { type: "x", topics: { hide: [topic] } };
+    expect(contentOf({ key: "otherwise" }, config)).toEqual({ tiles });
+    const otherwise = { tiles: ["tasks" as const, "openings" as const] };
+    expect(contentOf({ key: "otherwise" }, { ...config, moment: { otherwise } })).toEqual(
+      otherwise,
+    );
+  });
 
   it("picks weather, lights, openings and tasks", () => {
     expect(AUTOMATIC_TILES).toEqual(["weather", "lights", "openings", "tasks"]);
@@ -321,10 +388,16 @@ describe("the content of a choice", () => {
 
 describe("watchedByTiles", () => {
   it("has every entity that can change a tile", () => {
-    const hass = homeOf(...everything(), single("switch", "plug", "hall"));
+    // The lock is in no room and only the topic watches it; nobody knows what the fridge is.
+    const hass = homeOf(
+      ...everything(),
+      single("switch", "plug", "hall"),
+      single("lock", "front"),
+      ...fridge("off"),
+    );
     const items: MomentItem[] = [...AUTOMATIC_TILES, "events", { entity: "switch.plug" }, LAMP];
     expect(watchedByTiles(items, contextOf(hass)).sort()).toEqual(
-      [WEATHER, LAMP, DOOR, TODOS, SPORTS, "switch.plug"].sort(),
+      [WEATHER, LAMP, DOOR, "lock.front", FRIDGE, TODOS, SPORTS, "switch.plug"].sort(),
     );
   });
 

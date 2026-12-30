@@ -4,12 +4,13 @@ import {
   entityIdSet,
   MOMENT_WORDS,
   type FullHouseConfig,
-  type MomentConfig,
   type MomentContent,
   type MomentItem,
   type MomentWord,
+  type TopicName,
 } from "../config";
 import type { Discovery } from "../discovery/discovery";
+import { todaySources, type Layout } from "../discovery/layout";
 import type { Home } from "../home-model";
 import { t } from "../i18n";
 import { TOPIC_PATHS } from "../navigate";
@@ -27,7 +28,7 @@ import {
 import type { Events } from "../topics/event-store";
 import { nextOne, shortWhen } from "../topics/events";
 import { LIGHTS_ICON, litList, litNow } from "../topics/lit-now";
-import { OPEN_ICON, openingsList, openNow } from "../topics/open-now";
+import { openingsList, openNow } from "../topics/open-now";
 import { unsureOpenings } from "../topics/security";
 import { openCount } from "../topics/tasks";
 import type { HomeAssistant } from "../types";
@@ -77,11 +78,22 @@ export function momentTiles(items: MomentItem[], context: TileContext): MomentTi
   });
 }
 
+/** The words that the area does not pick by itself while their topic is hidden. */
+const TOPIC_OF_WORD: Partial<Record<MomentWord, TopicName>> = {
+  tasks: "today",
+  openings: "security",
+};
+
 /** What `otherwise` shows when it has nothing of its own. */
-export function contentOf({ rule }: Choice, { otherwise }: MomentConfig): MomentContent {
+export function contentOf({ rule }: Choice, { moment, topics }: FullHouseConfig): MomentContent {
   if (rule) return rule;
-  const hasOwn = otherwise?.tiles?.length || otherwise?.cards?.length;
-  return hasOwn ? otherwise : { tiles: AUTOMATIC_TILES };
+  const { otherwise } = moment ?? {};
+  if (otherwise?.tiles?.length || otherwise?.cards?.length) return otherwise;
+  const isHidden = (item: MomentItem): boolean => {
+    const topic = isWord(item) ? TOPIC_OF_WORD[item] : undefined;
+    return topic !== undefined && Boolean(topics?.hide?.includes(topic));
+  };
+  return { tiles: AUTOMATIC_TILES.filter((item) => !isHidden(item)) };
 }
 
 export function hasContent(
@@ -119,11 +131,15 @@ function entityTile(hass: HomeAssistant, id: string): MomentTile | undefined {
 const existing = (hass: HomeAssistant, ids: string[] = []): string[] =>
   ids.filter((id) => hass.states[id]);
 
-const calendarsOf = ({ hass, discovery }: TileContext): string[] =>
-  existing(hass, discovery.layout.today?.calendars);
+/** Of Today, also while the topic is hidden: a rule that names them means them. */
+const sourcesOfToday = ({ config, discovery }: TileContext): Layout["today"] =>
+  todaySources(discovery.rated, config.topics);
 
-const listsOf = ({ hass, discovery }: TileContext): string[] =>
-  existing(hass, discovery.layout.today?.lists);
+const calendarsOf = (context: TileContext): string[] =>
+  existing(context.hass, sourcesOfToday(context)?.calendars);
+
+const listsOf = (context: TileContext): string[] =>
+  existing(context.hass, sourcesOfToday(context)?.lists);
 
 const todayPage = ({ hasPage }: TileContext): TileTap | undefined =>
   hasPage(TOPIC_PATHS.today) ? { page: TOPIC_PATHS.today } : undefined;
@@ -224,7 +240,7 @@ function openingsTile({
   const count = entities.length;
   return {
     ...tile,
-    icon: isSilent ? list.icon : OPEN_ICON,
+    icon: list.icon,
     state: t(hass, isSilent ? "count_not_reachable" : "count_open", { count }),
     isActive: !isSilent,
     tap: { popup: list },
