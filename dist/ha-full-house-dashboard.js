@@ -14254,7 +14254,7 @@ __, v_, y_, b_ = e((() => {
     bottom: 0;
     z-index: 1;
     margin: 0 -16px;
-    padding: 12px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+    padding: 12px 16px calc(20px + var(--popup-inset-below, 0px));
     background: var(--fh-popup);
     display: grid;
     gap: 10px;
@@ -15534,9 +15534,16 @@ n6, r6 = e((() => {
 i6, a6 = e((() => {
 	x(), r6(), i6 = l`
   dialog {
+    /* Home Assistant's values include the bars of a phone that only its app reports. */
+    --bar-above: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+    --bar-below: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+    --edge-above: max(24px, calc(var(--bar-above) + 12px));
+    --edge-below: max(24px, var(--bar-below));
+    /* What the content keeps free at its end; here the whole popup ends above the bar. */
+    --popup-inset-below: 0px;
     width: min(560px, calc(100vw - 32px));
     max-width: none;
-    max-height: min(860px, calc(100dvh - 48px));
+    max-height: min(860px, calc(100dvh - var(--edge-above) - var(--edge-below)));
     padding: 0;
     border: 0;
     border-radius: var(--fh-radius-popup);
@@ -15546,7 +15553,7 @@ i6, a6 = e((() => {
     box-shadow: var(--fh-shadow-popup);
     overflow: hidden;
     /* The upper edge is fixed: whatever changes below, the switch stays under the finger. */
-    margin: max(24px, calc((100dvh - 860px) / 2)) auto auto;
+    margin: max(var(--edge-above), calc((100dvh - 860px) / 2)) auto auto;
     font-family: var(--fh-font);
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
@@ -15642,10 +15649,11 @@ i6, a6 = e((() => {
   }
   @media (max-width: 600px) {
     dialog {
+      --popup-inset-below: var(--bar-below);
       width: 100vw;
-      height: calc(100dvh - 24px);
+      height: calc(100dvh - var(--edge-above));
       max-height: none;
-      margin: 24px 0 0;
+      margin: var(--edge-above) 0 0;
       border-radius: var(--fh-radius-popup) var(--fh-radius-popup) 0 0;
     }
     dialog[open] {
@@ -15654,7 +15662,7 @@ i6, a6 = e((() => {
     .body {
       flex: 1;
       align-content: start;
-      padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: calc(20px + var(--popup-inset-below));
     }
   }
   @media (prefers-reduced-motion: reduce) {
