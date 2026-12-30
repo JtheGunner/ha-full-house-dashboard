@@ -1,6 +1,6 @@
-import type { LocaleKey } from "./en";
+import type { Locale } from "./en";
 
-export const de: Record<LocaleKey, string> = {
+export const de: Locale = {
   home: "Zuhause",
   rooms: "Räume",
   good_morning: "Guten Morgen",
@@ -24,8 +24,8 @@ export const de: Record<LocaleKey, string> = {
   switch_to_light: "Zu Hell wechseln",
   battery_low: "Batterie schwach",
   problem: "Problem",
-  lights_on: "Lichter an",
-  light_on: "Licht an",
+  lights_on: { one: "{count} Licht an", other: "{count} Lichter an" },
+  title_lights_on: { one: "Licht an", other: "Lichter an" },
   open_now: "offen",
   active_now: "Gerade aktiv",
   nothing_active: "Gerade ist nichts aktiv",

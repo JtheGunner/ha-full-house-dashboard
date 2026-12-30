@@ -88,7 +88,7 @@ export const automaticButtons = (hass: HomeAssistant, room: Room, isWide: boolea
 export function roomText(hass: HomeAssistant, room: Room): string {
   const active = (ids: string[]) => ids.filter((id) => isActive(hass.states[id]));
   const lights = active(room.lights).length;
-  if (lights > 0) return `${lights} ${t(hass, lights === 1 ? "light_on" : "lights_on")}`;
+  if (lights > 0) return t(hass, "lights_on", { count: lights });
   const climates = active(room.climates).map((id) => hass.states[id]!);
   if (climates.length > 0) {
     const heats = climates.some(({ state, attributes }) =>

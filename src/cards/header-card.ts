@@ -3,7 +3,7 @@ import type { Discovery } from "../core/discovery/discovery";
 import type { Tile } from "../core/discovery/layout";
 import { EveryMinute } from "../core/every-minute";
 import { lowBatteries, type Home, type Room } from "../core/home-model";
-import { asTitle, languageOf, t, type LocaleKey } from "../core/i18n";
+import { asTitle, languageOf, t, widestCount, type LocaleKey } from "../core/i18n";
 import {
   formatDegrees,
   isActive,
@@ -567,16 +567,22 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const total = this.home(hass).rooms.flatMap((room) => room.lights).length;
     if (total === 0) return [];
     const icon = "mdi:lightbulb-group-outline";
-    const text = t(hass, entities.length === 1 ? "light_on" : "lights_on");
+    const count = entities.length;
     return [
       {
         name: "lights",
         icon,
-        text: `${entities.length} ${text}`,
-        widest: `${"8".repeat(String(total).length)} ${t(hass, "lights_on")}`,
-        isIdle: entities.length === 0,
+        text: t(hass, "lights_on", { count }),
+        widest: widestCount(hass, "lights_on", total),
+        isIdle: count === 0,
         kind: "light",
-        target: { title: asTitle(text), icon, entities, kind: "light", allOff: true },
+        target: {
+          title: t(hass, "title_lights_on", { count }),
+          icon,
+          entities,
+          kind: "light",
+          allOff: true,
+        },
       },
     ];
   }

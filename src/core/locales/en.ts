@@ -1,3 +1,10 @@
+/**
+ * A text with one form for each kind of count that a language tells apart; which these are says
+ * `Intl.PluralRules`. In some languages "one" also stands for 21, so a form always has the number
+ * where English has it, and where English has none it must fit both.
+ */
+export type PluralForms = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
+
 export const en = {
   home: "Home",
   rooms: "Rooms",
@@ -22,8 +29,8 @@ export const en = {
   switch_to_light: "Switch to light mode",
   battery_low: "battery low",
   problem: "problem",
-  lights_on: "lights on",
-  light_on: "light on",
+  lights_on: { one: "{count} light on", other: "{count} lights on" },
+  title_lights_on: { one: "Light on", other: "Lights on" },
   open_now: "open",
   active_now: "Active now",
   nothing_active: "Nothing is active right now",
@@ -447,3 +454,8 @@ export const en = {
 } as const;
 
 export type LocaleKey = keyof typeof en;
+
+/** What every language has to say; a text has forms where the English one has them. */
+export type Locale = {
+  [K in LocaleKey]: (typeof en)[K] extends string ? string : PluralForms;
+};

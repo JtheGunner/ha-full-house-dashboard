@@ -1,21 +1,98 @@
 import { de } from "./locales/de";
-import { en, type LocaleKey } from "./locales/en";
+import { en, type Locale, type LocaleKey } from "./locales/en";
 import type { HomeAssistant } from "./types";
 
 export type { LocaleKey };
 
-const dictionaries: Record<string, Record<LocaleKey, string>> = { en, de };
+type User = Pick<HomeAssistant, "locale" | "language">;
 
-const baseOf = (language: string): string => language.toLowerCase().split("-")[0] ?? "";
+export const dictionaries: Record<string, Locale> = { en, de };
 
-/** The user's language if the dashboard speaks it, else English; also for dates and numbers. */
-export function languageOf(hass: Pick<HomeAssistant, "locale" | "language">): string {
-  const language = hass.locale?.language || hass.language || "";
-  return Object.hasOwn(dictionaries, baseOf(language)) ? language : "en";
+/** From here on, no count below a million needs a form that a smaller one has not needed already. */
+const ALL_FORMS_BY = 200;
+
+const tagOf = (language: string): string => language.replaceAll("_", "-");
+
+function localeOf(language: string): Intl.Locale | undefined {
+  try {
+    return new Intl.Locale(tagOf(language));
+  } catch {
+    // Not a language tag.
+    return undefined;
+  }
 }
 
-export function t(hass: Pick<HomeAssistant, "locale" | "language">, key: LocaleKey): string {
-  return (dictionaries[baseOf(languageOf(hass))] ?? en)[key];
+/**
+ * The dictionary for a language. A region or script comes before the language alone, so that one
+ * that is written differently never gets the wrong one.
+ */
+export function dictionaryOf(language: string): string | undefined {
+  const locale = localeOf(language);
+  if (!locale) return undefined;
+  const { language: base, region } = locale;
+  return [`${base}-${region}`, `${base}-${locale.maximize().script}`, base].find((name) =>
+    Object.hasOwn(dictionaries, name),
+  );
+}
+
+/** What is spoken for each language that was asked for; every text needs it. */
+const spoken = new Map<string, { language: string; dictionary: string }>();
+
+function spokenTo(hass: User): { language: string; dictionary: string } {
+  const wanted = hass.locale?.language || hass.language || "";
+  const known = spoken.get(wanted);
+  if (known) return known;
+  const dictionary = dictionaryOf(wanted);
+  const found = dictionary
+    ? { language: tagOf(wanted), dictionary }
+    : { language: "en", dictionary: "en" };
+  spoken.set(wanted, found);
+  return found;
+}
+
+/** The user's language if the dashboard speaks it, else English; also for dates and numbers. */
+export const languageOf = (hass: User): string => spokenTo(hass).language;
+
+const pluralRules = new Map<string, Intl.PluralRules>();
+
+function categoryOf(language: string, count: number): Intl.LDMLPluralRule {
+  const rules = pluralRules.get(language) ?? new Intl.PluralRules(language);
+  pluralRules.set(language, rules);
+  return rules.select(count);
+}
+
+/** A text before its placeholders are filled, in the form for `count` if it has several. */
+function patternOf(hass: User, key: LocaleKey, count: unknown): string {
+  const { language, dictionary } = spokenTo(hass);
+  const texts: Locale = dictionaries[dictionary] ?? en;
+  const text = texts[key];
+  if (typeof text === "string") return text;
+  return (typeof count === "number" && text[categoryOf(language, count)]) || text.other;
+}
+
+/** In one pass, so that a value such as a name is never taken for a placeholder. */
+const fill = (pattern: string, values: Record<string, string | number>): string =>
+  pattern.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
+    Object.hasOwn(values, name) ? String(values[name]) : placeholder,
+  );
+
+/** A text with its placeholders filled; `count` also decides its form. */
+export const t = (
+  hass: User,
+  key: LocaleKey,
+  values: Record<string, string | number> = {},
+): string => fill(patternOf(hass, key, values.count), values);
+
+/**
+ * Every form of a text that a count up to `max` can need, one per line and with as many digits as
+ * `max`. What has space for all of them keeps its width whatever the count is.
+ */
+export function widestCount(hass: User, key: LocaleKey, max: number): string {
+  const count = "8".repeat(String(max).length);
+  const counts = Array.from({ length: Math.min(max, ALL_FORMS_BY) + 1 }, (_, index) => index);
+  return [...new Set(counts.map((each) => patternOf(hass, key, each)))]
+    .map((pattern) => fill(pattern, { count }))
+    .join("\n");
 }
 
 /** Texts that usually follow a number, such as "lights on", as a title of their own. */
