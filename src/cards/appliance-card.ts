@@ -9,6 +9,7 @@ import { modeOf, styleOf } from "../core/tokens";
 import { isBusy, machineOf } from "../core/topics/machine";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { pillStyles } from "./pill";
 
 export interface ApplianceCardConfig extends FullHouseCardConfig {
   /** The sensor for the state of the machine. */
@@ -17,6 +18,11 @@ export interface ApplianceCardConfig extends FullHouseCardConfig {
 
 /** What a machine is doing and how long it still takes; a tap for the popup. */
 export class ApplianceCard extends FullHouseCard<ApplianceCardConfig> {
+  static override properties = {
+    ...FullHouseCard.properties,
+    pill: { type: Boolean, reflect: true },
+  };
+
   static override styles = [
     cardStyles,
     progressStyles,
@@ -66,7 +72,11 @@ export class ApplianceCard extends FullHouseCard<ApplianceCardConfig> {
         grid-column: 1 / -1;
       }
     `,
+    pillStyles,
   ];
+
+  /** Set by a list that shows its devices as a row of flat pieces. */
+  declare pill: boolean | undefined;
 
   constructor() {
     super();
@@ -105,10 +115,13 @@ export class ApplianceCard extends FullHouseCard<ApplianceCardConfig> {
       <span class="icon"><ha-icon .icon=${view.icon}></ha-icon></span>
       <button class="text cover" @click=${() => this.popup({ entityId: entity })}>
         <span class="name">${name}</span>
-        <span class="figure">${figure}</span>
-        <span class="label">${detail}</span>
+        ${
+          this.pill
+            ? html`<span class="label">${figure}</span>`
+            : html`<span class="figure">${figure}</span> <span class="label">${detail}</span>`
+        }
       </button>
-      ${machine.program?.progress ? progressBar(name, progress) : nothing}
+      ${machine.program?.progress && !this.pill ? progressBar(name, progress) : nothing}
     </div>`;
   }
 }
