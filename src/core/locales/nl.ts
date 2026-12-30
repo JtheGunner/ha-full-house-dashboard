@@ -176,6 +176,9 @@ export const nl: Locale = {
   card_hints_name: "Full House Meldingen",
   card_hints_description:
     "Toont wat je aandacht nodig heeft: gevaren, storingen, onderhoud, planten en bijna lege batterijen.",
+  card_moment_name: "Full House Op het juiste moment",
+  card_moment_description:
+    "Toont wat er nu toe doet. Je stelt het in bij de instellingen van het dashboard.",
   general: "Algemeen",
   title: "Titel",
   name: "Naam",
@@ -307,6 +310,9 @@ export const nl: Locale = {
   moment_no_tasks: "Niets te doen",
   moment_lights_off: "Alles uit",
   moment_nothing: "Nu even niets",
+  moment_otherwise: "Thuis",
+  moment_show_all: "Alles tonen",
+  moment_next: "Tonen wat hierna komt ({place} van {count})",
   tomorrow: "Morgen",
   day_and_time: "{day} {time}",
   in_minutes: "over {value} min",

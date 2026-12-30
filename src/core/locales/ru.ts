@@ -225,6 +225,8 @@ export const ru: Locale = {
   card_hints_name: "Full House: уведомления",
   card_hints_description:
     "Показывает, что требует внимания: опасности, неисправности, обслуживание, растения и разряженные батареи.",
+  card_moment_name: "Full House: в нужный момент",
+  card_moment_description: "Показывает то, что важно сейчас. Настраивается в настройках панели.",
   general: "Общие",
   title: "Заголовок",
   name: "Название",
@@ -387,6 +389,9 @@ export const ru: Locale = {
   moment_no_tasks: "Дел нет",
   moment_lights_off: "Всё погашено",
   moment_nothing: "Сейчас ничего нет",
+  moment_otherwise: "Дома",
+  moment_show_all: "Показать всё",
+  moment_next: "Показать, что будет дальше ({place} из {count})",
   tomorrow: "Завтра",
   day_and_time: "{day} {time}",
   in_minutes: "через {value} мин",

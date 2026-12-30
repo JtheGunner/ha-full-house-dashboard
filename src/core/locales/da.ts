@@ -172,6 +172,9 @@ export const da: Locale = {
   card_hints_name: "Full House Meddelelser",
   card_hints_description:
     "Viser det, der har brug for dig: farer, fejl, vedligeholdelse, planter og lave batterier.",
+  card_moment_name: "Full House På rette tid",
+  card_moment_description:
+    "Viser det, der betyder noget nu. Det sættes op i betjeningspanelets indstillinger.",
   general: "Generelt",
   title: "Titel",
   name: "Navn",
@@ -297,6 +300,9 @@ export const da: Locale = {
   moment_no_tasks: "Intet at gøre",
   moment_lights_off: "Alle er slukket",
   moment_nothing: "Intet lige nu",
+  moment_otherwise: "Hjemme",
+  moment_show_all: "Vis alt",
+  moment_next: "Vis, hvad der kommer bagefter ({place} af {count})",
   tomorrow: "I morgen",
   day_and_time: "{day} {time}",
   in_minutes: "om {value} min.",

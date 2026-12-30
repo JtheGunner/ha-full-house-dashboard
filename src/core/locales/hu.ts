@@ -173,6 +173,9 @@ export const hu: Locale = {
   card_hints_name: "Full House – jelzések",
   card_hints_description:
     "Azt mutatja, ami figyelmet igényel: veszélyek, hibák, karbantartás, növények és merülő elemek.",
+  card_moment_name: "Full House – a megfelelő pillanatban",
+  card_moment_description:
+    "Azt mutatja, ami most számít. Az irányítópult beállításaiban adható meg.",
   general: "Általános",
   title: "Cím",
   name: "Név",
@@ -306,6 +309,9 @@ export const hu: Locale = {
   moment_no_tasks: "Nincs teendő",
   moment_lights_off: "Mind lekapcsolva",
   moment_nothing: "Most nincs semmi",
+  moment_otherwise: "Otthon",
+  moment_show_all: "Összes megjelenítése",
+  moment_next: "A következő megjelenítése ({place}/{count})",
   tomorrow: "Holnap",
   day_and_time: "{day} {time}",
   in_minutes: "{value} perc múlva",

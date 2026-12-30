@@ -1,4 +1,5 @@
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
+import { repeat } from "lit/directives/repeat.js";
 import { cardStyles } from "../cards/base-card";
 import { accentStyle, deviceColor } from "../core/accent";
 import { automaticTap } from "../core/card-actions";
@@ -15,6 +16,13 @@ import type { EmbeddedCard } from "../popup/embedded-card";
 /** A card as the user wrote it; anything else than settings cannot be made into one. */
 const isCardConfig = (card: unknown): card is LovelaceCardConfig =>
   typeof card === "object" && card !== null && !Array.isArray(card);
+
+/** By what a tile is told from the others; the same device can be named twice. */
+const keyOf = (tiles: MomentTile[]) => {
+  const ids = tiles.map(({ id }) => id);
+  return ({ id }: MomentTile, index: number): string =>
+    ids.indexOf(id) === index ? id : `${id} ${index}`;
+};
 
 /**
  * What the moment area shows: tiles or cards of the user, all of them. The stage of the card and
@@ -127,7 +135,7 @@ export class MomentContentView extends LitElement {
   private height: number | undefined;
   private sizes: ResizeObserver | undefined;
 
-  /** Resolves when every card is made or has failed; another promise for other cards. */
+  /** Resolves when every card is made or has failed and never rejects; another promise for other cards. */
   get ready(): Promise<void> {
     if (!this.made || this.made.cards !== this.cards)
       this.made = { cards: this.cards, ready: this.whenMade() };
@@ -167,7 +175,9 @@ export class MomentContentView extends LitElement {
       return hass ? html`<div class="surface nothing">${t(hass, "moment_nothing")}</div>` : nothing;
     return html`${
       hass && tiles.length > 0
-        ? html`<div class="tiles">${tiles.map((tile) => this.tile(hass, tile))}</div>`
+        ? html`<div class="tiles">
+            ${repeat(tiles, keyOf(tiles), (tile) => this.tile(hass, tile))}
+          </div>`
         : nothing
     }
     ${
@@ -229,9 +239,10 @@ export class MomentContentView extends LitElement {
   }
 
   private async whenMade(): Promise<void> {
-    await this.updateComplete;
+    // What goes wrong shows in its own place; whoever waits only wants to know that it is over.
+    await Promise.allSettled([this.updateComplete]);
     const cards = this.renderRoot.querySelectorAll<EmbeddedCard>("fh-embedded-card");
-    await Promise.all(
+    await Promise.allSettled(
       [...cards].map(async (card) => {
         // Its first update starts to make the card, the one after that shows it.
         await card.updateComplete;

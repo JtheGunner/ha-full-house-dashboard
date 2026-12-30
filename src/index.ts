@@ -9,6 +9,7 @@ import { HeaderCard } from "./cards/header-card";
 import { HeadingCard } from "./cards/heading-card";
 import { HintsCard } from "./cards/hints-card";
 import { HouseholdCard } from "./cards/household-card";
+import { MomentCard } from "./cards/moment-card";
 import { NavigationCard } from "./cards/navigation-card";
 import { registerCards } from "./cards/picker";
 import { RoomCard } from "./cards/room-card";
@@ -75,6 +76,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-navigation-card": NavigationCard,
   "fh-active-card": ActiveCard,
   "fh-hints-card": HintsCard,
+  "fh-moment-card": MomentCard,
   "fh-appliance-card": ApplianceCard,
   "fh-today-card": TodayCard,
   "fh-today-page-card": TodayPageCard,

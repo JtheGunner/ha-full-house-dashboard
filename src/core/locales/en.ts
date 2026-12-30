@@ -185,6 +185,8 @@ export const en = {
   card_hints_name: "Full House Hints",
   card_hints_description:
     "Shows what needs you: dangers, faults, upkeep, plants and low batteries.",
+  card_moment_name: "Full House Moment",
+  card_moment_description: "Shows what matters now. Set it up in the settings of the dashboard.",
   general: "General",
   title: "Title",
   name: "Name",
@@ -337,6 +339,13 @@ export const en = {
   moment_lights_off: "All off",
   // The moment area has neither a tile nor a card to show.
   moment_nothing: "Nothing right now",
+  // The name of the moment area while none of its rules applies.
+  moment_otherwise: "At home",
+  // The button in its head that opens a popup with the content that did not fit.
+  moment_show_all: "Show all",
+  // What the button with the dots does, for a screen reader. The area shows one content of several
+  // of the day: {place} is the number of the one that is shown, {count} is how many there are.
+  moment_next: "Show what comes next ({place} of {count})",
   tomorrow: "Tomorrow",
   // A weekday or "Tomorrow", then a time, such as "Tomorrow 15:00".
   day_and_time: "{day} {time}",

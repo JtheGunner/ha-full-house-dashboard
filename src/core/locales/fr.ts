@@ -178,6 +178,9 @@ export const fr: Locale = {
   card_hints_name: "Full House – Alertes",
   card_hints_description:
     "Affiche ce qui a besoin de vous : dangers, pannes, entretien, plantes et batteries faibles.",
+  card_moment_name: "Full House – Le bon moment",
+  card_moment_description:
+    "Affiche ce qui compte maintenant. Se configure dans les paramètres du tableau de bord.",
   general: "Général",
   title: "Titre",
   name: "Nom",
@@ -310,6 +313,9 @@ export const fr: Locale = {
   moment_no_tasks: "Rien à faire",
   moment_lights_off: "Toutes éteintes",
   moment_nothing: "Rien pour le moment",
+  moment_otherwise: "À la maison",
+  moment_show_all: "Tout afficher",
+  moment_next: "Afficher la suite ({place} sur {count})",
   tomorrow: "Demain",
   day_and_time: "{day} {time}",
   in_minutes: "dans {value} min",

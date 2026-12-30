@@ -219,6 +219,9 @@ export const cs: Locale = {
   card_hints_name: "Full House – upozornění",
   card_hints_description:
     "Zobrazí, co vyžaduje pozornost: nebezpečí, poruchy, údržbu, rostliny a slabé baterie.",
+  card_moment_name: "Full House – v pravý čas",
+  card_moment_description:
+    "Zobrazí, na čem právě teď záleží. Nastavuje se v nastavení ovládacího panelu.",
   general: "Obecné",
   title: "Titulek",
   name: "Název",
@@ -380,6 +383,9 @@ export const cs: Locale = {
   moment_no_tasks: "Není co dělat",
   moment_lights_off: "Vše zhasnuto",
   moment_nothing: "Právě teď nic",
+  moment_otherwise: "Doma",
+  moment_show_all: "Zobrazit vše",
+  moment_next: "Zobrazit, co přijde potom ({place} z {count})",
   tomorrow: "Zítra",
   day_and_time: "{day} {time}",
   in_minutes: "za {value} min",

@@ -173,6 +173,9 @@ export const sv: Locale = {
   card_hints_name: "Full House Meddelanden",
   card_hints_description:
     "Visar det som behöver dig: faror, fel, underhåll, växter och svaga batterier.",
+  card_moment_name: "Full House I rätt tid",
+  card_moment_description:
+    "Visar det som är viktigt nu. Ställs in i kontrollpanelens inställningar.",
   general: "Allmänt",
   title: "Rubrik",
   name: "Namn",
@@ -299,6 +302,9 @@ export const sv: Locale = {
   moment_no_tasks: "Inget att göra",
   moment_lights_off: "Alla är släckta",
   moment_nothing: "Inget just nu",
+  moment_otherwise: "Hemma",
+  moment_show_all: "Visa allt",
+  moment_next: "Visa vad som kommer härnäst ({place} av {count})",
   tomorrow: "I morgon",
   day_and_time: "{day} {time}",
   in_minutes: "om {value} min",

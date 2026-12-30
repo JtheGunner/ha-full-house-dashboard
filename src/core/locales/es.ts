@@ -174,6 +174,9 @@ export const es: Locale = {
   card_hints_name: "Full House – Avisos",
   card_hints_description:
     "Muestra lo que te necesita: peligros, averías, mantenimiento, plantas y baterías bajas.",
+  card_moment_name: "Full House – En el momento justo",
+  card_moment_description:
+    "Muestra lo que importa ahora. Se configura en los ajustes del panel de control.",
   general: "General",
   title: "Título",
   name: "Nombre",
@@ -306,6 +309,9 @@ export const es: Locale = {
   moment_no_tasks: "Nada que hacer",
   moment_lights_off: "Todas apagadas",
   moment_nothing: "Nada por ahora",
+  moment_otherwise: "En casa",
+  moment_show_all: "Mostrar todo",
+  moment_next: "Mostrar lo que viene después ({place} de {count})",
   tomorrow: "Mañana",
   day_and_time: "{day} {time}",
   in_minutes: "en {value} min",

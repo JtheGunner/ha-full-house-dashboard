@@ -173,6 +173,9 @@ export const de: Locale = {
   card_hints_name: "Full House Hinweise",
   card_hints_description:
     "Zeigt, was dich braucht: Gefahren, Störungen, Wartung, Pflanzen und schwache Batterien.",
+  card_moment_name: "Full House Zur richtigen Zeit",
+  card_moment_description:
+    "Zeigt, was gerade zählt. Eingerichtet wird es in den Einstellungen des Dashboards.",
   general: "Allgemein",
   title: "Titel",
   name: "Name",
@@ -300,6 +303,9 @@ export const de: Locale = {
   moment_no_tasks: "Nichts zu tun",
   moment_lights_off: "Alle aus",
   moment_nothing: "Gerade nichts",
+  moment_otherwise: "Zuhause",
+  moment_show_all: "Alles zeigen",
+  moment_next: "Zeigen, was danach kommt ({place} von {count})",
   tomorrow: "Morgen",
   day_and_time: "{day} {time}",
   in_minutes: "in {value} min",

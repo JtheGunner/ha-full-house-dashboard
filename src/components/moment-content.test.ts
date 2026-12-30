@@ -182,6 +182,21 @@ describe("fh-moment-content tiles", () => {
     expect(other!.getAttribute("style")).not.toContain(WARNING);
   });
 
+  it("keep their element when another one comes before them", async () => {
+    const element = await show({ tiles: [lamp, tile("switch.coffee")] });
+    const [first, second] = tilesOf(element);
+    element.tiles = [tile("scene.cosy"), tile("switch.coffee"), lamp];
+    await element.updateComplete;
+    expect(tilesOf(element).slice(1)).toEqual([second, first]);
+  });
+
+  it("can name the same device twice", async () => {
+    const element = await show({ tiles: [lamp, lamp] });
+    element.tiles = [lamp, tile("switch.coffee"), lamp];
+    await element.updateComplete;
+    expect(tilesOf(element).map(textOf)).toEqual(["Lamp On", "switch.coffee off", "Lamp On"]);
+  });
+
   it("are ready at once", async () => {
     const element = await show({ tiles: [lamp] });
     await expect(element.ready).resolves.toBeUndefined();
@@ -237,6 +252,14 @@ describe("fh-moment-content cards", () => {
     expect(second).not.toBe(first);
     await second;
     expect(embedded(element)[0]!.card).toBeDefined();
+  });
+
+  it("is ready also when a card fails in a way that nobody foresaw", async () => {
+    helpers();
+    const element = await show({ cards: [{ type: "gauge" }, { type: "map" }] });
+    embedded(element)[0]!.loaded = Promise.reject(new Error("boom"));
+    element.cards = [{ type: "gauge" }, { type: "map" }];
+    await expect(element.ready).resolves.toBeUndefined();
   });
 
   it("hands on a new hass without making the cards again", async () => {
