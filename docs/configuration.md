@@ -239,8 +239,10 @@ Without a room: a greeting, the date and what matters in the home. With a room: 
 | `hide_date`  | `true`: no date. A room has none anyway                             | Shown                          |
 | `hide_chips` | List of the chips below the title to leave out, from the list below | All that have something to say |
 
-- Without a room: `weather`, `problems`, `lights`, `openings`, `batteries`, `all_good`
+- Without a room: `weather`, `problems`, `lights`, `openings`, `batteries`, `all_good`, `dark_mode`
 - With a room: `temperature`, `humidity`, `presence`
+
+`dark_mode` is the last chip, only an icon. A tap switches between light and dark, for your user and in all of Home Assistant; your theme and its colours stay. To let the mode follow your device again, choose "Auto" for the theme in your Home Assistant user profile. The chip is missing when the chosen theme does not have both modes.
 
 "All good" counts hidden warnings as well: while there is a problem, an open window or door or a low battery, it does not appear.
 

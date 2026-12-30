@@ -532,6 +532,7 @@ describe("the editor of the header card", () => {
       "openings",
       "batteries",
       "all_good",
+      "dark_mode",
     ]);
     await fill(element, { room: "bath" });
     expect(chips(element)).toEqual(["temperature", "humidity", "presence"]);

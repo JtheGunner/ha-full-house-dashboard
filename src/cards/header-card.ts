@@ -4,6 +4,7 @@ import { asTitle, languageOf, t, type LocaleKey } from "../core/i18n";
 import { formatDegrees, isActive, type KindName, temperatureOf } from "../core/state";
 import { accentStyle } from "../core/accent";
 import { checkOptions } from "../core/card-options";
+import { canSwitchMode, switchMode } from "../core/dark-mode";
 import { KINDS, modeOf, styleOf } from "../core/tokens";
 import { adaptFrame } from "../core/page";
 import { timeByClock, type TimeOfDay } from "../core/time-of-day";
@@ -23,6 +24,7 @@ export const CHIPS = [
   "humidity",
   "presence",
   "all_good",
+  "dark_mode",
 ] as const;
 
 export interface HeaderCardConfig extends FullHouseCardConfig {
@@ -51,8 +53,11 @@ interface Chip {
   /** What the chip is about; it gives the icon its colour. */
   kind?: KindName;
   isWarning?: boolean;
+  /** Empty for a chip that shows only its icon; its action has the label then. */
   text: string;
   target?: PopupTarget;
+  /** What a tap does instead of opening a popup. */
+  action?: { label: string; run: () => void };
   /** Keeps the chip as wide as this text would be. */
   widest?: string;
   /** Shows a zero and opens nothing. */
@@ -287,17 +292,20 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       ? html`<span class="steady" data-widest=${chip.widest}>${chip.text}</span>`
       : chip.text;
     const content = html`<ha-icon .icon=${chip.icon}></ha-icon>${text}`;
-    const { target } = chip;
+    const { target, action } = chip;
+    const run = action?.run ?? (target && (() => this.popup(target)));
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
     const isColored = chip.kind && (style === "lamplight" || style === "rooms");
     const accent = isColored ? accentStyle(KINDS[chip.kind!][mode], style, mode) : "";
     const className = `chip surface ${chip.isWarning ? "warning" : ""}`;
-    return target
+    return run
       ? html`<button
           class=${className}
           style=${accent}
+          aria-label=${action?.label ?? nothing}
+          title=${action?.label ?? nothing}
           ?disabled=${chip.isIdle}
-          @click=${() => this.popup(target)}
+          @click=${run}
         >
           ${content}
         </button>`
@@ -357,6 +365,16 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         icon: "mdi:check-circle-outline",
         kind: "cover",
         text: t(hass, "all_good"),
+      });
+    if (canSwitchMode(hass))
+      chips.push({
+        name: "dark_mode",
+        icon: "mdi:theme-light-dark",
+        text: "",
+        action: {
+          label: t(hass, modeOf(hass) === "dark" ? "switch_to_light" : "switch_to_dark"),
+          run: () => switchMode(this, hass),
+        },
       });
     return chips;
   }
