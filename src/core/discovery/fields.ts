@@ -388,10 +388,10 @@ function choose(
   });
 }
 
-/** In a field, only its own meanings count. What is left out keeps what it says. */
+/** In a field, only its own meanings count. What is left out keeps what it says, as a candidate has it. */
 function meaningFor(choice: SourceChoice, fact: Fact, meaning: Meaning | undefined): string {
   if (choice === "leave_out")
-    return meaning?.name ?? (isOfEverydayLife(fact) ? fact.deviceClass : OTHER);
+    return isOfEverydayLife(fact) ? fact.deviceClass : (meaning?.name ?? OTHER);
   return meaning?.field === choice ? meaning.name : OTHER;
 }
 

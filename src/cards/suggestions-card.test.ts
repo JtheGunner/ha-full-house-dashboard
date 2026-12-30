@@ -7,7 +7,7 @@ import { topicHass } from "../../test/topics";
 import type { FullHouseConfig } from "../core/config";
 import { markGenerated } from "../core/saved-dashboard";
 import { forgetDashboards } from "../core/shown-dashboard";
-import { chooseField } from "../core/topics-edit";
+import { chooseField, chooseSource } from "../core/topics-edit";
 import type { HomeAssistant } from "../core/types";
 import { SuggestionsCard } from "./suggestions-card";
 
@@ -173,6 +173,16 @@ describe("fh-suggestions-card", () => {
     expect(element.hidden).toBe(false);
     expect(textOf(find(element, "button"))).toBe("1 suggestion");
     expect(told).toEqual([{ value: true }]);
+  });
+
+  it("counts at once that one answer is enough for all of a kind", async () => {
+    const plug = sensor("plug", "state", { id: "switch.plug", platform: "mystery_meters" });
+    const element = await card(home([...meters, plug]));
+    expect(textOf(find(element, "button"))).toBe("1 suggestion");
+    const left = chooseSource({ type: "custom:full-house" }, "water_1", "leave_out");
+    element.config = { type: "", dashboard: generated(left) };
+    await element.updateComplete;
+    expect(element.hidden).toBe(true);
   });
 
   it("appears once a value is known", async () => {

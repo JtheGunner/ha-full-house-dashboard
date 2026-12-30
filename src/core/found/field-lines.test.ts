@@ -21,7 +21,7 @@ import type { HomeAssistant } from "../types";
 import { changedText, stateOf } from "./choices";
 import { leaveAllOut } from "./field-choices";
 import { foundIn } from "./lines";
-import { restOf } from "./rest";
+import { addableIn, restOf } from "./rest";
 
 const NAMES: Record<string, string> = {
   "component.mystery_code.title": "Code host",
@@ -468,6 +468,21 @@ describe("many devices of one integration", () => {
     expect(change(start.config).topics).toEqual({
       sources: { mystery_meters: "leave_out", tank: "leave_out" },
     });
+  });
+
+  it("get no line when another one was left out, and stay in the rest", () => {
+    const socket = single("switch", "plug", undefined, { platform: "mystery_meters" });
+    const now = at([...METERS, socket], {
+      sources: { meter_1: "leave_out", meter_2: "leave_out" },
+    });
+    expect(written(now)).toEqual([
+      "left_out: Meter 1 | Left out by you [show]",
+      "left_out: Meter 2 | Left out by you [show]",
+    ]);
+    expect(restOf(now.hass, now.discovery)!.sources).toMatchObject([
+      { id: "mystery_meters", count: 301 },
+    ]);
+    expect(addableIn(now.hass, now.config)).toContain("mystery_meters");
   });
 
   it("can still be decided by a line of before there was a second one", () => {

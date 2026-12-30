@@ -1129,6 +1129,27 @@ describe("fields of life and suggestions on fh-found-card", () => {
     expect(button(next, "Leave all out").disabled).toBe(true);
   });
 
+  it("asks no more about others of a kind once it is opened again, and moves nothing before", async () => {
+    const meters = ["One", "Two", "Three"].map((name) =>
+      value(name, "use", { platform: "mystery_meters", attributes: { device_class: "water" } }),
+    );
+    const plug = value("Plug", "state", { id: "switch.plug", platform: "mystery_meters" });
+    const home = [...meters, plug, ...POOL];
+    const { element, server, hass } = await open(home);
+    const before = names(element);
+    expect(before).toEqual(["Pool", "One"]);
+    await press(element, "Leave out: One");
+    expect(names(element)).toEqual(before);
+    const next = await drawnAnew(element, server);
+    expect(names(next)).toEqual(before);
+    window.history.replaceState(null, "", "/my-home/home");
+    next.remove();
+    window.history.replaceState(null, "", PAGE);
+    const again = await show(hass, server.saved.strategy!);
+    expect(headings(again)).toContain("Left out · 1");
+    expect(labels(again)).toEqual(["Show: Pool", "Leave out: Pool"]);
+  });
+
   it("agrees on both lines of a watch, whatever is pressed on either", async () => {
     const watch = ["steps", "heart_rate"].map((key) => value("Watch", key));
     const server = new Server({ fields: { health: "show" } });

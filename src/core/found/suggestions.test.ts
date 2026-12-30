@@ -169,14 +169,74 @@ describe("many devices of one integration", () => {
     ]);
   });
 
+  it("are asked about after one was left out when the integration only carries them", () => {
+    const config = chooseSource(configOf(), "meter_1", "leave_out");
+    expect(keysOf(water(3, "mqtt"), { config })).toEqual(["source meter_2", "source meter_3"]);
+  });
+
+  it("are not asked about together after one of them was left out", () => {
+    const config = chooseSource(configOf(), "meter_1", "leave_out");
+    expect(keysOf(water(300, "mystery_meters"), { config })).toEqual([]);
+  });
+
   describe("beside a socket", () => {
     const socket = single("switch", "plug", undefined, { platform: "mystery_meters" });
     const mixed = [...water(300, "mystery_meters"), socket, ...tank];
 
     it("take one place at a time", () => {
       expect(keysOf(mixed)).toEqual(["source meter_1", "source tank"]);
-      const config = chooseSource(configOf(), "meter_1", "leave_out");
+      const config = chooseSource(configOf(), "meter_1", "environment");
       expect(keysOf(mixed, { config })).toEqual(["source meter_2", "source tank"]);
+    });
+
+    describe("once one of them was left out", () => {
+      const without = (id: string) => chooseSource(configOf(), id, "leave_out");
+      const flow = (device: string): FixtureEntity =>
+        sensor(device, "flow", {
+          platform: "mystery_meters",
+          attributes: { device_class: "volume_flow_rate" },
+        });
+
+      it("are not asked about any more, until that is taken back", () => {
+        const config = without("meter_1");
+        expect(keysOf(mixed, { config })).toEqual(["source tank"]);
+        expect(keysOf(mixed, { config: chooseSource(config, "meter_1") })).toEqual([
+          "source meter_1",
+          "source tank",
+        ]);
+      });
+
+      it("are still a question where they measure something further", () => {
+        const entities = [...mixed, flow("meter_7")];
+        expect(keysOf(entities, { config: without("meter_1") })).toEqual([
+          "source meter_7",
+          "source tank",
+        ]);
+        expect(keysOf(entities, { config: without("meter_7") })).toEqual(["source tank"]);
+      });
+
+      it("compare what is measured, whatever the keys say", () => {
+        const named = mixed.map((entity) =>
+          entity.device === "meter_1" ? { ...entity, key: "sleep_water" } : entity,
+        );
+        expect(keysOf(named, { config: without("meter_1") })).toEqual(["source tank"]);
+      });
+
+      it("know the integration also on a device that others add to", () => {
+        const added = sensor("meter_1", "rate", {
+          platform: "mystery_router",
+          attributes: { device_class: "data_rate" },
+        });
+        expect(keysOf([added, ...mixed], { config: without("meter_1") })).toEqual(["source tank"]);
+      });
+
+      it("stay as long as they were offered before", () => {
+        const offered = new Set(["source meter_2"]);
+        expect(keysOf(mixed, { offered, config: without("meter_1") })).toEqual([
+          "source meter_2",
+          "source tank",
+        ]);
+      });
     });
 
     it("keep what was offered, and add no other as long as that is undecided", () => {

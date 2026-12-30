@@ -80,20 +80,47 @@ export const watchedForSuggestions = ({ fields: { fields, candidates } }: Discov
 const originOf = ({ key, source }: Suggestion): string =>
   source && !CARRIERS.has(source.platform) ? `platform ${source.platform}` : key;
 
+const meaningsOf = ({ values }: Source): string[] => values.map(({ meaning }) => meaning);
+
+/**
+ * Whether the user left out a device of the same integration that measures all of this as well. An
+ * integration that only carries devices says nothing about how alike they are.
+ */
+function answeredBy(leftOut: Source[]): (source: Source) => boolean {
+  const answers = leftOut.map((source) => {
+    const ids = new Set(source.values.flatMap(({ entities }) => entities));
+    const facts = source.things.flatMap((thing) => thing.facts.filter(({ id }) => ids.has(id)));
+    return {
+      platforms: new Set(facts.map(({ platform }) => platform)),
+      meanings: new Set(meaningsOf(source)),
+    };
+  });
+  return (source) =>
+    !CARRIERS.has(source.platform) &&
+    answers.some(
+      ({ platforms, meanings }) =>
+        platforms.has(source.platform) &&
+        meaningsOf(source).every((meaning) => meanings.has(meaning)),
+    );
+}
+
 /** `offered`: keys that stay as long as they are undecided, whatever their values say by now. */
 export function suggestionsOf(
   hass: HomeAssistant,
-  { fields: { fields, candidates }, shown }: Discovery,
+  { fields: { fields, candidates, leftOut }, shown }: Discovery,
   now = new Date(),
   offered: ReadonlySet<string> = new Set(),
 ): Suggestion[] {
   if (!hass.user?.is_admin) return [];
+  const isAnswered = answeredBy(leftOut);
   const isWorthIt = ({ key, field, source }: Suggestion): boolean => {
     if (offered.has(key)) return true;
     if (field)
       return field.isNew && field.sources.some((item) => isCurrent(hass, item, field.name, now));
     return (
-      !entitiesOf(source).some((id) => shown.has(id)) && isCurrent(hass, source, undefined, now)
+      !isAnswered(source) &&
+      !entitiesOf(source).some((id) => shown.has(id)) &&
+      isCurrent(hass, source, undefined, now)
     );
   };
   const open = ORDER.flatMap((name) =>
