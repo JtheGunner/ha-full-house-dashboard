@@ -92,6 +92,10 @@ const allGoodChip = (hass: HomeAssistant): Chip => ({
   text: t(hass, "all_good"),
 });
 
+/** The width for every count with as many digits, whose form can be longer or shorter. */
+const widestLike = (hass: HomeAssistant, text: LocaleKey, count: number): string =>
+  widestCount(hass, text, 10 ** String(count).length - 1);
+
 const activeOf = (hass: HomeAssistant, pick: (room: Room) => string[], home: Home): string[] =>
   home.rooms.flatMap(pick).filter((id) => isActive(hass.states[id]));
 
@@ -462,12 +466,16 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     return topics && untoldOf(hass, this.dashboard, discovery, topics, new Date());
   }
 
-  private deviceChip(hass: HomeAssistant, { figure, title, topic, entities }: Untold): Chip {
+  private deviceChip(
+    hass: HomeAssistant,
+    { figure, counted, title, topic, entities }: Untold,
+  ): Chip {
     const { icon } = TOPIC_LOOKS[topic];
     return {
       name: "device",
       icon,
       text: figure,
+      widest: counted && widestLike(hass, counted.text, counted.count),
       target: { title: t(hass, title), icon, entities },
     };
   }
@@ -486,14 +494,16 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       entities: string[],
       kind?: KindName,
     ): void => {
-      if (entities.length === 0) return;
+      const count = entities.length;
+      if (count === 0) return;
       chips.push({
         name,
         icon,
         kind,
         isWarning: kind === undefined,
-        text: t(hass, text, { count: entities.length }),
-        target: { title: t(hass, title), icon, entities, kind },
+        text: t(hass, text, { count }),
+        widest: widestLike(hass, text, count),
+        target: { title: t(hass, title, { count }), icon, entities, kind },
       });
     };
     const weather = home.weather ? hass.states[home.weather] : undefined;

@@ -196,7 +196,7 @@ export class VacuumControls extends DeviceControls {
         ?disabled=${text === "" && alertHeight === undefined}
         @click=${this.toggleAlert}
       >
-        ${text || (isSilent ? t(hass, "title_not_reachable") : t(hass, "all_good"))}
+        ${text || (isSilent ? t(hass, "device_not_reachable") : t(hass, "all_good"))}
       </button>
     </div>`;
   }

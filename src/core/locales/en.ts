@@ -27,13 +27,15 @@ export const en = {
   all_good: "All good",
   switch_to_dark: "Switch to dark mode",
   switch_to_light: "Switch to light mode",
-  // Below, `title_…` is the title of a list, and in part also the state of a single device.
+  // `count_…` is a short text in the header or on a tile, `title_…` the title of the list behind it.
   count_batteries_low: { one: "{count} battery low", other: "{count} battery low" },
   title_batteries_low: "Battery low",
-  count_problems: { one: "{count} problem", other: "{count} problem" },
-  title_problems: "Problem",
+  // Detectors that warn (smoke, gas, water) and sensors that report a problem.
+  count_problems: { one: "{count} problem", other: "{count} problems" },
+  title_problems: { one: "Problem", other: "Problems" },
   lights_on: { one: "{count} light on", other: "{count} lights on" },
   title_lights_on: { one: "Light on", other: "Lights on" },
+  // Windows, doors, locks and gates that are open: a state, not the button `open`.
   count_open: { one: "{count} open", other: "{count} open" },
   title_open: "Open",
   active_now: "Active now",
@@ -202,7 +204,7 @@ export const en = {
   add_popup_kind: "Add for all devices of a kind",
   reset_content: "Reset content to default",
   no_form: "The form is not available here. Change the settings in the code of the dashboard.",
-  not_applied: "The latest change does not count yet:",
+  not_applied: "The latest change does not count yet: {details}",
   pages: "Pages",
   program: "Program",
   phase: "Phase",
@@ -215,14 +217,19 @@ export const en = {
   program_stopped: "Stopped",
   program_off: "Off",
   done_at: "done at {time}",
+  // A caption beside a time of day.
   title_done_at: "Done at",
   // What is left of the time, such as "42 min" or "1:20 h".
   minutes_left: "{value} min",
   hours_left: "{value} h",
+  // Devices, doors, windows and detectors.
   count_not_reachable: { one: "{count} not reachable", other: "{count} not reachable" },
   title_not_reachable: "Not reachable",
+  // The state of one device, door, detector or alarm system.
+  device_not_reachable: "Not reachable",
+  // Devices, such as a finished washing machine or a dry plant.
   count_need_you: { one: "{count} needs you", other: "{count} need you" },
-  // The form fits the number of names, which the text itself does not have.
+  // Names of devices. The form fits how many there are, which the text itself does not say.
   need_you_names: { one: "needs you: {names}", other: "need you: {names}" },
   title_needs_you: "Needs you",
   all_done: "All done",
@@ -241,12 +248,17 @@ export const en = {
   plant_humidity_high: "Humidity too high",
   plant_brightness_low: "Brightness too low",
   plant_brightness_high: "Brightness too high",
+  // The state of one plant sensor.
+  device_battery_low: "Battery low",
   all_closed: "All closed",
+  // Doors, windows, locks and detectors that the dashboard keeps an eye on.
   count_watched: { one: "{count} watched", other: "{count} watched" },
   door_open: "Door open",
   window_open: "Window open",
   door_lock_silent: "Lock not reachable",
+  // The drive of a gate or garage door.
   door_opener_silent: "Opener not reachable",
+  // The sensor that tells whether a door or window is open.
   door_contact_silent: "Contact not reachable",
   without_area: "Other",
   no_danger: "No danger",
@@ -308,7 +320,9 @@ export const en = {
     "The automatic selection finds this. You can correct it, and your choice counts at once for the cards that are on your dashboard. New tiles, cards and pages no longer appear by themselves, because you edit it by hand now.",
   found_no_tile:
     "Your dashboard has no tile for these devices, and no list of Security or Household that always shows them. What has a room stays in it.",
-  found_header_speaks: "The header card says when these devices need you.",
+  // The text above and one more sentence.
+  found_no_tile_but_header:
+    "Your dashboard has no tile for these devices, and no list of Security or Household that always shows them. What has a room stays in it. The header card says when these devices need you.",
   found_alone:
     "A single device gets no topic of its own. It stays in its room, and the top of the home view says when it needs you.",
   found_nothing:
@@ -349,6 +363,7 @@ export const en = {
   found_default_list:
     "Home Assistant sets this list up by itself. It appears in Today as soon as there is a calendar or another list.",
   found_today_gone: "Your dashboard has no card for today any more",
+  // The count is always 20.
   found_too_many:
     "This service has more than {count} of them, and only the first {count} are shown",
   found_counting: "Week numbers and the like are left out",
@@ -386,11 +401,12 @@ export const en = {
   found_plants: { one: "{count} plant", other: "{count} plants" },
   found_calendars: { one: "{count} calendar", other: "{count} calendars" },
   found_lists: { one: "{count} to-do list", other: "{count} to-do lists" },
+  // Sensors on doors and windows, not people.
   found_contacts: { one: "{count} contact", other: "{count} contacts" },
   found_socket_list: { one: "{count} socket", other: "{count} sockets" },
-  found_people: { one: "{count} Person", other: "{count} People" },
-  found_devices: { one: "{count} Device", other: "{count} Devices" },
-  found_entities: { one: "{count} Entity", other: "{count} Entities" },
+  found_people: { one: "{count} person", other: "{count} people" },
+  found_devices: { one: "{count} device", other: "{count} devices" },
+  found_entities: { one: "{count} entity", other: "{count} entities" },
   further_values: { one: "{count} further value", other: "{count} further values" },
   // `{values}` is the text above, with its number.
   of_integrations: {

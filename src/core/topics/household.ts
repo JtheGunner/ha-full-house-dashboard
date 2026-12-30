@@ -94,7 +94,7 @@ const PLANT_PROBLEMS = new Map<string, LocaleKey>([
   ["illuminance high", "plant_brightness_high"],
   ["brightness low", "plant_brightness_low"],
   ["brightness high", "plant_brightness_high"],
-  ["battery low", "title_batteries_low"],
+  ["battery low", "device_battery_low"],
 ]);
 
 export function householdOf(
@@ -124,7 +124,7 @@ export function householdOf(
       .map(({ line }) => line),
     silent: silent.map((device) => ({
       ...lineOf(hass, device, []).line,
-      text: t(hass, "title_not_reachable"),
+      text: t(hass, "device_not_reachable"),
       pieces: undefined,
       level: undefined,
     })),

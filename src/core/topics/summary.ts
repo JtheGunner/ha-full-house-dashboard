@@ -100,6 +100,8 @@ export function summaryOf(
 /** What devices report of which nothing on the page speaks yet. */
 export interface Untold {
   figure: string;
+  /** What the figure counts, unless it is the state of an alarm system. */
+  counted?: { text: LocaleKey; count: number };
   title: LocaleKey;
   /** The topic that reports; `home` when both do. */
   topic: Tile["topic"];
@@ -157,8 +159,13 @@ export function untoldOf(
   ).map(([title, found]) => [title, found.filter(isNew).map(({ entity }) => entity)]);
   const present = kinds.filter(([, entities]) => entities.length > 0);
   if (present.length === 0) return undefined;
+  const count = present[0]![1].length;
   return {
     figure: summaryOf(hass, config, { topic: "home", household, security }, now).figure,
+    counted:
+      pending.length > 0
+        ? undefined
+        : { text: needs.length > 0 ? "count_need_you" : "count_not_reachable", count },
     title: present.length === 1 ? present[0]![0] : "devices",
     topic: isHouseholdSpeaking ? (isSecuritySpeaking ? "home" : "household") : "security",
     entities: present.flatMap(([, entities]) => entities),

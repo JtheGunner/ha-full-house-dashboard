@@ -89,7 +89,7 @@ function saysOf(
   state: MachineView["state"],
   now: Date,
 ): Omit<MachineView, "entity" | "name" | "icon" | "state"> {
-  if (state === "unreachable") return { figure: t(hass, "title_not_reachable"), detail: "" };
+  if (state === "unreachable") return { figure: t(hass, "device_not_reachable"), detail: "" };
   const word = t(hass, `program_${state}`);
   if (state === "off") return { figure: word, detail: "" };
   const name = wordsOf(hass, program.program);

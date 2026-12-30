@@ -24,8 +24,8 @@ export const de: Locale = {
   switch_to_light: "Zu Hell wechseln",
   count_batteries_low: { one: "{count} Batterie schwach", other: "{count} Batterie schwach" },
   title_batteries_low: "Batterie schwach",
-  count_problems: { one: "{count} Problem", other: "{count} Problem" },
-  title_problems: "Problem",
+  count_problems: { one: "{count} Problem", other: "{count} Probleme" },
+  title_problems: { one: "Problem", other: "Probleme" },
   lights_on: { one: "{count} Licht an", other: "{count} Lichter an" },
   title_lights_on: { one: "Licht an", other: "Lichter an" },
   count_open: { one: "{count} offen", other: "{count} offen" },
@@ -198,7 +198,7 @@ export const de: Locale = {
   reset_content: "Inhalt auf Standard zurücksetzen",
   no_form:
     "Das Formular ist hier nicht verfügbar. Ändere die Einstellungen im Code des Dashboards.",
-  not_applied: "Die letzte Änderung gilt noch nicht:",
+  not_applied: "Die letzte Änderung gilt noch nicht: {details}",
   pages: "Seiten",
   program: "Programm",
   phase: "Phase",
@@ -216,6 +216,7 @@ export const de: Locale = {
   hours_left: "{value} h",
   count_not_reachable: { one: "{count} nicht erreichbar", other: "{count} nicht erreichbar" },
   title_not_reachable: "Nicht erreichbar",
+  device_not_reachable: "Nicht erreichbar",
   count_need_you: { one: "{count} braucht dich", other: "{count} brauchen dich" },
   need_you_names: { one: "braucht dich: {names}", other: "brauchen dich: {names}" },
   title_needs_you: "Braucht dich",
@@ -234,6 +235,7 @@ export const de: Locale = {
   plant_humidity_high: "Luftfeuchtigkeit zu hoch",
   plant_brightness_low: "Helligkeit zu niedrig",
   plant_brightness_high: "Helligkeit zu hoch",
+  device_battery_low: "Batterie schwach",
   all_closed: "Alles zu",
   count_watched: { one: "{count} überwacht", other: "{count} überwacht" },
   door_open: "Tür offen",
@@ -296,7 +298,8 @@ export const de: Locale = {
     "Das findet die automatische Auswahl. Du kannst es korrigieren, und deine Wahl gilt sofort für die Karten auf deinem Dashboard. Neue Kacheln, Karten und Seiten erscheinen nicht mehr von selbst, weil du es jetzt von Hand bearbeitest.",
   found_no_tile:
     "Dein Dashboard hat keine Kachel für diese Geräte und keine Liste von Sicherheit oder Haushalt, die sie immer zeigt. Was einen Raum hat, bleibt dort.",
-  found_header_speaks: "Die Kopfzeile sagt, wenn diese Geräte dich brauchen.",
+  found_no_tile_but_header:
+    "Dein Dashboard hat keine Kachel für diese Geräte und keine Liste von Sicherheit oder Haushalt, die sie immer zeigt. Was einen Raum hat, bleibt dort. Die Kopfzeile sagt, wenn diese Geräte dich brauchen.",
   found_alone:
     "Ein einzelnes Gerät bekommt kein eigenes Thema. Es bleibt in seinem Raum, und oben auf der Startseite steht, wenn es dich braucht.",
   found_nothing:

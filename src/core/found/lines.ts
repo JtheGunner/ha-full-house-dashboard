@@ -44,9 +44,9 @@ export interface FoundLine {
   icon: string;
   /** The same for lines of the same kind and reason, which can stand together. */
   kind: string;
-  /** What such lines are together, and what applies to all of them. */
   /** What several of them are together, with their number. */
   things: LocaleKey;
+  /** What applies to all of them. */
   shared: string;
   /** What the buttons change; without it there is nothing to choose. */
   subject?: Subject;

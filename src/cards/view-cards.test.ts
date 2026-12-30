@@ -17,7 +17,7 @@ import { bathroom, hoursAgo, NOW, RUNNING, WASHER, washer, type Says } from "../
 import type { FullHouseConfig, TopicsConfig } from "../core/config";
 import type { Room } from "../core/home-model";
 import { dictionaries } from "../core/i18n";
-import { en } from "../core/locales/en";
+import { en, type Locale } from "../core/locales/en";
 import { forgetDashboards } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
 import type { FullHousePopup } from "../popup/popup";
@@ -68,6 +68,18 @@ afterEach(() => {
   vi.restoreAllMocks();
   forgetDashboards();
 });
+
+/** Has a language say these texts for the tests of a block; none may have asked for it before. */
+function speakAs(language: string, texts: Partial<Locale>): void {
+  const own = dictionaries[language];
+  beforeAll(() => {
+    dictionaries[language] = { ...en, ...texts };
+  });
+  afterAll(() => {
+    if (own) dictionaries[language] = own;
+    else delete dictionaries[language];
+  });
+}
 
 describe("greetingKey", () => {
   it.each([
@@ -384,17 +396,11 @@ describe("fh-header-card", () => {
       });
 
       describe("in a language in which the form for one is the longest", () => {
-        // Not asked for by any other test here, as the dictionary for a language is looked up once.
         const LANGUAGE = "eo";
-
-        beforeAll(() => {
-          dictionaries[LANGUAGE] = {
-            ...en,
-            lights_on: { one: "{count} single light on", other: "{count} on" },
-            count_open: { one: "{count} single door open", other: "{count} open" },
-          };
+        speakAs(LANGUAGE, {
+          lights_on: { one: "{count} single light on", other: "{count} on" },
+          count_open: { one: "{count} single door open", other: "{count} open" },
         });
-        afterAll(() => delete dictionaries[LANGUAGE]);
 
         it.each([0, 1, 2])(
           "keeps the width of the chips for lights and doors at %i",
@@ -475,6 +481,65 @@ describe("fh-header-card", () => {
         });
         expect(await chipsOf([blind, thirsty, contact("cellar", "off")])).toEqual([]);
       });
+    });
+
+    describe("chips that come and go, in a language with three forms", () => {
+      const LANGUAGE = "pl";
+      speakAs(LANGUAGE, {
+        count_problems: {
+          one: "{count} problem",
+          few: "{count} problemy",
+          many: "{count} problemów",
+          other: "{count} problemu",
+        },
+        count_need_you: { one: "{count} a", few: "{count} b", many: "{count} c", other: "" },
+      });
+      const steady = async (entities: FixtureEntity[]): Promise<string[][]> =>
+        findAll<HTMLElement>(
+          await header(fixtureHass({ living: "Living room" }, entities, LANGUAGE)),
+          ".steady",
+        ).map((chip) => [textOf(chip), chip.dataset.widest!]);
+      const alarms = (count: number): FixtureEntity[] =>
+        Array.from({ length: count }, (_, index) => ({
+          ...detector("smoke", `smoke_${index}`),
+          state: "on",
+        }));
+
+      it.each([
+        [1, "1 problem"],
+        [2, "2 problemy"],
+        [5, "5 problemów"],
+      ])("keeps the width of the chip for %i problems", async (count, text) => {
+        const widest = "8 problemów\n8 problem\n8 problemy";
+        expect(await steady(alarms(count))).toContainEqual([text, widest]);
+      });
+
+      it("gives it another digit only when there is one", async () => {
+        const [[, widest] = []] = await steady(alarms(10));
+        expect(widest).toBe("88 problemów\n88 problem\n88 problemy");
+      });
+
+      it("keeps the width of the chip for devices", async () => {
+        const plant = single("plant", "fern", "living", { state: "problem" });
+        const lamp = single("light", "lamp", "living", { state: "off" });
+        expect(await steady([plant, lamp])).toContainEqual(["1 a", "8 c\n8 a\n8 b"]);
+      });
+    });
+
+    it("counts problems in the plural, also in the title of their list", async () => {
+      const smoke = ["a", "b"].map((name) => ({ ...detector("smoke", name), state: "on" }));
+      for (const [language, count, text, title] of [
+        ["en", 1, "1 problem", "Problem"],
+        ["en", 2, "2 problems", "Problems"],
+        ["de", 1, "1 Problem", "Problem"],
+        ["de", 2, "2 Probleme", "Probleme"],
+      ] as const) {
+        const element = await header(fixtureHass({}, smoke.slice(0, count), language));
+        const chip = findAll(element, "button.chip").find((each) => textOf(each) === text)!;
+        chip.click();
+        expect(await popupTitle()).toBe(title);
+        document.querySelector("fh-popup")!.remove();
+      }
     });
 
     describe("a single device without a tile", () => {

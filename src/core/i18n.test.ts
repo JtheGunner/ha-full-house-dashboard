@@ -108,6 +108,15 @@ describe("whole texts", () => {
     ["in_minutes", { value: 42 }, "in 42 min", "in 42 min"],
     ["hours_left", { value: "1:20" }, "1:20 h", "1:20 h"],
     ["now_degrees", { value: "21°" }, "Now 21°", "Jetzt 21°"],
+    ["device_not_reachable", {}, "Not reachable", "Nicht erreichbar"],
+    ["device_battery_low", {}, "Battery low", "Batterie schwach"],
+    ["found_devices", { count: 6 }, "6 devices", "6 Geräte"],
+    [
+      "not_applied",
+      { details: "x $& {details}" },
+      "The latest change does not count yet: x $& {details}",
+      "Die letzte Änderung gilt noch nicht: x $& {details}",
+    ],
     ["door_opener_silent", {}, "Opener not reachable", "Antrieb nicht erreichbar"],
     ["plant_brightness_high", {}, "Brightness too high", "Helligkeit zu hoch"],
     [

@@ -229,7 +229,7 @@ const OPEN_LOCK_ICONS: Record<string, string> = { jammed: "mdi:lock-alert-outlin
 const CLOSED: Record<string, string> = { lock: "locked", cover: "closed" };
 const isClosed = (domain: string, state: string): boolean => state === (CLOSED[domain] ?? "off");
 
-const notReachable = (hass: HomeAssistant): string => t(hass, "title_not_reachable");
+const notReachable = (hass: HomeAssistant): string => t(hass, "device_not_reachable");
 
 function detectorOf(hass: HomeAssistant, config: FullHouseConfig, thing: Thing, fact: Fact): Sign {
   const state = reportedState(hass, fact.id);

@@ -745,8 +745,9 @@ export class SettingsEditor extends LitElement {
       if (this.isCodeInvalid) throw new Error(t(hass, "code_invalid"));
       validateConfig(next, hass);
     } catch (error) {
-      const details = error instanceof Error ? error.message : String(error);
-      this.message = `${t(hass, "not_applied")} ${details.replace(/^Full House Dashboard: /, "")}`;
+      const message = error instanceof Error ? error.message : String(error);
+      const details = message.replace(/^Full House Dashboard: /, "");
+      this.message = t(hass, "not_applied", { details });
       this.reportCheck(false);
       return;
     }
