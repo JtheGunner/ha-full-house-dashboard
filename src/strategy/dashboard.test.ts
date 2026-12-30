@@ -222,8 +222,10 @@ describe("topics", () => {
       .slice(1)
       .map(({ cards }) =>
         cards
-          .map(({ type, heading, entity, entities }) =>
-            [heading ?? type.replace("custom:", ""), entity ?? entities].filter(Boolean).join(" "),
+          .map(({ type, heading, entity, entities, robots }) =>
+            [heading ?? type.replace("custom:", ""), entity ?? entities ?? (robots && "robots")]
+              .filter(Boolean)
+              .join(" "),
           )
           .join(", "),
       );
@@ -289,7 +291,7 @@ describe("topics", () => {
     const views = viewsOf([...MACHINES, ...vacuum("robot", "living")]);
     expect(sections(views.find(({ path }) => path === "topic-household")!)).toEqual([
       "Devices, fh-appliance-card sensor.washer, fh-appliance-card sensor.dryer, " +
-        "fh-devices-card vacuum.robot",
+        "fh-devices-card robots",
       "fh-household-card",
     ]);
     const plants = ["a", "b"].map((name) => unregistered(`plant.${name}`));

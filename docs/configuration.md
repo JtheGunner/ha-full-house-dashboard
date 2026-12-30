@@ -156,10 +156,10 @@ Administrators change it with the **gear** beside the title in the header card, 
 | `topics`                                                    | Applies to the cards, tiles and pages that are there, to the header, "Active now" and popups. None of them is added for something new  |
 | `title`                                                     | Also changes the title of the page with the path `home`                                                                                |
 | `rooms`: `name`, `icon`, `color`                            | Name and icon also change on the page with the path `room-<area id>`                                                                   |
-| `hide`                                                      | Applies to counts, popups and automatic buttons. A list of devices that is already on a page keeps them; remove them there             |
+| `hide`                                                      | Applies to counts, popups and automatic buttons. A list with chosen devices that is already on a page keeps them; remove them there    |
 | `room_order`, `views`, `rooms`: `hide`                      | Not in the settings, because you arrange rooms and pages yourself. What is stored stays, and a room hidden before is still not counted |
 
-- **What was found:** the page still explains and corrects the selection. The gear leads there as well as the link on the page of a topic, as long as you keep the page. It names only places that are on your dashboard. Without a card for today, calendars and lists cannot be chosen; without a tile for a topic, the header card says what needs you.
+- **What was found:** the page still explains and corrects the selection. The gear leads there as well as the link on the page of a topic, as long as you keep the page. It names only places that are on your dashboard: tiles, and the cards of Security and Household. Without a card for today, calendars and lists cannot be chosen; without a tile for a topic, the header card says what needs you. As with the gear, there is no choice while you edit the dashboard.
 - **Taken over earlier:** a dashboard without the block uses the first copy it finds on a card. The first change creates the block. If the copies differ, all cards then follow the block; the copies stay but no longer count.
 - **YAML mode:** Home Assistant cannot save such a dashboard. The settings and "What was found" show the finished block to copy.
 
@@ -243,10 +243,11 @@ hide_control: true
 
 Several devices as device cards side by side.
 
-| Option      | Meaning                                                                                 | Without it |
-| ----------- | --------------------------------------------------------------------------------------- | ---------- |
-| `entities`  | The devices, in this order. Each is an id, or `entity` with `name` and `icon`. Required | –          |
-| `full_name` | `true`: keep the name of the room in the automatic names                                | Left out   |
+| Option      | Meaning                                                                                                  | Without it |
+| ----------- | -------------------------------------------------------------------------------------------------------- | ---------- |
+| `entities`  | The devices, in this order. Each is an id, or `entity` with `name` and `icon`. Required without `robots` | –          |
+| `robots`    | `true`, instead of `entities`: the robots that vacuum, mop or mow, as the topic Household has them       | –          |
+| `full_name` | `true`: keep the name of the room in the automatic names                                                 | Left out   |
 
 ```yaml
 type: custom:fh-devices-card
@@ -258,7 +259,7 @@ entities:
 full_name: true
 ```
 
-While the list is empty, the card asks you to choose devices.
+While the list is empty, the card asks you to choose devices. With `robots: true` it follows [`topics`](#topics) and `hide`, and is not there without a robot; the page of Household uses it. A list with `entities` always shows exactly these devices.
 
 ### Active now card
 

@@ -24,6 +24,10 @@ export const TOPIC_LOOKS: Record<Tile["topic"], { name: LocaleKey; icon: string 
   home: { name: "topic_home", icon: "mdi:home-outline" },
 };
 
+/** Whether a card names a topic that exists. */
+export const isTopic = (topic: unknown): topic is Tile["topic"] =>
+  typeof topic === "string" && Object.hasOwn(TOPIC_LOOKS, topic);
+
 /** What a tile says of all its devices. */
 export interface Summary {
   figure: string;

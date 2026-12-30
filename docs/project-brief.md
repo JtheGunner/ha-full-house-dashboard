@@ -68,7 +68,7 @@ Home Assistant calls `generate(config, hass)` and shows the dashboard configurat
 - Own pages: add, sort, remove, title, icon, address and cards. A page made of `sections` keeps its content, which can only be changed in the code
 - Popups: title and icon for a device or a kind, and back to the default. Their content is changed in the popup itself
 
-The last line is a link to the page "What was found" of the dashboard behind the dialog. It is missing where that page shows another dashboard or one that is no longer generated. Changes that are not saved are lost on the way, which the line says as soon as there are some.
+The last line is a link to the page "What was found" of the dashboard behind the dialog. It is missing where that page shows another dashboard, where the settings cannot be saved, and after "Take control" once the page was removed. In Home Assistant's dialog, changes that are not saved are lost on the way, which the line says as soon as there are some. Our own dialog, which the gear opens after "Take control", asks before it drops them.
 
 A change the dashboard could not show is not handed over; the editor says why and keeps what was typed. The style is not previewed, because the dashboard behind the dialog sets it. Pages without a `path` get the one they have had so far as soon as pages are added, sorted or removed, so that every page keeps its address.
 
@@ -89,13 +89,13 @@ One editor serves all cards (`src/cards/editor/card-editor.ts`). Each card has a
 
 A card that does not come straight from the strategy asks for the saved dashboard of its page (`src/core/shown-dashboard.ts`). The answer is kept until the dashboard changes and says five things:
 
-| Question                          | Answer                                                                                                                                                                                                                          |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Which configuration applies?      | `strategy` of this project, else `full_house`, else the `dashboard` of the card, else the first one on another card, else none                                                                                                  |
-| Does the page of a room exist?    | With the strategy: yes. Else only if a view has the path `room-<area id>`                                                                                                                                                       |
-| Does another page exist?          | With the strategy: yes. Else only if a view has its path. The tiles of topics, today and the line for devices without a room are no buttons where their page is known to be gone, and the links to "What was found" are missing |
-| Which topics have a card?         | With the strategy: those of the layout. Else those with a tile on any view, and today with one of its cards. The header says the rest in the chip `device`; "What was found" names only these places                            |
-| Can settings and popups be saved? | Wherever a configuration was found                                                                                                                                                                                              |
+| Question                          | Answer                                                                                                                                                                                                                                                                              |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Which configuration applies?      | `strategy` of this project, else `full_house`, else the `dashboard` of the card, else the first one on another card, else none                                                                                                                                                      |
+| Does the page of a room exist?    | With the strategy: yes. Else only if a view has the path `room-<area id>`                                                                                                                                                                                                           |
+| Does another page exist?          | With the strategy: yes. Else only if a view has its path. The tiles of topics, today and the line for devices without a room are no buttons where their page is known to be gone, and the links to "What was found" are missing                                                     |
+| Which topics have a card?         | With the strategy: those of the layout. Else those with a tile on any view, and today with one of its cards. The header says the rest in the chip `device`. "What was found" names only these places, and those where the card of Security or Household is on a page without a tile |
+| Can settings and popups be saved? | Wherever a configuration was found                                                                                                                                                                                                                                                  |
 
 Until the answer is there, such a card leaves the style of the page alone. Without an answer (an error, or silence for 15 seconds) it uses its own `dashboard`, else the defaults, but a header leaves Home Assistant's bar alone: the dashboard may be one of another kind.
 
@@ -109,8 +109,8 @@ The page "What was found" (`topic-found`) is generated for every home. `src/core
 
 - A line stands for a device on a page of a topic. Leaving out a machine or a vacuum takes its parts along, but nothing else on the device: a leak sensor on a washer goes on warning. "Show" brings back exactly what the line stands for. A choice concerns only the topics; the rooms stay as they are. A level that only the user could explain has a line of its own.
 - Saving makes Home Assistant take all cards away and draw the dashboard anew. What is open, the order of the lines and choices on their way therefore live in `src/cards/found-session.ts`, as long as the address stays the same. Nothing of it is stored in the browser. `src/core/hold-place.ts` keeps the height of the page meanwhile, so that it does not jump, and cards that replace others on the same page do not fade in (`src/cards/base-card.ts`).
-- Only administrators have buttons, and only where the dashboard has settings of this project.
-- After "Take control" a choice goes into `full_house`, which all cards read. Tiles, cards and pages stay as they are then, so `src/core/found/by-hand.ts` replaces the places of the layout with those that are on the dashboard: a line never names a page without a card, and calendars and lists have no button where no card shows them.
+- Only administrators have buttons, only where the dashboard has settings of this project, and not in edit mode, for the same reason as the gear.
+- After "Take control" a choice goes into `full_house`, which all cards read. Tiles, cards and pages stay as they are then, so `src/core/found/by-hand.ts` replaces the places of the layout with those that are on the dashboard: a line never names a page without a card, and calendars and lists have no button where no card shows them. What has no place is said to have none, right at its lines. The list of robots on the page of Household has no ids but `robots: true`, so that it follows the choices, too; a list with `entities` is that of the user and is never filtered.
 - What the topics cannot use is only counted, by integration, with the names Home Assistant has for them (`component.<domain>.title`). A dashboard does not have these names, so they are loaded when the list is opened.
 
 What is neither on nor off, such as a sensor or a choice, does not look switched on as a button of a room tile (`hasOnOff` in `src/core/state.ts`). On a device card and in popups it still does, because the dashboard shows low batteries that way.
@@ -172,9 +172,9 @@ There is one exception: a sensor without a `translation_key` is recognised by it
 How saving works (`src/core/dashboard-store.ts`):
 
 - It reads the saved dashboard (`lovelace/config`), changes only the settings, in `strategy` or in `full_house`, and writes it back (`lovelace/config/save`). Home Assistant then rebuilds the dashboard without reloading the page. The open popup gets the new configuration directly.
-- One change waits for the one before it, so that two quick ones are both saved. There is one way to save (`saveSettings` in `src/core/dashboard-store.ts`), for the popup editor, "What was found" and the settings after "Take control".
+- One change waits for the one before it, so that two quick ones are both saved. There is one way to save (`saveSettings` in `src/core/dashboard-store.ts`), for the popup editor, "What was found" and the settings after "Take control". Loading another page would break a change off, so the browser asks as long as one is being saved. Another page of Home Assistant does not break it off, and nothing asks.
 - Only what differs from the automatic content is saved.
-- Home Assistant cannot save a dashboard in YAML mode. The editor then shows the finished `popups:` block to copy, and "What was found" the `topics:` block with all choices so far.
+- Home Assistant cannot save a dashboard in YAML mode. The editor then shows the finished `popups:` block to copy, and "What was found" the `topics:` block with all choices so far. After "Take control" both show the whole `full_house:` block instead, for the top level of the file.
 - When Home Assistant does not answer within 15 seconds, the editor says so and can be used again.
 - A dashboard without settings of this project is never overwritten, and a configuration that would not pass validation is never saved.
 

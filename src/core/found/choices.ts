@@ -63,9 +63,10 @@ export function stateOf(
   const isWorn = item ? item.ability === "wears" : question === "left_or_used";
   if (hass.states[id] === undefined) return { is: "settled" };
   if (discovery.people.includes(id)) {
+    if (!placeOf(discovery, "security")) return { is: "settled" };
     if (discovery.layout.people.includes(id)) return { is: "shown" };
     const isLeft = ids.some((other) => entityIdSet(config.topics?.leave_out).has(other));
-    return { is: isLeft && placeOf(discovery, "security") ? "left_out" : "settled" };
+    return { is: isLeft ? "left_out" : "settled" };
   }
   if (isWorn && leftWhole.has(thing?.id ?? "")) return { is: "taken" };
   if (item)

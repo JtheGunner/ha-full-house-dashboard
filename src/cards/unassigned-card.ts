@@ -122,7 +122,11 @@ export class UnassignedCard extends FullHouseCard<UnassignedCardConfig> {
 
   private listConfig(kind: string, entities: string[]): DevicesCardConfig {
     const known = this.lists.get(kind);
-    if (known && known.dashboard === this.ownDashboard && known.entities.join() === entities.join())
+    if (
+      known &&
+      known.dashboard === this.ownDashboard &&
+      known.entities?.join() === entities.join()
+    )
       return known;
     const config = { type: "", entities, dashboard: this.ownDashboard };
     this.lists.set(kind, config);

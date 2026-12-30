@@ -11,7 +11,7 @@ import { KINDS, modeOf, styleOf } from "../core/tokens";
 import { adaptFrame } from "../core/page";
 import { timeByClock, type TimeOfDay } from "../core/time-of-day";
 import { dangersOf, findingsOf, openIn } from "../core/topics/security";
-import { summaryOf, TOPIC_LOOKS, untoldOf } from "../core/topics/summary";
+import { isTopic, summaryOf, TOPIC_LOOKS, untoldOf } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
 import type { PopupTarget } from "../popup/controller";
@@ -65,8 +65,6 @@ interface Chip {
   /** Shows a zero and opens nothing. */
   isIdle?: boolean;
 }
-
-const TOPICS = Object.keys(TOPIC_LOOKS) as Tile["topic"][];
 
 const activeOf = (hass: HomeAssistant, pick: (room: Room) => string[], home: Home): string[] =>
   home.rooms.flatMap(pick).filter((id) => isActive(hass.states[id]));
@@ -385,9 +383,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const answer = this.isAutomatic ? "unknown" : this.answer;
     if (answer === "pending") return undefined;
     const saved = typeof answer === "object" ? answer.byHand?.topicTiles : undefined;
-    return saved
-      ? TOPICS.filter((topic) => saved.has(topic))
-      : layout.tiles.map(({ topic }) => topic);
+    return saved ? [...saved].filter(isTopic) : layout.tiles.map(({ topic }) => topic);
   }
 
   /** What no tile on the dashboard says, such as for a single device in a room. */

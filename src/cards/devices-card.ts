@@ -9,7 +9,9 @@ import { notice, noticeStyles } from "./notice";
 import { anyDevice, shownRooms } from "./picker";
 
 export interface DevicesCardConfig extends FullHouseCardConfig {
-  entities: DeviceItem[];
+  entities?: DeviceItem[];
+  /** Instead of `entities`: the robots that the topic Household has. */
+  robots?: boolean;
   /** Show the full names, for a list that mixes rooms. */
   full_name?: boolean;
 }
@@ -17,7 +19,7 @@ export interface DevicesCardConfig extends FullHouseCardConfig {
 /** More would fill the card picker. */
 const PREVIEWED_DEVICES = 4;
 
-/** All devices of one kind in a room. */
+/** Several devices, such as all of one kind in a room. */
 export class DevicesCard extends FullHouseCard<DevicesCardConfig> {
   static override styles = [cardStyles, deviceListStyles, noticeStyles];
 
@@ -36,8 +38,8 @@ export class DevicesCard extends FullHouseCard<DevicesCardConfig> {
   }
 
   override setConfig(config: DevicesCardConfig): void {
-    requireOption(config, "entities");
-    checkOptions(config, { entities: "devices", full_name: "flag" });
+    checkOptions(config, { entities: "devices", robots: "flag", full_name: "flag" });
+    if (!config.robots) requireOption(config, "entities");
     super.setConfig(config);
   }
 
@@ -45,14 +47,24 @@ export class DevicesCard extends FullHouseCard<DevicesCardConfig> {
     return { columns: "full", rows: "auto" };
   }
 
-  protected override watched(): string[] {
-    return this.config?.entities.map(entityIdOf) ?? [];
+  protected override watched(hass: HomeAssistant): string[] {
+    return this.items(hass).map(entityIdOf);
+  }
+
+  /** Devices that the user has chosen stay, whatever is chosen for the topics. */
+  private items(hass: HomeAssistant): DeviceItem[] {
+    const { entities, robots } = this.config ?? {};
+    if (entities || !robots) return entities ?? [];
+    return this.discovery(hass).items.household.flatMap(({ ability, entities }) =>
+      ability === "cleans" ? entities : [],
+    );
   }
 
   protected override render(): TemplateResult | typeof nothing {
     const { hass, config } = this;
     if (!hass || !config) return nothing;
-    if (config.entities.length === 0) return notice(hass, "devices_missing");
-    return deviceList(hass, this.ownDashboard, config.entities, config.full_name);
+    const items = this.items(hass);
+    if (items.length === 0) return config.entities ? notice(hass, "devices_missing") : nothing;
+    return deviceList(hass, this.ownDashboard, items, config.full_name);
   }
 }

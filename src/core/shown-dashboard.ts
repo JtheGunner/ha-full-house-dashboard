@@ -1,5 +1,5 @@
 import { answerOf } from "./answer";
-import { isRecord, type FullHouseConfig } from "./config";
+import { isRecord, type FullHouseConfig, type TopicName } from "./config";
 import { roomPath } from "./navigate";
 import {
   currentUrlPath,
@@ -9,9 +9,13 @@ import {
 } from "./saved-dashboard";
 import type { HomeAssistant } from "./types";
 
+type PageTopic = Exclude<TopicName, "today">;
+
 export interface TopicCards {
   /** The topics that have a tile. */
   topicTiles: ReadonlySet<unknown>;
+  /** The topics whose devices a card of their page lists. */
+  topicPages: ReadonlySet<PageTopic>;
   /** Whether a card shows events and tasks. */
   hasToday: boolean;
 }
@@ -64,6 +68,10 @@ function cardsIn(node: unknown): { type?: unknown; topic?: unknown }[] {
   return "type" in node ? [node, ...deeper] : deeper;
 }
 
+const PAGE_CARDS: [type: string, topic: PageTopic][] = [
+  ["custom:fh-security-card", "security"],
+  ["custom:fh-household-card", "household"],
+];
 const TODAY_CARDS: unknown[] = ["custom:fh-today-card", "custom:fh-today-page-card"];
 
 function read(saved: SavedDashboard): ShownDashboard {
@@ -82,6 +90,11 @@ function read(saved: SavedDashboard): ShownDashboard {
     byHand: {
       topicTiles: new Set(
         cards.filter(({ type }) => type === "custom:fh-topic-card").map(({ topic }) => topic),
+      ),
+      topicPages: new Set(
+        PAGE_CARDS.filter(([page]) => cards.some(({ type }) => type === page)).map(
+          ([, topic]) => topic,
+        ),
       ),
       hasToday: cards.some(({ type }) => TODAY_CARDS.includes(type)),
     },

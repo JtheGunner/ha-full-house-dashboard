@@ -340,10 +340,25 @@ const PAGES: [string, () => Page][] = [
 
 /** What can be left of the cards of the topics after "Take control". */
 const LEFT_CARDS: [string, TopicCards][] = [
-  ["all cards", { topicTiles: new Set(["household", "security"]), hasToday: true }],
-  ["one tile for all", { topicTiles: new Set(["home"]), hasToday: false }],
-  ["only Household", { topicTiles: new Set(["household"]), hasToday: false }],
-  ["no card", { topicTiles: new Set(), hasToday: false }],
+  [
+    "all cards",
+    {
+      topicTiles: new Set(["household", "security"]),
+      topicPages: new Set(["household", "security"]),
+      hasToday: true,
+    },
+  ],
+  ["one tile for all", { topicTiles: new Set(["home"]), topicPages: new Set(), hasToday: false }],
+  [
+    "only Household",
+    { topicTiles: new Set(["household"]), topicPages: new Set(), hasToday: false },
+  ],
+  [
+    "Household and the page of Security",
+    { topicTiles: new Set(["household"]), topicPages: new Set(["security"]), hasToday: false },
+  ],
+  ["only pages", { topicTiles: new Set(), topicPages: new Set(["security"]), hasToday: false }],
+  ["no card", { topicTiles: new Set(), topicPages: new Set(), hasToday: false }],
 ];
 
 describe.each(LEFT_CARDS)("on a dashboard edited by hand with %s", (_name, cards) => {

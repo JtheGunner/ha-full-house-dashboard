@@ -91,6 +91,13 @@ describe("shownDashboard", () => {
     expect(shown.byHand!.hasToday).toBe(false);
   });
 
+  it("knows the topics whose page has its card, apart from the tiles", async () => {
+    const cards = [{ type: "custom:fh-security-card" }, { type: "custom:fh-household-card" }];
+    const { byHand } = await answered({ views: [{ sections: [{ cards }] }] });
+    expect([...byHand!.topicPages]).toEqual(["security", "household"]);
+    expect(byHand!.topicTiles.size).toBe(0);
+  });
+
   it("leaves pages and tiles to the strategy, and finds none on a foreign dashboard", async () => {
     const ours = await answered({ strategy: { type: "custom:full-house" } });
     expect(ours.hasPage("topic-today")).toBe(true);

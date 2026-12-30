@@ -12,7 +12,7 @@ import {
 } from "../core/found/choices";
 import { placedByHand } from "../core/found/by-hand";
 import { foundIn, isAlone, type FoundGroup, type FoundLine } from "../core/found/lines";
-import { placeName } from "../core/found/places";
+import { placeName, type Place } from "../core/found/places";
 import { restOf } from "../core/found/rest";
 import type { Home } from "../core/home-model";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
@@ -36,6 +36,13 @@ interface Context {
   canChoose: boolean;
   /** Whether it is not known yet if a choice can be saved. */
   isWaiting: boolean;
+}
+
+/** What applies to the whole page, as far as the dashboard has settings of its own. */
+function noteFor(at: { isAdmin: boolean; isByHand: boolean; canChoose: boolean }): LocaleKey {
+  if (!at.isAdmin) return at.isByHand ? "found_note_read_by_hand" : "found_note_read";
+  if (!at.canChoose) return "found_note_editing";
+  return at.isByHand ? "found_note_by_hand" : "found_note";
 }
 
 /** Says for every device why it is shown or not, and lets the user correct that. */
@@ -260,13 +267,14 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     const config = session.configOf(this.dashboard);
     const found = this.discoveryWith(hass, config);
     const discovery = saved?.byHand ? placedByHand(found, saved.byHand) : found;
-    const canChoose = !isFixed && hass.user?.is_admin === true;
+    const isAdmin = hass.user?.is_admin === true;
+    // While it is edited, Home Assistant holds its own copy and would overwrite what is saved.
+    const canChoose = !isFixed && isAdmin && !this.preview;
     const isWaiting = answer === "pending";
     const context: Context = { hass, config, discovery, canChoose, isWaiting };
     const view = session.frozen ?? this.viewOf(context);
-    const isByHand = !isFixed && saved?.byHand !== undefined;
-    const chosenNote = isByHand ? "found_note_by_hand" : "found_note";
-    const note = isFixed ? "found_note_fixed" : canChoose ? chosenNote : "found_note_read";
+    const isByHand = saved?.byHand !== undefined;
+    const note = isFixed ? "found_note_fixed" : noteFor({ isAdmin, isByHand, canChoose });
     const hasBar = this.dashboard.views?.some(({ subview }) => !subview);
     return html`<div
         class="page"
@@ -274,9 +282,9 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         style="${warningStyle(styleOf(this.dashboard), modeOf(hass))} --space-below: ${hasBar ? 84 : 14}px"
       >
         <p>${t(hass, view.lines.length > 0 ? note : "found_nothing")}</p>
-        ${view.isAlone ? html`<p>${t(hass, saved?.byHand ? "found_no_tile" : "found_alone")}</p>` : nothing}
-        ${view.lines.length > 0 ? this.groups(context, view) : nothing} ${this.rest(context)}
-        ${this.problem(hass, session)}
+        ${view.isAlone && !isByHand ? html`<p>${t(hass, "found_alone")}</p>` : nothing}
+        ${view.lines.length > 0 ? this.groups(context, view, isByHand) : nothing}
+        ${this.rest(context)} ${this.problem(hass, session)}
       </div>
       <span class="said" role="status">${this.saidText(context, view)}</span>`;
   }
@@ -286,7 +294,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     return { lines, isAlone: isAlone(discovery, lines) };
   }
 
-  private groups(context: Context, view: FoundView): TemplateResult {
+  private groups(context: Context, view: FoundView, isByHand: boolean): TemplateResult {
     const { hass } = context;
     const of = (group: FoundGroup): FoundLine[] =>
       view.lines.filter((line) => line.group === group);
@@ -310,6 +318,11 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
             ${list(lines)}
           </div>`;
     const places = [...new Set(shown.map(({ place }) => place))];
+    // Lines without a place come first, right below "Shown".
+    const placeHead = (place: Place | undefined): TemplateResult | typeof nothing => {
+      if (place) return listHeading(t(hass, placeName(place)), true);
+      return isByHand ? html`<p>${t(hass, "found_no_tile")}</p>` : nothing;
+    };
     const isOpen = this.session!.opened.has("left_out");
     return html`<div class="group">
         ${listHeading(t(hass, "found_shown"))}
@@ -318,8 +331,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
             ? html`<div class="surface empty">${t(hass, "found_none")}</div>`
             : places.map(
                 (place) =>
-                  html`${place ? listHeading(t(hass, placeName(place)), true) : nothing}
-                  ${list(shown.filter((line) => line.place === place))}`,
+                  html`${placeHead(place)} ${list(shown.filter((line) => line.place === place))}`,
               )
         }
       </div>

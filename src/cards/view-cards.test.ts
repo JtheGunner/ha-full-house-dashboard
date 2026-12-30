@@ -1083,6 +1083,8 @@ describe("fh-devices-card", () => {
     [{ entities: [{ entity: "light.lamp", name: 5 }] }, /entities needs a list of entities/],
     [{ entities: [{ entity: "light.lamp", icon: 5 }] }, /entities needs a list of entities/],
     [{ entities: [], full_name: "yes" }, /full_name must be true or false/],
+    [{ robots: false }, /Full House: entities is required/],
+    [{ robots: "yes" }, /robots must be true or false/],
   ])("rejects %j", (config, message) => {
     const element = document.createElement("fh-devices-card") as DevicesCard;
     expect(() => element.setConfig({ type: "", ...config } as never)).toThrow(message);
@@ -1493,6 +1495,27 @@ describe("the topics after Home Assistant has taken control", () => {
     }
     const page = await show("fh-security-card", {}, { leave_out: ["binary_sensor.front"] }, doors);
     expect(findAll(page, "button.line")).toHaveLength(1);
+  });
+
+  it("decide which robots are in the list of the page, but never filter a list of one's own", async () => {
+    const robots = [...vacuum("robot", "bath"), ...vacuum("mopper", "bath")];
+    const listed = async (config: object, topics: TopicsConfig): Promise<number> => {
+      forgetDashboards();
+      return findAll(await show("fh-devices-card", config, topics, robots), "fh-entity-card")
+        .length;
+    };
+    const own = { entities: ["vacuum.robot"] };
+    expect(await listed({ robots: true }, {})).toBe(2);
+    expect(await listed({ robots: true }, { leave_out: ["vacuum.robot"] })).toBe(1);
+    expect(await listed({ robots: true }, { hide: ["household"] })).toBe(0);
+    expect(await listed(own, { leave_out: ["vacuum.robot"] })).toBe(1);
+    // Whoever chooses devices for the generated card has a list of their own.
+    expect(await listed({ robots: true, ...own }, { leave_out: ["vacuum.robot"] })).toBe(1);
+  });
+
+  it("leave no trace of a list of robots without any", async () => {
+    const element = await show("fh-devices-card", { robots: true }, {}, doors);
+    expect(findAll(element, ".notice, .devices")).toEqual([]);
   });
 });
 

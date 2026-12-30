@@ -265,12 +265,16 @@ export const en = {
     "The dashboard has chosen this by itself. Here you see why, and you can correct it. Your choice is saved at once. What you leave out here stays in its room.",
   found_note_read:
     "The dashboard has chosen this by itself. Here you see why. Only administrators can change it.",
+  found_note_read_by_hand:
+    "The automatic selection finds this. Only administrators can change it. New tiles, cards and pages no longer appear by themselves, because this dashboard is edited by hand.",
+  found_note_editing:
+    "The automatic selection finds this. Finish editing the dashboard to correct it here.",
   found_note_fixed:
     "This dashboard has no settings of its own, so nothing can be chosen here. The page shows what the automatic selection finds.",
   found_note_by_hand:
     "The automatic selection finds this. You can correct it, and your choice counts at once for the cards that are on your dashboard. New tiles, cards and pages no longer appear by themselves, because you edit it by hand now.",
   found_no_tile:
-    "Your dashboard has no tile for these. They stay in their rooms, and the header card says when they need you.",
+    "Your dashboard has no tile for these, and no card lists them. They stay in their rooms, and the header card says when they need you.",
   found_alone:
     "A single device gets no topic of its own. It stays in its room, and the top of the home view says when it needs you.",
   found_nothing:

@@ -29,6 +29,25 @@ function toSaveError(error: unknown, block?: object): SaveError {
     : new SaveError("other", message);
 }
 
+let savingCount = 0;
+
+const onUnload = (event: Event): void => event.preventDefault();
+
+/**
+ * Lets the browser ask before the page is left while something is being saved, which would break it
+ * off. Going to another page of Home Assistant does not.
+ */
+async function guarded<T>(saving: Promise<T>): Promise<T> {
+  savingCount += 1;
+  window.addEventListener("beforeunload", onUnload);
+  try {
+    return await saving;
+  } finally {
+    savingCount -= 1;
+    if (savingCount === 0) window.removeEventListener("beforeunload", onUnload);
+  }
+}
+
 /** The last change of each dashboard, so that the next one starts from its result. */
 const running = new Map<string | null, Promise<unknown>>();
 
@@ -42,7 +61,7 @@ export function saveSettings(
   change: (config: FullHouseConfig) => FullHouseConfig,
 ): Promise<FullHouseConfig> {
   const before = running.get(url_path) ?? Promise.resolve();
-  const saving = before.then(() => save(hass, url_path, change));
+  const saving = guarded(before.then(() => save(hass, url_path, change)));
   running.set(
     url_path,
     saving.catch(() => undefined),

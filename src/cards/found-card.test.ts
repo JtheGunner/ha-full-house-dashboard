@@ -508,6 +508,69 @@ describe("a choice after Home Assistant has taken control", () => {
     expect(labels(kept.element)).toContain("Leave out: Ada");
   });
 
+  const SECURITY_PAGE = { type: "custom:fh-security-card" };
+  const ADA = named(single("person", "ada", undefined, { state: "home" }), "Ada");
+  const ROBOTS = [...vacuum("robot", "hall"), ...vacuum("mopper", "hall")];
+
+  it("counts the card of a page as a place for devices and people, also without a tile", async () => {
+    for (const cards of [[tile("household"), SECURITY_PAGE], [SECURITY_PAGE]]) {
+      const { element } = await open([...DOORS, ADA, ...ROBOTS], { server: takenOver(cards) });
+      expect(headings(element)).toContain("Security");
+      expect(labels(element)).toContain("Leave out: Ada");
+      expect(labels(element)).toContain("Leave out: Front");
+      element.remove();
+      forgetDashboards();
+    }
+    const { element } = await open([...DOORS, ...ROBOTS], {
+      server: takenOver([{ type: "custom:fh-household-card" }]),
+    });
+    expect(headings(element)).toEqual(["Shown", "Household"]);
+  });
+
+  it("says at the lines without a place that no card is left for them", async () => {
+    const { element } = await open([...DOORS, ...ROBOTS], {
+      server: takenOver([tile("household")]),
+    });
+    const notes = findAll(element, ".group p").filter((note) => /no tile/.test(textOf(note)));
+    expect(notes).toHaveLength(1);
+    expect(textOf(notes[0]!.previousElementSibling!)).toBe("Shown");
+    const below = notes[0]!.nextElementSibling!.querySelectorAll(".name");
+    expect([...below].map(textOf)).toEqual(["Front", "Back"]);
+    element.remove();
+    forgetDashboards();
+    const all = await open([...DOORS, ...ROBOTS], {
+      server: takenOver([tile("household"), tile("security")]),
+    });
+    expect(textOf(find(all.element, ".page"))).not.toContain("no tile");
+  });
+
+  it("tells whoever is no administrator that nothing new appears by itself", async () => {
+    const server = takenOver([tile("security")]);
+    const { element } = await open(ENTITIES, { server, isAdmin: false });
+    const text = textOf(find(element, ".page"));
+    expect(text).toContain("Only administrators");
+    expect(text).toContain("New tiles, cards and pages no longer appear");
+  });
+
+  it("waits until the dashboard is no longer edited, which would overwrite it", async () => {
+    const { element } = await open(ENTITIES, { server: takenOver([tile("security")]) });
+    expect(labels(element)).toContain("Leave out: Front");
+    element.preview = true;
+    await settle(element);
+    expect(labels(element)).toEqual([]);
+    const text = textOf(find(element, ".page"));
+    expect(text).toContain("Finish editing");
+    expect(text).not.toContain("Only administrators");
+  });
+
+  it("brings a person back where a tile was kept for a single door", async () => {
+    const server = takenOver([tile("security")], { leave_out: ["person.ada"] });
+    const { element } = await open([DOORS[0]!, ADA], { server });
+    await openLeftOut(element);
+    await press(element, "Show: Ada");
+    expect(visible(itemOf(element, "Ada"))).toMatch(/Now shown in: Security/);
+  });
+
   it("shows the whole block to copy where the dashboard is a file", async () => {
     const server = takenOver([tile("security")], { hide: ["today"] });
     server.failure = { message: "Not supported" };

@@ -144,6 +144,32 @@ describe("saveSettings", () => {
     await next;
     expect(saved().hide).toEqual(["light.b"]);
   });
+
+  /** Whether the browser would ask before the page is left. */
+  const isAsking = (): boolean =>
+    !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+
+  it("lets the browser ask before the page is left, as long as anything is being saved", async () => {
+    const { hass } = keeping();
+    expect(isAsking()).toBe(false);
+    const first = saveSettings(hass, "home", add("light.a"));
+    const second = saveSettings(hass, "home", add("light.b"));
+    expect(isAsking()).toBe(true);
+    await first;
+    expect(isAsking()).toBe(true);
+    await second;
+    expect(isAsking()).toBe(false);
+  });
+
+  it("no longer lets the browser ask after a failure", async () => {
+    const { hass } = keeping();
+    const broken = saveSettings(hass, "home", () => {
+      throw new Error("no");
+    });
+    expect(isAsking()).toBe(true);
+    await expect(broken).rejects.toMatchObject({ message: "no" });
+    expect(isAsking()).toBe(false);
+  });
 });
 
 describe("saving after Home Assistant has taken control", () => {

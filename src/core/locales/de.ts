@@ -269,12 +269,16 @@ export const de: Record<LocaleKey, string> = {
     "Das hat das Dashboard selbst ausgewählt. Hier siehst du, warum, und kannst es korrigieren. Deine Wahl wird sofort gespeichert. Was du hier weglässt, bleibt in seinem Raum.",
   found_note_read:
     "Das hat das Dashboard selbst ausgewählt. Hier siehst du, warum. Ändern können es nur Administratoren.",
+  found_note_read_by_hand:
+    "Das findet die automatische Auswahl. Ändern können es nur Administratoren. Neue Kacheln, Karten und Seiten erscheinen nicht mehr von selbst, weil dieses Dashboard von Hand bearbeitet wird.",
+  found_note_editing:
+    "Das findet die automatische Auswahl. Beende das Bearbeiten des Dashboards, um es hier zu korrigieren.",
   found_note_fixed:
     "Dieses Dashboard hat keine eigenen Einstellungen, deshalb kannst du hier nichts auswählen. Die Seite zeigt, was die automatische Auswahl findet.",
   found_note_by_hand:
     "Das findet die automatische Auswahl. Du kannst es korrigieren, und deine Wahl gilt sofort für die Karten auf deinem Dashboard. Neue Kacheln, Karten und Seiten erscheinen nicht mehr von selbst, weil du es jetzt von Hand bearbeitest.",
   found_no_tile:
-    "Dein Dashboard hat dafür keine Kachel. Diese Geräte bleiben in ihren Räumen, und die Kopfzeile sagt, wenn sie dich brauchen.",
+    "Dein Dashboard hat dafür keine Kachel, und keine Karte führt sie auf. Diese Geräte bleiben in ihren Räumen, und die Kopfzeile sagt, wenn sie dich brauchen.",
   found_alone:
     "Ein einzelnes Gerät bekommt kein eigenes Thema. Es bleibt in seinem Raum, und oben auf der Startseite steht, wenn es dich braucht.",
   found_nothing:

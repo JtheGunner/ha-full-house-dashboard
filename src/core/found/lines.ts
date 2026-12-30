@@ -320,8 +320,9 @@ function peopleLines({ hass, config, discovery, chosen }: Context): FoundLine[] 
   const { people, layout } = discovery;
   const leftOut = entityIdSet(config.topics?.leave_out);
   return people.map((id) => {
-    const isShown = layout.people.includes(id);
-    const hasPlace = placeOf(discovery, "security") !== undefined && (isShown || leftOut.has(id));
+    const isPlaced = placeOf(discovery, "security") !== undefined;
+    const isShown = isPlaced && layout.people.includes(id);
+    const hasPlace = isShown || (isPlaced && leftOut.has(id));
     const why = !hasPlace
       ? "found_with_security"
       : !isShown
@@ -425,7 +426,7 @@ function withoutTopic({ hass, config, discovery, index, chosen }: Context): Foun
     }));
 }
 
-/** Without any topic, what was found stays where it is, which has to be said. */
+/** Where the dashboard builds itself without any topic, what was found stays where it is, which has to be said. */
 export const isAlone = ({ layout }: Discovery, lines: FoundLine[]): boolean =>
   layout.tiles.length === 0 &&
   lines.some(
