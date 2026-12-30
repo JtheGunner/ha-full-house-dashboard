@@ -11,7 +11,14 @@ import { buildHome } from "../home-model";
 import type { HomeAssistant } from "../types";
 import { householdOf } from "./household";
 import { securityOf } from "./security";
-import { countOf, summaryOf, untoldOf, type HintsCard, type Summary, type Untold } from "./summary";
+import {
+  countOf,
+  summaryOf,
+  untoldOf,
+  type ShownHints,
+  type Summary,
+  type Untold,
+} from "./summary";
 
 const NOW = new Date("2026-12-29T18:20:00Z");
 const CONFIG = { type: "x" };
@@ -65,10 +72,10 @@ function summary(
   topic: Tile["topic"],
   entities: FixtureEntity[],
   language?: string,
-  hintsCard?: HintsCard,
+  shownHints?: ShownHints,
 ): Summary {
   const [hass, tile] = tileOf(topic, entities, language);
-  return summaryOf(hass, CONFIG, tile, NOW, [], hintsCard);
+  return summaryOf(hass, CONFIG, tile, NOW, [], shownHints);
 }
 const security = (states: Record<string, string>, language?: string): Summary =>
   summary("security", partsOf(states), language);
@@ -289,7 +296,7 @@ describe("what no tile says", () => {
   });
 });
 
-describe("beside the card with the hints", () => {
+describe("where the hints are shown", () => {
   const beside = (entities: FixtureEntity[], hasHints = true, language?: string): Summary =>
     summary("household", entities, language, { hasHints });
 
@@ -329,7 +336,7 @@ describe("beside the card with the hints", () => {
     expect(closed.figure).toBe("All closed");
   });
 
-  it("the chip for devices leaves the hints to the card", () => {
+  it("the chip for devices leaves out what the hints say", () => {
     const untold = (entities: FixtureEntity[]): Untold | undefined => {
       const hass = topicHass(entities, AREAS);
       const discovery = discoveryOf(hass, CONFIG, buildHome(hass, CONFIG));

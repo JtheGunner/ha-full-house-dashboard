@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { t } from "../../src/core/i18n";
 import { en } from "../../src/core/locales/en";
-import { dashboardPath, saveDashboard } from "./support/dashboards";
+import { dashboardPath, saveDashboard, savePlainDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
 import { watchLayout } from "./support/layout";
 
@@ -9,12 +9,14 @@ const BATTERY = "sensor.a_plant_battery";
 const LOW = "4";
 const FULL = "80";
 const TOLERANCE_PX = 1;
-/** Above the title of a group; a gap for a missing section would be added to it. */
-const TITLE_SPACE_PX = 12;
-/** What must not move; "Active now" makes room for the hints. */
-const STEADY = /^fh-(header|today|room|topic|unassigned)-card/;
+const CHIP_HEIGHT_PX = 44;
+const CHIP_WIDTH_PX = 340;
+/** Longer than the turn of any hint in the invented home. */
+const NEXT_TURN = { timeout: 20_000 };
 
 const hintsSaid = (count: number): string => t({}, "count_hints", { count });
+const chipOn = (page: Page) => page.locator("fh-hint-chip");
+const shownIn = (page: Page) => chipOn(page).locator(".text:not(.leaving)");
 
 /** Sets a state as an integration would, or removes the entity that was made up. */
 async function report(entityId: string, state?: string, attributes?: object): Promise<void> {
@@ -29,118 +31,162 @@ async function report(entityId: string, state?: string, attributes?: object): Pr
 const charge = (level: string): Promise<void> =>
   report(BATTERY, level, { device_class: "battery", unit_of_measurement: "%" });
 
-/** The space between the top of the column beside the rooms and its first visible card. */
-const spaceAbove = (page: Page): Promise<number> =>
-  page.locator("hui-view-sidebar").evaluate((sidebar) => {
-    const cards = (root: ParentNode): Element[] =>
-      [...root.querySelectorAll("*")].flatMap((element) => [
-        ...(element.localName.startsWith("fh-") ? [element] : []),
-        ...(element.shadowRoot ? cards(element.shadowRoot) : []),
-      ]);
-    const tops = cards(sidebar.shadowRoot!)
-      .map((card) => card.getBoundingClientRect())
-      .filter(({ height }) => height > 0)
-      .map(({ top }) => top);
-    return Math.min(...tops) - sidebar.getBoundingClientRect().top;
-  });
+const placesOfChips = (page: Page): Promise<number[]> =>
+  page.locator("fh-header-card :is(.chip, fh-hint-chip)").evaluateAll((all) =>
+    all.flatMap((one) => {
+      const { x, y, width, height } = one.getBoundingClientRect();
+      return [x, y, width, height];
+    }),
+  );
+
+async function expectNothingMoves(page: Page, change: () => Promise<void>): Promise<void> {
+  const layout = await watchLayout(page);
+  const places = await placesOfChips(page);
+  await change();
+  const shifts = await layout.finish();
+  expect(shifts.length).toBeGreaterThan(5);
+  const moved = shifts.filter(
+    ({ position, height }) => position > TOLERANCE_PX || height > TOLERANCE_PX,
+  );
+  expect(moved).toEqual([]);
+  const after = await placesOfChips(page);
+  expect(after).toHaveLength(places.length);
+  const distances = after.map((at, index) => Math.abs(at - places[index]!));
+  expect(Math.max(...distances), "pixels that a chip moved").toBeLessThanOrEqual(TOLERANCE_PX);
+}
 
 test.afterEach(() => charge(LOW));
 
-test("a hint that comes and goes moves no room and leaves no gap", async ({
-  page,
-  dashboard,
-  homeAssistant,
-}, { project }) => {
+test("a hint that comes and goes moves nothing", async ({ page, dashboard, homeAssistant }, {
+  project,
+}) => {
   // Only the battery is left, so that there can be no hint at all.
   await saveDashboard(homeAssistant, dashboardPath(project.name), {
     topics: { hide: ["household"] },
   });
-  // Cards that fade in stand lower for a moment.
-  const expectNoGap = (): Promise<void> =>
-    expect.poll(() => spaceAbove(page)).toBeLessThanOrEqual(TITLE_SPACE_PX + TOLERANCE_PX);
   await charge(FULL);
   await page.goto(`${dashboard}/home`);
-  await expect(page.locator("fh-active-card")).toBeVisible();
-  const card = page.locator("fh-hints-card");
-  await expect(card).toBeAttached();
-  await expect(card).toBeHidden();
-  const chip = page.locator("fh-header-card .chip").filter({ hasText: /hint/ });
-  const isPhone = project.name === "phone";
-  await expect(chip).toHaveCount(isPhone ? 1 : 0);
-  if (isPhone) await expect(chip).toHaveText(hintsSaid(0));
-  await expectNoGap();
-  // The chip for people comes last and stands beside the one for the hints.
+  const button = chipOn(page).getByRole("button");
+  await expect(button).toHaveAccessibleName(en.no_hints);
+  await expect(page.locator("fh-hints-card")).toHaveCount(0);
+  // The chip for people comes last.
   await expect(
     page.locator("fh-header-card .chip").filter({ hasText: `1 ${en.at_home}` }),
   ).toBeVisible();
-  const placesOfChips = (): Promise<number[][]> =>
-    page.locator("fh-header-card .chip").evaluateAll((all) =>
-      all.map((one) => {
-        const { x, y, width } = one.getBoundingClientRect();
-        return [x, y, width];
-      }),
-    );
-
-  for (const [level, isThere] of [
-    [LOW, true],
-    [FULL, false],
-  ] as const) {
-    const layout = await watchLayout(page);
-    const places = await placesOfChips();
-    await charge(level);
-    await expect(card).toBeVisible({ visible: isThere });
-    if (isPhone) await expect(chip).toHaveText(isThere ? hintsSaid(1) : hintsSaid(0));
-    const shifts = (await layout.finish()).filter(({ card: name }) => STEADY.test(name));
-    expect(shifts.length).toBeGreaterThan(5);
-    const moved = shifts.filter(
-      ({ position, height }) => position > TOLERANCE_PX || height > TOLERANCE_PX,
-    );
-    const chipsAfter = await placesOfChips();
-    expect(chipsAfter).toHaveLength(places.length);
-    const distances = chipsAfter.flat().map((at, index) => Math.abs(at - places.flat()[index]!));
-    expect(Math.max(...distances), "pixels that a chip moved").toBeLessThanOrEqual(TOLERANCE_PX);
-    expect(moved, `cards that moved with the battery at ${level} %`).toEqual([]);
-  }
-  await expectNoGap();
+  for (const [level, name] of [
+    [LOW, hintsSaid(1)],
+    [FULL, en.no_hints],
+  ] as const)
+    await expectNothingMoves(page, async () => {
+      await charge(level);
+      await expect(button).toHaveAccessibleName(name);
+    });
 });
 
-test("the hints stand above what is active, and on a phone a chip leads there", async ({
+test("the chip shows one hint after the other in its place and rests under the mouse", async ({
+  page,
+  dashboard,
+}, { project }) => {
+  await page.goto(`${dashboard}/home`);
+  const chip = chipOn(page);
+  await expect(chip.locator(".count")).toHaveText("1/3");
+  const { width, height } = (await chip.boundingBox())!;
+  expect(height).toBe(CHIP_HEIGHT_PX);
+  if (project.name === "desktop") expect(width).toBe(CHIP_WIDTH_PX);
+  else {
+    const header = (await page.locator("fh-header-card").boundingBox())!;
+    expect(header.width - width).toBeLessThanOrEqual(8);
+  }
+  await expectNothingMoves(page, () => expect(chip.locator(".count")).toHaveText("2/3", NEXT_TURN));
+  await expect(chip.getByRole("button")).toHaveAccessibleName(hintsSaid(3));
+  if (project.name === "phone") return;
+  await chip.hover();
+  const shown = await shownIn(page).textContent();
+  await page.waitForTimeout(NEXT_TURN.timeout / 2);
+  await expect(shownIn(page)).toHaveText(shown!);
+  const running = await chip.evaluate(
+    (element) =>
+      element.shadowRoot!.getAnimations().filter(({ playState }) => playState === "running").length,
+  );
+  expect(running).toBe(0);
+});
+
+test("a hint that is too long runs until its end can be read", async ({ page, dashboard }) => {
+  const plant = "plant.made_up";
+  const problem = "moisture low, conductivity low, temperature high";
+  try {
+    await report(plant, "problem", { problem, friendly_name: "Fern in the winter garden" });
+    await page.goto(`${dashboard}/home`);
+    await expect(chipOn(page).locator(".texts.long")).toBeVisible({ timeout: 30_000 });
+    /** How far the text reaches beyond its place, held at its start or its end. */
+    const beyond = (isAtEnd: boolean): Promise<number> =>
+      shownIn(page)
+        .locator(".run")
+        .evaluate((run, toEnd) => {
+          for (const motion of run.getAnimations()) {
+            motion.pause();
+            motion.currentTime = toEnd ? Number(motion.effect!.getComputedTiming().endTime) : 0;
+          }
+          const place = run.closest(".texts")!.getBoundingClientRect();
+          return run.getBoundingClientRect().right - place.right;
+        }, isAtEnd);
+    expect(await beyond(false)).toBeGreaterThan(0);
+    expect(await beyond(true)).toBeLessThan(0);
+  } finally {
+    await report(plant);
+  }
+});
+
+test("a tap lists all hints, a line opens its device, and back leads to the list", async ({
   page,
   dashboard,
   press,
-}, { project }) => {
+}) => {
   await page.goto(`${dashboard}/home`);
-  const card = page.locator("fh-hints-card");
-  const title = card.getByRole("heading");
+  await press(chipOn(page).getByRole("button"));
+  const popup = page.locator("fh-popup");
+  const title = popup.locator("h2");
   await expect(title).toHaveText(hintsSaid(3));
-  const top = async (selector: string): Promise<number> =>
-    (await page.locator(selector).last().boundingBox())!.y;
-  expect(await top("fh-hints-card")).toBeLessThan(await top("fh-active-card"));
-
-  const chip = page.locator("fh-header-card").getByRole("button", { name: hintsSaid(3) });
-  if (project.name === "desktop") {
-    await expect(chip).toHaveCount(0);
-    expect(await top("fh-hints-card")).toBeLessThan(await top("fh-room-card"));
-  } else {
-    expect(await top("fh-hints-card")).toBeGreaterThan(await top("fh-topic-card"));
-    await expect(title).not.toBeInViewport();
-    await press(chip);
-    await expect(title).toBeInViewport({ ratio: 1 });
-    await expect(title).toBeFocused();
-  }
-  await press(card.getByRole("button").last());
-  await expect(page.locator("fh-popup").getByRole("heading").first()).toBeVisible();
+  const lines = popup.locator("fh-hint-list .line");
+  await expect(lines).toHaveCount(3);
+  const { length: lineCount } = await lines.all();
+  await charge(FULL);
+  await expect(title).toHaveText(hintsSaid(2));
+  await expect(lines).toHaveCount(lineCount);
+  await expect(lines.filter({ hasText: en.done })).toHaveCount(1);
+  await press(lines.first());
+  await expect(popup.locator("fh-hint-list")).toHaveCount(0);
+  await page.goBack();
+  await expect(title).toHaveText(hintsSaid(2));
+  await expect(lines.filter({ hasText: en.done })).toHaveCount(1);
 });
 
-test("many hints stay short until the rest is opened", async ({ page, dashboard, press }, {
-  project,
-}) => {
+test("with less motion the hints change without an animation", async ({ page, dashboard }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(`${dashboard}/home`);
+  const chip = chipOn(page);
+  await expect(chip.locator(".count")).toHaveText("2/3", NEXT_TURN);
+  const animations = await chip.evaluate((element) => element.shadowRoot!.getAnimations().length);
+  expect(animations).toBe(0);
+});
+
+test("the card on a dashboard made by hand stays short until the rest is opened", async ({
+  page,
+  dashboard,
+  homeAssistant,
+  press,
+}, { project }) => {
+  await savePlainDashboard(homeAssistant, dashboardPath(project.name), [
+    { type: "custom:fh-header-card" },
+    { type: "custom:fh-hints-card" },
+  ]);
   const plants = Array.from({ length: 4 }, (_, index) => `plant.made_up_${index}`);
   try {
     for (const plant of plants) await report(plant, "problem", { problem: "moisture low" });
-    await page.goto(`${dashboard}/home`);
+    await page.goto(`${dashboard}/plain`);
     const card = page.locator("fh-hints-card");
     await expect(card.getByRole("heading")).toHaveText(hintsSaid(7));
+    await expect(chipOn(page).getByRole("button")).toHaveAccessibleName(hintsSaid(7));
     const lines = card.locator(".line");
     const limit = project.name === "phone" ? 3 : 5;
     await expect(lines).toHaveCount(limit);

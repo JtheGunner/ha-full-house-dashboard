@@ -2,7 +2,7 @@ import { css, html, nothing, type PropertyValues, type TemplateResult } from "li
 import type { Discovery } from "../core/discovery/discovery";
 import type { Tile } from "../core/discovery/layout";
 import { EveryMinute } from "../core/every-minute";
-import { hintsPlace, HintsBelow } from "../core/hints-place";
+import { offerHints } from "../core/hints-place";
 import { lowBatteries, type Home, type Room } from "../core/home-model";
 import { languageOf, t, widestCount, type LocaleKey } from "../core/i18n";
 import {
@@ -12,7 +12,7 @@ import {
   reportedState,
   temperatureOf,
 } from "../core/state";
-import { accentStyle } from "../core/accent";
+import { accentStyle, warningStyle } from "../core/accent";
 import { checkOptions } from "../core/card-options";
 import { canSwitchMode, switchMode } from "../core/dark-mode";
 import { KINDS, modeOf, styleOf } from "../core/tokens";
@@ -32,7 +32,7 @@ import {
   silentOpeningsIn,
   unsureOpenings,
 } from "../core/topics/security";
-import { hintsOf, possibleHints } from "../core/topics/hints";
+import { canHaveHints, hintsOf, watchedForHints } from "../core/topics/hints";
 import { isTopic, summaryOf, TOPIC_LOOKS, untoldOf, type Untold } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
@@ -195,11 +195,17 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       .date {
         margin-top: 6px;
       }
+      fh-hint-chip {
+        margin-top: 16px;
+      }
       .chips {
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
         margin-top: 16px;
+      }
+      fh-hint-chip + .chips {
+        margin-top: 10px;
       }
       .chip {
         display: inline-flex;
@@ -245,7 +251,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     `,
   ];
 
-  private readonly hintsBelow = new HintsBelow(this);
+  private stopOffering: (() => void) | undefined;
   private restoreFrame: (() => void) | undefined;
   private readonly presence = new PresenceCheck(this, (hass) =>
     this.hasPeople ? sourcesToCheck(shownPersons(this.discovery(hass))) : [],
@@ -282,11 +288,22 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.leaveFrame();
+    this.offerHints(false);
   }
 
   protected override updated(changed: PropertyValues): void {
     if (changed.has("preview")) this.leaveFrame();
     this.adaptWhereOurs();
+    this.offerHints(this.isConnected && this.hasHintChip);
+  }
+
+  /** Lets the other cards know, where nothing else tells them, that this header shows the hints. */
+  private offerHints(isShown: boolean): void {
+    if (isShown) this.stopOffering ??= offerHints(this);
+    else {
+      this.stopOffering?.();
+      this.stopOffering = undefined;
+    }
   }
 
   private leaveFrame(): void {
@@ -310,6 +327,14 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     return (room ? ROOM_CHIPS : HOME_CHIPS).some((name) => !hide_chips?.includes(name));
   }
 
+  private get hasHintChip(): boolean {
+    return !this.config?.room && !this.config?.hide_chips?.includes("hints");
+  }
+
+  protected override get areHintsShown(): boolean | undefined {
+    return this.hasHintChip || super.areHintsShown;
+  }
+
   /** Whether the chip for people can appear. */
   private get hasPeople(): boolean {
     return !this.config?.room && !this.config?.hide_chips?.includes("people");
@@ -329,7 +354,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const discovery = this.discovery(hass);
     return [
       ...own,
-      ...watchedIn(hass, discovery.items.household),
+      ...watchedForHints(hass, home, discovery),
       ...watchedIn(hass, discovery.building),
       ...unsureOpenings(discovery),
       ...(this.hasPeople ? sourcesToWatch(shownPersons(discovery)) : []),
@@ -361,7 +386,20 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         ${this.settings(hass)}
       </div>
       ${area || config.hide_date ? nothing : html`<div class="label date">${date}</div>`}
-      ${chips ? this.chipRow(hass, chips) : nothing}`;
+      ${area ? nothing : this.hintChip(hass)} ${chips ? this.chipRow(hass, chips) : nothing}`;
+  }
+
+  /** In a row of its own and always equally large, so that no hint ever moves anything. */
+  private hintChip(hass: HomeAssistant): TemplateResult | typeof nothing {
+    const [home, discovery] = [this.home(hass), this.discovery(hass)];
+    if (!this.hasHintChip || !canHaveHints(home, discovery)) return nothing;
+    const { dashboard } = this;
+    return html`<fh-hint-chip
+      style=${warningStyle(styleOf(dashboard), modeOf(hass))}
+      .hass=${hass}
+      .hints=${hintsOf({ hass, config: dashboard, home, discovery, now: new Date() })}
+      @click=${() => this.popup({ hints: true })}
+    ></fh-hint-chip>`;
   }
 
   /**
@@ -496,7 +534,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   private untold(hass: HomeAssistant, discovery: Discovery): Untold | undefined {
     const topics = this.topicsWithTile(discovery);
     return (
-      topics && untoldOf(hass, this.dashboard, discovery, topics, new Date(), this.hasHintsCard)
+      topics && untoldOf(hass, this.dashboard, discovery, topics, new Date(), this.areHintsShown)
     );
   }
 
@@ -550,16 +588,15 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         text: `${formatDegrees(hass, outside)} ${hass.formatEntityState?.(weather) ?? ""}`.trim(),
         target: { entityId: weather.entity_id },
       });
-    const { hasHintsCard } = this;
-    if (hasHintsCard && this.hintsBelow.isBelow) chips.push(this.hintsChip(hass));
-    if (!hasHintsCard)
+    const { areHintsShown } = this;
+    if (!areHintsShown)
       list("problems", "count_problems", "title_problems", "mdi:alert-outline", problems);
     chips.push(...this.lightsChip(hass, lights));
     if (operable) chips.push(this.openingsChip(hass, reports, operable));
     else list("openings", "count_open", "title_open", OPEN_ICON, openings, "cover");
     if (rest) chips.push(rest);
     // Before the answer it would only come and go, unlike a danger, which cannot wait.
-    if (hasHintsCard === false)
+    if (areHintsShown === false)
       list(
         "batteries",
         "count_batteries_low",
@@ -568,7 +605,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         batteries,
       );
     const isGood = isGoodButOpen && openings.length === 0;
-    if (!operable && isGood && !hasHintsCard) chips.push(allGoodChip(hass));
+    if (!operable && isGood && !areHintsShown) chips.push(allGoodChip(hass));
     if (this.hasPeople) chips.push(...this.peopleChip(hass));
     if (canSwitchMode(hass))
       chips.push({
@@ -581,7 +618,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         },
       });
     // A hint takes the good news away. Last in the row, the space it leaves is not seen.
-    if (!operable && openings.length === 0 && hasHintsCard)
+    if (!operable && openings.length === 0 && areHintsShown)
       chips.push({ ...allGoodChip(hass), isReserved: !isGood });
     return chips;
   }
@@ -599,8 +636,8 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const canBeGood = isGoodButOpen && !isGoodHidden;
     const widest = [
       widestCount(hass, "count_open", total),
-      // With the card for the hints also beside a hint, which comes and goes without a chip.
-      ...(canBeGood || (this.hasHintsCard && !isGoodHidden) ? [t(hass, "all_good")] : []),
+      // Also beside a hint, which comes and goes in a place of its own.
+      ...(canBeGood || (this.areHintsShown && !isGoodHidden) ? [t(hass, "all_good")] : []),
       // Also while the chip for devices says it, because that one can go when a door is unlocked.
       ...(hasUnreachable ? [widestCount(hass, "count_not_reachable", total)] : []),
     ].join("\n");
@@ -631,28 +668,6 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const text = whoIsHome(hass, everyone);
     const icon = everyone.length === 1 ? "mdi:account-outline" : "mdi:account-multiple-outline";
     return text ? [{ name: "people", icon, kind: "cover", text }] : [];
-  }
-
-  /** Leads to the list. Stays without a hint and keeps its width, so that none moves the rooms. */
-  private hintsChip(hass: HomeAssistant): Chip {
-    const [home, discovery] = [this.home(hass), this.discovery(hass)];
-    const { length: count } = hintsOf({
-      hass,
-      config: this.dashboard,
-      home,
-      discovery,
-      now: new Date(),
-    });
-    const text = t(hass, "count_hints", { count });
-    return {
-      name: "hints",
-      icon: "mdi:bell-alert-outline",
-      isWarning: count > 0,
-      text,
-      widest: widestCount(hass, "count_hints", possibleHints(home, discovery)),
-      isIdle: count === 0,
-      action: { label: text, run: () => hintsPlace()?.showHints() },
-    };
   }
 
   /** Stays without a light on and keeps its width, so that switching one never moves the rooms. */

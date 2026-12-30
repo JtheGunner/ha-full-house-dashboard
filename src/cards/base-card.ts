@@ -10,7 +10,7 @@ import {
 } from "lit";
 import type { FullHouseConfig } from "../core/config";
 import { discoveryOf, type Discovery } from "../core/discovery/discovery";
-import { hintsPlace } from "../core/hints-place";
+import { areHintsOffered, onHintsOffered } from "../core/hints-place";
 import { buildHome, roomOf, type Home, type Room } from "../core/home-model";
 import { navigate } from "../core/navigate";
 import { currentUrlPath, isGenerated, unmarkGenerated } from "../core/saved-dashboard";
@@ -280,7 +280,8 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
     this.page = window.location.pathname;
     const isRedrawn = takenAway?.page === this.page && performance.now() - takenAway.at < REDRAW_MS;
     this.toggleAttribute("redrawn", isRedrawn);
-    this.stopListening = onDashboardAnswer(this.onAnswer);
+    const stops = [onDashboardAnswer(this.onAnswer), onHintsOffered(this.onOffer)];
+    this.stopListening = () => stops.forEach((stop) => stop());
     // The answer may have come while the card was away.
     this.onAnswer();
     if (this.hass && this.config && this.isLookKnown) applyLook(this.hass, this.dashboard);
@@ -296,6 +297,11 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
     if (this.isAutomatic) return;
     this.isAnswerNew = true;
     this.requestUpdate();
+  };
+
+  /** Only without an answer, what is on the page counts. */
+  private readonly onOffer = (): void => {
+    if (!this.isAutomatic && this.answer === "unknown") this.onAnswer();
   };
 
   setConfig(config: C): void {
@@ -329,13 +335,13 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
     return this.hass ? shownDashboard(this.hass, this.urlPath) : "pending";
   }
 
-  /** Whether the dashboard has the card with the hints; undefined while that is not known. */
-  protected get hasHintsCard(): boolean | undefined {
+  /** Whether the dashboard shows the hints, in a header or on their card; undefined while not known. */
+  protected get areHintsShown(): boolean | undefined {
     if (this.isAutomatic) return true;
     const { answer } = this;
     if (answer === "pending") return undefined;
     // Without an answer, only the page itself tells.
-    if (answer === "unknown") return hintsPlace() !== undefined;
+    if (answer === "unknown") return areHintsOffered();
     return answer.byHand ? answer.byHand.hasHints : true;
   }
 

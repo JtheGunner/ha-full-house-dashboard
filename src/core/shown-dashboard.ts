@@ -22,6 +22,8 @@ export interface TopicCards {
   /** The entities of machines that have a card. */
   machines: ReadonlySet<unknown>;
   /** Whether there is the card with the hints. */
+  hasHintsCard: boolean;
+  /** Whether the hints are shown at all, on their card or in a header. */
   hasHints: boolean;
   /** Whether a card shows events and tasks. */
   hasToday: boolean;
@@ -89,14 +91,16 @@ const TOPIC_CHIPS: Record<PageTopic, string[]> = {
   household: ["device"],
   security: ["device", "openings"],
 };
+/** The chips that a header leaves out; undefined for one of a room and for any other card. */
+function hiddenChipsOf({ type, room, hide_chips }: Record<string, unknown>): unknown[] | undefined {
+  if (type !== "custom:fh-header-card" || room) return undefined;
+  return Array.isArray(hide_chips) ? hide_chips : [];
+}
+
 /** Only the header of the home view has these chips, and each can be hidden. */
-function speaksFor(
-  topic: PageTopic,
-  { type, room, hide_chips }: Record<string, unknown>,
-  hasHints: boolean,
-): boolean {
-  if (type !== "custom:fh-header-card" || room) return false;
-  const hidden: unknown[] = Array.isArray(hide_chips) ? hide_chips : [];
+function speaksFor(topic: PageTopic, card: Record<string, unknown>, hasHints: boolean): boolean {
+  const hidden = hiddenChipsOf(card);
+  if (!hidden) return false;
   // A danger is one of the hints, or has a chip of its own.
   const isDangerTold = topic !== "security" || hasHints || !hidden.includes("problems");
   return isDangerTold && !TOPIC_CHIPS[topic].some((chip) => hidden.includes(chip));
@@ -121,7 +125,9 @@ function read(saved: SavedDashboard): ShownDashboard {
   const hasPage = (path: string): boolean =>
     views.some((view) => isRecord(view) && view.path === path);
   const cards = cardsIn(views);
-  const hasHints = cards.some(({ type }) => type === "custom:fh-hints-card");
+  const hasHintsCard = cards.some(({ type }) => type === "custom:fh-hints-card");
+  const hasHints =
+    hasHintsCard || cards.some((card) => hiddenChipsOf(card)?.includes("hints") === false);
   return {
     ...settings,
     canSavePopups: settings !== undefined,
@@ -155,6 +161,7 @@ function read(saved: SavedDashboard): ShownDashboard {
           cards.some((card) => speaksFor(topic, card, hasHints)),
         ),
       ),
+      hasHintsCard,
       hasHints,
       hasToday: cards.some(({ type }) => TODAY_CARDS.includes(type)),
     },
