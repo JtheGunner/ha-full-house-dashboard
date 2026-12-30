@@ -22,10 +22,14 @@ export interface Meaning {
 }
 
 interface Rule extends Meaning {
+  /** Only sensors without it: others share classes and words, but measure nothing. */
+  domains?: string[];
   fits: (fact: Fact, words: ReadonlySet<string>) => boolean;
 }
 
-const DOMAINS = ["sensor", "binary_sensor", "media_player"];
+const MEASURING = ["sensor"];
+/** Whether a build runs or failed says as much as a number. */
+const WITH_STATES = ["sensor", "binary_sensor"];
 const ENERGY_OF_FOOD = ["kcal", "cal", "kJ"];
 const DATA_RATES = ["bit/s", "kbit/s", "Mbit/s", "Gbit/s", "B/s", "kB/s", "MB/s", "GB/s"];
 /** Days and weeks count a calendar, not how long someone moved. */
@@ -51,7 +55,7 @@ const hasAny = (words: ReadonlySet<string>, ...wanted: string[]): boolean =>
 /** The first rule that fits counts. */
 const RULES: Rule[] = [
   // First, because the key of a problem names what is affected.
-  { field: "technology", name: "fault", fits: isFault },
+  { field: "technology", name: "fault", domains: ["binary_sensor"], fits: isFault },
   {
     field: "activity",
     name: "steps",
@@ -139,39 +143,55 @@ const RULES: Rule[] = [
   {
     field: "development",
     name: "repositories",
+    domains: WITH_STATES,
     fits: (_, words) => hasAny(words, "repository", "repositories"),
   },
   {
     field: "development",
     name: "changes",
+    domains: WITH_STATES,
     fits: (_, words) => hasAny(words, "commit", "commits", "branch", "branches"),
   },
-  { field: "development", name: "reviews", fits: (_, words) => words.has("pull") },
+  {
+    field: "development",
+    name: "reviews",
+    domains: WITH_STATES,
+    fits: (_, words) => words.has("pull"),
+  },
   {
     field: "development",
     name: "tickets",
+    domains: WITH_STATES,
     fits: (_, words) => hasAny(words, "issue", "issues", "ticket", "tickets"),
   },
   {
     field: "development",
     name: "releases",
+    domains: WITH_STATES,
     fits: (_, words) => hasAny(words, "release", "releases"),
   },
   {
     field: "development",
     name: "builds",
+    domains: WITH_STATES,
     fits: (_, words) => hasAny(words, "build", "builds", "pipeline", "ci"),
   },
-  { field: "development", name: "popularity", fits: (_, words) => hasAny(words, "stars", "forks") },
-  { field: "media", name: "player", fits: (fact) => fact.domain === "media_player" },
+  {
+    field: "development",
+    name: "popularity",
+    domains: WITH_STATES,
+    fits: (_, words) => hasAny(words, "stars", "forks"),
+  },
+  { field: "media", name: "player", domains: ["media_player"], fits: () => true },
 ];
 
 export function meaningOf(fact: Fact): Meaning | undefined {
-  if (!DOMAINS.includes(fact.domain)) return undefined;
   // Settings and diagnostics say nothing about the home, except that something is wrong.
   if (fact.category && !isFault(fact)) return undefined;
   const words = new Set(fact.key.split("_"));
-  const rule = RULES.find((candidate) => candidate.fits(fact, words));
+  const rule = RULES.find(
+    ({ domains = MEASURING, fits }) => domains.includes(fact.domain) && fits(fact, words),
+  );
   return rule && { field: rule.field, name: rule.name };
 }
 

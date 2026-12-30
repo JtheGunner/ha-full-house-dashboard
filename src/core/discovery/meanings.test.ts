@@ -51,7 +51,9 @@ describe("meaningOf", () => {
     [{ key: "latest_release" }, "development releases"],
     [{ key: "build_result" }, "development builds"],
     [{ key: "stars" }, "development popularity"],
+    [{ domain: "binary_sensor", key: "build_failed" }, "development builds"],
     [{ domain: "media_player" }, "media player"],
+    [{ domain: "media_player", key: "sleep" }, "media player"],
   ] as [Partial<Fact>, string][])("reads %j as %s", (rest, expected) => {
     const meaning = meaningOf(fact(rest));
     expect(`${meaning?.field} ${meaning?.name}`).toBe(expected);
@@ -73,6 +75,18 @@ describe("meaningOf", () => {
     [{ key: "cpu_used", unit: "%", category: "diagnostic" }],
     [{ deviceClass: "weight", unit: "g" }],
     [{ domain: "switch", key: "issues" }],
+    // "Power detected" and the like: a yes or no is no measured value.
+    [{ domain: "binary_sensor", deviceClass: "power" }],
+    [{ domain: "binary_sensor", deviceClass: "power", key: "grid_power" }],
+    [{ domain: "binary_sensor", key: "steps_goal_reached" }],
+    [{ domain: "binary_sensor", deviceClass: "occupancy", key: "body_detected" }],
+    [{ domain: "binary_sensor", key: "sleep" }],
+    [{ domain: "binary_sensor", key: "heart_rate_alarm" }],
+    [{ domain: "binary_sensor", key: "uv_protection" }],
+    [{ domain: "binary_sensor", key: "pollen_warning" }],
+    [{ domain: "number", deviceClass: "power", unit: "W" }],
+    [{ domain: "number", deviceClass: "distance", unit: "m" }],
+    [{ domain: "sensor", deviceClass: "problem" }],
   ] as [Partial<Fact>][])("does not guess what %j means", (rest) => {
     expect(meaningOf(fact(rest))).toBeUndefined();
   });

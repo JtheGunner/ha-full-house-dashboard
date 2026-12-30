@@ -184,6 +184,12 @@ describe("findFields", () => {
     expect(names(fieldsOf([grid]))).toEqual(["energy open"]);
   });
 
+  it("does not count what only detects power", () => {
+    const detected = ["one", "two", "three"].map((name) => detector("power", name));
+    expect(names(fieldsOf(detected))).toEqual([]);
+    expect(names(fieldsOf([{ ...detected[0]!, key: "grid_power" }]))).toEqual([]);
+  });
+
   it("does not take a socket for the meter of the house", () => {
     const platform = "mystery_energy";
     const counter = (device: string) =>
