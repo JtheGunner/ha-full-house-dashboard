@@ -15,16 +15,41 @@ import { hasPictureFailed, onPictureAnswer } from "../core/background-picture";
 import type { FullHouseConfig } from "../core/config";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
 import { builtInColors, lowestVeil, previewModes } from "../core/look-preview";
+import { friendlyName } from "../core/names";
 import { remembered } from "../core/remembered";
 import { TIMES, type TimeOfDay, timeOfDay } from "../core/time-of-day";
 import { modeOf, type StyleName, styleOf } from "../core/tokens";
 import type { HomeAssistant } from "../core/types";
 import { editorStyles } from "../popup/editor/editor-styles";
 
-/** What Home Assistant's field for media gives; only the id is stored. */
+/** What Home Assistant's field for media takes and gives; only the id is stored. */
 interface Media {
   media_content_id?: string;
+  metadata?: object;
   [key: string]: unknown;
+}
+
+const UPLOADED = "media-source://image_upload/";
+const IMAGE_ENTITY = "media-source://image/";
+
+/**
+ * What the field shows of a stored picture. With the id alone, it shows a sign for a video and a
+ * long number. The two addresses are those that Home Assistant gives when such a picture is picked.
+ */
+function storedMedia(hass: HomeAssistant, image: string): Media {
+  const describe = (title?: string, thumbnail?: string): Media => ({
+    media_content_id: image,
+    metadata: { media_class: "image", title, thumbnail },
+  });
+  if (image.startsWith(UPLOADED))
+    return describe(
+      t(hass, "background_picture"),
+      `/api/image/serve/${image.slice(UPLOADED.length)}/256x256`,
+    );
+  if (!image.startsWith(IMAGE_ENTITY)) return describe();
+  const entity = image.slice(IMAGE_ENTITY.length);
+  const state = hass.states[entity];
+  return describe(friendlyName(state, entity), state && `/api/image_proxy/${entity}`);
 }
 
 const PICTURE_FIELD = {
@@ -433,7 +458,7 @@ export class BackgroundSettings extends LitElement {
 
   private pictureField(hass: HomeAssistant, style: StyleName, slot: Slot): TemplateResult {
     const { image } = this.drafts[style]![slot];
-    const media = image && (this.picked.get(image) ?? { media_content_id: image });
+    const media = image && (this.picked.get(image) ?? storedMedia(hass, image));
     return html`<ha-form
       .hass=${hass}
       .data=${media ? { image: media } : {}}

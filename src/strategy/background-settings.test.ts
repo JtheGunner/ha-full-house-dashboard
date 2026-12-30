@@ -285,6 +285,36 @@ describe("fh-background-settings", () => {
     expect(sent.at(-1)).toBeUndefined();
   });
 
+  it("shows a stored picture in the field as when it was picked, not as a long number", async () => {
+    const ENTITY = "media-source://image/image.garden";
+    const stored = async (image: string): Promise<object | undefined> => {
+      const hass = fixtureHass({}, [
+        { id: "image.garden", state: "1", attributes: { friendly_name: "Garden" } },
+      ]);
+      const element = await settings({ backgrounds: { lamplight: { image } } }, hass);
+      return find<Form>(element, "ha-form").data.image;
+    };
+    expect(await stored(UPLOADED)).toEqual({
+      media_content_id: UPLOADED,
+      metadata: {
+        media_class: "image",
+        title: "Picture",
+        thumbnail: "/api/image/serve/abc/256x256",
+      },
+    });
+    expect(await stored(ENTITY)).toMatchObject({
+      metadata: { title: "Garden", thumbnail: "/api/image_proxy/image.garden" },
+    });
+    expect(await stored("media-source://image/image.gone")).toMatchObject({
+      metadata: { title: "image.gone", thumbnail: undefined },
+    });
+    // The field shows an address as it is.
+    expect(await stored("/local/a.jpg")).toEqual({
+      media_content_id: "/local/a.jpg",
+      metadata: { media_class: "image" },
+    });
+  });
+
   it.each([
     ["sky", 56],
     ["focus", 56],

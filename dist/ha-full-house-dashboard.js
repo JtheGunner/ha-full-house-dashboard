@@ -29792,19 +29792,19 @@ function _B({ kind: e, colors: t, image: n, veil: r }) {
 	};
 }
 x(), tf(), gl(), A(), ir(), I(), p8();
-var vB = {
+var vB = "media-source://image_upload/", yB = "media-source://image/", bB = {
 	name: "image",
 	selector: { media: {
 		accept: ["image/*"],
 		image_upload: !0,
 		hide_content_type: !0
 	} }
-}, yB = 95, bB = (e, t) => [
+}, xB = 95, SB = (e, t) => [
 	e.themes,
 	e.selectedTheme?.primaryColor,
 	P(t),
 	t.accent_color
-], xB = (e) => tr(e.states, /* @__PURE__ */ new Date()), SB = ({ kind: e }) => e !== "built-in", CB = class extends b {
+], CB = (e) => tr(e.states, /* @__PURE__ */ new Date()), wB = ({ kind: e }) => e !== "built-in", TB = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -29966,7 +29966,7 @@ var vB = {
 	render() {
 		let { hass: e, config: t } = this, n = t && P(t), r = n && this.drafts[n];
 		if (!e || !r) return y;
-		let i = SB(r["whole-day"]);
+		let i = wB(r["whole-day"]);
 		return v`<div class="settings">
       <h3 id="title">${k(e, "background_of", { style: k(e, `style_name_${n}`) })}</h3>
       <div class="choices" role="group" aria-labelledby="title">
@@ -30033,7 +30033,7 @@ var vB = {
         ${this.kinds(e, P(t), r)}
       </div>
       ${this.editor(e, t, n, r)}
-      ${SB(n[r]) ? v`<button
+      ${wB(n[r]) ? v`<button
               class="reset"
               @click=${() => {
 			this.change(P(t), r, { kind: "built-in" }), this.focusLater(`[data-time=${r}]`);
@@ -30051,7 +30051,7 @@ var vB = {
 		return v`${dz(`${P(t)} ${r}`, a)}`;
 	}
 	colors(e, t, n, r) {
-		let { colors: i } = n[r], a = P(t), o = r === "whole-day" ? xB(e) : r, s = this.rememberedStart([...bB(e, t), o], () => ({ colors: function(e, t, n) {
+		let { colors: i } = n[r], a = P(t), o = r === "whole-day" ? CB(e) : r, s = this.rememberedStart([...SB(e, t), o], () => ({ colors: function(e, t, n) {
 			let { mode: r, values: i } = eu(e, t);
 			return i.background ? [i.background] : ms(P(t), r, n);
 		}(e, t, o) }));
@@ -30076,11 +30076,24 @@ var vB = {
     </div>`;
 	}
 	pictureField(e, t, n) {
-		let { image: r } = this.drafts[t][n], i = r && (this.picked.get(r) ?? { media_content_id: r });
+		let { image: r } = this.drafts[t][n], i = r && (this.picked.get(r) ?? function(e, t) {
+			let n = (e, n) => ({
+				media_content_id: t,
+				metadata: {
+					media_class: "image",
+					title: e,
+					thumbnail: n
+				}
+			});
+			if (t.startsWith(vB)) return n(k(e, "background_picture"), `/api/image/serve/${t.slice(28)}/256x256`);
+			if (!t.startsWith(yB)) return n();
+			let r = t.slice(21), i = e.states[r];
+			return n(G(i, r), i && `/api/image_proxy/${r}`);
+		}(e, r));
 		return v`<ha-form
       .hass=${e}
       .data=${i ? { image: i } : {}}
-      .schema=${[vB]}
+      .schema=${[bB]}
       .computeLabel=${() => k(e, "background_picture")}
       @value-changed=${(e) => {
 			e.stopPropagation();
@@ -30090,7 +30103,7 @@ var vB = {
     ></ha-form>`;
 	}
 	veil(e, t, n, r) {
-		let i = P(t), a = this.lowestVeil(e, t), o = Math.max(yB, a), s = Math.min(o, Math.max(a, Math.round(n[r].veil ?? 0))), c = new Intl.NumberFormat(O(e), { style: "percent" }).format(s / 100);
+		let i = P(t), a = this.lowestVeil(e, t), o = Math.max(xB, a), s = Math.min(o, Math.max(a, Math.round(n[r].veil ?? 0))), c = new Intl.NumberFormat(O(e), { style: "percent" }).format(s / 100);
 		return v`<div class="part">
       <label>
         <span class="veil-title">${k(e, "background_veil")} <output>${c}</output></span>
@@ -30112,13 +30125,13 @@ var vB = {
     </div>`;
 	}
 	lowestVeil(e, t) {
-		return this.rememberedVeil(bB(e, t), () => ((e, t) => Math.min(...yI(e, t).map((n) => {
+		return this.rememberedVeil(SB(e, t), () => ((e, t) => Math.min(...yI(e, t).map((n) => {
 			let { mode: r, values: i } = eu(e, t, n);
 			return no(uc(P(t), r, i, !0));
 		})))(e, t));
 	}
 	previews(e, t, n) {
-		let r = SB(n["whole-day"]), i = (r ? void 0 : this.opened) ?? xB(e), a = _B(n[r ? "whole-day" : i]), o = yI(e, t), s = r ? k(e, "background_preview") : k(e, "background_preview_time", { time: k(e, `time_${i}`) });
+		let r = wB(n["whole-day"]), i = (r ? void 0 : this.opened) ?? CB(e), a = _B(n[r ? "whole-day" : i]), o = yI(e, t), s = r ? k(e, "background_preview") : k(e, "background_preview_time", { time: k(e, `time_${i}`) });
 		return v`<h4 class="preview-title">${s}</h4>
       <div class="previews">
         ${o.map((n) => this.preview(e, t, a, n, i, o.length > 1))}
@@ -30137,8 +30150,8 @@ var vB = {
     </figure>`;
 	}
 	reset(e, t, n) {
-		let r = SB(n["whole-day"]);
-		return !r && !nr.some((e) => SB(n[e])) ? y : v`<button
+		let r = wB(n["whole-day"]);
+		return !r && !nr.some((e) => wB(n[e])) ? y : v`<button
       class="reset"
       @click=${() => {
 			this.problem = void 0, this.store(t, ((e) => pB((t) => ({
@@ -30155,7 +30168,7 @@ var vB = {
 		await this.updateComplete, this.renderRoot.querySelector(e)?.focus();
 	}
 	isShown(e, t) {
-		return e === this.shownStyle && t === (SB(this.drafts[e]["whole-day"]) ? "whole-day" : this.opened);
+		return e === this.shownStyle && t === (wB(this.drafts[e]["whole-day"]) ? "whole-day" : this.opened);
 	}
 	takePicture(e, t, n) {
 		let r = n && pd({ [e]: { image: n } })?.message;
@@ -30189,15 +30202,15 @@ var vB = {
 	}
 };
 x(), _n(), $(), CC(), H(), En(), dx(), W(), A(), R(), xS(), S4(), fC(), I(), p8(), b8();
-var wB = (e) => typeof e == "string" && e.trim() !== "" ? e : "", TB = {
-	title: wB,
-	name: wB,
-	icon: wB,
-	path: (e) => wB(e).trim(),
-	weather: wB,
-	color: (e) => tV(e),
-	accent_color: (e) => tV(e)
-}, EB = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [e, TB[e]?.(t) ?? t])), eV = (e) => e === void 0 ? void 0 : String(e).split(",").map(Number), tV = (e) => Array.isArray(e) ? e.join(", ") : void 0, nV = C(iu.base).join(", "), rV = class extends b {
+var EB = (e) => typeof e == "string" && e.trim() !== "" ? e : "", eV = {
+	title: EB,
+	name: EB,
+	icon: EB,
+	path: (e) => EB(e).trim(),
+	weather: EB,
+	color: (e) => rV(e),
+	accent_color: (e) => rV(e)
+}, tV = (e) => Object.fromEntries(Object.entries(e).map(([e, t]) => [e, eV[e]?.(t) ?? t])), nV = (e) => e === void 0 ? void 0 : String(e).split(",").map(Number), rV = (e) => Array.isArray(e) ? e.join(", ") : void 0, iV = C(iu.base).join(", "), aV = class extends b {
 	static {
 		this.properties = {
 			hass: { attribute: !1 },
@@ -30426,12 +30439,12 @@ var wB = (e) => typeof e == "string" && e.trim() !== "" ? e : "", TB = {
 		], {
 			title: t.title,
 			style: P(t),
-			...a && { accent_color: eV(t.accent_color ?? nV) },
+			...a && { accent_color: nV(t.accent_color ?? iV) },
 			...o && { theme_color: t.theme_color === !0 },
 			weather: t.weather
 		}, (e) => {
-			let n = EB(e);
-			(e.style ?? P(t)) === P({}) && (n.style = void 0), n.accent_color === nV && (n.accent_color = void 0), this.change(Y(t, n));
+			let n = tV(e);
+			(e.style ?? P(t)) === P({}) && (n.style = void 0), n.accent_color === iV && (n.accent_color = void 0), this.change(Y(t, n));
 		})}
     ${a && t.accent_color ? v`<button
             class="reset-accent"
@@ -30465,7 +30478,7 @@ var wB = (e) => typeof e == "string" && e.trim() !== "" ? e : "", TB = {
 		let r = t.rooms?.[n.id], i = {
 			name: r?.name,
 			icon: r?.icon,
-			color: eV(n.color)
+			color: nV(n.color)
 		};
 		return this.row({
 			list: "rooms",
@@ -30491,7 +30504,7 @@ var wB = (e) => typeof e == "string" && e.trim() !== "" ? e : "", TB = {
 					label: "room_color",
 					selector: { color_rgb: {} }
 				}
-			], i, (e) => this.change(tS(t, n.id, EB(e))))}
+			], i, (e) => this.change(tS(t, n.id, tV(e))))}
         ${r?.color ? v`<button
                 class="reset-color"
                 @click=${() => this.change(tS(t, n.id, { color: void 0 }))}
@@ -30533,7 +30546,7 @@ var wB = (e) => typeof e == "string" && e.trim() !== "" ? e : "", TB = {
 		return this.row({
 			list: "pages",
 			key: i,
-			label: wB(n.title) || k(e, "new_page"),
+			label: EB(n.title) || k(e, "new_page"),
 			isSortable: !0,
 			head: n.icon ? v`<ha-icon class="room" .icon=${n.icon}></ha-icon>` : y,
 			tools: this.tool("mdi:delete-outline", "remove", n.title, () => this.removePage(t, r)),
@@ -30557,7 +30570,7 @@ var wB = (e) => typeof e == "string" && e.trim() !== "" ? e : "", TB = {
 				title: n.title,
 				icon: n.icon,
 				path: hp(n, r)
-			}, (e) => this.changePage(t, r, EB(e)))}
+			}, (e) => this.changePage(t, r, tV(e)))}
         ${n.sections ? v`<p class="note">${k(e, "sections_note")}</p>` : v`<fh-cards-editor
                 .hass=${e}
                 .cards=${n.cards ?? []}
@@ -30587,7 +30600,7 @@ var wB = (e) => typeof e == "string" && e.trim() !== "" ? e : "", TB = {
               </button>` : y}`) : y;
 	}
 	pageInBar(e, t, n) {
-		let r = t.bar?.hide?.includes(n.path) === !0, i = wB(n.title) || k(e, "new_page");
+		let r = t.bar?.hide?.includes(n.path) === !0, i = EB(n.title) || k(e, "new_page");
 		return this.row({
 			list: "bar",
 			key: n.path,
@@ -30642,7 +30655,7 @@ var wB = (e) => typeof e == "string" && e.trim() !== "" ? e : "", TB = {
 			}], {
 				title: i.title,
 				icon: i.icon
-			}, (e) => this.change(oS(t, n, r, EB(e))))}
+			}, (e) => this.change(oS(t, n, r, tV(e))))}
                 ${i.sections || i.add ? v`<button
                         class="reset-content"
                         @click=${() => this.change(oS(t, n, r, {
@@ -30665,7 +30678,7 @@ var wB = (e) => typeof e == "string" && e.trim() !== "" ? e : "", TB = {
 				mode: "dropdown",
 				options: n
 			} }
-		}], {}, ({ entity: e, kind: t }) => e ? r("entities", wB(e)) : r("domains", wB(t)))}`;
+		}], {}, ({ entity: e, kind: t }) => e ? r("entities", EB(e)) : r("domains", EB(t)))}`;
 	}
 	row({ list: e, key: t, label: n, note: r, isHidden: i = !1, isSortable: a = !1, head: o = y, tools: s, details: c }) {
 		let l = `${e}/${t}`, u = this.opened === l, d = [
@@ -30796,7 +30809,7 @@ var wB = (e) => typeof e == "string" && e.trim() !== "" ? e : "", TB = {
 	}
 };
 lE(), rw(), _D(), ED(), sw(), A(), I(), uC(), tT(), aT();
-var iV = {
+var oV = {
 	"fh-slider": sR,
 	"fh-switch": Tk,
 	"fh-dial": vI,
@@ -30807,8 +30820,8 @@ var iV = {
 	"fh-popup-editor": aB,
 	"fh-section-editor": eB,
 	"fh-cards-editor": mz,
-	"fh-settings-editor": rV,
-	"fh-background-settings": CB,
+	"fh-settings-editor": aV,
+	"fh-background-settings": TB,
 	"fh-settings-dialog": iT,
 	"fh-card-editor": rx,
 	"fh-embedded-card": cR,
@@ -30834,7 +30847,7 @@ var iV = {
 	"fh-suggestions-card": eI,
 	"ll-strategy-dashboard-full-house": eT
 };
-function aV() {
+function sV() {
 	(function() {
 		if (document.getElementById(Tu)) return;
 		let e = document.createElement("style");
@@ -30856,7 +30869,7 @@ ${[
 		};
 		window.addEventListener("popstate", (t) => e(t.state)), e(window.history.state);
 	}();
-	for (let [e, t] of Object.entries(iV)) customElements.get(e) || customElements.define(e, t);
+	for (let [e, t] of Object.entries(oV)) customElements.get(e) || customElements.define(e, t);
 	(
 	// src/cards/picker.ts
 	function() {
@@ -30872,5 +30885,5 @@ ${[
 		}
 	});
 }
-aV();
-export { aV as register };
+sV();
+export { sV as register };
