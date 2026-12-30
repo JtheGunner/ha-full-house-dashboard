@@ -5,7 +5,7 @@ import { EveryMinute } from "../core/every-minute";
 import { offerHints } from "../core/hints-place";
 import { languageOf, t } from "../core/i18n";
 import { modeOf, styleOf } from "../core/tokens";
-import { hintsOf, watchedForHints, type Hint } from "../core/topics/hints";
+import { watchedForHints } from "../core/topics/hints";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { headingStyles } from "./heading-card";
@@ -90,16 +90,6 @@ export class HintsCard extends FullHouseCard<FullHouseCardConfig> {
     return watchedForHints(hass, this.home(hass), this.discovery(hass));
   }
 
-  private hints(hass: HomeAssistant): Hint[] {
-    return hintsOf({
-      hass,
-      config: this.dashboard,
-      home: this.home(hass),
-      discovery: this.discovery(hass),
-      now: new Date(),
-    });
-  }
-
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     const { hass } = this;
@@ -124,12 +114,16 @@ export class HintsCard extends FullHouseCard<FullHouseCardConfig> {
     const hints = this.hints(hass);
     const { length: count } = hints;
     const limit = this.narrow.matches ? SHOWN_NARROW : SHOWN_WIDE;
+    const { areHintsPending } = this;
+    const title = areHintsPending ? t(hass, "chip_hints") : t(hass, "count_hints", { count });
     const shown = this.isOpen ? hints : hints.slice(0, limit);
     return html`<div class="page" style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}>
-      <h2>${t(hass, "count_hints", { count })}</h2>
+      <h2>${title}</h2>
       ${
         count === 0
-          ? html`<div class="surface empty">${t(hass, "no_hints")}</div>`
+          ? html`<div class="surface empty">
+              ${t(hass, areHintsPending ? "loading" : "no_hints")}
+            </div>`
           : html`<ul class="surface" role="list" lang=${languageOf(hass)}>
               ${repeat(
                 shown,

@@ -21,6 +21,7 @@ import {
   type DashboardAnswer,
 } from "../core/shown-dashboard";
 import { applyLook, styleOf, type StyleName } from "../core/tokens";
+import { dangersAmong, hintsOf, type Hint } from "../core/topics/hints";
 import type { HassEntityState, HomeAssistant } from "../core/types";
 import { openPopup, updatePopup } from "../popup/controller";
 import type { DESCRIPTIONS } from "./editor/descriptions";
@@ -362,6 +363,17 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
 
   protected discovery(hass: HomeAssistant): Discovery {
     return discoveryFor(hass, this.dashboard);
+  }
+
+  /** Before the settings are known, one that is left out would come and go, so only dangers count. */
+  protected get areHintsPending(): boolean {
+    return !this.isAutomatic && this.answer === "pending";
+  }
+
+  protected hints(hass: HomeAssistant): Hint[] {
+    const [home, discovery] = [this.home(hass), this.discovery(hass)];
+    const hints = hintsOf({ hass, config: this.dashboard, home, discovery, now: new Date() });
+    return this.areHintsPending ? dangersAmong(hints) : hints;
   }
 
   protected roomOf(hass: HomeAssistant, entityId: string): Room | undefined {

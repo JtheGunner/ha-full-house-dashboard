@@ -153,6 +153,10 @@ test("a tap lists all hints, a line opens its device, and back leads to the list
   const lines = popup.locator("fh-hint-list .line");
   await expect(lines).toHaveCount(3);
   const { length: lineCount } = await lines.all();
+  await charge("unavailable");
+  await expect(title).toHaveText(hintsSaid(2));
+  await expect(lines.filter({ hasText: en.device_not_reachable })).toHaveCount(1);
+  await expect(lines.filter({ hasText: en.done })).toHaveCount(0);
   await charge(FULL);
   await expect(title).toHaveText(hintsSaid(2));
   await expect(lines).toHaveCount(lineCount);

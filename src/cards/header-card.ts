@@ -39,7 +39,7 @@ import {
   silentOpeningsIn,
   unsureOpenings,
 } from "../core/topics/security";
-import { canHaveHints, hintsOf, watchedForHints } from "../core/topics/hints";
+import { canHaveHints, watchedForHints } from "../core/topics/hints";
 import { isTopic, summaryOf, TOPIC_LOOKS, untoldOf, type Untold } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
@@ -489,13 +489,12 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
 
   /** In a row of its own and always equally large, so that no hint ever moves anything. */
   private hintChip(hass: HomeAssistant): TemplateResult | typeof nothing {
-    const [home, discovery] = [this.home(hass), this.discovery(hass)];
-    if (!this.hasHintChip || !canHaveHints(home, discovery)) return nothing;
-    const { dashboard } = this;
+    if (!this.hasHintChip || !canHaveHints(this.home(hass), this.discovery(hass))) return nothing;
     return html`<fh-hint-chip
-      style=${warningStyle(styleOf(dashboard), modeOf(hass))}
+      style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}
       .hass=${hass}
-      .hints=${hintsOf({ hass, config: dashboard, home, discovery, now: new Date() })}
+      .hints=${this.hints(hass)}
+      .isPending=${this.areHintsPending}
       @click=${() => this.popup({ hints: true })}
     ></fh-hint-chip>`;
   }
@@ -769,9 +768,8 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     };
   }
 
-  /** Late in the row, because it appears only once the sources were checked. */
   /**
-   * While the past of the sources is being checked, keeps the place for what it says if that is
+   * Late in the row, because it appears only once the sources were checked. While the past of the sources is being checked, keeps the place for what it says if that is
    * fine, so that no new row moves the rooms.
    */
   private peopleChip(hass: HomeAssistant): Chip[] {

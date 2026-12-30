@@ -210,6 +210,63 @@ describe("the chip with the hints in the header", () => {
   });
 });
 
+describe("hints before the settings are known", () => {
+  /** A dashboard made by hand whose settings come when the test says so. */
+  function slow(...entities: FixtureEntity[]): {
+    hass: HomeAssistant;
+    answer: () => Promise<void>;
+  } {
+    let resolve: (saved: object) => void = () => undefined;
+    const callWS = (() =>
+      new Promise<object>((done) => (resolve = done))) as unknown as HomeAssistant["callWS"];
+    const full_house = { hints: { leave_out: ["sensor.Remote_battery"] } };
+    return {
+      hass: { ...home(...entities), callWS },
+      answer: async () => {
+        resolve({ full_house, views: [{ cards: [{ type: "custom:fh-header-card" }] }] });
+        await new Promise((done) => setTimeout(done));
+      },
+    };
+  }
+
+  it.each([
+    ["without a configuration of its own", undefined],
+    ["with a copy that may be old", { type: "custom:full-house" }],
+  ])("are no other than dangers in a header %s", async (_, dashboard) => {
+    const { hass, answer } = slow(battery("Remote"), battery("Lamp"));
+    const header = await page(hass, { dashboard });
+    expect(hintsIn(header)).toBe("Hints");
+    await answer();
+    await header.updateComplete;
+    expect(hintsIn(header)).toBe("1 hint");
+  });
+
+  it("show a danger at once", async () => {
+    const { hass } = slow(battery("Remote"), smoke);
+    expect(hintsIn(await page(hass, { dashboard: undefined }))).toBe("Detector · Smoke · Hall");
+    const element = await card(hass, { dashboard: undefined });
+    expect(names(element)).toEqual(["Detector"]);
+    expect(textOf(find(element, "h2"))).toBe("Hints");
+  });
+
+  it("do not appear on their card, which does not say either that there is none", async () => {
+    const { hass, answer } = slow(battery("Remote"), battery("Lamp"));
+    const element = await card(hass, { dashboard: undefined });
+    expect(element.hidden).toBe(true);
+    const edited = await card(hass, { dashboard: undefined }, { preview: true });
+    expect(textOf(find(edited, ".empty"))).toBe("Loading …");
+    await answer();
+    await element.updateComplete;
+    expect(names(element)).toEqual(["Lamp"]);
+  });
+
+  it("are all there at once on a dashboard that builds itself", async () => {
+    const { hass } = slow(battery("Remote"), battery("Lamp"));
+    expect(hintsIn(await page(hass))).toBe("2 hints");
+    expect(names(await card(hass))).toHaveLength(2);
+  });
+});
+
 describe("the chips below the hints", () => {
   const lock = single("lock", "front", "hall", { state: "locked" });
 
