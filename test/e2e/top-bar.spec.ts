@@ -4,6 +4,7 @@ import { TIMES } from "../../src/core/time-of-day";
 import type { HomeAssistantClient } from "./support/client";
 import { dashboardPath, saveDashboard, savePlainDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
+import { TOP_BAR } from "./support/top-bar";
 
 /** Colours may be rounded differently, at the edge of a star by two steps of 255. */
 const TOLERANCE = 2;
@@ -19,7 +20,7 @@ test.afterEach(({ homeAssistant }) => chooseMode(homeAssistant));
 
 /** What the bar has of its own; the text in it does not matter. */
 const barLook = (page: Page): Promise<string[]> =>
-  page.locator("hui-root .header").evaluate((bar) => {
+  page.locator(TOP_BAR).evaluate((bar) => {
     const look = getComputedStyle(bar);
     return [look.backgroundColor, look.backgroundImage, look.boxShadow, look.color];
   });
@@ -39,13 +40,13 @@ async function prepareBar(page: Page): Promise<void> {
     document.documentElement.style.setProperty("--app-safe-area-inset-top", `${height}px`);
   }, CLOCK_PX);
   await page
-    .locator("hui-root .header .toolbar")
+    .locator(`${TOP_BAR} .toolbar`)
     .evaluate((toolbar) => (toolbar.style.visibility = "hidden"));
 }
 
 /** What is to be seen where the bar is. */
 async function pictureAtBar(page: Page): Promise<string> {
-  const clip = (await page.locator("hui-root .header").boundingBox())!;
+  const clip = (await page.locator(TOP_BAR).boundingBox())!;
   return (await page.screenshot({ clip, scale: "css" })).toString("base64");
 }
 
@@ -96,8 +97,8 @@ for (const style of ["lamplight", "rooms", "sky", "focus", "theme"])
         .poll(() => page.evaluate(() => document.documentElement.dataset.fhMode))
         .toBe(mode);
       await prepareBar(page);
-      const bar = page.locator("hui-root .header");
-      const inks = page.locator("hui-root .header :is(ha-menu-button, .main-title, .action-items)");
+      const bar = page.locator(TOP_BAR);
+      const inks = page.locator(`${TOP_BAR} :is(ha-menu-button, .main-title, .action-items)`);
       expect(await inks.count()).toBe(3);
 
       const hasPicture = style !== "focus" && style !== "theme";
@@ -210,7 +211,7 @@ for (const [name, cards] of [
   }) => {
     await saveTwoPages(homeAssistant, dashboard, [...cards]);
     await page.goto(`${dashboard}/ours`);
-    const bar = page.locator("hui-root .header");
+    const bar = page.locator(TOP_BAR);
     const height = (await bar.boundingBox())!.height;
     const layerTop = (): Promise<number> =>
       page
