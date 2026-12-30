@@ -67,12 +67,13 @@ Add the dashboard and it is ready: a home view, a view for every room, and a pop
 |     | Where                                                                                          | What you can change                                                                        |
 | --- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | 🏠  | **Edit dashboard**, in the menu of the dashboard                                               | Title, style, weather, rooms, hidden devices, own pages, names and icons of popups         |
+| ⚙️  | The gear in the header card, for administrators, after "Take control"                          | Title, style, weather, look of the rooms, hidden devices, names and icons of popups        |
 | 💬  | **Customise popup**, at the end of every device popup                                          | What a popup shows, for one device or for all of its kind                                  |
 | 🃏  | Your own pages under **Edit dashboard**; **Add card** and **Edit card** in any other dashboard | Single cards: what they show and what a tap does, see [cards](docs/configuration.md#cards) |
 | 📝  | YAML                                                                                           | All of the above, see [all options](docs/configuration.md)                                 |
 
 > [!WARNING]
-> "Take control" in Home Assistant turns the dashboard into a fixed copy. New devices then no longer appear, and updates no longer reach its layout. The cards can still be changed one by one, but the settings under **Edit dashboard** and **Customise popup** are gone. Use these two editors instead wherever they are enough.
+> "Take control" in Home Assistant turns the dashboard into a fixed copy that you arrange yourself. New rooms and devices then no longer appear on their own, and updates no longer reach its layout. Style, rooms and popups can still be changed in one place: with the gear in the header card and with **Customise popup**. See [after "Take control"](docs/configuration.md#after-take-control).
 
 ---
 

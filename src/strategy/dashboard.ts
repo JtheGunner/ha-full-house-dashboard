@@ -5,6 +5,7 @@ import { t } from "../core/i18n";
 import { withMainRoom } from "../core/main-room";
 import { HOME_PATH, roomPath } from "../core/navigate";
 import { roomGroups } from "../core/room-groups";
+import { markGenerated, SETTINGS_KEY } from "../core/saved-dashboard";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 
 interface GeneratedSection {
@@ -32,6 +33,8 @@ export type OwnView = ViewConfig & { path: string };
 export interface GeneratedDashboard {
   title: string;
   views: (GeneratedView | OwnView)[];
+  /** For the time after "Take control", when the strategy is gone. */
+  [SETTINGS_KEY]: FullHouseConfig;
 }
 
 const BACKGROUND = "var(--fh-background)";
@@ -229,6 +232,7 @@ export function generateDashboard(
   hass: HomeAssistant,
 ): GeneratedDashboard {
   validateConfig(config, hass);
+  markGenerated(config);
   const { rooms } = buildHome(hass, config);
   const automatic = [
     homeView(hass, config, rooms),
@@ -237,6 +241,7 @@ export function generateDashboard(
   return {
     title: config.title ?? t(hass, "home"),
     views: withNavigation(config, automatic, ownViews(config), t(hass, "home")),
+    [SETTINGS_KEY]: config,
   };
 }
 

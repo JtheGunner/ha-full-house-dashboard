@@ -81,6 +81,7 @@ const fromRgb = (value: unknown): string | undefined =>
 export class SettingsEditor extends LitElement {
   static override properties = {
     hass: { attribute: false },
+    isTakenOver: { attribute: false },
     config: { state: true },
     opened: { state: true },
     hasForm: { state: true },
@@ -176,6 +177,8 @@ export class SettingsEditor extends LitElement {
   ];
 
   declare hass: HomeAssistant | undefined;
+  /** Home Assistant has taken control: what only the strategy can do is not offered. */
+  declare isTakenOver: boolean;
   /** What is on screen; it may contain something that cannot be saved yet. */
   declare config: FullHouseConfig | undefined;
   /** The row whose details are shown, such as "rooms/kitchen". */
@@ -198,6 +201,7 @@ export class SettingsEditor extends LitElement {
 
   constructor() {
     super();
+    this.isTakenOver = false;
     this.message = "";
     this.announcement = "";
   }
@@ -235,7 +239,11 @@ export class SettingsEditor extends LitElement {
       ${this.group("general", "mdi:tune-variant", this.general(hass, config), true)}
       ${this.group("rooms", "mdi:floor-plan", this.rooms(hass, config))}
       ${this.group("hidden_devices", "mdi:eye-off-outline", this.hiddenDevices(hass, config))}
-      ${this.group("pages", "mdi:file-document-multiple-outline", this.pages(hass, config))}
+      ${
+        this.isTakenOver
+          ? nothing
+          : this.group("pages", "mdi:file-document-multiple-outline", this.pages(hass, config))
+      }
       ${this.group("popups", "mdi:card-text-outline", this.popups(hass, config))}
       <div class="announcement" aria-live="polite">${this.announcement}</div>`;
   }
@@ -283,8 +291,10 @@ export class SettingsEditor extends LitElement {
   }
 
   private rooms(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
-    const rooms = roomEntries(hass, config);
-    return html`<p class="note">${t(hass, rooms.length > 0 ? "rooms_note" : "no_rooms")}</p>
+    const { isTakenOver } = this;
+    const rooms = roomEntries(hass, config).filter((room) => !(isTakenOver && room.isHidden));
+    const note = isTakenOver ? "rooms_note_taken_over" : "rooms_note";
+    return html`<p class="note">${t(hass, rooms.length > 0 ? note : "no_rooms")}</p>
       <ul data-list="rooms" @keydown=${this.sort.onKey}>
         ${repeat(
           rooms,
@@ -293,7 +303,7 @@ export class SettingsEditor extends LitElement {
         )}
       </ul>
       ${
-        config.room_order
+        config.room_order && !isTakenOver
           ? html`<button
               class="reset-order"
               @click=${() => this.change(changeSettings(config, { room_order: undefined }))}
@@ -312,14 +322,16 @@ export class SettingsEditor extends LitElement {
       key: room.id,
       label: room.name,
       isHidden: room.isHidden,
-      isSortable: true,
+      isSortable: !this.isTakenOver,
       head: html`<ha-icon class="room" .icon=${room.icon}></ha-icon>`,
-      tools: this.tool(
-        room.isHidden ? "mdi:eye-off-outline" : "mdi:eye-outline",
-        room.isHidden ? "show" : "hide",
-        room.name,
-        () => this.change(changeRoom(config, room.id, { hide: !room.isHidden })),
-      ),
+      tools: this.isTakenOver
+        ? nothing
+        : this.tool(
+            room.isHidden ? "mdi:eye-off-outline" : "mdi:eye-outline",
+            room.isHidden ? "show" : "hide",
+            room.name,
+            () => this.change(changeRoom(config, room.id, { hide: !room.isHidden })),
+          ),
       details: () =>
         html`${this.form(
           [
@@ -344,7 +356,9 @@ export class SettingsEditor extends LitElement {
   }
 
   private hiddenDevices(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
-    return html`<p class="note">${t(hass, "hidden_note")}</p>
+    return html`<p class="note">
+        ${t(hass, this.isTakenOver ? "hidden_note_taken_over" : "hidden_note")}
+      </p>
       ${this.form(
         [{ name: "hide", label: "entities", selector: { entity: { multiple: true } } }],
         { hide: (config.hide ?? []).map(entityIdOf) },
@@ -490,7 +504,7 @@ export class SettingsEditor extends LitElement {
     isHidden?: boolean;
     isSortable?: boolean;
     head?: TemplateResult | typeof nothing;
-    tools: TemplateResult;
+    tools: TemplateResult | typeof nothing;
     details: () => TemplateResult;
   }): TemplateResult {
     const id = `${list}/${key}`;
@@ -632,6 +646,11 @@ export class SettingsEditor extends LitElement {
     return true;
   }
 
+  /** Tells our own dialog, which must not save while a change is held back. */
+  private reportCheck(isValid: boolean): void {
+    this.dispatchEvent(new CustomEvent("fh-settings-checked", { detail: { isValid } }));
+  }
+
   /** Hands a change to Home Assistant, but only one that the dashboard can show. */
   private change(config: FullHouseConfig): void {
     const { hass } = this;
@@ -644,9 +663,11 @@ export class SettingsEditor extends LitElement {
     } catch (error) {
       const details = error instanceof Error ? error.message : String(error);
       this.message = `${t(hass, "not_applied")} ${details.replace(/^Full House Dashboard: /, "")}`;
+      this.reportCheck(false);
       return;
     }
     this.message = "";
+    this.reportCheck(true);
     const known = JSON.stringify(next);
     if (known === this.known) return;
     this.known = known;

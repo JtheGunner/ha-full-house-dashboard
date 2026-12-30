@@ -84,6 +84,33 @@ Own content, in `sections` or `add`, each with an optional `title`:
 - { type: cards, cards: [{ type: gauge, entity: sensor.humidity }] }
 ```
 
+## After "Take control"
+
+"Take control" in Home Assistant replaces the `strategy` block with the finished pages, which you then arrange yourself. The settings stay in one place, a `full_house` block at the top level of the dashboard. All cards of this project follow it:
+
+```yaml
+full_house:
+  style: sky
+  rooms:
+    kitchen: { name: Galley, color: "47, 122, 76" }
+views:
+  - title: Home
+    # …
+```
+
+Administrators change it with the **gear** beside the title in the header card, on the home page and on the page of every room. It is not there while you edit the dashboard: leave the edit mode first. Without any header card, add one from the card picker.
+
+| Setting                                | After "Take control"                                                                                                                   |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `style`, `weather`, `popups`           | As before                                                                                                                              |
+| `title`                                | Also changes the title of the page with the path `home`                                                                                |
+| `rooms`: `name`, `icon`, `color`       | Name and icon also change on the page with the path `room-<area id>`                                                                   |
+| `hide`                                 | Applies to counts, popups and automatic buttons. A list of devices that is already on a page keeps them; remove them there             |
+| `room_order`, `views`, `rooms`: `hide` | Not in the settings, because you arrange rooms and pages yourself. What is stored stays, and a room hidden before is still not counted |
+
+- **Taken over earlier:** a dashboard without the block uses the first copy it finds on a card. The first change creates the block. If the copies differ, all cards then follow the block; the copies stay but no longer count.
+- **YAML mode:** Home Assistant cannot save such a dashboard. The settings show the finished block to copy.
+
 ## Cards
 
 The dashboard is made of cards that also work one by one: on your [own pages](#own-pages), in any other dashboard, and after "Take control". Every card has a visual editor. Where you find it depends on the dashboard:
@@ -95,9 +122,9 @@ The automatic pages offer no editor for their cards.
 
 Every option is optional, apart from `room` on the room card, `entity`, `entities` and `heading`. Leave a field empty for the automatic result. A list of entities also accepts `{ entity: light.living_group }` instead of the plain id.
 
-A card follows the settings of the dashboard it is on, such as style, rooms and popups. In a dashboard made without this project it uses the defaults. A card that has a `dashboard` block, as all of them do after "Take control", follows that block. Keep it, or the card changes to the settings it finds elsewhere on the dashboard.
+A card follows the settings of the dashboard it is on, such as style, rooms and popups. In a dashboard made without this project it uses the defaults. After "Take control" every card carries a copy of the settings in `dashboard`. It only counts when the dashboard has no [`full_house` block](#after-take-control).
 
-**"Customise popup"** appears only on the dashboard of this project, because elsewhere the change cannot be saved.
+**"Customise popup"** appears only on a dashboard with settings of this project, also after "Take control". Elsewhere the change cannot be saved.
 
 ### Room card
 

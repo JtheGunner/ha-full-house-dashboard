@@ -139,6 +139,10 @@ describe("generateDashboard", () => {
     expect(own.every((card) => card.dashboard === config)).toBe(true);
   });
 
+  it("hands its configuration on for the time after Home Assistant takes control", () => {
+    expect(generateDashboard(CONFIG, home()).full_house).toBe(CONFIG);
+  });
+
   it("uses only cards that exist", () => {
     const types = new Set(
       automatic(CONFIG, home()).views.flatMap((view) =>

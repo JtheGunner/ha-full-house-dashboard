@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../test/fixture";
 import {
   forgetDashboards,
+  noteDashboard,
   onDashboardAnswer,
   shownDashboard,
   type ShownDashboard,
@@ -70,7 +71,7 @@ describe("shownDashboard", () => {
       views: [{ path: "home", sections: [{ cards: [card("rooms")] }] }, { path: "room-living" }],
     });
     expect(shown.config?.style).toBe("rooms");
-    expect(shown.canSavePopups).toBe(false);
+    expect(shown.canSavePopups).toBe(true);
     expect(shown.hasRoomPage("living")).toBe(true);
     expect(shown.hasRoomPage("bath")).toBe(false);
   });
@@ -174,5 +175,21 @@ describe("shownDashboard", () => {
 
   it("does not know at once without a connection", () => {
     expect(shownDashboard(fixtureHass({}, []), "home")).toBe("unknown");
+  });
+
+  it("takes over what has just been saved without asking", async () => {
+    const { hass, sent } = connected(() => ({ full_house: { style: "rooms" } }));
+    shownDashboard(hass, "home");
+    await settle();
+    const listener = vi.fn();
+    const stop = onDashboardAnswer(listener);
+    noteDashboard("home", { full_house: { style: "sky" } });
+    expect(shownDashboard(hass, "home")).toMatchObject({
+      source: "block",
+      config: { style: "sky" },
+    });
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(sent).toHaveLength(1);
+    stop();
   });
 });

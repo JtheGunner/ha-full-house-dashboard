@@ -126,11 +126,13 @@ export const en = {
   save_failed: "Not saved",
   no_connection: "Home Assistant cannot be reached.",
   no_answer: "Home Assistant does not answer. The changes may have been saved all the same.",
-  not_our_dashboard:
-    "This page is no longer a Full House dashboard. It may have been changed to manual editing.",
+  not_our_dashboard: "This page is no longer a Full House dashboard.",
   code_invalid: "The code of this card is not valid yet. Correct it or remove the card.",
   yaml_dashboard:
     "This dashboard is kept in a YAML file, which Home Assistant cannot change. Replace the popups in your file with this:",
+  yaml_settings:
+    "This dashboard is kept in a YAML file, which Home Assistant cannot change. Put this at the top level of your file, in place of an existing block full_house:",
+  dashboard_settings: "Dashboard settings",
   strategy_description: "Builds itself from your rooms and devices.",
   card_room_name: "Full House Room",
   card_room_description: "Shows one room at a glance with its most important devices.",
@@ -157,12 +159,16 @@ export const en = {
   weather: "Weather",
   rooms_note:
     "New rooms appear on their own. The first one is the largest once you have sorted them.",
+  rooms_note_taken_over:
+    "You arrange the rooms yourself on the dashboard. Name, icon and colour apply to all cards.",
   no_rooms: "No rooms yet. Assign your devices to areas in Home Assistant.",
   room_color: "Colour (shows in Lamplight and Room colours)",
   automatic_color: "Automatic colour",
   sort_by_name: "Sort by name",
   hidden_devices: "Hidden devices",
   hidden_note: "These entities do not appear anywhere on the dashboard.",
+  hidden_note_taken_over:
+    "These entities are missing from counts, popups and automatic buttons. Remove them yourself from lists on your pages.",
   pages_note: "Your own pages. A bar at the bottom changes between them.",
   add_page: "Add page",
   new_page: "New page",

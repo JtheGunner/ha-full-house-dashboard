@@ -339,6 +339,12 @@ describe("editing the popup", () => {
 
   it.each([
     ["not offered where they cannot be saved", { views: [] }, 0],
+    ["offered after Home Assistant took control", { full_house: {}, views: [] }, 1],
+    [
+      "offered with only a copy on a card",
+      { views: [{ cards: [{ type: "", dashboard: { type: "custom:full-house" } }] }] },
+      1,
+    ],
     ["offered on a dashboard of ours", { strategy: { type: "custom:full-house" } }, 1],
     ["offered when the dashboard cannot be read", new Error("down"), 1],
   ])("is %s", async (_, saved, buttons) => {

@@ -23,7 +23,7 @@ let popup: FullHousePopup | undefined;
  * Inside `home-assistant`, next to its own dialogs: only there do built-in cards find their data
  * and do their events (details dialog, navigation) reach Home Assistant.
  */
-function host(): ParentNode & Node {
+export function host(): ParentNode & Node {
   return document.querySelector("home-assistant")?.shadowRoot ?? document.body;
 }
 

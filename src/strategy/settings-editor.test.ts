@@ -311,3 +311,41 @@ describe("colours of the settings", () => {
     expect(css).toMatch(/--fh-accent-foreign:\s*var\(--fh-accent-text\)/);
   });
 });
+
+describe("after Home Assistant has taken control", () => {
+  const takenOver = async (config: Partial<FullHouseConfig> = {}): Promise<SettingsEditor> => {
+    const element = await editor(config);
+    element.isTakenOver = true;
+    await settled(element);
+    return element;
+  };
+  const groups = (element: SettingsEditor): (string | undefined)[] =>
+    findAll(element, "details").map((group) => group.dataset.group);
+
+  it("offers no pages, because they are arranged by hand", async () => {
+    expect(groups(await editor())).toContain("pages");
+    expect(groups(await takenOver())).toEqual(["general", "rooms", "hidden_devices", "popups"]);
+  });
+
+  it("offers neither order nor hiding of rooms, but their name", async () => {
+    const element = await takenOver({
+      room_order: ["kitchen", "bath"],
+      rooms: { bath: { hide: true } },
+    });
+    expect(rows(element, "rooms")).toEqual(["Kitchen"]);
+    expect(findAll(element, ".handle, .reset-order")).toHaveLength(0);
+    expect(findAll(element, labelled("Hide: Kitchen"))).toHaveLength(0);
+    expect(textOf(find(element, "[data-group=rooms] .note"))).toMatch(/arrange the rooms yourself/);
+    expect(textOf(find(element, "[data-group=hidden_devices] .note"))).toMatch(/from lists/);
+    await press(element, labelled("Edit: Kitchen"));
+    await fill(element, "ul[data-list=rooms]", { name: "Galley" });
+    expect(saved[0]!.rooms).toEqual({ bath: { hide: true }, kitchen: { name: "Galley" } });
+  });
+
+  it("keeps the settings it does not offer", async () => {
+    const config = { room_order: ["bath"], views: [{ title: "Mine", cards: [] }] };
+    const element = await takenOver(config);
+    await fill(element, "[data-group=general]", { style: "sky" });
+    expect(saved).toEqual([{ type, ...config, style: "sky" }]);
+  });
+});

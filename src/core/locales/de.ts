@@ -128,12 +128,14 @@ export const de: Record<LocaleKey, string> = {
   save_failed: "Nicht gespeichert",
   no_connection: "Home Assistant ist nicht erreichbar.",
   no_answer: "Home Assistant antwortet nicht. Die Änderungen sind vielleicht trotzdem gespeichert.",
-  not_our_dashboard:
-    "Diese Seite ist kein Full House Dashboard mehr. Vielleicht wurde sie auf manuelle Bearbeitung umgestellt.",
+  not_our_dashboard: "Diese Seite ist kein Full House Dashboard mehr.",
   code_invalid:
     "Der Code dieser Karte ist noch nicht gültig. Korrigiere ihn oder entferne die Karte.",
   yaml_dashboard:
     "Dieses Dashboard steht in einer YAML-Datei, die Home Assistant nicht ändern kann. Ersetze die Pop-ups in deiner Datei damit:",
+  yaml_settings:
+    "Dieses Dashboard steht in einer YAML-Datei, die Home Assistant nicht ändern kann. Setze das auf die oberste Ebene deiner Datei, anstelle eines vorhandenen Blocks full_house:",
+  dashboard_settings: "Dashboard-Einstellungen",
   strategy_description: "Baut sich aus deinen Räumen und Geräten selbst auf.",
   card_room_name: "Full House Raum",
   card_room_description: "Zeigt einen Raum auf einen Blick mit seinen wichtigsten Geräten.",
@@ -160,12 +162,16 @@ export const de: Record<LocaleKey, string> = {
   weather: "Wetter",
   rooms_note:
     "Neue Räume erscheinen von selbst. Der erste ist der grösste, sobald du sie sortiert hast.",
+  rooms_note_taken_over:
+    "Die Räume ordnest du selbst im Dashboard an. Name, Symbol und Farbe gelten für alle Karten.",
   no_rooms: "Noch keine Räume. Ordne deine Geräte in Home Assistant Bereichen zu.",
   room_color: "Farbe (sichtbar in Lampenlicht und Raumfarben)",
   automatic_color: "Automatische Farbe",
   sort_by_name: "Nach Namen sortieren",
   hidden_devices: "Ausgeblendete Geräte",
   hidden_note: "Diese Entitäten erscheinen nirgends im Dashboard.",
+  hidden_note_taken_over:
+    "Diese Entitäten fehlen in Zählern, Pop-ups und automatischen Knöpfen. Aus Listen auf deinen Seiten entfernst du sie selbst.",
   pages_note: "Deine eigenen Seiten. Eine Leiste unten wechselt zwischen ihnen.",
   add_page: "Seite hinzufügen",
   new_page: "Neue Seite",
