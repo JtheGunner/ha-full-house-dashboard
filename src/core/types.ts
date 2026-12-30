@@ -58,7 +58,12 @@ export interface HomeAssistant {
     themes?: Record<string, Theme>;
   };
   /** What the user chose in the profile; another object after every change. */
-  selectedTheme?: { theme?: string; primaryColor?: string } | null;
+  selectedTheme?: {
+    theme?: string;
+    primaryColor?: string;
+    /** Missing while the mode follows the device. */
+    dark?: boolean;
+  } | null;
   formatEntityState?: (state: HassEntityState, value?: string) => string;
   formatEntityAttributeValue?: (
     state: HassEntityState,

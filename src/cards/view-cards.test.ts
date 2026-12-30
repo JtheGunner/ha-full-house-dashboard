@@ -556,6 +556,56 @@ describe("fh-header-card", () => {
   });
 });
 
+describe("the chip for light and dark", () => {
+  const themed = (darkMode?: boolean, language = "en"): HomeAssistant => ({
+    ...home(language),
+    themes: { darkMode, theme: "default", themes: {} },
+  });
+  const header = (hass: HomeAssistant, extra: object = {}): Promise<HeaderCard> =>
+    mount<HeaderCard>("fh-header-card", { hass, config: { type: "", ...extra } });
+  const labels = (element: Element): (string | null)[] =>
+    findAll(element, ".chip").map((chip) => chip.getAttribute("aria-label"));
+
+  it.each([
+    ["en", false, "Switch to dark mode"],
+    ["en", true, "Switch to light mode"],
+    ["de", false, "Zu Dunkel wechseln"],
+    ["de", true, "Zu Hell wechseln"],
+  ])("is the last one and names what it does: %s, dark %s", async (language, dark, label) => {
+    const element = await header(themed(dark, language));
+    expect(labels(element)).toEqual([null, null, null, label]);
+    const chip = find<HTMLButtonElement>(element, "button.chip:last-child");
+    expect(chip.title).toBe(label);
+    expect(textOf(chip)).toBe("");
+    expect(chip.querySelector<HTMLElement & { icon: string }>("ha-icon")!.icon).toBe(
+      "mdi:theme-light-dark",
+    );
+    expect(chip.style.getPropertyValue("--fh-accent-text")).toBe("");
+  });
+
+  it("asks Home Assistant for the other mode with every tap", async () => {
+    const element = await header({ ...themed(false), selectedTheme: { theme: "default" } });
+    const asked: unknown[] = [];
+    element.addEventListener("settheme", (event) => asked.push((event as CustomEvent).detail));
+    find(element, ".chip:last-child").click();
+    element.hass = { ...themed(true), selectedTheme: { theme: "default", dark: true } };
+    await element.updateComplete;
+    find(element, ".chip:last-child").click();
+    expect(asked).toEqual([
+      { theme: "default", dark: true },
+      { theme: "default", dark: false },
+    ]);
+    expect(document.querySelector("fh-popup")).toBeNull();
+  });
+
+  it("is missing when hidden, on a room and when Home Assistant cannot switch", async () => {
+    const others = [null, null, null];
+    expect(labels(await header(themed(false), { hide_chips: ["dark_mode"] }))).toEqual(others);
+    expect(labels(await header(themed(false), { room: "living" }))).toEqual(others);
+    expect(labels(await header(themed()))).toEqual(others);
+  });
+});
+
 describe("options of fh-header-card", () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
