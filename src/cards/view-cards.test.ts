@@ -81,6 +81,13 @@ function speakAs(language: string, texts: Partial<Locale>): void {
   });
 }
 
+/** A header without the hints, whose other chips say what is wrong. */
+const withoutHints = (config: object & { hide_chips?: string[] }): object => ({
+  type: "",
+  ...config,
+  hide_chips: ["hints", ...(config.hide_chips ?? [])],
+});
+
 describe("greetingKey", () => {
   it.each([
     [0, "good_night"],
@@ -101,7 +108,7 @@ describe("fh-header-card", () => {
   });
 
   const header = (hass: HomeAssistant, extra: object = {}): Promise<HeaderCard> =>
-    mount<HeaderCard>("fh-header-card", { hass, config: { type: "", ...extra } });
+    mount<HeaderCard>("fh-header-card", { hass, config: withoutHints(extra) });
   const chips = (element: Element): string[] => findAll(element, ".chip").map(textOf);
 
   it("greets by first name and shows only what needs attention", async () => {
@@ -676,7 +683,7 @@ describe("the chip for light and dark", () => {
     themes: { darkMode, theme: "default", themes: {} },
   });
   const header = (hass: HomeAssistant, extra: object = {}): Promise<HeaderCard> =>
-    mount<HeaderCard>("fh-header-card", { hass, config: { type: "", ...extra } });
+    mount<HeaderCard>("fh-header-card", { hass, config: withoutHints(extra) });
   const labels = (element: Element): (string | null)[] =>
     findAll(element, ".chip").map((chip) => chip.getAttribute("aria-label"));
 
@@ -727,7 +734,7 @@ describe("options of fh-header-card", () => {
   });
 
   const header = (extra: object = {}, hass = troubled()): Promise<HeaderCard> =>
-    mount<HeaderCard>("fh-header-card", { hass, config: { type: "", ...extra } });
+    mount<HeaderCard>("fh-header-card", { hass, config: withoutHints(extra) });
   const chips = (element: Element): string[] => findAll(element, ".chip").map(textOf);
 
   /** A home in which every kind of warning is active. */
@@ -1568,7 +1575,7 @@ describe("a card added by hand", () => {
       const { hass, answer } = waiting(saved);
       const element = await mount<HeaderCard>("fh-header-card", {
         hass: { ...fixtureHass({ living: "Living room" }, entities), callWS: hass.callWS },
-        config: { type: "", ...extra },
+        config: withoutHints(extra),
       });
       const before = chips(element);
       await answer();
@@ -1754,7 +1761,7 @@ describe("a card added by hand", () => {
     const color = (): string => page.style.getPropertyValue("--app-header-background-color");
     const { hass, answer } = waiting(saved);
     const element = document.createElement("fh-header-card") as HeaderCard;
-    Object.assign(element, { hass, config: { type: "", ...extra } });
+    Object.assign(element, { hass, config: withoutHints(extra) });
     root.append(element);
     await element.updateComplete;
     expect(color()).toBe(before);

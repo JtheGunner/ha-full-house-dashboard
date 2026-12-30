@@ -787,7 +787,9 @@ describe("a choice after Home Assistant has taken control", () => {
       [[{ ...header, room: "hall" }], false],
       [[{ ...header, hide_chips: ["device"] }], false],
       [[{ ...header, hide_chips: ["openings"] }], false],
-      [[{ ...header, hide_chips: ["problems"] }], false],
+      // A danger is one of the hints, else a problem.
+      [[{ ...header, hide_chips: ["problems"] }], true],
+      [[{ ...header, hide_chips: ["hints", "problems"] }], false],
       [[{ ...header, hide_chips: ["openings"] }, header], true],
     ] as [object[], boolean][]) {
       const { element } = await open(DOORS, { server: takenOver(cards) });
@@ -798,13 +800,16 @@ describe("a choice after Home Assistant has taken control", () => {
       forgetDashboards();
     }
     // The card with the hints also tells a danger.
-    const withHints = [{ ...header, hide_chips: ["problems"] }, { type: "custom:fh-hints-card" }];
+    const withHints = [
+      { ...header, hide_chips: ["hints", "problems"] },
+      { type: "custom:fh-hints-card" },
+    ];
     const beside = await open(DOORS, { server: takenOver(withHints) });
     expect(textOf(find(beside.element, ".page"))).toContain("the card with the hints say when");
     beside.element.remove();
     forgetDashboards();
     // Doors have chips of their own, robots do not.
-    const cards = [{ ...header, hide_chips: ["openings", "problems"] }];
+    const cards = [{ ...header, hide_chips: ["hints", "openings", "problems"] }];
     const { element } = await open(ROBOTS, { server: takenOver(cards) });
     expect(textOf(find(element, ".page"))).toContain("The header card says");
   });

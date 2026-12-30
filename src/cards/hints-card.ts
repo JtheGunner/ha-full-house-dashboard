@@ -2,15 +2,15 @@ import { css, html, nothing, type PropertyValues, type TemplateResult } from "li
 import { repeat } from "lit/directives/repeat.js";
 import { warningStyle } from "../core/accent";
 import { EveryMinute } from "../core/every-minute";
-import { offerHints, type HintsPlace } from "../core/hints-place";
+import { offerHints } from "../core/hints-place";
 import { languageOf, t } from "../core/i18n";
 import { modeOf, styleOf } from "../core/tokens";
-import { hintsOf, watchedForHints, type Hint } from "../core/topics/hints";
+import { watchedForHints } from "../core/topics/hints";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { headingStyles } from "./heading-card";
 import { hiddenStyles, setHidden } from "./hiding";
-import { lineListStyles, piecesOf } from "./line-list";
+import { hintLine, hintLineStyles, lineListStyles } from "./line-list";
 
 /** Where Home Assistant itself changes to the layout of a phone. */
 const NARROW = "(max-width: 870px)";
@@ -18,7 +18,7 @@ const SHOWN_NARROW = 3;
 const SHOWN_WIDE = 5;
 
 /** Everything that needs the user, the most urgent first. Without a hint nothing is left of it. */
-export class HintsCard extends FullHouseCard<FullHouseCardConfig> implements HintsPlace {
+export class HintsCard extends FullHouseCard<FullHouseCardConfig> {
   static override properties = {
     isOpen: { state: true },
   };
@@ -26,35 +26,9 @@ export class HintsCard extends FullHouseCard<FullHouseCardConfig> implements Hin
     cardStyles,
     headingStyles,
     lineListStyles,
+    hintLineStyles,
     hiddenStyles,
     css`
-      :host {
-        /* Below the bar of Home Assistant when the chip leads here. */
-        scroll-margin-top: calc(var(--header-height, 56px) + var(--safe-area-inset-top, 0px) + 8px);
-      }
-      h2:focus {
-        outline: none;
-      }
-      h2:focus-visible {
-        outline: 2px solid var(--fh-accent-text);
-        outline-offset: 2px;
-        border-radius: 4px;
-      }
-      .line .icon {
-        color: var(--fh-warning-text);
-      }
-      .line.danger .label {
-        font-weight: 600;
-        color: var(--fh-warning-text);
-      }
-      .value {
-        max-width: 8em;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        font-size: 14px;
-        color: var(--fh-text-soft);
-      }
       .more {
         display: block;
         width: 100%;
@@ -72,7 +46,7 @@ export class HintsCard extends FullHouseCard<FullHouseCardConfig> implements Hin
 
   declare isOpen: boolean;
 
-  /** Home Assistant would take a hidden card off the page, and the header could not find it. */
+  /** Home Assistant would take a hidden card off the page, and nobody would know that it is there. */
   readonly connectedWhileHidden = true;
 
   private readonly narrow = window.matchMedia(NARROW);
@@ -111,24 +85,8 @@ export class HintsCard extends FullHouseCard<FullHouseCardConfig> implements Hin
     return 4;
   }
 
-  showHints(): void {
-    const isCalm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    this.scrollIntoView({ behavior: isCalm ? "auto" : "smooth", block: "start" });
-    this.renderRoot.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
-  }
-
   protected override watched(hass: HomeAssistant): string[] {
     return watchedForHints(hass, this.home(hass), this.discovery(hass));
-  }
-
-  private hints(hass: HomeAssistant): Hint[] {
-    return hintsOf({
-      hass,
-      config: this.dashboard,
-      home: this.home(hass),
-      discovery: this.discovery(hass),
-      now: new Date(),
-    });
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -145,36 +103,26 @@ export class HintsCard extends FullHouseCard<FullHouseCardConfig> implements Hin
     const hints = this.hints(hass);
     const { length: count } = hints;
     const limit = this.narrow.matches ? SHOWN_NARROW : SHOWN_WIDE;
+    const { areHintsPending } = this;
+    const title = areHintsPending ? t(hass, "chip_hints") : t(hass, "count_hints", { count });
     const shown = this.isOpen ? hints : hints.slice(0, limit);
     return html`<div class="page" style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}>
-      <h2 tabindex="-1">${t(hass, "count_hints", { count })}</h2>
+      <h2>${title}</h2>
       ${
         count === 0
-          ? html`<div class="surface empty">${t(hass, "no_hints")}</div>`
+          ? html`<div class="surface empty">
+              ${t(hass, areHintsPending ? "loading" : "no_hints")}
+            </div>`
           : html`<ul class="surface" role="list" lang=${languageOf(hass)}>
               ${repeat(
                 shown,
                 ({ key }) => key,
-                (hint) => html`<li>${this.line(hint)}</li>`,
+                (hint) => html`<li>${hintLine(hint, (entityId) => this.popup({ entityId }))}</li>`,
               )}
               ${count > limit ? html`<li>${this.toggle(hass, count - limit)}</li>` : nothing}
             </ul>`
       }
     </div>`;
-  }
-
-  private line({ entity, name, text, pieces, value, icon, isDanger }: Hint): TemplateResult {
-    return html`<button
-      class="line ${isDanger ? "danger" : ""}"
-      @click=${() => this.popup({ entityId: entity })}
-    >
-      <span class="icon"><ha-icon .icon=${icon}></ha-icon></span>
-      <span>
-        <span class="name">${name}</span>
-        ${pieces ? piecesOf(pieces) : html`<span class="label">${text}</span>`}
-      </span>
-      ${value === undefined ? nothing : html`<span class="value">${value}</span>`}
-    </button>`;
   }
 
   private toggle(hass: HomeAssistant, others: number): TemplateResult {

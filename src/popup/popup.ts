@@ -1,6 +1,6 @@
 import { css, html, nothing, LitElement, type PropertyValues, type TemplateResult } from "lit";
 import { keyed } from "lit/directives/keyed.js";
-import { accentStyle, deviceColor, machineColor } from "../core/accent";
+import { accentStyle, deviceColor, machineColor, warningStyle } from "../core/accent";
 import { isPlain, KINDS, modeOf, styleOf } from "../core/tokens";
 import { discoveryFor, homeOf, EMPTY_CONFIG } from "../cards/base-card";
 import { deviceList, deviceListStyles } from "../cards/device-list";
@@ -14,16 +14,18 @@ import { t } from "../core/i18n";
 import { friendlyName, nameInRoom, nameOfDevice, nameOnDevice } from "../core/names";
 import { inUpkeep, partLevels, readingsOf } from "../core/preset";
 import { domainOf, isActive, isUnavailable, lookOf, stateText } from "../core/state";
+import { dangersAmong, hintsOf } from "../core/topics/hints";
 import { iconOfParts } from "../core/topics/household";
 import { isBusy, machineOf } from "../core/topics/machine";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { hasDuePart, partsOnlyOf, upkeepOf, type Upkeep } from "../core/upkeep";
-import { currentUrlPath } from "../core/saved-dashboard";
-import { onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
+import { currentUrlPath, isGenerated } from "../core/saved-dashboard";
+import { configFor, onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
 import { BackButton } from "./back-button";
 import { controlsFor, withNeededControls, withUpkeep } from "./controls";
 import type { PopupTarget } from "./controller";
 import { frameStyles } from "./frame-styles";
+import { ListedHints } from "./listed-hints";
 import type { PopupEditor } from "./editor/popup-editor";
 
 const MAX_DEVICE_ENTITIES = 12;
@@ -137,6 +139,8 @@ export class FullHousePopup extends LitElement {
   private readonly wasDue = new Map<string, boolean>();
   /** The devices whose upkeep has had lines; its heading stays when their sensors drop out. */
   private readonly withLines = new Set<string>();
+  /** The hints this popup has listed; they keep their places, also after a look at a device. */
+  private readonly hints = new ListedHints();
   /** Whether the popup closes the dialog itself; any other close is only a request. */
   private isClosing = false;
 
@@ -231,13 +235,19 @@ export class FullHousePopup extends LitElement {
         if (event.target === event.currentTarget && !this.isEditing) this.close();
       }}
     >
-      ${"entityId" in target ? this.entity(hass, target.entityId) : this.list(hass, target)}
+      ${this.view(hass, target)}
     </dialog>`;
+  }
+
+  private view(hass: HomeAssistant, target: PopupTarget): TemplateResult {
+    if ("entityId" in target) return this.entity(hass, target.entityId);
+    return "hints" in target ? this.allHints(hass) : this.list(hass, target);
   }
 
   /** The colour the card of the device has; the popup is solid, so all styles need the same contrast. */
   private accent(hass: HomeAssistant, target: PopupTarget): string {
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
+    if ("hints" in target) return warningStyle(style === "sky" ? SOLID_STYLE : style, mode);
     if (isPlain(style)) return "";
     if (!("entityId" in target))
       return accentStyle(target.kind && KINDS[target.kind][mode], SOLID_STYLE, mode);
@@ -320,7 +330,7 @@ export class FullHousePopup extends LitElement {
       ${circle}
       <div class="titles ${isSteady ? "steady" : ""}">
         <h2 id="title" tabindex="-1">${title}</h2>
-        <div class="label">${label}</div>
+        ${label ? html`<div class="label">${label}</div>` : nothing}
       </div>
       ${toggle}
       <button class="tool" aria-label=${t(hass, "close")} @click=${this.requestClose}>
@@ -337,6 +347,32 @@ export class FullHousePopup extends LitElement {
     root?.dispatchEvent(
       new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }),
     );
+  }
+
+  private allHints(hass: HomeAssistant): TemplateResult {
+    const own = this.dashboard === EMPTY_CONFIG ? undefined : this.dashboard;
+    // The card that opened it may not have known the settings yet.
+    const answer = own && isGenerated(own) ? undefined : shownDashboard(hass, this.urlPath);
+    const config = (answer ? configFor(own, answer) : own) ?? EMPTY_CONFIG;
+    const isPending = answer === "pending";
+    const [home, discovery] = [homeOf(hass, config), discoveryFor(hass, config)];
+    const all = hintsOf({ hass, config, home, discovery, now: new Date() });
+    const current = isPending ? dangersAmong(all) : all;
+    const { length: count } = current;
+    const isCounted = count > 0 && !isPending;
+    const title = isCounted ? t(hass, "count_hints", { count }) : t(hass, "chip_hints");
+    const circle = html`<span class="circle">
+      <ha-icon icon="mdi:bell-alert-outline"></ha-icon>
+    </span>`;
+    return html`${this.header(hass, title, "", circle)}
+      <div class="body">
+        <fh-hint-list
+          .hass=${hass}
+          .hints=${this.hints.update(hass, current)}
+          .isPending=${isPending}
+          .open=${(entityId: string) => this.open(config, { entityId })}
+        ></fh-hint-list>
+      </div>`;
   }
 
   private list(

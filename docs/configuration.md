@@ -58,7 +58,7 @@ strategy:
 | `hide`         | Entities to leave out everywhere                                                                                                  | Nothing is hidden                                                   |
 | `rooms`        | Per area id: `name`, `icon`, `color` as `"r, g, b"` (seen in `lamplight` and `rooms`), `hide`                                     | Name and icon of the area                                           |
 | `topics`       | What the topics show, see [Topics](#topics)                                                                                       | The dashboard decides                                               |
-| `hints`        | `leave_out`: entities without a hint, see [Hints card](#hints-card)                                                               | Every hint is shown                                                 |
+| `hints`        | `leave_out`: entities without a hint, see [Hints](#hints)                                                                         | Every hint is shown                                                 |
 | `views`        | Own pages. The [bar at the bottom](#bar-at-the-bottom) shows them, too                                                            | Only the automatic pages                                            |
 | `bar`          | Which pages the [bar at the bottom](#bar-at-the-bottom) leaves out (`hide`) and which come first (`order`)                        | All pages in their usual order                                      |
 | `popups`       | Changes to popups, for all devices of a kind (`domains`) or for one device (`entities`). One device wins over a kind              | Every popup shows what matters by itself                            |
@@ -132,7 +132,7 @@ Many sensors belong to no topic, but still say something useful. The dashboard s
 > [!NOTE]
 > The fields have no pages of their own yet. "What was found" lists them under **Without a page yet**, and your choice is kept for the time when they have one.
 
-**Suggestions** are questions the dashboard cannot answer itself. An administrator finds them under **Could be useful** on "What was found", and a line on the home view says how many there are: at the end of the main column, so on a phone the hints and "Active now" follow below it. There is one question per field, whatever the number of integrations, and there are at most three at a time; when one is decided, the next moves up. A device that fits no field, such as a pool or a tank, is suggested on its own if it measures something people read in everyday life, for example a fill level, a flow, pH, costs or rain. Its "Show" asks where it belongs. Several such devices of one integration are one question under its name, and the answer also covers those that are added later. If the integration has other things as well, such as sockets, or only carries devices of others, such as MQTT, ESPHome or Zigbee, devices that measure the same are one question ("MQTT · 300 devices"), and the answer is stored for each of them. After "Show", devices of that kind that are added later are therefore a new question. Once you leave a device out, the dashboard does not ask about others of the same integration that measure nothing further, also when they are added later; you can still add them at the end of the page. What you left out is listed in the same way under **Left out**, and **Show** there takes it back for all of them, so that the question comes again. Different integrations take turns, so that one with many kinds of devices does not push out the others.
+**Suggestions** are questions the dashboard cannot answer itself. An administrator finds them under **Could be useful** on "What was found", and a line on the home view says how many there are: at the end of the main column, so on a phone "Active now" follows below it. There is one question per field, whatever the number of integrations, and there are at most three at a time; when one is decided, the next moves up. A device that fits no field, such as a pool or a tank, is suggested on its own if it measures something people read in everyday life, for example a fill level, a flow, pH, costs or rain. Its "Show" asks where it belongs. Several such devices of one integration are one question under its name, and the answer also covers those that are added later. If the integration has other things as well, such as sockets, or only carries devices of others, such as MQTT, ESPHome or Zigbee, devices that measure the same are one question ("MQTT · 300 devices"), and the answer is stored for each of them. After "Show", devices of that kind that are added later are therefore a new question. Once you leave a device out, the dashboard does not ask about others of the same integration that measure nothing further, also when they are added later; you can still add them at the end of the page. What you left out is listed in the same way under **Left out**, and **Show** there takes it back for all of them, so that the question comes again. Different integrations take turns, so that one with many kinds of devices does not push out the others.
 
 Nothing is suggested that the dashboard shows already, that has no value at the moment, or whose values are old: 24 hours for activity and health, 7 days for everything else. If the device says when it was last synchronised, that time counts. Home Assistant sets the time of every value anew when it starts, so something old can be suggested again for that long after a restart.
 
@@ -259,7 +259,7 @@ Administrators change it with the **gear** beside the title in the header card, 
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `style`, `accent_color`, `theme_color`, `weather`, `popups` | As before                                                                                                                              |
 | `topics`                                                    | Applies to the cards, tiles and pages that are there, to the header, "Active now" and popups. None of them is added for something new  |
-| `hints`                                                     | Applies to the hints card and its chip. If that card is missing, add it from the card picker                                           |
+| `hints`                                                     | Applies to the chip in the header card and to the hints card                                                                           |
 | `title`                                                     | Also changes the title of the page with the path `home`                                                                                |
 | `rooms`: `name`, `icon`, `color`                            | Name and icon also change on the page with the path `room-<area id>`                                                                   |
 | `hide`                                                      | Applies to counts, popups and automatic buttons. A list with chosen devices that is already on a page keeps them; remove them there    |
@@ -387,15 +387,19 @@ A machine is listed with the area it is in, and not at all when one of the entit
 
 Of the `areas`, those that no longer exist are passed over. When none of them exists, the card says so.
 
-### Hints card
+### Hints
 
-Everything that needs you in one list, the most urgent first: dangers, faults such as a robot that is stuck or a machine that has stopped, maintenance and parts that are due, plants, and low batteries. A tap opens the device. The card has no options of its own.
+Everything that needs you, the most urgent first: dangers, faults such as a robot that is stuck or a machine that has stopped, maintenance and parts that are due, plants, and low batteries.
+
+A chip under the greeting shows them one after the other, each for 6 seconds or until a long text has run through. A danger stays until it is over. A tap lists them all, and a tap on a line opens the device. The chip is in every [header card](#header-card) without a room, also on a dashboard after "Take control"; leave it out with `hide_chips: [hints]`.
+
+The hints are also a card, for your own pages. It has no options of its own:
 
 ```yaml
 type: custom:fh-hints-card
 ```
 
-On the automatic home view it stands above "Active now", on a phone below the topics. A phone shows three hints and a larger screen five; "and 2 more" opens the rest. Without a hint the card is not there.
+A phone shows three hints and a larger screen five; "and 2 more" opens the rest. Without a hint the card is not there.
 
 A finished machine is no hint, and neither is a device that cannot be reached: the tile of Household says so.
 
@@ -410,9 +414,9 @@ hints:
     - binary_sensor.washer_maintenance_due # this maintenance
 ```
 
-It is the entity that tells the problem. This changes only the card and its chip: the page of Household still lists everything, and nothing says "All good" because of it. Dangers cannot be left out here. To drop a detector altogether, use [`topics: leave_out`](#topics) or `hide`.
+It is the entity that tells the problem. This changes only the chip and the card: the page of Household still lists everything, and nothing says "All good" because of it. Dangers cannot be left out here. To drop a detector altogether, use [`topics: leave_out`](#topics) or `hide`.
 
-A dashboard with this card does not repeat its hints: the header has no chips `problems` and `batteries`, and the tiles say only what is not in the list. Danger is also on the tile of Security.
+A dashboard with the chip or the card does not repeat its hints: the header has no chips `problems` and `batteries`, and the tiles say only what is not in the list. Danger is also on the tile of Security.
 
 ### Header card
 
@@ -428,7 +432,7 @@ Without a room: a greeting, the date and what matters in the home. With a room: 
 - Without a room: `weather`, `hints`, `problems`, `lights`, `openings`, `device`, `batteries`, `all_good`, `people`, `dark_mode`
 - With a room: `temperature`, `humidity`, `presence`
 
-`hints` leads to the [hints card](#hints-card) where that is further down on the page, as on a phone, and stays with "0 hints" when there are none. `problems` and `batteries` appear only on a dashboard without that card.
+`hints` shows the [hints](#hints) one after the other and stays with "No hints at the moment" when there are none. It is missing where nothing in your home can tell a hint. `problems` and `batteries` appear only on a dashboard that has neither this chip nor the hints card.
 
 `device` stands for devices that need you or cannot be reached, and for an alarm system that is about to go off, where no tile of a topic on the dashboard says so. A tap lists them. The home view of this project has such a tile as soon as there is more than one device to watch; a dashboard made without this project has none.
 

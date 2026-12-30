@@ -7,7 +7,7 @@ import type { FullHouseConfig } from "../config";
 import { discoveryOf } from "../discovery/discovery";
 import { buildHome } from "../home-model";
 import { asTitle } from "../i18n";
-import { hasHints, hintsOf, type Hint, type HintSource } from "./hints";
+import { canHaveHints, hasHints, hintsOf, type Hint, type HintSource } from "./hints";
 
 const AREAS = { bath: "Bathroom", hall: "Hall", kitchen: "Kitchen" };
 
@@ -56,6 +56,16 @@ const robot = (state: string): FixtureEntity[] =>
   }));
 
 describe("what becomes a hint", () => {
+  it("has none for a browser that shows the dashboard, unless it is wanted", () => {
+    const browser = { ...battery("browser", "8"), platform: "browser_mod" };
+    const source = sourceOf([browser]);
+    expect(hintsOf(source)).toEqual([]);
+    expect(canHaveHints(source.home, source.discovery)).toBe(false);
+    expect(brief(hints([browser], { topics: { show: [browser.id] } }))).toEqual([
+      "Browser | Battery low | 8 %",
+    ]);
+  });
+
   it("collects danger, faults, upkeep, plants and batteries, the most urgent first", () => {
     const list = hints([
       battery("remote", "8", "hall"),
@@ -133,6 +143,7 @@ describe("a device with several reasons", () => {
     expect(hint).toMatchObject({
       text: "Cyan 3 % and 2 more",
       pieces: [{ name: "Cyan", amount: "3 % and 2 more" }],
+      brief: "Cyan, Yellow, and Black due",
     });
     expect(hint!.value).toBeUndefined();
   });

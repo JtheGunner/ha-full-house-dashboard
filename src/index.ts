@@ -19,6 +19,7 @@ import { TodayPageCard } from "./cards/today-page-card";
 import { TopicCard } from "./cards/topic-card";
 import { UnassignedCard } from "./cards/unassigned-card";
 import { FullHouseDial } from "./components/dial";
+import { HintChip } from "./components/hint-chip";
 import { FullHouseSlider } from "./components/slider";
 import { FullHouseSwitch } from "./components/switch";
 import { t } from "./core/i18n";
@@ -29,6 +30,7 @@ import { CONTROL_ELEMENTS } from "./popup/controls";
 import { CardsEditor } from "./popup/editor/cards-editor";
 import { PopupEditor } from "./popup/editor/popup-editor";
 import { SectionEditor } from "./popup/editor/section-editor";
+import { HintList } from "./popup/hint-list";
 import { FullHousePopup } from "./popup/popup";
 import { FullHouseStrategy } from "./strategy/dashboard";
 import { SettingsDialog } from "./strategy/settings-dialog";
@@ -52,6 +54,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-slider": FullHouseSlider,
   "fh-switch": FullHouseSwitch,
   "fh-dial": FullHouseDial,
+  "fh-hint-chip": HintChip,
   ...CONTROL_ELEMENTS,
   "fh-popup-editor": PopupEditor,
   "fh-section-editor": SectionEditor,
@@ -60,6 +63,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-settings-dialog": SettingsDialog,
   "fh-card-editor": CardEditor,
   "fh-embedded-card": EmbeddedCard,
+  "fh-hint-list": HintList,
   "fh-popup": FullHousePopup,
   "fh-entity-card": EntityCard,
   "fh-room-card": RoomCard,

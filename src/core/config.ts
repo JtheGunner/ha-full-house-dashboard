@@ -86,7 +86,7 @@ export interface TopicsConfig {
   hide?: TopicName[];
 }
 
-/** What the card with the hints and its chip do without. */
+/** What is left out of the hints, wherever they are shown. */
 export interface HintsConfig {
   /** The entities that tell a problem: a battery, a part, a plant or a maintenance. Never a danger. */
   leave_out?: EntityItem[];

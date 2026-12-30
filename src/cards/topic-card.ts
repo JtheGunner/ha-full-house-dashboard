@@ -9,7 +9,7 @@ import { TOPIC_PATHS } from "../core/navigate";
 import { modeOf, styleOf } from "../core/tokens";
 import { unsureOpenings } from "../core/topics/security";
 import { hasHints, watchedForHints } from "../core/topics/hints";
-import { speaksOfBuilding, summaryOf, TOPIC_LOOKS, type HintsCard } from "../core/topics/summary";
+import { speaksOfBuilding, summaryOf, TOPIC_LOOKS, type ShownHints } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
@@ -78,8 +78,8 @@ export class TopicCard extends FullHouseCard<TopicCardConfig> {
     return speaksOfBuilding(tile) ? unsureOpenings(this.discovery(hass)) : [];
   }
 
-  private hintsCard(hass: HomeAssistant, now: Date): HintsCard | undefined {
-    if (!this.hasHintsCard) return undefined;
+  private shownHints(hass: HomeAssistant, now: Date): ShownHints | undefined {
+    if (!this.areHintsShown) return undefined;
     const [home, discovery] = [this.home(hass), this.discovery(hass)];
     return { hasHints: hasHints({ hass, config: this.dashboard, home, discovery, now }) };
   }
@@ -91,7 +91,7 @@ export class TopicCard extends FullHouseCard<TopicCardConfig> {
           ...watchedIn(hass, tile.household),
           ...watchedIn(hass, tile.security),
           ...this.unsure(hass, tile),
-          ...(this.hasHintsCard
+          ...(this.areHintsShown
             ? watchedForHints(hass, this.home(hass), this.discovery(hass))
             : []),
         ]
@@ -110,7 +110,7 @@ export class TopicCard extends FullHouseCard<TopicCardConfig> {
       tile,
       now,
       this.unsure(hass, tile),
-      this.hintsCard(hass, now),
+      this.shownHints(hass, now),
     );
     return html`<div
       class="surface ${isQuiet ? "quiet" : ""} ${isWarning ? "warning" : ""}"

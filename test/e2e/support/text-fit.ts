@@ -83,7 +83,9 @@ export const misfits = (page: Page, own: string[]): Promise<string[]> =>
         const isCut =
           clip.scrollWidth > clip.clientWidth + TOLERANCE_PX ||
           clip.scrollHeight > clip.clientHeight + TOLERANCE_PX;
-        if (isCut && isOwn(words)) problems.push("cut");
+        // A long hint runs through its chip, so all of it can be read.
+        const isRunning = clip.matches(".texts.long");
+        if (isCut && !isRunning && isOwn(words)) problems.push("cut");
       } else if (lines.some((line) => isOutside(line, holder.closest(BOXES)))) {
         problems.push("outside");
       }
