@@ -153,6 +153,8 @@ export const de: Locale = {
     "Dieses Dashboard steht in einer YAML-Datei, die Home Assistant nicht ändern kann. Ersetze die Pop-ups in deiner Datei damit:",
   yaml_settings:
     "Dieses Dashboard steht in einer YAML-Datei, die Home Assistant nicht ändern kann. Setze das auf die oberste Ebene deiner Datei, anstelle eines vorhandenen Blocks full_house:",
+  yaml_strategy:
+    "Dieses Dashboard steht in einer YAML-Datei, die Home Assistant nicht ändern kann. Ersetze den Block strategy: in deiner Datei damit:",
   dashboard_settings: "Dashboard-Einstellungen",
   strategy_description: "Baut sich aus deinen Räumen und Geräten selbst auf.",
   card_room_name: "Full House Raum",
@@ -450,6 +452,9 @@ export const de: Locale = {
   found_link_note: "Sieh, warum etwas angezeigt oder weggelassen wird, und korrigiere es.",
   found_unsaved:
     "Speichere zuerst deine Änderungen. Sie gehen verloren, wenn du diese Seite öffnest.",
+  hide_found: "«Was gefunden wurde» ausblenden",
+  hide_found_note:
+    "Alle Links zu dieser Seite verschwinden. Was du dort gewählt hast, gilt weiter.",
   room: "Raum",
   entity: "Entität",
   attribute: "Attribut",
@@ -495,7 +500,6 @@ export const de: Locale = {
   hide_date: "Datum ausblenden",
   next_event: "Nächsten Termin neben dem Datum zeigen",
   next_event_note: "Ohne Termin: wie viele Aufgaben offen sind",
-  hide_chips: "Unter dem Titel ausblenden",
   hide_chips_note: "Die anderen erscheinen, wenn sie etwas zu sagen haben",
   chip_people: "Wer zu Hause ist",
   chip_dark_mode: "Umschalter für Hell und Dunkel",

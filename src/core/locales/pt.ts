@@ -153,6 +153,8 @@ export const pt: Locale = {
     "Este painel está num ficheiro YAML, que o Home Assistant não pode alterar. Substitua os pop-ups no seu ficheiro por isto:",
   yaml_settings:
     "Este painel está num ficheiro YAML, que o Home Assistant não pode alterar. Coloque isto no nível superior do seu ficheiro, em vez do bloco full_house: caso já exista:",
+  yaml_strategy:
+    "Este painel está num ficheiro YAML, que o Home Assistant não pode alterar. Substitua o bloco strategy: no seu ficheiro por isto:",
   dashboard_settings: "Definições do painel",
   strategy_description: "Constrói-se sozinho a partir das suas divisões e dos seus dispositivos.",
   card_room_name: "Full House – Divisão",
@@ -453,6 +455,9 @@ export const pt: Locale = {
     "As categorias não têm utilidade para estes elementos. Entre eles estão as luzes, o aquecimento e outros dispositivos das suas divisões, que permanecem lá. Os restantes, como os valores de um telemóvel, de um tablet ou de um carro, dizem pouco sobre a sua casa e aqui são apenas contados. Não se trata de um erro.",
   found_link_note: "Veja porque é que algo é mostrado ou excluído e corrija-o.",
   found_unsaved: "Guarde primeiro as alterações. Serão perdidas se abrir esta página.",
+  hide_found: "Ocultar «O que foi encontrado»",
+  hide_found_note:
+    "Todas as ligações para esta página desaparecem. O que lá escolheu continua a valer.",
   room: "Divisão",
   entity: "Entidade",
   attribute: "Atributo",
@@ -498,7 +503,6 @@ export const pt: Locale = {
   hide_date: "Ocultar a data",
   next_event: "Mostrar o próximo evento ao lado da data",
   next_event_note: "Sem eventos: quantas tarefas estão por fazer",
-  hide_chips: "Ocultar por baixo do título",
   hide_chips_note: "Os restantes aparecem quando têm algo a dizer",
   chip_people: "Quem está em casa",
   chip_dark_mode: "Botão para claro e escuro",

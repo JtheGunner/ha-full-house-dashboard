@@ -434,19 +434,55 @@ describe("the link to what was found", () => {
     expect(links(await show({ ...settings, views: [{ path: "home" }] }))).toEqual([]);
     forgetDashboards();
     const element = await show({ ...settings, views: [{ path: "topic-found" }] });
-    element.isTakenOver = true;
+    Object.assign(element, { isTakenOver: true, isInOwnDialog: true });
     element.setConfig({ type, title: "Our home" });
     await settled(element);
     expect(links(element)).toEqual(["/my-home/topic-found"]);
     expect(textOf(find(element, ".found-link"))).not.toContain("Save your changes first");
   });
 
-  it("warns that changes which are not saved are lost", async () => {
+  it("warns that changes which are not saved are lost, except in our own dialog", async () => {
     const element = await show({ strategy: { type } });
     expect(textOf(find(element, ".found-link"))).not.toContain("Save your changes first");
     element.setConfig({ type, title: "Our home" });
     await settled(element);
     expect(textOf(find(element, ".found-link"))).toContain("Save your changes first");
+    element.isInOwnDialog = true;
+    await settled(element);
+    expect(textOf(find(element, ".found-link"))).not.toContain("Save your changes first");
+  });
+
+  it("goes with the switch that hides the page and comes back, and choices stay", async () => {
+    const element = await show({ strategy: { type } });
+    const topics = { leave_out: ["light.a"] };
+    element.setConfig({ type, topics });
+    element.addEventListener("config-changed", (event) =>
+      saved.push((event as CustomEvent<{ config: FullHouseConfig }>).detail.config),
+    );
+    await settled(element);
+    await fill(element, ".found-link", { hide_found: true });
+    expect(links(element)).toEqual([]);
+    await fill(element, ".found-link", { hide_found: false });
+    expect(links(element)).toEqual(["/my-home/topic-found"]);
+    expect(saved).toEqual([
+      { type, topics, hide_found: true },
+      { type, topics },
+    ]);
+  });
+
+  it("has its switch wherever the page can be", async () => {
+    const switches = async (dashboard: unknown, isTakenOver: boolean): Promise<number> => {
+      forgetDashboards();
+      const element = await show(dashboard);
+      element.isTakenOver = isTakenOver;
+      await settled(element);
+      return findAll(element, ".found-link ha-form").length;
+    };
+    const full_house = { type, hide_found: true };
+    expect(await switches({ strategy: { type } }, false)).toBe(1);
+    expect(await switches({ views: [] }, false)).toBe(1);
+    expect(await switches({ full_house, views: [{ path: "topic-found" }] }, true)).toBe(1);
+    expect(await switches({ full_house, views: [{ path: "home" }] }, true)).toBe(0);
   });
 });
 

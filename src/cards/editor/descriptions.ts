@@ -309,8 +309,8 @@ const active: CardDescription = {
 const header: CardDescription = {
   fields: (hass, config, home) => {
     const isOfRoom = Boolean(config.room);
-    const chips: readonly ChipName[] = isOfRoom ? ROOM_CHIPS : HOME_CHIPS;
-    const options = chips.map((value) => ({ value, label: t(hass, CHIP_LABELS[value]) }));
+    const parts: ChipName[] = [...(isOfRoom ? ROOM_CHIPS : HOME_CHIPS), "dark_mode"];
+    const options = parts.map((value) => ({ value, label: t(hass, CHIP_LABELS[value]) }));
     return [
       {
         name: "room",
@@ -331,7 +331,7 @@ const header: CardDescription = {
         : [flag("next_event", "next_event", "next_event_note")]),
       {
         name: "hide_chips",
-        label: "hide_chips",
+        label: "hide",
         helper: "hide_chips_note",
         selector: { select: { mode: "list", multiple: true, options } },
       },

@@ -23,7 +23,7 @@ test.afterEach(async ({ homeAssistant }) => {
 });
 
 for (const style of ["lamplight", "rooms", "sky", "focus", "theme"])
-  test(`the chip switches between light and dark for good in the style ${style}`, async ({
+  test(`the round button switches between light and dark for good in the style ${style}`, async ({
     page,
     dashboard,
     press,
@@ -101,13 +101,9 @@ for (const [path, cards] of PAGES)
     for (const card of cards)
       expect(light.filter((part) => part.startsWith(`${card} `))).not.toEqual([]);
 
-    const chip = page.getByRole("button", { name: en.switch_to_dark });
-    if (path === "home") await press(chip);
-    else {
-      // The header of a page about a topic has only its title, so the profile switches here.
-      await expect(page.locator("fh-header-card .chip")).toHaveCount(0);
-      await chooseTheme(homeAssistant, { theme: "", dark: true });
-    }
+    // Also beside a title without a single chip.
+    if (path !== "home") await expect(page.locator("fh-header-card .chip")).toHaveCount(0);
+    await press(page.getByRole("button", { name: en.switch_to_dark }));
     await expect.poll(() => modeOf(page)).toBe("dark");
     await (await watchLayout(page)).finish();
     const switched = await coloursOf(page);

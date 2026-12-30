@@ -6,8 +6,9 @@ export default defineConfig({
   testDir: "test/e2e",
   outputDir: "test-results",
   globalSetup: "./test/e2e/support/global-setup.ts",
-  // Shorter than the limit of the workflow, so that screenshots and logs are still kept.
-  globalTimeout: 8 * 60_000,
+  // On GitHub, shorter than the limit of the workflow, so that screenshots and logs are still kept.
+  // There, each project runs on its own; at home, both run one after the other.
+  globalTimeout: (isCi ? 8 : 20) * 60_000,
   timeout: 45_000,
   expect: { timeout: 15_000 },
   // All tests share one Home Assistant.

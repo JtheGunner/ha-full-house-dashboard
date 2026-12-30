@@ -153,6 +153,8 @@ export const es: Locale = {
     "Este panel de control está en un archivo YAML, que Home Assistant no puede modificar. Sustituye las ventanas emergentes de tu archivo por esto:",
   yaml_settings:
     "Este panel de control está en un archivo YAML, que Home Assistant no puede modificar. Pon esto en el nivel superior de tu archivo, en lugar del bloque full_house: si ya existe:",
+  yaml_strategy:
+    "Este panel de control está en un archivo YAML, que Home Assistant no puede modificar. Sustituye el bloque strategy: de tu archivo por esto:",
   dashboard_settings: "Configuración del panel de control",
   strategy_description: "Se crea solo a partir de tus habitaciones y dispositivos.",
   card_room_name: "Full House – Habitación",
@@ -458,6 +460,9 @@ export const es: Locale = {
     "Las categorías no pueden aprovechar estos elementos. Entre ellos hay luces, calefacción y otros dispositivos de tus habitaciones, que siguen allí. Los demás, como los valores de un móvil, una tableta o un coche, dicen poco de tu casa y aquí solo se cuentan. No es ningún error.",
   found_link_note: "Mira por qué algo se muestra o se excluye, y corrígelo.",
   found_unsaved: "Guarda primero los cambios. Se perderán si abres esta página.",
+  hide_found: "Ocultar «Lo que se ha encontrado»",
+  hide_found_note:
+    "Desaparecen todos los enlaces a esta página. Lo que hayas elegido allí sigue valiendo.",
   room: "Habitación",
   entity: "Entidad",
   attribute: "Atributo",
@@ -503,7 +508,6 @@ export const es: Locale = {
   hide_date: "Ocultar la fecha",
   next_event: "Mostrar el próximo evento junto a la fecha",
   next_event_note: "Sin eventos: cuántas tareas hay pendientes",
-  hide_chips: "Ocultar debajo del título",
   hide_chips_note: "Los demás aparecen cuando tienen algo que decir",
   chip_people: "Quién está en casa",
   chip_dark_mode: "Selector de modo claro y oscuro",

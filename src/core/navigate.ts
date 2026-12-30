@@ -13,15 +13,18 @@ export const TOPIC_PATHS = {
   found: "topic-found",
 } as const;
 
-/** Opens another view of the same dashboard; the one that is open already needs no step back. */
-export function navigate(node: HTMLElement, viewPath: string): void {
+/**
+ * Opens another view of the same dashboard; the one that is open already needs no step back. With
+ * `replace` nothing leads back to the view that is left, for one that is gone.
+ */
+export function navigate(node: HTMLElement, viewPath: string, replace = false): void {
   const dashboard = window.location.pathname.split("/")[1] ?? "";
   const target = `/${dashboard}/${viewPath}`;
   if (window.location.pathname === target) return;
-  window.history.pushState(null, "", target);
+  window.history[replace ? "replaceState" : "pushState"](null, "", target);
   node.dispatchEvent(
     new CustomEvent("location-changed", {
-      detail: { replace: false },
+      detail: { replace },
       bubbles: true,
       composed: true,
     }),

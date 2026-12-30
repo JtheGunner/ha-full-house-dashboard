@@ -153,6 +153,8 @@ export const sv: Locale = {
     "Den här kontrollpanelen finns i en YAML-fil, som Home Assistant inte kan ändra. Ersätt popupfönstren i din fil med detta:",
   yaml_settings:
     "Den här kontrollpanelen finns i en YAML-fil, som Home Assistant inte kan ändra. Lägg detta på den översta nivån i din fil, i stället för ett befintligt block full_house:",
+  yaml_strategy:
+    "Den här kontrollpanelen finns i en YAML-fil, som Home Assistant inte kan ändra. Ersätt blocket strategy: i din fil med detta:",
   dashboard_settings: "Inställningar för kontrollpanelen",
   strategy_description: "Bygger upp sig själv utifrån dina rum och enheter.",
   card_room_name: "Full House Rum",
@@ -449,6 +451,9 @@ export const sv: Locale = {
     "De här har ämnena ingen användning för. Lampor, värme och andra enheter i dina rum hör dit och finns kvar i rummen. Resten, till exempel värden från en telefon, en surfplatta eller en bil, säger inte mycket om ditt hem och tas här bara med i räkningen. Det är inget fel.",
   found_link_note: "Se varför något visas eller utelämnas, och rätta det.",
   found_unsaved: "Spara dina ändringar först. De går förlorade när du öppnar den här sidan.",
+  hide_found: "Dölj ”Vad som hittades”",
+  hide_found_note:
+    "Alla länkar till den här sidan försvinner. Det du har valt där gäller fortfarande.",
   room: "Rum",
   entity: "Entitet",
   attribute: "Attribut",
@@ -492,7 +497,6 @@ export const sv: Locale = {
   hide_date: "Dölj datumet",
   next_event: "Visa nästa händelse bredvid datumet",
   next_event_note: "Utan händelse: hur många uppgifter som är kvar",
-  hide_chips: "Visa inte under rubriken",
   hide_chips_note: "De andra visas när de har något att säga",
   chip_people: "Vem som är hemma",
   chip_dark_mode: "Växling mellan ljust och mörkt",

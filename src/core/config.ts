@@ -105,6 +105,8 @@ export interface FullHouseConfig {
   /** Entity ids that are left out everywhere. */
   hide?: EntityItem[];
   topics?: TopicsConfig;
+  /** No link leads to "What was found". The page stays, and so do the choices in `topics`. */
+  hide_found?: boolean;
   hints?: HintsConfig;
   weather?: string;
   popups?: PopupsConfig;
@@ -258,8 +260,9 @@ export function validateConfig(
     fail("style", "config_style");
   if (config.accent_color !== undefined && !isColor(config.accent_color))
     fail("accent_color", "config_color");
-  if (config.theme_color !== undefined && typeof config.theme_color !== "boolean")
-    fail("theme_color", "config_flag");
+  for (const key of ["theme_color", "hide_found"] as const) {
+    if (config[key] !== undefined && typeof config[key] !== "boolean") fail(key, "config_flag");
+  }
   for (const key of ["hide", "room_order", "views"] as const) {
     if (config[key] !== undefined && !Array.isArray(config[key])) fail(key, "config_list");
   }
