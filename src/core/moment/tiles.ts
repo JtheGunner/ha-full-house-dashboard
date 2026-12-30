@@ -10,7 +10,7 @@ import {
   type TopicName,
   type TopicsConfig,
 } from "../config";
-import type { Discovery } from "../discovery/discovery";
+import { machineFor, type Discovery } from "../discovery/discovery";
 import { todaySources, type Layout } from "../discovery/layout";
 import type { Home } from "../home-model";
 import { t } from "../i18n";
@@ -29,6 +29,7 @@ import {
 import type { Events } from "../topics/event-store";
 import { nextOne, shortWhen } from "../topics/events";
 import { LIGHTS_ICON, litList, litNow } from "../topics/lit-now";
+import { machineOf } from "../topics/machine";
 import { openingsList, openOrUnsureNow } from "../topics/open-now";
 import { unsureOpenings } from "../topics/security";
 import { openCount } from "../topics/tasks";
@@ -72,9 +73,7 @@ export const isWord = (item: MomentItem): item is MomentWord =>
  */
 export function momentTiles(items: MomentItem[], context: TileContext): MomentTile[] {
   return items.flatMap((item) => {
-    const tile = isWord(item)
-      ? WORD_TILES[item](context)
-      : entityTile(context.hass, entityIdOf(item));
+    const tile = isWord(item) ? WORD_TILES[item](context) : entityTile(context, entityIdOf(item));
     return tile ? [tile] : [];
   });
 }
@@ -115,14 +114,17 @@ export function watchedByTiles(items: MomentItem[], context: TileContext): strin
   ];
 }
 
-function entityTile(hass: HomeAssistant, id: string): MomentTile | undefined {
+function entityTile({ hass, discovery, now }: TileContext, id: string): MomentTile | undefined {
   const state = hass.states[id];
   if (!state) return undefined;
   const { icon, kind } = lookOf(state);
+  // The sensor for its state stands for the whole machine, as on its card and in its popup.
+  const machine = machineFor(discovery, id);
+  const { name, icon: machineIcon } = machine ? machineOf(hass, machine, now) : {};
   return {
     id,
-    icon,
-    name: friendlyName(state, id),
+    icon: machineIcon ?? icon,
+    name: name ?? friendlyName(state, id),
     state: stateText(hass, state),
     // The number of a reading is neither on nor off.
     isActive: hasOnOff(id) && isActive(state),

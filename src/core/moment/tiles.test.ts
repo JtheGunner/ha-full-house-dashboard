@@ -3,6 +3,7 @@ import type { FixtureEntity } from "../../../test/fixture";
 import { calendar, detector, EDITABLE, list, single } from "../../../test/homes/parts";
 import { recordCalls, withState } from "../../../test/mount";
 import { topicHass } from "../../../test/topics";
+import { bathroom, RUNNING, WASHER, washer } from "../../../test/washer";
 import { automaticTap } from "../card-actions";
 import type { FullHouseConfig, MomentItem } from "../config";
 import { discoveryOf } from "../discovery/discovery";
@@ -10,6 +11,7 @@ import { buildHome } from "../home-model";
 import { TOPIC_PATHS } from "../navigate";
 import type { Events } from "../topics/event-store";
 import { homeTime } from "../topics/events";
+import { MACHINE_ICON } from "../topics/machine";
 import type { HomeAssistant } from "../types";
 import {
   AUTOMATIC_TILES,
@@ -123,6 +125,15 @@ describe("a tile of an entity", () => {
     expect(tileOf("sensor.level", hass)).toMatchObject({
       isActive: false,
       tap: { automatic: "sensor.level" },
+    });
+  });
+
+  it("has the name and icon of the machine for the sensor of its state", () => {
+    expect(tileOf(WASHER, bathroom(...washer(RUNNING)))).toMatchObject({
+      id: WASHER,
+      name: "Washing machine",
+      icon: MACHINE_ICON,
+      tap: { automatic: WASHER },
     });
   });
 
