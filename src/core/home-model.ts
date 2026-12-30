@@ -1,4 +1,11 @@
-import { entityIdOf, type EntityItem, type FullHouseConfig } from "./config";
+import {
+  entityIdOf,
+  entityIdSet,
+  type EntityItem,
+  type FullHouseConfig,
+  type TopicsConfig,
+} from "./config";
+import { BROWSERS } from "./discovery/integrations";
 import { languageOf } from "./i18n";
 import { roomGroups, type DeviceGroup } from "./room-groups";
 import { ROOM_COLORS } from "./tokens";
@@ -110,6 +117,19 @@ export function screenLights(hass: HomeAssistant): ReadonlySet<string> {
   );
 }
 
+/** The entities of browsers that show the dashboard, unless the user wants one of the device. */
+export function browsersOf(hass: HomeAssistant, topics?: TopicsConfig): ReadonlySet<string> {
+  const entries = Object.values(hass.entities).filter(({ platform }) =>
+    BROWSERS.has(platform ?? ""),
+  );
+  const show = entityIdSet(topics?.show);
+  const deviceOf = (entry: HassEntityRegistryEntry): string => entry.device_id ?? entry.entity_id;
+  const wanted = new Set(entries.filter(({ entity_id }) => show.has(entity_id)).map(deviceOf));
+  return new Set(
+    entries.filter((entry) => !wanted.has(deviceOf(entry))).map(({ entity_id }) => entity_id),
+  );
+}
+
 /** A light group stands for those of its lights that are in the same list, and comes first. */
 function foldLights(
   hass: HomeAssistant,
@@ -170,9 +190,13 @@ class HomeBuilder {
   }
 
   build(): Home {
+    const browsers = browsersOf(this.hass, this.config.topics);
     const known = Object.values(this.hass.entities).filter(
       (entry) =>
-        !entry.hidden && !this.hiddenIds.has(entry.entity_id) && this.hass.states[entry.entity_id],
+        !entry.hidden &&
+        !this.hiddenIds.has(entry.entity_id) &&
+        !browsers.has(entry.entity_id) &&
+        this.hass.states[entry.entity_id],
     );
     const main = known.filter((entry) => !entry.entity_category);
     const byArea = new Map<string, string[]>();

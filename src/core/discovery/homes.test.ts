@@ -255,8 +255,7 @@ describe("the decision", () => {
     expect(decision.filter((line) => /^(field|candidate)/.test(line))).toEqual([]);
     expect(decision).toMatchInlineSnapshot(`
       [
-        "no room: media_player.browser",
-        "rest: 100 mystery_club, 100 mystery_quiz, 100 mystery_gadget, 2 browser_mod, 1 ?, 1 mystery_car, 1 mystery_scale, 1 mystery_copy",
+        "rest: 100 mystery_club, 100 mystery_quiz, 100 mystery_gadget, 1 ?, 1 mystery_car, 1 mystery_scale, 1 mystery_copy",
       ]
     `);
   });

@@ -1,5 +1,6 @@
 import { entityIdSet, type FullHouseConfig, type TopicsConfig } from "../config";
-import { screenLights, type Home } from "../home-model";
+import { browsersOf, screenLights, type Home } from "../home-model";
+import { domainOf } from "../state";
 import type { HomeAssistant } from "../types";
 import {
   understand,
@@ -40,6 +41,8 @@ export interface Discovery {
   people: string[];
   /** What can tell where they are. */
   presence: Presence;
+  /** Browsers that show the dashboard and are left out: the player of each, else its first entity. */
+  browsers: string[];
 }
 
 /** The ability that a doubt is about. */
@@ -97,7 +100,9 @@ export const partsOf = ({ rated }: Pick<Discovery, "rated">, thing: Thing): Wear
 
 function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Discovery {
   const { topics } = config;
-  const inventory = takeInventory(hass, config.hide);
+  const browsers = browsersOf(hass, topics);
+  // As if the user had hidden them, so that nothing here ever counts them.
+  const inventory = takeInventory(hass, [...(config.hide ?? []), ...browsers]);
   const { found, doubts } = understand(inventory, topics);
   const leftOut = entityIdSet(topics?.leave_out);
   const dismissed = doubts
@@ -148,7 +153,26 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
     switchable: sockets.filter((id) => switchable.has(id)),
     people: found.filter(({ ability }) => ability === "person").flatMap(({ entities }) => entities),
     presence,
+    browsers: nameBrowsers(hass, browsers, entityIdSet(config.hide)),
   };
+}
+
+/** One entity for each browser. What is hidden anyway is not worth a word. */
+function nameBrowsers(
+  hass: HomeAssistant,
+  browsers: ReadonlySet<string>,
+  hidden: ReadonlySet<string>,
+): string[] {
+  const named = new Map<string, string>();
+  for (const id of browsers) {
+    const entry = hass.entities[id]!;
+    if (entry.hidden || hidden.has(id) || !hass.states[id]) continue;
+    const device = entry.device_id ?? id;
+    const known = named.get(device);
+    const isBetter = domainOf(id) === "media_player" && domainOf(known ?? "") !== "media_player";
+    if (known === undefined || isBetter) named.set(device, id);
+  }
+  return [...named.values()];
 }
 
 function restOf(

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
 import {
+  browser,
   contact,
   level,
   light,
@@ -422,5 +423,56 @@ describe("the fields", () => {
     const isNew = (entities: FixtureEntity[]) => discover(entities).fields.fields[0]!.isNew;
     expect(isNew([light("lamp", "kitchen"), radio()])).toBe(true);
     expect(isNew([light("lamp", "kitchen"), radio("kitchen")])).toBe(false);
+  });
+});
+
+describe("a browser that shows the dashboard", () => {
+  const PLAYER = "media_player.browser";
+  const lamps = [light("lamp", "kitchen"), light("lost")];
+
+  it("is not listed among the devices without a room, and does not count there", () => {
+    const { layout, browsers } = discover([...lamps, ...browser()]);
+    expect(layout.unassigned).toEqual({ entities: ["light.lost"], isMost: false });
+    expect(browsers).toEqual([PLAYER]);
+    const tablet = discover([...lamps, ...browser(undefined, "fully_kiosk")]);
+    expect(tablet.layout.unassigned.entities).toEqual(["light.lost", PLAYER]);
+    expect(tablet.browsers).toEqual([]);
+  });
+
+  it("comes back when the user wants it", () => {
+    const { layout, browsers } = discover([...lamps, ...browser()], {
+      topics: { show: [PLAYER] },
+    });
+    expect(layout.unassigned.entities).toEqual(["light.lost", PLAYER]);
+    expect(browsers).toEqual([]);
+  });
+
+  it("counts neither in the rest nor as media", () => {
+    const service = browser().map((entity) => ({ ...entity, service: true }));
+    const { rest, fields } = discover(service);
+    expect(rest).toEqual([]);
+    expect(fields).toEqual({ fields: [], candidates: [], leftOut: [] });
+    const topics = { sources: { browser_mod: "media" } } as const;
+    expect(discover(service, { topics }).fields.fields).toEqual([]);
+  });
+
+  it("makes no real area of the one it is in", () => {
+    const washer = machine("washer", "miele", "bath").map((entity) => ({
+      ...entity,
+      service: true,
+    }));
+    const reasonsWith = (platform: string) =>
+      discover([...washer, ...browser("bath", platform)]).rated[0]!.reasons;
+    expect(reasonsWith("fully_kiosk")).toContain("in_room");
+    expect(reasonsWith("browser_mod")).not.toContain("in_room");
+  });
+
+  it("is named by its first entity without a player, and not at all once it is hidden", () => {
+    const entities = browser();
+    const ids = entities.map(({ id }) => id);
+    expect(discover(entities.slice(0, 2)).browsers).toEqual(["light.browser"]);
+    expect(discover(entities, { hide: [PLAYER] }).browsers).toEqual(["light.browser"]);
+    expect(discover(entities, { hide: ids }).browsers).toEqual([]);
+    expect(discover(entities.map((entity) => ({ ...entity, hidden: true }))).browsers).toEqual([]);
   });
 });

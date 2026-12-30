@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
-import { buildHome, deviceEntities, lowBatteries } from "./home-model";
+import { browser } from "../../test/homes/parts";
+import { browsersOf, buildHome, deviceEntities, lowBatteries } from "./home-model";
 
 const config = { type: "custom:full-house" };
 const cls = (device_class: string): Record<string, unknown> => ({ device_class });
@@ -180,5 +181,48 @@ describe("a plug with settings of a leading kind", () => {
       { id: "light.lamp", area: "bath", device: "lamp" },
     ]);
     expect(buildHome(hass, { type: "x" }).rooms[0]!.devices).toEqual(["switch.plug"]);
+  });
+});
+
+describe("browsers", () => {
+  const PLAYER = "media_player.browser";
+  const roomsWith = (entities: FixtureEntity[], show: string[] = []) =>
+    buildHome(fixtureHass({ living: "Living room" }, entities), { ...config, topics: { show } })
+      .rooms;
+  const lamp = { ...LAMP, area: "living" };
+
+  it("does not list a browser in its room", () => {
+    const [room] = roomsWith([lamp, ...browser("living")]);
+    expect(room).toMatchObject({ lights: ["light.lamp"], media: [], presence: [] });
+  });
+
+  it("does not make a room of a browser", () => {
+    // Alone, the motion that a camera of the browser sees would be enough for a room.
+    const motion = (platform: string) => browser("living", platform).slice(1, 2);
+    expect(roomsWith(motion("fully_kiosk"))).toHaveLength(1);
+    expect(roomsWith(motion("browser_mod"))).toEqual([]);
+    expect(roomsWith(browser("living"))).toEqual([]);
+  });
+
+  it("brings a browser back when the user wants it", () => {
+    const [room] = roomsWith([lamp, ...browser("living")], [PLAYER]);
+    expect(room).toMatchObject({ lights: ["light.lamp"], media: [PLAYER] });
+  });
+
+  it("keeps a wall tablet of another integration", () => {
+    const [room] = roomsWith([lamp, ...browser("living", "fully_kiosk")]);
+    expect(room).toMatchObject({ lights: ["light.lamp"], media: [PLAYER] });
+  });
+
+  it("brings back only the device that the user names", () => {
+    const other = { id: "media_player.other", device: "other", platform: "browser_mod" };
+    const hass = fixtureHass({}, [...browser(), other]);
+    expect([...browsersOf(hass)]).toEqual([
+      "light.browser",
+      "binary_sensor.browser",
+      PLAYER,
+      other.id,
+    ]);
+    expect([...browsersOf(hass, { show: [{ entity: "light.browser" }] })]).toEqual([other.id]);
   });
 });
