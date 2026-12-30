@@ -596,4 +596,14 @@ export const hu: Locale = {
   config_action: "műveletet igényel, például action: toggle",
   config_buttons: "entitást tartalmazó bejegyzések listáját igényli",
   config_list_of: "csak ezekből álló lista lehet:",
+  config_background_style: "csak egy stílushoz tartozhat: lamplight, rooms, sky, focus vagy theme",
+  config_background:
+    "vagy colors, vagy image szükséges, illetve ezek a morning, day, evening vagy night alatt",
+  config_background_colors: 'egy–nyolc színt igényel, például "#2a7b9b 50" vagy "90, 160, 110"',
+  config_background_image:
+    "media-source:// azonosítót vagy egyetlen / jellel kezdődő címet igényel",
+  config_background_camera: "nem lehet kamera; válasszon állóképet",
+  config_background_veil: "csak 0 és 100 közötti szám lehet, és csak képhez tartozhat",
+  config_background_shape: "csak linear vagy radial lehet, és csak színekhez tartozhat",
+  config_background_angle: "csak fokban megadott szám lehet, és csak színekhez tartozhat",
 };

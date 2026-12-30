@@ -807,4 +807,15 @@ export const uk: Locale = {
   config_action: "потребує дії, наприклад action: toggle",
   config_buttons: "потребує списку записів із сутністю",
   config_list_of: "допускає лише список із:",
+  config_background_style: "може стосуватися лише стилю: lamplight, rooms, sky, focus або theme",
+  config_background:
+    "потребує або colors, або image, чи цих записів для morning, day, evening або night",
+  config_background_colors:
+    'потребує від одного до восьми кольорів, наприклад "#2a7b9b 50" або "90, 160, 110"',
+  config_background_image:
+    "потребує ідентифікатора media-source:// або адреси, що починається з одного /",
+  config_background_camera: "не може бути камерою; виберіть нерухоме зображення",
+  config_background_veil: "допускає лише число від 0 до 100 і лише для зображення",
+  config_background_shape: "допускає лише linear або radial і лише для кольорів",
+  config_background_angle: "допускає лише число градусів і лише для кольорів",
 };

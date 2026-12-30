@@ -809,4 +809,16 @@ export const ru: Locale = {
   config_action: "требует действия, например action: toggle",
   config_buttons: "требует списка записей с объектом",
   config_list_of: "допускает только список из:",
+  config_background_style:
+    "может относиться только к стилю: lamplight, rooms, sky, focus или theme",
+  config_background:
+    "требует либо colors, либо image, или этих записей для morning, day, evening или night",
+  config_background_colors:
+    'требует от одного до восьми цветов, например "#2a7b9b 50" или "90, 160, 110"',
+  config_background_image:
+    "требует идентификатора media-source:// или адреса, начинающегося с одного /",
+  config_background_camera: "не может быть камерой; выберите неподвижное изображение",
+  config_background_veil: "допускает только число от 0 до 100 и только для изображения",
+  config_background_shape: "допускает только linear или radial и только для цветов",
+  config_background_angle: "допускает только число градусов и только для цветов",
 };

@@ -54,6 +54,7 @@ strategy:
 | `style`        | `lamplight`, `rooms`, `sky`, `focus` or `theme`, see [the styles](../README.md#-styles). The former `air` shows `lamplight`       | `lamplight`                                                         |
 | `accent_color` | Colour of what is on, as `"r, g, b"`. Seen in `focus` only                                                                        | Teal                                                                |
 | `theme_color`  | `true`: lit rooms take the primary colour of your Home Assistant theme instead of the colours of their lamps. Only in `lamplight` | `false`                                                             |
+| `backgrounds`  | Own background per style, see [Own backgrounds](#own-backgrounds)                                                                 | The built-in background                                             |
 | `weather`      | Weather entity                                                                                                                    | The first one found                                                 |
 | `room_order`   | Area ids, in the order you want; the others follow by name. The first one gets a wide tile                                        | By name; the room with the most devices comes first, on a wide tile |
 | `hide`         | Entities to leave out everywhere                                                                                                  | Nothing is hidden                                                   |
@@ -70,6 +71,32 @@ Lists of entities, in `hide`, `topics`, `hints` and popups, accept `light.status
 The style `theme` takes its colours from the Home Assistant theme you chose in your user profile and follows it at once when you change it. Colours that would be hard to read are made darker or lighter, and what the theme lacks comes from `focus`. A background picture and a theme set for a single page are not used.
 
 An area id is the last part of the address when you open the area in Home Assistant's settings.
+
+## Own backgrounds
+
+`backgrounds` gives a style a background of its own, in place of the built-in one:
+
+```yaml
+strategy:
+  type: custom:full-house
+  backgrounds:
+    sky: # the same all day
+      colors: ["#2A7B9B 0", "#57C785 50", "#EDDD53 100"]
+      shape: linear # or radial; linear is the default
+      angle: 90 # linear only; CSS degrees, 180 (top to bottom) is the default
+    rooms:
+      colors: ["#dfe8e4"]
+    lamplight: # only the evening is own
+      evening:
+        image: /local/evening.jpg
+        veil: 70
+```
+
+- The keys are the five style names. A style has either one background for the whole day (`colors` or `image`) or any of `morning`, `day`, `evening` and `night`, each with `colors` or `image`. The two cannot be mixed.
+- `colors` holds one to eight colours, each `#rgb`, `#rrggbb` or `"r, g, b"`, optionally followed by its place in percent. A colour without a place is spread evenly by its position in the list. One colour is a plain area.
+- `image` is a `media-source://` id or an address that starts with a single `/`. Other addresses are refused, so the dashboard loads nothing from the internet by itself. Cameras are streams and are refused as well.
+- `veil` is how strongly the page colour covers a picture, from 0 to 100 percent. Where less would make text hard to read, the legible minimum counts.
+- What is missing stays built in. One definition serves light and dark, and choosing another style keeps it.
 
 ## Topics
 
@@ -257,17 +284,17 @@ views:
 
 Administrators change it with the **gear** beside the title in the header card, as before. It is not there while you edit the dashboard: leave the edit mode first. Without any header card, add one from the card picker.
 
-| Setting                                                     | After "Take control"                                                                                                                   |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `style`, `accent_color`, `theme_color`, `weather`, `popups` | As before                                                                                                                              |
-| `topics`                                                    | Applies to the cards, tiles and pages that are there, to the header, "Active now" and popups. None of them is added for something new  |
-| `hide_found`                                                | As before. The switch is missing once you have deleted the page                                                                        |
-| `hints`                                                     | Applies to the chip in the header card and to the hints card                                                                           |
-| `title`                                                     | Also changes the title of the page with the path `home`                                                                                |
-| `rooms`: `name`, `icon`, `color`                            | Name and icon also change on the page with the path `room-<area id>`                                                                   |
-| `hide`                                                      | Applies to counts, popups and automatic buttons. A list with chosen devices that is already on a page keeps them; remove them there    |
-| `bar`                                                       | Applies to the bars that are there, without the pages you deleted. A dashboard taken over before it had a bar gets none                |
-| `room_order`, `views`, `rooms`: `hide`                      | Not in the settings, because you arrange rooms and pages yourself. What is stored stays, and a room hidden before is still not counted |
+| Setting                                                                    | After "Take control"                                                                                                                   |
+| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `style`, `backgrounds`, `accent_color`, `theme_color`, `weather`, `popups` | As before                                                                                                                              |
+| `topics`                                                                   | Applies to the cards, tiles and pages that are there, to the header, "Active now" and popups. None of them is added for something new  |
+| `hide_found`                                                               | As before. The switch is missing once you have deleted the page                                                                        |
+| `hints`                                                                    | Applies to the chip in the header card and to the hints card                                                                           |
+| `title`                                                                    | Also changes the title of the page with the path `home`                                                                                |
+| `rooms`: `name`, `icon`, `color`                                           | Name and icon also change on the page with the path `room-<area id>`                                                                   |
+| `hide`                                                                     | Applies to counts, popups and automatic buttons. A list with chosen devices that is already on a page keeps them; remove them there    |
+| `bar`                                                                      | Applies to the bars that are there, without the pages you deleted. A dashboard taken over before it had a bar gets none                |
+| `room_order`, `views`, `rooms`: `hide`                                     | Not in the settings, because you arrange rooms and pages yourself. What is stored stays, and a room hidden before is still not counted |
 
 - **What was found:** the page still explains and corrects the selection. The gear leads there as well as the link on the page of a topic, as long as you keep the page. It names only places that are on your dashboard: tiles, and the cards that always show a device of Security or Household. Without a card for today and without `next_event` in a header card, calendars and lists cannot be chosen; without a tile for a topic, the header card says what needs you. As with the gear, there is no choice while you edit the dashboard.
 - **Taken over earlier:** a dashboard without the block uses the first copy it finds on a card. The first change creates the block. If the copies differ, all cards then follow the block; the copies stay but no longer count.

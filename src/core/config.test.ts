@@ -63,6 +63,8 @@ describe("validateConfig", () => {
     ],
     [{ popups: { entities: { "light.a": { add: [{ type: "cards" }] } } } }, /list of cards/],
     [{ popups: { entities: { "light.a": { add: [{ type: "x" }] } } } }, /unknown type/],
+    [{ backgrounds: { sky: { image: "https://x" } } }, /backgrounds\.sky\.image/],
+    [{ backgrounds: "sky" }, /backgrounds must belong to a style/],
   ])("explains what is wrong in %j", (config, message) => {
     expect(check(config)).toThrow(message);
   });

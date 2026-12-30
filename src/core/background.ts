@@ -1,0 +1,175 @@
+/**
+ * The own backgrounds of `backgrounds` in the configuration: one per style, for the whole day or
+ * per time of day.
+ */
+import { parseColor, toCss, type Rgb } from "./color";
+import { isRecord } from "./config";
+import type { LocaleKey } from "./i18n";
+import { TIMES, type TimeOfDay } from "./time-of-day";
+import { STYLE_NAMES, type StyleName } from "./tokens";
+
+export interface ColorsBackground {
+  /** Each a colour, optionally followed by its place in percent. */
+  colors: string[];
+  shape?: "linear" | "radial";
+  /** CSS degrees; counts for `linear` only. */
+  angle?: number;
+}
+
+export interface PictureBackground {
+  image: string;
+  /** In percent. */
+  veil?: number;
+}
+
+export type Background = ColorsBackground | PictureBackground;
+export type StyleBackground = Background | Partial<Record<TimeOfDay, Background>>;
+export type Backgrounds = Partial<Record<StyleName, StyleBackground | null>>;
+
+export interface Stop {
+  color: Rgb;
+  /** From 0 to 100. */
+  place: number;
+}
+
+const MAX_COLORS = 8;
+
+export const isPicture = (background: Background): background is PictureBackground =>
+  "image" in background;
+
+/**
+ * A colour and, after its last space, maybe a place. A number after a comma is a channel of
+ * `r, g, b`, not a place.
+ */
+const PLACED = /^(.*[^,\s])\s+(\d+(?:\.\d+)?)$/;
+
+function readColor(text: string): { color: Rgb; place?: number } | undefined {
+  const [, written = text, place] = PLACED.exec(text.trim()) ?? [];
+  const color = parseColor(written);
+  // `parseColor` cuts a channel above 255 off; here it is a mistake.
+  const channels = written.startsWith("#") ? [] : written.split(",");
+  if (!color || channels.some((channel) => Number(channel) > 255)) return undefined;
+  if (place === undefined) return { color };
+  return Number(place) <= 100 ? { color, place: Number(place) } : undefined;
+}
+
+/** Sorted by place, equal places in the written order. */
+export function readStops(colors: string[]): Stop[] {
+  const last = Math.max(1, colors.length - 1);
+  return colors
+    .flatMap((text, index) => {
+      const read = readColor(text);
+      return read ? [{ color: read.color, place: read.place ?? (index * 100) / last }] : [];
+    })
+    .sort((a, b) => a.place - b.place);
+}
+
+export const writeStop = ({ color, place }: Stop): string => `${toCss(color)} ${place}`;
+
+export function backgroundAt(
+  backgrounds: Backgrounds | undefined,
+  style: StyleName,
+  time: TimeOfDay,
+): Background | undefined {
+  const own = backgrounds?.[style];
+  if (!own) return undefined;
+  return "colors" in own || "image" in own ? own : own[time];
+}
+
+/** An address of this Home Assistant, or a picture of one of its media sources. */
+const isImage = (image: unknown): boolean =>
+  typeof image === "string" &&
+  // Browsers read a backslash as a slash and drop tabs and line breaks, so both could turn an
+  // address that begins with one slash into the address of another host.
+  /^(media-source:\/\/.|\/(?![/\\]))[^\t\n\r]*$/.test(image);
+
+type Check = (value: unknown) => LocaleKey | undefined;
+
+const checkColors: Check = (colors) =>
+  Array.isArray(colors) &&
+  colors.length >= 1 &&
+  colors.length <= MAX_COLORS &&
+  colors.every((color) => typeof color === "string" && readColor(color))
+    ? undefined
+    : "config_background_colors";
+
+const checkImage: Check = (image) => {
+  // A camera is a stream, which never finishes loading.
+  if (String(image).startsWith("media-source://camera/")) return "config_background_camera";
+  return isImage(image) ? undefined : "config_background_image";
+};
+
+const COLORS_CHECKS: Record<string, Check> = {
+  colors: checkColors,
+  shape: (shape) =>
+    shape === "linear" || shape === "radial" ? undefined : "config_background_shape",
+  angle: (angle) => (Number.isFinite(angle) ? undefined : "config_background_angle"),
+};
+
+const PICTURE_CHECKS: Record<string, Check> = {
+  image: checkImage,
+  veil: (veil) =>
+    typeof veil === "number" && veil >= 0 && veil <= 100 ? undefined : "config_background_veil",
+};
+
+/** Settings that belong to the other kind of background; their own text says which. */
+const MISPLACED: Record<string, LocaleKey> = {
+  shape: "config_background_shape",
+  angle: "config_background_angle",
+  veil: "config_background_veil",
+};
+
+interface Problem {
+  path: string;
+  message: LocaleKey;
+}
+
+const entriesOf = (record: Record<string, unknown>): [string, unknown][] =>
+  Object.entries(record).filter(([, value]) => value !== undefined);
+
+/** One background: either colours or a picture, with what belongs to it. */
+function problemOfOne(background: unknown, path: string): Problem | undefined {
+  const mistake: Problem = { path, message: "config_background" };
+  if (!isRecord(background)) return mistake;
+  const isColors = background.colors !== undefined;
+  if (isColors === (background.image !== undefined)) return mistake;
+  const checks = isColors ? COLORS_CHECKS : PICTURE_CHECKS;
+  for (const [key, value] of entriesOf(background)) {
+    // `hasOwn`, so that a key such as `toString` is not found in the prototype.
+    const message = Object.hasOwn(checks, key)
+      ? checks[key]!(value)
+      : Object.hasOwn(MISPLACED, key)
+        ? MISPLACED[key]
+        : mistake.message;
+    if (message) return { path: message === mistake.message ? path : `${path}.${key}`, message };
+  }
+  return undefined;
+}
+
+const isTime = (key: string): boolean => (TIMES as readonly string[]).includes(key);
+
+/** A style has one background for the whole day, or one for each of some times of day. */
+function problemOfStyle(own: unknown, style: string): Problem | undefined {
+  if (own === null) return undefined;
+  if (!isRecord(own)) return { path: style, message: "config_background" };
+  const entries = entriesOf(own);
+  if (!entries.every(([key]) => isTime(key))) return problemOfOne(own, style);
+  for (const [time, background] of entries) {
+    const problem = problemOfOne(background, `${style}.${time}`);
+    if (problem) return problem;
+  }
+  return undefined;
+}
+
+/** The first mistake, as path below `backgrounds` and text. */
+export function backgroundProblem(backgrounds: unknown): Problem | undefined {
+  if (backgrounds === undefined) return undefined;
+  if (!isRecord(backgrounds)) return { path: "", message: "config_background_style" };
+  for (const [style, own] of entriesOf(backgrounds)) {
+    if (!(STYLE_NAMES as string[]).includes(style))
+      return { path: style, message: "config_background_style" };
+    const problem = problemOfStyle(own, style);
+    if (problem) return problem;
+  }
+  return undefined;
+}

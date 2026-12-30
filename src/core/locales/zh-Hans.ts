@@ -539,4 +539,12 @@ export const zhHans: Locale = {
   config_action: "需要动作，例如 action: toggle",
   config_buttons: "需要由包含实体的条目组成的列表",
   config_list_of: "必须是由以下值组成的列表：",
+  config_background_style: "必须属于某个样式：lamplight、rooms、sky、focus 或 theme",
+  config_background: "需要 colors 或 image 二者之一，或为 morning、day、evening 或 night 分别指定",
+  config_background_colors: '需要一到八种颜色，例如 "#2a7b9b 50" 或 "90, 160, 110"',
+  config_background_image: "需要 media-source:// ID，或以单个 / 开头的地址",
+  config_background_camera: "不能是摄像头；请选择静态图片",
+  config_background_veil: "必须是 0 到 100 的数字，且仅适用于图片",
+  config_background_shape: "必须是 linear 或 radial，且仅适用于颜色",
+  config_background_angle: "必须是角度数值，且仅适用于颜色",
 };

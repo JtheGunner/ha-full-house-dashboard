@@ -603,4 +603,13 @@ export const nl: Locale = {
   config_action: "heeft een actie nodig, zoals action: toggle",
   config_buttons: "heeft een lijst nodig van items met een entiteit",
   config_list_of: "moet een lijst zijn van:",
+  config_background_style: "moet bij een stijl horen: lamplight, rooms, sky, focus of theme",
+  config_background: "heeft colors of image nodig, of deze voor morning, day, evening of night",
+  config_background_colors:
+    'heeft een tot acht kleuren nodig, zoals "#2a7b9b 50" of "90, 160, 110"',
+  config_background_image: "heeft een media-source://-ID nodig of een adres dat met één / begint",
+  config_background_camera: "kan geen camera zijn; kies een stilstaand beeld",
+  config_background_veil: "moet een getal van 0 tot 100 zijn en hoort alleen bij een afbeelding",
+  config_background_shape: "moet linear of radial zijn en hoort alleen bij kleuren",
+  config_background_angle: "moet een aantal graden zijn en hoort alleen bij kleuren",
 };

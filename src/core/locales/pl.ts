@@ -800,4 +800,15 @@ export const pl: Locale = {
   config_action: "wymaga akcji, takiej jak action: toggle",
   config_buttons: "wymaga listy wpisów z encją",
   config_list_of: "musi być listą złożoną z:",
+  config_background_style: "musi należeć do stylu: lamplight, rooms, sky, focus lub theme",
+  config_background:
+    "wymaga colors albo image, lub tych wpisów dla morning, day, evening albo night",
+  config_background_colors:
+    'wymaga od jednego do ośmiu kolorów, takich jak "#2a7b9b 50" lub "90, 160, 110"',
+  config_background_image:
+    "wymaga identyfikatora media-source:// lub adresu zaczynającego się od pojedynczego /",
+  config_background_camera: "nie może być kamerą; wybierz nieruchomy obraz",
+  config_background_veil: "musi być liczbą od 0 do 100 i pasuje tylko do obrazu",
+  config_background_shape: "musi mieć wartość linear lub radial i pasuje tylko do kolorów",
+  config_background_angle: "musi być liczbą stopni i pasuje tylko do kolorów",
 };

@@ -1,3 +1,4 @@
+import { backgroundProblem, type Backgrounds } from "./background";
 import { FIELD_NAMES, type FieldName } from "./discovery/meanings";
 import { t, type LocaleKey } from "./i18n";
 import { HOME_PATH, roomPath, TOPIC_PATHS } from "./navigate";
@@ -110,6 +111,8 @@ export interface FullHouseConfig {
   accent_color?: string;
   /** In `lamplight`, lit rooms take the primary colour of the theme instead of that of their lamps. */
   theme_color?: boolean;
+  /** Own backgrounds by style, instead of the built-in ones. */
+  backgrounds?: Backgrounds;
   room_order?: string[];
   rooms?: Record<string, RoomConfig>;
   /** Entity ids that are left out everywhere. */
@@ -295,6 +298,9 @@ export function validateConfig(
     fail("style", "config_style");
   if (config.accent_color !== undefined && !isColor(config.accent_color))
     fail("accent_color", "config_color");
+  const background = backgroundProblem(config.backgrounds);
+  if (background)
+    fail(["backgrounds", background.path].filter(Boolean).join("."), background.message);
   for (const key of ["theme_color", "hide_found"] as const) {
     if (config[key] !== undefined && typeof config[key] !== "boolean") fail(key, "config_flag");
   }

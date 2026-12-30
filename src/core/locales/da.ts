@@ -589,4 +589,15 @@ export const da: Locale = {
   config_action: "skal have en handling som f.eks. action: toggle",
   config_buttons: "skal have en liste over punkter med en entitet",
   config_list_of: "skal være en liste med:",
+  config_background_style: "skal høre til en stil: lamplight, rooms, sky, focus eller theme",
+  config_background:
+    "skal have enten colors eller image, eller disse for morning, day, evening eller night",
+  config_background_colors:
+    'skal have en til otte farver, f.eks. "#2a7b9b 50" eller "90, 160, 110"',
+  config_background_image:
+    "skal have et media-source://-id eller en adresse, der starter med et enkelt /",
+  config_background_camera: "kan ikke være et kamera; vælg et stillbillede",
+  config_background_veil: "skal være et tal fra 0 til 100 og hører kun til et billede",
+  config_background_shape: "skal være linear eller radial og hører kun til farver",
+  config_background_angle: "skal være et antal grader og hører kun til farver",
 };

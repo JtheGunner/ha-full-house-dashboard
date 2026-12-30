@@ -641,6 +641,16 @@ export const en = {
   config_action: "needs an action such as action: toggle",
   config_buttons: "needs a list of entries with an entity",
   config_list_of: "must be a list of:",
+  // Mistakes in `backgrounds`. Each follows the path it is about, such as backgrounds.sky.veil.
+  // What is written in the configuration (names, keys, values) is never translated.
+  config_background_style: "must belong to a style: lamplight, rooms, sky, focus or theme",
+  config_background: "needs either colors or image, or these for morning, day, evening or night",
+  config_background_colors: 'needs one to eight colours such as "#2a7b9b 50" or "90, 160, 110"',
+  config_background_image: "needs a media-source:// id or an address that starts with a single /",
+  config_background_camera: "cannot be a camera; choose a still picture",
+  config_background_veil: "must be a number from 0 to 100, and only goes with a picture",
+  config_background_shape: "must be linear or radial, and only goes with colours",
+  config_background_angle: "must be a number of degrees, and only goes with colours",
 } as const;
 
 export type LocaleKey = keyof typeof en;

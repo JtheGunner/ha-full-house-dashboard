@@ -598,4 +598,15 @@ export const it: Locale = {
   config_action: "deve indicare un'azione come action: toggle",
   config_buttons: "deve contenere una lista di voci con un'entità",
   config_list_of: "deve essere una lista di:",
+  config_background_style: "deve appartenere a uno stile: lamplight, rooms, sky, focus o theme",
+  config_background:
+    "deve contenere colors oppure image, o questi per morning, day, evening o night",
+  config_background_colors:
+    'deve contenere da uno a otto colori come "#2a7b9b 50" o "90, 160, 110"',
+  config_background_image:
+    "deve indicare un ID media-source:// o un indirizzo che inizia con un solo /",
+  config_background_camera: "non può essere una telecamera; scegli un'immagine fissa",
+  config_background_veil: "deve essere un numero da 0 a 100 e vale solo per un'immagine",
+  config_background_shape: "deve essere linear o radial e vale solo per i colori",
+  config_background_angle: "deve essere un numero di gradi e vale solo per i colori",
 };

@@ -588,4 +588,15 @@ export const sv: Locale = {
   config_action: "behöver en åtgärd, till exempel action: toggle",
   config_buttons: "behöver en lista med poster som har en entitet",
   config_list_of: "måste vara en lista med:",
+  config_background_style: "måste höra till en stil: lamplight, rooms, sky, focus eller theme",
+  config_background:
+    "behöver antingen colors eller image, eller dessa för morning, day, evening eller night",
+  config_background_colors:
+    'behöver en till åtta färger, till exempel "#2a7b9b 50" eller "90, 160, 110"',
+  config_background_image:
+    "behöver ett media-source://-id eller en adress som börjar med ett enda /",
+  config_background_camera: "kan inte vara en kamera; välj en stillbild",
+  config_background_veil: "måste vara ett tal från 0 till 100 och hör bara till en bild",
+  config_background_shape: "måste vara linear eller radial och hör bara till färger",
+  config_background_angle: "måste vara ett antal grader och hör bara till färger",
 };

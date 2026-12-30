@@ -799,4 +799,14 @@ export const cs: Locale = {
   config_action: "potřebuje akci, například action: toggle",
   config_buttons: "potřebuje seznam položek s entitou",
   config_list_of: "musí být seznam složený z:",
+  config_background_style: "musí patřit ke stylu: lamplight, rooms, sky, focus nebo theme",
+  config_background:
+    "potřebuje buď colors, nebo image, případně tyto položky pro morning, day, evening nebo night",
+  config_background_colors:
+    'potřebuje jednu až osm barev, například "#2a7b9b 50" nebo "90, 160, 110"',
+  config_background_image: "potřebuje ID media-source:// nebo adresu začínající jedním /",
+  config_background_camera: "nemůže být kamera; vyberte statický obrázek",
+  config_background_veil: "musí být číslo od 0 do 100 a patří jen k obrázku",
+  config_background_shape: "musí být linear nebo radial a patří jen k barvám",
+  config_background_angle: "musí být počet stupňů a patří jen k barvám",
 };

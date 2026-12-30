@@ -595,4 +595,13 @@ export const ptBR: Locale = {
   config_action: "precisa de uma ação como action: toggle",
   config_buttons: "precisa de uma lista de itens com uma entidade",
   config_list_of: "deve ser uma lista de:",
+  config_background_style: "deve pertencer a um estilo: lamplight, rooms, sky, focus ou theme",
+  config_background: "precisa de colors ou de image, ou destes para morning, day, evening ou night",
+  config_background_colors: 'precisa de uma a oito cores como "#2a7b9b 50" ou "90, 160, 110"',
+  config_background_image:
+    "precisa de um ID media-source:// ou de um endereço que comece com uma única /",
+  config_background_camera: "não pode ser uma câmera; escolha uma imagem estática",
+  config_background_veil: "deve ser um número de 0 a 100 e só vale para uma imagem",
+  config_background_shape: "deve ser linear ou radial e só vale para cores",
+  config_background_angle: "deve ser um número de graus e só vale para cores",
 };

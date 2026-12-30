@@ -603,4 +603,15 @@ export const fr: Locale = {
   config_action: "doit indiquer une action comme action: toggle",
   config_buttons: "doit contenir une liste d'entrées avec une entité",
   config_list_of: "doit être une liste de :",
+  config_background_style: "doit appartenir à un style : lamplight, rooms, sky, focus ou theme",
+  config_background:
+    "doit contenir soit colors, soit image, ou ceux-ci pour morning, day, evening ou night",
+  config_background_colors:
+    'doit contenir une à huit couleurs comme "#2a7b9b 50" ou "90, 160, 110"',
+  config_background_image:
+    "doit indiquer un identifiant media-source:// ou une adresse qui commence par un seul /",
+  config_background_camera: "ne peut pas être une caméra ; choisissez une image fixe",
+  config_background_veil: "doit être un nombre de 0 à 100 et ne va qu'avec une image",
+  config_background_shape: "doit être linear ou radial et ne va qu'avec des couleurs",
+  config_background_angle: "doit être un nombre de degrés et ne va qu'avec des couleurs",
 };
