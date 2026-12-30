@@ -1,0 +1,178 @@
+/**
+ * What a single sensor is about, told by class, unit and the integration's key. What no rule
+ * fits has no meaning and is never guessed.
+ */
+import type { Fact } from "./inventory";
+import { TIME_UNITS } from "./words";
+
+export const FIELD_NAMES = [
+  "activity",
+  "health",
+  "technology",
+  "development",
+  "energy",
+  "media",
+  "environment",
+] as const;
+export type FieldName = (typeof FIELD_NAMES)[number];
+
+export interface Meaning {
+  field: FieldName;
+  name: string;
+}
+
+interface Rule extends Meaning {
+  fits: (fact: Fact, words: ReadonlySet<string>) => boolean;
+}
+
+const DOMAINS = ["sensor", "binary_sensor", "media_player"];
+const ENERGY_OF_FOOD = ["kcal", "cal", "kJ"];
+const DATA_RATES = ["bit/s", "kbit/s", "Mbit/s", "Gbit/s", "B/s", "kB/s", "MB/s", "GB/s"];
+/** Days and weeks count a calendar, not how long someone moved. */
+const ACTIVE_UNITS = TIME_UNITS.filter((unit) => unit !== "d" && unit !== "w");
+const AIR_CLASSES = ["aqi", "pm1", "pm25", "pm10", "ozone", "nitrogen_dioxide", "sulphur_dioxide"];
+const EVERYDAY_CLASSES = [
+  "volume_storage",
+  "volume",
+  "volume_flow_rate",
+  "water",
+  "gas",
+  "monetary",
+  "ph",
+  "precipitation",
+];
+
+const isFault = (fact: Fact): boolean =>
+  fact.domain === "binary_sensor" && fact.deviceClass === "problem";
+
+const hasAny = (words: ReadonlySet<string>, ...wanted: string[]): boolean =>
+  wanted.some((word) => words.has(word));
+
+/** The first rule that fits counts. */
+const RULES: Rule[] = [
+  {
+    field: "activity",
+    name: "steps",
+    fits: (fact, words) => fact.unit === "steps" || words.has("steps"),
+  },
+  { field: "activity", name: "floors", fits: (_, words) => hasAny(words, "floors", "flights") },
+  {
+    field: "activity",
+    name: "calories",
+    fits: (fact, words) =>
+      words.has("active") && (ENERGY_OF_FOOD.includes(fact.unit) || words.has("calories")),
+  },
+  {
+    field: "activity",
+    name: "minutes",
+    fits: (fact, words) => hasAny(words, "active", "activity") && ACTIVE_UNITS.includes(fact.unit),
+  },
+  {
+    field: "activity",
+    name: "distance",
+    fits: (fact, words) =>
+      fact.deviceClass === "distance" ||
+      (["km", "mi", "m", "ft"].includes(fact.unit) && words.has("distance")),
+  },
+  {
+    field: "health",
+    name: "weight",
+    fits: (fact) => fact.deviceClass === "weight" && ["kg", "lb", "st"].includes(fact.unit),
+  },
+  {
+    field: "health",
+    name: "glucose",
+    fits: (fact) => fact.deviceClass === "blood_glucose_concentration",
+  },
+  {
+    field: "health",
+    name: "pulse",
+    fits: (fact, words) => fact.unit === "bpm" || words.has("heart"),
+  },
+  { field: "health", name: "sleep", fits: (_, words) => words.has("sleep") },
+  { field: "health", name: "body", fits: (_, words) => hasAny(words, "body", "bmi") },
+  { field: "health", name: "breath", fits: (_, words) => hasAny(words, "respiratory", "oxygen") },
+  {
+    field: "health",
+    name: "pressure",
+    fits: (_, words) => words.has("blood") && words.has("pressure"),
+  },
+  { field: "technology", name: "fault", fits: isFault },
+  { field: "technology", name: "storage", fits: (fact) => fact.deviceClass === "data_size" },
+  {
+    field: "technology",
+    name: "traffic",
+    fits: (fact) => fact.deviceClass === "data_rate" || DATA_RATES.includes(fact.unit),
+  },
+  {
+    field: "technology",
+    name: "load",
+    fits: (fact, words) =>
+      fact.unit === "%" && hasAny(words, "cpu", "memory", "ram", "disk", "load", "swap"),
+  },
+  { field: "technology", name: "latency", fits: (fact) => fact.unit === "ms" },
+  {
+    field: "energy",
+    name: "grid",
+    fits: (fact, words) =>
+      ["energy", "power"].includes(fact.deviceClass) &&
+      !ENERGY_OF_FOOD.includes(fact.unit) &&
+      hasAny(words, "grid", "import", "export", "solar", "production", "tariff"),
+  },
+  { field: "energy", name: "power", fits: (fact) => fact.deviceClass === "power" },
+  {
+    field: "energy",
+    name: "energy",
+    fits: (fact) =>
+      fact.deviceClass === "energy" && ["Wh", "kWh", "MWh", "GWh"].includes(fact.unit),
+  },
+  { field: "environment", name: "air", fits: (fact) => AIR_CLASSES.includes(fact.deviceClass) },
+  { field: "environment", name: "pollen", fits: (_, words) => words.has("pollen") },
+  { field: "environment", name: "uv", fits: (_, words) => words.has("uv") },
+  {
+    field: "environment",
+    name: "carbon",
+    fits: (fact, words) =>
+      fact.unit === "gCO2eq/kWh" || (words.has("carbon") && words.has("intensity")),
+  },
+  {
+    field: "development",
+    name: "repositories",
+    fits: (_, words) => hasAny(words, "repository", "repositories"),
+  },
+  {
+    field: "development",
+    name: "changes",
+    fits: (_, words) => hasAny(words, "commit", "commits", "branch", "branches"),
+  },
+  { field: "development", name: "reviews", fits: (_, words) => words.has("pull") },
+  {
+    field: "development",
+    name: "tickets",
+    fits: (_, words) => hasAny(words, "issue", "issues", "ticket", "tickets"),
+  },
+  {
+    field: "development",
+    name: "releases",
+    fits: (_, words) => hasAny(words, "release", "releases"),
+  },
+  {
+    field: "development",
+    name: "builds",
+    fits: (_, words) => hasAny(words, "build", "builds", "pipeline", "ci"),
+  },
+  { field: "development", name: "popularity", fits: (_, words) => hasAny(words, "stars", "forks") },
+  { field: "media", name: "player", fits: (fact) => fact.domain === "media_player" },
+];
+
+export function meaningOf(fact: Fact): Meaning | undefined {
+  if (!DOMAINS.includes(fact.domain)) return undefined;
+  // Settings and diagnostics say nothing about the home, except that something is wrong.
+  if (fact.category && !isFault(fact)) return undefined;
+  const words = new Set(fact.key.split("_"));
+  const rule = RULES.find((candidate) => candidate.fits(fact, words));
+  return rule && { field: rule.field, name: rule.name };
+}
+
+/** Whether people read such a value in everyday life; for sources without a field. */
+export const isEveryday = (fact: Fact): boolean => EVERYDAY_CLASSES.includes(fact.deviceClass);
