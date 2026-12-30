@@ -9872,7 +9872,7 @@ mi, hi = e((() => {
 		all_day: "Todo o dia",
 		moment_in_calendar: "{time} no calendário",
 		moment_until: "até às {time}",
-		moment_from: "desde as {time}",
+		moment_from: "às {time}",
 		moment_weather: "Tempo",
 		moment_security: "Segurança",
 		moment_loading: "A carregar…",
