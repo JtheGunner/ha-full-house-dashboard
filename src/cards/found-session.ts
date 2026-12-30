@@ -153,7 +153,14 @@ export class FoundSession {
     // A dashboard that was taken over earlier may not have the block yet, so it is there as a whole.
     if (this.isBlock) return toYaml({ [SETTINGS_KEY]: config });
     // With the indentation it has below `strategy`.
-    return toYaml({ topics: config.topics ?? {} }, "  ");
+    const { topics, light_pairs } = config;
+    return toYaml(
+      {
+        ...((topics || !light_pairs) && { topics: topics ?? {} }),
+        ...(light_pairs && { light_pairs }),
+      },
+      "  ",
+    );
   }
 
   /**

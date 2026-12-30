@@ -476,7 +476,7 @@ export const ptBR: Locale = {
   found_settled: "Resolvido por outra escolha",
   found_not_saved: "Não foi salvo, veja abaixo",
   found_yaml:
-    "Esta dashboard fica em um arquivo YAML, que o Home Assistant não pode alterar. Coloque isto no seu arquivo dentro de strategy:, no lugar de topics, se já estiver lá.",
+    "Esta dashboard fica em um arquivo YAML, que o Home Assistant não pode alterar. Coloque isto no seu arquivo dentro de strategy:, no lugar de topics ou light_pairs, se já estiver lá.",
   found_same_kind: "{things} do mesmo tipo",
   found_programs: { one: "{count} máquina", other: "{count} máquinas" },
   found_cleaners: { one: "{count} robô", other: "{count} robôs" },

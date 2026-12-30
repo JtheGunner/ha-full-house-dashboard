@@ -482,7 +482,7 @@ export const it: Locale = {
   found_settled: "Risolto da un'altra scelta",
   found_not_saved: "Non salvato, vedi sotto",
   found_yaml:
-    "Questa plancia si trova in un file YAML, che Home Assistant non può modificare. Inserisci questo nel tuo file sotto strategy:, al posto di topics se è già presente.",
+    "Questa plancia si trova in un file YAML, che Home Assistant non può modificare. Inserisci questo nel tuo file sotto strategy:, al posto di topics o light_pairs se è già presente.",
   found_same_kind: "{things} dello stesso tipo",
   found_programs: { one: "{count} elettrodomestico", other: "{count} elettrodomestici" },
   found_cleaners: { one: "{count} robot", other: "{count} robot" },

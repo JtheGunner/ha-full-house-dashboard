@@ -471,7 +471,7 @@ export const de: Locale = {
   found_settled: "Durch eine andere Wahl erledigt",
   found_not_saved: "Nicht gespeichert, siehe unten",
   found_yaml:
-    "Dieses Dashboard steht in einer YAML-Datei, die Home Assistant nicht ändern kann. Setze das in deiner Datei unter strategy: ein, an der Stelle von topics, falls es dort schon steht.",
+    "Dieses Dashboard steht in einer YAML-Datei, die Home Assistant nicht ändern kann. Setze das in deiner Datei unter strategy: ein, an der Stelle von topics oder light_pairs, falls es dort schon steht.",
   found_same_kind: "{things} derselben Art",
   found_programs: { one: "{count} Gerät mit Programm", other: "{count} Geräte mit Programm" },
   found_cleaners: { one: "{count} Roboter", other: "{count} Roboter" },

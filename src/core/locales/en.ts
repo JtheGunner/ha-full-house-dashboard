@@ -527,7 +527,7 @@ export const en = {
   found_settled: "Settled by another choice",
   found_not_saved: "Not saved, see below",
   found_yaml:
-    "This dashboard is kept in a YAML file, which Home Assistant cannot change. Put this into your file under strategy:, in place of topics if it is already there.",
+    "This dashboard is kept in a YAML file, which Home Assistant cannot change. Put this into your file under strategy:, in place of topics or light_pairs if it is already there.",
   // `{things}` is one of the texts below, with its number.
   found_same_kind: "{things} of the same kind",
   found_programs: { one: "{count} machine", other: "{count} machines" },

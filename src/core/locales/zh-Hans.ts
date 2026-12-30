@@ -442,7 +442,7 @@ export const zhHans: Locale = {
   found_settled: "已由另一项选择决定",
   found_not_saved: "未保存，请见下方",
   found_yaml:
-    "此仪表盘保存在 YAML 文件中，Home Assistant 无法更改该文件。请将以下内容放入文件的 strategy: 下，如已有 topics，请将其替换。",
+    "此仪表盘保存在 YAML 文件中，Home Assistant 无法更改该文件。请将以下内容放入文件的 strategy: 下，如已有 topics 或 light_pairs，请将其替换。",
   found_same_kind: "{things}（同类）",
   found_programs: { other: "{count} 台电器" },
   found_cleaners: { other: "{count} 台机器人" },

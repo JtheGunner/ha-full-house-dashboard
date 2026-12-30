@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { FixtureEntity } from "../../test/fixture";
+import { lampWithSwitch, LIGHT_PAIRS, PAIR, type FixtureEntity } from "../../test/fixture";
 import { adminOf } from "../../test/found";
 import { light, many, reading } from "../../test/homes/parts";
 import { find, findAll, mount, textOf, withState } from "../../test/mount";
@@ -228,4 +228,15 @@ describe("fh-suggestions-card", () => {
     await element.updateComplete;
     expect(render).not.toHaveBeenCalled();
   });
+});
+
+it("counts a lamp whose switch is off, until the user has decided", async () => {
+  const hass = adminOf(topicHass(lampWithSwitch("kitchen"), { kitchen: "Kitchen" }));
+  const element = await card(hass);
+  expect(textOf(find(element, "button"))).toBe("1 suggestion");
+  element.hass = withState(hass, PAIR.switchId, "on");
+  await element.updateComplete;
+  expect(findAll(element, "button")).toHaveLength(0);
+  const settled = await card(hass, { dashboard: generated({ light_pairs: LIGHT_PAIRS }) });
+  expect(findAll(settled, "button")).toHaveLength(0);
 });

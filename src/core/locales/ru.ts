@@ -616,7 +616,7 @@ export const ru: Locale = {
   found_settled: "Решено другим вашим выбором",
   found_not_saved: "Не сохранено, см. ниже",
   found_yaml:
-    "Эта панель хранится в файле YAML, который Home Assistant не может изменить. Добавьте это в свой файл в блок strategy:, заменив topics, если он там уже есть.",
+    "Эта панель хранится в файле YAML, который Home Assistant не может изменить. Добавьте это в свой файл в блок strategy:, заменив topics или light_pairs, если он там уже есть.",
   found_same_kind: "{things} одного типа",
   found_programs: {
     one: "{count} бытовой прибор",

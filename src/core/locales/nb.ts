@@ -473,7 +473,7 @@ export const nb: Locale = {
   found_settled: "Avgjort av et annet valg",
   found_not_saved: "Ikke lagret, se nedenfor",
   found_yaml:
-    "Dette dashbordet ligger i en YAML-fil, som Home Assistant ikke kan endre. Legg dette inn i filen din under strategy:, i stedet for topics hvis det allerede står der.",
+    "Dette dashbordet ligger i en YAML-fil, som Home Assistant ikke kan endre. Legg dette inn i filen din under strategy:, i stedet for topics eller light_pairs hvis det allerede står der.",
   found_same_kind: "{things} av samme type",
   found_programs: { one: "{count} maskin", other: "{count} maskiner" },
   found_cleaners: { one: "{count} robot", other: "{count} roboter" },

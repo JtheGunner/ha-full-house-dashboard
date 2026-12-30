@@ -608,7 +608,7 @@ export const pl: Locale = {
   found_settled: "Rozstrzygnięte przez inny wybór",
   found_not_saved: "Nie zapisano, zobacz poniżej",
   found_yaml:
-    "Ten panel jest zapisany w pliku YAML, którego Home Assistant nie może zmienić. Umieść ten kod w swoim pliku pod strategy:, w miejsce topics, jeśli już tam jest.",
+    "Ten panel jest zapisany w pliku YAML, którego Home Assistant nie może zmienić. Umieść ten kod w swoim pliku pod strategy:, w miejsce topics lub light_pairs, jeśli już tam jest.",
   found_same_kind: "{things} tego samego rodzaju",
   found_programs: {
     one: "{count} urządzenie z programem",

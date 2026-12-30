@@ -607,7 +607,7 @@ export const cs: Locale = {
   found_settled: "Vyřešeno jinou volbou",
   found_not_saved: "Neuloženo, viz níže",
   found_yaml:
-    "Tento ovládací panel je uložen v souboru YAML, který Home Assistant nemůže měnit. Vložte toto do svého souboru pod strategy:, místo topics, pokud tam už je.",
+    "Tento ovládací panel je uložen v souboru YAML, který Home Assistant nemůže měnit. Vložte toto do svého souboru pod strategy:, místo topics nebo light_pairs, pokud tam už je.",
   found_same_kind: "{things} stejného druhu",
   found_programs: {
     one: "{count} spotřebič",

@@ -471,7 +471,7 @@ export const sv: Locale = {
   found_settled: "Avgjort genom ett annat val",
   found_not_saved: "Inte sparat, se nedan",
   found_yaml:
-    "Den här kontrollpanelen finns i en YAML-fil, som Home Assistant inte kan ändra. Lägg detta i din fil under strategy:, i stället för topics om det redan finns där.",
+    "Den här kontrollpanelen finns i en YAML-fil, som Home Assistant inte kan ändra. Lägg detta i din fil under strategy:, i stället för topics eller light_pairs om det redan finns där.",
   found_same_kind: "{things} av samma slag",
   found_programs: { one: "{count} maskin", other: "{count} maskiner" },
   found_cleaners: { one: "{count} robot", other: "{count} robotar" },

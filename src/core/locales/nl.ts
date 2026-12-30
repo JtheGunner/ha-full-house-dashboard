@@ -484,7 +484,7 @@ export const nl: Locale = {
   found_settled: "Opgelost door een andere keuze",
   found_not_saved: "Niet opgeslagen, zie hieronder",
   found_yaml:
-    "Dit dashboard staat in een YAML-bestand, dat Home Assistant niet kan wijzigen. Zet dit in je bestand onder strategy:, in plaats van topics als dat er al staat.",
+    "Dit dashboard staat in een YAML-bestand, dat Home Assistant niet kan wijzigen. Zet dit in je bestand onder strategy:, in plaats van topics of light_pairs als dat er al staat.",
   found_same_kind: "{things} van hetzelfde soort",
   found_programs: { one: "{count} machine", other: "{count} machines" },
   found_cleaners: { one: "{count} robot", other: "{count} robots" },

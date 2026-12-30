@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fixtureHass, type FixtureEntity } from "../../test/fixture";
+import {
+  fixtureHass,
+  lampWithSwitch,
+  LIGHT_PAIRS,
+  PAIR,
+  type FixtureEntity,
+} from "../../test/fixture";
 import { HOMES } from "../../test/homes";
 import { largeHome } from "../../test/homes/large-home";
 import {
@@ -1655,5 +1661,29 @@ describe("fields of life and suggestions on fh-found-card", () => {
       await openRest(element);
       expect(findAll(element, "li")).toHaveLength(2);
     });
+  });
+});
+
+describe("a lamp and its switch", () => {
+  const PAIR_NAME = "Lamp and switch · Hall";
+
+  it.each([
+    ["Connect", LIGHT_PAIRS, "Now one light"],
+    ["Do not connect", { [PAIR.switchId]: false }, "Not connected"],
+  ])("are answered with %s", async (label, light_pairs, text) => {
+    const { element, server } = await open(lampWithSwitch("hall"));
+    expect(server.saved.strategy).toEqual({ type });
+    await press(element, `${label}: ${PAIR_NAME}`);
+    expect(server.saved.strategy).toEqual({ type, light_pairs });
+    expect(visible(itemOf(element, PAIR_NAME))).toContain(text);
+    expect(visible(itemOf(await drawnAnew(element, server), PAIR_NAME))).toContain(text);
+  });
+
+  it("are among the lines to copy where the dashboard is a file", async () => {
+    const server = new Server();
+    server.failure = { message: "Not supported" };
+    const { element } = await open(lampWithSwitch("hall"), { server });
+    await press(element, `Connect: ${PAIR_NAME}`);
+    expect(find(element, "pre").textContent).toBe(toYaml({ light_pairs: LIGHT_PAIRS }, "  "));
   });
 });

@@ -480,7 +480,7 @@ export const es: Locale = {
   found_settled: "Resuelto por otra elección",
   found_not_saved: "No guardado, ver abajo",
   found_yaml:
-    "Este panel de control está en un archivo YAML, que Home Assistant no puede modificar. Pon esto en tu archivo dentro de strategy:, en lugar de topics si ya está ahí.",
+    "Este panel de control está en un archivo YAML, que Home Assistant no puede modificar. Pon esto en tu archivo dentro de strategy:, en lugar de topics o light_pairs si ya está ahí.",
   found_same_kind: "{things} del mismo tipo",
   found_programs: { one: "{count} electrodoméstico", other: "{count} electrodomésticos" },
   found_cleaners: { one: "{count} robot", other: "{count} robots" },

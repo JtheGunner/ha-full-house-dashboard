@@ -473,7 +473,7 @@ export const da: Locale = {
   found_settled: "Afgjort af et andet valg",
   found_not_saved: "Ikke gemt, se nedenfor",
   found_yaml:
-    "Dette betjeningspanel ligger i en YAML-fil, som Home Assistant ikke kan ændre. Indsæt dette i din fil under strategy: i stedet for topics, hvis det allerede står der.",
+    "Dette betjeningspanel ligger i en YAML-fil, som Home Assistant ikke kan ændre. Indsæt dette i din fil under strategy: i stedet for topics eller light_pairs, hvis det allerede står der.",
   found_same_kind: "{things} af samme slags",
   found_programs: { one: "{count} maskine", other: "{count} maskiner" },
   found_cleaners: { one: "{count} robot", other: "{count} robotter" },

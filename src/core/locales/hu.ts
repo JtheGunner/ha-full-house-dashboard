@@ -479,7 +479,7 @@ export const hu: Locale = {
   found_settled: "Egy másik választás eldöntötte",
   found_not_saved: "Nincs mentve, lásd lent",
   found_yaml:
-    "Ez az irányítópult egy YAML-fájlban van, amelyet a Home Assistant nem tud módosítani. Illessze be ezt a fájljába a strategy: alá, a topics helyére, ha az már ott van.",
+    "Ez az irányítópult egy YAML-fájlban van, amelyet a Home Assistant nem tud módosítani. Illessze be ezt a fájljába a strategy: alá, a topics vagy light_pairs helyére, ha az már ott van.",
   found_same_kind: "{things} ugyanebből a fajtából",
   found_programs: { one: "{count} gép", other: "{count} gép" },
   found_cleaners: { one: "{count} robot", other: "{count} robot" },

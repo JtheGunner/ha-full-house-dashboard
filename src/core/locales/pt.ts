@@ -478,7 +478,7 @@ export const pt: Locale = {
   found_settled: "Resolvido por outra escolha",
   found_not_saved: "Não guardado, ver abaixo",
   found_yaml:
-    "Este painel está num ficheiro YAML, que o Home Assistant não pode alterar. Coloque isto no seu ficheiro em strategy:, no lugar de topics, se já lá estiver.",
+    "Este painel está num ficheiro YAML, que o Home Assistant não pode alterar. Coloque isto no seu ficheiro em strategy:, no lugar de topics ou light_pairs, se já lá estiver.",
   found_same_kind: "{things} do mesmo tipo",
   found_programs: { one: "{count} máquina", other: "{count} máquinas" },
   found_cleaners: { one: "{count} robô", other: "{count} robôs" },

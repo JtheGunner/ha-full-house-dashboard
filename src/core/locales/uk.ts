@@ -614,7 +614,7 @@ export const uk: Locale = {
   found_settled: "Вирішено іншим вашим вибором",
   found_not_saved: "Не збережено, див. нижче",
   found_yaml:
-    "Ця панель зберігається у файлі YAML, який Home Assistant не може змінити. Додайте це у свій файл до блоку strategy:, замінивши topics, якщо він там уже є.",
+    "Ця панель зберігається у файлі YAML, який Home Assistant не може змінити. Додайте це у свій файл до блоку strategy:, замінивши topics або light_pairs, якщо він там уже є.",
   found_same_kind: "{things} одного типу",
   found_programs: {
     one: "{count} побутовий прилад",

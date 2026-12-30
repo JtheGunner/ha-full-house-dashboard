@@ -484,7 +484,7 @@ export const fr: Locale = {
   found_settled: "Réglé par un autre choix",
   found_not_saved: "Non enregistré, voir ci-dessous",
   found_yaml:
-    "Ce tableau de bord se trouve dans un fichier YAML, que Home Assistant ne peut pas modifier. Placez ceci dans votre fichier sous strategy:, à la place de topics s'il s'y trouve déjà.",
+    "Ce tableau de bord se trouve dans un fichier YAML, que Home Assistant ne peut pas modifier. Placez ceci dans votre fichier sous strategy:, à la place de topics ou light_pairs s'il s'y trouve déjà.",
   found_same_kind: "{things} du même type",
   found_programs: { one: "{count} machine", other: "{count} machines" },
   found_cleaners: { one: "{count} robot", other: "{count} robots" },
