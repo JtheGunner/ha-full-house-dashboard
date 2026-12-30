@@ -4,6 +4,7 @@ import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { HOMES } from "../../test/homes";
 import { withDevice } from "../../test/homes/changes";
 import {
+  browser,
   calendar,
   contact,
   EDITABLE,
@@ -116,19 +117,24 @@ describe("generateDashboard", () => {
     }
   });
 
-  it("puts what is active beside the rooms, without tabs on a phone", () => {
+  it("puts what is active beside the rooms, or in one row above them, never both", () => {
     const [view, ...rooms] = automatic(CONFIG, home()).views;
+    const active = (visibility: object[], extra: object = {}): object[] => [
+      { type: "custom:fh-heading-card", dashboard: CONFIG, heading: "Active now", visibility },
+      { type: "custom:fh-active-card", dashboard: CONFIG, ...extra, visibility },
+    ];
+    const beside = [{ condition: "view_columns", min: 2 }];
+    // Without tabs, and without a gap where it is empty.
     expect(view!.sidebar).toEqual({
-      sections: [
-        {
-          type: "grid",
-          cards: [
-            { type: "custom:fh-heading-card", dashboard: CONFIG, heading: "Active now" },
-            { type: "custom:fh-active-card", dashboard: CONFIG },
-          ],
-        },
-      ],
+      sections: [{ type: "grid", cards: active(beside) }],
+      visibility: beside,
     });
+    const [header, ...cards] = view!.sections[0]!.cards;
+    expect(header!.type).toBe("custom:fh-header-card");
+    expect(cards.slice(0, 2)).toEqual(
+      active([{ condition: "view_columns", max: 1 }], { row: true }),
+    );
+    expect(cards[2]).toMatchObject({ type: "custom:fh-heading-card", heading: "Rooms" });
     expect(rooms.every((room) => room.sidebar === undefined)).toBe(true);
   });
 
@@ -241,6 +247,8 @@ describe("topics", () => {
     const views = viewsOf([...MACHINES, ...DOORS]);
     expect(outline(views[0]!)).toEqual([
       "custom:fh-header-card",
+      "Active now",
+      "custom:fh-active-card",
       "Rooms",
       "bath",
       "living",
@@ -268,7 +276,7 @@ describe("topics", () => {
 
   it("have the next event in the header instead of a card for today, which has a page of its own", () => {
     const views = viewsOf([...DOORS, calendar("family"), list("home", EDITABLE)]);
-    expect(outline(views[0]!).slice(0, 2)).toEqual(["custom:fh-header-card", "Rooms"]);
+    expect(outline(views[0]!)).not.toContain("custom:fh-today-card");
     expect(views[0]!.sections[0]!.cards[0]).toMatchObject({ next_event: true });
     for (const { sections } of views.slice(1))
       expect(sections[0]!.cards[0]).not.toHaveProperty("next_event");
@@ -281,14 +289,14 @@ describe("topics", () => {
   it("have no today without a calendar or a list of one's own", () => {
     const shopping = list("shopping_list", EDITABLE, { platform: "shopping_list" });
     const views = viewsOf([...DOORS, shopping]);
-    expect(outline(views[0]!)[1]).toBe("Rooms");
+    expect(outline(views[0]!)).not.toContain("custom:fh-today-card");
     expect(views[0]!.sections[0]!.cards[0]).not.toHaveProperty("next_event");
     expect(topicPages(views)).toEqual(["topic-security"]);
   });
 
   it("change nothing where there are none", () => {
     const views = automatic(CONFIG, HOMES.smallFlat!()).views;
-    expect(headings(views[0])).toEqual(["Rooms"]);
+    expect(headings(views[0])).toEqual(["Active now", "Rooms"]);
     expect(topicPages(views)).toEqual([]);
     expect(
       topicPages(viewsOf([...MACHINES, ...DOORS], { topics: { hide: ["security"] } })),
@@ -484,6 +492,8 @@ describe("devices without a room", () => {
     const views = viewsOf([...placed, ...lost, ...contact("front"), ...contact("back")]);
     expect(outline(views[0]!)).toEqual([
       "custom:fh-header-card",
+      "Active now",
+      "custom:fh-active-card",
       "Rooms",
       "living",
       "custom:fh-unassigned-card",
@@ -509,6 +519,7 @@ describe("devices without a room", () => {
     });
     expect(page.sections[0]!.cards).toMatchObject([
       { type: "custom:fh-header-card", title: "Not assigned" },
+      { type: "custom:fh-unassigned-note-card", dashboard: CONFIG },
     ]);
     expect(
       page.sections.slice(1).map(({ cards }) => cards.map((c) => c.heading ?? c.entities)),
@@ -537,6 +548,8 @@ describe("devices without a room", () => {
     const views = viewsOf([light("lost"), single("climate", "heating")]);
     expect(outline(views[0]!)).toEqual([
       "custom:fh-header-card",
+      "Active now",
+      "custom:fh-active-card",
       "custom:fh-unassigned-card",
       SUGGESTIONS,
     ]);
@@ -546,6 +559,27 @@ describe("devices without a room", () => {
     const views = viewsOf(placed);
     expect(cardOf(views)).toBeUndefined();
     expect(pageOf(views)).toBeUndefined();
+  });
+
+  it("are none where only browsers that show the dashboard have no room", () => {
+    // With a second page, so that there is a bar.
+    const hass = fixtureHass(AREAS, [...placed, ...browser(), ...contact("a"), ...contact("b")]);
+    const { views } = everything(CONFIG, hass);
+    expect(cardOf(views)).toBeUndefined();
+    expect(pageOf(views)).toBeUndefined();
+    const bars = views.flatMap(({ sections }) =>
+      sections.flatMap(({ cards }) => cards.filter(isBar)),
+    );
+    expect(bars).toHaveLength(views.length);
+    for (const { pages } of bars)
+      expect((pages as Page[]).map(({ path }) => path)).toEqual(["home", "topic-security"]);
+  });
+
+  it("do not include such a browser where others have no room", () => {
+    const views = viewsOf([...placed, ...lost, ...browser()]);
+    expect(cardOf(views)).toMatchObject({
+      entities: ["light.lost", "lock.front", "climate.heating"],
+    });
   });
 
   it("move to their room with an area, without any other disappearing", () => {

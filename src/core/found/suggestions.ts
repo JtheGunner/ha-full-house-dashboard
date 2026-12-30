@@ -4,14 +4,19 @@ import { entitiesOf, type Field, type Source } from "../discovery/fields";
 import { CARRIERS } from "../discovery/integrations";
 import type { Fact, Thing } from "../discovery/inventory";
 import type { FieldName } from "../discovery/meanings";
+import type { PairableLights } from "../light-pairs";
 import { alikeAmong, measuredBy } from "./alike";
 import { reportedState } from "../state";
 import type { HomeAssistant } from "../types";
 
-/** Either a field, or sources without one that measure the same, so that one answer is enough. */
+/**
+ * Either a lamp with the switch that probably gives it its power, or a field, or sources without one
+ * that measure the same, so that one answer is enough.
+ */
 export type Suggestion =
-  | { key: string; field: Field; sources?: undefined }
-  | { key: string; sources: Source[]; field?: undefined };
+  | { key: string; pair: PairableLights; field?: undefined; sources?: undefined }
+  | { key: string; field: Field; sources?: undefined; pair?: undefined }
+  | { key: string; sources: Source[]; field?: undefined; pair?: undefined };
 
 export const MAX_SUGGESTIONS = 3;
 
@@ -68,14 +73,23 @@ function lastSync(hass: HomeAssistant, { facts }: Thing): number | undefined {
 }
 
 /** The entities that can decide whether something is suggested. */
-export const watchedForSuggestions = ({ fields: { fields, candidates } }: Discovery): string[] =>
-  [
+export const watchedForSuggestions = ({
+  fields: { fields, candidates },
+  pairable,
+}: Discovery): string[] => [
+  ...pairable.flatMap(({ switchId, lampId }) => [switchId, lampId]),
+  ...[
     ...fields.filter(({ status }) => status === "open").flatMap(({ sources }) => sources),
     ...candidates,
   ].flatMap(({ values, things }) => [
     ...values.flatMap(({ entities }) => entities),
     ...things.flatMap(({ facts }) => facts.filter(isSyncTime).map(({ id }) => id)),
-  ]);
+  ]),
+];
+
+/** A lamp that is gone just while the switch is off most likely gets its power from it. */
+const isWithoutPower = (hass: HomeAssistant, { switchId, lampId }: PairableLights): boolean =>
+  hass.states[switchId]?.state === "off" && hass.states[lampId]?.state === "unavailable";
 
 /** Whether the user left out something of the same integration that measures all of this as well. */
 function answeredBy(leftOut: Source[]): (source: Source) => boolean {
@@ -148,6 +162,8 @@ export function waitsFor(
 ): { reason: WaitReason; field?: FieldName | undefined; sources: Source[] }[] {
   const { entries, keys } = judge(hass, discovery, now, offered);
   return entries.flatMap(({ item, aside, obstacle }) => {
+    // The rest of the page counts what no question is about, and lights are in their room.
+    if (item.pair) return [];
     const { field, sources = field?.sources ?? [] } = item;
     const isAsked = asked.has(keys.get(item) ?? "");
     return [
@@ -159,13 +175,21 @@ export function waitsFor(
 
 function judge(
   hass: HomeAssistant,
-  { fields: { fields, candidates, leftOut }, shown }: Discovery,
+  { fields: { fields, candidates, leftOut }, pairable, shown }: Discovery,
   now: Date,
   offered: Offered,
 ): Judged {
   if (!hass.user?.is_admin) return { entries: [], keys: new Map() };
   const isAnswered = answeredBy(leftOut);
-  const entries: Entry[] = [];
+  const entries = pairable.map((pair): Entry => {
+    const key = `pair ${pair.switchId}`;
+    return {
+      item: { key, pair },
+      names: [[key], [], []],
+      aside: [],
+      obstacle: () => (isWithoutPower(hass, pair) ? undefined : "later"),
+    };
+  });
   for (const name of ORDER) {
     const field = fields.find((item) => item.name === name && item.status === "open");
     if (!field) continue;
@@ -250,7 +274,7 @@ function keptOf(entries: Entry[], offered: Offered): Map<Suggestion, string> {
 function inTurns(all: Suggestion[], stays: ReadonlySet<Suggestion>): Suggestion[] {
   const turns = new Map<string, number>();
   const turnOf = ({ sources }: Suggestion): number => {
-    // A field is a question of its own, and more important.
+    // A pair or a field is a question of its own, and more important.
     if (!sources) return -1;
     const { platform } = sources[0]!;
     const turn = turns.get(platform) ?? 0;

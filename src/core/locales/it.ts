@@ -66,6 +66,7 @@ export const it: Locale = {
   presence_on: "Presenza",
   presence_off: "Nessuna presenza",
   unavailable: "Non disponibile",
+  lamp_not_reachable: "Accesa · lampada offline",
   increase: "Più caldo",
   decrease: "Più fresco",
   card_failed: "Impossibile mostrare questa scheda",
@@ -204,6 +205,18 @@ export const it: Locale = {
   left_out_hints: "Avvisi esclusi",
   left_out_hints_note:
     "Gli avvisi su queste entità non compaiono, ad esempio quelli su una batteria, un componente o una pianta. I pericoli compaiono sempre.",
+  light_pairs: "Lampada e interruttore",
+  light_pairs_note:
+    "Quando un interruttore dà corrente a una lampada, i due possono essere una sola luce: l'interruttore la accende e la spegne, la lampada ne regola luminosità e colore. Scegli entrambi per collegarli.",
+  pair_switch: "Interruttore",
+  pair_lamp: "Lampada",
+  pair_switched_by: "Comandata da {name}",
+  pair_rests:
+    "Comandata da {name}. Al momento non ha effetto, perché uno dei due è nascosto o manca, oppure sono in aree diverse.",
+  release: "Scollega",
+  pair_same: "Scegli due luci diverse.",
+  pair_taken: "Uno dei due è già collegato. Scollega prima quella coppia.",
+  pair_other_area: "Entrambi devono essere nella stessa area, oppure in nessuna.",
   pages_note: "Le tue pagine personali. Anche la barra in basso le mostra.",
   add_page: "Aggiungi pagina",
   new_page: "Nuova pagina",
@@ -290,6 +303,8 @@ export const it: Locale = {
   not_assigned: "Non assegnati",
   assign_devices:
     "Assegna i tuoi dispositivi alle aree in Home Assistant e diventeranno le tue stanze.",
+  assign_to_room:
+    "Assegna questi dispositivi all'area di una stanza in Home Assistant e appariranno lì. Ciò che non ti serve, nascondilo nelle impostazioni della plancia.",
   devices_without_room: {
     one: "{count} dispositivo senza stanza",
     other: "{count} dispositivi senza stanza",
@@ -382,6 +397,12 @@ export const it: Locale = {
   class_ph: "il pH",
   class_precipitation: "le precipitazioni",
   class_pressure: "la pressione",
+  found_pair: "Lampada e interruttore · {room}",
+  found_pair_question: "{switch} dà corrente a {lamp}? Collegati, sono una sola luce.",
+  connect: "Collega",
+  keep_apart: "Non collegare",
+  found_connected: "Ora una sola luce",
+  found_apart: "Non collegati",
   found_where: "A quale tema appartiene?",
   leave_all_out: "Escludi tutto",
   add_source: "Aggiungi",
@@ -463,7 +484,7 @@ export const it: Locale = {
   found_settled: "Risolto da un'altra scelta",
   found_not_saved: "Non salvato, vedi sotto",
   found_yaml:
-    "Questa plancia si trova in un file YAML, che Home Assistant non può modificare. Inserisci questo nel tuo file sotto strategy:, al posto di topics se è già presente.",
+    "Questa plancia si trova in un file YAML, che Home Assistant non può modificare. Inserisci questo nel tuo file sotto strategy:, al posto di topics o light_pairs se è già presente.",
   found_same_kind: "{things} dello stesso tipo",
   found_programs: { one: "{count} elettrodomestico", other: "{count} elettrodomestici" },
   found_cleaners: { one: "{count} robot", other: "{count} robot" },
@@ -546,6 +567,8 @@ export const it: Locale = {
   hide_control_note: "L'interruttore rimane",
   areas_note: "Vuoto: tutte le stanze",
   exclude: "Non mostrare mai",
+  active_row: "Mostra in un'unica riga da scorrere",
+  active_row_note: "Sempre della stessa altezza, per il telefono",
   header_room_note: "Vuoto: il saluto e lo stato di tutta la casa",
   greeting_note: "Vuoto: il saluto",
   hide_date: "Nascondi la data",
@@ -587,6 +610,9 @@ export const it: Locale = {
   config_presence: "deve contenere voci come person.ada: binary_sensor.ada_home",
   config_fields: "deve contenere voci come development: show o health: leave_out",
   config_sources: "deve contenere voci come github: development o github: leave_out",
+  config_light_pairs:
+    "deve contenere voci come light.hall_switch: light.hall_lamp, oppure false al posto della lampada",
+  config_light_pair_twice: "contiene una luce già presente in un'altra voce",
   config_hints: "deve contenere una voce leave_out",
   config_topic: "può contenere solo today, household e security",
   config_bar: "deve contenere voci come hide o order",

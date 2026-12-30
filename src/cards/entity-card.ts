@@ -1,12 +1,14 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { deviceSwitch } from "../components/switch";
-import { accentStyle, deviceColor } from "../core/accent";
-import { runTap, type CardAction } from "../core/card-actions";
+import { accentStyle, deviceColor, isLight } from "../core/accent";
+import { pairToggle, runTap, type CardAction } from "../core/card-actions";
 import { checkOptions, colorText, requireOption } from "../core/card-options";
 import { CLIMATE, COVER, MEDIA, stepTemperature, supports } from "../core/features";
 import { t } from "../core/i18n";
+import { adjustLight, type ShownState } from "../core/light-pairs";
 import { friendlyName, nameInRoom } from "../core/names";
 import { PendingValues } from "../core/pending";
+import { robotAction } from "../core/robot-action";
 import { roomGroups } from "../core/room-groups";
 import {
   brightnessPercent,
@@ -22,6 +24,7 @@ import { modeOf, styleOf } from "../core/tokens";
 import type { HassEntityState, HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { anyDevice, shownRooms } from "./picker";
+import { pillStyles } from "./pill";
 
 export interface EntityCardConfig extends FullHouseCardConfig {
   entity: string;
@@ -35,8 +38,16 @@ export interface EntityCardConfig extends FullHouseCardConfig {
   tap_action?: CardAction;
 }
 
+/** Whether a player has nothing that could be paused or played on. */
+const isIdle = ({ state }: HassEntityState): boolean => !["playing", "paused"].includes(state);
+
 /** One device: state at a glance, the usual control directly on the card, a tap for the popup. */
 export class EntityCard extends FullHouseCard<EntityCardConfig> {
+  static override properties = {
+    ...FullHouseCard.properties,
+    pill: { type: Boolean, reflect: true },
+  };
+
   static override styles = [
     cardStyles,
     css`
@@ -108,11 +119,29 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
         background: var(--fh-control);
         transition: scale 0.12s;
       }
-      .control button.step:active {
+      .control button.step:active,
+      .action:active {
         scale: 0.94;
       }
+      /* The one round button of a pill, like the round switch. */
+      .action {
+        flex: none;
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        --mdc-icon-size: 22px;
+        background: var(--fh-control);
+        transition: scale 0.12s;
+      }
     `,
+    pillStyles,
   ];
+
+  /** Set by a list that shows its devices as a row of flat pieces. */
+  declare pill: boolean | undefined;
 
   private readonly pending = new PendingValues(this);
 
@@ -157,24 +186,30 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
   protected override render(): TemplateResult | typeof nothing {
     const { hass, config } = this;
     if (!hass || !config) return nothing;
-    const state = hass.states[config.entity];
+    const state = this.shownStateOf(hass, config.entity);
     const full = friendlyName(state, config.entity);
     const room = this.roomOf(hass, config.entity);
     const name = config.name || nameInRoom(full, config.full_name ? undefined : room?.name);
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
-    const color = colorText(config.color) ?? deviceColor(state, style, mode, room);
-    const accent = accentStyle(color, style, mode);
+    const own = colorText(config.color);
+    const accent = accentStyle(own ?? deviceColor(state, style, mode, room), style, mode, {
+      ground: isActive(state) ? "on" : "rest",
+      isLight: own === undefined && isLight(state),
+    });
     const missing = isUnavailable(state);
+    const isPill = this.pill === true;
     const surface = `surface ${missing ? "missing" : ""} ${isActive(state) ? "on" : ""}`;
     const control =
-      missing || !state || config.hide_control ? nothing : this.control(hass, state, name);
+      isPill || missing || !state || config.hide_control
+        ? nothing
+        : this.control(hass, state, name);
     return html`<div class=${surface} style=${accent}>
       <span class="icon"><ha-icon .icon=${config.icon || lookOf(state).icon}></ha-icon></span>
       <button class="text cover" @click=${(event: Event) => this.tap(event)}>
         <span class="name">${name}</span>
         <span class="label">${stateText(hass, state)}</span>
       </button>
-      ${this.isSocket(hass, config.entity) ? nothing : deviceSwitch(hass, state, name)}
+      ${isPill ? this.mainAction(hass, state, name) : this.switchOf(hass, state, name)}
       ${control === nothing ? nothing : html`<div class="control">${control}</div>`}
     </div>`;
   }
@@ -184,13 +219,57 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
     return domainOf(entity) === "switch" && this.discovery(hass).sockets.has(entity);
   }
 
+  private switchOf(
+    hass: HomeAssistant,
+    state: ShownState | undefined,
+    name: string,
+  ): TemplateResult | typeof nothing {
+    if (this.isSocket(hass, this.config!.entity)) return nothing;
+    return deviceSwitch(hass, state, name, this.pill);
+  }
+
+  /** The most frequent control that takes one tap: playback, that of a robot, else the switch. */
+  private mainAction(
+    hass: HomeAssistant,
+    state: ShownState | undefined,
+    name: string,
+  ): TemplateResult | typeof nothing {
+    if (!state) return nothing;
+    const isPlayer = domainOf(state.entity_id) === "media_player";
+    const own =
+      isPlayer && !isIdle(state)
+        ? this.playback(hass, state, name)
+        : this.robotButton(hass, state, name);
+    return own === nothing ? this.switchOf(hass, state, name) : own;
+  }
+
+  /** Only in a row; the card of a robot leaves this to the popup. */
+  private robotButton(
+    hass: HomeAssistant,
+    state: HassEntityState,
+    name: string,
+  ): TemplateResult | typeof nothing {
+    const action = robotAction(state);
+    if (!action) return nothing;
+    return html`<button
+      class="action"
+      aria-label="${name}: ${t(hass, action.isPause ? "pause" : "resume")}"
+      @click=${() => this.call(domainOf(state.entity_id), action.service)}
+    >
+      <ha-icon .icon=${action.isPause ? "mdi:pause" : "mdi:play"}></ha-icon>
+    </button>`;
+  }
+
   private tap(event: Event): void {
     const { entity, tap_action } = this.config!;
+    const { hass } = this;
+    const state = hass && this.shownStateOf(hass, entity);
     const openPopup = (entityId = entity): void => this.popup({ entityId });
     runTap(event.currentTarget as HTMLElement, {
-      entityId: entity,
+      entityId: state?.entity_id ?? entity,
       action: tap_action,
       automatic: openPopup,
+      toggle: hass && pairToggle(hass, state),
       openPopup,
     });
   }
@@ -198,7 +277,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
   /** Stays while the device is off, only faint, so that the card keeps its height when switched. */
   private control(
     hass: HomeAssistant,
-    state: HassEntityState,
+    state: ShownState,
     name: string,
   ): TemplateResult | typeof nothing {
     switch (domainOf(state.entity_id)) {
@@ -207,11 +286,11 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
         return html`<fh-slider
           .value=${brightnessPercent(state) ?? 0}
           .min=${1}
-          .disabled=${state.state !== "on"}
+          .disabled=${state.state !== "on" || state.lamp?.is === "away"}
           label="${name}: ${t(hass, "brightness")}"
           unit=" %"
           @fh-change=${(event: CustomEvent<{ value: number }>) =>
-            this.call("light", "turn_on", { brightness_pct: event.detail.value })}
+            adjustLight(hass, state, { brightness_pct: event.detail.value })}
         ></fh-slider>`;
       case "cover": {
         const position = state.attributes.current_position;
@@ -235,30 +314,15 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
 
   /** Playback and volume, each only if the player can do it, and faint while nothing plays. */
   private player(hass: HomeAssistant, state: HassEntityState, name: string): TemplateResult {
-    const isIdle = !["playing", "paused"].includes(state.state);
-    const isPlaying = state.state === "playing";
-    const change = isPlaying ? MEDIA.PAUSE : MEDIA.PLAY;
-    const canChange = supports(state, isIdle ? MEDIA.PAUSE | MEDIA.PLAY : change);
     const level = state.attributes.volume_level;
-    const volume = typeof level === "number" ? level : isIdle ? 0 : undefined;
+    const volume = typeof level === "number" ? level : isIdle(state) ? 0 : undefined;
     const hasVolume = supports(state, MEDIA.VOLUME) && volume !== undefined;
-    return html`${
-      canChange
-        ? html`<button
-            class="step"
-            ?disabled=${isIdle}
-            aria-label="${name}: ${t(hass, isPlaying ? "pause" : "play")}"
-            @click=${() => this.call("media_player", isPlaying ? "media_pause" : "media_play")}
-          >
-            <ha-icon .icon=${isPlaying ? "mdi:pause" : "mdi:play"}></ha-icon>
-          </button>`
-        : nothing
-    }
+    return html`${this.playback(hass, state, name)}
     ${
       hasVolume
         ? html`<fh-slider
             .value=${Math.round(volume * 100)}
-            .disabled=${isIdle}
+            .disabled=${isIdle(state)}
             label="${name}: ${t(hass, "volume")}"
             unit=" %"
             @fh-change=${(event: CustomEvent<{ value: number }>) =>
@@ -266,6 +330,25 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
           ></fh-slider>`
         : nothing
     }`;
+  }
+
+  /** Pause or play, if the player can do it. */
+  private playback(
+    hass: HomeAssistant,
+    state: HassEntityState,
+    name: string,
+  ): TemplateResult | typeof nothing {
+    const isPlaying = state.state === "playing";
+    const change = isPlaying ? MEDIA.PAUSE : MEDIA.PLAY;
+    if (!supports(state, isIdle(state) ? MEDIA.PAUSE | MEDIA.PLAY : change)) return nothing;
+    return html`<button
+      class=${this.pill ? "action" : "step"}
+      ?disabled=${isIdle(state)}
+      aria-label="${name}: ${t(hass, isPlaying ? "pause" : "play")}"
+      @click=${() => this.call("media_player", isPlaying ? "media_pause" : "media_play")}
+    >
+      <ha-icon .icon=${isPlaying ? "mdi:pause" : "mdi:play"}></ha-icon>
+    </button>`;
   }
 
   private climateButtons(
@@ -277,7 +360,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
     const target = typeof reported === "number" ? reported : undefined;
     // With a range instead of one temperature, there is nothing to step; the popup has both ends.
     if (target === undefined && !supports(state, CLIMATE.TARGET | CLIMATE.RANGE)) return nothing;
-    const isIdle = target === undefined || state.state === "off";
+    const isOff = target === undefined || state.state === "off";
     const change = (direction: 1 | -1) => () => {
       if (target === undefined) return;
       const from = this.pending.value("temperature", target);
@@ -287,18 +370,18 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
     };
     return html`<button
         class="step"
-        ?disabled=${isIdle}
+        ?disabled=${isOff}
         aria-label="${name}: ${t(hass, "decrease")}"
         @click=${change(-1)}
       >
         <ha-icon icon="mdi:minus"></ha-icon>
       </button>
-      <button ?disabled=${isIdle} @click=${() => this.popup({ entityId: state.entity_id })}>
-        ${isIdle ? "–" : formatDegrees(hass, this.pending.value("temperature", target))}
+      <button ?disabled=${isOff} @click=${() => this.popup({ entityId: state.entity_id })}>
+        ${isOff ? "–" : formatDegrees(hass, this.pending.value("temperature", target))}
       </button>
       <button
         class="step"
-        ?disabled=${isIdle}
+        ?disabled=${isOff}
         aria-label="${name}: ${t(hass, "increase")}"
         @click=${change(1)}
       >

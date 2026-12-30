@@ -5,6 +5,7 @@ import { entityIdOf, isEntityItem, type EntityItem, type FullHouseConfig } from 
 import { areaOfMachine, machinesOf } from "../../core/discovery/discovery";
 import { areaName, areasInOrder, roomOf, type Home } from "../../core/home-model";
 import { t, type LocaleKey } from "../../core/i18n";
+import { shownState } from "../../core/light-pairs";
 import { isPlain, modeOf } from "../../core/tokens";
 import type { HomeAssistant } from "../../core/types";
 import { discoveryFor } from "../base-card";
@@ -133,7 +134,10 @@ function buttonActions(hass: HomeAssistant, config: Values, home: Home): EditorA
   if (Array.isArray(config.buttons) && config.buttons.length > 0)
     return [{ label: "buttons_automatic", icon: "mdi:restore", change: { buttons: undefined } }];
   const room = home.rooms.find(({ id }) => id === config.room);
-  const buttons = room ? automaticButtons(hass, room, config.wide === true) : [];
+  if (!room) return [];
+  // A tile with own buttons has no fixed place for the presence, so it would be lost.
+  const presence = room.presence.slice(0, 1).map((entity) => ({ entity }));
+  const buttons = [...automaticButtons(hass, room, config.wide === true), ...presence];
   if (buttons.length === 0) return [];
   return [{ label: "buttons_take_over", icon: "mdi:playlist-edit", change: { buttons } }];
 }
@@ -213,7 +217,8 @@ const entity: CardDescription = {
     const id = String(config.entity);
     // A style with a single colour has no colours of devices.
     const shown = isPlain(style) ? "lamplight" : style;
-    const color = deviceColor(hass.states[id], shown, modeOf(hass), roomOf(hass, home, id));
+    const state = shownState(hass, home, id);
+    const color = deviceColor(state, shown, modeOf(hass), roomOf(hass, home, id));
     return colorToForm(config, color);
   },
   fromForm: (_hass, changed) => colorFromForm(changed),
@@ -293,6 +298,7 @@ const active: CardDescription = {
       label: "exclude",
       selector: { entity: { multiple: true } },
     },
+    flag("row", "active_row", "active_row_note"),
   ],
   toForm: (_hass, config) => ({ ...config, exclude: excluded(config).map(entityIdOf) }),
   fromForm: (_hass, changed, config) => {

@@ -5,6 +5,7 @@ import { EveryMinute } from "../core/every-minute";
 import { offerHints } from "../core/hints-place";
 import { lowBatteries, type Home, type Room } from "../core/home-model";
 import { languageOf, t, widestCount, type LocaleKey } from "../core/i18n";
+import { shownState } from "../core/light-pairs";
 import {
   formatDegrees,
   isActive,
@@ -120,7 +121,7 @@ const widestLike = (hass: HomeAssistant, text: LocaleKey, count: number): string
   widestCount(hass, text, 10 ** String(count).length - 1);
 
 const activeOf = (hass: HomeAssistant, pick: (room: Room) => string[], home: Home): string[] =>
-  home.rooms.flatMap(pick).filter((id) => isActive(hass.states[id]));
+  home.rooms.flatMap(pick).filter((id) => isActive(shownState(hass, home, id)));
 
 /** What the chips of the home report; danger and what is open come from the topic Security. */
 interface Reports {

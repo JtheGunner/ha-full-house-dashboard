@@ -4,7 +4,8 @@ import { HOME_PATH, roomPath, TOPIC_PATHS } from "./navigate";
 import { STYLE_NAMES, styleOf, type StyleName } from "./tokens";
 import type { HomeAssistant, LovelaceCardConfig } from "./types";
 
-export const BUILT_IN_SECTIONS = ["controls", "members", "upkeep", "history", "device"] as const;
+/** In the order of the automatic content: the device and its readings first, the history last. */
+export const BUILT_IN_SECTIONS = ["controls", "members", "upkeep", "device", "history"] as const;
 export type BuiltInSection = (typeof BUILT_IN_SECTIONS)[number];
 
 /** An entity of a list; Home Assistant's own cards accept both spellings, too. */
@@ -117,6 +118,11 @@ export interface FullHouseConfig {
   /** No link leads to "What was found". The page stays, and so do the choices in `topics`. */
   hide_found?: boolean;
   hints?: HintsConfig;
+  /**
+   * Lamps by the smart switches that give them their power; each pair is one light. `false` in place
+   * of the lamp: that switch and its lamp stay two, and are not suggested again.
+   */
+  light_pairs?: Record<string, string | false>;
   weather?: string;
   popups?: PopupsConfig;
   /** Further pages. */
@@ -136,18 +142,27 @@ export interface ResolvedPopup {
   sections: PopupSection[];
 }
 
+/** The list with more at its end, but above the history where that comes last. */
+export function beforeHistory<T>(list: T[], more: T[], sectionOf: (item: T) => PopupSection): T[] {
+  const last = list.at(-1);
+  return last !== undefined && sectionOf(last) === "history"
+    ? [...list.slice(0, -1), ...more, last]
+    : [...list, ...more];
+}
+
 /** The popup of an entity: its own configuration, else that of its domain, else the default. */
 export function resolvePopup(entityId: string, popups: PopupsConfig | undefined): ResolvedPopup {
   const domain = entityId.split(".")[0] ?? "";
   const byDomain = popups?.domains?.[domain];
   const own = popups?.entities?.[entityId];
+  const sections = own?.sections ?? byDomain?.sections;
+  const add = own?.add ?? byDomain?.add ?? [];
   return {
     title: own?.title ?? byDomain?.title,
     icon: own?.icon ?? byDomain?.icon,
-    sections: [
-      ...(own?.sections ?? byDomain?.sections ?? DEFAULT_SECTIONS),
-      ...(own?.add ?? byDomain?.add ?? []),
-    ],
+    sections: sections
+      ? [...sections, ...add]
+      : beforeHistory<PopupSection>([...DEFAULT_SECTIONS], add, (section) => section),
   };
 }
 
@@ -262,6 +277,19 @@ function checkHints(hints: unknown, fail: Fail): void {
   if (!list.every(isEntityItem)) fail("hints.leave_out", "config_entities");
 }
 
+const isLight = (id: unknown): boolean =>
+  typeof id === "string" && id.startsWith("light.") && isEntityItem(id);
+
+function checkLightPairs(pairs: unknown, fail: Fail): void {
+  if (pairs === undefined) return;
+  if (!isRecord(pairs)) return fail("light_pairs", "config_light_pairs");
+  const entries = Object.entries(pairs);
+  if (!entries.every(([id, lamp]) => isLight(id) && (lamp === false || isLight(lamp))))
+    fail("light_pairs", "config_light_pairs");
+  const ids = entries.flat().filter((id) => id !== false);
+  if (new Set(ids).size < ids.length) fail("light_pairs", "config_light_pair_twice");
+}
+
 function checkBar(bar: unknown, fail: Fail): void {
   if (bar === undefined) return;
   if (!isRecord(bar)) return fail("bar", "config_bar");
@@ -294,6 +322,7 @@ export function validateConfig(
   if (config.hide && !config.hide.every(isEntityItem)) fail("hide", "config_entities");
   checkTopics(config.topics, fail);
   checkHints(config.hints, fail);
+  checkLightPairs(config.light_pairs, fail);
   checkBar(config.bar, fail);
   for (const [areaId, room] of Object.entries(config.rooms ?? {})) {
     if (room?.color !== undefined && !COLOR_PATTERN.test(room.color))

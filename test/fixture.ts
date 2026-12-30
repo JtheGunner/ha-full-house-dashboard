@@ -67,3 +67,38 @@ export function fixtureHass(
   }
   return hass;
 }
+
+/** An invented lamp that gets its power from a smart switch in the wall. */
+export const PAIR = { switchId: "light.wall_switch", lampId: "light.arc_lamp" };
+export const LIGHT_PAIRS = { [PAIR.switchId]: PAIR.lampId };
+
+/** Both parts of it. With the switch off, nobody reaches the lamp. */
+export function lampWithSwitch(
+  area?: string,
+  { on = false, lamp = {} }: { on?: boolean; lamp?: Partial<FixtureEntity> } = {},
+): FixtureEntity[] {
+  return [
+    {
+      id: PAIR.switchId,
+      state: on ? "on" : "off",
+      area,
+      device: "wall_switch",
+      attributes: { friendly_name: "Wall switch", supported_color_modes: ["onoff"] },
+    },
+    {
+      id: PAIR.lampId,
+      state: on ? "on" : "unavailable",
+      area,
+      device: "arc_lamp",
+      ...lamp,
+      attributes: {
+        friendly_name: "Arc lamp",
+        supported_color_modes: ["color_temp", "hs"],
+        min_color_temp_kelvin: 2200,
+        max_color_temp_kelvin: 6500,
+        ...(on && { brightness: 128, color_mode: "color_temp", color_temp_kelvin: 3000 }),
+        ...lamp.attributes,
+      },
+    },
+  ];
+}

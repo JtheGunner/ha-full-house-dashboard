@@ -79,6 +79,8 @@ export const en = {
   presence_on: "Occupied",
   presence_off: "Empty",
   unavailable: "Not available",
+  // The state of a light whose lamp gets its power from a switch: the switch is on, the lamp does not answer.
+  lamp_not_reachable: "On · lamp not reachable",
   increase: "Warmer",
   decrease: "Cooler",
   card_failed: "This card could not be shown",
@@ -215,6 +217,21 @@ export const en = {
   left_out_hints: "Left-out hints",
   left_out_hints_note:
     "Hints about these entities do not appear, such as those about a battery, a part or a plant. Dangers always appear.",
+  // A lamp, and the smart switch in the wall that gives it its power.
+  light_pairs: "Lamp and switch",
+  light_pairs_note:
+    "Where a switch gives a lamp its power, both can be one light: the switch turns it on and off, the lamp dims it and gives it its colour. Choose both to connect them.",
+  pair_switch: "Switch",
+  pair_lamp: "Lamp",
+  // Below the name of a lamp; {name} is its switch.
+  pair_switched_by: "Switched by {name}",
+  pair_rests:
+    "Switched by {name}. Has no effect at the moment, because one of the two is hidden or missing, or they are in different areas.",
+  // A button that parts a lamp and its switch again.
+  release: "Release",
+  pair_same: "Choose two different lights.",
+  pair_taken: "One of the two is connected already. Release that pair first.",
+  pair_other_area: "Both must be in the same area, or both in none.",
   pages_note: "Your own pages. The bar at the bottom shows them, too.",
   add_page: "Add page",
   new_page: "New page",
@@ -314,6 +331,9 @@ export const en = {
   not_sure: "Not sure",
   not_assigned: "Not assigned",
   assign_devices: "Assign your devices to areas in Home Assistant, and they become rooms.",
+  // On the page of the devices without a room, below its title.
+  assign_to_room:
+    "Assign these devices to the area of a room in Home Assistant, and they appear there. Hide what you do not need in the settings of the dashboard.",
   devices_without_room: {
     one: "{count} device without a room",
     other: "{count} devices without a room",
@@ -422,6 +442,14 @@ export const en = {
   class_ph: "pH",
   class_precipitation: "precipitation",
   class_pressure: "pressure",
+  // The name of a question; {room} is the room of both.
+  found_pair: "Lamp and switch · {room}",
+  found_pair_question: "Does {switch} give {lamp} its power? Connected, they are one light.",
+  connect: "Connect",
+  keep_apart: "Do not connect",
+  // What applies to a lamp and its switch after an answer.
+  found_connected: "Now one light",
+  found_apart: "Not connected",
   found_where: "Where does it belong?",
   leave_all_out: "Leave all out",
   add_source: "Add",
@@ -502,7 +530,7 @@ export const en = {
   found_settled: "Settled by another choice",
   found_not_saved: "Not saved, see below",
   found_yaml:
-    "This dashboard is kept in a YAML file, which Home Assistant cannot change. Put this into your file under strategy:, in place of topics if it is already there.",
+    "This dashboard is kept in a YAML file, which Home Assistant cannot change. Put this into your file under strategy:, in place of topics or light_pairs if it is already there.",
   // `{things}` is one of the texts below, with its number.
   found_same_kind: "{things} of the same kind",
   found_programs: { one: "{count} machine", other: "{count} machines" },
@@ -589,6 +617,9 @@ export const en = {
   hide_control_note: "The switch stays",
   areas_note: "Empty: all rooms",
   exclude: "Never show",
+  // In the editor of the card "Active now".
+  active_row: "Show as one row to swipe",
+  active_row_note: "Always equally high, for a phone",
   header_room_note: "Empty: the greeting and the state of the whole home",
   greeting_note: "Empty: the greeting",
   hide_date: "Hide the date",
@@ -630,6 +661,9 @@ export const en = {
   config_presence: "needs entries such as person.ada: binary_sensor.ada_home",
   config_fields: "needs entries such as development: show or health: leave_out",
   config_sources: "needs entries such as github: development or github: leave_out",
+  config_light_pairs:
+    "needs entries such as light.hall_switch: light.hall_lamp, or false in place of the lamp",
+  config_light_pair_twice: "contains a light that is in another entry already",
   config_hints: "needs an entry leave_out",
   config_topic: "can only contain today, household and security",
   config_bar: "needs entries such as hide or order",

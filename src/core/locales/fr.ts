@@ -66,6 +66,7 @@ export const fr: Locale = {
   presence_on: "Présence",
   presence_off: "Aucune présence",
   unavailable: "Indisponible",
+  lamp_not_reachable: "Allumée · lampe hors ligne",
   increase: "Plus chaud",
   decrease: "Plus frais",
   card_failed: "Impossible d'afficher cette carte",
@@ -208,6 +209,18 @@ export const fr: Locale = {
   left_out_hints: "Alertes exclues",
   left_out_hints_note:
     "Les alertes concernant ces entités n'apparaissent pas, par exemple pour une batterie, une pièce d'usure ou une plante. Les dangers apparaissent toujours.",
+  light_pairs: "Lampe et interrupteur",
+  light_pairs_note:
+    "Quand un interrupteur alimente une lampe, les deux peuvent former une seule lumière : l'interrupteur l'allume et l'éteint, la lampe règle la luminosité et la couleur. Choisissez les deux pour les associer.",
+  pair_switch: "Interrupteur",
+  pair_lamp: "Lampe",
+  pair_switched_by: "Commandée par {name}",
+  pair_rests:
+    "Commandée par {name}. Sans effet pour le moment, car l'un des deux est masqué ou absent, ou ils sont dans des pièces différentes.",
+  release: "Dissocier",
+  pair_same: "Choisissez deux lumières différentes.",
+  pair_taken: "L'un des deux est déjà associé. Dissociez d'abord cette paire.",
+  pair_other_area: "Les deux doivent être dans la même pièce, ou dans aucune.",
   pages_note: "Vos propres pages. La barre du bas les affiche aussi.",
   add_page: "Ajouter une page",
   new_page: "Nouvelle page",
@@ -295,6 +308,8 @@ export const fr: Locale = {
   not_assigned: "Non attribués",
   assign_devices:
     "Attribuez vos appareils à des pièces dans Home Assistant, et ces pièces apparaîtront ici.",
+  assign_to_room:
+    "Attribuez ces appareils à une pièce dans Home Assistant, et ils y apparaîtront. Masquez ce dont vous n'avez pas besoin dans les paramètres du tableau de bord.",
   devices_without_room: {
     one: "{count} appareil sans pièce",
     other: "{count} appareils sans pièce",
@@ -385,6 +400,13 @@ export const fr: Locale = {
   class_ph: "le pH",
   class_precipitation: "les précipitations",
   class_pressure: "la pression",
+  found_pair: "Lampe et interrupteur · {room}",
+  found_pair_question:
+    "Est-ce que {switch} alimente {lamp} ? Associés, ils forment une seule lumière.",
+  connect: "Associer",
+  keep_apart: "Ne pas associer",
+  found_connected: "Désormais une seule lumière",
+  found_apart: "Non associés",
   found_where: "Où le classer ?",
   leave_all_out: "Tout exclure",
   add_source: "Ajouter",
@@ -464,7 +486,7 @@ export const fr: Locale = {
   found_settled: "Réglé par un autre choix",
   found_not_saved: "Non enregistré, voir ci-dessous",
   found_yaml:
-    "Ce tableau de bord se trouve dans un fichier YAML, que Home Assistant ne peut pas modifier. Placez ceci dans votre fichier sous strategy:, à la place de topics s'il s'y trouve déjà.",
+    "Ce tableau de bord se trouve dans un fichier YAML, que Home Assistant ne peut pas modifier. Placez ceci dans votre fichier sous strategy:, à la place de topics ou light_pairs s'il s'y trouve déjà.",
   found_same_kind: "{things} du même type",
   found_programs: { one: "{count} machine", other: "{count} machines" },
   found_cleaners: { one: "{count} robot", other: "{count} robots" },
@@ -551,6 +573,8 @@ export const fr: Locale = {
   hide_control_note: "L'interrupteur reste",
   areas_note: "Vide : toutes les pièces",
   exclude: "Ne jamais afficher",
+  active_row: "Afficher sur une seule ligne à faire défiler",
+  active_row_note: "Toujours de la même hauteur, pour un téléphone",
   header_room_note: "Vide : le message d'accueil et l'état de toute la maison",
   greeting_note: "Vide : le message d'accueil",
   hide_date: "Masquer la date",
@@ -592,6 +616,9 @@ export const fr: Locale = {
   config_presence: "doit contenir des entrées comme person.ada: binary_sensor.ada_home",
   config_fields: "doit contenir des entrées comme development: show ou health: leave_out",
   config_sources: "doit contenir des entrées comme github: development ou github: leave_out",
+  config_light_pairs:
+    "doit contenir des entrées comme light.hall_switch: light.hall_lamp, ou false à la place de la lampe",
+  config_light_pair_twice: "contient une lumière qui figure déjà dans une autre entrée",
   config_hints: "doit contenir une entrée leave_out",
   config_topic: "ne peut contenir que today, household et security",
   config_bar: "doit contenir des entrées comme hide ou order",

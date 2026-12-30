@@ -12,16 +12,24 @@ describe("resolvePopup", () => {
       "controls",
       "members",
       "upkeep",
-      "history",
       "device",
+      "history",
     ]);
   });
 
-  it("adds own content after the automatic one", () => {
+  it("adds own content after the automatic one, but above the history", () => {
     const text = { type: "text" as const, text: "Hello" };
     const popup = resolvePopup("light.a", { entities: { "light.a": { add: [text] } } });
     expect(popup.sections).toHaveLength(6);
-    expect(popup.sections[5]).toEqual(text);
+    expect(popup.sections.slice(-2)).toEqual([text, "history"]);
+  });
+
+  it("keeps an own order, also with the history in the middle", () => {
+    const text = { type: "text" as const, text: "Hello" };
+    const popup = resolvePopup("light.a", {
+      entities: { "light.a": { sections: ["controls", "history"], add: [text] } },
+    });
+    expect(popup.sections).toEqual(["controls", "history", text]);
   });
 
   it("prefers the entity over its domain, option by option", () => {
@@ -117,6 +125,35 @@ describe("the hints", () => {
     expect(check({ hints: { leave_out: ["palm"] } })).toThrow(
       /hints\.leave_out needs a list of entities/,
     );
+  });
+});
+
+describe("the pairs of a lamp and its switch", () => {
+  it("take the ids of two lights, or false for a switch that stays alone", () => {
+    expect(check({ light_pairs: {} })).not.toThrow();
+    const light_pairs = { "light.hall_switch": "light.hall_lamp", "light.desk": false as const };
+    expect(check({ light_pairs })).not.toThrow();
+  });
+
+  it.each([
+    ["light.hall"],
+    [["light.hall"]],
+    [{ "switch.hall": "light.hall_lamp" }],
+    [{ "light.hall_switch": "switch.hall_lamp" }],
+    [{ "light.hall_switch": "light.Hall Lamp" }],
+    [{ "light.hall_switch": true }],
+    [{ "light.hall_switch": ["light.a", "light.b"] }],
+  ])("reject %j", (light_pairs) => {
+    expect(check({ light_pairs })).toThrow("light_pairs needs entries such as light.hall_switch:");
+  });
+
+  it.each([
+    [{ "light.a": "light.a" }],
+    [{ "light.a": "light.c", "light.b": "light.c" }],
+    [{ "light.a": "light.b", "light.b": "light.c" }],
+    [{ "light.a": false, "light.b": "light.a" }],
+  ])("have each light only once, unlike %j", (light_pairs) => {
+    expect(check({ light_pairs })).toThrow(/light_pairs contains a light .* another entry/);
   });
 });
 

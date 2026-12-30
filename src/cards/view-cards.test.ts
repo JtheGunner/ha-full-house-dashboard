@@ -910,6 +910,7 @@ describe("fh-room-card", () => {
       covers: [],
       openings: [],
       presence: [],
+      lightPairs: {},
       ...lists,
     }) as unknown as Room;
   const states = (...entities: [string, string][]): HomeAssistant =>
@@ -922,9 +923,11 @@ describe("fh-room-card", () => {
     const lists = {
       lights: ["light.a", "light.b"],
       climates: ["climate.a"],
-      presence: ["binary_sensor.a"],
+      openings: ["binary_sensor.a"],
+      // It has a place of its own on the tile.
+      presence: ["binary_sensor.b"],
     };
-    expect(tileEntities(states(), room(lists), 4)).toEqual([
+    expect(tileEntities(states(), room(lists), 5)).toEqual([
       "light.a",
       "climate.a",
       "binary_sensor.a",

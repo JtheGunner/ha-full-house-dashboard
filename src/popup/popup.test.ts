@@ -14,6 +14,7 @@ import { find, findAll, mount, recordCalls, textOf, withState } from "../../test
 import { bathroom, NOW, RUNNING, WASHER, washer, withSocket } from "../../test/washer";
 import type { FullHouseConfig, PopupsConfig, PopupSection } from "../core/config";
 import { forgetDashboards } from "../core/shown-dashboard";
+import { accentStyle } from "../core/accent";
 import type { StyleName } from "../core/tokens";
 import type { HomeAssistant, LovelaceCard, LovelaceCardConfig } from "../core/types";
 import { openPopup, updatePopup, type PopupTarget } from "./controller";
@@ -130,6 +131,18 @@ describe("fh-popup", () => {
       expect(await fill(violet(), "sky", list)).toBe("");
     });
 
+    it("shows warm light in sky without brown, also for a list of lights", async () => {
+      const css = accentStyle("#ffc05c", "sky", "light", { ground: "popup", isLight: true });
+      const bright = /--fh-fill: (#\w+)/.exec(css)![1];
+      const list = { title: "Lights on", icon: "mdi:lightbulb", entities: ["light.one"] };
+      expect(await fill(home(), "sky", { entityId: "light.one" })).toBe(bright);
+      expect(await fill(home(), "sky", { ...list, kind: "light" })).toBe(bright);
+      for (const style of ["lamplight", "rooms"] as const)
+        expect(await fill(home(), style, { ...list, kind: "light" })).toBe("#a87f3d");
+      const tv = { entityId: "media_player.tv" };
+      expect(await fill(home(), "sky", tv)).toBe(await fill(home(), "lamplight", tv));
+    });
+
     it("follows the lamp while the popup is open", async () => {
       openPopup(violet(), dashboard("sky"), { entityId: "light.one" });
       const popup = document.querySelector<FullHousePopup>("fh-popup")!;
@@ -162,7 +175,7 @@ describe("fh-popup", () => {
 
   it("shows other kinds with their own controls and the rest of the device", async () => {
     const popup = await open(home(), { entityId: "media_player.tv" });
-    expect(embedded(popup)).toEqual(["history-graph", "entities"]);
+    expect(embedded(popup)).toEqual(["entities", "history-graph"]);
     expect(findAll(popup, "fh-media-controls")).toHaveLength(1);
   });
 
@@ -781,14 +794,14 @@ describe("the popup of a vacuum", () => {
   it("shows upkeep and the readings that matter", async () => {
     const hass = fixtureHass({ living: "Living room" }, [vacuum, filter, ...others]);
     const popup = await open(hass, { entityId: "vacuum.a" });
-    expect(headings(popup)).toEqual(["Upkeep", "History", "More from this device"]);
+    expect(headings(popup)).toEqual(["Upkeep", "More from this device", "History"]);
     expect(rows(popup)).toEqual([{ entity: "sensor.area", name: "Cleaned area" }]);
   });
 
   it("shows what it has when nothing about it is known", async () => {
     const hass = fixtureHass({ living: "Living room" }, [vacuum, others[2]!]);
     const popup = await open(hass, { entityId: "vacuum.a" });
-    expect(headings(popup)).toEqual(["History", "More from this device"]);
+    expect(headings(popup)).toEqual(["More from this device", "History"]);
     expect(rows(popup)).toEqual(["switch.odd"]);
   });
 
@@ -872,7 +885,7 @@ describe("the popup of an air purifier", () => {
 
   it("shows upkeep and the readings that matter", async () => {
     const popup = await open(purifier(buzzer, filter, temperature), { entityId: "fan.a" });
-    expect(headings(popup)).toEqual(["Upkeep", "History", "More from this device"]);
+    expect(headings(popup)).toEqual(["Upkeep", "More from this device", "History"]);
     expect(await levels(popup)).toEqual(["Filter42"]);
     expect(rows(popup)).toEqual([{ entity: "sensor.temperature", name: "Temperature" }]);
   });
@@ -891,14 +904,14 @@ describe("the popup of an air purifier", () => {
 
   it("shows what it has when no filter is known", async () => {
     const popup = await open(purifier(buzzer, temperature, humidity), { entityId: "fan.a" });
-    expect(headings(popup)).toEqual(["History", "More from this device"]);
+    expect(headings(popup)).toEqual(["More from this device", "History"]);
     expect(rows(popup)).toEqual(["switch.buzzer", "sensor.temperature", "sensor.humidity"]);
   });
 
   it("keeps the other entities when no reading is known", async () => {
     const odd = { id: "sensor.odd", key: "something", ...own };
     const popup = await open(purifier(buzzer, filter, odd), { entityId: "fan.a" });
-    expect(headings(popup)).toEqual(["Upkeep", "History", "More from this device"]);
+    expect(headings(popup)).toEqual(["Upkeep", "More from this device", "History"]);
     expect((rows(popup) as { entity: string }[]).map(({ entity }) => entity)).toEqual([
       "switch.buzzer",
       "sensor.odd",
