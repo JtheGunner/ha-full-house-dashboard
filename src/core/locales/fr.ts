@@ -156,6 +156,8 @@ export const fr: Locale = {
     "Ce tableau de bord se trouve dans un fichier YAML, que Home Assistant ne peut pas modifier. Remplacez les pop-ups de votre fichier par ceci :",
   yaml_settings:
     "Ce tableau de bord se trouve dans un fichier YAML, que Home Assistant ne peut pas modifier. Placez ceci au premier niveau de votre fichier, à la place d'un éventuel bloc full_house: existant :",
+  yaml_strategy:
+    "Ce tableau de bord se trouve dans un fichier YAML, que Home Assistant ne peut pas modifier. Remplacez le bloc strategy: de votre fichier par ceci :",
   dashboard_settings: "Paramètres du tableau de bord",
   strategy_description: "Se construit tout seul à partir de vos pièces et de vos appareils.",
   card_room_name: "Full House – Pièce",
@@ -506,6 +508,9 @@ export const fr: Locale = {
   found_link_note: "Voyez pourquoi un élément est affiché ou exclu, et corrigez-le.",
   found_unsaved:
     "Enregistrez d'abord vos modifications. Elles seront perdues si vous ouvrez cette page.",
+  hide_found: "Masquer « Ce qui a été trouvé »",
+  hide_found_note:
+    "Tous les liens vers cette page disparaissent. Vos choix sur cette page restent valables.",
   room: "Pièce",
   entity: "Entité",
   attribute: "Attribut",
@@ -551,7 +556,6 @@ export const fr: Locale = {
   hide_date: "Masquer la date",
   next_event: "Afficher le prochain événement à côté de la date",
   next_event_note: "Sans événement : le nombre de tâches à faire",
-  hide_chips: "Masquer sous le titre",
   hide_chips_note: "Les autres apparaissent quand ils ont quelque chose à signaler",
   chip_people: "Qui est à la maison",
   chip_dark_mode: "Bascule entre clair et sombre",

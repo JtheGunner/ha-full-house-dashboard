@@ -150,6 +150,8 @@ export const zhHans: Locale = {
     "此仪表盘保存在 YAML 文件中，Home Assistant 无法更改该文件。请将文件中的弹窗部分替换为以下内容：",
   yaml_settings:
     "此仪表盘保存在 YAML 文件中，Home Assistant 无法更改该文件。请将以下内容放在文件的最顶层，如已有 full_house: 块，请将其替换：",
+  yaml_strategy:
+    "此仪表盘保存在 YAML 文件中，Home Assistant 无法更改该文件。请将文件中的 strategy: 块替换为以下内容：",
   dashboard_settings: "仪表盘设置",
   strategy_description: "根据您的房间和设备自动生成。",
   card_room_name: "Full House 房间",
@@ -450,6 +452,8 @@ export const zhHans: Locale = {
   waits_shown: "已在别处显示",
   found_link_note: "查看某项内容为何显示或被排除，并进行更正。",
   found_unsaved: "请先保存更改。打开此页面后，未保存的更改将会丢失。",
+  hide_found: "隐藏“发现的内容”",
+  hide_found_note: "指向此页面的所有链接都会消失。您在其中所做的选择仍然有效。",
   room: "房间",
   entity: "实体",
   attribute: "属性",
@@ -491,7 +495,6 @@ export const zhHans: Locale = {
   hide_date: "隐藏日期",
   next_event: "在日期旁显示下一个日程",
   next_event_note: "没有日程时：显示待办数量",
-  hide_chips: "在标题下方隐藏",
   hide_chips_note: "其余项目会在有信息时出现",
   chip_people: "谁在家",
   chip_dark_mode: "深浅色模式开关",

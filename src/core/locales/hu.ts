@@ -154,6 +154,8 @@ export const hu: Locale = {
     "Ez az irányítópult egy YAML-fájlban van, amelyet a Home Assistant nem tud módosítani. Cserélje le a fájljában a felugró ablakokat (popups) erre:",
   yaml_settings:
     "Ez az irányítópult egy YAML-fájlban van, amelyet a Home Assistant nem tud módosítani. Illessze be ezt a fájl legfelső szintjére, a meglévő full_house: blokk helyére, ha van ilyen:",
+  yaml_strategy:
+    "Ez az irányítópult egy YAML-fájlban van, amelyet a Home Assistant nem tud módosítani. Cserélje le a fájljában a strategy: blokkot erre:",
   dashboard_settings: "Irányítópult beállításai",
   strategy_description: "Magától felépül a szobáiból és az eszközeiből.",
   card_room_name: "Full House – szoba",
@@ -499,6 +501,9 @@ export const hu: Locale = {
   waits_shown: "Máshol már látható",
   found_link_note: "Nézze meg, mi miért jelenik meg vagy marad ki, és javítsa ki.",
   found_unsaved: "Előbb mentse a módosításait. Ha megnyitja ezt az oldalt, elvesznek.",
+  hide_found: "A „Találatok” oldal elrejtése",
+  hide_found_note:
+    "Az oldalra mutató összes hivatkozás eltűnik. Amit ott választott, továbbra is érvényes.",
   room: "Szoba",
   entity: "Entitás",
   attribute: "Attribútum",
@@ -544,7 +549,6 @@ export const hu: Locale = {
   hide_date: "Dátum elrejtése",
   next_event: "A következő esemény megjelenítése a dátum mellett",
   next_event_note: "Esemény nélkül: a nyitott teendők száma",
-  hide_chips: "Elrejtés a cím alatt",
   hide_chips_note: "A többi akkor jelenik meg, ha van mondanivalója",
   chip_people: "Ki van otthon",
   chip_dark_mode: "Világos és sötét mód kapcsolója",

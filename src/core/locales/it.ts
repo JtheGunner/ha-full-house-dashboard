@@ -154,6 +154,8 @@ export const it: Locale = {
     "Questa plancia si trova in un file YAML, che Home Assistant non può modificare. Sostituisci i popup nel tuo file con questo:",
   yaml_settings:
     "Questa plancia si trova in un file YAML, che Home Assistant non può modificare. Inserisci questo al livello principale del tuo file, al posto di un eventuale blocco full_house: già presente:",
+  yaml_strategy:
+    "Questa plancia si trova in un file YAML, che Home Assistant non può modificare. Sostituisci il blocco strategy: nel tuo file con questo:",
   dashboard_settings: "Impostazioni della plancia",
   strategy_description: "Si crea da sola a partire dalle tue stanze e dai tuoi dispositivi.",
   card_room_name: "Full House – Stanza",
@@ -501,6 +503,9 @@ export const it: Locale = {
   waits_shown: "Già mostrato altrove",
   found_link_note: "Scopri perché qualcosa viene mostrato o escluso, e correggilo.",
   found_unsaved: "Salva prima le modifiche. Andranno perse se apri questa pagina.",
+  hide_found: "Nascondi «Cosa è stato trovato»",
+  hide_found_note:
+    "Tutti i link a questa pagina spariscono. Le scelte che hai fatto lì restano valide.",
   room: "Stanza",
   entity: "Entità",
   attribute: "Attributo",
@@ -546,7 +551,6 @@ export const it: Locale = {
   hide_date: "Nascondi la data",
   next_event: "Mostra il prossimo evento accanto alla data",
   next_event_note: "Senza eventi: quante attività sono da fare",
-  hide_chips: "Nascondi sotto il titolo",
   hide_chips_note: "Gli altri compaiono quando hanno qualcosa da segnalare",
   chip_people: "Chi è in casa",
   chip_dark_mode: "Selettore chiaro/scuro",

@@ -19,6 +19,7 @@ import { canSwitchMode, switchMode } from "../core/dark-mode";
 import { KINDS, modeOf, styleOf } from "../core/tokens";
 import { adaptFrame } from "../core/page";
 import { navigate, TOPIC_PATHS } from "../core/navigate";
+import type { SavedSettings } from "../core/saved-dashboard";
 import { timeByClock, type TimeOfDay } from "../core/time-of-day";
 import { besideDate } from "../core/topics/beside-date";
 import { watchEvents } from "../core/topics/event-store";
@@ -60,10 +61,10 @@ export const HOME_CHIPS = [
   "batteries",
   "all_good",
   "people",
-  "dark_mode",
 ] as const;
 export const ROOM_CHIPS = ["temperature", "humidity", "presence"] as const;
-export const CHIPS = [...HOME_CHIPS, ...ROOM_CHIPS] as const;
+/** What `hide_chips` takes. "dark_mode" was a chip once and is the round button beside the title. */
+export const CHIPS = [...HOME_CHIPS, ...ROOM_CHIPS, "dark_mode"] as const;
 
 export interface HeaderCardConfig extends FullHouseCardConfig {
   /** With a room: its name and climate. Without: the greeting and the state of the home. */
@@ -93,11 +94,8 @@ interface Chip {
   /** What the chip is about; it gives the icon its colour. */
   kind?: KindName;
   isWarning?: boolean;
-  /** Empty for a chip that shows only its icon; its action has the label then. */
   text: string;
   target?: PopupTarget;
-  /** What a tap does instead of opening a popup. */
-  action?: { label: string; run: () => void };
   /** Keeps the chip as wide as the longest of these lines would be. */
   widest?: string;
   /** Shows a zero and opens nothing. */
@@ -158,16 +156,21 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         position: relative;
         padding: 4px;
       }
+      /*
+       * Above the line of the date, whose area for a finger reaches up to the buttons. Only they
+       * take a tap here, so that the area goes on beside them.
+       */
       .top {
+        position: relative;
+        z-index: 1;
+        pointer-events: none;
+        container-type: inline-size;
         display: flex;
         align-items: flex-start;
         gap: 8px;
       }
       /* In the middle of the first line, without making it higher. */
-      .settings {
-        /* Above the line of the date, whose area for a finger reaches up to here. */
-        position: relative;
-        z-index: 1;
+      .round {
         flex: none;
         display: grid;
         place-items: center;
@@ -175,13 +178,8 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         height: 44px;
         margin: -5px 0;
         border-radius: 50%;
-        color: var(--fh-text-soft);
-        --mdc-icon-size: 24px;
-      }
-      @media (hover: hover) {
-        .settings:hover {
-          color: var(--fh-text);
-        }
+        pointer-events: auto;
+        --mdc-icon-size: 20px;
       }
       h1 {
         flex: 1;
@@ -192,6 +190,19 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         font-weight: var(--fh-weight-title);
         letter-spacing: -0.025em;
         text-wrap: balance;
+        /* A word that is longer than the line; one of usual length is never divided. */
+        overflow-wrap: break-word;
+        hyphens: auto;
+        hyphenate-limit-chars: 11 4 4;
+      }
+      /* Where the buttons and the sun leave little space; the first line stays in their middle. */
+      @container (max-width: 280px) {
+        h1 {
+          min-height: 34.5px;
+          padding-top: 4px;
+          font-size: 22px;
+          line-height: 1.2;
+        }
       }
       /* The sun stands beside the first line of the title, which leaves room for it. */
       :host([look="sky"])::before {
@@ -299,7 +310,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         visibility: hidden;
         white-space: pre;
       }
-      .chip.reserved {
+      .reserved {
         visibility: hidden;
       }
       .chip.warning ha-icon {
@@ -452,7 +463,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     else if (room) chips = this.roomChips(hass, room);
     return html`<div class="top">
         <h1>${title}</h1>
-        ${this.settings(hass)}
+        ${this.modeButton(hass)} ${this.settingsButton(hass)}
       </div>
       ${area || config.hide_date ? nothing : this.dateLine(hass, now)}
       ${area ? nothing : this.hintChip(hass)} ${chips ? this.chipRow(hass, chips) : nothing}`;
@@ -494,23 +505,45 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     ></fh-hint-chip>`;
   }
 
+  private modeButton(hass: HomeAssistant): TemplateResult | typeof nothing {
+    if (this.config?.hide_chips?.includes("dark_mode") || !canSwitchMode(hass)) return nothing;
+    const label = t(hass, modeOf(hass) === "dark" ? "switch_to_light" : "switch_to_dark");
+    // The same icon in both modes, so that nothing changes under the finger.
+    return this.roundButton("mode", "mdi:theme-light-dark", label, () => switchMode(this, hass));
+  }
+
   /**
-   * The way to the settings once Home Assistant has taken control; before, its own menu leads there.
-   * While cards are edited, Home Assistant would overwrite what is saved here.
+   * The way to the settings, for those who may change them. While cards are edited, Home Assistant
+   * would overwrite what is saved here.
    */
-  private settings(hass: HomeAssistant): TemplateResult | typeof nothing {
-    if (this.isAutomatic || this.preview || !hass.user?.is_admin) return nothing;
+  private settingsButton(hass: HomeAssistant): TemplateResult | typeof nothing {
+    if (this.preview || !hass.user?.is_admin) return nothing;
+    // The button beside it must not move once the answer is there.
+    if (!this.isAutomatic && this.answer === "pending")
+      return html`<span class="round reserved"></span>`;
+    const settings = this.savedSettings();
+    if (!settings) return nothing;
+    return this.roundButton("settings", "mdi:cog-outline", t(hass, "dashboard_settings"), () =>
+      openSettings(hass, this.urlPath ?? null, settings),
+    );
+  }
+
+  /** The settings of this dashboard and where they are kept; none on one of another kind. */
+  private savedSettings(): SavedSettings | undefined {
+    if (this.isAutomatic) return { config: this.dashboard, source: "strategy" };
     const { answer } = this;
-    if (typeof answer !== "object" || !answer.config || answer.source === "strategy")
-      return nothing;
-    const { config } = answer;
+    if (typeof answer !== "object" || !answer.config || !answer.source) return undefined;
+    return { config: answer.config, source: answer.source };
+  }
+
+  private roundButton(name: string, icon: string, label: string, run: () => void): TemplateResult {
     return html`<button
-      class="settings"
-      aria-label=${t(hass, "dashboard_settings")}
-      title=${t(hass, "dashboard_settings")}
-      @click=${() => openSettings(hass, this.urlPath ?? null, config)}
+      class="round surface ${name}"
+      aria-label=${label}
+      title=${label}
+      @click=${run}
     >
-      <ha-icon icon="mdi:cog-outline"></ha-icon>
+      <ha-icon .icon=${icon}></ha-icon>
     </button>`;
   }
 
@@ -527,20 +560,17 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       ? html`<span class="steady" data-widest=${chip.widest}>${chip.text}</span>`
       : chip.text;
     const content = html`<ha-icon .icon=${chip.icon}></ha-icon>${text}`;
-    const { target, action } = chip;
-    const run = action?.run ?? (target && (() => this.popup(target)));
+    const { target } = chip;
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
     const isColored = chip.kind && (style === "lamplight" || style === "rooms");
     const accent = isColored ? accentStyle(KINDS[chip.kind!][mode], style, mode) : "";
     const className = `chip surface ${chip.isWarning ? "warning" : ""} ${chip.isReserved ? "reserved" : ""}`;
-    return run
+    return target
       ? html`<button
           class=${className}
           style=${accent}
-          aria-label=${action?.label ?? nothing}
-          title=${action?.label ?? nothing}
           ?disabled=${chip.isIdle}
-          @click=${run}
+          @click=${() => this.popup(target)}
         >
           ${content}
         </button>`
@@ -699,16 +729,6 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const isGood = isGoodButOpen && openings.length === 0;
     if (!operable && isGood && !areHintsShown) chips.push(allGoodChip(hass));
     if (this.hasPeople) chips.push(...this.peopleChip(hass));
-    if (canSwitchMode(hass))
-      chips.push({
-        name: "dark_mode",
-        icon: "mdi:theme-light-dark",
-        text: "",
-        action: {
-          label: t(hass, modeOf(hass) === "dark" ? "switch_to_light" : "switch_to_dark"),
-          run: () => switchMode(this, hass),
-        },
-      });
     // A hint takes the good news away. Last in the row, the space it leaves is not seen.
     if (!operable && openings.length === 0 && areHintsShown)
       chips.push({ ...allGoodChip(hass), isReserved: !isGood });

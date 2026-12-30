@@ -299,7 +299,7 @@ describe("the chips below the hints", () => {
     await settle();
     const space = spaces(header);
     // What a hint takes away comes last, so nothing stands behind it.
-    expect(space).toEqual(["Ada at home", "", "All good"]);
+    expect(space).toEqual(["Ada at home", "All good"]);
     header.hass = withState(header.hass!, "sensor.Remote_battery", "8");
     await settle();
     expect(chips(header)).toContain("Ada at home");

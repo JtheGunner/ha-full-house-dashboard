@@ -155,6 +155,8 @@ export const ptBR: Locale = {
     "Esta dashboard fica em um arquivo YAML, que o Home Assistant não pode alterar. Substitua os pop-ups do seu arquivo por isto:",
   yaml_settings:
     "Esta dashboard fica em um arquivo YAML, que o Home Assistant não pode alterar. Coloque isto no nível principal do seu arquivo, no lugar do bloco full_house: se ele já existir:",
+  yaml_strategy:
+    "Esta dashboard fica em um arquivo YAML, que o Home Assistant não pode alterar. Substitua o bloco strategy: do seu arquivo por isto:",
   dashboard_settings: "Configurações da dashboard",
   strategy_description: "É montada automaticamente a partir dos seus cômodos e dispositivos.",
   card_room_name: "Full House – Cômodo",
@@ -498,6 +500,9 @@ export const ptBR: Locale = {
   waits_shown: "Já é mostrado em outro lugar",
   found_link_note: "Veja por que algo é exibido ou deixado de fora e corrija.",
   found_unsaved: "Salve suas alterações primeiro. Elas serão perdidas se você abrir esta página.",
+  hide_found: "Ocultar “O que foi encontrado”",
+  hide_found_note:
+    "Todos os links para esta página somem. O que você escolheu nela continua valendo.",
   room: "Cômodo",
   entity: "Entidade",
   attribute: "Atributo",
@@ -543,7 +548,6 @@ export const ptBR: Locale = {
   hide_date: "Ocultar a data",
   next_event: "Mostrar o próximo evento ao lado da data",
   next_event_note: "Sem eventos: quantas tarefas estão pendentes",
-  hide_chips: "Ocultar abaixo do título",
   hide_chips_note: "Os outros aparecem quando têm algo a dizer",
   chip_people: "Quem está em casa",
   chip_dark_mode: "Botão para claro e escuro",

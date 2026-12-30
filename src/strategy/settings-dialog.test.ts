@@ -2,6 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { fixtureHass } from "../../test/fixture";
 import { find, findAll, textOf } from "../../test/mount";
 import type { FullHouseConfig } from "../core/config";
+import type { SettingsSource } from "../core/saved-dashboard";
 import { forgetDashboards } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
 import { openSettings, type SettingsDialog } from "./settings-dialog";
@@ -15,7 +16,10 @@ beforeAll(() => {
     customElements.define("ha-form", class extends HTMLElement {});
 });
 
-let sent: { type: string; config?: { full_house: FullHouseConfig } }[] = [];
+let sent: {
+  type: string;
+  config?: { full_house?: FullHouseConfig; strategy?: FullHouseConfig };
+}[] = [];
 beforeEach(() => (sent = []));
 afterEach(() => {
   document.querySelector("fh-settings-dialog")?.remove();
@@ -32,13 +36,14 @@ async function open(
   config = CONFIG,
   save: () => unknown = () => null,
   now: object = { full_house: CONFIG, views: [] },
+  source: SettingsSource = "block",
 ): Promise<SettingsDialog> {
   const hass = fixtureHass({ bath: "Bath" }, [{ id: "light.bath", area: "bath" }]);
   hass.callWS = (async (message: (typeof sent)[number]) => {
     sent.push(message);
     return message.type === "lovelace/config" ? now : save();
   }) as HomeAssistant["callWS"];
-  openSettings(hass, "home", config);
+  openSettings(hass, "home", { config, source });
   const dialog = document.querySelector<SettingsDialog>("fh-settings-dialog")!;
   await settled(dialog);
   // The link to "What was found" looks up the dashboard of the page.
@@ -124,6 +129,100 @@ describe("fh-settings-dialog", () => {
     expect(find(dialog, "pre").textContent).toMatch(/^full_house:\n[^]*style: sky/);
     await change(dialog, { style: "focus" });
     expect(findAll(dialog, "pre")).toHaveLength(0);
+  });
+
+  describe("on a dashboard that builds itself", () => {
+    const openAutomatic = (save?: () => unknown): Promise<SettingsDialog> =>
+      open(CONFIG, save, { strategy: { ...CONFIG, weather: "weather.a" } }, "strategy");
+
+    it("saves into the strategy, so that it goes on building itself", async () => {
+      const dialog = await openAutomatic();
+      await change(dialog, { style: "sky" });
+      await press(dialog, "button.primary");
+      const strategy = { ...CONFIG, weather: "weather.a", style: "sky" };
+      expect(sent.at(-1)!.config).toEqual({ strategy });
+      expect(dialog.isConnected).toBe(false);
+    });
+
+    it("offers what only the strategy can do", async () => {
+      const offered = (dialog: SettingsDialog): number[] =>
+        ["[data-group=pages]", '[aria-label="Hide: Bath"]', '[aria-label="Move: Bath"]'].map(
+          (selector) => findAll(find(dialog, "fh-settings-editor"), selector).length,
+        );
+      const automatic = await openAutomatic();
+      expect(offered(automatic)).toEqual([1, 1, 1]);
+      automatic.remove();
+      expect(offered(await open())).toEqual([0, 0, 0]);
+    });
+
+    it("shows the block of the strategy when it is kept in a file", async () => {
+      const dialog = await openAutomatic(() => {
+        throw { message: "Not supported" };
+      });
+      await change(dialog, { style: "sky" });
+      await press(dialog, "button.primary");
+      const block = find(dialog, "pre").textContent;
+      expect(block).toMatch(/^strategy:\n/);
+      expect(block).toContain("style: sky");
+      expect(block).toContain("weather: weather.a");
+      expect(textOf(find(dialog, ".problem"))).toContain("the block strategy:");
+    });
+  });
+
+  describe("the page behind it", () => {
+    const mine = { title: "Mine", path: "mine", cards: [] };
+    /** Saves `edited` while the page is open and tells where that leads. */
+    const saveOn = async (
+      path: string,
+      before: Partial<FullHouseConfig>,
+      edited: Partial<FullHouseConfig>,
+      source: SettingsSource = "strategy",
+    ): Promise<string> => {
+      window.history.replaceState(null, "", `/dashboard/${path}`);
+      const config = { ...CONFIG, ...before };
+      const now = source === "strategy" ? { strategy: config } : { full_house: config, views: [] };
+      const dialog = await open(config, undefined, now, source);
+      find(dialog, "fh-settings-editor").dispatchEvent(
+        new CustomEvent("config-changed", { detail: { config: { ...CONFIG, ...edited } } }),
+      );
+      await settled(dialog);
+      await press(dialog, "button.primary");
+      expect(sent.some((message) => message.type === "lovelace/config/save")).toBe(true);
+      expect(dialog.isConnected).toBe(false);
+      // Longer than the step back in the history may take.
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      return window.location.pathname.replace("/dashboard/", "");
+    };
+
+    it.each<[string, string, Partial<FullHouseConfig>, Partial<FullHouseConfig>]>([
+      ["a room that is hidden", "room-bath", {}, { rooms: { bath: { hide: true } } }],
+      ["an own page that is deleted", "mine", { views: [mine] }, {}],
+      ["What was found when it is hidden", "topic-found", {}, { hide_found: true }],
+    ])("is left for the home page: %s", async (_, path, before, edited) => {
+      expect(await saveOn(path, before, edited)).toBe("home");
+    });
+
+    it.each<[string, string, Partial<FullHouseConfig>, Partial<FullHouseConfig>]>([
+      ["a room", "room-bath", {}, { style: "sky" }],
+      ["an own page", "mine", { views: [mine] }, { views: [mine], style: "sky" }],
+      ["What was found", "topic-found", {}, { style: "sky" }],
+      [
+        "What was found, opened by its address although it is hidden",
+        "topic-found",
+        { hide_found: true },
+        { hide_found: true, style: "sky" },
+      ],
+      ["What was found when it is shown again", "topic-found", { hide_found: true }, {}],
+      ["another page when What was found is hidden", "room-bath", {}, { hide_found: true }],
+    ])("stays when it is still there: %s", async (_, path, before, edited) => {
+      expect(await saveOn(path, before, edited)).toBe(path);
+    });
+
+    it("is left after taking control only when What was found is hidden there", async () => {
+      expect(await saveOn("topic-found", {}, { hide_found: true }, "block")).toBe("home");
+      // The settings do not tell which pages there are then.
+      expect(await saveOn("mine", {}, { hide_found: true }, "block")).toBe("mine");
+    });
   });
 
   it("says so when the settings are not valid", async () => {

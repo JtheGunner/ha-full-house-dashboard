@@ -67,7 +67,6 @@ test("after taking control the style is changed in one place and stays", async (
 }) => {
   await page.goto(`${dashboard}/home`);
   await expect.poll(() => looks(page)).toEqual(["lamplight"]);
-  await expect(page.getByRole("button", { name: en.dashboard_settings })).toHaveCount(0);
   await takeControl(page, press);
   const before = await saved(homeAssistant, dashboard);
   expect(before.strategy).toBeUndefined();

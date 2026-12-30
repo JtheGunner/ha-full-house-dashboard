@@ -615,7 +615,7 @@ describe("the editor of the header card", () => {
       "dark_mode",
     ]);
     await fill(element, { room: "bath" });
-    expect(chips(element)).toEqual(["temperature", "humidity", "presence"]);
+    expect(chips(element)).toEqual(["temperature", "humidity", "presence", "dark_mode"]);
     expect(names(element)).not.toContain("hide_date");
     expect(saved.at(-1)!.hide_chips).toEqual(["weather"]);
   });

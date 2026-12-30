@@ -166,6 +166,8 @@ export const en = {
     "This dashboard is kept in a YAML file, which Home Assistant cannot change. Replace the popups in your file with this:",
   yaml_settings:
     "This dashboard is kept in a YAML file, which Home Assistant cannot change. Put this at the top level of your file, in place of an existing block full_house:",
+  yaml_strategy:
+    "This dashboard is kept in a YAML file, which Home Assistant cannot change. Replace the block strategy: in your file with this:",
   dashboard_settings: "Dashboard settings",
   strategy_description: "Builds itself from your rooms and devices.",
   card_room_name: "Full House Room",
@@ -545,6 +547,8 @@ export const en = {
   waits_shown: "Already shown elsewhere",
   found_link_note: "See why something is shown or left out, and correct it.",
   found_unsaved: "Save your changes first. They are lost when you open this page.",
+  hide_found: 'Hide "What was found"',
+  hide_found_note: "All links to this page go away. What you have chosen there still counts.",
   room: "Room",
   entity: "Entity",
   attribute: "Attribute",
@@ -590,7 +594,6 @@ export const en = {
   hide_date: "Hide the date",
   next_event: "Show the next event beside the date",
   next_event_note: "Without an event: how many tasks are open",
-  hide_chips: "Hide below the title",
   hide_chips_note: "The others appear when they have something to say",
   chip_people: "Who is at home",
   chip_dark_mode: "Switch for light and dark",

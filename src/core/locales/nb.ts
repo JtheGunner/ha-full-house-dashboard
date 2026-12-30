@@ -153,6 +153,8 @@ export const nb: Locale = {
     "Dette dashbordet ligger i en YAML-fil, som Home Assistant ikke kan endre. Erstatt popup-vinduene i filen din med dette:",
   yaml_settings:
     "Dette dashbordet ligger i en YAML-fil, som Home Assistant ikke kan endre. Legg dette på øverste nivå i filen din, i stedet for blokken full_house: hvis den finnes fra før:",
+  yaml_strategy:
+    "Dette dashbordet ligger i en YAML-fil, som Home Assistant ikke kan endre. Erstatt blokken strategy: i filen din med dette:",
   dashboard_settings: "Innstillinger for dashbordet",
   strategy_description: "Bygger seg selv opp av rommene og enhetene dine.",
   card_room_name: "Full House Rom",
@@ -492,6 +494,9 @@ export const nb: Locale = {
   waits_shown: "Vises allerede et annet sted",
   found_link_note: "Se hvorfor noe vises eller er utelatt, og rett på det.",
   found_unsaved: "Lagre endringene dine først. De går tapt når du åpner denne siden.",
+  hide_found: "Skjul «Hva som ble funnet»",
+  hide_found_note:
+    "Alle lenker til denne siden forsvinner. Det du har valgt der, gjelder fortsatt.",
   room: "Rom",
   entity: "Entitet",
   attribute: "Attributt",
@@ -535,7 +540,6 @@ export const nb: Locale = {
   hide_date: "Skjul datoen",
   next_event: "Vis neste hendelse ved siden av datoen",
   next_event_note: "Uten en hendelse: hvor mange oppgaver som gjenstår",
-  hide_chips: "Ikke vis under tittelen",
   hide_chips_note: "De andre vises når de har noe å si",
   chip_people: "Hvem som er hjemme",
   chip_dark_mode: "Bytte mellom lys og mørk",

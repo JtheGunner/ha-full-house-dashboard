@@ -48,6 +48,8 @@ import { SortController } from "../popup/editor/sort-controller";
 interface Field {
   name: string;
   label: LocaleKey;
+  /** A sentence below the field. */
+  helper?: LocaleKey;
   selector: object;
 }
 
@@ -95,6 +97,7 @@ export class SettingsEditor extends LitElement {
   static override properties = {
     hass: { attribute: false },
     isTakenOver: { attribute: false },
+    isInOwnDialog: { attribute: false },
     config: { state: true },
     opened: { state: true },
     hasForm: { state: true },
@@ -208,6 +211,8 @@ export class SettingsEditor extends LitElement {
   declare hass: HomeAssistant | undefined;
   /** Home Assistant has taken control: what only the strategy can do is not offered. */
   declare isTakenOver: boolean;
+  /** Our own dialog is around it, which asks before changes are lost. */
+  declare isInOwnDialog: boolean;
   /** What is on screen; it may contain something that cannot be saved yet. */
   declare config: FullHouseConfig | undefined;
   /** The row whose details are shown, such as "rooms/kitchen". */
@@ -238,6 +243,7 @@ export class SettingsEditor extends LitElement {
   constructor() {
     super();
     this.isTakenOver = false;
+    this.isInOwnDialog = false;
     this.message = "";
     this.announcement = "";
   }
@@ -295,23 +301,42 @@ export class SettingsEditor extends LitElement {
   }
 
   /**
-   * The way to "What was found". Only the page behind the dialog tells which dashboard this is, so
-   * the link is missing where that is another one. Both dialogs close for a link.
+   * The way to "What was found" and the switch that hides it. Only the page behind the dialog tells
+   * which dashboard this is, so the link is missing where that is another one. Both dialogs close
+   * for a link.
    */
   private foundLink(hass: HomeAssistant, config: FullHouseConfig): TemplateResult | typeof nothing {
     const shown = shownDashboard(hass);
     const hasPage =
       typeof shown === "object" && shown.canSavePopups && shown.hasPage(TOPIC_PATHS.found);
-    if (!hasPage) return nothing;
+    // A dashboard that builds itself always has the page, whichever one is behind the dialog.
+    if (this.isTakenOver && !hasPage) return nothing;
     const dashboard = window.location.pathname.split("/")[1] ?? "";
     // Our own dialog asks before it drops changes.
-    const isLost = !this.isTakenOver && JSON.stringify(shown.config) !== JSON.stringify(config);
+    const isLost =
+      hasPage && !this.isInOwnDialog && JSON.stringify(shown.config) !== JSON.stringify(config);
     return html`<div class="found-link">
-      <a class="found" href="/${dashboard}/${TOPIC_PATHS.found}">
-        <ha-icon icon="mdi:text-search"></ha-icon>${t(hass, "found")}
-        <ha-icon class="arrow" icon="mdi:chevron-right"></ha-icon>
-      </a>
-      <p class="note">${t(hass, isLost ? "found_unsaved" : "found_link_note")}</p>
+      ${
+        hasPage && !config.hide_found
+          ? html`<a class="found" href="/${dashboard}/${TOPIC_PATHS.found}">
+                <ha-icon icon="mdi:text-search"></ha-icon>${t(hass, "found")}
+                <ha-icon class="arrow" icon="mdi:chevron-right"></ha-icon>
+              </a>
+              <p class="note">${t(hass, isLost ? "found_unsaved" : "found_link_note")}</p>`
+          : nothing
+      }
+      ${this.form(
+        [
+          {
+            name: "hide_found",
+            label: "hide_found",
+            helper: "hide_found_note",
+            selector: { boolean: {} },
+          },
+        ],
+        { hide_found: config.hide_found === true },
+        (changed) => this.change(changeSettings(config, changed)),
+      )}
     </div>`;
   }
 
@@ -748,11 +773,15 @@ export class SettingsEditor extends LitElement {
    */
   private form(fields: Field[], data: Values, change: (values: Values) => void): TemplateResult {
     const labels = Object.fromEntries(fields.map(({ name, label }) => [name, label]));
+    const helpers = Object.fromEntries(fields.map(({ name, helper }) => [name, helper]));
+    const helperOf = ({ name }: { name: string }): string | undefined =>
+      helpers[name] && t(this.hass!, helpers[name]);
     return html`<ha-form
       .hass=${this.hass}
       .data=${data}
       .schema=${fields.map(({ name, selector }) => ({ name, selector }))}
       .computeLabel=${({ name }: { name: string }) => t(this.hass!, labels[name]!)}
+      .computeHelper=${helperOf}
       @value-changed=${(event: CustomEvent<{ value: Values }>) => {
         event.stopPropagation();
         const { value } = event.detail;

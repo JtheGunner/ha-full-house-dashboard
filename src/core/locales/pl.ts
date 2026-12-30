@@ -200,6 +200,8 @@ export const pl: Locale = {
     "Ten panel jest zapisany w pliku YAML, którego Home Assistant nie może zmienić. Zastąp okienka (popups) w swoim pliku tym kodem:",
   yaml_settings:
     "Ten panel jest zapisany w pliku YAML, którego Home Assistant nie może zmienić. Umieść ten kod na najwyższym poziomie pliku, w miejsce ewentualnego istniejącego bloku full_house:",
+  yaml_strategy:
+    "Ten panel jest zapisany w pliku YAML, którego Home Assistant nie może zmienić. Zastąp blok strategy: w swoim pliku tym kodem:",
   dashboard_settings: "Ustawienia panelu",
   strategy_description: "Tworzy się sam z twoich pokoi i urządzeń.",
   card_room_name: "Full House – pokój",
@@ -705,6 +707,9 @@ export const pl: Locale = {
   waits_shown: "Już widoczne gdzie indziej",
   found_link_note: "Zobacz, dlaczego coś jest pokazywane lub pomijane, i popraw to.",
   found_unsaved: "Najpierw zapisz zmiany. Przepadną, gdy otworzysz tę stronę.",
+  hide_found: "Ukryj „Co znaleziono”",
+  hide_found_note:
+    "Wszystkie odnośniki do tej strony znikają. To, co na niej wybrano, nadal obowiązuje.",
   room: "Pokój",
   entity: "Encja",
   attribute: "Atrybut",
@@ -748,7 +753,6 @@ export const pl: Locale = {
   hide_date: "Ukryj datę",
   next_event: "Pokaż najbliższe wydarzenie obok daty",
   next_event_note: "Bez wydarzenia: liczba zadań do zrobienia",
-  hide_chips: "Ukryj pod tytułem",
   hide_chips_note: "Pozostałe pojawiają się, gdy mają coś do przekazania",
   chip_people: "Kto jest w domu",
   chip_dark_mode: "Przełącznik trybu jasnego i ciemnego",
