@@ -111,11 +111,11 @@ test("a pair is released in the settings, and stays two lights", async ({
   await expect(row).toContainText(SWITCH_NAME);
   await press(row.getByRole("button", { name: new RegExp(`^${en.release}`) }));
   await expect(row).toHaveCount(0);
-  await press(
-    page
-      .getByRole("dialog", { name: en.dashboard_settings })
-      .getByRole("button", { name: en.save }),
-  );
+  const dialog = page.getByRole("dialog", { name: en.dashboard_settings });
+  await press(dialog.getByRole("button", { name: en.save }));
+  // Closing goes back in the history, which would stop the next page from loading.
+  await expect(dialog).toBeHidden();
+  await expect.poll(() => page.evaluate(() => history.state?.fhPopup)).toBeUndefined();
   await expect.poll(() => savedPairs(homeAssistant, dashboard)).toEqual({ [SWITCH]: false });
 
   await page.goto(`${dashboard}/room-eingang`);
