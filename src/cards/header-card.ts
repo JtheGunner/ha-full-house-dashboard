@@ -204,17 +204,6 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
           line-height: 1.2;
         }
       }
-      /* The sun stands beside the first line of the title, which leaves room for it. */
-      :host([look="sky"])::before {
-        content: "";
-        position: absolute;
-        top: -24px;
-        right: -8px;
-        width: 92px;
-        height: 92px;
-        background: var(--fh-sun);
-        pointer-events: none;
-      }
       :host([look="sky"]) .top {
         padding-right: 64px;
       }

@@ -19,19 +19,20 @@ type Mode = "light" | "dark";
 
 /**
  * The least favourable colour of a card that is on, behind icon, slider and switch. In `sky` the
- * dark card is glass, so it is as light as the lightest part of a sky makes it; in the light, a card at rest in front of the hills is the darkest.
+ * dark card is glass, so it is as light as the lightest part of a sky makes it; in the light, a card
+ * at rest in front of the darkest part of a sky is the darkest.
  */
 export const GROUNDS: Record<Exclude<StyleName, PlainStyle>, Record<Mode, string>> = {
   lamplight: { light: "#f4eee9", dark: "#2a2f37" },
   rooms: { light: "#f4eee9", dark: "#2a2f37" },
-  sky: { light: "#ceb5c5", dark: "#7d6363" },
+  sky: { light: "#d6ddf2", dark: "#836561" },
 };
 
 /**
  * The same for what is written on a card at rest, which lets less of the dark sky through. A ground
  * as light as that of a card that is on would leave nothing but white of a warning.
  */
-export const SKY_AT_REST = "#2f5869";
+export const SKY_AT_REST = "#7a5158";
 
 const OPEN_LOCK = new Set(["unlocked", "open", "opening", "jammed"]);
 

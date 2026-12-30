@@ -21,7 +21,7 @@ Set with `style:` in the configuration; `lamplight` is the default. They share l
 |                    | `lamplight`                                                    | `rooms`                                                        | `sky`                                                       | `focus`                            |
 | ------------------ | -------------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------- |
 | Idea               | Rooms glow in the light of their lamps                         | Every room has its own colour                                  | Everything in front of the sky of the hour                  | One colour for what is on          |
-| Page               | A breath of the time of day at the top                         | A large quiet disc that moves with the time of day             | Sky with sun or moon, hills, at night stars                 | Almost white, or almost black      |
+| Page               | A breath of the time of day at the top                         | A large quiet disc that moves with the time of day             | A soft gradient with one wandering light, at night stars    | Almost white, or almost black      |
 | Room without light | Neutral, the icon in the colour of the room                    | A delicate tint of its colour                                  | Glass                                                       | Neutral                            |
 | Room with light    | Lit softly from above in the colours of its lamps, dark text   | A richer tint of its colour                                    | White, in dark lighter glass                                | Filled with the accent, white text |
 | Device that is on  | Solid and raised; icon, slider and switch in its light or kind | Solid and raised; icon, slider and switch in the room's colour | Like the room; icon, slider and switch in its light or kind | Filled with the accent, white text |
@@ -36,7 +36,7 @@ Set with `style:` in the configuration; `lamplight` is the default. They share l
 
 ## Time of day
 
-Morning, day, evening and night follow the sun where Home Assistant knows it: night below −6°, day above 6°, in between morning while it rises and evening while it sets. Else they follow the clock, in the hours of the greeting. The background changes at once and lies still while the page scrolls. It starts at the upper edge of the screen. The bar at the top always shows the piece of it that lies there, solid and without a shadow: the page looks of one piece, and no text shines through under the menus. In `focus` and `theme`, on pages with a background of their own and while cards are edited, the bar has one colour. The sun of `sky` stands beside the title and leaves with it, so that no text ever lies in front of it. In `sky` light mode is always a light sky with dark text and dark mode a deep one with light text, also at night.
+Morning, day, evening and night follow the sun where Home Assistant knows it: night below −6°, day above 6°, in between morning while it rises and evening while it sets. Else they follow the clock, in the hours of the greeting. The background changes at once and lies still while the page scrolls. It starts at the upper edge of the screen. The bar at the top always shows the piece of it that lies there, solid and without a shadow: the page looks of one piece, and no text shines through under the menus. In `focus` and `theme`, on pages with a background of their own and while cards are edited, the bar has one colour. In `sky` light mode is always a light sky with dark text and dark mode a deep one with light text, also at night.
 
 `lamplight`, two tones from the top, which end in the page:
 
@@ -56,16 +56,18 @@ Morning, day, evening and night follow the sun where Home Assistant knows it: ni
 | Evening | `#faf2f4` `#f5d3c4` | `#161118` `#3a222c` |
 | Night   | `#eef0f8` `#d6dcf0` | `#0b0e16` `#26304c` |
 
-`sky`, three tones from the top, then the hills:
+`sky`, four tones from the top to the bottom edge, at 0, 42, 74 and 100 % of the height, then the colour of its light:
 
-|         | Light                                   | Dark                                    |
-| ------- | --------------------------------------- | --------------------------------------- |
-| Morning | `#f7b48f` `#f9d3b4` `#e7dfe0` `#b98f8c` | `#2f1c2b` `#553038` `#5b3a3a` `#1c1219` |
-| Day     | `#7fc0ea` `#b5dcf3` `#dcebf1` `#7fae9e` | `#0c2438` `#153c53` `#1d4a5c` `#0b1f28` |
-| Evening | `#cdbbea` `#f2c8cb` `#fbdfc0` `#b085a4` | `#15122f` `#372044` `#5a3040` `#170d1e` |
-| Night   | `#a5b4e3` `#c3ccee` `#dfe2f3` `#7f8cbf` | `#060a1a` `#0d142e` `#141d3c` `#04070f` |
+|         | Light                                                   | Dark                                                    |
+| ------- | ------------------------------------------------------- | ------------------------------------------------------- |
+| Morning | `#f7b48f` `#f9d3b4` `#e7dfe0` `#efd9dc` `255, 240, 210` | `#2f1c2b` `#553038` `#472d2d` `#3d2733` `224, 140, 105` |
+| Day     | `#7fc0ea` `#b5dcf3` `#dcebf1` `#d6ece6` `255, 246, 207` | `#0c2438` `#153c53` `#1d4a5c` `#16384a` `120, 190, 205` |
+| Evening | `#cdbbea` `#f2c8cb` `#fbdfc0` `#f6d3c9` `255, 217, 166` | `#15122f` `#372044` `#4e2a37` `#3a2140` `226, 132, 105` |
+| Night   | `#a5b4e3` `#c3ccee` `#dfe2f3` `#d6d5ef` `246, 248, 255` | `#060a1a` `#0d142e` `#141d3c` `#101935` `130, 150, 220` |
 
-Values and drawings are in `src/core/scenes.ts`. No `backdrop-filter`: glass is a see-through colour, because blurring is slow on a wall tablet.
+The sky is calm: no sun, no moon and no shapes, whose edges would travel behind the text while the page scrolls. What lives in it is one soft light on the gradient, 110 % of the width and 55 % of the height, which wanders through the day: low on the left in the morning (`0% 78%`), at the top by day (`70% 0%`), low on the right in the evening (`100% 70%`) and at the top left at night (`20% 0%`). Its strength is 0.8 in the light and 0.2 in the dark, where more would make soft text on a card that is on hard to read. For the same reason the dark sky stays deep where the light is warm and low. In the evening and at night a few small stars stand in the top 6 %, faint in the evening (0.25) and brighter at night (0.63).
+
+Values are in `src/core/scenes.ts`. No `backdrop-filter`: glass is a see-through colour, because blurring is slow on a wall tablet.
 
 ## Colour
 
@@ -346,7 +348,7 @@ Short and plain, in every language of `src/core/locales/`. The words for a count
 
 | Token            | Light                                                                                | Dark                                                                                                         |
 | ---------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `surface`        | `rgba(255, 255, 255, 0.4)`                                                           | `rgba(255, 255, 255, 0.08)`                                                                                  |
+| `surface`        | `rgba(255, 255, 255, 0.54)`                                                          | `rgba(255, 255, 255, 0.11)`                                                                                  |
 | `surface-solid`  | `#fff`                                                                               | `#191c20`                                                                                                    |
 | `popup`          | `#f5f6f8`                                                                            | `#15181b`                                                                                                    |
 | `control`        | `color-mix(in srgb, var(--fh-text) 14%, transparent)`                                | `color-mix(in srgb, var(--fh-text) 14%, transparent)`                                                        |
@@ -362,7 +364,7 @@ Short and plain, in every language of `src/core/locales/`. The words for a count
 | `accent-foreign` | `#4f6791`                                                                            | `#8fa5c9`                                                                                                    |
 | `surface-rest`   | `var(--fh-surface)`                                                                  | `var(--fh-surface)`                                                                                          |
 | `shadow-rest`    | `var(--fh-shadow)`                                                                   | `var(--fh-shadow)`                                                                                           |
-| `surface-on`     | `rgba(255, 255, 255, 0.95)`                                                          | `rgba(255, 255, 255, 0.21)`                                                                                  |
+| `surface-on`     | `rgba(255, 255, 255, 0.95)`                                                          | `rgba(255, 255, 255, 0.2)`                                                                                   |
 | `text-on`        | `#15181c`                                                                            | `#fff`                                                                                                       |
 | `text-soft-on`   | `#5b636d`                                                                            | `rgba(255, 255, 255, 0.88)`                                                                                  |
 | `control-on`     | `#eef1f4`                                                                            | `rgba(255, 255, 255, 0.14)`                                                                                  |

@@ -1,10 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { contrast, mix, parseColor, type Rgb } from "./color";
-import { DISC, GLOW, HILLS_COVER, SKY, sceneCss, SCENE_STYLES } from "./scenes";
+import { DISC, GLOW, SKY, sceneCss, SCENE_STYLES, skyColors } from "./scenes";
 import { STYLES } from "./tokens";
 import { TIMES } from "./time-of-day";
 
 const MODES = ["light", "dark"] as const;
+const LOOKS = MODES.flatMap((mode) => TIMES.map((time) => [mode, time] as const));
+
+/** A see-through white of the style, on top of the ground. */
+function over(css: string, ground: Rgb): Rgb {
+  const alpha = Number(/^rgba\(255, 255, 255, ([\d.]+)\)$/.exec(css)![1]);
+  return mix([255, 255, 255], alpha * 100, ground);
+}
 
 /** The declarations of one look, as the browser would find them. */
 function rule(style: string, mode: string, time: string): Record<string, string> {
@@ -34,36 +41,46 @@ describe("the background of the page", () => {
     expect(new Set(all).size).toBe(8);
   });
 
-  it.each(SCENE_STYLES)("gives the bar all of %s but the ground", (style) => {
+  it.each(SCENE_STYLES)("gives the bar the background of %s", (style) => {
     for (const mode of MODES)
       for (const time of TIMES) {
         const values = rule(style, mode, time);
-        const background = values["--fh-background"]!;
-        const picture = values["--fh-header-image"]!.replace("var(--fh-background)", background);
-        expect(background.endsWith(picture), `${mode} ${time}`).toBe(true);
-        // One size counts for all layers there, so none may have a place or a size of its own.
-        expect(picture).not.toMatch(/url\(|no-repeat/);
+        const picture = values["--fh-header-image"];
+        expect(picture, `${mode} ${time}`).toBe("var(--fh-background)");
       }
   });
 
   it("loads nothing from the internet", () => {
-    expect(sceneCss().replaceAll("http://www.w3.org/2000/svg", "")).not.toMatch(/https?:/);
+    expect(sceneCss()).not.toMatch(/https?:/);
   });
 
-  it.each(MODES.flatMap((mode) => TIMES.map((time) => [mode, time] as const)))(
-    "keeps text on the %s sky in the %s legible",
-    (mode, time) => {
-      const { text, tones, hills } = SKY[mode][time];
-      const ink = parseColor(text)!;
-      const grounds = tones.map((tone) => parseColor(tone)!);
-      grounds.push(mix(parseColor(hills)!, HILLS_COVER, grounds.at(-1)!));
-      for (const ground of grounds) {
-        const soft: Rgb = mix(ink, 88, ground);
-        expect(contrast(ink, ground)).toBeGreaterThanOrEqual(4.5);
-        expect(contrast(soft, ground)).toBeGreaterThanOrEqual(4.5);
+  it.each(LOOKS)("keeps text legible everywhere in the %s sky in the %s", (mode, time) => {
+    const values: Record<string, string> = STYLES.sky[mode];
+    const ink = parseColor(SKY[mode][time].text)!;
+    const inkOn = parseColor(values["text-on"]!)!;
+    for (const page of skyColors(mode, time))
+      for (const [ground, text] of [
+        [page, ink],
+        [over(values.surface!, page), ink],
+        [over(values["surface-on"]!, page), inkOn],
+      ] as const) {
+        expect(contrast(text, ground)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(mix(text, 88, ground), ground)).toBeGreaterThanOrEqual(4.5);
       }
-    },
-  );
+  });
+
+  it("draws neither sun nor waves", () => {
+    expect(sceneCss()).not.toMatch(/--fh-sun|svg|url\(/);
+  });
+
+  it("has stars only at the very top and only in the evening and at night", () => {
+    for (const [mode, time] of LOOKS) {
+      const background = rule("sky", mode, time)["--fh-background"]!;
+      const places = [...background.matchAll(/circle at \S+ ([\d.]+)%/g)];
+      expect(places.length > 0).toBe(time === "evening" || time === "night");
+      for (const [, top] of places) expect(Number(top)).toBeLessThanOrEqual(6);
+    }
+  });
 });
 
 it("keeps text on the page legible on every tone of lamplight and rooms", () => {

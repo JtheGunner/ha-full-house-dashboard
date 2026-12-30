@@ -1,9 +1,9 @@
-import { mix, parseColor, toCss } from "./color";
+import { mix, parseColor, type Rgb, toCss } from "./color";
 import { TIMES, type TimeOfDay } from "./time-of-day";
 
 /**
  * What lies behind the page in the styles that follow the time of day, described in DESIGN.md. Each
- * picture is one value for `background`, made of gradients and small drawings.
+ * picture is one value for `background`, made of gradients.
  */
 
 export const SCENE_STYLES = ["lamplight", "rooms", "sky"] as const;
@@ -54,66 +54,125 @@ const DISC_PLACE: Record<TimeOfDay, string> = {
 interface Sky {
   text: string;
   /** From the upper edge to the lower one. */
-  tones: readonly [string, string, string];
-  hills: string;
+  tones: readonly [string, string, string, string];
+  /** The soft light on the air, as "r, g, b". */
+  light: string;
+  /** How much of the light there is in its middle. */
+  strength: number;
 }
+
+/** A dark sky takes much less of the light, else soft text on a card that is on is lost. */
+const STRENGTH = { light: 0.8, dark: 0.2 };
 
 export const SKY: PerTime<Sky> = {
   light: {
-    morning: { text: "#2c1a1c", tones: ["#f7b48f", "#f9d3b4", "#e7dfe0"], hills: "#b98f8c" },
-    day: { text: "#0f2230", tones: ["#7fc0ea", "#b5dcf3", "#dcebf1"], hills: "#7fae9e" },
-    evening: { text: "#2a1636", tones: ["#cdbbea", "#f2c8cb", "#fbdfc0"], hills: "#b085a4" },
-    night: { text: "#141a38", tones: ["#a5b4e3", "#c3ccee", "#dfe2f3"], hills: "#7f8cbf" },
+    morning: {
+      text: "#2c1a1c",
+      tones: ["#f7b48f", "#f9d3b4", "#e7dfe0", "#efd9dc"],
+      light: "255, 240, 210",
+      strength: STRENGTH.light,
+    },
+    day: {
+      text: "#0f2230",
+      tones: ["#7fc0ea", "#b5dcf3", "#dcebf1", "#d6ece6"],
+      light: "255, 246, 207",
+      strength: STRENGTH.light,
+    },
+    evening: {
+      text: "#2a1636",
+      tones: ["#cdbbea", "#f2c8cb", "#fbdfc0", "#f6d3c9"],
+      light: "255, 217, 166",
+      strength: STRENGTH.light,
+    },
+    night: {
+      text: "#141a38",
+      tones: ["#a5b4e3", "#c3ccee", "#dfe2f3", "#d6d5ef"],
+      light: "246, 248, 255",
+      strength: STRENGTH.light,
+    },
   },
   dark: {
-    morning: { text: "#ffffff", tones: ["#2f1c2b", "#553038", "#5b3a3a"], hills: "#1c1219" },
-    day: { text: "#ffffff", tones: ["#0c2438", "#153c53", "#1d4a5c"], hills: "#0b1f28" },
-    evening: { text: "#ffffff", tones: ["#15122f", "#372044", "#5a3040"], hills: "#170d1e" },
-    night: { text: "#ffffff", tones: ["#060a1a", "#0d142e", "#141d3c"], hills: "#04070f" },
+    morning: {
+      text: "#ffffff",
+      tones: ["#2f1c2b", "#553038", "#472d2d", "#3d2733"],
+      light: "224, 140, 105",
+      strength: STRENGTH.dark,
+    },
+    day: {
+      text: "#ffffff",
+      tones: ["#0c2438", "#153c53", "#1d4a5c", "#16384a"],
+      light: "120, 190, 205",
+      strength: STRENGTH.dark,
+    },
+    evening: {
+      text: "#ffffff",
+      tones: ["#15122f", "#372044", "#4e2a37", "#3a2140"],
+      light: "226, 132, 105",
+      strength: STRENGTH.dark,
+    },
+    night: {
+      text: "#ffffff",
+      tones: ["#060a1a", "#0d142e", "#141d3c", "#101935"],
+      light: "130, 150, 220",
+      strength: STRENGTH.dark,
+    },
   },
 };
-/** The sun, at night the moon. */
-const SUN: Record<TimeOfDay, string> = {
-  morning: "#fff0d2",
-  day: "#fff6cf",
-  evening: "#ffd9a6",
-  night: "#f6f8ff",
+/** Where each tone lies, from the upper edge (0) to the lower one (1). */
+const TONE_PLACES = [0, 0.42, 0.74, 1] as const;
+/** The middle of the light, across and down the page, in percent: it wanders through the day. */
+const LIGHT_PLACE: Record<TimeOfDay, readonly [number, number]> = {
+  morning: [0, 78],
+  day: [70, 0],
+  evening: [100, 70],
+  night: [20, 0],
 };
-const STARS_OPACITY: Partial<Record<TimeOfDay, number>> = { evening: 0.35, night: 0.9 };
-/** Place and radius of each star. */
+/** How far the light reaches, across and down, in percent of the page. */
+const LIGHT_REACH = [110, 55] as const;
+const STARS_OPACITY: Partial<Record<TimeOfDay, number>> = { evening: 0.25, night: 0.63 };
+/** Place and radius of each star, all at the very top, where only the title stands. */
 const STARS = [
-  ["12% 13%", 1.5],
-  ["28% 29%", 1],
-  ["41% 8%", 2],
-  ["57% 20%", 1],
-  ["69% 11%", 1.5],
-  ["83% 31%", 1],
-  ["93% 18%", 2],
+  ["12% 3%", 1.2],
+  ["30% 5%", 0.8],
+  ["48% 2.5%", 1.4],
+  ["66% 5.5%", 0.8],
+  ["84% 3.5%", 1.2],
 ] as const;
 
-const HILLS = [
-  [0.35, "M0 150C180 40 330 60 520 140S900 40 1200 120V400H0Z"],
-  [0.5, "M0 240C220 150 420 250 640 200S1010 130 1200 220V400H0Z"],
-  [0.8, "M0 320C260 250 520 340 760 290S1080 270 1200 310V400H0Z"],
-] as const;
+/** The air without the light, at a height from 0 to 1. */
+function airAt(tones: Sky["tones"], height: number): Rgb {
+  const next = TONE_PLACES.findIndex((place, index) => index > 0 && height <= place);
+  const [from, to] = [TONE_PLACES[next - 1]!, TONE_PLACES[next]!];
+  const share = (100 * (height - from)) / (to - from);
+  return mix(parseColor(tones[next]!)!, share, parseColor(tones[next - 1]!)!);
+}
 
-/** How much of the ground shows, in percent, where all hills lie on top of each other. */
-export const HILLS_COVER = 100 * (1 - HILLS.reduce((sky, [opacity]) => sky * (1 - opacity), 1));
+/**
+ * The page of `sky` at every 2 % of its height, without the light and with as much of it as reaches
+ * that height, for what has to be legible there.
+ */
+export function skyColors(mode: Mode, time: TimeOfDay): Rgb[] {
+  const { tones, light, strength } = SKY[mode][time];
+  const middle = LIGHT_PLACE[time][1];
+  return Array.from({ length: 51 }, (_, step) => step * 2).flatMap((percent) => {
+    const air = airAt(tones, percent / 100);
+    const near = Math.max(0, 1 - Math.abs(percent - middle) / LIGHT_REACH[1]);
+    return [air, mix(parseColor(light)!, 100 * strength * near, air)];
+  });
+}
 
 interface Scene {
   background: string;
   /** The colour at the upper edge, for the bar of Home Assistant where it can show no picture. */
   header: string;
-  /** What that bar shows of the background, see page.ts: all but the ground, which is far below. */
+  /** What that bar shows of the background, see page.ts. */
   "header-image": string;
   /** The background runs on below the bar, so nothing may draw a line there. */
   "header-shadow": string;
   text?: string;
-  /** Drawn by the header card, so that it leaves with the title and never lies behind a card. */
-  sun?: string;
 }
 
-/** Without a ground, the bar shows the same value. */
+/** The bar shows the same value. */
 const ALL_IN_BAR = { "header-image": "var(--fh-background)", "header-shadow": "none" };
 
 function glow(mode: Mode, time: TimeOfDay): Scene {
@@ -131,18 +190,8 @@ function disc(mode: Mode, time: TimeOfDay): Scene {
   return { background, header: page, ...ALL_IN_BAR };
 }
 
-function hills(color: string): string {
-  const paths = HILLS.map(([opacity, path]) => `<path opacity='${opacity}' d='${path}'/>`).join("");
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none' fill='${color}'>${paths}</svg>`;
-  return `url("data:image/svg+xml,${svg.replaceAll("#", "%23").replaceAll("<", "%3C").replaceAll(">", "%3E")}")`;
-}
-
 function sky(mode: Mode, time: TimeOfDay): Scene {
-  const { text, tones, hills: ground } = SKY[mode][time];
-  const channels = parseColor(SUN[time])!.join(", ");
-  const sun =
-    `radial-gradient(circle closest-side, ${SUN[time]} 52%, ` +
-    `rgba(${channels}, 0.42) 54%, rgba(${channels}, 0))`;
+  const { text, tones, light, strength } = SKY[mode][time];
   const opacity = STARS_OPACITY[time];
   const stars = opacity
     ? STARS.map(
@@ -150,16 +199,18 @@ function sky(mode: Mode, time: TimeOfDay): Scene {
           `radial-gradient(circle at ${place}, rgba(255, 255, 255, ${opacity}) ${radius / 2}px, transparent ${radius + 0.5}px)`,
       )
     : [];
-  const air = [...stars, `linear-gradient(180deg, ${tones[0]}, ${tones[1]} 46%, ${tones[2]})`].join(
-    ", ",
-  );
+  const [across, down] = LIGHT_PLACE[time];
+  const shine = `radial-gradient(${LIGHT_REACH[0]}% ${LIGHT_REACH[1]}% at ${across}% ${down}%, rgba(${light}, ${strength}), transparent)`;
+  const stops = tones.map((tone, index) => {
+    const place = TONE_PLACES[index]!;
+    return place > 0 && place < 1 ? `${tone} ${place * 100}%` : tone;
+  });
+  const air = `linear-gradient(180deg, ${stops.join(", ")})`;
   return {
-    background: `${hills(ground)} bottom / 100% min(46%, 50vh) no-repeat, ${air}`,
+    background: [...stars, shine, air].join(", "),
     header: tones[0],
-    "header-image": air,
-    "header-shadow": "none",
+    ...ALL_IN_BAR,
     text,
-    sun,
   };
 }
 

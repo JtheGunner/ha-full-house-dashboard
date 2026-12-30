@@ -183,7 +183,7 @@ describe("DESIGN.md", () => {
   it("lists the colours of the times of day as the code has them", () => {
     const pictures = [GLOW, DISC].flatMap((all) => Object.values(all).flatMap(Object.values));
     const skies = Object.values(SKY).flatMap((times) => Object.values(times));
-    for (const colors of [...pictures, ...skies.map(({ tones, hills }) => [...tones, hills])])
+    for (const colors of [...pictures, ...skies.map(({ tones, light }) => [...tones, light])])
       expect(design).toContain((colors as string[]).map((color) => `\`${color}\``).join(" "));
   });
 

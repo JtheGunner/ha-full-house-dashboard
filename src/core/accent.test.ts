@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { accentStyle, deviceColor, GROUNDS, SKY_AT_REST, warningStyle } from "./accent";
 import { contrast, mix, parseColor, type Rgb } from "./color";
 import type { Room } from "./home-model";
-import { HILLS_COVER, SKY } from "./scenes";
+import { skyColors } from "./scenes";
+import { TIMES } from "./time-of-day";
 import { KINDS, STYLE_NAMES, STYLES, type StyleName, WARNING } from "./tokens";
 import type { HassEntityState } from "./types";
 
@@ -15,14 +16,12 @@ const lamp = (rgb: unknown): HassEntityState => entity("light.a", "on", { rgb_co
 const heating = entity("climate.a", "heat");
 const room = { color: "47, 122, 76" } as Room;
 
-/** What lies behind a card at rest in `sky`: every tone and the hills, seen through its glass. */
+/** What lies behind a card at rest in `sky`: the page of every time, seen through its glass. */
 const restingGlass = (mode: "light" | "dark"): Rgb[] => {
   const white = Number(/([\d.]+)\)$/.exec(STYLES.sky[mode].surface)![1]) * 100;
-  return Object.values(SKY[mode]).flatMap(({ tones, hills }) => {
-    const behind = tones.map((tone) => parseColor(tone)!);
-    behind.push(mix(parseColor(hills)!, HILLS_COVER, behind.at(-1)!));
-    return behind.map((tone) => mix([255, 255, 255], white, tone));
-  });
+  return TIMES.flatMap((time) => skyColors(mode, time)).map((page) =>
+    mix([255, 255, 255], white, page),
+  );
 };
 
 /** The declarations as an object. */
@@ -89,7 +88,7 @@ describe("accentStyle", () => {
     }
   });
 
-  it("keeps icon and switch legible on resting glass in front of the hills", () => {
+  it("keeps icon and switch legible on resting glass in front of every sky", () => {
     for (const mode of ["light", "dark"] as const)
       for (const color of colors) {
         const accent = parseColor(read(accentStyle(color, "sky", mode))["--fh-accent"]!)!;
