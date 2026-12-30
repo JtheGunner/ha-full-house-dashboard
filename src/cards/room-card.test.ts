@@ -324,8 +324,17 @@ describe("the presence on a room tile", () => {
     expect(presenceOf(withPresence(...states), ids)).toBe(expected);
   });
 
-  it("does not take a sensor that is gone for an empty room", () => {
-    expect(presenceOf(withPresence("off"), [RADAR, "binary_sensor.gone"])).toBe("unreachable");
+  // Home Assistant writes this for a registered entity that its integration no longer provides.
+  it.each<[string, string[], string]>([
+    ["beside one that is off", ["off", "unavailable"], MOTION],
+    ["as the only one", ["unavailable"], RADAR],
+  ])("says that a restored sensor is not reachable, %s", async (_, states, restored) => {
+    const hass = withState(withPresence(...states), restored, "unavailable", { restored: true });
+    expect(hass.states[restored]!.attributes).toEqual({
+      device_class: "occupancy",
+      restored: true,
+    });
+    expect(labels(await tile({}, hass))).toEqual(["Presence: Not reachable"]);
   });
 
   it("shows several sensors as one", async () => {
