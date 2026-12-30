@@ -24,7 +24,7 @@ import {
 export const TOPIC_LOOKS: Record<Tile["topic"], { name: LocaleKey; icon: string }> = {
   household: { name: "topic_household", icon: "mdi:washing-machine" },
   security: { name: "topic_security", icon: "mdi:shield-home-outline" },
-  home: { name: "topic_home", icon: "mdi:home-outline" },
+  home: { name: "topic_home", icon: "mdi:home-heart" },
 };
 
 /** Whether a card names a topic that exists. */
@@ -102,6 +102,24 @@ export function summaryOf(
     isWarning: danger !== undefined,
     isQuiet: first === undefined,
     isQuietButOpen: reports.length === open.length,
+  };
+}
+
+/** How many things are open, dangerous or need the user; what is not known does not count. */
+export function countOf(
+  hass: HomeAssistant,
+  config: FullHouseConfig,
+  tile: Tile,
+  now: Date,
+): { count: number; isWarning: boolean } {
+  const { openings, detectors, alarms } = findingsOf(hass, config, tile.security);
+  const { needs } = householdOf(hass, config, tile.household, now);
+  const dangers = [...detectors, ...alarms].filter(({ isWrong }) => isWrong);
+  const open = openings.filter(({ isWrong }) => isWrong);
+  const pending = alarms.filter(({ isPending }) => isPending);
+  return {
+    count: dangers.length + open.length + pending.length + needs.length,
+    isWarning: dangers.length > 0,
   };
 }
 

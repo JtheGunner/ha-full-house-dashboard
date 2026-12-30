@@ -11,7 +11,7 @@ import { buildHome } from "../home-model";
 import type { HomeAssistant } from "../types";
 import { householdOf } from "./household";
 import { securityOf } from "./security";
-import { summaryOf, untoldOf, type HintsCard, type Summary, type Untold } from "./summary";
+import { countOf, summaryOf, untoldOf, type HintsCard, type Summary, type Untold } from "./summary";
 
 const NOW = new Date("2026-12-29T18:20:00Z");
 const CONFIG = { type: "x" };
@@ -46,12 +46,11 @@ const washer = (state: string): FixtureEntity[] => [
   },
 ];
 
-function summary(
+function tileOf(
   topic: Tile["topic"],
   entities: FixtureEntity[],
   language?: string,
-  hintsCard?: HintsCard,
-): Summary {
+): [HomeAssistant, Tile] {
   const hass = topicHass(entities, AREAS, language);
   const items = itemsOf(hass, { show: ["sensor.washer"] });
   const of = (...abilities: string[]) => items.filter(({ ability }) => abilities.includes(ability));
@@ -60,10 +59,50 @@ function summary(
     household: of("program", "cleans", "wears", "care"),
     security: of("opens", "guards", "danger"),
   };
+  return [hass, tile];
+}
+function summary(
+  topic: Tile["topic"],
+  entities: FixtureEntity[],
+  language?: string,
+  hintsCard?: HintsCard,
+): Summary {
+  const [hass, tile] = tileOf(topic, entities, language);
   return summaryOf(hass, CONFIG, tile, NOW, [], hintsCard);
 }
 const security = (states: Record<string, string>, language?: string): Summary =>
   summary("security", partsOf(states), language);
+
+describe("the number in the bar", () => {
+  const count = (entities: FixtureEntity[]): [number, boolean] => {
+    const [hass, tile] = tileOf("home", entities);
+    const { count, isWarning } = countOf(hass, CONFIG, tile, NOW);
+    return [count, isWarning];
+  };
+
+  it.each<[Record<string, string>, number, boolean]>([
+    [{ door: "on", other: "on" }, 2, false],
+    [{ smoke: "on", leak: "on", door: "on" }, 3, true],
+    [{ alarm: "triggered" }, 1, true],
+    [{ alarm: "pending" }, 1, false],
+    [{ alarm: "armed_away", door: "off", smoke: "off" }, 0, false],
+    [
+      { door: "unavailable", other: "unknown", smoke: "unavailable", alarm: "unavailable" },
+      0,
+      false,
+    ],
+  ])("counts %j as %i", (states, expected, isWarning) => {
+    expect(count(partsOf(states))).toEqual([expected, isWarning]);
+  });
+
+  it("adds what needs the user", () => {
+    expect(count([...partsOf({ door: "on" }), ...plants(2), ...washer("finished")])).toEqual([
+      4,
+      false,
+    ]);
+    expect(count([...plants(0), ...washer("running")])).toEqual([0, false]);
+  });
+});
 
 describe("the tile Security", () => {
   it.each<[Record<string, string>, string, string]>([

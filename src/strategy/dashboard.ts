@@ -1,5 +1,6 @@
 import { homeOf } from "../cards/base-card";
-import type { NavigationCardConfig, Page } from "../cards/navigation-card";
+import type { NavigationCardConfig } from "../cards/navigation-card";
+import { pagesOf, type Page } from "../core/bar";
 import { validateConfig, viewPath, type FullHouseConfig, type ViewConfig } from "../core/config";
 import { discoveryOf } from "../core/discovery/discovery";
 import type { Room } from "../core/home-model";
@@ -159,17 +160,8 @@ function withNavigation(
   config: FullHouseConfig,
   automatic: GeneratedView[],
   own: OwnView[],
-  homeLabel: string,
+  pages: Page[],
 ): GeneratedDashboard["views"] {
-  const pages: Page[] = [...automatic, ...own]
-    .filter((view) => !view.subview)
-    .map(({ title, path, icon, visible }: Page) => ({
-      // The bar has space for one word; the title of the dashboard may be longer.
-      title: path === HOME_PATH ? homeLabel : title,
-      path,
-      icon,
-      visible,
-    }));
   const bar = (current: string): NavigationCardConfig & LovelaceCardConfig => ({
     type: "custom:fh-navigation-card",
     dashboard: config,
@@ -177,12 +169,15 @@ function withNavigation(
     current,
   });
   const isAlone = pages.length < 2;
+  const currentAt = (path: string): string =>
+    pages.some((page) => page.path === path) ? path : HOME_PATH;
   return [
     ...automatic.map((view) => ({
       ...view,
       sections: view.sections.map((section, index) =>
-        index === 0 && !isAlone
-          ? { ...section, cards: [...section.cards, bar(HOME_PATH)] }
+        // In the last one, because the grid keeps a gap for the card, although it takes no space.
+        index === view.sections.length - 1 && !isAlone
+          ? { ...section, cards: [...section.cards, bar(currentAt(view.path))] }
           : section,
       ),
     })),
@@ -209,7 +204,12 @@ export function generateDashboard(
   ];
   return {
     title: barTitle(config),
-    views: withNavigation(config, automatic, ownViews(config), t(hass, "home")),
+    views: withNavigation(
+      config,
+      automatic,
+      ownViews(config),
+      pagesOf(hass, config, discovery.layout),
+    ),
     [SETTINGS_KEY]: config,
   };
 }

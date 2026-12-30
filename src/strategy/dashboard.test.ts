@@ -16,6 +16,7 @@ import {
   vacuum,
 } from "../../test/homes/parts";
 import "../../test/mount";
+import type { Page } from "../core/bar";
 import type { FullHouseConfig, ViewConfig } from "../core/config";
 import { buildHome } from "../core/home-model";
 import type { HomeAssistant } from "../core/types";
@@ -44,7 +45,9 @@ const everything = (config: FullHouseConfig, hass: HomeAssistant) =>
 const isFoundLink = ({ cards }: GeneratedView["sections"][number]): boolean =>
   cards[0]?.type === "custom:fh-found-link-card";
 
-/** Without "What was found" and the links to it, which every home has. */
+const isBar = ({ type }: { type: string }): boolean => type === "custom:fh-navigation-card";
+
+/** Without "What was found", the links to it and the bar, which are on every page. */
 const automatic: typeof everything = (config, hass) => {
   const { title, views } = everything(config, hass);
   return {
@@ -53,7 +56,9 @@ const automatic: typeof everything = (config, hass) => {
       .filter(({ path }) => path !== "topic-found")
       .map((view) => ({
         ...view,
-        sections: view.sections?.filter((section) => !isFoundLink(section)),
+        sections: view.sections
+          ?.filter((section) => !isFoundLink(section))
+          .map((section) => ({ ...section, cards: section.cards?.filter((card) => !isBar(card)) })),
       })),
   };
 };
@@ -333,15 +338,64 @@ describe("topics", () => {
     expect(flags([...MACHINES, ...DOORS])).toEqual([false, false]);
   });
 
-  it("leave the bar to the pages of the user", () => {
+  describe("in the bar", () => {
+    type Bar = { type: string; current: string; pages: Page[] };
+    const barsOf = (entities: FixtureEntity[], config: Partial<FullHouseConfig> = {}) =>
+      everything(
+        { ...CONFIG, ...config },
+        fixtureHass(AREAS, [...LIGHTS, ...entities], "de"),
+      ).views.map(({ path, sections, cards }: GeneratedView & { cards?: Bar[] }) => ({
+        path,
+        bars: [...(sections ?? []).flatMap(({ cards }) => cards), ...(cards ?? [])].filter(
+          isBar,
+        ) as unknown as Bar[],
+      }));
     const own = [{ title: "Energy", cards: [] }];
-    const all = viewsOf([...MACHINES, ...DOORS], { views: own });
-    const bars = all.map((view) => JSON.stringify(view).split("fh-navigation-card").length - 1);
-    expect(bars).toEqual(all.map(() => 1));
-    expect(all[0]!.sections[0]!.cards.at(-1)!.pages).toMatchObject([
-      { path: "home" },
-      { path: "page-1" },
-    ]);
+
+    it("are on every page, before those of the user", () => {
+      const lost = [light("lost"), ...many(3, (index) => light(`placed${index}`, "living"))];
+      const all = barsOf([...MACHINES, ...DOORS, ...lost, calendar("family")], { views: own });
+      expect(all.map(({ path, bars }) => [path, bars.map(({ current }) => current)])).toEqual([
+        ["home", ["home"]],
+        ["room-bath", ["home"]],
+        ["room-living", ["home"]],
+        ["topic-today", ["topic-today"]],
+        ["topic-household", ["topic-household"]],
+        ["topic-security", ["topic-security"]],
+        ["topic-unassigned", ["home"]],
+        ["topic-found", ["home"]],
+        ["page-1", ["page-1"]],
+      ]);
+      const pages = all[0]!.bars[0]!.pages;
+      expect(pages.map(({ title, path }) => [title, path])).toEqual([
+        ["Start", "home"],
+        ["Heute", "topic-today"],
+        ["Haushalt", "topic-household"],
+        ["Sicherheit", "topic-security"],
+        ["Energy", "page-1"],
+      ]);
+      expect(all.every(({ bars }) => bars[0]!.pages === pages)).toBe(true);
+    });
+
+    it("keep their order whatever is more important", () => {
+      const many = [...MACHINES, ...machine("dishwasher", "miele", "bath"), ...DOORS];
+      const paths = barsOf(many)[0]!.bars[0]!.pages.map(({ path }) => path);
+      expect(paths).toEqual(["home", "topic-household", "topic-security"]);
+    });
+
+    it("bring it without any setting, also as a shared page with a heart", () => {
+      const [home] = barsOf([...machine("washer", "miele", "bath"), ...contact("front")]);
+      expect(home!.bars[0]!.pages).toMatchObject([
+        { title: "Start", icon: "mdi:home-outline" },
+        { title: "Zuhause", path: "topic-home", icon: "mdi:home-heart" },
+      ]);
+    });
+
+    it("are missing when they are hidden, and what was found brings none", () => {
+      const paths = barsOf([...MACHINES, ...DOORS], { topics: { hide: ["security"] } });
+      expect(paths[0]!.bars[0]!.pages.map(({ path }) => path)).toEqual(["home", "topic-household"]);
+      expect(barsOf([]).flatMap(({ bars }) => bars)).toEqual([]);
+    });
   });
 
   it("use only cards that exist", () => {
@@ -369,14 +423,19 @@ describe("what was found", () => {
     everything({ ...CONFIG, ...config }, fixtureHass({ living: "Living room" }, entities)).views;
 
   it("is the last of our pages in every home, also in an empty one", () => {
-    for (const entities of [[], [light("lamp", "living")], doors])
-      expect(viewsOf(entities).at(-1)).toMatchObject({
+    const bar = { type: "custom:fh-navigation-card" };
+    for (const [entities, end] of [
+      [[], []],
+      [[light("lamp", "living")], []],
+      [doors, [bar]],
+    ])
+      expect(viewsOf(entities as FixtureEntity[]).at(-1)).toMatchObject({
         path: "topic-found",
         title: "What was found",
         subview: true,
         sections: [
           { cards: [{ type: "custom:fh-header-card", title: "What was found" }] },
-          { column_span: 3, cards: [{ type: "custom:fh-found-card", dashboard: CONFIG }] },
+          { column_span: 3, cards: [{ type: "custom:fh-found-card", dashboard: CONFIG }, ...end!] },
         ],
       });
   });
