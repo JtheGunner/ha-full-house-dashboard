@@ -3,6 +3,7 @@ import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { HOMES } from "../../test/homes";
 import { largeHome } from "../../test/homes/large-home";
 import {
+  browser,
   contact,
   level,
   list,
@@ -801,6 +802,24 @@ describe("a choice after Home Assistant has taken control", () => {
     expect(textOf(find(all.element, ".page"))).not.toContain("no tile");
   });
 
+  it("draws a browser that the user chose to show apart from that note", async () => {
+    const wall = browser().map((entity) => ({ ...entity, deviceName: "Wall browser" }));
+    const topics: TopicsConfig = { show: ["media_player.browser"] };
+    const header = { type: "custom:fh-header-card" };
+    const texts = ({ element }: { element: Element }): string[] =>
+      findAll(element, ".group p, .item .name").map(textOf);
+
+    const beside = await open([...DOORS, ...wall], { server: takenOver([header], topics) });
+    const [first, note, ...rest] = texts(beside);
+    expect(first).toBe("Wall browser");
+    expect(note).toMatch(/no tile.*The header card says/);
+    expect(rest).toEqual(["Front", "Back"]);
+    beside.element.remove();
+    forgetDashboards();
+    const alone = await open(wall, { server: takenOver([header], topics) });
+    expect(texts(alone)).toEqual(["Wall browser"]);
+  });
+
   it("tells whoever is no administrator that nothing new appears by itself", async () => {
     const server = takenOver([tile("security")]);
     const { element } = await open(ENTITIES, { server, isAdmin: false });
@@ -1246,15 +1265,25 @@ describe("fields of life and suggestions on fh-found-card", () => {
       },
     );
 
-    it("turns faint once the last device has a choice of its own", async () => {
+    it("offers no answer any more once the last device has a choice of its own", async () => {
       const { element, server } = await open(POOL);
       await openRest(element);
       await press(element, "Add: mystery_Pool");
       expect(button(element, "Media: mystery_Pool").disabled).toBe(false);
       await press(element, "Leave out: Pool");
       expect(server.topics).toEqual({ sources: { Pool: "leave_out" } });
-      expect(button(element, "Add: mystery_Pool").disabled).toBe(true);
       expect(button(element, "Media: mystery_Pool").disabled).toBe(true);
+    });
+
+    it("can still be closed when it turned faint while its question was open", async () => {
+      const { element } = await open(POOL);
+      await openRest(element);
+      await press(element, "Add: mystery_Pool");
+      await press(element, "Leave out: Pool");
+      expect(button(element, "Media: mystery_Pool").disabled).toBe(true);
+      await press(element, "Add: mystery_Pool");
+      expect(findAll(element, "[role=group]")).toHaveLength(0);
+      expect(button(element, "Add: mystery_Pool").disabled).toBe(true);
     });
 
     it("has an effect for a device of a carrier, also if that was left out", async () => {

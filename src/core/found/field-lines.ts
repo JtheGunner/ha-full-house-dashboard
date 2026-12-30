@@ -158,6 +158,7 @@ function browserLines({ hass, config, discovery, chosen }: Context): FoundLine[]
       things: "found_browsers",
       shared: text,
       subject: { type: "device", ids, leads: ids, leave: ids },
+      isBrowser: true,
     };
   };
   const hidden = entityIdSet(config.hide);

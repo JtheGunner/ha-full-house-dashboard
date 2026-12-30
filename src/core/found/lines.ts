@@ -63,6 +63,8 @@ export interface FoundLine {
   isPrivate?: boolean;
   /** Whether the name of an integration is in it, which Home Assistant has to load. */
   hasIntegration?: boolean;
+  /** Whether it is a browser that shows the dashboard, which no tile and no page is for. */
+  isBrowser?: boolean;
 }
 
 /** All lines in their order. `offered` keeps what was suggested, and gets what is now. */

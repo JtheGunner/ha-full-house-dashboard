@@ -9645,7 +9645,8 @@ function aC({ hass: e, config: t, discovery: n, chosen: r }) {
 				ids: t,
 				leads: t,
 				leave: t
-			}
+			},
+			isBrowser: !0
 		};
 	}, a = R(t.hide), o = /* @__PURE__ */ new Map();
 	for (let t of r) {
@@ -10659,30 +10660,32 @@ var Sw = 6, Cw = "rest", ww = "all", Tw = 50, Ew = ({ key: e, subject: t }) => t
             ${gw(w(r, e))}
             <p>${w(r, t)}</p>
             ${u(n)} ${i}
-          </div>`, f = [...new Set(o.map(({ place: e }) => e))], p = (e) => {
+          </div>`, f = o.filter(({ isBrowser: e }) => e), p = o.filter(({ isBrowser: e }) => !e), m = [...new Set(p.map(({ place: e }) => e))], h = (e) => {
 			if (e) return gw(w(r, eS(e)), !0);
 			if (!n) return y;
-			let t = o.every(({ place: e, topic: t }) => e || t === "today" || t && n.headerTopics.has(t));
+			let t = p.every(({ place: e, topic: t }) => e || t === "today" || t && n.headerTopics.has(t));
 			return v`<p>
         ${w(r, "found_no_tile")}
         ${t ? w(r, n.hasHints ? "found_header_and_hints_speak" : "found_header_speaks") : y}
       </p>`;
-		}, m = this.session.opened.has("left_out");
+		}, g = this.session.opened.has("left_out");
 		return v`${d("found_suggested", "found_suggested_note", a, this.leaveAll(e, t, a))}
       <div class="group">
         ${gw(w(r, "found_shown"))}
-        ${f.length === 0 ? v`<div class="surface empty">${w(r, "found_none")}</div>` : f.map((e) => v`${p(e)} ${u(o.filter((t) => t.place === e))}`)}
+        ${o.length === 0 ? v`<div class="surface empty">${w(r, "found_none")}</div>` : y}
+        ${f.length > 0 ? u(f) : y}
+        ${m.map((e) => v`${h(e)} ${u(p.filter((t) => t.place === e))}`)}
       </div>
       ${d("found_unsure", "found_unsure_note", s)}
       ${d("found_sockets", "found_sockets_note", c)}
       ${l.length === 0 ? y : v`<div class="group">
               <h2>
-                <button aria-expanded=${m} @click=${() => this.toggle("left_out")}>
+                <button aria-expanded=${g} @click=${() => this.toggle("left_out")}>
                   <span>${w(r, "found_left_out")} · ${l.length}</span>
                   <ha-icon class="arrow" icon="mdi:chevron-down"></ha-icon>
                 </button>
               </h2>
-              ${m ? u(l) : y}
+              ${g ? u(l) : y}
             </div>`}`;
 	}
 	list(e, t, n) {
@@ -10987,25 +10990,25 @@ var Sw = 6, Cw = "rest", ww = "all", Tw = 50, Ew = ({ key: e, subject: t }) => t
 			text: "",
 			subject: u,
 			before: tS(c, l, t.discovery, u)
-		}, f = this.stateOf(e, d), p = {
+		}, f = this.stateOf(e, d), p = this.session.opened.has(a), m = {
 			label: "add_source",
-			isDisabled: s,
+			isDisabled: s && !p,
 			asks: _9(n, En, f).map((e) => ({
 				...e,
 				isDisabled: s
 			})),
 			change: (e) => e
-		}, m = this.changeOf(e, d), h = this.session.opened.has(a);
+		}, h = this.changeOf(e, d);
 		return v`<li
       class="source ${o ? "device" : ""} ${this.hasProblem(e, d) ? "warning" : ""}"
     >
       <span
         >${r}
-        ${m !== void 0 && !h ? v`<span class="label">${m}</span>` : y}</span
+        ${h !== void 0 && !p ? v`<span class="label">${h}</span>` : y}</span
       >
       <span>${i}</span>
-      <span class="choices">${this.button(e, t, d, p, a)}</span>
-      ${this.answers(e, t, d, p, a, m)}
+      <span class="choices">${this.button(e, t, d, m, a)}</span>
+      ${this.answers(e, t, d, m, a, h)}
     </li>`;
 	}
 	problem(e, t) {

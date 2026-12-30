@@ -433,12 +433,14 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
             <p>${t(hass, note)}</p>
             ${list(lines)} ${end}
           </div>`;
-    const places = [...new Set(shown.map(({ place }) => place))];
+    const browsers = shown.filter(({ isBrowser }) => isBrowser);
+    const placed = shown.filter(({ isBrowser }) => !isBrowser);
+    const places = [...new Set(placed.map(({ place }) => place))];
     // Lines without a place come first, right below "Shown".
     const placeHead = (place: Place | undefined): TemplateResult | typeof nothing => {
       if (place) return listHeading(t(hass, placeName(place)), true);
       if (!byHand) return nothing;
-      const isToldByHeader = shown.every(
+      const isToldByHeader = placed.every(
         ({ place, topic }) =>
           place || topic === "today" || (topic && byHand.headerTopics.has(topic)),
       );
@@ -451,14 +453,12 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     return html`${group("found_suggested", "found_suggested_note", suggested, this.leaveAll(context, view, suggested))}
       <div class="group">
         ${listHeading(t(hass, "found_shown"))}
-        ${
-          places.length === 0
-            ? html`<div class="surface empty">${t(hass, "found_none")}</div>`
-            : places.map(
-                (place) =>
-                  html`${placeHead(place)} ${list(shown.filter((line) => line.place === place))}`,
-              )
-        }
+        ${shown.length === 0 ? html`<div class="surface empty">${t(hass, "found_none")}</div>` : nothing}
+        ${browsers.length > 0 ? list(browsers) : nothing}
+        ${places.map(
+          (place) =>
+            html`${placeHead(place)} ${list(placed.filter((line) => line.place === place))}`,
+        )}
       </div>
       ${group("found_unsure", "found_unsure_note", unsure)}
       ${group("found_sockets", "found_sockets_note", sockets)}
@@ -756,14 +756,15 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     const before = stateOf(hass, config, view.discovery, subject);
     const target: Target = { key, name, text: "", subject, before };
     const state = this.stateOf(context, target)!;
+    const isOpen = this.session!.opened.has(key);
     const choice: Choice = {
       label: "add_source",
-      isDisabled,
+      // What is open can always be closed.
+      isDisabled: isDisabled && !isOpen,
       asks: placesFor(id, FIELD_NAMES, state).map((place) => ({ ...place, isDisabled })),
       change: (config) => config,
     };
     const now = this.changeOf(context, target);
-    const isOpen = this.session!.opened.has(key);
     return html`<li
       class="source ${isDevice ? "device" : ""} ${this.hasProblem(context, target) ? "warning" : ""}"
     >
