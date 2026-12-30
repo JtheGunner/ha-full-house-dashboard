@@ -67,15 +67,12 @@ export const machineColor = (
   ...look: [style: StyleName, mode: Mode, room?: Pick<Room, "color">]
 ): string | undefined => (state === "stopped" ? WARNING : deviceColor(sensor, ...look));
 
-function groundsOf(style: StyleName, mode: Mode, backgrounds?: Backgrounds): string[] {
+function groundsOf(style: StyleName, mode: Mode): string[] {
   // Glass is as dark as the sky behind it, so on a dark card the colour is always the lighter one.
   // The cards of `focus` leave more contrast than those of `lamplight`.
-  const builtIn = [GROUNDS.lamplight, GROUNDS[isPlain(style) ? "lamplight" : style]];
-  const own = ownGrounds(backgrounds, style, mode);
-  return [
-    ...builtIn.map((ground) => ground[mode]),
-    ...(own ? [own.rest, own.on].map((ground) => toCss(ground)) : []),
-  ];
+  return [GROUNDS.lamplight, GROUNDS[isPlain(style) ? "lamplight" : style]].map(
+    (ground) => ground[mode],
+  );
 }
 
 const legibleOn = (grounds: string[], color: Rgb, ratio: number): Rgb =>
@@ -90,9 +87,10 @@ export function warningStyle(style: StyleName, mode: Mode, backgrounds?: Backgro
   if (style === "theme") return "";
   // The glass in front of an own background keeps to `SKY_AT_REST` as well, see `restGlass`.
   const isDarkSky = style === "sky" && mode === "dark";
-  const grounds = isDarkSky
-    ? [GROUNDS.lamplight.dark, SKY_AT_REST]
-    : groundsOf(style, mode, backgrounds);
+  const builtIn = isDarkSky ? [GROUNDS.lamplight.dark, SKY_AT_REST] : groundsOf(style, mode);
+  // Not on a card that is on: the filled one of `focus` would leave nothing but white.
+  const own = ownGrounds(backgrounds, style, mode);
+  const grounds = own ? [...builtIn, toCss(own.rest)] : builtIn;
   return `--fh-warning-text: ${toCss(legibleOn(grounds, parseColor(WARNING)!, TEXT_RATIO))};`;
 }
 
@@ -108,7 +106,8 @@ export function accentStyle(
 ): string {
   const wanted = color === undefined ? undefined : parseColor(color);
   if (!wanted || isPlain(style)) return "";
-  const grounds = groundsOf(style, mode, backgrounds);
+  const own = ownGrounds(backgrounds, style, mode);
+  const grounds = [...groundsOf(style, mode), ...(own ? [toCss(own.rest), toCss(own.on)] : [])];
   const on = (ratio: number): Rgb => legibleOn(grounds, wanted, ratio);
   const accent = on(GRAPHIC_RATIO);
   const values = {

@@ -156,6 +156,20 @@ describe("fh-header-card", () => {
     expect(await colors("focus")).toEqual(["", "", ""]);
   });
 
+  it("makes the icon of a warning legible on own colours, and leaves it alone without", async () => {
+    const hass = withState(home(), "sensor.battery", "12");
+    const battery = async (backgrounds: object): Promise<HTMLElement> => {
+      const dashboard = { type: "custom:full-house", style: "sky", backgrounds };
+      return find(await header(hass, { dashboard }), ".chip.warning");
+    };
+    const own = await battery({ sky: { colors: ["#999999"] } });
+    expect(own.classList).toContain("in-front-of-own");
+    expect(own.style.getPropertyValue("--fh-warning-text")).toMatch(/^#/);
+    const builtIn = await battery({ rooms: { colors: ["#999999"] } });
+    expect(builtIn.classList).not.toContain("in-front-of-own");
+    expect(builtIn.style.length).toBe(0);
+  });
+
   it("changes the background with the clock, although nothing changes in the home", async () => {
     vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
     vi.setSystemTime(new Date(2026, 0, 5, 10, 59));

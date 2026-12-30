@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MODES, NASTY, pagesOf, randomColors } from "../../test/backgrounds";
+import { MODES, NASTY, pagesOf, randomColors, STYLES_AND_MODES } from "../../test/backgrounds";
 import { accentStyle, deviceColor, GROUNDS, SKY_AT_REST, warningStyle } from "./accent";
 import { groundsOver } from "./background-legible";
 import { backgroundValues, surfacesOf } from "./background-paint";
@@ -168,15 +168,13 @@ describe("in front of own colours", () => {
     });
   }
 
-  it.each(cases)("keeps accents and warnings legible in %s, %s", (style, mode) => {
+  const worst = (color: Rgb, grounds: Rgb[]): number =>
+    Math.min(...grounds.map((ground) => contrast(color, ground)));
+
+  it.each(cases)("keeps accents legible in %s, %s", (style, mode) => {
     for (const colors of [...NASTY, ...randomColors(40)]) {
       const backgrounds = { [style]: { colors } };
       const cards = cardsOver(colors, style, mode);
-      const warning = read(warningStyle(style, mode, backgrounds))["--fh-warning-text"]!;
-      const worst = (color: string, grounds: Rgb[]): number =>
-        Math.min(...grounds.map((ground) => contrast(parseColor(color)!, ground)));
-      const atRest = cards.map(([rest]) => rest);
-      expect(worst(warning, atRest), `${colors}`).toBeGreaterThanOrEqual(4.5);
       for (const device of ["#ffc05c", "#9c523b", "#ffffff", "#000000"]) {
         const values = read(accentStyle(device, style, mode, backgrounds));
         for (const [name, ratio] of [
@@ -184,10 +182,23 @@ describe("in front of own colours", () => {
           ["accent-text", 4.5],
         ] as const)
           expect(
-            worst(values[`--fh-${name}`]!, cards.flat()),
+            worst(parseColor(values[`--fh-${name}`]!)!, cards.flat()),
             `${name} of ${device} in front of ${colors}`,
           ).toBeGreaterThanOrEqual(ratio);
       }
+    }
+  });
+
+  const withWarning = STYLES_AND_MODES.filter(([style]) => style !== "theme");
+  it.each(withWarning)("keeps a warning legible and a colour in %s, %s", (style, mode) => {
+    const harmless = [["#ffffff"], ["#dfe8e4"], ["#101820"], ["#0d142e", "#1d4a5c"]];
+    for (const colors of [...harmless, ...NASTY, ...randomColors(40)]) {
+      const css = warningStyle(style, mode, { [style]: { colors } });
+      const warning = parseColor(read(css)["--fh-warning-text"]!)!;
+      const atRest = cardsOver(colors, style, mode).map(([rest]) => rest);
+      expect(worst(warning, atRest), `${colors}`).toBeGreaterThanOrEqual(4.5);
+      const [red, green, blue] = warning;
+      expect(red - Math.max(green, blue), `${colors}: ${warning}`).toBeGreaterThan(30);
     }
   });
 

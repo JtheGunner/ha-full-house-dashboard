@@ -24,13 +24,29 @@ describe("adaptStops", () => {
   });
 
   it("misses no place between two checked ones", () => {
-    const surfaces = surfacesOf("focus", "light", {}, false);
-    for (const colors of [...NASTY, ...randomColors(200)])
-      for (const page of between(adaptStops(readStops(colors), surfaces), 200)) {
-        const soft = contrast(mix(surfaces.text, 88, page), page);
-        // Channels are whole numbers, so the contrast jumps by up to 0.02 from step to step.
-        expect(soft).toBeGreaterThan(4.48);
+    for (const [style, mode] of STYLES_AND_MODES) {
+      const surfaces = surfacesOf(style, mode, {}, false);
+      for (const colors of [...NASTY, ...randomColors(100)]) {
+        const pages = between(adaptStops(readStops(colors), surfaces), 200);
+        const lowest = pages.flatMap((page) => {
+          const [bare, rest, on] = groundsOver(page, surfaces);
+          return [
+            [surfaces.text, bare!],
+            [surfaces.text, rest!],
+            [surfaces.textOn, on!],
+          ].map(([text, ground]) => contrast(mix(text!, 88, ground!), ground!));
+        });
+        expect(Math.min(...lowest), `${style} ${mode} ${colors}`).toBeGreaterThanOrEqual(4.5);
       }
+    }
+  });
+
+  it("asks for no more than the plain page of a theme gives", () => {
+    const [page, text] = [color("#757575"), color("#010101")];
+    expect(contrast(text, page)).toBeLessThan(4.55);
+    const solid = { color: page, alpha: 1 };
+    const stops = readStops(["#ffffff", "#757575"]);
+    expect(adaptStops(stops, { page, text, textOn: text, rest: solid, on: solid })).toEqual(stops);
   });
 
   it("leaves colours alone that are legible", () => {

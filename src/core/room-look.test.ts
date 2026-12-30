@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { contrast, parseColor } from "./color";
 import { roomStyle } from "./room-look";
-import { ROOM_COLORS } from "./tokens";
+import { RoomCard } from "../cards/room-card";
+import { backgroundValues } from "./background-paint";
+import { ROOM_COLORS, STYLES } from "./tokens";
 
 const value = (css: string, name: string): string =>
   new RegExp(`--fh-${name}: ([^;]+);`).exec(css)?.[1] ?? "";
@@ -40,6 +42,22 @@ describe("roomStyle", () => {
     expect(dark).not.toContain("--fh-surface");
     const lamps = [{ color: "#ffc05c", brightness: 50 }];
     expect(value(roomStyle({ ...common, isLit: true, lamps }), "surface-on")).toContain("radial");
+  });
+
+  it("keeps the icon of a dark room legible on its tile, which hides any own background", () => {
+    // The tile has the solid surface; only cards of devices step back to the see-through one.
+    expect(String(RoomCard.styles)).toContain("background: var(--fh-surface);");
+    expect(String(RoomCard.styles)).not.toContain("surface-rest");
+    for (const mode of ["light", "dark"] as const) {
+      const own = backgroundValues({ colors: ["#ff0000", "#777777"] }, "lamplight", mode, {})!;
+      expect(own).not.toHaveProperty("surface");
+      const tile = parseColor((STYLES.lamplight[mode] as Record<string, string>).surface!)!;
+      for (const color of [...ROOM_COLORS, "#ffc05c"]) {
+        const css = roomStyle({ color, style: "lamplight", mode, isLit: false, lamps: [] });
+        const icon = parseColor(value(css, "icon-rest"))!;
+        expect(contrast(icon, tile), `${color}, ${mode}`).toBeGreaterThanOrEqual(3);
+      }
+    }
   });
 
   it("lights a room in the colour of the theme, but only in lamplight", () => {

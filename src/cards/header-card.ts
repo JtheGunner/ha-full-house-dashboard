@@ -298,6 +298,13 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       .chip.warning ha-icon {
         color: color-mix(in srgb, var(--fh-warning), #fff var(--fh-tint-white));
       }
+      .chip.warning.in-front-of-own ha-icon {
+        color: var(--fh-warning-text);
+      }
+      /* This ring lies on the page, for which the colour of the chip is not made. */
+      :host(:is([look="lamplight"], [look="rooms"])) .chip.in-front-of-own:focus-visible {
+        outline-color: var(--fh-text);
+      }
     `,
   ];
 
@@ -544,21 +551,22 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const content = html`<ha-icon .icon=${chip.icon}></ha-icon>${text}`;
     const { target } = chip;
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
+    const { backgrounds } = this.dashboard;
     const isColored = chip.kind && (style === "lamplight" || style === "rooms");
-    const accent = isColored
-      ? accentStyle(KINDS[chip.kind!][mode], style, mode, this.dashboard.backgrounds)
-      : "";
-    const className = `chip surface ${chip.isWarning ? "warning" : ""} ${chip.isReserved ? "reserved" : ""}`;
+    const accent = isColored ? accentStyle(KINDS[chip.kind!][mode], style, mode, backgrounds) : "";
+    const isInFrontOfOwn = Boolean(backgrounds?.[style]);
+    const warning = chip.isWarning && isInFrontOfOwn ? warningStyle(style, mode, backgrounds) : "";
+    const className = `chip surface ${chip.isWarning ? "warning" : ""} ${chip.isReserved ? "reserved" : ""} ${isInFrontOfOwn ? "in-front-of-own" : ""}`;
     return target
       ? html`<button
           class=${className}
-          style=${accent}
+          style=${accent || warning}
           ?disabled=${chip.isIdle}
           @click=${() => this.popup(target)}
         >
           ${content}
         </button>`
-      : html`<span class=${className} style=${accent}>${content}</span>`;
+      : html`<span class=${className} style=${accent || warning}>${content}</span>`;
   }
 
   private lit(hass: HomeAssistant): string[] {

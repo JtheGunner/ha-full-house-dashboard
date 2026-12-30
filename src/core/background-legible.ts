@@ -20,6 +20,8 @@ export interface Surfaces {
 /** How much of the text colour is in soft text, in percent. */
 const SOFT_PERCENT = 88;
 const STEP_PERCENT = 2;
+/** A little more than text needs, because the contrast can dip between two checked places. */
+const SAFE_RATIO = TEXT_RATIO + 0.05;
 /** The parts a gradient between two colours is looked at in; wider steps miss the worst place. */
 const PARTS = 100;
 
@@ -43,23 +45,20 @@ export const groundsOver = (page: Rgb, { rest, on }: Surfaces): Rgb[] => [
   over(on, page),
 ];
 
-const isReadable = (text: Rgb, percent: number, ground: Rgb): boolean =>
-  contrast(mix(text, percent, ground), ground) >= TEXT_RATIO;
-
-/** Whether normal and soft text can be read wherever the page has this colour. */
-function isLegibleAt(page: Rgb, surfaces: Surfaces, softPercent: number): boolean {
+/** The lowest contrast of normal and soft text wherever the page has this colour. */
+function lowestContrast(page: Rgb, surfaces: Surfaces, softPercent: number): number {
   const { text, textOn, rest, on } = surfaces;
-  const carries = (ground: Rgb, color: Rgb): boolean =>
-    isReadable(color, 100, ground) && isReadable(color, softPercent, ground);
+  const onGround = (ground: Rgb, color: Rgb): number =>
+    Math.min(contrast(color, ground), contrast(mix(color, softPercent, ground), ground));
   // A solid card hides the page, so no other colour of the page would help the text on it.
-  const isCardLegible = (card: Layer, color: Rgb): boolean =>
-    card.alpha === 1 || carries(over(card, page), color);
-  return carries(page, text) && isCardLegible(rest, text) && isCardLegible(on, textOn);
+  const onCard = (card: Layer, color: Rgb): number =>
+    card.alpha === 1 ? Infinity : onGround(over(card, page), color);
+  return Math.min(onGround(page, text), onCard(rest, text), onCard(on, textOn));
 }
 
 /** The percentage of soft text: the full colour where a theme leaves no room for a softer one. */
 export const softShare = (surfaces: Surfaces): number =>
-  isLegibleAt(surfaces.page, surfaces, SOFT_PERCENT) ? SOFT_PERCENT : 100;
+  lowestContrast(surfaces.page, surfaces, SOFT_PERCENT) >= TEXT_RATIO ? SOFT_PERCENT : 100;
 
 /**
  * The colours, each mixed with the plain page only as far as the text needs. Between two colours a
@@ -68,7 +67,9 @@ export const softShare = (surfaces: Surfaces): number =>
  */
 export function adaptStops(stops: Stop[], surfaces: Surfaces): Stop[] {
   const softPercent = softShare(surfaces);
-  const isLegible = (page: Rgb): boolean => isLegibleAt(page, surfaces, softPercent);
+  // A theme may leave less than the reserve even on its plain page, and no colour has to be better.
+  const wanted = Math.min(SAFE_RATIO, lowestContrast(surfaces.page, surfaces, softPercent));
+  const isLegible = (page: Rgb): boolean => lowestContrast(page, surfaces, softPercent) >= wanted;
   const percents = stops.map(() => 100);
   const adapted = (index: number): Stop => {
     const { color, place } = stops[index]!;
