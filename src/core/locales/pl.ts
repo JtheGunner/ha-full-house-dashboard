@@ -805,6 +805,8 @@ export const pl: Locale = {
   hide_control_note: "Przełącznik zostaje",
   areas_note: "Puste: wszystkie pokoje",
   exclude: "Nigdy nie pokazuj",
+  active_row: "Pokaż w jednym rzędzie do przesuwania",
+  active_row_note: "Zawsze ta sama wysokość, na telefon",
   header_room_note: "Puste: powitanie i stan całego domu",
   greeting_note: "Puste: powitanie",
   hide_date: "Ukryj datę",

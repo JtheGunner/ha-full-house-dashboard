@@ -4,6 +4,7 @@ import { pickable } from "./support/card-picker";
 import type { HomeAssistantClient } from "./support/client";
 import { dashboardPath, saveDashboard, savePlainDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
+import { TOP_BAR } from "./support/top-bar";
 
 const ROOM = { type: "custom:fh-room-card", room: "wohnzimmer" };
 const PICKABLE = [
@@ -108,7 +109,7 @@ test("cards on a plain dashboard work without its pages and leave the bar alone"
 }) => {
   const path = dashboard.slice(1);
   const barColor = (): Promise<string> =>
-    page.locator("hui-root .header").evaluate((bar) => getComputedStyle(bar).backgroundColor);
+    page.locator(TOP_BAR).evaluate((bar) => getComputedStyle(bar).backgroundColor);
   await savePlainDashboard(homeAssistant, path, [{ type: "heading", heading: "Plain" }]);
   await page.goto(`${dashboard}/plain`);
   await page.locator("hui-heading-card").waitFor();

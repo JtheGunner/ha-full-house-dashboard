@@ -594,6 +594,8 @@ export const da: Locale = {
   hide_control_note: "Afbryderen vises stadig",
   areas_note: "Tom: alle rum",
   exclude: "Vis aldrig",
+  active_row: "Vis som én række, der kan swipes",
+  active_row_note: "Altid lige høj, til en telefon",
   header_room_note: "Tom: hilsenen og tilstanden i hele hjemmet",
   greeting_note: "Tom: hilsenen",
   hide_date: "Skjul datoen",

@@ -157,16 +157,16 @@ topics:
     github: leave_out
 ```
 
-| Key          | Meaning                                                                                                                                                                                                                                                                                                                                              | Without it                                      |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| `show`       | Entities that are shown whatever their points are, as long as the dashboard recognised what they can do. It also answers an open question with yes, such as "Is this a window?" A calendar here also shows events that only count, such as week numbers                                                                                              | The points decide; an open question stays open  |
-| `used`       | Levels of a part, such as a filter, that say what is used up and therefore rise. This alone also answers the question                                                                                                                                                                                                                                | Read from the key; if that is unclear, it asks  |
-| `leave_out`  | Entities the topics do not show. Any entity that the dashboard reads of a machine or a robot, such as its state or the time left, leaves out the whole device with its parts to replace. The level of a part leaves out only that part                                                                                                               | Nothing is left out                             |
-| `switchable` | Switches that were taken for the socket of a machine, because they measure power in its area or on the machine itself, or anywhere while the machine or the switch has no area. This includes sockets with a light, such as a night light, and groups of switches with such a socket. Their cards have a switch again, which acts without a question | No switch on the card, and the popup asks first |
-| `hide`       | Whole topics: `today`, `household` or `security`. They have no tile, no page and nothing beside the date; a machine that runs is still under "Active now"                                                                                                                                                                                            | Every topic that has something to show          |
-| `presence`   | For a person, the entity that tells whether it is at home, see [Who is at home](#who-is-at-home)                                                                                                                                                                                                                                                     | The dashboard decides                           |
-| `fields`     | Whether a whole field of life is wanted: `show` or `leave_out`, see [Fields and suggestions](#fields-and-suggestions)                                                                                                                                                                                                                                | Two fields are clear, the others are suggested  |
-| `sources`    | Where one integration or device belongs: the name of a field, or `leave_out`, see [Fields and suggestions](#fields-and-suggestions)                                                                                                                                                                                                                  | The dashboard decides                           |
+| Key          | Meaning                                                                                                                                                                                                                                                                                                                                                                                               | Without it                                      |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `show`       | Entities that are shown whatever their points are, as long as the dashboard recognised what they can do. It also answers an open question with yes, such as "Is this a window?" A calendar here also shows events that only count, such as week numbers                                                                                                                                               | The points decide; an open question stays open  |
+| `used`       | Levels of a part, such as a filter, that say what is used up and therefore rise. This alone also answers the question                                                                                                                                                                                                                                                                                 | Read from the key; if that is unclear, it asks  |
+| `leave_out`  | Entities the topics do not show. Any entity that the dashboard reads of a machine or a robot, such as its state or the time left, leaves out the whole device with its parts to replace. The level of a part leaves out only that part                                                                                                                                                                | Nothing is left out                             |
+| `switchable` | Switches that were taken for the socket of a machine, because they measure power in its area or on the machine itself, or anywhere while the machine or the switch has no area. This includes sockets with a light, such as a night light, and groups of switches with such a socket. Their cards have a switch again, which acts without a question, and the room tile counts them while they are on | No switch on the card, and the popup asks first |
+| `hide`       | Whole topics: `today`, `household` or `security`. They have no tile, no page and nothing beside the date; a machine that runs is still under "Active now"                                                                                                                                                                                                                                             | Every topic that has something to show          |
+| `presence`   | For a person, the entity that tells whether it is at home, see [Who is at home](#who-is-at-home)                                                                                                                                                                                                                                                                                                      | The dashboard decides                           |
+| `fields`     | Whether a whole field of life is wanted: `show` or `leave_out`, see [Fields and suggestions](#fields-and-suggestions)                                                                                                                                                                                                                                                                                 | Two fields are clear, the others are suggested  |
+| `sources`    | Where one integration or device belongs: the name of a field, or `leave_out`, see [Fields and suggestions](#fields-and-suggestions)                                                                                                                                                                                                                                                                   | The dashboard decides                           |
 
 What wins, the strongest first:
 
@@ -193,7 +193,7 @@ Many sensors belong to no topic, but still say something useful. The dashboard s
 > [!NOTE]
 > The fields have no pages of their own yet. "What was found" lists them under **Without a page yet**, and your choice is kept for the time when they have one.
 
-**Suggestions** are questions the dashboard cannot answer itself. An administrator finds them under **Could be useful** on "What was found", and a line on the home view says how many there are: at the end of the main column, so on a phone "Active now" follows below it. There is one question per field, whatever the number of integrations, and there are at most three at a time; when one is decided, the next moves up. A device that fits no field, such as a pool or a tank, is suggested on its own if it measures something people read in everyday life, for example a fill level, a flow, pH, costs or rain. Its "Show" asks where it belongs. Several such devices of one integration are one question under its name, and the answer also covers those that are added later. If the integration has other things as well, such as sockets, or only carries devices of others, such as MQTT, ESPHome or Zigbee, devices that measure the same are one question ("MQTT · 300 devices"), and the answer is stored for each of them. After "Show", devices of that kind that are added later are therefore a new question. Once you leave a device out, the dashboard does not ask about others of the same integration that measure nothing further, also when they are added later; you can still add them at the end of the page. What you left out is listed in the same way under **Left out**, and **Show** there takes it back for all of them, so that the question comes again. Different integrations take turns, so that one with many kinds of devices does not push out the others.
+**Suggestions** are questions the dashboard cannot answer itself. An administrator finds them under **Could be useful** on "What was found", and a line on the home view says how many there are: at the end of the main column, below the rooms and the topics. There is one question per field, whatever the number of integrations, and there are at most three at a time; when one is decided, the next moves up. A device that fits no field, such as a pool or a tank, is suggested on its own if it measures something people read in everyday life, for example a fill level, a flow, pH, costs or rain. Its "Show" asks where it belongs. Several such devices of one integration are one question under its name, and the answer also covers those that are added later. If the integration has other things as well, such as sockets, or only carries devices of others, such as MQTT, ESPHome or Zigbee, devices that measure the same are one question ("MQTT · 300 devices"), and the answer is stored for each of them. After "Show", devices of that kind that are added later are therefore a new question. Once you leave a device out, the dashboard does not ask about others of the same integration that measure nothing further, also when they are added later; you can still add them at the end of the page. What you left out is listed in the same way under **Left out**, and **Show** there takes it back for all of them, so that the question comes again. Different integrations take turns, so that one with many kinds of devices does not push out the others.
 
 Nothing is suggested that the dashboard shows already, that has no value at the moment, or whose values are old: 24 hours for activity and health, 7 days for everything else. If the device says when it was last synchronised, that time counts. Home Assistant sets the time of every value anew when it starts, so something old can be suggested again for that long after a restart.
 
@@ -274,21 +274,21 @@ The bar also leaves out a page whose topic is hidden with [`topics: hide`](#topi
 
 ## Popups
 
-| Key             | Meaning                                       |
-| --------------- | --------------------------------------------- |
-| `title`, `icon` | Instead of those of the device                |
-| `sections`      | Replaces the automatic content, in this order |
-| `add`           | Own content after the automatic one           |
+| Key             | Meaning                                                    |
+| --------------- | ---------------------------------------------------------- |
+| `title`, `icon` | Instead of those of the device                             |
+| `sections`      | Replaces the automatic content, in this order              |
+| `add`           | Own content after the automatic one, but above the history |
 
 Sections that exist already:
 
-| Name       | Shows                                                |
-| ---------- | ---------------------------------------------------- |
-| `controls` | The controls of the device                           |
-| `members`  | The single lights of a group                         |
-| `upkeep`   | The level of every part of the device that wears out |
-| `history`  | The history                                          |
-| `device`   | "More from this device"                              |
+| Name       | Shows                                                     |
+| ---------- | --------------------------------------------------------- |
+| `controls` | The controls of the device                                |
+| `members`  | The single lights of a group                              |
+| `upkeep`   | The level of every part of the device that wears out      |
+| `device`   | "More from this device"                                   |
+| `history`  | The history, always last unless `sections` says otherwise |
 
 Without `upkeep` in `sections`, it is hidden only while no part is due. If one is due when the popup opens, it is shown after the controls, so that you find what the line in Household speaks of.
 
@@ -435,16 +435,31 @@ While the list is empty, the card asks you to choose devices. With `robots: true
 
 The media players, thermostats, fans, humidifiers, vacuums and lawn mowers that are running, and machines such as a washing machine while they run or need you.
 
-| Option    | Meaning                        | Without it       |
-| --------- | ------------------------------ | ---------------- |
-| `areas`   | Area ids: only these rooms     | All rooms        |
-| `exclude` | Entities that are never listed | Nothing left out |
+| Option    | Meaning                                                                                  | Without it             |
+| --------- | ---------------------------------------------------------------------------------------- | ---------------------- |
+| `areas`   | Area ids: only these rooms                                                               | All rooms              |
+| `exclude` | Entities that are never listed                                                           | Nothing left out       |
+| `row`     | `true`: one flat row to swipe sideways, always equally high, also when nothing is active | Cards below each other |
 
 ```yaml
 type: custom:fh-active-card
 areas: [wohnzimmer, kuche]
 exclude: [media_player.living_speaker]
 ```
+
+The home view shows the list beside the rooms, and on a phone the row above them. It has both, and the condition `view_columns` under `visibility` shows the one that fits the number of columns. A dashboard on which you took control earlier stays as it is. To have the row there, add the card above the rooms:
+
+```yaml
+type: custom:fh-active-card
+row: true
+visibility:
+  - condition: view_columns
+    max: 1
+```
+
+Give the card in the sidebar and its heading the same condition with `min: 2` instead of `max: 1`, and the sidebar as well, so that no gap is left at the end of the page. With that condition on the sidebar, everything else you add to it is missing on a phone, too.
+
+In the row a device has at most one button: pause or play for a player, pause or resume for a robot vacuum or lawn mower, else its switch. A machine has none; its popup has what it can do.
 
 A machine is listed with the area it is in, and not at all when one of the entities its card reads is in `exclude`.
 

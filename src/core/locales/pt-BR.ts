@@ -599,6 +599,8 @@ export const ptBR: Locale = {
   hide_control_note: "O interruptor continua",
   areas_note: "Vazio: todos os cômodos",
   exclude: "Nunca mostrar",
+  active_row: "Mostrar em uma única linha para deslizar",
+  active_row_note: "Sempre com a mesma altura, para o celular",
   header_room_note: "Vazio: a saudação e o estado da casa toda",
   greeting_note: "Vazio: a saudação",
   hide_date: "Ocultar a data",

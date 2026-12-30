@@ -1,5 +1,6 @@
 import {
   BUILT_IN_SECTIONS,
+  beforeHistory,
   resolvePopup,
   type BuiltInSection,
   type PopupConfig,
@@ -40,14 +41,18 @@ export function inheritedSections(
     .sections;
 }
 
-/** The sections as an editable list; automatic ones that are not shown follow as hidden. */
+/**
+ * The sections as an editable list; automatic ones that are not shown follow as hidden, but above
+ * the history where that comes last, so that it stays there when they are shown again.
+ */
 export function draftOf(sections: PopupSection[], available: BuiltInSection[]): DraftItem[] {
   const shown = onlyAvailable(sections, available);
   const hidden = available.filter((section) => !shown.includes(section));
-  return [
-    ...shown.map((section) => ({ section, isVisible: true })),
-    ...hidden.map((section) => ({ section, isVisible: false })),
-  ].map((item, key) => ({ key, ...item }));
+  return beforeHistory(
+    shown.map((section) => ({ section, isVisible: true })),
+    hidden.map((section) => ({ section, isVisible: false })),
+    ({ section }) => section,
+  ).map((item, key) => ({ key, ...item }));
 }
 
 export const visibleSections = (items: DraftItem[]): PopupSection[] =>

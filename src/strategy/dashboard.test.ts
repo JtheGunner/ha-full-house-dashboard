@@ -116,19 +116,24 @@ describe("generateDashboard", () => {
     }
   });
 
-  it("puts what is active beside the rooms, without tabs on a phone", () => {
+  it("puts what is active beside the rooms, or in one row above them, never both", () => {
     const [view, ...rooms] = automatic(CONFIG, home()).views;
+    const active = (visibility: object[], extra: object = {}): object[] => [
+      { type: "custom:fh-heading-card", dashboard: CONFIG, heading: "Active now", visibility },
+      { type: "custom:fh-active-card", dashboard: CONFIG, ...extra, visibility },
+    ];
+    const beside = [{ condition: "view_columns", min: 2 }];
+    // Without tabs, and without a gap where it is empty.
     expect(view!.sidebar).toEqual({
-      sections: [
-        {
-          type: "grid",
-          cards: [
-            { type: "custom:fh-heading-card", dashboard: CONFIG, heading: "Active now" },
-            { type: "custom:fh-active-card", dashboard: CONFIG },
-          ],
-        },
-      ],
+      sections: [{ type: "grid", cards: active(beside) }],
+      visibility: beside,
     });
+    const [header, ...cards] = view!.sections[0]!.cards;
+    expect(header!.type).toBe("custom:fh-header-card");
+    expect(cards.slice(0, 2)).toEqual(
+      active([{ condition: "view_columns", max: 1 }], { row: true }),
+    );
+    expect(cards[2]).toMatchObject({ type: "custom:fh-heading-card", heading: "Rooms" });
     expect(rooms.every((room) => room.sidebar === undefined)).toBe(true);
   });
 
@@ -241,6 +246,8 @@ describe("topics", () => {
     const views = viewsOf([...MACHINES, ...DOORS]);
     expect(outline(views[0]!)).toEqual([
       "custom:fh-header-card",
+      "Active now",
+      "custom:fh-active-card",
       "Rooms",
       "bath",
       "living",
@@ -268,7 +275,7 @@ describe("topics", () => {
 
   it("have the next event in the header instead of a card for today, which has a page of its own", () => {
     const views = viewsOf([...DOORS, calendar("family"), list("home", EDITABLE)]);
-    expect(outline(views[0]!).slice(0, 2)).toEqual(["custom:fh-header-card", "Rooms"]);
+    expect(outline(views[0]!)).not.toContain("custom:fh-today-card");
     expect(views[0]!.sections[0]!.cards[0]).toMatchObject({ next_event: true });
     for (const { sections } of views.slice(1))
       expect(sections[0]!.cards[0]).not.toHaveProperty("next_event");
@@ -281,14 +288,14 @@ describe("topics", () => {
   it("have no today without a calendar or a list of one's own", () => {
     const shopping = list("shopping_list", EDITABLE, { platform: "shopping_list" });
     const views = viewsOf([...DOORS, shopping]);
-    expect(outline(views[0]!)[1]).toBe("Rooms");
+    expect(outline(views[0]!)).not.toContain("custom:fh-today-card");
     expect(views[0]!.sections[0]!.cards[0]).not.toHaveProperty("next_event");
     expect(topicPages(views)).toEqual(["topic-security"]);
   });
 
   it("change nothing where there are none", () => {
     const views = automatic(CONFIG, HOMES.smallFlat!()).views;
-    expect(headings(views[0])).toEqual(["Rooms"]);
+    expect(headings(views[0])).toEqual(["Active now", "Rooms"]);
     expect(topicPages(views)).toEqual([]);
     expect(
       topicPages(viewsOf([...MACHINES, ...DOORS], { topics: { hide: ["security"] } })),
@@ -484,6 +491,8 @@ describe("devices without a room", () => {
     const views = viewsOf([...placed, ...lost, ...contact("front"), ...contact("back")]);
     expect(outline(views[0]!)).toEqual([
       "custom:fh-header-card",
+      "Active now",
+      "custom:fh-active-card",
       "Rooms",
       "living",
       "custom:fh-unassigned-card",
@@ -537,6 +546,8 @@ describe("devices without a room", () => {
     const views = viewsOf([light("lost"), single("climate", "heating")]);
     expect(outline(views[0]!)).toEqual([
       "custom:fh-header-card",
+      "Active now",
+      "custom:fh-active-card",
       "custom:fh-unassigned-card",
       SUGGESTIONS,
     ]);
@@ -586,11 +597,12 @@ describe("moment area on the home view", () => {
       dashboard: config,
       grid_options: { columns: "full" },
     });
-    expect(cards[2]).toEqual({
-      type: "custom:fh-heading-card",
-      dashboard: config,
-      heading: "Rooms",
-    });
+    // On a phone, what is active now follows, and then the rooms.
+    expect(cards.slice(2, 5)).toMatchObject([
+      { type: "custom:fh-heading-card", heading: "Active now" },
+      { type: "custom:fh-active-card", row: true },
+      { type: "custom:fh-heading-card", heading: "Rooms" },
+    ]);
   });
 
   it("is there without rooms too, right after the header", () => {
@@ -600,7 +612,7 @@ describe("moment area on the home view", () => {
       "custom:fh-header-card",
       "custom:fh-moment-card",
     ]);
-    expect(cards.some(({ type }) => type === "custom:fh-heading-card")).toBe(false);
+    expect(cards.some(({ heading }) => heading === "Rooms")).toBe(false);
   });
 
   it("is missing without the setting", () => {
