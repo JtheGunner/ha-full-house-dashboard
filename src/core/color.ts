@@ -7,6 +7,13 @@ export const INK: Rgb = [21, 24, 28];
 export const TEXT_RATIO = 4.5;
 export const GRAPHIC_RATIO = 3;
 const STEP_PERCENT = 2;
+/** From a reddish orange to yellow, in degrees. */
+const WARM_HUES = { from: 15, to: 70 };
+/** A white lamp passes it at about 4300 K. */
+const WARM_SATURATION = 0.3;
+const ORANGE_HUE = 30;
+/** From this value on, orange and amber look like light and not like brown. */
+const BRIGHT_VALUE = 0.82;
 
 /** Reads `#rgb`, `#rrggbb` and `r, g, b`; nothing for anything else. */
 export function parseColor(text: string): Rgb | undefined {
@@ -61,6 +68,49 @@ export function legibleOnAll(color: Rgb, grounds: Rgb[], ratio: number, target: 
     if (grounds.every((ground) => contrast(candidate, ground) >= ratio)) return candidate;
   }
   return target;
+}
+
+/** Hue from 0 to 360, saturation and value from 0 to 1. */
+export function toHsv(color: Rgb): [hue: number, saturation: number, value: number] {
+  const [red, green, blue] = color;
+  const max = Math.max(...color);
+  const range = max - Math.min(...color);
+  if (range === 0) return [0, 0, max / 255];
+  let sector = (red - green) / range + 4;
+  if (max === red) sector = (green - blue) / range;
+  else if (max === green) sector = (blue - red) / range + 2;
+  return [(sector * 60 + 360) % 360, range / max, max / 255];
+}
+
+/** A colour without any white in it. */
+function saturated(hue: number, value: number): Rgb {
+  const channel = (offset: number): number => {
+    const place = (offset + hue / 60) % 6;
+    return Math.round(255 * value * (1 - Math.max(0, Math.min(place, 4 - place, 1))));
+  };
+  return [channel(5), channel(3), channel(1)];
+}
+
+/** Whether it is the light of a warm white, orange or yellow lamp; neutral white is too pale. */
+export function isWarm(color: Rgb): boolean {
+  const [hue, saturation] = toHsv(color);
+  return hue >= WARM_HUES.from && hue <= WARM_HUES.to && saturation >= WARM_SATURATION;
+}
+
+/**
+ * A warm colour that stands out from a light background. With black in it, it would be brown: it
+ * gets its full saturation instead, and moves towards orange, which is darker by itself, only as
+ * far as it takes to stay bright.
+ */
+export function legibleWarm(color: Rgb, background: Rgb, ratio: number): Rgb {
+  const brightest = (hue: number): number => {
+    let percent = 100;
+    while (percent > 0 && contrast(saturated(hue, percent / 100), background) < ratio) percent--;
+    return percent / 100;
+  };
+  let [hue] = toHsv(color);
+  while (hue > ORANGE_HUE && brightest(hue) < BRIGHT_VALUE) hue = Math.max(ORANGE_HUE, hue - 1);
+  return saturated(hue, brightest(hue));
 }
 
 /** White text where it is legible on the colour, else dark text. */
