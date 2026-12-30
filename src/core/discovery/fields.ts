@@ -35,7 +35,6 @@ export interface Field {
   isPrivate: boolean;
   /** Whether the anchor still holds without what the dashboard shows elsewhere. */
   isNew: boolean;
-  hasEnough: boolean;
   sources: Source[];
 }
 
@@ -187,15 +186,13 @@ export function findFields(context: FieldContext): Fields {
         ? chosenSource(claim.chosen)
         : sourceOf(claim.group.id, claim.readings, faultsOf(claim.readings, faults)),
     );
-    const status = statusOf(name, topics?.fields?.[name], byHand.length > 0);
     return {
       name,
-      status,
+      status: statusOf(name, topics?.fields?.[name], byHand.length > 0),
       isPrivate: name === "health",
       isNew: claimed.some(({ group }) =>
         belongsTo(name, { ...group, readings: group.readings.filter(isUnshown) }, unshownHome),
       ),
-      hasEnough: hasEnough(status, sources),
       sources,
     };
   });
@@ -489,12 +486,6 @@ const ofField = (name: FieldName, readings: Reading[]): Reading[] =>
 
 const meaningsOf = (readings: Reading[]): Set<string> =>
   new Set(readings.map(({ meaning }) => meaning));
-
-function hasEnough(status: Field["status"], sources: Source[]): boolean {
-  if (status !== "clear" && status !== "accepted") return false;
-  const meanings = new Set(sources.flatMap(({ values }) => values.map(({ meaning }) => meaning)));
-  return meanings.size >= 2 || sources.some(({ things }) => things.length > 1);
-}
 
 /** Numbers and valves can have such a class as well, but they are set, not read. */
 const isOfEverydayLife = (fact: Fact): boolean =>

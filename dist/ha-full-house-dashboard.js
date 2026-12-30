@@ -15165,18 +15165,17 @@ function t_(e, t, n) {
 				chosen: e
 			});
 			let m = d(a.filter(f)), h = En.filter((e) => p.has(e)).map((e) => {
-				let t = p.get(e), n = t.filter((e) => e.chosen), i = r?.fields?.[e] === "leave_out" && n.length > 0 ? n : t, a = i.map((e) => e.chosen ? _m(e.chosen) : wp(e.group.id, e.readings, Cp(e.readings, s))), o = function(e, t, n) {
-					return t === "leave_out" && !n ? "left_out" : t ? "accepted" : am(e) ? "clear" : n ? "accepted" : "open";
-				}(e, r?.fields?.[e], n.length > 0);
+				let t = p.get(e), n = t.filter((e) => e.chosen), i = r?.fields?.[e] === "leave_out" && n.length > 0 ? n : t, a = i.map((e) => e.chosen ? _m(e.chosen) : wp(e.group.id, e.readings, Cp(e.readings, s)));
 				return {
 					name: e,
-					status: o,
+					status: function(e, t, n) {
+						return t === "leave_out" && !n ? "left_out" : t ? "accepted" : am(e) ? "clear" : n ? "accepted" : "open";
+					}(e, r?.fields?.[e], n.length > 0),
 					isPrivate: e === "health",
 					isNew: i.some(({ group: t }) => xp(e, {
 						...t,
 						readings: t.readings.filter(f)
 					}, m)),
-					hasEnough: o !== "clear" && o !== "accepted" ? !1 : new Set(a.flatMap(({ values: e }) => e.map(({ meaning: e }) => e))).size >= 2 || a.some(({ things: e }) => e.length > 1),
 					sources: a
 				};
 			}), g = o.filter(({ choice: e }) => e === "leave_out").map(_m), _ = new Set([...fm("health", a), ...o.flatMap((e) => e.choice === "health" ? e.readings : fm("health", e.readings))].map(({ thing: e }) => e));

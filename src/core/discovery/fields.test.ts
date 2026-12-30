@@ -70,7 +70,6 @@ describe("findFields", () => {
       { meaning: "pulse", entities: ["sensor.watch_resting_heart_rate"] },
     ]);
     expect([activity.isPrivate, health.isPrivate]).toEqual([false, true]);
-    expect([activity.hasEnough, health.hasEnough]).toEqual([true, false]);
   });
 
   it("takes each watch for a person of its own", () => {
@@ -89,7 +88,6 @@ describe("findFields", () => {
   it("recognises an unknown server", () => {
     const fields = fieldsOf(server());
     expect(names(fields)).toEqual(["technology clear"]);
-    expect(fieldOf(fields, "technology").hasEnough).toBe(true);
   });
 
   it("recognises a speed test without keys", () => {
@@ -147,7 +145,6 @@ describe("findFields", () => {
     const fields = fieldsOf([meter("one"), meter("two"), meter("three")]);
     expect(names(fields)).toEqual(["energy open"]);
     expect(fieldOf(fields, "energy").sources).toHaveLength(3);
-    expect(fieldOf(fields, "energy").hasEnough).toBe(false);
   });
 
   it("counts the energy of a machine, but nothing else of it", () => {
@@ -458,17 +455,11 @@ describe("the choices of the user", () => {
     const fields = chosen(both, { fields: { health: "show", activity: "leave_out" } });
     expect(names(fields)).toEqual(["activity left_out", "health accepted", "technology clear"]);
     expect(fieldOf(fields, "activity")).toMatchObject({
-      hasEnough: false,
       sources: [{ id: "watch" }],
     });
     expect(names(chosen(both, { fields: { technology: "show" } }))).toContain(
       "technology accepted",
     );
-  });
-
-  it("give an accepted field enough", () => {
-    const fields = chosen(code("github"), { fields: { development: "show" } });
-    expect(fieldOf(fields, "development").hasEnough).toBe(true);
   });
 
   it("make no field without a source", () => {
