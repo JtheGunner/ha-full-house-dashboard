@@ -7,7 +7,7 @@ import type { FullHouseConfig } from "../config";
 import { discoveryOf } from "../discovery/discovery";
 import { buildHome } from "../home-model";
 import type { HomeAssistant } from "../types";
-import { openNow } from "./open-now";
+import { openNow, openOrUnsureNow } from "./open-now";
 
 const AREAS = { hall: "Hall" };
 const SHOWN: FullHouseConfig = { type: "x" };
@@ -30,6 +30,14 @@ const FRIDGE = "binary_sensor.fridge";
 const openOf = (hass: HomeAssistant, config: FullHouseConfig): ReturnType<typeof openNow> => {
   const home = buildHome(hass, config);
   return openNow(hass, config, home, discoveryOf(hass, config, home));
+};
+
+const vouchedOf = (
+  hass: HomeAssistant,
+  config: FullHouseConfig,
+): ReturnType<typeof openOrUnsureNow> => {
+  const home = buildHome(hass, config);
+  return openOrUnsureNow(hass, config, home, discoveryOf(hass, config, home));
 };
 
 const homeWith = (...entities: FixtureEntity[]): HomeAssistant =>
@@ -74,21 +82,39 @@ describe("openNow", () => {
     expect(openOf(homeWith(...fridge(state)), SHOWN)).toEqual(expected);
   });
 
-  it.each(["on", "unavailable", "unknown"])(
-    "cannot vouch for an unsure contact that is %s while the topic is hidden",
+  it.each(["on", "unavailable"])(
+    "leaves an unsure contact that is %s out of the header's numbers while the topic is hidden",
     (state) => {
       const hass = homeWith(door("cellar", "off"), ...fridge(state));
-      expect(openOf(hass, HIDDEN)).toEqual({ open: [], silent: [FRIDGE], total: 1 });
+      expect(openOf(hass, HIDDEN)).toEqual({ open: [], silent: [], total: 1 });
     },
   );
-
-  it("says nothing of an unsure contact that is off while the topic is hidden", () => {
-    const hass = homeWith(door("cellar", "off"), ...fridge("off"));
-    expect(openOf(hass, HIDDEN)).toEqual({ open: [], silent: [], total: 1 });
-  });
 
   it("is empty in a home without contacts", () => {
     expect(openOf(homeWith(), SHOWN)).toEqual({ open: [], silent: [], total: 0 });
     expect(openOf(homeWith(), HIDDEN)).toEqual({ open: [], silent: [], total: 0 });
+  });
+});
+
+describe("openOrUnsureNow", () => {
+  it.each([
+    ["on", { open: [FRIDGE], silent: [] }],
+    ["off", { open: [], silent: [] }],
+    ["unavailable", { open: [], silent: [FRIDGE] }],
+  ])("has an unsure contact that is %s, whether the topic is shown or not", (state, expected) => {
+    const hass = homeWith(door("cellar", "off"), ...fridge(state));
+    for (const config of [SHOWN, HIDDEN])
+      expect(vouchedOf(hass, config)).toEqual({ ...expected, hasContacts: true });
+  });
+
+  it("names an unsure contact in a room once", () => {
+    const [contact, other] = fridge("on") as [FixtureEntity, FixtureEntity];
+    const hass = homeWith({ ...contact, area: "hall" }, { ...other, area: "hall" });
+    for (const config of [SHOWN, HIDDEN]) expect(vouchedOf(hass, config).open).toEqual([FRIDGE]);
+  });
+
+  it("has contacts where the only one is unsure, and none in a home without any", () => {
+    expect(vouchedOf(homeWith(...fridge("off")), HIDDEN).hasContacts).toBe(true);
+    expect(vouchedOf(homeWith(), HIDDEN).hasContacts).toBe(false);
   });
 });

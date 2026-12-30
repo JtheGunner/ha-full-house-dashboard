@@ -282,18 +282,38 @@ describe("a tile of a word", () => {
     });
   });
 
-  it.each(["on", "unavailable"])(
-    "does not claim all closed with an unsure contact that is %s and Security hidden",
-    (state) => {
-      const config: FullHouseConfig = { type: "x", topics: { hide: ["security"] } };
-      const hass = homeOf(door(), ...fridge(state));
-      expect(tileOf("openings", hass, { config })).toMatchObject({
-        icon: "mdi:help-circle-outline",
+  describe("with an unsure contact and Security hidden", () => {
+    const config: FullHouseConfig = { type: "x", topics: { hide: ["security"] } };
+    const openingsWith = (state: string): MomentTile =>
+      tileOf("openings", homeOf(door(), ...fridge(state)), { config });
+
+    it("counts one that is open and lists it", () => {
+      expect(openingsWith("on")).toMatchObject({
+        state: "1 open",
+        isActive: true,
+        tap: { popup: { title: "Open", entities: [FRIDGE] } },
+      });
+    });
+
+    it("says of one that cannot be reached just that", () => {
+      expect(openingsWith("unavailable")).toMatchObject({
         state: "1 not reachable",
         tap: { popup: { title: "Not reachable", entities: [FRIDGE] } },
       });
-    },
-  );
+    });
+
+    it("says all closed while it is off", () => {
+      expect(openingsWith("off").state).toBe("All closed");
+    });
+
+    it("keeps the tile where it is the only contact", () => {
+      for (const [state, text] of [
+        ["on", "1 open"],
+        ["off", "All closed"],
+      ] as const)
+        expect(tileOf("openings", homeOf(...fridge(state)), { config }).state).toBe(text);
+    });
+  });
 
   it("has the tiles of Today that a rule names, also while the topic is hidden", () => {
     const config: FullHouseConfig = { type: "x", topics: { hide: ["today"] } };

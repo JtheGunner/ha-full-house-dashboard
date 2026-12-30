@@ -13,9 +13,6 @@ export const OPEN_ICON = "mdi:window-open-variant";
  * What stands open now, one entity for each. Without the topic Security these are the contacts of
  * the rooms, else what the topic watches and the contacts of which nobody knows where they belong.
  * `silent` cannot be reached; `total` is 0 in a home without contacts.
- *
- * Without the topic, `silent` also has the contacts beyond the rooms of which nobody knows where
- * they belong, unless they are closed: nothing may then claim that all is closed.
  */
 export function openNow(
   hass: HomeAssistant,
@@ -25,23 +22,41 @@ export function openNow(
 ): { open: string[]; silent: string[]; total: number } {
   const isOn = (id: string): boolean => isActive(hass.states[id]);
   const isUnknown = (id: string): boolean => reportedState(hass, id) === undefined;
-  const unsure = unsureOpenings(discovery);
   if (config.topics?.hide?.includes("security")) {
     const contacts = home.rooms.flatMap(({ openings }) => openings);
     return {
       open: contacts.filter(isOn),
-      silent: [
-        ...contacts.filter(isUnknown),
-        ...unsure.filter((id) => !contacts.includes(id) && reportedState(hass, id) !== "off"),
-      ],
+      silent: contacts.filter(isUnknown),
       total: contacts.length,
     };
   }
   const findings = findingsOf(hass, config, discovery.items.security);
+  const unsure = unsureOpenings(discovery);
   return {
     open: [...openIn(findings), ...unsure.filter(isOn)],
     silent: [...silentOpeningsIn(findings), ...unsure.filter(isUnknown)],
     total: findings.openings.length + unsure.length,
+  };
+}
+
+/**
+ * What may be said to be open or closed: `openNow`, and the contacts of which nobody knows where
+ * they belong also without the topic Security, where the header does not count them.
+ */
+export function openOrUnsureNow(
+  hass: HomeAssistant,
+  config: FullHouseConfig,
+  home: Home,
+  discovery: Discovery,
+): { open: string[]; silent: string[]; hasContacts: boolean } {
+  const { open, silent, total } = openNow(hass, config, home, discovery);
+  const unsure = unsureOpenings(discovery);
+  const isOn = (id: string): boolean => isActive(hass.states[id]);
+  const isUnknown = (id: string): boolean => reportedState(hass, id) === undefined;
+  return {
+    open: [...new Set([...open, ...unsure.filter(isOn)])],
+    silent: [...new Set([...silent, ...unsure.filter(isUnknown)])],
+    hasContacts: total > 0 || unsure.length > 0,
   };
 }
 

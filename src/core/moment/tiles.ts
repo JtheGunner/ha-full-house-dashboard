@@ -28,7 +28,7 @@ import {
 import type { Events } from "../topics/event-store";
 import { nextOne, shortWhen } from "../topics/events";
 import { LIGHTS_ICON, litList, litNow } from "../topics/lit-now";
-import { openingsList, openNow } from "../topics/open-now";
+import { openingsList, openOrUnsureNow } from "../topics/open-now";
 import { unsureOpenings } from "../topics/security";
 import { openCount } from "../topics/tasks";
 import type { HomeAssistant } from "../types";
@@ -222,8 +222,8 @@ function openingsTile({
   discovery,
   hasPage,
 }: TileContext): MomentTile | undefined {
-  const { open, silent, total } = openNow(hass, config, home, discovery);
-  if (total === 0) return undefined;
+  const { open, silent, hasContacts } = openOrUnsureNow(hass, config, home, discovery);
+  if (!hasContacts) return undefined;
   const tile = { id: "openings", name: t(hass, "topic_security"), kind: "cover" } as const;
   // "All closed" would be a claim about what cannot be reached.
   const isSilent = open.length === 0 && silent.length > 0;

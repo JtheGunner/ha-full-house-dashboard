@@ -19451,20 +19451,20 @@ vS, yS, bS, xS, SS, CS, wS, TS, ES, eC = e((() => {
 			}, /* @__PURE__ */ new Date()), s = o ? void 0 : this.untold(e, r), c = s && this.deviceChip(e, s), l = (t) => B(e, t) !== void 0, u = (t) => su(e.states[t]), d = s2(r), { open: f, silent: p, total: m } = (
 			// src/core/topics/open-now.ts
 			function(e, t, n, r) {
-				let i = (t) => su(e.states[t]), a = (t) => B(e, t) === void 0, o = s2(r);
+				let i = (t) => su(e.states[t]), a = (t) => B(e, t) === void 0;
 				if (t.topics?.hide?.includes("security")) {
-					let t = n.rooms.flatMap(({ openings: e }) => e);
+					let e = n.rooms.flatMap(({ openings: e }) => e);
 					return {
-						open: t.filter(i),
-						silent: [...t.filter(a), ...o.filter((n) => !t.includes(n) && B(e, n) !== "off")],
-						total: t.length
+						open: e.filter(i),
+						silent: e.filter(a),
+						total: e.length
 					};
 				}
-				let s = i2(e, t, r.items.security);
+				let o = i2(e, t, r.items.security), s = s2(r);
 				return {
-					open: [...c2(s), ...o.filter(i)],
-					silent: [...l2(s), ...o.filter(a)],
-					total: s.openings.length + o.length
+					open: [...c2(o), ...s.filter(i)],
+					silent: [...l2(o), ...s.filter(a)],
+					total: o.openings.length + s.length
 				};
 			})(e, t, n, r);
 			if (t.topics?.hide?.includes("security")) {
