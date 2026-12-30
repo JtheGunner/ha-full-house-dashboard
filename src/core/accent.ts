@@ -50,7 +50,7 @@ export type Ground = "on" | "rest" | "popup";
  */
 export const LIGHT_GROUNDS: Record<Mode, Record<Ground, string>> = {
   light: { on: "#f9f8f8", rest: GROUNDS.sky.light, popup: SKY_LIGHT["popup"]! },
-  dark: { on: "#4d717f", rest: GROUNDS.sky.dark, popup: GROUNDS.lamplight.dark },
+  dark: { on: "#4c707e", rest: GROUNDS.sky.dark, popup: GROUNDS.lamplight.dark },
 };
 
 const OPEN_LOCK = new Set(["unlocked", "open", "opening", "jammed"]);

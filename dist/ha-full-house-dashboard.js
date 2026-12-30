@@ -16869,7 +16869,7 @@ var g3, _3, v3, y3, b3, x3, S3, C3, w3, T3 = e((() => {
 			popup: y3.popup
 		},
 		dark: {
-			on: "#4d717f",
+			on: "#4c707e",
 			rest: g3.sky.dark,
 			popup: g3.lamplight.dark
 		}
