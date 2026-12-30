@@ -508,6 +508,27 @@ describe("the fields", () => {
     expect(field!.value).toBe(hex);
   });
 
+  it("says why a text does not count only after the click with which its field was left", async () => {
+    const { element } = await editor(BLACK_TO_WHITE);
+    const [field] = hexFields(element);
+    await type(element, field!, "#12");
+    const add = button(element, "Add colour");
+    const mouse = (name: string): boolean =>
+      add.dispatchEvent(new MouseEvent(name, { bubbles: true, composed: true }));
+    mouse("mousedown");
+    await leave(element, field!);
+    expect(field!.getAttribute("aria-invalid")).toBe("false");
+    mouse("mouseup");
+    await element.updateComplete;
+    expect(field!.getAttribute("aria-invalid")).toBe("false");
+    add.click();
+    await new Promise((resolve) => setTimeout(resolve));
+    await element.updateComplete;
+    expect(points(element)).toHaveLength(3);
+    expect(field!.getAttribute("aria-invalid")).toBe("true");
+    expect(reasonOf(element, field!)).toContain("#2a7b9b");
+  });
+
   it("takes a colour from the picker, also in place of an invalid text", async () => {
     const { element, colors } = await editor(THREE);
     await type(element, hexFields(element)[1]!, "green");

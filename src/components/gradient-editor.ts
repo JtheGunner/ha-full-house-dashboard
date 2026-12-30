@@ -48,6 +48,9 @@ const DRAG_START_PX = 6;
 /** Half of what a finger needs, so that the points at both ends lie within the bar. */
 const INSET_PX = 22;
 
+/** The last two take the place of the first one when something is dragged or a menu opens. */
+const PRESS_ENDS = ["mouseup", "dragend", "contextmenu"];
+
 /** One finger on the bar, on a point or beside them. */
 interface Gesture {
   pointerId: number;
@@ -324,6 +327,9 @@ export class GradientEditor extends LitElement {
   private order: number[] = [];
   private lastId = 0;
   private gesture: Gesture | undefined;
+  /** The field that was left with a press that is not over yet. */
+  private left: Field | undefined;
+  private isPressed = false;
 
   constructor() {
     super();
@@ -331,9 +337,19 @@ export class GradientEditor extends LitElement {
     this.announcement = "";
   }
 
+  override connectedCallback(): void {
+    super.connectedCallback();
+    window.addEventListener("mousedown", this.onPress, true);
+    for (const type of PRESS_ENDS) window.addEventListener(type, this.onRelease, true);
+  }
+
   override disconnectedCallback(): void {
     super.disconnectedCallback();
+    window.removeEventListener("mousedown", this.onPress, true);
+    for (const type of PRESS_ENDS) window.removeEventListener(type, this.onRelease, true);
     this.gesture = undefined;
+    this.left = undefined;
+    this.isPressed = false;
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -532,11 +548,33 @@ export class GradientEditor extends LitElement {
         this.typing = key;
       }}
       @blur=${() => {
-        this.typing = undefined;
-        if (field.isValid(this.drafts[key] ?? text)) this.dropDraft(key);
+        if (this.isPressed) this.left = field;
+        else this.leave(field);
       }}
     />`;
   }
+
+  private leave({ key, text, isValid }: Field): void {
+    if (this.typing === key) this.typing = undefined;
+    if (isValid(this.drafts[key] ?? text)) this.dropDraft(key);
+  }
+
+  private readonly onPress = (): void => {
+    this.isPressed = true;
+  };
+
+  /**
+   * A field is left as soon as something else is pressed. The reason that may appear then would push
+   * a button below it away from under the pointer, and the click would be lost, so it waits for that.
+   * A finger comes here as well: after a tap, the browser tells the events of a mouse.
+   */
+  private readonly onRelease = (): void => {
+    this.isPressed = false;
+    const { left } = this;
+    this.left = undefined;
+    // The click follows right after this event.
+    if (left) setTimeout(() => this.leave(left));
+  };
 
   private reason(hass: HomeAssistant, field: Field): TemplateResult | typeof nothing {
     if (!this.isWrong(field)) return nothing;
