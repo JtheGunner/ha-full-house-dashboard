@@ -1,7 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { largeHome } from "../../test/homes/large-home";
-import { level, reading, socket } from "../../test/homes/parts";
+import {
+  detector,
+  level,
+  reading,
+  single,
+  socket,
+  unregistered,
+  vacuum,
+} from "../../test/homes/parts";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import { bathroom, NOW, RUNNING, WASHER, washer, withSocket } from "../../test/washer";
 import type { FullHouseConfig, PopupsConfig, PopupSection } from "../core/config";
@@ -10,6 +18,7 @@ import type { StyleName } from "../core/tokens";
 import type { HomeAssistant, LovelaceCard, LovelaceCardConfig } from "../core/types";
 import { openPopup, updatePopup, type PopupTarget } from "./controller";
 import type { FullHouseSwitch } from "../components/switch";
+import { EMPTY_CONFIG } from "../cards/base-card";
 import type { EntityCard } from "../cards/entity-card";
 import type { EmbeddedCard } from "./embedded-card";
 import type { LightControls } from "./controls/light-controls";
@@ -322,6 +331,157 @@ describe("all hints", () => {
     popup.remove();
     const again = await open(popup.hass!, { hints: true });
     expect(lines(again)).toEqual(["b Battery low 3 %", "c Battery low 5 %"]);
+  });
+
+  const smoke = (id = "smoke"): FixtureEntity => ({
+    ...detector("smoke", id, "living"),
+    device: "detector",
+    deviceName: "Detector",
+    state: "on",
+  });
+  const ink = (name: string): FixtureEntity =>
+    level("marker", "printer", "living", {
+      id: `sensor.${name.toLowerCase()}`,
+      name,
+      deviceName: "Printer",
+      state: "5",
+    });
+  const plant = (problem: string): FixtureEntity => ({
+    ...unregistered("plant.fern", "problem"),
+    attributes: { friendly_name: "Fern", problem },
+  });
+  const robot = vacuum("robot", "living").map((entity) => ({
+    ...entity,
+    deviceName: "Robot",
+    state: entity.id === "vacuum.robot" ? "error" : "80",
+  }));
+  const alarm = single("alarm_control_panel", "alarm", "living", {
+    deviceName: "Siren",
+    state: "triggered",
+  });
+  /** How each line looks: whether it is quiet, whether it is a danger, and its icon. */
+  const looks = (popup: Element): unknown[] =>
+    findAll(find(popup, "fh-hint-list"), ".line").map((line) => [
+      line.classList.contains("settled"),
+      line.classList.contains("danger"),
+      line.querySelector<HTMLElement & { icon: string }>("ha-icon")!.icon,
+    ]);
+  const homeWith = (...entities: FixtureEntity[]): HomeAssistant =>
+    fixtureHass({ living: "Living room" }, entities);
+
+  it.each([
+    ["a danger", "binary_sensor.smoke", [smoke()], "off", "Detector"],
+    ["an alarm", "alarm_control_panel.alarm", [alarm], "disarmed", "Siren"],
+    ["a battery", "sensor.a_battery", [battery("a", "8")], "90", "a"],
+    ["a part", "sensor.black", [ink("Black")], "80", "Printer"],
+    ["a fault", "vacuum.robot", robot, "docked", "Robot"],
+    ["a plant", "plant.fern", [plant("moisture low")], "ok", "Fern"],
+  ])("never call %s done while nobody knows", async (_, id, entities, good, name) => {
+    const hass = homeWith(...entities);
+    const popup = await open(hass, { hints: true });
+    const told = lines(popup);
+    expect(told).toHaveLength(1);
+    expect(told[0]).toMatch(name);
+    for (const state of ["unavailable", "unknown"]) {
+      await show(popup, withState(hass, id, state));
+      expect(lines(popup)).toEqual([`${name} Not reachable`]);
+      expect(looks(popup)).toEqual([[true, false, "mdi:help-circle-outline"]]);
+    }
+    await show(popup, hass);
+    expect(lines(popup)).toEqual(told);
+    await show(popup, withState(hass, id, "unavailable"));
+    await show(popup, withState(hass, id, good));
+    expect(lines(popup)).toEqual([`${name} Done`]);
+    expect(looks(popup)).toEqual([[true, false, "mdi:check"]]);
+    const without = <T>(all: Record<string, T>): Record<string, T> =>
+      Object.fromEntries(Object.entries(all).filter(([key]) => key !== id));
+    const gone = { ...hass, states: without(hass.states), entities: without(hass.entities) };
+    await show(popup, gone);
+    expect(lines(popup)).toEqual([`${name} Not reachable`]);
+  });
+
+  it("are not done while one of several that told the problem is silent", async () => {
+    let hass = homeWith(smoke("smoke_a"), smoke("smoke_b"), ink("Black"), ink("Cyan"));
+    const popup = await open(hass, { hints: true });
+    expect(lines(popup)).toHaveLength(2);
+    const says = async (id: string, state: string): Promise<string[]> => {
+      hass = withState(hass, id, state);
+      await show(popup, hass);
+      return lines(popup);
+    };
+    await says("binary_sensor.smoke_a", "unavailable");
+    await says("sensor.black", "unavailable");
+    await says("binary_sensor.smoke_b", "off");
+    expect(await says("sensor.cyan", "90")).toEqual([
+      "Detector Not reachable",
+      "Printer Not reachable",
+    ]);
+    await says("binary_sensor.smoke_a", "off");
+    expect(await says("sensor.black", "90")).toEqual(["Detector Done", "Printer Done"]);
+  });
+
+  it("know that a plant reports its silent sensors as a problem", async () => {
+    const hass = homeWith(plant("moisture low, battery low"));
+    const popup = await open(hass, { hints: true });
+    const says = async (problem: string): Promise<string[]> => {
+      await show(popup, withState(hass, "plant.fern", "problem", { problem }));
+      return lines(popup);
+    };
+    expect(await says("moisture unavailable, battery low")).toEqual([
+      "Fern Not reachable",
+      "Fern Battery low",
+    ]);
+    expect(await says("moisture low, battery unavailable")).toEqual([
+      "Fern Moisture too low",
+      "Fern Not reachable",
+    ]);
+    expect(await says("moisture low")).toEqual(["Fern Moisture too low", "Fern Done"]);
+  });
+
+  it("keep one that is no longer listed although nothing is better", async () => {
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    try {
+      const hass = homeWith(
+        ...washer({ state: "interrupted", time: "42", changed: NOW.toISOString() }),
+      );
+      const popup = await open(hass, { hints: true });
+      expect(lines(popup)).toEqual(["Washing machine Stopped"]);
+      // After half a day it no longer reminds.
+      vi.setSystemTime(NOW.getTime() + 13 * 3_600_000);
+      await show(popup, { ...hass });
+      expect(lines(popup)).toEqual(["Washing machine Stopped"]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("wait for the settings, except for a danger", async () => {
+    let answer: (saved: object) => void = () => undefined;
+    const hass: HomeAssistant = {
+      ...homeWith(smoke(), battery("a", "8"), battery("b", "8")),
+      callWS: (() =>
+        new Promise<object>((resolve) => (answer = resolve))) as unknown as HomeAssistant["callWS"],
+    };
+    openPopup(hass, EMPTY_CONFIG, { hints: true });
+    const popup = document.querySelector<FullHousePopup>("fh-popup")!;
+    await popup.updateComplete;
+    expect(textOf(find(popup, "h2"))).toBe("Hints");
+    expect(lines(popup)).toEqual(["Detector Smoke Living room"]);
+    await show(popup, withState(hass, "binary_sensor.smoke", "off"));
+    expect(lines(popup)).toEqual(["Detector Done"]);
+    answer({ full_house: { hints: { leave_out: ["sensor.a_battery"] } }, views: [] });
+    await new Promise((resolve) => setTimeout(resolve));
+    await show(popup, popup.hass!);
+    expect(textOf(find(popup, "h2"))).toBe("1 hint");
+    expect(lines(popup)).toEqual(["Detector Done", "b Battery low 8 %"]);
+  });
+
+  it("do not say that there is none while that is not known", async () => {
+    const callWS = (() => new Promise(() => undefined)) as HomeAssistant["callWS"];
+    openPopup({ ...home(), callWS }, EMPTY_CONFIG, { hints: true });
+    const popup = document.querySelector<FullHousePopup>("fh-popup")!;
+    await popup.updateComplete;
+    expect(textOf(find(find(popup, "fh-hint-list"), ".empty"))).toBe("Loading …");
   });
 
   it("say it when there is none", async () => {

@@ -1,6 +1,7 @@
 import { entityIdOf, type EntityItem, type FullHouseConfig } from "./config";
 import { languageOf } from "./i18n";
 import { roomGroups, type DeviceGroup } from "./room-groups";
+import { reportedState } from "./state";
 import { ROOM_COLORS } from "./tokens";
 import type { HassArea, HassEntityRegistryEntry, HomeAssistant } from "./types";
 
@@ -352,13 +353,16 @@ export function buildHome(hass: HomeAssistant, config: FullHouseConfig): Home {
 
 /** Batteries that need attention, by level or by the device's own warning. */
 export function lowBatteries(hass: HomeAssistant, home: Home): string[] {
-  return home.batteries.filter((id) => {
-    const state = hass.states[id]?.state;
-    if (state === undefined) return false;
-    if (domainOf(id) === "binary_sensor") return state === "on";
-    const level = Number(state);
-    return state.trim() !== "" && Number.isFinite(level) && level <= LOW_BATTERY;
-  });
+  return home.batteries.filter((id) => isBatteryLow(hass, id));
+}
+
+/** Undefined while that is not known. */
+export function isBatteryLow(hass: HomeAssistant, id: string): boolean | undefined {
+  const state = reportedState(hass, id);
+  if (state === undefined) return undefined;
+  if (domainOf(id) === "binary_sensor") return state === "on";
+  const level = Number(state);
+  return Number.isFinite(level) ? level <= LOW_BATTERY : undefined;
 }
 
 /** The main entities of the same device, without its settings and diagnostics. */
