@@ -760,4 +760,44 @@ describe("what is private", () => {
       ["cuff", true],
     ]);
   });
+
+  describe("with states of health only", () => {
+    const state = (device: string, platform: string, key = "sleep"): FixtureEntity => ({
+      id: `binary_sensor.${device}_${key}`,
+      device,
+      key,
+      platform,
+    });
+    const privateIds = ({ privateThings }: Fields): string[] =>
+      [...privateThings].map(({ id }) => id);
+
+    it("is the device, without a value for the field", () => {
+      const fields = fieldsOf([
+        state("band", "mystery_band"),
+        state("band", "mystery_band", "heart_rate_alarm"),
+        ...server(),
+      ]);
+      expect(names(fields)).toEqual(["technology clear"]);
+      expect(privateIds(fields)).toEqual(["band"]);
+    });
+
+    it("is every source of the device, but not its activity", () => {
+      const entities = [
+        ...server("box"),
+        state("box", "mystery_other"),
+        ...pool(),
+        state("pool", "mystery_other"),
+        sensor("band", "steps", { key: "steps", platform: "mystery_band" }),
+        state("band", "mystery_band"),
+      ];
+      const fields = fieldsOf(entities);
+      expect(fieldOf(fields, "technology").sources).toMatchObject([PRIVATE]);
+      expect(fields.candidates).toMatchObject([{ id: "pool", ...PRIVATE }]);
+      expect(fieldOf(fields, "activity").sources).toMatchObject([PUBLIC]);
+      const sources = { mystery_server: "leave_out", band: "activity" } as const;
+      const chosen = fieldsOf(entities, [], { sources });
+      expect(chosen.leftOut).toMatchObject([PRIVATE]);
+      expect(fieldOf(chosen, "activity").sources).toMatchObject([PRIVATE]);
+    });
+  });
 });

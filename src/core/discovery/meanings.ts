@@ -195,5 +195,17 @@ export function meaningOf(fact: Fact): Meaning | undefined {
   return rule && { field: rule.field, name: rule.name };
 }
 
+const HEALTH_RULES = RULES.filter(({ field }) => field === "health");
+
+/**
+ * Whether an entity tells something about somebody's health. Unlike for a meaning, a state such as
+ * "asleep" is enough, and it does not matter whether another field takes the value.
+ */
+export function speaksOfHealth(fact: Fact): boolean {
+  if (!WITH_STATES.includes(fact.domain) || fact.category || isFault(fact)) return false;
+  const words = new Set(fact.key.split("_"));
+  return HEALTH_RULES.some(({ fits }) => fits(fact, words));
+}
+
 /** Whether people read such a value in everyday life; for sources without a field. */
 export const isEveryday = (fact: Fact): boolean => EVERYDAY_CLASSES.includes(fact.deviceClass);

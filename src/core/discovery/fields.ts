@@ -7,7 +7,14 @@ import { LEADING_DOMAINS } from "../home-model";
 import type { AbilityName, Doubt, Found } from "./abilities";
 import { CARRIERS, KNOWN_FIELDS } from "./integrations";
 import type { Fact, Inventory, Thing } from "./inventory";
-import { FIELD_NAMES, isEveryday, meaningOf, type FieldName, type Meaning } from "./meanings";
+import {
+  FIELD_NAMES,
+  isEveryday,
+  meaningOf,
+  speaksOfHealth,
+  type FieldName,
+  type Meaning,
+} from "./meanings";
 
 export interface Value {
   meaning: string;
@@ -24,7 +31,7 @@ export interface Source {
   /** Entities of class `problem` that come from this source itself. */
   faults: string[];
   isByHand: boolean;
-  /** Tells something about somebody's health, whatever became of it. */
+  /** Whether one of its devices tells about somebody's health, whatever became of that. */
   isPrivate: boolean;
 }
 
@@ -48,7 +55,7 @@ export interface Fields {
   candidates: Source[];
   /** Left out one by one with `topics.sources`, whatever they are. */
   leftOut: Source[];
-  /** Everything with a value about somebody's health, also if that is not enough for the field. */
+  /** Everything that tells about somebody's health, also if the field takes nothing of it. */
   privateThings: ReadonlySet<Thing>;
 }
 
@@ -65,7 +72,7 @@ export interface FieldContext {
 interface Reading {
   fact: Fact;
   thing: Thing;
-  /** The field its own meaning speaks of, also when the user put the value elsewhere. */
+  /** Missing where no field asks for it: in what is only offered, and in what the user decided. */
   field?: FieldName;
   meaning: string;
   /** Whether the user decided where it belongs. */
@@ -113,6 +120,7 @@ interface Survey {
   changingAir: Set<Thing>;
   /** Devices that are recognised as a whole or in question. */
   understood: ReadonlySet<Thing>;
+  privateThings: ReadonlySet<Thing>;
 }
 
 /** What an anchor needs to know besides the source. */
@@ -154,7 +162,7 @@ const OTHER = "other";
 export function findFields(context: FieldContext): Fields {
   const { inventory, shown, topics } = context;
   const surveyed = survey(context);
-  const { readings, chosen, faults, weather, switching, changingAir } = surveyed;
+  const { readings, chosen, faults, weather, switching, changingAir, privateThings } = surveyed;
   const homeWith = (all: Reading[]): Home => ({
     realAreas: inventory.realAreas,
     weather,
@@ -175,6 +183,11 @@ export function findFields(context: FieldContext): Fields {
       });
   const unshownHome = homeWith(readings.filter(isUnshown));
 
+  const sourceByHand = ({ id, readings: own, faults: ownFaults }: Chosen): Source => ({
+    ...sourceOf(id, own, ownFaults, privateThings),
+    isByHand: true,
+  });
+
   const fields = FIELD_NAMES.filter((name) => claims.has(name)).map((name): Field => {
     const all = claims.get(name)!;
     const byHand = all.filter((claim) => claim.chosen);
@@ -183,8 +196,17 @@ export function findFields(context: FieldContext): Fields {
     const claimed = isLeftOut && byHand.length > 0 ? byHand : all;
     const sources = claimed.map((claim) =>
       claim.chosen
-        ? chosenSource(claim.chosen)
-        : sourceOf(claim.group.id, claim.readings, faultsOf(claim.readings, faults)),
+        ? sourceByHand(claim.chosen)
+        : {
+            ...sourceOf(
+              claim.group.id,
+              claim.readings,
+              faultsOf(claim.readings, faults),
+              privateThings,
+            ),
+            // Found by itself, it holds nothing but the activity, which everybody may see.
+            ...(name === "activity" && { isPrivate: false }),
+          },
     );
     return {
       name,
@@ -197,16 +219,9 @@ export function findFields(context: FieldContext): Fields {
     };
   });
 
-  const leftOut = chosen.filter(({ choice }) => choice === "leave_out").map(chosenSource);
-  const privateThings = new Set(
-    [
-      ...ofField("health", readings),
-      ...chosen.flatMap((item) =>
-        item.choice === "health" ? item.readings : ofField("health", item.readings),
-      ),
-    ].map(({ thing }) => thing),
-  );
-  return { fields, candidates: candidatesOf(context, surveyed, claims), leftOut, privateThings };
+  const leftOut = chosen.filter(({ choice }) => choice === "leave_out").map(sourceByHand);
+  const candidates = candidatesOf(context, surveyed, claims);
+  return { fields, candidates, leftOut, privateThings };
 }
 
 function candidatesOf(
@@ -214,7 +229,7 @@ function candidatesOf(
   survey: Survey,
   claims: ReadonlyMap<FieldName, Claim[]>,
 ): Source[] {
-  const { readings, everyday, faults } = survey;
+  const { readings, everyday, faults, privateThings } = survey;
   // Many devices measure their power besides what they are for, so energy settles nothing.
   const settled = new Set(
     [...claims]
@@ -236,7 +251,7 @@ function candidatesOf(
     for (const value of values) addTo(candidates, id, value);
   }
   return [...candidates]
-    .map(([id, values]) => sourceOf(id, values, faultsOf(values, faults)))
+    .map(([id, values]) => sourceOf(id, values, faultsOf(values, faults), privateThings))
     .sort((a, b) => b.values.length - a.values.length);
 }
 
@@ -309,6 +324,7 @@ function survey({ inventory, found, doubts, topics }: FieldContext): Survey {
   const weather: Survey["weather"] = new Set();
   const switching: Survey["switching"] = new Set();
   const changingAir: Survey["changingAir"] = new Set();
+  const privateThings = new Set<Thing>();
   for (const thing of inventory.things) {
     const isUnderstood = understood.has(thing);
     for (const fact of thing.facts) {
@@ -317,14 +333,16 @@ function survey({ inventory, found, doubts, topics }: FieldContext): Survey {
       if (AIR_DOMAINS.includes(fact.domain)) changingAir.add(thing);
       const key = [thing.id, fact.platform].find((id) => sources.has(id));
       const isDecided = key !== undefined;
+      if (speaksOfHealth(fact)) privateThings.add(thing);
       if (isDecided) {
         decided.add(fact);
+        if (sources.get(key) === "health" && !fact.category) privateThings.add(thing);
         choose(chosen, key, sources.get(key)!, fact, thing);
       }
       if (knownField(fact.platform) === "none") continue;
       const meaning = meaningOf(fact);
       if (!isDecided && !isUnderstood && !thing.isService && isOfEverydayLife(fact))
-        addTo(everyday, thing, { fact, thing, field: meaning?.field, meaning: fact.deviceClass });
+        addTo(everyday, thing, { fact, thing, meaning: fact.deviceClass });
       if (!meaning) continue;
       const { field, name } = meaning;
       // What a machine uses is no part of its program, so it still counts.
@@ -346,6 +364,7 @@ function survey({ inventory, found, doubts, topics }: FieldContext): Survey {
     switching,
     changingAir,
     understood,
+    privateThings,
   };
 }
 
@@ -365,7 +384,6 @@ function choose(
   item.readings.push({
     fact,
     thing,
-    field: meaning?.field,
     meaning: meaningFor(choice, fact, meaning),
   });
 }
@@ -511,27 +529,23 @@ function faultsOf(readings: Reading[], faults: Survey["faults"]): string[] {
   );
 }
 
-const chosenSource = ({ id, choice, readings, faults }: Chosen): Source => ({
-  ...sourceOf(id, readings, faults),
-  isByHand: true,
-  // Put into activity by hand, it holds all its values, also those of health.
-  isPrivate: choice === "health" || speaksOfHealth(readings),
-});
-
-const speaksOfHealth = (readings: Reading[]): boolean =>
-  readings.some(({ field }) => field === "health");
-
-function sourceOf(id: string, readings: Reading[], faults: string[]): Source {
+function sourceOf(
+  id: string,
+  readings: Reading[],
+  faults: string[],
+  privateThings: ReadonlySet<Thing>,
+): Source {
+  const things = thingsOf(readings);
   const values = new Map<string, string[]>();
   for (const { meaning, fact } of readings) addTo(values, meaning, fact.id);
   return {
     id,
     platform: readings[0]!.fact.platform,
-    things: thingsOf(readings),
+    things,
     values: [...values].map(([meaning, entities]) => ({ meaning, entities })),
     faults,
     isByHand: false,
-    isPrivate: speaksOfHealth(readings),
+    isPrivate: things.some((thing) => privateThings.has(thing)),
   };
 }
 

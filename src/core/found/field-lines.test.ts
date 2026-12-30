@@ -21,6 +21,7 @@ import type { HomeAssistant } from "../types";
 import { changedText, stateOf } from "./choices";
 import { leaveAllOut } from "./field-choices";
 import { foundIn } from "./lines";
+import { restOf } from "./rest";
 
 const NAMES: Record<string, string> = {
   "component.mystery_code.title": "Code host",
@@ -290,6 +291,42 @@ describe("names of private devices for others", () => {
     const { lines } = pageOf(homeOf(home), configOf(topics));
     expect(lines[0]!.text).toContain("Source: A private device");
     expect(lines.map(({ text, longest }) => text + longest).join()).not.toContain("Phone");
+  });
+});
+
+describe("a device that only reports states of health", () => {
+  const state = (key: string): FixtureEntity => ({
+    id: `binary_sensor.band_${key}`,
+    device: "band",
+    key,
+    platform: "mystery_band",
+  });
+  const BAND = deviceNamed("Band", [state("sleep"), state("heart_rate_alarm")]);
+
+  it.each<[string, TopicsConfig]>([
+    ["left out", { sources: { band: "leave_out" } }],
+    ["put into a field", { sources: { band: "technology" } }],
+    ["chosen without a topic", { show: ["binary_sensor.band_sleep"] }],
+  ])("has no line for others when it is %s", (_, topics) => {
+    expect(admins(BAND, topics)).toHaveLength(1);
+    expect(others(BAND, topics)).toEqual([]);
+  });
+
+  it("is not even counted in the rest for others", () => {
+    const [mine, theirs] = [adminOf(homeOf(BAND)), homeOf(BAND)].map((hass) =>
+      restOf(hass, pageOf(hass).discovery),
+    );
+    expect(mine!.sources).toMatchObject([{ id: "mystery_band", count: 2 }]);
+    expect(theirs).toBeUndefined();
+  });
+
+  it("has no name for others as the source of a person", () => {
+    const phone = tracker("phone", "home", { device: "band" });
+    const home = [person("ada", "home", ["phone"], "phone"), phone, ...BAND];
+    const topics: TopicsConfig = { presence: { "person.ada": phone.id } };
+    expect(admins(home, topics).join()).toContain("Source: Phone");
+    expect(others(home, topics).join()).toContain("Source: A private device");
+    expect(others(home, topics).join()).not.toMatch(/Phone|Band/);
   });
 });
 

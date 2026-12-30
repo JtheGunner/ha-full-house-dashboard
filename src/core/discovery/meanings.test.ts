@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Fact } from "./inventory";
-import { isEveryday, meaningOf } from "./meanings";
+import { isEveryday, meaningOf, speaksOfHealth } from "./meanings";
 
 const fact = (rest: Partial<Fact>): Fact => ({
   id: "",
@@ -89,6 +89,33 @@ describe("meaningOf", () => {
     [{ domain: "sensor", deviceClass: "problem" }],
   ] as [Partial<Fact>][])("does not guess what %j means", (rest) => {
     expect(meaningOf(fact(rest))).toBeUndefined();
+  });
+});
+
+describe("speaksOfHealth", () => {
+  it.each([
+    [{ key: "resting_heart_rate" }],
+    [{ deviceClass: "weight", unit: "kg" }],
+    // States say it as well, although they measure nothing.
+    [{ domain: "binary_sensor", key: "sleep" }],
+    [{ domain: "binary_sensor", key: "heart_rate_alarm" }],
+    // What another field takes for its own.
+    [{ key: "active_heart_minutes", unit: "min" }],
+  ] as [Partial<Fact>][])("is true for %j", (rest) => {
+    expect(speaksOfHealth(fact(rest))).toBe(true);
+  });
+
+  it.each([
+    [{}],
+    [{ key: "steps" }],
+    [{ deviceClass: "weight", unit: "g" }],
+    [{ key: "sleep", category: "config" }],
+    [{ domain: "binary_sensor", key: "sleep", category: "diagnostic" }],
+    [{ domain: "binary_sensor", deviceClass: "problem", key: "body_sensor" }],
+    [{ domain: "switch", key: "sleep" }],
+    [{ domain: "number", deviceClass: "weight", unit: "kg" }],
+  ] as [Partial<Fact>][])("is false for %j", (rest) => {
+    expect(speaksOfHealth(fact(rest))).toBe(false);
   });
 });
 
