@@ -9,18 +9,27 @@ export interface HeadingCardConfig extends FullHouseCardConfig {
   icon?: string;
 }
 
+export const headingStyles = css`
+  h2,
+  h3 {
+    margin: 12px 4px 4px;
+    font-size: 18px;
+    line-height: 1.3;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+`;
+
+/** The title of a list, one level lower where a section with a heading holds it. Both look the same. */
+export const listHeading = (text: string, isBelow = false): TemplateResult =>
+  isBelow ? html`<h3>${text}</h3>` : html`<h2>${text}</h2>`;
+
 /** The title of a group, in the font of the dashboard. */
 export class HeadingCard extends FullHouseCard<HeadingCardConfig> {
   static override styles = [
     cardStyles,
+    headingStyles,
     css`
-      h2 {
-        margin: 12px 4px 4px;
-        font-size: 18px;
-        line-height: 1.3;
-        font-weight: 600;
-        letter-spacing: -0.01em;
-      }
       ha-icon {
         display: inline-flex;
         margin-right: 8px;

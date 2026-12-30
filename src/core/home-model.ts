@@ -1,7 +1,8 @@
 import { entityIdOf, type EntityItem, type FullHouseConfig } from "./config";
 import { languageOf } from "./i18n";
+import { roomGroups, type DeviceGroup } from "./room-groups";
 import { ROOM_COLORS } from "./tokens";
-import type { HassEntityRegistryEntry, HomeAssistant } from "./types";
+import type { HassArea, HassEntityRegistryEntry, HomeAssistant } from "./types";
 
 /** What one room shows. Every list holds entity ids, the most useful first. */
 export interface Room {
@@ -29,12 +30,14 @@ export interface Home {
   weather?: string;
 }
 
-const OPENING_CLASSES = ["window", "door", "garage_door", "opening"];
+/** What belongs to the building and can stand open. */
+export const OPENING_CLASSES = ["window", "door", "garage_door", "opening"];
+export const DANGER_CLASSES = ["smoke", "gas", "moisture", "carbon_monoxide"];
 const PRESENCE_CLASSES = ["occupancy", "presence", "motion"];
 /** Kinds that appear in a room among its devices, besides switches. */
 const DEVICE_DOMAINS = ["vacuum", "lawn_mower", "fan", "humidifier", "lock", "plant", "camera"];
 /** A switch or contact on a device of these domains is a setting of that device. */
-const LEADING_DOMAINS = [
+export const LEADING_DOMAINS = [
   "light",
   "climate",
   "cover",
@@ -63,8 +66,93 @@ export const POPUP_DOMAINS = [
 
 const domainOf = (entityId: string): string => entityId.split(".")[0] ?? "";
 
+/** All areas in the order of the user, then by name. */
+export function areasInOrder(hass: HomeAssistant, config: FullHouseConfig): HassArea[] {
+  const order = config.room_order ?? [];
+  const rank = (id: string): number => {
+    const index = order.indexOf(id);
+    return index < 0 ? order.length : index;
+  };
+  return Object.values(hass.areas).sort(
+    (a, b) => rank(a.area_id) - rank(b.area_id) || a.name.localeCompare(b.name, languageOf(hass)),
+  );
+}
+
+/** The place of an area in that order; what has none comes last. */
+export function areaRank(
+  hass: HomeAssistant,
+  config: FullHouseConfig,
+): (areaId: string | undefined) => number {
+  const areas = areasInOrder(hass, config);
+  const ranks = new Map(areas.map(({ area_id }, index) => [area_id, index]));
+  return (areaId) => ranks.get(areaId ?? "") ?? areas.length;
+}
+
+export const areaName = (config: FullHouseConfig, { area_id, name }: HassArea): string =>
+  config.rooms?.[area_id]?.name ?? name;
+
+/**
+ * Browsers and tablets offer their screen as a light, next to their media player; it is no lamp.
+ * The registry also knows a media player that is hidden.
+ */
+export function screenLights(hass: HomeAssistant): ReadonlySet<string> {
+  const entries = Object.values(hass.entities);
+  const players = new Set(
+    entries
+      .filter((entry) => domainOf(entry.entity_id) === "media_player")
+      .flatMap((entry) => entry.device_id ?? []),
+  );
+  return new Set(
+    entries
+      .filter(({ entity_id, device_id }) => domainOf(entity_id) === "light" && device_id)
+      .filter(({ device_id }) => players.has(device_id!))
+      .map(({ entity_id }) => entity_id),
+  );
+}
+
+/** A light group stands for those of its lights that are in the same list, and comes first. */
+function foldLights(
+  hass: HomeAssistant,
+  ids: string[],
+): { lights: string[]; members: Record<string, string[]> } {
+  const members: Record<string, string[]> = {};
+  for (const id of ids) {
+    const list = hass.states[id]?.attributes.entity_id;
+    if (!Array.isArray(list)) continue;
+    const inside = ids.filter((other) => other !== id && list.includes(other));
+    if (inside.length > 0) members[id] = inside;
+  }
+  const grouped = new Set(Object.values(members).flat());
+  const lights = ids
+    .filter((id) => !grouped.has(id))
+    .sort((a, b) => Number(b in members) - Number(a in members));
+  return { lights, members };
+}
+
+const sortedOf = (ids: string[], domain: string): string[] =>
+  ids.filter((id) => domainOf(id) === domain).sort();
+
+/** The single lights that a group stands for in such a list. */
+export function looseMembers(hass: HomeAssistant, ids: string[], group: string): string[] {
+  const lights = sortedOf(ids, "light").filter((id) => hass.states[id]);
+  return foldLights(hass, lights).members[group] ?? [];
+}
+
+/** Devices that no room shows, by kind as a room lists them; without those that are gone. */
+export function looseKinds(hass: HomeAssistant, ids: string[]): DeviceGroup[] {
+  const known = ids.filter((id) => hass.states[id]);
+  return roomGroups({
+    lights: foldLights(hass, sortedOf(known, "light")).lights,
+    climates: sortedOf(known, "climate"),
+    covers: sortedOf(known, "cover"),
+    media: sortedOf(known, "media_player"),
+    devices: known.filter((id) => DEVICE_DOMAINS.includes(domainOf(id))),
+  });
+}
+
 class HomeBuilder {
   private readonly hiddenIds: Set<string>;
+  private readonly screens: ReadonlySet<string>;
   private readonly byDevice = new Map<string, HassEntityRegistryEntry[]>();
 
   constructor(
@@ -72,6 +160,7 @@ class HomeBuilder {
     private readonly config: FullHouseConfig,
   ) {
     this.hiddenIds = new Set((config.hide ?? []).map(entityIdOf));
+    this.screens = screenLights(hass);
     for (const entry of Object.values(hass.entities)) {
       if (!entry.device_id) continue;
       const list = this.byDevice.get(entry.device_id);
@@ -100,23 +189,14 @@ class HomeBuilder {
       problems: main
         .map((entry) => entry.entity_id)
         .filter((id) => domainOf(id) === "binary_sensor")
-        .filter((id) => ["smoke", "gas", "moisture", "carbon_monoxide"].includes(this.classOf(id))),
+        .filter((id) => DANGER_CLASSES.includes(this.classOf(id))),
       weather: this.weather(main),
     };
   }
 
   private rooms(byArea: Map<string, string[]>): Room[] {
-    const order = this.config.room_order ?? [];
-    const rank = (id: string): number => {
-      const index = order.indexOf(id);
-      return index < 0 ? order.length : index;
-    };
-    return Object.values(this.hass.areas)
+    return areasInOrder(this.hass, this.config)
       .filter((area) => !this.config.rooms?.[area.area_id]?.hide)
-      .sort(
-        (a, b) =>
-          rank(a.area_id) - rank(b.area_id) || a.name.localeCompare(b.name, languageOf(this.hass)),
-      )
       .map((area) => this.room(area.area_id, byArea.get(area.area_id) ?? []))
       .filter((room) => room !== undefined)
       .map((room, index) => ({
@@ -133,12 +213,15 @@ class HomeBuilder {
   /** An area without anything that belongs to a real room, such as one for online services, is none. */
   private room(areaId: string, ids: string[]): Omit<Room, "color"> | undefined {
     const area = this.hass.areas[areaId]!;
-    const of = (domain: string): string[] => ids.filter((id) => domainOf(id) === domain).sort();
+    const of = (domain: string): string[] => sortedOf(ids, domain);
     const own = this.config.rooms?.[areaId];
-    const { lights, members } = this.lights(of("light").filter((id) => !this.isScreen(id)));
+    const { lights, members } = foldLights(
+      this.hass,
+      of("light").filter((id) => !this.screens.has(id)),
+    );
     const room = {
       id: areaId,
-      name: own?.name ?? area.name,
+      name: areaName(this.config, area),
       icon: own?.icon ?? area.icon ?? "mdi:home-outline",
       lights,
       lightMembers: members,
@@ -156,21 +239,6 @@ class HomeBuilder {
       (list) => list.length > 0,
     );
     return isRoom ? room : undefined;
-  }
-
-  private lights(ids: string[]): { lights: string[]; members: Record<string, string[]> } {
-    const members: Record<string, string[]> = {};
-    for (const id of ids) {
-      const list = this.hass.states[id]?.attributes.entity_id;
-      if (!Array.isArray(list)) continue;
-      const inside = ids.filter((other) => other !== id && list.includes(other));
-      if (inside.length > 0) members[id] = inside;
-    }
-    const grouped = new Set(Object.values(members).flat());
-    const lights = ids
-      .filter((id) => !grouped.has(id))
-      .sort((a, b) => Number(b in members) - Number(a in members));
-    return { lights, members };
   }
 
   private devices(ids: string[]): string[] {
@@ -259,19 +327,18 @@ class HomeBuilder {
       .filter((other) => other !== id);
   }
 
+  /** The settings and reports of a device, such as the child lock of a plug, do not lead it. */
   private belongsToOther(id: string, except: string[]): boolean {
     return this.siblings(id).some(
-      (other) => LEADING_DOMAINS.includes(domainOf(other)) && !except.includes(domainOf(other)),
+      (other) =>
+        LEADING_DOMAINS.includes(domainOf(other)) &&
+        !except.includes(domainOf(other)) &&
+        !this.hass.entities[other]?.entity_category,
     );
   }
 
   private belongsToLeadingDevice(id: string): boolean {
     return this.belongsToOther(id, []);
-  }
-
-  /** Browsers and tablets offer their screen as a light, next to their media player. */
-  private isScreen(light: string): boolean {
-    return this.siblings(light).some((other) => domainOf(other) === "media_player");
   }
 
   private isPlantReading(id: string): boolean {

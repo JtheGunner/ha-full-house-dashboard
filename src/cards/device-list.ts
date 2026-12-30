@@ -3,32 +3,39 @@ import { repeat } from "lit/directives/repeat.js";
 import { entityIdOf, type FullHouseConfig } from "../core/config";
 import type { HomeAssistant } from "../core/types";
 
-/** Several devices as tiles side by side. */
+/**
+ * Several devices as tiles side by side: at most two, unless a card around the list sets
+ * `--tile-min` to have more.
+ */
 export const deviceListStyles = css`
   .devices {
     display: grid;
     gap: var(--fh-gap);
-    grid-template-columns: repeat(auto-fill, minmax(max(140px, calc(50% - var(--fh-gap))), 1fr));
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(var(--tile-min, max(140px, calc(50% - var(--fh-gap)))), 1fr)
+    );
   }
 `;
 
 /** A device in a list, as its id or with a name and an icon for its card. */
 export type DeviceItem = string | { entity: string; name?: string; icon?: string };
 
-export function deviceList(
+/** The tiles alone, for a list that has more than devices. */
+export const deviceCards = (
   hass: HomeAssistant,
   dashboard: FullHouseConfig | undefined,
   items: DeviceItem[],
   fullName = false,
-): TemplateResult {
-  return html`<div class="devices">
-    ${repeat(items, entityIdOf, (item) => {
-      const own: Exclude<DeviceItem, string> = typeof item === "string" ? { entity: item } : item;
-      const { entity, name, icon } = own;
-      return html`<fh-entity-card
-        .hass=${hass}
-        .config=${{ type: "", entity, name, icon, full_name: fullName, dashboard }}
-      ></fh-entity-card>`;
-    })}
-  </div>`;
-}
+): unknown =>
+  repeat(items, entityIdOf, (item) => {
+    const own: Exclude<DeviceItem, string> = typeof item === "string" ? { entity: item } : item;
+    const { entity, name, icon } = own;
+    return html`<fh-entity-card
+      .hass=${hass}
+      .config=${{ type: "", entity, name, icon, full_name: fullName, dashboard }}
+    ></fh-entity-card>`;
+  });
+
+export const deviceList = (...list: Parameters<typeof deviceCards>): TemplateResult =>
+  html`<div class="devices">${deviceCards(...list)}</div>`;

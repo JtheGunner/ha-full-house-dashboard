@@ -1,8 +1,9 @@
 """The invented home. It copies the awkward parts of real ones: devices with dozens of settings,
-several raw readings per presence sensor, light groups, plants and an area for online services."""
+several raw readings per presence sensor, light groups, plants, machines behind a socket, a calendar
+that only counts, a list of somebody else's tickets and an area for online services."""
 
 DOMAIN = "full_house_demo"
-PLATFORMS = ["binary_sensor", "button", "climate", "cover", "fan", "light", "lock", "media_player", "select", "sensor", "switch", "vacuum", "weather"]
+PLATFORMS = ["binary_sensor", "button", "calendar", "climate", "cover", "fan", "light", "lock", "media_player", "select", "sensor", "switch", "todo", "vacuum", "weather"]
 
 AREAS = {
     "Wohnzimmer": "mdi:sofa",
@@ -24,7 +25,15 @@ DEVICE_NAMES = {
     "plant": "Palme",
     "living_air": "Raumklima Wohnzimmer",
     "kitchen_purifier": "Luftreiniger Küche",
+    "washer": "Waschmaschine",
+    "dryer": "Wäschetrockner",
+    "washer_plug": "Steckdose Waschmaschine",
+    "dryer_plug": "Steckdose Wäschetrockner",
+    "printer": "Drucker",
 }
+
+# Keys and states of real machines, as `ha_washdata` describes them.
+MACHINE_STATES = ["off", "idle", "starting", "running", "paused", "user_paused", "ending", "finished", "anti_wrinkle", "delay_wait", "interrupted", "force_stopped", "unknown", "clean"]
 
 # (platform, key, name, area, device, options)
 ENTITIES = [
@@ -90,6 +99,9 @@ ENTITIES = [
     ("sensor", "kitchen_purifier_motor_speed", "Motordrehzahl", "Küche", "kitchen_purifier", {"tk": "motor_speed", "unit": "rpm", "value": 640, "diagnostic": True}),
     ("switch", "kitchen_purifier_child_lock", "Kindersicherung", "Küche", "kitchen_purifier", {"tk": "child_lock"}),
     ("switch", "kitchen_purifier_buzzer", "Signalton", "Küche", "kitchen_purifier", {"tk": "buzzer"}),
+    # A paper printer prints and rests, but runs no program. Its ink has the key all printers share.
+    ("sensor", "printer", "Drucker", "Schlafzimmer", "printer", {"options": ["idle", "printing", "stopped"], "value": "idle"}),
+    *[("sensor", f"printer_{ink}", name, "Schlafzimmer", "printer", {"tk": "marker", "short_name": True, "unit": "%", "value": level, "attributes": {"marker_type": "ink", "marker_low_level": 10, "marker_high_level": 100}}) for ink, name, level in [("black", "Schwarz", 8), ("cyan", "Cyan", 64), ("magenta", "Magenta", 71), ("yellow", "Gelb", 55)]],
     ("light", "bedroom_ceiling", "Deckenlicht Schlafzimmer", "Schlafzimmer", "bedroom_ceiling", {"modes": "color_temp"}),
     ("climate", "bedroom_heating", "Heizung Schlafzimmer", "Schlafzimmer", "bedroom_trv", {"current": 18.7, "target": 18, "mode": "off"}),
     ("media_player", "bedroom_tv", "Fernseher Schlafzimmer", "Schlafzimmer", "bedroom_tv", {"state": "off"}),
@@ -98,12 +110,38 @@ ENTITIES = [
     ("light", "bath_ceiling", "Deckenlicht Badezimmer", "Badezimmer", "bath_ceiling", {"modes": "onoff"}),
     ("climate", "bath_heating", "Heizung Badezimmer", "Badezimmer", "bath_trv", {"current": 22.8, "target": 23, "mode": "heat"}),
     ("binary_sensor", "bath_leak", "Wassermelder Badezimmer", "Badezimmer", "bath_leak", {"class": "moisture"}),
+    ("sensor", "washer_state", "Zustand", "Badezimmer", "washer", {"tk": "washer_state", "options": MACHINE_STATES, "value": "running"}),
+    ("sensor", "washer_remaining", "Restzeit", "Badezimmer", "washer", {"tk": "time_remaining", "class": "duration", "value": 42}),
+    ("sensor", "washer_progress", "Fortschritt", "Badezimmer", "washer", {"tk": "cycle_progress", "unit": "%", "value": 62}),
+    ("sensor", "washer_program", "Programm", "Badezimmer", "washer", {"tk": "washer_program", "value": "Pflegeleicht"}),
+    ("sensor", "washer_phase", "Phase", "Badezimmer", "washer", {"tk": "current_phase", "value": "Spülen"}),
+    ("button", "washer_pause", "Pause", "Badezimmer", "washer", {"tk": "pause_cycle", "sets": ("washer_state", "user_paused")}),
+    ("button", "washer_resume", "Fortsetzen", "Badezimmer", "washer", {"tk": "resume_cycle", "sets": ("washer_state", "running")}),
+    ("switch", "washer_plug", "Steckdose Waschmaschine", "Badezimmer", "washer_plug", {"on": True}),
+    ("sensor", "washer_plug_power", "Leistung", "Badezimmer", "washer_plug", {"short_name": True, "class": "power", "value": 412}),
+    ("sensor", "dryer_state", "Zustand", "Badezimmer", "dryer", {"tk": "washer_state", "options": MACHINE_STATES, "value": "finished"}),
+    ("sensor", "dryer_remaining", "Restzeit", "Badezimmer", "dryer", {"tk": "time_remaining", "class": "duration", "value": 0}),
+    ("sensor", "dryer_progress", "Fortschritt", "Badezimmer", "dryer", {"tk": "cycle_progress", "unit": "%", "value": 100}),
+    ("sensor", "dryer_program", "Programm", "Badezimmer", "dryer", {"tk": "washer_program", "value": "Baumwolle"}),
+    ("switch", "dryer_plug", "Steckdose Wäschetrockner", "Badezimmer", "dryer_plug", {"on": True}),
+    ("sensor", "dryer_plug_power", "Leistung", "Badezimmer", "dryer_plug", {"short_name": True, "class": "power", "value": 2}),
     ("light", "entrance_ceiling", "Licht Eingang", "Eingang", "entrance_ceiling", {"modes": "onoff"}),
     ("binary_sensor", "front_door", "Wohnungstüre Eingang", "Eingang", "front_door", {"class": "door"}),
     ("lock", "front_lock", "Türschloss Eingang", "Eingang", "front_lock", {}),
     ("binary_sensor", "front_lock_contact", "Türschloss Eingang Kontakt", "Eingang", "front_lock", {"class": "door"}),
     ("binary_sensor", "entrance_motion", "Bewegung Eingang", "Eingang", "entrance_motion", {"class": "motion"}),
-    ("media_player", "radio_service", "Internetradio", "Online-Dienste", "radio_service", {"state": "idle"}),
-    ("sensor", "followers", "Follower", "Online-Dienste", "social", {"value": 128}),
+    ("media_player", "radio_service", "Internetradio", "Online-Dienste", "radio_service", {"state": "idle", "service": True}),
+    ("sensor", "followers", "Follower", "Online-Dienste", "social", {"value": 128, "service": True}),
+    # The days are counted from today, so that there is always something to see.
+    ("calendar", "family", "Familie", None, None, {"events": [
+        {"title": "Geburtstag Mia", "day": 0},
+        {"title": "Filmabend", "day": 0, "from": "20:30", "hours": 2},
+        {"title": "Zahnarzt", "day": 1, "from": "09:15", "hours": 1},
+        {"title": "Besuch bei den Grosseltern", "day": 4, "from": "14:00", "hours": 4},
+    ]}),
+    ("calendar", "week_numbers", "Kalenderwochen", None, None, {"counts_weeks": True}),
+    ("todo", "personal", "Persönlich", None, None, {"can_edit": True, "items": [("Pflanzen umtopfen", None), ("Velo zum Service bringen", 1), ("Geschenk für Mia einpacken", 0)]}),
+    # Such a list only repeats the tickets of a service.
+    ("todo", "tickets", "Tickets Hausverwaltung", None, None, {"items": [("Klingel im Treppenhaus prüfen", None), ("Kellerlicht ersetzen", None)]}),
     ("weather", "weather", "Wetter", None, None, {}),
 ]

@@ -174,9 +174,14 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
         <span class="name">${name}</span>
         <span class="label">${stateText(hass, state)}</span>
       </button>
-      ${deviceSwitch(hass, state, name)}
+      ${this.isSocket(hass, config.entity) ? nothing : deviceSwitch(hass, state, name)}
       ${control === nothing ? nothing : html`<div class="control">${control}</div>`}
     </div>`;
+  }
+
+  /** One tap must not cut a running program off; the popup has a button that asks. */
+  private isSocket(hass: HomeAssistant, entity: string): boolean {
+    return domainOf(entity) === "switch" && this.discovery(hass).sockets.has(entity);
   }
 
   private tap(event: Event): void {

@@ -74,7 +74,8 @@ export function otherOwnPopups(entityId: string, popups: PopupsConfig | undefine
 
 /**
  * The popup configuration with new sections for one device or its kind. Only what differs from
- * the automatic content is kept; titles and icons stay as they are.
+ * the automatic content is kept; titles and icons stay as they are. `complete` adds what the popup
+ * shows although it was not saved.
  */
 export function applySections(
   popups: PopupsConfig | undefined,
@@ -82,12 +83,11 @@ export function applySections(
   scope: EditScope,
   sections: PopupSection[],
   available: BuiltInSection[],
+  complete: (sections: PopupSection[]) => PopupSection[] = (list) => list,
 ): PopupsConfig | undefined {
   const domain = domainOf(entityId);
-  const isUnchanged = same(
-    onlyAvailable(sections, available),
-    onlyAvailable(inheritedSections(entityId, popups, scope), available),
-  );
+  const shown = (list: PopupSection[]): PopupSection[] => onlyAvailable(complete(list), available);
+  const isUnchanged = same(shown(sections), shown(inheritedSections(entityId, popups, scope)));
   const change: PopupConfig = isUnchanged ? {} : { sections };
   const entities = { ...popups?.entities };
   const domains = { ...popups?.domains };
@@ -111,12 +111,16 @@ export function applySections(
 }
 
 /** The automatic sections that can show something for a kind of device. */
-export function availableSections(entityId: string, hasControls: boolean): BuiltInSection[] {
+export function availableSections(
+  entityId: string,
+  hasControls: boolean,
+  hasUpkeep = false,
+): BuiltInSection[] {
   return BUILT_IN_SECTIONS.filter(
     (section) =>
       (section !== "controls" || hasControls) &&
       (section !== "members" || domainOf(entityId) === "light") &&
-      (section !== "upkeep" || ["vacuum", "fan"].includes(domainOf(entityId))),
+      (section !== "upkeep" || hasUpkeep || ["vacuum", "fan"].includes(domainOf(entityId))),
   );
 }
 

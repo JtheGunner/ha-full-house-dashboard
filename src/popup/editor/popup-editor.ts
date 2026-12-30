@@ -1,5 +1,6 @@
 import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
+import { discoveryFor } from "../../cards/base-card";
 import type { CustomSection, FullHouseConfig, PopupsConfig, PopupSection } from "../../core/config";
 import { SaveError, savePopups } from "../../core/dashboard-store";
 import { t, type LocaleKey } from "../../core/i18n";
@@ -17,8 +18,9 @@ import {
 } from "../../core/popup-edit";
 import { domainOf } from "../../core/state";
 import type { HomeAssistant } from "../../core/types";
+import { upkeepOf } from "../../core/upkeep";
 import { toYaml } from "../../core/yaml";
-import { hasControls } from "../controls";
+import { hasControls, needsControls, withNeededControls } from "../controls";
 import { editorStyles, footerStyles, listStyles } from "./editor-styles";
 import { isEmptySection } from "./section-editor";
 import { SortController } from "./sort-controller";
@@ -234,19 +236,21 @@ export class PopupEditor extends LitElement {
         </button>
         <span class="grow">${label}</span>
         ${
-          typeof section === "string"
-            ? tool(
-                isVisible ? "mdi:eye-outline" : "mdi:eye-off-outline",
-                isVisible ? "hide" : "show",
-                () => this.change(key, { isVisible: !isVisible }),
-              )
-            : html`${tool(
-                isOpen ? "mdi:chevron-up" : "mdi:pencil-outline",
-                "edit",
-                () => this.open(isOpen ? undefined : key),
-                isOpen,
-              )}
-              ${tool("mdi:delete-outline", "remove", () => this.removeItem(key))}`
+          section === "controls" && needsControls(hass, this.entity, this.dashboard)
+            ? nothing
+            : typeof section === "string"
+              ? tool(
+                  isVisible ? "mdi:eye-outline" : "mdi:eye-off-outline",
+                  isVisible ? "hide" : "show",
+                  () => this.change(key, { isVisible: !isVisible }),
+                )
+              : html`${tool(
+                  isOpen ? "mdi:chevron-up" : "mdi:pencil-outline",
+                  "edit",
+                  () => this.open(isOpen ? undefined : key),
+                  isOpen,
+                )}
+                ${tool("mdi:delete-outline", "remove", () => this.removeItem(key))}`
         }
       </div>
       ${
@@ -303,12 +307,24 @@ export class PopupEditor extends LitElement {
   }
 
   private available() {
-    return availableSections(this.entity, hasControls(this.entity));
+    const { hass, entity, dashboard } = this;
+    if (!hass) return availableSections(entity, false);
+    const hasUpkeep = upkeepOf(hass, dashboard, discoveryFor(hass, dashboard), entity);
+    return availableSections(entity, hasControls(hass, entity, dashboard), !!hasUpkeep);
+  }
+
+  private readonly complete = (sections: PopupSection[]): PopupSection[] => {
+    const { hass, entity, dashboard } = this;
+    return hass ? withNeededControls(hass, entity, dashboard, sections) : sections;
+  };
+
+  private draft(sections: PopupSection[]): DraftItem[] {
+    return draftOf(this.complete(sections), this.available());
   }
 
   private load(): void {
     const { popups } = this.dashboard;
-    this.items = draftOf(currentSections(this.entity, popups, this.scope), this.available());
+    this.items = this.draft(currentSections(this.entity, popups, this.scope));
     this.opened = undefined;
   }
 
@@ -353,10 +369,7 @@ export class PopupEditor extends LitElement {
   }
 
   private automatic(): DraftItem[] {
-    return draftOf(
-      inheritedSections(this.entity, this.dashboard.popups, this.scope),
-      this.available(),
-    );
+    return this.draft(inheritedSections(this.entity, this.dashboard.popups, this.scope));
   }
 
   private isAutomatic(): boolean {
@@ -388,7 +401,7 @@ export class PopupEditor extends LitElement {
     }
     const sections = visibleSections(this.items);
     const change = (popups: PopupsConfig | undefined): PopupsConfig | undefined =>
-      applySections(popups, this.entity, this.scope, sections, this.available());
+      applySections(popups, this.entity, this.scope, sections, this.available(), this.complete);
     this.isSaving = true;
     try {
       this.finish(await savePopups(hass, this.urlPath, change));

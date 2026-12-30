@@ -41,6 +41,8 @@ async function open(
   openSettings(hass, "home", config);
   const dialog = document.querySelector<SettingsDialog>("fh-settings-dialog")!;
   await settled(dialog);
+  // The link to "What was found" looks up the dashboard of the page.
+  sent = [];
   return dialog;
 }
 

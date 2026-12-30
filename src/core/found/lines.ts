@@ -1,0 +1,436 @@
+import { entityIdSet, type FullHouseConfig, type TopicName } from "../config";
+import type { Question } from "../discovery/abilities";
+import { ASKED_ABILITY, type Discovery } from "../discovery/discovery";
+import type { Thing } from "../discovery/inventory";
+import { topicOf } from "../discovery/layout";
+import { SHOWN_FROM, type Rated } from "../discovery/rating";
+import { t, type LocaleKey } from "../i18n";
+import { friendlyName, nameOfDevice, nameOnDevice } from "../names";
+import { roomName } from "../topics/security";
+import type { HomeAssistant } from "../types";
+import { distinctParts } from "../upkeep";
+import { stateOf, type LineState, type Subject } from "./choices";
+import {
+  indexOf,
+  isMissingInToday,
+  isWhole,
+  placeName,
+  placeOf,
+  type Index,
+  type Place,
+} from "./places";
+import {
+  abilityIcon,
+  abilityText,
+  PART_THINGS,
+  QUESTIONS,
+  reasonText,
+  SOCKET_ICON,
+  THINGS,
+  type LeftReason,
+} from "./words";
+
+export type FoundGroup = "shown" | "unsure" | "sockets" | "left_out";
+
+/** A line of the page "What was found". */
+export interface FoundLine {
+  key: string;
+  group: FoundGroup;
+  topic?: TopicName;
+  /** The page that shows it now; missing where no tile or list of a topic has it. */
+  place?: Place;
+  name: string;
+  text: string;
+  icon: string;
+  /** The same for lines of the same kind and reason, which can stand together. */
+  kind: string;
+  /** What such lines are together, and what applies to all of them. */
+  things: LocaleKey;
+  shared: string;
+  /** What the buttons change; without it there is nothing to choose. */
+  subject?: Subject;
+  /** What applied when the text was written. */
+  before?: LineState;
+}
+
+/** All lines in their order. */
+export function foundIn(
+  hass: HomeAssistant,
+  config: FullHouseConfig,
+  discovery: Discovery,
+): FoundLine[] {
+  const context: Context = {
+    hass,
+    config,
+    discovery,
+    index: indexOf(discovery),
+    chosen: entityIdSet(config.topics?.show),
+  };
+  const hidden = new Set(config.topics?.hide);
+  const { tiles } = discovery.layout;
+  const topics: TopicName[] =
+    tiles[0]?.topic === "household"
+      ? ["today", "household", "security"]
+      : ["today", "security", "household"];
+  const places: (Place | undefined)[] = ["today", ...tiles.map(({ topic }) => topic)];
+  const lines = [
+    ...ratedLines(context).filter(({ topic }) => !hidden.has(topic!)),
+    ...(hidden.has("security") ? [] : peopleLines(context)),
+    ...doubtLines(context).filter(({ topic }) => !hidden.has(topic!)),
+    ...[...discovery.sockets, ...discovery.switchable].map((id) => socketLine(context, id)),
+    ...topics
+      .filter((topic) => hidden.has(topic) && hasAny(discovery, topic))
+      .map((topic) => hiddenLine(hass, topic)),
+    ...withoutTopic(context),
+  ];
+  const groups: FoundGroup[] = ["shown", "unsure", "sockets", "left_out"];
+  const rank = ({ group, topic, place }: FoundLine): number =>
+    groups.indexOf(group) * 100 +
+    (group === "shown" ? places.indexOf(place) * 10 + topics.indexOf(topic!) : 0);
+  return lines
+    .map((line) =>
+      line.group === "shown"
+        ? { ...line, place: placeOf(discovery, line.topic!, line.subject?.thing) }
+        : line,
+    )
+    .sort((a, b) => rank(a) - rank(b))
+    .map((line) =>
+      line.subject ? { ...line, before: stateOf(hass, config, discovery, line.subject) } : line,
+    );
+}
+
+interface Context {
+  hass: HomeAssistant;
+  config: FullHouseConfig;
+  discovery: Discovery;
+  index: Index;
+  chosen: ReadonlySet<string>;
+}
+
+const unique = (texts: string[]): string[] => [...new Set(texts)];
+const join = (texts: (string | undefined | false)[]): string => texts.filter(Boolean).join(" · ");
+
+/** One line per device, unless the user can tell its parts apart. */
+function ratedLines(context: Context): FoundLine[] {
+  const { discovery, index } = context;
+  const devices = new Map<string, Rated[]>();
+  const lines: FoundLine[] = [];
+  for (const item of discovery.rated.flatMap((entry) => splitAnswered(context, entry))) {
+    const question = questionOf(context, item);
+    if (question) {
+      lines.push(questionLine(context, item, question));
+      continue;
+    }
+    const { ability, thing, entities, isShown } = item;
+    const topic = topicOf(ability);
+    const own = topic === "today" ? entities[0] : "";
+    const isTaken = !isShown && index.leftWhole.has(thing.id) && goesWithDevice(item);
+    const key = [topic, thing.id, own, isShown, isTaken || leftReason(context, item)].join(" ");
+    devices.set(key, [...(devices.get(key) ?? []), item]);
+  }
+  return [...lines, ...[...devices.values()].map((items) => deviceLine(context, items))];
+}
+
+/** A level whose meaning the user has given is a line of its own, where that can be changed. */
+function splitAnswered({ index }: Context, item: Rated): Rated[] {
+  const { parts, thing } = item;
+  if (!parts || index.leftWhole.has(thing.id)) return [item];
+  const others = parts.filter(({ isAnswered }) => !isAnswered);
+  const pick = (some: typeof parts): Rated => ({
+    ...item,
+    parts: some,
+    entities: some.map(({ sensor }) => sensor),
+  });
+  return [
+    ...parts.filter(({ isAnswered }) => isAnswered).map((part) => pick([part])),
+    ...(others.length > 0 ? [pick(others)] : []),
+  ];
+}
+
+/** Whether something is left out with its device, see `rate`. */
+const goesWithDevice = ({ ability }: Rated): boolean => isMain({ ability }) || ability === "wears";
+
+/** Whether an ability stands for its device. */
+const isMain = ({ ability }: Pick<Rated, "ability">): boolean =>
+  ability === "program" || ability === "cleans";
+
+/** An answered part keeps a line of its own. */
+const isPartLeftOut = ({ parts, reasons }: Rated): boolean =>
+  reasons.includes("left_out") && (parts ?? []).some(({ isAnswered }) => !isAnswered);
+
+/** The question that a decision of the user has answered, as far as it can still be seen. */
+function questionOf(
+  { index, discovery }: Context,
+  { ability, parts, program, thing }: Rated,
+): Question | undefined {
+  // A machine that was left out together with its parts is one line with them.
+  if (ability === "program")
+    return program || discovery.rated.some((item) => item.thing === thing && isPartLeftOut(item))
+      ? undefined
+      : "is_program";
+  if (ability !== "wears" || index.leftWhole.has(thing.id)) return undefined;
+  return !parts || parts[0]?.isAnswered ? "left_or_used" : undefined;
+}
+
+const areaOf = ({ hass, config }: Context, thing: Thing, id: string): string | undefined => {
+  const fact = thing.facts.find((other) => other.id === id);
+  return roomName(hass, config, fact?.areaId ?? thing.areaId);
+};
+
+const askedSubject = (thing: Thing, id: string, question: Question): Subject => ({
+  type: "question",
+  question,
+  thing,
+  ids: [id],
+  leads: [id],
+  leave: [id],
+});
+
+/** What was in question and has an answer now. */
+function questionLine(context: Context, item: Rated, question: Question): FoundLine {
+  const { hass } = context;
+  const { thing, ability, isShown, parts } = item;
+  const id = item.entities[0]!;
+  const meaning = parts?.[0]?.isUsed ? "found_read_used" : "found_read_left";
+  const shared = t(hass, isShown ? "found_part" : "found_by_user");
+  return {
+    key: `asked ${id}`,
+    group: isShown ? "shown" : "left_out",
+    topic: topicOf(ability),
+    name: friendlyName(hass.states[id], id),
+    text: isShown ? join([shared, t(hass, meaning), areaOf(context, thing, id)]) : shared,
+    icon: abilityIcon(ability),
+    kind: `${question} ${isShown}`,
+    things: question === "left_or_used" ? PART_THINGS : THINGS[ability],
+    shared,
+    subject: askedSubject(thing, id, question),
+  };
+}
+
+/** No choice could bring it back. */
+const isTodayGone = ({ layout }: Discovery, { ability }: Rated): boolean =>
+  layout.isTodayGone === true && topicOf(ability) === "today";
+
+/** Why something is not shown, the reason that explains most first. */
+function leftReason({ discovery }: Context, item: Rated): LeftReason | undefined {
+  const order: LeftReason[] = [
+    "left_out",
+    "too_many",
+    "only_counts",
+    "device_schedule",
+    "mirror",
+    "service",
+  ];
+  if (isTodayGone(discovery, item)) return "today_gone";
+  if (item.isShown) return isMissingInToday(discovery, item) ? "default_list" : undefined;
+  return order.find((reason) => (item.reasons as string[]).includes(reason));
+}
+
+/** What of it is only shown because the user says so, see `understand` and `rate`. */
+function needWord({ ability, asked, entities, parts, points, program }: Rated): string[] {
+  if (asked) return program ? [program.state] : entities;
+  const answered = (parts ?? []).filter(({ isAnswered }) => isAnswered);
+  if (answered.length > 0) return answered.map(({ sensor }) => sensor);
+  return ability !== "danger" && points < SHOWN_FROM ? entities.slice(0, 1) : [];
+}
+
+/**
+ * The parts of a machine that only the user made one. Left out, it is no machine any more, so its
+ * parts do not go with it by themselves.
+ */
+const partsAlong = ({ rated }: Discovery, { asked, program, thing }: Rated): Rated[] =>
+  asked && program
+    ? rated.filter((item) => item.thing === thing && item.isShown && item.ability === "wears")
+    : [];
+
+function deviceLine(context: Context, items: Rated[]): FoundLine {
+  const { hass, discovery, chosen } = context;
+  // The main ability first: it stands for the device.
+  const [main, ...others] = [...items].sort((a, b) => Number(isMain(b)) - Number(isMain(a)));
+  const { thing, ability } = main!;
+  const topic = topicOf(ability);
+  const along = partsAlong(discovery, main!);
+  const lead = main!.program?.state ?? main!.entities[0]!;
+  const isShown = main!.isShown && !isMissingInToday(discovery, main!);
+  const isGone = isTodayGone(discovery, main!);
+  const reason = leftReason(context, main!);
+  const whole = isWhole(main!);
+  // A part that was left out before its device would else come back with it.
+  const meant = whole && !main!.isShown ? items.filter(({ parts }) => !parts) : items;
+  const ids = unique([...meant, ...along].flatMap(({ entities }) => entities));
+  // What is left out as a whole says no more than what it is.
+  const told = whole && !isShown ? [main!] : [main!, ...others];
+  const what = unique(told.map((item) => abilityText(hass, item)));
+  const isChosen = ids.some((id) => chosen.has(id));
+  const why = isShown ? isChosen && t(hass, "found_chosen") : reason && reasonText(hass, reason);
+  // Which calendars that concerns is only known when their events arrive. A chosen one keeps all.
+  const note = isShown && ability === "events" && !isChosen && t(hass, "found_counting");
+  const isOne = ids.length === 1 || !lead.startsWith("binary_sensor.");
+  const name =
+    topic === "household" || !isOne
+      ? nameOfDevice(hass, lead)
+      : friendlyName(hass.states[lead], lead);
+  return {
+    key: `${topic} ${isShown} ${lead}`,
+    group: isShown ? "shown" : "left_out",
+    topic,
+    name,
+    text: join([
+      ...unique(told.map((item) => withParts(hass, item))),
+      isShown && areaOf(context, thing, lead),
+      note,
+      why,
+    ]),
+    icon: abilityIcon(ability, lead),
+    kind: [topic, isShown, ...items.map((item) => item.ability), reason, note].join(" "),
+    things: THINGS[ability],
+    shared: join([...what, note, !isShown && why]),
+    subject: isGone
+      ? undefined
+      : {
+          type: "device",
+          thing,
+          ids,
+          leads: unique([lead, ...[...meant, ...along].flatMap(needWord)]),
+          // The parts of a real machine go with it, see `rate`.
+          leave: whole
+            ? unique([
+                lead,
+                ...[...others.filter(({ ability }) => ability !== "wears"), ...along].flatMap(
+                  ({ entities }) => entities,
+                ),
+              ])
+            : ids,
+        },
+  };
+}
+
+const MAX_PARTS = 4;
+
+/** Names the parts, so that a device of which only one was left out can be told apart. */
+function withParts(hass: HomeAssistant, item: Rated): string {
+  const text = abilityText(hass, item);
+  if (!item.parts) return text;
+  const names = distinctParts(hass, item.parts).map(({ sensor }) => nameOnDevice(hass, sensor));
+  const more = names.length - MAX_PARTS;
+  const rest = more > 0 ? ` ${t(hass, "and_more").replace("{count}", String(more))}` : "";
+  return `${text}: ${names.slice(0, MAX_PARTS).join(", ")}${rest}`;
+}
+
+/** Without Security there is no place for people, and no choice either. */
+function peopleLines({ hass, config, discovery, chosen }: Context): FoundLine[] {
+  const { people, layout } = discovery;
+  const leftOut = entityIdSet(config.topics?.leave_out);
+  return people.map((id) => {
+    const isPlaced = placeOf(discovery, "security") !== undefined;
+    const isShown = isPlaced && layout.people.includes(id);
+    const hasPlace = isShown || (isPlaced && leftOut.has(id));
+    const why = !hasPlace
+      ? "found_with_security"
+      : !isShown
+        ? "found_by_user"
+        : chosen.has(id) && "found_chosen";
+    const shared = join([t(hass, "found_person"), !isShown && why && t(hass, why)]);
+    return {
+      key: `person ${id}`,
+      group: isShown ? "shown" : "left_out",
+      topic: "security",
+      name: friendlyName(hass.states[id], id),
+      text: join([t(hass, "found_person"), why && t(hass, why)]),
+      icon: abilityIcon("person"),
+      kind: `person ${isShown}`,
+      things: THINGS.person,
+      shared,
+      subject: hasPlace ? { type: "device", ids: [id], leads: [id], leave: [id] } : undefined,
+    };
+  });
+}
+
+function doubtLines({ hass, discovery, index }: Context): FoundLine[] {
+  return discovery.doubts
+    .filter(({ thing, question }) => question !== "left_or_used" || !index.leftWhole.has(thing.id))
+    .map(({ thing, entity, question }) => {
+      const ability = ASKED_ABILITY[question];
+      const text = t(hass, QUESTIONS[question].text);
+      return {
+        key: `asked ${entity}`,
+        group: "unsure",
+        topic: topicOf(ability),
+        name: friendlyName(hass.states[entity], entity),
+        text,
+        icon: abilityIcon(ability),
+        kind: question,
+        things: QUESTIONS[question].things,
+        shared: text,
+        subject: askedSubject(thing, entity, question),
+      };
+    });
+}
+
+function socketLine({ hass, config, discovery }: Context, id: string): FoundLine {
+  const hasSwitch = !discovery.sockets.has(id);
+  const shared = t(hass, hasSwitch ? "found_has_switch" : "found_no_switch");
+  const entry = hass.entities[id];
+  const area = entry?.area_id ?? hass.devices[entry?.device_id ?? ""]?.area_id ?? undefined;
+  return {
+    key: `socket ${id}`,
+    group: "sockets",
+    name: friendlyName(hass.states[id], id),
+    text: join([shared, roomName(hass, config, area)]),
+    icon: SOCKET_ICON,
+    kind: `socket ${hasSwitch}`,
+    things: "found_socket_list",
+    shared,
+    subject: { type: "socket", ids: [id], leads: [id], leave: [id] },
+  };
+}
+
+const hasAny = ({ rated, doubts }: Discovery, topic: TopicName): boolean =>
+  rated.some(({ ability }) => topicOf(ability) === topic) ||
+  doubts.some(({ question }) => topicOf(ASKED_ABILITY[question]) === topic);
+
+function hiddenLine(hass: HomeAssistant, topic: TopicName): FoundLine {
+  const text = t(hass, "found_topic_hidden");
+  return {
+    key: `hidden ${topic}`,
+    group: "left_out",
+    name: t(hass, placeName(topic)),
+    text,
+    icon: "mdi:eye-off-outline",
+    kind: `hidden ${topic}`,
+    things: "devices",
+    shared: text,
+  };
+}
+
+/** What the user wants to see in vain. An entity that does not exist has nothing to say here. */
+function withoutTopic({ hass, config, discovery, index, chosen }: Context): FoundLine[] {
+  const hidden = entityIdSet(config.hide);
+  const text = t(hass, "found_no_topic");
+  return [...chosen]
+    .filter(
+      (id) =>
+        hass.states[id] &&
+        !hidden.has(id) &&
+        !index.rated.has(id) &&
+        !index.doubts.has(id) &&
+        !discovery.people.includes(id),
+    )
+    .map((id) => ({
+      key: `none ${id}`,
+      group: "left_out",
+      name: friendlyName(hass.states[id], id),
+      text,
+      icon: "mdi:help-circle-outline",
+      kind: "none",
+      things: "entities",
+      shared: text,
+    }));
+}
+
+/** Where the dashboard builds itself without any topic, what was found stays where it is, which has to be said. */
+export const isAlone = ({ layout }: Discovery, lines: FoundLine[]): boolean =>
+  layout.tiles.length === 0 &&
+  lines.some(
+    ({ group, topic }) => group === "shown" && (topic === "household" || topic === "security"),
+  );

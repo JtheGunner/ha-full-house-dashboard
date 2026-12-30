@@ -6,10 +6,11 @@ import { expect, test } from "./support/fixtures";
 
 const TYPE = "custom:full-house";
 const LIGHT = "light.kitchen_ceiling";
+const WASHER = "Waschmaschine";
 
 interface Saved {
   strategy?: object;
-  full_house?: { style?: string; popups?: object };
+  full_house?: { style?: string; popups?: object; topics?: object };
   views: object[];
 }
 
@@ -42,7 +43,7 @@ async function takeControl(page: Page, press: Press): Promise<void> {
   // Home Assistant is in edit mode now, where the gear would have no use.
   await expect(page.locator("fh-header-card").first()).toBeVisible();
   await expect(page.getByRole("button", { name: en.dashboard_settings })).toHaveCount(0);
-  await press(page.locator("hui-root").getByRole("button", { name: "Done" }));
+  await press(page.locator("hui-root").getByRole("button", { name: "Done", exact: true }));
 }
 
 async function chooseStyle(page: Page, press: Press, label: string): Promise<void> {
@@ -148,4 +149,45 @@ test("a popup is customised after taking control", async ({
   expect((await saved(homeAssistant, dashboard)).full_house).toMatchObject({
     popups: { entities: { [LIGHT]: {} } },
   });
+});
+
+test("a choice on what was found counts for all cards after taking control", async ({
+  page,
+  dashboard,
+  press,
+  homeAssistant,
+}) => {
+  await page.goto(`${dashboard}/home`);
+  const machine = page.locator("fh-active-card fh-appliance-card", { hasText: WASHER });
+  await expect(machine).toBeVisible();
+  await takeControl(page, press);
+  const before = await saved(homeAssistant, dashboard);
+
+  // Without loading the page again: the gear leads to the page.
+  await press(page.getByRole("button", { name: en.dashboard_settings }));
+  await press(
+    page.getByRole("dialog", { name: en.dashboard_settings }).getByRole("link", { name: en.found }),
+  );
+  await expect(page).toHaveURL(/\/topic-found$/);
+  const card = page.locator("fh-found-card");
+  await expect(card).toContainText(en.found_note_by_hand);
+  await press(card.getByRole("button", { name: `${en.leave_out}: ${WASHER}` }));
+  await expect(card.getByRole("button", { name: `${en.show}: ${WASHER}` })).toBeVisible();
+  await expect
+    .poll(async () => (await saved(homeAssistant, dashboard)).full_house)
+    .toMatchObject({ type: TYPE, topics: { leave_out: [expect.stringContaining("washer")] } });
+  expect((await saved(homeAssistant, dashboard)).views).toEqual(before.views);
+
+  await page.goto(`${dashboard}/home`);
+  await expect(page.locator("fh-room-card").first()).toBeVisible();
+  await expect(machine).toHaveCount(0);
+  await page.goto(`${dashboard}/topic-found`);
+  await press(card.getByRole("button", { name: new RegExp(`^${en.found_left_out}`) }));
+  await press(card.getByRole("button", { name: `${en.show}: ${WASHER}` }));
+  // Loading another page would break off what is being saved.
+  await expect
+    .poll(async () => (await saved(homeAssistant, dashboard)).full_house?.topics ?? {})
+    .not.toHaveProperty("leave_out");
+  await page.goto(`${dashboard}/home`);
+  await expect(machine).toBeVisible();
 });

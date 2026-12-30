@@ -1,22 +1,27 @@
 import { css, html, nothing, LitElement, type PropertyValues, type TemplateResult } from "lit";
 import { keyed } from "lit/directives/keyed.js";
-import { accentStyle, deviceColor } from "../core/accent";
+import { accentStyle, deviceColor, machineColor } from "../core/accent";
 import { isPlain, KINDS, modeOf, styleOf } from "../core/tokens";
-import { homeOf, EMPTY_CONFIG } from "../cards/base-card";
+import { discoveryFor, homeOf, EMPTY_CONFIG } from "../cards/base-card";
 import { deviceList, deviceListStyles } from "../cards/device-list";
 import { deviceSwitch } from "../components/switch";
 import { entityIdOf, resolvePopup, type FullHouseConfig, type PopupSection } from "../core/config";
 import { presetOf } from "../core/device-preset";
-import { deviceEntities, roomOf } from "../core/home-model";
+import { machineFor } from "../core/discovery/discovery";
+import type { Rated } from "../core/discovery/rating";
+import { deviceEntities, looseMembers, roomOf } from "../core/home-model";
 import { t } from "../core/i18n";
-import { friendlyName, nameInRoom, nameOnDevice } from "../core/names";
-import { inUpkeep, readingsOf } from "../core/preset";
+import { friendlyName, nameInRoom, nameOfDevice, nameOnDevice } from "../core/names";
+import { inUpkeep, partLevels, readingsOf } from "../core/preset";
 import { domainOf, isActive, isUnavailable, lookOf, stateText } from "../core/state";
+import { iconOfParts } from "../core/topics/household";
+import { isBusy, machineOf } from "../core/topics/machine";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
+import { hasDuePart, partsOnlyOf, upkeepOf, type Upkeep } from "../core/upkeep";
 import { currentUrlPath } from "../core/saved-dashboard";
 import { onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
 import { BackButton } from "./back-button";
-import { controlsFor } from "./controls";
+import { controlsFor, withNeededControls, withUpkeep } from "./controls";
 import type { PopupTarget } from "./controller";
 import { frameStyles } from "./frame-styles";
 import type { PopupEditor } from "./editor/popup-editor";
@@ -57,8 +62,8 @@ export class FullHousePopup extends LitElement {
         text-wrap: balance;
         color: var(--fh-text-soft);
       }
-      /* Beside a switch the state changes with a tap and must not add a line. */
-      .titles:has(+ fh-switch) .label {
+      /* Where a tap switches the device, its state changes and must not add a line. */
+      .titles:is(.steady, :has(+ fh-switch)) .label {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -125,6 +130,13 @@ export class FullHousePopup extends LitElement {
   private stopListening: (() => void) | undefined;
   /** The readings each device had when it was opened; their rows stay when one drops out. */
   private readonly readings = new Map<string, string[]>();
+  /**
+   * Whether a part was due when the popup of the device was opened. Then its upkeep is shown whatever
+   * sections were saved, and it stays when the part is reset.
+   */
+  private readonly wasDue = new Map<string, boolean>();
+  /** The devices whose upkeep has had lines; its heading stays when their sensors drop out. */
+  private readonly withLines = new Set<string>();
   /** Whether the popup closes the dialog itself; any other close is only a request. */
   private isClosing = false;
 
@@ -230,8 +242,43 @@ export class FullHousePopup extends LitElement {
     if (!("entityId" in target))
       return accentStyle(target.kind && KINDS[target.kind][mode], SOLID_STYLE, mode);
     const room = roomOf(hass, homeOf(hass, this.dashboard), target.entityId);
-    const color = deviceColor(hass.states[target.entityId], style, mode, room);
+    const state = hass.states[target.entityId];
+    const machine = this.machine(hass, target.entityId);
+    const color = machine
+      ? machineColor(machineOf(hass, machine, new Date()), state, style, mode, room)
+      : deviceColor(state, style, mode, room);
     return accentStyle(color, SOLID_STYLE, mode);
+  }
+
+  private machine(hass: HomeAssistant, entityId: string): Rated | undefined {
+    return machineFor(discoveryFor(hass, this.dashboard), entityId);
+  }
+
+  private upkeep(hass: HomeAssistant, entityId: string): Upkeep | undefined {
+    return upkeepOf(hass, this.dashboard, discoveryFor(hass, this.dashboard), entityId);
+  }
+
+  /** A vacuum of whose parts nothing is known has no lines, so it needs no heading either. */
+  private hasUpkeepLines(hass: HomeAssistant, entityId: string): boolean {
+    const upkeep = this.upkeep(hass, entityId);
+    if (!upkeep) return false;
+    if (upkeep.keepsUnknownParts || partLevels(hass, upkeep).length > 0)
+      this.withLines.add(entityId);
+    return this.withLines.has(entityId);
+  }
+
+  private sections(hass: HomeAssistant, entityId: string, saved: PopupSection[]): PopupSection[] {
+    const sections = withNeededControls(hass, entityId, this.dashboard, saved);
+    const isDue =
+      this.wasDue.get(entityId) ??
+      hasDuePart(hass, this.dashboard, discoveryFor(hass, this.dashboard), entityId);
+    this.wasDue.set(entityId, isDue);
+    return isDue ? withUpkeep(sections) : sections;
+  }
+
+  /** Whether a switch probably gives a machine its power; its controls ask before they cut it off. */
+  private isSocket(hass: HomeAssistant, entityId: string): boolean {
+    return discoveryFor(hass, this.dashboard).sockets.has(entityId);
   }
 
   private onClose(event: Event): void {
@@ -255,6 +302,13 @@ export class FullHousePopup extends LitElement {
     circle: TemplateResult,
     entityId?: string,
   ): TemplateResult {
+    const isSocket = entityId !== undefined && this.isSocket(hass, entityId);
+    // Their state changes while the popup is open, and must not move what is below.
+    const isSteady = isSocket || (entityId !== undefined && !!this.machine(hass, entityId));
+    const toggle =
+      entityId && !isSocket && !this.isEditing
+        ? deviceSwitch(hass, hass.states[entityId], title)
+        : nothing;
     return html`<header>
       ${
         this.stack.length > 1 || this.isEditing
@@ -264,11 +318,11 @@ export class FullHousePopup extends LitElement {
           : nothing
       }
       ${circle}
-      <div class="titles">
+      <div class="titles ${isSteady ? "steady" : ""}">
         <h2 id="title" tabindex="-1">${title}</h2>
         <div class="label">${label}</div>
       </div>
-      ${entityId && !this.isEditing ? deviceSwitch(hass, hass.states[entityId], title) : nothing}
+      ${toggle}
       <button class="tool" aria-label=${t(hass, "close")} @click=${this.requestClose}>
         <ha-icon icon="mdi:close"></ha-icon>
       </button>
@@ -321,17 +375,30 @@ export class FullHousePopup extends LitElement {
   private entity(hass: HomeAssistant, entityId: string): TemplateResult {
     const state = hass.states[entityId];
     const popup = resolvePopup(entityId, this.dashboard.popups);
-    const circle = html`<span class="circle ${isActive(state) ? "active" : ""}">
-      <ha-icon .icon=${popup.icon ?? lookOf(state).icon}></ha-icon>
+    const machine = this.machine(hass, entityId);
+    const now = new Date();
+    const view = machine && machineOf(hass, machine, now);
+    const partsOnly = partsOnlyOf(discoveryFor(hass, this.dashboard), entityId);
+    const isOn = machine ? isBusy(hass, machine, now) : !partsOnly && isActive(state);
+    const icon = partsOnly ? iconOfParts(state) : (view ?? lookOf(state)).icon;
+    const circle = html`<span class="circle ${isOn ? "active" : ""}">
+      <ha-icon .icon=${popup.icon ?? icon}></ha-icon>
     </span>`;
     const room = roomOf(hass, homeOf(hass, this.dashboard), entityId)?.name;
-    const title = popup.title ?? nameInRoom(friendlyName(state, entityId), room);
-    const label = [room, stateText(hass, state)].filter(Boolean).join(" · ");
+    const name = partsOnly
+      ? nameOfDevice(hass, entityId)
+      : (view?.name ?? friendlyName(state, entityId));
+    const title = popup.title ?? nameInRoom(name, room);
+    // The level of one part says nothing about the device.
+    const stateId = partsOnly ? partsOnly.state : entityId;
+    const stated = stateId && stateText(hass, hass.states[stateId]);
+    const label = [room, stated].filter(Boolean).join(" · ");
+    const sections = this.sections(hass, entityId, popup.sections);
     return html`${this.header(hass, title, label, circle, entityId)}
     ${keyed(
       entityId,
       html`<div class="body ${this.isEditing ? "editing" : ""}">
-        ${this.isEditing ? this.editor(entityId) : this.content(hass, entityId, popup.sections)}
+        ${this.isEditing ? this.editor(entityId) : this.content(hass, entityId, sections)}
       </div>`,
     )}`;
   }
@@ -371,6 +438,15 @@ export class FullHousePopup extends LitElement {
     ></fh-popup-editor>`;
   }
 
+  /** The lights that a group stands for, in its room or in the list of what no room shows. */
+  private singleLights(hass: HomeAssistant, group: string): string[] {
+    const { rooms } = homeOf(hass, this.dashboard);
+    const room = rooms.find(({ lightMembers }) => group in lightMembers);
+    if (room) return room.lightMembers[group]!;
+    const { unassigned } = discoveryFor(hass, this.dashboard).layout;
+    return looseMembers(hass, unassigned.entities, group);
+  }
+
   private section(
     hass: HomeAssistant,
     entityId: string,
@@ -379,15 +455,13 @@ export class FullHousePopup extends LitElement {
   ): TemplateResult | typeof nothing {
     if (section === "controls") return this.controls(hass, entityId);
     if (section === "members") {
-      const members = homeOf(hass, this.dashboard).rooms.flatMap(
-        (room) => room.lightMembers[entityId] ?? [],
-      );
+      const members = this.singleLights(hass, entityId);
       return members.length === 0
         ? nothing
         : this.block(t(hass, "single_lights"), this.entityCards(members));
     }
     if (section === "upkeep")
-      return presetOf(hass, entityId, this.dashboard.hide)?.parts.length
+      return this.hasUpkeepLines(hass, entityId)
         ? this.block(
             t(hass, "upkeep"),
             html`<fh-upkeep-controls
@@ -397,22 +471,27 @@ export class FullHousePopup extends LitElement {
             ></fh-upkeep-controls>`,
           )
         : nothing;
-    if (section === "history")
+    if (section === "history") {
+      const isOfPart = partsOnlyOf(discoveryFor(hass, this.dashboard), entityId);
+      const title = [t(hass, "history"), isOfPart && nameOnDevice(hass, entityId)];
       return this.block(
-        t(hass, "history"),
+        title.filter(Boolean).join(" · "),
         this.card({ type: "history-graph", hours_to_show: 24, entities: [entityId] }),
       );
+    }
     if (section === "device") {
       const others = this.others(hass, entityId, all);
       const isKnown = presetOf(hass, entityId, this.dashboard.hide) !== undefined;
-      // Home Assistant's own row would unlock with one tap; our card leads to the popup, which asks.
-      const locks = others.filter((id) => domainOf(id) === "lock");
-      const rows = others.filter((id) => domainOf(id) !== "lock");
+      // Home Assistant's own row would unlock, or switch a machine off, with one tap; our card leads
+      // to the popup, which asks.
+      const asks = (id: string): boolean => domainOf(id) === "lock" || this.isSocket(hass, id);
+      const guarded = others.filter(asks);
+      const rows = others.filter((id) => !asks(id));
       return others.length === 0
         ? nothing
         : this.block(
             t(hass, "also_on_device"),
-            html`${this.entityCards(locks)}
+            html`${this.entityCards(guarded)}
             ${
               rows.length > 0
                 ? this.card({
@@ -440,6 +519,7 @@ export class FullHousePopup extends LitElement {
   private others(hass: HomeAssistant, entityId: string, sections: PopupSection[]): string[] {
     const { hide } = this.dashboard;
     const preset = presetOf(hass, entityId, hide);
+    const upkeep = this.upkeep(hass, entityId);
     const hasControls = sections.includes("controls");
     const hasUpkeep = sections.includes("upkeep");
     const readings = hasControls && hasUpkeep ? readingsOf(preset) : undefined;
@@ -449,9 +529,11 @@ export class FullHousePopup extends LitElement {
       this.readings.set(entityId, known);
       return known;
     }
-    const shown = preset
-      ? [...(hasControls ? preset.controls : []), ...(hasUpkeep ? inUpkeep(preset) : [])]
-      : [];
+    const machine = this.machine(hass, entityId);
+    const shown = [
+      ...(hasControls ? (preset?.controls ?? machine?.entities ?? []) : []),
+      ...(hasUpkeep && upkeep ? inUpkeep(upkeep) : []),
+    ];
     return deviceEntities(hass, entityId, hide)
       .filter((id) => !shown.includes(id))
       .slice(0, MAX_DEVICE_ENTITIES);

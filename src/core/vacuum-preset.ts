@@ -1,8 +1,9 @@
 import type { EntityItem } from "./config";
 import type { LocaleKey } from "./i18n";
+import { nameOnDevice } from "./names";
 import { recognise, type DevicePreset } from "./preset";
-import { domainOf } from "./state";
-import type { HassEntityRegistryEntry, HomeAssistant } from "./types";
+import { domainOf, stateText } from "./state";
+import type { HassEntityRegistryEntry, HassEntityState, HomeAssistant } from "./types";
 
 /**
  * What matters among the many entities of a robot vacuum. They are recognised by the key their
@@ -140,6 +141,16 @@ const PARTS: { sensors: string[]; resets: string[] }[] = [
 /** Ecovacs names every part and its button alike. */
 const LIFESPAN = "lifespan_";
 
+/** The keys of the buttons that reset a part, by the key of its sensor; undefined for no known part. */
+export const vacuumPartResets = (sensorKey: string): string[] | undefined =>
+  sensorKey.startsWith(LIFESPAN)
+    ? [`reset_${sensorKey}`]
+    : PARTS.find(({ sensors }) => sensors.includes(sensorKey))?.resets;
+
+/** The first key of the part; also joins keys without a word in common, such as `sensor_time_left`. */
+export const mainPartKey = (sensorKey: string): string =>
+  PARTS.find(({ sensors }) => sensors.includes(sensorKey))?.sensors[0] ?? sensorKey;
+
 /** The device of an entity, and its station where the integration makes that a device of its own. */
 function devicesOf(hass: HomeAssistant, entityId: string): Set<string> {
   const own = hass.entities[entityId]?.device_id;
@@ -171,7 +182,7 @@ export function vacuumPreset(
   const lifespans = keys
     .filter((key) => key.startsWith(`sensor.${LIFESPAN}`))
     .map((key) => key.slice("sensor.".length))
-    .map((key) => ({ sensors: [key], resets: [`reset_${key}`] }));
+    .map((key) => ({ sensors: [key], resets: vacuumPartResets(key) ?? [] }));
   const preset: VacuumPreset = {
     settings: all("select", SETTINGS),
     actions: ACTIONS.flatMap(({ keys, label, icon }) =>
@@ -211,6 +222,23 @@ export function isAlerting(hass: HomeAssistant, entityId: string): boolean {
 /** Whether the entity tells why the vacuum is in the state `error`, unlike a full dust bag or a fault of the station. */
 export const reportsError = (hass: HomeAssistant, entityId: string): boolean =>
   ERRORS.includes(hass.entities[entityId]?.translation_key ?? "");
+
+/** What is wrong, as an alerting entity says it. */
+export function alertText(hass: HomeAssistant, entityId: string): string {
+  const name = nameOnDevice(hass, entityId);
+  if (domainOf(entityId) === "binary_sensor") return name;
+  const state = hass.states[entityId];
+  // Ecovacs reports a number and explains it beside.
+  const description = state?.attributes.description;
+  return `${name}: ${typeof description === "string" ? description : stateText(hass, state)}`;
+}
+
+/** Some integrations report an error only on the vacuum itself. */
+export function errorText(hass: HomeAssistant, state: HassEntityState): string {
+  const { error } = state.attributes;
+  const text = stateText(hass, state);
+  return typeof error === "string" && error !== "" ? `${text}: ${error}` : text;
+}
 
 /** What the controls show of the preset. */
 export const inControls = ({ settings, actions, alerts }: VacuumPreset): string[] => [

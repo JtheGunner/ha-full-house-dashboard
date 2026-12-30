@@ -1,12 +1,21 @@
 import { ActiveCard } from "./cards/active-card";
+import { ApplianceCard } from "./cards/appliance-card";
 import { CardEditor } from "./cards/editor/card-editor";
 import { DevicesCard } from "./cards/devices-card";
 import { EntityCard } from "./cards/entity-card";
+import { FoundCard } from "./cards/found-card";
+import { FoundLinkCard } from "./cards/found-link-card";
 import { HeaderCard } from "./cards/header-card";
 import { HeadingCard } from "./cards/heading-card";
+import { HouseholdCard } from "./cards/household-card";
 import { NavigationCard } from "./cards/navigation-card";
 import { registerCards } from "./cards/picker";
 import { RoomCard } from "./cards/room-card";
+import { SecurityCard } from "./cards/security-card";
+import { TodayCard } from "./cards/today-card";
+import { TodayPageCard } from "./cards/today-page-card";
+import { TopicCard } from "./cards/topic-card";
+import { UnassignedCard } from "./cards/unassigned-card";
 import { FullHouseDial } from "./components/dial";
 import { FullHouseSlider } from "./components/slider";
 import { FullHouseSwitch } from "./components/switch";
@@ -57,6 +66,15 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-devices-card": DevicesCard,
   "fh-navigation-card": NavigationCard,
   "fh-active-card": ActiveCard,
+  "fh-appliance-card": ApplianceCard,
+  "fh-today-card": TodayCard,
+  "fh-today-page-card": TodayPageCard,
+  "fh-topic-card": TopicCard,
+  "fh-unassigned-card": UnassignedCard,
+  "fh-household-card": HouseholdCard,
+  "fh-security-card": SecurityCard,
+  "fh-found-card": FoundCard,
+  "fh-found-link-card": FoundLinkCard,
   "ll-strategy-dashboard-full-house": FullHouseStrategy,
 };
 

@@ -21,9 +21,10 @@
 
 ## 🎯 What it is
 
-Add the dashboard and it is ready: a home view, a view for every room, and a popup for every device. It takes the areas, devices and entities you already have, chooses what matters, and new devices appear on their own.
+Add the dashboard and it is ready: a home view, a view for every room, a page for what concerns the whole home, and a popup for every device. It takes the areas, devices and entities you already have, chooses what matters, and new devices appear on their own.
 
 - 🪄 **No configuration needed**, and no other community cards
+- 🔎 **It finds what matters**: machines, windows, locks, detectors, calendars and to-do lists, and says why
 - 💡 **One design for all popups**: lights, heating, covers, media, fans, locks, vacuums
 - 🧩 **Your own content in any popup**: text, entities or any card
 - 🃏 **Cards for your own dashboards**: rooms, devices and more, each with a visual editor
@@ -58,7 +59,24 @@ Add the dashboard and it is ready: a home view, a view for every room, and a pop
 </details>
 
 > [!TIP]
-> The dashboard follows your areas. A device without an area belongs to no room, so assign your devices to areas first.
+> The dashboard follows your areas. Lights, thermostats, covers, media players, fans, locks and vacuums without one are still shown, but apart from the rooms, so assign your devices to areas.
+
+---
+
+## 🔎 What it finds by itself
+
+Next to the rooms, the home view shows what concerns the whole home. Each topic has a page of its own and appears only when there is something for it.
+
+|     | Topic         | What it shows                                                                                                                    |
+| --- | ------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| 📅  | **Today**     | The next events, seven days ahead, and your to-do lists, where you can tick tasks off                                            |
+| 🧺  | **Household** | Washing machines, dryers and other machines with the time that is left, robots, plants, and filters, brushes or ink that run out |
+| 🛡️  | **Security**  | Windows, doors, locks, alarm systems, detectors for smoke, water and gas, and who is at home                                     |
+
+The dashboard looks at what a device can do, never at its name, so it works in every language. Under **What was found**, at the end of each of these pages, it gives the reason for every decision. One tap corrects it. [How it decides](docs/configuration.md#topics)
+
+> [!NOTE]
+> The socket of a washing machine gets no switch on its card, because one tap would stop the program. Its popup asks before it switches off.
 
 ---
 
@@ -67,13 +85,14 @@ Add the dashboard and it is ready: a home view, a view for every room, and a pop
 |     | Where                                                                                          | What you can change                                                                                      |
 | --- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | 🏠  | **Edit dashboard**, in the menu of the dashboard                                               | Title, style, colour of the theme, weather, rooms, hidden devices, own pages, names and icons of popups  |
+| 🔎  | **What was found**, at the end of the page of a topic and of the settings                      | What the topics show, and which sockets have a switch                                                    |
 | ⚙️  | The gear in the header card, for administrators, after "Take control"                          | Title, style, colour of the theme, weather, look of the rooms, hidden devices, names and icons of popups |
 | 💬  | **Customise popup**, at the end of every device popup                                          | What a popup shows, for one device or for all of its kind                                                |
 | 🃏  | Your own pages under **Edit dashboard**; **Add card** and **Edit card** in any other dashboard | Single cards: what they show and what a tap does, see [cards](docs/configuration.md#cards)               |
 | 📝  | YAML                                                                                           | All of the above, see [all options](docs/configuration.md)                                               |
 
 > [!WARNING]
-> "Take control" in Home Assistant turns the dashboard into a fixed copy that you arrange yourself. New rooms and devices then no longer appear on their own, and updates no longer reach its layout. Style, rooms and popups can still be changed in one place: with the gear in the header card and with **Customise popup**. See [after "Take control"](docs/configuration.md#after-take-control).
+> "Take control" in Home Assistant turns the dashboard into a fixed copy that you arrange yourself. New rooms, devices and topics then no longer appear on their own, and updates no longer reach its layout. Style, rooms, topics and popups can still be changed in one place: with the gear in the header card, on **What was found** and with **Customise popup**. See [after "Take control"](docs/configuration.md#after-take-control).
 
 ---
 

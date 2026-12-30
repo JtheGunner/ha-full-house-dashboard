@@ -1,10 +1,20 @@
+import type { Locator } from "@playwright/test";
+import { en } from "../../src/core/locales/en";
 import { dashboardPath, saveDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
 import { watchLayout } from "./support/layout";
 
 const ROOMS = ["Wohnzimmer", "Badezimmer", "Eingang", "Küche", "Schlafzimmer"];
 const LIGHT = "light.bath_ceiling";
+const LOCK = "lock.front_lock";
+/** The door that stands open in the invented home. */
+const OPEN_DOOR = "binary_sensor.balcony_door";
 const TOLERANCE_PX = 1;
+/** Everything the topics add to the home view. */
+const TOPIC_CARDS = [
+  ["fh-today-card", 1],
+  ["fh-topic-card", 2],
+] as const;
 
 test("the home view shows the rooms", async ({ page, dashboard }) => {
   await page.goto(`${dashboard}/home`);
@@ -47,6 +57,7 @@ for (const style of ["lamplight", "rooms", "sky", "focus", "theme"])
     const tile = page.locator("fh-room-card", { hasText: "Badezimmer" });
     const light = tile.getByRole("button", { name: "Deckenlicht Badezimmer" });
     await expect(light).toHaveAccessibleName(/: Off$/);
+    for (const [topic, count] of TOPIC_CARDS) await expect(page.locator(topic)).toHaveCount(count);
     // Otherwise the press may scroll the page, which moves every card.
     await light.scrollIntoViewIfNeeded();
 
@@ -65,5 +76,48 @@ for (const style of ["lamplight", "rooms", "sky", "focus", "theme"])
         ({ position, height }) => position > TOLERANCE_PX || height > TOLERANCE_PX,
       );
       expect(moved, `cards that moved while the light was turned ${state}`).toEqual([]);
+    }
+  });
+
+for (const [home, topics, closed] of [
+  ["with something else to report", {}, `0 ${en.open_now}`],
+  ["in which all is good", { hide: ["household"] }, en.all_good],
+] as const)
+  test(`unlocking a door moves no card in a home ${home}`, async ({
+    page,
+    dashboard,
+    homeAssistant,
+  }, { project }) => {
+    const act = (service: "lock" | "unlock"): Promise<unknown> =>
+      homeAssistant.call("call_service", {
+        domain: "lock",
+        service,
+        service_data: { entity_id: LOCK },
+      });
+    await saveDashboard(homeAssistant, dashboardPath(project.name), {
+      // Without the chip for the low battery, the one for what is open would begin a new line.
+      hide: ["sensor.a_plant_battery"],
+      topics: { leave_out: [OPEN_DOOR], ...topics },
+    });
+    await act("lock");
+    await page.goto(`${dashboard}/home`);
+    const chip = (text: string): Locator =>
+      page.locator("fh-header-card .chip").filter({ hasText: text });
+    await expect(chip(closed)).toBeVisible();
+    try {
+      for (const [service, text] of [
+        ["unlock", `1 ${en.open_now}`],
+        ["lock", closed],
+      ] as const) {
+        const layout = await watchLayout(page);
+        await act(service);
+        await expect(chip(text)).toBeVisible();
+        const moved = (await layout.finish()).filter(
+          ({ position, height }) => position > TOLERANCE_PX || height > TOLERANCE_PX,
+        );
+        expect(moved, `cards that moved with ${service}`).toEqual([]);
+      }
+    } finally {
+      await act("lock");
     }
   });

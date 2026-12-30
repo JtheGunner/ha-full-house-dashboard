@@ -1,31 +1,16 @@
+import { homeOf } from "../cards/base-card";
 import type { NavigationCardConfig, Page } from "../cards/navigation-card";
 import { validateConfig, viewPath, type FullHouseConfig, type ViewConfig } from "../core/config";
-import { buildHome, type Room } from "../core/home-model";
+import { discoveryOf } from "../core/discovery/discovery";
+import type { Room } from "../core/home-model";
 import { t } from "../core/i18n";
 import { withMainRoom } from "../core/main-room";
 import { HOME_PATH, roomPath } from "../core/navigate";
 import { roomGroups } from "../core/room-groups";
 import { barTitle, markGenerated, SETTINGS_KEY } from "../core/saved-dashboard";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
-
-interface GeneratedSection {
-  type: "grid";
-  column_span?: number;
-  cards: LovelaceCardConfig[];
-}
-
-export interface GeneratedView {
-  title: string;
-  path: string;
-  type: "sections";
-  icon?: string;
-  subview?: boolean;
-  max_columns: number;
-  background: string;
-  sections: GeneratedSection[];
-  /** Beside the sections, or below them where there is only one column. */
-  sidebar?: { sections: GeneratedSection[] };
-}
+import { topicSections, topicViews, type TopicSections } from "./topic-views";
+import { BACKGROUND, heading, kindSections, subview, type GeneratedView } from "./view";
 
 /** A page of the user keeps whatever Home Assistant allows in a view. */
 export type OwnView = ViewConfig & { path: string };
@@ -37,15 +22,12 @@ export interface GeneratedDashboard {
   [SETTINGS_KEY]: FullHouseConfig;
 }
 
-const BACKGROUND = "var(--fh-background)";
-
-const heading = (dashboard: FullHouseConfig, text: string): LovelaceCardConfig => ({
-  type: "custom:fh-heading-card",
-  dashboard,
-  heading: text,
-});
-
-function homeView(hass: HomeAssistant, config: FullHouseConfig, rooms: Room[]): GeneratedView {
+function homeView(
+  hass: HomeAssistant,
+  config: FullHouseConfig,
+  rooms: Room[],
+  { today, unassigned, topics }: TopicSections,
+): GeneratedView {
   const card = (type: string, extra: object = {}): LovelaceCardConfig => ({
     type: `custom:${type}`,
     dashboard: config,
@@ -64,10 +46,14 @@ function homeView(hass: HomeAssistant, config: FullHouseConfig, rooms: Room[]): 
         column_span: 2,
         cards: [
           card("fh-header-card", { grid_options: { columns: "full" } }),
-          heading(config, t(hass, "rooms")),
+          ...today,
+          // Without rooms, such as in a new installation, the heading would stand above nothing.
+          ...(rooms.length > 0 ? [heading(config, t(hass, "rooms"))] : []),
           ...withMainRoom(config, rooms).map(({ room, wide }) =>
             card("fh-room-card", { room: room.id, wide }),
           ),
+          ...unassigned,
+          ...topics,
         ],
       },
     ],
@@ -80,36 +66,14 @@ function homeView(hass: HomeAssistant, config: FullHouseConfig, rooms: Room[]): 
 }
 
 function roomView(hass: HomeAssistant, config: FullHouseConfig, room: Room): GeneratedView {
-  return {
+  return subview({
+    config,
     title: room.name,
     path: roomPath(room.id),
     icon: room.icon,
-    subview: true,
-    type: "sections",
-    max_columns: 3,
-    background: BACKGROUND,
-    sections: [
-      {
-        type: "grid",
-        column_span: 3,
-        cards: [
-          {
-            type: "custom:fh-header-card",
-            dashboard: config,
-            room: room.id,
-            grid_options: { columns: "full" },
-          },
-        ],
-      },
-      ...roomGroups(room).map(({ title, entities }) => ({
-        type: "grid" as const,
-        cards: [
-          heading(config, t(hass, title)),
-          { type: "custom:fh-devices-card", entities, dashboard: config },
-        ],
-      })),
-    ],
-  };
+    header: { room: room.id },
+    sections: kindSections(hass, config, roomGroups(room)),
+  });
 }
 
 /** The pages of the user, with the background of the dashboard unless they bring their own. */
@@ -233,10 +197,13 @@ export function generateDashboard(
 ): GeneratedDashboard {
   validateConfig(config, hass);
   markGenerated(config);
-  const { rooms } = buildHome(hass, config);
+  // The same home as the cards have, so that both know the same topics.
+  const home = homeOf(hass, config);
+  const discovery = discoveryOf(hass, config, home);
   const automatic = [
-    homeView(hass, config, rooms),
-    ...rooms.map((room) => roomView(hass, config, room)),
+    homeView(hass, config, home.rooms, topicSections(hass, config, discovery)),
+    ...home.rooms.map((room) => roomView(hass, config, room)),
+    ...topicViews(hass, config, discovery),
   ];
   return {
     title: barTitle(config),
@@ -246,6 +213,9 @@ export function generateDashboard(
 }
 
 export class FullHouseStrategy extends HTMLElement {
+  /** Home Assistant generates the dashboard again when one of these changes. */
+  static registryDependencies = ["entities", "devices", "areas"];
+
   /** Home Assistant shows it for the pencil of the dashboard, in a dialog that also saves. */
   static getConfigElement(): HTMLElement {
     return document.createElement("fh-settings-editor");

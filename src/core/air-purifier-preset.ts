@@ -13,6 +13,10 @@ const PARTS: { sensor: string; resets: string[] }[] = [
   { sensor: "upper_filter_life_remaining", resets: ["reset_upper_filter"] },
 ];
 
+/** The keys of the buttons that reset a filter, by the key of its sensor; undefined for no known filter. */
+export const purifierPartResets = (sensorKey: string): string[] | undefined =>
+  PARTS.find(({ sensor }) => sensor === sensorKey)?.resets;
+
 /** Marks a reading that is recognised by its `device_class`; no key of an integration has a colon. */
 const CLASS = "class:";
 

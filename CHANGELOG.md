@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- **Today**, above the rooms: the next events of your calendars, or your open tasks. Its page shows seven days and your to-do lists, where you can tick tasks off.
+- **Household** and **Security**, below the rooms, each with a page: machines with the time that is left, robots, plants and parts that wear out; windows, also motorised ones, doors, locks, alarm systems, detectors and who is at home. They appear by themselves when there is something for them.
+- **What was found**, a page that says why something is shown or left out, with buttons to correct it. The option is `topics`, see [Topics](docs/configuration.md#topics).
+- A card and a popup for machines such as washing machines, dryers and dishwashers, with program, progress, time left and the buttons for pause and resume where there are some. They are under "Active now" while they run or need you.
+- Devices without a room are shown after the rooms: by kind when most of your devices have no area, else as one line that opens their page.
 - Three styles: `lamplight`, in which rooms glow softly in the light of their lamps, `rooms`, in which every room has its own colour, and `sky`, in front of the sky of the hour. Their background follows the sun through morning, day, evening and night.
 - `theme_color: true`, also a switch in the settings: lit rooms in `lamplight` take the primary colour of your Home Assistant theme instead of the colours of their lamps.
 - The style `theme`, in the colours of your Home Assistant theme. It follows at once when you choose another one.
@@ -14,11 +19,17 @@ All notable changes to this project are documented here. The format follows [Kee
 - Icon, slider and switch of a device take the colour of its light, its kind or its room, always with enough contrast. So do popups and the chips under the greeting.
 - Six cards in Home Assistant's card picker, for your own pages and dashboards: room, device, device list, active now, header and heading. Each has a visual editor.
 - Options for these cards, such as own buttons on a room tile, another value or second line, hidden parts and what a tap does. See [cards](docs/configuration.md#cards).
-- Settings after "Take control": administrators open them with a gear in the header card. Style, title, weather, rooms, hidden devices and popups then apply to all cards of the dashboard, also when it was taken over with an earlier version. See [after "Take control"](docs/configuration.md#after-take-control).
-- "Customise popup" also saves after "Take control".
+- Settings after "Take control": administrators open them with a gear in the header card. Style, title, weather, rooms, hidden devices, topics and popups then apply to all cards of the dashboard, also when it was taken over with an earlier version. See [after "Take control"](docs/configuration.md#after-take-control).
+- "Customise popup" and "What was found" also save after "Take control".
 
 ### Changed
 
+- "Upkeep" is in the popup of every device with parts that wear out, such as a printer or a lawn mower, and lists all of them. While a part is due, it is shown even if your saved `sections` leave it out.
+- The browser asks before you close or reload the page while a change is still being saved.
+- The switch of a plug with a child lock or a status light in its settings is shown in its room.
+- The socket of a machine has no switch on its card any more, and its popup asks before it switches off. While a machine has no area, that applies to every socket that measures power, and in a home with a machine also to a socket without an area. Hiding a sensor of either changes nothing about it. The switch of a machine that measures its own power, the switch of a socket with a night light and a group of switches with such a socket are treated the same way. `topics: switchable` brings the switch back.
+- In a home with a lock, a gate, a garage door or a motorised window, the header always has the chip for what is open, with "0 open" or "All good" when nothing is, so that unlocking a door moves no card.
+- The paths `topic-today`, `topic-household`, `topic-security`, `topic-home`, `topic-unassigned` and `topic-found` belong to the dashboard. An own page needs another one.
 - Without `style:` the dashboard now shows `lamplight`. Set `style: focus` for the former look.
 - Without `title:` Home Assistant's bar at the top shows no title. Before, it showed "Home".
 - The rooms have new colours, unless you have chosen your own.
@@ -33,7 +44,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- A change in the popup editor or on "What was found" no longer makes the page jump and its cards fade in again.
 - "Customise popup" is no longer offered on dashboards without settings of this project, where the change cannot be saved.
+- In the dark, the level of a part that is due is easier to read in the popup.
 - Scenes and buttons no longer count as active.
 
 ## [0.2.1] - 2026-12-29

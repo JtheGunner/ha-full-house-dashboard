@@ -1,0 +1,191 @@
+import { entityIdSet, type FullHouseConfig, type TopicName, type TopicsConfig } from "../config";
+import type { Home, Room } from "../home-model";
+import type { AbilityName } from "./abilities";
+import type { Fact, Inventory, Thing } from "./inventory";
+import type { Rated } from "./rating";
+
+/** The devices that count for the topics, without those the user hid or left out. */
+export interface TopicItems {
+  household: Rated[];
+  security: Rated[];
+}
+
+/** A topic on the home view. What another topic has too little of is a section on its page. */
+export interface Tile extends TopicItems {
+  topic: "household" | "security" | "home";
+}
+
+export interface Layout {
+  today?: { calendars: string[]; lists: string[] };
+  /** The dashboard is edited by hand and has no card for today any more. */
+  isTodayGone?: boolean;
+  /** The most important first. */
+  tiles: Tile[];
+  /**
+   * Persons for the card of Security; empty when it has no devices. A single door has no tile, but
+   * a dashboard that is edited by hand may still have the card.
+   */
+  people: string[];
+  /**
+   * Devices of the kinds that belong into rooms, but that no room shows: without an area, or in one
+   * that is no room. Services do not count. `isMost` when fewer than half of all such devices have
+   * an area.
+   */
+  unassigned: { entities: string[]; isMost: boolean };
+}
+
+interface Context {
+  inventory: Inventory;
+  home: Home;
+  /** Lights that are the screen of a media player. */
+  screens: ReadonlySet<string>;
+  topics?: TopicsConfig;
+  rooms?: FullHouseConfig["rooms"];
+}
+
+const HOUSEHOLD: AbilityName[] = ["program", "cleans", "wears", "care"];
+const SECURITY: AbilityName[] = ["opens", "guards", "danger"];
+/** One device with such an ability is enough for a topic. */
+const ENOUGH_ALONE: AbilityName[] = ["guards", "danger"];
+const TODAY: AbilityName[] = ["events", "tasks"];
+const LARGE_FROM = 2;
+/** How many devices say how important a topic is; more of them do not make it more important. */
+const BEST_COUNT = 5;
+/** The list that Home Assistant sets up in every new installation. */
+const DEFAULT_LIST = "shopping_list";
+const ROOM_DOMAINS = ["light", "climate", "cover", "media_player", "fan", "lock", "vacuum"];
+
+/** The topic that takes what has an ability. People only accompany Security. */
+export function topicOf(ability: AbilityName): TopicName {
+  if (TODAY.includes(ability)) return "today";
+  return HOUSEHOLD.includes(ability) ? "household" : "security";
+}
+
+/** What a topic has of everything that was found; nothing when the user hid it. */
+const itemsIn = (
+  rated: Rated[],
+  topics: TopicsConfig,
+  topic: TopicName,
+  abilities: AbilityName[],
+): Rated[] =>
+  topics.hide?.includes(topic)
+    ? []
+    : rated.filter(({ isShown, ability }) => isShown && abilities.includes(ability));
+
+/** Also there without a tile, such as for a single lock in a room. */
+export const topicItems = (rated: Rated[], topics: TopicsConfig = {}): TopicItems => ({
+  household: itemsIn(rated, topics, "household", HOUSEHOLD),
+  security: itemsIn(rated, topics, "security", SECURITY),
+});
+
+/** Decides what the home view shows of everything that was found. */
+export function decide(rated: Rated[], context: Context): Layout {
+  const { inventory, home, screens, topics = {}, rooms } = context;
+  const { household, security } = topicItems(rated, topics);
+  const tiles = tilesOf(household, security, home);
+  const inToday = (ability: AbilityName): Rated[] => itemsIn(rated, topics, "today", [ability]);
+  return {
+    today: todayOf(inToday("events"), inToday("tasks"), topics),
+    tiles,
+    people: security.length > 0 ? peopleOf(inventory, topics) : [],
+    unassigned: unassignedOf(inventory, home, screens, rooms),
+  };
+}
+
+function tilesOf(household: Rated[], security: Rated[], home: Home): Tile[] {
+  const isHouseholdLarge = isLarge(household);
+  const isSecurityLarge = isLarge(security);
+  if (isHouseholdLarge && isSecurityLarge) {
+    const tiles: Tile[] = [
+      { topic: "security", household: [], security },
+      { topic: "household", household, security: [] },
+    ];
+    // On a tie, the order above stays.
+    return weightOf(household) > weightOf(security) ? tiles.reverse() : tiles;
+  }
+  if (isSecurityLarge) return [{ topic: "security", household, security }];
+  if (isHouseholdLarge) return [{ topic: "household", household, security }];
+  const things = thingsOf([...household, ...security]);
+  if (things.length === 0 || (things.length === 1 && isInRoom(things[0]!, home))) return [];
+  return [{ topic: "home", household, security }];
+}
+
+const thingsOf = (items: Rated[]): Thing[] => [...new Set(items.map(({ thing }) => thing))];
+
+const isLarge = (items: Rated[]): boolean =>
+  thingsOf(items).length >= LARGE_FROM ||
+  items.some(({ ability }) => ENOUGH_ALONE.includes(ability));
+
+/** The sum of the best devices, each with the best of its abilities. */
+function weightOf(items: Rated[]): number {
+  const best = new Map<Thing, number>();
+  for (const { thing, points } of items)
+    best.set(thing, Math.max(points, best.get(thing) ?? points));
+  return [...best.values()]
+    .sort((a, b) => b - a)
+    .slice(0, BEST_COUNT)
+    .reduce((sum, points) => sum + points, 0);
+}
+
+function isInRoom({ facts }: Thing, home: Home): boolean {
+  const ids = idsInRooms(home);
+  return facts.some(({ id }) => ids.has(id));
+}
+
+const idsInRooms = ({ rooms }: Home): ReadonlySet<string> => new Set(rooms.flatMap(devicesIn));
+
+const devicesIn = (room: Room): string[] => [
+  ...room.lights,
+  ...Object.values(room.lightMembers).flat(),
+  ...room.climates,
+  ...room.covers,
+  ...room.media,
+  ...room.devices,
+  ...room.presence,
+  ...room.openings,
+];
+
+function todayOf(events: Rated[], tasks: Rated[], topics: TopicsConfig): Layout["today"] {
+  const chosen = entityIdSet(topics.show);
+  const isOwn = ({ thing, entities }: Rated): boolean =>
+    thing.facts.some(
+      ({ id, platform }) => entities.includes(id) && (platform !== DEFAULT_LIST || chosen.has(id)),
+    );
+  if (events.length === 0 && !tasks.some(isOwn)) return undefined;
+  const idsOf = (items: Rated[]): string[] => items.flatMap(({ entities }) => entities);
+  return { calendars: idsOf(events), lists: idsOf(tasks) };
+}
+
+function peopleOf({ things }: Inventory, topics: TopicsConfig): string[] {
+  const leftOut = entityIdSet(topics.leave_out);
+  return things
+    .flatMap(({ facts }) => facts)
+    .filter(({ id, domain }) => domain === "person" && !leftOut.has(id))
+    .map(({ id }) => id);
+}
+
+function unassignedOf(
+  { things }: Inventory,
+  home: Home,
+  screens: ReadonlySet<string>,
+  rooms: FullHouseConfig["rooms"],
+): Layout["unassigned"] {
+  const inRooms = idsInRooms(home);
+  const devices = things.flatMap(roomDevicesOf).filter(({ id }) => !screens.has(id));
+  const isHidden = ({ areaId }: Fact): boolean => Boolean(areaId && rooms?.[areaId]?.hide);
+  return {
+    entities: devices
+      .filter((fact) => !inRooms.has(fact.id) && !isHidden(fact))
+      .map(({ id }) => id),
+    isMost: devices.filter(({ areaId }) => !areaId).length > devices.length / 2,
+  };
+}
+
+/**
+ * What a room could show of a thing. A service, such as an internet radio, is nothing one could put
+ * into a room.
+ */
+function roomDevicesOf({ facts, isService }: Thing): Fact[] {
+  if (isService) return [];
+  return facts.filter(({ domain, category }) => !category && ROOM_DOMAINS.includes(domain));
+}

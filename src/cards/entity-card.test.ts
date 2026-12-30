@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fixtureHass } from "../../test/fixture";
+import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
+import { withSocket, WASHER } from "../../test/washer";
 import { accentStyle } from "../core/accent";
+import { forgetDashboards } from "../core/shown-dashboard";
 import { CLIMATE, COVER, FAN, MEDIA } from "../core/features";
+import type { TopicsConfig } from "../core/config";
 import type { HomeAssistant } from "../core/types";
 import type { FullHouseSwitch } from "../components/switch";
 import { cardStyles } from "./base-card";
@@ -50,6 +53,7 @@ const slide = (element: Element, value: number): boolean =>
 afterEach(() => {
   document.querySelector("fh-popup")?.remove();
   document.body.replaceChildren();
+  forgetDashboards();
 });
 
 describe("fh-entity-card", () => {
@@ -228,6 +232,55 @@ describe("fh-entity-card", () => {
     element.hass = withState(home, "light.lamp", "off");
     await element.updateComplete;
     expect(render).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the socket of a machine", () => {
+  const switches = async (topics?: TopicsConfig): Promise<number> => {
+    const element = await card(withSocket(), "switch.plug", { dashboard: { type: "x", topics } });
+    return findAll(element, "fh-switch").length;
+  };
+
+  it("has no switch on its card, but opens its popup", async () => {
+    expect(await switches()).toBe(0);
+    find(await card(withSocket(), "switch.plug"), "button.text").click();
+    expect(document.querySelector("fh-popup")).not.toBeNull();
+  });
+
+  it("has its switch only when the user says so, not when the machine is left out", async () => {
+    expect(await switches({ switchable: ["switch.plug"] })).toBe(1);
+    expect(await switches({ leave_out: [WASHER] })).toBe(0);
+  });
+
+  it("has none on the card of a group with it, also when that names its members later", async () => {
+    const group = (members?: string[]): FixtureEntity => ({
+      id: "switch.all",
+      state: "on",
+      attributes: { entity_id: members },
+    });
+    const element = await card(withSocket("on", group()), "switch.all");
+    expect(findAll(element, "fh-switch")).toHaveLength(1);
+    element.hass = {
+      ...element.hass!,
+      states: {
+        ...element.hass!.states,
+        "switch.all": withSocket("on", group(["switch.plug"])).states["switch.all"]!,
+      },
+    };
+    await element.updateComplete;
+    expect(findAll(element, "fh-switch")).toHaveLength(0);
+  });
+
+  it("follows the settings of the dashboard a card was added to by hand", async () => {
+    const strategy = { type: "custom:full-house", topics: { switchable: ["switch.plug"] } };
+    const callWS = (async () => ({ strategy })) as HomeAssistant["callWS"];
+    const element = await card({ ...withSocket(), callWS }, "switch.plug", {
+      dashboard: undefined,
+    });
+    expect(findAll(element, "fh-switch")).toHaveLength(0);
+    await new Promise((resolve) => setTimeout(resolve));
+    await element.updateComplete;
+    expect(findAll(element, "fh-switch")).toHaveLength(1);
   });
 });
 

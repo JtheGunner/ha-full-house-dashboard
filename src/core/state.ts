@@ -1,6 +1,17 @@
 import { languageOf, t, type LocaleKey } from "./i18n";
 import type { HassEntityState, HomeAssistant } from "./types";
 
+const MINUTE = 60_000;
+/** The units of a time, in milliseconds. */
+export const DURATIONS: Record<string, number> = {
+  ms: 1,
+  s: 1000,
+  min: MINUTE,
+  h: 60 * MINUTE,
+  d: 24 * 60 * MINUTE,
+  w: 7 * 24 * 60 * MINUTE,
+};
+
 /** What a device does for the home; each kind has a colour, see `KINDS` in tokens.ts. */
 export type KindName = "light" | "heat" | "cool" | "media" | "cover";
 
@@ -53,6 +64,21 @@ export function isUnavailable(state: HassEntityState | undefined): boolean {
   return !state || state.state === "unavailable";
 }
 
+/** What an entity reports, or nothing while that is not known. */
+export function reportedState(hass: HomeAssistant, entityId: string): string | undefined {
+  const state = hass.states[entityId]?.state.trim();
+  return state && state !== "unavailable" && state !== "unknown" ? state : undefined;
+}
+
+/** The number an entity reports, or nothing while it reports none. */
+export function reportedNumber(
+  hass: HomeAssistant,
+  entityId: string | undefined,
+): number | undefined {
+  const value = Number((entityId && reportedState(hass, entityId)) || NaN);
+  return Number.isFinite(value) ? value : undefined;
+}
+
 export function isActive(state: HassEntityState | undefined): boolean {
   if (!state || STATELESS.has(domainOf(state.entity_id))) return false;
   if (domainOf(state.entity_id) === "climate") {
@@ -75,6 +101,8 @@ const DOMAIN_LOOK: Record<string, { icon: string; kind: KindName }> = {
   fan: { icon: "mdi:fan", kind: "cover" },
   lock: { icon: "mdi:lock-outline", kind: "media" },
   camera: { icon: "mdi:cctv", kind: "media" },
+  alarm_control_panel: { icon: "mdi:shield-home-outline", kind: "media" },
+  person: { icon: "mdi:account-outline", kind: "media" },
   scene: { icon: "mdi:palette-outline", kind: "media" },
   script: { icon: "mdi:script-text-outline", kind: "media" },
   button: { icon: "mdi:gesture-tap-button", kind: "media" },
@@ -84,6 +112,10 @@ const DOMAIN_LOOK: Record<string, { icon: string; kind: KindName }> = {
 const CLASS_LOOK: Record<string, { icon: string; kind: KindName }> = {
   window: { icon: "mdi:window-closed-variant", kind: "media" },
   door: { icon: "mdi:door", kind: "media" },
+  opening: { icon: "mdi:door", kind: "media" },
+  garage_door: { icon: "mdi:garage", kind: "media" },
+  garage: { icon: "mdi:garage", kind: "cover" },
+  gate: { icon: "mdi:gate", kind: "cover" },
   occupancy: { icon: "mdi:motion-sensor", kind: "cover" },
   presence: { icon: "mdi:motion-sensor", kind: "cover" },
   motion: { icon: "mdi:motion-sensor", kind: "cover" },
@@ -95,13 +127,29 @@ const CLASS_LOOK: Record<string, { icon: string; kind: KindName }> = {
   battery: { icon: "mdi:battery-alert-variant-outline", kind: "media" },
 };
 
-/** What only the state tells: an air conditioner cools, and a lock is open. */
+const OPEN_ICONS: Record<string, string> = {
+  window: "mdi:window-open-variant",
+  door: "mdi:door-open",
+  opening: "mdi:door-open",
+  garage_door: "mdi:garage-open",
+  garage: "mdi:garage-open",
+  gate: "mdi:gate-open",
+};
+
+/** The icon of something in the building that stands open, by its class. */
+export const openIcon = (deviceClass: unknown): string | undefined =>
+  typeof deviceClass === "string" ? OPEN_ICONS[deviceClass] : undefined;
+
+/** What only the state tells: an air conditioner cools, and a lock or a window is open. */
 function lookOfState(
   state: HassEntityState | undefined,
 ): Partial<{ icon: string; kind: KindName }> {
   const domain = domainOf(state?.entity_id ?? "");
   if (domain === "lock" && state?.state === "unlocked")
     return { icon: "mdi:lock-open-variant-outline" };
+  const opened = ["binary_sensor", "cover"].includes(domain) && isActive(state);
+  const icon = opened ? openIcon(state?.attributes.device_class) : undefined;
+  if (icon) return { icon };
   const modes = state?.attributes.hvac_modes;
   if (domain !== "climate" || !Array.isArray(modes) || !modes.includes("cool")) return {};
   const isCooling = state?.attributes.hvac_action === "cooling" || state?.state === "cool";
@@ -152,6 +200,19 @@ export function stateText(hass: HomeAssistant, state: HassEntityState | undefine
 
 export function formatDegrees(hass: HomeAssistant, value: number): string {
   return `${new Intl.NumberFormat(languageOf(hass), { maximumFractionDigits: 1 }).format(value)}°`;
+}
+
+export const formatPercent = (hass: HomeAssistant, value: number): string =>
+  `${new Intl.NumberFormat(languageOf(hass), { maximumFractionDigits: 0 }).format(value)} %`;
+
+/** The time of day at home, wherever the browser is, written as the user wants it. */
+export function formatTime(hass: HomeAssistant, date: Date): string {
+  const hourCycle = { "12": "h12", "24": "h23" } as const;
+  return new Intl.DateTimeFormat(languageOf(hass), {
+    timeStyle: "short",
+    hourCycle: hourCycle[hass.locale?.time_format as keyof typeof hourCycle],
+    timeZone: hass.config?.time_zone,
+  }).format(date);
 }
 
 /** The temperature a sensor reports or a thermostat measures. */

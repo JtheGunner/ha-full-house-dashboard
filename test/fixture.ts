@@ -5,6 +5,9 @@ export interface FixtureEntity {
   state?: string;
   area?: string;
   device?: string;
+  deviceName?: string;
+  /** When its state changed last. */
+  changed?: string;
   category?: "config" | "diagnostic";
   hidden?: boolean;
   /** The key and the name the integration gives the entity. */
@@ -12,6 +15,10 @@ export interface FixtureEntity {
   name?: string;
   /** The integration it comes from. */
   platform?: string;
+  /** Whether its device is a service, such as a calendar account. */
+  service?: boolean;
+  /** Whether it is missing in the registry, as entities from YAML without an id of their own are. */
+  unregistered?: boolean;
   attributes?: Record<string, unknown>;
 }
 
@@ -30,21 +37,29 @@ export function fixtureHass(
   };
   for (const [id, name] of Object.entries(areas)) hass.areas[id] = { area_id: id, name };
   for (const entity of entities) {
-    if (entity.device) hass.devices[entity.device] = { id: entity.device, area_id: entity.area };
-    hass.entities[entity.id] = {
-      entity_id: entity.id,
-      device_id: entity.device ?? null,
-      area_id: entity.device ? null : (entity.area ?? null),
-      entity_category: entity.category ?? null,
-      hidden: entity.hidden,
-      translation_key: entity.key,
-      name: entity.name,
-      platform: entity.platform,
-    };
+    if (entity.device)
+      hass.devices[entity.device] = {
+        id: entity.device,
+        name: entity.deviceName,
+        area_id: entity.area,
+        entry_type: entity.service ? "service" : null,
+      };
+    if (!entity.unregistered)
+      hass.entities[entity.id] = {
+        entity_id: entity.id,
+        device_id: entity.device ?? null,
+        area_id: entity.device ? null : (entity.area ?? null),
+        entity_category: entity.category ?? null,
+        hidden: entity.hidden,
+        translation_key: entity.key,
+        name: entity.name,
+        platform: entity.platform,
+      };
     hass.states[entity.id] = {
       entity_id: entity.id,
       state: entity.state ?? "off",
       attributes: entity.attributes ?? {},
+      last_changed: entity.changed,
     };
   }
   return hass;

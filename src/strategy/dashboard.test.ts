@@ -1,10 +1,26 @@
+import { HOME_CHIPS } from "../cards/header-card";
 import { describe, expect, it } from "vitest";
-import { fixtureHass } from "../../test/fixture";
+import { fixtureHass, type FixtureEntity } from "../../test/fixture";
+import { HOMES } from "../../test/homes";
+import { withDevice } from "../../test/homes/changes";
+import {
+  calendar,
+  contact,
+  EDITABLE,
+  light,
+  list,
+  machine,
+  many,
+  single,
+  unregistered,
+  vacuum,
+} from "../../test/homes/parts";
 import "../../test/mount";
 import type { FullHouseConfig, ViewConfig } from "../core/config";
 import { buildHome } from "../core/home-model";
 import type { HomeAssistant } from "../core/types";
-import { generateDashboard, type GeneratedView } from "./dashboard";
+import { FullHouseStrategy, generateDashboard } from "./dashboard";
+import type { GeneratedView } from "./view";
 
 const CONFIG: FullHouseConfig = { type: "custom:full-house" };
 
@@ -22,8 +38,25 @@ const home = (language?: string) =>
   );
 
 /** Without pages of the user every view is one of ours. */
-const automatic = (config: FullHouseConfig, hass: HomeAssistant) =>
+const everything = (config: FullHouseConfig, hass: HomeAssistant) =>
   generateDashboard(config, hass) as { title: string; views: GeneratedView[] };
+
+const isFoundLink = ({ cards }: GeneratedView["sections"][number]): boolean =>
+  cards[0]?.type === "custom:fh-found-link-card";
+
+/** Without "What was found" and the links to it, which every home has. */
+const automatic: typeof everything = (config, hass) => {
+  const { title, views } = everything(config, hass);
+  return {
+    title,
+    views: views
+      .filter(({ path }) => path !== "topic-found")
+      .map((view) => ({
+        ...view,
+        sections: view.sections?.filter((section) => !isFoundLink(section)),
+      })),
+  };
+};
 
 const headings = (view: GeneratedView | undefined): unknown[] =>
   view!.sections.flatMap((section) =>
@@ -170,6 +203,279 @@ describe("generateDashboard", () => {
   });
 });
 
+describe("topics", () => {
+  const MACHINES = [...machine("washer", "miele", "bath"), ...machine("dryer", "miele", "bath")];
+  const DOORS = [...contact("front"), ...contact("terrace", "living")];
+  const AREAS = { living: "Living room", bath: "Bathroom" };
+  const LIGHTS = [light("lamp", "living"), light("mirror", "bath")];
+  const viewsOf = (entities: FixtureEntity[], config: Partial<FullHouseConfig> = {}) =>
+    automatic({ ...CONFIG, ...config }, fixtureHass(AREAS, [...LIGHTS, ...entities])).views;
+  const outline = (view: GeneratedView): unknown[] =>
+    view.sections[0]!.cards.map(
+      ({ type, heading, room, topic }) => heading ?? room ?? topic ?? type,
+    );
+  const topicPages = (views: GeneratedView[]): string[] =>
+    views.map(({ path }) => path).filter((path) => path.startsWith("topic-"));
+  /** The cards of each section after the header, headings by their text. */
+  const sections = (view: GeneratedView): string[] =>
+    view.sections
+      .slice(1)
+      .map(({ cards }) =>
+        cards
+          .map(({ type, heading, entity, entities, robots }) =>
+            [heading ?? type.replace("custom:", ""), entity ?? entities ?? (robots && "robots")]
+              .filter(Boolean)
+              .join(" "),
+          )
+          .join(", "),
+      );
+
+  it("come after the rooms, with one tile each, and have a page", () => {
+    const views = viewsOf([...MACHINES, ...DOORS]);
+    expect(outline(views[0]!)).toEqual([
+      "custom:fh-header-card",
+      "Rooms",
+      "bath",
+      "living",
+      "Topics",
+      "household",
+      "security",
+    ]);
+    expect(topicPages(views)).toEqual(["topic-household", "topic-security"]);
+    const page = views.find(({ path }) => path === "topic-household")!;
+    expect(page).toMatchObject({ title: "Household", subview: true, icon: "mdi:washing-machine" });
+    expect(page.sections[0]!.cards).toMatchObject([
+      { type: "custom:fh-header-card", title: "Household" },
+    ]);
+  });
+
+  it("have only a title above their page, by the options of the header card", () => {
+    const views = viewsOf([...MACHINES, ...DOORS, calendar("family"), light("lost")]);
+    for (const path of ["topic-today", "topic-household", "topic-security", "topic-unassigned"])
+      expect(views.find((view) => view.path === path)!.sections[0]!.cards[0]).toMatchObject({
+        hide_date: true,
+        hide_chips: [...HOME_CHIPS],
+      });
+  });
+
+  it("begin with today, between the header and the rooms, with a page of its own", () => {
+    const views = viewsOf([...DOORS, calendar("family"), list("home", EDITABLE)]);
+    expect(outline(views[0]!).slice(0, 3)).toEqual([
+      "custom:fh-header-card",
+      "custom:fh-today-card",
+      "Rooms",
+    ]);
+    expect(topicPages(views)).toEqual(["topic-today", "topic-security"]);
+    const page = views.find(({ path }) => path === "topic-today")!;
+    expect(page).toMatchObject({ title: "Today", subview: true, icon: "mdi:calendar-outline" });
+    expect(sections(page)).toEqual(["fh-today-page-card"]);
+  });
+
+  it("have no today without a calendar or a list of one's own", () => {
+    const shopping = list("shopping_list", EDITABLE, { platform: "shopping_list" });
+    const views = viewsOf([...DOORS, shopping]);
+    expect(outline(views[0]!)[1]).toBe("Rooms");
+    expect(topicPages(views)).toEqual(["topic-security"]);
+  });
+
+  it("change nothing where there are none", () => {
+    const views = automatic(CONFIG, HOMES.smallFlat!()).views;
+    expect(headings(views[0])).toEqual(["Rooms"]);
+    expect(topicPages(views)).toEqual([]);
+    expect(
+      topicPages(viewsOf([...MACHINES, ...DOORS], { topics: { hide: ["security"] } })),
+    ).toEqual(["topic-household"]);
+  });
+
+  it("have machines and vacuums in one section and the lines in another", () => {
+    const views = viewsOf([...MACHINES, ...vacuum("robot", "living")]);
+    expect(sections(views.find(({ path }) => path === "topic-household")!)).toEqual([
+      "Devices, fh-appliance-card sensor.washer, fh-appliance-card sensor.dryer, " +
+        "fh-devices-card robots",
+      "fh-household-card",
+    ]);
+    const plants = ["a", "b"].map((name) => unregistered(`plant.${name}`));
+    expect(sections(viewsOf(plants).at(-1)!)).toEqual(["fh-household-card"]);
+  });
+
+  it("share a page where a tile holds both, each as a section of its own", () => {
+    const [washer] = [machine("washer", "miele", "bath")];
+    const shared = viewsOf([...washer!, ...contact("front")]);
+    expect(topicPages(shared)).toEqual(["topic-home"]);
+    expect(shared.at(-1)!.title).toBe("At home");
+    const both = [
+      "Security, fh-security-card",
+      "Household, fh-appliance-card sensor.washer, fh-devices-card robots",
+      "fh-household-card",
+    ];
+    expect(sections(shared.at(-1)!)).toEqual(both);
+    expect(sections(viewsOf([...washer!, ...DOORS]).at(-1)!)).toEqual(both);
+    expect(sections(viewsOf([...MACHINES, ...contact("front")]).at(-1)!)).toEqual([
+      "Household, fh-appliance-card sensor.washer, fh-appliance-card sensor.dryer, " +
+        "fh-devices-card robots",
+      "fh-household-card",
+      "Security, fh-security-card",
+    ]);
+  });
+
+  it("tell their cards when a section has a heading above them", () => {
+    const flags = (entities: FixtureEntity[]): unknown[] =>
+      viewsOf(entities)
+        .filter(({ path }) => path.startsWith("topic-"))
+        .flatMap(({ sections }) => sections.flatMap(({ cards }) => cards))
+        .filter(({ type }) => /fh-(household|security)-card/.test(type))
+        .map(({ below_heading }) => below_heading);
+    expect(flags([...machine("washer", "miele", "bath"), ...contact("front")])).toEqual([
+      true,
+      true,
+    ]);
+    expect(flags([...MACHINES, ...DOORS])).toEqual([false, false]);
+  });
+
+  it("leave the bar to the pages of the user", () => {
+    const own = [{ title: "Energy", cards: [] }];
+    const all = viewsOf([...MACHINES, ...DOORS], { views: own });
+    const bars = all.map((view) => JSON.stringify(view).split("fh-navigation-card").length - 1);
+    expect(bars).toEqual(all.map(() => 1));
+    expect(all[0]!.sections[0]!.cards.at(-1)!.pages).toMatchObject([
+      { path: "home" },
+      { path: "page-1" },
+    ]);
+  });
+
+  it("use only cards that exist", () => {
+    const types = viewsOf([...MACHINES, ...DOORS, ...vacuum("robot"), calendar("family")]).flatMap(
+      (view) => view.sections.flatMap(({ cards }) => cards.map(({ type }) => type)),
+    );
+    for (const type of new Set(types))
+      expect(customElements.get(type.replace("custom:", "")), type).toBeDefined();
+  });
+
+  it("are decided again when entities, devices or areas change", async () => {
+    // Home Assistant generates the views again when one of these changes.
+    expect(FullHouseStrategy.registryDependencies).toEqual(["entities", "devices", "areas"]);
+    const hass = fixtureHass(AREAS, [...LIGHTS, ...DOORS]);
+    const pathsOf = async (next: HomeAssistant): Promise<string[]> =>
+      (await FullHouseStrategy.generate(CONFIG, next)).views.map(({ path }) => path);
+    expect(await pathsOf(hass)).not.toContain("topic-household");
+    expect(await pathsOf(withDevice(hass, MACHINES))).toContain("topic-household");
+  });
+});
+
+describe("what was found", () => {
+  const doors = [...contact("front"), ...contact("terrace", "living")];
+  const viewsOf = (entities: FixtureEntity[], config: Partial<FullHouseConfig> = {}) =>
+    everything({ ...CONFIG, ...config }, fixtureHass({ living: "Living room" }, entities)).views;
+
+  it("is the last of our pages in every home, also in an empty one", () => {
+    for (const entities of [[], [light("lamp", "living")], doors])
+      expect(viewsOf(entities).at(-1)).toMatchObject({
+        path: "topic-found",
+        title: "What was found",
+        subview: true,
+        sections: [
+          { cards: [{ type: "custom:fh-header-card", title: "What was found" }] },
+          { column_span: 3, cards: [{ type: "custom:fh-found-card", dashboard: CONFIG }] },
+        ],
+      });
+  });
+
+  it("is linked at the end of every topic page, and of no other", () => {
+    const linked = (views: GeneratedView[]): string[] =>
+      views.filter(({ sections }) => isFoundLink(sections.at(-1)!)).map(({ path }) => path);
+    const washer = machine("washer", "miele", "living");
+    const lamps = many(6, (index) => light(`l${index}`, "living"));
+    const views = viewsOf([...doors, ...washer, calendar("family"), light("lost"), ...lamps]);
+    expect(linked(views)).toEqual(["topic-today", "topic-security"]);
+    expect(linked(viewsOf([...washer, ...contact("front")]))).toEqual(["topic-home"]);
+    const machines = [...washer, ...machine("dryer", "miele", "living")];
+    expect(linked(viewsOf([...doors, ...machines]))).toEqual(["topic-household", "topic-security"]);
+  });
+});
+
+describe("devices without a room", () => {
+  const AREAS = { living: "Living room" };
+  const viewsOf = (entities: FixtureEntity[], config: Partial<FullHouseConfig> = {}) =>
+    automatic({ ...CONFIG, ...config }, fixtureHass(AREAS, entities)).views;
+  const outline = (view: GeneratedView): unknown[] =>
+    view.sections[0]!.cards.map(
+      ({ type, heading, room, topic }) => heading ?? room ?? topic ?? type,
+    );
+  const cardOf = (views: GeneratedView[]) =>
+    views[0]!.sections[0]!.cards.find(({ type }) => type === "custom:fh-unassigned-card");
+  const pageOf = (views: GeneratedView[]) => views.find(({ path }) => path === "topic-unassigned");
+  const placed = many(6, (index) => light(`placed${index}`, "living"));
+  const lost = [light("lost"), single("lock", "front"), single("climate", "heating")];
+
+  it("are a card after the rooms and before the topics", () => {
+    const views = viewsOf([...placed, ...lost, ...contact("front"), ...contact("back")]);
+    expect(outline(views[0]!)).toEqual([
+      "custom:fh-header-card",
+      "Rooms",
+      "living",
+      "custom:fh-unassigned-card",
+      "Topics",
+      "security",
+    ]);
+  });
+
+  it("are one line with a page of their own, grouped by kind like a room", () => {
+    const views = viewsOf([...placed, ...lost]);
+    expect(cardOf(views)).toEqual({
+      type: "custom:fh-unassigned-card",
+      dashboard: CONFIG,
+      entities: ["light.lost", "lock.front", "climate.heating"],
+      is_most: false,
+    });
+    const page = pageOf(views)!;
+    expect(page).toMatchObject({
+      title: "Not assigned",
+      subview: true,
+      icon: "mdi:home-search-outline",
+    });
+    expect(page.sections[0]!.cards).toMatchObject([
+      { type: "custom:fh-header-card", title: "Not assigned" },
+    ]);
+    expect(
+      page.sections.slice(1).map(({ cards }) => cards.map((c) => c.heading ?? c.entities)),
+    ).toEqual([
+      ["Lights", ["light.lost"]],
+      ["Climate", ["climate.heating"]],
+      ["Devices", ["lock.front"]],
+    ]);
+  });
+
+  it("lists a light group on the page in place of its lights", () => {
+    const group = single("light", "group", undefined, {
+      attributes: { entity_id: ["light.a", "light.b"] },
+    });
+    const page = pageOf(viewsOf([...placed, group, light("a"), light("b")]))!;
+    expect(page.sections[1]!.cards[1]!.entities).toEqual(["light.group"]);
+  });
+
+  it("are shown on the home view itself where most have no area, without a page", () => {
+    const views = viewsOf([light("placed", "living"), ...lost]);
+    expect(cardOf(views)).toMatchObject({ is_most: true });
+    expect(pageOf(views)).toBeUndefined();
+  });
+
+  it("leave no empty heading where there are no rooms", () => {
+    const views = viewsOf([light("lost"), single("climate", "heating")]);
+    expect(outline(views[0]!)).toEqual(["custom:fh-header-card", "custom:fh-unassigned-card"]);
+  });
+
+  it("have neither card nor page where there are none", () => {
+    const views = viewsOf(placed);
+    expect(cardOf(views)).toBeUndefined();
+    expect(pageOf(views)).toBeUndefined();
+  });
+
+  it("move to their room with an area, without any other disappearing", () => {
+    const views = viewsOf([...placed, light("lost", "living"), ...lost.slice(1)]);
+    expect(cardOf(views)).toMatchObject({ entities: ["lock.front", "climate.heating"] });
+  });
+});
+
 describe("registration", () => {
   it("offers the dashboard once in Home Assistant's list", () => {
     expect(window.customStrategies?.filter(({ type }) => type === "full-house")).toHaveLength(1);
@@ -211,10 +517,12 @@ describe("pages of the user", () => {
       "home",
       "room-bath",
       "room-living",
+      "topic-found",
       "page-1",
       "garden",
     ]);
     expect(all.map((view) => bars(view).map((bar) => bar.current))).toEqual([
+      ["home"],
       ["home"],
       ["home"],
       ["home"],

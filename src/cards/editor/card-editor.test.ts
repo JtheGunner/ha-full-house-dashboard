@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../../test/fixture";
 import { find, findAll, mount, textOf } from "../../../test/mount";
+import { RUNNING, washer } from "../../../test/washer";
 import { parseColor } from "../../core/color";
 import { de } from "../../core/locales/de";
 import { en } from "../../core/locales/en";
@@ -420,7 +421,11 @@ describe("a change in one field", () => {
       change: { name: "Den" },
     },
     devices: {
-      config: { entities: ["light.b", entry, { entity: "light.c" }], full_name: true },
+      config: {
+        entities: ["light.b", entry, { entity: "light.c" }],
+        robots: true,
+        full_name: true,
+      },
       change: { full_name: undefined },
     },
     active: {
@@ -503,6 +508,39 @@ describe("the editor of the devices card", () => {
   });
 });
 
+describe("the editor of the list of robots", () => {
+  const type = "custom:fh-devices-card";
+  const isRequired = (element: CardEditor): unknown => field(element, "entities").required;
+
+  it("shows that the robots are chosen, and asks for no devices", async () => {
+    const element = await editor("devices", { robots: true });
+    expect(form(element).data.robots).toBe(true);
+    expect(isRequired(element)).toBe(false);
+    await fill(element, { full_name: true });
+    expect(saved).toEqual([{ type, robots: true, full_name: true }]);
+  });
+
+  it("turns the switch off with the first device, and drops the devices with the switch", async () => {
+    const element = await editor("devices", { robots: true });
+    await fill(element, { entities: [{ entity: "light.a" }] });
+    expect(form(element).data.robots).toBeFalsy();
+    expect(isRequired(element)).toBe(true);
+    await fill(element, { robots: true });
+    await fill(element, { robots: false });
+    expect(saved).toEqual([
+      { type, entities: ["light.a"] },
+      { type, robots: true },
+      { type, entities: [] },
+    ]);
+  });
+
+  it("shows the switch off where devices win", async () => {
+    const element = await editor("devices", { robots: true, entities: ["light.a"] });
+    expect(form(element).data.robots).toBe(false);
+    expect(isRequired(element)).toBe(true);
+  });
+});
+
 describe("the editor of the active card", () => {
   const active = "custom:fh-active-card";
   const exclude = [{ entity: "light.a", note: 1 }, "light.b"];
@@ -519,6 +557,35 @@ describe("the editor of the active card", () => {
   });
 });
 
+describe("the rooms in the editor of the active card", () => {
+  const AREAS = { cellar: "Cellar", empty: "Empty", living: "Living" };
+  const withDryer = (): HomeAssistant =>
+    fixtureHass(AREAS, [
+      { id: "light.living", area: "living" },
+      ...washer(RUNNING, "dryer", "cellar"),
+    ]);
+  const areas = (element: CardEditor) => optionsOf(field(element, "areas"));
+
+  it("include an area that has only a machine, by its name in the settings", async () => {
+    expect(areas(await editor("active", {}, withDryer()))).toEqual([
+      { value: "cellar", label: "Cellar" },
+      { value: "living", label: "Living" },
+    ]);
+    const dashboard = { type: "custom:full-house", rooms: { cellar: { name: "Laundry" } } };
+    expect(areas(await editor("active", { dashboard }, withDryer()))[0]).toEqual({
+      value: "cellar",
+      label: "Laundry",
+    });
+  });
+
+  it("do not include it when the machine is left out, nor on other cards", async () => {
+    const topics = { leave_out: ["sensor.dryer_state"] };
+    const dashboard = { type: "custom:full-house", topics };
+    expect(areas(await editor("active", { dashboard }, withDryer()))).toHaveLength(1);
+    expect(optionsOf(field(await editor("header", {}, withDryer()), "room"))).toHaveLength(1);
+  });
+});
+
 describe("the editor of the header card", () => {
   const chips = (element: CardEditor): string[] =>
     optionsOf(field(element, "hide_chips")).map(({ value }) => value);
@@ -530,6 +597,7 @@ describe("the editor of the header card", () => {
       "problems",
       "lights",
       "openings",
+      "device",
       "batteries",
       "all_good",
       "dark_mode",

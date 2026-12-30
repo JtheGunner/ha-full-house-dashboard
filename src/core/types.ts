@@ -23,6 +23,8 @@ export interface HassDevice {
   name_by_user?: string | null;
   identifiers?: [string, string][];
   area_id?: string | null;
+  /** A service is no device one could touch, such as a calendar account. */
+  entry_type?: "service" | null;
 }
 
 export interface HassArea {
@@ -43,8 +45,11 @@ export interface HomeAssistant {
   devices: Record<string, HassDevice>;
   areas: Record<string, HassArea>;
   /** Both are missing until Home Assistant knows the user. */
-  locale?: { language: string };
+  /** `time_format` is "12" or "24", or a word for leaving it to the language or the browser. */
+  locale?: { language: string; time_format?: string };
   language?: string;
+  /** The settings of the home, not of the user. */
+  config?: { time_zone?: string };
   user?: { id?: string; name?: string; is_admin?: boolean };
   themes?: {
     darkMode?: boolean;
@@ -67,10 +72,23 @@ export interface HomeAssistant {
   ) => string;
   /** Home Assistant's own texts. */
   localize?: (key: string) => string;
+  /** Loads texts that not every page has, here the names of all integrations. */
+  loadBackendTranslation?: (category: "title") => Promise<(key: string) => string>;
   /** A message to Home Assistant over its websocket. */
   callWS?: <T>(message: { type: string; [key: string]: unknown }) => Promise<T>;
+  /** Stays the same object for as long as the page is open, also when it is lost and back. */
   connection?: {
     subscribeEvents: <T>(callback: (event: T) => void, eventType: string) => Promise<unknown>;
+    subscribeMessage<T>(
+      callback: (message: T) => void,
+      message: { type: string; [key: string]: unknown },
+      /** Without it, the connection subscribes anew by itself, but tells nobody of a refusal. */
+      options?: { resubscribe?: boolean },
+    ): Promise<() => Promise<void>>;
+    connected?: boolean;
+    /** "ready" comes each time the connection is back. */
+    addEventListener?: (type: "ready", listener: () => void) => void;
+    removeEventListener?: (type: "ready", listener: () => void) => void;
   };
   callService: (
     domain: string,

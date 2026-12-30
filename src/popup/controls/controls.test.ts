@@ -11,8 +11,10 @@ import {
 } from "../../../test/mount";
 import type { FullHouseDial } from "../../components/dial";
 import { CLIMATE, COVER, FAN, MEDIA, VACUUM } from "../../core/features";
+import type { FullHouseConfig } from "../../core/config";
 import type { HomeAssistant } from "../../core/types";
 import type { DeviceControls } from "./base-controls";
+import type { UpkeepControls } from "./upkeep-controls";
 
 async function controls(
   tag: string,
@@ -416,6 +418,13 @@ describe("fh-vacuum-controls", () => {
     expect([textOf(line), line.disabled]).toEqual(["Water shortage", false]);
   });
 
+  it("does not say that all is good while the vacuum says nothing", async () => {
+    const { element } = await controls("fh-vacuum-controls", robot("unknown"), [
+      { id: "binary_sensor.w", key: "water_shortage", device: "robot" },
+    ]);
+    expect(textOf(find(element, ".alert"))).toBe("Not reachable");
+  });
+
   it("asks for the rooms when the vacuum offers them only later", async () => {
     const hass = fixtureHass({ bath: "Bath" }, [robot("docked")]);
     hass.callWS = mapping({ bath: ["1"] }) as HomeAssistant["callWS"];
@@ -557,6 +566,15 @@ describe("fh-lock-controls", () => {
     expect(sent(calls)).toEqual([["unlock", {}]]);
   });
 
+  it("keeps the button, and with it the focus, and says the question", async () => {
+    const { element } = await controls("fh-lock-controls", { id: "lock.a", state: "locked" });
+    const button = find(element, "button");
+    button.click();
+    await element.updateComplete;
+    expect(find(element, "button")).toBe(button);
+    expect(textOf(find(element, '[role="status"]'))).toBe("Tap again to unlock");
+  });
+
   it("stops asking after a while", async () => {
     vi.useFakeTimers();
     const { element, calls } = await controls("fh-lock-controls", {
@@ -620,6 +638,34 @@ describe("fh-upkeep-controls", () => {
     ]);
   });
 
+  it("asks for one part at a time, keeps the button and says the question", async () => {
+    vi.useFakeTimers();
+    const { element, calls } = await controls("fh-upkeep-controls", robot, [
+      ...parts,
+      worn("button.brush", "reset_main_brush", "unknown"),
+    ]);
+    const buttons = findAll(element, "button");
+    const said = (): string[] => findAll(element, '[role="status"]').map(textOf);
+    expect(said()).toEqual(["", ""]);
+    for (const [index, name] of ["filter_left", "main_brush_left"].entries()) {
+      buttons[index]!.click();
+      await element.updateComplete;
+      expect(said().filter(Boolean)).toEqual([`Tap again: ${name}`]);
+      expect(findAll(element, "button.ask")).toEqual([buttons[index]]);
+    }
+    expect(calls).toEqual([]);
+    element.remove();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("cannot reset a part whose button is unavailable", async () => {
+    const { element } = await controls("fh-upkeep-controls", robot, [
+      parts[1]!,
+      worn("button.filter", "reset_filter", "unavailable"),
+    ]);
+    expect(find<HTMLButtonElement>(element, "button").disabled).toBe(true);
+  });
+
   it("keeps the order after a reset, so that no other button comes under the finger", async () => {
     const { element, hass } = await controls("fh-upkeep-controls", robot, parts);
     element.hass = withState(hass, "sensor.filter", "100");
@@ -640,5 +686,26 @@ describe("fh-upkeep-controls", () => {
     element.hass = hass;
     await element.updateComplete;
     expect(lines()).toEqual(["filter_left6", "main_brush_left51"]);
+  });
+
+  it("takes a part for due by the same rule as the list of what needs the user", async () => {
+    const due = async (state: string, attributes: object, dashboard?: FullHouseConfig) => {
+      const filter = worn("sensor.filter", "filter_left", state);
+      const hass = fixtureHass({}, [
+        robot,
+        { ...filter, attributes: { ...filter.attributes, ...attributes } },
+      ]);
+      const element = await mount<UpkeepControls>("fh-upkeep-controls", {
+        hass,
+        entity: "vacuum.a",
+        dashboard,
+      });
+      return [findAll(element, ".due").length, ...findAll(element, ".value").map(textOf)];
+    };
+    expect(await due("15", { marker_low_level: 20 })).toEqual([1, "15"]);
+    expect(await due("8", { marker_low_level: 5 })).toEqual([0, "8"]);
+    const dashboard = { type: "x", topics: { used: ["sensor.filter"] } };
+    expect(await due("95", {}, dashboard)).toEqual([1, "5 % left"]);
+    expect(await due("5", {}, dashboard)).toEqual([0, "95 % left"]);
   });
 });

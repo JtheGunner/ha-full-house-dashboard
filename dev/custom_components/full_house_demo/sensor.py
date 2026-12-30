@@ -4,7 +4,7 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, Sen
 
 from .entity import DemoEntity, of
 
-UNITS = {"temperature": "°C", "humidity": "%", "battery": "%", "moisture": "%", "pm25": "µg/m³", "pm10": "µg/m³"}
+UNITS = {"temperature": "°C", "humidity": "%", "battery": "%", "moisture": "%", "pm25": "µg/m³", "pm10": "µg/m³", "power": "W", "duration": "min"}
 
 
 async def async_setup_entry(hass, _entry, add):
@@ -25,8 +25,16 @@ class DemoSensor(DemoEntity, SensorEntity):
         if cls := self.demo.get("class"):
             self._attr_device_class = SensorDeviceClass(cls)
             self._attr_native_unit_of_measurement = UNITS[cls]
+        if options := self.demo.get("options"):
+            self._attr_device_class = SensorDeviceClass.ENUM
+            self._attr_options = options
+        self._attr_extra_state_attributes = self.demo.get("attributes", {})
+
+    def set_value(self, value):
+        """The device reports something new."""
+        self._attr_native_value = value
+        self.async_write_ha_state()
 
     def reset(self):
         """A part has been replaced."""
-        self._attr_native_value = 100
-        self.async_write_ha_state()
+        self.set_value(100)

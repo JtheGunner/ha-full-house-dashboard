@@ -5,10 +5,11 @@ Everything is optional. Without any configuration the dashboard shows what it fi
 Most of it needs no YAML:
 
 - **"Edit dashboard"** in the menu of the dashboard: title, style, colour of the style `focus`, colour of the theme, weather, rooms, hidden devices, own pages, title and icon of popups.
+- **"What was found"** at the end of the page of a topic and of "Edit dashboard": what the [topics](#topics) show.
 - **"Customise popup"** at the end of every device popup: what the popup shows.
 - **The editor of a single card**, on your own pages and in a dashboard you arrange yourself: see [Cards](#cards).
 
-All three are for administrators. A dashboard in YAML mode cannot be saved by Home Assistant; the popup editor then shows the finished block to copy.
+Changes are for administrators. "What was found" is open to everybody, only without its buttons. A dashboard in YAML mode cannot be saved by Home Assistant; the popup editor and "What was found" then show the finished block to copy.
 
 ## All options
 
@@ -24,6 +25,8 @@ strategy:
   rooms:
     living_room: { name: Lounge, icon: mdi:sofa, color: "90, 160, 110" }
     storage: { hide: true }
+  topics:
+    leave_out: [calendar.waste]
   views:
     - title: Energy
       icon: mdi:lightning-bolt-outline
@@ -50,18 +53,58 @@ strategy:
 | `room_order`   | Area ids, in the order you want; the others follow by name. The first one gets a wide tile                                        | By name; the room with the most devices comes first, on a wide tile |
 | `hide`         | Entities to leave out everywhere                                                                                                  | Nothing is hidden                                                   |
 | `rooms`        | Per area id: `name`, `icon`, `color` as `"r, g, b"` (seen in `lamplight` and `rooms`), `hide`                                     | Name and icon of the area                                           |
+| `topics`       | What the topics show, see [Topics](#topics)                                                                                       | The dashboard decides                                               |
 | `views`        | Own pages. With at least one, a bar at the bottom changes between the pages                                                       | No bar                                                              |
 | `popups`       | Changes to popups, for all devices of a kind (`domains`) or for one device (`entities`). One device wins over a kind              | Every popup shows what matters by itself                            |
 
-Lists of entities, in `hide` and in popups, accept `light.status_led` as well as `{ entity: light.status_led }`.
+Lists of entities, in `hide`, `topics` and popups, accept `light.status_led` as well as `{ entity: light.status_led }`.
 
 The style `theme` takes its colours from the Home Assistant theme you chose in your user profile and follows it at once when you change it. Colours that would be hard to read are made darker or lighter, and what the theme lacks comes from `focus`. A background picture and a theme set for a single page are not used.
 
 An area id is the last part of the address when you open the area in Home Assistant's settings.
 
+## Topics
+
+What concerns the whole home has a tile or card on the home view and a page: **Today**, **Household** and **Security**. A home with too little for both Household and Security gets one shared tile, and a single machine or contact stays in its room.
+
+The dashboard decides in three steps:
+
+1. **What can it do?** It reads the kind of an entity, its device class, its unit and the key its integration gives it. Names, entity ids and translated texts play no part, and neither do states.
+2. **How useful is it?** Points say how much something helps in everyday life. There is one more for what is in a room and for what you can operate here, and there are fewer for services, for lists that only repeat those of another service, for calendars that only count days, and for the calendar of a device with a schedule, such as a mower. From two points on it is shown. Detectors for danger are always shown. One integration can fill at most 20 calendars and 20 lists. The shopping list that Home Assistant sets up itself does not bring up Today alone, only beside a calendar or another list.
+3. **Where does it go?** With enough devices, a topic gets a tile of its own.
+
+The page **What was found** lists the result with its reasons. Buttons on it correct a decision and store it under `topics`, also [after "Take control"](#after-take-control). Where the dashboard recognised something only in part, it asks there instead of guessing. The rest is only counted.
+
+```yaml
+topics:
+  show: [todo.tickets, sensor.robot_brush]
+  used: [sensor.robot_brush]
+  leave_out: [calendar.waste]
+  switchable: [switch.kitchen_socket]
+  hide: [security]
+```
+
+| Key          | Meaning                                                                                                                                                                                                                                                                                                                                              | Without it                                      |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `show`       | Entities that are shown whatever their points are, as long as the dashboard recognised what they can do. It also answers an open question with yes, such as "Is this a window?" A calendar here also shows events that only count, such as week numbers                                                                                              | The points decide; an open question stays open  |
+| `used`       | Levels of a part, such as a filter, that say what is used up and therefore rise. This alone also answers the question                                                                                                                                                                                                                                | Read from the key; if that is unclear, it asks  |
+| `leave_out`  | Entities the topics do not show. Any entity that the dashboard reads of a machine or a robot, such as its state or the time left, leaves out the whole device with its parts to replace. The level of a part leaves out only that part                                                                                                               | Nothing is left out                             |
+| `switchable` | Switches that were taken for the socket of a machine, because they measure power in its area or on the machine itself, or anywhere while the machine or the switch has no area. This includes sockets with a light, such as a night light, and groups of switches with such a socket. Their cards have a switch again, which acts without a question | No switch on the card, and the popup asks first |
+| `hide`       | Whole topics: `today`, `household` or `security`. They have no tile, card or page; a machine that runs is still under "Active now"                                                                                                                                                                                                                   | Every topic that has something to show          |
+
+What wins, the strongest first:
+
+1. `hide` of the whole dashboard: the entity is gone everywhere, also from "What was found". It still counts for one decision: a switch that may stop a machine stays without a switch on its card when you hide a sensor of the machine or the socket.
+2. `topics: hide`: the topic has no tile, card or page.
+3. `leave_out`, also over `show`.
+4. `show` and `used`, for what was recognised.
+5. The points.
+
+In a room, `topics` changes only the sockets of machines, with `switchable`. A window that you leave out here is still in its room. A machine that you leave out also disappears from "Active now", but its socket still asks before it switches off, because the machine runs as before.
+
 ## Own pages
 
-A page is written like a view in any other dashboard. It needs a `title` and either `cards` or `sections`. Panels and views with a strategy are not possible, because the bar has no place in them. `path` is optional. It may contain letters, digits, `-` and `_`, must be unique, and cannot be `home`, a number or start with `room-`. Cards that are not from this project take on the colours, corners and font of the dashboard.
+A page is written like a view in any other dashboard. It needs a `title` and either `cards` or `sections`. Panels and views with a strategy are not possible, because the bar has no place in them. `path` is optional. It may contain letters, digits, `-` and `_`, must be unique, and cannot be `home`, a number, start with `room-` or be one of the paths of the topics: `topic-today`, `topic-household`, `topic-security`, `topic-home`, `topic-unassigned` and `topic-found`. Cards that are not from this project take on the colours, corners and font of the dashboard.
 
 ## Popups
 
@@ -73,13 +116,15 @@ A page is written like a view in any other dashboard. It needs a `title` and eit
 
 Sections that exist already:
 
-| Name       | Shows                                                    |
-| ---------- | -------------------------------------------------------- |
-| `controls` | The controls of the device                               |
-| `members`  | The single lights of a group                             |
-| `upkeep`   | Parts of a robot vacuum or an air purifier that wear out |
-| `history`  | The history                                              |
-| `device`   | "More from this device"                                  |
+| Name       | Shows                                                |
+| ---------- | ---------------------------------------------------- |
+| `controls` | The controls of the device                           |
+| `members`  | The single lights of a group                         |
+| `upkeep`   | The level of every part of the device that wears out |
+| `history`  | The history                                          |
+| `device`   | "More from this device"                              |
+
+Without `upkeep` in `sections`, it is hidden only while no part is due. If one is due when the popup opens, it is shown after the controls, so that you find what the line in Household speaks of.
 
 Own content, in `sections` or `add`, each with an optional `title`:
 
@@ -108,22 +153,24 @@ Administrators change it with the **gear** beside the title in the header card, 
 | Setting                                                     | After "Take control"                                                                                                                   |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `style`, `accent_color`, `theme_color`, `weather`, `popups` | As before                                                                                                                              |
+| `topics`                                                    | Applies to the cards, tiles and pages that are there, to the header, "Active now" and popups. None of them is added for something new  |
 | `title`                                                     | Also changes the title of the page with the path `home`                                                                                |
 | `rooms`: `name`, `icon`, `color`                            | Name and icon also change on the page with the path `room-<area id>`                                                                   |
-| `hide`                                                      | Applies to counts, popups and automatic buttons. A list of devices that is already on a page keeps them; remove them there             |
+| `hide`                                                      | Applies to counts, popups and automatic buttons. A list with chosen devices that is already on a page keeps them; remove them there    |
 | `room_order`, `views`, `rooms`: `hide`                      | Not in the settings, because you arrange rooms and pages yourself. What is stored stays, and a room hidden before is still not counted |
 
+- **What was found:** the page still explains and corrects the selection. The gear leads there as well as the link on the page of a topic, as long as you keep the page. It names only places that are on your dashboard: tiles, and the cards that always show a device of Security or Household. Without a card for today, calendars and lists cannot be chosen; without a tile for a topic, the header card says what needs you. As with the gear, there is no choice while you edit the dashboard.
 - **Taken over earlier:** a dashboard without the block uses the first copy it finds on a card. The first change creates the block. If the copies differ, all cards then follow the block; the copies stay but no longer count.
-- **YAML mode:** Home Assistant cannot save such a dashboard. The settings show the finished block to copy.
+- **YAML mode:** Home Assistant cannot save such a dashboard. The settings and "What was found" show the finished block to copy.
 
 ## Cards
 
-The dashboard is made of cards that also work one by one: on your [own pages](#own-pages), in any other dashboard, and after "Take control". Every card has a visual editor. Where you find it depends on the dashboard:
+The dashboard is made of cards that also work one by one: on your [own pages](#own-pages), in any other dashboard, and after "Take control". Every card in the list of cards has a visual editor. Where you find it depends on the dashboard:
 
 - **On your own pages:** choose **Edit dashboard** in the menu of the dashboard and open the page under **Pages**. Search for "Full House" in the list of cards and pick one, or choose the pencil beside a card that is there already. **Another card** adds a further one. These pages have no edit mode of their own, and the cards of a page made of `sections` can only be changed in the code.
 - **In any other dashboard, and after "Take control":** switch to edit mode, choose **Add card** and search for "Full House" under **By card**. **Edit card** changes one that is there already.
 
-The automatic pages offer no editor for their cards.
+The automatic pages offer no editor for their cards. The bar at the bottom and the cards for today, the topics, single machines and devices without a room belong to these pages and are not in the list of cards. After "Take control", those can only be changed as code.
 
 Every option is optional, apart from `room` on the room card, `entity`, `entities` and `heading`. Leave a field empty for the automatic result. A list of entities also accepts `{ entity: light.living_group }` instead of the plain id.
 
@@ -140,7 +187,7 @@ One room at a glance: name, temperature, what is going on, and buttons for its m
 | `room`               | Area id. Required                                                                                                               | The card asks you to choose a room                  |
 | `wide`               | `true`: up to five automatic buttons, and twice as wide in a view of the type sections. Elsewhere the view decides on the width | Normal width, up to three buttons                   |
 | `name`, `icon`       | Title and icon                                                                                                                  | Those of the room                                   |
-| `color`              | `"r, g, b"` or `[r, g, b]`. Seen in `lamplight` and `rooms`; no effect in `sky` and `focus`                                     | The colour of the room                              |
+| `color`              | `"r, g, b"` or `[r, g, b]`. Seen in `lamplight` and `rooms`; no effect in `sky`, `focus` and `theme`                            | The colour of the room                              |
 | `subtitle`           | Fixed second line. Wins over `subtitle_entity`                                                                                  | What goes on in the room, such as "2 lights on"     |
 | `subtitle_entity`    | Entity whose state is the second line                                                                                           | As above                                            |
 | `subtitle_attribute` | An attribute of `subtitle_entity` instead of its state                                                                          | The state                                           |
@@ -178,9 +225,11 @@ One device with its state and its usual control.
 | `name`         | Name on the card                                                                                            | The name of the device, without that of its room |
 | `full_name`    | `true`: keep the name of the room in the automatic name                                                     | Left out                                         |
 | `icon`         | Icon                                                                                                        | The icon that fits the device                    |
-| `color`        | `"r, g, b"` or `[r, g, b]`. No effect in `focus`                                                            | The colour of the device                         |
+| `color`        | `"r, g, b"` or `[r, g, b]`. No effect in `focus` and `theme`                                                | The colour of the device                         |
 | `hide_control` | `true`: without slider and buttons. The switch stays                                                        | Shown                                            |
 | `tap_action`   | What a tap on the card does: `more-info`, `toggle`, `navigate`, `url`, `perform-action`, `assist` or `none` | The popup of the device                          |
+
+A switch that measures power in an area with a machine, such as a washing machine, probably gives that machine its power. It has no switch on its card; its popup asks before it switches off. A `tap_action` you choose yourself runs without a question.
 
 ```yaml
 type: custom:fh-entity-card
@@ -194,10 +243,11 @@ hide_control: true
 
 Several devices as device cards side by side.
 
-| Option      | Meaning                                                                                 | Without it |
-| ----------- | --------------------------------------------------------------------------------------- | ---------- |
-| `entities`  | The devices, in this order. Each is an id, or `entity` with `name` and `icon`. Required | –          |
-| `full_name` | `true`: keep the name of the room in the automatic names                                | Left out   |
+| Option      | Meaning                                                                                                  | Without it |
+| ----------- | -------------------------------------------------------------------------------------------------------- | ---------- |
+| `entities`  | The devices, in this order. Each is an id, or `entity` with `name` and `icon`. Required without `robots` | –          |
+| `robots`    | `true`, instead of `entities`: the robots that vacuum, mop or mow, as the topic Household has them       | –          |
+| `full_name` | `true`: keep the name of the room in the automatic names                                                 | Left out   |
 
 ```yaml
 type: custom:fh-devices-card
@@ -209,11 +259,11 @@ entities:
 full_name: true
 ```
 
-While the list is empty, the card asks you to choose devices.
+While the list is empty, the card asks you to choose devices. With `robots: true` it follows [`topics`](#topics) and `hide`, and is empty without a robot, or says so where there is no machine either; the page of Household uses it. A list with `entities` always shows exactly these devices.
 
 ### Active now card
 
-The media players, thermostats, fans, humidifiers, vacuums and lawn mowers that are running.
+The media players, thermostats, fans, humidifiers, vacuums and lawn mowers that are running, and machines such as a washing machine while they run or need you.
 
 | Option    | Meaning                        | Without it       |
 | --------- | ------------------------------ | ---------------- |
@@ -225,6 +275,8 @@ type: custom:fh-active-card
 areas: [wohnzimmer, kuche]
 exclude: [media_player.living_speaker]
 ```
+
+A machine is listed with the area it is in, and not at all when one of the entities its card reads is in `exclude`.
 
 Of the `areas`, those that no longer exist are passed over. When none of them exists, the card says so.
 
@@ -239,12 +291,16 @@ Without a room: a greeting, the date and what matters in the home. With a room: 
 | `hide_date`  | `true`: no date. A room has none anyway                             | Shown                          |
 | `hide_chips` | List of the chips below the title to leave out, from the list below | All that have something to say |
 
-- Without a room: `weather`, `problems`, `lights`, `openings`, `batteries`, `all_good`, `dark_mode`
+- Without a room: `weather`, `problems`, `lights`, `openings`, `device`, `batteries`, `all_good`, `dark_mode`
 - With a room: `temperature`, `humidity`, `presence`
 
-`dark_mode` is the last chip, only an icon. A tap switches between light and dark, for your user and in all of Home Assistant; your theme and its colours stay. To let the mode follow your device again, choose "Auto" for the theme in your Home Assistant user profile. The chip is missing when the chosen theme does not have both modes.
+`device` stands for devices that need you or cannot be reached, and for an alarm system that is about to go off, where no tile of a topic on the dashboard says so. A tap lists them. The home view of this project has such a tile as soon as there is more than one device to watch; a dashboard made without this project has none.
 
-"All good" counts hidden warnings as well: while there is a problem, an open window or door or a low battery, it does not appear.
+`openings` counts windows, doors, locks that are not locked, and covers of the class `garage`, `gate`, `door` or `window`, such as a motorised skylight. Blinds, shutters, curtains, awnings and shades do not count. Where a lock or such a cover can be operated from the dashboard, the chip stays with "0 open", so that nothing moves when you unlock a door. While all is good, "All good" takes its place; while one of them cannot be reached, it says that, unless the chip `device` already says it of all of them.
+
+`dark_mode` is the last chip, only an icon. A tap switches between light and dark, for your user and in all of Home Assistant; your theme and its colours stay. To let the mode follow your device again, choose "Auto" for the theme in your Home Assistant user profile. The chip is missing when the chosen theme does not have both modes. The pages of the topics have a header without chips.
+
+"All good" counts hidden warnings as well: while there is a problem, an open window or door, a low battery or a device that needs you or cannot be reached, it does not appear. That includes contacts without an area or in a hidden room, and all of Security while that topic is hidden. What you left out or hid yourself does not count.
 
 ```yaml
 type: custom:fh-header-card

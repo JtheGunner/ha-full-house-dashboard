@@ -32,6 +32,7 @@ export const VACUUM = {
   START: 8192,
   CLEAN_AREA: 16384,
 } as const;
+export const TODO = { UPDATE: 4 } as const;
 export const FAN = { SPEED: 1, PRESET: 8, TURN_OFF: 16, TURN_ON: 32 } as const;
 
 export function supports(state: HassEntityState, feature: number): boolean {

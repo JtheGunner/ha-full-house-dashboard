@@ -4,14 +4,17 @@ import {
   brightnessPercent,
   canDim,
   formatDegrees,
+  formatTime,
   hasOnOff,
   isActive,
   isUnavailable,
   lookOf,
+  reportedNumber,
+  reportedState,
   stateText,
   temperatureOf,
 } from "./state";
-import type { HassEntityState } from "./types";
+import type { HassEntityState, HomeAssistant } from "./types";
 
 const entity = (
   entity_id: string,
@@ -110,6 +113,33 @@ describe("lookOf", () => {
     expect(lookOf(entity("lock.a", "unlocked")).icon).toBe("mdi:lock-open-variant-outline");
   });
 
+  it("shows gates, garages and alarm systems as what they are", () => {
+    const iconOf = (id: string, device_class?: string): string =>
+      lookOf(entity(id, "closed", { device_class })).icon;
+    expect(iconOf("cover.a", "garage")).toBe("mdi:garage");
+    expect(iconOf("cover.a", "gate")).toBe("mdi:gate");
+    expect(iconOf("binary_sensor.a", "garage_door")).toBe("mdi:garage");
+    expect(iconOf("binary_sensor.a", "opening")).toBe("mdi:door");
+    expect(iconOf("alarm_control_panel.a")).toBe("mdi:shield-home-outline");
+    expect(iconOf("person.a")).toBe("mdi:account-outline");
+  });
+
+  it.each([
+    ["binary_sensor.a", "window", "off", "mdi:window-closed-variant"],
+    ["binary_sensor.a", "window", "on", "mdi:window-open-variant"],
+    ["binary_sensor.a", "door", "on", "mdi:door-open"],
+    ["binary_sensor.a", "opening", "on", "mdi:door-open"],
+    ["binary_sensor.a", "garage_door", "on", "mdi:garage-open"],
+    ["cover.a", "garage", "opening", "mdi:garage-open"],
+    ["cover.a", "gate", "open", "mdi:gate-open"],
+    ["cover.a", "door", "closed", "mdi:door"],
+    ["cover.a", "gate", "unknown", "mdi:gate"],
+    ["cover.a", "blind", "open", "mdi:blinds"],
+  ])("shows whether %s of the class %s is open: %s", (id, device_class, state, icon) => {
+    expect(lookOf(entity(id, state, { device_class })).icon).toBe(icon);
+    expect(lookOf(entity(id, state, { device_class, icon: "mdi:own" })).icon).toBe("mdi:own");
+  });
+
   it("sorts devices into kinds", () => {
     const kindOf = (id: string, attributes = {}) => lookOf(entity(id, "on", attributes)).kind;
     for (const id of ["cover.a", "vacuum.a", "fan.a", "plant.a"]) expect(kindOf(id)).toBe("cover");
@@ -158,6 +188,45 @@ describe("stateText", () => {
 
   it("says so when the entity is gone", () => {
     expect(stateText(hass, undefined)).toBe("Nicht verfügbar");
+  });
+});
+
+describe("what an entity reports", () => {
+  it("is nothing while it is not known", () => {
+    const hass = fixtureHass({}, [
+      { id: "sensor.zero", state: "0" },
+      { id: "sensor.word", state: "low" },
+      { id: "sensor.empty", state: " " },
+      { id: "sensor.unknown", state: "unknown" },
+      { id: "sensor.offline", state: "unavailable" },
+    ]);
+    expect(reportedState(hass, "sensor.zero")).toBe("0");
+    expect(reportedNumber(hass, "sensor.zero")).toBe(0);
+    expect(reportedState(hass, "sensor.word")).toBe("low");
+    expect(reportedNumber(hass, "sensor.word")).toBeUndefined();
+    expect(reportedNumber(hass, undefined)).toBeUndefined();
+    for (const id of ["sensor.empty", "sensor.unknown", "sensor.offline", "sensor.gone"]) {
+      expect(reportedState(hass, id)).toBeUndefined();
+      expect(reportedNumber(hass, id)).toBeUndefined();
+    }
+  });
+});
+
+describe("formatTime", () => {
+  const midnight = new Date("2026-12-29T23:05:00Z");
+  const time = (locale: HomeAssistant["locale"], time_zone = "Europe/Zurich"): string =>
+    formatTime({ ...fixtureHass({}, []), locale, config: { time_zone } }, midnight).replace(
+      /\s/g,
+      " ",
+    );
+
+  it("is that of the home, in the format of the user", () => {
+    expect(time({ language: "de" })).toBe("00:05");
+    expect(time({ language: "de" }, "Asia/Tokyo")).toBe("08:05");
+    expect(time({ language: "en" })).toBe("12:05 AM");
+    expect(time({ language: "en", time_format: "24" })).toBe("00:05");
+    expect(time({ language: "de", time_format: "12" })).toMatch(/^12:05/);
+    expect(time({ language: "en", time_format: "language" })).toBe("12:05 AM");
   });
 });
 

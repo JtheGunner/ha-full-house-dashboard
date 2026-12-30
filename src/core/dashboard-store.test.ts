@@ -104,6 +104,74 @@ describe("savePopups", () => {
   });
 });
 
+describe("saveSettings", () => {
+  const add = (id: string) => (config: FullHouseConfig) => ({
+    ...config,
+    hide: [...(config.hide ?? []), id],
+  });
+
+  /** A Home Assistant that keeps what it is given, each answer taking a moment. */
+  const keeping = (): { hass: HomeAssistant; saved: () => FullHouseConfig } => {
+    let kept: { strategy: FullHouseConfig } = { strategy: { type: "custom:full-house" } };
+    const { hass } = connected(async ({ type, config }) => {
+      const answer = structuredClone(kept);
+      await new Promise((resolve) => setTimeout(resolve));
+      if (type === "lovelace/config") return answer;
+      kept = config as typeof kept;
+      return null;
+    });
+    return { hass, saved: () => kept.strategy };
+  };
+
+  it("saves two changes that follow each other at once", async () => {
+    const { hass, saved } = keeping();
+    const popups = { entities: { "light.a": { title: "A" } } };
+    await Promise.all([
+      saveSettings(hass, "home", add("light.a")),
+      savePopups(hass, "home", () => popups),
+      saveSettings(hass, "home", add("light.b")),
+    ]);
+    expect(saved()).toEqual({ type: "custom:full-house", hide: ["light.a", "light.b"], popups });
+  });
+
+  it("goes on after a change that failed", async () => {
+    const { hass, saved } = keeping();
+    const broken = saveSettings(hass, "home", () => {
+      throw new Error("no");
+    });
+    const next = saveSettings(hass, "home", add("light.b"));
+    await expect(broken).rejects.toMatchObject({ reason: "other", message: "no" });
+    await next;
+    expect(saved().hide).toEqual(["light.b"]);
+  });
+
+  /** Whether the browser would ask before the page is left. */
+  const isAsking = (): boolean =>
+    !window.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+
+  it("lets the browser ask before the page is left, as long as anything is being saved", async () => {
+    const { hass } = keeping();
+    expect(isAsking()).toBe(false);
+    const first = saveSettings(hass, "home", add("light.a"));
+    const second = saveSettings(hass, "home", add("light.b"));
+    expect(isAsking()).toBe(true);
+    await first;
+    expect(isAsking()).toBe(true);
+    await second;
+    expect(isAsking()).toBe(false);
+  });
+
+  it("no longer lets the browser ask after a failure", async () => {
+    const { hass } = keeping();
+    const broken = saveSettings(hass, "home", () => {
+      throw new Error("no");
+    });
+    expect(isAsking()).toBe(true);
+    await expect(broken).rejects.toMatchObject({ message: "no" });
+    expect(isAsking()).toBe(false);
+  });
+});
+
 describe("saving after Home Assistant has taken control", () => {
   const type = "custom:full-house";
   const views = [
@@ -143,6 +211,32 @@ describe("saving after Home Assistant has taken control", () => {
     expect(await savePopups(hass, "home", () => popups)).toEqual(next);
     expect(sent[1]!.config).toEqual({ ...saved, full_house: next });
     expect(shownDashboard(hass, "home")).toMatchObject({ source: "block", config: next });
+  });
+
+  it("lets one change follow the other there, too", async () => {
+    let kept: object = { views };
+    const { hass } = living(async ({ type: name, config }) => {
+      const answer = structuredClone(kept);
+      await new Promise((resolve) => setTimeout(resolve));
+      if (name === "lovelace/config") return answer;
+      kept = config as object;
+      return null;
+    });
+    await Promise.all([
+      saveSettings(hass, "home", (config) => ({ ...config, style: "sky" })),
+      savePopups(hass, "home", () => ({ domains: { light: { title: "Lamp" } } })),
+      saveSettings(hass, "home", (config) => ({ ...config, hide: ["light.a"] })),
+    ]);
+    expect(kept).toEqual({
+      full_house: {
+        type,
+        title: "A",
+        style: "sky",
+        popups: { domains: { light: { title: "Lamp" } } },
+        hide: ["light.a"],
+      },
+      views,
+    });
   });
 
   it("creates the block from the first copy and leaves every card alone", async () => {

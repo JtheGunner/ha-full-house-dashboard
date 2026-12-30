@@ -1,12 +1,14 @@
 import { deviceColor } from "../../core/accent";
 import { colorText } from "../../core/card-options";
 import { parseColor } from "../../core/color";
-import { entityIdOf, isEntityItem, type EntityItem } from "../../core/config";
-import { roomOf, type Home } from "../../core/home-model";
+import { entityIdOf, isEntityItem, type EntityItem, type FullHouseConfig } from "../../core/config";
+import { areaOfMachine, machinesOf } from "../../core/discovery/discovery";
+import { areaName, areasInOrder, roomOf, type Home } from "../../core/home-model";
 import { t, type LocaleKey } from "../../core/i18n";
 import { isPlain, modeOf } from "../../core/tokens";
 import type { HomeAssistant } from "../../core/types";
-import { CHIPS } from "../header-card";
+import { discoveryFor } from "../base-card";
+import { HOME_CHIPS, ROOM_CHIPS, type ChipName } from "../header-card";
 import { automaticButtons } from "../room-card";
 import type { EditorAction, CardDescription, CardField } from "./card-editor";
 import { cleanEntries, type Values } from "./clean";
@@ -15,17 +17,18 @@ import { cleanEntries, type Values } from "./clean";
 const ROOM_ACTIONS = ["more-info", "navigate", "url", "perform-action", "assist", "none"];
 const DEVICE_ACTIONS = ["toggle", ...ROOM_ACTIONS];
 
-const CHIP_FIELDS: Record<(typeof CHIPS)[number], { label: LocaleKey; isOfRoom?: boolean }> = {
-  weather: { label: "weather" },
-  problems: { label: "chip_problems" },
-  lights: { label: "lights" },
-  openings: { label: "chip_openings" },
-  batteries: { label: "chip_batteries" },
-  temperature: { label: "chip_temperature", isOfRoom: true },
-  humidity: { label: "chip_humidity", isOfRoom: true },
-  presence: { label: "chip_presence", isOfRoom: true },
-  all_good: { label: "all_good" },
-  dark_mode: { label: "chip_dark_mode" },
+const CHIP_LABELS: Record<ChipName, LocaleKey> = {
+  weather: "weather",
+  problems: "chip_problems",
+  lights: "lights",
+  openings: "chip_openings",
+  device: "chip_device",
+  batteries: "chip_batteries",
+  temperature: "chip_temperature",
+  humidity: "chip_humidity",
+  presence: "chip_presence",
+  all_good: "all_good",
+  dark_mode: "chip_dark_mode",
 };
 
 const flag = (name: string, label: LocaleKey, helper?: LocaleKey): CardField => ({
@@ -218,8 +221,11 @@ const entity: CardDescription = {
 const isOnlyEntity = (entry: unknown): entry is { entity: string } =>
   typeof entry === "object" && entry !== null && Object.keys(entry).join() === "entity";
 
+/** Devices that were chosen win over the robots, see the card. */
+const hasRobots = ({ robots, entities }: Values): boolean => robots === true && !entities;
+
 const devices: CardDescription = {
-  fields: (hass) => [
+  fields: (hass, config) => [
     {
       name: "entities",
       label: "devices",
@@ -227,16 +233,22 @@ const devices: CardDescription = {
         name: { label: "name", helper: "device_name_note", selector: { text: {} } },
         icon: { label: "icon", helper: "as_device", selector: { icon: {} } },
       }),
-      required: true,
+      required: !hasRobots(config),
     },
+    flag("robots", "robots", "robots_note"),
     flag("full_name", "full_name", "full_name_note"),
   ],
-  toForm: (_hass, config) => listToForm(config, "entities"),
-  fromForm: (_hass, changed) => {
+  toForm: (_hass, config) => ({ ...listToForm(config, "entities"), robots: hasRobots(config) }),
+  // Only one of the two applies, so choosing one gives up the other where it can be seen.
+  fromForm: (_hass, changed, config) => {
+    if ("robots" in changed)
+      return { ...changed, entities: changed.robots ? undefined : (config.entities ?? []) };
     if (!("entities" in changed)) return changed;
     const entries = Array.isArray(changed.entities) ? cleanEntries(changed.entities) : [];
+    if (entries.length === 0 && hasRobots(config)) return { ...changed, entities: undefined };
     return {
       ...changed,
+      robots: undefined,
       entities: entries.map((entry) => (isOnlyEntity(entry) ? entry.entity : entry)),
     };
   },
@@ -245,13 +257,34 @@ const devices: CardDescription = {
 const excluded = ({ exclude }: Values): EntityItem[] =>
   Array.isArray(exclude) ? exclude.filter(isEntityItem) : [];
 
+/** The rooms, and the areas that have only a machine, which "Active now" lists as well. */
+function areasWithDevices(
+  hass: HomeAssistant,
+  home: Home,
+  dashboard: FullHouseConfig,
+): { value: string; label: string }[] {
+  const known = new Set([
+    ...home.rooms.map(({ id }) => id),
+    ...machinesOf(discoveryFor(hass, dashboard)).map(areaOfMachine),
+  ]);
+  return areasInOrder(hass, dashboard)
+    .filter(({ area_id }) => known.has(area_id))
+    .map((area) => ({ value: area.area_id, label: areaName(dashboard, area) }));
+}
+
 const active: CardDescription = {
-  fields: (_hass, _config, home) => [
+  fields: (hass, _config, home, dashboard) => [
     {
       name: "areas",
       label: "rooms",
       helper: "areas_note",
-      selector: { select: { mode: "dropdown", multiple: true, options: rooms(home) } },
+      selector: {
+        select: {
+          mode: "dropdown",
+          multiple: true,
+          options: areasWithDevices(hass, home, dashboard),
+        },
+      },
     },
     {
       name: "exclude",
@@ -274,8 +307,8 @@ const active: CardDescription = {
 const header: CardDescription = {
   fields: (hass, config, home) => {
     const isOfRoom = Boolean(config.room);
-    const chips = CHIPS.filter((name) => Boolean(CHIP_FIELDS[name].isOfRoom) === isOfRoom);
-    const options = chips.map((value) => ({ value, label: t(hass, CHIP_FIELDS[value].label) }));
+    const chips: readonly ChipName[] = isOfRoom ? ROOM_CHIPS : HOME_CHIPS;
+    const options = chips.map((value) => ({ value, label: t(hass, CHIP_LABELS[value]) }));
     return [
       {
         name: "room",

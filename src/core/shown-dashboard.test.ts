@@ -29,6 +29,7 @@ function connected(answer: (message: Message) => unknown): {
       if (type === "lovelace_updated") callbacks.push(callback);
       return () => undefined;
     }) as NonNullable<HomeAssistant["connection"]>["subscribeEvents"],
+    subscribeMessage: async () => async () => undefined,
   };
   return {
     hass,
@@ -74,6 +75,47 @@ describe("shownDashboard", () => {
     expect(shown.canSavePopups).toBe(true);
     expect(shown.hasRoomPage("living")).toBe(true);
     expect(shown.hasRoomPage("bath")).toBe(false);
+  });
+
+  it("knows the pages and the tiles of topics that are left after Home Assistant took over", async () => {
+    const tile = { type: "custom:fh-topic-card", topic: "security" };
+    const shown = await answered({
+      views: [
+        { path: "home", sections: [{ cards: [{ cards: [tile] }] }] },
+        { path: "topic-today" },
+      ],
+    });
+    expect(shown.hasPage("topic-today")).toBe(true);
+    expect(shown.hasPage("topic-security")).toBe(false);
+    expect([...shown.byHand!.topicTiles]).toEqual(["security"]);
+    expect(shown.byHand!.hasToday).toBe(false);
+  });
+
+  it("knows the topics whose page has its card, apart from the tiles", async () => {
+    const cards = [{ type: "custom:fh-security-card" }, { type: "custom:fh-household-card" }];
+    const { byHand } = await answered({ views: [{ sections: [{ cards }] }] });
+    expect([...byHand!.topicPages]).toEqual(["security", "household"]);
+    expect(byHand!.topicTiles.size).toBe(0);
+  });
+
+  it("leaves pages and tiles to the strategy, and finds none on a foreign dashboard", async () => {
+    const ours = await answered({ strategy: { type: "custom:full-house" } });
+    expect(ours.hasPage("topic-today")).toBe(true);
+    expect(ours.byHand).toBeUndefined();
+    forgetDashboards();
+    const foreign = await answered({ views: [] });
+    expect(foreign.hasPage("topic-today")).toBe(false);
+    expect(foreign.byHand!.topicTiles.size).toBe(0);
+  });
+
+  it("counts only the cards that are there, not those in a copy of the settings", async () => {
+    const tile = { type: "custom:fh-topic-card", topic: "home" };
+    const views = [{ title: "Mine", cards: [tile] }];
+    const copy = { type: "custom:full-house", views };
+    const today = { type: "custom:fh-today-card", dashboard: copy };
+    const { byHand } = await answered({ full_house: copy, views: [{ cards: [today] }] });
+    expect(byHand!.topicTiles.size).toBe(0);
+    expect(byHand!.hasToday).toBe(true);
   });
 
   it.each([

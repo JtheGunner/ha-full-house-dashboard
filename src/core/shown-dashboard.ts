@@ -1,5 +1,5 @@
 import { answerOf } from "./answer";
-import { isRecord, type FullHouseConfig } from "./config";
+import { isRecord, type FullHouseConfig, type TopicName } from "./config";
 import { roomPath } from "./navigate";
 import {
   currentUrlPath,
@@ -9,12 +9,32 @@ import {
 } from "./saved-dashboard";
 import type { HomeAssistant } from "./types";
 
+type PageTopic = Exclude<TopicName, "today">;
+
+export interface TopicCards {
+  /** The topics that have a tile. */
+  topicTiles: ReadonlySet<unknown>;
+  /** The topics whose devices a card of their page lists. */
+  topicPages: ReadonlySet<PageTopic>;
+  /** Whether a card lists the robots that the topic Household has. */
+  hasRobots: boolean;
+  /** The entities of machines that have a card. */
+  machines: ReadonlySet<unknown>;
+  /** Whether a card shows events and tasks. */
+  hasToday: boolean;
+  /** The topics for whose devices without a tile a header says when they need the user. */
+  headerTopics: ReadonlySet<PageTopic>;
+}
+
 /** What the saved dashboard of a page says about the cards on it. */
 export interface ShownDashboard {
   config?: FullHouseConfig;
   source?: SettingsSource;
   canSavePopups: boolean;
+  hasPage(path: string): boolean;
   hasRoomPage(roomId: string): boolean;
+  /** What is there of the topics where the dashboard is edited by hand; undefined with the strategy. */
+  byHand?: TopicCards;
 }
 
 /** "pending": asked, no answer yet. "unknown": error, silence for 15 s, or no `callWS`. */
@@ -44,15 +64,71 @@ export function forgetDashboards(): void {
   lookups.clear();
 }
 
+/** The cards on a dashboard, however deep they sit in stacks, sections and sidebars. */
+function cardsIn(node: unknown): Record<string, unknown>[] {
+  if (typeof node !== "object" || node === null) return [];
+  const own = node as Record<string, unknown>;
+  // A copy of the settings has the pages of the user as they once were.
+  const deeper = Object.entries(node).flatMap(([key, value]) =>
+    key === "dashboard" ? [] : cardsIn(value),
+  );
+  return "type" in own ? [own, ...deeper] : deeper;
+}
+
+const PAGE_CARDS: [type: string, topic: PageTopic][] = [
+  ["custom:fh-security-card", "security"],
+  ["custom:fh-household-card", "household"],
+];
+/** The chips of the header that together say what devices of a topic need. */
+const TOPIC_CHIPS: Record<PageTopic, string[]> = {
+  household: ["device"],
+  security: ["device", "openings", "problems"],
+};
+/** Only the header of the home view has these chips, and each can be hidden. */
+function speaksFor(topic: PageTopic, { type, room, hide_chips }: Record<string, unknown>): boolean {
+  if (type !== "custom:fh-header-card" || room) return false;
+  const hidden: unknown[] = Array.isArray(hide_chips) ? hide_chips : [];
+  return !TOPIC_CHIPS[topic].some((chip) => hidden.includes(chip));
+}
+const TODAY_CARDS: unknown[] = ["custom:fh-today-card", "custom:fh-today-page-card"];
+
 function read(saved: SavedDashboard): ShownDashboard {
   const settings = settingsIn(saved);
   if (settings?.source === "strategy")
-    return { ...settings, canSavePopups: true, hasRoomPage: () => true };
+    return { ...settings, canSavePopups: true, hasPage: () => true, hasRoomPage: () => true };
   const views: unknown[] = Array.isArray(saved.views) ? saved.views : [];
+  const hasPage = (path: string): boolean =>
+    views.some((view) => isRecord(view) && view.path === path);
+  const cards = cardsIn(views);
   return {
     ...settings,
     canSavePopups: settings !== undefined,
-    hasRoomPage: (roomId) => views.some((view) => isRecord(view) && view.path === roomPath(roomId)),
+    hasPage,
+    hasRoomPage: (roomId) => hasPage(roomPath(roomId)),
+    byHand: {
+      topicTiles: new Set(
+        cards.filter(({ type }) => type === "custom:fh-topic-card").map(({ topic }) => topic),
+      ),
+      topicPages: new Set(
+        PAGE_CARDS.filter(([page]) => cards.some(({ type }) => type === page)).map(
+          ([, topic]) => topic,
+        ),
+      ),
+      // Devices of the user's own win over the robots.
+      hasRobots: cards.some(
+        ({ type, robots, entities }) =>
+          type === "custom:fh-devices-card" && robots === true && !entities,
+      ),
+      machines: new Set(
+        cards.filter(({ type }) => type === "custom:fh-appliance-card").map(({ entity }) => entity),
+      ),
+      headerTopics: new Set(
+        (["security", "household"] as const).filter((topic) =>
+          cards.some((card) => speaksFor(topic, card)),
+        ),
+      ),
+      hasToday: cards.some(({ type }) => TODAY_CARDS.includes(type)),
+    },
   };
 }
 

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../../test/fixture";
 import { find, findAll, mount, textOf } from "../../../test/mount";
+import { withSocket } from "../../../test/washer";
 import type { CustomSection, FullHouseConfig, PopupsConfig } from "../../core/config";
 import type { HomeAssistant } from "../../core/types";
 import type { CardsEditor } from "./cards-editor";
@@ -170,6 +171,31 @@ describe("fh-popup-editor", () => {
     await press(element, ".reset");
     await save(element);
     await vi.waitFor(() => expect(saved).toEqual([{ type: TYPE }]));
+  });
+
+  it("keeps nothing of its own after resetting a socket whose kind lacks the controls", async () => {
+    const popups: PopupsConfig = {
+      domains: { switch: { sections: ["history"] } },
+      entities: { "switch.plug": { sections: ["controls", "device"] } },
+    };
+    const strategy: FullHouseConfig = { type: TYPE, popups };
+    const saved: FullHouseConfig[] = [];
+    const hass = withSocket();
+    hass.callWS = (async (message: { type: string; config?: { strategy: FullHouseConfig } }) => {
+      if (message.type === "lovelace/config") return { strategy };
+      saved.push(message.config!.strategy);
+    }) as HomeAssistant["callWS"];
+    const element = await mount<PopupEditor>("fh-popup-editor", {
+      hass,
+      dashboard: strategy,
+      entity: "switch.plug",
+    });
+    await press(element, ".reset");
+    expect(rows(element).slice(0, 2)).toEqual(["+ Controls", "+ History"]);
+    await save(element);
+    await vi.waitFor(() =>
+      expect(saved).toEqual([{ type: TYPE, popups: { domains: popups.domains } }]),
+    );
   });
 
   it("asks before cancelling changes, but not without any", async () => {

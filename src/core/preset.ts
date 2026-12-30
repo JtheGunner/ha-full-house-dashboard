@@ -1,12 +1,21 @@
 import { entityIdOf, type EntityItem } from "./config";
-import { domainOf, isUnavailable } from "./state";
+import { domainOf, DURATIONS, reportedNumber } from "./state";
 import type { HassEntityRegistryEntry, HomeAssistant } from "./types";
+
+/** What wears out or needs cleaning, by the sensor that tells its level. */
+export interface DevicePart {
+  sensor: string;
+  reset?: string;
+  /** Whether the sensor says what is used up, not what is left. */
+  isUsed?: boolean;
+  /** Other sensors of the same part, the best first. */
+  also?: DevicePart[];
+}
 
 /** What the presets of all kinds of devices have in common. */
 export interface DevicePreset {
   readings: string[];
-  /** What wears out or needs cleaning, by the sensor that tells what is left of it. */
-  parts: { sensor: string; reset?: string }[];
+  parts: DevicePart[];
 }
 
 export interface Recognised {
@@ -48,13 +57,23 @@ export function recognise(
   };
 }
 
-export interface PartLevel {
-  sensor: string;
-  reset?: string;
+/** What a sensor says about a part that wears out. */
+export interface Level {
+  /** What is left in percent, or a time. */
   value: number;
   /** Whether the value is a percentage; otherwise it is a time. */
   isPercent: boolean;
+  /** Whether the sensor says what is used up, not what is left. */
+  isUsed: boolean;
   isDue: boolean;
+}
+
+export interface PartLevel extends Level {
+  /** Stands for the part, whichever of its sensors tells the level. */
+  sensor: string;
+  /** The sensor that tells this level. */
+  source: string;
+  reset?: string;
 }
 
 const DUE_PERCENT = 10;
@@ -62,23 +81,57 @@ const DUE_PERCENT = 10;
 export const isPercentage = (hass: HomeAssistant, sensor: string): boolean =>
   hass.states[sensor]?.attributes.unit_of_measurement === "%";
 
+/**
+ * The level of a part and whether it is due, or nothing while that is not known. The only place that
+ * decides it, so that lists and popups agree.
+ */
+export function levelOf(hass: HomeAssistant, sensor: string, isUsed = false): Level | undefined {
+  const reported = reportedNumber(hass, sensor);
+  if (reported === undefined) return undefined;
+  // How long a part has been used does not say when it is due.
+  if (!isPercentage(hass, sensor))
+    return { value: reported, isPercent: false, isUsed, isDue: !isUsed && reported <= 0 };
+  // Printers say with a negative number that they do not know the level.
+  if (reported < 0) return undefined;
+  const value = isUsed ? Math.max(0, 100 - reported) : reported;
+  const limit = hass.states[sensor]?.attributes.marker_low_level;
+  const isDue = value <= (typeof limit === "number" && limit >= 0 ? limit : DUE_PERCENT);
+  return { value, isPercent: true, isUsed, isDue };
+}
+
+/** All sensors of a part, the best first. */
+export const sensorsOf = ({ also = [], ...part }: DevicePart): DevicePart[] => [part, ...also];
+
+/** What the sensors of a part say: the first that says it is due, else the first that is known. */
+function levelOfPart(hass: HomeAssistant, part: DevicePart): PartLevel | undefined {
+  const levels = sensorsOf(part).flatMap(({ sensor, isUsed }) => {
+    const level = levelOf(hass, sensor, isUsed);
+    return level ? [{ ...level, sensor: part.sensor, source: sensor, reset: part.reset }] : [];
+  });
+  return levels.find(({ isDue }) => isDue) ?? levels[0];
+}
+
 /** The parts with a known level, the most urgent first. */
-export function partLevels(hass: HomeAssistant, preset: DevicePreset): PartLevel[] {
-  return preset.parts
-    .flatMap(({ sensor, reset }) => {
-      const state = hass.states[sensor];
-      const value =
-        state && !isUnavailable(state) && state.state !== "" ? Number(state.state) : NaN;
-      if (!Number.isFinite(value)) return [];
-      const isPercent = isPercentage(hass, sensor);
-      return [{ sensor, reset, value, isPercent, isDue: value <= (isPercent ? DUE_PERCENT : 0) }];
-    })
+export function partLevels(
+  hass: HomeAssistant,
+  { parts }: Pick<DevicePreset, "parts">,
+): PartLevel[] {
+  return parts
+    .map((part) => levelOfPart(hass, part))
+    .filter((level) => level !== undefined)
     .sort(
       (a, b) =>
         Number(b.isDue) - Number(a.isDue) ||
         Number(b.isPercent) - Number(a.isPercent) ||
-        a.value - b.value,
+        comparable(hass, a) - comparable(hass, b),
     );
+}
+
+/** The value of a level, times in one unit. */
+function comparable(hass: HomeAssistant, { source, value, isPercent }: PartLevel): number {
+  if (isPercent) return value;
+  const unit = String(hass.states[source]?.attributes.unit_of_measurement);
+  return value * (DURATIONS[unit] ?? DURATIONS.h!);
 }
 
 /**
@@ -88,6 +141,6 @@ export function partLevels(hass: HomeAssistant, preset: DevicePreset): PartLevel
 export const readingsOf = (preset: DevicePreset | undefined): string[] | undefined =>
   preset && preset.parts.length > 0 && preset.readings.length > 0 ? preset.readings : undefined;
 
-/** What the upkeep shows of the preset. */
-export const inUpkeep = ({ parts }: DevicePreset): string[] =>
-  parts.flatMap(({ sensor, reset }) => (reset ? [sensor, reset] : [sensor]));
+/** What the upkeep shows. */
+export const inUpkeep = ({ parts }: Pick<DevicePreset, "parts">): string[] =>
+  parts.flatMap(sensorsOf).flatMap(({ sensor, reset }) => (reset ? [sensor, reset] : [sensor]));

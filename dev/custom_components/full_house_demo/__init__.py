@@ -34,3 +34,7 @@ async def async_setup_entry(hass, entry):
     mapping = {areas.async_get_area_by_name(name).id: [name] for name in VACUUM_ROOMS}
     entities.async_update_entity_options("vacuum.robot", "vacuum", {"area_mapping": mapping})
     return True
+
+
+async def async_unload_entry(hass, entry):
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

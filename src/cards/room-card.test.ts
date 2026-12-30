@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
+import { bathroom, RUNNING, WASHER, washer, withSocket } from "../../test/washer";
 import { accentStyle } from "../core/accent";
 import { forgetDashboards } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
@@ -356,6 +357,54 @@ describe("a room tile that cannot show its room", () => {
     expect(() => card.setConfig({ type: "", room: "living", color: "red" })).toThrow(
       "Full House: color",
     );
+  });
+});
+
+describe("fh-room-card with a machine", () => {
+  const bath = (extra: Partial<RoomCardConfig>, hass = withSocket()): Promise<RoomCard> =>
+    tile({ room: "bath", ...extra }, hass);
+
+  it("opens the popup of a socket, whose button asks, instead of switching it", async () => {
+    const hass = withSocket();
+    const calls = recordCalls(hass);
+    buttons(await bath({ buttons: ["switch.plug"] }, hass))[0]!.click();
+    const element = await popup();
+    expect(find(element, "fh-socket-controls")).toBeTruthy();
+    expect(findAll(element, "header fh-switch")).toHaveLength(0);
+    expect(calls).toEqual([]);
+  });
+
+  it("leaves a socket to the action that was chosen for it", async () => {
+    const actions: unknown[] = [];
+    const listen = (event: Event): void => void actions.push((event as CustomEvent).detail);
+    document.body.addEventListener("hass-action", listen);
+    const tap_action = { action: "toggle" };
+    buttons(await bath({ buttons: [{ entity: "switch.plug", tap_action }] }))[0]!.click();
+    document.body.removeEventListener("hass-action", listen);
+    expect(actions).toHaveLength(1);
+    expect(document.querySelector("fh-popup")).toBeNull();
+  });
+
+  it("opens the popup of a machine, whose button never looks switched on", async () => {
+    const card = await bath({ buttons: [WASHER] }, bathroom(...washer(RUNNING)));
+    expect(buttons(card)[0]!.classList.contains("active")).toBe(false);
+    buttons(card)[0]!.click();
+    expect(find(await popup(), "fh-appliance-controls")).toBeTruthy();
+  });
+
+  it("lists a socket without its switch where the room has no page", async () => {
+    const callWS = (async () => ({ views: [] })) as HomeAssistant["callWS"];
+    const card = await bath({}, { ...withSocket(), callWS });
+    await settle();
+    find(card, "button.open").click();
+    const devices = findAll<RoomCard>(await popup(), "fh-entity-card");
+    await Promise.all(devices.map((device) => device.updateComplete));
+    const switches = devices.map((device) => findAll(device, "fh-switch").length);
+    expect(devices.map(({ config }) => (config as unknown as { entity: string }).entity)).toEqual([
+      "light.bath",
+      "switch.plug",
+    ]);
+    expect(switches).toEqual([1, 0]);
   });
 });
 

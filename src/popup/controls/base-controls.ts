@@ -126,10 +126,15 @@ export abstract class DeviceControls extends LitElement {
 
   protected abstract controls(hass: HomeAssistant, state: HassEntityState): unknown[];
 
+  /** Whether there is anything to control or to say in this state. */
+  protected isUsable(state: HassEntityState): boolean {
+    return !isUnavailable(state);
+  }
+
   private rows(): unknown[] {
     const { hass } = this;
     const state = hass?.states[this.entity];
-    if (!hass || !state || isUnavailable(state)) return [];
+    if (!hass || !state || !this.isUsable(state)) return [];
     return this.controls(hass, state).filter((row) => row !== nothing);
   }
 

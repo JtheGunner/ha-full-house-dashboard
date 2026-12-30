@@ -49,7 +49,13 @@ export const ROOM_COLORS = [
 
 const CAUTION = "#c27b0a";
 
-const ALIKE: Tokens = { warning: WARNING, caution: CAUTION, "on-warning": "#fff" };
+const ALIKE: Tokens = {
+  warning: WARNING,
+  // For text; a card that writes a warning sets it to what is legible there, see `warningStyle`.
+  "warning-text": "var(--fh-warning)",
+  caution: CAUTION,
+  "on-warning": "#fff",
+};
 
 /** Sizes and shapes, the same in every style. */
 const SHAPES: Tokens = {

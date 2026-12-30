@@ -1,12 +1,17 @@
 import {
   css,
+  html,
   LitElement,
+  nothing,
   type CSSResultGroup,
   type PropertyDeclarations,
   type PropertyValues,
+  type TemplateResult,
 } from "lit";
 import type { FullHouseConfig } from "../core/config";
+import { discoveryOf, type Discovery } from "../core/discovery/discovery";
 import { buildHome, roomOf, type Home, type Room } from "../core/home-model";
+import { navigate } from "../core/navigate";
 import { currentUrlPath, isGenerated, unmarkGenerated } from "../core/saved-dashboard";
 import {
   configFor,
@@ -39,22 +44,22 @@ interface CachedHome {
 
 const homes = new WeakMap<FullHouseConfig, CachedHome>();
 
-/** Which lights belong to which group; a group may report them only after a while. */
-function lightGroups(hass: HomeAssistant): string {
+/** Which lights and switches belong to which group; a group may report them only after a while. */
+function groupsIn(hass: HomeAssistant): string {
   return Object.keys(hass.entities)
-    .filter((id) => id.startsWith("light."))
+    .filter((id) => id.startsWith("light.") || id.startsWith("switch."))
     .map((id) => hass.states[id]?.attributes.entity_id)
     .join("|");
 }
 
 /**
- * The rooms and their devices; computed again only when the registries, the entities or the light
- * groups change.
+ * The rooms and their devices; computed again only when the registries, the entities or the
+ * groups of lights and switches change.
  */
 export function homeOf(hass: HomeAssistant, config: FullHouseConfig): Home {
   const cached = homes.get(config);
   if (cached?.hass === hass) return cached.home;
-  const groups = lightGroups(hass);
+  const groups = groupsIn(hass);
   const stateCount = Object.keys(hass.states).length;
   if (
     cached &&
@@ -72,6 +77,10 @@ export function homeOf(hass: HomeAssistant, config: FullHouseConfig): Home {
   homes.set(config, { hass, groups, entities, devices, areas, stateCount, home });
   return home;
 }
+
+/** What was found in the home, computed again together with its rooms. */
+export const discoveryFor = (hass: HomeAssistant, config: FullHouseConfig): Discovery =>
+  discoveryOf(hass, config, homeOf(hass, config));
 
 /** Imported only when it is needed, because the descriptions know the cards. */
 export async function configElement(card: keyof typeof DESCRIPTIONS): Promise<HTMLElement> {
@@ -94,6 +103,10 @@ export const cardStyles = css`
   /* Cards of a view fade in together; what is inside a list only when it joins the list. */
   :host {
     animation: appear 0.28s ease-out;
+  }
+  /* The page was there already and is only drawn anew, such as after a change was saved. */
+  :host([redrawn]) {
+    animation: none;
   }
   @keyframes appear {
     from {
@@ -203,6 +216,13 @@ export const cardStyles = css`
   }
 `;
 
+/**
+ * Home Assistant puts the new cards of a page in place right after it took the old ones away. A card
+ * that joins a list just when another one leaves it does not fade in either, which is no loss.
+ */
+const REDRAW_MS = 100;
+let takenAway: { page: string; at: number } | undefined;
+
 export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitElement {
   static override properties: PropertyDeclarations = {
     hass: { attribute: false },
@@ -218,9 +238,13 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   declare preview: boolean | undefined;
   /** The style of the dashboard, for the parts that differ in more than their colours. */
   declare look: StyleName | undefined;
+  /** The home that is drawn; it also changes when an entity is gone, which nothing watches then. */
+  private drawn: Home | undefined;
 
   /** The page the card is on; while it is away, the browser may show another dashboard. */
   protected urlPath: string | null | undefined;
+  /** The address of the view, which is another one already when the view is left. */
+  private page = "";
   private stopListening: (() => void) | undefined;
   private isAnswerNew = false;
 
@@ -228,6 +252,9 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   override connectedCallback(): void {
     super.connectedCallback();
     this.urlPath = currentUrlPath();
+    this.page = window.location.pathname;
+    const isRedrawn = takenAway?.page === this.page && performance.now() - takenAway.at < REDRAW_MS;
+    this.toggleAttribute("redrawn", isRedrawn);
     this.stopListening = onDashboardAnswer(this.onAnswer);
     // The answer may have come while the card was away.
     this.onAnswer();
@@ -237,6 +264,7 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.stopListening?.();
+    takenAway = { page: this.page, at: performance.now() };
   }
 
   private readonly onAnswer = (): void => {
@@ -291,8 +319,34 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
     return homeOf(hass, this.dashboard);
   }
 
+  protected discovery(hass: HomeAssistant): Discovery {
+    return discoveryFor(hass, this.dashboard);
+  }
+
   protected roomOf(hass: HomeAssistant, entityId: string): Room | undefined {
     return roomOf(hass, this.home(hass), entityId);
+  }
+
+  /** Whether a page of the generated dashboard is there; only where it is known to be gone, it is not. */
+  protected hasPage(path: string): boolean {
+    if (this.isAutomatic) return true;
+    const { answer } = this;
+    return typeof answer !== "object" || answer.hasPage(path);
+  }
+
+  /**
+   * A button over the whole card that opens a page. Where that page is known to be gone, such as
+   * deleted after "Take control", only its content is left.
+   */
+  protected pageButton(path: string, content: unknown, label?: string): TemplateResult {
+    if (!this.hasPage(path)) return html`<div>${content}</div>`;
+    return html`<button
+      class="cover"
+      aria-label=${label ?? nothing}
+      @click=${() => navigate(this, path)}
+    >
+      ${content}
+    </button>`;
   }
 
   protected popup(target: Parameters<typeof openPopup>[2]): void {
@@ -315,6 +369,7 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
       old.themes !== now.themes ||
       old.selectedTheme !== now.selectedTheme ||
       old.formatEntityState !== now.formatEntityState ||
+      this.drawn !== this.home(now) ||
       this.watched(now).some((id) => old.states[id] !== now.states[id])
     );
   }
@@ -325,7 +380,9 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
     // A dashboard that builds itself has no edit mode: Home Assistant has just taken control.
     if (this.preview && this.ownDashboard) unmarkGenerated(this.ownDashboard);
     this.look = styleOf(this.dashboard);
-    if (this.hass && this.isLookKnown) applyLook(this.hass, this.dashboard);
+    if (!this.hass) return;
+    if (this.isLookKnown) applyLook(this.hass, this.dashboard);
+    this.drawn = this.home(this.hass);
   }
 
   /** Runs for every new `hass`, also when the card itself has nothing to draw. */

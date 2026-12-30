@@ -29,7 +29,8 @@ export interface EditorAction {
 
 /** What the editor has to know about a card. */
 export interface CardDescription {
-  fields(hass: HomeAssistant, config: Values, home: Home): CardField[];
+  /** `dashboard` is the configuration that applies to the card. */
+  fields(hass: HomeAssistant, config: Values, home: Home, dashboard: FullHouseConfig): CardField[];
   /** The configuration as the fields can show it. */
   toForm?(hass: HomeAssistant, config: Values, home: Home, style: StyleName): Values;
   /** The changed fields as they are stored; `config` is what they replace. */
@@ -93,10 +94,11 @@ export class CardEditor extends LitElement {
     if (this.hasForm === undefined) return html`<p class="note">${t(hass, "loading")}</p>`;
     if (!this.hasForm) return html`<p class="note">${t(hass, "no_form")}</p>`;
     const home = this.home(hass, draft);
-    const style = styleOf(this.dashboard(hass, draft));
+    const dashboard = this.dashboard(hass, draft);
+    const style = styleOf(dashboard);
     const data = description.toForm?.(hass, draft, home, style) ?? draft;
     const actions = description.actions?.(hass, draft, home) ?? [];
-    return html`${this.form(hass, description, description.fields(hass, draft, home), data)}
+    return html`${this.form(hass, description, description.fields(hass, draft, home, dashboard), data)}
     ${actions.map(
       ({ label, icon, change }) =>
         html`<button @click=${() => this.change(change)}>
@@ -157,7 +159,8 @@ export class CardEditor extends LitElement {
     const draft = { ...this.draft, ...values };
     this.draft = draft;
     const config = cleanConfig(draft);
-    for (const { name, required } of description.fields(hass, draft, this.home(hass, draft))) {
+    const [home, dashboard] = [this.home(hass, draft), this.dashboard(hass, draft)];
+    for (const { name, required } of description.fields(hass, draft, home, dashboard)) {
       // A card refuses to do without a required list, but shows an empty one.
       if (required && Array.isArray(draft[name])) config[name] ??= [];
     }

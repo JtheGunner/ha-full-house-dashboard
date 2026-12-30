@@ -1,5 +1,6 @@
 import { css, html, LitElement, nothing, unsafeCSS, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
+import { discoveryFor } from "../cards/base-card";
 import {
   entityIdOf,
   validateConfig,
@@ -12,6 +13,7 @@ import { HA_THEME_CSS } from "../core/ha-theme";
 import { POPUP_DOMAINS } from "../core/home-model";
 import { t, type LocaleKey } from "../core/i18n";
 import { friendlyName } from "../core/names";
+import { TOPIC_PATHS } from "../core/navigate";
 import { moveItem, type EditScope } from "../core/popup-edit";
 import {
   addPage,
@@ -28,6 +30,7 @@ import {
   withoutEmptyPopups,
   type RoomEntry,
 } from "../core/settings-edit";
+import { onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
 import { SOLID_SURFACES } from "../core/surfaces";
 import { ACCENT, applyLook, STYLE_NAMES, styleOf } from "../core/tokens";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
@@ -111,7 +114,21 @@ export class SettingsEditor extends LitElement {
         border-radius: var(--fh-radius);
         background: var(--fh-popup);
       }
-      summary {
+      .found-link {
+        display: grid;
+        gap: 4px;
+      }
+      .found {
+        color: inherit;
+        text-decoration: none;
+        background: var(--fh-popup);
+      }
+      .found:focus-visible {
+        outline: 2px solid var(--fh-accent-text);
+        outline-offset: 2px;
+      }
+      summary,
+      .found {
         display: flex;
         align-items: center;
         gap: 12px;
@@ -127,8 +144,10 @@ export class SettingsEditor extends LitElement {
       summary::-webkit-details-marker {
         display: none;
       }
-      summary .arrow {
+      .arrow {
         margin-inline-start: auto;
+      }
+      summary .arrow {
         transition: transform 0.2s;
       }
       details[open] .arrow {
@@ -195,6 +214,7 @@ export class SettingsEditor extends LitElement {
   /** What Home Assistant has, as text; it hands every change back. */
   private known = "";
   private isCodeInvalid = false;
+  private stopListening: (() => void) | undefined;
   /** One per page; neither place nor address stays the same while a page is changed. */
   private pageKeys: number[] = [];
   private lastPageKey = 0;
@@ -224,7 +244,13 @@ export class SettingsEditor extends LitElement {
 
   override connectedCallback(): void {
     super.connectedCallback();
+    this.stopListening = onDashboardAnswer(() => this.requestUpdate());
     void loadEditorElements().then(({ form }) => (this.hasForm = form));
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.stopListening?.();
   }
 
   protected override willUpdate(): void {
@@ -248,7 +274,29 @@ export class SettingsEditor extends LitElement {
           : this.group("pages", "mdi:file-document-multiple-outline", this.pages(hass, config))
       }
       ${this.group("popups", "mdi:card-text-outline", this.popups(hass, config))}
+      ${this.foundLink(hass, config)}
       <div class="announcement" aria-live="polite">${this.announcement}</div>`;
+  }
+
+  /**
+   * The way to "What was found". Only the page behind the dialog tells which dashboard this is, so
+   * the link is missing where that is another one. Both dialogs close for a link.
+   */
+  private foundLink(hass: HomeAssistant, config: FullHouseConfig): TemplateResult | typeof nothing {
+    const shown = shownDashboard(hass);
+    const hasPage =
+      typeof shown === "object" && shown.canSavePopups && shown.hasPage(TOPIC_PATHS.found);
+    if (!hasPage) return nothing;
+    const dashboard = window.location.pathname.split("/")[1] ?? "";
+    // Our own dialog asks before it drops changes.
+    const isLost = !this.isTakenOver && JSON.stringify(shown.config) !== JSON.stringify(config);
+    return html`<div class="found-link">
+      <a class="found" href="/${dashboard}/${TOPIC_PATHS.found}">
+        <ha-icon icon="mdi:text-search"></ha-icon>${t(hass, "found")}
+        <ha-icon class="arrow" icon="mdi:chevron-right"></ha-icon>
+      </a>
+      <p class="note">${t(hass, isLost ? "found_unsaved" : "found_link_note")}</p>
+    </div>`;
   }
 
   private group(
@@ -326,8 +374,11 @@ export class SettingsEditor extends LitElement {
   private rooms(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
     const { isTakenOver } = this;
     const rooms = roomEntries(hass, config).filter((room) => !(isTakenOver && room.isHidden));
+    // Devices without a room are on the home view, so "no rooms yet" would not fit.
+    const hasDevices =
+      rooms.length > 0 || discoveryFor(hass, config).layout.unassigned.entities.length > 0;
     const note = isTakenOver ? "rooms_note_taken_over" : "rooms_note";
-    return html`<p class="note">${t(hass, rooms.length > 0 ? note : "no_rooms")}</p>
+    return html`<p class="note">${t(hass, hasDevices ? note : "no_rooms")}</p>
       <ul data-list="rooms" @keydown=${this.sort.onKey}>
         ${repeat(
           rooms,
