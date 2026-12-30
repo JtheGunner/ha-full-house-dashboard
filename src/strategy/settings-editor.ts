@@ -42,14 +42,14 @@ import {
 import { onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
 import { SOLID_SURFACES } from "../core/surfaces";
 import { ACCENT, applyLook, STYLE_NAMES, styleOf } from "../core/tokens";
-import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
+import type { HomeAssistant } from "../core/types";
+import type { CardsChanged } from "../popup/editor/cards-editor";
 import { editorStyles, listStyles } from "../popup/editor/editor-styles";
 import { loadEditorElements } from "../popup/editor/ha-elements";
 import { SortController } from "../popup/editor/sort-controller";
 import { form, partStyles, row, text, tool, type List, type Values } from "./settings-parts";
 
 type MomentChanged = CustomEvent<{ moment: MomentConfig; isValid: boolean }>;
-type CardsChanged = CustomEvent<{ cards: LovelaceCardConfig[]; isValid: boolean }>;
 
 const PARSERS: Record<string, (value: unknown) => unknown> = {
   title: text,

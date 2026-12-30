@@ -35,9 +35,10 @@ import { domainOf } from "../core/state";
 import { watchEachCalendar, type CalendarsKnown } from "../core/topics/event-store";
 import { dayOf } from "../core/topics/events";
 import type { HomeAssistant } from "../core/types";
+import type { CardsChanged } from "../popup/editor/cards-editor";
 import { editorStyles, listStyles } from "../popup/editor/editor-styles";
 import { SortController } from "../popup/editor/sort-controller";
-import { contentForm, ruleForm, type CardsChanged, type ContentKind } from "./moment-rule-form";
+import { contentForm, ruleForm, type ContentKind } from "./moment-rule-form";
 import { form, partStyles, row, text, tool, type List } from "./settings-parts";
 
 const LIST = "moment";

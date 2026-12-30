@@ -9,6 +9,9 @@ import { loadEditorElements, type EditorElements } from "./ha-elements";
 const LOVELACE = { config: { views: [] }, editMode: true };
 const PICKER_LOVELACE = { views: [] };
 
+/** What `fh-cards-changed` tells: all cards as they are now, and whether the code on screen can be read. */
+export type CardsChanged = CustomEvent<{ cards: LovelaceCardConfig[]; isValid: boolean }>;
+
 type CardEvent = CustomEvent<{ config?: LovelaceCardConfig; error?: unknown }>;
 
 /** Chooses and changes the cards of one section with Home Assistant's own editor. */

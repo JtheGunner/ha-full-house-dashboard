@@ -323,7 +323,7 @@ const isClockTime = (value: unknown): boolean =>
   typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 
 /** "MM-DD" or "YYYY-MM-DD" of a day that exists; without a year, 29 February does. */
-function isDay(value: unknown): value is string {
+function isDayWithOptionalYear(value: unknown): value is string {
   if (typeof value !== "string" || !/^(\d{4}-)?\d{2}-\d{2}$/.test(value)) return false;
   const full = value.length === 5 ? `2000-${value}` : value;
   const date = new Date(`${full}T00:00:00Z`);
@@ -335,8 +335,8 @@ const isLead = (value: unknown): boolean => typeof value === "number" && value >
 
 function checkDateSpan(when: Record<string, unknown>, path: string, fail: Fail): void {
   const { from, to, start, end } = when;
-  if (!isDay(from)) return fail(`${path}.from`, "config_date");
-  if (!isDay(to)) return fail(`${path}.to`, "config_date");
+  if (!isDayWithOptionalYear(from)) return fail(`${path}.from`, "config_date");
+  if (!isDayWithOptionalYear(to)) return fail(`${path}.to`, "config_date");
   const hasYear = from.length === 10;
   if (from.length !== to.length || (hasYear && to < from)) fail(`${path}.to`, "config_date_end");
   if (start === undefined && end === undefined) return;

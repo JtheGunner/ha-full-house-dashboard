@@ -13,12 +13,12 @@ import type { WhenType } from "../core/moment/edit";
 import { isWord } from "../core/moment/tiles";
 import { fieldsOf, type FormMemory } from "../core/moment/when-fields";
 import { weekdayName } from "../core/moment/when-text";
-import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
+import type { HomeAssistant } from "../core/types";
+import type { CardsChanged } from "../popup/editor/cards-editor";
 import { form, text, type Field, type Values } from "./settings-parts";
 
 /** The two kinds of content, of which a rule has one. */
 export type ContentKind = "tiles" | "cards";
-export type CardsChanged = CustomEvent<{ cards: LovelaceCardConfig[]; isValid: boolean }>;
 
 const KIND_LABELS: Record<WhenType, LocaleKey> = {
   time: "moment_time",

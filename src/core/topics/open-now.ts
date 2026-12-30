@@ -9,6 +9,13 @@ import { findingsOf, openIn, silentOpeningsIn, unsureOpenings } from "./security
 
 export const OPEN_ICON = "mdi:window-open-variant";
 
+const openAmong = (hass: HomeAssistant, ids: string[]): string[] =>
+  ids.filter((id) => isActive(hass.states[id]));
+
+/** Those of which nobody knows whether they are open. */
+const silentAmong = (hass: HomeAssistant, ids: string[]): string[] =>
+  ids.filter((id) => reportedState(hass, id) === undefined);
+
 /**
  * What stands open now, one entity for each. Without the topic Security these are the contacts of
  * the rooms, else what the topic watches and the contacts of which nobody knows where they belong.
@@ -20,21 +27,19 @@ export function openNow(
   home: Home,
   discovery: Discovery,
 ): { open: string[]; silent: string[]; total: number } {
-  const isOn = (id: string): boolean => isActive(hass.states[id]);
-  const isUnknown = (id: string): boolean => reportedState(hass, id) === undefined;
   if (config.topics?.hide?.includes("security")) {
     const contacts = home.rooms.flatMap(({ openings }) => openings);
     return {
-      open: contacts.filter(isOn),
-      silent: contacts.filter(isUnknown),
+      open: openAmong(hass, contacts),
+      silent: silentAmong(hass, contacts),
       total: contacts.length,
     };
   }
   const findings = findingsOf(hass, config, discovery.items.security);
   const unsure = unsureOpenings(discovery);
   return {
-    open: [...openIn(findings), ...unsure.filter(isOn)],
-    silent: [...silentOpeningsIn(findings), ...unsure.filter(isUnknown)],
+    open: [...openIn(findings), ...openAmong(hass, unsure)],
+    silent: [...silentOpeningsIn(findings), ...silentAmong(hass, unsure)],
     total: findings.openings.length + unsure.length,
   };
 }
@@ -51,11 +56,9 @@ export function openOrUnsureNow(
 ): { open: string[]; silent: string[]; hasContacts: boolean } {
   const { open, silent, total } = openNow(hass, config, home, discovery);
   const unsure = unsureOpenings(discovery);
-  const isOn = (id: string): boolean => isActive(hass.states[id]);
-  const isUnknown = (id: string): boolean => reportedState(hass, id) === undefined;
   return {
-    open: [...new Set([...open, ...unsure.filter(isOn)])],
-    silent: [...new Set([...silent, ...unsure.filter(isUnknown)])],
+    open: [...new Set([...open, ...openAmong(hass, unsure)])],
+    silent: [...new Set([...silent, ...silentAmong(hass, unsure)])],
     hasContacts: total > 0 || unsure.length > 0,
   };
 }
