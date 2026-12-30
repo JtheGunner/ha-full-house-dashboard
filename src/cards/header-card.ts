@@ -24,6 +24,7 @@ import { besideDate } from "../core/topics/beside-date";
 import { watchEvents } from "../core/topics/event-store";
 import { dayOf, formatDay } from "../core/topics/events";
 import {
+  HISTORY_DAYS,
   everybodyIn,
   shownPersons,
   sourcesToCheck,
@@ -106,6 +107,9 @@ interface Chip {
 }
 
 const OPEN_ICON = "mdi:window-open-variant";
+
+/** The past of a source that can be believed. */
+const STEADY = { changes: 0, days: HISTORY_DAYS };
 
 const allGoodChip = (hass: HomeAssistant): Chip => ({
   name: "all_good",
@@ -750,12 +754,20 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     };
   }
 
-  /** Late in the row, because it appears only once the sources were checked. */
+  /**
+   * Late in the row, because it appears only once the sources were checked. Until then it keeps the
+   * place for what it says if all is fine, so that no new row moves the rooms.
+   */
   private peopleChip(hass: HomeAssistant): Chip[] {
-    const everyone = everybodyIn(hass, this.discovery(hass), this.presence.checks);
-    const text = whoIsHome(hass, everyone);
+    const discovery = this.discovery(hass);
+    const everyone = everybodyIn(hass, discovery, this.presence.checks);
+    const isReserved = everyone.some(({ is }) => is === "checking");
+    const text = whoIsHome(
+      hass,
+      isReserved ? everybodyIn(hass, discovery, () => STEADY) : everyone,
+    );
     const icon = everyone.length === 1 ? "mdi:account-outline" : "mdi:account-multiple-outline";
-    return text ? [{ name: "people", icon, kind: "cover", text }] : [];
+    return text ? [{ name: "people", icon, kind: "cover", text, isReserved }] : [];
   }
 
   /** Stays without a light on and keeps its width, so that switching one never moves the rooms. */
