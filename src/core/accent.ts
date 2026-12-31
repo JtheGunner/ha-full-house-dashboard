@@ -123,7 +123,10 @@ interface AccentPlace {
   backgrounds?: Backgrounds | undefined;
 }
 
-/** The popup is as solid in `sky` as elsewhere. Read only here, because `tokens.ts` imports this file. */
+/**
+ * The popup is as solid in `sky` as elsewhere. Read only here, because `tokens.ts` loads this file,
+ * by way of `background-paint.ts`, before it has any values itself.
+ */
 function popupGround(mode: Mode): string {
   const sky: Record<string, string> = STYLES.sky.light;
   return mode === "dark" ? GROUNDS.lamplight.dark : sky["popup"]!;

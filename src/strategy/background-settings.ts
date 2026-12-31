@@ -11,14 +11,14 @@ import {
   type Slot,
   writeDrafts,
 } from "../core/background-drafts";
-import { hasPictureFailed, onPictureAnswer } from "../core/background-picture";
+import { hasPictureFailed, IMAGE_ENTITY, onPictureAnswer } from "../core/background-picture";
 import type { FullHouseConfig } from "../core/config";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
 import { builtInColors, lowestVeil, previewModes } from "../core/look-preview";
 import { friendlyName } from "../core/names";
 import { remembered } from "../core/remembered";
 import { TIMES, type TimeOfDay, timeOfDay } from "../core/time-of-day";
-import { modeOf, type StyleName, styleOf } from "../core/tokens";
+import { type Mode, modeOf, type StyleName, styleOf } from "../core/tokens";
 import type { HomeAssistant } from "../core/types";
 import { editorStyles } from "../popup/editor/editor-styles";
 
@@ -30,7 +30,6 @@ interface Media {
 }
 
 const UPLOADED = "media-source://image_upload/";
-const IMAGE_ENTITY = "media-source://image/";
 
 /**
  * What the field shows of a stored picture. With the id alone, it shows a sign for a video and a
@@ -532,7 +531,7 @@ export class BackgroundSettings extends LitElement {
     hass: HomeAssistant,
     config: FullHouseConfig,
     background: Background | undefined,
-    mode: "light" | "dark",
+    mode: Mode,
     time: TimeOfDay,
     isNamed: boolean,
   ): TemplateResult {

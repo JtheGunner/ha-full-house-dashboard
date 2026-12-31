@@ -1,4 +1,4 @@
-import { type Background, isPicture, paintableAt } from "./background";
+import { type Background, type Backgrounds, isPicture, paintableAt } from "./background";
 import { backgroundValues, type Picture } from "./background-paint";
 import { pictureFor, type PictureHass } from "./background-picture";
 import type { FullHouseConfig } from "./config";
@@ -19,7 +19,7 @@ import type { HomeAssistant } from "./types";
  */
 export const ACCENT = { base: "#12707a", bright: "#6cc7d0" };
 
-type Mode = "light" | "dark";
+export type Mode = "light" | "dark";
 export type Tokens = Record<string, string>;
 
 interface Style {
@@ -385,22 +385,48 @@ export function lookFor(
   return values ? { ...look, values: { ...look.values, ...values } } : look;
 }
 
-const rememberedBackground = remembered<Background | undefined>();
+interface Painted {
+  background: Background | undefined;
+  /** The same for equal backgrounds of different copies. */
+  content: string | undefined;
+}
+
+type RememberPainted = ReturnType<typeof remembered<Painted>>;
+const rememberedPainted = new WeakMap<Backgrounds, RememberPainted>();
+
+/** Kept for each `backgrounds`, because every card can carry a copy of the settings. */
+function paintedAt(
+  backgrounds: Backgrounds | undefined,
+  style: StyleName,
+  time: TimeOfDay,
+): Painted {
+  const read = (): Painted => {
+    const background = paintableAt(backgrounds, style, time);
+    return { background, content: JSON.stringify(background) };
+  };
+  // Written by hand, it can be anything.
+  if (typeof backgrounds !== "object" || backgrounds === null) return read();
+  const remember = rememberedPainted.get(backgrounds) ?? remembered<Painted>();
+  rememberedPainted.set(backgrounds, remember);
+  return remember([style, time], read);
+}
+
 const rememberedLook = remembered<Look>();
 
-/** Every card asks with every change of a state; Home Assistant has new `themes` for a new theme. */
+/**
+ * Every card asks with every change of a state; Home Assistant has new `themes` for a new theme. The
+ * background counts by its content: with its identity, each copy would be worked out and painted.
+ */
 function cachedLook(hass: LookHass, config: LookConfig, time: TimeOfDay): Look {
   const { accent_color, backgrounds } = config;
   const style = styleOf(config);
-  const background = rememberedBackground([backgrounds, style, time], () =>
-    paintableAt(backgrounds, style, time),
-  );
+  const { background, content } = paintedAt(backgrounds, style, time);
   const picture =
     background && isPicture(background)
       ? pictureFor(hass, background.image, applyAgain)
       : undefined;
   const primaryColor = hass.selectedTheme?.primaryColor;
-  const key = [hass.themes, primaryColor, style, accent_color, background, picture];
+  const key = [hass.themes, primaryColor, style, accent_color, content, picture];
   return rememberedLook(key, () => lookFor(hass, config, { background, picture }));
 }
 

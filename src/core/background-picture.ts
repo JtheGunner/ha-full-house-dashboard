@@ -11,9 +11,12 @@ const VALID_FOR_MS = 24 * HOUR_MS;
 const RENEW_AFTER_MS = 23 * HOUR_MS;
 /** A failure can be short, such as while Home Assistant starts, and a wall tablet is never reloaded. */
 const RETRY_AFTER_MS = 5 * 60 * 1000;
+/** Some requests are never answered, such as over a connection that broke without a word. */
+const GIVE_UP_AFTER_MS = 60 * 1000;
 
 const MEDIA_SOURCE = "media-source://";
-const IMAGE_ENTITY = "media-source://image/";
+/** The id of an image entity follows. */
+export const IMAGE_ENTITY = "media-source://image/";
 
 interface Entry {
   phase: "loading" | "ready" | "failed";
@@ -21,11 +24,11 @@ interface Entry {
   source: string;
   askedAt: number;
   picture?: Picture;
-  /** Until when the picture may stay although it could not be renewed. */
+  /** Until when the address of the picture is valid. */
   validUntil: number;
   /**
    * Read by nobody, but not to be removed: while it is held, the browser can probably paint the
-   * picture again from memory, also when its address has expired.
+   * picture again from memory, also when its address is no longer valid.
    */
   element?: HTMLImageElement;
   /** Who wants to know when the picture is there; the same function counts once. */
@@ -47,15 +50,29 @@ export function forgetPictures(): void {
   followed = new WeakSet();
 }
 
-/** Lets pictures that failed be asked for again at once: the connection is back, or a page was opened. */
-export function retryPictures(): void {
+const isMediaSource = (source: string): boolean => source.startsWith(MEDIA_SOURCE);
+
+/** One that has been loading for too long counts as failed, but may still come. */
+const phaseOf = ({ phase, askedAt }: Entry): Entry["phase"] =>
+  phase === "loading" && Date.now() - askedAt >= GIVE_UP_AFTER_MS ? "failed" : phase;
+
+/** Lets the pictures be asked for again at once. What is shown stays until the new one is there. */
+function makeDue(isMeant: (entry: Entry) => boolean): void {
   for (const [image, entry] of entries)
-    if (entry.phase === "failed") {
-      const picture = pictureOf(entry);
-      // Without a source, the next question finds a new one.
-      entries.set(image, { ...entry, phase: "ready", source: "", picture });
-    }
+    if (isMeant(entry))
+      // Without a source, the next question finds a new one. An answer to the last one is too late.
+      entries.set(image, { ...entry, phase: "ready", source: "", picture: pictureOf(entry) });
 }
+
+/** For a page that was opened: what failed is asked for again at once. */
+export const retryPictures = (): void => makeDue((entry) => phaseOf(entry) === "failed");
+
+/**
+ * The connection is back, maybe after a restart of Home Assistant. It signs the addresses of media
+ * sources with a secret it makes anew each time, so those from before may be of no use.
+ */
+const renewPictures = (): void =>
+  makeDue((entry) => phaseOf(entry) === "failed" || isMediaSource(entry.source));
 
 function report(image: string, error: unknown): void {
   if (reported.has(image)) return;
@@ -78,8 +95,6 @@ function stillOf(hass: PictureHass, entity: string): string | undefined {
 
 const sourceOf = (hass: PictureHass, image: string): string | undefined =>
   image.startsWith(IMAGE_ENTITY) ? stillOf(hass, image.slice(IMAGE_ENTITY.length)) : image;
-
-const isMediaSource = (source: string): boolean => source.startsWith(MEDIA_SOURCE);
 
 /** An address of this Home Assistant as a path; nothing for one of another host. */
 function pathOf(address: unknown): string | undefined {
@@ -115,15 +130,15 @@ async function decode(url: string): Promise<{ picture: Picture; element: HTMLIma
 function followConnection({ connection }: PictureHass): void {
   if (!connection?.addEventListener || followed.has(connection)) return;
   followed.add(connection);
-  connection.addEventListener("ready", retryPictures);
+  connection.addEventListener("ready", renewPictures);
 }
 
 async function load(hass: PictureHass, image: string, entry: Entry): Promise<void> {
   const { source, askedAt, listeners } = entry;
-  const validUntil = isMediaSource(source) ? askedAt + VALID_FOR_MS : 0;
+  const validUntil = isMediaSource(source) ? askedAt + VALID_FOR_MS : Infinity;
   const tell = (all: Set<() => void>): void => [...all].forEach((listener) => listener());
   const finish = (changes: Partial<Entry>): boolean => {
-    // Forgotten meanwhile.
+    // Forgotten or asked for again meanwhile.
     if (entries.get(image) !== entry) return false;
     entries.set(image, { ...entry, ...changes, listeners: new Set() });
     return true;
@@ -137,10 +152,11 @@ async function load(hass: PictureHass, image: string, entry: Entry): Promise<voi
   } catch (error) {
     if (!finish({ phase: "failed" })) return;
     report(image, error);
-    followConnection(hass);
     tell(answerListeners);
     return;
   }
+  // The next failure is a new one.
+  reported.delete(image);
   // Outside, so that a mistake of a listener is not taken for one of the picture.
   tell(listeners);
   tell(answerListeners);
@@ -152,18 +168,26 @@ export function onPictureAnswer(listener: () => void): () => void {
   return () => void answerListeners.delete(listener);
 }
 
-/** What is shown now: after a failure the old picture, but only as long as its address is valid. */
-const pictureOf = ({ phase, validUntil, picture }: Entry): Picture | undefined =>
-  phase === "failed" && Date.now() >= validUntil ? undefined : picture;
+/**
+ * What is shown now: the old picture until there is a new one, but only as long as its address is
+ * valid. An image entity whose new picture failed does not go back to the one before.
+ */
+function pictureOf(entry: Entry): Picture | undefined {
+  const { source, validUntil, picture } = entry;
+  if (Date.now() >= validUntil) return undefined;
+  return phaseOf(entry) === "failed" && !isMediaSource(source) ? undefined : picture;
+}
 
 /** Whether nothing can be shown for the picture after the last attempt. Loads nothing. */
 export function hasPictureFailed(hass: PictureHass, image: string): boolean {
   if (sourceOf(hass, image) === undefined) return true;
   const entry = entries.get(image);
-  return entry?.phase === "failed" && pictureOf(entry) === undefined;
+  return entry !== undefined && phaseOf(entry) === "failed" && pictureOf(entry) === undefined;
 }
 
-function isDue({ phase, source, askedAt }: Entry, wanted: string): boolean {
+function isDue(entry: Entry, wanted: string): boolean {
+  const { source, askedAt } = entry;
+  const phase = phaseOf(entry);
   // One that is loading may finish first, else an entity that changes often would never show any.
   if (phase === "loading") return false;
   if (source !== wanted) return true;
@@ -174,20 +198,23 @@ function isDue({ phase, source, askedAt }: Entry, wanted: string): boolean {
 
 /**
  * The picture when it is ready, the same object until there is another one; else starts loading and
- * calls `onReady` once it is. Every change of a state asks, so an address is renewed, and
- * a failed picture asked for again, without a timer.
+ * calls `onReady` once it is. Every change of a state asks, so an address is renewed, a load given
+ * up, and a failed picture asked for again, without a timer.
  */
 export function pictureFor(
   hass: PictureHass,
   image: string,
   onReady: () => void,
 ): Picture | undefined {
+  followConnection(hass);
   const source = sourceOf(hass, image);
   if (source === undefined) {
     report(image, "the entity is unavailable");
     return undefined;
   }
   const known = entries.get(image);
+  if (known?.phase === "loading" && phaseOf(known) === "failed")
+    report(image, "it takes too long to load");
   if (known && !isDue(known, source)) {
     if (known.phase === "loading") known.listeners.add(onReady);
     return pictureOf(known);
@@ -198,9 +225,10 @@ export function pictureFor(
     source,
     askedAt: Date.now(),
     picture,
-    validUntil: known?.validUntil ?? 0,
+    validUntil: known?.validUntil ?? Infinity,
     element: known?.element,
-    listeners: new Set([onReady]),
+    // Whoever waits for a load that was given up waits for this one now.
+    listeners: new Set([...(known?.listeners ?? []), onReady]),
   };
   entries.set(image, entry);
   void load(hass, image, entry);

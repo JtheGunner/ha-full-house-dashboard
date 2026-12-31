@@ -2,9 +2,9 @@ import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import { type Background, isPicture } from "../core/background";
 import { pictureFor } from "../core/background-picture";
 import { languageOf, t } from "../core/i18n";
-import { type Mode, previewTokens } from "../core/look-preview";
+import { previewTokens } from "../core/look-preview";
 import type { TimeOfDay } from "../core/time-of-day";
-import { declarations, type LookConfig, styleOf } from "../core/tokens";
+import { declarations, type LookConfig, type Mode, styleOf } from "../core/tokens";
 import type { HomeAssistant } from "../core/types";
 
 /**
@@ -71,9 +71,13 @@ export class BackgroundPreview extends LitElement {
       font-size: 15px;
       font-weight: var(--fh-weight-title);
     }
+    /*
+     * Side by side where the longest word for lights, on and off fits in every language, else below
+     * each other: on a phone the previews in light and dark share the width.
+     */
     .cards {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(104px, 100%), 1fr));
       gap: 6px;
     }
     .card {
@@ -110,6 +114,9 @@ export class BackgroundPreview extends LitElement {
       height: 5px;
       border-radius: 3px;
       background: var(--fh-text);
+    }
+    :host([small]) .cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     :host([small]) .card {
       min-height: 22px;

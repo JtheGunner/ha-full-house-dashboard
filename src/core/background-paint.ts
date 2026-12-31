@@ -36,9 +36,7 @@ import { filledValues } from "./filled";
 import { ALL_IN_BAR, PAGE } from "./scenes";
 import { readThemeColor } from "./theme-colors";
 import { TIMES } from "./time-of-day";
-import { ACCENT, isPlain, type StyleName, STYLES, type Tokens } from "./tokens";
-
-type Mode = "light" | "dark";
+import { ACCENT, isPlain, type Mode, type StyleName, STYLES, type Tokens } from "./tokens";
 
 /** A picture that is loaded. */
 export interface Picture {

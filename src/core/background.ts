@@ -5,6 +5,7 @@
 import { parseColor, toCss, type Rgb } from "./color";
 import { isRecord } from "./config";
 import type { LocaleKey } from "./i18n";
+import { en } from "./locales/en";
 import { TIMES, type TimeOfDay } from "./time-of-day";
 import { STYLE_NAMES, type StyleName } from "./tokens";
 
@@ -86,13 +87,31 @@ export function backgroundAt(
   return isWholeDay(own) ? own : own[time];
 }
 
-/** The same, but nothing where there is a mistake: a block written by hand is not checked before. */
-export const paintableAt = (
+/** The blocks with a mistake that were reported, by content, because every card can have a copy. */
+const reported = new Set<string>();
+
+function report(backgrounds: unknown, { path, message }: Problem): void {
+  const content = JSON.stringify(backgrounds);
+  if (reported.has(content)) return;
+  reported.add(content);
+  const where = ["backgrounds", path].filter(Boolean).join(".");
+  console.warn(`Full House: no own background is shown. ${where} ${en[message] as string}`);
+}
+
+/**
+ * The same, but nothing where there is a mistake anywhere: a block written by hand is not checked
+ * before. The reason is in the console.
+ */
+export function paintableAt(
   backgrounds: Backgrounds | undefined,
   style: StyleName,
   time: TimeOfDay,
-): Background | undefined =>
-  backgroundProblem(backgrounds) ? undefined : backgroundAt(backgrounds, style, time);
+): Background | undefined {
+  const problem = backgroundProblem(backgrounds);
+  if (!problem) return backgroundAt(backgrounds, style, time);
+  report(backgrounds, problem);
+  return undefined;
+}
 
 /**
  * Whether the address is a path of this Home Assistant. Browsers read a backslash as a slash and

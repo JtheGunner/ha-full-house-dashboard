@@ -1,5 +1,13 @@
-import { describe, expect, it } from "vitest";
-import { backgroundAt, backgroundProblem, isPicture, readStops, writeStop } from "./background";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  backgroundAt,
+  backgroundProblem,
+  isPicture,
+  readStops,
+  writeStop,
+  paintableAt,
+  type Backgrounds,
+} from "./background";
 
 describe("readStops", () => {
   it("spreads colours without a place evenly and sorts the others", () => {
@@ -55,6 +63,43 @@ describe("backgroundAt", () => {
     const sky = { colors: undefined, image: undefined, evening };
     expect(backgroundAt({ sky }, "sky", "evening")).toBe(evening);
     expect(backgroundProblem({ sky })).toBeUndefined();
+  });
+});
+
+describe("paintableAt", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const broken = (): Backgrounds =>
+    ({ sky: { evening: { colors: ["red"] } }, rooms: { colors: ["#eee"] } }) as Backgrounds;
+
+  it("says once in the console what is wrong, however many cards ask with a copy", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const backgrounds = broken();
+    for (const own of [backgrounds, backgrounds, broken()])
+      for (const style of ["sky", "rooms"] as const)
+        expect(paintableAt(own, style, "evening")).toBeUndefined();
+    expect(warn.mock.calls).toEqual([
+      [
+        'Full House: no own background is shown. backgrounds.sky.evening.colors needs one to eight colours such as "#2a7b9b 50" or "90, 160, 110"',
+      ],
+    ]);
+  });
+
+  it("speaks up again about another mistake, also where the whole block is one", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    for (const own of [{ moon: null }, "sky"])
+      expect(paintableAt(own as Backgrounds, "sky", "day")).toBeUndefined();
+    expect(warn.mock.calls.map(([text]) => String(text).split(" must")[0])).toEqual([
+      "Full House: no own background is shown. backgrounds.moon",
+      "Full House: no own background is shown. backgrounds",
+    ]);
+  });
+
+  it("is silent about a correct block", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const colors = ["#eee"];
+    expect(paintableAt({ sky: { colors } }, "sky", "day")).toEqual({ colors });
+    expect(paintableAt(undefined, "sky", "day")).toBeUndefined();
+    expect(warn).not.toHaveBeenCalled();
   });
 });
 

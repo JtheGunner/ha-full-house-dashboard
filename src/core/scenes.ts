@@ -228,7 +228,10 @@ function sky(mode: Mode, time: TimeOfDay): string {
 
 const PAINT = { lamplight: glow, rooms: disc, sky };
 
-/** The built-in background as a value for `background`, for the page and for its preview. */
+/**
+ * The built-in background as a value for `background`. Page and preview both get it through
+ * `sceneValues`: the page by `sceneCss`, the preview by `styleTokens`.
+ */
 export const sceneBackground: OfLook<string> = (style, mode, time) =>
   isScene(style) ? PAINT[style](mode, time) : PAGE[mode];
 

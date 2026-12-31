@@ -8,14 +8,13 @@ import {
   type LookConfig,
   lookFor,
   type LookHass,
+  type Mode,
   modeOf,
   styleOf,
   styleTokens,
   type Tokens,
   usualLook,
 } from "./tokens";
-
-export type Mode = "light" | "dark";
 
 /** The modes that can be shown; of a theme, Home Assistant tells the colours of one only. */
 export const previewModes = (hass: LookHass, config: LookConfig): Mode[] =>

@@ -111,6 +111,7 @@ strategy:
 - An image entity, `media-source://image/image.…`, shows its still picture and follows its changes.
 - A picture covers the page from the upper edge, centred. While it loads, and when it cannot be loaded, the built-in background shows. The reason is in the console of the browser; the dashboard tries again after five minutes, and at once when another page is opened or the connection returns.
 - `veil` is how strongly the page colour covers a picture, from 0 to 100 percent. Where less would make text hard to read, the legible minimum counts, also without `veil`: 56 in the light, 63 (`sky`) or 66 in the dark. In `theme` it depends on your theme: one whose text is hardly legible on its own plain page can need so strong a veil that the picture is not visible.
+- A mistake is reported in place of the dashboard. After "Take control", or in a card written by hand, the block is not checked when the dashboard loads: with one mistake anywhere in it, no own background is shown, and the console of the browser names the place and the reason.
 - What is missing stays built in. One definition serves light and dark, and choosing another style keeps it.
 
 ## Topics

@@ -36,6 +36,14 @@ afterEach(() => {
 /** Lets every answer that is there arrive. */
 const settle = (): Promise<unknown> => vi.advanceTimersByTimeAsync(0);
 
+/** Asks, and lets the picture be decoded. */
+async function loaded(ask: () => unknown): Promise<void> {
+  ask();
+  await settle();
+  images.last().finish();
+  await settle();
+}
+
 interface Home {
   hass: HomeAssistant;
   callWS: ReturnType<typeof vi.fn>;
@@ -122,13 +130,148 @@ describe("pictureFor", () => {
     expect(urlNow()).toBe("/lake?1");
     await settle();
     expect(callWS).toHaveBeenCalledTimes(2);
-    // Also on a tablet that slept until the old address was no longer valid.
-    vi.advanceTimersByTime(30 * HOUR);
     expect(urlNow()).toBe("/lake?1");
     images.last().finish();
     await settle();
     expect(onReady).toHaveBeenCalledTimes(2);
     expect(urlNow()).toBe("/lake?2");
+  });
+
+  it("has none on a tablet that slept until the address was no longer valid, then a new one", async () => {
+    const { hass } = home("/lake?1", "/lake?2");
+    const urlNow = (): string | undefined => pictureFor(hass, LAKE, vi.fn())?.url;
+    await loaded(urlNow);
+    vi.advanceTimersByTime(24 * HOUR - 1);
+    expect(urlNow()).toBe("/lake?1");
+    vi.advanceTimersByTime(1);
+    expect(urlNow()).toBeUndefined();
+    await settle();
+    expect(urlNow()).toBeUndefined();
+    images.last().finish();
+    await settle();
+    expect(urlNow()).toBe("/lake?2");
+  });
+
+  it("gets a new address when the connection returns, because a restart makes the old one invalid", async () => {
+    const { hass, callWS, connection } = home("/lake?1", "/lake?2");
+    const urlNow = (): string | undefined => pictureFor(hass, LAKE, vi.fn())?.url;
+    await loaded(urlNow);
+    await loaded(() => pictureFor(hass, "/local/a.jpg", vi.fn()));
+    expect(connection.listeners.size).toBe(1);
+    connection.reopen();
+    expect(urlNow()).toBe("/lake?1");
+    await settle();
+    expect(callWS).toHaveBeenCalledTimes(2);
+    expect(urlNow()).toBe("/lake?1");
+    images.last().finish();
+    await settle();
+    expect(urlNow()).toBe("/lake?2");
+    // An address without a signature stays valid.
+    expect(pictureFor(hass, "/local/a.jpg", vi.fn())?.url).toBe("/local/a.jpg");
+    expect(images.all).toHaveLength(3);
+  });
+
+  it("starts again when the connection returns while a picture is loading, and tells who waits", async () => {
+    const { hass, connection } = home("/lake?1", "/lake?2");
+    const [page, preview] = [vi.fn(), vi.fn()];
+    pictureFor(hass, LAKE, preview);
+    await settle();
+    connection.reopen();
+    pictureFor(hass, LAKE, page);
+    await settle();
+    const [old, renewed] = images.all;
+    old!.finish();
+    await settle();
+    expect(pictureFor(hass, LAKE, page)).toBeUndefined();
+    renewed!.finish();
+    await settle();
+    expect(pictureFor(hass, LAKE, page)?.url).toBe("/lake?2");
+    expect([page.mock.calls.length, preview.mock.calls.length]).toEqual([1, 1]);
+  });
+
+  describe("that never finishes loading", () => {
+    it("counts as failed after a minute and is asked for again like one that failed", async () => {
+      const { hass, callWS } = home("/lake?1", "/lake?2");
+      const urlNow = (): string | undefined => pictureFor(hass, LAKE, vi.fn())?.url;
+      urlNow();
+      await settle();
+      vi.advanceTimersByTime(MINUTE - 1);
+      urlNow();
+      expect(hasPictureFailed(hass, LAKE)).toBe(false);
+      expect(warn).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      urlNow();
+      urlNow();
+      expect(hasPictureFailed(hass, LAKE)).toBe(true);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(callWS).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(4 * MINUTE);
+      urlNow();
+      await settle();
+      expect(callWS).toHaveBeenCalledTimes(2);
+      const [late, newer] = images.all;
+      newer!.finish();
+      await settle();
+      late!.finish();
+      await settle();
+      expect(urlNow()).toBe("/lake?2");
+    });
+
+    it("is asked for again at once when a page is opened", async () => {
+      const { hass, callWS } = home("/lake");
+      pictureFor(hass, LAKE, vi.fn());
+      await settle();
+      retryPictures();
+      pictureFor(hass, LAKE, vi.fn());
+      expect(callWS).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(MINUTE);
+      retryPictures();
+      pictureFor(hass, LAKE, vi.fn());
+      expect(callWS).toHaveBeenCalledTimes(2);
+    });
+
+    it("is shown when it is only slow", async () => {
+      const { hass } = home("/lake");
+      const onReady = vi.fn();
+      pictureFor(hass, LAKE, onReady);
+      await settle();
+      vi.advanceTimersByTime(2 * MINUTE);
+      pictureFor(hass, LAKE, onReady);
+      images.last().finish();
+      await settle();
+      expect(onReady).toHaveBeenCalledTimes(1);
+      expect(pictureFor(hass, LAKE, onReady)?.url).toBe("/lake");
+    });
+
+    it("lets the next picture of an image entity through", async () => {
+      const { hass } = home();
+      pictureFor(hass, FRAME, vi.fn());
+      const next = withState(hass, "image.frame", "later", { entity_picture: "/api/frame" });
+      vi.advanceTimersByTime(MINUTE);
+      pictureFor(next, FRAME, vi.fn());
+      expect(images.all).toHaveLength(2);
+      images.last().finish();
+      await settle();
+      expect(pictureFor(next, FRAME, vi.fn())?.url).toBe("/api/frame?state=later");
+    });
+  });
+
+  it("writes a new failure to the console after the picture was there again", async () => {
+    const { hass, callWS } = home("/lake");
+    const ask = () => pictureFor(hass, LAKE, vi.fn());
+    callWS.mockRejectedValueOnce(new Error("lost"));
+    ask();
+    await settle();
+    vi.advanceTimersByTime(5 * MINUTE);
+    await loaded(ask);
+    expect(warn).toHaveBeenCalledTimes(1);
+    callWS.mockRejectedValue(new Error("lost"));
+    for (const wait of [23 * HOUR, 5 * MINUTE]) {
+      vi.advanceTimersByTime(wait);
+      ask();
+      await settle();
+    }
+    expect(warn).toHaveBeenCalledTimes(2);
   });
 
   it("keeps the old picture after a failed renewal only as long as its address is valid", async () => {

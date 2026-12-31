@@ -190,12 +190,15 @@ describe("tokens", () => {
     });
 
     it("keeps the built-in background where a block written by hand has a mistake", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
       for (const sky of [{ colors: "red" }, { colors: [] }, { colors: ["#eee"], angle: "x" }, 7]) {
         const backgrounds = { sky } as unknown as Backgrounds;
         applyLook({ states: DAY }, { style: "sky", backgrounds });
         expect(root.style.length, JSON.stringify(sky)).toBe(0);
         expect(warningStyle("sky", "light", backgrounds)).toBe(warningStyle("sky", "light"));
       }
+      expect(warn).toHaveBeenCalledTimes(4);
+      warn.mockRestore();
     });
 
     it("follows a change of the colours", () => {
@@ -220,6 +223,17 @@ describe("tokens", () => {
       applyLook({ states: { ...DAY } }, config);
       expect(once).toBeGreaterThan(0);
       expect(reads).toBe(once);
+    });
+
+    it("works the colours out once for all cards, each with its own copy of the settings", () => {
+      const backgrounds: Backgrounds = { sky: { colors: ["#ffff00", "#0000ff"] } };
+      const copies = [backgrounds, structuredClone(backgrounds)];
+      for (const own of copies) applyLook({ states: DAY }, { style: "sky", backgrounds: own });
+      const write = vi.spyOn(root.style, "setProperty");
+      for (const own of [...copies, ...copies])
+        applyLook({ states: DAY }, { style: "sky", backgrounds: own });
+      expect(write).not.toHaveBeenCalled();
+      write.mockRestore();
     });
 
     describe("with a picture", () => {
