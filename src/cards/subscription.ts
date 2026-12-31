@@ -1,9 +1,15 @@
 import type { ReactiveController, ReactiveControllerHost } from "lit";
 import { isUnavailable } from "../core/state";
+import type { Span } from "../core/topics/feed";
 import type { HomeAssistant } from "../core/types";
 
 /** Tells the listener what is known of the entities until the returned function is called. */
-type Watch<T> = (hass: HomeAssistant, ids: string[], listener: (known: T) => void) => () => void;
+type Watch<T> = (
+  hass: HomeAssistant,
+  ids: string[],
+  listener: (known: T) => void,
+  span?: Span,
+) => () => void;
 
 /** What a card is told about its entities while it is on the page, such as events. */
 export class Subscription<T> implements ReactiveController {
@@ -16,6 +22,8 @@ export class Subscription<T> implements ReactiveController {
     private readonly watch: Watch<T>,
     /** The entities that count now, or nothing while the card does not know them. */
     private readonly idsOf: (hass: HomeAssistant) => string[] | undefined,
+    /** The days that count now, for a card that shows others than the next ones. */
+    private readonly spanOf: (hass: HomeAssistant) => Span | undefined = () => undefined,
   ) {
     host.addController(this);
   }
@@ -41,15 +49,17 @@ export class Subscription<T> implements ReactiveController {
     if (!ids) return;
     // Also when an entity comes back, because its subscription has to begin anew then.
     const states = ids.map((id) => `${id} ${isUnavailable(hass.states[id])}`);
-    const key = [hass.config?.time_zone, ...states].join();
+    const span = this.spanOf(hass);
+    const key = [hass.config?.time_zone, span?.first, span?.end, ...states].join();
     // Without a connection nobody tells of a change, so what is known is read anew.
     if (key === this.key && hass.connection) return;
     this.key = key;
     const before = this.stop;
-    this.stop = this.watch(hass, ids, (known) => {
+    const listener = (known: T): void => {
       this.known = known;
       this.host.requestUpdate();
-    });
+    };
+    this.stop = this.watch(hass, ids, listener, span);
     // Only now, so that what both need does not end in between.
     before?.();
   }

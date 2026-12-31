@@ -11,13 +11,15 @@ export interface CalendarEvent {
   /** Not part of the event any more, also when it is a day. */
   end: string;
   isAllDay: boolean;
+  /** Text from outside, to be shown as it is. */
+  location?: string;
+  description?: string;
 }
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
-/** What the page shows: so many days, and at most so many events on each. */
-const PAGE_DAYS = 7;
-const MAX_PER_DAY = 10;
+/** So many days the agenda shows at once, and the header looks ahead. */
+export const PAGE_DAYS = 7;
 /** From so many events on, a calendar can be told to only count. */
 const MIN_COUNTED = 3;
 const HOLIDAYS = "holiday";
@@ -30,17 +32,28 @@ const fieldsOf = (value: unknown): Record<string, unknown> =>
 
 /** What Home Assistant sent, unless it cannot be read; dates are text, `{date}` or `{dateTime}`. */
 export function toEvent(calendar: string, raw: unknown): CalendarEvent | undefined {
-  const { summary, ...dates } = fieldsOf(raw);
-  const title = typeof summary === "string" ? summary.trim() : "";
-  const [start, end] = [dates.start, dates.end].map((value) => {
+  const { summary, ...fields } = fieldsOf(raw);
+  const title = textOf(summary);
+  const [location, description] = [textOf(fields.location), textOf(fields.description)];
+  const [start, end] = [fields.start, fields.end].map((value) => {
     const { date, dateTime } = fieldsOf(value);
     const text = date ?? dateTime ?? value;
     return typeof text === "string" ? text : "";
   }) as [string, string];
   const isAllDay = isDay(start) && isDay(end);
   if (title === "" || !(isAllDay || (isTime(start) && isTime(end)))) return undefined;
-  return { calendar, title, start, end, isAllDay };
+  return {
+    calendar,
+    title,
+    start,
+    end,
+    isAllDay,
+    ...(location && { location }),
+    ...(description && { description }),
+  };
 }
+
+const textOf = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 
 export const isDay = (text: string): boolean =>
   DATE.test(text) && !Number.isNaN(Date.parse(text)) && daysAfter(text, 0) === text;
@@ -71,6 +84,24 @@ export const onlyCounts = (events: CalendarEvent[]): boolean =>
 
 const NONE: ReadonlySet<string> = new Set();
 
+/** Leaves out calendars that only count, unless they are `chosen` by the user. */
+export const withoutCounters = (
+  events: CalendarEvent[],
+  chosen: ReadonlySet<string>,
+): CalendarEvent[] =>
+  groupsOf(events, ({ calendar }) => calendar)
+    .filter((ofCalendar) => chosen.has(ofCalendar[0]!.calendar) || !onlyCounts(ofCalendar))
+    .flat();
+
+export function isOver(
+  hass: HomeAssistant,
+  { isAllDay, start, end }: CalendarEvent,
+  now: Date,
+): boolean {
+  const today = dayOf(hass, now);
+  return isAllDay ? end <= today && start < today : Date.parse(end) <= now.getTime();
+}
+
 /**
  * The events that count and are not over, by day; within a day all-day ones first, then by time.
  * Of a calendar that is `chosen` by the user, all count.
@@ -81,15 +112,9 @@ export function upcoming(
   now: Date,
   chosen: ReadonlySet<string> = NONE,
 ): CalendarEvent[] {
-  const today = dayOf(hass, now);
-  const isOver = ({ isAllDay, start, end }: CalendarEvent): boolean =>
-    isAllDay ? end <= today && start < today : Date.parse(end) <= now.getTime();
-  const counting = groupsOf(events, ({ calendar }) => calendar)
-    .filter((ofCalendar) => chosen.has(ofCalendar[0]!.calendar) || !onlyCounts(ofCalendar))
-    .flat();
   return withoutRepeats(
     hass,
-    counting.filter((event) => !isOver(event)),
+    withoutCounters(events, chosen).filter((event) => !isOver(hass, event, now)),
   )
     .map((event) => ({
       event,
@@ -140,7 +165,7 @@ const isHoliday = (hass: HomeAssistant, { calendar }: CalendarEvent): boolean =>
 export const compare = <T extends string | number>(a: T, b: T): number =>
   a < b ? -1 : a > b ? 1 : 0;
 
-function groupsOf(
+export function groupsOf(
   events: CalendarEvent[],
   keyOf: (event: CalendarEvent) => string | number,
 ): CalendarEvent[][] {
@@ -171,8 +196,11 @@ function isSameEvent(hass: HomeAssistant, a: CalendarEvent, b: CalendarEvent): b
   );
 }
 
-/** One event for all that are the same, with the fullest title, and rather one's own than a holiday. */
-function withoutRepeats(hass: HomeAssistant, events: CalendarEvent[]): CalendarEvent[] {
+/**
+ * One event for all that are the same, with the fullest title, and rather one's own than a holiday.
+ * It takes over the place and description it does not have itself.
+ */
+export function withoutRepeats(hass: HomeAssistant, events: CalendarEvent[]): CalendarEvent[] {
   // Decides every case, so that the order of the calendars does not matter.
   const byWorth = (a: CalendarEvent, b: CalendarEvent): number =>
     b.title.length - a.title.length ||
@@ -190,34 +218,17 @@ function withoutRepeats(hass: HomeAssistant, events: CalendarEvent[]): CalendarE
       }
       return same.map((group) => {
         const own = group.find((event) => !isHoliday(hass, event)) ?? group[0]!;
-        return { ...own, title: group[0]!.title };
+        const { location } = group.find((event) => event.location) ?? {};
+        const { description } = group.find((event) => event.description) ?? {};
+        return {
+          ...(location && { location }),
+          ...(description && { description }),
+          ...own,
+          title: group[0]!.title,
+        };
       });
     },
   );
-}
-
-export interface EventDay {
-  day: string;
-  events: CalendarEvent[];
-  /** How many more there are on this day. */
-  more: number;
-}
-
-/** The days of the next week that have an event, for the page. */
-export function nextDays(
-  hass: HomeAssistant,
-  events: CalendarEvent[],
-  now: Date,
-  chosen?: ReadonlySet<string>,
-): EventDay[] {
-  const end = daysAfter(dayOf(hass, now), PAGE_DAYS);
-  return groupsOf(upcoming(hass, events, now, chosen), (event) => dayOfEvent(hass, event, now))
-    .map((ofDay) => ({
-      day: dayOfEvent(hass, ofDay[0]!, now),
-      events: ofDay.slice(0, MAX_PER_DAY),
-      more: Math.max(0, ofDay.length - MAX_PER_DAY),
-    }))
-    .filter(({ day }) => day < end);
 }
 
 /** One per time zone: creating them is slow, and every event of a month needs its day. */
