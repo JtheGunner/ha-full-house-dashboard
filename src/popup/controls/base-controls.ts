@@ -133,9 +133,13 @@ export abstract class DeviceControls extends LitElement {
     return !isUnavailable(state);
   }
 
+  protected stateOf(hass: HomeAssistant): HassEntityState | undefined {
+    return hass.states[this.entity];
+  }
+
   private rows(): unknown[] {
     const { hass } = this;
-    const state = hass?.states[this.entity];
+    const state = hass && this.stateOf(hass);
     if (!hass || !state || !this.isUsable(state)) return [];
     return this.controls(hass, state).filter((row) => row !== nothing);
   }

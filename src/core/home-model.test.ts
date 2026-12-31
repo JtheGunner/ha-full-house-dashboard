@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { fixtureHass, type FixtureEntity } from "../../test/fixture";
+import {
+  fixtureHass,
+  lampWithSwitch,
+  LIGHT_PAIRS,
+  PAIR,
+  type FixtureEntity,
+} from "../../test/fixture";
 import { browser } from "../../test/homes/parts";
-import { browsersOf, buildHome, deviceEntities, lowBatteries } from "./home-model";
+import {
+  browsersOf,
+  buildHome,
+  deviceEntities,
+  looseKinds,
+  looseMembers,
+  lowBatteries,
+} from "./home-model";
 
 const config = { type: "custom:full-house" };
 const cls = (device_class: string): Record<string, unknown> => ({ device_class });
@@ -77,6 +90,77 @@ describe("lights", () => {
     ]);
     expect(room.lights).toEqual(["light.group", "light.floor_lamp"]);
     expect(room.lightMembers).toEqual({ "light.group": ["light.bulb_1", "light.bulb_2"] });
+  });
+});
+
+describe("a lamp and its switch", () => {
+  const { switchId, lampId } = PAIR;
+  const paired = { ...config, light_pairs: LIGHT_PAIRS };
+  const homeWith = (entities: FixtureEntity[], own: object = paired) =>
+    buildHome(fixtureHass({ living: "Living room", hall: "Hall" }, entities), {
+      type: "",
+      ...own,
+    });
+
+  it("are one light with the id of the switch", () => {
+    const home = homeWith([...lampWithSwitch("living"), { id: "light.shelf", area: "living" }]);
+    expect(home.lightPairs).toEqual(LIGHT_PAIRS);
+    expect(home.rooms[0]).toMatchObject({
+      lights: ["light.shelf", switchId],
+      lightPairs: LIGHT_PAIRS,
+    });
+  });
+
+  it("are one light of the room they are in only", () => {
+    const home = homeWith([...lampWithSwitch("living"), { id: "light.coat_rack", area: "hall" }]);
+    expect(home.rooms.map(({ lightPairs }) => lightPairs)).toEqual([{}, LIGHT_PAIRS]);
+  });
+
+  it.each([
+    ["without an entry", {}, {}],
+    ["with false", { light_pairs: { [switchId]: false } }, {}],
+    ["with another area", paired, { area: "hall" }],
+    ["with one of them without an area", paired, { area: undefined }],
+  ])("are two lights %s", (_title, own, lamp) => {
+    const home = homeWith(lampWithSwitch("living", { lamp }), own);
+    expect(home.lightPairs).toEqual({});
+    expect(home.rooms.flatMap(({ lights }) => lights)).toContain(switchId);
+  });
+
+  it.each([
+    ["the hidden switch", { ...paired, hide: [switchId] }, [lampId]],
+    ["the hidden lamp", { ...paired, hide: [{ entity: lampId }] }, [switchId]],
+    [
+      "a lamp with another id",
+      { light_pairs: { [switchId]: "light.former_name" } },
+      [lampId, switchId],
+    ],
+  ])("rest without %s", (_title, own, lights) => {
+    expect(homeWith(lampWithSwitch("living"), own).rooms[0]!.lights).toEqual(lights);
+  });
+
+  it.each([[[switchId]], [[lampId]], [[lampId, switchId]]])(
+    "are once in a group that contains %j",
+    (entity_id) => {
+      const all = [...entity_id, "light.shelf"];
+      const { rooms } = homeWith([
+        ...lampWithSwitch("living"),
+        { id: "light.shelf", area: "living" },
+        { id: "light.group", area: "living", attributes: { entity_id: all } },
+      ]);
+      expect(rooms[0]!.lights).toEqual(["light.group"]);
+      expect(rooms[0]!.lightMembers["light.group"]).toEqual(["light.shelf", switchId]);
+    },
+  );
+
+  it("are one light without an area, too, also in a group", () => {
+    const group = { id: "light.group", attributes: { entity_id: [lampId] } };
+    const hass = fixtureHass({}, [...lampWithSwitch(), group]);
+    const home = buildHome(hass, paired);
+    const ids = Object.keys(hass.states);
+    expect(home.lightPairs).toEqual(LIGHT_PAIRS);
+    expect(looseKinds(hass, home, ids)[0]!.entities).toEqual(["light.group"]);
+    expect(looseMembers(hass, home, ids, "light.group")).toEqual([switchId]);
   });
 });
 

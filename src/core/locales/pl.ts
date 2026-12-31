@@ -113,6 +113,7 @@ export const pl: Locale = {
   presence_on: "Obecność",
   presence_off: "Pusto",
   unavailable: "Niedostępne",
+  lamp_not_reachable: "Włączone · brak połączenia z lampą",
   increase: "Cieplej",
   decrease: "Chłodniej",
   card_failed: "Nie udało się wyświetlić tej karty",
@@ -248,6 +249,18 @@ export const pl: Locale = {
   left_out_hints: "Pominięte powiadomienia",
   left_out_hints_note:
     "Powiadomienia o tych encjach się nie pojawiają, na przykład o baterii, części lub roślinie. Zagrożenia pojawiają się zawsze.",
+  light_pairs: "Lampa i przełącznik",
+  light_pairs_note:
+    "Gdy przełącznik zasila lampę, oba mogą być jednym światłem: przełącznik włącza je i wyłącza, a lampa ustawia jasność i kolor. Wybierz oba, aby je połączyć.",
+  pair_switch: "Przełącznik",
+  pair_lamp: "Lampa",
+  pair_switched_by: "Włączane przez {name}",
+  pair_rests:
+    "Włączane przez {name}. Obecnie nie działa, ponieważ jedno z nich jest ukryte lub go brakuje albo są w różnych obszarach.",
+  release: "Rozłącz",
+  pair_same: "Wybierz dwa różne światła.",
+  pair_taken: "Jedno z nich jest już połączone. Najpierw rozłącz tę parę.",
+  pair_other_area: "Oba muszą być w tym samym obszarze albo oba bez obszaru.",
   pages_note: "Twoje własne strony. Pasek na dole też je pokazuje.",
   add_page: "Dodaj stronę",
   new_page: "Nowa strona",
@@ -507,6 +520,12 @@ export const pl: Locale = {
   class_ph: "pH",
   class_precipitation: "opady",
   class_pressure: "ciśnienie",
+  found_pair: "Lampa i przełącznik · {room}",
+  found_pair_question: "Czy {switch} zasila {lamp}? Po połączeniu są jednym światłem.",
+  connect: "Połącz",
+  keep_apart: "Nie łącz",
+  found_connected: "Teraz jedno światło",
+  found_apart: "Niepołączone",
   found_where: "Do czego to należy?",
   leave_all_out: "Pomiń wszystkie",
   add_source: "Dodaj",
@@ -591,7 +610,7 @@ export const pl: Locale = {
   found_settled: "Rozstrzygnięte przez inny wybór",
   found_not_saved: "Nie zapisano, zobacz poniżej",
   found_yaml:
-    "Ten panel jest zapisany w pliku YAML, którego Home Assistant nie może zmienić. Umieść ten kod w swoim pliku pod strategy:, w miejsce topics, jeśli już tam jest.",
+    "Ten panel jest zapisany w pliku YAML, którego Home Assistant nie może zmienić. Umieść ten kod w swoim pliku pod strategy:, w miejsce topics lub light_pairs, jeśli już tam jest.",
   found_same_kind: "{things} tego samego rodzaju",
   found_programs: {
     one: "{count} urządzenie z programem",
@@ -793,6 +812,9 @@ export const pl: Locale = {
   config_presence: "wymaga wpisów takich jak person.ada: binary_sensor.ada_home",
   config_fields: "wymaga wpisów takich jak development: show lub health: leave_out",
   config_sources: "wymaga wpisów takich jak github: development lub github: leave_out",
+  config_light_pairs:
+    "wymaga wpisów takich jak light.hall_switch: light.hall_lamp lub false zamiast lampy",
+  config_light_pair_twice: "zawiera światło, które jest już w innym wpisie",
   config_hints: "wymaga wpisu leave_out",
   config_topic: "może zawierać tylko today, household i security",
   config_bar: "wymaga wpisów takich jak hide lub order",

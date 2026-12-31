@@ -66,6 +66,7 @@ export const hu: Locale = {
   presence_on: "Foglalt",
   presence_off: "Üres",
   unavailable: "Nem elérhető",
+  lamp_not_reachable: "Be · a lámpa nem elérhető",
   increase: "Melegebb",
   decrease: "Hűvösebb",
   card_failed: "Ezt a kártyát nem sikerült megjeleníteni",
@@ -203,6 +204,19 @@ export const hu: Locale = {
   left_out_hints: "Kihagyott jelzések",
   left_out_hints_note:
     "Az ezekről az entitásokról szóló jelzések nem jelennek meg, például egy elemről, alkatrészről vagy növényről. A veszélyek mindig megjelennek.",
+  light_pairs: "Lámpa és kapcsoló",
+  light_pairs_note:
+    "Ahol egy kapcsoló ad áramot egy lámpának, a kettő egyetlen fény lehet: a kapcsoló be- és kikapcsolja, a lámpa a fényerőt és a színt állítja. Mindkettő kiválasztásával kapcsolhatók össze.",
+  pair_switch: "Kapcsoló",
+  pair_lamp: "Lámpa",
+  pair_switched_by: "Kapcsolja: {name}",
+  pair_rests:
+    "Kapcsolja: {name}. Jelenleg nincs hatása, mert az egyik rejtett vagy hiányzik, vagy mert különböző területen vannak.",
+  release: "Szétválasztás",
+  pair_same: "Két különböző lámpát kell választani.",
+  pair_taken: "Az egyik már össze van kapcsolva. Előbb azt a párt kell szétválasztani.",
+  pair_other_area:
+    "Mindkettőnek ugyanazon a területen kell lennie, vagy mindkettőnek terület nélkül.",
   pages_note: "A saját oldalai. Az alsó sáv is mutatja őket.",
   add_page: "Oldal hozzáadása",
   new_page: "Új oldal",
@@ -383,6 +397,13 @@ export const hu: Locale = {
   class_ph: "pH",
   class_precipitation: "csapadék",
   class_pressure: "nyomás",
+  found_pair: "Lámpa és kapcsoló · {room}",
+  found_pair_question:
+    "{switch} ad áramot ennek: {lamp}? Összekapcsolva egyetlen fényként jelennek meg.",
+  connect: "Összekapcsolás",
+  keep_apart: "Maradjanak külön",
+  found_connected: "Mostantól egyetlen fény",
+  found_apart: "Nincs összekapcsolva",
   found_where: "Hová tartozik?",
   leave_all_out: "Összes kihagyása",
   add_source: "Hozzáadás",
@@ -460,7 +481,7 @@ export const hu: Locale = {
   found_settled: "Egy másik választás eldöntötte",
   found_not_saved: "Nincs mentve, lásd lent",
   found_yaml:
-    "Ez az irányítópult egy YAML-fájlban van, amelyet a Home Assistant nem tud módosítani. Illessze be ezt a fájljába a strategy: alá, a topics helyére, ha az már ott van.",
+    "Ez az irányítópult egy YAML-fájlban van, amelyet a Home Assistant nem tud módosítani. Illessze be ezt a fájljába a strategy: alá, a topics vagy light_pairs helyére, ha az már ott van.",
   found_same_kind: "{things} ugyanebből a fajtából",
   found_programs: { one: "{count} gép", other: "{count} gép" },
   found_cleaners: { one: "{count} robot", other: "{count} robot" },
@@ -589,6 +610,9 @@ export const hu: Locale = {
   config_presence: "olyan bejegyzéseket igényel, mint person.ada: binary_sensor.ada_home",
   config_fields: "olyan bejegyzéseket igényel, mint development: show vagy health: leave_out",
   config_sources: "olyan bejegyzéseket igényel, mint github: development vagy github: leave_out",
+  config_light_pairs:
+    "olyan bejegyzéseket igényel, mint light.hall_switch: light.hall_lamp, vagy false a lámpa helyett",
+  config_light_pair_twice: "olyan lámpát tartalmaz, amely már egy másik bejegyzésben szerepel",
   config_hints: "leave_out bejegyzést igényel",
   config_topic: "csak ezeket tartalmazhatja: today, household és security",
   config_bar: "olyan bejegyzéseket igényel, mint hide vagy order",

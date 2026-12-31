@@ -1,7 +1,11 @@
 import { css, html, nothing } from "lit";
+import { EMPTY_CONFIG, homeOf } from "../../cards/base-card";
+import type { FullHouseConfig } from "../../core/config";
 import { t, type LocaleKey } from "../../core/i18n";
+import { LampValueUpdates, type LampValues } from "../../core/lamp-values";
+import { adjustLight, shownState, type ShownState } from "../../core/light-pairs";
 import { brightnessPercent, canDim } from "../../core/state";
-import type { HassEntityState, HomeAssistant } from "../../core/types";
+import type { HomeAssistant } from "../../core/types";
 import { controlStyles, DeviceControls } from "./base-controls";
 
 const COLOR_MODES = ["hs", "xy", "rgb", "rgbw", "rgbww"];
@@ -17,6 +21,10 @@ const COLORS: { key: LocaleKey; shown: string; hs: [number, number] }[] = [
 
 /** Brightness, colour temperature and colour of a light, as far as it supports them. */
 export class LightControls extends DeviceControls {
+  static override properties = {
+    ...DeviceControls.properties,
+    dashboard: { attribute: false },
+  };
   static override styles = [
     controlStyles,
     css`
@@ -35,8 +43,25 @@ export class LightControls extends DeviceControls {
     `,
   ];
 
-  protected override controls(hass: HomeAssistant, state: HassEntityState): unknown[] {
-    const on = state.state === "on";
+  declare dashboard: FullHouseConfig | undefined;
+  private readonly lampValues = new LampValueUpdates(
+    this,
+    () => !!this.hass && this.stateOf(this.hass)?.lamp !== undefined,
+  );
+
+  /** The lamp and its switch have one state together. */
+  protected override stateOf(hass: HomeAssistant): ShownState | undefined {
+    return shownState(hass, homeOf(hass, this.dashboard ?? EMPTY_CONFIG), this.entity);
+  }
+
+  protected override controls(hass: HomeAssistant, state: ShownState): unknown[] {
+    const { chosen = {}, lamp } = state;
+    const isAway = state.state === "on" && lamp?.is === "away";
+    const isOn = state.state === "on" && !isAway;
+    // What was chosen for a lamp that is still off is shown, too.
+    const hasBrightness = chosen.brightness_pct !== undefined || (isOn && lamp?.is !== "awaited");
+    const hasColor =
+      isOn || chosen.color_temp_kelvin !== undefined || chosen.hs_color !== undefined;
     const { attributes } = state;
     const modes = Array.isArray(attributes.supported_color_modes)
       ? attributes.supported_color_modes
@@ -52,12 +77,13 @@ export class LightControls extends DeviceControls {
       canDim(state)
         ? this.row(
             t(hass, "brightness"),
-            on ? `${brightness} %` : "–",
+            hasBrightness ? `${brightness} %` : "–",
             html`<fh-slider
               label=${t(hass, "brightness")}
               unit=" %"
-              .value=${on ? brightness : 0}
+              .value=${hasBrightness ? brightness : 0}
               .min=${1}
+              .disabled=${isAway}
               @fh-change=${this.change((value) => ({ brightness_pct: value }))}
             ></fh-slider>`,
           )
@@ -65,13 +91,14 @@ export class LightControls extends DeviceControls {
       modes.includes("color_temp")
         ? this.row(
             t(hass, "color_temperature"),
-            on && typeof kelvin === "number" ? `${kelvin} K` : "–",
+            hasColor && typeof kelvin === "number" ? `${kelvin} K` : "–",
             html`<fh-slider
               kind="temperature"
               label=${t(hass, "color_temperature")}
               unit=" K"
               .min=${minKelvin}
               .max=${maxKelvin}
+              .disabled=${isAway}
               .value=${typeof kelvin === "number" ? kelvin : (minKelvin + maxKelvin) / 2}
               @fh-change=${this.change((value) => ({ color_temp_kelvin: value }))}
             ></fh-slider>`,
@@ -80,12 +107,13 @@ export class LightControls extends DeviceControls {
       modes.some((mode) => COLOR_MODES.includes(String(mode)))
         ? this.row(
             t(hass, "color"),
-            on && usesColor ? `${Math.round(hue)}°` : "–",
+            hasColor && usesColor ? `${Math.round(hue)}°` : "–",
             html`<fh-slider
                 kind="hue"
                 label=${t(hass, "color")}
                 unit="°"
                 .max=${360}
+                .disabled=${isAway}
                 .value=${hue}
                 @fh-change=${this.change((value) => ({ hs_color: [value, 100] }))}
               ></fh-slider>
@@ -97,7 +125,8 @@ export class LightControls extends DeviceControls {
                       aria-label=${t(hass, key)}
                       title=${t(hass, key)}
                       style="background:${shown}"
-                      @click=${() => this.call("turn_on", { hs_color: hs })}
+                      ?disabled=${isAway}
+                      @click=${() => this.adjust({ hs_color: hs })}
                     ></button>`,
                 )}
               </div>`,
@@ -106,8 +135,13 @@ export class LightControls extends DeviceControls {
     ];
   }
 
-  private change(data: (value: number) => Record<string, unknown>) {
-    return (event: CustomEvent<{ value: number }>): void =>
-      this.call("turn_on", data(event.detail.value));
+  private change(data: (value: number) => LampValues) {
+    return (event: CustomEvent<{ value: number }>): void => this.adjust(data(event.detail.value));
+  }
+
+  private adjust(data: LampValues): void {
+    const { hass } = this;
+    const state = hass && this.stateOf(hass);
+    if (state) adjustLight(hass, state, data);
   }
 }

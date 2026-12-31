@@ -118,6 +118,11 @@ export interface FullHouseConfig {
   /** No link leads to "What was found". The page stays, and so do the choices in `topics`. */
   hide_found?: boolean;
   hints?: HintsConfig;
+  /**
+   * Lamps by the smart switches that give them their power; each pair is one light. `false` in place
+   * of the lamp: that switch and its lamp stay two, and are not suggested again.
+   */
+  light_pairs?: Record<string, string | false>;
   weather?: string;
   popups?: PopupsConfig;
   /** Further pages. */
@@ -272,6 +277,19 @@ function checkHints(hints: unknown, fail: Fail): void {
   if (!list.every(isEntityItem)) fail("hints.leave_out", "config_entities");
 }
 
+const isLight = (id: unknown): boolean =>
+  typeof id === "string" && id.startsWith("light.") && isEntityItem(id);
+
+function checkLightPairs(pairs: unknown, fail: Fail): void {
+  if (pairs === undefined) return;
+  if (!isRecord(pairs)) return fail("light_pairs", "config_light_pairs");
+  const entries = Object.entries(pairs);
+  if (!entries.every(([id, lamp]) => isLight(id) && (lamp === false || isLight(lamp))))
+    fail("light_pairs", "config_light_pairs");
+  const ids = entries.flat().filter((id) => id !== false);
+  if (new Set(ids).size < ids.length) fail("light_pairs", "config_light_pair_twice");
+}
+
 function checkBar(bar: unknown, fail: Fail): void {
   if (bar === undefined) return;
   if (!isRecord(bar)) return fail("bar", "config_bar");
@@ -304,6 +322,7 @@ export function validateConfig(
   if (config.hide && !config.hide.every(isEntityItem)) fail("hide", "config_entities");
   checkTopics(config.topics, fail);
   checkHints(config.hints, fail);
+  checkLightPairs(config.light_pairs, fail);
   checkBar(config.bar, fail);
   for (const [areaId, room] of Object.entries(config.rooms ?? {})) {
     if (room?.color !== undefined && !COLOR_PATTERN.test(room.color))

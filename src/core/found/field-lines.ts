@@ -2,11 +2,14 @@ import { entityIdSet } from "../config";
 import type { Field, Source } from "../discovery/fields";
 import type { FieldName } from "../discovery/meanings";
 import { t } from "../i18n";
-import { nameOfDevice } from "../names";
+import type { PairableLights } from "../light-pairs";
+import { friendlyName, nameInRoom, nameOfDevice } from "../names";
+import { roomName } from "../topics/security";
 import type { HomeAssistant } from "../types";
 import { alikeAmong, platformOf } from "./alike";
 import { alikeSubject, fieldSubject, fieldText, sourceSubject } from "./field-choices";
 import type { Context, FoundLine } from "./lines";
+import { pairSubject } from "./pair-choices";
 import { isBrowser } from "./places";
 import { isIntegration, isPrivateSource } from "./private";
 import { integrationName } from "./rest";
@@ -48,10 +51,33 @@ function nameOfAlike(hass: HomeAssistant, sources: Source[]): string {
 const isNamedByIntegration = (sources: Source[]): boolean =>
   sources.length > MAX_NAMED || sources.some(isIntegration);
 
-function suggestedLines({ hass, discovery, offered, now }: Context): FoundLine[] {
+/** Asks whether a switch gives a lamp its power. */
+function pairLine({ hass, config }: Context, key: string, pair: PairableLights): FoundLine {
+  const room = roomName(hass, config, pair.roomId);
+  const nameOf = (id: string): string => nameInRoom(friendlyName(hass.states[id], id), room);
+  const text = t(hass, "found_pair_question", {
+    switch: nameOf(pair.switchId),
+    lamp: nameOf(pair.lampId),
+  });
+  return {
+    key,
+    group: "suggested",
+    name: t(hass, "found_pair", { room: room ?? "" }),
+    text,
+    icon: "mdi:light-switch",
+    kind: key,
+    things: "found_field_sources",
+    shared: text,
+    subject: pairSubject(pair),
+  };
+}
+
+function suggestedLines(context: Context): FoundLine[] {
+  const { hass, discovery, offered, now } = context;
   const suggestions = suggestionsOf(hass, discovery, now, offered);
   for (const item of suggestions) for (const name of namesOf(item)) offered.set(name, item.key);
-  return suggestions.map(({ key, field, sources }): FoundLine => {
+  return suggestions.map(({ key, pair, field, sources }): FoundLine => {
+    if (pair) return pairLine(context, key, pair);
     const text = field ? amountText(hass, field.sources) : reasonFor(hass, sources[0]!);
     return {
       key,

@@ -1,3 +1,4 @@
+import { homeOf } from "../cards/base-card";
 import { UNASSIGNED_ICON } from "../cards/unassigned-card";
 import { TODAY_ICON } from "../core/bar";
 import type { FullHouseConfig } from "../core/config";
@@ -108,7 +109,7 @@ function unassignedView(
     icon: UNASSIGNED_ICON,
     header: titleOnly(title),
     note: { type: "custom:fh-unassigned-note-card", dashboard: config },
-    sections: kindSections(hass, config, looseKinds(hass, entities)),
+    sections: kindSections(hass, config, looseKinds(hass, homeOf(hass, config), entities)),
   });
 }
 

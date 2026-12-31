@@ -82,7 +82,11 @@ export function controlsFor(
 ): TemplateResult | typeof nothing {
   switch (domainOf(entity)) {
     case "light":
-      return html`<fh-light-controls .hass=${hass} .entity=${entity}></fh-light-controls>`;
+      return html`<fh-light-controls
+        .hass=${hass}
+        .entity=${entity}
+        .dashboard=${dashboard}
+      ></fh-light-controls>`;
     case "climate":
       return html`<fh-climate-controls .hass=${hass} .entity=${entity}></fh-climate-controls>`;
     case "cover":

@@ -3,6 +3,7 @@ import type { Discovery } from "../discovery/discovery";
 import { isClear, type Field, type Fields } from "../discovery/fields";
 import type { FieldName } from "../discovery/meanings";
 import { t } from "../i18n";
+import { keepLightsApart } from "../light-pairs-edit";
 import { chooseField, chooseSources } from "../topics-edit";
 import type { HomeAssistant } from "../types";
 import type { Choice, LineState, Subject } from "./choices";
@@ -199,7 +200,11 @@ export const leaveAllOut =
   (subjects: Subject[]) =>
   (config: FullHouseConfig): FullHouseConfig =>
     subjects.reduce((now, subject) => {
-      const { field, source } = subject;
+      const { field, source, pair } = subject;
+      if (pair) {
+        const isDecided = now.light_pairs?.[pair.switchId] !== undefined;
+        return isDecided ? now : keepLightsApart(now, pair.switchId);
+      }
       if (source !== undefined) {
         const decided = now.topics?.sources ?? {};
         const open = sourcesIn(subject).filter((id) => !decided[id]);
