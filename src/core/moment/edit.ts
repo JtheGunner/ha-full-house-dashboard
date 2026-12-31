@@ -13,6 +13,7 @@ import type { Discovery } from "../discovery/discovery";
 import type { Rated } from "../discovery/rating";
 import type { Home, Room } from "../home-model";
 import { t } from "../i18n";
+import { areaIdOf, partsOfLight } from "../light-pairs";
 import { withMainRoom } from "../main-room";
 import { moveItem } from "../popup-edit";
 import { domainOf } from "../state";
@@ -152,9 +153,12 @@ export function suggestRules(
   const word = (name: MomentWord): MomentItem[] =>
     !isTopicHidden(name, topics) && hasContent({ tiles: [name] }, context) ? [name] : [];
   const unwanted = new Set([...entityIdSet(config.hide), ...entityIdSet(topics?.leave_out)]);
+  /** A lamp and its switch are one light, so neither of them may be left out. */
+  const isUnwanted = (id: string): boolean =>
+    partsOfLight(home, id).some((part) => part !== undefined && unwanted.has(part));
   const few = (ids: string[], count = MAX_OF_KIND): string[] =>
     [...new Set(ids)]
-      .filter((id) => !unwanted.has(id) && !config.rooms?.[areaOf(hass, id)]?.hide)
+      .filter((id) => !isUnwanted(id) && !config.rooms?.[areaIdOf(hass, id) ?? ""]?.hide)
       .slice(0, count);
   const suggest = (
     key: "moment_morning" | "moment_day" | "moment_evening",
@@ -224,18 +228,12 @@ function televisionsOf(hass: HomeAssistant, room: Room | undefined): string[] {
   return televisions.length > 0 ? televisions : players;
 }
 
-/** The area of an entity, else that of its device. */
-function areaOf(hass: HomeAssistant, id: string): string {
-  const entry = hass.entities[id];
-  return entry?.area_id ?? hass.devices[entry?.device_id ?? ""]?.area_id ?? "";
-}
-
 /** Those of the main room first; scenes are in no list of the home model. */
 function scenesOf(hass: HomeAssistant, main: Room | undefined): string[] {
   const scenes = Object.keys(hass.states)
     .filter((id) => domainOf(id) === "scene")
     .filter((id) => !hass.entities[id]?.hidden && !hass.entities[id]?.entity_category);
-  const isInMain = (id: string): boolean => main !== undefined && areaOf(hass, id) === main.id;
+  const isInMain = (id: string): boolean => main !== undefined && areaIdOf(hass, id) === main.id;
   return [...scenes.filter(isInMain), ...scenes.filter((id) => !isInMain(id))];
 }
 

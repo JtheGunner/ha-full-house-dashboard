@@ -14,6 +14,7 @@ import { machineFor, type Discovery } from "../discovery/discovery";
 import { todaySources, type Layout } from "../discovery/layout";
 import type { Home } from "../home-model";
 import { t } from "../i18n";
+import { shownState, withoutDoubles } from "../light-pairs";
 import { TOPIC_PATHS } from "../navigate";
 import { friendlyName } from "../names";
 import {
@@ -69,10 +70,11 @@ export const isWord = (item: MomentItem): item is MomentWord =>
 
 /**
  * One tile for each item that exists. Only what is gone, and a word without a source in the home,
- * has none: what has nothing to report keeps its tile, so that none vanishes under a finger.
+ * has none: what has nothing to report keeps its tile, so that none vanishes under a finger. A lamp
+ * and its switch have one tile together, whichever of them is named.
  */
 export function momentTiles(items: MomentItem[], context: TileContext): MomentTile[] {
-  return items.flatMap((item) => {
+  return withoutDoubles(context.home, items).flatMap((item) => {
     const tile = isWord(item) ? WORD_TILES[item](context) : entityTile(context, entityIdOf(item));
     return tile ? [tile] : [];
   });
@@ -122,7 +124,7 @@ export function isGoneForGood(content: MomentContent, context: TileContext): boo
   return !isLoading;
 }
 
-/** The entities whose change can change one of these tiles. */
+/** The entities whose change can change one of these tiles; for a lamp with a switch, one of both. */
 export function watchedByTiles(items: MomentItem[], context: TileContext): string[] {
   return [
     ...new Set(
@@ -131,8 +133,11 @@ export function watchedByTiles(items: MomentItem[], context: TileContext): strin
   ];
 }
 
-function entityTile({ hass, discovery, now }: TileContext, id: string): MomentTile | undefined {
-  const state = hass.states[id];
+function entityTile(
+  { hass, home, discovery, now }: TileContext,
+  id: string,
+): MomentTile | undefined {
+  const state = shownState(hass, home, id);
   if (!state) return undefined;
   const { icon, kind } = lookOf(state);
   // The sensor for its state stands for the whole machine, as on its card and in its popup.

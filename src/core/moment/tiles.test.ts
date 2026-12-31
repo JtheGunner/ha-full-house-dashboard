@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { FixtureEntity } from "../../../test/fixture";
+import { lampWithSwitch, LIGHT_PAIRS, PAIR, type FixtureEntity } from "../../../test/fixture";
 import { calendar, detector, EDITABLE, list, single } from "../../../test/homes/parts";
 import { recordCalls, withState } from "../../../test/mount";
 import { topicHass } from "../../../test/topics";
@@ -524,5 +524,72 @@ describe("watchedByTiles", () => {
   it("has an entity that does not exist yet, and nothing of words that are not asked for", () => {
     const hass = homeOf(...everything());
     expect(watchedByTiles(["switch.later"], contextOf(hass))).toEqual(["switch.later"]);
+  });
+});
+
+describe("a lamp and its switch", () => {
+  const { switchId, lampId } = PAIR;
+  const paired = { config: { type: "x", light_pairs: LIGHT_PAIRS } };
+  const pairHome = (on: boolean): HomeAssistant =>
+    homeOf(...lampWithSwitch("hall", { on }), lamp("on"));
+
+  it.each([switchId, lampId])("have one tile with the name of the lamp under %s", (id) => {
+    expect(tileOf(id, pairHome(true), paired)).toMatchObject({
+      id,
+      name: "Arc lamp",
+      state: "50 %",
+      isActive: true,
+      kind: "light",
+      tap: { automatic: id },
+    });
+  });
+
+  it.each([switchId, lampId])("are off and not out of reach without power under %s", (id) => {
+    const tile = tileOf(id, pairHome(false), paired);
+    expect(tile.isActive).toBe(false);
+    expect(tile.state).not.toBe("Not available");
+  });
+
+  it("say when the lamp does not answer although it has power", () => {
+    const hass = withState(pairHome(true), lampId, "unavailable");
+    hass.states[switchId]!.last_changed = new Date(Date.now() - 3_600_000).toISOString();
+    expect(tileOf(lampId, hass, paired)).toMatchObject({
+      state: "On · lamp not reachable",
+      isActive: true,
+    });
+  });
+
+  it("are shown once where a rule names both, in the place of the first", () => {
+    const tiles = tilesOf([lampId, LAMP, { entity: switchId }], pairHome(true), paired);
+    expect(tiles.map(({ id }) => id)).toEqual([lampId, LAMP]);
+  });
+
+  it("are two tiles while they are not connected", () => {
+    expect(tilesOf([switchId, lampId], pairHome(true))).toHaveLength(2);
+  });
+
+  it("are content of a rule that names only the lamp", () => {
+    const context = contextOf(pairHome(false), paired);
+    expect(hasContent({ tiles: [lampId] }, context)).toBe(true);
+    expect(isGoneForGood({ tiles: [lampId] }, context)).toBe(false);
+  });
+
+  it("count as one light", () => {
+    expect(tileOf("lights", pairHome(true), paired)).toMatchObject({
+      state: "2 lights on",
+      tap: { popup: { entities: [LAMP, switchId] } },
+    });
+    expect(tileOf("lights", pairHome(false), paired)).toMatchObject({ state: "1 light on" });
+  });
+
+  it("count as off when the lamp was turned off by itself", () => {
+    const hass = withState(pairHome(true), lampId, "off");
+    expect(tileOf("lights", hass, paired)).toMatchObject({ state: "1 light on" });
+  });
+
+  it("are one light in what the area picks for itself", () => {
+    const context = contextOf(pairHome(true), paired);
+    const { tiles } = contentOf({ key: "otherwise" }, context);
+    expect(momentTiles(tiles!, context)).toMatchObject([{ id: "lights", state: "2 lights on" }]);
   });
 });

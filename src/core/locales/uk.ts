@@ -118,6 +118,7 @@ export const uk: Locale = {
   presence_on: "Є люди",
   presence_off: "Нікого немає",
   unavailable: "Недоступно",
+  lamp_not_reachable: "Увімкнено · немає зв’язку з лампою",
   increase: "Тепліше",
   decrease: "Прохолодніше",
   card_failed: "Не вдалося показати цю картку",
@@ -256,6 +257,18 @@ export const uk: Locale = {
   left_out_hints: "Вилучені сповіщення",
   left_out_hints_note:
     "Сповіщення про ці сутності не з’являються, наприклад про батарею, деталь чи рослину. Про небезпеку повідомляється завжди.",
+  light_pairs: "Лампа й вимикач",
+  light_pairs_note:
+    "Якщо вимикач подає живлення на лампу, вони можуть бути одним світильником: вимикач вмикає та вимикає його, а лампа змінює яскравість і колір. Виберіть обидва, щоб з’єднати їх.",
+  pair_switch: "Вимикач",
+  pair_lamp: "Лампа",
+  pair_switched_by: "Вмикає {name}",
+  pair_rests:
+    "Вмикає {name}. Зараз не діє, бо один із двох прихований або відсутній чи вони в різних зонах.",
+  release: "Роз’єднати",
+  pair_same: "Виберіть два різні світильники.",
+  pair_taken: "Один із двох уже з’єднаний. Спочатку роз’єднайте ту пару.",
+  pair_other_area: "Обидва мають бути в одній зоні або обидва без зони.",
   pages_note: "Ваші власні сторінки. Смуга внизу теж показує їх.",
   add_page: "Додати сторінку",
   new_page: "Нова сторінка",
@@ -585,6 +598,12 @@ export const uk: Locale = {
   class_ph: "pH",
   class_precipitation: "опади",
   class_pressure: "тиск",
+  found_pair: "Лампа й вимикач · {room}",
+  found_pair_question: "Чи подає {switch} живлення на {lamp}? З’єднані, вони є одним світильником.",
+  connect: "З’єднати",
+  keep_apart: "Не з’єднувати",
+  found_connected: "Тепер один світильник",
+  found_apart: "Не з’єднано",
   found_where: "До чого це належить?",
   leave_all_out: "Вилучити все",
   add_source: "Додати",
@@ -668,7 +687,7 @@ export const uk: Locale = {
   found_settled: "Вирішено іншим вашим вибором",
   found_not_saved: "Не збережено, див. нижче",
   found_yaml:
-    "Ця панель зберігається у файлі YAML, який Home Assistant не може змінити. Додайте це у свій файл до блоку strategy:, замінивши topics, якщо він там уже є.",
+    "Ця панель зберігається у файлі YAML, який Home Assistant не може змінити. Додайте це у свій файл до блоку strategy:, замінивши topics або light_pairs, якщо він там уже є.",
   found_same_kind: "{things} одного типу",
   found_programs: {
     one: "{count} побутовий прилад",
@@ -871,6 +890,9 @@ export const uk: Locale = {
   config_presence: "потребує записів, наприклад person.ada: binary_sensor.ada_home",
   config_fields: "потребує записів, наприклад development: show або health: leave_out",
   config_sources: "потребує записів, наприклад github: development або github: leave_out",
+  config_light_pairs:
+    "потребує записів, наприклад light.hall_switch: light.hall_lamp, або false замість лампи",
+  config_light_pair_twice: "містить світильник, який уже є в іншому записі",
   config_hints: "потребує запису leave_out",
   config_topic: "може містити лише today, household і security",
   config_bar: "потребує записів, наприклад hide або order",

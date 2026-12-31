@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
+import {
+  fixtureHass,
+  lampWithSwitch,
+  LIGHT_PAIRS,
+  PAIR,
+  type FixtureEntity,
+} from "../../../test/fixture";
 import {
   calendar,
   contact,
@@ -290,6 +296,30 @@ describe("suggestions", () => {
 
   it("are the lights where the home has nothing else", () => {
     expect(tilesOf([])).toEqual([["lights"], ["lights"], ["lights"]]);
+  });
+
+  describe("with a lamp and its switch", () => {
+    const { switchId, lampId } = PAIR;
+    const entities = [...lampWithSwitch("living"), light("window", "living")];
+    const lightsOf = (extra: Partial<FullHouseConfig>): MomentItem[][] => {
+      const [morning, , evening] = tilesOf(entities, extra);
+      return [morning!, evening!];
+    };
+
+    it("have both as one, which leaves room for another light", () => {
+      const both = [switchId, "light.window"];
+      expect(lightsOf({ light_pairs: LIGHT_PAIRS })).toEqual([both, both]);
+    });
+
+    it("have them as two while they are not connected", () => {
+      const both = [lampId, switchId];
+      expect(lightsOf({})).toEqual([both, both]);
+    });
+
+    it.each([switchId, lampId])("have neither when %s is left out", (id) => {
+      const extra = { light_pairs: LIGHT_PAIRS, topics: { leave_out: [id] } };
+      expect(lightsOf(extra)).toEqual([["light.window"], ["light.window"]]);
+    });
   });
 
   it("come last, and not twice", () => {

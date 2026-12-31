@@ -14,7 +14,7 @@ const WASHER = "Waschmaschine";
 
 interface Saved {
   strategy?: object;
-  full_house?: { style?: string; popups?: object; topics?: object };
+  full_house?: { style?: string; popups?: object; topics?: object; light_pairs?: object };
   views: object[];
 }
 
@@ -189,6 +189,10 @@ test("a suggestion can be decided after taking control", async ({
   await expect
     .poll(async () => (await saved(homeAssistant, dashboard)).full_house?.topics)
     .toEqual({ fields: { energy: "show" } });
+  await press(card.getByRole("button", { name: new RegExp(`^${en.keep_apart}: `) }));
+  await expect
+    .poll(async () => (await saved(homeAssistant, dashboard)).full_house?.light_pairs)
+    .toEqual({ "light.entrance_ceiling": false });
   await page.goto(`${dashboard}/home`);
   await page.reload();
   await expect(line).toHaveText(t({}, "count_suggestions", { count: 1 }));

@@ -1,6 +1,12 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import { accentStyle, deviceColor, type Ground, isLight } from "../core/accent";
-import { runTap, automaticTap, type CardAction, type TileButton } from "../core/card-actions";
+import {
+  automaticTap,
+  pairToggle,
+  runTap,
+  type CardAction,
+  type TileButton,
+} from "../core/card-actions";
 import { checkOptions, colorText, valueText } from "../core/card-options";
 import { entityIdOf } from "../core/config";
 import { areaOfMachine, machinesOf, type Discovery } from "../core/discovery/discovery";
@@ -10,6 +16,7 @@ import { languageOf, t, widestCount, type LocaleKey } from "../core/i18n";
 import { friendlyName } from "../core/names";
 import { navigate, roomPath } from "../core/navigate";
 import type { Lamp } from "../core/lamp-light";
+import { shownState, withoutDoubles } from "../core/light-pairs";
 import { roomGroups } from "../core/room-groups";
 import { roomStyle } from "../core/room-look";
 import { themeColor } from "../core/theme-color";
@@ -94,7 +101,7 @@ export const automaticButtons = (hass: HomeAssistant, room: Room, isWide: boolea
 
 /** What goes on in a room, in a few words. */
 export function roomText(hass: HomeAssistant, room: Room, discovery: Discovery): string {
-  const active = (ids: string[]) => ids.filter((id) => isActive(hass.states[id]));
+  const active = (ids: string[]) => ids.filter((id) => isActive(shownState(hass, room, id)));
   const lights = active(room.lights).length;
   if (lights > 0) return t(hass, "lights_on", { count: lights });
   const climates = active(room.climates).map((id) => hass.states[id]!);
@@ -326,9 +333,9 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     if (!room) return this.missingRoom(hass, config.room);
     // Asked now, so that a tap already knows whether the room has a page.
     if (!config.tap_action) void this.answer;
-    const isLit = room.lights.some((id) => isActive(hass.states[id]));
+    const isLit = room.lights.some((id) => isActive(shownState(hass, room, id)));
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
-    const lamps = room.lights.map((id) => lampOf(hass.states[id], mode));
+    const lamps = room.lights.map((id) => lampOf(shownState(hass, room, id), mode));
     const look = roomStyle({
       color: room.color,
       style,
@@ -366,7 +373,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
   private value(hass: HomeAssistant, room: Room): string | undefined {
     const { hide_value, value_entity, value_attribute } = this.config!;
     if (hide_value) return undefined;
-    if (value_entity) return valueText(hass, value_entity, value_attribute);
+    if (value_entity) return valueText(hass, this.home(hass), value_entity, value_attribute);
     const temperature = temperatureOf(hass, room.temperature);
     return temperature === undefined ? undefined : formatDegrees(hass, temperature);
   }
@@ -374,7 +381,8 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
   private subtitle(hass: HomeAssistant, room: Room): TemplateResult {
     const { subtitle, subtitle_entity, subtitle_attribute } = this.config!;
     if (subtitle || subtitle_entity) {
-      const text = subtitle || valueText(hass, subtitle_entity!, subtitle_attribute);
+      const text =
+        subtitle || valueText(hass, this.home(hass), subtitle_entity!, subtitle_attribute);
       return html`<span class="label">${text}</span>`;
     }
     const discovery = this.discovery(hass);
@@ -416,7 +424,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
 
   private icons(hass: HomeAssistant, room: Room, isLit: boolean): TemplateResult {
     const { buttons, wide } = this.config!;
-    const own = (buttons ?? []).map((button) =>
+    const own = withoutDoubles(this.home(hass), buttons ?? []).map((button) =>
       typeof button === "string" ? { entity: button } : button,
     );
     const isOwn = own.length > 0;
@@ -435,7 +443,8 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     mode: ReturnType<typeof modeOf>,
     ground: Ground,
   ): TemplateResult {
-    const state = hass.states[id];
+    const state = this.shownStateOf(hass, id);
+    const toggle = pairToggle(hass, state);
     const style = styleOf(this.dashboard);
     const openPopup = (): void => this.popup({ entityId: id });
     return html`<button
@@ -448,9 +457,10 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       @click=${(event: Event) => {
         if (!state) return;
         runTap(event.currentTarget as HTMLElement, {
-          entityId: id,
+          entityId: state.entity_id,
           action: tap_action,
-          automatic: () => automaticTap(hass, id, openPopup),
+          automatic: toggle?.run ?? (() => automaticTap(hass, id, openPopup)),
+          toggle,
           openPopup: (entityId = id) => this.popup({ entityId }),
         });
       }}

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fixtureHass } from "../../test/fixture";
+import { fixtureHass, lampWithSwitch, LIGHT_PAIRS, PAIR } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf } from "../../test/mount";
 import type { MomentTile } from "../core/moment/tiles";
 import { WARNING } from "../core/tokens";
@@ -125,6 +125,23 @@ describe("fh-moment-content tiles", () => {
     ]);
     expect(popup).not.toHaveBeenCalled();
   });
+
+  it.each([PAIR.switchId, PAIR.lampId])(
+    "switch a lamp and its switch together at the switch under %s",
+    async (id) => {
+      const dashboard = { type: "", light_pairs: LIGHT_PAIRS };
+      const servicesOf = async (on: boolean): Promise<unknown[]> => {
+        const hass = fixtureHass({ hall: "Hall" }, lampWithSwitch("hall", { on }));
+        const calls = recordCalls(hass);
+        const element = await show({ hass, dashboard, tiles: [tile(id)] });
+        tilesOf(element)[0]!.click();
+        return calls;
+      };
+      const data = { entity_id: PAIR.switchId };
+      expect(await servicesOf(true)).toEqual([{ domain: "light", service: "turn_off", data }]);
+      expect(await servicesOf(false)).toEqual([{ domain: "light", service: "turn_on", data }]);
+    },
+  );
 
   it("open the popup of a switch and call no service", async () => {
     const hass = home();

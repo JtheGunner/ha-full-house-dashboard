@@ -1,7 +1,7 @@
 import type { LitElement } from "lit";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeConnection } from "../../test/connection";
-import type { FixtureEntity } from "../../test/fixture";
+import { lampWithSwitch, LIGHT_PAIRS, PAIR, type FixtureEntity } from "../../test/fixture";
 import { calendar, single } from "../../test/homes/parts";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import { topicHass } from "../../test/topics";
@@ -1553,5 +1553,27 @@ describe("several cards", () => {
     expect(connection.of(SPORTS)).toHaveLength(1);
     expect([...listeners.values()].every((count) => count === 0)).toBe(true);
     expect(listeners.size).toBeGreaterThan(3);
+  });
+});
+
+describe("a lamp and its switch in the moment area", () => {
+  it.each([PAIR.switchId, PAIR.lampId])("follow both parts under %s", async (id) => {
+    const dashboard = { ...settings(on([time("All day", "00:00", "00:00", { tiles: [id] })])) };
+    dashboard.light_pairs = LIGHT_PAIRS;
+    markGenerated(dashboard);
+    const hass = topicHass(lampWithSwitch("hall", { on: true }), { hall: "Hall" });
+    const element = await show(undefined, { hass, config: { type: "", dashboard } });
+    const text = async (): Promise<string> => {
+      await pass(element);
+      return tiles(layers(element)[0]!).map(textOf).join();
+    };
+    expect(await text()).toBe("Arc lamp 50 %");
+    const dark = withState(hass, PAIR.lampId, "off");
+    element.hass = dark;
+    expect(await text()).not.toContain("%");
+    element.hass = withState(dark, PAIR.lampId, "on");
+    expect(await text()).toContain("%");
+    element.hass = withState(hass, PAIR.switchId, "off");
+    expect(await text()).not.toContain("%");
   });
 });

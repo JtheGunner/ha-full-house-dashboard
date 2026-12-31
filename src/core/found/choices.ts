@@ -6,6 +6,7 @@ import { topicOf } from "../discovery/layout";
 import type { FieldName } from "../discovery/meanings";
 import { browsersOf } from "../home-model";
 import { t, type LocaleKey } from "../i18n";
+import type { PairableLights } from "../light-pairs";
 import {
   assignHelper,
   bringBack,
@@ -16,12 +17,13 @@ import {
 } from "../topics-edit";
 import type { HomeAssistant } from "../types";
 import { fieldChoicesOf, fieldStateOf, fieldText } from "./field-choices";
+import { pairChoicesOf, pairStateOf, pairText } from "./pair-choices";
 import { indexOf, isBrowser, isMissingInToday, placeName, placeOf } from "./places";
 
 /** What a line stands for, and what its buttons change. */
 export interface Subject {
   /** "presence" is a helper that may speak for one of several people. */
-  type: "device" | "question" | "socket" | "person" | "presence" | "field" | "source";
+  type: "device" | "question" | "socket" | "person" | "presence" | "field" | "source" | "pair";
   question?: Question;
   thing?: Thing;
   /** Everything the line stands for; of these, whatever was left out comes back together. */
@@ -36,6 +38,8 @@ export interface Subject {
   source?: string;
   /** All of them, where one line is about several devices. */
   alike?: string[];
+  /** A lamp and the switch that may give it its power. */
+  pair?: PairableLights;
   /** Whether a field or source is in question, instead of having one button for the opposite. */
   isSuggestion?: boolean;
   /** The sources of a person, or the people a helper may mean. */
@@ -56,7 +60,7 @@ export interface LineState {
     | "mixed"
     | "switch"
     | "no_switch"
-    /** A field or source nobody has decided about. */
+    /** A field, a source or a pair of lights nobody has decided about. */
     | "suggested"
     /** Clear without a decision. */
     | "recognised"
@@ -90,6 +94,7 @@ export function stateOf(
 ): LineState {
   const { type, question, thing, leads } = subject;
   if (type === "field" || type === "source") return fieldStateOf(hass, config, discovery, subject);
+  if (subject.pair) return pairStateOf(hass, config, subject.pair);
   const id = leads[0]!;
   // Browsers are in no list of what was found.
   if (isBrowser(hass, id))
@@ -138,6 +143,7 @@ export function choicesOf(subject: Subject, state: LineState): Choice[] {
   const { is, isUsed, option } = state;
   const { type, question, ids, leads, leave, options = [] } = subject;
   if (type === "field" || type === "source") return fieldChoicesOf(subject, state);
+  if (subject.pair) return pairChoicesOf(subject.pair, state);
   const isDisabled = is === "taken" || is === "settled";
   const show = (meaning?: "left" | "used") => (config: FullHouseConfig) =>
     leads.reduce((now, id) => showThing(now, id, meaning), all(ids, bringBack)(config));
@@ -224,6 +230,7 @@ export function changedText(
   before: LineState,
 ): string {
   const { is, isUsed, option } = state;
+  if (subject.pair) return pairText(hass, state);
   switch (is) {
     case "shown":
       if (subject.type === "presence") {

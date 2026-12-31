@@ -1,5 +1,11 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { fixtureHass, type FixtureEntity } from "../../test/fixture";
+import {
+  fixtureHass,
+  lampWithSwitch,
+  LIGHT_PAIRS,
+  PAIR,
+  type FixtureEntity,
+} from "../../test/fixture";
 import { detector } from "../../test/homes/parts";
 import { find, findAll, mount, textOf } from "../../test/mount";
 import type { FullHouseConfig, MomentRule } from "../core/config";
@@ -573,6 +579,7 @@ describe("after Home Assistant has taken control", () => {
       "general",
       "rooms",
       "moment",
+      "light_pairs",
       "hidden_devices",
       "left_out_hints",
       "popups",
@@ -700,5 +707,62 @@ describe("the moment area", () => {
     // Nobody knows, so nothing is claimed.
     const element = await editor();
     expect(area(element).hasCard).toBe(true);
+  });
+});
+
+describe("a lamp and its switch", () => {
+  const { switchId, lampId } = PAIR;
+  const GROUP = "[data-group=light_pairs]";
+  const both = lampWithSwitch("bath");
+  const chosen = (element: SettingsEditor): object => find<Form>(element, `${GROUP} ha-form`).data;
+  const refused = (element: SettingsEditor): string[] => findAll(element, ".refused").map(textOf);
+
+  it("are connected once both are chosen", async () => {
+    const element = await editor({}, both);
+    await fill(element, GROUP, { switch: switchId });
+    expect(saved).toEqual([]);
+    expect(chosen(element)).toEqual({ switch: switchId });
+    await fill(element, GROUP, { lamp: lampId });
+    expect(saved).toEqual([{ type, light_pairs: LIGHT_PAIRS }]);
+    expect(chosen(element)).toEqual({});
+    expect(rows(element, "light_pairs")).toEqual(["Arc lampSwitched by Wall switch"]);
+  });
+
+  it("are released, which is remembered until they are connected again", async () => {
+    const element = await editor({ light_pairs: LIGHT_PAIRS }, both);
+    await press(element, labelled("Release: Arc lamp"));
+    expect(rows(element, "light_pairs")).toEqual([]);
+    await fill(element, GROUP, { switch: switchId, lamp: lampId });
+    expect(saved).toEqual([
+      { type, light_pairs: { [switchId]: false } },
+      { type, light_pairs: LIGHT_PAIRS },
+    ]);
+  });
+
+  it.each([
+    ["the same light twice", { switch: lampId, lamp: lampId }, {}, /two different lights/],
+    ["two areas", { switch: switchId, lamp: "light.kitchen" }, {}, /in the same area/],
+    [
+      "a light of another pair",
+      { switch: "light.bath", lamp: lampId },
+      { light_pairs: LIGHT_PAIRS },
+      /connected already/,
+    ],
+  ])("are not connected with %s", async (_title, lights, config, reason) => {
+    const element = await editor(config, both);
+    await fill(element, GROUP, lights);
+    expect(saved).toEqual([]);
+    expect(refused(element).join()).toMatch(reason);
+    expect(chosen(element)).toEqual(lights);
+    await fill(element, GROUP, { lamp: undefined });
+    expect(refused(element)).toEqual([]);
+  });
+
+  it("can be released while they have no effect", async () => {
+    const light_pairs = { [switchId]: "light.former_name" };
+    const element = await editor({ light_pairs }, both);
+    expect(rows(element, "light_pairs").join()).toMatch(/former_name.*no effect at the moment/);
+    await press(element, labelled("Release: light.former_name"));
+    expect(saved).toEqual([{ type, light_pairs: { [switchId]: false } }]);
   });
 });

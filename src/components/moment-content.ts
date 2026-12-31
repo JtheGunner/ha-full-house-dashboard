@@ -1,10 +1,11 @@
 import { css, html, LitElement, nothing, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
-import { cardStyles } from "../cards/base-card";
+import { cardStyles, EMPTY_CONFIG, homeOf } from "../cards/base-card";
 import { accentStyle, deviceColor } from "../core/accent";
-import { automaticTap } from "../core/card-actions";
+import { automaticTap, pairToggle } from "../core/card-actions";
 import type { FullHouseConfig } from "../core/config";
 import { t } from "../core/i18n";
+import { shownState } from "../core/light-pairs";
 import type { MomentTile, TileTap } from "../core/moment/tiles";
 import { navigate } from "../core/navigate";
 import { domainOf } from "../core/state";
@@ -250,7 +251,11 @@ export class MomentContentView extends LitElement {
   private tap(hass: HomeAssistant, tap: TileTap): void {
     if ("page" in tap) return navigate(this, tap.page);
     if ("popup" in tap) return this.popup(tap.popup);
-    automaticTap(hass, tap.automatic, () => this.popup({ entityId: tap.automatic }));
+    const { automatic: entityId } = tap;
+    const home = homeOf(hass, this.dashboard ?? EMPTY_CONFIG);
+    const pair = pairToggle(hass, shownState(hass, home, entityId));
+    if (pair) return pair.run();
+    automaticTap(hass, entityId, () => this.popup({ entityId }));
   }
 
   private tellHeight({ contentRect: { height } }: ResizeObserverEntry): void {

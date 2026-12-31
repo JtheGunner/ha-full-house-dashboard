@@ -134,6 +134,7 @@ export const idsInRooms = ({ rooms }: Home): ReadonlySet<string> =>
 const devicesIn = (room: Room): string[] => [
   ...room.lights,
   ...Object.values(room.lightMembers).flat(),
+  ...Object.values(room.lightPairs),
   ...room.climates,
   ...room.covers,
   ...room.media,
@@ -175,7 +176,11 @@ function unassignedOf(
   rooms: FullHouseConfig["rooms"],
 ): Layout["unassigned"] {
   const inRooms = idsInRooms(home);
-  const devices = things.flatMap(roomDevicesOf).filter(({ id }) => !screens.has(id));
+  // A lamp that is one light with its switch is no device of its own.
+  const lamps = new Set(Object.values(home.lightPairs));
+  const devices = things
+    .flatMap(roomDevicesOf)
+    .filter(({ id }) => !screens.has(id) && !lamps.has(id));
   const isHidden = ({ areaId }: Fact): boolean => Boolean(areaId && rooms?.[areaId]?.hide);
   return {
     entities: devices

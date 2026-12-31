@@ -1,4 +1,5 @@
 import { languageOf, t, type LocaleKey } from "./i18n";
+import type { ShownState } from "./light-pairs";
 import type { HassEntityState, HomeAssistant } from "./types";
 
 const MINUTE = 60_000;
@@ -199,7 +200,11 @@ export function canDim(state: HassEntityState | undefined): boolean {
   return Array.isArray(modes) && modes.some((mode) => mode !== "onoff");
 }
 
-export function stateText(hass: HomeAssistant, state: HassEntityState | undefined): string {
+/** The state in words; for a lamp with a switch, take that of `shownState`. */
+export function stateText(
+  hass: HomeAssistant,
+  state: (HassEntityState & Pick<ShownState, "lamp">) | undefined,
+): string {
   if (!state || isUnavailable(state)) return t(hass, "unavailable");
   if (["occupancy", "presence", "motion"].includes(String(state.attributes.device_class))) {
     const keys: Record<string, LocaleKey> = { on: "presence_on", off: "presence_off" };
@@ -208,6 +213,9 @@ export function stateText(hass: HomeAssistant, state: HassEntityState | undefine
   }
   const text = hass.formatEntityState?.(state) ?? state.state;
   if (state.state === "on" && domainOf(state.entity_id) === "light") {
+    if (state.lamp?.is === "away") return t(hass, "lamp_not_reachable");
+    // The lamp is still starting and has not said how bright it is.
+    if (state.lamp?.is === "awaited") return text;
     const brightness = brightnessPercent(state);
     return brightness === undefined ? text : `${brightness} %`;
   }
