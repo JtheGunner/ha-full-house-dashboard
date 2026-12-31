@@ -318,6 +318,7 @@ export const da: Locale = {
   moment_no_tasks: "Intet at gøre",
   moment_tasks_unreadable: "Opgaver kan ikke læses",
   moment_lights_off: "Alle er slukket",
+  moment_lamp_not_reachable: "Lampen kan ikke nås",
   moment_calendar_unreadable: "En kalender kan ikke læses",
   moment_open_tasks: { one: "{count} åben opgave", other: "{count} åbne opgaver" },
   moment_lights_on: { one: "{count} lampe tændt", other: "{count} lamper tændt" },

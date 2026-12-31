@@ -318,6 +318,7 @@ export const nb: Locale = {
   moment_no_tasks: "Ingenting å gjøre",
   moment_tasks_unreadable: "Oppgaver kan ikke leses",
   moment_lights_off: "Alle er av",
+  moment_lamp_not_reachable: "Lampen svarer ikke",
   moment_calendar_unreadable: "En kalender kan ikke leses",
   moment_open_tasks: { one: "{count} oppgave gjenstår", other: "{count} oppgaver gjenstår" },
   moment_lights_on: { one: "{count} lys på", other: "{count} lys på" },

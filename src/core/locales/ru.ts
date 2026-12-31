@@ -407,6 +407,7 @@ export const ru: Locale = {
   moment_no_tasks: "Дел нет",
   moment_tasks_unreadable: "Задачи не читаются",
   moment_lights_off: "Всё погашено",
+  moment_lamp_not_reachable: "Нет связи с лампой",
   moment_calendar_unreadable: "Календарь не читается",
   moment_open_tasks: {
     one: "{count} открытая задача",

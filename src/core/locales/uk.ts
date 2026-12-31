@@ -406,6 +406,7 @@ export const uk: Locale = {
   moment_no_tasks: "Справ немає",
   moment_tasks_unreadable: "Справи не читаються",
   moment_lights_off: "Усе погашено",
+  moment_lamp_not_reachable: "Лампа недоступна",
   moment_calendar_unreadable: "Календар не читається",
   moment_open_tasks: {
     one: "{count} відкрита справа",

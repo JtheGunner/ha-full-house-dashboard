@@ -554,7 +554,7 @@ describe("a lamp and its switch", () => {
     const hass = withState(pairHome(true), lampId, "unavailable");
     hass.states[switchId]!.last_changed = new Date(Date.now() - 3_600_000).toISOString();
     expect(tileOf(lampId, hass, paired)).toMatchObject({
-      state: "On · lamp not reachable",
+      state: "Lamp not reachable",
       isActive: true,
     });
   });

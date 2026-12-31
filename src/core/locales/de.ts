@@ -321,6 +321,7 @@ export const de: Locale = {
   moment_no_tasks: "Nichts zu tun",
   moment_tasks_unreadable: "Aufgaben nicht lesbar",
   moment_lights_off: "Alle aus",
+  moment_lamp_not_reachable: "Lampe nicht erreichbar",
   moment_calendar_unreadable: "Ein Kalender ist nicht lesbar",
   moment_open_tasks: { one: "{count} Aufgabe offen", other: "{count} Aufgaben offen" },
   moment_lights_on: { one: "{count} Licht an", other: "{count} Lichter an" },

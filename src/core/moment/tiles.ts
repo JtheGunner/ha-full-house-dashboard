@@ -14,7 +14,7 @@ import { machineFor, type Discovery } from "../discovery/discovery";
 import { todaySources, type Layout } from "../discovery/layout";
 import type { Home } from "../home-model";
 import { t } from "../i18n";
-import { shownState, withoutDoubles } from "../light-pairs";
+import { shownState, withoutDoubles, type ShownState } from "../light-pairs";
 import { TOPIC_PATHS } from "../navigate";
 import { friendlyName } from "../names";
 import {
@@ -133,6 +133,12 @@ export function watchedByTiles(items: MomentItem[], context: TileContext): strin
   ];
 }
 
+/** As everywhere, but the text for a lamp that does not answer is too long here; the icon says "on". */
+const tileText = (hass: HomeAssistant, state: ShownState): string =>
+  state.state === "on" && state.lamp?.is === "away"
+    ? t(hass, "moment_lamp_not_reachable")
+    : stateText(hass, state);
+
 function entityTile(
   { hass, home, discovery, now }: TileContext,
   id: string,
@@ -147,7 +153,7 @@ function entityTile(
     id,
     icon: machineIcon ?? icon,
     name: name ?? friendlyName(state, id),
-    state: stateText(hass, state),
+    state: tileText(hass, state),
     // The number of a reading is neither on nor off.
     isActive: hasOnOff(id) && isActive(state),
     kind,

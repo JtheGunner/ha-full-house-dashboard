@@ -400,6 +400,7 @@ export const pl: Locale = {
   moment_no_tasks: "Nic do zrobienia",
   moment_tasks_unreadable: "Zadania nieczytelne",
   moment_lights_off: "Wszystkie zgaszone",
+  moment_lamp_not_reachable: "Lampa niedostępna",
   moment_calendar_unreadable: "Kalendarz nieczytelny",
   moment_open_tasks: {
     one: "{count} zadanie do zrobienia",

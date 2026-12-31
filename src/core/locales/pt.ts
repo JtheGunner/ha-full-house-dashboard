@@ -325,6 +325,7 @@ export const pt: Locale = {
   moment_no_tasks: "Nada para fazer",
   moment_tasks_unreadable: "Tarefas ilegíveis",
   moment_lights_off: "Todas apagadas",
+  moment_lamp_not_reachable: "Candeeiro sem ligação",
   moment_calendar_unreadable: "Um calendário está ilegível",
   moment_open_tasks: { one: "{count} tarefa por fazer", other: "{count} tarefas por fazer" },
   moment_lights_on: { one: "{count} luz acesa", other: "{count} luzes acesas" },

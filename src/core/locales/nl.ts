@@ -328,6 +328,7 @@ export const nl: Locale = {
   moment_no_tasks: "Niets te doen",
   moment_tasks_unreadable: "Taken niet leesbaar",
   moment_lights_off: "Alles uit",
+  moment_lamp_not_reachable: "Lamp niet bereikbaar",
   moment_calendar_unreadable: "Een agenda is niet leesbaar",
   moment_open_tasks: { one: "{count} taak open", other: "{count} taken open" },
   moment_lights_on: { one: "{count} lamp aan", other: "{count} lampen aan" },

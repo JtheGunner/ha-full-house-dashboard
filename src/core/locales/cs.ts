@@ -401,6 +401,7 @@ export const cs: Locale = {
   moment_no_tasks: "Není co dělat",
   moment_tasks_unreadable: "Úkoly nelze načíst",
   moment_lights_off: "Vše zhasnuto",
+  moment_lamp_not_reachable: "Lampa bez spojení",
   moment_calendar_unreadable: "Kalendář nelze načíst",
   moment_open_tasks: {
     one: "{count} úkol ke splnění",

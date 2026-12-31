@@ -328,6 +328,7 @@ export const hu: Locale = {
   moment_no_tasks: "Nincs teendő",
   moment_tasks_unreadable: "Nem olvasható",
   moment_lights_off: "Mind lekapcsolva",
+  moment_lamp_not_reachable: "A lámpa nem elérhető",
   moment_calendar_unreadable: "Egy naptár nem olvasható",
   moment_open_tasks: { one: "{count} nyitott teendő", other: "{count} nyitott teendő" },
   moment_lights_on: { one: "{count} lámpa ég", other: "{count} lámpa ég" },

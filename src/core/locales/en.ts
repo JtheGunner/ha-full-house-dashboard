@@ -364,6 +364,8 @@ export const en = {
   moment_tasks_unreadable: "Tasks not readable",
   // The state of the tile "Lights" of the moment area: none of the lights is on.
   moment_lights_off: "All off",
+  // On a tile of the moment area, for a lamp whose switch is on. The long text is `lamp_not_reachable`.
+  moment_lamp_not_reachable: "Lamp not reachable",
   // The state of the tile with the next event: a calendar cannot be read.
   // This and the next two stand in a small tile, so they have to be short.
   moment_calendar_unreadable: "A calendar is not readable",

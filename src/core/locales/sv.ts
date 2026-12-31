@@ -320,6 +320,7 @@ export const sv: Locale = {
   moment_no_tasks: "Inget att göra",
   moment_tasks_unreadable: "Uppgifter kan inte läsas",
   moment_lights_off: "Alla är släckta",
+  moment_lamp_not_reachable: "Lampan kan inte nås",
   moment_calendar_unreadable: "En kalender kan inte läsas",
   moment_open_tasks: { one: "{count} uppgift kvar", other: "{count} uppgifter kvar" },
   moment_lights_on: { one: "{count} lampa tänd", other: "{count} lampor tända" },

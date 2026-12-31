@@ -96,6 +96,12 @@ async function goToJustBefore(page: Page, time: string): Promise<void> {
   await page.clock.fastForward(today(time).getTime() - LEAD_MS - now);
 }
 
+/** Puts a text on a tile that the invented home never has. */
+const writeState = (tile: Locator, text: string): Promise<void> =>
+  tile.locator(".label").evaluate((label, text) => {
+    [...label.childNodes].find((node) => node instanceof Text)!.data = text;
+  }, text);
+
 /** One picture of the page: how far down the first room is, and what the area shows. */
 interface Frame {
   top: number;
@@ -521,6 +527,7 @@ test.describe("on the narrowest phone", () => {
       await press(area(page).getByRole("button", { name: words.moment_show_all }));
       const popup = page.getByRole("dialog");
       await expect(popup.locator(".tile")).toHaveCount(WORDS.length + MANY_DEVICES.length);
+      await writeState(popup.locator(".tile").first(), words.moment_lamp_not_reachable);
       await expectToFit("popup");
       await press(popup.getByRole("button", { name: words.close, exact: true }));
       await expect(popup).toBeHidden();

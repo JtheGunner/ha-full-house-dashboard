@@ -309,6 +309,7 @@ export const zhHans: Locale = {
   moment_no_tasks: "没有要做的事",
   moment_tasks_unreadable: "无法读取任务",
   moment_lights_off: "已全部关灯",
+  moment_lamp_not_reachable: "灯无法连接",
   moment_calendar_unreadable: "有日历无法读取",
   moment_open_tasks: { other: "{count} 项待办" },
   moment_lights_on: { other: "{count} 盏灯亮着" },
