@@ -109,6 +109,10 @@ export function warningStyle(style: StyleName, mode: Mode): string {
   return `--fh-warning-text: ${toCss(legibleOn(grounds, parseColor(WARNING)!, TEXT_RATIO))};`;
 }
 
+/** A disc in exactly this colour of the tokens, and on it an icon that is legible. */
+export const discStyle = (color: string): string =>
+  `background-color: ${color}; color: ${toCss(textOn(parseColor(color)!))};`;
+
 interface AccentPlace {
   ground: Ground;
   /** The colour is that of a light, not one of the configuration. */

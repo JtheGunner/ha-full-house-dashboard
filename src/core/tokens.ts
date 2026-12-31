@@ -32,6 +32,23 @@ export const KINDS: Record<KindName, { light: string; dark: string }> = {
   cover: { light: "#3f7568", dark: "#86afa4" },
 };
 
+const PEOPLE = { light: "#6f5a94", dark: "#b3a3d3" };
+
+/**
+ * The disc behind the icon of a chip, by the name of the chip; one that is missing here is neutral.
+ * None is red or orange-red, which means a warning.
+ */
+export const CHIP_COLORS = {
+  lights: KINDS.light,
+  weather: KINDS.media,
+  temperature: KINDS.media,
+  humidity: { light: "#237b87", dark: "#7dbdc6" },
+  openings: KINDS.cover,
+  people: PEOPLE,
+  presence: PEOPLE,
+  all_good: { light: "#567a38", dark: "#a5c288" },
+};
+
 /** Stronger than the colour of heating, so that a warning is not taken for warmth. */
 export const WARNING = "#be4a32";
 
