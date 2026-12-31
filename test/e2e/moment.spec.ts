@@ -407,57 +407,67 @@ test("taken control of while the area is off, the card can be added by hand", as
   await expect(reopened).not.toContainText(note);
 });
 
-test("fingers switch only what they can see", async ({ page, dashboard, hasTouch, homeAssistant }, {
-  project,
-}) => {
-  test.skip(!hasTouch, "only a phone has fingers");
-  await homeAssistant.call("call_service", {
-    domain: "light",
-    service: "turn_off",
-    service_data: { entity_id: [BATH, HALL] },
-  });
-  const states = (): Promise<(string | undefined)[]> =>
-    Promise.all([BATH, HALL].map((light) => homeAssistant.stateOf(light)));
-  await show(homeAssistant, project.name, {
-    enabled: true,
-    rules: [timed("Bath", "08:00", "10:00", [BATH]), timed("Hall", "10:00", "12:00", [HALL])],
-  });
-  await page.clock.install({ time: today("09:50") });
-  await page.goto(`${dashboard}/home`);
-  await expect(title(page)).toHaveText(["Bath"]);
-  await still(page);
-  const { x, y } = (await tiles(page).first().boundingBox())!;
-  const tap = (): Promise<void> => page.touchscreen.tap(x + 80, y + 30);
+test.describe("with a finger on lights", () => {
+  const lightsOff = (client: HomeAssistantClient): Promise<unknown> =>
+    client.call("call_service", {
+      domain: "light",
+      service: "turn_off",
+      service_data: { entity_id: [BATH, HALL] },
+    });
+  // With the light in the hall on, its lamp has power, and other tests miss the suggestion about it.
+  test.afterEach(({ homeAssistant }) => lightsOff(homeAssistant));
 
-  // In the first half of the fade neither the old nor the new light takes a tap.
-  await goToJustBefore(page, "10:00");
-  await expect(area(page).locator(".layer.leaving")).toHaveCount(1);
-  await tap();
-  await expect(area(page).locator(".layer")).toHaveCount(1);
-  await expect(title(page)).toHaveText(["Hall"]);
-  expect(await states()).toEqual(["off", "off"]);
-  await tap();
-  await expect.poll(states).toEqual(["off", "on"]);
+  test("fingers switch only what they can see", async ({
+    page,
+    dashboard,
+    hasTouch,
+    homeAssistant,
+  }, { project }) => {
+    test.skip(!hasTouch, "only a phone has fingers");
+    await lightsOff(homeAssistant);
+    const states = (): Promise<(string | undefined)[]> =>
+      Promise.all([BATH, HALL].map((light) => homeAssistant.stateOf(light)));
+    await show(homeAssistant, project.name, {
+      enabled: true,
+      rules: [timed("Bath", "08:00", "10:00", [BATH]), timed("Hall", "10:00", "12:00", [HALL])],
+    });
+    await page.clock.install({ time: today("09:50") });
+    await page.goto(`${dashboard}/home`);
+    await expect(title(page)).toHaveText(["Bath"]);
+    await still(page);
+    const { x, y } = (await tiles(page).first().boundingBox())!;
+    const tap = (): Promise<void> => page.touchscreen.tap(x + 80, y + 30);
 
-  const finger = await page.context().newCDPSession(page);
-  const swipe = async (right: number, down: number): Promise<void> => {
-    const [startX, startY, steps] = [x + 120, y + 40, 10];
-    const touch = (type: "touchStart" | "touchMove", part: number): Promise<unknown> =>
-      finger.send("Input.dispatchTouchEvent", {
-        type,
-        touchPoints: [{ x: startX + right * part, y: startY + down * part }],
-      });
-    await touch("touchStart", 0);
-    for (let step = 1; step <= steps; step++) await touch("touchMove", step / steps);
-    await finger.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  };
-  await swipe(-100, 0);
-  await expect(title(page)).toHaveText(["Bath"]);
-  await expect(area(page).locator(".layer")).toHaveCount(1);
-  await swipe(-5, -200);
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
-  await expect(title(page)).toHaveText(["Bath"]);
-  expect(await states()).toEqual(["off", "on"]);
+    // In the first half of the fade neither the old nor the new light takes a tap.
+    await goToJustBefore(page, "10:00");
+    await expect(area(page).locator(".layer.leaving")).toHaveCount(1);
+    await tap();
+    await expect(area(page).locator(".layer")).toHaveCount(1);
+    await expect(title(page)).toHaveText(["Hall"]);
+    expect(await states()).toEqual(["off", "off"]);
+    await tap();
+    await expect.poll(states).toEqual(["off", "on"]);
+
+    const finger = await page.context().newCDPSession(page);
+    const swipe = async (right: number, down: number): Promise<void> => {
+      const [startX, startY, steps] = [x + 120, y + 40, 10];
+      const touch = (type: "touchStart" | "touchMove", part: number): Promise<unknown> =>
+        finger.send("Input.dispatchTouchEvent", {
+          type,
+          touchPoints: [{ x: startX + right * part, y: startY + down * part }],
+        });
+      await touch("touchStart", 0);
+      for (let step = 1; step <= steps; step++) await touch("touchMove", step / steps);
+      await finger.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+    await swipe(-100, 0);
+    await expect(title(page)).toHaveText(["Bath"]);
+    await expect(area(page).locator(".layer")).toHaveCount(1);
+    await swipe(-5, -200);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+    await expect(title(page)).toHaveText(["Bath"]);
+    expect(await states()).toEqual(["off", "on"]);
+  });
 });
 
 test.describe("on the narrowest phone", () => {
