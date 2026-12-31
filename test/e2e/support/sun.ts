@@ -10,11 +10,11 @@ async function request(method: "POST" | "DELETE", body?: object): Promise<void> 
     throw new Error(`The sun cannot be changed: ${response.status}`);
 }
 
-/** Puts the sun this many degrees above the horizon; near it, it rises or sets. */
-export const setSun = (elevation: number, rising = false): Promise<void> =>
+/** Puts the sun this many degrees above the horizon; near it, it sets. */
+export const setSun = (elevation: number): Promise<void> =>
   request("POST", {
     state: elevation > 0 ? "above_horizon" : "below_horizon",
-    attributes: { elevation, rising },
+    attributes: { elevation, rising: false },
   });
 
 export const removeSun = (): Promise<void> => request("DELETE");

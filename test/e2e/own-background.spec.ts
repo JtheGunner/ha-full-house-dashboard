@@ -3,8 +3,8 @@ import type { StyleBackground } from "../../src/core/background";
 import { de } from "../../src/core/locales/de";
 import { en } from "../../src/core/locales/en";
 import {
-  type BarPicture,
   compare,
+  LOWEST_LINE_TOLERANCE,
   pictureAtBar,
   prepareBar,
   seamAtBar,
@@ -55,12 +55,14 @@ const expectMode = (page: Page, mode: string): Promise<void> =>
   expect.poll(() => page.evaluate(() => document.documentElement.dataset.fhMode)).toBe(mode);
 
 /**
- * Bar and page are one at the top, and the bar shows the same while the page is scrolled: no text
- * shines through, and the background behind it does not move.
+ * Bar and page are one at the top, and the bar shows exactly the same, in its full height, while the
+ * page is scrolled: no text shines through.
  */
-async function expectNoSeam(page: Page, where: string, options?: BarPicture): Promise<void> {
-  const seam = (): Promise<number> => seamAtBar(page, options);
-  await expect.poll(seam, where).toBeLessThanOrEqual(TOLERANCE);
+async function expectNoSeam(page: Page, where: string, lowestLine = TOLERANCE): Promise<void> {
+  const above = async (): Promise<number> => (await seamAtBar(page)).above;
+  const lowest = async (): Promise<number> => (await seamAtBar(page)).lowest;
+  await expect.poll(above, where).toBeLessThanOrEqual(TOLERANCE);
+  await expect.poll(lowest, `${where}, lowest line`).toBeLessThanOrEqual(lowestLine);
   const atTop = await pictureAtBar(page);
   await page.evaluate(() => window.scrollTo(0, 150));
   await expect(page.locator("hui-root[scrolled]")).toBeAttached();
@@ -73,11 +75,17 @@ async function expectNoSeam(page: Page, where: string, options?: BarPicture): Pr
 
 test.beforeEach(() => setSun(NOON));
 test.afterEach(async ({ homeAssistant }) => {
-  await removeSun();
-  await removePictures(homeAssistant);
-  // Both belong to the user, so every other test would see them, too.
-  await chooseMode(homeAssistant);
-  await speak(homeAssistant, "en");
+  // Every other test would see what stays, so each step is taken, also after one that failed.
+  const steps = await Promise.allSettled([
+    removeSun(),
+    removePictures(homeAssistant),
+    chooseMode(homeAssistant),
+    speak(homeAssistant, "en"),
+  ]);
+  const failures = steps.flatMap((step) =>
+    step.status === "rejected" ? [String(step.reason)] : [],
+  );
+  expect(failures, "what could not be restored").toEqual([]);
 });
 
 const COLORS = ["#2A7B9B 0", "#57C785 50", "#EDDD53 100"];
@@ -134,7 +142,7 @@ for (const [name, [width, height]] of [
       await expectMode(page, mode);
       await expect.poll(() => backgroundOf(page), style).toContain("/api/image/serve/");
       await prepareBar(page);
-      await expectNoSeam(page, `${style}, ${mode}`, { isPhoto: true });
+      await expectNoSeam(page, `${style}, ${mode}`, LOWEST_LINE_TOLERANCE);
       // It covers the page: as wide, and as high, and not larger than it has to be.
       const { size, box } = await page.locator("hui-view-background").evaluate((layer) => {
         const { width, height } = layer.getBoundingClientRect();
@@ -287,6 +295,7 @@ test("a picture can be uploaded in the settings", async ({
   homeAssistant,
 }) => {
   await openHome(page, dashboard);
+  await page.evaluate(() => Object.assign(window, { isSamePage: true }));
   const builtIn = await backgroundOf(page);
   const drawn = await drawPicture(page, 800, 600);
   const settings = await openSettings(page, press);
@@ -308,6 +317,7 @@ test("a picture can be uploaded in the settings", async ({
   await press(inDialog(page, en.save));
   await expect(page.locator("fh-settings-dialog")).toBeHidden();
   await expect.poll(() => backgroundOf(page)).toContain("/api/image/serve/");
+  expect(await page.evaluate(() => "isSamePage" in window)).toBe(true);
   expect(await savedBackgrounds(homeAssistant, dashboard)).toEqual({
     lamplight: { image: expect.stringMatching(/^media-source:\/\/image_upload\/\w+$/), veil: 80 },
   });
