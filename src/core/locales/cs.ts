@@ -459,6 +459,7 @@ export const cs: Locale = {
   moment_now: "Platí právě teď",
   moment_calendar_failed: "Tento kalendář nelze načíst.",
   moment_no_content: "Nic z toho tu není, proto se pravidlo přeskočí.",
+  moment_otherwise_gone: "Nic z toho tu není, proto si oblast vybírá sama.",
   moment_needs_card: "Chcete-li oblast vidět, přidejte na stránku kartu „{card}“.",
   tomorrow: "Zítra",
   day_and_time: "{day} {time}",

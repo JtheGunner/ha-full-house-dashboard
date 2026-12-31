@@ -379,6 +379,7 @@ export const fr: Locale = {
   moment_now: "S'applique maintenant",
   moment_calendar_failed: "Ce calendrier est illisible.",
   moment_no_content: "Rien de tout cela n'est disponible, la règle est donc ignorée.",
+  moment_otherwise_gone: "Rien de tout cela n'est disponible, la zone choisit donc elle-même.",
   moment_needs_card: "Ajoutez la carte « {card} » à la page pour voir la zone.",
   tomorrow: "Demain",
   day_and_time: "{day} {time}",

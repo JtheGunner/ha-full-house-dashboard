@@ -29,7 +29,7 @@ export function whenText(hass: HomeAssistant, when: MomentWhen): string {
 }
 
 /** The parts that say something. */
-export const joined = (...parts: (string | undefined)[]): string =>
+export const joined = (...parts: (string | false | undefined)[]): string =>
   parts.filter(Boolean).join(SEPARATOR);
 
 export const weekdayName = (

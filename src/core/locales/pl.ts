@@ -458,6 +458,7 @@ export const pl: Locale = {
   moment_now: "Obowiązuje teraz",
   moment_calendar_failed: "Nie można odczytać tego kalendarza.",
   moment_no_content: "Niczego z tego nie ma, więc reguła jest pomijana.",
+  moment_otherwise_gone: "Niczego z tego nie ma, więc obszar sam wybiera, co pokazać.",
   moment_needs_card: "Dodaj do strony kartę „{card}”, aby zobaczyć ten obszar.",
   tomorrow: "Jutro",
   day_and_time: "{day} {time}",

@@ -368,6 +368,7 @@ export const sv: Locale = {
   moment_now: "Gäller nu",
   moment_calendar_failed: "Den här kalendern kan inte läsas.",
   moment_no_content: "Inget av detta finns, så regeln hoppas över.",
+  moment_otherwise_gone: "Inget av detta finns, så området väljer själv.",
   moment_needs_card: "Lägg till kortet ”{card}” på sidan för att se området.",
   tomorrow: "I morgon",
   day_and_time: "{day} {time}",

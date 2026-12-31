@@ -356,6 +356,7 @@ export const zhHans: Locale = {
   moment_now: "当前生效",
   moment_calendar_failed: "无法读取此日历。",
   moment_no_content: "其中的内容都不存在，因此会跳过此规则。",
+  moment_otherwise_gone: "其中的内容都不存在，因此由此区域自行选择。",
   moment_needs_card: "要查看此区域，请将卡片“{card}”添加到页面。",
   tomorrow: "明天",
   day_and_time: "{day} {time}",

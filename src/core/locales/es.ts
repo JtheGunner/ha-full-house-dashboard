@@ -375,6 +375,7 @@ export const es: Locale = {
   moment_now: "Se aplica ahora",
   moment_calendar_failed: "No se puede leer este calendario.",
   moment_no_content: "No hay nada de esto, así que la regla se omite.",
+  moment_otherwise_gone: "No hay nada de esto, así que la zona elige por sí misma.",
   moment_needs_card: "Añade la tarjeta «{card}» a la página para ver la zona.",
   tomorrow: "Mañana",
   day_and_time: "{day} {time}",

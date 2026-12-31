@@ -465,6 +465,7 @@ export const ru: Locale = {
   moment_now: "Действует сейчас",
   moment_calendar_failed: "Этот календарь не удаётся прочитать.",
   moment_no_content: "Ничего из этого нет, поэтому правило пропускается.",
+  moment_otherwise_gone: "Ничего из этого нет, поэтому область выбирает сама.",
   moment_needs_card: "Чтобы видеть эту область, добавьте на страницу карточку «{card}».",
   tomorrow: "Завтра",
   day_and_time: "{day} {time}",

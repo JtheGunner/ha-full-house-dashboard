@@ -366,6 +366,7 @@ export const nb: Locale = {
   moment_now: "Gjelder nå",
   moment_calendar_failed: "Denne kalenderen kan ikke leses.",
   moment_no_content: "Ingenting av dette finnes, så regelen hoppes over.",
+  moment_otherwise_gone: "Ingenting av dette finnes, så området velger selv.",
   moment_needs_card: "Legg til kortet «{card}» på siden for å se området.",
   tomorrow: "I morgen",
   day_and_time: "{day} {time}",

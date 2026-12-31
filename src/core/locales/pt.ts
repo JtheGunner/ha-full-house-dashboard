@@ -373,6 +373,7 @@ export const pt: Locale = {
   moment_now: "Aplica-se agora",
   moment_calendar_failed: "Não é possível ler este calendário.",
   moment_no_content: "Nada disto existe, por isso a regra é ignorada.",
+  moment_otherwise_gone: "Nada disto existe, por isso a área escolhe por si própria.",
   moment_needs_card: "Adicione o cartão «{card}» à página para ver a área.",
   tomorrow: "Amanhã",
   day_and_time: "{day} {time}",

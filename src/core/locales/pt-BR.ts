@@ -371,6 +371,7 @@ export const ptBR: Locale = {
   moment_now: "Vale agora",
   moment_calendar_failed: "Não foi possível ler este calendário.",
   moment_no_content: "Nada disso existe, por isso a regra é ignorada.",
+  moment_otherwise_gone: "Nada disso existe, por isso a área escolhe por conta própria.",
   moment_needs_card: "Adicione o cartão “{card}” à página para ver a área.",
   tomorrow: "Amanhã",
   day_and_time: "{day} {time}",

@@ -376,6 +376,7 @@ export const hu: Locale = {
   moment_now: "Most érvényes",
   moment_calendar_failed: "Ez a naptár nem olvasható.",
   moment_no_content: "Ezek közül semmi sincs meg, ezért a szabály kimarad.",
+  moment_otherwise_gone: "Ezek közül semmi sincs meg, ezért a terület maga választ.",
   moment_needs_card: "A terület megjelenítéséhez adja hozzá az oldalhoz a(z) „{card}” kártyát.",
   tomorrow: "Holnap",
   day_and_time: "{day} {time}",

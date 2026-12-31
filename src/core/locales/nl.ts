@@ -376,6 +376,7 @@ export const nl: Locale = {
   moment_now: "Geldt nu",
   moment_calendar_failed: "Deze agenda kan niet worden gelezen.",
   moment_no_content: "Hiervan is niets aanwezig, dus de regel wordt overgeslagen.",
+  moment_otherwise_gone: "Hiervan is niets aanwezig, dus het gebied kiest zelf.",
   moment_needs_card: "Voeg de kaart “{card}” toe aan de pagina om het gebied te zien.",
   tomorrow: "Morgen",
   day_and_time: "{day} {time}",

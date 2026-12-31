@@ -562,9 +562,12 @@ describe("the notes of the rules", () => {
   });
 
   it("say at otherwise when all of its tiles are gone, but not while one is left", async () => {
-    const nothing = "Nothing of this is there, so the rule is skipped.";
-    const gone = await settings({ otherwise: { tiles: ["light.gone"] } });
-    expect(rows(gone)).toEqual([`Otherwise${nothing}`]);
+    const nothing = "Nothing of this is there, so the area chooses for itself.";
+    const otherwise = { tiles: ["light.gone"] };
+    const gone = await settings({ otherwise });
+    expect(rows(gone)).toEqual([`OtherwiseApplies now · ${nothing}`]);
+    const later = await settings({ rules: [time("Always", "00:00", "00:00")], otherwise });
+    expect(rows(later)).toEqual(["AlwaysAll day · Applies now", `Otherwise${nothing}`]);
     const partly = await settings({ otherwise: { tiles: ["light.gone", LAMP] } });
     expect(rows(partly)).toEqual(["OtherwiseApplies now"]);
   });

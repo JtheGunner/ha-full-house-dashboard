@@ -260,9 +260,10 @@ export class MomentSettings extends LitElement {
         list: LIST,
         key: OTHERWISE,
         label: t(hass, "moment_else"),
-        note: isGoneForGood(this.moment.otherwise ?? {}, context)
-          ? t(hass, "moment_no_content")
-          : nowIf(OTHERWISE),
+        note: joined(
+          nowIf(OTHERWISE),
+          isGoneForGood(this.moment.otherwise ?? {}, context) && t(hass, "moment_otherwise_gone"),
+        ),
         head: html`<ha-icon class="room" .icon=${iconOf({})}></ha-icon>`,
         tools: nothing,
         details: () => this.content(hass, OTHERWISE, this.moment.otherwise ?? {}),

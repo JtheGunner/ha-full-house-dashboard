@@ -369,6 +369,7 @@ export const de: Locale = {
   moment_now: "Gilt gerade",
   moment_calendar_failed: "Dieser Kalender lässt sich nicht lesen.",
   moment_no_content: "Davon ist nichts vorhanden, deshalb wird die Regel übersprungen.",
+  moment_otherwise_gone: "Davon ist nichts vorhanden, deshalb wählt der Bereich selbst aus.",
   moment_needs_card: "Füge der Seite die Karte «{card}» hinzu, um den Bereich zu sehen.",
   tomorrow: "Morgen",
   day_and_time: "{day} {time}",

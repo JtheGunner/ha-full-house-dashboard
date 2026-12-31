@@ -464,6 +464,7 @@ export const uk: Locale = {
   moment_now: "Діє зараз",
   moment_calendar_failed: "Цей календар не вдається прочитати.",
   moment_no_content: "Нічого з цього немає, тому правило пропускається.",
+  moment_otherwise_gone: "Нічого з цього немає, тому область обирає сама.",
   moment_needs_card: "Щоб бачити цю область, додайте на сторінку картку «{card}».",
   tomorrow: "Завтра",
   day_and_time: "{day} {time}",

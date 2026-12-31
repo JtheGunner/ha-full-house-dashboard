@@ -435,6 +435,8 @@ export const en = {
   moment_now: "Applies now",
   moment_calendar_failed: "This calendar cannot be read.",
   moment_no_content: "Nothing of this is there, so the rule is skipped.",
+  // The same for "Otherwise", which is never skipped: the area then picks its content.
+  moment_otherwise_gone: "Nothing of this is there, so the area chooses for itself.",
   // {card} is the name of the card as Home Assistant lists it in its picker.
   moment_needs_card: 'Add the card "{card}" to the page to see the area.',
   tomorrow: "Tomorrow",
