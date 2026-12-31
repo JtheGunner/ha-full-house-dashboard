@@ -375,6 +375,8 @@ export const pl: Locale = {
   not_sure: "Nie ma pewności",
   not_assigned: "Nieprzypisane",
   assign_devices: "Przypisz urządzenia do obszarów w Home Assistant, a staną się one pokojami.",
+  assign_to_room:
+    "Przypisz te urządzenia do obszaru pokoju w Home Assistant, a pojawią się w nim. To, czego nie potrzebujesz, ukryj w ustawieniach panelu.",
   devices_without_room: {
     one: "{count} urządzenie bez pokoju",
     few: "{count} urządzenia bez pokoju",

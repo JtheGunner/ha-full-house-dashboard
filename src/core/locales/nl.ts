@@ -305,6 +305,8 @@ export const nl: Locale = {
   not_sure: "Niet zeker",
   not_assigned: "Niet toegewezen",
   assign_devices: "Wijs je apparaten in Home Assistant toe aan ruimtes, dan worden dat kamers.",
+  assign_to_room:
+    "Wijs deze apparaten in Home Assistant toe aan de ruimte van een kamer, dan verschijnen ze daar. Wat je niet nodig hebt, verberg je in de instellingen van het dashboard.",
   devices_without_room: {
     one: "{count} apparaat zonder kamer",
     other: "{count} apparaten zonder kamer",
