@@ -7,10 +7,14 @@ import { expect, test } from "./support/fixtures";
 import { asGuest } from "./support/guest";
 import { watchLayout } from "./support/layout";
 
-/** Three devices of the invented home measure power, and its pool fits no field. */
+/**
+ * Three devices of the invented home measure power, its pool fits no field, and a switch in the wall
+ * gives a lamp its power, which has a test of its own.
+ */
 const ENERGY = `${en.field_energy} · Full House Demo`;
 const POOL = "Pool";
-const OPEN = t({}, "count_suggestions", { count: 2 });
+const LAMP = t({}, "found_pair", { room: "Eingang" });
+const OPEN = t({}, "count_suggestions", { count: 3 });
 
 const lineOn = (page: Page): Locator => page.locator("fh-suggestions-card");
 const cardOn = (page: Page): Locator => page.locator("fh-found-card");
@@ -60,7 +64,8 @@ test("a suggestion is accepted, and the line on the home view goes", async ({
 
   await press(line);
   await expect(page).toHaveURL(/\/topic-found$/);
-  await expect(linesBelow(page, en.found_suggested)).toHaveCount(2);
+  await expect(linesBelow(page, en.found_suggested)).toHaveCount(3);
+  await press(button(page, en.keep_apart, LAMP));
   await press(button(page, en.show, ENERGY));
   await expect(button(page, en.show, ENERGY)).toHaveAttribute("aria-pressed", "true");
   await press(button(page, en.show, POOL));

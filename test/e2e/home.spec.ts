@@ -78,6 +78,43 @@ for (const style of ["lamplight", "rooms", "sky", "focus", "theme"])
     }
   });
 
+test("the disc behind the icon makes no chip larger", async ({ page, dashboard, homeAssistant }, {
+  project,
+}) => {
+  const chips = page.locator("fh-header-card .chip");
+  /** Where the chips and their texts are, in the style, and how large their icons are. */
+  const measure = async (style: string, view: string) => {
+    await saveDashboard(homeAssistant, dashboardPath(project.name), { style });
+    await page.goto(`${dashboard}/${view}`);
+    await expect(chips.first()).toBeVisible();
+    await watchLayout(page);
+    const all = await chips.evaluateAll((elements) =>
+      elements.map((chip) => {
+        const icon = chip.querySelector("ha-icon")!;
+        const text = document.createRange();
+        text.setStartAfter(icon);
+        text.setEndAfter(chip.lastChild!);
+        const [box, words] = [chip, text].map((part) => part.getBoundingClientRect());
+        // In the row, because the title above it has less space beside the sun of `sky`.
+        const y = box!.y - chip.parentElement!.getBoundingClientRect().y;
+        const places = [box!.x, y, box!.width, box!.height, words!.x, words!.width];
+        const { width, height } = icon.getBoundingClientRect();
+        return { places: places.map(Math.round), icon: [width, height].map(Math.round) };
+      }),
+    );
+    return { places: all.map(({ places }) => places), icons: all.map(({ icon }) => icon) };
+  };
+  for (const view of ["home", "room-wohnzimmer"]) {
+    const plain = await measure("focus", view);
+    expect(plain.places.length).toBeGreaterThan(1);
+    for (const style of ["lamplight", "rooms", "sky"]) {
+      const { places, icons } = await measure(style, view);
+      expect(places, `${view} in ${style}`).toEqual(plain.places);
+      expect(icons).toEqual(places.map(() => [28, 28]));
+    }
+  }
+});
+
 for (const [home, topics, closed] of [
   ["with something else to report", {}, t({}, "count_open", { count: 0 })],
   ["in which all is good", { hide: ["household"] }, en.all_good],

@@ -1,5 +1,6 @@
 import { COLOR_PATTERN, isEntityItem, isRecord } from "./config";
 import { t, type LocaleKey } from "./i18n";
+import { shownState, type WithPairs } from "./light-pairs";
 import type { HomeAssistant } from "./types";
 
 export type OptionKind =
@@ -81,10 +82,20 @@ export function checkOptions(config: object, rules: Record<string, OptionKind | 
   }
 }
 
-/** The state of an entity, or one of its attributes, as Home Assistant writes it. */
-export function valueText(hass: HomeAssistant, entityId: string, attribute?: string): string {
-  const state = hass.states[entityId];
+/**
+ * The state of an entity, or one of its attributes, as Home Assistant writes it. Both ids of a lamp
+ * with a switch say what their light does.
+ */
+export function valueText(
+  hass: HomeAssistant,
+  home: WithPairs,
+  entityId: string,
+  attribute?: string,
+): string {
+  const state = shownState(hass, home, entityId);
   if (!state) return "–";
+  if (!attribute && state.state === "on" && state.lamp?.is === "away")
+    return t(hass, "lamp_not_reachable");
   if (!attribute) return hass.formatEntityState?.(state) ?? state.state;
   const value = state.attributes[attribute];
   if (value === undefined || value === null) return "–";

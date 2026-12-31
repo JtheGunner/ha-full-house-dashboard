@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
+import {
+  fixtureHass,
+  lampWithSwitch,
+  LIGHT_PAIRS,
+  PAIR,
+  type FixtureEntity,
+} from "../../../test/fixture";
 import {
   calendar,
   contact,
@@ -18,7 +24,7 @@ import type { FullHouseConfig } from "../config";
 import { buildHome, screenLights } from "../home-model";
 import { understand } from "./abilities";
 import { takeInventory } from "./inventory";
-import { decide, type Layout } from "./layout";
+import { decide, idsInRooms, type Layout } from "./layout";
 import { rate } from "./rating";
 
 const AREAS = { kitchen: "Kitchen", bath: "Bathroom" };
@@ -26,10 +32,11 @@ const layoutOf = (
   entities: FixtureEntity[],
   topics?: FullHouseConfig["topics"],
   rooms?: FullHouseConfig["rooms"],
+  light_pairs?: FullHouseConfig["light_pairs"],
 ): Layout => {
   const hass = fixtureHass(AREAS, entities);
   const inventory = takeInventory(hass);
-  const home = buildHome(hass, { type: "custom:full-house", rooms });
+  const home = buildHome(hass, { type: "custom:full-house", rooms, light_pairs });
   const { found } = understand(inventory, topics);
   const screens = screenLights(hass);
   return decide(rate(found, inventory, topics), { inventory, home, screens, topics, rooms });
@@ -269,5 +276,23 @@ describe("decide", () => {
         isMost: false,
       });
     });
+  });
+});
+
+describe("a lamp and its switch", () => {
+  it("counts as one device that no room shows", () => {
+    const { unassigned } = layoutOf(
+      [...lampWithSwitch(), light("shelf", "kitchen")],
+      undefined,
+      undefined,
+      LIGHT_PAIRS,
+    );
+    expect(unassigned).toEqual({ entities: [PAIR.switchId], isMost: false });
+  });
+
+  it("has both parts in its room", () => {
+    const hass = fixtureHass(AREAS, lampWithSwitch("kitchen"));
+    const home = buildHome(hass, { type: "", light_pairs: LIGHT_PAIRS });
+    expect([...idsInRooms(home)]).toEqual([PAIR.switchId, PAIR.lampId]);
   });
 });

@@ -118,6 +118,7 @@ export const ru: Locale = {
   presence_on: "Есть люди",
   presence_off: "Никого нет",
   unavailable: "Недоступно",
+  lamp_not_reachable: "Включено · нет связи с лампой",
   increase: "Теплее",
   decrease: "Прохладнее",
   card_failed: "Не удалось показать эту карточку",
@@ -255,6 +256,18 @@ export const ru: Locale = {
   left_out_hints: "Исключённые уведомления",
   left_out_hints_note:
     "Уведомления об этих объектах не появляются, например о батарее, детали или растении. Об опасности сообщается всегда.",
+  light_pairs: "Лампа и выключатель",
+  light_pairs_note:
+    "Если выключатель подаёт питание на лампу, они могут быть одним светильником: выключатель включает и выключает его, а лампа меняет яркость и цвет. Выберите оба, чтобы соединить их.",
+  pair_switch: "Выключатель",
+  pair_lamp: "Лампа",
+  pair_switched_by: "Включает {name}",
+  pair_rests:
+    "Включает {name}. Сейчас не действует, потому что один из двух скрыт или отсутствует либо они в разных зонах.",
+  release: "Разъединить",
+  pair_same: "Выберите два разных светильника.",
+  pair_taken: "Один из двух уже соединён. Сначала разъедините ту пару.",
+  pair_other_area: "Оба должны быть в одной зоне или оба без зоны.",
   pages_note: "Ваши собственные страницы. Полоса внизу тоже показывает их.",
   add_page: "Добавить страницу",
   new_page: "Новая страница",
@@ -370,6 +383,8 @@ export const ru: Locale = {
   not_assigned: "Не распределено",
   assign_devices:
     "Распределите свои устройства по пространствам в Home Assistant, и эти пространства станут комнатами.",
+  assign_to_room:
+    "Назначьте этим устройствам пространство нужной комнаты в Home Assistant, и они появятся в ней. То, что вам не нужно, скройте в настройках панели.",
   devices_without_room: {
     one: "{count} устройство без комнаты",
     few: "{count} устройства без комнаты",
@@ -528,6 +543,13 @@ export const ru: Locale = {
   class_ph: "pH",
   class_precipitation: "осадки",
   class_pressure: "давление",
+  found_pair: "Лампа и выключатель · {room}",
+  found_pair_question:
+    "Подаёт ли {switch} питание на {lamp}? Соединённые, они становятся одним светильником.",
+  connect: "Соединить",
+  keep_apart: "Не соединять",
+  found_connected: "Теперь один светильник",
+  found_apart: "Не соединено",
   found_where: "К чему это относится?",
   leave_all_out: "Исключить всё",
   add_source: "Добавить",
@@ -611,7 +633,7 @@ export const ru: Locale = {
   found_settled: "Решено другим вашим выбором",
   found_not_saved: "Не сохранено, см. ниже",
   found_yaml:
-    "Эта панель хранится в файле YAML, который Home Assistant не может изменить. Добавьте это в свой файл в блок strategy:, заменив topics, если он там уже есть.",
+    "Эта панель хранится в файле YAML, который Home Assistant не может изменить. Добавьте это в свой файл в блок strategy:, заменив topics или light_pairs, если он там уже есть.",
   found_same_kind: "{things} одного типа",
   found_programs: {
     one: "{count} бытовой прибор",
@@ -815,6 +837,9 @@ export const ru: Locale = {
   config_presence: "требует записей, например person.ada: binary_sensor.ada_home",
   config_fields: "требует записей, например development: show или health: leave_out",
   config_sources: "требует записей, например github: development или github: leave_out",
+  config_light_pairs:
+    "требует записей, например light.hall_switch: light.hall_lamp, или false вместо лампы",
+  config_light_pair_twice: "содержит светильник, который уже есть в другой записи",
   config_hints: "требует записи leave_out",
   config_topic: "может содержать только today, household и security",
   config_bar: "требует записей, например hide или order",

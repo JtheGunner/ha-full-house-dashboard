@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fixtureHass, type FixtureEntity } from "../../test/fixture";
+import {
+  fixtureHass,
+  lampWithSwitch,
+  LIGHT_PAIRS,
+  PAIR,
+  type FixtureEntity,
+} from "../../test/fixture";
 import { HOMES } from "../../test/homes";
 import { largeHome } from "../../test/homes/large-home";
 import {
@@ -183,12 +189,24 @@ describe("fh-found-card", () => {
     );
   });
 
+  it("gives everything that opens the same form, with an icon and an arrow", async () => {
+    const element = await show(connect(largeHome(), new Server()), { type });
+    await openLeftOut(element);
+    const openers = findAll(element, "[aria-expanded]");
+    expect(openers.length).toBeGreaterThan(1);
+    for (const opener of openers) {
+      expect(opener.matches("button.bundle")).toBe(true);
+      expect(opener.firstElementChild!.matches(".icon")).toBe(true);
+      expect(opener.lastElementChild!.matches("ha-icon.arrow")).toBe(true);
+    }
+  });
+
   it("lets lines of the same kind stand together", async () => {
     const server = new Server();
     const hass = connect(largeHome(), server);
     const element = await show(hass, { type });
     await openLeftOut(element);
-    const bundle = findAll(element, ".bundle").find((item) => textOf(item).includes("83"))!;
+    const bundle = findAll(element, "li .bundle").find((item) => textOf(item).includes("83"))!;
     expect(textOf(bundle)).toMatch(/^83 to-do lists of the same kind To-do list · You cannot/);
     expect(names(element).filter((name) => name.includes("tickets"))).toHaveLength(0);
     bundle.click();
@@ -214,7 +232,10 @@ describe("fh-found-card", () => {
       const server = new Server({ fields: { energy: "show" } });
       const { element } = await open([...meters, ...screens], { server, language });
       await openLeftOut(element);
-      expect(findAll(element, ".bundle:not(.rest) .name").map(textOf)).toEqual([sources, browsers]);
+      expect(findAll(element, "li .bundle:not(.rest) .name").map(textOf)).toEqual([
+        sources,
+        browsers,
+      ]);
     },
   );
 
@@ -1655,5 +1676,29 @@ describe("fields of life and suggestions on fh-found-card", () => {
       await openRest(element);
       expect(findAll(element, "li")).toHaveLength(2);
     });
+  });
+});
+
+describe("a lamp and its switch", () => {
+  const PAIR_NAME = "Lamp and switch · Hall";
+
+  it.each([
+    ["Connect", LIGHT_PAIRS, "Now one light"],
+    ["Do not connect", { [PAIR.switchId]: false }, "Not connected"],
+  ])("are answered with %s", async (label, light_pairs, text) => {
+    const { element, server } = await open(lampWithSwitch("hall"));
+    expect(server.saved.strategy).toEqual({ type });
+    await press(element, `${label}: ${PAIR_NAME}`);
+    expect(server.saved.strategy).toEqual({ type, light_pairs });
+    expect(visible(itemOf(element, PAIR_NAME))).toContain(text);
+    expect(visible(itemOf(await drawnAnew(element, server), PAIR_NAME))).toContain(text);
+  });
+
+  it("are among the lines to copy where the dashboard is a file", async () => {
+    const server = new Server();
+    server.failure = { message: "Not supported" };
+    const { element } = await open(lampWithSwitch("hall"), { server });
+    await press(element, `Connect: ${PAIR_NAME}`);
+    expect(find(element, "pre").textContent).toBe(toYaml({ light_pairs: LIGHT_PAIRS }, "  "));
   });
 });

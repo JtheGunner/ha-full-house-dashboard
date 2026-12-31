@@ -13,17 +13,19 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Household** and **Security**, below the rooms, each with a page: machines with the time that is left, robots, plants and parts that wear out; windows, also motorised ones, doors, locks, alarm systems, detectors and who is at home. They appear by themselves when there is something for them.
 - **What was found**, a page that says why something is shown or left out, with buttons to correct it. The option is `topics`, see [Topics](docs/configuration.md#topics).
 - **Suggestions**: the dashboard now also recognises what sensors say about activity, health, technology, development, energy, media and the environment, and devices such as a pool or a tank, many of one integration that measure the same as one question, also behind MQTT or Zigbee. "What was found" lists it and asks where it cannot know whether you want it, at most three questions at a time; what has to wait is counted at the end of the page, with the reason and "Add"; a line at the end of the main column of the home view tells administrators about them. These fields have no pages yet. The options are `topics.fields` and `topics.sources`, see [Fields and suggestions](docs/configuration.md#fields-and-suggestions).
+- **Lamp and switch as one light**: a smart lamp behind a smart switch is one light on every tile, page and list. The switch turns it on and off, the lamp dims it and gives it its colour, and while the switch is off the light is off instead of unavailable. The dashboard suggests such pairs; connect and release them there, in the settings or with `light_pairs`, see [Lamp and switch](docs/configuration.md#lamp-and-switch).
 - A chip under the greeting says who is at home, and Security says it of everybody, but only while the sources can be believed: what is unknown, too old, changes too often or contradicts the rest is "Not sure". "What was found" names the source of each person and the reason, and lets you choose another one. The option is `topics.presence`, see [Who is at home](docs/configuration.md#who-is-at-home). Leave the chip out with `hide_chips: [people]`.
 - **Hints**, a chip under the greeting for everything that needs you: dangers, faults, upkeep, plants and low batteries. It shows one after the other, the most urgent first, and always has the same size. A danger fills the chip and stays until it is over. A tap lists them all. Leave single hints out in the settings or with `hints: leave_out`, or the chip with `hide_chips: [hints]`, see [Hints](docs/configuration.md#hints). For your own pages there is also a card.
 - A card and a popup for machines such as washing machines, dryers and dishwashers, with program, progress, time left and the buttons for pause and resume where there are some. They are under "Active now" while they run or need you.
-- Devices without a room are shown after the rooms: by kind when most of your devices have no area, else as one line that opens their page.
+- Devices without a room are shown after the rooms: by kind when most of your devices have no area, else as one line that opens their page, which says what to do with them.
 - Three styles: `lamplight`, in which rooms glow softly in the light of their lamps, `rooms`, in which every room has its own colour, and `sky`, in front of the sky of the hour. Their background follows the sun through morning, day, evening and night.
 - `theme_color: true`, also a switch in the settings: lit rooms in `lamplight` take the primary colour of your Home Assistant theme instead of the colours of their lamps.
 - The style `theme`, in the colours of your Home Assistant theme. It follows at once when you choose another one.
 - An own colour for the style `focus`, in the settings or with `accent_color`.
 - Two round buttons beside the title of every page: one switches between light and dark, in all of Home Assistant and for good, and your theme stays; the other, for administrators, opens the settings of the dashboard. Leave the first out of a header card with `hide_chips: [dark_mode]`.
 - "What was found" can be hidden, together with every link to it, with a switch at the end of the settings or with `hide_found`. What you have chosen there still counts.
-- Icon, slider and switch of a device take the colour of its light, its kind or its room, always with enough contrast. So do popups and the chips under the greeting.
+- Icon, slider and switch of a device take the colour of its light, its kind or its room, always with enough contrast. So do popups.
+- The icons of the chips under the title lie on a round disc in the colour of what they stand for, such as lights, weather, what is open or who is at home; that of a warning is red. `focus` and `theme` keep a single colour.
 - Seven cards in Home Assistant's card picker, for your own pages and dashboards: room, device, device list, active now, hints, header and heading. All but the hints, which have no options, have a visual editor.
 - Options for these cards, such as own buttons on a room tile, another value or second line, hidden parts and what a tap does. See [cards](docs/configuration.md#cards).
 - `next_event: true` in the header card, also a switch in its editor, for dashboards after "Take control" and your own pages.
@@ -33,6 +35,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- Every room tile with automatic buttons shows its presence sensors in the same place, beside the icon of the room: occupied, empty or not reachable. Before, they were among the small buttons and missing where lights, media, heating or covers took the space.
 - On a phone, "Active now" is above the rooms instead of at the end of the page: one flat row to swipe, with one button per device. It keeps its height when devices go on and off, so the rooms stay where they are. A dashboard after "Take control" stays as it is, see [Active now card](docs/configuration.md#active-now-card).
 - Browsers of Browser Mod are no media players any more; bring one back with `topics: show` or on "What was found", see [Browsers](docs/configuration.md#browsers).
 - The chips for problems and low batteries are gone where the hints are shown, also on a dashboard after "Take control". With `hide_chips: [hints]` in the header card and without the hints card they are back.
@@ -52,6 +55,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - A room tile whose room is missing, gone or has nothing to show now says so, and so does the header of a room that is gone. An empty device list asks for devices.
 - A header card added by hand changes Home Assistant's bar at the top only on a dashboard with settings of this project. Before, it did so on every dashboard.
 - The background runs to the upper edge of the screen, behind the menus in Home Assistant's bar at the top. Before, it ended below the bar with a straight edge.
+- On "What was found", "Left out" and lines that stand for several look like something to tap: a line with an arrow in a circle, which also shows whether it is open.
 
 ### Removed
 

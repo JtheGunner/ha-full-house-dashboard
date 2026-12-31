@@ -1,6 +1,6 @@
 """The invented home. It copies the awkward parts of real ones: devices with dozens of settings,
-several raw readings per presence sensor, light groups, plants, machines behind a socket, a calendar
-that only counts, a list of somebody else's tickets, an area for online services and a pool that fits
+several raw readings per presence sensor, light groups, a lamp behind a smart switch, plants, machines
+behind a socket, a calendar that only counts, a list of somebody else's tickets, an area for online services and a pool that fits
 no topic."""
 
 DOMAIN = "full_house_demo"
@@ -130,6 +130,8 @@ ENTITIES = [
     ("switch", "dryer_plug", "Steckdose Wäschetrockner", "Badezimmer", "dryer_plug", {"on": True}),
     ("sensor", "dryer_plug_power", "Leistung", "Badezimmer", "dryer_plug", {"short_name": True, "class": "power", "value": 2}),
     ("light", "entrance_ceiling", "Licht Eingang", "Eingang", "entrance_ceiling", {"modes": "onoff"}),
+    # It gets its power from the light above, which is a switch in the wall.
+    ("light", "entrance_lamp", "Bogenlampe Eingang", "Eingang", "entrance_lamp", {"modes": "color", "power": "entrance_ceiling"}),
     ("binary_sensor", "front_door", "Wohnungstüre Eingang", "Eingang", "front_door", {"class": "door"}),
     ("lock", "front_lock", "Türschloss Eingang", "Eingang", "front_lock", {}),
     ("binary_sensor", "front_lock_contact", "Türschloss Eingang Kontakt", "Eingang", "front_lock", {"class": "door"}),
