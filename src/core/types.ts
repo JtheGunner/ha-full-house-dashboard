@@ -50,8 +50,10 @@ export interface HomeAssistant {
   /** `time_format` is "12" or "24", or a word for leaving it to the language or the browser. */
   locale?: { language: string; time_format?: string };
   language?: string;
-  /** The settings of the home, not of the user. */
-  /** `state` is that of Home Assistant itself, such as "STARTING" or "RUNNING". */
+  /**
+   * The settings of the home, not of the user. `state` is that of Home Assistant itself, such as
+   * "STARTING" or "RUNNING".
+   */
   config?: { time_zone?: string; state?: string };
   user?: { id?: string; name?: string; is_admin?: boolean };
   themes?: {
