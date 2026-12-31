@@ -311,6 +311,8 @@ export const fr: Locale = {
   not_assigned: "Non attribués",
   assign_devices:
     "Attribuez vos appareils à des pièces dans Home Assistant, et ces pièces apparaîtront ici.",
+  assign_to_room:
+    "Attribuez ces appareils à une pièce dans Home Assistant, et ils y apparaîtront. Masquez ce dont vous n'avez pas besoin dans les paramètres du tableau de bord.",
   devices_without_room: {
     one: "{count} appareil sans pièce",
     other: "{count} appareils sans pièce",

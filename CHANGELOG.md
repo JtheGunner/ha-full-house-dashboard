@@ -17,7 +17,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Hints**, a chip under the greeting for everything that needs you: dangers, faults, upkeep, plants and low batteries. It shows one after the other, the most urgent first, and always has the same size. A danger fills the chip and stays until it is over. A tap lists them all. Leave single hints out in the settings or with `hints: leave_out`, or the chip with `hide_chips: [hints]`, see [Hints](docs/configuration.md#hints). For your own pages there is also a card.
 - **The moment area**, an area on the home view that shows what matters now. Your own rules decide by time, date or calendar, with tiles for devices and information or with any cards. It changes calmly, never while you use the page, and nothing below it moves. It is off at first; switch it on under "Moment" in the settings, where a button fills in suggestions for morning, day and evening. The option is `moment`, see [Moment](docs/configuration.md#moment).
 - A card and a popup for machines such as washing machines, dryers and dishwashers, with program, progress, time left and the buttons for pause and resume where there are some. They are under "Active now" while they run or need you.
-- Devices without a room are shown after the rooms: by kind when most of your devices have no area, else as one line that opens their page.
+- Devices without a room are shown after the rooms: by kind when most of your devices have no area, else as one line that opens their page, which says what to do with them.
 - Three styles: `lamplight`, in which rooms glow softly in the light of their lamps, `rooms`, in which every room has its own colour, and `sky`, in front of the sky of the hour. Their background follows the sun through morning, day, evening and night.
 - `theme_color: true`, also a switch in the settings: lit rooms in `lamplight` take the primary colour of your Home Assistant theme instead of the colours of their lamps.
 - The style `theme`, in the colours of your Home Assistant theme. It follows at once when you choose another one.
@@ -34,6 +34,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- Every room tile with automatic buttons shows its presence sensors in the same place, beside the icon of the room: occupied, empty or not reachable. Before, they were among the small buttons and missing where lights, media, heating or covers took the space.
 - On a phone, "Active now" is above the rooms instead of at the end of the page: one flat row to swipe, with one button per device. It keeps its height when devices go on and off, so the rooms stay where they are. A dashboard after "Take control" stays as it is, see [Active now card](docs/configuration.md#active-now-card).
 - Browsers of Browser Mod are no media players any more; bring one back with `topics: show` or on "What was found", see [Browsers](docs/configuration.md#browsers).
 - The chips for problems and low batteries are gone where the hints are shown, also on a dashboard after "Take control". With `hide_chips: [hints]` in the header card and without the hints card they are back.

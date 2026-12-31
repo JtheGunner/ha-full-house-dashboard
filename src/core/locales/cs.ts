@@ -379,6 +379,8 @@ export const cs: Locale = {
   not_assigned: "Nepřiřazeno",
   assign_devices:
     "Přiřaďte svá zařízení k oblastem v Home Assistantu a stanou se z nich místnosti.",
+  assign_to_room:
+    "Přiřaďte tato zařízení k oblasti některé místnosti v Home Assistantu a objeví se v ní. Co nepotřebujete, skryjte v nastavení ovládacího panelu.",
   devices_without_room: {
     one: "{count} zařízení bez místnosti",
     few: "{count} zařízení bez místnosti",

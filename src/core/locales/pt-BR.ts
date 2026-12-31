@@ -303,6 +303,8 @@ export const ptBR: Locale = {
   not_sure: "Não é certo",
   not_assigned: "Sem cômodo",
   assign_devices: "Atribua seus dispositivos a áreas no Home Assistant, e elas viram cômodos aqui.",
+  assign_to_room:
+    "Atribua estes dispositivos à área de um cômodo no Home Assistant, e eles aparecerão lá. O que você não precisar, oculte nas configurações da dashboard.",
   devices_without_room: {
     one: "{count} dispositivo sem cômodo",
     other: "{count} dispositivos sem cômodo",

@@ -308,6 +308,8 @@ export const hu: Locale = {
   not_assigned: "Nincs hozzárendelve",
   assign_devices:
     "Rendelje hozzá az eszközeit területekhez a Home Assistantban, és szobák lesznek belőlük.",
+  assign_to_room:
+    "Rendelje hozzá ezeket az eszközöket egy szoba területéhez a Home Assistantban, és ott fognak megjelenni. Amire nincs szüksége, azt rejtse el az irányítópult beállításaiban.",
   devices_without_room: {
     one: "{count} eszköz szoba nélkül",
     other: "{count} eszköz szoba nélkül",

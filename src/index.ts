@@ -19,6 +19,7 @@ import { TodayCard } from "./cards/today-card";
 import { TodayPageCard } from "./cards/today-page-card";
 import { TopicCard } from "./cards/topic-card";
 import { UnassignedCard } from "./cards/unassigned-card";
+import { UnassignedNoteCard } from "./cards/unassigned-note-card";
 import { FullHouseDial } from "./components/dial";
 import { HintChip } from "./components/hint-chip";
 import { MomentContentView } from "./components/moment-content";
@@ -84,6 +85,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-today-page-card": TodayPageCard,
   "fh-topic-card": TopicCard,
   "fh-unassigned-card": UnassignedCard,
+  "fh-unassigned-note-card": UnassignedNoteCard,
   "fh-household-card": HouseholdCard,
   "fh-security-card": SecurityCard,
   "fh-found-card": FoundCard,

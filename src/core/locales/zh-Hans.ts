@@ -292,6 +292,8 @@ export const zhHans: Locale = {
   not_sure: "不确定",
   not_assigned: "未分配",
   assign_devices: "在 Home Assistant 中将设备分配到区域，这些区域就会成为房间。",
+  assign_to_room:
+    "在 Home Assistant 中将这些设备分配到房间所在的区域，它们就会显示在该房间中。不需要的设备可以在仪表盘设置中隐藏。",
   devices_without_room: { other: "{count} 台设备没有房间" },
   done: "已完成",
   reachable_again: "已恢复连接",

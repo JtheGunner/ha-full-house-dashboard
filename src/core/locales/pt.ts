@@ -305,6 +305,8 @@ export const pt: Locale = {
   not_assigned: "Por atribuir",
   assign_devices:
     "Atribua os seus dispositivos a áreas no Home Assistant para que estas apareçam aqui como divisões.",
+  assign_to_room:
+    "Atribua estes dispositivos à área de uma divisão no Home Assistant para que apareçam aí. O que não precisar, oculte nas definições do painel.",
   devices_without_room: {
     one: "{count} dispositivo sem divisão",
     other: "{count} dispositivos sem divisão",

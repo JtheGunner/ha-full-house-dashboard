@@ -54,7 +54,7 @@ test("a room card from the card picker keeps what was changed in its editor", as
   await editor.getByRole("textbox", { name: en.name, exact: true }).fill("Den");
   await press(editor.getByRole("button", { name: en.buttons_take_over }));
   const list = editor.locator("ha-selector-object");
-  await expect(list.getByRole("listitem")).toHaveCount(3);
+  await expect(list.getByRole("listitem")).toHaveCount(4);
   await press(list.getByRole("listitem").first().locator("ha-icon-button").first());
   const button = page.locator("dialog-form");
   for (const text of [en.entity, en.icon, en.as_device, en.tap])
@@ -75,6 +75,7 @@ test("a room card from the card picker keeps what was changed in its editor", as
       { entity: "light.living_group", icon: "mdi:sofa" },
       { entity: "media_player.living_tv" },
       { entity: "climate.living_heating" },
+      { entity: "binary_sensor.living_radar_presence" },
     ],
   });
 });
