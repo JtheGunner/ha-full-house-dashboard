@@ -134,7 +134,10 @@ function buttonActions(hass: HomeAssistant, config: Values, home: Home): EditorA
   if (Array.isArray(config.buttons) && config.buttons.length > 0)
     return [{ label: "buttons_automatic", icon: "mdi:restore", change: { buttons: undefined } }];
   const room = home.rooms.find(({ id }) => id === config.room);
-  const buttons = room ? automaticButtons(hass, room, config.wide === true) : [];
+  if (!room) return [];
+  // A tile with own buttons has no fixed place for the presence, so it would be lost.
+  const presence = room.presence.slice(0, 1).map((entity) => ({ entity }));
+  const buttons = [...automaticButtons(hass, room, config.wide === true), ...presence];
   if (buttons.length === 0) return [];
   return [{ label: "buttons_take_over", icon: "mdi:playlist-edit", change: { buttons } }];
 }
