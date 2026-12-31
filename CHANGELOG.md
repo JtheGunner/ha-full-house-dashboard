@@ -17,6 +17,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - A card and a popup for machines such as washing machines, dryers and dishwashers, with program, progress, time left and the buttons for pause and resume where there are some. They are under "Active now" while they run or need you.
 - Devices without a room are shown after the rooms: by kind when most of your devices have no area, else as one line that opens their page.
 - Three styles: `lamplight`, in which rooms glow softly in the light of their lamps, `rooms`, in which every room has its own colour, and `sky`, in front of a calm sky of the hour, with a soft light that wanders through the day. Their background follows the sun through morning, day, evening and night.
+- **Own backgrounds**: give each style a colour, a gradient or a picture of your own, for the whole day or only for its morning, day, evening or night. They are below the style in the settings, with an editor for gradients, templates, the upload of Home Assistant and a preview. Text stays legible in front of them, and what you leave out stays built in. The option is `backgrounds`, see [Own backgrounds](docs/configuration.md#own-backgrounds).
 - `theme_color: true`, also a switch in the settings: lit rooms in `lamplight` take the primary colour of your Home Assistant theme instead of the colours of their lamps.
 - The style `theme`, in the colours of your Home Assistant theme. It follows at once when you choose another one.
 - An own colour for the style `focus`, in the settings or with `accent_color`.

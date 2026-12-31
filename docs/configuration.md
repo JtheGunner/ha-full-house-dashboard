@@ -4,7 +4,7 @@ Everything is optional. Without any configuration the dashboard shows what it fi
 
 Most of it needs no YAML:
 
-- **The gear** beside the title of every page, or **"Edit dashboard"** in the menu of the dashboard: title, style, colour of the style `focus`, colour of the theme, weather, rooms, hidden devices, left-out hints, own pages, the bar at the bottom, title and icon of popups.
+- **The gear** beside the title of every page, or **"Edit dashboard"** in the menu of the dashboard: title, style, [own backgrounds](#own-backgrounds), colour of the style `focus`, colour of the theme, weather, rooms, hidden devices, left-out hints, own pages, the bar at the bottom, title and icon of popups.
 - **"What was found"** at the end of the page of a topic and of the settings: what the [topics](#topics) show.
 - **"Customise popup"** at the end of every device popup: what the popup shows.
 - **The editor of a single card**, on your own pages and in a dashboard you arrange yourself: see [Cards](#cards).
@@ -74,7 +74,17 @@ An area id is the last part of the address when you open the area in Home Assist
 
 ## Own backgrounds
 
-`backgrounds` gives a style a background of its own, in place of the built-in one:
+A style can have a background of your own in place of the built-in one: a colour, a gradient or a picture, for the whole day or for single times of day.
+
+It needs no YAML. Open the gear beside the title of a page; below the style is the background of the style that is chosen there:
+
+- **Through the day** shows morning, day, evening and night. Tap one to give only that time a background of its own.
+- **Colours** is a gradient for the whole day: tap the bar to add a colour, drag a point to move it, or start with a template.
+- **Picture** takes an upload or a picture from Home Assistant's media. The slider says how strongly the colour of the page covers it.
+
+A preview shows light and dark; for the style `theme` it shows the present mode. The dashboard changes when you save, and "Back to built in" removes your background.
+
+In YAML the same is `backgrounds`:
 
 ```yaml
 strategy:
@@ -94,7 +104,7 @@ strategy:
 
 - The keys are the five style names. A style has either one background for the whole day (`colors` or `image`) or any of `morning`, `day`, `evening` and `night`, each with `colors` or `image`. The two cannot be mixed.
 - `colors` holds one to eight colours, each `#rgb`, `#rrggbb` or `"r, g, b"`, optionally followed by its place in percent. A colour without a place is spread evenly by its position in the list. One colour is a plain area.
-- `image` is a `media-source://` id or an address that starts with a single `/`, such as `/local/evening.jpg` for a file in the folder `www`. Other addresses are refused, so the dashboard loads nothing from the internet by itself; a media source that leads to another host is not shown either. Cameras are streams and are refused as well.
+- `image` is a `media-source://` id or an address that starts with a single `/`, such as `/local/evening.jpg` for a file in the folder `www`. An uploaded picture has an id such as `media-source://image_upload/…`, which the settings enter for you. Other addresses are refused, so the dashboard loads nothing from the internet by itself; a media source that leads to another host is not shown either. Cameras are streams and are refused as well.
 - An image entity, `media-source://image/image.…`, shows its still picture and follows its changes.
 - A picture covers the page from the upper edge, centred. While it loads, and when it cannot be loaded, the built-in background shows. The reason is in the console of the browser; the dashboard tries again after five minutes, and at once when another page is opened or the connection returns.
 - `veil` is how strongly the page colour covers a picture, from 0 to 100 percent. Where less would make text hard to read, the legible minimum counts, also without `veil`: 56 in the light, 63 (`sky`) or 66 in the dark. In `theme` it depends on your theme: one whose text is hardly legible on its own plain page can need so strong a veil that the picture is not visible.
