@@ -1,6 +1,13 @@
 import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { keyed } from "lit/directives/keyed.js";
-import { accentStyle, deviceColor, machineColor, warningStyle } from "../core/accent";
+import {
+  accentStyle,
+  deviceColor,
+  isLight,
+  machineColor,
+  SOLID_STYLE,
+  warningStyle,
+} from "../core/accent";
 import { isPlain, KINDS, modeOf, styleOf } from "../core/tokens";
 import { discoveryFor, EMPTY_CONFIG, homeOf } from "../cards/base-card";
 import { deviceList, deviceListStyles } from "../cards/device-list";
@@ -9,8 +16,17 @@ import { entityIdOf, type FullHouseConfig, type PopupSection, resolvePopup } fro
 import { presetOf } from "../core/device-preset";
 import { machineFor } from "../core/discovery/discovery";
 import type { Rated } from "../core/discovery/rating";
-import { deviceEntities, looseMembers, roomOf } from "../core/home-model";
+import { deviceEntities, type Home, looseMembers, roomOf } from "../core/home-model";
 import { t } from "../core/i18n";
+import { LampValueUpdates, receiveStates } from "../core/lamp-values";
+import {
+  partsOfLight,
+  shownId,
+  shownState,
+  switchAllOff,
+  withoutDoubles,
+  type ShownState,
+} from "../core/light-pairs";
 import { friendlyName, nameInRoom, nameOfDevice, nameOnDevice } from "../core/names";
 import { inUpkeep, partLevels, readingsOf } from "../core/preset";
 import { domainOf, isActive, isUnavailable, lookOf, stateText } from "../core/state";
@@ -29,8 +45,6 @@ import { ListedHints } from "./listed-hints";
 import type { PopupEditor } from "./editor/popup-editor";
 
 const MAX_DEVICE_ENTITIES = 12;
-/** A style whose cards are as solid as the popup. */
-const SOLID_STYLE = "lamplight";
 
 /** The one popup of the dashboard. Its frame is the same for every content, also for your own. */
 export class FullHousePopup extends LitElement {
@@ -69,6 +83,21 @@ export class FullHousePopup extends LitElement {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+      }
+      /*
+       * What a lamp with a switch can say is too long for one line on a phone, and only this place
+       * has the full text. So its space is always there.
+       */
+      .titles.roomy .label {
+        display: grid;
+        white-space: normal;
+      }
+      .roomy .label > * {
+        grid-area: 1 / 1;
+      }
+      .roomy .label > [data-text]::after {
+        content: attr(data-text);
+        visibility: hidden;
       }
       .foot {
         display: flex;
@@ -143,6 +172,10 @@ export class FullHousePopup extends LitElement {
   private readonly hints = new ListedHints();
   /** Whether the popup closes the dialog itself; any other close is only a request. */
   private isClosing = false;
+  private readonly lampValues = new LampValueUpdates(
+    this,
+    () => !!this.hass && Object.keys(this.home(this.hass).lightPairs).length > 0,
+  );
 
   constructor() {
     super();
@@ -164,6 +197,18 @@ export class FullHousePopup extends LitElement {
     this.stopListening?.();
     window.removeEventListener("location-changed", this.onNavigate);
     void this.backButton.leave();
+  }
+
+  private home(hass: HomeAssistant): Home {
+    return homeOf(hass, this.dashboard);
+  }
+
+  private stateOf(hass: HomeAssistant, entityId: string): ShownState | undefined {
+    return shownState(hass, this.home(hass), entityId);
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    if (changed.has("hass") && this.hass) receiveStates(this.hass, this.home(this.hass).lightPairs);
   }
 
   open(dashboard: FullHouseConfig, target: PopupTarget): void {
@@ -240,7 +285,7 @@ export class FullHousePopup extends LitElement {
   }
 
   private view(hass: HomeAssistant, target: PopupTarget): TemplateResult {
-    if ("entityId" in target) return this.entity(hass, target.entityId);
+    if ("entityId" in target) return this.entity(hass, shownId(this.home(hass), target.entityId));
     return "hints" in target ? this.allHints(hass) : this.list(hass, target);
   }
 
@@ -250,14 +295,20 @@ export class FullHousePopup extends LitElement {
     if ("hints" in target) return warningStyle(style === "sky" ? SOLID_STYLE : style, mode);
     if (isPlain(style)) return "";
     if (!("entityId" in target))
-      return accentStyle(target.kind && KINDS[target.kind][mode], SOLID_STYLE, mode);
-    const room = roomOf(hass, homeOf(hass, this.dashboard), target.entityId);
-    const state = hass.states[target.entityId];
+      return accentStyle(target.kind && KINDS[target.kind][mode], style, mode, {
+        ground: "popup",
+        isLight: target.kind === "light",
+      });
+    const room = roomOf(hass, this.home(hass), target.entityId);
+    const state = this.stateOf(hass, target.entityId);
     const machine = this.machine(hass, target.entityId);
     const color = machine
       ? machineColor(machineOf(hass, machine, new Date()), state, style, mode, room)
       : deviceColor(state, style, mode, room);
-    return accentStyle(color, SOLID_STYLE, mode);
+    return accentStyle(color, style, mode, {
+      ground: "popup",
+      isLight: !machine && isLight(state),
+    });
   }
 
   private machine(hass: HomeAssistant, entityId: string): Rated | undefined {
@@ -311,13 +362,15 @@ export class FullHousePopup extends LitElement {
     label: string,
     circle: TemplateResult,
     entityId?: string,
+    /** The longest text the label can have, where that is known and needs its space. */
+    longest?: string,
   ): TemplateResult {
     const isSocket = entityId !== undefined && this.isSocket(hass, entityId);
     // Their state changes while the popup is open, and must not move what is below.
     const isSteady = isSocket || (entityId !== undefined && !!this.machine(hass, entityId));
     const toggle =
       entityId && !isSocket && !this.isEditing
-        ? deviceSwitch(hass, hass.states[entityId], title)
+        ? deviceSwitch(hass, this.stateOf(hass, entityId), title)
         : nothing;
     return html`<header>
       ${
@@ -328,9 +381,17 @@ export class FullHousePopup extends LitElement {
           : nothing
       }
       ${circle}
-      <div class="titles ${isSteady ? "steady" : ""}">
+      <div class="titles ${isSteady ? "steady" : ""} ${longest ? "roomy" : ""}">
         <h2 id="title" tabindex="-1">${title}</h2>
-        ${label ? html`<div class="label">${label}</div>` : nothing}
+        ${
+          longest
+            ? html`<div class="label">
+                <span>${label}</span><span aria-hidden="true" data-text=${longest}></span>
+              </div>`
+            : label
+              ? html`<div class="label">${label}</div>`
+              : nothing
+        }
       </div>
       ${toggle}
       <button class="tool" aria-label=${t(hass, "close")} @click=${this.requestClose}>
@@ -397,7 +458,7 @@ export class FullHousePopup extends LitElement {
             ? html`<button
                 class="wide"
                 @click=${() => {
-                  void hass.callService("light", "turn_off", { entity_id: target.entities });
+                  switchAllOff(hass, this.home(hass), target.entities);
                   this.close();
                 }}
               >
@@ -409,7 +470,7 @@ export class FullHousePopup extends LitElement {
   }
 
   private entity(hass: HomeAssistant, entityId: string): TemplateResult {
-    const state = hass.states[entityId];
+    const state = this.stateOf(hass, entityId);
     const popup = resolvePopup(entityId, this.dashboard.popups);
     const machine = this.machine(hass, entityId);
     const now = new Date();
@@ -420,17 +481,19 @@ export class FullHousePopup extends LitElement {
     const circle = html`<span class="circle ${isOn ? "active" : ""}">
       <ha-icon .icon=${popup.icon ?? icon}></ha-icon>
     </span>`;
-    const room = roomOf(hass, homeOf(hass, this.dashboard), entityId)?.name;
+    const room = roomOf(hass, this.home(hass), entityId)?.name;
     const name = partsOnly
       ? nameOfDevice(hass, entityId)
       : (view?.name ?? friendlyName(state, entityId));
     const title = popup.title ?? nameInRoom(name, room);
     // The level of one part says nothing about the device.
     const stateId = partsOnly ? partsOnly.state : entityId;
-    const stated = stateId && stateText(hass, hass.states[stateId]);
-    const label = [room, stated].filter(Boolean).join(" · ");
+    const stated = stateId && stateText(hass, this.stateOf(hass, stateId));
+    const labelWith = (text: string | undefined): string =>
+      [room, text].filter(Boolean).join(" · ");
+    const longest = state?.lamp && labelWith(t(hass, "lamp_not_reachable"));
     const sections = this.sections(hass, entityId, popup.sections);
-    return html`${this.header(hass, title, label, circle, entityId)}
+    return html`${this.header(hass, title, labelWith(stated), circle, entityId, longest)}
     ${keyed(
       entityId,
       html`<div class="body ${this.isEditing ? "editing" : ""}">
@@ -476,11 +539,11 @@ export class FullHousePopup extends LitElement {
 
   /** The lights that a group stands for, in its room or in the list of what no room shows. */
   private singleLights(hass: HomeAssistant, group: string): string[] {
-    const { rooms } = homeOf(hass, this.dashboard);
-    const room = rooms.find(({ lightMembers }) => group in lightMembers);
+    const home = this.home(hass);
+    const room = home.rooms.find(({ lightMembers }) => group in lightMembers);
     if (room) return room.lightMembers[group]!;
     const { unassigned } = discoveryFor(hass, this.dashboard).layout;
-    return looseMembers(hass, unassigned.entities, group);
+    return looseMembers(hass, home, unassigned.entities, group);
   }
 
   private section(
@@ -570,8 +633,10 @@ export class FullHousePopup extends LitElement {
       ...(hasControls ? (preset?.controls ?? machine?.entities ?? []) : []),
       ...(hasUpkeep && upkeep ? inUpkeep(upkeep) : []),
     ];
-    return deviceEntities(hass, entityId, hide)
-      .filter((id) => !shown.includes(id))
+    const parts = partsOfLight(this.home(hass), entityId).filter((id) => id !== undefined);
+    const all = new Set(parts.flatMap((id) => deviceEntities(hass, id, hide)));
+    return [...all]
+      .filter((id) => !shown.includes(id) && !parts.includes(id))
       .slice(0, MAX_DEVICE_ENTITIES);
   }
 
@@ -595,6 +660,7 @@ export class FullHousePopup extends LitElement {
 
   private entityCards(entities: string[], fullName = false): TemplateResult | typeof nothing {
     if (!this.hass || entities.length === 0) return nothing;
-    return deviceList(this.hass, this.dashboard, entities, fullName);
+    const shown = withoutDoubles(this.home(this.hass), entities);
+    return deviceList(this.hass, this.dashboard, shown, fullName);
   }
 }

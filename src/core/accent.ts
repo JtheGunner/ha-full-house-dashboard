@@ -3,7 +3,10 @@ import { ownGrounds } from "./background-paint";
 import {
   GRAPHIC_RATIO,
   INK,
+  isWarm,
   legible,
+  legibleWarm,
+  luminance,
   parseColor,
   type Rgb,
   TEXT_RATIO,
@@ -13,7 +16,7 @@ import {
 } from "./color";
 import type { Room } from "./home-model";
 import { domainOf, lookOf } from "./state";
-import { isPlain, KINDS, type PlainStyle, type StyleName, WARNING } from "./tokens";
+import { isPlain, KINDS, type PlainStyle, type StyleName, STYLES, WARNING } from "./tokens";
 import type { MachineView } from "./topics/machine";
 import type { HassEntityState } from "./types";
 
@@ -36,6 +39,21 @@ export const GROUNDS: Record<Exclude<StyleName, PlainStyle>, Record<Mode, string
  */
 export const SKY_AT_REST = "#765450";
 
+/** A style whose cards are as solid as a popup. */
+export const SOLID_STYLE = "lamplight";
+
+/** What the coloured parts of a device lie on: its card, on or at rest, or the popup. */
+export type Ground = "on" | "rest" | "popup";
+
+/**
+ * What the colour of a light has to stand out from in `sky`. In the light, a card that is on is
+ * almost white, whatever the sky behind it, so a light needs to be darkened far less.
+ */
+export const LIGHT_GROUNDS: Record<Mode, Record<Exclude<Ground, "popup">, string>> = {
+  light: { on: "#fbfbfe", rest: GROUNDS.sky.light },
+  dark: { on: GROUNDS.sky.dark, rest: GROUNDS.sky.dark },
+};
+
 const OPEN_LOCK = new Set(["unlocked", "open", "opening", "jammed"]);
 
 /** The colour a lamp reports; Home Assistant also gives one for a colour temperature. */
@@ -45,6 +63,9 @@ export function lampColor(state: HassEntityState | undefined): string | undefine
     Array.isArray(rgb) && rgb.length === 3 && rgb.every((value) => Number.isFinite(value));
   return isColor ? rgb.map((value: number) => Math.round(value)).join(", ") : undefined;
 }
+
+export const isLight = (state: HassEntityState | undefined): boolean =>
+  lookOf(state).kind === "light";
 
 /** The colour of a device in the style, as it is before it is made legible; none in `focus` and `theme`. */
 export function deviceColor(
@@ -94,21 +115,53 @@ export function warningStyle(style: StyleName, mode: Mode, backgrounds?: Backgro
   return `--fh-warning-text: ${toCss(legibleOn(grounds, parseColor(WARNING)!, TEXT_RATIO))};`;
 }
 
+interface AccentPlace {
+  ground?: Ground;
+  /** The colour is that of a light, not one of the configuration. */
+  isLight?: boolean;
+  /** The own ones, which do not count in a popup. */
+  backgrounds?: Backgrounds | undefined;
+}
+
+/** The popup is as solid in `sky` as elsewhere. Read only here, because `tokens.ts` imports this file. */
+function popupGround(mode: Mode): string {
+  const sky: Record<string, string> = STYLES.sky.light;
+  return mode === "dark" ? GROUNDS.lamplight.dark : sky["popup"]!;
+}
+
 /**
- * Sets the accent of a card or popup to the colour, as far as needed darker or lighter.
- * `backgrounds` are the own ones, for what is not in a popup.
+ * Makes the colour of a light legible in `sky`, without turning warm light brown. `own` is what the
+ * card shows of an own background.
  */
+function lightInSky(color: Rgb, mode: Mode, ground: Ground, ratio: number, own?: Rgb): Rgb {
+  const builtIn = parseColor(ground === "popup" ? popupGround(mode) : LIGHT_GROUNDS[mode][ground])!;
+  const grounds = own ? [builtIn, own] : [builtIn];
+  // As for every device, the colour is always the lighter one on a dark card, see groundsOf.
+  if (mode === "dark")
+    return legibleOn([GROUNDS.lamplight.dark, ...grounds.map(toCss)], color, ratio);
+  // The darker card alone decides: a warm colour that is made legible twice could get brighter.
+  const darkest = grounds.reduce((a, b) => (luminance(b) < luminance(a) ? b : a));
+  return (isWarm(color) ? legibleWarm : legible)(color, darkest, ratio);
+}
+
+/** Sets the accent of a card or popup to the colour, as far as needed darker or lighter. */
 export function accentStyle(
   color: string | undefined,
   style: StyleName,
   mode: Mode,
-  backgrounds?: Backgrounds,
+  { ground = "rest", isLight = false, backgrounds }: AccentPlace = {},
 ): string {
   const wanted = color === undefined ? undefined : parseColor(color);
   if (!wanted || isPlain(style)) return "";
-  const own = ownGrounds(backgrounds, style, mode);
-  const grounds = [...groundsOf(style, mode), ...(own ? [toCss(own.rest), toCss(own.on)] : [])];
-  const on = (ratio: number): Rgb => legibleOn(grounds, wanted, ratio);
+  const own = ground === "popup" ? undefined : ownGrounds(backgrounds, style, mode);
+  const grounds = [
+    ...groundsOf(ground === "popup" ? SOLID_STYLE : style, mode),
+    ...(own ? [toCss(own.rest), toCss(own.on)] : []),
+  ];
+  const on = (ratio: number): Rgb =>
+    isLight && style === "sky"
+      ? lightInSky(wanted, mode, ground, ratio, ground === "on" ? own?.on : own?.rest)
+      : legibleOn(grounds, wanted, ratio);
   const accent = on(GRAPHIC_RATIO);
   const values = {
     accent,

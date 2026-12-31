@@ -130,6 +130,35 @@ describe("the hints", () => {
   });
 });
 
+describe("the pairs of a lamp and its switch", () => {
+  it("take the ids of two lights, or false for a switch that stays alone", () => {
+    expect(check({ light_pairs: {} })).not.toThrow();
+    const light_pairs = { "light.hall_switch": "light.hall_lamp", "light.desk": false as const };
+    expect(check({ light_pairs })).not.toThrow();
+  });
+
+  it.each([
+    ["light.hall"],
+    [["light.hall"]],
+    [{ "switch.hall": "light.hall_lamp" }],
+    [{ "light.hall_switch": "switch.hall_lamp" }],
+    [{ "light.hall_switch": "light.Hall Lamp" }],
+    [{ "light.hall_switch": true }],
+    [{ "light.hall_switch": ["light.a", "light.b"] }],
+  ])("reject %j", (light_pairs) => {
+    expect(check({ light_pairs })).toThrow("light_pairs needs entries such as light.hall_switch:");
+  });
+
+  it.each([
+    [{ "light.a": "light.a" }],
+    [{ "light.a": "light.c", "light.b": "light.c" }],
+    [{ "light.a": "light.b", "light.b": "light.c" }],
+    [{ "light.a": false, "light.b": "light.a" }],
+  ])("have each light only once, unlike %j", (light_pairs) => {
+    expect(check({ light_pairs })).toThrow(/light_pairs contains a light .* another entry/);
+  });
+});
+
 describe("the topics", () => {
   const lists = ["show", "used", "leave_out", "switchable"];
 

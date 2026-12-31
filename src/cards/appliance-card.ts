@@ -110,7 +110,7 @@ export class ApplianceCard extends FullHouseCard<ApplianceCardConfig> {
     const surface = `surface ${state === "unreachable" ? "missing" : ""} ${isOn ? "on" : ""}`;
     return html`<div
       class=${surface}
-      style=${accentStyle(color, style, mode, this.dashboard.backgrounds)}
+      style=${accentStyle(color, style, mode, { backgrounds: this.dashboard.backgrounds })}
     >
       <span class="icon"><ha-icon .icon=${view.icon}></ha-icon></span>
       <button class="text cover" @click=${() => this.popup({ entityId: entity })}>

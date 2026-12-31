@@ -4,8 +4,8 @@ Everything is optional. Without any configuration the dashboard shows what it fi
 
 Most of it needs no YAML:
 
-- **The gear** beside the title of every page, or **"Edit dashboard"** in the menu of the dashboard: title, style, [own backgrounds](#own-backgrounds), colour of the style `focus`, colour of the theme, weather, rooms, hidden devices, left-out hints, own pages, the bar at the bottom, title and icon of popups.
-- **"What was found"** at the end of the page of a topic and of the settings: what the [topics](#topics) show.
+- **The gear** beside the title of every page, or **"Edit dashboard"** in the menu of the dashboard: title, style, [own backgrounds](#own-backgrounds), colour of the style `focus`, colour of the theme, weather, rooms, lamps with a switch, hidden devices, left-out hints, own pages, the bar at the bottom, title and icon of popups.
+- **"What was found"** at the end of the page of a topic and of the settings: what the [topics](#topics) show, and which [lamp and switch](#lamp-and-switch) belong together.
 - **"Customise popup"** at the end of every device popup: what the popup shows.
 - **The editor of a single card**, on your own pages and in a dashboard you arrange yourself: see [Cards](#cards).
 
@@ -25,6 +25,8 @@ strategy:
   rooms:
     living_room: { name: Lounge, icon: mdi:sofa, color: "90, 160, 110" }
     storage: { hide: true }
+  light_pairs:
+    light.wall_switch: light.arc_lamp
   topics:
     leave_out: [calendar.waste]
   hide_found: true
@@ -48,23 +50,24 @@ strategy:
           - { type: text, title: Note, text: Close the curtain first. }
 ```
 
-| Option         | Meaning                                                                                                                           | Without it                                                          |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `title`        | Title of the dashboard and of its home view in Home Assistant's bar at the top. The greeting stays                                | No title                                                            |
-| `style`        | `lamplight`, `rooms`, `sky`, `focus` or `theme`, see [the styles](../README.md#-styles). The former `air` shows `lamplight`       | `lamplight`                                                         |
-| `accent_color` | Colour of what is on, as `"r, g, b"`. Seen in `focus` only                                                                        | Teal                                                                |
-| `theme_color`  | `true`: lit rooms take the primary colour of your Home Assistant theme instead of the colours of their lamps. Only in `lamplight` | `false`                                                             |
-| `backgrounds`  | Own background per style, see [Own backgrounds](#own-backgrounds)                                                                 | The built-in background                                             |
-| `weather`      | Weather entity                                                                                                                    | The first one found                                                 |
-| `room_order`   | Area ids, in the order you want; the others follow by name. The first one gets a wide tile                                        | By name; the room with the most devices comes first, on a wide tile |
-| `hide`         | Entities to leave out everywhere                                                                                                  | Nothing is hidden                                                   |
-| `rooms`        | Per area id: `name`, `icon`, `color` as `"r, g, b"` (seen in `lamplight` and `rooms`), `hide`                                     | Name and icon of the area                                           |
-| `topics`       | What the topics show, see [Topics](#topics)                                                                                       | The dashboard decides                                               |
-| `hide_found`   | `true`: no link leads to "What was found", see [Topics](#topics)                                                                  | Links on the pages of the topics and in the settings                |
-| `hints`        | `leave_out`: entities without a hint, see [Hints](#hints)                                                                         | Every hint is shown                                                 |
-| `views`        | Own pages. The [bar at the bottom](#bar-at-the-bottom) shows them, too                                                            | Only the automatic pages                                            |
-| `bar`          | Which pages the [bar at the bottom](#bar-at-the-bottom) leaves out (`hide`) and which come first (`order`)                        | All pages in their usual order                                      |
-| `popups`       | Changes to popups, for all devices of a kind (`domains`) or for one device (`entities`). One device wins over a kind              | Every popup shows what matters by itself                            |
+| Option         | Meaning                                                                                                                           | Without it                                                           |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `title`        | Title of the dashboard and of its home view in Home Assistant's bar at the top. The greeting stays                                | No title                                                             |
+| `style`        | `lamplight`, `rooms`, `sky`, `focus` or `theme`, see [the styles](../README.md#-styles). The former `air` shows `lamplight`       | `lamplight`                                                          |
+| `accent_color` | Colour of what is on, as `"r, g, b"`. Seen in `focus` only                                                                        | Teal                                                                 |
+| `theme_color`  | `true`: lit rooms take the primary colour of your Home Assistant theme instead of the colours of their lamps. Only in `lamplight` | `false`                                                              |
+| `backgrounds`  | Own background per style, see [Own backgrounds](#own-backgrounds)                                                                 | The built-in background                                              |
+| `weather`      | Weather entity                                                                                                                    | The first one found                                                  |
+| `room_order`   | Area ids, in the order you want; the others follow by name. The first one gets a wide tile                                        | By name; the room with the most devices comes first, on a wide tile  |
+| `hide`         | Entities to leave out everywhere                                                                                                  | Nothing is hidden                                                    |
+| `rooms`        | Per area id: `name`, `icon`, `color` as `"r, g, b"` (seen in `lamplight` and `rooms`), `hide`                                     | Name and icon of the area                                            |
+| `light_pairs`  | Lamps by the smart switches that give them their power, see [Lamp and switch](#lamp-and-switch)                                   | Both are lights of their own; the dashboard suggests to connect them |
+| `topics`       | What the topics show, see [Topics](#topics)                                                                                       | The dashboard decides                                                |
+| `hide_found`   | `true`: no link leads to "What was found", see [Topics](#topics)                                                                  | Links on the pages of the topics and in the settings                 |
+| `hints`        | `leave_out`: entities without a hint, see [Hints](#hints)                                                                         | Every hint is shown                                                  |
+| `views`        | Own pages. The [bar at the bottom](#bar-at-the-bottom) shows them, too                                                            | Only the automatic pages                                             |
+| `bar`          | Which pages the [bar at the bottom](#bar-at-the-bottom) leaves out (`hide`) and which come first (`order`)                        | All pages in their usual order                                       |
+| `popups`       | Changes to popups, for all devices of a kind (`domains`) or for one device (`entities`). One device wins over a kind              | Every popup shows what matters by itself                             |
 
 Lists of entities, in `hide`, `topics`, `hints` and popups, accept `light.status_led` as well as `{ entity: light.status_led }`.
 
@@ -227,6 +230,27 @@ What wins, the strongest first: your choice in `presence`, a helper, then the pe
 
 In a room, `topics` changes only the sockets of machines, with `switchable`. A window that you leave out here is still in its room. A machine that you leave out also disappears from "Active now", but its socket still asks before it switches off, because the machine runs as before.
 
+## Lamp and switch
+
+A smart lamp behind a smart switch is two lights in Home Assistant, and the lamp cannot be reached while the switch is off. `light_pairs` makes them one light everywhere on the dashboard, with the id of the switch as the key and the lamp as the value:
+
+```yaml
+light_pairs:
+  light.wall_switch: light.arc_lamp
+  light.hall_switch: false # not one light, do not ask again
+```
+
+You need not write it yourself. While the switch is off and the lamp is unavailable, the dashboard asks under **Could be useful** on "What was found" whether the two belong together. It does so where an area has exactly one light that only turns on and off and exactly one lamp that can be dimmed or change its colour, on different devices. Nothing is connected before an administrator says so. **Lamp and switch** in the settings lists all pairs, connects others and releases them. Releasing stores `false`, so that the question does not come back.
+
+- **One light:** the pair has the name of the lamp and counts once. On and off go to the switch, brightness and colour to the lamp.
+- **The switch is off:** the light is off, not unavailable. If you choose a brightness or a colour in the popup, the switch turns on, and the lamp gets the value as soon as it answers, for up to 60 seconds. Turning the light off discards it.
+- **The switch is on, but the lamp does not answer:** the light says "On · lamp not reachable" and can still be switched. For the first 60 seconds after turning on it only says "On", because the lamp may still be starting.
+- **The lamp was turned off by itself,** for example by voice: the light is off. Turning it on also turns on the lamp.
+- **The switch cannot be reached:** the light is unavailable, also if the lamp answers.
+- **Popup:** the history and the Home Assistant details are those of the switch. Changes to the popup are stored under the id of the switch; those of the lamp stay and count again once the pair is released.
+- **Cards and lists of your own** can name either of the two; both show the pair. A list that names both shows it once. An own value or second line of a room tile says what the light does, and an action `toggle` goes by what is shown, also with a confirmation.
+- **Limits:** both must be entities of the kind `light`, in the same area or both in none, and each can be in one pair only. While one of them is hidden or missing, for example after you renamed it, the pair has no effect and the other one is a light as usual.
+
 ## Own pages
 
 A page is written like a view in any other dashboard. It needs a `title` and either `cards` or `sections`. Panels and views with a strategy are not possible, because the bar has no place in them. `path` is optional. It may contain letters, digits, `-` and `_`, must be unique, and cannot be `home`, a number, start with `room-` or be one of the paths of the topics: `topic-today`, `topic-household`, `topic-security`, `topic-home`, `topic-unassigned` and `topic-found`. Cards that are not from this project take on the colours, corners and font of the dashboard.
@@ -302,6 +326,7 @@ Administrators change it with the **gear** beside the title in the header card, 
 | `topics`                                                                   | Applies to the cards, tiles and pages that are there, to the header, "Active now" and popups. None of them is added for something new  |
 | `hide_found`                                                               | As before. The switch is missing once you have deleted the page                                                                        |
 | `hints`                                                                    | Applies to the chip in the header card and to the hints card                                                                           |
+| `light_pairs`                                                              | As before. A card for the lamp alone is not added when you release a pair                                                              |
 | `title`                                                                    | Also changes the title of the page with the path `home`                                                                                |
 | `rooms`: `name`, `icon`, `color`                                           | Name and icon also change on the page with the path `room-<area id>`                                                                   |
 | `hide`                                                                     | Applies to counts, popups and automatic buttons. A list with chosen devices that is already on a page keeps them; remove them there    |

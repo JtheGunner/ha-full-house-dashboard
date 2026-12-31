@@ -1,5 +1,6 @@
 import { entityIdSet, type FullHouseConfig, type TopicsConfig } from "../config";
 import { browsersOf, screenLights, type Home } from "../home-model";
+import { pairableIn, type PairableLights } from "../light-pairs";
 import { domainOf } from "../state";
 import type { HomeAssistant } from "../types";
 import {
@@ -53,6 +54,8 @@ export interface Discovery {
   people: string[];
   /** What can tell where they are. */
   presence: Presence;
+  /** Lamps that a switch in their room probably gives its power, not decided by the user yet. */
+  pairable: PairableLights[];
   /** Browsers that show the dashboard and are left out: the player of each, else its first entity. */
   browsers: string[];
 }
@@ -161,6 +164,7 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
     switchable: sockets.filter((id) => switchable.has(id)),
     people: found.filter(({ ability }) => ability === "person").flatMap(({ entities }) => entities),
     presence,
+    pairable: pairableIn(hass, config, home.rooms),
     browsers: nameBrowsers(hass, browsers, entityIdSet(config.hide)),
   };
 }

@@ -13,6 +13,8 @@ import type { FullHouseConfig } from "../core/config";
 import { discoveryOf, type Discovery } from "../core/discovery/discovery";
 import { areHintsOffered, onHintsOffered } from "../core/hints-place";
 import { buildHome, roomOf, type Home, type Room } from "../core/home-model";
+import { LampValueUpdates, receiveStates } from "../core/lamp-values";
+import { partsOfLight, shownState, type ShownState } from "../core/light-pairs";
 import { navigate, TOPIC_PATHS } from "../core/navigate";
 import { currentUrlPath, isGenerated, unmarkGenerated } from "../core/saved-dashboard";
 import {
@@ -52,14 +54,18 @@ const homes = new WeakMap<FullHouseConfig, CachedHome>();
 const DECIDING = /^(light|switch|person|group|binary_sensor|device_tracker)\./;
 
 /**
- * What an entity decides: which lights and switches belong to a group, and which sources a person
- * has. Those are the trackers of the person and what helpers combine, and the kind and address of the
+ * What an entity decides: which lights and switches belong to a group, what a light can do, which
+ * tells whether it may be the switch of a lamp, and which sources a person has. Those are the trackers of the person and what helpers combine, and the kind and address of the
  * trackers, by which a router is told. All of it can be edited at any time, and be reported late.
  */
 const decisionOf = ({ attributes }: HassEntityState): string =>
-  [attributes.entity_id, attributes.device_trackers, attributes.source_type, attributes.mac].join(
-    ";",
-  );
+  [
+    attributes.entity_id,
+    attributes.supported_color_modes,
+    attributes.device_trackers,
+    attributes.source_type,
+    attributes.mac,
+  ].join(";");
 
 /**
  * Whether nothing changed that the home is made of. This runs at every change of any state, so it
@@ -276,6 +282,11 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
   private page = "";
   private stopListening: (() => void) | undefined;
   private isAnswerNew = false;
+  private readonly lampValues = new LampValueUpdates(this, () => {
+    const { hass } = this;
+    if (!hass || !this.config) return false;
+    return this.watched(hass).some((id) => this.partsOf(hass, id).length > 1);
+  });
 
   /** Home Assistant keeps the views of other dashboards and puts them back as they were. */
   override connectedCallback(): void {
@@ -369,6 +380,16 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
     return homeOf(hass, this.dashboard);
   }
 
+  /** The entity itself, or a lamp together with its switch. */
+  private partsOf(hass: HomeAssistant, entityId: string): (string | undefined)[] {
+    return partsOfLight(this.home(hass), entityId);
+  }
+
+  /** The state to show: a lamp and its switch have one together. */
+  protected shownStateOf(hass: HomeAssistant, entityId: string): ShownState | undefined {
+    return shownState(hass, this.home(hass), entityId);
+  }
+
   protected discovery(hass: HomeAssistant): Discovery {
     return discoveryFor(hass, this.dashboard);
   }
@@ -435,7 +456,9 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
       old.selectedTheme !== now.selectedTheme ||
       old.formatEntityState !== now.formatEntityState ||
       this.drawn !== this.home(now) ||
-      this.watched(now).some((id) => old.states[id] !== now.states[id])
+      this.watched(now)
+        .flatMap((id) => this.partsOf(now, id))
+        .some((id) => old.states[id!] !== now.states[id!])
     );
   }
 
@@ -455,7 +478,10 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
     super.requestUpdate(name, old);
     if (name !== "hass" || !this.hass) return;
     updatePopup(this.hass);
+    if (!this.isConnected || !this.config) return;
+    // What was chosen for a lamp waits for it, whichever card is on the page.
+    receiveStates(this.hass, this.home(this.hass).lightPairs);
     // The sun moves the background, although no card shows it.
-    if (this.isConnected && this.config && this.isLookKnown) applyLook(this.hass, this.dashboard);
+    if (this.isLookKnown) applyLook(this.hass, this.dashboard);
   }
 }

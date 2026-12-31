@@ -1,10 +1,11 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { deviceSwitch } from "../components/switch";
-import { accentStyle, deviceColor } from "../core/accent";
-import { runTap, type CardAction } from "../core/card-actions";
+import { accentStyle, deviceColor, isLight } from "../core/accent";
+import { pairToggle, runTap, type CardAction } from "../core/card-actions";
 import { checkOptions, colorText, requireOption } from "../core/card-options";
 import { CLIMATE, COVER, MEDIA, stepTemperature, supports } from "../core/features";
 import { t } from "../core/i18n";
+import { adjustLight, type ShownState } from "../core/light-pairs";
 import { friendlyName, nameInRoom } from "../core/names";
 import { PendingValues } from "../core/pending";
 import { robotAction } from "../core/robot-action";
@@ -185,13 +186,17 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
   protected override render(): TemplateResult | typeof nothing {
     const { hass, config } = this;
     if (!hass || !config) return nothing;
-    const state = hass.states[config.entity];
+    const state = this.shownStateOf(hass, config.entity);
     const full = friendlyName(state, config.entity);
     const room = this.roomOf(hass, config.entity);
     const name = config.name || nameInRoom(full, config.full_name ? undefined : room?.name);
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
-    const color = colorText(config.color) ?? deviceColor(state, style, mode, room);
-    const accent = accentStyle(color, style, mode, this.dashboard.backgrounds);
+    const own = colorText(config.color);
+    const accent = accentStyle(own ?? deviceColor(state, style, mode, room), style, mode, {
+      ground: isActive(state) ? "on" : "rest",
+      isLight: own === undefined && isLight(state),
+      backgrounds: this.dashboard.backgrounds,
+    });
     const missing = isUnavailable(state);
     const isPill = this.pill === true;
     const surface = `surface ${missing ? "missing" : ""} ${isActive(state) ? "on" : ""}`;
@@ -217,7 +222,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
 
   private switchOf(
     hass: HomeAssistant,
-    state: HassEntityState | undefined,
+    state: ShownState | undefined,
     name: string,
   ): TemplateResult | typeof nothing {
     if (this.isSocket(hass, this.config!.entity)) return nothing;
@@ -227,7 +232,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
   /** The most frequent control that takes one tap: playback, that of a robot, else the switch. */
   private mainAction(
     hass: HomeAssistant,
-    state: HassEntityState | undefined,
+    state: ShownState | undefined,
     name: string,
   ): TemplateResult | typeof nothing {
     if (!state) return nothing;
@@ -258,11 +263,14 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
 
   private tap(event: Event): void {
     const { entity, tap_action } = this.config!;
+    const { hass } = this;
+    const state = hass && this.shownStateOf(hass, entity);
     const openPopup = (entityId = entity): void => this.popup({ entityId });
     runTap(event.currentTarget as HTMLElement, {
-      entityId: entity,
+      entityId: state?.entity_id ?? entity,
       action: tap_action,
       automatic: openPopup,
+      toggle: hass && pairToggle(hass, state),
       openPopup,
     });
   }
@@ -270,7 +278,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
   /** Stays while the device is off, only faint, so that the card keeps its height when switched. */
   private control(
     hass: HomeAssistant,
-    state: HassEntityState,
+    state: ShownState,
     name: string,
   ): TemplateResult | typeof nothing {
     switch (domainOf(state.entity_id)) {
@@ -279,11 +287,11 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
         return html`<fh-slider
           .value=${brightnessPercent(state) ?? 0}
           .min=${1}
-          .disabled=${state.state !== "on"}
+          .disabled=${state.state !== "on" || state.lamp?.is === "away"}
           label="${name}: ${t(hass, "brightness")}"
           unit=" %"
           @fh-change=${(event: CustomEvent<{ value: number }>) =>
-            this.call("light", "turn_on", { brightness_pct: event.detail.value })}
+            adjustLight(hass, state, { brightness_pct: event.detail.value })}
         ></fh-slider>`;
       case "cover": {
         const position = state.attributes.current_position;

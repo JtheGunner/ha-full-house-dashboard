@@ -1,6 +1,6 @@
 import { css, html, LitElement, nothing, unsafeCSS, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
-import { discoveryFor } from "../cards/base-card";
+import { discoveryFor, homeOf } from "../cards/base-card";
 import type { StyleBackground } from "../core/background";
 import { existingPages, PAGE_ICON, pagesOf, sortedPages, type Page } from "../core/bar";
 import {
@@ -14,6 +14,7 @@ import { parseColor } from "../core/color";
 import { HA_THEME_CSS } from "../core/ha-theme";
 import { POPUP_DOMAINS } from "../core/home-model";
 import { t, type LocaleKey } from "../core/i18n";
+import { connectLights, keepLightsApart, pairProblem, storedPairs } from "../core/light-pairs-edit";
 import { friendlyName } from "../core/names";
 import { HOME_PATH, TOPIC_PATHS } from "../core/navigate";
 import { moveItem, type EditScope } from "../core/popup-edit";
@@ -105,6 +106,7 @@ export class SettingsEditor extends LitElement {
     hasForm: { state: true },
     message: { state: true },
     announcement: { state: true },
+    draftPair: { state: true },
   };
 
   static override styles = [
@@ -202,6 +204,14 @@ export class SettingsEditor extends LitElement {
         border-radius: var(--fh-radius-control);
         background: color-mix(in srgb, var(--fh-warning) 14%, var(--fh-surface-solid));
       }
+      .refused {
+        margin: 0;
+        padding: 12px 16px;
+        font-size: 14px;
+        line-height: 1.5;
+        border-radius: var(--fh-radius-control);
+        background: color-mix(in srgb, var(--fh-warning) 14%, var(--fh-surface-solid));
+      }
       @media (prefers-reduced-motion: reduce) {
         summary .arrow {
           transition: none;
@@ -224,6 +234,8 @@ export class SettingsEditor extends LitElement {
   /** Why the latest change does not count yet. */
   declare message: string;
   declare announcement: string;
+  /** Two lights that are being chosen; one alone is nothing to store yet. */
+  declare draftPair: { switch?: string; lamp?: string };
 
   /** What Home Assistant has, as text; it hands every change back. */
   private known = "";
@@ -248,6 +260,7 @@ export class SettingsEditor extends LitElement {
     this.isInOwnDialog = false;
     this.message = "";
     this.announcement = "";
+    this.draftPair = {};
   }
 
   /** Throws for a configuration that is not valid; Home Assistant then shows its code. */
@@ -261,6 +274,7 @@ export class SettingsEditor extends LitElement {
     this.pathsInBar.clear();
     this.opened = undefined;
     this.message = "";
+    this.draftPair = {};
     this.isCodeInvalid = false;
   }
 
@@ -296,6 +310,7 @@ export class SettingsEditor extends LitElement {
     return html`${problem}
       ${this.group("general", "mdi:tune-variant", this.general(hass, config), true)}
       ${this.group("rooms", "mdi:floor-plan", this.rooms(hass, config))}
+      ${this.group("light_pairs", "mdi:light-switch", this.lightPairs(hass, config))}
       ${this.group("hidden_devices", "mdi:eye-off-outline", this.hiddenDevices(hass, config))}
       ${this.group("left_out_hints", "mdi:bell-off-outline", this.leftOutHints(hass, config))}
       ${
@@ -497,6 +512,55 @@ export class SettingsEditor extends LitElement {
             : nothing
         }`,
     });
+  }
+
+  private lightPairs(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
+    const { draftPair } = this;
+    const { lightPairs } = homeOf(hass, config);
+    const nameOf = (id: string): string => friendlyName(hass.states[id], id);
+    const refused =
+      draftPair.switch && draftPair.lamp
+        ? pairProblem(hass, config, draftPair.switch, draftPair.lamp)
+        : undefined;
+    const lights = { entity: { filter: { domain: "light" } } };
+    return html`<p class="note">${t(hass, "light_pairs_note")}</p>
+      <ul data-list="light_pairs">
+        ${repeat(
+          storedPairs(config),
+          ([switchId]) => switchId,
+          ([switchId, lampId]) =>
+            this.row({
+              list: "light_pairs",
+              key: switchId,
+              label: nameOf(lampId),
+              note: t(hass, switchId in lightPairs ? "pair_switched_by" : "pair_rests", {
+                name: nameOf(switchId),
+              }),
+              tools: this.tool("mdi:link-off", "release", nameOf(lampId), () =>
+                this.change(keepLightsApart(config, switchId)),
+              ),
+            }),
+        )}
+      </ul>
+      ${this.form(
+        [
+          { name: "switch", label: "pair_switch", selector: lights },
+          { name: "lamp", label: "pair_lamp", selector: lights },
+        ],
+        draftPair,
+        (changed) => this.choosePair(hass, config, changed),
+      )}
+      ${refused ? html`<p class="refused" role="alert">${t(hass, refused)}</p>` : nothing}`;
+  }
+
+  /** Connects two lights as soon as both are chosen and fit; else they stay in the fields. */
+  private choosePair(hass: HomeAssistant, config: FullHouseConfig, changed: Values): void {
+    const draft = { ...this.draftPair, ...changed };
+    const { switch: switchId, lamp } = draft;
+    this.draftPair = draft;
+    if (!switchId || !lamp || pairProblem(hass, config, switchId, lamp)) return;
+    this.draftPair = {};
+    this.change(connectLights(config, switchId, lamp));
   }
 
   private hiddenDevices(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
