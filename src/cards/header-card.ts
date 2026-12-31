@@ -323,7 +323,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         place-items: center;
         width: 28px;
         height: 28px;
-        margin: 0 -2px 0 -8px;
+        margin-inline: -8px -2px;
         border-radius: 50%;
         background-color: var(--fh-control);
       }
