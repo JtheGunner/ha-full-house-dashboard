@@ -3,6 +3,7 @@ interface Answer {
   type: string;
   success?: boolean;
   result?: unknown;
+  event?: unknown;
   error?: { code: string; message: string };
 }
 
@@ -16,7 +17,11 @@ export class HomeAssistantClient {
   private lastId = 0;
   private readonly waiting = new Map<number, Waiting>();
 
-  private constructor(private readonly socket: WebSocket) {
+  private readonly listeners = new Map<number, (event: unknown) => void>();
+  private readonly socket: WebSocket;
+
+  private constructor(socket: WebSocket) {
+    this.socket = socket;
     socket.addEventListener("message", ({ data }) => this.receive(JSON.parse(String(data))));
     socket.addEventListener("close", () => {
       for (const { reject } of this.waiting.values())
@@ -43,8 +48,18 @@ export class HomeAssistantClient {
     });
   }
 
-  async call<T = unknown>(type: string, data: object = {}): Promise<T> {
+  call<T = unknown>(type: string, data: object = {}): Promise<T> {
+    return this.send<T>(++this.lastId, type, data);
+  }
+
+  /** Hands over every event of this type of Home Assistant until the connection is closed. */
+  async subscribe<T>(eventType: string, listener: (event: T) => void): Promise<void> {
     const id = ++this.lastId;
+    this.listeners.set(id, listener as (event: unknown) => void);
+    await this.send(id, "subscribe_events", { event_type: eventType });
+  }
+
+  private async send<T>(id: number, type: string, data: object): Promise<T> {
     const answer = new Promise<unknown>((resolve, reject) => {
       this.waiting.set(id, { resolve, reject });
     });
@@ -65,7 +80,8 @@ export class HomeAssistantClient {
     this.socket.close();
   }
 
-  private receive({ id = 0, type, success, result, error }: Answer): void {
+  private receive({ id = 0, type, success, result, event, error }: Answer): void {
+    if (type === "event") this.listeners.get(id)?.(event);
     if (type !== "result") return;
     const waiting = this.waiting.get(id);
     this.waiting.delete(id);

@@ -1,4 +1,4 @@
-import type { HomeAssistantClient } from "./client";
+import type { HomeAssistantClient } from "./client.ts";
 
 /** Every screen size has a dashboard of its own, stored by Home Assistant so that it can be saved. */
 export const dashboardPath = (project: string): string => `full-house-${project}`;
