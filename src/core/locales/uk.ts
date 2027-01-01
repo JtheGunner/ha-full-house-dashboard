@@ -376,10 +376,10 @@ export const uk: Locale = {
   figure_solved: "Вирішені задачі",
   figure_solved_week: "Задачі, вирішені за 7 днів",
   commits_month: {
-    one: "{count} коміт за місяць",
-    few: "{count} коміти за місяць",
-    many: "{count} комітів за місяць",
-    other: "{count} коміту за місяць",
+    one: "{count} коміт цього місяця",
+    few: "{count} коміти цього місяця",
+    many: "{count} комітів цього місяця",
+    other: "{count} коміту цього місяця",
   },
   commits_week: {
     one: "{count} коміт за 7 днів",
@@ -394,10 +394,10 @@ export const uk: Locale = {
     other: "{count} відкритої задачі",
   },
   solved_month: {
-    one: "{count} вирішена за місяць",
-    few: "{count} вирішені за місяць",
-    many: "{count} вирішено за місяць",
-    other: "{count} вирішено за місяць",
+    one: "{count} вирішена цього місяця",
+    few: "{count} вирішені цього місяця",
+    many: "{count} вирішено цього місяця",
+    other: "{count} вирішено цього місяця",
   },
   solved_week: {
     one: "{count} вирішена за 7 днів",

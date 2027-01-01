@@ -377,10 +377,10 @@ export const ru: Locale = {
   figure_solved: "Решённые задачи",
   figure_solved_week: "Задачи, решённые за 7 дней",
   commits_month: {
-    one: "{count} коммит за месяц",
-    few: "{count} коммита за месяц",
-    many: "{count} коммитов за месяц",
-    other: "{count} коммита за месяц",
+    one: "{count} коммит в этом месяце",
+    few: "{count} коммита в этом месяце",
+    many: "{count} коммитов в этом месяце",
+    other: "{count} коммита в этом месяце",
   },
   commits_week: {
     one: "{count} коммит за 7 дней",
@@ -395,10 +395,10 @@ export const ru: Locale = {
     other: "{count} открытой задачи",
   },
   solved_month: {
-    one: "{count} решена за месяц",
-    few: "{count} решены за месяц",
-    many: "{count} решено за месяц",
-    other: "{count} решено за месяц",
+    one: "{count} решена в этом месяце",
+    few: "{count} решены в этом месяце",
+    many: "{count} решено в этом месяце",
+    other: "{count} решено в этом месяце",
   },
   solved_week: {
     one: "{count} решена за 7 дней",
