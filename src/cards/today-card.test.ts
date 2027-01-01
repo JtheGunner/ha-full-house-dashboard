@@ -570,12 +570,169 @@ describe("fh-today-page-card", () => {
     expect(period(element)).toMatch(/^Feb 9.*15, 2027$/);
   });
 
+  describe("left open over midnight", () => {
+    const NEW_DAY = "2026-12-29T23:00:00Z"; // Wednesday, December 30
+    const NEW_YEAR = "2026-12-31T23:00:00Z"; // Friday, January 1
+    const inZone = (time_zone: string): HomeAssistant => {
+      const hass = homeWith([CALENDARS[0]!]);
+      return { ...hass, config: { ...hass.config, time_zone } };
+    };
+    /** Goes to the minute before, then over it. */
+    async function pass(element: Card, midnight: string): Promise<void> {
+      vi.setSystemTime(Date.parse(midnight) - MINUTE / 2);
+      await vi.advanceTimersByTimeAsync(MINUTE);
+      await settle(element);
+    }
+    const isToday = (element: Card): boolean =>
+      button(element, "Today").getAttribute("aria-disabled") === "true";
+    /** What is asked of the calendar tells the days, also where the title leaves out the year. */
+    const asked = (): unknown => connection.last(FAMILY).message;
+
+    it.each([
+      ["Later", NEW_DAY, /^Jan 5 – 11, 2027$/],
+      ["Earlier", NEW_DAY, /^Dec 22 – 28$/],
+      ["Later", NEW_YEAR, /^Jan 5 – 11$/],
+      ["Earlier", NEW_YEAR, /^Dec 22 – 28, 2026$/],
+    ])("keeps the agenda of other days: %s at %s", async (arrow, midnight, days) => {
+      const element = await page(homeWith([CALENDARS[0]!]));
+      await press(element, button(element, arrow));
+      const before = asked();
+      await pass(element, midnight);
+      expect(period(element).replace(/\s/g, " ")).toMatch(days);
+      expect(asked()).toEqual(before);
+      expect(isToday(element)).toBe(false);
+    });
+
+    it.each([
+      ["Later", "January 2027", "# Friday, January 1"],
+      ["Earlier", "November 2026", "# Sunday, November 1"],
+    ])("keeps another month and its day: %s", async (arrow, month, day) => {
+      const element = await page(homeWith([CALENDARS[0]!]));
+      await press(element, button(element, "Month"));
+      await press(element, button(element, arrow));
+      for (const midnight of [NEW_DAY, NEW_YEAR, "2027-01-01T23:00:00Z"]) {
+        await pass(element, midnight);
+        expect([period(element), lines(element)[0]]).toEqual([month, day]);
+      }
+    });
+
+    it("keeps the day that was pressed, in this month and in another", async () => {
+      const element = await page(homeWith([CALENDARS[0]!]));
+      await press(element, button(element, "Month"));
+      await press(element, dayIn(element, "2026-12-30"));
+      await pass(element, NEW_YEAR);
+      expect([period(element), lines(element)[0]]).toEqual([
+        "December 2026",
+        "# Wednesday, December 30",
+      ]);
+      expect(isToday(element)).toBe(false);
+
+      await press(element, button(element, "Later"));
+      await press(element, button(element, "Later"));
+      await press(element, dayIn(element, "2027-02-12"));
+      await pass(element, "2027-01-31T23:00:00Z");
+      expect([period(element), lines(element)[0]]).toEqual([
+        "February 2027",
+        "# Friday, February 12",
+      ]);
+    });
+
+    it("goes on with today where today is shown", async () => {
+      const element = await page(homeWith([CALENDARS[0]!]));
+      await pass(element, NEW_DAY);
+      expect(period(element)).toMatch(/^Dec 30, 2026.*Jan 5, 2027$/);
+      expect(isToday(element)).toBe(true);
+
+      await press(element, button(element, "Month"));
+      // To press today is no choice of another day.
+      await press(element, dayIn(element, "2026-12-30"));
+      await pass(element, NEW_YEAR);
+      await grid(element)!.updateComplete;
+      expect([period(element), lines(element)[0]]).toEqual(["January 2027", "# Friday, January 1"]);
+      expect(dayIn(element, "2027-01-01").getAttribute("aria-current")).toBe("date");
+      expect(isToday(element)).toBe(true);
+    });
+
+    it("marks the new day in a month that stays", async () => {
+      const element = await page(homeWith([CALENDARS[0]!]));
+      await press(element, button(element, "Month"));
+      await press(element, dayIn(element, "2026-12-24"));
+      await pass(element, NEW_DAY);
+      await grid(element)!.updateComplete;
+      expect(dayIn(element, "2026-12-30").getAttribute("aria-current")).toBe("date");
+      expect(dayIn(element, "2026-12-29").hasAttribute("aria-current")).toBe(false);
+      expect(dayIn(element, "2026-12-24").getAttribute("aria-pressed")).toBe("true");
+    });
+
+    it("pages on from the days that are shown, and back to today with its button", async () => {
+      const element = await page(homeWith([CALENDARS[0]!]));
+      await press(element, button(element, "Later"));
+      await pass(element, NEW_DAY);
+      await press(element, button(element, "Later"));
+      expect(period(element)).toMatch(/^Jan 12.*18, 2027$/);
+      await press(element, button(element, "Earlier"));
+      await press(element, button(element, "Earlier"));
+      // Today is among them, but they do not begin with it.
+      expect(period(element)).toMatch(/^Dec 29, 2026.*Jan 4, 2027$/);
+      expect(isToday(element)).toBe(false);
+      await press(element, button(element, "Today"));
+      expect(period(element)).toMatch(/^Dec 30, 2026.*Jan 5, 2027$/);
+      expect(isToday(element)).toBe(true);
+    });
+
+    it("pages on from the month that is shown, and follows today again in its month", async () => {
+      const element = await page(homeWith([CALENDARS[0]!]));
+      await press(element, button(element, "Month"));
+      await press(element, button(element, "Earlier"));
+      await pass(element, NEW_YEAR);
+      await press(element, button(element, "Later"));
+      expect([period(element), lines(element)[0]]).toEqual([
+        "December 2026",
+        "# Tuesday, December 1",
+      ]);
+      await press(element, button(element, "Later"));
+      expect([period(element), lines(element)[0]]).toEqual(["January 2027", "# Friday, January 1"]);
+      await pass(element, "2027-01-01T23:00:00Z");
+      expect(lines(element)[0]).toBe("# Saturday, January 2");
+    });
+
+    it("follows today again when the arrows lead back to it", async () => {
+      const element = await page(homeWith([CALENDARS[0]!]));
+      await press(element, button(element, "Later"));
+      await press(element, button(element, "Earlier"));
+      expect(isToday(element)).toBe(true);
+      await pass(element, NEW_DAY);
+      expect(period(element)).toMatch(/^Dec 30, 2026/);
+    });
+
+    it("begins the new day when it begins at home", async () => {
+      const element = await page(inZone("America/New_York"));
+      await pass(element, NEW_DAY);
+      expect(period(element)).toMatch(/^Dec 29, 2026/);
+      await pass(element, "2026-12-30T05:00:00Z");
+      expect(period(element)).toMatch(/^Dec 30, 2026/);
+    });
+  });
+
   it("begins the week as the profile says", async () => {
     const hass = homeWith([CALENDARS[0]!]);
     const locale = { ...hass.locale!, first_weekday: "saturday" };
     const element = await page({ ...hass, locale });
     await press(element, button(element, "Month"));
     expect(findAll(grid(element)!, "th").map(textOf)[0]).toBe("Sat");
+  });
+
+  it("shows a day of the grid also when the week begins with another day now", async () => {
+    const hass = homeWith([CALENDARS[0]!]);
+    const weekFrom = (first_weekday: string): HomeAssistant => ({
+      ...hass,
+      locale: { ...hass.locale!, first_weekday },
+    });
+    const element = await page(weekFrom("monday"));
+    await press(element, button(element, "Month"));
+    await press(element, dayIn(element, "2027-01-10"));
+    await update(element, weekFrom("sunday"));
+    expect(lines(element)[0]).toBe("# Tuesday, December 29");
   });
 
   it("switches calendars off on this page, until it is opened again", async () => {
