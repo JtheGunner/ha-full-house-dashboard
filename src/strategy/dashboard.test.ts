@@ -16,6 +16,7 @@ import {
   unregistered,
   vacuum,
 } from "../../test/homes/parts";
+import { repository, speedTest, storageServer } from "../../test/homes/topic-pages";
 import "../../test/mount";
 import type { Page } from "../core/bar";
 import type { FullHouseConfig, MomentRule, ViewConfig } from "../core/config";
@@ -265,6 +266,68 @@ describe("topics", () => {
     ]);
   });
 
+  describe("about software and machines", () => {
+    const CODE = many(3, (index) => repository(`repo_${index}`));
+    const SERVER = [...storageServer({ datasets: 2 }), ...speedTest()];
+    const tiles = ([view]: GeneratedView[]): unknown[] =>
+      view!.sections[0]!.cards.filter(({ type }) => type === "custom:fh-field-card").map(
+        ({ topic }) => topic,
+      );
+
+    it("come after Household and Security, each with a page", () => {
+      const views = viewsOf([...MACHINES, ...DOORS, ...CODE, ...SERVER]);
+      expect(outline(views[0]!).slice(-6)).toEqual([
+        "Topics",
+        "household",
+        "security",
+        "projects",
+        "technology",
+        SUGGESTIONS,
+      ]);
+      expect(topicPages(views).slice(-2)).toEqual(["topic-projects", "topic-technology"]);
+      const page = views.find(({ path }) => path === "topic-projects")!;
+      expect(page).toMatchObject({ title: "Projects", subview: true, icon: "mdi:source-branch" });
+      expect(sections(page)).toEqual(["fh-field-page-card"]);
+    });
+
+    it("stay where they are when the moment area is switched on", () => {
+      const entities = [...MACHINES, ...DOORS, ...CODE, ...SERVER];
+      const [without, withArea] = [
+        viewsOf(entities),
+        viewsOf(entities, { moment: { enabled: true } }),
+      ];
+      const types = (view: GeneratedView): string[] =>
+        view.sections[0]!.cards.map(({ type }) => type);
+      const [header, ...rest] = types(without[0]!);
+      expect(types(withArea[0]!)).toEqual([header, "custom:fh-moment-card", ...rest]);
+      expect(topicPages(withArea)).toEqual(topicPages(without));
+    });
+
+    it("share a page where both are small, and have none with too little", () => {
+      const both = viewsOf([...CODE.slice(0, 20), ...speedTest()]);
+      expect([tiles(both), topicPages(both)]).toEqual([
+        ["projects_technology"],
+        ["topic-projects-technology"],
+      ]);
+      expect(tiles(viewsOf(speedTest()))).toEqual([]);
+    });
+
+    it("follow the settings in name and visibility", () => {
+      const topics = { hide: ["technology" as const], names: { development: "Work" } };
+      const views = viewsOf([...CODE, ...SERVER], { topics });
+      expect(tiles(views)).toEqual(["projects"]);
+      expect(views.find(({ path }) => path === "topic-projects")!.title).toBe("Work");
+    });
+
+    it("tell a heading that only they stand below it", () => {
+      const flag = (entities: FixtureEntity[]): unknown =>
+        viewsOf(entities)[0]!.sections[0]!.cards.find(({ heading }) => heading === "Topics")!
+          .for_field_topics;
+      expect(flag(CODE)).toBe(true);
+      expect(flag([...DOORS, ...CODE])).toBeUndefined();
+    });
+  });
+
   it("have only a title above their page, by the options of the header card", () => {
     const views = viewsOf([...MACHINES, ...DOORS, calendar("family"), light("lost")]);
     for (const path of ["topic-today", "topic-household", "topic-security", "topic-unassigned"])
@@ -420,9 +483,13 @@ describe("topics", () => {
   });
 
   it("use only cards that exist", () => {
-    const types = viewsOf([...MACHINES, ...DOORS, ...vacuum("robot"), calendar("family")]).flatMap(
-      (view) => view.sections.flatMap(({ cards }) => cards.map(({ type }) => type)),
-    );
+    const types = viewsOf([
+      ...MACHINES,
+      ...DOORS,
+      ...vacuum("robot"),
+      calendar("family"),
+      ...many(3, (index) => repository(`repo_${index}`)),
+    ]).flatMap((view) => view.sections.flatMap(({ cards }) => cards.map(({ type }) => type)));
     for (const type of new Set(types))
       expect(customElements.get(type.replace("custom:", "")), type).toBeDefined();
   });

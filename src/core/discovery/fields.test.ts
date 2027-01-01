@@ -113,7 +113,7 @@ describe("findFields", () => {
         keyed(`project_${index}`, "mystery_code", "stars", "open_issues", "latest_release"),
       ),
     );
-    expect(names(fields)).toEqual(["development open"]);
+    expect(names(fields)).toEqual(["development clear"]);
     const { sources } = fieldOf(fields, "development");
     expect(sources).toHaveLength(1);
     expect(sources[0]!.id).toBe("mystery_code");
@@ -138,7 +138,7 @@ describe("findFields", () => {
         },
       ]),
     );
-    expect(names(fields)).toEqual(["development open"]);
+    expect(names(fields)).toEqual(["development clear"]);
   });
 
   it("counts energy over the whole home", () => {
@@ -477,7 +477,7 @@ describe("the choices of the user", () => {
     const fields = chosen([...code("github"), ...code("gitlab")], {
       sources: { github: "leave_out" },
     });
-    expect(names(fields)).toEqual(["development open"]);
+    expect(names(fields)).toEqual(["development clear"]);
     expect(ids(fieldOf(fields, "development").sources)).toEqual(["gitlab"]);
     expect(fields.leftOut).toMatchObject([
       { id: "github", platform: "github", isByHand: true, things: [{ id: "github_project" }] },
@@ -607,7 +607,7 @@ describe("the choices of the user", () => {
 
   it("find nothing for an integration with the name of a method", () => {
     const entities = code("constructor");
-    expect(names(chosen(entities, { sources: {}, fields: {} }))).toEqual(["development open"]);
+    expect(names(chosen(entities, { sources: {}, fields: {} }))).toEqual(["development clear"]);
   });
 });
 

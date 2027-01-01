@@ -32,6 +32,9 @@ const MEASURING = ["sensor"];
 const WITH_STATES = ["sensor", "binary_sensor"];
 const ENERGY_OF_FOOD = ["kcal", "cal", "kJ"];
 const DATA_RATES = ["bit/s", "kbit/s", "Mbit/s", "Gbit/s", "B/s", "kB/s", "MB/s", "GB/s"];
+/** Whether it is a speed of data, such as that of the internet. */
+export const isDataRate = ({ deviceClass, unit }: Fact): boolean =>
+  deviceClass === "data_rate" || DATA_RATES.includes(unit);
 /** Days and weeks count a calendar, not how long someone moved. */
 const ACTIVE_UNITS = TIME_UNITS.filter((unit) => unit !== "d" && unit !== "w");
 const AIR_CLASSES = ["aqi", "pm1", "pm25", "pm10", "ozone", "nitrogen_dioxide", "sulphur_dioxide"];
@@ -45,6 +48,21 @@ const EVERYDAY_CLASSES = [
   "ph",
   "precipitation",
 ];
+
+/** Whoever counts films can count issues, too, but these are about a missing subtitle. */
+const MEDIA = [
+  "movie",
+  "movies",
+  "film",
+  "tv",
+  "episode",
+  "episodes",
+  "video",
+  "audio",
+  "subtitle",
+];
+export const isAboutMedia = ({ key }: Fact): boolean =>
+  key.split("_").some((word) => MEDIA.includes(word));
 
 const isFault = (fact: Fact): boolean =>
   fact.domain === "binary_sensor" && fact.deviceClass === "problem";
@@ -107,7 +125,7 @@ const RULES: Rule[] = [
   {
     field: "technology",
     name: "traffic",
-    fits: (fact) => fact.deviceClass === "data_rate" || DATA_RATES.includes(fact.unit),
+    fits: isDataRate,
   },
   {
     field: "technology",
@@ -194,6 +212,13 @@ export function meaningOf(fact: Fact): Meaning | undefined {
   );
   return rule && { field: rule.field, name: rule.name };
 }
+
+/** What a diagnostic says about a device of technology, for integrations that tell all of it so. */
+export const isTechnical = (fact: Fact): boolean =>
+  fact.category === "diagnostic" &&
+  fact.domain === "sensor" &&
+  (fact.unit === "%" || fact.deviceClass === "data_size") &&
+  meaningOf({ ...fact, category: undefined })?.field === "technology";
 
 const HEALTH_RULES = RULES.filter(({ field }) => field === "health");
 

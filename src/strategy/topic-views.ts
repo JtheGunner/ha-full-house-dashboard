@@ -3,10 +3,12 @@ import { UNASSIGNED_ICON } from "../cards/unassigned-card";
 import { TODAY_ICON } from "../core/bar";
 import type { FullHouseConfig } from "../core/config";
 import type { Discovery } from "../core/discovery/discovery";
+import type { FieldTopic } from "../core/discovery/field-topics";
 import type { Tile } from "../core/discovery/layout";
 import { looseKinds } from "../core/home-model";
 import { t } from "../core/i18n";
 import { TOPIC_PATHS } from "../core/navigate";
+import { FIELD_TOPIC_ICONS, nameOfFieldTopic } from "../core/topics/field-pages";
 import { TOPIC_LOOKS } from "../core/topics/summary";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import {
@@ -33,13 +35,17 @@ export interface TopicSections {
 export function topicSections(
   hass: HomeAssistant,
   config: FullHouseConfig,
-  { layout: { today, tiles, unassigned } }: Discovery,
+  { layout: { today, tiles, fieldTiles, unassigned } }: Discovery,
 ): TopicSections {
-  const cards = tiles.map(({ topic }) => ({
-    type: "custom:fh-topic-card",
-    dashboard: config,
-    topic,
-  }));
+  const cards = [
+    ...tiles.map(({ topic }) => ({ type: "custom:fh-topic-card", dashboard: config, topic })),
+    // Also for somebody who may not see them: the tiles hide themselves, now or later.
+    ...fieldTiles.map(({ topic }) => ({ type: "custom:fh-field-card", dashboard: config, topic })),
+  ];
+  const title = {
+    ...heading(config, t(hass, "topics")),
+    ...(tiles.length === 0 && { for_field_topics: true }),
+  };
   return {
     hasToday: today !== undefined,
     unassigned:
@@ -53,7 +59,7 @@ export function topicSections(
             },
           ]
         : [],
-    topics: cards.length > 0 ? [heading(config, t(hass, "topics")), ...cards] : [],
+    topics: cards.length > 0 ? [title, ...cards] : [],
     suggestions: [{ type: "custom:fh-suggestions-card", dashboard: config }],
   };
 }
@@ -61,10 +67,11 @@ export function topicSections(
 export const topicViews = (
   hass: HomeAssistant,
   config: FullHouseConfig,
-  { layout: { today, tiles, unassigned } }: Discovery,
+  { layout: { today, tiles, fieldTiles, unassigned } }: Discovery,
 ): GeneratedView[] => [
   ...(today ? [todayView(hass, config)] : []),
   ...tiles.map((tile) => topicView(hass, config, tile)),
+  ...fieldTiles.map(({ topic }) => fieldView(hass, config, topic)),
   // Where most have no area, the home view itself shows them.
   ...(unassigned.entities.length > 0 && !unassigned.isMost
     ? [unassignedView(hass, config, unassigned.entities)]
@@ -139,6 +146,22 @@ function topicView(hass: HomeAssistant, config: FullHouseConfig, tile: Tile): Ge
     // On a shared page, what can be dangerous comes first.
     sections: [
       ...(tile.topic === "household" ? [...household, ...security] : [...security, ...household]),
+      foundLink(config),
+    ],
+  });
+}
+
+/** The card itself says to others that the page is for administrators. */
+function fieldView(hass: HomeAssistant, config: FullHouseConfig, topic: FieldTopic): GeneratedView {
+  const title = nameOfFieldTopic(hass, config, topic);
+  return subview({
+    config,
+    title,
+    path: TOPIC_PATHS[topic],
+    icon: FIELD_TOPIC_ICONS[topic],
+    header: titleOnly(title),
+    sections: [
+      wide({ type: "custom:fh-field-page-card", dashboard: config, topic }),
       foundLink(config),
     ],
   });

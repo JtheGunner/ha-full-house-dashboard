@@ -3,11 +3,14 @@ import { developer } from "./developer";
 import { empty } from "./empty";
 import { everythingOffline } from "./everything-offline";
 import { familyHouse } from "./family-house";
+import { hobbyCoder } from "./hobby-coder";
 import { largeHome } from "./large-home";
 import { manyMeters } from "./many-meters";
 import { newInstallation } from "./new-installation";
 import { nothingUseful } from "./nothing-useful";
+import { onlyRouter } from "./only-router";
 import { poolAndGadgets } from "./pool-and-gadgets";
+import { serverRoom } from "./server-room";
 import { sharedFlat } from "./shared-flat";
 import { smallFlat } from "./small-flat";
 import { thirtyContacts } from "./thirty-contacts";
@@ -27,6 +30,9 @@ export const HOMES: Record<string, () => HomeAssistant> = {
   watchAndServer,
   poolAndGadgets,
   developer,
+  hobbyCoder,
+  serverRoom,
+  onlyRouter,
   nothingUseful,
   manyMeters: () => manyMeters(),
   empty,

@@ -1,4 +1,10 @@
-import { entityIdSet, type FullHouseConfig, type TopicName } from "../config";
+import {
+  entityIdSet,
+  PAGE_FIELDS,
+  type FullHouseConfig,
+  type PageField,
+  type TopicName,
+} from "../config";
 import type { Question } from "../discovery/abilities";
 import { ASKED_ABILITY, type Discovery } from "../discovery/discovery";
 import type { Thing } from "../discovery/inventory";
@@ -11,6 +17,7 @@ import type { SourceChecks } from "../topics/presence";
 import type { HomeAssistant } from "../types";
 import { distinctParts } from "../upkeep";
 import { stateOf, type LineState, type Subject } from "./choices";
+import { nameOfField } from "./field-choices";
 import { fieldLines } from "./field-lines";
 import { presenceLines } from "./people";
 import {
@@ -95,6 +102,7 @@ export function foundIn(
   const places: (Place | undefined)[] = [
     "today",
     ...tiles.map(({ topic }) => topic),
+    ...discovery.layout.fieldTiles.map(({ topic }) => topic),
     "people",
     "fields",
   ];
@@ -105,7 +113,10 @@ export function foundIn(
     ...[...discovery.sockets, ...discovery.switchable].map((id) => socketLine(context, id)),
     ...topics
       .filter((topic) => hidden.has(topic) && hasAny(discovery, topic))
-      .map((topic) => hiddenLine(hass, topic)),
+      .map((topic) => hiddenLine(context, topic)),
+    ...PAGE_FIELDS.filter(
+      (name) => hidden.has(name) && discovery.fields.fields.some((field) => field.name === name),
+    ).map((name) => hiddenLine(context, name)),
     ...withoutTopic(context),
     ...fieldLines(context),
   ];
@@ -394,12 +405,15 @@ const hasAny = ({ rated, doubts }: Discovery, topic: TopicName): boolean =>
   rated.some(({ ability }) => topicOf(ability) === topic) ||
   doubts.some(({ question }) => topicOf(ASKED_ABILITY[question]) === topic);
 
-function hiddenLine(hass: HomeAssistant, topic: TopicName): FoundLine {
+function hiddenLine({ hass, config }: Context, topic: TopicName | PageField): FoundLine {
   const text = t(hass, "found_topic_hidden");
   return {
     key: `hidden ${topic}`,
     group: "left_out",
-    name: t(hass, placeName(topic)),
+    name:
+      topic === "development" || topic === "technology"
+        ? nameOfField(hass, config, topic)
+        : placeName(hass, config, topic),
     text,
     icon: "mdi:eye-off-outline",
     kind: `hidden ${topic}`,

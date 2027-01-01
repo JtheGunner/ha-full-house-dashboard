@@ -18,7 +18,9 @@ const WORDS: Record<string, string> = {
 const wordOf = ({ state, attributes }: HassEntityState): string => {
   const word = WORDS[state] ?? state.charAt(0).toUpperCase() + state.slice(1);
   const unit = attributes.unit_of_measurement;
-  return typeof unit === "string" ? `${word} ${unit}` : word;
+  // As in Home Assistant, what is unknown has no unit.
+  const isKnown = !["unknown", "unavailable"].includes(state);
+  return isKnown && typeof unit === "string" ? `${word} ${unit}` : word;
 };
 
 /** A home in Zurich whose Home Assistant speaks for itself, and shows times such as 20:02. */

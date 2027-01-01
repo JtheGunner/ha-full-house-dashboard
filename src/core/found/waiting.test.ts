@@ -23,9 +23,6 @@ const all = (entities: FixtureEntity[], more: Rest): FixtureEntity[] =>
   entities.map((entity) => ({ ...entity, ...more }));
 
 const SCALE = [sensor("scale", "body_fat"), sensor("scale", "sleep")];
-const CODE = ["stars", "open_issues", "latest_release"].map((key) =>
-  sensor("code", key, { service: true }),
-);
 const METERS = many(3, (index) =>
   reading("power", `plug_${index}`, undefined, { platform: "mystery_plugs" }),
 );
@@ -62,11 +59,10 @@ describe("what waits in the rest", () => {
   });
 
   it("comes after other questions", () => {
-    expect(told([...SCALE, ...CODE, ...METERS, ...POLLEN, ...MUSIC, ...TANK])).toEqual({
+    expect(told([...SCALE, ...METERS, ...POLLEN, ...MUSIC, ...TANK])).toEqual({
       mystery_scale: undefined,
-      mystery_code: undefined,
       mystery_plugs: undefined,
-      mystery_station: "Environment · Other questions come first",
+      mystery_station: undefined,
       mystery_music: "Media · Other questions come first",
       mystery_tank: "Measures fill level, fits no topic · Other questions come first",
     });
@@ -124,7 +120,7 @@ describe("what waits in the rest", () => {
     });
     const mixed = [
       ...own([...SCALE, ...classed("tank", "volume_storage", "ph")]),
-      ...CODE,
+      ...MUSIC,
       ...METERS,
       ...POLLEN,
       ...classed("pool", "water").map((entity) => ({ ...entity, platform: "acme" })),

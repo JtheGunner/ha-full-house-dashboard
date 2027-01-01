@@ -3,6 +3,8 @@ import { ApplianceCard } from "./cards/appliance-card";
 import { CardEditor } from "./cards/editor/card-editor";
 import { DevicesCard } from "./cards/devices-card";
 import { EntityCard } from "./cards/entity-card";
+import { FieldCard } from "./cards/field-card";
+import { FieldPageCard } from "./cards/field-page-card";
 import { FoundCard } from "./cards/found-card";
 import { FoundLinkCard } from "./cards/found-link-card";
 import { HeaderCard } from "./cards/header-card";
@@ -93,6 +95,8 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-today-card": TodayCard,
   "fh-today-page-card": TodayPageCard,
   "fh-topic-card": TopicCard,
+  "fh-field-card": FieldCard,
+  "fh-field-page-card": FieldPageCard,
   "fh-unassigned-card": UnassignedCard,
   "fh-unassigned-note-card": UnassignedNoteCard,
   "fh-household-card": HouseholdCard,

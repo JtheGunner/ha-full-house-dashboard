@@ -39,7 +39,7 @@ const savedTopics = async (client: HomeAssistantClient, dashboard: string): Prom
 const gapsBelowTopics = (page: Page): Promise<number> =>
   page.locator("hui-grid-section", { has: page.locator("fh-topic-card") }).evaluate((section) => {
     const grid = section.shadowRoot!.querySelector(".container")!;
-    const tiles = [...grid.querySelectorAll("fh-topic-card")];
+    const tiles = [...grid.querySelectorAll("fh-topic-card, fh-field-card")];
     const last = Math.max(...tiles.map((tile) => tile.getBoundingClientRect().bottom));
     const space = grid.getBoundingClientRect().bottom - last;
     return space / parseFloat(getComputedStyle(grid).rowGap);
@@ -58,7 +58,7 @@ test("a suggestion is accepted, and the line on the home view goes", async ({
   expect(Math.round((await line.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
   // Nothing else is below it in its column, so nothing moves when it goes.
   const tiles = await page
-    .locator("fh-topic-card")
+    .locator("fh-topic-card, fh-field-card")
     .evaluateAll((all) => all.map((tile) => tile.getBoundingClientRect().bottom));
   expect((await line.boundingBox())!.y).toBeGreaterThanOrEqual(Math.max(...tiles));
 

@@ -27,6 +27,8 @@ const PAGES = [
   ["topic-today", "fh-today-page-card"],
   ["topic-household", "fh-household-card"],
   ["topic-security", "fh-security-card"],
+  ["topic-projects", "fh-field-page-card"],
+  ["topic-technology", "fh-field-page-card"],
   ["topic-found", "fh-found-card"],
 ] as const;
 

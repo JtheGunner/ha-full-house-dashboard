@@ -1,9 +1,11 @@
 """The invented home. It copies the awkward parts of real ones: devices with dozens of settings,
 several raw readings per presence sensor, light groups, a lamp behind a smart switch, plants, machines
-behind a socket, a calendar that only counts, a list of somebody else's tickets, an area for online services and a pool that fits
-no topic."""
+behind a socket, a calendar that only counts, a list of somebody else's tickets, an area for online services, a pool that fits
+no topic, projects of software and a small server."""
 
 DOMAIN = "full_house_demo"
+# Integrations of their own, because what belongs together in real homes comes from several.
+CODE, TRACKER, SERVER = OTHER_DOMAINS = [f"{DOMAIN}_{name}" for name in ("code", "tracker", "server")]
 PLATFORMS = ["binary_sensor", "button", "calendar", "climate", "cover", "device_tracker", "fan", "light", "lock", "media_player", "select", "sensor", "switch", "todo", "vacuum", "weather"]
 
 AREAS = {
@@ -32,10 +34,67 @@ DEVICE_NAMES = {
     "dryer_plug": "Steckdose Wäschetrockner",
     "printer": "Drucker",
     "pool": "Pool",
+    "recipes": "Rezepte-App",
+    "weather_station": "Wetterstation",
+    "garden_planner": "Gartenplaner",
+    "photo_book": "Fotobuch",
+    "bike_tours": "Velotouren",
+    "budget": "Haushaltsbuch",
+    "renovation": "Umbau Dachstock",
+    "club_site": "Webseite Turnverein",
+    "home_server": "Heimserver",
+    "music_server": "Musikserver",
+    "backup_server": "Sicherungen",
+    "wiki": "Familien-Wiki",
+    "archive": "Archiv",
+    "media": "Medien",
+    "internet": "Internet",
 }
 
 # Keys and states of real machines, as `ha_washdata` describes them.
 MACHINE_STATES = ["off", "idle", "starting", "running", "paused", "user_paused", "ending", "finished", "anti_wrinkle", "delay_wait", "interrupted", "force_stopped", "unknown", "clean"]
+
+
+
+def repository(key, commits, pulls, days, build="success"):
+    """A project of a code host, with the keys that such integrations have."""
+    values = [
+        ("commits_this_month", "Commits", {"value": commits}),
+        ("open_pull_requests", "Offene Pull Requests", {"value": pulls}),
+        ("open_issues", "Offene Issues", {"value": 2}),
+        ("stars", "Sterne", {"value": 7}),
+        ("ci_state", "Build", {"value": build, "options": ["success", "failure", "pending"]}),
+        ("days_since_last_commit", "Tage seit dem letzten Commit", {"value": days, "class": "duration", "unit": "d"}),
+    ]
+    return [("sensor", f"{key}_{tk}", name, None, key, {"domain": CODE, "tk": tk, "service": True, **options}) for tk, name, options in values]
+
+
+def tracker_project(key, unresolved, critical, solved):
+    """A project of an issue tracker."""
+    values = [("issues_open", "Offen", unresolved), ("issues_critical_open", "Kritisch", critical), ("issues_resolved_7d", "In 7 Tagen gelöst", solved), ("issues_total", "Alle", 84)]
+    return [("sensor", f"{key}_{tk}", name, None, key, {"domain": TRACKER, "tk": tk, "service": True, "value": value}) for tk, name, value in values]
+
+
+def machine(key, cpu, memory, via=None):
+    """A server, or one that runs on it; both have a button that nobody should press by accident."""
+    options = {"domain": SERVER, **({"via": via} if via else {})}
+    return [
+        ("sensor", f"{key}_cpu", "CPU", None, key, {"tk": "cpu_used", "unit": "%", "value": cpu, **options}),
+        ("sensor", f"{key}_memory", "Arbeitsspeicher", None, key, {"tk": "memory_used_perc", "unit": "%", "value": memory, **options}),
+        ("sensor", f"{key}_disk", "Grösse", None, key, {"tk": "disk_total", "class": "data_size", "unit": "GB", "value": 250, **options}),
+        ("button", f"{key}_reboot", "Neu starten", None, key, {"tk": "reboot", **options}),
+        *([("binary_sensor", f"{key}_running", "Status", None, key, {"tk": "status", "class": "running", "on": True, **options})] if via else []),
+    ]
+
+
+def storage(key, used, free):
+    """A disk of the server."""
+    return [
+        ("sensor", f"{key}_used", "Belegt", None, key, {"tk": "disk_used_perc", "unit": "%", "value": used, "via": "home_server", "domain": SERVER}),
+        ("sensor", f"{key}_free", "Frei", None, key, {"tk": "disk_free", "class": "data_size", "unit": "TB", "value": free, "via": "home_server", "domain": SERVER}),
+        ("sensor", f"{key}_size", "Grösse", None, key, {"tk": "disk_total", "class": "data_size", "unit": "TB", "value": 8, "via": "home_server", "domain": SERVER}),
+    ]
+
 
 # (platform, key, name, area, device, options)
 ENTITIES = [
@@ -141,6 +200,23 @@ ENTITIES = [
     # What it measures fits no topic, but somebody reads it in everyday life.
     ("sensor", "pool_ph", "pH-Wert", None, "pool", {"short_name": True, "class": "ph", "value": 7.2}),
     ("sensor", "pool_flow", "Durchfluss", None, "pool", {"short_name": True, "class": "volume_flow_rate", "value": 8.4}),
+    # Work on software and a server at home, each of which fills a page of its own.
+    *repository("recipes", 14, 2, 0),
+    *repository("weather_station", 5, 0, 2, "failure"),
+    *repository("garden_planner", 9, 1, 1),
+    *repository("photo_book", 3, 0, 6),
+    *repository("bike_tours", 0, 0, 74),
+    *repository("budget", 0, 0, 120),
+    *tracker_project("renovation", 12, 0, 4),
+    *tracker_project("club_site", 6, 0, 0),
+    *machine("home_server", 18, 62),
+    *machine("music_server", 3, 40, "home_server"),
+    *machine("backup_server", 2, 35, "home_server"),
+    *machine("wiki", 1, 28, "home_server"),
+    *storage("archive", 93, 0.6),
+    *storage("media", 54, 3.7),
+    # The names tell which is which; the integration for speed tests gives them no key.
+    *[("sensor", f"internet_{key}", name, None, "internet", {"domain": SERVER, "short_name": True, "service": True, "class": cls, "unit": unit, "value": value}) for key, name, cls, unit, value in [("down", "Download", "data_rate", "Mbit/s", 912.4), ("up", "Upload", "data_rate", "Mbit/s", 486.1), ("ping", "Ping", "duration", "ms", 6)]],
     ("device_tracker", "mia_phone", "Mia Handy", None, None, {"gps": True}),
     ("device_tracker", "mia_wifi", "Mia WLAN", None, None, {"home": True}),
     ("device_tracker", "ben_wifi", "Ben WLAN", None, None, {}),

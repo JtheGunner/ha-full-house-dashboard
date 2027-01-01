@@ -224,6 +224,7 @@ export function choicesOf(subject: Subject, state: LineState): Choice[] {
 /** What to say of a line whose state is no longer that of its text. */
 export function changedText(
   hass: HomeAssistant,
+  config: FullHouseConfig,
   discovery: Discovery,
   subject: Subject,
   state: LineState,
@@ -238,7 +239,7 @@ export function changedText(
         return t(hass, "found_presence_for", { name: name ?? "" });
       }
       if (before.is === "shown") return t(hass, isUsed ? "found_read_used" : "found_read_left");
-      return placeText(hass, discovery, subject);
+      return placeText(hass, config, discovery, subject);
     case "left_out":
       return t(
         hass,
@@ -258,13 +259,14 @@ export function changedText(
     case "suggested":
     case "recognised":
     case "accepted":
-      return fieldText(hass, subject, state);
+      return fieldText({ hass, config, discovery }, subject, state);
   }
 }
 
 /** The page on which something is now. */
 function placeText(
   hass: HomeAssistant,
+  config: FullHouseConfig,
   discovery: Discovery,
   { type, leads: [id = ""] }: Subject,
 ): string {
@@ -272,6 +274,6 @@ function placeText(
   const place =
     type === "person" ? "people" : item && placeOf(discovery, topicOf(item.ability), item.thing);
   return place
-    ? `${t(hass, "found_now_in")}: ${t(hass, placeName(place))}`
+    ? `${t(hass, "found_now_in")}: ${placeName(hass, config, place)}`
     : t(hass, "found_now_without_tile");
 }

@@ -9,6 +9,9 @@ export const TOPIC_PATHS = {
   household: "topic-household",
   security: "topic-security",
   home: "topic-home",
+  projects: "topic-projects",
+  technology: "topic-technology",
+  projects_technology: "topic-projects-technology",
   unassigned: "topic-unassigned",
   found: "topic-found",
 } as const;
