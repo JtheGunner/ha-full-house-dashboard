@@ -18,13 +18,14 @@ class DemoSensor(DemoEntity, SensorEntity):
     def __init__(self, *args):
         super().__init__(*args)
         self._attr_native_value = self.demo["value"]
-        if unit := self.demo.get("unit"):
+        unit = self.demo.get("unit")
+        if unit:
             self._attr_native_unit_of_measurement = unit
         elif isinstance(self.demo["value"], str):
             self._attr_state_class = None
         if cls := self.demo.get("class"):
             self._attr_device_class = SensorDeviceClass(cls)
-            self._attr_native_unit_of_measurement = UNITS[cls]
+            self._attr_native_unit_of_measurement = unit or UNITS[cls]
         if options := self.demo.get("options"):
             self._attr_device_class = SensorDeviceClass.ENUM
             self._attr_options = options

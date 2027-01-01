@@ -139,7 +139,7 @@ for (const direction of ["ltr", "rtl"])
 
 for (const [home, topics, closed] of [
   ["with something else to report", {}, t({}, "count_open", { count: 0 })],
-  ["in which all is good", { hide: ["household"] }, en.all_good],
+  ["in which all is good", { hide: ["household", "development", "technology"] }, en.all_good],
 ] as const)
   test(`unlocking a door moves no card in a home ${home}`, async ({
     page,
