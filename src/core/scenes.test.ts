@@ -141,9 +141,8 @@ it("keeps the dots of the moment area visible on every page", () => {
         .map((tone) => [softOf(style), parseColor(tone)!] as const),
     );
     const onSky = TIMES.flatMap((time) => {
-      const { text, tones } = SKY[mode][time];
-      const grounds = tones.map((tone) => parseColor(tone)!);
-      return grounds.map((ground) => [mix(parseColor(text)!, 88, ground), ground] as const);
+      const text = parseColor(SKY[mode][time].text)!;
+      return skyColors(mode, time).map((ground) => [mix(text, 88, ground), ground] as const);
     });
     const plain = [softOf("focus"), mode === "light" ? WHITE : BLACK] as const;
     for (const [soft, ground] of [...onTones, ...onSky, plain])
