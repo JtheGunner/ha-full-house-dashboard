@@ -146,6 +146,7 @@ describe("a repair is turned down when a test", () => {
   it.each([
     ["under a condition", '  if (false) test("shows a room"'],
     ["in a loop", '  for (const one of []) test("shows a room"'],
+    ["in a table", '  test.each([])("shows a room"'],
     ["after a return", '  return;\n  test("shows a room"'],
   ])("is only there %s", (_, to) => {
     const { rejections } = reviewOf('  test("shows a room"', to);
@@ -175,6 +176,21 @@ describe("a repair is turned down when a test", () => {
     expect(guard([change("src/a.test.ts", before, after)]).rejections.join()).toContain(
       "1 instead",
     );
+  });
+
+  it.each(["[]", "rooms()", "imported", "[...more]"])("is new and has the cases %s", (list) => {
+    for (const source of [
+      `it.each(${list})("x", () => {});`,
+      `for (const one of ${list}) it("x", () => {});`,
+    ])
+      expect(guard([change("src/a.test.ts", undefined, source)]).rejections).toHaveLength(1);
+    const known = 'const LIST = [1];\nit.each(LIST)("x", () => {});';
+    expect(guard([change("src/a.test.ts", undefined, known)]).rejections).toEqual([]);
+  });
+
+  it("is where no runner finds it", () => {
+    const { rejections } = guard([change("src/a.spec.ts", undefined, 'it("x", () => {});')]);
+    expect(rejections.join()).toContain("not among the files");
   });
 
   it("is new and skipped", () => {
@@ -222,11 +238,11 @@ describe("a repair is turned down when it touches", () => {
   });
 
   it("files of another project that are not in its own list", () => {
-    const allowed = { free: [/^lib\//], flagged: [/^README\.md$/] };
+    const allowed = { free: [/^lib\//], flagged: [/^README\.md$/], runners: [] };
     expect(guard([change("lib/a.js", "a", "b")], allowed).rejections).toEqual([]);
     expect(guard([change("README.md", "a", "b")], allowed).flags).toHaveLength(1);
     expect(guard([change("src/a.ts", "a", "b")], allowed).rejections).toHaveLength(1);
-    const everything = { free: [/./], flagged: [] };
+    const everything = { free: [/./], flagged: [], runners: [] };
     expect(guard([change("package.json", "a", "b")], everything).rejections).toHaveLength(1);
   });
 

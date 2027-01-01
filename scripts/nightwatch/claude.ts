@@ -118,7 +118,10 @@ interface Result {
 }
 
 function readResult(text: string): Result | undefined {
-  const line = text.split("\n").findLast((one) => one.startsWith("{"));
+  const line = text
+    .split("\n")
+    .filter((one) => one.startsWith("{"))
+    .at(-1);
   if (!line) return undefined;
   try {
     return JSON.parse(line) as Result;

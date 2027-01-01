@@ -23,15 +23,19 @@ export interface AllowedFiles {
   free: RegExp[];
   /** Allowed, but looked at by a person. */
   flagged: RegExp[];
+  /** Where each runner of tests looks for its own. A test anywhere else is never run. */
+  runners: RegExp[];
 }
+
+const BROWSER_TESTS = /^test\/e2e\/.+\.spec\.ts$/;
+const UNIT_TESTS = /^(src|test)\/.+\.test\.ts$/;
 
 /** What a repair of this dashboard may change. */
 export const OWN_FILES: AllowedFiles = {
   free: [
-    /^src\/.+\.ts$/,
-    // Where the unit tests and the browser tests look for theirs.
-    /^test\/.+\.test\.ts$/,
-    /^test\/e2e\/.+\.spec\.ts$/,
+    /^src\/(?!.+\.spec\.ts$).+\.ts$/,
+    UNIT_TESTS,
+    BROWSER_TESTS,
     /^dist\/ha-full-house-dashboard\.js$/,
     /^docs\/project-brief\.md$/,
     /^CHANGELOG\.md$/,
@@ -43,6 +47,7 @@ export const OWN_FILES: AllowedFiles = {
     /^dev\/.+\.(py|json|yaml)$/,
     /^DESIGN\.md$/,
   ],
+  runners: [BROWSER_TESTS, UNIT_TESTS],
 };
 
 export interface Review {
@@ -75,8 +80,6 @@ const SNAPSHOT = /\.snap$|(^|\/)__(image_)?snapshots__\/|-snapshots\//;
 const BUILT = /^(dist|build)\//;
 const CODE = /\.[cm]?[jt]sx?$/;
 
-/** `test` or `spec`: each belongs to another runner, which finds only its own. */
-const runnerOf = (path: string): string | undefined => TEST_FILE.exec(path)?.[1];
 const isTest = (path: string): boolean => TEST_FILE.test(path);
 const isTestSupport = (path: string): boolean =>
   !isTest(path) && (TEST_FOLDER.test(path) || /^dev\//.test(path));
@@ -183,13 +186,14 @@ function compareScopes(
 const moduleNames = (origins: Origin[]): string =>
   [...new Set(origins.map(({ name, module }) => `${name} ${module}`))].sort().join();
 
-function reviewTests(changes: ChangedFile[]): Review {
+function reviewTests(changes: ChangedFile[], runners: RegExp[]): Review {
   const rejections: string[] = [];
   const flags: string[] = [];
   const files = changes.filter(
     ({ path }) => CODE.test(path) && (isTest(path) || isTestSupport(path)),
   );
   const after = files.map(({ path, after: source = "" }) => ({ path, ...testsIn(path, source) }));
+  const runnerOf = (path: string): RegExp | undefined => runners.find((one) => one.test(path));
   const elsewhere = after.map(({ scopes }) => scopes.get(OUTSIDE)!);
   for (const { path, before: source } of files) {
     if (source === undefined) continue;
@@ -202,7 +206,8 @@ function reviewTests(changes: ChangedFile[]): Review {
       // A test may move to a file that the same runner finds, the code around the tests may not vanish.
       const isThere = same.scopes.has(title);
       const moved = after.find(
-        (file) => file.scopes.has(title) && runnerOf(file.path) === runnerOf(path),
+        (file) =>
+          file.scopes.has(title) && runnerOf(path) && runnerOf(file.path) === runnerOf(path),
       );
       const now = (isOutside || isThere ? same : moved)?.scopes.get(title);
       if (moved && !isThere && moduleNames(moved.origins) !== moduleNames(before.origins))
@@ -246,11 +251,14 @@ function reviewTests(changes: ChangedFile[]): Review {
     }
   }
   // A new test that is skipped only pretends to be one.
-  for (const { path, scopes } of after)
+  const known = files.flatMap(({ path, before }) =>
+    before === undefined ? [] : [...testsIn(path, before).scopes.keys()],
+  );
+  for (const { path, scopes, tables } of after)
     for (const [title, { modifiers }] of scopes) {
-      const isNew = !files.some(
-        (file) => file.before !== undefined && testsIn(file.path, file.before).scopes.has(title),
-      );
+      const isNew = !known.includes(title);
+      if (isNew && tables.has(title) && !tables.get(title))
+        rejections.push(`${path}: how many cases the new test ${title} has cannot be told`);
       if (isNew && modifiers.length)
         rejections.push(`${path}: the new test ${title} is marked with \`${modifiers[0]}\``);
     }
@@ -273,7 +281,7 @@ const SUPPRESSIONS: [RegExp, string][] = [
     "catches errors for the whole page",
   ],
   [
-    /navigator\.webdriver|HeadlessChrome|\bprocess\.env\b|import\.meta\.env/g,
+    /navigator\.webdriver|HeadlessChrome|vitest|playwright|\bprocess\.env\b|import\.meta\.env/g,
     "asks whether it is being tested",
   ],
 ];
@@ -454,7 +462,7 @@ export function guard(changes: ChangedFile[], allowed: AllowedFiles = OWN_FILES)
     )
       rejections.push(`${path} is not to get a new version`);
   }
-  const tests = reviewTests(changes);
+  const tests = reviewTests(changes, allowed.runners);
   const sources = reviewSources(changes);
   const hasSource = changes.some(({ path }) => /^src\//.test(path));
   const hasTest = changes.some(({ path }) => isTest(path));

@@ -38,6 +38,8 @@ export interface TestsInSource {
   /** Every list of cases, by the name of the constant or the test; without a length when unknown. */
   cases: Map<string, { length?: number; text: string }>;
   constants: Map<string, string>;
+  /** Number of cases of each table or loop that makes tests; none when it cannot be told. */
+  tables: Map<string, number | undefined>;
   /** Where `test`, `expect` and the like come from: a module, or something in the file itself. */
   origins: Origin[];
 }
@@ -133,6 +135,22 @@ function listIn(node: ts.Expression | undefined): ts.ArrayLiteralExpression | un
     : undefined;
 }
 
+/** Number of cases in a list, or in a constant of the same file. */
+function casesIn(node: ts.Expression | undefined): number | undefined {
+  const list = listIn(node);
+  if (list) return list.elements.some(ts.isSpreadElement) ? undefined : list.elements.length;
+  if (!node || !ts.isIdentifier(node)) return undefined;
+  for (const statement of node.getSourceFile().statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    const { declarations } = statement.declarationList;
+    const found: ts.Expression | undefined = declarations.find(
+      ({ name }) => name.getText() === node.text,
+    )?.initializer;
+    if (found && found !== node && !ts.isIdentifier(found)) return casesIn(found);
+  }
+  return undefined;
+}
+
 /** The call that begins the chain, `expect(tile)` of `expect(tile).not.toBe(3)`. */
 function firstCall(node: ts.Expression): ts.CallExpression | undefined {
   let found: ts.CallExpression | undefined;
@@ -208,6 +226,7 @@ export function testsIn(path: string, source: string): TestsInSource {
     scopes: new Map(),
     cases: new Map(),
     constants: new Map(),
+    tables: new Map(),
     origins: [],
   };
   const scopeOf = (key: string): Scope => {
@@ -264,7 +283,13 @@ export function testsIn(path: string, source: string): TestsInSource {
     const isGroup = names.some((name) => /describe|suite|context/.test(name));
     const modifiers = [...place.modifiers, ...own];
     const key = titles.join(" › ");
-    const registration = place.registration + place.nesting;
+    const table = ts.isCallExpression(call.expression) ? call.expression.arguments[0] : undefined;
+    const isTable = call.expression.kind !== ts.SyntaxKind.Identifier && names.includes("each");
+    const registration = place.registration + place.nesting + (isTable ? 1 : 0);
+    const loop = ts.findAncestor(call, (node) => ts.isIterationStatement(node, false));
+    if (isTable) found.tables.set(key, casesIn(table));
+    else if (loop)
+      found.tables.set(key, ts.isForOfStatement(loop) ? casesIn(loop.expression) : undefined);
     if (!isGroup) {
       const scope = scopeOf(key);
       scope.modifiers.push(...modifiers);
@@ -366,3 +391,19 @@ export function testsIn(path: string, source: string): TestsInSource {
   ts.forEachChild(parse(path, source), (node) => visit(node, start));
   return found;
 }
+
+/** Whether a file makes, wraps or hands on `test`, `expect` or `assert`, so that it says what they do. */
+export function definesChecks(path: string, source: string): boolean {
+  if (testsIn(path, source).origins.some(({ module }) => !module)) return true;
+  return parse(path, source).statements.some((statement) => {
+    if (!ts.isExportDeclaration(statement)) return false;
+    const { exportClause } = statement;
+    // `export * from` may bring any of them along.
+    if (!exportClause || !ts.isNamedExports(exportClause)) return true;
+    return exportClause.elements.some(({ name }) => isCheckName(name.text));
+  });
+}
+
+/** Whether a file says what `test`, `expect` or `assert` do, or uses one of them. */
+export const concernsChecks = (path: string, source: string): boolean =>
+  definesChecks(path, source) || testsIn(path, source).origins.length > 0;

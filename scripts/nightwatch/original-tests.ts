@@ -1,16 +1,31 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
+import { concernsChecks } from "./tests-in-source.ts";
 import { plainEnvironment, run as runCommand, type Run } from "./command.ts";
 
-/** How the browser tests are set up: the only files around the tests that come from a repair. */
+/** How the browser tests are set up, apart from what `test` and `expect` mean there. */
 const SETUP = /^(test\/e2e\/(support\/|configuration\.yaml$)|dev\/)/;
 const TESTS = /(^|\/)(tests?|__tests__|__snapshots__|e2e|cypress)\/|\.(test|spec)\.[cm]?[jt]sx?$/;
+const CODE = /\.[cm]?[jt]sx?$/;
+
+/** A file as it was before the repair and as it is now; one of both is missing if it was not there. */
+export interface Versions {
+  path: string;
+  before?: string;
+  after?: string;
+}
 
 /**
- * Whether a file says what has to work: a test, or what it compares with. These are always taken from
- * before the repair, so that a repair cannot decide what it is measured by.
+ * Whether a file is taken from before the repair when it is decided whether the repair works: every
+ * test, what it compares with, and what `test` and `expect` do. So a repair cannot decide what it is
+ * measured by. Only the rest of the setup comes from the repair.
  */
-export const isOriginalTest = (path: string): boolean => TESTS.test(path) && !SETUP.test(path);
+export function isTakenFromBefore({ path, before, after }: Versions): boolean {
+  if (!TESTS.test(path) && !SETUP.test(path)) return false;
+  if (!SETUP.test(path) || /(^|\/)fixtures\.[cm]?[jt]s$/.test(path)) return true;
+  const versions = [before, after].filter((source) => source !== undefined);
+  return CODE.test(path) && versions.some((source) => concernsChecks(path, source));
+}
 
 /** Result of every unit test, by file and title. */
 export type UnitTestRun = Map<string, string>;
