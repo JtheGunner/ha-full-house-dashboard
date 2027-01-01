@@ -33529,6 +33529,9 @@ kj = 400, Aj = "fh-", jj = (e) => e.timeStamp || performance.now(), Mj = class {
 		let n = jj(e) - t.liftedAt;
 		return n >= 0 && n < kj ? t : void 0;
 	}
+	get held() {
+		return this.last?.liftedAt === void 0 ? this.last : void 0;
+	}
 	endedBy(e) {
 		let t = this.liftedBefore(e);
 		return this.last?.liftedAt !== void 0 && (this.last = void 0), t;
@@ -41777,7 +41780,7 @@ ${[
 				return t instanceof ShadowRoot && t.host.localName.startsWith(Aj);
 			}(n) && Ij(t.path) !== n && Nj(e);
 		}, n = { capture: !0 };
-		window.addEventListener("mousedown", (n) => t(n, e.liftedBefore(n)), n), window.addEventListener("click", (n) => t(n, e.endedBy(n)), n);
+		window.addEventListener("mousedown", (n) => t(n, e.liftedBefore(n)), n), window.addEventListener("click", (n) => t(n, e.endedBy(n)), n), window.addEventListener("contextmenu", (n) => t(n, e.held ?? e.liftedBefore(n)), n);
 	}());
 	for (let [e, t] of Object.entries(NR)) customElements.get(e) || customElements.define(e, t);
 	(
