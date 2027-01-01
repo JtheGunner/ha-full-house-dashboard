@@ -47,6 +47,10 @@ export function technologyNeeds(
   ];
 }
 
+/** Somebody stopped it, so that it has no load to tell. */
+const isStopped = (hass: HomeAssistant, { running }: Server): boolean =>
+  running !== undefined && ["off", "stopped"].includes(reportedState(hass, running) ?? "");
+
 const entityOf = ({ cpu, memory }: Server): string => cpu ?? memory!;
 
 const isOff = (hass: HomeAssistant, { status }: Server): boolean =>
@@ -64,22 +68,33 @@ function silentServers(
   return servers.filter(
     (server) =>
       !silent.has(entityOf(server)) &&
+      !isStopped(hass, server) &&
       (isOff(hass, server) ||
         [server.cpu, server.memory].every((id) => !id || isUnavailable(hass.states[id]))),
   );
 }
 
 /** How full a storage is, in percent, where that is known. */
-function levelOf(hass: HomeAssistant, { level, free, total }: Storage): number | undefined {
+function levelOf(hass: HomeAssistant, { level, used, free, total }: Storage): number | undefined {
   if (level) {
     const value = reportedNumber(hass, level.id);
     return value === undefined || !level.isFree ? value : 100 - value;
   }
-  const [left, all] = [free, total].map((id) => reportedNumber(hass, id));
-  const [unit, unitOfAll] = [free, total].map(
-    (id) => id && hass.states[id]?.attributes.unit_of_measurement,
-  );
-  return left === undefined || !all || unit !== unitOfAll ? undefined : 100 - (left / all) * 100;
+  const [taken, left, size] = [used, free, total].map((id) => bytesOf(hass, id));
+  const all = size ?? (taken === undefined || left === undefined ? undefined : taken + left);
+  const full = taken ?? (all === undefined || left === undefined ? undefined : all - left);
+  return full === undefined || !all ? undefined : (full / all) * 100;
+}
+
+const PREFIXES = ["", "K", "M", "G", "T", "P", "E"];
+
+/** A size in bytes; `GB` counts in thousands, `GiB` in steps of 1024. */
+function bytesOf(hass: HomeAssistant, id: string | undefined): number | undefined {
+  const value = reportedNumber(hass, id);
+  if (id === undefined || value === undefined) return undefined;
+  const [, prefix, binary] = /^([KMGTPE]?)(i?)B$/i.exec(unitOf(hass, id)) ?? [];
+  if (prefix === undefined) return undefined;
+  return value * (binary ? 1024 : 1000) ** PREFIXES.indexOf(prefix.toUpperCase());
 }
 
 const isNearlyFull = (hass: HomeAssistant, storage: Storage): boolean =>
@@ -126,14 +141,18 @@ export function serverLines(hass: HomeAssistant, { servers, origins }: Technolog
     .filter((server) => !silent.has(server))
     .flatMap((server): FieldLine[] => {
       const [cpu, memory] = [server.cpu, server.memory].map((id) => reportedNumber(hass, id));
-      if (cpu === undefined && memory === undefined) return [];
+      // Without a value it is still there: what Home Assistant calls the state says that.
+      const state = hass.states[isStopped(hass, server) ? server.running! : entityOf(server)];
+      const isTold = cpu !== undefined || memory !== undefined;
       const load = (value: number | undefined, text: LocaleKey): string[] =>
         value === undefined ? [] : [t(hass, text, { percent: formatPercent(hass, value) })];
       return [
         {
           entity: entityOf(server),
           name: nameOfDevice(hass, entityOf(server)),
-          text: [...load(cpu, "load_cpu"), ...load(memory, "load_memory")].join(" · "),
+          text: isTold
+            ? [...load(cpu, "load_cpu"), ...load(memory, "load_memory")].join(" · ")
+            : stateText(hass, state),
           icon: SERVER_ICON,
           // One is enough: memory fills up, while the processor jumps.
           level: memory ?? cpu,

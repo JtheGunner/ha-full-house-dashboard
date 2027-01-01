@@ -246,7 +246,6 @@ describe("the decision", () => {
   it("watchAndServer", () =>
     expect(decisionOf("watchAndServer")).toMatchInlineSnapshot(`
       [
-        "page technology: 1 servers, 0 services, 1 storages, 0 lines",
         "field activity: clear · 1 sources, 1 things",
         "field health: open · 1 sources, 1 things",
         "field technology: clear · 1 sources, 1 things",

@@ -27,6 +27,21 @@ const entity = (
   ...rest,
 });
 
+export const RATE = { device_class: "data_rate", unit_of_measurement: "MB/s" };
+/** Key, state, attributes, and the kind where it is no sensor. */
+export type Value = [key: string, state: State, attributes?: object, domain?: string];
+
+/** Any device of an integration that no other builder here describes. */
+export const device = (
+  name: string,
+  platform: string,
+  values: Value[],
+  rest: Partial<FixtureEntity> = {},
+): FixtureEntity[] =>
+  values.map(([key, state, attributes, domain = "sensor"]) =>
+    entity(name, platform, domain, key, state, { ...attributes }, rest),
+  );
+
 export interface RepositoryValues {
   commits?: State;
   pulls?: State;
@@ -105,8 +120,8 @@ export function trackerProject(
   ];
 }
 
-const PERCENT = { unit_of_measurement: "%" };
-const sizeOf = (unit: string): Record<string, unknown> => ({
+export const PERCENT = { unit_of_measurement: "%" };
+export const sizeOf = (unit: string): Record<string, unknown> => ({
   device_class: "data_size",
   unit_of_measurement: unit,
 });

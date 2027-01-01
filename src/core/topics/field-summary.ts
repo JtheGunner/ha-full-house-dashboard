@@ -96,20 +96,28 @@ export function watchedOfField(tile: FieldTile): Watched {
     ...new Set(list.flatMap((id) => id ?? [])),
   ];
   const needs = ids([
-    ...(development?.projects.flatMap(({ builds, critical, pulls, faults, active }) => [
-      ...builds,
-      critical,
-      pulls,
-      ...faults,
-      // The tile names the project that was worked on last.
-      active,
-    ]) ?? []),
+    ...(development?.projects.flatMap(
+      ({ builds, critical, criticalFaults, pulls, faults, active }) => [
+        ...builds,
+        critical,
+        ...criticalFaults,
+        pulls,
+        ...faults,
+        // The tile names the project that was worked on last.
+        active,
+      ],
+    ) ?? []),
     ...[development, technology]
       .flatMap((items) => items?.origins ?? [])
       .flatMap((it) => it.probes),
     ...(technology?.faults.map(({ id }) => id) ?? []),
-    ...(technology?.servers.flatMap(({ cpu, memory, status }) => [cpu, memory, status]) ?? []),
-    ...(technology?.storages.flatMap(({ id, free, total }) => [id, free, total]) ?? []),
+    ...(technology?.servers.flatMap(({ cpu, memory, status, running }) => [
+      cpu,
+      memory,
+      status,
+      running,
+    ]) ?? []),
+    ...(technology?.storages.flatMap(({ id, used, free, total }) => [id, used, free, total]) ?? []),
   ]);
   const page = ids([
     ...needs,

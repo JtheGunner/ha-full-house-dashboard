@@ -8,6 +8,8 @@ export interface Fact {
   domain: string;
   deviceClass: string;
   unit: string;
+  /** How its values run over time: `total_increasing` for a counter that only grows. */
+  stateClass: string;
   options: string[];
   features: number;
   /** The integration's own key for what the entity is, the same in every language. */
@@ -91,13 +93,14 @@ function factOf(
   deviceArea: string | null | undefined,
   position: number,
 ): Fact {
-  const { device_class, unit_of_measurement, options, supported_features } =
+  const { device_class, unit_of_measurement, state_class, options, supported_features } =
     hass.states[id]!.attributes;
   return {
     id,
     domain: domainOf(id),
     deviceClass: textOf(device_class),
     unit: textOf(unit_of_measurement),
+    stateClass: textOf(state_class),
     options: Array.isArray(options) ? options.filter((option) => typeof option === "string") : [],
     features: typeof supported_features === "number" ? supported_features : 0,
     key: entry?.translation_key ?? "",

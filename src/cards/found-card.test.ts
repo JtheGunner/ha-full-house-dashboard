@@ -1012,7 +1012,7 @@ describe("fields of life and suggestions on fh-found-card", () => {
   const POLLEN = [value("Station", "pollen")];
   const MUSIC = [{ ...value("Music", "player", { service: true }), id: "media_player.music" }];
   const SERVER = [
-    value("Server", "size", { attributes: { device_class: "data_size" } }),
+    value("Server", "disk_free", { attributes: { device_class: "data_size" } }),
     value("Server", "cpu_load", { attributes: { unit_of_measurement: "%" } }),
   ];
   const HEALTH = "Health · Scale";

@@ -8,6 +8,7 @@ import { largeHome } from "./large-home";
 import { manyMeters } from "./many-meters";
 import { newInstallation } from "./new-installation";
 import { nothingUseful } from "./nothing-useful";
+import { onlyRouter } from "./only-router";
 import { poolAndGadgets } from "./pool-and-gadgets";
 import { serverRoom } from "./server-room";
 import { sharedFlat } from "./shared-flat";
@@ -31,6 +32,7 @@ export const HOMES: Record<string, () => HomeAssistant> = {
   developer,
   hobbyCoder,
   serverRoom,
+  onlyRouter,
   nothingUseful,
   manyMeters: () => manyMeters(),
   empty,

@@ -75,7 +75,13 @@ export function projectNeeds(
     ];
   });
   const faults = projects.flatMap((project) =>
-    project.faults.filter((id) => hass.states[id]?.state === "on").map((id) => faultLine(hass, id)),
+    [
+      ...project.faults,
+      // The count says the same and more, as long as it says anything.
+      ...(reportedNumber(hass, project.critical) === undefined ? project.criticalFaults : []),
+    ]
+      .filter((id) => hass.states[id]?.state === "on")
+      .map((id) => faultLine(hass, id)),
   );
   return [
     ...failed,

@@ -103,6 +103,37 @@ describe("what needs the user in the projects", () => {
   });
 });
 
+describe("critical tickets that are told twice", () => {
+  const withCritical = (count: string, isOn: boolean): string[] =>
+    needsOf([
+      ...quietProjects,
+      ...trackerProject("tasks", { open: 6, critical: 2 }).map((entity) =>
+        entity.key === "issues_critical_open"
+          ? { ...entity, state: count }
+          : entity.key === "has_critical_open"
+            ? { ...entity, state: isOn ? "on" : "off" }
+            : entity,
+      ),
+    ]);
+
+  it("are one line, with their number where it is known", () => {
+    expect(withCritical("2", true)).toEqual(["tasks: 2 critical tickets"]);
+    expect(withCritical("0", false)).toEqual([]);
+  });
+
+  it.each(["unknown", "unavailable"])("are not lost while their number is %s", (count) => {
+    expect(withCritical(count, true)).toEqual(["tasks has_critical_open: Fault"]);
+    expect(withCritical(count, false)).toEqual([]);
+  });
+
+  it("are watched either way", () => {
+    const hass = topicHass(quietProjects);
+    const { needs } = watchedOfField(tileOf(hass));
+    expect(needs).toContain("sensor.recipes_issues_critical_open");
+    expect(needs).toContain("binary_sensor.recipes_has_critical_open");
+  });
+});
+
 describe("the figures of the projects", () => {
   const figuresOf = (entities: FixtureEntity[]): string[] => {
     const hass = topicHass(entities);
@@ -241,6 +272,21 @@ describe("the lists of the technology", () => {
     const { count, lines } = serviceLines(hass, technology!);
     expect(count).toBe(1);
     expect(lines.map(({ name }) => name)).toEqual(["web", "mail"]);
+  });
+
+  it("keep a server whose load is unknown, and do not call it a fault", () => {
+    const unknown = topicHass([
+      ...host("main", { cpu: "unknown", memory: "unknown" }),
+      ...host("second"),
+      ...speedTest(),
+    ]);
+    const { technology } = tileOf(unknown);
+    expect(serverLines(unknown, technology!).map(({ name, level }) => [name, level])).toEqual([
+      ["main", undefined],
+      ["second", 62],
+    ]);
+    expect(serverLines(unknown, technology!)[0]!.text).toMatch(/^unknown$/i);
+    expect(fieldNeeds(unknown, tileOf(unknown), NOW)).toEqual([]);
   });
 
   it("do not repeat the storage that is nearly full", () => {

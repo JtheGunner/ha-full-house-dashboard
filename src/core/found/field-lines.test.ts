@@ -54,7 +54,7 @@ const POLLEN = ["pollen_birch", "pollen_grass"].map((key) =>
   sensor("pollen", key, { service: true }),
 );
 const SERVER = [
-  sensor("server", "size", { attributes: { device_class: "data_size" } }),
+  sensor("server", "disk_free", { attributes: { device_class: "data_size" } }),
   sensor("server", "cpu_load", { attributes: { unit_of_measurement: "%" } }),
 ];
 const POOL = deviceNamed("Pool", classed("pool", "ph", "volume_flow_rate"));
