@@ -1,0 +1,45 @@
+{
+  "meta": {
+    "_last-serial": 45995712,
+    "api-version": "1.4"
+  },
+  "name": "homeassistant",
+  "files": [
+    {
+      "filename": "homeassistant-2026.12.3-py3-none-any.whl",
+      "requires-python": ">=3.14.2",
+      "upload-time": "2026-12-19T21:46:35.301160Z",
+      "yanked": false
+    },
+    {
+      "filename": "homeassistant-2026.12.3.tar.gz",
+      "requires-python": ">=3.14.2",
+      "upload-time": "2026-12-19T21:46:43.795991Z",
+      "yanked": false
+    },
+    {
+      "filename": "homeassistant-2026.12.4-py3-none-any.whl",
+      "requires-python": ">=3.14.2",
+      "upload-time": "2026-12-28T20:09:24.408285Z",
+      "yanked": false
+    },
+    {
+      "filename": "homeassistant-2026.12.4.tar.gz",
+      "requires-python": ">=3.14.2",
+      "upload-time": "2026-12-28T20:09:32.701283Z",
+      "yanked": false
+    },
+    {
+      "filename": "homeassistant-2027.1.0b0-py3-none-any.whl",
+      "requires-python": ">=3.14.2",
+      "upload-time": "2026-12-30T18:55:31.126352Z",
+      "yanked": false
+    },
+    {
+      "filename": "homeassistant-2027.1.0b0.tar.gz",
+      "requires-python": ">=3.14.2",
+      "upload-time": "2026-12-30T18:55:37.724748Z",
+      "yanked": false
+    }
+  ]
+}

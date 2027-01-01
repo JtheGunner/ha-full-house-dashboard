@@ -1,0 +1,67 @@
+[
+  {
+    "total_count": 3,
+    "workflow_runs": [
+      {
+        "id": 51214752233,
+        "event": "schedule",
+        "status": "completed",
+        "conclusion": "success",
+        "head_branch": "dev",
+        "head_sha": "350fd0314c6be60e107b2ae619637e6184add4fd",
+        "html_url": "https://github.com/home-assistant/frontend/actions/runs/51214752233",
+        "created_at": "2026-12-23T01:05:01Z",
+        "run_started_at": "2026-12-23T01:05:01Z",
+        "updated_at": "2026-12-23T01:21:41Z",
+        "head_repository": {
+          "full_name": "home-assistant/frontend"
+        }
+      },
+      {
+        "id": 50941413508,
+        "event": "schedule",
+        "status": "completed",
+        "conclusion": "success",
+        "head_branch": "dev",
+        "head_sha": "b87f81a63be97e99b88cf0f2c85061075936ca57",
+        "html_url": "https://github.com/home-assistant/frontend/actions/runs/50941413508",
+        "created_at": "2026-12-22T01:06:17Z",
+        "run_started_at": "2026-12-22T01:06:17Z",
+        "updated_at": "2026-12-22T01:20:41Z",
+        "head_repository": {
+          "full_name": "home-assistant/frontend"
+        }
+      },
+      {
+        "id": 50705553062,
+        "event": "schedule",
+        "status": "completed",
+        "conclusion": "success",
+        "head_branch": "dev",
+        "head_sha": "63aba4e08ea6c801c600a968c7dcd6fdc71da144",
+        "html_url": "https://github.com/home-assistant/frontend/actions/runs/50705553062",
+        "created_at": "2026-12-21T01:09:23Z",
+        "run_started_at": "2026-12-21T01:09:23Z",
+        "updated_at": "2026-12-21T01:26:06Z",
+        "head_repository": {
+          "full_name": "home-assistant/frontend"
+        }
+      },
+      {
+        "id": 50562871069,
+        "event": "schedule",
+        "status": "completed",
+        "conclusion": "success",
+        "head_branch": "dev",
+        "head_sha": "9435d5e714edcb6571efa8143cd3f0d09b558f2e",
+        "html_url": "https://github.com/home-assistant/frontend/actions/runs/50562871069",
+        "created_at": "2026-12-20T01:04:55Z",
+        "run_started_at": "2026-12-20T01:04:55Z",
+        "updated_at": "2026-12-20T01:23:06Z",
+        "head_repository": {
+          "full_name": "home-assistant/frontend"
+        }
+      }
+    ]
+  }
+]

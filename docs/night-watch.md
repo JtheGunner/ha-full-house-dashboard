@@ -24,3 +24,28 @@ The steps hand each other the types in `types.ts`. A **subject** is this dashboa
 - A repair counts only when the dashboard looks and reacts the same with the new and the lowest supported version (`hacs.json`). A loosened, skipped or deleted test turns it down.
 - The result is a pull request. Nothing is merged or released on its own.
 - No data of a real home: only the invented home of the browser tests is shown, and its pictures are the only ones kept.
+
+## Builds
+
+```sh
+node scripts/nightwatch/builds.ts list 2026-12-15      # since a day, 30 days without one
+node scripts/nightwatch/builds.ts install nightly-20270101
+```
+
+`list` names every night without a build and why, and fails when it is the last one. An older build is never taken instead.
+
+| Name                                 | What is installed                                                                |
+| ------------------------------------ | -------------------------------------------------------------------------------- |
+| `2026.12.2`, `2027.1.0b0`            | The release or beta from PyPI                                                    |
+| `nightly-20270101`                   | The core of that night with the newest frontend that was ready when it was built |
+| `nightly-20270101+frontend-20261230` | The same core with the frontend that `nightly-20261230` has; also with a release |
+
+- GitHub keeps the files of a night for about 90 days. A nightly needs the GitHub CLI (`gh`), signed in.
+- Only what Home Assistant built itself from its branch `dev` is installed, never a build of a pull request, and only when its checksum is right.
+- The packages Home Assistant fetches at its first start are installed as well, so that a failed download does not look like a break. Whatever cannot be downloaded or does not exist is an `UnavailableError`.
+- The night's own package of sentences for the voice assistant is not used; the one the core asks for is.
+
+| Variable                     | Meaning                                                                                 |
+| ---------------------------- | --------------------------------------------------------------------------------------- |
+| `NIGHT_WATCH_CACHE`          | Folder for builds and downloads instead of `~/.cache/full-house-night-watch`            |
+| `NIGHT_WATCH_KEEP_NIGHTLIES` | Installed nightlies to keep, 10 without it; what was used within a day is never deleted |
