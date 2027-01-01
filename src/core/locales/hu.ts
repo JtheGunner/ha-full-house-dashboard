@@ -182,6 +182,7 @@ export const hu: Locale = {
   name: "Név",
   icon: "Ikon",
   path: "Útvonal",
+  style_and_background: "Stílus és háttér",
   style: "Stílus",
   style_lamplight: "Lámpafény – a szobák a lámpáik fényében ragyognak",
   style_rooms: "Szobaszínek – minden szobának saját színe van",
