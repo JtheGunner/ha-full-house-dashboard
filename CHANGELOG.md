@@ -68,6 +68,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - A tap no longer switches or opens something else when a list moves below the finger at that moment, such as the tiles of "Active now", the lines of Household, the hints or the events of Today.
+- A long press on a small icon of a room no longer opens another device when the icon moves away below the finger.
 - Popups, the popup editor and the settings after "Take control" begin below the status bar of a phone and end above the bar at its bottom.
 - Counts read right for several: "3 problems" and "3 batteries low" instead of "3 problem" and "3 battery low".
 - A change in the popup editor or on "What was found" no longer makes the page jump and its cards fade in again.

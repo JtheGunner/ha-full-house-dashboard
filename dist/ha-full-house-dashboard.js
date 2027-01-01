@@ -31367,6 +31367,9 @@ cO = 400, lO = "fh-", uO = (e) => e.timeStamp || performance.now(), dO = class {
 		let n = uO(e) - t.liftedAt;
 		return n >= 0 && n < cO ? t : void 0;
 	}
+	get held() {
+		return this.last?.liftedAt === void 0 ? this.last : void 0;
+	}
 	endedBy(e) {
 		let t = this.liftedBefore(e);
 		return this.last?.liftedAt !== void 0 && (this.last = void 0), t;
@@ -39456,7 +39459,7 @@ ${[
 				return t instanceof ShadowRoot && t.host.localName.startsWith(lO);
 			}(n) && hO(t.path) !== n && fO(e);
 		}, n = { capture: !0 };
-		window.addEventListener("mousedown", (n) => t(n, e.liftedBefore(n)), n), window.addEventListener("click", (n) => t(n, e.endedBy(n)), n);
+		window.addEventListener("mousedown", (n) => t(n, e.liftedBefore(n)), n), window.addEventListener("click", (n) => t(n, e.endedBy(n)), n), window.addEventListener("contextmenu", (n) => t(n, e.held), n);
 	}());
 	for (let [e, t] of Object.entries(rF)) customElements.get(e) || customElements.define(e, t);
 	(

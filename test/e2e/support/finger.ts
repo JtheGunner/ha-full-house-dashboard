@@ -38,3 +38,19 @@ export async function fingerOn(page: Page, target: Locator): Promise<Finger> {
       }, point),
   };
 }
+
+/**
+ * Keeps a real finger on the middle of an element until the browser takes it for a long press, and
+ * then lifts it. A finger that is only held, as above, is never taken for one.
+ */
+export async function longPress(page: Page, target: Locator): Promise<void> {
+  await target.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = (await target.boundingBox())!;
+  const client = await page.context().newCDPSession(page);
+  await client.send("Input.synthesizeTapGesture", {
+    x: x + width / 2,
+    y: y + height / 2,
+    duration: 1000,
+    gestureSourceType: "touch",
+  });
+}

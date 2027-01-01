@@ -50,6 +50,11 @@ class Presses {
     return elapsed >= 0 && elapsed < CLICK_MS ? last : undefined;
   }
 
+  /** The press that is not lifted yet, such as a long one. */
+  get held(): Press | undefined {
+    return this.last?.liftedAt === undefined ? this.last : undefined;
+  }
+
   /** The press a click ends, which is over with it. */
   endedBy(click: Event): Press | undefined {
     const press = this.liftedBefore(click);
@@ -123,4 +128,6 @@ export function guardTaps(): void {
     capture,
   );
   window.addEventListener("click", (event) => check(event, presses.endedBy(event)), capture);
+  // A long press acts while the finger is still down.
+  window.addEventListener("contextmenu", (event) => check(event, presses.held), capture);
 }
