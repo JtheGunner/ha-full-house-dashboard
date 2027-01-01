@@ -7,7 +7,7 @@ export interface DeviceGroup {
 }
 
 type Listed = Pick<Room, "lights" | "climates" | "covers" | "media" | "devices"> &
-  Partial<Pick<Room, "openings" | "presence">>;
+  Partial<Pick<Room, "openings" | "presence" | "readings">>;
 
 /**
  * The devices of a room by kind, as its page and the popup of its tile list them; those without a
@@ -21,6 +21,7 @@ export function roomGroups(room: Listed): DeviceGroup[] {
     { title: "media", entities: room.media },
     { title: "devices", entities: room.devices },
     { title: "sensors", entities: [...(room.openings ?? []), ...(room.presence ?? [])] },
+    { title: "readings", entities: room.readings ?? [] },
   ];
   return groups.filter(({ entities }) => entities.length > 0);
 }

@@ -18,6 +18,8 @@ export const en = {
   media: "Media",
   devices: "Devices",
   sensors: "Sensors",
+  // The heading above meters, air sensors and buttons of a room.
+  readings: "Measured values",
   no_robots: "No robots at the moment",
   no_devices_left: "No machine or robot is left here",
   devices_missing: "Choose devices",
@@ -130,6 +132,37 @@ export const en = {
   turn_on: "Switch on",
   turn_off: "Switch off",
   turn_off_confirm: "Tap again to switch off",
+  target_humidity: "Target humidity",
+  // The caption of a list with the modes of a humidifier or water heater, such as Eco.
+  mode: "Mode",
+  // Of a water heater: it heats less while nobody is at home.
+  away_mode: "Away mode",
+  // The sound a siren makes, chosen from a list.
+  tone: "Tone",
+  // The second tap opens a valve for water or gas.
+  open_confirm: "Tap again to open",
+  // The second tap sets off a siren.
+  turn_on_confirm: "Tap again to switch on",
+  // Switches an alarm system off. The second text is on the same button after the first tap.
+  disarm: "Disarm",
+  disarm_confirm: "Tap again to disarm",
+  // The code of an alarm system, above the field where it is typed.
+  code: "Code",
+  delete_digit: "Delete last digit",
+  // A button that presses a button of a device.
+  press: "Press",
+  // Activates a scene.
+  activate: "Activate",
+  // Buttons beside a number of any kind; they raise and lower it.
+  higher: "Higher",
+  lower: "Lower",
+  // What a universal remote control is set to, such as watching television.
+  remote_activity: "Activity",
+  // In place of what a remote control or a doorbell reported last: it has reported nothing so far.
+  no_event_yet: "Nothing yet",
+  // Captions beside the version of the software of a device.
+  installed_version: "Installed version",
+  latest_version: "Latest version",
   edit_popup: "Customise popup",
   applies_to: "Applies to",
   only_this_device: "This device only",

@@ -9,6 +9,7 @@ import { BROWSERS } from "./discovery/integrations";
 import { languageOf } from "./i18n";
 import { activePairs, areaIdOf, partsOfLight, shownId, type LightPairs } from "./light-pairs";
 import { roomGroups, type DeviceGroup } from "./room-groups";
+import { readingsOfDevice } from "./room-readings";
 import { reportedState } from "./state";
 import { ROOM_COLORS } from "./tokens";
 import type { HassArea, HassEntityRegistryEntry, HomeAssistant } from "./types";
@@ -30,6 +31,8 @@ export interface Room {
   devices: string[];
   presence: string[];
   openings: string[];
+  /** The leading value of each device that none of these lists shows, such as a meter or a button. */
+  readings: string[];
   temperature?: string;
   humidity?: string;
 }
@@ -40,6 +43,8 @@ export interface Home {
   problems: string[];
   /** As in the rooms, and also those without an area. */
   lightPairs: LightPairs;
+  /** All values on the card of a device that `Room.readings` lists, by the leading one. */
+  readings: Record<string, string[]>;
   weather?: string;
 }
 
@@ -48,7 +53,20 @@ export const OPENING_CLASSES = ["window", "door", "garage_door", "opening"];
 export const DANGER_CLASSES = ["smoke", "gas", "moisture", "carbon_monoxide"];
 const PRESENCE_CLASSES = ["occupancy", "presence", "motion"];
 /** Kinds that appear in a room among its devices, besides switches. */
-const DEVICE_DOMAINS = ["vacuum", "lawn_mower", "fan", "humidifier", "lock", "plant", "camera"];
+const DEVICE_DOMAINS = [
+  "vacuum",
+  "lawn_mower",
+  "fan",
+  "humidifier",
+  "valve",
+  "siren",
+  "alarm_control_panel",
+  "lock",
+  "plant",
+  "camera",
+];
+/** Kinds that heat. */
+const HEATING_DOMAINS = ["climate", "water_heater"];
 /** A switch or contact on a device of these domains is a setting of that device. */
 export const LEADING_DOMAINS = [
   "light",
@@ -59,6 +77,8 @@ export const LEADING_DOMAINS = [
   "lawn_mower",
   "fan",
   "humidifier",
+  "water_heater",
+  "valve",
   "lock",
   "camera",
 ];
@@ -72,6 +92,7 @@ export const POPUP_DOMAINS = [
   "climate",
   "cover",
   "media_player",
+  "water_heater",
   ...DEVICE_DOMAINS,
   "switch",
   "binary_sensor",
@@ -186,7 +207,7 @@ export function looseKinds(
   const known = ids.filter((id) => hass.states[id]);
   return roomGroups({
     lights: foldLights(hass, sortedOf(known, "light"), home.lightPairs).lights,
-    climates: sortedOf(known, "climate"),
+    climates: HEATING_DOMAINS.flatMap((domain) => sortedOf(known, domain)),
     covers: sortedOf(known, "cover"),
     media: sortedOf(known, "media_player"),
     devices: known.filter((id) => DEVICE_DOMAINS.includes(domainOf(id))),
@@ -197,6 +218,7 @@ class HomeBuilder {
   private readonly hiddenIds: Set<string>;
   private readonly screens: ReadonlySet<string>;
   private readonly byDevice = new Map<string, HassEntityRegistryEntry[]>();
+  private readonly readingsByLead: Record<string, string[]> = {};
 
   constructor(
     private readonly hass: HomeAssistant,
@@ -239,6 +261,7 @@ class HomeBuilder {
     return {
       rooms: this.rooms(byArea, lightPairs),
       lightPairs,
+      readings: this.readingsByLead,
       batteries: this.batteries(known),
       problems: main
         .map((entry) => entry.entity_id)
@@ -288,7 +311,7 @@ class HomeBuilder {
       lights,
       lightMembers: members,
       lightPairs,
-      climates: of("climate"),
+      climates: HEATING_DOMAINS.flatMap(of),
       covers: of("cover"),
       media: of("media_player"),
       devices: this.devices(ids),
@@ -298,10 +321,44 @@ class HomeBuilder {
       ),
       ...this.air(area.temperature_entity_id, area.humidity_entity_id, of("sensor"), of("climate")),
     };
+    const readings = this.readings(ids, [
+      ...room.lights,
+      ...Object.values(members).flat(),
+      ...Object.values(lightPairs),
+      ...room.climates,
+      ...room.covers,
+      ...room.media,
+      ...room.devices,
+      ...room.presence,
+      ...room.openings,
+      ...[room.temperature, room.humidity].filter((id) => id !== undefined),
+    ]);
     const isRoom = [room.lights, room.climates, room.covers, room.presence, room.openings].some(
       (list) => list.length > 0,
     );
-    return isRoom ? room : undefined;
+    return isRoom ? { ...room, readings } : undefined;
+  }
+
+  /** One value for each device that is nowhere else in the room. */
+  private readings(ids: string[], shown: string[]): string[] {
+    const deviceOf = (id: string): string => this.hass.entities[id]?.device_id ?? id;
+    const taken = new Set(shown.map(deviceOf));
+    const things = new Map<string, HassEntityRegistryEntry[]>();
+    for (const id of ids) {
+      const device = deviceOf(id);
+      if (taken.has(device) || this.hass.devices[device]?.entry_type === "service") continue;
+      const list = things.get(device);
+      const entry = this.hass.entities[id]!;
+      if (list) list.push(entry);
+      else things.set(device, [entry]);
+    }
+    return [...things.values()].flatMap((entries) => {
+      const values = readingsOfDevice(this.hass, entries);
+      const [lead] = values;
+      if (lead === undefined) return [];
+      this.readingsByLead[lead] = values;
+      return [lead];
+    });
   }
 
   private devices(ids: string[]): string[] {

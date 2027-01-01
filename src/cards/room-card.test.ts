@@ -493,8 +493,14 @@ describe("a tap on a room tile", () => {
   const isListShown = async (): Promise<void> => {
     const element = await popup();
     expect(textOf(find(element, "h2"))).toBe("Living room");
-    expect(findAll(element, "h3").map(textOf)).toEqual(["Lights", "Climate", "Media", "Sensors"]);
-    expect(findAll(element, "fh-entity-card")).toHaveLength(5);
+    expect(findAll(element, "h3").map(textOf)).toEqual([
+      "Lights",
+      "Climate",
+      "Media",
+      "Sensors",
+      "Measured values",
+    ]);
+    expect(findAll(element, "fh-entity-card")).toHaveLength(6);
   };
 
   it.each<[string, Partial<RoomCardConfig>]>([
@@ -627,8 +633,9 @@ describe("fh-room-card with a machine", () => {
     expect(devices.map(({ config }) => (config as unknown as { entity: string }).entity)).toEqual([
       "light.bath",
       "switch.plug",
+      WASHER,
     ]);
-    expect(switches).toEqual([1, 0]);
+    expect(switches).toEqual([1, 0, 0]);
   });
 
   const says = (card: Element): string => textOf(find(card, ".words .label"));

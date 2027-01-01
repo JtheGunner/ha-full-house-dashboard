@@ -6,7 +6,7 @@ import { checkOptions, colorText, requireOption } from "../core/card-options";
 import { CLIMATE, COVER, MEDIA, stepTemperature, supports } from "../core/features";
 import { t } from "../core/i18n";
 import { adjustLight, type ShownState } from "../core/light-pairs";
-import { friendlyName, nameInRoom } from "../core/names";
+import { friendlyName, nameInRoom, nameOfDevice } from "../core/names";
 import { PendingValues } from "../core/pending";
 import { robotAction } from "../core/robot-action";
 import { roomGroups } from "../core/room-groups";
@@ -18,6 +18,7 @@ import {
   isActive,
   isUnavailable,
   lookOf,
+  reportedState,
   stateText,
 } from "../core/state";
 import { modeOf, styleOf } from "../core/tokens";
@@ -36,6 +37,13 @@ export interface EntityCardConfig extends FullHouseCardConfig {
   /** Without slider and buttons; the switch stays. */
   hide_control?: boolean;
   tap_action?: CardAction;
+}
+
+/** The values of a device side by side; what does not answer is left out while another does. */
+function readingsText(hass: HomeAssistant, readings: string[]): string {
+  const known = readings.filter((id) => reportedState(hass, id) !== undefined);
+  const shown = known.length > 0 ? known : readings.slice(0, 1);
+  return shown.map((id) => stateText(hass, hass.states[id])).join(" · ");
 }
 
 /** Whether a player has nothing that could be paused or played on. */
@@ -173,8 +181,15 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
     super.setConfig(config);
   }
 
-  protected override watched(): string[] {
-    return this.config ? [this.config.entity] : [];
+  protected override watched(hass: HomeAssistant): string[] {
+    if (!this.config) return [];
+    const { entity } = this.config;
+    return [entity, ...(this.readings(hass, entity) ?? [])];
+  }
+
+  /** All values of a device that this card stands for, such as those of an air sensor. */
+  private readings(hass: HomeAssistant, entity: string): string[] | undefined {
+    return this.home(hass).readings[entity];
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -187,7 +202,8 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
     const { hass, config } = this;
     if (!hass || !config) return nothing;
     const state = this.shownStateOf(hass, config.entity);
-    const full = friendlyName(state, config.entity);
+    const readings = this.readings(hass, config.entity);
+    const full = readings ? nameOfDevice(hass, config.entity) : friendlyName(state, config.entity);
     const room = this.roomOf(hass, config.entity);
     const name = config.name || nameInRoom(full, config.full_name ? undefined : room?.name);
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
@@ -208,7 +224,9 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
       <span class="icon"><ha-icon .icon=${config.icon || lookOf(state).icon}></ha-icon></span>
       <button class="text cover" @click=${(event: Event) => this.tap(event)}>
         <span class="name">${name}</span>
-        <span class="label">${stateText(hass, state)}</span>
+        <span class="label"
+          >${readings ? readingsText(hass, readings) : stateText(hass, state)}</span
+        >
       </button>
       ${isPill ? this.mainAction(hass, state, name) : this.switchOf(hass, state, name)}
       ${control === nothing ? nothing : html`<div class="control">${control}</div>`}
