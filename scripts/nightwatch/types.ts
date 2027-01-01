@@ -65,6 +65,8 @@ export interface Cause {
   /** Commits of the frontend or the core that touch what the subject uses, the likeliest first. */
   commits: { repository: string; sha: string; title: string; files: string[] }[];
   explanation: string;
+  /** What the likeliest commits changed, or what differs in the installed files when none is known. */
+  diff?: string;
 }
 
 export interface Repair {
@@ -74,6 +76,11 @@ export interface Repair {
   checkedWith: { build: string; result: Verdict["result"] }[];
   /** Why it was turned down; a repair that loosens or deletes a test always is. */
   rejected?: string;
+  /** What is allowed, but has to be looked at by a person, such as a change of the test setup. */
+  flags?: string[];
+  attempts?: number;
+  /** What was done, in the words of Claude. Nothing that was checked. */
+  description?: { title: string; explanation: string };
   seconds: number;
   dollars: number;
 }
