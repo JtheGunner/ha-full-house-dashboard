@@ -76,6 +76,11 @@ export interface Repair {
   checkedWith: { build: string; result: Verdict["result"] }[];
   /** Why it was turned down; a repair that loosens or deletes a test always is. */
   rejected?: string;
+  /**
+   * The repair works, but an original test passes only when it is changed. Then `rejected` is set, too,
+   * and the branch is there for a person to decide.
+   */
+  needsPerson?: boolean;
   /** What is allowed, but has to be looked at by a person, such as a change of the test setup. */
   flags?: string[];
   attempts?: number;

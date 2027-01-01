@@ -37,8 +37,8 @@ export const OWN_FILES: AllowedFiles = {
     /^CHANGELOG\.md$/,
   ],
   flagged: [
-    /^test\/[^/]+\.ts$/,
-    /^test\/(homes|e2e\/support)\/.+\.ts$/,
+    /^test\/(?![^/]+\.(test|spec)\.ts$)[^/]+\.ts$/,
+    /^test\/(homes|e2e\/support)\/(?!.+\.(test|spec)\.ts$).+\.ts$/,
     /^test\/e2e\/configuration\.yaml$/,
     /^dev\/.+\.(py|json|yaml)$/,
     /^DESIGN\.md$/,
