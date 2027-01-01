@@ -8,6 +8,7 @@ import {
   type CardAction,
   type TileButton,
 } from "../core/card-actions";
+import { LongPress } from "../components/long-press";
 import { checkOptions, colorText, valueText } from "../core/card-options";
 import { entityIdOf } from "../core/config";
 import { areaOfMachine, machinesOf, type Discovery } from "../core/discovery/discovery";
@@ -283,6 +284,10 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       }
       .device {
         pointer-events: auto;
+        /* Holding it opens the popup, so the browser must not select or offer anything. */
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
         display: grid;
         place-items: center;
         flex: none;
@@ -355,6 +360,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     return { columns: this.config?.wide ? 12 : 6, rows: "auto", min_columns: 3 };
   }
 
+  private readonly longPress = new LongPress(this);
   private lastRoom: Room | undefined;
 
   /**
@@ -568,9 +574,12 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
           openPopup: (entityId = id) => this.popup({ entityId }),
         });
       }}
+      @pointerdown=${(event: PointerEvent) => {
+        if (state) this.longPress.start(event, openPopup);
+      }}
       @contextmenu=${(event: Event) => {
-        event.preventDefault();
-        if (state) openPopup();
+        if (state) this.longPress.onContextMenu(event, openPopup);
+        else event.preventDefault();
       }}
     >
       <ha-icon .icon=${state ? icon || lookOf(state).icon : "mdi:alert-circle-outline"}></ha-icon>
