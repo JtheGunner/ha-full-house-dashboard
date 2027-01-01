@@ -219,7 +219,10 @@ export const de: Locale = {
   pair_same: "Wähle zwei verschiedene Lichter.",
   pair_taken: "Eines von beiden ist schon verbunden. Löse zuerst dieses Paar.",
   pair_other_area: "Beide müssen im selben Bereich sein oder beide in keinem.",
-  pages_note: "Deine eigenen Seiten. Die Leiste unten zeigt sie ebenfalls.",
+  pages_note:
+    "Alle Seiten dieses Dashboards. Manche erscheinen von selbst, sobald es genug für sie gibt; ohne eigenen Namen behalten sie den üblichen. Das Auge blendet eine Seite nur in der Leiste unten aus.",
+  pages_note_by_hand:
+    "Die Seiten dieses Dashboards. Ein neuer Name gilt für Kacheln und die Leiste unten; der Titel oben auf einer Seite ist eine Karte, die du selbst änderst. Das Auge blendet eine Seite nur in der Leiste aus.",
   add_page: "Seite hinzufügen",
   new_page: "Neue Seite",
   sections_note: "Diese Seite besteht aus Abschnitten. Ändere ihren Inhalt im Code des Dashboards.",
@@ -233,11 +236,7 @@ export const de: Locale = {
     "Das Formular ist hier nicht verfügbar. Ändere die Einstellungen im Code des Dashboards.",
   not_applied: "Die letzte Änderung gilt noch nicht: {details}",
   pages: "Seiten",
-  bar: "Leiste",
   bar_home: "Start",
-  bar_note:
-    "Die Leiste unten wechselt zwischen diesen Seiten. „Start“ steht immer zuerst. Eine ausgeblendete Seite fehlt nur in der Leiste.",
-  bar_empty: "Die Leiste erscheint, sobald es neben „Start“ eine weitere Seite gibt.",
   default_order: "Standardreihenfolge",
   program: "Programm",
   phase: "Phase",
@@ -327,11 +326,9 @@ export const de: Locale = {
   need_of: "{need}: {name}",
   admins_only:
     "Diese Seite ist für Administratoren. In den Einstellungen des Dashboards können sie sie für alle einschalten.",
-  field_pages_note:
-    "Diese Seiten erscheinen von selbst, sobald es genug dafür gibt. Ohne eigenen Namen behalten sie den üblichen.",
   show_to_everyone: "Für alle anzeigen",
   show_to_everyone_note:
-    "Sonst sehen nur Administratoren diese Seiten. Das hält das Dashboard übersichtlich und ist kein Schutz: Alle Benutzer von Home Assistant können die Werte trotzdem lesen.",
+    "Gilt für Projekte und Technik gemeinsam. Sonst sehen nur Administratoren diese Seiten. Das hält das Dashboard übersichtlich und ist kein Schutz: Alle Benutzer von Home Assistant können die Werte trotzdem lesen.",
   found_by_values: "An den Werten erkannt",
   found_too_little: "Erkannt, aber noch zu wenig für eine Seite",
   config_names:

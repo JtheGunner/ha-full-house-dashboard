@@ -217,7 +217,10 @@ export const nb: Locale = {
   pair_same: "Velg to forskjellige lys.",
   pair_taken: "En av de to er allerede koblet sammen. Koble fra det paret først.",
   pair_other_area: "Begge må være i samme område, eller ingen av dem i noe.",
-  pages_note: "Dine egne sider. Menylinjen nederst viser dem også.",
+  pages_note:
+    "Alle sidene på dette dashbordet. Noen dukker opp av seg selv når det er nok til dem; uten et eget navn beholder de det vanlige. Øyet skjuler bare en side på menylinjen nederst.",
+  pages_note_by_hand:
+    "Sidene på dette dashbordet. Et nytt navn gjelder for fliser og menylinjen nederst; tittelen øverst på en side er et kort som du endrer selv. Øyet skjuler bare en side på menylinjen.",
   add_page: "Legg til side",
   new_page: "Ny side",
   sections_note: "Denne siden består av seksjoner. Endre innholdet i koden for dashbordet.",
@@ -230,11 +233,7 @@ export const nb: Locale = {
   no_form: "Skjemaet er ikke tilgjengelig her. Endre innstillingene i koden for dashbordet.",
   not_applied: "Den siste endringen gjelder ikke ennå: {details}",
   pages: "Sider",
-  bar: "Menylinje",
   bar_home: "Start",
-  bar_note:
-    "Menylinjen nederst bytter mellom disse sidene. «Start» er alltid først. En skjult side mangler bare på menylinjen.",
-  bar_empty: "Menylinjen vises så snart det finnes en side i tillegg til «Start».",
   default_order: "Standardrekkefølge",
   program: "Program",
   phase: "Fase",
@@ -324,11 +323,9 @@ export const nb: Locale = {
   need_of: "{need}: {name}",
   admins_only:
     "Denne siden er for administratorer. De kan vise den for alle i innstillingene for dashbordet.",
-  field_pages_note:
-    "Disse sidene dukker opp av seg selv når det er nok til dem. Uten et eget navn beholder de det vanlige.",
   show_to_everyone: "Vis for alle",
   show_to_everyone_note:
-    "Ellers ser bare administratorer disse sidene. Det holder dashbordet ryddig og er ingen beskyttelse: alle brukere av Home Assistant kan fortsatt lese verdiene.",
+    "Gjelder for Prosjekter og Teknologi samlet. Ellers ser bare administratorer disse sidene. Det holder dashbordet ryddig og er ingen beskyttelse: alle brukere av Home Assistant kan fortsatt lese verdiene.",
   found_by_values: "Gjenkjent på verdiene",
   found_too_little: "Gjenkjent, men foreløpig for lite til en side",
   config_names:

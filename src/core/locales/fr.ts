@@ -224,7 +224,10 @@ export const fr: Locale = {
   pair_same: "Choisissez deux lumières différentes.",
   pair_taken: "L'un des deux est déjà associé. Dissociez d'abord cette paire.",
   pair_other_area: "Les deux doivent être dans la même pièce, ou dans aucune.",
-  pages_note: "Vos propres pages. La barre du bas les affiche aussi.",
+  pages_note:
+    "Toutes les pages de ce tableau de bord. Certaines apparaissent d'elles-mêmes dès qu'il y a assez à montrer ; sans nom choisi, elles gardent le nom habituel. L'œil ne masque une page que dans la barre du bas.",
+  pages_note_by_hand:
+    "Les pages de ce tableau de bord. Un nouveau nom s'applique aux tuiles et à la barre du bas ; le titre en haut d'une page est une carte que vous modifiez vous-même. L'œil ne masque une page que dans la barre.",
   add_page: "Ajouter une page",
   new_page: "Nouvelle page",
   sections_note:
@@ -239,11 +242,7 @@ export const fr: Locale = {
     "Le formulaire n'est pas disponible ici. Modifiez les paramètres dans le code du tableau de bord.",
   not_applied: "La dernière modification n'est pas encore prise en compte : {details}",
   pages: "Pages",
-  bar: "Barre",
   bar_home: "Accueil",
-  bar_note:
-    "La barre du bas permet de passer d'une de ces pages à l'autre. « Accueil » est toujours en premier. Une page masquée ne manque que dans la barre.",
-  bar_empty: "La barre apparaît dès qu'il existe une autre page que « Accueil ».",
   default_order: "Ordre par défaut",
   program: "Programme",
   phase: "Phase",
@@ -333,11 +332,9 @@ export const fr: Locale = {
   need_of: "{need} : {name}",
   admins_only:
     "Cette page est réservée aux administrateurs. Ils peuvent l'afficher pour tous dans les paramètres du tableau de bord.",
-  field_pages_note:
-    "Ces pages apparaissent d'elles-mêmes dès qu'il y a assez à montrer. Sans nom choisi, elles gardent le nom habituel.",
   show_to_everyone: "Afficher pour tous",
   show_to_everyone_note:
-    "Sinon, seuls les administrateurs voient ces pages. Cela allège le tableau de bord, mais ne protège rien : tout utilisateur de Home Assistant peut toujours lire les valeurs.",
+    "S'applique à la fois à Projets et à Technologie. Sinon, seuls les administrateurs voient ces pages. Cela allège le tableau de bord, mais ne protège rien : tout utilisateur de Home Assistant peut toujours lire les valeurs.",
   found_by_values: "Reconnu à ses valeurs",
   found_too_little: "Reconnu, mais encore trop peu pour une page",
   config_names:

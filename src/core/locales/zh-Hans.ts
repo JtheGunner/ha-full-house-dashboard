@@ -209,7 +209,10 @@ export const zhHans: Locale = {
   pair_same: "请选择两个不同的灯。",
   pair_taken: "其中一个已被关联。请先解除那一对。",
   pair_other_area: "两者必须位于同一区域，或都不属于任何区域。",
-  pages_note: "您自己的页面。底部的导航栏也会显示它们。",
+  pages_note:
+    "此仪表盘的所有页面。内容足够时，部分页面会自动出现；未填写名称时使用默认名称。眼睛图标只会在底部的导航栏中隐藏页面。",
+  pages_note_by_hand:
+    "此仪表盘的页面。新名称适用于磁贴和底部的导航栏；页面顶部的标题是一张卡片，需要您自行更改。眼睛图标只会在导航栏中隐藏页面。",
   add_page: "添加页面",
   new_page: "新页面",
   sections_note: "此页面由多个部分组成。请在仪表盘的代码中更改其内容。",
@@ -221,11 +224,7 @@ export const zhHans: Locale = {
   no_form: "表单在此处不可用。请在仪表盘的代码中更改设置。",
   not_applied: "最近一次更改尚未生效：{details}",
   pages: "页面",
-  bar: "导航栏",
   bar_home: "首页",
-  bar_note:
-    "底部的导航栏可在这些页面之间切换。“首页”始终排在第一位。隐藏的页面只是不出现在导航栏中。",
-  bar_empty: "除“首页”外还有其他页面时，导航栏就会出现。",
   default_order: "默认顺序",
   program: "程序",
   phase: "阶段",
@@ -314,10 +313,9 @@ export const zhHans: Locale = {
   count_storages: { other: "{count} 个存储" },
   need_of: "{need}：{name}",
   admins_only: "此页面供管理员使用。管理员可以在仪表盘设置中向所有人显示。",
-  field_pages_note: "内容足够时，这些页面会自动出现。未填写名称时使用默认名称。",
   show_to_everyone: "向所有人显示",
   show_to_everyone_note:
-    "否则只有管理员能看到这些页面。这只是为了让仪表盘保持简洁，并非保护措施：Home Assistant 的每个用户仍可读取这些数值。",
+    "同时适用于“项目”和“技术”。否则只有管理员能看到这些页面。这只是为了让仪表盘保持简洁，并非保护措施：Home Assistant 的每个用户仍可读取这些数值。",
   found_by_values: "根据数值识别",
   found_too_little: "已识别，但内容还不足以单独成页",
   config_names:

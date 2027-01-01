@@ -264,7 +264,10 @@ export const pl: Locale = {
   pair_same: "Wybierz dwa różne światła.",
   pair_taken: "Jedno z nich jest już połączone. Najpierw rozłącz tę parę.",
   pair_other_area: "Oba muszą być w tym samym obszarze albo oba bez obszaru.",
-  pages_note: "Twoje własne strony. Pasek na dole też je pokazuje.",
+  pages_note:
+    "Wszystkie strony tego panelu. Niektóre pojawiają się same, gdy jest co pokazać; bez własnej nazwy zachowują zwykłą. Oko ukrywa stronę tylko na pasku na dole.",
+  pages_note_by_hand:
+    "Strony tego panelu. Nowa nazwa obowiązuje na kafelkach i na pasku na dole; tytuł u góry strony to karta, którą zmienisz samodzielnie. Oko ukrywa stronę tylko na pasku.",
   add_page: "Dodaj stronę",
   new_page: "Nowa strona",
   sections_note: "Ta strona składa się z sekcji. Jej zawartość zmienisz w kodzie panelu.",
@@ -277,11 +280,7 @@ export const pl: Locale = {
   no_form: "Formularz nie jest tu dostępny. Zmień ustawienia w kodzie panelu.",
   not_applied: "Ostatnia zmiana jeszcze nie działa: {details}",
   pages: "Strony",
-  bar: "Pasek",
   bar_home: "Start",
-  bar_note:
-    "Pasek na dole przełącza między tymi stronami. „Start” jest zawsze pierwszy. Ukrytej strony brakuje tylko na pasku.",
-  bar_empty: "Pasek pojawi się, gdy oprócz „Start” będzie jeszcze jakaś strona.",
   default_order: "Domyślna kolejność",
   program: "Program",
   phase: "Faza",
@@ -456,11 +455,9 @@ export const pl: Locale = {
   need_of: "{need}: {name}",
   admins_only:
     "Ta strona jest dla administratorów. Mogą ją pokazać wszystkim w ustawieniach panelu.",
-  field_pages_note:
-    "Te strony pojawiają się same, gdy jest co pokazać. Bez własnej nazwy zachowują zwykłą.",
   show_to_everyone: "Pokaż wszystkim",
   show_to_everyone_note:
-    "W przeciwnym razie strony te widzą tylko administratorzy. To porządkuje panel i nie jest zabezpieczeniem: każdy użytkownik Home Assistant nadal może odczytać wartości.",
+    "Dotyczy łącznie stron Projekty i Technika. W przeciwnym razie strony te widzą tylko administratorzy. To porządkuje panel i nie jest zabezpieczeniem: każdy użytkownik Home Assistant nadal może odczytać wartości.",
   found_by_values: "Rozpoznane po wartościach",
   found_too_little: "Rozpoznane, ale to jeszcze za mało na stronę",
   config_names:

@@ -264,7 +264,10 @@ export const cs: Locale = {
   pair_same: "Vyberte dvě různá světla.",
   pair_taken: "Jedno z nich už je propojené. Nejprve tuto dvojici rozpojte.",
   pair_other_area: "Obě musí být ve stejné oblasti, nebo obě bez oblasti.",
-  pages_note: "Vaše vlastní stránky. Zobrazuje je i lišta dole.",
+  pages_note:
+    "Všechny stránky tohoto ovládacího panelu. Některé se objeví samy, jakmile je co ukázat; bez vlastního názvu si ponechají obvyklý. Oko skryje stránku jen v liště dole.",
+  pages_note_by_hand:
+    "Stránky tohoto ovládacího panelu. Nový název platí pro dlaždice a lištu dole; titulek nahoře na stránce je karta, kterou změníte sami. Oko skryje stránku jen v liště.",
   add_page: "Přidat stránku",
   new_page: "Nová stránka",
   sections_note: "Tato stránka se skládá ze sekcí. Její obsah změníte v kódu ovládacího panelu.",
@@ -277,11 +280,7 @@ export const cs: Locale = {
   no_form: "Formulář tu není k dispozici. Změňte nastavení v kódu ovládacího panelu.",
   not_applied: "Poslední změna zatím neplatí: {details}",
   pages: "Stránky",
-  bar: "Lišta",
   bar_home: "Domů",
-  bar_note:
-    "Lišta dole přepíná mezi těmito stránkami. „Domů“ je vždy první. Skrytá stránka chybí jen v liště.",
-  bar_empty: "Lišta se objeví, jakmile bude kromě „Domů“ ještě nějaká stránka.",
   default_order: "Výchozí pořadí",
   program: "Program",
   phase: "Fáze",
@@ -455,11 +454,9 @@ export const cs: Locale = {
   },
   need_of: "{need}: {name}",
   admins_only: "Tato stránka je pro správce. V nastavení ovládacího panelu ji mohou zobrazit všem.",
-  field_pages_note:
-    "Tyto stránky se objeví samy, jakmile je co ukázat. Bez vlastního názvu si ponechají obvyklý.",
   show_to_everyone: "Zobrazit všem",
   show_to_everyone_note:
-    "Jinak tyto stránky vidí jen správci. Udržuje to ovládací panel přehledný a není to ochrana: hodnoty si může přečíst každý uživatel Home Assistant.",
+    "Platí společně pro stránky Projekty a Technika. Jinak tyto stránky vidí jen správci. Udržuje to ovládací panel přehledný a není to ochrana: hodnoty si může přečíst každý uživatel Home Assistant.",
   found_by_values: "Rozpoznáno podle hodnot",
   found_too_little: "Rozpoznáno, ale na stránku je toho zatím málo",
   config_names:

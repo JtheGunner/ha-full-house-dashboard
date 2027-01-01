@@ -218,7 +218,10 @@ export const sv: Locale = {
   pair_same: "Välj två olika lampor.",
   pair_taken: "En av de två är redan ihopkopplad. Koppla isär det paret först.",
   pair_other_area: "Båda måste vara i samma område, eller ingen av dem i något.",
-  pages_note: "Dina egna sidor. Menyraden längst ner visar dem också.",
+  pages_note:
+    "Alla sidor på den här kontrollpanelen. Vissa visas av sig själva när det finns tillräckligt för dem; utan ett eget namn behåller de det vanliga. Ögat döljer bara en sida i menyraden längst ner.",
+  pages_note_by_hand:
+    "Sidorna på den här kontrollpanelen. Ett nytt namn gäller för brickor och menyraden längst ner; rubriken överst på en sida är ett kort som du ändrar själv. Ögat döljer bara en sida i menyraden.",
   add_page: "Lägg till sida",
   new_page: "Ny sida",
   sections_note: "Den här sidan består av sektioner. Ändra innehållet i koden för kontrollpanelen.",
@@ -232,11 +235,7 @@ export const sv: Locale = {
     "Formuläret är inte tillgängligt här. Ändra inställningarna i koden för kontrollpanelen.",
   not_applied: "Den senaste ändringen gäller inte än: {details}",
   pages: "Sidor",
-  bar: "Menyrad",
   bar_home: "Start",
-  bar_note:
-    "Menyraden längst ner växlar mellan de här sidorna. ”Start” är alltid först. En dold sida saknas bara i menyraden.",
-  bar_empty: "Menyraden visas så snart det finns en sida utöver ”Start”.",
   default_order: "Standardordning",
   program: "Program",
   phase: "Fas",
@@ -329,11 +328,9 @@ export const sv: Locale = {
   need_of: "{need}: {name}",
   admins_only:
     "Den här sidan är för administratörer. De kan visa den för alla i kontrollpanelens inställningar.",
-  field_pages_note:
-    "De här sidorna visas av sig själva när det finns tillräckligt för dem. Utan ett eget namn behåller de det vanliga.",
   show_to_everyone: "Visa för alla",
   show_to_everyone_note:
-    "Annars ser bara administratörer de här sidorna. Det håller kontrollpanelen överskådlig och är inget skydd: alla användare av Home Assistant kan ändå läsa värdena.",
+    "Gäller för Projekt och Teknik tillsammans. Annars ser bara administratörer de här sidorna. Det håller kontrollpanelen överskådlig och är inget skydd: alla användare av Home Assistant kan ändå läsa värdena.",
   found_by_values: "Igenkänt på värdena",
   found_too_little: "Igenkänt, men ännu för lite för en sida",
   config_names:

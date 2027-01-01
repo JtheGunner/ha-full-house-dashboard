@@ -167,42 +167,63 @@ export function orderBar(
 export const resetBarOrder = (config: FullHouseConfig): FullHouseConfig =>
   changeBar(config, { order: undefined });
 
-/** Gives a page another name in the bar, or none. */
-function renameInBar(config: FullHouseConfig, from: string, to?: string): FullHouseConfig {
-  if (!config.bar || from === to) return config;
-  const renamed = (paths: string[] = []): string[] =>
-    paths.flatMap((path) => (path !== from ? [path] : to === undefined ? [] : [to]));
-  return changeBar(config, {
-    hide: renamed(config.bar.hide),
-    order: renamed(config.bar.order),
-  });
-}
+/** The addresses of the user's own pages. */
+export const ownPaths = ({ views = [] }: FullHouseConfig): string[] => views.map(viewPath);
 
 /** Whether another page has this path. */
-export const isPathTaken = (config: FullHouseConfig, index: number, path: string): boolean =>
+const isPathTaken = (paths: string[], index: number, path: string): boolean =>
   [HOME_PATH, ...Object.values<string>(TOPIC_PATHS)].includes(path) ||
-  (config.views ?? []).some((view, other) => other !== index && viewPath(view, other) === path);
+  paths.some((other, place) => place !== index && other === path);
 
-/** Removes a page, also from the bar, which knows it as `inBar`. */
+/**
+ * How the bar knows each own page after a change; `known` is how it did before. It follows an
+ * address, except to one that another page has: that cannot be saved, and nothing could tell the
+ * two apart afterwards.
+ */
+export function pathsInBar(config: FullHouseConfig, known: string[]): string[] {
+  const paths = ownPaths(config);
+  let next = paths.map((path, index) => (isPathTaken(paths, index, path) ? known[index]! : path));
+  // A page that keeps its former path can make another one keep its own, and so on.
+  for (let round = 1; round < paths.length; round += 1) {
+    const now = next;
+    next = now.map((path, index) => (isPathTaken(now, index, path) ? known[index]! : path));
+  }
+  return next;
+}
+
+/** Changes the paths of own pages in the bar from `known` to what they are now. */
+function followPages(config: FullHouseConfig, known: string[]): FullHouseConfig {
+  const next = pathsInBar(config, known);
+  if (!config.bar || next.every((path, index) => path === known[index])) return config;
+  const renamed = (paths: string[] = []): string[] =>
+    paths.map((path) => next[known.indexOf(path)] ?? path);
+  return changeBar(config, { hide: renamed(config.bar.hide), order: renamed(config.bar.order) });
+}
+
+/** Removes a page, also from the bar, which knows the own pages as `known`. */
 export function removePage(
   config: FullHouseConfig,
   index: number,
-  inBar = viewPath(config.views![index]!, index),
+  known = ownPaths(config),
 ): FullHouseConfig {
-  const next = changePages(config, (views) => views.filter((_, other) => other !== index));
-  return renameInBar(next, inBar);
+  const isOther = (_: unknown, other: number): boolean => other !== index;
+  const without = (paths: string[] = []): string[] => paths.filter((path) => path !== known[index]);
+  const next = changePages(config, (views) => views.filter(isOther));
+  return followPages(
+    changeBar(next, { hide: without(config.bar?.hide), order: without(config.bar?.order) }),
+    known.filter(isOther),
+  );
 }
 
 /**
- * Changes one page in its place; everything it does not know stays. The bar knows the page as
- * `inBar` and follows its path, except to one that another page has: that cannot be saved, and
- * nothing could tell the two apart afterwards.
+ * Changes one page in its place; everything it does not know stays. The bar knows the own pages as
+ * `known` and follows their paths.
  */
 export function changePage(
   config: FullHouseConfig,
   index: number,
   change: Partial<ViewConfig>,
-  inBar = viewPath(config.views![index]!, index),
+  known = ownPaths(config),
 ): FullHouseConfig {
   const views = (config.views ?? []).map((view, other) => {
     if (other !== index) return view;
@@ -210,10 +231,7 @@ export function changePage(
     if (!next.icon) delete next.icon;
     return next;
   });
-  const next = { ...config, views };
-  const path = viewPath(views[index]!, index);
-  if (!("path" in change) || isPathTaken(config, index, path)) return next;
-  return renameInBar(next, inBar, path);
+  return followPages({ ...config, views }, known);
 }
 
 /** The popups with changes of their own, those of a whole kind first. */

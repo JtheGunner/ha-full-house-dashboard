@@ -17,6 +17,7 @@ import {
   mergeSettings,
   orderBar,
   orderRooms,
+  pathsInBar,
   popupEntries,
   removePage,
   removePopup,
@@ -215,6 +216,33 @@ describe("the bar", () => {
     expect(changePage(config, 0, { path: "b" }).bar).toBe(config.bar);
     expect(removePage(moved, 0).bar).toEqual({ order: ["b"] });
     expect(removePage(removePage(moved, 0), 0)).toEqual({ type });
+  });
+
+  it("knows a page by its former address as long as another one has the new one", () => {
+    const at = (...paths: string[]): FullHouseConfig => ({
+      type,
+      views: paths.map((path) => ({ title: path, path, cards: [] })),
+    });
+    expect(pathsInBar(at("a", "a"), ["a", "b"])).toEqual(["a", "b"]);
+    expect(pathsInBar(at("a", "topic-today"), ["a", "b"])).toEqual(["a", "b"]);
+    expect(pathsInBar(at("c", "a"), ["a", "b"])).toEqual(["c", "a"]);
+    // The bar still has "b" for the second page, so the first cannot have it there yet.
+    expect(pathsInBar(at("b", "home"), ["a", "b"])).toEqual(["a", "b"]);
+  });
+
+  it("follows two pages that swap their addresses", () => {
+    const config: FullHouseConfig = {
+      type,
+      views: [
+        { title: "A", path: "a", cards: [] },
+        { title: "B", path: "a", cards: [] },
+      ],
+      bar: { hide: ["b"], order: ["b", "a"] },
+    };
+    expect(changePage(config, 0, { path: "b" }, ["a", "b"]).bar).toEqual({
+      hide: ["a"],
+      order: ["a", "b"],
+    });
   });
 
   it.each<[unknown, RegExp]>([

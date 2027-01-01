@@ -219,7 +219,10 @@ export const ptBR: Locale = {
   pair_same: "Escolha duas luzes diferentes.",
   pair_taken: "Um dos dois já está conectado. Separe esse par primeiro.",
   pair_other_area: "Os dois precisam estar na mesma área, ou em nenhuma.",
-  pages_note: "Suas próprias páginas. A barra inferior também as mostra.",
+  pages_note:
+    "Todas as páginas desta dashboard. Algumas aparecem sozinhas quando há o suficiente para mostrar; sem um nome seu, elas mantêm o de sempre. O olho só oculta uma página na barra inferior.",
+  pages_note_by_hand:
+    "As páginas desta dashboard. Um novo nome vale para os blocos e a barra inferior; o título no topo de uma página é um cartão que você mesmo altera. O olho só oculta uma página na barra.",
   add_page: "Adicionar página",
   new_page: "Nova página",
   sections_note: "Esta página é formada por seções. Altere o conteúdo no código da dashboard.",
@@ -232,11 +235,7 @@ export const ptBR: Locale = {
   no_form: "O formulário não está disponível aqui. Altere as configurações no código da dashboard.",
   not_applied: "A última alteração ainda não está valendo: {details}",
   pages: "Páginas",
-  bar: "Barra",
   bar_home: "Início",
-  bar_note:
-    "A barra inferior alterna entre estas páginas. “Início” vem sempre primeiro. Uma página oculta só fica fora da barra.",
-  bar_empty: "A barra aparece assim que houver outra página além de “Início”.",
   default_order: "Ordem padrão",
   program: "Programa",
   phase: "Fase",
@@ -326,11 +325,9 @@ export const ptBR: Locale = {
   need_of: "{need}: {name}",
   admins_only:
     "Esta página é para administradores. Eles podem mostrá-la a todos nas configurações da dashboard.",
-  field_pages_note:
-    "Estas páginas aparecem sozinhas quando há o suficiente para mostrar. Sem um nome seu, elas mantêm o de sempre.",
   show_to_everyone: "Mostrar a todos",
   show_to_everyone_note:
-    "Caso contrário, só administradores veem estas páginas. Isso mantém a dashboard organizada e não é uma proteção: qualquer usuário do Home Assistant ainda pode ler os valores.",
+    "Vale para Projetos e Tecnologia ao mesmo tempo. Caso contrário, só administradores veem estas páginas. Isso mantém a dashboard organizada e não é uma proteção: qualquer usuário do Home Assistant ainda pode ler os valores.",
   found_by_values: "Reconhecido pelos seus valores",
   found_too_little: "Reconhecido, mas ainda é pouco para uma página",
   config_names:

@@ -222,7 +222,10 @@ export const nl: Locale = {
   pair_same: "Kies twee verschillende lampen.",
   pair_taken: "Een van de twee is al gekoppeld. Koppel dat paar eerst los.",
   pair_other_area: "Beide moeten in dezelfde ruimte zijn, of beide in geen enkele.",
-  pages_note: "Je eigen pagina's. De balk onderaan toont ze ook.",
+  pages_note:
+    "Alle pagina's van dit dashboard. Sommige verschijnen vanzelf zodra er genoeg voor is; zonder eigen naam houden ze de gewone. Het oog verbergt een pagina alleen in de balk onderaan.",
+  pages_note_by_hand:
+    "De pagina's van dit dashboard. Een nieuwe naam geldt voor tegels en de balk onderaan; de titel bovenaan een pagina is een kaart die je zelf wijzigt. Het oog verbergt een pagina alleen in de balk.",
   add_page: "Pagina toevoegen",
   new_page: "Nieuwe pagina",
   sections_note:
@@ -237,11 +240,7 @@ export const nl: Locale = {
     "Het formulier is hier niet beschikbaar. Wijzig de instellingen in de code van het dashboard.",
   not_applied: "De laatste wijziging geldt nog niet: {details}",
   pages: "Pagina's",
-  bar: "Balk",
   bar_home: "Start",
-  bar_note:
-    "Met de balk onderaan wissel je tussen deze pagina's. ‘Start’ staat altijd vooraan. Een verborgen pagina ontbreekt alleen in de balk.",
-  bar_empty: "De balk verschijnt zodra er naast ‘Start’ nog een pagina is.",
   default_order: "Standaardvolgorde",
   program: "Programma",
   phase: "Fase",
@@ -331,11 +330,9 @@ export const nl: Locale = {
   need_of: "{need}: {name}",
   admins_only:
     "Deze pagina is voor beheerders. Zij kunnen haar in de dashboardinstellingen aan iedereen tonen.",
-  field_pages_note:
-    "Deze pagina's verschijnen vanzelf zodra er genoeg voor is. Zonder eigen naam houden ze de gewone.",
   show_to_everyone: "Aan iedereen tonen",
   show_to_everyone_note:
-    "Anders zien alleen beheerders deze pagina's. Dat houdt het dashboard overzichtelijk en is geen beveiliging: elke gebruiker van Home Assistant kan de waarden nog lezen.",
+    "Geldt voor Projecten en Techniek samen. Anders zien alleen beheerders deze pagina's. Dat houdt het dashboard overzichtelijk en is geen beveiliging: elke gebruiker van Home Assistant kan de waarden nog lezen.",
   found_by_values: "Herkend aan de waarden",
   found_too_little: "Herkend, maar nog te weinig voor een pagina",
   config_names:

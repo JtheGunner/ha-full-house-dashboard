@@ -220,7 +220,10 @@ export const it: Locale = {
   pair_same: "Scegli due luci diverse.",
   pair_taken: "Uno dei due è già collegato. Scollega prima quella coppia.",
   pair_other_area: "Entrambi devono essere nella stessa area, oppure in nessuna.",
-  pages_note: "Le tue pagine personali. Anche la barra in basso le mostra.",
+  pages_note:
+    "Tutte le pagine di questa plancia. Alcune compaiono da sole quando c'è abbastanza da mostrare; senza un nome tuo mantengono quello abituale. L'occhio nasconde una pagina solo nella barra in basso.",
+  pages_note_by_hand:
+    "Le pagine di questa plancia. Un nuovo nome vale per i riquadri e per la barra in basso; il titolo in cima a una pagina è una scheda che modifichi tu. L'occhio nasconde una pagina solo nella barra.",
   add_page: "Aggiungi pagina",
   new_page: "Nuova pagina",
   sections_note:
@@ -234,11 +237,7 @@ export const it: Locale = {
   no_form: "Il modulo non è disponibile qui. Modifica le impostazioni nel codice della plancia.",
   not_applied: "L'ultima modifica non è ancora attiva: {details}",
   pages: "Pagine",
-  bar: "Barra",
   bar_home: "Home",
-  bar_note:
-    "La barra in basso permette di passare da una di queste pagine all'altra. «Home» è sempre la prima. Una pagina nascosta manca solo nella barra.",
-  bar_empty: "La barra compare non appena c'è una pagina oltre a «Home».",
   default_order: "Ordine predefinito",
   program: "Programma",
   phase: "Fase",
@@ -328,11 +327,9 @@ export const it: Locale = {
   need_of: "{need}: {name}",
   admins_only:
     "Questa pagina è per gli amministratori. Possono mostrarla a tutti nelle impostazioni della plancia.",
-  field_pages_note:
-    "Queste pagine compaiono da sole quando c'è abbastanza da mostrare. Senza un nome tuo mantengono quello abituale.",
   show_to_everyone: "Mostra a tutti",
   show_to_everyone_note:
-    "Altrimenti solo gli amministratori vedono queste pagine. Serve a tenere ordinata la plancia e non è una protezione: ogni utente di Home Assistant può comunque leggere i valori.",
+    "Vale insieme per Progetti e Tecnologia. Altrimenti solo gli amministratori vedono queste pagine. Serve a tenere ordinata la plancia e non è una protezione: ogni utente di Home Assistant può comunque leggere i valori.",
   found_by_values: "Riconosciuto dai suoi valori",
   found_too_little: "Riconosciuto, ma ancora troppo poco per una pagina",
   config_names:

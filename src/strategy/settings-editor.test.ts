@@ -6,7 +6,7 @@ import {
   PAIR,
   type FixtureEntity,
 } from "../../test/fixture";
-import { detector } from "../../test/homes/parts";
+import { contact, detector, machine } from "../../test/homes/parts";
 import { repository, speedTest } from "../../test/homes/topic-pages";
 import { find, findAll, mount, textOf } from "../../test/mount";
 import type { StyleBackground } from "../core/background";
@@ -352,19 +352,16 @@ describe("fh-settings-editor", () => {
     expect(problem(element)).toBe("");
   });
 
-  it("keeps the open page open when it is moved", async () => {
-    const element = await editor({
-      views: [
-        { title: "A", cards: [] },
-        { title: "B", cards: [] },
-      ],
-    });
+  it("keeps the open page open when it is moved, and its place in `views`", async () => {
+    const views = [
+      { title: "A", cards: [] },
+      { title: "B", cards: [] },
+    ];
+    const element = await editor({ views });
     await press(element, labelled("Edit: A"));
     await down(element, "Move: A");
-    expect(saved[0]!.views!.map(({ title, path }) => `${title} ${path}`)).toEqual([
-      "B page-2",
-      "A page-1",
-    ]);
+    expect(rows(element, "pages")).toEqual(["B", "A"]);
+    expect(saved).toEqual([{ type, views, bar: { order: ["page-2"] } }]);
     expect(find<Form>(element, "[data-list=pages] ha-form").data.title).toBe("A");
   });
 
@@ -544,20 +541,148 @@ describe("the link to what was found", () => {
   });
 });
 
-describe("the pages Projects and Technology", () => {
-  const group = "[data-group=topic_projects_technology]";
+describe("the list of all pages", () => {
+  const doors = ["front", "back"].map((name) => detector("door", name));
+  const views = [
+    { title: "Energy", path: "energy", cards: [] },
+    { title: "Garden", path: "garden", cards: [] },
+    { title: "Inside", path: "inside", cards: [], subview: true },
+  ];
+  const FORM = "[data-group=pages] ha-form";
+  const names = (element: SettingsEditor): string[] =>
+    find<Form>(element, FORM).schema.map(({ name }) => name);
+  const labels = (element: SettingsEditor): string[] => {
+    const { schema, computeLabel } = find<
+      Form & { computeLabel: (field: { name: string }) => string }
+    >(element, FORM);
+    return schema.map(computeLabel);
+  };
+  const buttons = (element: SettingsEditor, list: string): (string | null)[] =>
+    findAll(element, `ul[data-list=${list}] button`).map((button) =>
+      button.getAttribute("aria-label"),
+    );
 
-  it("can be named and shown to everybody, where the home has something of them", async () => {
-    const element = await editor({}, [...repository("notes"), ...speedTest()]);
-    expect(find<Form>(element, `${group} ha-form`).data).toEqual({
+  it("has each page once: Start, those of the bar in its order, and subviews", async () => {
+    const element = await editor({ views }, doors);
+    expect(rows(element, "start")).toEqual(["Home"]);
+    expect(rows(element, "pages")).toEqual(["Security", "Energy", "Garden"]);
+    expect(rows(element, "subviews")).toEqual(["Inside"]);
+    const groups = findAll(element, "details").map(({ dataset }) => dataset.group);
+    expect(groups).toContain("pages");
+    expect(groups).not.toContain("bar");
+    expect(groups).not.toContain("topic_projects_technology");
+    expect(textOf(find(element, "[data-group=pages] .note"))).toMatch(/^All pages of this/);
+  });
+
+  it("offers for each page only what can be done with it", async () => {
+    const element = await editor({ views }, doors);
+    expect(buttons(element, "start")).toEqual(["Edit: Home"]);
+    expect(buttons(element, "pages").slice(0, 7)).toEqual([
+      "Move: Security",
+      "Hide: Security",
+      "Edit: Security",
+      "Move: Energy",
+      "Hide: Energy",
+      "Remove: Energy",
+      "Edit: Energy",
+    ]);
+    expect(buttons(element, "subviews")).toEqual(["Remove: Inside", "Edit: Inside"]);
+  });
+
+  it("sorts automatic pages and own ones by keyboard, without touching `views`", async () => {
+    const element = await editor({ views }, doors);
+    expect(findAll(element, ".reset-bar")).toHaveLength(0);
+    await down(element, "Move: Security", "pages");
+    expect(textOf(find(element, ".announcement"))).toBe("Security: 2 / 3");
+    expect(rows(element, "pages")).toEqual(["Energy", "Security", "Garden"]);
+    await down(element, "Move: Energy", "pages");
+    await down(element, "Move: Energy", "pages");
+    expect(rows(element, "pages")).toEqual(["Security", "Garden", "Energy"]);
+    await press(element, ".reset-bar");
+    expect(saved).toEqual([
+      { type, views, bar: { order: ["energy"] } },
+      { type, views },
+      { type, views, bar: { order: ["topic-security", "garden"] } },
+      { type, views },
+    ]);
+  });
+
+  it("hides a page, which stays in the list", async () => {
+    const element = await editor({ views }, doors);
+    for (const page of ["Security", "Garden"]) {
+      await press(element, labelled(`Hide: ${page}`));
+      expect(rows(element, "pages")).toEqual(["Security", "Energy", "Garden"]);
+      expect(findAll(element, "li.hidden").map(textOf)).toEqual([page]);
+      await press(element, labelled(`Show: ${page}`));
+    }
+    expect(saved).toEqual([
+      { type, views, bar: { hide: ["topic-security"] } },
+      { type, views },
+      { type, views, bar: { hide: ["garden"] } },
+      { type, views },
+    ]);
+  });
+
+  it("has only Start where there is nothing to change to", async () => {
+    const element = await editor();
+    expect(rows(element, "start")).toEqual(["Home"]);
+    expect(rows(element, "pages")).toEqual([]);
+    expect(findAll(element, ".add-page")).toHaveLength(1);
+  });
+
+  it("names an automatic page while its row and its form stay", async () => {
+    const element = await editor({ views }, doors);
+    await press(element, labelled("Edit: Security"));
+    const form = find<Form>(element, FORM);
+    expect(labels(element)).toEqual(["Name"]);
+    expect(form.data).toEqual({ security: "" });
+    await fill(element, "[data-list=pages]", { security: "Safety " });
+    expect(saved.at(-1)).toEqual({ type, views, topics: { names: { security: "Safety " } } });
+    expect(form.data.security).toBe("Safety ");
+    expect(rows(element, "pages")[0]).toMatch(/^Safety/);
+    await fill(element, "[data-list=pages]", { security: "  " });
+    expect(saved.at(-1)).toEqual({ type, views });
+    expect(rows(element, "pages")[0]).toMatch(/^Security/);
+    expect(find(element, FORM)).toBe(form);
+  });
+
+  it("names Start in the bar", async () => {
+    const element = await editor();
+    await press(element, labelled("Edit: Home"));
+    await fill(element, "[data-list=start]", { home: "Base " });
+    expect(find<Form>(element, FORM).data).toEqual({ home: "Base " });
+    expect(rows(element, "start")[0]).toMatch(/^Base/);
+    await fill(element, "[data-list=start]", { home: "" });
+    expect(saved).toEqual([{ type, bar: { home: "Base " } }, { type }]);
+  });
+
+  it("has a field for each topic of a shared page", async () => {
+    const shared = [...machine("washer", "miele", "bath"), ...contact("front")];
+    const element = await editor({}, shared);
+    await press(element, labelled("Edit: At home"));
+    expect(labels(element)).toEqual(["Household", "Security"]);
+    await fill(element, "[data-list=pages]", { household: "Chores" });
+    expect(saved).toEqual([{ type, topics: { names: { household: "Chores" } } }]);
+    expect(rows(element, "pages")[0]).toMatch(/^Chores and Security/);
+  });
+
+  it("names Projects and Technology and shows them to everybody", async () => {
+    const element = await editor({}, [
+      ...repository("notes"),
+      ...repository("tools"),
+      ...speedTest(),
+    ]);
+    await press(element, labelled("Edit: Projects and technology"));
+    expect(find<Form>(element, FORM).data).toEqual({
       development: "",
       technology: "",
       show_to_everyone: false,
     });
-    await fill(element, group, { development: "Work" });
-    await fill(element, group, { show_to_everyone: true });
-    await fill(element, group, { development: "  " });
-    await fill(element, group, { show_to_everyone: false });
+    expect(labels(element)).toEqual(["Projects", "Technology", "Show to everybody"]);
+    await fill(element, "[data-list=pages]", { development: "Work" });
+    await fill(element, "[data-list=pages]", { show_to_everyone: true });
+    await fill(element, "[data-list=pages]", { development: "  " });
+    await fill(element, "[data-list=pages]", { show_to_everyone: false });
     expect(saved).toEqual([
       { type, topics: { names: { development: "Work" } } },
       { type, topics: { names: { development: "Work" }, show_to_everyone: true } },
@@ -566,80 +691,91 @@ describe("the pages Projects and Technology", () => {
     ]);
   });
 
-  it("have no settings in another home, unless there are some", async () => {
-    expect(findAll(await editor(), group)).toHaveLength(0);
-    const topics = { names: { technology: "Machines" } };
-    expect(findAll(await editor({ topics }), group)).toHaveLength(1);
-  });
-});
-
-describe("the bar", () => {
-  const doors = ["front", "back"].map((name) => detector("door", name));
-  const views = [
-    { title: "Energy", path: "energy", cards: [] },
-    { title: "Garden", path: "garden", cards: [] },
-    { title: "Inside", path: "inside", cards: [], subview: true },
-  ];
-
-  it("lists the pages besides the home page, sorts them by keyboard and goes back", async () => {
-    const element = await editor({ views }, doors);
-    expect(rows(element, "bar")).toEqual(["Security", "Energy", "Garden"]);
-    expect(findAll(element, ".reset-bar")).toHaveLength(0);
-    await down(element, "Move: Security", "bar");
-    expect(textOf(find(element, ".announcement"))).toBe("Security: 2 / 3");
-    expect(rows(element, "bar")).toEqual(["Energy", "Security", "Garden"]);
-    await press(element, ".reset-bar");
-    expect(saved).toEqual([
-      { type, views, bar: { order: ["energy"] } },
-      { type, views },
-    ]);
-  });
-
-  it("hides a page, which stays in the list", async () => {
-    const element = await editor({}, doors);
-    await press(element, labelled("Hide: Security"));
-    expect(rows(element, "bar")).toEqual(["Security"]);
-    await press(element, labelled("Show: Security"));
-    expect(saved).toEqual([{ type, bar: { hide: ["topic-security"] } }, { type }]);
-  });
-
-  it("says when there is nothing to change to", async () => {
-    expect(textOf(find(await editor(), "[data-group=bar] .note"))).toMatch(/^The bar appears as/);
-  });
-
-  it("keeps pages apart while an address on the way is that of another page", async () => {
-    const element = await editor({ views, bar: { hide: ["energy"], order: ["garden", "energy"] } });
-    await press(element, labelled("Edit: Garden"));
-    for (const path of ["energy", "energy-2"]) await fill(element, "[data-list=pages]", { path });
-    expect(saved).toHaveLength(1);
-    expect(saved[0]!.bar).toEqual({ hide: ["energy"], order: ["energy-2", "energy"] });
-    await press(element, labelled("Remove: Energy"));
-    expect(saved[1]!.bar).toEqual({ order: ["energy-2"] });
-  });
-
-  it("is there after Take control where the dashboard has one, with the pages that are left", async () => {
-    const page = (path: string): object => ({ title: path, path });
-    const card = {
-      type: "custom:fh-navigation-card",
-      pages: ["home", "topic-today", "topic-household", "energy"].map(page),
-    };
-    const show = async (cards: object[]): Promise<SettingsEditor> => {
-      forgetDashboards();
-      noteDashboard(null, {
-        full_house: { type },
-        views: ["home", "topic-household", "energy"].map((path) => ({ path, cards })),
-      });
-      const element = await editor();
-      element.isTakenOver = true;
-      await settled(element);
-      return element;
-    };
-    const element = await show([{ type: "vertical-stack", cards: [card] }]);
-    expect(rows(element, "bar")).toEqual(["topic-household", "energy"]);
-    await press(element, labelled("Hide: energy"));
-    expect(saved).toEqual([{ type, bar: { hide: ["energy"] } }]);
-    expect(findAll(await show([]), "[data-group=bar]")).toHaveLength(0);
+  it("has the switch for everybody on each of both pages, as one setting", async () => {
     forgetDashboards();
+    noteDashboard(null, {
+      full_house: { type },
+      views: ["topic-projects", "topic-technology"].map((path) => ({ path, cards: [] })),
+    });
+    const element = await editor();
+    element.isTakenOver = true;
+    await settled(element);
+    await press(element, labelled("Edit: Projects"));
+    expect(names(element)).toEqual(["development", "show_to_everyone"]);
+    await fill(element, "[data-list=pages]", { show_to_everyone: true });
+    await press(element, labelled("Edit: Technology"));
+    expect(names(element)).toEqual(["technology", "show_to_everyone"]);
+    expect(find<Form>(element, FORM).data.show_to_everyone).toBe(true);
+    forgetDashboards();
+  });
+
+  it("has no row for a name whose page is not there, and keeps the name", async () => {
+    const topics = { names: { technology: "Machines", today: "Agenda" } };
+    const element = await editor({ topics }, doors);
+    expect(rows(element, "pages")).toEqual(["Security"]);
+    await press(element, labelled("Edit: Security"));
+    await fill(element, "[data-list=pages]", { security: "Safety" });
+    await fill(element, "[data-list=pages]", { security: "" });
+    await press(element, labelled("Hide: Security"));
+    expect(saved[0]!.topics!.names).toEqual({ ...topics.names, security: "Safety" });
+    expect(saved.at(-1)).toEqual({ type, topics, bar: { hide: ["topic-security"] } });
+  });
+
+  it("lets a subview be changed and removed", async () => {
+    const element = await editor({ views });
+    await press(element, labelled("Edit: Inside"));
+    const form = find(element, FORM);
+    await fill(element, "[data-list=subviews]", { title: "Indoors" });
+    expect(find(element, FORM)).toBe(form);
+    expect(saved[0]!.views![2]).toEqual({ ...views[2], title: "Indoors" });
+    await press(element, labelled("Remove: Indoors"));
+    expect(saved[1]).toEqual({ type, views: views.slice(0, 2) });
+  });
+
+  describe("while an address on the way is that of another page", () => {
+    const bar = { hide: ["energy"], order: ["garden", "energy"] };
+    const typePath = async (element: SettingsEditor, ...paths: string[]): Promise<void> => {
+      for (const path of paths) await fill(element, "[data-list=pages]", { path });
+    };
+
+    it("keeps both pages with their places, and the form", async () => {
+      const element = await editor({ views, bar });
+      await press(element, labelled("Edit: Garden"));
+      const form = find(element, FORM);
+      await typePath(element, "energy");
+      expect(rows(element, "pages").map((row) => row.slice(0, 6))).toEqual(["Garden", "Energy"]);
+      expect(find<Form>(element, FORM).data.path).toBe("energy");
+      await typePath(element, "energy-2");
+      expect(find(element, FORM)).toBe(form);
+      expect(saved).toHaveLength(1);
+      expect(saved[0]!.bar).toEqual({ hide: ["energy"], order: ["energy-2", "energy"] });
+      await press(element, labelled("Remove: Energy"));
+      expect(saved[1]!.bar).toEqual({ order: ["energy-2"] });
+    });
+
+    it("keeps the row in its place with no address at all, and takes the next one", async () => {
+      const element = await editor({ views, bar });
+      await press(element, labelled("Edit: Garden"));
+      await typePath(element, "");
+      expect(saved).toEqual([]);
+      expect(rows(element, "pages")[0]).toMatch(/^Garden/);
+      await typePath(element, "green");
+      expect(saved[0]!.bar).toEqual({ hide: ["energy"], order: ["green", "energy"] });
+    });
+
+    it("lets the bar follow once the other page has made way", async () => {
+      const element = await editor({ views, bar });
+      await press(element, labelled("Edit: Garden"));
+      await typePath(element, "energy");
+      await press(element, labelled("Edit: Energy"));
+      await typePath(element, "power");
+      expect(saved.map((config) => config.bar)).toEqual([
+        { hide: ["power"], order: ["energy", "power"] },
+      ]);
+      await down(element, "Move: Garden", "pages");
+      expect(rows(element, "pages")[1]).toBe("Garden");
+      expect(saved.at(-1)!.bar).toEqual({ hide: ["power"] });
+    });
   });
 });
 
@@ -653,8 +789,21 @@ describe("after Home Assistant has taken control", () => {
   const groups = (element: SettingsEditor): (string | undefined)[] =>
     findAll(element, "details").map((group) => group.dataset.group);
 
-  it("offers no pages, because they are arranged by hand", async () => {
-    expect(groups(await editor())).toContain("pages");
+  const onDashboard = async (paths: string[], cards: object[]): Promise<SettingsEditor> => {
+    forgetDashboards();
+    noteDashboard(null, { full_house: { type }, views: paths.map((path) => ({ path, cards })) });
+    return takenOver({ views: [{ title: "Energy", path: "energy", cards: [] }] });
+  };
+  const BAR = {
+    type: "custom:fh-navigation-card",
+    pages: ["home", "topic-today", "topic-household", "energy"].map((path) => ({
+      title: path,
+      path,
+    })),
+  };
+  afterEach(forgetDashboards);
+
+  it("has no list of pages until the dashboard is known", async () => {
     expect(groups(await takenOver())).toEqual([
       "general",
       "rooms",
@@ -664,6 +813,46 @@ describe("after Home Assistant has taken control", () => {
       "left_out_hints",
       "popups",
     ]);
+  });
+
+  it("lists the pages that are left, and own ones only to sort and hide", async () => {
+    const element = await onDashboard(
+      ["home", "topic-household", "energy"],
+      [{ type: "vertical-stack", cards: [BAR] }],
+    );
+    expect(groups(element)).toContain("pages");
+    expect(textOf(find(element, "[data-group=pages] .note"))).toMatch(/^The pages of this/);
+    expect(rows(element, "start")).toEqual(["home"]);
+    expect(rows(element, "pages")).toEqual(["topic-household", "energy"]);
+    expect(
+      findAll(element, "[data-list=pages] button").map((button) =>
+        button.getAttribute("aria-label"),
+      ),
+    ).toEqual([
+      "Move: topic-household",
+      "Hide: topic-household",
+      "Edit: topic-household",
+      "Move: energy",
+      "Hide: energy",
+    ]);
+    expect(findAll(element, ".add-page")).toHaveLength(0);
+    await press(element, labelled("Hide: energy"));
+    expect(saved[0]!.bar).toEqual({ hide: ["energy"] });
+    await press(element, labelled("Edit: topic-household"));
+    await fill(element, "[data-list=pages]", { household: "Chores" });
+    expect(rows(element, "pages")[0]).toMatch(/^Chores/);
+  });
+
+  it("keeps only the names of automatic pages where there is no bar", async () => {
+    const element = await onDashboard(["home", "topic-household", "energy"], []);
+    expect(rows(element, "start")).toEqual([]);
+    expect(rows(element, "pages")).toEqual(["Household"]);
+    expect(
+      findAll(element, "[data-group=pages] button").map((button) =>
+        button.getAttribute("aria-label"),
+      ),
+    ).toEqual(["Edit: Household"]);
+    expect(groups(await onDashboard(["home", "energy"], []))).not.toContain("pages");
   });
 
   it("offers neither order nor hiding of rooms, but their name", async () => {

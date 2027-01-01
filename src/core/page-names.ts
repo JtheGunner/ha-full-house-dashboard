@@ -8,7 +8,8 @@ import type { HomeAssistant } from "./types";
 
 export type PageTopic = "today" | Tile["topic"] | FieldTopic;
 
-const TOPIC_KEYS: Record<NamedTopic, LocaleKey> = {
+/** What each topic is usually called. */
+export const TOPIC_KEYS: Record<NamedTopic, LocaleKey> = {
   today: "today",
   household: "topic_household",
   security: "topic_security",

@@ -234,7 +234,11 @@ export const en = {
   pair_same: "Choose two different lights.",
   pair_taken: "One of the two is connected already. Release that pair first.",
   pair_other_area: "Both must be in the same area, or both in none.",
-  pages_note: "Your own pages. The bar at the bottom shows them, too.",
+  // In the settings above the list of all pages; "by hand" after "Take control".
+  pages_note:
+    "All pages of this dashboard. Some appear by themselves as soon as there is enough for them; without a name of your own, they keep the usual one. The eye only hides a page in the bar at the bottom.",
+  pages_note_by_hand:
+    "The pages of this dashboard. A new name counts for tiles and the bar at the bottom; the title at the top of a page is a card that you change yourself. The eye only hides a page in the bar.",
   add_page: "Add page",
   new_page: "New page",
   sections_note: "This page consists of sections. Change its content in the code of the dashboard.",
@@ -247,11 +251,7 @@ export const en = {
   no_form: "The form is not available here. Change the settings in the code of the dashboard.",
   not_applied: "The latest change does not count yet: {details}",
   pages: "Pages",
-  bar: "Bar",
   bar_home: "Home",
-  bar_note:
-    'The bar at the bottom changes between these pages. "Home" always comes first. A page that you hide is only missing in the bar.',
-  bar_empty: 'The bar appears as soon as there is a page besides "Home".',
   default_order: "Default order",
   program: "Program",
   phase: "Phase",
@@ -382,12 +382,10 @@ export const en = {
   // In place of the content of the page.
   admins_only:
     "This page is for administrators. In the settings of the dashboard they can show it to everybody.",
-  // In the settings, below the name of both pages.
-  field_pages_note:
-    "These pages appear by themselves as soon as there is enough for them. Without a name of your own, they keep the usual one.",
+  // In the settings, in the rows of both pages. The note begins with their usual names.
   show_to_everyone: "Show to everybody",
   show_to_everyone_note:
-    "Otherwise only administrators see these pages. This keeps the dashboard tidy and is no protection: every user of Home Assistant can still read the values.",
+    "Counts for Projects and Technology together. Otherwise only administrators see these pages. This keeps the dashboard tidy and is no protection: every user of Home Assistant can still read the values.",
   // Why a source is on the page that its heading names.
   found_by_values: "Recognised by its values",
   found_too_little: "Recognised, but too little for a page so far",

@@ -220,7 +220,10 @@ export const pt: Locale = {
   pair_same: "Escolha duas luzes diferentes.",
   pair_taken: "Um dos dois já está associado. Separe primeiro esse par.",
   pair_other_area: "Ambos têm de estar na mesma área, ou em nenhuma.",
-  pages_note: "As suas próprias páginas. A barra inferior também as mostra.",
+  pages_note:
+    "Todas as páginas deste painel. Algumas aparecem sozinhas assim que há o suficiente para mostrar; sem um nome seu, mantêm o habitual. O olho só oculta uma página na barra inferior.",
+  pages_note_by_hand:
+    "As páginas deste painel. Um novo nome aplica-se aos mosaicos e à barra inferior; o título no topo de uma página é um cartão que tem de alterar manualmente. O olho só oculta uma página na barra.",
   add_page: "Adicionar página",
   new_page: "Nova página",
   sections_note: "Esta página é composta por secções. Altere o conteúdo no código do painel.",
@@ -233,11 +236,7 @@ export const pt: Locale = {
   no_form: "O formulário não está disponível aqui. Altere as definições no código do painel.",
   not_applied: "A última alteração ainda não está em vigor: {details}",
   pages: "Páginas",
-  bar: "Barra",
   bar_home: "Início",
-  bar_note:
-    "A barra inferior permite alternar entre estas páginas. «Início» está sempre em primeiro lugar. Uma página oculta só falta na barra.",
-  bar_empty: "A barra aparece assim que existir outra página além de «Início».",
   default_order: "Ordem predefinida",
   program: "Programa",
   phase: "Fase",
@@ -327,11 +326,9 @@ export const pt: Locale = {
   need_of: "{need}: {name}",
   admins_only:
     "Esta página é para administradores. Podem mostrá-la a todos nas definições do painel.",
-  field_pages_note:
-    "Estas páginas aparecem sozinhas assim que há o suficiente para mostrar. Sem um nome seu, mantêm o habitual.",
   show_to_everyone: "Mostrar a todos",
   show_to_everyone_note:
-    "Caso contrário, só os administradores veem estas páginas. Mantém o painel arrumado e não é uma proteção: qualquer utilizador do Home Assistant pode ler os valores.",
+    "Aplica-se a Projetos e Tecnologia em conjunto. Caso contrário, só os administradores veem estas páginas. Mantém o painel arrumado e não é uma proteção: qualquer utilizador do Home Assistant pode ler os valores.",
   found_by_values: "Reconhecido pelos seus valores",
   found_too_little: "Reconhecido, mas ainda é pouco para uma página",
   config_names:

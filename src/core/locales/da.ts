@@ -217,7 +217,10 @@ export const da: Locale = {
   pair_same: "Vælg to forskellige lys.",
   pair_taken: "En af de to er allerede forbundet. Adskil først det par.",
   pair_other_area: "Begge skal være i samme område, eller ingen af dem i et.",
-  pages_note: "Dine egne sider. Menulinjen nederst viser dem også.",
+  pages_note:
+    "Alle sider på dette betjeningspanel. Nogle dukker op af sig selv, når der er nok til dem; uden dit eget navn beholder de det sædvanlige. Øjet skjuler kun en side på menulinjen nederst.",
+  pages_note_by_hand:
+    "Siderne på dette betjeningspanel. Et nyt navn gælder for fliser og menulinjen nederst; titlen øverst på en side er et kort, som du selv ændrer. Øjet skjuler kun en side på menulinjen.",
   add_page: "Tilføj side",
   new_page: "Ny side",
   sections_note: "Denne side består af afsnit. Ret indholdet i betjeningspanelets kode.",
@@ -230,11 +233,7 @@ export const da: Locale = {
   no_form: "Formularen er ikke tilgængelig her. Ret indstillingerne i betjeningspanelets kode.",
   not_applied: "Den seneste ændring gælder ikke endnu: {details}",
   pages: "Sider",
-  bar: "Menulinje",
   bar_home: "Start",
-  bar_note:
-    "Menulinjen nederst skifter mellem disse sider. »Start« er altid først. En skjult side mangler kun på menulinjen.",
-  bar_empty: "Menulinjen vises, så snart der er en side ud over »Start«.",
   default_order: "Standardrækkefølge",
   program: "Program",
   phase: "Fase",
@@ -324,11 +323,9 @@ export const da: Locale = {
   need_of: "{need}: {name}",
   admins_only:
     "Denne side er for administratorer. De kan vise den for alle i betjeningspanelets indstillinger.",
-  field_pages_note:
-    "Disse sider dukker op af sig selv, når der er nok til dem. Uden dit eget navn beholder de det sædvanlige.",
   show_to_everyone: "Vis for alle",
   show_to_everyone_note:
-    "Ellers ser kun administratorer disse sider. Det holder betjeningspanelet overskueligt og er ingen beskyttelse: alle brugere af Home Assistant kan stadig læse værdierne.",
+    "Gælder for Projekter og Teknik på én gang. Ellers ser kun administratorer disse sider. Det holder betjeningspanelet overskueligt og er ingen beskyttelse: alle brugere af Home Assistant kan stadig læse værdierne.",
   found_by_values: "Genkendt på værdierne",
   found_too_little: "Genkendt, men endnu for lidt til en side",
   config_names:
