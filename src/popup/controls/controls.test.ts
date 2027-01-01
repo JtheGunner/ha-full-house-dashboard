@@ -40,6 +40,8 @@ const pick = (element: Element, label: string, value: string): void => {
   select.value = value;
   select.dispatchEvent(new Event("change"));
 };
+const arrowOf = (select: HTMLSelectElement): string | undefined =>
+  (select.nextElementSibling as (Element & { icon?: string }) | null)?.icon;
 const sent = (calls: ServiceCall[]): unknown[] =>
   calls.map(({ service, data }) => {
     const rest = { ...data };
@@ -502,6 +504,7 @@ describe("fh-vacuum-controls", () => {
     expect(textOf(find(element, ".alert"))).toBe("water_shortage · error: Wheel is stuck");
     const humidity = find<HTMLSelectElement>(element, 'select[aria-label="mop_pad_humidity"]');
     expect(humidity.disabled).toBe(true);
+    expect(arrowOf(humidity)).toBe("mdi:chevron-down");
     expect(find<HTMLButtonElement>(element, 'button[aria-label="Wash mop"]').disabled).toBe(true);
     pick(element, "cleaning_mode", "mop");
     press(element, "Empty dustbin");
@@ -543,6 +546,8 @@ describe("fh-fan-controls", () => {
       state: "on",
       attributes: { supported_features: FAN.PRESET, preset_modes: ["auto", "sleep"] },
     });
+    const presets = find<HTMLSelectElement>(element, 'select[aria-label="Preset"]');
+    expect(arrowOf(presets)).toBe("mdi:chevron-down");
     pick(element, "Preset", "sleep");
     expect(sent(calls)).toEqual([["set_preset_mode", { preset_mode: "sleep" }]]);
   });

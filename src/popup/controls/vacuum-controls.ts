@@ -273,13 +273,7 @@ export class VacuumControls extends DeviceControls {
     const state = hass.states[id]!;
     const name = nameOnDevice(hass, id);
     if (state.state === "unavailable")
-      return this.row(
-        name,
-        "",
-        html`<select aria-label=${name} disabled>
-          <option>–</option>
-        </select>`,
-      );
+      return this.row(name, "", this.list(name, html`<option>–</option>`, true));
     return this.choice(
       name,
       state.attributes.options,

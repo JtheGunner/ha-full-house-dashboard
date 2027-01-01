@@ -74,6 +74,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - In the dark, the level of a part that is due is easier to read in the popup.
 - Scenes and buttons no longer count as active.
 - Below the name of a thermostat stands how warm it is, no longer the target temperature, which is already between minus and plus. The same applies to "Active now", the moment area and the header of the popup.
+- The arrow of the lists in popups, such as the cleaning mode of a robot vacuum, no longer sticks to the edge of its field. It has the look of the other icons, and a long text ends before it.
 
 ## [0.2.1] - 2026-12-29
 

@@ -59,9 +59,27 @@ export const controlStyles = css`
       color 0.2s,
       scale 0.12s;
   }
+  .select {
+    display: grid;
+    align-items: center;
+  }
+  .select > * {
+    grid-area: 1 / 1;
+  }
+  /* The browser would draw its own arrow at the very edge, whatever the padding. */
   select {
+    appearance: none;
     width: 100%;
-    padding: 0 12px;
+    padding-block: 0;
+    padding-inline: 12px 32px;
+    text-overflow: ellipsis;
+  }
+  /* 5 px on each side of the icon are empty, so what is seen of it ends 12 px before the edge. */
+  .select ha-icon {
+    --mdc-icon-size: 20px;
+    justify-self: end;
+    margin-inline-end: 7px;
+    pointer-events: none;
   }
   option {
     color: var(--fh-text);
@@ -87,7 +105,8 @@ export const controlStyles = css`
     hyphenate-limit-chars: 10 4 4;
   }
   button:disabled,
-  select:disabled {
+  select:disabled,
+  select:disabled + ha-icon {
     opacity: 0.4;
     cursor: default;
   }
@@ -185,6 +204,25 @@ export abstract class DeviceControls extends LitElement {
     </div>`;
   }
 
+  /** A list with the arrow of the dashboard instead of that of the browser. */
+  protected list(
+    name: string,
+    options: unknown,
+    disabled: boolean,
+    pick?: (option: string) => void,
+  ): TemplateResult {
+    return html`<div class="select">
+      <select
+        aria-label=${name}
+        ?disabled=${disabled}
+        @change=${(event: Event) => pick?.((event.target as HTMLSelectElement).value)}
+      >
+        ${options}
+      </select>
+      <ha-icon .icon=${"mdi:chevron-down"} aria-hidden="true"></ha-icon>
+    </div>`;
+  }
+
   /** A list to choose from, or nothing when there is no choice. */
   protected choice(
     caption: string,
@@ -200,19 +238,18 @@ export abstract class DeviceControls extends LitElement {
     return this.row(
       caption,
       "",
-      html`<select
-        aria-label=${caption}
-        ?disabled=${disabled}
-        @change=${(event: Event) => pick((event.target as HTMLSelectElement).value)}
-      >
-        ${isKnown ? nothing : html`<option value="" disabled selected>–</option>`}
+      this.list(
+        caption,
+        html`${isKnown ? nothing : html`<option value="" disabled selected>–</option>`}
         ${list.map(
           (option) =>
             html`<option value=${option} .selected=${option === String(current)}>
               ${text(option)}
             </option>`,
-        )}
-      </select>`,
+        )}`,
+        disabled,
+        pick,
+      ),
     );
   }
 
