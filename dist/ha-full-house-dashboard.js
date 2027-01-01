@@ -991,6 +991,7 @@ kt, At = e((() => {
 		name: "Name",
 		icon: "Icon",
 		path: "Address",
+		style_and_background: "Style and background",
 		style: "Style",
 		style_lamplight: "Lamplight – rooms glow in the light of their lamps",
 		style_rooms: "Room colours – every room has its own",
@@ -1965,6 +1966,7 @@ It, Lt = e((() => {
 		name: "Název",
 		icon: "Ikona",
 		path: "Adresa",
+		style_and_background: "Styl a pozadí",
 		style: "Styl",
 		style_lamplight: "Světlo lamp – místnosti září ve světle svých lamp",
 		style_rooms: "Barvy místností – každá místnost má svou",
@@ -3007,6 +3009,7 @@ Rt, zt = e((() => {
 		name: "Navn",
 		icon: "Ikon",
 		path: "Adresse",
+		style_and_background: "Stil og baggrund",
 		style: "Stil",
 		style_lamplight: "Lampelys – rummene gløder i skæret fra deres lamper",
 		style_rooms: "Rumfarver – hvert rum har sin egen",
@@ -3943,6 +3946,7 @@ en, tn = e((() => {
 		name: "Name",
 		icon: "Symbol",
 		path: "Adresse",
+		style_and_background: "Stil und Hintergrund",
 		style: "Stil",
 		style_lamplight: "Lampenlicht – Räume leuchten im Licht ihrer Lampen",
 		style_rooms: "Raumfarben – jeder Raum hat seine eigene",
@@ -4879,6 +4883,7 @@ nn, rn = e((() => {
 		name: "Nombre",
 		icon: "Icono",
 		path: "Dirección",
+		style_and_background: "Estilo y fondo",
 		style: "Estilo",
 		style_lamplight: "Luz de lámparas – las habitaciones brillan con la luz de sus lámparas",
 		style_rooms: "Colores de las habitaciones – cada habitación tiene el suyo",
@@ -5815,6 +5820,7 @@ an, on = e((() => {
 		name: "Nom",
 		icon: "Icône",
 		path: "Adresse",
+		style_and_background: "Style et arrière-plan",
 		style: "Style",
 		style_lamplight: "Lueur des lampes – les pièces brillent à la lumière de leurs lampes",
 		style_rooms: "Couleurs des pièces – chaque pièce a la sienne",
@@ -6751,6 +6757,7 @@ sn, cn = e((() => {
 		name: "Név",
 		icon: "Ikon",
 		path: "Útvonal",
+		style_and_background: "Stílus és háttér",
 		style: "Stílus",
 		style_lamplight: "Lámpafény – a szobák a lámpáik fényében ragyognak",
 		style_rooms: "Szobaszínek – minden szobának saját színe van",
@@ -7687,6 +7694,7 @@ ln, un = e((() => {
 		name: "Nome",
 		icon: "Icona",
 		path: "Indirizzo",
+		style_and_background: "Stile e sfondo",
 		style: "Stile",
 		style_lamplight: "Luce delle lampade – le stanze brillano alla luce delle loro lampade",
 		style_rooms: "Colori delle stanze – ogni stanza ha il suo",
@@ -8623,6 +8631,7 @@ dn, fn = e((() => {
 		name: "Navn",
 		icon: "Ikon",
 		path: "Adresse",
+		style_and_background: "Stil og bakgrunn",
 		style: "Stil",
 		style_lamplight: "Lampelys – rommene gløder i lyset fra sine egne lamper",
 		style_rooms: "Romfarger – hvert rom har sin egen",
@@ -9559,6 +9568,7 @@ pn, mn = e((() => {
 		name: "Naam",
 		icon: "Icoon",
 		path: "Adres",
+		style_and_background: "Stijl en achtergrond",
 		style: "Stijl",
 		style_lamplight: "Lamplicht – kamers gloeien in het licht van hun lampen",
 		style_rooms: "Kamerkleuren – elke kamer heeft een eigen kleur",
@@ -10517,6 +10527,7 @@ hn, gn = e((() => {
 		name: "Nazwa",
 		icon: "Ikona",
 		path: "Adres",
+		style_and_background: "Styl i tło",
 		style: "Styl",
 		style_lamplight: "Światło lamp – pokoje jaśnieją w świetle swoich lamp",
 		style_rooms: "Kolory pokoi – każdy pokój ma własny",
@@ -11559,6 +11570,7 @@ _n, vn = e((() => {
 		name: "Nome",
 		icon: "Ícone",
 		path: "Endereço",
+		style_and_background: "Estilo e fundo",
 		style: "Estilo",
 		style_lamplight: "Luz dos candeeiros – as divisões brilham à luz dos seus candeeiros",
 		style_rooms: "Cores das divisões – cada divisão tem a sua",
@@ -12495,6 +12507,7 @@ yn, bn = e((() => {
 		name: "Nome",
 		icon: "Ícone",
 		path: "Endereço",
+		style_and_background: "Estilo e plano de fundo",
 		style: "Estilo",
 		style_lamplight: "Luz das lâmpadas – os cômodos brilham com a luz das suas lâmpadas",
 		style_rooms: "Cores dos cômodos – cada cômodo tem a sua",
@@ -13453,6 +13466,7 @@ xn, Sn = e((() => {
 		name: "Название",
 		icon: "Иконка",
 		path: "Адрес",
+		style_and_background: "Стиль и фон",
 		style: "Стиль",
 		style_lamplight: "Свет ламп — комнаты сияют светом своих ламп",
 		style_rooms: "Цвета комнат — у каждой комнаты свой",
@@ -14495,6 +14509,7 @@ Cn, wn = e((() => {
 		name: "Namn",
 		icon: "Ikon",
 		path: "Adress",
+		style_and_background: "Stil och bakgrund",
 		style: "Stil",
 		style_lamplight: "Lampsken – rummen lyser i skenet från sina lampor",
 		style_rooms: "Rumsfärger – varje rum har sin egen",
@@ -15453,6 +15468,7 @@ Tn, En = e((() => {
 		name: "Назва",
 		icon: "Значок",
 		path: "Адреса",
+		style_and_background: "Стиль і тло",
 		style: "Стиль",
 		style_lamplight: "Світло ламп — кімнати сяють світлом своїх ламп",
 		style_rooms: "Кольори кімнат — кожна кімната має власний",
@@ -16462,6 +16478,7 @@ Dn, On = e((() => {
 		name: "名称",
 		icon: "图标",
 		path: "地址",
+		style_and_background: "风格和背景",
 		style: "风格",
 		style_lamplight: "灯光：房间随灯光的颜色发光",
 		style_rooms: "房间颜色：每个房间都有自己的颜色",
@@ -39103,6 +39120,7 @@ var cF = {
 		let n = this.message ? v`<p class="problem" role="alert">${this.message}</p>` : y;
 		return this.hasForm ? v`${n}
       ${this.group("general", "mdi:tune-variant", this.general(e, t), !0)}
+      ${this.group("style_and_background", "mdi:palette-outline", this.look(e, t))}
       ${this.group("rooms", "mdi:floor-plan", this.rooms(e, t))}
       ${this.group("moment", "mdi:clock-star-four-points-outline", this.moment(e, t))}
       ${this.group("light_pairs", "mdi:light-switch", this.lightPairs(e, t))}
@@ -39152,6 +39170,20 @@ var cF = {
     </details>`;
 	}
 	general(e, t) {
+		return FP(e, [{
+			name: "title",
+			label: "title",
+			selector: { text: {} }
+		}, {
+			name: "weather",
+			label: "weather",
+			selector: { entity: { filter: { domain: "weather" } } }
+		}], {
+			title: t.title,
+			weather: t.weather
+		}, (e) => this.changeFields(t, e));
+	}
+	look(e, t) {
 		let n = gs.map((t) => ({
 			value: t,
 			label: O(e, `style_${t}`)
@@ -39166,16 +39198,6 @@ var cF = {
 		}, a = P(t) === "focus", o = P(t) === "lamplight";
 		return v`${FP(e, [
 			{
-				name: "title",
-				label: "title",
-				selector: { text: {} }
-			},
-			{
-				name: "weather",
-				label: "weather",
-				selector: { entity: { filter: { domain: "weather" } } }
-			},
-			{
 				name: "style",
 				label: "style",
 				selector: { select: {
@@ -39186,15 +39208,10 @@ var cF = {
 			...a ? [r] : [],
 			...o ? [i] : []
 		], {
-			title: t.title,
 			style: P(t),
 			...a && { accent_color: uF(t.accent_color ?? fF) },
-			...o && { theme_color: t.theme_color === !0 },
-			weather: t.weather
-		}, (e) => {
-			let n = lF(e);
-			(e.style ?? P(t)) === P({}) && (n.style = void 0), n.accent_color === fF && (n.accent_color = void 0), this.change(A8(t, n));
-		})}
+			...o && { theme_color: t.theme_color === !0 }
+		}, (e) => this.changeFields(t, e))}
     ${a && t.accent_color ? v`<button
             class="reset-accent"
             @click=${() => this.change(A8(t, { accent_color: void 0 }))}
@@ -39202,6 +39219,10 @@ var cF = {
             <ha-icon icon="mdi:restore"></ha-icon>${O(e, "standard_color")}
           </button>` : y}
     ${this.background(e, t)}`;
+	}
+	changeFields(e, t) {
+		let n = lF(t);
+		(t.style ?? P(e)) === P({}) && (n.style = void 0), n.accent_color === fF && (n.accent_color = void 0), this.change(A8(e, n));
 	}
 	background(e, t) {
 		return v`<fh-background-settings

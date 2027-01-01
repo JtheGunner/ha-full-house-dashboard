@@ -194,6 +194,8 @@ export const en = {
   name: "Name",
   icon: "Icon",
   path: "Address",
+  // A group of the settings: the style of the dashboard and the background of that style.
+  style_and_background: "Style and background",
   style: "Style",
   style_lamplight: "Lamplight – rooms glow in the light of their lamps",
   style_rooms: "Room colours – every room has its own",
