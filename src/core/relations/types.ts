@@ -1,0 +1,38 @@
+/**
+ * What is needed to find out which devices belong together. No names: an id only tells entities
+ * apart, so nothing here depends on a language, a manufacturer or an integration.
+ */
+export type Kind =
+  "motion" | "occupancy" | "contact" | "illuminance" | "temperature" | "light" | "switch" | "power";
+
+/** A time in milliseconds and the value from then on; on is 1 and off is 0. */
+export type Change = readonly [at: number, value: number];
+
+export interface Recorded {
+  id: string;
+  kind: Kind;
+  /** Entities of the same device share it. */
+  device: string | null;
+  /** The area that is known, if any. */
+  area: string | null;
+}
+
+export interface Recording {
+  start: number;
+  end: number;
+  entities: Recorded[];
+  /** Ascending by time. */
+  history: Record<string, Change[]>;
+}
+
+export type RelationName = "same_room" | "feeds" | "member" | "machine" | "result";
+
+export interface Relation {
+  relation: RelationName;
+  a: string;
+  b: string;
+  /** How likely it is right, from 0 to 1. */
+  confidence: number;
+  /** Whether it is sure enough to be suggested. */
+  shown: boolean;
+}
