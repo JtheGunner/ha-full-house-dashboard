@@ -27248,7 +27248,9 @@ var ES, DS, OS, kS, X, Z, AS, jS, MS, Q, $ = e((() => {
 			if (!this.hass || !this.config) return !1;
 			if (this.isAnswerNew || e.size !== 1 || !e.has("hass")) return !0;
 			let t = e.get("hass"), n = this.hass;
-			return !t || t.entities !== n.entities || t.devices !== n.devices || t.areas !== n.areas || t.locale !== n.locale || t.language !== n.language || t.themes !== n.themes || t.user?.is_admin !== n.user?.is_admin || t.selectedTheme !== n.selectedTheme || t.formatEntityState !== n.formatEntityState || this.drawn !== this.home(n) || this.watched(n).flatMap((e) => this.partsOf(n, e)).some((e) => t.states[e] !== n.states[e]);
+			if (!t) return !0;
+			let r = this.home(n);
+			return t.entities !== n.entities || t.devices !== n.devices || t.areas !== n.areas || t.locale !== n.locale || t.language !== n.language || t.themes !== n.themes || t.user?.is_admin !== n.user?.is_admin || t.selectedTheme !== n.selectedTheme || t.formatEntityState !== n.formatEntityState || this.drawn !== r || this.watched(n).some((e) => Pu(r, e).some((e) => t.states[e] !== n.states[e]));
 		}
 		willUpdate(e) {
 			super.willUpdate(e), this.isAnswerNew = !1, this.preview && this.ownDashboard && function(e) {
