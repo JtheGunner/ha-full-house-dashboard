@@ -6,8 +6,9 @@ import type { TopicsConfig } from "../config";
 import type { HomeAssistant } from "../types";
 import { entitiesOf, type Fields, type Source } from "./fields";
 import type { Inventory, Thing } from "./inventory";
+import { speaksOfHealth } from "./meanings";
 import { ownersOf } from "./people";
-import { isDailyKind, isSyncTime, kindOf, type ValueKind } from "./value-kinds";
+import { isDailyKind, isOfFieldOnly, isSyncTime, kindOf, type ValueKind } from "./value-kinds";
 
 /** A device of one person, with all that it tells about them as the values of a source. */
 export interface PersonalDevice extends Source {
@@ -34,32 +35,65 @@ function ownerWith(
   const ownerOf = ownersOf(hass, inventory);
   return (thing) => {
     const chosen = topics?.owners?.[thing.id];
-    // Somebody who is gone owns nothing any more.
-    return chosen && hass.states[chosen] ? chosen : ownerOf(thing);
+    if (chosen === undefined) return ownerOf(thing);
+    // Of somebody who is gone, it does not pass to whoever is left.
+    return hass.states[chosen] ? chosen : undefined;
   };
 }
 
 /**
- * Whose the devices are that tell anything about a person, also those that the user left out. What
- * such a device says is for its owner alone, and for nobody while that is not known.
+ * Of a device that the user or its integration put into another field, what that field is about,
+ * such as the storage of a phone. Its page shows it.
  */
+function ownOfField({ fields }: Fields): ReadonlySet<string> {
+  const facts = fields
+    .filter(({ isPrivate, status }) => !isPrivate && status !== "left_out")
+    .flatMap(({ name, sources }) =>
+      sources
+        .flatMap((source) => source.things)
+        .flatMap((thing) => thing.facts.filter((fact) => isOfFieldOnly(fact, name, thing.facts))),
+    );
+  return new Set(facts.map(({ id }) => id));
+}
+
+/** What must not be seen by everybody, and whose it is. */
+export interface PrivateOwners {
+  /**
+   * The devices of a person, by their id, also those that the user left out or put elsewhere. What
+   * such a device says is for its owner alone, and for nobody while that is not known.
+   */
+  devices: ReadonlyMap<string, string | undefined>;
+  /** Single values about somebody's health on any other device, such as the pulse a radar feels. */
+  values: ReadonlyMap<string, string | undefined>;
+  /** What such a device says about itself and a page shows. */
+  open: ReadonlySet<string>;
+}
+
 export function privateOwnersOf(
   hass: HomeAssistant,
   inventory: Inventory,
-  { fields, leftOut, privateThings }: Fields,
+  fields: Fields,
   topics?: TopicsConfig,
-): ReadonlyMap<string, string | undefined> {
-  const sources = [
-    ...fields.flatMap((field) => (field.isPrivate ? field.sources : [])),
-    ...leftOut,
-  ];
-  const things = new Set([
-    ...privateThings,
-    ...sources.filter(({ isPrivate }) => isPrivate).flatMap((source) => source.things),
-  ]);
-  if (things.size === 0) return new Map();
+): PrivateOwners {
+  const { personalThings, privateThings } = fields;
+  const isOfPerson = (thing: Thing): boolean =>
+    personalThings.has(thing) || topics?.owners?.[thing.id] !== undefined;
+  const things = inventory.things.filter(isOfPerson);
+  const others = [...privateThings].filter((thing) => !isOfPerson(thing));
+  if (things.length + others.length === 0)
+    return { devices: new Map(), values: new Map(), open: new Set() };
   const ownerOf = ownerWith(hass, inventory, topics);
-  return new Map([...things].map((thing) => [thing.id, ownerOf(thing)]));
+  return {
+    devices: new Map(things.map((thing) => [thing.id, ownerOf(thing)])),
+    values: new Map(
+      others.flatMap((thing) =>
+        thing.facts
+          .filter((fact) => speaksOfHealth(fact, thing.facts))
+          .map(({ id }) => [id, ownerOf(thing)] as const),
+      ),
+    ),
+    open: ownOfField(fields),
+  };
 }
 
 /** Every device that tells about one person, as far as the user wants it. */
@@ -134,11 +168,12 @@ const ABOUT_DEVICE = ["battery", "connectivity", "problem", "update"];
 /** Whether an entity tells something about a person that is none of the business of the user. */
 export function isHiddenValue(
   hass: HomeAssistant,
-  { privateOwners }: { privateOwners: ReadonlyMap<string, string | undefined> },
+  { privateOwners: { devices, values, open } }: { privateOwners: PrivateOwners },
   id: string,
 ): boolean {
+  if (values.has(id)) return !isMe(hass, values.get(id));
   const device = hass.entities[id]?.device_id ?? id;
-  if (!privateOwners.has(device) || isMe(hass, privateOwners.get(device))) return false;
+  if (!devices.has(device) || open.has(id) || isMe(hass, devices.get(device))) return false;
   const { device_class } = hass.states[id]?.attributes ?? {};
   return /^(sensor|binary_sensor|event)\./.test(id) && !ABOUT_DEVICE.includes(String(device_class));
 }

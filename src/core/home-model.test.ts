@@ -330,7 +330,9 @@ it("takes no temperature of a body for that of a room", () => {
       fixtureHass({ bedroom: "Bedroom" }, [{ id: "light.lamp", area: "bedroom" }, ...entities]),
       { type: "custom:full-house" },
     ).rooms[0]!.temperature;
-  expect(of(temperature("ring", "temperature"), pulse)).toBeUndefined();
+  // A radar for presence feels a pulse as well, and measures the room.
+  expect(of(temperature("ring", "temperature"), pulse)).toBe("sensor.ring_temperature");
+  expect(of(temperature("ring", "body_temperature"), pulse)).toBeUndefined();
   expect(of(temperature("band", "skin_temperature"))).toBeUndefined();
   expect(of(temperature("band", "skin_temperature"), temperature("wall", "air"))).toBe(
     "sensor.wall_air",

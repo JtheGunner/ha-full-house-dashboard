@@ -24,13 +24,16 @@ export interface Past {
 const LATE_HOURS = 3;
 /** Converted into another unit, the same value differs a little. */
 const TOLERANCE = 5e-4;
-/** Points in time are such large numbers that a share of them would be days. */
-const MAX_TOLERANCE = 100;
 /** So many nights without a fall, before a counter passes for one that never starts anew. */
 const MIN_NIGHTS = 3;
+/** One fall alone can be that of a phone that was switched off and on. */
+const MIN_FALLS = 2;
 
+/** Whole numbers, such as steps and points in time, are the same or not. */
 export const isSame = (a: number, b: number): boolean =>
-  Math.abs(a - b) <= Math.min(Math.max(Math.abs(a), Math.abs(b)) * TOLERANCE, MAX_TOLERANCE);
+  Number.isInteger(a) && Number.isInteger(b)
+    ? a === b
+    : Math.abs(a - b) <= Math.max(Math.abs(a), Math.abs(b)) * TOLERANCE;
 
 function changesIn(points: Point[]): Point[] {
   const changes: Point[] = [];
@@ -61,23 +64,44 @@ export const pastOfHistory = (rows: unknown, start: number): Past => ({
   ),
 });
 
+interface Row {
+  at: number;
+  low: number;
+  high: number;
+}
+
+function rowOf({ start, state, min, max }: Record<string, unknown>, since: number): Row[] {
+  const at = Math.max(Number(start), since);
+  const high = typeof state === "number" ? state : max;
+  if (!Number.isFinite(at) || typeof high !== "number") return [];
+  return [{ at, high, low: high !== state && typeof min === "number" ? min : high }];
+}
+
+const isOne = ({ low, high }: Row): boolean => isSame(low, high);
+
 /**
  * From the statistics, by the hour or by the day. A counter has its last value of each, everything
- * else what it was between. What changed within one is known only from the next one on.
+ * else what it was between, and the next one tells where it ended.
  */
 export function pastOfStatistics(rows: unknown, start: number): Past {
+  const all = rowsOf(rows).flatMap((row) => rowOf(row, start));
   const points: Point[] = [];
-  let since: number | undefined;
-  for (const { start: from, state, min, max } of rowsOf(rows)) {
-    const at = Math.max(Number(from), start);
-    const value = typeof state === "number" ? state : max;
-    if (!Number.isFinite(at) || typeof value !== "number") continue;
-    if (value !== state && typeof min === "number" && !isSame(min, value)) {
-      since ??= at;
-      continue;
+  for (const [index, row] of all.entries()) {
+    const { at, low, high } = row;
+    const next = all[index + 1];
+    const last = points.at(-1)?.value;
+    if (isOne(row)) points.push({ at, value: high });
+    else {
+      const hasFallen = last !== undefined && low < last && !isSame(low, last);
+      // Where the next one goes on from the highest, that came after the fall.
+      const isHighLast = next !== undefined && !isSame(next.low, low) && next.low >= high;
+      if (!hasFallen) points.push({ at, value: high });
+      else if (isHighLast) points.push({ at, value: low }, { at, value: high });
+      // Without a next one, nobody knows on which side of the fall the highest was.
+      else if (next && high > last) points.push({ at, value: high }, { at, value: low });
+      else points.push({ at, value: low });
+      if (next && isOne(next)) points.push({ at, value: next.high });
     }
-    points.push({ at: since ?? at, value });
-    since = undefined;
   }
   return { start, points: changesIn(points) };
 }
@@ -117,20 +141,24 @@ export const valueAt = (past: Past, time: number): number | undefined =>
 interface Day {
   name: string;
   before: number | undefined;
+  /** Since when it was there; for what was there before anybody looked, just before that. */
+  beforeAt: number;
   points: Point[];
 }
 
 function daysOf(hass: HomeAssistant, { start, points }: Past): Day[] {
   const days: Day[] = [];
   let before: number | undefined;
+  let beforeAt = start;
   for (const point of points) {
     // Nobody knows of which day that is.
     const isLeft = before === undefined && point.at <= start;
     const name = dayOf(hass, new Date(point.at));
     const last = days.at(-1);
     if (!isLeft && last?.name === name) last.points.push(point);
-    else if (!isLeft) days.push({ name, before, points: [point] });
+    else if (!isLeft) days.push({ name, before, beforeAt, points: [point] });
     before = point.value;
+    beforeAt = isLeft ? start - 1 : point.at;
   }
   return days;
 }
@@ -141,16 +169,6 @@ const fallOf = ({ before, points }: Day): number =>
     const last = index === 0 ? before : points[index - 1]!.value;
     return last !== undefined && value < last;
   });
-
-/** How much was added on a day to a counter that goes on. */
-const addedOn = ({ before = 0, points }: Day): number =>
-  points.reduce(
-    ({ last, total }, { value }) => ({
-      last: value,
-      total: total + (value < last ? value : value - last),
-    }),
-    { last: before, total: 0 },
-  ).total;
 
 const hourFormats = new Map<string | undefined, Intl.DateTimeFormat>();
 
@@ -166,38 +184,79 @@ function hourAt(hass: HomeAssistant, at: number): number {
 export interface DailyTotals {
   /** By the day at home, only where there is more than nothing. */
   days: ReadonlyMap<string, number>;
-  /** Whether the counter starts from zero every day. */
+  /** Days with values of which nobody knows how much of them came on that day. */
+  unclear: ReadonlySet<string>;
+  /** The one among them on which the counter was there for the first time. */
+  first?: string;
+  /** Whether the counter is known to start from zero every day. */
   isRestarting: boolean;
 }
 
 /**
  * What a counter reached on each day at home. One that starts from zero every day says so with its
- * highest value, and what it still had of the day before does not count. One that never does, such
- * as all steps since a phone was switched on, says so with what was added.
+ * highest value, and what it still had of the day before does not count. Every other one says so
+ * with what was added: it can be one that never starts anew, such as all steps since a phone was
+ * switched on, and its value alone is never that of a day.
  */
 export function dailyTotals(hass: HomeAssistant, past: Past): DailyTotals {
   const all = daysOf(hass, past);
   const nights = all.filter(({ before }) => before !== undefined && before > 0);
   const falls = nights.filter((day) => fallOf(day) >= 0);
-  const isRestarting = nights.length < MIN_NIGHTS || falls.length * 4 > nights.length;
+  return falls.length >= MIN_FALLS && falls.length * 2 >= nights.length
+    ? reachedIn(hass, all)
+    : addedIn(hass, all, past.start, nights.length < MIN_NIGHTS);
+}
+
+function reachedIn(hass: HomeAssistant, all: Day[]): DailyTotals {
   const days = new Map<string, number>();
-  const reach = (day: string, value: number): void => {
-    if (value > 0) days.set(day, Math.max(value, days.get(day) ?? 0));
-  };
   for (const day of all) {
     const { name, before, points } = day;
-    if (!isRestarting) {
-      // Of its first day, nobody knows where it began.
-      if (before !== undefined) reach(name, addedOn(day));
-      continue;
-    }
     const fall = fallOf(day);
     const isLate = ({ at }: Point, index: number): boolean => {
       if (before === undefined || before === 0) return false;
       return fall < 0 ? hourAt(hass, at) < LATE_HOURS : index < fall;
     };
-    for (const [index, point] of points.entries())
-      reach(isLate(point, index) ? daysAfter(name, -1) : name, point.value);
+    for (const [index, point] of points.entries()) {
+      const to = isLate(point, index) ? daysAfter(name, -1) : name;
+      if (point.value > 0) days.set(to, Math.max(point.value, days.get(to) ?? 0));
+    }
   }
-  return { days, isRestarting };
+  return { days, unclear: new Set(), isRestarting: true };
+}
+
+/** `isNew`: it may still turn out to start from zero every day. */
+function addedIn(hass: HomeAssistant, all: Day[], start: number, isNew: boolean): DailyTotals {
+  const days = new Map<string, number>();
+  const unclear = new Set<string>();
+  let first: string | undefined;
+  for (const day of all) {
+    const { name, before, beforeAt, points } = day;
+    const fall = fallOf(day);
+    const isFirst = before === undefined && points[0]!.value > 0;
+    if (isFirst) first = name;
+    // What was added since several days ago is not that of the last one.
+    const isOfSeveral =
+      before !== undefined &&
+      before > 0 &&
+      fall !== 0 &&
+      dayOf(hass, new Date(beforeAt)) < daysAfter(name, -1);
+    if (isFirst || isOfSeveral) {
+      unclear.add(name);
+      continue;
+    }
+    let last = before ?? 0;
+    for (const [index, { at, value }] of points.entries()) {
+      const added = value < last ? value : value - last;
+      last = value;
+      const isLate =
+        before !== undefined &&
+        before > 0 &&
+        (fall < 0 ? isNew : index < fall) &&
+        hourAt(hass, at) < LATE_HOURS;
+      const to = isLate ? daysAfter(name, -1) : name;
+      const isKnown = !unclear.has(to) && to >= dayOf(hass, new Date(start));
+      if (added > 0 && isKnown) days.set(to, added + (days.get(to) ?? 0));
+    }
+  }
+  return { days, unclear, ...(first !== undefined && { first }), isRestarting: false };
 }

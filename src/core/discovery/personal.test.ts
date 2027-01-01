@@ -5,6 +5,7 @@ import {
   discover,
   homeWith,
   measured,
+  NOW,
   phone,
   scale,
   sleepMat,
@@ -13,6 +14,7 @@ import {
 import type { FixtureEntity } from "../../../test/fixture";
 import { person, tracker } from "../../../test/presence";
 import type { TopicsConfig } from "../config";
+import { suggestionsOf } from "../found/suggestions";
 import { hasPageValues, isHiddenValue, type PersonalDevice } from "./personal";
 import type { Fact } from "./inventory";
 import { isSyncTime, kindOf } from "./value-kinds";
@@ -122,10 +124,72 @@ describe("devices that tell about a person", () => {
     expect(owners(entities, { owners: { watch: "person.zoe" } }).watch).toBeUndefined();
   });
 
+  it("belong to nobody once the person whom the user named is gone, also with one person left", () => {
+    const topics = { owners: { watch: "person.ada", phone: "person.ada" } };
+    const entities = [...watch(), ...phone(), BEN];
+    expect(owners(entities, topics)).toEqual({ watch: undefined, phone: undefined });
+    const hass = homeWith(entities, { user: "ben", isAdmin: true });
+    const { discovery } = discover(hass, topics);
+    expect(isHiddenValue(hass, discovery, "sensor.watch_steps")).toBe(true);
+    const asked = suggestionsOf(hass, discovery, NOW, new Map());
+    expect(asked.map(({ device }) => device?.id)).toEqual(["watch", "phone"]);
+  });
+
   it("are none once they are left out", () => {
     expect(found([...watch(), ADA], { sources: { watch: "leave_out" } })).toEqual([]);
   });
 });
+
+describe("a device that is not one of a person", () => {
+  const about = (id: string, device: string, more: Partial<FixtureEntity> = {}): FixtureEntity => ({
+    ...{ id, device, key: id.split(".")[1]!.replace(`${device}_`, "") },
+    ...more,
+  });
+  const temperature = (device: string) =>
+    measured(device, "temperature", "21", { unit: "°C", kind: "temperature" });
+  const AIR_CONDITIONER = [
+    about("climate.ac", "ac"),
+    temperature("ac"),
+    measured("ac", "sleep_timer", "30", { unit: "min", kind: "duration" }),
+    about("binary_sensor.ac_sleep_mode", "ac"),
+    about("binary_sensor.ac_window", "ac", { attributes: { device_class: "window" } }),
+  ];
+  const RADAR = [
+    about("binary_sensor.radar_presence", "radar", { attributes: { device_class: "occupancy" } }),
+    temperature("radar"),
+    measured("radar", "heart_rate", "62", { unit: "bpm" }),
+  ];
+  const hiddenOf = (entities: FixtureEntity[], topics?: TopicsConfig): string[] => {
+    const hass = homeWith([...entities, ADA, BEN], { isAdmin: true });
+    const { discovery } = discover(hass, topics);
+    return entities.map(({ id }) => id).filter((id) => isHiddenValue(hass, discovery, id));
+  };
+
+  it("keeps everything of an air conditioner that has a timer for the night", () => {
+    expect(hiddenOf(AIR_CONDITIONER)).toEqual([]);
+    expect(hiddenOf(AIR_CONDITIONER, { sources: { ac: "leave_out" } })).toEqual([]);
+  });
+
+  it("hides only the pulse that a radar in a room feels", () => {
+    expect(hiddenOf(RADAR)).toEqual(["sensor.radar_heart_rate"]);
+    expect(hiddenOf(RADAR, { sources: { radar: "leave_out" } })).toEqual([
+      "sensor.radar_heart_rate",
+    ]);
+    expect(hiddenOf(RADAR, { sources: { radar: "environment" } })).toEqual([
+      "sensor.radar_heart_rate",
+    ]);
+  });
+
+  it("hides all of it once the user says that it is about a person", () => {
+    const all = RADAR.map(({ id }) => id);
+    expect(hiddenOf(RADAR, { sources: { radar: "health" } })).toEqual(all);
+    expect(hiddenOf(RADAR, { owners: { radar: "person.ben" } })).toEqual(all);
+  });
+});
+
+/** The entities that the pages of fields speak of, without all that their devices have. */
+const listed = (items: unknown): string =>
+  JSON.stringify(items, (key, value: unknown) => (key === "thing" ? undefined : value));
 
 describe("a value that is hidden", () => {
   const ENTITIES = [
@@ -149,6 +213,22 @@ describe("a value that is hidden", () => {
       .filter((id) => id !== "sensor.band_last_sync_time");
     expect(hidden("ada", undefined, true)).toEqual(all);
     expect(hidden("ada", { sources: { watch: "leave_out" } })).toEqual(all);
+  });
+
+  it("is that of a device that was put into another field, too, but not what that field is about", () => {
+    const disk = measured("phone", "disk_used", "91", { unit: "%", platform: "mobile_app" });
+    for (const choice of ["technology", "development", "energy"] as const)
+      for (const source of ["phone", "mobile_app"]) {
+        const hass = homeWith([...ENTITIES, disk], { user: "ben", isAdmin: true });
+        const topics: TopicsConfig = { sources: { [source]: choice } };
+        const { discovery } = discover(hass, topics);
+        const isHidden = (id: string): boolean => isHiddenValue(hass, discovery, id);
+        expect(isHidden("sensor.phone_steps")).toBe(true);
+        expect(isHidden("sensor.phone_distance")).toBe(true);
+        expect(isHidden(disk.id)).toBe(choice !== "technology");
+        // A page is the same for everybody, so it has no place for such a value.
+        expect(listed(discovery.fieldItems)).not.toMatch(/_(steps|distance)"/);
+      }
   });
 
   it("is none for the person, but for everybody else, without battery and position", () => {

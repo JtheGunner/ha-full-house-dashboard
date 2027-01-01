@@ -1,6 +1,6 @@
 /** What a value says about a person, as far as the page Activity has a place for it. */
 import type { Fact } from "./inventory";
-import { meaningOf } from "./meanings";
+import { meaningOf, speaksOfHealth, type FieldName } from "./meanings";
 import { TIME_UNITS } from "./words";
 
 export type ValueKind =
@@ -100,3 +100,13 @@ export const isDailyKind = (kind: ValueKind): kind is DailyKind =>
 /** Whether a value tells about a night, also only about a part of it. */
 export const isOfNight = (kind: ValueKind | undefined): boolean =>
   kind !== undefined && NIGHT.includes(kind);
+
+/** Whether a value is about a person, whatever field its device was put into. */
+export const isAboutPerson = (fact: Fact, beside: readonly Fact[]): boolean =>
+  kindOf(fact) !== undefined ||
+  ["activity", "health"].includes(meaningOf(fact)?.field ?? "") ||
+  speaksOfHealth(fact, beside);
+
+/** Whether it is what another field is about, such as the storage of a phone, also as a diagnostic. */
+export const isOfFieldOnly = (fact: Fact, name: FieldName, beside: readonly Fact[]): boolean =>
+  !isAboutPerson(fact, beside) && meaningOf({ ...fact, category: undefined })?.field === name;

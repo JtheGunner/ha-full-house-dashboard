@@ -299,6 +299,126 @@ describe("a watch and a phone", () => {
   });
 });
 
+describe("a counter of which little is known", () => {
+  type Points = Values[string];
+  const withoutStatistics = (values: Values): HomeAssistant["callWS"] =>
+    (async (message: { type: string }) => {
+      if (message.type.startsWith("recorder")) throw new Error("no statistics");
+      return answersOf(values)(message);
+    }) as HomeAssistant["callWS"];
+  const ofPhone = (...points: Points) => ({
+    entities: withNow(phone("phone", String(points.at(-1)![1])), {
+      phone_steps: { state: String(points.at(-1)![1]), changed: points.at(-1)![0] },
+      phone_distance: { state: "unavailable" },
+    }),
+    values: { "sensor.phone_steps": points },
+  });
+  const newWatch = (...points: Points) => ({
+    entities: withNow(without(watch(), "last_sync"), {
+      watch_steps: { state: String(points.at(-1)![1]), changed: points.at(-1)![0] },
+    }),
+    values: { "sensor.watch_steps": points },
+  });
+  const NOON = "2026-12-30T10:00:00Z";
+
+  beforeEach(() => void vi.spyOn(console, "warn").mockImplementation(() => undefined));
+
+  it("gives the steps of a phone since midnight also without the statistics", async () => {
+    const { entities, values } = ofPhone(
+      ["2026-12-27T20:00:00Z", 70_000],
+      ["2026-12-29T20:00:00Z", 75_000],
+      [NOON, 81_500],
+    );
+    const activity = await told(entities, { values, callWS: withoutStatistics(values) });
+    expect(activity.today).toMatchObject({ is: "known", figures: { steps: 6500 } });
+    expect(activity).not.toHaveProperty("week");
+  });
+
+  it.each([
+    [
+      "two days",
+      [
+        ["2026-12-29T20:00:00Z", 75_000],
+        [NOON, 81_500],
+      ],
+      [undefined, undefined, 6500],
+    ],
+    [
+      "three days",
+      [
+        ["2026-12-28T20:00:00Z", 70_000],
+        ["2026-12-29T20:00:00Z", 75_000],
+        [NOON, 81_500],
+      ],
+      [undefined, 5000, 6500],
+    ],
+    [
+      "three days and a start in between",
+      [
+        ["2026-12-28T20:00:00Z", 70_000],
+        ["2026-12-29T09:00:00Z", 0],
+        ["2026-12-29T20:00:00Z", 5000],
+        [NOON, 9000],
+      ],
+      [undefined, 5000, 4000],
+    ],
+  ] as [string, Points, (number | undefined)[]][])(
+    "never takes all steps of a new phone for those of a day after %s",
+    async (_, points, expected) => {
+      const { entities, values } = ofPhone(...points);
+      const { today, week } = await told(entities, { values });
+      expect(today).toMatchObject({ is: "known", figures: { steps: expected.at(-1) } });
+      const days = week?.slice(-3).map(({ value }) => value);
+      expect(days ?? [undefined, undefined, expected.at(-1)]).toEqual(expected);
+    },
+  );
+
+  it("gives no number on the first day of all, unless the device was synchronised", async () => {
+    const first: Points = [
+      ["2026-12-30T08:00:00Z", 75_000],
+      [NOON, 75_400],
+    ];
+    const ofAll = ofPhone(...first);
+    const activity = await told(ofAll.entities, { values: ofAll.values });
+    expect(activity.today).toEqual({ is: "unsure" });
+    expect(activity).not.toHaveProperty("week");
+    const values = { ...wornWeek(), "sensor.watch_steps": [[NOON, 6240]] as Points };
+    forgetActivityPasts();
+    const { today } = await told(watch(), { values });
+    expect(today).toMatchObject({ is: "known", figures: { steps: 6240 } });
+  });
+
+  it("knows the day of a new watch once it began from zero", async () => {
+    const { entities, values } = newWatch(
+      ["2026-12-29T10:00:00Z", 2000],
+      ["2026-12-29T20:00:00Z", 8000],
+      ["2026-12-30T00:30:00Z", 0],
+      [NOON, 6240],
+    );
+    const { today } = await told(entities, { values });
+    expect(today).toMatchObject({ is: "known", figures: { steps: 6240 } });
+  });
+
+  it("does not give what came in several days to the last one", async () => {
+    const { entities, values } = ofPhone(["2026-12-26T20:00:00Z", 50_000], [NOON, 62_000]);
+    expect((await told(entities, { values })).today).toEqual({ is: "unsure" });
+  });
+
+  it("gives no total of a phone for yesterday while nobody knows the past", async () => {
+    const { entities } = ofPhone(["2026-12-29T20:00:00Z", 81_500]);
+    const callWS = vi.fn().mockRejectedValue(new Error("no recorder"));
+    const activity = await told(entities, { callWS });
+    expect(activity).not.toHaveProperty("yesterday");
+  });
+
+  it("follows every step, also with a large total", async () => {
+    const start = ofPhone(["2026-12-28T20:00:00Z", 200_000], ["2026-12-29T20:00:00Z", 205_000]);
+    const entities = withNow(start.entities, { phone_steps: { state: "205090", changed: NOON } });
+    const { today } = await told(entities, { values: start.values });
+    expect(today).toMatchObject({ is: "known", figures: { steps: 90 } });
+  });
+});
+
 describe("a scale", () => {
   const WEIGHED: Values = {
     "sensor.scale_weight": [

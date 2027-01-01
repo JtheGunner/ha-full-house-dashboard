@@ -342,7 +342,7 @@ class HomeBuilder {
       (id) =>
         !this.siblings(id).some((other) => this.isPlantReading(other)) &&
         // That of a body is no temperature of the room, and nobody else's business.
-        ![id, ...this.siblings(id)].some((other) => this.isAboutHealth(other)),
+        !this.isOfBody(id),
     );
     const temperatures = roomSensors.filter((id) => this.classOf(id) === "temperature");
     const withHumidity = temperatures.find((id) =>
@@ -402,14 +402,10 @@ class HomeBuilder {
     return this.belongsToOther(id, []);
   }
 
-  /** The temperature of a body or its skin, or a device that feels a pulse. */
-  private isAboutHealth(id: string): boolean {
+  /** Only the value itself counts: a radar for presence can feel a pulse and still measure the room. */
+  private isOfBody(id: string): boolean {
     const words = this.hass.entities[id]?.translation_key?.split("_") ?? [];
-    return (
-      words.includes("body") ||
-      words.includes("skin") ||
-      this.hass.states[id]?.attributes.unit_of_measurement === "bpm"
-    );
+    return words.includes("body") || words.includes("skin");
   }
 
   private isPlantReading(id: string): boolean {

@@ -86,12 +86,17 @@ const sumOf = (list: { count: number }[]): number =>
   list.reduce((total, { count }) => total + count, 0);
 
 /** Others do not even learn how much there is about somebody. */
-const withoutPrivate = ({ rest, privateOwners }: Discovery): RestOfPlatform[] =>
-  privateOwners.size === 0
+const withoutPrivate = ({
+  rest,
+  fields: { privateThings, personalThings },
+}: Discovery): RestOfPlatform[] =>
+  privateThings.size + personalThings.size === 0
     ? rest
     : rest
         .map(({ platform, things }) => {
-          const visible = things.filter(({ thing }) => !privateOwners.has(thing.id));
+          const visible = things.filter(
+            ({ thing }) => !privateThings.has(thing) && !personalThings.has(thing),
+          );
           return { platform, count: sumOf(visible), things: visible };
         })
         .filter(({ count }) => count > 0)

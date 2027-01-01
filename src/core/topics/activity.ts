@@ -237,8 +237,10 @@ function stepsOf(context: Context, device: PersonalDevice, id: string): Steps {
       if (isSynced) return known(value);
       return { is: isKnown ? "unsure" : "loading" };
     }
-    const steps = totals.days.get(today);
-    return steps === undefined ? { is: "none", ...at } : known(steps);
+    const steps =
+      totals.days.get(today) ?? (isSynced && totals.first === today ? value : undefined);
+    if (steps !== undefined) return known(steps);
+    return totals.unclear.has(today) ? { is: "unsure" } : { is: "none", ...at };
   };
   return {
     device,
@@ -269,7 +271,8 @@ function othersOn(
     const now = isSure ? reportedNumber(hass, id) : undefined;
     // Silent now, it has nothing to say about today either.
     if (day === context.today && reportedNumber(hass, id) === undefined) return [];
-    const value = past ? dailyTotals(hass, past).days.get(day) : now;
+    const totals = past && dailyTotals(hass, past);
+    const value = totals ? (totals.days.get(day) ?? (totals.first === day ? now : undefined)) : now;
     return value !== undefined && value > 0 ? [{ kind, id, value, unit: unitOf(hass, id) }] : [];
   });
 }
@@ -286,7 +289,7 @@ function bestSteps(context: Context, devices: PersonalDevice[]): Steps | undefin
   const rank = (steps: Steps): number =>
     Number(isSilent(steps)) * 4 +
     Number(steps.device.isPhone) * 2 +
-    // All steps since a phone was switched on are surer as a total of each day, if it has one.
+    // A total of each day is surer than all steps since a phone was switched on, if it has one.
     Number(!steps.isRestarting);
   return all.sort((a, b) => rank(a) - rank(b))[0];
 }
@@ -313,10 +316,9 @@ function movement(
   if (!steps) return { silent: [] };
   const { today, totals, device, id, sync, last, isWhole } = steps;
   const value = reportedNumber(hass, id);
-  const isFrom = (time: number | undefined): boolean =>
-    time !== undefined && Number.isFinite(time) && dayAt(context, time) === yesterday;
-  // Without a past, a value that has not changed since is still that of yesterday.
-  const left = isFrom(changedAt(hass, id)) || isFrom(sync) ? value : undefined;
+  // Without a past, only the device itself can say that a value is that of yesterday. One that came
+  // then can be all steps since a phone was switched on.
+  const left = sync !== undefined && dayAt(context, sync) === yesterday ? value : undefined;
   const before = totals ? totals.days.get(yesterday) : left;
   const isOpen = today.is === "none" || today.is === "unsure";
   const figures: DayFigures | undefined =

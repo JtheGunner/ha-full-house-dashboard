@@ -134,6 +134,29 @@ describe("the totals of a day", () => {
     });
   });
 
+  it("are whole although every hour around midnight had several values", () => {
+    const hour = (at: string, min: number, max: number) => ({
+      ...{ start: Date.parse(at), state: null },
+      ...{ min, max },
+    });
+    const week = [5000, 7000].flatMap((total, index) => {
+      const [before, day] = [`2026-12-${26 + index}`, `2026-12-${27 + index}`];
+      return [
+        // From midnight to one in Zurich: what was left, then zero, then the first steps.
+        hour(`${before}T23:00:00Z`, 0, index === 0 ? 4000 : 5000),
+        hour(`${day}T00:00:00Z`, 300, 300),
+        hour(`${day}T21:00:00Z`, 300, total - 100),
+        hour(`${day}T22:00:00Z`, total - 100, total),
+      ];
+    });
+    const read = pastOfStatistics(
+      [hour("2026-12-26T22:00:00Z", 4000, 4000), ...week, hour("2026-12-28T23:00:00Z", 0, 7000)],
+      START,
+    );
+    const { days } = dailyTotals(hass, read);
+    expect([days.get("2026-12-27"), days.get("2026-12-28")]).toEqual([5000, 7000]);
+  });
+
   it("do not count a value that was there before anybody looked", () => {
     const old: Past = { start: START, points: [{ at: START, value: 9000 }] };
     expect(dailyTotals(hass, old).days.size).toBe(0);
@@ -157,6 +180,13 @@ describe("the values of the past", () => {
       lu: index + 1,
     }));
     expect(pastOfHistory(rows, 0).points).toHaveLength(2);
+  });
+
+  it("keep every step apart, but not what differs only by its unit", () => {
+    const rows = (...values: number[]) =>
+      values.map((s, index) => ({ s: String(s), lu: index + 1 }));
+    expect(pastOfHistory(rows(200_000, 200_090), 0).points).toHaveLength(2);
+    expect(pastOfHistory(rows(74.2, 74.2001), 0).points).toHaveLength(1);
   });
 
   it("skip silence, which is no change", () => {

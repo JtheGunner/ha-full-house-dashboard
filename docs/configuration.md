@@ -258,7 +258,7 @@ A small tile shows the steps of today, and its page the rest: distance, floors a
 **Only the person whom the values are about sees them:** tile, page and entry in the bar are missing for everybody else, also for administrators. For that, the dashboard has to know two things:
 
 - **Who you are:** the person in Home Assistant needs its user, under **Settings > People**.
-- **Whose the device is:** this is clear where only one person is in Home Assistant, or where a tracker of exactly one person is on the same device, as with a phone. A name that looks alike is no proof. Otherwise "What was found" asks an administrator whose it is. The question names the device and what kinds of values it has, never a value. Until it is answered, nobody sees anything.
+- **Whose the device is:** this is clear where only one person is in Home Assistant, or where a tracker of exactly one person is on the same device, as with a phone. A name that looks alike is no proof. Otherwise "What was found" asks an administrator whose it is. The question names the device and what kinds of values it has, never a value. Until it is answered, nobody sees anything. If you delete the person you chose, the device does not pass to anybody else: it is asked about again.
 
 The answer is stored under `owners`:
 
@@ -274,10 +274,11 @@ What the page says about time:
 - **Today** is the day where your home is. Values that are not from today never stand there. With none yet, the page says so and when the device was synchronised last, and shows the day before with its date.
 - What has had no value since before yesterday is at the end of the page, with the date of the last one.
 - A watch and a phone that count the same steps are never added. The watch counts, and the phone only once the watch has fallen silent.
+- A phone often counts all steps since it was switched on. The page shows what was added on a day, so a new phone has no number on its first day.
 - The last seven days come from the long-term statistics and the history of Home Assistant. Where neither has them, they are missing, and the rest of the page is there.
 
 > [!IMPORTANT]
-> This is no access control. The dashboard shows the values to nobody else, but Home Assistant itself does: every user can still read them in other dashboards, in the history and in the details of an entity. An entity that you choose yourself, for a card, a room tile or the moment area, is shown to everybody who sees that card.
+> This is no access control. The dashboard shows the values to nobody else, but Home Assistant itself does: every user can still read them in other dashboards, in the history and in the details of an entity. On a device that is not one of a person, such as a radar for presence that feels a pulse, only that value is kept from others. An entity that you choose yourself, for a card, a room tile or the moment area, is shown to everybody who sees that card.
 
 ### Fields and suggestions
 

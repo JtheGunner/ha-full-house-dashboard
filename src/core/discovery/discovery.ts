@@ -21,6 +21,7 @@ import {
   personalDevicesOf,
   personalIds,
   privateOwnersOf,
+  type PrivateOwners,
   type PersonalDevice,
 } from "./personal";
 import { rate, type Rated } from "./rating";
@@ -51,8 +52,8 @@ export interface Discovery {
   fields: Fields;
   /** Devices that tell about one person, whose values only that person sees. */
   personal: PersonalDevice[];
-  /** Whose the devices are that tell about a person, by the id of the device, see `isHiddenValue`. */
-  privateOwners: ReadonlyMap<string, string | undefined>;
+  /** What tells about a person, and whose it is, see `isHiddenValue`. */
+  privateOwners: PrivateOwners;
   /** What rooms, topics or the header show. */
   shown: ReadonlySet<string>;
   /**
@@ -159,7 +160,7 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
     ...(home.weather ? [home.weather] : []),
   ]);
   const fields = findFields({ inventory, found, doubts, shown, topics });
-  const fieldItems = fieldItemsOf(inventory, fields.fields, topics);
+  const fieldItems = fieldItemsOf(inventory, fields, topics);
   const isActivityHidden = topics?.hide?.includes("activity") === true;
   const personal = personalDevicesOf(hass, inventory, fields, topics);
   return {

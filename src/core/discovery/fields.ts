@@ -61,6 +61,11 @@ export interface Fields {
   leftOut: Source[];
   /** Everything that tells about somebody's health, also if the field takes nothing of it. */
   privateThings: ReadonlySet<Thing>;
+  /**
+   * The devices of a person, wherever the user put them: what is recognised as activity or health,
+   * and what the user put there.
+   */
+  personalThings: ReadonlySet<Thing>;
 }
 
 export interface FieldContext {
@@ -235,7 +240,25 @@ export function findFields(context: FieldContext): Fields {
   });
 
   const leftOut = chosen.filter(({ choice }) => choice === "leave_out").map(sourceByHand);
-  return { fields, candidates, leftOut, privateThings };
+  const personalThings = new Set([
+    ...devicesOfPersons(readings),
+    ...fields
+      .filter((field) => field.isPrivate)
+      .flatMap(({ sources }) => sources.flatMap(thingsIn)),
+  ]);
+  return { fields, candidates, leftOut, privateThings, personalThings };
+}
+
+const thingsIn = ({ things }: Source): Thing[] => things;
+
+/** What would be recognised as activity or health if the user had decided nothing. */
+function devicesOfPersons(readings: Reading[]): Thing[] {
+  const devices = new Map<Thing, Reading[]>();
+  for (const reading of readings)
+    if (!fieldKnownFor(reading.fact.platform)) addTo(devices, reading.thing, reading);
+  return [...devices]
+    .filter(([, own]) => hasSteps(own) || tellsHealth(own))
+    .map(([thing]) => thing);
 }
 
 /**
@@ -379,7 +402,7 @@ function survey({ inventory, found, doubts, topics }: FieldContext): Survey {
       if (AIR_DOMAINS.includes(fact.domain)) changingAir.add(thing);
       const key = [thing.id, fact.platform].find((id) => sources.has(id));
       const isDecided = key !== undefined;
-      if (speaksOfHealth(fact)) privateThings.add(thing);
+      if (speaksOfHealth(fact, thing.facts)) privateThings.add(thing);
       if (isDecided) {
         decided.add(fact);
         if (sources.get(key) === "health" && !fact.category) privateThings.add(thing);
@@ -532,7 +555,7 @@ function belongsTo(name: FieldName, { known, readings }: Group, home: Home): boo
 /** What a field needs besides one value of its own. */
 const ANCHORS: Record<FieldName, (own: Reading[], all: Reading[], home: Home) => boolean> = {
   activity: hasSteps,
-  health: (own, all) => meaningsOf(own).size >= 2 || hasSteps(all) || tellsNight(own),
+  health: (_own, all) => hasSteps(all) || tellsHealth(all),
   technology: (own) => {
     const meanings = meaningsOf(own);
     return meanings.size >= 2 && ["storage", "traffic", "load"].some((name) => meanings.has(name));
@@ -553,6 +576,12 @@ const ANCHORS: Record<FieldName, (own: Reading[], all: Reading[], home: Home) =>
         !(fact.areaId && realAreas.has(fact.areaId)),
     ),
 };
+
+/** Two values are needed: one alone can be that of a radar in a room or of an appliance. */
+function tellsHealth(readings: Reading[]): boolean {
+  const own = ofField("health", readings);
+  return meaningsOf(own).size >= 2 || tellsNight(own);
+}
 
 /** A sleep tracker may tell nothing else. One such value alone can be that of a screen. */
 const tellsNight = (readings: Reading[]): boolean =>
