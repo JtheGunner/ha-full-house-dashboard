@@ -66,6 +66,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- On the page of Today, a tap no longer opens another event when a calendar answers at that moment and moves the list.
 - Popups, the popup editor and the settings after "Take control" begin below the status bar of a phone and end above the bar at its bottom.
 - Counts read right for several: "3 problems" and "3 batteries low" instead of "3 problem" and "3 battery low".
 - A change in the popup editor or on "What was found" no longer makes the page jump and its cards fade in again.
