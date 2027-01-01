@@ -151,7 +151,7 @@ const BESIDE_POWER = ["volume_storage", "volume", "volume_flow_rate", "ph", "pre
 /** Decided by value and by device, because a device stands for one person. */
 const PERSONAL: FieldName[] = ["activity", "health"];
 const SHARED = FIELD_NAMES.filter((name) => !PERSONAL.includes(name));
-const CLEAR: FieldName[] = ["activity", "technology"];
+const CLEAR: FieldName[] = ["activity", "technology", "development"];
 /** Whether a field gets its place without a question. */
 export const isClear = (name: FieldName): boolean => CLEAR.includes(name);
 /** What one operates, which rooms and other cards have a use for. */

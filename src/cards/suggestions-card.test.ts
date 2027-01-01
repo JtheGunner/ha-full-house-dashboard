@@ -22,9 +22,7 @@ const sensor = (device: string, key: string, rest: Partial<FixtureEntity> = {}):
   ...rest,
 });
 const health = [sensor("scale", "body_fat"), sensor("scale", "sleep")];
-const development = ["stars", "open_issues", "latest_release"].map((key) =>
-  sensor("code", key, { service: true }),
-);
+const environment = [sensor("station", "pollen")];
 const energy = many(3, (index) => reading("power", `meter_${index}`));
 
 /** All of one integration, so they are one question. */
@@ -85,10 +83,10 @@ afterEach(() => {
 describe("fh-suggestions-card", () => {
   it.each([
     ["en", health, "1 suggestion"],
-    ["en", [...health, ...development, ...energy], "3 suggestions"],
+    ["en", [...health, ...environment, ...energy], "3 suggestions"],
     ["en", meters, "1 suggestion"],
     ["de", health, "1 Vorschlag"],
-    ["de", [...health, ...development, ...energy], "3 Vorschläge"],
+    ["de", [...health, ...environment, ...energy], "3 Vorschläge"],
   ])("says in %s how many are open", async (language, entities, text) => {
     const element = await card(home(entities, language));
     expect(element.hidden).toBe(false);

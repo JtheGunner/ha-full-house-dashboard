@@ -1,12 +1,16 @@
-import { css, html, nothing, type TemplateResult } from "lit";
+import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { checkOptions, requireOption } from "../core/card-options";
 import { t } from "../core/i18n";
+import { maySeeFieldTopics } from "../core/topics/field-pages";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { hiddenStyles, setHidden } from "./hiding";
 
 export interface HeadingCardConfig extends FullHouseCardConfig {
   heading: string;
   icon?: string;
+  /** Stands only above tiles that not everybody sees, and hides with them. */
+  for_field_topics?: boolean;
 }
 
 export const headingStyles = css`
@@ -29,6 +33,7 @@ export class HeadingCard extends FullHouseCard<HeadingCardConfig> {
   static override styles = [
     cardStyles,
     headingStyles,
+    hiddenStyles,
     css`
       ha-icon {
         display: inline-flex;
@@ -38,6 +43,9 @@ export class HeadingCard extends FullHouseCard<HeadingCardConfig> {
       }
     `,
   ];
+
+  /** Home Assistant would take a hidden card off the page, and it could not come back. */
+  readonly connectedWhileHidden = true;
 
   static getStubConfig(hass: HomeAssistant): object {
     return { heading: t(hass, "heading") };
@@ -59,6 +67,16 @@ export class HeadingCard extends FullHouseCard<HeadingCardConfig> {
 
   protected override watched(): string[] {
     return [];
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    const { hass, config } = this;
+    if (!hass || !config?.for_field_topics) return;
+    setHidden(
+      this,
+      !this.preview && !(this.isLookKnown && maySeeFieldTopics(hass, this.dashboard)),
+    );
   }
 
   protected override render(): TemplateResult {

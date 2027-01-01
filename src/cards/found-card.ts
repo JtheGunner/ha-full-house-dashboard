@@ -455,7 +455,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     const places = [...new Set(placed.map(({ place }) => place))];
     // Lines without a place come first, right below "Shown".
     const placeHead = (place: Place | undefined): TemplateResult | typeof nothing => {
-      if (place) return listHeading(t(hass, placeName(place)), true);
+      if (place) return listHeading(placeName(hass, context.config, place), true);
       if (!byHand) return nothing;
       const isToldByHeader = placed.every(
         ({ place, topic }) =>
@@ -562,7 +562,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     }
     if (state.is === before.is && state.isUsed === before.isUsed && state.option === before.option)
       return undefined;
-    return changedText(hass, discovery, subject, state, before);
+    return changedText(hass, context.config, discovery, subject, state, before);
   }
 
   /** Whether the last choice about it was not saved, also one about all suggestions. */

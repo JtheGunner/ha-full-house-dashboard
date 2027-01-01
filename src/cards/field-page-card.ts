@@ -1,0 +1,447 @@
+import { css, html, nothing, type TemplateResult } from "lit";
+import { repeat } from "lit/directives/repeat.js";
+import { warningStyle } from "../core/accent";
+import { requireOption } from "../core/card-options";
+import {
+  fieldTileFor,
+  type Development,
+  type FieldTile,
+  type Technology,
+} from "../core/discovery/field-topics";
+import { EveryMinute } from "../core/every-minute";
+import { t, type LocaleKey } from "../core/i18n";
+import { loadedNames } from "../core/integration-names";
+import { modeOf, styleOf } from "../core/tokens";
+import {
+  FIELD_TOPICS,
+  hasControls,
+  maySeeFieldTopics,
+  nameOfPageField,
+  type FieldLine,
+  type Figure,
+} from "../core/topics/field-pages";
+import { watchedOfField } from "../core/topics/field-summary";
+import {
+  plainLine,
+  projectFigures,
+  projectLine,
+  projectNeeds,
+  sortedProjects,
+} from "../core/topics/projects";
+import {
+  connectionFigures,
+  connectionLine,
+  serverLines,
+  serviceLines,
+  storageLines,
+  technologyNeeds,
+} from "../core/topics/technology";
+import type { HomeAssistant } from "../core/types";
+import { cardStyles, FullHouseCard } from "./base-card";
+import type { FieldCardConfig } from "./field-card";
+import { headingStyles, listHeading } from "./heading-card";
+import { lineListStyles, SteadyLines } from "./line-list";
+
+/** A list has no more lines than these, with the one that opens the rest. */
+const MAX_LINES = 5;
+
+/** A line that opens others. */
+interface Opener {
+  id: string;
+  name: string;
+  icon: string;
+  lines: FieldLine[];
+}
+
+/** What is known of a line that is no longer among those that need the user. */
+const settled = (hass: HomeAssistant, line: FieldLine): FieldLine => ({
+  ...line,
+  text: t(hass, "done"),
+  icon: "mdi:check",
+  level: undefined,
+  isWarning: false,
+});
+
+/** The page of Projects, of Technology or of both: what needs the user, a few figures, short lists. */
+export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
+  static override styles = [
+    cardStyles,
+    headingStyles,
+    lineListStyles,
+    css`
+      .columns {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+        align-items: start;
+        gap: var(--fh-gap) calc(var(--fh-gap) * 2);
+      }
+      .column {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: var(--fh-gap);
+      }
+      .note {
+        margin: 0 4px;
+        font-size: 14px;
+        line-height: 1.35;
+      }
+      .figures {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        margin: 0;
+        padding: 14px 6px;
+      }
+      .figures > div {
+        display: flex;
+        flex-direction: column-reverse;
+        justify-content: flex-end;
+        padding: 0 10px;
+      }
+      .figures > div + div {
+        border-inline-start: 1px solid var(--fh-line);
+      }
+      dd {
+        margin: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 24px;
+        line-height: 1.2;
+        font-weight: var(--fh-weight-title);
+        letter-spacing: -0.02em;
+      }
+      dt {
+        font-size: 13px;
+        line-height: 1.35;
+        color: var(--fh-text-soft);
+        overflow-wrap: break-word;
+      }
+      /* It changes only by the day, and its end is what the heading speaks of. */
+      .line .label {
+        white-space: normal;
+        overflow-wrap: break-word;
+      }
+      .arrow {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        --mdc-icon-size: 22px;
+        color: var(--fh-text);
+        background: var(--fh-control);
+        transition: transform 0.2s;
+      }
+      [aria-expanded="true"] .arrow {
+        transform: rotate(180deg);
+      }
+    `,
+  ];
+
+  private needs = {
+    technology: new SteadyLines<FieldLine>(),
+    development: new SteadyLines<FieldLine>(),
+  };
+  private recent = new SteadyLines<FieldLine>();
+  private readonly opened = new Set<string>();
+
+  constructor() {
+    super();
+    // "2 hours ago" and "today" change without a new state.
+    new EveryMinute(this);
+  }
+
+  /** Home Assistant keeps a page that was shown; when it is opened again, its lines are sorted anew. */
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.needs = { technology: new SteadyLines(), development: new SteadyLines() };
+    this.recent = new SteadyLines();
+    this.opened.clear();
+    this.requestUpdate();
+  }
+
+  override setConfig(config: FieldCardConfig): void {
+    requireOption(config, "topic", FIELD_TOPICS);
+    super.setConfig(config);
+  }
+
+  override getGridOptions(): Record<string, unknown> {
+    return { columns: "full", rows: "auto" };
+  }
+
+  private tile(hass: HomeAssistant): FieldTile | undefined {
+    const { topic } = this.config ?? {};
+    return topic && maySeeFieldTopics(hass, this.dashboard)
+      ? fieldTileFor(this.discovery(hass), topic)
+      : undefined;
+  }
+
+  protected override watched(hass: HomeAssistant): string[] {
+    const tile = this.tile(hass);
+    return tile ? watchedOfField(tile).page : [];
+  }
+
+  protected override render(): TemplateResult | typeof nothing {
+    const { hass } = this;
+    if (!hass || !this.isLookKnown) return nothing;
+    if (!maySeeFieldTopics(hass, this.dashboard))
+      return html`<p class="note">${t(hass, "admins_only")}</p>`;
+    const tile = this.tile(hass);
+    if (!tile) return html`<div class="surface empty">${t(hass, "found_none")}</div>`;
+    const named = loadedNames(hass, () => this.requestUpdate());
+    const { development, technology } = tile;
+    const isShared = this.config?.topic === "projects_technology";
+    const title = (name: "development" | "technology"): TemplateResult | typeof nothing =>
+      isShared ? listHeading(nameOfPageField(hass, this.dashboard, name)) : nothing;
+    return html`<div class="page" style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}>
+      ${technology ? html`${title("technology")} ${this.technology(named, technology, isShared)}` : nothing}
+      ${development ? html`${title("development")} ${this.projects(named, development, isShared)}` : nothing}
+    </div>`;
+  }
+
+  private projects(
+    hass: HomeAssistant,
+    development: Development,
+    isShared: boolean,
+  ): TemplateResult {
+    const now = new Date();
+    const { title, figures } = projectFigures(hass, development);
+    const { recent, others } = sortedProjects(hass, development, now);
+    const lines = [...recent, ...others].map((project) => projectLine(hass, project, now));
+    const all = new Map(lines.map((line) => [line.entity, line]));
+    // What was worked on a moment ago must not push the others around while the page is open.
+    const first = this.recent
+      .update(lines.slice(0, recent.length), (line) => all.get(line.entity) ?? line)
+      .filter(({ entity }) => all.has(entity));
+    const known = new Set(first.map(({ entity }) => entity));
+    const rest = lines.filter(({ entity }) => !known.has(entity));
+    const listed = first.length > 0 ? first : rest;
+    const fitting = lines.length > MAX_LINES ? MAX_LINES - 1 : MAX_LINES;
+    const shown = listed.slice(0, fitting);
+    const hidden = [...first, ...rest].filter((line) => !shown.includes(line));
+    const heading = (key: LocaleKey): TemplateResult => listHeading(t(hass, key), isShared);
+    return html`<div class="columns">
+      <div class="column">
+        ${this.needsList(hass, "development", projectNeeds(hass, development, now), isShared)}
+      </div>
+      ${
+        figures.length > 0
+          ? html`<div class="column">${heading(title)} ${this.figures(figures)}</div>`
+          : nothing
+      }
+      <div class="column">
+        ${
+          lines.length > 0
+            ? html`${heading(first.length > 0 ? "title_recently_active" : "field_development")}
+              ${this.list(hass, shown, [
+                {
+                  id: "projects",
+                  name: t(hass, "more_projects", { count: hidden.length }),
+                  icon: "mdi:dots-horizontal",
+                  lines: hidden,
+                },
+              ])}`
+            : nothing
+        }
+        ${this.others(hass, "development", development.others, isShared)}
+      </div>
+    </div>`;
+  }
+
+  private technology(
+    hass: HomeAssistant,
+    technology: Technology,
+    isShared: boolean,
+  ): TemplateResult {
+    const heading = (key: LocaleKey): TemplateResult => listHeading(t(hass, key), isShared);
+    const servers = serverLines(hass, technology);
+    const { count, lines: services } = serviceLines(hass, technology);
+    const storages = storageLines(hass, technology);
+    const { lines } = technology;
+    const running: Opener = {
+      id: "services",
+      name: t(hass, "services_running", { count }),
+      icon: "mdi:cube-outline",
+      lines: services,
+    };
+    return html`<div class="columns">
+      <div class="column">
+        ${this.needsList(hass, "technology", technologyNeeds(hass, technology, new Date()), isShared)}
+      </div>
+      ${
+        servers.length + services.length + storages.length > 0
+          ? html`<div class="column">
+              ${
+                servers.length + services.length > 0
+                  ? html`${heading("title_servers")}
+                    ${this.short(hass, "servers", servers, [running])}`
+                  : nothing
+              }
+              ${
+                storages.length > 0
+                  ? html`${heading("title_storage")} ${this.short(hass, "storages", storages)}`
+                  : nothing
+              }
+            </div>`
+          : nothing
+      }
+      ${
+        lines.length + technology.others.length > 0
+          ? html`<div class="column">
+              ${
+                lines.length === 0
+                  ? nothing
+                  : html`${heading("title_internet")}
+                    ${
+                      lines.length === 1
+                        ? this.figures(connectionFigures(hass, lines[0]!))
+                        : this.short(
+                            hass,
+                            "lines",
+                            lines.map((line) => connectionLine(hass, line)),
+                          )
+                    }`
+              }
+              ${this.others(hass, "technology", technology.others, isShared)}
+            </div>`
+          : nothing
+      }
+    </div>`;
+  }
+
+  /** Large numbers side by side, each above what it counts. */
+  private figures(figures: Figure[]): TemplateResult {
+    return html`<dl class="surface figures">
+      ${figures.map(
+        ({ value, label }) =>
+          html`<div>
+            <dt>${label}</dt>
+            <dd>${value}</dd>
+          </div>`,
+      )}
+    </dl>`;
+  }
+
+  /** What only the user put there. */
+  private others(
+    hass: HomeAssistant,
+    id: string,
+    entities: string[],
+    isShared: boolean,
+  ): TemplateResult | typeof nothing {
+    if (entities.length === 0) return nothing;
+    const lines = entities.map((entity) => plainLine(hass, entity));
+    return html`${listHeading(t(hass, "without_area"), isShared)}
+    ${this.short(hass, `others ${id}`, lines)}`;
+  }
+
+  /** A line keeps its place while the page is open, and says when it is done. */
+  private needsList(
+    hass: HomeAssistant,
+    field: "development" | "technology",
+    needs: FieldLine[],
+    isShared: boolean,
+  ): TemplateResult {
+    const lines = this.needs[field].update(needs, (line) => settled(hass, line));
+    return html`${listHeading(t(hass, "title_needs_you"), isShared)}
+    ${
+      lines.length === 0
+        ? html`<div class="surface empty">${t(hass, "nothing_needs_you")}</div>`
+        : this.short(hass, `needs ${field}`, lines)
+    }`;
+  }
+
+  /** The first lines; the last one opens the rest. */
+  private short(
+    hass: HomeAssistant,
+    id: string,
+    lines: FieldLine[],
+    openers: Opener[] = [],
+  ): TemplateResult {
+    const own = openers.filter((opener) => opener.lines.length > 0);
+    const space = MAX_LINES - own.length;
+    const shown = lines.length > space ? lines.slice(0, space - 1) : lines;
+    const hidden = lines.slice(shown.length);
+    return this.list(hass, shown, [
+      {
+        id,
+        name: t(hass, "more_entries", { count: hidden.length }),
+        icon: "mdi:dots-horizontal",
+        lines: hidden,
+      },
+      ...own,
+    ]);
+  }
+
+  private list(hass: HomeAssistant, lines: FieldLine[], openers: Opener[]): TemplateResult {
+    const items = (some: FieldLine[]): unknown =>
+      repeat(
+        some,
+        ({ entity }) => entity,
+        (line) => html`<li>${this.line(hass, line)}</li>`,
+      );
+    return html`<ul class="surface" role="list">
+      ${items(lines)}
+      ${openers
+        .filter((opener) => opener.lines.length > 0)
+        .map(({ id, name, icon, lines: hidden }) => {
+          const isOpen = this.opened.has(id);
+          return html`<li>
+              <button class="line" aria-expanded=${isOpen} @click=${() => this.toggle(id)}>
+                <span class="icon"><ha-icon .icon=${icon}></ha-icon></span>
+                <span class="name">${name}</span>
+                <ha-icon class="arrow" icon="mdi:chevron-down"></ha-icon>
+              </button>
+            </li>
+            ${isOpen ? items(hidden) : nothing}`;
+        })}
+    </ul>`;
+  }
+
+  private toggle(id: string): void {
+    if (!this.opened.delete(id)) this.opened.add(id);
+    this.requestUpdate();
+  }
+
+  private line(hass: HomeAssistant, line: FieldLine): TemplateResult {
+    const { name, text, icon, level, isWarning } = line;
+    const content = html`<span class="icon"><ha-icon .icon=${icon}></ha-icon></span>
+      <span>
+        <span class="name">${name}</span>
+        <span class="label">${text}</span>
+      </span>
+      ${
+        // The text says the level as well.
+        level === undefined
+          ? nothing
+          : html`<span class="level" aria-hidden="true">
+              <span style="width: ${Math.min(100, Math.max(0, level))}%"></span>
+            </span>`
+      }`;
+    const style = `line ${isWarning ? "warning" : ""}`;
+    return line.opens === false
+      ? html`<div class=${style}>${content}</div>`
+      : html`<button class=${style} @click=${() => this.open(hass, line)}>${content}</button>`;
+  }
+
+  /**
+   * Opens the popup of the dashboard, or the details of Home Assistant where that popup would offer
+   * something to press, such as a button that stops a server.
+   */
+  private open(hass: HomeAssistant, { entity, opens, name, icon }: FieldLine): void {
+    const target = opens || entity;
+    const ids = Array.isArray(target) ? target : [target];
+    const controlled = ids.find((id) => hasControls(hass, id));
+    if (controlled) {
+      this.dispatchEvent(
+        new CustomEvent("hass-more-info", {
+          detail: { entityId: controlled },
+          bubbles: true,
+          composed: true,
+        }),
+      );
+    } else if (ids.length > 1) this.popup({ title: name, icon, entities: ids });
+    else this.popup({ entityId: ids[0]! });
+  }
+}

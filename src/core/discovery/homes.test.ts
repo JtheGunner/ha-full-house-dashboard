@@ -41,7 +41,7 @@ function describeDecision({
   presence: { persons, asked },
   fields: { fields, candidates },
 }: Discovery): string[] {
-  const { today, tiles, people, unassigned } = layout;
+  const { today, tiles, fieldTiles, people, unassigned } = layout;
   const line = ({ ability, entities, points, reasons }: Rated): string =>
     [`  ${points} ${ability}: ${entities.join(" + ")}`, reasons.join(", ")]
       .filter(Boolean)
@@ -55,6 +55,17 @@ function describeDecision({
       ...group(" household", household.map(line)),
       ...group(" security", security.map(line)),
     ]),
+    ...fieldTiles.map(({ topic, development, technology }) =>
+      [
+        `page ${topic}:`,
+        development && `${development.projects.length} projects`,
+        technology &&
+          `${technology.servers.length} servers, ${technology.services.length} services, ` +
+            `${technology.storages.length} storages, ${technology.lines.length} lines`,
+      ]
+        .filter(Boolean)
+        .join(" "),
+    ),
     ...(people.length > 0 ? [`people: ${people.join(" ")}`] : []),
     ...persons
       .filter(({ helpers, trackers }) => helpers.length + trackers.length > 0)
@@ -234,13 +245,14 @@ describe("the decision", () => {
   `));
   it("watchAndServer", () =>
     expect(decisionOf("watchAndServer")).toMatchInlineSnapshot(`
-    [
-      "field activity: clear · 1 sources, 1 things",
-      "field health: open · 1 sources, 1 things",
-      "field technology: clear · 1 sources, 1 things",
-      "rest: 1 ?, 1 mystery_watch",
-    ]
-  `));
+      [
+        "page technology: 1 servers, 0 services, 1 storages, 0 lines",
+        "field activity: clear · 1 sources, 1 things",
+        "field health: open · 1 sources, 1 things",
+        "field technology: clear · 1 sources, 1 things",
+        "rest: 1 ?, 1 mystery_watch",
+      ]
+    `));
   it("poolAndGadgets", () =>
     expect(decisionOf("poolAndGadgets")).toMatchInlineSnapshot(`
     [
@@ -250,11 +262,29 @@ describe("the decision", () => {
   `));
   it("developer", () =>
     expect(decisionOf("developer")).toMatchInlineSnapshot(`
-    [
-      "field development: open · 2 sources, 45 things",
-      "rest: 920 mystery_code, 880 mystery_tracker",
-    ]
-  `));
+      [
+        "page projects: 45 projects",
+        "field development: clear · 2 sources, 45 things",
+        "rest: 352 mystery_tracker, 299 mystery_code",
+      ]
+    `));
+  it("hobbyCoder", () =>
+    expect(decisionOf("hobbyCoder")).toMatchInlineSnapshot(`
+      [
+        "page projects_technology: 2 projects 0 servers, 0 services, 0 storages, 1 lines",
+        "field technology: clear · 1 sources, 1 things",
+        "field development: clear · 1 sources, 3 things",
+        "rest: 6 mystery_code, 1 ?",
+      ]
+    `));
+  it("serverRoom", () =>
+    expect(decisionOf("serverRoom")).toMatchInlineSnapshot(`
+      [
+        "page technology: 3 servers, 16 services, 17 storages, 1 lines",
+        "field technology: clear · 3 sources, 21 things",
+        "rest: 28 mystery_virtual, 8 mystery_nas, 1 ?",
+      ]
+    `));
   it("nothingUseful", () => {
     const decision = decisionOf("nothingUseful");
     expect(decision.filter((line) => /^(field|candidate)/.test(line))).toEqual([]);

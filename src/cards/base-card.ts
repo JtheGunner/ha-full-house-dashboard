@@ -445,6 +445,8 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
       old.locale !== now.locale ||
       old.language !== now.language ||
       old.themes !== now.themes ||
+      // Some cards are for administrators, and the user can arrive after the states.
+      old.user?.is_admin !== now.user?.is_admin ||
       old.selectedTheme !== now.selectedTheme ||
       old.formatEntityState !== now.formatEntityState ||
       this.drawn !== this.home(now) ||

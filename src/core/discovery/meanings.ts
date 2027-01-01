@@ -32,6 +32,9 @@ const MEASURING = ["sensor"];
 const WITH_STATES = ["sensor", "binary_sensor"];
 const ENERGY_OF_FOOD = ["kcal", "cal", "kJ"];
 const DATA_RATES = ["bit/s", "kbit/s", "Mbit/s", "Gbit/s", "B/s", "kB/s", "MB/s", "GB/s"];
+/** Whether it is a speed of data, such as that of the internet. */
+export const isDataRate = ({ deviceClass, unit }: Fact): boolean =>
+  deviceClass === "data_rate" || DATA_RATES.includes(unit);
 /** Days and weeks count a calendar, not how long someone moved. */
 const ACTIVE_UNITS = TIME_UNITS.filter((unit) => unit !== "d" && unit !== "w");
 const AIR_CLASSES = ["aqi", "pm1", "pm25", "pm10", "ozone", "nitrogen_dioxide", "sulphur_dioxide"];
@@ -107,7 +110,7 @@ const RULES: Rule[] = [
   {
     field: "technology",
     name: "traffic",
-    fits: (fact) => fact.deviceClass === "data_rate" || DATA_RATES.includes(fact.unit),
+    fits: isDataRate,
   },
   {
     field: "technology",

@@ -308,6 +308,89 @@ export const en = {
   // The sensor that tells whether a door or window is open.
   door_contact_silent: "Contact not reachable",
   without_area: "Other",
+  topic_projects_technology: "Projects and technology",
+  // The pages Projects and Technology, up to `show_to_everyone_note`. Projects are those of
+  // software. First headings.
+  title_month: "This month",
+  // In place of "This month" where no value is about a month.
+  title_glance: "At a glance",
+  title_recently_active: "Recently active",
+  // Computers, not people who serve.
+  title_servers: "Servers",
+  // Space for data.
+  title_storage: "Storage",
+  title_internet: "Internet",
+  // An automatic build or test run of a project.
+  build_failed: "Build failed",
+  // Tickets of an issue tracker that are open.
+  tickets_critical: { one: "{count} critical ticket", other: "{count} critical tickets" },
+  // Pull requests, which wait for somebody to look at them.
+  pulls_open: { one: "{count} pull request open", other: "{count} pull requests open" },
+  // Captions below a number, for all projects together.
+  figure_commits: "Commits",
+  figure_commits_week: "Commits in 7 days",
+  figure_open: "Tickets open",
+  figure_solved: "Tickets solved",
+  figure_solved_week: "Tickets solved in 7 days",
+  // What one project says of itself, parted by dots.
+  commits_month: { one: "{count} commit this month", other: "{count} commits this month" },
+  commits_week: { one: "{count} commit in 7 days", other: "{count} commits in 7 days" },
+  tickets_open: { one: "{count} ticket open", other: "{count} tickets open" },
+  // Tickets; follows how many are open.
+  solved_month: { one: "{count} solved this month", other: "{count} solved this month" },
+  solved_week: { one: "{count} solved in 7 days", other: "{count} solved in 7 days" },
+  // {when} is such as "today" or "3 days ago".
+  last_active: "active {when}",
+  // The project that was worked on last, and when.
+  last_project: "Last: {name}, {when}",
+  count_projects: { one: "{count} project", other: "{count} projects" },
+  // A line that opens them.
+  more_projects: { one: "{count} more project", other: "{count} more projects" },
+  // The same for servers, storages or whatever needs the user.
+  more_entries: { one: "{count} more", other: "{count} more" },
+  // Programs and virtual machines on servers.
+  services_running: { one: "{count} service running", other: "{count} services running" },
+  // How busy a server is; {percent} has its sign, such as "18 %".
+  load_cpu: "CPU {percent}",
+  // Working memory, not storage.
+  load_memory: "Memory {percent}",
+  // {free} is such as "3.7 TB".
+  storage_full: "{percent} full",
+  storage_full_free: "{percent} full, {free} free",
+  storage_free: "{free} free",
+  // A server; {time} is a time of today such as "14:20", or a date such as "29 Dec".
+  not_reachable_since: "Not reachable since {time}",
+  // What a device or a service reports of itself.
+  fault: "Fault",
+  // Captions below a number; {unit} is such as "Mbit/s" or "ms". From the internet, to it, and how
+  // fast it answers.
+  net_down: "{unit} down",
+  net_up: "{unit} up",
+  net_latency: "{unit} latency",
+  // In place of the list "Needs you".
+  nothing_needs_you: "Nothing needs you",
+  // The large word on a tile while nothing needs the user: of projects, and of servers and
+  // storages.
+  quiet: "Quiet",
+  all_running: "Running",
+  count_servers: { one: "{count} server", other: "{count} servers" },
+  // Places that hold data, such as disks.
+  count_storages: { one: "{count} storage", other: "{count} storages" },
+  // What is wrong and with what, such as "Build failed: notes".
+  need_of: "{need}: {name}",
+  // In place of the content of the page.
+  admins_only:
+    "This page is for administrators. In the settings of the dashboard they can show it to everybody.",
+  // In the settings, below the name of both pages.
+  field_pages_note:
+    "These pages appear by themselves as soon as there is enough for them. Without a name of your own, they keep the usual one.",
+  show_to_everyone: "Show to everybody",
+  show_to_everyone_note:
+    "Otherwise only administrators see these pages. This keeps the dashboard tidy and is no protection: every user of Home Assistant can still read the values.",
+  // Why a source is on the page that its heading names.
+  found_by_values: "Recognised by its values",
+  found_too_little: "Recognised, but too little for a page so far",
+  config_names: "needs entries such as development: Work, with the keys development and technology",
   no_danger: "No danger",
   danger_smoke: "Smoke",
   danger_carbon_monoxide: "Carbon monoxide",
@@ -427,11 +510,11 @@ export const en = {
   // A heading above questions.
   found_suggested: "Could be useful",
   found_suggested_note: "The dashboard recognised these, but does not know if you want them.",
-  // Fields of life: headings, and buttons that say where something belongs. Development is that of software.
+  // Fields of life: headings, and buttons that say where something belongs. Projects are those of software.
   field_activity: "Activity",
   field_health: "Health",
   field_technology: "Technology",
-  field_development: "Development",
+  field_development: "Projects",
   field_energy: "Energy",
   field_media: "Media",
   field_environment: "Environment",
@@ -688,7 +771,7 @@ export const en = {
     "needs entries such as light.hall_switch: light.hall_lamp, or false in place of the lamp",
   config_light_pair_twice: "contains a light that is in another entry already",
   config_hints: "needs an entry leave_out",
-  config_topic: "can only contain today, household and security",
+  config_topic: "can only contain today, household, development, technology and security",
   config_bar: "needs entries such as hide or order",
   config_paths: "must be a list of paths such as topic-today",
   config_text: "needs a text",

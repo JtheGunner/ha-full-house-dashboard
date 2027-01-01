@@ -63,6 +63,9 @@ export interface ViewConfig {
 
 const TOPIC_NAMES = ["today", "household", "security"] as const;
 export type TopicName = (typeof TOPIC_NAMES)[number];
+/** The fields of life with a page of their own. */
+export const PAGE_FIELDS = ["development", "technology"] as const satisfies FieldName[];
+export type PageField = (typeof PAGE_FIELDS)[number];
 
 const FIELD_CHOICES = ["show", "leave_out"] as const;
 export type FieldChoice = (typeof FIELD_CHOICES)[number];
@@ -84,7 +87,11 @@ export interface TopicsConfig {
   fields?: Partial<Record<FieldName, FieldChoice>>;
   /** By integration, by the id of a device, or by an entity without one. */
   sources?: Record<string, SourceChoice>;
-  hide?: TopicName[];
+  hide?: (TopicName | PageField)[];
+  /** What the pages of these fields are called instead. */
+  names?: Partial<Record<PageField, string>>;
+  /** Whether everybody sees these pages, not only administrators. This protects nothing. */
+  show_to_everyone?: boolean;
 }
 
 /** What is left out of the hints, wherever they are shown. */
@@ -247,6 +254,12 @@ const TOPIC_CHOICES: [string, (entry: [string, unknown]) => boolean, LocaleKey][
     "config_fields",
   ],
   ["sources", ([, choice]) => isOneOf(SOURCE_CHOICES, choice), "config_sources"],
+  [
+    "names",
+    ([field, name]) =>
+      isOneOf(PAGE_FIELDS, field) && typeof name === "string" && name.trim() !== "",
+    "config_names",
+  ],
 ];
 
 function checkTopics(topics: unknown, fail: Fail): void {
@@ -257,7 +270,8 @@ function checkTopics(topics: unknown, fail: Fail): void {
     if (list === undefined) continue;
     if (!Array.isArray(list)) return fail(`topics.${key}`, "config_list");
     if (key === "hide") {
-      if (!list.every((name) => TOPIC_NAMES.includes(name))) fail("topics.hide", "config_topic");
+      if (!list.every((name) => isOneOf([...TOPIC_NAMES, ...PAGE_FIELDS], name)))
+        fail("topics.hide", "config_topic");
     } else if (!list.every(isEntityItem)) fail(`topics.${key}`, "config_entities");
   }
   for (const [key, isChoice, message] of TOPIC_CHOICES) {
@@ -266,6 +280,9 @@ function checkTopics(topics: unknown, fail: Fail): void {
     if (!isRecord(choices) || !Object.entries(choices).every(isChoice))
       fail(`topics.${key}`, message);
   }
+  const { show_to_everyone } = topics;
+  if (show_to_everyone !== undefined && typeof show_to_everyone !== "boolean")
+    fail("topics.show_to_everyone", "config_flag");
 }
 
 function checkHints(hints: unknown, fail: Fail): void {

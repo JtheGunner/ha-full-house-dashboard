@@ -15,6 +15,7 @@ import {
 } from "../../../test/found";
 import { HOMES } from "../../../test/homes";
 import { browser, machine, many, reading, single, socket } from "../../../test/homes/parts";
+import { repository, speedTest, trackerProject } from "../../../test/homes/topic-pages";
 import { checksWith, person, template, tracker } from "../../../test/presence";
 import type { TopicsConfig } from "../config";
 import type { HomeAssistant } from "../types";
@@ -24,8 +25,8 @@ import { foundIn } from "./lines";
 import { addableIn, restOf } from "./rest";
 
 const NAMES: Record<string, string> = {
-  "component.mystery_code.title": "Code host",
-  "component.mystery_tracker.title": "Tracker",
+  "component.mystery_air.title": "Air network",
+  "component.mystery_pollen.title": "Pollen count",
   "component.mystery_server.title": "Server farm",
   "component.mystery_meters.title": "Flat meters",
   "component.mqtt.title": "MQTT",
@@ -42,15 +43,15 @@ const classed = (device: string, ...classes: string[]): FixtureEntity[] =>
 
 const WATCH = deviceNamed("Watch", [sensor("watch", "steps"), sensor("watch", "heart_rate")]);
 const SCALE = deviceNamed("Scale", [sensor("scale", "body_fat"), sensor("scale", "sleep")]);
-const CODE = ["stars", "open_issues", "latest_release"].flatMap((key) =>
+const AIR = ["pollen", "uv_index", "carbon_intensity"].flatMap((key) =>
   many(2, (index) => ({
-    ...sensor("code", key, { service: true }),
-    id: `sensor.project_${index}_${key}`,
-    device: `project_${index}`,
+    ...sensor("air", key, { service: true }),
+    id: `sensor.station_${index}_${key}`,
+    device: `station_${index}`,
   })),
 );
-const TRACKER = ["open_tickets", "issues", "releases"].map((key) =>
-  sensor("tracker", key, { service: true }),
+const POLLEN = ["pollen_birch", "pollen_grass"].map((key) =>
+  sensor("pollen", key, { service: true }),
 );
 const SERVER = [
   sensor("server", "size", { attributes: { device_class: "data_size" } }),
@@ -73,8 +74,8 @@ const others = (entities: FixtureEntity[], topics?: TopicsConfig): string[] =>
 
 describe("the lines of fields", () => {
   it("suggest a field with its integrations and how much there is", () => {
-    expect(admins([...CODE, ...TRACKER])).toEqual([
-      "suggested: Development · Code host, Tracker | 2 integrations, 3 devices or projects [show, leave_out]",
+    expect(admins([...AIR, ...POLLEN])).toEqual([
+      "suggested: Environment · Air network, Pollen count | 2 integrations, 3 devices or projects [show, leave_out]",
     ]);
     expect(admins(SCALE)).toEqual([
       "suggested: Health · Scale | 1 integration, 1 device or project [show, leave_out]",
@@ -90,27 +91,64 @@ describe("the lines of fields", () => {
 
   it("list each source of a clear field without a question", () => {
     expect(others([...WATCH, ...SERVER])).toEqual([
+      "shown: Server farm | Technology · Recognised by its values [leave_out]",
       "shown: Watch | Activity · Recognised, its page follows [leave_out]",
-      "shown: Server farm | Technology · Recognised, its page follows [leave_out]",
     ]);
   });
 
+  describe("of Projects and Technology", () => {
+    const SPEED = speedTest();
+    const CODE = many(3, (index) => repository(`repo_${index}`));
+    const placed = (entities: FixtureEntity[], topics?: TopicsConfig): string[] =>
+      at(entities, topics).lines.map(({ place, text }) => `${place}: ${text}`);
+
+    it("are on their page, and say how they came there", () => {
+      expect(placed([...CODE, ...SERVER])).toEqual([
+        "projects: Projects · Recognised by its values",
+        "technology: Technology · Recognised by its values",
+      ]);
+      expect(placed(CODE, { fields: { development: "show" } })).toEqual([
+        "projects: Projects · Chosen by you",
+      ]);
+    });
+
+    it("are together on a shared page, with the name of each", () => {
+      const both = [...CODE.slice(0, 10), ...SPEED, ...trackerProject("plan")];
+      const names = { development: "Work" };
+      expect(placed([...repository("a"), ...repository("b"), ...SPEED], { names })).toEqual([
+        "projects_technology: Technology · Recognised by its values",
+        "projects_technology: Work · Recognised by its values",
+      ]);
+      expect(placed(both)).toContain(
+        "fields: Technology · Recognised, but too little for a page so far",
+      );
+    });
+
+    it("are one line when the topic is hidden", () => {
+      const { lines } = at([...CODE, ...SERVER], { hide: ["development"] });
+      expect(lines.map(({ group, name }) => `${group} ${name}`)).toEqual([
+        "shown Server farm",
+        "left_out Projects",
+      ]);
+    });
+  });
+
   it("list each source of an accepted field", () => {
-    const topics: TopicsConfig = { fields: { development: "show" }, sources: { pool: "energy" } };
-    expect(others([...CODE, ...TRACKER, ...POOL], topics)).toEqual([
-      "shown: Code host | Development · Accepted, its page follows [leave_out]",
-      "shown: Tracker | Development · Accepted, its page follows [leave_out]",
+    const topics: TopicsConfig = { fields: { environment: "show" }, sources: { pool: "energy" } };
+    expect(others([...AIR, ...POLLEN, ...POOL], topics)).toEqual([
       "shown: Pool | Energy · Accepted, its page follows [leave_out]",
+      "shown: Air network | Environment · Accepted, its page follows [leave_out]",
+      "shown: Pollen count | Environment · Accepted, its page follows [leave_out]",
     ]);
   });
 
   it("keep what was left out, with the way back", () => {
     const topics: TopicsConfig = {
-      fields: { development: "leave_out" },
+      fields: { environment: "leave_out" },
       sources: { pool: "leave_out" },
     };
-    expect(others([...CODE, ...POOL], topics)).toEqual([
-      "left_out: Development · Code host | Left out by you [show]",
+    expect(others([...AIR, ...POOL], topics)).toEqual([
+      "left_out: Environment · Air network | Left out by you [show]",
       "left_out: Pool | Left out by you [show]",
     ]);
   });
@@ -139,7 +177,7 @@ describe("the lines of fields", () => {
   it("have none for an open field that is not suggested", () => {
     const old = SCALE.map((entity) => ({ ...entity, updated: "2020-01-01T00:00:00Z" }));
     expect(admins(old)).toEqual([]);
-    expect(others(CODE)).toEqual([]);
+    expect(others(AIR)).toEqual([]);
     const { hass, discovery } = at(old);
     expect(restOf(hass, discovery)!.sources).toMatchObject([{ id: "mystery_scale", count: 2 }]);
   });
@@ -147,8 +185,15 @@ describe("the lines of fields", () => {
   it("come after the topics and people, under a heading of their own", () => {
     const ada = single("person", "ada", undefined, { state: "home" });
     const door = single("lock", "front", "hall");
-    const { lines } = at([...SERVER, ada, door, { ...door, id: "lock.back", device: "back" }]);
-    expect(lines.map(({ place }) => place)).toEqual(["security", "security", "people", "fields"]);
+    const back = { ...door, id: "lock.back", device: "back" };
+    const { lines } = at([...SERVER, sensor("band", "steps"), ada, door, back]);
+    expect(lines.map(({ place }) => place)).toEqual([
+      "security",
+      "security",
+      "technology",
+      "people",
+      "fields",
+    ]);
   });
 
   it("name only the first of many sources", () => {
@@ -163,35 +208,35 @@ describe("the lines of fields", () => {
   });
 
   it("speak German", () => {
-    const { lines } = pageOf(adminOf(homeOf([...POOL, ...CODE, ...SERVER], "de")));
+    const { lines } = pageOf(adminOf(homeOf([...POOL, ...AIR, ...SERVER], "de")));
     expect(lines.map(({ name, text }) => `${name} | ${text}`)).toEqual([
-      "Entwicklung · Code host | 1 Integration, 2 Geräte oder Projekte",
+      "Umwelt · Air network | 1 Integration, 2 Geräte oder Projekte",
       "Pool | Misst pH-Wert und Durchfluss, passt zu keinem Thema",
-      "Server farm | Technik · Erkannt, Seite folgt",
+      "Server farm | Technik · An den Werten erkannt",
     ]);
   });
 
   it("have the case and the forms of Russian", () => {
-    const { lines } = pageOf(adminOf(homeOf([...POOL, ...CODE], "ru")));
+    const { lines } = pageOf(adminOf(homeOf([...POOL, ...AIR], "ru")));
     expect(lines.map(({ name, text }) => `${name} | ${text}`)).toEqual([
-      "Разработка · Code host | 1 интеграция, 2 устройства или проекта",
+      "Окружающая среда · Air network | 1 интеграция, 2 устройства или проекта",
       "Pool | Измеряет pH и расход, не подходит ни к одной категории",
     ]);
   });
 
   it("list a source by hand in a field that was left out, and still offer the field", () => {
     const topics: TopicsConfig = {
-      fields: { development: "leave_out" },
-      sources: { mystery_tracker: "development" },
+      fields: { environment: "leave_out" },
+      sources: { mystery_pollen: "environment" },
     };
-    const here = at([...CODE, ...TRACKER], topics);
+    const here = at([...AIR, ...POLLEN], topics);
     expect(written(here)).toEqual([
-      "shown: Tracker | Development · Accepted, its page follows [leave_out]",
-      "left_out: Development | Left out by you [show]",
+      "shown: Pollen count | Environment · Accepted, its page follows [leave_out]",
+      "left_out: Environment | Left out by you [show]",
     ]);
-    const back = press(here, "Development", "show");
-    expect(back.config.topics!.fields).toEqual({ development: "show" });
-    expect(back.lines.map(({ name }) => name)).toEqual(["Code host", "Tracker"]);
+    const back = press(here, "Environment", "show");
+    expect(back.config.topics!.fields).toEqual({ environment: "show" });
+    expect(back.lines.map(({ name }) => name)).toEqual(["Air network", "Pollen count"]);
   });
 });
 
@@ -335,24 +380,24 @@ describe("a device that only reports states of health", () => {
 
 describe("a choice about a field", () => {
   it("leads back to the field alone after a source was left out and shown again", () => {
-    const start = at([...CODE, ...TRACKER]);
-    const accepted = press(start, "Development · Code host, Tracker", "show");
-    expect(accepted.config.topics).toEqual({ fields: { development: "show" } });
-    const without = press(accepted, "Code host", "leave_out");
-    expect(without.config.topics!.sources).toEqual({ mystery_code: "leave_out" });
+    const start = at([...AIR, ...POLLEN]);
+    const accepted = press(start, "Environment · Air network, Pollen count", "show");
+    expect(accepted.config.topics).toEqual({ fields: { environment: "show" } });
+    const without = press(accepted, "Air network", "leave_out");
+    expect(without.config.topics!.sources).toEqual({ mystery_air: "leave_out" });
     expect(written(without)).toEqual([
-      "shown: Tracker | Development · Accepted, its page follows [leave_out]",
-      "left_out: Code host | Left out by you [show]",
+      "shown: Pollen count | Environment · Accepted, its page follows [leave_out]",
+      "left_out: Air network | Left out by you [show]",
     ]);
-    expect(press(without, "Code host", "show").config).toEqual(accepted.config);
+    expect(press(without, "Air network", "show").config).toEqual(accepted.config);
   });
 
   it("takes a clear field back by itself, and accepts another one", () => {
     const clear = at(SERVER, { fields: { technology: "leave_out" } });
     expect(press(clear, "Technology · Server farm", "show").config.topics).toBeUndefined();
-    const open = at(CODE, { fields: { development: "leave_out" } });
-    expect(press(open, "Development · Code host", "show").config.topics).toEqual({
-      fields: { development: "show" },
+    const open = at(AIR, { fields: { environment: "leave_out" } });
+    expect(press(open, "Environment · Air network", "show").config.topics).toEqual({
+      fields: { environment: "show" },
     });
   });
 
@@ -369,24 +414,25 @@ describe("a choice about a field", () => {
 
   it("says that a source is left out with its field, and can still show it", () => {
     const topics: TopicsConfig = {
-      fields: { development: "leave_out" },
-      sources: { mystery_tracker: "leave_out" },
+      fields: { environment: "leave_out" },
+      sources: { mystery_pollen: "leave_out" },
     };
-    const start = at([...CODE, ...TRACKER], topics);
-    const [line] = start.lines.filter(({ name }) => name === "Tracker");
+    const start = at([...AIR, ...POLLEN], topics);
+    const [line] = start.lines.filter(({ name }) => name === "Pollen count");
     const says = (now: Page): string =>
       changedText(
         now.hass,
+        now.config,
         now.discovery,
         line!.subject!,
         stateOf(now.hass, now.config, now.discovery, line!.subject!),
         line!.before!,
       );
-    const withField = press(start, "Tracker", "show");
+    const withField = press(start, "Pollen count", "show");
     expect(says(withField)).toBe("Left out with its field");
-    const again = press({ ...withField, lines: start.lines }, "Tracker", "show");
-    expect(again.config.topics!.sources).toEqual({ mystery_tracker: "development" });
-    expect(says(again)).toBe("Development · Accepted, its page follows");
+    const again = press({ ...withField, lines: start.lines }, "Pollen count", "show");
+    expect(again.config.topics!.sources).toEqual({ mystery_pollen: "environment" });
+    expect(says(again)).toBe("Environment · Accepted, its page follows");
   });
 
   it("calls nothing useful that is no suggestion", () => {
@@ -396,9 +442,9 @@ describe("a choice about a field", () => {
     const back = press({ ...without, lines: start.lines }, "mystery_football", "show");
     const state = stateOf(back.hass, back.config, back.discovery, line!.subject!);
     expect(back.config.topics).toBeUndefined();
-    expect(changedText(back.hass, back.discovery, line!.subject!, state, line!.before!)).toBe(
-      "Automatic",
-    );
+    expect(
+      changedText(back.hass, back.config, back.discovery, line!.subject!, state, line!.before!),
+    ).toBe("Automatic");
   });
 
   it("puts what fits no field into one of three", () => {
@@ -411,21 +457,21 @@ describe("a choice about a field", () => {
   });
 
   it("lets a field without a source disappear", () => {
-    const without = press(at(CODE, { fields: { development: "show" } }), "Code host", "leave_out");
-    expect(written(without)).toEqual(["left_out: Code host | Left out by you [show]"]);
+    const without = press(at(AIR, { fields: { environment: "show" } }), "Air network", "leave_out");
+    expect(written(without)).toEqual(["left_out: Air network | Left out by you [show]"]);
   });
 
   it("can leave out all that is undecided, and nothing else", () => {
-    const start = at([...SCALE, ...CODE, ...POOL]);
+    const start = at([...SCALE, ...AIR, ...POOL]);
     const subjects = start.lines.map(({ subject }) => subject!);
     const change = leaveAllOut(subjects);
     expect(change(start.config).topics).toEqual({
-      fields: { health: "leave_out", development: "leave_out" },
+      fields: { health: "leave_out", environment: "leave_out" },
       sources: { pool: "leave_out" },
     });
     const decided = configOf({ fields: { health: "show" }, sources: { pool: "energy" } });
     expect(change(decided).topics).toEqual({
-      fields: { health: "show", development: "leave_out" },
+      fields: { health: "show", environment: "leave_out" },
       sources: { pool: "energy" },
     });
   });
@@ -619,7 +665,7 @@ describe("alike devices of a carrier", () => {
     const now = (choices: TopicsConfig["sources"]) => {
       const { hass, config, discovery } = at(carried(3), { sources: choices });
       const state = stateOf(hass, config, discovery, subject!);
-      return [state.is, changedText(hass, discovery, subject!, state, before!)];
+      return [state.is, changedText(hass, config, discovery, subject!, state, before!)];
     };
     expect(now({ meter_1: "leave_out", meter_2: "energy" })[0]).toBe("suggested");
     expect(now({ ...sources(3, "leave_out"), meter_2: "energy" })).toEqual([

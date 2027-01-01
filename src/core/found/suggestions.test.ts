@@ -27,9 +27,6 @@ const all = (entities: FixtureEntity[], rest: Rest): FixtureEntity[] =>
   entities.map((entity) => ({ ...entity, ...rest }));
 
 const health = [sensor("scale", "body_fat"), sensor("scale", "sleep")];
-const development = ["stars", "open_issues", "latest_release"].map((key) =>
-  sensor("code", key, { service: true }),
-);
 const energy = many(3, (index) => reading("power", `meter_${index}`));
 const environment = [sensor("station", "pollen")];
 const media = [single("media_player", "music", undefined, { platform: "music", service: true })];
@@ -37,15 +34,7 @@ const pool = ["ph", "volume_flow_rate"].map((name) =>
   sensor("pool", name, { attributes: { device_class: name } }),
 );
 const tank = [sensor("tank", "level", { attributes: { device_class: "volume_storage" } })];
-const everything = [
-  ...tank,
-  ...pool,
-  ...media,
-  ...environment,
-  ...energy,
-  ...development,
-  ...health,
-];
+const everything = [...tank, ...pool, ...media, ...environment, ...energy, ...health];
 
 interface Asked {
   config?: FullHouseConfig;
@@ -80,7 +69,7 @@ describe("suggestionsOf", () => {
 
   it.each([
     ["health", health, 23 * HOUR, 25 * HOUR],
-    ["development", development, 6 * DAY, 8 * DAY],
+    ["environment", environment, 6 * DAY, 8 * DAY],
   ])("offers no %s that is outdated or unknown", (name, entities, fresh, old) => {
     expect(keysOf(all(entities, { updated: ago(fresh) }))).toEqual([`field ${name}`]);
     expect(keysOf(all(entities, { updated: ago(old) }))).toEqual([]);
@@ -97,10 +86,10 @@ describe("suggestionsOf", () => {
 
   it("offers at most three, and the next one when one is decided", () => {
     const of = (config?: FullHouseConfig) => keysOf(everything, { config });
-    expect(of()).toEqual(["field health", "field development", "field energy"]);
+    expect(of()).toEqual(["field health", "field energy", "field environment"]);
     let config = chooseField(configOf(), "health", "leave_out");
-    expect(of(config)).toEqual(["field development", "field energy", "field environment"]);
-    for (const name of ["development", "energy", "environment"] as const)
+    expect(of(config)).toEqual(["field energy", "field environment", "field media"]);
+    for (const name of ["energy", "environment"] as const)
       config = chooseField(config, name, "show");
     expect(of(config)).toEqual(["field media", "source pool", "source tank"]);
     expect(of(chooseSource(config, "pool", "leave_out"))).toEqual(["field media", "source tank"]);
@@ -116,8 +105,9 @@ describe("suggestionsOf", () => {
 
   it("offers no clear, accepted or left-out field", () => {
     const steps = sensor("watch", "steps");
-    const config = configOf({ fields: { health: "show", development: "leave_out" } });
-    expect(keysOf([steps, ...health, ...development], { config })).toEqual([]);
+    const code = ["stars", "open_issues", "latest_release"].map((key) => sensor("code", key));
+    const config = configOf({ fields: { health: "show", environment: "leave_out" } });
+    expect(keysOf([steps, ...code, ...health, ...environment], { config })).toEqual([]);
   });
 
   it("offers nothing that is shown elsewhere", () => {
@@ -143,7 +133,7 @@ describe("suggestionsOf", () => {
     it("keeps its place when something more important comes", () => {
       expect(keysOf(everything, { offered: new Set(["source tank"]) })).toEqual([
         "field health",
-        "field development",
+        "field energy",
         "source tank",
       ]);
     });
@@ -329,9 +319,9 @@ describe("many devices of one integration", () => {
     });
 
     it("come after the fields", () => {
-      expect(keysOf([...four, ...health, ...development, ...tank])).toEqual([
+      expect(keysOf([...four, ...health, ...energy, ...tank])).toEqual([
         "field health",
-        "field development",
+        "field energy",
         "alike mqtt water",
       ]);
     });

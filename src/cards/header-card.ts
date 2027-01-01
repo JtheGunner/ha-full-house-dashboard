@@ -1,6 +1,7 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import type { Discovery } from "../core/discovery/discovery";
 import type { Layout, Tile } from "../core/discovery/layout";
+import { fieldTileFor, type FieldTile } from "../core/discovery/field-topics";
 import { EveryMinute } from "../core/every-minute";
 import { offerHints } from "../core/hints-place";
 import { lowBatteries, type Home, type Room } from "../core/home-model";
@@ -41,6 +42,8 @@ import {
   unsureOpenings,
 } from "../core/topics/security";
 import { canHaveHints, watchedForHints } from "../core/topics/hints";
+import { isFieldTopic, maySeeFieldTopics } from "../core/topics/field-pages";
+import { fieldNeeds, watchedOfField } from "../core/topics/field-summary";
 import { isTopic, summaryOf, TOPIC_LOOKS, untoldOf, type Untold } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
@@ -457,6 +460,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       ...watchedForHints(hass, home, discovery),
       ...watchedIn(hass, discovery.building),
       ...unsureOpenings(discovery),
+      ...this.fieldTiles(hass).flatMap((tile) => watchedOfField(tile).needs),
       ...(this.hasPeople ? sourcesToWatch(shownPersons(discovery)) : []),
     ];
   }
@@ -734,13 +738,29 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         "mdi:battery-alert-variant-outline",
         batteries,
       );
-    const isGood = isGoodButOpen && openings.length === 0;
+    const isGood = isGoodButOpen && openings.length === 0 && !this.needsInFields(hass);
     if (!operable && isGood && !areHintsShown) chips.push(allGoodChip(hass));
     if (this.hasPeople) chips.push(...this.peopleChip(hass));
     // A hint takes the good news away. Last in the row, the space it leaves is not seen.
     if (!operable && openings.length === 0 && areHintsShown)
       chips.push({ ...allGoodChip(hass), isReserved: !isGood });
     return chips;
+  }
+
+  /** The tiles of Projects and Technology that the user sees on this dashboard. */
+  private fieldTiles(hass: HomeAssistant): FieldTile[] {
+    const answer = this.isAutomatic ? "unknown" : this.answer;
+    if (!maySeeFieldTopics(hass, this.dashboard)) return [];
+    const discovery = this.discovery(hass);
+    const saved = typeof answer === "object" ? answer.byHand?.fieldTopics : undefined;
+    return saved
+      ? [...saved].filter(isFieldTopic).flatMap((topic) => fieldTileFor(discovery, topic) ?? [])
+      : discovery.layout.fieldTiles;
+  }
+
+  /** "All good" must not stand above a tile that says that something needs the user. */
+  private needsInFields(hass: HomeAssistant): boolean {
+    return this.fieldTiles(hass).some((tile) => fieldNeeds(hass, tile, new Date()).length > 0);
   }
 
   /**
@@ -753,7 +773,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     { total, silent, isSilenceSaid, hasUnreachable }: Operable,
   ): Chip {
     const isGoodHidden = this.config?.hide_chips?.includes("all_good");
-    const canBeGood = isGoodButOpen && !isGoodHidden;
+    const canBeGood = isGoodButOpen && !isGoodHidden && !this.needsInFields(hass);
     const widest = [
       widestCount(hass, "count_open", total),
       // Also beside a hint, which comes and goes in a place of its own.

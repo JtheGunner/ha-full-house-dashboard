@@ -4,6 +4,7 @@ import { discoveryFor, homeOf } from "../cards/base-card";
 import { existingPages, PAGE_ICON, pagesOf, sortedPages, type Page } from "../core/bar";
 import {
   entityIdOf,
+  PAGE_FIELDS,
   validateConfig,
   viewPath,
   type FullHouseConfig,
@@ -40,6 +41,7 @@ import {
 } from "../core/settings-edit";
 import { onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
 import { SOLID_SURFACES } from "../core/surfaces";
+import { nameField, showToEveryone } from "../core/topics-edit";
 import { ACCENT, applyLook, STYLE_NAMES, styleOf } from "../core/tokens";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { editorStyles, listStyles } from "../popup/editor/editor-styles";
@@ -309,7 +311,7 @@ export class SettingsEditor extends LitElement {
           ? nothing
           : this.group("pages", "mdi:file-document-multiple-outline", this.pages(hass, config))
       }
-      ${this.bar(hass, config)}
+      ${this.bar(hass, config)} ${this.fieldPages(hass, config)}
       ${this.group("popups", "mdi:card-text-outline", this.popups(hass, config))}
       ${this.foundLink(hass, config)}
       <div class="announcement" aria-live="polite">${this.announcement}</div>`;
@@ -663,6 +665,50 @@ export class SettingsEditor extends LitElement {
               </button>`
             : nothing
         }`,
+    );
+  }
+
+  /** Projects and Technology, only where the home has something of them or they were changed. */
+  private fieldPages(
+    hass: HomeAssistant,
+    config: FullHouseConfig,
+  ): TemplateResult | typeof nothing {
+    const { names = {}, show_to_everyone } = config.topics ?? {};
+    const isChanged = show_to_everyone === true || Object.keys(names).length > 0;
+    const { fields } = discoveryFor(hass, config).fields;
+    const isFound = fields.some(({ name }) => (PAGE_FIELDS as readonly string[]).includes(name));
+    if (!isChanged && !isFound) return nothing;
+    return this.group(
+      "topic_projects_technology",
+      "mdi:server-network",
+      html`<p class="note">${t(hass, "field_pages_note")}</p>
+        ${this.form(
+          [
+            ...PAGE_FIELDS.map((name) => ({
+              name,
+              label: `field_${name}` as const,
+              selector: { text: {} },
+            })),
+            {
+              name: "show_to_everyone",
+              label: "show_to_everyone",
+              helper: "show_to_everyone_note",
+              selector: { boolean: {} },
+            },
+          ],
+          {
+            ...Object.fromEntries(PAGE_FIELDS.map((name) => [name, names[name] ?? ""])),
+            show_to_everyone: show_to_everyone === true,
+          },
+          (changed) => {
+            let next = config;
+            for (const name of PAGE_FIELDS)
+              if (name in changed) next = nameField(next, name, String(changed[name] ?? ""));
+            if ("show_to_everyone" in changed)
+              next = showToEveryone(next, changed.show_to_everyone === true);
+            this.change(next);
+          },
+        )}`,
     );
   }
 

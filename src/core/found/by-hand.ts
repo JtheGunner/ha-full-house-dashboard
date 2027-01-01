@@ -1,7 +1,9 @@
 import type { Discovery } from "../discovery/discovery";
 import { tileFor } from "../discovery/discovery";
+import { fieldTileFor } from "../discovery/field-topics";
 import type { Rated } from "../discovery/rating";
 import type { TopicCards } from "../shown-dashboard";
+import { isFieldTopic } from "../topics/field-pages";
 import { isTopic } from "../topics/summary";
 
 /** What the cards of Household list, apart from its tile. */
@@ -26,7 +28,7 @@ function listedInHousehold(
  */
 export function placedByHand(discovery: Discovery, cards: TopicCards): Discovery {
   const { layout, items } = discovery;
-  const { topicTiles, topicPages, hasToday } = cards;
+  const { topicTiles, topicPages, fieldTopics, hasToday } = cards;
   // In the order they have on the dashboard.
   const tiles = [...topicTiles].filter(isTopic).flatMap((topic) => tileFor(discovery, topic) ?? []);
   // Without a tile, other cards show some of the devices or all of them.
@@ -42,6 +44,10 @@ export function placedByHand(discovery: Discovery, cards: TopicCards): Discovery
     layout: {
       ...layout,
       tiles,
+      fieldTiles: [...fieldTopics]
+        .filter(isFieldTopic)
+        .flatMap((topic) => fieldTileFor(discovery, topic) ?? []),
+      isByHand: true,
       today: hasToday ? layout.today : undefined,
       isTodayGone: !hasToday,
     },

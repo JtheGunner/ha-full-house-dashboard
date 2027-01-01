@@ -1,12 +1,14 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
-import { PAGE_ICON, pagesInBar, topicAt, type Page } from "../core/bar";
+import { fieldTopicAt, PAGE_ICON, pagesInBar, topicAt, type Page } from "../core/bar";
 import { viewPath } from "../core/config";
 import { tileFor } from "../core/discovery/discovery";
+import { fieldTileFor, type FieldTile } from "../core/discovery/field-topics";
 import type { Tile } from "../core/discovery/layout";
 import { EveryMinute } from "../core/every-minute";
 import { t } from "../core/i18n";
 import { navigate } from "../core/navigate";
 import { adaptCards, adaptFrame, keepSpaceBelow } from "../core/page";
+import { fieldNeeds, watchedOfField } from "../core/topics/field-summary";
 import { countOf } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
@@ -198,6 +200,11 @@ export class NavigationCard extends FullHouseCard<NavigationCardConfig> {
     return topic && tileFor(this.discovery(hass), topic);
   }
 
+  private fieldTile(hass: HomeAssistant, { path }: Page): FieldTile | undefined {
+    const topic = fieldTopicAt(path);
+    return topic && fieldTileFor(this.discovery(hass), topic);
+  }
+
   /** Takes no space in a view of columns. */
   override getCardSize(): number {
     return 0;
@@ -209,6 +216,8 @@ export class NavigationCard extends FullHouseCard<NavigationCardConfig> {
 
   protected override watched(hass: HomeAssistant): string[] {
     return this.pages(hass).flatMap((page) => {
+      const fieldTile = this.fieldTile(hass, page);
+      if (fieldTile) return watchedOfField(fieldTile).needs;
       const tile = this.tile(hass, page);
       return tile ? [...watchedIn(hass, tile.household), ...watchedIn(hass, tile.security)] : [];
     });
@@ -239,10 +248,16 @@ export class NavigationCard extends FullHouseCard<NavigationCardConfig> {
 
   /** What is open or needs the user there. */
   private count(hass: HomeAssistant, page: Page): TemplateResult | typeof nothing {
-    const tile = this.tile(hass, page);
-    if (!tile) return nothing;
-    const { count, isWarning } = countOf(hass, this.dashboard, tile, new Date());
+    const { count, isWarning } = this.countAt(hass, page);
     if (count === 0) return nothing;
     return html`<span class="count ${isWarning ? "warning" : ""}">${count}</span>`;
+  }
+
+  private countAt(hass: HomeAssistant, page: Page): { count: number; isWarning: boolean } {
+    const now = new Date();
+    const fieldTile = this.fieldTile(hass, page);
+    if (fieldTile) return { count: fieldNeeds(hass, fieldTile, now).length, isWarning: false };
+    const tile = this.tile(hass, page);
+    return tile ? countOf(hass, this.dashboard, tile, now) : { count: 0, isWarning: false };
   }
 }

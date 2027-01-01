@@ -1,0 +1,427 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FixtureEntity } from "../../test/fixture";
+import { many } from "../../test/homes/parts";
+import {
+  guest,
+  host,
+  repository,
+  speedTest,
+  storage,
+  trackerProject,
+} from "../../test/homes/topic-pages";
+import { find, findAll, mount, textOf, withState } from "../../test/mount";
+import { adminOf } from "../../test/found";
+import { topicHass } from "../../test/topics";
+import type { Page } from "../core/bar";
+import type { FullHouseConfig, TopicsConfig } from "../core/config";
+import { markGenerated } from "../core/saved-dashboard";
+import { forgetDashboards } from "../core/shown-dashboard";
+import type { HomeAssistant } from "../core/types";
+import type { FullHousePopup } from "../popup/popup";
+import type { FieldCard } from "./field-card";
+import type { FieldPageCard } from "./field-page-card";
+import type { HeaderCard } from "./header-card";
+import type { HeadingCard } from "./heading-card";
+import type { NavigationCard } from "./navigation-card";
+
+const PAGES_OF_DEVELOPER: Page[] = [
+  { title: "Home", path: "home" },
+  { title: "Projects", path: "topic-projects" },
+];
+const NOW = new Date("2026-03-12T17:00:00Z");
+const PROJECTS = [
+  ...repository("garden", { commits: 9, days: 1 }),
+  ...repository("notes", { commits: 14, days: 0 }),
+  ...trackerProject("recipes", { open: 6, solved: 2 }),
+];
+const MACHINES = [
+  ...host("main"),
+  ...guest("media", "main"),
+  ...storage("pool", "main", 40),
+  ...speedTest(),
+];
+
+const at = (entities: FixtureEntity[], isAdmin = true, language = "en"): HomeAssistant => ({
+  ...topicHass(entities, {}, language),
+  user: { is_admin: isAdmin },
+});
+const dashboardOf = (topics?: TopicsConfig): FullHouseConfig => ({
+  type: "custom:full-house",
+  ...(topics && { topics }),
+});
+type Props = { hass: HomeAssistant; topic?: string; topics?: TopicsConfig };
+const show = async <T extends HTMLElement>(
+  tag: string,
+  { hass, topic = "projects", topics }: Props,
+): Promise<T> =>
+  (await mount(tag, {
+    hass,
+    config: { type: "", topic, dashboard: dashboardOf(topics) },
+  })) as unknown as T;
+const tile = (props: Props): Promise<FieldCard> => show("fh-field-card", props);
+const page = (props: Props): Promise<FieldPageCard> => show("fh-field-page-card", props);
+const says = (element: Element): string[] =>
+  [".name", ".figure", ".label"].map((part) => textOf(find(element, part)));
+/** Headings, figures and lines in their order. */
+const content = (element: Element): string[] =>
+  findAll(element, "h2, h3, .line, .empty, dl > div").map((item) =>
+    item.localName.startsWith("h")
+      ? `${"#".repeat(Number(item.localName[1]))} ${textOf(item)}`
+      : [...item.querySelectorAll(".name, .label, dt, dd")].map(textOf).join(": ") || textOf(item),
+  );
+const press = async (element: FieldPageCard, name: string): Promise<void> => {
+  findAll(element, "button.line")
+    .find((line) => textOf(line).startsWith(name))!
+    .click();
+  await element.updateComplete;
+};
+const update = async (element: FieldPageCard | FieldCard, hass: HomeAssistant): Promise<void> => {
+  element.hass = hass;
+  await element.updateComplete;
+};
+
+beforeEach(() => void vi.useFakeTimers({ now: NOW, toFake: ["Date"] }));
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  document.querySelector("fh-popup")?.remove();
+  document.body.replaceChildren();
+  forgetDashboards();
+});
+
+describe("fh-field-card", () => {
+  it("needs a topic", () => {
+    const element = document.createElement("fh-field-card") as FieldCard;
+    for (const topic of [undefined, "household", "constructor"])
+      expect(() => element.setConfig({ type: "", topic } as never)).toThrow("topic is required");
+  });
+
+  it("steps back while all is well, and opens its page", async () => {
+    const element = await tile({ hass: at(PROJECTS) });
+    expect(says(element)).toEqual(["Projects", "Quiet", "Last: notes, today"]);
+    expect(findAll(element, ".quiet")).toHaveLength(1);
+    window.history.replaceState(null, "", "/full-house/home");
+    find(element, "button").click();
+    expect(window.location.pathname).toBe("/full-house/topic-projects");
+  });
+
+  it("counts what needs the user, and follows it", async () => {
+    const hass = at(PROJECTS);
+    const element = await tile({ hass });
+    await update(element, withState(hass, "sensor.notes_ci_state", "failure"));
+    expect(says(element)).toEqual(["Projects", "1 needs you", "Build failed: notes"]);
+    expect(findAll(element, ".quiet")).toHaveLength(0);
+  });
+
+  it("has the name of the user", async () => {
+    const names = { development: "Work" };
+    expect(says(await tile({ hass: at(PROJECTS), topics: { names } }))[0]).toBe("Work");
+  });
+
+  it("is only for administrators, unless the user shows it to everybody", async () => {
+    const hass = at(PROJECTS, false);
+    const element = await tile({ hass });
+    expect([element.hidden, findAll(element, "button").length]).toEqual([true, 0]);
+    await update(element, { ...hass, user: { is_admin: true } });
+    expect(element.hidden).toBe(false);
+    expect((await tile({ hass, topics: { show_to_everyone: true } })).hidden).toBe(false);
+  });
+
+  it("disappears when its topic is hidden or has nothing left", async () => {
+    expect((await tile({ hass: at(PROJECTS), topics: { hide: ["development"] } })).hidden).toBe(
+      true,
+    );
+    // With less than a new tile needs, it stays.
+    expect((await tile({ hass: at(repository("one")) })).hidden).toBe(false);
+    expect((await tile({ hass: at(speedTest()) })).hidden).toBe(true);
+  });
+
+  it("waits for the saved settings on a dashboard that is edited by hand", async () => {
+    const callWS = (async () => ({
+      full_house: dashboardOf({ show_to_everyone: true }),
+      views: [],
+    })) as HomeAssistant["callWS"];
+    window.history.replaceState(null, "", "/my-home/home");
+    const element = await tile({ hass: { ...at(PROJECTS, false), callWS } });
+    expect(element.hidden).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve));
+    await element.updateComplete;
+    expect(element.hidden).toBe(false);
+  });
+});
+
+describe("fh-field-page-card", () => {
+  it("shows first what needs the user, then figures, then a few projects", async () => {
+    const hass = at([
+      ...PROJECTS,
+      ...repository("station", { ci: "failure", days: 3, changed: "2026-03-12T15:00:00Z" }),
+    ]);
+    expect(content(await page({ hass }))).toEqual([
+      "## Needs you",
+      "station: Build failed · 2 hours ago",
+      "## This month",
+      expect.stringMatching(/^Commits.*: 23$/),
+      expect.any(String),
+      expect.any(String),
+      "## Recently active",
+      expect.stringMatching(/^notes: /),
+      expect.stringMatching(/^recipes: /),
+      expect.stringMatching(/^garden: /),
+      expect.stringMatching(/^station: /),
+    ]);
+  });
+
+  it("says in one quiet line that nothing needs the user", async () => {
+    const element = await page({ hass: at(PROJECTS) });
+    expect(content(element).slice(0, 2)).toEqual(["## Needs you", "Nothing needs you"]);
+    expect(findAll(element, ".warning")).toHaveLength(0);
+  });
+
+  it("never lists all projects by itself, but opens the rest", async () => {
+    const hass = at(many(12, (index) => repository(`repo_${index}`, { days: index })));
+    const element = await page({ hass });
+    const projects = (): string[] => content(element).filter((line) => line.startsWith("repo_"));
+    expect(projects()).toHaveLength(4);
+    const opener = findAll(element, "[aria-expanded]");
+    expect(opener.map(textOf)).toEqual(["8 more projects"]);
+    await press(element, "8 more");
+    expect(projects()).toHaveLength(12);
+    expect(find(element, "[aria-expanded]").getAttribute("aria-expanded")).toBe("true");
+    await press(element, "8 more");
+    expect(projects()).toHaveLength(4);
+  });
+
+  it("keeps the place of a line that is done while the page is open", async () => {
+    const hass = at([...PROJECTS, ...repository("station", { ci: "failure" })]);
+    const element = await page({ hass });
+    await update(element, withState(hass, "sensor.station_ci_state", "success"));
+    expect(content(element).slice(0, 2)).toEqual(["## Needs you", "station: Done"]);
+    const parent = element.parentElement!;
+    element.remove();
+    parent.append(element);
+    await element.updateComplete;
+    expect(content(element)[1]).toBe("Nothing needs you");
+  });
+
+  it("has servers, storage and the connection of the home", async () => {
+    const element = await page({ hass: at(MACHINES), topic: "technology" });
+    const lines = content(element);
+    expect(lines.filter((line) => line.startsWith("#"))).toEqual([
+      "## Needs you",
+      "## Servers",
+      "## Storage",
+      "## Internet",
+    ]);
+    expect(lines).toContain("main: CPU 18 % · Memory 62 %");
+    expect(lines.filter((line) => line.startsWith("1 service"))).toHaveLength(1);
+    expect(lines.slice(-3)).toEqual([
+      "Mbit/s · download: 912",
+      "Mbit/s · upload: 486",
+      "ms latency: 6",
+    ]);
+  });
+
+  it("is red only where a storage is nearly full", async () => {
+    const hass = at([...MACHINES, ...storage("archive", "main", 94)]);
+    const element = await page({ hass, topic: "technology" });
+    expect(findAll(element, ".warning").map((line) => textOf(line).split(" ")[0])).toEqual([
+      "archive",
+    ]);
+  });
+
+  it("holds both topics where they share a page, each under a heading", async () => {
+    const hass = at([...repository("a"), ...repository("b"), ...speedTest()]);
+    const element = await page({
+      hass,
+      topic: "projects_technology",
+      topics: { names: { development: "Work" } },
+    });
+    expect(content(element).filter((line) => line.startsWith("## "))).toEqual([
+      "## Technology",
+      "## Work",
+    ]);
+    expect(content(element).filter((line) => line.startsWith("### Needs"))).toHaveLength(2);
+  });
+
+  it("tells others that it is for administrators, and nothing else", async () => {
+    const hass = at(PROJECTS, false);
+    const element = await page({ hass });
+    expect(textOf(find(element, ".note"))).toMatch(/^This page is for administrators/);
+    expect(content(element)).toEqual([]);
+    expect(content(await page({ hass, topics: { show_to_everyone: true } }))).not.toEqual([]);
+  });
+
+  describe("a tap", () => {
+    const moreInfo = (element: Element): string[] => {
+      const asked: string[] = [];
+      element.addEventListener("hass-more-info", (event) =>
+        asked.push((event as CustomEvent<{ entityId: string }>).detail.entityId),
+      );
+      return asked;
+    };
+
+    it("opens the details of Home Assistant where the popup had a button for a server", async () => {
+      const element = await page({ hass: at(MACHINES), topic: "technology" });
+      const asked = moreInfo(element);
+      await press(element, "main");
+      expect(asked).toHaveLength(1);
+      expect(document.querySelector("fh-popup")).toBeNull();
+    });
+
+    it("opens the popup of the dashboard for what only tells something", async () => {
+      const element = await page({ hass: at(MACHINES), topic: "technology" });
+      const asked = moreInfo(element);
+      await press(element, "pool");
+      expect(asked).toEqual([]);
+      expect(document.querySelector<FullHousePopup>("fh-popup")!.stack).toHaveLength(1);
+    });
+
+    it("does nothing on the line of a whole integration", async () => {
+      const gone = many(4, (index) =>
+        repository(`repo_${index}`).map((entity) => ({ ...entity, state: "unavailable" })),
+      );
+      const element = await page({ hass: at([...PROJECTS.slice(20), ...gone]) });
+      expect(content(element)[1]).toContain("mystery_code");
+      expect(findAll(element, "div.line")).toHaveLength(1);
+    });
+  });
+
+  it("offers no switch and no button of a server", async () => {
+    const element = await page({ hass: at(MACHINES), topic: "technology" });
+    await press(element, "1 service");
+    expect(findAll(element, "ha-switch, [role=switch], input")).toEqual([]);
+    expect(content(element).join()).not.toMatch(/reboot|stop/);
+  });
+
+  it("draws again only when something it shows changes", async () => {
+    const hass = at(PROJECTS);
+    const element = await page({ hass });
+    const render = vi.spyOn(element as unknown as { render(): unknown }, "render");
+    await update(element, withState(hass, "sensor.notes_stars", "8"));
+    expect(render).not.toHaveBeenCalled();
+    await update(element, withState(hass, "sensor.notes_commits_this_month", "15"));
+    expect(render).toHaveBeenCalledOnce();
+  });
+});
+
+describe("the other cards", () => {
+  const HOME: Page = { title: "Home", path: "home" };
+  const PAGES: Page[] = [
+    HOME,
+    { title: "Projects", path: "topic-projects" },
+    { title: "Technology", path: "topic-technology" },
+  ];
+  const failed = [...PROJECTS, ...repository("station", { ci: "failure", pulls: 2 })];
+  const bar = (hass: HomeAssistant, topics?: TopicsConfig): Promise<NavigationCard> =>
+    mount("fh-navigation-card", {
+      hass,
+      config: { type: "", pages: PAGES, current: "home", dashboard: dashboardOf(topics) },
+    });
+  const pagesOf = (element: Element): string[] => findAll(element, ".page").map(textOf);
+
+  it("have both pages in the bar, with the number on the tile", async () => {
+    const hass = at([...failed, ...MACHINES]);
+    expect(pagesOf(await bar(hass))).toEqual(["Home", "Projects 2", "Technology"]);
+    expect(says(await tile({ hass }))[1]).toBe("2 need you");
+  });
+
+  it("have no entry for others, and the name of the user for all", async () => {
+    const guest = at([...failed, ...MACHINES], false);
+    expect(pagesOf(await bar(guest))).toEqual([]);
+    const topics = { show_to_everyone: true, names: { technology: "Machines" } };
+    expect(pagesOf(await bar(guest, topics))).toEqual(["Home", "Projects 2", "Machines"]);
+    expect(pagesOf(await bar(at(failed), { hide: ["technology"] }))).toEqual([
+      "Home",
+      "Projects 2",
+    ]);
+  });
+
+  it("hide a heading that has no other tile below it", async () => {
+    const heading = (hass: HomeAssistant, forFields: boolean): Promise<HeadingCard> =>
+      mount("fh-heading-card", {
+        hass,
+        config: {
+          type: "",
+          heading: "Topics",
+          for_field_topics: forFields,
+          dashboard: dashboardOf(),
+        },
+      });
+    expect((await heading(at(PROJECTS), true)).hidden).toBe(false);
+    expect((await heading(at(PROJECTS, false), true)).hidden).toBe(true);
+    expect((await heading(at(PROJECTS, false), false)).hidden).toBe(false);
+  });
+
+  it("do not say that all is good above a tile that needs the user", async () => {
+    const dashboard = dashboardOf();
+    markGenerated(dashboard);
+    const chips = async (hass: HomeAssistant): Promise<string[]> => {
+      const config = { type: "", dashboard };
+      const header = await mount<HeaderCard>("fh-header-card", { hass, config });
+      return findAll(header, ".chip:not(.reserved)").map(textOf);
+    };
+    expect(await chips(at(PROJECTS))).toContain("All good");
+    expect(await chips(at(failed))).not.toContain("All good");
+    // Who does not see the tile is not told of it either.
+    expect(await chips(at(failed, false))).toContain("All good");
+  });
+});
+
+describe("a developer with 45 repositories, 44 projects and 2000 entities", () => {
+  const entities = [
+    ...many(45, (index) => [
+      ...repository(`repo_${index}`, { days: index, pulls: index % 9 === 0 ? 1 : 0 }),
+      ...many(20, (value) => ({
+        id: `sensor.repo_${index}_extra_${value}`,
+        device: `repo_${index}`,
+        platform: "mystery_code",
+        service: true,
+      })),
+    ]),
+    ...many(44, (index) => [
+      ...trackerProject(`plan_${index}`, { open: index, solved: index % 3 }),
+      ...many(10, (value) => ({
+        id: `sensor.plan_${index}_extra_${value}`,
+        device: `plan_${index}`,
+        platform: "mystery_tracker",
+        service: true,
+      })),
+    ]),
+  ];
+
+  it("gets a short page", async () => {
+    const element = await page({ hass: at(entities) });
+    expect(Object.keys(at(entities).states).length).toBeGreaterThan(2000);
+    expect(findAll(element, ".line").length).toBeLessThanOrEqual(7);
+    expect(content(element)[1]).toMatch(/^5 pull requests open: /);
+  });
+
+  it("takes less than a millisecond for each state of something else", async () => {
+    vi.useRealTimers();
+    const hass = adminOf(at(entities));
+    const dashboard = dashboardOf();
+    const cards = await Promise.all(
+      [
+        ["fh-field-card", { topic: "projects" }],
+        ["fh-field-page-card", { topic: "projects" }],
+        ["fh-navigation-card", { pages: PAGES_OF_DEVELOPER, current: "home" }],
+        ["fh-header-card", {}],
+      ].map(([tag, options]) =>
+        mount<FieldCard>(tag as string, {
+          hass,
+          config: { type: "", dashboard, ...(options as object) },
+        }),
+      ),
+    );
+    const states = many(60, (index) => withState(hass, "sensor.repo_1_extra_1", String(index)));
+    const times: number[] = [];
+    for (const next of states) {
+      const start = performance.now();
+      for (const card of cards) card.hass = next;
+      await Promise.all(cards.map((card) => card.updateComplete));
+      times.push(performance.now() - start);
+    }
+    // The fastest, because a busy computer only ever adds time.
+    expect(Math.min(...times)).toBeLessThan(1);
+  });
+});

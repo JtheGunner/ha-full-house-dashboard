@@ -398,6 +398,7 @@ const PAGES: [string, () => Page][] = [
 const NO_CARDS: TopicCards = {
   topicTiles: new Set(),
   topicPages: new Set(),
+  fieldTopics: new Set(),
   hasRobots: false,
   machines: new Set(),
   hasHintsCard: false,

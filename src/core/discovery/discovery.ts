@@ -11,6 +11,7 @@ import {
   type Question,
   type WearPart,
 } from "./abilities";
+import { fieldItemsOf, fieldTilesOf, type FieldItems } from "./field-topics";
 import { entitiesOf, findFields, type Fields } from "./fields";
 import { takeInventory, type Fact, type Inventory, type Thing } from "./inventory";
 import { decide, idsInRooms, topicItems, type Layout, type Tile, type TopicItems } from "./layout";
@@ -28,6 +29,8 @@ export interface Discovery {
   layout: Layout;
   /** What Household and Security know, whether they have a tile or not. */
   items: TopicItems;
+  /** The same for the pages of fields of life. */
+  fieldItems: FieldItems;
   /** What Security would know if it was not hidden: without it, nothing may claim that all is well. */
   building: Rated[];
   /**
@@ -145,15 +148,20 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
     ...(home.weather ? [home.weather] : []),
   ]);
   const fields = findFields({ inventory, found, doubts, shown, topics });
+  const fieldItems = fieldItemsOf(inventory, fields.fields, topics);
   return {
-    layout: decide(rated, {
-      inventory,
-      home,
-      screens: screenLights(hass),
-      topics,
-      rooms: config.rooms,
-    }),
+    layout: {
+      ...decide(rated, {
+        inventory,
+        home,
+        screens: screenLights(hass),
+        topics,
+        rooms: config.rooms,
+      }),
+      fieldTiles: fieldTilesOf(fieldItems),
+    },
     items: topicItems(rated, topics),
+    fieldItems,
     building: security,
     rated,
     doubts: doubts.filter(({ entity }) => !leftOut.has(entity)),
