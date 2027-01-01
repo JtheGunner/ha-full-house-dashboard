@@ -138,7 +138,7 @@ export function answersOf(values: Values): NonNullable<HomeAssistant["callWS"]> 
       const value = Number(last?.value);
       if (!Number.isFinite(value)) continue;
       const inside = pointsOf(id).filter(({ at }) => at >= from && at < from + step);
-      const all = [value, ...inside.map((point) => Number(point.value))];
+      const all = [value, ...inside.map((point) => Number(point.value)).filter(Number.isFinite)];
       const isCounter = id.includes("steps");
       rows.push({
         start: from,

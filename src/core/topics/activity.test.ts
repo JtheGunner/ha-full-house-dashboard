@@ -176,7 +176,8 @@ describe("values that are not of today", () => {
         figures: { steps: 6240, others: [{ value: 4.41 }, { value: 9 }, { value: 312.4 }] },
       });
       expect(activity).not.toHaveProperty("night");
-      expect(activity).not.toHaveProperty("pulse");
+      // The past of this morning still has it.
+      expect(activity.pulse).toMatchObject({ value: 58, isMissing: true });
       // Without an answer about the past, and with one that knows nothing of today.
       const asked: [Asked, string | undefined][] = [
         [
@@ -287,6 +288,211 @@ describe("a Home Assistant that says nothing of the past", () => {
     expect(activity.today).toEqual({ is: "loading" });
     expect(activity.pulse!.isLoading).toBe(true);
     expect(activity.isLoading).toBe(true);
+  });
+});
+
+/** The login of a service expired on Monday at noon, and it is Wednesday. */
+describe("what has been missing for longer", () => {
+  // Of more than a week ago only the day is known, which begins at 23:00 in UTC.
+  type Points = Values[string];
+  const OUT = "2026-12-28T11:30:00Z";
+  const START = "2026-12-30T11:00:00Z";
+  const SITUATIONS = ["unavailable", "unknown"].flatMap((state) =>
+    [OUT, START].map((changed) => [state, changed === START ? "after a start" : "", changed]),
+  ) as [string, string, string][];
+  const gone = (entities: FixtureEntity[], state: string, changed: string): FixtureEntity[] =>
+    entities.map((entity) => ({ ...entity, state, changed }));
+  const until = (state: string, ...points: Points): Points => [...points, [OUT, state]];
+  const steps = (state: string): Points =>
+    until(
+      state,
+      ...weekOfSteps([5200, 8100, 7400, 3900]),
+      ["2026-12-28T00:30:00Z", 0],
+      ["2026-12-28T10:00:00Z", 3000],
+    );
+  const LAST = new Date("2026-12-28T10:00:00Z");
+  const weekText = ({ week }: Activity): string | undefined =>
+    week?.map(({ value }) => value ?? "-").join(" ");
+  /** Home Assistant answers one question with this, and the other as usual. */
+  const answering = (
+    values: Values,
+    type: string,
+    answer: () => unknown,
+  ): HomeAssistant["callWS"] =>
+    (async (message: { type: string }) =>
+      message.type.startsWith(type) ? answer() : answersOf(values)(message)) as never;
+  const fail = (): never => {
+    throw new Error("no answer");
+  };
+
+  beforeEach(() => void vi.spyOn(console, "warn").mockImplementation(() => undefined));
+
+  it.each(SITUATIONS)(
+    "has the date of the last steps and its week while it is %s %s",
+    async (state, _, changed) => {
+      const values = { "sensor.watch_steps": steps(state) };
+      const activity = await told(gone(watch(), state, changed), { values });
+      expect(activity).not.toHaveProperty("today");
+      expect(activity).not.toHaveProperty("yesterday");
+      expect(activity.silent).toContainEqual({ what: "steps", at: LAST });
+      expect(weekText(activity)).toBe("5200 8100 7400 3900 3000 - -");
+    },
+  );
+
+  it.each(SITUATIONS)(
+    "has the date also after more than a week while it is %s %s",
+    async (state, _, changed) => {
+      const values = {
+        "sensor.watch_steps": [
+          ["2026-12-09T20:00:00Z", 7000],
+          ["2026-12-10T20:00:00Z", 8000],
+          ["2026-12-11T00:30:00Z", state],
+        ] as Points,
+      };
+      const { silent, week } = await told(gone(watch(), state, changed), { values });
+      const last = silent.find(({ what }) => what === "steps");
+      expect(last!.at!.toISOString()).toMatch(/^2026-12-09T23/);
+      expect(week).toBeUndefined();
+    },
+  );
+
+  it.each([
+    ["an error", fail],
+    ["no answer that can be read", () => null],
+  ])("is not known to be missing when the history gives %s", async (_, answer) => {
+    const values = { "sensor.watch_steps": steps("unavailable") };
+    const activity = await told(gone(watch(), "unavailable", START), {
+      values,
+      callWS: answering(values, "history", answer),
+    });
+    expect(activity.today).toEqual({ is: "missing" });
+    expect(activity.silent).toEqual([]);
+  });
+
+  it("has a dash for each day without values once it is back", async () => {
+    const back = (...points: Points): Values => ({
+      "sensor.watch_steps": [...steps("unavailable"), ...points],
+    });
+    const entities = (state: string) =>
+      withNow(without(watch(), "last_sync"), { watch_steps: { state } });
+    const activity = await told(entities("2500"), { values: back([START, 2500]) });
+    expect(activity.today).toMatchObject({ is: "known", figures: { steps: 2500 } });
+    expect(weekText(activity)).toBe("5200 8100 7400 3900 3000 - 2500");
+    // What it still had of Monday is not that of yesterday.
+    forgetActivityPasts();
+    const late = await told(entities("2500"), {
+      values: back(["2026-12-30T00:30:00Z", 3200], ["2026-12-30T06:00:00Z", 20], [START, 2500]),
+    });
+    expect(weekText(late)).toBe("5200 8100 7400 3900 3000 - 2500");
+    // The same value as before is nothing new.
+    forgetActivityPasts();
+    const same = await told(entities("3000"), { values: back([START, 3000]) });
+    expect(same.silent).toContainEqual({ what: "steps", at: LAST });
+  });
+
+  it.each(SITUATIONS)("still has its night at the end while it is %s %s", async (state, _, at) => {
+    const values = {
+      "sensor.watch_sleep_asleep": until(
+        state,
+        ["2026-12-27T06:00:00Z", 400],
+        ["2026-12-28T06:00:00Z", 430],
+      ),
+    };
+    const { silent, night } = await told(gone(watch(), state, at), { values });
+    expect(night).toBeUndefined();
+    expect(silent).toContainEqual({ what: "sleep", at: new Date("2026-12-28T06:00:00Z") });
+  });
+
+  describe("of a pulse or a weight", () => {
+    const WEIGHED: Points = [
+      ["2026-12-22T06:00:00Z", 75],
+      ["2026-12-25T06:00:00Z", 74.23],
+    ];
+    // A scale alone is none of a person, so it has something else, too.
+    const OTHERS = scale().slice(1);
+    const weightOf = (values: Points, state: string, changed: string, more: Asked = {}) =>
+      told([...gone([scale()[0]!], state, changed), ...OTHERS], {
+        values: { "sensor.scale_weight": values },
+        ...more,
+      }).then(({ weight }) => weight);
+
+    it.each(SITUATIONS)(
+      "keeps the last weight with its date while it is %s %s",
+      async (...args) => {
+        const [state, , changed] = args;
+        const weight = await weightOf([...WEIGHED, [OUT, state]], state, changed);
+        expect(weight).toMatchObject({ value: 74.23, unit: "kg", isCurrent: false });
+        expect(weight!.at).toEqual(new Date("2026-12-25T06:00:00Z"));
+        forgetActivityPasts();
+        const old = await weightOf(
+          [
+            ["2026-11-30T06:00:00Z", 75],
+            ["2026-12-01T06:00:00Z", 74.23],
+            ["2026-12-02T06:00:00Z", state],
+          ],
+          state,
+          changed,
+        );
+        expect(old).toMatchObject({ value: 74.23 });
+        expect(old!.at!.toISOString()).toMatch(/^2026-11-30T23/);
+      },
+    );
+
+    it("has none while nobody knows the past", async () => {
+      const callWS = answering({}, "", fail);
+      expect(await weightOf([], "unavailable", OUT, { callWS })).toBeUndefined();
+    });
+
+    it("is not of today when a scale comes back with the weight of before", async () => {
+      const values: Points = [
+        ["2026-11-30T06:00:00Z", 75],
+        ["2026-12-01T06:00:00Z", 74.23],
+        ["2026-12-02T06:00:00Z", "unavailable"],
+        [START, 74.23],
+      ];
+      const weight = await weightOf(values, "74.23", START);
+      expect(weight!.isCurrent).toBe(false);
+      expect(weight!.at!.toISOString()).toMatch(/^2026-11-30T23/);
+      forgetActivityPasts();
+      const other = await weightOf([...values.slice(0, 3), [START, 73]], "73", START);
+      expect(other).toMatchObject({ value: 73, isCurrent: true });
+    });
+
+    it.each(SITUATIONS)(
+      "has the pulse of today or yesterday while it is %s %s",
+      async (...args) => {
+        const [state, , changed] = args;
+        const pulseOf = async (...points: Points) => {
+          forgetActivityPasts();
+          const entities = withNow(watch(), { watch_resting_heart_rate: { state, changed } });
+          const values = { ...wornWeek(), "sensor.watch_resting_heart_rate": points };
+          const activity = await told(entities, { values });
+          const { pulse } = activity;
+          const hass = homeWith(entities);
+          return { ...activity, text: pulse && measureText(hass, pulse, NOW) };
+        };
+        const today = await pulseOf(
+          ...([
+            ["2026-12-25T06:00:00Z", 60],
+            ["2026-12-30T06:00:00Z", 58],
+            ["2026-12-30T09:00:00Z", state],
+          ] as Points),
+        );
+        expect(today.pulse).toMatchObject({ value: 58 });
+        // Its range would sound as if it were there.
+        expect(today.text).toBe("Last new value: today");
+        // That the watch is in touch says nothing about its pulse.
+        const long = await pulseOf(
+          ...([
+            ["2026-12-25T06:00:00Z", 60],
+            ["2026-12-26T06:00:00Z", 58],
+            [OUT, state],
+          ] as Points),
+        );
+        expect(long.pulse).toBeUndefined();
+        expect(long.silent).toEqual([{ what: "pulse", at: new Date("2026-12-26T06:00:00Z") }]);
+      },
+    );
   });
 });
 

@@ -3,7 +3,16 @@ import { answerOf } from "../answer";
 import { isRecord } from "../config";
 import type { HomeAssistant } from "../types";
 import { dayOf, daysAfter, homeTime } from "./events";
-import { joined, lastChange, pastOfHistory, pastOfStatistics, type Past } from "./past-values";
+import {
+  isSame,
+  joined,
+  lastChange,
+  lastPoint,
+  pastOfHistory,
+  pastOfStatistics,
+  type Past,
+  type Point,
+} from "./past-values";
 
 /** The past changes slowly, and reading it costs Home Assistant something. */
 const KEEP_MS = 60 * 60_000;
@@ -96,7 +105,9 @@ async function question(
     const answer = await answerOf(hass.callWS!<unknown>(what as { type: string }), () => {
       return new Error("no answer");
     });
-    return (id) => (isRecord(answer) ? answer[id] : undefined);
+    // What cannot be read is no answer that there was nothing.
+    if (!isRecord(answer)) throw new Error("not an answer");
+    return (id) => answer[id];
   } catch (error) {
     console.warn("Full House: the last seven days could not be read", error);
     return undefined;
@@ -132,7 +143,9 @@ const statisticsOf = (
 
 /**
  * The statistics of a sensor that has some, and the history of the others. The statistics only know
- * the hour and come late, so the history tells the last two days of every sensor.
+ * the hour and come late, so the history tells the last two days of every sensor. Where it answers
+ * that there was no value in them, the statistics alone say what was before. Where it fails, nobody
+ * knows whether there was one.
  */
 async function readPasts(
   hass: HomeAssistant,
@@ -155,25 +168,39 @@ async function readPasts(
   const pasts = new Map<string, KnownPast>();
   for (const id of others)
     if (history) pasts.set(id, { past: pastOfHistory(history(id), week), isWhole: true });
+  /** Without a value in the last seven days before the history begins. */
+  const withoutWeek = new Set<string>();
+  const isBefore = ({ at }: Point): boolean => at < yesterday;
   for (const id of counted) {
     const older = statistics && pastOfStatistics(hass, statistics(id), week);
     const newer = recent && pastOfHistory(recent(id), yesterday);
-    // The statistics alone cannot tell what is new since the last hour.
+    if (older && newer && !lastPoint(older, isBefore)) withoutWeek.add(id);
     if (newer && newer.points.length > 0)
       pasts.set(id, { past: older ? joined(older, newer) : newer, isWhole: older !== undefined });
+    else if (newer && older) pasts.set(id, { past: older, isWhole: true });
   }
   for (const [id, { past }] of pasts) if (past?.points.length === 0) pasts.delete(id);
 
+  // A value that came back alone can be the one from before the silence.
   const unchanged = counted.filter((id) => {
     const past = pasts.get(id)?.past;
+    if (withoutWeek.has(id)) return !past || past.points.length === 1;
     return past !== undefined && lastChange(past)?.isOlder === true;
   });
   const year = startOf(LONG_DAYS);
   const long = await some(unchanged, () => statisticsOf(hass, unchanged, year, "day"));
   for (const id of unchanged) {
-    const { past, isWhole } = pasts.get(id)!;
+    const { past, isWhole } = pasts.get(id) ?? { isWhole: true };
     const older = long && pastOfStatistics(hass, long(id), year);
-    if (older && older.points.length > 0) pasts.set(id, { past: joined(older, past!), isWhole });
+    if (!older || older.points.length === 0) continue;
+    if (!past) {
+      pasts.set(id, { past: older, isWhole });
+      continue;
+    }
+    const before = lastPoint(older, isBefore);
+    // Another value than before the silence is a new one, whatever was before.
+    if (!withoutWeek.has(id) || (before && isSame(before.value, past.points[0]!.value)))
+      pasts.set(id, { past: joined(older, past), isWhole });
   }
   return pasts;
 }

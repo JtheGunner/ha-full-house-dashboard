@@ -327,6 +327,31 @@ describe("a value that is hidden", () => {
       }
   });
 
+  it("stays hidden when it is left out, and is nowhere on the page", () => {
+    const leave_out = ["sensor.watch_steps", "sensor.watch_resting_heart_rate"];
+    const topics: TopicsConfig = { leave_out, owners: { watch: "person.ada" } };
+    for (const isAdmin of [true, false])
+      expect(hidden("ben", topics, isAdmin)).toEqual(
+        hidden("ben", { owners: { watch: "person.ada" } }, isAdmin),
+      );
+    const [device] = found(ENTITIES, topics).filter(({ id }) => id === "watch");
+    const ids = Object.values(device!.kinds).flat();
+    expect(ids).toContain("sensor.watch_distance");
+    for (const id of leave_out) expect(ids).not.toContain(id);
+    // Nothing that is left is no page, and no reason to show it to others.
+    const all = watch().map(({ id }) => id);
+    const nothing: TopicsConfig = { leave_out: all, owners: { watch: "person.ada" } };
+    const [empty] = found(ENTITIES, nothing).filter(({ id }) => id === "watch");
+    expect(hasPageValues(empty!)).toBe(false);
+    expect(empty!.syncs).toEqual([]);
+    expect(hidden("ben", nothing)).toContain("sensor.watch_steps");
+    expect(hidden("ben", { leave_out: all })).toContain("sensor.watch_steps");
+    const radar = measured("radar", "heart_rate", "62", { unit: "bpm" });
+    const hass = homeWith([radar, ADA, BEN], { user: "ben" });
+    const { discovery } = discover(hass, { leave_out: [radar.id] });
+    expect(isHiddenValue(hass, discovery, radar.id)).toBe(true);
+  });
+
   it("is none for the person, but for everybody else, without battery and position", () => {
     const topics = { owners: { watch: "person.ada" } };
     expect(hidden("ada", topics)).toEqual([]);

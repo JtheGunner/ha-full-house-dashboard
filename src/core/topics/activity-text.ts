@@ -125,11 +125,11 @@ export const todayText = (hass: HomeAssistant, { is }: Today): string =>
 /** What is said of a pulse or a weight besides its number: from when it is, if that is not clear. */
 export function measureText(
   hass: HomeAssistant,
-  { kind, isCurrent, at, isOlder, range }: Measure,
+  { kind, isCurrent, at, isOlder, isMissing, range }: Measure,
   now: Date,
 ): string {
   if (!at && !isOlder && !isCurrent) return t(hass, "age_unknown");
-  if (kind === "weight" || !isCurrent) return sinceText(hass, at, now);
+  if (kind === "weight" || !isCurrent || isMissing) return sinceText(hass, at, now);
   if (!range) return pastDay(hass, dayOf(hass, now), now);
   const [low, high] = range.map((value) => formatNumber(hass, value)) as [string, string];
   return t(hass, "pulse_range", { low, high });

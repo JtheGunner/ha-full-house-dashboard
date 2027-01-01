@@ -202,6 +202,10 @@ function hourAt(hass: HomeAssistant, at: number): number {
 const lastOf = ({ before, points }: Day, index: number): number | undefined =>
   index === 0 ? before : points[index - 1]!.value;
 
+/** Whether nothing was known for a whole day or longer before the values of a day. */
+const isAfterSilence = (hass: HomeAssistant, { name, before, beforeAt }: Day): boolean =>
+  before !== undefined && before > 0 && dayOf(hass, new Date(beforeAt)) < daysAfter(name, -1);
+
 const isSmall = (value: number, last: number): boolean => value < last && value <= last * SMALL;
 
 /**
@@ -252,7 +256,10 @@ function reachedIn(hass: HomeAssistant, all: Day[]): DailyTotals {
       if (before === undefined || before === 0) return false;
       return fall < 0 ? hourAt(hass, at) < LATE_HOURS : index < fall;
     };
+    // What is late then can be that of any day of the silence.
+    const isOfSeveral = isAfterSilence(hass, day);
     for (const [index, point] of points.entries()) {
+      if (isOfSeveral && isLate(point, index)) continue;
       const to = isLate(point, index) ? daysAfter(name, -1) : name;
       if (point.value > 0) days.set(to, Math.max(point.value, days.get(to) ?? 0));
     }
@@ -266,16 +273,12 @@ function addedIn(hass: HomeAssistant, all: Day[], start: number, isNew: boolean)
   const unclear = new Set<string>();
   let first: string | undefined;
   for (const day of all) {
-    const { name, before, beforeAt, points } = day;
+    const { name, before, points } = day;
     const fall = fallOf(hass, day);
     const isFirst = before === undefined && points[0]!.value > 0;
     if (isFirst) first = name;
     // What was added since several days ago is not that of the last one.
-    const isOfSeveral =
-      before !== undefined &&
-      before > 0 &&
-      fall !== 0 &&
-      dayOf(hass, new Date(beforeAt)) < daysAfter(name, -1);
+    const isOfSeveral = fall !== 0 && isAfterSilence(hass, day);
     if (isFirst || isOfSeveral) {
       unclear.add(name);
       continue;

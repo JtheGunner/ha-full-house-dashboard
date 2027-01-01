@@ -85,6 +85,8 @@ export interface Measure extends Amount {
   /** Whether it has been there longer than the past goes back. */
   isOlder: boolean;
   isLoading: boolean;
+  /** Whether its sensor is silent, and this is the last value that it told. */
+  isMissing?: boolean;
   /** The lowest and the highest of the last seven days, if they differ. */
   range?: [low: number, high: number];
 }
@@ -558,7 +560,8 @@ function rest(
 
 /**
  * A pulse or a weight. That the device was synchronised today says nothing about when it was
- * measured, so only a new value in the past proves that it is of today.
+ * measured, so only a new value in the past proves that it is of today. Of a silent sensor, such as
+ * a scale out of reach, the last value of the past counts.
  */
 function measureOf(
   context: Context,
@@ -567,9 +570,14 @@ function measureOf(
 ): Measure | undefined {
   const { hass, today } = context;
   const id = device.kinds[kind]?.[0];
-  const value = reportedNumber(hass, id);
-  if (!id || value === undefined || value <= 0) return undefined;
-  const { isKnown, isWhole, past } = pastNow(context, id);
+  if (!id) return undefined;
+  const reported = reportedNumber(hass, id);
+  const isMissing = reported === undefined;
+  const { isKnown, isWhole, past: all } = pastNow(context, id);
+  // Zero is none of these values.
+  const past = all && isMissing ? { ...all, points: all.points.filter((p) => p.value > 0) } : all;
+  const value = isMissing ? past?.points.at(-1)?.value : reported;
+  if (value === undefined || value <= 0) return undefined;
   const change = past && lastChange(past);
   const sync = syncOf(context, device)?.at;
   const changed =
@@ -586,6 +594,7 @@ function measureOf(
     ...(at !== undefined && { at: new Date(at) }),
     isOlder,
     isLoading: !isKnown && at === undefined,
+    ...(isMissing && { isMissing }),
     ...(range && { range }),
   };
 }
@@ -609,7 +618,8 @@ function heart(
       // Its past is not read then, see `withPast`.
       if (kind === "pulse" && device.kinds.resting_pulse) return [];
       const measure = measureOf(context, device, kind);
-      const sync = syncOf(context, device)?.at;
+      // A device that is in touch says nothing about a pulse that it does not tell.
+      const sync = measure?.isMissing ? undefined : syncOf(context, device)?.at;
       return measure ? [{ device, measure, last: sync ?? measure.at?.getTime() }] : [];
     }),
   );

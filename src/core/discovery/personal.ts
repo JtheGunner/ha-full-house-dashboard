@@ -2,7 +2,7 @@
  * Devices that tell about one person, such as a watch, a phone or a scale, and whose they are. Only
  * the integration's key, the class, the unit and how entities belong together say so, never a name.
  */
-import type { TopicsConfig } from "../config";
+import { entityIdSet, type TopicsConfig } from "../config";
 import type { HomeAssistant } from "../types";
 import { entitiesOf, type Fields, type Source } from "./fields";
 import type { Inventory, Thing } from "./inventory";
@@ -107,7 +107,10 @@ export function privateOwnersOf(
   };
 }
 
-/** Every device that tells about one person, as far as the user wants it. */
+/**
+ * Every device that tells about one person, as far as the user wants it. A single value that was left
+ * out has no place on the page, but is still one of the device: `privateOwnersOf` hides it from others.
+ */
 export function personalDevicesOf(
   hass: HomeAssistant,
   inventory: Inventory,
@@ -119,6 +122,7 @@ export function personalDevicesOf(
   for (const source of wanted.flatMap((field) => field.sources))
     for (const thing of source.things) sources.set(thing, [...(sources.get(thing) ?? []), source]);
   if (sources.size === 0) return [];
+  const leftOut = entityIdSet(topics?.leave_out);
 
   const isWanted = (kind: ValueKind): boolean =>
     wanted.some(({ name }) => name === (isDailyKind(kind) ? "activity" : "health"));
@@ -132,7 +136,8 @@ export function personalDevicesOf(
     const kinds: PersonalDevice["kinds"] = {};
     for (const fact of thing.facts) {
       const kind = kindOf(fact);
-      if (kind && isWanted(kind)) kinds[kind] = [...(kinds[kind] ?? []), fact.id];
+      if (kind && isWanted(kind) && !leftOut.has(fact.id))
+        kinds[kind] = [...(kinds[kind] ?? []), fact.id];
     }
     const values = new Map<string, Set<string>>();
     for (const { meaning, entities } of from.flatMap((source) => source.values))
@@ -152,7 +157,7 @@ export function personalDevicesOf(
       isPhone: isPhone(thing),
       kinds,
       syncs: [thing, ...(parts.get(thing.id) ?? [])].flatMap(({ facts }) =>
-        facts.filter(isSyncTime).map(({ id }) => id),
+        facts.filter((fact) => isSyncTime(fact) && !leftOut.has(fact.id)).map(({ id }) => id),
       ),
     };
   });
