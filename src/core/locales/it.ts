@@ -224,6 +224,8 @@ export const it: Locale = {
     "Tutte le pagine di questa plancia. Alcune compaiono da sole quando c'è abbastanza da mostrare; senza un nome tuo mantengono quello abituale. L'occhio nasconde una pagina solo nella barra in basso.",
   pages_note_by_hand:
     "Le pagine di questa plancia. Un nuovo nome vale per i riquadri e per la barra in basso; il titolo in cima a una pagina è una scheda che modifichi tu. L'occhio nasconde una pagina solo nella barra.",
+  pages_note_without_bar:
+    "Le pagine di questa plancia. Un nuovo nome vale per i loro riquadri; il titolo in cima a una pagina è una scheda che modifichi tu.",
   add_page: "Aggiungi pagina",
   new_page: "Nuova pagina",
   sections_note:

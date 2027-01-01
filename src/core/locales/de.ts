@@ -223,6 +223,8 @@ export const de: Locale = {
     "Alle Seiten dieses Dashboards. Manche erscheinen von selbst, sobald es genug für sie gibt; ohne eigenen Namen behalten sie den üblichen. Das Auge blendet eine Seite nur in der Leiste unten aus.",
   pages_note_by_hand:
     "Die Seiten dieses Dashboards. Ein neuer Name gilt für Kacheln und die Leiste unten; der Titel oben auf einer Seite ist eine Karte, die du selbst änderst. Das Auge blendet eine Seite nur in der Leiste aus.",
+  pages_note_without_bar:
+    "Die Seiten dieses Dashboards. Ein neuer Name gilt für ihre Kacheln; der Titel oben auf einer Seite ist eine Karte, die du selbst änderst.",
   add_page: "Seite hinzufügen",
   new_page: "Neue Seite",
   sections_note: "Diese Seite besteht aus Abschnitten. Ändere ihren Inhalt im Code des Dashboards.",

@@ -224,6 +224,8 @@ export const es: Locale = {
     "Todas las páginas de este panel de control. Algunas aparecen solas en cuanto hay suficiente que mostrar; sin un nombre propio conservan el habitual. El ojo solo oculta una página en la barra inferior.",
   pages_note_by_hand:
     "Las páginas de este panel de control. Un nombre nuevo se aplica a los mosaicos y a la barra inferior; el título de la parte superior de una página es una tarjeta que cambias tú. El ojo solo oculta una página en la barra.",
+  pages_note_without_bar:
+    "Las páginas de este panel de control. Un nombre nuevo se aplica a sus mosaicos; el título de la parte superior de una página es una tarjeta que cambias tú.",
   add_page: "Añadir página",
   new_page: "Página nueva",
   sections_note:

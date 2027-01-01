@@ -33,7 +33,6 @@ import {
   orderBar,
   orderRooms,
   ownPaths,
-  pathsInBar,
   popupEntries,
   removePage,
   removePopup,
@@ -589,12 +588,14 @@ export class SettingsEditor extends LitElement {
       )}`;
   }
 
-  /** Every page once: Start, then those of the bar in its order, then subviews. */
+  /** Every page once: Start, then those of the bar in its order, then the rest. */
   private pages(hass: HomeAssistant, config: FullHouseConfig): TemplateResult | typeof nothing {
     const { isTakenOver } = this;
     const found = pageRows(hass, config, isTakenOver, this.pathsInBar);
-    if (!found || (!found.start && found.sorted.length === 0)) return nothing;
-    const { start, sorted, subviews, hasBar } = found;
+    if (!found) return nothing;
+    const { start, sorted, outside, subviews, hasBar } = found;
+    if (!start && sorted.length + outside.length === 0) return nothing;
+    const noteByHand = hasBar ? "pages_note_by_hand" : "pages_note_without_bar";
     const list = (name: string, rows: PageRow[]): TemplateResult | typeof nothing =>
       rows.length === 0
         ? nothing
@@ -608,9 +609,9 @@ export class SettingsEditor extends LitElement {
     return this.group(
       "pages",
       "mdi:file-document-multiple-outline",
-      html`<p class="note">${t(hass, isTakenOver ? "pages_note_by_hand" : "pages_note")}</p>
+      html`<p class="note">${t(hass, isTakenOver ? noteByHand : "pages_note")}</p>
         ${list("start", start ? [{ page: start }] : [])} ${list("pages", sorted)}
-        ${list("subviews", subviews)}
+        ${list("outside", outside)} ${list("subviews", subviews)}
         ${
           isTakenOver
             ? nothing
@@ -809,8 +810,8 @@ export class SettingsEditor extends LitElement {
   /** Changes a page; the bar goes on knowing it, whatever address is typed on the way. */
   private changePage(config: FullHouseConfig, index: number, change: Partial<ViewConfig>): void {
     const next = changePage(config, index, change, this.pathsInBar);
-    this.pathsInBar = pathsInBar(next, this.pathsInBar);
-    this.change(next);
+    this.pathsInBar = next.paths;
+    this.change(next.config);
   }
 
   private removePage(config: FullHouseConfig, index: number): void {
@@ -820,11 +821,10 @@ export class SettingsEditor extends LitElement {
       this.isCodeInvalid = false;
       this.opened = undefined;
     }
-    const isOther = (_: unknown, other: number): boolean => other !== index;
     const next = removePage(config, index, this.pathsInBar);
-    this.pageKeys = this.pageKeys.filter(isOther);
-    this.pathsInBar = pathsInBar(next, this.pathsInBar.filter(isOther));
-    this.change(next);
+    this.pageKeys = this.pageKeys.filter((_, other) => other !== index);
+    this.pathsInBar = next.paths;
+    this.change(next.config);
   }
 
   private readonly addPage = (): void => {
@@ -833,8 +833,8 @@ export class SettingsEditor extends LitElement {
     const key = this.newPageKey();
     if (!this.open(`pages/${key}`)) return;
     this.pageKeys = [...this.pageKeys, key];
-    const next = addPage(config, t(hass, "new_page"));
-    this.pathsInBar = pathsInBar(next, [...this.pathsInBar, next.views!.at(-1)!.path!]);
+    const next = addPage(config, t(hass, "new_page"), this.pathsInBar);
+    this.pathsInBar = [...this.pathsInBar, next.views!.at(-1)!.path!];
     this.change(next);
   };
 

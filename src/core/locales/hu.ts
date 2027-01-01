@@ -224,6 +224,8 @@ export const hu: Locale = {
     "Az irányítópult összes oldala. Némelyik magától megjelenik, ha van elég mutatnivaló; saját név nélkül a szokásosat tartja meg. A szem csak az alsó sávból rejti el az oldalt.",
   pages_note_by_hand:
     "Az irányítópult oldalai. Az új név a csempékre és az alsó sávra érvényes; az oldal tetején lévő cím egy kártya, amelyet Ön módosíthat. A szem csak a sávból rejti el az oldalt.",
+  pages_note_without_bar:
+    "Az irányítópult oldalai. Az új név az oldalak csempéire érvényes; az oldal tetején lévő cím egy kártya, amelyet Ön módosíthat.",
   add_page: "Oldal hozzáadása",
   new_page: "Új oldal",
   sections_note: "Ez az oldal szakaszokból áll. A tartalmát az irányítópult kódjában módosíthatja.",

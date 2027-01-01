@@ -763,6 +763,40 @@ describe("the list of all pages", () => {
       expect(saved[0]!.bar).toEqual({ hide: ["energy"], order: ["green", "energy"] });
     });
 
+    it("gives a new page an address that the bar knows for no other", async () => {
+      const element = await editor({
+        views: [
+          { title: "A", path: "page-3", cards: [] },
+          { title: "B", path: "x", cards: [] },
+        ],
+        bar: { order: ["x", "page-3"] },
+      });
+      await press(element, labelled("Edit: A"));
+      await typePath(element, "x");
+      await press(element, ".add-page");
+      expect(element.config!.views![2]!.path).toBe("page-4");
+      expect(rows(element, "pages").map((row) => row.slice(0, 3))).toEqual(["B", "A", "New"]);
+      await press(element, labelled("Remove: New page"));
+      await press(element, labelled("Edit: A"));
+      await typePath(element, "y");
+      expect(saved.at(-1)!.bar).toEqual({ order: ["x", "y"] });
+    });
+
+    it("keeps the row in its place on the way through the address of a missing page", async () => {
+      const own = [views[0]!, views[1]!];
+      const element = await editor({
+        views: own,
+        bar: { order: ["green", "energy", "garden"], hide: ["green"] },
+      });
+      await press(element, labelled("Edit: Garden"));
+      for (const path of ["green", "greenhouse"]) {
+        await typePath(element, path);
+        expect(rows(element, "pages")[1]).toMatch(/^Garden/);
+        expect(findAll(element, "li.hidden")).toHaveLength(0);
+      }
+      expect(saved.at(-1)!.bar).toEqual({ order: ["energy", "greenhouse"] });
+    });
+
     it("lets the bar follow once the other page has made way", async () => {
       const element = await editor({ views, bar });
       await press(element, labelled("Edit: Garden"));
@@ -841,6 +875,39 @@ describe("after Home Assistant has taken control", () => {
     await press(element, labelled("Edit: topic-household"));
     await fill(element, "[data-list=pages]", { household: "Chores" });
     expect(rows(element, "pages")[0]).toMatch(/^Chores/);
+  });
+
+  const buttons = (element: SettingsEditor): (string | null)[] =>
+    findAll(element, "[data-group=pages] button").map((button) =>
+      button.getAttribute("aria-label"),
+    );
+
+  it("names an automatic page that the bar lacks, but neither sorts nor hides it", async () => {
+    const pages = BAR.pages.filter(({ path }) => path !== "topic-projects");
+    const element = await onDashboard(
+      ["home", "topic-household", "topic-projects", "energy"],
+      [{ ...BAR, pages }],
+    );
+    expect(rows(element, "pages")).toEqual(["topic-household", "energy"]);
+    expect(rows(element, "outside")).toEqual(["Projects"]);
+    expect(buttons(element).at(-1)).toBe("Edit: Projects");
+    expect(buttons(element).filter((label) => label?.endsWith("Projects"))).toHaveLength(1);
+    await down(element, "Move: topic-household");
+    expect(textOf(find(element, ".announcement"))).toBe("topic-household: 2 / 2");
+    await press(element, labelled("Edit: Projects"));
+    const form = find<Form>(element, "[data-list=outside] ha-form");
+    expect(form.schema.map(({ name }) => name)).toEqual(["development", "show_to_everyone"]);
+    await fill(element, "[data-list=outside]", { development: "Work" });
+    expect(saved.at(-1)!.topics).toEqual({ names: { development: "Work" } });
+    expect(rows(element, "outside")[0]).toMatch(/^Work/);
+  });
+
+  it("keeps the names within reach where the card of the bar has no pages", async () => {
+    const element = await onDashboard(["home", "topic-household", "energy"], [{ type: BAR.type }]);
+    expect(buttons(element)).toEqual(["Edit: Household"]);
+    const note = textOf(find(element, "[data-group=pages] .note"));
+    expect(note).toMatch(/counts for their tiles/);
+    expect(note).not.toMatch(/eye|bar/);
   });
 
   it("keeps only the names of automatic pages where there is no bar", async () => {

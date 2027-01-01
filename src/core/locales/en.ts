@@ -234,11 +234,13 @@ export const en = {
   pair_same: "Choose two different lights.",
   pair_taken: "One of the two is connected already. Release that pair first.",
   pair_other_area: "Both must be in the same area, or both in none.",
-  // In the settings above the list of all pages; "by hand" after "Take control".
+  // In the settings above the list of all pages; the other two after "Take control".
   pages_note:
     "All pages of this dashboard. Some appear by themselves as soon as there is enough for them; without a name of your own, they keep the usual one. The eye only hides a page in the bar at the bottom.",
   pages_note_by_hand:
     "The pages of this dashboard. A new name counts for tiles and the bar at the bottom; the title at the top of a page is a card that you change yourself. The eye only hides a page in the bar.",
+  pages_note_without_bar:
+    "The pages of this dashboard. A new name counts for their tiles; the title at the top of a page is a card that you change yourself.",
   add_page: "Add page",
   new_page: "New page",
   sections_note: "This page consists of sections. Change its content in the code of the dashboard.",

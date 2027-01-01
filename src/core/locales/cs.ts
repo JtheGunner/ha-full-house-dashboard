@@ -268,6 +268,8 @@ export const cs: Locale = {
     "Všechny stránky tohoto ovládacího panelu. Některé se objeví samy, jakmile je co ukázat; bez vlastního názvu si ponechají obvyklý. Oko skryje stránku jen v liště dole.",
   pages_note_by_hand:
     "Stránky tohoto ovládacího panelu. Nový název platí pro dlaždice a lištu dole; titulek nahoře na stránce je karta, kterou změníte sami. Oko skryje stránku jen v liště.",
+  pages_note_without_bar:
+    "Stránky tohoto ovládacího panelu. Nový název platí pro jejich dlaždice; titulek nahoře na stránce je karta, kterou změníte sami.",
   add_page: "Přidat stránku",
   new_page: "Nová stránka",
   sections_note: "Tato stránka se skládá ze sekcí. Její obsah změníte v kódu ovládacího panelu.",

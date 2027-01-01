@@ -224,6 +224,8 @@ export const pt: Locale = {
     "Todas as páginas deste painel. Algumas aparecem sozinhas assim que há o suficiente para mostrar; sem um nome seu, mantêm o habitual. O olho só oculta uma página na barra inferior.",
   pages_note_by_hand:
     "As páginas deste painel. Um novo nome aplica-se aos mosaicos e à barra inferior; o título no topo de uma página é um cartão que tem de alterar manualmente. O olho só oculta uma página na barra.",
+  pages_note_without_bar:
+    "As páginas deste painel. Um novo nome aplica-se aos respetivos mosaicos; o título no topo de uma página é um cartão que tem de alterar manualmente.",
   add_page: "Adicionar página",
   new_page: "Nova página",
   sections_note: "Esta página é composta por secções. Altere o conteúdo no código do painel.",

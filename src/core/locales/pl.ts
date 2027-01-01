@@ -268,6 +268,8 @@ export const pl: Locale = {
     "Wszystkie strony tego panelu. Niektóre pojawiają się same, gdy jest co pokazać; bez własnej nazwy zachowują zwykłą. Oko ukrywa stronę tylko na pasku na dole.",
   pages_note_by_hand:
     "Strony tego panelu. Nowa nazwa obowiązuje na kafelkach i na pasku na dole; tytuł u góry strony to karta, którą zmienisz samodzielnie. Oko ukrywa stronę tylko na pasku.",
+  pages_note_without_bar:
+    "Strony tego panelu. Nowa nazwa obowiązuje na ich kafelkach; tytuł u góry strony to karta, którą zmienisz samodzielnie.",
   add_page: "Dodaj stronę",
   new_page: "Nowa strona",
   sections_note: "Ta strona składa się z sekcji. Jej zawartość zmienisz w kodzie panelu.",

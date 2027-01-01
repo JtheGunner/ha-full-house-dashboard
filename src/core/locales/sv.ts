@@ -222,6 +222,8 @@ export const sv: Locale = {
     "Alla sidor på den här kontrollpanelen. Vissa visas av sig själva när det finns tillräckligt för dem; utan ett eget namn behåller de det vanliga. Ögat döljer bara en sida i menyraden längst ner.",
   pages_note_by_hand:
     "Sidorna på den här kontrollpanelen. Ett nytt namn gäller för brickor och menyraden längst ner; rubriken överst på en sida är ett kort som du ändrar själv. Ögat döljer bara en sida i menyraden.",
+  pages_note_without_bar:
+    "Sidorna på den här kontrollpanelen. Ett nytt namn gäller för deras brickor; rubriken överst på en sida är ett kort som du ändrar själv.",
   add_page: "Lägg till sida",
   new_page: "Ny sida",
   sections_note: "Den här sidan består av sektioner. Ändra innehållet i koden för kontrollpanelen.",

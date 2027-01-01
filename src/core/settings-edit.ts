@@ -113,9 +113,14 @@ export const leaveOutHints = (config: FullHouseConfig, ids: string[]): FullHouse
 const withPaths = (views: ViewConfig[] = []): ViewConfig[] =>
   views.map((view, index) => ({ ...view, path: viewPath(view, index) }));
 
-export function addPage(config: FullHouseConfig, title: string): FullHouseConfig {
+/** Adds a page with an address that is free, also in the bar, which knows the own pages as `known`. */
+export function addPage(
+  config: FullHouseConfig,
+  title: string,
+  known = ownPaths(config),
+): FullHouseConfig {
   const views = withPaths(config.views);
-  const paths = views.map(({ path }) => path);
+  const paths = [...ownPaths(config), ...known];
   let number = views.length + 1;
   while (paths.includes(`page-${number}`)) number += 1;
   return changeSettings(config, {
@@ -123,7 +128,7 @@ export function addPage(config: FullHouseConfig, title: string): FullHouseConfig
   });
 }
 
-/** Changes, sorts or removes pages while every page keeps its address. */
+/** Changes or removes pages while every other page keeps its address. */
 export function changePages(
   config: FullHouseConfig,
   change: (views: ViewConfig[]) => ViewConfig[],
@@ -175,12 +180,18 @@ const isPathTaken = (paths: string[], index: number, path: string): boolean =>
   [HOME_PATH, ...Object.values<string>(TOPIC_PATHS)].includes(path) ||
   paths.some((other, place) => place !== index && other === path);
 
+/** The configuration after a change of a page, and how the bar knows each own page from now on. */
+export interface ChangedPages {
+  config: FullHouseConfig;
+  paths: string[];
+}
+
 /**
  * How the bar knows each own page after a change; `known` is how it did before. It follows an
  * address, except to one that another page has: that cannot be saved, and nothing could tell the
  * two apart afterwards.
  */
-export function pathsInBar(config: FullHouseConfig, known: string[]): string[] {
+function pathsInBar(config: FullHouseConfig, known: string[]): string[] {
   const paths = ownPaths(config);
   let next = paths.map((path, index) => (isPathTaken(paths, index, path) ? known[index]! : path));
   // A page that keeps its former path can make another one keep its own, and so on.
@@ -192,12 +203,19 @@ export function pathsInBar(config: FullHouseConfig, known: string[]): string[] {
 }
 
 /** Changes the paths of own pages in the bar from `known` to what they are now. */
-function followPages(config: FullHouseConfig, known: string[]): FullHouseConfig {
+function followPages(config: FullHouseConfig, known: string[]): ChangedPages {
   const next = pathsInBar(config, known);
-  if (!config.bar || next.every((path, index) => path === known[index])) return config;
+  if (!config.bar || next.every((path, index) => path === known[index]))
+    return { config, paths: next };
+  // An entry of a page that is not there would speak for the one that now has its address.
+  const isLeftOver = (path: string): boolean => next.includes(path) && !known.includes(path);
   const renamed = (paths: string[] = []): string[] =>
-    paths.map((path) => next[known.indexOf(path)] ?? path);
-  return changeBar(config, { hide: renamed(config.bar.hide), order: renamed(config.bar.order) });
+    paths.filter((path) => !isLeftOver(path)).map((path) => next[known.indexOf(path)] ?? path);
+  const { hide, order } = config.bar;
+  return {
+    config: changeBar(config, { hide: renamed(hide), order: renamed(order) }),
+    paths: next,
+  };
 }
 
 /** Removes a page, also from the bar, which knows the own pages as `known`. */
@@ -205,7 +223,7 @@ export function removePage(
   config: FullHouseConfig,
   index: number,
   known = ownPaths(config),
-): FullHouseConfig {
+): ChangedPages {
   const isOther = (_: unknown, other: number): boolean => other !== index;
   const without = (paths: string[] = []): string[] => paths.filter((path) => path !== known[index]);
   const next = changePages(config, (views) => views.filter(isOther));
@@ -224,7 +242,7 @@ export function changePage(
   index: number,
   change: Partial<ViewConfig>,
   known = ownPaths(config),
-): FullHouseConfig {
+): ChangedPages {
   const views = (config.views ?? []).map((view, other) => {
     if (other !== index) return view;
     const next = { ...view, ...change };

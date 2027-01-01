@@ -221,6 +221,8 @@ export const nb: Locale = {
     "Alle sidene på dette dashbordet. Noen dukker opp av seg selv når det er nok til dem; uten et eget navn beholder de det vanlige. Øyet skjuler bare en side på menylinjen nederst.",
   pages_note_by_hand:
     "Sidene på dette dashbordet. Et nytt navn gjelder for fliser og menylinjen nederst; tittelen øverst på en side er et kort som du endrer selv. Øyet skjuler bare en side på menylinjen.",
+  pages_note_without_bar:
+    "Sidene på dette dashbordet. Et nytt navn gjelder for flisene deres; tittelen øverst på en side er et kort som du endrer selv.",
   add_page: "Legg til side",
   new_page: "Ny side",
   sections_note: "Denne siden består av seksjoner. Endre innholdet i koden for dashbordet.",

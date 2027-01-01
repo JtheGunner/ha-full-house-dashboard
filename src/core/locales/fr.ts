@@ -228,6 +228,8 @@ export const fr: Locale = {
     "Toutes les pages de ce tableau de bord. Certaines apparaissent d'elles-mêmes dès qu'il y a assez à montrer ; sans nom choisi, elles gardent le nom habituel. L'œil ne masque une page que dans la barre du bas.",
   pages_note_by_hand:
     "Les pages de ce tableau de bord. Un nouveau nom s'applique aux tuiles et à la barre du bas ; le titre en haut d'une page est une carte que vous modifiez vous-même. L'œil ne masque une page que dans la barre.",
+  pages_note_without_bar:
+    "Les pages de ce tableau de bord. Un nouveau nom s'applique à leurs tuiles ; le titre en haut d'une page est une carte que vous modifiez vous-même.",
   add_page: "Ajouter une page",
   new_page: "Nouvelle page",
   sections_note:

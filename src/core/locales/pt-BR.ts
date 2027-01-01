@@ -223,6 +223,8 @@ export const ptBR: Locale = {
     "Todas as páginas desta dashboard. Algumas aparecem sozinhas quando há o suficiente para mostrar; sem um nome seu, elas mantêm o de sempre. O olho só oculta uma página na barra inferior.",
   pages_note_by_hand:
     "As páginas desta dashboard. Um novo nome vale para os blocos e a barra inferior; o título no topo de uma página é um cartão que você mesmo altera. O olho só oculta uma página na barra.",
+  pages_note_without_bar:
+    "As páginas desta dashboard. Um novo nome vale para os blocos delas; o título no topo de uma página é um cartão que você mesmo altera.",
   add_page: "Adicionar página",
   new_page: "Nova página",
   sections_note: "Esta página é formada por seções. Altere o conteúdo no código da dashboard.",

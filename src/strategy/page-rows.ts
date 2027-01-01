@@ -26,10 +26,12 @@ export interface PageRow {
 }
 
 export interface PageRows {
-  /** Missing on a dashboard without a bar. */
+  /** Missing on a dashboard without a bar that has pages. */
   start?: Page;
   /** In the order of the bar. */
   sorted: PageRow[];
+  /** Automatic pages that the bar of a dashboard edited by hand lacks: nothing to sort or hide. */
+  outside: PageRow[];
   /** Own pages with `subview: true`. */
   subviews: PageRow[];
   /** The same paths as `sorted` in their usual order, for `orderBar`. */
@@ -57,6 +59,7 @@ export function pageRows(
   }));
   return rowsOf(config, {
     pages: existingPages(config, automatic, () => true),
+    outside: [],
     own: own.filter(({ index }) => !views[index]!.subview),
     subviews: own.filter(({ index }) => views[index]!.subview),
     hasBar: true,
@@ -67,18 +70,23 @@ export function pageRows(
 function savedRows(hass: HomeAssistant, config: FullHouseConfig): PageRows | undefined {
   const shown = shownDashboard(hass);
   if (typeof shown !== "object" || !shown.bars) return undefined;
-  const hasBar = shown.bars.size > 0;
-  const pages = hasBar
-    ? [...shown.bars.values()].flat()
-    : PAGE_TOPICS.map((topic) => pageOfTopic(hass, config, topic));
-  const paths = pages.map(({ path }) => path);
+  const inBars = [...shown.bars.values()].flat();
+  const paths = inBars.map(({ path }) => path);
+  const pages = existingPages(
+    config,
+    // Every bar knows the same pages.
+    inBars.filter(({ path }, index) => paths.indexOf(path) === index),
+    shown.hasPage,
+  ).map((page) => named(hass, config, page));
+  const others = existingPages(
+    config,
+    PAGE_TOPICS.map((topic) => pageOfTopic(hass, config, topic)),
+    (path) => shown.hasPage(path) && !paths.includes(path),
+  );
+  const hasBar = pages.length > 0;
   return rowsOf(config, {
-    pages: existingPages(
-      config,
-      // Every bar knows the same pages.
-      pages.filter(({ path }, index) => paths.indexOf(path) === index),
-      shown.hasPage,
-    ).map((page) => named(hass, config, page)),
+    pages: hasBar ? pages : others,
+    outside: hasBar ? others : [],
     own: [],
     subviews: [],
     hasBar,
@@ -89,15 +97,15 @@ function rowsOf(
   config: FullHouseConfig,
   {
     pages,
+    outside,
     own,
     subviews,
     hasBar,
-  }: { pages: Page[]; own: PageRow[]; subviews: PageRow[]; hasBar: boolean },
+  }: { pages: Page[]; outside: Page[]; own: PageRow[]; subviews: PageRow[]; hasBar: boolean },
 ): PageRows {
+  const automaticRow = (page: Page): PageRow => ({ page, topic: pageTopicAt(page.path) });
   const rows: PageRow[] = [
-    ...pages
-      .filter(({ path }) => path !== HOME_PATH)
-      .map((page) => ({ page, topic: pageTopicAt(page.path) })),
+    ...pages.filter(({ path }) => path !== HOME_PATH).map(automaticRow),
     ...own,
   ];
   const byPage = new Map(rows.map((row) => [row.page, row]));
@@ -108,6 +116,7 @@ function rowsOf(
   return {
     start: pages.find(({ path }) => path === HOME_PATH),
     sorted: sorted.map((page) => byPage.get(page)!),
+    outside: outside.map(automaticRow),
     subviews,
     automatic: rows.map(({ page }) => page.path),
     hasBar,

@@ -221,6 +221,8 @@ export const da: Locale = {
     "Alle sider på dette betjeningspanel. Nogle dukker op af sig selv, når der er nok til dem; uden dit eget navn beholder de det sædvanlige. Øjet skjuler kun en side på menulinjen nederst.",
   pages_note_by_hand:
     "Siderne på dette betjeningspanel. Et nyt navn gælder for fliser og menulinjen nederst; titlen øverst på en side er et kort, som du selv ændrer. Øjet skjuler kun en side på menulinjen.",
+  pages_note_without_bar:
+    "Siderne på dette betjeningspanel. Et nyt navn gælder for deres fliser; titlen øverst på en side er et kort, som du selv ændrer.",
   add_page: "Tilføj side",
   new_page: "Ny side",
   sections_note: "Denne side består af afsnit. Ret indholdet i betjeningspanelets kode.",

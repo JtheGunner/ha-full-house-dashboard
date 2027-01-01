@@ -226,6 +226,8 @@ export const nl: Locale = {
     "Alle pagina's van dit dashboard. Sommige verschijnen vanzelf zodra er genoeg voor is; zonder eigen naam houden ze de gewone. Het oog verbergt een pagina alleen in de balk onderaan.",
   pages_note_by_hand:
     "De pagina's van dit dashboard. Een nieuwe naam geldt voor tegels en de balk onderaan; de titel bovenaan een pagina is een kaart die je zelf wijzigt. Het oog verbergt een pagina alleen in de balk.",
+  pages_note_without_bar:
+    "De pagina's van dit dashboard. Een nieuwe naam geldt voor hun tegels; de titel bovenaan een pagina is een kaart die je zelf wijzigt.",
   add_page: "Pagina toevoegen",
   new_page: "Nieuwe pagina",
   sections_note:

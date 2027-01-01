@@ -119,6 +119,38 @@ describe("the pages after Take control", () => {
     expect(rowsOf({}, DOORS, true)!.start).toBeUndefined();
   });
 
+  it("have those that the bar lacks apart, if they are automatic and not hidden", () => {
+    save(
+      [
+        "home",
+        "topic-household",
+        "energy",
+        "topic-technology",
+        "topic-today",
+        "attic",
+        "topic-home",
+      ],
+      [{ type: "custom:fh-navigation-card", pages: ["home", "energy"].map(page) }],
+    );
+    const topics = { names: { technology: "Lab" }, hide: ["household", "security"] as const };
+    const rows = rowsOf({ topics: { ...topics, hide: [...topics.hide] } }, [], true)!;
+    expect(namesOf(rows.sorted)).toEqual(["Old energy"]);
+    expect(rows.automatic).toEqual(["energy"]);
+    expect(rows.outside.map(({ page: { title }, topic }) => [title, topic])).toEqual([
+      ["Today", "today"],
+      ["Lab", "technology"],
+    ]);
+    expect(rows.hasBar).toBe(true);
+  });
+
+  it("are as without a bar where the card of the bar has no pages", () => {
+    save(["home", "topic-today", "energy"], [{ type: "custom:fh-navigation-card" }]);
+    const rows = rowsOf({}, [], true)!;
+    expect(rows.start).toBeUndefined();
+    expect(namesOf([...rows.sorted, ...rows.outside])).toEqual(["Today"]);
+    expect(rows.hasBar).toBe(false);
+  });
+
   it("are only the automatic ones without a bar, whatever the home has", () => {
     save(["home", "topic-projects", "topic-today", "topic-security", "topic-found", "energy"]);
     const rows = rowsOf({ topics: { hide: ["security"] } }, [], true)!;
