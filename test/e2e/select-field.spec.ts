@@ -41,35 +41,43 @@ const measure = (field: Locator) =>
     await new Promise((resolve) => setTimeout(resolve, 500));
     const [box, arrow] = [select.getBoundingClientRect(), path.getBoundingClientRect()];
     const style = getComputedStyle(select);
+    const isRtl = style.direction === "rtl";
     const middle = [(arrow.left + arrow.right) / 2, (arrow.top + arrow.bottom) / 2] as const;
     return {
       height: box.height,
-      textStart: parseFloat(style.paddingLeft),
-      textEnd: box.right - parseFloat(style.paddingRight),
-      arrowStart: arrow.left,
-      arrowGap: box.right - arrow.right,
+      direction: style.direction,
+      // From the edge where a line starts or ends, whichever side that is.
+      textStart: parseFloat(style.paddingInlineStart),
+      spaceForArrow: parseFloat(style.paddingInlineEnd),
+      arrowGap: isRtl ? arrow.left - box.left : box.right - arrow.right,
+      arrowReach: isRtl ? arrow.right - box.left : box.right - arrow.left,
       offMiddle: Math.abs(middle[1] - (box.top + box.bottom) / 2),
       isReached: (select.getRootNode() as ShadowRoot).elementFromPoint(...middle) === select,
       faintness: [style.opacity, getComputedStyle(icon).opacity],
     };
   });
 
-test("the arrow of a list keeps the distance of the text and stays out of its way", async ({
-  page,
-  dashboard,
-  press,
-}) => {
-  const { usable, disabled } = await openSettings(page, dashboard, press);
-  for (const field of [usable, disabled]) {
-    const measured = await measure(field);
-    expect(measured, "a field with an arrow").toBeDefined();
-    const { height, textStart, textEnd, arrowStart, arrowGap, offMiddle } = measured!;
-    expect(height).toBe(48);
-    expect(Math.abs(arrowGap - textStart)).toBeLessThanOrEqual(1);
-    expect(textEnd).toBeLessThan(arrowStart);
-    expect(offMiddle).toBeLessThanOrEqual(1);
-  }
-});
+for (const direction of ["ltr", "rtl"])
+  test(`the arrow of a list keeps the distance of the text and stays out of its way, ${direction}`, async ({
+    page,
+    dashboard,
+    press,
+  }) => {
+    const { usable, disabled } = await openSettings(page, dashboard, press);
+    // Home Assistant sets the direction here, not on the document.
+    await page
+      .locator("home-assistant")
+      .evaluate((app: HTMLElement, dir) => (app.style.direction = dir), direction);
+    for (const field of [usable, disabled]) {
+      const measured = await measure(field);
+      expect(measured, "a field with an arrow").toMatchObject({ direction, height: 48 });
+      const { textStart, spaceForArrow, arrowGap, arrowReach, offMiddle } = measured!;
+      expect(textStart).toBe(12);
+      expect(Math.abs(arrowGap - textStart)).toBeLessThanOrEqual(1);
+      expect(spaceForArrow).toBeGreaterThan(arrowReach);
+      expect(offMiddle).toBeLessThanOrEqual(1);
+    }
+  });
 
 test("a press on the arrow reaches the list, and the arrow is as faint as its field", async ({
   page,

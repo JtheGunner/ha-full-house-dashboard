@@ -70,14 +70,15 @@ export const controlStyles = css`
   select {
     appearance: none;
     width: 100%;
-    padding: 0 32px 0 12px;
+    padding-block: 0;
+    padding-inline: 12px 32px;
     text-overflow: ellipsis;
   }
   /* 5 px on each side of the icon are empty, so what is seen of it ends 12 px before the edge. */
   .select ha-icon {
     --mdc-icon-size: 20px;
     justify-self: end;
-    margin-right: 7px;
+    margin-inline-end: 7px;
     pointer-events: none;
   }
   option {
