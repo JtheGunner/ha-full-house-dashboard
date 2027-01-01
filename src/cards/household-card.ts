@@ -71,7 +71,10 @@ export class HouseholdCard extends FullHouseCard<TopicPageConfig> {
         : html`${heading(title)} ${lineList(hass, lines, (entityId) => this.popup({ entityId }))}`;
     const needsTitle = t(hass, "title_needs_you");
     const isAllDone = needs.length + silent.length === 0;
-    return html`<div class="page" style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}>
+    return html`<div
+      class="page"
+      style=${warningStyle(styleOf(this.dashboard), modeOf(hass), this.dashboard.backgrounds)}
+    >
       ${
         isAllDone
           ? html`${heading(needsTitle)}

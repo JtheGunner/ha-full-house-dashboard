@@ -23,6 +23,8 @@ import { TopicCard } from "./cards/topic-card";
 import { UnassignedCard } from "./cards/unassigned-card";
 import { UnassignedNoteCard } from "./cards/unassigned-note-card";
 import { FullHouseDial } from "./components/dial";
+import { BackgroundPreview } from "./components/background-preview";
+import { GradientEditor } from "./components/gradient-editor";
 import { HintChip } from "./components/hint-chip";
 import { MomentContentView } from "./components/moment-content";
 import { MonthGrid } from "./components/month-grid";
@@ -38,6 +40,7 @@ import { PopupEditor } from "./popup/editor/popup-editor";
 import { SectionEditor } from "./popup/editor/section-editor";
 import { HintList } from "./popup/hint-list";
 import { FullHousePopup } from "./popup/popup";
+import { BackgroundSettings } from "./strategy/background-settings";
 import { FullHouseStrategy } from "./strategy/dashboard";
 import { MomentSettings } from "./strategy/moment-settings";
 import { SettingsDialog } from "./strategy/settings-dialog";
@@ -63,6 +66,8 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-dial": FullHouseDial,
   "fh-hint-chip": HintChip,
   "fh-moment-content": MomentContentView,
+  "fh-gradient-editor": GradientEditor,
+  "fh-background-preview": BackgroundPreview,
   "fh-month-grid": MonthGrid,
   ...CONTROL_ELEMENTS,
   "fh-popup-editor": PopupEditor,
@@ -70,6 +75,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-cards-editor": CardsEditor,
   "fh-settings-editor": SettingsEditor,
   "fh-moment-settings": MomentSettings,
+  "fh-background-settings": BackgroundSettings,
   "fh-settings-dialog": SettingsDialog,
   "fh-card-editor": CardEditor,
   "fh-embedded-card": EmbeddedCard,

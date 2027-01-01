@@ -9,9 +9,11 @@ import {
 import { detector } from "../../test/homes/parts";
 import { repository, speedTest } from "../../test/homes/topic-pages";
 import { find, findAll, mount, textOf } from "../../test/mount";
+import type { StyleBackground } from "../core/background";
 import type { FullHouseConfig, MomentRule } from "../core/config";
 import { forgetDashboards, noteDashboard } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
+import type { BackgroundSettings } from "./background-settings";
 import { FullHouseStrategy } from "./dashboard";
 import type { MomentSettings } from "./moment-settings";
 import type { SettingsEditor } from "./settings-editor";
@@ -180,6 +182,54 @@ describe("fh-settings-editor", () => {
     expect(saved).toEqual([{ type, theme_color: true }, { type }]);
     await fill(element, "[data-group=general]", { style: "rooms" });
     expect(names()).toEqual(["title", "weather", "style"]);
+  });
+
+  describe("own background", () => {
+    const night = { night: { colors: ["#000000"] } };
+    const part = (element: SettingsEditor) =>
+      find<BackgroundSettings>(element, "fh-background-settings");
+    const choose = async (
+      element: SettingsEditor,
+      value: StyleBackground | undefined,
+    ): Promise<void> => {
+      part(element).dispatchEvent(new CustomEvent("background-changed", { detail: { value } }));
+      await settled(element);
+    };
+
+    it("stands below the style and is stored for the one that is chosen", async () => {
+      const element = await editor({ backgrounds: { rooms: night } });
+      const general = find(element, "[data-group=general] .content");
+      expect([...general.children].map(({ localName }) => localName)).toEqual([
+        "ha-form",
+        "fh-background-settings",
+      ]);
+      await fill(element, "[data-group=general]", { style: "sky" });
+      await choose(element, night);
+      expect(saved.at(-1)).toEqual({
+        type,
+        style: "sky",
+        backgrounds: { rooms: night, sky: night },
+      });
+      await choose(element, undefined);
+      expect(saved.at(-1)).toEqual({ type, style: "sky", backgrounds: { rooms: night } });
+      expect(part(element).config).toEqual(saved.at(-1));
+    });
+
+    it("is there after Take control", async () => {
+      const element = await editor();
+      element.isTakenOver = true;
+      await settled(element);
+      await choose(element, night);
+      expect(saved).toEqual([{ type, backgrounds: { lamplight: night } }]);
+    });
+
+    it("stays usable without Home Assistant's form", async () => {
+      const element = await editor();
+      element.hasForm = false;
+      await settled(element);
+      await choose(element, night);
+      expect(saved).toEqual([{ type, backgrounds: { lamplight: night } }]);
+    });
   });
 
   it("chooses the weather and goes back to the automatic one", async () => {

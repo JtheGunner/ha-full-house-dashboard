@@ -194,7 +194,10 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
     const isShared = this.config?.topic === "projects_technology";
     const title = (name: "development" | "technology"): TemplateResult | typeof nothing =>
       isShared ? listHeading(nameOfPageField(hass, this.dashboard, name)) : nothing;
-    return html`<div class="page" style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}>
+    return html`<div
+      class="page"
+      style=${warningStyle(styleOf(this.dashboard), modeOf(hass), this.dashboard.backgrounds)}
+    >
       ${technology ? html`${title("technology")} ${this.technology(named, technology, isShared)}` : nothing}
       ${development ? html`${title("development")} ${this.projects(named, development, isShared)}` : nothing}
     </div>`;

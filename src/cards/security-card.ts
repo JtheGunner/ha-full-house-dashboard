@@ -100,7 +100,10 @@ export class SecurityCard extends FullHouseCard<TopicPageConfig> {
     const list = (lines: Line[]): TemplateResult =>
       lineList(hass, lines, (entityId) => this.popup({ entityId }));
     const named = [...groups, { name: t(hass, "people"), lines: people }];
-    return html`<div class="page" style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}>
+    return html`<div
+      class="page"
+      style=${warningStyle(styleOf(this.dashboard), modeOf(hass), this.dashboard.backgrounds)}
+    >
       ${danger ? this.danger(hass, danger) : nothing} ${alarm ? list([alarm]) : nothing}
       <div class="groups">
         ${named

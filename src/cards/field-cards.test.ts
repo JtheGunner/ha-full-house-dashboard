@@ -151,6 +151,28 @@ describe("fh-field-card", () => {
 });
 
 describe("fh-field-page-card", () => {
+  it("keeps a warning legible on own colours", async () => {
+    const entities = [
+      ...host("main"),
+      ...storage("pool", "main", 94),
+      ...storage("media", "main", 40),
+    ];
+    const own = { type: "custom:full-house", style: "lamplight" };
+    const textOfWarning = async (dashboard: object): Promise<string> => {
+      const config = { type: "", topic: "technology", dashboard };
+      const element = await mount("fh-field-page-card", { hass: at(entities), config });
+      expect(findAll(element, ".line.warning")).toHaveLength(1);
+      return find(element, ".page").style.getPropertyValue("--fh-warning-text");
+    };
+    const builtIn = await textOfWarning(own);
+    const onOwn = await textOfWarning({
+      ...own,
+      backgrounds: { lamplight: { colors: ["#999999"] } },
+    });
+    expect(onOwn).toMatch(/^#/);
+    expect(onOwn).not.toBe(builtIn);
+  });
+
   it("shows first what needs the user, then figures, then a few projects", async () => {
     const hass = at([
       ...PROJECTS,

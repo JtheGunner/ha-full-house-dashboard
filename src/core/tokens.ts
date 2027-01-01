@@ -1,9 +1,13 @@
+import { type Background, type Backgrounds, isPicture, paintableAt } from "./background";
+import { backgroundValues, type Picture } from "./background-paint";
+import { pictureFor, type PictureHass } from "./background-picture";
 import type { FullHouseConfig } from "./config";
 import { parseColor, toCss } from "./color";
 import { filledValues } from "./filled";
 import { FONT_CSS } from "./fonts";
-import { sceneCss } from "./scenes";
-import { timeOfDay } from "./time-of-day";
+import { remembered } from "./remembered";
+import { sceneCss, sceneValues } from "./scenes";
+import { type TimeOfDay, timeOfDay } from "./time-of-day";
 import type { KindName } from "./state";
 import { type Fallback, isOwnColor, type Look, readThemeColor, themeLook } from "./theme-colors";
 import type { HomeAssistant } from "./types";
@@ -15,7 +19,8 @@ import type { HomeAssistant } from "./types";
  */
 export const ACCENT = { base: "#12707a", bright: "#6cc7d0" };
 
-type Tokens = Record<string, string>;
+export type Mode = "light" | "dark";
+export type Tokens = Record<string, string>;
 
 interface Style {
   shared: Tokens;
@@ -246,7 +251,7 @@ export const STYLES = {
       ...LIGHT,
       ...RAISED_LIGHT,
       ...GLASS,
-      surface: "rgba(255, 255, 255, 0.4)",
+      surface: "rgba(255, 255, 255, 0.54)",
       "surface-on": "rgba(255, 255, 255, 0.95)",
       "shadow-on": "0 16px 34px -14px rgba(0, 0, 0, 0.4)",
     },
@@ -255,8 +260,8 @@ export const STYLES = {
       ...RAISED_DARK,
       ...GLASS,
       text: "#fff",
-      surface: "rgba(255, 255, 255, 0.08)",
-      "surface-on": "rgba(255, 255, 255, 0.21)",
+      surface: "rgba(255, 255, 255, 0.11)",
+      "surface-on": "rgba(255, 255, 255, 0.19)",
       "text-on": "#fff",
       "text-soft-on": "rgba(255, 255, 255, 0.88)",
       "control-on": "rgba(255, 255, 255, 0.14)",
@@ -283,15 +288,32 @@ export const styleOf = ({ style = DEFAULT_STYLE }: Pick<FullHouseConfig, "style"
 
 const ELEMENT_ID = "full-house-tokens";
 
-const declarations = (values: Tokens): string =>
+export const declarations = (values: Tokens): string =>
   Object.entries(values)
     .map(([name, value]) => `--fh-${name}: ${value};`)
     .join(" ");
 
+const COMMON: Tokens = {
+  "accent-base": ACCENT.base,
+  "accent-bright": ACCENT.bright,
+  ...ALIKE,
+  // Of the background in the bar; a picture has another one.
+  "background-size": "100% 100dvh",
+};
+
+type StyleTokens = (style: StyleName, mode: Mode, time: TimeOfDay) => Tokens;
+
+/** All values of a style as the page has them, for a part that shows another look than the page. */
+export const styleTokens: StyleTokens = (style, mode, time) => ({
+  ...COMMON,
+  ...STYLES[style].shared,
+  ...STYLES[style][mode],
+  ...sceneValues(style, mode, time),
+});
+
 export function tokensCss(): string {
-  const common = { "accent-base": ACCENT.base, "accent-bright": ACCENT.bright, ...ALIKE };
   return [
-    `:root { ${declarations(common)} }`,
+    `:root { ${declarations(COMMON)} }`,
     ...STYLE_NAMES.flatMap((name) => {
       const { shared, light, dark } = STYLES[name];
       const root = `:root[data-fh-style="${name}"]`;
@@ -313,11 +335,11 @@ export function installTokens(): void {
   document.head.append(style);
 }
 
-export const modeOf = (hass: Pick<HomeAssistant, "themes">): "light" | "dark" =>
+export const modeOf = (hass: Pick<HomeAssistant, "themes">): Mode =>
   hass.themes?.darkMode ? "dark" : "light";
 
-type LookConfig = Pick<FullHouseConfig, "style" | "accent_color">;
-type LookHass = Pick<HomeAssistant, "themes" | "selectedTheme" | "states">;
+export type LookConfig = Pick<FullHouseConfig, "style" | "accent_color" | "backgrounds">;
+export type LookHass = Pick<HomeAssistant, "themes" | "selectedTheme"> & PictureHass;
 
 const fallbackOf = ({
   background,
@@ -347,9 +369,11 @@ function lookOfTheme(hass: LookHass, isDark: boolean): Look {
   return themeLook(read, FALLBACK, isDark, { warning: WARNING, caution: CAUTION });
 }
 
-/** Light or dark, and the values that differ from those of the style. */
-function lookFor(hass: LookHass, config: LookConfig): Look {
-  const mode = modeOf(hass);
+/**
+ * The look with the background that is built in. In `theme` only the present mode can be asked for:
+ * Home Assistant tells the colours of a theme for that one only.
+ */
+export function usualLook(hass: LookHass, config: LookConfig, mode = modeOf(hass)): Look {
   const style = styleOf(config);
   if (style === "theme") return lookOfTheme(hass, mode === "dark");
   const own = style === "focus" ? parseColor(String(config.accent_color ?? "")) : undefined;
@@ -359,14 +383,68 @@ function lookFor(hass: LookHass, config: LookConfig): Look {
   return { mode, values: filledValues(own, grounds, mode) };
 }
 
-let known: { key: unknown[]; look: Look } | undefined;
+interface Own {
+  background: Background | undefined;
+  /** Nothing while it is not there; the built-in background stays then. */
+  picture: Picture | undefined;
+}
 
-/** Every card asks with every change of a state; Home Assistant has new `themes` for a new theme. */
-function cachedLook(hass: LookHass, config: LookConfig): Look {
-  const key = [hass.themes, hass.selectedTheme?.primaryColor, styleOf(config), config.accent_color];
-  if (!known || key.some((part, index) => part !== known!.key[index]))
-    known = { key, look: lookFor(hass, config) };
-  return known.look;
+/** Light or dark, and the values that differ from those of the style. */
+export function lookFor(
+  hass: LookHass,
+  config: LookConfig,
+  { background, picture }: Own,
+  mode?: Mode,
+): Look {
+  const look = usualLook(hass, config, mode);
+  const values =
+    background && backgroundValues(background, styleOf(config), look.mode, look.values, picture);
+  return values ? { ...look, values: { ...look.values, ...values } } : look;
+}
+
+interface Painted {
+  background: Background | undefined;
+  /** The same for equal backgrounds of different copies. */
+  content: string | undefined;
+}
+
+type RememberPainted = ReturnType<typeof remembered<Painted>>;
+const rememberedPainted = new WeakMap<Backgrounds, RememberPainted>();
+
+/** Kept for each `backgrounds`, because every card can carry a copy of the settings. */
+function paintedAt(
+  backgrounds: Backgrounds | undefined,
+  style: StyleName,
+  time: TimeOfDay,
+): Painted {
+  const read = (): Painted => {
+    const background = paintableAt(backgrounds, style, time);
+    return { background, content: JSON.stringify(background) };
+  };
+  // Written by hand, it can be anything.
+  if (typeof backgrounds !== "object" || backgrounds === null) return read();
+  const remember = rememberedPainted.get(backgrounds) ?? remembered<Painted>();
+  rememberedPainted.set(backgrounds, remember);
+  return remember([style, time], read);
+}
+
+const rememberedLook = remembered<Look>();
+
+/**
+ * Every card asks with every change of a state; Home Assistant has new `themes` for a new theme. The
+ * background counts by its content: with its identity, each copy would be worked out and painted.
+ */
+function cachedLook(hass: LookHass, config: LookConfig, time: TimeOfDay): Look {
+  const { accent_color, backgrounds } = config;
+  const style = styleOf(config);
+  const { background, content } = paintedAt(backgrounds, style, time);
+  const picture =
+    background && isPicture(background)
+      ? pictureFor(hass, background.image, applyAgain)
+      : undefined;
+  const primaryColor = hass.selectedTheme?.primaryColor;
+  const key = [hass.themes, primaryColor, style, accent_color, content, picture];
+  return rememberedLook(key, () => lookFor(hass, config, { background, picture }));
 }
 
 let shown: Tokens = {};
@@ -381,14 +459,22 @@ function show(values: Tokens): void {
   shown = values;
 }
 
+/** What the page shows, for a picture that is there only later. */
+let latest: { hass: LookHass; config: LookConfig } | undefined;
+
+function applyAgain(): void {
+  if (latest) applyLook(latest.hass, latest.config);
+}
+
 /**
  * Light or dark follows Home Assistant, in `theme` the page of the theme; the style the dashboard
  * that is shown, and the background the time of day.
  */
 export function applyLook(hass: LookHass, config: LookConfig): void {
+  latest = { hass, config };
   const { dataset } = document.documentElement;
-  const { mode, values } = cachedLook(hass, config);
   const time = timeOfDay(hass.states, new Date());
+  const { mode, values } = cachedLook(hass, config, time);
   const style = styleOf(config);
   show(values);
   if (dataset.fhMode !== mode) dataset.fhMode = mode;

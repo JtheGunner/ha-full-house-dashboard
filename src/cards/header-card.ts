@@ -16,6 +16,7 @@ import {
   weatherText,
 } from "../core/state";
 import { discStyle, warningStyle } from "../core/accent";
+import { ownGrounds } from "../core/background-paint";
 import { checkOptions } from "../core/card-options";
 import { entityIdSet } from "../core/config";
 import { canSwitchMode, switchMode } from "../core/dark-mode";
@@ -190,7 +191,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         hyphens: auto;
         hyphenate-limit-chars: 11 4 4;
       }
-      /* Where the buttons and the sun leave little space; the first line stays in their middle. */
+      /* Where the buttons leave little space; the first line stays in their middle. */
       @container (max-width: 280px) {
         h1 {
           min-height: 34.5px;
@@ -198,20 +199,6 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
           font-size: 22px;
           line-height: 1.2;
         }
-      }
-      /* The sun stands beside the first line of the title, which leaves room for it. */
-      :host([look="sky"])::before {
-        content: "";
-        position: absolute;
-        top: -24px;
-        right: -8px;
-        width: 92px;
-        height: 92px;
-        background: var(--fh-sun);
-        pointer-events: none;
-      }
-      :host([look="sky"]) .top {
-        padding-right: 64px;
       }
       .date {
         margin-top: 6px;
@@ -227,10 +214,6 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         height: 1.35em;
         overflow: visible;
         --mdc-icon-size: 18px;
-      }
-      /* An event ends before the sun. Our own words are never cut and may reach into its glow. */
-      :host([look="sky"]) .date.with-title {
-        max-width: calc(100% - 64px);
       }
       /* The title of the event is last, so that only it is cut. */
       .date .line {
@@ -310,6 +293,9 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       }
       .chip.warning ha-icon {
         color: color-mix(in srgb, var(--fh-warning), #fff var(--fh-tint-white));
+      }
+      .chip.warning.in-front-of-own ha-icon {
+        color: var(--fh-warning-text);
       }
       /* The margins take back what the disc has more than the icon, so no chip grows. */
       .with-disc ha-icon {
@@ -495,7 +481,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const chosen = entityIdSet(this.dashboard.topics?.show);
     const more = today && besideDate(hass, today, known, now, chosen);
     if (!more) return html`<div class="label date">${date}</div>`;
-    const className = "label date with-more" + (more.isEvent ? " with-title" : "");
+    const className = "label date with-more";
     const text = more.isQuiet ? more.text : html`<strong>${more.text}</strong>`;
     const line = html`<span class="line">${date} · ${text}</span>`;
     if (!this.hasPage(TOPIC_PATHS.today)) return html`<div class=${className}>${line}</div>`;
@@ -508,7 +494,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   private hintChip(hass: HomeAssistant): TemplateResult | typeof nothing {
     if (!this.hasHintChip || !canHaveHints(this.home(hass), this.discovery(hass))) return nothing;
     return html`<fh-hint-chip
-      style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}
+      style=${warningStyle(styleOf(this.dashboard), modeOf(hass), this.dashboard.backgrounds)}
       .hass=${hass}
       .hints=${this.hints(hass)}
       .isPending=${this.areHintsPending}
@@ -571,16 +557,27 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       ? html`<span class="steady" data-widest=${chip.widest}>${chip.text}</span>`
       : chip.text;
     const { target } = chip;
-    const hasDisc = !isPlain(styleOf(this.dashboard));
-    const color = hasDisc && !chip.isIdle ? DISC_COLORS[chip.name]?.[modeOf(hass)] : undefined;
+    const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
+    const { backgrounds } = this.dashboard;
+    const hasDisc = !isPlain(style);
+    const color = hasDisc && !chip.isIdle ? DISC_COLORS[chip.name]?.[mode] : undefined;
     const disc = color ? discStyle(color) : nothing;
     const content = html`<ha-icon style=${disc} .icon=${chip.icon}></ha-icon>${text}`;
-    const className = `chip surface ${chip.isWarning ? "warning" : ""} ${chip.isReserved ? "reserved" : ""} ${hasDisc ? "with-disc" : ""}`;
+    // On a disc the icon is legible already, whatever lies behind the chip.
+    const isInFrontOfOwn = !hasDisc && ownGrounds(backgrounds, style, mode) !== undefined;
+    const warning =
+      chip.isWarning && isInFrontOfOwn ? warningStyle(style, mode, backgrounds) : nothing;
+    const className = `chip surface ${chip.isWarning ? "warning" : ""} ${chip.isReserved ? "reserved" : ""} ${hasDisc ? "with-disc" : ""} ${isInFrontOfOwn ? "in-front-of-own" : ""}`;
     return target
-      ? html`<button class=${className} ?disabled=${chip.isIdle} @click=${() => this.popup(target)}>
+      ? html`<button
+          class=${className}
+          style=${warning}
+          ?disabled=${chip.isIdle}
+          @click=${() => this.popup(target)}
+        >
           ${content}
         </button>`
-      : html`<span class=${className}>${content}</span>`;
+      : html`<span class=${className} style=${warning}>${content}</span>`;
   }
 
   /** Without the topic Security, from the rooms and the detectors of the home. */

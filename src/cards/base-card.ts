@@ -8,6 +8,7 @@ import {
   type PropertyValues,
   type TemplateResult,
 } from "lit";
+import { retryPictures } from "../core/background-picture";
 import type { FullHouseConfig } from "../core/config";
 import { discoveryOf, type Discovery } from "../core/discovery/discovery";
 import { areHintsOffered, onHintsOffered } from "../core/hints-place";
@@ -254,6 +255,8 @@ export const cardStyles = css`
  */
 const REDRAW_MS = 100;
 let takenAway: { page: string; at: number } | undefined;
+/** The page whose cards came last. */
+let openedPage: string | undefined;
 
 export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitElement {
   static override properties: PropertyDeclarations = {
@@ -296,6 +299,11 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
     this.stopListening = () => stops.forEach((stop) => stop());
     // The answer may have come while the card was away.
     this.onAnswer();
+    // Only the first card of another page: a missing picture is not asked for with every card.
+    if (this.page !== openedPage) {
+      openedPage = this.page;
+      retryPictures();
+    }
     if (this.hass && this.config && this.isLookKnown) applyLook(this.hass, this.dashboard);
   }
 

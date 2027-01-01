@@ -895,6 +895,84 @@ export const en = {
   config_weekdays: "must be a list of mon, tue, wed, thu, fri, sat and sun",
   config_calendar: "must be the id of a calendar",
   config_minutes: "must be a number from 0 to 180",
+  // Mistakes in `backgrounds`. Each follows the path it is about, such as backgrounds.sky.veil.
+  // What is written in the configuration (names, keys, values) is never translated.
+  config_background_style: "must belong to a style: lamplight, rooms, sky, focus or theme",
+  config_background: "needs either colors or image, or these for morning, day, evening or night",
+  config_background_colors: 'needs one to eight colours such as "#2a7b9b 50" or "90, 160, 110"',
+  config_background_image: "needs a media-source:// id or an address that starts with a single /",
+  config_background_camera: "cannot be a camera; choose a still picture",
+  config_background_veil: "must be a number from 0 to 100, and only goes with a picture",
+  config_background_shape: "must be linear or radial, and only goes with colours",
+  config_background_angle: "must be a number of degrees, and only goes with colours",
+  // The editor for the colours of a background. The bar shows the gradient, with a point per colour.
+  gradient_note: "Tap the bar to add a colour, and drag a point to move it.",
+  gradient_colors: "Colours of the gradient",
+  // The name of a point on the bar, read aloud; {color} is a code such as #2a7b9b.
+  gradient_point: "Colour {number}: {color}",
+  // Names of the fields in the row of a colour, read aloud. The first opens a picker.
+  gradient_pick: "Choose colour {number}",
+  gradient_color_text: "Colour {number} as text",
+  gradient_place: "Place of colour {number} in percent",
+  gradient_remove: "Remove colour {number}",
+  gradient_add: "Add colour",
+  gradient_full: "A gradient has at most eight colours.",
+  gradient_shape: "Shape of the gradient",
+  // The two shapes of a gradient: along a line, or in circles from the middle.
+  gradient_linear: "Linear",
+  gradient_radial: "Radial",
+  // The direction of a linear gradient, before a number of degrees.
+  gradient_angle: "Angle",
+  // Ready-made colours to choose from; the title of the list, then the name of each.
+  gradient_templates: "Templates",
+  gradient_template: "Template {number}",
+  // Below a field whose text does not count.
+  gradient_color_invalid: "Write a colour such as #2a7b9b or 42, 123, 155.",
+  gradient_place_invalid: "Write a number from 0 to 100.",
+  gradient_angle_invalid: "Write a number such as 90.",
+  // The styles by their names alone. Each text above, such as style_sky, begins with the same name.
+  style_name_lamplight: "Lamplight",
+  style_name_rooms: "Room colours",
+  style_name_sky: "Sky",
+  style_name_focus: "Plain",
+  style_name_theme: "Theme",
+  // Settings of the own background of a style. {style} is one of the five names, such as Sky.
+  background_of: "Background of “{style}”",
+  // Three choices: a background for each time of day, colours for the whole day, or a picture for it.
+  background_day: "Through the day",
+  background_colors: "Colours",
+  background_picture: "Picture",
+  background_day_note: "Tap a time of day to give it a background of its own.",
+  // Below a time of day: whether its background is the built-in one or the user's own.
+  background_built_in: "Built in",
+  background_own: "Own",
+  // The four times of day, each on its own and as {time} below.
+  time_morning: "Morning",
+  time_day: "Day",
+  time_evening: "Evening",
+  time_night: "Night",
+  background_no_colors: "The built-in background stays until you change the colours.",
+  background_no_picture: "The built-in background stays until you choose a picture.",
+  // How strongly the colour of the page lies over a picture, in percent.
+  background_veil: "Veil",
+  background_veil_note:
+    "The colour of the page covers the picture so that text stays legible. Where text needs more, such as in dark mode, the veil gets stronger by itself.",
+  // At the field for the picture: why the choice does not count, or why it is not to be seen.
+  background_camera: "A camera cannot be the background. Choose a still picture.",
+  background_picture_invalid: "This picture cannot be used. Choose one from Home Assistant.",
+  background_picture_failed:
+    "This picture cannot be loaded right now, so the built-in background shows.",
+  background_no_form:
+    "A picture cannot be chosen here, because Home Assistant's form is missing. You can enter one in the code of the dashboard.",
+  background_preview: "Preview",
+  background_preview_time: "Preview: {time}",
+  // Below the two previews: the dashboard in light and in dark mode.
+  mode_light: "Light",
+  mode_dark: "Dark",
+  // Goes back to the built-in background: for the whole day, for one time of day, for all four.
+  background_reset: "Back to built in",
+  background_reset_time: "{time}: back to built in",
+  background_reset_all: "All times back to built in",
 } as const;
 
 export type LocaleKey = keyof typeof en;
