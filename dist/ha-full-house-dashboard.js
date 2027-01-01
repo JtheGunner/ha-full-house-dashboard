@@ -32005,9 +32005,26 @@ var rG = l`
       color 0.2s,
       scale 0.12s;
   }
+  .select {
+    display: grid;
+    align-items: center;
+  }
+  .select > * {
+    grid-area: 1 / 1;
+  }
+  /* The browser would draw its own arrow at the very edge, whatever the padding. */
   select {
+    appearance: none;
     width: 100%;
-    padding: 0 12px;
+    padding: 0 32px 0 12px;
+    text-overflow: ellipsis;
+  }
+  /* 5 px on each side of the icon are empty, so what is seen of it ends 12 px before the edge. */
+  .select ha-icon {
+    --mdc-icon-size: 20px;
+    justify-self: end;
+    margin-right: 7px;
+    pointer-events: none;
   }
   option {
     color: var(--fh-text);
@@ -32033,7 +32050,8 @@ var rG = l`
     hyphenate-limit-chars: 10 4 4;
   }
   button:disabled,
-  select:disabled {
+  select:disabled,
+  select:disabled + ha-icon {
     opacity: 0.4;
     cursor: default;
   }
@@ -32105,19 +32123,25 @@ var rG = l`
           </button>`)}
     </div>`;
 	}
+	list(e, t, n, r) {
+		return v`<div class="select">
+      <select
+        aria-label=${e}
+        ?disabled=${n}
+        @change=${(e) => r?.(e.target.value)}
+      >
+        ${t}
+      </select>
+      <ha-icon .icon=${"mdi:chevron-down"} aria-hidden="true"></ha-icon>
+    </div>`;
+	}
 	choice(e, t, n, r, i, a = !1) {
 		if (!Array.isArray(t) || t.length < 2) return y;
 		let o = t.map(String), s = o.includes(String(n));
-		return this.row(e, "", v`<select
-        aria-label=${e}
-        ?disabled=${a}
-        @change=${(e) => i(e.target.value)}
-      >
-        ${s ? y : v`<option value="" disabled selected>–</option>`}
+		return this.row(e, "", this.list(e, v`${s ? y : v`<option value="" disabled selected>–</option>`}
         ${o.map((e) => v`<option value=${e} .selected=${e === String(n)}>
               ${r(e)}
-            </option>`)}
-      </select>`);
+            </option>`)}`, a, i));
 	}
 	attributeText(e, t) {
 		return (n) => this.hass?.formatEntityAttributeValue?.(e, t, n) ?? n;
@@ -32987,9 +33011,7 @@ var wG = class extends iG {
 	}
 	setting(e, t) {
 		let n = e.states[t], r = m1(e, t);
-		return n.state === "unavailable" ? this.row(r, "", v`<select aria-label=${r} disabled>
-          <option>–</option>
-        </select>`) : this.choice(r, n.attributes.options, n.state, (t) => e.formatEntityState?.(n, t) ?? t, (n) => void e.callService("select", "select_option", {
+		return n.state === "unavailable" ? this.row(r, "", this.list(r, v`<option>–</option>`, !0)) : this.choice(r, n.attributes.options, n.state, (t) => e.formatEntityState?.(n, t) ?? t, (n) => void e.callService("select", "select_option", {
 			entity_id: t,
 			option: n
 		}));
