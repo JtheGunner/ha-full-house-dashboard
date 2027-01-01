@@ -158,6 +158,16 @@ describe("a detector that falls silent", () => {
     expect(shown.list()).toEqual([]);
   });
 
+  it.each([
+    ["shown", {}],
+    ["hidden", { hide: ["security"] }],
+  ])("is no danger when it is left out while Security is %s", async (_, topics) => {
+    const hass = home(smoke("on"));
+    const shown = await show(hass, { topics: { ...topics, leave_out: [SMOKE] } });
+    await shown.set(withState(hass, SMOKE, "unavailable"));
+    expect(shown.list()).toEqual([]);
+  });
+
   it("stays a danger where the topic Security is hidden", async () => {
     const hass = home(smoke("on"));
     const shown = await show(hass, { topics: { hide: ["security"] } });

@@ -675,6 +675,8 @@ describe("fh-header-card", () => {
       ]);
       const smoke = { ...detector("smoke", "smoke"), state: "on" };
       expect(await chipsOf([smoke], topics)).toEqual(["1 problem"]);
+      const leftOut = { ...topics, leave_out: ["binary_sensor.smoke"] };
+      expect(await chipsOf([smoke], leftOut)).not.toContain("1 problem");
       const silent = { ...smoke, state: "unavailable" };
       expect(await chipsOf([silent], topics)).toEqual(["1 problem"]);
       forgetLastReports();

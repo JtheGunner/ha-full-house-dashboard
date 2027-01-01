@@ -18100,18 +18100,18 @@ var d_, f_, p_, m_, h_, g_, __, v_, y_, b_, x_, S_, U = e((() => {
 			let e = r_(this.hass, this.config.topics), t = Object.values(this.hass.entities).filter((t) => !t.hidden && !this.hiddenIds.has(t.entity_id) && !e.has(t.entity_id) && this.hass.states[t.entity_id]), n = t.filter((e) => !e.entity_category), r = new Set(n.map((e) => e.entity_id).filter((e) => y_(e) === "light")), i = function(e, t, n) {
 				let r = Object.entries(t.light_pairs ?? {}).filter((t) => typeof t[1] == "string" && n(t[0]) && n(t[1]) && Ch(e, t[0]) === Ch(e, t[1]));
 				return Object.fromEntries(r);
-			}(this.hass, this.config, (e) => r.has(e) && !this.screens.has(e)), a = /* @__PURE__ */ new Map();
+			}(this.hass, this.config, (e) => r.has(e) && !this.screens.has(e)), a = V(this.config.topics?.leave_out), o = /* @__PURE__ */ new Map();
 			for (let e of n) {
 				let t = Ch(this.hass, e.entity_id);
 				if (!t) continue;
-				let n = a.get(t);
-				n ? n.push(e.entity_id) : a.set(t, [e.entity_id]);
+				let n = o.get(t);
+				n ? n.push(e.entity_id) : o.set(t, [e.entity_id]);
 			}
 			return {
-				rooms: this.rooms(a, i),
+				rooms: this.rooms(o, i),
 				lightPairs: i,
 				batteries: this.batteries(t),
-				problems: n.map((e) => e.entity_id).filter((e) => y_(e) === "binary_sensor").filter((e) => f_.includes(this.classOf(e))),
+				problems: n.map((e) => e.entity_id).filter((e) => y_(e) === "binary_sensor").filter((e) => f_.includes(this.classOf(e)) && !a.has(e)),
 				weather: this.weather(n)
 			};
 		}
