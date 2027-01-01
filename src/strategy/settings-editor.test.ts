@@ -8,10 +8,11 @@ import {
 } from "../../test/fixture";
 import { detector } from "../../test/homes/parts";
 import { find, findAll, mount, textOf } from "../../test/mount";
-import type { FullHouseConfig } from "../core/config";
+import type { FullHouseConfig, MomentRule } from "../core/config";
 import { forgetDashboards, noteDashboard } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
 import { FullHouseStrategy } from "./dashboard";
+import type { MomentSettings } from "./moment-settings";
 import type { SettingsEditor } from "./settings-editor";
 
 const type = "custom:full-house";
@@ -577,6 +578,7 @@ describe("after Home Assistant has taken control", () => {
     expect(groups(await takenOver())).toEqual([
       "general",
       "rooms",
+      "moment",
       "light_pairs",
       "hidden_devices",
       "left_out_hints",
@@ -604,6 +606,107 @@ describe("after Home Assistant has taken control", () => {
     const element = await takenOver(config);
     await fill(element, "[data-group=general]", { style: "sky" });
     expect(saved).toEqual([{ type, ...config, style: "sky" }]);
+  });
+});
+
+describe("the moment area", () => {
+  const rule = (name: string): MomentRule => ({
+    name,
+    when: { type: "time", start: "08:00", end: "12:00" },
+    tiles: ["light.bath"],
+  });
+  const area = (element: SettingsEditor): MomentSettings =>
+    find<MomentSettings>(element, "[data-group=moment] fh-moment-settings");
+  const tell = async (element: SettingsEditor, moment: object, isValid = true): Promise<void> => {
+    area(element).dispatchEvent(
+      new CustomEvent("fh-moment-changed", { detail: { moment, isValid } }),
+    );
+    await settled(element);
+  };
+
+  it("has its group after the rooms", async () => {
+    const groups = findAll(await editor(), "details").map(({ dataset }) => dataset.group);
+    expect(groups.indexOf("moment")).toBe(groups.indexOf("rooms") + 1);
+  });
+
+  it("is stored with the other settings, and goes when nothing is left", async () => {
+    const element = await editor({ title: "Our home" });
+    await tell(element, { enabled: true, rules: [rule("A")] });
+    await tell(element, {});
+    expect(saved).toEqual([
+      { type, title: "Our home", moment: { enabled: true, rules: [rule("A")] } },
+      { type, title: "Our home" },
+    ]);
+  });
+
+  it("hands an edited rule to Home Assistant, and its row stays open when it comes back", async () => {
+    const element = await editor({ moment: { rules: [rule("A"), rule("B")] } });
+    const inside = area(element);
+    find(inside, labelled("Edit: B")).click();
+    await inside.updateComplete;
+    const nameForm = (): Form =>
+      findAll<Form>(inside, "ha-form").find(({ schema }) => schema[0]?.name === "name")!;
+    const form = nameForm();
+    form.dispatchEvent(
+      new CustomEvent("value-changed", { detail: { value: { ...form.data, name: "Lunch" } } }),
+    );
+    await settled(element);
+    await inside.updateComplete;
+    expect(saved).toEqual([{ type, moment: { rules: [rule("A"), rule("Lunch")] } }]);
+    expect(area(element)).toBe(inside);
+    expect(nameForm()).toBe(form);
+    expect(form.data.name).toBe("Lunch");
+  });
+
+  it("says why a rule does not count yet and keeps it on screen", async () => {
+    const element = await editor({ moment: { rules: [rule("A")] } });
+    await tell(element, { rules: [rule("")] });
+    expect(saved).toEqual([]);
+    expect(problem(element)).toContain("moment.rules[0].name");
+    expect(area(element).config!.moment!.rules![0]!.name).toBe("");
+  });
+
+  it("holds everything back while its code is not valid, whatever a page says", async () => {
+    const moment = { rules: [rule("A")] };
+    const element = await editor({ views: [{ title: "A", cards: [] }], moment });
+    await press(element, labelled("Edit: A"));
+    await tell(element, moment, false);
+    expect(problem(element)).toContain("not valid");
+    find(element, "fh-cards-editor").dispatchEvent(
+      new CustomEvent("fh-cards-changed", { detail: { cards: [{ type: "x" }], isValid: true } }),
+    );
+    await settled(element);
+    expect(saved).toEqual([]);
+    await tell(element, moment);
+    expect(saved[0]!.views![0]!.cards).toEqual([{ type: "x" }]);
+  });
+
+  it("keeps an open rule while Home Assistant hands changes back, not with other settings", async () => {
+    const element = await editor({ moment: { rules: [rule("A")] } });
+    const before = area(element);
+    await tell(element, { rules: [rule("B")] });
+    expect(area(element)).toBe(before);
+    element.setConfig({ type, moment: { rules: [rule("C")] } });
+    await settled(element);
+    expect(area(element)).not.toBe(before);
+  });
+
+  it("knows after Take control whether the card is there", async () => {
+    const hasCard = async (cards: object[]): Promise<boolean> => {
+      forgetDashboards();
+      noteDashboard(null, { full_house: { type }, views: [{ path: "home", cards }] });
+      const element = await editor();
+      element.isTakenOver = true;
+      await settled(element);
+      expect(area(element).isTakenOver).toBe(true);
+      return area(element).hasCard;
+    };
+    expect(await hasCard([])).toBe(false);
+    expect(await hasCard([{ type: "custom:fh-moment-card" }])).toBe(true);
+    forgetDashboards();
+    // Nobody knows, so nothing is claimed.
+    const element = await editor();
+    expect(area(element).hasCard).toBe(true);
   });
 });
 

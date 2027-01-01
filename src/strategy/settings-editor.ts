@@ -1,4 +1,5 @@
 import { css, html, LitElement, nothing, unsafeCSS, type TemplateResult } from "lit";
+import { keyed } from "lit/directives/keyed.js";
 import { repeat } from "lit/directives/repeat.js";
 import { discoveryFor, homeOf } from "../cards/base-card";
 import { existingPages, PAGE_ICON, pagesOf, sortedPages, type Page } from "../core/bar";
@@ -7,6 +8,7 @@ import {
   validateConfig,
   viewPath,
   type FullHouseConfig,
+  type MomentConfig,
   type ViewConfig,
 } from "../core/config";
 import { parseColor } from "../core/color";
@@ -41,28 +43,14 @@ import {
 import { onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
 import { SOLID_SURFACES } from "../core/surfaces";
 import { ACCENT, applyLook, STYLE_NAMES, styleOf } from "../core/tokens";
-import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
+import type { HomeAssistant } from "../core/types";
+import type { CardsChanged } from "../popup/editor/cards-editor";
 import { editorStyles, listStyles } from "../popup/editor/editor-styles";
 import { loadEditorElements } from "../popup/editor/ha-elements";
 import { SortController } from "../popup/editor/sort-controller";
+import { form, partStyles, row, text, tool, type List, type Values } from "./settings-parts";
 
-interface Field {
-  name: string;
-  label: LocaleKey;
-  /** A sentence below the field. */
-  helper?: LocaleKey;
-  selector: object;
-}
-
-type Values = Record<string, unknown>;
-type CardsChanged = CustomEvent<{ cards: LovelaceCardConfig[]; isValid: boolean }>;
-
-/**
- * What was typed. The field gets it back at once, so a space at the end has to stay: the next word
- * may follow. Only spaces are nothing.
- */
-const text = (value: unknown): string =>
-  typeof value === "string" && value.trim() !== "" ? value : "";
+type MomentChanged = CustomEvent<{ moment: MomentConfig; isValid: boolean }>;
 
 const PARSERS: Record<string, (value: unknown) => unknown> = {
   title: text,
@@ -110,6 +98,7 @@ export class SettingsEditor extends LitElement {
   static override styles = [
     editorStyles,
     listStyles,
+    partStyles,
     css`
       :host {
         display: grid;
@@ -165,31 +154,11 @@ export class SettingsEditor extends LitElement {
       details[open] .arrow {
         transform: rotate(180deg);
       }
-      .content,
-      .form {
+      .content {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: 12px;
-      }
-      .content {
         padding: 4px 12px 16px;
-      }
-      .form {
-        padding: 12px 8px 8px;
-      }
-      li ha-icon.room {
-        flex: none;
-        color: var(--fh-text-soft);
-        --mdc-icon-size: 22px;
-      }
-      li.plain .row {
-        padding-inline-start: 10px;
-      }
-      .kind {
-        display: block;
-        font-size: 14px;
-        font-weight: 400;
-        color: var(--fh-text-soft);
       }
       .problem {
         position: sticky;
@@ -238,6 +207,10 @@ export class SettingsEditor extends LitElement {
   /** What Home Assistant has, as text; it hands every change back. */
   private known = "";
   private isCodeInvalid = false;
+  /** The same of the moment area, whose rows open and close apart from the others. */
+  private isMomentCodeInvalid = false;
+  /** Counts the configurations from outside; the moment area begins anew with each. */
+  private revision = 0;
   private stopListening: (() => void) | undefined;
   /** One per page; neither place nor address stays the same while a page is changed. */
   private pageKeys: number[] = [];
@@ -274,6 +247,8 @@ export class SettingsEditor extends LitElement {
     this.message = "";
     this.draftPair = {};
     this.isCodeInvalid = false;
+    this.isMomentCodeInvalid = false;
+    this.revision += 1;
   }
 
   override connectedCallback(): void {
@@ -301,6 +276,7 @@ export class SettingsEditor extends LitElement {
     return html`${this.message ? html`<p class="problem" role="alert">${this.message}</p>` : nothing}
       ${this.group("general", "mdi:tune-variant", this.general(hass, config), true)}
       ${this.group("rooms", "mdi:floor-plan", this.rooms(hass, config))}
+      ${this.group("moment", "mdi:clock-star-four-points-outline", this.moment(hass, config))}
       ${this.group("light_pairs", "mdi:light-switch", this.lightPairs(hass, config))}
       ${this.group("hidden_devices", "mdi:eye-off-outline", this.hiddenDevices(hass, config))}
       ${this.group("left_out_hints", "mdi:bell-off-outline", this.leftOutHints(hass, config))}
@@ -340,7 +316,8 @@ export class SettingsEditor extends LitElement {
               <p class="note">${t(hass, isLost ? "found_unsaved" : "found_link_note")}</p>`
           : nothing
       }
-      ${this.form(
+      ${form(
+        hass,
         [
           {
             name: "hide_found",
@@ -353,6 +330,10 @@ export class SettingsEditor extends LitElement {
         (changed) => this.change(changeSettings(config, changed)),
       )}
     </div>`;
+  }
+
+  private list(hass: HomeAssistant): List {
+    return { hass, sort: this.sort, opened: this.opened, open: (id) => this.open(id) };
   }
 
   private group(
@@ -384,7 +365,8 @@ export class SettingsEditor extends LitElement {
     } as const;
     const isFocus = styleOf(config) === "focus";
     const isLamplight = styleOf(config) === "lamplight";
-    return html`${this.form(
+    return html`${form(
+      hass,
       [
         { name: "title", label: "title", selector: { text: {} } },
         {
@@ -457,7 +439,7 @@ export class SettingsEditor extends LitElement {
   private room(hass: HomeAssistant, config: FullHouseConfig, room: RoomEntry): TemplateResult {
     const own = config.rooms?.[room.id];
     const values = { name: own?.name, icon: own?.icon, color: toRgb(room.color) };
-    return this.row({
+    return row(this.list(hass), {
       list: "rooms",
       key: room.id,
       label: room.name,
@@ -466,14 +448,16 @@ export class SettingsEditor extends LitElement {
       head: html`<ha-icon class="room" .icon=${room.icon}></ha-icon>`,
       tools: this.isTakenOver
         ? nothing
-        : this.tool(
+        : tool(
+            hass,
             room.isHidden ? "mdi:eye-off-outline" : "mdi:eye-outline",
             room.isHidden ? "show" : "hide",
             room.name,
             () => this.change(changeRoom(config, room.id, { hide: !room.isHidden })),
           ),
       details: () =>
-        html`${this.form(
+        html`${form(
+          hass,
           [
             { name: "name", label: "name", selector: { text: {} } },
             { name: "icon", label: "icon", selector: { icon: {} } },
@@ -495,6 +479,25 @@ export class SettingsEditor extends LitElement {
     });
   }
 
+  private moment(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
+    const shown = shownDashboard(hass);
+    // As long as nobody knows, the card may well be there.
+    const hasCard = typeof shown !== "object" || shown.byHand?.hasMomentCard !== false;
+    return html`${keyed(
+      this.revision,
+      html`<fh-moment-settings
+        .hass=${hass}
+        .config=${config}
+        .isTakenOver=${this.isTakenOver}
+        .hasCard=${hasCard}
+        @fh-moment-changed=${({ detail }: MomentChanged) => {
+          this.isMomentCodeInvalid = !detail.isValid;
+          this.change(changeSettings(this.config!, { moment: detail.moment }));
+        }}
+      ></fh-moment-settings>`,
+    )}`;
+  }
+
   private lightPairs(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
     const { draftPair } = this;
     const { lightPairs } = homeOf(hass, config);
@@ -510,20 +513,21 @@ export class SettingsEditor extends LitElement {
           storedPairs(config),
           ([switchId]) => switchId,
           ([switchId, lampId]) =>
-            this.row({
+            row(this.list(hass), {
               list: "light_pairs",
               key: switchId,
               label: nameOf(lampId),
               note: t(hass, switchId in lightPairs ? "pair_switched_by" : "pair_rests", {
                 name: nameOf(switchId),
               }),
-              tools: this.tool("mdi:link-off", "release", nameOf(lampId), () =>
+              tools: tool(hass, "mdi:link-off", "release", nameOf(lampId), () =>
                 this.change(keepLightsApart(config, switchId)),
               ),
             }),
         )}
       </ul>
-      ${this.form(
+      ${form(
+        hass,
         [
           { name: "switch", label: "pair_switch", selector: lights },
           { name: "lamp", label: "pair_lamp", selector: lights },
@@ -548,7 +552,8 @@ export class SettingsEditor extends LitElement {
     return html`<p class="note">
         ${t(hass, this.isTakenOver ? "hidden_note_taken_over" : "hidden_note")}
       </p>
-      ${this.form(
+      ${form(
+        hass,
         [{ name: "hide", label: "entities", selector: { entity: { multiple: true } } }],
         { hide: (config.hide ?? []).map(entityIdOf) },
         ({ hide }) => this.change(hideEntities(config, Array.isArray(hide) ? hide : [])),
@@ -557,7 +562,8 @@ export class SettingsEditor extends LitElement {
 
   private leftOutHints(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
     return html`<p class="note">${t(hass, "left_out_hints_note")}</p>
-      ${this.form(
+      ${form(
+        hass,
         [{ name: "leave_out", label: "entities", selector: { entity: { multiple: true } } }],
         { leave_out: (config.hints?.leave_out ?? []).map(entityIdOf) },
         ({ leave_out }) =>
@@ -587,17 +593,18 @@ export class SettingsEditor extends LitElement {
     index: number,
   ): TemplateResult {
     const key = String(this.pageKeys[index]);
-    return this.row({
+    return row(this.list(hass), {
       list: "pages",
       key,
       label: text(view.title) || t(hass, "new_page"),
       isSortable: true,
       head: view.icon ? html`<ha-icon class="room" .icon=${view.icon}></ha-icon>` : nothing,
-      tools: this.tool("mdi:delete-outline", "remove", view.title, () =>
+      tools: tool(hass, "mdi:delete-outline", "remove", view.title, () =>
         this.removePage(config, index),
       ),
       details: () =>
-        html`${this.form(
+        html`${form(
+          hass,
           [
             { name: "title", label: "title", selector: { text: {} } },
             { name: "icon", label: "icon", selector: { icon: {} } },
@@ -669,14 +676,15 @@ export class SettingsEditor extends LitElement {
   private pageInBar(hass: HomeAssistant, config: FullHouseConfig, page: Page): TemplateResult {
     const isHidden = config.bar?.hide?.includes(page.path) === true;
     const label = text(page.title) || t(hass, "new_page");
-    return this.row({
+    return row(this.list(hass), {
       list: "bar",
       key: page.path,
       label,
       isHidden,
       isSortable: true,
       head: html`<ha-icon class="room" .icon=${page.icon ?? PAGE_ICON}></ha-icon>`,
-      tools: this.tool(
+      tools: tool(
+        hass,
         isHidden ? "mdi:eye-off-outline" : "mdi:eye-outline",
         isHidden ? "show" : "hide",
         label,
@@ -699,19 +707,21 @@ export class SettingsEditor extends LitElement {
           popupEntries(config.popups),
           ({ scope, id }) => `${scope}/${id}`,
           ({ scope, id, popup }) =>
-            this.row({
+            row(this.list(hass), {
               list: "popups",
               key: `${scope}/${id}`,
               label: scope === "domains" ? this.kind(hass, id) : friendlyName(hass.states[id], id),
               note: t(hass, scope === "domains" ? "all_of_kind" : "only_this_device"),
-              tools: this.tool(
+              tools: tool(
+                hass,
                 "mdi:delete-outline",
                 "reset",
                 scope === "domains" ? this.kind(hass, id) : friendlyName(hass.states[id], id),
                 () => this.change(removePopup(config, scope, id)),
               ),
               details: () =>
-                html`${this.form(
+                html`${form(
+                  hass,
                   [
                     { name: "title", label: "title", selector: { text: {} } },
                     { name: "icon", label: "icon", selector: { icon: {} } },
@@ -735,7 +745,8 @@ export class SettingsEditor extends LitElement {
             }),
         )}
       </ul>
-      ${this.form(
+      ${form(
+        hass,
         [
           { name: "entity", label: "add_popup_device", selector: { entity: {} } },
           {
@@ -747,115 +758,6 @@ export class SettingsEditor extends LitElement {
         {},
         ({ entity, kind }) => (entity ? add("entities", text(entity)) : add("domains", text(kind))),
       )}`;
-  }
-
-  private row({
-    list,
-    key,
-    label,
-    note,
-    isHidden = false,
-    isSortable = false,
-    head = nothing,
-    tools,
-    details,
-  }: {
-    list: string;
-    key: string;
-    label: string;
-    note?: string;
-    isHidden?: boolean;
-    isSortable?: boolean;
-    head?: TemplateResult | typeof nothing;
-    tools: TemplateResult | typeof nothing;
-    /** Without them, the row has no button to edit it. */
-    details?: () => TemplateResult;
-  }): TemplateResult {
-    const id = `${list}/${key}`;
-    const isOpen = this.opened === id;
-    const classes = [
-      isHidden && "hidden",
-      !isSortable && "plain",
-      this.sort.isDragged(list, key) && "dragged",
-    ];
-    return html`<li data-key=${key} class=${classes.filter(Boolean).join(" ")}>
-      <div class="row">
-        ${
-          isSortable
-            ? html`<button
-                class="icon handle"
-                aria-label="${t(this.hass!, "move")}: ${label}"
-                title=${t(this.hass!, "move")}
-                @pointerdown=${this.sort.start}
-              >
-                <ha-icon icon="mdi:drag-horizontal-variant"></ha-icon>
-              </button>`
-            : nothing
-        }
-        ${head}
-        <span class="grow"
-          >${label}${note ? html`<span class="kind">${note}</span>` : nothing}</span
-        >
-        ${tools}
-        ${
-          details
-            ? this.tool(
-                isOpen ? "mdi:chevron-up" : "mdi:pencil-outline",
-                "edit",
-                label,
-                () => this.open(isOpen ? undefined : id),
-                isOpen,
-              )
-            : nothing
-        }
-      </div>
-      ${isOpen && details ? html`<div class="form">${details()}</div>` : nothing}
-    </li>`;
-  }
-
-  private tool(
-    icon: string,
-    action: LocaleKey,
-    label: string,
-    run: () => void,
-    isExpanded?: boolean,
-  ): TemplateResult {
-    return html`<button
-      class="icon"
-      aria-label="${t(this.hass!, action)}: ${label}"
-      title=${t(this.hass!, action)}
-      aria-expanded=${isExpanded ?? nothing}
-      @click=${run}
-    >
-      <ha-icon .icon=${icon}></ha-icon>
-    </button>`;
-  }
-
-  /**
-   * Home Assistant's own fields; they bring the pickers for entities, icons and colours. Only the
-   * fields that differ are handed on: the others may show what is automatic.
-   */
-  private form(fields: Field[], data: Values, change: (values: Values) => void): TemplateResult {
-    const labels = Object.fromEntries(fields.map(({ name, label }) => [name, label]));
-    const helpers = Object.fromEntries(fields.map(({ name, helper }) => [name, helper]));
-    const helperOf = ({ name }: { name: string }): string | undefined =>
-      helpers[name] && t(this.hass!, helpers[name]);
-    return html`<ha-form
-      .hass=${this.hass}
-      .data=${data}
-      .schema=${fields.map(({ name, selector }) => ({ name, selector }))}
-      .computeLabel=${({ name }: { name: string }) => t(this.hass!, labels[name]!)}
-      .computeHelper=${helperOf}
-      @value-changed=${(event: CustomEvent<{ value: Values }>) => {
-        event.stopPropagation();
-        const { value } = event.detail;
-        const changed = fields
-          .map(({ name }) => name)
-          .filter((name) => JSON.stringify(value[name]) !== JSON.stringify(data[name]));
-        if (changed.length > 0)
-          change(Object.fromEntries(changed.map((name) => [name, value[name]])));
-      }}
-    ></ha-form>`;
   }
 
   private kind(hass: HomeAssistant, domain: string): string {
@@ -952,7 +854,7 @@ export class SettingsEditor extends LitElement {
     this.config = config;
     const next = withoutEmptyPopups(config);
     try {
-      if (this.isCodeInvalid) throw new Error(t(hass, "code_invalid"));
+      if (this.isCodeInvalid || this.isMomentCodeInvalid) throw new Error(t(hass, "code_invalid"));
       validateConfig(next, hass);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

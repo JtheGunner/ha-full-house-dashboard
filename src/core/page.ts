@@ -22,8 +22,8 @@ interface Adapted {
 
 const adapted = new WeakMap<HTMLElement, Map<string, Adapted>>();
 
-/** The element of Home Assistant around `card`, also beyond shadow roots. */
-export function around(card: Element, localName: string): HTMLElement | undefined {
+/** The element with this name that `card` is or lies in, also beyond shadow roots. */
+export function around(card: Node, localName: string): HTMLElement | undefined {
   let node: Node | null = card;
   while (node) {
     if (node instanceof HTMLElement && node.localName === localName) return node;

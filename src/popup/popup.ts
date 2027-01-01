@@ -12,10 +12,19 @@ import { isPlain, KINDS, modeOf, styleOf } from "../core/tokens";
 import { discoveryFor, EMPTY_CONFIG, homeOf } from "../cards/base-card";
 import { deviceList, deviceListStyles } from "../cards/device-list";
 import { deviceSwitch } from "../components/switch";
-import { entityIdOf, type FullHouseConfig, type PopupSection, resolvePopup } from "../core/config";
+import {
+  entityIdOf,
+  type FullHouseConfig,
+  type MomentContent,
+  type MomentItem,
+  type PopupSection,
+  resolvePopup,
+} from "../core/config";
 import { presetOf } from "../core/device-preset";
 import { machineFor } from "../core/discovery/discovery";
+import { todaySources } from "../core/discovery/layout";
 import type { Rated } from "../core/discovery/rating";
+import { EveryMinute } from "../core/every-minute";
 import { deviceEntities, type Home, looseMembers, roomOf } from "../core/home-model";
 import { t, type LocaleKey } from "../core/i18n";
 import { LampValueUpdates, receiveStates } from "../core/lamp-values";
@@ -27,10 +36,12 @@ import {
   withoutDoubles,
   type ShownState,
 } from "../core/light-pairs";
+import { momentTiles, type MomentTile } from "../core/moment/tiles";
 import { friendlyName, nameInRoom, nameOfDevice, nameOnDevice } from "../core/names";
 import { inUpkeep, partLevels, readingsOf } from "../core/preset";
 import { domainOf, isActive, isUnavailable, lookOf, stateText } from "../core/state";
 import { datesOfEvent } from "../core/topics/calendar-days";
+import { watchEvents } from "../core/topics/event-store";
 import type { CalendarEvent } from "../core/topics/events";
 import { dangersAmong, hintsOf } from "../core/topics/hints";
 import { iconOfParts } from "../core/topics/household";
@@ -39,6 +50,7 @@ import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { hasDuePart, partsOnlyOf, type Upkeep, upkeepOf } from "../core/upkeep";
 import { currentUrlPath, isGenerated } from "../core/saved-dashboard";
 import { configFor, onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
+import { Subscription } from "../cards/subscription";
 import { BackButton } from "./back-button";
 import { controlsFor, withNeededControls, withUpkeep } from "./controls";
 import type { PopupTarget } from "./controller";
@@ -191,6 +203,8 @@ export class FullHousePopup extends LitElement {
   private readonly withLines = new Set<string>();
   /** The hints this popup has listed; they keep their places, also after a look at a device. */
   private readonly hints = new ListedHints();
+  /** For the next event of the moment area. */
+  private readonly events = new Subscription(this, watchEvents, (hass) => this.calendars(hass));
   /** Whether the popup closes the dialog itself; any other close is only a request. */
   private isClosing = false;
   private readonly lampValues = new LampValueUpdates(
@@ -202,6 +216,8 @@ export class FullHousePopup extends LitElement {
     super();
     this.stack = [];
     this.isEditing = false;
+    // The times of the moment area change without a new state.
+    new EveryMinute(this);
   }
 
   override connectedCallback(): void {
@@ -307,15 +323,17 @@ export class FullHousePopup extends LitElement {
 
   private view(hass: HomeAssistant, target: PopupTarget): TemplateResult {
     if ("entityId" in target) return this.entity(hass, shownId(this.home(hass), target.entityId));
+    if ("hints" in target) return this.allHints(hass);
     if ("event" in target) return this.event(hass, target.event);
-    return "hints" in target ? this.allHints(hass) : this.list(hass, target);
+    return "moment" in target ? this.moment(hass, target) : this.list(hass, target);
   }
 
   /** The colour the card of the device has; the popup is solid, so all styles need the same contrast. */
   private accent(hass: HomeAssistant, target: PopupTarget): string {
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
     if ("hints" in target) return warningStyle(style === "sky" ? SOLID_STYLE : style, mode);
-    if (isPlain(style) || "event" in target) return "";
+    // The moment area and an event stand for no device.
+    if (isPlain(style) || "moment" in target || "event" in target) return "";
     if (!("entityId" in target))
       return accentStyle(target.kind && KINDS[target.kind][mode], style, mode, {
         ground: "popup",
@@ -456,6 +474,56 @@ export class FullHousePopup extends LitElement {
           .open=${(entityId: string) => this.open(config, { entityId })}
         ></fh-hint-list>
       </div>`;
+  }
+
+  /** The calendars to ask: only those of a shown moment area that names the next event. */
+  private calendars(hass: HomeAssistant): string[] | undefined {
+    const target = this.stack[this.stack.length - 1];
+    const isWanted = !!target && "moment" in target && !!target.moment.tiles?.includes("events");
+    // Without any before, there is nothing to end either.
+    if (!isWanted) return this.events.known ? [] : undefined;
+    const { rated } = discoveryFor(hass, this.dashboard);
+    return todaySources(rated, this.dashboard.topics)?.calendars ?? [];
+  }
+
+  private moment(
+    hass: HomeAssistant,
+    { title, icon, moment }: Extract<PopupTarget, { moment: MomentContent }>,
+  ): TemplateResult {
+    const circle = html`<span class="circle">
+      <ha-icon .icon=${icon}></ha-icon>
+    </span>`;
+    return html`${this.header(hass, title, "", circle)}
+      <div class="body">
+        <fh-moment-content
+          .hass=${hass}
+          .dashboard=${this.dashboard}
+          .tiles=${moment.tiles && this.tilesNow(hass, moment.tiles)}
+          .cards=${moment.cards}
+          .popup=${(target: PopupTarget) => this.open(this.dashboard, target)}
+        ></fh-moment-content>
+      </div>`;
+  }
+
+  /** Made anew at each update, so that states and times stay current. */
+  private tilesNow(hass: HomeAssistant, items: MomentItem[]): MomentTile[] {
+    const config = this.dashboard;
+    return momentTiles(items, {
+      hass,
+      config,
+      home: this.home(hass),
+      discovery: discoveryFor(hass, config),
+      events: this.events.known ?? { state: "loading", events: [] },
+      now: new Date(),
+      hasPage: (path) => this.hasPage(hass, path),
+    });
+  }
+
+  /** Whether a link may lead to a page, as on the cards: not where it is known to be gone. */
+  private hasPage(hass: HomeAssistant, path: string): boolean {
+    if (isGenerated(this.dashboard)) return true;
+    const answer = shownDashboard(hass, this.urlPath);
+    return typeof answer !== "object" || answer.hasPage(path);
   }
 
   /** Everything comes from outside, so it is text only: no HTML and no links. */

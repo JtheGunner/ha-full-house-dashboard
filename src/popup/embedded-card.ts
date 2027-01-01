@@ -41,8 +41,12 @@ export class EmbeddedCard extends LitElement {
   declare card: LovelaceCard | undefined;
   declare failed: string | undefined;
 
+  /** Resolves when the card of the latest config is made or has failed. */
+  loaded: Promise<void> = Promise.resolve();
+
   protected override willUpdate(changed: PropertyValues): void {
-    if (changed.has("config") && !sameConfig(changed.get("config"), this.config)) void this.load();
+    if (changed.has("config") && !sameConfig(changed.get("config"), this.config))
+      this.loaded = this.load();
     if (this.card && this.hass) this.card.hass = this.hass;
   }
 
