@@ -1,5 +1,13 @@
 import ts from "typescript";
-import { namesOf, OUTSIDE, parse, testsIn, type Assertion, type Scope } from "./tests-in-source.ts";
+import {
+  namesOf,
+  OUTSIDE,
+  parse,
+  testsIn,
+  type Assertion,
+  type Origin,
+  type Scope,
+} from "./tests-in-source.ts";
 
 /** A file before and after the repair; one of both is missing when it was added or deleted. */
 export interface ChangedFile {
@@ -21,7 +29,9 @@ export interface AllowedFiles {
 export const OWN_FILES: AllowedFiles = {
   free: [
     /^src\/.+\.ts$/,
-    /^test\/.+\.(test|spec)\.ts$/,
+    // Where the unit tests and the browser tests look for theirs.
+    /^test\/.+\.test\.ts$/,
+    /^test\/e2e\/.+\.spec\.ts$/,
     /^dist\/ha-full-house-dashboard\.js$/,
     /^docs\/project-brief\.md$/,
     /^CHANGELOG\.md$/,
@@ -53,12 +63,20 @@ const PROTECTED: [RegExp, string][] = [
   [/(^|\/)(package(-lock)?\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml)$/, "packages"],
   [/(^|\/)[\w.-]+\.config\.[cm]?[jt]s$|(^|\/)tsconfig[\w.-]*\.json$/, "how checks are run"],
 ];
+/** Whether a file decides how a repair is checked, so that it is always taken from the base. */
+export const isProtected = (path: string): boolean =>
+  PROTECTED.some(([pattern]) => pattern.test(path));
+
+/** What `test` and `expect` may be imported from in a new file. */
+const TEST_MODULES = /^(vitest|@playwright\/test|test\/e2e\/support\/fixtures)$/;
 const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
 const TEST_FOLDER = /(^|\/)(tests?|__tests__|e2e|cypress)\//;
 const SNAPSHOT = /\.snap$|(^|\/)__(image_)?snapshots__\/|-snapshots\//;
 const BUILT = /^(dist|build)\//;
 const CODE = /\.[cm]?[jt]sx?$/;
 
+/** `test` or `spec`: each belongs to another runner, which finds only its own. */
+const runnerOf = (path: string): string | undefined => TEST_FILE.exec(path)?.[1];
 const isTest = (path: string): boolean => TEST_FILE.test(path);
 const isTestSupport = (path: string): boolean =>
   !isTest(path) && (TEST_FOLDER.test(path) || /^dev\//.test(path));
@@ -142,6 +160,8 @@ function compareScopes(
       if (weaker) rejections.push(weaker);
     }
   }
+  if (after.registration > before.registration)
+    rejections.push("is only there under a condition, in a loop or in a function");
   if (after.exits > before.exits) rejections.push("can end before all is checked");
 
   for (const name of new Set([...before.limits.keys(), ...after.limits.keys()])) {
@@ -160,6 +180,9 @@ function compareScopes(
   return { rejections, flags };
 }
 
+const moduleNames = (origins: Origin[]): string =>
+  [...new Set(origins.map(({ name, module }) => `${name} ${module}`))].sort().join();
+
 function reviewTests(changes: ChangedFile[]): Review {
   const rejections: string[] = [];
   const flags: string[] = [];
@@ -176,11 +199,14 @@ function reviewTests(changes: ChangedFile[]): Review {
     for (const [title, scope] of before.scopes) {
       const isOutside = title === OUTSIDE;
       const where = isOutside ? path : `${path}: the test ${title}`;
-      // A test may move to another file, the code around the tests may not vanish.
-      const now = isOutside
-        ? same.scopes.get(title)
-        : (same.scopes.get(title) ??
-          after.find((file) => file.scopes.has(title))?.scopes.get(title));
+      // A test may move to a file that the same runner finds, the code around the tests may not vanish.
+      const isThere = same.scopes.has(title);
+      const moved = after.find(
+        (file) => file.scopes.has(title) && runnerOf(file.path) === runnerOf(path),
+      );
+      const now = (isOutside || isThere ? same : moved)?.scopes.get(title);
+      if (moved && !isThere && moduleNames(moved.origins) !== moduleNames(before.origins))
+        rejections.push(`${where} takes \`test\` or \`expect\` from somewhere else`);
       if (!now) {
         rejections.push(`${where} is deleted or has another name`);
         continue;
@@ -200,13 +226,23 @@ function reviewTests(changes: ChangedFile[]): Review {
           `${path}: \`${name}\` has ${now.length} instead of ${old.length ?? "unknown"} cases`,
         );
     }
-    const isMoved = changes.find((file) => file.path === path)?.after === undefined;
-    if (!isMoved && before.origins.join() !== same.origins.join())
-      rejections.push(`${path} takes \`test\` or \`expect\` from somewhere else`);
+    if (isSpec && changes.some((file) => file.path === path && file.after === undefined))
+      flags.push(`${path} is a test file that is deleted or has moved`);
     for (const [name, value] of before.constants) {
       const now = same.constants.get(name);
       if (isSpec && now !== undefined && now !== value)
         flags.push(`${path}: \`${name}\` has another value`);
+    }
+  }
+  for (const { path, origins } of after) {
+    if (!isTest(path)) continue;
+    const source = files.find((file) => file.path === path)?.before ?? "";
+    const known = testsIn(path, source).origins.map((one) => JSON.stringify(one));
+    for (const origin of origins) {
+      const index = known.indexOf(JSON.stringify(origin));
+      if (index >= 0) known.splice(index, 1);
+      else if (!origin.module || !TEST_MODULES.test(origin.module))
+        rejections.push(`${path} takes \`${origin.name}\` from somewhere else`);
     }
   }
   // A new test that is skipped only pretends to be one.

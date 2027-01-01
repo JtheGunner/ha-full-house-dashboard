@@ -1,3 +1,4 @@
+import { posix } from "node:path";
 import ts from "typescript";
 
 /** What is checked in one place, such as `expect(tile).toBeVisible()`. */
@@ -17,6 +18,8 @@ export interface Assertion {
 /** One test, or everything in a file that is outside its tests. */
 export interface Scope {
   assertions: Assertion[];
+  /** How many conditions, loops and functions lie around the test itself. */
+  registration: number;
   /** `skip`, `only` and the like, on the test or on a group around it. */
   modifiers: string[];
   /** Ways out of the test, or of a loop in it, before its end. */
@@ -25,13 +28,18 @@ export interface Scope {
   limits: Map<string, { largest: number; count: number; unknown: string[] }>;
 }
 
+export interface Origin {
+  name: string;
+  module?: string;
+}
+
 export interface TestsInSource {
   scopes: Map<string, Scope>;
   /** Every list of cases, by the name of the constant or the test; without a length when unknown. */
   cases: Map<string, { length?: number; text: string }>;
   constants: Map<string, string>;
-  /** Where `test`, `expect` and the like come from. */
-  origins: string[];
+  /** Where `test`, `expect` and the like come from: a module, or something in the file itself. */
+  origins: Origin[];
 }
 
 /** Key of everything that is outside the tests. */
@@ -49,6 +57,9 @@ const MODIFIERS = new Set([
 const HELPER = /^(expect|assert|check|verify)[A-Z]/;
 const LIMIT =
   /timeout|toleran|threshold|retries|^retry$|maxDiff|max_diff|_(MAX|LIMIT)(_|$)|^(MAX|LIMIT)_/i;
+
+const isCheckName = (name: string): boolean =>
+  TEST_FUNCTIONS.has(name) || name === "expect" || name === "assert";
 
 export const parse = (path: string, source: string): ts.SourceFile =>
   ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true);
@@ -202,6 +213,7 @@ export function testsIn(path: string, source: string): TestsInSource {
   const scopeOf = (key: string): Scope => {
     const scope = found.scopes.get(key) ?? {
       assertions: [],
+      registration: 0,
       modifiers: [],
       exits: 0,
       limits: new Map(),
@@ -232,6 +244,7 @@ export function testsIn(path: string, source: string): TestsInSource {
     test: string;
     modifiers: string[];
     nesting: number;
+    registration: number;
     /** Inside a function of the test, where `return` does not end it. */
     isInFunction: boolean;
   }
@@ -251,20 +264,52 @@ export function testsIn(path: string, source: string): TestsInSource {
     const isGroup = names.some((name) => /describe|suite|context/.test(name));
     const modifiers = [...place.modifiers, ...own];
     const key = titles.join(" › ");
+    const registration = place.registration + place.nesting;
     if (!isGroup) {
-      scopeOf(key).modifiers.push(...modifiers);
+      const scope = scopeOf(key);
+      scope.modifiers.push(...modifiers);
+      scope.registration = Math.max(scope.registration, registration);
       const last = call.arguments.at(-1);
       if (last && last !== body && !ts.isObjectLiteralExpression(last) && call.arguments.length > 2)
         noteLimit(key, "timeout", last);
     }
     if (ts.isCallExpression(call.expression) && call.expression.arguments[0])
       noteCases(key, call.expression.arguments[0]);
-    const inside = { titles, modifiers, nesting: 0, isInFunction: false };
+    const inside = { titles, modifiers, registration, nesting: 0, isInFunction: false };
     const next: Place = { ...inside, test: isGroup ? OUTSIDE : key };
     for (const argument of call.arguments)
       if (argument !== body && argument !== title) visit(argument, next);
     ts.forEachChild(body, (child) => visit(child, next));
     return true;
+  };
+
+  /** Every way in which a name such as `expect` gets another meaning. */
+  const noteOrigin = (node: ts.Node): void => {
+    const note = (name: ts.Node | undefined, module?: string): void => {
+      if (!name || !ts.isIdentifier(name) || !isCheckName(name.text)) return;
+      found.origins.push({ name: name.text, module });
+    };
+    if (ts.isImportSpecifier(node)) {
+      const { moduleSpecifier } = node.parent.parent.parent as ts.ImportDeclaration;
+      const module = (moduleSpecifier as ts.StringLiteral).text;
+      const isSameName = !node.propertyName || node.propertyName.text === node.name.text;
+      const folder = path.split("/").slice(0, -1).join("/");
+      const place = module.startsWith(".") ? posix.join(folder, module) : module;
+      note(node.name, isSameName ? place.replace(/\.[cm]?[jt]s$/, "") : undefined);
+    } else if (ts.isBinaryExpression(node)) {
+      const isAssignment = node.operatorToken.kind === ts.SyntaxKind.EqualsToken;
+      if (isAssignment) note(node.left);
+    } else if (
+      ts.isVariableDeclaration(node) ||
+      ts.isBindingElement(node) ||
+      ts.isParameter(node) ||
+      ts.isFunctionDeclaration(node) ||
+      ts.isClassDeclaration(node) ||
+      ts.isImportClause(node) ||
+      ts.isNamespaceImport(node) ||
+      ts.isImportEqualsDeclaration(node)
+    )
+      note(node.name);
   };
 
   const visit = (node: ts.Node, outer: Place): void => {
@@ -289,7 +334,7 @@ export function testsIn(path: string, source: string): TestsInSource {
       if (assertion) scopeOf(place.test).assertions.push(assertion);
     }
     const isExit = ts.isReturnStatement(node) || ts.isBreakOrContinueStatement(node);
-    if (isExit && place.test && !place.isInFunction) scopeOf(place.test).exits += 1;
+    if (isExit && !place.isInFunction) scopeOf(place.test).exits += 1;
     if (ts.isShorthandPropertyAssignment(node) && LIMIT.test(node.name.text))
       noteLimit(place.test, node.name.text, node.name);
     if (ts.isPropertyAssignment(node)) {
@@ -304,16 +349,7 @@ export function testsIn(path: string, source: string): TestsInSource {
       if (isTopLevel && !isFunction(node.initializer))
         found.constants.set(name, textOf(node.initializer));
     }
-    const declared =
-      ts.isImportSpecifier(node) ||
-      ts.isVariableDeclaration(node) ||
-      ts.isFunctionDeclaration(node);
-    const name = declared && node.name && ts.isIdentifier(node.name) ? node.name.text : "";
-    if (TEST_FUNCTIONS.has(name) || name === "expect" || name === "assert") {
-      const origin = ts.isImportSpecifier(node) ? node.parent.parent.parent : node;
-      const source = ts.isImportDeclaration(origin) ? origin.moduleSpecifier : origin;
-      found.origins.push(`${textOf(node)} from ${textOf(source)}`);
-    }
+    noteOrigin(node);
     const inner = ts.isFunctionLike(node) ? { ...place, isInFunction: true } : place;
     ts.forEachChild(node, (child) => visit(child, inner));
   };
@@ -323,6 +359,7 @@ export function testsIn(path: string, source: string): TestsInSource {
     titles: [],
     test: OUTSIDE,
     modifiers: [],
+    registration: 0,
     nesting: 0,
     isInFunction: false,
   };

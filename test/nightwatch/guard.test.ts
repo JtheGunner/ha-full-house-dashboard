@@ -11,6 +11,7 @@ const change = (path: string, before?: string, after?: string): ChangedFile => (
 });
 
 const TEST = `
+import { expect, test } from "./support/fixtures";
 const TIMEOUT_MS = 1000;
 const ROOMS = ["a", "b", "c"];
 test.describe("the home", () => {
@@ -107,12 +108,6 @@ describe("a repair is turned down when a test", () => {
     ["loses its limit", "const TIMEOUT_MS = 1000;", "", "any more"],
     ["hides its cases", '["a", "b", "c"]', "rooms()", "no longer be told"],
     ["hides its cases in a spread", '["a", "b", "c"]', "[...rooms, ...rooms]", "no longer be told"],
-    [
-      "checks with something else",
-      "const TIMEOUT",
-      "const expect = fake;\nconst TIMEOUT",
-      "somewhere else",
-    ],
     ["ends early", "const tile", "if (!page) return;\n    const tile", "before all is checked"],
   ])("%s", (_, from, to, reason) => {
     expect(reviewOf(from, to).rejections.join()).toContain(reason);
@@ -130,6 +125,41 @@ describe("a repair is turned down when a test", () => {
   ])("checks %s", (_, to) => {
     const { rejections } = reviewOf("await expect(tile).toBeVisible();", to);
     expect(rejections.join()).toContain("only under a condition");
+  });
+
+  it.each([
+    ["a constant", "const expect = fake;"],
+    ["taking it apart", "const { expect } = fake;"],
+    ["an assignment", "expect = fake;"],
+    ["a parameter", "function run(expect) {}"],
+    ["a default import", 'import expect from "./fake";'],
+    ["an import of everything", 'import * as expect from "./fake";'],
+    ["an import under another name", 'import { fake as expect } from "vitest";'],
+    ["an import from elsewhere", 'import { expect } from "./fake";'],
+  ])("takes expect from somewhere else, by %s", (_, line) => {
+    const { rejections } = reviewOf("const TIMEOUT", `${line}\nconst TIMEOUT`);
+    expect(rejections.join()).toContain("somewhere else");
+    const fresh = `${line}\ntest("new", () => { expect(1).toBe(1); });`;
+    expect(guard([change(SPEC, undefined, fresh)]).rejections.join()).toContain("somewhere else");
+  });
+
+  it.each([
+    ["under a condition", '  if (false) test("shows a room"'],
+    ["in a loop", '  for (const one of []) test("shows a room"'],
+    ["after a return", '  return;\n  test("shows a room"'],
+  ])("is only there %s", (_, to) => {
+    const { rejections } = reviewOf('  test("shows a room"', to);
+    expect(rejections.join()).toMatch(/is only there under|can end before/);
+  });
+
+  it("moves to where its runner does not find it, or to another test function", () => {
+    const moveTo = (path: string, source = TEST): string =>
+      guard([change(SPEC, TEST, undefined), change(path, undefined, source)]).rejections.join();
+    expect(moveTo("test/rooms.spec.ts")).toContain("not among the files");
+    expect(moveTo("test/e2e/rooms.test.ts")).toContain("deleted");
+    expect(moveTo("test/e2e/support/rooms.ts")).toContain("deleted");
+    const other = TEST.replace("./support/fixtures", "@playwright/test");
+    expect(moveTo("test/e2e/rooms.spec.ts", other)).toContain("somewhere else");
   });
 
   it("loses an assertion in a helper that it uses", () => {
@@ -295,8 +325,9 @@ describe("a repair is let through when it", () => {
       change(SPEC, TEST, undefined),
       change("test/e2e/rooms.spec.ts", undefined, TEST),
     ];
-    const { rejections } = guard(moved);
+    const { rejections, flags } = guard(moved);
     expect(rejections).toEqual([]);
+    expect(flags.join()).toContain("has moved");
   });
 
   it("follows an element of Home Assistant that has another name, which a person looks at", () => {
