@@ -3,6 +3,8 @@ import type { Locator, Page } from "@playwright/test";
 interface Finger {
   down: () => Promise<void>;
   up: () => Promise<void>;
+  /** Moves it up by so many pixels, as for a scroll. */
+  moveUp: (pixels: number) => Promise<void>;
   /** What is below it: the button or list, or what it says. */
   below: () => Promise<string>;
 }
@@ -13,13 +15,17 @@ export async function fingerOn(page: Page, target: Locator): Promise<Finger> {
   const { x, y, width, height } = (await target.boundingBox())!;
   const point = { x: x + width / 2, y: y + height / 2 };
   const client = await page.context().newCDPSession(page);
-  const send = async (type: "touchStart" | "touchEnd"): Promise<void> => {
-    const touchPoints = type === "touchEnd" ? [] : [point];
+  const send = async (type: "touchStart" | "touchMove" | "touchEnd", at = point): Promise<void> => {
+    const touchPoints = type === "touchEnd" ? [] : [at];
     await client.send("Input.dispatchTouchEvent", { type, touchPoints });
   };
   return {
     down: () => send("touchStart"),
     up: () => send("touchEnd"),
+    moveUp: async (pixels) => {
+      for (let moved = 10; moved <= pixels; moved += 10)
+        await send("touchMove", { x: point.x, y: point.y - moved });
+    },
     below: () =>
       page.evaluate((at) => {
         const deepest = (root: Document | ShadowRoot): Element | null => {

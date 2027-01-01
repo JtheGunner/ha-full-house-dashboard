@@ -67,6 +67,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- Holding a small button of a room tile opens its popup also in browsers that report no long press, such as Safari on iPhone and iPad, and with the left button of the mouse.
 - A tap no longer switches or opens something else when a list moves below the finger at that moment, such as the tiles of "Active now", the lines of Household, the hints or the events of Today.
 - Popups, the popup editor and the settings after "Take control" begin below the status bar of a phone and end above the bar at its bottom.
 - Counts read right for several: "3 problems" and "3 batteries low" instead of "3 problem" and "3 battery low".

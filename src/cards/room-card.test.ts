@@ -275,6 +275,24 @@ describe("fh-room-card options", () => {
     expect(textOf(find(await popup(), "h2"))).toBe("Light.lamp");
   });
 
+  it.each<[string, Partial<RoomCardConfig>]>([
+    ["an automatic", {}],
+    ["an own", { buttons: ["light.lamp"] }],
+  ])("opens the popup when %s button is held", async (_, extra) => {
+    const hass = home();
+    const calls = recordCalls(hass);
+    const [lamp] = buttons(await tile(extra, hass));
+    vi.useFakeTimers();
+    try {
+      lamp!.dispatchEvent(new PointerEvent("pointerdown", { isPrimary: true, bubbles: true }));
+      vi.advanceTimersByTime(500);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(textOf(find(await popup(), "h2"))).toBe("Light.lamp");
+    expect(calls).toEqual([]);
+  });
+
   it("keeps the button of a deleted entity, without effect", async () => {
     const hass = home();
     const calls = recordCalls(hass);
@@ -289,6 +307,13 @@ describe("fh-room-card options", () => {
     expect(iconOf(button!)).toBe("mdi:alert-circle-outline");
     button!.click();
     button!.dispatchEvent(new Event("contextmenu", { cancelable: true }));
+    vi.useFakeTimers();
+    try {
+      button!.dispatchEvent(new PointerEvent("pointerdown", { isPrimary: true, bubbles: true }));
+      vi.advanceTimersByTime(500);
+    } finally {
+      vi.useRealTimers();
+    }
     expect(calls).toEqual([]);
     expect(heard).not.toHaveBeenCalled();
     expect(document.querySelector("fh-popup")).toBeNull();
