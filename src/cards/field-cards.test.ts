@@ -65,7 +65,7 @@ const says = (element: Element): string[] =>
   [".name", ".figure", ".label"].map((part) => textOf(find(element, part)));
 /** Headings, figures and lines in their order. */
 const content = (element: Element): string[] =>
-  findAll(element, "h2, h3, .line, .empty, dl > div").map((item) =>
+  findAll(element, "h2, h3, .caption, .line, .empty, dl > div").map((item) =>
     item.localName.startsWith("h")
       ? `${"#".repeat(Number(item.localName[1]))} ${textOf(item)}`
       : [...item.querySelectorAll(".name, .label, dt, dd")].map(textOf).join(": ") || textOf(item),
@@ -174,7 +174,7 @@ describe("fh-field-page-card", () => {
     expect(onOwn).not.toBe(builtIn);
   });
 
-  it("shows first what needs the user, then figures, then a few projects", async () => {
+  it("shows first what needs the user, then each integration with its own figures and projects", async () => {
     const hass = at([
       ...PROJECTS,
       ...repository("station", { ci: "failure", days: 3, changed: "2026-03-12T15:00:00Z" }),
@@ -182,15 +182,65 @@ describe("fh-field-page-card", () => {
     expect(content(await page({ hass }))).toEqual([
       "## Needs you",
       "station: Build failed",
-      "## This month",
-      expect.stringMatching(/^Commits.*: 23$/),
-      expect.any(String),
-      expect.any(String),
-      "## Recently active",
+      "## mystery_code",
+      "This month",
+      "Commits: 23",
+      "Tickets open: 0",
+      "Recently active",
       expect.stringMatching(/^notes: /),
-      expect.stringMatching(/^recipes: /),
       expect.stringMatching(/^garden: /),
       expect.stringMatching(/^station: /),
+      "## mystery_tracker",
+      "At a glance",
+      "Tickets open: 6",
+      "Tickets solved in 7 days: 2",
+      "Recently active",
+      expect.stringMatching(/^recipes: /),
+    ]);
+  });
+
+  it("has no section for the only integration", async () => {
+    const hass = at(many(3, (index) => repository(`repo_${index}`, { days: index })));
+    expect(content(await page({ hass })).filter((line) => !line.startsWith("repo_"))).toEqual([
+      "## Needs you",
+      "Nothing needs you",
+      "## This month",
+      "Commits: 0",
+      "Tickets open: 0",
+      "## Recently active",
+    ]);
+  });
+
+  it("calls an integration by the name that Home Assistant has for it", async () => {
+    const hass = {
+      ...at(PROJECTS),
+      localize: (key: string) => (key === "component.mystery_code.title" ? "Mystery Code" : ""),
+    };
+    expect(content(await page({ hass }))).toContain("## Mystery Code");
+  });
+
+  it("keeps the lists short from three integrations on, and opens each alone", async () => {
+    const projectsOf = (platform: string): FixtureEntity[] =>
+      many(5, (index) => repository(`${platform}_${index}`, { days: index })).map((entity) => ({
+        ...entity,
+        platform,
+      }));
+    const element = await page({ hass: at(["one", "two", "three"].flatMap(projectsOf)) });
+    const shown = (): number[] =>
+      ["one", "two", "three"].map(
+        (platform) => content(element).filter((line) => line.startsWith(`${platform}_`)).length,
+      );
+    expect(shown()).toEqual([2, 2, 2]);
+    await press(element, "3 more");
+    expect(shown().sort()).toEqual([2, 2, 5]);
+  });
+
+  it("has no empty section for an integration that says nothing", async () => {
+    const silent = trackerProject("recipes").map((entity) => ({ ...entity, state: "unavailable" }));
+    const lines = content(await page({ hass: at([...PROJECTS.slice(0, 20), ...silent]) }));
+    expect(lines.filter((line) => line.startsWith("## "))).toEqual([
+      "## Needs you",
+      "## mystery_code",
     ]);
   });
 
@@ -262,7 +312,7 @@ describe("fh-field-page-card", () => {
     const linesOf = (element: Element): string[] =>
       content(element).slice(
         1,
-        content(element).findIndex((line) => line === "## This month"),
+        content(element).findIndex((line) => line === "## mystery_code"),
       );
 
     it("has one line for the project, which fails as long as one of its results does", async () => {
@@ -397,28 +447,58 @@ describe("fh-field-page-card", () => {
   });
 
   describe("a tap", () => {
-    const moreInfo = (element: Element): string[] => {
-      const asked: string[] = [];
-      element.addEventListener("hass-more-info", (event) =>
-        asked.push((event as CustomEvent<{ entityId: string }>).detail.entityId),
-      );
-      return asked;
+    const popup = async (): Promise<FullHousePopup> => {
+      const element = document.querySelector<FullHousePopup>("fh-popup")!;
+      await element.updateComplete;
+      return element;
     };
-
-    it("opens the details of Home Assistant where the popup had a button for a server", async () => {
-      const element = await page({ hass: at(MACHINES), topic: "technology" });
-      const asked = moreInfo(element);
-      await press(element, "main");
-      expect(asked).toHaveLength(1);
-      expect(document.querySelector("fh-popup")).toBeNull();
+    const readings = async (): Promise<string[]> => {
+      const list = find(await popup(), "fh-reading-list");
+      await (list as FullHousePopup).updateComplete;
+      return findAll(list, ".line .name").map(textOf);
+    };
+    const details = vi.fn();
+    beforeEach(() => {
+      details.mockClear();
+      document.addEventListener("hass-more-info", details);
+    });
+    afterEach(() => {
+      expect(details).not.toHaveBeenCalled();
+      document.removeEventListener("hass-more-info", details);
     });
 
-    it("opens the popup of the dashboard for what only tells something", async () => {
-      const element = await page({ hass: at(MACHINES), topic: "technology" });
-      const asked = moreInfo(element);
-      await press(element, "pool");
-      expect(asked).toEqual([]);
-      expect(document.querySelector<FullHousePopup>("fh-popup")!.stack).toHaveLength(1);
+    it("opens the values of a server in our popup, without what could stop it", async () => {
+      await press(await page({ hass: at(MACHINES), topic: "technology" }), "main");
+      expect(textOf(find(await popup(), "h2"))).toBe("main");
+      const names = await readings();
+      expect(names.slice(0, 2)).toEqual(["main cpu_used", "main memory_used_perc"]);
+      expect(names.join()).not.toMatch(/reboot|stop/);
+    });
+
+    it("opens the values of a project, the most important first", async () => {
+      await press(await page({ hass: at(PROJECTS) }), "recipes");
+      expect((await readings()).slice(0, 3)).toEqual([
+        "recipes issues_critical_open",
+        "recipes issues_open",
+        "recipes issues_resolved_7d",
+      ]);
+    });
+
+    it("leads from open pull requests to every project that has some", async () => {
+      const hass = at([
+        ...repository("a", { pulls: 2 }),
+        ...repository("b", { pulls: 1 }),
+        ...PROJECTS,
+      ]);
+      await press(await page({ hass }), "3 pull requests");
+      expect(await readings()).toEqual(["a", "b"]);
+    });
+
+    it("opens the popup of a single value, which only shows", async () => {
+      await press(await page({ hass: at(MACHINES), topic: "technology" }), "pool");
+      expect((await popup()).stack).toEqual([
+        { entityId: "sensor.pool_disk_used_perc", isReadOnly: true },
+      ]);
     });
 
     it("does nothing on the line of a whole integration", async () => {
@@ -558,7 +638,8 @@ describe("a developer with 45 repositories, 44 projects and 2000 entities", () =
   it("gets a short page", async () => {
     const element = await page({ hass: at(entities) });
     expect(Object.keys(at(entities).states).length).toBeGreaterThan(2000);
-    expect(findAll(element, ".line").length).toBeLessThanOrEqual(7);
+    // What needs the user, and a list of five for each of the two integrations.
+    expect(findAll(element, ".line").length).toBeLessThanOrEqual(11);
     expect(content(element)[1]).toMatch(/^5 pull requests open: /);
   });
 

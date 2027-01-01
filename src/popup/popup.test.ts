@@ -192,6 +192,105 @@ describe("fh-popup", () => {
     expect(embedded(popup)).toEqual(["history-graph"]);
   });
 
+  describe("that only shows", () => {
+    const server = (): HomeAssistant =>
+      fixtureHass({}, [
+        { id: "sensor.server_load", state: "12", device: "server" },
+        { id: "sensor.server_disk", state: "40", device: "server" },
+        { id: "button.server_reboot", device: "server" },
+        { id: "switch.server_power", state: "on", device: "server" },
+        { id: "lock.server", state: "locked", device: "server" },
+      ]);
+
+    it("offers nothing of the device that could be pressed", async () => {
+      const popup = await open(server(), { entityId: "sensor.server_load", isReadOnly: true });
+      const configs = findAll<EmbeddedCard>(popup, "fh-embedded-card").map(({ config }) => config!);
+      expect(configs.find(({ type }) => type === "entities")!.entities).toEqual([
+        "sensor.server_disk",
+      ]);
+      expect(configs.map(({ type }) => type)).toContain("history-graph");
+      expect(findAll(popup, "fh-entity-card, fh-switch")).toEqual([]);
+    });
+
+    it("lists what the device tells also behind many buttons", async () => {
+      const buttons = Array.from({ length: 15 }, (_, index) => ({
+        id: `button.server_${index}`,
+        device: "server",
+      }));
+      const hass = fixtureHass({}, [
+        { id: "sensor.server_load", state: "12", device: "server" },
+        ...buttons,
+        { id: "sensor.server_disk", state: "40", device: "server" },
+      ]);
+      const popup = await open(hass, { entityId: "sensor.server_load", isReadOnly: true });
+      expect(embedded(popup)).toContain("entities");
+    });
+
+    it("has neither a switch nor controls for something that could be switched", async () => {
+      const popup = await open(server(), { entityId: "switch.server_power", isReadOnly: true });
+      expect(findAll(popup, "fh-switch, fh-socket-controls")).toEqual([]);
+      const light = await open(home(), { entityId: "light.group", isReadOnly: true });
+      expect(findAll(light, "fh-switch, fh-light-controls, fh-entity-card")).toEqual([]);
+    });
+
+    const values = async (popup: FullHousePopup): Promise<HTMLElement[]> => {
+      const list = find<FullHousePopup>(popup, "fh-reading-list");
+      await list.updateComplete;
+      return findAll(list, "button.line");
+    };
+    const target = { title: "Server", icon: "mdi:server", readings: ["sensor.server_disk"] };
+
+    it("lists the values of a device, those asked for first, each with its history", async () => {
+      const popup = await open(server(), target);
+      expect(textOf(find(popup, "h2"))).toBe("Server");
+      const lines = await values(popup);
+      expect(lines.map(textOf)).toEqual(["sensor.server_disk 40", "sensor.server_load 12"]);
+      lines[1]!.click();
+      await popup.updateComplete;
+      expect(popup.stack).toEqual([target, { entityId: "sensor.server_load", isReadOnly: true }]);
+    });
+
+    it("follows the values while it is open", async () => {
+      const hass = server();
+      const popup = await open(hass, target);
+      updatePopup(withState(hass, "sensor.server_disk", "55"));
+      await popup.updateComplete;
+      expect((await values(popup)).map(textOf)[0]).toBe("sensor.server_disk 55");
+    });
+  });
+
+  describe("when a card in it asks for the details of Home Assistant", () => {
+    const ask = async (popup: FullHousePopup, entityId: string | null): Promise<boolean> => {
+      const outside = vi.fn();
+      document.addEventListener("hass-more-info", outside);
+      find(popup, "fh-embedded-card").dispatchEvent(
+        new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }),
+      );
+      document.removeEventListener("hass-more-info", outside);
+      await popup.updateComplete;
+      return outside.mock.calls.length > 0;
+    };
+
+    it("opens our popup one level deeper", async () => {
+      const popup = await open(home(), { entityId: "media_player.tv" });
+      expect(await ask(popup, "sensor.tv_power")).toBe(false);
+      expect(popup.stack.at(-1)).toEqual({ entityId: "sensor.tv_power" });
+      expect(popup.stack).toHaveLength(2);
+    });
+
+    it("stays where it is for the entity it shows", async () => {
+      const popup = await open(home(), { entityId: "media_player.tv" });
+      expect(await ask(popup, "media_player.tv")).toBe(false);
+      expect(popup.stack).toHaveLength(1);
+    });
+
+    it("keeps to only showing", async () => {
+      const popup = await open(home(), { entityId: "media_player.tv", isReadOnly: true });
+      await ask(popup, "sensor.tv_power");
+      expect(popup.stack.at(-1)).toEqual({ entityId: "sensor.tv_power", isReadOnly: true });
+    });
+  });
+
   it("never offers a lock of the same device without asking first", async () => {
     const hass = fixtureHass({}, [
       { id: "binary_sensor.door", state: "off", device: "door" },

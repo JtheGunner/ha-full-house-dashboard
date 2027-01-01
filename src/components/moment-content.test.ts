@@ -365,3 +365,22 @@ describe("fh-moment-size", () => {
     element.remove();
   });
 });
+
+describe("a card that asks for the details of Home Assistant", () => {
+  it("gets our popup", async () => {
+    helpers();
+    const popup = vi.fn();
+    const element = await show({ cards: [{ type: "gauge" }], popup });
+    const outside = vi.fn();
+    element.addEventListener("hass-more-info", outside);
+    find(element, "fh-embedded-card").dispatchEvent(
+      new CustomEvent("hass-more-info", {
+        detail: { entityId: "light.lamp" },
+        bubbles: true,
+        composed: true,
+      }),
+    );
+    expect(popup).toHaveBeenCalledWith({ entityId: "light.lamp" });
+    expect(outside).not.toHaveBeenCalled();
+  });
+});

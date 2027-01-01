@@ -183,6 +183,9 @@ export function serverLines(hass: HomeAssistant, { servers, origins }: Technolog
       return [
         {
           entity: entityOf(server),
+          opens: [server.cpu, server.memory, server.status, server.running].flatMap(
+            (id) => id ?? [],
+          ),
           name: nameOfDevice(hass, entityOf(server)),
           text: isTold
             ? [...load(cpu, "load_cpu"), ...load(memory, "load_memory")].join(" · ")

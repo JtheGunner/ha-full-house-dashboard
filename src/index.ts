@@ -39,6 +39,7 @@ import { CardsEditor } from "./popup/editor/cards-editor";
 import { PopupEditor } from "./popup/editor/popup-editor";
 import { SectionEditor } from "./popup/editor/section-editor";
 import { HintList } from "./popup/hint-list";
+import { ReadingList } from "./popup/reading-list";
 import { FullHousePopup } from "./popup/popup";
 import { BackgroundSettings } from "./strategy/background-settings";
 import { FullHouseStrategy } from "./strategy/dashboard";
@@ -80,6 +81,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-card-editor": CardEditor,
   "fh-embedded-card": EmbeddedCard,
   "fh-hint-list": HintList,
+  "fh-reading-list": ReadingList,
   "fh-popup": FullHousePopup,
   "fh-entity-card": EntityCard,
   "fh-room-card": RoomCard,

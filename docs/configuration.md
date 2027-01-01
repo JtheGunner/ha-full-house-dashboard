@@ -242,7 +242,7 @@ Two pages collect what belongs together, whichever integrations it comes from:
 
 They appear by themselves, after Household and Security and in the bar. Three projects, or projects of two integrations, are enough for a page, and so are three devices of technology or one server with a storage. Where both are small, they share the page "Projects and technology". A router, a phone, a camera or a printer alone is not enough, also when it tells its load or how much data it moved. With less, there is no page, and "What was found" lists them under **Without a page yet**. Lists are short; their last line opens the rest.
 
-The pages only show. Nothing on them switches, starts or stops anything, and a server with such buttons opens the details of Home Assistant instead of the popup of the dashboard.
+The pages only show. Nothing on them switches, starts or stops anything, and the popups they open have no such buttons either: a project or a server lists its values, and a tap on one shows its history. Where several integrations have projects, each has its own section with its own figures.
 
 At first, only administrators see tile, page and entry in the bar. Show them to everybody with the switch in the settings or with `show_to_everyone: true`. There you can also give both pages a name of your own. After "Take control", tile and bar follow these settings; the title at the top of a page is then an ordinary header card that you change yourself.
 

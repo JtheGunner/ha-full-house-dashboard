@@ -10,6 +10,8 @@ const PROJECTS = en.field_development;
 const TECHNOLOGY = en.field_technology;
 const FAILED = "Wetterstation";
 const SERVER = "Heimserver";
+const CODE = "Demo Code Host";
+const TRACKER = "Demo Issue Tracker";
 const FULL = "Archiv";
 
 const pageCard = (page: Page): Locator => page.locator("fh-field-page-card");
@@ -38,10 +40,8 @@ for (const colorScheme of ["light", "dark"] as const)
 
     await press(tile(page, PROJECTS));
     await expect(page).toHaveURL(/\/topic-projects$/);
-    for (const name of [en.title_needs_you, en.title_month, en.title_recently_active])
+    for (const name of [en.title_needs_you, CODE, TRACKER])
       await expect(pageCard(page).getByRole("heading", { name, exact: true })).toBeVisible();
-    // Never all eight by themselves.
-    await expect(pageCard(page).locator("[aria-expanded=false]")).toHaveCount(1);
     await (await watchLayout(page)).finish();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
@@ -56,19 +56,32 @@ for (const colorScheme of ["light", "dark"] as const)
     await expect(pageCard(page).locator("li", { hasText: "Musikserver" })).toHaveCount(0);
   });
 
-test("a server opens the details of Home Assistant, a project the popup", async ({
+test("a server and a project open our popup, which leads to no dialog of Home Assistant", async ({
   page,
   dashboard,
   press,
 }) => {
+  const details = page.locator("ha-more-info-dialog");
+  const values = page.locator("fh-popup fh-reading-list");
   await page.goto(`${dashboard}/topic-technology`);
   await press(line(page, SERVER).first());
-  await expect(page.locator("ha-more-info-dialog")).toContainText("CPU");
-  await expect(page.locator("fh-popup")).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: SERVER })).toBeVisible();
+  await expect(values).toContainText("CPU");
+  await press(values.getByRole("button", { name: /CPU/ }).first());
+  await expect(page.locator("fh-popup hui-history-graph-card")).toBeVisible();
+
+  // A row in a card of Home Assistant asks for its dialog.
+  const row = page.locator("fh-popup hui-entities-card hui-generic-entity-row .info").first();
+  const title = page.locator("fh-popup h2");
+  const before = await title.textContent();
+  await press(row);
+  await expect(title).not.toHaveText(before!);
+  await expect(details).toHaveCount(0);
 
   await page.goto(`${dashboard}/topic-projects`);
-  await press(line(page, FAILED).first());
+  await press(pageCard(page).locator("li button", { hasText: FAILED }).last());
   await expect(page.getByRole("dialog", { name: new RegExp(FAILED) })).toBeVisible();
+  await expect(details).toHaveCount(0);
 });
 
 test("only administrators see them, until the user shows them to everybody", async ({

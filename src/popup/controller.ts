@@ -5,11 +5,24 @@ import type { HomeAssistant } from "../core/types";
 import type { FullHousePopup } from "./popup";
 
 /**
- * What a popup shows: one entity, all hints, an event of a calendar, all of the moment area, or a
- * list of entities under a title.
+ * What a popup shows: one entity, all hints, an event of a calendar, all of the moment area, a list
+ * of entities under a title, or what a device tells.
  */
 export type PopupTarget =
-  | { entityId: string }
+  | {
+      entityId: string;
+      /** Shows the entity and its device without anything to press or to set. */
+      isReadOnly?: true;
+    }
+  | {
+      title: string;
+      icon: string;
+      /**
+       * Values of one device, the most important first; what else it tells follows. Or one value of
+       * each of several devices, under the names of these.
+       */
+      readings: string[];
+    }
   | { hints: true }
   | { title: string; icon: string; moment: MomentContent }
   | { event: CalendarEvent }
