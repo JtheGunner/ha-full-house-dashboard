@@ -54,6 +54,13 @@ export interface FieldLine extends Line {
   need?: string;
   /** What is meant then, if not `name`. */
   about?: string;
+  /** What the line is about, if not `entity`, so that it keeps its place while that changes. */
+  key?: string;
+  /**
+   * What is so once the line no longer needs the user: `done`, `silent` where nobody knows, or
+   * `running`. Without it, the line is done when what a tap opens has a state.
+   */
+  after?: (hass: HomeAssistant) => "done" | "silent" | "running";
   /** What a tap opens, if not `entity`; nothing for a whole integration. */
   opens?: string | string[] | false;
 }
@@ -134,5 +141,7 @@ export const silentLines = (hass: HomeAssistant, origins: Origin[]): FieldLine[]
       need: t(hass, "device_not_reachable"),
       icon: "mdi:lan-disconnect",
       isWarning: true,
+      // Any answer ends the silence, also where this entity still has none.
+      after: () => "done" as const,
       ...(!thing && { opens: false as const }),
     }));

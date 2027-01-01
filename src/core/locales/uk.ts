@@ -360,6 +360,7 @@ export const uk: Locale = {
   title_storage: "Сховище",
   title_internet: "Інтернет",
   build_failed: "Збірка не вдалася",
+  build_running: "Збірка триває",
   tickets_critical: {
     one: "{count} критична задача",
     few: "{count} критичні задачі",

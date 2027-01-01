@@ -255,6 +255,69 @@ describe("fh-field-page-card", () => {
     expect(content(element)[1]).toBe("Nothing needs you");
   });
 
+  describe("while the page is open and a failed build starts again", () => {
+    const station = (ci: string, run: string) =>
+      at([...PROJECTS, ...repository("station", { ci, run })]);
+    const linesOf = (element: Element): string[] =>
+      content(element).slice(
+        1,
+        content(element).findIndex((line) => line === "## This month"),
+      );
+
+    it("has one line for the project, which fails as long as one of its results does", async () => {
+      const element = await page({ hass: station("failure", "failure") });
+      await update(element, station("pending", "failure"));
+      expect(linesOf(element)).toEqual(["station: Build failed"]);
+    });
+
+    it("says that it is running, and only then that it is done", async () => {
+      const element = await page({ hass: station("failure", "success") });
+      await update(element, station("pending", "success"));
+      expect(linesOf(element)).toEqual(["station: Build running"]);
+      await update(element, station("success", "success"));
+      expect(linesOf(element)).toEqual(["station: Done"]);
+      await update(element, station("failure", "failure"));
+      expect(linesOf(element)).toEqual(["station: Build failed"]);
+    });
+  });
+
+  it("has one line for critical tickets, also when only the count falls silent", async () => {
+    const hass = at([...PROJECTS, ...trackerProject("plans", { open: 3, critical: 2 })]);
+    const element = await page({ hass });
+    expect(content(element)[1]).toBe("plans: 2 critical tickets");
+    await update(element, withState(hass, "sensor.plans_issues_critical_open", "unknown"));
+    const lines = content(element);
+    expect(lines[1]).toMatch(/: Fault$/);
+    expect(lines[2]).toMatch(/^## /);
+  });
+
+  it("does not call a storage done of which nobody can say how full it is", async () => {
+    const full = [...MACHINES, ...storage("archive", "main", 94)];
+    const hass = at(full);
+    const element = await page({ hass, topic: "technology" });
+    await update(element, withState(hass, "sensor.archive_disk_used_perc", "unknown"));
+    expect(content(element)[1]).toBe("archive: Not reachable");
+  });
+
+  it("calls a server and an integration done as soon as one of their values is back", async () => {
+    const names = ["main", "second", "third"];
+    const homeWith = (silent: RegExp) =>
+      at(
+        names
+          .flatMap((name) => host(name))
+          .map((entity) => (silent.test(entity.id) ? { ...entity, state: "unavailable" } : entity)),
+      );
+    const element = await page({ hass: homeWith(/main_(cpu|mem)/), topic: "technology" });
+    expect(content(element)[1]).toBe("main: Not reachable");
+    await update(element, homeWith(/main_cpu/));
+    expect(content(element)[1]).toBe("main: Done");
+
+    const all = await page({ hass: homeWith(/./), topic: "technology" });
+    expect(content(all)[1]).toMatch(/Not reachable$/);
+    await update(all, homeWith(/main_cpu/));
+    expect(content(all)[1]).toMatch(/Done$/);
+  });
+
   it("does not call done what only fell silent while the page is open", async () => {
     const failing = repository("station", { ci: "failure", pulls: 2 });
     const entities = [...PROJECTS, ...failing];

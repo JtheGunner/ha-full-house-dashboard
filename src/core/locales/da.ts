@@ -288,6 +288,7 @@ export const da: Locale = {
   title_storage: "Lagerplads",
   title_internet: "Internet",
   build_failed: "Build mislykkedes",
+  build_running: "Build kører",
   tickets_critical: { one: "{count} kritisk sag", other: "{count} kritiske sager" },
   pulls_open: { one: "{count} åben pull request", other: "{count} åbne pull requests" },
   figure_commits: "Commits",

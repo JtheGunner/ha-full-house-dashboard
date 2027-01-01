@@ -294,6 +294,7 @@ export const hu: Locale = {
   title_storage: "Tárhely",
   title_internet: "Internet",
   build_failed: "Sikertelen build",
+  build_running: "Build folyamatban",
   tickets_critical: { one: "{count} kritikus hibajegy", other: "{count} kritikus hibajegy" },
   pulls_open: { one: "{count} nyitott pull request", other: "{count} nyitott pull request" },
   figure_commits: "Commitok",

@@ -291,6 +291,7 @@ export const pt: Locale = {
   title_storage: "Armazenamento",
   title_internet: "Internet",
   build_failed: "Compilação falhada",
+  build_running: "Compilação em curso",
   tickets_critical: { one: "{count} ticket crítico", other: "{count} tickets críticos" },
   pulls_open: { one: "{count} pull request aberto", other: "{count} pull requests abertos" },
   figure_commits: "Commits",

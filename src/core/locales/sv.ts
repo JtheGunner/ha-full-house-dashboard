@@ -290,6 +290,7 @@ export const sv: Locale = {
   title_storage: "Lagringsutrymme",
   title_internet: "Internet",
   build_failed: "Bygget misslyckades",
+  build_running: "Bygget pågår",
   tickets_critical: { one: "{count} kritiskt ärende", other: "{count} kritiska ärenden" },
   pulls_open: { one: "{count} öppen pull request", other: "{count} öppna pull requests" },
   figure_commits: "Commits",

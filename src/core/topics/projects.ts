@@ -17,6 +17,11 @@ const FAILED = [
   "broken",
   "failing",
 ];
+/** A result is still to come. */
+const RUNNING = [
+  ...["pending", "running", "in_progress", "queued", "waiting", "requested", "created"],
+  ...["expected", "scheduled", "building", "preparing", "started"],
+];
 /** What was touched before that is not recently active. */
 const RECENT = 30 * 86_400_000;
 const FAILED_ICON = "mdi:close-circle-outline";
@@ -28,18 +33,26 @@ const nameOf = (hass: HomeAssistant, { thing }: Project): string =>
 const countOf = (hass: HomeAssistant, id: string | undefined): number =>
   reportedNumber(hass, id) ?? 0;
 
+const resultOf = (hass: HomeAssistant, build: string): string | undefined =>
+  reportedState(hass, build)?.toLowerCase();
+
 /** The most urgent first: builds, critical tickets, problems, silence, then what waits for a look. */
 export function projectNeeds(hass: HomeAssistant, { projects, origins }: Development): FieldLine[] {
   const failed = projects.flatMap((project): FieldLine[] => {
     // A build and its run fail together, which is one thing to look after.
-    const id = project.builds.find((build) =>
-      FAILED.includes(reportedState(hass, build)?.toLowerCase() ?? ""),
-    );
+    const id = project.builds.find((build) => FAILED.includes(resultOf(hass, build) ?? ""));
     if (!id) return [];
+    const after: FieldLine["after"] = (now) => {
+      if (project.builds.some((build) => RUNNING.includes(resultOf(now, build) ?? "")))
+        return "running";
+      return resultOf(now, id) === undefined ? "silent" : "done";
+    };
     const text = t(hass, "build_failed");
     return [
       {
         entity: id,
+        key: `build ${project.thing.id}`,
+        after,
         name: nameOf(hass, project),
         // Not when: with every start of Home Assistant, a state begins anew.
         text,
@@ -56,6 +69,7 @@ export function projectNeeds(hass: HomeAssistant, { projects, origins }: Develop
     return [
       {
         entity: project.critical!,
+        key: criticalKey(project),
         name: nameOf(hass, project),
         text,
         need: text,
@@ -64,15 +78,16 @@ export function projectNeeds(hass: HomeAssistant, { projects, origins }: Develop
       },
     ];
   });
-  const faults = projects.flatMap((project) =>
-    [
-      ...project.faults,
-      // The count says the same and more, as long as it says anything.
-      ...(reportedNumber(hass, project.critical) === undefined ? project.criticalFaults : []),
-    ]
-      .filter((id) => hass.states[id]?.state === "on")
-      .map((id) => faultLine(hass, id)),
-  );
+  const isOn = (id: string): boolean => hass.states[id]?.state === "on";
+  const faults = projects.flatMap((project) => {
+    // The count says the same and more, as long as it says anything.
+    const isCounted = reportedNumber(hass, project.critical) !== undefined;
+    const same = isCounted ? undefined : project.criticalFaults.find(isOn);
+    return [
+      ...project.faults.filter(isOn).map((id) => faultLine(hass, id)),
+      ...(same ? [{ ...faultLine(hass, same), key: criticalKey(project) }] : []),
+    ];
+  });
   return [
     ...failed,
     ...critical,
@@ -81,6 +96,8 @@ export function projectNeeds(hass: HomeAssistant, { projects, origins }: Develop
     ...pullLine(hass, projects),
   ];
 }
+
+const criticalKey = ({ thing }: Project): string => `critical ${thing.id}`;
 
 export const faultLine = (hass: HomeAssistant, id: string): FieldLine => ({
   entity: id,

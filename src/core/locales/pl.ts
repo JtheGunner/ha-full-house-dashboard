@@ -355,6 +355,7 @@ export const pl: Locale = {
   title_storage: "Miejsce na dane",
   title_internet: "Internet",
   build_failed: "Kompilacja nie powiodła się",
+  build_running: "Kompilacja trwa",
   tickets_critical: {
     one: "{count} krytyczne zgłoszenie",
     few: "{count} krytyczne zgłoszenia",

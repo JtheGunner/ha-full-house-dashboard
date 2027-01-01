@@ -324,6 +324,7 @@ export const en = {
   title_internet: "Internet",
   // An automatic build or test run of a project.
   build_failed: "Build failed",
+  build_running: "Build running",
   // Tickets of an issue tracker that are open.
   tickets_critical: { one: "{count} critical ticket", other: "{count} critical tickets" },
   // Pull requests, which wait for somebody to look at them.

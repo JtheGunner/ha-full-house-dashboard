@@ -295,6 +295,7 @@ export const nl: Locale = {
   title_storage: "Opslagruimte",
   title_internet: "Internet",
   build_failed: "Build mislukt",
+  build_running: "Build bezig",
   tickets_critical: { one: "{count} kritiek ticket", other: "{count} kritieke tickets" },
   pulls_open: { one: "{count} pull request open", other: "{count} pull requests open" },
   figure_commits: "Commits",

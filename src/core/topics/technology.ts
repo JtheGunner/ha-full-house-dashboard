@@ -30,6 +30,13 @@ export function technologyNeeds(
         text: t(hass, "device_not_reachable"),
         need: t(hass, "device_not_reachable"),
         icon: "mdi:server-off",
+        // One of its values can come back without the others.
+        after: (now: HomeAssistant): "done" | "silent" =>
+          [server.cpu, server.memory, server.status, server.running].some(
+            (id) => id && reportedState(now, id) !== undefined,
+          )
+            ? "done"
+            : "silent",
         isWarning: true,
       };
     }),
@@ -41,6 +48,9 @@ export function technologyNeeds(
       .sort((a, b) => levelOf(hass, b)! - levelOf(hass, a)!)
       .map((storage) => ({
         ...storageLine(hass, storage),
+        // What it is calculated from can be missing while the entity still has a state.
+        after: (now: HomeAssistant): "done" | "silent" =>
+          levelOf(now, storage) === undefined ? "silent" : "done",
         need: t(hass, "storage_full", { percent: formatPercent(hass, levelOf(hass, storage)!) }),
         isWarning: true,
       })),

@@ -355,6 +355,7 @@ export const cs: Locale = {
   title_storage: "Úložiště",
   title_internet: "Internet",
   build_failed: "Sestavení selhalo",
+  build_running: "Sestavení probíhá",
   tickets_critical: {
     one: "{count} kritický požadavek",
     few: "{count} kritické požadavky",

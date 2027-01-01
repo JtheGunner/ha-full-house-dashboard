@@ -293,6 +293,7 @@ export const es: Locale = {
   title_storage: "Almacenamiento",
   title_internet: "Internet",
   build_failed: "Compilación fallida",
+  build_running: "Compilación en curso",
   tickets_critical: { one: "{count} incidencia crítica", other: "{count} incidencias críticas" },
   pulls_open: { one: "{count} pull request abierta", other: "{count} pull requests abiertas" },
   figure_commits: "Commits",

@@ -292,6 +292,7 @@ export const it: Locale = {
   title_storage: "Spazio di archiviazione",
   title_internet: "Internet",
   build_failed: "Build non riuscita",
+  build_running: "Build in corso",
   tickets_critical: { one: "{count} ticket critico", other: "{count} ticket critici" },
   pulls_open: { one: "{count} pull request aperta", other: "{count} pull request aperte" },
   figure_commits: "Commit",

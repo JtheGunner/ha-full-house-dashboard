@@ -297,6 +297,7 @@ export const fr: Locale = {
   title_storage: "Stockage",
   title_internet: "Internet",
   build_failed: "Build échoué",
+  build_running: "Build en cours",
   tickets_critical: { one: "{count} ticket critique", other: "{count} tickets critiques" },
   pulls_open: { one: "{count} pull request ouverte", other: "{count} pull requests ouvertes" },
   figure_commits: "Commits",

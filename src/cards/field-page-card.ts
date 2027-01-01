@@ -56,19 +56,24 @@ interface Opener {
 
 /** What is known of a line that is no longer among those that need the user. */
 function settled(hass: HomeAssistant, line: FieldLine): FieldLine {
-  // Silence does not say that it is done.
   const isKnown = [line.opens || line.entity]
     .flat()
     .every((id) => reportedState(hass, id) !== undefined);
-  return {
-    ...line,
-    ...(isKnown
-      ? { text: t(hass, "done"), icon: "mdi:check" }
-      : { text: t(hass, "device_not_reachable") }),
-    level: undefined,
-    isWarning: false,
-  };
+  const after = line.after?.(hass) ?? (isKnown ? "done" : "silent");
+  return { ...line, ...SETTLED[after](hass), level: undefined, isWarning: false };
 }
+/** Silence does not say that something is done, nor does a build that only started again. */
+const SETTLED = {
+  done: (hass: HomeAssistant) => ({ text: t(hass, "done"), icon: "mdi:check" }),
+  silent: (hass: HomeAssistant) => ({
+    text: t(hass, "device_not_reachable"),
+    icon: "mdi:help-circle-outline",
+  }),
+  running: (hass: HomeAssistant) => ({
+    text: t(hass, "build_running"),
+    icon: "mdi:progress-clock",
+  }),
+};
 
 /** The page of Projects, of Technology or of both: what needs the user, a few figures, short lists. */
 export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
@@ -398,7 +403,7 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
     const items = (some: FieldLine[]): unknown =>
       repeat(
         some,
-        ({ entity }) => entity,
+        ({ key, entity }) => key ?? entity,
         (line) => html`<li>${this.line(hass, line)}</li>`,
       );
     return html`<ul class="surface" role="list">

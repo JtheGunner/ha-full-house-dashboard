@@ -279,6 +279,7 @@ export const zhHans: Locale = {
   title_storage: "存储空间",
   title_internet: "网络",
   build_failed: "构建失败",
+  build_running: "正在构建",
   tickets_critical: { other: "{count} 个严重工单" },
   pulls_open: { other: "{count} 个待处理的拉取请求" },
   figure_commits: "提交",

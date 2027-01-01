@@ -361,6 +361,7 @@ export const ru: Locale = {
   title_storage: "Хранилище",
   title_internet: "Интернет",
   build_failed: "Сборка не удалась",
+  build_running: "Сборка выполняется",
   tickets_critical: {
     one: "{count} критическая задача",
     few: "{count} критические задачи",

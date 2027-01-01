@@ -288,6 +288,7 @@ export const nb: Locale = {
   title_storage: "Lagringsplass",
   title_internet: "Internett",
   build_failed: "Bygg mislyktes",
+  build_running: "Bygg pågår",
   tickets_critical: { one: "{count} kritisk sak", other: "{count} kritiske saker" },
   pulls_open: { one: "{count} åpen pull request", other: "{count} åpne pull requests" },
   figure_commits: "Commits",
