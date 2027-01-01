@@ -347,7 +347,7 @@ A page is written like a view in any other dashboard. It needs a `title` and eit
 
 ## Bar at the bottom
 
-The bar changes between the pages, from every page and every room. It appears as soon as there is a second page besides the home page, and shows them in this order: the home page, Today, Household, Security, or the shared page of the last two, then your own pages as they stand in `views`. In a room, on devices without a room and on "What was found", the home page is marked, and a tap leads there.
+The bar changes between the pages, from every page and every room. It appears as soon as there is a second page besides the home page, and shows them in this order: the home page, Today, Household and Security, or the shared page of these two, then Projects and Technology, or the shared page of those two, and last your own pages as they stand in `views`. In a room, on devices without a room and on "What was found", the home page is marked, and a tap leads there.
 
 A small number says how much is open, dangerous or needs you on a page. In the colour of a warning it means danger.
 

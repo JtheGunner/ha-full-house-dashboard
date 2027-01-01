@@ -17,7 +17,10 @@ export interface Counter {
   period: Period;
 }
 
-/** An integration, or a device where the integration only carries it, with one entity per thing. */
+/**
+ * An integration, or a device where the integration only carries it, with every entity that is read
+ * of it: it is silent only when none of them answers.
+ */
 export interface Origin {
   platform: string;
   /** Missing for a whole integration. */
@@ -378,9 +381,8 @@ function developmentOf(groups: Group[]): Development {
     result.accounts.push(...accounts);
     const others = isByHand && projects.length + accounts.length === 0 ? values : [];
     result.others.push(...others);
-    const probes = projects.flatMap(
-      ({ builds, critical, open, pulls, active }) =>
-        builds[0] ?? critical ?? open ?? pulls ?? active ?? [],
+    const probes = projects.flatMap(({ builds, critical, open, pulls, active, commits, solved }) =>
+      [...builds, critical, open, pulls, active, commits?.id, solved?.id].flatMap((id) => id ?? []),
     );
     addOrigin(result.origins, platform, isDevice, facts, [...probes, ...others]);
   }
@@ -637,10 +639,17 @@ function addTechnology(result: Technology, group: Group): void {
   result.others.push(...others);
   result.faults.push(...all.flatMap((machine) => faultsIn(machine.facts, ownRunningOf(machine))));
   addOrigin(result.origins, platform, isDevice, facts, [
-    ...servers.flatMap(({ cpu, memory }) => cpu ?? memory ?? []),
-    ...storages.map(({ id }) => id),
+    ...servers.flatMap(({ cpu, memory, status }) =>
+      [cpu, memory, status].flatMap((id) => id ?? []),
+    ),
+    ...storages.flatMap(({ id, used, free, total }) => [
+      id,
+      ...[used, free, total].flatMap((part) => part ?? []),
+    ]),
     ...running,
-    ...lines.flatMap(({ down, up, latency, others: own }) => down ?? up ?? own[0] ?? latency ?? []),
+    ...lines.flatMap(({ down, up, latency, others: own, unclear }) =>
+      [down, up, ...own, latency, ...unclear].flatMap((id) => id ?? []),
+    ),
     ...others,
   ]);
 }

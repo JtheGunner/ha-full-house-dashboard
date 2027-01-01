@@ -20299,7 +20299,15 @@ function Np(e, t, n = {}) {
 				t.projects.push(...l), t.accounts.push(...u);
 				let d = i && l.length + u.length === 0 ? a : [];
 				t.others.push(...d);
-				let f = l.flatMap(({ builds: e, critical: t, open: n, pulls: r, active: i }) => e[0] ?? t ?? n ?? r ?? i ?? []);
+				let f = l.flatMap(({ builds: e, critical: t, open: n, pulls: r, active: i, commits: a, solved: o }) => [
+					...e,
+					t,
+					n,
+					r,
+					i,
+					a?.id,
+					o?.id
+				].flatMap((e) => e ?? []));
 				nm(t.origins, n, o, r, [...f, ...d]);
 			}
 			return t;
@@ -20467,10 +20475,24 @@ function im(e, t) {
 		status: e.status ?? (u.has(e.thing.id) ? e.ownRunning : void 0),
 		running: m(e)
 	}))), e.services.push(...te), e.storages.push(...ne), e.lines.push(...re), e.others.push(...ae), e.faults.push(...s.flatMap((e) => hh(e.facts, m(e)))), nm(e.origins, n, o, r, [
-		...g.flatMap(({ cpu: e, memory: t }) => e ?? t ?? []),
-		...ne.map(({ id: e }) => e),
+		...g.flatMap(({ cpu: e, memory: t, status: n }) => [
+			e,
+			t,
+			n
+		].flatMap((e) => e ?? [])),
+		...ne.flatMap(({ id: e, used: t, free: n, total: r }) => [e, ...[
+			t,
+			n,
+			r
+		].flatMap((e) => e ?? [])]),
 		...te,
-		...re.flatMap(({ down: e, up: t, latency: n, others: r }) => e ?? t ?? r[0] ?? n ?? []),
+		...re.flatMap(({ down: e, up: t, latency: n, others: r, unclear: i }) => [
+			e,
+			t,
+			...r,
+			n,
+			...i
+		].flatMap((e) => e ?? [])),
 		...ae
 	]);
 }

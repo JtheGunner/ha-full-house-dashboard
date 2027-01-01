@@ -262,8 +262,9 @@ describe("what needs the user in the technology", () => {
   });
 
   it("is one line for an integration that does not answer, and none for each of its servers", () => {
-    const off = { cpu: "unavailable", memory: "unavailable", disk: "unavailable" };
-    const silent = [...host("main", off), ...host("second", off), ...host("third", off)];
+    const silent = ["main", "second", "third"]
+      .flatMap((name) => host(name))
+      .map((entity) => ({ ...entity, state: "unavailable" }));
     expect(needsOf(silent)).toEqual(["mystery_virtual: Not reachable"]);
   });
 });
@@ -476,7 +477,8 @@ describe("the entities that are watched", () => {
       ...quietMachines,
     ]);
     const [projects, technology] = [tileOf(hass), tileOf(hass, 1)].map(watchedOfField);
-    expect(projects!.needs.length).toBeLessThan(45 * 6);
+    // All that is read of them: only together do they say that an integration is silent.
+    expect(projects!.needs.length).toBeLessThanOrEqual(45 * 6 + 44 * 4);
     expect(projects!.page).not.toContain("sensor.repo_1_stars");
     expect(technology!.page.filter((id) => id.includes("dataset"))).toEqual([]);
     expect(watchedOfField(tileOf(hass)).page).toEqual(projects!.page);

@@ -224,6 +224,25 @@ describe("fh-field-page-card", () => {
     ]);
   });
 
+  it("does not call an integration silent of which only the builds are missing", async () => {
+    const partly = many(3, (index) => repository(`repo_${index}`, { commits: 4, days: 0 })).map(
+      (entity) =>
+        /ci_state|actions_/.test(entity.id) ? { ...entity, state: "unavailable" } : entity,
+    );
+    const lines = content(await page({ hass: at(partly) }));
+    expect(lines[1]).toBe("Nothing needs you");
+    expect(lines.filter((line) => line.includes("repo_"))).toHaveLength(3);
+  });
+
+  it("does not call servers silent of which only the memory answers", async () => {
+    const partly = ["main", "second", "third"]
+      .flatMap((name) => host(name))
+      .map((entity) => (/cpu|disk/.test(entity.id) ? { ...entity, state: "unavailable" } : entity));
+    const lines = content(await page({ hass: at(partly), topic: "technology" }));
+    expect(lines[1]).toBe("Nothing needs you");
+    expect(lines).toContain("main: Memory 62 %");
+  });
+
   it("keeps the place of a line that is done while the page is open", async () => {
     const hass = at([...PROJECTS, ...repository("station", { ci: "failure" })]);
     const element = await page({ hass });
