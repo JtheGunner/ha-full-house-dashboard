@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { outputOf, plainEnvironment, run as runCommand, type Run } from "./command.ts";
+import { confine, confinedEnvironment, type Confine } from "./sandbox.ts";
 import type { Build, Difference, Verdict } from "./types.ts";
 
 export interface BrowserTest {
@@ -215,6 +216,7 @@ export async function judgeBrowserTests(
     return verdict("broken", explanation, [reason]);
   }
   const { passed, failures } = first;
+  const nothing = `Not one browser test passed with ${after.id}, nor with ${before.id}`;
   if (!failures.length)
     return passed.length
       ? verdict("fine", `${passed.length} browser tests pass with ${after.id}`)
@@ -236,20 +238,32 @@ export async function judgeBrowserTests(
       before: `passes with ${before.id}`,
       after: firstLines(failure.message),
     }));
+  // When all fail with both, it is rather the computer than the tests, and nothing is known.
+  if (!reasons.length && !passed.length && !again.passed.length)
+    return unclear(nothing, { ...first, problem: failures[0]?.message });
   return reasons.length
     ? verdict("broken", `Browser tests that fail with ${after.id} only: ${reasons.length}`, reasons)
     : verdict("fine", `The tests that fail with ${after.id} do not pass with ${before.id} either`);
 }
 
 /**
- * A browser for tests that run in the sandbox, in which Chromium itself does not start on a Mac. Only
- * this computer can reach it.
+ * A browser for the tests that Claude runs, for a Mac: its sandbox does not let Chromium start. Only
+ * this computer can reach it, and it runs in a sandbox of its own, with a profile that is thrown away.
+ * On Linux none is needed.
  */
-export async function startBrowser(folder: string): Promise<{ url: string; stop: () => void }> {
-  const args = ["playwright", "run-server", "--host", "127.0.0.1", "--port", "0"];
-  const child = spawn("npx", args, {
-    cwd: folder,
-    env: plainEnvironment(),
+export async function startBrowser(
+  { playwright, profile }: { playwright: string; profile: string },
+  confineWith: Confine = confine,
+): Promise<{ url: string; stop: () => void } | undefined> {
+  if (process.platform !== "darwin") return undefined;
+  mkdirSync(profile, { recursive: true });
+  const limits = { writable: [profile], readable: [playwright], home: profile };
+  const server = [join(playwright, ".bin/playwright"), "run-server"];
+  const where = ["--host", "127.0.0.1", "--port", "0"];
+  const [program, ...args] = confineWith([process.execPath, ...server, ...where], limits);
+  const child = spawn(program!, args, {
+    cwd: profile,
+    env: confinedEnvironment(limits),
     stdio: ["ignore", "pipe", "inherit"],
     detached: true,
   });

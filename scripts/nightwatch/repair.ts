@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import {
@@ -13,8 +13,9 @@ import {
 } from "./browser-tests.ts";
 import { askClaude, type Answer, type Request } from "./claude.ts";
 import { outputOf, plainEnvironment, run as runCommand, type Run } from "./command.ts";
-import { guard, isProtected, OWN_FILES, type AllowedFiles, type ChangedFile } from "./guard.ts";
+import { guard, OWN_FILES, type AllowedFiles, type ChangedFile } from "./guard.ts";
 import { isTakenFromBefore, lostTests, runUnitTests, type UnitTestRun } from "./original-tests.ts";
+import { confine, confinedRun, type Confine } from "./sandbox.ts";
 import { describeRejection, describeTask } from "./task.ts";
 import { definesChecks } from "./tests-in-source.ts";
 import type { Build, Cause, Comparison, Repair, Subject, Verdict } from "./types.ts";
@@ -22,7 +23,10 @@ import { installedSource } from "./upstream.ts";
 
 export interface RepairSteps {
   install: (id: string) => Promise<Build>;
-  /** With `repaired`, the subject is shown in the first build and the repaired one in the second. */
+  /**
+   * With `repaired`, the subject is shown in the first build and the repaired one in the second. That
+   * runs what Claude wrote, so it has to happen in the sandbox, see `confinedCompare`.
+   */
   compare: (
     subject: Subject,
     before: Build,
@@ -36,6 +40,7 @@ export interface RepairSteps {
   unitTests?: typeof runUnitTests;
   browserTests?: { list: typeof listBrowserTests; run: typeof runBrowserTests };
   browser?: typeof startBrowser;
+  confine?: Confine;
 }
 
 export interface RepairTarget {
@@ -50,7 +55,9 @@ export interface RepairTarget {
   steps: RepairSteps;
   /** Ids of the builds it is checked with besides the new one. Read from the repository if left out. */
   checkWith?: string[];
-  /** What builds and checks it, as in `npm run build`. */
+  /** What writes the bundle. */
+  build?: string[];
+  /** What has to pass besides the original tests, as in `npm run lint`. */
   checks?: string[][];
   allowed?: AllowedFiles;
   /** Whether it has unit tests that Vitest runs. */
@@ -64,8 +71,8 @@ export interface RepairTarget {
   model?: string;
 }
 
+const OWN_BUILD = ["npm", "run", "build"];
 const OWN_CHECKS = [
-  ["npm", "run", "build"],
   ["npm", "run", "format:check"],
   ["npm", "run", "lint"],
   ["npm", "run", "typecheck"],
@@ -143,7 +150,7 @@ function worktreesOf(repository: string, folder: string, run: Run) {
     await outputOf(run, install, { folder: path, environment: plainEnvironment() });
   };
   return {
-    async add(name: string, commit: string): Promise<Worktree> {
+    async add(name: string, commit: string, hasPackages = true): Promise<Worktree> {
       const path = join(folder, name);
       await remove(path);
       mkdirSync(folder, { recursive: true });
@@ -154,7 +161,7 @@ function worktreesOf(repository: string, folder: string, run: Run) {
       // Asked for now: later a file in the worktree could name another repository.
       const ask = ["git", "-C", path, "rev-parse", "--absolute-git-dir"];
       const gitFolder = (await outputOf(run, ask)).trim();
-      await addPackages(path);
+      if (hasPackages) await addPackages(path);
       const place = [`--git-dir=${gitFolder}`, `--work-tree=${path}`];
       return {
         path,
@@ -192,7 +199,8 @@ function checkerOf(
   worktrees: ReturnType<typeof worktreesOf>,
 ) {
   const { subject, repository, steps, browserTests = [], checks = OWN_CHECKS } = target;
-  const { run = runCommand, unitTests = runUnitTests } = steps;
+  const { run = runCommand, unitTests = runUnitTests, confine: confineWith = confine } = steps;
+  const { build: buildCommand = OWN_BUILD, allowed = OWN_FILES } = target;
   const { browserTests: browser = { list: listBrowserTests, run: runBrowserTests } } = steps;
   const { good, bad } = ends;
   const show = (path: string): Promise<string> =>
@@ -213,11 +221,22 @@ function checkerOf(
     return [pinned.trim(), lowest.homeassistant];
   };
 
-  const runChecks = async (folder: string): Promise<Objection[]> => {
-    for (const command of checks) {
-      const { code, stdout, stderr, isTimedOut } = await run(command, {
+  /** Runs what Claude wrote: it reaches its own worktree, the output and this computer's network. */
+  const runIn = (folder: string, output: string, readable: string[] = []): Run =>
+    confinedRun(
+      run,
+      { writable: [folder, output], readable, home: join(output, "home") },
+      confineWith,
+    );
+
+  const runChecks = async (
+    folder: string,
+    output: string,
+    commands: string[][],
+  ): Promise<Objection[]> => {
+    for (const command of commands) {
+      const { code, stdout, stderr, isTimedOut } = await runIn(folder, output)(command, {
         folder,
-        environment: plainEnvironment(),
         seconds: CHECK_SECONDS,
       });
       const name = `\`${command.join(" ")}\``;
@@ -235,6 +254,20 @@ function checkerOf(
       run,
     ));
 
+  const warm = new Set<string>();
+  /**
+   * Starts a build once with the files as they were before, outside the sandbox: Home Assistant then
+   * loads packages that it lacks, which it cannot do later. Whether a test passes does not matter.
+   */
+  const warmUp = async (build: Build, output: string): Promise<void> => {
+    if (warm.has(build.id)) return;
+    const [first] = await expected();
+    const filter = first ? filterFor([first]) : [];
+    const where = join(output, `${build.id}-first-start`);
+    await browser.run((await originalWorktree()).path, build, { filter, output: where, run });
+    warm.add(build.id);
+  };
+
   const judgeTests = async (
     build: Build,
     reference: Build,
@@ -244,6 +277,8 @@ function checkerOf(
   ): Promise<Verdict> => {
     let runs = 0;
     const all = await expected();
+    await warmUp(reference, output);
+    await warmUp(build, output);
     const testsIn =
       (folder: string, one: Build): RunTests =>
       async (tests) => {
@@ -251,7 +286,7 @@ function checkerOf(
         const found = await browser.run(folder, one, {
           filter: tests ? filterFor(tests) : only,
           output: join(output, `${build.id}-tests-${runs}`),
-          run,
+          run: runIn(folder, output, [one.environment]),
         });
         return withMissing(found, tests ?? all);
       };
@@ -272,21 +307,39 @@ function checkerOf(
 
   return async (
     commit: string,
-    changes: ChangedFile[],
     output: string,
-  ): Promise<{ commit: string; objections: Objection[]; checkedWith: Repair["checkedWith"] }> => {
+  ): Promise<{
+    commit: string;
+    flags: string[];
+    objections: Objection[];
+    checkedWith: Repair["checkedWith"];
+  }> => {
     const checkedWith: Repair["checkedWith"] = [];
-    const check = await worktrees.add("check", commit);
-    const known = (await check.git("ls-tree", "-r", "-z", "--name-only", start)).split("\0");
-    const settings = known.filter((path) => path && isProtected(path));
-    if (settings.length) await check.git("checkout", "--quiet", start, "--", ...settings);
-    const failed = await runChecks(check.path);
-    if (failed.length) return { commit, objections: failed, checkedWith };
-    // The built file is the one that was made here, whatever was in the worktree of Claude.
-    await check.git("add", "--all");
-    if ((await check.git("status", "--porcelain")).trim())
-      await check.git("commit", "--quiet", "--amend", "--no-edit");
-    const built = (await check.git("rev-parse", "HEAD")).trim();
+    mkdirSync(output, { recursive: true });
+    const nothing = { commit, flags: [], checkedWith };
+
+    // Built before anything else of the repair runs, and only the bundle is taken from there.
+    const bundle = relative(resolve(repository), resolve(subject.bundle));
+    const building = await worktrees.add("building", commit);
+    const notBuilt = await runChecks(building.path, output, [buildCommand]);
+    if (notBuilt.length) return { ...nothing, objections: notBuilt };
+    const built = join(building.path, bundle);
+    if (!existsSync(built) || !lstatSync(built).isFile())
+      return { ...nothing, objections: [{ text: `The build did not write ${bundle}` }] };
+    const final = await worktrees.add("final", commit, false);
+    copyFileSync(built, join(final.path, bundle));
+    await final.git("add", "--", bundle);
+    await final.git("commit", "--quiet", "--amend", "--no-edit");
+    const sha = (await final.git("rev-parse", "HEAD")).trim();
+    // From here on the commit is never touched again: what is checked is what is handed over.
+    const changes = await changesSince(final.git, start);
+    const { rejections, flags } = guard(changes, allowed);
+    const result = { commit: sha, flags, checkedWith };
+    if (rejections.length) return { ...result, objections: rejections.map((text) => ({ text })) };
+
+    const check = await worktrees.add("check", sha);
+    const failed = await runChecks(check.path, output, checks);
+    if (failed.length) return { ...result, objections: failed };
 
     const objections: Objection[] = changes
       .filter(({ path, before, after }) =>
@@ -298,11 +351,13 @@ function checkerOf(
       }));
 
     // What decides: the tests as they were before, over the sources of the repair.
-    const deciding = await worktrees.add("deciding", built);
+    const deciding = await worktrees.add("deciding", sha);
     await restoreTests(deciding.git, start, changes);
     if (target.hasUnitTests ?? true) {
-      unitsBefore ??= await unitTests((await originalWorktree()).path, run);
-      const lost = lostTests(unitsBefore, await unitTests(deciding.path, run));
+      const { path } = await originalWorktree();
+      unitsBefore ??= await unitTests(path, runIn(path, output));
+      const units = await unitTests(deciding.path, runIn(deciding.path, output));
+      const lost = lostTests(unitsBefore, units);
       // The tests of the repair pass, so they pass only because they were changed.
       if (lost.length)
         objections.push({
@@ -339,7 +394,7 @@ function checkerOf(
           const found = await browser.run(check.path, build, {
             filter: changedSpecs,
             output: join(output, `${id}-new-tests`),
-            run,
+            run: runIn(check.path, output, [build.environment]),
           });
           const titles = found.failures.map(({ title, message }) => `${title}: ${message}`);
           if (!found.hasStarted || titles.length)
@@ -363,7 +418,7 @@ function checkerOf(
       // The next try is worth more than the full list.
       break;
     }
-    return { commit: built, objections, checkedWith };
+    return { ...result, objections };
   };
 }
 
@@ -385,7 +440,7 @@ export async function repair(
 ): Promise<Repair> {
   const { repository, branch, steps, browserTests = [], isSealed = false, model } = target;
   const { base = "origin/main", attempts = ATTEMPTS, limits = LIMITS } = target;
-  const { checks = OWN_CHECKS, allowed = OWN_FILES } = target;
+  const { build = OWN_BUILD, checks = OWN_CHECKS, allowed = OWN_FILES } = target;
   const { ask = askClaude, run = runCommand, browser = startBrowser } = steps;
   const { before: good, after: bad } = verdict.comparison;
   const folder = resolve(target.folder);
@@ -420,15 +475,22 @@ export async function repair(
       .filter((file) => existsSync(file))
       .map((file) => readFileSync(file, "utf8"))
       .join("\n\n");
-    if (browserTests !== false) remote = await browser(work.path);
+    if (browserTests !== false) {
+      // Not the packages in the worktree: Claude can change those.
+      const playwright = join((await worktrees.add("browser", start)).path, "node_modules");
+      const profile = join(folder, "browser-profile");
+      remote = await browser({ playwright, profile }, steps.confine);
+    }
     const task = describeTask({
       verdict,
       cause,
       rules,
       sources,
       isSealed,
-      checks: checks.map((command) => command.join(" ")),
-      ...(remote && { browserTests: "npx playwright test --project=desktop <file> -g <title>" }),
+      checks: [build, ...checks].map((command) => command.join(" ")),
+      ...(browserTests !== false && {
+        browserTests: "npx playwright test --project=desktop <file> -g <title>",
+      }),
     });
     let prompt = task;
     let session: string | undefined;
@@ -446,8 +508,9 @@ export async function repair(
       await work.git("commit", "--quiet", "--message", `fix: ${title}`);
       const commit = (await work.git("rev-parse", "HEAD")).trim();
       await work.git("reset", "--quiet", "--soft", start);
-      const checked = await check(commit, changes, join(folder, `attempt-${attempt}`));
+      const checked = await check(commit, join(folder, `attempt-${attempt}`));
       result.commit = checked.commit;
+      result.flags = checked.flags.length ? checked.flags : flags;
       result.checkedWith = checked.checkedWith;
       return checked.objections;
     };
@@ -467,7 +530,8 @@ export async function repair(
         readable: [...sources.map((source) => source.folder), ...new Set(pictures)],
         needed: [
           bad.environment,
-          join(homedir(), ".local/share/uv"),
+          // Not the folder above: it may hold a sign-in.
+          join(homedir(), ".local/share/uv/python"),
           join(homedir(), "Library/Caches/ms-playwright"),
           join(homedir(), ".cache/ms-playwright"),
           // Other branches may hold the solution.

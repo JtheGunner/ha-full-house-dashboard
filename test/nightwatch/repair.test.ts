@@ -115,9 +115,12 @@ async function repairWith(
     base: "main",
     branch: "fix/picker",
     folder: join(root, "work"),
-    checks: [
-      ["node", "-e", 'require("fs").writeFileSync("dist/ha-full-house-dashboard.js", "fresh")'],
+    build: [
+      "node",
+      "-e",
+      'const fs = require("fs"); fs.writeFileSync("dist/ha-full-house-dashboard.js", "fresh"); fs.writeFileSync("src/by-build.ts", "");',
     ],
+    checks: [["node", "-e", 'require("fs").writeFileSync("src/by-check.ts", "")']],
     steps: {
       install: async (id) => buildOf(id),
       compare: async (_, before, after, __, repaired) => {
@@ -169,6 +172,8 @@ async function repairWith(
           };
         },
       },
+      // What the sandbox itself does is tested on its own, where there is one.
+      confine: (command) => command,
       browser: async () => ({ url: "ws://127.0.0.1:1", stop: () => undefined }),
       ...more.steps,
     },
@@ -203,6 +208,11 @@ describe("a repair", () => {
     expect(git("rev-parse", "fix/picker")).toBe(result.commit);
     expect(git("show", "fix/picker:dist/ha-full-house-dashboard.js")).toBe("fresh");
     expect(git("log", "-1", "--format=%s", "fix/picker")).toBe("fix: Use the new picker");
+    // Neither the build nor the checks can bring a file along that nobody looked at.
+    expect(git("diff", "--name-only", "main", "fix/picker").split("\n")).toEqual([
+      "dist/ha-full-house-dashboard.js",
+      "src/card.ts",
+    ]);
     expect(git("status", "--porcelain")).toBe("");
     expect(git("worktree", "list").split("\n")).toHaveLength(1);
   });

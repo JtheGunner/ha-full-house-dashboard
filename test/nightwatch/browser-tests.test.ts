@@ -67,9 +67,17 @@ describe("browser tests", () => {
   it.each([
     ["pass", [], [passes]],
     ["pass when they are repeated", [], [fails, passes]],
-    ["fail with the old build as well", [fails], [fails, fails]],
+    [
+      "fail with the old build as well",
+      [fails],
+      [{ ...fails, passed: [{ ...ROOMS, title: "other" }] }, fails],
+    ],
   ])("are fine when they %s", async (_, before, after) => {
     expect((await judge([...before], [...after])).result).toBe("fine");
+  });
+
+  it("are unclear when not one passes with either build", async () => {
+    expect((await judge([fails], [fails, fails])).result).toBe("unclear");
   });
 
   it("are unclear when none was run", async () => {

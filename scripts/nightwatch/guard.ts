@@ -68,10 +68,6 @@ const PROTECTED: [RegExp, string][] = [
   [/(^|\/)(package(-lock)?\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml)$/, "packages"],
   [/(^|\/)[\w.-]+\.config\.[cm]?[jt]s$|(^|\/)tsconfig[\w.-]*\.json$/, "how checks are run"],
 ];
-/** Whether a file decides how a repair is checked, so that it is always taken from the base. */
-export const isProtected = (path: string): boolean =>
-  PROTECTED.some(([pattern]) => pattern.test(path));
-
 /** What `test` and `expect` may be imported from in a new file. */
 const TEST_MODULES = /^(vitest|@playwright\/test|test\/e2e\/support\/fixtures)$/;
 const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
