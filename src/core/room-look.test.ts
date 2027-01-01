@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { contrast, parseColor } from "./color";
+import { MODES, NASTY, pagesOf, randomColors } from "../../test/backgrounds";
+import type { Backgrounds } from "./background";
+import { groundsOver, type Layer, type Surfaces } from "./background-legible";
+import { BLACK, contrast, mix, parseColor, type Rgb } from "./color";
 import { roomStyle } from "./room-look";
 import { RoomCard } from "../cards/room-card";
-import { backgroundValues } from "./background-paint";
-import { ROOM_COLORS, STYLES } from "./tokens";
+import { backgroundValues, surfacesOf } from "./background-paint";
+import { skyColors } from "./scenes";
+import { TIMES } from "./time-of-day";
+import { type Mode, ROOM_COLORS, STYLES } from "./tokens";
 
 const value = (css: string, name: string): string =>
   new RegExp(`--fh-${name}: ([^;]+);`).exec(css)?.[1] ?? "";
@@ -88,8 +93,99 @@ describe("roomStyle", () => {
       expect(roomStyle({ ...common, style, themeColor })).toBe(roomStyle({ ...common, style }));
   });
 
-  it("leaves sky and focus as they are", () => {
-    for (const style of ["sky", "focus"] as const)
+  it("leaves focus and theme as they are", () => {
+    for (const style of ["focus", "theme"] as const)
       expect(roomStyle({ color: "1, 2, 3", style, mode: "dark", isLit: true, lamps: [] })).toBe("");
+  });
+
+  describe("in sky", () => {
+    const lit = (mode: Mode, color: string, backgrounds?: Backgrounds): string =>
+      roomStyle({ color, style: "sky", mode, isLit: true, lamps: [], backgrounds });
+    /** The stops of the glow, from its middle to its edge. */
+    const stopsOf = (css: string): Layer[] =>
+      [...value(css, "glow").matchAll(/rgba\((\d+, \d+, \d+), ([\d.]+)\)/g)].map((match) => ({
+        color: parseColor(match[1]!)!,
+        alpha: Number(match[2]),
+      }));
+    /** Every colour the tile has on this page, from the middle of the glow to its edge. */
+    const groundsOn = (page: Rgb, css: string, surfaces: Surfaces): Rgb[] => {
+      const card = groundsOver(page, surfaces)[2]!;
+      const [{ color, alpha }] = stopsOf(css) as [Layer];
+      return Array.from({ length: 11 }, (_, step) => mix(color, 10 * alpha * step, card));
+    };
+    function expectLegibleTile(css: string, grounds: Rgb[], mode: Mode, name: string): void {
+      const text = surfacesOf("sky", mode, {}, false).textOn;
+      const [, soft, share] = /rgba\((\d+, \d+, \d+), ([\d.]+)\)/.exec(value(css, "text-soft-on"))!;
+      const icon = parseColor(value(css, "icon-on"))!;
+      const quiet = (ground: Rgb): Rgb => mix(parseColor(soft!)!, 100 * Number(share), ground);
+      const lowest = (colorOn: (ground: Rgb) => Rgb): number =>
+        Math.min(...grounds.map((ground) => contrast(colorOn(ground), ground)));
+      expect(
+        lowest(() => text),
+        `text, ${name}`,
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(lowest(quiet), `soft text, ${name}`).toBeGreaterThanOrEqual(4.5);
+      expect(
+        lowest(() => icon),
+        `icon, ${name}`,
+      ).toBeGreaterThanOrEqual(3);
+      const onIcon = parseColor(value(css, "on-icon"))!;
+      expect(contrast(onIcon, icon), `icon on its disc, ${name}`).toBeGreaterThanOrEqual(3);
+    }
+
+    it.each(MODES)("keeps a lit room legible at every time of day, %s", (mode) => {
+      const surfaces = surfacesOf("sky", mode, {}, false);
+      for (const color of [...ROOM_COLORS, ...extremes]) {
+        const css = lit(mode, color);
+        for (const time of TIMES) {
+          const grounds = skyColors(mode, time).flatMap((page) => groundsOn(page, css, surfaces));
+          expectLegibleTile(css, grounds, mode, `${color}, ${time}`);
+        }
+      }
+    });
+
+    it.each(MODES)("keeps a lit room legible in front of own colours, %s", (mode) => {
+      for (const colors of [...NASTY, ...randomColors(20)]) {
+        const own = { colors };
+        const values = backgroundValues(own, "sky", mode, {})!;
+        const surfaces = surfacesOf("sky", mode, {}, false);
+        for (const color of [...ROOM_COLORS, ...extremes]) {
+          const css = lit(mode, color, { sky: own });
+          const grounds = pagesOf(values.background!).flatMap((page) =>
+            groundsOn(page, css, surfaces),
+          );
+          expectLegibleTile(css, grounds, mode, `${color} on ${colors.join(" ")}`);
+        }
+      }
+    });
+
+    it.each(MODES)("keeps a lit room legible in front of a picture, %s", (mode) => {
+      const surfaces = surfacesOf("sky", mode, {}, true);
+      for (const color of [...ROOM_COLORS, ...extremes]) {
+        const css = lit(mode, color, { sky: { image: "/local/beach.jpg" } });
+        expectLegibleTile(css, groundsOn(BLACK, css, surfaces), mode, color);
+      }
+    });
+
+    it.each(MODES)("glows in the colour of the room, %s", (mode) => {
+      const shown = ROOM_COLORS.map((color) => {
+        const css = lit(mode, color);
+        const [middle, , edge] = stopsOf(css);
+        expect(middle!.color).toEqual(parseColor(color));
+        expect(middle!.alpha, color).toBeGreaterThanOrEqual(mode === "light" ? 0.2 : 0.4);
+        expect(edge!.alpha).toBe(0);
+        // The surface is that of the page, so that an own background can still change it.
+        expect(css).not.toContain("--fh-surface");
+        return value(css, "icon-on");
+      });
+      expect(new Set(shown).size).toBe(ROOM_COLORS.length);
+    });
+
+    it("gives a room at rest no colour", () => {
+      for (const mode of MODES)
+        expect(
+          roomStyle({ color: ROOM_COLORS[0]!, style: "sky", mode, isLit: false, lamps: [] }),
+        ).toBe("");
+    });
   });
 });

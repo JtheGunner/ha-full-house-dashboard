@@ -300,6 +300,8 @@ const COMMON: Tokens = {
   ...ALIKE,
   // Of the background in the bar; a picture has another one.
   "background-size": "100% 100dvh",
+  // The stops of the light behind the icon of a lit room in `sky`, see `room-look.ts`.
+  glow: "transparent, transparent",
 };
 
 type StyleTokens = (style: StyleName, mode: Mode, time: TimeOfDay) => Tokens;

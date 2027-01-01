@@ -182,6 +182,15 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
         isolation: isolate;
         overflow: hidden;
       }
+      /* The colour of the room shines from behind its icon, over whatever the surface is. */
+      :host([look="sky"]) .surface.on {
+        background: radial-gradient(190px 160px at 30px 30px, var(--fh-glow)), var(--fh-surface-on);
+      }
+      :host([look="sky"]) .surface.on:dir(rtl) {
+        background:
+          radial-gradient(190px 160px at calc(100% - 30px) 30px, var(--fh-glow)),
+          var(--fh-surface-on);
+      }
       /* The icon of the room once more, large and cut off by the tile. */
       .mark {
         position: absolute;
@@ -410,6 +419,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       isLit,
       lamps,
       themeColor: this.dashboard.theme_color ? themeColor() : undefined,
+      backgrounds: this.dashboard.backgrounds,
     });
     return html`<div class="surface ${isLit ? "on" : ""}" style=${look} lang=${languageOf(hass)}>
       ${

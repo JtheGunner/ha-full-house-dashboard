@@ -196,7 +196,7 @@ export const sv: Locale = {
   rooms_note_taken_over:
     "Du ordnar själv rummen på kontrollpanelen. Namn, ikon och färg gäller för alla kort.",
   no_rooms: "Inga rum än. Koppla dina enheter till områden i Home Assistant.",
-  room_color: "Färg (syns i Lampsken och Rumsfärger)",
+  room_color: "Färg (syns i Lampsken, Rumsfärger och Himmel)",
   automatic_color: "Automatisk färg",
   sort_by_name: "Sortera efter namn",
   hidden_devices: "Dolda enheter",
@@ -609,7 +609,7 @@ export const sv: Locale = {
   room_note: "Rummen är de områden i Home Assistant som har enheter",
   as_room: "Tomt: som i rummet",
   as_device: "Tomt: som på enheten",
-  room_color_note: "Utan val: som i rummet. Stilarna Himmel, Enkel och Tema visar inga rumsfärger.",
+  room_color_note: "Utan val: som i rummet. Stilarna Enkel och Tema visar inga rumsfärger.",
   wide: "Dubbelt så brett",
   subtitle: "Andra raden",
   subtitle_note: "Tomt: vad som är i gång i rummet, till exempel ”2 lampor tända”",

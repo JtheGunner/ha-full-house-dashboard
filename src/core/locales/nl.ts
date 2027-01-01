@@ -200,7 +200,7 @@ export const nl: Locale = {
   rooms_note_taken_over:
     "Je rangschikt de kamers zelf op het dashboard. Naam, icoon en kleur gelden voor alle kaarten.",
   no_rooms: "Nog geen kamers. Wijs je apparaten in Home Assistant toe aan ruimtes.",
-  room_color: "Kleur (zichtbaar in Lamplicht en Kamerkleuren)",
+  room_color: "Kleur (zichtbaar in Lamplicht, Kamerkleuren en Hemel)",
   automatic_color: "Automatische kleur",
   sort_by_name: "Sorteren op naam",
   hidden_devices: "Verborgen apparaten",
@@ -623,7 +623,7 @@ export const nl: Locale = {
   as_room: "Leeg: zoals bij de kamer",
   as_device: "Leeg: zoals bij het apparaat",
   room_color_note:
-    "Zonder keuze: zoals bij de kamer. De stijlen Hemel, Effen en Thema tonen geen kamerkleuren.",
+    "Zonder keuze: zoals bij de kamer. De stijlen Effen en Thema tonen geen kamerkleuren.",
   wide: "Twee keer zo breed",
   subtitle: "Tweede regel",
   subtitle_note: "Leeg: wat er in de kamer gebeurt, zoals “2 lampen aan”",
