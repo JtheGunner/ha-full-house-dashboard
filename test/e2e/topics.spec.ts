@@ -431,6 +431,9 @@ test.describe("on a phone of 360 px", () => {
       expect(long).toEqual(usual);
       // Those of Security and of Today.
       await expect(page.locator("fh-moment-card .tile", { hasText: name })).toHaveCount(2);
+      await expect(page.locator("fh-topic-card", { hasText: name })).toHaveCount(2);
+      await expect(page.locator("fh-field-card", { hasText: name })).toHaveCount(2);
+      await expect(entryOf(page, name)).toHaveCount(5);
 
       const entries = await page
         .getByRole("navigation", { name: en.pages })

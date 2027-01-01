@@ -74,4 +74,5 @@ export async function dragFinger(page: Page, from: Locator, x: number, y: number
     await page.waitForTimeout(16);
   }
   await touch("touchEnd", []);
+  await client.detach();
 }
