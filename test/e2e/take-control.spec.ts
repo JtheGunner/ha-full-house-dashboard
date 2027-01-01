@@ -2,11 +2,12 @@ import type { Page } from "@playwright/test";
 import { t } from "../../src/core/i18n";
 import { en } from "../../src/core/locales/en";
 import type { HomeAssistantClient } from "./support/client";
-import { savePlainDashboard } from "./support/dashboards";
+import { dashboardPath, saveDashboard, savePlainDashboard } from "./support/dashboards";
 import { deviceOf } from "./support/devices";
 import { expect, test, type Press } from "./support/fixtures";
 import { asGuest } from "./support/guest";
 import { watchLayout } from "./support/layout";
+import { entryOf, nameField, namesOf, openPages, save } from "./support/pages-settings";
 import { takeControl } from "./support/take-control";
 
 const TYPE = "custom:full-house";
@@ -237,4 +238,52 @@ test("the tiles of Projects and Technology stay for administrators after taking 
       await expect(entry(guest, name)).toHaveCount(0);
     }
   });
+});
+
+test("a page is renamed after taking control, on its tile and in the bar", async ({
+  page,
+  dashboard,
+  press,
+  homeAssistant,
+}, { project }) => {
+  const NAME = "Chores";
+  await saveDashboard(homeAssistant, dashboardPath(project.name), {
+    views: [{ title: "Garden", path: "garden", cards: [] }],
+  });
+  await page.goto(`${dashboard}/home`);
+  await takeControl(page, press);
+  const before = await saved(homeAssistant, dashboard);
+
+  // Without loading the page again: the cards are still those of the strategy.
+  const dialog = await openPages(page, press);
+  await expect(namesOf(dialog)).toHaveText([
+    en.bar_home,
+    en.today,
+    en.topic_household,
+    en.topic_security,
+    en.field_development,
+    en.field_technology,
+    "Garden",
+  ]);
+  // Home Assistant edits the pages of the user now.
+  await expect(dialog.getByRole("button", { name: `${en.move}: Garden` })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: `${en.edit}: Garden` })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: `${en.remove}: Garden` })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: en.add_page })).toHaveCount(0);
+  await (await nameField(dialog, press, en.topic_household)).fill(NAME);
+  await save(dialog, press);
+
+  const tile = page.locator("fh-topic-card", { hasText: NAME });
+  for (const isReloaded of [false, true]) {
+    if (isReloaded) await page.reload();
+    await expect(tile).toBeVisible();
+    await expect(entryOf(page, NAME)).toBeVisible();
+    await expect(entryOf(page, en.topic_household)).toHaveCount(0);
+  }
+  const after = await saved(homeAssistant, dashboard);
+  expect(after.full_house).toMatchObject({ topics: { names: { household: NAME } } });
+  expect(after.views).toEqual(before.views);
+  // The title of the page is a card that the user changes there.
+  await press(tile);
+  await expect(page.locator("fh-header-card h1")).toHaveText(en.topic_household);
 });
