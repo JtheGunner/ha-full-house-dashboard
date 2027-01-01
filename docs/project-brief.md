@@ -78,8 +78,8 @@ Home Assistant calls `generate(config, hass)` and shows the dashboard configurat
 
 "Edit dashboard" in the menu of the dashboard opens them (`src/strategy/settings-editor.ts`; what each change does to the configuration is in `src/core/settings-edit.ts`):
 
-- Title, style, the colour of the style `focus`, in `lamplight` the colour of the theme, and weather
-- Own background of the style that is chosen, for the whole day or for single times of day, with a preview. Only what is own is stored
+- General: title and weather
+- Style and background, closed at first: the style, the colour of the style `focus`, in `lamplight` the colour of the theme, and the own background of the style that is chosen, for the whole day or for single times of day, with a preview. Only what is own is stored
 - Rooms: order, name, icon, colour, hidden or not
 - Moment area: on or off, height, and its rules with "Otherwise" as the last row. A button adds suggestions (`suggest` in `src/core/moment/edit.ts`); a rule with the same name and kind is left alone
 - Hidden devices

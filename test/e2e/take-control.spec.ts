@@ -33,7 +33,9 @@ async function chooseStyle(page: Page, press: Press, label: string): Promise<voi
   await press(page.getByRole("button", { name: en.dashboard_settings }));
   const dialog = page.getByRole("dialog", { name: en.dashboard_settings });
   await expect(dialog).toBeVisible();
-  await press(dialog.locator("ha-selector-select").first());
+  const look = dialog.locator("[data-group=style_and_background]");
+  await press(look.locator("> summary"));
+  await press(look.locator("ha-selector-select").first());
   await press(page.getByText(label, { exact: true }).last());
   await press(dialog.getByRole("button", { name: en.save, exact: true }));
   await expect(dialog).toBeHidden();

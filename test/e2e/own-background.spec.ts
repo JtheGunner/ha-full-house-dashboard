@@ -225,7 +225,11 @@ async function openSettings(
   texts: typeof en = en,
 ): Promise<Locator> {
   await press(page.getByRole("button", { name: texts.dashboard_settings }));
-  const settings = page.locator("fh-settings-dialog fh-background-settings");
+  const group = page.locator("fh-settings-dialog [data-group=style_and_background]");
+  const settings = group.locator("fh-background-settings");
+  await expect(group).toBeVisible();
+  await expect(settings).toBeHidden();
+  await press(group.locator("> summary"));
   await expect(settings.locator("h3")).toBeVisible();
   return settings;
 }

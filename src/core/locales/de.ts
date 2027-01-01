@@ -182,6 +182,7 @@ export const de: Locale = {
   name: "Name",
   icon: "Symbol",
   path: "Adresse",
+  style_and_background: "Stil und Hintergrund",
   style: "Stil",
   style_lamplight: "Lampenlicht – Räume leuchten im Licht ihrer Lampen",
   style_rooms: "Raumfarben – jeder Raum hat seine eigene",

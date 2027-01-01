@@ -233,6 +233,7 @@ export const uk: Locale = {
   name: "Назва",
   icon: "Значок",
   path: "Адреса",
+  style_and_background: "Стиль і тло",
   style: "Стиль",
   style_lamplight: "Світло ламп — кімнати сяють світлом своїх ламп",
   style_rooms: "Кольори кімнат — кожна кімната має власний",

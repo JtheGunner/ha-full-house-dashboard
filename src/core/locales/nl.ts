@@ -185,6 +185,7 @@ export const nl: Locale = {
   name: "Naam",
   icon: "Icoon",
   path: "Adres",
+  style_and_background: "Stijl en achtergrond",
   style: "Stijl",
   style_lamplight: "Lamplicht – kamers gloeien in het licht van hun lampen",
   style_rooms: "Kamerkleuren – elke kamer heeft een eigen kleur",

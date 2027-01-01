@@ -176,6 +176,7 @@ export const zhHans: Locale = {
   name: "名称",
   icon: "图标",
   path: "地址",
+  style_and_background: "风格和背景",
   style: "风格",
   style_lamplight: "灯光：房间随灯光的颜色发光",
   style_rooms: "房间颜色：每个房间都有自己的颜色",

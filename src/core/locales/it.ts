@@ -183,6 +183,7 @@ export const it: Locale = {
   name: "Nome",
   icon: "Icona",
   path: "Indirizzo",
+  style_and_background: "Stile e sfondo",
   style: "Stile",
   style_lamplight: "Luce delle lampade – le stanze brillano alla luce delle loro lampade",
   style_rooms: "Colori delle stanze – ogni stanza ha il suo",
