@@ -428,6 +428,26 @@ const LEFT_CARDS: [string, Partial<TopicCards>][] = [
   ["no card", {}],
 ];
 
+describe("the tiles of Projects and Technology on a dashboard edited by hand", () => {
+  const placed = (...fieldTopics: string[]): string[] => {
+    const hass = HOMES.hobbyCoder!();
+    const config = configOf();
+    const discovery = discoveryOf(hass, config, buildHome(hass, config));
+    const cards = { ...NO_CARDS, fieldTopics: new Set(fieldTopics) };
+    return placedByHand(discovery, cards).layout.fieldTiles.map(({ topic }) => topic);
+  };
+
+  it("are those that it has, whatever the selection would decide", () => {
+    expect(placed()).toEqual([]);
+    expect(placed("projects")).toEqual(["projects"]);
+    expect(placed("projects_technology")).toEqual(["projects_technology"]);
+  });
+
+  it("are none for a topic that does not exist", () => {
+    expect(placed("energy", "projects")).toEqual(["projects"]);
+  });
+});
+
 /** What the buttons change, also those that one of them asks for. */
 const effectsOf = (choices: Choice[]): Choice[] =>
   choices.flatMap((choice) => choice.asks ?? [choice]);
