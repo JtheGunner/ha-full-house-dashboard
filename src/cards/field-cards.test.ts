@@ -11,6 +11,7 @@ import {
 } from "../../test/homes/topic-pages";
 import { find, findAll, mount, textOf, withState } from "../../test/mount";
 import { adminOf } from "../../test/found";
+import { limit } from "../../test/speed";
 import { topicHass } from "../../test/topics";
 import type { Page } from "../core/bar";
 import type { FullHouseConfig, TopicsConfig } from "../core/config";
@@ -587,6 +588,6 @@ describe("a developer with 45 repositories, 44 projects and 2000 entities", () =
       times.push(performance.now() - start);
     }
     // The fastest, because a busy computer only ever adds time.
-    expect(Math.min(...times)).toBeLessThan(1);
+    expect(Math.min(...times)).toBeLessThan(limit(1));
   });
 });

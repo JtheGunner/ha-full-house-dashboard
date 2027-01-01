@@ -21,6 +21,7 @@ import { suggestionsOf } from "../found/suggestions";
 import { alikeSubject, leaveAllOut } from "../found/field-choices";
 import { foundIn } from "../found/lines";
 import { checksWith } from "../../../test/presence";
+import { limit } from "../../../test/speed";
 import { buildHome } from "../home-model";
 import type { HomeAssistant } from "../types";
 import { type Discovery, discoveryOf } from "./discovery";
@@ -366,10 +367,6 @@ describe.each(Object.keys(HOMES))("in %s", (name) => {
       }
   });
 });
-
-/** The computers of GitHub differ, and the slow ones take half as long again as the limits allow. */
-const SLOWNESS = process.env.CI ? 2 : 1;
-const limit = (milliseconds: number): number => milliseconds * SLOWNESS;
 
 /** The fastest of several runs, because a busy computer only ever adds time. */
 function fastest(run: () => unknown): number {
