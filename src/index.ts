@@ -30,7 +30,7 @@ import { MomentContentView } from "./components/moment-content";
 import { MonthGrid } from "./components/month-grid";
 import { FullHouseSlider } from "./components/slider";
 import { FullHouseSwitch } from "./components/switch";
-import { guardButtons } from "./components/tap-guard";
+import { guardTaps } from "./components/tap-guard";
 import { t } from "./core/i18n";
 import { installTokens } from "./core/tokens";
 import { EmbeddedCard } from "./popup/embedded-card";
@@ -113,7 +113,7 @@ export function register(): void {
   // Only the copy whose popup is used knows whether one is open.
   if (!customElements.get("fh-popup")) {
     skipLeftoverEntries();
-    guardButtons();
+    guardTaps();
   }
   for (const [tag, constructor] of Object.entries(ELEMENTS)) {
     if (!customElements.get(tag)) customElements.define(tag, constructor);

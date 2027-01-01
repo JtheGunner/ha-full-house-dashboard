@@ -303,6 +303,26 @@ describe("fh-media-controls", () => {
     expect(find(element, 'button[aria-label="Play"]')).toBe(play);
   });
 
+  it("makes no list another one", async () => {
+    const modes = (fan: boolean) => ({
+      supported_features: CLIMATE.TARGET | CLIMATE.PRESET | (fan ? CLIMATE.FAN : 0),
+      temperature: 20,
+      fan_modes: ["low", "high"],
+      preset_modes: ["eco", "away"],
+    });
+    const { element, hass } = await controls("fh-climate-controls", {
+      id: "climate.a",
+      state: "heat",
+      attributes: modes(true),
+    });
+    const nameOf = (list: Element): string | null => list.getAttribute("aria-label");
+    const before = findAll(element, "select");
+    element.hass = withState(hass, "climate.a", "heat", modes(false));
+    await element.updateComplete;
+    expect(findAll(element, "select").map(nameOf)).toEqual(["Preset"]);
+    expect(before.map(nameOf)).toEqual(["Fan speed", "Preset"]);
+  });
+
   it("falls back to volume steps", async () => {
     const { element, calls } = await controls(
       "fh-media-controls",

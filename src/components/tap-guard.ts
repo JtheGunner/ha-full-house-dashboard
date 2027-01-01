@@ -40,15 +40,21 @@ class Presses {
   }
 
   /**
-   * The press a click ends, which is over with it. A click of the keyboard long after a tap has
+   * The press that was lifted just before this event. A click of the keyboard long after a tap has
    * nothing to do with it.
    */
-  endedBy(click: Event): Press | undefined {
+  liftedBefore(event: Event): Press | undefined {
     const { last } = this;
     if (last?.liftedAt === undefined) return undefined;
-    this.last = undefined;
-    const elapsed = timeOf(click) - last.liftedAt;
+    const elapsed = timeOf(event) - last.liftedAt;
     return elapsed >= 0 && elapsed < CLICK_MS ? last : undefined;
+  }
+
+  /** The press a click ends, which is over with it. */
+  endedBy(click: Event): Press | undefined {
+    const press = this.liftedBefore(click);
+    if (this.last?.liftedAt !== undefined) this.last = undefined;
+    return press;
   }
 }
 
@@ -83,32 +89,38 @@ export class TapGuard {
   };
 }
 
-const buttonIn = (path: EventTarget[]): HTMLButtonElement | undefined =>
-  path.find((target) => target instanceof HTMLButtonElement);
+/** What a tap sets off or opens. */
+const CONTROLS = "button, select, summary, a";
 
-/** Whether a button belongs to this project, not to Home Assistant or to a card of somebody else. */
-function isOurs(button: HTMLButtonElement): boolean {
-  const root = button.getRootNode();
+const controlIn = (path: EventTarget[]): Element | undefined =>
+  path.find((target): target is Element => target instanceof Element && target.matches(CONTROLS));
+
+/** Whether something belongs to this project, not to Home Assistant or to a card of somebody else. */
+function isOurs(control: Element): boolean {
+  const root = control.getRootNode();
   return root instanceof ShadowRoot && root.host.localName.startsWith(OUR_ELEMENTS);
 }
 
 /**
- * Lets a tap count only on the button it began on, in everything of this project. When something
- * moves under a finger, the click goes to what lies there when the finger is lifted. It listens on
- * the whole page, because one card can push another one away.
+ * Lets a tap count only on the button, list or link it began on, in everything of this project. When
+ * something moves under a finger, the click goes to what lies there when the finger is lifted. It
+ * listens on the whole page, because one card can push another one away.
  *
- * It compares elements. Draw buttons that can come and go with `repeat` and a key, or Lit makes the
+ * It compares elements. Draw what can come and go with a key (`repeat`, `keyed`), or Lit makes the
  * one below the finger another one.
  */
-export function guardButtons(): void {
+export function guardTaps(): void {
   const presses = new Presses(window);
+  const check = (event: Event, press: Press | undefined): void => {
+    const control = controlIn(event.composedPath());
+    if (press && control && isOurs(control) && controlIn(press.path) !== control) keepBack(event);
+  };
+  const capture = { capture: true };
+  // After a finger was lifted, this comes before the click, and opens a list of the browser.
   window.addEventListener(
-    "click",
-    (event) => {
-      const press = presses.endedBy(event);
-      const clicked = buttonIn(event.composedPath());
-      if (press && clicked && isOurs(clicked) && buttonIn(press.path) !== clicked) keepBack(event);
-    },
-    { capture: true },
+    "mousedown",
+    (event) => check(event, presses.liftedBefore(event)),
+    capture,
   );
+  window.addEventListener("click", (event) => check(event, presses.endedBy(event)), capture);
 }

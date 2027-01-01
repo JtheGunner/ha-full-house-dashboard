@@ -3,7 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 interface Finger {
   down: () => Promise<void>;
   up: () => Promise<void>;
-  /** What is below it: the button, or what it says. */
+  /** What is below it: the button or list, or what it says. */
   below: () => Promise<string>;
 }
 
@@ -31,7 +31,7 @@ export async function fingerOn(page: Page, target: Locator): Promise<Finger> {
         const buttonOf = (element: Element | null): Element | null => {
           if (!element) return null;
           const { host } = element.getRootNode() as ShadowRoot;
-          return element.closest("button") ?? buttonOf(host ?? null);
+          return element.closest("button, select") ?? buttonOf(host ?? null);
         };
         const button = buttonOf(deepest(document));
         return button?.getAttribute("aria-label") ?? button?.textContent?.trim() ?? "";

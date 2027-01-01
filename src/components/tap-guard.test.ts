@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { guardButtons, TapGuard } from "./tap-guard";
+import { guardTaps, TapGuard } from "./tap-guard";
 
 let openSince: number;
 let host: HTMLElement;
@@ -80,9 +80,9 @@ describe("TapGuard", () => {
   });
 });
 
-describe("guardButtons", () => {
+describe("guardTaps", () => {
   // Once for the page, as in the dashboard.
-  beforeAll(() => guardButtons());
+  beforeAll(() => guardTaps());
 
   const pressed = vi.fn();
   const on = (target: HTMLElement, types: string[], init: PointerEventInit = {}): void => {
@@ -125,6 +125,20 @@ describe("guardButtons", () => {
     expect(pressed).not.toHaveBeenCalled();
     on(second, TAP);
     expect(pressed.mock.calls).toEqual([["fh-second"]]);
+  });
+
+  it("keeps back what opens a list of the browser, which does not wait for the click", () => {
+    const select = document.createElement("select");
+    second.after(select);
+    const opened = vi.fn((event: Event) => event.defaultPrevented);
+    select.addEventListener("mousedown", opened);
+    on(first, ["pointerdown", "pointerup"]);
+    on(select, ["mousedown", "click"]);
+    expect(opened).not.toHaveBeenCalled();
+    on(select, ["pointerdown", "pointerup", "mousedown", "click"]);
+    // A mouse is still down then.
+    on(select, ["pointerdown", "mousedown", "pointerup", "click"]);
+    expect(opened.mock.results.map(({ value }) => value as boolean)).toEqual([false, false]);
   });
 
   it("leaves Home Assistant and the cards of others alone", () => {

@@ -1,4 +1,5 @@
 import { css, html, LitElement, nothing, type CSSResultGroup, type TemplateResult } from "lit";
+import { keyed } from "lit/directives/keyed.js";
 import { repeat } from "lit/directives/repeat.js";
 import { domainOf, isUnavailable } from "../../core/state";
 import type { HassEntityState, HomeAssistant } from "../../core/types";
@@ -217,13 +218,16 @@ export abstract class DeviceControls extends LitElement {
     pick?: (option: string) => void,
   ): TemplateResult {
     return html`<div class="select">
-      <select
-        aria-label=${name}
-        ?disabled=${disabled}
-        @change=${(event: Event) => pick?.((event.target as HTMLSelectElement).value)}
-      >
-        ${options}
-      </select>
+      ${keyed(
+        name,
+        html`<select
+          aria-label=${name}
+          ?disabled=${disabled}
+          @change=${(event: Event) => pick?.((event.target as HTMLSelectElement).value)}
+        >
+          ${options}
+        </select>`,
+      )}
       <ha-icon .icon=${"mdi:chevron-down"} aria-hidden="true"></ha-icon>
     </div>`;
   }

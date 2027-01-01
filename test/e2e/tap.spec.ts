@@ -9,6 +9,8 @@ import { changeState, stateOf } from "./support/states";
 const LEAK = "binary_sensor.bath_leak";
 const PLAYER = "media_player.living_tv";
 const PREVIOUS_TRACK = 16;
+const VOLUME = 4 | 8;
+const SOURCES = 2048;
 const INK = "sensor.printer_black";
 /** In the order of their tiles. */
 const TILES = ["climate.bath_heating", "fan.kitchen_purifier", "fan.bedroom_fan"];
@@ -128,6 +130,39 @@ test.describe("what has moved below a finger takes no tap", () => {
       expect((await stateOf(PLAYER)).state).toBe(state);
     } finally {
       await changeState(PLAYER, state, { supported_features: features });
+    }
+  });
+
+  test("in a popup, on a list of the browser", async ({ page, dashboard, homeAssistant, press }, {
+    project,
+  }) => {
+    const { state, attributes } = await stateOf(PLAYER);
+    const features = Number(attributes.supported_features) | SOURCES;
+    await savePlainDashboard(homeAssistant, dashboardPath(project.name), [
+      { type: "custom:fh-entity-card", entity: PLAYER },
+    ]);
+    const choice = { source_list: ["TV", "Radio"], source: "TV" };
+    try {
+      await changeState(PLAYER, state, { ...choice, supported_features: features });
+      await page.goto(`${dashboard}/plain`);
+      await press(page.locator("fh-entity-card").getByRole("button").first());
+      const list = dialogOn(page).getByRole("combobox", { name: "Source" });
+      await expect(list).toBeVisible();
+      const isOpen = (): Promise<boolean> => list.evaluate((select) => select.matches(":open"));
+      const { again } = await pressWhile(
+        page,
+        dialogOn(page).getByRole("button", { name: "Mute" }),
+        () =>
+          changeState(PLAYER, state, {
+            volume_level: null,
+            supported_features: features & ~VOLUME,
+          }),
+      );
+      expect(await isOpen()).toBe(false);
+      await again();
+      await expect.poll(isOpen).toBe(true);
+    } finally {
+      await changeState(PLAYER, state, { ...attributes, source_list: null, source: null });
     }
   });
 

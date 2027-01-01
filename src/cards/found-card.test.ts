@@ -1504,6 +1504,21 @@ describe("fields of life and suggestions on fh-found-card", () => {
       expect(findAll(next, ".source")).toHaveLength(2);
     });
 
+    it("makes no button that of another integration when the order changes", async () => {
+      const other = value("other", "thing");
+      const { element, server } = await open([...football, other]);
+      await openRest(element);
+      const before = button(element, "Add: mystery_other");
+      const more = many(4, (index) => value("other", `more_${index}`));
+      element.hass = connect(fixtureHass(AREAS, [...football, other, ...more]), server);
+      await settle(element);
+      expect(findAll(element, ".source").map((line) => textOf(line).split(" ")[0])).toEqual([
+        "mystery_other",
+        "mystery_Football",
+      ]);
+      expect(button(element, "Add: mystery_other")).toBe(before);
+    });
+
     describe("what waits for a question", () => {
       const old = (entities: FixtureEntity[]): FixtureEntity[] =>
         entities.map((entity) => ({ ...entity, updated: "2020-01-01T00:00:00Z" }));
