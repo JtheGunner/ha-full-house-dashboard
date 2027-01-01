@@ -399,6 +399,7 @@ const NO_CARDS: TopicCards = {
   topicTiles: new Set(),
   topicPages: new Set(),
   hasRobots: false,
+  hasMachines: false,
   machines: new Set(),
   hasHintsCard: false,
   hasHints: false,
@@ -413,6 +414,7 @@ const LEFT_CARDS: [string, Partial<TopicCards>][] = [
       topicTiles: new Set(["household", "security"]),
       topicPages: new Set(["household", "security"]),
       hasRobots: true,
+      hasMachines: true,
       hasToday: true,
       headerTopics: new Set(["household", "security"]),
     },
@@ -425,6 +427,7 @@ const LEFT_CARDS: [string, Partial<TopicCards>][] = [
   ],
   ["only pages", { topicPages: new Set(["security", "household"]) }],
   ["only the robots", { hasRobots: true }],
+  ["only the list of machines and robots", { hasRobots: true, hasMachines: true }],
   ["no card", {}],
 ];
 

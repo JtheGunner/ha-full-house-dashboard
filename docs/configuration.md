@@ -491,6 +491,7 @@ Several devices as device cards side by side.
 | ----------- | -------------------------------------------------------------------------------------------------------- | ---------- |
 | `entities`  | The devices, in this order. Each is an id, or `entity` with `name` and `icon`. Required without `robots` | –          |
 | `robots`    | `true`, instead of `entities`: the robots that vacuum, mop or mow, as the topic Household has them       | –          |
+| `machines`  | `true`, together with `robots`: in front of them the machines that the topic Household has               | –          |
 | `full_name` | `true`: keep the name of the room in the automatic names                                                 | Left out   |
 
 ```yaml
@@ -503,7 +504,7 @@ entities:
 full_name: true
 ```
 
-While the list is empty, the card asks you to choose devices. With `robots: true` it follows [`topics`](#topics) and `hide`, and is empty without a robot, or says so where there is no machine either; the page of Household uses it. A list with `entities` always shows exactly these devices.
+While the list is empty, the card asks you to choose devices. With `robots: true` it follows [`topics`](#topics) and `hide`, and is empty without a robot, or says so where there is no machine either; the page of Household uses it together with `machines: true`, which the visual editor does not offer. A list with `entities` always shows exactly these devices.
 
 ### Active now card
 

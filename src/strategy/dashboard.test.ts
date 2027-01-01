@@ -235,8 +235,13 @@ describe("topics", () => {
       .slice(1)
       .map(({ cards }) =>
         cards
-          .map(({ type, heading, entity, entities, robots }) =>
-            [heading ?? type.replace("custom:", ""), entity ?? entities ?? (robots && "robots")]
+          .map(({ type, heading, entity, entities, machines, robots }) =>
+            [
+              heading ?? type.replace("custom:", ""),
+              entity ?? entities,
+              machines && "machines",
+              robots && "robots",
+            ]
               .filter(Boolean)
               .join(" "),
           )
@@ -317,8 +322,7 @@ describe("topics", () => {
   it("have machines and vacuums in one section and the lines in another", () => {
     const views = viewsOf([...MACHINES, ...vacuum("robot", "living")]);
     expect(sections(views.find(({ path }) => path === "topic-household")!)).toEqual([
-      "Devices, fh-appliance-card sensor.washer, fh-appliance-card sensor.dryer, " +
-        "fh-devices-card robots",
+      "Devices, fh-devices-card machines robots",
       "fh-household-card",
     ]);
     const plants = ["a", "b"].map((name) => unregistered(`plant.${name}`));
@@ -332,14 +336,13 @@ describe("topics", () => {
     expect(shared.at(-1)!.title).toBe("At home");
     const both = [
       "Security, fh-security-card",
-      "Household, fh-appliance-card sensor.washer, fh-devices-card robots",
+      "Household, fh-devices-card machines robots",
       "fh-household-card",
     ];
     expect(sections(shared.at(-1)!)).toEqual(both);
     expect(sections(viewsOf([...washer!, ...DOORS]).at(-1)!)).toEqual(both);
     expect(sections(viewsOf([...MACHINES, ...contact("front")]).at(-1)!)).toEqual([
-      "Household, fh-appliance-card sensor.washer, fh-appliance-card sensor.dryer, " +
-        "fh-devices-card robots",
+      "Household, fh-devices-card machines robots",
       "fh-household-card",
       "Security, fh-security-card",
     ]);

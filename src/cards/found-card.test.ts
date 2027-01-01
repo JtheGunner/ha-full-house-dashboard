@@ -774,8 +774,16 @@ describe("a choice after Home Assistant has taken control", () => {
     expect(placed(next.element).none).toBeUndefined();
     next.element.remove();
     forgetDashboards();
+    const list = { type: "custom:fh-devices-card", machines: true, robots: true };
+    const one = await open([...DOORS, ...ROBOTS, ...washer], {
+      server: takenOver([tile("security"), list]),
+    });
+    expect(placed(one.element).Household).toHaveLength(3);
+    expect(placed(one.element).none).toBeUndefined();
+    one.element.remove();
+    forgetDashboards();
     // A list with devices of its own is none of Household.
-    const own = { type: "custom:fh-devices-card", robots: true, entities: ["light.a"] };
+    const own = { ...list, entities: ["light.a"] };
     const last = await open([...DOORS, ...ROBOTS], { server: takenOver([tile("security"), own]) });
     expect(placed(last.element).none).toHaveLength(2);
   });

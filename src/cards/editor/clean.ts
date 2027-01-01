@@ -19,6 +19,7 @@ const OPTIONS = new Set([
   "hide_subtitle",
   "hide_value",
   "icon",
+  "machines",
   "name",
   "next_event",
   "robots",

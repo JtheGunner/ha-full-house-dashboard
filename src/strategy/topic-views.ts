@@ -151,28 +151,24 @@ function householdSections(
   { household, security }: Tile,
 ): GeneratedSection[] {
   if (household.length === 0) return [];
-  const machines = household.flatMap(({ program }) => (program ? [program.state] : []));
-  const hasDevices = machines.length > 0 || household.some(({ ability }) => ability === "cleans");
+  const hasDevices = household.some(({ ability, program }) => program || ability === "cleans");
   const isShared = security.length > 0;
   const lines = {
     type: "custom:fh-household-card",
     dashboard: config,
     below_heading: isShared,
   };
-  const devices = [
-    ...machines.map((entity) => ({
-      type: "custom:fh-appliance-card",
-      dashboard: config,
-      entity,
-    })),
-    // Not their ids: after "Take control" the list still follows the choices of the user. Also
-    // without a robot, because it says when the last device is gone.
-    ...(hasDevices ? [{ type: "custom:fh-devices-card", dashboard: config, robots: true }] : []),
-  ];
+  // Not their ids: after "Take control" the list still follows the choices of the user.
+  const devices = {
+    type: "custom:fh-devices-card",
+    dashboard: config,
+    machines: true,
+    robots: true,
+  };
   const title = heading(config, t(hass, isShared ? "topic_household" : "devices"));
-  if (devices.length === 0) return [{ type: "grid", cards: [...(isShared ? [title] : []), lines] }];
+  if (!hasDevices) return [{ type: "grid", cards: [...(isShared ? [title] : []), lines] }];
   return [
-    { type: "grid", cards: [title, ...devices] },
+    { type: "grid", cards: [title, devices] },
     { type: "grid", cards: [lines] },
   ];
 }

@@ -7,7 +7,7 @@ import { isTopic } from "../topics/summary";
 /** What the cards of Household list, apart from its tile. */
 function listedInHousehold(
   { items: { household } }: Discovery,
-  { topicPages, hasRobots, machines }: TopicCards,
+  { topicPages, hasRobots, hasMachines, machines }: TopicCards,
 ): Rated[] {
   // Its lines have a robot or a machine without parts only while it needs the user.
   const lasting = household.filter(({ ability }) => ability === "wears" || ability === "care");
@@ -16,7 +16,7 @@ function listedInHousehold(
     ({ ability, program, thing }) =>
       lines.has(thing) ||
       (hasRobots && ability === "cleans") ||
-      (program !== undefined && machines.has(program.state)),
+      (program !== undefined && (hasMachines || machines.has(program.state))),
   );
 }
 
