@@ -242,7 +242,7 @@ export const cs: Locale = {
   rooms_note_taken_over:
     "Místnosti si na ovládacím panelu uspořádáváte sami. Název, ikona a barva platí pro všechny karty.",
   no_rooms: "Zatím žádné místnosti. Přiřaďte svá zařízení k oblastem v Home Assistantu.",
-  room_color: "Barva (viditelná ve stylech Světlo lamp a Barvy místností)",
+  room_color: "Barva (viditelná ve stylech Světlo lamp, Barvy místností a Obloha)",
   automatic_color: "Automatická barva",
   sort_by_name: "Seřadit podle názvu",
   hidden_devices: "Skrytá zařízení",
@@ -828,7 +828,7 @@ export const cs: Locale = {
   as_room: "Prázdné: jako u místnosti",
   as_device: "Prázdné: jako u zařízení",
   room_color_note:
-    "Bez výběru: jako u místnosti. Styly Obloha, Jednoduchý a Motiv barvy místností nezobrazují.",
+    "Bez výběru: jako u místnosti. Styly Jednoduchý a Motiv barvy místností nezobrazují.",
   wide: "Dvojnásobná šířka",
   subtitle: "Druhý řádek",
   subtitle_note: "Prázdné: co se v místnosti děje, například „2 světla svítí“",

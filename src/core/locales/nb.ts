@@ -195,7 +195,7 @@ export const nb: Locale = {
   rooms_note_taken_over:
     "Du plasserer rommene selv på dashbordet. Navn, ikon og farge gjelder for alle kort.",
   no_rooms: "Ingen rom ennå. Koble enhetene dine til områder i Home Assistant.",
-  room_color: "Farge (vises i Lampelys og Romfarger)",
+  room_color: "Farge (vises i Lampelys, Romfarger og Himmel)",
   automatic_color: "Automatisk farge",
   sort_by_name: "Sorter etter navn",
   hidden_devices: "Skjulte enheter",
@@ -606,7 +606,7 @@ export const nb: Locale = {
   room_note: "Rom er områdene i Home Assistant som har enheter",
   as_room: "Tomt: som i rommet",
   as_device: "Tomt: som på enheten",
-  room_color_note: "Uten valg: som i rommet. Stilene Himmel, Enkel og Tema viser ingen romfarger.",
+  room_color_note: "Uten valg: som i rommet. Stilene Enkel og Tema viser ingen romfarger.",
   wide: "Dobbelt så bredt",
   subtitle: "Andre linje",
   subtitle_note: "Tomt: det som skjer i rommet, for eksempel «2 lys på»",

@@ -197,7 +197,7 @@ export const ptBR: Locale = {
   rooms_note_taken_over:
     "É você quem organiza os cômodos na dashboard. O nome, o ícone e a cor valem para todos os cartões.",
   no_rooms: "Ainda não há cômodos. Atribua seus dispositivos a áreas no Home Assistant.",
-  room_color: "Cor (aparece em Luz das lâmpadas e Cores dos cômodos)",
+  room_color: "Cor (aparece em Luz das lâmpadas, Cores dos cômodos e Céu)",
   automatic_color: "Cor automática",
   sort_by_name: "Ordenar por nome",
   hidden_devices: "Dispositivos ocultos",
@@ -612,7 +612,7 @@ export const ptBR: Locale = {
   as_room: "Vazio: igual ao cômodo",
   as_device: "Vazio: igual ao dispositivo",
   room_color_note:
-    "Se você não escolher: igual ao cômodo. Os estilos Céu, Cor única e Tema não mostram as cores dos cômodos.",
+    "Se você não escolher: igual ao cômodo. Os estilos Cor única e Tema não mostram as cores dos cômodos.",
   wide: "Com o dobro da largura",
   subtitle: "Segunda linha",
   subtitle_note: "Vazio: o que está acontecendo no cômodo, como “2 luzes acesas”",

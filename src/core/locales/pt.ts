@@ -198,7 +198,7 @@ export const pt: Locale = {
   rooms_note_taken_over:
     "A organização das divisões no painel fica a seu cargo. O nome, o ícone e a cor aplicam-se a todos os cartões.",
   no_rooms: "Ainda não há divisões. Atribua os seus dispositivos a áreas no Home Assistant.",
-  room_color: "Cor (visível em Luz dos candeeiros e Cores das divisões)",
+  room_color: "Cor (visível em Luz dos candeeiros, Cores das divisões e Céu)",
   automatic_color: "Cor automática",
   sort_by_name: "Ordenar por nome",
   hidden_devices: "Dispositivos ocultos",
@@ -611,7 +611,7 @@ export const pt: Locale = {
   as_room: "Vazio: como na divisão",
   as_device: "Vazio: como no dispositivo",
   room_color_note:
-    "Sem uma escolha: como na divisão. Os estilos Céu, Liso e Tema não mostram as cores das divisões.",
+    "Sem uma escolha: como na divisão. Os estilos Liso e Tema não mostram as cores das divisões.",
   wide: "Com o dobro da largura",
   subtitle: "Segunda linha",
   subtitle_note: "Vazio: o que se passa na divisão, por exemplo «2 luzes acesas»",
