@@ -83,6 +83,13 @@ describe("LongPress", () => {
     expect(open).not.toHaveBeenCalled();
   });
 
+  it("opens nothing once the element has moved away from under the finger", () => {
+    press();
+    vi.spyOn(button, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 60, 40, 40));
+    vi.advanceTimersByTime(HOLD_MS);
+    expect(open).not.toHaveBeenCalled();
+  });
+
   it("allows for a finger that trembles", () => {
     press();
     send(window, "pointermove", { clientX: 6, clientY: 6 });

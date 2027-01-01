@@ -5,6 +5,11 @@ interface Finger {
   up: () => Promise<void>;
   /** Moves it up by so many pixels, as for a scroll. */
   moveUp: (pixels: number) => Promise<void>;
+  /**
+   * Comes down and stays until it is a long press, which ends without a click. What the browser
+   * sends then is sent from here: Chromium does it for a finger of a test on a Mac, but not on Linux.
+   */
+  longPress: () => Promise<void>;
   /** What is below it: the button or list, or what it says. */
   below: () => Promise<string>;
 }
@@ -15,8 +20,12 @@ export async function fingerOn(page: Page, target: Locator): Promise<Finger> {
   const { x, y, width, height } = (await target.boundingBox())!;
   const point = { x: x + width / 2, y: y + height / 2 };
   const client = await page.context().newCDPSession(page);
-  const send = async (type: "touchStart" | "touchMove" | "touchEnd", at = point): Promise<void> => {
-    const touchPoints = type === "touchEnd" ? [] : [at];
+  const send = async (
+    type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel",
+    at = point,
+  ): Promise<void> => {
+    const isDown = type === "touchStart" || type === "touchMove";
+    const touchPoints = isDown ? [at] : [];
     await client.send("Input.dispatchTouchEvent", { type, touchPoints });
   };
   return {
@@ -25,6 +34,21 @@ export async function fingerOn(page: Page, target: Locator): Promise<Finger> {
     moveUp: async (pixels) => {
       for (let moved = 10; moved <= pixels; moved += 10)
         await send("touchMove", { x: point.x, y: point.y - moved });
+    },
+    longPress: async () => {
+      await send("touchStart");
+      await page.waitForTimeout(600);
+      await page.evaluate(({ x: clientX, y: clientY }) => {
+        let target = document.elementFromPoint(clientX, clientY);
+        for (let inner = target; inner;) {
+          target = inner;
+          const next: Element | null = inner.shadowRoot?.elementFromPoint(clientX, clientY) ?? null;
+          inner = next === inner ? null : next;
+        }
+        const init = { bubbles: true, composed: true, cancelable: true, clientX, clientY };
+        target?.dispatchEvent(new PointerEvent("contextmenu", init));
+      }, point);
+      await send("touchCancel");
     },
     below: () =>
       page.evaluate((at) => {

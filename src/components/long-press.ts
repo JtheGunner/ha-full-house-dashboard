@@ -10,11 +10,20 @@ const CLICK_MS = 400;
 const AFTERMATH = ["click", "contextmenu"];
 
 interface Press {
+  element: Element;
   pointerId: number;
+  /** Where the finger came down; it stays within `MOVE_PX` of it. */
   x: number;
   y: number;
   open: () => void;
   isOpened: boolean;
+}
+
+/** Whether the element still lies where the finger came down. */
+function isBelow({ element, x, y }: Press): boolean {
+  if (!element.isConnected) return false;
+  const { left, right, top, bottom } = element.getBoundingClientRect();
+  return x >= left && x <= right && y >= top && y <= bottom;
 }
 
 function keepBack(event: Event): void {
@@ -46,8 +55,9 @@ export class LongPress implements ReactiveController {
     this.forget();
     if (!event.isPrimary || event.button !== 0) return;
     const { pointerId, clientX: x, clientY: y } = event;
-    this.press = { pointerId, x, y, open, isOpened: false };
-    this.timer = setTimeout(() => this.open(), HOLD_MS);
+    const element = event.currentTarget as Element;
+    this.press = { element, pointerId, x, y, open, isOpened: false };
+    this.timer = setTimeout(() => this.onHeld(), HOLD_MS);
     this.listening = new AbortController();
     const options = { capture: true, signal: this.listening.signal };
     // A touch ends where it began. Once that is off the page, the window hears nothing of it.
@@ -65,6 +75,13 @@ export class LongPress implements ReactiveController {
     event.preventDefault();
     if (this.press) this.open();
     else open();
+  }
+
+  /** Like `guardTaps`, which hears nothing of this: it counts only on what the press began on. */
+  private onHeld(): void {
+    const { press } = this;
+    if (press && isBelow(press)) this.open();
+    else this.forget();
   }
 
   private open(): void {
