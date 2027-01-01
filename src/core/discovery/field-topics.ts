@@ -453,6 +453,8 @@ const DEVICES = ["camera", "media_player", "vacuum", "lawn_mower", "climate", "d
 const NO_APP = ["running", "state", "status", "is", "current", "power"];
 /** or only of which kind it is. */
 const KINDS = ["vm", "container", "guest", "machine", "app", "service", "stack"];
+/** Of these, what a device can be itself. An app can be one as well, but not that of a server. */
+const MACHINES = ["vm", "container", "guest", "machine"];
 /** What a key may have that says whether a server itself is there, not its VPN or its UPS. */
 const ITSELF = [...SERVER, ...["", "is", "connected", "connection", "connectivity", "online"]];
 
@@ -465,6 +467,8 @@ interface Machine {
   status?: string;
   /** Each says whether one service runs. */
   running: string[];
+  /** The one of them that says it of the device itself, not of an app or a job on it. */
+  ownRunning?: string;
   /** Whether it has more of a server than a load, which every access point tells, too. */
   isComputer: boolean;
 }
@@ -527,6 +531,10 @@ function machineOf(thing: Thing, facts: Worded[]): Machine {
     );
     return (loads.find(({ words }) => !hasAny(words, PART_OF_LOAD)) ?? loads[0])?.fact.id;
   };
+  const isComputer = facts.some((item) => roleOf(item) !== undefined || tellsServer(item));
+  const running = runningOf(facts);
+  const [own] = running.length === 1 ? facts.filter(({ fact }) => fact.id === running[0]) : [];
+  const ofItself = ["", ...NO_APP, ...(isComputer ? MACHINES : KINDS)];
   return {
     thing,
     facts,
@@ -541,8 +549,9 @@ function machineOf(thing: Thing, facts: Worded[]): Machine {
           hasOnly(words, ITSELF),
       )
     )?.fact.id,
-    running: runningOf(facts),
-    isComputer: facts.some((item) => roleOf(item) !== undefined || tellsServer(item)),
+    running,
+    ...(own && hasOnly(own.words, ofItself) && { ownRunning: own.fact.id }),
+    isComputer,
   };
 }
 
@@ -581,10 +590,10 @@ function addTechnology(result: Technology, group: Group): void {
     isOnServer(machine) ||
     (!carrying.has(machine.thing.id) &&
       !machine.facts.some(tellsServer) &&
-      (machine.running.length === 1 || isBesideGuests(machine)));
+      (machine.ownRunning !== undefined || isBesideGuests(machine)));
   /** Says whether it runs itself; a host with guests is never merely stopped. */
-  const ownRunningOf = ({ thing, running: own }: Machine): string | undefined =>
-    own.length === 1 && !carrying.has(thing.id) ? own[0] : undefined;
+  const ownRunningOf = ({ thing, ownRunning }: Machine): string | undefined =>
+    carrying.has(thing.id) ? undefined : ownRunning;
   const isServer = (machine: Machine): boolean =>
     hasLoad(machine) &&
     (machine.isComputer || machine.running.length > 0 || carrying.has(machine.thing.id));
@@ -618,7 +627,7 @@ function addTechnology(result: Technology, group: Group): void {
       thing: server.thing,
       cpu: server.cpu,
       memory: server.memory,
-      status: server.status ?? (carrying.has(server.thing.id) ? server.running[0] : undefined),
+      status: server.status ?? (carrying.has(server.thing.id) ? server.ownRunning : undefined),
       running: ownRunningOf(server),
     })),
   );
@@ -656,7 +665,7 @@ export function formsTechnology(platform: string, things: Thing[]): boolean {
   );
 }
 
-/** A server with several of them on its own device; a single one says that it runs itself. */
+/** A server with several of them on its own device. */
 const carriesApps = ({ running }: Machine): boolean => running.length > 1;
 
 const faultsIn = (facts: Worded[], running: string | undefined): Fault[] =>

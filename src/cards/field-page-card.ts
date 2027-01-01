@@ -36,6 +36,7 @@ import {
   storageLines,
   technologyNeeds,
 } from "../core/topics/technology";
+import { reportedState } from "../core/state";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, FullHouseCard } from "./base-card";
 import type { FieldCardConfig } from "./field-card";
@@ -54,13 +55,20 @@ interface Opener {
 }
 
 /** What is known of a line that is no longer among those that need the user. */
-const settled = (hass: HomeAssistant, line: FieldLine): FieldLine => ({
-  ...line,
-  text: t(hass, "done"),
-  icon: "mdi:check",
-  level: undefined,
-  isWarning: false,
-});
+function settled(hass: HomeAssistant, line: FieldLine): FieldLine {
+  // Silence does not say that it is done.
+  const isKnown = [line.opens || line.entity]
+    .flat()
+    .every((id) => reportedState(hass, id) !== undefined);
+  return {
+    ...line,
+    ...(isKnown
+      ? { text: t(hass, "done"), icon: "mdi:check" }
+      : { text: t(hass, "device_not_reachable") }),
+    level: undefined,
+    isWarning: false,
+  };
+}
 
 /** The page of Projects, of Technology or of both: what needs the user, a few figures, short lists. */
 export class FieldPageCard extends FullHouseCard<FieldCardConfig> {

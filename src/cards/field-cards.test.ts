@@ -236,6 +236,35 @@ describe("fh-field-page-card", () => {
     expect(content(element)[1]).toBe("Nothing needs you");
   });
 
+  it("does not call done what only fell silent while the page is open", async () => {
+    const failing = repository("station", { ci: "failure", pulls: 2 });
+    const entities = [...PROJECTS, ...failing];
+    const element = await page({ hass: at(entities) });
+    const silent = entities.map((entity) =>
+      entity.device === "station" ? { ...entity, state: "unavailable" } : entity,
+    );
+    await update(element, at(silent));
+    expect(content(element).slice(1, 3)).toEqual([
+      "station: Not reachable",
+      "2 pull requests open: Not reachable",
+    ]);
+    await update(element, at([...PROJECTS, ...repository("station")]));
+    expect(content(element).slice(1, 3)).toEqual(["station: Done", "2 pull requests open: Done"]);
+  });
+
+  it("does not call a full storage done that no longer answers", async () => {
+    const element = await page({
+      hass: at([...MACHINES, ...storage("archive", "main", 94)]),
+      topic: "technology",
+    });
+    await update(
+      element,
+      at([...MACHINES, ...storage("archive", "main", "unavailable", "unavailable")]),
+    );
+    expect(content(element)[1]).toBe("archive: Not reachable");
+    expect(findAll(element, ".warning")).toHaveLength(0);
+  });
+
   it("has servers, storage and the connection of the home", async () => {
     const element = await page({ hass: at(MACHINES), topic: "technology" });
     const lines = content(element);

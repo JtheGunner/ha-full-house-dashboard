@@ -360,6 +360,39 @@ describe("what runs", () => {
     expect(technologyIn([...ownKeys, ...load("box", "mystery_box")]).services).toHaveLength(3);
   });
 
+  describe("as the only app or job of a storage server", () => {
+    const server = (name: string, job: Value, load: string | number = 9): FixtureEntity[] =>
+      device(name, "mystery_vault", [
+        ["cpu", load, PERCENT],
+        ["memory", load, PERCENT],
+        ["pool_free", 3, TB],
+        ["pool_healthy", "off", {}, "binary_sensor"],
+        ["system_alerts_critical", "on", { device_class: "problem" }, "binary_sensor"],
+        job,
+      ]);
+    const jobs: [string, Value][] = [
+      ["an app", ["app_running", "off", RUNNING, "binary_sensor"]],
+      ["a service", ["service_state", "stopped", STATES]],
+      ["a backup", ["backup_state", "idle", { ...STATES, options: ["idle", "running"] }]],
+    ];
+    const needs = (entities: FixtureEntity[]): number => {
+      const hass = fixtureHass({}, entities);
+      return technologyNeeds(hass, found(hass).fieldItems.technology).length;
+    };
+
+    it.each(jobs)("hides no fault of the server while %s does not run", (_, job) => {
+      expect(needs(server("vault", job))).toBe(2);
+      // And it is missed when it does not answer.
+      expect(needs(server("vault", job, "unavailable"))).toBe(3);
+    });
+
+    it.each(jobs)("does not make servers the guests of nothing: %s", (_, job) => {
+      const both = [...server("vault", job), ...server("cellar", job)];
+      expect(technologyIn(both).servers).toHaveLength(2);
+      expect(pagesIn(both)).toEqual(["technology"]);
+    });
+  });
+
   describe("without the load of its host", () => {
     const stopped = guest("mail", "main", { isRunning: false }).map((entity) =>
       entity.id.startsWith("sensor.") ? { ...entity, state: "unavailable" } : entity,
