@@ -346,6 +346,7 @@ export class FullHousePopup extends LitElement {
         if (event.target === event.currentTarget && !this.isEditing) this.close();
       }}
       @hass-more-info=${this.onDetailsRequest}
+      @hass-action=${this.onDetailsRequest}
     >
       ${this.view(hass, target)}
     </dialog>`;

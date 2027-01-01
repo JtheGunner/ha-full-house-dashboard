@@ -13,15 +13,29 @@ declare global {
   }
 }
 
+interface ActionRequest {
+  config?: Record<string, unknown>;
+  action?: string;
+}
+
+/** The entity of an action that Home Assistant is to run, if it would open its details. */
+function detailsOfAction({ config = {}, action }: ActionRequest): unknown {
+  // Like Home Assistant, which opens the details where a card names no action.
+  const chosen = (config[`${action}_action`] ?? { action: "more-info" }) as Record<string, unknown>;
+  return chosen.action === "more-info" ? (chosen.entity ?? config.entity) : undefined;
+}
+
 /**
- * The entity whose details a card asks Home Assistant for. Its own dialog would leave the look of
- * the dashboard, so the request ends here and whoever shows the card opens our popup.
+ * The entity whose details a card asks Home Assistant for, by `hass-more-info` or as its action by
+ * `hass-action`. That dialog would leave the look of the dashboard, so the request ends here and
+ * whoever shows the card opens our popup.
  */
 export function takeDetailsRequest(event: Event): string | undefined {
-  const { detail } = event as CustomEvent<{ entityId?: string | null } | undefined>;
-  if (!detail?.entityId) return undefined;
+  const detail = (event as CustomEvent<Record<string, unknown> | undefined>).detail ?? {};
+  const entityId = event.type === "hass-action" ? detailsOfAction(detail) : detail.entityId;
+  if (typeof entityId !== "string" || !entityId) return undefined;
   event.stopPropagation();
-  return detail.entityId;
+  return entityId;
 }
 
 /** Shows any dashboard card, built-in or from the community, on the shared surface. */

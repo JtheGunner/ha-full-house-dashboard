@@ -206,10 +206,8 @@ export class MomentContentView extends LitElement {
       cards.length > 0
         ? html`<div
             class="cards"
-            @hass-more-info=${(event: Event) => {
-              const entityId = takeDetailsRequest(event);
-              if (entityId) this.popup({ entityId });
-            }}
+            @hass-more-info=${this.onDetailsRequest}
+            @hass-action=${this.onDetailsRequest}
           >
             ${cards.map((card) => this.card(card))}
           </div>`
@@ -223,6 +221,11 @@ export class MomentContentView extends LitElement {
         ${this.hass ? t(this.hass, "card_failed") : ""}: ${String(card)}
       </div>`;
     return html`<fh-embedded-card .hass=${this.hass} .config=${card}></fh-embedded-card>`;
+  }
+
+  private onDetailsRequest(event: Event): void {
+    const entityId = takeDetailsRequest(event);
+    if (entityId) this.popup({ entityId });
   }
 
   private tile(hass: HomeAssistant, tile: MomentTile): TemplateResult {

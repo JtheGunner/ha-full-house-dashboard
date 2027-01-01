@@ -26,7 +26,7 @@ import { openPopup, updatePopup, type PopupTarget } from "./controller";
 import type { FullHouseSwitch } from "../components/switch";
 import { EMPTY_CONFIG } from "../cards/base-card";
 import type { EntityCard } from "../cards/entity-card";
-import type { EmbeddedCard } from "./embedded-card";
+import { takeDetailsRequest, type EmbeddedCard } from "./embedded-card";
 import type { LightControls } from "./controls/light-controls";
 import type { UpkeepControls } from "./controls/upkeep-controls";
 import type { PopupEditor } from "./editor/popup-editor";
@@ -276,6 +276,15 @@ describe("fh-popup", () => {
       expect(await ask(popup, "sensor.tv_power")).toBe(false);
       expect(popup.stack.at(-1)).toEqual({ entityId: "sensor.tv_power" });
       expect(popup.stack).toHaveLength(2);
+    });
+
+    it("does so for a card that lets Home Assistant run its action", async () => {
+      const popup = await open(home(), { entityId: "media_player.tv" });
+      const detail = { config: { entity: "light.one" }, action: "tap" };
+      find(popup, "fh-embedded-card").dispatchEvent(
+        new CustomEvent("hass-action", { detail, bubbles: true, composed: true }),
+      );
+      expect(popup.stack.at(-1)).toEqual({ entityId: "light.one" });
     });
 
     it("stays where it is for the entity it shows", async () => {
@@ -894,6 +903,35 @@ describe("fh-embedded-card", () => {
     await element.updateComplete;
     expect(element.card?.hass).toBe(next);
     expect(create).toHaveBeenCalledOnce();
+  });
+
+  describe("that lets Home Assistant run its action", () => {
+    /** The entity that our popup would open, and whether Home Assistant hears of it. */
+    const ask = (detail: object): [string | undefined, boolean] => {
+      const node = document.body.appendChild(document.createElement("div"));
+      const outside = vi.fn();
+      let entity: string | undefined;
+      node.addEventListener("hass-action", (event) => (entity = takeDetailsRequest(event)));
+      document.body.addEventListener("hass-action", outside, { once: true });
+      node.dispatchEvent(new CustomEvent("hass-action", { detail, bubbles: true, composed: true }));
+      document.body.removeEventListener("hass-action", outside);
+      return [entity, outside.mock.calls.length > 0];
+    };
+    const entity = "light.one";
+
+    it.each([
+      ["asks for the details", { action: "more-info" }, "light.one"],
+      ["asks for those of another", { action: "more-info", entity: "light.two" }, "light.two"],
+      ["says nothing, which means the details", undefined, "light.one"],
+    ])("gets our popup when it %s", (_, tap_action, expected) => {
+      expect(ask({ config: { entity, tap_action }, action: "tap" })).toEqual([expected, false]);
+    });
+
+    it("keeps every other action, also that of a long press", () => {
+      const config = { entity, tap_action: { action: "toggle" }, hold_action: { action: "none" } };
+      expect(ask({ config, action: "tap" })).toEqual([undefined, true]);
+      expect(ask({ config, action: "hold" })).toEqual([undefined, true]);
+    });
   });
 
   it("explains a card that cannot be created", async () => {
