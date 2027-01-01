@@ -35,6 +35,21 @@ describe("roomStyle", () => {
     }
   });
 
+  it.each(
+    (["lamplight", "rooms"] as const).flatMap((style) =>
+      cases.map(([mode, isLit]) => [style, mode, isLit] as const),
+    ),
+  )("keeps an icon legible on a disc in its colour, %s, %s, lit: %s", (style, mode, isLit) => {
+    for (const color of [...ROOM_COLORS, ...extremes]) {
+      const lamps = isLit ? [{ color, brightness: 100 }] : [];
+      const css = roomStyle({ color, style, mode, isLit, lamps });
+      const [icon, disc] = ["on-icon", isLit ? "icon-on" : "icon-rest"].map((name) =>
+        parseColor(value(css, name)),
+      );
+      expect(contrast(icon!, disc!), color).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it("colours only the icon of a dark room in lamplight, and lights the others", () => {
     const common = { color: ROOM_COLORS[0]!, style: "lamplight", mode: "light" } as const;
     const dark = roomStyle({ ...common, isLit: false, lamps: [undefined] });
