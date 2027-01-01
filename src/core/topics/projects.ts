@@ -130,13 +130,31 @@ function pullLine(hass: HomeAssistant, projects: Project[]): FieldLine[] {
 }
 const PULLS_KEY = "pulls";
 
+/** What one integration knows of projects. Those of others are something else and never added to it. */
+export interface Source extends Pick<Development, "projects" | "accounts"> {
+  platform: string;
+}
+
+/** By the integration, always in the same order. */
+export function sourcesOf({ projects, accounts }: Development): Source[] {
+  const platforms = new Set([...projects, ...accounts].map(({ platform }) => platform));
+  return [...platforms].sort().map((platform) => ({
+    platform,
+    projects: projects.filter((project) => project.platform === platform),
+    accounts: accounts.filter((account) => account.platform === platform),
+  }));
+}
+
 export interface Month {
   title: LocaleKey;
   figures: Figure[];
 }
 
 /** At most three figures, each only where somebody knows it. */
-export function projectFigures(hass: HomeAssistant, { projects, accounts }: Development): Month {
+export function projectFigures(
+  hass: HomeAssistant,
+  { projects, accounts }: Pick<Development, "projects" | "accounts">,
+): Month {
   const commits =
     // The total of an account holds those of its projects, and may hold more.
     sumOf(hass, projects, "commits") ?? sumOf(hass, accounts, "commits");
@@ -210,7 +228,7 @@ interface Activity {
 }
 
 export interface SortedProjects {
-  /** Those that somebody worked on lately, the integrations in turns. */
+  /** Those that somebody worked on lately, the last one first. */
   recent: Project[];
   others: Project[];
 }
@@ -221,7 +239,7 @@ export interface SortedProjects {
  */
 export function sortedProjects(
   hass: HomeAssistant,
-  { projects, origins }: Development,
+  { projects, origins }: Pick<Development, "projects" | "origins">,
   now: Date,
 ): SortedProjects {
   const silent = silentIds(hass, origins);
@@ -241,26 +259,15 @@ export function sortedProjects(
         countOf(hass, b.project.open) - countOf(hass, a.project.open),
     );
   const isRecent = ({ at, solved }: Activity): boolean => now.getTime() - at < RECENT || solved > 0;
-  const turns = new Map<string, Project[]>();
-  for (const { project } of all.filter(isRecent)) {
-    const own = turns.get(project.platform) ?? [];
-    own.push(project);
-    turns.set(project.platform, own);
-  }
-  const lists = [...turns.values()];
-  const longest = Math.max(0, ...lists.map((list) => list.length));
-  const recent = Array.from({ length: longest }, (_, index) =>
-    lists.flatMap((list) => list[index] ?? []),
-  ).flat();
   return {
-    recent,
+    recent: all.filter(isRecent).map(({ project }) => project),
     others: all.filter((item) => !isRecent(item)).map(({ project }) => project),
   };
 }
 
 /** What a project says of itself. */
 export function projectLine(hass: HomeAssistant, project: Project, now: Date): FieldLine {
-  const { commits, solved, open, active, builds, pulls, critical } = project;
+  const { commits, solved, open, active, builds, pulls, critical, faults } = project;
   const count = (id: string | undefined, text: LocaleKey, from = 1): string[] => {
     const value = reportedNumber(hass, id);
     return value === undefined || value < from ? [] : [t(hass, text, { count: value })];
@@ -277,8 +284,10 @@ export function projectLine(hass: HomeAssistant, project: Project, now: Date): F
   const entity = active ?? open ?? commits?.id ?? builds[0] ?? critical ?? pulls!;
   const isOfTracker = !active && !commits && builds.length === 0;
   const fallback = isUnavailable(hass.states[entity]) ? t(hass, "unavailable") : t(hass, "quiet");
+  const values = [critical, open, solved?.id, pulls, ...builds, commits?.id, active, ...faults];
   return {
     entity,
+    opens: values.flatMap((id) => id ?? []),
     name: nameOf(hass, project),
     text: pieces.length > 0 ? pieces.join(" · ") : fallback,
     icon: isOfTracker ? TICKET_ICON : "mdi:source-branch",

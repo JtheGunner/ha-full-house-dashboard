@@ -157,10 +157,23 @@ function lookOfState(
   return { icon: "mdi:air-conditioner", ...(isCooling && { kind: "cool" as const }) };
 }
 
-export function lookOf(state: HassEntityState | undefined): { icon: string; kind: KindName } {
+/** Domains that only tell something. */
+const READ_ONLY = ["sensor", "binary_sensor", "event", "image", "device_tracker"];
+
+/** Whether an entity has nothing to press or to set. */
+export const onlyTells = (entityId: string): boolean => READ_ONLY.includes(domainOf(entityId));
+
+export function lookOf(
+  state: HassEntityState | undefined,
+  /** The icon where neither the class nor the domain has one here. */
+  otherIcon?: () => string | undefined,
+): { icon: string; kind: KindName } {
   const cls = state?.attributes.device_class;
   const byKind = (typeof cls === "string" ? CLASS_LOOK[cls] : undefined) ??
-    DOMAIN_LOOK[domainOf(state?.entity_id ?? "")] ?? { icon: "mdi:eye-outline", kind: "media" };
+    DOMAIN_LOOK[domainOf(state?.entity_id ?? "")] ?? {
+      icon: otherIcon?.() ?? "mdi:eye-outline",
+      kind: "media",
+    };
   const look = { ...byKind, ...lookOfState(state) };
   const icon = state?.attributes.icon;
   return typeof icon === "string" ? { ...look, icon } : look;
