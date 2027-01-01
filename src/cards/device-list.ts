@@ -39,5 +39,23 @@ export const deviceCards = (
     ></fh-entity-card>`;
   });
 
+/** The machines of such a list, each by the sensor for its state. */
+export const machineCards = (
+  hass: HomeAssistant,
+  dashboard: FullHouseConfig | undefined,
+  machines: string[],
+  isPill = false,
+): unknown =>
+  repeat(
+    machines,
+    (entity) => entity,
+    (entity) =>
+      html`<fh-appliance-card
+        .hass=${hass}
+        .config=${{ type: "", entity, dashboard }}
+        ?pill=${isPill}
+      ></fh-appliance-card>`,
+  );
+
 export const deviceList = (...list: Parameters<typeof deviceCards>): TemplateResult =>
   html`<div class="devices">${deviceCards(...list)}</div>`;

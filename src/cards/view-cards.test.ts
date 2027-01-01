@@ -1470,6 +1470,8 @@ describe("fh-devices-card", () => {
     [{ entities: [], full_name: "yes" }, /full_name must be true or false/],
     [{ robots: false }, /Full House: entities is required/],
     [{ robots: "yes" }, /robots must be true or false/],
+    [{ machines: true }, /Full House: entities is required/],
+    [{ robots: true, machines: "yes" }, /machines must be true or false/],
   ])("rejects %j", (config, message) => {
     const element = document.createElement("fh-devices-card") as DevicesCard;
     expect(() => element.setConfig({ type: "", ...config } as never)).toThrow(message);
@@ -1981,6 +1983,39 @@ describe("the topics after Home Assistant has taken control", () => {
     expect(await listed(own, { leave_out: ["vacuum.robot"] })).toBe(1);
     // Whoever chooses devices for the generated card has a list of their own.
     expect(await listed({ robots: true, ...own }, { leave_out: ["vacuum.robot"] })).toBe(1);
+  });
+
+  it("decide which machines stand before the robots in the same list", async () => {
+    const robots = vacuum("robot", "bath");
+    const listed = async (config: object, topics: TopicsConfig = {}): Promise<string[]> => {
+      forgetDashboards();
+      const list = await show("fh-devices-card", config, topics, [...robots, ...machine]);
+      const cards = findAll<EntityCard>(list, ".devices > *");
+      return cards.map(({ config }) => config!.entity);
+    };
+    const both = { robots: true, machines: true };
+    expect(await listed(both)).toEqual([WASHER, "vacuum.robot"]);
+    expect(await listed({ robots: true })).toEqual(["vacuum.robot"]);
+    expect(await listed(both, { leave_out: [WASHER] })).toEqual(["vacuum.robot"]);
+    expect(await listed(both, { leave_out: ["vacuum.robot"] })).toEqual([WASHER]);
+    expect(await listed({ ...both, entities: ["light.a"] })).toEqual(["light.a"]);
+  });
+
+  it("tell a machine in the list what it does now", async () => {
+    const list = await show("fh-devices-card", { robots: true, machines: true }, {}, machine);
+    const figure = (): string =>
+      textOf(find(list, "fh-appliance-card").shadowRoot!.querySelector(".figure")!);
+    expect(figure()).toBe("42 min");
+    (list as DevicesCard).hass = withState((list as DevicesCard).hass!, WASHER, "off");
+    await list.updateComplete;
+    await find<LitElement>(list, "fh-appliance-card").updateComplete;
+    expect(figure()).toBe("Off");
+  });
+
+  it("let the list of machines and robots say that nothing is left", async () => {
+    const config = { robots: true, machines: true };
+    const list = await show("fh-devices-card", config, { leave_out: [WASHER] }, machine);
+    expect(textOf(find(list, "p"))).toBe("No machine or robot is left here");
   });
 
   it("let the list of robots say that nothing is left, unless a machine is", async () => {

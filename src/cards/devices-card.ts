@@ -2,12 +2,13 @@ import { css, html, nothing, type TemplateResult } from "lit";
 import { checkOptions, requireOption } from "../core/card-options";
 import { entityIdOf } from "../core/config";
 import { machinesOf } from "../core/discovery/discovery";
+import type { Rated } from "../core/discovery/rating";
 import { languageOf, t } from "../core/i18n";
 import { withoutDoubles } from "../core/light-pairs";
 import { roomGroups } from "../core/room-groups";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
-import { deviceList, deviceListStyles, type DeviceItem } from "./device-list";
+import { deviceCards, deviceListStyles, machineCards, type DeviceItem } from "./device-list";
 import { notice, noticeStyles } from "./notice";
 import { anyDevice, shownRooms } from "./picker";
 
@@ -15,6 +16,8 @@ export interface DevicesCardConfig extends FullHouseCardConfig {
   entities?: DeviceItem[];
   /** Instead of `entities`: the robots that the topic Household has. */
   robots?: boolean;
+  /** Together with `robots`: in front of them the machines, which have cards of their own. */
+  machines?: boolean;
   /** Show the full names, for a list that mixes rooms. */
   full_name?: boolean;
 }
@@ -52,7 +55,12 @@ export class DevicesCard extends FullHouseCard<DevicesCardConfig> {
   }
 
   override setConfig(config: DevicesCardConfig): void {
-    checkOptions(config, { entities: "devices", robots: "flag", full_name: "flag" });
+    checkOptions(config, {
+      entities: "devices",
+      robots: "flag",
+      machines: "flag",
+      full_name: "flag",
+    });
     if (!config.robots) requireOption(config, "entities");
     super.setConfig(config);
   }
@@ -62,7 +70,10 @@ export class DevicesCard extends FullHouseCard<DevicesCardConfig> {
   }
 
   protected override watched(hass: HomeAssistant): string[] {
-    return this.items(hass).map(entityIdOf);
+    return [
+      ...this.machines(hass).flatMap(({ entities }) => entities),
+      ...this.items(hass).map(entityIdOf),
+    ];
   }
 
   /** Devices that the user has chosen stay, whatever is chosen for the topics. */
@@ -72,6 +83,12 @@ export class DevicesCard extends FullHouseCard<DevicesCardConfig> {
     return this.discovery(hass).items.household.flatMap(({ ability, entities }) =>
       ability === "cleans" ? entities : [],
     );
+  }
+
+  private machines(hass: HomeAssistant): Rated[] {
+    const { entities, robots, machines } = this.config ?? {};
+    if (entities || !robots || !machines) return [];
+    return this.discovery(hass).items.household.filter(({ program }) => program);
   }
 
   /** On the page of Household, nothing else would say so once its last device was left out. */
@@ -84,9 +101,16 @@ export class DevicesCard extends FullHouseCard<DevicesCardConfig> {
   protected override render(): TemplateResult | typeof nothing {
     const { hass, config } = this;
     if (!hass || !config) return nothing;
-    const items = this.items(hass);
-    if (items.length === 0)
+    const [machines, items] = [this.machines(hass), this.items(hass)];
+    if (machines.length + items.length === 0)
       return config.entities ? notice(hass, "devices_missing") : this.withoutRobots(hass);
-    return deviceList(hass, this.ownDashboard, items, config.full_name);
+    return html`<div class="devices">
+      ${machineCards(
+        hass,
+        this.ownDashboard,
+        machines.map(({ program }) => program!.state),
+      )}
+      ${deviceCards(hass, this.ownDashboard, items, config.full_name)}
+    </div>`;
   }
 }

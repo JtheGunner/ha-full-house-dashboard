@@ -14,6 +14,9 @@ export interface MachineView {
   state: ProgramState | "unreachable";
   /** The time that is left, else what it does. */
   figure: string;
+  /** Whether the figure is a time, which is short, and not words. */
+  isTime?: boolean;
+  /** What it does, where the figure does not say it, and the program. */
   detail: string;
   /** From 0 to 100. */
   progress?: number;
@@ -106,11 +109,8 @@ function saysOf(
   const figure = (end && timeLeft(hass, end, now)) ?? phase ?? word;
   return {
     figure,
-    detail: [
-      state === "running" || figure === word ? undefined : word,
-      name,
-      doneAt && t(hass, "done_at", { time: doneAt }),
-    ]
+    isTime: end !== undefined,
+    detail: [state === "running" || figure === word ? undefined : word, name]
       .filter((text) => text !== undefined)
       .join(" · "),
     progress: percentOf(hass, program.progress),
