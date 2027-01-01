@@ -57,7 +57,11 @@ export const misfits = (page: Page, own: string[]): Promise<string[]> =>
     };
     const isOutside = ({ left, right, top, bottom }: DOMRect, box: Element | null): boolean => {
       // With more than five pages, the bar at the bottom scrolls sideways.
-      const canScroll = box?.parentElement?.closest("nav .bar") != null;
+      const bar = box?.parentElement?.closest("nav .bar");
+      const canScroll =
+        bar != null &&
+        bar.scrollWidth > bar.clientWidth &&
+        ["auto", "scroll"].includes(getComputedStyle(bar).overflowX);
       if (!canScroll && (left < -TOLERANCE_PX || right > window.innerWidth + TOLERANCE_PX))
         return true;
       // What scrolls is higher than its window.
