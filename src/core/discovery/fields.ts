@@ -10,6 +10,7 @@ import { CARRIERS, KNOWN_FIELDS } from "./integrations";
 import type { Fact, Inventory, Thing } from "./inventory";
 import {
   FIELD_NAMES,
+  isAboutMedia,
   isEveryday,
   isTechnical,
   meaningOf,
@@ -535,7 +536,9 @@ const ANCHORS: Record<FieldName, (own: Reading[], all: Reading[], home: Home) =>
     return meanings.size >= 2 && ["storage", "traffic", "load"].some((name) => meanings.has(name));
   },
   // By key, because a tracker may only ever speak of issues.
-  development: (own) => new Set(own.map(({ fact }) => fact.key)).size >= 3,
+  development: (own) =>
+    new Set(own.map(({ fact }) => fact.key)).size >= 3 &&
+    !own.some(({ thing }) => thing.facts.some(isAboutMedia)),
   energy: (_own, _all, { measuresEnergy: isMeasured }) => isMeasured,
   media: () => true,
   // One sensor or purifier inside silences the whole integration: it makes devices for rooms, and

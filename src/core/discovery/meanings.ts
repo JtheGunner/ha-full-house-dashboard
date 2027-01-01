@@ -49,6 +49,21 @@ const EVERYDAY_CLASSES = [
   "precipitation",
 ];
 
+/** Whoever counts films can count issues, too, but these are about a missing subtitle. */
+const MEDIA = [
+  "movie",
+  "movies",
+  "film",
+  "tv",
+  "episode",
+  "episodes",
+  "video",
+  "audio",
+  "subtitle",
+];
+export const isAboutMedia = ({ key }: Fact): boolean =>
+  key.split("_").some((word) => MEDIA.includes(word));
+
 const isFault = (fact: Fact): boolean =>
   fact.domain === "binary_sensor" && fact.deviceClass === "problem";
 

@@ -158,7 +158,7 @@ describe("fh-field-page-card", () => {
     ]);
     expect(content(await page({ hass }))).toEqual([
       "## Needs you",
-      "station: Build failed · 2 hours ago",
+      "station: Build failed",
       "## This month",
       expect.stringMatching(/^Commits.*: 23$/),
       expect.any(String),

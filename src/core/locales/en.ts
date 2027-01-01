@@ -358,8 +358,6 @@ export const en = {
   storage_full: "{percent} full",
   storage_full_free: "{percent} full, {free} free",
   storage_free: "{free} free",
-  // A server; {time} is a time of today such as "14:20", or a date such as "29 Dec".
-  not_reachable_since: "Not reachable since {time}",
   // What a device or a service reports of itself.
   fault: "Fault",
   // Captions below a number; {unit} is such as "Mbit/s" or "ms". From the internet, to it, and how

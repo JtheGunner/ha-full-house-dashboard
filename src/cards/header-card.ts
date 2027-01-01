@@ -760,7 +760,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
 
   /** "All good" must not stand above a tile that says that something needs the user. */
   private needsInFields(hass: HomeAssistant): boolean {
-    return this.fieldTiles(hass).some((tile) => fieldNeeds(hass, tile, new Date()).length > 0);
+    return this.fieldTiles(hass).some((tile) => fieldNeeds(hass, tile).length > 0);
   }
 
   /**

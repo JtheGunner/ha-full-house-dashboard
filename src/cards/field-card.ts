@@ -62,7 +62,7 @@ export class FieldCard extends FullHouseCard<FieldCardConfig> {
     const { hass, config } = this;
     const tile = hass && this.tile(hass);
     if (!tile || !config) return nothing;
-    const named = loadedNames(hass, () => this.requestUpdate());
+    const named = loadedNames(hass, this);
     const { figure, line, isQuiet } = fieldSummary(named, tile, new Date());
     return html`<div class="surface ${isQuiet ? "quiet" : ""}">
       <span class="icon"><ha-icon .icon=${FIELD_TOPIC_ICONS[config.topic]}></ha-icon></span>

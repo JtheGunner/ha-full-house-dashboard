@@ -41,7 +41,7 @@ function tileOf(hass: HomeAssistant, index = 0): FieldTile {
 }
 const needsOf = (entities: FixtureEntity[]): string[] => {
   const hass = topicHass(entities);
-  return fieldNeeds(hass, tileOf(hass), NOW).map(({ name, text }) => `${name}: ${text}`);
+  return fieldNeeds(hass, tileOf(hass)).map(({ name, text }) => `${name}: ${text}`);
 };
 const summaryOf = (entities: FixtureEntity[]): string => {
   const hass = topicHass(entities);
@@ -75,7 +75,7 @@ describe("what needs the user in the projects", () => {
       ...trackerProject("recipes", { open: 6, critical: 1 }),
     ];
     expect(needsOf(entities)).toEqual([
-      "station: Build failed · 2 hours ago",
+      "station: Build failed",
       "recipes: 1 critical ticket",
       "3 pull requests open: station, garden",
     ]);
@@ -222,7 +222,7 @@ describe("what needs the user in the technology", () => {
     ];
     expect(needsOf(entities)).toEqual([
       "vault system_alerts_critical: Fault",
-      "second: Not reachable since 14:20",
+      "second: Not reachable",
       "archive: 91 % full, 0.7 TB free",
     ]);
   });
@@ -269,7 +269,7 @@ describe("a server that is off", () => {
 
   it("is no fault of a guest that was stopped, until that runs again", () => {
     const home = topicHass([...quietMachines, ...guest("mail", "main", { isRunning: false })]);
-    const needs = (hass: HomeAssistant) => fieldNeeds(hass, tileOf(hass), NOW);
+    const needs = (hass: HomeAssistant) => fieldNeeds(hass, tileOf(hass));
     expect(needs(home)).toEqual([]);
     expect(needs(withState(home, "binary_sensor.mail_status", "on"))).toHaveLength(1);
     expect(watchedOfField(tileOf(home)).needs).toContain("binary_sensor.mail_status");
@@ -319,7 +319,7 @@ describe("the lists of the technology", () => {
       ["second", 62],
     ]);
     expect(serverLines(unknown, technology!)[0]!.text).toMatch(/^unknown$/i);
-    expect(fieldNeeds(unknown, tileOf(unknown), NOW)).toEqual([]);
+    expect(fieldNeeds(unknown, tileOf(unknown))).toEqual([]);
   });
 
   it("do not repeat the storage that is nearly full", () => {

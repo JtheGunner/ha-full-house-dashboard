@@ -300,7 +300,6 @@ export const zhHans: Locale = {
   storage_full: "已用 {percent}",
   storage_full_free: "已用 {percent}，剩余 {free}",
   storage_free: "剩余 {free}",
-  not_reachable_since: "自 {time} 起无法连接",
   fault: "故障",
   net_down: "{unit} 下载",
   net_up: "{unit} 上传",

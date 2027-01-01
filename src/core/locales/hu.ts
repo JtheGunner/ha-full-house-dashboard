@@ -320,7 +320,6 @@ export const hu: Locale = {
   storage_full: "{percent} foglalt",
   storage_full_free: "{percent} foglalt, {free} szabad",
   storage_free: "{free} szabad",
-  not_reachable_since: "Nem elérhető, mióta: {time}",
   fault: "Hiba",
   net_down: "{unit} letöltés",
   net_up: "{unit} feltöltés",

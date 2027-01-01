@@ -6,7 +6,7 @@
 import { entityIdSet, type PageField, type TopicsConfig } from "../config";
 import type { Field, Source } from "./fields";
 import type { Fact, Inventory, Thing } from "./inventory";
-import { isDataRate } from "./meanings";
+import { isAboutMedia, isDataRate } from "./meanings";
 
 export type FieldTopic = "projects" | "technology" | "projects_technology";
 
@@ -347,6 +347,7 @@ function projectOf(thing: Thing, platform: string, facts: Worded[]): Project {
  * its own, or when it was updated.
  */
 function kindOf(project: Project, facts: Worded[]): "project" | "account" | "unclear" | undefined {
+  if (project.thing.facts.some(isAboutMedia)) return undefined;
   const { open, critical, pulls, builds, active, commits, solved } = project;
   const hasTotals = (commits ?? solved) !== undefined;
   if (builds.length > 0 || critical) return "project";
@@ -746,7 +747,10 @@ function connectionsOf(machines: Machine[]): Connection[] {
 }
 
 function connectionOf({ thing, facts }: Machine): Connection | undefined {
-  const speeds = facts.filter(({ fact }) => isSensor(fact) && isDataRate(fact));
+  // A "throughput" or a "speed" can be what goes through it now, which is no measured connection.
+  const speeds = facts.filter(
+    ({ fact, words }) => isSensor(fact) && isDataRate(fact) && hasOnly(words, ["", ...DOWN, ...UP]),
+  );
   const [down, up] = [DOWN, UP].map((wanted) => speeds.find(({ words }) => hasAny(words, wanted)));
   const others = speeds.filter((speed) => speed !== down && speed !== up);
   if (speeds.length === 0 || (!down && !up && others.length > MAX_SPEEDS)) return undefined;

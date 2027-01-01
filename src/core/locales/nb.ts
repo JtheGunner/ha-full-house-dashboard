@@ -308,7 +308,6 @@ export const nb: Locale = {
   storage_full: "{percent} brukt",
   storage_full_free: "{percent} brukt, {free} ledig",
   storage_free: "{free} ledig",
-  not_reachable_since: "Ikke tilgjengelig siden {time}",
   fault: "Feil",
   net_down: "{unit} ned",
   net_up: "{unit} opp",

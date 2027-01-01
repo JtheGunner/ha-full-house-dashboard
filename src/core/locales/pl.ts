@@ -430,7 +430,6 @@ export const pl: Locale = {
   storage_full: "zajęte {percent}",
   storage_full_free: "zajęte {percent}, wolne {free}",
   storage_free: "wolne {free}",
-  not_reachable_since: "Brak połączenia od {time}",
   fault: "Usterka",
   net_down: "{unit} pobierania",
   net_up: "{unit} wysyłania",

@@ -436,7 +436,6 @@ export const uk: Locale = {
   storage_full: "зайнято {percent}",
   storage_full_free: "зайнято {percent}, вільно {free}",
   storage_free: "вільно {free}",
-  not_reachable_since: "Немає зв’язку з {time}",
   fault: "Несправність",
   net_down: "{unit} на завантаження",
   net_up: "{unit} на вивантаження",

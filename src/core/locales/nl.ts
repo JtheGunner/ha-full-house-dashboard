@@ -315,7 +315,6 @@ export const nl: Locale = {
   storage_full: "{percent} vol",
   storage_full_free: "{percent} vol, nog {free} vrij",
   storage_free: "{free} vrij",
-  not_reachable_since: "Niet bereikbaar sinds {time}",
   fault: "Storing",
   net_down: "{unit} download",
   net_up: "{unit} upload",

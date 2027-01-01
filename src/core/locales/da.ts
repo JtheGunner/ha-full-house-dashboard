@@ -308,7 +308,6 @@ export const da: Locale = {
   storage_full: "{percent} brugt",
   storage_full_free: "{percent} brugt, {free} ledig",
   storage_free: "{free} ledig",
-  not_reachable_since: "Ingen forbindelse siden {time}",
   fault: "Fejl",
   net_down: "{unit} ned",
   net_up: "{unit} op",

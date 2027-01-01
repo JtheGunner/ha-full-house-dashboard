@@ -4,7 +4,7 @@ import { languageOf, t, type LocaleKey } from "../i18n";
 import { nameOfDevice, nameOnDevice } from "../names";
 import { formatPercent, isUnavailable, reportedNumber, reportedState, stateText } from "../state";
 import type { HomeAssistant } from "../types";
-import { isSilent, silentLines, silentText, type FieldLine, type Figure } from "./field-pages";
+import { isSilent, silentLines, type FieldLine, type Figure } from "./field-pages";
 import { faultLine } from "./projects";
 
 /** From here on, a storage is nearly full. */
@@ -17,7 +17,6 @@ const STORAGE_ICON = "mdi:harddisk";
 export function technologyNeeds(
   hass: HomeAssistant,
   { faults, servers, storages, origins }: Technology,
-  now: Date,
 ): FieldLine[] {
   return [
     ...faults
@@ -25,19 +24,20 @@ export function technologyNeeds(
       .map(({ id }) => faultLine(hass, id)),
     ...silentServers(hass, servers, origins).map((server): FieldLine => {
       const entity = entityOf(server);
-      const teller = isOff(hass, server) ? server.status! : entity;
       return {
         entity,
         name: nameOfDevice(hass, entity),
-        text: silentText(hass, teller, now),
+        text: t(hass, "device_not_reachable"),
         need: t(hass, "device_not_reachable"),
         icon: "mdi:server-off",
         isWarning: true,
       };
     }),
-    ...silentLines(hass, origins, now),
-    ...storages
-      .filter((storage) => isNearlyFull(hass, storage))
+    ...silentLines(hass, origins),
+    ...withoutCopies(
+      hass,
+      storages.filter((storage) => isNearlyFull(hass, storage)),
+    )
       .sort((a, b) => levelOf(hass, b)! - levelOf(hass, a)!)
       .map((storage) => ({
         ...storageLine(hass, storage),
@@ -105,6 +105,23 @@ function bytesOf(hass: HomeAssistant, id: string | undefined): number | undefine
   return value * (binary ? 1024 : 1000) ** PREFIXES.indexOf(prefix.toUpperCase());
 }
 
+/**
+ * Each host of a cluster can tell a storage that all of them share. It is the same only where name,
+ * key and sizes are; the same percentage alone can be chance.
+ */
+function withoutCopies(hass: HomeAssistant, storages: Storage[]): Storage[] {
+  const seen = new Set<string>();
+  return storages.filter(({ id, used, free, total }) => {
+    const sizes = [used, free, total].map((size) => bytesOf(hass, size));
+    if (sizes.every((size) => size === undefined)) return true;
+    const { platform, translation_key } = hass.entities[id] ?? {};
+    const copy = JSON.stringify([platform, translation_key, nameOfDevice(hass, id), ...sizes]);
+    if (seen.has(copy)) return false;
+    seen.add(copy);
+    return true;
+  });
+}
+
 const isNearlyFull = (hass: HomeAssistant, storage: Storage): boolean =>
   // As it is written, so that no line says "90 %" and is fine.
   Math.round(levelOf(hass, storage) ?? 0) >= NEARLY_FULL;
@@ -133,14 +150,15 @@ function storageLine(hass: HomeAssistant, storage: Storage): FieldLine {
 
 /** The storages that are not nearly full, which the list of what needs the user has. */
 export const storageLines = (hass: HomeAssistant, { storages }: Technology): FieldLine[] =>
-  storages
-    .filter(
+  withoutCopies(
+    hass,
+    storages.filter(
       (storage) =>
         storage.isListed &&
         !isNearlyFull(hass, storage) &&
         [storage.id, storage.free].some((id) => id && reportedState(hass, id)),
-    )
-    .map((storage) => storageLine(hass, storage));
+    ),
+  ).map((storage) => storageLine(hass, storage));
 
 /** The servers that answer. */
 export function serverLines(hass: HomeAssistant, { servers, origins }: Technology): FieldLine[] {

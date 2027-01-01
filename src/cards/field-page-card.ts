@@ -189,7 +189,7 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
       return html`<p class="note">${t(hass, "admins_only")}</p>`;
     const tile = this.tile(hass);
     if (!tile) return html`<div class="surface empty">${t(hass, "found_none")}</div>`;
-    const named = loadedNames(hass, () => this.requestUpdate());
+    const named = loadedNames(hass, this);
     const { development, technology } = tile;
     const isShared = this.config?.topic === "projects_technology";
     const title = (name: "development" | "technology"): TemplateResult | typeof nothing =>
@@ -223,7 +223,7 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
     const heading = (key: LocaleKey): TemplateResult => listHeading(t(hass, key), isShared);
     return html`<div class="columns">
       <div class="column">
-        ${this.needsList(hass, "development", projectNeeds(hass, development, now), isShared)}
+        ${this.needsList(hass, "development", projectNeeds(hass, development), isShared)}
       </div>
       ${
         figures.length > 0
@@ -267,7 +267,7 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
     };
     return html`<div class="columns">
       <div class="column">
-        ${this.needsList(hass, "technology", technologyNeeds(hass, technology, new Date()), isShared)}
+        ${this.needsList(hass, "technology", technologyNeeds(hass, technology), isShared)}
       </div>
       ${
         servers.length + services.length + storages.length > 0

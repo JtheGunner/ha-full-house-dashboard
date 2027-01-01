@@ -430,7 +430,6 @@ export const cs: Locale = {
   storage_full: "zaplněno {percent}",
   storage_full_free: "zaplněno {percent}, volných {free}",
   storage_free: "volných {free}",
-  not_reachable_since: "Bez spojení od {time}",
   fault: "Porucha",
   net_down: "{unit} stahování",
   net_up: "{unit} odesílání",

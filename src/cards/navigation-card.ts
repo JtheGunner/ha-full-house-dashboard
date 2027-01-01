@@ -256,7 +256,7 @@ export class NavigationCard extends FullHouseCard<NavigationCardConfig> {
   private countAt(hass: HomeAssistant, page: Page): { count: number; isWarning: boolean } {
     const now = new Date();
     const fieldTile = this.fieldTile(hass, page);
-    if (fieldTile) return { count: fieldNeeds(hass, fieldTile, now).length, isWarning: false };
+    if (fieldTile) return { count: fieldNeeds(hass, fieldTile).length, isWarning: false };
     const tile = this.tile(hass, page);
     return tile ? countOf(hass, this.dashboard, tile, now) : { count: 0, isWarning: false };
   }

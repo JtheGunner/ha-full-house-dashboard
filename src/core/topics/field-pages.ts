@@ -4,7 +4,7 @@ import type { FieldTopic, Origin } from "../discovery/field-topics";
 import { integrationName } from "../found/rest";
 import { languageOf, t } from "../i18n";
 import { nameOfDevice } from "../names";
-import { formatTime, isUnavailable } from "../state";
+import { isUnavailable } from "../state";
 import type { HomeAssistant } from "../types";
 import type { Line } from "./household";
 
@@ -83,12 +83,7 @@ export const hasControls = (hass: HomeAssistant, entityId: string): boolean => {
   );
 };
 
-const MINUTE = 60_000;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
-
-const isToday = (hass: HomeAssistant, date: Date, now: Date): boolean =>
-  daysBetween(hass, date, now) === 0;
+const DAY = 86_400_000;
 
 const days = new Map<string, Intl.DateTimeFormat>();
 
@@ -120,44 +115,18 @@ export function dayText(hass: HomeAssistant, date: Date, now: Date): string {
     : relative(hass, Math.round(count / 30), "month");
 }
 
-/** Such as "2 hours ago"; by day from the day before yesterday on. */
-export function agoText(hass: HomeAssistant, date: Date, now: Date): string {
-  const time = Math.max(0, now.getTime() - date.getTime());
-  if (time < HOUR) return relative(hass, Math.round(time / MINUTE), "minute");
-  return time < DAY ? relative(hass, Math.round(time / HOUR), "hour") : dayText(hass, date, now);
-}
-
-/** When the state of an entity changed last. */
-export function changedAt(hass: HomeAssistant, id: string): Date | undefined {
-  const time = Date.parse(hass.states[id]?.last_changed ?? "");
-  return Number.isNaN(time) ? undefined : new Date(time);
-}
-
-/** That something does not answer, and since when where that is known. */
-export function silentText(hass: HomeAssistant, id: string, now: Date): string {
-  const date = changedAt(hass, id);
-  if (!date) return t(hass, "device_not_reachable");
-  const time = isToday(hass, date, now)
-    ? formatTime(hass, date)
-    : new Intl.DateTimeFormat(languageOf(hass), {
-        day: "numeric",
-        month: "short",
-        timeZone: hass.config?.time_zone,
-      }).format(date);
-  return t(hass, "not_reachable_since", { time });
-}
-
 export const isSilent = (hass: HomeAssistant, { probes }: Origin): boolean =>
   probes.every((id) => isUnavailable(hass.states[id]));
 
 /** One line for everything that an integration no longer tells. */
-export const silentLines = (hass: HomeAssistant, origins: Origin[], now: Date): FieldLine[] =>
+export const silentLines = (hass: HomeAssistant, origins: Origin[]): FieldLine[] =>
   origins
     .filter((origin) => isSilent(hass, origin))
     .map(({ platform, thing, probes: [entity] }) => ({
       entity: entity!,
       name: thing ? nameOfDevice(hass, entity!) : integrationName(hass, platform),
-      text: silentText(hass, entity!, now),
+      // Not since when: with every start of Home Assistant, a state begins anew.
+      text: t(hass, "device_not_reachable"),
       need: t(hass, "device_not_reachable"),
       icon: "mdi:lan-disconnect",
       isWarning: true,

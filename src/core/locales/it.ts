@@ -312,7 +312,6 @@ export const it: Locale = {
   storage_full: "{percent} occupato",
   storage_full_free: "{percent} occupato, {free} liberi",
   storage_free: "{free} liberi",
-  not_reachable_since: "Offline da {time}",
   fault: "Guasto",
   net_down: "{unit} in download",
   net_up: "{unit} in upload",

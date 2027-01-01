@@ -246,7 +246,7 @@ const pagesIn = (entities: FixtureEntity[], topics?: TopicsConfig): string[] =>
   open(entities, topics).layout.fieldTiles.map(({ topic }) => topic);
 const needsIn = (entities: FixtureEntity[] | HomeAssistant): string[] => {
   const { hass, fieldItems } = open(entities);
-  return fieldNeeds(hass, { topic: "projects_technology", ...fieldItems }, NOW).map(
+  return fieldNeeds(hass, { topic: "projects_technology", ...fieldItems }).map(
     ({ name, text }) => `${name}: ${text}`,
   );
 };
@@ -325,8 +325,41 @@ describe("what has a page alone", () => {
   });
 });
 
+/** Somebody asks for films and series here, and says what is wrong with one. */
+const wishes = device("wishes", "mystery_wishes", [
+  ["total_requests", 90],
+  ["movie_requests", 50],
+  ["tv_requests", 40],
+  ["pending_requests", 2],
+  ["declined_requests", 1],
+  ["processing_requests", 3],
+  ["available_requests", 84],
+  ["total_issues", 12],
+  ["open_issues", 2],
+  ["closed_issues", 10],
+  ["video_issues", 5],
+  ["audio_issues", 4],
+  ["subtitle_issues", 3],
+]);
+
 /** Quiet where a page would say little or something wrong; some have a line beside others. */
 const QUIET: [string, FixtureEntity[], string[]][] = [
+  [
+    "a dish for the internet, which tells what goes through it now",
+    [
+      ...device("dish", "mystery_dish", [
+        ["ping", 30, MS],
+        ["downlink_throughput", 2, RATE],
+        ["uplink_throughput", 1, RATE],
+        ["ping_drop_rate", 0, PERCENT],
+        ["download", 800, COUNTER],
+        ["upload", 90, COUNTER],
+      ]),
+      ...diagnostic("dish", "mystery_dish", [["signal_quality", 99, PERCENT]]),
+    ],
+    [],
+  ],
+  ["wishes for films, whose issues are about these", wishes, []],
   ["a speed test", speedTest, ["internet 912 MB/s down, 48 MB/s up, 6 ms latency"]],
   ["a speed test without latency", device("fast", "mystery_fast", [["download", 90, RATE]]), []],
   ["containers without a server", endpoint, []],
@@ -555,6 +588,74 @@ describe("what has no page alone", () => {
     expect(pagesIn(entities)).toEqual([]);
     expect(linesIn(entities)).toEqual(lines);
     expect(needsIn(entities)).toEqual([]);
+  });
+});
+
+describe("issues that are no software", () => {
+  const fieldsOf = (entities: FixtureEntity[]): string[] =>
+    open(entities).fields.fields.map(({ name }) => name);
+
+  it("make no field, and add nothing to the projects beside them", () => {
+    expect(fieldsOf(wishes)).toEqual([]);
+    const { development } = open([...wishes, ...repositories]).fieldItems;
+    expect(development.projects.map(({ platform }) => platform)).toEqual(
+      many(3, () => ["mystery_forge"]),
+    );
+  });
+
+  it("are no project either when the user puts them there", () => {
+    const { development } = open(wishes, { sources: { mystery_wishes: "development" } }).fieldItems;
+    expect(development.projects).toEqual([]);
+  });
+
+  it("are not those of a tracker that only knows open and solved ones", () => {
+    const tracker = device("plan", "mystery_plan", [
+      ["open_issues", 4],
+      ["total_issues", 90],
+      ["closed_issues", 86],
+    ]);
+    expect(fieldsOf(tracker)).toEqual(["development"]);
+    expect(open(tracker).fieldItems.development.projects).toHaveLength(1);
+  });
+});
+
+describe("a storage that several hosts of a cluster share", () => {
+  const shared = (host: string, name: string, used: number, free: number): FixtureEntity[] =>
+    device(
+      `${host}_${name}`,
+      VIRTUAL,
+      [
+        ["storage_used", used, TB],
+        ["storage_available", free, TB],
+      ],
+      { via: host, deviceName: name },
+    );
+  const needs = (...pools: FixtureEntity[][]): string[] =>
+    needsIn([...node("north"), ...node("south"), ...pools.flat()]);
+
+  it("is told once where name and sizes are the same", () => {
+    expect(needs(shared("north", "ceph", 9.5, 0.5), shared("south", "ceph", 9.5, 0.5))).toEqual([
+      "ceph: 95 % full, 0.5 TB free",
+    ]);
+  });
+
+  it("is told for each that differs in name or size", () => {
+    expect(needs(shared("north", "local", 9.5, 0.5), shared("south", "local", 19, 1))).toHaveLength(
+      2,
+    );
+    expect(
+      needs(shared("north", "local", 9.5, 0.5), shared("south", "other", 9.5, 0.5)),
+    ).toHaveLength(2);
+  });
+
+  it("is told for each where only the percentage is the same, which can be chance", () => {
+    const level = (host: string): FixtureEntity[] =>
+      device(`${host}_local`, VIRTUAL, [["storage_used_percentage", 95, PERCENT]], {
+        via: host,
+        deviceName: "local",
+      });
+    // Sizes of something else, so that the integration is recognised.
+    expect(needs(level("north"), level("south"), shared("north", "big", 1, 9))).toHaveLength(2);
   });
 });
 

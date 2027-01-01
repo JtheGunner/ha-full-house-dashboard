@@ -12,10 +12,9 @@ import { serverLines, storageLines, technologyNeeds } from "./technology";
 export const fieldNeeds = (
   hass: HomeAssistant,
   { development, technology }: FieldTile,
-  now: Date,
 ): FieldLine[] => [
-  ...(technology ? technologyNeeds(hass, technology, now) : []),
-  ...(development ? projectNeeds(hass, development, now) : []),
+  ...(technology ? technologyNeeds(hass, technology) : []),
+  ...(development ? projectNeeds(hass, development) : []),
 ];
 
 export function fieldSummary(
@@ -23,7 +22,7 @@ export function fieldSummary(
   tile: FieldTile,
   now: Date,
 ): Omit<Summary, "isWarning" | "isQuietButOpen"> {
-  const needs = fieldNeeds(hass, tile, now);
+  const needs = fieldNeeds(hass, tile);
   const [first] = needs;
   if (first)
     return {

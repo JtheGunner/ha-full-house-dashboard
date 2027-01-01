@@ -311,7 +311,6 @@ export const ptBR: Locale = {
   storage_full: "{percent} ocupado",
   storage_full_free: "{percent} ocupado, {free} livres",
   storage_free: "{free} livres",
-  not_reachable_since: "Offline desde {time}",
   fault: "Falha",
   net_down: "{unit} de download",
   net_up: "{unit} de upload",

@@ -317,7 +317,6 @@ export const fr: Locale = {
   storage_full: "{percent} utilisés",
   storage_full_free: "{percent} utilisés, {free} libres",
   storage_free: "{free} libres",
-  not_reachable_since: "Hors ligne depuis {time}",
   fault: "Problème",
   net_down: "{unit} en réception",
   net_up: "{unit} en envoi",

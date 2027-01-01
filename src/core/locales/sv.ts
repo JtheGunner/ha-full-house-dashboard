@@ -313,7 +313,6 @@ export const sv: Locale = {
   storage_full: "{percent} använt",
   storage_full_free: "{percent} använt, {free} ledigt",
   storage_free: "{free} ledigt",
-  not_reachable_since: "Går inte att nå sedan {time}",
   fault: "Fel",
   net_down: "{unit} ned",
   net_up: "{unit} upp",

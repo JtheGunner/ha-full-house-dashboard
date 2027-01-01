@@ -311,7 +311,6 @@ export const de: Locale = {
   storage_full: "{percent} belegt",
   storage_full_free: "{percent} belegt, noch {free} frei",
   storage_free: "{free} frei",
-  not_reachable_since: "Nicht erreichbar seit {time}",
   fault: "Störung",
   net_down: "{unit} herunter",
   net_up: "{unit} hinauf",

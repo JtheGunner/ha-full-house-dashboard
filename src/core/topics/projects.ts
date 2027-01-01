@@ -4,14 +4,7 @@ import { t, type LocaleKey } from "../i18n";
 import { friendlyName, nameOfDevice } from "../names";
 import { DURATIONS, isUnavailable, reportedNumber, reportedState, stateText } from "../state";
 import type { HomeAssistant } from "../types";
-import {
-  agoText,
-  changedAt,
-  dayText,
-  silentLines,
-  type FieldLine,
-  type Figure,
-} from "./field-pages";
+import { dayText, silentLines, type FieldLine, type Figure } from "./field-pages";
 
 /** The last result of a build or a run that did not work. */
 const FAILED = [
@@ -36,24 +29,21 @@ const countOf = (hass: HomeAssistant, id: string | undefined): number =>
   reportedNumber(hass, id) ?? 0;
 
 /** The most urgent first: builds, critical tickets, problems, silence, then what waits for a look. */
-export function projectNeeds(
-  hass: HomeAssistant,
-  { projects, origins }: Development,
-  now: Date,
-): FieldLine[] {
+export function projectNeeds(hass: HomeAssistant, { projects, origins }: Development): FieldLine[] {
   const failed = projects.flatMap((project): FieldLine[] => {
     // A build and its run fail together, which is one thing to look after.
     const id = project.builds.find((build) =>
       FAILED.includes(reportedState(hass, build)?.toLowerCase() ?? ""),
     );
     if (!id) return [];
-    const [need, since] = [t(hass, "build_failed"), changedAt(hass, id)];
+    const text = t(hass, "build_failed");
     return [
       {
         entity: id,
         name: nameOf(hass, project),
-        text: since ? `${need} · ${agoText(hass, since, now)}` : need,
-        need,
+        // Not when: with every start of Home Assistant, a state begins anew.
+        text,
+        need: text,
         icon: FAILED_ICON,
         isWarning: true,
       },
@@ -87,7 +77,7 @@ export function projectNeeds(
     ...failed,
     ...critical,
     ...faults,
-    ...silentLines(hass, origins, now),
+    ...silentLines(hass, origins),
     ...pullLine(hass, projects),
   ];
 }

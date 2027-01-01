@@ -22,7 +22,6 @@ import { discoveryOf } from "./discovery";
 import type { FieldItems } from "./field-topics";
 
 const CONFIG = { type: "custom:full-house" };
-const NOW = new Date("2026-03-12T17:00:00Z");
 const TB = sizeOf("TB");
 const GB = sizeOf("GB");
 const COUNTER = { ...GB, state_class: "total_increasing" };
@@ -187,7 +186,7 @@ describe("what gives no page", () => {
 
 describe("a storage", () => {
   const needsOf = (hass: HomeAssistant): string[] =>
-    technologyNeeds(hass, found(hass).fieldItems.technology, NOW).map(
+    technologyNeeds(hass, found(hass).fieldItems.technology).map(
       ({ name, text }) => `${name}: ${text}`,
     );
   const linesOf = (values: Value[]): string[] => {
@@ -370,7 +369,7 @@ describe("what runs", () => {
     const needs = (entities: FixtureEntity[], topics?: TopicsConfig): string[] => {
       const hass = fixtureHass({}, entities);
       const { technology } = found(hass, topics).fieldItems;
-      return technologyNeeds(hass, technology, NOW).map(({ name }) => name);
+      return technologyNeeds(hass, technology).map(({ name }) => name);
     };
 
     it("is still no server, and no fault when it is stopped", () => {
@@ -488,7 +487,7 @@ describe("an account", () => {
       "repo_3",
     ]);
     expect(projectFigures(hass, development).figures[0]!.value).toBe("6");
-    expect(projectNeeds(hass, development, NOW).map(({ name }) => name)).toEqual([
+    expect(projectNeeds(hass, development).map(({ name }) => name)).toEqual([
       "3 pull requests open",
     ]);
   });

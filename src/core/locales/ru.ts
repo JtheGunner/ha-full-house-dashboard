@@ -437,7 +437,6 @@ export const ru: Locale = {
   storage_full: "занято {percent}",
   storage_full_free: "занято {percent}, свободно {free}",
   storage_free: "свободно {free}",
-  not_reachable_since: "Нет связи с {time}",
   fault: "Неисправность",
   net_down: "{unit} на приём",
   net_up: "{unit} на отправку",
