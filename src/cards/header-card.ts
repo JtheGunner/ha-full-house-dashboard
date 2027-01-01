@@ -1,4 +1,5 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { repeat } from "lit/directives/repeat.js";
 import type { Discovery } from "../core/discovery/discovery";
 import type { Layout, Tile } from "../core/discovery/layout";
 import { EveryMinute } from "../core/every-minute";
@@ -553,7 +554,13 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const shown = chips.filter((chip) => !hidden.includes(chip.name));
     // A row that was emptied by hand would still keep its distance to the title.
     if (shown.length === 0 && hidden.length > 0) return nothing;
-    return html`<div class="chips">${shown.map((chip) => this.chip(hass, chip))}</div>`;
+    return html`<div class="chips">
+      ${repeat(
+        shown,
+        ({ name }) => name,
+        (chip) => this.chip(hass, chip),
+      )}
+    </div>`;
   }
 
   private chip(hass: HomeAssistant, chip: Chip): TemplateResult {

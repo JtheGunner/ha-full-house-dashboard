@@ -96,6 +96,9 @@ function isOurs(button: HTMLButtonElement): boolean {
  * Lets a tap count only on the button it began on, in everything of this project. When something
  * moves under a finger, the click goes to what lies there when the finger is lifted. It listens on
  * the whole page, because one card can push another one away.
+ *
+ * It compares elements. Draw buttons that can come and go with `repeat` and a key, or Lit makes the
+ * one below the finger another one.
  */
 export function guardButtons(): void {
   const presses = new Presses(window);

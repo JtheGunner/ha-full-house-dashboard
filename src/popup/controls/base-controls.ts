@@ -1,4 +1,5 @@
 import { css, html, LitElement, nothing, type CSSResultGroup, type TemplateResult } from "lit";
+import { repeat } from "lit/directives/repeat.js";
 import { domainOf, isUnavailable } from "../../core/state";
 import type { HassEntityState, HomeAssistant } from "../../core/types";
 
@@ -130,6 +131,8 @@ export const controlStyles = css`
 `;
 
 export interface IconButton {
+  /** What it does, as long as it is the same button: play and pause are one. */
+  key: string;
   icon: string;
   label: string;
   action: () => void;
@@ -187,7 +190,9 @@ export abstract class DeviceControls extends LitElement {
   protected buttons(buttons: IconButton[], withText = false): TemplateResult | typeof nothing {
     if (buttons.length === 0) return nothing;
     return html`<div class="buttons ${withText ? "with-text" : ""}">
-      ${buttons.map(
+      ${repeat(
+        buttons,
+        ({ key }) => key,
         ({ icon, label, action, on, disabled }) =>
           html`<button
             class=${on ? "on" : ""}

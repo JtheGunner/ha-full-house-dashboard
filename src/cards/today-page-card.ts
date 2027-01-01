@@ -466,14 +466,18 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
     colors: Map<string, string>,
   ): TemplateResult {
     return html`<div class="filter" role="group" aria-label=${t(hass, "calendars")}>
-      ${calendars.map((calendar) => {
-        const isOn = !this.switchedOff.has(calendar);
-        return html`<button aria-pressed=${isOn} @click=${() => this.toggle(calendar)}>
-          ${this.stroke(colors.get(calendar))}
-          <span>${friendlyName(hass.states[calendar], calendar)}</span>
-          <ha-icon .icon=${isOn ? "mdi:eye-outline" : "mdi:eye-off-outline"}></ha-icon>
-        </button>`;
-      })}
+      ${repeat(
+        calendars,
+        (calendar) => calendar,
+        (calendar) => {
+          const isOn = !this.switchedOff.has(calendar);
+          return html`<button aria-pressed=${isOn} @click=${() => this.toggle(calendar)}>
+            ${this.stroke(colors.get(calendar))}
+            <span>${friendlyName(hass.states[calendar], calendar)}</span>
+            <ha-icon .icon=${isOn ? "mdi:eye-outline" : "mdi:eye-off-outline"}></ha-icon>
+          </button>`;
+        },
+      )}
     </div>`;
   }
 

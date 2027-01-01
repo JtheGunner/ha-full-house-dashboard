@@ -1,4 +1,5 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { repeat } from "lit/directives/repeat.js";
 import { PAGE_ICON, pagesInBar, topicAt, type Page } from "../core/bar";
 import { viewPath } from "../core/config";
 import { tileFor } from "../core/discovery/discovery";
@@ -225,7 +226,9 @@ export class NavigationCard extends FullHouseCard<NavigationCardConfig> {
     const size = pages.length > FITTING ? "scrolls" : pages.length === FITTING ? "full" : "";
     return html`<nav aria-label=${t(hass, "pages")}>
       <div class="bar ${size}">
-        ${pages.map(
+        ${repeat(
+          pages,
+          ({ path }) => path,
           (page) =>
             html`<button
               class="page"

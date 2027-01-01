@@ -7,6 +7,8 @@ import { watchLayout } from "./support/layout";
 import { changeState, stateOf } from "./support/states";
 
 const LEAK = "binary_sensor.bath_leak";
+const PLAYER = "media_player.living_tv";
+const PREVIOUS_TRACK = 16;
 const INK = "sensor.printer_black";
 /** In the order of their tiles. */
 const TILES = ["climate.bath_heating", "fan.kitchen_purifier", "fan.bedroom_fan"];
@@ -106,6 +108,28 @@ test.describe("what has moved below a finger takes no tap", () => {
       await press.again();
       await expect.poll(() => isOn(TILES[2]!)).toBe(false);
     });
+
+  test("in a popup, when a button goes", async ({ page, dashboard, homeAssistant, press }, {
+    project,
+  }) => {
+    const { state, attributes } = await stateOf(PLAYER);
+    const features = Number(attributes.supported_features);
+    await savePlainDashboard(homeAssistant, dashboardPath(project.name), [
+      { type: "custom:fh-entity-card", entity: PLAYER },
+    ]);
+    try {
+      await page.goto(`${dashboard}/plain`);
+      await press(page.locator("fh-entity-card").getByRole("button").first());
+      const previous = dialogOn(page).getByRole("button", { name: "Previous" });
+      await expect(previous).toBeVisible();
+      await pressWhile(page, previous, () =>
+        changeState(PLAYER, state, { supported_features: features & ~PREVIOUS_TRACK }),
+      );
+      expect((await stateOf(PLAYER)).state).toBe(state);
+    } finally {
+      await changeState(PLAYER, state, { supported_features: features });
+    }
+  });
 
   test("when another card pushes it away", async ({ page, dashboard, homeAssistant }, {
     project,

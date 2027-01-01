@@ -291,6 +291,18 @@ describe("fh-media-controls", () => {
     expect(find(element, "img").getAttribute("src")).toBe("/next.png");
   });
 
+  it("makes no button another one when one before it comes or goes", async () => {
+    const { element, hass } = await controls("fh-media-controls", player({}));
+    const next = find(element, 'button[aria-label="Next"]');
+    const play = find(element, 'button[aria-label="Pause"]');
+    const without = { supported_features: ALL & ~MEDIA.PREVIOUS };
+    element.hass = withState(hass, "media_player.a", "paused", without);
+    await element.updateComplete;
+    expect(find(element, 'button[aria-label="Next"]')).toBe(next);
+    // It stays the same button, and with it the focus.
+    expect(find(element, 'button[aria-label="Play"]')).toBe(play);
+  });
+
   it("falls back to volume steps", async () => {
     const { element, calls } = await controls(
       "fh-media-controls",

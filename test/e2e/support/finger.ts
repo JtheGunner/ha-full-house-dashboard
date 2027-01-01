@@ -27,7 +27,13 @@ export async function fingerOn(page: Page, target: Locator): Promise<Finger> {
           const isInside = found?.shadowRoot && found.shadowRoot !== root;
           return (isInside && deepest(found.shadowRoot!)) || found;
         };
-        const button = deepest(document)?.closest("button");
+        // The icon of a button has a shadow root of its own.
+        const buttonOf = (element: Element | null): Element | null => {
+          if (!element) return null;
+          const { host } = element.getRootNode() as ShadowRoot;
+          return element.closest("button") ?? buttonOf(host ?? null);
+        };
+        const button = buttonOf(deepest(document));
         return button?.getAttribute("aria-label") ?? button?.textContent?.trim() ?? "";
       }, point),
   };
