@@ -12,6 +12,7 @@ const TRACKER = {
 };
 const CLASSES = {
   sensor: { _: { default: "mdi:eye" }, duration: { default: "mdi:progress-clock" } },
+  binary_sensor: { _: { default: "mdi:radiobox-blank", state: { on: "mdi:checkbox-marked" } } },
 };
 
 type Question = { type: string; category?: string; integration?: string };
@@ -36,6 +37,9 @@ const homeWith = ({ id = "sensor.value", state = "5", key, attributes }: Value):
 const iconsOf = async (hass: HomeAssistant): Promise<[string, string]> => {
   const [state] = Object.values(hass.states);
   const before = iconOfEntity(hass, state, () => undefined);
+  await new Promise((resolve) => setTimeout(resolve));
+  // Only now is it known that the integration has none.
+  iconOfEntity(hass, state, () => undefined);
   await new Promise((resolve) => setTimeout(resolve));
   return [before, iconOfEntity(hass, state, () => undefined)];
 };
@@ -69,7 +73,14 @@ describe("the icon of an entity", () => {
       { attributes: { device_class: "humidity" } },
       "mdi:water-outline",
     ],
-    ["is a general one when nobody has one", { key: "other" }, "mdi:eye-outline"],
+    ["is that of its domain without a class", { id: "binary_sensor.v" }, "mdi:radiobox-blank"],
+    ["is that for its state too", { id: "binary_sensor.v", state: "on" }, "mdi:checkbox-marked"],
+    [
+      "is that of its domain when its class has none",
+      { attributes: { device_class: "odd" } },
+      "mdi:eye",
+    ],
+    ["is a general one when nobody has one", { id: "event.v" }, "mdi:eye-outline"],
   ])("%s", async (_, value, expected) => {
     expect((await iconsOf(homeWith(value)))[1]).toBe(expected);
   });
@@ -105,7 +116,9 @@ describe("the icon of an entity", () => {
     const ask = vi.fn(answer);
     hass.callWS = ask as unknown as HomeAssistant["callWS"];
     expect(await iconsOf(hass)).toEqual(["mdi:eye-outline", "mdi:eye-outline"]);
-    expect(ask).toHaveBeenCalledTimes(1);
+    const asked = ask.mock.calls.length;
+    await iconsOf(hass);
+    expect(ask).toHaveBeenCalledTimes(asked);
   });
 
   it("is a general one without a connection or a state", () => {

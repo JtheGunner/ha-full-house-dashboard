@@ -165,13 +165,13 @@ export const onlyTells = (entityId: string): boolean => READ_ONLY.includes(domai
 
 export function lookOf(
   state: HassEntityState | undefined,
-  /** The icon of a class that has none here. */
-  iconOfClass?: () => string | undefined,
+  /** The icon where neither the class nor the domain has one here. */
+  otherIcon?: () => string | undefined,
 ): { icon: string; kind: KindName } {
   const cls = state?.attributes.device_class;
   const byKind = (typeof cls === "string" ? CLASS_LOOK[cls] : undefined) ??
     DOMAIN_LOOK[domainOf(state?.entity_id ?? "")] ?? {
-      icon: iconOfClass?.() ?? "mdi:eye-outline",
+      icon: otherIcon?.() ?? "mdi:eye-outline",
       kind: "media",
     };
   const look = { ...byKind, ...lookOfState(state) };

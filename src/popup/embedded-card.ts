@@ -22,7 +22,8 @@ interface ActionRequest {
 function detailsOfAction({ config = {}, action }: ActionRequest): unknown {
   // Like Home Assistant, which opens the details where a card names no action.
   const chosen = (config[`${action}_action`] ?? { action: "more-info" }) as Record<string, unknown>;
-  return chosen.action === "more-info" ? (chosen.entity ?? config.entity) : undefined;
+  if (chosen.action !== "more-info") return undefined;
+  return chosen.entity || config.entity || config.camera_image || config.image_entity;
 }
 
 /**

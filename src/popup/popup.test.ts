@@ -950,6 +950,13 @@ describe("fh-embedded-card", () => {
       expect(ask({ config: { entity, tap_action }, action: "tap" })).toEqual([expected, false]);
     });
 
+    it.each(["camera_image", "image_entity"])("gets it for the %s of a card", (field) => {
+      expect(ask({ config: { [field]: "camera.door" }, action: "tap" })).toEqual([
+        "camera.door",
+        false,
+      ]);
+    });
+
     it("keeps every other action, also that of a long press", () => {
       const config = { entity, tap_action: { action: "toggle" }, hold_action: { action: "none" } };
       expect(ask({ config, action: "tap" })).toEqual([undefined, true]);

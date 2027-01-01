@@ -21,6 +21,8 @@ interface Entry {
 /** By integration; `CLASSES` for those that Home Assistant has for classes. */
 const entries = new Map<string, Entry>();
 const CLASSES = "";
+/** What Home Assistant has for a whole domain, beside its classes. */
+const ANY_CLASS = "_";
 
 /** For tests. */
 export const forgetIcons = (): void => entries.clear();
@@ -90,10 +92,17 @@ export function iconOfEntity(
   if (!state || typeof state.attributes.icon === "string") return lookOf(state).icon;
   const domain = domainOf(state.entity_id);
   const { platform, translation_key: key } = hass.entities[state.entity_id] ?? {};
-  const find = (integration: string, kind: string): string | undefined =>
-    iconIn(iconsFrom(hass, integration, onAnswer)?.[domain]?.[kind], state.state);
-  const own = platform && key ? find(platform, key) : undefined;
-  if (own) return own;
+  const iconOf = (icons: IconsOfKinds | undefined, kind: string): string | undefined =>
+    iconIn(icons?.[domain]?.[kind], state.state);
+  if (platform && key) {
+    const icons = iconsFrom(hass, platform, onAnswer);
+    const own = iconOf(icons, key);
+    // Without an answer yet, it is too early to ask for anything more general.
+    if (own || !icons) return own ?? lookOf(state).icon;
+  }
   const { device_class: cls } = state.attributes;
-  return lookOf(state, typeof cls === "string" ? () => find(CLASSES, cls) : undefined).icon;
+  return lookOf(state, () => {
+    const icons = iconsFrom(hass, CLASSES, onAnswer);
+    return (typeof cls === "string" && iconOf(icons, cls)) || iconOf(icons, ANY_CLASS);
+  }).icon;
 }
