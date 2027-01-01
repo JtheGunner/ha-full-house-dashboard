@@ -29,7 +29,7 @@ Set with `style:` in the configuration; `lamplight` is the default. They share l
 | Without a device   | The text colour is the accent                                  | Like `lamplight`                                               | Like `lamplight`                                                                           | The accent                         |
 
 - `theme` is built like `focus`, but page, cards, controls, text and accent come from the Home Assistant theme of the user, see [Colours of the user](#colours-of-the-user).
-- **A card is as wide as its content needs at most:** half a column for one device or one room, a whole one for a list, a topic or a page. The width never depends on what the card says right now, so nothing moves when a device starts or stops.
+- **A card that the dashboard places is as wide as its content needs at most:** half a column for one device or one room, a whole one for a list, a topic or a page. The width never depends on what the card says right now, so nothing moves when a device starts or stops.
 - The first room is twice as wide: the first of `room_order`, else the room with the most devices.
 - The card follows what a device does, the switch whether it is switched on. The card of a thermostat that is not heating right now steps back, its switch stays coloured.
 - The temperature beside the state of a thermostat is always the measured one, on cards, in rows, on tiles and in the header of its popup. The target stands only between minus and plus and in the ring. A thermostat that measures nothing shows its state alone.
