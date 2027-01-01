@@ -408,9 +408,10 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
       );
     return html`<ul class="surface" role="list">
       ${items(lines)}
-      ${openers
-        .filter((opener) => opener.lines.length > 0)
-        .map(({ id, name, icon, lines: hidden }) => {
+      ${repeat(
+        openers.filter((opener) => opener.lines.length > 0),
+        ({ id }) => id,
+        ({ id, name, icon, lines: hidden }) => {
           const isOpen = this.opened.has(id);
           return html`<li>
               <button class="line" aria-expanded=${isOpen} @click=${() => this.toggle(id)}>
@@ -420,7 +421,8 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
               </button>
             </li>
             ${isOpen ? items(hidden) : nothing}`;
-        })}
+        },
+      )}
     </ul>`;
   }
 
