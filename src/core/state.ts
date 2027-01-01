@@ -220,8 +220,8 @@ export function stateText(
     return brightness === undefined ? text : `${brightness} %`;
   }
   if (domainOf(state.entity_id) === "climate") {
-    const target = state.attributes.temperature;
-    return typeof target === "number" ? `${text} · ${formatDegrees(hass, target)}` : text;
+    const measured = measuredTemperature(state);
+    return measured === undefined ? text : `${text} · ${formatDegrees(hass, measured)}`;
   }
   if (domainOf(state.entity_id) === "media_player") {
     const title = state.attributes.media_title;
@@ -250,7 +250,10 @@ export function formatTime(hass: HomeAssistant, date: Date): string {
 /** The temperature a sensor reports or a thermostat measures. */
 export function temperatureOf(hass: HomeAssistant, id: string | undefined): number | undefined {
   const state = id ? hass.states[id] : undefined;
-  if (!state) return undefined;
+  return state && measuredTemperature(state);
+}
+
+function measuredTemperature(state: HassEntityState): number | undefined {
   const raw =
     domainOf(state.entity_id) === "climate" ? state.attributes.current_temperature : state.state;
   if (raw === null || raw === undefined || raw === "") return undefined;
