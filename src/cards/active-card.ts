@@ -1,5 +1,4 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
-import { repeat } from "lit/directives/repeat.js";
 import { checkOptions } from "../core/card-options";
 import { entityIdSet, type EntityItem } from "../core/config";
 import { areaOfMachine, machinesOf } from "../core/discovery/discovery";
@@ -10,7 +9,7 @@ import { isActive, isUnavailable } from "../core/state";
 import { isRunning, needsUser } from "../core/topics/machine";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
-import { deviceCards, deviceListStyles } from "./device-list";
+import { deviceCards, deviceListStyles, machineCards } from "./device-list";
 import { FullBleed } from "./full-bleed";
 import { notice, noticeStyles } from "./notice";
 import { SteadyRow } from "./steady-row";
@@ -175,16 +174,7 @@ export class ActiveCard extends FullHouseCard<ActiveCardConfig> {
     const { machines, devices } = this.shown;
     if (machines.length + devices.length === 0)
       return html`<div class="surface empty">${t(hass, "nothing_active")}</div>`;
-    const cards = html`${repeat(
-      machines,
-      (entity) => entity,
-      (entity) =>
-        html`<fh-appliance-card
-          .hass=${hass}
-          .config=${{ type: "", entity, dashboard: this.ownDashboard }}
-          ?pill=${row}
-        ></fh-appliance-card>`,
-    )}
+    const cards = html`${machineCards(hass, this.ownDashboard, machines, row)}
     ${deviceCards(hass, this.ownDashboard, devices, true, row)}`;
     if (!row) return html`<div class="devices">${cards}</div>`;
     const { onPointerDown, onScroll, onFocus } = this.steady;

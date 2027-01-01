@@ -129,21 +129,21 @@ describe("a machine", () => {
       icon: "mdi:progress-clock",
       state: "running",
       figure: "42 min",
-      detail: "Easy care · done at 20:02",
+      isTime: true,
+      detail: "Easy care",
       progress: 62,
       program: "Easy care",
       doneAt: "20:02",
     });
-    expect(view(entities, "de").detail).toBe("Easy care · fertig um 20:02");
   });
 
   it("follows the language when the user has not chosen how to write times", () => {
     const [hass, item] = found([washer("running"), duration("42")]);
-    const detail = (locale: HomeAssistant["locale"]): string =>
-      machineOf({ ...hass, locale }, item, NOW).detail.replace(/\s/g, " ");
-    expect(detail({ language: "de" })).toBe("fertig um 20:02");
-    expect(detail({ language: "en" })).toBe("done at 8:02 PM");
-    expect(detail({ language: "en-GB", time_format: "12" })).toMatch(/8:02 pm$/i);
+    const doneAt = (locale: HomeAssistant["locale"]): string =>
+      machineOf({ ...hass, locale }, item, NOW).doneAt!.replace(/\s/g, " ");
+    expect(doneAt({ language: "de" })).toBe("20:02");
+    expect(doneAt({ language: "en" })).toBe("8:02 PM");
+    expect(doneAt({ language: "en-GB", time_format: "12" })).toMatch(/^0?8:02 pm$/i);
   });
 
   it("has the name of its device, not of the sensor", () => {
@@ -161,6 +161,7 @@ describe("a machine", () => {
       state: "paused",
       figure: "42 min",
       detail: "Paused · Easy care",
+      doneAt: undefined,
     });
   });
 
@@ -172,10 +173,8 @@ describe("a machine", () => {
     });
     // The end is known only from a point in time: a duration does not say when it starts.
     const both = view([washer("delay_wait"), duration("42"), end("2026-12-29T21:00:00Z")]);
-    expect(both).toMatchObject({ figure: "42 min", detail: "Starts later · done at 22:00" });
-    expect(view([washer("delay_wait"), end("2026-12-29T19:02:00Z")]).detail).toBe(
-      "Starts later · done at 20:02",
-    );
+    expect(both).toMatchObject({ figure: "42 min", detail: "Starts later", doneAt: "22:00" });
+    expect(view([washer("delay_wait"), end("2026-12-29T19:02:00Z")]).doneAt).toBe("20:02");
   });
 
   it("does not claim to run, nor say the same twice, without a time", () => {
