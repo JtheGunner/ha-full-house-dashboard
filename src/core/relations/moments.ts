@@ -3,12 +3,16 @@ import type { Change } from "./types";
 /** Long enough that two sensors of a room share a moment, short enough to tell rooms apart. */
 export const SLOT_MS = 5_000;
 
-/** The slots, ascending, in which something was on. */
+/** Nobody is seen for longer without a break; a sensor that is on for longer hangs. */
+const MAX_ON_MS = 16 * 3_600_000;
+
+/** The slots, ascending, in which something was on. A sensor that hangs tells nothing. */
 export function slotsOn(changes: readonly Change[], start: number, end: number): number[] {
   const slots: number[] = [];
   changes.forEach(([at, value], index) => {
     if (value !== 1) return;
     const until = Math.min(changes[index + 1]?.[0] ?? end, end);
+    if (until - at > MAX_ON_MS) return;
     const first = Math.floor((Math.max(at, start) - start) / SLOT_MS);
     const last = Math.floor((Math.max(until - 1, at) - start) / SLOT_MS);
     for (let slot = Math.max(first, (slots.at(-1) ?? -1) + 1); slot <= last; slot += 1)

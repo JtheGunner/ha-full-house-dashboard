@@ -278,6 +278,9 @@ describe("what the browser keeps", () => {
   });
 });
 
+/** The work is measured, not the time: on a busy computer the same work takes longer. */
+const PATIENCE_MS = 30_000;
+
 describe("a large home", () => {
   /** About 4000 entities. 60 more are in 15 rooms and change up to 2800 times in the week. */
   function home(): HomeAssistant {
@@ -361,5 +364,5 @@ describe("a large home", () => {
     });
     expect(store.relationsOf(hass)).not.toHaveLength(0);
     expect(block).toBeLessThan(limit(50));
-  });
+  }, PATIENCE_MS);
 });

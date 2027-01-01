@@ -9,5 +9,8 @@ import type { Recording } from "../src/core/relations/types";
 
 const [file] = process.argv.slice(2);
 if (!file) throw new Error("usage: relations.mjs <recording.json>");
-const recording = JSON.parse(readFileSync(file, "utf8")) as Recording;
+/** JSON has no `NaN`, so unknown is `null` there. */
+const withUnknown = (_: string, value: unknown): unknown =>
+  Array.isArray(value) && value.length === 2 && value[1] === null ? [value[0], NaN] : value;
+const recording = JSON.parse(readFileSync(file, "utf8"), withUnknown) as Recording;
 process.stdout.write(JSON.stringify(findRelations(recording)));

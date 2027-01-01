@@ -1,5 +1,7 @@
+import { findFeeds } from "./feeds";
 import { findLamps } from "./lamps";
 import { findMachines } from "./machines";
+import { findResults } from "./results";
 import { findRooms } from "./rooms";
 import type { Recording, Relation, Steps } from "./types";
 
@@ -8,7 +10,9 @@ export function* relationSteps(recording: Recording): Steps<Relation[]> {
   const rooms = yield* findRooms(recording);
   const lamps = yield* findLamps(recording);
   const machines = yield* findMachines(recording);
-  return [...rooms, ...lamps, ...machines];
+  const results = yield* findResults(recording);
+  const feeds = yield* findFeeds(recording);
+  return [...rooms, ...lamps, ...machines, ...results, ...feeds];
 }
 
 /** The same at once, for where nothing waits. */
