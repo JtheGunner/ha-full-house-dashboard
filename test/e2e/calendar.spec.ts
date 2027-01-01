@@ -117,6 +117,27 @@ test("the details are plain text, and back closes them", async ({ page, dashboar
   await expect(eventOf(page, "Zahnarzt")).toBeVisible();
 });
 
+test("a press opens no other event that arrives in its place meanwhile", async ({
+  page,
+  dashboard,
+}) => {
+  const calendars = await interceptCalendars(page, { hold: "Teamsitzung" });
+  await page.goto(`${dashboard}/topic-today`);
+  await expect(eventOf(page, "Zahnarzt")).toBeVisible();
+  await still(page);
+  const { x, y, width, height } = (await eventOf(page, "Zahnarzt").boundingBox())!;
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.mouse.down();
+  calendars.release();
+  await expect(eventOf(page, "Teamsitzung")).toBeVisible();
+  await still(page);
+  expect(await topOf(eventOf(page, "Teamsitzung"))).toBeCloseTo(y, 0);
+  await page.mouse.up();
+  await still(page);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page).toHaveURL(/\/topic-today$/);
+});
+
 test("a calendar can be switched off, and one that cannot be read is named", async ({
   page,
   dashboard,

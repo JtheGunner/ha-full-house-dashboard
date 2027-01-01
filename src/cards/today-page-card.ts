@@ -68,6 +68,13 @@ interface ListView {
   more: number;
 }
 
+/**
+ * The calendars answer one after the other. Without a key, the line under a finger would become
+ * another event meanwhile, and the press would open that one.
+ */
+const keyOf = ({ calendar, start, end, title }: CalendarEvent): string =>
+  JSON.stringify([calendar, start, end, title]);
+
 /** The calendar, as a list of seven days or as a month, and the open tasks of every list. */
 export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
   static override styles = [
@@ -348,18 +355,18 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
     });
     const colors = this.colors(hass, calendars);
     const days = month ? [month.day] : [...byDay.keys()];
-    const lists = days.flatMap((day) => {
+    const dayList = (day: string): TemplateResult => {
       const ofDay = byDay.get(day);
       const heading = listHeading(month ? wordsOfDay(hass, day) : dayWords(hass, day, now), true);
-      const lines = ofDay?.map((event) => this.event(hass, event, day, now, colors));
-      if (!lines) return month ? [heading] : [];
-      return [
-        html`${heading}
-          <ul class="surface" role="list" lang=${languageOf(hass)}>
-            ${lines}
-          </ul>`,
-      ];
-    });
+      return html`${heading}
+      ${
+        ofDay
+          ? html`<ul class="surface" role="list" lang=${languageOf(hass)}>
+              ${repeat(ofDay, keyOf, (event) => this.event(hass, event, day, now, colors))}
+            </ul>`
+          : nothing
+      }`;
+    };
     const isEmpty = !days.some((day) => byDay.has(day));
     return html`<div class="page calendar">
       ${this.bar(hass, shown)}
@@ -380,7 +387,7 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
             </div>`
           : nothing
       }
-      ${lists} ${this.state(hass, calendars, states, isEmpty)}
+      ${repeat(days, (day) => day, dayList)} ${this.state(hass, calendars, states, isEmpty)}
     </div>`;
   }
 
