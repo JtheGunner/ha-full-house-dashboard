@@ -3,13 +3,8 @@ import type { FieldTopic } from "./discovery/field-topics";
 import type { Layout, Tile } from "./discovery/layout";
 import { t } from "./i18n";
 import { HOME_PATH, TOPIC_PATHS } from "./navigate";
-import {
-  FIELD_TOPIC_ICONS,
-  FIELD_TOPICS,
-  fieldsOf,
-  maySeeFieldTopics,
-  nameOfFieldTopic,
-} from "./topics/field-pages";
+import { nameOfPage } from "./page-names";
+import { FIELD_TOPIC_ICONS, FIELD_TOPICS, fieldsOf, maySeeFieldTopics } from "./topics/field-pages";
 import { TOPIC_LOOKS } from "./topics/summary";
 import type { HomeAssistant } from "./types";
 
@@ -57,7 +52,7 @@ export function pagesOf(
       icon: TOPIC_LOOKS[topic].icon,
     })),
     ...fieldTiles.map(({ topic }) => ({
-      title: nameOfFieldTopic(hass, config, topic),
+      title: nameOfPage(hass, config, topic),
       path: TOPIC_PATHS[topic],
       icon: FIELD_TOPIC_ICONS[topic],
     })),
@@ -126,5 +121,5 @@ export function pagesInBar(
 /** A saved dashboard has the names of its pages from when it was taken over. */
 function named(hass: HomeAssistant, config: FullHouseConfig, page: Page): Page {
   const topic = fieldTopicAt(page.path);
-  return topic ? { ...page, title: nameOfFieldTopic(hass, config, topic) } : page;
+  return topic ? { ...page, title: nameOfPage(hass, config, topic) } : page;
 }

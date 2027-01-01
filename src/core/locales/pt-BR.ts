@@ -334,7 +334,7 @@ export const ptBR: Locale = {
   found_by_values: "Reconhecido pelos seus valores",
   found_too_little: "Reconhecido, mas ainda é pouco para uma página",
   config_names:
-    "precisa de entradas como development: Trabalho, com as chaves development e technology",
+    "precisa de entradas como development: Trabalho, com as chaves today, household, security, development e technology",
   no_danger: "Nenhum perigo",
   danger_smoke: "Fumaça",
   danger_carbon_monoxide: "Monóxido de carbono",

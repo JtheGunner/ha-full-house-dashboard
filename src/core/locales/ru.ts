@@ -468,7 +468,8 @@ export const ru: Locale = {
     "Иначе эти страницы видят только администраторы. Так панель остаётся понятной, но это не защита: любой пользователь Home Assistant всё равно может прочитать значения.",
   found_by_values: "Распознано по значениям",
   found_too_little: "Распознано, но для страницы пока мало данных",
-  config_names: "требует записей, например development: Работа, с ключами development и technology",
+  config_names:
+    "требует записей, например development: Работа, с ключами today, household, security, development и technology",
   no_danger: "Опасности нет",
   danger_smoke: "Дым",
   danger_carbon_monoxide: "Угарный газ",

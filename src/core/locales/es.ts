@@ -337,7 +337,7 @@ export const es: Locale = {
   found_by_values: "Reconocido por sus valores",
   found_too_little: "Reconocido, pero aún es poco para una página",
   config_names:
-    "necesita entradas como development: Trabajo, con las claves development y technology",
+    "necesita entradas como development: Trabajo, con las claves today, household, security, development y technology",
   no_danger: "Sin peligro",
   danger_smoke: "Humo",
   danger_carbon_monoxide: "Monóxido de carbono",

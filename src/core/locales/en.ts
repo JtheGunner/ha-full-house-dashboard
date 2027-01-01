@@ -391,7 +391,8 @@ export const en = {
   // Why a source is on the page that its heading names.
   found_by_values: "Recognised by its values",
   found_too_little: "Recognised, but too little for a page so far",
-  config_names: "needs entries such as development: Work, with the keys development and technology",
+  config_names:
+    "needs entries such as development: Work, with the keys today, household, security, development and technology",
   no_danger: "No danger",
   danger_smoke: "Smoke",
   danger_carbon_monoxide: "Carbon monoxide",

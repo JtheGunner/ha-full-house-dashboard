@@ -8,7 +8,8 @@ import type { Tile } from "../core/discovery/layout";
 import { looseKinds } from "../core/home-model";
 import { t } from "../core/i18n";
 import { TOPIC_PATHS } from "../core/navigate";
-import { FIELD_TOPIC_ICONS, nameOfFieldTopic } from "../core/topics/field-pages";
+import { nameOfPage } from "../core/page-names";
+import { FIELD_TOPIC_ICONS } from "../core/topics/field-pages";
 import { TOPIC_LOOKS } from "../core/topics/summary";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import {
@@ -153,7 +154,7 @@ function topicView(hass: HomeAssistant, config: FullHouseConfig, tile: Tile): Ge
 
 /** The card itself says to others that the page is for administrators. */
 function fieldView(hass: HomeAssistant, config: FullHouseConfig, topic: FieldTopic): GeneratedView {
-  const title = nameOfFieldTopic(hass, config, topic);
+  const title = nameOfPage(hass, config, topic);
   return subview({
     config,
     title,

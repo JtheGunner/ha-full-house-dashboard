@@ -332,7 +332,7 @@ export const da: Locale = {
   found_by_values: "Genkendt på værdierne",
   found_too_little: "Genkendt, men endnu for lidt til en side",
   config_names:
-    "skal have punkter som development: Arbejde, med nøglerne development og technology",
+    "skal have punkter som development: Arbejde, med nøglerne today, household, security, development og technology",
   no_danger: "Ingen fare",
   danger_smoke: "Røg",
   danger_carbon_monoxide: "Kulilte",

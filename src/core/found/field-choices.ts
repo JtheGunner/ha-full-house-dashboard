@@ -4,7 +4,7 @@ import { isClear, type Field, type Fields } from "../discovery/fields";
 import type { FieldName } from "../discovery/meanings";
 import { t, type LocaleKey } from "../i18n";
 import { keepLightsApart } from "../light-pairs-edit";
-import { nameOfPageField } from "../topics/field-pages";
+import { nameOfTopic } from "../page-names";
 import { chooseField, chooseSources } from "../topics-edit";
 import type { HomeAssistant } from "../types";
 import type { Choice, LineState, Subject } from "./choices";
@@ -241,7 +241,7 @@ export const nameOfField = (
   hass: HomeAssistant,
   config: FullHouseConfig,
   name: FieldName,
-): string => (isPageField(name) ? nameOfPageField(hass, config, name) : t(hass, FIELDS[name].name));
+): string => (isPageField(name) ? nameOfTopic(hass, config, name) : t(hass, FIELDS[name].name));
 
 /** Why it is where it is: on its page, or waiting for one. */
 function reasonOf(

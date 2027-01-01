@@ -45,7 +45,7 @@ import {
 } from "../core/settings-edit";
 import { onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
 import { SOLID_SURFACES } from "../core/surfaces";
-import { nameField, showToEveryone } from "../core/topics-edit";
+import { nameTopic, showToEveryone } from "../core/topics-edit";
 import { ACCENT, applyLook, STYLE_NAMES, styleOf } from "../core/tokens";
 import type { HomeAssistant } from "../core/types";
 import type { CardsChanged } from "../popup/editor/cards-editor";
@@ -730,7 +730,7 @@ export class SettingsEditor extends LitElement {
           (changed) => {
             let next = config;
             for (const name of PAGE_FIELDS)
-              if (name in changed) next = nameField(next, name, String(changed[name] ?? ""));
+              if (name in changed) next = nameTopic(next, name, String(changed[name] ?? ""));
             if ("show_to_everyone" in changed)
               next = showToEveryone(next, changed.show_to_everyone === true);
             this.change(next);

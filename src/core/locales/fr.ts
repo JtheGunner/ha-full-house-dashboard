@@ -341,7 +341,7 @@ export const fr: Locale = {
   found_by_values: "Reconnu à ses valeurs",
   found_too_little: "Reconnu, mais encore trop peu pour une page",
   config_names:
-    "doit contenir des entrées comme development: Travail, avec les clés development et technology",
+    "doit contenir des entrées comme development: Travail, avec les clés today, household, security, development et technology",
   no_danger: "Aucun danger",
   danger_smoke: "Fumée",
   danger_carbon_monoxide: "Monoxyde de carbone",

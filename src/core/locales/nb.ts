@@ -331,7 +331,8 @@ export const nb: Locale = {
     "Ellers ser bare administratorer disse sidene. Det holder dashbordet ryddig og er ingen beskyttelse: alle brukere av Home Assistant kan fortsatt lese verdiene.",
   found_by_values: "Gjenkjent på verdiene",
   found_too_little: "Gjenkjent, men foreløpig for lite til en side",
-  config_names: "må ha oppføringer som development: Arbeid, med nøklene development og technology",
+  config_names:
+    "må ha oppføringer som development: Arbeid, med nøklene today, household, security, development og technology",
   no_danger: "Ingen fare",
   danger_smoke: "Røyk",
   danger_carbon_monoxide: "Karbonmonoksid",

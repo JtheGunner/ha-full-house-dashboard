@@ -336,7 +336,8 @@ export const sv: Locale = {
     "Annars ser bara administratörer de här sidorna. Det håller kontrollpanelen överskådlig och är inget skydd: alla användare av Home Assistant kan ändå läsa värdena.",
   found_by_values: "Igenkänt på värdena",
   found_too_little: "Igenkänt, men ännu för lite för en sida",
-  config_names: "behöver poster som development: Arbete, med nycklarna development och technology",
+  config_names:
+    "behöver poster som development: Arbete, med nycklarna today, household, security, development och technology",
   no_danger: "Ingen fara",
   danger_smoke: "Rök",
   danger_carbon_monoxide: "Kolmonoxid",

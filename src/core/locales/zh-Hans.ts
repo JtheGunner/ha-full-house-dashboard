@@ -320,7 +320,8 @@ export const zhHans: Locale = {
     "否则只有管理员能看到这些页面。这只是为了让仪表盘保持简洁，并非保护措施：Home Assistant 的每个用户仍可读取这些数值。",
   found_by_values: "根据数值识别",
   found_too_little: "已识别，但内容还不足以单独成页",
-  config_names: "需要 development: 工作 等条目，键为 development 和 technology",
+  config_names:
+    "需要 development: 工作 等条目，键为 today、household、security、development 和 technology",
   no_danger: "没有危险",
   danger_smoke: "烟雾",
   danger_carbon_monoxide: "一氧化碳",

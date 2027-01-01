@@ -339,7 +339,7 @@ export const nl: Locale = {
   found_by_values: "Herkend aan de waarden",
   found_too_little: "Herkend, maar nog te weinig voor een pagina",
   config_names:
-    "heeft items nodig zoals development: Werk, met de sleutels development en technology",
+    "heeft items nodig zoals development: Werk, met de sleutels today, household, security, development en technology",
   no_danger: "Geen gevaar",
   danger_smoke: "Rook",
   danger_carbon_monoxide: "Koolmonoxide",

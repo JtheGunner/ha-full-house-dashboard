@@ -336,7 +336,7 @@ export const it: Locale = {
   found_by_values: "Riconosciuto dai suoi valori",
   found_too_little: "Riconosciuto, ma ancora troppo poco per una pagina",
   config_names:
-    "deve contenere voci come development: Lavoro, con le chiavi development e technology",
+    "deve contenere voci come development: Lavoro, con le chiavi today, household, security, development e technology",
   no_danger: "Nessun pericolo",
   danger_smoke: "Fumo",
   danger_carbon_monoxide: "Monossido di carbonio",

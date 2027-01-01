@@ -344,7 +344,7 @@ export const hu: Locale = {
   found_by_values: "Az értékei alapján felismerve",
   found_too_little: "Felismerve, de egy oldalhoz még kevés",
   config_names:
-    "olyan bejegyzéseket igényel, mint development: Munka, a development és technology kulcsokkal",
+    "olyan bejegyzéseket igényel, mint development: Munka, a today, household, security, development és technology kulcsokkal",
   no_danger: "Nincs veszély",
   danger_smoke: "Füst",
   danger_carbon_monoxide: "Szén-monoxid",

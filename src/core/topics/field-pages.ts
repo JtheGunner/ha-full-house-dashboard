@@ -26,24 +26,6 @@ export const fieldsOf = (topic: FieldTopic): PageField[] =>
       ? ["technology"]
       : ["development", "technology"];
 
-export const nameOfPageField = (
-  hass: HomeAssistant,
-  { topics }: FullHouseConfig,
-  name: PageField,
-): string => topics?.names?.[name]?.trim() || t(hass, `field_${name}`);
-
-export function nameOfFieldTopic(
-  hass: HomeAssistant,
-  config: FullHouseConfig,
-  topic: FieldTopic,
-): string {
-  const fields = fieldsOf(topic);
-  if (fields.length > 1 && !fields.some((name) => config.topics?.names?.[name]))
-    return t(hass, "topic_projects_technology");
-  const names = fields.map((name) => nameOfPageField(hass, config, name));
-  return new Intl.ListFormat(languageOf(hass)).format(names);
-}
-
 /** This keeps the dashboard of others tidy. It protects nothing. */
 export const maySeeFieldTopics = (hass: HomeAssistant, { topics }: FullHouseConfig): boolean =>
   topics?.show_to_everyone === true || hass.user?.is_admin === true;

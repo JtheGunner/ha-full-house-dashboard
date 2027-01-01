@@ -18,7 +18,7 @@ import { discoveryOf } from "../discovery/discovery";
 import type { FieldTile } from "../discovery/field-topics";
 import { buildHome } from "../home-model";
 import type { HomeAssistant } from "../types";
-import { hasControls, maySeeFieldTopics, nameOfFieldTopic } from "./field-pages";
+import { hasControls, maySeeFieldTopics } from "./field-pages";
 import { fieldNeeds, fieldSummary, watchedOfField } from "./field-summary";
 import { projectFigures, projectLine, sortedProjects } from "./projects";
 import { connectionFigures, serverLines, serviceLines, storageLines } from "./technology";
@@ -433,17 +433,6 @@ describe("a page for both", () => {
     expect(summaryOf([...repository("notes", { days: 9 }), ...fine, ...speedTest()])).toBe(
       "Running | Last: garden, 3 days ago (quiet)",
     );
-  });
-});
-
-describe("the names", () => {
-  it("are those of the user, also on a shared page", () => {
-    const hass = topicHass([], {}, "de");
-    const named = { ...CONFIG, topics: { names: { development: "Arbeit" } } };
-    expect(nameOfFieldTopic(hass, CONFIG, "projects")).toBe("Projekte");
-    expect(nameOfFieldTopic(hass, CONFIG, "projects_technology")).toBe("Projekte und Technik");
-    expect(nameOfFieldTopic(hass, named, "projects")).toBe("Arbeit");
-    expect(nameOfFieldTopic(hass, named, "projects_technology")).toBe("Arbeit und Technik");
   });
 });
 

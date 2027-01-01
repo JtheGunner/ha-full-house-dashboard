@@ -463,7 +463,8 @@ export const pl: Locale = {
     "W przeciwnym razie strony te widzą tylko administratorzy. To porządkuje panel i nie jest zabezpieczeniem: każdy użytkownik Home Assistant nadal może odczytać wartości.",
   found_by_values: "Rozpoznane po wartościach",
   found_too_little: "Rozpoznane, ale to jeszcze za mało na stronę",
-  config_names: "wymaga wpisów takich jak development: Praca, z kluczami development i technology",
+  config_names:
+    "wymaga wpisów takich jak development: Praca, z kluczami today, household, security, development i technology",
   no_danger: "Brak zagrożeń",
   danger_smoke: "Dym",
   danger_carbon_monoxide: "Tlenek węgla",

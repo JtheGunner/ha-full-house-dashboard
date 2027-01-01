@@ -462,7 +462,8 @@ export const cs: Locale = {
     "Jinak tyto stránky vidí jen správci. Udržuje to ovládací panel přehledný a není to ochrana: hodnoty si může přečíst každý uživatel Home Assistant.",
   found_by_values: "Rozpoznáno podle hodnot",
   found_too_little: "Rozpoznáno, ale na stránku je toho zatím málo",
-  config_names: "potřebuje položky jako development: Práce, s klíči development a technology",
+  config_names:
+    "potřebuje položky jako development: Práce, s klíči today, household, security, development a technology",
   no_danger: "Žádné nebezpečí",
   danger_smoke: "Kouř",
   danger_carbon_monoxide: "Oxid uhelnatý",

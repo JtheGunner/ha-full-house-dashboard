@@ -469,7 +469,7 @@ export const uk: Locale = {
   found_by_values: "Розпізнано за значеннями",
   found_too_little: "Розпізнано, але для сторінки поки замало даних",
   config_names:
-    "потребує записів, наприклад development: Робота, з ключами development і technology",
+    "потребує записів, наприклад development: Робота, з ключами today, household, security, development і technology",
   no_danger: "Небезпеки немає",
   danger_smoke: "Дим",
   danger_carbon_monoxide: "Чадний газ",
