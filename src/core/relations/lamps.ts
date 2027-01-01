@@ -1,5 +1,5 @@
 /** In which room a lamp is, from the light sensor that sees it go on and off. */
-import type { Change, Recording, Relation } from "./types";
+import type { Change, Recording, Relation, Steps } from "./types";
 
 const MIN_SWITCHINGS = 20;
 /** Within this time the light sensor reports what the lamp did. */
@@ -21,28 +21,36 @@ function valueAt(changes: readonly Change[], time: number): number | undefined {
   return changes[low - 1]?.[1];
 }
 
-export function findLamps({ entities, history }: Recording): Relation[] {
-  const meters = entities.filter(({ kind }) => kind === "illuminance");
-  return entities.flatMap(({ id, kind }) => {
-    const switchings = (history[id] ?? []).filter(
-      ([, value], index, all) => index > 0 && value !== all[index - 1]![1],
-    );
-    if (kind !== "light" || switchings.length < MIN_SWITCHINGS) return [];
-    const seen = meters
-      .map((meter) => {
-        const levels = history[meter.id] ?? [];
-        const answers = switchings.filter(([at, value]) => {
-          const before = valueAt(levels, at - 1);
-          const after = valueAt(levels, at + ANSWER_MS);
-          if (before === undefined || after === undefined) return false;
-          return value === 1 ? after - before >= MIN_STEP : before - after >= MIN_STEP;
-        });
-        return { id: meter.id, share: answers.length / switchings.length };
-      })
-      .sort((a, b) => b.share - a.share);
-    const [best, second] = seen;
-    if (!best || best.share === 0) return [];
-    const shown = best.share >= MIN_SEEN && best.share >= MIN_LEAD * (second?.share ?? 0);
-    return [{ relation: "same_room" as const, a: id, b: best.id, confidence: best.share, shown }];
+/** Each time it went on or off; whatever follows a gap says nothing about when. */
+const switchingsOf = (changes: readonly Change[]): Change[] =>
+  changes.filter(([, value], index) => {
+    const before = changes[index - 1]?.[1] ?? Number.NaN;
+    return value !== before && !Number.isNaN(value) && !Number.isNaN(before);
   });
+
+export function* findLamps({ entities, history }: Recording): Steps<Relation[]> {
+  const meters = entities.filter(({ kind }) => kind === "illuminance");
+  const relations: Relation[] = [];
+  for (const { id, kind } of entities) {
+    if (kind !== "light") continue;
+    const switchings = switchingsOf(history[id] ?? []);
+    if (switchings.length < MIN_SWITCHINGS) continue;
+    const seen: { id: string; share: number }[] = [];
+    for (const meter of meters) {
+      const levels = history[meter.id] ?? [];
+      const answers = switchings.filter(([at, value]) => {
+        const before = valueAt(levels, at - 1);
+        const after = valueAt(levels, at + ANSWER_MS);
+        if (before === undefined || after === undefined) return false;
+        return value === 1 ? after - before >= MIN_STEP : before - after >= MIN_STEP;
+      });
+      seen.push({ id: meter.id, share: answers.length / switchings.length });
+      yield;
+    }
+    const [best, second] = seen.sort((a, b) => b.share - a.share);
+    if (!best || best.share === 0) continue;
+    const shown = best.share >= MIN_SEEN && best.share >= MIN_LEAD * (second?.share ?? 0);
+    relations.push({ relation: "same_room", a: id, b: best.id, confidence: best.share, shown });
+  }
+  return relations;
 }

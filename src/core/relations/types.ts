@@ -5,7 +5,7 @@
 export type Kind =
   "motion" | "occupancy" | "contact" | "illuminance" | "temperature" | "light" | "switch" | "power";
 
-/** A time in milliseconds and the value from then on; on is 1 and off is 0. */
+/** A time in milliseconds and the value from then on; on is 1, off is 0 and unknown is `NaN`. */
 export type Change = readonly [at: number, value: number];
 
 export interface Recorded {
@@ -36,3 +36,6 @@ export interface Relation {
   /** Whether it is sure enough to be suggested. */
   shown: boolean;
 }
+
+/** Work that can pause at each step, because without a worker it runs beside the display. */
+export type Steps<T> = Generator<void, T>;
