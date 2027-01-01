@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, lampWithSwitch, LIGHT_PAIRS, PAIR } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf } from "../../test/mount";
+import { ownGrounds } from "../core/background-paint";
+import { contrast, GRAPHIC_RATIO, parseColor } from "../core/color";
 import type { MomentTile } from "../core/moment/tiles";
 import { WARNING } from "../core/tokens";
 import type { HomeAssistant, LovelaceCard, LovelaceCardConfig } from "../core/types";
@@ -207,6 +209,26 @@ describe("fh-moment-content tiles", () => {
     expect(lock!.getAttribute("style")).toContain(`--fh-accent: ${WARNING}`);
     expect(other!.getAttribute("style")).not.toContain(WARNING);
   });
+
+  it.each(["lamplight", "rooms", "sky"] as const)(
+    "stand out from an own background of %s",
+    async (style) => {
+      const backgrounds = { [style]: { colors: ["#ff0000"] } };
+      const door = tile("lock.door", { isActive: true, kind: "media" });
+      const accents = async (own?: object): Promise<string[]> => {
+        const dashboard = { type: "custom:full-house", style, backgrounds: own };
+        const element = await show({ dashboard, tiles: [lamp, door] });
+        return tilesOf(element).map((each) => each.style.getPropertyValue("--fh-accent"));
+      };
+      const { rest, on } = ownGrounds(backgrounds, style, "light")!;
+      const [builtIn, adapted] = [await accents(), await accents(backgrounds)];
+      for (const [index, accent] of adapted.entries()) {
+        expect(accent).not.toBe(builtIn[index]);
+        for (const ground of [rest, on])
+          expect(contrast(parseColor(accent)!, ground)).toBeGreaterThanOrEqual(GRAPHIC_RATIO);
+      }
+    },
+  );
 
   it("keep their element when another one comes before them", async () => {
     const element = await show({ tiles: [lamp, tile("switch.coffee")] });
