@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TapGuard } from "./tap-guard";
+import { guardButtons, TapGuard } from "./tap-guard";
 
 let openSince: number;
 let host: HTMLElement;
@@ -77,5 +77,61 @@ describe("TapGuard", () => {
     send("pointerup", 0);
     send("click", 0);
     expect(onTap).toHaveBeenCalledOnce();
+  });
+});
+
+describe("guardButtons", () => {
+  let list: HTMLElement;
+  let first: HTMLElement;
+  let second: HTMLElement;
+  const pressed = vi.fn();
+  const on = (target: HTMLElement, ...types: string[]): void => {
+    for (const type of types)
+      target.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, composed: true, cancelable: true }),
+      );
+  };
+
+  beforeEach(() => {
+    list = document.createElement("div");
+    // As in a card, whose buttons the outside sees as the card itself.
+    const root = list.attachShadow({ mode: "open" });
+    const addButton = (name: string): HTMLElement => {
+      const button = document.createElement("button");
+      button.append(document.createElement("span"), document.createElement("b"));
+      button.addEventListener("click", () => pressed(name));
+      root.append(button);
+      return button;
+    };
+    [first, second] = [addButton("first"), addButton("second")];
+    guardButtons(list);
+    document.body.append(list);
+  });
+  afterEach(() => pressed.mockReset());
+
+  it("lets a tap through that ends on its button, also on another part of it", () => {
+    on(first.querySelector("span")!, "pointerdown");
+    on(first.querySelector("b")!, "pointerup", "click");
+    expect(pressed.mock.calls).toEqual([["first"]]);
+  });
+
+  it("keeps back a tap on a button that has moved below the finger, and only that one", () => {
+    on(first, "pointerdown", "pointerup");
+    on(second, "click");
+    on(list, "pointerdown", "pointerup");
+    on(second, "click");
+    expect(pressed).not.toHaveBeenCalled();
+    on(second, "pointerdown", "pointerup", "click");
+    expect(pressed.mock.calls).toEqual([["second"]]);
+  });
+
+  it("lets the keyboard through, also after a tap or a swipe", () => {
+    on(second, "click");
+    on(first, "pointerdown", "pointercancel");
+    on(second, "click");
+    on(first, "pointerdown", "pointerup");
+    vi.advanceTimersByTime(500);
+    on(second, "click");
+    expect(pressed).toHaveBeenCalledTimes(3);
   });
 });
