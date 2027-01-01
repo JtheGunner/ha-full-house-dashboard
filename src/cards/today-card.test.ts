@@ -376,6 +376,28 @@ describe("fh-today-page-card", () => {
     ]);
   });
 
+  it("keeps the line of an event when others arrive before it, so that a press stays with it", async () => {
+    const element = await page(homeWith(CALENDARS));
+    connection.last(FAMILY).push([dentist]);
+    await element.updateComplete;
+    const lineOf = (title: string) =>
+      findAll(element, ".event").find((line) => textOf(line).includes(title));
+    const before = lineOf("Dentist");
+    expect(before).toBeDefined();
+    // One on a day before it, and one before it on the same day.
+    const meeting = event("Meeting", "2026-12-30T14:30:00+01:00", "2026-12-30T15:30:00+01:00");
+    connection.last(WASTE).push([birthday, meeting]);
+    await element.updateComplete;
+    expect(lines(element)).toEqual([
+      "# Today",
+      "All day | Mia's birthday | Waste",
+      "# Tomorrow",
+      "14:30 – 15:30 | Meeting | Waste",
+      "15:00 – 16:00 | Dentist | Family",
+    ]);
+    expect(lineOf("Dentist")).toBe(before);
+  });
+
   const button = (element: Element, name: string): HTMLElement =>
     findAll(element, "button").find(
       (each) => (each.getAttribute("aria-label") ?? textOf(each)) === name,

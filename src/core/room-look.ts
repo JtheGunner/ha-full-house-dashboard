@@ -1,4 +1,4 @@
-import { legible, mix, parseColor, type Rgb, toCss } from "./color";
+import { legible, mix, parseColor, type Rgb, textOn, toCss } from "./color";
 import { type Lamp, lampLight } from "./lamp-light";
 import { declarations, type Mode, type StyleName } from "./tokens";
 
@@ -32,6 +32,12 @@ const TEXTS = {
 const onAll = (color: Rgb, grounds: Rgb[], ratio: number): string =>
   toCss(grounds.reduce((result, ground) => legible(result, ground, ratio), color));
 
+/** The colour of the icon, and of what lies on a disc filled with it. */
+const iconValues = (name: "icon-rest" | "icon-on", color: string): Record<string, string> => ({
+  [name]: color,
+  "on-icon": toCss(textOn(parseColor(color)!)),
+});
+
 function tinted(color: Rgb, mode: Mode, isLit: boolean): string {
   const { text, soft } = TEXTS[mode];
   const { base, rest, lit } = TINTS[mode];
@@ -41,7 +47,10 @@ function tinted(color: Rgb, mode: Mode, isLit: boolean): string {
   if (!isLit) {
     const surface = ground(rest, base);
     const values = { surface: toCss(surface), text, "text-soft": soft, "accent-text": text };
-    return declarations({ ...values, "icon-rest": onAll(color, [surface], GRAPHIC_RATIO) });
+    return declarations({
+      ...values,
+      ...iconValues("icon-rest", onAll(color, [surface], GRAPHIC_RATIO)),
+    });
   }
   const [from, to] = lit.map((percent) => ground(percent, LIT_BASE[mode])) as [Rgb, Rgb];
   return declarations({
@@ -50,7 +59,7 @@ function tinted(color: Rgb, mode: Mode, isLit: boolean): string {
     "text-soft-on": soft,
     "control-on": mode === "light" ? "rgba(255, 255, 255, 0.38)" : "rgba(255, 255, 255, 0.11)",
     "accent-text": text,
-    "icon-on": onAll(color, [from, to], GRAPHIC_RATIO),
+    ...iconValues("icon-on", onAll(color, [from, to], GRAPHIC_RATIO)),
   });
 }
 
@@ -61,9 +70,9 @@ export function roomStyle({ color, style, mode, isLit, lamps, themeColor }: Room
   if (style === "rooms") return tinted(wanted, mode, isLit);
   if (style !== "lamplight") return "";
   if (!isLit)
-    return declarations({
-      "icon-rest": onAll(wanted, [parseColor(TINTS[mode].base)!], GRAPHIC_RATIO),
-    });
+    return declarations(
+      iconValues("icon-rest", onAll(wanted, [parseColor(TINTS[mode].base)!], GRAPHIC_RATIO)),
+    );
   const { surface, text, soft } = lampLight(lamps, themeColor);
   return declarations({
     "surface-on": surface,
@@ -71,6 +80,6 @@ export function roomStyle({ color, style, mode, isLit, lamps, themeColor }: Room
     "text-soft-on": soft,
     "control-on": "rgba(255, 255, 255, 0.34)",
     "accent-text": text,
-    "icon-on": text,
+    ...iconValues("icon-on", text),
   });
 }
