@@ -38,7 +38,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
-- Every room tile with automatic buttons shows its presence sensors in the same place, beside the icon of the room: occupied, empty or not reachable. Before, they were among the small buttons and missing where lights, media, heating or covers took the space.
+- Every room tile with automatic buttons shows its presence sensors in the same place, on the icon of the room: on a filled disc for occupied, in a dashed circle for not reachable, plain for empty. Before, they were among the small buttons and missing where lights, media, heating or covers took the space.
 - On a phone, "Active now" is above the rooms instead of at the end of the page: one flat row to swipe, with one button per device. It keeps its height when devices go on and off, so the rooms stay where they are. A dashboard after "Take control" stays as it is, see [Active now card](docs/configuration.md#active-now-card).
 - Browsers of Browser Mod are no media players any more; bring one back with `topics: show` or on "What was found", see [Browsers](docs/configuration.md#browsers).
 - The chips for problems and low batteries are gone where the hints are shown, also on a dashboard after "Take control". With `hide_chips: [hints]` in the header card and without the hints card they are back.
@@ -66,6 +66,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- On the page of Today, a tap no longer opens another event when a calendar answers at that moment and moves the list.
 - Popups, the popup editor and the settings after "Take control" begin below the status bar of a phone and end above the bar at its bottom.
 - Counts read right for several: "3 problems" and "3 batteries low" instead of "3 problem" and "3 battery low".
 - A change in the popup editor or on "What was found" no longer makes the page jump and its cards fade in again.

@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { contrast, GRAPHIC_RATIO } from "../../src/core/color";
 import { en } from "../../src/core/locales/en";
 import { dashboardPath, saveDashboard, savePlainDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
@@ -10,7 +11,7 @@ const SENSORS = {
   Eingang: { id: "binary_sensor.entrance_motion", device_class: "motion", usual: "off" },
 };
 const ROOMS = Object.keys(SENSORS) as (keyof typeof SENSORS)[];
-const SIZE_PX = 28;
+const SIZE_PX = 36;
 const TOLERANCE_PX = 1;
 
 const presenceIn = (page: Page, room: string): Locator =>
@@ -29,6 +30,28 @@ async function report(state: (room: keyof typeof SENSORS) => string): Promise<vo
     expect(response.ok).toBe(true);
   }
 }
+
+/** How the icon of the room lies on its disc, and the contrast between the two. */
+const lookOf = (page: Page, room: string) =>
+  presenceIn(page, room).evaluate((disc) => {
+    const { backgroundColor, borderTopStyle, color } = getComputedStyle(disc);
+    const context = document.createElement("canvas").getContext("2d")!;
+    // The disc can be see-through, so it is painted over the colour it has to stand out from.
+    const painted = (...colors: string[]): [number, number, number] => {
+      for (const fill of colors) {
+        context.fillStyle = fill;
+        context.fillRect(0, 0, 1, 1);
+      }
+      const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+      return [red!, green!, blue!];
+    };
+    return {
+      isFilled: backgroundColor !== "rgba(0, 0, 0, 0)",
+      border: borderTopStyle,
+      icon: painted(color),
+      disc: painted(color, backgroundColor),
+    };
+  });
 
 test.afterEach(() => report((room) => SENSORS[room].usual));
 
@@ -69,6 +92,16 @@ for (const style of ["lamplight", "rooms", "sky", "focus", "theme"])
         });
         expect(place.slice(2)).toEqual([SIZE_PX, SIZE_PX]);
         places.add(place.join(" "));
+        await expect(async () => {
+          const { isFilled, border, icon, disc } = await lookOf(page, room);
+          const expected = {
+            on: [true, "solid"],
+            unavailable: [false, "dashed"],
+            off: [false, "solid"],
+          };
+          expect([isFilled, border], `${room} with ${state}`).toEqual(expected[state]);
+          if (isFilled) expect(contrast(icon, disc), room).toBeGreaterThanOrEqual(GRAPHIC_RATIO);
+        }).toPass();
       }
     }
     expect([...places], "places of the presence within a tile").toHaveLength(1);

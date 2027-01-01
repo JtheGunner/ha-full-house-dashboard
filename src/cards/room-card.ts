@@ -71,7 +71,7 @@ const runningDevices = (room: Room, { sockets }: Discovery): string[] =>
 const machinesIn = (room: Room, discovery: Discovery): Rated[] =>
   machinesOf(discovery).filter((machine) => areaOfMachine(machine) === room.id);
 
-/** Everything the small icons can show, by kind; the presence has a place of its own. */
+/** Everything the small icons can show, by kind; the icon of the room tells the presence. */
 const kindsOf = (room: Room): string[][] => [
   room.lights,
   room.media,
@@ -109,10 +109,10 @@ export function presenceOf(hass: HomeAssistant, sensors: string[]): Presence | u
   return isKnown ? "absent" : "unreachable";
 }
 
-const PRESENCE_LOOK: Record<Presence, { text: LocaleKey; icon: string }> = {
-  present: { text: "presence_on", icon: "mdi:motion-sensor" },
-  absent: { text: "presence_off", icon: "mdi:motion-sensor" },
-  unreachable: { text: "device_not_reachable", icon: "mdi:help-circle-outline" },
+const PRESENCE_TEXT: Record<Presence, LocaleKey> = {
+  present: "presence_on",
+  absent: "presence_off",
+  unreachable: "device_not_reachable",
 };
 
 /** What goes on in a room, in a few words. */
@@ -205,19 +205,35 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
         min-height: 28px;
         font-weight: 600;
       }
-      /* As large in every state, so that a change moves nothing. */
-      .presence {
-        flex: none;
-        display: grid;
-        place-items: center;
-        width: 28px;
-        height: 28px;
-        border-radius: var(--fh-radius-small);
-        --mdc-icon-size: 20px;
-        color: var(--fh-text-soft);
+      /* The disc of the presence reaches into the gaps around the icon, so it moves nothing. */
+      .top .icon {
+        box-sizing: border-box;
+        width: 36px;
+        height: 36px;
+        margin: -4px;
+        border: 1.5px solid transparent;
+        border-radius: 50%;
         transition:
           background 0.2s,
           color 0.2s;
+      }
+      .icon:is(.present, .unreachable) {
+        --mdc-icon-size: 22px;
+      }
+      .icon.present {
+        color: var(--fh-on-icon);
+        background: var(--fh-icon-rest);
+      }
+      .surface.on .icon.present {
+        color: var(--fh-on-icon);
+        background: var(--fh-icon-on);
+      }
+      /* The whole tile is filled there, so the icon has the colour of the tile. */
+      :host(:is([look="focus"], [look="theme"])) .surface.on .icon.present {
+        color: var(--fh-surface-on);
+      }
+      .icon.unreachable {
+        border: 1.5px dashed var(--fh-text-soft);
       }
       /* A state of any length stays inside the tile. */
       .temperature {
@@ -225,16 +241,6 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-      }
-      /* On a very narrow tile the rest moves together, so that the temperature is not cut. */
-      @container (max-width: 120px) {
-        .with-presence {
-          gap: 4px;
-          margin-inline: -8px;
-        }
-        .with-presence .icon {
-          --mdc-icon-size: 20px;
-        }
       }
       .open {
         margin-top: auto;
@@ -293,12 +299,12 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       .device.missing {
         opacity: 0.5;
       }
-      :is(.device, .presence).active {
+      .device.active {
         color: var(--fh-on-accent);
         background: var(--fh-accent);
       }
       /* On a coloured tile a white one stands out; the card of "sky" is white itself. */
-      :host(:not([look="sky"])) .surface.on :is(.device, .presence).active {
+      :host(:not([look="sky"])) .surface.on .device.active {
         color: var(--fh-accent);
         background: var(--fh-round-on);
       }
@@ -405,18 +411,14 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       lamps,
       themeColor: this.dashboard.theme_color ? themeColor() : undefined,
     });
-    const presence = this.presence(hass, room, isLit);
     return html`<div class="surface ${isLit ? "on" : ""}" style=${look} lang=${languageOf(hass)}>
       ${
         style === "rooms"
           ? html`<ha-icon class="mark" aria-hidden="true" .icon=${room.icon}></ha-icon>`
           : nothing
       }
-      <div class="top ${presence === nothing ? "" : "with-presence"}">
-        <span class="icon">
-          <ha-icon .icon=${room.icon}></ha-icon>
-        </span>
-        ${presence}
+      <div class="top">
+        ${this.roomIcon(hass, room)}
         <span class="temperature">${this.value(hass, room)}</span>
       </div>
       <button class="open cover" @click=${(event: Event) => this.tap(event, hass, room)}>
@@ -490,26 +492,22 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     return isLit && styleOf(this.dashboard) !== "sky" ? "light" : modeOf(hass);
   }
 
-  /** Only told, never a button. Who chooses the buttons also chooses whether to show the presence. */
-  private presence(
-    hass: HomeAssistant,
-    room: Room,
-    isLit: boolean,
-  ): TemplateResult | typeof nothing {
+  /**
+   * The icon of the room, filled while somebody is there. Only told, never a button. Who chooses the
+   * buttons also chooses whether to show the presence.
+   */
+  private roomIcon(hass: HomeAssistant, room: Room): TemplateResult {
     const { buttons, hide_buttons } = this.config!;
+    const icon = html`<ha-icon .icon=${room.icon}></ha-icon>`;
     const presence = presenceOf(hass, room.presence);
-    if (!presence || hide_buttons || buttons?.length) return nothing;
-    const { text, icon } = PRESENCE_LOOK[presence];
-    const sensor = room.presence.map((id) => hass.states[id]).find(isActive);
-    const [style, mode] = [styleOf(this.dashboard), this.iconMode(hass, isLit)];
+    if (!presence || hide_buttons || buttons?.length)
+      return html`<span class="icon">${icon}</span>`;
     return html`<span
-      class="presence ${sensor ? "active" : ""}"
-      style=${sensor ? accentStyle(deviceColor(sensor, style, mode, room), style, mode, { backgrounds: this.dashboard.backgrounds }) : ""}
+      class="icon presence ${presence}"
       role="img"
-      aria-label="${t(hass, "chip_presence")}: ${t(hass, text)}"
-    >
-      <ha-icon .icon=${icon}></ha-icon>
-    </span>`;
+      aria-label="${t(hass, "chip_presence")}: ${t(hass, PRESENCE_TEXT[presence])}"
+      >${icon}</span
+    >`;
   }
 
   private icons(hass: HomeAssistant, room: Room, isLit: boolean): TemplateResult | typeof nothing {
