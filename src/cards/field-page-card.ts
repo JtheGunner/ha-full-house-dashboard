@@ -101,6 +101,15 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
       .figures > div + div {
         border-inline-start: 1px solid var(--fh-line);
       }
+      /* Four in one row would leave no space for their names on a phone. */
+      .figures.four {
+        grid-auto-flow: row;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 14px;
+      }
+      .figures.four > :nth-child(odd) {
+        border-inline-start: 0;
+      }
       dd {
         margin: 0;
         overflow: hidden;
@@ -315,7 +324,7 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
 
   /** Large numbers side by side, each above what it counts. */
   private figures(figures: Figure[]): TemplateResult {
-    return html`<dl class="surface figures">
+    return html`<dl class="surface figures ${figures.length > 3 ? "four" : ""}">
       ${figures.map(
         ({ value, label }) =>
           html`<div>

@@ -4,7 +4,7 @@ import { t, type LocaleKey } from "../i18n";
 import { friendlyName, nameOfDevice } from "../names";
 import { DURATIONS, isUnavailable, reportedNumber, reportedState, stateText } from "../state";
 import type { HomeAssistant } from "../types";
-import { dayText, silentLines, type FieldLine, type Figure } from "./field-pages";
+import { dayText, silentIds, silentLines, type FieldLine, type Figure } from "./field-pages";
 
 /** The last result of a build or a run that did not work. */
 const FAILED = [
@@ -198,13 +198,20 @@ export interface SortedProjects {
   others: Project[];
 }
 
-/** Trackers do not say when something happened, so a ticket solved in the period counts as well. */
+/**
+ * Without those of an integration that says nothing at all, which needs the user and is not repeated.
+ * Trackers do not say when something happened, so a ticket solved in the period counts as well.
+ */
 export function sortedProjects(
   hass: HomeAssistant,
-  { projects }: Development,
+  { projects, origins }: Development,
   now: Date,
 ): SortedProjects {
+  const silent = silentIds(hass, origins);
+  const isSilent = ({ builds, critical, open, pulls, active }: Project): boolean =>
+    [...builds, critical, open, pulls, active].some((id) => id !== undefined && silent.has(id));
   const all = projects
+    .filter((project) => !isSilent(project))
     .map((project): Activity => ({
       project,
       at: activeAt(hass, project, now)?.getTime() ?? 0,

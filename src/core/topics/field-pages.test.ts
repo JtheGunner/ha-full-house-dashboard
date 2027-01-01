@@ -200,6 +200,21 @@ describe("the projects that are listed", () => {
     const silent = many(3, (index) => repository(`repo_${index}`, { days: "unknown" }));
     expect(linesOf(silent)).toEqual({ recent: [], others: 3 });
   });
+
+  it("are not those of an integration that says nothing at all, which needs the user", () => {
+    const silent = many(45, (index) => repository(`repo_${index}`)).map((entity) => ({
+      ...entity,
+      state: "unavailable",
+    }));
+    expect(linesOf(silent)).toEqual({ recent: [], others: 0 });
+    expect(linesOf([...silent, ...trackerProject("recipes", { open: 6 })])).toEqual({
+      recent: [],
+      others: 1,
+    });
+    // One that is silent among others keeps its line, which says so.
+    const single = repository("gone").map((entity) => ({ ...entity, state: "unavailable" }));
+    expect(linesOf([...quietProjects, ...single])).toMatchObject({ others: 1 });
+  });
 });
 
 describe("what needs the user in the technology", () => {
@@ -373,6 +388,32 @@ describe("the lists of the technology", () => {
     expect(figuresOf(withState(nameless, "sensor.speed_download", "unknown"))[0]).toBe(
       "– Mbit/s · download",
     );
+  });
+
+  it("do not take a jitter for the latency, and name both where no key tells them apart", () => {
+    const figuresOf = (hasKeys: boolean): string[] => {
+      const speeds = speedTest({ hasKeys });
+      const ping = speeds.find(({ id }) => id.endsWith("_ping"))!;
+      const jitter = {
+        ...ping,
+        id: "sensor.speed_jitter",
+        name: "jitter",
+        state: "2",
+        ...(hasKeys && { key: "jitter" }),
+      };
+      // The one that comes first must not win.
+      const home = topicHass([...host("main"), ...host("second"), jitter, ...speeds]);
+      return connectionFigures(home, tileOf(home).technology!.lines[0]!).map(
+        ({ value, label }) => `${value} ${label}`,
+      );
+    };
+    expect(figuresOf(true)).toEqual(["912 Mbit/s down", "486 Mbit/s up", "6 ms latency"]);
+    expect(figuresOf(false)).toEqual([
+      "912 Mbit/s · download",
+      "486 Mbit/s · upload",
+      "2 ms · jitter",
+      "6 ms · ping",
+    ]);
   });
 });
 

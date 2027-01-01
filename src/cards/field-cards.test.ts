@@ -213,6 +213,17 @@ describe("fh-field-page-card", () => {
     expect(projects()).toHaveLength(4);
   });
 
+  it("says once that a whole integration is silent, and lists none of its projects", async () => {
+    const silent = many(45, (index) => repository(`repo_${index}`)).map((entity) => ({
+      ...entity,
+      state: "unavailable",
+    }));
+    expect(content(await page({ hass: at(silent) }))).toEqual([
+      "## Needs you",
+      expect.stringMatching(/Not reachable$/),
+    ]);
+  });
+
   it("keeps the place of a line that is done while the page is open", async () => {
     const hass = at([...PROJECTS, ...repository("station", { ci: "failure" })]);
     const element = await page({ hass });

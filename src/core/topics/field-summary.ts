@@ -127,11 +127,12 @@ export function watchedOfField(tile: FieldTile): Watched {
     ]),
     ...(development?.accounts ?? []).flatMap(({ commits, solved }) => [commits?.id, solved?.id]),
     ...(technology?.services ?? []),
-    ...(technology?.lines ?? []).flatMap(({ down, up, latency, others }) => [
+    ...(technology?.lines ?? []).flatMap(({ down, up, latency, others, unclear }) => [
       down,
       up,
       latency,
       ...others,
+      ...unclear,
     ]),
     ...(development?.others ?? []),
     ...(technology?.others ?? []),

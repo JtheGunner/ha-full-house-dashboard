@@ -118,6 +118,10 @@ export function dayText(hass: HomeAssistant, date: Date, now: Date): string {
 export const isSilent = (hass: HomeAssistant, { probes }: Origin): boolean =>
   probes.every((id) => isUnavailable(hass.states[id]));
 
+/** What stands for the integrations that say nothing at all, each of which is one line. */
+export const silentIds = (hass: HomeAssistant, origins: Origin[]): ReadonlySet<string> =>
+  new Set(origins.filter((origin) => isSilent(hass, origin)).flatMap(({ probes }) => probes));
+
 /** One line for everything that an integration no longer tells. */
 export const silentLines = (hass: HomeAssistant, origins: Origin[]): FieldLine[] =>
   origins

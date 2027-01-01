@@ -89,6 +89,8 @@ export interface Connection {
   latency?: string;
   /** Speeds of which no key says the direction; they stand with their own names. */
   others: string[];
+  /** Several times in milliseconds of which no key says what they are, with their own names too. */
+  unclear: string[];
 }
 
 export interface Fault {
@@ -742,7 +744,7 @@ function storagesOf({ thing, facts }: Machine, isInside: boolean): Storage[] {
  */
 function connectionsOf(machines: Machine[]): Connection[] {
   const found = machines.flatMap((machine) => connectionOf(machine) ?? []);
-  const measured = found.filter(({ latency }) => latency);
+  const measured = found.filter(({ latency, unclear }) => latency ?? unclear[0]);
   return measured.length === 1 ? measured : [];
 }
 
@@ -754,11 +756,18 @@ function connectionOf({ thing, facts }: Machine): Connection | undefined {
   const [down, up] = [DOWN, UP].map((wanted) => speeds.find(({ words }) => hasAny(words, wanted)));
   const others = speeds.filter((speed) => speed !== down && speed !== up);
   if (speeds.length === 0 || (!down && !up && others.length > MAX_SPEEDS)) return undefined;
+  // A jitter is measured as well, and is not how long an answer takes.
+  const times = facts.filter(
+    ({ fact, words }) => isSensor(fact) && fact.unit === "ms" && !words.has("jitter"),
+  );
+  const named = times.find(({ words }) => hasAny(words, ["ping", "latency"]));
+  const latency = named ?? (times.length === 1 ? times[0] : undefined);
   return {
     thing,
     down: down?.fact.id,
     up: up?.fact.id,
-    latency: facts.find(({ fact }) => isSensor(fact) && fact.unit === "ms")?.fact.id,
+    latency: latency?.fact.id,
+    unclear: latency ? [] : times.map(({ fact }) => fact.id),
     // Beside a direction, they are something else, such as the average of a day.
     others: down || up ? [] : others.map(({ fact }) => fact.id),
   };

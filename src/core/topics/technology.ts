@@ -4,7 +4,7 @@ import { languageOf, t, type LocaleKey } from "../i18n";
 import { nameOfDevice, nameOnDevice } from "../names";
 import { formatPercent, isUnavailable, reportedNumber, reportedState, stateText } from "../state";
 import type { HomeAssistant } from "../types";
-import { isSilent, silentLines, type FieldLine, type Figure } from "./field-pages";
+import { silentIds, silentLines, type FieldLine, type Figure } from "./field-pages";
 import { faultLine } from "./projects";
 
 /** From here on, a storage is nearly full. */
@@ -61,10 +61,6 @@ const isOff = (hass: HomeAssistant, { status, cpu, memory }: Server): boolean =>
   status !== undefined &&
   SERVER_OFF.includes(reportedState(hass, status)?.toLowerCase() ?? "") &&
   ![cpu, memory].some((id) => (reportedNumber(hass, id) ?? 0) > 0);
-
-/** What stands for the integrations that say nothing at all, each of which is one line. */
-const silentIds = (hass: HomeAssistant, origins: Technology["origins"]): ReadonlySet<string> =>
-  new Set(origins.filter((origin) => isSilent(hass, origin)).flatMap(({ probes }) => probes));
 
 /** Without those of an integration that says nothing at all, which is one line. */
 function silentServers(
@@ -226,20 +222,22 @@ function speedText(hass: HomeAssistant, id: string): string {
 
 export function connectionFigures(
   hass: HomeAssistant,
-  { down, up, latency, others }: Connection,
+  { down, up, latency, others, unclear }: Connection,
 ): Figure[] {
   const figure = (id: string | undefined, label: LocaleKey): Figure[] =>
     id ? [{ value: speedText(hass, id), label: t(hass, label, { unit: unitOf(hass, id) }) }] : [];
+  // No key says which of them is which, so each has its own name.
+  const named = (id: string): Figure => ({
+    value: speedText(hass, id),
+    label: `${unitOf(hass, id)} · ${nameOnDevice(hass, id)}`,
+  });
   return [
     ...figure(down, "net_down"),
     ...figure(up, "net_up"),
-    // No key says which of them is which, so each has its own name.
-    ...others.map((id) => ({
-      value: speedText(hass, id),
-      label: `${unitOf(hass, id)} · ${nameOnDevice(hass, id)}`,
-    })),
+    ...others.map(named),
     ...figure(latency, "net_latency"),
-  ].slice(0, 3);
+    ...unclear.map(named),
+  ].slice(0, 4);
 }
 
 /** For more than one connection, which would be too many figures. */
