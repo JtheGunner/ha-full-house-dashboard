@@ -4,7 +4,7 @@ import { socket } from "../../test/homes/parts";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import { bathroom, RUNNING, WASHER, washer, withSocket } from "../../test/washer";
 import { accentStyle } from "../core/accent";
-import type { TopicsConfig } from "../core/config";
+import type { FullHouseConfig, TopicsConfig } from "../core/config";
 import { forgetDashboards } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
 import { presenceOf, RoomCard, type RoomCardConfig } from "./room-card";
@@ -117,6 +117,27 @@ describe("fh-room-card options", () => {
     ]);
     const other = await tile({ dashboard, room: "hall", buttons: ["light.lamp"] }, hass);
     expect(accent(other)).toBe(expected("rest"));
+  });
+
+  it("glows in sky in the colour of a lit room, over the surface of the page", async () => {
+    const dashboard = { ...OURS, style: "sky" as const };
+    const glow = (element: RoomCard): string =>
+      find(element, ".surface").style.getPropertyValue("--fh-glow");
+    expect(glow(await tile({ dashboard, color: "106, 86, 184" }))).toContain("rgba(106, 86, 184,");
+    const dark = withState(home(), "light.lamp", "off");
+    expect(glow(await tile({ dashboard }, dark))).toBe("");
+    expect(String(RoomCard.styles)).toMatch(/var\(--fh-glow\)\),\s*var\(--fh-surface-on\)/);
+  });
+
+  it("weakens a loud glow in sky in front of an own background", async () => {
+    const strength = async (backgrounds?: FullHouseConfig["backgrounds"]): Promise<number> => {
+      const dashboard = { ...OURS, style: "sky" as const, backgrounds };
+      const hass = { ...home(), themes: { darkMode: true } };
+      const card = await tile({ dashboard, color: "255, 255, 0" }, hass);
+      const glow = find(card, ".surface").style.getPropertyValue("--fh-glow");
+      return Number(/^rgba\(255, 255, 0, ([\d.]+)\)/.exec(glow)![1]);
+    };
+    expect(await strength({ sky: { colors: ["#a28270"] } })).toBeLessThan(await strength());
   });
 
   it("prefers a fixed subtitle to that of an entity", async () => {
