@@ -128,21 +128,25 @@ export const isOfRoom = (facts: readonly Fact[]): boolean =>
         !key.split("_").includes("bed")),
   );
 
+/** Devices with a task of their own. They have a body, steps and a breath, too, but no heart. */
+const WITH_TASK = [...APPLIANCES, "vacuum", "lawn_mower", "water_heater"];
+const hasTask = (facts: readonly Fact[]): boolean =>
+  facts.some(({ domain }) => WITH_TASK.includes(domain));
+
 /**
- * Whether a device tells about one person: steps or two values of a night always do. Two values
+ * Whether a device tells about one person: steps or two values of a night do. The steps of a device
+ * with a task can be those of a valve, so it needs a pulse as well. Two values
  * about health can also come from a radar that feels who is in a room. One alone proves nothing.
- * `beside` is all that the device has.
+ * `beside` is all that the device has, also what is hidden.
  */
 export function isDeviceOfPerson(told: readonly Fact[], beside: readonly Fact[] = told): boolean {
   const meanings = told.map(meaningOf);
-  if (meanings.some((meaning) => meaning?.name === "steps")) return true;
+  const says = (name: string): boolean => meanings.some((meaning) => meaning?.name === name);
+  if (says("steps") && (!hasTask(beside) || says("pulse"))) return true;
   if (new Set(told.map(kindOf).filter(isOfNight)).size >= 2) return true;
   const health = meanings.flatMap((meaning) => (meaning?.field === "health" ? meaning.name : []));
   return new Set(health).size >= 2 && !isOfRoom(beside);
 }
-
-/** Devices with a task of their own. They have a body, steps and a breath, too, but no heart. */
-const WITH_TASK = [...APPLIANCES, "vacuum", "lawn_mower", "water_heater"];
 
 /** What only a human body has, by the words of the key, the class or the unit. */
 const OF_BODY: ((words: ReadonlySet<string>, fact: Fact) => boolean)[] = [
@@ -166,6 +170,5 @@ export function isHiddenAlone(fact: Fact, beside: readonly Fact[]): boolean {
     return false;
   const words = new Set(fact.key.split("_"));
   if (fact.unit === "bpm" || words.has("heart")) return true;
-  const hasTask = beside.some(({ domain }) => WITH_TASK.includes(domain));
-  return !hasTask && OF_BODY.some((fits) => fits(words, fact));
+  return !hasTask(beside) && OF_BODY.some((fits) => fits(words, fact));
 }

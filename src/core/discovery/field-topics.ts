@@ -153,7 +153,7 @@ export function fieldItemsOf(
   const isForAll =
     (name: PageField) =>
     (fact: Fact, thing: Thing): boolean =>
-      personalThings.has(thing) ? isOfFieldOnly(fact, name) : !isHiddenAlone(fact, thing.facts);
+      personalThings.has(thing.id) ? isOfFieldOnly(fact, name) : !isHiddenAlone(fact, thing.facts);
   const groupsOf = (name: PageField): Group[] => {
     const field = fields.find((item) => item.name === name);
     const isShown = field && ["clear", "accepted"].includes(field.status);

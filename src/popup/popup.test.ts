@@ -1659,6 +1659,32 @@ describe("the popup of a device that tells about a person", () => {
     }
   });
 
+  it("shows others nothing more when the steps are hidden", async () => {
+    const steps = "sensor.phone_steps";
+    const isHiddenInRegistry = entities.map((entity) =>
+      entity.id === steps ? { ...entity, hidden: true } : entity,
+    );
+    const floors = measured("phone", "floors", "4", { unit: "floors", platform: "mobile_app" });
+    const ways: [FixtureEntity[], FullHouseConfig["hide"]][] = [
+      [isHiddenInRegistry, undefined],
+      [entities, [steps]],
+      [entities, [{ entity: steps }]],
+    ];
+    for (const [all, hide] of ways)
+      for (const entityId of ["device_tracker.phone", "sensor.phone_battery"])
+        for (const user of ["ada", "ben"]) {
+          const hass = homeWith([...all, floors], { user });
+          openPopup(hass, { type: "custom:full-house", hide }, { entityId });
+          const popup = document.querySelector<FullHousePopup>("fh-popup")!;
+          await popup.updateComplete;
+          const cards = JSON.stringify(
+            findAll<EmbeddedCard>(popup, "fh-embedded-card").map(({ config }) => config),
+          );
+          expect(/phone_(distance|floors)/.test(cards)).toBe(user === "ada");
+          expect(cards).not.toContain(steps);
+        }
+  });
+
   it("names them only to that person in the list of what the device tells", async () => {
     const readings = ["sensor.phone_battery", "sensor.phone_steps"];
     const told = async (user: string, isAdmin = false): Promise<string> => {

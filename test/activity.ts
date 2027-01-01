@@ -105,8 +105,13 @@ export const homeWith = (
 export function discover(
   hass: HomeAssistant,
   topics?: TopicsConfig,
+  more: Partial<FullHouseConfig> = {},
 ): { config: FullHouseConfig; discovery: Discovery } {
-  const config: FullHouseConfig = { type: "custom:full-house", ...(topics && { topics }) };
+  const config: FullHouseConfig = {
+    type: "custom:full-house",
+    ...(topics && { topics }),
+    ...more,
+  };
   return { config, discovery: discoveryOf(hass, config, buildHome(hass, config)) };
 }
 

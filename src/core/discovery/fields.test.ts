@@ -768,8 +768,7 @@ describe("what is private", () => {
       key,
       platform,
     });
-    const privateIds = ({ privateThings }: Fields): string[] =>
-      [...privateThings].map(({ id }) => id);
+    const privateIds = ({ privateThings }: Fields): string[] => [...privateThings];
 
     it("is the device, without a value for the field", () => {
       const fields = fieldsOf([

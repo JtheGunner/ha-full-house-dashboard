@@ -7,6 +7,7 @@ import {
   type FixtureEntity,
 } from "../../test/fixture";
 import { browser } from "../../test/homes/parts";
+import { limit } from "../../test/speed";
 import {
   browsersOf,
   buildHome,
@@ -309,6 +310,36 @@ describe("browsers", () => {
     ]);
     expect([...browsersOf(hass, { show: [{ entity: "light.browser" }] })]).toEqual([other.id]);
   });
+});
+
+it("keeps the temperature of a heat pump that counts the steps of its valve", () => {
+  const ofPump = (id: string, attributes: Record<string, unknown>): FixtureEntity => ({
+    ...{ id, device: "pump", area: "living", attributes },
+  });
+  const room = living([
+    ofPump("climate.pump", {}),
+    ofPump("sensor.pump_valve", { unit_of_measurement: "steps" }),
+    ofPump("sensor.pump_temperature", cls("temperature")),
+    ofPump("sensor.pump_humidity", cls("humidity")),
+  ]);
+  expect(room).toMatchObject({
+    temperature: "sensor.pump_temperature",
+    humidity: "sensor.pump_humidity",
+  });
+});
+
+it("reads a device of many sensors without a delay", () => {
+  const sensors = Array.from({ length: 500 }, (_, index) => ({
+    ...{ id: `sensor.box_${index}`, device: "box", key: `value_${index}`, area: "living" },
+    attributes: cls(index % 2 === 0 ? "temperature" : "power"),
+  }));
+  const hass = fixtureHass({ living: "Living room" }, sensors);
+  const times = Array.from({ length: 5 }, () => {
+    const start = performance.now();
+    buildHome(hass, config);
+    return performance.now() - start;
+  });
+  expect(Math.min(...times)).toBeLessThan(limit(20));
 });
 
 it("takes no temperature of a body for that of a room", () => {

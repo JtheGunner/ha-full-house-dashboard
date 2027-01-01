@@ -5,7 +5,7 @@
 import { entityIdSet, type TopicsConfig } from "../config";
 import type { HomeAssistant } from "../types";
 import { entitiesOf, type Fields, type Source } from "./fields";
-import type { Inventory, Thing } from "./inventory";
+import { wholeThings, type Inventory, type Thing } from "./inventory";
 import { ownersOf } from "./people";
 import {
   isDailyKind,
@@ -79,6 +79,7 @@ export interface PrivateOwners {
   all: ReadonlySet<string>;
 }
 
+/** Decided on everything that a device has: hiding or leaving out may never show others more. */
 export function privateOwnersOf(
   hass: HomeAssistant,
   inventory: Inventory,
@@ -87,9 +88,10 @@ export function privateOwnersOf(
 ): PrivateOwners {
   const { personalThings, privateThings } = fields;
   const isOfPerson = (thing: Thing): boolean =>
-    personalThings.has(thing) || topics?.owners?.[thing.id] !== undefined;
-  const things = inventory.things.filter(isOfPerson);
-  const others = [...privateThings].filter((thing) => !isOfPerson(thing));
+    personalThings.has(thing.id) || topics?.owners?.[thing.id] !== undefined;
+  const all = wholeThings(inventory);
+  const things = all.filter(isOfPerson);
+  const others = all.filter((thing) => privateThings.has(thing.id) && !isOfPerson(thing));
   if (things.length + others.length === 0)
     return { devices: new Map(), values: new Map(), open: new Set(), all: new Set() };
   const ownerOf = ownerWith(hass, inventory, topics);
@@ -163,9 +165,15 @@ export function personalDevicesOf(
   });
 }
 
-/** Whether the page has a place for anything of it. When a night began says nothing alone. */
+/**
+ * Whether the page has a place for anything of it. When a night began says nothing alone, and a
+ * distance stands beside the steps.
+ */
 export const hasPageValues = ({ kinds }: PersonalDevice): boolean =>
-  Object.keys(kinds).some((kind) => kind !== "sleep_start" && kind !== "sleep_end");
+  (Object.keys(kinds) as ValueKind[]).some(
+    (kind) =>
+      kind === "steps" || !(isDailyKind(kind) || kind === "sleep_start" || kind === "sleep_end"),
+  );
 
 /** Everything that a device says about its person. */
 export const personalIds = (device: PersonalDevice): string[] => [

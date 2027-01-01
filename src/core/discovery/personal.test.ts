@@ -14,6 +14,7 @@ import {
 import type { FixtureEntity } from "../../../test/fixture";
 import { person, tracker } from "../../../test/presence";
 import type { TopicsConfig } from "../config";
+import type { HomeAssistant } from "../types";
 import { suggestionsOf } from "../found/suggestions";
 import { hasPageValues, isHiddenValue, type PersonalDevice } from "./personal";
 import type { Fact } from "./inventory";
@@ -360,5 +361,168 @@ describe("a value that is hidden", () => {
     expect(ben).toContain("sensor.phone_distance");
     for (const id of ["sensor.phone_battery", "device_tracker.phone", "sensor.weather_temperature"])
       expect(ben).not.toContain(id);
+  });
+});
+
+describe("what is hidden or left out", () => {
+  const battery = (device: string) =>
+    measured(device, "battery", "80", { unit: "%", kind: "battery" });
+  const PHONE = [
+    ...phone(),
+    measured("phone", "floors", "4", { unit: "floors", platform: "mobile_app", key: "" }),
+    measured("phone", "battery", "80", { unit: "%", kind: "battery", platform: "mobile_app" }),
+  ];
+  const SCALE = [...scale(), battery("scale")];
+  const MAT = [...sleepMat(), battery("mat")];
+  type Seen = (
+    entities: FixtureEntity[],
+    ids: string[],
+  ) => ReturnType<typeof discover> & {
+    hass: HomeAssistant;
+  };
+  const isOneOf = (ids: string[]) => (entity: FixtureEntity) =>
+    ids.includes(entity.id) ? { ...entity, hidden: true } : entity;
+  const at = (entities: FixtureEntity[], isAdmin = false) =>
+    homeWith([...entities, ADA, BEN], { user: "ben", isAdmin });
+  const WAYS: [string, Seen][] = [
+    [
+      "hidden in Home Assistant",
+      (entities, ids) => {
+        const hass = at(entities.map(isOneOf(ids)));
+        return { hass, ...discover(hass) };
+      },
+    ],
+    [
+      "hidden by the dashboard",
+      (entities, ids) => {
+        const hass = at(entities);
+        const [first, ...others] = ids;
+        const hide = [...(first ? [{ entity: first }] : []), ...others];
+        return { hass, ...discover(hass, undefined, { hide }) };
+      },
+    ],
+    [
+      "left out of the topics",
+      (entities, leave_out) => {
+        const hass = at(entities);
+        return { hass, ...discover(hass, { leave_out }) };
+      },
+    ],
+  ];
+  const secrets = (entities: FixtureEntity[], { hass, discovery }: ReturnType<Seen>): string[] =>
+    entities.map(({ id }) => id).filter((id) => isHiddenValue(hass, discovery, id));
+  /** One, two or all of them but one. */
+  const choicesOf = (entities: FixtureEntity[]): string[][] => {
+    const ids = entities.map(({ id }) => id);
+    return [
+      ...ids.map((id) => [id]),
+      ...ids.flatMap((id, index) => ids.slice(index + 1).map((other) => [id, other])),
+      ...ids.map((id) => ids.filter((other) => other !== id)),
+      ids,
+    ];
+  };
+
+  describe.each(WAYS)("when it is %s", (_, see) => {
+    it.each([
+      ["phone", PHONE],
+      ["scale", SCALE],
+      ["watch", watch()],
+      ["mat", MAT],
+    ])("never lets others see more of a %s", (device, entities) => {
+      const before = see(entities, []);
+      const secret = secrets(entities, before);
+      expect(secret.length).toBeGreaterThan(1);
+      for (const ids of choicesOf(entities)) {
+        const after = see(entities, ids);
+        expect(secrets(entities, after)).toEqual(secret);
+        expect(after.discovery.privateOwners.all.has(device)).toBe(true);
+        expect(after.discovery.privateOwners.devices.get(device)).toBe(
+          before.discovery.privateOwners.devices.get(device),
+        );
+      }
+    });
+
+    it("still asks whose a scale or a watch is, as long as it tells something", () => {
+      const asked = (entities: FixtureEntity[], ids: string[]) =>
+        see(entities, ids).discovery.personal.map(({ id, owner }) => [id, owner]);
+      expect(asked(SCALE, ["sensor.scale_body_fat"])).toEqual([["scale", undefined]]);
+      const tracker = [
+        measured("watch", "steps", "6240", { unit: "steps" }),
+        measured("watch", "floors", "9", { unit: "floors" }),
+      ];
+      expect(asked(tracker, ["sensor.watch_steps"])).toEqual([["watch", undefined]]);
+    });
+
+    it("has no page for a distance without the steps", () => {
+      const { discovery } = see(PHONE, ["sensor.phone_steps"]);
+      expect(discovery.personal.some(hasPageValues)).toBe(false);
+      expect(discovery.layout.hasActivity).toBe(false);
+    });
+  });
+
+  it("shows nothing that is hidden on the page itself", () => {
+    const { discovery } = WAYS[0]![1](watch(), ["sensor.watch_floors"]);
+    const [device] = discovery.personal;
+    expect(JSON.stringify(device!.kinds)).not.toContain("floors");
+    expect(JSON.stringify(device!.values)).not.toContain("floors");
+  });
+
+  it("keeps a device of a person that the user said is one, or put there", () => {
+    const thermometer = [
+      measured("plaster", "temperature", "37", { unit: "°C", kind: "temperature" }),
+      measured("plaster", "humidity", "40", { unit: "%", kind: "humidity" }),
+    ];
+    const all = thermometer.map(({ id }) => id);
+    for (const topics of [
+      { sources: { plaster: "health" } },
+      { sources: { mystery_plaster: "health" } },
+      { owners: { plaster: "person.ada" } },
+    ] as TopicsConfig[])
+      for (const ids of [[], [all[0]!], [all[1]!], all]) {
+        const hass = at(thermometer.map(isOneOf(ids)));
+        const { discovery } = discover(hass, topics);
+        expect(all.filter((id) => isHiddenValue(hass, discovery, id))).toEqual(all);
+      }
+  });
+
+  it("keeps the pulse of a radar, and lets a vacuum stay a vacuum", () => {
+    const radar = [
+      measured("radar", "heart_rate", "62", { unit: "bpm" }),
+      measured("radar", "illuminance", "120", { unit: "lx", kind: "illuminance" }),
+    ];
+    const pulse = ["sensor.radar_heart_rate"];
+    for (const [, see] of WAYS) expect(secrets(radar, see(radar, pulse))).toEqual(pulse);
+    const robot: FixtureEntity[] = [
+      { id: "vacuum.robot", device: "robot", state: "docked" },
+      measured("robot", "steps", "3", { unit: "steps" }),
+    ];
+    for (const [, see] of WAYS) expect(secrets(robot, see(robot, ["vacuum.robot"]))).toEqual([]);
+  });
+});
+
+describe("a heat pump that counts the steps of its valve", () => {
+  const PUMP: FixtureEntity[] = [
+    { id: "climate.pump", device: "pump", state: "heat", area: "cellar" },
+    measured("pump", "expansion_valve", "240", { unit: "steps", area: "cellar" }),
+    measured("pump", "temperature", "21", { unit: "°C", kind: "temperature", area: "cellar" }),
+    measured("pump", "flow", "2", { unit: "km", kind: "distance", area: "cellar" }),
+  ];
+  it.each(["climate", "water_heater", "vacuum"])("is none of a person as a %s", (domain) => {
+    const entities = [{ ...PUMP[0]!, id: `${domain}.pump` }, ...PUMP.slice(1)];
+    for (const topics of [undefined, { sources: { pump: "technology" } }] as TopicsConfig[]) {
+      const hass = homeWith([...entities, ADA, BEN], { user: "ben" });
+      const { discovery } = discover(hass, topics);
+      expect(discovery.personal).toEqual([]);
+      expect(discovery.layout.hasActivity).toBe(false);
+      expect([...discovery.privateOwners.all]).toEqual([]);
+      expect(entities.filter(({ id }) => isHiddenValue(hass, discovery, id))).toEqual([]);
+      for (const { sources } of discovery.fields.fields)
+        for (const { isPrivate } of sources) expect(isPrivate).toBe(false);
+    }
+  });
+
+  it("is one with a pulse beside the steps", () => {
+    const pulse = measured("pump", "heart_rate", "62", { unit: "bpm" });
+    expect(found([...PUMP, pulse]).map(({ id }) => id)).toEqual(["pump"]);
   });
 });
