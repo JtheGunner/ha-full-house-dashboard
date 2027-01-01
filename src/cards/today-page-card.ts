@@ -29,6 +29,7 @@ import { dayOf, dayWords, type CalendarEvent } from "../core/topics/events";
 import type { Span } from "../core/topics/feed";
 import { dueText, readableOnly, setDone, watchTasks, type ListTasks } from "../core/topics/tasks";
 import type { HomeAssistant } from "../core/types";
+import { guardButtons } from "../components/tap-guard";
 import { saidStyles } from "../popup/controls/ask-controller";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { headingStyles, listHeading } from "./heading-card";
@@ -69,8 +70,8 @@ interface ListView {
 }
 
 /**
- * The calendars answer one after the other. Without a key, the line under a finger would become
- * another event meanwhile, and the press would open that one.
+ * Without a key, the button of an event would become that of another one when a calendar answers,
+ * and a press that began on it would open the other one.
  */
 const keyOf = ({ calendar, start, end, title }: CalendarEvent): string =>
   JSON.stringify([calendar, start, end, title]);
@@ -267,6 +268,8 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
     super();
     // An event begins and ends, and a task gets overdue, without a new state.
     new EveryMinute(this);
+    // The calendars answer one after the other, which moves what is below a finger.
+    guardButtons(this);
   }
 
   /** Home Assistant keeps a page that was shown; when it is opened again, it begins anew. */

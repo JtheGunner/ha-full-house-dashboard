@@ -3,7 +3,7 @@ import { dictionaries, t } from "../../src/core/i18n";
 import { en } from "../../src/core/locales/en";
 import { interceptCalendars } from "./support/calendars";
 import { dashboardPath, saveDashboard } from "./support/dashboards";
-import { expect, test } from "./support/fixtures";
+import { expect, test, type Press } from "./support/fixtures";
 import { watchLayout } from "./support/layout";
 import { misfits, ownTexts } from "./support/text-fit";
 
@@ -18,6 +18,12 @@ const eventOf = (page: Page, title: string): Locator =>
   cardOf(page).locator("button.event", { hasText: title });
 const still = async (page: Page): Promise<void> => void (await watchLayout(page));
 const topOf = async (target: Locator): Promise<number> => (await target.boundingBox())!.y;
+
+/** Presses an event once every calendar has answered, because a press is lost when it moves. */
+async function pressEvent(page: Page, press: Press, title: string): Promise<void> {
+  await expect(eventOf(page, "Teamsitzung")).toHaveCount(1);
+  await press(eventOf(page, title));
+}
 
 /** The number of the day that is so many days away, at home. */
 const dayAfter = (days: number): string =>
@@ -101,7 +107,7 @@ test("the month shows the events of the day that is pressed, and moves nothing",
 
 test("the details are plain text, and back closes them", async ({ page, dashboard, press }) => {
   await page.goto(`${dashboard}/topic-today`);
-  await press(eventOf(page, "Zahnarzt"));
+  await pressEvent(page, press, "Zahnarzt");
   const details = page.getByRole("dialog", { name: "Zahnarzt" });
   for (const text of [
     /9:15.* – 10:15/,
@@ -120,22 +126,38 @@ test("the details are plain text, and back closes them", async ({ page, dashboar
 test("a press opens no other event that arrives in its place meanwhile", async ({
   page,
   dashboard,
+  hasTouch,
 }) => {
   const calendars = await interceptCalendars(page, { hold: "Teamsitzung" });
   await page.goto(`${dashboard}/topic-today`);
   await expect(eventOf(page, "Zahnarzt")).toBeVisible();
   await still(page);
   const { x, y, width, height } = (await eventOf(page, "Zahnarzt").boundingBox())!;
-  await page.mouse.move(x + width / 2, y + height / 2);
-  await page.mouse.down();
+  const point = { x: x + width / 2, y: y + height / 2 };
+  // A finger is not the same as the mouse: its click goes to what lies there when it is lifted.
+  const client = await page.context().newCDPSession(page);
+  const touch = (type: "touchStart" | "touchEnd"): Promise<unknown> =>
+    client.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [point],
+    });
+  const down = (): Promise<unknown> => (hasTouch ? touch("touchStart") : page.mouse.down());
+  const up = (): Promise<unknown> => (hasTouch ? touch("touchEnd") : page.mouse.up());
+
+  if (!hasTouch) await page.mouse.move(point.x, point.y);
+  await down();
   calendars.release();
   await expect(eventOf(page, "Teamsitzung")).toBeVisible();
   await still(page);
   expect(await topOf(eventOf(page, "Teamsitzung"))).toBeCloseTo(y, 0);
-  await page.mouse.up();
+  await up();
   await still(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page).toHaveURL(/\/topic-today$/);
+
+  // The next press counts.
+  await down();
+  await up();
+  await expect(page.getByRole("dialog", { name: "Teamsitzung" })).toBeVisible();
 });
 
 test("a calendar can be switched off, and one that cannot be read is named", async ({
@@ -168,7 +190,7 @@ test("long words of an event stay on the screen", async ({ page, dashboard, pres
       message.replaceAll("Zahnarzt", LONG_WORD).replaceAll("Praxis am Markt", LONG_WORD),
   });
   await page.goto(`${dashboard}/topic-today`);
-  await press(eventOf(page, LONG_WORD));
+  await pressEvent(page, press, LONG_WORD);
   const details = page.getByRole("dialog", { name: LONG_WORD });
   await expect(details).toBeVisible();
   const widths = await details.locator(".body").evaluate((body) => ({
@@ -214,7 +236,7 @@ test.describe("on a narrow phone", () => {
       const { height } = (await cardOf(page).locator(".period").boundingBox())!;
       await expectToFit("agenda");
       expect.soft(height, "one row for the period").toBeLessThan(FINGER_PX * 1.5);
-      await press(eventOf(page, "Zahnarzt"));
+      await pressEvent(page, press, "Zahnarzt");
       const details = page.getByRole("dialog", { name: "Zahnarzt" });
       await expect(details).toContainText(words.event_description);
       await expectToFit("details");
