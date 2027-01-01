@@ -48,7 +48,8 @@ export interface HomeAssistant {
   areas: Record<string, HassArea>;
   /** Both are missing until Home Assistant knows the user. */
   /** `time_format` is "12" or "24", or a word for leaving it to the language or the browser. */
-  locale?: { language: string; time_format?: string };
+  /** `first_weekday` is a day such as "monday", or "language". */
+  locale?: { language: string; time_format?: string; first_weekday?: string };
   language?: string;
   /**
    * The settings of the home, not of the user. `state` is that of Home Assistant itself, such as

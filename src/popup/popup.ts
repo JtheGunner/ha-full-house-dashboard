@@ -26,7 +26,7 @@ import { todaySources } from "../core/discovery/layout";
 import type { Rated } from "../core/discovery/rating";
 import { EveryMinute } from "../core/every-minute";
 import { deviceEntities, type Home, looseMembers, roomOf } from "../core/home-model";
-import { t } from "../core/i18n";
+import { t, type LocaleKey } from "../core/i18n";
 import { LampValueUpdates, receiveStates } from "../core/lamp-values";
 import {
   partsOfLight,
@@ -40,7 +40,9 @@ import { momentTiles, type MomentTile } from "../core/moment/tiles";
 import { friendlyName, nameInRoom, nameOfDevice, nameOnDevice } from "../core/names";
 import { inUpkeep, partLevels, readingsOf } from "../core/preset";
 import { domainOf, isActive, isUnavailable, lookOf, stateText } from "../core/state";
+import { datesOfEvent } from "../core/topics/calendar-days";
 import { watchEvents } from "../core/topics/event-store";
+import type { CalendarEvent } from "../core/topics/events";
 import { dangersAmong, hintsOf } from "../core/topics/hints";
 import { iconOfParts } from "../core/topics/household";
 import { isBusy, machineOf } from "../core/topics/machine";
@@ -151,6 +153,25 @@ export class FullHousePopup extends LitElement {
         box-shadow: var(--fh-shadow);
         font-size: 14px;
         line-height: 1.5;
+        white-space: pre-line;
+      }
+      dl {
+        display: grid;
+        gap: 14px;
+        margin: 0;
+      }
+      dl.text {
+        white-space: normal;
+      }
+      dt {
+        color: var(--fh-text-soft);
+      }
+      /* As the calendar has it, with its lines; a long address breaks anywhere. */
+      dd {
+        margin: 0;
+        font-size: 16px;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
         white-space: pre-line;
       }
       /* The buttons of the editor stick to the bottom edge and bring their own space. */
@@ -303,6 +324,7 @@ export class FullHousePopup extends LitElement {
   private view(hass: HomeAssistant, target: PopupTarget): TemplateResult {
     if ("entityId" in target) return this.entity(hass, shownId(this.home(hass), target.entityId));
     if ("hints" in target) return this.allHints(hass);
+    if ("event" in target) return this.event(hass, target.event);
     return "moment" in target ? this.moment(hass, target) : this.list(hass, target);
   }
 
@@ -310,8 +332,8 @@ export class FullHousePopup extends LitElement {
   private accent(hass: HomeAssistant, target: PopupTarget): string {
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
     if ("hints" in target) return warningStyle(style === "sky" ? SOLID_STYLE : style, mode);
-    // The moment area stands for no device.
-    if (isPlain(style) || "moment" in target) return "";
+    // The moment area and an event stand for no device.
+    if (isPlain(style) || "moment" in target || "event" in target) return "";
     if (!("entityId" in target))
       return accentStyle(target.kind && KINDS[target.kind][mode], style, mode, {
         ground: "popup",
@@ -502,6 +524,33 @@ export class FullHousePopup extends LitElement {
     if (isGenerated(this.dashboard)) return true;
     const answer = shownDashboard(hass, this.urlPath);
     return typeof answer !== "object" || answer.hasPage(path);
+  }
+
+  /** Everything comes from outside, so it is text only: no HTML and no links. */
+  private event(hass: HomeAssistant, event: CalendarEvent): TemplateResult {
+    const { title, calendar, location, description } = event;
+    const facts: [LocaleKey, string | undefined][] = [
+      ["event_when", datesOfEvent(hass, event).join("\n")],
+      ["event_calendar", friendlyName(hass.states[calendar], calendar)],
+      ["event_place", location],
+      ["event_description", description],
+    ];
+    const circle = html`<span class="circle">
+      <ha-icon icon="mdi:calendar-outline"></ha-icon>
+    </span>`;
+    return html`${this.header(hass, title, "", circle)}
+      <div class="body">
+        <dl class="text">
+          ${facts.map(([caption, text]) =>
+            text
+              ? html`<div>
+                  <dt>${t(hass, caption)}</dt>
+                  <dd>${text}</dd>
+                </div>`
+              : nothing,
+          )}
+        </dl>
+      </div>`;
   }
 
   private list(

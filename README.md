@@ -70,7 +70,7 @@ Next to the rooms, the home view shows what concerns the whole home. Each topic 
 
 |     | Topic         | What it shows                                                                                                                    |
 | --- | ------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| 📅  | **Today**     | The next event beside the date, seven days ahead, and your to-do lists, where you can tick tasks off                             |
+| 📅  | **Today**     | The next event beside the date, a calendar with agenda and month, and your to-do lists, where you can tick tasks off             |
 | 🧺  | **Household** | Washing machines, dryers and other machines with the time that is left, robots, plants, and filters, brushes or ink that run out |
 | 🛡️  | **Security**  | Windows, doors, locks, alarm systems, detectors for smoke, water and gas, and who is at home                                     |
 

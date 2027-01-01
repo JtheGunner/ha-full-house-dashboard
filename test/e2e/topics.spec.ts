@@ -195,7 +195,8 @@ test("a long title makes no page wider than the screen", async ({
   homeAssistant,
 }, { project }) => {
   // Without calendars the card for today shows the tasks as well.
-  const settings = { topics: { leave_out: ["calendar.family", "calendar.week_numbers"] } };
+  const calendars = ["calendar.family", "calendar.work", "calendar.week_numbers"];
+  const settings = { topics: { leave_out: calendars } };
   const path = dashboardPath(project.name);
   await callTodo(homeAssistant, "add_item", { item: LONG_TITLE, due_date: "2020-01-01" });
   try {

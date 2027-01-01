@@ -23,6 +23,7 @@ import { UnassignedNoteCard } from "./cards/unassigned-note-card";
 import { FullHouseDial } from "./components/dial";
 import { HintChip } from "./components/hint-chip";
 import { MomentContentView } from "./components/moment-content";
+import { MonthGrid } from "./components/month-grid";
 import { FullHouseSlider } from "./components/slider";
 import { FullHouseSwitch } from "./components/switch";
 import { t } from "./core/i18n";
@@ -60,6 +61,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-dial": FullHouseDial,
   "fh-hint-chip": HintChip,
   "fh-moment-content": MomentContentView,
+  "fh-month-grid": MonthGrid,
   ...CONTROL_ELEMENTS,
   "fh-popup-editor": PopupEditor,
   "fh-section-editor": SectionEditor,

@@ -6,7 +6,6 @@ import {
   daysAfter,
   eventWords,
   homeTime,
-  nextDays,
   nextEventOf,
   nextOne,
   nextThree,
@@ -80,6 +79,18 @@ describe("toEvent", () => {
 
   it("reads times in UTC and with parts of a second", () => {
     expect(read("2026-12-30T14:00:00Z", "2026-12-30T15:00:00.123456+00:00")?.isAllDay).toBe(false);
+  });
+
+  it("keeps place and description as they are, if there are any", () => {
+    const raw = { summary: "Dentist", start: dentist.start, end: dentist.end };
+    const details = { location: " Main street 1 ", description: "<b>Bring</b>\nthe card" };
+    expect(toEvent("calendar.family", { ...raw, ...details })).toEqual({
+      ...dentist,
+      location: "Main street 1",
+      description: "<b>Bring</b>\nthe card",
+    });
+    const without = toEvent("calendar.family", { ...raw, location: "", description: null });
+    expect(Object.keys(without!)).toEqual(Object.keys(dentist));
   });
 
   it("removes spaces around the title", () => {
@@ -287,7 +298,6 @@ describe("upcoming", () => {
     const chosen = new Set(["calendar.weeks"]);
     expect(upcoming(hass, weeks, new Date("2026-12-28T12:00:00Z"), chosen)).toHaveLength(3);
     expect(nextThree(hass, weeks, new Date("2026-12-28T12:00:00Z"), chosen)).toHaveLength(3);
-    expect(nextDays(hass, weeks, new Date("2026-12-28T12:00:00Z"), chosen)).toHaveLength(1);
     expect(upcoming(hass, weeks, NOW, new Set(["calendar.family"]))).toEqual([]);
   });
 
@@ -334,23 +344,6 @@ describe("upcoming", () => {
     expect(eventWords(auckland, trip, noon).when).toBe("All day");
     expect(upcomingTitles([trip, birthday], noon, auckland)).toEqual(["Trip"]);
     expect(eventWords(home("America/Los_Angeles"), trip, noon).when).toBe("Tomorrow");
-  });
-});
-
-describe("nextDays", () => {
-  it("has the next seven days that have an event, at most ten each", () => {
-    const many = Array.from({ length: 12 }, (_, index) =>
-      allDay(`Trip ${"x".repeat(index)}y`, "2027-01-04"),
-    );
-    const outside = allDay("Fair", "2027-01-05");
-    const days = nextDays(hass, [outside, ...many, dentist, film, birthday], NOW);
-    expect(days.map(({ day, events, more }) => [day, events.length, more])).toEqual([
-      ["2026-12-29", 2, 0],
-      ["2026-12-30", 1, 0],
-      ["2027-01-04", 10, 2],
-    ]);
-    expect(titles(days[0]!.events)).toEqual(["Mia's birthday", "Film night"]);
-    expect(nextDays(hass, [outside], NOW)).toEqual([]);
   });
 });
 

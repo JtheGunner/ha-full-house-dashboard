@@ -13,7 +13,15 @@ import {
 } from "./color";
 import type { Room } from "./home-model";
 import { domainOf, lookOf } from "./state";
-import { isPlain, KINDS, type PlainStyle, type StyleName, STYLES, WARNING } from "./tokens";
+import {
+  isPlain,
+  KINDS,
+  type PlainStyle,
+  ROOM_COLORS,
+  type StyleName,
+  STYLES,
+  WARNING,
+} from "./tokens";
 import type { MachineView } from "./topics/machine";
 import type { HassEntityState } from "./types";
 
@@ -98,16 +106,34 @@ function groundsOf(style: StyleName, mode: Mode): string[] {
 const legibleOn = (grounds: string[], color: Rgb, ratio: number): Rgb =>
   grounds.reduce((now, ground) => legible(now, parseColor(ground)!, ratio), color);
 
+function groundsAtRest(style: StyleName, mode: Mode): string[] {
+  const isDarkSky = style === "sky" && mode === "dark";
+  return isDarkSky ? [GROUNDS.lamplight.dark, SKY_AT_REST] : groundsOf(style, mode);
+}
+
 /**
  * Sets the colour of a warning that is written on a card at rest, as `--fh-warning-text`. In `theme`
  * the warning is legible already, and only the page of the theme tells whether it is light or dark.
  */
 export function warningStyle(style: StyleName, mode: Mode): string {
   if (style === "theme") return "";
-  const isDarkSky = style === "sky" && mode === "dark";
-  const grounds = isDarkSky ? [GROUNDS.lamplight.dark, SKY_AT_REST] : groundsOf(style, mode);
+  const grounds = groundsAtRest(style, mode);
   return `--fh-warning-text: ${toCss(legibleOn(grounds, parseColor(WARNING)!, TEXT_RATIO))};`;
 }
+
+/**
+ * The stroke that tells the calendars apart, by their order; none in `focus` and `theme`, where a
+ * colour means "on".
+ */
+export function calendarColor(index: number, style: StyleName, mode: Mode): string | undefined {
+  if (isPlain(style)) return undefined;
+  const color = parseColor(ROOM_COLORS[index % ROOM_COLORS.length]!)!;
+  return toCss(legibleOn(groundsAtRest(style, mode), color, GRAPHIC_RATIO));
+}
+
+/** A disc in exactly this colour of the tokens, and on it an icon that is legible. */
+export const discStyle = (color: string): string =>
+  `background-color: ${color}; color: ${toCss(textOn(parseColor(color)!))};`;
 
 interface AccentPlace {
   ground: Ground;

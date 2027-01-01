@@ -332,13 +332,15 @@ describe("fh-today-page-card", () => {
   const page = (hass: HomeAssistant): Promise<Card> => show("fh-today-page-card", hass);
   /** Headings and lines in their order; a task has its box. */
   const lines = (element: Element): string[] =>
-    findAll(element, "h2, .line, .empty, .more").map((line) => {
-      if (line.localName === "h2") return `# ${textOf(line)}`;
-      const parts = [...line.querySelectorAll(".when, .name, .label")].map(textOf);
-      const checked = line.getAttribute("aria-checked");
-      const box = checked === null ? "" : checked === "true" ? "[x] " : "[ ] ";
-      return box + (parts.filter(Boolean).join(" | ") || textOf(line));
-    });
+    findAll(element, "h2, h3, .line, .empty, .more, .note")
+      .filter((line) => !line.closest(".bar"))
+      .map((line) => {
+        if (/^h\d$/.test(line.localName)) return `# ${textOf(line)}`;
+        const parts = [...line.querySelectorAll(".when, .name, .label")].map(textOf);
+        const checked = line.getAttribute("aria-checked");
+        const box = checked === null ? "" : checked === "true" ? "[x] " : "[ ] ";
+        return box + (parts.filter(Boolean).join(" | ") || textOf(line));
+      });
   const boxes = (element: Element) => findAll(element, '[role="checkbox"]');
   const said = (element: Element): string => textOf(find(element, '[role="status"]'));
   /** One list with these items, shown. */
@@ -361,9 +363,9 @@ describe("fh-today-page-card", () => {
     expect(lines(element)).toEqual([
       "# Today",
       "All day | Mia's birthday | Waste",
-      "20:30 | Film night | Family",
+      "20:30 – 22:30 | Film night | Family",
       "# Tomorrow",
-      "15:00 | Dentist | Family",
+      "15:00 – 16:00 | Dentist | Family",
       "# Monday",
       "All day | Trip | Family",
       "# Household",
@@ -372,46 +374,288 @@ describe("fh-today-page-card", () => {
       "# Garden",
       "No open tasks",
     ]);
-    // Only a task is a button.
-    expect(findAll(element, "button")).toHaveLength(2);
   });
 
-  it("shows at most ten events a day, and says how many more there are", async () => {
+  const button = (element: Element, name: string): HTMLElement =>
+    findAll(element, "button").find(
+      (each) => (each.getAttribute("aria-label") ?? textOf(each)) === name,
+    )!;
+  const grid = (element: Element) => element.shadowRoot!.querySelector<LitElement>("fh-month-grid");
+  const press = async (element: Card, target: HTMLElement): Promise<void> => {
+    target.click();
+    await element.updateComplete;
+    await grid(element)?.updateComplete;
+  };
+  const period = (element: Element): string => textOf(find(element, ".bar h2"));
+  const dayIn = (element: Element, day: string): HTMLElement =>
+    find(grid(element)!, `[data-day="${day}"]`) as HTMLElement;
+
+  it("says when there is no event in these days, or none can be read", async () => {
+    const element = await page(homeWith([CALENDARS[0]!]));
+    expect(lines(element)).toEqual(["Loading …"]);
+    connection.last(FAMILY).push([event("Fair", "2027-01-05", "2027-01-06")]);
+    await element.updateComplete;
+    expect(lines(element)).toEqual(["No events"]);
+    connection.last(FAMILY).push(null);
+    await element.updateComplete;
+    expect(lines(element)).toEqual(["Cannot be read: Family"]);
+  });
+
+  it("names a calendar that cannot be read, also beside the events of others", async () => {
+    const element = await page(homeWith(CALENDARS));
+    connection.last(WASTE).push(null);
+    await element.updateComplete;
+    expect(lines(element)).toEqual(["Loading …", "Cannot be read: Waste"]);
+    connection.last(FAMILY).push([]);
+    await element.updateComplete;
+    expect(lines(element)).toEqual(["Cannot be read: Waste"]);
+    connection.last(FAMILY).push([film]);
+    await element.updateComplete;
+    expect(lines(element)).toEqual([
+      "# Today",
+      "20:30 – 22:30 | Film night | Family",
+      "Cannot be read: Waste",
+    ]);
+  });
+
+  it("shows all events of a day, and those that overlap one below the other", async () => {
     const element = await page(homeWith([CALENDARS[0]!]));
     const many = Array.from({ length: 13 }, (_, index) => ({ ...film, summary: `Film ${index}!` }));
     connection.last(FAMILY).push(many);
     await element.updateComplete;
-    expect(findAll(element, ".line")).toHaveLength(10);
-    expect(lines(element).at(-1)).toBe("and 3 more");
+    expect(findAll(element, ".line")).toHaveLength(13);
   });
 
-  it("says in German that there is one more event, not one more task", async () => {
-    const element = await page(homeWith([CALENDARS[0]!], "de"));
-    const many = Array.from({ length: 11 }, (_, index) => ({ ...film, summary: `Film ${index}!` }));
-    connection.last(FAMILY).push(many);
-    await element.updateComplete;
-    expect(lines(element).at(-1)).toBe("und 1 weiterer");
-  });
-
-  it("says when there is no event in these days, or none can be read", async () => {
+  it("shows an event of several days on each of them, and says what is running", async () => {
     const element = await page(homeWith([CALENDARS[0]!]));
-    const says = (text: string): void =>
-      expect(lines(element)).toEqual(["# Next seven days", text]);
-    says("Loading …");
-    connection.last(FAMILY).push([event("Fair", "2027-01-05", "2027-01-06")]);
+    connection
+      .last(FAMILY)
+      .push([
+        event("Trip", "2026-12-28T10:00:00+01:00", "2026-12-30T12:00:00+01:00"),
+        event("Dinner", "2026-12-29T18:00:00+01:00", "2026-12-29T19:00:00+01:00"),
+        event("Run", "2026-12-29T07:00:00+01:00", "2026-12-29T08:00:00+01:00"),
+      ]);
     await element.updateComplete;
-    says("Nothing planned");
-    connection.last(FAMILY).push(null);
-    await element.updateComplete;
-    says("A calendar cannot be read");
+    expect(lines(element)).toEqual([
+      "# Today",
+      "All day | Trip | Now · Family",
+      "18:00 – 19:00 | Dinner | Now · Family",
+      "# Tomorrow",
+      "until 12:00 | Trip | Family",
+    ]);
   });
 
-  it("does not say that nothing is planned while one of several calendars cannot be read", async () => {
-    const element = await page(homeWith(CALENDARS));
-    connection.last(FAMILY).push([]);
-    connection.last(WASTE).push(null);
+  it("pages by seven days in both directions, with one subscription at a time", async () => {
+    const element = await page(homeWith([CALENDARS[0]!, LISTS[0]!]));
+    connection.last(HOME).pushItems(items("a"));
+    connection.last(FAMILY).push([film]);
+    for (const { confirm } of connection.subscriptions) confirm();
+    await settle(element);
+    const today = button(element, "Today");
+    expect(today.getAttribute("aria-disabled")).toBe("true");
+    expect(period(element)).toMatch(/^Dec 29, 2026.*Jan 4, 2027$/);
+
+    await press(element, button(element, "Later"));
+    expect(period(element)).toMatch(/^Jan 5.*11, 2027$/);
+    // The tasks do not follow.
+    expect(lines(element)).toEqual(["Loading …", "# Household", "[ ] Task a"]);
+    await settle(element);
+    expect(connection.of(FAMILY)).toHaveLength(2);
+    expect(connection.of(FAMILY)[0]!.end).toHaveBeenCalledTimes(1);
+    expect(connection.last(FAMILY).message).toMatchObject({
+      start: "2027-01-04T23:00:00.000Z",
+      end: "2027-02-01T23:00:00.000Z",
+    });
+    connection
+      .last(FAMILY)
+      .push([
+        event("Fair", "2027-01-05", "2027-01-06"),
+        event("Too late", "2027-01-12", "2027-01-13"),
+      ]);
     await element.updateComplete;
-    expect(lines(element)).toEqual(["# Next seven days", "A calendar cannot be read"]);
+    expect(lines(element).slice(0, 2)).toEqual(["# Tue, Jan 5", "All day | Fair | Family"]);
+
+    await press(element, button(element, "Earlier"));
+    await press(element, button(element, "Earlier"));
+    // What is over is there on earlier days.
+    connection
+      .last(FAMILY)
+      .push([event("Run", "2026-12-28T07:00:00+01:00", "2026-12-28T08:00:00+01:00")]);
+    await element.updateComplete;
+    expect(lines(element)[1]).toBe("07:00 – 08:00 | Run | Family");
+
+    expect(today.getAttribute("aria-disabled")).toBe("false");
+    await press(element, today);
+    expect(period(element)).toMatch(/^Dec 29/);
+    element.remove();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("shows the month with the number of events, and those of the chosen day below", async () => {
+    const element = await page(homeWith([CALENDARS[0]!]));
+    await press(element, button(element, "Month"));
+    expect(period(element)).toBe("December 2026");
+    // The grid is there before the events are.
+    expect(findAll(grid(element)!, "td")).toHaveLength(42);
+    expect(lines(element)).toEqual(["# Tuesday, December 29", "Loading …"]);
+    const morning = event("Run", "2026-12-29T07:00:00+01:00", "2026-12-29T08:00:00+01:00");
+    connection
+      .last(FAMILY)
+      .push([
+        morning,
+        film,
+        event("Holidays", "2026-12-23", "2026-12-26"),
+        event("Fair", "2027-01-02", "2027-01-03"),
+      ]);
+    await element.updateComplete;
+    await grid(element)!.updateComplete;
+    const counts = findAll(grid(element)!, ".count").map((count) => [
+      count.closest("button")!.dataset.day,
+      textOf(count),
+    ]);
+    expect(counts).toEqual([
+      ["2026-12-23", "1"],
+      ["2026-12-24", "1"],
+      ["2026-12-25", "1"],
+      ["2026-12-29", "2"],
+      ["2027-01-02", "1"],
+    ]);
+    // All of today, also what is over.
+    expect(lines(element).slice(1)).toEqual([
+      "07:00 – 08:00 | Run | Family",
+      "20:30 – 22:30 | Film night | Family",
+    ]);
+    const today = dayIn(element, "2026-12-29");
+    expect(today.getAttribute("aria-label")).toBe("Tuesday, December 29, 2 events");
+    expect(today.getAttribute("aria-current")).toBe("date");
+
+    await press(element, dayIn(element, "2027-01-02"));
+    expect(period(element)).toBe("December 2026");
+    expect(lines(element)).toEqual(["# Saturday, January 2", "All day | Fair | Family"]);
+    await press(element, dayIn(element, "2026-12-30"));
+    expect(dayIn(element, "2026-12-30").getAttribute("aria-pressed")).toBe("true");
+    expect(lines(element)).toEqual(["# Wednesday, December 30", "No events"]);
+
+    await press(element, button(element, "Later"));
+    expect(period(element)).toBe("January 2027");
+    expect(lines(element)[0]).toBe("# Friday, January 1");
+    await press(element, button(element, "Today"));
+    expect(lines(element)[0]).toBe("# Tuesday, December 29");
+  });
+
+  it("counts and lists events of one title and begin that end at different times", async () => {
+    const element = await page(homeWith(CALENDARS));
+    await press(element, button(element, "Month"));
+    const start = "2026-12-29T18:00:00+01:00";
+    connection.last(FAMILY).push([event("Training", start, "2026-12-29T19:00:00+01:00")]);
+    connection.last(WASTE).push([event("Training", start, "2026-12-29T20:00:00+01:00")]);
+    await element.updateComplete;
+    await grid(element)!.updateComplete;
+    expect(textOf(dayIn(element, "2026-12-29").querySelector(".count")!)).toBe("2");
+    expect(lines(element).slice(1)).toEqual([
+      "18:00 – 19:00 | Training | Now · Family",
+      "18:00 – 20:00 | Training | Now · Waste",
+    ]);
+  });
+
+  it("stays at the same time of the year when the view changes", async () => {
+    const element = await page(homeWith([CALENDARS[0]!]));
+    for (let step = 0; step < 5; step += 1) await press(element, button(element, "Later"));
+    expect(period(element)).toMatch(/^Feb 2/);
+    await press(element, button(element, "Month"));
+    expect(period(element)).toBe("February 2027");
+    expect(lines(element)[0]).toBe("# Tuesday, February 2");
+    await press(element, dayIn(element, "2027-02-12"));
+    await press(element, button(element, "Agenda"));
+    expect(period(element)).toMatch(/^Feb 9.*15, 2027$/);
+  });
+
+  it("begins the week as the profile says", async () => {
+    const hass = homeWith([CALENDARS[0]!]);
+    const locale = { ...hass.locale!, first_weekday: "saturday" };
+    const element = await page({ ...hass, locale });
+    await press(element, button(element, "Month"));
+    expect(findAll(grid(element)!, "th").map(textOf)[0]).toBe("Sat");
+  });
+
+  it("switches calendars off on this page, until it is opened again", async () => {
+    const element = await page(homeWith(CALENDARS));
+    connection.last(FAMILY).push([film]);
+    connection.last(WASTE).push([birthday]);
+    await element.updateComplete;
+    const names = (): string[] => findAll(element, ".event .name").map(textOf);
+    const strokes = (): number => findAll(element, ".event .stroke").length;
+    expect(names()).toEqual(["Mia's birthday", "Film night"]);
+    expect(strokes()).toBe(2);
+    await press(element, button(element, "Waste"));
+    expect(button(element, "Waste").getAttribute("aria-pressed")).toBe("false");
+    expect(names()).toEqual(["Film night"]);
+    await press(element, button(element, "Family"));
+    expect(lines(element)).toEqual(["No calendar is selected"]);
+    await press(element, button(element, "Month"));
+    expect(findAll(grid(element)!, ".count")).toHaveLength(0);
+
+    await reopen(element);
+    connection.last(FAMILY).push([film]);
+    await element.updateComplete;
+    expect(grid(element)).toBeNull();
+    expect(names()).toContain("Film night");
+  });
+
+  it("has no filter for one calendar, and no place for a calendar that is left out", async () => {
+    const one = await page(homeWith([CALENDARS[0]!]));
+    expect(findAll(one, ".filter")).toHaveLength(0);
+    one.remove();
+    const config = { type: "", dashboard: { ...DASHBOARD, topics: { leave_out: [WASTE] } } };
+    const element = await mount<Card>("fh-today-page-card", { hass: homeWith(CALENDARS), config });
+    await press(element, button(element, "Month"));
+    expect(connection.of(WASTE)).toHaveLength(0);
+    expect(findAll(element, ".filter")).toHaveLength(0);
+  });
+
+  it("has only the tasks without a calendar", async () => {
+    const { element } = await listed(items("a"));
+    expect(findAll(element, ".calendar, .bar")).toHaveLength(0);
+  });
+
+  it("has no strokes where a colour means that something is on", async () => {
+    const element = await mount<Card>("fh-today-page-card", {
+      hass: homeWith(CALENDARS),
+      config: { type: "", dashboard: { ...DASHBOARD, style: "focus" } },
+    });
+    connection.last(FAMILY).push([film]);
+    await element.updateComplete;
+    expect(findAll(element, ".event")).toHaveLength(1);
+    expect(findAll(element, ".stroke")).toHaveLength(0);
+  });
+
+  it("opens the details of an event as text only", async () => {
+    const element = await page(homeWith([CALENDARS[0]!]));
+    const place = "https://example.com/map";
+    const description = "<img src=x onerror=alert(1)>\n<a href='#'>Bring</a> the card";
+    connection
+      .last(FAMILY)
+      .push([{ ...film, summary: "<b>Film</b>", location: place, description }, dentist]);
+    await element.updateComplete;
+    await press(element, findAll(element, ".event")[0]!);
+    const popup = document.querySelector<LitElement>("fh-popup")!;
+    await popup.updateComplete;
+    expect(textOf(find(popup, "h2"))).toBe("<b>Film</b>");
+    expect(findAll(popup, "dt").map(textOf)).toEqual(["When", "Calendar", "Place", "Description"]);
+    const facts = findAll(popup, "dd").map((fact) => fact.textContent);
+    expect(facts).toEqual([
+      "Tuesday, December 29, 2026\n20:30 – 22:30",
+      "Family",
+      place,
+      description,
+    ]);
+    expect(findAll(popup, "dd *, h2 *, a, img")).toHaveLength(0);
+    popup.remove();
+
+    await press(element, findAll(element, ".event")[1]!);
+    const next = document.querySelector<LitElement>("fh-popup")!;
+    await next.updateComplete;
+    expect(findAll(next, "dt").map(textOf)).toEqual(["When", "Calendar"]);
   });
 
   it("shows week numbers only where the user has chosen the calendar", async () => {
@@ -762,7 +1006,7 @@ describe("fh-today-page-card", () => {
     await element.updateComplete;
     expect(lines(element)).toEqual([
       "# Tomorrow",
-      "15:00 | Dentist | Family",
+      "15:00 – 16:00 | Dentist | Family",
       "# Household",
       "[ ] Task a",
       "[ ] Task b",

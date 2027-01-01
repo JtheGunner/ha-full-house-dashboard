@@ -1,4 +1,4 @@
-"""Demo calendars: one with events, one that only counts the weeks."""
+"""Demo calendars: two with events, one that only counts the weeks."""
 
 from datetime import datetime, time, timedelta
 
@@ -15,10 +15,11 @@ async def async_setup_entry(hass, _entry, add):
 def planned(event):
     """An event of the invented home, counted from today."""
     day = dt_util.now().date() + timedelta(days=event["day"])
+    details = {"summary": event["title"], "location": event.get("place"), "description": event.get("text")}
     if "from" not in event:
-        return CalendarEvent(start=day, end=day + timedelta(days=1), summary=event["title"])
+        return CalendarEvent(start=day, end=day + timedelta(days=event.get("days", 1)), **details)
     start = datetime.combine(day, time.fromisoformat(event["from"]), dt_util.get_default_time_zone())
-    return CalendarEvent(start=start, end=start + timedelta(hours=event["hours"]), summary=event["title"])
+    return CalendarEvent(start=start, end=start + timedelta(hours=event["hours"]), **details)
 
 
 def weeks(first_day, last_day):

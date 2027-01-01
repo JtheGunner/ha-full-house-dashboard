@@ -150,8 +150,17 @@ ENTITIES = [
     ("calendar", "family", "Familie", None, None, {"events": [
         {"title": "Geburtstag Mia", "day": 0},
         {"title": "Filmabend", "day": 0, "from": "20:30", "hours": 2},
-        {"title": "Zahnarzt", "day": 1, "from": "09:15", "hours": 1},
+        {"title": "Zahnarzt", "day": 1, "from": "09:15", "hours": 1, "place": "Praxis am Markt, Marktgasse 1", "text": "Röntgenbilder mitbringen.\nParkplätze hinter dem Haus: https://example.com/anfahrt"},
         {"title": "Besuch bei den Grosseltern", "day": 4, "from": "14:00", "hours": 4},
+        # Longer than the seven days that are shown at once.
+        {"title": "Ferien am See", "day": 5, "days": 5},
+        {"title": "Flohmarkt", "day": -3, "from": "10:00", "hours": 3},
+    ]}),
+    # Its events overlap those of the family, and one of them goes over several days with times.
+    ("calendar", "work", "Arbeit", None, None, {"events": [
+        {"title": "Teamsitzung", "day": 1, "from": "09:00", "hours": 1.5},
+        {"title": "Messe", "day": 2, "from": "08:00", "hours": 57, "place": "Halle 3"},
+        {"title": "Quartalsgespräch", "day": 8, "from": "11:00", "hours": 1},
     ]}),
     ("calendar", "week_numbers", "Kalenderwochen", None, None, {"counts_weeks": True}),
     ("todo", "personal", "Persönlich", None, None, {"can_edit": True, "items": [("Pflanzen umtopfen", None), ("Velo zum Service bringen", 1), ("Geschenk für Mia einpacken", 0)]}),
