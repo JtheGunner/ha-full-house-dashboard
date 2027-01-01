@@ -35,7 +35,13 @@ import {
   sourcesToWatch,
   whoIsHome,
 } from "../core/topics/presence";
-import { dangersOf, findingsOf, unsureOpenings } from "../core/topics/security";
+import {
+  dangersOf,
+  dangerTellers,
+  findingsOf,
+  tellsDanger,
+  unsureOpenings,
+} from "../core/topics/security";
 import { canHaveHints, watchedForHints } from "../core/topics/hints";
 import { isTopic, summaryOf, TOPIC_LOOKS, untoldOf, type Untold } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
@@ -47,6 +53,7 @@ import { openSettings } from "../strategy/settings-dialog";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { notice, noticeStyles } from "./notice";
 import { PresenceCheck } from "./presence-check";
+import { ReportWatch } from "./report-watch";
 import { Subscription } from "./subscription";
 
 /** "device" is what devices report for which there is no tile. */
@@ -326,6 +333,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   constructor() {
     super();
     new EveryMinute(this);
+    new ReportWatch(this, (hass) => dangerTellers(this.home(hass), this.discovery(hass)));
   }
 
   static getStubConfig(): object {
@@ -589,12 +597,11 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const rest = untold && this.deviceChip(hass, untold);
     // What no topic watches is reported by nothing while it cannot be reached.
     const isKnown = (id: string): boolean => reportedState(hass, id) !== undefined;
-    const isOn = (id: string): boolean => isActive(hass.states[id]);
     const unsure = unsureOpenings(discovery);
     const { open, silent, total } = openNow(hass, dashboard, home, discovery);
     if (dashboard.topics?.hide?.includes("security")) {
       const contacts = home.rooms.flatMap(({ openings }) => openings);
-      const problems = home.problems.filter(isOn);
+      const problems = home.problems.filter((id) => tellsDanger(hass, id));
       const building: Tile = {
         topic: "security",
         household: [],

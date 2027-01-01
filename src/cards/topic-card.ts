@@ -9,10 +9,12 @@ import { TOPIC_PATHS } from "../core/navigate";
 import { modeOf, styleOf } from "../core/tokens";
 import { unsureOpenings } from "../core/topics/security";
 import { hasHints, watchedForHints } from "../core/topics/hints";
+import { dangerTellers } from "../core/topics/security";
 import { speaksOfBuilding, summaryOf, TOPIC_LOOKS, type ShownHints } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { ReportWatch } from "./report-watch";
 
 export interface TopicCardConfig extends FullHouseCardConfig {
   topic: Tile["topic"];
@@ -62,6 +64,7 @@ export class TopicCard extends FullHouseCard<TopicCardConfig> {
     super();
     // A finished machine only reminds for a while.
     new EveryMinute(this);
+    new ReportWatch(this, (hass) => dangerTellers(this.home(hass), this.discovery(hass)));
   }
 
   override setConfig(config: TopicCardConfig): void {
