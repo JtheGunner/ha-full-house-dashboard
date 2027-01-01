@@ -286,6 +286,8 @@ export const da: Locale = {
   danger_gas: "Gas",
   danger_moisture: "Vand",
   danger_alarm: "Alarm",
+  detector_silent: "Detektoren kan ikke nås",
+  alarm_system_silent: "Alarmsystemet kan ikke nås",
   topic_household: "Husholdning",
   topic_security: "Sikkerhed",
   topic_home: "Hjemme",

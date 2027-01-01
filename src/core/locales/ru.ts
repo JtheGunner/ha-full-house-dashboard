@@ -359,6 +359,8 @@ export const ru: Locale = {
   danger_gas: "Газ",
   danger_moisture: "Вода",
   danger_alarm: "Тревога",
+  detector_silent: "Нет связи с датчиком опасности",
+  alarm_system_silent: "Нет связи с сигнализацией",
   topic_household: "Хозяйство",
   topic_security: "Безопасность",
   topic_home: "Дома",

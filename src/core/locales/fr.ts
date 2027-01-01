@@ -295,6 +295,8 @@ export const fr: Locale = {
   danger_gas: "Gaz",
   danger_moisture: "Eau",
   danger_alarm: "Alarme",
+  detector_silent: "Détecteur hors ligne",
+  alarm_system_silent: "Système d'alarme hors ligne",
   topic_household: "Ménage",
   topic_security: "Sécurité",
   topic_home: "À la maison",
