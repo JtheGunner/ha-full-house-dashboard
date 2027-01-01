@@ -62,14 +62,16 @@ class Reader {
       return name.toLowerCase().includes("dict") ? {} : [];
     }
     if (/^(dict|list|tuple|set|frozenset|ReadOnlyDict|\w+Snapshot)$/.test(name)) {
-      const value = this.value();
-      this.skip();
-      if (this.text[this.at] === ",") this.at++;
-      this.skip();
-      if (this.text[this.at] === ")") {
-        this.at++;
-        return value;
+      const values: Value[] = [];
+      while (this.at < this.text.length && this.text[this.at] !== ")") {
+        values.push(this.value());
+        this.skip();
+        if (this.text[this.at] === ",") this.at++;
+        this.skip();
       }
+      this.at++;
+      // `list([…])` holds one list, `tuple(1, 2)` its values.
+      return values.length === 1 ? values[0]! : values;
     }
     // The arguments of any other class can look like anything; only its end matters.
     this.at = start;

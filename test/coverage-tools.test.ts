@@ -37,6 +37,7 @@ describe("the reader of snapshots", () => {
     ["dict({'day': datetime.date(2026, 1, 2), 'set': set({'x',})})", expect.objectContaining({})],
     ["dict({'pair': tuple(1, 2,)})", expect.anything()],
     ["dict({'pair': tuple(list([1]),), 'none': dict({})})", { pair: [1], none: {} }],
+    ["tuple(26.8, 34.9,)", [26.8, 34.9]],
   ])("reads %s", (text, value) => {
     expect(readPython(text).value).toEqual(value);
   });
