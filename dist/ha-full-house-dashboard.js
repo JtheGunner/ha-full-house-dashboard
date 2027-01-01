@@ -40433,7 +40433,10 @@ var Iz = [
               .dashboard=${this.dashboard}
             ></fh-upkeep-controls>`) : y;
 		if (n === "device") {
-			let n = this.others(e, t, r), i = L4(e, t, this.dashboard.hide) !== void 0, a = (t) => Iz.includes(j(t)) || Lr(e.states[t]) || this.isSocket(e, t), o = n.filter(a), s = n.filter((e) => !a(e));
+			let n = this.others(e, t, r), i = L4(e, t, this.dashboard.hide) !== void 0, a = (t) => Iz.includes(j(t)) || Lr(e.states[t]) || this.isSocket(e, t) || function(e, t) {
+				let n = e.states[t];
+				return ["button", "input_button"].includes(j(t)) && n !== void 0 && wO(e, n);
+			}(e, t), o = n.filter(a), s = n.filter((e) => !a(e));
 			return n.length === 0 ? y : this.block(D(e, "also_on_device"), v`${this.entityCards(o)}
             ${s.length > 0 ? this.card({
 				type: "entities",

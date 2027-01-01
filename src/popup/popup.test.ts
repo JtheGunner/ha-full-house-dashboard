@@ -37,6 +37,7 @@ import { EMPTY_CONFIG } from "../cards/base-card";
 import type { EntityCard } from "../cards/entity-card";
 import { takeDetailsRequest, type EmbeddedCard } from "./embedded-card";
 import type { LightControls } from "./controls/light-controls";
+import type { ButtonControls } from "./controls/press-controls";
 import type { UpkeepControls } from "./controls/upkeep-controls";
 import type { PopupEditor } from "./editor/popup-editor";
 import type { FullHousePopup } from "./popup";
@@ -394,6 +395,36 @@ describe("fh-popup", () => {
     find(lock, "button.text").click();
     await popup.updateComplete;
     expect(findAll(popup, "fh-lock-controls")).toHaveLength(1);
+  });
+
+  it.each<[string, Partial<FixtureEntity>]>([
+    ["unlocks", { id: "button.door_unlock" }],
+    ["restarts", { id: "button.door_again", attributes: { device_class: "restart" } }],
+    ["resets", { id: "input_button.door_reset" }],
+  ])("never offers a button that %s without asking first", async (_, button) => {
+    const id = button.id!;
+    const calls: string[] = [];
+    const hass: HomeAssistant = {
+      ...fixtureHass({}, [
+        { id: "binary_sensor.door", state: "off", device: "door" },
+        { ...button, id, state: "unknown", device: "door" },
+        { id: "button.door_chime", state: "unknown", device: "door" },
+      ]),
+      callService: async (domain, service) => void calls.push(`${domain}.${service}`),
+    };
+    const popup = await open(hass, { entityId: "binary_sensor.door" });
+    const lists = findAll<EmbeddedCard>(popup, "fh-embedded-card").map(({ config }) => config!);
+    expect(lists.find(({ type }) => type === "entities")!.entities).toEqual(["button.door_chime"]);
+    const card = find<EntityCard>(popup, "fh-entity-card");
+    await card.updateComplete;
+    expect(card.config!.entity).toBe(id);
+    find(card, "button.text").click();
+    await popup.updateComplete;
+    const controls = find<ButtonControls>(popup, "fh-button-controls");
+    await controls.updateComplete;
+    find(controls, "button").click();
+    await controls.updateComplete;
+    expect(calls).toEqual([]);
   });
 
   it("adds own content in the same frame", async () => {

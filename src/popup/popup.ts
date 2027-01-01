@@ -61,6 +61,7 @@ import type { HassEntityState, HomeAssistant, LovelaceCardConfig } from "../core
 import { hasDuePart, partsOnlyOf, type Upkeep, upkeepOf } from "../core/upkeep";
 import { currentUrlPath, isGenerated } from "../core/saved-dashboard";
 import { configFor, onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
+import { asksToPress } from "../core/press";
 import { Subscription } from "../cards/subscription";
 import { ReportWatch } from "../cards/report-watch";
 import { takeDetailsRequest } from "./embedded-card";
@@ -73,6 +74,16 @@ import type { PopupEditor } from "./editor/popup-editor";
 
 /** What opens the home, lets water or gas flow, or wakes everybody; never with one tap. */
 const ASKING_DOMAINS = ["lock", "valve", "siren", "alarm_control_panel"];
+/** Whether it is a button that our popup asks for first, such as one that restarts the device. */
+function isRiskyButton(hass: HomeAssistant, id: string): boolean {
+  const state = hass.states[id];
+  return (
+    ["button", "input_button"].includes(domainOf(id)) &&
+    state !== undefined &&
+    asksToPress(hass, state)
+  );
+}
+
 /** The sections with something to press or to set. */
 const OPERATING: PopupSection[] = ["controls", "members", "upkeep"];
 
@@ -784,7 +795,8 @@ export class FullHousePopup extends LitElement {
       const asks = (id: string): boolean =>
         ASKING_DOMAINS.includes(domainOf(id)) ||
         isSecret(hass.states[id]) ||
-        this.isSocket(hass, id);
+        this.isSocket(hass, id) ||
+        isRiskyButton(hass, id);
       const guarded = others.filter(asks);
       const rows = others.filter((id) => !asks(id));
       return others.length === 0
