@@ -10,7 +10,7 @@ const SENSORS = {
   Eingang: { id: "binary_sensor.entrance_motion", device_class: "motion", usual: "off" },
 };
 const ROOMS = Object.keys(SENSORS) as (keyof typeof SENSORS)[];
-const SIZE_PX = 28;
+const SIZE_PX = 10;
 const TOLERANCE_PX = 1;
 
 const presenceIn = (page: Page, room: string): Locator =>
@@ -29,6 +29,19 @@ async function report(state: (room: keyof typeof SENSORS) => string): Promise<vo
     expect(response.ok).toBe(true);
   }
 }
+
+/** What is to be seen of the dot, and the colours of the icon and of quiet text beside it. */
+const lookOf = (page: Page, room: string) =>
+  presenceIn(page, room).evaluate((dot) => {
+    const { backgroundColor, borderTopColor, opacity } = getComputedStyle(dot);
+    const quiet = document.createElement("span");
+    quiet.style.color = "var(--fh-text-soft)";
+    dot.append(quiet);
+    const soft = getComputedStyle(quiet).color;
+    quiet.remove();
+    const icon = getComputedStyle(dot.parentElement!).color;
+    return { fill: backgroundColor, border: borderTopColor, opacity, icon, soft };
+  });
 
 test.afterEach(() => report((room) => SENSORS[room].usual));
 
@@ -69,6 +82,15 @@ for (const style of ["lamplight", "rooms", "sky", "focus", "theme"])
         });
         expect(place.slice(2)).toEqual([SIZE_PX, SIZE_PX]);
         places.add(place.join(" "));
+        await expect(async () => {
+          const { fill, border, opacity, icon, soft } = await lookOf(page, room);
+          const expected = {
+            on: { fill: icon, border: icon, opacity: "1" },
+            unavailable: { fill: "rgba(0, 0, 0, 0)", border: soft, opacity: "1" },
+            off: { fill, border, opacity: "0" },
+          }[state];
+          expect({ fill, border, opacity }, `${room} with ${state}`).toEqual(expected);
+        }).toPass();
       }
     }
     expect([...places], "places of the presence within a tile").toHaveLength(1);
@@ -107,6 +129,13 @@ test("the presence and the temperature fit on narrow tiles", async ({
   });
   expect(temperature).toEqual({ text: "21.6°", isCut: false });
   for (const gap of gaps) expect(gap).toBeGreaterThanOrEqual(4 - 0.5);
+  const distance = await page.locator("fh-room-card .top").evaluate((top) => {
+    const [dot, value] = [".presence", ".temperature"].map((part) =>
+      top.querySelector(part)!.getBoundingClientRect(),
+    );
+    return value!.left - dot!.right;
+  });
+  expect(distance, "from the dot to the temperature").toBeGreaterThanOrEqual(2);
 });
 
 test("a tap on the presence opens the room", async ({ page, dashboard }) => {
@@ -122,7 +151,7 @@ test("a tap on the presence opens the room", async ({ page, dashboard }) => {
   await expect(page).toHaveURL(`${dashboard}/room-eingang`);
 });
 
-test("the temperature is at the end of the tile in both directions of writing", async ({
+test("dot and temperature are at the end of icon and tile in both directions of writing", async ({
   page,
   dashboard,
 }) => {
@@ -141,5 +170,16 @@ test("the temperature is at the end of the tile in both directions of writing", 
       return isRtl ? temperature!.left - row!.left : row!.right - temperature!.right;
     }, direction === "rtl");
     expect(Math.abs(gap), direction).toBeLessThanOrEqual(TOLERANCE_PX);
+    const { beside, above } = await card.locator(".presence").evaluate((dot, isRtl) => {
+      const [own, icon] = [dot, dot.parentElement!].map((element) =>
+        element.getBoundingClientRect(),
+      );
+      return {
+        beside: isRtl ? icon!.left - own!.left : own!.right - icon!.right,
+        above: icon!.top - own!.top,
+      };
+    }, direction === "rtl");
+    expect(beside, `dot beyond the end of the icon, ${direction}`).toBeGreaterThan(0);
+    expect(above, `dot above the icon, ${direction}`).toBeGreaterThan(0);
   }
 });
