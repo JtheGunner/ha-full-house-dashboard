@@ -1,0 +1,34 @@
+import type { Locator, Page } from "@playwright/test";
+
+interface Finger {
+  down: () => Promise<void>;
+  up: () => Promise<void>;
+  /** What is below it: the button, or what it says. */
+  below: () => Promise<string>;
+}
+
+/** A real finger on the middle of an element. Unlike `tap`, it stays there until it is lifted. */
+export async function fingerOn(page: Page, target: Locator): Promise<Finger> {
+  await target.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = (await target.boundingBox())!;
+  const point = { x: x + width / 2, y: y + height / 2 };
+  const client = await page.context().newCDPSession(page);
+  const send = async (type: "touchStart" | "touchEnd"): Promise<void> => {
+    const touchPoints = type === "touchEnd" ? [] : [point];
+    await client.send("Input.dispatchTouchEvent", { type, touchPoints });
+  };
+  return {
+    down: () => send("touchStart"),
+    up: () => send("touchEnd"),
+    below: () =>
+      page.evaluate((at) => {
+        const deepest = (root: Document | ShadowRoot): Element | null => {
+          const found = root.elementFromPoint(at.x, at.y);
+          const isInside = found?.shadowRoot && found.shadowRoot !== root;
+          return (isInside && deepest(found.shadowRoot!)) || found;
+        };
+        const button = deepest(document)?.closest("button");
+        return button?.getAttribute("aria-label") ?? button?.textContent?.trim() ?? "";
+      }, point),
+  };
+}
