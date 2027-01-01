@@ -1,9 +1,12 @@
+import type { Backgrounds } from "./background";
+import { ownGrounds } from "./background-paint";
 import {
   GRAPHIC_RATIO,
   INK,
   isWarm,
   legible,
   legibleWarm,
+  luminance,
   parseColor,
   type Rgb,
   TEXT_RATIO,
@@ -29,36 +32,34 @@ type Mode = "light" | "dark";
 
 /**
  * The least favourable colour of a card that is on, behind icon, slider and switch. In `sky` the
- * dark card is glass, so it is as light as the lightest part of a sky makes it; in the light, a card at rest in front of the hills is the darkest.
+ * dark card is glass, so it is as light as the lightest part of a sky makes it; in the light, a card
+ * at rest in front of the darkest part of a sky is the darkest.
  */
 export const GROUNDS: Record<Exclude<StyleName, PlainStyle>, Record<Mode, string>> = {
   lamplight: { light: "#f4eee9", dark: "#2a2f37" },
   rooms: { light: "#f4eee9", dark: "#2a2f37" },
-  sky: { light: "#ceb5c5", dark: "#7d6363" },
+  sky: { light: "#d6ddf2", dark: "#82635f" },
 };
 
 /**
  * The same for what is written on a card at rest, which lets less of the dark sky through. A ground
  * as light as that of a card that is on would leave nothing but white of a warning.
  */
-export const SKY_AT_REST = "#2f5869";
+export const SKY_AT_REST = "#765450";
 
 /** A style whose cards are as solid as a popup. */
 export const SOLID_STYLE = "lamplight";
-
-const SKY_LIGHT: Record<string, string> = STYLES.sky.light;
 
 /** What the coloured parts of a device lie on: its card, on or at rest, or the popup. */
 export type Ground = "on" | "rest" | "popup";
 
 /**
  * What the colour of a light has to stand out from in `sky`. In the light, a card that is on is
- * almost white, whatever the sky behind it, so a light needs to be darkened far less. In the dark,
- * it is lightest at the lower end of the day.
+ * almost white, whatever the sky behind it, so a light needs to be darkened far less.
  */
-export const LIGHT_GROUNDS: Record<Mode, Record<Ground, string>> = {
-  light: { on: "#f9f8f8", rest: GROUNDS.sky.light, popup: SKY_LIGHT["popup"]! },
-  dark: { on: "#4c707e", rest: GROUNDS.sky.dark, popup: GROUNDS.lamplight.dark },
+export const LIGHT_GROUNDS: Record<Mode, Record<Exclude<Ground, "popup">, string>> = {
+  light: { on: "#fbfbfe", rest: GROUNDS.sky.light },
+  dark: { on: GROUNDS.sky.dark, rest: GROUNDS.sky.dark },
 };
 
 const OPEN_LOCK = new Set(["unlocked", "open", "opening", "jammed"]);
@@ -106,18 +107,23 @@ function groundsOf(style: StyleName, mode: Mode): string[] {
 const legibleOn = (grounds: string[], color: Rgb, ratio: number): Rgb =>
   grounds.reduce((now, ground) => legible(now, parseColor(ground)!, ratio), color);
 
-function groundsAtRest(style: StyleName, mode: Mode): string[] {
+/** Without a card that is on: the filled one of `focus` would leave nothing but white of a warning. */
+function groundsAtRest(style: StyleName, mode: Mode, backgrounds?: Backgrounds): string[] {
+  // The glass in front of an own background keeps to `SKY_AT_REST` as well, see `restGlass`.
   const isDarkSky = style === "sky" && mode === "dark";
-  return isDarkSky ? [GROUNDS.lamplight.dark, SKY_AT_REST] : groundsOf(style, mode);
+  const builtIn = isDarkSky ? [GROUNDS.lamplight.dark, SKY_AT_REST] : groundsOf(style, mode);
+  const own = ownGrounds(backgrounds, style, mode);
+  return own ? [...builtIn, toCss(own.rest)] : builtIn;
 }
 
 /**
  * Sets the colour of a warning that is written on a card at rest, as `--fh-warning-text`. In `theme`
  * the warning is legible already, and only the page of the theme tells whether it is light or dark.
+ * `backgrounds` are the own ones, for what is not in a popup.
  */
-export function warningStyle(style: StyleName, mode: Mode): string {
+export function warningStyle(style: StyleName, mode: Mode, backgrounds?: Backgrounds): string {
   if (style === "theme") return "";
-  const grounds = groundsAtRest(style, mode);
+  const grounds = groundsAtRest(style, mode, backgrounds);
   return `--fh-warning-text: ${toCss(legibleOn(grounds, parseColor(WARNING)!, TEXT_RATIO))};`;
 }
 
@@ -125,10 +131,15 @@ export function warningStyle(style: StyleName, mode: Mode): string {
  * The stroke that tells the calendars apart, by their order; none in `focus` and `theme`, where a
  * colour means "on".
  */
-export function calendarColor(index: number, style: StyleName, mode: Mode): string | undefined {
+export function calendarColor(
+  index: number,
+  style: StyleName,
+  mode: Mode,
+  backgrounds?: Backgrounds,
+): string | undefined {
   if (isPlain(style)) return undefined;
   const color = parseColor(ROOM_COLORS[index % ROOM_COLORS.length]!)!;
-  return toCss(legibleOn(groundsAtRest(style, mode), color, GRAPHIC_RATIO));
+  return toCss(legibleOn(groundsAtRest(style, mode, backgrounds), color, GRAPHIC_RATIO));
 }
 
 /** A disc in exactly this colour of the tokens, and on it an icon that is legible. */
@@ -136,17 +147,35 @@ export const discStyle = (color: string): string =>
   `background-color: ${color}; color: ${toCss(textOn(parseColor(color)!))};`;
 
 interface AccentPlace {
-  ground: Ground;
+  ground?: Ground;
   /** The colour is that of a light, not one of the configuration. */
-  isLight: boolean;
+  isLight?: boolean;
+  /** The own ones, which do not count in a popup. */
+  backgrounds?: Backgrounds | undefined;
 }
 
-/** Makes the colour of a light legible in `sky`, without turning warm light brown. */
-function lightInSky(color: Rgb, mode: Mode, ground: Ground, ratio: number): Rgb {
-  const background = LIGHT_GROUNDS[mode][ground];
+/**
+ * The popup is as solid in `sky` as elsewhere. Read only here, because `tokens.ts` loads this file,
+ * by way of `background-paint.ts`, before it has any values itself.
+ */
+function popupGround(mode: Mode): string {
+  const sky: Record<string, string> = STYLES.sky.light;
+  return mode === "dark" ? GROUNDS.lamplight.dark : sky["popup"]!;
+}
+
+/**
+ * Makes the colour of a light legible in `sky`, without turning warm light brown. `own` is what the
+ * card shows of an own background.
+ */
+function lightInSky(color: Rgb, mode: Mode, ground: Ground, ratio: number, own?: Rgb): Rgb {
+  const builtIn = parseColor(ground === "popup" ? popupGround(mode) : LIGHT_GROUNDS[mode][ground])!;
+  const grounds = own ? [builtIn, own] : [builtIn];
   // As for every device, the colour is always the lighter one on a dark card, see groundsOf.
-  if (mode === "dark") return legibleOn([GROUNDS.lamplight.dark, background], color, ratio);
-  return (isWarm(color) ? legibleWarm : legible)(color, parseColor(background)!, ratio);
+  if (mode === "dark")
+    return legibleOn([GROUNDS.lamplight.dark, ...grounds.map(toCss)], color, ratio);
+  // The darker card alone decides: a warm colour that is made legible twice could get brighter.
+  const darkest = grounds.reduce((a, b) => (luminance(b) < luminance(a) ? b : a));
+  return (isWarm(color) ? legibleWarm : legible)(color, darkest, ratio);
 }
 
 /** Sets the accent of a card or popup to the colour, as far as needed darker or lighter. */
@@ -154,14 +183,18 @@ export function accentStyle(
   color: string | undefined,
   style: StyleName,
   mode: Mode,
-  { ground, isLight }: AccentPlace = { ground: "rest", isLight: false },
+  { ground = "rest", isLight = false, backgrounds }: AccentPlace = {},
 ): string {
   const wanted = color === undefined ? undefined : parseColor(color);
   if (!wanted || isPlain(style)) return "";
-  const grounds = groundsOf(ground === "popup" ? SOLID_STYLE : style, mode);
+  const own = ground === "popup" ? undefined : ownGrounds(backgrounds, style, mode);
+  const grounds = [
+    ...groundsOf(ground === "popup" ? SOLID_STYLE : style, mode),
+    ...(own ? [toCss(own.rest), toCss(own.on)] : []),
+  ];
   const on = (ratio: number): Rgb =>
     isLight && style === "sky"
-      ? lightInSky(wanted, mode, ground, ratio)
+      ? lightInSky(wanted, mode, ground, ratio, ground === "on" ? own?.on : own?.rest)
       : legibleOn(grounds, wanted, ratio);
   const accent = on(GRAPHIC_RATIO);
   const values = {

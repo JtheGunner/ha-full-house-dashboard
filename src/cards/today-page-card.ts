@@ -157,6 +157,13 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
         background: var(--fh-surface-solid);
         box-shadow: var(--fh-shadow-solid);
       }
+      /* A control made of glass is legible on a card, but not on every own background. */
+      :host([look="sky"]) .segments {
+        background: linear-gradient(var(--fh-control), var(--fh-control)) var(--fh-surface);
+      }
+      :host([look="sky"]) .segments button {
+        color: var(--fh-text);
+      }
       .filter button {
         display: inline-flex;
         align-items: center;
@@ -288,7 +295,10 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
     );
     const failed = lists.flatMap(({ lines }) => lines.filter(({ hasFailed }) => hasFailed));
     return html`<div class="frame">
-        <div class="columns" style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}>
+        <div
+          class="columns"
+          style=${warningStyle(styleOf(this.dashboard), modeOf(hass), this.dashboard.backgrounds)}
+        >
           ${today.calendars.length > 0 ? this.calendar(hass, today.calendars, now) : nothing}
           ${
             lists.length > 0
@@ -471,7 +481,7 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
     return new Map(
       calendars.flatMap((calendar, index) => {
-        const color = calendarColor(index, style, mode);
+        const color = calendarColor(index, style, mode, this.dashboard.backgrounds);
         return color ? [[calendar, color] as const] : [];
       }),
     );

@@ -180,6 +180,31 @@ describe("fh-header-card", () => {
     });
   });
 
+  it("makes the icon of a warning legible on own colours where it has no disc", async () => {
+    const hass = withState(home(), "sensor.battery", "12");
+    const battery = async (style: string, backgrounds: object): Promise<HTMLElement> => {
+      const dashboard = { type: "custom:full-house", style, backgrounds };
+      return find(await header(hass, { dashboard }), ".chip.warning");
+    };
+    for (const own of [{ colors: ["#999999"] }, { evening: { image: "/local/a.jpg" } }]) {
+      const plain = await battery("focus", { focus: own });
+      expect(plain.classList).toContain("in-front-of-own");
+      expect(plain.style.getPropertyValue("--fh-warning-text")).toMatch(/^#/);
+      const withDisc = await battery("sky", { sky: own });
+      expect(withDisc.classList).not.toContain("in-front-of-own");
+      expect(withDisc.style.length).toBe(0);
+    }
+    // One with a mistake is not painted.
+    for (const backgrounds of [
+      { rooms: { colors: ["#999999"] } },
+      { focus: { image: "media-source://camera/camera.door" } },
+    ]) {
+      const builtIn = await battery("focus", backgrounds);
+      expect(builtIn.classList).not.toContain("in-front-of-own");
+      expect(builtIn.style.length).toBe(0);
+    }
+  });
+
   it("changes the background with the clock, although nothing changes in the home", async () => {
     vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
     vi.setSystemTime(new Date(2026, 0, 5, 10, 59));

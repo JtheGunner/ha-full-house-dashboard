@@ -504,7 +504,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     const [style, mode] = [styleOf(this.dashboard), this.iconMode(hass, isLit)];
     return html`<span
       class="presence ${sensor ? "active" : ""}"
-      style=${sensor ? accentStyle(deviceColor(sensor, style, mode, room), style, mode) : ""}
+      style=${sensor ? accentStyle(deviceColor(sensor, style, mode, room), style, mode, { backgrounds: this.dashboard.backgrounds }) : ""}
       role="img"
       aria-label="${t(hass, "chip_presence")}: ${t(hass, text)}"
     >
@@ -542,6 +542,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
       style=${accentStyle(deviceColor(state, style, mode, room), style, mode, {
         ground,
         isLight: isLight(state),
+        backgrounds: this.dashboard.backgrounds,
       })}
       aria-label="${friendlyName(state, id)}: ${stateText(hass, state)}"
       @click=${(event: Event) => {

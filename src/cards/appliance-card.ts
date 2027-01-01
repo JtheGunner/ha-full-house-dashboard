@@ -108,7 +108,10 @@ export class ApplianceCard extends FullHouseCard<ApplianceCardConfig> {
     const color = machineColor(view, hass.states[entity], style, mode, this.roomOf(hass, entity));
     const isOn = isBusy(hass, machine, now);
     const surface = `surface ${state === "unreachable" ? "missing" : ""} ${isOn ? "on" : ""}`;
-    return html`<div class=${surface} style=${accentStyle(color, style, mode)}>
+    return html`<div
+      class=${surface}
+      style=${accentStyle(color, style, mode, { backgrounds: this.dashboard.backgrounds })}
+    >
       <span class="icon"><ha-icon .icon=${view.icon}></ha-icon></span>
       <button class="text cover" @click=${() => this.popup({ entityId: entity })}>
         <span class="name">${name}</span>
