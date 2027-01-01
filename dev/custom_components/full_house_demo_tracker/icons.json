@@ -1,0 +1,18 @@
+{
+  "entity": {
+    "sensor": {
+      "issues_open": {
+        "default": "mdi:folder-open"
+      },
+      "issues_critical_open": {
+        "default": "mdi:alert-octagon"
+      },
+      "issues_resolved_7d": {
+        "default": "mdi:calendar-check"
+      },
+      "issues_total": {
+        "default": "mdi:format-list-bulleted"
+      }
+    }
+  }
+}

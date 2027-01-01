@@ -8,13 +8,13 @@ import {
   type FieldTile,
   type Technology,
 } from "../core/discovery/field-topics";
+import { integrationName } from "../core/found/rest";
 import { EveryMinute } from "../core/every-minute";
 import { t, type LocaleKey } from "../core/i18n";
 import { loadedNames } from "../core/integration-names";
 import { modeOf, styleOf } from "../core/tokens";
 import {
   FIELD_TOPICS,
-  hasControls,
   maySeeFieldTopics,
   nameOfPageField,
   type FieldLine,
@@ -27,6 +27,8 @@ import {
   projectLine,
   projectNeeds,
   sortedProjects,
+  sourcesOf,
+  type Source,
 } from "../core/topics/projects";
 import {
   connectionFigures,
@@ -45,6 +47,8 @@ import { lineListStyles, SteadyLines } from "./line-list";
 
 /** A list has no more lines than these, with the one that opens the rest. */
 const MAX_LINES = 5;
+/** So many where more than two integrations have a list each. */
+const MAX_LINES_OF_MANY = 3;
 
 /** A line that opens others. */
 interface Opener {
@@ -52,6 +56,12 @@ interface Opener {
   name: string;
   icon: string;
   lines: FieldLine[];
+}
+
+/** A part of an integration, with what stands above it. */
+interface Part {
+  title: LocaleKey;
+  content: TemplateResult;
 }
 
 /** What is known of a line that is no longer among those that need the user. */
@@ -97,6 +107,20 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
         margin: 0 4px;
         font-size: 14px;
         line-height: 1.35;
+      }
+      /* Below the name of an integration, in place of a heading. */
+      .caption {
+        margin: 0 4px;
+        font-size: 14px;
+        line-height: 1.35;
+        color: var(--fh-text-soft);
+      }
+      * + .caption {
+        margin-top: 4px;
+      }
+      h2 + .caption,
+      h3 + .caption {
+        margin-top: -4px;
       }
       .figures {
         display: grid;
@@ -165,7 +189,8 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
     technology: new SteadyLines<FieldLine>(),
     development: new SteadyLines<FieldLine>(),
   };
-  private recent = new SteadyLines<FieldLine>();
+  /** By integration. */
+  private readonly recent = new Map<string, SteadyLines<FieldLine>>();
   private readonly opened = new Set<string>();
 
   constructor() {
@@ -178,7 +203,7 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
   override connectedCallback(): void {
     super.connectedCallback();
     this.needs = { technology: new SteadyLines(), development: new SteadyLines() };
-    this.recent = new SteadyLines();
+    this.recent.clear();
     this.opened.clear();
     this.requestUpdate();
   }
@@ -230,48 +255,98 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
     development: Development,
     isShared: boolean,
   ): TemplateResult {
+    const sources = sourcesOf(development);
+    const needs = this.needsList(hass, "development", projectNeeds(hass, development), isShared);
+    const others = this.others(hass, "development", development.others, isShared);
+    const [only] = sources;
+    if (sources.length > 1)
+      return html`<div class="columns">
+        <div class="column">${needs}</div>
+        ${repeat(
+          sources,
+          ({ platform }) => platform,
+          (source) => this.source(hass, development, source, sources.length, isShared),
+        )}
+        ${others === nothing ? nothing : html`<div class="column">${others}</div>`}
+      </div>`;
+    const heading = (key: LocaleKey): TemplateResult => listHeading(t(hass, key), isShared);
+    const parts = only && this.contentOf(hass, development, only, MAX_LINES);
+    return html`<div class="columns">
+      <div class="column">${needs}</div>
+      ${
+        parts?.figures
+          ? html`<div class="column">${heading(parts.figures.title)} ${parts.figures.content}</div>`
+          : nothing
+      }
+      <div class="column">
+        ${parts?.list ? html`${heading(parts.list.title)} ${parts.list.content}` : nothing}
+        ${others}
+      </div>
+    </div>`;
+  }
+
+  /** An integration beside others: its name, then what only it knows. */
+  private source(
+    hass: HomeAssistant,
+    development: Development,
+    source: Source,
+    count: number,
+    isShared: boolean,
+  ): TemplateResult | typeof nothing {
+    const maxLines = count > 2 ? MAX_LINES_OF_MANY : MAX_LINES;
+    const { figures, list } = this.contentOf(hass, development, source, maxLines);
+    // One that says nothing at all needs the user, and is named there.
+    if (!figures && !list) return nothing;
+    return html`<div class="column">
+      ${listHeading(integrationName(hass, source.platform), isShared)}
+      ${[figures, list].map((part) =>
+        part
+          ? html`<p class="caption">${t(hass, part.title)}</p>
+              ${part.content}`
+          : nothing,
+      )}
+    </div>`;
+  }
+
+  /** The figures and the list of one integration, each only where it has something. */
+  private contentOf(
+    hass: HomeAssistant,
+    { origins }: Development,
+    source: Source,
+    maxLines: number,
+  ): { figures?: Part; list?: Part } {
+    const { platform } = source;
     const now = new Date();
-    const { title, figures } = projectFigures(hass, development);
-    const { recent, others } = sortedProjects(hass, development, now);
+    const { title, figures } = projectFigures(hass, source);
+    const { recent, others } = sortedProjects(hass, { ...source, origins }, now);
     const lines = [...recent, ...others].map((project) => projectLine(hass, project, now));
     const all = new Map(lines.map((line) => [line.entity, line]));
+    const steady = this.recent.get(platform) ?? new SteadyLines<FieldLine>();
+    this.recent.set(platform, steady);
     // What was worked on a moment ago must not push the others around while the page is open.
-    const first = this.recent
+    const first = steady
       .update(lines.slice(0, recent.length), (line) => all.get(line.entity) ?? line)
       .filter(({ entity }) => all.has(entity));
     const known = new Set(first.map(({ entity }) => entity));
     const rest = lines.filter(({ entity }) => !known.has(entity));
     const listed = first.length > 0 ? first : rest;
-    const fitting = lines.length > MAX_LINES ? MAX_LINES - 1 : MAX_LINES;
-    const shown = listed.slice(0, fitting);
+    const shown = listed.slice(0, lines.length > maxLines ? maxLines - 1 : maxLines);
     const hidden = [...first, ...rest].filter((line) => !shown.includes(line));
-    const heading = (key: LocaleKey): TemplateResult => listHeading(t(hass, key), isShared);
-    return html`<div class="columns">
-      <div class="column">
-        ${this.needsList(hass, "development", projectNeeds(hass, development), isShared)}
-      </div>
-      ${
-        figures.length > 0
-          ? html`<div class="column">${heading(title)} ${this.figures(figures)}</div>`
-          : nothing
-      }
-      <div class="column">
-        ${
-          lines.length > 0
-            ? html`${heading(first.length > 0 ? "title_recently_active" : "field_development")}
-              ${this.list(hass, shown, [
-                {
-                  id: "projects",
-                  name: t(hass, "more_projects", { count: hidden.length }),
-                  icon: "mdi:dots-horizontal",
-                  lines: hidden,
-                },
-              ])}`
-            : nothing
-        }
-        ${this.others(hass, "development", development.others, isShared)}
-      </div>
-    </div>`;
+    const opener = {
+      id: `projects ${platform}`,
+      name: t(hass, "more_projects", { count: hidden.length }),
+      icon: "mdi:dots-horizontal",
+      lines: hidden,
+    };
+    return {
+      ...(figures.length > 0 && { figures: { title, content: this.figures(figures) } }),
+      ...(lines.length > 0 && {
+        list: {
+          title: first.length > 0 ? "title_recently_active" : "field_development",
+          content: this.list(hass, shown, [opener]),
+        },
+      }),
+    };
   }
 
   private technology(
@@ -408,9 +483,10 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
       );
     return html`<ul class="surface" role="list">
       ${items(lines)}
-      ${openers
-        .filter((opener) => opener.lines.length > 0)
-        .map(({ id, name, icon, lines: hidden }) => {
+      ${repeat(
+        openers.filter((opener) => opener.lines.length > 0),
+        ({ id }) => id,
+        ({ id, name, icon, lines: hidden }) => {
           const isOpen = this.opened.has(id);
           return html`<li>
               <button class="line" aria-expanded=${isOpen} @click=${() => this.toggle(id)}>
@@ -420,7 +496,8 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
               </button>
             </li>
             ${isOpen ? items(hidden) : nothing}`;
-        })}
+        },
+      )}
     </ul>`;
   }
 
@@ -447,26 +524,12 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
     const style = `line ${isWarning ? "warning" : ""}`;
     return line.opens === false
       ? html`<div class=${style}>${content}</div>`
-      : html`<button class=${style} @click=${() => this.open(hass, line)}>${content}</button>`;
+      : html`<button class=${style} @click=${() => this.open(line)}>${content}</button>`;
   }
 
-  /**
-   * Opens the popup of the dashboard, or the details of Home Assistant where that popup would offer
-   * something to press, such as a button that stops a server.
-   */
-  private open(hass: HomeAssistant, { entity, opens, name, icon }: FieldLine): void {
-    const target = opens || entity;
-    const ids = Array.isArray(target) ? target : [target];
-    const controlled = ids.find((id) => hasControls(hass, id));
-    if (controlled) {
-      this.dispatchEvent(
-        new CustomEvent("hass-more-info", {
-          detail: { entityId: controlled },
-          bubbles: true,
-          composed: true,
-        }),
-      );
-    } else if (ids.length > 1) this.popup({ title: name, icon, entities: ids });
-    else this.popup({ entityId: ids[0]! });
+  /** The popup only shows as well, because a slip on a server costs too much. */
+  private open({ entity, opens, name, icon }: FieldLine): void {
+    if (Array.isArray(opens)) this.popup({ title: name, icon, readings: opens });
+    else this.popup({ entityId: opens || entity, isReadOnly: true });
   }
 }

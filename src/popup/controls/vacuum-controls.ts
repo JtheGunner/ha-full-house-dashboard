@@ -1,4 +1,5 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { repeat } from "lit/directives/repeat.js";
 import type { FullHouseConfig } from "../../core/config";
 import { supports, VACUUM } from "../../core/features";
 import { batteryOf } from "../../core/home-model";
@@ -145,12 +146,14 @@ export class VacuumControls extends DeviceControls {
     const buttons: IconButton[] = [];
     if (robotAction(state)?.isPause)
       buttons.push({
+        key: "start",
         icon: "mdi:pause",
         label: t(hass, "pause"),
         action: () => this.call("pause"),
       });
     else if (supports(state, VACUUM.START))
       buttons.push({
+        key: "start",
         icon: "mdi:play",
         label: t(hass, "start"),
         disabled: state.state === "cleaning",
@@ -158,6 +161,7 @@ export class VacuumControls extends DeviceControls {
       });
     if (supports(state, VACUUM.STOP))
       buttons.push({
+        key: "stop",
         icon: "mdi:stop",
         label: t(hass, "stop"),
         disabled: !isRunning && state.state !== "paused",
@@ -165,6 +169,7 @@ export class VacuumControls extends DeviceControls {
       });
     if (supports(state, VACUUM.RETURN))
       buttons.push({
+        key: "return",
         icon: "mdi:home-import-outline",
         label: t(hass, "return_home"),
         disabled: ["docked", "returning"].includes(state.state),
@@ -172,6 +177,7 @@ export class VacuumControls extends DeviceControls {
       });
     if (supports(state, VACUUM.LOCATE))
       buttons.push({
+        key: "locate",
         icon: "mdi:map-marker-outline",
         label: t(hass, "locate"),
         action: () => this.call("locate"),
@@ -221,19 +227,23 @@ export class VacuumControls extends DeviceControls {
       t(hass, "rooms_to_clean"),
       "",
       html`<div class="rooms">
-          ${areas.map(({ id, name }) => {
-            const isChosen = this.chosen.includes(id);
-            return html`<button
-              class=${isChosen ? "on" : ""}
-              aria-pressed=${isChosen}
-              @click=${() =>
-                (this.chosen = isChosen
-                  ? this.chosen.filter((other) => other !== id)
-                  : [...this.chosen, id])}
-            >
-              ${name}
-            </button>`;
-          })}
+          ${repeat(
+            areas,
+            ({ id }) => id,
+            ({ id, name }) => {
+              const isChosen = this.chosen.includes(id);
+              return html`<button
+                class=${isChosen ? "on" : ""}
+                aria-pressed=${isChosen}
+                @click=${() =>
+                  (this.chosen = isChosen
+                    ? this.chosen.filter((other) => other !== id)
+                    : [...this.chosen, id])}
+              >
+                ${name}
+              </button>`;
+            },
+          )}
         </div>
         <button
           class="clean"
@@ -286,6 +296,7 @@ export class VacuumControls extends DeviceControls {
   private station(hass: HomeAssistant, preset: VacuumPreset): TemplateResult | typeof nothing {
     return this.buttons(
       preset.actions.map(({ entity, label, icon }) => ({
+        key: entity,
         icon,
         label: t(hass, label),
         disabled: hass.states[entity]?.state === "unavailable",

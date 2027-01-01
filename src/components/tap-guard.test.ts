@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { guardButtons, TapGuard } from "./tap-guard";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { guardTaps, TapGuard } from "./tap-guard";
 
 let openSince: number;
 let host: HTMLElement;
@@ -80,58 +80,96 @@ describe("TapGuard", () => {
   });
 });
 
-describe("guardButtons", () => {
-  let list: HTMLElement;
-  let first: HTMLElement;
-  let second: HTMLElement;
+describe("guardTaps", () => {
+  // Once for the page, as in the dashboard.
+  beforeAll(() => guardTaps());
+
   const pressed = vi.fn();
-  const on = (target: HTMLElement, ...types: string[]): void => {
+  const on = (target: HTMLElement, types: string[], init: PointerEventInit = {}): void => {
     for (const type of types)
       target.dispatchEvent(
-        new PointerEvent(type, { bubbles: true, composed: true, cancelable: true }),
+        new PointerEvent(type, { bubbles: true, composed: true, cancelable: true, ...init }),
       );
   };
+  const TAP = ["pointerdown", "pointerup", "click"];
 
+  /** A card with one button, which has two parts. */
+  function addCard(tag: string): HTMLElement {
+    const card = document.createElement(tag);
+    const button = document.createElement("button");
+    button.append(document.createElement("span"), document.createElement("b"));
+    button.addEventListener("click", () => pressed(tag));
+    card.attachShadow({ mode: "open" }).append(button);
+    document.body.append(card);
+    return button;
+  }
+  let first: HTMLElement;
+  let second: HTMLElement;
   beforeEach(() => {
-    list = document.createElement("div");
-    // As in a card, whose buttons the outside sees as the card itself.
-    const root = list.attachShadow({ mode: "open" });
-    const addButton = (name: string): HTMLElement => {
-      const button = document.createElement("button");
-      button.append(document.createElement("span"), document.createElement("b"));
-      button.addEventListener("click", () => pressed(name));
-      root.append(button);
-      return button;
-    };
-    [first, second] = [addButton("first"), addButton("second")];
-    guardButtons(list);
-    document.body.append(list);
+    first = addCard("fh-first");
+    second = addCard("fh-second");
   });
   afterEach(() => pressed.mockReset());
 
   it("lets a tap through that ends on its button, also on another part of it", () => {
-    on(first.querySelector("span")!, "pointerdown");
-    on(first.querySelector("b")!, "pointerup", "click");
-    expect(pressed.mock.calls).toEqual([["first"]]);
+    on(first.querySelector("span")!, ["pointerdown"]);
+    on(first.querySelector("b")!, ["pointerup", "click"]);
+    expect(pressed.mock.calls).toEqual([["fh-first"]]);
   });
 
   it("keeps back a tap on a button that has moved below the finger, and only that one", () => {
-    on(first, "pointerdown", "pointerup");
-    on(second, "click");
-    on(list, "pointerdown", "pointerup");
-    on(second, "click");
+    for (const began of [first, document.body]) {
+      on(began, ["pointerdown", "pointerup"]);
+      on(second, ["click"]);
+    }
     expect(pressed).not.toHaveBeenCalled();
-    on(second, "pointerdown", "pointerup", "click");
-    expect(pressed.mock.calls).toEqual([["second"]]);
+    on(second, TAP);
+    expect(pressed.mock.calls).toEqual([["fh-second"]]);
+  });
+
+  it("keeps back what opens a list of the browser, which does not wait for the click", () => {
+    const select = document.createElement("select");
+    second.after(select);
+    const opened = vi.fn((event: Event) => event.defaultPrevented);
+    select.addEventListener("mousedown", opened);
+    on(first, ["pointerdown", "pointerup"]);
+    on(select, ["mousedown", "click"]);
+    expect(opened).not.toHaveBeenCalled();
+    on(select, ["pointerdown", "pointerup", "mousedown", "click"]);
+    // A mouse is still down then.
+    on(select, ["pointerdown", "mousedown", "pointerup", "click"]);
+    expect(opened.mock.results.map(({ value }) => value as boolean)).toEqual([false, false]);
+  });
+
+  it("leaves Home Assistant and the cards of others alone", () => {
+    const other = addCard("ha-other");
+    on(first, ["pointerdown", "pointerup"]);
+    on(other, ["click"]);
+    expect(pressed.mock.calls).toEqual([["ha-other"]]);
   });
 
   it("lets the keyboard through, also after a tap or a swipe", () => {
-    on(second, "click");
-    on(first, "pointerdown", "pointercancel");
-    on(second, "click");
-    on(first, "pointerdown", "pointerup");
+    on(second, ["click"]);
+    on(first, ["pointerdown", "pointercancel"]);
+    on(second, ["click"]);
+    on(first, ["pointerdown", "pointerup"]);
     vi.advanceTimersByTime(500);
-    on(second, "click");
+    on(second, ["click"]);
     expect(pressed).toHaveBeenCalledTimes(3);
+  });
+
+  it("counts a press for one click only, not for one that a script makes after it", () => {
+    on(first, TAP);
+    on(second, ["click"]);
+    expect(pressed.mock.calls).toEqual([["fh-first"], ["fh-second"]]);
+  });
+
+  it("follows the first of two fingers, which makes the click", () => {
+    const one = { pointerId: 1, isPrimary: true };
+    const other = { pointerId: 2, isPrimary: false };
+    on(first, ["pointerdown"], one);
+    on(second, ["pointerdown", "pointerup"], other);
+    on(first, ["pointerup", "click"], one);
+    expect(pressed.mock.calls).toEqual([["fh-first"]]);
   });
 });

@@ -20,6 +20,7 @@ export class CoverControls extends DeviceControls {
         ...(supports(state, COVER.OPEN)
           ? [
               {
+                key: "open",
                 icon: isSideways ? "mdi:arrow-expand-horizontal" : "mdi:arrow-up",
                 label: t(hass, "open"),
                 disabled:
@@ -30,11 +31,19 @@ export class CoverControls extends DeviceControls {
             ]
           : []),
         ...(supports(state, COVER.STOP)
-          ? [{ icon: "mdi:stop", label: t(hass, "stop"), action: () => this.call("stop_cover") }]
+          ? [
+              {
+                key: "stop",
+                icon: "mdi:stop",
+                label: t(hass, "stop"),
+                action: () => this.call("stop_cover"),
+              },
+            ]
           : []),
         ...(supports(state, COVER.CLOSE)
           ? [
               {
+                key: "close",
                 icon: isSideways ? "mdi:arrow-collapse-horizontal" : "mdi:arrow-down",
                 label: t(hass, "close_cover"),
                 disabled: !isAssumed && state.state === "closed",

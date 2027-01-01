@@ -21,6 +21,8 @@ export interface TopicCards {
   fieldTopics: ReadonlySet<unknown>;
   /** Whether a card lists the robots that the topic Household has. */
   hasRobots: boolean;
+  /** Whether a card lists the machines that the topic Household has. */
+  hasMachines: boolean;
   /** The entities of machines that have a card. */
   machines: ReadonlySet<unknown>;
   /** Whether there is the card with the hints. */
@@ -136,6 +138,11 @@ function read(saved: SavedDashboard): ShownDashboard {
   const hasPage = (path: string): boolean =>
     views.some((view) => isRecord(view) && view.path === path);
   const cards = cardsIn(views);
+  // Devices of the user's own win over the robots and machines.
+  const householdLists = cards.filter(
+    ({ type, robots, entities }) =>
+      type === "custom:fh-devices-card" && robots === true && !entities,
+  );
   const hasHintsCard = cards.some(({ type }) => type === "custom:fh-hints-card");
   const hasHints =
     hasHintsCard || cards.some((card) => hiddenChipsOf(card)?.includes("hints") === false);
@@ -163,11 +170,8 @@ function read(saved: SavedDashboard): ShownDashboard {
           ([, topic]) => topic,
         ),
       ),
-      // Devices of the user's own win over the robots.
-      hasRobots: cards.some(
-        ({ type, robots, entities }) =>
-          type === "custom:fh-devices-card" && robots === true && !entities,
-      ),
+      hasRobots: householdLists.length > 0,
+      hasMachines: householdLists.some(({ machines }) => machines === true),
       machines: new Set(
         cards.filter(({ type }) => type === "custom:fh-appliance-card").map(({ entity }) => entity),
       ),

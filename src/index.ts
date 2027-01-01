@@ -32,6 +32,7 @@ import { MomentContentView } from "./components/moment-content";
 import { MonthGrid } from "./components/month-grid";
 import { FullHouseSlider } from "./components/slider";
 import { FullHouseSwitch } from "./components/switch";
+import { guardTaps } from "./components/tap-guard";
 import { t } from "./core/i18n";
 import { installTokens } from "./core/tokens";
 import { EmbeddedCard } from "./popup/embedded-card";
@@ -41,6 +42,7 @@ import { CardsEditor } from "./popup/editor/cards-editor";
 import { PopupEditor } from "./popup/editor/popup-editor";
 import { SectionEditor } from "./popup/editor/section-editor";
 import { HintList } from "./popup/hint-list";
+import { ReadingList } from "./popup/reading-list";
 import { FullHousePopup } from "./popup/popup";
 import { BackgroundSettings } from "./strategy/background-settings";
 import { FullHouseStrategy } from "./strategy/dashboard";
@@ -82,6 +84,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-card-editor": CardEditor,
   "fh-embedded-card": EmbeddedCard,
   "fh-hint-list": HintList,
+  "fh-reading-list": ReadingList,
   "fh-popup": FullHousePopup,
   "fh-entity-card": EntityCard,
   "fh-room-card": RoomCard,
@@ -114,7 +117,10 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
 export function register(): void {
   installTokens();
   // Only the copy whose popup is used knows whether one is open.
-  if (!customElements.get("fh-popup")) skipLeftoverEntries();
+  if (!customElements.get("fh-popup")) {
+    skipLeftoverEntries();
+    guardTaps();
+  }
   for (const [tag, constructor] of Object.entries(ELEMENTS)) {
     if (!customElements.get(tag)) customElements.define(tag, constructor);
   }

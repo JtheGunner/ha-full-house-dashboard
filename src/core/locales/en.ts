@@ -329,7 +329,7 @@ export const en = {
   tickets_critical: { one: "{count} critical ticket", other: "{count} critical tickets" },
   // Pull requests, which wait for somebody to look at them.
   pulls_open: { one: "{count} pull request open", other: "{count} pull requests open" },
-  // Captions below a number, for all projects together.
+  // Captions below a number, for all projects of one integration together.
   figure_commits: "Commits",
   figure_commits_week: "Commits in 7 days",
   figure_open: "Tickets open",

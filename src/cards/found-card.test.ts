@@ -774,8 +774,16 @@ describe("a choice after Home Assistant has taken control", () => {
     expect(placed(next.element).none).toBeUndefined();
     next.element.remove();
     forgetDashboards();
+    const list = { type: "custom:fh-devices-card", machines: true, robots: true };
+    const one = await open([...DOORS, ...ROBOTS, ...washer], {
+      server: takenOver([tile("security"), list]),
+    });
+    expect(placed(one.element).Household).toHaveLength(3);
+    expect(placed(one.element).none).toBeUndefined();
+    one.element.remove();
+    forgetDashboards();
     // A list with devices of its own is none of Household.
-    const own = { type: "custom:fh-devices-card", robots: true, entities: ["light.a"] };
+    const own = { ...list, entities: ["light.a"] };
     const last = await open([...DOORS, ...ROBOTS], { server: takenOver([tile("security"), own]) });
     expect(placed(last.element).none).toHaveLength(2);
   });
@@ -1511,6 +1519,21 @@ describe("fields of life and suggestions on fh-found-card", () => {
       );
       const next = await drawnAnew(element, server);
       expect(findAll(next, ".source")).toHaveLength(2);
+    });
+
+    it("makes no button that of another integration when the order changes", async () => {
+      const other = value("other", "thing");
+      const { element, server } = await open([...football, other]);
+      await openRest(element);
+      const before = button(element, "Add: mystery_other");
+      const more = many(4, (index) => value("other", `more_${index}`));
+      element.hass = connect(fixtureHass(AREAS, [...football, other, ...more]), server);
+      await settle(element);
+      expect(findAll(element, ".source").map((line) => textOf(line).split(" ")[0])).toEqual([
+        "mystery_other",
+        "mystery_Football",
+      ]);
+      expect(button(element, "Add: mystery_other")).toBe(before);
     });
 
     describe("what waits for a question", () => {

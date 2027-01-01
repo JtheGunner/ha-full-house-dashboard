@@ -28,6 +28,7 @@ import { EveryMinute } from "../core/every-minute";
 import { isHiddenValue } from "../core/discovery/personal";
 import { deviceEntities, type Home, looseMembers, roomOf } from "../core/home-model";
 import { t, type LocaleKey } from "../core/i18n";
+import { iconOfEntity } from "../core/entity-icons";
 import { LampValueUpdates, receiveStates } from "../core/lamp-values";
 import {
   partsOfLight,
@@ -40,7 +41,7 @@ import {
 import { momentTiles, type MomentTile } from "../core/moment/tiles";
 import { friendlyName, nameInRoom, nameOfDevice, nameOnDevice } from "../core/names";
 import { inUpkeep, partLevels, readingsOf } from "../core/preset";
-import { domainOf, isActive, isUnavailable, lookOf, stateText } from "../core/state";
+import { domainOf, isActive, isUnavailable, lookOf, onlyTells, stateText } from "../core/state";
 import { datesOfEvent } from "../core/topics/calendar-days";
 import { watchEvents } from "../core/topics/event-store";
 import type { CalendarEvent } from "../core/topics/events";
@@ -48,12 +49,13 @@ import { dangersAmong, hintsOf } from "../core/topics/hints";
 import { iconOfParts } from "../core/topics/household";
 import { isBusy, machineOf } from "../core/topics/machine";
 import { dangerTellers } from "../core/topics/security";
-import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
+import type { HassEntityState, HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { hasDuePart, partsOnlyOf, type Upkeep, upkeepOf } from "../core/upkeep";
 import { currentUrlPath, isGenerated } from "../core/saved-dashboard";
 import { configFor, onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
 import { Subscription } from "../cards/subscription";
 import { ReportWatch } from "../cards/report-watch";
+import { takeDetailsRequest } from "./embedded-card";
 import { BackButton } from "./back-button";
 import { controlsFor, withNeededControls, withUpkeep } from "./controls";
 import type { PopupTarget } from "./controller";
@@ -62,6 +64,8 @@ import { ListedHints } from "./listed-hints";
 import type { PopupEditor } from "./editor/popup-editor";
 
 const MAX_DEVICE_ENTITIES = 12;
+/** The sections with something to press or to set. */
+const OPERATING: PopupSection[] = ["controls", "members", "upkeep"];
 
 /** The one popup of the dashboard. Its frame is the same for every content, also for your own. */
 export class FullHousePopup extends LitElement {
@@ -289,6 +293,27 @@ export class FullHousePopup extends LitElement {
     this.goBack();
   }
 
+  /** Whether the popup in front shows a device without anything to press or to set. */
+  private get isReadOnly(): boolean {
+    const target = this.stack.at(-1);
+    return !!target && "entityId" in target && target.isReadOnly === true;
+  }
+
+  /** A card in the popup asks for an entity, which is shown one level deeper. */
+  private onDetailsRequest(event: Event): void {
+    const entityId = takeDetailsRequest(event);
+    const { hass } = this;
+    const target = this.stack.at(-1);
+    if (!entityId || !hass || this.isEditing) return;
+    const shown = (id: string): string => shownId(this.home(hass), id);
+    if (target && "entityId" in target && shown(target.entityId) === shown(entityId)) return;
+    this.openEntity(entityId, this.isReadOnly);
+  }
+
+  private openEntity(entityId: string, isReadOnly: boolean): void {
+    this.open(this.dashboard, { entityId, ...(isReadOnly && { isReadOnly }) });
+  }
+
   private requestClose(): void {
     if (this.canLeaveEditor()) this.close();
   }
@@ -322,6 +347,8 @@ export class FullHousePopup extends LitElement {
         // While editing, a drag may end beside the popup.
         if (event.target === event.currentTarget && !this.isEditing) this.close();
       }}
+      @hass-more-info=${this.onDetailsRequest}
+      @hass-action=${this.onDetailsRequest}
     >
       ${this.view(hass, target)}
     </dialog>`;
@@ -331,6 +358,7 @@ export class FullHousePopup extends LitElement {
     if ("entityId" in target) return this.entity(hass, shownId(this.home(hass), target.entityId));
     if ("hints" in target) return this.allHints(hass);
     if ("event" in target) return this.event(hass, target.event);
+    if ("readings" in target) return this.told(hass, target);
     return "moment" in target ? this.moment(hass, target) : this.list(hass, target);
   }
 
@@ -338,8 +366,9 @@ export class FullHousePopup extends LitElement {
   private accent(hass: HomeAssistant, target: PopupTarget): string {
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
     if ("hints" in target) return warningStyle(style === "sky" ? SOLID_STYLE : style, mode);
-    // The moment area and an event stand for no device.
-    if (isPlain(style) || "moment" in target || "event" in target) return "";
+    // The moment area and an event stand for no device, and what one tells is never "on".
+    if (isPlain(style) || "moment" in target || "event" in target || "readings" in target)
+      return "";
     if (!("entityId" in target))
       return accentStyle(target.kind && KINDS[target.kind][mode], style, mode, {
         ground: "popup",
@@ -375,6 +404,7 @@ export class FullHousePopup extends LitElement {
   }
 
   private sections(hass: HomeAssistant, entityId: string, saved: PopupSection[]): PopupSection[] {
+    if (this.isReadOnly) return saved.filter((section) => !OPERATING.includes(section));
     const sections = withNeededControls(hass, entityId, this.dashboard, saved);
     const isDue =
       this.wasDue.get(entityId) ??
@@ -415,7 +445,7 @@ export class FullHousePopup extends LitElement {
     // Their state changes while the popup is open, and must not move what is below.
     const isSteady = isSocket || (entityId !== undefined && !!this.machine(hass, entityId));
     const toggle =
-      entityId && !isSocket && !this.isEditing
+      entityId && !isSocket && !this.isEditing && !this.isReadOnly
         ? deviceSwitch(hass, this.stateOf(hass, entityId), title)
         : nothing;
     return html`<header>
@@ -559,6 +589,50 @@ export class FullHousePopup extends LitElement {
       </div>`;
   }
 
+  /** What a device tells, or one value of each of several; the history of each is one tap away. */
+  private told(
+    hass: HomeAssistant,
+    { title, icon, readings }: Extract<PopupTarget, { readings: string[] }>,
+  ): TemplateResult {
+    const [first] = readings;
+    const isOneDevice = new Set(readings.map((id) => hass.entities[id]?.device_id)).size === 1;
+    const more = isOneDevice && first ? deviceEntities(hass, first, this.dashboard.hide) : [];
+    const discovery = discoveryFor(hass, this.dashboard);
+    const ids = [...new Set([...readings, ...more.filter(onlyTells)])].filter(
+      (id) => !isHiddenValue(hass, discovery, id),
+    );
+    const lines = ids.map((entity) => ({
+      entity,
+      name: isOneDevice ? nameOnDevice(hass, entity) : nameOfDevice(hass, entity),
+      text: stateText(hass, hass.states[entity]),
+      icon: this.iconOf(hass, hass.states[entity]),
+    }));
+    const circle = html`<span class="circle"><ha-icon .icon=${icon}></ha-icon></span>`;
+    return html`${this.header(hass, title, "", circle)}
+      <div class="body">
+        <fh-reading-list
+          .hass=${hass}
+          .lines=${lines}
+          .open=${(entityId: string) => this.openEntity(entityId, true)}
+        ></fh-reading-list>
+        ${isOneDevice && first ? html`<div class="foot">${this.detailsButton(hass, first)}</div>` : nothing}
+      </div>`;
+  }
+
+  /** What can be operated keeps the icon of its tile. */
+  private iconOf(hass: HomeAssistant, state: HassEntityState | undefined): string {
+    if (!state || !onlyTells(state.entity_id)) return lookOf(state).icon;
+    return iconOfEntity(hass, state, this.onIcons);
+  }
+
+  private readonly onIcons = (): void => this.requestUpdate();
+
+  private detailsButton(hass: HomeAssistant, entityId: string): TemplateResult {
+    return html`<button class="wide quiet details" @click=${() => void this.showDetails(entityId)}>
+      <ha-icon icon="mdi:information-outline"></ha-icon>${t(hass, "more")}
+    </button>`;
+  }
+
   private list(
     hass: HomeAssistant,
     target: Extract<PopupTarget, { entities: string[] }>,
@@ -600,7 +674,7 @@ export class FullHousePopup extends LitElement {
     const view = machine && machineOf(hass, machine, now);
     const partsOnly = partsOnlyOf(discoveryFor(hass, this.dashboard), entityId);
     const isOn = machine ? isBusy(hass, machine, now) : !partsOnly && isActive(state);
-    const icon = partsOnly ? iconOfParts(state) : (view ?? lookOf(state)).icon;
+    const icon = partsOnly ? iconOfParts(state) : (view?.icon ?? this.iconOf(hass, state));
     const circle = html`<span class="circle ${isOn ? "active" : ""}">
       <ha-icon .icon=${popup.icon ?? icon}></ha-icon>
     </span>`;
@@ -635,9 +709,7 @@ export class FullHousePopup extends LitElement {
               </button>`
             : nothing
         }
-        <button class="wide quiet details" @click=${() => void this.showDetails(entityId)}>
-          <ha-icon icon="mdi:information-outline"></ha-icon>${t(hass, "more")}
-        </button>
+        ${this.detailsButton(hass, entityId)}
       </div>`;
   }
 
@@ -762,6 +834,7 @@ export class FullHousePopup extends LitElement {
     return (
       [...all]
         .filter((id) => !shown.includes(id) && !parts.includes(id))
+        .filter((id) => !this.isReadOnly || onlyTells(id))
         // A watch tells about one person, also where its battery or its position was opened.
         .filter((id) => !isHiddenValue(hass, discovery, id))
         .slice(0, MAX_DEVICE_ENTITIES)

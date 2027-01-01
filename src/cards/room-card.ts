@@ -1,4 +1,5 @@
 import { css, html, nothing, type TemplateResult } from "lit";
+import { repeat } from "lit/directives/repeat.js";
 import { accentStyle, deviceColor, type Ground, isLight } from "../core/accent";
 import {
   automaticTap,
@@ -530,7 +531,11 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     if (shown.length === 0) return nothing;
     const mode = this.iconMode(hass, isLit);
     return html`<div class="icons ${isOwn ? "own" : ""}">
-      ${shown.map((button) => this.icon(hass, button, room, mode, isLit ? "on" : "rest"))}
+      ${repeat(
+        shown,
+        ({ entity }, index) => (isOwn ? index : entity),
+        (button) => this.icon(hass, button, room, mode, isLit ? "on" : "rest"),
+      )}
     </div>`;
   }
 
