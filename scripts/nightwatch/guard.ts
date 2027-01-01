@@ -6,7 +6,34 @@ export interface ChangedFile {
   path: string;
   before?: string;
   after?: string;
+  /** Neither a symbolic link nor a program nor another repository. True when left out. */
+  isPlain?: boolean;
 }
+
+/** Which files a repair may change. Every other one turns it down. */
+export interface AllowedFiles {
+  free: RegExp[];
+  /** Allowed, but looked at by a person. */
+  flagged: RegExp[];
+}
+
+/** What a repair of this dashboard may change. */
+export const OWN_FILES: AllowedFiles = {
+  free: [
+    /^src\/.+\.ts$/,
+    /^test\/.+\.(test|spec)\.ts$/,
+    /^dist\/ha-full-house-dashboard\.js$/,
+    /^docs\/project-brief\.md$/,
+    /^CHANGELOG\.md$/,
+  ],
+  flagged: [
+    /^test\/[^/]+\.ts$/,
+    /^test\/(homes|e2e\/support)\/.+\.ts$/,
+    /^test\/e2e\/configuration\.yaml$/,
+    /^dev\/.+\.(py|json|yaml)$/,
+    /^DESIGN\.md$/,
+  ],
+};
 
 export interface Review {
   /** Why the repair is turned down. */
@@ -15,15 +42,16 @@ export interface Review {
   flags: string[];
 }
 
-/** What a repair never touches: the watch itself, versions, and what decides whether a check passes. */
+/** What no repair touches, whatever is allowed: the watch itself, versions, and how checks are run. */
 const PROTECTED: [RegExp, string][] = [
   [/^(scripts|test)\/nightwatch\/|^docs\/night-watch\.md$/, "the night watch itself"],
-  [/^(CLAUDE|AGENTS)\.md$|^CODEOWNERS$/, "the rules of the repository"],
+  [/(^|\/)((CLAUDE|AGENTS|GEMINI)\.md|CODEOWNERS)$/i, "the rules of the repository"],
   [/(^|\/)\.[^/]+(\/|$)/, "workflows or the settings of a tool"],
-  [/^hacs\.json$/, "the lowest supported version"],
+  [/(^|\/)node_modules\//, "packages"],
+  [/(^|\/)hacs\.json$/, "the lowest supported version"],
   [/home-assistant-version\.txt$/, "the version the tests run with"],
   [/(^|\/)(package(-lock)?\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml)$/, "packages"],
-  [/(^|\/)[\w.-]+\.config\.[cm]?[jt]s$|(^|\/)tsconfig[\w.-]*\.json$/, "the settings of the checks"],
+  [/(^|\/)[\w.-]+\.config\.[cm]?[jt]s$|(^|\/)tsconfig[\w.-]*\.json$/, "how checks are run"],
 ];
 const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
 const TEST_FOLDER = /(^|\/)(tests?|__tests__|e2e|cypress)\//;
@@ -51,12 +79,23 @@ function missingFrom(list: Assertion[], other: Assertion[]): Assertion[] {
 const sentence = ({ subject, matcher, expected }: Assertion): string =>
   `\`${subject ? `expect(${subject}).` : ""}${matcher}(${expected})\``;
 
+/** Whether an assertion counts less than before, and how. */
+function weakness(before: Assertion, after: Assertion): string | undefined {
+  if (after.nesting > before.nesting)
+    return `checks ${sentence(after)} only under a condition, in a loop or in a function`;
+  return before.isAwaited && !after.isAwaited
+    ? `no longer waits for ${sentence(after)}`
+    : undefined;
+}
+
 /** What an assertion that is gone was turned into. */
 function judgeMissing(gone: Assertion, added: Assertion[]): { rejection?: string; flag?: string } {
   const isSameMatcher = (other: Assertion): boolean => other.matcher === gone.matcher;
   const moved = added.find(
     (other) => isSameMatcher(other) && other.expected === gone.expected && !other.isConstant,
   );
+  const weaker = moved && weakness(gone, moved);
+  if (weaker) return { rejection: weaker };
   if (moved && gone.subject)
     return { flag: `looks at something else: ${sentence(gone)} is now ${sentence(moved)}` };
   const changed = added.find((other) => isSameMatcher(other) && other.subject === gone.subject);
@@ -72,7 +111,12 @@ function judgeMissing(gone: Assertion, added: Assertion[]): { rejection?: string
 
 const count = (list: string[], name: string): number => list.filter((one) => one === name).length;
 
-function compareScopes(before: Scope, after: Scope, isSpec: boolean): Review {
+/** `elsewhere`: what stands outside the tests of all changed files, where a limit may have moved. */
+function compareScopes(
+  before: Scope,
+  after: Scope,
+  { isSpec, elsewhere }: { isSpec: boolean; elsewhere: Scope[] },
+): Review {
   const rejections: string[] = [];
   const flags: string[] = [];
   for (const name of new Set(after.modifiers))
@@ -85,21 +129,32 @@ function compareScopes(before: Scope, after: Scope, isSpec: boolean): Review {
     if (rejection) rejections.push(rejection);
     if (flag) flags.push(flag);
   }
-  const conditionsOf = (list: Assertion[], key: string): number =>
-    list.filter((one) => keyOf(one) === key).reduce((sum, one) => sum + one.conditions, 0);
-  for (const assertion of new Map(before.assertions.map((one) => [keyOf(one), one])).values()) {
-    const key = keyOf(assertion);
-    const isStillThere = after.assertions.some((one) => keyOf(one) === key);
-    if (isStillThere && conditionsOf(after.assertions, key) > conditionsOf(before.assertions, key))
-      rejections.push(`checks ${sentence(assertion)} only under a condition`);
+  for (const key of new Set(before.assertions.map(keyOf))) {
+    // The same assertion may be there more than once: the best ones are compared with each other.
+    const [old, now] = [before, after].map(({ assertions }) => {
+      const same = assertions.filter((one) => keyOf(one) === key);
+      const waiting = same.filter(({ isAwaited }) => isAwaited).length;
+      const byNesting = same.sort((one, other) => one.nesting - other.nesting);
+      return byNesting.map((one, index) => ({ ...one, isAwaited: index < waiting }));
+    });
+    for (const [index, assertion] of old!.entries()) {
+      const weaker = now![index] && weakness(assertion, now![index]);
+      if (weaker) rejections.push(weaker);
+    }
   }
-  if (after.returns > before.returns) rejections.push("can end before all is checked");
+  if (after.exits > before.exits) rejections.push("can end before all is checked");
 
-  for (const [name, limit] of after.limits) {
-    const known = before.limits.get(name);
-    if (known && limit.largest > known.largest)
-      rejections.push(`raises \`${name}\` from ${known.largest} to ${limit.largest}`);
-    else if (isSpec && limit.count > (known?.count ?? 0))
+  for (const name of new Set([...before.limits.keys(), ...after.limits.keys()])) {
+    const [old, now] = [
+      before.limits.get(name),
+      after.limits.get(name) ?? elsewhere.find(({ limits }) => limits.has(name))?.limits.get(name),
+    ];
+    if (!now) rejections.push(`has no \`${name}\` any more, so that another one counts`);
+    else if (now.unknown.some((text) => !old?.unknown.includes(text)) && (old || isSpec))
+      rejections.push(`has a \`${name}\` whose value cannot be told`);
+    else if (old && now.largest > old.largest)
+      rejections.push(`raises \`${name}\` from ${old.largest} to ${now.largest}`);
+    else if (isSpec && now.count > (old?.count ?? 0))
       rejections.push(`gets a \`${name}\` of its own`);
   }
   return { rejections, flags };
@@ -112,6 +167,7 @@ function reviewTests(changes: ChangedFile[]): Review {
     ({ path }) => CODE.test(path) && (isTest(path) || isTestSupport(path)),
   );
   const after = files.map(({ path, after: source = "" }) => ({ path, ...testsIn(path, source) }));
+  const elsewhere = after.map(({ scopes }) => scopes.get(OUTSIDE)!);
   for (const { path, before: source } of files) {
     if (source === undefined) continue;
     const isSpec = isTest(path);
@@ -129,15 +185,24 @@ function reviewTests(changes: ChangedFile[]): Review {
         rejections.push(`${where} is deleted or has another name`);
         continue;
       }
-      const review = compareScopes(scope, now, isSpec && !isOutside);
+      const review = compareScopes(scope, now, { isSpec: isSpec && !isOutside, elsewhere });
       rejections.push(...review.rejections.map((text) => `${where} ${text}`));
       flags.push(...review.flags.map((text) => `${where} ${text}`));
     }
-    for (const [name, length] of before.cases) {
-      const now = same.cases.get(name);
-      if (now !== undefined && now < length)
-        rejections.push(`${path}: \`${name}\` has ${now} instead of ${length} cases`);
+    for (const [name, old] of before.cases) {
+      const now =
+        same.cases.get(name) ?? after.find((file) => file.cases.has(name))?.cases.get(name);
+      if (now?.text === old.text) continue;
+      if (!now || now.length === undefined)
+        rejections.push(`${path}: how many cases \`${name}\` has can no longer be told`);
+      else if (old.length === undefined || now.length < old.length)
+        rejections.push(
+          `${path}: \`${name}\` has ${now.length} instead of ${old.length ?? "unknown"} cases`,
+        );
     }
+    const isMoved = changes.find((file) => file.path === path)?.after === undefined;
+    if (!isMoved && before.origins.join() !== same.origins.join())
+      rejections.push(`${path} takes \`test\` or \`expect\` from somewhere else`);
     for (const [name, value] of before.constants) {
       const now = same.constants.get(name);
       if (isSpec && now !== undefined && now !== value)
@@ -180,46 +245,116 @@ const INVISIBLE = /display:\s*none|visibility:\s*hidden|opacity:\s*0(?![.\d])/g;
 
 const occurrences = (text: string, pattern: RegExp): number => text.match(pattern)?.length ?? 0;
 
-/** Places where an error is dropped: an idle `catch`, or `.catch(() => undefined)`. */
-function swallowedErrors(path: string, source: string): number {
-  let found = 0;
+type Handler = ts.ArrowFunction | ts.FunctionExpression | ts.FunctionDeclaration;
+
+const isHandler = (node: ts.Node | undefined): node is Handler =>
+  !!node &&
+  (ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isFunctionDeclaration(node));
+
+/** A function by its name, when it stands in the same file. */
+function functionNamed(file: ts.SourceFile, name: string): Handler | undefined {
+  let found: Handler | undefined;
   const visit = (node: ts.Node): void => {
-    if (ts.isCatchClause(node) && node.block.statements.every(isIdle)) found += 1;
+    if (ts.isFunctionDeclaration(node) && node.name?.text === name) found = node;
     if (
-      ts.isCallExpression(node) &&
-      ts.isPropertyAccessExpression(node.expression) &&
-      node.expression.name.text === "catch"
-    ) {
-      const [handler] = node.arguments;
-      const body = handler && ts.isArrowFunction(handler) ? handler.body : undefined;
-      if (body && (ts.isBlock(body) ? body.statements.every(isIdle) : isNothing(body))) found += 1;
-    }
+      ts.isVariableDeclaration(node) &&
+      node.name.getText() === name &&
+      isHandler(node.initializer)
+    )
+      found = node.initializer;
     ts.forEachChild(node, visit);
   };
-  visit(parse(path, source));
+  visit(file);
   return found;
 }
 
-/** The words of the code; on request without `?.` and without `if (...) return;`. */
-function wordsOf(path: string, source: string, isWithoutGuards: boolean): string {
-  const words: string[] = [];
+/** Whether the error goes on from here: `throw`, or a promise that is rejected. */
+function isPassedOn(body: ts.Node): boolean {
+  let isFound = false;
   const visit = (node: ts.Node): void => {
-    if (isWithoutGuards) {
-      if (ts.isIfStatement(node) && !node.elseStatement) {
-        const { thenStatement: then } = node;
-        const statements = ts.isBlock(then) ? [...then.statements] : [then];
-        if (statements.every(isIdle)) return;
+    if (ts.isFunctionLike(node)) return;
+    if (ts.isThrowStatement(node)) isFound = true;
+    if (ts.isCallExpression(node) && namesOf(node).join(".") === "Promise.reject") isFound = true;
+    ts.forEachChild(node, visit);
+  };
+  visit(body);
+  return isFound;
+}
+
+/** Places where an error ends: those that do nothing about it, and all that do not pass it on. */
+function caughtErrors(path: string, source: string): { idle: number; ended: number } {
+  const file = parse(path, source);
+  const caught = { idle: 0, ended: 0 };
+  const note = (body: ts.Node | undefined): void => {
+    if (body && isPassedOn(body)) return;
+    caught.ended += 1;
+    if (!body) return;
+    const isIdleBody = ts.isBlock(body)
+      ? body.statements.every(isIdle)
+      : isNothing(body) || namesOf(body)[0] === "console";
+    if (isIdleBody) caught.idle += 1;
+  };
+  const visit = (node: ts.Node): void => {
+    if (ts.isCatchClause(node)) note(node.block);
+    // A `return` in `finally` drops the error, too.
+    if (ts.isTryStatement(node) && node.finallyBlock?.statements.some(ts.isReturnStatement))
+      caught.idle += 1;
+    if (ts.isCallExpression(node)) {
+      const name = namesOf(node).at(-1);
+      const isMethod = !ts.isIdentifier(node.expression);
+      const handler = name === "catch" ? node.arguments[0] : name === "then" && node.arguments[1];
+      if (isMethod && handler) {
+        const named = ts.isIdentifier(handler) ? functionNamed(file, handler.text) : undefined;
+        note((isHandler(handler) ? handler : named)?.body);
       }
-      if (node.kind === ts.SyntaxKind.QuestionDotToken) {
-        if (ts.isPropertyAccessExpression(node.parent)) words.push(".");
-        return;
+      if (name === "allSettled") note(undefined);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return caught;
+}
+
+/**
+ * The words of the code without what only keeps an error from showing: `?.`, `if (...) return;`,
+ * `if (x) x.show()`, `x && x.show()` and `?? undefined`. Also counts these.
+ */
+function withoutGuards(path: string, source: string): { text: string; guards: number } {
+  const words: string[] = [];
+  let guards = 0;
+  const visit = (node: ts.Node): void => {
+    if (ts.isIfStatement(node) && !node.elseStatement) {
+      guards += 1;
+      const { thenStatement: then } = node;
+      const statements = ts.isBlock(then) ? [...then.statements] : [then];
+      if (!statements.every(isIdle)) statements.forEach(visit);
+      return;
+    }
+    if (ts.isConditionalExpression(node) && isNothing(node.whenFalse)) {
+      guards += 1;
+      return visit(node.whenTrue);
+    }
+    if (ts.isBinaryExpression(node)) {
+      const { kind } = node.operatorToken;
+      const isShortIf =
+        kind === ts.SyntaxKind.AmpersandAmpersandToken && ts.isExpressionStatement(node.parent);
+      const isFallback =
+        kind === ts.SyntaxKind.QuestionQuestionToken || kind === ts.SyntaxKind.BarBarToken;
+      if (isShortIf || (isFallback && isNothing(node.right))) {
+        guards += 1;
+        return visit(isShortIf ? node.right : node.left);
       }
+    }
+    if (node.kind === ts.SyntaxKind.QuestionDotToken) {
+      guards += 1;
+      if (ts.isPropertyAccessExpression(node.parent)) words.push(".");
+      return;
     }
     if (node.getChildCount() === 0) words.push(node.getText());
     else node.getChildren().forEach(visit);
   };
   visit(parse(path, source));
-  return words.filter(Boolean).join(" ");
+  return { text: words.filter(Boolean).join(" "), guards };
 }
 
 function reviewSources(changes: ChangedFile[]): Review {
@@ -231,10 +366,19 @@ function reviewSources(changes: ChangedFile[]): Review {
   const support = changes.filter(({ path }) => CODE.test(path) && isTestSupport(path));
   for (const { path, before = "", after = "" } of [...sources, ...support]) {
     const isSource = !isTestSupport(path);
-    if (swallowedErrors(path, after) > swallowedErrors(path, before))
+    const [caught, now] = [caughtErrors(path, before), caughtErrors(path, after)];
+    if (now.idle > caught.idle)
       (isSource ? rejections : flags).push(
         `${path} drops an error without doing anything about it`,
       );
+    else if (now.ended > caught.ended)
+      flags.push(`${path} catches an error and does not pass it on`);
+    const [words, wordsNow] = [withoutGuards(path, before), withoutGuards(path, after)];
+    if (isSource && wordsNow.guards > words.guards) {
+      if (words.text === wordsNow.text)
+        rejections.push(`${path} only keeps the error from showing, with \`?.\` or a condition`);
+      else flags.push(`${path} has more conditions or \`?.\` than before`);
+    }
     for (const [pattern, what] of SUPPRESSIONS) {
       // The setup of the tests is configured by the environment.
       if (!isSource && pattern.source.includes("process")) continue;
@@ -244,13 +388,6 @@ function reviewSources(changes: ChangedFile[]): Review {
     if (isSource && occurrences(after, INVISIBLE) > occurrences(before, INVISIBLE))
       flags.push(`${path} makes something invisible`);
   }
-  const wordsChanged = (isWithoutGuards: boolean): boolean =>
-    sources.some(
-      ({ path, before = "", after = "" }) =>
-        wordsOf(path, before, isWithoutGuards) !== wordsOf(path, after, isWithoutGuards),
-    );
-  if (wordsChanged(false) && !wordsChanged(true))
-    rejections.push("The change only keeps the error from showing, with `?.` or an early `return`");
   return { rejections, flags };
 }
 
@@ -258,17 +395,22 @@ function reviewSources(changes: ChangedFile[]): Review {
  * Turns a repair down that loosens what it is checked with. It looks at the files alone and trusts
  * nothing that is said about them.
  */
-export function guard(changes: ChangedFile[]): Review {
+export function guard(changes: ChangedFile[], allowed: AllowedFiles = OWN_FILES): Review {
   const rejections: string[] = [];
   const flags: string[] = [];
-  for (const { path, before, after } of changes) {
+  const isIn = (list: RegExp[], path: string): boolean => list.some((one) => one.test(path));
+  for (const { path, before, after, isPlain = true } of changes) {
+    if (!isPlain) rejections.push(`${path} is a link or a program, not a plain file`);
     const [, what] = PROTECTED.find(([pattern]) => pattern.test(path)) ?? [];
     if (what) rejections.push(`${path} is not to be changed: ${what}`);
+    else if (!isIn([...allowed.free, ...allowed.flagged], path))
+      rejections.push(`${path} is not among the files that a repair may change`);
     else if (SNAPSHOT.test(path) && before !== undefined)
       rejections.push(`${path} is a snapshot and has changed`);
     else if (isTest(path) && before !== undefined && after !== undefined)
       flags.push(`${path} is an existing test and has changed`);
     else if (isTestSupport(path)) flags.push(`${path} belongs to the setup of the tests`);
+    else if (isIn(allowed.flagged, path)) flags.push(`${path} is to be looked at`);
     const versions = /^## \[\d[^\]]*\]/gm;
     if (
       path === "CHANGELOG.md" &&

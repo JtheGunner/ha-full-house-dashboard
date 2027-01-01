@@ -6,8 +6,10 @@ export interface Assertion {
   /** `not.toBe`, `toHaveText` or the name of a helper such as `expectNoShift`. */
   matcher: string;
   expected: string;
-  /** How many conditions, `try` and `catch` lie around it. */
-  conditions: number;
+  /** How many conditions, loops, functions, `try` and handlers of a failure lie around it. */
+  nesting: number;
+  /** Whether the test waits for it; without, a failure may come too late to count. */
+  isAwaited: boolean;
   /** Whether the subject is a fixed value, so that the assertion says nothing. */
   isConstant: boolean;
 }
@@ -17,28 +19,32 @@ export interface Scope {
   assertions: Assertion[];
   /** `skip`, `only` and the like, on the test or on a group around it. */
   modifiers: string[];
-  /** Ways out of the test before its end. */
-  returns: number;
-  /** Largest value and number of every limit, such as `timeout`. */
-  limits: Map<string, { largest: number; count: number }>;
+  /** Ways out of the test, or of a loop in it, before its end. */
+  exits: number;
+  /** Largest value and number of every limit, such as `timeout`, and what cannot be evaluated. */
+  limits: Map<string, { largest: number; count: number; unknown: string[] }>;
 }
 
 export interface TestsInSource {
   scopes: Map<string, Scope>;
-  /** Length of every list of cases, by the name of the constant or the test. */
-  cases: Map<string, number>;
+  /** Every list of cases, by the name of the constant or the test; without a length when unknown. */
+  cases: Map<string, { length?: number; text: string }>;
   constants: Map<string, string>;
+  /** Where `test`, `expect` and the like come from. */
+  origins: string[];
 }
 
 /** Key of everything that is outside the tests. */
 export const OUTSIDE = "";
 
+/** A name that is only known when the code runs, as in `test[mode]`. */
+const UNKNOWN = "a name that is not known";
 const TEST_FUNCTIONS = new Set([
   ...["it", "test", "describe", "suite", "specify", "context"],
   ...["xit", "xtest", "xdescribe", "fit", "ftest", "fdescribe"],
 ]);
 const MODIFIERS = new Set([
-  ...["skip", "only", "fixme", "todo", "fails", "fail", "skipIf", "runIf", "slow"],
+  ...["skip", "only", "fixme", "todo", "fails", "fail", "skipIf", "runIf", "slow", UNKNOWN],
 ]);
 const HELPER = /^(expect|assert|check|verify)[A-Z]/;
 const LIMIT =
@@ -51,6 +57,11 @@ export const parse = (path: string, source: string): ts.SourceFile =>
 export function namesOf(node: ts.Node): string[] {
   if (ts.isIdentifier(node)) return [node.text];
   if (ts.isPropertyAccessExpression(node)) return [...namesOf(node.expression), node.name.text];
+  if (ts.isElementAccessExpression(node)) {
+    const { expression, argumentExpression: name } = node;
+    return [...namesOf(expression), ts.isStringLiteralLike(name) ? name.text : UNKNOWN];
+  }
+  if (ts.isNonNullExpression(node)) return namesOf(node.expression);
   if (ts.isCallExpression(node)) return namesOf(node.expression);
   if (ts.isTaggedTemplateExpression(node)) return namesOf(node.tag);
   if (ts.isAwaitExpression(node) || ts.isParenthesizedExpression(node))
@@ -104,6 +115,8 @@ const isFunction = (node: ts.Node | undefined): node is ts.ArrowFunction | ts.Fu
 function listIn(node: ts.Expression | undefined): ts.ArrayLiteralExpression | undefined {
   if (!node) return undefined;
   if (ts.isArrayLiteralExpression(node)) return node;
+  if (ts.isParenthesizedExpression(node)) return listIn(node.expression);
+  if (ts.isNewExpression(node)) return listIn(node.arguments?.[0]);
   return ts.isAsExpression(node) || ts.isSatisfiesExpression(node)
     ? listIn(node.expression)
     : undefined;
@@ -122,12 +135,13 @@ function firstCall(node: ts.Expression): ts.CallExpression | undefined {
   }
 }
 
-function assertionOf(call: ts.CallExpression, conditions: number): Assertion | undefined {
+function assertionOf(call: ts.CallExpression, nesting: number): Assertion | undefined {
   const [root, ...rest] = namesOf(call);
   if (!root) return undefined;
+  const isAwaited = isWaitedFor(call);
   if (HELPER.test(root)) {
     const expected = textsOf(call.arguments);
-    return { subject: "", matcher: root, expected, conditions, isConstant: false };
+    return { subject: "", matcher: root, expected, nesting, isAwaited, isConstant: false };
   }
   if (root !== "expect" && root !== "assert") return undefined;
   const first = firstCall(call);
@@ -138,52 +152,78 @@ function assertionOf(call: ts.CallExpression, conditions: number): Assertion | u
     subject: textsOf(subject),
     matcher: rest.join("."),
     expected: textsOf(expected),
-    conditions,
+    nesting,
+    isAwaited,
     isConstant: isConstant(subject),
   };
 }
 
-/** Whether the node is run only sometimes, or its failure is caught, because of its parent. */
-function isConditional(node: ts.Node): boolean {
+/** Calls whose result hides that something in them failed. */
+const FORGIVING = /^(allSettled|race|any)$/;
+const LOGICAL = new Set([
+  ts.SyntaxKind.AmpersandAmpersandToken,
+  ts.SyntaxKind.BarBarToken,
+  ts.SyntaxKind.QuestionQuestionToken,
+]);
+
+/** Whether the node may run never, more than once or without its failure counting. */
+function isNested(node: ts.Node): boolean {
   const { parent } = node;
+  if (ts.isFunctionLike(node)) return true;
+  if (ts.isIterationStatement(parent, false)) return node === parent.statement;
   if (ts.isIfStatement(parent)) return node !== parent.expression;
   if (ts.isConditionalExpression(parent)) return node !== parent.condition;
   if (ts.isTryStatement(parent)) return node !== parent.finallyBlock;
-  if (ts.isCaseClause(parent)) return true;
-  if (ts.isPropertyAccessExpression(parent)) return parent.name.text === "catch";
+  if (ts.isCaseOrDefaultClause(parent)) return true;
+  if (ts.isPropertyAccessExpression(parent)) return /^(catch|then)$/.test(parent.name.text);
+  if (ts.isCallExpression(parent) && node !== parent.expression)
+    return FORGIVING.test(namesOf(parent).at(-1) ?? "");
   return (
-    ts.isBinaryExpression(parent) &&
-    node === parent.right &&
-    [
-      ts.SyntaxKind.AmpersandAmpersandToken,
-      ts.SyntaxKind.BarBarToken,
-      ts.SyntaxKind.QuestionQuestionToken,
-    ].includes(parent.operatorToken.kind)
+    ts.isBinaryExpression(parent) && node === parent.right && LOGICAL.has(parent.operatorToken.kind)
   );
+}
+
+/** Whether the test waits for the call: `await`, `return`, or the whole body of an arrow function. */
+function isWaitedFor(call: ts.Node): boolean {
+  const { parent } = call;
+  if (ts.isParenthesizedExpression(parent)) return isWaitedFor(parent);
+  if (ts.isAwaitExpression(parent) || ts.isReturnStatement(parent)) return true;
+  return ts.isArrowFunction(parent) && parent.body === call;
 }
 
 /** Everything about the tests of a file that could be loosened. */
 export function testsIn(path: string, source: string): TestsInSource {
-  const found: TestsInSource = { scopes: new Map(), cases: new Map(), constants: new Map() };
+  const found: TestsInSource = {
+    scopes: new Map(),
+    cases: new Map(),
+    constants: new Map(),
+    origins: [],
+  };
   const scopeOf = (key: string): Scope => {
     const scope = found.scopes.get(key) ?? {
       assertions: [],
       modifiers: [],
-      returns: 0,
+      exits: 0,
       limits: new Map(),
     };
     found.scopes.set(key, scope);
     return scope;
   };
   const noteLimit = (key: string, name: string, value: ts.Expression | undefined): void => {
-    const number = value && numberIn(value);
-    if (number === undefined) return;
+    if (!value) return;
+    const number = numberIn(value);
     const { limits } = scopeOf(key);
-    const known = limits.get(name);
+    const { largest, count, unknown } = limits.get(name) ?? { largest: 0, count: 0, unknown: [] };
     limits.set(name, {
-      largest: Math.max(number, known?.largest ?? number),
-      count: (known?.count ?? 0) + 1,
+      largest: Math.max(number ?? 0, largest),
+      count: count + 1,
+      unknown: number === undefined ? [...unknown, textOf(value)] : unknown,
     });
+  };
+  const noteCases = (key: string, value: ts.Expression): void => {
+    const list = listIn(value);
+    const length = list?.elements.some(ts.isSpreadElement) ? undefined : list?.elements.length;
+    found.cases.set(key, { length, text: textOf(value) });
   };
 
   interface Place {
@@ -191,9 +231,9 @@ export function testsIn(path: string, source: string): TestsInSource {
     /** Empty outside the tests. */
     test: string;
     modifiers: string[];
-    conditions: number;
+    nesting: number;
     /** Inside a function of the test, where `return` does not end it. */
-    isNested: boolean;
+    isInFunction: boolean;
   }
 
   const visitTest = (call: ts.CallExpression, names: string[], place: Place): boolean => {
@@ -213,11 +253,13 @@ export function testsIn(path: string, source: string): TestsInSource {
     const key = titles.join(" › ");
     if (!isGroup) {
       scopeOf(key).modifiers.push(...modifiers);
-      noteLimit(key, "timeout", call.arguments.at(-1));
+      const last = call.arguments.at(-1);
+      if (last && last !== body && !ts.isObjectLiteralExpression(last) && call.arguments.length > 2)
+        noteLimit(key, "timeout", last);
     }
-    const cases = ts.isCallExpression(call.expression) && listIn(call.expression.arguments[0]);
-    if (cases) found.cases.set(key, cases.elements.length);
-    const inside = { titles, modifiers, conditions: 0, isNested: false };
+    if (ts.isCallExpression(call.expression) && call.expression.arguments[0])
+      noteCases(key, call.expression.arguments[0]);
+    const inside = { titles, modifiers, nesting: 0, isInFunction: false };
     const next: Place = { ...inside, test: isGroup ? OUTSIDE : key };
     for (const argument of call.arguments)
       if (argument !== body && argument !== title) visit(argument, next);
@@ -226,11 +268,16 @@ export function testsIn(path: string, source: string): TestsInSource {
   };
 
   const visit = (node: ts.Node, outer: Place): void => {
-    const place = isConditional(node) ? { ...outer, conditions: outer.conditions + 1 } : outer;
+    const place = isNested(node) ? { ...outer, nesting: outer.nesting + 1 } : outer;
     if (ts.isCallExpression(node)) {
       const names = namesOf(node);
       const isTest = TEST_FUNCTIONS.has(names[0] ?? "") && !ts.isCallExpression(node.parent);
       if (isTest && visitTest(node, names, place)) return;
+      // `testInfo.skip()` and `testInfo.setTimeout()`.
+      if (!isTest && MODIFIERS.has(names.at(-1) ?? "") && names.length > 1)
+        scopeOf(place.test).modifiers.push(names.at(-1)!);
+      if (names.length > 1 && names.at(-1) === "setTimeout" && names[0] !== "window")
+        noteLimit(place.test, "timeout", node.arguments[0]);
       const { parent } = node;
       const isWithinChain =
         (ts.isPropertyAccessExpression(parent) || ts.isCallExpression(parent)) &&
@@ -238,12 +285,13 @@ export function testsIn(path: string, source: string): TestsInSource {
         // `.catch()` and `.then()` at the end are no matchers.
         !(ts.isPropertyAccessExpression(parent) && /^(catch|then)$/.test(parent.name.text));
       const isHandler = /^(catch|then|finally)$/.test(names.at(-1) ?? "");
-      const assertion =
-        isWithinChain || isHandler ? undefined : assertionOf(node, place.conditions);
+      const assertion = isWithinChain || isHandler ? undefined : assertionOf(node, place.nesting);
       if (assertion) scopeOf(place.test).assertions.push(assertion);
     }
-    if (ts.isReturnStatement(node) && place.test && !place.isNested)
-      scopeOf(place.test).returns += 1;
+    const isExit = ts.isReturnStatement(node) || ts.isBreakOrContinueStatement(node);
+    if (isExit && place.test && !place.isInFunction) scopeOf(place.test).exits += 1;
+    if (ts.isShorthandPropertyAssignment(node) && LIMIT.test(node.name.text))
+      noteLimit(place.test, node.name.text, node.name);
     if (ts.isPropertyAssignment(node)) {
       const name = node.name.getText();
       if (LIMIT.test(name)) noteLimit(place.test, name, node.initializer);
@@ -251,18 +299,33 @@ export function testsIn(path: string, source: string): TestsInSource {
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer) {
       const name = node.name.text;
       if (LIMIT.test(name)) noteLimit(place.test, name, node.initializer);
-      const list = listIn(node.initializer);
-      if (list) found.cases.set(`${place.test} ${name}`.trim(), list.elements.length);
+      if (listIn(node.initializer)) noteCases(`${place.test} ${name}`.trim(), node.initializer);
       const isTopLevel = ts.isSourceFile(node.parent.parent.parent);
       if (isTopLevel && !isFunction(node.initializer))
         found.constants.set(name, textOf(node.initializer));
     }
-    const inner = ts.isFunctionLike(node) ? { ...place, isNested: true } : place;
+    const declared =
+      ts.isImportSpecifier(node) ||
+      ts.isVariableDeclaration(node) ||
+      ts.isFunctionDeclaration(node);
+    const name = declared && node.name && ts.isIdentifier(node.name) ? node.name.text : "";
+    if (TEST_FUNCTIONS.has(name) || name === "expect" || name === "assert") {
+      const origin = ts.isImportSpecifier(node) ? node.parent.parent.parent : node;
+      const source = ts.isImportDeclaration(origin) ? origin.moduleSpecifier : origin;
+      found.origins.push(`${textOf(node)} from ${textOf(source)}`);
+    }
+    const inner = ts.isFunctionLike(node) ? { ...place, isInFunction: true } : place;
     ts.forEachChild(node, (child) => visit(child, inner));
   };
 
   scopeOf(OUTSIDE);
-  const start: Place = { titles: [], test: OUTSIDE, modifiers: [], conditions: 0, isNested: false };
+  const start: Place = {
+    titles: [],
+    test: OUTSIDE,
+    modifiers: [],
+    nesting: 0,
+    isInFunction: false,
+  };
   ts.forEachChild(parse(path, source), (node) => visit(node, start));
   return found;
 }
