@@ -1,10 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { expectLegible, STYLES_AND_MODES } from "../../test/backgrounds";
+import {
+  expectLegible,
+  NASTY,
+  pagesOf,
+  randomColors,
+  STYLES_AND_MODES,
+} from "../../test/backgrounds";
+import { DOT_OPACITY } from "../components/moment-head";
 import type { Background, Backgrounds, ColorsBackground, PictureBackground } from "./background";
 import { SKY_AT_REST } from "./accent";
 import { groundsOver, minimumVeil } from "./background-legible";
 import { backgroundValues, ownGrounds, type Picture, surfacesOf } from "./background-paint";
-import { BLACK, contrast, luminance, mix, parseColor, WHITE } from "./color";
+import {
+  BLACK,
+  contrast,
+  GRAPHIC_RATIO,
+  luminance,
+  mix,
+  parseColor,
+  type Rgb,
+  toCss,
+  WHITE,
+} from "./color";
 import { readThemeColor } from "./theme-colors";
 import type { StyleName } from "./tokens";
 
@@ -258,5 +275,36 @@ describe("ownGrounds", () => {
     const evening = { colors: ["#999"] };
     const grounds = (sky: Backgrounds["sky"]) => ownGrounds({ sky }, "sky", "light");
     expect(grounds({ morning: { colors: ["#fff"] }, evening })).toEqual(grounds(evening));
+  });
+});
+
+describe("the dots of the moment area", () => {
+  /** They have the soft colour of text, let some of the page through and lie on no card. */
+  const expectVisible = (values: Values, pages: Rgb[]): void => {
+    const text = parseColor(values.text!)!;
+    const percent = Number(/ (\d+)%/.exec(values["text-soft"]!)?.[1] ?? 100);
+    for (const page of pages)
+      expect(
+        contrast(mix(text, percent * DOT_OPACITY, page), page),
+        `${values["text-soft"]} on ${toCss(page)}`,
+      ).toBeGreaterThanOrEqual(GRAPHIC_RATIO);
+  };
+
+  it.each(STYLES_AND_MODES)("stay visible on any own colours in %s, %s", (style, mode) => {
+    for (const colors of [...NASTY, ...randomColors(200)]) {
+      const values = backgroundValues({ colors }, style, mode, {})!;
+      expectVisible(values, pagesOf(values.background!));
+    }
+  });
+
+  it.each(STYLES_AND_MODES)("stay visible on any own picture in %s, %s", (style, mode) => {
+    const picture: Picture = { url: "/local/a.jpg", ratio: 1.5 };
+    const values = backgroundValues({ image: picture.url }, style, mode, {}, picture)!;
+    const surfaces = surfacesOf(style, mode, {}, true);
+    const veil = minimumVeil(surfaces);
+    expectVisible(
+      values,
+      [BLACK, WHITE].map((pixel) => mix(surfaces.page, veil, pixel)),
+    );
   });
 });
