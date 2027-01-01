@@ -26435,11 +26435,11 @@ var hF = {
 	medium: 128,
 	large: 196
 }, gF = {
-	slow: 900,
+	slow: 1100,
 	quick: 180
 }, _F = {
-	slow: gF.slow / 2,
-	quick: gF.quick
+	slow: 750,
+	quick: 180
 }, vF = {
 	slow: 2e3,
 	quick: 300
@@ -26478,7 +26478,7 @@ var hF = {
     animation: leave ${450}ms ease-in both;
   }
   .entering {
-    animation: enter ${700}ms ease-out ${200}ms both;
+    animation: enter ${700}ms ease-out ${400}ms both;
   }
   .quick :is(.leaving, .entering) {
     animation-duration: ${180}ms;

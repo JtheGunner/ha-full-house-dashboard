@@ -223,18 +223,18 @@ Motion answers a person or shows what changed. Nothing moves on its own, with th
 
 No other part may move on its own.
 
-| What                            | How                                                                                                                                                       |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Card changes between on and off | Colour, 0.25 s                                                                                                                                            |
-| Switch                          | Knob slides with a slight overshoot, 0.25 s; it widens while pressed                                                                                      |
-| Slider and ring                 | Follow the finger directly; otherwise 0.2 to 0.3 s                                                                                                        |
-| Bar of a program                | Grows, 0.3 s                                                                                                                                              |
-| Button                          | Shrinks slightly while pressed, 0.12 s                                                                                                                    |
-| View                            | Cards fade in and rise by 8 px, 0.28 s, all together; not again when only a change was saved                                                              |
-| Popup                           | Slides in from the bottom on a phone, 0.32 s; fades in elsewhere, 0.24 s                                                                                  |
-| Next hint in its chip           | The text slides up by 18 px and the new one follows from below, its icon grows into place, 0.42 s; after 6 s, the time in which the ring fills            |
-| Hint that is too long           | Rests for 2 s, runs through once at 40 px per second, rests for 2 s; one that stays begins again after 30 s                                               |
-| Next content of the moment area | The old one fades out in 0.45 s, the new one fades in for 0.7 s and starts 0.2 s later; both in 0.18 s when somebody turns to it with the dots or a swipe |
+| What                            | How                                                                                                                                                                                           |
+| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Card changes between on and off | Colour, 0.25 s                                                                                                                                                                                |
+| Switch                          | Knob slides with a slight overshoot, 0.25 s; it widens while pressed                                                                                                                          |
+| Slider and ring                 | Follow the finger directly; otherwise 0.2 to 0.3 s                                                                                                                                            |
+| Bar of a program                | Grows, 0.3 s                                                                                                                                                                                  |
+| Button                          | Shrinks slightly while pressed, 0.12 s                                                                                                                                                        |
+| View                            | Cards fade in and rise by 8 px, 0.28 s, all together; not again when only a change was saved                                                                                                  |
+| Popup                           | Slides in from the bottom on a phone, 0.32 s; fades in elsewhere, 0.24 s                                                                                                                      |
+| Next hint in its chip           | The text slides up by 18 px and the new one follows from below, its icon grows into place, 0.42 s; after 6 s, the time in which the ring fills                                                |
+| Hint that is too long           | Rests for 2 s, runs through once at 40 px per second, rests for 2 s; one that stays begins again after 30 s                                                                                   |
+| Next content of the moment area | The old one fades out in 0.45 s, the new one fades in for 0.7 s and starts 0.4 s after it, when the old one is almost gone; both in 0.18 s when somebody turns to it with the dots or a swipe |
 
 With "reduce motion" in the system settings all of this is off. The hints still change then, but at once, without the ring, and a long text is cut. The moment area still waits for the user, then changes at once.
 

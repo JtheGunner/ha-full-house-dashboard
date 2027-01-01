@@ -14,11 +14,15 @@ export const STAGE_PX: Record<NonNullable<MomentConfig["height"]>, number> = {
 
 const LEAVE_MS = 450;
 const ENTER_MS = 700;
-const ENTER_DELAY_MS = 200;
+/** Nearly as long as the old content takes to go, so that two texts are never legible in one place. */
+const ENTER_DELAY_MS = 400;
 const QUICK_MS = 180;
 const FADE_MS: Record<Pace, number> = { slow: ENTER_DELAY_MS + ENTER_MS, quick: QUICK_MS };
 /** For how long new content takes no taps, because it can hardly be seen yet. */
-const VEILED_MS: Record<Pace, number> = { slow: FADE_MS.slow / 2, quick: FADE_MS.quick };
+const VEILED_MS: Record<Pace, number> = {
+  slow: ENTER_DELAY_MS + ENTER_MS / 2,
+  quick: QUICK_MS,
+};
 /** How long a fade waits for a new card; somebody who taps wants to see something soon. */
 const READY_MS: Record<Pace, number> = { slow: 2000, quick: 300 };
 

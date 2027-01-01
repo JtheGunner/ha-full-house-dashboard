@@ -363,7 +363,7 @@ describe("the change", () => {
     expect([old!.inert, old!.getAttribute("aria-hidden")]).toEqual([true, "true"]);
     expect(next!.hasAttribute("aria-hidden")).toBe(false);
     expect(getComputedStyle(old!).gridArea).toBe(getComputedStyle(next!).gridArea);
-    await pass(element, 899);
+    await pass(element, 1099);
     expect(layers(element)).toHaveLength(2);
     await pass(element, 1);
     expect(looks(element)).toEqual(["still"]);
@@ -428,9 +428,9 @@ describe("the change", () => {
     connection.last(SPORTS).push([event("Final", "10:00", "11:00")]);
     await pass(element);
     expect(titles(element)).toEqual(["Morning", "Noon"]);
-    await pass(element, 600);
+    await pass(element, 800);
     expect(titles(element)).toEqual(["Noon", "Match"]);
-    await pass(element, 900);
+    await pass(element, 1100);
     expect(titles(element)).toEqual(["Match"]);
   });
 
@@ -468,7 +468,7 @@ describe("the change", () => {
     load();
     await pass(element);
     expect(looks(element)).toEqual(["leaving", "entering"]);
-    await pass(element, 900);
+    await pass(element, 1100);
     expect(looks(element)).toEqual(["still"]);
     expect(made).toEqual(["map"]);
   });
@@ -737,7 +737,7 @@ describe("a clock that is set back", () => {
     touch();
     vi.setSystemTime(at("09:00"));
     await pass(element, MINUTE);
-    await pass(element, 900);
+    await pass(element, 1100);
     expect(titles(element)).toEqual(["Morning"]);
   });
 
@@ -775,14 +775,14 @@ describe("a tap during a fade", () => {
     await until(element, "10:00");
     const inert = (): boolean[] => layers(element).map((layer) => layer.inert);
     expect(inert()).toEqual([true, true]);
-    await pass(element, 449);
+    await pass(element, 749);
     expect(inert()).toEqual([true, true]);
     await pass(element, 1);
     expect([looks(element), inert()]).toEqual([
       ["leaving", "entering"],
       [true, false],
     ]);
-    await pass(element, 450);
+    await pass(element, 350);
     expect(inert()).toEqual([false]);
   });
 
@@ -1038,7 +1038,7 @@ describe("the dots", () => {
     await pass(element, 1);
     expect(titles(element)).toEqual(["Noon", "Morning"]);
     expect(find(element, ".moment").classList.contains("slow")).toBe(true);
-    await pass(element, 900);
+    await pass(element, 1100);
     expect([titles(element), reasons(element)]).toEqual([["Morning"], ["until 10:00"]]);
   });
 
@@ -1255,7 +1255,7 @@ describe("Show all", () => {
     expect(button.classList.contains("leaving")).toBe(true);
     expect([button.inert, button.getAttribute("aria-hidden")]).toEqual([true, "true"]);
     expect(element.shadowRoot!.activeElement).toBe(dots(element));
-    await pass(element, 900);
+    await pass(element, 1100);
     expect(showAll(element)).toBeUndefined();
   });
 
