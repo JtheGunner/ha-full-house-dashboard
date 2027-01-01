@@ -262,7 +262,11 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
     if (sources.length > 1)
       return html`<div class="columns">
         <div class="column">${needs}</div>
-        ${sources.map((source) => this.source(hass, development, source, sources.length, isShared))}
+        ${repeat(
+          sources,
+          ({ platform }) => platform,
+          (source) => this.source(hass, development, source, sources.length, isShared),
+        )}
         ${others === nothing ? nothing : html`<div class="column">${others}</div>`}
       </div>`;
     const heading = (key: LocaleKey): TemplateResult => listHeading(t(hass, key), isShared);
@@ -479,9 +483,10 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
       );
     return html`<ul class="surface" role="list">
       ${items(lines)}
-      ${openers
-        .filter((opener) => opener.lines.length > 0)
-        .map(({ id, name, icon, lines: hidden }) => {
+      ${repeat(
+        openers.filter((opener) => opener.lines.length > 0),
+        ({ id }) => id,
+        ({ id, name, icon, lines: hidden }) => {
           const isOpen = this.opened.has(id);
           return html`<li>
               <button class="line" aria-expanded=${isOpen} @click=${() => this.toggle(id)}>
@@ -491,7 +496,8 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
               </button>
             </li>
             ${isOpen ? items(hidden) : nothing}`;
-        })}
+        },
+      )}
     </ul>`;
   }
 

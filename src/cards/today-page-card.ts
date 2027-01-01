@@ -29,7 +29,6 @@ import { dayOf, dayWords, type CalendarEvent } from "../core/topics/events";
 import type { Span } from "../core/topics/feed";
 import { dueText, readableOnly, setDone, watchTasks, type ListTasks } from "../core/topics/tasks";
 import type { HomeAssistant } from "../core/types";
-import { guardButtons } from "../components/tap-guard";
 import { saidStyles } from "../popup/controls/ask-controller";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { headingStyles, listHeading } from "./heading-card";
@@ -268,8 +267,6 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
     super();
     // An event begins and ends, and a task gets overdue, without a new state.
     new EveryMinute(this);
-    // The calendars answer one after the other, which moves what is below a finger.
-    guardButtons(this);
   }
 
   /** Home Assistant keeps a page that was shown; when it is opened again, it begins anew. */
@@ -469,14 +466,18 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
     colors: Map<string, string>,
   ): TemplateResult {
     return html`<div class="filter" role="group" aria-label=${t(hass, "calendars")}>
-      ${calendars.map((calendar) => {
-        const isOn = !this.switchedOff.has(calendar);
-        return html`<button aria-pressed=${isOn} @click=${() => this.toggle(calendar)}>
-          ${this.stroke(colors.get(calendar))}
-          <span>${friendlyName(hass.states[calendar], calendar)}</span>
-          <ha-icon .icon=${isOn ? "mdi:eye-outline" : "mdi:eye-off-outline"}></ha-icon>
-        </button>`;
-      })}
+      ${repeat(
+        calendars,
+        (calendar) => calendar,
+        (calendar) => {
+          const isOn = !this.switchedOff.has(calendar);
+          return html`<button aria-pressed=${isOn} @click=${() => this.toggle(calendar)}>
+            ${this.stroke(colors.get(calendar))}
+            <span>${friendlyName(hass.states[calendar], calendar)}</span>
+            <ha-icon .icon=${isOn ? "mdi:eye-outline" : "mdi:eye-off-outline"}></ha-icon>
+          </button>`;
+        },
+      )}
     </div>`;
   }
 
