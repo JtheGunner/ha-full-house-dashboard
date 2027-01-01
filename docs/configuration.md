@@ -227,7 +227,7 @@ What wins, the strongest first:
 
 ### Names of the pages
 
-Every automatic page can have a name of your own, in the settings under [Pages](#pages-in-the-settings) or with `names`. It is used wherever the page is named: on its tile, as its title, in the bar, on "What was found" and in the moment area. An empty field in the settings brings the usual name back.
+Every automatic page can have a name of your own, in the settings under [Pages](#pages-in-the-settings) or with `names`. It is used wherever the page is named: on its tile, as its title, in the bar, on "What was found" and in the moment area. An empty field in the settings brings the usual name back. After "Take control" the title of a page and the headings of Household and Security on a shared page are cards that you change yourself, see [there](#after-take-control).
 
 - **A shared page** keeps its usual name until one of its two topics has a name of its own. Then it is called after both, such as "Chores and Security". In the settings its row has a field for each topic. When each topic gets a page of its own later, the names are already there.
 - **A page that is not there**, because its topic is hidden or has too little to show, is not in the settings. Its name stays stored and counts again when the page is back.
@@ -370,7 +370,7 @@ bar:
 
 | Key     | Meaning                                                                                        | Without it      |
 | ------- | ---------------------------------------------------------------------------------------------- | --------------- |
-| `home`  | What the home page is called in the bar. Nothing else changes its name                         | "Home"          |
+| `home`  | What the home page is called in the bar. The name is shown nowhere else                        | "Home"          |
 | `hide`  | Paths of pages that the bar leaves out. You still reach them with their address and their tile | All pages       |
 | `order` | Paths of the pages that come first, after the home page. The others follow in the order above  | The order above |
 
@@ -453,7 +453,7 @@ Administrators change it with the **gear** beside the title in the header card, 
 | `bar`                                                                      | Applies to the bars that are there, without the pages you deleted. A dashboard taken over before it had a bar gets none.                                   |
 | `room_order`, `views`, `rooms`: `hide`                                     | Not in the settings, because you arrange rooms and the content of your pages yourself. What is stored stays, and a room hidden before is still not counted |
 
-- **Pages:** the settings list the pages that are still on the dashboard. A new name is used by tiles, the bar and "What was found"; the title at the top of a page is an ordinary header card that you change yourself. Your own pages can be sorted and hidden in the bar, and you edit them in Home Assistant. An automatic page that is not in the bar card comes after the others, with its name only. On a dashboard without a bar, or whose bar card has no `pages`, only the automatic pages are listed, each with its name only.
+- **Pages:** the settings list the pages in the bar card that are still on the dashboard, then the other automatic pages that are still there, with their name only. An own page is listed only while the bar card has it, and there you can only sort and hide it; you edit it in Home Assistant. An own page that you add later, or one with `subview: true`, is not listed. A new name is used by tiles, the bar and "What was found", and an empty field brings the usual one back there, or the title that you gave the page in the bar card; only Projects and Technology do without the latter. The title at the top of a page is an ordinary header card that you change yourself, and so are the headings of Household and Security on a page that they share. On a dashboard without a bar, or whose bar card has no `pages`, only the automatic pages are listed, each with its name only.
 - **What was found:** the page still explains and corrects the selection. The gear leads there as well as the link on the page of a topic, as long as you keep the page. It names only places that are on your dashboard: tiles, and the cards that always show a device of Security or Household. Without a card for today and without `next_event` in a header card, calendars and lists cannot be chosen; without a tile for a topic, the header card says what needs you. As with the gear, there is no choice while you edit the dashboard.
 - **Taken over earlier:** a dashboard without the block uses the first copy it finds on a card. The first change creates the block. If the copies differ, all cards then follow the block; the copies stay but no longer count.
 - **YAML mode:** Home Assistant cannot save such a dashboard. The settings and "What was found" show the finished block to copy.
