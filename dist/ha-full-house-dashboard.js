@@ -20452,7 +20452,7 @@ function im(e, t) {
 	let te = c.filter((e) => ph(e) || !g.includes(e) && !u.has(e.thing.id)).flatMap((e) => e.running), ne = c.flatMap((e) => cm(e, g.includes(e) || fh(e) || e.running.length > 0));
 	if (!ne.some(({ isListed: e }) => e)) for (let e of ne) e.isListed = g.some(({ thing: t }) => t === e.thing);
 	let re = function(e) {
-		let t = e.flatMap((e) => lm(e) ?? []).filter(({ latency: e }) => e);
+		let t = e.flatMap((e) => lm(e) ?? []).filter(({ latency: e, unclear: t }) => e ?? t[0]);
 		return t.length === 1 ? t : [];
 	}(c.filter((e) => !g.includes(e) && e.running.length === 0)), ie = g.length + te.length + ne.length + re.length === 0, ae = i && ie ? a : [];
 	e.servers.push(...g.map((e) => ({
@@ -20542,11 +20542,14 @@ function lm({ thing: e, facts: t }) {
 		...nh,
 		...rh
 	])), [r, i] = [nh, rh].map((e) => n.find(({ words: t }) => G(t, e))), a = n.filter((e) => e !== r && e !== i);
-	if (!(n.length === 0 || !r && !i && a.length > ih)) return {
+	if (n.length === 0 || !r && !i && a.length > ih) return;
+	let o = t.filter(({ fact: e, words: t }) => hm(e) && e.unit === "ms" && !t.has("jitter")), s = o.find(({ words: e }) => G(e, ["ping", "latency"])) ?? (o.length === 1 ? o[0] : void 0);
+	return {
 		thing: e,
 		down: r?.fact.id,
 		up: i?.fact.id,
-		latency: t.find(({ fact: e }) => hm(e) && e.unit === "ms")?.fact.id,
+		latency: s?.fact.id,
+		unclear: s ? [] : o.map(({ fact: e }) => e.id),
 		others: r || i ? [] : a.map(({ fact: e }) => e.id)
 	};
 }
@@ -23348,7 +23351,7 @@ function k3(e, t, n) {
 	}(e, t, n);
 	return r < 60 ? O3(e, r, "day") : O3(e, Math.round(r / 30), "month");
 }
-var A3, j3, M3, N3, P3, F3, I3, L3, R3, z3, e6, t6, n6, r6 = e((() => {
+var A3, j3, M3, N3, P3, F3, I3, L3, R3, z3, e6, t6, n6, r6, i6 = e((() => {
 	E3(), k(), N(), A3 = {
 		projects: "mdi:source-branch",
 		technology: "mdi:server-network",
@@ -23362,7 +23365,7 @@ var A3, j3, M3, N3, P3, F3, I3, L3, R3, z3, e6, t6, n6, r6 = e((() => {
 	], L3 = (e, t) => {
 		let n = e.entities[t]?.device_id;
 		return n != null && Object.values(e.entities).some(({ entity_id: e, device_id: t }) => t === n && !I3.includes(e.split(".")[0]));
-	}, R3 = 864e5, z3 = /* @__PURE__ */ new Map(), e6 = /* @__PURE__ */ new Map(), t6 = (e, { probes: t }) => t.every((t) => yr(e.states[t])), n6 = (e, t) => t.filter((t) => t6(e, t)).map(({ platform: t, thing: n, probes: [r] }) => ({
+	}, R3 = 864e5, z3 = /* @__PURE__ */ new Map(), e6 = /* @__PURE__ */ new Map(), t6 = (e, { probes: t }) => t.every((t) => yr(e.states[t])), n6 = (e, t) => new Set(t.filter((t) => t6(e, t)).flatMap(({ probes: e }) => e)), r6 = (e, t) => t.filter((t) => t6(e, t)).map(({ platform: t, thing: n, probes: [r] }) => ({
 		entity: r,
 		name: n ? W(e, r) : C3(e, t),
 		text: O(e, "device_not_reachable"),
@@ -23373,43 +23376,43 @@ var A3, j3, M3, N3, P3, F3, I3, L3, R3, z3, e6, t6, n6, r6 = e((() => {
 	}));
 }));
 // src/core/topics/projects.ts
-function i6(e, { projects: t, origins: n }) {
+function a6(e, { projects: t, origins: n }) {
 	let r = t.flatMap((t) => {
-		let n = t.builds.find((t) => l6.includes(A(e, t)?.toLowerCase() ?? ""));
+		let n = t.builds.find((t) => u6.includes(A(e, t)?.toLowerCase() ?? ""));
 		if (!n) return [];
 		let r = O(e, "build_failed");
 		return [{
 			entity: n,
-			name: p6(e, t),
+			name: m6(e, t),
 			text: r,
 			need: r,
-			icon: d6,
+			icon: f6,
 			isWarning: !0
 		}];
 	}), i = t.flatMap((t) => {
-		let n = m6(e, t.critical);
+		let n = h6(e, t.critical);
 		if (n === 0) return [];
 		let r = O(e, "tickets_critical", { count: n });
 		return [{
 			entity: t.critical,
-			name: p6(e, t),
+			name: m6(e, t),
 			text: r,
 			need: r,
 			icon: "mdi:alert-circle-outline",
 			isWarning: !0
 		}];
-	}), a = t.flatMap((t) => [...t.faults, ...br(e, t.critical) === void 0 ? t.criticalFaults : []].filter((t) => e.states[t]?.state === "on").map((t) => h6(e, t)));
+	}), a = t.flatMap((t) => [...t.faults, ...br(e, t.critical) === void 0 ? t.criticalFaults : []].filter((t) => e.states[t]?.state === "on").map((t) => g6(e, t)));
 	return [
 		...r,
 		...i,
 		...a,
-		...n6(e, n),
+		...r6(e, n),
 		...function(e, t) {
-			let n = t.filter(({ pulls: t }) => m6(e, t) > 0);
+			let n = t.filter(({ pulls: t }) => h6(e, t) > 0);
 			if (n.length === 0) return [];
-			let r = n.reduce((t, { pulls: n }) => t + m6(e, n), 0), i = n.map((t) => p6(e, t)).join(", "), a = n.map(({ pulls: e }) => e);
+			let r = n.reduce((t, { pulls: n }) => t + h6(e, n), 0), i = n.map((t) => m6(e, t)).join(", "), a = n.map(({ pulls: e }) => e);
 			return [{
-				entity: g6,
+				entity: _6,
 				opens: a.length === 1 ? a[0] : a,
 				name: O(e, "pulls_open", { count: r }),
 				text: i,
@@ -23420,8 +23423,8 @@ function i6(e, { projects: t, origins: n }) {
 		}(e, t)
 	];
 }
-function a6(e, { projects: t, accounts: n }) {
-	let r = o6(e, t, "commits") ?? o6(e, n, "commits"), i = o6(e, t, "solved") ?? o6(e, n, "solved"), a = t.flatMap((t) => br(e, t.open) ?? []), o = [r, i].some((e) => e?.period === "month"), s = (t, n) => ({
+function o6(e, { projects: t, accounts: n }) {
+	let r = s6(e, t, "commits") ?? s6(e, n, "commits"), i = s6(e, t, "solved") ?? s6(e, n, "solved"), a = t.flatMap((t) => br(e, t.open) ?? []), o = [r, i].some((e) => e?.period === "month"), s = (t, n) => ({
 		value: String(t),
 		label: O(e, n)
 	});
@@ -23434,7 +23437,7 @@ function a6(e, { projects: t, accounts: n }) {
 		]
 	};
 }
-function o6(e, t, n) {
+function s6(e, t, n) {
 	let r = t.flatMap((t) => {
 		let r = t[n], i = br(e, r?.id);
 		return r && i !== void 0 ? [{
@@ -23449,29 +23452,35 @@ function o6(e, t, n) {
 		period: i
 	};
 }
-function s6(e, { active: t }, n) {
+function c6(e, { active: t }, n) {
 	if (!t) return;
 	let r = e.states[t]?.attributes.unit_of_measurement, i = Ar[String(r)], a = i ? n.getTime() - (br(e, t) ?? NaN) * i : Date.parse(A(e, t) ?? "");
 	return Number.isNaN(a) ? void 0 : new Date(a);
 }
-function c6(e, { projects: t }, n) {
-	let r = t.map((t) => ({
+function l6(e, { projects: t, origins: n }, r) {
+	let i = n6(e, n), a = ({ builds: e, critical: t, open: n, pulls: r, active: a }) => [
+		...e,
+		t,
+		n,
+		r,
+		a
+	].some((e) => e !== void 0 && i.has(e)), o = t.filter((e) => !a(e)).map((t) => ({
 		project: t,
-		at: s6(e, t, n)?.getTime() ?? 0,
-		solved: m6(e, t.solved?.id)
-	})).sort((t, n) => n.at - t.at || n.solved - t.solved || m6(e, n.project.open) - m6(e, t.project.open)), i = ({ at: e, solved: t }) => n.getTime() - e < u6 || t > 0, a = /* @__PURE__ */ new Map();
-	for (let { project: e } of r.filter(i)) {
-		let t = a.get(e.platform) ?? [];
-		t.push(e), a.set(e.platform, t);
+		at: c6(e, t, r)?.getTime() ?? 0,
+		solved: h6(e, t.solved?.id)
+	})).sort((t, n) => n.at - t.at || n.solved - t.solved || h6(e, n.project.open) - h6(e, t.project.open)), s = ({ at: e, solved: t }) => r.getTime() - e < d6 || t > 0, c = /* @__PURE__ */ new Map();
+	for (let { project: e } of o.filter(s)) {
+		let t = c.get(e.platform) ?? [];
+		t.push(e), c.set(e.platform, t);
 	}
-	let o = [...a.values()], s = Math.max(0, ...o.map((e) => e.length));
+	let l = [...c.values()], u = Math.max(0, ...l.map((e) => e.length));
 	return {
-		recent: Array.from({ length: s }, (e, t) => o.flatMap((e) => e[t] ?? [])).flat(),
-		others: r.filter((e) => !i(e)).map(({ project: e }) => e)
+		recent: Array.from({ length: u }, (e, t) => l.flatMap((e) => e[t] ?? [])).flat(),
+		others: o.filter((e) => !s(e)).map(({ project: e }) => e)
 	};
 }
-var l6, u6, d6, f6, p6, m6, h6, g6, _6, v6 = e((() => {
-	k(), N(), r6(), l6 = [
+var u6, d6, f6, p6, m6, h6, g6, _6, v6, y6 = e((() => {
+	k(), N(), i6(), u6 = [
 		"failure",
 		"failed",
 		"error",
@@ -23480,14 +23489,14 @@ var l6, u6, d6, f6, p6, m6, h6, g6, _6, v6 = e((() => {
 		"startup_failure",
 		"broken",
 		"failing"
-	], u6 = 2592e6, d6 = "mdi:close-circle-outline", f6 = "mdi:ticket-outline", p6 = (e, { thing: t }) => W(e, t.facts[0].id), m6 = (e, t) => br(e, t) ?? 0, h6 = (e, t) => ({
+	], d6 = 2592e6, f6 = "mdi:close-circle-outline", p6 = "mdi:ticket-outline", m6 = (e, { thing: t }) => W(e, t.facts[0].id), h6 = (e, t) => br(e, t) ?? 0, g6 = (e, t) => ({
 		entity: t,
 		name: U(e.states[t], t),
 		text: O(e, "fault"),
 		need: O(e, "fault"),
 		icon: "mdi:alert-circle-outline",
 		isWarning: !0
-	}), g6 = "pulls", _6 = (e, t) => ({
+	}), _6 = "pulls", v6 = (e, t) => ({
 		entity: t,
 		name: U(e.states[t], t),
 		text: j(e, e.states[t]),
@@ -23495,11 +23504,11 @@ var l6, u6, d6, f6, p6, m6, h6, g6, _6, v6 = e((() => {
 	});
 }));
 // src/core/topics/technology.ts
-function y6(e, { faults: t, servers: n, storages: r, origins: i }) {
+function b6(e, { faults: t, servers: n, storages: r, origins: i }) {
 	return [
-		...t.filter((t) => e.states[t.id]?.state === t.fault && !P6(e, t)).map(({ id: t }) => h6(e, t)),
-		...b6(e, n, i).map((t) => {
-			let n = F6(t);
+		...t.filter((t) => e.states[t.id]?.state === t.fault && !F6(e, t)).map(({ id: t }) => g6(e, t)),
+		...x6(e, n, i).map((t) => {
+			let n = I6(t);
 			return {
 				entity: n,
 				name: W(e, n),
@@ -23509,19 +23518,19 @@ function y6(e, { faults: t, servers: n, storages: r, origins: i }) {
 				isWarning: !0
 			};
 		}),
-		...n6(e, i),
-		...C6(e, r.filter((t) => z6(e, t))).sort((t, n) => x6(e, n) - x6(e, t)).map((t) => ({
-			...w6(e, t),
-			need: O(e, "storage_full", { percent: ti(e, x6(e, t)) }),
+		...r6(e, i),
+		...w6(e, r.filter((t) => z6(e, t))).sort((t, n) => S6(e, n) - S6(e, t)).map((t) => ({
+			...T6(e, t),
+			need: O(e, "storage_full", { percent: ti(e, S6(e, t)) }),
 			isWarning: !0
 		}))
 	];
 }
-function b6(e, t, n) {
-	let r = L6(e, n);
-	return t.filter((t) => !r.has(F6(t)) && (I6(e, t) || !P6(e, t) && [t.cpu, t.memory].every((t) => !t || yr(e.states[t]))));
+function x6(e, t, n) {
+	let r = n6(e, n);
+	return t.filter((t) => !r.has(I6(t)) && (L6(e, t) || !F6(e, t) && [t.cpu, t.memory].every((t) => !t || yr(e.states[t]))));
 }
-function x6(e, { level: t, used: n, free: r, total: i }) {
+function S6(e, { level: t, used: n, free: r, total: i }) {
 	if (t) {
 		let n = br(e, t.id);
 		return n === void 0 || !t.isFree ? n : 100 - n;
@@ -23530,23 +23539,23 @@ function x6(e, { level: t, used: n, free: r, total: i }) {
 		n,
 		r,
 		i
-	].map((t) => S6(e, t)), c = s ?? (a === void 0 || o === void 0 ? void 0 : a + o), l = a ?? (c === void 0 || o === void 0 ? void 0 : c - o);
+	].map((t) => C6(e, t)), c = s ?? (a === void 0 || o === void 0 ? void 0 : a + o), l = a ?? (c === void 0 || o === void 0 ? void 0 : c - o);
 	return l === void 0 || !c ? void 0 : l / c * 100;
 }
-function S6(e, t) {
+function C6(e, t) {
 	let n = br(e, t);
 	if (t === void 0 || n === void 0) return;
 	let [, r, i] = /^([KMGTPE]?)(i?)B$/i.exec(tb(e, t)) ?? [];
 	if (r !== void 0) return n * (i ? 1024 : 1e3) ** R6.indexOf(r.toUpperCase());
 }
-function C6(e, t) {
+function w6(e, t) {
 	let n = /* @__PURE__ */ new Set();
 	return t.filter(({ id: t, used: r, free: i, total: a }) => {
 		let o = [
 			r,
 			i,
 			a
-		].map((t) => S6(e, t));
+		].map((t) => C6(e, t));
 		if (o.every((e) => e === void 0)) return !0;
 		let { platform: s, translation_key: c } = e.entities[t] ?? {}, l = JSON.stringify([
 			s,
@@ -23557,8 +23566,8 @@ function C6(e, t) {
 		return !n.has(l) && (n.add(l), !0);
 	});
 }
-function w6(e, t) {
-	let { id: n, free: r, isOneOfMany: i } = t, a = x6(e, t), o = a === void 0 ? "" : ti(e, a), s = r && A(e, r) ? j(e, e.states[r]) : void 0, c = a === void 0 ? s ? O(e, "storage_free", { free: s }) : j(e, e.states[n]) : s ? O(e, "storage_full_free", {
+function T6(e, t) {
+	let { id: n, free: r, isOneOfMany: i } = t, a = S6(e, t), o = a === void 0 ? "" : ti(e, a), s = r && A(e, r) ? j(e, e.states[r]) : void 0, c = a === void 0 ? s ? O(e, "storage_free", { free: s }) : j(e, e.states[n]) : s ? O(e, "storage_full_free", {
 		percent: o,
 		free: s
 	}) : O(e, "storage_full", { percent: o });
@@ -23566,25 +23575,25 @@ function w6(e, t) {
 		entity: n,
 		name: i ? Tf(e, n) : W(e, n),
 		text: c,
-		icon: M6,
+		icon: N6,
 		level: a
 	};
 }
-function T6(e, { servers: t, origins: n }) {
-	let r = new Set(b6(e, t, n)), i = L6(e, n);
-	return t.filter((e) => !r.has(e) && !i.has(F6(e))).flatMap((t) => {
-		let [n, r] = [t.cpu, t.memory].map((t) => br(e, t)), i = e.states[P6(e, t) ? t.running : F6(t)], a = n !== void 0 || r !== void 0, o = (t, n) => t === void 0 ? [] : [O(e, n, { percent: ti(e, t) })];
+function E6(e, { servers: t, origins: n }) {
+	let r = new Set(x6(e, t, n)), i = n6(e, n);
+	return t.filter((e) => !r.has(e) && !i.has(I6(e))).flatMap((t) => {
+		let [n, r] = [t.cpu, t.memory].map((t) => br(e, t)), i = e.states[F6(e, t) ? t.running : I6(t)], a = n !== void 0 || r !== void 0, o = (t, n) => t === void 0 ? [] : [O(e, n, { percent: ti(e, t) })];
 		return [{
-			entity: F6(t),
-			name: W(e, F6(t)),
+			entity: I6(t),
+			name: W(e, I6(t)),
 			text: a ? [...o(n, "load_cpu"), ...o(r, "load_memory")].join(" · ") : j(e, i),
-			icon: j6,
+			icon: M6,
 			level: r ?? n
 		}];
 	});
 }
-function E6(e, { services: t }) {
-	let n = t.filter((t) => A(e, t) !== void 0), r = n.filter((t) => N6(e, t)), i = n.filter((t) => !N6(e, t)), a = n.map((t) => e.entities[t]?.device_id);
+function D6(e, { services: t }) {
+	let n = t.filter((t) => A(e, t) !== void 0), r = n.filter((t) => P6(e, t)), i = n.filter((t) => !P6(e, t)), a = n.map((t) => e.entities[t]?.device_id);
 	return {
 		count: r.length,
 		lines: [...r, ...i].map((t) => {
@@ -23598,34 +23607,35 @@ function E6(e, { services: t }) {
 		})
 	};
 }
-function D6(e, t) {
+function O6(e, t) {
 	let n = br(e, t);
 	if (n === void 0) return "–";
 	let r = +(n < 10);
 	return new Intl.NumberFormat(D(e), { maximumFractionDigits: r }).format(n);
 }
-function O6(e, { down: t, up: n, latency: r, others: i }) {
-	let a = (t, n) => t ? [{
-		value: D6(e, t),
+function k6(e, { down: t, up: n, latency: r, others: i, unclear: a }) {
+	let o = (t, n) => t ? [{
+		value: O6(e, t),
 		label: O(e, n, { unit: tb(e, t) })
-	}] : [];
+	}] : [], s = (t) => ({
+		value: O6(e, t),
+		label: `${tb(e, t)} · ${Tf(e, t)}`
+	});
 	return [
-		...a(t, "net_down"),
-		...a(n, "net_up"),
-		...i.map((t) => ({
-			value: D6(e, t),
-			label: `${tb(e, t)} · ${Tf(e, t)}`
-		})),
-		...a(r, "net_latency")
-	].slice(0, 3);
+		...o(t, "net_down"),
+		...o(n, "net_up"),
+		...i.map(s),
+		...o(r, "net_latency"),
+		...a.map(s)
+	].slice(0, 4);
 }
-var k6, A6, j6, M6, N6, P6, F6, I6, L6, R6, z6, eb, tb, nb, rb = e((() => {
-	k(), N(), r6(), v6(), k6 = 90, A6 = [
+var A6, j6, M6, N6, P6, F6, I6, L6, R6, z6, eb, tb, nb, rb = e((() => {
+	k(), N(), i6(), y6(), A6 = 90, j6 = [
 		"offline",
 		"down",
 		"unreachable",
 		"off"
-	], j6 = "mdi:server", M6 = "mdi:harddisk", N6 = (e, t) => ["on", "running"].includes(e.states[t]?.state ?? ""), P6 = (e, { running: t }) => t !== void 0 && A(e, t) !== void 0 && !N6(e, t), F6 = ({ cpu: e, memory: t }) => e ?? t, I6 = (e, { status: t, cpu: n, memory: r }) => t !== void 0 && A6.includes(A(e, t)?.toLowerCase() ?? "") && ![n, r].some((t) => (br(e, t) ?? 0) > 0), L6 = (e, t) => new Set(t.filter((t) => t6(e, t)).flatMap(({ probes: e }) => e)), R6 = [
+	], M6 = "mdi:server", N6 = "mdi:harddisk", P6 = (e, t) => ["on", "running"].includes(e.states[t]?.state ?? ""), F6 = (e, { running: t }) => t !== void 0 && A(e, t) !== void 0 && !P6(e, t), I6 = ({ cpu: e, memory: t }) => e ?? t, L6 = (e, { status: t, cpu: n, memory: r }) => t !== void 0 && j6.includes(A(e, t)?.toLowerCase() ?? "") && ![n, r].some((t) => (br(e, t) ?? 0) > 0), R6 = [
 		"",
 		"K",
 		"M",
@@ -23633,12 +23643,12 @@ var k6, A6, j6, M6, N6, P6, F6, I6, L6, R6, z6, eb, tb, nb, rb = e((() => {
 		"T",
 		"P",
 		"E"
-	], z6 = (e, t) => Math.round(x6(e, t) ?? 0) >= k6, eb = (e, { storages: t }) => C6(e, t.filter((t) => t.isListed && !z6(e, t) && [t.id, t.free].some((t) => t && A(e, t)))).map((t) => w6(e, t)), tb = (e, t) => String(e.states[t]?.attributes.unit_of_measurement ?? ""), nb = (e, t) => {
+	], z6 = (e, t) => Math.round(S6(e, t) ?? 0) >= A6, eb = (e, { storages: t }) => w6(e, t.filter((t) => t.isListed && !z6(e, t) && [t.id, t.free].some((t) => t && A(e, t)))).map((t) => T6(e, t)), tb = (e, t) => String(e.states[t]?.attributes.unit_of_measurement ?? ""), nb = (e, t) => {
 		let { down: n, up: r, latency: i, others: a } = t, o = n ?? r ?? a[0] ?? i;
 		return {
 			entity: o,
 			name: W(e, o),
-			text: O6(e, t).map(({ value: e, label: t }) => `${e} ${t}`).join(" · "),
+			text: k6(e, t).map(({ value: e, label: t }) => `${e} ${t}`).join(" · "),
 			icon: "mdi:speedometer"
 		};
 	};
@@ -23680,11 +23690,12 @@ function ib(e) {
 			]),
 			...(n?.accounts ?? []).flatMap(({ commits: e, solved: t }) => [e?.id, t?.id]),
 			...r?.services ?? [],
-			...(r?.lines ?? []).flatMap(({ down: e, up: t, latency: n, others: r }) => [
+			...(r?.lines ?? []).flatMap(({ down: e, up: t, latency: n, others: r, unclear: i }) => [
 				e,
 				t,
 				n,
-				...r
+				...r,
+				...i
 			]),
 			...n?.others ?? [],
 			...r?.others ?? []
@@ -23693,7 +23704,7 @@ function ib(e) {
 	return ob.set(e, o), o;
 }
 var ab, ob, sb = e((() => {
-	k(), r6(), v6(), rb(), ab = (e, { development: t, technology: n }) => [...n ? y6(e, n) : [], ...t ? i6(e, t) : []], ob = /* @__PURE__ */ new WeakMap();
+	k(), i6(), y6(), rb(), ab = (e, { development: t, technology: n }) => [...n ? b6(e, n) : [], ...t ? a6(e, t) : []], ob = /* @__PURE__ */ new WeakMap();
 }));
 // src/core/topics/summary.ts
 function cb(e, t, n, r, i = [], a) {
@@ -24359,7 +24370,7 @@ function dx(e, t, n, r) {
 	}(e, t, n));
 }
 var fx, px, mx, hx, gx, _x = e((() => {
-	H(), k(), R(), r6(), vb(), fx = "mdi:calendar-outline", px = [
+	H(), k(), R(), i6(), vb(), fx = "mdi:calendar-outline", px = [
 		"household",
 		"security",
 		"home"
@@ -24399,7 +24410,7 @@ var Sx, Cx = e((() => {
 })), 
 // src/cards/heading-card.ts
 wx, Tx, Ex, Dx = e((() => {
-	x(), _d(), k(), r6(), $(), Cx(), wx = l`
+	x(), _d(), k(), i6(), $(), Cx(), wx = l`
   h2,
   h3 {
     margin: 12px 4px 4px;
@@ -24670,7 +24681,7 @@ function t5(e, t, { household: n, security: r }) {
 	}];
 }
 var n5, r5, i5, a5 = e((() => {
-	$(), jx(), _x(), sf(), k(), R(), r6(), vb(), Rx(), n5 = (e, t, { layout: { today: n, tiles: r, fieldTiles: i, unassigned: a } }) => [
+	$(), jx(), _x(), sf(), k(), R(), i6(), vb(), Rx(), n5 = (e, t, { layout: { today: n, tiles: r, fieldTiles: i, unassigned: a } }) => [
 		...n ? [function(e, t) {
 			let n = O(e, "today");
 			return Lx({
@@ -25192,7 +25203,7 @@ N5, P5 = e((() => {
 })), 
 // src/cards/header-card.ts
 F5, I5, L5, R5, z5, e7, t7, n7, r7, i7, a7 = e((() => {
-	x(), _h(), d1(), M1(), sf(), k(), N(), gi(), co(), _d(), H(), w2(), I(), n4(), R(), mn(), m3(), y3(), F4(), Fv(), my(), Ly(), r6(), sb(), vb(), _y(), Sb(), Ob(), g5(), $(), y5(), M5(), P5(), F5 = [
+	x(), _h(), d1(), M1(), sf(), k(), N(), gi(), co(), _d(), H(), w2(), I(), n4(), R(), mn(), m3(), y3(), F4(), Fv(), my(), Ly(), i6(), sb(), vb(), _y(), Sb(), Ob(), g5(), $(), y5(), M5(), P5(), F5 = [
 		"weather",
 		"hints",
 		"problems",
@@ -28066,7 +28077,7 @@ var jS = l`
     </div>`;
 	}
 };
-x(), _d(), _h(), d1(), R(), r6(), sb(), $(), Cx();
+x(), _d(), _h(), d1(), R(), i6(), sb(), $(), Cx();
 var NS = class extends Q {
 	static {
 		this.styles = [
@@ -28111,11 +28122,11 @@ var NS = class extends Q {
 			return {
 				figure: O(e, o ? "all_running" : "quiet"),
 				line: [...o ? function(e, t) {
-					let [n, r] = [T6(e, t), eb(e, t)];
+					let [n, r] = [E6(e, t), eb(e, t)];
 					return [...n.length > 0 ? [O(e, "count_servers", { count: n.length })] : [], ...r.length > 0 ? [O(e, "count_storages", { count: r.length })] : []];
 				}(e, o) : [], ...a ? function(e, t, n) {
-					let { recent: r } = c6(e, t, n), [i] = r.flatMap((t) => {
-						let r = s6(e, t, n);
+					let { recent: r } = l6(e, t, n), [i] = r.flatMap((t) => {
+						let r = c6(e, t, n);
 						return r ? [{
 							project: t,
 							date: r
@@ -28282,7 +28293,7 @@ var PS = l`
 		return this.shown = [...r, ...e.filter((e) => !i.has(zS(e)))], this.shown;
 	}
 };
-x(), At(), gi(), _d(), _h(), d1(), k(), I(), r6(), sb(), v6(), rb(), $(), Dx();
+x(), At(), gi(), _d(), _h(), d1(), k(), I(), i6(), sb(), y6(), rb(), $(), Dx();
 var tC = 5, nC = class extends Q {
 	static {
 		this.styles = [
@@ -28321,6 +28332,15 @@ var tC = 5, nC = class extends Q {
       }
       .figures > div + div {
         border-inline-start: 1px solid var(--fh-line);
+      }
+      /* Four in one row would leave no space for their names on a phone. */
+      .figures.four {
+        grid-auto-flow: row;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 14px;
+      }
+      .figures.four > :nth-child(odd) {
+        border-inline-start: 0;
       }
       dd {
         margin: 0;
@@ -28405,11 +28425,11 @@ var tC = 5, nC = class extends Q {
     </div>`;
 	}
 	projects(e, t, n) {
-		let r = /* @__PURE__ */ new Date(), { title: i, figures: a } = a6(e, t), { recent: o, others: s } = c6(e, t, r), c = [...o, ...s].map((t) => function(e, t, n) {
+		let r = /* @__PURE__ */ new Date(), { title: i, figures: a } = o6(e, t), { recent: o, others: s } = l6(e, t, r), c = [...o, ...s].map((t) => function(e, t, n) {
 			let { commits: r, solved: i, open: a, active: o, builds: s, pulls: c, critical: l } = t, u = (t, n, r = 1) => {
 				let i = br(e, t);
 				return i === void 0 || i < r ? [] : [O(e, n, { count: i })];
-			}, d = u(r?.id, r?.period === "week" ? "commits_week" : "commits_month"), f = s6(e, t, n), p = [
+			}, d = u(r?.id, r?.period === "week" ? "commits_week" : "commits_month"), f = c6(e, t, n), p = [
 				...d,
 				...d.length === 0 ? u(a, "tickets_open", f || i ? 1 : 0) : [],
 				...u(i?.id, i?.period === "month" ? "solved_month" : "solved_week"),
@@ -28417,14 +28437,14 @@ var tC = 5, nC = class extends Q {
 			], m = o ?? a ?? r?.id ?? s[0] ?? l ?? c, h = !o && !r && s.length === 0, g = yr(e.states[m]) ? O(e, "unavailable") : O(e, "quiet");
 			return {
 				entity: m,
-				name: p6(e, t),
+				name: m6(e, t),
 				text: p.length > 0 ? p.join(" · ") : g,
-				icon: h ? f6 : "mdi:source-branch"
+				icon: h ? p6 : "mdi:source-branch"
 			};
 		}(e, t, r)), l = new Map(c.map((e) => [e.entity, e])), u = this.recent.update(c.slice(0, o.length), (e) => l.get(e.entity) ?? e).filter(({ entity: e }) => l.has(e)), d = new Set(u.map(({ entity: e }) => e)), f = c.filter(({ entity: e }) => !d.has(e)), p = u.length > 0 ? u : f, m = c.length > tC ? 4 : tC, h = p.slice(0, m), g = [...u, ...f].filter((e) => !h.includes(e)), _ = (t) => Tx(O(e, t), n);
 		return v`<div class="columns">
       <div class="column">
-        ${this.needsList(e, "development", i6(e, t), n)}
+        ${this.needsList(e, "development", a6(e, t), n)}
       </div>
       ${a.length > 0 ? v`<div class="column">${_(i)} ${this.figures(a)}</div>` : y}
       <div class="column">
@@ -28440,7 +28460,7 @@ var tC = 5, nC = class extends Q {
     </div>`;
 	}
 	technology(e, t, n) {
-		let r = (t) => Tx(O(e, t), n), i = T6(e, t), { count: a, lines: o } = E6(e, t), s = eb(e, t), { lines: c } = t, l = {
+		let r = (t) => Tx(O(e, t), n), i = E6(e, t), { count: a, lines: o } = D6(e, t), s = eb(e, t), { lines: c } = t, l = {
 			id: "services",
 			name: O(e, "services_running", { count: a }),
 			icon: "mdi:cube-outline",
@@ -28448,7 +28468,7 @@ var tC = 5, nC = class extends Q {
 		};
 		return v`<div class="columns">
       <div class="column">
-        ${this.needsList(e, "technology", y6(e, t), n)}
+        ${this.needsList(e, "technology", b6(e, t), n)}
       </div>
       ${i.length + o.length + s.length > 0 ? v`<div class="column">
               ${i.length + o.length > 0 ? v`${r("title_servers")}
@@ -28457,13 +28477,13 @@ var tC = 5, nC = class extends Q {
             </div>` : y}
       ${c.length + t.others.length > 0 ? v`<div class="column">
               ${c.length === 0 ? y : v`${r("title_internet")}
-                    ${c.length === 1 ? this.figures(O6(e, c[0])) : this.short(e, "lines", c.map((t) => nb(e, t)))}`}
+                    ${c.length === 1 ? this.figures(k6(e, c[0])) : this.short(e, "lines", c.map((t) => nb(e, t)))}`}
               ${this.others(e, "technology", t.others, n)}
             </div>` : y}
     </div>`;
 	}
 	figures(e) {
-		return v`<dl class="surface figures">
+		return v`<dl class="surface figures ${e.length > 3 ? "four" : ""}">
       ${e.map(({ value: e, label: t }) => v`<div>
             <dt>${t}</dt>
             <dd>${e}</dd>
@@ -28472,7 +28492,7 @@ var tC = 5, nC = class extends Q {
 	}
 	others(e, t, n, r) {
 		if (n.length === 0) return y;
-		let i = n.map((t) => _6(e, t));
+		let i = n.map((t) => v6(e, t));
 		return v`${Tx(O(e, "without_area"), r)}
     ${this.short(e, `others ${t}`, i)}`;
 	}
@@ -28592,7 +28612,7 @@ function _C(e, t, n, r) {
 	let i = gC(t).flat();
 	return i.includes(n) || i.includes(r) ? "pair_taken" : Mu(e, n) === Mu(e, r) ? void 0 : "pair_other_area";
 }
-Pg(), xd(), k(), r6(), vb();
+Pg(), xd(), k(), i6(), vb();
 var vC = /* @__PURE__ */ new WeakMap();
 function yC(e) {
 	let t = vC.get(e);
@@ -28734,7 +28754,7 @@ function nw(e, t, n) {
 		count: i
 	}) : r;
 }
-H(), lg(), k(), r6();
+H(), lg(), k(), i6();
 var rw = {
 	ids: [],
 	leads: [],
@@ -28886,7 +28906,7 @@ function Ew(e, t, n, { type: r, leads: [i = ""] }) {
 	let a = yC(n).rated.get(i), o = r === "person" ? "people" : a && xC(n, pg(a.ability), a.thing);
 	return o ? `${O(e, "found_now_in")}: ${TC(e, t, o)}` : O(e, "found_now_without_tile");
 }
-c1(), _h(), r6(), vb();
+c1(), _h(), i6(), vb();
 function Dw({ items: { household: e } }, { topicPages: t, hasRobots: n, machines: r }) {
 	let i = e.filter(({ ability: e }) => e === "wears" || e === "care"), a = new Set(t.has("household") ? i.map(({ thing: e }) => e) : []);
 	return e.filter(({ ability: e, program: t, thing: i }) => a.has(i) || n && e === "cleans" || t !== void 0 && r.has(t.state));
