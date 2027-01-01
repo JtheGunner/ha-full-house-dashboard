@@ -490,11 +490,11 @@ export const es: Locale = {
   found_note_by_hand:
     "Esto es lo que encuentra la selección automática. Puedes corregirlo, y tu elección se aplica al momento a las tarjetas que hay en tu panel de control. Los mosaicos, tarjetas y páginas nuevos ya no aparecen solos, porque ahora lo editas a mano.",
   found_no_tile:
-    "Tu panel de control no tiene ningún mosaico para estos dispositivos, ni una lista de Seguridad u Hogar que los muestre siempre. Lo que tiene habitación se queda en ella.",
+    "Tu panel de control no tiene ningún mosaico para estos dispositivos, ni una lista de {security} u {household} que los muestre siempre. Lo que tiene habitación se queda en ella.",
   found_no_tile_but_header:
-    "Tu panel de control no tiene ningún mosaico para estos dispositivos, ni una lista de Seguridad u Hogar que los muestre siempre. Lo que tiene habitación se queda en ella. La cabecera avisa cuando estos dispositivos te necesitan.",
+    "Tu panel de control no tiene ningún mosaico para estos dispositivos, ni una lista de {security} u {household} que los muestre siempre. Lo que tiene habitación se queda en ella. La cabecera avisa cuando estos dispositivos te necesitan.",
   found_no_tile_but_header_and_hints:
-    "Tu panel de control no tiene ningún mosaico para estos dispositivos, ni una lista de Seguridad u Hogar que los muestre siempre. Lo que tiene habitación se queda en ella. La cabecera y la tarjeta de avisos te informan cuando estos dispositivos te necesitan.",
+    "Tu panel de control no tiene ningún mosaico para estos dispositivos, ni una lista de {security} u {household} que los muestre siempre. Lo que tiene habitación se queda en ella. La cabecera y la tarjeta de avisos te informan cuando estos dispositivos te necesitan.",
   found_alone:
     "Un solo dispositivo no tiene categoría propia. Se queda en su habitación, y la página de inicio avisa cuando te necesita.",
   found_nothing:
@@ -577,7 +577,7 @@ export const es: Locale = {
     "¿Es un electrodoméstico de tu casa, como una lavadora? También puede ser una impresora o un ordenador.",
   found_by_user: "Excluido por ti",
   found_default_list:
-    "Home Assistant crea esta lista por sí solo. Aparece en Hoy en cuanto hay un calendario u otra lista.",
+    "Home Assistant crea esta lista por sí solo. Aparece en {today} en cuanto hay un calendario u otra lista.",
   found_today_gone: "Tu panel de control ya no tiene ninguna tarjeta para hoy",
   found_too_many:
     "Este servicio tiene más de {count} elementos de este tipo y solo se muestran los primeros {count}",

@@ -494,11 +494,11 @@ export const fr: Locale = {
   found_note_by_hand:
     "Voici ce que trouve la sélection automatique. Vous pouvez la corriger, et votre choix s'applique aussitôt aux cartes présentes sur votre tableau de bord. Les nouvelles tuiles, cartes et pages n'apparaissent plus toutes seules, car vous le modifiez maintenant à la main.",
   found_no_tile:
-    "Votre tableau de bord n'a pas de tuile pour ces appareils, ni de liste Sécurité ou Ménage qui les affiche en permanence. Ceux qui ont une pièce y restent.",
+    "Votre tableau de bord n'a pas de tuile pour ces appareils, ni de liste {security} ou {household} qui les affiche en permanence. Ceux qui ont une pièce y restent.",
   found_no_tile_but_header:
-    "Votre tableau de bord n'a pas de tuile pour ces appareils, ni de liste Sécurité ou Ménage qui les affiche en permanence. Ceux qui ont une pièce y restent. La carte d'en-tête signale quand ces appareils ont besoin de vous.",
+    "Votre tableau de bord n'a pas de tuile pour ces appareils, ni de liste {security} ou {household} qui les affiche en permanence. Ceux qui ont une pièce y restent. La carte d'en-tête signale quand ces appareils ont besoin de vous.",
   found_no_tile_but_header_and_hints:
-    "Votre tableau de bord n'a pas de tuile pour ces appareils, ni de liste Sécurité ou Ménage qui les affiche en permanence. Ceux qui ont une pièce y restent. La carte d'en-tête et la carte des alertes signalent quand ces appareils ont besoin de vous.",
+    "Votre tableau de bord n'a pas de tuile pour ces appareils, ni de liste {security} ou {household} qui les affiche en permanence. Ceux qui ont une pièce y restent. La carte d'en-tête et la carte des alertes signalent quand ces appareils ont besoin de vous.",
   found_alone:
     "Un appareil seul n'a pas sa propre rubrique. Il reste dans sa pièce, et la page d'accueil signale quand il a besoin de vous.",
   found_nothing:
@@ -580,7 +580,7 @@ export const fr: Locale = {
     "Est-ce une machine de votre foyer, comme un lave-linge ? Il peut aussi s'agir d'une imprimante ou d'un ordinateur.",
   found_by_user: "Exclu par vous",
   found_default_list:
-    "Home Assistant crée cette liste tout seul. Elle apparaît dans Aujourd'hui dès qu'il y a un calendrier ou une autre liste.",
+    "Home Assistant crée cette liste tout seul. Elle apparaît dans {today} dès qu'il y a un calendrier ou une autre liste.",
   found_today_gone: "Votre tableau de bord n'a plus de carte pour aujourd'hui",
   found_too_many:
     "Ce service compte plus de {count} éléments de ce type, et seuls les {count} premiers sont affichés",

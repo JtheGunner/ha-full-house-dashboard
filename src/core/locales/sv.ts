@@ -486,11 +486,11 @@ export const sv: Locale = {
   found_note_by_hand:
     "Detta är vad det automatiska urvalet hittar. Du kan rätta det, och ditt val gäller direkt för de kort som finns på din kontrollpanel. Nya brickor, kort och sidor dyker inte längre upp av sig själva, eftersom du nu redigerar den för hand.",
   found_no_tile:
-    "Din kontrollpanel har ingen bricka för de här enheterna, och ingen lista från Säkerhet eller Hushåll som alltid visar dem. Det som har ett rum finns kvar där.",
+    "Din kontrollpanel har ingen bricka för de här enheterna, och ingen lista från {security} eller {household} som alltid visar dem. Det som har ett rum finns kvar där.",
   found_no_tile_but_header:
-    "Din kontrollpanel har ingen bricka för de här enheterna, och ingen lista från Säkerhet eller Hushåll som alltid visar dem. Det som har ett rum finns kvar där. Sidhuvudet säger till när de här enheterna behöver dig.",
+    "Din kontrollpanel har ingen bricka för de här enheterna, och ingen lista från {security} eller {household} som alltid visar dem. Det som har ett rum finns kvar där. Sidhuvudet säger till när de här enheterna behöver dig.",
   found_no_tile_but_header_and_hints:
-    "Din kontrollpanel har ingen bricka för de här enheterna, och ingen lista från Säkerhet eller Hushåll som alltid visar dem. Det som har ett rum finns kvar där. Sidhuvudet och kortet med meddelanden säger till när de här enheterna behöver dig.",
+    "Din kontrollpanel har ingen bricka för de här enheterna, och ingen lista från {security} eller {household} som alltid visar dem. Det som har ett rum finns kvar där. Sidhuvudet och kortet med meddelanden säger till när de här enheterna behöver dig.",
   found_alone:
     "En ensam enhet får inget eget ämne. Den finns kvar i sitt rum, och på startsidan står det när den behöver dig.",
   found_nothing:
@@ -573,7 +573,7 @@ export const sv: Locale = {
     "Är detta en hushållsmaskin, till exempel en tvättmaskin? Det kan också vara en skrivare eller en dator.",
   found_by_user: "Utelämnat av dig",
   found_default_list:
-    "Home Assistant skapar den här listan på egen hand. Den visas under I dag så snart det finns en kalender eller en annan lista.",
+    "Home Assistant skapar den här listan på egen hand. Den visas under {today} så snart det finns en kalender eller en annan lista.",
   found_today_gone: "Din kontrollpanel har inte längre något kort för i dag",
   found_too_many: "Den här tjänsten har fler än {count} sådana, och bara de första {count} visas",
   found_counting: "Veckonummer och liknande är utelämnade",

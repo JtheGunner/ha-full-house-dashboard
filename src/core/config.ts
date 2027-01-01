@@ -94,7 +94,7 @@ export interface TopicsConfig {
   hide?: NamedTopic[];
   /** What the pages of these topics are called instead. */
   names?: Partial<Record<NamedTopic, string>>;
-  /** Whether everybody sees these pages, not only administrators. This protects nothing. */
+  /** Whether everybody sees Projects and Technology, not only administrators. This protects nothing. */
   show_to_everyone?: boolean;
 }
 

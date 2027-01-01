@@ -673,11 +673,11 @@ export const pl: Locale = {
   found_note_by_hand:
     "To wynik automatycznego wyboru. Możesz to poprawić, a twój wybór od razu zadziała na kartach, które masz na panelu. Nowe kafelki, karty i strony nie pojawiają się już same, ponieważ teraz edytujesz panel ręcznie.",
   found_no_tile:
-    "Twój panel nie ma kafelka dla tych urządzeń ani listy tematu Bezpieczeństwo lub Obowiązki, która zawsze je pokazuje. To, co ma pokój, w nim zostaje.",
+    "Twój panel nie ma kafelka dla tych urządzeń ani listy tematu {security} lub {household}, która zawsze je pokazuje. To, co ma pokój, w nim zostaje.",
   found_no_tile_but_header:
-    "Twój panel nie ma kafelka dla tych urządzeń ani listy tematu Bezpieczeństwo lub Obowiązki, która zawsze je pokazuje. To, co ma pokój, w nim zostaje. Karta nagłówka informuje, kiedy te urządzenia wymagają uwagi.",
+    "Twój panel nie ma kafelka dla tych urządzeń ani listy tematu {security} lub {household}, która zawsze je pokazuje. To, co ma pokój, w nim zostaje. Karta nagłówka informuje, kiedy te urządzenia wymagają uwagi.",
   found_no_tile_but_header_and_hints:
-    "Twój panel nie ma kafelka dla tych urządzeń ani listy tematu Bezpieczeństwo lub Obowiązki, która zawsze je pokazuje. To, co ma pokój, w nim zostaje. Karta nagłówka i karta powiadomień informują, kiedy te urządzenia wymagają uwagi.",
+    "Twój panel nie ma kafelka dla tych urządzeń ani listy tematu {security} lub {household}, która zawsze je pokazuje. To, co ma pokój, w nim zostaje. Karta nagłówka i karta powiadomień informują, kiedy te urządzenia wymagają uwagi.",
   found_alone:
     "Pojedyncze urządzenie nie dostaje własnego tematu. Zostaje w swoim pokoju, a strona główna informuje, kiedy wymaga uwagi.",
   found_nothing:
@@ -774,7 +774,7 @@ export const pl: Locale = {
     "Czy to urządzenie domowe z programem, na przykład pralka? Może to być też drukarka lub komputer.",
   found_by_user: "Pominięte przez ciebie",
   found_default_list:
-    "Home Assistant sam tworzy tę listę. Pojawi się w temacie Dzisiaj, gdy tylko będzie kalendarz lub inna lista.",
+    "Home Assistant sam tworzy tę listę. Pojawi się w temacie {today}, gdy tylko będzie kalendarz lub inna lista.",
   found_today_gone: "Twój panel nie ma już karty na dzisiaj",
   found_too_many:
     "Ta usługa ma ich więcej niż {count}, a pokazywanych jest tylko pierwszych {count}",

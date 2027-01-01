@@ -601,13 +601,14 @@ export const en = {
     "This dashboard has no settings of its own, so nothing can be chosen here. The page shows what the automatic selection finds.",
   found_note_by_hand:
     "The automatic selection finds this. You can correct it, and your choice counts at once for the cards that are on your dashboard. New tiles, cards and pages no longer appear by themselves, because you edit it by hand now.",
+  // {security} and {household} are the names of these two pages, which the user can choose.
   found_no_tile:
-    "Your dashboard has no tile for these devices, and no list of Security or Household that always shows them. What has a room stays in it.",
+    "Your dashboard has no tile for these devices, and no list of {security} or {household} that always shows them. What has a room stays in it.",
   // The text above and one more sentence.
   found_no_tile_but_header:
-    "Your dashboard has no tile for these devices, and no list of Security or Household that always shows them. What has a room stays in it. The header card says when these devices need you.",
+    "Your dashboard has no tile for these devices, and no list of {security} or {household} that always shows them. What has a room stays in it. The header card says when these devices need you.",
   found_no_tile_but_header_and_hints:
-    "Your dashboard has no tile for these devices, and no list of Security or Household that always shows them. What has a room stays in it. The header card and the card with the hints say when these devices need you.",
+    "Your dashboard has no tile for these devices, and no list of {security} or {household} that always shows them. What has a room stays in it. The header card and the card with the hints say when these devices need you.",
   found_alone:
     "A single device gets no topic of its own. It stays in its room, and the home view says when it needs you.",
   found_nothing:
@@ -697,8 +698,9 @@ export const en = {
   found_ask_program:
     "Is this a machine of your household, such as a washing machine? It may also be a printer or a computer.",
   found_by_user: "Left out by you",
+  // {today} is the name of the page Today, which the user can choose.
   found_default_list:
-    "Home Assistant sets this list up by itself. It appears in Today as soon as there is a calendar or another list.",
+    "Home Assistant sets this list up by itself. It appears in {today} as soon as there is a calendar or another list.",
   found_today_gone: "Your dashboard has no card for today any more",
   // The count is always 20.
   found_too_many:

@@ -311,7 +311,9 @@ function deviceLine(context: Context, items: Rated[]): FoundLine {
   const told = whole && !isShown ? [main!] : [main!, ...others];
   const what = unique(told.map((item) => abilityText(hass, item)));
   const isChosen = ids.some((id) => chosen.has(id));
-  const why = isShown ? isChosen && t(hass, "found_chosen") : reason && reasonText(hass, reason);
+  const why = isShown
+    ? isChosen && t(hass, "found_chosen")
+    : reason && reasonText(hass, context.config, reason);
   // Which calendars that concerns is only known when their events arrive. A chosen one keeps all.
   const note = isShown && ability === "events" && !isChosen && t(hass, "found_counting");
   const isOne = ids.length === 1 || !lead.startsWith("binary_sensor.");

@@ -672,11 +672,11 @@ export const cs: Locale = {
   found_note_by_hand:
     "Toto je výsledek automatického výběru. Můžete ho opravit a vaše volba bude hned platit pro karty, které na ovládacím panelu máte. Nové dlaždice, karty a stránky se už neobjevují samy, protože panel nyní upravujete ručně.",
   found_no_tile:
-    "Váš ovládací panel nemá pro tato zařízení dlaždici ani seznam tématu Zabezpečení nebo Domácnost, který by je vždy zobrazoval. Co má místnost, zůstává v ní.",
+    "Váš ovládací panel nemá pro tato zařízení dlaždici ani seznam tématu {security} nebo {household}, který by je vždy zobrazoval. Co má místnost, zůstává v ní.",
   found_no_tile_but_header:
-    "Váš ovládací panel nemá pro tato zařízení dlaždici ani seznam tématu Zabezpečení nebo Domácnost, který by je vždy zobrazoval. Co má místnost, zůstává v ní. Když tato zařízení vyžadují pozornost, upozorní na to karta záhlaví.",
+    "Váš ovládací panel nemá pro tato zařízení dlaždici ani seznam tématu {security} nebo {household}, který by je vždy zobrazoval. Co má místnost, zůstává v ní. Když tato zařízení vyžadují pozornost, upozorní na to karta záhlaví.",
   found_no_tile_but_header_and_hints:
-    "Váš ovládací panel nemá pro tato zařízení dlaždici ani seznam tématu Zabezpečení nebo Domácnost, který by je vždy zobrazoval. Co má místnost, zůstává v ní. Když tato zařízení vyžadují pozornost, upozorní na to karta záhlaví a karta upozornění.",
+    "Váš ovládací panel nemá pro tato zařízení dlaždici ani seznam tématu {security} nebo {household}, který by je vždy zobrazoval. Co má místnost, zůstává v ní. Když tato zařízení vyžadují pozornost, upozorní na to karta záhlaví a karta upozornění.",
   found_alone:
     "Jediné zařízení nedostane vlastní téma. Zůstává ve své místnosti, a když vyžaduje pozornost, dozvíte se to na domovské stránce.",
   found_nothing:
@@ -773,7 +773,7 @@ export const cs: Locale = {
     "Je to domácí spotřebič, například pračka? Může to být i tiskárna nebo počítač.",
   found_by_user: "Vynecháno vámi",
   found_default_list:
-    "Tento seznam vytváří Home Assistant sám. V tématu Dnes se objeví, jakmile bude k dispozici kalendář nebo jiný seznam.",
+    "Tento seznam vytváří Home Assistant sám. V tématu {today} se objeví, jakmile bude k dispozici kalendář nebo jiný seznam.",
   found_today_gone: "Váš ovládací panel už nemá kartu pro dnešek",
   found_too_many: "Tato služba jich má více než {count} a zobrazuje se jen prvních {count}",
   found_counting: "Čísla týdnů a podobné položky se vynechávají",

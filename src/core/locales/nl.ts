@@ -491,11 +491,11 @@ export const nl: Locale = {
   found_note_by_hand:
     "Dit is wat de automatische selectie vindt. Je kunt het corrigeren, en je keuze geldt meteen voor de kaarten op je dashboard. Nieuwe tegels, kaarten en pagina's verschijnen niet meer vanzelf, omdat je het nu met de hand bewerkt.",
   found_no_tile:
-    "Je dashboard heeft geen tegel voor deze apparaten, en geen lijst van Beveiliging of Huishouden die ze altijd toont. Wat in een kamer staat, blijft daar.",
+    "Je dashboard heeft geen tegel voor deze apparaten, en geen lijst van {security} of {household} die ze altijd toont. Wat in een kamer staat, blijft daar.",
   found_no_tile_but_header:
-    "Je dashboard heeft geen tegel voor deze apparaten, en geen lijst van Beveiliging of Huishouden die ze altijd toont. Wat in een kamer staat, blijft daar. De koptekst meldt het als deze apparaten je nodig hebben.",
+    "Je dashboard heeft geen tegel voor deze apparaten, en geen lijst van {security} of {household} die ze altijd toont. Wat in een kamer staat, blijft daar. De koptekst meldt het als deze apparaten je nodig hebben.",
   found_no_tile_but_header_and_hints:
-    "Je dashboard heeft geen tegel voor deze apparaten, en geen lijst van Beveiliging of Huishouden die ze altijd toont. Wat in een kamer staat, blijft daar. De koptekst en de kaart met meldingen geven het aan als deze apparaten je nodig hebben.",
+    "Je dashboard heeft geen tegel voor deze apparaten, en geen lijst van {security} of {household} die ze altijd toont. Wat in een kamer staat, blijft daar. De koptekst en de kaart met meldingen geven het aan als deze apparaten je nodig hebben.",
   found_alone:
     "Eén los apparaat krijgt geen eigen onderwerp. Het blijft in zijn kamer, en op de startpagina staat wanneer het je nodig heeft.",
   found_nothing:
@@ -578,7 +578,7 @@ export const nl: Locale = {
     "Is dit een huishoudelijke machine, zoals een wasmachine? Het kan ook een printer of een computer zijn.",
   found_by_user: "Door jou weggelaten",
   found_default_list:
-    "Home Assistant maakt deze lijst zelf aan. Die verschijnt onder Vandaag zodra er een agenda of een andere lijst is.",
+    "Home Assistant maakt deze lijst zelf aan. Die verschijnt onder {today} zodra er een agenda of een andere lijst is.",
   found_today_gone: "Je dashboard heeft geen kaart voor vandaag meer",
   found_too_many:
     "Deze dienst heeft er meer dan {count}, en alleen de eerste {count} worden getoond",

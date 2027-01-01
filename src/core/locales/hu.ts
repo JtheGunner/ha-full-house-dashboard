@@ -497,11 +497,11 @@ export const hu: Locale = {
   found_note_by_hand:
     "Ezt az automatikus kiválasztás találta. Kijavíthatja, és a választása azonnal érvényes az irányítópulton lévő kártyákra. Új csempék, kártyák és oldalak már nem jelennek meg maguktól, mert az irányítópultot most már kézzel szerkeszti.",
   found_no_tile:
-    "Az irányítópultján nincs csempe ezekhez az eszközökhöz, és nincs olyan Biztonság vagy Háztartás lista sem, amely mindig mutatja őket. Aminek van szobája, az ott marad.",
+    "Az irányítópultján nincs csempe ezekhez az eszközökhöz, és nincs olyan {security} vagy {household} lista sem, amely mindig mutatja őket. Aminek van szobája, az ott marad.",
   found_no_tile_but_header:
-    "Az irányítópultján nincs csempe ezekhez az eszközökhöz, és nincs olyan Biztonság vagy Háztartás lista sem, amely mindig mutatja őket. Aminek van szobája, az ott marad. A fejléckártya jelzi, ha ezek az eszközök figyelmet igényelnek.",
+    "Az irányítópultján nincs csempe ezekhez az eszközökhöz, és nincs olyan {security} vagy {household} lista sem, amely mindig mutatja őket. Aminek van szobája, az ott marad. A fejléckártya jelzi, ha ezek az eszközök figyelmet igényelnek.",
   found_no_tile_but_header_and_hints:
-    "Az irányítópultján nincs csempe ezekhez az eszközökhöz, és nincs olyan Biztonság vagy Háztartás lista sem, amely mindig mutatja őket. Aminek van szobája, az ott marad. A fejléckártya és a jelzések kártyája jelzi, ha ezek az eszközök figyelmet igényelnek.",
+    "Az irányítópultján nincs csempe ezekhez az eszközökhöz, és nincs olyan {security} vagy {household} lista sem, amely mindig mutatja őket. Aminek van szobája, az ott marad. A fejléckártya és a jelzések kártyája jelzi, ha ezek az eszközök figyelmet igényelnek.",
   found_alone:
     "Ha csak egy eszköz van, az nem kap saját témakört. A szobájában marad, és a kezdőoldal jelzi, ha figyelmet igényel.",
   found_nothing:
@@ -582,7 +582,7 @@ export const hu: Locale = {
   found_ask_program: "Ez egy háztartási gép, például mosógép? Lehet nyomtató vagy számítógép is.",
   found_by_user: "Ön hagyta ki",
   found_default_list:
-    "Ezt a listát a Home Assistant magától hozza létre. Akkor jelenik meg a Ma témakörben, ha van naptár vagy másik lista is.",
+    "Ezt a listát a Home Assistant magától hozza létre. Ha van naptár vagy másik lista is, akkor megjelenik itt: {today}.",
   found_today_gone: "Az irányítópultján már nincs kártya a mai naphoz",
   found_too_many:
     "Ebben a szolgáltatásban több mint {count} ilyen van, és csak az első {count} jelenik meg",

@@ -486,11 +486,11 @@ export const ptBR: Locale = {
   found_note_by_hand:
     "Isto é o que a seleção automática encontra. Você pode corrigir, e sua escolha já passa a valer para os cartões que estão na sua dashboard. Novos blocos, cartões e páginas não aparecem mais sozinhos, porque agora você a edita manualmente.",
   found_no_tile:
-    "Sua dashboard não tem um bloco para estes dispositivos, nem uma lista de Segurança ou Afazeres que sempre os mostre. O que tem um cômodo continua nele.",
+    "Sua dashboard não tem um bloco para estes dispositivos, nem uma lista de {security} ou {household} que sempre os mostre. O que tem um cômodo continua nele.",
   found_no_tile_but_header:
-    "Sua dashboard não tem um bloco para estes dispositivos, nem uma lista de Segurança ou Afazeres que sempre os mostre. O que tem um cômodo continua nele. O cartão de cabeçalho avisa quando estes dispositivos precisam de você.",
+    "Sua dashboard não tem um bloco para estes dispositivos, nem uma lista de {security} ou {household} que sempre os mostre. O que tem um cômodo continua nele. O cartão de cabeçalho avisa quando estes dispositivos precisam de você.",
   found_no_tile_but_header_and_hints:
-    "Sua dashboard não tem um bloco para estes dispositivos, nem uma lista de Segurança ou Afazeres que sempre os mostre. O que tem um cômodo continua nele. O cartão de cabeçalho e o cartão de avisos informam quando estes dispositivos precisam de você.",
+    "Sua dashboard não tem um bloco para estes dispositivos, nem uma lista de {security} ou {household} que sempre os mostre. O que tem um cômodo continua nele. O cartão de cabeçalho e o cartão de avisos informam quando estes dispositivos precisam de você.",
   found_alone:
     "Um dispositivo sozinho não ganha uma categoria própria. Ele continua no próprio cômodo, e a página inicial avisa quando ele precisa de você.",
   found_nothing:
@@ -573,7 +573,7 @@ export const ptBR: Locale = {
     "Isto é uma máquina da sua casa, como uma máquina de lavar? Também pode ser uma impressora ou um computador.",
   found_by_user: "Deixado de fora por você",
   found_default_list:
-    "O Home Assistant cria esta lista sozinho. Ela aparece em Hoje assim que houver um calendário ou outra lista.",
+    "O Home Assistant cria esta lista sozinho. Ela aparece em {today} assim que houver um calendário ou outra lista.",
   found_today_gone: "Sua dashboard não tem mais um cartão para hoje",
   found_too_many:
     "Este serviço tem mais de {count} itens deste tipo, e só os primeiros {count} são exibidos",

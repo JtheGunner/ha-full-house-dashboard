@@ -705,6 +705,18 @@ describe("a choice after Home Assistant has taken control", () => {
     }
   });
 
+  it("names the pages as the user does", async () => {
+    const names = { today: "Agenda", household: "Chores", security: "Safety" };
+    const both = [...DOORS, ...vacuum("robot", "hall"), ...vacuum("mopper", "hall")];
+    const server = takenOver([tile("household"), tile("security")], { names });
+    const { element } = await open(both, { server });
+    expect(headings(element)).toEqual(["Shown", "Chores", "Safety"]);
+    element.remove();
+    forgetDashboards();
+    const without = await open(DOORS, { server: takenOver([], { names }) });
+    expect(textOf(find(without.element, ".page"))).toContain("no list of Safety or Chores");
+  });
+
   it("is not offered for calendars where no card shows them", async () => {
     const server = takenOver([tile("security")]);
     const { element } = await open([...DOORS, CALENDAR], { server });

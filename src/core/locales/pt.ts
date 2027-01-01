@@ -488,11 +488,11 @@ export const pt: Locale = {
   found_note_by_hand:
     "Isto é o que a seleção automática encontra. Pode corrigi-lo, e a sua escolha aplica-se de imediato aos cartões que estão no seu painel. Os novos mosaicos, cartões e páginas já não aparecem sozinhos, porque agora o painel é editado à mão.",
   found_no_tile:
-    "O seu painel não tem um mosaico para estes dispositivos, nem uma lista de Segurança ou Lida da casa que os mostre sempre. O que tem divisão permanece nela.",
+    "O seu painel não tem um mosaico para estes dispositivos, nem uma lista de {security} ou {household} que os mostre sempre. O que tem divisão permanece nela.",
   found_no_tile_but_header:
-    "O seu painel não tem um mosaico para estes dispositivos, nem uma lista de Segurança ou Lida da casa que os mostre sempre. O que tem divisão permanece nela. O cartão de cabeçalho avisa quando estes dispositivos precisam de si.",
+    "O seu painel não tem um mosaico para estes dispositivos, nem uma lista de {security} ou {household} que os mostre sempre. O que tem divisão permanece nela. O cartão de cabeçalho avisa quando estes dispositivos precisam de si.",
   found_no_tile_but_header_and_hints:
-    "O seu painel não tem um mosaico para estes dispositivos, nem uma lista de Segurança ou Lida da casa que os mostre sempre. O que tem divisão permanece nela. O cartão de cabeçalho e o cartão dos avisos indicam quando estes dispositivos precisam de si.",
+    "O seu painel não tem um mosaico para estes dispositivos, nem uma lista de {security} ou {household} que os mostre sempre. O que tem divisão permanece nela. O cartão de cabeçalho e o cartão dos avisos indicam quando estes dispositivos precisam de si.",
   found_alone:
     "Um dispositivo isolado não tem uma categoria própria. Permanece na respetiva divisão, e a página inicial avisa quando precisa de si.",
   found_nothing:
@@ -575,7 +575,7 @@ export const pt: Locale = {
     "Isto é uma máquina da sua casa, como uma máquina de lavar? Também pode ser uma impressora ou um computador.",
   found_by_user: "Excluído por si",
   found_default_list:
-    "O Home Assistant cria esta lista sozinho. Aparece em Hoje assim que houver um calendário ou outra lista.",
+    "O Home Assistant cria esta lista sozinho. Aparece em {today} assim que houver um calendário ou outra lista.",
   found_today_gone: "O seu painel já não tem nenhum cartão para hoje",
   found_too_many:
     "Este serviço tem mais de {count} elementos deste tipo e só são mostrados os primeiros {count}",

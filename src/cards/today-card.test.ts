@@ -122,6 +122,16 @@ describe("fh-today-card", () => {
     expect(window.location.pathname).toBe("/full-house/topic-today");
   });
 
+  it("has the name that the user chose for Today", async () => {
+    const dashboard = { type: "x", topics: { names: { today: "Agenda" } } };
+    const element = await mount<Card>("fh-today-card", {
+      hass: homeWith(CALENDARS),
+      config: { type: "", dashboard },
+    });
+    expect(textOf(find(element, "h2"))).toBe("Agenda");
+    expect(find(element, "button").getAttribute("aria-label")).toBe("Agenda");
+  });
+
   it("has three rows of the same lines in every state", async () => {
     const element = await card(homeWith(CALENDARS));
     const check = (...expected: string[]): void => {

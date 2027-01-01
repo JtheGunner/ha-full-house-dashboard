@@ -481,11 +481,11 @@ export const nb: Locale = {
   found_note_by_hand:
     "Dette er hva det automatiske utvalget finner. Du kan rette på det, og valget ditt gjelder med en gang for kortene på dashbordet ditt. Nye fliser, kort og sider dukker ikke lenger opp av seg selv, fordi du nå redigerer det for hånd.",
   found_no_tile:
-    "Dashbordet ditt har ingen flis for disse enhetene, og ingen liste fra Sikkerhet eller Husholdning som alltid viser dem. Det som har et rom, blir værende der.",
+    "Dashbordet ditt har ingen flis for disse enhetene, og ingen liste fra {security} eller {household} som alltid viser dem. Det som har et rom, blir værende der.",
   found_no_tile_but_header:
-    "Dashbordet ditt har ingen flis for disse enhetene, og ingen liste fra Sikkerhet eller Husholdning som alltid viser dem. Det som har et rom, blir værende der. Toppteksten sier fra når disse enhetene trenger deg.",
+    "Dashbordet ditt har ingen flis for disse enhetene, og ingen liste fra {security} eller {household} som alltid viser dem. Det som har et rom, blir værende der. Toppteksten sier fra når disse enhetene trenger deg.",
   found_no_tile_but_header_and_hints:
-    "Dashbordet ditt har ingen flis for disse enhetene, og ingen liste fra Sikkerhet eller Husholdning som alltid viser dem. Det som har et rom, blir værende der. Toppteksten og kortet med meldinger sier fra når disse enhetene trenger deg.",
+    "Dashbordet ditt har ingen flis for disse enhetene, og ingen liste fra {security} eller {household} som alltid viser dem. Det som har et rom, blir værende der. Toppteksten og kortet med meldinger sier fra når disse enhetene trenger deg.",
   found_alone:
     "En enslig enhet får ikke sitt eget emne. Den blir værende i rommet sitt, og på startsiden står det når den trenger deg.",
   found_nothing:
@@ -568,7 +568,7 @@ export const nb: Locale = {
     "Er dette en husholdningsmaskin, for eksempel en vaskemaskin? Det kan også være en skriver eller en datamaskin.",
   found_by_user: "Utelatt av deg",
   found_default_list:
-    "Home Assistant oppretter denne listen selv. Den vises under I dag så snart det finnes en kalender eller en annen liste.",
+    "Home Assistant oppretter denne listen selv. Den vises under {today} så snart det finnes en kalender eller en annen liste.",
   found_today_gone: "Dashbordet ditt har ikke lenger noe kort for i dag",
   found_too_many: "Denne tjenesten har flere enn {count} av dem, og bare de første {count} vises",
   found_counting: "Ukenumre og lignende er utelatt",

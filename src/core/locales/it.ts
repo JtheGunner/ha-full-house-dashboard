@@ -489,11 +489,11 @@ export const it: Locale = {
   found_note_by_hand:
     "Questo è ciò che trova la selezione automatica. Puoi correggerlo, e la tua scelta vale subito per le schede presenti sulla tua plancia. Nuovi riquadri, schede e pagine non compaiono più da soli, perché ora la modifichi a mano.",
   found_no_tile:
-    "La tua plancia non ha un riquadro per questi dispositivi, né un elenco di Sicurezza o Faccende che li mostri sempre. Ciò che ha una stanza ci rimane.",
+    "La tua plancia non ha un riquadro per questi dispositivi, né un elenco di {security} o {household} che li mostri sempre. Ciò che ha una stanza ci rimane.",
   found_no_tile_but_header:
-    "La tua plancia non ha un riquadro per questi dispositivi, né un elenco di Sicurezza o Faccende che li mostri sempre. Ciò che ha una stanza ci rimane. L'intestazione segnala quando questi dispositivi hanno bisogno di te.",
+    "La tua plancia non ha un riquadro per questi dispositivi, né un elenco di {security} o {household} che li mostri sempre. Ciò che ha una stanza ci rimane. L'intestazione segnala quando questi dispositivi hanno bisogno di te.",
   found_no_tile_but_header_and_hints:
-    "La tua plancia non ha un riquadro per questi dispositivi, né un elenco di Sicurezza o Faccende che li mostri sempre. Ciò che ha una stanza ci rimane. L'intestazione e la scheda degli avvisi segnalano quando questi dispositivi hanno bisogno di te.",
+    "La tua plancia non ha un riquadro per questi dispositivi, né un elenco di {security} o {household} che li mostri sempre. Ciò che ha una stanza ci rimane. L'intestazione e la scheda degli avvisi segnalano quando questi dispositivi hanno bisogno di te.",
   found_alone:
     "Un singolo dispositivo non ha una categoria tutta sua. Rimane nella sua stanza, e la pagina iniziale segnala quando ha bisogno di te.",
   found_nothing:
@@ -576,7 +576,7 @@ export const it: Locale = {
     "È un elettrodomestico di casa tua, come una lavatrice? Potrebbe anche essere una stampante o un computer.",
   found_by_user: "Escluso da te",
   found_default_list:
-    "Home Assistant crea questa lista da solo. Compare in Oggi non appena c'è un calendario o un'altra lista.",
+    "Home Assistant crea questa lista da solo. Compare in {today} non appena c'è un calendario o un'altra lista.",
   found_today_gone: "La tua plancia non ha più una scheda per oggi",
   found_too_many:
     "Questo servizio ha più di {count} elementi di questo tipo e vengono mostrati solo i primi {count}",

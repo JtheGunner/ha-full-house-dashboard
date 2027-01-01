@@ -8,8 +8,7 @@ import type { FieldName } from "../discovery/meanings";
 import type { Rated } from "../discovery/rating";
 import { t } from "../i18n";
 import { nameOfPage } from "../page-names";
-import { fieldsOf, isFieldTopic } from "../topics/field-pages";
-import { TOPIC_LOOKS } from "../topics/summary";
+import { fieldsOf } from "../topics/field-pages";
 import type { HomeAssistant } from "../types";
 
 /** People and fields have a heading of their own, because no topic decides about them. */
@@ -74,6 +73,6 @@ export const placeOfField = ({ layout }: Discovery, name: FieldName): Place =>
 
 export function placeName(hass: HomeAssistant, config: FullHouseConfig, place: Place): string {
   if (place === "fields") return t(hass, "found_no_page");
-  if (isFieldTopic(place)) return nameOfPage(hass, config, place);
-  return t(hass, place === "today" || place === "people" ? place : TOPIC_LOOKS[place].name);
+  if (place === "people") return t(hass, place);
+  return nameOfPage(hass, config, place);
 }

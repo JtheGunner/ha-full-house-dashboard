@@ -481,11 +481,11 @@ export const da: Locale = {
   found_note_by_hand:
     "Det her er, hvad det automatiske valg finder. Du kan rette det, og dit valg gælder med det samme for de kort, der er på dit betjeningspanel. Nye fliser, kort og sider dukker ikke længere op af sig selv, fordi du nu redigerer det manuelt.",
   found_no_tile:
-    "Dit betjeningspanel har ingen flise til disse enheder og ingen liste fra Sikkerhed eller Husholdning, der altid viser dem. Det, der har et rum, bliver dér.",
+    "Dit betjeningspanel har ingen flise til disse enheder og ingen liste fra {security} eller {household}, der altid viser dem. Det, der har et rum, bliver dér.",
   found_no_tile_but_header:
-    "Dit betjeningspanel har ingen flise til disse enheder og ingen liste fra Sikkerhed eller Husholdning, der altid viser dem. Det, der har et rum, bliver dér. Sidehovedet siger til, når disse enheder har brug for dig.",
+    "Dit betjeningspanel har ingen flise til disse enheder og ingen liste fra {security} eller {household}, der altid viser dem. Det, der har et rum, bliver dér. Sidehovedet siger til, når disse enheder har brug for dig.",
   found_no_tile_but_header_and_hints:
-    "Dit betjeningspanel har ingen flise til disse enheder og ingen liste fra Sikkerhed eller Husholdning, der altid viser dem. Det, der har et rum, bliver dér. Sidehovedet og kortet med meddelelser siger til, når disse enheder har brug for dig.",
+    "Dit betjeningspanel har ingen flise til disse enheder og ingen liste fra {security} eller {household}, der altid viser dem. Det, der har et rum, bliver dér. Sidehovedet og kortet med meddelelser siger til, når disse enheder har brug for dig.",
   found_alone:
     "En enkelt enhed får ikke sit eget emne. Den bliver i sit rum, og på startsiden står der, når den har brug for dig.",
   found_nothing:
@@ -568,7 +568,7 @@ export const da: Locale = {
     "Er det her en husholdningsmaskine, f.eks. en vaskemaskine? Det kan også være en printer eller en computer.",
   found_by_user: "Udeladt af dig",
   found_default_list:
-    "Home Assistant opretter selv denne liste. Den vises under I dag, så snart der er en kalender eller en anden liste.",
+    "Home Assistant opretter selv denne liste. Den vises under {today}, så snart der er en kalender eller en anden liste.",
   found_today_gone: "Dit betjeningspanel har ikke længere et kort for i dag",
   found_too_many:
     "Denne tjeneste har flere end {count} af dem, og kun de første {count} bliver vist",

@@ -131,6 +131,39 @@ describe("fh-navigation-card", () => {
     expect((await show([HOME, HOUSEHOLD])).style.paddingBottom).toBe("");
   });
 
+  describe("with pages that a dashboard has saved", () => {
+    const saved = ["home", "topic-today", "topic-household", "topic-security", "topic-home"].map(
+      (path) => ({ title: `My ${path}`, path }),
+    );
+    const shown = async (settings: Partial<FullHouseConfig>): Promise<string[]> =>
+      titles(await bar(saved, "abc", "home", { ...OURS, ...settings }));
+    const names = { today: "Agenda", household: "Chores", security: "Safety" };
+
+    it("keeps their titles without names in the settings", async () => {
+      const stored = saved.map(({ title }) => title);
+      expect(await shown({})).toEqual(stored);
+      expect(await shown({ bar: { home: " " }, topics: { names: { today: " " } } })).toEqual(
+        stored,
+      );
+    });
+
+    it("follows the names of the settings", async () => {
+      expect(await shown({ bar: { home: "Base" }, topics: { names } })).toEqual([
+        "Base",
+        "Agenda",
+        "Chores",
+        "Safety",
+        "Chores and Safety",
+      ]);
+    });
+
+    it("names a shared page after both, once one of them has a name", async () => {
+      expect((await shown({ topics: { names: { security: "Safety" } } })).at(-1)).toBe(
+        "Household and Safety",
+      );
+    });
+  });
+
   describe("numbers", () => {
     const door = (state: string): FixtureEntity => ({ ...detector("door", "front"), state });
     const smoke = (state: string): FixtureEntity => ({ ...detector("smoke", "smoke"), state });

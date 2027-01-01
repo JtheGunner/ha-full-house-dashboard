@@ -1,10 +1,9 @@
-import { viewPath, type FullHouseConfig, type PageField, type TopicName } from "./config";
+import { viewPath, type FullHouseConfig, type NamedTopic } from "./config";
 import type { FieldTopic } from "./discovery/field-topics";
 import type { Layout, Tile } from "./discovery/layout";
-import { t } from "./i18n";
 import { HOME_PATH, TOPIC_PATHS } from "./navigate";
-import { nameOfPage } from "./page-names";
-import { FIELD_TOPIC_ICONS, FIELD_TOPICS, fieldsOf, maySeeFieldTopics } from "./topics/field-pages";
+import { nameOfPage, nameOfStart, ownNameOfPage, topicsOfPage, type PageTopic } from "./page-names";
+import { FIELD_TOPIC_ICONS, FIELD_TOPICS, maySeeFieldTopics } from "./topics/field-pages";
 import { TOPIC_LOOKS } from "./topics/summary";
 import type { HomeAssistant } from "./types";
 
@@ -31,6 +30,10 @@ export const topicAt = (path: string): Tile["topic"] | undefined =>
 export const fieldTopicAt = (path: string): FieldTopic | undefined =>
   FIELD_TOPICS.find((topic) => TOPIC_PATHS[topic] === path);
 
+/** What an automatic page is about, Today included; nothing for Start and other pages. */
+const pageTopicAt = (path: string): PageTopic | undefined =>
+  path === TOPIC_PATHS.today ? "today" : (fieldTopicAt(path) ?? topicAt(path));
+
 /**
  * Every page that the bar can show, in the order without a setting. What was found and what has no
  * room belong to the home page, as rooms do.
@@ -44,10 +47,12 @@ export function pagesOf(
   const own = (config.views ?? []).map((view, index) => ({ view, path: viewPath(view, index) }));
   return [
     // The bar has space for one word; the title of the dashboard may be longer.
-    { title: t(hass, "bar_home"), path: HOME_PATH, icon: "mdi:home-outline" },
-    ...(today ? [{ title: t(hass, "today"), path: TOPIC_PATHS.today, icon: TODAY_ICON }] : []),
+    { title: nameOfStart(hass, config), path: HOME_PATH, icon: "mdi:home-outline" },
+    ...(today
+      ? [{ title: nameOfPage(hass, config, "today"), path: TOPIC_PATHS.today, icon: TODAY_ICON }]
+      : []),
     ...topics.map((topic) => ({
-      title: t(hass, TOPIC_LOOKS[topic].name),
+      title: nameOfPage(hass, config, topic),
       path: TOPIC_PATHS[topic],
       icon: TOPIC_LOOKS[topic].icon,
     })),
@@ -63,13 +68,9 @@ export function pagesOf(
 }
 
 /** The topics of a page; it is hidden with all of them. */
-function topicsAt(path: string): (TopicName | PageField)[] {
-  if (path === TOPIC_PATHS.today) return ["today"];
-  const fieldTopic = fieldTopicAt(path);
-  if (fieldTopic) return fieldsOf(fieldTopic);
-  const topic = topicAt(path);
-  if (!topic) return [];
-  return topic === "home" ? ["household", "security"] : [topic];
+function topicsAt(path: string): NamedTopic[] {
+  const topic = pageTopicAt(path);
+  return topic ? topicsOfPage(topic) : [];
 }
 
 /** The pages that are there; a dashboard that is edited by hand may have lost some. */
@@ -118,8 +119,14 @@ export function pagesInBar(
     : sortedPages(config, shown).map((page) => named(hass, config, page));
 }
 
-/** A saved dashboard has the names of its pages from when it was taken over. */
+/**
+ * A saved dashboard has the titles of its pages from when it was taken over. A name in the settings
+ * counts before them; the pages of fields always follow the settings.
+ */
 function named(hass: HomeAssistant, config: FullHouseConfig, page: Page): Page {
-  const topic = fieldTopicAt(page.path);
-  return topic ? { ...page, title: nameOfPage(hass, config, topic) } : page;
+  if (page.path === HOME_PATH) return { ...page, title: config.bar?.home?.trim() || page.title };
+  const field = fieldTopicAt(page.path);
+  if (field) return { ...page, title: nameOfPage(hass, config, field) };
+  const topic = pageTopicAt(page.path);
+  return { ...page, title: (topic && ownNameOfPage(hass, config, topic)) ?? page.title };
 }

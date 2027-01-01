@@ -484,11 +484,11 @@ export const de: Locale = {
   found_note_by_hand:
     "Das findet die automatische Auswahl. Du kannst es korrigieren, und deine Wahl gilt sofort für die Karten auf deinem Dashboard. Neue Kacheln, Karten und Seiten erscheinen nicht mehr von selbst, weil du es jetzt von Hand bearbeitest.",
   found_no_tile:
-    "Dein Dashboard hat keine Kachel für diese Geräte und keine Liste von Sicherheit oder Haushalt, die sie immer zeigt. Was einen Raum hat, bleibt dort.",
+    "Dein Dashboard hat keine Kachel für diese Geräte und keine Liste von {security} oder {household}, die sie immer zeigt. Was einen Raum hat, bleibt dort.",
   found_no_tile_but_header:
-    "Dein Dashboard hat keine Kachel für diese Geräte und keine Liste von Sicherheit oder Haushalt, die sie immer zeigt. Was einen Raum hat, bleibt dort. Die Kopfzeile sagt, wenn diese Geräte dich brauchen.",
+    "Dein Dashboard hat keine Kachel für diese Geräte und keine Liste von {security} oder {household}, die sie immer zeigt. Was einen Raum hat, bleibt dort. Die Kopfzeile sagt, wenn diese Geräte dich brauchen.",
   found_no_tile_but_header_and_hints:
-    "Dein Dashboard hat keine Kachel für diese Geräte und keine Liste von Sicherheit oder Haushalt, die sie immer zeigt. Was einen Raum hat, bleibt dort. Die Kopfzeile und die Karte mit den Hinweisen sagen, wenn diese Geräte dich brauchen.",
+    "Dein Dashboard hat keine Kachel für diese Geräte und keine Liste von {security} oder {household}, die sie immer zeigt. Was einen Raum hat, bleibt dort. Die Kopfzeile und die Karte mit den Hinweisen sagen, wenn diese Geräte dich brauchen.",
   found_alone:
     "Ein einzelnes Gerät bekommt kein eigenes Thema. Es bleibt in seinem Raum, und auf der Startseite steht, wenn es dich braucht.",
   found_nothing:
@@ -568,7 +568,7 @@ export const de: Locale = {
     "Ist das eine Maschine in deinem Haushalt, etwa eine Waschmaschine? Es kann auch ein Drucker oder Computer sein.",
   found_by_user: "Von dir weggelassen",
   found_default_list:
-    "Home Assistant legt diese Liste von selbst an. Sie erscheint unter Heute, sobald es einen Kalender oder eine andere Liste gibt.",
+    "Home Assistant legt diese Liste von selbst an. Sie erscheint unter {today}, sobald es einen Kalender oder eine andere Liste gibt.",
   found_today_gone: "Dein Dashboard hat keine Karte für heute mehr",
   found_too_many:
     "Dieser Dienst hat mehr als {count} davon, und nur die ersten {count} werden angezeigt",

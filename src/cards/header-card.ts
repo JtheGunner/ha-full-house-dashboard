@@ -24,6 +24,7 @@ import { canSwitchMode, switchMode } from "../core/dark-mode";
 import { CHIP_COLORS, isPlain, modeOf, styleOf } from "../core/tokens";
 import { adaptFrame } from "../core/page";
 import { navigate, TOPIC_PATHS } from "../core/navigate";
+import { nameOfTopic } from "../core/page-names";
 import type { SavedSettings } from "../core/saved-dashboard";
 import { timeByClock, type TimeOfDay } from "../core/time-of-day";
 import { besideDate } from "../core/topics/beside-date";
@@ -678,12 +679,15 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     { figure, counted, title, topic, entities }: Untold,
   ): Chip {
     const { icon } = TOPIC_LOOKS[topic];
+    // The one heading of this list that is the name of a page.
+    const heading =
+      title === "topic_security" ? nameOfTopic(hass, this.dashboard, "security") : t(hass, title);
     return {
       name: "device",
       icon,
       text: figure,
       widest: counted && widestLike(hass, counted.text, counted.count),
-      target: { title: t(hass, title), icon, entities },
+      target: { title: heading, icon, entities },
     };
   }
 
