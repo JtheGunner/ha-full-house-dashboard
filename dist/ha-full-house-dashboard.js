@@ -26228,20 +26228,6 @@ var A9, j9, M9, N9 = e((() => {
 				}), M9(t)]
 			});
 		}(e, t, n)),
-		...a ? [function(e, t) {
-			let n = cb(e, t, "activity");
-			return T9({
-				config: t,
-				title: n,
-				path: R.activity,
-				icon: y7,
-				header: w9(n),
-				sections: [j9({
-					type: "custom:fh-activity-page-card",
-					dashboard: t
-				}), M9(t)]
-			});
-		}(e, t)] : [],
 		...o.entities.length > 0 && !o.isMost ? [function(e, t, n) {
 			let r = k(e, "not_assigned");
 			return T9({
@@ -26270,7 +26256,21 @@ var A9, j9, M9, N9 = e((() => {
 					dashboard: t
 				})]
 			});
-		}(e, t)
+		}(e, t),
+		...a ? [function(e, t) {
+			let n = cb(e, t, "activity");
+			return T9({
+				config: t,
+				title: n,
+				path: R.activity,
+				icon: y7,
+				header: w9(n),
+				sections: [j9({
+					type: "custom:fh-activity-page-card",
+					dashboard: t
+				}), M9(t)]
+			});
+		}(e, t)] : []
 	], j9 = (e) => ({
 		type: "grid",
 		column_span: 3,

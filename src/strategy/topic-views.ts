@@ -75,12 +75,13 @@ export const topicViews = (
   ...(today ? [todayView(hass, config)] : []),
   ...tiles.map((tile) => topicView(hass, config, tile)),
   ...fieldTiles.map(({ topic }) => fieldView(hass, config, topic)),
-  ...(hasActivity ? [activityView(hass, config)] : []),
   // Where most have no area, the home view itself shows them.
   ...(unassigned.entities.length > 0 && !unassigned.isMost
     ? [unassignedView(hass, config, unassigned.entities)]
     : []),
   foundView(hass, config),
+  // Last, because "What was found" can add it, and Home Assistant stays at the same place of the list.
+  ...(hasActivity ? [activityView(hass, config)] : []),
 ];
 
 /** Says why something is shown or not. It is there in every home, for nothing found needs a word too. */

@@ -352,6 +352,15 @@ describe("topics", () => {
       expect(JSON.stringify(views)).not.toMatch(/6240|sensor\.watch/);
     });
 
+    it("stand behind What was found, which can add them while it is open", () => {
+      const paths = (config?: object) => viewsOf([...WATCH, BEN], config).map(({ path }) => path);
+      const before = paths();
+      const after = paths({ topics: { owners: { watch: "person.ben" } } });
+      // Home Assistant keeps the place of a page in the list, not its path.
+      expect(after.indexOf("topic-found")).toBe(before.indexOf("topic-found"));
+      expect(after).toHaveLength(before.length + 1);
+    });
+
     it("follow the settings, and are missing where nobody has such a device", () => {
       const hidden = viewsOf(WATCH, { topics: { hide: ["activity"] } });
       expect(topicPages(hidden)).not.toContain("topic-activity");
