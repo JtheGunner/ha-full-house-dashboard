@@ -39647,7 +39647,7 @@ ${[
 				return t instanceof ShadowRoot && t.host.localName.startsWith(dO);
 			}(n) && _O(t.path) !== n && mO(e);
 		}, n = { capture: !0 };
-		window.addEventListener("mousedown", (n) => t(n, e.liftedBefore(n)), n), window.addEventListener("click", (n) => t(n, e.endedBy(n)), n), window.addEventListener("contextmenu", (n) => t(n, e.held), n);
+		window.addEventListener("mousedown", (n) => t(n, e.liftedBefore(n)), n), window.addEventListener("click", (n) => t(n, e.endedBy(n)), n), window.addEventListener("contextmenu", (n) => t(n, e.held ?? e.liftedBefore(n)), n);
 	}());
 	for (let [e, t] of Object.entries(mF)) customElements.get(e) || customElements.define(e, t);
 	(

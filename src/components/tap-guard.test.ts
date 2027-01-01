@@ -158,7 +158,9 @@ describe("guardTaps", () => {
     expect(opened).not.toHaveBeenCalled();
     menuOn(first);
     on(first, ["pointerup"]);
+    expect(menuOn(second), "some systems send it only when the finger is lifted").toBe(true);
     // The key for the menu has nothing to do with a finger.
+    vi.advanceTimersByTime(1000);
     menuOn(second);
     expect(opened).toHaveBeenCalledTimes(2);
   });

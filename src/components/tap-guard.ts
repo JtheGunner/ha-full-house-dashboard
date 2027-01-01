@@ -128,6 +128,10 @@ export function guardTaps(): void {
     capture,
   );
   window.addEventListener("click", (event) => check(event, presses.endedBy(event)), capture);
-  // A long press acts while the finger is still down.
-  window.addEventListener("contextmenu", (event) => check(event, presses.held), capture);
+  // A long press acts while the finger is still down, on some systems right after it was lifted.
+  window.addEventListener(
+    "contextmenu",
+    (event) => check(event, presses.held ?? presses.liftedBefore(event)),
+    capture,
+  );
 }

@@ -1,6 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { dashboardPath, savePlainDashboard } from "./support/dashboards";
-import { fingerOn, longPress } from "./support/finger";
+import { fingerOn } from "./support/finger";
 import { expect, test } from "./support/fixtures";
 import { watchLayout } from "./support/layout";
 
@@ -29,9 +29,9 @@ test.beforeEach(async ({ page, dashboard, homeAssistant }, { project }) => {
   });
 });
 
-/** Returns for each long press the browser saw whether its own menu is kept away. */
+/** Returns for each long press the page saw whether its own menu is kept away. */
 async function hold(page: Page, target: Locator): Promise<boolean[]> {
-  await longPress(page, target);
+  await (await fingerOn(page, target)).longPress();
   await page.waitForTimeout(500);
   return page.evaluate(() => (window.longPresses ?? []).map((event) => event.defaultPrevented));
 }
