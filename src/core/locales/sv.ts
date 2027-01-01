@@ -343,6 +343,8 @@ export const sv: Locale = {
   danger_gas: "Gas",
   danger_moisture: "Vatten",
   danger_alarm: "Larm",
+  detector_silent: "Detektorn kan inte nås",
+  alarm_system_silent: "Larmsystemet kan inte nås",
   topic_household: "Hushåll",
   topic_security: "Säkerhet",
   topic_home: "Hemma",

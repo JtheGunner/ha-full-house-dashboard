@@ -398,6 +398,9 @@ export const en = {
   danger_gas: "Gas",
   danger_moisture: "Water",
   danger_alarm: "Alarm",
+  // Behind a danger, such as "Smoke · Detector not reachable": it was told before the silence.
+  detector_silent: "Detector not reachable",
+  alarm_system_silent: "Alarm system not reachable",
   topic_household: "Household",
   topic_security: "Security",
   topic_home: "At home",

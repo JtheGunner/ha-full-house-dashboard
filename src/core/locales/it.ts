@@ -343,6 +343,8 @@ export const it: Locale = {
   danger_gas: "Gas",
   danger_moisture: "Acqua",
   danger_alarm: "Allarme",
+  detector_silent: "Rilevatore offline",
+  alarm_system_silent: "Sistema di allarme offline",
   topic_household: "Faccende",
   topic_security: "Sicurezza",
   topic_home: "In casa",

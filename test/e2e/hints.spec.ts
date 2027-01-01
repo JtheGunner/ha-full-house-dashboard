@@ -177,6 +177,39 @@ test("with less motion the hints change without an animation", async ({ page, da
   expect(animations).toBe(0);
 });
 
+test("a danger stays while its detector is silent, also on a page that is opened later", async ({
+  page,
+  dashboard,
+}) => {
+  const leak = "binary_sensor.bath_leak";
+  const attributes = { device_class: "moisture", friendly_name: "Wassermelder Badezimmer" };
+  const danger = `${en.danger_moisture} · ${en.detector_silent}`;
+  const chip = chipOn(page).getByRole("button");
+  const figure = page.locator("fh-topic-card .figure.warning, fh-topic-card .warning .figure");
+  try {
+    await report(leak, "on", attributes);
+    await report(leak, "unavailable", attributes);
+    await page.goto(`${dashboard}/home`);
+    await expect(chip).toHaveAccessibleName(new RegExp(danger));
+    await expect(figure).toHaveText(en.danger_moisture);
+    await page.goto(`${dashboard}/topic-security`);
+    await expect(page.locator("fh-security-card .danger")).toContainText(en.danger_moisture);
+    await page.reload();
+    await expect(page.locator("fh-security-card .danger.warning")).toBeVisible();
+
+    await report(leak, "off", attributes);
+    await expect(page.locator("fh-security-card .danger")).toHaveText(en.no_danger);
+    await report(leak, "unavailable", attributes);
+    await page.goto(`${dashboard}/home`);
+    await expect(chip).toHaveAccessibleName(hintsSaid(3));
+    // Longer than it takes to ask again for a past that did not know of the silence yet.
+    await page.waitForTimeout(12_000);
+    await expect(chip).toHaveAccessibleName(hintsSaid(3));
+  } finally {
+    await report(leak, "off", attributes);
+  }
+});
+
 test("the card on a dashboard made by hand stays short until the rest is opened", async ({
   page,
   dashboard,

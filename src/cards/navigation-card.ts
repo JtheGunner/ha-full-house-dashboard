@@ -9,10 +9,12 @@ import { t } from "../core/i18n";
 import { navigate } from "../core/navigate";
 import { adaptCards, adaptFrame, keepSpaceBelow } from "../core/page";
 import { fieldNeeds, watchedOfField } from "../core/topics/field-summary";
+import { dangerTellers } from "../core/topics/security";
 import { countOf } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { ReportWatch } from "./report-watch";
 
 export interface NavigationCardConfig extends FullHouseCardConfig {
   pages: Page[];
@@ -142,6 +144,7 @@ export class NavigationCard extends FullHouseCard<NavigationCardConfig> {
     super();
     // A finished machine only reminds for a while.
     new EveryMinute(this);
+    new ReportWatch(this, (hass) => dangerTellers(this.home(hass), this.discovery(hass)));
   }
 
   override connectedCallback(): void {

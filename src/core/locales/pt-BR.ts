@@ -341,6 +341,8 @@ export const ptBR: Locale = {
   danger_gas: "Gás",
   danger_moisture: "Água",
   danger_alarm: "Alarme",
+  detector_silent: "Detector offline",
+  alarm_system_silent: "Sistema de alarme offline",
   topic_household: "Afazeres",
   topic_security: "Segurança",
   topic_home: "Em casa",

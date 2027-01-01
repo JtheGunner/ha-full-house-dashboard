@@ -564,7 +564,9 @@ Of the `areas`, those that no longer exist are passed over. When none of them ex
 
 Everything that needs you, the most urgent first: dangers, faults such as a robot that is stuck or a machine that has stopped, maintenance and parts that are due, plants, and low batteries.
 
-A chip under the greeting shows them one after the other, each for 6 seconds or until a long text has run through. A danger stays until it is over. A tap lists them all, and a tap on a line opens the device. The chip is in every [header card](#header-card) without a room, also on a dashboard after "Take control"; leave it out with `hide_chips: [hints]`.
+A chip under the greeting shows them one after the other, each for 6 seconds or until a long text has run through. A danger stays until its detector says that it is over, also while the detector cannot be reached; the hint then says "Detector not reachable". A tap lists them all, and a tap on a line opens the device. The chip is in every [header card](#header-card) without a room, also on a dashboard after "Take control"; leave it out with `hide_chips: [hints]`.
+
+A page that you open after the detector fell silent knows of the alarm from the history of the last 10 days. Without that history, such as for a detector that the recorder leaves out, it only says that the detector is not reachable. If a detector never comes back, remove or disable it in Home Assistant, or leave it out with [`topics: leave_out`](#topics) or `hide`; then its danger is gone.
 
 The hints are also a card, for your own pages. It has no options of its own:
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FixtureEntity } from "../../../test/fixture";
 import { detector, level, reading, single, unregistered, vacuum } from "../../../test/homes/parts";
+import { withState } from "../../../test/mount";
 import { topicHass } from "../../../test/topics";
 import { hoursAgo, NOW, washer, type Says } from "../../../test/washer";
 import type { FullHouseConfig } from "../config";
@@ -8,6 +9,7 @@ import { discoveryOf } from "../discovery/discovery";
 import { buildHome } from "../home-model";
 import { asTitle } from "../i18n";
 import { canHaveHints, hasHints, hintsOf, type Hint, type HintSource } from "./hints";
+import { followReports, forgetLastReports } from "./last-report";
 
 const AREAS = { bath: "Bathroom", hall: "Hall", kitchen: "Kitchen" };
 
@@ -156,6 +158,17 @@ describe("a device with several reasons", () => {
 
   it("has one hint for two detectors of the same danger", () => {
     expect(hints([smoke(), { ...smoke(), id: "binary_sensor.smoke_2" }])).toHaveLength(1);
+  });
+});
+
+describe("two detectors of one device", () => {
+  it("say what the one reports that can be reached", () => {
+    const second = { ...smoke(), id: "binary_sensor.smoke_2" };
+    const source = sourceOf([smoke(), second]);
+    followReports(source.hass, ["binary_sensor.smoke"]);
+    const hass = withState(source.hass, "binary_sensor.smoke", "unavailable");
+    expect(brief(hintsOf({ ...source, hass }))).toEqual(["Detector | Smoke | Hall"]);
+    forgetLastReports();
   });
 });
 

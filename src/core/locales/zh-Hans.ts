@@ -327,6 +327,8 @@ export const zhHans: Locale = {
   danger_gas: "燃气",
   danger_moisture: "漏水",
   danger_alarm: "警报",
+  detector_silent: "探测器无法连接",
+  alarm_system_silent: "警报系统无法连接",
   topic_household: "家务",
   topic_security: "安全",
   topic_home: "家中",

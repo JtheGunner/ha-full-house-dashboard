@@ -476,6 +476,8 @@ export const uk: Locale = {
   danger_gas: "Газ",
   danger_moisture: "Вода",
   danger_alarm: "Тривога",
+  detector_silent: "Немає зв’язку з датчиком небезпеки",
+  alarm_system_silent: "Немає зв’язку із сигналізацією",
   topic_household: "Господарство",
   topic_security: "Безпека",
   topic_home: "Вдома",

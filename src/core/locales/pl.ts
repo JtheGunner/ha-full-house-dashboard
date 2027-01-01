@@ -470,6 +470,8 @@ export const pl: Locale = {
   danger_gas: "Gaz",
   danger_moisture: "Woda",
   danger_alarm: "Alarm",
+  detector_silent: "Brak połączenia z czujką",
+  alarm_system_silent: "Brak połączenia z systemem alarmowym",
   topic_household: "Obowiązki",
   topic_security: "Bezpieczeństwo",
   topic_home: "W domu",
