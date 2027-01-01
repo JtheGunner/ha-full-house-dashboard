@@ -86,7 +86,7 @@ export function takeInventory(hass: HomeAssistant, hide: EntityItem[] = []): Inv
   };
 }
 
-function factOf(
+export function factOf(
   hass: HomeAssistant,
   id: string,
   entry: HassEntityRegistryEntry | undefined,

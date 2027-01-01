@@ -30,7 +30,6 @@ export const KNOWN_FIELDS: Readonly<Record<string, FieldName | "none">> = {
   browser_mod: "none",
   spook: "none",
   sun: "none",
-  backup: "none",
   uptime: "none",
   systemmonitor: "none",
   speedtestdotnet: "technology",

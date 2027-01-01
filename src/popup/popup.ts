@@ -9,6 +9,7 @@ import {
   warningStyle,
 } from "../core/accent";
 import { isPlain, KINDS, modeOf, styleOf } from "../core/tokens";
+import { everydayEntities } from "../core/everyday-values";
 import { discoveryFor, EMPTY_CONFIG, homeOf } from "../cards/base-card";
 import { deviceList, deviceListStyles } from "../cards/device-list";
 import { deviceSwitch } from "../components/switch";
@@ -40,7 +41,15 @@ import {
 import { momentTiles, type MomentTile } from "../core/moment/tiles";
 import { friendlyName, nameInRoom, nameOfDevice, nameOnDevice } from "../core/names";
 import { inUpkeep, partLevels, readingsOf } from "../core/preset";
-import { domainOf, isActive, isUnavailable, lookOf, onlyTells, stateText } from "../core/state";
+import {
+  domainOf,
+  isActive,
+  isSecret,
+  isUnavailable,
+  lookOf,
+  onlyTells,
+  stateText,
+} from "../core/state";
 import { datesOfEvent } from "../core/topics/calendar-days";
 import { watchEvents } from "../core/topics/event-store";
 import type { CalendarEvent } from "../core/topics/events";
@@ -62,7 +71,8 @@ import { frameStyles } from "./frame-styles";
 import { ListedHints } from "./listed-hints";
 import type { PopupEditor } from "./editor/popup-editor";
 
-const MAX_DEVICE_ENTITIES = 12;
+/** What opens the home, lets water or gas flow, or wakes everybody; never with one tap. */
+const ASKING_DOMAINS = ["lock", "valve", "siren", "alarm_control_panel"];
 /** The sections with something to press or to set. */
 const OPERATING: PopupSection[] = ["controls", "members", "upkeep"];
 
@@ -403,7 +413,12 @@ export class FullHousePopup extends LitElement {
   }
 
   private sections(hass: HomeAssistant, entityId: string, saved: PopupSection[]): PopupSection[] {
-    if (this.isReadOnly) return saved.filter((section) => !OPERATING.includes(section));
+    // The controls of an event press nothing, they say what happened.
+    const isTold = domainOf(entityId) === "event";
+    if (this.isReadOnly)
+      return saved.filter(
+        (section) => !OPERATING.includes(section) || (isTold && section === "controls"),
+      );
     const sections = withNeededControls(hass, entityId, this.dashboard, saved);
     const isDue =
       this.wasDue.get(entityId) ??
@@ -765,8 +780,11 @@ export class FullHousePopup extends LitElement {
       const others = this.others(hass, entityId, all);
       const isKnown = presetOf(hass, entityId, this.dashboard.hide) !== undefined;
       // Home Assistant's own row would unlock, or switch a machine off, with one tap; our card leads
-      // to the popup, which asks.
-      const asks = (id: string): boolean => domainOf(id) === "lock" || this.isSocket(hass, id);
+      // to the popup, which asks. Its row for a secret text would also hold that text.
+      const asks = (id: string): boolean =>
+        ASKING_DOMAINS.includes(domainOf(id)) ||
+        isSecret(hass.states[id]) ||
+        this.isSocket(hass, id);
       const guarded = others.filter(asks);
       const rows = others.filter((id) => !asks(id));
       return others.length === 0
@@ -788,6 +806,8 @@ export class FullHousePopup extends LitElement {
           );
     }
     if (section === "history") {
+      // Its texts of the last day would stand there.
+      if (isSecret(hass.states[entityId])) return nothing;
       const isOfPart = partsOnlyOf(discoveryFor(hass, this.dashboard), entityId);
       const title = [t(hass, "history"), isOfPart && nameOnDevice(hass, entityId)];
       return this.block(
@@ -825,11 +845,12 @@ export class FullHousePopup extends LitElement {
       ...(hasUpkeep && upkeep ? inUpkeep(upkeep) : []),
     ];
     const parts = partsOfLight(this.home(hass), entityId).filter((id) => id !== undefined);
-    const all = new Set(parts.flatMap((id) => deviceEntities(hass, id, hide)));
-    return [...all]
+    const all = new Set(parts.flatMap((id) => deviceEntities(hass, id, hide, true)));
+    const entries = [...all]
       .filter((id) => !shown.includes(id) && !parts.includes(id))
       .filter((id) => !this.isReadOnly || onlyTells(id))
-      .slice(0, MAX_DEVICE_ENTITIES);
+      .map((id) => hass.entities[id]!);
+    return everydayEntities(hass, entries);
   }
 
   private controls(hass: HomeAssistant, entityId: string): TemplateResult | typeof nothing {

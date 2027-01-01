@@ -24,12 +24,7 @@ const SHOWN = /^(?!battery$|candidate$|field:[^:]+:(open|left_out)$)/;
 function wordFor(place: string): string {
   const [kind, name = ""] = place.split(":");
   if (kind === "danger") return "security";
-  if (kind === "field")
-    return ["activity", "health"].includes(name)
-      ? "people"
-      : name === "development"
-        ? "technology"
-        : name;
+  if (kind === "field") return name === "development" ? "projects" : name;
   return kind!;
 }
 
@@ -42,6 +37,12 @@ const SAME: Record<string, string[]> = {
   security: ["room"],
   weather: ["room", "environment"],
 };
+/** Two words of the judges for the same page. */
+const ALIKE: Record<string, string[]> = {
+  people: ["activity", "health"],
+  activity: ["people"],
+  health: ["people"],
+};
 
 export interface Finding {
   id: string;
@@ -49,6 +50,11 @@ export interface Finding {
   error: "missing" | "elsewhere" | "needless" | "";
   expected: string[];
   found: string[];
+  /** Whether one of the named places is meant, without taking the room for a page of its own. */
+  isStrictlyRight: boolean;
+  /** Whether a value that both judges put first is shown without opening anything. */
+  isMainShown: boolean;
+  isOfHome: boolean;
   missingValues: string[];
   wrongValues: string[];
 }
@@ -61,9 +67,13 @@ export function judged(device: TestDevice, report: DeviceReport, a: Answer, b: A
     ...new Set(shown.flatMap(([, places]) => places.filter((p) => SHOWN.test(p)).map(wordFor))),
   ];
   const expected = [...new Set([a.place, b.place, ...a.also, ...b.also])];
-  const accepted = new Set(expected.flatMap((place) => [place, ...(SAME[place] ?? [])]));
+  const accepted = new Set(
+    expected.flatMap((place) => [place, ...(SAME[place] ?? []), ...(ALIKE[place] ?? [])]),
+  );
+  const named = new Set(expected.flatMap((place) => [place, ...(ALIKE[place] ?? [])]));
   const isNone = a.place === "none" && b.place === "none";
-  const mayBeNone = a.place === "none" || b.place === "none" || expected.includes("none");
+  // One judge alone cannot excuse that nothing is shown.
+  const mayBeNone = [a, b].every(({ place, also }) => [place, ...also].includes("none"));
   const both = (key: "first" | "wrong"): string[] => a[key].filter((id) => b[key].includes(id));
   const ids = new Set(device.entities.filter(({ disabled }) => !disabled).map(({ id }) => id));
   const visible = new Set(shown.map(([id]) => id));
@@ -78,6 +88,10 @@ export function judged(device: TestDevice, report: DeviceReport, a: Answer, b: A
     error,
     expected,
     found,
+    isStrictlyRight:
+      error === "" && (found.length === 0 || found.some((place) => named.has(place))),
+    isMainShown: both("first").length === 0 || both("first").some((id) => visible.has(id)),
+    isOfHome: !isNone,
     // What leads to a popup that lists it is one tap away.
     missingValues: both("first").filter(
       (id) => ids.has(id) && !visible.has(id) && !inPopups.has(id),
@@ -109,12 +123,16 @@ if (import.meta.main) {
   let firsts = 0;
   for (const device of read<TestDevice[]>(devicesPath)) {
     const [a, b] = [first.get(device.id), second.get(device.id)];
-    if (!a || !b) continue;
+    const report = reports.get(device.id);
+    if (!a || !b || !report) continue;
     firsts += a.first.filter((id) => b.first.includes(id)).length;
-    findings.push(judged(device, reports.get(device.id)!, a, b));
+    findings.push(judged(device, report, a, b));
   }
   const count = (error: string): number => findings.filter((f) => f.error === error).length;
   const share = (part: number, whole: number): number => Math.round((1000 * part) / whole) / 10;
+  const ofHome = findings.filter(({ isOfHome }) => isOfHome);
+  const shareOf = (fits: (finding: Finding) => boolean): number =>
+    share(ofHome.filter(fits).length, ofHome.length);
   const missingValues = findings.flatMap((finding) => finding.missingValues).length;
   console.log({
     judged: findings.length,
@@ -122,6 +140,10 @@ if (import.meta.main) {
     elsewhere: count("elsewhere"),
     needless: count("needless"),
     rightPercent: share(count(""), findings.length),
+    ofHome: ofHome.length,
+    ofHomeRightPercent: shareOf(({ error }) => error === ""),
+    ofHomeStrictPercent: shareOf(({ isStrictlyRight }) => isStrictlyRight),
+    ofHomeRightWithMainValuePercent: shareOf((f) => f.error === "" && f.isMainShown),
     values: firsts,
     valuesReachedPercent: share(firsts - missingValues, firsts),
     wrongValues: findings.flatMap((finding) => finding.wrongValues).length,

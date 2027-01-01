@@ -180,6 +180,7 @@ export const cs: Locale = {
   lower: "Snížit",
   remote_activity: "Aktivita",
   no_event_yet: "Zatím nic",
+  not_used_yet: "Zatím nepoužito",
   installed_version: "Nainstalovaná verze",
   latest_version: "Nejnovější verze",
   edit_popup: "Přizpůsobit vyskakovací okno",
@@ -373,6 +374,7 @@ export const cs: Locale = {
   title_servers: "Servery",
   title_storage: "Úložiště",
   title_internet: "Internet",
+  title_network: "Síť a služby",
   build_failed: "Sestavení selhalo",
   build_running: "Sestavení probíhá",
   tickets_critical: {

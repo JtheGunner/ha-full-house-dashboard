@@ -73,12 +73,18 @@ const SWITCHED: Record<string, { TURN_ON: number; TURN_OFF: number } | undefined
 export const isSwitchedOn = (state: HassEntityState): boolean =>
   !["off", "standby", "unknown", "unavailable"].includes(state.state);
 
+/** Some thermostats claim a switch without a mode for it; Home Assistant then refuses the call. */
+function hasModeToSwitch({ attributes: { hvac_modes } }: HassEntityState): boolean {
+  return !Array.isArray(hvac_modes) || hvac_modes.includes("off") || hvac_modes.length > 1;
+}
+
 /** Whether a device can be switched to the other state. */
 export function canSwitch(state: HassEntityState): boolean {
   const domain = state.entity_id.split(".")[0] ?? "";
   if (!(domain in SWITCHED) || state.state === "unavailable") return false;
   // One tap must not set off a siren: its controls ask first, the switch only silences it.
   if (domain === "siren" && !isSwitchedOn(state)) return false;
+  if (domain === "climate" && !hasModeToSwitch(state)) return false;
   const features = SWITCHED[domain];
   return !features || supports(state, isSwitchedOn(state) ? features.TURN_OFF : features.TURN_ON);
 }

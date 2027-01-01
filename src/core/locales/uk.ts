@@ -186,6 +186,7 @@ export const uk: Locale = {
   lower: "Зменшити",
   remote_activity: "Активність",
   no_event_yet: "Поки нічого",
+  not_used_yet: "Ще не використовувалося",
   installed_version: "Встановлена версія",
   latest_version: "Остання версія",
   edit_popup: "Налаштувати спливне вікно",
@@ -378,6 +379,7 @@ export const uk: Locale = {
   title_servers: "Сервери",
   title_storage: "Сховище",
   title_internet: "Інтернет",
+  title_network: "Мережа та служби",
   build_failed: "Збірка не вдалася",
   build_running: "Збірка триває",
   tickets_critical: {

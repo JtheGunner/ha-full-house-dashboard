@@ -1,4 +1,5 @@
 /** What the pages Projects and Technology have in common. */
+import { relative } from "../ago";
 import type { FullHouseConfig, PageField } from "../config";
 import type { FieldTopic, Origin } from "../discovery/field-topics";
 import { integrationName } from "../found/rest";
@@ -86,16 +87,6 @@ function daysBetween(hass: HomeAssistant, date: Date, now: Date): number {
   days.set(key, format);
   const numberOf = (time: Date): number => Date.parse(format.format(time)) / DAY;
   return Math.max(0, Math.round(numberOf(now) - numberOf(date)));
-}
-
-const relatives = new Map<string, Intl.RelativeTimeFormat>();
-
-function relative(hass: HomeAssistant, value: number, unit: Intl.RelativeTimeFormatUnit): string {
-  const language = languageOf(hass);
-  const format =
-    relatives.get(language) ?? new Intl.RelativeTimeFormat(language, { numeric: "auto" });
-  relatives.set(language, format);
-  return format.format(-value, unit);
 }
 
 /** Such as "today", "yesterday" or "3 days ago". */

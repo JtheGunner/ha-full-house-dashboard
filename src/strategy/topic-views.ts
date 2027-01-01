@@ -44,7 +44,7 @@ export function topicSections(
   ];
   const title = {
     ...heading(config, t(hass, "topics")),
-    ...(tiles.length === 0 && { for_field_topics: true }),
+    ...(tiles.length === 0 && { for_field_topics: fieldTiles.map(({ topic }) => topic) }),
   };
   return {
     hasToday: today !== undefined,

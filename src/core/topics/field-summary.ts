@@ -2,11 +2,20 @@
 import type { FieldTile } from "../discovery/field-topics";
 import { t } from "../i18n";
 import { nameOfDevice } from "../names";
+import { stateText } from "../state";
 import type { HomeAssistant } from "../types";
 import { dayText, type FieldLine } from "./field-pages";
-import { activeAt, projectNeeds, sortedProjects } from "./projects";
+import { activeAt, plainLine, projectNeeds, sortedProjects } from "./projects";
 import type { Summary } from "./summary";
-import { serverLines, storageLines, technologyNeeds } from "./technology";
+import {
+  connectionLine,
+  isStopped,
+  keeperLines,
+  serverLines,
+  serviceLines,
+  storageLines,
+  technologyNeeds,
+} from "./technology";
 
 /** Everything on the page that needs the user; on a shared page, machines come first. */
 export const fieldNeeds = (
@@ -34,25 +43,49 @@ export function fieldSummary(
       isQuiet: false,
     };
   const { development, technology } = tile;
+  const pieces = [
+    ...(technology ? machinesText(hass, technology) : []),
+    ...(development ? projectsText(hass, development, now) : []),
+  ];
   return {
-    figure: t(hass, technology ? "all_running" : "quiet"),
-    line: [
-      ...(technology ? machinesText(hass, technology) : []),
-      ...(development ? projectsText(hass, development, now) : []),
-    ].join(" · "),
+    figure: technology ? machinesFigure(hass, technology) : t(hass, "quiet"),
+    line: (pieces.length === 0 && technology ? firstThing(hass, technology) : pieces).join(" · "),
     isQuiet: true,
   };
 }
 
-function machinesText(
-  hass: HomeAssistant,
-  technology: NonNullable<FieldTile["technology"]>,
-): string[] {
+type Machines = NonNullable<FieldTile["technology"]>;
+
+/** Nothing runs where every server was stopped and nothing else is there to say more. */
+function machinesFigure(hass: HomeAssistant, technology: Machines): string {
+  const { servers, storages, lines } = technology;
+  const isResting =
+    servers.length > 0 &&
+    servers.every((server) => isStopped(hass, server)) &&
+    storages.every(({ thing }) => servers.some((server) => server.thing === thing)) &&
+    lines.length === 0 &&
+    serviceLines(hass, technology).count === 0;
+  return isResting ? stateText(hass, hass.states[servers[0]!.running!]) : t(hass, "all_running");
+}
+
+function machinesText(hass: HomeAssistant, technology: Machines): string[] {
   const [servers, storages] = [serverLines(hass, technology), storageLines(hass, technology)];
   return [
     ...(servers.length > 0 ? [t(hass, "count_servers", { count: servers.length })] : []),
     ...(storages.length > 0 ? [t(hass, "count_storages", { count: storages.length })] : []),
   ];
+}
+
+/** Where there is neither a server nor a storage nor a project, what the first thing says. */
+function firstThing(hass: HomeAssistant, technology: Machines): string[] {
+  const { count } = serviceLines(hass, technology);
+  if (count > 0) return [t(hass, "services_running", { count })];
+  const [first] = [
+    ...technology.lines.map((line) => connectionLine(hass, line)),
+    ...keeperLines(hass, technology),
+    ...technology.others.map((id) => plainLine(hass, id)),
+  ];
+  return first ? [`${first.name}: ${first.text}`] : [];
 }
 
 /** The project that somebody worked on last, else how many there are. */
@@ -116,7 +149,14 @@ export function watchedOfField(tile: FieldTile): Watched {
       status,
       running,
     ]) ?? []),
-    ...(technology?.storages.flatMap(({ id, used, free, total }) => [id, used, free, total]) ?? []),
+    ...(technology?.storages.flatMap(({ id, used, free, total, sizes, running }) => [
+      ...[id, used, free, total, running],
+      ...(sizes ? [...sizes.used, ...sizes.total] : []),
+    ]) ?? []),
+    // The tile names them where there is no server and no storage.
+    ...(technology?.keepers.flatMap(({ entities }) => entities) ?? []),
+    ...(technology?.others ?? []),
+    ...(technology?.services ?? []),
   ]);
   const page = ids([
     ...needs,
@@ -126,7 +166,6 @@ export function watchedOfField(tile: FieldTile): Watched {
       open,
     ]),
     ...(development?.accounts ?? []).flatMap(({ commits, solved }) => [commits?.id, solved?.id]),
-    ...(technology?.services ?? []),
     ...(technology?.lines ?? []).flatMap(({ down, up, latency, others, unclear }) => [
       down,
       up,
@@ -135,7 +174,6 @@ export function watchedOfField(tile: FieldTile): Watched {
       ...unclear,
     ]),
     ...(development?.others ?? []),
-    ...(technology?.others ?? []),
   ]);
   const watched = { needs, page };
   known.set(tile, watched);

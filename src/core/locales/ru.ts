@@ -186,6 +186,7 @@ export const ru: Locale = {
   lower: "Уменьшить",
   remote_activity: "Активность",
   no_event_yet: "Пока ничего",
+  not_used_yet: "Ещё не использовалось",
   installed_version: "Установленная версия",
   latest_version: "Последняя версия",
   edit_popup: "Настроить всплывающее окно",
@@ -379,6 +380,7 @@ export const ru: Locale = {
   title_servers: "Серверы",
   title_storage: "Хранилище",
   title_internet: "Интернет",
+  title_network: "Сеть и службы",
   build_failed: "Сборка не удалась",
   build_running: "Сборка выполняется",
   tickets_critical: {

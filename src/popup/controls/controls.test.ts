@@ -123,6 +123,48 @@ describe("fh-climate-controls", () => {
     ]);
   });
 
+  it("sends no range with an unknown end", async () => {
+    const { element, calls } = await controls(
+      "fh-climate-controls",
+      thermostat(
+        {
+          supported_features: CLIMATE.RANGE,
+          temperature: null,
+          target_temp_low: 21,
+          target_temp_high: null,
+        },
+        "heat_cool",
+      ),
+    );
+    expect(findAll(element, ".target").map(textOf)).toEqual(["21°", "–"]);
+    for (const button of findAll<HTMLButtonElement>(element, ".range button"))
+      expect(button.disabled).toBe(true);
+    press(element, "Heat to: Cooler");
+    expect(sent(calls)).toEqual([]);
+  });
+
+  it("never lets the lower end of a range pass the upper one", async () => {
+    const { element, calls } = await controls(
+      "fh-climate-controls",
+      thermostat(
+        {
+          supported_features: CLIMATE.RANGE,
+          temperature: null,
+          target_temp_low: 21,
+          target_temp_high: 22,
+          target_temp_step: 1,
+        },
+        "heat_cool",
+      ),
+    );
+    press(element, "Heat to: Warmer");
+    press(element, "Heat to: Warmer");
+    press(element, "Cool to: Cooler");
+    expect(sent(calls)).toEqual([
+      ["set_temperature", { target_temp_low: 22, target_temp_high: 22 }],
+    ]);
+  });
+
   it("offers fan, preset and air direction where the device has them", async () => {
     const { element, calls } = await controls(
       "fh-climate-controls",

@@ -5,11 +5,20 @@ import {
   type FullHouseConfig,
   type TopicsConfig,
 } from "./config";
+import { applianceOf, makesSteam, type Appliance } from "./discovery/appliance";
 import { BROWSERS } from "./discovery/integrations";
 import { languageOf } from "./i18n";
 import { activePairs, areaIdOf, partsOfLight, shownId, type LightPairs } from "./light-pairs";
 import { roomGroups, type DeviceGroup } from "./room-groups";
-import { readingsOfDevice } from "./room-readings";
+import {
+  byWorth,
+  entityOf,
+  isMainSwitch,
+  isTechnical,
+  measuresAir,
+  type Entity,
+} from "./everyday-values";
+import { isOnlySetting, mainValues, readingsBesideAir, readingsOfDevice } from "./room-readings";
 import { reportedState } from "./state";
 import { ROOM_COLORS } from "./tokens";
 import type { HassArea, HassEntityRegistryEntry, HomeAssistant } from "./types";
@@ -30,6 +39,11 @@ export interface Room {
   media: string[];
   devices: string[];
   presence: string[];
+  /**
+   * What else the devices of `presence` tell in the same way, by the listed sensor. Nothing says
+   * which of them is the result, so somebody is there as soon as one says so.
+   */
+  presenceParts?: Record<string, string[]>;
   openings: string[];
   /** The leading value of each device that none of these lists shows, such as a meter or a button. */
   readings: string[];
@@ -67,6 +81,8 @@ const DEVICE_DOMAINS = [
 ];
 /** Kinds that heat. */
 const HEATING_DOMAINS = ["climate", "water_heater"];
+/** What has a player only to speak or to ring. */
+export const WITH_A_SPEAKER = ["vacuum", "lawn_mower", "lock"];
 /** A switch or contact on a device of these domains is a setting of that device. */
 export const LEADING_DOMAINS = [
   "light",
@@ -82,7 +98,7 @@ export const LEADING_DOMAINS = [
   "lock",
   "camera",
 ];
-/** Raw readings that presence sensors offer next to their result. */
+/** Only chooses which of several that say the same in the same way gives its name to the device. */
 const RAW_PRESENCE = /module|target|_pin|moving|still|zone/;
 const LOW_BATTERY = 20;
 
@@ -214,10 +230,20 @@ export function looseKinds(
   });
 }
 
+/** Kinds that a device can have beside what it is there for. */
+const SIDE_DOMAINS = ["switch", "light", "binary_sensor"];
+const isBeside = (shown: ReadonlySet<string>): boolean =>
+  [...shown].every((domain) => SIDE_DOMAINS.includes(domain));
+/** Kinds that say all about their device; only these need no card for its values. */
+const SUFFICIENT = ["vacuum", "lawn_mower", "fan", "humidifier", "media_player", "camera", "plant"];
+const saysAll = (shown: ReadonlySet<string> | undefined): boolean =>
+  !!shown && SUFFICIENT.some((domain) => shown.has(domain));
+
 class HomeBuilder {
   private readonly hiddenIds: Set<string>;
   private readonly screens: ReadonlySet<string>;
   private readonly byDevice = new Map<string, HassEntityRegistryEntry[]>();
+  private readonly appliances = new Map<string, Appliance | undefined>();
   private readonly readingsByLead: Record<string, string[]> = {};
 
   constructor(
@@ -250,16 +276,8 @@ class HomeBuilder {
     const isLamp = (id: string): boolean => lights.has(id) && !this.screens.has(id);
     const lightPairs = activePairs(this.hass, this.config, isLamp);
     const leftOut = entityIdSet(this.config.topics?.leave_out);
-    const byArea = new Map<string, string[]>();
-    for (const entry of main) {
-      const area = areaIdOf(this.hass, entry.entity_id);
-      if (!area) continue;
-      const list = byArea.get(area);
-      if (list) list.push(entry.entity_id);
-      else byArea.set(area, [entry.entity_id]);
-    }
     return {
-      rooms: this.rooms(byArea, lightPairs),
+      rooms: this.rooms(this.byArea(main), this.byArea(known), lightPairs),
       lightPairs,
       readings: this.readingsByLead,
       batteries: this.batteries(known),
@@ -271,10 +289,27 @@ class HomeBuilder {
     };
   }
 
-  private rooms(byArea: Map<string, string[]>, lightPairs: LightPairs): Room[] {
+  private byArea(entries: HassEntityRegistryEntry[]): Map<string, string[]> {
+    const byArea = new Map<string, string[]>();
+    for (const { entity_id: id } of entries) {
+      const area = areaIdOf(this.hass, id);
+      if (!area) continue;
+      const list = byArea.get(area);
+      if (list) list.push(id);
+      else byArea.set(area, [id]);
+    }
+    return byArea;
+  }
+
+  /** `known` has the settings and diagnostics as well. */
+  private rooms(
+    main: Map<string, string[]>,
+    known: Map<string, string[]>,
+    lightPairs: LightPairs,
+  ): Room[] {
     return areasInOrder(this.hass, this.config)
       .filter((area) => !this.config.rooms?.[area.area_id]?.hide)
-      .map((area) => this.room(area.area_id, byArea.get(area.area_id) ?? [], lightPairs))
+      .map(({ area_id: id }) => this.room(id, main.get(id) ?? [], known.get(id) ?? [], lightPairs))
       .filter((room) => room !== undefined)
       .map((room, index) => ({
         ...room,
@@ -291,6 +326,7 @@ class HomeBuilder {
   private room(
     areaId: string,
     ids: string[],
+    known: string[],
     allPairs: LightPairs,
   ): Omit<Room, "color"> | undefined {
     const area = this.hass.areas[areaId]!;
@@ -311,17 +347,27 @@ class HomeBuilder {
       lights,
       lightMembers: members,
       lightPairs,
-      climates: HEATING_DOMAINS.flatMap(of),
+      climates: HEATING_DOMAINS.flatMap(of).filter((id) => !this.servesAppliance(id)),
       covers: of("cover"),
-      media: of("media_player"),
+      media: of("media_player").filter((id) => !this.hasOther(id, WITH_A_SPEAKER)),
       devices: this.devices(ids),
-      presence: this.presence(of("binary_sensor")),
+      ...this.presence(of("binary_sensor")),
       openings: of("binary_sensor").filter(
-        (id) => OPENING_CLASSES.includes(this.classOf(id)) && !this.belongsToLeadingDevice(id),
+        (id) =>
+          OPENING_CLASSES.includes(this.classOf(id)) &&
+          !this.belongsToLeadingDevice(id) &&
+          // The door of a washing machine is no opening of the home.
+          this.applianceWith(id)?.kind !== "machine",
       ),
-      ...this.air(area.temperature_entity_id, area.humidity_entity_id, of("sensor"), of("climate")),
+      ...this.air(
+        area.temperature_entity_id,
+        area.humidity_entity_id,
+        of("sensor"),
+        of("climate").filter((id) => !this.servesAppliance(id)),
+      ),
     };
-    const readings = this.readings(ids, [
+    const head = [room.temperature, room.humidity].filter((id) => id !== undefined);
+    const shown = [
       ...room.lights,
       ...Object.values(members).flat(),
       ...Object.values(lightPairs),
@@ -331,8 +377,9 @@ class HomeBuilder {
       ...room.devices,
       ...room.presence,
       ...room.openings,
-      ...[room.temperature, room.humidity].filter((id) => id !== undefined),
-    ]);
+    ];
+    const readings = this.readings(known, shown, head);
+    room.devices = this.withoutExtraSwitches(room.devices, readings);
     const isRoom = [room.lights, room.climates, room.covers, room.presence, room.openings].some(
       (list) => list.length > 0,
     );
@@ -340,20 +387,30 @@ class HomeBuilder {
   }
 
   /** One value for each device that is nowhere else in the room. */
-  private readings(ids: string[], shown: string[]): string[] {
+  private readings(ids: string[], shown: string[], head: string[]): string[] {
     const deviceOf = (id: string): string => this.hass.entities[id]?.device_id ?? id;
-    const taken = new Set(shown.map(deviceOf));
+    const kinds = new Map<string, Set<string>>();
+    for (const id of shown) {
+      const device = deviceOf(id);
+      // A lamp that only shows that a charger is on says nothing about it.
+      if (domainOf(id) === "light" && isTechnical(this.entity(id))) continue;
+      kinds.set(device, (kinds.get(device) ?? new Set()).add(domainOf(id)));
+    }
+    const inHead = new Set(head.map(deviceOf));
     const things = new Map<string, HassEntityRegistryEntry[]>();
     for (const id of ids) {
       const device = deviceOf(id);
-      if (taken.has(device) || this.hass.devices[device]?.entry_type === "service") continue;
+      const isShown = saysAll(kinds.get(device)) && !this.applianceWith(id);
+      if (isShown || this.hass.devices[device]?.entry_type === "service") continue;
       const list = things.get(device);
       const entry = this.hass.entities[id]!;
       if (list) list.push(entry);
       else things.set(device, [entry]);
     }
-    return [...things.values()].flatMap((entries) => {
-      const values = readingsOfDevice(this.hass, entries);
+    return [...things].flatMap(([device, entries]) => {
+      const values =
+        this.applianceWith(entries[0]!.entity_id)?.values ??
+        this.valuesBeside(entries, kinds.get(device), inHead.has(device));
       const [lead] = values;
       if (lead === undefined) return [];
       this.readingsByLead[lead] = values;
@@ -361,32 +418,100 @@ class HomeBuilder {
     });
   }
 
+  private valuesBeside(
+    entries: HassEntityRegistryEntry[],
+    shown: ReadonlySet<string> | undefined,
+    isInHead: boolean,
+  ): string[] {
+    if (shown)
+      return mainValues(this.hass, entries, {
+        isOnlyCharge: !isBeside(shown),
+        hasDetector: shown.has("binary_sensor"),
+      });
+    return isInHead ? readingsBesideAir(this.hass, entries) : readingsOfDevice(this.hass, entries);
+  }
+
+  /** What only sets up a device whose values stand on a card is in the popup of that card. */
+  private withoutExtraSwitches(devices: string[], readings: string[]): string[] {
+    const deviceOf = (id: string): string | null | undefined => this.hass.entities[id]?.device_id;
+    const told = new Set(readings.map(deviceOf));
+    return devices.filter(
+      (id) => domainOf(id) !== "switch" || !told.has(deviceOf(id)) || isMainSwitch(this.entity(id)),
+    );
+  }
+
+  /** The appliance that an entity is a part of, whose state or temperature stands for it. */
+  private applianceWith(id: string): Appliance | undefined {
+    const device = this.hass.entities[id]?.device_id;
+    if (!device) return undefined;
+    if (!this.appliances.has(device)) {
+      const entries = (this.byDevice.get(device) ?? []).filter(
+        ({ entity_id }) => !this.hiddenIds.has(entity_id),
+      );
+      this.appliances.set(device, applianceOf(this.hass, entries));
+    }
+    return this.appliances.get(device);
+  }
+
+  /** Whether it sets how cold a fridge or how hot the steam of a coffee machine is, not the room. */
+  private servesAppliance(id: string): boolean {
+    const key = this.hass.entities[id]?.translation_key ?? "";
+    return this.applianceWith(id)?.kind === "cooler" || makesSteam(key);
+  }
+
   private devices(ids: string[]): string[] {
     const devices = ids.filter((id) => DEVICE_DOMAINS.includes(domainOf(id)));
+    // The picture of a tablet or the map of a robot; one with a lamp is a camera all the same.
     const cameras = new Set(
-      devices.filter((id) => domainOf(id) === "camera" && this.belongsToOther(id, ["camera"])),
+      devices.filter(
+        (id) => domainOf(id) === "camera" && this.belongsToOther(id, ["camera", "light"]),
+      ),
     );
     const switches = ids.filter(
       (id) =>
         domainOf(id) === "switch" &&
         !this.belongsToLeadingDevice(id) &&
+        !this.applianceWith(id) &&
+        !isOnlySetting(this.byDevice.get(this.hass.entities[id]?.device_id ?? "") ?? []) &&
         !this.siblings(id).some((other) => PRESENCE_CLASSES.includes(this.classOf(other))),
     );
-    return [...devices.filter((id) => !cameras.has(id)), ...switches];
+    return [...devices.filter((id) => !cameras.has(id)), ...this.withoutSettings(switches)];
   }
 
-  /** One sensor per device: its result, not the raw readings next to it. */
-  private presence(ids: string[]): string[] {
-    const best = new Map<string, string>();
-    const score = (id: string): number =>
-      (RAW_PRESENCE.test(id) ? 100 : 0) + PRESENCE_CLASSES.indexOf(this.classOf(id));
+  /** Beside a switch that does something, those for its lamp or for the picture only set it up. */
+  private withoutSettings(switches: string[]): string[] {
+    const isSetting = (id: string): boolean => isTechnical(this.entity(id));
+    const leading = new Set(
+      switches.filter((id) => !isSetting(id)).map((id) => this.hass.entities[id]?.device_id),
+    );
+    return switches.filter(
+      (id) => !isSetting(id) || !leading.has(this.hass.entities[id]?.device_id),
+    );
+  }
+
+  /**
+   * One sensor per device, with those of the same class beside it. A raw reading or a zone is never
+   * on without the result, so all of them together say the same as the result, whichever that is.
+   */
+  private presence(ids: string[]): Pick<Room, "presence" | "presenceParts"> {
+    const byDevice = new Map<string, string[]>();
     for (const id of ids) {
       if (!PRESENCE_CLASSES.includes(this.classOf(id)) || this.belongsToLeadingDevice(id)) continue;
       const key = this.hass.entities[id]?.device_id ?? id;
-      const current = best.get(key);
-      if (current === undefined || score(id) < score(current)) best.set(key, id);
+      byDevice.set(key, [...(byDevice.get(key) ?? []), id]);
     }
-    return [...best.values()];
+    const rank = (id: string): number => PRESENCE_CLASSES.indexOf(this.classOf(id));
+    const isRaw = (id: string): number => Number(RAW_PRESENCE.test(id));
+    const presenceParts: Record<string, string[]> = {};
+    const presence = [...byDevice.values()].map((all) => {
+      const best = Math.min(...all.map(rank));
+      const [lead, ...parts] = all
+        .filter((id) => rank(id) === best)
+        .sort((a, b) => isRaw(a) - isRaw(b));
+      if (parts.length > 0) presenceParts[lead!] = parts;
+      return lead!;
+    });
+    return { presence, presenceParts };
   }
 
   private air(
@@ -396,9 +521,12 @@ class HomeBuilder {
     climates: string[],
   ): Pick<Room, "temperature" | "humidity"> {
     const roomSensors = sensors.filter(
-      (id) => !this.siblings(id).some((other) => this.isPlantReading(other)),
+      (id) =>
+        !this.isOfService(id) && !this.siblings(id).some((other) => this.isPlantReading(other)),
     );
-    const temperatures = roomSensors.filter((id) => this.classOf(id) === "temperature");
+    const temperatures = roomSensors
+      .filter((id) => this.classOf(id) === "temperature" && this.isOfAir(id))
+      .sort((a, b) => byWorth(this.entity(a), this.entity(b)));
     const withHumidity = temperatures.find((id) =>
       this.siblings(id).some((other) => this.classOf(other) === "humidity"),
     );
@@ -410,7 +538,9 @@ class HomeBuilder {
           (id) => typeof this.hass.states[id]?.attributes.current_temperature === "number",
         ) ??
         temperatures[0],
-      humidity: areaHumidity ?? roomSensors.find((id) => this.classOf(id) === "humidity"),
+      humidity:
+        areaHumidity ??
+        roomSensors.find((id) => this.classOf(id) === "humidity" && this.isOfAir(id)),
     };
   }
 
@@ -444,16 +574,37 @@ class HomeBuilder {
 
   /** The settings and reports of a device, such as the child lock of a plug, do not lead it. */
   private belongsToOther(id: string, except: string[]): boolean {
+    return this.hasOther(
+      id,
+      LEADING_DOMAINS.filter((domain) => !except.includes(domain)),
+    );
+  }
+
+  private hasOther(id: string, domains: string[]): boolean {
     return this.siblings(id).some(
-      (other) =>
-        LEADING_DOMAINS.includes(domainOf(other)) &&
-        !except.includes(domainOf(other)) &&
-        !this.hass.entities[other]?.entity_category,
+      (other) => domains.includes(domainOf(other)) && !this.hass.entities[other]?.entity_category,
     );
   }
 
   private belongsToLeadingDevice(id: string): boolean {
     return this.belongsToOther(id, []);
+  }
+
+  private isOfService(id: string): boolean {
+    const device = this.hass.entities[id]?.device_id;
+    return !!device && this.hass.devices[device]?.entry_type === "service";
+  }
+
+  private entity(id: string): Entity {
+    return entityOf(this.hass, this.hass.entities[id]!);
+  }
+
+  private isOfAir(id: string): boolean {
+    const others = this.siblings(id).filter((other) => this.hass.states[other]);
+    return measuresAir(
+      this.entity(id),
+      others.map((other) => this.entity(other)),
+    );
   }
 
   private isPlantReading(id: string): boolean {
@@ -479,11 +630,12 @@ export function isBatteryLow(hass: HomeAssistant, id: string): boolean | undefin
   return Number.isFinite(level) ? level <= LOW_BATTERY : undefined;
 }
 
-/** The main entities of the same device, without its settings and diagnostics. */
+/** The entities of the same device, without its settings and diagnostics unless all are wanted. */
 export function deviceEntities(
   hass: HomeAssistant,
   entityId: string,
   hide: EntityItem[] = [],
+  isWithAll = false,
 ): string[] {
   const device = hass.entities[entityId]?.device_id;
   if (!device) return [];
@@ -495,7 +647,7 @@ export function deviceEntities(
         entry.entity_id !== entityId &&
         !hiddenIds.includes(entry.entity_id) &&
         !entry.hidden &&
-        !entry.entity_category &&
+        (isWithAll || !entry.entity_category) &&
         hass.states[entry.entity_id] !== undefined,
     )
     .map((entry) => entry.entity_id);
@@ -517,6 +669,13 @@ export function batteryOf(hass: HomeAssistant, entityId: string): number | undef
   const level = raw === undefined || raw === null || raw === "" ? NaN : Number(raw);
   return Number.isFinite(level) ? Math.round(level) : undefined;
 }
+
+/** Everything of a room that says whether somebody is there, device by device. */
+export const presenceSensors = ({
+  presence,
+  presenceParts = {},
+}: Pick<Room, "presence" | "presenceParts">): string[][] =>
+  presence.map((id) => [id, ...(presenceParts[id] ?? [])]);
 
 export function roomOf(hass: HomeAssistant, home: Home, entityId: string): Room | undefined {
   const area = areaIdOf(hass, entityId);

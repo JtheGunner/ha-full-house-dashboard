@@ -14,6 +14,7 @@ import {
   looseKinds,
   looseMembers,
   lowBatteries,
+  presenceSensors,
 } from "./home-model";
 
 const config = { type: "custom:full-house" };
@@ -196,6 +197,24 @@ describe("sensors", () => {
     expect(room.presence).toEqual(["binary_sensor.pir", "binary_sensor.radar_presence"]);
   });
 
+  it("knows everything that a presence sensor says in the same way, whatever it is called", () => {
+    const sensorsWith = (...names: string[]) =>
+      presenceSensors(
+        living(
+          names.map((name, index) => ({
+            id: `binary_sensor.${name}`,
+            device: "r",
+            attributes: cls(index === 0 ? "motion" : "occupancy"),
+          })),
+        ),
+      ).map((ids) => ids.sort());
+    expect(sensorsWith("a", "b", "c")).toEqual([["binary_sensor.b", "binary_sensor.c"]]);
+    expect(sensorsWith("x", "ruhend", "ergebnis")).toEqual([
+      ["binary_sensor.ergebnis", "binary_sensor.ruhend"],
+    ]);
+    expect(sensorsWith("only")).toEqual([["binary_sensor.only"]]);
+  });
+
   it("does not take the open window detection of a thermostat for a window", () => {
     const room = living([
       { id: "climate.heating", device: "trv" },
@@ -308,5 +327,93 @@ describe("browsers", () => {
       other.id,
     ]);
     expect([...browsersOf(hass, { show: [{ entity: "light.browser" }] })]).toEqual([other.id]);
+  });
+});
+
+describe("what a room shows of a device", () => {
+  const sensor = (key: string, device_class: string, unit: string, device = "thing") => ({
+    id: `sensor.${key}`,
+    key,
+    device,
+    attributes: { device_class, unit_of_measurement: unit },
+  });
+
+  it("is the charge of a storage, beside which a mere option is no device", () => {
+    const room = living([
+      LAMP,
+      { id: "switch.storage_winter", key: "winter", device: "thing" },
+      sensor("charge", "battery", "%"),
+      sensor("power", "power", "W"),
+    ]);
+    expect(room.devices).toEqual([]);
+    expect(room.readings).toEqual(["sensor.charge"]);
+  });
+
+  it("keeps the switch of a device whose state stands on a card", () => {
+    const room = living([
+      LAMP,
+      { id: "switch.boiler_power", key: "power", device: "thing" },
+      sensor("status", "enum", ""),
+    ]);
+    expect(room.devices).toEqual(["switch.boiler_power"]);
+    expect(room.readings).toEqual(["sensor.status"]);
+  });
+
+  it("is only the switch of a plug that measures its power", () => {
+    const room = living([
+      LAMP,
+      { id: "switch.plug", device: "thing" },
+      sensor("power", "power", "W"),
+    ]);
+    expect(room.devices).toEqual(["switch.plug"]);
+    expect(room.readings).toEqual([]);
+  });
+
+  it("is what the thermometer of the room measures besides the air's warmth", () => {
+    const room = living([
+      LAMP,
+      sensor("temperature", "temperature", "°C"),
+      sensor("humidity", "humidity", "%"),
+      sensor("co2", "carbon_dioxide", "ppm"),
+    ]);
+    expect(room).toMatchObject({
+      temperature: "sensor.temperature",
+      humidity: "sensor.humidity",
+      readings: ["sensor.co2"],
+    });
+  });
+
+  it("takes neither the warmth of a plug nor that of water for the temperature of the room", () => {
+    const room = living([
+      LAMP,
+      sensor("plug_temperature", "temperature", "°C", "plug"),
+      { id: "switch.plug", device: "plug" },
+      sensor("water_temperature", "temperature", "°C", "tank"),
+      sensor("temperature", "temperature", "°C", "air"),
+    ]);
+    expect(room.temperature).toBe("sensor.temperature");
+  });
+
+  it("takes the speaker of a robot for no player", () => {
+    const robot = { device: "robot" };
+    const room = living([LAMP, { id: "vacuum.v", ...robot }, { id: "media_player.v", ...robot }]);
+    expect(room.media).toEqual([]);
+    expect(room.devices).toEqual(["vacuum.v"]);
+  });
+
+  it("leaves out settings that an integration made a device, and those of the picture", () => {
+    const room = living([
+      LAMP,
+      { id: "switch.speaker_mute", device: "mute" },
+      { id: "switch.pump", key: "pump", device: "pump" },
+      { id: "switch.pump_led", key: "led", device: "pump" },
+    ]);
+    expect(room.devices).toEqual(["switch.pump"]);
+  });
+
+  it("keeps a camera with a lamp", () => {
+    const yard = { device: "yard" };
+    const room = living([LAMP, { id: "camera.yard", ...yard }, { id: "light.yard", ...yard }]);
+    expect(room.devices).toEqual(["camera.yard"]);
   });
 });

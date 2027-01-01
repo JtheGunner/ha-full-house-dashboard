@@ -171,7 +171,9 @@ export function controlsFor(
       return html`<fh-siren-controls .hass=${hass} .entity=${entity}></fh-siren-controls>`;
     case "lawn_mower":
       return html`<fh-mower-controls .hass=${hass} .entity=${entity}></fh-mower-controls>`;
+    // Of some machines, only such a sensor tells whether they run.
     case "sensor":
+    case "binary_sensor":
       return isMachine(hass, entity, dashboard)
         ? html`<fh-appliance-controls
             .hass=${hass}

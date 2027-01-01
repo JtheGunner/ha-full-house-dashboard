@@ -90,10 +90,15 @@ describe("the lines of fields", () => {
   });
 
   it("list each source of a clear field without a question", () => {
-    expect(others([...WATCH, ...SERVER])).toEqual([
+    const watch = "shown: Watch | Activity · Recognised, its page follows [leave_out]";
+    const shown = (lines: string[]): string[] => lines.filter((line) => line.startsWith("shown"));
+    expect(shown(admins([...WATCH, ...SERVER]))).toEqual([
       "shown: Server farm | Technology · Recognised by its values [leave_out]",
-      "shown: Watch | Activity · Recognised, its page follows [leave_out]",
+      watch,
     ]);
+    // The page of technology is not for everybody, so nobody else is told of it.
+    expect(others([...WATCH, ...SERVER])).toEqual([watch]);
+    expect(others([...WATCH, ...SERVER], { show_to_everyone: true })).toHaveLength(2);
   });
 
   describe("of Projects and Technology", () => {

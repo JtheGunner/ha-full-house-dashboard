@@ -50,6 +50,42 @@ const view = (entities: FixtureEntity[], language?: string): MachineView =>
   machineOf(...found(entities, language), NOW);
 const needs = (entities: FixtureEntity[]): boolean => needsUser(...found(entities), NOW);
 
+describe("a machine without fixed words", () => {
+  const runs = (state: string): FixtureEntity => ({
+    id: "binary_sensor.washer",
+    device: "washer",
+    key: "running",
+    state,
+    attributes: { device_class: "running" },
+  });
+  const stateOf = (entities: FixtureEntity[]): MachineView["state"] => {
+    const hass = topicHass(entities);
+    return machineOf(
+      hass,
+      itemsOf(hass).find(({ ability }) => ability === "program")!,
+      NOW,
+    ).state;
+  };
+
+  it.each([
+    ["on", "running"],
+    ["off", "off"],
+    ["unavailable", "unreachable"],
+  ])("runs as its sensor says: %s", (state, expected) =>
+    expect(stateOf([runs(state), duration("42")])).toBe(expected),
+  );
+
+  it("trusts a word it knows, and else the sensor that says whether it runs", () => {
+    const told = (word: string): FixtureEntity[] => [
+      { ...part("state", word), id: "sensor.washer" },
+      duration("42"),
+      runs("on"),
+    ];
+    expect(stateOf(told("paused"))).toBe("paused");
+    expect(stateOf(told("Gentle tumbling"))).toBe("running");
+  });
+});
+
 describe("the remaining time of a machine", () => {
   it.each([
     ["42", "min", "42 min"],

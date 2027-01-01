@@ -328,7 +328,7 @@ describe("topics", () => {
       const flag = (entities: FixtureEntity[]): unknown =>
         viewsOf(entities)[0]!.sections[0]!.cards.find(({ heading }) => heading === "Topics")!
           .for_field_topics;
-      expect(flag(CODE)).toBe(true);
+      expect(flag(CODE)).toEqual(["projects"]);
       expect(flag([...DOORS, ...CODE])).toBeUndefined();
     });
   });

@@ -12,7 +12,15 @@ import {
   calendar,
 } from "../../test/homes/parts";
 import { FakeConnection } from "../../test/connection";
-import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
+import {
+  everythingIn,
+  find,
+  findAll,
+  mount,
+  recordCalls,
+  textOf,
+  withState,
+} from "../../test/mount";
 import { bathroom, NOW, RUNNING, WASHER, washer, withSocket } from "../../test/washer";
 import { topicHass } from "../../test/topics";
 import type { MomentContentView } from "../components/moment-content";
@@ -90,6 +98,54 @@ describe("fh-popup", () => {
     expect(findAll(popup, "fh-light-controls")).toHaveLength(1);
     expect(headings(popup)).toEqual(["Single lights", "History"]);
     expect(embedded(popup)).toEqual(["history-graph"]);
+  });
+
+  it.each(["text", "input_text"])("shows a secret %s nowhere", async (domain) => {
+    const secret = "open-sesame-4711";
+    const device = { area: "living", device: "tv" };
+    const hass = fixtureHass({ living: "Living room" }, [
+      { id: "light.lamp", state: "on", area: "living" },
+      { id: "media_player.tv", state: "playing", ...device },
+      { id: "switch.tv", state: "on", ...device },
+      {
+        id: `${domain}.code`,
+        state: secret,
+        ...device,
+        attributes: { friendly_name: "Code", mode: "password" },
+      },
+    ]);
+    hass.formatEntityState = ({ state }) => `<${state}>`;
+    // Like the rows of Home Assistant, which write the states of their entities.
+    const create = vi.fn((config: LovelaceCardConfig) => {
+      const card = document.createElement("div") as unknown as LovelaceCard;
+      const items = (config.entities ?? []) as (string | { entity: string })[];
+      const ids = items.map((item) => (typeof item === "string" ? item : item.entity));
+      card.textContent = ids.map((id) => hass.states[id]!.state).join();
+      return card;
+    });
+    window.loadCardHelpers = async () => ({ createCardElement: create });
+
+    const settled = async (popup: FullHousePopup): Promise<string> => {
+      for (const card of findAll<EmbeddedCard>(popup, "fh-embedded-card")) {
+        await card.loaded;
+        await card.updateComplete;
+      }
+      return everythingIn(document);
+    };
+    const ofDevice = await open(hass, { entityId: "media_player.tv" });
+    const text = await settled(ofDevice);
+    expect(text).toContain("••••••");
+    expect(text).not.toContain(secret);
+    ofDevice.remove();
+
+    const own = await open(hass, { entityId: `${domain}.code` });
+    expect(await settled(own)).not.toContain(secret);
+    expect(textOf(find(own, ".titles"))).toContain("••••••");
+    expect(headings(own)).not.toContain("History");
+    own.remove();
+
+    const told = await open(hass, { title: "TV", icon: "mdi:eye", readings: [`${domain}.code`] });
+    expect(await settled(told)).not.toContain(secret);
   });
 
   it("shows the single lights of a group that no room has", async () => {
@@ -1030,7 +1086,7 @@ describe("the popup of a vacuum", () => {
       popup.remove();
       return list;
     };
-    expect(await listed(["device"])).toEqual(["sensor.filter", "select.mode", "sensor.area"]);
+    expect(await listed(["device"])).toEqual(["select.mode", "sensor.filter", "sensor.area"]);
     expect(await listed(["controls", "device"])).toEqual(["sensor.filter", "sensor.area"]);
     expect(await listed(["upkeep", "device"])).toEqual(["select.mode", "sensor.area"]);
   });
@@ -1106,7 +1162,7 @@ describe("the popup of an air purifier", () => {
   it("shows what it has when no filter is known", async () => {
     const popup = await open(purifier(buzzer, temperature, humidity), { entityId: "fan.a" });
     expect(headings(popup)).toEqual(["More from this device", "History"]);
-    expect(rows(popup)).toEqual(["switch.buzzer", "sensor.temperature", "sensor.humidity"]);
+    expect(rows(popup)).toEqual(["sensor.temperature", "sensor.humidity", "switch.buzzer"]);
   });
 
   it("keeps the other entities when no reading is known", async () => {
@@ -1632,5 +1688,40 @@ describe("the moment area", () => {
     const after = await tiles(popup);
     expect(after).not.toEqual(before);
     expect(after).toEqual(["Final Now"]);
+  });
+});
+
+describe("all that a device offers, in its popup", () => {
+  const offered = async (entities: FixtureEntity[], entityId: string): Promise<FullHousePopup> => {
+    const hass = fixtureHass(
+      { living: "Living room" },
+      entities.map((entity) => ({ area: "living", device: "thing", ...entity })),
+    );
+    return open(hass, { entityId });
+  };
+  const ownCards = (popup: FullHousePopup): string[] =>
+    findAll<EntityCard>(popup, "fh-entity-card").map(
+      (card) => (card as unknown as { config: { entity: string } }).config.entity,
+    );
+
+  it("opens what lets water flow or wakes everybody with our card, never with one tap", async () => {
+    const popup = await offered(
+      [{ id: "sensor.water", state: "3" }, { id: "valve.main" }, { id: "siren.alarm" }],
+      "sensor.water",
+    );
+    expect(ownCards(popup).sort()).toEqual(["siren.alarm", "valve.main"]);
+  });
+
+  it("says what a remote control did, also where it only shows", async () => {
+    const hass = fixtureHass({ living: "Living room" }, [
+      {
+        id: "event.knob",
+        state: "2027-01-01T10:00:00+00:00",
+        area: "living",
+        attributes: { event_type: "press", event_types: ["press"], device_class: "button" },
+      },
+    ]);
+    const popup = await open(hass, { entityId: "event.knob", isReadOnly: true });
+    expect(findAll(popup, "fh-event-controls")).toHaveLength(1);
   });
 });

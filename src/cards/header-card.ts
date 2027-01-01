@@ -5,7 +5,7 @@ import type { Layout, Tile } from "../core/discovery/layout";
 import { fieldTileFor, type FieldTile } from "../core/discovery/field-topics";
 import { EveryMinute } from "../core/every-minute";
 import { offerHints } from "../core/hints-place";
-import { lowBatteries, type Room } from "../core/home-model";
+import { lowBatteries, presenceSensors, type Room } from "../core/home-model";
 import { languageOf, t, widestCount, type LocaleKey } from "../core/i18n";
 import {
   formatDegrees,
@@ -436,7 +436,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const ids = home.rooms.flatMap((room) => [
       ...room.lights,
       ...room.openings,
-      ...room.presence,
+      ...presenceSensors(room).flat(),
       ...[room.temperature, room.humidity].filter((id) => id !== undefined),
     ]);
     const own = [...ids, ...home.batteries, ...home.problems, home.weather ?? ""];
@@ -845,7 +845,9 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         text: `${Math.round(humidity)} %`,
         target: { entityId: room.humidity },
       });
-    const occupied = room.presence.find((id) => isActive(hass.states[id]));
+    const occupied = presenceSensors(room)
+      .flat()
+      .find((id) => isActive(hass.states[id]));
     if (occupied)
       chips.push({
         name: "presence",

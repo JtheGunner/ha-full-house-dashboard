@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FixtureEntity } from "../../test/fixture";
 import { many } from "../../test/homes/parts";
 import {
+  device,
   guest,
   host,
   repository,
@@ -15,6 +16,7 @@ import { limit } from "../../test/speed";
 import { topicHass } from "../../test/topics";
 import type { Page } from "../core/bar";
 import type { FullHouseConfig, TopicsConfig } from "../core/config";
+import type { FieldTopic } from "../core/discovery/field-topics";
 import { markGenerated } from "../core/saved-dashboard";
 import { forgetDashboards } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
@@ -494,6 +496,28 @@ describe("fh-field-page-card", () => {
       expect(await readings()).toEqual(["a", "b"]);
     });
 
+    it("names the one project that has some, and opens it", async () => {
+      const hass = at([...repository("a", { pulls: 2 }), ...PROJECTS]);
+      await press(await page({ hass }), "2 pull requests");
+      expect((await popup()).stack).toEqual([
+        { entityId: "sensor.a_open_pull_requests", isReadOnly: true },
+      ]);
+    });
+
+    it("lists what a router says, without its switches", async () => {
+      const router = device("gate", "mystery_gate", [
+        ["guest_wifi", "off", {}, "switch"],
+        ["wan_status", "on", { device_class: "connectivity" }, "binary_sensor"],
+      ]);
+      const hass = at([...MACHINES, ...router]);
+      const element = await page({ hass, topic: "technology" });
+      expect(content(element)).toContain("## Network and services");
+      await press(element, "gate");
+      expect((await popup()).stack).toMatchObject([
+        { title: "gate", readings: ["binary_sensor.gate_wan_status", "switch.gate_guest_wifi"] },
+      ]);
+    });
+
     it("opens the popup of a single value, which only shows", async () => {
       await press(await page({ hass: at(MACHINES), topic: "technology" }), "pool");
       expect((await popup()).stack).toEqual([
@@ -562,7 +586,10 @@ describe("the other cards", () => {
   });
 
   it("hide a heading that has no other tile below it", async () => {
-    const heading = (hass: HomeAssistant, forFields: boolean): Promise<HeadingCard> =>
+    const heading = (
+      hass: HomeAssistant,
+      forFields: boolean | FieldTopic[],
+    ): Promise<HeadingCard> =>
       mount("fh-heading-card", {
         hass,
         config: {
@@ -575,6 +602,10 @@ describe("the other cards", () => {
     expect((await heading(at(PROJECTS), true)).hidden).toBe(false);
     expect((await heading(at(PROJECTS, false), true)).hidden).toBe(true);
     expect((await heading(at(PROJECTS, false), false)).hidden).toBe(false);
+    expect((await heading(at(PROJECTS), ["projects"])).hidden).toBe(false);
+    // The tile hides once nothing is there for it any more.
+    expect((await heading(at(PROJECTS), ["technology"])).hidden).toBe(true);
+    expect((await heading(at([]), true)).hidden).toBe(true);
   });
 
   it("do not say that all is good above a tile that needs the user", async () => {

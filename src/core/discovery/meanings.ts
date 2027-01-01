@@ -67,6 +67,9 @@ export const isAboutMedia = ({ key }: Fact): boolean =>
 const isFault = (fact: Fact): boolean =>
   fact.domain === "binary_sensor" && fact.deviceClass === "problem";
 
+/** A price for energy: the currency is any, but the carbon of a unit is no price. */
+const isPriceOfEnergy = ({ unit }: Fact): boolean => /^(?!g|kg)[^\s/]+\/[kM]?Wh$/.test(unit);
+
 const hasAny = (words: ReadonlySet<string>, ...wanted: string[]): boolean =>
   wanted.some((word) => words.has(word));
 
@@ -142,6 +145,7 @@ const RULES: Rule[] = [
       !ENERGY_OF_FOOD.includes(fact.unit) &&
       hasAny(words, "grid", "import", "export", "solar", "production", "tariff"),
   },
+  { field: "energy", name: "price", fits: isPriceOfEnergy },
   { field: "energy", name: "power", fits: (fact) => fact.deviceClass === "power" },
   {
     field: "energy",
@@ -149,7 +153,14 @@ const RULES: Rule[] = [
     fits: (fact) =>
       fact.deviceClass === "energy" && ["Wh", "kWh", "MWh", "GWh"].includes(fact.unit),
   },
-  { field: "environment", name: "air", fits: (fact) => AIR_CLASSES.includes(fact.deviceClass) },
+  {
+    field: "environment",
+    name: "air",
+    fits: (fact, words) =>
+      AIR_CLASSES.includes(fact.deviceClass) ||
+      words.has("aqi") ||
+      (words.has("air") && words.has("quality")),
+  },
   { field: "environment", name: "pollen", fits: (_, words) => words.has("pollen") },
   { field: "environment", name: "uv", fits: (_, words) => words.has("uv") },
   {
@@ -202,6 +213,63 @@ const RULES: Rule[] = [
   },
   { field: "media", name: "player", domains: ["media_player"], fits: () => true },
 ];
+
+interface ServiceRule extends Meaning {
+  domains?: string[];
+  /** `all` is what the service tells besides, which says what a shared word is about. */
+  fits: (fact: Fact, words: ReadonlySet<string>, all: readonly Fact[]) => boolean;
+}
+
+const LENGTHS = ["m", "cm", "mm", "ft", "in"];
+const isAboutWeather = ({ key, deviceClass }: Fact): boolean =>
+  ["precipitation", "precipitation_intensity", "wind_speed"].includes(deviceClass) ||
+  hasAny(new Set(key.split("_")), "precipitation", "thunder");
+
+/**
+ * What only a service can mean, because a device in the home has the same classes and words for
+ * itself: a detector warns of its own room, and a tank has a level of water.
+ */
+const SERVICE_RULES: ServiceRule[] = [
+  {
+    field: "environment",
+    name: "warning",
+    domains: ["binary_sensor"],
+    fits: ({ deviceClass }) => deviceClass === "safety",
+  },
+  {
+    field: "environment",
+    name: "water_level",
+    fits: ({ unit }, words) => words.has("water") && words.has("level") && LENGTHS.includes(unit),
+  },
+  {
+    field: "environment",
+    name: "weather",
+    // A temperature alone can be that of a heating in the cloud.
+    fits: (fact, _, all) =>
+      isAboutWeather(fact) || (fact.deviceClass === "temperature" && all.some(isAboutWeather)),
+  },
+  {
+    field: "energy",
+    name: "consumption",
+    fits: ({ deviceClass }) => ["gas", "water"].includes(deviceClass),
+  },
+  {
+    field: "media",
+    name: "library",
+    // A tracker of code has issues as well, but none about a film.
+    fits: (_, words, all) =>
+      hasAny(words, "requests", "issues") && all.filter(isAboutMedia).length >= 2,
+  },
+];
+
+export function meaningOfService(fact: Fact, all: readonly Fact[]): Meaning | undefined {
+  if (fact.category) return undefined;
+  const words = new Set(fact.key.split("_"));
+  const rule = SERVICE_RULES.find(
+    ({ domains = MEASURING, fits }) => domains.includes(fact.domain) && fits(fact, words, all),
+  );
+  return rule && { field: rule.field, name: rule.name };
+}
 
 export function meaningOf(fact: Fact): Meaning | undefined {
   // Settings and diagnostics say nothing about the home, except that something is wrong.

@@ -1,5 +1,6 @@
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { discoveryOf } from "@src/core/discovery/discovery";
+import { canSwitch } from "@src/core/features";
 import { buildHome } from "@src/core/home-model";
 import type { HomeAssistant } from "@src/core/types";
 import type { FullHousePopup } from "@src/popup/popup";
@@ -32,6 +33,9 @@ export interface DeviceReport {
   doubts: { entity: string; question: string }[];
   error?: string;
 }
+
+/** For check_calls.py: also the popups of entities without a place, and the ends of each scale. */
+const EVERY_POPUP = process.env.COVERAGE_EVERY_POPUP === "1";
 
 const ROOM = "room";
 const ROOM_LISTS = ["climates", "covers", "media", "devices", "presence", "openings"];
@@ -183,20 +187,30 @@ export async function popupOf(hass: HomeAssistant, entityId: string): Promise<Po
       } else if (localName === "fh-slider") {
         const { min = 0, max = 100 } = element as Element & { min?: number; max?: number };
         const value = Math.round(min + (max - min) / 2);
-        element.dispatchEvent(new CustomEvent("fh-change", { detail: { value } }));
+        for (const next of EVERY_POPUP ? [value, min, max] : [value])
+          element.dispatchEvent(new CustomEvent("fh-change", { detail: { value: next } }));
       } else if (localName === "fh-dial") {
-        const { value = 20 } = element as Element & { value?: number };
-        element.dispatchEvent(new CustomEvent("fh-change", { detail: { value } }));
+        const {
+          value = 20,
+          min = value,
+          max = value,
+        } = element as Element & { value?: number; min?: number; max?: number };
+        for (const next of EVERY_POPUP ? [value, min, max] : [value])
+          element.dispatchEvent(new CustomEvent("fh-change", { detail: { value: next } }));
       } else if (localName === "fh-switch") {
         element.dispatchEvent(new CustomEvent("fh-toggle", { detail: { on: true } }));
         element.dispatchEvent(new CustomEvent("fh-toggle", { detail: { on: false } }));
       } else if (localName === "select") {
         const select = element as HTMLSelectElement;
-        const option = [...select.options].find(({ value }) => value && value !== select.value);
-        if (!option) return;
-        select.value = option.value;
-        select.dispatchEvent(new Event("change"));
+        const others = [...select.options].filter(({ value }) => value && value !== select.value);
+        const chosen = EVERY_POPUP ? [others[0], others.at(-1)] : [others[0]];
+        for (const option of chosen) {
+          if (!option) return;
+          select.value = option.value;
+          select.dispatchEvent(new Event("change"));
+        }
       } else if (localName === "input") {
+        if (EVERY_POPUP) typeInto(element as HTMLInputElement);
         element.dispatchEvent(new Event("change"));
       }
       await settle(root);
@@ -210,8 +224,20 @@ export async function popupOf(hass: HomeAssistant, entityId: string): Promise<Po
       ),
     );
     for (const target of targets) labels.push(labelOf(target));
+    const isOff = (element: Element): boolean => !!(element as { disabled?: boolean }).disabled;
+    const waiting = targets.filter(isOff);
     for (const target of targets) if (target.isConnected) await operate(target);
-    if (toggle) await operate(toggle);
+    // What waited for a code can be pressed now.
+    if (EVERY_POPUP) for (const target of waiting) if (target.isConnected) await operate(target);
+    if (toggle) {
+      const { checked = false } = toggle as Element & { checked?: boolean };
+      const press = (on: boolean): boolean =>
+        toggle.dispatchEvent(new CustomEvent("fh-toggle", { detail: { on } }));
+      press(!checked);
+      // The other way counts only if the device has a switch in its other state as well.
+      const state = hass.states[entityId]!;
+      if (canSwitch({ ...state, state: checked ? "off" : "on" })) press(checked);
+    }
     return {
       controls: panels.map(({ localName }) => localName),
       labels: [...new Set(labels.filter(Boolean))],
@@ -222,6 +248,18 @@ export async function popupOf(hass: HomeAssistant, entityId: string): Promise<Po
   } finally {
     popup.remove();
   }
+}
+
+/** Something else than the field has, as a person would type it. */
+function typeInto(field: HTMLInputElement): void {
+  const typed: Record<string, string> = {
+    number: field.max || "1",
+    date: "2027-01-15",
+    time: "12:30",
+    "datetime-local": "2027-01-15T12:30",
+  };
+  field.value = typed[field.type] ?? "1234";
+  field.dispatchEvent(new Event("input"));
 }
 
 /** Sliders and dials have buttons of their own, which do the same. */
@@ -250,14 +288,17 @@ function unique(calls: Call[]): Call[] {
   });
 }
 
+const everyEntity = ({ entities }: TestDevice): string[] =>
+  entities.filter(({ disabled }) => !disabled).map(({ id }) => id);
+
 /** Everything that is measured on one device. */
 export async function reportOf(device: TestDevice): Promise<DeviceReport> {
   const report: DeviceReport = { id: device.id, places: {}, popups: {}, doubts: [] };
   try {
     const hass = homeWith(device);
     Object.assign(report, placesOf(hass));
-    for (const entityId of Object.keys(report.places)) {
-      if (report.places[entityId]!.every((place) => place === "battery")) continue;
+    for (const entityId of EVERY_POPUP ? everyEntity(device) : Object.keys(report.places)) {
+      if (!EVERY_POPUP && report.places[entityId]!.every((place) => place === "battery")) continue;
       try {
         report.popups[entityId] = await popupOf(hass, entityId);
       } catch (error) {

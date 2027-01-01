@@ -41,6 +41,17 @@ describe("canSwitch", () => {
   ])("%s %s with features %i: %s", (id, state, features, expected) => {
     expect(canSwitch(entity(id, state, features))).toBe(expected);
   });
+
+  it.each([
+    [["fan_only"], false],
+    [[], false],
+    [["off", "heat"], true],
+    [["auto", "heat"], true],
+  ])("needs a mode to switch a thermostat to: %j", (hvac_modes, expected) => {
+    const thermostat = entity("climate.a", "heat", CLIMATE.TURN_ON | CLIMATE.TURN_OFF);
+    const attributes = { ...thermostat.attributes, hvac_modes };
+    expect(canSwitch({ ...thermostat, attributes })).toBe(expected);
+  });
 });
 
 describe("isSwitchedOn", () => {

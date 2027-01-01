@@ -1,17 +1,10 @@
-import { purifierPartResets } from "../air-purifier-preset";
 import { entityIdSet, type TopicsConfig } from "../config";
 import { DANGER_CLASSES, LEADING_DOMAINS, OPENING_CLASSES } from "../home-model";
-import { vacuumPartResets } from "../vacuum-preset";
-import { appliancePreset } from "./appliance-preset";
 import type { Fact, Inventory, Thing } from "./inventory";
-import {
-  levelMeaning,
-  namesWearPart,
-  programState,
-  TIME_UNITS,
-  timeMeaning,
-  type LevelMeaning,
-} from "./words";
+import { CLEANING_DOMAINS, isCooler, programIn, type ProgramParts } from "./program";
+import { levelOf } from "./wear";
+
+export type { ProgramParts } from "./program";
 
 /** What something can do for the people in the home. */
 export type AbilityName =
@@ -25,20 +18,6 @@ export type AbilityName =
   | "events"
   | "tasks"
   | "person";
-
-/** The entities of a machine, by what they say about its program. */
-export interface ProgramParts {
-  state: string;
-  remaining?: string;
-  end?: string;
-  progress?: string;
-  program?: string;
-  phase?: string;
-  pause?: string;
-  resume?: string;
-  unload?: string;
-  maintenance?: string;
-}
 
 export interface WearPart {
   sensor: string;
@@ -85,8 +64,6 @@ interface Findings {
   doubts: Omit<Doubt, "thing">[];
 }
 
-const CLEANING_DOMAINS = ["vacuum", "lawn_mower"];
-const DATA_CLASSES = ["data_size", "data_rate"];
 /** Abilities that the kind of an entity says alone. */
 const DOMAIN_ABILITIES: { ability: AbilityName; domains: string[] }[] = [
   { ability: "cleans", domains: CLEANING_DOMAINS },
@@ -120,11 +97,6 @@ const SURROUNDINGS = [
   "connectivity",
   "signal_strength",
 ];
-
-/** `washer_program` and `program_id`, but not `program_finished` or `program_type`. */
-const PROGRAM_KEY = /(^|_)program(_id|_name)?$/;
-/** What a machine does at the moment. It goes on saying so while the machine is paused. */
-const PHASE_KEY = /(^|_)(phase|stage|job_state)(_|$)/;
 
 export function understand(
   inventory: Inventory,
@@ -174,113 +146,29 @@ function simpleAbilities({ facts }: Thing): Findings {
   };
 }
 
-/** Of several with the same meaning, the shortest key is that of the whole device, not of a part. */
-const shortestKey = (facts: Fact[]): Fact | undefined =>
-  facts.reduce<Fact | undefined>(
-    (best, fact) => (best && best.key.length <= fact.key.length ? best : fact),
-    undefined,
-  );
-
-const hasWord =
-  (word: string) =>
-  ({ key }: Fact): boolean =>
-    key.split("_").includes(word);
-
-const knownWords = ({ options }: Fact): number =>
-  options.filter((option) => programState(option)).length;
-
-function tellsProgram({ domain, deviceClass, options }: Fact): boolean {
-  if (domain !== "sensor" || deviceClass !== "enum") return false;
-  const states = new Set(options.map(programState));
-  return (
-    states.has("running") &&
-    (states.has("finished") || states.has("paused") || states.has("waiting"))
-  );
-}
-
-/**
- * Whether the integration that tells the state also measures amounts of data or data rates, so that
- * the device is a computer. A router adds what a washing machine transfers to the device of the
- * machine, which says nothing about it.
- */
-const isComputer = (facts: Fact[], state: Fact): boolean =>
-  facts.some(
-    ({ domain, deviceClass, platform }) =>
-      domain === "sensor" && DATA_CLASSES.includes(deviceClass) && platform === state.platform,
-  );
-
-/** The state whose values say the most. That of the phase counts only where there is no other. */
-function programStateOf(facts: Fact[]): Fact | undefined {
-  const all = facts.filter(tellsProgram);
-  const whole = all.filter(({ key }) => !PHASE_KEY.test(key));
-  const candidates = whole.length > 0 ? whole : all;
-  const most = Math.max(...candidates.map(knownWords));
-  return shortestKey(candidates.filter((fact) => knownWords(fact) === most));
-}
-
-function programOf(thing: Thing, { leftOut, shown }: AnsweredIds): Findings {
-  const { facts } = thing;
-  if (facts.some(({ domain }) => CLEANING_DOMAINS.includes(domain))) return nothing();
-  const state = programStateOf(facts);
-  if (!state) return nothing();
-
-  // What is left of a filter is no remaining time of the program.
-  const sensors = facts.filter(
-    (fact) => fact.domain === "sensor" && fact !== state && !levelOf(fact),
-  );
-  const buttons = facts.filter(({ domain }) => domain === "button");
-  const find = (from: Fact[], matches: (fact: Fact) => boolean): string | undefined =>
-    shortestKey(from.filter(matches))?.id;
-
-  // The class says how the time is given, whatever the key calls it: lg_thinq has a point in time
-  // under the key `remain`.
-  const times = sensors.filter(({ key }) => timeMeaning(key) && !namesWearPart(key));
-  const remaining = find(times, isDuration);
-  const end = find(times, ({ deviceClass }) => deviceClass === "timestamp");
-  const progress = find(
-    sensors.filter(({ unit }) => unit === "%"),
-    hasWord("progress"),
-  );
-  const isAsked = !remaining && !end && !progress;
-  // What the user left out stays a doubt, so that it can be brought back.
-  if (isAsked && !shown.has(state.id) && !leftOut.has(state.id) && isComputer(facts, state))
-    return nothing();
-  if (isAsked && !shown.has(state.id))
-    return { found: [], doubts: [{ entity: state.id, question: "is_program" }] };
-
-  const program: ProgramParts = {
-    state: state.id,
-    remaining,
-    end,
-    progress,
-    program: find(
-      facts.filter((fact) => fact !== state && ["sensor", "select"].includes(fact.domain)),
-      ({ key }) => PROGRAM_KEY.test(key),
-    ),
-    phase: find(
-      sensors,
-      ({ key, deviceClass, unit }) =>
-        PHASE_KEY.test(key) && unit === "" && ["", "enum"].includes(deviceClass),
-    ),
-    pause: find(buttons, hasWord("pause")),
-    resume: find(buttons, hasWord("resume")),
-    ...appliancePreset(thing),
-  };
+function programOf({ facts }: Thing, { leftOut, shown }: AnsweredIds): Findings {
+  const result = programIn(facts);
+  if (!result) return nothing();
+  const { program, isSure, isUnlikely } = result;
+  const { state } = program;
+  if (!isSure && !shown.has(state)) {
+    // What the user left out stays a doubt, so that it can be brought back.
+    if (isUnlikely && !leftOut.has(state)) return nothing();
+    return { found: [], doubts: [{ entity: state, question: "is_program" }] };
+  }
   const entities = Object.values(program).filter((id: string | undefined) => id !== undefined);
   return {
     found: [
-      { ability: "program", entities, program, ...(isAsked && { asked: "is_program" as const }) },
+      { ability: "program", entities, program, ...(!isSure && { asked: "is_program" as const }) },
     ],
     doubts: [],
   };
 }
 
-const isDuration = ({ deviceClass, unit }: Fact): boolean =>
-  deviceClass === "duration" || (deviceClass === "" && TIME_UNITS.includes(unit));
-
 function openingsOf({ facts }: Thing, { shown }: AnsweredIds): Findings {
   const main = facts.filter(({ category }) => !category);
   // The lock or window contact of a thermostat or a car is a function of that device.
+  const isBuilding = !isCooler(facts);
   if (main.some(({ domain }) => LEADING_DOMAINS.includes(domain) && !DOOR_DOMAINS.includes(domain)))
     return nothing();
   const contacts = main.filter(
@@ -297,27 +185,28 @@ function openingsOf({ facts }: Thing, { shown }: AnsweredIds): Findings {
     doubts: [],
   });
   // A door that stands open with its bolt out must not count as closed, so both stay together.
-  if (locksAndCovers.length > 0) return opens([...locksAndCovers, ...contacts]);
+  if (locksAndCovers.length > 0 && isBuilding) return opens([...locksAndCovers, ...contacts]);
   if (contacts.length === 0) return nothing();
   // On a blind or a camera, a contact is a function of the device as well. A lock that is left here
   // is a child lock and says nothing about the device.
   if (main.some(({ domain }) => domain !== "lock" && LEADING_DOMAINS.includes(domain)))
     return nothing();
-  if (main.every(isOfSurroundings)) return opens(contacts);
+  if (main.every(isOfSurroundings) && isBuilding) return opens(contacts);
   const confirmed = contacts.filter(({ id }) => shown.has(id));
   return {
     found:
       confirmed.length > 0
         ? [{ ability: "opens", entities: idsOf(confirmed), asked: "part_of_building" }]
         : [],
+    // The door of a fridge is no question either.
     doubts: contacts
-      .filter(({ id }) => !shown.has(id))
+      .filter(({ id }) => isBuilding && !shown.has(id))
       .map(({ id }) => ({ entity: id, question: "part_of_building" })),
   };
 }
 
 /** It locks the controls of a device, not a door. */
-const isChildLock = hasWord("child");
+const isChildLock = ({ key }: Fact): boolean => key.split("_").includes("child");
 
 const isOfSurroundings = ({ domain, deviceClass }: Fact): boolean =>
   (domain === "sensor" || domain === "binary_sensor") && SURROUNDINGS.includes(deviceClass);
@@ -348,18 +237,3 @@ function wearOf({ facts }: Thing, { shown, used }: AnsweredIds): Findings {
     doubts,
   };
 }
-
-/** What a sensor says about a part that wears out, or nothing when it names none. */
-function levelOf(fact: Fact): { meaning: LevelMeaning; resets?: string[] } | undefined {
-  if (!isLevel(fact)) return undefined;
-  const resets = vacuumPartResets(fact.key) ?? purifierPartResets(fact.key);
-  // The presets know only sensors for what is left.
-  const meaning = resets ? "left" : levelMeaning(fact.key, fact.unit);
-  return meaning && { meaning, resets };
-}
-
-/** Other classes, such as the battery of a brush, are no level of a part. */
-const isLevel = ({ domain, deviceClass, unit }: Fact): boolean =>
-  domain === "sensor" &&
-  (deviceClass === "" || deviceClass === "duration") &&
-  (unit === "%" || TIME_UNITS.includes(unit));

@@ -46,6 +46,8 @@ const PROGRAM_STATES: Record<ProgramState, string[]> = {
     "wrinkle_care",
     "preheat",
     "preheating",
+    "pre_heat",
+    "pre_heating",
     "cook",
     "cooking",
     "cooking_in_progress",
@@ -61,11 +63,33 @@ const PROGRAM_STATES: Record<ProgramState, string[]> = {
     "during_aging",
     "prepare",
     "printing",
+    "building",
+    "started",
+    "in_progress",
+    "in_operation",
+    "processing",
+    "wash",
+    "washing",
+    "rinse",
+    "spin",
+    "draining",
+    "drain",
+    "filling",
+    "weighing",
+    "brewing",
+    "grinding",
+    "baking",
+    "roasting",
+    "grilling",
+    "frying",
+    "steaming",
   ],
   paused: [
     "pause",
     "paused",
     "user_paused",
+    "pausing",
+    "on_hold",
     "delay_paused",
     "smart_grid_pause",
     "rinse_hold",
@@ -78,7 +102,15 @@ const PROGRAM_STATES: Record<ProgramState, string[]> = {
     "delayedstart",
     "smart_delay",
     "waiting_to_start",
+    "waiting_for_start",
+    "waiting",
     "reserved",
+    "scheduled",
+    "delayed",
+    "delayed_start",
+    "delay_start",
+    "scheduled_start",
+    "start_delayed",
   ],
   finished: [
     "finished",
@@ -89,6 +121,9 @@ const PROGRAM_STATES: Record<ProgramState, string[]> = {
     "end",
     "program_ended",
     "running_end",
+    "end_of_cycle",
+    "end_of_program",
+    "ended",
     "cook_complete",
     "cleaning_is_done",
     "clean",
@@ -109,6 +144,8 @@ const PROGRAM_STATES: Record<ProgramState, string[]> = {
     "as_pop_up",
     "power_failure",
     "power_fail",
+    "alarm",
+    "fault",
   ],
   off: [
     "off",
@@ -116,6 +153,7 @@ const PROGRAM_STATES: Record<ProgramState, string[]> = {
     "idle",
     "inactive",
     "ready",
+    "ready_to_start",
     "standby",
     "sleep",
     "initial",
@@ -129,11 +167,31 @@ const PROGRAM_STATES: Record<ProgramState, string[]> = {
   ],
 };
 
+/**
+ * Running for a device that is known to have a program. Alone they say little: a heat pump heats and
+ * an inverter is active as well.
+ */
+const VAGUE_RUNNING = [
+  "active",
+  "busy",
+  "heating",
+  "heating_up",
+  "warming",
+  "warming_up",
+  "keep_warm",
+  "keeping_warm",
+];
+/** What a program is about, in words such as `cooking_end` or `wash_cycle_complete`. */
+const ACTIVITY =
+  /^(?:program|cycle|wash|washing|rinse|spin|dry|drying|cook|cooking|bake|baking|brew|brewing|print|printing|job)(?:_(?:program|cycle|job))?_(.+)$/;
+/** What follows such a word and says how far it is. */
+const COURSE = ["running", "paused", "finished", "stopped"] as const;
+
 export type TimeMeaning = "remaining" | "end";
 
 const TIMES: Record<TimeMeaning, string[]> = {
   remaining: ["remaining", "remain", "left"],
-  end: ["finish", "completion", "end"],
+  end: ["finish", "completion", "end", "ends", "eta"],
 };
 /** Such a time is over: `last_cycle_end`. */
 const PAST = "last";
@@ -183,16 +241,89 @@ const NO_PART = [...LEVELS.left, ...LEVELS.used, ...LEVELS.measure].filter(
   (word) => !LEVELS.parts.includes(word),
 );
 
+/** What is used up and refilled. Its level in percent is what is left, unless the key says else. */
+const CONSUMABLE =
+  /(^|_)(ink|toner|cartridge|salt|rinse_?aid|detergent|softener|cleanser|power_?dis[ck]|twin_dos|litter|food_(level|container|bowl|hopper|storage|low|empty)|low_food|kibble|hopper|desiccant|deodorizer|pellets?|(fabric|rinse|dish)_(softener|agent|soap)|(coffee|milk|bean|beans|clean|clean_water|water)_(container|tank|box|level)|clean_fluid)(_|$)/;
+/** Containers that fill up. */
+const WASTE =
+  /(^|_)(waste|dirty|used_water|grounds?|drip|dust)_(\w+_)?(box|bin|tank|drawer|container|tray|level)(_|$)|(^|_)(dustbin|bin|waste)(_|$)/;
+/** What a printer lacks, beside its ink. */
+const PAPER = /(^|_)paper(_|$)/;
+/** A tank that heats or stores, whose level is no supply of a device. */
+const OTHER_TANK = /(^|_)(hot|heating|rain|rainwater|fuel|oil|gas)(_|$)/;
+/** Printers call each ink by its colour. */
+const INK_COLORS = ["black", "cyan", "magenta", "yellow"];
+
+const CONDITIONS = {
+  fine: ["good", "ok", "okay", "normal", "off", "sufficient", "no_problem"],
+  due: [
+    "buy",
+    "change",
+    "replace",
+    "replace_soon",
+    "low",
+    "empty",
+    "nearly_empty",
+    "missing",
+    "present",
+    "problem",
+    "dirty",
+  ],
+};
+
+const COOLER =
+  /(^|_)(fridge|freezer|refrigerator|ice_?maker|crisper|super_?(cool|cooling|freeze|freezing|frost))(_|$)/;
+/** A device with such a part runs as long as it is cold. */
+const HEATING = /(^|_)(heat_?pump|compressor|dhw|defrosting)(_|$)/;
+const ENERGY_STORES = ["battery", "charge", "charging", "charger", "ups", "backup"];
+/** Also words for the states of a container or a virtual machine. */
+const COMPUTER_WORDS = [
+  "cpu",
+  "processor",
+  "memory",
+  "ram",
+  "swap",
+  "container",
+  "disk",
+  "snapshot",
+  "restarting",
+  "suspend",
+  "suspended",
+  "hibernate",
+  "migrate",
+  "exited",
+  "dead",
+  "crashed",
+  "download",
+  "upload",
+  "queue",
+];
+
 /** Without months: their unit `m` is also that of metres. */
 export const TIME_UNITS = ["s", "min", "h", "d", "w"];
 
-const stateOf = new Map(
-  (Object.entries(PROGRAM_STATES) as [ProgramState, string[]][]).flatMap(([meaning, words]) =>
+const stateOf = new Map<string, ProgramState>([
+  ...VAGUE_RUNNING.map((word) => [word, "running"] as const),
+  ...(Object.entries(PROGRAM_STATES) as [ProgramState, string[]][]).flatMap(([meaning, words]) =>
     words.map((word) => [word, meaning] as const),
   ),
-);
+]);
 
-export const programState = (word: string): ProgramState | undefined => stateOf.get(word);
+/** Some integrations write `Delayed start` or `pre-heating`. */
+const plain = (word: string): string => word.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+
+export function programState(word: string): ProgramState | undefined {
+  const own = plain(word);
+  const known = stateOf.get(own);
+  if (known) return known;
+  const course = ACTIVITY.exec(own)?.[1];
+  const meaning = course === undefined ? undefined : stateOf.get(course);
+  return COURSE.find((state) => state === meaning) ?? (meaning === "off" ? "off" : undefined);
+}
+
+/** Whether a word for running is one that only a program has. */
+export const startsProgram = (word: string): boolean =>
+  programState(word) === "running" && !VAGUE_RUNNING.includes(plain(word));
 
 const hasWord = (key: string, words: string[]): boolean =>
   key.split("_").some((word) => words.includes(word));
@@ -205,6 +336,22 @@ export function timeMeaning(key: string): TimeMeaning | undefined {
 
 export const namesWearPart = (key: string): boolean => hasWord(key, LEVELS.parts);
 
+/** A supply, a container for waste, or what a printer lacks. */
+export const namesConsumable = (key: string): boolean =>
+  (CONSUMABLE.test(key) && !OTHER_TANK.test(key)) || WASTE.test(key) || PAPER.test(key);
+
+export const namesCooler = (key: string): boolean => COOLER.test(key);
+export const namesHeating = (key: string): boolean => HEATING.test(key);
+export const namesEnergyStore = (key: string): boolean => hasWord(key, ENERGY_STORES);
+export const namesComputer = (key: string): boolean => hasWord(key, COMPUTER_WORDS);
+
+/** What a word says of a part or a supply. */
+export function conditionOf(word: string): "fine" | "due" | undefined {
+  const own = plain(word);
+  if (CONDITIONS.fine.includes(own)) return "fine";
+  return CONDITIONS.due.includes(own) ? "due" : undefined;
+}
+
 /** The part a key is about, without what it says of it: `main_brush` for `main_brush_time_left`. */
 export const partNamed = (key: string): string =>
   key
@@ -212,12 +359,19 @@ export const partNamed = (key: string): string =>
     .filter((word) => !NO_PART.includes(word))
     .join("_") || key;
 
+/** `black_level`, but not `black_pages_printed`. */
+const namesInk = (key: string): boolean =>
+  hasWord(key, INK_COLORS) && hasWord(key, ["level", "remaining", "left"]);
+
 /** Undefined when the key names no part that wears out. */
 export function levelMeaning(key: string, unit: string): LevelMeaning | undefined {
   const isPercent = unit === "%";
   if (!isPercent && !TIME_UNITS.includes(unit)) return undefined;
-  if (!namesWearPart(key) || hasWord(key, LEVELS.care)) return undefined;
-  if (hasWord(key, LEVELS.left)) return "left";
+  const isSupply = namesConsumable(key) || (isPercent && namesInk(key));
+  if (!(namesWearPart(key) || isSupply) || hasWord(key, LEVELS.care)) return undefined;
   if (hasWord(key, LEVELS.used)) return "used";
+  if (isPercent && WASTE.test(key)) return "used";
+  if (hasWord(key, LEVELS.left)) return "left";
+  if (isSupply) return isPercent ? "left" : undefined;
   return isPercent && hasWord(key, LEVELS.leftInPercent) ? "left" : "unclear";
 }

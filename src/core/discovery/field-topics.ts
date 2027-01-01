@@ -7,6 +7,7 @@ import { entityIdSet, type PageField, type TopicsConfig } from "../config";
 import type { Field, Source } from "./fields";
 import type { Fact, Inventory, Thing } from "./inventory";
 import { isAboutMedia, isDataRate } from "./meanings";
+import { technicalOf, type TechnicalKind } from "./technical";
 
 export type FieldTopic = "projects" | "technology" | "projects_technology";
 
@@ -80,6 +81,13 @@ export interface Storage {
   total?: string;
   /** Whether its device has several, so that its name has to tell them apart. */
   isOneOfMany: boolean;
+  /**
+   * Where several have the same key, the sizes of all of them: which belongs to this one is unknown,
+   * but they can tell that two of them are the same disk.
+   */
+  sizes?: { used: string[]; total: string[] };
+  /** Says whether the device runs; while it does not, its storage has nothing to tell. */
+  running?: string;
   /** Not for the disk inside a server or a service, which only counts when it is full. */
   isListed: boolean;
 }
@@ -96,6 +104,14 @@ export interface Connection {
   unclear: string[];
 }
 
+/** What only keeps other technology going, such as a router, a watched address or the backup. */
+export interface Keeper {
+  thing: Thing;
+  kind: TechnicalKind;
+  /** What it says and what one operates of it, the most important first. */
+  entities: string[];
+}
+
 export interface Fault {
   id: string;
   fault: "on" | "off";
@@ -109,6 +125,7 @@ export interface Technology {
   services: string[];
   storages: Storage[];
   lines: Connection[];
+  keepers: Keeper[];
   /** Entities that tell a problem, with the state that means one. */
   faults: Fault[];
   others: string[];
@@ -184,7 +201,19 @@ export function fieldTileFor(
 ): FieldTile | undefined {
   const tile = layout.fieldTiles.find((item) => item.topic === topic);
   if (tile) return tile;
-  const { development, technology } = fieldItems;
+  const known = smallTiles.get(fieldItems) ?? new Map<FieldTopic, FieldTile | undefined>();
+  smallTiles.set(fieldItems, known);
+  if (!known.has(topic)) known.set(topic, smallTileOf(fieldItems, topic));
+  return known.get(topic);
+}
+
+/** Kept, because what is worked out for a tile is kept by the tile, and asked for with every state. */
+const smallTiles = new WeakMap<FieldItems, Map<FieldTopic, FieldTile | undefined>>();
+
+function smallTileOf(
+  { development, technology }: FieldItems,
+  topic: FieldTopic,
+): FieldTile | undefined {
   const hasProjects = topic !== "technology" && countOf(development) > 0;
   const hasTechnology = topic !== "projects" && weightOf(technology) > 0;
   if (!hasProjects && !hasTechnology) return undefined;
@@ -197,14 +226,18 @@ export function fieldTileFor(
 
 const countOf = ({ projects, others }: Development): number => projects.length + others.length;
 
-/** How many lines it would be; what runs on servers is a single one. */
-function weightOf({ servers, services, storages, lines, others }: Technology): number {
+/**
+ * How many lines it would be; what runs on servers is a single one, and so is the network. The
+ * backup is in every home and no reason for a page.
+ */
+function weightOf({ servers, services, storages, lines, keepers, others }: Technology): number {
   const things = new Set(
     [...servers, ...storages.filter(({ isListed }) => isListed), ...lines].map(
       ({ thing }) => thing,
     ),
   );
-  return things.size + Math.min(services.length, 1) + others.length;
+  const network = keepers.some(({ kind }) => kind !== "backup") ? 1 : 0;
+  return things.size + Math.min(services.length, 1) + network + others.length;
 }
 
 /** One storage server has enough to say alone, also when its volumes are devices of their own. */
@@ -434,6 +467,11 @@ const NOT_LEVEL = [
   "io",
   "active",
   "iowait",
+  // How far a disk is with something, or how well it keeps its files.
+  ...["fragmentation", "sync", "resync", "progress", "scrub", "rebuild", "resilver", "ratio"],
+  ...["compression", "deduplication", "hit", "error", "errors"],
+  // Of what a machine uses up, such as the disk of detergent in a dishwasher.
+  "level",
 ];
 const USED = ["used", "use", "usage", "allocated"];
 const FREE = ["free", "available", "remaining"];
@@ -565,6 +603,7 @@ function technologyOf(groups: Group[]): Technology {
     services: [],
     storages: [],
     lines: [],
+    keepers: [],
     faults: [],
     others: [],
     origins: [],
@@ -622,7 +661,25 @@ function addTechnology(result: Technology, group: Group): void {
   const lines = connectionsOf(
     machines.filter((machine) => !servers.includes(machine) && machine.running.length === 0),
   );
-  const isEmpty = servers.length + running.length + storages.length + lines.length === 0;
+  const told = new Set(
+    [
+      ...servers,
+      ...storages.filter(({ isListed }) => isListed),
+      ...lines,
+      ...services.filter((machine) => machine.running.length > 0),
+    ].map(({ thing }) => thing),
+  );
+  const leftOver = all.flatMap(({ thing, facts: own }): Keeper[] => {
+    const found = told.has(thing)
+      ? undefined
+      : technicalOf({ facts: own.map(({ fact }) => fact), isService: thing.isService });
+    return found ? [{ thing, ...found }] : [];
+  });
+  // The ports and the networks of a router are parts of it.
+  const ids = new Set([...leftOver, ...servers].map(({ thing }) => thing.id));
+  const keepers = leftOver.filter(({ thing }) => !thing.via || !ids.has(thing.via));
+  const isEmpty =
+    servers.length + running.length + storages.length + lines.length + keepers.length === 0;
   const others = isByHand && isEmpty ? values : [];
   result.servers.push(
     ...servers.map((server) => ({
@@ -636,6 +693,7 @@ function addTechnology(result: Technology, group: Group): void {
   result.services.push(...running);
   result.storages.push(...storages);
   result.lines.push(...lines);
+  result.keepers.push(...keepers);
   result.others.push(...others);
   result.faults.push(...all.flatMap((machine) => faultsIn(machine.facts, ownRunningOf(machine))));
   addOrigin(result.origins, platform, isDevice, facts, [
@@ -650,6 +708,8 @@ function addTechnology(result: Technology, group: Group): void {
     ...lines.flatMap(({ down, up, latency, others: own, unclear }) =>
       [down, up, ...own, latency, ...unclear].flatMap((id) => id ?? []),
     ),
+    // A backup that was never made says nothing, which is no silence.
+    ...keepers.flatMap(({ kind, entities }) => (kind === "backup" ? [] : entities)),
     ...others,
   ]);
 }
@@ -664,10 +724,15 @@ export function formsTechnology(platform: string, things: Thing[]): boolean {
     things.map((thing) => [thing, thing.facts.filter((fact) => fact.platform === platform)]),
   );
   const isConnection = ({ deviceClass }: Fact): boolean => deviceClass === "connectivity";
-  if (things.some(isOtherDevice) || [...facts.values()].flat().some(isConnection)) return false;
-  const { servers, storages } = technologyOf([
+  if (things.some(isOtherDevice)) return false;
+  const { servers, services, storages } = technologyOf([
     { platform, isByHand: false, isDevice: false, values: [], facts },
   ]);
+  // A service is no pump: what runs there is software, whatever it is connected to.
+  const running = new Set(services);
+  if (things.some((thing) => thing.isService && thing.facts.some(({ id }) => running.has(id))))
+    return true;
+  if ([...facts.values()].flat().some(isConnection)) return false;
   return (
     storages.some(saysHowFull) ||
     servers.some(({ thing }) => worded(facts.get(thing)!).some(tellsServer))
@@ -706,13 +771,16 @@ function roleOf({ fact, words }: Worded): Role | undefined {
 const storageNameOf = (words: Words): string =>
   [...words].filter((word) => !NO_NAME.includes(word)).join("_");
 
-type OwnStorage = Pick<Storage, "id" | "level" | "used" | "free" | "total">;
+type OwnStorage = Pick<Storage, "id" | "level" | "used" | "free" | "total" | "sizes">;
 
 /** The storages of a device whose keys have the same name for it. */
 function storagesWithOneName(items: { role: Role; item: Worded }[]): OwnStorage[] {
   const of = (role: Role): Worded[] =>
     items.filter((entry) => entry.role === role).map(({ item }) => item);
-  const [levels, free, totals] = [of("level"), of("free"), of("total")];
+  const [free, totals] = [of("free"), of("total")];
+  // What is used and what is free say the same in two ways.
+  const taken = of("level").filter(({ words }) => !hasAny(words, FREE));
+  const levels = taken.length > 0 ? taken : of("level");
   // `disk` beside `max_disk` is what is used; alone it does not say what it is.
   const used = [...of("used"), ...(totals.length > 0 ? of("plain") : [])];
   // Several with the same key: nothing but a name would say which values belong together.
@@ -728,6 +796,13 @@ function storagesWithOneName(items: { role: Role; item: Worded }[]): OwnStorage[
       free: free[0]?.fact.id,
       total: totals[0]?.fact.id,
     }),
+    ...(!isOne &&
+      totals.length > 0 && {
+        sizes: {
+          used: used.map(({ fact }) => fact.id),
+          total: totals.map(({ fact }) => fact.id),
+        },
+      }),
   }));
 }
 
@@ -735,7 +810,7 @@ const saysHowFull = ({ level, used, free, total }: OwnStorage): boolean =>
   level !== undefined || [used, free, total].filter((id) => id !== undefined).length > 1;
 
 /** `isInside`: of a server or a service, whose own disk is not worth a line while there is space. */
-function storagesOf({ thing, facts }: Machine, isInside: boolean): Storage[] {
+function storagesOf({ thing, facts, ownRunning }: Machine, isInside: boolean): Storage[] {
   const byName = new Map<string, { role: Role; item: Worded }[]>();
   for (const item of facts) {
     const role = roleOf(item);
@@ -750,6 +825,7 @@ function storagesOf({ thing, facts }: Machine, isInside: boolean): Storage[] {
   return own.map((storage) => ({
     ...storage,
     thing,
+    ...(ownRunning && { running: ownRunning }),
     isOneOfMany: own.length > 1,
     isListed: !isInside || own.length > 1 || (!saysHowFull(storage) && storage.free !== undefined),
   }));

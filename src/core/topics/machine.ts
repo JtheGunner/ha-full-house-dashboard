@@ -2,7 +2,14 @@ import type { Found, ProgramParts } from "../discovery/abilities";
 import { programState, type ProgramState } from "../discovery/words";
 import { t } from "../i18n";
 import { nameOfDevice } from "../names";
-import { DURATIONS, formatTime, reportedNumber, reportedState, stateText } from "../state";
+import {
+  domainOf,
+  DURATIONS,
+  formatTime,
+  reportedNumber,
+  reportedState,
+  stateText,
+} from "../state";
 import type { HomeAssistant } from "../types";
 
 /** What a card says about a machine that runs a program. */
@@ -81,9 +88,12 @@ export function needsUser(hass: HomeAssistant, found: Found, now: Date): boolean
 export const isBusy = (hass: HomeAssistant, found: Found, now: Date): boolean =>
   isRunning(hass, found) || needsUser(hass, found, now);
 
-function stateOf(hass: HomeAssistant, { state }: ProgramParts): MachineView["state"] {
+function stateOf(hass: HomeAssistant, { state, running }: ProgramParts): MachineView["state"] {
   const word = reportedState(hass, state);
-  return word === undefined ? "unreachable" : (programState(word) ?? "off");
+  if (word === undefined) return "unreachable";
+  const isOn = (id: string): boolean => hass.states[id]?.state === "on";
+  if (domainOf(state) === "binary_sensor") return isOn(state) ? "running" : "off";
+  return programState(word) ?? (running && isOn(running) ? "running" : "off");
 }
 
 function saysOf(

@@ -15,6 +15,9 @@ const summary = (entities: FixtureEntity[], answers?: Answers): string[] =>
   examine(entities, answers).found.map(
     ({ ability, entities }) => `${ability}: ${entities.join(" ")}`,
   );
+/** The state of the machine that was found. */
+const machine = (entities: FixtureEntity[]): string | undefined =>
+  examine(entities).found.find(({ ability }) => ability === "program")?.program?.state;
 const questions = (entities: FixtureEntity[], answers?: Answers): string[] =>
   examine(entities, answers).doubts.map(({ entity, question }) => `${entity}: ${question}`);
 
@@ -144,6 +147,87 @@ describe("understand", () => {
       expect(found.map(({ program }) => program)).toEqual([
         { state: "sensor.print", remaining: "sensor.time", progress: "sensor.progress" },
       ]);
+    });
+
+    describe("without a time", () => {
+      const state = enumOf("sensor.state", "appliance_state", "idle", "running", "paused", "end");
+      const button = (key: string, category?: FixtureEntity["category"]): FixtureEntity =>
+        part(`button.${key}`, { key, category });
+
+      it.each<[string, FixtureEntity[]]>([
+        ["a program", [part("select.program", { key: "program" })]],
+        ["a phase", [part("sensor.phase", { key: "wash_phase" })]],
+        ["buttons to start and stop", [button("start"), button("stop")]],
+        ["a button to pause", [button("pause")]],
+        ["a time that has no key", [part("sensor.a", { deviceClass: "duration", unit: "min" })]],
+      ])("is sure with %s", (_, beside) => {
+        expect(machine([state, ...beside])).toBe("sensor.state");
+        expect(questions([state, ...beside])).toEqual([]);
+      });
+
+      it("does not mind what a technician reads beside it", () =>
+        expect(
+          machine([
+            state,
+            button("pause"),
+            part("sensor.boots", { key: "reboot_count", category: "diagnostic" }),
+            part("button.reset", { key: "restart", category: "diagnostic" }),
+          ]),
+        ).toBe("sensor.state"));
+
+      it("asks when there is nothing beside it", () =>
+        expect(questions([state])).toEqual(["sensor.state: is_program"]));
+
+      it("is no virtual machine that starts and stops", () =>
+        expect(
+          summary([
+            enumOf("sensor.state", "status", "running", "paused", "stopped", "suspended"),
+            button("start"),
+            button("stop"),
+          ]),
+        ).toEqual([]));
+
+      it.each<[string, FixtureEntity]>([
+        ["a hood", part("fan.hood")],
+        ["a heating", part("climate.zone")],
+        ["a fridge", part("sensor.cold", { key: "freezer_temperature" })],
+        ["a heat pump", part("sensor.hz", { key: "compressor_frequency" })],
+      ])("is %s, which is no question either", (_, other) => {
+        expect(summary([state, other])).toEqual([]);
+        expect(questions([state, other])).toEqual([]);
+        expect(summary([state, other], { show: ["sensor.state"] })).toContain(
+          "program: sensor.state",
+        );
+      });
+
+      it("is a car whose battery is charged", () => {
+        const car = [
+          enumOf("sensor.state", "state", "charging", "running", "finished"),
+          part("sensor.battery", { deviceClass: "battery", unit: "%" }),
+        ];
+        expect(summary(car)).toEqual([]);
+        expect(questions(car)).toEqual([]);
+      });
+    });
+
+    it("needs more than a time where the words are those of many devices", () => {
+      const heater = enumOf("sensor.state", "state", "off", "heating");
+      expect(summary([heater, remaining])).toEqual([]);
+      const program = part("sensor.program", { key: "program" });
+      expect(machine([heater, program])).toBe("sensor.state");
+    });
+
+    it("takes the time of a battery for none of a program", () => {
+      const time = part("sensor.time", { key: "battery_time_remaining", unit: "min" });
+      expect(summary([washer, time])).toEqual([]);
+    });
+
+    it("knows a machine that says only whether it runs", () => {
+      const runs = part("binary_sensor.runs", { key: "running", deviceClass: "running" });
+      expect(machine([runs, remaining])).toBe("binary_sensor.runs");
+      expect(summary([runs])).toEqual([]);
+      const pump = part("binary_sensor.pump", { key: "pump", deviceClass: "running" });
+      expect(summary([runs, pump, remaining])).toEqual([]);
     });
 
     it("needs both on the same device", () => {
@@ -290,6 +374,15 @@ describe("understand", () => {
       const entities = [washer, remaining, door];
       expect(examine(entities).found.map(({ ability }) => ability)).toEqual(["program"]);
       expect(questions(entities)).toEqual([]);
+    });
+
+    it("knows the door of a fridge, which nobody is asked about", () => {
+      const cold = part("sensor.cold", { key: "fridge_temperature", deviceClass: "temperature" });
+      expect(summary([door, cold])).toEqual([]);
+      expect(questions([door, cold])).toEqual([]);
+      expect(summary([door, cold], { show: ["binary_sensor.door"] })).toEqual([
+        "opens: binary_sensor.door",
+      ]);
     });
 
     it.each([
@@ -451,6 +544,21 @@ describe("understand", () => {
       ]);
       expect(questions(entities)).toEqual([]);
     });
+
+    it("takes a warning about a supply or a part for its level", () => {
+      const low = part("binary_sensor.low", { key: "low_ink", deviceClass: "problem" });
+      const filter = enumOf("sensor.filter", "filter_status", "good", "replace");
+      expect(parts([low, filter])).toEqual([
+        { sensor: "binary_sensor.low", isUsed: false },
+        { sensor: "sensor.filter", isUsed: false },
+      ]);
+    });
+
+    it.each([
+      part("binary_sensor.jam", { key: "jammed", deviceClass: "problem" }),
+      part("binary_sensor.low", { key: "low_ink" }),
+      enumOf("sensor.filter", "filter_mode", "eco", "strong"),
+    ])("takes $id for no such warning", (other) => expect(parts([other])).toBeUndefined());
 
     it("does not take a battery for a part", () => {
       const battery = [

@@ -18,7 +18,7 @@ export const en = {
   media: "Media",
   devices: "Devices",
   sensors: "Sensors",
-  // The heading above meters, air sensors and buttons of a room.
+  // The heading above meters and air sensors of a room.
   readings: "Measured values",
   no_robots: "No robots at the moment",
   no_devices_left: "No machine or robot is left here",
@@ -160,6 +160,8 @@ export const en = {
   remote_activity: "Activity",
   // In place of what a remote control or a doorbell reported last: it has reported nothing so far.
   no_event_yet: "Nothing yet",
+  // In place of how long ago somebody pressed a button or called a scene, such as "5 minutes ago".
+  not_used_yet: "Not used yet",
   // Captions beside the version of the software of a device.
   installed_version: "Installed version",
   latest_version: "Latest version",
@@ -355,6 +357,8 @@ export const en = {
   // Space for data.
   title_storage: "Storage",
   title_internet: "Internet",
+  // Routers, watched addresses, the backup and the like, below the servers and the internet.
+  title_network: "Network and services",
   // An automatic build or test run of a project.
   build_failed: "Build failed",
   build_running: "Build running",

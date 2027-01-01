@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { render } from "lit";
+import { fixtureHass } from "../../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../../test/mount";
 import { bathroom, NOW, RUNNING, WASHER, washer, type Says } from "../../../test/washer";
 import type { FullHouseConfig } from "../../core/config";
 import type { HomeAssistant } from "../../core/types";
 import type { ApplianceControls } from "./appliance-controls";
+import { controlsFor } from "./index";
 
 const controls = (hass: HomeAssistant, dashboard?: FullHouseConfig): Promise<ApplianceControls> =>
   mount<ApplianceControls>("fh-appliance-controls", { hass, entity: WASHER, dashboard });
@@ -149,5 +152,24 @@ describe("fh-appliance-controls", () => {
     const dashboard = { type: "x", topics: { leave_out: [WASHER] } };
     const element = await controls(bathroom(...washer(RUNNING)), dashboard);
     expect(element.hidden).toBe(true);
+  });
+});
+
+describe("the controls of a sensor that says whether something runs", () => {
+  const shows = (id: string, ...others: string[]): boolean => {
+    const entities = [id, ...others].map((entity) => ({
+      id: entity,
+      device: "device",
+      key: entity.split(".")[1]!,
+      attributes: { device_class: entity.startsWith("sensor.") ? "duration" : "running" },
+    }));
+    const box = document.createElement("div");
+    render(controlsFor(fixtureHass({}, entities), id, { type: "x" }), box);
+    return box.querySelector("fh-appliance-controls") !== null;
+  };
+
+  it("are those of a machine only where it is one", () => {
+    expect(shows("binary_sensor.running", "sensor.remaining_time")).toBe(true);
+    expect(shows("binary_sensor.running")).toBe(false);
   });
 });

@@ -1,7 +1,8 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { checkOptions, requireOption } from "../core/card-options";
+import { fieldTileFor, type FieldTopic } from "../core/discovery/field-topics";
 import { t } from "../core/i18n";
-import { maySeeFieldTopics } from "../core/topics/field-pages";
+import { FIELD_TOPICS, maySeeFieldTopics } from "../core/topics/field-pages";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { hiddenStyles, setHidden } from "./hiding";
@@ -9,8 +10,8 @@ import { hiddenStyles, setHidden } from "./hiding";
 export interface HeadingCardConfig extends FullHouseCardConfig {
   heading: string;
   icon?: string;
-  /** Stands only above tiles that not everybody sees, and hides with them. */
-  for_field_topics?: boolean;
+  /** Stands only above tiles that not everybody sees, and hides with them; the list says which. */
+  for_field_topics?: boolean | FieldTopic[];
 }
 
 export const headingStyles = css`
@@ -75,8 +76,20 @@ export class HeadingCard extends FullHouseCard<HeadingCardConfig> {
     if (!hass || !config?.for_field_topics) return;
     setHidden(
       this,
-      !this.preview && !(this.isLookKnown && maySeeFieldTopics(hass, this.dashboard)),
+      !this.preview &&
+        !(
+          this.isLookKnown &&
+          maySeeFieldTopics(hass, this.dashboard) &&
+          this.hasTile(hass, config.for_field_topics)
+        ),
     );
+  }
+
+  /** Without a list, as in a dashboard that was saved before there was one, any tile counts. */
+  private hasTile(hass: HomeAssistant, topics: true | FieldTopic[]): boolean {
+    const discovery = this.discovery(hass);
+    const wanted = topics === true ? FIELD_TOPICS : topics;
+    return wanted.some((topic) => fieldTileFor(discovery, topic) !== undefined);
   }
 
   protected override render(): TemplateResult {

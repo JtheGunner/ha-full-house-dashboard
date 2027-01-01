@@ -20,6 +20,11 @@ describe("programState", () => {
     ["force_stopped", "stopped"],
     ["idle", "off"],
     ["ready", "off"],
+    ["Delayed start", "waiting"],
+    ["pre-heating", "running"],
+    ["cooking_end", "finished"],
+    ["wash_cycle_complete", "finished"],
+    ["print_idle", "off"],
   ])("%s means %s", (word, meaning) => expect(programState(word)).toBe(meaning));
 
   it("does not guess", () => expect(programState("superheating")).toBeUndefined());
@@ -70,6 +75,12 @@ describe("levelMeaning", () => {
     ["roller", "%", "unclear"],
     ["mop_drying_remaining_time", "min", undefined], // The station is busy, nothing wears out
     ["battery", "%", undefined],
+    ["black_level", "%", "left"],
+    ["salt_level", "%", "left"],
+    ["food_level", "%", "left"],
+    ["waste_drawer", "%", "used"],
+    ["hot_water_tank_level", "%", undefined],
+    ["rain_tank", "%", undefined],
     ["drum_remaining_pages", "p", undefined],
   ])("the key %s in %s says %s", (key, unit, meaning) =>
     expect(levelMeaning(key, unit)).toBe(meaning),

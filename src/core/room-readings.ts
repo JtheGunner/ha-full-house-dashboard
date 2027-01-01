@@ -2,80 +2,150 @@
  * What stands for a device that no other list of a room shows: a meter, a sensor for the air, a
  * button, a charger. Told by kind, class and unit, never by its name or by the integration.
  */
-import { domainOf } from "./state";
+import {
+  byWorth,
+  COMPUTER_CLASSES,
+  entityOf,
+  isEverydaySetting,
+  isOwnWarmth,
+  isMainValue,
+  isStandIn,
+  isTechnical,
+  rankOfValue,
+  SUPPLY,
+  valueOf,
+  type Entity,
+} from "./everyday-values";
 import type { HassEntityRegistryEntry, HomeAssistant } from "./types";
 
 /** At most this many values stand on one card. */
 const MAX_VALUES = 3;
 
-/** What people want to know at home, the most wanted first. Each line is one thing to know. */
-const WANTED = [
-  ["temperature"],
-  ["humidity"],
-  ["carbon_dioxide"],
-  ["pm25", "aqi"],
-  ["volatile_organic_compounds", "volatile_organic_compounds_parts"],
-  ["moisture"],
-  ["ph"],
-  ["volume_storage"],
-  ["energy_storage"],
-  ["power"],
-  ["energy"],
-  ["water"],
-  ["gas"],
-  ["volume_flow_rate"],
-  ["precipitation"],
-  ["precipitation_intensity"],
-  ["wind_speed"],
-  ["pm10"],
-  ["pm1", "pm4"],
-  ["illuminance"],
-  ["irradiance"],
-  ["conductivity"],
-  ["sound_pressure"],
-  ["atmospheric_pressure"],
-  ["pressure"],
-  ["distance"],
-  ["carbon_monoxide"],
-  ["nitrogen_dioxide"],
-  ["ozone"],
-];
-const rankOf = new Map(WANTED.flatMap((line, rank) => line.map((name) => [name, rank] as const)));
-
 /** Somebody's body and whereabouts belong to that person, not to a room. */
 const PERSONAL_CLASSES = ["weight", "blood_glucose_concentration", "speed"];
 const PERSONAL_UNITS = ["bpm", "steps", "mmHg"];
-/** What a computer or a router measures. */
-const COMPUTER_CLASSES = ["data_size", "data_rate"];
 /** Kinds that one operates and that have no list of their own, the most telling first. */
 const OPERATED = ["button", "scene", "select", "number", "remote", "input_button"];
 /** Reports of a device that has nothing better to say. */
-const TOLD_CLASSES = ["running", "vibration", "sound", "cold", "heat", "light", "plug", "moving"];
+const TOLD_CLASSES = [
+  "running",
+  "problem",
+  "safety",
+  "lock",
+  "vibration",
+  "sound",
+  "cold",
+  "heat",
+  "light",
+  "plug",
+  "moving",
+  "power",
+];
+/** What a battery that stores power for the home measures besides its charge. */
+const STORAGE_CLASSES = ["power", "energy", "energy_storage", "current"];
 
-interface Entity {
-  id: string;
-  domain: string;
-  deviceClass: string;
-  unit: string;
-  key: string;
+/** How far a vehicle still gets. */
+const RANGE = /(^|_)range(_|$)/;
+
+/** A setting of something else that an integration made a device of its own. */
+const SETTING = /(^|_)(mute|offset|standby|setpoint|interval|delay|min|max|minimum|maximum)(_|$)/;
+const SETTING_DOMAINS = ["switch", "number", "select"];
+
+/** Whether a device is no more than one setting, such as the mute of a single speaker. */
+export const isOnlySetting = (entries: { entity_id: string }[]): boolean =>
+  entries.length === 1 &&
+  entries.every(({ entity_id: id }) => {
+    const [domain = "", objectId = ""] = id.split(".");
+    return SETTING_DOMAINS.includes(domain) && SETTING.test(objectId);
+  });
+
+/** What switches the whole device, although it is listed among its settings. */
+const ONLY_SWITCH = /(^|_)(power|fan_mode|camera_shutter)$/;
+
+/** A machine with a program says what it does; what it uses meanwhile is in its popup. */
+const PROGRAM = /(^|_)(machine|operation|appliance|job)_state$/;
+
+/** One value of each kind, the most wanted first. */
+function valuesOf(all: Entity[]): string[] {
+  const isStorage = all.some(
+    ({ deviceClass, words }) =>
+      STORAGE_CLASSES.includes(deviceClass) || (deviceClass === "distance" && RANGE.test(words)),
+  );
+  const best = new Map<number, Entity>();
+  const standIns: Entity[] = [];
+  for (const entity of all) {
+    const value = valueOf(entity);
+    // The battery of anything else only says when to change it.
+    if (value === undefined || (value === "charge" && !isStorage)) continue;
+    if (isOwnWarmth(entity, all)) continue;
+    if (isStandIn(value)) {
+      standIns.push(entity);
+      continue;
+    }
+    const rank = rankOfValue(value);
+    const known = best.get(rank);
+    if (!known || byWorth(entity, known) < 0) best.set(rank, entity);
+  }
+  const program = [...best.values()].find(({ words }) => PROGRAM.test(words));
+  if (program) return [program.id];
+  if (best.has(rankOfValue("charge"))) best.delete(rankOfValue("energy_storage"));
+  if (best.size === 0)
+    return standIns
+      .sort((a, b) => rankOfValue(valueOf(a)!) - rankOfValue(valueOf(b)!) || byWorth(a, b))
+      .slice(0, 1)
+      .map(({ id }) => id);
+  return [...best]
+    .sort(([a], [b]) => a - b)
+    .slice(0, MAX_VALUES)
+    .map(([, { id }]) => id);
 }
 
-const textOf = (value: unknown): string => (typeof value === "string" ? value : "");
+/** What the head of a room says already, or what nobody needs a card for beside it. */
+const AIR_VALUES = ["temperature", "humidity", "atmospheric_pressure", "pressure", "illuminance"];
 
-const entityOf = (hass: HomeAssistant, entry: HassEntityRegistryEntry): Entity => {
-  const { device_class, unit_of_measurement } = hass.states[entry.entity_id]!.attributes;
-  return {
-    id: entry.entity_id,
-    domain: domainOf(entry.entity_id),
-    deviceClass: textOf(device_class),
-    unit: textOf(unit_of_measurement),
-    key: entry.translation_key ?? "",
-  };
-};
+/**
+ * What the thermometer of a room measures besides, such as the carbon dioxide in the air. One
+ * without the humidity may be a detector for light that only happens to have a thermometer.
+ */
+export function readingsBesideAir(
+  hass: HomeAssistant,
+  entries: HassEntityRegistryEntry[],
+): string[] {
+  const all = entries.map((entry) => entityOf(hass, entry)).filter(({ category }) => !category);
+  const isOfAir = all.some(({ deviceClass }) => deviceClass === "humidity");
+  const values = all.filter(
+    ({ deviceClass }) =>
+      !AIR_VALUES.includes(deviceClass) || (deviceClass === "illuminance" && !isOfAir),
+  );
+  const known = valuesOf(values);
+  if (known.length > 0) return known;
+  const [alarm] = values.filter(({ deviceClass }) => deviceClass === "safety");
+  return alarm ? [alarm.id] : [];
+}
 
-/** Of several that say the same, the one with the shortest key is that of the whole device. */
-const shortest = (a: Entity, b: Entity): number =>
-  a.key.length - b.key.length || a.id.length - b.id.length || a.id.localeCompare(b.id);
+/**
+ * The values of a device whose switch, lamp or thermostat the room lists already, but that is there
+ * for something else, such as the charge of a storage; else nothing.
+ */
+export function mainValues(
+  hass: HomeAssistant,
+  entries: HassEntityRegistryEntry[],
+  { isOnlyCharge, hasDetector }: { isOnlyCharge: boolean; hasDetector: boolean },
+): string[] {
+  const all = entries
+    .map((entry) => entityOf(hass, entry))
+    .filter(({ category, deviceClass }) =>
+      // The battery of a detector for doors or movement only runs the detector.
+      deviceClass === "battery" ? !hasDetector : !category,
+    );
+  const values = valuesOf(all);
+  const isMain = all.some((entity) => {
+    const value = values.includes(entity.id) ? valueOf(entity) : undefined;
+    if (value === undefined) return false;
+    return isOnlyCharge ? value === "charge" : isMainValue(value);
+  });
+  return isMain ? values : [];
+}
 
 /**
  * The values that stand for a device, the first of which leads to its popup; empty when it says
@@ -85,43 +155,61 @@ export function readingsOfDevice(
   hass: HomeAssistant,
   entries: HassEntityRegistryEntry[],
 ): string[] {
+  if (isOnlySetting(entries)) return [];
   const all = entries.map((entry) => entityOf(hass, entry));
-  const sensors = all.filter(({ domain }) => domain === "sensor");
-  const isPersonal = all.some(
+  const main = all.filter(({ category }) => !category);
+  const isPersonal = main.some(
     ({ domain, deviceClass, unit }) =>
       domain === "device_tracker" ||
       (domain === "sensor" &&
         (PERSONAL_CLASSES.includes(deviceClass) || PERSONAL_UNITS.includes(unit))),
   );
-  if (isPersonal || sensors.some((sensor) => COMPUTER_CLASSES.includes(sensor.deviceClass)))
+  if (isPersonal || main.some(({ deviceClass }) => COMPUTER_CLASSES.includes(deviceClass)))
     return [];
 
-  const presses = all.filter(({ domain }) => domain === "event").sort(shortest);
-  if (presses.length > 0) return [presses[0]!.id];
-
-  const best = new Map<number, Entity>();
-  for (const sensor of sensors) {
-    const rank = rankOf.get(sensor.deviceClass);
-    if (rank === undefined) continue;
-    const known = best.get(rank);
-    if (!known || shortest(sensor, known) < 0) best.set(rank, sensor);
-  }
-  if (best.size > 0)
-    return [...best]
-      .sort(([a], [b]) => a - b)
-      .slice(0, MAX_VALUES)
-      .map(([, { id }]) => id);
+  const presses = main.filter(({ domain }) => domain === "event").sort(byWorth);
+  // The charge of a storage counts, even where the integration calls it a diagnostic.
+  const values = main.some((entity) => valueOf(entity) !== undefined)
+    ? valuesOf(all.filter(({ category, deviceClass }) => !category || deviceClass === "battery"))
+    : [];
+  const isStandInOnly = all.some((e) => e.id === values[0] && isStandIn(valueOf(e)!));
+  const isButton = presses.some(({ deviceClass }) => deviceClass);
+  if (values.length > 0 && !(isStandInOnly && isButton)) return values;
+  if (isButton) return [presses[0]!.id];
 
   for (const domain of OPERATED) {
-    const [first] = all.filter((entity) => entity.domain === domain).sort(shortest);
+    const [first] = main
+      .filter(
+        (entity) => entity.domain === domain && (!isTechnical(entity) || isEverydaySetting(entity)),
+      )
+      .sort(byWorth);
     if (first) return [first.id];
   }
-  const told = all
+  if (presses.length > 0) return [presses[0]!.id];
+  const classOrder = (entity: Entity): number => TOLD_CLASSES.indexOf(entity.deviceClass);
+  const told = main
     .filter(
-      ({ domain, deviceClass }) =>
-        (domain === "binary_sensor" && (!deviceClass || TOLD_CLASSES.includes(deviceClass))) ||
-        (domain === "sensor" && deviceClass === "enum"),
+      (entity) =>
+        !isTechnical(entity) &&
+        entity.domain === "binary_sensor" &&
+        (!entity.deviceClass || TOLD_CLASSES.includes(entity.deviceClass)),
     )
-    .sort(shortest);
-  return told.slice(0, 1).map(({ id }) => id);
+    .sort((a, b) => classOrder(a) - classOrder(b) || byWorth(a, b));
+  if (told.length > 0) return [told[0]!.id];
+  // Some integrations keep all that a device knows among its diagnostics, or its one switch among
+  // the settings.
+  const reported = all.filter(({ category }) => category === "diagnostic");
+  const known = valuesOf(reported.filter((entity) => valueOf(entity) !== "report"));
+  if (known.length > 0) return known;
+  const problems = reported.filter(
+    ({ deviceClass, words }) => deviceClass === "problem" && SUPPLY.test(words),
+  );
+  const settings = all.filter(
+    (entity) =>
+      entity.category === "config" &&
+      ["switch", "select"].includes(entity.domain) &&
+      ONLY_SWITCH.test(entity.words),
+  );
+  const [last] = (settings.length > 0 ? settings : problems).sort(byWorth);
+  return last ? [last.id] : [];
 }

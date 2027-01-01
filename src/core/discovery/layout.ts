@@ -1,8 +1,10 @@
 import { entityIdSet, type FullHouseConfig, type TopicName, type TopicsConfig } from "../config";
-import type { Home, Room } from "../home-model";
+import { WITH_A_SPEAKER, type Home, type Room } from "../home-model";
 import type { AbilityName } from "./abilities";
 import type { FieldTile } from "./field-topics";
+import { makesSteam } from "./appliance";
 import type { Fact, Inventory, Thing } from "./inventory";
+import { isCooler } from "./program";
 import type { Rated } from "./rating";
 
 /** The devices that count for the topics, without those the user hid or left out. */
@@ -130,7 +132,9 @@ function weightOf(items: Rated[]): number {
 
 function isInRoom({ facts }: Thing, home: Home): boolean {
   const ids = idsInRooms(home);
-  return facts.some(({ id }) => ids.has(id));
+  const isListed = (id: string): boolean =>
+    ids.has(id) || home.rooms.some(({ readings }) => readings?.includes(id));
+  return facts.some(({ id }) => isListed(id));
 }
 
 export const idsInRooms = ({ rooms }: Home): ReadonlySet<string> =>
@@ -201,5 +205,13 @@ function unassignedOf(
  */
 function roomDevicesOf({ facts, isService }: Thing): Fact[] {
   if (isService) return [];
-  return facts.filter(({ domain, category }) => !category && ROOM_DOMAINS.includes(domain));
+  // The zones of a fridge and the steam of a coffee machine heat or cool no room.
+  const isOfAppliance = ({ domain, key }: Fact): boolean =>
+    ["climate", "water_heater"].includes(domain) && (isCooler(facts) || makesSteam(key));
+  const devices = facts.filter(
+    (fact) => !fact.category && ROOM_DOMAINS.includes(fact.domain) && !isOfAppliance(fact),
+  );
+  // As in a room, the speaker of a robot is no player.
+  const speaks = devices.some(({ domain }) => WITH_A_SPEAKER.includes(domain));
+  return speaks ? devices.filter(({ domain }) => domain !== "media_player") : devices;
 }

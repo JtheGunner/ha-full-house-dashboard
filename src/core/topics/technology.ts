@@ -1,10 +1,17 @@
 /** What the page Technology says of servers, storages and the internet. */
-import type { Connection, Server, Storage, Technology } from "../discovery/field-topics";
+import type { Connection, Keeper, Server, Storage, Technology } from "../discovery/field-topics";
 import { languageOf, t, type LocaleKey } from "../i18n";
 import { nameOfDevice, nameOnDevice } from "../names";
-import { formatPercent, isUnavailable, reportedNumber, reportedState, stateText } from "../state";
+import {
+  domainOf,
+  formatPercent,
+  isUnavailable,
+  reportedNumber,
+  reportedState,
+  stateText,
+} from "../state";
 import type { HomeAssistant } from "../types";
-import { silentIds, silentLines, type FieldLine, type Figure } from "./field-pages";
+import { dayText, silentIds, silentLines, type FieldLine, type Figure } from "./field-pages";
 import { faultLine } from "./projects";
 
 /** From here on, a storage is nearly full. */
@@ -41,6 +48,18 @@ export function technologyNeeds(
       };
     }),
     ...silentLines(hass, origins),
+    ...silentStorages(hass, { storages, servers, origins }).map((storage): FieldLine => {
+      const line = storageLine(hass, storage);
+      const text = t(hass, "device_not_reachable");
+      return {
+        ...line,
+        key: keyOf(hass, storage),
+        text,
+        need: text,
+        level: undefined,
+        isWarning: true,
+      };
+    }),
     ...withoutCopies(
       hass,
       storages.filter((storage) => isNearlyFull(hass, storage)),
@@ -48,6 +67,7 @@ export function technologyNeeds(
       .sort((a, b) => levelOf(hass, b)! - levelOf(hass, a)!)
       .map((storage) => ({
         ...storageLine(hass, storage),
+        key: keyOf(hass, storage),
         // What it is calculated from can be missing while the entity still has a state.
         after: (now: HomeAssistant): "done" | "silent" =>
           levelOf(now, storage) === undefined ? "silent" : "done",
@@ -61,7 +81,7 @@ const isRunning = (hass: HomeAssistant, id: string): boolean =>
   ["on", "running"].includes(hass.states[id]?.state ?? "");
 
 /** Somebody stopped it, so that it has no load to tell, and nothing about it is a fault. */
-const isStopped = (hass: HomeAssistant, { running }: Pick<Server, "running">): boolean =>
+export const isStopped = (hass: HomeAssistant, { running }: Pick<Server, "running">): boolean =>
   running !== undefined && reportedState(hass, running) !== undefined && !isRunning(hass, running);
 
 const entityOf = ({ cpu, memory }: Server): string => cpu ?? memory!;
@@ -88,6 +108,49 @@ function silentServers(
   );
 }
 
+/**
+ * Storages that say nothing while the rest of their integration answers, such as a volume that is
+ * not mounted. Not those of a server that is silent or was stopped, which say nothing with it.
+ */
+function silentStorages(
+  hass: HomeAssistant,
+  { storages, servers, origins }: Pick<Technology, "storages" | "servers" | "origins">,
+): Storage[] {
+  const silent = silentIds(hass, origins);
+  const resting = new Set(
+    [
+      ...silentServers(hass, servers, origins),
+      ...servers.filter((server) => isStopped(hass, server)),
+    ].map(({ thing }) => thing.id),
+  );
+  const isSilent = ({ id, used, free, total }: Storage): boolean =>
+    [id, used, free, total].every((part) => !part || hass.states[part]?.state === "unavailable");
+  const answering = new Set(
+    storages.filter((storage) => !isSilent(storage)).map((storage) => keyOf(hass, storage)),
+  );
+  const seen = new Set<string>();
+  // The one disk of a server that answers is not worth a line under the name of the server.
+  const ofServers = new Set(servers.map(({ thing }) => thing));
+  return storages.filter((storage) => {
+    const { id, thing, isListed, isOneOfMany } = storage;
+    if (!isOneOfMany && ofServers.has(thing)) return false;
+    const key = keyOf(hass, storage);
+    if (!isListed || !isSilent(storage) || silent.has(id) || isStopped(hass, storage)) return false;
+    if (resting.has(thing.id) || (thing.via && resting.has(thing.via))) return false;
+    // Another host of the cluster still tells it, or is silent about it as well.
+    if (answering.has(key) || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** The same for a storage that several hosts share, whichever of them tells it at the moment. */
+function keyOf(hass: HomeAssistant, { id, isOneOfMany }: Storage): string {
+  const { platform, translation_key } = hass.entities[id] ?? {};
+  const name = isOneOfMany ? id : nameOfDevice(hass, id);
+  return `storage ${JSON.stringify([platform, translation_key, name])}`;
+}
+
 /** How full a storage is, in percent, where that is known. */
 function levelOf(hass: HomeAssistant, { level, used, free, total }: Storage): number | undefined {
   if (level) {
@@ -112,20 +175,52 @@ function bytesOf(hass: HomeAssistant, id: string | undefined): number | undefine
 }
 
 /**
- * Each host of a cluster can tell a storage that all of them share. It is the same only where name,
- * key and sizes are; the same percentage alone can be chance.
+ * Each host of a cluster can tell a storage that all of them share, a little sooner or later than the
+ * others. It is the same only where name, key and size are; the same percentage alone can be chance.
+ * A system monitor tells a disk once for each place where it is mounted.
  */
 function withoutCopies(hass: HomeAssistant, storages: Storage[]): Storage[] {
-  const seen = new Set<string>();
-  return storages.filter(({ id, used, free, total }) => {
-    const sizes = [used, free, total].map((size) => bytesOf(hass, size));
-    if (sizes.every((size) => size === undefined)) return true;
-    const { platform, translation_key } = hass.entities[id] ?? {};
-    const copy = JSON.stringify([platform, translation_key, nameOfDevice(hass, id), ...sizes]);
-    if (seen.has(copy)) return false;
-    seen.add(copy);
+  const seen: { key: string; level: number }[] = [];
+  return storages.filter((storage) => {
+    const key = copyKeyOf(hass, storage);
+    const level = levelOf(hass, storage) ?? 0;
+    if (key === undefined) return true;
+    if (seen.some((known) => known.key === key && Math.abs(known.level - level) <= SAME_LEVEL))
+      return false;
+    seen.push({ key, level });
     return true;
   });
+}
+/** Two hosts ask at different times, and a disk fills up in between. */
+const SAME_LEVEL = 1;
+
+function copyKeyOf(hass: HomeAssistant, storage: Storage): string | undefined {
+  const { id, thing, used, free, total, sizes } = storage;
+  if (sizes) {
+    const size = onlySizeOf(hass, storage);
+    return size && JSON.stringify([thing.id, size]);
+  }
+  const [taken, left, all] = [used, free, total].map((part) => bytesOf(hass, part));
+  const size = all ?? (taken !== undefined && left !== undefined ? taken + left : undefined);
+  const amount = size ?? taken ?? left;
+  if (amount === undefined) return undefined;
+  const { platform, translation_key } = hass.entities[id] ?? {};
+  return JSON.stringify([platform, translation_key, nameOfDevice(hass, id), amount.toPrecision(3)]);
+}
+
+/** What is used and the size that make up this level, where only one pair of sizes does. */
+function onlySizeOf(hass: HomeAssistant, storage: Storage): string | undefined {
+  const level = levelOf(hass, storage);
+  if (level === undefined || !storage.sizes) return undefined;
+  const [used, total] = [storage.sizes.used, storage.sizes.total].map((ids) => [
+    ...new Set(ids.flatMap((id) => bytesOf(hass, id) ?? [])),
+  ]) as [number[], number[]];
+  const pairs = total.flatMap((size) =>
+    used
+      .filter((part) => Math.abs((part / size) * 100 - level) <= SAME_LEVEL)
+      .map((part) => `${part} ${size}`),
+  );
+  return pairs.length === 1 ? pairs[0] : undefined;
 }
 
 const isNearlyFull = (hass: HomeAssistant, storage: Storage): boolean =>
@@ -196,6 +291,38 @@ export function serverLines(hass: HomeAssistant, { servers, origins }: Technolog
         },
       ];
     });
+}
+
+const KEEPER_ICONS: Record<Keeper["kind"], string> = {
+  network: "mdi:router-network",
+  computer: "mdi:desktop-tower",
+  files: "mdi:folder-network",
+  backup: "mdi:backup-restore",
+};
+
+/** Routers, watched addresses, the backup: what each says first. A tap lists the rest. */
+export function keeperLines(hass: HomeAssistant, { keepers, origins }: Technology): FieldLine[] {
+  const silent = silentIds(hass, origins);
+  return keepers.flatMap(({ kind, entities }): FieldLine[] => {
+    const entity = entities.find((id) => reportedState(hass, id) !== undefined) ?? entities[0];
+    if (entity === undefined || silent.has(entity)) return [];
+    const state = hass.states[entity];
+    const date = state?.attributes.device_class === "timestamp" ? new Date(state.state) : undefined;
+    const text =
+      date && !Number.isNaN(date.getTime())
+        ? dayText(hass, date, new Date())
+        : stateText(hass, state);
+    return [
+      {
+        entity,
+        name: nameOfDevice(hass, entity),
+        // A switch alone would read as if the whole device was off.
+        text: domainOf(entity) === "switch" ? `${nameOnDevice(hass, entity)}: ${text}` : text,
+        icon: KEEPER_ICONS[kind],
+        opens: entities.length > 1 ? entities : entity,
+      },
+    ];
+  });
 }
 
 /** What runs on the servers, those that do first; one that is stopped is no fault. */

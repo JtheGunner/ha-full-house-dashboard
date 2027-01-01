@@ -2,12 +2,15 @@ import { css, html, nothing, type PropertyValues, type TemplateResult } from "li
 import { deviceSwitch } from "../components/switch";
 import { accentStyle, deviceColor, isLight } from "../core/accent";
 import { pairToggle, runTap, type CardAction } from "../core/card-actions";
+import { EveryMinute } from "../core/every-minute";
 import { checkOptions, colorText, requireOption } from "../core/card-options";
 import { CLIMATE, COVER, MEDIA, stepTemperature, supports } from "../core/features";
 import { t } from "../core/i18n";
 import { adjustLight, type ShownState } from "../core/light-pairs";
 import { friendlyName, nameInRoom, nameOfDevice } from "../core/names";
+import { scaleOf, stepFrom } from "../core/number-scale";
 import { PendingValues } from "../core/pending";
+import { asksToPress } from "../core/press";
 import { robotAction } from "../core/robot-action";
 import { roomGroups } from "../core/room-groups";
 import {
@@ -20,6 +23,7 @@ import {
   lookOf,
   reportedState,
   stateText,
+  writtenState,
 } from "../core/state";
 import { modeOf, styleOf } from "../core/tokens";
 import type { HassEntityState, HomeAssistant } from "../core/types";
@@ -45,6 +49,9 @@ function readingsText(hass: HomeAssistant, readings: string[]): string {
   const shown = known.length > 0 ? known : readings.slice(0, 1);
   return shown.map((id) => stateText(hass, hass.states[id])).join(" · ");
 }
+
+/** Kinds whose control on the card shows their state already. */
+const SHOWN_BY_CONTROL = ["select", "input_select", "number", "input_number"];
 
 /** Whether a player has nothing that could be paused or played on. */
 const isIdle = ({ state }: HassEntityState): boolean => !["playing", "paused"].includes(state);
@@ -127,7 +134,51 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
         background: var(--fh-control);
         transition: scale 0.12s;
       }
+      .control button.press {
+        background: var(--fh-control);
+        font-size: 14px;
+        transition: scale 0.12s;
+      }
+      .control button.value {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .choice {
+        display: grid;
+        align-items: center;
+      }
+      .choice > * {
+        grid-area: 1 / 1;
+      }
+      .choice select {
+        appearance: none;
+        width: 100%;
+        height: 44px;
+        padding-inline: 12px 32px;
+        border: 0;
+        border-radius: var(--fh-radius-control);
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        color: var(--fh-text);
+        background: var(--fh-control);
+        cursor: pointer;
+      }
+      .choice option {
+        color: var(--fh-text);
+        background: var(--fh-surface-solid);
+      }
+      .choice ha-icon {
+        --mdc-icon-size: 20px;
+        justify-self: end;
+        margin-inline-end: 7px;
+        pointer-events: none;
+      }
       .control button.step:active,
+      .control button.press:active,
       .action:active {
         scale: 0.94;
       }
@@ -152,6 +203,12 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
   declare pill: boolean | undefined;
 
   private readonly pending = new PendingValues(this);
+
+  constructor() {
+    super();
+    // A button says how long ago it was pressed.
+    new EveryMinute(this);
+  }
 
   /** The first light, else the first device; a room without both still has something to show. */
   static getStubConfig(hass: HomeAssistant): object {
@@ -220,13 +277,17 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
       isPill || missing || !state || config.hide_control
         ? nothing
         : this.control(hass, state, name);
+    const isShownBelow = control !== nothing && SHOWN_BY_CONTROL.includes(domainOf(config.entity));
+    const label = isShownBelow
+      ? ""
+      : readings
+        ? readingsText(hass, readings)
+        : stateText(hass, state);
     return html`<div class=${surface} style=${accent}>
       <span class="icon"><ha-icon .icon=${config.icon || lookOf(state).icon}></ha-icon></span>
       <button class="text cover" @click=${(event: Event) => this.tap(event)}>
         <span class="name">${name}</span>
-        <span class="label"
-          >${readings ? readingsText(hass, readings) : stateText(hass, state)}</span
-        >
+        ${label === "" ? nothing : html`<span class="label">${label}</span>`}
       </button>
       ${isPill ? this.mainAction(hass, state, name) : this.switchOf(hass, state, name)}
       ${control === nothing ? nothing : html`<div class="control">${control}</div>`}
@@ -326,9 +387,91 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
         return this.climateButtons(hass, state, name);
       case "media_player":
         return this.player(hass, state, name);
+      case "button":
+      case "input_button":
+        // What cannot be undone asks first, in the popup.
+        return asksToPress(hass, state) ? nothing : this.press(t(hass, "press"), name, "press");
+      case "scene":
+        return this.press(t(hass, "activate"), name, "turn_on");
+      case "select":
+      case "input_select":
+        return this.options(hass, state, name);
+      case "number":
+      case "input_number":
+        return this.numberButtons(hass, state, name);
       default:
         return nothing;
     }
+  }
+
+  private press(label: string, name: string, service: string): TemplateResult {
+    return html`<button
+      class="press"
+      aria-label="${name}: ${label}"
+      @click=${() => this.call(domainOf(this.config!.entity), service)}
+    >
+      ${label}
+    </button>`;
+  }
+
+  /** The choice itself, so that one tap opens it. */
+  private options(
+    hass: HomeAssistant,
+    state: HassEntityState,
+    name: string,
+  ): TemplateResult | typeof nothing {
+    const { options } = state.attributes;
+    if (!Array.isArray(options) || options.length < 2) return nothing;
+    const list = options.map(String);
+    return html`<span class="choice"
+      ><select
+        aria-label=${name}
+        @change=${(event: Event) => {
+          const option = (event.target as HTMLSelectElement).value;
+          if (list.includes(option))
+            this.call(domainOf(state.entity_id), "select_option", { option });
+        }}
+      >
+        ${list.includes(state.state) ? nothing : html`<option value="" disabled selected>–</option>`}
+        ${list.map(
+          (option) =>
+            html`<option value=${option} .selected=${option === state.state}>
+              ${hass.formatEntityState?.(state, option) ?? option}
+            </option>`,
+        )}</select
+      ><ha-icon icon="mdi:chevron-down" aria-hidden="true"></ha-icon
+    ></span>`;
+  }
+
+  /** Like the temperature of a thermostat; the popup has the way to a value far off. */
+  private numberButtons(
+    hass: HomeAssistant,
+    state: HassEntityState,
+    name: string,
+  ): TemplateResult | typeof nothing {
+    const scale = scaleOf(state);
+    const reported = reportedState(hass, state.entity_id);
+    if (!scale || reported === undefined || !Number.isFinite(Number(reported))) return nothing;
+    const value = this.pending.value("value", Number(reported));
+    const step = (direction: 1 | -1, icon: string, label: string): TemplateResult => {
+      const next = stepFrom(scale, value, direction);
+      return html`<button
+        class="step"
+        ?disabled=${direction > 0 ? next <= value : next >= value}
+        aria-label="${name}: ${label}"
+        @click=${() => {
+          this.pending.choose("value", next);
+          this.call(domainOf(state.entity_id), "set_value", { value: next });
+        }}
+      >
+        <ha-icon .icon=${icon}></ha-icon>
+      </button>`;
+    };
+    return html`${step(-1, "mdi:minus", t(hass, "lower"))}
+      <button class="value" @click=${() => this.popup({ entityId: state.entity_id })}>
+        ${writtenState(hass, { ...state, state: String(value) })}
+      </button>
+      ${step(1, "mdi:plus", t(hass, "higher"))}`;
   }
 
   /** Playback and volume, each only if the player can do it, and faint while nothing plays. */

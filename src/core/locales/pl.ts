@@ -180,6 +180,7 @@ export const pl: Locale = {
   lower: "Zmniejsz",
   remote_activity: "Aktywność",
   no_event_yet: "Jeszcze nic",
+  not_used_yet: "Jeszcze nie użyto",
   installed_version: "Zainstalowana wersja",
   latest_version: "Najnowsza wersja",
   edit_popup: "Dostosuj okienko",
@@ -373,6 +374,7 @@ export const pl: Locale = {
   title_servers: "Serwery",
   title_storage: "Miejsce na dane",
   title_internet: "Internet",
+  title_network: "Sieć i usługi",
   build_failed: "Kompilacja nie powiodła się",
   build_running: "Kompilacja trwa",
   tickets_critical: {

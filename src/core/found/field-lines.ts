@@ -1,9 +1,10 @@
-import { entityIdSet } from "../config";
+import { entityIdSet, PAGE_FIELDS } from "../config";
 import type { Field, Source } from "../discovery/fields";
 import type { FieldName } from "../discovery/meanings";
 import { t } from "../i18n";
 import type { PairableLights } from "../light-pairs";
 import { friendlyName, nameInRoom, nameOfDevice } from "../names";
+import { maySeeFieldTopics } from "../topics/field-pages";
 import { roomName } from "../topics/security";
 import type { HomeAssistant } from "../types";
 import { alikeAmong, platformOf } from "./alike";
@@ -136,8 +137,12 @@ function sourceLines(context: Context): FoundLine[] {
     (field.name === "activity" ? source.isPrivate : isPrivateSource(discovery, source));
   const isHidden = ({ name }: Field): boolean =>
     config.topics?.hide?.some((topic) => topic === name) === true;
+  // Nobody is told of a page that they cannot open.
+  const maySee = ({ name }: Field): boolean =>
+    !PAGE_FIELDS.some((field) => field === name) || maySeeFieldTopics(hass, config);
   return discovery.fields.fields
     .filter((field) => ["clear", "accepted"].includes(field.status) && !isHidden(field))
+    .filter(maySee)
     .flatMap((field) =>
       field.sources.map((source): FoundLine => {
         const { name, status } = field;

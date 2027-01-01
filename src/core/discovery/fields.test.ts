@@ -415,6 +415,80 @@ describe("findFields", () => {
     expect(candidates).toEqual([]);
   });
 
+  describe("of a service", () => {
+    const told = (
+      ...values: (Partial<FixtureEntity> & { deviceClass?: string; unit?: string })[]
+    ) =>
+      fieldsOf([
+        light("lamp", "kitchen"),
+        ...values.map((value, index) =>
+          sensor("club", `${index}`, {
+            platform: "mystery_club",
+            service: true,
+            // Whoever set it up chose some room.
+            area: "kitchen",
+            ...value,
+          }),
+        ),
+      ]);
+
+    it.each<[string, string, Parameters<typeof told>]>([
+      ["a price", "energy", [{ key: "price", unit: "EUR/kWh" }]],
+      ["a forecast", "energy", [{ key: "today", deviceClass: "energy", unit: "kWh" }]],
+      ["the water of a contract", "energy", [{ key: "usage", deviceClass: "water", unit: "L" }]],
+      [
+        "a contract that tells all of it as diagnostics",
+        "energy",
+        [{ key: "usage", deviceClass: "water", unit: "L", category: "diagnostic" }],
+      ],
+      ["the air outside", "environment", [{ key: "air_quality", deviceClass: "enum" }]],
+      ["the sun", "environment", [{ key: "uv_index" }]],
+      [
+        "the level of a river",
+        "environment",
+        [{ key: "water_level", deviceClass: "distance", unit: "cm" }],
+      ],
+      [
+        "a warning",
+        "environment",
+        [{ id: "binary_sensor.warning", key: "warning", deviceClass: "safety" }].map(
+          ({ deviceClass, ...rest }) => ({ ...rest, attributes: { device_class: deviceClass } }),
+        ),
+      ],
+      [
+        "a weather station",
+        "environment",
+        [
+          { key: "air", deviceClass: "temperature", unit: "°C" },
+          { key: "wind", deviceClass: "wind_speed", unit: "km/h" },
+        ],
+      ],
+      [
+        "wishes for films",
+        "media",
+        [{ key: "movie_requests" }, { key: "tv_requests" }, { key: "open_issues" }],
+      ],
+    ])("is %s", (_, field, values) => {
+      expect(names(told(...values))).toEqual([`${field} open`]);
+    });
+
+    it("leaves a temperature alone, and carbon is no price", () => {
+      expect(names(told({ key: "flow", deviceClass: "temperature", unit: "°C" }))).toEqual([]);
+      expect(names(told({ key: "intensity", unit: "gCO2eq/kWh" }))).toEqual(["environment open"]);
+    });
+
+    it("knows software that is built by its last build", () => {
+      const builds = [{ key: "latest_build_status" }, { key: "latest_build_id" }];
+      expect(names(told(...builds))).toEqual(["development clear"]);
+    });
+
+    it("says the same of a device in a room only where that can mean nothing else", () => {
+      const own = { service: false };
+      expect(names(told({ key: "usage", deviceClass: "water", unit: "L", ...own }))).toEqual([]);
+      expect(names(told({ key: "air_quality", deviceClass: "enum", ...own }))).toEqual([]);
+    });
+  });
+
   it("is new only with what is not shown elsewhere", () => {
     const player = single("media_player", "music", undefined, {
       platform: "mystery_music",

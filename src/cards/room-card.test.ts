@@ -384,8 +384,25 @@ describe("the presence on a room tile", () => {
     [["off", "off"], "absent"],
     [[], undefined],
   ])("makes one answer of %j", (states, expected) => {
-    const ids = [RADAR, MOTION].slice(0, states.length);
-    expect(presenceOf(withPresence(...states), ids)).toBe(expected);
+    const devices = [[RADAR], [MOTION]].slice(0, states.length);
+    expect(presenceOf(withPresence(...states), devices)).toBe(expected);
+  });
+
+  it.each<[string[], string]>([
+    [["off", "on"], "present"],
+    [["unknown", "off"], "absent"],
+    [["unavailable", "unavailable"], "unreachable"],
+  ])("makes one answer of a device that says %j in two ways", (states, expected) => {
+    expect(presenceOf(withPresence(...states), [[RADAR, MOTION]])).toBe(expected);
+  });
+
+  it("does not depend on which reading of a device is listed", async () => {
+    const parts = ["a", "b"].map((name) => ({
+      ...sensor(`binary_sensor.${name}`, name === "b" ? "on" : "off"),
+      device: "radar",
+    }));
+    const card = await tile({}, fixtureHass({ living: "Living room" }, [...ENTITIES, ...parts]));
+    expect(labels(card)).toEqual(["Presence: Occupied"]);
   });
 
   // Home Assistant writes this for a registered entity that its integration no longer provides.
@@ -522,8 +539,8 @@ describe("a tap on a room tile", () => {
       "Lights",
       "Climate",
       "Media",
+      "Devices",
       "Sensors",
-      "Measured values",
     ]);
     expect(findAll(element, "fh-entity-card")).toHaveLength(6);
   };
@@ -627,6 +644,27 @@ describe("fh-room-card with a machine", () => {
     expect(find(element, "fh-socket-controls")).toBeTruthy();
     expect(findAll(element, "header fh-switch")).toHaveLength(0);
     expect(calls).toEqual([]);
+  });
+
+  it("does not count the network of a router as a device that is on", async () => {
+    // What counts more in the words of a room is off.
+    const resting = ENTITIES.map((entity) =>
+      entity.id.startsWith("light.") ? { ...entity, state: "off" } : entity,
+    );
+    const wordsWith = async (key: string): Promise<string> => {
+      const added = {
+        id: "switch.gate",
+        state: "on",
+        area: "living",
+        device: "gate",
+        platform: "mystery",
+        key,
+      };
+      const hass = fixtureHass({ living: "Living room" }, [...resting, added]);
+      return textOf(find(await tile({}, hass), ".words"));
+    };
+    expect(await wordsWith("relay")).not.toBe(await wordsWith("guest_wifi"));
+    expect(await wordsWith("guest_wifi")).toContain("All off");
   });
 
   it("leaves a socket to the action that was chosen for it", async () => {

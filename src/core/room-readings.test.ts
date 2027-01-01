@@ -1,0 +1,123 @@
+import { describe, expect, it } from "vitest";
+import { fixtureHass, type FixtureEntity } from "../../test/fixture";
+import { isOnlySetting, readingsOfDevice } from "./room-readings";
+
+const readings = (items: FixtureEntity[]): string[] => {
+  const hass = fixtureHass({}, items);
+  return readingsOfDevice(hass, Object.values(hass.entities));
+};
+const value = (
+  key: string,
+  device_class?: string,
+  unit_of_measurement?: string,
+  extra: Partial<FixtureEntity> = {},
+): FixtureEntity => ({
+  id: `sensor.${key}`,
+  key,
+  attributes: { device_class, unit_of_measurement },
+  ...extra,
+});
+
+describe("the values that stand for a device", () => {
+  it.each<[string, FixtureEntity[], string[]]>([
+    [
+      "the charge of a storage first",
+      [value("power", "power", "W"), value("soc", "battery", "%", { category: "diagnostic" })],
+      ["sensor.soc", "sensor.power"],
+    ],
+    [
+      "the charge of a vehicle that tells how far it gets",
+      [value("range", "distance", "km"), value("soc", "battery", "%")],
+      ["sensor.soc", "sensor.range"],
+    ],
+    [
+      "no battery of a mere sensor",
+      [value("water", "water", "m³"), value("battery", "battery", "%")],
+      ["sensor.water"],
+    ],
+    [
+      "how full a tank is, before how warm it is",
+      [value("tank_temperature", "temperature", "°C"), value("fill_level", undefined, "%")],
+      ["sensor.fill_level", "sensor.tank_temperature"],
+    ],
+    [
+      "the index of the air before its parts",
+      [value("carbon_dioxide", "carbon_dioxide", "ppm"), value("air_quality", "enum")],
+      ["sensor.air_quality", "sensor.carbon_dioxide"],
+    ],
+    [
+      "only what a machine with a program does",
+      [value("energy", "energy", "kWh"), value("machine_state", "enum")],
+      ["sensor.machine_state"],
+    ],
+    [
+      "one value of each kind, at most three",
+      [
+        value("power_phase_1", "power", "W"),
+        value("total_power", "power", "W"),
+        value("energy", "energy", "kWh"),
+        value("gas", "gas", "m³"),
+        value("water", "water", "m³"),
+      ],
+      ["sensor.total_power", "sensor.energy", "sensor.water"],
+    ],
+    [
+      "a price only where there is nothing else",
+      [value("price", undefined, "EUR/kWh"), value("energy", "energy", "kWh")],
+      ["sensor.energy"],
+    ],
+    ["a price alone", [value("price", undefined, "EUR/kWh")], ["sensor.price"]],
+    [
+      "what it measures, not its button",
+      [
+        value("power", "power", "W"),
+        { id: "event.knob", attributes: { device_class: "button" } },
+        { id: "button.ping" },
+      ],
+      ["sensor.power"],
+    ],
+    [
+      "the button of a remote control that has nothing to measure",
+      [{ id: "event.knob", attributes: { device_class: "button" } }],
+      ["event.knob"],
+    ],
+    [
+      "the button that switches it, of several",
+      [
+        { id: "button.dry", key: "dry" },
+        { id: "button.toggle_power", key: "toggle_power" },
+      ],
+      ["button.toggle_power"],
+    ],
+    [
+      "whether it runs, before a problem",
+      [
+        { id: "binary_sensor.fault", attributes: { device_class: "problem" } },
+        { id: "binary_sensor.pump", attributes: { device_class: "running" } },
+      ],
+      ["binary_sensor.pump"],
+    ],
+    [
+      "what an integration keeps among its diagnostics",
+      [value("status", "enum", undefined, { category: "diagnostic" })],
+      ["sensor.status"],
+    ],
+  ])("are %s", (_title, items, expected) => {
+    expect(readings(items)).toEqual(expected);
+  });
+
+  it.each<[string, FixtureEntity[]]>([
+    ["somebody's body", [value("weight", "weight", "kg"), value("status", "enum")]],
+    ["where somebody is", [{ id: "device_tracker.tag" }, value("status", "enum")]],
+    ["a computer", [value("memory", "data_size", "GB"), value("temperature", "temperature", "°C")]],
+    ["a mere setting", [{ id: "switch.speaker_mute" }]],
+  ])("are none for %s", (_title, items) => {
+    expect(readings(items)).toEqual([]);
+  });
+});
+
+it("takes one setting for no device, but a switch for one", () => {
+  expect(isOnlySetting([{ entity_id: "number.heating_offset" }])).toBe(true);
+  expect(isOnlySetting([{ entity_id: "switch.kettle" }])).toBe(false);
+  expect(isOnlySetting([{ entity_id: "switch.tv_mute" }, { entity_id: "light.tv" }])).toBe(false);
+});
