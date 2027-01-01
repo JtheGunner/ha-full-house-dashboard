@@ -157,7 +157,9 @@ export async function start(root: string, logFile: string, shown: Shown = {}): P
   );
   closeSync(log);
   // Whatever ends the tests, no Home Assistant stays behind.
-  process.once("exit", () => child.kill("SIGKILL"));
+  const kill = (): boolean => child.kill("SIGKILL");
+  process.once("exit", kill);
+  child.once("exit", () => process.off("exit", kill));
   await new Promise((resolve, reject) => child.once("spawn", resolve).once("error", reject));
   try {
     await waitUntilReachable(url, child);

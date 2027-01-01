@@ -357,9 +357,10 @@ export function installProbe(bundle: string): void {
     (parseFloat(style.borderTopWidth) > 0 && style.borderTopStyle !== "none");
 
   /** What can be seen of an element of Home Assistant, whatever it is made of. */
-  function insideOf(element: Element): { text: string; painted: boolean; icon?: Element } {
+  function insideOf(element: Element): { text: string; painted: boolean; note?: Element } {
     let painted = false;
-    let icon: Element | undefined;
+    /** The first text or picture, which stands for its colours. */
+    let note: Element | undefined;
     const texts: string[] = [];
     const visit = (root: ParentNode): void => {
       for (const child of root.children) {
@@ -368,11 +369,14 @@ export function installProbe(bundle: string): void {
         const { width, height } = child.getBoundingClientRect();
         if (width > 0 && height > 0 && isVisible(child)) {
           const text = ownText(child);
-          if (text) texts.push(text);
+          if (text) {
+            texts.push(text);
+            note ??= child;
+          }
           if (PICTURES.has(child.localName)) {
             if (isPicturePainted(child)) {
               painted = true;
-              icon ??= child;
+              note ??= child;
             }
             continue;
           }
@@ -385,7 +389,7 @@ export function installProbe(bundle: string): void {
     };
     if (element.shadowRoot) visit(element.shadowRoot);
     painted ||= hasSurface(getComputedStyle(element));
-    return { text: texts.join(" ").slice(0, 200), painted, ...(icon && { icon }) };
+    return { text: texts.join(" ").slice(0, 200), painted, ...(note && { note }) };
   }
 
   const elements = new Map<string, Element>();
@@ -427,6 +431,18 @@ export function installProbe(bundle: string): void {
       return result;
     };
 
+    /** What a style draws over the content of an element, such as a veil. */
+    const hasOpaqueLayer = (element: Element): boolean =>
+      ["::before", "::after"].some((layer) => {
+        const style = getComputedStyle(element, layer);
+        return (
+          style.content !== "none" &&
+          style.position === "absolute" &&
+          Number(style.opacity) > 0.5 &&
+          (parse(style.backgroundColor)?.[3] ?? 0) > 0.5
+        );
+      });
+
     const isCovered = (element: Element, box: DOMRect): boolean => {
       const x = box.left + box.width / 2;
       const y = box.top + box.height / 2;
@@ -435,10 +451,11 @@ export function installProbe(bundle: string): void {
       const line = new Set<Element>();
       for (let at: Element | null = element; at; at = parentOf(at)) line.add(at);
       let isOpaque = false;
-      for (let at = hitAt(x, y); at; at = parentOf(at)) {
+      const top = hitAt(x, y);
+      for (let at = top; at; at = parentOf(at)) {
         // Something inside the element itself, or nothing that hides it.
         if (at === element) return false;
-        if (line.has(at)) return isOpaque;
+        if (line.has(at)) return isOpaque || (at === top && hasOpaqueLayer(at));
         const style = getComputedStyle(at);
         isOpaque ||=
           (parse(style.backgroundColor)?.[3] ?? 0) > 0.5 || style.backgroundImage !== "none";
@@ -490,16 +507,17 @@ export function installProbe(bundle: string): void {
       if (!direct && !isPicture && !surface && !control && kind === "own" && !own.has(tag))
         return false;
       const box = direct ? boxOfText(element) : boxOf(element);
-      const { area, background } = surroundingsOf(element);
+      const { area } = surroundingsOf(element);
       const width = Math.min(box.right, area[2]) - Math.max(box.left, area[0]);
       const height = Math.min(box.bottom, area[3]) - Math.max(box.top, area[1]);
       const size = box.width * box.height;
       let shown = size > 0 ? (Math.max(width, 0) * Math.max(height, 0)) / size : 0;
       if (direct && style.overflowX !== "visible" && element.scrollWidth > element.clientWidth + 1)
         shown = Math.min(shown, element.clientWidth / element.scrollWidth);
-      const isNote = Boolean(text) || isPicture || Boolean(inside?.icon);
-      const source = inside?.icon && !direct ? getComputedStyle(inside.icon) : style;
-      const colour = isPicture || inside?.icon ? source.color : style.color;
+      const isNote = Boolean(text) || isPicture || Boolean(inside?.note);
+      const source = inside?.note && !direct ? inside.note : element;
+      const colour = getComputedStyle(source).color;
+      const behind = surroundingsOf(source).background;
       const front = parse(colour);
       const item: Item = {
         path,
@@ -526,8 +544,8 @@ export function installProbe(bundle: string): void {
       if (isNote) {
         item.colour = colour;
         item.ownColour = Boolean(front) && !given.has(key(colour));
-        if (front && background)
-          item.contrast = Math.round(contrastOf(mix(front, background), background) * 10) / 10;
+        if (front && behind)
+          item.contrast = Math.round(contrastOf(mix(front, behind), behind) * 10) / 10;
       }
       if ((parse(style.backgroundColor)?.[3] ?? 0) > 0.02) {
         item.background = style.backgroundColor;
@@ -625,8 +643,11 @@ export function installProbe(bundle: string): void {
   const cardsIn = (view: Element): Element[] =>
     [...deep(view)]
       .filter(({ localName }) => localName === "hui-card")
-      .map((card) => card.firstElementChild)
-      .filter((card) => card !== null);
+      // Home Assistant puts frames of its own around a card now and then.
+      .flatMap((frame) => [...deep(frame)].find(isCard) ?? []);
+
+  const isCard = (element: Element): boolean =>
+    typeof (element as { setConfig?: unknown }).setConfig === "function";
 
   /** What Home Assistant shows around the view: some cards hide or change it. */
   function around(view: Element | undefined): string[] {
@@ -676,7 +697,7 @@ export function installProbe(bundle: string): void {
   function openMenus(): number {
     let count = 0;
     for (const element of deep(document)) {
-      const isOpen = element.matches(":popover-open") || element.getAttribute("role") === "menu";
+      const isOpen = /^(?:menu|listbox)$/.test(element.getAttribute("role") ?? "");
       const { width, height } = element.getBoundingClientRect();
       if (isOpen && width * height > 0 && isVisible(element)) count++;
     }

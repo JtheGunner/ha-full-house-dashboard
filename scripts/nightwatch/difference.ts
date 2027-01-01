@@ -227,7 +227,9 @@ function itemDifferences(
     );
   if (!unsteady.has(`${was.path} text`) && steady(was.text) !== steady(is.text))
     add("text", was.text, is.text);
-  if (!unsteady.has(`${was.path} box`)) {
+  // Other words need another width.
+  const isSameText = was.text === is.text || was.kind === "part";
+  if (isSameText && !unsteady.has(`${was.path} box`)) {
     const [width, height] = [2, 3].map((side) => ({
       before: was.box[side]!,
       after: is.box[side]!,
@@ -321,7 +323,9 @@ function reactionDifference(where: string, before: Effects, after: Effects): Dif
   if (isStep && outcome.length) {
     if (without(outcome, now).length)
       return make(now.length && outcome.length <= now.length ? "changed" : "lost");
-    return without(now, outcome).length ? make("added") : [];
+    // A menu or a hint that opens as well does no harm.
+    const more = without(now, outcome).filter((effect) => /^(?:calls|goes)|dialog/.test(effect));
+    return more.length ? make("added") : [];
   }
   // What a card only shows itself may differ a little, but not vanish.
   if (isStep) return before.length && !after.length ? make("lost") : [];
