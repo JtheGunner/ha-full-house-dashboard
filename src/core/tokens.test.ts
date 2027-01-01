@@ -10,6 +10,7 @@ import { DISC, GLOW, SKY } from "./scenes";
 import { readThemeColor } from "./theme-colors";
 import {
   applyLook,
+  CHIP_COLORS,
   installTokens,
   isPlain,
   KINDS,
@@ -427,6 +428,14 @@ describe("DESIGN.md", () => {
     for (const [name, { light, dark }] of Object.entries(KINDS))
       expect(design).toContain(`\`${name}\` (\`${light}\` / \`${dark}\`)`);
     expect(design).toContain(`\`${WARNING}\``);
+  });
+
+  it("lists the colours of the chips as the code has them", () => {
+    const kinds = Object.entries(KINDS);
+    for (const colors of Object.values(CHIP_COLORS)) {
+      const kind = kinds.find(([, value]) => value === colors)?.[0];
+      expect(design).toContain(kind ? `\`${kind}\`` : `(\`${colors.light}\` / \`${colors.dark}\`)`);
+    }
   });
 
   it("lists the colours of the rooms as the code has them", () => {

@@ -99,7 +99,7 @@ test("without an event the open tasks are there", async ({ page, dashboard, home
   project,
 }) => {
   await saveDashboard(homeAssistant, dashboardPath(project.name), {
-    topics: { leave_out: ["calendar.family", "calendar.week_numbers"] },
+    topics: { leave_out: ["calendar.family", "calendar.work", "calendar.week_numbers"] },
   });
   await page.goto(`${dashboard}/home`);
   await expect(buttonOf(page)).toContainText(/· \d+ tasks? open/);

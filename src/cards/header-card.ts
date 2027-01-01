@@ -13,12 +13,12 @@ import {
   reportedState,
   temperatureOf,
 } from "../core/state";
-import { accentStyle, warningStyle } from "../core/accent";
+import { discStyle, warningStyle } from "../core/accent";
 import { ownGrounds } from "../core/background-paint";
 import { checkOptions } from "../core/card-options";
 import { entityIdSet } from "../core/config";
 import { canSwitchMode, switchMode } from "../core/dark-mode";
-import { KINDS, modeOf, styleOf } from "../core/tokens";
+import { CHIP_COLORS, isPlain, modeOf, styleOf } from "../core/tokens";
 import { adaptFrame } from "../core/page";
 import { navigate, TOPIC_PATHS } from "../core/navigate";
 import type { SavedSettings } from "../core/saved-dashboard";
@@ -93,8 +93,6 @@ export const greetingKey = (hour: number): LocaleKey => GREETINGS[timeByClock(ho
 interface Chip {
   name: ChipName;
   icon: string;
-  /** What the chip is about; it gives the icon its colour. */
-  kind?: KindName;
   isWarning?: boolean;
   text: string;
   target?: PopupTarget;
@@ -106,6 +104,8 @@ interface Chip {
   isReserved?: boolean;
 }
 
+const DISC_COLORS: Partial<Record<ChipName, { light: string; dark: string }>> = CHIP_COLORS;
+
 const OPEN_ICON = "mdi:window-open-variant";
 
 /** The past of a source that can be believed. */
@@ -114,7 +114,6 @@ const STEADY = { changes: 0, days: HISTORY_DAYS };
 const allGoodChip = (hass: HomeAssistant): Chip => ({
   name: "all_good",
   icon: "mdi:check-circle-outline",
-  kind: "cover",
   text: t(hass, "all_good"),
 });
 
@@ -303,9 +302,20 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       .chip.warning.in-front-of-own ha-icon {
         color: var(--fh-warning-text);
       }
-      /* This ring lies on the page, for which the colour of the chip is not made. */
-      :host(:is([look="lamplight"], [look="rooms"])) .chip.in-front-of-own:focus-visible {
-        outline-color: var(--fh-text);
+      /* The margins take back what the disc has more than the icon, so no chip grows. */
+      .with-disc ha-icon {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        margin-inline: -8px -2px;
+        border-radius: 50%;
+        background-color: var(--fh-control);
+      }
+      .chip.warning.with-disc ha-icon {
+        background-color: var(--fh-warning);
+        color: var(--fh-on-warning);
       }
     `,
   ];
@@ -550,27 +560,28 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const text = chip.widest
       ? html`<span class="steady" data-widest=${chip.widest}>${chip.text}</span>`
       : chip.text;
-    const content = html`<ha-icon .icon=${chip.icon}></ha-icon>${text}`;
     const { target } = chip;
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
     const { backgrounds } = this.dashboard;
-    const isColored = chip.kind && (style === "lamplight" || style === "rooms");
-    const accent = isColored
-      ? accentStyle(KINDS[chip.kind!][mode], style, mode, { backgrounds })
-      : "";
-    const isInFrontOfOwn = ownGrounds(backgrounds, style, mode) !== undefined;
-    const warning = chip.isWarning && isInFrontOfOwn ? warningStyle(style, mode, backgrounds) : "";
-    const className = `chip surface ${chip.isWarning ? "warning" : ""} ${chip.isReserved ? "reserved" : ""} ${isInFrontOfOwn ? "in-front-of-own" : ""}`;
+    const hasDisc = !isPlain(style);
+    const color = hasDisc && !chip.isIdle ? DISC_COLORS[chip.name]?.[mode] : undefined;
+    const disc = color ? discStyle(color) : nothing;
+    const content = html`<ha-icon style=${disc} .icon=${chip.icon}></ha-icon>${text}`;
+    // On a disc the icon is legible already, whatever lies behind the chip.
+    const isInFrontOfOwn = !hasDisc && ownGrounds(backgrounds, style, mode) !== undefined;
+    const warning =
+      chip.isWarning && isInFrontOfOwn ? warningStyle(style, mode, backgrounds) : nothing;
+    const className = `chip surface ${chip.isWarning ? "warning" : ""} ${chip.isReserved ? "reserved" : ""} ${hasDisc ? "with-disc" : ""} ${isInFrontOfOwn ? "in-front-of-own" : ""}`;
     return target
       ? html`<button
           class=${className}
-          style=${accent || warning}
+          style=${warning}
           ?disabled=${chip.isIdle}
           @click=${() => this.popup(target)}
         >
           ${content}
         </button>`
-      : html`<span class=${className} style=${accent || warning}>${content}</span>`;
+      : html`<span class=${className} style=${warning}>${content}</span>`;
   }
 
   private lit(hass: HomeAssistant): string[] {
@@ -689,7 +700,6 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       chips.push({
         name,
         icon,
-        kind,
         isWarning: kind === undefined,
         text: t(hass, text, { count }),
         widest: widestLike(hass, text, count),
@@ -702,7 +712,6 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       chips.push({
         name: "weather",
         icon: WEATHER_ICONS[weather.state] ?? "mdi:weather-partly-cloudy",
-        kind: "media",
         text: `${formatDegrees(hass, outside)} ${hass.formatEntityState?.(weather) ?? ""}`.trim(),
         target: { entityId: weather.entity_id },
       });
@@ -757,7 +766,6 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     return {
       name: "openings",
       icon,
-      kind: "cover",
       text: t(hass, isSilent ? "count_not_reachable" : "count_open", { count: entities.length }),
       widest,
       isIdle: entities.length === 0,
@@ -783,7 +791,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       isReserved ? everybodyIn(hass, discovery, () => STEADY) : everyone,
     );
     const icon = everyone.length === 1 ? "mdi:account-outline" : "mdi:account-multiple-outline";
-    return text ? [{ name: "people", icon, kind: "cover", text, isReserved }] : [];
+    return text ? [{ name: "people", icon, text, isReserved }] : [];
   }
 
   /** Stays without a light on and keeps its width, so that switching one never moves the rooms. */
@@ -799,7 +807,6 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         text: t(hass, "lights_on", { count }),
         widest: widestCount(hass, "lights_on", total),
         isIdle: count === 0,
-        kind: "light",
         target: {
           title: t(hass, "title_lights_on", { count }),
           icon,
@@ -818,7 +825,6 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       chips.push({
         name: "temperature",
         icon: "mdi:thermometer",
-        kind: "media",
         text: formatDegrees(hass, temperature),
         target: { entityId: room.temperature },
       });
@@ -827,7 +833,6 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       chips.push({
         name: "humidity",
         icon: "mdi:water-outline",
-        kind: "media",
         text: `${Math.round(humidity)} %`,
         target: { entityId: room.humidity },
       });
@@ -836,7 +841,6 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       chips.push({
         name: "presence",
         icon: "mdi:motion-sensor",
-        kind: "cover",
         text: t(hass, "presence_on"),
         target: { entityId: occupied },
       });

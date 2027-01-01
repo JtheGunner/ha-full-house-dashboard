@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { MODES, NASTY, pagesOf, randomColors, STYLES_AND_MODES } from "../../test/backgrounds";
 import {
   accentStyle,
+  calendarColor,
   deviceColor,
+  discStyle,
   type Ground,
   GROUNDS,
   LIGHT_GROUNDS,
@@ -13,9 +15,18 @@ import { groundsOver } from "./background-legible";
 import { backgroundValues, surfacesOf } from "./background-paint";
 import { contrast, mix, parseColor, type Rgb, toHsv } from "./color";
 import type { Room } from "./home-model";
-import { skyColors } from "./scenes";
+import { SKY, skyColors } from "./scenes";
 import { TIMES } from "./time-of-day";
-import { KINDS, STYLE_NAMES, STYLES, type StyleName, WARNING } from "./tokens";
+import {
+  CHIP_COLORS,
+  KINDS,
+  ROOM_COLORS,
+  STYLE_NAMES,
+  STYLES,
+  type StyleName,
+  tokensCss,
+  WARNING,
+} from "./tokens";
 import { readThemeColor } from "./theme-colors";
 import type { HassEntityState } from "./types";
 
@@ -127,6 +138,75 @@ describe("accentStyle", () => {
 
   it("sets nothing for something that is no colour", () => {
     expect(accentStyle("red; background: url(x)", "sky", "light")).toBe("");
+  });
+});
+
+describe("calendarColor", () => {
+  it("is one for each calendar in turn, legible on a card at rest", () => {
+    for (const style of ["lamplight", "rooms", "sky"] as const)
+      for (const mode of ["light", "dark"] as const) {
+        const colors = ROOM_COLORS.map((_, index) => calendarColor(index, style, mode)!);
+        expect(new Set(colors).size, `${style} ${mode}`).toBe(ROOM_COLORS.length);
+        expect(calendarColor(ROOM_COLORS.length, style, mode)).toBe(colors[0]);
+        const values: Record<string, string> = STYLES[style][mode];
+        const grounds = [parseColor(values["surface-solid"]!)!];
+        if (style === "sky") grounds.push(...restingGlass(mode));
+        for (const color of colors)
+          for (const ground of grounds)
+            expect(contrast(parseColor(color)!, ground), `${style} ${mode}`).toBeGreaterThanOrEqual(
+              3,
+            );
+      }
+  });
+
+  it("is missing where a colour means that something is on", () => {
+    expect(calendarColor(0, "focus", "light")).toBeUndefined();
+    expect(calendarColor(0, "theme", "dark")).toBeUndefined();
+  });
+});
+
+describe("the disc behind the icon of a chip", () => {
+  const MODES = ["light", "dark"] as const;
+  /** In degrees, red at both ends. */
+  const hueOf = ([red, green, blue]: Rgb): number =>
+    (Math.atan2(Math.sqrt(3) * (green - blue), 2 * red - green - blue) * 180) / Math.PI;
+  const all = Object.entries(CHIP_COLORS).flatMap(([name, colors]) =>
+    MODES.map((mode) => [name, mode, colors[mode]] as const),
+  );
+
+  it.each(all)("has the colour of %s in %s unchanged, with a legible icon", (_name, _mode, own) => {
+    const { "background-color": disc, color: icon } = read(discStyle(own));
+    expect(disc).toBe(own);
+    expect(contrast(parseColor(icon!)!, parseColor(own)!)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(all)("leaves red and orange-red to warnings: %s in %s", (_name, _mode, own) => {
+    const distance = Math.abs(hueOf(parseColor(own)!) - hueOf(parseColor(WARNING)!));
+    expect(Math.min(distance, 360 - distance)).toBeGreaterThan(20);
+  });
+
+  it("has a legible icon in the colour of a warning", () => {
+    const icon = parseColor(/--fh-on-warning: (#\w+)/.exec(tokensCss())![1]!)!;
+    expect(contrast(icon, parseColor(WARNING)!)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(MODES)("has a legible icon where it has no colour, in %s", (mode) => {
+    for (const style of ["lamplight", "rooms"] as const) {
+      const values: Record<string, string> = STYLES[style][mode];
+      const disc = parseColor(values.control!)!;
+      for (const icon of ["text", "text-soft"])
+        expect(contrast(parseColor(values[icon]!)!, disc), icon).toBeGreaterThanOrEqual(3);
+    }
+    const sky: Record<string, string> = STYLES.sky[mode];
+    const share = (name: string): number => Number(/ (\d+)%/.exec(sky[name]!)![1]);
+    for (const { text } of Object.values(SKY[mode])) {
+      const ink = parseColor(text)!;
+      for (const glass of restingGlass(mode)) {
+        const disc = mix(ink, share("control"), glass);
+        // The icon of an idle chip has the quiet colour, the fainter of the two.
+        expect(contrast(mix(ink, share("text-soft"), disc), disc)).toBeGreaterThanOrEqual(3);
+      }
+    }
   });
 });
 
@@ -314,6 +394,29 @@ describe("in front of own colours", () => {
     }
   });
 
+  it.each(MODES)("keeps text on a control on resting glass legible: %s", (mode) => {
+    const control = Number(
+      / (\d+)%/.exec((STYLES.sky[mode] as Record<string, string>).control!)![1],
+    );
+    for (const colors of [...NASTY, ...randomColors(40)]) {
+      const text = parseColor(backgroundValues({ colors }, "sky", mode, {})!.text!)!;
+      const grounds = cardsOver(colors, "sky", mode).map(([rest]) => mix(text, control, rest));
+      expect(worst(text, grounds), `${colors}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it.each(cases)("keeps the strokes of the calendars visible in %s, %s", (style, mode) => {
+    for (const colors of [...NASTY, ...randomColors(40)]) {
+      const backgrounds = { [style]: { colors } };
+      const atRest = cardsOver(colors, style, mode).map(([rest]) => rest);
+      for (const index of ROOM_COLORS.keys())
+        expect(
+          worst(parseColor(calendarColor(index, style, mode, backgrounds)!)!, atRest),
+          `${index} in front of ${colors}`,
+        ).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   const withWarning = STYLES_AND_MODES.filter(([style]) => style !== "theme");
   it.each(withWarning)("keeps a warning legible and a colour in %s, %s", (style, mode) => {
     const harmless = [["#ffffff"], ["#dfe8e4"], ["#101820"], ["#0d142e", "#1d4a5c"]];
@@ -382,6 +485,28 @@ describe("in front of a picture", () => {
           expect(worst(of("accent"), behind), `${lamp} ${ground}`).toBeGreaterThanOrEqual(3);
           expect(worst(of("accent-text"), behind), `${lamp} ${ground}`).toBeGreaterThanOrEqual(4.5);
         }
+    }
+  });
+
+  it.each(MODES)("keeps text on a control on resting glass legible: %s", (mode) => {
+    const control = Number(
+      / (\d+)%/.exec((STYLES.sky[mode] as Record<string, string>).control!)![1],
+    );
+    const text = surfacesOf("sky", mode, {}, true).text;
+    for (const veil of [undefined, 80]) {
+      const grounds = cardsOver("sky", mode, veil).map(([rest]) => mix(text, control, rest));
+      expect(worst(text, grounds), `${veil}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it.each(colored)("keeps the strokes of the calendars visible in %s, %s", (style, mode) => {
+    for (const veil of [undefined, 80]) {
+      const backgrounds = { [style]: { image: "/local/a.jpg", veil } };
+      const atRest = cardsOver(style, mode, veil).map(([rest]) => rest);
+      for (const index of ROOM_COLORS.keys())
+        expect(
+          worst(parseColor(calendarColor(index, style, mode, backgrounds)!)!, atRest),
+        ).toBeGreaterThanOrEqual(3);
     }
   });
 

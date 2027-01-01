@@ -160,6 +160,15 @@ What wins, the strongest first:
 4. `show` and `used`, for what was recognised.
 5. The points.
 
+### The page Today
+
+The page shows the calendars and to-do lists that the topic has. It needs no options.
+
+- **Agenda** is what it opens with: seven days from today on. **Month** shows how many events each day has, and those of the day you choose below it. The arrows go back and on, **Today** returns.
+- A tap on an event shows when it is, its calendar, place and description. Events can only be read; you change them where you keep your calendar.
+- From two calendars on, a button for each switches it off and on. This applies to this page only and until you open it again. To leave a calendar out for good, use `leave_out`.
+- The first day of the week is that of your profile in Home Assistant.
+
 ### Fields and suggestions
 
 Many sensors belong to no topic, but still say something useful. The dashboard sorts them into seven **fields** of life. It goes by class, unit and the key of the integration, never by names or present values, and one sensor alone is mostly not enough:

@@ -16,7 +16,15 @@ import {
 } from "./color";
 import type { Room } from "./home-model";
 import { domainOf, lookOf } from "./state";
-import { isPlain, KINDS, type PlainStyle, type StyleName, STYLES, WARNING } from "./tokens";
+import {
+  isPlain,
+  KINDS,
+  type PlainStyle,
+  ROOM_COLORS,
+  type StyleName,
+  STYLES,
+  WARNING,
+} from "./tokens";
 import type { MachineView } from "./topics/machine";
 import type { HassEntityState } from "./types";
 
@@ -99,6 +107,15 @@ function groundsOf(style: StyleName, mode: Mode): string[] {
 const legibleOn = (grounds: string[], color: Rgb, ratio: number): Rgb =>
   grounds.reduce((now, ground) => legible(now, parseColor(ground)!, ratio), color);
 
+/** Without a card that is on: the filled one of `focus` would leave nothing but white of a warning. */
+function groundsAtRest(style: StyleName, mode: Mode, backgrounds?: Backgrounds): string[] {
+  // The glass in front of an own background keeps to `SKY_AT_REST` as well, see `restGlass`.
+  const isDarkSky = style === "sky" && mode === "dark";
+  const builtIn = isDarkSky ? [GROUNDS.lamplight.dark, SKY_AT_REST] : groundsOf(style, mode);
+  const own = ownGrounds(backgrounds, style, mode);
+  return own ? [...builtIn, toCss(own.rest)] : builtIn;
+}
+
 /**
  * Sets the colour of a warning that is written on a card at rest, as `--fh-warning-text`. In `theme`
  * the warning is legible already, and only the page of the theme tells whether it is light or dark.
@@ -106,14 +123,28 @@ const legibleOn = (grounds: string[], color: Rgb, ratio: number): Rgb =>
  */
 export function warningStyle(style: StyleName, mode: Mode, backgrounds?: Backgrounds): string {
   if (style === "theme") return "";
-  // The glass in front of an own background keeps to `SKY_AT_REST` as well, see `restGlass`.
-  const isDarkSky = style === "sky" && mode === "dark";
-  const builtIn = isDarkSky ? [GROUNDS.lamplight.dark, SKY_AT_REST] : groundsOf(style, mode);
-  // Not on a card that is on: the filled one of `focus` would leave nothing but white.
-  const own = ownGrounds(backgrounds, style, mode);
-  const grounds = own ? [...builtIn, toCss(own.rest)] : builtIn;
+  const grounds = groundsAtRest(style, mode, backgrounds);
   return `--fh-warning-text: ${toCss(legibleOn(grounds, parseColor(WARNING)!, TEXT_RATIO))};`;
 }
+
+/**
+ * The stroke that tells the calendars apart, by their order; none in `focus` and `theme`, where a
+ * colour means "on".
+ */
+export function calendarColor(
+  index: number,
+  style: StyleName,
+  mode: Mode,
+  backgrounds?: Backgrounds,
+): string | undefined {
+  if (isPlain(style)) return undefined;
+  const color = parseColor(ROOM_COLORS[index % ROOM_COLORS.length]!)!;
+  return toCss(legibleOn(groundsAtRest(style, mode, backgrounds), color, GRAPHIC_RATIO));
+}
+
+/** A disc in exactly this colour of the tokens, and on it an icon that is legible. */
+export const discStyle = (color: string): string =>
+  `background-color: ${color}; color: ${toCss(textOn(parseColor(color)!))};`;
 
 interface AccentPlace {
   ground?: Ground;

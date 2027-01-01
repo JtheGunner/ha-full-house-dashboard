@@ -140,40 +140,66 @@ describe("fh-header-card", () => {
     expect(chips(await header(hass))).toEqual(["6.5°", "1 light on", "1 open", "1 battery low"]);
   });
 
-  it("colours the icons of the chips by meaning in lamplight and rooms only", async () => {
-    const colors = async (style: string): Promise<string[]> => {
-      const element = await header(home(), { dashboard: { type: "custom:full-house", style } });
-      return findAll(element, ".chip").map((chip) =>
-        chip.style.getPropertyValue("--fh-accent-text"),
+  describe("the disc behind the icon of a chip", () => {
+    /** The colour of each disc, or the classes of the chip where it has none of its own. */
+    const discs = async (
+      style: string,
+      { hass = home(), room }: { hass?: HomeAssistant; room?: string } = {},
+    ): Promise<string[]> => {
+      const element = await header(hass, { room, dashboard: { type: "custom:full-house", style } });
+      return findAll(element, ".chip").map(
+        (chip) =>
+          chip.querySelector<HTMLElement>("ha-icon")!.style.backgroundColor ||
+          [...chip.classList].join(" "),
       );
     };
-    const [weather, lights, good] = await colors("lamplight");
-    expect(weather).toBe("#4f6791");
-    expect(lights).toMatch(/^#/);
-    expect(new Set([weather, lights, good]).size).toBe(3);
-    expect(await colors("rooms")).toEqual([weather, lights, good]);
-    expect(await colors("sky")).toEqual(["", "", ""]);
-    expect(await colors("focus")).toEqual(["", "", ""]);
+
+    it.each(["lamplight", "rooms", "sky"])(
+      "tells by its colour what it is in %s",
+      async (style) => {
+        const dark = { ...home(), themes: { darkMode: true } } as HomeAssistant;
+        expect(await discs(style)).toEqual(["#4f6791", "#ffc05c", "#567a38"]);
+        expect(await discs(style, { room: "living" })).toEqual(["#4f6791", "#237b87", "#6f5a94"]);
+        expect(await discs(style, { hass: dark })).toEqual(["#8fa5c9", "#ffc05c", "#a5c288"]);
+      },
+    );
+
+    it("is neutral for a zero and has the colour of a warning for a low battery", async () => {
+      const off = withState(home(), "light.lamp", "off");
+      const hass = withState(withState(off, "binary_sensor.door", "on"), "sensor.battery", "12");
+      expect(await discs("sky", { hass })).toEqual([
+        "#4f6791",
+        "chip surface with-disc",
+        "#3f7568",
+        "chip surface warning with-disc",
+      ]);
+    });
+
+    it.each(["focus", "theme"])("is missing in %s, which has one colour", async (style) => {
+      expect(await discs(style)).toEqual(Array(3).fill("chip surface"));
+    });
   });
 
-  it("makes the icon of a warning legible on own colours, and leaves it alone without", async () => {
+  it("makes the icon of a warning legible on own colours where it has no disc", async () => {
     const hass = withState(home(), "sensor.battery", "12");
-    const battery = async (backgrounds: object): Promise<HTMLElement> => {
-      const dashboard = { type: "custom:full-house", style: "sky", backgrounds };
+    const battery = async (style: string, backgrounds: object): Promise<HTMLElement> => {
+      const dashboard = { type: "custom:full-house", style, backgrounds };
       return find(await header(hass, { dashboard }), ".chip.warning");
     };
-    const own = await battery({ sky: { colors: ["#999999"] } });
-    expect(own.classList).toContain("in-front-of-own");
-    expect(own.style.getPropertyValue("--fh-warning-text")).toMatch(/^#/);
-    const picture = await battery({ sky: { evening: { image: "/local/a.jpg" } } });
-    expect(picture.classList).toContain("in-front-of-own");
-    expect(picture.style.getPropertyValue("--fh-warning-text")).toMatch(/^#/);
+    for (const own of [{ colors: ["#999999"] }, { evening: { image: "/local/a.jpg" } }]) {
+      const plain = await battery("focus", { focus: own });
+      expect(plain.classList).toContain("in-front-of-own");
+      expect(plain.style.getPropertyValue("--fh-warning-text")).toMatch(/^#/);
+      const withDisc = await battery("sky", { sky: own });
+      expect(withDisc.classList).not.toContain("in-front-of-own");
+      expect(withDisc.style.length).toBe(0);
+    }
     // One with a mistake is not painted.
     for (const backgrounds of [
       { rooms: { colors: ["#999999"] } },
-      { sky: { image: "media-source://camera/camera.door" } },
+      { focus: { image: "media-source://camera/camera.door" } },
     ]) {
-      const builtIn = await battery(backgrounds);
+      const builtIn = await battery("focus", backgrounds);
       expect(builtIn.classList).not.toContain("in-front-of-own");
       expect(builtIn.style.length).toBe(0);
     }

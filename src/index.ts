@@ -23,6 +23,7 @@ import { FullHouseDial } from "./components/dial";
 import { BackgroundPreview } from "./components/background-preview";
 import { GradientEditor } from "./components/gradient-editor";
 import { HintChip } from "./components/hint-chip";
+import { MonthGrid } from "./components/month-grid";
 import { FullHouseSlider } from "./components/slider";
 import { FullHouseSwitch } from "./components/switch";
 import { t } from "./core/i18n";
@@ -61,6 +62,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-hint-chip": HintChip,
   "fh-gradient-editor": GradientEditor,
   "fh-background-preview": BackgroundPreview,
+  "fh-month-grid": MonthGrid,
   ...CONTROL_ELEMENTS,
   "fh-popup-editor": PopupEditor,
   "fh-section-editor": SectionEditor,

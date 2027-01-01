@@ -17,7 +17,7 @@ import { presetOf } from "../core/device-preset";
 import { machineFor } from "../core/discovery/discovery";
 import type { Rated } from "../core/discovery/rating";
 import { deviceEntities, type Home, looseMembers, roomOf } from "../core/home-model";
-import { t } from "../core/i18n";
+import { t, type LocaleKey } from "../core/i18n";
 import { LampValueUpdates, receiveStates } from "../core/lamp-values";
 import {
   partsOfLight,
@@ -30,6 +30,8 @@ import {
 import { friendlyName, nameInRoom, nameOfDevice, nameOnDevice } from "../core/names";
 import { inUpkeep, partLevels, readingsOf } from "../core/preset";
 import { domainOf, isActive, isUnavailable, lookOf, stateText } from "../core/state";
+import { datesOfEvent } from "../core/topics/calendar-days";
+import type { CalendarEvent } from "../core/topics/events";
 import { dangersAmong, hintsOf } from "../core/topics/hints";
 import { iconOfParts } from "../core/topics/household";
 import { isBusy, machineOf } from "../core/topics/machine";
@@ -139,6 +141,25 @@ export class FullHousePopup extends LitElement {
         box-shadow: var(--fh-shadow);
         font-size: 14px;
         line-height: 1.5;
+        white-space: pre-line;
+      }
+      dl {
+        display: grid;
+        gap: 14px;
+        margin: 0;
+      }
+      dl.text {
+        white-space: normal;
+      }
+      dt {
+        color: var(--fh-text-soft);
+      }
+      /* As the calendar has it, with its lines; a long address breaks anywhere. */
+      dd {
+        margin: 0;
+        font-size: 16px;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
         white-space: pre-line;
       }
       /* The buttons of the editor stick to the bottom edge and bring their own space. */
@@ -286,6 +307,7 @@ export class FullHousePopup extends LitElement {
 
   private view(hass: HomeAssistant, target: PopupTarget): TemplateResult {
     if ("entityId" in target) return this.entity(hass, shownId(this.home(hass), target.entityId));
+    if ("event" in target) return this.event(hass, target.event);
     return "hints" in target ? this.allHints(hass) : this.list(hass, target);
   }
 
@@ -293,7 +315,7 @@ export class FullHousePopup extends LitElement {
   private accent(hass: HomeAssistant, target: PopupTarget): string {
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
     if ("hints" in target) return warningStyle(style === "sky" ? SOLID_STYLE : style, mode);
-    if (isPlain(style)) return "";
+    if (isPlain(style) || "event" in target) return "";
     if (!("entityId" in target))
       return accentStyle(target.kind && KINDS[target.kind][mode], style, mode, {
         ground: "popup",
@@ -433,6 +455,33 @@ export class FullHousePopup extends LitElement {
           .isPending=${isPending}
           .open=${(entityId: string) => this.open(config, { entityId })}
         ></fh-hint-list>
+      </div>`;
+  }
+
+  /** Everything comes from outside, so it is text only: no HTML and no links. */
+  private event(hass: HomeAssistant, event: CalendarEvent): TemplateResult {
+    const { title, calendar, location, description } = event;
+    const facts: [LocaleKey, string | undefined][] = [
+      ["event_when", datesOfEvent(hass, event).join("\n")],
+      ["event_calendar", friendlyName(hass.states[calendar], calendar)],
+      ["event_place", location],
+      ["event_description", description],
+    ];
+    const circle = html`<span class="circle">
+      <ha-icon icon="mdi:calendar-outline"></ha-icon>
+    </span>`;
+    return html`${this.header(hass, title, "", circle)}
+      <div class="body">
+        <dl class="text">
+          ${facts.map(([caption, text]) =>
+            text
+              ? html`<div>
+                  <dt>${t(hass, caption)}</dt>
+                  <dd>${text}</dd>
+                </div>`
+              : nothing,
+          )}
+        </dl>
       </div>`;
   }
 
