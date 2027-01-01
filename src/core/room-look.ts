@@ -1,8 +1,6 @@
 import { legible, mix, parseColor, type Rgb, toCss } from "./color";
 import { type Lamp, lampLight } from "./lamp-light";
-import type { StyleName } from "./tokens";
-
-type Mode = "light" | "dark";
+import { declarations, type Mode, type StyleName } from "./tokens";
 
 interface RoomLook {
   /** The colour of the room. */
@@ -29,11 +27,6 @@ const TEXTS = {
   light: { text: "#15181c", soft: "#4b535d" },
   dark: { text: "#f2f4f6", soft: "#c3cad2" },
 };
-
-const declarations = (values: Record<string, string>): string =>
-  Object.entries(values)
-    .map(([name, value]) => `--fh-${name}: ${value};`)
-    .join(" ");
 
 /** Legible on each of the backgrounds, which are all lighter or all darker than the colour. */
 const onAll = (color: Rgb, grounds: Rgb[], ratio: number): string =>

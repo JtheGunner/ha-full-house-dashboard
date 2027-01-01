@@ -37,15 +37,8 @@ const measure = (page: Page) =>
       title.selectNodeContents(root.querySelector("h1")!);
       const lines = [...title.getClientRects()];
       const others = [...root.querySelectorAll(".date, .chip, fh-hint-chip")].map(boxOf);
-      const sun = getComputedStyle(host, "::before");
-      const size = parseFloat(sun.width);
-      // The disc is smaller than the square with its light, see background.spec.ts.
-      const disc = size && {
-        left: host.getBoundingClientRect().right - parseFloat(sun.right) - size / 2 - size / 3.8,
-      };
       return {
         end: host.getBoundingClientRect().right - parseFloat(getComputedStyle(host).paddingRight),
-        sun: disc ? disc.left : undefined,
         lineMiddle: (lines[0]!.top + lines[0]!.bottom) / 2,
         parts: [...lines.map((line) => boxOf({ getBoundingClientRect: () => line })), ...others],
         buttons: [...root.querySelectorAll<HTMLElement>(".round")].map((button) => {
@@ -70,7 +63,7 @@ const measure = (page: Page) =>
 async function expectInPlace(page: Page, where: string, labels: string[]): Promise<void> {
   await expect(page.locator("fh-header-card .round:not(.reserved)")).toHaveCount(labels.length);
   await (await watchLayout(page)).finish();
-  const { buttons, parts, end, sun, lineMiddle, screen, content } = await measure(page);
+  const { buttons, parts, end, lineMiddle, screen, content } = await measure(page);
   expect(content, where).toBeLessThanOrEqual(screen);
   expect(
     buttons.map(({ label }) => label),
@@ -94,8 +87,7 @@ async function expectInPlace(page: Page, where: string, labels: string[]): Promi
   if (buttons.length === 2)
     expect(buttons[1]!.left - buttons[0]!.right, where).toBeCloseTo(GAP_PX, 0);
   const last = buttons.at(-1);
-  if (last && sun) expect(last.right, `${where}: beside the sun`).toBeLessThanOrEqual(sun);
-  else if (last) expect(Math.abs(last.right - end), `${where}: at the end`).toBeLessThan(2);
+  if (last) expect(Math.abs(last.right - end), `${where}: at the end`).toBeLessThan(2);
 }
 
 const chooseMode = (client: HomeAssistantClient, dark?: boolean): Promise<unknown> =>
@@ -116,8 +108,8 @@ for (const style of ["lamplight", "rooms", "sky", "focus", "theme"])
     const widths = project.name === "phone" ? [320, 375] : [1280];
     const resize = (width: number): Promise<void> => page.setViewportSize({ width, height: 800 });
     await saveDashboard(homeAssistant, path, { style, rooms: { kuche: { name: LONG_ROOM } } });
-    // Only the sun of `sky` changes the arrangement, so one other style stands for the rest.
-    const hasAllPages = style === "lamplight" || style === "sky";
+    // All styles arrange the header alike, so one of them stands for the pages.
+    const hasAllPages = style === "lamplight";
     for (const view of hasAllPages
       ? ["home", "room-kuche", "topic-security", "topic-found"]
       : ["room-kuche"]) {

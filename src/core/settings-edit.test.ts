@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { fixtureHass } from "../../test/fixture";
+import type { StyleBackground } from "./background";
 import { validateConfig, type FullHouseConfig } from "./config";
 import { buildHome } from "./home-model";
 import {
   addPage,
+  changeBackground,
   changePage,
   changePages,
   changePopup,
@@ -106,6 +108,33 @@ describe("rooms", () => {
     const hidden = changeRoom({ type }, "bath", { hide: true });
     expect(hidden).toEqual({ type, rooms: { bath: { hide: true } } });
     expect(changeRoom(hidden, "bath", { hide: false })).toEqual({ type });
+  });
+});
+
+describe("backgrounds", () => {
+  const colors = { colors: ["#112233"] };
+  const config: FullHouseConfig = {
+    type,
+    style: "sky",
+    backgrounds: { sky: colors, rooms: { evening: { image: "/local/a.jpg" } } },
+  };
+
+  it("leaves the backgrounds of other styles alone", () => {
+    const night = { night: { colors: ["#000000"] } };
+    expect(changeBackground(config, "sky", night)).toEqual({
+      ...config,
+      backgrounds: { ...config.backgrounds, sky: night },
+    });
+    expect(changeBackground(config, "sky", undefined).backgrounds).toEqual({
+      rooms: config.backgrounds!.rooms,
+    });
+  });
+
+  it("removes the setting with the last one", () => {
+    const only = { type, backgrounds: { focus: colors } };
+    expect(changeBackground(only, "focus", undefined)).toEqual({ type });
+    expect(changeBackground(only, "focus", {})).toEqual({ type });
+    expect(changeBackground({ type }, "focus", colors)).toEqual(only);
   });
 });
 
@@ -277,6 +306,27 @@ describe("mergeSettings", () => {
     };
     expect(mergeSettings(saved, opened, { type, title: "Home" }).popups).toEqual({
       domains: { fan: { title: "Fan" } },
+    });
+  });
+
+  it("never mixes two versions of a background, which could not be shown", () => {
+    const of = (sky: StyleBackground, rooms?: StyleBackground): FullHouseConfig => ({
+      type,
+      backgrounds: { sky, ...(rooms && { rooms }) },
+    });
+    const colors = { colors: ["#112233"] };
+    const before = of({ evening: colors });
+    const saved = of({ evening: colors, night: colors }, colors);
+    const merged = mergeSettings(saved, before, of(colors));
+    expect(merged).toEqual(of(colors, colors));
+    expect(() => validateConfig(merged)).not.toThrow();
+    expect(mergeSettings(saved, before, { type })).toEqual({
+      type,
+      backgrounds: { rooms: colors },
+    });
+    expect(mergeSettings(saved, before, { ...before, title: "Home" })).toEqual({
+      ...saved,
+      title: "Home",
     });
   });
 });

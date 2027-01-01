@@ -37,7 +37,10 @@ describe("the bar of Home Assistant", () => {
     const undo = adaptFrame(cardIn(page), { isEdited: false });
     expect(pictureOf(page)).toContain("--fh-header-image");
     // As large as the page, else it would be another piece than the one behind the bar.
-    expect(page.bar.style.getPropertyValue("background-size")).toBe("100% 100dvh");
+    expect(page.bar.style.getPropertyValue("background-size")).toBe(
+      "var(--fh-background-size, 100% 100dvh)",
+    );
+    expect(page.bar.style.getPropertyValue("background-position")).toBe("center top");
     expect(topOf(page)).toMatch(/^0(px)?$/);
     undo();
     expect(page.bar.style.cssText).toBe(before);

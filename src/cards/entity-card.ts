@@ -195,6 +195,7 @@ export class EntityCard extends FullHouseCard<EntityCardConfig> {
     const accent = accentStyle(own ?? deviceColor(state, style, mode, room), style, mode, {
       ground: isActive(state) ? "on" : "rest",
       isLight: own === undefined && isLight(state),
+      backgrounds: this.dashboard.backgrounds,
     });
     const missing = isUnavailable(state);
     const isPill = this.pill === true;

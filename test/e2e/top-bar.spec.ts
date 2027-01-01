@@ -1,16 +1,14 @@
 import type { Page } from "@playwright/test";
 import { contrast, type Rgb } from "../../src/core/color";
 import { TIMES } from "../../src/core/time-of-day";
+import { compare, pictureAtBar, prepareBar, TOLERANCE } from "./support/bar";
 import type { HomeAssistantClient } from "./support/client";
 import { dashboardPath, saveDashboard, savePlainDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
 import { TOP_BAR } from "./support/top-bar";
 
-/** Colours may be rounded differently, at the edge of a star by two steps of 255. */
-const TOLERANCE = 2;
 /** A colour that covers less is a star, which is smaller than a letter, or the edge of a shape. */
 const GROUND_PX = 50;
-const CLOCK_PX = 36;
 
 const chooseMode = (client: HomeAssistantClient, dark?: boolean): Promise<unknown> =>
   client.call("frontend/set_user_data", { key: "theme", value: { theme: "", dark } });
@@ -33,45 +31,6 @@ const open = (page: Page, path: string): Promise<void> =>
     window.history.pushState(null, "", to);
     window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
   }, path);
-
-/** Leaves room for the clock, as the app of a phone does, and hides what the bar holds. */
-async function prepareBar(page: Page): Promise<void> {
-  await page.evaluate((height) => {
-    document.documentElement.style.setProperty("--app-safe-area-inset-top", `${height}px`);
-  }, CLOCK_PX);
-  await page
-    .locator(`${TOP_BAR} .toolbar`)
-    .evaluate((toolbar) => (toolbar.style.visibility = "hidden"));
-}
-
-/** What is to be seen where the bar is. */
-async function pictureAtBar(page: Page): Promise<string> {
-  const clip = (await page.locator(TOP_BAR).boundingBox())!;
-  return (await page.screenshot({ clip, scale: "css" })).toString("base64");
-}
-
-/** The colours of the first picture and their pixels, and how far a channel of the second is from it at most. */
-const compare = (page: Page, ...pictures: [string, string]) =>
-  page.evaluate(async (both) => {
-    const read = async (data: string): Promise<Uint8ClampedArray> => {
-      const image = new Image();
-      image.src = `data:image/png;base64,${data}`;
-      await image.decode();
-      const context = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
-      context.drawImage(image, 0, 0);
-      return context.getImageData(0, 0, image.width, image.height).data;
-    };
-    const [first, second] = [await read(both[0]), await read(both[1])];
-    let difference = first.length === second.length ? 0 : 255;
-    const colors: Record<string, number> = {};
-    for (let index = 0; index < first.length; index += 4) {
-      const color = first.slice(index, index + 3).join();
-      colors[color] = (colors[color] ?? 0) + 1;
-      for (let part = index; part < index + 3; part++)
-        difference = Math.max(difference, Math.abs(first[part]! - second[part]!));
-    }
-    return { difference, colors };
-  }, pictures);
 
 /** From how the browser writes a colour. */
 const rgbOf = (text: string): Rgb => {

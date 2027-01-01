@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MODES, NASTY, pagesOf, randomColors, STYLES_AND_MODES } from "../../test/backgrounds";
 import {
   accentStyle,
   calendarColor,
@@ -10,9 +11,12 @@ import {
   SKY_AT_REST,
   warningStyle,
 } from "./accent";
+import { groundsOver } from "./background-legible";
+import { backgroundValues, surfacesOf } from "./background-paint";
 import { contrast, mix, parseColor, type Rgb, toHsv } from "./color";
 import type { Room } from "./home-model";
-import { HILLS_COVER, SKY } from "./scenes";
+import { SKY, skyColors } from "./scenes";
+import { TIMES } from "./time-of-day";
 import {
   CHIP_COLORS,
   KINDS,
@@ -23,6 +27,7 @@ import {
   tokensCss,
   WARNING,
 } from "./tokens";
+import { readThemeColor } from "./theme-colors";
 import type { HassEntityState } from "./types";
 
 const entity = (id: string, state: string, attributes: object = {}): HassEntityState => ({
@@ -34,16 +39,16 @@ const lamp = (rgb: unknown): HassEntityState => entity("light.a", "on", { rgb_co
 const heating = entity("climate.a", "heat");
 const room = { color: "47, 122, 76" } as Room;
 
-/** What lies behind a card in `sky`: every tone and the hills, seen through its glass. */
-const glass = (mode: "light" | "dark", surface: "surface" | "surface-on"): Rgb[] => {
-  const white = Number(/([\d.]+)\)$/.exec(STYLES.sky[mode][surface])![1]) * 100;
-  return Object.values(SKY[mode]).flatMap(({ tones, hills }) => {
-    const behind = tones.map((tone) => parseColor(tone)!);
-    behind.push(mix(parseColor(hills)!, HILLS_COVER, behind.at(-1)!));
-    return behind.map((tone) => mix([255, 255, 255], white, tone));
-  });
-};
+/** What lies behind a card at rest in `sky`: the page of every time, seen through its glass. */
 const restingGlass = (mode: "light" | "dark"): Rgb[] => glass(mode, "surface");
+
+/** The page of every time of `sky`, seen through the glass of a card at rest or of one that is on. */
+function glass(mode: "light" | "dark", name: "surface" | "surface-on"): Rgb[] {
+  const white = Number(/([\d.]+)\)$/.exec(STYLES.sky[mode][name])![1]) * 100;
+  return TIMES.flatMap((time) => skyColors(mode, time)).map((page) =>
+    mix([255, 255, 255], white, page),
+  );
+}
 
 /** The declarations as an object. */
 const read = (css: string): Record<string, string> =>
@@ -109,13 +114,26 @@ describe("accentStyle", () => {
     }
   });
 
-  it("keeps icon and switch legible on resting glass in front of the hills", () => {
+  it("keeps icon and switch legible on resting glass in front of every sky", () => {
     for (const mode of ["light", "dark"] as const)
       for (const color of colors) {
         const accent = parseColor(read(accentStyle(color, "sky", mode))["--fh-accent"]!)!;
         for (const ground of restingGlass(mode))
           expect(contrast(accent, ground), `${color} on ${ground}`).toBeGreaterThanOrEqual(3);
       }
+  });
+
+  it("knows the least favourable card of `sky`", () => {
+    const worst = (text: Rgb, grounds: Rgb[]): number =>
+      Math.min(...grounds.map((ground) => contrast(text, ground)));
+    for (const [mode, text, name] of [
+      ["light", [0, 0, 0], "surface"],
+      ["dark", [255, 255, 255], "surface-on"],
+    ] as const)
+      expect(contrast(text, parseColor(GROUNDS.sky[mode])!), mode).toBeCloseTo(
+        worst(text, glass(mode, name)),
+        1,
+      );
   });
 
   it("sets nothing for something that is no colour", () => {
@@ -280,7 +298,7 @@ describe("the colour of a light in sky", () => {
           accentStyle("#cf9079", "sky", mode),
         );
     }
-    expect(read(accentStyle("#cf9079", "sky", "dark"))["--fh-accent"]).toBe("#e0b8a9");
+    expect(read(accentStyle("#cf9079", "sky", "dark"))["--fh-accent"]).toBe("#e1baac");
     for (const mode of ["light", "dark"] as const)
       expect(accentStyle("#ffc05c", "sky", mode, { ground: "popup", isLight: false })).toBe(
         usual("lamplight", mode),
@@ -288,7 +306,7 @@ describe("the colour of a light in sky", () => {
     expect(accentStyle("#ffc05c", "sky", "dark", { ground: "popup", isLight: true })).toBe(
       usual("lamplight", "dark"),
     );
-    expect(read(usual("sky", "light"))["--fh-accent"]).toBe("#80612e");
+    expect(read(usual("sky", "light"))["--fh-accent"]).toBe("#9e7739");
     expect(read(usual("lamplight", "light"))["--fh-accent"]).toBe("#a87f3d");
   });
 });
@@ -321,5 +339,187 @@ describe("warningStyle", () => {
       ...restingGlass("dark").map((tone) => contrast([255, 255, 255], tone)),
     );
     expect(contrast([255, 255, 255], parseColor(SKY_AT_REST)!)).toBeCloseTo(lightest, 1);
+  });
+});
+
+describe("in front of own colours", () => {
+  const cases = (["lamplight", "rooms", "sky"] as const).flatMap((style) =>
+    MODES.map((mode) => [style, mode] as const),
+  );
+  /** Each card at rest and each that is on, in front of the colours. */
+  function cardsOver(colors: string[], style: StyleName, mode: "light" | "dark"): [Rgb, Rgb][] {
+    const values = backgroundValues({ colors }, style, mode, {})!;
+    const surfaces = surfacesOf(style, mode, {}, false);
+    const rest = values.surface ? readThemeColor(values.surface)! : surfaces.rest;
+    return pagesOf(values.background!).map((page) => {
+      const [, atRest, on] = groundsOver(page, { ...surfaces, rest });
+      return [atRest!, on!];
+    });
+  }
+
+  const worst = (color: Rgb, grounds: Rgb[]): number =>
+    Math.min(...grounds.map((ground) => contrast(color, ground)));
+
+  it.each(cases)("keeps accents legible in %s, %s", (style, mode) => {
+    for (const colors of [...NASTY, ...randomColors(40)]) {
+      const backgrounds = { [style]: { colors } };
+      const cards = cardsOver(colors, style, mode);
+      for (const device of ["#ffc05c", "#9c523b", "#ffffff", "#000000"]) {
+        const values = read(accentStyle(device, style, mode, { backgrounds }));
+        for (const [name, ratio] of [
+          ["accent", 3],
+          ["accent-text", 4.5],
+        ] as const)
+          expect(
+            worst(parseColor(values[`--fh-${name}`]!)!, cards.flat()),
+            `${name} of ${device} in front of ${colors}`,
+          ).toBeGreaterThanOrEqual(ratio);
+      }
+    }
+  });
+
+  it.each(MODES)("keeps lights in sky legible, on and at rest: %s", (mode) => {
+    for (const colors of [...NASTY, ...randomColors(40)]) {
+      const backgrounds = { sky: { colors } };
+      const cards = cardsOver(colors, "sky", mode);
+      for (const lamp of ["#ffc05c", "#ffff00", "#0000ff", "#ffffff", "#000000"])
+        for (const [index, ground] of (["rest", "on"] as const).entries()) {
+          const css = accentStyle(lamp, "sky", mode, { ground, isLight: true, backgrounds });
+          const of = (name: string): Rgb => parseColor(read(css)[`--fh-${name}`]!)!;
+          const behind = cards.map((card) => card[index]!);
+          const where = `${lamp} ${ground} in front of ${colors}`;
+          expect(worst(of("accent"), behind), where).toBeGreaterThanOrEqual(3);
+          expect(worst(of("accent-text"), behind), where).toBeGreaterThanOrEqual(4.5);
+        }
+    }
+  });
+
+  it.each(MODES)("keeps text on a control on resting glass legible: %s", (mode) => {
+    const control = Number(
+      / (\d+)%/.exec((STYLES.sky[mode] as Record<string, string>).control!)![1],
+    );
+    for (const colors of [...NASTY, ...randomColors(40)]) {
+      const text = parseColor(backgroundValues({ colors }, "sky", mode, {})!.text!)!;
+      const grounds = cardsOver(colors, "sky", mode).map(([rest]) => mix(text, control, rest));
+      expect(worst(text, grounds), `${colors}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it.each(cases)("keeps the strokes of the calendars visible in %s, %s", (style, mode) => {
+    for (const colors of [...NASTY, ...randomColors(40)]) {
+      const backgrounds = { [style]: { colors } };
+      const atRest = cardsOver(colors, style, mode).map(([rest]) => rest);
+      for (const index of ROOM_COLORS.keys())
+        expect(
+          worst(parseColor(calendarColor(index, style, mode, backgrounds)!)!, atRest),
+          `${index} in front of ${colors}`,
+        ).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  const withWarning = STYLES_AND_MODES.filter(([style]) => style !== "theme");
+  it.each(withWarning)("keeps a warning legible and a colour in %s, %s", (style, mode) => {
+    const harmless = [["#ffffff"], ["#dfe8e4"], ["#101820"], ["#0d142e", "#1d4a5c"]];
+    for (const colors of [...harmless, ...NASTY, ...randomColors(40)]) {
+      const css = warningStyle(style, mode, { [style]: { colors } });
+      const warning = parseColor(read(css)["--fh-warning-text"]!)!;
+      const atRest = cardsOver(colors, style, mode).map(([rest]) => rest);
+      expect(worst(warning, atRest), `${colors}`).toBeGreaterThanOrEqual(4.5);
+      const [red, green, blue] = warning;
+      expect(red - Math.max(green, blue), `${colors}: ${warning}`).toBeGreaterThan(30);
+    }
+  });
+
+  it("keeps the warning of the dark sky as it is", () => {
+    const backgrounds = { sky: { colors: ["#777777"] } };
+    expect(warningStyle("sky", "dark", backgrounds)).toBe(warningStyle("sky", "dark"));
+  });
+});
+
+describe("in front of a picture", () => {
+  /** Each card at rest and each that is on, over a black and a white pixel under the veil. */
+  function cardsOver(style: StyleName, mode: "light" | "dark", veil?: number): [Rgb, Rgb][] {
+    const own = { image: "/local/a.jpg", veil };
+    const values = backgroundValues(own, style, mode, {}, { url: "/local/a.jpg", ratio: 1 })!;
+    const usual = surfacesOf(style, mode, {}, true);
+    const rest = values.surface ? readThemeColor(values.surface)! : usual.rest;
+    const { alpha } = readThemeColor(/rgba\([^)]*\)/.exec(values.background!)![0])!;
+    return [
+      [0, 0, 0],
+      [255, 255, 255],
+    ].map((pixel) => {
+      const page = mix(usual.page, alpha * 100, pixel as unknown as Rgb);
+      const [, atRest, on] = groundsOver(page, { ...usual, rest });
+      return [atRest!, on!];
+    });
+  }
+  const worst = (color: Rgb, grounds: Rgb[]): number =>
+    Math.min(...grounds.map((ground) => contrast(color, ground)));
+
+  // Until the picture is there the built-in background shows, so both count.
+  const colored = STYLES_AND_MODES.filter(([style]) => style !== "focus" && style !== "theme");
+  it.each(colored)("keeps accents legible in %s, %s", (style, mode) => {
+    const builtIn = parseColor(GROUNDS[style as keyof typeof GROUNDS][mode])!;
+    for (const veil of [undefined, 80]) {
+      const grounds = [...cardsOver(style, mode, veil).flat(), builtIn];
+      const backgrounds = { [style]: { evening: { image: "/local/a.jpg", veil } } };
+      for (const device of ["#ffc05c", "#9c523b", "#ffffff", "#000000"]) {
+        const values = read(accentStyle(device, style, mode, { backgrounds }));
+        const of = (name: string): Rgb => parseColor(values[`--fh-${name}`]!)!;
+        expect(worst(of("accent"), grounds), device).toBeGreaterThanOrEqual(3);
+        expect(worst(of("accent-text"), grounds), device).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it.each(MODES)("keeps lights in sky legible, on and at rest: %s", (mode) => {
+    for (const veil of [undefined, 80]) {
+      const backgrounds = { sky: { image: "/local/a.jpg", veil } };
+      const cards = cardsOver("sky", mode, veil);
+      for (const lamp of ["#ffc05c", "#ffff00", "#0000ff", "#ffffff", "#000000"])
+        for (const [index, ground] of (["rest", "on"] as const).entries()) {
+          const css = accentStyle(lamp, "sky", mode, { ground, isLight: true, backgrounds });
+          const of = (name: string): Rgb => parseColor(read(css)[`--fh-${name}`]!)!;
+          const builtIn = glass(mode, ground === "on" ? "surface-on" : "surface");
+          const behind = [...cards.map((card) => card[index]!), ...builtIn];
+          expect(worst(of("accent"), behind), `${lamp} ${ground}`).toBeGreaterThanOrEqual(3);
+          expect(worst(of("accent-text"), behind), `${lamp} ${ground}`).toBeGreaterThanOrEqual(4.5);
+        }
+    }
+  });
+
+  it.each(MODES)("keeps text on a control on resting glass legible: %s", (mode) => {
+    const control = Number(
+      / (\d+)%/.exec((STYLES.sky[mode] as Record<string, string>).control!)![1],
+    );
+    const text = surfacesOf("sky", mode, {}, true).text;
+    for (const veil of [undefined, 80]) {
+      const grounds = cardsOver("sky", mode, veil).map(([rest]) => mix(text, control, rest));
+      expect(worst(text, grounds), `${veil}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it.each(colored)("keeps the strokes of the calendars visible in %s, %s", (style, mode) => {
+    for (const veil of [undefined, 80]) {
+      const backgrounds = { [style]: { image: "/local/a.jpg", veil } };
+      const atRest = cardsOver(style, mode, veil).map(([rest]) => rest);
+      for (const index of ROOM_COLORS.keys())
+        expect(
+          worst(parseColor(calendarColor(index, style, mode, backgrounds)!)!, atRest),
+        ).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  const withWarning = STYLES_AND_MODES.filter(([style]) => style !== "theme");
+  it.each(withWarning)("keeps a warning legible and a colour in %s, %s", (style, mode) => {
+    const builtIn = style === "sky" ? restingGlass(mode) : [];
+    for (const veil of [undefined, 80, 95]) {
+      const css = warningStyle(style, mode, { [style]: { image: "/local/a.jpg", veil } });
+      const warning = parseColor(read(css)["--fh-warning-text"]!)!;
+      const atRest = cardsOver(style, mode, veil).map(([rest]) => rest);
+      expect(worst(warning, [...atRest, ...builtIn]), `${veil}`).toBeGreaterThanOrEqual(4.5);
+      const [red, green, blue] = warning;
+      expect(red - Math.max(green, blue), `${veil}: ${warning}`).toBeGreaterThan(30);
+    }
   });
 });

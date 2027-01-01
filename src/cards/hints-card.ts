@@ -106,7 +106,10 @@ export class HintsCard extends FullHouseCard<FullHouseCardConfig> {
     const { areHintsPending } = this;
     const title = areHintsPending ? t(hass, "chip_hints") : t(hass, "count_hints", { count });
     const shown = this.isOpen ? hints : hints.slice(0, limit);
-    return html`<div class="page" style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}>
+    return html`<div
+      class="page"
+      style=${warningStyle(styleOf(this.dashboard), modeOf(hass), this.dashboard.backgrounds)}
+    >
       <h2>${title}</h2>
       ${
         count === 0

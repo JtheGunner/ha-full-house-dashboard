@@ -114,7 +114,7 @@ export class TopicCard extends FullHouseCard<TopicCardConfig> {
     );
     return html`<div
       class="surface ${isQuiet ? "quiet" : ""} ${isWarning ? "warning" : ""}"
-      style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}
+      style=${warningStyle(styleOf(this.dashboard), modeOf(hass), this.dashboard.backgrounds)}
     >
       <span class="icon"><ha-icon .icon=${icon}></ha-icon></span>
       ${this.pageButton(

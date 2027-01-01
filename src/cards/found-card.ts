@@ -380,7 +380,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     return html`<div
         class="page"
         lang=${languageOf(hass)}
-        style="${warningStyle(styleOf(this.dashboard), modeOf(hass))} --space-below: ${this.hasBar(hass, saved) ? 84 : 14}px"
+        style="${warningStyle(styleOf(this.dashboard), modeOf(hass), this.dashboard.backgrounds)} --space-below: ${this.hasBar(hass, saved) ? 84 : 14}px"
       >
         <p>${t(hass, view.lines.length > 0 ? note : "found_nothing")}</p>
         ${view.isAlone && !isByHand ? html`<p>${t(hass, "found_alone")}</p>` : nothing}

@@ -1,7 +1,13 @@
 import { readFileSync } from "node:fs";
-import { afterEach, describe, expect, it } from "vitest";
-import { contrast, parseColor } from "./color";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NASTY, pagesOf, randomColors, STYLES_AND_MODES } from "../../test/backgrounds";
+import { FakeImages } from "../../test/images";
+import { warningStyle } from "./accent";
+import type { Backgrounds } from "./background";
+import { forgetPictures } from "./background-picture";
+import { contrast, mix, parseColor, type Rgb } from "./color";
 import { DISC, GLOW, SKY } from "./scenes";
+import { readThemeColor } from "./theme-colors";
 import {
   applyLook,
   CHIP_COLORS,
@@ -146,6 +152,236 @@ describe("tokens", () => {
     });
   });
 
+  describe("own backgrounds", () => {
+    const root = document.documentElement;
+    const inline = (name: string): string => root.style.getPropertyValue(`--fh-${name}`);
+    const at = (elevation: number) => ({
+      "sun.sun": { entity_id: "sun.sun", state: "x", attributes: { elevation, rising: false } },
+    });
+    const [DAY, EVENING] = [at(40), at(0)];
+    afterEach(() => {
+      applyLook({ states: {} }, {});
+      root.removeAttribute("style");
+    });
+
+    it("paints an own evening of the sky, and only that", () => {
+      const backgrounds: Backgrounds = { sky: { evening: { colors: ["#dfe8e4"] } } };
+      applyLook({ states: EVENING }, { style: "sky", backgrounds });
+      expect(inline("background")).toBe("linear-gradient(180deg, #dfe8e4 0%, #dfe8e4 100%)");
+      applyLook({ states: DAY }, { style: "sky", backgrounds });
+      expect(root.style.length).toBe(0);
+      applyLook({ states: EVENING }, { style: "sky", backgrounds });
+      applyLook({ states: EVENING }, { style: "rooms", backgrounds });
+      expect(root.style.length).toBe(0);
+    });
+
+    it.each(["focus", "theme"] as const)("takes the shadow of the bar in %s only then", (style) => {
+      const backgrounds: Backgrounds = { [style]: { evening: { colors: ["#dfe8e4"] } } };
+      applyLook({ states: EVENING }, { style, backgrounds });
+      expect(inline("background")).toContain("#dfe8e4");
+      expect([inline("header-image"), inline("header-shadow")]).toEqual([
+        "var(--fh-background)",
+        "none",
+      ]);
+      applyLook({ states: DAY }, { style, backgrounds });
+      expect(inline("background")).not.toContain("gradient");
+      expect([inline("header-image"), inline("header-shadow")]).toEqual(["", ""]);
+      applyLook({ states: EVENING }, { style: "rooms", backgrounds });
+      expect(root.style.length).toBe(0);
+    });
+
+    it("keeps the built-in background where a block written by hand has a mistake", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      for (const sky of [{ colors: "red" }, { colors: [] }, { colors: ["#eee"], angle: "x" }, 7]) {
+        const backgrounds = { sky } as unknown as Backgrounds;
+        applyLook({ states: DAY }, { style: "sky", backgrounds });
+        expect(root.style.length, JSON.stringify(sky)).toBe(0);
+        expect(warningStyle("sky", "light", backgrounds)).toBe(warningStyle("sky", "light"));
+      }
+      expect(warn).toHaveBeenCalledTimes(4);
+      warn.mockRestore();
+    });
+
+    it("follows a change of the colours", () => {
+      for (const color of ["#dfe8e4", "#eef2ff"]) {
+        applyLook({ states: DAY }, { style: "sky", backgrounds: { sky: { colors: [color] } } });
+        expect(inline("header")).toBe(color);
+      }
+    });
+
+    it("does not work the colours out again with every state", () => {
+      const colors = ["#ffff00", "#0000ff"];
+      let reads = 0;
+      const own = {
+        get colors() {
+          reads += 1;
+          return colors;
+        },
+      };
+      const config = { style: "sky", backgrounds: { sky: own } } as const;
+      applyLook({ states: DAY }, config);
+      const once = reads;
+      applyLook({ states: { ...DAY } }, config);
+      expect(once).toBeGreaterThan(0);
+      expect(reads).toBe(once);
+    });
+
+    it("works the colours out once for all cards, each with its own copy of the settings", () => {
+      const backgrounds: Backgrounds = { sky: { colors: ["#ffff00", "#0000ff"] } };
+      const copies = [backgrounds, structuredClone(backgrounds)];
+      for (const own of copies) applyLook({ states: DAY }, { style: "sky", backgrounds: own });
+      const write = vi.spyOn(root.style, "setProperty");
+      for (const own of [...copies, ...copies])
+        applyLook({ states: DAY }, { style: "sky", backgrounds: own });
+      expect(write).not.toHaveBeenCalled();
+      write.mockRestore();
+    });
+
+    describe("with a picture", () => {
+      const images = new FakeImages();
+      const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
+      beforeEach(() => images.install());
+      afterEach(() => {
+        forgetPictures();
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+      });
+      const evening = (image: string): Backgrounds => ({ sky: { evening: { image } } });
+
+      it("keeps the built-in background until the picture is there, then shows it by itself", async () => {
+        const config = { style: "sky", backgrounds: evening("/local/a.jpg") } as const;
+        applyLook({ states: EVENING }, config);
+        expect(root.style.length).toBe(0);
+        images.last().finish(1500, 1000);
+        await settle();
+        expect(inline("background")).toContain('url("/local/a.jpg")');
+        expect(inline("background-size")).toBe("max(100%, 100dvh * 1.5) auto");
+        applyLook({ states: DAY }, config);
+        expect(root.style.length).toBe(0);
+      });
+
+      it("shows what is wanted now, not the picture that is ready last", async () => {
+        const show = (image: string): void =>
+          applyLook({ states: EVENING }, { style: "sky", backgrounds: evening(image) });
+        show("/local/a.jpg");
+        show("/local/b.jpg");
+        const [first, second] = images.all;
+        second!.finish();
+        await settle();
+        first!.finish();
+        await settle();
+        expect(inline("background")).toContain("/local/b.jpg");
+        applyLook({ states: EVENING }, { style: "sky" });
+        expect(root.style.length).toBe(0);
+      });
+
+      it("keeps the built-in background after a failure", async () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        const config = { style: "sky", backgrounds: evening("/local/a.jpg") } as const;
+        applyLook({ states: EVENING }, config);
+        images.last().fail();
+        await settle();
+        applyLook({ states: { ...EVENING } }, config);
+        expect(root.style.length).toBe(0);
+        expect([images.all.length, warn.mock.calls.length]).toEqual([1, 1]);
+      });
+
+      it("does not touch the page with every state", async () => {
+        const config = { style: "sky", backgrounds: evening("/local/a.jpg") } as const;
+        applyLook({ states: EVENING }, config);
+        images.last().finish();
+        await settle();
+        const write = vi.spyOn(root.style, "setProperty");
+        applyLook({ states: { ...EVENING } }, config);
+        expect(write).not.toHaveBeenCalled();
+      });
+    });
+
+    const [, builtInAccent] = /--fh-accent-base: (#\w+)/.exec(tokensCss())!;
+    /** What the browser makes of a token on this ground. */
+    function shown(name: string, ground: Rgb): Rgb {
+      const { fhStyle, fhMode } = root.dataset as { fhStyle: StyleName; fhMode: "light" | "dark" };
+      const { shared } = STYLES[fhStyle];
+      const all: Record<string, string> = {
+        "accent-base": builtInAccent!,
+        ...shared,
+        ...STYLES[fhStyle][fhMode],
+      };
+      const css = inline(name) || all[name]!;
+      const other = /^var\(--fh-([a-z-]+)\)$/.exec(css)?.[1];
+      if (other) return shown(other, ground);
+      const share = /^color-mix\(in srgb, var\(--fh-text\) (\d+)%, transparent\)$/.exec(css)?.[1];
+      if (share) return mix(shown("text", ground), Number(share), ground);
+      const { color, alpha } = readThemeColor(css)!;
+      return mix(color, alpha * 100, ground);
+    }
+
+    function expectAllLegible(label: string): void {
+      const pages = pagesOf(inline("background"));
+      for (const [name, card] of [
+        ["text", undefined],
+        ["text-soft", undefined],
+        ["text", "surface-rest"],
+        ["text-soft", "surface-rest"],
+        ["text-on", "surface-on"],
+        ["text-soft-on", "surface-on"],
+      ] as const) {
+        const grounds = pages.map((page) => (card ? shown(card, page) : page));
+        const worst = Math.min(...grounds.map((ground) => contrast(shown(name, ground), ground)));
+        expect(worst, `${name} on ${card ?? "page"}, ${label}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+
+    it.each(STYLES_AND_MODES)("shows only legible text in %s, %s", (style, mode) => {
+      const themes = { darkMode: mode === "dark" };
+      for (const colors of [...NASTY, ...randomColors(40)]) {
+        applyLook({ states: DAY, themes }, { style, backgrounds: { [style]: { colors } } });
+        expectAllLegible(`${colors}`);
+      }
+    });
+
+    const THEMES = {
+      light: { page: "#fafafa", card: "#ffffff", control: "#e5e5e5", text: "#212121" },
+      "dark, in light mode": {
+        page: "#1a1b26",
+        card: "#24283b",
+        control: "#2f3549",
+        text: "#c0caf5",
+      },
+      pale: { page: "#777777", card: "#808080", control: "#7a7a7a", text: "#888888" },
+      "pale on dark": { page: "#22242b", card: "#4a4d57", control: "#55585f", text: "#8d9099" },
+    };
+    it.each(Object.entries(THEMES))(
+      "shows only legible text with a theme that is %s",
+      (_name, { page, card, control, text }) => {
+        const colorsOfTheme = {
+          "primary-background-color": page,
+          "card-background-color": card,
+          "secondary-background-color": control,
+          "primary-text-color": text,
+          "secondary-text-color": text,
+          "primary-color": "#009ac7",
+        };
+        for (const [name, value] of Object.entries(colorsOfTheme))
+          root.style.setProperty(`--${name}`, value);
+        const themes = { darkMode: false };
+        for (const colors of [...NASTY, ...randomColors(40)]) {
+          const backgrounds = { theme: { colors } };
+          applyLook({ states: DAY, themes }, { style: "theme", backgrounds });
+          expectAllLegible(`${colors}`);
+          for (const name of ["surface", "popup", "control"]) {
+            const ground = shown(name, [0, 0, 0]);
+            for (const written of ["text", "text-soft", "accent-text"])
+              expect(
+                contrast(shown(written, ground), ground),
+                `${written} on ${name}, ${colors}`,
+              ).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+      },
+    );
+  });
+
   it("follows the time of day", () => {
     const sun = { entity_id: "sun.sun", state: "below_horizon", attributes: { elevation: -20 } };
     applyLook({ states: { "sun.sun": sun } }, { style: "sky" });
@@ -184,7 +420,7 @@ describe("DESIGN.md", () => {
   it("lists the colours of the times of day as the code has them", () => {
     const pictures = [GLOW, DISC].flatMap((all) => Object.values(all).flatMap(Object.values));
     const skies = Object.values(SKY).flatMap((times) => Object.values(times));
-    for (const colors of [...pictures, ...skies.map(({ tones, hills }) => [...tones, hills])])
+    for (const colors of [...pictures, ...skies.map(({ tones, light }) => [...tones, light])])
       expect(design).toContain((colors as string[]).map((color) => `\`${color}\``).join(" "));
   });
 

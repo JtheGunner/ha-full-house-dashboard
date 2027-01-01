@@ -245,7 +245,7 @@ export class MomentContentView extends LitElement {
     const [style, mode] = [styleOf(this.dashboard ?? {}), modeOf(hass)];
     const color =
       domainOf(id) === "lock" ? deviceColor(hass.states[id], style, mode) : KINDS[kind][mode];
-    return accentStyle(color, style, mode);
+    return accentStyle(color, style, mode, { backgrounds: this.dashboard?.backgrounds });
   }
 
   private tap(hass: HomeAssistant, tap: TileTap): void {

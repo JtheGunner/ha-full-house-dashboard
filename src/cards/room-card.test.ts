@@ -392,6 +392,15 @@ describe("the presence on a room tile", () => {
     expect(presences(await tile(extra, withPresence("on")))).toHaveLength(count);
   });
 
+  it("keeps to an own background", async () => {
+    const accent = async (backgrounds?: object): Promise<string> => {
+      const dashboard = { type: "custom:full-house", style: "sky", backgrounds };
+      const card = await tile({ dashboard } as Partial<RoomCardConfig>, withPresence("on"));
+      return presences(card)[0]!.style.getPropertyValue("--fh-accent");
+    };
+    expect(await accent({ sky: { colors: ["#ff0000"] } })).not.toBe(await accent());
+  });
+
   it("draws again when only the presence changes", async () => {
     const card = await tile({}, withPresence("off"));
     for (const [state, label] of [
