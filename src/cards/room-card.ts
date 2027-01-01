@@ -71,7 +71,7 @@ const runningDevices = (room: Room, { sockets }: Discovery): string[] =>
 const machinesIn = (room: Room, discovery: Discovery): Rated[] =>
   machinesOf(discovery).filter((machine) => areaOfMachine(machine) === room.id);
 
-/** Everything the small icons can show, by kind; the presence is a dot on the icon of the room. */
+/** Everything the small icons can show, by kind; the icon of the room tells the presence. */
 const kindsOf = (room: Room): string[][] => [
   room.lights,
   room.media,
@@ -205,29 +205,35 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
         min-height: 28px;
         font-weight: 600;
       }
+      /* The disc of the presence reaches into the gaps around the icon, so it moves nothing. */
       .top .icon {
-        position: relative;
-      }
-      /* Lies on the corner of the icon and takes no space, so that a change moves nothing. */
-      .presence {
-        position: absolute;
-        top: -7px;
-        inset-inline-end: -6px;
         box-sizing: border-box;
-        width: 10px;
-        height: 10px;
-        border: 2px solid currentColor;
+        width: 36px;
+        height: 36px;
+        margin: -4px;
+        border: 1.5px solid transparent;
         border-radius: 50%;
-        background: currentColor;
-        transition: opacity 0.2s;
+        transition:
+          background 0.2s,
+          color 0.2s;
       }
-      .presence.unreachable {
-        border-color: var(--fh-text-soft);
-        background: none;
+      .icon:is(.present, .unreachable) {
+        --mdc-icon-size: 22px;
       }
-      /* Not to be seen, but still read out. */
-      .presence.absent {
-        opacity: 0;
+      .icon.present {
+        color: var(--fh-on-icon);
+        background: var(--fh-icon-rest);
+      }
+      .surface.on .icon.present {
+        color: var(--fh-on-icon);
+        background: var(--fh-icon-on);
+      }
+      /* The whole tile is filled there, so the icon has the colour of the tile. */
+      :host(:is([look="focus"], [look="theme"])) .surface.on .icon.present {
+        color: var(--fh-surface-on);
+      }
+      .icon.unreachable {
+        border: 1.5px dashed var(--fh-text-soft);
       }
       /* A state of any length stays inside the tile. */
       .temperature {
@@ -412,10 +418,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
           : nothing
       }
       <div class="top">
-        <span class="icon">
-          <ha-icon .icon=${room.icon}></ha-icon>
-          ${this.presence(hass, room)}
-        </span>
+        ${this.roomIcon(hass, room)}
         <span class="temperature">${this.value(hass, room)}</span>
       </div>
       <button class="open cover" @click=${(event: Event) => this.tap(event, hass, room)}>
@@ -489,16 +492,22 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     return isLit && styleOf(this.dashboard) !== "sky" ? "light" : modeOf(hass);
   }
 
-  /** Only told, never a button. Who chooses the buttons also chooses whether to show the presence. */
-  private presence(hass: HomeAssistant, room: Room): TemplateResult | typeof nothing {
+  /**
+   * The icon of the room, filled while somebody is there. Only told, never a button. Who chooses the
+   * buttons also chooses whether to show the presence.
+   */
+  private roomIcon(hass: HomeAssistant, room: Room): TemplateResult {
     const { buttons, hide_buttons } = this.config!;
+    const icon = html`<ha-icon .icon=${room.icon}></ha-icon>`;
     const presence = presenceOf(hass, room.presence);
-    if (!presence || hide_buttons || buttons?.length) return nothing;
+    if (!presence || hide_buttons || buttons?.length)
+      return html`<span class="icon">${icon}</span>`;
     return html`<span
-      class="presence ${presence}"
+      class="icon presence ${presence}"
       role="img"
       aria-label="${t(hass, "chip_presence")}: ${t(hass, PRESENCE_TEXT[presence])}"
-    ></span>`;
+      >${icon}</span
+    >`;
   }
 
   private icons(hass: HomeAssistant, room: Room, isLit: boolean): TemplateResult | typeof nothing {
