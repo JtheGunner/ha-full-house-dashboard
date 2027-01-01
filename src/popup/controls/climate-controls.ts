@@ -189,6 +189,7 @@ export class ClimateControls extends DeviceControls {
     if (!Array.isArray(modes) || modes.length < 2) return nothing;
     return this.buttons(
       modes.map(String).map((mode) => ({
+        key: mode,
         icon: MODE_ICONS[mode] ?? "mdi:thermostat",
         label: hass.formatEntityState?.(state, mode) ?? mode,
         on: mode === state.state,

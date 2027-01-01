@@ -720,7 +720,11 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
       <li>${this.opener(REST, "mdi:counter", rest.title, t(hass, "found_rest_note"))}</li>
       ${
         addable
-          ? rest.sources.map((source) => this.restSource(context, view, source, addable))
+          ? repeat(
+              rest.sources,
+              ({ id }) => id,
+              (source) => this.restSource(context, view, source, addable),
+            )
           : nothing
       }
     </ul>`;
@@ -753,11 +757,12 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     return html`${this.restLine(name, count, this.button(context, view, { key, name, text: "" }, open, key))}
     ${
       this.session!.opened.has(key)
-        ? html`${devices
-            .slice(0, MAX_DEVICES)
-            .map((device) =>
+        ? html`${repeat(
+            devices.slice(0, MAX_DEVICES),
+            (device) => device.id,
+            (device) =>
               this.restItem(context, view, device, `rest ${id} ${device.id}`, { isDevice: true }),
-            )}
+          )}
           ${
             more > 0
               ? html`<li class="source device">

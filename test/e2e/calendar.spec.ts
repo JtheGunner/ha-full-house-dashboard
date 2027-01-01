@@ -3,6 +3,7 @@ import { dictionaries, t } from "../../src/core/i18n";
 import { en } from "../../src/core/locales/en";
 import { interceptCalendars } from "./support/calendars";
 import { dashboardPath, saveDashboard } from "./support/dashboards";
+import { fingerOn } from "./support/finger";
 import { expect, test, type Press } from "./support/fixtures";
 import { watchLayout } from "./support/layout";
 import { misfits, ownTexts } from "./support/text-fit";
@@ -132,31 +133,23 @@ test("a press opens no other event that arrives in its place meanwhile", async (
   await page.goto(`${dashboard}/topic-today`);
   await expect(eventOf(page, "Zahnarzt")).toBeVisible();
   await still(page);
-  const { x, y, width, height } = (await eventOf(page, "Zahnarzt").boundingBox())!;
-  const point = { x: x + width / 2, y: y + height / 2 };
+  const target = eventOf(page, "Zahnarzt");
+  const y = await topOf(target);
   // A finger is not the same as the mouse: its click goes to what lies there when it is lifted.
-  const client = await page.context().newCDPSession(page);
-  const touch = (type: "touchStart" | "touchEnd"): Promise<unknown> =>
-    client.send("Input.dispatchTouchEvent", {
-      type,
-      touchPoints: type === "touchEnd" ? [] : [point],
-    });
-  const down = (): Promise<unknown> => (hasTouch ? touch("touchStart") : page.mouse.down());
-  const up = (): Promise<unknown> => (hasTouch ? touch("touchEnd") : page.mouse.up());
-
-  if (!hasTouch) await page.mouse.move(point.x, point.y);
-  await down();
+  if (!hasTouch) await target.hover();
+  const pointer = hasTouch ? await fingerOn(page, target) : page.mouse;
+  await pointer.down();
   calendars.release();
   await expect(eventOf(page, "Teamsitzung")).toBeVisible();
   await still(page);
   expect(await topOf(eventOf(page, "Teamsitzung"))).toBeCloseTo(y, 0);
-  await up();
+  await pointer.up();
   await still(page);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   // The next press counts.
-  await down();
-  await up();
+  await pointer.down();
+  await pointer.up();
   await expect(page.getByRole("dialog", { name: "Teamsitzung" })).toBeVisible();
 });
 
