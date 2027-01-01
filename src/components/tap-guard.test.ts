@@ -141,6 +141,30 @@ describe("guardTaps", () => {
     expect(opened.mock.results.map(({ value }) => value as boolean)).toEqual([false, false]);
   });
 
+  it("lets a long press count only on what it began on", () => {
+    const opened = vi.fn();
+    for (const button of [first, second]) button.addEventListener("contextmenu", opened);
+    const menuOn = (button: HTMLElement): boolean => {
+      const event = new MouseEvent("contextmenu", {
+        bubbles: true,
+        composed: true,
+        cancelable: true,
+      });
+      button.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    on(first, ["pointerdown"]);
+    expect(menuOn(second), "the menu of the browser stays away, too").toBe(true);
+    expect(opened).not.toHaveBeenCalled();
+    menuOn(first);
+    on(first, ["pointerup"]);
+    expect(menuOn(second), "some systems send it only when the finger is lifted").toBe(true);
+    // The key for the menu has nothing to do with a finger.
+    vi.advanceTimersByTime(1000);
+    menuOn(second);
+    expect(opened).toHaveBeenCalledTimes(2);
+  });
+
   it("leaves Home Assistant and the cards of others alone", () => {
     const other = addCard("ha-other");
     on(first, ["pointerdown", "pointerup"]);
