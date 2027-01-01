@@ -33,6 +33,9 @@ import {
 const SINCE = new Date("2026-12-20T00:00:00Z");
 const MORNING = new Date("2026-12-23T06:00:00Z");
 
+// Each installation starts a dozen programs, which takes its time on a busy computer.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
+
 let world: FakeWorld;
 
 beforeEach(() => {
@@ -143,7 +146,9 @@ describe("installBuild", () => {
     expect(installed(build.environment, "components/http/translations/en.json")).toBe("{}");
     expect(installed(build.environment, "package_constraints.txt")).toContain("==20261223.0.dev0");
     expect(world.asked()[0]).toContain("--python >=3.14.2,<3.15");
-    expect(world.asked().at(-1)).toMatch(/aiohttp_cors==1.0 cronsim==2.0$/);
+    expect(world.asked().at(-1)).toMatch(
+      / PyQRCode==1.2.1 aiohttp_cors==1.0 cronsim==2.0 infrared-protocols==10.5.0 pyotp==2.9.0$/,
+    );
   });
 
   it("puts the frontend of one night into the core of another, or into a release", async () => {

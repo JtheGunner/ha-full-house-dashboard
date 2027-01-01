@@ -46,6 +46,11 @@ const CORE_FILES = {
   ".python-version": "3.14.10\n",
   "homeassistant/const.py": `MAJOR_VERSION: Final = 2027\nMINOR_VERSION: Final = 2\nPATCH_VERSION: Final = "0.dev0"\n`,
   "homeassistant/bootstrap.py": `DEFAULT_INTEGRATIONS = {"backup", "frontend"}\n`,
+  "homeassistant/generated/entity_platforms.py": `class EntityPlatforms(StrEnum):\n    INFRARED = "infrared"\n`,
+  "homeassistant/auth/mfa_modules/totp.py": `REQUIREMENTS = ["pyotp==2.9.0", "PyQRCode==1.2.1"]\n`,
+  "homeassistant/components/infrared/manifest.json": JSON.stringify({
+    requirements: ["infrared-protocols==10.5.0"],
+  }),
   "homeassistant/package_constraints.txt": "home-assistant-frontend==20261202.1\nPyYAML==6.0\n",
   "homeassistant/components/frontend/manifest.json": JSON.stringify({
     dependencies: ["http"],

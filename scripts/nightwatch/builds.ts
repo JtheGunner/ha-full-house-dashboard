@@ -259,15 +259,30 @@ function setCoreVersion(source: string, version: string): void {
   if (stamped !== version) throw new Error(`Could not set the version of the core to ${version}`);
 }
 
-/** Integrations that start with every Home Assistant are named in its `bootstrap.py`. */
+/**
+ * What starts is named in the configuration, in `bootstrap.py` and, for what every kind of entity
+ * brings along, in the list of entity platforms.
+ */
 function startedIntegrations(folder: string): string[] {
   const configuration = readFileSync(join(REPOSITORY, "test/e2e/configuration.yaml"), "utf8");
-  const bootstrap = readFileSync(join(folder, "bootstrap.py"), "utf8");
+  const code = ["bootstrap.py", "generated/entity_platforms.py"]
+    .map((name) => join(folder, name))
+    .filter((file) => existsSync(file))
+    .map((file) => readFileSync(file, "utf8"))
+    .join("\n");
   return [
     ...[...configuration.matchAll(/^(\w+):/gm)].map(([, domain]) => domain!),
-    ...[...bootstrap.matchAll(/"([a-z_]+)"/g)].map(([, domain]) => domain!),
+    ...[...code.matchAll(/"([a-z_]+)"/g)].map(([, domain]) => domain!),
     "zeroconf",
   ];
+}
+
+/** The second factor of the login is set up with every user and names its packages in its code. */
+function loginPackages(folder: string): string[] {
+  const file = join(folder, "auth/mfa_modules/totp.py");
+  if (!existsSync(file)) return [];
+  const named = /^REQUIREMENTS = \[([^\]]*)\]/m.exec(readFileSync(file, "utf8"))?.[1] ?? "";
+  return [...named.matchAll(/"([^"]+)"/g)].map(([, name]) => name!);
 }
 
 /**
@@ -275,7 +290,7 @@ function startedIntegrations(folder: string): string[] {
  * a break. One that is overlooked here is still fetched then.
  */
 export function startPackages(folder: string, domains = startedIntegrations(folder)): string[] {
-  const packages = new Set<string>();
+  const packages = new Set(loginPackages(folder));
   const seen = new Set<string>();
   const open = [...domains];
   for (let domain = open.pop(); domain; domain = open.pop()) {
