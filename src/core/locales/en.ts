@@ -209,7 +209,7 @@ export const en = {
   rooms_note_taken_over:
     "You arrange the rooms yourself on the dashboard. Name, icon and colour apply to all cards.",
   no_rooms: "No rooms yet. Assign your devices to areas in Home Assistant.",
-  room_color: "Colour (shows in Lamplight and Room colours)",
+  room_color: "Colour (shows in Lamplight, Room colours and Sky)",
   automatic_color: "Automatic colour",
   sort_by_name: "Sort by name",
   hidden_devices: "Hidden devices",
@@ -713,7 +713,7 @@ export const en = {
   as_room: "Empty: as in the room",
   as_device: "Empty: as on the device",
   room_color_note:
-    "Without a choice: as in the room. The styles Sky, Plain and Theme show no room colours.",
+    "Without a choice: as in the room. The styles Plain and Theme show no room colours.",
   wide: "Twice as wide",
   subtitle: "Second line",
   subtitle_note: 'Empty: what goes on in the room, such as "2 lights on"',

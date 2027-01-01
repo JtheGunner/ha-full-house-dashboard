@@ -361,7 +361,7 @@ describe("the help beside a field", () => {
       await helperOf("entity", "color", language),
     ];
     expect(ofRoom).toMatch(start);
-    expect(ofRoom).toContain(nameOf(texts.style_sky));
+    expect(ofRoom).not.toContain(nameOf(texts.style_sky));
     expect(ofRoom).toContain(nameOf(texts.style_focus));
     expect(ofDevice).toMatch(start);
     expect(ofDevice).toContain(nameOf(texts.style_focus));

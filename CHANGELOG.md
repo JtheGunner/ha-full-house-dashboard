@@ -37,6 +37,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- In the style `sky`, a lit room shows its colour: its icon has it, and a soft light in that colour shines from behind the icon. Before, all lit tiles looked alike, with an icon in the colour of the text.
 - Every room tile with automatic buttons shows its presence sensors in the same place, on the icon of the room: on a filled disc for occupied, in a dashed circle for not reachable, plain for empty. Before, they were among the small buttons and missing where lights, media, heating or covers took the space.
 - On a phone, "Active now" is above the rooms instead of at the end of the page: one flat row to swipe, with one button per device. It keeps its height when devices go on and off, so the rooms stay where they are. A dashboard after "Take control" stays as it is, see [Active now card](docs/configuration.md#active-now-card).
 - Browsers of Browser Mod are no media players any more; bring one back with `topics: show` or on "What was found", see [Browsers](docs/configuration.md#browsers).
@@ -73,6 +74,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - In the dark, the level of a part that is due is easier to read in the popup.
 - Scenes and buttons no longer count as active.
 - Below the name of a thermostat stands how warm it is, no longer the target temperature, which is already between minus and plus. The same applies to "Active now", the moment area and the header of the popup.
+- The arrow of the lists in popups, such as the cleaning mode of a robot vacuum, no longer sticks to the edge of its field. It has the look of the other icons, and a long text ends before it.
 
 ## [0.2.1] - 2026-12-29
 

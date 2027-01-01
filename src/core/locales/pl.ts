@@ -242,7 +242,7 @@ export const pl: Locale = {
   rooms_note_taken_over:
     "Pokoje układasz samodzielnie na panelu. Nazwa, ikona i kolor dotyczą wszystkich kart.",
   no_rooms: "Nie ma jeszcze pokoi. Przypisz urządzenia do obszarów w Home Assistant.",
-  room_color: "Kolor (widoczny w stylach Światło lamp i Kolory pokoi)",
+  room_color: "Kolor (widoczny w stylach Światło lamp, Kolory pokoi i Niebo)",
   automatic_color: "Kolor automatyczny",
   sort_by_name: "Sortuj według nazwy",
   hidden_devices: "Ukryte urządzenia",
@@ -831,8 +831,7 @@ export const pl: Locale = {
   room_note: "Pokoje to obszary z urządzeniami w Home Assistant",
   as_room: "Puste: jak w pokoju",
   as_device: "Puste: jak w urządzeniu",
-  room_color_note:
-    "Bez wyboru: jak w pokoju. Style Niebo, Prosty i Motyw nie pokazują kolorów pokoi.",
+  room_color_note: "Bez wyboru: jak w pokoju. Style Prosty i Motyw nie pokazują kolorów pokoi.",
   wide: "Dwa razy szersza",
   subtitle: "Drugi wiersz",
   subtitle_note: "Puste: co dzieje się w pokoju, na przykład „2 światła włączone”",
