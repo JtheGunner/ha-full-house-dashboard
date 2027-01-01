@@ -47,7 +47,7 @@ export interface Artifact {
   id: number;
   repository: string;
   /** SHA-256 of the archive. */
-  digest?: string;
+  digest: string;
 }
 
 export interface NightlyRuns {
@@ -91,6 +91,7 @@ function id(entry: Fields, source: string): number {
 
 const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d/;
 const COMMIT = /^[0-9a-f]{40}$/;
+const DIGEST = /^sha256:[0-9a-f]{64}$/;
 
 /** Releases and betas in the answer of PyPI, without those that were withdrawn, the oldest first. */
 export function parseReleases(answer: unknown): Release[] {
@@ -105,12 +106,22 @@ export function parseReleases(answer: unknown): Release[] {
     .sort((a, b) => Date.parse(a.published) - Date.parse(b.published));
 }
 
-/** The runs of the branch `dev` in the pages GitHub answers with, the oldest first. */
-export function parseRuns(pages: unknown): Run[] {
+/**
+ * Whether a run built the branch `dev` of the repository itself. What it made is run on this
+ * computer, and a fork may call its branch `dev` as well: a pull request must never get in here.
+ */
+function isOwnBuild(run: Fields, repository: string): boolean {
+  const origin = isFields(run.head_repository) ? run.head_repository.full_name : undefined;
+  const isTrustedEvent = run.event === "schedule" || run.event === "workflow_dispatch";
+  return isTrustedEvent && origin === repository && run.head_branch === "dev";
+}
+
+/** The own builds of a repository in the pages GitHub answers with, the oldest first. */
+export function parseRuns(pages: unknown, repository: string): Run[] {
   if (!Array.isArray(pages)) throw unexpected("GitHub", "no pages");
   return pages
     .flatMap((page) => list(page, "workflow_runs", "GitHub"))
-    .filter((run) => run.head_branch === "dev")
+    .filter((run) => isOwnBuild(run, repository))
     .map((run) => ({
       id: id(run, "GitHub"),
       commit: text(run, "head_sha", "GitHub", COMMIT),
@@ -124,17 +135,20 @@ export function parseRuns(pages: unknown): Run[] {
     .sort((a, b) => Date.parse(a.created) - Date.parse(b.created));
 }
 
-/** What can still be downloaded, by the id of the run that made it. */
+/** Files of own runs that can still be downloaded and checked, by the id of the run. */
 export function parseArtifacts(pages: unknown, repository: string): Map<number, Artifact> {
   if (!Array.isArray(pages)) throw unexpected("GitHub", "no pages");
   // The newest comes first, and a repeated run leaves one behind for each attempt.
   const newestLast = pages.flatMap((page) => list(page, "artifacts", "GitHub")).reverse();
   return new Map(
     newestLast.flatMap((artifact): [number, Artifact][] => {
-      if (artifact.expired !== false || !isFields(artifact.workflow_run)) return [];
-      const digest = /^sha256:([0-9a-f]{64})$/.exec(String(artifact.digest))?.[1];
-      const found = { id: id(artifact, "GitHub"), repository, ...(digest && { digest }) };
-      return [[id(artifact.workflow_run, "GitHub"), found]];
+      const { expired, workflow_run: run } = artifact;
+      if (expired !== false || !isFields(run)) return [];
+      if (!Number.isSafeInteger(run.repository_id)) throw unexpected("GitHub", "no repository");
+      if (run.head_repository_id !== run.repository_id) return [];
+      const digest = text(artifact, "digest", "GitHub", DIGEST).replace("sha256:", "");
+      const found = { id: id(artifact, "GitHub"), repository, digest };
+      return [[id(run, "GitHub"), found]];
     }),
   );
 }
@@ -180,9 +194,8 @@ async function github(path: string): Promise<unknown> {
 export async function fetchNightlyRuns(since: string): Promise<NightlyRuns> {
   const runs = async (repository: string, workflow: string, filter: string): Promise<Run[]> => {
     const query = `per_page=100&created=${encodeURIComponent(`>=${since}`)}${filter}`;
-    return parseRuns(
-      await github(`repos/${repository}/actions/workflows/${workflow}/runs?${query}`),
-    );
+    const path = `repos/${repository}/actions/workflows/${workflow}/runs?${query}`;
+    return parseRuns(await github(path), repository);
   };
   const artifacts = async (repository: string, name: string): Promise<Map<number, Artifact>> =>
     parseArtifacts(
@@ -212,7 +225,7 @@ function save(path: string, file: string): Promise<void> {
       timeout: DOWNLOAD_TIMEOUT_MS,
     });
     let complaint = "";
-    child.stderr.on("data", (chunk: Buffer) => (complaint += chunk.toString()));
+    child.stderr?.on("data", (chunk: Buffer) => (complaint += chunk.toString()));
     child.once("error", (error) => reject(ghError(path, error.message, error)));
     child.once("close", (code, signal) => {
       if (code === 0) return resolve();

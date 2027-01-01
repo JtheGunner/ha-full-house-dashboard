@@ -41,7 +41,7 @@ export function dayOf(night: string, move = 0): string {
 }
 
 const coreRunOf = (runs: NightlyRuns, night: string): Run | undefined =>
-  runs.core.findLast((run) => nightOf(run.created) === night);
+  runs.core.filter((run) => nightOf(run.created) === night).at(-1);
 
 /** The newest night that should have a build by now. */
 export function lastNight(runs: NightlyRuns, now: Date): string {
@@ -56,9 +56,9 @@ export function lastNight(runs: NightlyRuns, now: Date): string {
  */
 export function frontendOf(runs: NightlyRuns, night: string): NightlyFrontend | string {
   const begin = Date.parse(coreRunOf(runs, night)?.started ?? `${dayOf(night)}${CORE_START}`);
-  const run = runs.frontend.findLast(
-    ({ conclusion, updated }) => conclusion === "success" && Date.parse(updated) <= begin,
-  );
+  const run = runs.frontend
+    .filter(({ conclusion, updated }) => conclusion === "success" && Date.parse(updated) <= begin)
+    .at(-1);
   if (!run) return "no frontend was ready when the core began to build";
   const wheels = runs.wheels.get(run.id);
   if (!wheels) return `GitHub no longer keeps its frontend, see ${run.page}`;

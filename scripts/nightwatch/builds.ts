@@ -184,6 +184,23 @@ async function run(command: string, args: string[]): Promise<string> {
   }
 }
 
+/** Unpacks an archive, unless one of its files would end up outside of the folder. */
+export async function unpack(
+  archive: string,
+  folder: string,
+  options: string[] = [],
+): Promise<void> {
+  const isZip = archive.endsWith(".zip");
+  const names = await (isZip ? run("unzip", ["-Z1", archive]) : run("tar", ["-tzf", archive]));
+  const outside = names
+    .split("\n")
+    .find((name) => /^([/\\]|[a-z]:)/i.test(name) || name.split(/[/\\]/).includes(".."));
+  if (outside) throw new Error(`${archive} wants to write outside of its folder: ${outside}`);
+  mkdirSync(folder, { recursive: true });
+  if (isZip) await run("unzip", ["-q", archive, "-d", folder]);
+  else await run("tar", ["-xzf", archive, "-C", folder, ...options]);
+}
+
 /** uv links installed files to its cache: a changed file has to be a new one. */
 function replaceText(file: string, change: (text: string) => string): void {
   const before = readFileSync(file, "utf8");
@@ -308,7 +325,7 @@ const createEnvironment = ({ environment }: Workshop, python: string): Promise<s
 async function unpackFrontend(workshop: Workshop, frontend: NightlyFrontend): Promise<string> {
   const archive = await downloadArtifact(frontend.wheels, workshop.downloads);
   const folder = join(workshop.folder, "frontend");
-  await run("unzip", ["-q", archive, "-d", folder]);
+  await unpack(archive, folder);
   const wheel = readdirSync(folder).find((name) =>
     /^home_assistant_frontend-.+-py3-none-any\.whl$/.test(name),
   );
@@ -349,12 +366,11 @@ async function installNightlyCore(
 ): Promise<void> {
   const { environment, folder, downloads } = workshop;
   const source = join(folder, "core");
-  mkdirSync(source);
   const core = await downloadCore(night.commit, downloads);
-  await run("tar", ["-xzf", core, "-C", source, "--strip-components=1", "--exclude=*/tests/*"]);
+  await unpack(core, source, ["--strip-components=1", "--exclude=*/tests/*"]);
   const translations = await downloadArtifact(night.translations, downloads);
-  await run("unzip", ["-q", translations, "-d", join(folder, "translations")]);
-  await run("tar", ["-xzf", join(folder, "translations/translations.tar.gz"), "-C", source]);
+  await unpack(translations, join(folder, "translations"));
+  await unpack(join(folder, "translations/translations.tar.gz"), source);
 
   const version = coreVersion(join(source, "homeassistant"));
   setCoreVersion(source, nightlyVersion(version, night.started));
