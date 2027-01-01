@@ -80,9 +80,8 @@ export function decide(rated: Rated[], context: Context): Layout {
   const { inventory, home, screens, topics = {}, rooms } = context;
   const { household, security } = topicItems(rated, topics);
   const tiles = tilesOf(household, security, home);
-  const inToday = (ability: AbilityName): Rated[] => itemsIn(rated, topics, "today", [ability]);
   return {
-    today: todayOf(inToday("events"), inToday("tasks"), topics),
+    today: topics.hide?.includes("today") ? undefined : todaySources(rated, topics),
     tiles,
     people: peopleOf(inventory, topics),
     unassigned: unassignedOf(inventory, home, screens, rooms),
@@ -143,6 +142,13 @@ const devicesIn = (room: Room): string[] => [
   ...room.presence,
   ...room.openings,
 ];
+
+/** The calendars and lists that Today shows, or would show if the topic was not hidden. */
+export function todaySources(rated: Rated[], topics: TopicsConfig = {}): Layout["today"] {
+  const of = (ability: AbilityName): Rated[] =>
+    itemsIn(rated, { ...topics, hide: [] }, "today", [ability]);
+  return todayOf(of("events"), of("tasks"), topics);
+}
 
 function todayOf(events: Rated[], tasks: Rated[], topics: TopicsConfig): Layout["today"] {
   const chosen = entityIdSet(topics.show);

@@ -1,0 +1,30 @@
+# An example for the invented home, see "A Home Assistant to try things out" in docs/project-brief.md.
+strategy:
+  type: custom:full-house
+  title: Full House
+  moment:
+    enabled: true
+    rules:
+      # The invented home watches a film every evening from 20:30 to 22:30.
+      - name: Film
+        icon: mdi:popcorn
+        when:
+          { type: calendar, calendar: calendar.family, search: Filmabend, before: 30, after: 15 }
+        tiles: [media_player.living_tv, light.living_group, cover.living_curtain, events]
+      - name: Christmas
+        icon: mdi:pine-tree
+        when: { type: date, from: "12-01", to: "01-06", start: "17:00", end: "20:00" }
+        cards:
+          - type: markdown
+            content: |
+              ## Shopping for the feast
+              Flour, butter, almonds, cinnamon and a tree that fits through the door.
+          - { type: entities, entities: [light.living_ceiling, light.kitchen_ceiling] }
+      - name: Morning
+        when: { type: time, start: "05:00", end: "10:00", weekdays: [mon, tue, wed, thu, fri] }
+        tiles: [events, weather, cover.living_curtain, light.living_ceiling]
+      - name: Evening
+        when: { type: time, start: "18:00", end: "05:00" }
+        tiles: [light.living_group, media_player.living_tv, openings, lock.front_lock]
+    otherwise:
+      tiles: [weather, tasks, openings, sensor.washer_state]

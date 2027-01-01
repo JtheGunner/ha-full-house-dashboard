@@ -8,7 +8,16 @@ import type { HomeAssistant } from "../core/types";
 import { EMPTY_CONFIG, homeOf } from "./base-card";
 
 /** The navigation card is missing: it only works with the pages that the dashboard builds. */
-const PICKABLE = ["room", "entity", "devices", "heading", "header", "active", "hints"] as const;
+const PICKABLE = [
+  "room",
+  "entity",
+  "devices",
+  "heading",
+  "header",
+  "active",
+  "hints",
+  "moment",
+] as const;
 
 interface CustomCard {
   type: string;

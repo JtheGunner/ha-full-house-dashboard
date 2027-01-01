@@ -2,7 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FakeConnection } from "../../../test/connection";
 import { topicHass } from "../../../test/topics";
 import type { HomeAssistant } from "../types";
-import { watchEvents, type CalendarEvents } from "./event-store";
+import { eventsByDay } from "./calendar-days";
+import {
+  watchEachCalendar,
+  watchEvents,
+  type CalendarEvents,
+  type CalendarsKnown,
+} from "./event-store";
+import { nextOne, nextThree, upcoming } from "./events";
 import type { Span } from "./feed";
 
 const FAMILY = "calendar.family";
@@ -44,13 +51,13 @@ function watch(calendars = [FAMILY], home = hass, span?: Span) {
 const settle = () => vi.advanceTimersByTimeAsync(0);
 
 describe("the subscriptions", () => {
-  it("ask for 28 days from the start of today at home", () => {
+  it("ask from the start of yesterday at home until 28 days from today", () => {
     watch();
     expect(connection.subscriptions.map(({ message }) => message)).toEqual([
       {
         type: "calendar/event/subscribe",
         entity_id: FAMILY,
-        start: "2026-12-28T23:00:00.000Z",
+        start: "2026-12-27T23:00:00.000Z",
         end: "2027-01-25T23:00:00.000Z",
       },
     ]);
@@ -60,7 +67,7 @@ describe("the subscriptions", () => {
     vi.setSystemTime("2026-03-10T12:00:00Z");
     watch();
     expect(connection.last(FAMILY).message).toMatchObject({
-      start: "2026-03-09T23:00:00.000Z",
+      start: "2026-03-08T23:00:00.000Z",
       end: "2026-04-06T22:00:00.000Z",
     });
   });
@@ -78,8 +85,8 @@ describe("the subscriptions", () => {
     connection.last(FAMILY).refuse();
     await vi.advanceTimersByTimeAsync(30_000);
     expect(connection.of(FAMILY).map(({ message }) => message.start)).toEqual([
-      "2026-12-28T23:00:00.000Z",
-      "2026-12-29T05:00:00.000Z",
+      "2026-12-27T23:00:00.000Z",
+      "2026-12-28T05:00:00.000Z",
     ]);
   });
 
@@ -257,6 +264,113 @@ describe("what a card is told", () => {
     const card = watch();
     connection.last(FAMILY).push([null, { summary: "Broken" }, dentist, "text"]);
     expect(card.last()).toEqual(["ready", "Dentist"]);
+  });
+});
+
+describe("an event that ended before today", () => {
+  const film = {
+    summary: "Film",
+    start: "2026-12-28T21:00:00+01:00",
+    end: "2026-12-29T00:00:00+01:00",
+  };
+  const trip = { summary: "Trip", start: "2026-12-28", end: "2026-12-29" };
+  const eventsOfEach = () => {
+    const told: CalendarsKnown[] = [];
+    watchEachCalendar(hass, [FAMILY], (known) => told.push(known));
+    connection.last(FAMILY).push([film, trip, dentist]);
+    return told.at(-1)!.get(FAMILY)!.entries;
+  };
+
+  it("is known of its calendar, but shown by none of those that list events", () => {
+    const events = eventsOfEach();
+    expect(events.map(({ title }) => title)).toEqual(["Film", "Trip", "Dentist"]);
+    const titles = (shown: { title: string }[]) => shown.map(({ title }) => title);
+    expect(titles(upcoming(hass, events, NOW))).toEqual(["Dentist"]);
+    expect(titles(nextThree(hass, events, NOW))).toEqual(["Dentist"]);
+    expect(nextOne(hass, events, NOW)?.title).toBe("Dentist");
+    const week = { first: "2026-12-29", end: "2027-01-05" };
+    const byDay = eventsByDay(hass, events, week, { hidden: new Set(), chosen: new Set() });
+    expect(titles([...byDay.values()].flat())).toEqual(["Dentist"]);
+  });
+
+  // As before the feed reached back: they could change which calendar only counts.
+  it("is not told to those that list events", () => {
+    const card = watch();
+    connection.last(FAMILY).push([film, trip, dentist]);
+    expect(card.last()).toEqual(["ready", "Dentist"]);
+  });
+
+  it("is told to a card that asks for those days", () => {
+    const card = watch([FAMILY], hass, { first: "2026-12-22", end: "2027-01-19" });
+    connection.last(FAMILY).push([film, trip, dentist]);
+    expect(card.last()).toEqual(["ready", "Film", "Trip", "Dentist"]);
+  });
+
+  it("is told when it ended earlier today", () => {
+    const card = watch();
+    connection.last(FAMILY).push([
+      { summary: "Run", start: "2026-12-28T23:30:00+01:00", end: "2026-12-29T00:30:00+01:00" },
+      { summary: "Fair", start: "2026-12-27", end: "2026-12-30" },
+      { summary: "Call", start: "2026-12-29", end: "2026-12-29" },
+    ]);
+    expect(card.last()).toEqual(["ready", "Run", "Fair", "Call"]);
+  });
+});
+
+describe("what a card is told of each calendar", () => {
+  function watchEach(home = hass) {
+    const told: CalendarsKnown[] = [];
+    const stop = watchEachCalendar(home, [FAMILY, WASTE, FAMILY], (known) => told.push(known));
+    const last = () =>
+      [...told.at(-1)!].map(([calendar, { state, entries }]) => [
+        calendar,
+        state,
+        ...entries.map(({ title }) => title),
+      ]);
+    return { told, stop, last };
+  }
+
+  it("keeps what is ready while the other is loading or has failed", async () => {
+    const card = watchEach();
+    expect(card.last()).toEqual([
+      [FAMILY, "loading"],
+      [WASTE, "loading"],
+    ]);
+    connection.last(FAMILY).push([dentist]);
+    expect(card.last()).toEqual([
+      [FAMILY, "ready", "Dentist"],
+      [WASTE, "loading"],
+    ]);
+    connection.last(WASTE).refuse();
+    await settle();
+    expect(card.last()).toEqual([
+      [FAMILY, "ready", "Dentist"],
+      [WASTE, "failed"],
+    ]);
+    expect(connection.subscriptions).toHaveLength(2);
+    card.stop();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("is known also without a connection", () => {
+    const attributes = {
+      message: "Dentist",
+      start_time: "2026-12-30 15:00:00",
+      end_time: "2026-12-30 16:00:00",
+      all_day: false,
+    };
+    const offline = topicHass([
+      { id: FAMILY, state: "off", attributes },
+      { id: WASTE, state: "unavailable" },
+    ]);
+    const card = watchEach(offline);
+    expect(card.told).toHaveLength(1);
+    expect(card.last()).toEqual([
+      [FAMILY, "ready", "Dentist"],
+      [WASTE, "failed"],
+    ]);
+    card.stop();
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
 
@@ -466,7 +580,7 @@ describe("a connection that is lost", () => {
     connection.reopen();
     expect(connection.of(FAMILY)).toHaveLength(2);
     expect(connection.of(WASTE)).toHaveLength(1);
-    expect(connection.last(WASTE).message.start).toBe("2026-12-29T23:00:00.000Z");
+    expect(connection.last(WASTE).message.start).toBe("2026-12-28T23:00:00.000Z");
     await vi.advanceTimersByTimeAsync(MINUTE);
     expect(connection.subscriptions).toHaveLength(3);
   });
@@ -512,7 +626,7 @@ describe("at midnight at home", () => {
     await toMidnight();
     expect(connection.of(FAMILY)).toHaveLength(2);
     expect(connection.last(FAMILY).message).toMatchObject({
-      start: "2026-12-29T23:00:00.000Z",
+      start: "2026-12-28T23:00:00.000Z",
       end: "2027-01-26T23:00:00.000Z",
     });
     expect(old.end).toHaveBeenCalledTimes(1);
@@ -528,10 +642,10 @@ describe("at midnight at home", () => {
     watch();
     await vi.advanceTimersByTimeAsync(2.5 * 24 * 60 * MINUTE);
     expect(connection.of(FAMILY).map(({ message }) => message.start)).toEqual([
+      "2026-03-26T23:00:00.000Z",
       "2026-03-27T23:00:00.000Z",
       "2026-03-28T23:00:00.000Z",
       "2026-03-29T22:00:00.000Z",
-      "2026-03-30T22:00:00.000Z",
     ]);
   });
 

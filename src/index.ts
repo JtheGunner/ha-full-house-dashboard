@@ -9,6 +9,7 @@ import { HeaderCard } from "./cards/header-card";
 import { HeadingCard } from "./cards/heading-card";
 import { HintsCard } from "./cards/hints-card";
 import { HouseholdCard } from "./cards/household-card";
+import { MomentCard } from "./cards/moment-card";
 import { NavigationCard } from "./cards/navigation-card";
 import { registerCards } from "./cards/picker";
 import { RoomCard } from "./cards/room-card";
@@ -23,6 +24,7 @@ import { FullHouseDial } from "./components/dial";
 import { BackgroundPreview } from "./components/background-preview";
 import { GradientEditor } from "./components/gradient-editor";
 import { HintChip } from "./components/hint-chip";
+import { MomentContentView } from "./components/moment-content";
 import { MonthGrid } from "./components/month-grid";
 import { FullHouseSlider } from "./components/slider";
 import { FullHouseSwitch } from "./components/switch";
@@ -38,6 +40,7 @@ import { HintList } from "./popup/hint-list";
 import { FullHousePopup } from "./popup/popup";
 import { BackgroundSettings } from "./strategy/background-settings";
 import { FullHouseStrategy } from "./strategy/dashboard";
+import { MomentSettings } from "./strategy/moment-settings";
 import { SettingsDialog } from "./strategy/settings-dialog";
 import { SettingsEditor } from "./strategy/settings-editor";
 
@@ -60,6 +63,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-switch": FullHouseSwitch,
   "fh-dial": FullHouseDial,
   "fh-hint-chip": HintChip,
+  "fh-moment-content": MomentContentView,
   "fh-gradient-editor": GradientEditor,
   "fh-background-preview": BackgroundPreview,
   "fh-month-grid": MonthGrid,
@@ -68,6 +72,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-section-editor": SectionEditor,
   "fh-cards-editor": CardsEditor,
   "fh-settings-editor": SettingsEditor,
+  "fh-moment-settings": MomentSettings,
   "fh-background-settings": BackgroundSettings,
   "fh-settings-dialog": SettingsDialog,
   "fh-card-editor": CardEditor,
@@ -82,6 +87,7 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-navigation-card": NavigationCard,
   "fh-active-card": ActiveCard,
   "fh-hints-card": HintsCard,
+  "fh-moment-card": MomentCard,
   "fh-appliance-card": ApplianceCard,
   "fh-today-card": TodayCard,
   "fh-today-page-card": TodayPageCard,
