@@ -1,0 +1,79 @@
+/** What every part of the night watch hands to the next one. See docs/night-watch.md. */
+
+/** A Home Assistant that is installed and can be started. */
+export interface Build {
+  /** `2026.12.2`, `2027.1.0b0` or `nightly-20270101`. */
+  id: string;
+  /** Folder of the Python environment, for `HOME_ASSISTANT_ENVIRONMENT`. */
+  environment: string;
+  core: { version: string; commit?: string };
+  frontend: { version: string };
+}
+
+/** Something to watch: this dashboard, or any other card for Home Assistant. */
+export interface Subject {
+  name: string;
+  /** JavaScript file that Home Assistant loads as a resource. */
+  bundle: string;
+  /** Dashboard configuration it is shown with. */
+  dashboard: { views: object[] } | { strategy: object };
+  /** YAML that is added to the configuration of Home Assistant, such as `template:`. */
+  configuration?: string;
+}
+
+/** One thing that differs between a build that works and the one that is looked at. */
+export interface Difference {
+  /**
+   * `missing`: an element or a service of Home Assistant that is used is gone.
+   * `error`: an exception, a failed card or a refused request that was not there before.
+   * `test`: a browser test that passed fails.
+   * `look`: place, size, colour or text changed.
+   * `reaction`: a press, a swipe or a change of state no longer does the same.
+   */
+  kind: "missing" | "error" | "test" | "look" | "reaction";
+  /** Where, in words that stay the same from night to night, so that it can be recognized. */
+  where: string;
+  before: string;
+  after: string;
+  /** Pictures, if there are any. */
+  pictures?: { before: string; after: string };
+}
+
+export interface Comparison {
+  subject: string;
+  before: Build;
+  after: Build;
+  differences: Difference[];
+}
+
+/**
+ * `fine`: nothing changed, or only what Home Assistant changed on purpose around the subject.
+ * `broken`: the subject looks or reacts worse; `reasons` says which differences say so.
+ * `unclear`: the run itself failed, such as a download; it is run again and never reported as a break.
+ */
+export interface Verdict {
+  comparison: Comparison;
+  result: "fine" | "broken" | "unclear";
+  reasons: Difference[];
+  explanation: string;
+}
+
+/** What changed in Home Assistant between the last build that works and the first that does not. */
+export interface Cause {
+  lastGood: Build;
+  firstBad: Build;
+  /** Commits of the frontend or the core that touch what the subject uses, the likeliest first. */
+  commits: { repository: string; sha: string; title: string; files: string[] }[];
+  explanation: string;
+}
+
+export interface Repair {
+  branch: string;
+  commit: string;
+  /** Every build the repair was checked with, the lowest supported version always among them. */
+  checkedWith: { build: string; result: Verdict["result"] }[];
+  /** Why it was turned down; a repair that loosens or deletes a test always is. */
+  rejected?: string;
+  seconds: number;
+  dollars: number;
+}
