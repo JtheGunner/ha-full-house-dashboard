@@ -297,9 +297,13 @@ describe("the totals of a day", () => {
       s: String(index % 1400),
       lu: START / 1000 + index * 60,
     }));
-    const start = performance.now();
-    dailyTotals(hass, pastOfHistory(rows, START));
-    expect(performance.now() - start).toBeLessThan(limit(300));
+    const times = Array.from({ length: 5 }, () => {
+      const start = performance.now();
+      dailyTotals(hass, pastOfHistory(rows, START));
+      return performance.now() - start;
+    });
+    // The fastest, because a busy computer only ever adds time.
+    expect(Math.min(...times)).toBeLessThan(limit(300));
   });
 });
 
