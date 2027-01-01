@@ -3,15 +3,16 @@ import type { Discovery } from "../core/discovery/discovery";
 import type { Layout, Tile } from "../core/discovery/layout";
 import { EveryMinute } from "../core/every-minute";
 import { offerHints } from "../core/hints-place";
-import { lowBatteries, type Home, type Room } from "../core/home-model";
+import { lowBatteries, type Room } from "../core/home-model";
 import { languageOf, t, widestCount, type LocaleKey } from "../core/i18n";
-import { shownState } from "../core/light-pairs";
 import {
   formatDegrees,
   isActive,
   type KindName,
   reportedState,
   temperatureOf,
+  weatherIcon,
+  weatherText,
 } from "../core/state";
 import { discStyle, warningStyle } from "../core/accent";
 import { checkOptions } from "../core/card-options";
@@ -33,16 +34,12 @@ import {
   sourcesToWatch,
   whoIsHome,
 } from "../core/topics/presence";
-import {
-  dangersOf,
-  findingsOf,
-  openIn,
-  silentOpeningsIn,
-  unsureOpenings,
-} from "../core/topics/security";
+import { dangersOf, findingsOf, unsureOpenings } from "../core/topics/security";
 import { canHaveHints, watchedForHints } from "../core/topics/hints";
 import { isTopic, summaryOf, TOPIC_LOOKS, untoldOf, type Untold } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
+import { LIGHTS_ICON, litList, litNow } from "../core/topics/lit-now";
+import { OPEN_ICON, openingsList, openNow } from "../core/topics/open-now";
 import type { HomeAssistant } from "../core/types";
 import type { PopupTarget } from "../popup/controller";
 import { openSettings } from "../strategy/settings-dialog";
@@ -105,8 +102,6 @@ interface Chip {
 
 const DISC_COLORS: Partial<Record<ChipName, { light: string; dark: string }>> = CHIP_COLORS;
 
-const OPEN_ICON = "mdi:window-open-variant";
-
 /** The past of a source that can be believed. */
 const STEADY = { changes: 0, days: HISTORY_DAYS };
 
@@ -119,9 +114,6 @@ const allGoodChip = (hass: HomeAssistant): Chip => ({
 /** The width for every count with as many digits, whose form can be longer or shorter. */
 const widestLike = (hass: HomeAssistant, text: LocaleKey, count: number): string =>
   widestCount(hass, text, 10 ** String(count).length - 1);
-
-const activeOf = (hass: HomeAssistant, pick: (room: Room) => string[], home: Home): string[] =>
-  home.rooms.flatMap(pick).filter((id) => isActive(shownState(hass, home, id)));
 
 /** What the chips of the home report; danger and what is open come from the topic Security. */
 interface Reports {
@@ -587,10 +579,6 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       : html`<span class=${className}>${content}</span>`;
   }
 
-  private lit(hass: HomeAssistant): string[] {
-    return activeOf(hass, (room) => room.lights, this.home(hass));
-  }
-
   /** Without the topic Security, from the rooms and the detectors of the home. */
   private reports(hass: HomeAssistant): Reports {
     const { dashboard } = this;
@@ -606,6 +594,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const isKnown = (id: string): boolean => reportedState(hass, id) !== undefined;
     const isOn = (id: string): boolean => isActive(hass.states[id]);
     const unsure = unsureOpenings(discovery);
+    const { open, silent, total } = openNow(hass, dashboard, home, discovery);
     if (dashboard.topics?.hide?.includes("security")) {
       const contacts = home.rooms.flatMap(({ openings }) => openings);
       const problems = home.problems.filter(isOn);
@@ -616,7 +605,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       };
       return {
         problems,
-        openings: contacts.filter(isOn),
+        openings: open,
         batteries,
         rest,
         isGoodButOpen:
@@ -632,18 +621,17 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const { openings } = findings;
     const problems = dangersOf(hass, findings).flatMap(({ entities }) => entities);
     const unknown = unsure.filter((id) => !isKnown(id));
-    const silent = [...silentOpeningsIn(findings), ...unknown];
     const isRestHidden = this.config?.hide_chips?.includes("device");
     const said = new Set(isRestHidden ? [] : untold?.saidSilent);
     return {
       problems,
-      openings: [...openIn(findings), ...unsure.filter(isOn)],
+      openings: open,
       batteries,
       rest,
       isGoodButOpen: isQuietButOpen && problems.length + batteries.length + unknown.length === 0,
       operable: openings.some(({ canOperate }) => canOperate)
         ? {
-            total: openings.length + unsure.length,
+            total,
             silent,
             isSilenceSaid: silent.every((id) => said.has(id)),
             hasUnreachable:
@@ -686,7 +674,6 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
 
   private homeChips(hass: HomeAssistant): Chip[] {
     const home = this.home(hass);
-    const lights = this.lit(hass);
     const reports = this.reports(hass);
     const { problems, openings, batteries, rest, isGoodButOpen, operable } = reports;
     const chips: Chip[] = [];
@@ -710,18 +697,18 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       });
     };
     const weather = home.weather ? hass.states[home.weather] : undefined;
-    const outside = weather?.attributes.temperature;
-    if (weather && typeof outside === "number")
+    const outside = weather && weatherText(hass, weather);
+    if (weather && outside)
       chips.push({
         name: "weather",
-        icon: WEATHER_ICONS[weather.state] ?? "mdi:weather-partly-cloudy",
-        text: `${formatDegrees(hass, outside)} ${hass.formatEntityState?.(weather) ?? ""}`.trim(),
+        icon: weatherIcon(weather),
+        text: outside,
         target: { entityId: weather.entity_id },
       });
     const { areHintsShown } = this;
     if (!areHintsShown)
       list("problems", "count_problems", "title_problems", "mdi:alert-outline", problems);
-    chips.push(...this.lightsChip(hass, lights));
+    chips.push(...this.lightsChip(hass));
     if (operable) chips.push(this.openingsChip(hass, reports, operable));
     else list("openings", "count_open", "title_open", OPEN_ICON, openings, "cover");
     if (rest) chips.push(rest);
@@ -764,20 +751,15 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     if (canBeGood && openings.length === 0) return { ...allGoodChip(hass), widest };
     // "0 open" alone would sound as if everything was closed; what another chip says is not repeated.
     const isSilent = openings.length === 0 && !isSilenceSaid;
-    const icon = isSilent ? "mdi:help-circle-outline" : OPEN_ICON;
     const entities = isSilent ? silent : openings;
+    const list = openingsList(hass, entities, isSilent);
     return {
       name: "openings",
-      icon,
+      icon: list.icon,
       text: t(hass, isSilent ? "count_not_reachable" : "count_open", { count: entities.length }),
       widest,
       isIdle: entities.length === 0,
-      target: {
-        title: t(hass, isSilent ? "title_not_reachable" : "title_open"),
-        icon,
-        entities,
-        kind: "cover",
-      },
+      target: list,
     };
   }
 
@@ -798,25 +780,18 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   }
 
   /** Stays without a light on and keeps its width, so that switching one never moves the rooms. */
-  private lightsChip(hass: HomeAssistant, entities: string[]): Chip[] {
-    const total = this.home(hass).rooms.flatMap((room) => room.lights).length;
+  private lightsChip(hass: HomeAssistant): Chip[] {
+    const { lit, total } = litNow(hass, this.home(hass));
     if (total === 0) return [];
-    const icon = "mdi:lightbulb-group-outline";
-    const count = entities.length;
+    const count = lit.length;
     return [
       {
         name: "lights",
-        icon,
+        icon: LIGHTS_ICON,
         text: t(hass, "lights_on", { count }),
         widest: widestCount(hass, "lights_on", total),
         isIdle: count === 0,
-        target: {
-          title: t(hass, "title_lights_on", { count }),
-          icon,
-          entities,
-          kind: "light",
-          allOff: true,
-        },
+        target: litList(hass, lit),
       },
     ];
   }
@@ -850,17 +825,3 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     return chips;
   }
 }
-
-const WEATHER_ICONS: Record<string, string> = {
-  "clear-night": "mdi:weather-night",
-  cloudy: "mdi:weather-cloudy",
-  fog: "mdi:weather-fog",
-  lightning: "mdi:weather-lightning",
-  "lightning-rainy": "mdi:weather-lightning-rainy",
-  partlycloudy: "mdi:weather-partly-cloudy",
-  pouring: "mdi:weather-pouring",
-  rainy: "mdi:weather-rainy",
-  snowy: "mdi:weather-snowy",
-  sunny: "mdi:weather-sunny",
-  windy: "mdi:weather-windy",
-};

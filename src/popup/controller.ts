@@ -1,13 +1,17 @@
-import type { FullHouseConfig } from "../core/config";
+import type { FullHouseConfig, MomentContent } from "../core/config";
 import type { KindName } from "../core/state";
 import type { CalendarEvent } from "../core/topics/events";
 import type { HomeAssistant } from "../core/types";
 import type { FullHousePopup } from "./popup";
 
-/** What a popup shows: one entity, all hints, an event of a calendar, or a list of entities under a title. */
+/**
+ * What a popup shows: one entity, all hints, an event of a calendar, all of the moment area, or a
+ * list of entities under a title.
+ */
 export type PopupTarget =
   | { entityId: string }
   | { hints: true }
+  | { title: string; icon: string; moment: MomentContent }
   | { event: CalendarEvent }
   | {
       title: string;

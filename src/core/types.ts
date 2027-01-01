@@ -51,8 +51,11 @@ export interface HomeAssistant {
   /** `first_weekday` is a day such as "monday", or "language". */
   locale?: { language: string; time_format?: string; first_weekday?: string };
   language?: string;
-  /** The settings of the home, not of the user. */
-  config?: { time_zone?: string };
+  /**
+   * The settings of the home, not of the user. `state` is that of Home Assistant itself, such as
+   * "STARTING" or "RUNNING".
+   */
+  config?: { time_zone?: string; state?: string };
   user?: { id?: string; name?: string; is_admin?: boolean };
   themes?: {
     darkMode?: boolean;

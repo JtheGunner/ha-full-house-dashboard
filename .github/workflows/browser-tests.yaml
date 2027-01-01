@@ -16,12 +16,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Desktop and phone share nothing, so each has its own Home Assistant and they run at the same time.
+  # Desktop and phone share nothing, nor do the two halves of their tests, so each of the four jobs has
+  # its own Home Assistant and they run at the same time.
   project:
     strategy:
       fail-fast: false
       matrix:
         project: [desktop, phone]
+        half: [1, 2]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -45,7 +47,7 @@ jobs:
           mkdir -p ~/.config/fontconfig
           cp test/e2e/fonts.conf ~/.config/fontconfig/fonts.conf
           fc-match system-ui:bold | tee /dev/stderr | grep --quiet Roboto
-      - run: npm run test:e2e -- --project=${{ matrix.project }}
+      - run: npm run test:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.half }}/2
         env:
           # Empty means the version in test/e2e/home-assistant-version.txt.
           HOME_ASSISTANT_VERSION: ${{ github.event_name != 'pull_request' && 'beta' || '' }}
@@ -53,7 +55,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: browser-tests-${{ matrix.project }}
+          name: browser-tests-${{ matrix.project }}-${{ matrix.half }}
           path: test-results/
           retention-days: 7
           if-no-files-found: ignore
@@ -65,7 +67,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 1
     steps:
-      - name: Fail unless every project passed
+      - name: Fail unless every half of every project passed
         env:
           RESULT: ${{ needs.project.result }}
         run: test "$RESULT" = success

@@ -187,6 +187,8 @@ export const en = {
   card_hints_name: "Full House Hints",
   card_hints_description:
     "Shows what needs you: dangers, faults, upkeep, plants and low batteries.",
+  card_moment_name: "Full House Moment",
+  card_moment_description: "Shows what matters now. Set it up in the settings of the dashboard.",
   general: "General",
   title: "Title",
   name: "Name",
@@ -342,6 +344,106 @@ export const en = {
   reachable_again: "Reachable again",
   detectors: "Detectors",
   all_day: "All day",
+  // Why the moment area shows what it does. {time} is a time of day such as "14:00": when the
+  // event of the calendar starts.
+  moment_in_calendar: "{time} in the calendar",
+  // {time} is when what is shown ends.
+  moment_until: "until {time}",
+  // {time} is when something else of today starts.
+  moment_from: "from {time}",
+  // The names of two tiles of the moment area and what one says while it waits. They stand in a
+  // small tile on one line, so each must be short: at most about eleven letters.
+  moment_weather: "Weather",
+  moment_security: "Security",
+  moment_loading: "Loading …",
+  // The state of a tile of the moment area: no event of the calendars is coming up.
+  moment_no_events: "No events",
+  // The state of a tile of the moment area: no task of the to-do lists is open.
+  moment_no_tasks: "Nothing to do",
+  // The same when a to-do list cannot be read. It stands in a small tile, so it has to be short.
+  moment_tasks_unreadable: "Tasks not readable",
+  // The state of the tile "Lights" of the moment area: none of the lights is on.
+  moment_lights_off: "All off",
+  // On a tile of the moment area, for a lamp whose switch is on. The long text is `lamp_not_reachable`.
+  moment_lamp_not_reachable: "Lamp not reachable",
+  // The state of the tile with the next event: a calendar cannot be read.
+  // This and the next two stand in a small tile, so they have to be short.
+  moment_calendar_unreadable: "A calendar is not readable",
+  // The state of the tile for tasks: {count} tasks of the to-do lists are open.
+  moment_open_tasks: { one: "{count} task open", other: "{count} tasks open" },
+  // The state of the tile "Lights": {count} lights are on.
+  moment_lights_on: { one: "{count} light on", other: "{count} lights on" },
+  // Instead of the moment area, where somebody has put its card into its own content.
+  moment_nested: "This area cannot contain itself.",
+  // The moment area has neither a tile nor a card to show.
+  moment_nothing: "Nothing right now",
+  // The name of the moment area while none of its rules applies.
+  moment_otherwise: "At home",
+  // The button in its head that opens a popup with the content that did not fit.
+  moment_show_all: "Show all",
+  // What the button with the dots does, for a screen reader. The area shows one content of several
+  // of the day: {place} is the number of the one that is shown, {count} is how many there are.
+  moment_next: "Show what comes next ({place} of {count})",
+  // The settings of the moment area: the title of their group, like the name of the card.
+  moment: "Moment",
+  moment_note:
+    "An area above the rooms that shows what matters now. The first rule that applies counts.",
+  moment_enabled: "Show the area",
+  moment_height: "Height",
+  // The heights to choose from.
+  moment_height_small: "Small",
+  moment_height_medium: "Medium",
+  moment_height_large: "Large",
+  // Buttons that add a rule, which applies at a time of day, on a date or during events of a
+  // calendar.
+  moment_add_time: "Add time",
+  moment_add_date: "Add date",
+  moment_add_calendar: "Add calendar",
+  moment_suggest: "Fill in suggestions",
+  // {names} are the names of the rules that were added, such as "Morning, Day, Evening".
+  moment_suggested: "Added: {names}",
+  moment_suggested_none: "The suggestions are already there.",
+  // The names of the rules that are suggested, each for a part of the day.
+  moment_morning: "Morning",
+  moment_day: "Day",
+  moment_evening: "Evening",
+  // The name of a new rule until the user gives it another one.
+  moment_new_rule: "New rule",
+  // The last row below the rules: what is shown when none of them applies.
+  moment_else: "Otherwise",
+  // What decides when a rule applies: the time, the date or a calendar.
+  moment_kind: "Kind of rule",
+  moment_time: "Time",
+  moment_date: "Date",
+  // From which time until which time a rule applies.
+  moment_start: "From",
+  moment_end: "Until",
+  moment_weekdays: "Only on these days",
+  moment_first_day: "First day",
+  moment_last_day: "Last day",
+  moment_yearly: "Every year",
+  moment_calendar: "Calendar",
+  moment_search: "Only events with this text",
+  // How long a rule applies already before an event of the calendar, and still after it.
+  moment_before: "Minutes before",
+  moment_after: "Minutes after",
+  moment_content: "Content",
+  moment_content_tiles: "Devices and information",
+  moment_content_cards: "Own cards",
+  // What an area can show besides single devices, and two of the choices.
+  moment_words: "Information",
+  moment_word_events: "Next event",
+  moment_word_tasks: "Open tasks",
+  moment_devices: "Devices",
+  // A note at the rule that applies at the moment, after when it does, such as "05:00 – 10:00 ·
+  // Applies now".
+  moment_now: "Applies now",
+  moment_calendar_failed: "This calendar cannot be read.",
+  moment_no_content: "Nothing of this is there, so the rule is skipped.",
+  // The same for "Otherwise", which is never skipped: the area then picks its content.
+  moment_otherwise_gone: "Nothing of this is there, so the area chooses for itself.",
+  // {card} is the name of the card as Home Assistant lists it in its picker.
+  moment_needs_card: 'Add the card "{card}" to the page to see the area.',
   tomorrow: "Tomorrow",
   // A weekday or "Tomorrow", then a time, such as "Tomorrow 15:00".
   day_and_time: "{day} {time}",
@@ -698,6 +800,20 @@ export const en = {
   config_action: "needs an action such as action: toggle",
   config_buttons: "needs a list of entries with an entity",
   config_list_of: "must be a list of:",
+  // The settings of the moment area; the names of its parts, types and words stay as they are.
+  config_moment: "must have the parts enabled, height, rules or otherwise",
+  config_height: "must be small, medium or large",
+  config_name: "must be a text that is not empty",
+  config_moment_content: "can have either tiles or cards, not both",
+  config_moment_tiles:
+    "must be a list of entity ids or the words events, tasks, weather, lights and openings",
+  config_when: "must have the type time, date or calendar",
+  config_time: 'must be a time in quotes, such as "18:00"',
+  config_date: 'must be a day in quotes, such as "12-24" or "2026-12-24"',
+  config_date_end: "must have the same form as from, and must not be before it if it has a year",
+  config_weekdays: "must be a list of mon, tue, wed, thu, fri, sat and sun",
+  config_calendar: "must be the id of a calendar",
+  config_minutes: "must be a number from 0 to 180",
 } as const;
 
 export type LocaleKey = keyof typeof en;
