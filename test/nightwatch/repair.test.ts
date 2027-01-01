@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Answer, Request } from "../../scripts/nightwatch/claude";
 import { repair, type RepairSteps, type RepairTarget } from "../../scripts/nightwatch/repair";
 import type { BrowserTest, BrowserTestRun } from "../../scripts/nightwatch/browser-tests";
@@ -42,6 +42,9 @@ const FILES: Record<string, string> = {
   "CLAUDE.md": "Write simple code.",
   "dist/ha-full-house-dashboard.js": "built",
 };
+
+// Every trial makes worktrees with real git.
+vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 
 let root: string;
 let repository: string;

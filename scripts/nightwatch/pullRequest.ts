@@ -13,7 +13,7 @@ const TITLE_LIMIT = 72;
  * Text of others in a pull request: as code, so that it mentions nobody, links no issue of another
  * project and brings no formatting along.
  */
-const asCode = (text: string): string => `\`${text.replace(/[`\r\n|]+/g, " ").trim()}\``;
+const asCode = (text: string): string => `\`${text.replace(/[`|\s]+/g, " ").trim()}\``;
 const asBlock = (text: string): string => `~~~text\n${text.replaceAll("~~~", "~ ~ ~")}\n~~~`;
 
 const durationOf = (seconds: number): string =>
