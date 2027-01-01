@@ -1,6 +1,7 @@
 import { entityIdSet, type FullHouseConfig, type TopicName, type TopicsConfig } from "../config";
 import type { Home, Room } from "../home-model";
 import type { AbilityName } from "./abilities";
+import type { FieldTile } from "./field-topics";
 import type { Fact, Inventory, Thing } from "./inventory";
 import type { Rated } from "./rating";
 
@@ -19,8 +20,12 @@ export interface Layout {
   today?: { calendars: string[]; lists: string[] };
   /** The dashboard is edited by hand and has no card for today any more. */
   isTodayGone?: boolean;
+  /** The tiles are those of a dashboard that is edited by hand, not what the home would get. */
+  isByHand?: boolean;
   /** The most important first. */
   tiles: Tile[];
+  /** The pages of fields of life, after those. */
+  fieldTiles: FieldTile[];
   /** Everybody whom the user did not leave out, whatever topics there are. */
   people: string[];
   /**
@@ -76,7 +81,7 @@ export const topicItems = (rated: Rated[], topics: TopicsConfig = {}): TopicItem
 });
 
 /** Decides what the home view shows of everything that was found. */
-export function decide(rated: Rated[], context: Context): Layout {
+export function decide(rated: Rated[], context: Context): Omit<Layout, "fieldTiles"> {
   const { inventory, home, screens, topics = {}, rooms } = context;
   const { household, security } = topicItems(rated, topics);
   const tiles = tilesOf(household, security, home);

@@ -1017,11 +1017,10 @@ describe("fields of life and suggestions on fh-found-card", () => {
     value("Pool", name, { attributes: { device_class: name } }),
   );
   const SCALE = ["body_fat", "sleep"].map((key) => value("Scale", key));
-  const CODE = ["stars", "open_issues", "latest_release"].map((key) =>
-    value("Code", key, { service: true }),
-  );
+  const POLLEN = [value("Station", "pollen")];
+  const MUSIC = [{ ...value("Music", "player", { service: true }), id: "media_player.music" }];
   const SERVER = [
-    value("Server", "size", { attributes: { device_class: "data_size" } }),
+    value("Server", "disk_free", { attributes: { device_class: "data_size" } }),
     value("Server", "cpu_load", { attributes: { unit_of_measurement: "%" } }),
   ];
   const HEALTH = "Health · Scale";
@@ -1035,14 +1034,21 @@ describe("fields of life and suggestions on fh-found-card", () => {
   };
 
   it("offers first what could be useful, and puts what has no page yet last", async () => {
-    const { element } = await open([...DOORS, ...POOL, ...SCALE, ...SERVER]);
+    const { element } = await open([
+      ...DOORS,
+      ...POOL,
+      ...SCALE,
+      ...SERVER,
+      value("Watch", "steps"),
+    ]);
     expect(headings(element)).toEqual([
       "Could be useful",
       "Shown",
       "Security",
+      "Technology",
       "Without a page yet",
     ]);
-    expect(names(element)).toEqual([HEALTH, "Pool", "Front", "Back", "mystery_Server"]);
+    expect(names(element)).toEqual([HEALTH, "Pool", "Front", "Back", "mystery_Server", "Watch"]);
   });
 
   it("asks where something belongs before it changes anything", async () => {
@@ -1078,14 +1084,14 @@ describe("fields of life and suggestions on fh-found-card", () => {
   });
 
   it("leaves out all that is undecided with one change", async () => {
-    const { element, server } = await open([...POOL, ...SCALE, ...CODE]);
-    await press(element, "Show: Development · mystery_Code");
+    const { element, server } = await open([...POOL, ...SCALE, ...POLLEN]);
+    await press(element, "Show: Environment · mystery_Station");
     const saves = (): number => server.sent.filter((type) => type.endsWith("save")).length;
     expect(saves()).toBe(1);
     await press(element, "Leave all out");
     expect(saves()).toBe(2);
     expect(server.topics).toEqual({
-      fields: { development: "show", health: "leave_out" },
+      fields: { environment: "show", health: "leave_out" },
       sources: { Pool: "leave_out" },
     });
     expect(visible(itemOf(element, HEALTH))).toContain("Now left out");
@@ -1482,7 +1488,7 @@ describe("fields of life and suggestions on fh-found-card", () => {
   });
 
   describe("adding from the rest", () => {
-    const FIELD_BUTTONS = "Activity Health Technology Development Energy Media Environment";
+    const FIELD_BUTTONS = "Activity Health Technology Projects Energy Media Environment";
     const football = many(3, (index) => value("Football", `goal_${index}`));
 
     it("asks for one of the seven fields and keeps the line", async () => {
@@ -1515,9 +1521,8 @@ describe("fields of life and suggestions on fh-found-card", () => {
           attributes: { device_class: "power" },
         }),
       );
-      const POLLEN = [value("Station", "pollen")];
-      const FIVE = [...SCALE, ...CODE, ...METERS, ...POLLEN, ...POOL];
-      const WAITS = "Environment · Other questions come first";
+      const FIVE = [...SCALE, ...METERS, ...POLLEN, ...MUSIC, ...POOL];
+      const WAITS = "Media · Other questions come first";
       const lineOf = (element: Element, name: string): HTMLElement =>
         findAll(element, ".source").find((line) => textOf(line).startsWith(name))!;
 
@@ -1525,17 +1530,17 @@ describe("fields of life and suggestions on fh-found-card", () => {
         const { element, server, hass } = await open(FIVE);
         expect(items(element)).toHaveLength(3);
         await openRest(element);
-        expect(visible(lineOf(element, "mystery_Station"))).toBe(`mystery_Station ${WAITS} 1 Add`);
+        expect(visible(lineOf(element, "mystery_Music"))).toBe(`mystery_Music ${WAITS} 1 Add`);
         expect(visible(lineOf(element, "mystery_Scale"))).toBe("mystery_Scale 2 Add");
-        await press(element, "Add: mystery_Station");
-        await press(element, "Environment: mystery_Station");
-        expect(server.topics).toEqual({ sources: { mystery_Station: "environment" } });
+        await press(element, "Add: mystery_Music");
+        await press(element, "Media: mystery_Music");
+        expect(server.topics).toEqual({ sources: { mystery_Music: "media" } });
         window.history.replaceState(null, "", "/my-home/home");
         element.remove();
         window.history.replaceState(null, "", PAGE);
         const again = await show(hass, server.saved.strategy!);
         expect(headings(again)).toContain("Without a page yet");
-        expect(names(again)).toContain("mystery_Station");
+        expect(names(again)).toContain("mystery_Music");
       });
 
       it("keeps its reason while the page is open, also when it is drawn anew", async () => {

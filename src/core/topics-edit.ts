@@ -1,8 +1,10 @@
 import {
   entityIdOf,
+  PAGE_FIELDS,
   type EntityItem,
   type FieldChoice,
   type FullHouseConfig,
+  type PageField,
   type SourceChoice,
   type TopicsConfig,
 } from "./config";
@@ -63,6 +65,22 @@ export const choosePresence = (
   person: string,
   source?: string,
 ): FullHouseConfig => choose(config, "presence", [person], source);
+
+/** What the page of a field is called; without a name, it has the usual one again. */
+export function nameField(config: FullHouseConfig, name: PageField, text: string): FullHouseConfig {
+  const names = { ...config.topics?.names, [name]: text };
+  if (!text.trim()) delete names[name];
+  const topics: TopicsConfig = { ...config.topics, names };
+  if (!PAGE_FIELDS.some((field) => field in names)) delete topics.names;
+  return changeSettings(config, { topics });
+}
+
+/** Whether the pages of fields are for everybody and not only for administrators. */
+export function showToEveryone(config: FullHouseConfig, isForAll: boolean): FullHouseConfig {
+  const topics: TopicsConfig = { ...config.topics, show_to_everyone: true };
+  if (!isForAll) delete topics.show_to_everyone;
+  return changeSettings(config, { topics });
+}
 
 /** Whether a field is wanted; without a choice, the dashboard decides again. */
 export const chooseField = (

@@ -5,11 +5,14 @@
 import type { FieldChoice, SourceChoice, TopicsConfig } from "../config";
 import { LEADING_DOMAINS } from "../home-model";
 import type { AbilityName, Doubt, Found } from "./abilities";
+import { formsTechnology } from "./field-topics";
 import { CARRIERS, KNOWN_FIELDS } from "./integrations";
 import type { Fact, Inventory, Thing } from "./inventory";
 import {
   FIELD_NAMES,
+  isAboutMedia,
   isEveryday,
+  isTechnical,
   meaningOf,
   speaksOfHealth,
   type FieldName,
@@ -102,6 +105,9 @@ interface Chosen {
   choice: SourceChoice;
   readings: Reading[];
   faults: string[];
+  /** All of its devices, and what their diagnostics say of technology. */
+  things: Set<Thing>;
+  technical: Reading[];
 }
 
 interface Survey {
@@ -112,6 +118,8 @@ interface Survey {
   decided: ReadonlySet<Fact>;
   everyday: Map<Thing, Reading[]>;
   faults: Map<Thing, Fact[]>;
+  /** What diagnostics say of technology, by integration, without what the user decided. */
+  technical: Map<string, Reading[]>;
   /** The origins that tell the weather. */
   weather: Set<string>;
   /** Devices that switch something, such as a socket. */
@@ -151,7 +159,7 @@ const BESIDE_POWER = ["volume_storage", "volume", "volume_flow_rate", "ph", "pre
 /** Decided by value and by device, because a device stands for one person. */
 const PERSONAL: FieldName[] = ["activity", "health"];
 const SHARED = FIELD_NAMES.filter((name) => !PERSONAL.includes(name));
-const CLEAR: FieldName[] = ["activity", "technology"];
+const CLEAR: FieldName[] = ["activity", "technology", "development"];
 /** Whether a field gets its place without a question. */
 export const isClear = (name: FieldName): boolean => CLEAR.includes(name);
 /** What one operates, which rooms and other cards have a use for. */
@@ -188,6 +196,11 @@ export function findFields(context: FieldContext): Fields {
     isByHand: true,
   });
 
+  // Before the diagnostics are added, so that these change nothing for what is offered.
+  const candidates = candidatesOf(context, surveyed, claims);
+  for (const claim of technicalClaims(context, surveyed, claims))
+    addTo(claims, "technology", claim);
+
   const fields = FIELD_NAMES.filter((name) => claims.has(name)).map((name): Field => {
     const all = claims.get(name)!;
     const byHand = all.filter((claim) => claim.chosen);
@@ -220,8 +233,38 @@ export function findFields(context: FieldContext): Fields {
   });
 
   const leftOut = chosen.filter(({ choice }) => choice === "leave_out").map(sourceByHand);
-  const candidates = candidatesOf(context, surveyed, claims);
   return { fields, candidates, leftOut, privateThings };
+}
+
+/**
+ * Integrations that tell the values of a server or of a storage as diagnostics only. Where such an
+ * integration says anything else that a field or a question is about, that counts alone.
+ */
+function technicalClaims(
+  { inventory, topics }: FieldContext,
+  { technical, everyday, understood }: Survey,
+  claims: ReadonlyMap<FieldName, Claim[]>,
+): Claim[] {
+  if (technical.size === 0) return [];
+  const taken = new Set(
+    [
+      // What the user decided about one device says nothing about the others.
+      ...[...claims.values()].flat().flatMap((claim) => (claim.chosen ? [] : claim.readings)),
+      ...[...everyday.values()].flat(),
+    ].map(({ fact }) => fact.platform),
+  );
+  return [...technical].flatMap(([id, readings]): Claim[] => {
+    if (taken.has(id)) return [];
+    const things = inventory.things.filter(
+      (thing) =>
+        !Object.hasOwn(topics?.sources ?? {}, thing.id) &&
+        thing.facts.some(({ platform }) => platform === id),
+    );
+    const isOther = things.some((thing) => understood.has(thing));
+    return isOther || !formsTechnology(id, things)
+      ? []
+      : [{ group: { id, known: "technology", readings }, readings }];
+  });
 }
 
 function candidatesOf(
@@ -321,6 +364,7 @@ function survey({ inventory, found, doubts, topics }: FieldContext): Survey {
   const decided = new Set<Fact>();
   const everyday: Survey["everyday"] = new Map();
   const faults: Survey["faults"] = new Map();
+  const technical: Survey["technical"] = new Map();
   const weather: Survey["weather"] = new Set();
   const switching: Survey["switching"] = new Set();
   const changingAir: Survey["changingAir"] = new Set();
@@ -340,6 +384,8 @@ function survey({ inventory, found, doubts, topics }: FieldContext): Survey {
         choose(chosen, key, sources.get(key)!, fact, thing);
       }
       if (knownField(fact.platform) === "none") continue;
+      if (!isDecided && !isUnderstood && !CARRIERS.has(fact.platform) && isTechnical(fact))
+        addTo(technical, fact.platform, technicalReading(fact, thing));
       const meaning = meaningOf(fact);
       if (!isDecided && !isUnderstood && !thing.isService && isOfEverydayLife(fact))
         addTo(everyday, thing, { fact, thing, meaning: fact.deviceClass });
@@ -355,11 +401,14 @@ function survey({ inventory, found, doubts, topics }: FieldContext): Survey {
   }
   return {
     readings,
-    // Settings alone are nothing to show.
-    chosen: [...chosen.values()].filter((item) => item.readings.length > 0),
+    // Settings alone are nothing to show, and diagnostics only where they are those of a server.
+    chosen: [...chosen.values()]
+      .map((item) => (isToldByDiagnostics(item) ? { ...item, readings: item.technical } : item))
+      .filter((item) => item.readings.length > 0),
     decided,
     everyday,
     faults,
+    technical,
     weather,
     switching,
     changingAir,
@@ -367,6 +416,20 @@ function survey({ inventory, found, doubts, topics }: FieldContext): Survey {
     privateThings,
   };
 }
+
+const technicalReading = (fact: Fact, thing: Thing): Reading => ({
+  fact,
+  thing,
+  field: "technology",
+  meaning: meaningOf({ ...fact, category: undefined })!.name,
+});
+
+/** Also what was left out, which else could not be brought back. */
+const isToldByDiagnostics = ({ choice, readings, technical, things }: Chosen): boolean =>
+  readings.every(({ meaning }) => meaning === OTHER) &&
+  technical.length > 0 &&
+  (choice === "technology" || choice === "leave_out") &&
+  formsTechnology(technical[0]!.fact.platform, [...things]);
 
 /** Adds a fact to what the user decided about, whatever it says. */
 function choose(
@@ -376,10 +439,15 @@ function choose(
   fact: Fact,
   thing: Thing,
 ): void {
-  const item = chosen.get(id) ?? { id, choice, readings: [], faults: [] };
+  const item = chosen.get(id) ?? {
+    ...{ id, choice, readings: [], faults: [] },
+    ...{ things: new Set<Thing>(), technical: [] },
+  };
   chosen.set(id, item);
   const meaning = meaningOf(fact);
   if (meaning?.name === "fault") item.faults.push(fact.id);
+  item.things.add(thing);
+  if (isTechnical(fact)) item.technical.push(technicalReading(fact, thing));
   if (fact.category) return;
   item.readings.push({
     fact,
@@ -468,7 +536,9 @@ const ANCHORS: Record<FieldName, (own: Reading[], all: Reading[], home: Home) =>
     return meanings.size >= 2 && ["storage", "traffic", "load"].some((name) => meanings.has(name));
   },
   // By key, because a tracker may only ever speak of issues.
-  development: (own) => new Set(own.map(({ fact }) => fact.key)).size >= 3,
+  development: (own) =>
+    new Set(own.map(({ fact }) => fact.key)).size >= 3 &&
+    !own.some(({ thing }) => thing.facts.some(isAboutMedia)),
   energy: (_own, _all, { measuresEnergy: isMeasured }) => isMeasured,
   media: () => true,
   // One sensor or purifier inside silences the whole integration: it makes devices for rooms, and

@@ -19,6 +19,8 @@ export interface FixtureEntity {
   platform?: string;
   /** Whether its device is a service, such as a calendar account. */
   service?: boolean;
+  /** The device that its device is part of. */
+  via?: string;
   /** Whether it is missing in the registry, as entities from YAML without an id of their own are. */
   unregistered?: boolean;
   attributes?: Record<string, unknown>;
@@ -45,6 +47,7 @@ export function fixtureHass(
         name: entity.deviceName,
         area_id: entity.area,
         entry_type: entity.service ? "service" : null,
+        ...(entity.via !== undefined && { via_device_id: entity.via }),
       };
     if (!entity.unregistered)
       hass.entities[entity.id] = {

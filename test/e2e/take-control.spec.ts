@@ -5,6 +5,7 @@ import type { HomeAssistantClient } from "./support/client";
 import { savePlainDashboard } from "./support/dashboards";
 import { deviceOf } from "./support/devices";
 import { expect, test, type Press } from "./support/fixtures";
+import { asGuest } from "./support/guest";
 import { watchLayout } from "./support/layout";
 import { takeControl } from "./support/take-control";
 
@@ -204,4 +205,36 @@ test("a suggestion can be decided after taking control", async ({
   await (await watchLayout(page)).finish();
   await expect(line).toBeAttached();
   await expect(line).toBeHidden();
+});
+
+test("the tiles of Projects and Technology stay for administrators after taking control", async ({
+  page,
+  browser,
+  dashboard,
+  press,
+  homeAssistant,
+}) => {
+  const names = [en.field_development, en.field_technology];
+  const tile = (on: Page, name: string) => on.locator("fh-field-card", { hasText: name });
+  const entry = (on: Page, name: string) =>
+    on
+      .getByRole("navigation", { name: en.pages })
+      .getByRole("button", { name: new RegExp(`^${name}`) });
+  await page.goto(`${dashboard}/home`);
+  await takeControl(page, press);
+  await page.reload();
+  for (const name of names) {
+    await expect(tile(page, name)).toBeVisible();
+    await expect(entry(page, name)).toBeVisible();
+  }
+
+  await asGuest(browser, homeAssistant, async (guest) => {
+    await guest.goto(`${dashboard}/home`);
+    await expect(guest.locator("fh-topic-card").first()).toBeVisible();
+    await expect(entry(guest, en.topic_security)).toBeVisible();
+    for (const name of names) {
+      await expect(tile(guest, name)).toBeHidden();
+      await expect(entry(guest, name)).toHaveCount(0);
+    }
+  });
 });

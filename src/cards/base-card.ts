@@ -446,6 +446,8 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
     const old = changed.get("hass") as HomeAssistant | undefined;
     const now = this.hass;
     if (!old) return true;
+    // Looked up once: some cards watch hundreds of entities, and this runs for every new state.
+    const home = this.home(now);
     return (
       old.entities !== now.entities ||
       old.devices !== now.devices ||
@@ -453,12 +455,14 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
       old.locale !== now.locale ||
       old.language !== now.language ||
       old.themes !== now.themes ||
+      // Some cards are for administrators, and the user can arrive after the states.
+      old.user?.is_admin !== now.user?.is_admin ||
       old.selectedTheme !== now.selectedTheme ||
       old.formatEntityState !== now.formatEntityState ||
-      this.drawn !== this.home(now) ||
-      this.watched(now)
-        .flatMap((id) => this.partsOf(now, id))
-        .some((id) => old.states[id!] !== now.states[id!])
+      this.drawn !== home ||
+      this.watched(now).some((id) =>
+        partsOfLight(home, id).some((part) => old.states[part!] !== now.states[part!]),
+      )
     );
   }
 

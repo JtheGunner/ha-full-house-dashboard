@@ -5,6 +5,7 @@ import { detector, many, single, unregistered } from "../../test/homes/parts";
 import { find, findAll, mount, textOf, withState } from "../../test/mount";
 import { topicHass } from "../../test/topics";
 import { hoursAgo, NOW, washer } from "../../test/washer";
+import { limit } from "../../test/speed";
 import { contrast, parseColor } from "../core/color";
 import type { StyleName } from "../core/tokens";
 import type { HomeAssistant } from "../core/types";
@@ -312,6 +313,6 @@ describe("fh-topic-card", () => {
       times.push(performance.now() - start);
     }
     // The fastest, because a busy computer only ever adds time.
-    expect(Math.min(...times)).toBeLessThan(1);
+    expect(Math.min(...times)).toBeLessThan(limit(1));
   });
 });

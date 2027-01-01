@@ -68,15 +68,19 @@ Add the dashboard and it is ready: a home view, a view for every room, a page fo
 
 Next to the rooms, the home view shows what concerns the whole home. Each topic has a page of its own and appears only when there is something for it.
 
-|     | Topic         | What it shows                                                                                                                    |
-| --- | ------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| 📅  | **Today**     | The next event beside the date, a calendar with agenda and month, and your to-do lists, where you can tick tasks off             |
-| 🧺  | **Household** | Washing machines, dryers and other machines with the time that is left, robots, plants, and filters, brushes or ink that run out |
-| 🛡️  | **Security**  | Windows, doors, locks, alarm systems, detectors for smoke, water and gas, and who is at home                                     |
+|     | Topic          | What it shows                                                                                                                           |
+| --- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 📅  | **Today**      | The next event beside the date, a calendar with agenda and month, and your to-do lists, where you can tick tasks off                    |
+| 🧺  | **Household**  | Washing machines, dryers and other machines with the time that is left, robots, plants, and filters, brushes or ink that run out        |
+| 🛡️  | **Security**   | Windows, doors, locks, alarm systems, detectors for smoke, water and gas, and who is at home                                            |
+| 🌿  | **Projects**   | Failed builds, critical tickets, open pull requests and the projects you worked on last, from a code host and an issue tracker together |
+| 🖥️  | **Technology** | Servers, storage that is nearly full, and the speed of your connection                                                                  |
 
 The dashboard looks at what a device can do, never at its name, so it works in every language. Under **What was found**, at the end of each of these pages, it gives the reason for every decision. One tap corrects it. [How it decides](docs/configuration.md#topics)
 
-It also recognises sensors about activity, health, technology, development, energy, media and the environment. Where it cannot know whether you want them, it asks on the same page, with at most three questions at a time. These fields have no pages of their own yet. [Fields and suggestions](docs/configuration.md#fields-and-suggestions)
+Projects and Technology are for administrators until you show them to everybody. [Projects and Technology](docs/configuration.md#projects-and-technology)
+
+It also recognises sensors about activity, health, technology, software projects, energy, media and the environment. Where it cannot know whether you want them, it asks on the same page, with at most three questions at a time. Activity, health, energy, media and the environment have no pages of their own yet. [Fields and suggestions](docs/configuration.md#fields-and-suggestions)
 
 > [!NOTE]
 > The socket of a washing machine gets no switch on its card, because one tap would stop the program. Its popup asks before it switches off.

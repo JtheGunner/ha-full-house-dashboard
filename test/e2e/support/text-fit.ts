@@ -60,7 +60,14 @@ export const misfits = (page: Page, own: string[], except: string[] = []): Promi
         return overflowX === "hidden" ? element : clipOf(element.parentElement);
       };
       const isOutside = ({ left, right, top, bottom }: DOMRect, box: Element | null): boolean => {
-        if (left < -TOLERANCE_PX || right > window.innerWidth + TOLERANCE_PX) return true;
+        // With more than five pages, the bar at the bottom scrolls sideways.
+        const bar = box?.parentElement?.closest("nav .bar");
+        const canScroll =
+          bar != null &&
+          bar.scrollWidth > bar.clientWidth &&
+          ["auto", "scroll"].includes(getComputedStyle(bar).overflowX);
+        if (!canScroll && (left < -TOLERANCE_PX || right > window.innerWidth + TOLERANCE_PX))
+          return true;
         // What scrolls is higher than its window.
         if (!box || box.localName === "dialog") return false;
         const edge = box.getBoundingClientRect();

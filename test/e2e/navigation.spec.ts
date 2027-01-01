@@ -88,7 +88,7 @@ test("the bar leaves the end of every page free", async ({ page, dashboard }) =>
     const boxes = await page
       .locator("hui-view-container")
       .locator(
-        "fh-active-card, fh-devices-card, fh-found-link-card, fh-found-card, fh-topic-card, fh-suggestions-card",
+        "fh-active-card, fh-devices-card, fh-found-link-card, fh-found-card, fh-topic-card, fh-field-card, fh-suggestions-card",
       )
       .evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().bottom));
     const bar = (await barOn(page).boundingBox())!;
@@ -137,7 +137,7 @@ test.describe("on a phone", () => {
       homeAssistant,
     }, { project }) => {
       await saveDashboard(homeAssistant, dashboardPath(project.name), {
-        topics: { hide: ["today", "household", "security"] },
+        topics: { hide: ["today", "household", "security", "development", "technology"] },
         views: pagesNamed([...titles]),
       });
       await page.goto(`${dashboard}/home`);
@@ -160,7 +160,7 @@ test.describe("on a phone", () => {
       views: pagesNamed(["Energy", "Garden", "Cameras", "Network"]),
     });
     await page.goto(`${dashboard}/own-3`);
-    await expect(barOn(page).getByRole("button")).toHaveCount(8);
+    await expect(barOn(page).getByRole("button")).toHaveCount(10);
     await page.evaluate(() => document.fonts.ready);
     const isInView = async (): Promise<boolean> => {
       const { current, left, right } = await measure(page);

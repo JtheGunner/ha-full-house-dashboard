@@ -5,6 +5,7 @@ import { offline } from "../../../test/homes/changes";
 import { largeHome } from "../../../test/homes/large-home";
 import { detector, machine, many, single, unregistered } from "../../../test/homes/parts";
 import { itemsOf, topicHass } from "../../../test/topics";
+import { limit } from "../../../test/speed";
 import { discoveryOf } from "../discovery/discovery";
 import type { Tile } from "../discovery/layout";
 import { buildHome } from "../home-model";
@@ -380,6 +381,6 @@ describe("in every home", () => {
     };
     const times = Array.from({ length: 60 }, run);
     // The fastest, because a busy computer only ever adds time.
-    expect(Math.min(...times)).toBeLessThan(1);
+    expect(Math.min(...times)).toBeLessThan(limit(1));
   });
 });

@@ -1,12 +1,14 @@
-import type { FullHouseConfig } from "../config";
+import { PAGE_FIELDS, type FullHouseConfig, type PageField } from "../config";
 import type { Discovery } from "../discovery/discovery";
 import { isClear, type Field, type Fields } from "../discovery/fields";
 import type { FieldName } from "../discovery/meanings";
-import { t } from "../i18n";
+import { t, type LocaleKey } from "../i18n";
 import { keepLightsApart } from "../light-pairs-edit";
+import { nameOfPageField } from "../topics/field-pages";
 import { chooseField, chooseSources } from "../topics-edit";
 import type { HomeAssistant } from "../types";
 import type { Choice, LineState, Subject } from "./choices";
+import { placeOfField } from "./places";
 import { FIELDS } from "./words";
 
 /** No entity stands for a field or a source. */
@@ -215,15 +217,40 @@ export const leaveAllOut =
 
 /** What to say of a field or source that is not left out. */
 export function fieldText(
-  hass: HomeAssistant,
+  {
+    hass,
+    config,
+    discovery,
+  }: { hass: HomeAssistant; config: FullHouseConfig; discovery: Discovery },
   { source }: Pick<Subject, "source">,
   { is, option }: LineState,
 ): string {
   // Only said after a choice was taken back, which does not make it a suggestion.
   if (is === "suggested") return t(hass, "found_presence_automatic");
-  const text = t(hass, is === "recognised" ? "found_recognised" : "found_accepted");
+  const name = option as FieldName | undefined;
+  const text = t(hass, reasonOf(discovery, name, is === "recognised"));
   // The name of a field says it already.
-  return source !== undefined && option
-    ? `${t(hass, FIELDS[option as FieldName].name)} · ${text}`
-    : text;
+  return source !== undefined && name ? `${nameOfField(hass, config, name)} · ${text}` : text;
+}
+
+const isPageField = (name: FieldName | undefined): name is PageField =>
+  PAGE_FIELDS.some((field) => field === name);
+
+/** A field has the name of its page, which the user can choose. */
+export const nameOfField = (
+  hass: HomeAssistant,
+  config: FullHouseConfig,
+  name: FieldName,
+): string => (isPageField(name) ? nameOfPageField(hass, config, name) : t(hass, FIELDS[name].name));
+
+/** Why it is where it is: on its page, or waiting for one. */
+function reasonOf(
+  discovery: Discovery,
+  name: FieldName | undefined,
+  isRecognised: boolean,
+): LocaleKey {
+  if (!isPageField(name)) return isRecognised ? "found_recognised" : "found_accepted";
+  if (placeOfField(discovery, name) === "fields")
+    return discovery.layout.isByHand ? "found_now_without_tile" : "found_too_little";
+  return isRecognised ? "found_by_values" : "found_chosen";
 }

@@ -20,45 +20,45 @@ export interface TopicCardConfig extends FullHouseCardConfig {
   topic: Tile["topic"];
 }
 
+/** The look of the tile of a topic, whatever it is about. */
+export const topicTileStyles = css`
+  .surface {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 14px;
+    padding: 16px;
+  }
+  .surface.quiet {
+    background: var(--fh-surface-rest);
+    box-shadow: var(--fh-shadow-rest);
+  }
+  /* One line each, so that the tile keeps its height whatever it says. */
+  .name,
+  .figure {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .figure {
+    margin: 2px 0;
+    font-size: 24px;
+    line-height: 1.2;
+    font-weight: var(--fh-weight-title);
+    letter-spacing: -0.02em;
+  }
+  .label {
+    min-height: 1.35em;
+  }
+  .warning .icon,
+  .warning .figure {
+    color: var(--fh-warning-text);
+  }
+`;
+
 /** A topic in one figure and one line; a tap for its page. */
 export class TopicCard extends FullHouseCard<TopicCardConfig> {
-  static override styles = [
-    cardStyles,
-    css`
-      .surface {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        gap: 14px;
-        padding: 16px;
-      }
-      .surface.quiet {
-        background: var(--fh-surface-rest);
-        box-shadow: var(--fh-shadow-rest);
-      }
-      /* One line each, so that the tile keeps its height whatever it says. */
-      .name,
-      .figure {
-        display: block;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .figure {
-        margin: 2px 0;
-        font-size: 24px;
-        line-height: 1.2;
-        font-weight: var(--fh-weight-title);
-        letter-spacing: -0.02em;
-      }
-      .label {
-        min-height: 1.35em;
-      }
-      .warning .icon,
-      .warning .figure {
-        color: var(--fh-warning-text);
-      }
-    `,
-  ];
+  static override styles = [cardStyles, topicTileStyles];
 
   constructor() {
     super();
