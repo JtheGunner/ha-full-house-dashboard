@@ -3,6 +3,8 @@ import type { Locator, Page } from "@playwright/test";
 interface Finger {
   down: () => Promise<void>;
   up: () => Promise<void>;
+  /** Moves it up by so many pixels, as for a scroll. */
+  moveUp: (pixels: number) => Promise<void>;
   /**
    * Comes down and stays until it is a long press, which ends without a click. What the browser
    * sends then is sent from here: Chromium does it for a finger of a test on a Mac, but not on Linux.
@@ -18,13 +20,21 @@ export async function fingerOn(page: Page, target: Locator): Promise<Finger> {
   const { x, y, width, height } = (await target.boundingBox())!;
   const point = { x: x + width / 2, y: y + height / 2 };
   const client = await page.context().newCDPSession(page);
-  const send = async (type: "touchStart" | "touchEnd" | "touchCancel"): Promise<void> => {
-    const touchPoints = type === "touchStart" ? [point] : [];
+  const send = async (
+    type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel",
+    at = point,
+  ): Promise<void> => {
+    const isDown = type === "touchStart" || type === "touchMove";
+    const touchPoints = isDown ? [at] : [];
     await client.send("Input.dispatchTouchEvent", { type, touchPoints });
   };
   return {
     down: () => send("touchStart"),
     up: () => send("touchEnd"),
+    moveUp: async (pixels) => {
+      for (let moved = 10; moved <= pixels; moved += 10)
+        await send("touchMove", { x: point.x, y: point.y - moved });
+    },
     longPress: async () => {
       await send("touchStart");
       await page.waitForTimeout(600);

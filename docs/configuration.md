@@ -696,7 +696,7 @@ icon: mdi:lightbulb-outline
 | Button on a room tile | A light is switched; a scene, script, button or input button runs; everything else opens its popup |
 | Device card           | Opens the popup                                                                                    |
 
-A right click on a button of a room tile opens its popup, and so does a long press where the browser reports one. This has not been checked on iOS.
+Hold a button of a room tile for half a second to open its popup, also where a tap switches or does nothing. A right click does the same.
 
 The automatic buttons are one per kind of thing, such as light, media or cover, and more of a kind if space is left.
 
