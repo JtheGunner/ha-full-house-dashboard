@@ -422,6 +422,19 @@ describe("thermostat buttons", () => {
     expect(textOf(button(element, TARGET))).toBe("19.5°");
   });
 
+  it("says below the name how warm it is, also while another target is chosen", async () => {
+    const measured = { ...hass().states["climate.heating"]!.attributes, current_temperature: 19.5 };
+    const element = await card(
+      withState(hass(), "climate.heating", "heat", measured),
+      "climate.heating",
+    );
+    const label = (): string => textOf(find(element, ".label"));
+    expect([label(), textOf(button(element, TARGET))]).toEqual(["heat · 19.5°", "21°"]);
+    button(element, MORE).click();
+    await element.updateComplete;
+    expect([label(), textOf(button(element, TARGET))]).toEqual(["heat · 19.5°", "21.5°"]);
+  });
+
   it("stops at the limits of the device", async () => {
     const home = hass();
     const calls = recordCalls(home);

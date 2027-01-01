@@ -46,11 +46,13 @@ import type { CalendarEvent } from "../core/topics/events";
 import { dangersAmong, hintsOf } from "../core/topics/hints";
 import { iconOfParts } from "../core/topics/household";
 import { isBusy, machineOf } from "../core/topics/machine";
+import { dangerTellers } from "../core/topics/security";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { hasDuePart, partsOnlyOf, type Upkeep, upkeepOf } from "../core/upkeep";
 import { currentUrlPath, isGenerated } from "../core/saved-dashboard";
 import { configFor, onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
 import { Subscription } from "../cards/subscription";
+import { ReportWatch } from "../cards/report-watch";
 import { BackButton } from "./back-button";
 import { controlsFor, withNeededControls, withUpkeep } from "./controls";
 import type { PopupTarget } from "./controller";
@@ -218,6 +220,9 @@ export class FullHousePopup extends LitElement {
     this.isEditing = false;
     // The times of the moment area change without a new state.
     new EveryMinute(this);
+    new ReportWatch(this, (hass) =>
+      dangerTellers(this.home(hass), discoveryFor(hass, this.dashboard)),
+    );
   }
 
   override connectedCallback(): void {
