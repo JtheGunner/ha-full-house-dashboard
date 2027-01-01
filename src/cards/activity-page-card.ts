@@ -25,8 +25,9 @@ import {
   kindLabel,
   measureText,
   pastDay,
-  sinceText,
+  silentText,
   stampText,
+  todayText,
 } from "../core/topics/activity-text";
 import { dayOf, formatDay } from "../core/topics/events";
 import type { HomeAssistant } from "../core/types";
@@ -205,7 +206,7 @@ export class ActivityPageCard extends FullHouseCard<FullHouseCardConfig> {
     return html`<div class="page" lang=${languageOf(hass)}>
       ${
         columns.length === 0
-          ? html`<div class="surface empty">${t(hass, "none_today")}</div>`
+          ? html`<div class="surface empty">${t(hass, "no_values_now")}</div>`
           : html`<div class="columns">
               ${columns.map((column) => html`<div class="column">${column}</div>`)}
             </div>`
@@ -283,8 +284,8 @@ export class ActivityPageCard extends FullHouseCard<FullHouseCardConfig> {
         ${stamp ? html`<span class="label">${stampText(hass, stamp, now)}</span>` : nothing}
       </div>`;
     }
-    const text = t(hass, today.is === "unsure" ? "age_unknown" : "none_today");
-    const stamp = today.is === "none" ? today.stamp : undefined;
+    const text = todayText(hass, today);
+    const stamp = "stamp" in today ? today.stamp : undefined;
     return html`<div class="surface part">
       <span>
         <span class="name">${text}</span>
@@ -356,7 +357,11 @@ export class ActivityPageCard extends FullHouseCard<FullHouseCardConfig> {
   private night(hass: HomeAssistant, night: Night, now: Date): TemplateResult {
     const { day, minutes, start, end, parts } = night;
     const isLast = day === dayOf(hass, now);
-    const when = isLast ? t(hass, "last_night") : asTitle(pastDay(hass, day, now));
+    const when = isLast
+      ? t(hass, "last_night")
+      : day
+        ? asTitle(pastDay(hass, day, now))
+        : t(hass, "age_unknown");
     const times =
       start && end
         ? t(hass, "from_to", { start: formatTime(hass, start), end: formatTime(hass, end) })
@@ -394,13 +399,13 @@ export class ActivityPageCard extends FullHouseCard<FullHouseCardConfig> {
     </li>`;
   }
 
-  private silent(hass: HomeAssistant, { what, at }: Silent, now: Date): TemplateResult {
-    const { name, icon } = SILENT_LOOKS[what];
+  private silent(hass: HomeAssistant, item: Silent, now: Date): TemplateResult {
+    const { name, icon } = SILENT_LOOKS[item.what];
     return html`<li class="line">
       <span class="icon"><ha-icon .icon=${icon}></ha-icon></span>
       <span>
         <span class="name">${t(hass, name)}</span>
-        <span class="label">${sinceText(hass, at, now)}</span>
+        <span class="label">${silentText(hass, item, now)}</span>
       </span>
     </li>`;
   }

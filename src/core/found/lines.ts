@@ -9,7 +9,7 @@ import type { Question } from "../discovery/abilities";
 import { ASKED_ABILITY, type Discovery } from "../discovery/discovery";
 import type { Thing } from "../discovery/inventory";
 import { topicOf } from "../discovery/layout";
-import { isMe } from "../discovery/personal";
+import { isMe, isUnnamed } from "../discovery/personal";
 import { SHOWN_FROM, type Rated } from "../discovery/rating";
 import { t, type LocaleKey } from "../i18n";
 import { friendlyName, nameOfDevice, nameOnDevice } from "../names";
@@ -31,7 +31,7 @@ import {
   type Index,
   type Place,
 } from "./places";
-import { isOfPrivateDevice } from "./private";
+import { isOnUnnamed } from "./private";
 import {
   abilityIcon,
   abilityText,
@@ -127,14 +127,13 @@ export function foundIn(
     ...withoutTopic(context),
     ...fieldLines(context),
   ];
-  const { privateThings } = discovery.fields;
   const isVisible = ({ isPrivate, owner, subject }: FoundLine): boolean =>
     hass.user?.is_admin === true ||
     isMe(hass, owner) ||
     !(
       isPrivate ||
-      (subject?.thing && privateThings.has(subject.thing)) ||
-      subject?.ids.some((id) => isOfPrivateDevice(hass, discovery, id))
+      (subject?.thing && isUnnamed(hass, discovery, subject.thing.id)) ||
+      subject?.ids.some((id) => isOnUnnamed(hass, discovery, id))
     );
   const groups: FoundGroup[] = ["suggested", "shown", "unsure", "sockets", "left_out"];
   const rank = ({ group, topic, place }: FoundLine): number =>
@@ -454,7 +453,7 @@ function withoutTopic({ hass, config, discovery, index, chosen }: Context): Foun
       kind: "none",
       things: "found_entities",
       shared: text,
-      isPrivate: isOfPrivateDevice(hass, discovery, id),
+      isPrivate: isOnUnnamed(hass, discovery, id),
     }));
 }
 

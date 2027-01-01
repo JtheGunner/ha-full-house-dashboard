@@ -465,6 +465,7 @@ export const pl: Locale = {
   steps_today_at: "Kroki dzisiaj, stan z {time}",
   steps: "Kroki",
   none_today: "Jeszcze brak wartości z dzisiaj",
+  no_values_now: "Obecnie brak wartości",
   age_unknown: "Na razie nie wiadomo, z kiedy są te wartości",
   last_synced: "Ostatnia synchronizacja: {when}",
   last_new_value: "Ostatnia nowa wartość: {when}",

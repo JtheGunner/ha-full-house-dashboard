@@ -19,6 +19,7 @@ import {
 import type { FixtureEntity } from "../../../test/fixture";
 import type { TopicsConfig } from "../config";
 import type { HomeAssistant } from "../types";
+import { measureText, silentText } from "./activity-text";
 import { activityOf, myDevices, withPast, type Activity } from "./activity";
 import { askPasts, forgetActivityPasts, onActivityPast, pastOf } from "./activity-store";
 
@@ -161,7 +162,7 @@ describe("values that are not of today", () => {
   });
 
   it.each(["unknown", "unavailable", "", "many"])(
-    "are none while the state is %j",
+    "are only the last ones, with their time, while the state is %j",
     async (state) => {
       const silent = Object.fromEntries(
         watch()
@@ -169,11 +170,49 @@ describe("values that are not of today", () => {
           .map(({ id }) => [id.replace("sensor.", ""), { state }]),
       );
       const activity = await told(withNow(watch(), silent), { values: wornWeek() });
-      expect(activity.today!.is).toBe("none");
+      expect(activity.today).toMatchObject({
+        is: "known",
+        isLast: true,
+        figures: { steps: 6240, others: [{ value: 4.41 }, { value: 9 }, { value: 312.4 }] },
+      });
       expect(activity).not.toHaveProperty("night");
       expect(activity).not.toHaveProperty("pulse");
+      // Without an answer about the past, and with one that knows nothing of today.
+      const asked: [Asked, string | undefined][] = [
+        [
+          { callWS: vi.fn().mockRejectedValue(new Error("no recorder")) },
+          state === "unavailable" ? "missing" : undefined,
+        ],
+        [{ values: { "sensor.watch_steps": weekOfSteps() } }, "none"],
+      ];
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      for (const [options, is] of asked) {
+        forgetActivityPasts();
+        const { today } = await told(without(withNow(watch(), silent), "last_sync"), options);
+        expect(today?.is).toBe(is);
+      }
     },
   );
+
+  it("say since when a service is silent", async () => {
+    const entities = withNow(without(watch(), "last_sync"), {
+      watch_steps: { state: "unavailable", changed: "2026-12-30T11:00:00Z" },
+    });
+    const { today } = await told(entities, { values: wornWeek() });
+    const stamp = { at: new Date("2026-12-30T10:00:00Z"), isSync: false };
+    expect(today).toMatchObject({ is: "known", stamp, figures: { steps: 6240 } });
+  });
+
+  it("are still those of this morning when the phone was switched on again", async () => {
+    const steps: Values[string] = [
+      ["2026-12-28T20:00:00Z", 70_000],
+      ["2026-12-29T20:00:00Z", 75_000],
+      ["2026-12-30T08:00:00Z", 78_000],
+      ["2026-12-30T10:00:00Z", 0],
+    ];
+    const { today } = await told(phone("phone", "0"), { values: { "sensor.phone_steps": steps } });
+    expect(today).toMatchObject({ is: "known", figures: { steps: 3000 } });
+  });
 
   it("are no steps where nothing was counted yet", async () => {
     const values = {
@@ -289,6 +328,14 @@ describe("a watch and a phone", () => {
       "sensor.watch_steps": [["2026-12-20T10:00:00Z", 4000]] as Values[string],
     };
     const { today } = await told([...old, ...withPhone()], { values });
+    expect(today).toMatchObject({ is: "known", figures: { steps: 5000 } });
+  });
+
+  it("leave it to the phone while nothing at all is known of the watch", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const silent = withNow([watch()[0]!], { watch_steps: { state: "unavailable" } });
+    const values = { "sensor.phone_steps": both["sensor.phone_steps"]! };
+    const { today } = await told([...silent, ...withPhone()], { values });
     expect(today).toMatchObject({ is: "known", figures: { steps: 5000 } });
   });
 
@@ -416,6 +463,189 @@ describe("a counter of which little is known", () => {
     const entities = withNow(start.entities, { phone_steps: { state: "205090", changed: NOON } });
     const { today } = await told(entities, { values: start.values });
     expect(today).toMatchObject({ is: "known", figures: { steps: 90 } });
+  });
+});
+
+/** What is said to be of today, and from when the others are, whatever is known of the past. */
+describe("what is said about the time", () => {
+  const FRIDAY = "2026-12-25T06:00:00Z";
+  const all = (hasResting: boolean): FixtureEntity[] => [
+    ...without(watch(), hasResting ? "nothing" : "resting"),
+    measured("watch", "heart_rate", "64", { unit: "bpm" }),
+    measured("watch", "weight", "74.2", { unit: "kg", kind: "weight" }),
+  ];
+  const isTime = (id: string): boolean => /last_sync|sleep_(start|end)/.test(id);
+  /** Each value came at this time, and was another one on the day before. */
+  const since = (entities: FixtureEntity[], at: string): Values =>
+    Object.fromEntries(
+      entities
+        .filter(({ id }) => !isTime(id))
+        .map(({ id, state }) => [
+          id,
+          [
+            [new Date(Date.parse(at) - 30 * 3_600_000).toISOString(), Number(state) * 2],
+            [at, Number(state)],
+          ],
+        ]),
+    );
+  const at = (entities: FixtureEntity[], changed: string): FixtureEntity[] =>
+    entities.map((entity) => (isTime(entity.id) ? entity : { ...entity, changed }));
+  const plain = (entities: FixtureEntity[]): FixtureEntity[] =>
+    entities.filter(({ id }) => !isTime(id));
+
+  const MORNING = "2026-12-30T08:00:00Z";
+  const MOVED = "steps distance floors calories";
+  const UNKNOWN = "It is not known at the moment from when the values are";
+  const OLD = "Last new value: Friday";
+  const SITUATIONS = {
+    "new and synchronised": { dated: true, changed: MORNING, came: MORNING },
+    "new, and no device says so": { dated: false, changed: MORNING, came: MORNING },
+    "old, but synchronised today": { dated: true, changed: FRIDAY, came: FRIDAY },
+    "old, but synchronised after a start": { dated: true, changed: MORNING, came: FRIDAY },
+    "old after a start": { dated: false, changed: MORNING, came: FRIDAY },
+    "old, and no device says so": { dated: false, changed: FRIDAY, came: FRIDAY },
+  };
+  type Situation = keyof typeof SITUATIONS;
+  const isLoading = "waits";
+
+  it.each([
+    // What is of today; what pulse and weight say; what is said of the night.
+    ["new and synchronised", "loading", `${MOVED} night`, isLoading, "today"],
+    ["new and synchronised", "refused", `${MOVED} night`, UNKNOWN, "today"],
+    ["new and synchronised", "present", `${MOVED} night pulse weight`, "today", "today"],
+    ["new, and no device says so", "loading", "", isLoading, isLoading],
+    ["new, and no device says so", "refused", "", UNKNOWN, "unknown"],
+    ["new, and no device says so", "present", `${MOVED} night pulse weight`, "today", "today"],
+    ["old, but synchronised today", "loading", "", OLD, "Friday"],
+    ["old, but synchronised today", "refused", "", OLD, "Friday"],
+    ["old, but synchronised today", "present", "", OLD, "Friday"],
+    // The dates of the device count where nothing says otherwise.
+    ["old, but synchronised after a start", "loading", `${MOVED} night`, isLoading, "today"],
+    ["old, but synchronised after a start", "refused", `${MOVED} night`, UNKNOWN, "today"],
+    ["old, but synchronised after a start", "present", "", OLD, "Friday"],
+    ["old after a start", "loading", "", isLoading, isLoading],
+    ["old after a start", "refused", "", UNKNOWN, "unknown"],
+    ["old after a start", "present", "", OLD, "Friday"],
+    ["old, and no device says so", "loading", "", OLD, "Friday"],
+    ["old, and no device says so", "refused", "", OLD, "Friday"],
+    ["old, and no device says so", "present", "", OLD, "Friday"],
+  ] as [Situation, "loading" | "refused" | "present", string, string, string][])(
+    "of values that are %s, while the past is %s",
+    async (situation, past, ofToday, measures, ofNight) => {
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const { dated, changed, came } = SITUATIONS[situation];
+      for (const hasResting of [true, false]) {
+        forgetActivityPasts();
+        const entities = at(dated ? all(hasResting) : plain(all(hasResting)), changed);
+        const hass = homeWith([...entities, ADA, BEN]);
+        const activity =
+          past === "loading"
+            ? activityOf(
+                hass,
+                myDevices(hass, discover(hass, OF_ADA).discovery),
+                () => undefined,
+                NOW,
+              )
+            : await told(entities, {
+                values: since(entities, came),
+                ...(past === "refused" && {
+                  callWS: vi.fn().mockRejectedValue(new Error("no recorder")),
+                }),
+              });
+        const { today, night, pulse, weight, silent } = activity;
+        const textOf = (measure: typeof pulse): string =>
+          measure!.isLoading
+            ? isLoading
+            : // Of a pulse of today, its range says more.
+              measureText(hass, measure!, NOW).replace(/^Between.*/, "today");
+        const isToday = (date: Date | undefined): boolean =>
+          date?.toISOString().startsWith(TODAY) === true;
+        expect(
+          [
+            ...(today?.is === "known"
+              ? ["steps", ...today.figures.others.map(({ kind }) => kind)]
+              : []),
+            ...(night?.day === TODAY ? ["night"] : []),
+            ...(pulse?.isCurrent ? ["pulse"] : []),
+            ...(isToday(weight!.at) ? ["weight"] : []),
+          ].join(" "),
+        ).toBe(ofToday);
+        // Without a device that is in touch, an old one is among what is silent.
+        const quiet = silent.find(({ what }) => what === "pulse");
+        expect(quiet ? silentText(hass, quiet, NOW) : textOf(pulse)).toBe(measures);
+        expect(quiet === undefined).toBe(pulse !== undefined);
+        expect(textOf(weight)).toBe(measures === "today" ? "Last new value: today" : measures);
+        const sleep = silent.find(({ what }) => what === "sleep");
+        const said = sleep
+          ? sleep.at?.toISOString() === new Date(FRIDAY).toISOString() && "Friday"
+          : night
+            ? night.day === TODAY
+              ? "today"
+              : (night.day ?? "unknown")
+            : isLoading;
+        expect(said).toBe(ofNight);
+        if (pulse) expect(pulse.kind).toBe(hasResting ? "resting_pulse" : "pulse");
+      }
+    },
+  );
+
+  it("is the night before when the watch was on its charger, unless something else knows more", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const charging = withNow(watch(), {
+      watch_sleep_end_time: { state: "2026-12-29T05:40:00+00:00" },
+      watch_sleep_start_time: { state: "2026-12-28T22:05:00+00:00" },
+      watch_sleep_asleep: { changed: "2026-12-29T06:00:00Z" },
+    });
+    const values = {
+      ...wornWeek(),
+      ...since(sleepMat(), "2026-12-30T06:00:00Z"),
+      "sensor.watch_sleep_asleep": [
+        ["2026-12-28T06:00:00Z", 474],
+        ["2026-12-29T06:00:00Z", 430],
+      ] as Values[string],
+      "sensor.watch_sleep_end_time": [
+        ["2026-12-28T06:00:00Z", "2026-12-28T05:50:00+00:00"],
+        ["2026-12-29T06:00:00Z", "2026-12-29T05:40:00+00:00"],
+      ] as Values[string],
+    };
+    expect((await told(charging, { values })).night).toMatchObject({ day: "2026-12-29" });
+    for (const entities of [
+      [...charging, ...sleepMat()],
+      [...sleepMat(), ...charging],
+    ]) {
+      forgetActivityPasts();
+      const { night } = await told(entities, { values });
+      expect(night).toMatchObject({ day: TODAY, minutes: 435 });
+    }
+  });
+
+  it("gives no night the length of an older one", async () => {
+    const values: Values = {
+      ...wornWeek(),
+      "sensor.watch_sleep_asleep": [
+        ["2026-12-27T06:00:00Z", 400],
+        ["2026-12-28T06:00:00Z", 474],
+        ["2026-12-30T06:00:00Z", 430],
+      ],
+    };
+    const { nights } = await told(watch(), { values });
+    expect(nights!.slice(-3).map(({ value }) => value)).toEqual([474, undefined, 430]);
+  });
+
+  it("is no long time where only two days are known", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const values = since(plain(watch()), FRIDAY);
+    const callWS = (async (message: { type: string }) => {
+      if (message.type.startsWith("recorder")) throw new Error("no statistics");
+      return answersOf(values)(message);
+    }) as HomeAssistant["callWS"];
+    const activity = await told(plain(watch()), { values, callWS });
+    const hass = homeWith([]);
+    expect(measureText(hass, activity.pulse!, NOW)).toBe(
+      "It is not known at the moment from when the values are",
+    );
+    expect(activity.night).not.toHaveProperty("day");
+    expect(activity.silent).toEqual([{ what: "steps", isUnsure: true }]);
   });
 });
 

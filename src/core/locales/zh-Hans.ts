@@ -322,6 +322,7 @@ export const zhHans: Locale = {
   steps_today_at: "今日步数，截至 {time}",
   steps: "步数",
   none_today: "今天还没有数据",
+  no_values_now: "目前没有数据",
   age_unknown: "目前无法得知数据的时间",
   last_synced: "上次同步：{when}",
   last_new_value: "上次新数据：{when}",

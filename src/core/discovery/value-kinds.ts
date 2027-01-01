@@ -1,6 +1,6 @@
 /** What a value says about a person, as far as the page Activity has a place for it. */
 import type { Fact } from "./inventory";
-import { meaningOf, speaksOfHealth, type FieldName } from "./meanings";
+import { APPLIANCES, meaningOf, speaksOfHealth, type FieldName } from "./meanings";
 import { TIME_UNITS } from "./words";
 
 export type ValueKind =
@@ -110,3 +110,39 @@ export const isAboutPerson = (fact: Fact, beside: readonly Fact[]): boolean =>
 /** Whether it is what another field is about, such as the storage of a phone, also as a diagnostic. */
 export const isOfFieldOnly = (fact: Fact, name: FieldName, beside: readonly Fact[]): boolean =>
   !isAboutPerson(fact, beside) && meaningOf({ ...fact, category: undefined })?.field === name;
+
+/** Somebody is in a room, whoever it is. */
+const ROOM_CLASSES = ["occupancy", "presence", "motion"];
+
+/**
+ * Whether a device is there for a room: it feels whether somebody is in it, or changes its air.
+ * Whether somebody lies in a bed is about that person.
+ */
+export const isOfRoom = (facts: readonly Fact[]): boolean =>
+  facts.some(
+    ({ domain, deviceClass, key }) =>
+      APPLIANCES.includes(domain) ||
+      (domain === "binary_sensor" &&
+        ROOM_CLASSES.includes(deviceClass) &&
+        !key.split("_").includes("bed")),
+  );
+
+/**
+ * Whether a device tells about one person: steps or two values of a night always do. Two values
+ * about health can also come from a radar that feels who is in a room. One alone proves nothing.
+ * `beside` is all that the device has.
+ */
+export function isDeviceOfPerson(told: readonly Fact[], beside: readonly Fact[] = told): boolean {
+  const meanings = told.map(meaningOf);
+  if (meanings.some((meaning) => meaning?.name === "steps")) return true;
+  if (new Set(told.map(kindOf).filter(isOfNight)).size >= 2) return true;
+  const health = meanings.flatMap((meaning) => (meaning?.field === "health" ? meaning.name : []));
+  return new Set(health).size >= 2 && !isOfRoom(beside);
+}
+
+/**
+ * Whether a value is hidden although its device is not one of a person. How far something is from a
+ * radar says nothing about anybody.
+ */
+export const isHiddenAlone = (fact: Fact, beside: readonly Fact[]): boolean =>
+  isAboutPerson(fact, beside) && !(isOfRoom(beside) && meaningOf(fact)?.name === "distance");

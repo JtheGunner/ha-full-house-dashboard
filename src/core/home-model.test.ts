@@ -333,6 +333,20 @@ it("takes no temperature of a body for that of a room", () => {
   // A radar for presence feels a pulse as well, and measures the room.
   expect(of(temperature("ring", "temperature"), pulse)).toBe("sensor.ring_temperature");
   expect(of(temperature("ring", "body_temperature"), pulse)).toBeUndefined();
+  expect(of(temperature("ring", "wrist_temperature"))).toBeUndefined();
+  const steps = { ...pulse, id: "sensor.ring_steps", attributes: { unit_of_measurement: "steps" } };
+  for (const key of ["temperature", ""])
+    expect(of(temperature("ring", key), steps)).toBeUndefined();
+  const breath = { ...pulse, id: "sensor.ring_breath", key: "respiratory_rate", attributes: {} };
+  expect(of(temperature("ring", "temperature"), pulse, breath)).toBeUndefined();
+  const presence = {
+    ...pulse,
+    id: "binary_sensor.ring_presence",
+    attributes: { device_class: "occupancy" },
+  };
+  expect(of(temperature("ring", "temperature"), pulse, breath, presence)).toBe(
+    "sensor.ring_temperature",
+  );
   expect(of(temperature("band", "skin_temperature"))).toBeUndefined();
   expect(of(temperature("band", "skin_temperature"), temperature("wall", "air"))).toBe(
     "sensor.wall_air",

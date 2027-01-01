@@ -470,6 +470,7 @@ export const ru: Locale = {
   steps_today_at: "Шаги сегодня, на {time}",
   steps: "Шаги",
   none_today: "Пока нет данных за сегодня",
+  no_values_now: "Сейчас данных нет",
   age_unknown: "Сейчас неизвестно, к какому времени относятся данные",
   last_synced: "Последняя синхронизация: {when}",
   last_new_value: "Последнее новое значение: {when}",

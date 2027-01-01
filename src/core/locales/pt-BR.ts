@@ -335,6 +335,7 @@ export const ptBR: Locale = {
   steps_today_at: "Passos hoje, às {time}",
   steps: "Passos",
   none_today: "Ainda não há valores de hoje",
+  no_values_now: "Nenhum valor no momento",
   age_unknown: "No momento, não se sabe de quando são os valores",
   last_synced: "Última sincronização: {when}",
   last_new_value: "Último valor novo: {when}",

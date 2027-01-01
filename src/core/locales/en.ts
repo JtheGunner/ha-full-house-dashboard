@@ -395,6 +395,8 @@ export const en = {
   steps_today_at: "Steps today, as of {time}",
   steps: "Steps",
   none_today: "No values from today yet",
+  // Nothing can be read, and nobody knows whether there was anything today.
+  no_values_now: "No values at the moment",
   age_unknown: "It is not known at the moment from when the values are",
   // {when} is a time of today, or a day, such as "Monday", with or without a time.
   last_synced: "Last synchronised: {when}",

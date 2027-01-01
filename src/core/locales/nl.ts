@@ -340,6 +340,7 @@ export const nl: Locale = {
   steps_today_at: "Stappen vandaag, stand {time}",
   steps: "Stappen",
   none_today: "Nog geen waarden van vandaag",
+  no_values_now: "Op dit moment geen waarden",
   age_unknown: "Op dit moment is niet bekend van wanneer de waarden zijn",
   last_synced: "Laatst gesynchroniseerd: {when}",
   last_new_value: "Laatste nieuwe waarde: {when}",

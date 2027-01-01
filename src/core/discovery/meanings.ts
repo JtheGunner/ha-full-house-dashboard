@@ -228,7 +228,7 @@ export const isTechnical = (fact: Fact): boolean =>
 const HEALTH_RULES = RULES.filter(({ field }) => field === "health");
 
 /** What changes the air of a room by itself, and has modes of its own. */
-const APPLIANCES = ["climate", "fan", "humidifier"];
+export const APPLIANCES = ["climate", "fan", "humidifier"];
 
 /**
  * Whether an entity tells something about somebody's health. Unlike for a meaning, a state such as

@@ -6,6 +6,8 @@ import {
   type TopicsConfig,
 } from "./config";
 import { BROWSERS } from "./discovery/integrations";
+import { factOf } from "./discovery/inventory";
+import { isDeviceOfPerson } from "./discovery/value-kinds";
 import { languageOf } from "./i18n";
 import { activePairs, areaIdOf, partsOfLight, shownId, type LightPairs } from "./light-pairs";
 import { roomGroups, type DeviceGroup } from "./room-groups";
@@ -402,10 +404,22 @@ class HomeBuilder {
     return this.belongsToOther(id, []);
   }
 
-  /** Only the value itself counts: a radar for presence can feel a pulse and still measure the room. */
+  /** Of a body, or on a device of a person. A radar that feels a pulse still measures the room. */
   private isOfBody(id: string): boolean {
     const words = this.hass.entities[id]?.translation_key?.split("_") ?? [];
-    return words.includes("body") || words.includes("skin");
+    return ["body", "skin", "wrist"].some((word) => words.includes(word)) || this.isOfPerson(id);
+  }
+
+  /** By the same rule as the discovery, or because the user says so. */
+  private isOfPerson(id: string): boolean {
+    const device = this.hass.entities[id]?.device_id ?? id;
+    const { owners, sources } = this.config.topics ?? {};
+    if (owners?.[device] || ["activity", "health"].includes(sources?.[device] ?? "")) return true;
+    return isDeviceOfPerson(
+      (this.byDevice.get(device) ?? [])
+        .filter((entry) => this.hass.states[entry.entity_id])
+        .map((entry, index) => factOf(this.hass, entry.entity_id, entry, undefined, index)),
+    );
   }
 
   private isPlantReading(id: string): boolean {

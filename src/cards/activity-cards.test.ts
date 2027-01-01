@@ -107,12 +107,23 @@ describe("the tile of Activity", () => {
     expect(element.hidden).toBe(false);
   });
 
-  it.each(["unavailable", "unknown"])("shows no number while the steps are %s", async (state) => {
-    const hass = withState(home(watch()), "sensor.watch_steps", state);
-    const element = await card<ActivityCard>(TILE, hass);
-    expect(findAll(element, ".figure")).toHaveLength(0);
-    expect(textOf(find(element, ".label"))).toBe("No values from today yet");
-  });
+  it.each(["unavailable", "unknown"])(
+    "shows the last number with its time while the steps are %s, and none without one",
+    async (state) => {
+      const hass = withState(home(watch()), "sensor.watch_steps", state);
+      const element = await card<ActivityCard>(TILE, hass);
+      expect(textOf(find(element, ".figure"))).toBe("6,240");
+      expect(textOf(find(element, ".label"))).toBe("Steps today, as of 11:00");
+      forgetActivityPasts();
+      callWS.mockRejectedValue(new Error("no recorder"));
+      const alone = withState(home([watch()[0]!]), "sensor.watch_steps", state);
+      const without = await card<ActivityCard>(TILE, alone);
+      expect(findAll(without, ".figure")).toHaveLength(0);
+      expect(textOf(find(without, ".label"))).toBe("No values at the moment");
+      const page = await card<ActivityPageCard>(PAGE, alone);
+      expect(page.shadowRoot!.textContent).toContain("No values at the moment");
+    },
+  );
 
   it("shows no steps of yesterday after midnight, without a new state", async () => {
     const element = await card<ActivityCard>(TILE, home(watch()));

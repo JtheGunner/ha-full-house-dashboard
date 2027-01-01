@@ -338,6 +338,7 @@ export const sv: Locale = {
   steps_today_at: "Steg i dag, kl. {time}",
   steps: "Steg",
   none_today: "Inga värden från i dag än",
+  no_values_now: "Inga värden just nu",
   age_unknown: "Just nu är det inte känt från när värdena är",
   last_synced: "Senast synkroniserad: {when}",
   last_new_value: "Senaste nya värdet: {when}",

@@ -345,6 +345,7 @@ export const hu: Locale = {
   steps_today_at: "Lépés ma, állapot: {time}",
   steps: "Lépés",
   none_today: "Még nincsenek mai értékek",
+  no_values_now: "Jelenleg nincsenek értékek",
   age_unknown: "Jelenleg nem tudni, mikoriak az értékek",
   last_synced: "Utolsó szinkronizálás: {when}",
   last_new_value: "Utolsó új érték: {when}",

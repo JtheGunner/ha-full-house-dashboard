@@ -18,7 +18,7 @@ import {
   type FieldName,
   type Meaning,
 } from "./meanings";
-import { isOfNight, kindOf } from "./value-kinds";
+import { isDeviceOfPerson } from "./value-kinds";
 
 export interface Value {
   meaning: string;
@@ -257,7 +257,7 @@ function devicesOfPersons(readings: Reading[]): Thing[] {
   for (const reading of readings)
     if (!fieldKnownFor(reading.fact.platform)) addTo(devices, reading.thing, reading);
   return [...devices]
-    .filter(([, own]) => hasSteps(own) || tellsHealth(own))
+    .filter(([thing, own]) => isDeviceOfPerson(factsOf(own), thing.facts))
     .map(([thing]) => thing);
 }
 
@@ -555,7 +555,7 @@ function belongsTo(name: FieldName, { known, readings }: Group, home: Home): boo
 /** What a field needs besides one value of its own. */
 const ANCHORS: Record<FieldName, (own: Reading[], all: Reading[], home: Home) => boolean> = {
   activity: hasSteps,
-  health: (_own, all) => hasSteps(all) || tellsHealth(all),
+  health: (_own, all) => isDeviceOfPerson(factsOf(all), all[0]!.thing.facts),
   technology: (own) => {
     const meanings = meaningsOf(own);
     return meanings.size >= 2 && ["storage", "traffic", "load"].some((name) => meanings.has(name));
@@ -577,15 +577,7 @@ const ANCHORS: Record<FieldName, (own: Reading[], all: Reading[], home: Home) =>
     ),
 };
 
-/** Two values are needed: one alone can be that of a radar in a room or of an appliance. */
-function tellsHealth(readings: Reading[]): boolean {
-  const own = ofField("health", readings);
-  return meaningsOf(own).size >= 2 || tellsNight(own);
-}
-
-/** A sleep tracker may tell nothing else. One such value alone can be that of a screen. */
-const tellsNight = (readings: Reading[]): boolean =>
-  new Set(readings.map(({ fact }) => kindOf(fact)).filter(isOfNight)).size >= 2;
+const factsOf = (readings: Reading[]): Fact[] => readings.map(({ fact }) => fact);
 
 function hasSteps(readings: Reading[]): boolean {
   return readings.some(({ meaning }) => meaning === "steps");

@@ -1,6 +1,7 @@
 import { entityIdSet, type FullHouseConfig } from "../config";
 import type { Discovery, RestOfPlatform } from "../discovery/discovery";
 import { CARRIERS } from "../discovery/integrations";
+import { isUnnamed } from "../discovery/personal";
 import type { Thing } from "../discovery/inventory";
 import { t } from "../i18n";
 import { nameOfDevice } from "../names";
@@ -42,7 +43,7 @@ export function restOf(
   localize = hass.localize,
   waiting?: Waiting,
 ): Rest | undefined {
-  const rest = hass.user?.is_admin ? discovery.rest : withoutPrivate(discovery);
+  const rest = hass.user?.is_admin ? discovery.rest : withoutPrivate(hass, discovery);
   if (rest.length === 0) return undefined;
   const named = rest.filter(({ platform }) => platform !== "");
   const without = sumOf(rest) - sumOf(named);
@@ -86,17 +87,12 @@ const sumOf = (list: { count: number }[]): number =>
   list.reduce((total, { count }) => total + count, 0);
 
 /** Others do not even learn how much there is about somebody. */
-const withoutPrivate = ({
-  rest,
-  fields: { privateThings, personalThings },
-}: Discovery): RestOfPlatform[] =>
-  privateThings.size + personalThings.size === 0
-    ? rest
-    : rest
+const withoutPrivate = (hass: HomeAssistant, discovery: Discovery): RestOfPlatform[] =>
+  discovery.privateOwners.all.size === 0
+    ? discovery.rest
+    : discovery.rest
         .map(({ platform, things }) => {
-          const visible = things.filter(
-            ({ thing }) => !privateThings.has(thing) && !personalThings.has(thing),
-          );
+          const visible = things.filter(({ thing }) => !isUnnamed(hass, discovery, thing.id));
           return { platform, count: sumOf(visible), things: visible };
         })
         .filter(({ count }) => count > 0)

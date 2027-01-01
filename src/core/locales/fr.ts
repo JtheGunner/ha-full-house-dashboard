@@ -342,6 +342,7 @@ export const fr: Locale = {
   steps_today_at: "Pas aujourd’hui, à {time}",
   steps: "Pas",
   none_today: "Pas encore de valeurs pour aujourd’hui",
+  no_values_now: "Aucune valeur pour le moment",
   age_unknown: "On ne sait pas pour le moment de quand datent les valeurs",
   last_synced: "Dernière synchronisation : {when}",
   last_new_value: "Dernière nouvelle valeur : {when}",

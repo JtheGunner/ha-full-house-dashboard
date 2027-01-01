@@ -272,13 +272,14 @@ topics:
 What the page says about time:
 
 - **Today** is the day where your home is. Values that are not from today never stand there. With none yet, the page says so and when the device was synchronised last, and shows the day before with its date.
+- If a service fails during the day, the steps that were known today stay, with the time of the last one.
 - What has had no value since before yesterday is at the end of the page, with the date of the last one.
 - A watch and a phone that count the same steps are never added. The watch counts, and the phone only once the watch has fallen silent.
 - A phone often counts all steps since it was switched on. The page shows what was added on a day, so a new phone has no number on its first day.
 - The last seven days come from the long-term statistics and the history of Home Assistant. Where neither has them, they are missing, and the rest of the page is there.
 
 > [!IMPORTANT]
-> This is no access control. The dashboard shows the values to nobody else, but Home Assistant itself does: every user can still read them in other dashboards, in the history and in the details of an entity. On a device that is not one of a person, such as a radar for presence that feels a pulse, only that value is kept from others. An entity that you choose yourself, for a card, a room tile or the moment area, is shown to everybody who sees that card.
+> This is no access control. The dashboard shows the values to nobody else, but Home Assistant itself does: every user can still read them in other dashboards, in the history and in the details of an entity. On a device that is not one of a person, such as a radar for presence that feels pulse and breathing, only these values are kept from others. An entity that you choose yourself, for a card, a room tile or the moment area, is shown to everybody who sees that card.
 
 ### Fields and suggestions
 

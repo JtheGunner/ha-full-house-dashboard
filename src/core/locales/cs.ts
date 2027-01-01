@@ -464,6 +464,7 @@ export const cs: Locale = {
   steps_today_at: "Kroky dnes, stav v {time}",
   steps: "Kroky",
   none_today: "Zatím žádné dnešní hodnoty",
+  no_values_now: "Momentálně žádné hodnoty",
   age_unknown: "Zatím není známo, odkdy hodnoty jsou",
   last_synced: "Poslední synchronizace: {when}",
   last_new_value: "Poslední nová hodnota: {when}",

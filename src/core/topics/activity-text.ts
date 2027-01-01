@@ -4,7 +4,7 @@ import { languageOf, t, type LocaleKey } from "../i18n";
 import { nameOfDevice } from "../names";
 import { formatTime } from "../state";
 import type { HomeAssistant } from "../types";
-import type { Activity, Amount, Measure, Stamp } from "./activity";
+import type { Activity, Amount, Measure, Silent, Stamp, Today } from "./activity";
 import { dayOf, daysAfter, formatDay } from "./events";
 
 export const formatNumber = (hass: HomeAssistant, value: number, digits = 0): string =>
@@ -115,6 +115,13 @@ export const sinceText = (hass: HomeAssistant, at: Date | undefined, now: Date):
     ? t(hass, "last_new_value", { when: pastDay(hass, dayOf(hass, at), now) })
     : t(hass, "long_unchanged");
 
+export const silentText = (hass: HomeAssistant, { at, isUnsure }: Silent, now: Date): string =>
+  isUnsure ? t(hass, "age_unknown") : sinceText(hass, at, now);
+
+/** What is said in place of the steps of today. */
+export const todayText = (hass: HomeAssistant, { is }: Today): string =>
+  t(hass, is === "unsure" ? "age_unknown" : is === "missing" ? "no_values_now" : "none_today");
+
 /** What is said of a pulse or a weight besides its number: from when it is, if that is not clear. */
 export function measureText(
   hass: HomeAssistant,
@@ -138,8 +145,8 @@ export function activitySummary(
   now: Date,
 ): { figure: string; line: string } {
   if (today?.is === "known") {
-    const { figures, stamp } = today;
-    const isRecent = !stamp || now.getTime() - stamp.at.getTime() < RECENT_MS;
+    const { figures, stamp, isLast } = today;
+    const isRecent = !stamp || (!isLast && now.getTime() - stamp.at.getTime() < RECENT_MS);
     return {
       figure: formatNumber(hass, figures.steps),
       line: isRecent
@@ -147,14 +154,10 @@ export function activitySummary(
         : t(hass, "steps_today_at", { time: formatTime(hass, stamp.at) }),
     };
   }
-  if (today) {
-    const lines = { none: "none_today", unsure: "age_unknown", loading: undefined } as const;
-    const line = lines[today.is];
-    return { figure: "", line: line ? t(hass, line) : "" };
-  }
+  if (today) return { figure: "", line: today.is === "loading" ? "" : todayText(hass, today) };
   // Nobody looks at the steps for a night or a weight, once they are there.
-  if (silent.some(({ what }) => what === "steps"))
-    return { figure: "", line: t(hass, "none_today") };
+  const steps = silent.find(({ what }) => what === "steps");
+  if (steps) return { figure: "", line: t(hass, "none_today") };
   if (night && night.day === dayOf(hass, now))
     return { figure: formatMinutes(hass, night.minutes), line: t(hass, "title_sleep") };
   // Not the values themselves: whoever stands beside the tablet need not see them.
@@ -162,5 +165,5 @@ export function activitySummary(
     ...(pulse ? [kindLabel(hass, pulse)] : []),
     ...(weight ? [kindLabel(hass, weight)] : []),
   ];
-  return { figure: "", line: names.join(" · ") || (isLoading ? "" : t(hass, "none_today")) };
+  return { figure: "", line: names.join(" · ") || (isLoading ? "" : t(hass, "no_values_now")) };
 }

@@ -49,9 +49,14 @@ export interface Stamp {
   by: string;
 }
 
-/** `loading` and `unsure`: it is not known yet, or not at all, whether the values are from today. */
+/**
+ * `loading` and `unsure`: it is not known yet, or not at all, whether the values are from today.
+ * `missing`: nothing can be read, and nobody knows whether there was anything today.
+ */
 export type Today =
-  | { is: "known"; figures: DayFigures; stamp?: Stamp }
+  /** `isLast`: the sensor is silent, and these are the last ones that it told today. */
+  | { is: "known"; figures: DayFigures; stamp?: Stamp; isLast?: boolean }
+  | { is: "missing"; stamp?: Stamp }
   | { is: "none"; stamp?: Stamp }
   | { is: "loading" }
   | { is: "unsure" };
@@ -62,8 +67,8 @@ export interface DayValue {
 }
 
 export interface Night {
-  /** The day on which it ended. */
-  day: string;
+  /** The day on which it ended; missing where nobody knows it. */
+  day?: string;
   minutes: number;
   start?: Date;
   end?: Date;
@@ -73,9 +78,9 @@ export interface Night {
 
 /** A value that does not start anew with each day. */
 export interface Measure extends Amount {
-  /** Whether it is from today or confirmed by a device that is in touch. */
+  /** Whether it is proven to be from today. */
   isCurrent: boolean;
-  /** When it came; missing while nobody knows. */
+  /** When it came, or the day since when it is there at least; missing while nobody knows. */
   at?: Date;
   /** Whether it has been there longer than the past goes back. */
   isOlder: boolean;
@@ -86,8 +91,10 @@ export interface Measure extends Amount {
 
 export interface Silent {
   what: "steps" | "sleep" | "pulse";
-  /** Missing where nobody knows it any more. */
+  /** Missing where there was nothing new for longer than the past goes back. */
   at?: Date;
+  /** Whether not even that is known. */
+  isUnsure?: boolean;
 }
 
 export interface Activity {
@@ -136,8 +143,8 @@ const SLACK_MS = 5 * 60_000;
 /** How long after the end of a night its values can come. */
 const NIGHT_VALUES_MS = 2 * 60 * 60_000;
 const MINUTE = DURATIONS.min!;
-/** A resting pulse can well be the same for so many days. */
-const SAME_PULSE_DAYS = 2;
+/** A value that is older than this before the end of a night is that of another one. */
+const NIGHT_MS = 12 * 60 * 60_000;
 /** How far the parts of a night may be from the whole, before they are from another one. */
 const PARTS_TOLERANCE = 0.1;
 
@@ -175,6 +182,10 @@ const changedAt = (hass: HomeAssistant, id: string): number =>
 
 const dayAt = ({ hass }: Context, at: number): string => dayOf(hass, new Date(at));
 
+/** Nothing where the time is not known. */
+const dayOrLater = (context: Context, at: number, day: string): boolean | undefined =>
+  Number.isFinite(at) ? dayAt(context, at) >= day : undefined;
+
 /** With what the sensor says now. */
 function pastNow(
   { hass, pasts }: Context,
@@ -184,6 +195,16 @@ function pastNow(
   const known = pasts(id);
   const past = known?.past && withNow(known.past, value, changedAt(hass, id));
   return { isKnown: known !== undefined, isWhole: known?.isWhole === true, ...(past && { past }) };
+}
+
+/**
+ * The latest that a value can be from, if that is before today. Neither a start of Home Assistant
+ * nor a device that syncs without it makes these times older than the value.
+ */
+function oldBy(context: Context, ids: string[], sync?: number): number | undefined {
+  const changed = Math.max(...ids.map((id) => changedAt(context.hass, id)));
+  const latest = Math.min(...[changed, sync ?? NaN].filter(Number.isFinite));
+  return Number.isFinite(latest) && dayAt(context, latest) < context.today ? latest : undefined;
 }
 
 const unitOf = (hass: HomeAssistant, id: string): string => {
@@ -207,46 +228,52 @@ interface Steps {
 function stepsOf(context: Context, device: PersonalDevice, id: string): Steps {
   const { hass, today } = context;
   const value = reportedNumber(hass, id);
-  const sync = syncOf(context, device);
+  const sync = syncOf(context, device)?.at;
   const { isKnown, isWhole, past } = pastNow(context, id);
   const totals = past && dailyTotals(hass, past);
   const reached = past && lastPoint(past, (point) => point.value > 0);
-  const last = sync?.at ?? (reached && reached.at > past!.start ? reached.at : undefined);
-  const stamp: Stamp | undefined =
-    last === undefined ? undefined : { at: new Date(last), isSync: !!sync, by: sync?.by ?? id };
-  const isSynced = sync !== undefined && dayAt(context, sync.at) === today;
-  const at = { ...(stamp && { stamp }) };
+  const old = oldBy(context, [id]);
+  const last = sync ?? (reached && reached.at > past!.start ? reached.at : old);
+  const isSynced = sync !== undefined && dayAt(context, sync) === today;
+  const stamped = (at: number | undefined): { stamp?: Stamp } =>
+    at === undefined
+      ? {}
+      : { stamp: { at: new Date(at), isSync: at === sync, by: syncOf(context, device)?.by ?? id } };
 
   const decide = (): Today => {
-    const known = (steps: number): Today => ({
+    const known = (steps: number, isLast = false): Today => ({
       is: "known",
-      figures: { day: today, steps, others: othersOn(context, device, today, isSynced) },
-      ...at,
+      figures: { day: today, steps, others: othersOn(context, device, today, isSynced, isLast) },
+      ...stamped(isLast && reached ? Math.min(reached.at, sync ?? Infinity) : last),
+      ...(isLast && { isLast }),
     });
-    if (value === undefined || (sync && !isSynced)) return { is: "none", ...at };
-    // A start of Home Assistant can only make this time newer, never older.
-    const changed = changedAt(hass, id);
-    const isOld = Number.isFinite(changed) && dayAt(context, changed) < today;
-    if (value > 0 && isOld) return { is: "none", ...at };
+    if (sync !== undefined && !isSynced) return { is: "none", ...stamped(last) };
+    const counted = totals?.days.get(today);
+    // Silent now or begun anew, it still counted that much today.
+    if (counted !== undefined) return known(counted, value === undefined);
+    if (value === undefined) {
+      if (!isKnown) return { is: "loading" };
+      if (totals?.unclear.has(today)) return { is: "unsure" };
+      return totals ? { is: "none", ...stamped(last) } : { is: "missing", ...stamped(sync) };
+    }
+    if (value > 0 && old !== undefined) return { is: "none", ...stamped(last) };
     if (value <= 0) {
       // Zero is what a counter begins with, whether or not anybody wears the watch.
       if (isSynced) return known(0);
-      return isKnown ? { is: "none", ...at } : { is: "loading" };
+      return isKnown ? { is: "none", ...stamped(last) } : { is: "loading" };
     }
     if (!totals) {
       if (isSynced) return known(value);
       return { is: isKnown ? "unsure" : "loading" };
     }
-    const steps =
-      totals.days.get(today) ?? (isSynced && totals.first === today ? value : undefined);
-    if (steps !== undefined) return known(steps);
-    return totals.unclear.has(today) ? { is: "unsure" } : { is: "none", ...at };
+    if (isSynced && totals.first === today) return known(value);
+    return totals.unclear.has(today) ? { is: "unsure" } : { is: "none", ...stamped(last) };
   };
   return {
     device,
     id,
     today: decide(),
-    ...(sync && { sync: sync.at }),
+    ...(sync !== undefined && { sync }),
     ...(last !== undefined && { last }),
     ...(totals && { totals }),
     isWhole,
@@ -254,12 +281,16 @@ function stepsOf(context: Context, device: PersonalDevice, id: string): Steps {
   };
 }
 
-/** What else the same device counted on a day. `isSure`: the device itself says that it is from today. */
+/**
+ * What else the same device counted on a day. `isSure`: the device itself says that it is from that
+ * day. `isLast`: it is silent, and what it told last today counts.
+ */
 function othersOn(
   context: Context,
   { kinds }: PersonalDevice,
   day: string,
   isSure: boolean,
+  isLast = false,
 ): Amount[] {
   const { hass } = context;
   return DAILY_KINDS.filter(
@@ -268,12 +299,19 @@ function othersOn(
     const id = kinds[kind]?.[0];
     if (!id) return [];
     const { past } = pastNow(context, id);
-    const now = isSure ? reportedNumber(hass, id) : undefined;
-    // Silent now, it has nothing to say about today either.
-    if (day === context.today && reportedNumber(hass, id) === undefined) return [];
+    const value = reportedNumber(hass, id);
+    // One that has not changed since an earlier day is not of this one.
+    const isOld = dayOrLater(context, changedAt(hass, id), day) === false;
+    const now = isSure && !isOld ? value : undefined;
+    // Silent alone, it has nothing to say about today, which the others do.
+    if (day === context.today && value === undefined && !isLast) return [];
     const totals = past && dailyTotals(hass, past);
-    const value = totals ? (totals.days.get(day) ?? (totals.first === day ? now : undefined)) : now;
-    return value !== undefined && value > 0 ? [{ kind, id, value, unit: unitOf(hass, id) }] : [];
+    const counted = totals
+      ? (totals.days.get(day) ?? (totals.first === day ? now : undefined))
+      : now;
+    return counted !== undefined && counted > 0
+      ? [{ kind, id, value: counted, unit: unitOf(hass, id) }]
+      : [];
   });
 }
 
@@ -283,9 +321,10 @@ function bestSteps(context: Context, devices: PersonalDevice[]): Steps | undefin
     (device.kinds.steps ?? []).map((id) => stepsOf(context, device, id)),
   );
   const isSilent = ({ today, last, totals }: Steps): boolean =>
-    today.is === "none" &&
-    !totals?.days.has(context.yesterday) &&
-    (last === undefined || dayAt(context, last) < context.yesterday);
+    today.is === "missing" ||
+    (today.is === "none" &&
+      !totals?.days.has(context.yesterday) &&
+      (last === undefined || dayAt(context, last) < context.yesterday));
   const rank = (steps: Steps): number =>
     Number(isSilent(steps)) * 4 +
     Number(steps.device.isPhone) * 2 +
@@ -318,7 +357,11 @@ function movement(
   const value = reportedNumber(hass, id);
   // Without a past, only the device itself can say that a value is that of yesterday. One that came
   // then can be all steps since a phone was switched on.
-  const left = sync !== undefined && dayAt(context, sync) === yesterday ? value : undefined;
+  const isLeft =
+    sync !== undefined &&
+    dayAt(context, sync) === yesterday &&
+    dayOrLater(context, changedAt(hass, id), yesterday) !== false;
+  const left = isLeft ? value : undefined;
   const before = totals ? totals.days.get(yesterday) : left;
   const isOpen = today.is === "none" || today.is === "unsure";
   const figures: DayFigures | undefined =
@@ -335,9 +378,18 @@ function movement(
       ...(week && { week }),
       silent: isNothing
         ? []
-        : [{ what: "steps", ...(last !== undefined && { at: new Date(last) }) }],
+        : [
+            {
+              what: "steps",
+              ...(last !== undefined && { at: new Date(last) }),
+              ...(last === undefined && !isWhole && { isUnsure: true }),
+            },
+          ],
     };
   }
+  // Something that was never there is not missed.
+  if (today.is === "missing" && hass.states[id]?.state !== "unavailable" && !today.stamp)
+    return { silent: [] };
   return { today, ...(figures && { yesterday: figures }), ...(week && { week }), silent: [] };
 }
 
@@ -365,8 +417,10 @@ const total = (values: (number | undefined)[]): number | undefined =>
 interface Sleep {
   device: PersonalDevice;
   night?: Night;
-  /** When the last one ended or its values came. */
+  /** When the last one ended or its values came; else the latest that they can be from. */
   at?: number;
+  /** Whether they are older than the past goes back. */
+  isOlder: boolean;
   isLoading: boolean;
   nights?: DayValue[];
 }
@@ -379,20 +433,29 @@ function sleepOf(context: Context, device: PersonalDevice): Sleep | undefined {
   if (!lead) return undefined;
   const pasts = ids.map((id) => ({ id, ...pastNow(context, id) }));
   const { isKnown, past } = pasts[0]!;
-  const end = timeOf(context, kinds.sleep_end?.[0]);
-  const change = past && lastChange(past);
-  const at = end ?? (change && !change.isOlder ? change.at : undefined);
+  const ended = timeOf(context, kinds.sleep_end?.[0]);
+  const changes = pasts.flatMap((one) => (one.past ? (lastChange(one.past) ?? []) : []));
+  const newest = changes.sort((a, b) => b.at - a.at)[0];
+  const came = newest?.at ?? Math.max(...ids.map((id) => changedAt(hass, id)));
+  // The end of a night says nothing about a length that was there before it began.
+  const end = ended !== undefined && came < ended - NIGHT_MS ? undefined : ended;
+  const proven = end ?? (newest && !newest.isOlder ? newest.at : undefined);
+  const isOlder = proven === undefined && newest?.isOlder === true && pasts.every((p) => p.isWhole);
+  const old = isOlder ? undefined : oldBy(context, ids, syncOf(context, device)?.at);
+  // Of yesterday at the latest is not of yesterday.
+  const at = proven ?? (old !== undefined && !isNear(context, old) ? old : undefined);
   const minutes = total(
     ids.map((id) => {
       const value = reportedNumber(hass, id);
       return value === undefined ? undefined : minutesOf(hass, id, value);
     }),
   );
-  const isNight = minutes !== undefined && minutes > 0;
+  const hasMinutes = minutes !== undefined && minutes > 0;
+  const isLoading = at === undefined && !isKnown;
   const night =
-    isNight && at !== undefined
+    hasMinutes && !isLoading && !isOlder
       ? {
-          day: dayAt(context, at),
+          ...(at !== undefined && { day: dayAt(context, at) }),
           minutes,
           ...timesOf(context, device, end),
           parts: partsOf(hass, device, minutes),
@@ -419,7 +482,11 @@ function sleepOf(context: Context, device: PersonalDevice): Sleep | undefined {
       const next = marks[index + 1]?.at ?? Infinity;
       const time = Math.min(mark.at + NIGHT_VALUES_MS, next - 1, now.getTime());
       const day = dayAt(context, hasEnds ? mark.value : mark.at);
-      const value = minutesAt(time);
+      const isNew = pasts.some(({ past: own }) => {
+        const last = own && lastPoint(own, (point) => point.at <= time);
+        return last !== undefined && last.at > mark.at - NIGHT_MS;
+      });
+      const value = isNew ? minutesAt(time) : undefined;
       if (value !== undefined && value > 0) values.set(day, Math.max(value, values.get(day) ?? 0));
     }
   }
@@ -428,7 +495,8 @@ function sleepOf(context: Context, device: PersonalDevice): Sleep | undefined {
     device,
     ...(night && { night }),
     ...(at !== undefined && { at }),
-    isLoading: end === undefined && !isKnown,
+    isOlder: isOlder && hasMinutes,
+    isLoading,
     ...(nights && { nights }),
   };
 }
@@ -459,28 +527,39 @@ function partsOf(hass: HomeAssistant, { kinds }: PersonalDevice, whole: number):
   return Math.abs(asleep - whole) <= whole * PARTS_TOLERANCE ? parts : [];
 }
 
-/** The newest night counts; of the same one, that of a watch before that of a phone. */
+/** The latest night counts; of the same one, that of a watch before that of a phone. */
 function rest(
   context: Context,
   devices: PersonalDevice[],
 ): Partial<Activity> & Pick<Activity, "silent"> {
   const all = devices.flatMap((device) => sleepOf(context, device) ?? []);
-  const rank = ({ at, night, isLoading }: Sleep): number =>
-    isLoading || (night && isNear(context, at)) ? 0 : 1;
+  const rank = ({ at, night, isLoading }: Sleep): number => {
+    if (night && isNear(context, at)) return 0;
+    if (isLoading) return 1;
+    return night && at === undefined ? 2 : 3;
+  };
+  const dayOfNight = ({ at }: Sleep): string => (at === undefined ? "" : dayAt(context, at));
   const [best] = all.sort(
-    (a, b) => rank(a) - rank(b) || Number(a.device.isPhone) - Number(b.device.isPhone),
+    (a, b) =>
+      rank(a) - rank(b) ||
+      dayOfNight(b).localeCompare(dayOfNight(a)) ||
+      Number(a.device.isPhone) - Number(b.device.isPhone),
   );
   if (!best) return { silent: [] };
-  const { night, at, nights, isLoading } = best;
-  const isShown = night !== undefined && isNear(context, at);
-  const isSilent = !isShown && !isLoading && at !== undefined && !isNear(context, at);
+  const { night, at, nights, isOlder } = best;
+  const isShown = night !== undefined && (at === undefined || isNear(context, at));
+  const isSilent = isOlder || (!isShown && at !== undefined && !isNear(context, at));
   return {
     ...(isShown && { night }),
     ...(nights && { nights }),
-    silent: isSilent ? [{ what: "sleep", at: new Date(at) }] : [],
+    silent: isSilent ? [{ what: "sleep", ...(at !== undefined && { at: new Date(at) }) }] : [],
   };
 }
 
+/**
+ * A pulse or a weight. That the device was synchronised today says nothing about when it was
+ * measured, so only a new value in the past proves that it is of today.
+ */
 function measureOf(
   context: Context,
   device: PersonalDevice,
@@ -490,28 +569,23 @@ function measureOf(
   const id = device.kinds[kind]?.[0];
   const value = reportedNumber(hass, id);
   if (!id || value === undefined || value <= 0) return undefined;
-  const { isKnown, past } = pastNow(context, id);
+  const { isKnown, isWhole, past } = pastNow(context, id);
   const change = past && lastChange(past);
-  const changed = change && !change.isOlder ? change.at : undefined;
-  // Nobody steps on a scale because the watch was synchronised.
-  const sync = kind === "weight" ? undefined : syncOf(context, device)?.at;
-  const isSynced = sync !== undefined && dayAt(context, sync) === today;
-  const since = daysAfter(today, kind === "resting_pulse" ? -SAME_PULSE_DAYS : 0);
-  const isNew = changed !== undefined && dayAt(context, changed) >= since;
-  const isCurrent = isSynced
-    ? isNew || !past
-    : sync === undefined && changed !== undefined && dayAt(context, changed) === today;
-  const at = changed ?? (past || sync === undefined ? undefined : sync);
-  const range = kind === "resting_pulse" && past ? rangeOf(context, past) : undefined;
+  const sync = syncOf(context, device)?.at;
+  const changed =
+    change && !change.isOlder ? Math.min(change.at, sync ?? Number.POSITIVE_INFINITY) : undefined;
+  const isOlder = change?.isOlder === true && isWhole;
+  const at = changed ?? (isOlder ? undefined : oldBy(context, [id], sync));
+  const range = kind === "resting_pulse" && past && isWhole ? rangeOf(context, past) : undefined;
   return {
     kind,
     id,
     value,
     unit: unitOf(hass, id),
-    isCurrent,
+    isCurrent: changed !== undefined && dayAt(context, changed) === today,
     ...(at !== undefined && { at: new Date(at) }),
-    isOlder: change?.isOlder === true,
-    isLoading: !isKnown && sync === undefined,
+    isOlder,
+    isLoading: !isKnown && at === undefined,
     ...(range && { range }),
   };
 }
@@ -532,6 +606,8 @@ function heart(
 ): Partial<Activity> & Pick<Activity, "silent"> {
   const all = (["resting_pulse", "pulse"] as const).flatMap((kind) =>
     devices.flatMap((device) => {
+      // Its past is not read then, see `withPast`.
+      if (kind === "pulse" && device.kinds.resting_pulse) return [];
       const measure = measureOf(context, device, kind);
       const sync = syncOf(context, device)?.at;
       return measure ? [{ device, measure, last: sync ?? measure.at?.getTime() }] : [];

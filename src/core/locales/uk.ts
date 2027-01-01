@@ -470,6 +470,7 @@ export const uk: Locale = {
   steps_today_at: "Кроки сьогодні, станом на {time}",
   steps: "Кроки",
   none_today: "Поки немає даних за сьогодні",
+  no_values_now: "Зараз немає даних",
   age_unknown: "Наразі невідомо, якого часу стосуються дані",
   last_synced: "Остання синхронізація: {when}",
   last_new_value: "Останнє нове значення: {when}",

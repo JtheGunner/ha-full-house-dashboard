@@ -333,6 +333,7 @@ export const nb: Locale = {
   steps_today_at: "Skritt i dag, kl. {time}",
   steps: "Skritt",
   none_today: "Ingen verdier fra i dag ennå",
+  no_values_now: "Ingen verdier for øyeblikket",
   age_unknown: "Akkurat nå er det ikke kjent når verdiene er fra",
   last_synced: "Sist synkronisert: {when}",
   last_new_value: "Siste nye verdi: {when}",

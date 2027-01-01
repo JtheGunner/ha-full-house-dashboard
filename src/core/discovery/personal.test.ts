@@ -180,6 +180,47 @@ describe("a device that is not one of a person", () => {
     ]);
   });
 
+  it("hides only what a radar tells about somebody, also when that is much", () => {
+    const more = [
+      ...RADAR,
+      measured("radar", "respiratory_rate", "14", { unit: "1/min" }),
+      measured("radar", "target_distance", "2", { unit: "m", kind: "distance" }),
+      measured("radar", "illuminance", "120", { unit: "lx", kind: "illuminance" }),
+    ];
+    expect(hiddenOf(more)).toEqual(["sensor.radar_heart_rate", "sensor.radar_respiratory_rate"]);
+    expect(found(more)).toEqual([]);
+  });
+
+  it("is none that lies in a bed, or that tells of a night or of steps", () => {
+    const inBed = (key: string) =>
+      about(`binary_sensor.mat_${key}`, "mat", { attributes: { device_class: "occupancy" } });
+    const body = [
+      measured("mat", "heart_rate", "58", { unit: "bpm" }),
+      measured("mat", "respiratory_rate", "14", { unit: "1/min" }),
+    ];
+    for (const entities of [
+      [inBed("in_bed"), ...body],
+      [inBed("occupancy"), ...sleepMat()],
+      [about("climate.mat", "mat"), ...sleepMat()],
+      [inBed("presence"), measured("mat", "steps", "3", { unit: "steps" })],
+    ])
+      expect(found(entities).map(({ id }) => id)).toEqual(["mat"]);
+  });
+
+  it("hides everything about a person, and not only what is about health", () => {
+    const device = [
+      measured("band", "heart_rate", "62", { unit: "bpm" }),
+      measured("band", "floors", "4", { unit: "floors" }),
+      measured("band", "active_minutes", "40", { unit: "min", kind: "duration" }),
+      temperature("band"),
+    ];
+    expect(hiddenOf(device)).toEqual([
+      "sensor.band_heart_rate",
+      "sensor.band_floors",
+      "sensor.band_active_minutes",
+    ]);
+  });
+
   it("hides all of it once the user says that it is about a person", () => {
     const all = RADAR.map(({ id }) => id);
     expect(hiddenOf(RADAR, { sources: { radar: "health" } })).toEqual(all);

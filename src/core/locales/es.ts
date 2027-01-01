@@ -338,6 +338,7 @@ export const es: Locale = {
   steps_today_at: "Pasos hoy, hasta las {time}",
   steps: "Pasos",
   none_today: "Todavía no hay valores de hoy",
+  no_values_now: "No hay valores en este momento",
   age_unknown: "Por ahora no se sabe de cuándo son los valores",
   last_synced: "Última sincronización: {when}",
   last_new_value: "Último valor nuevo: {when}",
