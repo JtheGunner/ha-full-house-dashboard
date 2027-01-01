@@ -63,6 +63,9 @@ function homeView(
             ...(hasToday && { next_event: true }),
             grid_options: { columns: "full" },
           }),
+          ...(config.moment?.enabled
+            ? [card("fh-moment-card", { grid_options: { columns: "full" } })]
+            : []),
           ...active(IN_ONE_COLUMN, { row: true }),
           // Without rooms, such as in a new installation, the heading would stand above nothing.
           ...(rooms.length > 0 ? [heading(config, t(hass, "rooms"))] : []),

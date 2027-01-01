@@ -119,6 +119,14 @@ describe("shownDashboard", () => {
   });
 
   it.each([
+    [[{ type: "vertical-stack", cards: [{ type: "custom:fh-moment-card" }] }], true],
+    [[{ type: "custom:fh-today-card" }], false],
+  ])("knows whether %j has the moment area", async (cards, hasMomentCard) => {
+    const { byHand } = await answered({ views: [{ sections: [{ cards }] }] });
+    expect(byHand!.hasMomentCard).toBe(hasMomentCard);
+  });
+
+  it.each([
     [{ next_event: true }, true],
     [{}, false],
     [{ next_event: false }, false],

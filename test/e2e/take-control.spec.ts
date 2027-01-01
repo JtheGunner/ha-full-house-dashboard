@@ -4,9 +4,10 @@ import { en } from "../../src/core/locales/en";
 import type { HomeAssistantClient } from "./support/client";
 import { savePlainDashboard } from "./support/dashboards";
 import { deviceOf } from "./support/devices";
-import { expect, test } from "./support/fixtures";
+import { expect, test, type Press } from "./support/fixtures";
 import { asGuest } from "./support/guest";
 import { watchLayout } from "./support/layout";
+import { takeControl } from "./support/take-control";
 
 const TYPE = "custom:full-house";
 const LIGHT = "light.kitchen_ceiling";
@@ -18,8 +19,6 @@ interface Saved {
   views: object[];
 }
 
-type Press = (target: ReturnType<Page["locator"]>) => Promise<void>;
-
 const saved = (client: HomeAssistantClient, dashboard: string): Promise<Saved> =>
   client.call<Saved>("lovelace/config", { url_path: dashboard.slice(1) });
 
@@ -28,27 +27,6 @@ const looks = (page: Page): Promise<(string | null)[]> =>
   page
     .locator("fh-header-card, fh-heading-card, fh-room-card, fh-entity-card")
     .evaluateAll((cards) => [...new Set(cards.map((card) => card.getAttribute("look")))]);
-
-/** Through Home Assistant's own menu and dialogs. */
-async function takeControl(page: Page, press: Press): Promise<void> {
-  await press(page.getByRole("button", { name: "Open dashboard menu" }));
-  await press(page.getByRole("menuitem", { name: "Edit dashboard" }));
-  await press(
-    page
-      .locator("ha-dialog", { has: page.locator("fh-settings-editor") })
-      .getByRole("button", { name: "Menu" }),
-  );
-  await press(page.getByRole("menuitem", { name: "Take control" }));
-  const confirm = page
-    .locator("hui-dialog-save-config")
-    .getByRole("button", { name: "Take control" });
-  await press(confirm);
-  await expect(confirm).toBeHidden();
-  // Home Assistant is in edit mode now, where the gear would have no use.
-  await expect(page.locator("fh-header-card").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: en.dashboard_settings })).toHaveCount(0);
-  await press(page.locator("hui-root").getByRole("button", { name: "Done", exact: true }));
-}
 
 async function chooseStyle(page: Page, press: Press, label: string): Promise<void> {
   await press(page.getByRole("button", { name: en.dashboard_settings }));

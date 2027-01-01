@@ -29,6 +29,8 @@ export interface TopicCards {
   hasHints: boolean;
   /** Whether a card shows events and tasks. */
   hasToday: boolean;
+  /** Whether there is the card of the moment area. */
+  hasMomentCard: boolean;
   /** The topics for whose devices without a tile a header says when they need the user. */
   headerTopics: ReadonlySet<PageTopic>;
 }
@@ -175,6 +177,7 @@ function read(saved: SavedDashboard): ShownDashboard {
       hasHintsCard,
       hasHints,
       hasToday: cards.some(isOfToday),
+      hasMomentCard: cards.some(({ type }) => type === "custom:fh-moment-card"),
     },
   };
 }

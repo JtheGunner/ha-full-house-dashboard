@@ -25,6 +25,7 @@ Add the dashboard and it is ready: a home view, a view for every room, a page fo
 
 - 🪄 **No configuration needed**, and no other community cards
 - 🔎 **It finds what matters**: machines, windows, locks, detectors, calendars and to-do lists, and says why
+- ⏰ **The right thing at the right time**: an area that changes with the time of day, the date or your calendars, if you want it ([how](docs/configuration.md#moment))
 - 💡 **One design for all popups**: lights, heating, covers, media, fans, locks, vacuums
 - 🧩 **Your own content in any popup**: text, entities or any card
 - 🃏 **Cards for your own dashboards**: rooms, devices and more, each with a visual editor
@@ -88,14 +89,14 @@ It also recognises sensors about activity, health, technology, software projects
 
 ## 🛠 Make it yours
 
-|     | Where                                                                                          | What you can change                                                                                                                                |
-| --- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🏠  | The gear beside the title of every page, or **Edit dashboard** in the menu                     | Title, style, colour of the theme, weather, rooms, lamps with a switch, hidden devices, left-out hints, pages, bar, names and icons of popups      |
-| 🔎  | **What was found**, at the end of the page of a topic and of the settings                      | What the topics show, suggestions, such as a lamp and its switch as one light, and which sockets have a switch                                     |
-| ⚙️  | The same gear after "Take control"                                                             | Title, style, colour of the theme, weather, look of the rooms, lamps with a switch, hidden devices, left-out hints, bar, names and icons of popups |
-| 💬  | **Customise popup**, at the end of every device popup                                          | What a popup shows, for one device or for all of its kind                                                                                          |
-| 🃏  | Your own pages under **Edit dashboard**; **Add card** and **Edit card** in any other dashboard | Single cards: what they show and what a tap does, see [cards](docs/configuration.md#cards)                                                         |
-| 📝  | YAML                                                                                           | All of the above, see [all options](docs/configuration.md)                                                                                         |
+|     | Where                                                                                          | What you can change                                                                                                                                             |
+| --- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🏠  | The gear beside the title of every page, or **Edit dashboard** in the menu                     | Title, style, colour of the theme, weather, rooms, moment area, lamps with a switch, hidden devices, left-out hints, pages, bar, names and icons of popups      |
+| 🔎  | **What was found**, at the end of the page of a topic and of the settings                      | What the topics show, suggestions, such as a lamp and its switch as one light, and which sockets have a switch                                                  |
+| ⚙️  | The same gear after "Take control"                                                             | Title, style, colour of the theme, weather, look of the rooms, moment area, lamps with a switch, hidden devices, left-out hints, bar, names and icons of popups |
+| 💬  | **Customise popup**, at the end of every device popup                                          | What a popup shows, for one device or for all of its kind                                                                                                       |
+| 🃏  | Your own pages under **Edit dashboard**; **Add card** and **Edit card** in any other dashboard | Single cards: what they show and what a tap does, see [cards](docs/configuration.md#cards)                                                                      |
+| 📝  | YAML                                                                                           | All of the above, see [all options](docs/configuration.md)                                                                                                      |
 
 > [!WARNING]
 > "Take control" in Home Assistant turns the dashboard into a fixed copy that you arrange yourself. New rooms, devices and topics then no longer appear on their own, and updates no longer reach its layout. Style, rooms, topics and popups can still be changed in one place: with the gear beside the title, on **What was found** and with **Customise popup**. See [after "Take control"](docs/configuration.md#after-take-control).

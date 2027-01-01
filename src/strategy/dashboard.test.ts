@@ -19,7 +19,7 @@ import {
 import { repository, speedTest, storageServer } from "../../test/homes/topic-pages";
 import "../../test/mount";
 import type { Page } from "../core/bar";
-import type { FullHouseConfig, ViewConfig } from "../core/config";
+import type { FullHouseConfig, MomentRule, ViewConfig } from "../core/config";
 import { buildHome } from "../core/home-model";
 import type { HomeAssistant } from "../core/types";
 import { FullHouseStrategy, generateDashboard } from "./dashboard";
@@ -288,6 +288,19 @@ describe("topics", () => {
       const page = views.find(({ path }) => path === "topic-projects")!;
       expect(page).toMatchObject({ title: "Projects", subview: true, icon: "mdi:source-branch" });
       expect(sections(page)).toEqual(["fh-field-page-card"]);
+    });
+
+    it("stay where they are when the moment area is switched on", () => {
+      const entities = [...MACHINES, ...DOORS, ...CODE, ...SERVER];
+      const [without, withArea] = [
+        viewsOf(entities),
+        viewsOf(entities, { moment: { enabled: true } }),
+      ];
+      const types = (view: GeneratedView): string[] =>
+        view.sections[0]!.cards.map(({ type }) => type);
+      const [header, ...rest] = types(without[0]!);
+      expect(types(withArea[0]!)).toEqual([header, "custom:fh-moment-card", ...rest]);
+      expect(topicPages(withArea)).toEqual(topicPages(without));
     });
 
     it("share a page where both are small, and have none with too little", () => {
@@ -639,6 +652,70 @@ describe("devices without a room", () => {
   it("move to their room with an area, without any other disappearing", () => {
     const views = viewsOf([...placed, light("lost", "living"), ...lost.slice(1)]);
     expect(cardOf(views)).toMatchObject({ entities: ["lock.front", "climate.heating"] });
+  });
+});
+
+describe("moment area on the home view", () => {
+  const MOMENT = { enabled: true };
+  const RULES: MomentRule[] = [
+    {
+      name: "Evening",
+      icon: "mdi:weather-night",
+      when: { type: "time", start: "18:00", end: "23:00" },
+    },
+  ];
+
+  const cardsOf = (config: FullHouseConfig, hass: HomeAssistant = home()) =>
+    automatic(config, hass).views[0]!.sections[0]!.cards;
+
+  /** The generated sections, without the configuration each card holds in `dashboard`. */
+  const sectionsWithoutConfig = (config: FullHouseConfig, hass: HomeAssistant = home()) =>
+    everything(config, hass).views.map(({ sections }) =>
+      sections.map((section) => ({
+        ...section,
+        cards: section.cards.map((card) =>
+          Object.fromEntries(Object.entries(card).filter(([key]) => key !== "dashboard")),
+        ),
+      })),
+    );
+
+  it("is the second card of the home view, right after the header", () => {
+    const config = { ...CONFIG, moment: MOMENT };
+    const cards = cardsOf(config);
+    expect(cards[1]).toEqual({
+      type: "custom:fh-moment-card",
+      dashboard: config,
+      grid_options: { columns: "full" },
+    });
+    // On a phone, what is active now follows, and then the rooms.
+    expect(cards.slice(2, 5)).toMatchObject([
+      { type: "custom:fh-heading-card", heading: "Active now" },
+      { type: "custom:fh-active-card", row: true },
+      { type: "custom:fh-heading-card", heading: "Rooms" },
+    ]);
+  });
+
+  it("is there without rooms too, right after the header", () => {
+    const config = { ...CONFIG, moment: MOMENT };
+    const cards = cardsOf(config, fixtureHass({}, []));
+    expect(cards.map(({ type }) => type).slice(0, 2)).toEqual([
+      "custom:fh-header-card",
+      "custom:fh-moment-card",
+    ]);
+    expect(cards.some(({ heading }) => heading === "Rooms")).toBe(false);
+  });
+
+  it("is missing without the setting", () => {
+    expect(cardsOf(CONFIG).some(({ type }) => type === "custom:fh-moment-card")).toBe(false);
+  });
+
+  it.each([
+    ["switched off", { enabled: false, rules: RULES }],
+    ["switched off without rules", { enabled: false }],
+  ])("is missing when %s, and every section is as without the setting", (_, moment) => {
+    const config = { ...CONFIG, moment };
+    expect(cardsOf(config).some(({ type }) => type === "custom:fh-moment-card")).toBe(false);
+    expect(sectionsWithoutConfig(config)).toEqual(sectionsWithoutConfig(CONFIG));
   });
 });
 

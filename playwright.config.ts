@@ -7,7 +7,7 @@ export default defineConfig({
   outputDir: "test-results",
   globalSetup: "./test/e2e/support/global-setup.ts",
   // On GitHub, shorter than the limit of the workflow, so that screenshots and logs are still kept.
-  // There, each project runs on its own; at home, both run one after the other.
+  // There, each half of a project runs on its own; at home, all run one after the other.
   globalTimeout: (isCi ? 12 : 20) * 60_000,
   timeout: 45_000,
   expect: { timeout: 15_000 },

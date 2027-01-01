@@ -107,6 +107,41 @@ export interface BarConfig {
   order?: string[];
 }
 
+/** What a tile of the moment area shows besides a single entity; none has a dot, as ids do. */
+export const MOMENT_WORDS = ["events", "tasks", "weather", "lights", "openings"] as const;
+export const MOMENT_HEIGHTS = ["small", "medium", "large"] as const;
+export const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+export type MomentWord = (typeof MOMENT_WORDS)[number];
+export type MomentItem = MomentWord | EntityItem;
+
+/** Either tiles or cards, never both. */
+export interface MomentContent {
+  tiles?: MomentItem[];
+  cards?: LovelaceCardConfig[];
+}
+
+/** Times are "18:00", days "12-24" (every year) or "2026-12-24" (once), all of the home. */
+export type MomentWhen =
+  | { type: "time"; start: string; end: string; weekdays?: (typeof WEEKDAYS)[number][] }
+  | { type: "date"; from: string; to: string; start?: string; end?: string }
+  | { type: "calendar"; calendar: string; search?: string; before?: number; after?: number };
+
+export interface MomentRule extends MomentContent {
+  name: string;
+  icon?: string;
+  when: MomentWhen;
+}
+
+/** The area that changes with time, date and calendar. */
+export interface MomentConfig {
+  enabled?: boolean;
+  height?: (typeof MOMENT_HEIGHTS)[number];
+  /** The first one that applies wins. */
+  rules?: MomentRule[];
+  /** When no rule applies. */
+  otherwise?: MomentContent;
+}
+
 /** Only what differs from the automatic dashboard; everything is optional. */
 export interface FullHouseConfig {
   type: string;
@@ -135,6 +170,7 @@ export interface FullHouseConfig {
   /** Further pages. */
   views?: ViewConfig[];
   bar?: BarConfig;
+  moment?: MomentConfig;
 }
 
 /** The paths of the pages in `views`. */
@@ -318,6 +354,96 @@ function checkBar(bar: unknown, fail: Fail): void {
   }
 }
 
+const isClockTime = (value: unknown): boolean =>
+  typeof value === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+
+/** "MM-DD" or "YYYY-MM-DD" of a day that exists; without a year, 29 February does. */
+function isDayWithOptionalYear(value: unknown): value is string {
+  if (typeof value !== "string" || !/^(\d{4}-)?\d{2}-\d{2}$/.test(value)) return false;
+  const full = value.length === 5 ? `2000-${value}` : value;
+  const date = new Date(`${full}T00:00:00Z`);
+  // A day that does not exist is invalid or rolls over into the next month.
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(full);
+}
+
+const isLead = (value: unknown): boolean => typeof value === "number" && value >= 0 && value <= 180;
+
+function checkDateSpan(when: Record<string, unknown>, path: string, fail: Fail): void {
+  const { from, to, start, end } = when;
+  if (!isDayWithOptionalYear(from)) return fail(`${path}.from`, "config_date");
+  if (!isDayWithOptionalYear(to)) return fail(`${path}.to`, "config_date");
+  const hasYear = from.length === 10;
+  if (from.length !== to.length || (hasYear && to < from)) fail(`${path}.to`, "config_date_end");
+  if (start === undefined && end === undefined) return;
+  if (!isClockTime(start)) fail(`${path}.start`, "config_time");
+  if (!isClockTime(end)) fail(`${path}.end`, "config_time");
+}
+
+function checkWhen(when: unknown, path: string, fail: Fail): void {
+  if (!isRecord(when)) return fail(path, "config_when");
+  switch (when.type) {
+    case "time": {
+      for (const key of ["start", "end"]) {
+        if (!isClockTime(when[key])) fail(`${path}.${key}`, "config_time");
+      }
+      const { weekdays } = when;
+      if (
+        weekdays !== undefined &&
+        !(Array.isArray(weekdays) && weekdays.every((day) => isOneOf(WEEKDAYS, day)))
+      )
+        fail(`${path}.weekdays`, "config_weekdays");
+      return;
+    }
+    case "date":
+      return checkDateSpan(when, path, fail);
+    case "calendar":
+      if (!String(when.calendar).startsWith("calendar.") || !isEntityItem(when.calendar))
+        fail(`${path}.calendar`, "config_calendar");
+      if (when.search !== undefined && typeof when.search !== "string")
+        fail(`${path}.search`, "config_text");
+      for (const key of ["before", "after"]) {
+        if (when[key] !== undefined && !isLead(when[key])) fail(`${path}.${key}`, "config_minutes");
+      }
+      return;
+    default:
+      fail(path, "config_when");
+  }
+}
+
+const isMomentItem = (item: unknown): boolean => isOneOf(MOMENT_WORDS, item) || isEntityItem(item);
+
+function checkMomentContent(content: Record<string, unknown>, path: string, fail: Fail): void {
+  const { tiles, cards } = content;
+  if (tiles !== undefined && cards !== undefined) fail(path, "config_moment_content");
+  if (tiles !== undefined && !(Array.isArray(tiles) && tiles.every(isMomentItem)))
+    fail(`${path}.tiles`, "config_moment_tiles");
+  if (cards !== undefined && !Array.isArray(cards)) fail(`${path}.cards`, "config_cards");
+}
+
+function checkMomentRule(rule: unknown, path: string, fail: Fail): void {
+  if (!isRecord(rule) || typeof rule.name !== "string" || !rule.name.trim())
+    return fail(`${path}.name`, "config_name");
+  if (rule.icon !== undefined && typeof rule.icon !== "string") fail(`${path}.icon`, "config_text");
+  checkMomentContent(rule, path, fail);
+  checkWhen(rule.when, `${path}.when`, fail);
+}
+
+function checkMoment(moment: unknown, fail: Fail): void {
+  if (moment === undefined) return;
+  if (!isRecord(moment)) return fail("moment", "config_moment");
+  const { enabled, height, rules, otherwise } = moment;
+  if (enabled !== undefined && typeof enabled !== "boolean") fail("moment.enabled", "config_flag");
+  if (height !== undefined && !isOneOf(MOMENT_HEIGHTS, height))
+    fail("moment.height", "config_height");
+  if (rules !== undefined) {
+    if (!Array.isArray(rules)) return fail("moment.rules", "config_list");
+    rules.forEach((rule, index) => checkMomentRule(rule, `moment.rules[${index}]`, fail));
+  }
+  if (otherwise === undefined) return;
+  if (!isRecord(otherwise)) return fail("moment.otherwise", "config_moment_content");
+  checkMomentContent(otherwise, "moment.otherwise", fail);
+}
+
 /** Throws a readable error for the parts of the configuration a user writes by hand. */
 export function validateConfig(
   config: FullHouseConfig,
@@ -341,6 +467,7 @@ export function validateConfig(
   checkHints(config.hints, fail);
   checkLightPairs(config.light_pairs, fail);
   checkBar(config.bar, fail);
+  checkMoment(config.moment, fail);
   for (const [areaId, room] of Object.entries(config.rooms ?? {})) {
     if (room?.color !== undefined && !COLOR_PATTERN.test(room.color))
       fail(`rooms.${areaId}.color`, "config_color");

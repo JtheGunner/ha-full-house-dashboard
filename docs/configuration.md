@@ -4,7 +4,7 @@ Everything is optional. Without any configuration the dashboard shows what it fi
 
 Most of it needs no YAML:
 
-- **The gear** beside the title of every page, or **"Edit dashboard"** in the menu of the dashboard: title, style, colour of the style `focus`, colour of the theme, weather, rooms, lamps with a switch, hidden devices, left-out hints, own pages, the bar at the bottom, title and icon of popups.
+- **The gear** beside the title of every page, or **"Edit dashboard"** in the menu of the dashboard: title, style, colour of the style `focus`, colour of the theme, weather, rooms, the [moment area](#moment), lamps with a switch, hidden devices, left-out hints, own pages, the bar at the bottom, title and icon of popups.
 - **"What was found"** at the end of the page of a topic and of the settings: what the [topics](#topics) show, and which [lamp and switch](#lamp-and-switch) belong together.
 - **"Customise popup"** at the end of every device popup: what the popup shows.
 - **The editor of a single card**, on your own pages and in a dashboard you arrange yourself: see [Cards](#cards).
@@ -25,6 +25,12 @@ strategy:
   rooms:
     living_room: { name: Lounge, icon: mdi:sofa, color: "90, 160, 110" }
     storage: { hide: true }
+  moment:
+    enabled: true
+    rules:
+      - name: Evening
+        when: { type: time, start: "18:00", end: "23:00" }
+        tiles: [light.living_room, media_player.tv]
   light_pairs:
     light.wall_switch: light.arc_lamp
   topics:
@@ -60,6 +66,7 @@ strategy:
 | `room_order`   | Area ids, in the order you want; the others follow by name. The first one gets a wide tile                                        | By name; the room with the most devices comes first, on a wide tile  |
 | `hide`         | Entities to leave out everywhere                                                                                                  | Nothing is hidden                                                    |
 | `rooms`        | Per area id: `name`, `icon`, `color` as `"r, g, b"` (seen in `lamplight` and `rooms`), `hide`                                     | Name and icon of the area                                            |
+| `moment`       | An area on the home view that shows what matters now, by time, date or calendar, see [Moment](#moment)                            | The area is not there                                                |
 | `light_pairs`  | Lamps by the smart switches that give them their power, see [Lamp and switch](#lamp-and-switch)                                   | Both are lights of their own; the dashboard suggests to connect them |
 | `topics`       | What the topics show, see [Topics](#topics)                                                                                       | The dashboard decides                                                |
 | `hide_found`   | `true`: no link leads to "What was found", see [Topics](#topics)                                                                  | Links on the pages of the topics and in the settings                 |
@@ -73,6 +80,58 @@ Lists of entities, in `hide`, `topics`, `hints` and popups, accept `light.status
 The style `theme` takes its colours from the Home Assistant theme you chose in your user profile and follows it at once when you change it. Colours that would be hard to read are made darker or lighter, and what the theme lacks comes from `focus`. A background picture and a theme set for a single page are not used.
 
 An area id is the last part of the address when you open the area in Home Assistant's settings.
+
+## Moment
+
+An area on the home view, below the header and above everything else, that shows what matters now: the curtains and the weather in the morning, the television when a film is about to begin. It is off until you switch it on under **Moment** in the settings. **Fill in suggestions** there adds three rules to start with, for morning, day and evening, made from the devices you have.
+
+```yaml
+moment:
+  enabled: true
+  height: medium
+  rules:
+    - name: Formula 1
+      icon: mdi:racing-helmet
+      when: { type: calendar, calendar: calendar.sports, search: Formula 1, before: 30, after: 30 }
+      cards: [{ type: "custom:some-race-card" }]
+    - name: Advent
+      when: { type: date, from: "12-01", to: "12-26", start: "17:00", end: "22:00" }
+      tiles: [light.fairy_lights, switch.christmas_tree]
+    - name: Morning
+      when: { type: time, start: "05:00", end: "10:00", weekdays: [mon, tue, wed, thu, fri] }
+      tiles: [events, weather, cover.bedroom]
+  otherwise:
+    tiles: [weather, lights]
+```
+
+| Key         | Meaning                                                                                      | Without it                                                 |
+| ----------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `enabled`   | `true`: the area is shown. Switching it off keeps the rules                                  | The area is not there                                      |
+| `height`    | `small`, `medium` or `large`: one, two or three rows of tiles. It is the same for all rules  | `medium`                                                   |
+| `rules`     | When to show what. Each has a `name`, `when`, either `tiles` or `cards`, and maybe an `icon` | Only `otherwise` is shown                                  |
+| `otherwise` | `tiles` or `cards` for the time when no rule applies                                         | Weather, lights, openings and open tasks, if you have them |
+
+**The first rule in the list that applies wins.** So put the special ones at the top and the ones for every day at the end. The settings do that for a new rule, and there you can drag it to another place. A rule is skipped while nothing of what it names exists. If nothing of `otherwise` exists any more, the area shows the same as without it.
+
+`when` has one of three kinds:
+
+| `type`     | Applies                                                                                                                                                                                                                                                                    |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `time`     | From `start` until `end`, also past midnight. `weekdays` are the days on which it starts: `mon`, `tue`, `wed`, `thu`, `fri`, `sat`, `sun`; without them it is every day                                                                                                    |
+| `date`     | From the day `from` to the day `to`, both included. `"12-24"` comes every year, `"2026-12-24"` once; both ends have the same form. With `start` and `end` only at that time of each day                                                                                    |
+| `calendar` | While an event of `calendar` is on, from `before` minutes ahead until `after` minutes behind it. Both are 0 to 180, and 30 without a value. `search` picks the events with this text in their title, in capital letters or not. An event for the whole day applies all day |
+
+> [!IMPORTANT]
+> Put times and days in quotes, such as `"18:00"` and `"2026-12-24"`. Without them, YAML reads some of them as a number or a date. All times are those of your home, not of the device you look at.
+
+- **`tiles`** are entities, or one of five words: `events` (the next event), `tasks` (how many are open), `weather`, `lights` (how many are on) and `openings` (what is open). A tap does the same as on the [buttons of a room](#taps). A [lamp and its switch](#lamp-and-switch) are one tile, whichever of them is named.
+- **`cards`** are any cards, one below the other. What is higher than the area is cut, and **Show all** opens the rest in a popup. The [moment card](#moment-card) itself cannot be one of them: in its place stands a note.
+
+The dots at the end of the title stand for everything that comes up today; the one that applies now has a ring. A tap on them, or a swipe, shows the next one. After 20 seconds without a touch the area returns to what applies.
+
+The content changes only when nobody has used the page for a minute and no popup is open. The minute begins anew when a popup opens or closes. The area keeps its height all the time, so nothing below it moves.
+
+After "Take control" the rules stay in the settings behind the gear, see [there](#after-take-control).
 
 ## Topics
 
@@ -317,6 +376,7 @@ Administrators change it with the **gear** beside the title in the header card, 
 | `topics`                                                    | Applies to the cards, tiles and pages that are there, to the header, "Active now" and popups. None of them is added for something new  |
 | `hide_found`                                                | As before. The switch is missing once you have deleted the page                                                                        |
 | `hints`                                                     | Applies to the chip in the header card and to the hints card                                                                           |
+| `moment`                                                    | Applies to the moment card. If the area was off before, there is none: add it from the card picker                                     |
 | `light_pairs`                                               | As before. A card for the lamp alone is not added when you release a pair                                                              |
 | `title`                                                     | Also changes the title of the page with the path `home`                                                                                |
 | `rooms`: `name`, `icon`, `color`                            | Name and icon also change on the page with the path `room-<area id>`                                                                   |
@@ -330,7 +390,7 @@ Administrators change it with the **gear** beside the title in the header card, 
 
 ## Cards
 
-The dashboard is made of cards that also work one by one: on your [own pages](#own-pages), in any other dashboard, and after "Take control". Every card in the list of cards has a visual editor, apart from the hints card, which has nothing to set. Where you find it depends on the dashboard:
+The dashboard is made of cards that also work one by one: on your [own pages](#own-pages), in any other dashboard, and after "Take control". Every card in the list of cards has a visual editor, apart from the hints card, which has nothing to set, and the moment card, which is set up in the settings of the dashboard. Where you find it depends on the dashboard:
 
 - **On your own pages:** choose **Edit dashboard** in the menu of the dashboard and open the page under **Pages**. Search for "Full House" in the list of cards and pick one, or choose the pencil beside a card that is there already. **Another card** adds a further one. These pages have no edit mode of their own, and the cards of a page made of `sections` can only be changed in the code.
 - **In any other dashboard, and after "Take control":** switch to edit mode, choose **Add card** and search for "Full House" under **By card**. **Edit card** changes one that is there already.
@@ -490,6 +550,16 @@ hints:
 It is the entity that tells the problem. This changes only the chip and the card: the page of Household still lists everything, and nothing says "All good" because of it. Dangers cannot be left out here. To drop a detector altogether, use [`topics: leave_out`](#topics) or `hide`.
 
 A dashboard with the chip or the card does not repeat its hints: the header has no chips `problems` and `batteries`, and the tiles say only what is not in the list. Danger is also on the tile of Security.
+
+### Moment card
+
+The [moment area](#moment) as a card, for a dashboard [after "Take control"](#after-take-control) or your own pages:
+
+```yaml
+type: custom:fh-moment-card
+```
+
+It has no editor. What it shows is in the settings of the dashboard, behind the gear, and it takes no space while the area is switched off there.
 
 ### Header card
 

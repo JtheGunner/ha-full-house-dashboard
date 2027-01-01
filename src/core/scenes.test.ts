@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { contrast, mix, parseColor, type Rgb } from "./color";
+import { DOT_OPACITY } from "../components/moment-head";
+import { BLACK, contrast, GRAPHIC_RATIO, mix, parseColor, toCss, WHITE, type Rgb } from "./color";
 import { DISC, GLOW, HILLS_COVER, SKY, sceneCss, SCENE_STYLES } from "./scenes";
 import { STYLES } from "./tokens";
 import { TIMES } from "./time-of-day";
@@ -80,4 +81,29 @@ it("keeps text on the page legible on every tone of lamplight and rooms", () => 
             `${name} on ${tone} in ${style}`,
           ).toBeGreaterThanOrEqual(4.5);
     }
+});
+
+it("keeps the dots of the moment area visible on every page", () => {
+  for (const mode of MODES) {
+    const softOf = (style: "lamplight" | "rooms" | "focus"): Rgb => {
+      const values: Record<string, string> = { ...STYLES[style].shared, ...STYLES[style][mode] };
+      return parseColor(values["text-soft"]!)!;
+    };
+    const onTones = (["lamplight", "rooms"] as const).flatMap((style) =>
+      Object.values((style === "rooms" ? DISC : GLOW)[mode])
+        .flat()
+        .map((tone) => [softOf(style), parseColor(tone)!] as const),
+    );
+    const onSky = TIMES.flatMap((time) => {
+      const { text, tones } = SKY[mode][time];
+      const grounds = tones.map((tone) => parseColor(tone)!);
+      return grounds.map((ground) => [mix(parseColor(text)!, 88, ground), ground] as const);
+    });
+    const plain = [softOf("focus"), mode === "light" ? WHITE : BLACK] as const;
+    for (const [soft, ground] of [...onTones, ...onSky, plain])
+      expect(
+        contrast(mix(soft, 100 * DOT_OPACITY, ground), ground),
+        `${toCss(soft)} on ${toCss(ground)}, ${mode}`,
+      ).toBeGreaterThanOrEqual(GRAPHIC_RATIO);
+  }
 });

@@ -2,11 +2,13 @@ import { test as base, type Locator } from "@playwright/test";
 import { HomeAssistantClient } from "./client";
 import { dashboardPath, resetDashboard } from "./dashboards";
 
+export type Press = (target: Locator) => Promise<void>;
+
 interface TestFixtures {
   /** Address of the dashboard for this screen size, with its automatic content. */
   dashboard: string;
   /** Uses a finger on the phone and the mouse on the desktop. */
-  press: (target: Locator) => Promise<void>;
+  press: Press;
 }
 
 interface WorkerFixtures {

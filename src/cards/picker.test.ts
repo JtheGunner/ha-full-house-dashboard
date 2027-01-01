@@ -6,7 +6,7 @@ import { forgetDashboards, shownDashboard } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
 import { register } from "../index";
 
-const CARDS = ["room", "entity", "devices", "heading", "header", "active", "hints"];
+const CARDS = ["room", "entity", "devices", "heading", "header", "active", "hints", "moment"];
 const TYPES = CARDS.map((card) => `fh-${card}-card`);
 
 const AREAS = { bath: "Bathroom", living: "Living room" };
@@ -55,7 +55,7 @@ afterEach(() => {
 });
 
 describe("card picker", () => {
-  it("offers the seven cards once, also when the file is loaded again", () => {
+  it("offers the eight cards once, also when the file is loaded again", () => {
     register();
     expect(ours().map(({ type }) => type)).toEqual(TYPES);
   });
@@ -95,6 +95,11 @@ describe("stub configurations", () => {
 
   it("gives the card with the hints nothing, because it has no options", () => {
     expect(stubOf("hints", home())).toEqual({});
+  });
+
+  it("gives the moment area nothing and no editor, because its settings are those of the dashboard", () => {
+    expect(stubOf("moment", home())).toEqual({});
+    expect(customElements.get("fh-moment-card")).not.toHaveProperty("getConfigElement");
   });
 
   it("shows the first light in the order of the dashboard", () => {

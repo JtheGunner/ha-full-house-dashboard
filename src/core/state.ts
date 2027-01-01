@@ -166,6 +166,30 @@ export function lookOf(state: HassEntityState | undefined): { icon: string; kind
   return typeof icon === "string" ? { ...look, icon } : look;
 }
 
+const WEATHER_ICONS: Record<string, string> = {
+  "clear-night": "mdi:weather-night",
+  cloudy: "mdi:weather-cloudy",
+  fog: "mdi:weather-fog",
+  lightning: "mdi:weather-lightning",
+  "lightning-rainy": "mdi:weather-lightning-rainy",
+  partlycloudy: "mdi:weather-partly-cloudy",
+  pouring: "mdi:weather-pouring",
+  rainy: "mdi:weather-rainy",
+  snowy: "mdi:weather-snowy",
+  sunny: "mdi:weather-sunny",
+  windy: "mdi:weather-windy",
+};
+
+export const weatherIcon = ({ state }: HassEntityState): string =>
+  WEATHER_ICONS[state] ?? "mdi:weather-partly-cloudy";
+
+/** The temperature outside and what the sky does, or nothing without a temperature. */
+export function weatherText(hass: HomeAssistant, weather: HassEntityState): string | undefined {
+  const outside = weather.attributes.temperature;
+  if (typeof outside !== "number") return undefined;
+  return `${formatDegrees(hass, outside)} ${hass.formatEntityState?.(weather) ?? ""}`.trim();
+}
+
 export function brightnessPercent(state: HassEntityState | undefined): number | undefined {
   const value = state?.attributes.brightness;
   return typeof value === "number" ? Math.max(1, Math.round((value / 255) * 100)) : undefined;
