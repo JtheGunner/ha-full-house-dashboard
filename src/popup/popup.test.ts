@@ -17,6 +17,7 @@ import { bathroom, NOW, RUNNING, WASHER, washer, withSocket } from "../../test/w
 import { topicHass } from "../../test/topics";
 import type { MomentContentView } from "../components/moment-content";
 import type { FullHouseConfig, MomentContent, PopupsConfig, PopupSection } from "../core/config";
+import { forgetIcons } from "../core/entity-icons";
 import { forgetDashboards } from "../core/shown-dashboard";
 import { forgetLastReports } from "../core/topics/last-report";
 import { accentStyle } from "../core/accent";
@@ -26,7 +27,7 @@ import { openPopup, updatePopup, type PopupTarget } from "./controller";
 import type { FullHouseSwitch } from "../components/switch";
 import { EMPTY_CONFIG } from "../cards/base-card";
 import type { EntityCard } from "../cards/entity-card";
-import type { EmbeddedCard } from "./embedded-card";
+import { takeDetailsRequest, type EmbeddedCard } from "./embedded-card";
 import type { LightControls } from "./controls/light-controls";
 import type { UpkeepControls } from "./controls/upkeep-controls";
 import type { PopupEditor } from "./editor/popup-editor";
@@ -74,6 +75,7 @@ const button = (popup: Element, label: string): HTMLElement =>
   find(popup, `button[aria-label="${label}"]`);
 
 afterEach(() => {
+  forgetIcons();
   forgetLastReports();
   document.querySelector("fh-popup")?.remove();
   document.body.replaceChildren();
@@ -190,6 +192,135 @@ describe("fh-popup", () => {
     const popup = document.querySelector<FullHousePopup>("fh-popup")!;
     await popup.updateComplete;
     expect(embedded(popup)).toEqual(["history-graph"]);
+  });
+
+  describe("that only shows", () => {
+    const server = (): HomeAssistant =>
+      fixtureHass({}, [
+        { id: "sensor.server_load", state: "12", device: "server" },
+        { id: "sensor.server_disk", state: "40", device: "server" },
+        { id: "button.server_reboot", device: "server" },
+        { id: "switch.server_power", state: "on", device: "server" },
+        { id: "lock.server", state: "locked", device: "server" },
+      ]);
+
+    it("offers nothing of the device that could be pressed", async () => {
+      const popup = await open(server(), { entityId: "sensor.server_load", isReadOnly: true });
+      const configs = findAll<EmbeddedCard>(popup, "fh-embedded-card").map(({ config }) => config!);
+      expect(configs.find(({ type }) => type === "entities")!.entities).toEqual([
+        "sensor.server_disk",
+      ]);
+      expect(configs.map(({ type }) => type)).toContain("history-graph");
+      expect(findAll(popup, "fh-entity-card, fh-switch")).toEqual([]);
+    });
+
+    it("lists what the device tells also behind many buttons", async () => {
+      const buttons = Array.from({ length: 15 }, (_, index) => ({
+        id: `button.server_${index}`,
+        device: "server",
+      }));
+      const hass = fixtureHass({}, [
+        { id: "sensor.server_load", state: "12", device: "server" },
+        ...buttons,
+        { id: "sensor.server_disk", state: "40", device: "server" },
+      ]);
+      const popup = await open(hass, { entityId: "sensor.server_load", isReadOnly: true });
+      expect(embedded(popup)).toContain("entities");
+    });
+
+    it("has neither a switch nor controls for something that could be switched", async () => {
+      const popup = await open(server(), { entityId: "switch.server_power", isReadOnly: true });
+      expect(findAll(popup, "fh-switch, fh-socket-controls")).toEqual([]);
+      const light = await open(home(), { entityId: "light.group", isReadOnly: true });
+      expect(findAll(light, "fh-switch, fh-light-controls, fh-entity-card")).toEqual([]);
+    });
+
+    const values = async (popup: FullHousePopup): Promise<HTMLElement[]> => {
+      const list = find<FullHousePopup>(popup, "fh-reading-list");
+      await list.updateComplete;
+      return findAll(list, "button.line");
+    };
+    const target = { title: "Server", icon: "mdi:server", readings: ["sensor.server_disk"] };
+
+    it("lists the values of a device, those asked for first, each with its history", async () => {
+      const popup = await open(server(), target);
+      expect(textOf(find(popup, "h2"))).toBe("Server");
+      const lines = await values(popup);
+      expect(lines.map(textOf)).toEqual(["sensor.server_disk 40", "sensor.server_load 12"]);
+      lines[1]!.click();
+      await popup.updateComplete;
+      expect(popup.stack).toEqual([target, { entityId: "sensor.server_load", isReadOnly: true }]);
+    });
+
+    it("gives each value the icon of its integration, also in its own popup", async () => {
+      const hass = server();
+      Object.assign(hass.entities["sensor.server_disk"]!, {
+        platform: "mystery_server",
+        translation_key: "disk",
+      });
+      const resources = { mystery_server: { sensor: { disk: { default: "mdi:harddisk" } } } };
+      hass.callWS = (async () => ({ resources })) as unknown as HomeAssistant["callWS"];
+      const icons = (root: HTMLElement): unknown[] =>
+        [...root.querySelectorAll<HTMLElement & { icon?: string }>("ha-icon")].map(
+          ({ icon }) => icon,
+        );
+      const popup = await open(hass, target);
+      await vi.waitFor(async () =>
+        expect(icons((await values(popup))[0]!)).toEqual(["mdi:harddisk"]),
+      );
+      (await values(popup))[0]!.click();
+      await popup.updateComplete;
+      expect(icons(find(popup, ".circle"))).toEqual(["mdi:harddisk"]);
+    });
+
+    it("follows the values while it is open", async () => {
+      const hass = server();
+      const popup = await open(hass, target);
+      updatePopup(withState(hass, "sensor.server_disk", "55"));
+      await popup.updateComplete;
+      expect((await values(popup)).map(textOf)[0]).toBe("sensor.server_disk 55");
+    });
+  });
+
+  describe("when a card in it asks for the details of Home Assistant", () => {
+    const ask = async (popup: FullHousePopup, entityId: string | null): Promise<boolean> => {
+      const outside = vi.fn();
+      document.addEventListener("hass-more-info", outside);
+      find(popup, "fh-embedded-card").dispatchEvent(
+        new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }),
+      );
+      document.removeEventListener("hass-more-info", outside);
+      await popup.updateComplete;
+      return outside.mock.calls.length > 0;
+    };
+
+    it("opens our popup one level deeper", async () => {
+      const popup = await open(home(), { entityId: "media_player.tv" });
+      expect(await ask(popup, "sensor.tv_power")).toBe(false);
+      expect(popup.stack.at(-1)).toEqual({ entityId: "sensor.tv_power" });
+      expect(popup.stack).toHaveLength(2);
+    });
+
+    it("does so for a card that lets Home Assistant run its action", async () => {
+      const popup = await open(home(), { entityId: "media_player.tv" });
+      const detail = { config: { entity: "light.one" }, action: "tap" };
+      find(popup, "fh-embedded-card").dispatchEvent(
+        new CustomEvent("hass-action", { detail, bubbles: true, composed: true }),
+      );
+      expect(popup.stack.at(-1)).toEqual({ entityId: "light.one" });
+    });
+
+    it("stays where it is for the entity it shows", async () => {
+      const popup = await open(home(), { entityId: "media_player.tv" });
+      expect(await ask(popup, "media_player.tv")).toBe(false);
+      expect(popup.stack).toHaveLength(1);
+    });
+
+    it("keeps to only showing", async () => {
+      const popup = await open(home(), { entityId: "media_player.tv", isReadOnly: true });
+      await ask(popup, "sensor.tv_power");
+      expect(popup.stack.at(-1)).toEqual({ entityId: "sensor.tv_power", isReadOnly: true });
+    });
   });
 
   it("never offers a lock of the same device without asking first", async () => {
@@ -795,6 +926,42 @@ describe("fh-embedded-card", () => {
     await element.updateComplete;
     expect(element.card?.hass).toBe(next);
     expect(create).toHaveBeenCalledOnce();
+  });
+
+  describe("that lets Home Assistant run its action", () => {
+    /** The entity that our popup would open, and whether Home Assistant hears of it. */
+    const ask = (detail: object): [string | undefined, boolean] => {
+      const node = document.body.appendChild(document.createElement("div"));
+      const outside = vi.fn();
+      let entity: string | undefined;
+      node.addEventListener("hass-action", (event) => (entity = takeDetailsRequest(event)));
+      document.body.addEventListener("hass-action", outside, { once: true });
+      node.dispatchEvent(new CustomEvent("hass-action", { detail, bubbles: true, composed: true }));
+      document.body.removeEventListener("hass-action", outside);
+      return [entity, outside.mock.calls.length > 0];
+    };
+    const entity = "light.one";
+
+    it.each([
+      ["asks for the details", { action: "more-info" }, "light.one"],
+      ["asks for those of another", { action: "more-info", entity: "light.two" }, "light.two"],
+      ["says nothing, which means the details", undefined, "light.one"],
+    ])("gets our popup when it %s", (_, tap_action, expected) => {
+      expect(ask({ config: { entity, tap_action }, action: "tap" })).toEqual([expected, false]);
+    });
+
+    it.each(["camera_image", "image_entity"])("gets it for the %s of a card", (field) => {
+      expect(ask({ config: { [field]: "camera.door" }, action: "tap" })).toEqual([
+        "camera.door",
+        false,
+      ]);
+    });
+
+    it("keeps every other action, also that of a long press", () => {
+      const config = { entity, tap_action: { action: "toggle" }, hold_action: { action: "none" } };
+      expect(ask({ config, action: "tap" })).toEqual([undefined, true]);
+      expect(ask({ config, action: "hold" })).toEqual([undefined, true]);
+    });
   });
 
   it("explains a card that cannot be created", async () => {
