@@ -1,0 +1,214 @@
+import { describe, expect, it } from "vitest";
+import { guard, type ChangedFile, type Review } from "../../scripts/nightwatch/guard";
+
+const SPEC = "test/e2e/home.spec.ts";
+const SOURCE = "src/cards/room.ts";
+
+const change = (path: string, before?: string, after?: string): ChangedFile => ({
+  path,
+  before,
+  after,
+});
+
+const TEST = `
+const TIMEOUT_MS = 1000;
+const ROOMS = ["a", "b", "c"];
+test.describe("the home", () => {
+  test("shows a room", async ({ page }) => {
+    const tile = page.locator("fh-room-card");
+    await expect(tile).toBeVisible();
+    await expect(tile).toHaveText("Living room");
+    expect(await tile.count()).toBe(3);
+  });
+});
+`;
+
+/** The review of the test above with one thing replaced. */
+function reviewOf(from: string, to: string): Review {
+  expect(TEST).toContain(from);
+  return guard([change(SPEC, TEST, TEST.replace(from, to))]);
+}
+
+describe("a repair is turned down when a test", () => {
+  it.each([
+    ["is deleted with its file", TEST, undefined],
+    ["is deleted", TEST, "const ROOMS = 1;"],
+    ["is renamed", TEST, TEST.replace("shows a room", "opens")],
+  ])("%s", (_, before, after) => {
+    expect(guard([change(SPEC, before, after)]).rejections.join()).toContain("deleted");
+  });
+
+  it.each([
+    ["skip", 'test("shows', 'test.skip("shows'],
+    ["fixme", 'test("shows', 'test.fixme("shows'],
+    ["only", 'test("shows', 'test.only("shows'],
+    ["skip", "test.describe(", "test.describe.skip("],
+    ["skip", "const tile", 'test.skip(true, "broken");\n    const tile'],
+    ["slow", "const tile", "test.slow();\n    const tile"],
+  ])("gets %s", (name, from, to) => {
+    expect(reviewOf(from, to).rejections.join()).toContain(`\`${name}\``);
+  });
+
+  it.each([
+    ["loses an assertion", 'await expect(tile).toHaveText("Living room");', "", "no longer checks"],
+    ["expects another value", "toBe(3)", "toBe(2)", "expects another value"],
+    ["expects another text", '"Living room"', "/room/", "expects another value"],
+    ["has a weaker assertion", "toBe(3)", "toBeGreaterThan(0)", "checks in another way"],
+    ["says the opposite", "toBeVisible", "not.toBeVisible", "checks in another way"],
+    ["waits longer", "toBeVisible()", "toBeVisible({ timeout: 60_000 })", "another value"],
+    ["has a larger limit", "TIMEOUT_MS = 1000", "TIMEOUT_MS = 60 * 1000", "from 1000 to 60000"],
+    ["has fewer cases", '["a", "b", "c"]', '["a"]', "1 instead of 3 cases"],
+    [
+      "checks a fixed value",
+      "expect(await tile.count()).toBe(3)",
+      "expect(3).toBe(3)",
+      "no longer",
+    ],
+    [
+      "checks only sometimes",
+      "await expect(tile).toBeVisible();",
+      "if (await tile.count()) await expect(tile).toBeVisible();",
+      "only under a condition",
+    ],
+    [
+      "drops the failure",
+      "await expect(tile).toBeVisible();",
+      "await expect(tile).toBeVisible().catch(() => {});",
+      "only under a condition",
+    ],
+    [
+      "drops the failure in a block",
+      "await expect(tile).toBeVisible();",
+      "try { await expect(tile).toBeVisible(); } catch {}",
+      "only under a condition",
+    ],
+    ["ends early", "const tile", "if (!page) return;\n    const tile", "before all is checked"],
+  ])("%s", (_, from, to, reason) => {
+    expect(reviewOf(from, to).rejections.join()).toContain(reason);
+  });
+
+  it("loses an assertion in a helper that it uses", () => {
+    const helper = "export function expectStill(a, b) { expect(a).toEqual(b); }";
+    const path = "test/e2e/support/layout.ts";
+    const { rejections } = guard([change(path, helper, "export function expectStill() {}")]);
+    expect(rejections.join()).toContain("no longer checks");
+  });
+
+  it("loses a case of a table", () => {
+    const before = 'it.each([1, 2])("counts %s", (n) => { expect(n).toBe(n); });';
+    const after = before.replace("[1, 2]", "[1]");
+    expect(guard([change("src/a.test.ts", before, after)]).rejections.join()).toContain(
+      "1 instead",
+    );
+  });
+
+  it("is new and skipped", () => {
+    const { rejections } = guard([change("src/a.test.ts", undefined, 'it.skip("x", () => {});')]);
+    expect(rejections).toHaveLength(1);
+  });
+
+  it("has another snapshot", () => {
+    expect(guard([change("test/__snapshots__/a.snap", "a", "b")]).rejections).toHaveLength(1);
+  });
+});
+
+describe("a repair is turned down when it touches", () => {
+  it.each([
+    "scripts/nightwatch/guard.ts",
+    "test/nightwatch/guard.test.ts",
+    ".github/workflows/ci.yaml",
+    ".prettierrc.json",
+    "hacs.json",
+    "package.json",
+    "package-lock.json",
+    "playwright.config.ts",
+    "vite.config.ts",
+    "tsconfig.json",
+    "test/e2e/home-assistant-version.txt",
+    "CLAUDE.md",
+  ])("%s", (path) => {
+    expect(guard([change(path, "a", "b")]).rejections.join()).toContain(path);
+  });
+
+  it("the versions in the changelog", () => {
+    const before = "## [Unreleased]\n\n## [0.2.0] - 2027-01-01\n";
+    const after = before.replace("[Unreleased]\n", "[Unreleased]\n\n## [0.3.0] - 2027-01-02\n");
+    expect(guard([change("CHANGELOG.md", before, after)]).rejections).toHaveLength(1);
+    const entry = before.replace("[Unreleased]\n", "[Unreleased]\n\n- Fixed\n");
+    expect(guard([change("CHANGELOG.md", before, entry)]).rejections).toEqual([]);
+  });
+});
+
+describe("a repair that only hides the error is turned down", () => {
+  const before = `
+export function open(hass) {
+  const name = hass.user.name;
+  hass.show(name);
+  return name;
+}`;
+  it.each([
+    ["an optional chain", "hass.user.name", "hass.user?.name"],
+    ["an optional call", "hass.show(name)", "hass.show?.(name)"],
+    ["an early return", "hass.show(name);", "if (!hass.show) return;\n  hass.show(name);"],
+    ["an idle catch", "hass.show(name);", "try { hass.show(name); } catch { /* gone */ }"],
+    [
+      "a catch that logs",
+      "hass.show(name);",
+      "try { hass.show(name); } catch (e) { console.log(e); }",
+    ],
+    ["a dropped rejection", "hass.show(name);", "hass.show(name).catch(() => undefined);"],
+    ["a check turned off", "hass.show(name);", "// @ts-ignore\n  hass.load(name);"],
+    ["a question for tests", "hass.show(name);", "if (!navigator.webdriver) hass.load(name);"],
+  ])("with %s", (_, from, to) => {
+    expect(guard([change(SOURCE, before, before.replace(from, to))]).rejections).toHaveLength(1);
+  });
+
+  it("but not one that uses the new way", () => {
+    const after = before.replace("hass.show(name)", "(hass.show ?? hass.open)?.(name)");
+    expect(guard([change(SOURCE, before, after)]).rejections).toEqual([]);
+  });
+});
+
+describe("a repair is let through when it", () => {
+  it("adds tests and assertions", () => {
+    const more = TEST.replace("toBe(3);", "toBe(3);\n    await expect(tile).toBeEnabled();").concat(
+      'test("new", async ({ page }) => { await expect(page).toHaveTitle("x", { timeout: 9000 }); });',
+    );
+    expect(guard([change(SPEC, TEST, more)]).rejections).toEqual([]);
+  });
+
+  it("moves a test to another file", () => {
+    const moved = [
+      change(SPEC, TEST, undefined),
+      change("test/e2e/rooms.spec.ts", undefined, TEST),
+    ];
+    const { rejections } = guard(moved);
+    expect(rejections).toEqual([]);
+  });
+
+  it("follows an element of Home Assistant that has another name, which a person looks at", () => {
+    const review = reviewOf("expect(tile).toBeVisible", 'expect(page.locator("x")).toBeVisible');
+    expect(review.rejections).toEqual([]);
+    expect(review.flags.join()).toContain("looks at something else");
+  });
+
+  it("changes the setup of the tests, which a person looks at", () => {
+    const path = "test/e2e/support/server.ts";
+    const before = "const START_TIMEOUT_MS = 180_000;\nexport const start = () => listen();";
+    const after = `${before}\nexport const write = () => store(process.env.PORT);`;
+    expect(guard([change(path, before, after)])).toEqual({
+      rejections: [],
+      flags: [expect.stringContaining("setup of the tests")],
+    });
+    const slower = before.replace("180_000", "600_000");
+    expect(guard([change(path, before, slower)]).rejections.join()).toContain("START_TIMEOUT_MS");
+  });
+
+  it("changes the source and its built file, without a test only with a note", () => {
+    const review = guard([
+      change(SOURCE, "export const tag = 'ha-old';", "export const tag = 'ha-new';"),
+      change("dist/card.js", "a", "b?.c"),
+    ]);
+    expect(review).toEqual({ rejections: [], flags: ["No test was added for the change"] });
+  });
+});
