@@ -312,17 +312,17 @@ describe("the presence on a room tile", () => {
     [...find(card, ".top").children].map(({ classList }) => classList[0]);
 
   it.each([
-    ["on", "Presence: Occupied", "mdi:motion-sensor", true],
-    ["off", "Presence: Empty", "mdi:motion-sensor", false],
-    ["unavailable", "Presence: Not reachable", "mdi:help-circle-outline", false],
-    ["unknown", "Presence: Not reachable", "mdi:help-circle-outline", false],
-  ])("tells %s by words, icon and circle", async (state, label, icon, isFilled) => {
+    ["on", "Presence: Occupied", "present"],
+    ["off", "Presence: Empty", "absent"],
+    ["unavailable", "Presence: Not reachable", "unreachable"],
+    ["unknown", "Presence: Not reachable", "unreachable"],
+  ])("tells %s by words and the look of the icon", async (state, label, look) => {
     const card = await tile({}, withPresence(state));
     const [presence] = presences(card);
     expect(labels(card)).toEqual([label]);
     expect(presence!.getAttribute("role")).toBe("img");
-    expect(iconOf(presence!)).toBe(icon);
-    expect(presence!.classList.contains("active")).toBe(isFilled);
+    expect([...presence!.classList]).toEqual(["icon", "presence", look]);
+    expect(iconOf(presence!)).toBe("mdi:home-outline");
   });
 
   it("says it in German", async () => {
@@ -360,17 +360,21 @@ describe("the presence on a room tile", () => {
   });
 
   it.each([false, true])(
-    "stands right behind the icon in a full room, not among the buttons, wide: %s",
+    "is told by the icon in a full room, not among the buttons, wide: %s",
     async (wide) => {
       const card = await tile({ wide }, withPresence("on"));
-      expect(topOf(card)).toEqual(["icon", "presence", "temperature"]);
+      expect(topOf(card)).toEqual(["icon", "temperature"]);
+      expect(presences(card)).toEqual([find(card, ".top .icon")]);
       expect(names(card)).toHaveLength(wide ? 5 : 3);
       expect(names(card)).not.toContain(RADAR);
     },
   );
 
   it("leaves nothing behind in a room without a sensor", async () => {
-    expect(topOf(await tile())).toEqual(["icon", "temperature"]);
+    const card = await tile();
+    expect(topOf(card)).toEqual(["icon", "temperature"]);
+    expect(presences(card)).toHaveLength(0);
+    expect(find(card, ".top .icon").hasAttribute("role")).toBe(false);
   });
 
   it("shows no row of buttons in a room with nothing else", async () => {
@@ -387,15 +391,6 @@ describe("the presence on a room tile", () => {
     ["a hidden value", { hide_value: true }, 1],
   ])("counts how often it is there with %s", async (_, extra, count) => {
     expect(presences(await tile(extra, withPresence("on")))).toHaveLength(count);
-  });
-
-  it("keeps to an own background", async () => {
-    const accent = async (backgrounds?: object): Promise<string> => {
-      const dashboard = { type: "custom:full-house", style: "sky", backgrounds };
-      const card = await tile({ dashboard } as Partial<RoomCardConfig>, withPresence("on"));
-      return presences(card)[0]!.style.getPropertyValue("--fh-accent");
-    };
-    expect(await accent({ sky: { colors: ["#ff0000"] } })).not.toBe(await accent());
   });
 
   it("draws again when only the presence changes", async () => {
@@ -459,16 +454,6 @@ describe("the presence on a room tile", () => {
         expect(labels(card)).toEqual(["Presence: Empty"]);
       }
     });
-  });
-
-  it("takes the colour of the sensor, that of the room in rooms and none in focus", async () => {
-    const accent = async (style: "lamplight" | "rooms" | "focus"): Promise<string> => {
-      const card = await tile({ dashboard: { ...OURS, style } }, withPresence("on"));
-      return presences(card)[0]!.style.getPropertyValue("--fh-accent");
-    };
-    expect(await accent("lamplight")).not.toBe("");
-    expect(await accent("rooms")).not.toBe(await accent("lamplight"));
-    expect(await accent("focus")).toBe("");
   });
 });
 

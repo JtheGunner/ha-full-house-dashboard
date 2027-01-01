@@ -159,9 +159,8 @@ Digits are tabular, so that changing values do not jitter. The fonts are part of
 
 - **Icons:** Material Design Icons, always the `-outline` variant where one exists. Plain signs such as close, plus and those for playback stay as they are, because their outlines are hard to read. What can stand open, such as a window, a door, a gate or a lock, shows in its icon whether it does.
 - **Room tile** (`fh-room-card`): the automatic buttons are one per kind of thing, at most three, on a wide tile five. Own buttons all show, in their order; what does not fit wraps to a further row and the tile grows. The automatic line below the name is never cut: where any text it can say needs two lines, every tile always has space for two, so that switching a light moves nothing. A second line of the user's own stays one line and can be cut. The button of something that is neither on nor off, such as a sensor, never looks switched on. The button of an entity that is gone stays, faint, with a warning icon. A tile that cannot show its room says why, on the surface colour of its style; the header of a room that no longer exists, an empty device list and "active now" without a room that exists do the same.
-  - **Presence:** every tile with automatic buttons whose room has a presence sensor says so in the top row, right behind the icon of the room, whatever else the room contains. It is never among the automatic buttons. A room without such a sensor has no gap there, and one with nothing else has no row of buttons. A tile with own or hidden buttons does not have it; "Use automatic selection as a start" takes the first sensor over as the last button.
-  - **Three states in the same 28 px,** so that a change moves nothing: somebody is there, `mdi:motion-sensor` on a filled circle, in the colours of the small round icons; nobody is, the same icon in quiet text without a circle; not reachable, `mdi:help-circle-outline` in quiet text without a circle. Several sensors give one answer: one that is on is enough, and only when all are off is the room empty. A sensor that loses its state while the tile is shown counts as not reachable for as long as it belongs to the room. A screen reader hears "Presence: Occupied", "Presence: Empty" or "Presence: Not reachable". It only tells; a tap opens the room like the rest of the tile.
-  - **On a very narrow tile** the icon of the room shrinks to 20 px and the row moves closer to the edges, so that the temperature is not cut.
+  - **Presence:** every tile with automatic buttons whose room has a presence sensor says so with the icon of the room, whatever else the room contains. It is never among the automatic buttons. A room without such a sensor always has the plain icon, and one with nothing else has no row of buttons. A tile with own or hidden buttons does not have it; "Use automatic selection as a start" takes the first sensor over as the last button.
+  - **The icon** tells it without a further symbol. Somebody is there: it lies on a round disc of 36 px in the colour it has otherwise, and is itself white or dark, whichever is legible on it; on a filled tile of `focus` and `theme` it has the colour of the tile. Nobody is: the plain icon, so that an empty room stays quiet. Not reachable: the plain icon in a dashed circle of quiet text. On the disc and in the circle it is 22 px instead of 28 px. The disc reaches 4 px into the gaps around it, so that a change moves nothing. Several sensors give one answer: one that is on is enough, and only when all are off is the room empty. A sensor that loses its state while the tile is shown counts as not reachable for as long as it belongs to the room. A screen reader hears "Presence: Occupied", "Presence: Empty" or "Presence: Not reachable". It only tells; a tap opens the room like the rest of the tile.
 - **Switch** (`fh-switch`): for everything that can be on or off, at the top right of the card and in the header of the popup. There is no second button "Turn on". It moves at once and returns if the device does not follow. The socket of a machine is the exception, see below.
 - **Active now** (`fh-active-card`): what is running and which machines need the user. Beside the rooms it is a list of cards. Where Home Assistant has only one column, as on a phone, it is one flat row between the header and the rooms, and the list is gone.
   - **The row** scrolls sideways up to both edges of the screen, never the page. Each device is a piece of 206 × 60 px, so that the next one is cut and shows that there is more: icon of 24 px, name and state on one line each, both cut, and one round button of 44 px. A tap on the rest opens the popup.
@@ -288,6 +287,7 @@ Short and plain, in every language of `src/core/locales/`. The words for a count
 | Token                | Value                                         |
 | -------------------- | --------------------------------------------- |
 | `icon-rest`          | `var(--fh-text-soft)`                         |
+| `on-icon`            | `var(--fh-surface-solid)`                     |
 | `round-on`           | `#fff`                                        |
 | `font`               | `"Full House Figtree", system-ui, sans-serif` |
 | `weight-title`       | `700`                                         |
@@ -343,6 +343,7 @@ Short and plain, in every language of `src/core/locales/`. The words for a count
 | Token                | Value                                         |
 | -------------------- | --------------------------------------------- |
 | `icon-rest`          | `var(--fh-text-soft)`                         |
+| `on-icon`            | `var(--fh-surface-solid)`                     |
 | `round-on`           | `#fff`                                        |
 | `font`               | `"Full House Figtree", system-ui, sans-serif` |
 | `weight-title`       | `700`                                         |
@@ -398,6 +399,7 @@ Short and plain, in every language of `src/core/locales/`. The words for a count
 | Token                | Value                                         |
 | -------------------- | --------------------------------------------- |
 | `icon-rest`          | `var(--fh-text-soft)`                         |
+| `on-icon`            | `var(--fh-surface-solid)`                     |
 | `round-on`           | `#fff`                                        |
 | `font`               | `"Full House Figtree", system-ui, sans-serif` |
 | `weight-title`       | `700`                                         |
@@ -453,6 +455,7 @@ Short and plain, in every language of `src/core/locales/`. The words for a count
 | Token                | Value                                                                         |
 | -------------------- | ----------------------------------------------------------------------------- |
 | `icon-rest`          | `var(--fh-text-soft)`                                                         |
+| `on-icon`            | `var(--fh-surface-solid)`                                                     |
 | `round-on`           | `#fff`                                                                        |
 | `font`               | `"Full House Figtree", system-ui, sans-serif`                                 |
 | `weight-title`       | `700`                                                                         |

@@ -82,6 +82,7 @@ const ALIKE: Tokens = {
 /** Sizes and shapes, the same in every style. */
 const SHAPES: Tokens = {
   "icon-rest": "var(--fh-text-soft)",
+  "on-icon": "var(--fh-surface-solid)",
   "round-on": "#fff",
   font: '"Full House Figtree", system-ui, sans-serif',
   "weight-title": "700",
