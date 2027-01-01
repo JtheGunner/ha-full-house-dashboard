@@ -31,6 +31,7 @@ Set with `style:` in the configuration; `lamplight` is the default. They share l
 - `theme` is built like `focus`, but page, cards, controls, text and accent come from the Home Assistant theme of the user, see [Colours of the user](#colours-of-the-user).
 - The first room is twice as wide: the first of `room_order`, else the room with the most devices.
 - The card follows what a device does, the switch whether it is switched on. The card of a thermostat that is not heating right now steps back, its switch stays coloured.
+- The temperature beside the state of a thermostat is always the measured one, on cards, in rows, on tiles and in the header of its popup. The target stands only between minus and plus and in the ring. A thermostat that measures nothing shows its state alone.
 - Popups and settings are solid in every style (`src/core/surfaces.ts`).
 - The former style `air` is shown as `lamplight`.
 
