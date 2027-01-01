@@ -52,7 +52,7 @@ export interface Project {
 export interface Development {
   projects: Project[];
   /** Accounts with totals, which hold what the projects count, too. */
-  accounts: Pick<Project, "commits" | "solved">[];
+  accounts: Pick<Project, "platform" | "commits" | "solved">[];
   /** What the user put there and no rule fits. */
   others: string[];
   origins: Origin[];

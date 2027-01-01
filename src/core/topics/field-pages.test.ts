@@ -18,9 +18,9 @@ import { discoveryOf } from "../discovery/discovery";
 import type { FieldTile } from "../discovery/field-topics";
 import { buildHome } from "../home-model";
 import type { HomeAssistant } from "../types";
-import { hasControls, maySeeFieldTopics } from "./field-pages";
+import { maySeeFieldTopics } from "./field-pages";
 import { fieldNeeds, fieldSummary, watchedOfField } from "./field-summary";
-import { projectFigures, projectLine, sortedProjects } from "./projects";
+import { projectFigures, projectLine, sortedProjects, sourcesOf } from "./projects";
 import { connectionFigures, serverLines, serviceLines, storageLines } from "./technology";
 
 const CONFIG: FullHouseConfig = { type: "custom:full-house" };
@@ -166,6 +166,38 @@ describe("the figures of the projects", () => {
   });
 });
 
+describe("the integrations of the projects", () => {
+  const of = (platform: string, entities: FixtureEntity[]): FixtureEntity[] =>
+    entities.map((entity) => ({ ...entity, platform }));
+  const figuresBySource = (entities: FixtureEntity[]): Record<string, string[]> => {
+    const hass = topicHass(entities);
+    return Object.fromEntries(
+      sourcesOf(tileOf(hass).development!).map((source) => [
+        source.platform,
+        projectFigures(hass, source).figures.map(({ value, label }) => `${value} ${label}`),
+      ]),
+    );
+  };
+
+  it("each count only what is theirs", () => {
+    expect(figuresBySource(quietProjects)).toEqual({
+      mystery_code: ["23 Commits", "0 Tickets open"],
+      mystery_tracker: ["6 Tickets open", "2 Tickets solved in 7 days"],
+    });
+  });
+
+  it("do not lose the commits that one of them only counts for an account", () => {
+    const other = of("other_code", [
+      ...account(900),
+      ...repository("shop").filter(({ key }) => key !== "commits_this_month"),
+    ]);
+    expect(figuresBySource([...other, ...quietProjects])).toMatchObject({
+      mystery_code: ["23 Commits", "0 Tickets open"],
+      other_code: ["900 Commits", "0 Tickets open"],
+    });
+  });
+});
+
 describe("the projects that are listed", () => {
   const linesOf = (entities: FixtureEntity[]): { recent: string[]; others: number } => {
     const hass = topicHass(entities);
@@ -179,7 +211,7 @@ describe("the projects that are listed", () => {
     };
   };
 
-  it("are those somebody worked on last, the integrations in turns", () => {
+  it("are those somebody worked on last, then those with solved tickets", () => {
     expect(
       linesOf([
         ...repository("old", { days: 200 }),
@@ -189,8 +221,8 @@ describe("the projects that are listed", () => {
     ).toEqual({
       recent: [
         "notes: 14 commits this month · active today",
-        "recipes: 6 tickets open · 2 solved in 7 days",
         "garden: 9 commits this month · active yesterday",
+        "recipes: 6 tickets open · 2 solved in 7 days",
       ],
       others: 2,
     });
@@ -446,14 +478,6 @@ describe("who sees the pages", () => {
   ])("administrator %j, for everybody %j: %j", (is_admin, show_to_everyone, expected) => {
     const hass = { ...topicHass([]), user: { is_admin } };
     expect(maySeeFieldTopics(hass, { ...CONFIG, topics: { show_to_everyone } })).toBe(expected);
-  });
-});
-
-describe("what may be tapped", () => {
-  it("tells devices with something to press from those that only tell", () => {
-    const hass = topicHass([...quietProjects, ...quietMachines]);
-    expect(hasControls(hass, "sensor.main_cpu_used")).toBe(true);
-    expect(hasControls(hass, "sensor.notes_ci_state")).toBe(false);
   });
 });
 

@@ -43,7 +43,10 @@ export interface FieldLine extends Line {
    * `running`. Without it, the line is done when what a tap opens has a state.
    */
   after?: (hass: HomeAssistant) => "done" | "silent" | "running";
-  /** What a tap opens, if not `entity`; nothing for a whole integration. */
+  /**
+   * What a tap opens, if not `entity`: one value, or the values of a device, the most important
+   * first. Those of several devices stand for one device each. Nothing for a whole integration.
+   */
   opens?: string | string[] | false;
 }
 
@@ -52,25 +55,6 @@ export interface Figure {
   value: string;
   label: string;
 }
-
-/** Domains that only tell something. */
-const READ_ONLY = ["sensor", "binary_sensor", "event", "image", "device_tracker"];
-
-/**
- * Whether a device has anything to press or to set. The popup of the dashboard would offer that,
- * and a slip on a server costs too much, so such a device opens the details of Home Assistant.
- */
-export const hasControls = (hass: HomeAssistant, entityId: string): boolean => {
-  const device = hass.entities[entityId]?.device_id;
-  return (
-    device !== undefined &&
-    device !== null &&
-    Object.values(hass.entities).some(
-      ({ entity_id, device_id }) =>
-        device_id === device && !READ_ONLY.includes(entity_id.split(".")[0]!),
-    )
-  );
-};
 
 const DAY = 86_400_000;
 
