@@ -365,6 +365,27 @@ describe("the other cards", () => {
     // Who does not see the tile is not told of it either.
     expect(await chips(at(failed, false))).toContain("All good");
   });
+
+  it("name only what has a tile on a dashboard that is edited by hand", async () => {
+    window.history.replaceState(null, "", "/my-home/home");
+    const chips = async (cards: object[]): Promise<string[]> => {
+      forgetDashboards();
+      const callWS = (async () => ({
+        full_house: dashboardOf(),
+        views: [{ path: "home", sections: [{ cards }] }],
+      })) as HomeAssistant["callWS"];
+      const header = await mount<HeaderCard>("fh-header-card", {
+        hass: { ...at(failed), callWS },
+        config: { type: "", dashboard: dashboardOf() },
+      });
+      await new Promise((resolve) => setTimeout(resolve));
+      await header.updateComplete;
+      return findAll(header, ".chip:not(.reserved)").map(textOf);
+    };
+    const own = { type: "custom:fh-field-card", topic: "projects" };
+    expect(await chips([own])).not.toContain("All good");
+    expect(await chips([])).toContain("All good");
+  });
 });
 
 describe("a developer with 45 repositories, 44 projects and 2000 entities", () => {
