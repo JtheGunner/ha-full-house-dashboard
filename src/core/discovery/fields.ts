@@ -14,11 +14,10 @@ import {
   isEveryday,
   isTechnical,
   meaningOf,
-  speaksOfHealth,
   type FieldName,
   type Meaning,
 } from "./meanings";
-import { isDeviceOfPerson } from "./value-kinds";
+import { isDeviceOfPerson, isHiddenAlone } from "./value-kinds";
 
 export interface Value {
   meaning: string;
@@ -59,7 +58,10 @@ export interface Fields {
   candidates: Source[];
   /** Left out one by one with `topics.sources`, whatever they are. */
   leftOut: Source[];
-  /** Everything that tells about somebody's health, also if the field takes nothing of it. */
+  /**
+   * Every device of a person, and every other one with a value about a human body, also if the field
+   * takes nothing of it.
+   */
   privateThings: ReadonlySet<Thing>;
   /**
    * The devices of a person, wherever the user put them: what is recognised as activity or health,
@@ -177,7 +179,9 @@ const OTHER = "other";
 export function findFields(context: FieldContext): Fields {
   const { inventory, shown, topics } = context;
   const surveyed = survey(context);
-  const { readings, chosen, faults, weather, switching, changingAir, privateThings } = surveyed;
+  const { readings, chosen, faults, weather, switching, changingAir } = surveyed;
+  const ofPersons = devicesOfPersons(readings);
+  const privateThings = new Set([...surveyed.privateThings, ...ofPersons]);
   const homeWith = (all: Reading[]): Home => ({
     realAreas: inventory.realAreas,
     weather,
@@ -205,7 +209,7 @@ export function findFields(context: FieldContext): Fields {
   };
 
   // Before the diagnostics are added, so that these change nothing for what is offered.
-  const candidates = candidatesOf(context, surveyed, claims);
+  const candidates = candidatesOf(context, { ...surveyed, privateThings }, claims);
   for (const claim of technicalClaims(context, surveyed, claims))
     addTo(claims, "technology", claim);
 
@@ -241,7 +245,7 @@ export function findFields(context: FieldContext): Fields {
 
   const leftOut = chosen.filter(({ choice }) => choice === "leave_out").map(sourceByHand);
   const personalThings = new Set([
-    ...devicesOfPersons(readings),
+    ...ofPersons,
     ...fields
       .filter((field) => field.isPrivate)
       .flatMap(({ sources }) => sources.flatMap(thingsIn)),
@@ -402,7 +406,7 @@ function survey({ inventory, found, doubts, topics }: FieldContext): Survey {
       if (AIR_DOMAINS.includes(fact.domain)) changingAir.add(thing);
       const key = [thing.id, fact.platform].find((id) => sources.has(id));
       const isDecided = key !== undefined;
-      if (speaksOfHealth(fact, thing.facts)) privateThings.add(thing);
+      if (isHiddenAlone(fact, thing.facts)) privateThings.add(thing);
       if (isDecided) {
         decided.add(fact);
         if (sources.get(key) === "health" && !fact.category) privateThings.add(thing);

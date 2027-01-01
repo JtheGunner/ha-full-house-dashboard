@@ -17,7 +17,7 @@ import type { TopicsConfig } from "../config";
 import { suggestionsOf } from "../found/suggestions";
 import { hasPageValues, isHiddenValue, type PersonalDevice } from "./personal";
 import type { Fact } from "./inventory";
-import { isSyncTime, kindOf } from "./value-kinds";
+import { isHiddenAlone, isSyncTime, kindOf } from "./value-kinds";
 
 const found = (entities: FixtureEntity[], topics?: TopicsConfig): PersonalDevice[] =>
   discover(homeWith(entities), topics).discovery.personal;
@@ -40,6 +40,7 @@ describe("the kind of a value", () => {
     ["steps", fact("", "steps")],
     ["distance", fact("", "km", "distance")],
     ["floors", fact("floors_ascended", "floors")],
+    ["floors", fact("", "floors")],
     ["calories", fact("active_calories_burnt_today", "calories")],
     ["resting_pulse", fact("resting_heart_rate", "bpm")],
     ["pulse", fact("heart_pulse", "bpm")],
@@ -207,18 +208,72 @@ describe("a device that is not one of a person", () => {
       expect(found(entities).map(({ id }) => id)).toEqual(["mat"]);
   });
 
-  it("hides everything about a person, and not only what is about health", () => {
+  const LITTER_BOX = [
+    about("vacuum.box", "box"),
+    measured("box", "pet_weight", "4.2", { unit: "kg", kind: "weight" }),
+    measured("box", "sleep_mode_start_time", "2026-12-28T22:00:00+00:00", { kind: "timestamp" }),
+    measured("box", "sleep_mode_end_time", "2026-12-29T06:00:00+00:00", { kind: "timestamp" }),
+    about("binary_sensor.box_sleep_mode", "box"),
+  ];
+  const KITCHEN_SCALE = [measured("kitchen", "weight", "0.4", { unit: "kg", kind: "weight" })];
+  const AQUARIUM = [
+    measured("tank", "oxygen", "8", { unit: "mg/L" }),
+    measured("tank", "ph", "7.2", { kind: "ph" }),
+    temperature("tank"),
+  ];
+
+  it.each([
+    ["litter box", LITTER_BOX],
+    ["litter box without a vacuum", LITTER_BOX.slice(1)],
+    ["kitchen scale", KITCHEN_SCALE],
+    ["aquarium", AQUARIUM],
+  ])("hides nothing of a %s, in no list either", (_, entities) => {
+    expect(hiddenOf(entities)).toEqual([]);
+    expect(found(entities)).toEqual([]);
+    const hass = homeWith([...entities, ADA, BEN], { user: "ben" });
+    const { discovery } = discover(hass);
+    expect([...discovery.privateOwners.all]).toEqual([]);
+    expect([...discovery.fields.privateThings]).toEqual([]);
+  });
+
+  it.each([
+    ["heart_rate", "bpm", ""],
+    ["respiratory_rate", "1/min", ""],
+    ["breathing_rate", "", ""],
+    ["blood_pressure_systolic", "mmHg", "pressure"],
+    ["", "mmol/L", "blood_glucose_concentration"],
+    ["body_temperature", "°C", "temperature"],
+    ["skin_temperature", "°C", "temperature"],
+    ["body_fat", "%", ""],
+    ["steps", "steps", ""],
+  ])("has evidence of a human body in %s (%s)", (key, unit, deviceClass) => {
+    const value = fact(key, unit, deviceClass);
+    expect(isHiddenAlone(value, [value])).toBe(true);
+    // A machine has a body and steps of its own, but no heart.
+    const vacuum = fact("", "", "", { domain: "vacuum" });
+    expect(isHiddenAlone(value, [value, vacuum])).toBe(key === "heart_rate");
+  });
+
+  it.each([
+    ["weight", "kg", "weight"],
+    ["oxygen", "mg/L", ""],
+    ["sleep", "", ""],
+    ["body", "", ""],
+    ["floors", "floors", ""],
+    ["temperature", "°C", "temperature"],
+  ])("has none in %s", (key, unit, deviceClass) => {
+    const value = fact(key, unit, deviceClass);
+    expect(isHiddenAlone(value, [value])).toBe(false);
+  });
+
+  it("hides only the values that prove to be about a human body", () => {
     const device = [
       measured("band", "heart_rate", "62", { unit: "bpm" }),
       measured("band", "floors", "4", { unit: "floors" }),
       measured("band", "active_minutes", "40", { unit: "min", kind: "duration" }),
       temperature("band"),
     ];
-    expect(hiddenOf(device)).toEqual([
-      "sensor.band_heart_rate",
-      "sensor.band_floors",
-      "sensor.band_active_minutes",
-    ]);
+    expect(hiddenOf(device)).toEqual(["sensor.band_heart_rate"]);
   });
 
   it("hides all of it once the user says that it is about a person", () => {

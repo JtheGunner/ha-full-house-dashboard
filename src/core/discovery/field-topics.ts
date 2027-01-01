@@ -7,7 +7,7 @@ import { entityIdSet, type PageField, type TopicsConfig } from "../config";
 import type { Fields, Source } from "./fields";
 import type { Fact, Inventory, Thing } from "./inventory";
 import { isAboutMedia, isDataRate } from "./meanings";
-import { isAboutPerson, isOfFieldOnly } from "./value-kinds";
+import { isHiddenAlone, isOfFieldOnly } from "./value-kinds";
 
 export type FieldTopic = "projects" | "technology" | "projects_technology";
 
@@ -153,9 +153,7 @@ export function fieldItemsOf(
   const isForAll =
     (name: PageField) =>
     (fact: Fact, thing: Thing): boolean =>
-      personalThings.has(thing)
-        ? isOfFieldOnly(fact, name, thing.facts)
-        : !isAboutPerson(fact, thing.facts);
+      personalThings.has(thing) ? isOfFieldOnly(fact, name) : !isHiddenAlone(fact, thing.facts);
   const groupsOf = (name: PageField): Group[] => {
     const field = fields.find((item) => item.name === name);
     const isShown = field && ["clear", "accepted"].includes(field.status);

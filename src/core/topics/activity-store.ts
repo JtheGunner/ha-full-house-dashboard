@@ -156,7 +156,7 @@ async function readPasts(
   for (const id of others)
     if (history) pasts.set(id, { past: pastOfHistory(history(id), week), isWhole: true });
   for (const id of counted) {
-    const older = statistics && pastOfStatistics(statistics(id), week);
+    const older = statistics && pastOfStatistics(hass, statistics(id), week);
     const newer = recent && pastOfHistory(recent(id), yesterday);
     // The statistics alone cannot tell what is new since the last hour.
     if (newer && newer.points.length > 0)
@@ -172,7 +172,7 @@ async function readPasts(
   const long = await some(unchanged, () => statisticsOf(hass, unchanged, year, "day"));
   for (const id of unchanged) {
     const { past, isWhole } = pasts.get(id)!;
-    const older = long && pastOfStatistics(long(id), year);
+    const older = long && pastOfStatistics(hass, long(id), year);
     if (older && older.points.length > 0) pasts.set(id, { past: joined(older, past!), isWhole });
   }
   return pasts;

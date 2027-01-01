@@ -57,7 +57,7 @@ function ownOfField({ fields }: Fields): ReadonlySet<string> {
     .flatMap(({ name, sources }) =>
       sources
         .flatMap((source) => source.things)
-        .flatMap((thing) => thing.facts.filter((fact) => isOfFieldOnly(fact, name, thing.facts))),
+        .flatMap((thing) => thing.facts.filter((fact) => isOfFieldOnly(fact, name))),
     );
   return new Set(facts.map(({ id }) => id));
 }
@@ -70,8 +70,7 @@ export interface PrivateOwners {
    */
   devices: ReadonlyMap<string, string | undefined>;
   /**
-   * Single values about somebody on any other device that tells something about health, such as the
-   * pulse that a radar feels.
+   * Single values about a human body on any other device, such as the pulse that a radar feels.
    */
   values: ReadonlyMap<string, string | undefined>;
   /** What such a device says about itself and a page shows. */

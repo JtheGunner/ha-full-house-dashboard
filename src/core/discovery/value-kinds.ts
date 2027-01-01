@@ -1,6 +1,6 @@
 /** What a value says about a person, as far as the page Activity has a place for it. */
 import type { Fact } from "./inventory";
-import { APPLIANCES, meaningOf, speaksOfHealth, type FieldName } from "./meanings";
+import { APPLIANCES, meaningOf, speaksOfHealth, WITH_STATES, type FieldName } from "./meanings";
 import { TIME_UNITS } from "./words";
 
 export type ValueKind =
@@ -28,8 +28,9 @@ const NIGHT: readonly ValueKind[] = [
   ...(["asleep", "awake", "deep", "rem", "light", "sleep_start", "sleep_end"] as const),
 ];
 
-/** Of another time than today, or a wish and no value. */
+/** Of another time than today, or a wish or a setting and no value. */
 const NOT_NOW = [
+  "mode",
   ...["goal", "target", "workout", "record", "lifetime", "yesterday", "weekly", "monthly"],
   ...["week", "month", "year", "average", "avg", "mean", "max", "min", "maximum", "minimum"],
 ];
@@ -102,14 +103,14 @@ export const isOfNight = (kind: ValueKind | undefined): boolean =>
   kind !== undefined && NIGHT.includes(kind);
 
 /** Whether a value is about a person, whatever field its device was put into. */
-export const isAboutPerson = (fact: Fact, beside: readonly Fact[]): boolean =>
+const isAboutPerson = (fact: Fact): boolean =>
   kindOf(fact) !== undefined ||
   ["activity", "health"].includes(meaningOf(fact)?.field ?? "") ||
-  speaksOfHealth(fact, beside);
+  speaksOfHealth(fact);
 
 /** Whether it is what another field is about, such as the storage of a phone, also as a diagnostic. */
-export const isOfFieldOnly = (fact: Fact, name: FieldName, beside: readonly Fact[]): boolean =>
-  !isAboutPerson(fact, beside) && meaningOf({ ...fact, category: undefined })?.field === name;
+export const isOfFieldOnly = (fact: Fact, name: FieldName): boolean =>
+  !isAboutPerson(fact) && meaningOf({ ...fact, category: undefined })?.field === name;
 
 /** Somebody is in a room, whoever it is. */
 const ROOM_CLASSES = ["occupancy", "presence", "motion"];
@@ -140,9 +141,31 @@ export function isDeviceOfPerson(told: readonly Fact[], beside: readonly Fact[] 
   return new Set(health).size >= 2 && !isOfRoom(beside);
 }
 
+/** Devices with a task of their own. They have a body, steps and a breath, too, but no heart. */
+const WITH_TASK = [...APPLIANCES, "vacuum", "lawn_mower", "water_heater"];
+
+/** What only a human body has, by the words of the key, the class or the unit. */
+const OF_BODY: ((words: ReadonlySet<string>, fact: Fact) => boolean)[] = [
+  // Breathing rate.
+  (words) => ["respiratory", "respiration", "breathing"].some((word) => words.has(word)),
+  // Blood pressure, blood sugar and the oxygen in the blood.
+  (words, { deviceClass }) => words.has("blood") || deviceClass === "blood_glucose_concentration",
+  // The temperature and the fat of a body.
+  (words) => words.has("body") && (words.has("temperature") || words.has("fat")),
+  (words) => words.has("skin") && words.has("temperature"),
+  (words, { unit }) => words.has("steps") || unit === "steps",
+];
+
 /**
- * Whether a value is hidden although its device is not one of a person. How far something is from a
- * radar says nothing about anybody.
+ * Whether a value is hidden although its device is not one of a person. Only evidence of a human
+ * body counts: a weight can be that of flour or of a cat, oxygen that of an aquarium, and a device
+ * sleeps as well. `beside` is all that the device has.
  */
-export const isHiddenAlone = (fact: Fact, beside: readonly Fact[]): boolean =>
-  isAboutPerson(fact, beside) && !(isOfRoom(beside) && meaningOf(fact)?.name === "distance");
+export function isHiddenAlone(fact: Fact, beside: readonly Fact[]): boolean {
+  if (!WITH_STATES.includes(fact.domain) || fact.category || fact.deviceClass === "problem")
+    return false;
+  const words = new Set(fact.key.split("_"));
+  if (fact.unit === "bpm" || words.has("heart")) return true;
+  const hasTask = beside.some(({ domain }) => WITH_TASK.includes(domain));
+  return !hasTask && OF_BODY.some((fits) => fits(words, fact));
+}

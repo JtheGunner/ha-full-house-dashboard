@@ -5,7 +5,7 @@
  */
 import { isRecord } from "../config";
 import type { HomeAssistant } from "../types";
-import { dayOf, daysAfter } from "./events";
+import { dayOf, daysAfter, homeTime } from "./events";
 
 /** A value and since when it is there, in milliseconds. */
 export interface Point {
@@ -20,12 +20,19 @@ export interface Past {
   points: readonly Point[];
 }
 
+const HOUR = 3_600_000;
+/** The last time that a date can have. */
+const MAX_TIME = 8.64e15 - HOUR;
 /** A device that syncs so many hours after midnight can still tell of the day before. */
 const LATE_HOURS = 3;
 /** Converted into another unit, the same value differs a little. */
 const TOLERANCE = 5e-4;
 /** So many nights without a fall, before a counter passes for one that never starts anew. */
 const MIN_NIGHTS = 3;
+/** Up to this part of the value before is small: the counter began anew. */
+const SMALL = 0.5;
+/** A correction takes away less than what this leaves. */
+const CORRECTED = 0.9;
 /** One fall alone can be that of a phone that was switched off and on. */
 const MIN_FALLS = 2;
 
@@ -70,8 +77,25 @@ interface Row {
   high: number;
 }
 
-function rowOf({ start, state, min, max }: Record<string, unknown>, since: number): Row[] {
-  const at = Math.max(Number(start), since);
+/**
+ * When the values of a row count from. Statistics by the hour begin at the full hour in UTC, so where
+ * the clocks differ by a part of an hour, one row runs across midnight at home. Its last value is of
+ * the new day. What was added in its part before midnight is not known, so the day before keeps what
+ * it had at the last full hour.
+ */
+function startOfRow(hass: HomeAssistant, start: number): number {
+  const day = dayOf(hass, new Date(start + HOUR - 1));
+  return dayOf(hass, new Date(start)) === day ? start : homeTime(hass, day).getTime();
+}
+
+function rowOf(
+  hass: HomeAssistant,
+  { start, state, min, max }: Record<string, unknown>,
+  since: number,
+): Row[] {
+  const begin = Number(start);
+  // An invalid time is no date.
+  const at = Math.abs(begin) <= MAX_TIME ? Math.max(startOfRow(hass, begin), since) : NaN;
   const high = typeof state === "number" ? state : max;
   if (!Number.isFinite(at) || typeof high !== "number") return [];
   return [{ at, high, low: high !== state && typeof min === "number" ? min : high }];
@@ -83,8 +107,8 @@ const isOne = ({ low, high }: Row): boolean => isSame(low, high);
  * From the statistics, by the hour or by the day. A counter has its last value of each, everything
  * else what it was between, and the next one tells where it ended.
  */
-export function pastOfStatistics(rows: unknown, start: number): Past {
-  const all = rowsOf(rows).flatMap((row) => rowOf(row, start));
+export function pastOfStatistics(hass: HomeAssistant, rows: unknown, start: number): Past {
+  const all = rowsOf(rows).flatMap((row) => rowOf(hass, row, start));
   const points: Point[] = [];
   for (const [index, row] of all.entries()) {
     const { at, low, high } = row;
@@ -163,13 +187,6 @@ function daysOf(hass: HomeAssistant, { start, points }: Past): Day[] {
   return days;
 }
 
-/** Where a counter begins anew on a day; -1 where it only goes on. */
-const fallOf = ({ before, points }: Day): number =>
-  points.findIndex(({ value }, index) => {
-    const last = index === 0 ? before : points[index - 1]!.value;
-    return last !== undefined && value < last;
-  });
-
 const hourFormats = new Map<string | undefined, Intl.DateTimeFormat>();
 
 function hourAt(hass: HomeAssistant, at: number): number {
@@ -180,6 +197,25 @@ function hourAt(hass: HomeAssistant, at: number): number {
   hourFormats.set(timeZone, format);
   return Number(format.format(at));
 }
+
+/** What a counter had before one of the values of a day. */
+const lastOf = ({ before, points }: Day, index: number): number | undefined =>
+  index === 0 ? before : points[index - 1]!.value;
+
+const isSmall = (value: number, last: number): boolean => value < last && value <= last * SMALL;
+
+/**
+ * Where a counter begins anew on a day; -1 where it only goes on or is corrected. During the day only
+ * a small value says so. The first one after the night can be higher, because a device that is
+ * synchronised late has many steps by then.
+ */
+const fallOf = (hass: HomeAssistant, day: Day): number =>
+  day.points.findIndex(({ value }, index) => {
+    const last = lastOf(day, index);
+    if (last === undefined || value >= last * CORRECTED) return false;
+    const isFirst = index === 0 || hourAt(hass, day.points[index - 1]!.at) < LATE_HOURS;
+    return isFirst || isSmall(value, last);
+  });
 
 export interface DailyTotals {
   /** By the day at home, only where there is more than nothing. */
@@ -201,7 +237,7 @@ export interface DailyTotals {
 export function dailyTotals(hass: HomeAssistant, past: Past): DailyTotals {
   const all = daysOf(hass, past);
   const nights = all.filter(({ before }) => before !== undefined && before > 0);
-  const falls = nights.filter((day) => fallOf(day) >= 0);
+  const falls = nights.filter((day) => fallOf(hass, day) >= 0);
   return falls.length >= MIN_FALLS && falls.length * 2 >= nights.length
     ? reachedIn(hass, all)
     : addedIn(hass, all, past.start, nights.length < MIN_NIGHTS);
@@ -211,7 +247,7 @@ function reachedIn(hass: HomeAssistant, all: Day[]): DailyTotals {
   const days = new Map<string, number>();
   for (const day of all) {
     const { name, before, points } = day;
-    const fall = fallOf(day);
+    const fall = fallOf(hass, day);
     const isLate = ({ at }: Point, index: number): boolean => {
       if (before === undefined || before === 0) return false;
       return fall < 0 ? hourAt(hass, at) < LATE_HOURS : index < fall;
@@ -231,7 +267,7 @@ function addedIn(hass: HomeAssistant, all: Day[], start: number, isNew: boolean)
   let first: string | undefined;
   for (const day of all) {
     const { name, before, beforeAt, points } = day;
-    const fall = fallOf(day);
+    const fall = fallOf(hass, day);
     const isFirst = before === undefined && points[0]!.value > 0;
     if (isFirst) first = name;
     // What was added since several days ago is not that of the last one.
@@ -244,9 +280,12 @@ function addedIn(hass: HomeAssistant, all: Day[], start: number, isNew: boolean)
       unclear.add(name);
       continue;
     }
+    // It may have begun anew or have lost a part: both are possible, so the day has no number.
+    if (fall >= 0 && !isSmall(points[fall]!.value, lastOf(day, fall)!)) unclear.add(name);
     let last = before ?? 0;
     for (const [index, { at, value }] of points.entries()) {
-      const added = value < last ? value : value - last;
+      // A correction takes away what was too much.
+      const added = isSmall(value, last) ? value : value - last;
       last = value;
       const isLate =
         before !== undefined &&
@@ -255,8 +294,9 @@ function addedIn(hass: HomeAssistant, all: Day[], start: number, isNew: boolean)
         hourAt(hass, at) < LATE_HOURS;
       const to = isLate ? daysAfter(name, -1) : name;
       const isKnown = !unclear.has(to) && to >= dayOf(hass, new Date(start));
-      if (added > 0 && isKnown) days.set(to, added + (days.get(to) ?? 0));
+      if (isKnown) days.set(to, added + (days.get(to) ?? 0));
     }
   }
+  for (const [name, total] of days) if (total <= 0) days.delete(name);
   return { days, unclear, ...(first !== undefined && { first }), isRestarting: false };
 }

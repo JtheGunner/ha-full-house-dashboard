@@ -150,6 +150,7 @@ describe("the totals of a day", () => {
       ];
     });
     const read = pastOfStatistics(
+      hass,
       [hour("2026-12-26T22:00:00Z", 4000, 4000), ...week, hour("2026-12-28T23:00:00Z", 0, 7000)],
       START,
     );
@@ -160,6 +161,135 @@ describe("the totals of a day", () => {
   it("do not count a value that was there before anybody looked", () => {
     const old: Past = { start: START, points: [{ at: START, value: 9000 }] };
     expect(dailyTotals(hass, old).days.size).toBe(0);
+  });
+
+  describe.each([
+    ["Asia/Kolkata", "18:00", "19:00"],
+    ["Asia/Kathmandu", "18:00", "19:00"],
+    // Full hours: no row runs across midnight.
+    ["Europe/Zurich", "22:00", "23:00"],
+  ])("by the hour in %s", (time_zone, lastHour, nextHour) => {
+    const home: HomeAssistant = {
+      ...hass,
+      config: { ...hass.config, time_zone } as HomeAssistant["config"],
+    };
+    const isAcross = lastHour === "18:00";
+    const row = (day: number, time: string, state: number) => ({
+      start: Date.parse(`2026-12-${day}T${time}:00Z`),
+      state,
+    });
+    const daysFrom = (rows: unknown[]) => {
+      const { days, unclear } = dailyTotals(home, pastOfStatistics(home, rows, START));
+      return { days: Object.fromEntries(days), unclear: [...unclear] };
+    };
+    /** At the end of the hour around midnight it is 20 already, or right before midnight the total. */
+    const night = (day: number, total: number) => [
+      row(day, "12:00", total),
+      row(day, lastHour, isAcross ? 20 : total),
+      row(day, nextHour, isAcross ? 60 : 20),
+    ];
+
+    it("keep the total of a day on it, whether or not the counter is known to restart", () => {
+      const known = [
+        ...[row(24, "12:00", 5000), row(24, lastHour, isAcross ? 0 : 5000), row(24, nextHour, 0)],
+        ...[...night(25, 6000), ...night(26, 7000), ...night(27, 8800), row(28, "10:00", 900)],
+      ];
+      expect(daysFrom(known).days).toMatchObject({
+        ...{ "2026-12-25": 6000, "2026-12-26": 7000, "2026-12-27": 8800, "2026-12-28": 900 },
+      });
+      const isNew = [
+        ...[row(26, "12:00", 0), row(27, "06:00", 4000), ...night(27, 8800)],
+        row(28, "10:00", 900),
+      ];
+      expect(daysFrom(isNew).days).toEqual({ "2026-12-27": 8800, "2026-12-28": 900 });
+    });
+
+    it("give what arrives after midnight to the day before, until the counter falls", () => {
+      const late = (day: number, total: number) => [
+        row(day, "12:00", total - 100),
+        row(day, lastHour, total),
+        row(day, nextHour, total),
+        row(day, "23:30", 10),
+      ];
+      const { days } = daysFrom([...late(25, 6000), ...late(26, 7000), ...late(27, 8800)]);
+      expect(days).toMatchObject({ "2026-12-26": 7000, "2026-12-27": 8800 });
+    });
+
+    it("say nothing about a day when nobody knows what was before the night", () => {
+      const { days, unclear } = daysFrom([row(27, lastHour, 8800), row(28, "10:00", 9000)]);
+      expect(Object.keys(days)).not.toContain("2026-12-26");
+      expect(days["2026-12-27"]).toBeUndefined();
+      expect(unclear).toEqual([isAcross ? "2026-12-28" : "2026-12-27"]);
+    });
+  });
+
+  it.each([
+    ["back", "2026-10-2", 4, 22, 23],
+    ["forward", "2026-03-2", 8, 23, 22],
+  ])(
+    "stay on their day in the night in which the clocks go %s",
+    (_, month, saturday, first, second) => {
+      // Midnight before the change, and the one after it, in UTC.
+      const row = (day: number, hour: number, state: number) => ({
+        start: Date.parse(`${month}${day}T00:00:00Z`) + hour * HOUR,
+        state,
+      });
+      const start = Date.parse(`${month}${saturday - 2}T00:00:00Z`);
+      const rows = [
+        ...[row(saturday - 1, 12, 5000), row(saturday - 1, first, 0)],
+        ...[row(saturday, 12, 8000), row(saturday, first - 1, 8800), row(saturday, first, 20)],
+        ...[
+          row(saturday, 25, 30),
+          row(saturday + 1, 12, 4000),
+          row(saturday + 1, second - 1, 4100),
+        ],
+        row(saturday + 1, second, 15),
+      ];
+      const { days } = dailyTotals(hass, pastOfStatistics(hass, rows, start));
+      expect([days.get(`${month}${saturday}`), days.get(`${month}${saturday + 1}`)]).toEqual([
+        8800, 4100,
+      ]);
+    },
+  );
+
+  it("take a small step down for a correction and not for a new start", () => {
+    const begin: [string, number][] = [
+      ["2026-12-27T20:00:00Z", 0],
+      ["2026-12-28T10:00:00Z", 4000],
+    ];
+    expect(totals(...begin, ["2026-12-28T11:00:00Z", 3990])).toEqual({ "2026-12-28": 3990 });
+    expect(
+      totals(...begin, ["2026-12-28T11:00:00Z", 3990], ["2026-12-28T12:00:00Z", 4100]),
+    ).toEqual({ "2026-12-28": 4100 });
+    // A phone that was switched off and on.
+    expect(totals(...begin, ["2026-12-28T11:00:00Z", 50])).toEqual({ "2026-12-28": 4050 });
+  });
+
+  it("do not take corrections at night for a counter that starts every day", () => {
+    const at = (day: number, hour: string, value: number): [string, number] => [
+      `2026-12-${day}T${hour}:00:00Z`,
+      value,
+    ];
+    expect(
+      totals(
+        ...[at(24, "12", 50_000), at(25, "08", 49_990), at(25, "12", 53_990)],
+        ...[at(26, "08", 53_980), at(26, "12", 55_980)],
+      ),
+    ).toEqual({ "2026-12-25": 3990, "2026-12-26": 1990 });
+  });
+
+  it("are unknown where the first value of a day is lower, but not small", () => {
+    const { days, unclear } = dailyTotals(
+      hass,
+      past(
+        ["2026-12-27T08:00:00Z", 0],
+        ["2026-12-27T20:00:00Z", 5000],
+        ["2026-12-28T08:00:00Z", 3000],
+        ["2026-12-28T20:00:00Z", 8000],
+      ),
+    );
+    expect(Object.fromEntries(days)).toEqual({ "2026-12-27": 5000 });
+    expect([...unclear]).toEqual(["2026-12-28"]);
   });
 
   it("read a week of many values without a delay", () => {
@@ -203,7 +333,7 @@ describe("the values of the past", () => {
       { start: 2, min: 74, max: 75 },
       { start: 3, min: 75, max: 75 },
     ];
-    expect(pastOfStatistics(rows, 0).points).toEqual([
+    expect(pastOfStatistics(homeWith([]), rows, 0).points).toEqual([
       { at: 1, value: 74 },
       { at: 2, value: 75 },
     ]);

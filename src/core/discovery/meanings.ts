@@ -29,7 +29,7 @@ interface Rule extends Meaning {
 
 const MEASURING = ["sensor"];
 /** Whether a build runs or failed says as much as a number. */
-const WITH_STATES = ["sensor", "binary_sensor"];
+export const WITH_STATES = ["sensor", "binary_sensor"];
 const ENERGY_OF_FOOD = ["kcal", "cal", "kJ"];
 const DATA_RATES = ["bit/s", "kbit/s", "Mbit/s", "Gbit/s", "B/s", "kB/s", "MB/s", "GB/s"];
 /** Whether it is a speed of data, such as that of the internet. */
@@ -79,7 +79,11 @@ const RULES: Rule[] = [
     name: "steps",
     fits: (fact, words) => fact.unit === "steps" || words.has("steps"),
   },
-  { field: "activity", name: "floors", fits: (_, words) => hasAny(words, "floors", "flights") },
+  {
+    field: "activity",
+    name: "floors",
+    fits: (fact, words) => fact.unit === "floors" || hasAny(words, "floors", "flights"),
+  },
   {
     field: "activity",
     name: "calories",
@@ -116,8 +120,8 @@ const RULES: Rule[] = [
   {
     field: "health",
     name: "sleep",
-    // The timer of an appliance or a radio runs, whether or not anybody sleeps.
-    fits: (_, words) => words.has("sleep") && !words.has("timer"),
+    // The timer and the sleep mode of a device are its own, whether or not anybody sleeps.
+    fits: (_, words) => words.has("sleep") && !hasAny(words, "timer", "mode"),
   },
   { field: "health", name: "body", fits: (_, words) => hasAny(words, "body", "bmi") },
   { field: "health", name: "breath", fits: (_, words) => hasAny(words, "respiratory", "oxygen") },
@@ -232,13 +236,11 @@ export const APPLIANCES = ["climate", "fan", "humidifier"];
 
 /**
  * Whether an entity tells something about somebody's health. Unlike for a meaning, a state such as
- * "asleep" is enough, and it does not matter whether another field takes the value. `beside` is
- * what else its device has: the sleep mode of an air conditioner is its own.
+ * "asleep" is enough, and it does not matter whether another field takes the value.
  */
-export function speaksOfHealth(fact: Fact, beside: readonly Fact[] = []): boolean {
+export function speaksOfHealth(fact: Fact): boolean {
   if (!WITH_STATES.includes(fact.domain) || fact.category || isFault(fact)) return false;
   const words = new Set(fact.key.split("_"));
-  if (words.has("mode") && beside.some(({ domain }) => APPLIANCES.includes(domain))) return false;
   return HEALTH_RULES.some(({ fits }) => fits(fact, words));
 }
 

@@ -781,12 +781,18 @@ describe("what is private", () => {
       expect(privateIds(fields)).toEqual(["band"]);
     });
 
+    it("is no device that only sleeps", () => {
+      const fields = fieldsOf([...server("box"), state("box", "mystery_other")]);
+      expect(fieldOf(fields, "technology").sources).toMatchObject([PUBLIC]);
+      expect(privateIds(fields)).toEqual([]);
+    });
+
     it("is every source of the device", () => {
       const entities = [
         ...server("box"),
-        state("box", "mystery_other"),
+        state("box", "mystery_other", "heart_rate_alarm"),
         ...pool(),
-        state("pool", "mystery_other"),
+        state("pool", "mystery_other", "heart_rate_alarm"),
         sensor("band", "steps", { key: "steps", platform: "mystery_band" }),
         state("band", "mystery_band"),
       ];
