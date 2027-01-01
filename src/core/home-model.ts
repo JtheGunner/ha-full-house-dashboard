@@ -227,6 +227,7 @@ class HomeBuilder {
     );
     const isLamp = (id: string): boolean => lights.has(id) && !this.screens.has(id);
     const lightPairs = activePairs(this.hass, this.config, isLamp);
+    const leftOut = entityIdSet(this.config.topics?.leave_out);
     const byArea = new Map<string, string[]>();
     for (const entry of main) {
       const area = areaIdOf(this.hass, entry.entity_id);
@@ -242,7 +243,7 @@ class HomeBuilder {
       problems: main
         .map((entry) => entry.entity_id)
         .filter((id) => domainOf(id) === "binary_sensor")
-        .filter((id) => DANGER_CLASSES.includes(this.classOf(id))),
+        .filter((id) => DANGER_CLASSES.includes(this.classOf(id)) && !leftOut.has(id)),
       weather: this.weather(main),
     };
   }

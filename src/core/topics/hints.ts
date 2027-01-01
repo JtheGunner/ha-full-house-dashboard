@@ -1,11 +1,10 @@
 import { entityIdSet, type FullHouseConfig } from "../config";
 import type { Discovery } from "../discovery/discovery";
-import type { Rated } from "../discovery/rating";
 import { areaRank, deviceEntities, isBatteryLow, lowBatteries, POPUP_DOMAINS } from "../home-model";
 import type { Home } from "../home-model";
 import { languageOf, t, type LocaleKey } from "../i18n";
 import { nameOfDevice } from "../names";
-import { domainOf, formatPercent, isActive, reportedNumber } from "../state";
+import { domainOf, formatPercent, reportedNumber, reportedState } from "../state";
 import type { HomeAssistant } from "../types";
 import {
   byState,
@@ -16,7 +15,7 @@ import {
   type Piece,
   type Teller,
 } from "./household";
-import { dangerSigns, findingsOf, roomName } from "./security";
+import { dangerSigns, findingsOf, roomName, TELLS_DANGER, tellsDanger } from "./security";
 import { watchedIn } from "./watched";
 
 /** One problem of one device that the user should see to. */
@@ -55,9 +54,6 @@ interface Found extends Hint {
   urgency: Urgency;
   areaId?: string;
 }
-
-/** Detectors and alarm systems. */
-const TELLS_DANGER: ReadonlySet<Rated["ability"]> = new Set(["danger", "guards"]);
 
 const DANGER_ICON = "mdi:alert-outline";
 const BATTERY_ICON = "mdi:battery-alert-variant-outline";
@@ -121,22 +117,31 @@ function collect(source: HintSource, leftOut: ReadonlySet<string>): Hint[] {
 function dangersIn({ hass, config, home, discovery }: HintSource): Found[] {
   const signs = config.topics?.hide?.includes("security")
     ? home.problems
-        .filter((id) => isActive(hass.states[id]))
+        .filter((id) => tellsDanger(hass, id))
         .map((id) => ({
           entity: id,
           kind: String(hass.states[id]!.attributes.device_class),
           place: roomName(hass, config, areaOf(hass, id)),
+          isUnreachable: reportedState(hass, id) === undefined,
         }))
     : dangerSigns(findingsOf(hass, config, discovery.items.security));
-  return signs.map(({ entity, kind, place }) => {
+  // Of two detectors in one device, the one that can be reached speaks.
+  signs.sort((a, b) => Number(a.isUnreachable) - Number(b.isUnreachable));
+  return signs.map(({ entity, kind, place, isUnreachable }) => {
     const name = nameOfDevice(hass, entity);
+    const isSilentAlarm = isUnreachable && kind === "alarm";
     return {
       key: `${deviceOf(hass, entity)}|${kind}`,
       entity,
       name,
-      text: t(hass, `danger_${kind}` as LocaleKey),
-      // Without an area, the place is the name.
-      value: place && !name.includes(place) ? place : undefined,
+      text: [
+        t(hass, `danger_${kind}` as LocaleKey),
+        ...(isUnreachable
+          ? [t(hass, kind === "alarm" ? "alarm_system_silent" : "detector_silent")]
+          : []),
+      ].join(" · "),
+      // Without an area, the place is the name, and so it is for a silent alarm system.
+      value: place && !isSilentAlarm && !name.includes(place) ? place : undefined,
       icon: DANGER_ICON,
       isDanger: true,
       tellers: [byState(entity, kind === "alarm" ? "triggered" : "on")],
