@@ -299,17 +299,17 @@ describe("topics", () => {
       ]);
     });
 
-    it("gives them to the bar", () => {
+    it("keeps the usual ones in the card of the bar, which lays them over", () => {
       const views = everything(
         { ...CONFIG, ...config },
         fixtureHass(AREAS, [...LIGHTS, ...MACHINES, ...DOORS, calendar("family")]),
       ).views;
       const bar = views[0]!.sections!.flatMap(({ cards }) => cards).find(isBar)!;
       expect((bar.pages as Page[]).map(({ title }) => title)).toEqual([
-        "Base",
-        "Agenda",
-        "Chores",
-        "Safety",
+        "Home",
+        "Today",
+        "Household",
+        "Security",
       ]);
     });
   });

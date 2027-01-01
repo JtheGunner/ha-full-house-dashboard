@@ -54,12 +54,16 @@ export function ownNameOfPage(
   return new Intl.ListFormat(languageOf(hass)).format(names);
 }
 
+/** What a page is called without a name of the user. */
+export const usualNameOfPage = (hass: HomeAssistant, topic: PageTopic): string =>
+  t(hass, PAGE_KEYS[topic]);
+
 export const nameOfPage = (
   hass: HomeAssistant,
   config: FullHouseConfig,
   topic: PageTopic,
-): string => ownNameOfPage(hass, config, topic) ?? t(hass, PAGE_KEYS[topic]);
+): string => ownNameOfPage(hass, config, topic) ?? usualNameOfPage(hass, topic);
 
-/** What Start is called in the bar, which has space for one word. */
-export const nameOfStart = (hass: HomeAssistant, { bar }: FullHouseConfig): string =>
-  bar?.home?.trim() || t(hass, "bar_home");
+/** What the user calls Start in the bar. */
+export const ownNameOfStart = ({ bar }: FullHouseConfig): string | undefined =>
+  bar?.home?.trim() || undefined;

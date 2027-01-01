@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { topicHass } from "../../test/topics";
 import type { FullHouseConfig, TopicsConfig } from "./config";
-import { nameOfPage, nameOfStart, nameOfTopic, ownNameOfPage, topicsOfPage } from "./page-names";
+import { nameOfPage, nameOfTopic, ownNameOfPage, ownNameOfStart, topicsOfPage } from "./page-names";
 
 const type = "custom:full-house";
 const hass = topicHass([], {}, "de");
@@ -68,8 +68,8 @@ describe("the names of pages", () => {
   });
 
   it("include that of Start in the bar", () => {
-    expect(nameOfStart(hass, { type })).toBe("Start");
-    expect(nameOfStart(hass, { type, bar: { home: " " } })).toBe("Start");
-    expect(nameOfStart(hass, { type, bar: { home: "Daheim " } })).toBe("Daheim");
+    expect(ownNameOfStart({ type })).toBeUndefined();
+    expect(ownNameOfStart({ type, bar: { home: " " } })).toBeUndefined();
+    expect(ownNameOfStart({ type, bar: { home: "Daheim " } })).toBe("Daheim");
   });
 });

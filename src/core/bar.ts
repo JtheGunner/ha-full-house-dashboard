@@ -2,7 +2,15 @@ import { viewPath, type FullHouseConfig, type NamedTopic } from "./config";
 import type { FieldTopic } from "./discovery/field-topics";
 import type { Layout, Tile } from "./discovery/layout";
 import { HOME_PATH, TOPIC_PATHS } from "./navigate";
-import { nameOfPage, nameOfStart, ownNameOfPage, topicsOfPage, type PageTopic } from "./page-names";
+import { t } from "./i18n";
+import {
+  nameOfPage,
+  ownNameOfPage,
+  ownNameOfStart,
+  topicsOfPage,
+  usualNameOfPage,
+  type PageTopic,
+} from "./page-names";
 import {
   FIELD_TOPIC_ICONS,
   FIELD_TOPICS,
@@ -47,19 +55,17 @@ const iconOf = (topic: PageTopic): string => {
   return isFieldTopic(topic) ? FIELD_TOPIC_ICONS[topic] : TOPIC_LOOKS[topic].icon;
 };
 
-export const pageOfTopic = (
-  hass: HomeAssistant,
-  config: FullHouseConfig,
-  topic: PageTopic,
-): Page => ({
-  title: nameOfPage(hass, config, topic),
+/** The page of a topic under its usual name, see `named`. */
+export const pageOfTopic = (hass: HomeAssistant, topic: PageTopic): Page => ({
+  title: usualNameOfPage(hass, topic),
   path: TOPIC_PATHS[topic],
   icon: iconOf(topic),
 });
 
 /**
  * Every page that the bar can show, in the order without a setting. What was found and what has no
- * room belong to the home page, as rooms do.
+ * room belong to the home page, as rooms do. Automatic pages have their usual names: the card of the
+ * bar is saved with them, so that they are back once a name of the user is gone.
  */
 export function pagesOf(
   hass: HomeAssistant,
@@ -74,8 +80,8 @@ export function pagesOf(
   const own = (config.views ?? []).map((view, index) => ({ view, path: viewPath(view, index) }));
   return [
     // The bar has space for one word; the title of the dashboard may be longer.
-    { title: nameOfStart(hass, config), path: HOME_PATH, icon: "mdi:home-outline" },
-    ...topics.map((topic) => pageOfTopic(hass, config, topic)),
+    { title: t(hass, "bar_home"), path: HOME_PATH, icon: "mdi:home-outline" },
+    ...topics.map((topic) => pageOfTopic(hass, topic)),
     ...own
       .filter(({ view }) => !view.subview)
       .map(({ view: { title, icon, visible }, path }) => ({ title, path, icon, visible })),
@@ -135,11 +141,12 @@ export function pagesInBar(
 }
 
 /**
- * A saved dashboard has the titles of its pages from when it was taken over. A name in the settings
- * counts before them; the pages of fields always follow the settings.
+ * Lays the names of the settings over the titles of automatic pages. The card of the bar can have
+ * titles changed by hand, which stay without such a name; the pages of fields always follow the
+ * settings.
  */
 export function named(hass: HomeAssistant, config: FullHouseConfig, page: Page): Page {
-  if (page.path === HOME_PATH) return { ...page, title: config.bar?.home?.trim() || page.title };
+  if (page.path === HOME_PATH) return { ...page, title: ownNameOfStart(config) ?? page.title };
   const field = fieldTopicAt(page.path);
   if (field) return { ...page, title: nameOfPage(hass, config, field) };
   const topic = pageTopicAt(page.path);

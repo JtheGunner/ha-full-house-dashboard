@@ -58,7 +58,7 @@ export function pageRows(
     index,
   }));
   return rowsOf(config, {
-    pages: existingPages(config, automatic, () => true),
+    pages: existingPages(config, automatic, () => true).map((page) => named(hass, config, page)),
     outside: [],
     own: own.filter(({ index }) => !views[index]!.subview),
     subviews: own.filter(({ index }) => views[index]!.subview),
@@ -80,9 +80,9 @@ function savedRows(hass: HomeAssistant, config: FullHouseConfig): PageRows | und
   ).map((page) => named(hass, config, page));
   const others = existingPages(
     config,
-    PAGE_TOPICS.map((topic) => pageOfTopic(hass, config, topic)),
+    PAGE_TOPICS.map((topic) => pageOfTopic(hass, topic)),
     (path) => shown.hasPage(path) && !paths.includes(path),
-  );
+  ).map((page) => named(hass, config, page));
   const hasBar = pages.length > 0;
   return rowsOf(config, {
     pages: hasBar ? pages : others,
