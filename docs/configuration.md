@@ -141,7 +141,7 @@ Two pages collect what belongs together, whichever integrations it comes from:
 - **Projects:** repositories of a code host and projects of an issue tracker. First what needs you: a failed build, critical tickets and, in one line, the open pull requests. Then a few figures, whose heading says for which time they are, and the projects that were worked on last.
 - **Technology:** servers, storage, and the connection to the internet. First what needs you: a fault, a server that does not answer, and a storage that is at least 90 % full.
 
-They appear by themselves, after Household and Security and in the bar. Three projects, or projects of two integrations, are enough for a page, and so are three devices of technology or one storage server. Where both are small, they share the page "Projects and technology". A router, a phone, a camera or a printer alone is not enough, also when it tells its load or how much data it moved. With less, there is no page, and "What was found" lists them under **Without a page yet**. Lists are short; their last line opens the rest.
+They appear by themselves, after Household and Security and in the bar. Three projects, or projects of two integrations, are enough for a page, and so are three devices of technology or one server with a storage. Where both are small, they share the page "Projects and technology". A router, a phone, a camera or a printer alone is not enough, also when it tells its load or how much data it moved. With less, there is no page, and "What was found" lists them under **Without a page yet**. Lists are short; their last line opens the rest.
 
 The pages only show. Nothing on them switches, starts or stops anything, and a server with such buttons opens the details of Home Assistant instead of the popup of the dashboard.
 
@@ -154,15 +154,15 @@ At first, only administrators see tile, page and entry in the bar. Show them to 
 
 Many sensors belong to no topic, but still say something useful. The dashboard sorts them into seven **fields** of life. It goes by class, unit and the key of the integration, never by names or present values, and one sensor alone is mostly not enough:
 
-| Field         | Recognised by                                                                                                                          | Without your choice |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| `activity`    | Steps. Distance, floors, calories and active minutes only count on the same device                                                     | Recognised at once  |
-| `health`      | Two different values such as weight, pulse, sleep or body fat on one device, or one beside steps                                       | Suggested           |
-| `technology`  | Two different values such as storage, traffic, load, response time or a fault; one of the first three is needed                        | Recognised at once  |
-| `development` | Three different values about repositories, changes, tickets, builds or releases. It is called "Projects" in the dashboard              | Recognised at once  |
-| `energy`      | Three devices that measure power or energy, or one meter for the grid or a solar system                                                | Suggested           |
-| `media`       | A player of an online service. Speakers and televisions belong to their rooms                                                          | Suggested           |
-| `environment` | Air quality, pollen, UV or the carbon intensity of electricity, from outside. What measures a room, or also tells the weather, is none | Suggested           |
+| Field         | Recognised by                                                                                                                                                | Without your choice |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
+| `activity`    | Steps. Distance, floors, calories and active minutes only count on the same device                                                                           | Recognised at once  |
+| `health`      | Two different values such as weight, pulse, sleep or body fat on one device, or one beside steps                                                             | Suggested           |
+| `technology`  | Two different values such as storage, traffic, load, response time or a fault; one of the first three is needed; or the diagnostics of a server or a storage | Recognised at once  |
+| `development` | Three different values about repositories, changes, tickets, builds or releases. It is called "Projects" in the dashboard                                    | Recognised at once  |
+| `energy`      | Three devices that measure power or energy, or one meter for the grid or a solar system                                                                      | Suggested           |
+| `media`       | A player of an online service. Speakers and televisions belong to their rooms                                                                                | Suggested           |
+| `environment` | Air quality, pollen, UV or the carbon intensity of electricity, from outside. What measures a room, or also tells the weather, is none                       | Suggested           |
 
 > [!NOTE]
 > `development` and `technology` have [pages](#projects-and-technology). The others have none yet: "What was found" lists them under **Without a page yet**, and your choice is kept for the time when they have one.

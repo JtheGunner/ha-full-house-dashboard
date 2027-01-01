@@ -409,9 +409,9 @@ describe("the connection to the internet", () => {
   const linesIn = (entities: FixtureEntity[]): string[] =>
     technologyIn(entities).lines.map(({ thing }) => thing.id);
 
-  it("is a speed test or the one device that knows the address outside", () => {
+  it("is a speed test, not a router, whose speed of now would look like a slow connection", () => {
     expect(linesIn(speedTest())).toEqual(["speed"]);
-    expect(linesIn(device("router", "mystery_router", ROUTER))).toEqual(["router"]);
+    expect(linesIn(device("router", "mystery_router", ROUTER))).toEqual([]);
   });
 
   it("is no device that only uses it", () => {

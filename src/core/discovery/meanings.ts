@@ -198,6 +198,13 @@ export function meaningOf(fact: Fact): Meaning | undefined {
   return rule && { field: rule.field, name: rule.name };
 }
 
+/** What a diagnostic says about a device of technology, for integrations that tell all of it so. */
+export const isTechnical = (fact: Fact): boolean =>
+  fact.category === "diagnostic" &&
+  fact.domain === "sensor" &&
+  (fact.unit === "%" || fact.deviceClass === "data_size") &&
+  meaningOf({ ...fact, category: undefined })?.field === "technology";
+
 const HEALTH_RULES = RULES.filter(({ field }) => field === "health");
 
 /**

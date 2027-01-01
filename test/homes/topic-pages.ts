@@ -171,7 +171,8 @@ export const guest = (
       VIRTUAL,
       "binary_sensor",
       "health",
-      "off",
+      // A guest that is stopped is not healthy, which is nothing to look after.
+      isRunning ? "off" : "on",
       { device_class: "problem" },
       { ...rest, category: "diagnostic" },
     ),

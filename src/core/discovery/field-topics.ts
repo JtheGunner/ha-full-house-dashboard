@@ -4,7 +4,6 @@
  * fits is left out instead of guessed.
  */
 import { entityIdSet, type PageField, type TopicsConfig } from "../config";
-import { domainOf } from "../state";
 import type { Field, Source } from "./fields";
 import type { Fact, Inventory, Thing } from "./inventory";
 import { isDataRate } from "./meanings";
@@ -92,6 +91,13 @@ export interface Connection {
   others: string[];
 }
 
+export interface Fault {
+  id: string;
+  fault: "on" | "off";
+  /** Says whether what has the problem runs; while it does not, nothing is wrong with it. */
+  running?: string;
+}
+
 export interface Technology {
   servers: Server[];
   /** What runs on servers, each with the entity that says whether it does. */
@@ -99,7 +105,7 @@ export interface Technology {
   storages: Storage[];
   lines: Connection[];
   /** Entities that tell a problem, with the state that means one. */
-  faults: { id: string; fault: "on" | "off" }[];
+  faults: Fault[];
   others: string[];
   origins: Origin[];
 }
@@ -196,10 +202,13 @@ function weightOf({ servers, services, storages, lines, others }: Technology): n
   return things.size + Math.min(services.length, 1) + others.length;
 }
 
-/** One storage server has enough to say alone. */
+/** One storage server has enough to say alone, also when its volumes are devices of their own. */
 function hasFullDevice({ servers, storages }: Technology): boolean {
-  const serverThings = new Set(servers.map(({ thing }) => thing));
-  return storages.some(({ thing, isOneOfMany }) => isOneOfMany || serverThings.has(thing));
+  const ids = new Set<string | undefined>(servers.map(({ thing }) => thing.id));
+  return storages.some(
+    ({ thing, isOneOfMany, isListed }) =>
+      isOneOfMany || ids.has(thing.id) || (isListed && ids.has(thing.via)),
+  );
 }
 
 /**
@@ -388,9 +397,14 @@ function addOrigin(
 }
 
 const PROCESSOR = ["cpu", "processor"];
-const MEMORY = ["memory", "ram"];
+const MEMORY = ["memory", "ram", "mem"];
 /** What of a load is no load. */
-const NOT_LOAD = ["temperature", "swap", "free", "available"];
+const NOT_LOAD = [
+  ...["temperature", "swap", "free", "available", "idle", "cached", "cache", "buffers"],
+  ...["gpu", "core", "limit", "pressure", "wasted"],
+];
+/** Only a part of the load, or that of a part of the device; without any other, better than none. */
+const PART_OF_LOAD = ["user", "system", "other", "nice", "iowait", "steal", "container"];
 /**
  * A size needs one of these. "Used", "free" and "total" alone also speak of a mobile contract, and
  * without any word it can be what went through a router.
@@ -405,31 +419,39 @@ const TRANSFER = [
   ...["sent", "received", "download", "downloaded", "upload", "uploaded", "rx", "tx"],
 ];
 /** What a percentage of a disk says besides how full it is. */
-const NOT_LEVEL = ["wear", "wearout", "health", "life", "busy", "io", "active", "iowait"];
+const NOT_LEVEL = [
+  "wear",
+  "wearout",
+  "endurance",
+  "health",
+  "life",
+  "busy",
+  "io",
+  "active",
+  "iowait",
+];
 const USED = ["used", "use", "usage", "allocated"];
 const FREE = ["free", "available", "remaining"];
-const TOTAL = ["total", "size", "capacity"];
+const TOTAL = ["total", "size", "capacity", "max", "limit"];
 /** What of a key does not say which storage it is. */
 const NO_NAME = [...USED, ...FREE, ...TOTAL, "percent", "percentage", "perc", "pct", "bytes"];
 /** Sizes of which there can be hundreds, or that are no storage. */
 const NO_STORAGE = [...MEMORY, "swap", "dataset", "snapshot", "cache", "backup", "trash"];
-/** A plain size says little, and many of them say nothing. */
-const MAX_PLAIN = 3;
+/** What is used says little without how much there is, and many of them say nothing. */
+const MAX_USED = 3;
 const DOWN = ["download", "down", "downstream", "downlink"];
 const UP = ["upload", "up", "upstream", "uplink"];
 /** More speeds than these are those of a switch or a router with its ports. */
 const MAX_SPEEDS = 3;
 const SERVER = ["node", "host", "server"];
-/** Words of an address, and those that say it is the one in the internet. */
-const ADDRESS = ["ip", "ipv4", "ipv6", "address"];
-const OUTSIDE = ["external", "public", "wan"];
 /** What somebody uses or watches is no server, also where it tells its load and its storage. */
 const DEVICES = ["camera", "media_player", "vacuum", "lawn_mower", "climate", "device_tracker"];
-/** What of a key that says whether something runs does not say what. */
-const NO_APP = [
-  ...["running", "state", "status", "is", "current", "power"],
-  ...["vm", "container", "guest", "machine", "app", "service"],
-];
+/** What of a key that says whether something runs does not say what, */
+const NO_APP = ["running", "state", "status", "is", "current", "power"];
+/** or only of which kind it is. */
+const KINDS = ["vm", "container", "guest", "machine", "app", "service", "stack"];
+/** What a key may have that says whether a server itself is there, not its VPN or its UPS. */
+const ITSELF = [...SERVER, ...["", "is", "connected", "connection", "connectivity", "online"]];
 
 /** What one device of an integration can be. */
 interface Machine {
@@ -455,52 +477,69 @@ const isOtherDevice = ({ facts }: Thing): boolean =>
 
 /** One entity for each app: several with the same key, or keys that name different ones. */
 function runningOf(facts: Worded[]): string[] {
-  const apps = new Map<string, Map<string, string[]>>();
+  const apps = new Map<string, Map<string, Map<string, string[]>>>();
   for (const { fact, words } of facts) {
     const saysSo =
       fact.domain === "binary_sensor"
         ? fact.deviceClass === "running" || words.has("running")
         : isSensor(fact) && fact.options.includes("running");
     if (!saysSo || hasAny(words, SERVER)) continue;
-    const app = [...words].filter((word) => !NO_APP.includes(word)).join("_");
-    const keys = apps.get(app) ?? new Map<string, string[]>();
+    const rest = [...words].filter((word) => !NO_APP.includes(word));
+    const app = rest.filter((word) => !KINDS.includes(word)).join("_");
+    const kind = rest.filter((word) => KINDS.includes(word)).join("_");
+    const kinds = apps.get(app) ?? new Map<string, Map<string, string[]>>();
+    const keys = kinds.get(kind) ?? new Map<string, string[]>();
     // A binary sensor and an enumeration often share their key.
     const key = `${fact.domain}.${fact.key}`;
-    apps.set(app, keys.set(key, [...(keys.get(key) ?? []), fact.id]));
+    apps.set(app, kinds.set(kind, keys.set(key, [...(keys.get(key) ?? []), fact.id])));
   }
-  // What is said twice of the same is one; the key that more of them have stands for all.
-  const idsOf = (app: string): string[] =>
-    [...(apps.get(app)?.values() ?? [])].reduce<string[]>(
-      (most, ids) => (ids.length > most.length ? ids : most),
-      [],
-    );
+  const idsOf = (app: string): string[] => {
+    // What is said twice of the same is one; the key that more of them have stands for all.
+    const kinds = [...(apps.get(app) ?? [])].map(([kind, keys]) => ({
+      kind,
+      ids: [...keys.values()].reduce((most, ids) => (ids.length > most.length ? ids : most)),
+    }));
+    const several = kinds.some(({ ids }) => ids.length > 1);
+    // Beside several apps, a mere "status" is that of the device which has them.
+    return several
+      ? kinds.flatMap(({ kind, ids }) => (kind !== "" || ids.length > 1 ? ids : []))
+      : (kinds[0]?.ids ?? []);
+  };
   const named = [...apps.keys()].filter((app) => app !== "");
+  const unnamed = idsOf("");
+  if (named.length > 1) return [...(unnamed.length > 1 ? unnamed : []), ...named.flatMap(idsOf)];
   // Beside its own state, a single other one is a job of the same device, such as its backup.
-  return apps.has("") && named.length < 2 ? idsOf("") : named.flatMap(idsOf);
+  return unnamed.length > 0 ? unnamed : named.flatMap(idsOf);
 }
 
+/** Whether a sensor tells in words how a server is, such as `node_status`. */
+const tellsServer = ({ fact, words }: Worded): boolean =>
+  isSensor(fact) && fact.unit === "" && words.has("status") && hasAny(words, SERVER);
+
 function machineOf(thing: Thing, facts: Worded[]): Machine {
-  const loadOf = (wanted: string[]): string | undefined =>
-    facts.find(
+  const loadOf = (wanted: string[]): string | undefined => {
+    const loads = facts.filter(
       ({ fact, words }) =>
         isSensor(fact) && fact.unit === "%" && hasAny(words, wanted) && !hasAny(words, NOT_LOAD),
-    )?.fact.id;
+    );
+    return (loads.find(({ words }) => !hasAny(words, PART_OF_LOAD)) ?? loads[0])?.fact.id;
+  };
   return {
     thing,
     facts,
     cpu: loadOf(PROCESSOR),
     memory: loadOf(MEMORY),
-    status: facts.find(
-      ({ fact, words }) =>
-        (isSensor(fact) && fact.unit === "" && words.has("status") && hasAny(words, SERVER)) ||
-        (fact.domain === "binary_sensor" && fact.deviceClass === "connectivity"),
+    status: (
+      facts.find(tellsServer) ??
+      facts.find(
+        ({ fact, words }) =>
+          fact.domain === "binary_sensor" &&
+          fact.deviceClass === "connectivity" &&
+          hasOnly(words, ITSELF),
+      )
     )?.fact.id,
     running: runningOf(facts),
-    isComputer: facts.some(
-      (item) =>
-        roleOf(item) !== undefined ||
-        (isSensor(item.fact) && item.words.has("status") && hasAny(item.words, SERVER)),
-    ),
+    isComputer: facts.some((item) => roleOf(item) !== undefined || tellsServer(item)),
   };
 }
 
@@ -537,7 +576,12 @@ function addTechnology(result: Technology, group: Group): void {
   // A container has a load as a server does, but it runs on one.
   const isGuest = (machine: Machine): boolean =>
     isOnServer(machine) ||
-    (!carrying.has(machine.thing.id) && (machine.running.length === 1 || isBesideGuests(machine)));
+    (!carrying.has(machine.thing.id) &&
+      !machine.facts.some(tellsServer) &&
+      (machine.running.length === 1 || isBesideGuests(machine)));
+  /** Says whether it runs itself; a host with guests is never merely stopped. */
+  const ownRunningOf = ({ thing, running: own }: Machine): string | undefined =>
+    own.length === 1 && !carrying.has(thing.id) ? own[0] : undefined;
   const isServer = (machine: Machine): boolean =>
     hasLoad(machine) &&
     (machine.isComputer || machine.running.length > 0 || carrying.has(machine.thing.id));
@@ -546,7 +590,10 @@ function addTechnology(result: Technology, group: Group): void {
   const [only, ...rest] = machines.filter(hasLoad);
   if (servers.length === 0 && only && rest.length === 0 && !only.thing.via && isServer(only))
     servers.push(only);
-  const services = machines.filter((machine) => !servers.includes(machine) || carriesApps(machine));
+  const services = machines.filter(
+    (machine) =>
+      carriesApps(machine) || (!servers.includes(machine) && !carrying.has(machine.thing.id)),
+  );
   const running = services.flatMap((machine) => machine.running);
   const storages = machines.flatMap((machine) =>
     storagesOf(
@@ -568,15 +615,15 @@ function addTechnology(result: Technology, group: Group): void {
       thing: server.thing,
       cpu: server.cpu,
       memory: server.memory,
-      status: server.status,
-      ...(server.running.length === 1 && { running: server.running[0] }),
+      status: server.status ?? (carrying.has(server.thing.id) ? server.running[0] : undefined),
+      running: ownRunningOf(server),
     })),
   );
   result.services.push(...running);
   result.storages.push(...storages);
   result.lines.push(...lines);
   result.others.push(...others);
-  result.faults.push(...all.flatMap(({ facts: own }) => faultsIn(own)));
+  result.faults.push(...all.flatMap((machine) => faultsIn(machine.facts, ownRunningOf(machine))));
   addOrigin(result.origins, platform, isDevice, facts, [
     ...servers.flatMap(({ cpu, memory }) => cpu ?? memory ?? []),
     ...storages.map(({ id }) => id),
@@ -586,14 +633,37 @@ function addTechnology(result: Technology, group: Group): void {
   ]);
 }
 
+/**
+ * Whether the diagnostics of an integration are those of a server or of a storage. One that also
+ * has cameras, players, trackers or connections is about those: routers and recorders have a load
+ * and a disk as well.
+ */
+export function formsTechnology(platform: string, things: Thing[]): boolean {
+  const facts = new Map(
+    things.map((thing) => [thing, thing.facts.filter((fact) => fact.platform === platform)]),
+  );
+  const isConnection = ({ deviceClass }: Fact): boolean => deviceClass === "connectivity";
+  if (things.some(isOtherDevice) || [...facts.values()].flat().some(isConnection)) return false;
+  const { servers, storages } = technologyOf([
+    { platform, isByHand: false, isDevice: false, values: [], facts },
+  ]);
+  return (
+    storages.some(saysHowFull) ||
+    servers.some(({ thing }) => worded(facts.get(thing)!).some(tellsServer))
+  );
+}
+
 /** A server with several of them on its own device; a single one says that it runs itself. */
 const carriesApps = ({ running }: Machine): boolean => running.length > 1;
 
-const faultsIn = (facts: Worded[]): Technology["faults"] =>
-  facts.flatMap(({ fact, words }): Technology["faults"] => {
-    if (isProblem(fact)) return [{ id: fact.id, fault: "on" }];
-    const saysHealthy = domainOf(fact.id) === "binary_sensor" && words.has("healthy");
-    return saysHealthy && fact.deviceClass === "" ? [{ id: fact.id, fault: "off" }] : [];
+const faultsIn = (facts: Worded[], running: string | undefined): Fault[] =>
+  facts.flatMap(({ fact, words }): Fault[] => {
+    if (fact.domain !== "binary_sensor") return [];
+    // A disk that is no longer safe fails soon. Without such a word, it is a mere advice.
+    const isUnsafe = fact.deviceClass === "safety" && hasAny(words, STORAGE);
+    const saysHealthy = fact.deviceClass === "" && words.has("healthy");
+    if (!isProblem(fact) && !isUnsafe && !saysHealthy) return [];
+    return [{ id: fact.id, fault: saysHealthy ? "off" : "on", ...(running && { running }) }];
   });
 
 /** What a size or a percentage of a storage says. */
@@ -606,7 +676,9 @@ function roleOf({ fact, words }: Worded): Role | undefined {
   if (hasAny(words, [...NO_STORAGE, ...TRANSFER])) return undefined;
   if (hasAny(words, FREE)) return "free";
   if (hasAny(words, USED)) return "used";
-  return hasAny(words, TOTAL) ? "total" : "plain";
+  if (hasAny(words, TOTAL)) return "total";
+  // A "space" can be what is free.
+  return words.has("space") ? undefined : "plain";
 }
 
 /** What of a key says which storage is meant: `pool_a` of `pool_a_used` and of `pool_a_total`. */
@@ -619,10 +691,12 @@ type OwnStorage = Pick<Storage, "id" | "level" | "used" | "free" | "total">;
 function storagesWithOneName(items: { role: Role; item: Worded }[]): OwnStorage[] {
   const of = (role: Role): Worded[] =>
     items.filter((entry) => entry.role === role).map(({ item }) => item);
-  const [levels, used, free, totals] = [of("level"), of("used"), of("free"), of("total")];
+  const [levels, free, totals] = [of("level"), of("free"), of("total")];
+  // `disk` beside `max_disk` is what is used; alone it does not say what it is.
+  const used = [...of("used"), ...(totals.length > 0 ? of("plain") : [])];
   // Several with the same key: nothing but a name would say which values belong together.
   const isOne = [levels, used, free, totals].every((list) => list.length <= 1);
-  const lead = [levels, used, free, of("plain")].find((list) => list.length > 0) ?? [];
+  const lead = [levels, used, free].find((list) => list.length > 0) ?? [];
   return lead.map((item) => ({
     id: item.fact.id,
     ...(lead === levels && { level: { id: item.fact.id, isFree: hasAny(item.words, FREE) } }),
@@ -651,7 +725,7 @@ function storagesOf({ thing, facts }: Machine, isInside: boolean): Storage[] {
   const all = [...byName.values()].flatMap(storagesWithOneName);
   // Beside one that says how much is left, a mere amount is a part of it.
   const telling = all.filter((storage) => saysHowFull(storage) || storage.free !== undefined);
-  const own = telling.length > 0 ? telling : all.length <= MAX_PLAIN ? all : [];
+  const own = telling.length > 0 ? telling : all.length <= MAX_USED ? all : [];
   return own.map((storage) => ({
     ...storage,
     thing,
@@ -660,22 +734,15 @@ function storagesOf({ thing, facts }: Machine, isInside: boolean): Storage[] {
   }));
 }
 
-const isGateway = ({ facts }: Machine): boolean =>
-  facts.some(({ words }) => hasAny(words, OUTSIDE) && hasAny(words, ADDRESS));
-
 /**
- * The connection to the internet, not a device that uses it: a router that knows the address
- * outside, or a speed test, which also measures the latency. Several alike in one integration are
+ * The connection to the internet is what a speed test measures, which also knows the latency. What
+ * a router or a client tells is only what goes through it now. Several alike in one integration are
  * the devices of a network.
  */
 function connectionsOf(machines: Machine[]): Connection[] {
-  const all = machines.flatMap((machine) => {
-    const connection = connectionOf(machine);
-    return connection ? [{ connection, isGateway: isGateway(machine) }] : [];
-  });
-  const gateways = all.filter((item) => item.isGateway);
-  const found = gateways.length > 0 ? gateways : all.filter((item) => item.connection.latency);
-  return found.length === 1 ? [found[0]!.connection] : [];
+  const found = machines.flatMap((machine) => connectionOf(machine) ?? []);
+  const measured = found.filter(({ latency }) => latency);
+  return measured.length === 1 ? measured : [];
 }
 
 function connectionOf({ thing, facts }: Machine): Connection | undefined {

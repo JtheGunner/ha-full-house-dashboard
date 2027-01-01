@@ -110,7 +110,7 @@ export function watchedOfField(tile: FieldTile): Watched {
     ...[development, technology]
       .flatMap((items) => items?.origins ?? [])
       .flatMap((it) => it.probes),
-    ...(technology?.faults.map(({ id }) => id) ?? []),
+    ...(technology?.faults.flatMap(({ id, running }) => [id, running]) ?? []),
     ...(technology?.servers.flatMap(({ cpu, memory, status, running }) => [
       cpu,
       memory,

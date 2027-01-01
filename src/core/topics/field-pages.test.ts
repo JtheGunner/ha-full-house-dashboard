@@ -253,6 +253,39 @@ describe("what needs the user in the technology", () => {
   });
 });
 
+describe("a server that is off", () => {
+  const offline = host("main", { cpu: 0, memory: 0 }).map((entity) =>
+    entity.key === "node_status" ? { ...entity, state: "offline" } : entity,
+  );
+  const stopped: FixtureEntity = {
+    ...guest("main", "", { isRunning: false }).find(({ key }) => key === "status")!,
+    via: undefined,
+  };
+
+  it("needs the user although it also says that it does not run", () => {
+    const home = [...offline, stopped, ...guest("web", "main"), ...host("second")];
+    expect(needsOf(home)).toEqual(["main: Not reachable"]);
+  });
+
+  it("is no fault of a guest that was stopped, until that runs again", () => {
+    const home = topicHass([...quietMachines, ...guest("mail", "main", { isRunning: false })]);
+    const needs = (hass: HomeAssistant) => fieldNeeds(hass, tileOf(hass), NOW);
+    expect(needs(home)).toEqual([]);
+    expect(needs(withState(home, "binary_sensor.mail_status", "on"))).toHaveLength(1);
+    expect(watchedOfField(tileOf(home)).needs).toContain("binary_sensor.mail_status");
+  });
+
+  it("is not repeated below when its whole integration is silent", () => {
+    const silent = [...host("main"), ...host("second")].map((entity) => ({
+      ...entity,
+      state: "unavailable",
+    }));
+    const hass = topicHass([...silent, ...speedTest()]);
+    expect(needsOf([...silent, ...speedTest()])).toHaveLength(1);
+    expect(serverLines(hass, tileOf(hass).technology!)).toEqual([]);
+  });
+});
+
 describe("the lists of the technology", () => {
   const entities = [
     ...host("main"),

@@ -21,7 +21,7 @@ export function technologyNeeds(
 ): FieldLine[] {
   return [
     ...faults
-      .filter(({ id, fault }) => hass.states[id]?.state === fault)
+      .filter((item) => hass.states[item.id]?.state === item.fault && !isStopped(hass, item))
       .map(({ id }) => faultLine(hass, id)),
     ...silentServers(hass, servers, origins).map((server): FieldLine => {
       const entity = entityOf(server);
@@ -47,14 +47,24 @@ export function technologyNeeds(
   ];
 }
 
-/** Somebody stopped it, so that it has no load to tell. */
-const isStopped = (hass: HomeAssistant, { running }: Server): boolean =>
-  running !== undefined && ["off", "stopped"].includes(reportedState(hass, running) ?? "");
+const isRunning = (hass: HomeAssistant, id: string): boolean =>
+  ["on", "running"].includes(hass.states[id]?.state ?? "");
+
+/** Somebody stopped it, so that it has no load to tell, and nothing about it is a fault. */
+const isStopped = (hass: HomeAssistant, { running }: Pick<Server, "running">): boolean =>
+  running !== undefined && reportedState(hass, running) !== undefined && !isRunning(hass, running);
 
 const entityOf = ({ cpu, memory }: Server): string => cpu ?? memory!;
 
-const isOff = (hass: HomeAssistant, { status }: Server): boolean =>
-  status !== undefined && SERVER_OFF.includes(reportedState(hass, status)?.toLowerCase() ?? "");
+/** Never while load arrives, whatever else is off. A server that is off tells none, or zero. */
+const isOff = (hass: HomeAssistant, { status, cpu, memory }: Server): boolean =>
+  status !== undefined &&
+  SERVER_OFF.includes(reportedState(hass, status)?.toLowerCase() ?? "") &&
+  ![cpu, memory].some((id) => (reportedNumber(hass, id) ?? 0) > 0);
+
+/** What stands for the integrations that say nothing at all, each of which is one line. */
+const silentIds = (hass: HomeAssistant, origins: Technology["origins"]): ReadonlySet<string> =>
+  new Set(origins.filter((origin) => isSilent(hass, origin)).flatMap(({ probes }) => probes));
 
 /** Without those of an integration that says nothing at all, which is one line. */
 function silentServers(
@@ -62,15 +72,13 @@ function silentServers(
   servers: Server[],
   origins: Technology["origins"],
 ): Server[] {
-  const silent = new Set(
-    origins.filter((origin) => isSilent(hass, origin)).flatMap(({ probes }) => probes),
-  );
+  const silent = silentIds(hass, origins);
   return servers.filter(
     (server) =>
       !silent.has(entityOf(server)) &&
-      !isStopped(hass, server) &&
       (isOff(hass, server) ||
-        [server.cpu, server.memory].every((id) => !id || isUnavailable(hass.states[id]))),
+        (!isStopped(hass, server) &&
+          [server.cpu, server.memory].every((id) => !id || isUnavailable(hass.states[id])))),
   );
 }
 
@@ -137,8 +145,10 @@ export const storageLines = (hass: HomeAssistant, { storages }: Technology): Fie
 /** The servers that answer. */
 export function serverLines(hass: HomeAssistant, { servers, origins }: Technology): FieldLine[] {
   const silent = new Set(silentServers(hass, servers, origins));
+  // What needs the user is not repeated.
+  const ofSilent = silentIds(hass, origins);
   return servers
-    .filter((server) => !silent.has(server))
+    .filter((server) => !silent.has(server) && !ofSilent.has(entityOf(server)))
     .flatMap((server): FieldLine[] => {
       const [cpu, memory] = [server.cpu, server.memory].map((id) => reportedNumber(hass, id));
       // Without a value it is still there: what Home Assistant calls the state says that.
@@ -160,9 +170,6 @@ export function serverLines(hass: HomeAssistant, { servers, origins }: Technolog
       ];
     });
 }
-
-const isRunning = (hass: HomeAssistant, id: string): boolean =>
-  ["on", "running"].includes(hass.states[id]?.state ?? "");
 
 /** What runs on the servers, those that do first; one that is stopped is no fault. */
 export function serviceLines(
