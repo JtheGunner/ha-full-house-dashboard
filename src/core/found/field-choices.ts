@@ -136,6 +136,7 @@ export const placesFor = (
 ): Choice[] =>
   names.map((name) => ({
     label: FIELDS[name].name,
+    field: name,
     isPressed: isIn(state) && state.option === name,
     change: (config) => chooseSources(config, sources, name),
   }));

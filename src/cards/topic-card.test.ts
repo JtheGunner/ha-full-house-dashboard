@@ -61,10 +61,12 @@ describe("fh-topic-card", () => {
   });
 
   it("has the name that the user chose, also on a shared tile", async () => {
-    const hass = topicHass(plants("ok"));
     const names = { household: "Chores", security: "Safety" };
     const dashboard = { type: "x", topics: { names } };
-    expect(says(await tile(hass, "household", dashboard))[0]).toBe("Chores");
+    const own = await tile(topicHass(plants("ok")), "household", dashboard);
+    expect(says(own)[0]).toBe("Chores");
+    const shared = topicHass([...plants("ok"), door("off")], AREAS);
+    expect(says(await tile(shared, "home", dashboard))[0]).toBe("Chores and Safety");
   });
 
   it("speaks German", async () => {

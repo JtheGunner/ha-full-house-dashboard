@@ -12,7 +12,7 @@ import {
   type Choice,
   type LineState,
 } from "../core/found/choices";
-import { leaveAllOut, placesFor, sourceSubject } from "../core/found/field-choices";
+import { leaveAllOut, nameOfField, placesFor, sourceSubject } from "../core/found/field-choices";
 import { placedByHand } from "../core/found/by-hand";
 import { foundIn, isAlone, type FoundGroup, type FoundLine } from "../core/found/lines";
 import { personText } from "../core/found/people";
@@ -647,13 +647,14 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   private button(
-    { hass, isWaiting }: Context,
+    { hass, config, isWaiting }: Context,
     view: FoundView,
     target: Target,
     choice: Choice,
     id: string,
   ): TemplateResult {
-    const { label, text = t(hass, label), other, isPressed, isDisabled = false } = choice;
+    const { label, field, other, isPressed, isDisabled = false } = choice;
+    const text = field ? nameOfField(hass, config, field) : (choice.text ?? t(hass, label));
     const { name } = target;
     // Truly disabled, the button that was just pressed would lose the focus.
     const isKept = isDisabled && this.session!.pressed === id;

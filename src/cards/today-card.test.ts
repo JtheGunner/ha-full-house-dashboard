@@ -575,6 +575,19 @@ describe("fh-today-page-card", () => {
     expect(lines(element)[0]).toBe("# Tuesday, December 29");
   });
 
+  it("keeps calling the day Today, also while the page has another name", async () => {
+    const dashboard = { type: "x", topics: { names: { today: "Agenda" } } };
+    const element = await mount<Card>("fh-today-page-card", {
+      hass: homeWith(CALENDARS),
+      config: { type: "", dashboard },
+    });
+    connection.last(FAMILY).push([film]);
+    connection.last(WASTE).push([]);
+    await element.updateComplete;
+    expect(button(element, "Today")).toBeDefined();
+    expect(lines(element)[0]).toBe("# Today");
+  });
+
   it("counts and lists events of one title and begin that end at different times", async () => {
     const element = await page(homeWith(CALENDARS));
     await press(element, button(element, "Month"));

@@ -5246,9 +5246,9 @@ nn, rn = e((() => {
 		found_note_editing: "Esto es lo que encuentra la selección automática. Termina de editar el panel de control para corregirlo aquí.",
 		found_note_fixed: "Este panel de control no tiene configuración propia, así que aquí no se puede elegir nada. La página muestra lo que encuentra la selección automática.",
 		found_note_by_hand: "Esto es lo que encuentra la selección automática. Puedes corregirlo, y tu elección se aplica al momento a las tarjetas que hay en tu panel de control. Los mosaicos, tarjetas y páginas nuevos ya no aparecen solos, porque ahora lo editas a mano.",
-		found_no_tile: "Tu panel de control no tiene ningún mosaico para estos dispositivos, ni una lista de {security} u {household} que los muestre siempre. Lo que tiene habitación se queda en ella.",
-		found_no_tile_but_header: "Tu panel de control no tiene ningún mosaico para estos dispositivos, ni una lista de {security} u {household} que los muestre siempre. Lo que tiene habitación se queda en ella. La cabecera avisa cuando estos dispositivos te necesitan.",
-		found_no_tile_but_header_and_hints: "Tu panel de control no tiene ningún mosaico para estos dispositivos, ni una lista de {security} u {household} que los muestre siempre. Lo que tiene habitación se queda en ella. La cabecera y la tarjeta de avisos te informan cuando estos dispositivos te necesitan.",
+		found_no_tile: "Tu panel de control no tiene ningún mosaico para estos dispositivos, ni una lista de {security} ni de {household} que los muestre siempre. Lo que tiene habitación se queda en ella.",
+		found_no_tile_but_header: "Tu panel de control no tiene ningún mosaico para estos dispositivos, ni una lista de {security} ni de {household} que los muestre siempre. Lo que tiene habitación se queda en ella. La cabecera avisa cuando estos dispositivos te necesitan.",
+		found_no_tile_but_header_and_hints: "Tu panel de control no tiene ningún mosaico para estos dispositivos, ni una lista de {security} ni de {household} que los muestre siempre. Lo que tiene habitación se queda en ella. La cabecera y la tarjeta de avisos te informan cuando estos dispositivos te necesitan.",
 		found_alone: "Un solo dispositivo no tiene categoría propia. Se queda en su habitación, y la página de inicio avisa cuando te necesita.",
 		found_nothing: "Aún no se ha encontrado nada para las categorías. Las lavadoras, ventanas, plantas, calendarios y similares aparecen aquí por sí solos.",
 		found_suggested: "Podría ser útil",
@@ -29128,6 +29128,7 @@ function mT(e, t, { fields: n }, { source: r, field: i }) {
 }
 var hT = (e, t) => e.states[t] !== void 0 || Object.values(e.entities).some(({ entity_id: n, device_id: r, platform: i }) => (r === t || i === t) && e.states[n] !== void 0), gT = ({ is: e }) => e === "recognised" || e === "accepted", _T = (e, t, n) => t.map((t) => ({
 	label: Fw[t].name,
+	field: t,
 	isPressed: gT(n) && n.option === t,
 	change: (n) => pw(n, e, t)
 }));
@@ -30745,30 +30746,30 @@ var TD = 6, ED = "rest", DD = "left_out", OD = "all", kD = 50, AD = ({ key: e, s
       ${f.map((r, i) => this.answers(e, t, n, r, `${n.key} ${i}`))}
     </li>`;
 	}
-	button({ hass: e, isWaiting: t }, n, r, i, a) {
-		let { label: o, text: s = O(e, o), other: c, isPressed: l, isDisabled: u = !1 } = i, { name: d } = r, f = u && this.session.pressed === a;
+	button({ hass: e, config: t, isWaiting: n }, r, i, a, o) {
+		let { label: s, field: c, other: l, isPressed: u, isDisabled: d = !1 } = a, f = c ? ST(e, t, c) : a.text ?? O(e, s), { name: p } = i, m = d && this.session.pressed === o;
 		return v`<button
-      class=${t && !u ? "asks waiting" : "asks"}
-      data-id=${a}
-      data-other=${c ? O(e, c) : ""}
-      aria-label=${d ? `${s}: ${d}` : s}
-      aria-expanded=${i.asks ? this.session.opened.has(a) : y}
-      aria-pressed=${l ?? y}
-      aria-disabled=${f ? "true" : y}
-      ?disabled=${u && !f || t}
+      class=${n && !d ? "asks waiting" : "asks"}
+      data-id=${o}
+      data-other=${l ? O(e, l) : ""}
+      aria-label=${p ? `${f}: ${p}` : f}
+      aria-expanded=${a.asks ? this.session.opened.has(o) : y}
+      aria-pressed=${u ?? y}
+      aria-disabled=${m ? "true" : y}
+      ?disabled=${d && !m || n}
       @click=${() => {
+			if (d) return;
+			if (a.asks) return this.toggle(o);
 			if (u) return;
-			if (i.asks) return this.toggle(a);
-			if (l) return;
 			let e = this.session;
-			e.frozen ??= n, e.pressed = a, this.said = r, e.choose(this.hass, AD(r), i.change, {
-				setting: i.setting,
-				sets: jD(r)
+			e.frozen ??= r, e.pressed = o, this.said = i, e.choose(this.hass, AD(i), a.change, {
+				setting: a.setting,
+				sets: jD(i)
 			});
 		}}
     >
       <span
-        >${s}${i.asks ? v`<ha-icon class="arrow" icon="mdi:chevron-down"></ha-icon>` : y}</span
+        >${f}${a.asks ? v`<ha-icon class="arrow" icon="mdi:chevron-down"></ha-icon>` : y}</span
       >
     </button>`;
 	}

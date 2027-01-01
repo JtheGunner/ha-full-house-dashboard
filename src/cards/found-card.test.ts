@@ -1085,6 +1085,18 @@ describe("fields of life and suggestions on fh-found-card", () => {
     expect(findAll(element, "[role=group]")).toHaveLength(0);
   });
 
+  it.each([
+    ["Lab", "Lab"],
+    [" ", "Technology"],
+  ])("asks with the name of the page that the user chose: %j", async (technology, name) => {
+    const server = new Server({ names: { technology } });
+    const { element } = await open(POOL, { server });
+    await press(element, "Show: Pool");
+    expect(textOf(find(element, "[role=group]"))).toBe(
+      `Where does it belong? ${name} Environment Energy`,
+    );
+  });
+
   it("keeps the question open and the focus when the dashboard is drawn anew", async () => {
     const { element, server } = await open(POOL);
     await press(element, "Show: Pool");
@@ -1522,6 +1534,19 @@ describe("fields of life and suggestions on fh-found-card", () => {
       );
       const next = await drawnAnew(element, server);
       expect(findAll(next, ".source")).toHaveLength(2);
+    });
+
+    it("offers the fields by the names of their pages", async () => {
+      const server = new Server({ names: { technology: "Lab", development: "Work" } });
+      const { element } = await open(football, { server });
+      await openRest(element);
+      await press(element, "Add: mystery_Football");
+      expect(textOf(find(element, "[role=group]"))).toBe(
+        "Where does it belong? Activity Health Lab Work Energy Media Environment",
+      );
+      await press(element, "Lab: mystery_Football");
+      expect(server.topics!.sources).toEqual({ mystery_Football: "technology" });
+      expect(visible(findAll(element, ".source")[0]!)).toContain("Lab · Recognised");
     });
 
     it("makes no button that of another integration when the order changes", async () => {
