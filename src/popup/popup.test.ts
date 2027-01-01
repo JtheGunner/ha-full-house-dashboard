@@ -17,6 +17,7 @@ import { bathroom, NOW, RUNNING, WASHER, washer, withSocket } from "../../test/w
 import { topicHass } from "../../test/topics";
 import type { MomentContentView } from "../components/moment-content";
 import type { FullHouseConfig, MomentContent, PopupsConfig, PopupSection } from "../core/config";
+import { forgetIcons } from "../core/entity-icons";
 import { forgetDashboards } from "../core/shown-dashboard";
 import { forgetLastReports } from "../core/topics/last-report";
 import { accentStyle } from "../core/accent";
@@ -74,6 +75,7 @@ const button = (popup: Element, label: string): HTMLElement =>
   find(popup, `button[aria-label="${label}"]`);
 
 afterEach(() => {
+  forgetIcons();
   forgetLastReports();
   document.querySelector("fh-popup")?.remove();
   document.body.replaceChildren();
@@ -248,6 +250,27 @@ describe("fh-popup", () => {
       lines[1]!.click();
       await popup.updateComplete;
       expect(popup.stack).toEqual([target, { entityId: "sensor.server_load", isReadOnly: true }]);
+    });
+
+    it("gives each value the icon of its integration, also in its own popup", async () => {
+      const hass = server();
+      Object.assign(hass.entities["sensor.server_disk"]!, {
+        platform: "mystery_server",
+        translation_key: "disk",
+      });
+      const resources = { mystery_server: { sensor: { disk: { default: "mdi:harddisk" } } } };
+      hass.callWS = (async () => ({ resources })) as unknown as HomeAssistant["callWS"];
+      const icons = (root: HTMLElement): unknown[] =>
+        [...root.querySelectorAll<HTMLElement & { icon?: string }>("ha-icon")].map(
+          ({ icon }) => icon,
+        );
+      const popup = await open(hass, target);
+      await vi.waitFor(async () =>
+        expect(icons((await values(popup))[0]!)).toEqual(["mdi:harddisk"]),
+      );
+      (await values(popup))[0]!.click();
+      await popup.updateComplete;
+      expect(icons(find(popup, ".circle"))).toEqual(["mdi:harddisk"]);
     });
 
     it("follows the values while it is open", async () => {

@@ -27,6 +27,7 @@ import type { Rated } from "../core/discovery/rating";
 import { EveryMinute } from "../core/every-minute";
 import { deviceEntities, type Home, looseMembers, roomOf } from "../core/home-model";
 import { t, type LocaleKey } from "../core/i18n";
+import { iconOfEntity } from "../core/entity-icons";
 import { LampValueUpdates, receiveStates } from "../core/lamp-values";
 import {
   partsOfLight,
@@ -47,7 +48,7 @@ import { dangersAmong, hintsOf } from "../core/topics/hints";
 import { iconOfParts } from "../core/topics/household";
 import { isBusy, machineOf } from "../core/topics/machine";
 import { dangerTellers } from "../core/topics/security";
-import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
+import type { HassEntityState, HomeAssistant, LovelaceCardConfig } from "../core/types";
 import { hasDuePart, partsOnlyOf, type Upkeep, upkeepOf } from "../core/upkeep";
 import { currentUrlPath, isGenerated } from "../core/saved-dashboard";
 import { configFor, onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
@@ -600,7 +601,7 @@ export class FullHousePopup extends LitElement {
       entity,
       name: isOneDevice ? nameOnDevice(hass, entity) : nameOfDevice(hass, entity),
       text: stateText(hass, hass.states[entity]),
-      icon: lookOf(hass.states[entity]).icon,
+      icon: this.iconOf(hass, hass.states[entity]),
     }));
     const circle = html`<span class="circle"><ha-icon .icon=${icon}></ha-icon></span>`;
     return html`${this.header(hass, title, "", circle)}
@@ -613,6 +614,14 @@ export class FullHousePopup extends LitElement {
         ${isOneDevice && first ? html`<div class="foot">${this.detailsButton(hass, first)}</div>` : nothing}
       </div>`;
   }
+
+  /** What can be operated keeps the icon of its tile. */
+  private iconOf(hass: HomeAssistant, state: HassEntityState | undefined): string {
+    if (!state || !onlyTells(state.entity_id)) return lookOf(state).icon;
+    return iconOfEntity(hass, state, this.onIcons);
+  }
+
+  private readonly onIcons = (): void => this.requestUpdate();
 
   private detailsButton(hass: HomeAssistant, entityId: string): TemplateResult {
     return html`<button class="wide quiet details" @click=${() => void this.showDetails(entityId)}>
@@ -661,7 +670,7 @@ export class FullHousePopup extends LitElement {
     const view = machine && machineOf(hass, machine, now);
     const partsOnly = partsOnlyOf(discoveryFor(hass, this.dashboard), entityId);
     const isOn = machine ? isBusy(hass, machine, now) : !partsOnly && isActive(state);
-    const icon = partsOnly ? iconOfParts(state) : (view ?? lookOf(state)).icon;
+    const icon = partsOnly ? iconOfParts(state) : (view?.icon ?? this.iconOf(hass, state));
     const circle = html`<span class="circle ${isOn ? "active" : ""}">
       <ha-icon .icon=${popup.icon ?? icon}></ha-icon>
     </span>`;

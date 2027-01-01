@@ -84,6 +84,25 @@ test("a server and a project open our popup, which leads to no dialog of Home As
   await expect(details).toHaveCount(0);
 });
 
+test("the values of a project have the icons of its integration", async ({
+  page,
+  dashboard,
+  press,
+}) => {
+  await page.goto(`${dashboard}/topic-projects`);
+  const section = pageCard(page).locator(".column", {
+    has: page.getByRole("heading", { name: TRACKER, exact: true }),
+  });
+  await press(section.locator("li button").first());
+  const icon = page
+    .locator("fh-popup fh-reading-list")
+    .getByRole("button", { name: /^Offen/ })
+    .locator("ha-icon");
+  await expect
+    .poll(() => icon.evaluate((element: HTMLElement & { icon?: string }) => element.icon))
+    .toBe("mdi:folder-open");
+});
+
 test("only administrators see them, until the user shows them to everybody", async ({
   browser,
   dashboard,
