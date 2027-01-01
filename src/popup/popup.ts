@@ -25,6 +25,7 @@ import { machineFor } from "../core/discovery/discovery";
 import { todaySources } from "../core/discovery/layout";
 import type { Rated } from "../core/discovery/rating";
 import { EveryMinute } from "../core/every-minute";
+import { isHiddenValue } from "../core/discovery/personal";
 import { deviceEntities, type Home, looseMembers, roomOf } from "../core/home-model";
 import { t, type LocaleKey } from "../core/i18n";
 import { LampValueUpdates, receiveStates } from "../core/lamp-values";
@@ -757,9 +758,14 @@ export class FullHousePopup extends LitElement {
     ];
     const parts = partsOfLight(this.home(hass), entityId).filter((id) => id !== undefined);
     const all = new Set(parts.flatMap((id) => deviceEntities(hass, id, hide)));
-    return [...all]
-      .filter((id) => !shown.includes(id) && !parts.includes(id))
-      .slice(0, MAX_DEVICE_ENTITIES);
+    const discovery = discoveryFor(hass, this.dashboard);
+    return (
+      [...all]
+        .filter((id) => !shown.includes(id) && !parts.includes(id))
+        // A watch tells about one person, also where its battery or its position was opened.
+        .filter((id) => !isHiddenValue(hass, discovery, id))
+        .slice(0, MAX_DEVICE_ENTITIES)
+    );
   }
 
   private controls(hass: HomeAssistant, entityId: string): TemplateResult | typeof nothing {

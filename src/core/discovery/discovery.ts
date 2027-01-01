@@ -16,6 +16,13 @@ import { entitiesOf, findFields, type Fields } from "./fields";
 import { takeInventory, type Fact, type Inventory, type Thing } from "./inventory";
 import { decide, idsInRooms, topicItems, type Layout, type Tile, type TopicItems } from "./layout";
 import { findPresence, sourcesOf, type Presence } from "./people";
+import {
+  hasPageValues,
+  personalDevicesOf,
+  personalIds,
+  privateOwnersOf,
+  type PersonalDevice,
+} from "./personal";
 import { rate, type Rated } from "./rating";
 
 /** What an integration has beyond that, also by device. */
@@ -42,6 +49,10 @@ export interface Discovery {
   doubts: Doubt[];
   /** Fields of life that sensors speak of, with the choices of the user. */
   fields: Fields;
+  /** Devices that tell about one person, whose values only that person sees. */
+  personal: PersonalDevice[];
+  /** Whose the devices are that tell about a person, by the id of the device, see `isHiddenValue`. */
+  privateOwners: ReadonlyMap<string, string | undefined>;
   /** What rooms, topics or the header show. */
   shown: ReadonlySet<string>;
   /**
@@ -149,6 +160,8 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   ]);
   const fields = findFields({ inventory, found, doubts, shown, topics });
   const fieldItems = fieldItemsOf(inventory, fields.fields, topics);
+  const isActivityHidden = topics?.hide?.includes("activity") === true;
+  const personal = personalDevicesOf(hass, inventory, fields, topics);
   return {
     layout: {
       ...decide(rated, {
@@ -159,6 +172,8 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
         rooms: config.rooms,
       }),
       fieldTiles: fieldTilesOf(fieldItems),
+      hasActivity: !isActivityHidden && hasActivity(personal),
+      ...(isActivityHidden && { isActivityHidden }),
     },
     items: topicItems(rated, topics),
     fieldItems,
@@ -166,8 +181,10 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
     rated,
     doubts: doubts.filter(({ entity }) => !leftOut.has(entity)),
     fields,
+    personal,
+    privateOwners: privateOwnersOf(hass, inventory, fields, topics),
     shown,
-    rest: restOf(inventory, found, doubts, presence, fields),
+    rest: restOf(inventory, found, doubts, presence, fields, personal),
     sockets: new Set(sockets.filter((id) => !switchable.has(id))),
     switchable: sockets.filter((id) => switchable.has(id)),
     people: found.filter(({ ability }) => ability === "person").flatMap(({ entities }) => entities),
@@ -176,6 +193,10 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
     browsers: nameBrowsers(hass, browsers, entityIdSet(config.hide)),
   };
 }
+
+/** Whether the page Activity has something to show to anybody. */
+export const hasActivity = (personal: PersonalDevice[]): boolean =>
+  personal.some((device) => device.owner !== undefined && hasPageValues(device));
 
 /** One entity for each browser. What is hidden anyway is not worth a word. */
 function nameBrowsers(
@@ -201,6 +222,7 @@ function restOf(
   doubts: Doubt[],
   { persons, asked, dismissed }: Presence,
   { fields }: Fields,
+  personal: PersonalDevice[],
 ): Discovery["rest"] {
   const known = new Set([
     ...found.flatMap(({ entities }) => entities),
@@ -212,7 +234,11 @@ function restOf(
     ...fields
       .filter(({ status }) => status !== "open")
       .flatMap(({ sources }) => sources.flatMap(entitiesOf)),
+    ...personal.flatMap(personalIds),
   ]);
+  // The same is true for a device of which nobody knows yet whose it is.
+  for (const device of personal)
+    if (device.owner === undefined) for (const id of personalIds(device)) known.delete(id);
   const platforms = new Map<string, Map<Thing, number>>();
   for (const thing of things)
     for (const { id, platform } of thing.facts) {

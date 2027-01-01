@@ -1,0 +1,102 @@
+/** What a value says about a person, as far as the page Activity has a place for it. */
+import type { Fact } from "./inventory";
+import { meaningOf } from "./meanings";
+import { TIME_UNITS } from "./words";
+
+export type ValueKind =
+  | "steps"
+  | "distance"
+  | "floors"
+  | "calories"
+  /** At rest; only without one, any pulse counts. */
+  | "resting_pulse"
+  | "pulse"
+  | "weight"
+  | "asleep"
+  | "awake"
+  | "deep"
+  | "rem"
+  | "light"
+  | "sleep_start"
+  | "sleep_end";
+
+/** The kinds that start from zero every day. */
+export const DAILY_KINDS = ["steps", "distance", "floors", "calories"] as const;
+export type DailyKind = (typeof DAILY_KINDS)[number];
+
+const NIGHT: readonly ValueKind[] = [
+  ...(["asleep", "awake", "deep", "rem", "light", "sleep_start", "sleep_end"] as const),
+];
+
+/** Of another time than today, or a wish and no value. */
+const NOT_NOW = [
+  ...["goal", "target", "workout", "record", "lifetime", "yesterday", "weekly", "monthly"],
+  ...["week", "month", "year", "average", "avg", "mean", "max", "min", "maximum", "minimum"],
+];
+const LENGTH_UNITS = ["km", "mi", "m", "ft", "yd"];
+/** They are lengths as well. */
+const OTHER_LENGTHS = ["elevation", "altitude", "height", "stride", "waist"];
+const MASS_UNITS = ["kg", "lb", "st"];
+/** A body has more masses than its weight, and so has food. */
+const WEIGHT_WORDS = ["weight", "body", "current", "last", "latest", "today", ...MASS_UNITS];
+/** What a whole night can be called besides "asleep"; any other word says that it is a part of one. */
+const NIGHT_WORDS = [
+  ...["sleep", "asleep", "total", "time", "duration", "minutes", "hours", "seconds"],
+  ...["last", "night", "today"],
+];
+const SYNC_CLASSES = ["timestamp", "date"];
+/** The last update of something else, such as a firmware, says nothing about the values. */
+const SYNC_KEY = /(^|_)last_sync|^last_update$/;
+
+/** Whether it tells when a device was synchronised last. */
+export const isSyncTime = ({ domain, deviceClass, key }: Fact): boolean =>
+  domain === "sensor" && SYNC_CLASSES.includes(deviceClass) && SYNC_KEY.test(key);
+
+const isPulse = (unit: string): boolean => unit === "" || /^(bpm|beats\/min|1\/min)$/i.test(unit);
+
+/** The kind of a value, told by class, unit and key. What no rule fits has none. */
+export function kindOf(fact: Fact): ValueKind | undefined {
+  if (fact.domain !== "sensor" || fact.category) return undefined;
+  const words = new Set(fact.key.split("_").filter(Boolean));
+  const has = (...wanted: string[]): boolean => wanted.some((word) => words.has(word));
+  const isOnly = (allowed: string[]): boolean => [...words].every((word) => allowed.includes(word));
+  if (has(...NOT_NOW)) return undefined;
+  const { deviceClass, unit } = fact;
+  if (deviceClass === "timestamp") {
+    if (!has("sleep", "asleep", "bedtime")) return undefined;
+    if (has("end", "stop", "wakeup")) return "sleep_end";
+    return has("start", "begin", "bedtime") ? "sleep_start" : undefined;
+  }
+  if (TIME_UNITS.includes(unit) && has("sleep", "asleep")) {
+    if (has("deep")) return "deep";
+    if (has("rem")) return "rem";
+    if (has("light")) return "light";
+    if (has("awake")) return "awake";
+    return isOnly(NIGHT_WORDS) ? "asleep" : undefined;
+  }
+  switch (meaningOf(fact)?.name) {
+    case "steps":
+      return "steps";
+    case "calories":
+      return "calories";
+    case "floors":
+      return has("descended") ? undefined : "floors";
+    case "distance":
+      return has(...OTHER_LENGTHS) || !LENGTH_UNITS.includes(unit) ? undefined : "distance";
+    case "weight":
+      return isOnly(WEIGHT_WORDS) ? "weight" : undefined;
+    case "pulse":
+      // How much it varies is measured in milliseconds.
+      if (has("sleep", "variability", "hrv") || !isPulse(unit)) return undefined;
+      return has("resting", "rest") ? "resting_pulse" : "pulse";
+    default:
+      return undefined;
+  }
+}
+
+export const isDailyKind = (kind: ValueKind): kind is DailyKind =>
+  DAILY_KINDS.some((other) => other === kind);
+
+/** Whether a value tells about a night, also only about a part of it. */
+export const isOfNight = (kind: ValueKind | undefined): boolean =>
+  kind !== undefined && NIGHT.includes(kind);

@@ -2,13 +2,14 @@ import {
   entityIdSet,
   PAGE_FIELDS,
   type FullHouseConfig,
-  type PageField,
+  type NamedTopic,
   type TopicName,
 } from "../config";
 import type { Question } from "../discovery/abilities";
 import { ASKED_ABILITY, type Discovery } from "../discovery/discovery";
 import type { Thing } from "../discovery/inventory";
 import { topicOf } from "../discovery/layout";
+import { isMe } from "../discovery/personal";
 import { SHOWN_FROM, type Rated } from "../discovery/rating";
 import { t, type LocaleKey } from "../i18n";
 import { friendlyName, nameOfDevice, nameOnDevice } from "../names";
@@ -17,7 +18,7 @@ import type { SourceChecks } from "../topics/presence";
 import type { HomeAssistant } from "../types";
 import { distinctParts } from "../upkeep";
 import { stateOf, type LineState, type Subject } from "./choices";
-import { nameOfField } from "./field-choices";
+import { nameOfPageField } from "../topics/field-pages";
 import { fieldLines } from "./field-lines";
 import { presenceLines } from "./people";
 import {
@@ -67,8 +68,10 @@ export interface FoundLine {
   subject?: Subject;
   /** What applied when the text was written. */
   before?: LineState;
-  /** Only administrators may see it. */
+  /** Only administrators may see it, and the person whom it is about. */
   isPrivate?: boolean;
+  /** The person whom it is about, if it is about one. */
+  owner?: string;
   /** Whether the name of an integration is in it, which Home Assistant has to load. */
   hasIntegration?: boolean;
   /** Whether it is a browser that shows the dashboard, which no tile and no page is for. */
@@ -103,6 +106,7 @@ export function foundIn(
     "today",
     ...tiles.map(({ topic }) => topic),
     ...discovery.layout.fieldTiles.map(({ topic }) => topic),
+    "activity",
     "people",
     "fields",
   ];
@@ -117,12 +121,16 @@ export function foundIn(
     ...PAGE_FIELDS.filter(
       (name) => hidden.has(name) && discovery.fields.fields.some((field) => field.name === name),
     ).map((name) => hiddenLine(context, name)),
+    ...(discovery.layout.isActivityHidden && discovery.personal.length > 0
+      ? [{ ...hiddenLine(context, "activity"), isPrivate: true }]
+      : []),
     ...withoutTopic(context),
     ...fieldLines(context),
   ];
   const { privateThings } = discovery.fields;
-  const isVisible = ({ isPrivate, subject }: FoundLine): boolean =>
+  const isVisible = ({ isPrivate, owner, subject }: FoundLine): boolean =>
     hass.user?.is_admin === true ||
+    isMe(hass, owner) ||
     !(
       isPrivate ||
       (subject?.thing && privateThings.has(subject.thing)) ||
@@ -405,14 +413,14 @@ const hasAny = ({ rated, doubts }: Discovery, topic: TopicName): boolean =>
   rated.some(({ ability }) => topicOf(ability) === topic) ||
   doubts.some(({ question }) => topicOf(ASKED_ABILITY[question]) === topic);
 
-function hiddenLine({ hass, config }: Context, topic: TopicName | PageField): FoundLine {
+function hiddenLine({ hass, config }: Context, topic: TopicName | NamedTopic): FoundLine {
   const text = t(hass, "found_topic_hidden");
   return {
     key: `hidden ${topic}`,
     group: "left_out",
     name:
-      topic === "development" || topic === "technology"
-        ? nameOfField(hass, config, topic)
+      topic === "development" || topic === "technology" || topic === "activity"
+        ? nameOfPageField(hass, config, topic)
         : placeName(hass, config, topic),
     text,
     icon: "mdi:eye-off-outline",

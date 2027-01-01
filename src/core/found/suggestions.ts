@@ -2,32 +2,45 @@
 import type { Discovery } from "../discovery/discovery";
 import { entitiesOf, type Field, type Source } from "../discovery/fields";
 import { CARRIERS } from "../discovery/integrations";
-import type { Fact, Thing } from "../discovery/inventory";
+import type { Thing } from "../discovery/inventory";
 import type { FieldName } from "../discovery/meanings";
+import type { PersonalDevice } from "../discovery/personal";
+import { isDailyKind, isSyncTime, type ValueKind } from "../discovery/value-kinds";
 import type { PairableLights } from "../light-pairs";
 import { alikeAmong, measuredBy } from "./alike";
 import { reportedState } from "../state";
 import type { HomeAssistant } from "../types";
 
 /**
- * Either a lamp with the switch that probably gives it its power, or a field, or sources without one
- * that measure the same, so that one answer is enough.
+ * Either a device that tells about a person, as long as nobody knows about whom, or a lamp with the
+ * switch that probably gives it its power, or a field, or sources without one that measure the same,
+ * so that one answer is enough.
  */
 export type Suggestion =
-  | { key: string; pair: PairableLights; field?: undefined; sources?: undefined }
-  | { key: string; field: Field; sources?: undefined; pair?: undefined }
-  | { key: string; sources: Source[]; field?: undefined; pair?: undefined };
+  | {
+      key: string;
+      device: PersonalDevice;
+      pair?: undefined;
+      field?: undefined;
+      sources?: undefined;
+    }
+  | {
+      key: string;
+      pair: PairableLights;
+      device?: undefined;
+      field?: undefined;
+      sources?: undefined;
+    }
+  | { key: string; field: Field; device?: undefined; sources?: undefined; pair?: undefined }
+  | { key: string; sources: Source[]; device?: undefined; field?: undefined; pair?: undefined };
 
 export const MAX_SUGGESTIONS = 3;
 
 /** The most important first; the others are clear and never a question. */
-const ORDER: FieldName[] = ["health", "energy", "environment", "media"];
-/** Of these, only the current day counts. */
+const ORDER: FieldName[] = ["energy", "environment", "media"];
+/** Of these, which tell about a person, only the current day counts. */
 const DAILY: FieldName[] = ["activity", "health"];
 const DAY = 24 * 3_600_000;
-const SYNC_CLASSES = ["timestamp", "date"];
-/** The last update of something else, such as a firmware, says nothing about the values. */
-const SYNC_KEY = /(^|_)last_sync|^last_update$/;
 /** `Date.parse` alone would also take a plain number for a date. */
 const DATE = /^\d{4}-\d{2}-\d{2}/;
 const DATE_ALONE = /^\d{4}-\d{2}-\d{2}$/;
@@ -35,7 +48,7 @@ const DATE_ALONE = /^\d{4}-\d{2}-\d{2}$/;
 /** Whether at least one value of the source is known and not outdated. */
 export function isCurrent(
   hass: HomeAssistant,
-  source: Source,
+  source: Source & Partial<Pick<PersonalDevice, "syncs">>,
   field: FieldName | undefined,
   now: Date,
 ): boolean {
@@ -44,7 +57,7 @@ export function isCurrent(
   const isFresh = (time: number): boolean => !(now.getTime() - time >= limit);
   const ids = new Set(source.values.flatMap(({ entities }) => entities));
   return source.things.some((thing) => {
-    const synced = lastSync(hass, thing);
+    const synced = lastSync(hass, source.syncs ?? syncsOf(thing));
     return thing.facts.some(
       ({ id }) =>
         ids.has(id) &&
@@ -57,14 +70,12 @@ export function isCurrent(
 const lastUpdate = (hass: HomeAssistant, id: string): number =>
   Date.parse(hass.states[id]?.last_updated ?? hass.states[id]?.last_changed ?? "");
 
-const isSyncTime = ({ domain, deviceClass, key }: Fact): boolean =>
-  domain === "sensor" && SYNC_CLASSES.includes(deviceClass) && SYNC_KEY.test(key);
+const syncsOf = ({ facts }: Thing): string[] => facts.filter(isSyncTime).map(({ id }) => id);
 
 /** When the device says it was synchronised last, if it does. */
-function lastSync(hass: HomeAssistant, { facts }: Thing): number | undefined {
-  const times = facts
-    .filter(isSyncTime)
-    .map(({ id }) => reportedState(hass, id) ?? "")
+function lastSync(hass: HomeAssistant, ids: string[]): number | undefined {
+  const times = ids
+    .map((id) => reportedState(hass, id) ?? "")
     .filter((state) => DATE.test(state))
     // Without a time, it may have been at any time of that day.
     .map((state) => Date.parse(DATE_ALONE.test(state) ? `${state}T23:59:59` : state))
@@ -76,15 +87,18 @@ function lastSync(hass: HomeAssistant, { facts }: Thing): number | undefined {
 export const watchedForSuggestions = ({
   fields: { fields, candidates },
   pairable,
+  personal,
 }: Discovery): string[] => [
   ...pairable.flatMap(({ switchId, lampId }) => [switchId, lampId]),
   ...[
     ...fields.filter(({ status }) => status === "open").flatMap(({ sources }) => sources),
     ...candidates,
+    ...personal.filter(({ owner }) => owner === undefined),
   ].flatMap(({ values, things }) => [
     ...values.flatMap(({ entities }) => entities),
-    ...things.flatMap(({ facts }) => facts.filter(isSyncTime).map(({ id }) => id)),
+    ...things.flatMap(syncsOf),
   ]),
+  ...personal.filter(({ owner }) => owner === undefined).flatMap(({ syncs }) => syncs),
 ];
 
 /** A lamp that is gone just while the switch is off most likely gets its power from it. */
@@ -164,32 +178,67 @@ export function waitsFor(
   return entries.flatMap(({ item, aside, obstacle }) => {
     // The rest of the page counts what no question is about, and lights are in their room.
     if (item.pair) return [];
-    const { field, sources = field?.sources ?? [] } = item;
+    const { device, field, sources = device ? [device] : (field?.sources ?? []) } = item;
     const isAsked = asked.has(keys.get(item) ?? "");
     return [
-      ...(isAsked ? [] : [{ reason: obstacle() ?? "later", field: field?.name, sources }]),
+      ...(isAsked
+        ? []
+        : [
+            {
+              reason: obstacle() ?? "later",
+              field: device ? fieldOf(device) : field?.name,
+              sources,
+            },
+          ]),
       ...(aside.length > 0 ? [{ reason: "shown" as const, sources: aside }] : []),
     ];
   });
 }
 
+const fieldOf = ({ kinds }: PersonalDevice): FieldName =>
+  Object.keys(kinds).some((kind) => isDailyKind(kind as ValueKind)) ? "activity" : "health";
+
 function judge(
   hass: HomeAssistant,
-  { fields: { fields, candidates, leftOut }, pairable, shown }: Discovery,
+  {
+    fields: { fields, candidates, leftOut },
+    layout: { isActivityHidden },
+    pairable,
+    personal,
+    presence,
+    shown,
+  }: Discovery,
   now: Date,
   offered: Offered,
 ): Judged {
   if (!hass.user?.is_admin) return { entries: [], keys: new Map() };
   const isAnswered = answeredBy(leftOut);
-  const entries = pairable.map((pair): Entry => {
-    const key = `pair ${pair.switchId}`;
-    return {
-      item: { key, pair },
-      names: [[key], [], []],
-      aside: [],
-      obstacle: () => (isWithoutPower(hass, pair) ? undefined : "later"),
-    };
-  });
+  // Without anybody in Home Assistant, there is nobody it could belong to.
+  const isAsked = !isActivityHidden && presence.persons.length > 0;
+  const unowned = isAsked ? personal.filter(({ owner }) => owner === undefined) : [];
+  const entries: Entry[] = [
+    // First, because its page waits for the answer.
+    ...unowned.map((device): Entry => {
+      const key = `source ${device.id}`;
+      return {
+        item: { key, device },
+        names: [[key], [], []],
+        aside: [],
+        // Whoever added it waits for the question.
+        obstacle: () =>
+          device.isByHand || isCurrent(hass, device, "activity", now) ? undefined : "outdated",
+      };
+    }),
+    ...pairable.map((pair): Entry => {
+      const key = `pair ${pair.switchId}`;
+      return {
+        item: { key, pair },
+        names: [[key], [], []],
+        aside: [],
+        obstacle: () => (isWithoutPower(hass, pair) ? undefined : "later"),
+      };
+    }),
+  ];
   for (const name of ORDER) {
     const field = fields.find((item) => item.name === name && item.status === "open");
     if (!field) continue;

@@ -45,7 +45,8 @@ import {
 } from "../core/settings-edit";
 import { onDashboardAnswer, shownDashboard } from "../core/shown-dashboard";
 import { SOLID_SURFACES } from "../core/surfaces";
-import { nameField, showToEveryone } from "../core/topics-edit";
+import { hideWeight, nameField, showToEveryone } from "../core/topics-edit";
+import { ACTIVITY_ICON } from "../core/topics/activity";
 import { ACCENT, applyLook, STYLE_NAMES, styleOf } from "../core/tokens";
 import type { HomeAssistant } from "../core/types";
 import type { CardsChanged } from "../popup/editor/cards-editor";
@@ -296,7 +297,7 @@ export class SettingsEditor extends LitElement {
           ? nothing
           : this.group("pages", "mdi:file-document-multiple-outline", this.pages(hass, config))
       }
-      ${this.bar(hass, config)} ${this.fieldPages(hass, config)}
+      ${this.bar(hass, config)} ${this.fieldPages(hass, config)} ${this.activity(hass, config)}
       ${this.group("popups", "mdi:card-text-outline", this.popups(hass, config))}
       ${this.foundLink(hass, config)}
       <div class="announcement" aria-live="polite">${this.announcement}</div>`;
@@ -700,7 +701,7 @@ export class SettingsEditor extends LitElement {
     config: FullHouseConfig,
   ): TemplateResult | typeof nothing {
     const { names = {}, show_to_everyone } = config.topics ?? {};
-    const isChanged = show_to_everyone === true || Object.keys(names).length > 0;
+    const isChanged = show_to_everyone === true || PAGE_FIELDS.some((name) => name in names);
     const { fields } = discoveryFor(hass, config).fields;
     const isFound = fields.some(({ name }) => (PAGE_FIELDS as readonly string[]).includes(name));
     if (!isChanged && !isFound) return nothing;
@@ -733,6 +734,32 @@ export class SettingsEditor extends LitElement {
               if (name in changed) next = nameField(next, name, String(changed[name] ?? ""));
             if ("show_to_everyone" in changed)
               next = showToEveryone(next, changed.show_to_everyone === true);
+            this.change(next);
+          },
+        )}`,
+    );
+  }
+
+  /** Activity, only where a device tells about somebody or its settings were changed. */
+  private activity(hass: HomeAssistant, config: FullHouseConfig): TemplateResult | typeof nothing {
+    const { names, hide_weight } = config.topics ?? {};
+    const isChanged = hide_weight === true || names?.activity !== undefined;
+    if (!isChanged && discoveryFor(hass, config).personal.length === 0) return nothing;
+    return this.group(
+      "field_activity",
+      ACTIVITY_ICON,
+      html`<p class="note">${t(hass, "activity_note")}</p>
+        ${form(
+          hass,
+          [
+            { name: "name", label: "name", selector: { text: {} } },
+            { name: "hide_weight", label: "hide_weight", selector: { boolean: {} } },
+          ],
+          { name: names?.activity ?? "", hide_weight: hide_weight === true },
+          (changed) => {
+            let next = config;
+            if ("name" in changed) next = nameField(next, "activity", String(changed.name ?? ""));
+            if ("hide_weight" in changed) next = hideWeight(next, changed.hide_weight === true);
             this.change(next);
           },
         )}`,

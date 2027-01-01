@@ -310,3 +310,29 @@ describe("browsers", () => {
     expect([...browsersOf(hass, { show: [{ entity: "light.browser" }] })]).toEqual([other.id]);
   });
 });
+
+it("takes no temperature of a body for that of a room", () => {
+  const temperature = (device: string, key: string): FixtureEntity => ({
+    id: `sensor.${device}_${key}`,
+    device,
+    key,
+    area: "bedroom",
+    attributes: { device_class: "temperature" },
+  });
+  const pulse = {
+    id: "sensor.ring_pulse",
+    device: "ring",
+    area: "bedroom",
+    attributes: { unit_of_measurement: "bpm" },
+  };
+  const of = (...entities: FixtureEntity[]): unknown =>
+    buildHome(
+      fixtureHass({ bedroom: "Bedroom" }, [{ id: "light.lamp", area: "bedroom" }, ...entities]),
+      { type: "custom:full-house" },
+    ).rooms[0]!.temperature;
+  expect(of(temperature("ring", "temperature"), pulse)).toBeUndefined();
+  expect(of(temperature("band", "skin_temperature"))).toBeUndefined();
+  expect(of(temperature("band", "skin_temperature"), temperature("wall", "air"))).toBe(
+    "sensor.wall_air",
+  );
+});

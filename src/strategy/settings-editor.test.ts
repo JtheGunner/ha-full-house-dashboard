@@ -1,3 +1,4 @@
+import { scale } from "../../test/activity";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   fixtureHass,
@@ -844,5 +845,36 @@ describe("a lamp and its switch", () => {
     expect(rows(element, "light_pairs").join()).toMatch(/former_name.*no effect at the moment/);
     await press(element, labelled("Release: light.former_name"));
     expect(saved).toEqual([{ type, light_pairs: { [switchId]: false } }]);
+  });
+});
+
+describe("the page Activity", () => {
+  const group = "[data-group=field_activity]";
+
+  it("can be named, and be without a weight", async () => {
+    const element = await editor({}, scale());
+    expect(find<Form>(element, `${group} ha-form`).data).toEqual({ name: "", hide_weight: false });
+    await fill(element, group, { name: "Fitness" });
+    await fill(element, group, { hide_weight: true });
+    await fill(element, group, { name: "" });
+    await fill(element, group, { hide_weight: false });
+    expect(saved).toEqual([
+      { type, topics: { names: { activity: "Fitness" } } },
+      { type, topics: { names: { activity: "Fitness" }, hide_weight: true } },
+      { type, topics: { hide_weight: true } },
+      { type },
+    ]);
+  });
+
+  it("says that hiding is no protection, and is missing in a home without such devices", async () => {
+    const element = await editor({}, scale());
+    expect(textOf(find(element, `${group} .note`))).toContain("Home Assistant");
+    expect(findAll(await editor(), group)).toHaveLength(0);
+    expect(findAll(await editor({ topics: { hide_weight: true } }), group)).toHaveLength(1);
+  });
+
+  it("leaves the settings of the other pages alone", async () => {
+    const element = await editor({ topics: { names: { activity: "Fitness" } } });
+    expect(findAll(element, "[data-group=topic_projects_technology]")).toHaveLength(0);
   });
 });

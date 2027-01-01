@@ -47,6 +47,7 @@ export function placedByHand(discovery: Discovery, cards: TopicCards): Discovery
       fieldTiles: [...fieldTopics]
         .filter(isFieldTopic)
         .flatMap((topic) => fieldTileFor(discovery, topic) ?? []),
+      hasActivity: layout.hasActivity && fieldTopics.has("activity"),
       isByHand: true,
       today: hasToday ? layout.today : undefined,
       isTodayGone: !hasToday,

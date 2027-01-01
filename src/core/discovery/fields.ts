@@ -18,6 +18,7 @@ import {
   type FieldName,
   type Meaning,
 } from "./meanings";
+import { isOfNight, kindOf } from "./value-kinds";
 
 export interface Value {
   meaning: string;
@@ -34,14 +35,14 @@ export interface Source {
   /** Entities of class `problem` that come from this source itself. */
   faults: string[];
   isByHand: boolean;
-  /** Whether one of its devices tells about somebody's health, whatever became of that. */
+  /** Whether it tells about one person, or one of its devices about somebody's health. */
   isPrivate: boolean;
 }
 
 export interface Field {
   name: FieldName;
   status: "clear" | "open" | "accepted" | "left_out";
-  /** Health concerns one person only. */
+  /** Activity and health concern one person only. */
   isPrivate: boolean;
   /** Whether the anchor still holds without what the dashboard shows elsewhere. */
   isNew: boolean;
@@ -158,8 +159,9 @@ const AIR_DOMAINS = ["fan", "humidifier", "climate"];
 const BESIDE_POWER = ["volume_storage", "volume", "volume_flow_rate", "ph", "precipitation"];
 /** Decided by value and by device, because a device stands for one person. */
 const PERSONAL: FieldName[] = ["activity", "health"];
-const SHARED = FIELD_NAMES.filter((name) => !PERSONAL.includes(name));
-const CLEAR: FieldName[] = ["activity", "technology", "development"];
+const isPersonal = (name: SourceChoice): boolean => PERSONAL.some((other) => other === name);
+const SHARED = FIELD_NAMES.filter((name) => !isPersonal(name));
+const CLEAR: FieldName[] = ["activity", "health", "technology", "development"];
 /** Whether a field gets its place without a question. */
 export const isClear = (name: FieldName): boolean => CLEAR.includes(name);
 /** What one operates, which rooms and other cards have a use for. */
@@ -191,10 +193,11 @@ export function findFields(context: FieldContext): Fields {
       });
   const unshownHome = homeWith(readings.filter(isUnshown));
 
-  const sourceByHand = ({ id, readings: own, faults: ownFaults }: Chosen): Source => ({
-    ...sourceOf(id, own, ownFaults, privateThings),
-    isByHand: true,
-  });
+  const sourceByHand = ({ id, choice, readings: own, faults: ownFaults }: Chosen): Source => {
+    const source = sourceOf(id, own, ownFaults, privateThings);
+    const isPrivate = source.isPrivate || isPersonal(choice) || hasSteps(own);
+    return { ...source, isByHand: true, isPrivate };
+  };
 
   // Before the diagnostics are added, so that these change nothing for what is offered.
   const candidates = candidatesOf(context, surveyed, claims);
@@ -217,14 +220,13 @@ export function findFields(context: FieldContext): Fields {
               faultsOf(claim.readings, faults),
               privateThings,
             ),
-            // Found by itself, it holds nothing but the activity, which everybody may see.
-            ...(name === "activity" && { isPrivate: false }),
+            ...(isPersonal(name) && { isPrivate: true }),
           },
     );
     return {
       name,
       status: statusOf(name, topics?.fields?.[name], byHand.length > 0),
-      isPrivate: name === "health",
+      isPrivate: isPersonal(name),
       isNew: claimed.some(({ group }) =>
         belongsTo(name, { ...group, readings: group.readings.filter(isUnshown) }, unshownHome),
       ),
@@ -487,9 +489,9 @@ function groupsOf(readings: Reading[]): { personal: Group[]; shared: Group[] } {
   for (const reading of readings) {
     const { fact, thing } = reading;
     const known = fieldKnownFor(fact.platform);
-    const isPersonal = PERSONAL.includes(known ?? reading.field!);
-    const id = isPersonal ? thing.id : originOf(fact, thing);
-    const groups = isPersonal && !known ? personal : shared;
+    const isOfPerson = isPersonal(known ?? reading.field!);
+    const id = isOfPerson ? thing.id : originOf(fact, thing);
+    const groups = isOfPerson && !known ? personal : shared;
     const group = groups.get(id);
     if (group) group.readings.push(reading);
     else groups.set(id, { id, known, readings: [reading] });
@@ -530,7 +532,7 @@ function belongsTo(name: FieldName, { known, readings }: Group, home: Home): boo
 /** What a field needs besides one value of its own. */
 const ANCHORS: Record<FieldName, (own: Reading[], all: Reading[], home: Home) => boolean> = {
   activity: hasSteps,
-  health: (own, all) => meaningsOf(own).size >= 2 || hasSteps(all),
+  health: (own, all) => meaningsOf(own).size >= 2 || hasSteps(all) || tellsNight(own),
   technology: (own) => {
     const meanings = meaningsOf(own);
     return meanings.size >= 2 && ["storage", "traffic", "load"].some((name) => meanings.has(name));
@@ -551,6 +553,10 @@ const ANCHORS: Record<FieldName, (own: Reading[], all: Reading[], home: Home) =>
         !(fact.areaId && realAreas.has(fact.areaId)),
     ),
 };
+
+/** A sleep tracker may tell nothing else. One such value alone can be that of a screen. */
+const tellsNight = (readings: Reading[]): boolean =>
+  new Set(readings.map(({ fact }) => kindOf(fact)).filter(isOfNight)).size >= 2;
 
 function hasSteps(readings: Reading[]): boolean {
   return readings.some(({ meaning }) => meaning === "steps");

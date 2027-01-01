@@ -339,7 +339,10 @@ class HomeBuilder {
     climates: string[],
   ): Pick<Room, "temperature" | "humidity"> {
     const roomSensors = sensors.filter(
-      (id) => !this.siblings(id).some((other) => this.isPlantReading(other)),
+      (id) =>
+        !this.siblings(id).some((other) => this.isPlantReading(other)) &&
+        // That of a body is no temperature of the room, and nobody else's business.
+        ![id, ...this.siblings(id)].some((other) => this.isAboutHealth(other)),
     );
     const temperatures = roomSensors.filter((id) => this.classOf(id) === "temperature");
     const withHumidity = temperatures.find((id) =>
@@ -397,6 +400,16 @@ class HomeBuilder {
 
   private belongsToLeadingDevice(id: string): boolean {
     return this.belongsToOther(id, []);
+  }
+
+  /** The temperature of a body or its skin, or a device that feels a pulse. */
+  private isAboutHealth(id: string): boolean {
+    const words = this.hass.entities[id]?.translation_key?.split("_") ?? [];
+    return (
+      words.includes("body") ||
+      words.includes("skin") ||
+      this.hass.states[id]?.attributes.unit_of_measurement === "bpm"
+    );
   }
 
   private isPlantReading(id: string): boolean {

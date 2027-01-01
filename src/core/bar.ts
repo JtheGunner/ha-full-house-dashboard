@@ -1,14 +1,17 @@
-import { viewPath, type FullHouseConfig, type PageField, type TopicName } from "./config";
+import { viewPath, type FullHouseConfig, type NamedTopic, type TopicName } from "./config";
+import type { Discovery } from "./discovery/discovery";
 import type { FieldTopic } from "./discovery/field-topics";
 import type { Layout, Tile } from "./discovery/layout";
 import { t } from "./i18n";
 import { HOME_PATH, TOPIC_PATHS } from "./navigate";
+import { ACTIVITY_ICON, hasOwnActivity } from "./topics/activity";
 import {
   FIELD_TOPIC_ICONS,
   FIELD_TOPICS,
   fieldsOf,
   maySeeFieldTopics,
   nameOfFieldTopic,
+  nameOfPageField,
 } from "./topics/field-pages";
 import { TOPIC_LOOKS } from "./topics/summary";
 import type { HomeAssistant } from "./types";
@@ -43,7 +46,12 @@ export const fieldTopicAt = (path: string): FieldTopic | undefined =>
 export function pagesOf(
   hass: HomeAssistant,
   config: FullHouseConfig,
-  { today, tiles, fieldTiles }: Pick<Layout, "today" | "tiles" | "fieldTiles">,
+  {
+    today,
+    tiles,
+    fieldTiles,
+    hasActivity,
+  }: Pick<Layout, "today" | "tiles" | "fieldTiles" | "hasActivity">,
 ): Page[] {
   const topics = TOPICS.filter((topic) => tiles.some((tile) => tile.topic === topic));
   const own = (config.views ?? []).map((view, index) => ({ view, path: viewPath(view, index) }));
@@ -61,6 +69,16 @@ export function pagesOf(
       path: TOPIC_PATHS[topic],
       icon: FIELD_TOPIC_ICONS[topic],
     })),
+    // The last of the topics.
+    ...(hasActivity
+      ? [
+          {
+            title: nameOfPageField(hass, config, "activity"),
+            path: TOPIC_PATHS.activity,
+            icon: ACTIVITY_ICON,
+          },
+        ]
+      : []),
     ...own
       .filter(({ view }) => !view.subview)
       .map(({ view: { title, icon, visible }, path }) => ({ title, path, icon, visible })),
@@ -68,8 +86,9 @@ export function pagesOf(
 }
 
 /** The topics of a page; it is hidden with all of them. */
-function topicsAt(path: string): (TopicName | PageField)[] {
+function topicsAt(path: string): (TopicName | NamedTopic)[] {
   if (path === TOPIC_PATHS.today) return ["today"];
+  if (path === TOPIC_PATHS.activity) return ["activity"];
   const fieldTopic = fieldTopicAt(path);
   if (fieldTopic) return fieldsOf(fieldTopic);
   const topic = topicAt(path);
@@ -103,12 +122,16 @@ export function sortedPages({ bar }: FullHouseConfig, pages: Page[]): Page[] {
 const isVisible = ({ visible }: Page, hass: HomeAssistant): boolean =>
   Array.isArray(visible) ? visible.some(({ user }) => user === hass.user?.id) : visible !== false;
 
-/** What the bar shows to the user, out of `pages`; nothing when that is a single page. */
+/**
+ * What the bar shows to the user, out of `pages`; nothing when that is a single page. `discovery`
+ * tells whom the page Activity is about.
+ */
 export function pagesInBar(
   hass: HomeAssistant,
   config: FullHouseConfig,
   pages: Page[],
   hasPage: (path: string) => boolean,
+  discovery: Pick<Discovery, "personal">,
 ): Page[] {
   const isLeftOut = (path: string): boolean =>
     path !== HOME_PATH && config.bar?.hide?.includes(path) === true;
@@ -116,7 +139,8 @@ export function pagesInBar(
     (page) =>
       isVisible(page, hass) &&
       !isLeftOut(page.path) &&
-      (fieldTopicAt(page.path) === undefined || maySeeFieldTopics(hass, config)),
+      (fieldTopicAt(page.path) === undefined || maySeeFieldTopics(hass, config)) &&
+      (page.path !== TOPIC_PATHS.activity || hasOwnActivity(hass, discovery)),
   );
   return shown.length < 2
     ? []
@@ -125,6 +149,8 @@ export function pagesInBar(
 
 /** A saved dashboard has the names of its pages from when it was taken over. */
 function named(hass: HomeAssistant, config: FullHouseConfig, page: Page): Page {
+  if (page.path === TOPIC_PATHS.activity)
+    return { ...page, title: nameOfPageField(hass, config, "activity") };
   const topic = fieldTopicAt(page.path);
   return topic ? { ...page, title: nameOfFieldTopic(hass, config, topic) } : page;
 }

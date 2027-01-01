@@ -194,7 +194,13 @@ export class NavigationCard extends FullHouseCard<NavigationCardConfig> {
   /** What the bar shows; nothing when the user has only one page. */
   private pages(hass: HomeAssistant): Page[] {
     const { pages = [] } = this.config ?? {};
-    return pagesInBar(hass, this.dashboard, pages, (path) => this.hasPage(path));
+    return pagesInBar(
+      hass,
+      this.dashboard,
+      pages,
+      (path) => this.hasPage(path),
+      this.discovery(hass),
+    );
   }
 
   /** What the page of a topic speaks of. */

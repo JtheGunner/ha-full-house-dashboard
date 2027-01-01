@@ -85,13 +85,13 @@ export function addableIn(hass: HomeAssistant, { hide, topics }: FullHouseConfig
 const sumOf = (list: { count: number }[]): number =>
   list.reduce((total, { count }) => total + count, 0);
 
-/** Others do not even learn how much there is of somebody's health. */
-const withoutPrivate = ({ rest, fields: { privateThings } }: Discovery): RestOfPlatform[] =>
-  privateThings.size === 0
+/** Others do not even learn how much there is about somebody. */
+const withoutPrivate = ({ rest, privateOwners }: Discovery): RestOfPlatform[] =>
+  privateOwners.size === 0
     ? rest
     : rest
         .map(({ platform, things }) => {
-          const visible = things.filter(({ thing }) => !privateThings.has(thing));
+          const visible = things.filter(({ thing }) => !privateOwners.has(thing.id));
           return { platform, count: sumOf(visible), things: visible };
         })
         .filter(({ count }) => count > 0)

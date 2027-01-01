@@ -56,7 +56,7 @@ const DECIDING = /^(light|switch|person|group|binary_sensor|device_tracker)\./;
 /**
  * What an entity decides: which lights and switches belong to a group, what a light can do, which
  * tells whether it may be the switch of a lamp, and which sources a person has. Those are the trackers of the person and what helpers combine, and the kind and address of the
- * trackers, by which a router is told. All of it can be edited at any time, and be reported late.
+ * trackers, by which a router is told, and which user a person is. All of it can be edited at any time, and be reported late.
  */
 const decisionOf = ({ attributes }: HassEntityState): string =>
   [
@@ -65,6 +65,7 @@ const decisionOf = ({ attributes }: HassEntityState): string =>
     attributes.device_trackers,
     attributes.source_type,
     attributes.mac,
+    attributes.user_id,
   ].join(";");
 
 /**
@@ -455,8 +456,9 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
       old.locale !== now.locale ||
       old.language !== now.language ||
       old.themes !== now.themes ||
-      // Some cards are for administrators, and the user can arrive after the states.
+      // Some cards are for administrators or for one person, and the user can arrive after the states.
       old.user?.is_admin !== now.user?.is_admin ||
+      old.user?.id !== now.user?.id ||
       old.selectedTheme !== now.selectedTheme ||
       old.formatEntityState !== now.formatEntityState ||
       this.drawn !== home ||
