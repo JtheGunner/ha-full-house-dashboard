@@ -5,7 +5,7 @@ import { t } from "../core/i18n";
 import { modeOf, styleOf } from "../core/tokens";
 import type { Line } from "../core/topics/household";
 import { everybodyIn, shownPersons, sourcesToCheck, sourcesToWatch } from "../core/topics/presence";
-import { securityOf, type SecurityView } from "../core/topics/security";
+import { dangerTellers, securityOf, type SecurityView } from "../core/topics/security";
 import { TOPIC_LOOKS } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
@@ -13,6 +13,7 @@ import { cardStyles, FullHouseCard } from "./base-card";
 import { listHeading } from "./heading-card";
 import { lineList, lineListStyles, type TopicPageConfig } from "./line-list";
 import { PresenceCheck } from "./presence-check";
+import { ReportWatch } from "./report-watch";
 
 /** Danger, the alarm system, everything that can be open by room, and who is at home. */
 export class SecurityCard extends FullHouseCard<TopicPageConfig> {
@@ -74,6 +75,7 @@ export class SecurityCard extends FullHouseCard<TopicPageConfig> {
     super();
     // A position becomes too old without a new state.
     new EveryMinute(this);
+    new ReportWatch(this, (hass) => dangerTellers(this.home(hass), this.discovery(hass)));
   }
 
   override getGridOptions(): Record<string, unknown> {

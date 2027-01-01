@@ -353,6 +353,8 @@ export const cs: Locale = {
   danger_gas: "Plyn",
   danger_moisture: "Voda",
   danger_alarm: "Poplach",
+  detector_silent: "Detektor bez spojení",
+  alarm_system_silent: "Alarm bez spojení",
   topic_household: "Domácnost",
   topic_security: "Zabezpečení",
   topic_home: "Doma",

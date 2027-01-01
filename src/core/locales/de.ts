@@ -289,6 +289,8 @@ export const de: Locale = {
   danger_gas: "Gas",
   danger_moisture: "Wasser",
   danger_alarm: "Alarm",
+  detector_silent: "Melder nicht erreichbar",
+  alarm_system_silent: "Alarmanlage nicht erreichbar",
   topic_household: "Haushalt",
   topic_security: "Sicherheit",
   topic_home: "Zuhause",

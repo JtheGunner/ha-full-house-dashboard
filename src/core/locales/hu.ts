@@ -292,6 +292,8 @@ export const hu: Locale = {
   danger_gas: "Gáz",
   danger_moisture: "Víz",
   danger_alarm: "Riasztás",
+  detector_silent: "A veszélyjelző nem elérhető",
+  alarm_system_silent: "A riasztórendszer nem elérhető",
   topic_household: "Háztartás",
   topic_security: "Biztonság",
   topic_home: "Itthon",

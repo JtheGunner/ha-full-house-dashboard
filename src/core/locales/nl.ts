@@ -293,6 +293,8 @@ export const nl: Locale = {
   danger_gas: "Gas",
   danger_moisture: "Water",
   danger_alarm: "Alarm",
+  detector_silent: "Melder niet bereikbaar",
+  alarm_system_silent: "Alarmsysteem niet bereikbaar",
   topic_household: "Huishouden",
   topic_security: "Beveiliging",
   topic_home: "In huis",

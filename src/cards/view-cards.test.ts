@@ -19,6 +19,7 @@ import type { Room } from "../core/home-model";
 import { dictionaries } from "../core/i18n";
 import { en, type Locale } from "../core/locales/en";
 import { forgetDashboards } from "../core/shown-dashboard";
+import { forgetLastReports } from "../core/topics/last-report";
 import type { HomeAssistant } from "../core/types";
 import type { FullHousePopup } from "../popup/popup";
 import { titleOnly } from "../strategy/view";
@@ -62,6 +63,7 @@ const popupTitle = async (): Promise<string> => {
 };
 
 afterEach(() => {
+  forgetLastReports();
   document.querySelector("fh-popup")?.remove();
   document.body.replaceChildren();
   vi.useRealTimers();
@@ -673,7 +675,10 @@ describe("fh-header-card", () => {
       ]);
       const smoke = { ...detector("smoke", "smoke"), state: "on" };
       expect(await chipsOf([smoke], topics)).toEqual(["1 problem"]);
-      expect(await chipsOf([{ ...smoke, state: "unavailable" }], topics)).toEqual([]);
+      const silent = { ...smoke, state: "unavailable" };
+      expect(await chipsOf([silent], topics)).toEqual(["1 problem"]);
+      forgetLastReports();
+      expect(await chipsOf([silent], topics)).toEqual([]);
       const gone = { ...detector("window", "gone", "living"), state: "unavailable" };
       expect(await chipsOf([lamp, gone], topics)).toEqual(["0 lights on"]);
     });

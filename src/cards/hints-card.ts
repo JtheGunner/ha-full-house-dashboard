@@ -6,11 +6,13 @@ import { offerHints } from "../core/hints-place";
 import { languageOf, t } from "../core/i18n";
 import { modeOf, styleOf } from "../core/tokens";
 import { watchedForHints } from "../core/topics/hints";
+import { dangerTellers } from "../core/topics/security";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { headingStyles } from "./heading-card";
 import { hiddenStyles, setHidden } from "./hiding";
 import { hintLine, hintLineStyles, lineListStyles } from "./line-list";
+import { ReportWatch } from "./report-watch";
 
 /** Where Home Assistant itself changes to the layout of a phone. */
 const NARROW = "(max-width: 870px)";
@@ -57,6 +59,7 @@ export class HintsCard extends FullHouseCard<FullHouseCardConfig> {
     this.isOpen = false;
     // A machine that has stopped only reminds for a while.
     new EveryMinute(this);
+    new ReportWatch(this, (hass) => dangerTellers(this.home(hass), this.discovery(hass)));
   }
 
   static getStubConfig(): object {

@@ -18,6 +18,7 @@ import { topicHass } from "../../test/topics";
 import type { MomentContentView } from "../components/moment-content";
 import type { FullHouseConfig, MomentContent, PopupsConfig, PopupSection } from "../core/config";
 import { forgetDashboards } from "../core/shown-dashboard";
+import { forgetLastReports } from "../core/topics/last-report";
 import { accentStyle } from "../core/accent";
 import type { StyleName } from "../core/tokens";
 import type { HomeAssistant, LovelaceCard, LovelaceCardConfig } from "../core/types";
@@ -73,6 +74,7 @@ const button = (popup: Element, label: string): HTMLElement =>
   find(popup, `button[aria-label="${label}"]`);
 
 afterEach(() => {
+  forgetLastReports();
   document.querySelector("fh-popup")?.remove();
   document.body.replaceChildren();
   delete window.loadCardHelpers;
@@ -387,8 +389,6 @@ describe("all hints", () => {
     fixtureHass({ living: "Living room" }, entities);
 
   it.each([
-    ["a danger", "binary_sensor.smoke", [smoke()], "off", "Detector"],
-    ["an alarm", "alarm_control_panel.alarm", [alarm], "disarmed", "Siren"],
     ["a battery", "sensor.a_battery", [battery("a", "8")], "90", "a"],
     ["a part", "sensor.black", [ink("Black")], "80", "Printer"],
     ["a fault", "vacuum.robot", robot, "docked", "Robot"],
@@ -417,6 +417,36 @@ describe("all hints", () => {
     expect(lines(popup)).toEqual([`${name} Not reachable`]);
   });
 
+  it.each([
+    [
+      "detector",
+      "binary_sensor.smoke",
+      [smoke()],
+      "off",
+      "Detector",
+      "Smoke · Detector not reachable Living room",
+    ],
+    [
+      "alarm system",
+      "alarm_control_panel.alarm",
+      [alarm],
+      "disarmed",
+      "Siren",
+      "Alarm · Alarm system not reachable",
+    ],
+  ])("keep a danger while the %s is silent", async (_, id, entities, good, name, text) => {
+    const hass = homeWith(...entities);
+    const popup = await open(hass, { hints: true });
+    for (const state of ["unavailable", "unknown"]) {
+      await show(popup, withState(hass, id, state));
+      expect(lines(popup)).toEqual([`${name} ${text}`]);
+      expect(looks(popup)).toEqual([[false, true, "mdi:alert-outline"]]);
+    }
+    await show(popup, withState(hass, id, good));
+    expect(lines(popup)).toEqual([`${name} Done`]);
+    expect(looks(popup)).toEqual([[true, false, "mdi:check"]]);
+  });
+
   it("are not done while one of several that told the problem is silent", async () => {
     let hass = homeWith(smoke("smoke_a"), smoke("smoke_b"), ink("Black"), ink("Cyan"));
     const popup = await open(hass, { hints: true });
@@ -430,7 +460,7 @@ describe("all hints", () => {
     await says("sensor.black", "unavailable");
     await says("binary_sensor.smoke_b", "off");
     expect(await says("sensor.cyan", "90")).toEqual([
-      "Detector Not reachable",
+      "Detector Smoke · Detector not reachable Living room",
       "Printer Not reachable",
     ]);
     await says("binary_sensor.smoke_a", "off");
