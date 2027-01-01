@@ -197,7 +197,7 @@ export const hu: Locale = {
   rooms_note_taken_over:
     "A szobákat Ön rendezi el az irányítópulton. A név, az ikon és a szín minden kártyára érvényes.",
   no_rooms: "Még nincsenek szobák. Rendelje hozzá az eszközeit területekhez a Home Assistantban.",
-  room_color: "Szín (a Lámpafény és a Szobaszínek stílusban látszik)",
+  room_color: "Szín (a Lámpafény, a Szobaszínek és az Égbolt stílusban látszik)",
   automatic_color: "Automatikus szín",
   sort_by_name: "Rendezés név szerint",
   hidden_devices: "Elrejtett eszközök",
@@ -677,7 +677,7 @@ export const hu: Locale = {
   as_room: "Üresen: mint a szobánál",
   as_device: "Üresen: mint az eszköznél",
   room_color_note:
-    "Választás nélkül: mint a szobánál. Az Égbolt, az Egyszerű és a Téma stílus nem mutat szobaszíneket.",
+    "Választás nélkül: mint a szobánál. Az Egyszerű és a Téma stílus nem mutat szobaszíneket.",
   wide: "Kétszer olyan széles",
   subtitle: "Második sor",
   subtitle_note: "Üresen: ami a szobában történik, például „2 lámpa ég”",

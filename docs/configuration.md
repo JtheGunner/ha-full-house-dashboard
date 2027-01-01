@@ -66,7 +66,7 @@ strategy:
 | `weather`      | Weather entity                                                                                                                    | The first one found                                                  |
 | `room_order`   | Area ids, in the order you want; the others follow by name. The first one gets a wide tile                                        | By name; the room with the most devices comes first, on a wide tile  |
 | `hide`         | Entities to leave out everywhere                                                                                                  | Nothing is hidden                                                    |
-| `rooms`        | Per area id: `name`, `icon`, `color` as `"r, g, b"` (seen in `lamplight` and `rooms`), `hide`                                     | Name and icon of the area                                            |
+| `rooms`        | Per area id: `name`, `icon`, `color` as `"r, g, b"` (seen in `lamplight`, `rooms` and, while a light is on, `sky`), `hide`        | Name and icon of the area                                            |
 | `moment`       | An area on the home view that shows what matters now, by time, date or calendar, see [Moment](#moment)                            | The area is not there                                                |
 | `light_pairs`  | Lamps by the smart switches that give them their power, see [Lamp and switch](#lamp-and-switch)                                   | Both are lights of their own; the dashboard suggests to connect them |
 | `topics`       | What the topics show, see [Topics](#topics)                                                                                       | The dashboard decides                                                |
@@ -452,7 +452,7 @@ One room at a glance: name, temperature, whether somebody is there, what is goin
 | `room`               | Area id. Required                                                                                                               | The card asks you to choose a room                  |
 | `wide`               | `true`: up to five automatic buttons, and twice as wide in a view of the type sections. Elsewhere the view decides on the width | Normal width, up to three buttons                   |
 | `name`, `icon`       | Title and icon                                                                                                                  | Those of the room                                   |
-| `color`              | `"r, g, b"` or `[r, g, b]`. Seen in `lamplight` and `rooms`; no effect in `sky`, `focus` and `theme`                            | The colour of the room                              |
+| `color`              | `"r, g, b"` or `[r, g, b]`. Seen in `lamplight`, `rooms` and, while a light is on, `sky`; no effect in `focus` and `theme`      | The colour of the room                              |
 | `subtitle`           | Fixed second line. Wins over `subtitle_entity`                                                                                  | What goes on in the room, such as "2 lights on"     |
 | `subtitle_entity`    | Entity whose state is the second line                                                                                           | As above                                            |
 | `subtitle_attribute` | An attribute of `subtitle_entity` instead of its state                                                                          | The state                                           |

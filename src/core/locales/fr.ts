@@ -202,7 +202,7 @@ export const fr: Locale = {
   rooms_note_taken_over:
     "Vous disposez vous-même les pièces sur le tableau de bord. Le nom, l'icône et la couleur s'appliquent à toutes les cartes.",
   no_rooms: "Pas encore de pièces. Attribuez vos appareils à des pièces dans Home Assistant.",
-  room_color: "Couleur (visible avec Lueur des lampes et Couleurs des pièces)",
+  room_color: "Couleur (visible avec Lueur des lampes, Couleurs des pièces et Ciel)",
   automatic_color: "Couleur automatique",
   sort_by_name: "Trier par nom",
   hidden_devices: "Appareils masqués",
@@ -677,7 +677,7 @@ export const fr: Locale = {
   as_room: "Vide : comme pour la pièce",
   as_device: "Vide : comme pour l'appareil",
   room_color_note:
-    "Sans choix : comme pour la pièce. Les styles Ciel, Uni et Thème n'affichent pas les couleurs des pièces.",
+    "Sans choix : comme pour la pièce. Les styles Uni et Thème n'affichent pas les couleurs des pièces.",
   wide: "Deux fois plus large",
   subtitle: "Deuxième ligne",
   subtitle_note: "Vide : ce qui se passe dans la pièce, par exemple « 2 lumières allumées »",

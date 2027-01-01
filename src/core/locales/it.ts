@@ -198,7 +198,7 @@ export const it: Locale = {
   rooms_note_taken_over:
     "Sei tu a disporre le stanze sulla plancia. Nome, icona e colore valgono per tutte le schede.",
   no_rooms: "Ancora nessuna stanza. Assegna i tuoi dispositivi alle aree in Home Assistant.",
-  room_color: "Colore (visibile in Luce delle lampade e Colori delle stanze)",
+  room_color: "Colore (visibile in Luce delle lampade, Colori delle stanze e Cielo)",
   automatic_color: "Colore automatico",
   sort_by_name: "Ordina per nome",
   hidden_devices: "Dispositivi nascosti",
@@ -671,7 +671,7 @@ export const it: Locale = {
   as_room: "Vuoto: come nella stanza",
   as_device: "Vuoto: come nel dispositivo",
   room_color_note:
-    "Senza una scelta: come nella stanza. Gli stili Cielo, Tinta unita e Tema non mostrano i colori delle stanze.",
+    "Senza una scelta: come nella stanza. Gli stili Tinta unita e Tema non mostrano i colori delle stanze.",
   wide: "Larghezza doppia",
   subtitle: "Seconda riga",
   subtitle_note: "Vuoto: ciò che succede nella stanza, per esempio «2 luci accese»",

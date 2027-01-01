@@ -197,7 +197,7 @@ export const de: Locale = {
   rooms_note_taken_over:
     "Die Räume ordnest du selbst im Dashboard an. Name, Symbol und Farbe gelten für alle Karten.",
   no_rooms: "Noch keine Räume. Ordne deine Geräte in Home Assistant Bereichen zu.",
-  room_color: "Farbe (sichtbar in Lampenlicht und Raumfarben)",
+  room_color: "Farbe (sichtbar in Lampenlicht, Raumfarben und Himmel)",
   automatic_color: "Automatische Farbe",
   sort_by_name: "Nach Namen sortieren",
   hidden_devices: "Ausgeblendete Geräte",
@@ -661,7 +661,7 @@ export const de: Locale = {
   as_room: "Leer: wie beim Raum",
   as_device: "Leer: wie beim Gerät",
   room_color_note:
-    "Ohne Auswahl: wie beim Raum. Die Stile Himmel, Einfarbig und Theme zeigen keine Raumfarben.",
+    "Ohne Auswahl: wie beim Raum. Die Stile Einfarbig und Theme zeigen keine Raumfarben.",
   wide: "Doppelt so breit",
   subtitle: "Zweite Zeile",
   subtitle_note: "Leer: was im Raum läuft, zum Beispiel «2 Lichter an»",

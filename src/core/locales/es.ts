@@ -198,7 +198,7 @@ export const es: Locale = {
   rooms_note_taken_over:
     "Tú colocas las habitaciones en el panel de control. El nombre, el icono y el color se aplican a todas las tarjetas.",
   no_rooms: "Aún no hay habitaciones. Asigna tus dispositivos a áreas en Home Assistant.",
-  room_color: "Color (visible en Luz de lámparas y Colores de las habitaciones)",
+  room_color: "Color (visible en Luz de lámparas, Colores de las habitaciones y Cielo)",
   automatic_color: "Color automático",
   sort_by_name: "Ordenar por nombre",
   hidden_devices: "Dispositivos ocultos",
@@ -672,7 +672,7 @@ export const es: Locale = {
   as_room: "Vacío: como en la habitación",
   as_device: "Vacío: como en el dispositivo",
   room_color_note:
-    "Si no eliges nada: como en la habitación. Los estilos Cielo, Liso y Tema no muestran los colores de las habitaciones.",
+    "Si no eliges nada: como en la habitación. Los estilos Liso y Tema no muestran los colores de las habitaciones.",
   wide: "El doble de ancho",
   subtitle: "Segunda línea",
   subtitle_note: "Vacío: lo que pasa en la habitación, por ejemplo «2 luces encendidas»",

@@ -230,4 +230,16 @@ describe("the other languages", () => {
       expect(same.length, same.join(", ")).toBeLessThanOrEqual(15);
     },
   );
+
+  it.each(Object.entries(dictionaries))(
+    "names exactly the styles that show the colour of a room: %s",
+    (_, dictionary) => {
+      const texts = { ...en, ...dictionary };
+      for (const style of ["lamplight", "rooms", "sky"] as const)
+        expect(texts.room_color).toContain(texts[`style_name_${style}`]);
+      expect(texts.room_color_note).not.toContain(texts.style_name_sky);
+      for (const style of ["focus", "theme"] as const)
+        expect(texts.room_color_note).toContain(texts[`style_name_${style}`]);
+    },
+  );
 });
