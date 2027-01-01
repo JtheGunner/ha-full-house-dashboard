@@ -1,15 +1,18 @@
-import type { TopicName } from "../config";
+import type { FullHouseConfig, TopicName } from "../config";
 import type { Discovery } from "../discovery/discovery";
+import type { FieldTopic } from "../discovery/field-topics";
 import { topicOf, type Tile } from "../discovery/layout";
 import { BROWSERS } from "../discovery/integrations";
 import type { Thing } from "../discovery/inventory";
+import type { FieldName } from "../discovery/meanings";
 import type { Rated } from "../discovery/rating";
-import type { LocaleKey } from "../i18n";
+import { t } from "../i18n";
+import { fieldsOf, isFieldTopic, nameOfFieldTopic } from "../topics/field-pages";
 import { TOPIC_LOOKS } from "../topics/summary";
 import type { HomeAssistant } from "../types";
 
 /** People and fields have a heading of their own, because no topic decides about them. */
-export type Place = Tile["topic"] | "today" | "people" | "fields";
+export type Place = Tile["topic"] | FieldTopic | "today" | "people" | "fields";
 
 /** Where to find an entity again, built once per discovery. */
 export interface Index {
@@ -63,7 +66,13 @@ export const isBrowser = (hass: HomeAssistant, id: string): boolean =>
 export const isMissingInToday = ({ layout }: Discovery, { ability }: Rated): boolean =>
   topicOf(ability) === "today" && !layout.today;
 
-export const placeName = (place: Place): LocaleKey => {
-  if (place === "fields") return "found_no_page";
-  return place === "today" || place === "people" ? place : TOPIC_LOOKS[place].name;
-};
+/** The page of a field, where it has one. */
+export const placeOfField = ({ layout }: Discovery, name: FieldName): Place =>
+  layout.fieldTiles.find(({ topic }) => fieldsOf(topic).some((field) => field === name))?.topic ??
+  "fields";
+
+export function placeName(hass: HomeAssistant, config: FullHouseConfig, place: Place): string {
+  if (place === "fields") return t(hass, "found_no_page");
+  if (isFieldTopic(place)) return nameOfFieldTopic(hass, config, place);
+  return t(hass, place === "today" || place === "people" ? place : TOPIC_LOOKS[place].name);
+}

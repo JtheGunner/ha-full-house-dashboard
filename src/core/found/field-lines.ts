@@ -7,10 +7,16 @@ import { friendlyName, nameInRoom, nameOfDevice } from "../names";
 import { roomName } from "../topics/security";
 import type { HomeAssistant } from "../types";
 import { alikeAmong, platformOf } from "./alike";
-import { alikeSubject, fieldSubject, fieldText, sourceSubject } from "./field-choices";
+import {
+  alikeSubject,
+  fieldSubject,
+  fieldText,
+  nameOfField as fieldName,
+  sourceSubject,
+} from "./field-choices";
 import type { Context, FoundLine } from "./lines";
 import { pairSubject } from "./pair-choices";
-import { isBrowser } from "./places";
+import { isBrowser, placeOfField } from "./places";
 import { isIntegration, isPrivateSource } from "./private";
 import { integrationName } from "./rest";
 import { namesOf, suggestionsOf } from "./suggestions";
@@ -31,9 +37,13 @@ const nameOfSource = (hass: HomeAssistant, source: Source): string =>
     ? integrationName(hass, source.platform)
     : nameOfDevice(hass, source.values[0]!.entities[0]!);
 
-const nameOfField = (hass: HomeAssistant, name: FieldName, sources: Source[]): string => {
+const nameOfField = (
+  { hass, config }: Pick<Context, "hass" | "config">,
+  name: FieldName,
+  sources: Source[],
+): string => {
   const names = sources.map((source) => nameOfSource(hass, source));
-  const field = t(hass, FIELDS[name].name);
+  const field = fieldName(hass, config, name);
   return names.length > 0 ? `${field} · ${firstOf(hass, names, "sources_and_more")}` : field;
 };
 
@@ -82,7 +92,7 @@ function suggestedLines(context: Context): FoundLine[] {
     return {
       key,
       group: "suggested",
-      name: field ? nameOfField(hass, field.name, field.sources) : nameOfAlike(hass, sources),
+      name: field ? nameOfField(context, field.name, field.sources) : nameOfAlike(hass, sources),
       text,
       icon: field ? FIELDS[field.name].icon : SOURCE_ICON,
       // Never together: each is a question of its own.
@@ -118,22 +128,25 @@ function amountText(hass: HomeAssistant, sources: Source[]): string {
 }
 
 /** Each source of what is clear or accepted. */
-function sourceLines({ hass, discovery }: Context): FoundLine[] {
+function sourceLines(context: Context): FoundLine[] {
+  const { hass, config, discovery } = context;
   // Steps may be seen by everybody, also those of a watch that knows the pulse.
   const isPrivate = (field: Field, source: Source): boolean =>
     field.isPrivate ||
     (field.name === "activity" ? source.isPrivate : isPrivateSource(discovery, source));
+  const isHidden = ({ name }: Field): boolean =>
+    config.topics?.hide?.some((topic) => topic === name) === true;
   return discovery.fields.fields
-    .filter(({ status }) => status === "clear" || status === "accepted")
+    .filter((field) => ["clear", "accepted"].includes(field.status) && !isHidden(field))
     .flatMap((field) =>
       field.sources.map((source): FoundLine => {
         const { name, status } = field;
         const is = status === "clear" ? "recognised" : "accepted";
-        const text = fieldText(hass, { source: source.id }, { is, option: name });
+        const text = fieldText(context, { source: source.id }, { is, option: name });
         return {
           key: `source ${name} ${source.id}`,
           group: "shown",
-          place: "fields",
+          place: placeOfField(discovery, name),
           name: nameOfSource(hass, source),
           text,
           icon: FIELDS[name].icon,
@@ -165,7 +178,7 @@ function leftOutLines({ hass, config, discovery }: Context): FoundLine[] {
         return {
           ...shared,
           key: `left field ${name}`,
-          name: nameOfField(hass, name, named),
+          name: nameOfField({ hass, config }, name, named),
           icon: FIELDS[name].icon,
           kind: `left field ${name}`,
           subject: fieldSubject(name),

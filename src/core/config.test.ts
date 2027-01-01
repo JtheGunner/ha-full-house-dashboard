@@ -223,6 +223,15 @@ describe("the topics", () => {
     expect(check({ topics })).toThrow(`${path} needs entries such as`);
   });
 
+  it("names the pages of Projects and Technology, and shows them to everybody", () => {
+    const names = { development: "Work", technology: "Machines" };
+    const hide = ["development", "technology"];
+    expect(check({ topics: { names, hide, show_to_everyone: true } })).not.toThrow();
+    for (const wrong of [{ health: "Me" }, { development: " " }, { development: 1 }, "Work", []])
+      expect(check({ topics: { names: wrong } }), JSON.stringify(wrong)).toThrow("topics.names");
+    expect(check({ topics: { show_to_everyone: "yes" } })).toThrow("topics.show_to_everyone");
+  });
+
   it("hides only topics that exist", () => {
     expect(check({ topics: { hide: "today" } })).toThrow("topics.hide must be a list");
     expect(check({ topics: { hide: ["today", "energy"] } })).toThrow(/topics\.hide.*household/);

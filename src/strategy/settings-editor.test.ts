@@ -7,6 +7,7 @@ import {
   type FixtureEntity,
 } from "../../test/fixture";
 import { detector } from "../../test/homes/parts";
+import { repository, speedTest } from "../../test/homes/topic-pages";
 import { find, findAll, mount, textOf } from "../../test/mount";
 import type { StyleBackground } from "../core/background";
 import type { FullHouseConfig, MomentRule } from "../core/config";
@@ -540,6 +541,35 @@ describe("the link to what was found", () => {
     expect(await switches({ views: [] }, false)).toBe(1);
     expect(await switches({ full_house, views: [{ path: "topic-found" }] }, true)).toBe(1);
     expect(await switches({ full_house, views: [{ path: "home" }] }, true)).toBe(0);
+  });
+});
+
+describe("the pages Projects and Technology", () => {
+  const group = "[data-group=topic_projects_technology]";
+
+  it("can be named and shown to everybody, where the home has something of them", async () => {
+    const element = await editor({}, [...repository("notes"), ...speedTest()]);
+    expect(find<Form>(element, `${group} ha-form`).data).toEqual({
+      development: "",
+      technology: "",
+      show_to_everyone: false,
+    });
+    await fill(element, group, { development: "Work" });
+    await fill(element, group, { show_to_everyone: true });
+    await fill(element, group, { development: "  " });
+    await fill(element, group, { show_to_everyone: false });
+    expect(saved).toEqual([
+      { type, topics: { names: { development: "Work" } } },
+      { type, topics: { names: { development: "Work" }, show_to_everyone: true } },
+      { type, topics: { show_to_everyone: true } },
+      { type },
+    ]);
+  });
+
+  it("have no settings in another home, unless there are some", async () => {
+    expect(findAll(await editor(), group)).toHaveLength(0);
+    const topics = { names: { technology: "Machines" } };
+    expect(findAll(await editor({ topics }), group)).toHaveLength(1);
   });
 });
 

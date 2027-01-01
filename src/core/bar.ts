@@ -1,7 +1,15 @@
-import { viewPath, type FullHouseConfig, type TopicName } from "./config";
+import { viewPath, type FullHouseConfig, type PageField, type TopicName } from "./config";
+import type { FieldTopic } from "./discovery/field-topics";
 import type { Layout, Tile } from "./discovery/layout";
 import { t } from "./i18n";
 import { HOME_PATH, TOPIC_PATHS } from "./navigate";
+import {
+  FIELD_TOPIC_ICONS,
+  FIELD_TOPICS,
+  fieldsOf,
+  maySeeFieldTopics,
+  nameOfFieldTopic,
+} from "./topics/field-pages";
 import { TOPIC_LOOKS } from "./topics/summary";
 import type { HomeAssistant } from "./types";
 
@@ -24,6 +32,10 @@ const TOPICS = ["household", "security", "home"] as const;
 export const topicAt = (path: string): Tile["topic"] | undefined =>
   TOPICS.find((topic) => TOPIC_PATHS[topic] === path);
 
+/** The same for the pages of fields of life. */
+export const fieldTopicAt = (path: string): FieldTopic | undefined =>
+  FIELD_TOPICS.find((topic) => TOPIC_PATHS[topic] === path);
+
 /**
  * Every page that the bar can show, in the order without a setting. What was found and what has no
  * room belong to the home page, as rooms do.
@@ -31,7 +43,7 @@ export const topicAt = (path: string): Tile["topic"] | undefined =>
 export function pagesOf(
   hass: HomeAssistant,
   config: FullHouseConfig,
-  { today, tiles }: Pick<Layout, "today" | "tiles">,
+  { today, tiles, fieldTiles }: Pick<Layout, "today" | "tiles" | "fieldTiles">,
 ): Page[] {
   const topics = TOPICS.filter((topic) => tiles.some((tile) => tile.topic === topic));
   const own = (config.views ?? []).map((view, index) => ({ view, path: viewPath(view, index) }));
@@ -44,6 +56,11 @@ export function pagesOf(
       path: TOPIC_PATHS[topic],
       icon: TOPIC_LOOKS[topic].icon,
     })),
+    ...fieldTiles.map(({ topic }) => ({
+      title: nameOfFieldTopic(hass, config, topic),
+      path: TOPIC_PATHS[topic],
+      icon: FIELD_TOPIC_ICONS[topic],
+    })),
     ...own
       .filter(({ view }) => !view.subview)
       .map(({ view: { title, icon, visible }, path }) => ({ title, path, icon, visible })),
@@ -51,8 +68,10 @@ export function pagesOf(
 }
 
 /** The topics of a page; it is hidden with all of them. */
-function topicsAt(path: string): TopicName[] {
+function topicsAt(path: string): (TopicName | PageField)[] {
   if (path === TOPIC_PATHS.today) return ["today"];
+  const fieldTopic = fieldTopicAt(path);
+  if (fieldTopic) return fieldsOf(fieldTopic);
   const topic = topicAt(path);
   if (!topic) return [];
   return topic === "home" ? ["household", "security"] : [topic];
@@ -94,7 +113,18 @@ export function pagesInBar(
   const isLeftOut = (path: string): boolean =>
     path !== HOME_PATH && config.bar?.hide?.includes(path) === true;
   const shown = existingPages(config, pages, hasPage).filter(
-    (page) => isVisible(page, hass) && !isLeftOut(page.path),
+    (page) =>
+      isVisible(page, hass) &&
+      !isLeftOut(page.path) &&
+      (fieldTopicAt(page.path) === undefined || maySeeFieldTopics(hass, config)),
   );
-  return shown.length < 2 ? [] : sortedPages(config, shown);
+  return shown.length < 2
+    ? []
+    : sortedPages(config, shown).map((page) => named(hass, config, page));
+}
+
+/** A saved dashboard has the names of its pages from when it was taken over. */
+function named(hass: HomeAssistant, config: FullHouseConfig, page: Page): Page {
+  const topic = fieldTopicAt(page.path);
+  return topic ? { ...page, title: nameOfFieldTopic(hass, config, topic) } : page;
 }
