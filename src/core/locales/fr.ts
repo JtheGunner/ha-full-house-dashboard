@@ -224,7 +224,7 @@ export const fr: Locale = {
   release: "Dissocier",
   pair_same: "Choisissez deux lumières différentes.",
   pair_taken: "L'un des deux est déjà associé. Dissociez d'abord cette paire.",
-  pair_other_area: "Les deux doivent être dans la même pièce, ou dans aucune.",
+  pair_other_area: "Impossible tant qu’ils sont dans des pièces différentes.",
   pages_note:
     "Toutes les pages de ce tableau de bord. Certaines apparaissent d'elles-mêmes dès qu'il y a assez à montrer ; sans nom choisi, elles gardent le nom habituel. L'œil ne masque une page que dans la barre du bas.",
   pages_note_by_hand:
@@ -307,6 +307,7 @@ export const fr: Locale = {
   figure_open: "Tickets ouverts",
   figure_solved: "Tickets résolus",
   figure_solved_week: "Tickets résolus en 7 jours",
+  figure_of_projects: { one: "{known} sur {count} projet", other: "{known} sur {count} projets" },
   commits_month: { one: "{count} commit ce mois-ci", other: "{count} commits ce mois-ci" },
   commits_week: { one: "{count} commit en 7 jours", other: "{count} commits en 7 jours" },
   tickets_open: { one: "{count} ticket ouvert", other: "{count} tickets ouverts" },
@@ -587,6 +588,31 @@ export const fr: Locale = {
   keep_apart: "Ne pas associer",
   found_connected: "Désormais une seule lumière",
   found_apart: "Non associés",
+  machine_cooling: "Réfrigérateur ou congélateur",
+  machine_dishwasher: "Lave-vaisselle",
+  machine_washing_machine: "Lave-linge",
+  found_machine_cooling:
+    "Un réfrigérateur ou un congélateur est-il branché ici ? Sa consommation y ressemble. Dans ce cas, sa carte n'a pas d'interrupteur, car un appui pourrait l'éteindre.",
+  found_machine_dishwasher:
+    "Un lave-vaisselle est-il branché ici ? Sa consommation y ressemble. Dans ce cas, sa carte n'a pas d'interrupteur, car un appui pourrait arrêter un programme.",
+  found_machine_washing_machine:
+    "Un lave-linge est-il branché ici ? Sa consommation y ressemble. Dans ce cas, sa carte n'a pas d'interrupteur, car un appui pourrait arrêter un programme.",
+  is_machine: "Oui",
+  is_no_machine: "Non",
+  found_rooms: "Pièce supposée",
+  found_rooms_note:
+    "L'historique révèle où se trouvent ces appareils, même s'ils n'avaient pas de pièce dans Home Assistant. Ce que vous n'y enregistrez pas n'est connu que de ce tableau de bord.",
+  found_room_reason: "{room}, car cela correspond à {device}",
+  found_room_maybe: "Peut-être {room} : cela semble correspondre à {device}",
+  store_room: "Enregistrer dans Home Assistant",
+  wrong_room: "Pas là",
+  found_room_stored: "Enregistré dans Home Assistant : {room}",
+  found_room_stored_file:
+    "Enregistré dans Home Assistant : {room}. Pour pouvoir l'annuler ici plus tard, copiez d'abord les lignes ci-dessous dans le fichier.",
+  found_room_refused: "Aucune pièce n'est supposée",
+  found_room_assumed: "Supposé : {room}",
+  ask_again: "Redemander",
+  found_asks_again: "La question peut être reposée",
   found_where: "Où le classer ?",
   leave_all_out: "Tout exclure",
   add_source: "Ajouter",
@@ -595,6 +621,10 @@ export const fr: Locale = {
   found_unsure: "À vérifier",
   found_unsure_note:
     "Le tableau de bord n'a reconnu ces éléments qu'en partie et ne les utilise donc pas dans les rubriques. Appuyez sur un nom pour voir l'appareil.",
+  found_feeds: "Lampes derrière un interrupteur",
+  found_feeds_note:
+    "L'historique révèle que ces lampes ne sont alimentées que lorsque l'interrupteur est allumé. C'est seulement à titre d'information.",
+  found_fed_by: "Alimentée par {device}",
   found_sockets: "Prises de machines",
   found_sockets_note:
     "Ces prises et interrupteurs mesurent la consommation ou en commandent d'autres qui le font. Ils commandent eux-mêmes une machine ou en alimentent peut-être une, car les deux sont dans la même pièce ou l'un d'eux n'a pas de pièce. Sans choix de votre part, leurs cartes n'ont pas d'interrupteur, car un simple appui pourrait arrêter un programme. Avec un interrupteur sur la carte, un appui suffit, sans confirmation.",
@@ -666,7 +696,7 @@ export const fr: Locale = {
   found_settled: "Réglé par un autre choix",
   found_not_saved: "Non enregistré, voir ci-dessous",
   found_yaml:
-    "Ce tableau de bord se trouve dans un fichier YAML, que Home Assistant ne peut pas modifier. Placez ceci dans votre fichier sous strategy:, à la place de topics ou light_pairs s'il s'y trouve déjà.",
+    "Ce tableau de bord se trouve dans un fichier YAML, que Home Assistant ne peut pas modifier. Placez ceci dans votre fichier sous strategy:, à la place de topics, light_pairs ou assumed_rooms s'il s'y trouve déjà.",
   found_same_kind: "{things} du même type",
   found_programs: { one: "{count} machine", other: "{count} machines" },
   found_cleaners: { one: "{count} robot", other: "{count} robots" },
@@ -796,6 +826,10 @@ export const fr: Locale = {
   config_presence: "doit contenir des entrées comme person.ada: binary_sensor.ada_home",
   config_fields: "doit contenir des entrées comme development: show ou health: leave_out",
   config_sources: "doit contenir des entrées comme github: development ou github: leave_out",
+  config_machines:
+    "a besoin d'entrées comme switch.kitchen_socket: dishwasher, avec cooling, dishwasher, washing_machine ou false",
+  config_assumed_rooms:
+    "nécessite des entrées composées de l’identifiant d’un appareil et de false ou de l’identifiant d’une pièce",
   config_light_pairs:
     "doit contenir des entrées comme light.hall_switch: light.hall_lamp, ou false à la place de la lampe",
   config_light_pair_twice: "contient une lumière qui figure déjà dans une autre entrée",

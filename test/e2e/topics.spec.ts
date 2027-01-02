@@ -244,8 +244,9 @@ test("a page renamed in the settings has its name on tile, title and bar", async
   const places = await pageRows(dialog).evaluateAll((rows) =>
     rows.map((row) => (row as HTMLElement).dataset.key),
   );
-  const top = (await field.boundingBox())!.y;
   await press(field);
+  // The press may scroll the field clear of the footer, so its place counts from here.
+  const top = (await field.boundingBox())!.y;
   // Every letter changes the name of the row, which is drawn anew around the field.
   for (const [index, letter] of [...typed].entries()) {
     await page.keyboard.type(letter);

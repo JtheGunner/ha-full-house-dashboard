@@ -66,7 +66,7 @@ export class FieldCard extends FullHouseCard<FieldCardConfig> {
         TOPIC_PATHS[config.topic],
         html`<span class="name">${nameOfPage(hass, this.dashboard, config.topic)}</span>
           <span class="figure">${figure}</span>
-          <span class="label">${line}</span>`,
+          ${line ? html`<span class="label">${line}</span>` : nothing}`,
       )}
     </div>`;
   }

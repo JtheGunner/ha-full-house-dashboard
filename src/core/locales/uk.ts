@@ -269,7 +269,7 @@ export const uk: Locale = {
   release: "Роз’єднати",
   pair_same: "Виберіть два різні світильники.",
   pair_taken: "Один із двох уже з’єднаний. Спочатку роз’єднайте ту пару.",
-  pair_other_area: "Обидва мають бути в одній зоні або обидва без зони.",
+  pair_other_area: "Неможливо, доки вони в різних зонах.",
   pages_note:
     "Усі сторінки цієї панелі. Деякі з’являються самі, коли для них достатньо даних; без власної назви вони зберігають звичайну. Око приховує сторінку лише на смузі внизу.",
   pages_note_by_hand:
@@ -380,6 +380,12 @@ export const uk: Locale = {
   figure_open: "Відкриті задачі",
   figure_solved: "Вирішені задачі",
   figure_solved_week: "Задачі, вирішені за 7 днів",
+  figure_of_projects: {
+    one: "{known} з {count} проєкту",
+    few: "{known} з {count} проєктів",
+    many: "{known} з {count} проєктів",
+    other: "{known} з {count} проєкту",
+  },
   commits_month: {
     one: "{count} коміт цього місяця",
     few: "{count} коміти цього місяця",
@@ -785,6 +791,31 @@ export const uk: Locale = {
   keep_apart: "Не з’єднувати",
   found_connected: "Тепер один світильник",
   found_apart: "Не з’єднано",
+  machine_cooling: "Холодильник або морозильник",
+  machine_dishwasher: "Посудомийна машина",
+  machine_washing_machine: "Пральна машина",
+  found_machine_cooling:
+    "Сюди під’єднано холодильник або морозильник? Споживання на це схоже. Тоді на картці немає перемикача, бо один дотик міг би його вимкнути.",
+  found_machine_dishwasher:
+    "Сюди під’єднано посудомийну машину? Споживання на це схоже. Тоді на картці немає перемикача, бо один дотик міг би перервати програму.",
+  found_machine_washing_machine:
+    "Сюди під’єднано пральну машину? Споживання на це схоже. Тоді на картці немає перемикача, бо один дотик міг би перервати програму.",
+  is_machine: "Так",
+  is_no_machine: "Ні",
+  found_rooms: "Припущена кімната",
+  found_rooms_note:
+    "Історія показує, де ці пристрої, хоча в Home Assistant у них не було кімнати. Про те, чого ви туди не збережете, знає лише ця панель.",
+  found_room_reason: "{room}, бо пов’язано з: {device}",
+  found_room_maybe: "Можливо, {room}: схоже, пов’язано з: {device}",
+  store_room: "Зберегти в Home Assistant",
+  wrong_room: "Не там",
+  found_room_stored: "Збережено в Home Assistant: {room}",
+  found_room_stored_file:
+    "Збережено в Home Assistant: {room}. Щоб пізніше скасувати це тут, спершу скопіюйте рядки нижче у файл.",
+  found_room_refused: "Кімната не припускається",
+  found_room_assumed: "Припускається: {room}",
+  ask_again: "Запитати знову",
+  found_asks_again: "Можна запитати знову",
   found_where: "До чого це належить?",
   leave_all_out: "Вилучити все",
   add_source: "Додати",
@@ -793,6 +824,10 @@ export const uk: Locale = {
   found_unsure: "Під питанням",
   found_unsure_note:
     "Ці пристрої панель розпізнала лише частково, тому не використовує їх у категоріях. Торкніться назви, щоб переглянути пристрій.",
+  found_feeds: "Лампи за вимикачем",
+  found_feeds_note:
+    "Історія показує, що ці лампи мають живлення, лише поки вимикач увімкнено. Це лише для відома.",
+  found_fed_by: "Живлення від: {device}",
   found_sockets: "Розетки побутової техніки",
   found_sockets_note:
     "Ці розетки й вимикачі вимірюють потужність або керують іншими, які її вимірюють. Вони самі вмикають і вимикають техніку чи, можливо, живлять її: вони розташовані в одній кімнаті з нею, або ж для розетки чи техніки кімнату не вказано. Доки ви не вирішите інакше, на їхніх картках немає перемикача, бо один дотик може перервати програму. Якщо додати перемикач на картку, він спрацьовує від одного дотику, без підтвердження.",
@@ -868,7 +903,7 @@ export const uk: Locale = {
   found_settled: "Вирішено іншим вашим вибором",
   found_not_saved: "Не збережено, див. нижче",
   found_yaml:
-    "Ця панель зберігається у файлі YAML, який Home Assistant не може змінити. Додайте це у свій файл до блоку strategy:, замінивши topics або light_pairs, якщо він там уже є.",
+    "Ця панель зберігається у файлі YAML, який Home Assistant не може змінити. Додайте це у свій файл до блоку strategy:, замінивши topics, light_pairs або assumed_rooms, якщо він там уже є.",
   found_same_kind: "{things} одного типу",
   found_programs: {
     one: "{count} побутовий прилад",
@@ -1071,6 +1106,9 @@ export const uk: Locale = {
   config_presence: "потребує записів, наприклад person.ada: binary_sensor.ada_home",
   config_fields: "потребує записів, наприклад development: show або health: leave_out",
   config_sources: "потребує записів, наприклад github: development або github: leave_out",
+  config_machines:
+    "потребує записів на зразок switch.kitchen_socket: dishwasher, зі значенням cooling, dishwasher, washing_machine або false",
+  config_assumed_rooms: "потребує записів з ID пристрою та false або ID зони",
   config_light_pairs:
     "потребує записів, наприклад light.hall_switch: light.hall_lamp, або false замість лампи",
   config_light_pair_twice: "містить світильник, який уже є в іншому записі",

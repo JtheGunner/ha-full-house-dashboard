@@ -154,6 +154,14 @@ export interface Repair {
   commit: string;
   /** Every build the repair was checked with, the lowest supported version always among them. */
   checkedWith: { build: string; result: Verdict["result"] }[];
+  /** The same in parts. What is missing was not run. */
+  details?: {
+    build: string;
+    looks?: Verdict["result"];
+    browserTests?: Verdict["result"];
+    /** How many browser tests had to pass. */
+    count: number;
+  }[];
   /** Why it was turned down; a repair that loosens or deletes a test always is. */
   rejected?: string;
   /**

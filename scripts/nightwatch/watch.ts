@@ -1,15 +1,17 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { browserTests } from "./browser-tests.ts";
 import { differencesBetween, identityOf } from "./difference.ts";
 import { installBuild } from "./builds.ts";
 import { HAND_MADE } from "./hand-made.ts";
 import { isBreak, isDoubt, judge } from "./judge.ts";
+import { compareBrowserTests } from "./playwright-tests.ts";
 import { record } from "./record.ts";
 import { exitOnSignals } from "./stopping.ts";
 import type { Recording } from "./recording.ts";
 import type { Build, Comparison, Difference, Subject } from "./types.ts";
+
+const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 
 /** Our own dashboard, whose browser tests are run as well. Build it before. */
 export const DASHBOARD: Subject = {
@@ -93,10 +95,13 @@ async function compareTwice(
       }
   }
   const { failures } = round;
+  let ran: Comparison["tests"];
   if (subject.hasBrowserTests) {
-    const tests = await browserTests(before, after, join(folder, "browser-tests"));
+    const builds = { before, after, subject: subject.name };
+    const tests = await compareBrowserTests(REPOSITORY, builds, join(folder, "browser-tests"));
     differences = [...differences, ...tests.differences];
     failures.push(...tests.failures);
+    ran = tests.tests;
   }
   const seen = { before: round.before.unseen, after: round.after.unseen };
   return {
@@ -107,6 +112,7 @@ async function compareTwice(
     failures,
     unseen: [...new Set([...seen.before, ...seen.after])],
     announced: round.after.announced,
+    ...(ran && { tests: ran }),
   };
 }
 

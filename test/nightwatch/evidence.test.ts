@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mayMerge, mayRepair } from "../../scripts/nightwatch/may-merge";
+import { evidenceOf, mayRepair, NEVER_SHOWN } from "../../scripts/nightwatch/evidence";
 import { hashOf, type Checked } from "../../scripts/nightwatch/stages";
 import type { Verdict } from "../../scripts/nightwatch/types";
 import { buildOf, MISSING_PICKER, SUBJECT } from "./builds";
@@ -23,13 +23,22 @@ const CHECKED: Checked = {
   flags: [],
   checkedWith: [BAD.id, ...VERSIONS].map((build) => ({ build, result: "fine" })),
   isComplete: true,
+  versions: [BAD.id, ...VERSIONS],
+  ownTests: [],
+  details: [],
 };
+/** What is open besides what no check can show. */
 const ask = (checked: object, verdict: object = {}, versions = VERSIONS): string[] =>
-  mayMerge({ ...VERDICT, ...verdict }, { ...CHECKED, ...checked }, versions);
+  evidenceOf({ ...VERDICT, ...verdict }, { ...CHECKED, ...checked }, versions).notShown.filter(
+    (text) => text !== NEVER_SHOWN,
+  );
 
-describe("a repair may be merged without a person", () => {
-  it("when everything is there and good", () => {
+describe("what the owner is told about a repair", () => {
+  it("is what was shown, and always what no check can show", () => {
     expect(ask({})).toEqual([]);
+    const { shown, notShown } = evidenceOf(VERDICT, CHECKED, VERSIONS);
+    expect(notShown).toEqual([NEVER_SHOWN]);
+    for (const id of [BAD.id, ...VERSIONS]) expect(shown.join()).toContain(id);
   });
 
   it.each<[string, object]>([
@@ -45,27 +54,32 @@ describe("a repair may be merged without a person", () => {
       "an unclear version",
       { checkedWith: [...CHECKED.checkedWith, { build: BAD.id, result: "unclear" }] },
     ],
-  ])("but not with %s", (_, checked) => {
+  ])("says what is open with %s", (_, checked) => {
     expect(ask(checked)).not.toEqual([]);
   });
 
-  it("but not when anything is missing", () => {
-    for (const name of Object.keys(CHECKED).filter((key) => !["ref", "title"].includes(key)))
+  it("says what is open when anything is missing", () => {
+    for (const name of Object.keys(CHECKED).filter(
+      (key) => !["ref", "title", "versions", "ownTests", "details"].includes(key),
+    ))
       expect(ask({ [name]: undefined }), name).not.toEqual([]);
     for (const name of ["comparison", "result", "reasons"])
       expect(ask({}, { [name]: undefined }), name).not.toEqual([]);
-    expect(mayMerge(undefined, CHECKED, VERSIONS)).not.toEqual([]);
-    expect(mayMerge(VERDICT, undefined, VERSIONS)).not.toEqual([]);
+    expect(evidenceOf(undefined, CHECKED, VERSIONS).notShown.length).toBeGreaterThan(1);
+    expect(evidenceOf(VERDICT, undefined, VERSIONS)).toMatchObject({ shown: [] });
     expect(ask({}, {}, [])).not.toEqual([]);
     expect(ask({}, {}, [""])).not.toEqual([]);
   });
 
-  it.each(["unclear", "fine", "other"])("but not after a verdict that is %s", (result) => {
-    expect(ask({}, { result })).not.toEqual([]);
-    expect(mayRepair({ ...VERDICT, result })).not.toEqual([]);
-  });
+  it.each(["unclear", "fine", "other"])(
+    "names a verdict that is %s, and then nothing is repaired",
+    (result) => {
+      expect(ask({}, { result })).not.toEqual([]);
+      expect(mayRepair({ ...VERDICT, result })).not.toEqual([]);
+    },
+  );
 
-  it("but not when the run that found it failed", () => {
+  it("names a run that failed, and then nothing is repaired", () => {
     const comparison = { ...VERDICT.comparison, failures: ["no download"] };
     expect(ask({}, { comparison })).not.toEqual([]);
     expect(mayRepair(VERDICT)).toEqual([]);

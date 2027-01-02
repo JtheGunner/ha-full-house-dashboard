@@ -1,3 +1,5 @@
+import { areaIdOf, areasAmong, assumedRooms, type AssumedAreas } from "./assumed-rooms";
+import { groupMembers } from "./groups";
 import {
   entityIdOf,
   entityIdSet,
@@ -7,9 +9,10 @@ import {
 } from "./config";
 import { BROWSERS } from "./discovery/integrations";
 import { factOf } from "./discovery/inventory";
-import { isDeviceOfPerson } from "./discovery/value-kinds";
+import { isDeviceOfPerson, isOfPersonDespiteClass } from "./discovery/value-kinds";
 import { languageOf } from "./i18n";
-import { activePairs, areaIdOf, partsOfLight, shownId, type LightPairs } from "./light-pairs";
+import { activePairs, partsOfLight, sharedAreas, shownId, type LightPairs } from "./light-pairs";
+import type { Relation } from "./relations/types";
 import { roomGroups, type DeviceGroup } from "./room-groups";
 import { reportedState } from "./state";
 import { ROOM_COLORS } from "./tokens";
@@ -42,6 +45,11 @@ export interface Home {
   problems: string[];
   /** As in the rooms, and also those without an area. */
   lightPairs: LightPairs;
+  /**
+   * The rooms of what has none in Home Assistant: assumed for a device, or taken from the other part
+   * of a pair. Missing where there is none.
+   */
+  assumedAreas?: AssumedAreas;
   weather?: string;
 }
 
@@ -150,11 +158,12 @@ function foldLights(
   const ids = [...new Set(all.map((id) => shownId({ lightPairs }, id)))].sort();
   const members: Record<string, string[]> = {};
   for (const id of ids) {
-    const list = hass.states[id]?.attributes.entity_id;
-    if (!Array.isArray(list)) continue;
+    const list = groupMembers(hass, id);
+    if (!list) continue;
     const inside = ids.filter(
       (other) =>
-        other !== id && partsOfLight({ lightPairs }, other).some((part) => list.includes(part)),
+        other !== id &&
+        partsOfLight({ lightPairs }, other).some((part) => part && list.includes(part)),
     );
     if (inside.length > 0) members[id] = inside;
   }
@@ -205,6 +214,7 @@ class HomeBuilder {
   constructor(
     private readonly hass: HomeAssistant,
     private readonly config: FullHouseConfig,
+    private readonly relations: readonly Relation[],
   ) {
     this.hiddenIds = new Set((config.hide ?? []).map(entityIdOf));
     this.screens = screenLights(hass);
@@ -230,11 +240,14 @@ class HomeBuilder {
       main.map((entry) => entry.entity_id).filter((id) => domainOf(id) === "light"),
     );
     const isLamp = (id: string): boolean => lights.has(id) && !this.screens.has(id);
+    const rooms = assumedRooms(this.hass, this.relations, this.config.hide);
     const lightPairs = activePairs(this.hass, this.config, isLamp);
+    const ofDevices = areasAmong(rooms, this.config);
+    const assumed = { ...ofDevices, ...sharedAreas(this.hass, lightPairs, ofDevices) };
     const leftOut = entityIdSet(this.config.topics?.leave_out);
     const byArea = new Map<string, string[]>();
     for (const entry of main) {
-      const area = areaIdOf(this.hass, entry.entity_id);
+      const area = areaIdOf(this.hass, entry.entity_id, assumed);
       if (!area) continue;
       const list = byArea.get(area);
       if (list) list.push(entry.entity_id);
@@ -243,6 +256,7 @@ class HomeBuilder {
     return {
       rooms: this.rooms(byArea, lightPairs),
       lightPairs,
+      ...(Object.keys(assumed).length > 0 && { assumedAreas: assumed }),
       batteries: this.batteries(known),
       problems: main
         .map((entry) => entry.entity_id)
@@ -367,8 +381,11 @@ class HomeBuilder {
 
   private batteries(known: HassEntityRegistryEntry[]): string[] {
     const perDevice = new Map<string, string>();
-    for (const { entity_id: id, device_id: device } of known) {
+    for (const entry of known) {
+      const { entity_id: id, device_id: device } = entry;
       if (this.classOf(id) !== "battery") continue;
+      // The energy of a body is no battery that anybody could charge, and nobody else's business.
+      if (isOfPersonDespiteClass(factOf(this.hass, id, entry, undefined, 0))) continue;
       const key = device ?? id;
       if (!perDevice.has(key) || domainOf(id) === "sensor") perDevice.set(key, id);
     }
@@ -435,10 +452,19 @@ class HomeBuilder {
   }
 
   private isDeviceOfPerson(device: string): boolean {
-    const { owners, sources } = this.config.topics ?? {};
-    if (owners?.[device] || ["activity", "health"].includes(sources?.[device] ?? "")) return true;
+    const { owners, sources = {} } = this.config.topics ?? {};
+    const entry = this.hass.entities[device];
+    const entries = this.byDevice.get(device) ?? (entry ? [entry] : []);
+    // As everywhere, the choice about a device wins over the one about its integration.
+    const choices = Object.hasOwn(sources, device)
+      ? [sources[device]]
+      : entries.map(({ platform, entity_category }) =>
+          entity_category ? undefined : sources[platform ?? ""],
+        );
+    if (owners?.[device] || choices.some((choice) => choice === "activity" || choice === "health"))
+      return true;
     return isDeviceOfPerson(
-      (this.byDevice.get(device) ?? [])
+      entries
         .filter((entry) => this.hass.states[entry.entity_id])
         .map((entry, index) => factOf(this.hass, entry.entity_id, entry, undefined, index)),
     );
@@ -449,8 +475,13 @@ class HomeBuilder {
   }
 }
 
-export function buildHome(hass: HomeAssistant, config: FullHouseConfig): Home {
-  return new HomeBuilder(hass, config).build();
+/** `relations` tell the rooms of devices that have none; without them, such devices are in no room. */
+export function buildHome(
+  hass: HomeAssistant,
+  config: FullHouseConfig,
+  relations: readonly Relation[] = [],
+): Home {
+  return new HomeBuilder(hass, config, relations).build();
 }
 
 /** Batteries that need attention, by level or by the device's own warning. */
@@ -507,6 +538,6 @@ export function batteryOf(hass: HomeAssistant, entityId: string): number | undef
 }
 
 export function roomOf(hass: HomeAssistant, home: Home, entityId: string): Room | undefined {
-  const area = areaIdOf(hass, entityId);
+  const area = areaIdOf(hass, entityId, home.assumedAreas);
   return home.rooms.find((room) => room.id === area);
 }

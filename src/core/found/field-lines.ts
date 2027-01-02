@@ -17,6 +17,7 @@ import {
 } from "./field-choices";
 import { ownerText } from "./choices";
 import type { Context, FoundLine } from "./lines";
+import { machineLine } from "./machine-lines";
 import { pairSubject } from "./pair-choices";
 import { isBrowser, placeOfField } from "./places";
 import { isIntegration, isPrivateSource } from "./private";
@@ -157,9 +158,10 @@ function suggestedLines(context: Context): FoundLine[] {
   const { hass, discovery, offered, now } = context;
   const suggestions = suggestionsOf(hass, discovery, now, offered);
   for (const item of suggestions) for (const name of namesOf(item)) offered.set(name, item.key);
-  return suggestions.map(({ key, device, pair, field, sources }): FoundLine => {
+  return suggestions.map(({ key, device, pair, plug, field, sources }): FoundLine => {
     if (device) return personalLine(context, device, key);
     if (pair) return pairLine(context, key, pair);
+    if (plug) return machineLine(context, key, plug);
     const text = field ? amountText(hass, field.sources) : reasonFor(hass, sources[0]!);
     return {
       key,
@@ -201,13 +203,16 @@ function amountText(hass: HomeAssistant, sources: Source[]): string {
 
 /** Each source of what is clear or accepted. What tells about a person has lines of its own. */
 function sourceLines(context: Context): FoundLine[] {
-  const { hass, config, discovery } = context;
+  const { hass, config, discovery, closed } = context;
   const isHidden = ({ name }: Field): boolean =>
     config.topics?.hide?.some((topic) => topic === name) === true;
   return discovery.fields.fields
     .filter(
       (field) =>
-        ["clear", "accepted"].includes(field.status) && !field.isPrivate && !isHidden(field),
+        ["clear", "accepted"].includes(field.status) &&
+        !field.isPrivate &&
+        !isHidden(field) &&
+        !closed.isField(field.name),
     )
     .flatMap((field) =>
       field.sources.map((source): FoundLine => {
@@ -232,14 +237,14 @@ function sourceLines(context: Context): FoundLine[] {
     );
 }
 
-function leftOutLines({ hass, config, discovery }: Context): FoundLine[] {
+function leftOutLines({ hass, config, discovery, closed }: Context): FoundLine[] {
   const { fields, leftOut } = discovery.fields;
   const text = t(hass, "found_by_user");
   const isAdmin = hass.user?.is_admin === true;
   const shared = { group: "left_out", text, things: "found_field_sources", shared: text } as const;
   return [
     ...fields
-      .filter(({ name }) => config.topics?.fields?.[name] === "leave_out")
+      .filter(({ name }) => config.topics?.fields?.[name] === "leave_out" && !closed.isField(name))
       .map(({ name, status, sources, isPrivate }): FoundLine => {
         // With a source by hand, only that one is known here, and it is not left out.
         const known = status === "left_out" ? sources : [];
@@ -259,7 +264,9 @@ function leftOutLines({ hass, config, discovery }: Context): FoundLine[] {
       }),
     // Together, because one that is still left out would answer for one that was taken back.
     ...[...alikeAmong(leftOut).values()].flatMap((alike): FoundLine[] => {
-      const sources = isAdmin ? alike : alike.filter((it) => !isPrivateSource(discovery, it));
+      const sources = isAdmin
+        ? alike
+        : alike.filter((it) => !isPrivateSource(discovery, it) && !closed.isSource(it));
       if (sources.length === 0) return [];
       return [
         {

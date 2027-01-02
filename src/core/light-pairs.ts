@@ -1,3 +1,5 @@
+import { areaIdOf, type AssumedAreas } from "./assumed-rooms";
+import { groupMembers } from "./groups";
 import type { FullHouseConfig } from "./config";
 import type { Home, Room } from "./home-model";
 import {
@@ -8,6 +10,7 @@ import {
   isStarting,
   type LampValues,
 } from "./lamp-values";
+import type { Relation } from "./relations/types";
 import { canDim } from "./state";
 import type { HassEntityState, HomeAssistant } from "./types";
 
@@ -17,13 +20,6 @@ import type { HassEntityState, HomeAssistant } from "./types";
  */
 export type LightPairs = Record<string, string>;
 export type WithPairs = Pick<Home, "lightPairs">;
-
-/** The area of an entity: its own, else that of its device. */
-export function areaIdOf(hass: HomeAssistant, entityId: string): string | undefined {
-  const entry = hass.entities[entityId];
-  const device = entry?.device_id ? hass.devices[entry.device_id] : undefined;
-  return entry?.area_id ?? device?.area_id ?? undefined;
-}
 
 /** The pairs that count now; one with a hidden or missing part rests until that part is back. */
 export function activePairs(
@@ -36,9 +32,39 @@ export function activePairs(
       typeof pair[1] === "string" &&
       isShown(pair[0]) &&
       isShown(pair[1]) &&
-      areaIdOf(hass, pair[0]) === areaIdOf(hass, pair[1]),
+      canShareRoom(hass, pair[0], pair[1]),
   );
   return Object.fromEntries(pairs);
+}
+
+/** Whether two lights can be one: not while Home Assistant has them in different areas. */
+export function canShareRoom(hass: HomeAssistant, first: string, second: string): boolean {
+  const [one, other] = [areaIdOf(hass, first), areaIdOf(hass, second)];
+  return !one || !other || one === other;
+}
+
+/**
+ * A pair is in one room. A part without an area of its own takes that of the other part, else one
+ * that is assumed for either, that of the switch first.
+ */
+export function sharedAreas(
+  hass: HomeAssistant,
+  pairs: LightPairs,
+  assumed: AssumedAreas,
+): AssumedAreas {
+  return Object.fromEntries(
+    Object.entries(pairs).flatMap(([switchId, lampId]) => {
+      const area =
+        areaIdOf(hass, switchId) ??
+        areaIdOf(hass, lampId) ??
+        areaIdOf(hass, switchId, assumed) ??
+        areaIdOf(hass, lampId, assumed);
+      if (!area) return [];
+      return [switchId, lampId]
+        .filter((id) => !areaIdOf(hass, id))
+        .map((id): [string, string] => [id, area]);
+    }),
+  );
 }
 
 /** The id under which an entity is shown: a lamp is part of the light of its switch. */
@@ -178,6 +204,8 @@ export interface PairableLights {
   roomId: string;
   switchId: string;
   lampId: string;
+  /** Whether the past of both says so, and not only that there are no others in the room. */
+  isFromPast?: true;
 }
 
 function isSwitchOnly(state: HassEntityState | undefined): boolean {
@@ -186,23 +214,48 @@ function isSwitchOnly(state: HassEntityState | undefined): boolean {
 }
 
 /**
- * Rooms with exactly one light that only switches and exactly one lamp that does more, on different
+ * What the past says: with this switch the lamp vanished and returned. A switch that feeds several
+ * lamps makes no pair, because a pair has one lamp.
+ */
+function feedersOf(relations: readonly Relation[]): { switchId: string; lampId: string }[] {
+  const feeds = relations.filter(({ relation, shown }) => relation === "feeds" && shown);
+  return feeds
+    .filter(({ a }) => feeds.filter((other) => other.a === a).length === 1)
+    .map(({ a, b }) => ({ switchId: a, lampId: b }));
+}
+
+/**
+ * Pairs that the past of the lights tells. In the other rooms, those with exactly one light that only switches and exactly one lamp that does more, on different
  * devices. With more of either, nothing would tell which belong together.
  */
 export function pairableIn(
   hass: HomeAssistant,
   config: Pick<FullHouseConfig, "light_pairs">,
   rooms: Pick<Room, "id" | "lights" | "lightMembers">[],
+  relations: readonly Relation[] = [],
 ): PairableLights[] {
   const settled = new Set<string | false>(Object.entries(config.light_pairs ?? {}).flat());
   const isGroup = (id: string): boolean =>
-    Array.isArray(hass.states[id]?.attributes.entity_id) || hass.entities[id]?.platform === "group";
-  return rooms.flatMap(({ id: roomId, lights, lightMembers }) => {
+    groupMembers(hass, id) !== undefined || hass.entities[id]?.platform === "group";
+  const feeders = feedersOf(relations);
+  // Where the past knows the switch of a lamp, or the lamp of a switch, nothing is guessed.
+  const known = new Set(
+    relations
+      .filter(({ relation, shown }) => relation === "feeds" && shown)
+      .flatMap(({ a, b }) => [a, b]),
+  );
+  return rooms.flatMap(({ id: roomId, lights, lightMembers }): PairableLights[] => {
     const all = new Set([...lights, ...Object.values(lightMembers).flat()]);
     const open = [...all].filter((id) => !settled.has(id) && !isGroup(id));
+    const told = feeders.filter(
+      ({ switchId, lampId }) =>
+        open.includes(switchId) && open.includes(lampId) && isSwitchOnly(hass.states[switchId]),
+    );
+    if (told.length > 0) return told.map((pair) => ({ roomId, ...pair, isFromPast: true }));
     const [switchId, ...otherSwitches] = open.filter((id) => isSwitchOnly(hass.states[id]));
     const [lampId, ...otherLamps] = open.filter((id) => canDim(hass.states[id]));
     if (!switchId || !lampId || otherSwitches.length > 0 || otherLamps.length > 0) return [];
+    if (known.has(switchId) || known.has(lampId)) return [];
     const device = hass.entities[switchId]?.device_id;
     const other = hass.entities[lampId]?.device_id;
     return device && other && device !== other ? [{ roomId, switchId, lampId }] : [];

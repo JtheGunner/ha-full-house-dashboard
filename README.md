@@ -106,7 +106,7 @@ It also recognises sensors about energy, media and the environment. Where it can
 |     | Where                                                                                          | What you can change                                                                                                                                                                                       |
 | --- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 🏠  | The gear beside the title of every page, or **Edit dashboard** in the menu                     | Title, weather, style, backgrounds and colours, rooms, moment area, lamps with a switch, hidden devices, left-out hints, all pages with their names and their order in the bar, names and icons of popups |
-| 🔎  | **What was found**, at the end of the page of a topic and of the settings                      | What the topics show, suggestions, such as a lamp and its switch as one light, and which sockets have a switch                                                                                            |
+| 🔎  | **What was found**, at the end of the page of a topic and of the settings                      | What the topics show, suggestions, such as a lamp and its switch as one light, rooms for devices without one, machines behind smart plugs, and which sockets have a switch                                |
 | ⚙️  | The same gear after "Take control"                                                             | Title, weather, style, backgrounds and colours, look of the rooms, moment area, lamps with a switch, hidden devices, left-out hints, names of the automatic pages, the bar, names and icons of popups     |
 | 💬  | **Customise popup**, at the end of every device popup                                          | What a popup shows, for one device or for all of its kind                                                                                                                                                 |
 | 🃏  | Your own pages under **Edit dashboard**; **Add card** and **Edit card** in any other dashboard | Single cards: what they show and what a tap does, see [cards](docs/configuration.md#cards)                                                                                                                |
@@ -131,7 +131,7 @@ Choose one under **Style and background** in the settings (the gear beside the t
 
 Each style can also have a background of your own: a colour, a gradient or a picture, for the whole day or only for its morning, day, evening or night, and text stays legible in front of it.
 
-🖼️ Open the gear beside the title and unfold **Style and background**, or see [own backgrounds](docs/configuration.md#own-backgrounds) for YAML.
+🖼️ Open the gear beside the title and open **Style and background**, or see [own backgrounds](docs/configuration.md#own-backgrounds) for YAML.
 
 <div align="center">
 <img src="docs/images/style-rooms.png" alt="The home view in the style rooms" width="32%">

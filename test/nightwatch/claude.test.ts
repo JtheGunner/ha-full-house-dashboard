@@ -28,6 +28,14 @@ describe("Claude runs without a person and", () => {
     expect(valueOf(args, "--max-budget-usd")).toBe("2.00");
   });
 
+  it("may not write to the repository of its worktree, nor to what it only needs", () => {
+    const args = argumentsFor({ ...REQUEST, needed: ["/repository/.git"] }, "/own");
+    const { sandbox } = JSON.parse(valueOf(args, "--settings"));
+    expect(sandbox.filesystem.denyWrite).toEqual([
+      ...["/builds/new/homeassistant", "/repository/.git", "/work/.git"],
+    ]);
+  });
+
   it("has no web and reads its folders alone", () => {
     const args = argumentsFor(REQUEST, "/own");
     expect(args.join(" ")).not.toContain("Web");

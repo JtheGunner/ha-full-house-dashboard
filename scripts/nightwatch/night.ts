@@ -2,7 +2,8 @@ import { writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { mayRepair } from "./may-merge.ts";
+import { mayRepair } from "./evidence.ts";
+import { cleanTexts, readFinding } from "./finding.ts";
 import { goodBuilds, newNight, readRecords, recordOf, summaryOf, writeRecord } from "./report.ts";
 import type { Finding } from "./stages.ts";
 import type {
@@ -116,9 +117,13 @@ export async function runNight(
       return { before, after };
     });
     const comparison = await run("compare", () =>
-      tools.compare(tools.subject, before, after, join(folder, "watch")),
+      tools.compare(tools.subject, before, after, join(folder, "watch/pictures")),
     );
-    verdict = await run("judge", () => Promise.resolve(tools.judge(comparison)));
+    verdict = await run("judge", () => {
+      const found = tools.judge(comparison);
+      writeFileSync(join(folder, "watch/verdict.json"), JSON.stringify(found, null, 2));
+      return Promise.resolve(found);
+    });
     if (!tools.subject.hasBrowserTests) leaveOut("browser tests");
     else
       await run("browser tests", () =>
@@ -126,15 +131,16 @@ export async function runNight(
           ? Promise.resolve()
           : Promise.reject(new Error("They did not run to their end")),
       );
-    writeFileSync(join(folder, "watch/verdict.json"), JSON.stringify(verdict, null, 2));
     if (mayRepair(verdict).length) leaveOut("cause");
-    else {
-      const finding: Finding = {
-        verdict,
-        cause: await run("cause", () => tools.findCause(verdict!, join(folder, "work/cause"))),
-      };
-      writeFileSync(join(folder, "watch/finding.json"), JSON.stringify(finding, null, 2));
-    }
+    else
+      await run("cause", async () => {
+        const cause = await tools.findCause(verdict!, join(folder, "work/cause"));
+        const finding: Finding = { verdict: verdict!, cause };
+        const text = JSON.stringify(cleanTexts(finding), null, 2);
+        // Better now than when the repair reads it.
+        readFinding(text, join(folder, "watch/pictures"));
+        writeFileSync(join(folder, "watch/finding.json"), text);
+      });
   } catch (error) {
     // The step says why already, unless it happened between two of them.
     if (!steps.some(({ state }) => state === "failed"))

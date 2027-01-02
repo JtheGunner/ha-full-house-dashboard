@@ -264,7 +264,7 @@ export const pl: Locale = {
   release: "Rozłącz",
   pair_same: "Wybierz dwa różne światła.",
   pair_taken: "Jedno z nich jest już połączone. Najpierw rozłącz tę parę.",
-  pair_other_area: "Oba muszą być w tym samym obszarze albo oba bez obszaru.",
+  pair_other_area: "Niemożliwe, dopóki są w różnych obszarach.",
   pages_note:
     "Wszystkie strony tego panelu. Niektóre pojawiają się same, gdy jest co pokazać; bez własnej nazwy zachowują zwykłą. Oko ukrywa stronę tylko na pasku na dole.",
   pages_note_by_hand:
@@ -375,6 +375,12 @@ export const pl: Locale = {
   figure_open: "Otwarte zgłoszenia",
   figure_solved: "Rozwiązane zgłoszenia",
   figure_solved_week: "Zgłoszenia rozwiązane w 7 dni",
+  figure_of_projects: {
+    one: "{known} z {count} projektu",
+    few: "{known} z {count} projektów",
+    many: "{known} z {count} projektów",
+    other: "{known} z {count} projektu",
+  },
   commits_month: {
     one: "{count} commit w tym miesiącu",
     few: "{count} commity w tym miesiącu",
@@ -780,6 +786,31 @@ export const pl: Locale = {
   keep_apart: "Nie łącz",
   found_connected: "Teraz jedno światło",
   found_apart: "Niepołączone",
+  machine_cooling: "Lodówka lub zamrażarka",
+  machine_dishwasher: "Zmywarka",
+  machine_washing_machine: "Pralka",
+  found_machine_cooling:
+    "Czy jest tu podłączona lodówka lub zamrażarka? Wskazuje na to pobór mocy. Jeśli tak, karta nie ma przełącznika, bo jedno dotknięcie mogłoby ją wyłączyć.",
+  found_machine_dishwasher:
+    "Czy jest tu podłączona zmywarka? Wskazuje na to pobór mocy. Jeśli tak, karta nie ma przełącznika, bo jedno dotknięcie mogłoby przerwać program.",
+  found_machine_washing_machine:
+    "Czy jest tu podłączona pralka? Wskazuje na to pobór mocy. Jeśli tak, karta nie ma przełącznika, bo jedno dotknięcie mogłoby przerwać program.",
+  is_machine: "Tak",
+  is_no_machine: "Nie",
+  found_rooms: "Przyjęte pomieszczenie",
+  found_rooms_note:
+    "Historia zdradza, gdzie są te urządzenia, choć nie miały pomieszczenia w Home Assistant. O tym, czego tam nie zapiszesz, wie tylko ten pulpit.",
+  found_room_reason: "{room}, bo pasuje do: {device}",
+  found_room_maybe: "Może {room}: wydaje się pasować do: {device}",
+  store_room: "Zapisz w Home Assistant",
+  wrong_room: "Nie tam",
+  found_room_stored: "Zapisano w Home Assistant: {room}",
+  found_room_stored_file:
+    "Zapisano w Home Assistant: {room}. Aby móc to tutaj później cofnąć, najpierw skopiuj poniższe wiersze do pliku.",
+  found_room_refused: "Nie przyjęto pomieszczenia",
+  found_room_assumed: "Przyjęto: {room}",
+  ask_again: "Pytaj ponownie",
+  found_asks_again: "Można zapytać ponownie",
   found_where: "Do czego to należy?",
   leave_all_out: "Pomiń wszystkie",
   add_source: "Dodaj",
@@ -788,6 +819,10 @@ export const pl: Locale = {
   found_unsure: "Niepewne",
   found_unsure_note:
     "Panel rozpoznał to tylko częściowo, więc nie używa tego w tematach. Dotknij nazwy, aby zobaczyć urządzenie.",
+  found_feeds: "Lampy za włącznikiem",
+  found_feeds_note:
+    "Historia zdradza, że te lampy mają prąd tylko wtedy, gdy włącznik jest włączony. To tylko informacja.",
+  found_fed_by: "Zasilanie z: {device}",
   found_sockets: "Gniazdka urządzeń z programem",
   found_sockets_note:
     "Te gniazdka i przełączniki mierzą pobór mocy lub przełączają inne, które go mierzą. Same włączają i wyłączają urządzenie z programem albo być może je zasilają, bo oba są w tym samym pokoju lub jedno z nich nie ma pokoju. Dopóki nie zdecydujesz inaczej, ich karty nie mają przełącznika, bo jedno dotknięcie mogłoby przerwać program. Gdy karta ma przełącznik, jedno dotknięcie przełącza bez pytania.",
@@ -864,7 +899,7 @@ export const pl: Locale = {
   found_settled: "Rozstrzygnięte przez inny wybór",
   found_not_saved: "Nie zapisano, zobacz poniżej",
   found_yaml:
-    "Ten panel jest zapisany w pliku YAML, którego Home Assistant nie może zmienić. Umieść ten kod w swoim pliku pod strategy:, w miejsce topics lub light_pairs, jeśli już tam jest.",
+    "Ten panel jest zapisany w pliku YAML, którego Home Assistant nie może zmienić. Umieść ten kod w swoim pliku pod strategy:, w miejsce topics, light_pairs lub assumed_rooms, jeśli już tam jest.",
   found_same_kind: "{things} tego samego rodzaju",
   found_programs: {
     one: "{count} urządzenie z programem",
@@ -1065,6 +1100,10 @@ export const pl: Locale = {
   config_presence: "wymaga wpisów takich jak person.ada: binary_sensor.ada_home",
   config_fields: "wymaga wpisów takich jak development: show lub health: leave_out",
   config_sources: "wymaga wpisów takich jak github: development lub github: leave_out",
+  config_machines:
+    "wymaga wpisów takich jak switch.kitchen_socket: dishwasher, z cooling, dishwasher, washing_machine lub false",
+  config_assumed_rooms:
+    "wymaga wpisów z identyfikatorem urządzenia i false lub identyfikatorem obszaru",
   config_light_pairs:
     "wymaga wpisów takich jak light.hall_switch: light.hall_lamp lub false zamiast lampy",
   config_light_pair_twice: "zawiera światło, które jest już w innym wpisie",

@@ -20,8 +20,8 @@ const MOST_CONNECTIONS = 20;
 const MOST_AT_ONCE = 3;
 /** Of an answer, in tokens. Claude Code is told the same, see `claude.ts`. */
 const LONGEST_ANSWER = 32_000;
-/** Text has three or four bytes for a token, and seldom fewer than two. */
-const BYTES_FOR_TOKEN = 2;
+/** What the API may add to a request by itself, such as how tools are used. */
+const TOKENS_ADDED = 2_000;
 /** More than the largest picture takes. */
 const TOKENS_FOR_IMAGE = 8_000;
 
@@ -62,7 +62,8 @@ const dollarsFor = (price: Price, usage: Usage): number => {
 /** The most that a request can cost. */
 function mostFor({ body, images, isForAnHour, longest }: ApiRequest, price: Price): number {
   const bytes = images.reduce((rest, length) => rest - length, Buffer.byteLength(body));
-  const written = bytes / BYTES_FOR_TOKEN + images.length * TOKENS_FOR_IMAGE;
+  // No token has less than a byte. Usual text has three or four, so this is far too much, but certain.
+  const written = bytes + images.length * TOKENS_FOR_IMAGE + TOKENS_ADDED;
   const writtenForAnHour = isForAnHour ? written : 0;
   return dollarsFor(price, { input: 0, output: longest, cacheRead: 0, written, writtenForAnHour });
 }

@@ -1,13 +1,14 @@
 // @vitest-environment node
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { expect, it } from "vitest";
 
-const MODULE = join(process.cwd(), "scripts/nightwatch/stopping.ts");
+const COMMAND = join(process.cwd(), "scripts/nightwatch/command.ts");
+const STOPPING = join(process.cwd(), "scripts/nightwatch/stopping.ts");
 
 const isRunning = (pid: number): boolean => {
   try {
@@ -20,23 +21,26 @@ const isRunning = (pid: number): boolean => {
 it.each(["SIGINT", "SIGTERM"] as const)(
   "ends a child and its own children on %s",
   async (signal) => {
-    const script = join(mkdtempSync(join(tmpdir(), "stopping-")), "parent.mjs");
+    const folder = mkdtempSync(join(tmpdir(), "stopping-"));
+    const script = join(folder, "parent.mjs");
+    const started = join(folder, "pids");
     writeFileSync(
       script,
-      `import { spawn } from "node:child_process";
-     import { endGroupWithUs, exitOnSignals } from ${JSON.stringify(MODULE)};
+      `import { run } from ${JSON.stringify(COMMAND)};
+     import { exitOnSignals } from ${JSON.stringify(STOPPING)};
      exitOnSignals();
-     const grandchild = 'console.log(require("node:child_process").spawn("sleep", ["60"]).pid)';
-     const child = spawn("node", ["-e", grandchild], {
-       detached: true,
-       stdio: ["ignore", "pipe", "ignore"],
-     });
-     endGroupWithUs(child);
-     child.stdout.once("data", (text) => console.log(child.pid + " " + String(text).trim()));`,
+     const child = \`
+       const { spawn } = require("node:child_process");
+       const { pid } = spawn("sleep", ["60"], { stdio: "ignore" });
+       require("node:fs").writeFileSync(process.argv[1], process.pid + " " + pid);
+       setInterval(() => {}, 1000);\`;
+     await run(["node", "-e", child, process.argv[2]]);`,
     );
-    const parent = spawn("node", [script], { stdio: ["ignore", "pipe", "inherit"] });
-    const [line] = (await once(parent.stdout, "data")) as [Buffer];
-    const pids = String(line).trim().split(" ").map(Number);
+    const parent = spawn("node", [script, started], { stdio: ["ignore", "ignore", "inherit"] });
+    const readPids = (): number[] =>
+      existsSync(started) ? readFileSync(started, "utf8").split(" ").map(Number) : [];
+    for (let attempt = 0; attempt < 100 && readPids().length < 2; attempt++) await sleep(50);
+    const pids = readPids();
     expect(pids.map(isRunning)).toEqual([true, true]);
     parent.kill(signal);
     await once(parent, "exit");

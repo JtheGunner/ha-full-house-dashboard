@@ -10,8 +10,10 @@ import type { Cause, Repair, Subject, Verdict } from "./types.ts";
  * hand each other files alone:
  *
  * 1. `propose` has the sign-in of Claude and reads the repository. It leaves a patch.
- * 2. `check` has no secrets and runs what the patch changes. It leaves the patch that it checked, with
- *    the built file in it, and what it found.
+ * 2. `check` has no secrets. It is made of steps that can be jobs of their own again: `assemble.ts`
+ *    makes the patch that is checked, with the built file in it, and runs no code of anybody;
+ *    `check-part.ts` runs the repair and Home Assistant and can leave nothing but results; `conclude.ts`
+ *    puts these together.
  * 3. `publish` may write to the repository. It runs nothing of the patch and takes exactly the one that
  *    was checked.
  */
@@ -60,8 +62,8 @@ export interface Objection {
   isForPerson?: boolean;
 }
 
-/** What the second stage leaves for one base. */
-export interface Checked {
+/** What is checked from then on. No code of Home Assistant or of the repair ran where it was made. */
+export interface Assembled {
   /** The branch, tag or commit as it was named, and the commit it was. */
   ref: string;
   base: string;
@@ -73,12 +75,36 @@ export interface Checked {
   title: string;
   objections: Objection[];
   flags: string[];
-  checkedWith: Repair["checkedWith"];
-  /** Every check was run as usual, none left out or replaced. */
+  /** Ids of the builds it has to work with, the new one first. */
+  versions: string[];
+  /** New or changed browser tests of the repair, which have to pass as well. */
+  ownTests: string[];
+  /** Nothing of the checks is left out or replaced. */
   isComplete: boolean;
 }
 
+/** What one part of the checks found. */
+export interface PartResult {
+  /** See `partsOf`. */
+  part: string;
+  /** Hash of the patch that was checked. */
+  sha256: string;
+  objections: Objection[];
+  /** What came out with one version; none for a part that has nothing to do with a version. */
+  result?: Verdict["result"];
+  /** How many browser tests had to pass. */
+  tests?: number;
+}
+
+/** What the second stage leaves for one base. */
+export interface Checked extends Assembled {
+  checkedWith: Repair["checkedWith"];
+  details: NonNullable<Repair["details"]>;
+}
+
 export const hashOf = (patch: string): string => createHash("sha256").update(patch).digest("hex");
+
+export const lastLines = (text: string): string => text.trim().split("\n").slice(-40).join("\n");
 
 /** Writes what a stage leaves. The patch has a file of its own, so that it can be read. */
 export function save<T extends { patch: string }>(folder: string, name: string, result: T): void {

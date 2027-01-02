@@ -60,16 +60,17 @@ interface Opener {
 
 /** A part of an integration, with what stands above it. */
 interface Part {
-  title: LocaleKey;
+  title: string;
   content: TemplateResult;
 }
 
 /** What is known of a line that is no longer among those that need the user. */
-function settled(hass: HomeAssistant, line: FieldLine): FieldLine {
+function settled(hass: HomeAssistant, line: FieldLine): FieldLine | undefined {
   const isKnown = [line.opens || line.entity]
     .flat()
     .every((id) => reportedState(hass, id) !== undefined);
   const after = line.after?.(hass) ?? (isKnown ? "done" : "silent");
+  if (after === "told") return undefined;
   return { ...line, ...SETTLED[after](hass), level: undefined, isWarning: false };
 }
 /** Silence does not say that something is done, nor does a build that only started again. */
@@ -269,7 +270,7 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
         )}
         ${others === nothing ? nothing : html`<div class="column">${others}</div>`}
       </div>`;
-    const heading = (key: LocaleKey): TemplateResult => listHeading(t(hass, key), isShared);
+    const heading = (text: string): TemplateResult => listHeading(text, isShared);
     const parts = only && this.contentOf(hass, development, only, MAX_LINES);
     return html`<div class="columns">
       <div class="column">${needs}</div>
@@ -301,7 +302,7 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
       ${listHeading(integrationName(hass, source.platform), isShared)}
       ${[figures, list].map((part) =>
         part
-          ? html`<p class="caption">${t(hass, part.title)}</p>
+          ? html`<p class="caption">${part.title}</p>
               ${part.content}`
           : nothing,
       )}
@@ -339,10 +340,15 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
       lines: hidden,
     };
     return {
-      ...(figures.length > 0 && { figures: { title, content: this.figures(figures) } }),
+      ...(figures.length > 0 && {
+        figures: { title: t(hass, title), content: this.figures(figures) },
+      }),
       ...(lines.length > 0 && {
         list: {
-          title: first.length > 0 ? "title_recently_active" : "field_development",
+          title:
+            first.length > 0
+              ? t(hass, "title_recently_active")
+              : nameOfTopic(hass, this.dashboard, "development"),
           content: this.list(hass, shown, [opener]),
         },
       }),
