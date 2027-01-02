@@ -1,10 +1,9 @@
-import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { startBrowser } from "./playwright-tests.ts";
 import { mayRepair } from "./evidence.ts";
-import { withinBudget, type Budget } from "./budget.ts";
+import { withinBudget, type Budget, marksOf } from "./budget.ts";
 import { askClaude, type Answer, type Request } from "./claude.ts";
 import { OWN_FILES } from "./guard.ts";
 import { run as runCommand, type Run } from "./command.ts";
@@ -42,15 +41,6 @@ export interface ProposeOptions extends Project {
   confine?: Confine;
   run?: Run;
 }
-
-const MOST_MARKS = 50;
-
-/** What a break is recognized by in the record of the costs: when it began, and each thing it breaks. */
-export const marksOf = ({ verdict, cause }: Finding): string[] =>
-  [
-    `since ${cause.firstBad.id}`,
-    ...verdict.reasons.map(({ kind, where }) => `${kind} ${where}`).slice(0, MOST_MARKS),
-  ].map((text) => createHash("sha256").update(text).digest("hex").slice(0, 16));
 
 /** The first stage: Claude works in a fresh worktree, and what it changed is taken as a patch. */
 export async function propose(

@@ -1,5 +1,6 @@
 // @vitest-environment node
 import {
+  cpSync,
   existsSync,
   linkSync,
   mkdirSync,
@@ -10,6 +11,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -85,4 +87,32 @@ describe("what is taken from the user that Claude works as", () => {
       expect(existsSync(to.proposal)).toBe(false);
     }
   });
+});
+
+describe("the stages that run after Claude", () => {
+  it("need nothing but our own programs, as no package lies where only root can write", () => {
+    const folder = mkdtempSync(join(tmpdir(), "night-watch-"));
+    try {
+      const own = join(import.meta.dirname, "../../scripts/nightwatch");
+      cpSync(own, join(folder, "scripts"), {
+        recursive: true,
+        filter: (path) => !path.includes("node_modules"),
+      });
+      writeFileSync(join(folder, "package.json"), '{"type":"module"}');
+      const text = readFileSync(join(own, "stage.ts"), "utf8");
+      const needed = ["take", "scan"].flatMap((name) => {
+        const [body = ""] = new RegExp(`async ${name}\\(.*?\\n  \\},`, "s").exec(text) ?? [];
+        return [...body.matchAll(/import\("\.\/(.+?)"\)/g)].map(([, file]) => file!);
+      });
+      expect(needed).toContain("take.ts");
+      expect(needed).toContain("key-scan.ts");
+      const code = ["stage.ts", ...needed].map((file) => `await import("./scripts/${file}");`);
+      execFileSync(process.execPath, ["--input-type=module", "--eval", code.join("")], {
+        cwd: folder,
+        stdio: "pipe",
+      });
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  }, 60_000);
 });

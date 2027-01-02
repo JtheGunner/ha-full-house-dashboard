@@ -201,7 +201,7 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
   /** After everything that Claude started has ended: takes what it left from its user. */
   async take(root) {
     const { takeFrom } = await import("./take.ts");
-    const { marksOf } = await import("./propose.ts");
+    const { marksOf } = await import("./budget.ts");
     const { spentAt } = await import("./claude.ts");
     const { claude, proposal, costs } = foldersIn(root);
     takeFrom({

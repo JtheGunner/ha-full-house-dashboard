@@ -1,6 +1,7 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
+import type { Finding } from "./stages.ts";
 
 export interface Budget {
   /** Every run of Claude, one line each. Kept from run to run. */
@@ -113,3 +114,12 @@ export async function withinBudget<T extends { dollars: number }>(
 }
 
 export class BudgetReached extends Error {}
+
+const MOST_MARKS = 50;
+
+/** What a break is recognized by in the record of the costs: when it began, and each thing it breaks. */
+export const marksOf = ({ verdict, cause }: Finding): string[] =>
+  [
+    `since ${cause.firstBad.id}`,
+    ...verdict.reasons.map(({ kind, where }) => `${kind} ${where}`).slice(0, MOST_MARKS),
+  ].map((text) => createHash("sha256").update(text).digest("hex").slice(0, 16));
