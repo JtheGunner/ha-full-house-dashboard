@@ -245,7 +245,7 @@ function isForEverybody(hass: HomeAssistant, id: string): boolean {
   // A warning about the heart has the class of a fault, but is none of the device.
   if (
     fact.deviceClass === "problem" &&
-    isAboutPerson({ ...fact, domain: "sensor", deviceClass: "" })
+    isAboutPerson({ ...fact, domain: "sensor", deviceClass: "", category: undefined })
   )
     return false;
   return (

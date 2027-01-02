@@ -5,7 +5,7 @@
  */
 import type { Discovery } from "../discovery/discovery";
 import { hasPageValues, isMe, type PersonalDevice } from "../discovery/personal";
-import { DAILY_KINDS, type DailyKind, type ValueKind } from "../discovery/value-kinds";
+import { DAILY_KINDS, isOfOneDay, type DailyKind, type ValueKind } from "../discovery/value-kinds";
 import { DURATIONS, reportedNumber, reportedState } from "../state";
 import type { HomeAssistant } from "../types";
 import type { KnownPast } from "./activity-store";
@@ -17,6 +17,7 @@ import {
   valueAt,
   valueOf,
   withNow,
+  type CounterHints,
   type DailyTotals,
   type Past,
 } from "./past-values";
@@ -220,6 +221,12 @@ function startsDaily(hass: HomeAssistant, id: string): boolean {
   return Number.isFinite(start) && homeTime(hass, dayOf(hass, new Date(start))).getTime() === start;
 }
 
+/** What a sensor says itself of how it counts. */
+const hintsOf = (hass: HomeAssistant, id: string): CounterHints => ({
+  isDaily: startsDaily(hass, id),
+  isNamedDaily: isOfOneDay(hass.entities[id]?.translation_key ?? ""),
+});
+
 /** What one sensor of steps says. */
 interface Steps {
   device: PersonalDevice;
@@ -238,7 +245,7 @@ function stepsOf(context: Context, device: PersonalDevice, id: string): Steps {
   const value = reportedNumber(hass, id);
   const sync = syncOf(context, device)?.at;
   const { isKnown, isWhole, past } = pastNow(context, id);
-  const totals = past && dailyTotals(hass, past, { isDaily: startsDaily(hass, id) });
+  const totals = past && dailyTotals(hass, past, hintsOf(hass, id));
   const reached = past && lastPoint(past, (point) => point.value > 0);
   const old = oldBy(context, [id]);
   const last = sync ?? (reached && reached.at > past!.start ? reached.at : old);
@@ -314,8 +321,7 @@ function othersOn(
     // Silent alone, it has nothing to say about today, which the others do.
     if (day === context.today && value === undefined && !isLast) return [];
     // No distance is too long for a day: it can be one in metres on a bicycle.
-    const totals =
-      past && dailyTotals(hass, past, { isDaily: startsDaily(hass, id), most: Infinity });
+    const totals = past && dailyTotals(hass, past, { ...hintsOf(hass, id), most: Infinity });
     const counted = totals
       ? (totals.days.get(day) ?? (totals.first === day ? now : undefined))
       : now;

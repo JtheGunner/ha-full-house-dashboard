@@ -17,6 +17,7 @@ import {
   type Values,
 } from "../../../test/activity";
 import type { FixtureEntity } from "../../../test/fixture";
+import { isOfOneDay } from "../discovery/value-kinds";
 import type { TopicsConfig } from "../config";
 import type { HomeAssistant } from "../types";
 import { measureText, silentText } from "./activity-text";
@@ -709,13 +710,19 @@ describe("a counter of which nobody says when it starts", () => {
       }
     return points;
   };
-  const show = async (points: Points, now = EVENING, attributes = {}): Promise<string> => {
+  const show = async (
+    points: Points,
+    now = EVENING,
+    attributes = {},
+    suffix = "",
+  ): Promise<string> => {
     forgetActivityPasts();
     const [changed, value] = points.at(-1)!;
     const entities = ["steps", "distance"].map((key) => ({
       ...measured("watch", key, String(value), {
         unit: key === "steps" ? "steps" : "m",
         ...(key === "distance" && { kind: "distance" }),
+        key: `${key}${suffix}`,
         attributes,
       }),
       changed,
@@ -838,6 +845,54 @@ describe("a counter of which nobody says when it starts", () => {
     ],
   ])("says only what is certain with %s", async (_, points, expected) => {
     expect(await show(points)).toBe(expected);
+  });
+
+  describe("with a key that says it is of the day", () => {
+    const RISING = daily("20:00", 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10_000);
+    const keyed = (points: Points, suffix: string, now = EVENING): Promise<string> =>
+      show(points, now, {}, suffix);
+
+    it.each<[string, Points, string]>([
+      ["only rising", RISING, "4000 5000 6000 7000 8000 9000 | 10000"],
+      ["two days, the second with more", daily("20:00", 6000, 8000), "- - - - - 6000 | 8000"],
+      // The key does not say of which day a value of the morning is.
+      [
+        "one sync every morning",
+        daily("06:00", 400, 900, 300, 700, 350, 800, 500, 450),
+        "no week | unsure",
+      ],
+      // What was there when the sensor came can be that of yesterday.
+      ["the first value of all", daily("20:00", 6000), "no week | unsure"],
+      // It went on for days, also through a start of the phone: the key is wrong.
+      ["a phone since its start", ofPhone(400_000), "no week | unsure"],
+      [
+        "a phone that was started once",
+        ofPhone(400_000, ["2026-12-28T12:00:00Z"]),
+        "no week | unsure",
+      ],
+    ])("says what is certain with %s", async (_, points, expected) => {
+      for (const suffix of ["_today", "_daily"]) expect(await keyed(points, suffix)).toBe(expected);
+    });
+
+    it("is still not of today when it came the evening before", async () => {
+      const morning = new Date("2026-12-30T08:00:00Z");
+      expect(await keyed(RISING.slice(0, -1), "_today", morning)).toBe(
+        "4000 5000 6000 7000 8000 9000 | none",
+      );
+    });
+
+    it("takes only whole words, and none that speak of something else", () => {
+      const ofDay = ["activity_steps_today", "daily_distance", "today"];
+      const others = [
+        "daily_goal",
+        "daily_average",
+        "steps_yesterday_daily",
+        "todays",
+        "steps",
+        "",
+      ];
+      expect([...ofDay, ...others].filter(isOfOneDay)).toEqual(ofDay);
+    });
   });
 
   it("is a daily one where its sensor says that it starts at midnight", async () => {

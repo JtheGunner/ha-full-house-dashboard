@@ -244,6 +244,8 @@ export interface DailyTotals {
 export interface CounterHints {
   /** Whether the sensor itself says that it starts anew every day. */
   isDaily?: boolean;
+  /** Whether its key says so, which its past can still contradict. */
+  isNamedDaily?: boolean;
   /** More than this is no total of a day. */
   most?: number;
 }
@@ -281,8 +283,7 @@ type Counting = "daily" | "since a start" | "unsure";
  * that starts every day. A phone can be started several times in a week, so small falls alone have
  * to be many.
  */
-function countingOf(hass: HomeAssistant, all: Day[], { isDaily, most }: CounterHints): Counting {
-  if (isDaily) return "daily";
+function countingOf(hass: HomeAssistant, all: Day[], most = MAX_DAILY_STEPS): Counting {
   const nights = all.filter(({ before }) => before !== undefined && before > 0);
   const carried = new Set(nights.filter((day) => isCarried(hass, day)));
   let [middling, weight] = [0, 0];
@@ -297,8 +298,7 @@ function countingOf(hass: HomeAssistant, all: Day[], { isDaily, most }: CounterH
     middling += Number(isMiddling);
     weight += isMiddling || isMidnight ? 2 : 1;
   }
-  const limit = most ?? MAX_DAILY_STEPS;
-  const huge = all.filter(({ points }) => points.some(({ value }) => value >= limit)).length;
+  const huge = all.filter(({ points }) => points.some(({ value }) => value >= most)).length;
   const fitsDaily = carried.size === 0 || (middling >= 2 && carried.size * 3 <= weight);
   if (weight >= MIN_WEIGHT && fitsDaily) return huge >= MIN_HUGE ? "unsure" : "daily";
   if (huge >= MIN_HUGE) return "since a start";
@@ -319,11 +319,22 @@ export function dailyTotals(
   hints: CounterHints = {},
 ): DailyTotals {
   const all = daysOf(hass, past);
-  const counting = countingOf(hass, all, hints);
-  if (counting === "daily") return reachedIn(hass, all);
+  const counting = hints.isDaily ? "daily" : countingOf(hass, all, hints.most);
+  if (hints.isNamedDaily && counting === "since a start") return unclearIn(all);
+  if (counting === "daily" || hints.isNamedDaily) {
+    // What was there when a sensor came can be that of any day.
+    const isNew = all.length === 1 && all[0]!.before === undefined && all[0]!.points[0]!.value > 0;
+    return isNew ? { ...unclearIn(all), first: all[0]!.name } : reachedIn(hass, all);
+  }
   const added = addedIn(hass, all, past.start, counting === "unsure");
   return counting === "unsure" ? agreed(reachedIn(hass, all), added) : added;
 }
+
+const unclearIn = (all: Day[]): DailyTotals => ({
+  days: new Map(),
+  unclear: new Set(all.map(({ name }) => name)),
+  isRestarting: false,
+});
 
 /** What both readings say. Of a correction, the one counts that follows it. */
 function agreed(reached: DailyTotals, added: DailyTotals): DailyTotals {
