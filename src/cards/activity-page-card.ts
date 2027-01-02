@@ -29,7 +29,7 @@ import {
   stampText,
   todayText,
 } from "../core/topics/activity-text";
-import { dayOf, formatDay } from "../core/topics/events";
+import { dayOf, formatDay, weekdaysOf } from "../core/topics/events";
 import type { HomeAssistant } from "../core/types";
 import { ActivityPast } from "./activity-past";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
@@ -132,6 +132,9 @@ export class ActivityPageCard extends FullHouseCard<FullHouseCardConfig> {
         grid-template-rows: auto 96px auto;
         gap: 4px;
         border: 0;
+      }
+      .bars abbr {
+        text-decoration: none;
       }
       .bar {
         align-self: end;
@@ -345,13 +348,17 @@ export class ActivityPageCard extends FullHouseCard<FullHouseCardConfig> {
   ): TemplateResult {
     const today = dayOf(hass, now);
     const highest = Math.max(...days.map(({ value = 0 }) => value));
+    const names = weekdaysOf(
+      hass,
+      days.map(({ day }) => day),
+    );
     return html`<ul class="bars" role="list">
-      ${days.map(({ day, value }) => {
+      ${days.map(({ day, value }, index) => {
         const share = value === undefined ? 0 : (value / highest) * 100;
         return html`<li class=${day === today ? "now" : ""}>
           <span>${value === undefined ? "–" : write(value)}</span>
           <span class="bar" style="height: ${share.toFixed(1)}%"></span>
-          <span>${formatDay(hass, day, { weekday: "short" })}</span>
+          <abbr title=${formatDay(hass, day, { weekday: "long" })}>${names[index]}</abbr>
         </li>`;
       })}
     </ul>`;

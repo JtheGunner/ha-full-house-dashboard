@@ -170,6 +170,18 @@ describe("the page Activity", () => {
     expect(text).toMatch(/7 Std\.? 10 Min/);
   });
 
+  it.each([
+    ["en", "Thu", "Thursday"],
+    ["pt", "Q", "quinta-feira"],
+    ["pl", "C", "czwartek"],
+  ])("names the days below the bars so that they fit, in %s", async (language, short, long) => {
+    const element = await card<ActivityPageCard>(PAGE, home(watch(), { language }));
+    const days = findAll(element, ".bars abbr");
+    expect(days).toHaveLength(14);
+    const thursday = days.find((day) => day.getAttribute("title") === long);
+    expect(thursday && textOf(thursday)).toBe(short);
+  });
+
   it("says that there is nothing of today, when it was synchronised, and the day before", async () => {
     answer({ "sensor.watch_steps": weekOfSteps() });
     const hass = withState(home(watch("2026-12-29T21:15:00+00:00")), "sensor.watch_steps", "8800");
