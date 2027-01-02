@@ -31,6 +31,7 @@ import {
   changesSince,
   gitIn,
   patchSince,
+  supportedVersions,
   worktreesOf,
   type Git,
   type Worktree,
@@ -111,22 +112,12 @@ async function checkWith(
   const output = resolve(options.folder, "output");
   mkdirSync(output, { recursive: true });
   const start = (await gitIn(run, repository)("rev-parse", `${base}^{commit}`)).trim();
-  const show = (path: string): Promise<string> =>
-    gitIn(run, repository)("show", `${start}:${path}`);
 
   let original: Worktree | undefined;
   /** The subject as it was, built anew only when something has to be run with it. */
   const originalWorktree = async (): Promise<Worktree> =>
     (original ??= await worktrees.add("original", start));
   let expectedTests: BrowserTest[] | undefined;
-
-  /** The lowest supported version and the one the tests run with. */
-  const idsToCheck = async (): Promise<string[]> => {
-    if (options.checkWith) return options.checkWith;
-    const lowest = JSON.parse(await show("hacs.json")) as { homeassistant: string };
-    const pinned = await show("test/e2e/home-assistant-version.txt");
-    return [pinned.trim(), lowest.homeassistant];
-  };
 
   /** Runs what Claude wrote, each time in a new copy. */
   const inSandbox = jobsWith(confineWith, run);
@@ -270,7 +261,12 @@ async function checkWith(
 
   // Built before any test runs, and only the bundle is taken from there.
   const building = await worktrees.add("building", await commit());
-  const ids = [...new Set([bad.id, ...(await idsToCheck())])];
+  const ids = [
+    ...new Set([
+      bad.id,
+      ...(options.checkWith ?? (await supportedVersions(gitIn(run, repository), start))),
+    ]),
+  ];
   const builds: Build[] = [];
   for (const id of ids)
     builds.push([bad, good].find((one) => one.id === id) ?? (await options.install(id)));

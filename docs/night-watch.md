@@ -22,7 +22,7 @@ The steps hand each other the types in `types.ts`. A **subject** is this dashboa
 - A difference in the looks alone is not a break: Home Assistant changes its looks on purpose. A control that is there and does nothing is one.
 - A run that fails for another reason, such as a download, is repeated and never reported as a break.
 - A repair counts only when the dashboard looks and reacts the same with the new and the lowest supported version (`hacs.json`). A loosened, skipped or deleted test turns it down.
-- The result is a pull request. Nothing is merged or released on its own.
+- The result is a pull request. Nothing is merged or released on its own yet, see [Merging](#cause-and-repair).
 - No data of a real home: only the invented home of the browser tests is shown, and its pictures are the only ones kept.
 
 ## Cause and repair
@@ -50,6 +50,22 @@ What decides in `check`:
 **Sandbox.** Everything that a repair contains runs through `confined-run.ts`: in a new folder with a copy of the source and a home folder of its own, which is the only place it can write to. It cannot read the home folder or any temporary folder, has no secrets and reaches no other computer. Whatever it starts ends with it, and only plain files are taken from it. A Mac uses `sandbox-exec` and `/usr/bin/python3`, Linux `bwrap` (package `bubblewrap`). Without one of them nothing is run. On a Mac it still reaches services of the same computer.
 
 **Costs.** Each attempt has a limit of 5 dollars and 40 minutes, a break three attempts, a calendar month (UTC) 30 dollars. `budget.ts` writes each run to a file before it starts, with the most it may cost, and replaces that by the real costs afterwards. A run that could exceed the month does not start.
+
+**Merging.** Nothing is merged by itself yet. Once it is, `mayMerge` (`may-merge.ts`) decides alone: the verdict was `broken`, there is no objection and no flag, every check was run, the patch is the one that was checked, and it was fine with the new, the pinned and the lowest supported version. Whatever is missing counts against it. An `unclear` or `fine` verdict never leads to a repair.
+
+## On GitHub
+
+[`night-watch-workflow.yaml`](night-watch-workflow.yaml) is a draft with one job for each stage (`stage.ts`), and is **not switched on**. To use it, the owner
+
+1. creates an API key of Anthropic in a **workspace of its own with a limit of 30 dollars a month**. That limit holds even when the record of the runs is lost;
+2. creates the environment `night-watch-claude` (Settings → Environments), allows it **only for the branch `main`**, and puts the key there as the secret `ANTHROPIC_API_KEY`, not as a secret of the repository;
+3. allows GitHub Actions to create pull requests (Settings → Actions → General);
+4. moves the file to `.github/workflows/` and starts it by hand.
+
+- It makes one attempt for each run. The reasons of a check that failed are not handed to another one yet.
+- GitHub starts no checks for a pull request that is opened with the token of a workflow. Close and open it again, or use a GitHub App of your own. Merging by itself needs such an app.
+- The artifacts of a public repository can be downloaded by anybody who is signed in: the findings, the patch and the costs.
+- Home Assistant and Chromium have not been tried in the sandbox of Linux yet, nor has Claude.
 
 ## Builds
 
