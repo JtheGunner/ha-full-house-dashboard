@@ -778,7 +778,7 @@ const ANCHORS: Record<FieldName, (own: Reading[], all: Reading[], home: Home) =>
   // By key, because a tracker may only ever speak of issues.
   development: (own) =>
     (new Set(own.map(({ fact }) => fact.key)).size >= 3 || own.some(isLastBuild)) &&
-    !own.some(({ thing }) => thing.facts.some(isAboutMedia)),
+    ![...new Set(own.map(({ thing }) => thing))].some(({ facts }) => facts.some(isAboutMedia)),
   energy: (_own, _all, { measuresEnergy: isMeasured }) => isMeasured,
   // One number about films can be that of a recorder.
   media: (own) =>

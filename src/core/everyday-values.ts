@@ -198,6 +198,9 @@ const isNoReading = ({ deviceClass, words, id }: Entity): boolean =>
 /** How the battery does is told by its charge. */
 const OF_BATTERY = anyWord("battery|pack|pin");
 
+const UV = anyWord("uv_index");
+const PH = anyWord("ph");
+
 /** What a sensor without a class measures, by its unit and its words. */
 function valueByUnit({ unit, words }: Entity): Value | undefined {
   if (USAGE_UNITS.includes(unit)) return "usage";
@@ -205,8 +208,8 @@ function valueByUnit({ unit, words }: Entity): Value | undefined {
   if (unit === "Ah") return "energy_storage";
   if (POLLUTANT_UNITS.includes(unit)) return "pollutant";
   if (/\/\s?[kM]?Wh$/.test(unit) && !/^k?g/.test(unit)) return "price";
-  if (/^uv/i.test(unit) || anyWord("uv_index").test(words)) return "uv";
-  if (unit === "pH" || (!unit && anyWord("ph").test(words))) return "ph";
+  if (/^uv/i.test(unit) || UV.test(words)) return "uv";
+  if (unit === "pH" || (!unit && PH.test(words))) return "ph";
   if (AIR_QUALITY.test(words)) return "air_quality";
   // Not how long the filter against it lasts, nor how much of it a kilowatt hour causes.
   if (POLLUTANT.test(words) && !WEARING.test(words) && !/Wh|^[dhs]$|min/.test(unit))
