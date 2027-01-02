@@ -725,11 +725,11 @@ describe("fh-today-page-card", () => {
     it("keeps the day that was pressed, in this month and in another", async () => {
       const element = await page(homeWith([CALENDARS[0]!]));
       await press(element, button(element, "Month"));
-      await press(element, dayIn(element, "2026-12-30"));
+      await press(element, dayIn(element, "2026-12-24"));
       await pass(element, NEW_YEAR);
       expect([period(element), lines(element)[0]]).toEqual([
         "December 2026",
-        "# Wednesday, December 30",
+        "# Thursday, December 24",
       ]);
       expect(isToday(element)).toBe(false);
 
@@ -829,6 +829,51 @@ describe("fh-today-page-card", () => {
       expect(isToday(element)).toBe(true);
       await pass(element, "2027-01-07T23:00:00Z");
       expect(period(element)).toMatch(/^Jan 8.*14$/);
+    });
+
+    it("follows today from when a day of the next month in the grid has come", async () => {
+      const element = await page(homeWith([CALENDARS[0]!]));
+      await press(element, button(element, "Month"));
+      await press(element, dayIn(element, "2027-01-01"));
+      await pass(element, NEW_DAY);
+      expect([period(element), lines(element)[0]]).toEqual([
+        "December 2026",
+        "# Friday, January 1",
+      ]);
+      await pass(element, NEW_YEAR);
+      expect([period(element), lines(element)[0]]).toEqual(["January 2027", "# Friday, January 1"]);
+      expect(isToday(element)).toBe(true);
+      await pass(element, "2027-01-01T23:00:00Z");
+      expect(lines(element)[0]).toBe("# Saturday, January 2");
+    });
+
+    it("stays in the month in which today was pressed as a day of the next one", async () => {
+      vi.setSystemTime(new Date("2027-01-01T12:00:00Z"));
+      const element = await page(homeWith([CALENDARS[0]!]));
+      await press(element, button(element, "Month"));
+      await press(element, button(element, "Earlier"));
+      await press(element, dayIn(element, "2027-01-01"));
+      expect([period(element), lines(element)[0]]).toEqual([
+        "December 2026",
+        "# Friday, January 1",
+      ]);
+      expect(isToday(element)).toBe(false);
+    });
+
+    it("follows today also when nothing was drawn on the day that was ahead", async () => {
+      const element = await page(homeWith([CALENDARS[0]!]));
+      await press(element, button(element, "Later"));
+      await pass(element, "2027-01-06T23:00:00Z");
+      expect(period(element)).toMatch(/^Jan 7.*13$/);
+      expect(isToday(element)).toBe(true);
+    });
+
+    it("repeats no day when an arrow is pressed before the new day is drawn", async () => {
+      const element = await page(homeWith([CALENDARS[0]!]));
+      await press(element, button(element, "Later"));
+      vi.setSystemTime(Date.parse(NEW_DAY) + 1000);
+      await press(element, button(element, "Earlier"));
+      expect(period(element)).toMatch(/^Dec 29, 2026.*Jan 4, 2027$/);
     });
 
     it("leaves out what is over today also when the days begin before it", async () => {

@@ -54,6 +54,8 @@ interface Place {
   day?: string;
   /** The first day of the month, which need not have the day: a grid shows others around it. */
   month?: string;
+  /** The day was still to come when it was chosen: once it is there, the page goes on with today. */
+  isAhead?: boolean;
 }
 
 const START: Place = { view: "agenda" };
@@ -75,18 +77,23 @@ interface Shown {
 
 /** The agenda from a day on. */
 const agendaAt = (day: string, today: string): Place =>
-  day === today ? { view: "agenda" } : { view: "agenda", day };
+  day === today ? { view: "agenda" } : { view: "agenda", day, isAhead: day > today };
 
 /** A month, with the events of a day below it. */
 const monthAt = (day: string, month: string, today: string): Place =>
-  day === today && isSameMonth(month, today) ? { view: "month" } : { view: "month", day, month };
+  day === today && isSameMonth(month, today)
+    ? { view: "month" }
+    : { view: "month", day, month, isAhead: day > today };
 
-/** A page that stays at a day goes on with today once that day has come. */
-function released(place: Place, today: string): Place {
-  const { view, day, month = day } = place;
-  if (!day || !month) return place;
-  return view === "agenda" ? agendaAt(day, today) : monthAt(day, month, today);
-}
+/** The place on a day: with today again when the day that it waited for has come or is over. */
+const onDay = (place: Place, today: string): Place =>
+  place.isAhead && place.day! <= today ? { view: place.view } : place;
+
+/** What is shown, with the day of the press: the page may have been drawn before midnight. */
+const atPress = (hass: HomeAssistant, shown: Shown): Shown => ({
+  ...shown,
+  today: dayOf(hass, new Date()),
+});
 
 /** So many pages after the one that is shown; a month begins with today, else with its first day. */
 function inPages({ today, span, month }: Shown, step: number): Place {
@@ -425,7 +432,7 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
 
   private shown(hass: HomeAssistant, now: Date): Shown {
     const today = dayOf(hass, now);
-    this.place = released(this.place, today);
+    this.place = onDay(this.place, today);
     const { view, day = today, month = day } = this.place;
     if (view === "agenda") {
       const { shown, asked } = agendaOf(day, today);
@@ -476,7 +483,7 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
                 .chosen=${month.day}
                 .counts=${new Map([...byDay].map(([day, { length }]) => [day, length]))}
                 @fh-choose=${({ detail }: CustomEvent<string>) =>
-                  this.go(monthAt(detail, month.first, today))}
+                  this.go(monthAt(detail, month.first, dayOf(hass, new Date())))}
               ></fh-month-grid>
             </div>`
           : nothing
@@ -516,7 +523,7 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
         class="round"
         aria-label=${t(hass, label)}
         title=${t(hass, label)}
-        @click=${() => this.go(inPages(shown, step))}
+        @click=${() => this.go(inPages(atPress(hass, shown), step))}
       >
         <ha-icon .icon=${icon}></ha-icon>
       </button>`;
@@ -531,7 +538,7 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
             ([name, label]) =>
               html`<button
                 aria-pressed=${name === view}
-                @click=${() => name !== view && this.go(this.inView(name, shown))}
+                @click=${() => name !== view && this.go(this.inView(name, atPress(hass, shown)))}
               >
                 ${t(hass, label)}
               </button>`,
