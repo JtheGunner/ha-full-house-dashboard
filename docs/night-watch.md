@@ -73,6 +73,7 @@ What decides in `check`:
 - GitHub starts no checks for a pull request that is opened with the token of a workflow. Close and open it again, or use a GitHub App of your own. Merging by itself needs such an app.
 - The artifacts of a public repository can be downloaded by anybody who is signed in: the findings, the patch and the costs.
 - On Linux the commands of Claude do not reach the browser that is started for them, so Claude cannot run browser tests there. The check runs them all the same.
+- One pass of all browser tests takes about half an hour on GitHub, and a check needs up to six. That is close to the six hours that a job may take there: split them over several jobs before this is relied on.
 - Home Assistant and Chromium have not been tried in the sandbox of Linux yet.
 
 ## Builds

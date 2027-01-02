@@ -158,7 +158,8 @@ jobs:
   check:
     needs: propose
     runs-on: ubuntu-latest
-    timeout-minutes: 240
+    # All browser tests run up to six times: before and after the repair, with three versions.
+    timeout-minutes: 360
     permissions:
       contents: read
     outputs:
