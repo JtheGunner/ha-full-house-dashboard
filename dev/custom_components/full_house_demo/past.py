@@ -46,7 +46,7 @@ async def _set_up_energy(hass):
 
 
 def _as_stored(sources):
-    """As this version of Home Assistant keeps them: since 2027.2 under another name, by resource and type."""
+    """As this version of Home Assistant keeps them: since 2027.1 under another name, by resource and type."""
     try:
         from homeassistant.components.energy.data import source_from_legacy
     except ImportError:
