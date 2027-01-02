@@ -56,6 +56,31 @@ import { form, partStyles, row, text, tool, type List, type Values } from "./set
 
 type MomentChanged = CustomEvent<{ moment: MomentConfig; isValid: boolean }>;
 
+type GroupId =
+  | "general"
+  | "style_and_background"
+  | "rooms"
+  | "moment"
+  | "light_pairs"
+  | "hidden_devices"
+  | "left_out_hints"
+  | "pages"
+  | "bar"
+  | "topic_projects_technology"
+  | "popups"
+  | "found";
+
+interface GroupEntry {
+  id: GroupId;
+  icon: string;
+  title: LocaleKey;
+  isSecondary?: boolean;
+  isFound?: boolean;
+  content: TemplateResult;
+}
+
+const WIDE_MIN_WIDTH = 720;
+
 const PARSERS: Record<string, (value: unknown) => unknown> = {
   title: text,
   name: text,
@@ -90,9 +115,11 @@ export class SettingsEditor extends LitElement {
   static override properties = {
     hass: { attribute: false },
     isTakenOver: { attribute: false },
-    isInOwnDialog: { attribute: false },
+    isInOwnDialog: { attribute: "in-own-dialog", type: Boolean, reflect: true },
     config: { state: true },
     opened: { state: true },
+    activeGroup: { state: true },
+    isWide: { state: true },
     hasForm: { state: true },
     message: { state: true },
     announcement: { state: true },
@@ -105,6 +132,7 @@ export class SettingsEditor extends LitElement {
     partStyles,
     css`
       :host {
+        container-type: inline-size;
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: 12px;
@@ -114,6 +142,16 @@ export class SettingsEditor extends LitElement {
         /* No device is shown here, so there is no colour of a kind either. */
         --fh-accent-foreign: var(--fh-accent-text);
         ${unsafeCSS(HA_THEME_CSS)}
+      }
+      .layout,
+      .panels {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+      }
+      .nav,
+      .pane-title {
+        display: none;
       }
       details {
         border-radius: var(--fh-radius);
@@ -183,6 +221,143 @@ export class SettingsEditor extends LitElement {
         border-radius: var(--fh-radius-control);
         background: color-mix(in srgb, var(--fh-warning) 14%, var(--fh-surface-solid));
       }
+      @container (min-width: 720px) {
+        :host([in-own-dialog]) {
+          display: block;
+          height: 100%;
+          min-height: 0;
+        }
+        .layout {
+          grid-template-columns: 220px minmax(0, 1fr);
+          gap: 0;
+          align-items: start;
+        }
+        :host([in-own-dialog]) .layout {
+          height: 100%;
+          min-height: 0;
+          align-items: stretch;
+        }
+        .nav {
+          display: flex;
+          flex-direction: column;
+          gap: 2px;
+          padding: 12px;
+          border-inline-end: 1px solid var(--fh-line);
+        }
+        :host([in-own-dialog]) .nav,
+        :host([in-own-dialog]) .panels {
+          min-height: 0;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+        }
+        :host(:not([in-own-dialog])) .nav {
+          position: sticky;
+          top: 0;
+          align-self: start;
+        }
+        .nav [role="tab"] {
+          position: relative;
+          display: flex;
+          align-items: center;
+          justify-content: flex-start;
+          gap: 12px;
+          width: 100%;
+          min-height: 44px;
+          padding: 8px 12px 8px 14px;
+          text-align: start;
+          font-size: 14px;
+          font-weight: 500;
+          color: var(--fh-text);
+          background: transparent;
+          border-radius: var(--fh-radius-control);
+          --mdc-icon-size: 20px;
+        }
+        .nav [role="tab"] ha-icon {
+          flex: none;
+          color: var(--fh-text-soft);
+        }
+        .nav [role="tab"] span {
+          min-width: 0;
+          overflow-wrap: anywhere;
+        }
+        .nav [role="tab"].secondary {
+          margin-top: 12px;
+        }
+        .nav [role="tab"].secondary::before {
+          content: "";
+          position: absolute;
+          inset-inline: 4px;
+          top: -7px;
+          border-top: 1px solid var(--fh-line);
+          pointer-events: none;
+        }
+        .nav [role="tab"][aria-selected="true"] {
+          background: var(--fh-surface);
+          font-weight: 600;
+        }
+        .nav [role="tab"][aria-selected="true"] ha-icon {
+          color: var(--fh-accent-text);
+        }
+        .nav [role="tab"][aria-selected="true"]::after {
+          content: "";
+          position: absolute;
+          inset-inline-start: 0;
+          inset-block: 8px;
+          border-inline-start: 3px solid var(--fh-accent-text);
+          border-radius: 2px;
+        }
+        .panels {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          padding: 20px 24px 24px;
+        }
+        [data-group]:not([data-active]) {
+          display: none;
+        }
+        details {
+          background: transparent;
+          border-radius: 0;
+        }
+        details > summary {
+          display: none;
+        }
+        .content {
+          padding: 0;
+        }
+        .pane-title {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          margin: 0 0 16px;
+          font-size: 19px;
+          font-weight: 600;
+          line-height: 1.25;
+          --mdc-icon-size: 22px;
+        }
+        .pane-title ha-icon {
+          flex: none;
+          color: var(--fh-text-soft);
+        }
+        .found-link {
+          gap: 12px;
+        }
+        .found-link .pane-title {
+          margin-bottom: 4px;
+        }
+      }
+      @container (min-width: 720px) {
+        @media (hover: hover) {
+          .nav [role="tab"]:not([aria-selected="true"]):hover {
+            background: color-mix(in srgb, var(--fh-text) 6%, transparent);
+          }
+        }
+      }
+      @container (min-width: 840px) {
+        .layout {
+          grid-template-columns: 248px minmax(0, 1fr);
+        }
+      }
       @media (prefers-reduced-motion: reduce) {
         summary .arrow {
           transition: none;
@@ -200,6 +375,10 @@ export class SettingsEditor extends LitElement {
   declare config: FullHouseConfig | undefined;
   /** The row whose details are shown, such as "rooms/kitchen". */
   declare opened: string | undefined;
+  /** The category shown in the right pane when the editor is wide. */
+  declare activeGroup: GroupId;
+  /** Whether the editor currently matches the wide two-column layout. */
+  declare isWide: boolean;
   /** Whether Home Assistant's form is there; unknown while it loads. */
   declare hasForm: boolean | undefined;
   /** Why the latest change does not count yet. */
@@ -216,6 +395,7 @@ export class SettingsEditor extends LitElement {
   /** Counts the configurations from outside; the moment area begins anew with each. */
   private revision = 0;
   private stopListening: (() => void) | undefined;
+  private resizeObserver: ResizeObserver | undefined;
   /** One per page; neither place nor address stays the same while a page is changed. */
   private pageKeys: number[] = [];
   private lastPageKey = 0;
@@ -233,6 +413,8 @@ export class SettingsEditor extends LitElement {
     super();
     this.isTakenOver = false;
     this.isInOwnDialog = false;
+    this.activeGroup = "general";
+    this.isWide = false;
     this.message = "";
     this.announcement = "";
     this.draftPair = {};
@@ -248,22 +430,39 @@ export class SettingsEditor extends LitElement {
     this.pageKeys = (config.views ?? []).map(() => this.newPageKey());
     this.pathsInBar.clear();
     this.opened = undefined;
+    this.activeGroup = "general";
     this.message = "";
     this.draftPair = {};
     this.isCodeInvalid = false;
     this.isMomentCodeInvalid = false;
     this.revision += 1;
+    if (this.isWide) void this.updateComplete.then(() => this.ensureOpen("general"));
   }
 
   override connectedCallback(): void {
     super.connectedCallback();
     this.stopListening = onDashboardAnswer(() => this.requestUpdate());
+    if (typeof ResizeObserver !== "undefined") {
+      this.resizeObserver = new ResizeObserver((entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        const nextWide = entry.contentRect.width >= WIDE_MIN_WIDTH;
+        const enteredWide = nextWide && !this.isWide;
+        this.isWide = nextWide;
+        if (enteredWide) {
+          void this.updateComplete.then(() => this.ensureOpen(this.activeId()));
+        }
+      });
+      this.resizeObserver.observe(this);
+    }
     void loadEditorElements().then(({ form }) => (this.hasForm = form));
   }
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
     this.stopListening?.();
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = undefined;
   }
 
   protected override willUpdate(): void {
@@ -284,23 +483,211 @@ export class SettingsEditor extends LitElement {
       return html`${problem}
         <p class="note">${t(hass, "no_form")}</p>
         ${this.background(hass, config)}`;
-    return html`${problem}
-      ${this.group("general", "mdi:tune-variant", this.general(hass, config), true)}
-      ${this.group("style_and_background", "mdi:palette-outline", this.look(hass, config))}
-      ${this.group("rooms", "mdi:floor-plan", this.rooms(hass, config))}
-      ${this.group("moment", "mdi:clock-star-four-points-outline", this.moment(hass, config))}
-      ${this.group("light_pairs", "mdi:light-switch", this.lightPairs(hass, config))}
-      ${this.group("hidden_devices", "mdi:eye-off-outline", this.hiddenDevices(hass, config))}
-      ${this.group("left_out_hints", "mdi:bell-off-outline", this.leftOutHints(hass, config))}
-      ${
-        this.isTakenOver
-          ? nothing
-          : this.group("pages", "mdi:file-document-multiple-outline", this.pages(hass, config))
-      }
-      ${this.bar(hass, config)} ${this.fieldPages(hass, config)}
-      ${this.group("popups", "mdi:card-text-outline", this.popups(hass, config))}
-      ${this.foundLink(hass, config)}
+    const groups = this.visibleGroups(hass, config);
+    const active = groups.some(({ id }) => id === this.activeGroup)
+      ? this.activeGroup
+      : (groups[0]?.id ?? "general");
+    return html`<div class="layout">
+        <div
+          class="nav"
+          role="tablist"
+          aria-orientation="vertical"
+          aria-label=${t(hass, "dashboard_settings")}
+          @keydown=${(event: KeyboardEvent) => this.onNavKey(event, groups)}
+        >
+          ${groups.map((entry) => {
+            const isSelected = entry.id === active;
+            return html`<button
+              type="button"
+              role="tab"
+              id="tab-${entry.id}"
+              data-tab=${entry.id}
+              class=${entry.isSecondary ? "secondary" : ""}
+              aria-selected=${isSelected ? "true" : "false"}
+              tabindex=${isSelected ? "0" : "-1"}
+              @click=${() => this.selectGroup(entry.id)}
+            >
+              <ha-icon .icon=${entry.icon}></ha-icon>
+              <span>${t(hass, entry.title)}</span>
+            </button>`;
+          })}
+        </div>
+        <div class="panels">
+          ${problem}
+          ${groups.map((entry) => this.renderGroup(entry, entry.id === active))}
+        </div>
+      </div>
       <div class="announcement" aria-live="polite">${this.announcement}</div>`;
+  }
+
+  private visibleGroups(hass: HomeAssistant, config: FullHouseConfig): GroupEntry[] {
+    const groups: GroupEntry[] = [
+      {
+        id: "general",
+        icon: "mdi:tune-variant",
+        title: "general",
+        content: this.general(hass, config),
+      },
+      {
+        id: "style_and_background",
+        icon: "mdi:palette-outline",
+        title: "style_and_background",
+        content: this.look(hass, config),
+      },
+      {
+        id: "rooms",
+        icon: "mdi:floor-plan",
+        title: "rooms",
+        content: this.rooms(hass, config),
+      },
+      {
+        id: "moment",
+        icon: "mdi:clock-star-four-points-outline",
+        title: "moment",
+        content: this.moment(hass, config),
+      },
+      {
+        id: "light_pairs",
+        icon: "mdi:light-switch",
+        title: "light_pairs",
+        content: this.lightPairs(hass, config),
+      },
+      {
+        id: "hidden_devices",
+        icon: "mdi:eye-off-outline",
+        title: "hidden_devices",
+        content: this.hiddenDevices(hass, config),
+      },
+      {
+        id: "left_out_hints",
+        icon: "mdi:bell-off-outline",
+        title: "left_out_hints",
+        content: this.leftOutHints(hass, config),
+      },
+    ];
+    if (!this.isTakenOver)
+      groups.push({
+        id: "pages",
+        icon: "mdi:file-document-multiple-outline",
+        title: "pages",
+        content: this.pages(hass, config),
+      });
+    const barContent = this.barContent(hass, config);
+    if (barContent)
+      groups.push({
+        id: "bar",
+        icon: "mdi:dock-bottom",
+        title: "bar",
+        content: barContent,
+      });
+    const fieldPagesContent = this.fieldPagesContent(hass, config);
+    if (fieldPagesContent)
+      groups.push({
+        id: "topic_projects_technology",
+        icon: "mdi:server-network",
+        title: "topic_projects_technology",
+        content: fieldPagesContent,
+      });
+    groups.push({
+      id: "popups",
+      icon: "mdi:card-text-outline",
+      title: "popups",
+      content: this.popups(hass, config),
+    });
+    const found = this.foundContent(hass, config);
+    if (found)
+      groups.push({
+        id: "found",
+        icon: "mdi:text-search",
+        title: "found",
+        isSecondary: true,
+        isFound: true,
+        content: found,
+      });
+    return groups;
+  }
+
+  private renderGroup(entry: GroupEntry, isActive: boolean): TemplateResult {
+    const { hass } = this;
+    const role = this.isWide && isActive ? "tabpanel" : nothing;
+    const labelledBy = this.isWide && isActive ? `tab-${entry.id}` : nothing;
+    const paneTitle = html`<h3 class="pane-title">
+      <ha-icon .icon=${entry.icon}></ha-icon>${t(hass!, entry.title)}
+    </h3>`;
+    if (entry.isFound)
+      return html`<div
+        class="found-link"
+        data-group="found"
+        ?data-active=${isActive}
+        role=${role}
+        aria-labelledby=${labelledBy}
+      >
+        ${paneTitle}${entry.content}
+      </div>`;
+    return html`<details
+      data-group=${entry.id}
+      ?data-active=${isActive}
+      ?open=${entry.id === "general"}
+      @toggle=${(event: Event) =>
+        this.onToggle(entry.id, (event.currentTarget as HTMLDetailsElement).open)}
+    >
+      <summary>
+        <ha-icon .icon=${entry.icon}></ha-icon>${t(hass!, entry.title)}
+        <ha-icon class="arrow" icon="mdi:chevron-down"></ha-icon>
+      </summary>
+      ${paneTitle}
+      <div class="content" role=${role} aria-labelledby=${labelledBy}>${entry.content}</div>
+    </details>`;
+  }
+
+  private activeId(): GroupId {
+    const { hass, config } = this;
+    if (!hass || !config) return "general";
+    const groups = this.visibleGroups(hass, config);
+    return groups.some(({ id }) => id === this.activeGroup)
+      ? this.activeGroup
+      : (groups[0]?.id ?? "general");
+  }
+
+  private ensureOpen(id: GroupId): void {
+    const details = this.renderRoot.querySelector<HTMLDetailsElement>(
+      `details[data-group="${id}"]`,
+    );
+    if (details) details.open = true;
+  }
+
+  private selectGroup(id: GroupId): void {
+    this.activeGroup = id;
+    this.ensureOpen(id);
+    const panels = this.renderRoot.querySelector<HTMLElement>(".panels");
+    if (panels) panels.scrollTop = 0;
+  }
+
+  private onToggle(id: GroupId, isOpen: boolean): void {
+    if (isOpen) this.activeGroup = id;
+    else if (this.isWide && id === this.activeId()) this.ensureOpen(id);
+  }
+
+  private onNavKey(event: KeyboardEvent, groups: GroupEntry[]): void {
+    if (groups.length === 0) return;
+    const current = Math.max(
+      0,
+      groups.findIndex(({ id }) => id === this.activeId()),
+    );
+    let next: number | undefined;
+    if (event.key === "ArrowDown") next = (current + 1) % groups.length;
+    else if (event.key === "ArrowUp") next = (current - 1 + groups.length) % groups.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = groups.length - 1;
+    if (next === undefined) return;
+    event.preventDefault();
+    const target = groups[next]!;
+    this.selectGroup(target.id);
+    void this.updateComplete.then(() => {
+      const button = this.renderRoot.querySelector<HTMLButtonElement>(`[data-tab="${target.id}"]`);
+      button?.focus();
+      button?.scrollIntoView?.({ block: "nearest" });
+    });
   }
 
   /**
@@ -308,59 +695,42 @@ export class SettingsEditor extends LitElement {
    * which dashboard this is, so the link is missing where that is another one. Both dialogs close
    * for a link.
    */
-  private foundLink(hass: HomeAssistant, config: FullHouseConfig): TemplateResult | typeof nothing {
+  private foundContent(hass: HomeAssistant, config: FullHouseConfig): TemplateResult | undefined {
     const shown = shownDashboard(hass);
     const hasPage =
       typeof shown === "object" && shown.canSavePopups && shown.hasPage(TOPIC_PATHS.found);
     // A dashboard that builds itself always has the page, whichever one is behind the dialog.
-    if (this.isTakenOver && !hasPage) return nothing;
+    if (this.isTakenOver && !hasPage) return undefined;
     const dashboard = window.location.pathname.split("/")[1] ?? "";
     // Our own dialog asks before it drops changes.
     const isLost =
       hasPage && !this.isInOwnDialog && JSON.stringify(shown.config) !== JSON.stringify(config);
-    return html`<div class="found-link">
-      ${
-        hasPage && !config.hide_found
-          ? html`<a class="found" href="/${dashboard}/${TOPIC_PATHS.found}">
-                <ha-icon icon="mdi:text-search"></ha-icon>${t(hass, "found")}
-                <ha-icon class="arrow" icon="mdi:chevron-right"></ha-icon>
-              </a>
-              <p class="note">${t(hass, isLost ? "found_unsaved" : "found_link_note")}</p>`
-          : nothing
-      }
-      ${form(
-        hass,
-        [
-          {
-            name: "hide_found",
-            label: "hide_found",
-            helper: "hide_found_note",
-            selector: { boolean: {} },
-          },
-        ],
-        { hide_found: config.hide_found === true },
-        (changed) => this.change(changeSettings(config, changed)),
-      )}
-    </div>`;
+    return html`${
+      hasPage && !config.hide_found
+        ? html`<a class="found" href="/${dashboard}/${TOPIC_PATHS.found}">
+              <ha-icon icon="mdi:text-search"></ha-icon>${t(hass, "found")}
+              <ha-icon class="arrow" icon="mdi:chevron-right"></ha-icon>
+            </a>
+            <p class="note">${t(hass, isLost ? "found_unsaved" : "found_link_note")}</p>`
+        : nothing
+    }
+    ${form(
+      hass,
+      [
+        {
+          name: "hide_found",
+          label: "hide_found",
+          helper: "hide_found_note",
+          selector: { boolean: {} },
+        },
+      ],
+      { hide_found: config.hide_found === true },
+      (changed) => this.change(changeSettings(config, changed)),
+    )}`;
   }
 
   private list(hass: HomeAssistant): List {
     return { hass, sort: this.sort, opened: this.opened, open: (id) => this.open(id) };
-  }
-
-  private group(
-    title: LocaleKey,
-    icon: string,
-    content: TemplateResult,
-    isOpen = false,
-  ): TemplateResult {
-    return html`<details data-group=${title} ?open=${isOpen}>
-      <summary>
-        <ha-icon .icon=${icon}></ha-icon>${t(this.hass!, title)}
-        <ha-icon class="arrow" icon="mdi:chevron-down"></ha-icon>
-      </summary>
-      <div class="content">${content}</div>
-    </details>`;
   }
 
   private general(hass: HomeAssistant, config: FullHouseConfig): TemplateResult {
@@ -683,73 +1053,65 @@ export class SettingsEditor extends LitElement {
     return listed([...shown.bars.values()].flat(), shown.hasPage);
   }
 
-  private bar(hass: HomeAssistant, config: FullHouseConfig): TemplateResult | typeof nothing {
+  private barContent(hass: HomeAssistant, config: FullHouseConfig): TemplateResult | undefined {
     const pages = this.pagesForBar(hass, config);
-    if (!pages) return nothing;
-    return this.group(
-      "bar",
-      "mdi:dock-bottom",
-      html`<p class="note">${t(hass, pages.length > 0 ? "bar_note" : "bar_empty")}</p>
-        <ul data-list="bar" @keydown=${this.sort.onKey}>
-          ${repeat(
-            sortedPages(config, pages),
-            ({ path }) => path,
-            (page) => this.pageInBar(hass, config, page),
-          )}
-        </ul>
-        ${
-          config.bar?.order
-            ? html`<button class="reset-bar" @click=${() => this.change(resetBarOrder(config))}>
-                <ha-icon icon="mdi:restore"></ha-icon>${t(hass, "default_order")}
-              </button>`
-            : nothing
-        }`,
-    );
+    if (!pages) return undefined;
+    return html`<p class="note">${t(hass, pages.length > 0 ? "bar_note" : "bar_empty")}</p>
+      <ul data-list="bar" @keydown=${this.sort.onKey}>
+        ${repeat(
+          sortedPages(config, pages),
+          ({ path }) => path,
+          (page) => this.pageInBar(hass, config, page),
+        )}
+      </ul>
+      ${
+        config.bar?.order
+          ? html`<button class="reset-bar" @click=${() => this.change(resetBarOrder(config))}>
+              <ha-icon icon="mdi:restore"></ha-icon>${t(hass, "default_order")}
+            </button>`
+          : nothing
+      }`;
   }
 
   /** Projects and Technology, only where the home has something of them or they were changed. */
-  private fieldPages(
+  private fieldPagesContent(
     hass: HomeAssistant,
     config: FullHouseConfig,
-  ): TemplateResult | typeof nothing {
+  ): TemplateResult | undefined {
     const { names = {}, show_to_everyone } = config.topics ?? {};
     const isChanged = show_to_everyone === true || Object.keys(names).length > 0;
     const { fields } = discoveryFor(hass, config).fields;
     const isFound = fields.some(({ name }) => (PAGE_FIELDS as readonly string[]).includes(name));
-    if (!isChanged && !isFound) return nothing;
-    return this.group(
-      "topic_projects_technology",
-      "mdi:server-network",
-      html`<p class="note">${t(hass, "field_pages_note")}</p>
-        ${form(
-          hass,
-          [
-            ...PAGE_FIELDS.map((name) => ({
-              name,
-              label: `field_${name}` as const,
-              selector: { text: {} },
-            })),
-            {
-              name: "show_to_everyone",
-              label: "show_to_everyone",
-              helper: "show_to_everyone_note",
-              selector: { boolean: {} },
-            },
-          ],
+    if (!isChanged && !isFound) return undefined;
+    return html`<p class="note">${t(hass, "field_pages_note")}</p>
+      ${form(
+        hass,
+        [
+          ...PAGE_FIELDS.map((name) => ({
+            name,
+            label: `field_${name}` as const,
+            selector: { text: {} },
+          })),
           {
-            ...Object.fromEntries(PAGE_FIELDS.map((name) => [name, names[name] ?? ""])),
-            show_to_everyone: show_to_everyone === true,
+            name: "show_to_everyone",
+            label: "show_to_everyone",
+            helper: "show_to_everyone_note",
+            selector: { boolean: {} },
           },
-          (changed) => {
-            let next = config;
-            for (const name of PAGE_FIELDS)
-              if (name in changed) next = nameField(next, name, String(changed[name] ?? ""));
-            if ("show_to_everyone" in changed)
-              next = showToEveryone(next, changed.show_to_everyone === true);
-            this.change(next);
-          },
-        )}`,
-    );
+        ],
+        {
+          ...Object.fromEntries(PAGE_FIELDS.map((name) => [name, names[name] ?? ""])),
+          show_to_everyone: show_to_everyone === true,
+        },
+        (changed) => {
+          let next = config;
+          for (const name of PAGE_FIELDS)
+            if (name in changed) next = nameField(next, name, String(changed[name] ?? ""));
+          if ("show_to_everyone" in changed)
+            next = showToEveryone(next, changed.show_to_everyone === true);
+          this.change(next);
+        },
+      )}`;
   }
 
   private pageInBar(hass: HomeAssistant, config: FullHouseConfig, page: Page): TemplateResult {
