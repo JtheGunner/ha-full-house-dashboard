@@ -242,20 +242,17 @@ describe("a repair", () => {
   });
 
   it("is described as the attempt that the branch holds, whatever a later one did", async () => {
-    const rename = all(
-      repaired,
-      change("src/card.ts", "Rooms", "Zimmer"),
-      change(UNIT, 'toContain("Rooms")', 'toContain("Zimmer")'),
-      change(BROWSER, 'toContain("Rooms")', 'toContain("Zimmer")'),
-    );
-    const { result } = await repairWith([rename, change("hacs.json", "11", "12")], {
+    // A file that the tests take `expect` from needs a person.
+    const forPerson = all(repaired, change(FIXTURES, "base", "base.extend({})"));
+    const { result } = await repairWith([forPerson, change("hacs.json", "11", "12")], {
       target: { attempts: 2 },
     });
     expect(result).toMatchObject({ attempts: 2, needsPerson: true, dollars: 1 });
     expect(git("rev-parse", "fix/picker")).toBe(result.commit);
-    expect(result.rejected).toContain("A person has to decide");
+    expect(result.rejected).toContain(FIXTURES);
     expect(result.rejected).not.toContain("hacs.json");
-    expect(result.flags?.join()).toContain(`${UNIT} is an existing test and has changed`);
+    expect(result.files).toContain(FIXTURES);
+    expect(result.files).not.toContain("hacs.json");
     expect(result.checkedWith.length).toBeGreaterThan(0);
   });
 
