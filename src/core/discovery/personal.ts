@@ -7,7 +7,7 @@ import { DANGER_CLASSES } from "../home-model";
 import { domainOf } from "../state";
 import type { HomeAssistant } from "../types";
 import { entitiesOf, type Fields, type Source } from "./fields";
-import { factOf, wholeThings, type Inventory, type Thing } from "./inventory";
+import { factOf, wholeThings, type Fact, type Inventory, type Thing } from "./inventory";
 import { ownersOf } from "./people";
 import {
   isAboutPerson,
@@ -208,11 +208,23 @@ export function isMe(hass: HomeAssistant, person: string | undefined): boolean {
   return typeof user === "string" && user !== "" && user === hass.user?.id;
 }
 
-/** They say something about the device and not about the person. Danger concerns everybody. */
-const ABOUT_DEVICE = [
-  ...["battery", "battery_charging", "connectivity", "problem", "update"],
-  ...DANGER_CLASSES,
+/** They say something about the device and not about the person. */
+const ABOUT_DEVICE = ["battery", "battery_charging", "connectivity", "problem", "update"];
+/** All that a sensor for the charging state can say. With any other word, it says more than that. */
+const CHARGING_STATES = [
+  ...["charging", "not_charging", "discharging", "not_discharging"],
+  ...["charged", "fully_charged", "full", "unknown"],
 ];
+
+const tellsCharging = (fact: Fact): boolean =>
+  fact.domain === "sensor" &&
+  fact.options.includes("charging") &&
+  fact.options.every((option) => CHARGING_STATES.includes(option)) &&
+  !isAboutPerson(fact);
+
+/** Danger concerns everybody. A sensor of such a class tells an amount and no danger. */
+const tellsDanger = ({ domain, deviceClass }: Fact): boolean =>
+  domain === "binary_sensor" && DANGER_CLASSES.includes(deviceClass);
 
 /** What operates a device or tells where it is says nothing about the activity or the health. */
 const FOR_EVERYBODY = [
@@ -233,7 +245,9 @@ function isForEverybody(hass: HomeAssistant, id: string): boolean {
   return (
     FOR_EVERYBODY.includes(fact.domain) ||
     (["sensor", "binary_sensor"].includes(fact.domain) &&
-      (ABOUT_DEVICE.includes(fact.deviceClass) || fact.options.includes("charging")))
+      ABOUT_DEVICE.includes(fact.deviceClass)) ||
+    tellsCharging(fact) ||
+    tellsDanger(fact)
   );
 }
 

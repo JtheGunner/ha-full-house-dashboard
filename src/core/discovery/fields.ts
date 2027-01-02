@@ -466,8 +466,9 @@ function meaningOn(fact: Fact, thing: Thing, isUnderstood: boolean): Meaning | u
   if (knownField(fact.platform) === "none") return undefined;
   const meaning = meaningOf(fact);
   if (!meaning) return undefined;
-  // What a machine uses is no part of its program, so it still counts.
-  if (isUnderstood && meaning.field !== "energy") return undefined;
+  // What a machine uses is no part of its program, so it still counts. What proves that a device is
+  // one of a person does as well: a part or a doubt beside it must not open its values to others.
+  if (isUnderstood && meaning.field !== "energy" && !isPersonal(meaning.field)) return undefined;
   // A speaker of the home is no service.
   return meaning.field === "media" && !thing.isService ? undefined : meaning;
 }

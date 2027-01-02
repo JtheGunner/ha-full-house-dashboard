@@ -88,6 +88,34 @@ export const sleepMat = (): FixtureEntity[] => [
   measured("mat", "rem_sleep", "1.25", { unit: "h", kind: "duration" }),
 ];
 
+/** What a device can have beside, and what the dashboard takes for a part, a door or a program. */
+const BESIDE: Record<string, (device: string) => FixtureEntity> = {
+  "what is left of a part": (device) => measured(device, "filter_left", "45", { unit: "%" }),
+  "a level in doubt": (device) => measured(device, "filter", "45", { unit: "%" }),
+  "a contact in doubt": (device) => ({
+    ...{ id: `binary_sensor.${device}_lid`, device, key: "lid", platform: `mystery_${device}` },
+    attributes: { device_class: "door" },
+  }),
+  "a program in doubt": (device) =>
+    measured(device, "run", "running", {
+      kind: "enum",
+      isMeasured: false,
+      attributes: { options: ["running", "paused", "finished"] },
+    }),
+};
+/** Each of them alone, two and all together, for a device. */
+export const DOUBTS: [string, (device: string) => FixtureEntity[]][] = [
+  ...Object.entries(BESIDE).map(([name, of]): (typeof DOUBTS)[number] => [
+    name,
+    (device) => [of(device)],
+  ]),
+  [
+    "two levels",
+    (device) => ["what is left of a part", "a level in doubt"].map((name) => BESIDE[name]!(device)),
+  ],
+  ["all of them", (device) => Object.values(BESIDE).map((of) => of(device))],
+];
+
 export const ADA = person("ada", "home", ["phone"]);
 export const BEN = person("ben", "home", ["bens_phone"]);
 

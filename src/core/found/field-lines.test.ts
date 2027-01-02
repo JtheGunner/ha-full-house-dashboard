@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DOUBTS, phone, scale, watch } from "../../../test/activity";
 import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
 import {
   adminOf,
@@ -748,6 +749,43 @@ describe("a device that tells about somebody", () => {
     const lines = admins([...PEOPLE, ...WATCH], { hide: ["activity"] });
     expect(ofWatch(lines)).toEqual([]);
     expect(lines.join()).toContain("Activity | You have hidden this topic");
+  });
+});
+
+describe("a device that tells about somebody and has something in doubt", () => {
+  const DEVICES = {
+    Scale: scale(),
+    Watch: watch().filter(({ device }) => device === "watch"),
+    Phone: phone().filter(({ id }) => id.startsWith("sensor.")),
+  };
+  const cases = Object.entries(DEVICES).flatMap(([name, entities]) =>
+    DOUBTS.map(([doubt, of]) => [name, doubt, entities, of(name.toLowerCase())] as const),
+  );
+
+  it.each(cases)("is a question for administrators only: %s with %s", (name, _, own, doubts) => {
+    // Values of today, whenever the test runs.
+    const device = deviceNamed(name, [...own, ...doubts]).map((entity) => ({
+      ...entity,
+      changed: undefined,
+      updated: undefined,
+    }));
+    const secret = new RegExp([name, name.toLowerCase(), "mystery", "mobile_app"].join("|"));
+    const see = (isAdmin: boolean, topics?: TopicsConfig) =>
+      pageOf(
+        {
+          ...homeOf([...PEOPLE, ...device]),
+          user: { id: "user-ben", is_admin: isAdmin },
+        },
+        configOf(topics),
+      );
+    expect(written(see(true)).filter((line) => line.includes("Whose is it?"))).toHaveLength(1);
+    const owners = { [name.toLowerCase()]: "person.ada" };
+    expect(written(see(true, { owners })).join()).toContain("Belongs to Ada");
+    for (const topics of [undefined, { owners }]) {
+      const others = see(false, topics);
+      expect(JSON.stringify([written(others), others.lines])).not.toMatch(secret);
+      expect(restOf(others.hass, others.discovery)).toBeUndefined();
+    }
   });
 });
 

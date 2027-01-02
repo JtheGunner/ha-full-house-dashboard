@@ -78,6 +78,20 @@ describe.each(WHO)("for %s", (_, user, isAdmin, isSeen) => {
   });
 });
 
+it("the charging state of a watch stays what a low battery opens", () => {
+  const battery = measured("watch", "battery", "4", { unit: "%", kind: "battery" });
+  const charging: FixtureEntity = {
+    ...{ id: "binary_sensor.watch_charging", device: "watch", platform: "mystery_watch" },
+    attributes: { device_class: "battery_charging" },
+  };
+  for (const topics of [undefined, OF_ADA]) {
+    const hass = homeWith([...ENTITIES, battery, charging], { user: "ben" });
+    const { config, discovery } = discover(hass, topics);
+    const hints = hintsOf({ hass, home: buildHome(hass, config), config, discovery, now: NOW });
+    expect(hints.map(({ entity }) => entity)).toEqual([charging.id]);
+  }
+});
+
 it("the card picker takes no value of a watch as its example", () => {
   const hass = homeWith(ENTITIES, { user: "ben", isAdmin: true });
   expect(anyDevice(hass) ?? "").not.toContain("watch");

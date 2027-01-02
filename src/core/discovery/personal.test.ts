@@ -3,6 +3,7 @@ import {
   ADA,
   BEN,
   discover,
+  DOUBTS,
   homeWith,
   measured,
   NOW,
@@ -562,6 +563,22 @@ describe("everything else on a device of a person", () => {
     ],
     ["kind of entity that is not known yet", on("novelty.scale")],
     ["sensor", on("sensor.scale_mood")],
+    [
+      "state beside the charging",
+      on("sensor.scale_state", of("enum", { options: ["charging", "sleeping", "full"] })),
+    ],
+    [
+      "activity beside the charging",
+      on("sensor.scale_state", of("enum", { options: ["charging", "running"] })),
+    ],
+    [
+      "charging that is called a sleep",
+      on("sensor.scale_state", {
+        ...of("enum", { options: ["charging", "full"] }),
+        key: "sleep_state",
+      }),
+    ],
+    ["sensor of a class of danger", on("sensor.scale_gas", of("gas"))],
   ])("hides a %s from all but the owner", (_, entity) => {
     expect(isHidden(entity, "ben", OF_ADA)).toBe(true);
     expect(isHidden(entity, "ada", OF_ADA)).toBe(false);
@@ -575,6 +592,13 @@ describe("everything else on a device of a person", () => {
     ["low battery", on("binary_sensor.scale_battery", of("battery"))],
     ["charging", on("binary_sensor.scale_charging", of("battery_charging"))],
     ["state of charging", on("sensor.scale_state", of("enum", { options: ["charging", "full"] }))],
+    [
+      "charging state of a phone",
+      on(
+        "sensor.scale_state",
+        of("enum", { options: ["charging", "discharging", "full", "not_charging"] }),
+      ),
+    ],
     ["connection", on("binary_sensor.scale_online", of("connectivity"))],
     ["problem", on("binary_sensor.scale_problem", of("problem"))],
     ["danger", on("binary_sensor.scale_smoke", of("smoke"))],
@@ -697,5 +721,64 @@ describe("values that nothing tells apart", () => {
     expect(kindsOf([mass("a", "g"), mass("b", "kg"), FAT])).toEqual([["sensor.scale_b"]]);
     expect(found([mass("a", "g", "weight"), FAT])).toEqual([]);
     expect(found([mass("a", "g", "weight")])).toEqual([]);
+  });
+});
+
+describe("a device of a person with something that the dashboard takes for more", () => {
+  const CALENDAR = (device: string): FixtureEntity => ({
+    ...{ id: "calendar.workouts", device, platform: `mystery_${device}` },
+  });
+  const PHONE = phone().filter(({ id }) => id.startsWith("sensor."));
+  const DEVICES: [string, FixtureEntity[]][] = [
+    ["scale", scale()],
+    ["watch", watch().filter(({ device }) => device === "watch")],
+    ["phone", PHONE],
+  ];
+  const CASES = DEVICES.flatMap(([device, entities]) =>
+    DOUBTS.map(([name, doubts]) => [device, name, entities, doubts(device)] as const),
+  );
+
+  it.each(CASES)("keeps a %s with %s from others", (device, _, entities, doubts) => {
+    const all = [...entities, ...doubts, CALENDAR(device)];
+    const ids = all.map(({ id }) => id);
+    const questions = doubts.map(({ id }) => id);
+    const answers: TopicsConfig[] = [
+      {},
+      { show: questions },
+      { used: questions },
+      { leave_out: questions },
+    ];
+    for (const answer of answers)
+      for (const owners of [undefined, { [device]: "person.ada" }])
+        for (const user of ["ada", "ben"]) {
+          const hass = homeWith([...all, ADA, BEN], { user, isAdmin: true });
+          const { discovery } = discover(hass, { ...answer, ...(owners && { owners }) });
+          const isSeen = owners !== undefined && user === "ada";
+          expect(ids.filter((id) => !isHiddenValue(hass, discovery, id))).toEqual(
+            isSeen ? ids : [],
+          );
+          expect(discovery.layout.today?.calendars).toEqual(
+            isSeen ? ["calendar.workouts"] : undefined,
+          );
+          expect(discovery.items.household).toHaveLength(
+            isSeen ? discovery.items.household.length : 0,
+          );
+          expect(discovery.personal.map(({ id, owner }) => [id, owner])).toEqual([
+            [device, owners?.[device]],
+          ]);
+        }
+  });
+
+  it.each(DOUBTS)("is none with %s and nothing that proves a person", (_, doubts) => {
+    const kitchen = [
+      measured("kitchen", "weight", "0.4", { unit: "kg", kind: "weight" }),
+      measured("kitchen", "temperature", "21", { unit: "°C", kind: "temperature" }),
+      ...doubts("kitchen"),
+    ];
+    const hass = homeWith([...kitchen, ADA, BEN], { user: "ben" });
+    const { discovery } = discover(hass);
+    expect(discovery.personal).toEqual([]);
+    expect([...discovery.privateOwners.all]).toEqual([]);
+    expect(kitchen.filter(({ id }) => isHiddenValue(hass, discovery, id))).toEqual([]);
   });
 });

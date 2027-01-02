@@ -1,4 +1,4 @@
-import { ADA, BEN, homeWith, measured, phone } from "../../test/activity";
+import { ADA, BEN, DOUBTS, homeWith, measured, phone, scale, watch } from "../../test/activity";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { largeHome } from "../../test/homes/large-home";
@@ -1657,6 +1657,38 @@ describe("the popup of a device that tells about a person", () => {
       expect(cards).toContain("sensor.phone_battery");
       expect(cards).not.toMatch(/phone_(steps|distance)/);
     }
+  });
+
+  it.each(DOUBTS)("offers nothing more to others with %s", async (_, doubts) => {
+    const battery = (device: string) =>
+      measured(device, "battery", "80", { unit: "%", kind: "battery" });
+    const devices = {
+      scale: scale(),
+      watch: watch().filter(({ device }) => device === "watch"),
+      phone: phone(),
+    };
+    for (const [device, own] of Object.entries(devices))
+      for (const owners of [undefined, { [device]: "person.ada" }]) {
+        const all = [...own, ...doubts(device), battery(device), ADA, BEN];
+        const offeredTo = async (user: string): Promise<string[]> => {
+          const hass = homeWith(all, { user });
+          openPopup(
+            hass,
+            { type: "custom:full-house", ...(owners && { topics: { owners } }) },
+            { entityId: `sensor.${device}_battery` },
+          );
+          const popup = document.querySelector<FullHousePopup>("fh-popup")!;
+          await popup.updateComplete;
+          const cards = findAll<EmbeddedCard>(popup, "fh-embedded-card");
+          const text = JSON.stringify(cards.map(({ config }) => config));
+          popup.remove();
+          return all.map(({ id }) => id).filter((id) => text.includes(`"${id}"`));
+        };
+        const forEverybody = [`sensor.${device}_battery`, `device_tracker.${device}`];
+        const isOther = (id: string): boolean => !forEverybody.includes(id);
+        expect((await offeredTo("ben")).filter(isOther)).toEqual([]);
+        if (owners) expect((await offeredTo("ada")).filter(isOther)).not.toEqual([]);
+      }
   });
 
   it("shows others nothing more when the steps are hidden", async () => {
