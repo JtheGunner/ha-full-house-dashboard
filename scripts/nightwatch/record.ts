@@ -456,6 +456,18 @@ async function useEditor(session: Session, type: string, path: number[]): Promis
         await page.keyboard.press("Enter");
       },
     ];
+    // The list of a picker, such as the one for entities, opens slowly and starts at what is chosen
+    // already. Of the second and the third that are found, one is something else.
+    const pick = (position: number) => async (): Promise<void> => {
+      await page.mouse.click(point.x, point.y);
+      await sleep(900);
+      await page.keyboard.type("e");
+      await sleep(600);
+      for (let step = 0; step < position; step++) await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("Enter");
+    };
+    // Before the others, which may leave the list open.
+    if (/combo/.test(kind)) ways.splice(2, 0, pick(2), pick(3));
     let settings: string[] = [];
     for (const way of ways) {
       await way();

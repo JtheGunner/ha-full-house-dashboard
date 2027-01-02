@@ -792,7 +792,10 @@ export function installProbe(bundle: string): void {
         )
           continue;
         let isForm = false;
-        let name = "";
+        // How the configuration calls it, and else what it is called on the page: that is inside Home
+        // Assistant's own fields and may change.
+        let setting = "";
+        let shown = "";
         for (let at: Element | null = element; at && at !== top; at = parentOf(at)) {
           isForm ||= at.localName === "ha-form";
           const {
@@ -801,14 +804,10 @@ export function installProbe(bundle: string): void {
             configValue,
             name: own,
           } = at as unknown as Record<string, unknown>;
-          name ||= String(
-            (schema as { name?: string })?.name ??
-              configValue ??
-              (typeof own === "string" && own ? own : (label ?? "")) ??
-              "",
-          );
+          setting ||= String((schema as { name?: string })?.name ?? configValue ?? "");
+          shown ||= typeof own === "string" && own ? own : String(label ?? "");
         }
-        const base = name || element.localName;
+        const base = setting || shown || element.localName;
         counts[base] = (counts[base] ?? 0) + 1;
         const key = counts[base] > 1 ? `${base} ${counts[base]}` : base;
         elements.set(`field ${key}`, element);
