@@ -28,6 +28,7 @@ export const nb: Locale = {
   count_problems: { one: "{count} problem", other: "{count} problemer" },
   title_problems: { one: "Problem", other: "Problemer" },
   lights_on: { one: "{count} lys på", other: "{count} lys på" },
+  count_lights: { one: "{count} lys", other: "{count} lys" },
   title_lights_on: { one: "Lys på", other: "Lys på" },
   count_open: { one: "{count} åpen", other: "{count} åpne" },
   title_open: "Åpent",

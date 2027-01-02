@@ -48,6 +48,12 @@ export const pl: Locale = {
     many: "{count} świateł włączonych",
     other: "{count} światła włączonego",
   },
+  count_lights: {
+    one: "{count} światło",
+    few: "{count} światła",
+    many: "{count} świateł",
+    other: "{count} światła",
+  },
   title_lights_on: {
     one: "Włączone światło",
     few: "Włączone światła",

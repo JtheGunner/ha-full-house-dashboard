@@ -28,6 +28,8 @@ export const deviceCards = (
   items: DeviceItem[],
   fullName = false,
   isPill = false,
+  /** How many lights follow each group of them, in a list that has both. */
+  lightCounts?: ReadonlyMap<string, number>,
 ): unknown =>
   repeat(items, entityIdOf, (item) => {
     const own: Exclude<DeviceItem, string> = typeof item === "string" ? { entity: item } : item;
@@ -35,6 +37,7 @@ export const deviceCards = (
     return html`<fh-entity-card
       .hass=${hass}
       .config=${{ type: "", entity, name, icon, full_name: fullName, dashboard }}
+      .lightCount=${lightCounts?.get(entity)}
       ?pill=${isPill}
     ></fh-entity-card>`;
   });
