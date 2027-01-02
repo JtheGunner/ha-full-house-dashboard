@@ -26973,7 +26973,7 @@ function cT(e, t, n) {
 				open: MC(n),
 				all: new Set([...c, ...l].map(({ id: e }) => e))
 			};
-		}(e, a, re, r), ce = vT(f, (t) => !LC(e, { privateOwners: se }, t)), le = b6(e), ue = kx(e, le).filter(({ switchId: t }) => g.has(t) && !p.includes(t) && !d.has(t) && !LC(e, { privateOwners: se }, t)), de = ({ switchId: e }) => r?.machines?.[e];
+		}(e, a, re, r), ce = vT(f, (t) => !LC(e, { privateOwners: se }, t)), le = (t) => g.has(t) && !se.all.has(t) && !se.all.has(e.entities[t]?.device_id ?? t), ue = b6(e)?.filter(({ relation: e, a: t, b: n }) => le(t) && (e === "machine" || le(n))), de = kx(e, ue).filter(({ switchId: e }) => le(e) && !p.includes(e) && !d.has(e)), fe = ({ switchId: e }) => r?.machines?.[e];
 		return {
 			layout: {
 				...function(e, t) {
@@ -27043,10 +27043,10 @@ function cT(e, t, n) {
 			people: c.filter(({ ability: e }) => e === "person").flatMap(({ entities: e }) => e),
 			presence: v,
 			plugs: {
-				open: ue.filter((e) => de(e) === void 0),
-				refused: ue.filter((e) => de(e) === !1)
+				open: de.filter((e) => fe(e) === void 0),
+				refused: de.filter((e) => fe(e) === !1)
 			},
-			pairable: p8(e, t, n.rooms, le),
+			pairable: p8(e, t, n.rooms, ue),
 			browsers: function(e, t, n) {
 				let r = /* @__PURE__ */ new Map();
 				for (let i of t) {
