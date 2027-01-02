@@ -317,7 +317,7 @@ const family = (effect: string): string =>
 function reactionDifference(where: string, before: Effects, after: Effects): Difference[] {
   const text = { before: before.join("; ") || "nothing", after: after.join("; ") || "nothing" };
   const make = (aspect: Aspect): Difference[] => [{ kind: "reaction", aspect, where, ...text }];
-  const isStep = /^\w+: (?:(?:long |double )?(?:press|tap)|Enter|drag) on /.test(where);
+  const isStep = /^[^:]+: (?:(?:long |double )?(?:press|tap)|Enter|drag) on /.test(where);
   const outcome = before.filter((effect) => !isLocal(effect)).map(family);
   const now = after.filter((effect) => !isLocal(effect)).map(family);
   if (isStep && outcome.length) {

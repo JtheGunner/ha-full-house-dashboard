@@ -289,7 +289,7 @@ export function installProbe(bundle: string): void {
   const PICTURES = new Set(["img", "svg", "canvas", "video", "picture", "iframe"]);
   const SKIPPED = new Set(["style", "script", "template", "link", "br", "title"]);
   const CONTROL_TAG =
-    /^(?:button|input|select|textarea|a|summary)$|(?:button|switch|slider|select|toggle|checkbox|radio|input|textfield|picker|chip|controls|buttons|entity-row|segmented)/;
+    /^(?:button|input|select|textarea|a|summary)$|(?:button|switch|slider|select|toggle|checkbox|radio|input|textfield|picker|chip|controls|buttons|entity-row|segmented)|^hui-.*-card$/;
   const CONTROL_ROLE =
     /^(?:button|switch|checkbox|slider|tab|menuitem|option|link|radio|combobox)$/;
   const SLIDER = /slider/;

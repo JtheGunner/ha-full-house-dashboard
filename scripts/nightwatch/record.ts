@@ -13,6 +13,7 @@ import type { Build, Subject } from "./types.ts";
 import { elementsOf, usesOf } from "./uses.ts";
 
 const SUBJECT = "watched-subject";
+const HAND_MADE = "watched-hand-made";
 const CONTROL = "watched-control";
 /** A card of Home Assistant itself: where not even this works, the subject is not to blame. */
 const CONTROL_CARD = { type: "tile", entity: "light.living_ceiling" };
@@ -24,7 +25,15 @@ const SCREENS = {
 };
 type Screen = keyof typeof SCREENS;
 
-const LIMITS = { controls: 14, alike: 2, entities: 6, fields: 14, editors: 2, opened: 6 };
+const LIMITS = {
+  controls: 14,
+  alike: 2,
+  controlsByHand: 24,
+  entities: 6,
+  fields: 14,
+  editors: 2,
+  opened: 6,
+};
 const SHOW_TIMEOUT_MS = 40_000;
 const LONG_PRESS_MS = 800;
 
@@ -42,6 +51,9 @@ interface Session {
   calls: ServiceCall[];
   recording: Recording;
   screen: Screen;
+  /** The dashboard that is looked at, and how it is called in what is written down. */
+  dashboard: string;
+  name: string;
   url: string;
   token: string;
   folder: string;
@@ -139,12 +151,12 @@ async function rememberOpened(
   now: Look,
 ): Promise<void> {
   const { looks } = session.recording;
-  const { screen } = session;
+  const { name: place } = session;
   const opened = now.roots.filter((root) => !rest.roots.includes(root));
   const isElsewhere = now.path !== rest.path && now.roots.length > 0;
-  const count = Object.keys(looks).filter((moment) => moment.startsWith(`${screen} after`)).length;
+  const count = Object.keys(looks).filter((moment) => moment.startsWith(`${place} after`)).length;
   if ((!opened.length && !isElsewhere) || count >= LIMITS.opened) return;
-  const moment = `${screen} after ${name}`;
+  const moment = `${place} after ${name}`;
   const { items, ...others } = await remember(session, moment);
   const isOpened = ({ path }: Item): boolean =>
     isElsewhere || opened.some((root) => path === root || /^[/>]/.test(path.replace(root, "")));
@@ -173,11 +185,15 @@ async function restore(session: Session, moment: Look): Promise<void> {
     await settle(page, 300, 3_000);
     now = await look(page);
   }
-  if (!isBack()) await open(session, SUBJECT);
+  if (!isBack()) await open(session, session.dashboard);
 }
 
 /** Different controls first: of many that are alike, a few are enough. */
-function controlsOf({ items }: Look): { item: Item; isFirst: boolean }[] {
+function controlsOf(
+  { items }: Look,
+  /** Each card is set up in its own way, so those that look alike do something else. */
+  isByHand: boolean,
+): { item: Item; isFirst: boolean }[] {
   const alike = new Map<string, number>();
   const firsts = new Set<string>();
   const points: [number, number][] = [];
@@ -190,12 +206,14 @@ function controlsOf({ items }: Look): { item: Item; isFirst: boolean }[] {
     const shape = path.replace(/\d+(?=\/|$|>)/g, "");
     const count = alike.get(shape) ?? 0;
     alike.set(shape, count + 1);
-    if (count >= LIMITS.alike) return false;
+    if (count >= LIMITS.alike && !isByHand) return false;
     points.push(middle);
     if (!count) firsts.add(path);
     return true;
   });
-  return chosen.slice(0, LIMITS.controls).map((item) => ({ item, isFirst: firsts.has(item.path) }));
+  return chosen
+    .slice(0, isByHand ? LIMITS.controlsByHand : LIMITS.controls)
+    .map((item) => ({ item, isFirst: firsts.has(item.path) }));
 }
 
 type Point = { x: number; y: number; width: number; height: number };
@@ -238,7 +256,7 @@ async function drag({ page }: Session, { x, y, width }: Point): Promise<void> {
 }
 
 async function explore(session: Session, rest: Look, unsteady: ReadonlySet<string>): Promise<void> {
-  const { page, recording, screen } = session;
+  const { page, recording, screen, name: place } = session;
   const step = async (
     name: string,
     item: Item,
@@ -249,11 +267,11 @@ async function explore(session: Session, rest: Look, unsteady: ReadonlySet<strin
     if (!point) return;
     const before = await look(page);
     const { effects, after } = await effectsAfter(session, before, () => act(point), unsteady);
-    recording.reactions[`${screen}: ${name} on ${item.path}`] = effects;
+    recording.reactions[`${place}: ${name} on ${item.path}`] = effects;
     if (isPlain) await rememberOpened(session, `${name} on ${item.path}`, rest, after);
     await restore(session, rest);
   };
-  for (const { item, isFirst } of controlsOf(rest)) {
+  for (const { item, isFirst } of controlsOf(rest, session.dashboard === HAND_MADE)) {
     const gestures = Object.entries(GESTURES[screen]);
     for (const [index, [name, gesture]] of gestures.entries()) {
       if (index > 0 && !isFirst) break;
@@ -271,7 +289,7 @@ async function explore(session: Session, rest: Look, unsteady: ReadonlySet<strin
     await page.mouse.wheel(80, 80);
     await settle(page);
     const isMoved = await page.evaluate((at) => window.nightWatch.isScrolled(at), path);
-    recording.reactions[`${screen}: scroll ${path}`] = isMoved ? ["scrolls"] : [];
+    recording.reactions[`${place}: scroll ${path}`] = isMoved ? ["scrolls"] : [];
   }
 }
 
@@ -296,7 +314,7 @@ async function changeStates(
   entities: string[],
   unsteady: ReadonlySet<string>,
 ): Promise<void> {
-  const { client, page, recording, screen, token, url } = session;
+  const { client, page, recording, name: place, token, url } = session;
   const states = await client.call<State[]>("get_states");
   const write = async ({ entity_id: id, state, attributes }: State): Promise<void> => {
     const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
@@ -310,7 +328,7 @@ async function changeStates(
       const before = await look(page);
       const change = (): Promise<void> => write({ ...original, state });
       const { effects } = await effectsAfter(session, before, change, unsteady);
-      recording.reactions[`${screen}: ${id} becomes ${state}`] = effects;
+      recording.reactions[`${place}: ${id} becomes ${state}`] = effects;
       await write(original);
       await settle(page, 250, 1_500);
     }
@@ -318,7 +336,7 @@ async function changeStates(
 }
 
 /** The entities that the configuration names, or a few of the home for one that finds its own. */
-function entitiesOf({ dashboard }: Subject): string[] {
+function entitiesOf(dashboard: Subject["dashboard"]): string[] {
   const text = JSON.stringify(dashboard);
   const named = text.match(/\b(?!custom\b)[a-z_]+\.[a-z0-9_]+\b/g) ?? [];
   const own = ["light.living_ceiling", "sensor.living_temperature", "lock.front_lock"];
@@ -326,7 +344,7 @@ function entitiesOf({ dashboard }: Subject): string[] {
 }
 
 /** Places of the cards of the subject in the first view, one of each type. */
-function editableCards({ dashboard }: Subject): { type: string; path: number[] }[] {
+function editableCards(dashboard: Subject["dashboard"]): { type: string; path: number[] }[] {
   if ("strategy" in dashboard) return [];
   interface View {
     cards?: { type: string }[];
@@ -367,9 +385,9 @@ function changedSettings(before: object, after: object): string[] {
 }
 
 async function useEditor(session: Session, type: string, path: number[]): Promise<void> {
-  const { page, recording, screen } = session;
-  const name = `${screen}: editor of ${type}`;
-  const isOpen = await openEditor(session, SUBJECT, path);
+  const { page, recording, name: place } = session;
+  const name = `${place}: editor of ${type}`;
+  const isOpen = await openEditor(session, session.dashboard, path);
   if (!isOpen) {
     const { dialog } = await look(page);
     const works = await openEditor(session, CONTROL, [0, 0]);
@@ -379,7 +397,7 @@ async function useEditor(session: Session, type: string, path: number[]): Promis
   }
   recording.reactions[`${name} opens`] = ["shows fields"];
   await page.evaluate(() => window.nightWatch.unfold());
-  await remember(session, `${screen} editor of ${type}`);
+  await remember(session, `${place} editor of ${type}`);
   const fields = await page.evaluate(() => window.nightWatch.fields());
   let config: object = {};
   const saved = async (): Promise<string[]> => {
@@ -432,7 +450,7 @@ async function useEditor(session: Session, type: string, path: number[]): Promis
 
 /** Leaves for another dashboard and comes back, as with the menu of Home Assistant. */
 async function leaveAndReturn(session: Session, rest: Look): Promise<void> {
-  const { page, recording, screen } = session;
+  const { page, recording, name: place } = session;
   await page.evaluate((path) => window.nightWatch.go(path), `/${CONTROL}/0`);
   await settle(page, 400, 3_000);
   await page.evaluate((path) => window.nightWatch.go(path), rest.path);
@@ -441,7 +459,7 @@ async function leaveAndReturn(session: Session, rest: Look): Promise<void> {
   const visible = ({ items }: Look): number =>
     items.filter((item) => item.visible && item.painted).length;
   const isBack = visible(now) >= visible(rest) * 0.8;
-  recording.reactions[`${screen}: leave and come back`] = isBack ? ["shows the same again"] : [];
+  recording.reactions[`${place}: leave and come back`] = isBack ? ["shows the same again"] : [];
 }
 
 const clean = (text: string): string =>
@@ -550,12 +568,36 @@ async function checkAvailable(
   };
 }
 
+async function watchDashboard(session: Session, dashboard: Subject["dashboard"]): Promise<void> {
+  const { page, recording, screen, name } = session;
+  await open(session, session.dashboard);
+  // A press of the dashboard before may have made it dark.
+  await page.evaluate(() => window.nightWatch.setTheme(false));
+  await sleep(1_500);
+  const rest = await remember(session, `${name} at rest`);
+  const unsteady = new Set(recording.unsteady[`${name} at rest`]);
+  if (screen === "desktop") {
+    const makeDark = (): Promise<void> => page.evaluate(() => window.nightWatch.setTheme(true));
+    const { effects } = await effectsAfter(session, rest, makeDark, unsteady);
+    recording.reactions[`${name}: dark mode`] = effects;
+    await remember(session, `${name} in dark mode`);
+    await page.evaluate(() => window.nightWatch.setTheme(false));
+    await settle(page);
+    await changeStates(session, entitiesOf(dashboard), unsteady);
+  }
+  await explore(session, rest, unsteady);
+  if (screen === "desktop") {
+    await leaveAndReturn(session, rest);
+    for (const { type, path } of editableCards(dashboard)) await useEditor(session, type, path);
+  }
+}
+
 async function watchScreen(
   context: BrowserContext,
   screen: Screen,
   subject: Subject,
   environment: string,
-  base: Omit<Session, "page" | "devtools" | "screen">,
+  base: Omit<Session, "page" | "devtools" | "screen" | "dashboard" | "name">,
 ): Promise<void> {
   const { recording } = base;
   const bundle = basename(subject.bundle);
@@ -567,7 +609,14 @@ async function watchScreen(
   await devtools.send("Animation.enable");
   await devtools.send("Animation.setPlaybackRate", { playbackRate: 1000 });
   listen(page, source, bundle, recording);
-  const session: Session = { ...base, page, devtools, screen };
+  const session: Session = {
+    ...base,
+    page,
+    devtools,
+    screen,
+    dashboard: SUBJECT,
+    name: screen,
+  };
 
   await open(session, CONTROL);
   const control = await look(page);
@@ -578,24 +627,10 @@ async function watchScreen(
   recording.around[screen] = control.around;
   if (screen === "desktop") await checkAvailable(session, source, environment);
 
-  await open(session, SUBJECT);
-  await sleep(1_500);
-  const rest = await remember(session, `${screen} at rest`);
-  const unsteady = new Set(recording.unsteady[`${screen} at rest`]);
-  if (screen === "desktop") {
-    const light = rest;
-    const makeDark = (): Promise<void> => page.evaluate(() => window.nightWatch.setTheme(true));
-    const { effects } = await effectsAfter(session, light, makeDark, unsteady);
-    recording.reactions["desktop: dark mode"] = effects;
-    await remember(session, "desktop in dark mode");
-    await page.evaluate(() => window.nightWatch.setTheme(false));
-    await settle(page);
-    await changeStates(session, entitiesOf(subject), unsteady);
-  }
-  await explore(session, rest, unsteady);
-  if (screen === "desktop") {
-    await leaveAndReturn(session, rest);
-    for (const { type, path } of editableCards(subject)) await useEditor(session, type, path);
+  await watchDashboard(session, subject.dashboard);
+  if (subject.handMade) {
+    const byHand = { ...session, dashboard: HAND_MADE, name: `${screen}, by hand` };
+    await watchDashboard(byHand, subject.handMade);
   }
   Object.assign(recording.searched, await page.evaluate(() => window.nightWatch.searched()));
 }
@@ -615,6 +650,7 @@ export async function record(subject: Subject, build: Build, folder: string): Pr
     const login = join(root, "login.json");
     const content: Record<string, object> = {
       [SUBJECT]: subject.dashboard,
+      ...(subject.handMade && { [HAND_MADE]: subject.handMade }),
       [CONTROL]: { views: [{ cards: [CONTROL_CARD] }] },
     };
     const token = await setUp(server.url, Object.keys(content), login, (home, path) =>

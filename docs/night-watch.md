@@ -57,7 +57,9 @@ npm run build
 node scripts/nightwatch/watch.ts 2026.12.2 nightly-20270101 # 0: fine, 1: broken, 2: unclear
 ```
 
-`compare(subject, before, after, folder)` starts both builds at the same time, each with the invented home of the browser tests, a dashboard with the subject and one without it. Chromium shows them on a desktop and a phone. `recording.json` in the folder holds everything that was seen, next to the pictures and the log of Home Assistant.
+`compare(subject, before, after, folder)` starts both builds at the same time, each with the invented home of the browser tests, a dashboard with the subject and one without it. Chromium shows them on a desktop and a phone. On a busy computer, `NIGHT_WATCH_ONE_AT_A_TIME=1` starts one after the other, which takes twice as long. `recording.json` in the folder holds everything that was seen, next to the pictures and the log of Home Assistant.
+
+A subject can bring a second dashboard, `handMade`. Ours has one (`hand-made.ts`): cards with their own `tap_action`, which Home Assistant runs, and a card of Home Assistant inside the moment card, whose details open our popup. The dashboard that builds itself never uses these ways.
 
 | What                 | How it is found                                                                                                                                                                                                                                            |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -83,5 +85,5 @@ What looks like a break is watched again from the start, with both builds. Only 
 ### Limits
 
 - Only what the given dashboard shows is watched. A card that is configured in another way can break unseen.
-- At most fourteen controls, six entities and two editors are tried per screen (`LIMITS` in `record.ts`).
+- At most fourteen controls (24 on the dashboard made by hand), six entities and two editors are tried per screen (`LIMITS` in `record.ts`).
 - Closed shadow roots, sounds, and what needs a real device, such as a camera stream, are not seen.

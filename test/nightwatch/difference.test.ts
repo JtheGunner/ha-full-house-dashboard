@@ -89,6 +89,13 @@ describe("two reactions", () => {
     expect(aspects(dialog, reacting(["opens a dialog", "goes to /x"]))).toEqual(["added"]);
   });
 
+  it("are judged the same on the dashboard made by hand", () => {
+    const where = "desktop, by hand: press on a-card/button";
+    const press = reacting(["calls light.toggle light.desk", "changes a colour"], where);
+    expect(aspects(press, reacting([], where))).toEqual(["lost"]);
+    expect(aspects(press, reacting(["calls light.toggle light.desk"], where))).toEqual([]);
+  });
+
   it("tell a card that no longer follows the state", () => {
     const where = "desktop: light.desk becomes off";
     const both = ["changes a colour", "changes a text"];

@@ -17,6 +17,8 @@ export interface Subject {
   bundle: string;
   /** Dashboard configuration it is shown with. */
   dashboard: { views: object[] } | { strategy: object };
+  /** A second dashboard of its cards, set up by hand in ways the first one does not show. */
+  handMade?: { views: object[]; [setting: string]: unknown };
   /** YAML that is added to the configuration of Home Assistant, such as `template:`. */
   configuration?: string;
   /** Only for this dashboard: its browser tests are run, too. */

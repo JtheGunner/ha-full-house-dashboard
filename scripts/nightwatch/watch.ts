@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { browserTests } from "./browser-tests.ts";
 import { differencesBetween, identityOf } from "./difference.ts";
 import { installBuild } from "./builds.ts";
+import { HAND_MADE } from "./hand-made.ts";
 import { isBreak, judge } from "./judge.ts";
 import { record } from "./record.ts";
 import type { Recording } from "./recording.ts";
@@ -14,6 +15,7 @@ export const DASHBOARD: Subject = {
   name: "full-house-dashboard",
   bundle: fileURLToPath(new URL("../../dist/ha-full-house-dashboard.js", import.meta.url)),
   dashboard: { strategy: { type: "custom:full-house" } },
+  handMade: HAND_MADE,
   hasBrowserTests: true,
 };
 
@@ -33,16 +35,19 @@ const hasShown = ({ looks, around }: Recording): boolean =>
     names.some((name) => !looks[`${screen} at rest`]?.around.includes(name)),
   );
 
-/** Both builds at the same time, so that clock, sun and load are the same. */
+/**
+ * Both builds at the same time, so that clock, sun and load are the same. A busy computer can have them
+ * one after the other instead, with `NIGHT_WATCH_ONE_AT_A_TIME=1`.
+ */
 async function watchBoth(
   subject: Subject,
   builds: { before: Build; after: Build },
   folder: string,
 ): Promise<Round> {
-  const [before, after] = await Promise.all([
-    record(subject, builds.before, join(folder, "before")),
-    record(subject, builds.after, join(folder, "after")),
-  ]);
+  const recordBefore = record(subject, builds.before, join(folder, "before"));
+  if (process.env.NIGHT_WATCH_ONE_AT_A_TIME) await recordBefore;
+  const recordAfter = record(subject, builds.after, join(folder, "after"));
+  const [before, after] = await Promise.all([recordBefore, recordAfter]);
   writeFileSync(join(folder, "before", "recording.json"), JSON.stringify(before));
   writeFileSync(join(folder, "after", "recording.json"), JSON.stringify(after));
   const failures = [
