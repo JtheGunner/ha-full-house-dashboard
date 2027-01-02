@@ -14,6 +14,7 @@ import type { HomeAssistantClient } from "./support/client";
 import { dashboardPath, saveDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
 import { drawPicture, removePictures, uploadPicture } from "./support/pictures";
+import { openSettingsGroup } from "./support/settings";
 import { removeSun, setSun } from "./support/sun";
 
 const FINGER_PX = 44;
@@ -224,11 +225,12 @@ async function openSettings(
   texts: typeof en = en,
 ): Promise<Locator> {
   await press(page.getByRole("button", { name: texts.dashboard_settings }));
-  const group = page.locator("fh-settings-dialog [data-group=style_and_background]");
+  const dialog = page.getByRole("dialog", { name: texts.dashboard_settings });
+  await expect(dialog).toBeVisible();
+  const group = dialog.locator("[data-group=style_and_background]");
   const settings = group.locator("fh-background-settings");
-  await expect(group).toBeVisible();
   await expect(settings).toBeHidden();
-  await press(group.locator("> summary"));
+  await openSettingsGroup(dialog, "style_and_background", press);
   await expect(settings.locator("h3")).toBeVisible();
   return settings;
 }

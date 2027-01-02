@@ -5,6 +5,7 @@ import type { HomeAssistantClient } from "./support/client";
 import { dashboardPath, saveDashboard, savePlainDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
 import { watchLayout } from "./support/layout";
+import { openSettingsGroup } from "./support/settings";
 
 const TYPE = "custom:full-house";
 const ROUND_PX = 44;
@@ -239,7 +240,7 @@ test("the settings of an automatic dashboard are saved and it stays automatic", 
   const dialog = await openSettings(page, press);
   // Saved elsewhere in the meantime, as from another device.
   await saveDashboard(homeAssistant, dashboardPath(project.name), { style: "sky" });
-  await press(dialog.locator("[data-group=pages] > summary"));
+  await openSettingsGroup(dialog, "pages", press);
   await press(dialog.getByRole("button", { name: en.add_page }));
   await press(dialog.getByRole("button", { name: en.save, exact: true }));
   await expect(dialog).toBeHidden();
@@ -266,6 +267,7 @@ test("what was found is hidden with all its links and comes back", async ({
   await expect(link).toBeVisible();
   for (const isHidden of [true, false]) {
     const dialog = await openSettings(page, press);
+    await openSettingsGroup(dialog, "found", press);
     await expect(dialog.getByRole("link", { name: en.found })).toHaveCount(isHidden ? 1 : 0);
     await press(dialog.locator(".found-link ha-selector-boolean"));
     await expect(dialog.getByRole("link", { name: en.found })).toHaveCount(isHidden ? 0 : 1);
@@ -300,9 +302,12 @@ test("a page that goes with the change leads home", async ({
     await page.goto(`${dashboard}/${view}`);
     const dialog = await openSettings(page, press);
     if (group) {
-      await press(dialog.locator(`[data-group=${group}] > summary`));
+      await openSettingsGroup(dialog, group, press);
       await press(dialog.getByRole("button", { name: action }));
-    } else await press(dialog.locator(".found-link ha-selector-boolean"));
+    } else {
+      await openSettingsGroup(dialog, "found", press);
+      await press(dialog.locator(".found-link ha-selector-boolean"));
+    }
     await press(dialog.getByRole("button", { name: en.save, exact: true }));
     await expect(dialog).toBeHidden();
     await expect(page).toHaveURL(`${dashboard}/home`);
@@ -310,4 +315,43 @@ test("a page that goes with the change leads home", async ({
     await page.goBack();
     await expect(page).toHaveURL(`${dashboard}/topic-today`);
   }
+});
+
+test("settings show a spacious two-column layout on desktop and an accordion on a phone", async ({
+  page,
+  dashboard,
+  press,
+}, { project }) => {
+  await page.goto(`${dashboard}/home`);
+  const dialog = await openSettings(page, press);
+  const frame = dialog;
+  const nav = dialog.locator(".nav");
+  const panels = dialog.locator(".panels");
+  if (project.name !== "phone") {
+    const dialogBox = (await frame.boundingBox())!;
+    expect(dialogBox.width).toBeGreaterThanOrEqual(900);
+    await expect(nav).toBeVisible();
+    await expect(panels).toBeVisible();
+    const navBox = (await nav.boundingBox())!;
+    const panelsBox = (await panels.boundingBox())!;
+    expect(navBox.x + navBox.width).toBeLessThanOrEqual(panelsBox.x + TOLERANCE_PX);
+
+    await press(dialog.locator('[data-tab="style_and_background"]'));
+    const afterBox = (await frame.boundingBox())!;
+    expect(Math.abs(afterBox.height - dialogBox.height)).toBeLessThanOrEqual(TOLERANCE_PX);
+    const backgroundBox = (await dialog.locator("fh-background-settings").boundingBox())!;
+    expect(backgroundBox.width).toBeGreaterThanOrEqual(520);
+
+    await press(dialog.locator('[data-tab="found"]'));
+    await expect(dialog.locator(".found-link")).toBeVisible();
+    await expect(dialog.getByRole("link", { name: en.found })).toBeVisible();
+    await expect(dialog.locator(".found-link ha-selector-boolean")).toBeVisible();
+    return;
+  }
+  await expect(nav).toBeHidden();
+  await expect(dialog.locator("[data-group=general]")).toHaveAttribute("open", "");
+  const styleSummary = dialog.locator("[data-group=style_and_background] > summary");
+  await expect(styleSummary).toBeVisible();
+  await press(styleSummary);
+  await expect(dialog.locator("[data-group=style_and_background]")).toHaveAttribute("open", "");
 });
