@@ -4,7 +4,8 @@ import { SaveError, saveSettings } from "../core/dashboard-store";
 import { t } from "../core/i18n";
 import { HOME_PATH, navigate, TOPIC_PATHS } from "../core/navigate";
 import type { SavedSettings, SettingsSource } from "../core/saved-dashboard";
-import { mergeSettings } from "../core/settings-edit";
+import type { PageOrigins } from "../core/page-merge";
+import { saveEdited, type Attempt } from "../core/save-attempt";
 import type { HomeAssistant } from "../core/types";
 import { toYaml } from "../core/yaml";
 import { BackButton } from "../popup/back-button";
@@ -124,6 +125,10 @@ export class SettingsDialog extends LitElement {
   source: SettingsSource = "strategy";
   /** Where to save, even if the page behind the dialog changes. */
   urlPath: string | null = null;
+  /** Of the own pages in `edited`. */
+  private pageOrigins: PageOrigins | undefined;
+  /** What was sent without an answer; nobody knows whether it was saved. */
+  private lost: Attempt | undefined;
   private path = "";
   private readonly backButton = new BackButton(() => this.requestClose());
 
@@ -231,9 +236,12 @@ export class SettingsDialog extends LitElement {
   }
 
   /** Kept here until it is saved; Home Assistant would take the event for a change of its own. */
-  private onChange(event: CustomEvent<{ config: FullHouseConfig }>): void {
+  private onChange(
+    event: CustomEvent<{ config: FullHouseConfig; pageOrigins?: PageOrigins }>,
+  ): void {
     event.stopPropagation();
-    const { config } = event.detail;
+    const { config, pageOrigins } = event.detail;
+    this.pageOrigins = pageOrigins;
     const isSame = JSON.stringify(config) === JSON.stringify(this.opened);
     this.edited = isSame ? undefined : config;
   }
@@ -271,15 +279,18 @@ export class SettingsDialog extends LitElement {
     this.isSaving = true;
     this.message = "";
     this.yaml = "";
+    const options = { origins: this.pageOrigins, dashboard: this.urlPath };
     let strategy = edited;
+    let attempt: Attempt | undefined;
     try {
-      await saveSettings(
-        hass,
-        this.urlPath,
-        (saved) => (strategy = mergeSettings(saved, opened, edited)),
-      );
+      await saveSettings(hass, this.urlPath, (saved) => {
+        const next = saveEdited(saved, opened, edited, options, this.lost);
+        ({ attempt, settings: strategy } = next);
+        return strategy;
+      });
       this.remove();
     } catch (error) {
+      if (error instanceof SaveError && error.isAnswerLost) this.lost = attempt;
       if (error instanceof SaveError && error.reason === "yaml") {
         this.message = t(hass, error.block ? "yaml_settings" : "yaml_strategy");
         this.yaml = toYaml(error.block ?? { strategy });
@@ -316,13 +327,25 @@ export class SettingsDialog extends LitElement {
   }
 }
 
+const openDialog = (): SettingsDialog | null =>
+  host().querySelector<SettingsDialog>("fh-settings-dialog");
+
+/**
+ * Hands texts of Home Assistant that are loaded late to settings that are open. Other changes, such
+ * as those of states, would only draw everything again.
+ */
+export function updateSettings(hass: HomeAssistant): void {
+  const dialog = openDialog();
+  if (dialog?.hass && dialog.hass.localize !== hass.localize) dialog.hass = hass;
+}
+
 /** Opens the settings of the dashboard at `urlPath`. */
 export function openSettings(
   hass: HomeAssistant,
   urlPath: string | null,
   { config, source }: SavedSettings,
 ): void {
-  if (host().querySelector("fh-settings-dialog")) return;
+  if (openDialog()) return;
   const dialog = document.createElement("fh-settings-dialog") as SettingsDialog;
   Object.assign(dialog, { hass, urlPath, opened: config, source });
   host().appendChild(dialog);

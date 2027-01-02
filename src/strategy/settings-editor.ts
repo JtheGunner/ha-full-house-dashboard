@@ -19,6 +19,7 @@ import { t, type LocaleKey } from "../core/i18n";
 import { connectLights, keepLightsApart, pairProblem, storedPairs } from "../core/light-pairs-edit";
 import { friendlyName } from "../core/names";
 import { TOPIC_PATHS } from "../core/navigate";
+import type { PageOrigins } from "../core/page-merge";
 import { moveItem, type EditScope } from "../core/popup-edit";
 import {
   addPage,
@@ -426,6 +427,8 @@ export class SettingsEditor extends LitElement {
   private lastPageKey = 0;
   /** How the bar knows each own page, also while its address is that of another one. */
   private pathsInBar: string[] = [];
+  /** The address that each own page had at first, by which another device still knows it. */
+  private pageOrigins: PageOrigins = [];
   private readonly sort = new SortController(this, (list, from, to) =>
     list === "rooms" ? this.moveRoom(from, to) : this.movePage(from, to),
   );
@@ -450,6 +453,7 @@ export class SettingsEditor extends LitElement {
     this.config = config;
     this.pageKeys = (config.views ?? []).map(() => this.newPageKey());
     this.pathsInBar = ownPaths(config);
+    this.pageOrigins = ownPaths(config);
     this.opened = undefined;
     this.activeGroup = "general";
     this.message = "";
@@ -1224,6 +1228,7 @@ export class SettingsEditor extends LitElement {
     }
     const next = removePage(config, index, this.pathsInBar);
     this.pageKeys = this.pageKeys.filter((_, other) => other !== index);
+    this.pageOrigins = this.pageOrigins.filter((_, other) => other !== index);
     this.pathsInBar = next.paths;
     this.change(next.config);
   }
@@ -1234,6 +1239,7 @@ export class SettingsEditor extends LitElement {
     const key = this.newPageKey();
     if (!this.open(`pages/${key}`)) return;
     this.pageKeys = [...this.pageKeys, key];
+    this.pageOrigins = [...this.pageOrigins, undefined];
     const next = addPage(config, t(hass, "new_page"), this.pathsInBar);
     this.pathsInBar = [...this.pathsInBar, next.views!.at(-1)!.path!];
     this.change(next);
@@ -1283,7 +1289,7 @@ export class SettingsEditor extends LitElement {
     this.known = known;
     this.dispatchEvent(
       new CustomEvent("config-changed", {
-        detail: { config: next },
+        detail: { config: next, pageOrigins: this.pageOrigins },
         bubbles: true,
         composed: true,
       }),
