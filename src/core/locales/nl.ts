@@ -602,7 +602,7 @@ export const nl: Locale = {
   is_no_machine: "Nee",
   found_rooms: "Kamer voorgesteld",
   found_rooms_note:
-    "De geschiedenis doet vermoeden waar deze apparaten zijn; in Home Assistant hadden ze geen kamer. Een regel met “Misschien” is een vraag en geldt pas als je de kamer opslaat. De andere gelden meteen, maar alleen op dit dashboard.",
+    "De geschiedenis doet vermoeden waar deze apparaten zijn; in Home Assistant hadden ze geen kamer. Wat je daar niet opslaat, weet alleen dit dashboard. Een regel met “Misschien” is een vraag en geldt pas als je de kamer opslaat.",
   found_room_reason: "{room}, omdat het bij {device} past",
   found_room_maybe: "Misschien {room}: het lijkt bij {device} te passen",
   store_room: "Opslaan in Home Assistant",

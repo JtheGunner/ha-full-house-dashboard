@@ -171,7 +171,7 @@ export function roomText(
   // Nothing is assumed of a room in question, also while Home Assistant does not show it yet.
   if (is !== "accepted" && isQuestion && besideId)
     return t(hass, "found_room_maybe", { room, device: nameOfDevice(hass, besideId) });
-  // Without what it goes with, the line is from the settings alone, and nothing is assumed either.
+  // Without what it goes with, the line is from the settings alone and knows of no assumption.
   if (is !== "accepted")
     return t(hass, besideId ? "found_room_assumed" : "found_room_pending", { room });
   return t(hass, isFile ? "found_room_stored_file" : "found_room_stored", { room });

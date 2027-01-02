@@ -595,7 +595,7 @@ export const pt: Locale = {
   is_no_machine: "Não",
   found_rooms: "Divisão sugerida",
   found_rooms_note:
-    "O histórico sugere onde estão estes dispositivos; no Home Assistant não tinham divisão. Uma linha com «Talvez» é uma pergunta e só conta quando guardar a divisão. As outras contam de imediato, mas só neste painel.",
+    "O histórico sugere onde estão estes dispositivos; no Home Assistant não tinham divisão. O que não guardar lá, só este painel sabe. Uma linha com «Talvez» é uma pergunta e só conta quando guardar a divisão.",
   found_room_reason: "{room}, porque corresponde a {device}",
   found_room_maybe: "Talvez {room}: parece corresponder a {device}",
   store_room: "Guardar no Home Assistant",

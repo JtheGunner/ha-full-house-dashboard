@@ -591,7 +591,7 @@ export const nb: Locale = {
   is_no_machine: "Nei",
   found_rooms: "Rom foreslått",
   found_rooms_note:
-    "Historikken tyder på hvor disse enhetene er; i Home Assistant hadde de ikke noe rom. En linje med «Kanskje» er et spørsmål og gjelder først når du lagrer rommet. De andre gjelder med en gang, men bare på dette dashbordet.",
+    "Historikken tyder på hvor disse enhetene er; i Home Assistant hadde de ikke noe rom. Det du ikke lagrer der, vet bare dette dashbordet. En linje med «Kanskje» er et spørsmål og gjelder først når du lagrer rommet.",
   found_room_reason: "{room}, fordi det passer med {device}",
   found_room_maybe: "Kanskje {room}: det ser ut til å passe med {device}",
   store_room: "Lagre i Home Assistant",

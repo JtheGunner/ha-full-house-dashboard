@@ -597,7 +597,7 @@ export const it: Locale = {
   is_no_machine: "No",
   found_rooms: "Stanza suggerita",
   found_rooms_note:
-    "La cronologia suggerisce dove si trovano questi dispositivi; in Home Assistant non avevano una stanza. Una riga con «Forse» è una domanda e vale solo quando inserisci la stanza. Le altre valgono subito, ma solo in questa dashboard.",
+    "La cronologia suggerisce dove si trovano questi dispositivi; in Home Assistant non avevano una stanza. Ciò che non inserisci lì è noto solo a questa dashboard. Una riga con «Forse» è una domanda e vale solo quando inserisci la stanza.",
   found_room_reason: "{room}, perché corrisponde a {device}",
   found_room_maybe: "Forse {room}: sembra corrispondere a {device}",
   store_room: "Inserisci in Home Assistant",

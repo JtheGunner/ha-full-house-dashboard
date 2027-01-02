@@ -598,7 +598,7 @@ export const es: Locale = {
   is_no_machine: "No",
   found_rooms: "Habitación sugerida",
   found_rooms_note:
-    "El historial sugiere dónde están estos dispositivos; en Home Assistant no tenían habitación. Una línea con «Quizá» es una pregunta y solo cuenta cuando guardas la habitación. Las demás cuentan enseguida, pero solo en este panel.",
+    "El historial sugiere dónde están estos dispositivos; en Home Assistant no tenían habitación. Lo que no guardes allí solo lo sabe este panel. Una línea con «Quizá» es una pregunta y solo cuenta cuando guardas la habitación.",
   found_room_reason: "{room}, porque coincide con {device}",
   found_room_maybe: "Quizá {room}: parece coincidir con {device}",
   store_room: "Guardar en Home Assistant",

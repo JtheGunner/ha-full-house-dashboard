@@ -587,7 +587,7 @@ export const da: Locale = {
   is_no_machine: "Nej",
   found_rooms: "Rum foreslået",
   found_rooms_note:
-    "Historikken tyder på, hvor disse enheder er; i Home Assistant havde de intet rum. En linje med ”Måske” er et spørgsmål og gælder først, når du gemmer rummet. De andre gælder med det samme, men kun på dette dashboard.",
+    "Historikken tyder på, hvor disse enheder er; i Home Assistant havde de intet rum. Det, du ikke gemmer dér, ved kun dette dashboard. En linje med ”Måske” er et spørgsmål og gælder først, når du gemmer rummet.",
   found_room_reason: "{room}, fordi det passer med {device}",
   found_room_maybe: "Måske {room}: det ser ud til at passe med {device}",
   store_room: "Gem i Home Assistant",

@@ -592,7 +592,7 @@ export const ptBR: Locale = {
   is_no_machine: "Não",
   found_rooms: "Cômodo sugerido",
   found_rooms_note:
-    "O histórico sugere onde estes dispositivos estão; no Home Assistant eles não tinham cômodo. Uma linha com “Talvez” é uma pergunta e só vale quando você salva o cômodo. As outras valem na hora, mas só neste painel.",
+    "O histórico sugere onde estes dispositivos estão; no Home Assistant eles não tinham cômodo. O que você não salvar lá, só este painel sabe. Uma linha com “Talvez” é uma pergunta e só vale quando você salva o cômodo.",
   found_room_reason: "{room}, porque combina com {device}",
   found_room_maybe: "Talvez {room}: parece combinar com {device}",
   store_room: "Salvar no Home Assistant",

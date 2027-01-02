@@ -799,7 +799,7 @@ export const pl: Locale = {
   is_no_machine: "Nie",
   found_rooms: "Proponowane pomieszczenie",
   found_rooms_note:
-    "Historia wskazuje, gdzie mogą być te urządzenia; w Home Assistant nie miały pomieszczenia. Wiersz z „Może” to pytanie i obowiązuje dopiero, gdy zapiszesz pomieszczenie. Pozostałe obowiązują od razu, ale tylko na tym pulpicie.",
+    "Historia wskazuje, gdzie mogą być te urządzenia; w Home Assistant nie miały pomieszczenia. O tym, czego tam nie zapiszesz, wie tylko ten pulpit. Wiersz z „Może” to pytanie i obowiązuje dopiero, gdy zapiszesz pomieszczenie.",
   found_room_reason: "{room}, bo pasuje do: {device}",
   found_room_maybe: "Może {room}: wydaje się pasować do: {device}",
   store_room: "Zapisz w Home Assistant",

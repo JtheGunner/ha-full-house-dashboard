@@ -797,7 +797,7 @@ export const cs: Locale = {
   is_no_machine: "Ne",
   found_rooms: "Navržená místnost",
   found_rooms_note:
-    "Historie naznačuje, kde tato zařízení jsou; v Home Assistant neměla místnost. Řádek s „Možná“ je otázka a platí, až když místnost zapíšete. Ostatní platí hned, ale jen na tomto panelu.",
+    "Historie naznačuje, kde tato zařízení jsou; v Home Assistant neměla místnost. Co tam nezapíšete, ví jen tento panel. Řádek s „Možná“ je otázka a platí, až když místnost zapíšete.",
   found_room_reason: "{room}, protože patří k: {device}",
   found_room_maybe: "Možná {room}: zřejmě patří k: {device}",
   store_room: "Uložit do Home Assistant",

@@ -592,7 +592,7 @@ export const sv: Locale = {
   is_no_machine: "Nej",
   found_rooms: "Rum föreslaget",
   found_rooms_note:
-    "Historiken tyder på var de här enheterna är; i Home Assistant hade de inget rum. En rad med ”Kanske” är en fråga och gäller först när du sparar rummet. De andra gäller direkt, men bara på den här panelen.",
+    "Historiken tyder på var de här enheterna är; i Home Assistant hade de inget rum. Det du inte sparar där vet bara den här panelen. En rad med ”Kanske” är en fråga och gäller först när du sparar rummet.",
   found_room_reason: "{room}, eftersom det hör ihop med {device}",
   found_room_maybe: "Kanske {room}: det verkar höra ihop med {device}",
   store_room: "Spara i Home Assistant",

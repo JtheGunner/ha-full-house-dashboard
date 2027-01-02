@@ -603,7 +603,7 @@ export const hu: Locale = {
   is_no_machine: "Nem",
   found_rooms: "Javasolt helyiség",
   found_rooms_note:
-    "Az előzmények alapján sejthető, hol vannak ezek az eszközök; a Home Assistantban nem volt helyiségük. A „Talán” kezdetű sor kérdés, és csak akkor érvényes, ha elmenti a helyiséget. A többi azonnal érvényes, de csak ezen az irányítópulton.",
+    "Az előzmények alapján sejthető, hol vannak ezek az eszközök; a Home Assistantban nem volt helyiségük. Amit ott nem ment el, azt csak ez az irányítópult tudja. A „Talán” kezdetű sor kérdés, és csak akkor érvényes, ha elmenti a helyiséget.",
   found_room_reason: "{room}, mert összetartozik ezzel: {device}",
   found_room_maybe: "Talán {room}: úgy tűnik, összetartozik ezzel: {device}",
   store_room: "Mentés a Home Assistantba",

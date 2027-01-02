@@ -592,7 +592,7 @@ export const de: Locale = {
   is_no_machine: "Nein",
   found_rooms: "Raum vorgeschlagen",
   found_rooms_note:
-    "Der Verlauf lässt vermuten, wo diese Geräte sind; in Home Assistant hatten sie keinen Raum. Eine Zeile mit «Vielleicht» ist eine Frage und gilt erst, wenn du den Raum einträgst. Die anderen gelten sofort, aber nur in diesem Dashboard.",
+    "Der Verlauf lässt vermuten, wo diese Geräte sind; in Home Assistant hatten sie keinen Raum. Was du dort nicht einträgst, weiss nur dieses Dashboard. Eine Zeile mit «Vielleicht» ist eine Frage und gilt erst, wenn du den Raum einträgst.",
   found_room_reason: "{room}, weil es zu {device} passt",
   found_room_maybe: "Vielleicht {room}: Es scheint zu {device} zu passen",
   store_room: "In Home Assistant eintragen",
