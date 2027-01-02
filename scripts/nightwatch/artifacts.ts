@@ -42,6 +42,9 @@ export interface Job {
   name: string;
   conclusion: string | null;
   steps?: { name: string; conclusion: string | null }[];
+  /** The computer it ran on: null, 0 or an empty name as long as it has none. */
+  runner_id?: number | null;
+  runner_name?: string | null;
 }
 
 /** Who has to have left a file, and how. */

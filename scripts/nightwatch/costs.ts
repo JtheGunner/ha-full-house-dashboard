@@ -51,11 +51,12 @@ interface WorkflowRun {
  * Whether a job could not spend anything: it did not run, it was stopped before it had a computer, or its
  * proxy has never started. A list of steps without its end does not show that.
  */
-function isFree({ conclusion, steps }: Job): boolean {
+function isFree({ conclusion, steps, runner_id: runner, runner_name: name }: Job): boolean {
   if (!conclusion) return false;
   if (conclusion === "skipped") return true;
   if (!steps) return false;
-  if (!steps.length) return true;
+  // On a computer something may have run, even if GitHub lists no step.
+  if (!steps.length) return (runner === null || runner === 0) && (name === null || name === "");
   const [start, ...more] = steps.filter(({ name }) => name === PROXY_STEP);
   if (start) return !more.length && Boolean(start.conclusion) && start.conclusion !== "success";
   const own = steps.filter(({ name }) => ![FIRST_STEP, LAST_STEP].includes(name));

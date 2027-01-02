@@ -194,12 +194,17 @@ describe("what was spent until now", () => {
     { name: `Post Run actions/checkout@${"a".repeat(40)}`, conclusion: "success" },
     { name: "Complete job", conclusion: "success" },
   ];
-  const stopped = (steps?: object[], conclusion: string | null = "cancelled"): Night => ({
+  const NO_RUNNER = { runner_id: null, runner_name: null };
+  const stopped = (
+    steps?: object[],
+    conclusion: string | null = "cancelled",
+    runner: object = NO_RUNNER,
+  ): Night => ({
     ...{
       id: 5,
       jobs: [
         { name: "watch", conclusion: "success" },
-        { name: "propose", conclusion, steps },
+        { name: "propose", conclusion, steps, ...runner },
       ],
     },
   });
@@ -207,6 +212,10 @@ describe("what was spent until now", () => {
 
   it.each<[string, Night]>([
     ["before the job had a computer", stopped([])],
+    [
+      "before the job had a computer, in the other words of GitHub",
+      stopped([], "cancelled", { runner_id: 0, runner_name: "" }),
+    ],
     ["before the job was made", { id: 5, jobs: [{ name: "watch", conclusion: "cancelled" }] }],
     ["before there was any job", { id: 5, jobs: [] }],
     ["in a step before the proxy", stopped(stepsUntil("Give Claude a user of its own"))],
@@ -217,6 +226,15 @@ describe("what was spent until now", () => {
   it.each<[string, Night]>([
     ["has a job that still runs", stopped([], null)],
     ["has a job without its steps", stopped(undefined)],
+    [
+      "has a job without steps on a computer",
+      stopped([], "cancelled", { runner_id: 7, runner_name: "GitHub Actions 7" }),
+    ],
+    [
+      "has a job without steps on a computer that has only a name",
+      stopped([], "cancelled", { runner_id: 0, runner_name: "GitHub Actions 7" }),
+    ],
+    ["has a job without steps, and no word about its computer", stopped([], "cancelled", {})],
     ["still runs", { id: 5, jobs: [], run: { status: "in_progress" } }],
     ["has more jobs than GitHub names", { id: 5, jobs: [], total: 1 }],
     ["has more jobs than GitHub names beside the stopped one", { ...stopped([]), total: 3 }],
