@@ -249,7 +249,7 @@ The page shows the calendars and to-do lists that the topic has. It needs no opt
 
 Two pages collect what belongs together, whichever integrations it comes from:
 
-- **Projects:** repositories of a code host and projects of an issue tracker. First what needs you: a failed build, critical tickets and, in one line, the open pull requests. Then a few figures, whose heading says for which time they are, and the projects that were worked on last.
+- **Projects:** repositories of a code host and projects of an issue tracker. First what needs you: a failed build, critical tickets and, in one line, the open pull requests. Then a few figures, whose heading says for which time they are, and the projects that were worked on last. Where not all of them tell a number, the figure says what it is for, such as "2 of 3 projects" or the name of a host.
 - **Technology:** servers, storage, and the connection to the internet. First what needs you: a fault, a server or a single storage that does not answer, and a storage that is at least 90 % full. What was stopped on purpose is no fault, and while Home Assistant starts, nothing counts as out.
 
 They appear by themselves, after Household and Security and in the bar. Three projects, or projects of two integrations, are enough for a page, and so are three devices of technology or one server with a storage. Where both are small, they share the page "Projects and technology". A router, a phone, a camera or a printer alone is not enough, also when it tells its load or how much data it moved. With less, there is no page, and "What was found" lists them under **Without a page yet**. Lists are short; their last line opens the rest.

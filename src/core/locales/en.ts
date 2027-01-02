@@ -339,6 +339,8 @@ export const en = {
   figure_open: "Tickets open",
   figure_solved: "Tickets solved",
   figure_solved_week: "Tickets solved in 7 days",
+  // Behind such a caption, parted by a dot, where not every project tells its number: "2 of 3 projects".
+  figure_of_projects: { one: "{known} of {count} project", other: "{known} of {count} projects" },
   // What one project says of itself, parted by dots.
   commits_month: { one: "{count} commit this month", other: "{count} commits this month" },
   commits_week: { one: "{count} commit in 7 days", other: "{count} commits in 7 days" },

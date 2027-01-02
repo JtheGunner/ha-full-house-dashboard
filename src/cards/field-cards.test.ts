@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FixtureEntity } from "../../test/fixture";
 import { many } from "../../test/homes/parts";
 import {
+  device,
   guest,
   host,
   repository,
@@ -416,6 +417,15 @@ describe("fh-field-page-card", () => {
     ]);
   });
 
+  it("calls the list of all projects as the user calls them", async () => {
+    const old = [1, 2, 3].flatMap((index) => repository(`old_${index}`, { days: 90 }));
+    const titles = async (topics?: TopicsConfig): Promise<string[]> =>
+      content(await page({ hass: at(old), topics })).filter((line) => line.startsWith("#"));
+    expect(await titles()).toContain("## Projects");
+    expect(await titles({ names: { development: "Work" } })).toContain("## Work");
+    expect(await titles({ names: { development: "Work" } })).not.toContain("## Projects");
+  });
+
   it("is red only where a storage is nearly full", async () => {
     const hass = at([...MACHINES, ...storage("archive", "main", 94)]);
     const element = await page({ hass, topic: "technology" });
@@ -492,6 +502,30 @@ describe("fh-field-page-card", () => {
       ]);
       await press(await page({ hass }), "3 pull requests");
       expect(await readings()).toEqual(["a", "b"]);
+    });
+
+    it("leads to each of them also without devices, and not to the one that has a switch", async () => {
+      const projects = [
+        ...repository("a", { pulls: 2 }),
+        ...device("b", "mystery_code", [
+          ["open_pull_requests", 1],
+          ["ci_state", "success"],
+          ["watched", "on", {}, "switch"],
+        ]),
+        ...PROJECTS,
+      ];
+      const list = async (entities: FixtureEntity[]): Promise<string[]> => {
+        await press(await page({ hass: at(entities) }), "3 pull requests");
+        const names = await readings();
+        expect(findAll(await popup(), ".foot")).toHaveLength(0);
+        document.querySelector("fh-popup")!.remove();
+        return names;
+      };
+      expect(await list(projects)).toEqual(["a", "b"]);
+      const alone = projects.map(({ device: name, ...entity }) =>
+        ["a", "b"].includes(name!) ? entity : { ...entity, device: name },
+      );
+      expect(await list(alone)).toEqual(["a open_pull_requests", "b open_pull_requests"]);
     });
 
     it("opens the popup of a single value, which only shows", async () => {

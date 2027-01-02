@@ -381,6 +381,12 @@ export const ru: Locale = {
   figure_open: "Открытые задачи",
   figure_solved: "Решённые задачи",
   figure_solved_week: "Задачи, решённые за 7 дней",
+  figure_of_projects: {
+    one: "{known} из {count} проекта",
+    few: "{known} из {count} проектов",
+    many: "{known} из {count} проектов",
+    other: "{known} из {count} проекта",
+  },
   commits_month: {
     one: "{count} коммит в этом месяце",
     few: "{count} коммита в этом месяце",

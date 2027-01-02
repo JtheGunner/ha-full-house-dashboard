@@ -375,6 +375,12 @@ export const pl: Locale = {
   figure_open: "Otwarte zgłoszenia",
   figure_solved: "Rozwiązane zgłoszenia",
   figure_solved_week: "Zgłoszenia rozwiązane w 7 dni",
+  figure_of_projects: {
+    one: "{known} z {count} projektu",
+    few: "{known} z {count} projektów",
+    many: "{known} z {count} projektów",
+    other: "{known} z {count} projektu",
+  },
   commits_month: {
     one: "{count} commit w tym miesiącu",
     few: "{count} commity w tym miesiącu",

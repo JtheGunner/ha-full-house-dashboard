@@ -314,8 +314,10 @@ export function serverLines(hass: HomeAssistant, { servers, origins }: Technolog
     .flatMap((server): FieldLine[] => {
       const [cpu, memory] = [server.cpu, server.memory].map((id) => reportedNumber(hass, id));
       // Without a value it is still there: what Home Assistant calls the state says that.
-      const state = hass.states[isStopped(hass, server) ? server.running! : entityOf(server)];
-      const isTold = cpu !== undefined || memory !== undefined;
+      const isOut = isStopped(hass, server);
+      const state = hass.states[isOut ? server.running! : entityOf(server)];
+      // One that was stopped can still tell a load of zero.
+      const isTold = !isOut && (cpu !== undefined || memory !== undefined);
       const load = (value: number | undefined, text: LocaleKey): string[] =>
         value === undefined ? [] : [t(hass, text, { percent: formatPercent(hass, value) })];
       return [
@@ -330,10 +332,28 @@ export function serverLines(hass: HomeAssistant, { servers, origins }: Technolog
             : stateText(hass, state),
           icon: SERVER_ICON,
           // One is enough: memory fills up, while the processor jumps.
-          level: memory ?? cpu,
+          level: isOut ? undefined : (memory ?? cpu),
         },
       ];
     });
+}
+
+/** How many servers of the page were not stopped. */
+export const countOfRunning = (hass: HomeAssistant, technology: Technology): number => {
+  const stopped = technology.servers.filter((server) => isStopped(hass, server)).map(entityOf);
+  return serverLines(hass, technology).filter(({ entity }) => !stopped.includes(entity)).length;
+};
+
+/** What the page says of a server or a service, where there are some and somebody stopped all. */
+export function stoppedText(
+  hass: HomeAssistant,
+  { servers, services }: Technology,
+): string | undefined {
+  const known = services.filter((id) => reportedState(hass, id) !== undefined);
+  const [first] = [...servers.flatMap(({ running }) => running ?? []), ...known];
+  const isAll =
+    servers.every((server) => isStopped(hass, server)) && !known.some((id) => isRunning(hass, id));
+  return first && isAll ? stateText(hass, hass.states[first]) : undefined;
 }
 
 /** What runs on the servers, those that do first; one that is stopped is no fault. */

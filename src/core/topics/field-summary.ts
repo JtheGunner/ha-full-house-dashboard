@@ -1,12 +1,20 @@
 /** What the tile of Projects or Technology says, and the number in the bar. */
 import { tellersOf, type FieldTile } from "../discovery/field-topics";
 import { t } from "../i18n";
-import { nameOfDevice } from "../names";
+import { friendlyName, nameOfDevice } from "../names";
 import type { HomeAssistant } from "../types";
 import { dayText, type FieldLine } from "./field-pages";
 import { activeAt, projectNeeds, sortedProjects } from "./projects";
 import type { Summary } from "./summary";
-import { serverLines, storageLines, technologyNeeds } from "./technology";
+import {
+  connectionLine,
+  countOfRunning,
+  serverLines,
+  serviceLines,
+  stoppedText,
+  storageLines,
+  technologyNeeds,
+} from "./technology";
 
 /** Everything on the page that needs the user; on a shared page, machines come first. */
 export const fieldNeeds = (
@@ -34,23 +42,45 @@ export function fieldSummary(
       isQuiet: false,
     };
   const { development, technology } = tile;
+  const line = [
+    ...(technology ? machinesText(hass, technology) : []),
+    ...(development ? projectsText(hass, development, now) : []),
+  ];
   return {
-    figure: t(hass, technology ? "all_running" : "quiet"),
-    line: [
-      ...(technology ? machinesText(hass, technology) : []),
-      ...(development ? projectsText(hass, development, now) : []),
-    ].join(" · "),
+    figure: technology
+      ? (stoppedText(hass, technology) ?? t(hass, "all_running"))
+      : t(hass, "quiet"),
+    line: line.length > 0 ? line.join(" · ") : othersText(hass, tile),
     isQuiet: true,
   };
+}
+
+/** What there is where nothing can be counted: by the names that it has on the page. */
+function othersText(hass: HomeAssistant, { development, technology }: FieldTile): string {
+  const running = technology ? serviceLines(hass, technology).count : 0;
+  if (running > 0) return t(hass, "services_running", { count: running });
+  const lines = technology
+    ? [
+        ...technology.lines.map((line) => connectionLine(hass, line)),
+        ...serverLines(hass, technology),
+        ...serviceLines(hass, technology).lines,
+      ]
+    : [];
+  const others = [...(technology?.others ?? []), ...(development?.others ?? [])];
+  return [
+    ...lines.map(({ name }) => name),
+    ...others.map((id) => friendlyName(hass.states[id], id)),
+  ].join(", ");
 }
 
 function machinesText(
   hass: HomeAssistant,
   technology: NonNullable<FieldTile["technology"]>,
 ): string[] {
-  const [servers, storages] = [serverLines(hass, technology), storageLines(hass, technology)];
+  const servers = countOfRunning(hass, technology);
+  const storages = storageLines(hass, technology);
   return [
-    ...(servers.length > 0 ? [t(hass, "count_servers", { count: servers.length })] : []),
+    ...(servers > 0 ? [t(hass, "count_servers", { count: servers })] : []),
     ...(storages.length > 0 ? [t(hass, "count_storages", { count: storages.length })] : []),
   ];
 }
