@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { costsSoFar, type CostOptions } from "../../scripts/nightwatch/costs";
+import { costsSoFar, isBeforeProxy, type CostOptions } from "../../scripts/nightwatch/costs";
 
 const now = new Date("2027-02-10T04:00:00Z");
 const LINE = `${JSON.stringify({ id: "a", at: "2027-02-03T04:00:00.000Z", dollars: 1.5, what: "x", marks: ["0123456789abcdef"] })}\n`;
@@ -18,6 +18,10 @@ interface Night {
   record?: string;
   artifact?: object;
   propose?: string;
+  /** Every job with its steps, instead of `propose` as it usually is. */
+  jobs?: { name: string; conclusion: string | null; steps?: object[] }[];
+  /** How many jobs GitHub says there are. */
+  total?: number;
   /** Result of the step that starts the proxy; without it nothing can be spent. */
   proxy?: string;
   /** What GitHub knows of an attempt before, when the run was repeated. */
@@ -60,6 +64,7 @@ describe("what was spent until now", () => {
             id: night.id,
             path: ".github/workflows/night-watch.yaml",
             head_branch: "main",
+            status: "completed",
             created_at: night.at ?? "2027-02-05T03:00:00Z",
             ...{ repository: { id: 7 }, head_repository: { id: 7 }, ...night.run },
           })),
@@ -73,6 +78,8 @@ describe("what was spent until now", () => {
             `2027-02-05T03:00:00.1234567Z ##[group]Run echo\n2027-02-05T03:00:00.1234567Z night-watch-costs ${digest}\n`,
         );
       if (kind === "artifacts") return archiveOf(night.record!);
+      if (path.includes("/jobs") && night.jobs)
+        return json({ jobs: night.jobs, total_count: night.total ?? night.jobs.length });
       if (path.includes("/jobs")) {
         const upload = { name: "Hand over the costs", conclusion: night.upload ?? "success" };
         const start = (proxy = "success"): object => ({
@@ -177,6 +184,68 @@ describe("what was spent until now", () => {
     // What the first attempt has left is there, and the second one had to end.
     const left = { ...before, earlier: { proxy: "skipped" } };
     expect(costsAfter([left])).toBe(LINE);
+  });
+
+  const stepsUntil = (last: string, conclusion = "cancelled"): object[] => [
+    { name: "Set up job", conclusion: "success" },
+    { name: "Look whether there is a key", conclusion: "success" },
+    { name: `Run actions/checkout@${"a".repeat(40)}`, conclusion: "success" },
+    { name: last, conclusion },
+    { name: `Post Run actions/checkout@${"a".repeat(40)}`, conclusion: "success" },
+    { name: "Complete job", conclusion: "success" },
+  ];
+  const stopped = (steps?: object[], conclusion: string | null = "cancelled"): Night => ({
+    ...{
+      id: 5,
+      jobs: [
+        { name: "watch", conclusion: "success" },
+        { name: "propose", conclusion, steps },
+      ],
+    },
+  });
+  const KEPT = { id: 4, record: LINE };
+
+  it.each<[string, Night]>([
+    ["before the job had a computer", stopped([])],
+    ["before the job was made", { id: 5, jobs: [{ name: "watch", conclusion: "cancelled" }] }],
+    ["before there was any job", { id: 5, jobs: [] }],
+    ["in a step before the proxy", stopped(stepsUntil("Give Claude a user of its own"))],
+  ])("goes on from the record before, past a run that was stopped %s", (_, night) => {
+    expect(costsAfter([night, KEPT])).toBe(LINE);
+  });
+
+  it.each<[string, Night]>([
+    ["has a job that still runs", stopped([], null)],
+    ["has a job without its steps", stopped(undefined)],
+    ["still runs", { id: 5, jobs: [], run: { status: "in_progress" } }],
+    ["has more jobs than GitHub names", { id: 5, jobs: [], total: 1 }],
+    ["has more jobs than GitHub names beside the stopped one", { ...stopped([]), total: 3 }],
+    ["was stopped in a step that is not known", stopped(stepsUntil("Another step"))],
+    ["was stopped after the proxy", stopped(stepsUntil("Let Claude repair it"))],
+    [
+      "has a list of steps without its end",
+      stopped(stepsUntil("Give Claude a user of its own").slice(0, -1)),
+    ],
+  ])("is not known after a run that %s", (_, night) => {
+    expect(() => costsAfter([night, KEPT])).toThrow("nothing more is");
+  });
+
+  it("knows every step of the workflow before the proxy, and none after it", () => {
+    const file = join(import.meta.dirname, "../../.github/workflows/night-watch.yaml");
+    const [, job = ""] = /\n {2}propose:\n([^]*?)\n {2}assemble:\n/.exec(
+      readFileSync(file, "utf8"),
+    )!;
+    const names = job
+      .split(/^ {6}- /m)
+      .slice(1)
+      .map((step) => {
+        const [, kind, value = ""] = /^(name|run|uses): (.*?)(?: #.*)?\n/.exec(step)!;
+        return kind === "name" ? value : `Run ${value}`;
+      });
+    const at = names.indexOf("Start the proxy that has the key");
+    expect(at).toBeGreaterThan(5);
+    expect(names.slice(0, at).filter((name) => !isBeforeProxy(name))).toEqual([]);
+    expect(names.slice(at).filter(isBeforeProxy)).toEqual([]);
   });
 
   it("is not known when GitHub has more runs than it names at once", () => {

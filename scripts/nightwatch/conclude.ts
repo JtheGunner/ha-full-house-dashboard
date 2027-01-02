@@ -33,7 +33,15 @@ export function parsePart(name: string): Part {
 }
 
 const RESULTS = ["fine", "broken", "unclear"];
-const FIELDS = ["part", "sha256", "objections", "result", "tests", "failsWithBoth"];
+const FIELDS = [
+  "part",
+  "sha256",
+  "objections",
+  "result",
+  "tests",
+  "failsWithBoth",
+  "ownTestsPassed",
+];
 const MOST_OBJECTIONS = 100;
 const MOST_TESTS = 100_000;
 const MOST_NAMED = 1000;
@@ -50,7 +58,7 @@ function isObjection(value: unknown): value is Objection {
 /** Reads what a part left. Code of others ran where it was written, so nothing about it is certain. */
 export function readPartResult(source: string): PartResult {
   const found = (JSON.parse(source) ?? {}) as Partial<Record<keyof PartResult, unknown>>;
-  const { part, sha256, objections, result, tests, failsWithBoth = [] } = found;
+  const { part, sha256, objections, result, tests, failsWithBoth = [], ownTestsPassed } = found;
   const isKnown =
     hasOnly(found, FIELDS) &&
     typeof part === "string" &&
@@ -62,6 +70,7 @@ export function readPartResult(source: string): PartResult {
     Array.isArray(failsWithBoth) &&
     failsWithBoth.length <= MOST_NAMED &&
     failsWithBoth.every(isShowable) &&
+    [undefined, true].includes(ownTestsPassed as true | undefined) &&
     (result === undefined || RESULTS.includes(result as string)) &&
     (tests === undefined ||
       (Number.isSafeInteger(tests) && Number(tests) >= 0 && Number(tests) <= MOST_TESTS));
@@ -127,14 +136,22 @@ export function conclude(
       ...(browserTests && { browserTests }),
       count: own.reduce((sum, { tests = 0 }) => sum + tests, 0),
       ...(failsWithBoth.length && { failsWithBoth }),
+      ...(own.some((one) => one.ownTestsPassed) && { ownTestsPassed: true as const }),
     };
   });
+  // The original of a changed test may fail in any share; only the first one runs how it is now.
+  const unproven = assembled.ownTests.length
+    ? details.filter(({ browserTests, ownTestsPassed }) => browserTests && !ownTestsPassed)
+    : [];
   return {
     ...assembled,
     objections: [
       ...assembled.objections,
       ...problems.map((text) => ({ text })),
       ...found.flatMap(objectionsOf),
+      ...unproven.map(({ build }) => ({
+        text: `The new or changed browser tests of the repair did not pass with ${build}`,
+      })),
       ...(isCutShort ? [] : missing.map((name) => ({ text: `The part ${name} left no result` }))),
     ],
     checkedWith: details.flatMap(({ build, looks, browserTests }) => {

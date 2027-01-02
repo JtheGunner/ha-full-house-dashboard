@@ -4,6 +4,7 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { join, resolve } from "node:path";
@@ -30,8 +31,6 @@ import { gitIn, supportedVersions } from "./worktrees.ts";
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const WATCH = fileURLToPath(new URL("./watch.ts", import.meta.url));
 const LIMITS = { seconds: 40 * 60, dollars: 5 };
-/** The job ends after three hours, and what it has found by then would be lost. */
-const SEARCH_SECONDS = 60 * 60;
 const BRANCH = "fix/night-watch";
 
 const project = async (): Promise<Project> => {
@@ -122,7 +121,7 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
     const { compare, DASHBOARD } = await import("./watch.ts");
     const { judge } = await import("./judge.ts");
     const { mayRepair } = await import("./evidence.ts");
-    const { findCause, findingWithCause } = await import("./cause.ts");
+    const { findCause, findingWithCause, searchSeconds } = await import("./cause.ts");
     const { upstreamIn } = await import("./upstream.ts");
     const { watch: folder, work } = foldersIn(root);
     mkdirSync(folder, { recursive: true });
@@ -139,7 +138,7 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
         findCause(verdict, {
           ...{ install: installBuild, compare, judge, subject: DASHBOARD },
           ...{ folder: join(work, "cause"), upstream: upstreamIn(join(work, "upstream")) },
-          seconds: SEARCH_SECONDS,
+          seconds: searchSeconds(process.uptime()),
         });
       await findingWithCause(verdict, search, (found) => {
         const finding = JSON.stringify(cleanTexts(found), null, 2);
@@ -201,13 +200,15 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
   /** After everything that Claude started has ended: takes what it left from its user. */
   async take(root) {
     const { takeFrom } = await import("./take.ts");
-    const { marksOf } = await import("./budget.ts");
+    const { marksOf, whatOf } = await import("./budget.ts");
     const { closeProxy } = await import("./claude.ts");
     const { claude, proposal, costs } = foldersIn(root);
+    const finding = findingIn(root);
     takeFrom({
-      ...{ from: claude, to: { proposal, costs } },
+      ...{ from: claude.proposal, to: { proposal, costs } },
       spent: await closeProxy(needed("NIGHT_WATCH_PROXY"), needed("NIGHT_WATCH_PROXY_WORD")),
-      marks: marksOf(findingIn(root)),
+      what: whatOf(finding),
+      marks: marksOf(finding),
     });
   },
 
@@ -226,9 +227,16 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
     for (const file of files) {
       const content = readFileSync(file);
       if (hasKey(content, key)) throw new Error("The key is in what would be handed on");
-      // Packed by git, so that nothing can be found in it. No repair needs one.
-      if (file.endsWith(".patch") && /^GIT binary patch$/m.test(content.toString("utf8")))
-        throw new Error("The proposal holds a file that cannot be looked through");
+    }
+    // Packed by git, so that nothing can be found in it. No repair needs one. The costs leave without it:
+    // otherwise the next run would not know them.
+    const isPacked = files.some(
+      (file) =>
+        file.endsWith(".patch") && /^GIT binary patch$/m.test(readFileSync(file).toString("utf8")),
+    );
+    if (isPacked) {
+      rmSync(proposal, { recursive: true });
+      say("The proposal holds a file that cannot be looked through, and is not handed on");
     }
     for (const log of logs) if (existsSync(log)) say(readFileSync(log, "utf8"));
     console.log(`${files.length} files looked through`);

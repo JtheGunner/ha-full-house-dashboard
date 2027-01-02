@@ -77,6 +77,27 @@ describe("the parts of the checks", () => {
     expect(objections).toEqual(change.objections);
   });
 
+  it("turn the repair down when nobody says that its own browser tests pass", () => {
+    const assembled = { ...ASSEMBLED, ownTests: ["test/e2e/home.spec.ts"] };
+    const objections = [{ text: "maybe", isForPerson: true }];
+    // Another share finds that a changed test fails as it was before.
+    const broken = withChange("tests-1-2", { result: "broken", objections });
+    const without = conclude(assembled, broken, { shares: 2 }).objections;
+    expect(without.filter(({ isForPerson }) => !isForPerson).map(({ text }) => text)).toEqual(
+      assembled.versions.map((id) => expect.stringContaining(id)),
+    );
+    const passed = broken.map((one) =>
+      /^tests-\d-1$/.test(one.part) ? { ...one, ownTestsPassed: true as const } : one,
+    );
+    expect(readPartResult(JSON.stringify(passed[2]))).toEqual(passed[2]);
+    const checked = conclude(assembled, passed, { shares: 2 });
+    expect(checked.objections).toEqual(objections);
+    expect(checked.details[0]).toMatchObject({ browserTests: "broken", ownTestsPassed: true });
+    expect(() => readPartResult(JSON.stringify({ ...passed[2], ownTestsPassed: "yes" }))).toThrow(
+      "no result",
+    );
+  });
+
   it("name the tests that show nothing, which do not count as passed", () => {
     const failsWithBoth = ["home.spec.ts › shows the rooms (desktop)"];
     const results = withChange("tests-1-2", { tests: 99, failsWithBoth });
