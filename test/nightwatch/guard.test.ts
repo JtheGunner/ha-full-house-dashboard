@@ -574,6 +574,9 @@ export function open(hass) {
     ],
     ...["unsafeHTML", "unsafeSVG", "unsafeStatic", "srcdoc", "open", "process", "require"],
     ...["child_process", "src", "href", "action", "formAction", "data", "view", "contentWindow"],
+    ...["setAttributeNS", "setAttributeNode", "setHTMLUnsafe", "parseHTMLUnsafe", "srcset"],
+    ...["createContextualFragment", "parseFromString", "ownerDocument", "write", "writeln"],
+    ...["submit", "requestSubmit"],
   ])("such as another use of %s, also when the file used it before", (name) => {
     for (const use of [
       `hass.${name}(1);`,
@@ -584,6 +587,28 @@ export function open(hass) {
       const { flags } = guard([change(SOURCE, old, old.replace(/1/, "2"))]);
       expect(flags.join("\n")).toContain(`${SOURCE}:4 reaches for \`${name}\``);
     }
+  });
+
+  it.each([
+    ["taken out", "const { op\\u0065n: a } = hass;"],
+    ["taken out as a text", 'const { "open": a } = hass;'],
+    ["taken out as an escaped text", 'const { "op\\x65n": a } = hass;'],
+    ["taken out in short", "const { op\\u0065n } = hass;"],
+    ["taken out later", "({ op\\u0065n: shown.a } = hass);"],
+    ["taken out later as a text", '({ "open": shown.a } = hass);'],
+    ["taken out later in short", "({ op\\u0065n } = hass);"],
+    ["reached", "hass.op\\u0065n;"],
+  ])("such as a name that is written in another way and %s", (_, code) => {
+    const old = before.replace("return hass", "hass.open;\n  return hass");
+    const flags = guard([
+      change(SOURCE, old, old.replace("return hass", `${code}\n  return hass`)),
+    ]).flags.join("\n");
+    expect(flags).toMatch(new RegExp(`^${SOURCE}:5 .*reaches for \`open\``, "m"));
+  });
+
+  it("such as any name with an escape, which nobody needs", () => {
+    const flags = flagsFor(SOURCE, "return hass", "const h\\u0061rmless = 1;\n  return hass");
+    expect(flags).toContain(`${SOURCE}:4 hides a name`);
   });
 
   it("such as another use of what was taken out of an object long ago", () => {

@@ -50,12 +50,14 @@ const WATCHED = new Set([
   ...["parent", "frames", "opener", "defaultView", "contentWindow", "view", "location", "open"],
   ...["innerHTML", "outerHTML", "insertAdjacentHTML", "unsafeHTML", "unsafeSVG", "unsafeStatic"],
   ...["srcdoc", "src", "href", "action", "formAction", "data", "process", "require"],
-  "child_process",
+  ...["child_process", "setAttributeNS", "setAttributeNode", "setHTMLUnsafe", "parseHTMLUnsafe"],
+  ...["createContextualFragment", "parseFromString", "srcset", "ownerDocument", "write", "writeln"],
+  ...["submit", "requestSubmit"],
 ]);
 /** Also usual words: as a text of their own they say nothing. */
 const WORDS = new Set([
   ...["top", "parent", "self", "frames", "opener", "open", "view", "Image", "process", "Date"],
-  ...["data", "action", "location", "connection", "window", "require"],
+  ...["data", "action", "location", "connection", "window", "require", "write", "submit"],
 ]);
 const ADDRESS = /\b(https?|wss?|data|blob|javascript):|^\s*\/\/\w|url\(/i;
 const LOADING =
@@ -127,6 +129,10 @@ function isTakenApart(node: ts.Node): boolean {
   return isWithin && isTakenApart(parent);
 }
 
+/** A name as it is when it runs, not as it is written: that can hold escapes or quotes. */
+const nameOf = (node: ts.PropertyName | ts.BindingName): string =>
+  "text" in node ? node.text : node.getText();
+
 /** The name of a member that is reached here, also by taking it out of an object. */
 function memberOf(node: ts.Node): string | undefined {
   if (ts.isPropertyAccessExpression(node)) {
@@ -135,9 +141,9 @@ function memberOf(node: ts.Node): string | undefined {
     return isPlain ? undefined : name.text;
   }
   if (ts.isBindingElement(node) && ts.isObjectBindingPattern(node.parent))
-    return (node.propertyName ?? node.name).getText();
+    return nameOf(node.propertyName ?? node.name);
   const isNamed = ts.isPropertyAssignment(node) || ts.isShorthandPropertyAssignment(node);
-  return isNamed ? node.name.getText() : undefined;
+  return isNamed ? nameOf(node.name) : undefined;
 }
 
 const isModule = (node: ts.Node): boolean =>
@@ -214,6 +220,8 @@ function readPlaces(path: string, source: string, isKnown: (module: string) => b
       if (!isOurs) add(node, "imports something");
       return;
     }
+    if (ts.isIdentifier(node) && node.getText().includes("\\"))
+      add(node, "hides a name behind an escape");
     const member = memberOf(node);
     if (member) {
       members.add(member);
