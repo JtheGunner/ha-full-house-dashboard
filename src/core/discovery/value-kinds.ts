@@ -95,6 +95,13 @@ export function kindOf(fact: Fact): ValueKind | undefined {
   }
 }
 
+/**
+ * Whether it is a weight in grams that can be that of a body. Only on a device that is one of a
+ * person anyway: grams alone are rather those of flour.
+ */
+export const isBodyWeightInGrams = (fact: Fact): boolean =>
+  fact.unit === "g" && kindOf({ ...fact, unit: "kg" }) === "weight";
+
 export const isDailyKind = (kind: ValueKind): kind is DailyKind =>
   DAILY_KINDS.some((other) => other === kind);
 
@@ -103,7 +110,7 @@ export const isOfNight = (kind: ValueKind | undefined): boolean =>
   kind !== undefined && NIGHT.includes(kind);
 
 /** Whether a value is about a person, whatever field its device was put into. */
-const isAboutPerson = (fact: Fact): boolean =>
+export const isAboutPerson = (fact: Fact): boolean =>
   kindOf(fact) !== undefined ||
   ["activity", "health"].includes(meaningOf(fact)?.field ?? "") ||
   speaksOfHealth(fact);

@@ -1,18 +1,22 @@
 /** Where else the values of a person could appear: the bar, the heading, hints and the card picker. */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { FakeConnection } from "../../test/connection";
 import { ADA, BEN, discover, homeWith, measured, NOW, scale, watch } from "../../test/activity";
 import type { FixtureEntity } from "../../test/fixture";
 import { light } from "../../test/homes/parts";
 import { mount } from "../../test/mount";
+import { topicHass } from "../../test/topics";
 import { pagesInBar, pagesOf } from "../core/bar";
-import type { FullHouseConfig, TopicsConfig } from "../core/config";
+import type { FullHouseConfig, MomentRule, TopicsConfig } from "../core/config";
 import { buildHome } from "../core/home-model";
 import { markGenerated } from "../core/saved-dashboard";
 import { forgetDashboards, shownDashboard } from "../core/shown-dashboard";
+import { foundIn } from "../core/found/lines";
 import { hintsOf } from "../core/topics/hints";
 import type { HomeAssistant } from "../core/types";
 import type { HeadingCard } from "./heading-card";
 import type { NavigationCard } from "./navigation-card";
+import { homeOf } from "./base-card";
 import { anyDevice } from "./picker";
 
 const OF_ADA: TopicsConfig = { owners: { watch: "person.ada" } };
@@ -92,4 +96,59 @@ it("a dashboard after Take control without the cards is known to have none", asy
   };
   expect(await seen([{ type: "custom:fh-activity-card" }])).toBe(true);
   expect(await seen([{ type: "custom:fh-topic-card", topic: "household" }])).toBe(false);
+});
+
+describe.each(WHO)("workouts in a calendar of a scale, for %s", (_, user, isAdmin, isSeen) => {
+  const WORKOUTS = "calendar.workouts";
+  const FAMILY = "calendar.family";
+  const workouts: FixtureEntity = { id: WORKOUTS, device: "scale", platform: "mystery_scale" };
+  const family: FixtureEntity = { id: FAMILY, platform: "local_calendar" };
+  const entities = [...scale(), workouts, family, ADA, BEN];
+  const asked = async (tag: string, config: object, topics: TopicsConfig): Promise<string[]> => {
+    const connection = new FakeConnection();
+    const hass = { ...homeWith(entities, { user, isAdmin }), connection };
+    const dashboard = generated(topics);
+    dashboard.moment = { enabled: true, rules: [until("00:00", "12:00"), until("12:00", "00:00")] };
+    await mount(tag, { hass, config: { type: "", dashboard, ...config } });
+    return [...new Set(connection.subscriptions.map(({ message }) => String(message.entity_id)))];
+  };
+  const until = (start: string, end: string): MomentRule => ({
+    name: start,
+    when: { type: "time", start, end },
+    tiles: ["events"],
+  });
+
+  it.each([
+    ["fh-today-card", {}],
+    ["fh-today-page-card", {}],
+    ["fh-header-card", { next_event: true }],
+    ["fh-moment-card", {}],
+  ])("are asked for by %s only for the owner", async (tag, config) => {
+    const known = await asked(tag, config, { owners: { scale: "person.ada" } });
+    expect(known).toContain(FAMILY);
+    expect(known.includes(WORKOUTS)).toBe(isSeen);
+    expect(await asked(tag, config, {})).not.toContain(WORKOUTS);
+  });
+
+  it("leave the camera of the same device in the room only for the owner", () => {
+    const camera: FixtureEntity = {
+      ...{ id: "camera.scale", device: "scale", platform: "mystery_scale", area: "bath" },
+    };
+    const hass = topicHass([...entities, camera, light("lamp", "bath")], { bath: "Bath" });
+    const seen = { ...hass, user: { id: `user-${user}`, is_admin: isAdmin } };
+    const devicesFor = (topics?: TopicsConfig) => homeOf(seen, generated(topics)).rooms[0]!.devices;
+    expect(devicesFor({ owners: { scale: "person.ada" } })).toEqual(isSeen ? [camera.id] : []);
+    expect(devicesFor()).toEqual([]);
+  });
+
+  it("have a line on What was found only for administrators and the owner", () => {
+    const hass = homeWith(entities, { user, isAdmin });
+    const { config, discovery } = discover(hass, { owners: { scale: "person.ada" } });
+    const lines = foundIn(hass, config, discovery, () => undefined);
+    const isNamed = JSON.stringify(lines.map(({ key }) => key)).includes(WORKOUTS);
+    // An administrator sees what there is, and that it is left out nowhere.
+    expect(isNamed).toBe(isSeen || isAdmin);
+    const line = lines.find(({ key }) => key.includes(WORKOUTS));
+    if (line) expect(line.group).toBe("shown");
+  });
 });

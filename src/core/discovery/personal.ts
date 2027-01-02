@@ -3,11 +3,15 @@
  * the integration's key, the class, the unit and how entities belong together say so, never a name.
  */
 import { entityIdSet, type TopicsConfig } from "../config";
+import { DANGER_CLASSES } from "../home-model";
+import { domainOf } from "../state";
 import type { HomeAssistant } from "../types";
 import { entitiesOf, type Fields, type Source } from "./fields";
-import { wholeThings, type Inventory, type Thing } from "./inventory";
+import { factOf, wholeThings, type Inventory, type Thing } from "./inventory";
 import { ownersOf } from "./people";
 import {
+  isAboutPerson,
+  isBodyWeightInGrams,
   isDailyKind,
   isHiddenAlone,
   isOfFieldOnly,
@@ -110,6 +114,16 @@ export function privateOwnersOf(
 }
 
 /**
+ * Of several values of one kind, those with a key say what they are. Without any, the distance can
+ * be the metres climbed and the weight that of the muscles, so none counts. Steps are told apart by
+ * their past.
+ */
+function toldApart({ facts }: Thing, kind: ValueKind, ids: string[]): string[] {
+  if (ids.length < 2 || kind === "steps") return ids;
+  return ids.filter((id) => facts.some((fact) => fact.id === id && fact.key !== ""));
+}
+
+/**
  * Every device that tells about one person, as far as the user wants it. A single value that was left
  * out has no place on the page, but is still one of the device: `privateOwnersOf` hides it from others.
  */
@@ -140,6 +154,14 @@ export function personalDevicesOf(
       const kind = kindOf(fact);
       if (kind && isWanted(kind) && !leftOut.has(fact.id))
         kinds[kind] = [...(kinds[kind] ?? []), fact.id];
+    }
+    const grams = thing.facts.filter((fact) => isBodyWeightInGrams(fact) && !leftOut.has(fact.id));
+    if (!kinds.weight && grams.length > 0 && isWanted("weight"))
+      kinds.weight = grams.map(({ id }) => id);
+    for (const kind of Object.keys(kinds) as ValueKind[]) {
+      const told = toldApart(thing, kind, kinds[kind]!);
+      if (told.length > 0) kinds[kind] = told;
+      else delete kinds[kind];
     }
     const values = new Map<string, Set<string>>();
     for (const { meaning, entities } of from.flatMap((source) => source.values))
@@ -186,8 +208,34 @@ export function isMe(hass: HomeAssistant, person: string | undefined): boolean {
   return typeof user === "string" && user !== "" && user === hass.user?.id;
 }
 
-/** They say something about the device and not about the person. */
-const ABOUT_DEVICE = ["battery", "connectivity", "problem", "update"];
+/** They say something about the device and not about the person. Danger concerns everybody. */
+const ABOUT_DEVICE = [
+  ...["battery", "battery_charging", "connectivity", "problem", "update"],
+  ...DANGER_CLASSES,
+];
+
+/** What operates a device or tells where it is says nothing about the activity or the health. */
+const FOR_EVERYBODY = [
+  ...["device_tracker", "person"],
+  ...["button", "climate", "cover", "fan", "humidifier", "lawn_mower", "light", "lock"],
+  ...["media_player", "notify", "number", "remote", "select", "siren", "switch", "update"],
+  ...["vacuum", "valve", "water_heater"],
+];
+
+/** Whether an entity operates its device, tells where it is or is about the device itself. */
+function isForEverybody(hass: HomeAssistant, id: string): boolean {
+  const entry = hass.entities[id];
+  if (!hass.states[id]) return FOR_EVERYBODY.includes(domainOf(id));
+  const fact = factOf(hass, id, entry, undefined, 0);
+  // A goal is set as well, but tells about the person.
+  if (fact.domain === "number")
+    return !isAboutPerson({ ...fact, domain: "sensor", category: undefined });
+  return (
+    FOR_EVERYBODY.includes(fact.domain) ||
+    (["sensor", "binary_sensor"].includes(fact.domain) &&
+      (ABOUT_DEVICE.includes(fact.deviceClass) || fact.options.includes("charging")))
+  );
+}
 
 /** Whether a device is not even named to the user. An administrator has to see what there is. */
 export const isUnnamed = (
@@ -196,7 +244,10 @@ export const isUnnamed = (
   device: string,
 ): boolean => all.has(device) && hass.user?.is_admin !== true && !isMe(hass, devices.get(device));
 
-/** Whether an entity tells something about a person that is none of the business of the user. */
+/**
+ * Whether an entity tells something about a person that is none of the business of the user. Of a
+ * device of a person that is everything, whatever its domain, except what `isForEverybody`.
+ */
 export function isHiddenValue(
   hass: HomeAssistant,
   { privateOwners: { devices, values, open } }: { privateOwners: PrivateOwners },
@@ -205,6 +256,5 @@ export function isHiddenValue(
   if (values.has(id)) return !isMe(hass, values.get(id));
   const device = hass.entities[id]?.device_id ?? id;
   if (!devices.has(device) || open.has(id) || isMe(hass, devices.get(device))) return false;
-  const { device_class } = hass.states[id]?.attributes ?? {};
-  return /^(sensor|binary_sensor|event)\./.test(id) && !ABOUT_DEVICE.includes(String(device_class));
+  return !isForEverybody(hass, id);
 }

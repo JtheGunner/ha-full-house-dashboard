@@ -18,6 +18,7 @@ import { decide, idsInRooms, topicItems, type Layout, type Tile, type TopicItems
 import { findPresence, sourcesOf, type Presence } from "./people";
 import {
   hasPageValues,
+  isHiddenValue,
   personalDevicesOf,
   personalIds,
   privateOwnersOf,
@@ -45,6 +46,8 @@ export interface Discovery {
    * Everything that was recognised, also what is not shown. A doubt that the user left out is here
    * with the reason `left_out`, under the ability it could have, without `program` or `parts`.
    */
+  recognised: Rated[];
+  /** The same without what the user must not see of a device of a person, see `isHiddenValue`. */
   rated: Rated[];
   /** Open questions only. */
   doubts: Doubt[];
@@ -84,7 +87,10 @@ export const ASKED_ABILITY: Record<Question, AbilityName> = {
 
 const discoveries = new WeakMap<Home, Discovery>();
 
-/** Cached per `Home` object, which `homeOf` renews only when registries or entities change. */
+/**
+ * Cached per `Home` object, which `homeOf` renews only when registries, entities or the user change:
+ * what it knows of a device of a person depends on who looks.
+ */
 export function discoveryOf(hass: HomeAssistant, config: FullHouseConfig, home: Home): Discovery {
   const cached = discoveries.get(home);
   if (cached) return cached;
@@ -145,15 +151,15 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
     }));
   const switchable = entityIdSet(topics?.switchable);
   // Rated apart, so that a machine that is none does not take the parts of its device along.
-  const rated = [...rate(found, inventory, topics), ...rate(dismissed, inventory, topics)];
-  const direct = socketsOf(inventory, rated, topics);
+  const recognised = [...rate(found, inventory, topics), ...rate(dismissed, inventory, topics)];
+  const direct = socketsOf(inventory, recognised, topics);
   const guarded = direct.filter((id) => !switchable.has(id));
   const visible = new Set(inventory.things.flatMap(({ facts }) => facts.map(({ id }) => id)));
   const sockets = [...direct, ...groupsWith(hass, inventory, guarded)].filter((id) =>
     visible.has(id),
   );
   const presence = findPresence(hass, inventory, topics);
-  const { household, security } = topicItems(rated);
+  const { household, security } = topicItems(recognised);
   const shown = new Set([
     ...idsInRooms(home),
     ...[...household, ...security].flatMap(({ entities }) => entities),
@@ -163,6 +169,8 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   const fieldItems = fieldItemsOf(inventory, fields, topics);
   const isActivityHidden = topics?.hide?.includes("activity") === true;
   const personal = personalDevicesOf(hass, inventory, fields, topics);
+  const privateOwners = privateOwnersOf(hass, inventory, fields, topics);
+  const rated = seenOf(recognised, (id) => !isHiddenValue(hass, { privateOwners }, id));
   return {
     layout: {
       ...decide(rated, {
@@ -178,12 +186,13 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
     },
     items: topicItems(rated, topics),
     fieldItems,
-    building: security,
+    building: topicItems(rated).security,
+    recognised,
     rated,
     doubts: doubts.filter(({ entity }) => !leftOut.has(entity)),
     fields,
     personal,
-    privateOwners: privateOwnersOf(hass, inventory, fields, topics),
+    privateOwners,
     shown,
     rest: restOf(inventory, found, doubts, presence, fields, personal),
     sockets: new Set(sockets.filter((id) => !switchable.has(id))),
@@ -194,6 +203,17 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
     browsers: nameBrowsers(hass, browsers, entityIdSet(config.hide)),
   };
 }
+
+/** What the user may see of everything that was recognised. */
+const seenOf = (rated: Rated[], isSeen: (id: string) => boolean): Rated[] =>
+  rated.flatMap((item) => {
+    if (item.entities.every(isSeen)) return [item];
+    const entities = item.entities.filter(isSeen);
+    const isGone = item.program?.state !== undefined && !isSeen(item.program.state);
+    if (entities.length === 0 || isGone) return [];
+    const parts = item.parts?.filter(({ sensor }) => isSeen(sensor));
+    return [{ ...item, entities, ...(parts && { parts }) }];
+  });
 
 /** Whether the page Activity has something to show to anybody. */
 export const hasActivity = (personal: PersonalDevice[]): boolean =>

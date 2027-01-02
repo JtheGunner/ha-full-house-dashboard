@@ -11,6 +11,7 @@ import {
 import { retryPictures } from "../core/background-picture";
 import type { FullHouseConfig } from "../core/config";
 import { discoveryOf, type Discovery } from "../core/discovery/discovery";
+import { isHiddenValue } from "../core/discovery/personal";
 import { areHintsOffered, onHintsOffered } from "../core/hints-place";
 import { buildHome, roomOf, type Home, type Room } from "../core/home-model";
 import { LampValueUpdates, receiveStates } from "../core/lamp-values";
@@ -76,7 +77,8 @@ function isStillHome(cached: CachedHome, hass: HomeAssistant): boolean {
   if (
     cached.entities !== hass.entities ||
     cached.devices !== hass.devices ||
-    cached.areas !== hass.areas
+    cached.areas !== hass.areas ||
+    cached.hass.user?.id !== hass.user?.id
   ) {
     return false;
   }
@@ -88,6 +90,18 @@ function isStillHome(cached: CachedHome, hass: HomeAssistant): boolean {
     const state = hass.states[id]!;
     return state === seen || decisionOf(state) === decisionOf(seen);
   });
+}
+
+/** Without what a device of a person shows, such as its camera, which is for its owner only. */
+function withoutHidden(hass: HomeAssistant, config: FullHouseConfig, home: Home): Home {
+  const discovery = discoveryOf(hass, config, home);
+  const isHidden = (id: string): boolean => isHiddenValue(hass, discovery, id);
+  if (!home.rooms.some(({ devices }) => devices.some(isHidden))) return home;
+  const rooms = home.rooms.map((room) => ({
+    ...room,
+    devices: room.devices.filter((id) => !isHidden(id)),
+  }));
+  return { ...home, rooms };
 }
 
 /**
@@ -102,7 +116,7 @@ export function homeOf(hass: HomeAssistant, config: FullHouseConfig): Home {
     cached.deciding = cached.deciding.map(([id]) => [id, hass.states[id]!]);
     return cached.home;
   }
-  const home = buildHome(hass, config);
+  const home = withoutHidden(hass, config, buildHome(hass, config));
   const { entities, devices, areas, states } = hass;
   const ids = Object.keys(states);
   const deciding = ids

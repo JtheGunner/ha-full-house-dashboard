@@ -8,6 +8,7 @@ import {
   NOW,
   phone,
   scale,
+  seenBy,
   sleepMat,
   watch,
 } from "../../../test/activity";
@@ -16,6 +17,8 @@ import { person, tracker } from "../../../test/presence";
 import type { TopicsConfig } from "../config";
 import type { HomeAssistant } from "../types";
 import { suggestionsOf } from "../found/suggestions";
+import { discoveryFor } from "../../cards/base-card";
+import { todaySources } from "./layout";
 import { hasPageValues, isHiddenValue, type PersonalDevice } from "./personal";
 import type { Fact } from "./inventory";
 import { isHiddenAlone, isSyncTime, kindOf } from "./value-kinds";
@@ -524,5 +527,175 @@ describe("a heat pump that counts the steps of its valve", () => {
   it("is one with a pulse beside the steps", () => {
     const pulse = measured("pump", "heart_rate", "62", { unit: "bpm" });
     expect(found([...PUMP, pulse]).map(({ id }) => id)).toEqual(["pump"]);
+  });
+});
+
+describe("everything else on a device of a person", () => {
+  const on = (id: string, more: Partial<FixtureEntity> = {}): FixtureEntity => ({
+    ...{ id, device: "scale", platform: "mystery_scale", key: "" },
+    ...more,
+  });
+  const of = (device_class: string, rest: Record<string, unknown> = {}) => ({
+    attributes: { device_class, ...rest },
+  });
+  const SCALE = scale();
+  const isHidden = (entity: FixtureEntity, user: string, topics?: TopicsConfig): boolean => {
+    const hass = homeWith([...SCALE, entity, ADA, BEN], { user, isAdmin: true });
+    return isHiddenValue(hass, discover(hass, topics).discovery, entity.id);
+  };
+  const OF_ADA: TopicsConfig = { owners: { scale: "person.ada" } };
+
+  it.each([
+    ["calendar", on("calendar.workouts")],
+    ["to-do list", on("todo.training")],
+    ["picture", on("image.route")],
+    ["camera", on("camera.scale")],
+    ["event", on("event.workout")],
+    ["text", on("text.nickname")],
+    ["date", on("date.birthday")],
+    ["time", on("time.bedtime")],
+    ["point in time", on("datetime.last_workout")],
+    ["value of a goal", on("number.goal", of("weight", { unit_of_measurement: "kg" }))],
+    [
+      "steps to reach",
+      on("number.step_goal", { key: "step_goal", ...of("", { unit_of_measurement: "steps" }) }),
+    ],
+    ["kind of entity that is not known yet", on("novelty.scale")],
+    ["sensor", on("sensor.scale_mood")],
+  ])("hides a %s from all but the owner", (_, entity) => {
+    expect(isHidden(entity, "ben", OF_ADA)).toBe(true);
+    expect(isHidden(entity, "ada", OF_ADA)).toBe(false);
+    // While nobody knows whose it is.
+    expect(isHidden(entity, "ada")).toBe(true);
+  });
+
+  it.each([
+    ["position", on("device_tracker.scale")],
+    ["battery", on("sensor.scale_battery", of("battery"))],
+    ["low battery", on("binary_sensor.scale_battery", of("battery"))],
+    ["charging", on("binary_sensor.scale_charging", of("battery_charging"))],
+    ["state of charging", on("sensor.scale_state", of("enum", { options: ["charging", "full"] }))],
+    ["connection", on("binary_sensor.scale_online", of("connectivity"))],
+    ["problem", on("binary_sensor.scale_problem", of("problem"))],
+    ["danger", on("binary_sensor.scale_smoke", of("smoke"))],
+    ["update", on("update.scale")],
+    ["button", on("button.restart")],
+    ["switch", on("switch.display")],
+    ["choice", on("select.unit")],
+    ["number to set", on("number.brightness", of("", { unit_of_measurement: "%" }))],
+    ["player", on("media_player.scale")],
+    ["light", on("light.scale")],
+    ["lock", on("lock.scale")],
+    ["message", on("notify.scale")],
+  ])("leaves a %s to everybody", (_, entity) => {
+    for (const topics of [undefined, OF_ADA]) expect(isHidden(entity, "ben", topics)).toBe(false);
+  });
+
+  it("is in Today, Household and the machines only for the owner", () => {
+    const calendar = on("calendar.workouts");
+    const list = on("todo.training", { attributes: { supported_features: 15 } });
+    const part = on("sensor.scale_filter_left", {
+      ...{ key: "filter_left", category: "diagnostic" as const, state: "4" },
+      attributes: { unit_of_measurement: "%" },
+    });
+    const family: FixtureEntity = { id: "calendar.family", platform: "local_calendar" };
+    const shownTo = (user: string, topics: TopicsConfig, isAdmin = false) => {
+      const parts = topics === OF_ADA ? [part] : [];
+      const hass = homeWith([...SCALE, calendar, list, ...parts, family, ADA, BEN], {
+        user,
+        isAdmin,
+      });
+      const { discovery, config } = discover(hass, topics);
+      return {
+        today: [
+          ...(discovery.layout.today?.calendars ?? []),
+          ...(discovery.layout.today?.lists ?? []),
+        ],
+        rules: todaySources(discovery.rated, config.topics)?.calendars,
+        household: discovery.items.household.length,
+        tiles: discovery.layout.tiles.length,
+      };
+    };
+    expect(shownTo("ada", OF_ADA)).toEqual({
+      today: [family.id, calendar.id, list.id].sort(
+        (a, b) =>
+          Number(a.startsWith("todo")) - Number(b.startsWith("todo")) ||
+          (a === calendar.id ? -1 : 1),
+      ),
+      rules: [calendar.id, family.id],
+      household: 1,
+      tiles: 1,
+    });
+    const nothing = { today: [family.id], rules: [family.id], household: 0, tiles: 0 };
+    for (const isAdmin of [false, true]) {
+      expect(shownTo("ben", OF_ADA, isAdmin)).toEqual(nothing);
+      expect(shownTo("ada", {}, isAdmin)).toEqual(nothing);
+    }
+  });
+
+  it("is seen anew when another user looks at the same home", () => {
+    const hass = homeWith([...SCALE, on("calendar.workouts"), ADA, BEN], { user: "ada" });
+    const config = { type: "custom:full-house", topics: OF_ADA };
+    const calendarsFor = (user: string) =>
+      discoveryFor(seenBy(hass, user), config).layout.today?.calendars;
+    expect(calendarsFor("ada")).toEqual(["calendar.workouts"]);
+    expect(calendarsFor("ben")).toBeUndefined();
+    expect(calendarsFor("ada")).toEqual(["calendar.workouts"]);
+  });
+
+  it("does not change the calendars and lists of any other device", () => {
+    const account = (id: string): FixtureEntity => ({
+      ...{ id, device: "account", service: true, platform: "mystery_cloud" },
+      attributes: { supported_features: 15 },
+    });
+    const ids = ["calendar.family", "calendar.waste", "todo.shopping"];
+    const hass = homeWith([...SCALE, ...ids.map(account), ADA, BEN], { user: "ben" });
+    const { today } = discover(hass).discovery.layout;
+    expect([...today!.calendars, ...today!.lists]).toEqual(ids);
+  });
+});
+
+describe("values that nothing tells apart", () => {
+  const length = (id: string, unit: string, key = ""): FixtureEntity =>
+    measured("watch", id, "12", { unit, kind: "distance", key });
+  const mass = (id: string, unit: string, key = ""): FixtureEntity =>
+    measured("scale", id, "12", { unit, kind: "weight", key });
+  const STEPS = measured("watch", "steps", "6240", { unit: "steps" });
+  const FAT = measured("scale", "body_fat", "21", { unit: "%" });
+  const kindsOf = (entities: FixtureEntity[], topics?: TopicsConfig) =>
+    found(entities, topics)
+      .flatMap(({ kinds }) => [kinds.distance, kinds.weight])
+      .filter(Boolean);
+
+  it("are no distance and no weight, unless a key says which one it is", () => {
+    expect(kindsOf([STEPS, length("a", "m"), length("b", "km")])).toEqual([]);
+    expect(kindsOf([STEPS, length("a", "km")])).toEqual([["sensor.watch_a"]]);
+    expect(kindsOf([STEPS, length("a", "m"), length("b", "km", "distance")])).toEqual([
+      ["sensor.watch_b"],
+    ]);
+    const masses = [mass("a", "kg"), mass("b", "kg"), FAT];
+    expect(kindsOf(masses)).toEqual([]);
+    expect(kindsOf([mass("a", "kg"), mass("b", "kg", "weight"), FAT])).toEqual([
+      ["sensor.scale_b"],
+    ]);
+    // The user can tell them apart.
+    expect(kindsOf(masses, { leave_out: ["sensor.scale_a"] })).toEqual([["sensor.scale_b"]]);
+  });
+
+  it("are still steps, because their past tells them apart", () => {
+    const steps = (id: string) => measured("watch", id, "6240", { unit: "steps", key: "" });
+    expect(found([steps("a"), steps("b")])[0]!.kinds.steps).toHaveLength(2);
+  });
+
+  it("have a weight in grams only on a device that is one of a person anyway", () => {
+    const pulse = measured("scale", "heart_rate", "62", { unit: "bpm" });
+    expect(kindsOf([mass("a", "g"), FAT, pulse])).toEqual([["sensor.scale_a"]]);
+    expect(kindsOf([mass("a", "g", "weight"), mass("b", "g", "muscle_mass"), FAT, pulse])).toEqual([
+      ["sensor.scale_a"],
+    ]);
+    // Bones are in grams where the body is in kilograms.
+    expect(kindsOf([mass("a", "g"), mass("b", "kg"), FAT])).toEqual([["sensor.scale_b"]]);
+    expect(found([mass("a", "g", "weight"), FAT])).toEqual([]);
+    expect(found([mass("a", "g", "weight")])).toEqual([]);
   });
 });

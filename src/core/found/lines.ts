@@ -171,7 +171,7 @@ function ratedLines(context: Context): FoundLine[] {
   const { discovery, index } = context;
   const devices = new Map<string, Rated[]>();
   const lines: FoundLine[] = [];
-  for (const item of discovery.rated.flatMap((entry) => splitAnswered(context, entry))) {
+  for (const item of discovery.recognised.flatMap((entry) => splitAnswered(context, entry))) {
     const question = questionOf(context, item);
     if (question) {
       lines.push(questionLine(context, item, question));
@@ -221,7 +221,8 @@ function questionOf(
 ): Question | undefined {
   // A machine that was left out together with its parts is one line with them.
   if (ability === "program")
-    return program || discovery.rated.some((item) => item.thing === thing && isPartLeftOut(item))
+    return program ||
+      discovery.recognised.some((item) => item.thing === thing && isPartLeftOut(item))
       ? undefined
       : "is_program";
   if (ability !== "wears" || index.leftWhole.has(thing.id)) return undefined;
@@ -294,9 +295,9 @@ function needWord({ ability, asked, entities, parts, points, program }: Rated): 
  * The parts of a machine that only the user made one. Left out, it is no machine any more, so its
  * parts do not go with it by themselves.
  */
-const partsAlong = ({ rated }: Discovery, { asked, program, thing }: Rated): Rated[] =>
+const partsAlong = ({ recognised }: Discovery, { asked, program, thing }: Rated): Rated[] =>
   asked && program
-    ? rated.filter((item) => item.thing === thing && item.isShown && item.ability === "wears")
+    ? recognised.filter((item) => item.thing === thing && item.isShown && item.ability === "wears")
     : [];
 
 function deviceLine(context: Context, items: Rated[]): FoundLine {
@@ -408,8 +409,8 @@ function socketLine({ hass, config, discovery }: Context, id: string): FoundLine
   };
 }
 
-const hasAny = ({ rated, doubts }: Discovery, topic: TopicName): boolean =>
-  rated.some(({ ability }) => topicOf(ability) === topic) ||
+const hasAny = ({ recognised, doubts }: Discovery, topic: TopicName): boolean =>
+  recognised.some(({ ability }) => topicOf(ability) === topic) ||
   doubts.some(({ question }) => topicOf(ASKED_ABILITY[question]) === topic);
 
 function hiddenLine({ hass, config }: Context, topic: TopicName | NamedTopic): FoundLine {

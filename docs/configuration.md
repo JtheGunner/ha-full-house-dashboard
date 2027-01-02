@@ -260,6 +260,8 @@ A small tile shows the steps of today, and its page the rest: distance, floors a
 - **Who you are:** the person in Home Assistant needs its user, under **Settings > People**.
 - **Whose the device is:** this is clear where only one person is in Home Assistant, or where a tracker of exactly one person is on the same device, as with a phone. A name that looks alike is no proof. Otherwise "What was found" asks an administrator whose it is. The question names the device and what kinds of values it has, never a value. Until it is answered, nobody sees anything. If you delete the person you chose, the device does not pass to anybody else: it is asked about again. A tracker of a pet that tells pulse and breathing looks like one of a person: leave it out on "What was found", and its values stay hidden from others.
 
+Everything else on such a device is for its owner only as well, such as a calendar with workouts, a list, a picture, a camera or a goal. Visible to everybody stay where it is, its battery and charging state, its connection and faults, danger, and what operates it.
+
 The answer is stored under `owners`:
 
 ```yaml
