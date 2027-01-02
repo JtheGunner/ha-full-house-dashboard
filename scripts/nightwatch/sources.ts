@@ -12,6 +12,7 @@ import {
 } from "node:fs";
 import { dirname } from "node:path";
 import { promisify } from "node:util";
+import { timeLeft } from "./deadline.ts";
 import { UnavailableError } from "./unavailable.ts";
 
 /** Where Home Assistant publishes its versions and the builds of each night. */
@@ -155,7 +156,7 @@ export function parseArtifacts(pages: unknown, repository: string): Map<number, 
 
 export async function fetchReleases(): Promise<Release[]> {
   const headers = { Accept: "application/vnd.pypi.simple.v1+json" };
-  const signal = AbortSignal.timeout(ANSWER_TIMEOUT_MS);
+  const signal = AbortSignal.timeout(timeLeft(ANSWER_TIMEOUT_MS));
   let answer: unknown;
   try {
     const response = await fetch(PYPI, { headers, signal });
@@ -181,7 +182,7 @@ async function github(path: string): Promise<unknown> {
   try {
     const { stdout } = await promisify(execFile)("gh", ["api", "--paginate", "--slurp", path], {
       maxBuffer: MAX_ANSWER_BYTES,
-      timeout: ANSWER_TIMEOUT_MS,
+      timeout: timeLeft(ANSWER_TIMEOUT_MS),
     });
     return JSON.parse(stdout);
   } catch (error) {
@@ -222,7 +223,7 @@ function save(path: string, file: string): Promise<void> {
   return new Promise<void>((resolve, reject) => {
     const child = spawn("gh", ["api", path], {
       stdio: ["ignore", output, "pipe"],
-      timeout: DOWNLOAD_TIMEOUT_MS,
+      timeout: timeLeft(DOWNLOAD_TIMEOUT_MS),
     });
     let complaint = "";
     child.stderr?.on("data", (chunk: Buffer) => (complaint += chunk.toString()));

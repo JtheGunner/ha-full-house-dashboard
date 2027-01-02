@@ -17,6 +17,7 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { plainEnvironment } from "./command.ts";
+import { endsWithin, timeLeft } from "./deadline.ts";
 import {
   dayOf,
   findNight,
@@ -40,7 +41,9 @@ const KEPT_BY_GITHUB_DAYS = 90;
 /** So far back the newest frontend is looked for when those of the last nights failed. */
 const FRONTEND_SEARCH_DAYS = 7;
 const DEFAULT_KEPT_NIGHTLIES = 10;
-const COMMAND_TIMEOUT_MS = 45 * 60_000;
+/** For everything that one build needs, downloads included. Five were measured on a very busy Mac. */
+export const INSTALL_MINUTES = 10;
+const INSTALL_MS = INSTALL_MINUTES * 60_000;
 const BUILD_FILE = "build.json";
 const TEMPORARY = ".new-";
 
@@ -173,7 +176,7 @@ async function run(command: string, args: string[]): Promise<string> {
   try {
     const options = {
       maxBuffer: 64 * 1024 * 1024,
-      timeout: COMMAND_TIMEOUT_MS,
+      timeout: timeLeft(INSTALL_MS),
       // Packages can run code while they are installed: no token for them.
       env: plainEnvironment(),
     };
@@ -545,7 +548,12 @@ function settle(folder: string, target: string): Build {
  * fetches at its first start are in it. Throws `UnavailableError` when something cannot be
  * downloaded or does not exist, and another error when it does not install.
  */
-export async function installBuild(id: string): Promise<Build> {
+export const installBuild = (
+  id: string,
+  { milliseconds = INSTALL_MS }: { milliseconds?: number } = {},
+): Promise<Build> => endsWithin(milliseconds, () => install(id));
+
+async function install(id: string): Promise<Build> {
   const parts = parseId(id);
   const cache = cacheFolder();
   const builds = join(cache, "builds");

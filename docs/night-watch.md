@@ -118,13 +118,40 @@ Texts of others are never part of a command.
 | Part                                     | Usual, in minutes | At most                  |
 | ---------------------------------------- | ----------------- | ------------------------ |
 | Setup of the job                         | 1 to 5            | 10                       |
-| Installing both builds                   | 6                 | 10                       |
+| Installing both builds                   | 6                 | 2 x 10                   |
 | Rounds of the comparison, three at most  | 2 x 10            | 3 x 16                   |
 | Browser tests: all, and the failed twice | 30 and a few      | 3 x 90                   |
-| Together                                 | about 65          | 338                      |
+| Together                                 | about 65          | 348                      |
 | Search for the cause                     | up to 60          | what is left, 60 at most |
 
-One pass of all browser tests took 27 to 30 minutes in five runs of `browser-tests.yaml` on GitHub on 2 January 2027, its four jobs added up; 90 is the limit of one pass (`playwright-tests.ts`), which it can reach when many tests fail. The times of the builds and of the comparison are **from a busy Mac, not from GitHub**, and only the browser tests and the search have a limit of their own. The search ends as a whole, with its clones and commits, at least 5 minutes before the job does (`searchSeconds` in `cause.ts`). The break itself is written down before it begins.
+One pass of all browser tests took 27 to 30 minutes in five runs of `browser-tests.yaml` on GitHub on 2 January 2027, its four jobs added up; 90 is the limit of one pass (`playwright-tests.ts`), which it can reach when many tests fail. The times of the builds and of the comparison are **from a busy Mac, not from GitHub**, and the setup and the comparison have no limit of their own. A build has 10 minutes for all its downloads and programs together (`INSTALL_MINUTES` in `builds.ts`); then it counts as one that cannot be had. Should everything take its longest, nothing is left for the search, and the break is reported without a cause. The search ends as a whole, with its clones and commits, at least 5 minutes before the job does (`searchSeconds` in `cause.ts`). The break itself is written down before it begins.
+
+## The exam
+
+At the end, somebody who did not build the night watch plays breaks to it that nobody has seen. Nothing of it runs on GitHub and nothing is pushed. Each case is one call of `repair` on one computer, from a fresh state:
+
+1. Make a new, empty folder for the case somewhere in the home folder, which the sandbox hides, with a clone of the subject in it that ends at the commit to start from: without the later history and without a remote. Install its packages and build it. Never use the folder of another case.
+2. Get the finding as `stage.ts watch` does, with the two builds of the case: `compare`, `judge`, then `findCause`. `findCause` asks GitHub for the commits of Home Assistant, and for nothing about the subject.
+3. Call `repair` with everything in that folder, a record of costs of its own, and `isSealed`:
+
+```ts
+const result = await repair(verdict, cause, {
+  subject, // its `bundle` lies in the clone
+  repository: join(place, "clone"),
+  base: "HEAD",
+  branch: "exam",
+  folder: join(place, "work"),
+  budget: { file: join(place, "runs.jsonl") },
+  isSealed: true,
+  install: installBuild,
+  compare: confinedCompare(WATCH), // the path of `watch.ts`
+  judge,
+});
+```
+
+`isSealed` keeps Claude's commands from the history of the clone, and with it from every other branch. They reach no other computer in any case, and Claude has no web, so a solution cannot be looked up. Nothing is remembered from one case to the next: Claude Code starts without a session and without the settings of the person, and only the installed builds are shared. An own record also means that the limits of the month and of a break begin anew with each case, so count the cases first: each can cost 15 dollars.
+
+The result is a branch in the clone with `result.commit`, or `result.rejected` with the reason. What each stage has left is in `work/attempt-1` and so on.
 
 ## Builds
 

@@ -1,0 +1,11 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+
+const deadline = new AsyncLocalStorage<number>();
+
+/** Everything that asks `timeLeft` within this work ends at the same time, however many steps it takes. */
+export const endsWithin = <T>(milliseconds: number, work: () => Promise<T>): Promise<T> =>
+  deadline.run(Date.now() + milliseconds, work);
+
+/** How long a step may take: its own limit, or what is left of the whole. Never 0, which means no limit. */
+export const timeLeft = (limit: number): number =>
+  Math.max(1, Math.min(limit, (deadline.getStore() ?? Infinity) - Date.now()));

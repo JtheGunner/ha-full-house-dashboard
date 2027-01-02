@@ -198,7 +198,7 @@ describe("installBuild", () => {
   });
 
   it("gives the same build to two that ask at once", async () => {
-    const both = ["nightly-20261223", "nightly-20261223"].map(installBuild);
+    const both = ["nightly-20261223", "nightly-20261223"].map((id) => installBuild(id));
     const [one, other] = await Promise.all(both);
     expect(one).toEqual(other);
     expect(readdirSync(join(world.cache, "builds"))).toEqual(["nightly-20261223"]);
@@ -220,6 +220,18 @@ describe("installBuild", () => {
     writeFileSync(join(world.root, "uv-error"), complaint);
     const failure = await installBuild("2026.12.4").catch((error: unknown) => error);
     expect(failure instanceof UnavailableError).toBe(isOutside);
+  });
+
+  it("ends as a whole when its time is up, however many programs it takes", async () => {
+    const slow = '#!/bin/sh\ncase "$1" in venv) mkdir -p "$7"; sleep 1;; *) exec sleep 30;; esac\n';
+    writeFileSync(join(world.root, "bin/uv"), slow);
+    const start = Date.now();
+    const failure = await installBuild("2026.12.4", { milliseconds: 3_000 }).catch(
+      (error: unknown) => error,
+    );
+    expect(failure).toBeInstanceOf(UnavailableError);
+    expect((failure as Error).message).toContain("stopped after too long");
+    expect(Date.now() - start).toBeLessThan(20_000);
   });
 
   it("does not use a damaged download", async () => {

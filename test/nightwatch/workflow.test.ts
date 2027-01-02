@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MOST_VERSIONS, partsOf, SHARES } from "../../scripts/nightwatch/conclude";
+import { ATTEMPT_LIMITS } from "../../scripts/nightwatch/budget";
+import { INSTALL_MINUTES } from "../../scripts/nightwatch/builds";
 import { searchSeconds, WATCH_MINUTES } from "../../scripts/nightwatch/cause";
 
 const text = readFileSync(
@@ -189,8 +191,9 @@ describe("the jobs of the night watch on GitHub", () => {
     expect(WATCH_MINUTES).toBeLessThan(360);
     const minutes = (elapsed: number): number => searchSeconds(elapsed * 60) / 60;
     expect(minutes(75)).toBe(60);
-    // Three rounds, and three passes of the tests of 90 minutes each.
-    expect(minutes(10 + 3 * 16 + 3 * 90)).toBeGreaterThan(5);
+    // Setup, both builds, three rounds, and three passes of the tests of 90 minutes each. Nothing may be
+    // left for the search then, but the job has to come to its end.
+    expect(10 + 2 * INSTALL_MINUTES + 3 * 16 + 3 * 90).toBeLessThan(WATCH_MINUTES);
     expect(minutes(400)).toBe(0);
     for (const elapsed of [0, 200, 300, 330])
       expect(elapsed + minutes(elapsed)).toBeLessThanOrEqual(WATCH_MINUTES - 15);
