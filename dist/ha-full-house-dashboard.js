@@ -38199,7 +38199,7 @@ var FX = (e, t) => [...e].every((e) => t.has(e)), IX = class {
 		};
 		this.made = [...this.made, o];
 		for (let [e, n] of this.errors) (e === t || n.setting === r && FX(n.open, o.sets)) && this.errors.delete(e);
-		let s = a && this.inTurn(a.deviceId, () => this.move(e, o, a));
+		let s = a && this.inTurn(a.deviceId, () => this.moveOrDrop(e, o, a));
 		if (this.changed(), this.isFile && !s) this.replaceEarlier(o), this.changed();
 		else {
 			try {
@@ -38209,7 +38209,7 @@ var FX = (e, t) => [...e].every((e) => t.has(e)), IX = class {
 			} catch (e) {
 				if (e instanceof cI && e.reason === "yaml") this.waitForFile(e, o);
 				else {
-					!o.isUncertain && !o.isSaved && this.drop(o);
+					this.dropFailed(o);
 					let a = e instanceof Error ? e.message : String(e), s = this.made.filter(({ at: e, setting: t }) => e > o.at && t === r), c = new Set(i.filter((e) => !s.some((t) => t.sets.has(e))));
 					c.size > 0 && this.errors.set(t, {
 						setting: r,
@@ -38231,6 +38231,16 @@ var FX = (e, t) => [...e].every((e) => t.has(e)), IX = class {
 		} finally {
 			this.running.get(e) === r && this.running.delete(e);
 		}
+	}
+	async moveOrDrop(e, t, n) {
+		try {
+			await this.move(e, t, n);
+		} catch (e) {
+			throw e instanceof cI && e.reason === "yaml" || this.dropFailed(t), e;
+		}
+	}
+	dropFailed(e) {
+		!e.isUncertain && !e.isSaved && this.drop(e);
 	}
 	keepSaved(e) {
 		e.isSaved = !0, this.replaceEarlier(e);
