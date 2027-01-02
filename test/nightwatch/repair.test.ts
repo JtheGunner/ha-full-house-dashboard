@@ -307,11 +307,19 @@ describe("the stages", () => {
     const { result } = await repairWith([repaired]);
     const checked = load<Checked>(join(root, "work/attempt-1"), "checked");
     expect(git("rev-parse", `${result.commit}^{tree}`)).toBe(checked.tree);
-    const options = { repository, branch: "fix/other", folder: join(root, "publish") };
+    const place = { repository, branch: "fix/other", folder: join(root, "publish") };
+    const options = { ...place, sha256: checked.sha256 };
     const patch = checked.patch.replaceAll("ha-new", "ha-bad");
     await expect(publish({ ...checked, patch }, options)).rejects.toThrow("not the patch");
     const sha256 = hashOf(patch);
-    await expect(publish({ ...checked, patch, sha256 }, options)).rejects.toThrow("not make the");
+    const other = { ...options, sha256 };
+    await expect(publish({ ...checked, patch, sha256 }, other)).rejects.toThrow("not make the");
+    // Both files replaced, but not what the check said itself.
+    await expect(publish({ ...checked, patch, sha256 }, options)).rejects.toThrow("not the patch");
+    const allowed = { free: [], flagged: [], runners: [] };
+    await expect(publish(checked, { ...options, allowed })).rejects.toThrow("may not change");
+    const silent = { free: [], flagged: [/./], runners: [] };
+    await expect(publish(checked, { ...options, allowed: silent })).rejects.toThrow("not mention");
     const objections = [{ text: "no" }];
     await expect(publish({ ...checked, objections }, options)).rejects.toThrow("turned down");
     await expect(publish({ ...checked, base: "--help" }, options)).rejects.toThrow("not clear");

@@ -78,7 +78,10 @@ export async function repair(
     result.needsPerson = needsPerson(checked);
     // What a person is to look at is kept under the name of the branch, everything else is not.
     if (!checked.objections.length || result.needsPerson)
-      result.commit = await publish(checked, { repository, branch, folder: place, run });
+      result.commit = await publish(checked, {
+        ...{ repository, branch, run, folder: place },
+        ...{ sha256: checked.sha256, allowed: target.allowed },
+      });
     if (!checked.objections.length) {
       delete result.rejected;
       break;
@@ -98,7 +101,10 @@ export async function repair(
       const ownBranch = `${branch}-on-${ref.replace(/[^\w.-]+/g, "-")}`;
       const commit = checked.objections.length
         ? undefined
-        : await publish(checked, { repository, branch: ownBranch, folder: place, run });
+        : await publish(checked, {
+            ...{ repository, branch: ownBranch, run, folder: place },
+            ...{ sha256: checked.sha256, allowed: target.allowed },
+          });
       (result.alsoOn ??= []).push({
         ref,
         checkedWith: checked.checkedWith,

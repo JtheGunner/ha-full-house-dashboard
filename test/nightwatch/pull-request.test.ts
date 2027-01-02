@@ -75,7 +75,7 @@ describe("the pull request", () => {
   it("is opened by a call of its own", async () => {
     const run = vi.fn<Run>(async () => ({
       code: 0,
-      stdout: "https://github.com/a/b/pull/1\n",
+      stdout: JSON.stringify({ html_url: "https://github.com/a/b/pull/1" }),
       stderr: "",
       isTimedOut: false,
     }));
@@ -83,8 +83,15 @@ describe("the pull request", () => {
     expect(await openPullRequest("/repository", "fix/picker", text, { run })).toContain("/pull/1");
     expect(run.mock.calls.map(([command]) => command.slice(0, 4).join(" "))).toEqual([
       "git -C /repository push",
-      "gh pr create --head",
+      "gh api --method POST",
     ]);
+    const [command, options] = run.mock.calls[1]!;
+    expect(command.join(" ")).not.toContain(text.title);
+    expect(JSON.parse(options!.input!)).toMatchObject({
+      ...text,
+      head: "fix/picker",
+      draft: false,
+    });
   });
 });
 
@@ -103,7 +110,6 @@ describe("the task for Claude", () => {
       rules: "Write simple code.",
       sources: [{ build: after, folder: "/builds/new" }],
       checks: ["npm test"],
-      isSealed: true,
     });
     for (const text of [
       "The picker is gone",

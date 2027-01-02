@@ -21,7 +21,7 @@ describe("the limit of a month", () => {
   it("adds up what the runs cost, not what they were allowed", async () => {
     await spend(1);
     await spend(2);
-    expect(spentIn(budget, "2027-01")).toBe(3);
+    expect(spentIn(budget, "2027-01", now)).toBe(3);
   });
 
   it("stops before a run that could exceed it", async () => {
@@ -37,13 +37,13 @@ describe("the limit of a month", () => {
     await spend(5);
     await spend(5);
     await spend(1, 5, new Date("2027-02-01T00:00:00Z"));
-    expect(spentIn(budget, "2027-02")).toBe(1);
+    expect(spentIn(budget, "2027-02", new Date("2027-02-01T00:00:00Z"))).toBe(1);
   });
 
   it("counts a run that broke off with all that it was allowed", async () => {
     const work = async (): Promise<never> => Promise.reject(new Error("gone"));
     await expect(withinBudget(budget, { most: 4, what: "x", now }, work)).rejects.toThrow("gone");
-    expect(spentIn(budget, "2027-01")).toBe(4);
+    expect(spentIn(budget, "2027-01", now)).toBe(4);
   });
 
   it("stops when the record cannot be read", async () => {

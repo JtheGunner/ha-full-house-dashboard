@@ -12,7 +12,6 @@ export interface TaskFacts {
   browserTests?: string;
   /** Commands that have to pass. */
   checks: string[];
-  isSealed: boolean;
 }
 
 /** Marks a text that others wrote, with a word they cannot know, so that it cannot end it itself. */
@@ -22,7 +21,7 @@ export function quote(text: string, source: string, id: string = randomUUID()): 
 
 /** What Claude is asked to do about a break. */
 export function describeTask(facts: TaskFacts): string {
-  const { verdict, cause, rules, sources, browserTests, checks, isSealed } = facts;
+  const { verdict, cause, rules, sources, browserTests, checks } = facts;
   const { before, after, subject } = verdict.comparison;
   const differences = verdict.reasons.map(({ kind, where, before: was, after: now, pictures }) =>
     [
@@ -57,7 +56,7 @@ ${quote(cause.diff || "none known", "source of Home Assistant")}
 
 The Python source of both versions can be read:
 ${sources.map(({ build, folder }) => `- ${build.id}: ${folder}`).join("\n")}
-${isSealed ? "There is no access to the web." : "Only github.com and developers.home-assistant.io can be read on the web."}
+There is no access to the web.
 
 ## How to go about it
 

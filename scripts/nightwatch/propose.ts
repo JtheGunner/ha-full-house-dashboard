@@ -26,7 +26,7 @@ export interface ProposeOptions extends Project {
   budget?: Budget;
   /** What was proposed before, and why it was turned down. */
   earlier?: { patch: string; reasons: string[] };
-  /** No web, and no look at other branches, which may hold the solution. */
+  /** No look at other branches, which may hold the solution. */
   isSealed?: boolean;
   model?: string;
   ask?: (request: Request) => Promise<Answer>;
@@ -84,7 +84,6 @@ export async function propose(
       cause,
       rules,
       sources,
-      isSealed,
       checks: [build, ...checks].map((command) => command.join(" ")),
       ...(browserTests !== false && {
         browserTests: "npx playwright test --project=desktop <file> -g <title>",
@@ -108,7 +107,6 @@ export async function propose(
         ...(remote && { PW_TEST_CONNECT_WS_ENDPOINT: remote.url }),
       },
       limits,
-      isSealed,
       model,
     };
     const what = `${subject.name} with ${bad.id}`;

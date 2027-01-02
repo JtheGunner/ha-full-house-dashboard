@@ -20,22 +20,31 @@ const DOLLARS_PER_MONTH = 30;
 
 const monthOf = (at: string): string => at.slice(0, 7);
 
-function readEntries(file: string): Entry[] {
-  if (!existsSync(file)) return [];
-  const lines = readFileSync(file, "utf8").split("\n").filter(Boolean);
+const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
+const AHEAD_MS = 60 * 60_000;
+
+/** Reads a record and throws when a line is not understood: it might have cost something. */
+export function readRecord(text: string, now = new Date()): Entry[] {
+  const lines = text.split("\n").filter(Boolean);
   return lines.map((line, index) => {
-    const entry = JSON.parse(line) as Partial<Entry>;
-    const isKnown = entry.id && entry.at && typeof entry.dollars === "number" && entry.dollars >= 0;
-    // What is not understood might have cost something.
-    if (!isKnown) throw new Error(`Line ${index + 1} of ${file} is no record of a run`);
-    return entry as Entry;
+    const { id, at, dollars, what } = JSON.parse(line) as Partial<Entry>;
+    const isKnown =
+      [id, at, what].every((one) => typeof one === "string" && one) &&
+      TIME.test(at!) &&
+      // One of a month to come would be missing in this one.
+      Date.parse(at!) <= now.getTime() + AHEAD_MS &&
+      Number.isFinite(dollars) &&
+      dollars! >= 0;
+    if (!isKnown) throw new Error(`Line ${index + 1} is no record of a run`);
+    return { id: id!, at: at!, dollars: dollars!, what: what! };
   });
 }
 
 /** What the runs of a month have cost. One that never ended counts with all that it was allowed. */
-export function spentIn({ file }: Budget, month: string): number {
+export function spentIn({ file }: Budget, month: string, now?: Date): number {
+  if (!existsSync(file)) return 0;
   const runs = new Map<string, number>();
-  for (const { id, at, dollars } of readEntries(file))
+  for (const { id, at, dollars } of readRecord(readFileSync(file, "utf8"), now))
     if (monthOf(at) === month) runs.set(id, dollars);
   return [...runs.values()].reduce((sum, dollars) => sum + dollars, 0);
 }
@@ -52,7 +61,7 @@ export async function withinBudget<T extends { dollars: number }>(
   if (!budget) return work();
   const { dollarsPerMonth = DOLLARS_PER_MONTH } = budget;
   const at = now.toISOString();
-  const spent = spentIn(budget, monthOf(at));
+  const spent = spentIn(budget, monthOf(at), now);
   if (spent + most > dollarsPerMonth)
     throw new BudgetReached(
       `The repairs of ${monthOf(at)} have cost ${spent.toFixed(2)} dollars. Another one of up to ${most.toFixed(2)} could exceed the limit of ${dollarsPerMonth.toFixed(2)}.`,

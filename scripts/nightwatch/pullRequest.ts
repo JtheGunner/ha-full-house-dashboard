@@ -88,8 +88,9 @@ export async function openPullRequest(
   { isDraft = false, run = runCommand }: { isDraft?: boolean; run?: Run } = {},
 ): Promise<string> {
   await outputOf(run, ["git", "-C", repository, "push", "--set-upstream", "origin", branch]);
-  const command = ["gh", "pr", "create", "--head", branch, "--title", title, "--body-file", "-"];
-  const draft = isDraft ? ["--draft"] : [];
-  const address = await outputOf(run, [...command, ...draft], { folder: repository, input: body });
-  return address.trim();
+  // All of it as data: the texts come from others and are no part of a command.
+  const input = JSON.stringify({ title, body, head: branch, base: "main", draft: isDraft });
+  const command = ["gh", "api", "--method", "POST", "repos/{owner}/{repo}/pulls", "--input", "-"];
+  const answer = await outputOf(run, command, { folder: repository, input });
+  return (JSON.parse(answer) as { html_url: string }).html_url;
 }

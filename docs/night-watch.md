@@ -57,15 +57,22 @@ What decides in `check`:
 
 [`night-watch-workflow.yaml`](night-watch-workflow.yaml) is a draft with one job for each stage (`stage.ts`), and is **not switched on**. To use it, the owner
 
-1. creates an API key of Anthropic in a **workspace of its own with a limit of 30 dollars a month**. That limit holds even when the record of the runs is lost;
-2. creates the environment `night-watch-claude` (Settings → Environments), allows it **only for the branch `main`**, and puts the key there as the secret `ANTHROPIC_API_KEY`, not as a secret of the repository;
+1. creates an API key of Anthropic in a **workspace of its own with a limit of 30 dollars a month**. This is the limit that always holds, whatever goes wrong here;
+2. creates the environment `night-watch` (Settings → Environments), allows it **only for the branch `main`**, and puts the key there as the secret `ANTHROPIC_API_KEY`, not as a secret of the repository;
 3. allows GitHub Actions to create pull requests (Settings → Actions → General);
-4. moves the file to `.github/workflows/` and starts it by hand.
+4. moves the file to `.github/workflows/night-watch.yaml` and starts it by hand, with `first-run` ticked the first time only.
+
+**The key.** Claude reads what others wrote, such as release notes and changes, so it never gets the key. `key-proxy.ts` runs as another user of the computer, adds the key, lets through nothing but requests for messages to `api.anthropic.com`, and stops at 5 dollars. Claude has no web and may not read `/proc`, and its commands reach no other computer. Before anything leaves the job, `key-scan.ts` looks for the key in every file and in the log: as it is, in base64, as hex, encoded for an address, and backwards. That is a second line of defence only: a key that is hidden in another way is not found.
+
+**The costs.** `costs.ts` takes the record of the runs only from an earlier run of this workflow on `main` of this repository, and checks each line. When it is missing or not understood, nothing more is spent until a person has looked. The same holds for a run that is repeated: start a new one instead. To begin anew, delete the run that left no record, after looking up in the Console what it cost.
+
+**What the jobs hand over.** Each has a folder of its own. `publish` takes only the patch whose hash `check` gave to GitHub itself, and looks again at what it changes (`guard.ts`). Texts of others are never part of a command.
 
 - It makes one attempt for each run. The reasons of a check that failed are not handed to another one yet.
 - GitHub starts no checks for a pull request that is opened with the token of a workflow. Close and open it again, or use a GitHub App of your own. Merging by itself needs such an app.
 - The artifacts of a public repository can be downloaded by anybody who is signed in: the findings, the patch and the costs.
-- Home Assistant and Chromium have not been tried in the sandbox of Linux yet, nor has Claude.
+- On Linux the commands of Claude do not reach the browser that is started for them, so Claude cannot run browser tests there. The check runs them all the same.
+- Home Assistant and Chromium have not been tried in the sandbox of Linux yet.
 
 ## Builds
 

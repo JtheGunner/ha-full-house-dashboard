@@ -1,0 +1,138 @@
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { BudgetReached, readRecord } from "./budget.ts";
+
+/**
+ * What the runs of Claude have cost so far, as the last run on GitHub left it. Artifacts of any other
+ * run could be made by anybody who opens a pull request, so only those of this very workflow on the
+ * main branch count. Whatever is missing or not understood means that nothing is left to spend.
+ */
+export const COSTS = { artifact: "night-watch-costs", file: "runs.jsonl" };
+const WORKFLOW = ".github/workflows/night-watch.yaml";
+const BRANCH = "main";
+const JOB = "propose";
+const PAGE = 100;
+const LARGEST_RECORD = 1024 * 1024;
+const DAY_MS = 24 * 60 * 60_000;
+
+/** Asks GitHub and gives back what it answers, which may be a file. */
+export type Api = (path: string) => Buffer;
+const askGitHub: Api = (path) => {
+  const { status, stdout } = spawnSync("gh", ["api", path], { maxBuffer: 64 * LARGEST_RECORD });
+  if (status !== 0) throw new Error(`GitHub does not answer ${path}`);
+  return stdout;
+};
+
+interface WorkflowRun {
+  id: number;
+  path: string;
+  head_branch: string;
+  created_at: string;
+  repository: { id: number };
+  head_repository: { id: number } | null;
+}
+interface Artifact {
+  id: number;
+  name: string;
+  expired: boolean;
+  workflow_run: {
+    id: number;
+    repository_id: number;
+    head_repository_id: number;
+    head_branch: string;
+  } | null;
+}
+
+export interface CostOptions {
+  /** As in `owner/name`. */
+  repository: string;
+  /** The run that asks. */
+  runId: number;
+  attempt: number;
+  /** Said by a person: there was no run before, so there is no record. */
+  isFirst: boolean;
+  now?: Date;
+  api?: Api;
+}
+
+/** Only the one file, whatever else is in the archive or wherever it would go. */
+function fileIn(archive: Buffer): string {
+  const folder = mkdtempSync(join(tmpdir(), "night-watch-costs-"));
+  try {
+    const file = join(folder, "costs.zip");
+    writeFileSync(file, archive);
+    const { status, stdout } = spawnSync("unzip", ["-p", file, COSTS.file], {
+      encoding: "utf8",
+      maxBuffer: LARGEST_RECORD,
+    });
+    if (status !== 0) throw new Error("The record is not in its archive");
+    return stdout;
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+function readLast(options: CostOptions): string {
+  const { repository, runId, attempt, isFirst, now = new Date(), api = askGitHub } = options;
+  const ask = <T>(path: string): T =>
+    JSON.parse(api(`repos/${repository}/actions/${path}`).toString("utf8")) as T;
+  // The attempt before has the same number, and what it spent would be overlooked.
+  if (attempt !== 1) throw new Error("A run that is repeated does not know what it has spent");
+  const { workflow_runs: all } = ask<{ workflow_runs: WorkflowRun[] }>(
+    `workflows/night-watch.yaml/runs?branch=${BRANCH}&per_page=${PAGE}`,
+  );
+  const earlier = all
+    .filter((run) => run.id !== runId)
+    .filter(
+      (run) =>
+        run.path.split("@")[0] === WORKFLOW &&
+        run.head_branch === BRANCH &&
+        run.head_repository?.id === run.repository.id,
+    )
+    .sort((one, other) => other.id - one.id);
+  if (!earlier.length) {
+    if (isFirst) return "";
+    throw new Error("There is no run before, and nobody said that this is the first one");
+  }
+  // A run may go on into the next month: the day before the month still counts.
+  const start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - DAY_MS;
+  for (const run of earlier) {
+    const { artifacts } = ask<{ artifacts: Artifact[] }>(
+      `runs/${run.id}/artifacts?name=${COSTS.artifact}&per_page=${PAGE}`,
+    );
+    const record = artifacts.find(
+      ({ name, expired, workflow_run: from }) =>
+        name === COSTS.artifact &&
+        !expired &&
+        from?.id === run.id &&
+        from.repository_id === run.repository.id &&
+        from.head_repository_id === run.repository.id &&
+        from.head_branch === BRANCH,
+    );
+    if (record) return fileIn(api(`repos/${repository}/actions/artifacts/${record.id}/zip`));
+    // Nothing was spent in this month when its first run is reached without a record.
+    if (Date.parse(run.created_at) < start) return "";
+    const { jobs } = ask<{ jobs: { name: string; conclusion: string | null }[] }>(
+      `runs/${run.id}/jobs?per_page=${PAGE}`,
+    );
+    const isSkipped = jobs.some(({ name, conclusion }) => name === JOB && conclusion === "skipped");
+    if (!isSkipped) throw new Error(`Run ${run.id} may have spent something and left no record`);
+  }
+  throw new Error("No record was found");
+}
+
+/** The record to go on with. Throws when it is not certain, as when the month had nothing left. */
+export function costsSoFar(options: CostOptions): string {
+  try {
+    const text = readLast(options);
+    readRecord(text, options.now);
+    return text;
+  } catch (error) {
+    throw new BudgetReached(
+      `What was spent is not known, so nothing more is: ${(error as Error).message}`,
+      { cause: error },
+    );
+  }
+}

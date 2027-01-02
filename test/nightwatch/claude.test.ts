@@ -21,17 +21,20 @@ describe("Claude runs without a person and", () => {
       allowUnsandboxedCommands: false,
       network: { allowedDomains: [] },
     });
-    expect(sandbox.filesystem.denyRead).toEqual(hiddenFolders());
+    expect(sandbox.filesystem.denyRead).toEqual(expect.arrayContaining(hiddenFolders()));
     expect(sandbox.filesystem.allowRead).toContain("/own");
-    expect(permissions.deny).toEqual(["Edit(//builds/new/homeassistant/**)"]);
+    expect(permissions.deny).toEqual(["Read(//proc/**)", "Edit(//builds/new/homeassistant/**)"]);
     expect(valueOf(args, "--disallowedTools")).toContain("Bash(git push *)");
     expect(valueOf(args, "--max-budget-usd")).toBe("2.00");
   });
 
-  it("has no web when it is sealed", () => {
-    expect(valueOf(argumentsFor(REQUEST, "/own"), "--tools")).toContain("WebFetch");
-    const sealed = argumentsFor({ ...REQUEST, isSealed: true }, "/own").join(" ");
-    expect(sealed).not.toContain("WebFetch");
+  it("has no web and reads its folders alone", () => {
+    const args = argumentsFor(REQUEST, "/own");
+    expect(args.join(" ")).not.toContain("Web");
+    const allowed = valueOf(args, "--allowedTools").split(",");
+    expect(allowed).toContain("Read(//work/**)");
+    for (const tool of ["Read", "Grep", "Glob", "Edit", "Write"])
+      expect(allowed).not.toContain(tool);
   });
 });
 
@@ -76,5 +79,27 @@ describe("the answer of Claude", () => {
     await answer;
     vi.unstubAllEnvs();
     expect(run.mock.calls[0]![1]!.environment).not.toHaveProperty("GH_TOKEN");
+  });
+
+  it("is not asked for while a key is within reach", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "secret");
+    const { run, answer } = answerTo({ stdout: "{}" });
+    await expect(answer).rejects.toThrow("must not be here");
+    vi.unstubAllEnvs();
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it("costs what the proxy counted when that is more", async () => {
+    let dollars = 1;
+    vi.stubGlobal("fetch", async () => Response.json({ dollars: (dollars += 2) }));
+    vi.stubEnv("NIGHT_WATCH_PROXY", "http://127.0.0.1:1");
+    const { run, answer } = answerTo({ stdout: '{"total_cost_usd":0.5}' });
+    expect((await answer).dollars).toBe(2);
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    expect(run.mock.calls[0]![1]!.environment).toMatchObject({
+      ANTHROPIC_API_KEY: "none",
+      ANTHROPIC_BASE_URL: "http://127.0.0.1:1",
+    });
   });
 });
