@@ -51,9 +51,10 @@ export function assumedRooms(
   hide: EntityItem[] = [],
 ): AssumedRoom[] {
   const hidden = entityIdSet(hide);
+  const isSilent = (id: string): boolean => hidden.has(id) || isHiddenThere(hass, id);
   const together = relations.filter(
     ({ relation, a, b, shown }) =>
-      relation === "same_room" && shown && !hidden.has(a) && !hidden.has(b),
+      relation === "same_room" && shown && !isSilent(a) && !isSilent(b),
   );
   if (together.length === 0) return [];
   const placed = new Set<string>();
@@ -88,6 +89,10 @@ export function assumedRooms(
   return [...rooms.values()].filter((room) => room !== undefined);
 }
 
+/** Hidden in Home Assistant, maybe only since the last calculation. */
+const isHiddenThere = (hass: HomeAssistant, entityId: string): boolean =>
+  hass.entities[entityId]?.hidden === true;
+
 /** A device without a room, and the areas among which its past cannot tell. */
 export interface AskedRoom {
   deviceId: string;
@@ -106,14 +111,15 @@ export function askedRooms(
   assumed: readonly AssumedRoom[],
   isWithheld: (entityId: string) => boolean,
 ): AskedRoom[] {
+  const isSilent = (id: string): boolean => isWithheld(id) || isHiddenThere(hass, id);
   const known = new Set(assumed.map(({ deviceId }) => deviceId));
   const asked: AskedRoom[] = [];
   for (const { relation, a: entityId, shown, candidates } of relations) {
-    if (relation !== "same_room" || shown || !candidates || isWithheld(entityId)) continue;
+    if (relation !== "same_room" || shown || !candidates || isSilent(entityId)) continue;
     const deviceId = hass.entities[entityId]?.device_id;
     if (!deviceId || known.has(deviceId) || !isWithoutArea(hass, deviceId)) continue;
     const areas = candidates
-      .filter((id) => !isWithheld(id))
+      .filter((id) => !isSilent(id))
       .flatMap((id) => areaIdOf(hass, id) ?? [])
       .filter((areaId) => hass.areas[areaId]);
     const areaIds = [...new Set(areas)];

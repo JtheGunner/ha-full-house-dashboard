@@ -164,6 +164,15 @@ describe("the room of a device that has none", () => {
     expect(buildHome(home(), hidden, [IN_HALL]).assumedAreas).toBeUndefined();
   });
 
+  it.each([["light.lost"], ["binary_sensor.hall"]])(
+    "is not assumed once %s is hidden in Home Assistant, also before a new calculation",
+    (id) => {
+      const hass = home();
+      hass.entities[id]!.hidden = true;
+      expect(assumedRooms(hass, [IN_HALL])).toEqual([]);
+    },
+  );
+
   it("is not told by something that has no room itself, or that is gone", () => {
     const hass = home(entity("binary_sensor.other", "other"));
     expect(assumedRooms(hass, [together("light.lost", "binary_sensor.other")])).toEqual([]);

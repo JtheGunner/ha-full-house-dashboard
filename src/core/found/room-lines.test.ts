@@ -46,13 +46,19 @@ beforeEach(() => {
 describe("the question in which room a sensor is", () => {
   const AREAS = { hall: "Hall", bath: "Bath", study: "Study", attic: "Attic" };
   const beside = (area: string): FixtureEntity => sensor(`in_${area}`, `in_${area}`, area);
-  const linesWith = ({ ofPersons = [] as string[], entityArea = "", room = "" } = {}) => {
+  const linesWith = ({
+    ofPersons = [] as string[],
+    entityArea = "",
+    room = "",
+    hidden = "",
+  } = {}) => {
     const hass = fixtureHass(AREAS, [
       sensor("lost", "lost"),
       sensor("more", "lost"),
       ...["hall", "bath", "study"].map(beside),
     ]);
     if (entityArea) hass.entities["binary_sensor.more"]!.area_id = entityArea;
+    if (hidden) hass.entities[hidden]!.hidden = true;
     const privateOwners = { devices: new Map(), values: new Map(), open: new Set<string>() };
     const discovery = { privateOwners: { ...privateOwners, all: new Set(ofPersons) } };
     return roomLines({
@@ -84,6 +90,12 @@ describe("the question in which room a sensor is", () => {
   it("says nothing of a sensor that belongs to somebody, nor through one", () => {
     expect(linesWith({ ofPersons: ["lost"] })).toEqual([]);
     expect(likelyIn(linesWith({ ofPersons: ["in_bath"] }))).toEqual([["Hall", "Study"]]);
+  });
+
+  it("says nothing of a sensor that was hidden in Home Assistant meanwhile, nor through one", () => {
+    expect(linesWith({ hidden: "binary_sensor.lost" })).toEqual([]);
+    const lines = linesWith({ hidden: "binary_sensor.in_bath" });
+    expect(likelyIn(lines)).toEqual([["Hall", "Study"]]);
   });
 
   it("is not asked where another relation tells the room", () => {
