@@ -130,8 +130,8 @@ jobs:
         env:
           NIGHT_WATCH_PROXY: http://127.0.0.1:8787
           NIGHT_WATCH_PROXY_WORD: ${{ steps.word.outputs.word }}
-      # Also shows the logs of Claude and of the proxy. Without it nothing leaves this job, not even the costs: the next run then spends
-      # nothing until a person has looked.
+      # Also shows the logs of Claude and of the proxy. Without it nothing leaves this job, not even the costs:
+      # the next run then spends nothing until a person has looked.
       - name: Look for the key in what leaves
         id: scan
         if: always()
