@@ -48,15 +48,17 @@ Add the dashboard and it is ready: a home view, a view for every room, a page fo
 
 You need Home Assistant 2026.11 or newer, an administrator account there, and a free GitHub account. Home Assistant asks for the latter because this dashboard is not in the catalogue of its [Marketplace](https://www.home-assistant.io/integrations/marketplace/) (formerly HACS). Without one, use the [manual installation](#manual-installation).
 
-1. Open this repository in the Marketplace of your Home Assistant:
+1. Open this repository in the Marketplace of your Home Assistant, in one of two ways. If a warning about community content appears, accept it.
+   - **With the button:**
 
-   [![Open this repository in your Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=JtheGunner&repository=ha-full-house-dashboard&category=plugin)
+     [![Open this repository in your Home Assistant](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=JtheGunner&repository=ha-full-house-dashboard&category=plugin)
 
-   Or go to _Settings_ → _Marketplace_ → _Add from link_ and enter `https://github.com/JtheGunner/ha-full-house-dashboard`. If you are asked for the type, choose **Dashboard**.
+     Confirm with **Add**, and the page of the repository opens. If you are asked to connect GitHub first: Home Assistant shows a code, which you enter on GitHub. Then select the button again and confirm with **Add**.
 
-2. The first time, accept the warning about community content and connect GitHub: Home Assistant shows a code, which you enter on GitHub. Then open the repository again with the button or the link, and confirm with **Add**.
-3. Choose **Install**, and **Install** once more in the dialog. Then reload the browser.
-4. Go to _Settings_ → _Dashboards_ → _Add dashboard_, choose **Full House Dashboard** and then **Create**. The dashboard is now in the sidebar, under the title from that dialog.
+   - **By hand:** go to _Settings_ → _Marketplace_ → _Add from link_, enter `https://github.com/JtheGunner/ha-full-house-dashboard` and choose **Add**. If you are asked to connect GitHub, enter the code that Home Assistant shows on GitHub. If you are asked for the type, choose **Dashboard** and then **Add** again. The dialog closes: open _Browse_, search for **Full House Dashboard** and open it.
+
+2. Choose **Install**, and **Install** once more in the dialog. Then reload the browser.
+3. Go to _Settings_ → _Dashboards_ → _Add dashboard_, choose **Full House Dashboard** and then **Create**. The dashboard is now in the sidebar, under the title from that dialog.
 
 > [!NOTE]
 > **Full House Dashboard** is not in the list? Reload the browser once more. If that does not help, restart Home Assistant: on a new installation it only finds files for dashboards after a restart.
@@ -66,7 +68,7 @@ You need Home Assistant 2026.11 or newer, an administrator account there, and a 
 1. Download [`ha-full-house-dashboard.js`](https://github.com/JtheGunner/ha-full-house-dashboard/releases/latest/download/ha-full-house-dashboard.js) and copy it into the folder `www` beside your `configuration.yaml`, for example with the app _Samba share_. Create the folder if it is missing.
 2. If the folder is new, or Home Assistant has not been restarted since it was made, restart it: _Settings_ → menu at the top right → _Restart Home Assistant_.
 3. Go to _Settings_ → _Dashboards_, open the menu at the top right and choose _Resources_ → _Add resource_. Enter the URL `/local/ha-full-house-dashboard.js`, choose **JavaScript module** and then **Create**.
-4. Reload the browser and go on with step 4 above.
+4. Reload the browser and go on with step 3 above.
 
 To update, replace the file and change the end of the URL of the resource, for example to `/local/ha-full-house-dashboard.js?v=2`. Otherwise browsers keep the old file for up to a month.
 
