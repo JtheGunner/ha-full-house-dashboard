@@ -7,8 +7,8 @@ import { AskController, askStyles } from "./ask-controller";
 import { controlStyles, DeviceControls } from "./base-controls";
 
 /**
- * Starts an engine or a siren, opens a valve or waters the garden, which asks first. The switch in the header only ends
- * it, and is there only while it is on.
+ * Starts an engine or a siren, opens a valve or waters the garden, which asks first. The switch in
+ * the header only ends it, and is there only while it is on.
  */
 export class SwitchOnControls extends DeviceControls {
   static override styles = [controlStyles, askStyles];
