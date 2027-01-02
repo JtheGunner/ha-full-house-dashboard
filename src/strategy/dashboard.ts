@@ -11,7 +11,7 @@ import { BACKGROUND } from "../core/page";
 import { roomGroups } from "../core/room-groups";
 import { barTitle, markGenerated, SETTINGS_KEY } from "../core/saved-dashboard";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
-import { topicSections, topicViews, type TopicSections } from "./topic-views";
+import { topicSections, foundView, topicViews, type TopicSections } from "./topic-views";
 import {
   heading,
   IN_COLUMNS,
@@ -217,6 +217,9 @@ export function generateDashboard(
   const discovery = discoveryOf(hass, config, home);
   const automatic = [
     homeView(hass, config, home.rooms, topicSections(hass, config, discovery)),
+    // Home Assistant finds the open page by its number once the settings have changed, and an answer
+    // given on this one can add others.
+    foundView(hass, config),
     ...home.rooms.map((room) => roomView(hass, config, room)),
     ...topicViews(hass, config, discovery),
   ];

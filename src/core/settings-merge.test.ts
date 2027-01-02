@@ -203,6 +203,52 @@ describe("lists that were changed at the same time", () => {
     expect(merge(saved, opened, { ...opened, title: "Home" })).toEqual({ ...saved, title: "Home" });
   });
 
+  it("keeps the names that each device has given to automatic pages", () => {
+    const opened: FullHouseConfig = {
+      type,
+      topics: { names: { media: "Media", energy: "Power" } },
+    };
+    const saved = nameTopic(nameTopic(opened, "environment", "Outside"), "energy", "Theirs");
+    const edited = nameTopic(nameTopic(opened, "media", "Music"), "technology", "Servers");
+    expect(merge(saved, opened, edited).topics).toEqual({
+      names: { media: "Music", energy: "Theirs", environment: "Outside", technology: "Servers" },
+    });
+    expect(merge(saved, opened, nameTopic(opened, "media", "")).topics!.names).toEqual({
+      energy: "Theirs",
+      environment: "Outside",
+    });
+  });
+
+  it("sorts an automatic page as it was saved last, without a place that was not chosen", () => {
+    const opened: FullHouseConfig = { type, bar: { order: ["topic-today"] } };
+    const saved = { type, bar: { order: ["topic-good-to-know", "topic-today"] } };
+    const edited = { type, bar: { order: ["topic-security", "topic-today"] } };
+    expect(merge(saved, opened, edited).bar).toEqual(edited.bar);
+    expect(merge(saved, opened, { ...opened, title: "Home" }).bar).toEqual(saved.bar);
+  });
+
+  it("keeps what was chosen on other pages while the settings were open", () => {
+    const opened: FullHouseConfig = { type, topics: { leave_out: ["sensor.a"] } };
+    const saved: FullHouseConfig = {
+      type,
+      assumed_rooms: { device: "bath", other: false },
+      topics: {
+        show: ["sensor.b"],
+        switchable: ["switch.a"],
+        machines: { "switch.b": "cooling" },
+        presence: { "person.a": "device_tracker.a" },
+        owners: { device: "person.a" },
+        sources: { device: "leave_out" },
+        fields: { energy: "show" },
+      },
+    };
+    const edited = hideWeight(nameTopic(opened, "media", "Music"), true);
+    expect(merge(saved, opened, edited)).toEqual({
+      ...saved,
+      topics: { ...saved.topics, names: { media: "Music" }, hide_weight: true },
+    });
+  });
+
   it("uses the order of rooms that was saved last, with new ones beside their neighbour", () => {
     const opened: FullHouseConfig = { type, room_order: ["bath", "kitchen"] };
     const saved: FullHouseConfig = { type, room_order: ["bath", "attic", "kitchen"] };

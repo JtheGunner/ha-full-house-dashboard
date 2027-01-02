@@ -1,8 +1,9 @@
 .idea/
 node_modules/
-coverage/
+/coverage/
 .superpowers/
 docs/superpowers/
 __pycache__/
 playwright-report/
-test-results/
+test-results*/
+.gstack/

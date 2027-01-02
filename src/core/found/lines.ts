@@ -22,6 +22,7 @@ import { stateOf, type LineState, type Subject } from "./choices";
 import { nameOfTopic } from "../page-names";
 import { closedTo, type Closed } from "./closed";
 import { feedLines } from "./feed-lines";
+import { isPageField } from "./field-choices";
 import { fieldLines } from "./field-lines";
 import { MACHINE_ICONS, MACHINE_NAMES, refusedMachineLines } from "./machine-lines";
 import { presenceLines } from "./people";
@@ -446,7 +447,7 @@ function hiddenLine({ hass, config }: Context, topic: TopicName | NamedTopic): F
     key: `hidden ${topic}`,
     group: "left_out",
     name:
-      topic === "development" || topic === "technology" || topic === "activity"
+      isPageField(topic) || topic === "activity"
         ? nameOfTopic(hass, config, topic)
         : placeName(hass, config, topic),
     text,
@@ -471,7 +472,8 @@ function withoutTopic({ hass, config, discovery, index, chosen, closed }: Contex
         !index.rated.has(id) &&
         !index.doubts.has(id) &&
         !discovery.people.includes(id) &&
-        !discovery.presence.asked.includes(id),
+        !discovery.presence.asked.includes(id) &&
+        !discovery.presence.companions.some((companion) => companion.id === id),
     )
     .map((id) => ({
       key: `none ${id}`,

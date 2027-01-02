@@ -1,6 +1,6 @@
 import { viewPath, type FullHouseConfig, type NamedTopic } from "./config";
 import type { Discovery } from "./discovery/discovery";
-import type { FieldTopic } from "./discovery/field-topics";
+import { hasPage as tileHasPage, type FieldTopic } from "./discovery/field-topics";
 import type { Layout, Tile } from "./discovery/layout";
 import { HOME_PATH, TOPIC_PATHS } from "./navigate";
 import { t } from "./i18n";
@@ -17,7 +17,7 @@ import {
   FIELD_TOPIC_ICONS,
   FIELD_TOPICS,
   isFieldTopic,
-  maySeeFieldTopics,
+  maySeeFieldTopic,
 } from "./topics/field-pages";
 import { TOPIC_LOOKS } from "./topics/summary";
 import type { HomeAssistant } from "./types";
@@ -83,7 +83,7 @@ export function pagesOf(
   const topics: PageTopic[] = [
     ...(today ? (["today"] as const) : []),
     ...TOPICS.filter((topic) => tiles.some((tile) => tile.topic === topic)),
-    ...fieldTiles.map(({ topic }) => topic),
+    ...fieldTiles.filter(tileHasPage).map(({ topic }) => topic),
     // The last of the topics.
     ...(hasActivity ? (["activity"] as const) : []),
   ];
@@ -138,17 +138,18 @@ export function pagesInBar(
   hass: HomeAssistant,
   config: FullHouseConfig,
   pages: Page[],
-  hasPage: (path: string) => boolean,
+  isThere: (path: string) => boolean,
   discovery: Pick<Discovery, "personal" | "layout">,
 ): Page[] {
   const isLeftOut = (path: string): boolean =>
     path !== HOME_PATH && config.bar?.hide?.includes(path) === true;
-  const shown = existingPages(config, pages, hasPage).filter(
-    (page) =>
-      isVisible(page, hass) &&
-      !isLeftOut(page.path) &&
-      (fieldTopicAt(page.path) === undefined || maySeeFieldTopics(hass, config)) &&
-      (page.path !== TOPIC_PATHS.activity || hasOwnActivity(hass, discovery)),
+  const maySee = (path: string): boolean => {
+    if (path === TOPIC_PATHS.activity) return hasOwnActivity(hass, discovery);
+    const topic = fieldTopicAt(path);
+    return topic === undefined || maySeeFieldTopic(hass, config, topic);
+  };
+  const shown = existingPages(config, pages, isThere).filter(
+    (page) => isVisible(page, hass) && !isLeftOut(page.path) && maySee(page.path),
   );
   return shown.length < 2
     ? []

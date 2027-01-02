@@ -268,7 +268,7 @@ describe("the topics", () => {
 
   it("hides only topics that exist", () => {
     expect(check({ topics: { hide: "today" } })).toThrow("topics.hide must be a list");
-    expect(check({ topics: { hide: ["today", "energy"] } })).toThrow(/topics\.hide.*household/);
+    expect(check({ topics: { hide: ["today", "health"] } })).toThrow(/topics\.hide.*household/);
   });
 
   it("keeps the paths of their pages, and no others", () => {

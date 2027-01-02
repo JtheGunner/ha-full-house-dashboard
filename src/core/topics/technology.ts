@@ -2,6 +2,7 @@
 import {
   tellersOf,
   type Connection,
+  type Keeper,
   type Server,
   type Storage,
   type Technology,
@@ -10,7 +11,14 @@ import { languageOf, t, type LocaleKey } from "../i18n";
 import { nameOfDevice, nameOnDevice } from "../names";
 import { formatPercent, isUnavailable, reportedNumber, reportedState, stateText } from "../state";
 import type { HomeAssistant } from "../types";
-import { isStarting, silentIds, silentLines, type FieldLine, type Figure } from "./field-pages";
+import {
+  isStarting,
+  silentIds,
+  silentLines,
+  valuesText,
+  type FieldLine,
+  type Figure,
+} from "./field-pages";
 import { faultLine } from "./projects";
 
 /** From here on, a storage is nearly full. */
@@ -87,7 +95,7 @@ const isRunning = (hass: HomeAssistant, id: string): boolean =>
   ["on", "running"].includes(hass.states[id]?.state ?? "");
 
 /** Somebody stopped it, so that it has no load to tell, and nothing about it is a fault. */
-const isStopped = (hass: HomeAssistant, { running }: Pick<Server, "running">): boolean =>
+export const isStopped = (hass: HomeAssistant, { running }: Pick<Server, "running">): boolean =>
   running !== undefined && reportedState(hass, running) !== undefined && !isRunning(hass, running);
 
 const entityOf = ({ cpu, memory }: Server): string => cpu ?? memory!;
@@ -137,11 +145,7 @@ function silentNodes(hass: HomeAssistant, technology: Technology): FieldLine[] {
   const nodes = new Map<string, Server>();
   for (const storage of technology.storages)
     for (const host of storage.hosts)
-      if (
-        isNode(host) &&
-        isHostOut(hass, host) &&
-        isSilentAlone(hass, technology, { ...storage, hosts: [] })
-      )
+      if (isNode(host) && isHostOut(hass, host) && isSilentNow(hass, technology, storage))
         nodes.set(host.status!, host);
   const text = t(hass, "device_not_reachable");
   return [...nodes].map(([entity, node]) => ({
@@ -156,18 +160,35 @@ function silentNodes(hass: HomeAssistant, technology: Technology): FieldLine[] {
 }
 
 /**
- * Whether a storage has fallen silent while what it is on and the rest of its integration answer.
- * `restored` is what Home Assistant says of an entity that its integration has not brought back: it
+ * Whether a storage has fallen silent while the rest of its integration answers. `restored` is what Home Assistant says of an entity that its integration has not brought back: it
  * is still to come or gone for good.
  */
-function isSilentAlone(hass: HomeAssistant, { origins }: Technology, storage: Storage): boolean {
+function isSilentNow(hass: HomeAssistant, { origins }: Technology, storage: Storage): boolean {
   const known = tellersOf(storage).flatMap((id) => hass.states[id] ?? []);
   return (
     known.length > 0 &&
     known.every((state) => isUnavailable(state) && state.attributes.restored !== true) &&
     !isStarting(hass) &&
-    !storage.hosts.some((host) => isHostOut(hass, host)) &&
     !silentIds(hass, origins).has(storage.id)
+  );
+}
+
+/** The same while what it is on answers, and no other server tells of the same storage. */
+const isSilentAlone = (hass: HomeAssistant, technology: Technology, storage: Storage): boolean =>
+  isSilentNow(hass, technology, storage) &&
+  !storage.hosts.some((host) => isHostOut(hass, host)) &&
+  !isToldByOther(hass, technology, storage);
+
+/** Only by the name: how large it is, the one that is silent does not say. */
+function isToldByOther(hass: HomeAssistant, { storages }: Technology, storage: Storage): boolean {
+  if (storage.isOneOfMany) return false;
+  const name = sharedName(hass, storage);
+  return storages.some(
+    (other) =>
+      other.thing !== storage.thing &&
+      !other.isOneOfMany &&
+      hasValue(hass, other) &&
+      sharedName(hass, other) === name,
   );
 }
 
@@ -198,7 +219,11 @@ function silentStorageLine(
     text,
     need: text,
     icon: "mdi:harddisk-remove",
-    after: afterStorage(technology, storage, (now) => hasValue(now, storage)),
+    after: afterStorage(
+      technology,
+      storage,
+      (now) => hasValue(now, storage) || isToldByOther(now, technology, storage),
+    ),
     isWarning: true,
   };
 }
@@ -413,21 +438,53 @@ export function serverLines(hass: HomeAssistant, { servers, origins }: Technolog
     });
 }
 
+const KEEPER_ICONS: Record<Keeper["kind"], string> = {
+  network: "mdi:router-network",
+  computer: "mdi:desktop-tower",
+  files: "mdi:folder-network",
+  backup: "mdi:backup-restore",
+};
+
+/** Routers, watched addresses, the backup: what counts of each. A tap lists the rest. */
+export function keeperLines(hass: HomeAssistant, { keepers, origins }: Technology): FieldLine[] {
+  const silent = silentIds(hass, origins);
+  return keepers.flatMap(({ kind, entities, headline }): FieldLine[] => {
+    const entity = entities.find((id) => reportedState(hass, id) !== undefined) ?? entities[0];
+    if (entity === undefined || silent.has(entity)) return [];
+    const isTold = headline.some((id) => reportedState(hass, id) !== undefined);
+    return [
+      {
+        entity,
+        name: nameOfDevice(hass, entity),
+        text: valuesText(hass, isTold ? headline : [entity]),
+        icon: KEEPER_ICONS[kind],
+        opens: entities.length > 1 ? entities : entity,
+      },
+    ];
+  });
+}
+
 /** How many servers of the page were not stopped. */
 export const countOfRunning = (hass: HomeAssistant, technology: Technology): number => {
   const stopped = technology.servers.filter((server) => isStopped(hass, server)).map(entityOf);
   return serverLines(hass, technology).filter(({ entity }) => !stopped.includes(entity)).length;
 };
 
-/** What the page says of a server or a service, where there are some and somebody stopped all. */
+/**
+ * What the page says of a server or a service, where there are some, somebody stopped all, and
+ * nothing else is there that runs, such as a storage of its own or the internet.
+ */
 export function stoppedText(
   hass: HomeAssistant,
-  { servers, services }: Technology,
+  { servers, services, storages, lines }: Technology,
 ): string | undefined {
   const known = services.filter((id) => reportedState(hass, id) !== undefined);
   const [first] = [...servers.flatMap(({ running }) => running ?? []), ...known];
   const isAll =
-    servers.every((server) => isStopped(hass, server)) && !known.some((id) => isRunning(hass, id));
+    servers.every((server) => isStopped(hass, server)) &&
+    !known.some((id) => isRunning(hass, id)) &&
+    storages.every(({ hosts }) => hosts.some((host) => isStopped(hass, host))) &&
+    lines.length === 0;
   return first && isAll ? stateText(hass, hass.states[first]) : undefined;
 }
 

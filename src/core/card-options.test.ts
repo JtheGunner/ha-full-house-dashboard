@@ -85,6 +85,17 @@ describe("colorText", () => {
 });
 
 describe("valueText", () => {
+  it("masks a secret text, whatever its length", () => {
+    const secret = (state: string, mode: string) => {
+      const home = fixtureHass({}, [{ id: "text.code", state, attributes: { mode } }]);
+      return valueText(home, { lightPairs: {} }, "text.code");
+    };
+    expect(secret("1", "password")).toBe("••••••");
+    expect(secret("a much longer one", "password")).toBe("••••••");
+    expect(secret("unknown", "password")).toBe("unknown");
+    expect(secret("hello", "text")).toBe("hello");
+  });
+
   const home = { lightPairs: {} };
   const hass = fixtureHass({}, [
     { id: "sensor.a", state: "21", attributes: { level: 0, on: false, empty: null } },

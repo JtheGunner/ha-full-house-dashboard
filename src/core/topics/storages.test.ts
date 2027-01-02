@@ -358,6 +358,31 @@ describe("a storage that two servers share and tell at different times", () => {
     expect(storageLines(limit, tileOf(limit).technology)).toEqual([]);
   });
 
+  it("is not out while one of them still tells it, and the other server is named if it is", () => {
+    const silent = (...names: string[]): string[] =>
+      needsOf(
+        without(names, [
+          ...host("north"),
+          ...host("south"),
+          ...shared("north", 5),
+          ...shared("south", 5),
+        ]),
+      );
+    expect(silent("north_ceph")).toEqual([]);
+    expect(silent("north_ceph", "south_ceph")).toEqual(["ceph: Not reachable"]);
+    expect(silent("north", "north_ceph")).toEqual(["north: Not reachable"]);
+  });
+
+  it("names a node that only tells whether it is there, also while the other tells the storage", () => {
+    const entities = [
+      ...device("north", "mystery_virtual", [["node_status", "offline"]]),
+      ...host("south"),
+      ...shared("north", 5),
+      ...shared("south", 5),
+    ];
+    expect(needsOf(without(["north_ceph"], entities))).toEqual(["north: Not reachable"]);
+  });
+
   it("is never done while it is still full, whatever comes in between", async () => {
     const element = await mount<FieldPageCard>("fh-field-page-card", {
       hass: at(9.5, 9.5),

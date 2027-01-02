@@ -78,3 +78,15 @@ export async function tapWhile(
 
 export const textOf = (element: Element): string =>
   (element.textContent ?? "").replace(/\s+/g, " ").trim();
+
+/** All that stands in a part of the page, with attributes, fields and shadow roots. */
+export function everythingIn(root: ParentNode): string {
+  return [...root.querySelectorAll("*")]
+    .flatMap((element) => [
+      ...[...element.attributes].map(({ name, value }) => `${name}=${value}`),
+      ...[...element.childNodes].map((node) => (node.nodeType === 1 ? "" : node.nodeValue)),
+      String((element as HTMLInputElement).value ?? ""),
+      element.shadowRoot ? everythingIn(element.shadowRoot) : "",
+    ])
+    .join("\n");
+}

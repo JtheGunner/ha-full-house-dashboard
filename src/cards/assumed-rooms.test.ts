@@ -129,7 +129,7 @@ afterEach(() => {
 describe("a room that is assumed", () => {
   it("is told with its reason, and changes nothing before an answer", async () => {
     const { element, server, text, pressed } = await open();
-    expect(textOf(element.renderRoot as unknown as Element)).toContain("Room assumed");
+    expect(textOf(element.renderRoot as unknown as Element)).toContain("Room suggested");
     expect(text()).toBe("Hall, because it goes with Stairs");
     expect(pressed()).toEqual(["false", "false"]);
     expect(server.sent).toEqual([]);
@@ -358,6 +358,20 @@ describe("a room that was accepted", () => {
     expect(server.sent[0]).toMatchObject({ device_id: "lost", area_id: null });
     expect(server.saved.assumed_rooms).toEqual({ lost: false });
     expect(text()).toBe("No room is assumed");
+  });
+
+  it("claims no assumption while Home Assistant does not show a new answer yet", async () => {
+    const { press, text, update } = await open(
+      { assumed_rooms: { lost: "hall" } },
+      { entities: moved, isLate: true },
+    );
+    await press("Not there");
+    await update();
+    expect(text()).toBe("No room is assumed");
+    await press("Enter in Home Assistant");
+    expect(text()).toBe("Not in Home Assistant yet: Hall");
+    await update();
+    expect(text()).toBe("Entered in Home Assistant: Hall");
   });
 
   it.each([

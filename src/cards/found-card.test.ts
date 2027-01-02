@@ -242,13 +242,13 @@ describe("fh-found-card", () => {
   it("counts the rest, which can be opened as well", async () => {
     const element = await show(connect(largeHome(), new Server()), { type });
     const rest = find(element, ".rest");
-    expect(textOf(rest)).toContain("1502 further values of 3 integrations and 56 without one");
+    expect(textOf(rest)).toContain("1502 further values of 3 integrations and 55 without one");
     rest.click();
     await element.updateComplete;
     expect(findAll(element, ".source").map(textOf)).toEqual([
       "repositories 1000 Add",
       "builds 500 Add",
-      "Without an integration 56 Add",
+      "Without an integration 55 Add",
       "servers 2 Add",
     ]);
   });
@@ -1031,12 +1031,19 @@ describe("fields of life and suggestions on fh-found-card", () => {
   /** Nobody knows whose it is, where there are people. */
   const SCALE = ["body_fat", "sleep"].map((key) => value("Scale", key));
   const POLLEN = [value("Station", "pollen")];
-  const MUSIC = [{ ...value("Music", "player", { service: true }), id: "media_player.music" }];
   const SERVER = [
     value("Server", "disk_free", { attributes: { device_class: "data_size" } }),
     value("Server", "cpu_load", { attributes: { unit_of_measurement: "%" } }),
   ];
-  const OPEN = "Media · mystery_Music";
+  /** What only three devices use together does not say whether it counts for the home. */
+  const METER = ["A", "B", "C"].map((name) =>
+    value(`Meter ${name}`, "power", {
+      id: `sensor.meter_${name.toLowerCase()}_power`,
+      platform: "mystery_Meter",
+      attributes: { device_class: "power" },
+    }),
+  );
+  const OPEN = "Energy · mystery_Meter";
   const isPressed = (element: Element, label: string): string | null =>
     button(element, label).getAttribute("aria-pressed");
   const isOpen = (element: Element, label: string): string | null =>
@@ -1046,24 +1053,24 @@ describe("fields of life and suggestions on fh-found-card", () => {
     await settle(element);
   };
 
-  it("offers first what could be useful, and puts what has no page yet last", async () => {
-    const { element } = await open([...DOORS, ...POOL, ...MUSIC, ...SERVER, ...POLLEN], {
+  it("offers first what could be useful, and groups what is shown by its page", async () => {
+    const { element } = await open([...DOORS, ...POOL, ...METER, ...SERVER, ...POLLEN], {
       server: new Server({ sources: { mystery_Station: "environment" } }),
     });
     expect(headings(element)).toEqual([
       "Could be useful",
       "Shown",
       "Security",
+      "Good to know",
       "Technology",
-      "Without a page yet",
     ]);
     expect(names(element)).toEqual([
       OPEN,
       "Pool",
       "Front",
       "Back",
-      "mystery_Server",
       "mystery_Station",
+      "mystery_Server",
     ]);
   });
 
@@ -1079,9 +1086,7 @@ describe("fields of life and suggestions on fh-found-card", () => {
     await press(element, "Environment: Pool");
     expect(server.topics).toEqual({ sources: { Pool: "environment" } });
     expect(isPressed(element, "Environment: Pool")).toBe("true");
-    expect(visible(itemOf(element, "Pool"))).toMatch(
-      /^Pool Environment · Accepted, its page follows Show/,
-    );
+    expect(visible(itemOf(element, "Pool"))).toMatch(/^Pool Environment · Chosen by you Show/);
     await press(element, "Leave out: Pool");
     expect(server.topics).toEqual({ sources: { Pool: "leave_out" } });
     expect(isPressed(element, "Environment: Pool")).toBe("false");
@@ -1112,14 +1117,14 @@ describe("fields of life and suggestions on fh-found-card", () => {
   });
 
   it("leaves out all that is undecided with one change", async () => {
-    const { element, server } = await open([...POOL, ...MUSIC, ...POLLEN]);
+    const { element, server } = await open([...POOL, ...METER, ...POLLEN]);
     await press(element, "Show: Environment · mystery_Station");
     const saves = (): number => server.sent.filter((type) => type.endsWith("save")).length;
     expect(saves()).toBe(1);
     await press(element, "Leave all out");
     expect(saves()).toBe(2);
     expect(server.topics).toEqual({
-      fields: { environment: "show", media: "leave_out" },
+      fields: { environment: "show", energy: "leave_out" },
       sources: { Pool: "leave_out" },
     });
     expect(visible(itemOf(element, OPEN))).toContain("Now left out");
@@ -1130,7 +1135,7 @@ describe("fields of life and suggestions on fh-found-card", () => {
   });
 
   it("keeps the focus on the button that left out all", async () => {
-    const { element, server } = await open([...POOL, ...MUSIC]);
+    const { element, server } = await open([...POOL, ...METER]);
     button(element, "Leave all out").focus();
     await press(element, "Leave all out");
     const next = await drawnAnew(element, server);
@@ -1139,7 +1144,7 @@ describe("fields of life and suggestions on fh-found-card", () => {
   });
 
   it("forgets that a line was not saved once leaving all out was", async () => {
-    const { element, server } = await open([...POOL, ...MUSIC]);
+    const { element, server } = await open([...POOL, ...METER]);
     server.failure = { message: "Disk full" };
     await press(element, `Show: ${OPEN}`);
     expect(visible(itemOf(element, OPEN))).toContain("Not saved, see below");
@@ -1151,16 +1156,16 @@ describe("fields of life and suggestions on fh-found-card", () => {
   });
 
   it("can change one of them right afterwards", async () => {
-    const { element, server } = await open([...POOL, ...MUSIC]);
+    const { element, server } = await open([...POOL, ...METER]);
     await press(element, "Leave all out");
     await press(element, `Show: ${OPEN}`);
     const next = await drawnAnew(element, server);
-    expect(server.topics).toEqual({ fields: { media: "show" }, sources: { Pool: "leave_out" } });
+    expect(server.topics).toEqual({ fields: { energy: "show" }, sources: { Pool: "leave_out" } });
     expect(visible(itemOf(next, OPEN))).toContain("Accepted, its page follows");
   });
 
   it("says at every suggestion that leaving all out was not saved", async () => {
-    const { element, server } = await open([...POOL, ...MUSIC]);
+    const { element, server } = await open([...POOL, ...METER]);
     server.failure = { message: "Disk full" };
     await press(element, "Leave all out");
     for (const name of [OPEN, "Pool"])
@@ -1172,12 +1177,12 @@ describe("fields of life and suggestions on fh-found-card", () => {
   });
 
   it("collects leaving all out for a file", async () => {
-    const { element, server } = await open([...POOL, ...MUSIC]);
+    const { element, server } = await open([...POOL, ...METER]);
     server.failure = { message: "Not supported" };
     await press(element, "Leave all out");
     expect(visible(itemOf(element, "Pool"))).toContain("Not saved, see below");
     expect(find(element, "pre").textContent).toBe(
-      toYaml({ topics: { fields: { media: "leave_out" }, sources: { Pool: "leave_out" } } }, "  "),
+      toYaml({ topics: { fields: { energy: "leave_out" }, sources: { Pool: "leave_out" } } }, "  "),
     );
   });
 
@@ -1187,7 +1192,7 @@ describe("fields of life and suggestions on fh-found-card", () => {
   });
 
   it("moves no line after a choice, also when it is drawn anew", async () => {
-    const { element, server } = await open([...DOORS, ...POOL, ...MUSIC, ...SERVER]);
+    const { element, server } = await open([...DOORS, ...POOL, ...METER, ...SERVER]);
     const before = names(element);
     await press(element, `Leave out: ${OPEN}`);
     await press(element, "Leave out: mystery_Server");
@@ -1245,7 +1250,7 @@ describe("fields of life and suggestions on fh-found-card", () => {
       await press(element, `Environment: ${GROUP}`);
       expect(saves(server)).toBe(1);
       expect(server.topics).toEqual({ sources: of("environment") });
-      expect(visible(itemOf(element, GROUP))).toContain("Environment · Accepted");
+      expect(visible(itemOf(element, GROUP))).toContain("Environment · Chosen by you");
       const next = await drawnAnew(element, server);
       expect(names(next)).toEqual(before);
       await press(next, `Leave out: ${GROUP}`);
@@ -1370,7 +1375,7 @@ describe("fields of life and suggestions on fh-found-card", () => {
     });
 
     it("says at a group that a choice about one of it waits to be copied into a file", async () => {
-      const { element, server } = await open([...meters.slice(0, 2), ...POOL, ...MUSIC]);
+      const { element, server } = await open([...meters.slice(0, 2), ...POOL, ...METER]);
       await toRest(element);
       server.failure = { message: "Not supported" };
       for (const name of ["Pool", OPEN]) {
@@ -1387,7 +1392,7 @@ describe("fields of life and suggestions on fh-found-card", () => {
           {
             topics: {
               sources: { Pool: "leave_out", One: "energy", Two: "energy" },
-              fields: { media: "show" },
+              fields: { energy: "show" },
             },
           },
           "  ",
@@ -1407,7 +1412,7 @@ describe("fields of life and suggestions on fh-found-card", () => {
       await press(element, "Add: Two");
       await press(element, "Energy: Two");
       expect(findAll(element, "[role=alert]")).toHaveLength(0);
-      expect(visible(itemOf(element, "One, Two"))).toContain("Energy · Accepted");
+      expect(visible(itemOf(element, "One, Two"))).toContain("Energy · Chosen by you");
     });
 
     it("forgets that one of them was not saved once all of them were", async () => {
@@ -1443,9 +1448,9 @@ describe("fields of life and suggestions on fh-found-card", () => {
   });
 
   it("changes no line when values become unknown while the page is open", async () => {
-    const { element, server, hass } = await open([...POOL, ...MUSIC]);
+    const { element, server, hass } = await open([...POOL, ...METER]);
     const before = items(element).map(visible);
-    const states = [...POOL, ...MUSIC].reduce((now, { id }) => withState(now, id, "unknown"), hass);
+    const states = [...POOL, ...METER].reduce((now, { id }) => withState(now, id, "unknown"), hass);
     element.remove();
     const next = await show(states, server.saved.strategy!);
     await settle(next);
@@ -1463,13 +1468,13 @@ describe("fields of life and suggestions on fh-found-card", () => {
   });
 
   it("never takes a name for HTML", async () => {
-    const evil = [...POOL, ...MUSIC].map((entity) => ({
+    const evil = [...POOL, ...METER].map((entity) => ({
       ...entity,
       deviceName: "<img src=x>",
       platform: `${entity.platform}<img src=x>`,
     }));
     const { element } = await open(evil);
-    expect(names(element)).toEqual(["Media · mystery_Music<img src=x>", "<img src=x>"]);
+    expect(names(element)).toEqual(["Energy · mystery_Meter<img src=x>", "<img src=x>"]);
     expect(findAll(element, "img")).toHaveLength(0);
   });
 
@@ -1534,12 +1539,12 @@ describe("fields of life and suggestions on fh-found-card", () => {
       expect(server.topics).toEqual({ sources: { mystery_Football: "media" } });
       expect(isPressed(element, "Media: mystery_Football")).toBe("true");
       expect(findAll(element, ".source").map(visible)).toEqual([
-        `mystery_Football 3 Add Media · Accepted, its page follows ${FIELD_BUTTONS}`,
+        `mystery_Football 3 Add Media · Chosen by you ${FIELD_BUTTONS}`,
         "mystery_other 1 Add",
       ]);
       await press(element, "Add: mystery_Football");
       expect(visible(findAll(element, ".source")[0]!)).toBe(
-        "mystery_Football Media · Accepted, its page follows 3 Add",
+        "mystery_Football Media · Chosen by you 3 Add",
       );
       const next = await drawnAnew(element, server);
       expect(findAll(next, ".source")).toHaveLength(2);
@@ -1582,9 +1587,10 @@ describe("fields of life and suggestions on fh-found-card", () => {
           attributes: { device_class: "power" },
         }),
       );
+      const BASIN = [value("Basin", "level", { attributes: { device_class: "volume_storage" } })];
       const PEOPLE = [person("ada", "home"), person("ben", "home")];
-      const FIVE = [...PEOPLE, ...SCALE, ...METERS, ...POLLEN, ...MUSIC, ...POOL];
-      const WAITS = "Media · Other questions come first";
+      const FIVE = [...PEOPLE, ...SCALE, ...METERS, ...POLLEN, ...BASIN, ...POOL];
+      const WAITS = "Measures fill level, fits no topic · Other questions come first";
       const lineOf = (element: Element, name: string): HTMLElement =>
         findAll(element, ".source").find((line) => textOf(line).startsWith(name))!;
 
@@ -1593,17 +1599,17 @@ describe("fields of life and suggestions on fh-found-card", () => {
         // Three questions and two people.
         expect(items(element)).toHaveLength(5);
         await openRest(element);
-        expect(visible(lineOf(element, "mystery_Music"))).toBe(`mystery_Music ${WAITS} 1 Add`);
+        expect(visible(lineOf(element, "mystery_Basin"))).toBe(`mystery_Basin ${WAITS} 1 Add`);
         expect(visible(lineOf(element, "mystery_Scale"))).toBe("mystery_Scale 2 Add");
-        await press(element, "Add: mystery_Music");
-        await press(element, "Media: mystery_Music");
-        expect(server.topics).toEqual({ sources: { mystery_Music: "media" } });
+        await press(element, "Add: mystery_Basin");
+        await press(element, "Environment: mystery_Basin");
+        expect(server.topics).toEqual({ sources: { mystery_Basin: "environment" } });
         window.history.replaceState(null, "", "/my-home/home");
         element.remove();
         window.history.replaceState(null, "", PAGE);
         const again = await show(hass, server.saved.strategy!);
-        expect(headings(again)).toContain("Without a page yet");
-        expect(names(again)).toContain("mystery_Music");
+        expect(headings(again)).toContain("Good to know");
+        expect(names(again)).toContain("mystery_Basin");
       });
 
       it("keeps its reason while the page is open, also when it is drawn anew", async () => {
@@ -1726,7 +1732,7 @@ describe("fields of life and suggestions on fh-found-card", () => {
       await press(element, "Add: thing");
       await press(element, "Energy: thing");
       expect(server.topics!.sources).toEqual({ thing: "energy", mqtt: "media" });
-      expect(textOf(findAll(element, ".device")[0]!)).toContain("Energy · Accepted");
+      expect(textOf(findAll(element, ".device")[0]!)).toContain("Energy · Chosen by you");
     });
 
     it("has no button for what has only settings", async () => {

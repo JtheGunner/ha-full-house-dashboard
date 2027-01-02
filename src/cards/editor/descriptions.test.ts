@@ -7,7 +7,7 @@ import { cleanConfig } from "./clean";
 import { DESCRIPTIONS } from "./descriptions";
 
 const hass = fixtureHass({}, []);
-const home = { rooms: [], batteries: [], problems: [], lightPairs: {} };
+const home = { rooms: [], batteries: [], problems: [], lightPairs: {}, readings: {} };
 const cards = Object.keys(DESCRIPTIONS) as (keyof typeof DESCRIPTIONS)[];
 
 describe("the descriptions", () => {
