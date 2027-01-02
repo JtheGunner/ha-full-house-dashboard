@@ -171,6 +171,22 @@ describe("a room that is assumed", () => {
     expect(server.sent).toEqual([]);
   });
 
+  it("highlights its tile when the sensor sees somebody, but not where it is only a question", async () => {
+    const tile = async (): Promise<string[]> => {
+      const entities = ENTITIES.map((entity) => ({
+        ...entity,
+        state: entity.device === "lost" ? "on" : "off",
+      }));
+      const hass = fixtureHass(AREAS, entities);
+      const config = { type: "", room: "hall", dashboard: { type } };
+      const card = await mount<FoundCard>("fh-room-card", { hass, config });
+      return [...find(card, ".surface").classList];
+    };
+    expect(await tile()).toEqual(["surface", "occupied"]);
+    store.relations = [{ ...IN_HALL, isSure: undefined } as unknown as Relation];
+    expect(await tile()).toEqual(["surface"]);
+  });
+
   it("is a question where it is not sure enough, with the same answers", async () => {
     store.relations = [{ ...IN_HALL, isSure: undefined } as unknown as Relation];
     const { server, press, text } = await open();
