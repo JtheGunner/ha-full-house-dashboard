@@ -387,6 +387,8 @@ export const zhHans: Locale = {
   found_owner_without_user: "{name} 在 Home Assistant 中没有用户，因此没有人能看到这些数据",
   found_by_values: "根据数值识别",
   found_too_little: "已识别，但内容还不足以单独成页",
+  found_one_noted: "一个数值，位于“值得了解”。有三个就足以单独成页",
+  found_two_noted: "两个数值，位于“值得了解”。有三个就足以单独成页",
   config_names:
     "需要 development: 工作 等条目，键为 today、household、security、development、technology 和 activity",
   from_grid: "来自电网",

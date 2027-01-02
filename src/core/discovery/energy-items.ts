@@ -61,7 +61,7 @@ export interface EnergyItems {
 const ENOUGH = 3;
 
 /** A figure or a line of its own each. */
-const countOf = ({ price, nextPrice, carbon, solar, consumers }: EnergyItems): number =>
+export const statementsIn = ({ price, nextPrice, carbon, solar, consumers }: EnergyItems): number =>
   [price, nextPrice, carbon].filter((id) => id !== undefined).length +
   solar.length +
   consumers.length;
@@ -69,11 +69,11 @@ const countOf = ({ price, nextPrice, carbon, solar, consumers }: EnergyItems): n
 const hasValue = ({ power, energy }: Metered): boolean => (power ?? energy) !== undefined;
 
 export const hasAnyEnergy = (items: EnergyItems): boolean =>
-  hasValue(items.grid) || countOf(items) > 0;
+  hasValue(items.grid) || statementsIn(items) > 0;
 
 /** The meter of the home says enough alone. */
 export const hasEnergyPage = (items: EnergyItems): boolean =>
-  hasValue(items.grid) || countOf(items) >= ENOUGH;
+  hasValue(items.grid) || statementsIn(items) >= ENOUGH;
 
 /** The devices that the page speaks of, by their ids. The phases of one of them belong to it. */
 export function thingsOnPage(items: EnergyItems, sources: Source[]): ReadonlySet<string> {

@@ -1,5 +1,7 @@
 import { PAGE_FIELDS, type FullHouseConfig, type PageField, type TopicName } from "../config";
 import type { Discovery } from "../discovery/discovery";
+import { statementsIn, thingsOnPage } from "../discovery/energy-items";
+import { hasOwnPage } from "../discovery/field-topics";
 import { isClear, type Field, type Fields } from "../discovery/fields";
 import type { FieldName } from "../discovery/meanings";
 import { t, type LocaleKey } from "../i18n";
@@ -235,9 +237,29 @@ export function fieldText(
   // Only said after a choice was taken back, which does not make it a suggestion.
   if (is === "suggested") return t(hass, "found_presence_automatic");
   const name = option as FieldName | undefined;
-  const text = t(hass, reasonOf(discovery, name, is === "recognised"));
+  const count = name === "energy" ? statementsOnList(discovery, source) : 0;
+  const text =
+    count > 0
+      ? t(hass, count === 1 ? "found_one_noted" : "found_two_noted")
+      : t(hass, reasonOf(discovery, name, is === "recognised"));
   // The name of a field says it already.
   return source !== undefined && name ? `${nameOfField(hass, config, name)} · ${text}` : text;
+}
+
+/**
+ * How much there is of energy while that is too little for a page; none for a source that would not
+ * count there. A dashboard edited by hand gets no page by itself, so nothing is promised.
+ */
+function statementsOnList(discovery: Discovery, source?: string): number {
+  const { layout, fieldItems, fields } = discovery;
+  const { energy } = fieldItems;
+  if (!energy || layout.isByHand || hasOwnPage(fieldItems, "energy")) return 0;
+  if (placeOfField(discovery, "energy") !== "good_to_know") return 0;
+  const sources = fields.fields
+    .filter(({ name }) => name === "energy")
+    .flatMap((field) => field.sources)
+    .filter(({ id }) => source === undefined || id === source);
+  return thingsOnPage(energy, sources).size > 0 ? statementsIn(energy) : 0;
 }
 
 export const isPageField = (name: FieldName | TopicName | undefined): name is PageField =>

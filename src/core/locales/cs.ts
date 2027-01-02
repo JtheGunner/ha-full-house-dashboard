@@ -533,6 +533,8 @@ export const cs: Locale = {
   found_owner_without_user: "{name} nemá v Home Assistant uživatele, takže hodnoty nikdo nevidí",
   found_by_values: "Rozpoznáno podle hodnot",
   found_too_little: "Rozpoznáno, ale na stránku je toho zatím málo",
+  found_one_noted: "Jedna hodnota, v části „Dobré vědět“. Na stránku stačí tři",
+  found_two_noted: "Dvě hodnoty, v části „Dobré vědět“. Na stránku stačí tři",
   config_names:
     "potřebuje položky jako development: Práce, s klíči today, household, security, development, technology a activity",
   from_grid: "ze sítě",

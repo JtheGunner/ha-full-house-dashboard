@@ -541,6 +541,8 @@ export const ru: Locale = {
     "{name}: нет пользователя в Home Assistant, поэтому данные никто не видит",
   found_by_values: "Распознано по значениям",
   found_too_little: "Распознано, но для страницы пока мало данных",
+  found_one_noted: "Одно значение, в разделе «Полезно знать». Для страницы достаточно трёх",
+  found_two_noted: "Два значения, в разделе «Полезно знать». Для страницы достаточно трёх",
   config_names:
     "требует записей, например development: Работа, с ключами today, household, security, development, technology и activity",
   from_grid: "из сети",

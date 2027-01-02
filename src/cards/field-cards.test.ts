@@ -188,6 +188,41 @@ describe("fh-field-card", () => {
   });
 });
 
+describe("what is good to know on a dashboard that is edited by hand", () => {
+  const METER = device("meter", "mystery_meter", [
+    ["grid_power", 400, { device_class: "power", unit_of_measurement: "W" }],
+  ]);
+  const shown = async (...others: object[]): Promise<string[]> => {
+    window.history.replaceState(null, "", "/my-home/home");
+    forgetDashboards();
+    const cards = [{ type: "custom:fh-field-page-card", ...GOOD_TO_KNOW }, ...others];
+    const callWS = (async () => ({
+      full_house: dashboardOf(),
+      views: [{ path: "home", cards }],
+    })) as HomeAssistant["callWS"];
+    const hass = { ...at([...NOTES, ...METER], false), callWS };
+    const element = await page({ hass, ...GOOD_TO_KNOW });
+    await new Promise((resolve) => setTimeout(resolve));
+    await element.updateComplete;
+    return content(element);
+  };
+
+  it("keeps energy where nothing else shows it", async () => {
+    expect(await shown()).toEqual(
+      expect.arrayContaining(["## Energy", "prices: 12 €/kWh", "meter: 400 W"]),
+    );
+  });
+
+  it.each([
+    ["the tile", { type: "custom:fh-field-card", topic: "energy" }],
+    ["the page", { type: "custom:fh-energy-page-card" }],
+  ])("leaves energy to %s of its own", async (_, card) => {
+    const lines = await shown(card);
+    expect(lines).not.toContain("## Energy");
+    expect(lines).toContain("## Environment");
+  });
+});
+
 describe("fh-field-page-card", () => {
   it("lists what is good to know by field, and above it what warns now", async () => {
     const hass = at(NOTES, false);

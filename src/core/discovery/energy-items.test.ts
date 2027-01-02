@@ -7,7 +7,13 @@ import { buildHome } from "../home-model";
 import { discoveryOf, type Discovery } from "./discovery";
 import { hasEnergyPage, type EnergyItems } from "./energy-items";
 import { placeOfField } from "../found/places";
-import { fieldTileFor, fieldTilesOf, hasPage, type FieldTopic } from "./field-topics";
+import {
+  fieldTileFor,
+  fieldTilesOf,
+  hasPage,
+  withEnergyListed,
+  type FieldTopic,
+} from "./field-topics";
 
 const WATT = { device_class: "power", unit_of_measurement: "W" };
 const KILOWATT = { device_class: "power", unit_of_measurement: "kW" };
@@ -114,6 +120,22 @@ describe("the page of energy", () => {
   it("takes the notes of energy from the list, and no others", () => {
     expect(notesIn([...NOW, ...AIR, ...FILMS])).toEqual(["prices", "air", "films"]);
     expect(notesIn([...NOW, ...METER, ...AIR, ...FILMS])).toEqual(["air", "films"]);
+  });
+
+  it("leaves all of energy in the list where a dashboard has no place for the page", () => {
+    const discovery = discover([...NOW, ...METER, ...AIR, ...FILMS]);
+    const listed = withEnergyListed(discovery);
+    const before = ["prices", "meter", "air", "films"];
+    expect(listed.fieldItems.notes.map(({ thing }) => thing.id).sort()).toEqual(before.sort());
+    expect(listed.layout.fieldTiles.map(({ topic }) => topic)).toEqual(["good_to_know"]);
+    expect(placeOfField(listed, "energy")).toBe("good_to_know");
+    // A card of energy that is just being added is no empty one.
+    expect(fieldTileFor(listed, "energy")?.energy).toBe(discovery.fieldItems.energy);
+    // Kept, because every card asks with each new state.
+    expect(withEnergyListed(discovery)).toBe(listed);
+    expect(withEnergyListed(listed)).toBe(listed);
+    const little = discover(NOW);
+    expect(withEnergyListed(little)).toBe(little);
   });
 
   it("stands before what is good to know and before the machines", () => {

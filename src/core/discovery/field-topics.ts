@@ -164,6 +164,10 @@ export interface FieldTile {
 export interface FieldItems {
   /** Without what has a place on the page of its field. */
   notes: Note[];
+  /** All of them, for a dashboard that does not show that page. */
+  allNotes: Note[];
+  /** Whether `notes` has energy as well, although that is enough for a page. */
+  isEnergyListed?: boolean;
   /** Missing while the field is hidden, left out or a question. */
   energy?: EnergyItems;
   development: Development;
@@ -216,10 +220,10 @@ export function fieldItemsOf(
     energySources && energy && hasEnergyPage(energy)
       ? thingsOnPage(energy, energySources)
       : new Set<string>();
+  const allNotes = notesOf(fields, topics, isForAll);
   return {
-    notes: notesOf(fields, topics, isForAll).filter(
-      ({ field, thing }) => field !== "energy" || !onPage.has(thing.id),
-    ),
+    notes: allNotes.filter(({ field, thing }) => field !== "energy" || !onPage.has(thing.id)),
+    allNotes,
     ...(energy && { energy }),
     development: developmentOf(groupsOf("development")),
     technology: technologyOf(groupsOf("technology")),
@@ -227,8 +231,10 @@ export function fieldItemsOf(
 }
 
 /** Whether a field of the list has a page as well; the list keeps what has no place there. */
-export const hasOwnPage = ({ energy }: Pick<FieldItems, "energy">, name: FieldName): boolean =>
-  name === "energy" && energy !== undefined && hasEnergyPage(energy);
+export const hasOwnPage = (
+  { energy, isEnergyListed }: Pick<FieldItems, "energy" | "isEnergyListed">,
+  name: FieldName,
+): boolean => name === "energy" && !isEnergyListed && energy !== undefined && hasEnergyPage(energy);
 
 /** Whether a tile has enough for a page; a few notes fit into the tile and its popup. */
 export const hasPage = ({ topic, notes = [] }: FieldTile): boolean =>
@@ -240,6 +246,32 @@ export const fieldTilesOf = (items: FieldItems): FieldTile[] => [
   ...(items.notes.length > 0 ? [{ topic: "good_to_know" as const, notes: items.notes }] : []),
   ...machineTilesOf(items),
 ];
+
+interface WithFields {
+  layout: { fieldTiles: FieldTile[] };
+  fieldItems: FieldItems;
+}
+/** For as long as the discovery is the same, because every card asks with each new state. */
+const listedEnergy = new WeakMap<WithFields, WithFields>();
+
+/**
+ * For a dashboard edited by hand that shows nothing of energy: what would have its place on that
+ * page stays under what is good to know, or it would be nowhere.
+ */
+export function withEnergyListed<T extends WithFields>(discovery: T): T {
+  const { layout, fieldItems } = discovery;
+  if (!hasOwnPage(fieldItems, "energy")) return discovery;
+  const known = listedEnergy.get(discovery) as T | undefined;
+  if (known) return known;
+  const items = { ...fieldItems, notes: fieldItems.allNotes, isEnergyListed: true };
+  const listed = {
+    ...discovery,
+    layout: { ...layout, fieldTiles: fieldTilesOf(items) },
+    fieldItems: items,
+  };
+  listedEnergy.set(discovery, listed);
+  return listed;
+}
 
 function machineTilesOf({ development, technology }: FieldItems): FieldTile[] {
   const [projects, machines] = [countOf(development), weightOf(technology)];

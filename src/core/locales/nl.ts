@@ -409,6 +409,8 @@ export const nl: Locale = {
     "{name} heeft geen gebruiker in Home Assistant, dus niemand ziet de waarden",
   found_by_values: "Herkend aan de waarden",
   found_too_little: "Herkend, maar nog te weinig voor een pagina",
+  found_one_noted: "Eén waarde, onder ‘Goed om te weten’. Drie zijn genoeg voor een pagina",
+  found_two_noted: "Twee waarden, onder ‘Goed om te weten’. Drie zijn genoeg voor een pagina",
   config_names:
     "heeft items nodig zoals development: Werk, met de sleutels today, household, security, development, technology en activity",
   from_grid: "van het net",

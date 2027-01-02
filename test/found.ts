@@ -3,6 +3,7 @@ import { discoveryOf, type Discovery } from "../src/core/discovery/discovery";
 import { choicesOf, stateOf } from "../src/core/found/choices";
 import { foundIn, type FoundLine } from "../src/core/found/lines";
 import { buildHome } from "../src/core/home-model";
+import type { TopicCards } from "../src/core/shown-dashboard";
 import type { SourceChecks } from "../src/core/topics/presence";
 import type { HomeAssistant } from "../src/core/types";
 import { fixtureHass, type FixtureEntity } from "./fixture";
@@ -74,3 +75,18 @@ export function press(at: Page, name: string, label: string): Page {
     .find((item) => (item.text ?? item.label) === label)!;
   return pageOf(at.hass, choice.change(at.config));
 }
+
+/** A dashboard edited by hand without any card of a topic. */
+export const NO_CARDS: TopicCards = {
+  topicTiles: new Set(),
+  topicPages: new Set(),
+  fieldTopics: new Set(),
+  hasRobots: false,
+  hasMachines: false,
+  machines: new Set(),
+  hasHintsCard: false,
+  hasHints: false,
+  hasToday: false,
+  hasMomentCard: false,
+  headerTopics: new Set(),
+};

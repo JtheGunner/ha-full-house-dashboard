@@ -195,17 +195,21 @@ for (const language of LANGUAGES)
     }
   });
 
-test("nothing moves on the page of energy in German while its answers arrive", async ({
-  page,
-  dashboard,
-  homeAssistant,
-}) => {
-  // So narrow that what the preferences bring needs two lines where one was enough before.
-  await page.setViewportSize({ width: 320, height: 780 });
-  await choose(page, homeAssistant, "de");
-  await saveDashboard(homeAssistant, dashboard.slice(1), { topics: ONLY_DEVICES });
-  expect(await movedByAnswers(page, `${dashboard}/topic-energy`, "13,5")).toEqual([]);
-});
+for (const language of LANGUAGES)
+  test(`nothing moves on the page of energy in ${language} while its answers arrive`, async ({
+    page,
+    dashboard,
+    homeAssistant,
+  }) => {
+    // So narrow that what the preferences bring needs two lines where one was enough before.
+    await page.setViewportSize({ width: 320, height: 780 });
+    await choose(page, homeAssistant, language);
+    const url = `${dashboard}/topic-energy`;
+    for (const topics of [{}, ONLY_DEVICES]) {
+      await saveDashboard(homeAssistant, dashboard.slice(1), { topics });
+      expect.soft(await movedByAnswers(page, url, /13[.,]5/), JSON.stringify(topics)).toEqual([]);
+    }
+  });
 
 test("switching a light moves no card in Russian", async ({
   page,

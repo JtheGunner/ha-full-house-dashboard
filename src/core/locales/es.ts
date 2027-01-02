@@ -404,6 +404,8 @@ export const es: Locale = {
     "{name} no tiene usuario en Home Assistant, así que nadie ve los valores",
   found_by_values: "Reconocido por sus valores",
   found_too_little: "Reconocido, pero aún es poco para una página",
+  found_one_noted: "Un valor, en «Bueno saberlo». Con tres basta para una página",
+  found_two_noted: "Dos valores, en «Bueno saberlo». Con tres basta para una página",
   config_names:
     "necesita entradas como development: Trabajo, con las claves today, household, security, development, technology y activity",
   from_grid: "de la red",

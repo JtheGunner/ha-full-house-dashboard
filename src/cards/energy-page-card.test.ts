@@ -384,6 +384,33 @@ describe("what the page of energy asks for", () => {
       expect(headings(element)).toEqual(["Now", "Electricity", MOST]);
     });
 
+    /** The preferences are known, as on every later visit, and only the sums are read again. */
+    const withLateSums = async (entities: FixtureEntity[]) => {
+      await page(entities);
+      document.body.replaceChildren();
+      forgetDaySums();
+      const answer = later(SUMS);
+      const element = await page(entities);
+      const now = (): Element => partOf(element, "Now");
+      return { element, now, answer };
+    };
+
+    it("but that of the figures of now not for the sums, which bring none", async () => {
+      const { now } = await withLateSums(FULL);
+      expect(now().querySelectorAll(".reserved")).toHaveLength(0);
+    });
+
+    it("also that of the last days of devices, which go without sums", async () => {
+      answers[PREFS] = { energy_sources: [] };
+      const { element, now, answer } = await withLateSums(PLUGS);
+      expect(Object.keys(figuresIn(now()))).toEqual(["Today", "Yesterday"]);
+      const before = shape(element);
+      answer(new Error("down"));
+      await settled(element);
+      expect(figuresIn(now())).toEqual({});
+      expect(shape(element)).toEqual(before);
+    });
+
     it("where no counter is known for the week", async () => {
       answers[PREFS] = { energy_sources: [] };
       const element = await page(METER_POWER);

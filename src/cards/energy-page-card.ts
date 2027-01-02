@@ -173,11 +173,16 @@ export class EnergyPageCard extends FullHouseCard<FullHouseCardConfig> {
   ): TemplateResult | undefined {
     const flow = energyNow(hass, items, prefs, past);
     if (!flow) return undefined;
-    const { main, others } = flow;
+    const { main, others, isMeasured } = flow;
+    // Only what devices measured in the last days comes from the sums.
+    const isAwaited = prefs.is === "loading" || (isMeasured && past.sums.is === "loading");
     return html`${listHeading(t(hass, "now"))}
       <div class="surface">
         <div class="part">${mainFigure(main.value, main.label)}</div>
-        ${this.figures(hass, "figures", others, { possible: FIGURES, prefs, sums: past.sums })}
+        ${this.figures(hass, "figures", others, {
+          possible: FIGURES,
+          isAwaited,
+        })}
       </div>`;
   }
 
@@ -196,9 +201,8 @@ export class EnergyPageCard extends FullHouseCard<FullHouseCardConfig> {
     hass: HomeAssistant,
     place: Place,
     figures: Figure[],
-    { possible, prefs, sums }: { possible: LocaleKey[]; prefs: PrefsState; sums: SumsState },
+    { possible, isAwaited }: { possible: LocaleKey[]; isAwaited: boolean },
   ): TemplateResult | typeof nothing {
-    const isAwaited = prefs.is === "loading" || (sums.is === "loading" && figures.length > 0);
     const isKept = this.keeps(place, isAwaited);
     if (!isKept && figures.length === 0) return nothing;
     return html`<div class="stack">
@@ -262,7 +266,10 @@ export class EnergyPageCard extends FullHouseCard<FullHouseCardConfig> {
           <span class="label">${spaced(caption, WEEK_CAPTIONS)}</span>
           ${weekBars(hass, days, now, (value) => formatNumber(hass, value, value < LARGE ? 1 : 0))}
         </div>
-        ${this.figures(hass, "figures of the week", figures, { possible: WEEK_FIGURES, prefs, sums })}
+        ${this.figures(hass, "figures of the week", figures, {
+          possible: WEEK_FIGURES,
+          isAwaited: prefs.is === "loading" || (sums.is === "loading" && figures.length > 0),
+        })}
       </div>`;
   }
 

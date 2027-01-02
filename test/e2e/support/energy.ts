@@ -36,7 +36,11 @@ const BETWEEN_MS = 500;
  * Opens the page of energy and holds back the preferences and then the sums of the days. Returns
  * what moved while they arrived; `first` is the value of the first day.
  */
-export async function movedByAnswers(page: Page, url: string, first: string): Promise<Shift[]> {
+export async function movedByAnswers(
+  page: Page,
+  url: string,
+  first: string | RegExp,
+): Promise<Shift[]> {
   const days = page.locator("fh-energy-page-card .bars li");
   const unknown = Array<RegExp>(7).fill(/^\s*–/);
   const answers = await holdAnswers(page, ENERGY_PREFS, DAY_SUMS);

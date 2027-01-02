@@ -535,6 +535,8 @@ export const pl: Locale = {
     "{name} nie ma użytkownika w Home Assistant, więc nikt nie widzi wartości",
   found_by_values: "Rozpoznane po wartościach",
   found_too_little: "Rozpoznane, ale to jeszcze za mało na stronę",
+  found_one_noted: "Jedna wartość, w sekcji „Warto wiedzieć”. Na stronę wystarczą trzy",
+  found_two_noted: "Dwie wartości, w sekcji „Warto wiedzieć”. Na stronę wystarczą trzy",
   config_names:
     "wymaga wpisów takich jak development: Praca, z kluczami today, household, security, development, technology i activity",
   from_grid: "z sieci",

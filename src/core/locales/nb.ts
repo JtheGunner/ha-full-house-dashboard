@@ -401,6 +401,8 @@ export const nb: Locale = {
   found_owner_without_user: "{name} har ingen bruker i Home Assistant, så ingen ser verdiene",
   found_by_values: "Gjenkjent på verdiene",
   found_too_little: "Gjenkjent, men foreløpig for lite til en side",
+  found_one_noted: "Én verdi, under «Greit å vite». Tre er nok til en side",
+  found_two_noted: "To verdier, under «Greit å vite». Tre er nok til en side",
   config_names:
     "må ha oppføringer som development: Arbeid, med nøklene today, household, security, development, technology og activity",
   from_grid: "fra strømnettet",

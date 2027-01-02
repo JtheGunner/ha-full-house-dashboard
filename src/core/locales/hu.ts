@@ -410,6 +410,8 @@ export const hu: Locale = {
     "{name} nem rendelkezik felhasználóval a Home Assistantban, ezért senki sem látja az értékeket",
   found_by_values: "Az értékei alapján felismerve",
   found_too_little: "Felismerve, de egy oldalhoz még kevés",
+  found_one_noted: "Egy érték, a „Jó tudni” alatt. Egy oldalhoz három elég",
+  found_two_noted: "Két érték, a „Jó tudni” alatt. Egy oldalhoz három elég",
   config_names:
     "olyan bejegyzéseket igényel, mint development: Munka, a today, household, security, development, technology és activity kulcsokkal",
   from_grid: "a hálózatból",

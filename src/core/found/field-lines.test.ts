@@ -8,6 +8,7 @@ import {
   configOf,
   deviceNamed,
   linesOf,
+  NO_CARDS,
   page,
   type Page,
   pageOf,
@@ -20,6 +21,7 @@ import { device, repository, speedTest, trackerProject } from "../../../test/hom
 import { checksWith, person, template, tracker } from "../../../test/presence";
 import type { TopicsConfig } from "../config";
 import type { HomeAssistant } from "../types";
+import { placedByHand } from "./by-hand";
 import { changedText, choicesOf, stateOf } from "./choices";
 import { leaveAllOut } from "./field-choices";
 import { foundIn } from "./lines";
@@ -94,6 +96,67 @@ describe("the lines of fields", () => {
     // The page of technology is not for everybody, so nobody else is told of it, nor of a watch.
     expect(others([...WATCH, ...SERVER])).toEqual([]);
     expect(others([...WATCH, ...SERVER], { show_to_everyone: true })).toHaveLength(1);
+  });
+
+  describe("of energy", () => {
+    const placed = ({ lines }: Page): string[] =>
+      lines.filter(({ group }) => group === "shown").map(({ place, text }) => `${place}: ${text}`);
+    const service = (key: string, unit: string): FixtureEntity =>
+      sensor("rates", key, { service: true, attributes: { unit_of_measurement: unit } });
+    const PRICE = service("current_price", "€/kWh");
+    const CARBON = service("carbon_intensity", "gCO2eq/kWh");
+    const METER = sensor("grid", "grid_power", {
+      attributes: { device_class: "power", unit_of_measurement: "W" },
+    });
+    const SOCKETS = many(3, (index) => reading("power", `meter_${index}`));
+
+    it("name its page, and never say that one is missing", () => {
+      const at = page([METER, PRICE, CARBON, ...SOCKETS]);
+      expect(new Set(placed(at))).toEqual(new Set(["energy: Energy · Recognised by its values"]));
+      expect(placed(at).length).toBeGreaterThan(1);
+    });
+
+    it("say how much a page needs while there is less", () => {
+      expect(placed(page([PRICE]))).toEqual([
+        "good_to_know: Energy · One value, under Good to know. Three are enough for a page",
+      ]);
+      expect(placed(page([PRICE, CARBON]))).toEqual([
+        "good_to_know: Energy · Two values, under Good to know. Three are enough for a page",
+      ]);
+    });
+
+    it("say nothing of a page for what would not count there", () => {
+      const gas = sensor("contract", "gas", {
+        service: true,
+        attributes: { device_class: "gas", unit_of_measurement: "m³" },
+      });
+      expect(placed(page([gas, PRICE]))).toEqual([
+        "good_to_know: Energy · Recognised by its values",
+        "good_to_know: Energy · One value, under Good to know. Three are enough for a page",
+      ]);
+    });
+
+    it("ask about three sockets, in place of saying so", () => {
+      const at = pageOf(adminOf(homeOf(SOCKETS)));
+      expect(at.lines.map(({ key }) => key)).toEqual(["field energy"]);
+      expect(at.lines[0]!.text).not.toContain("Three are enough");
+    });
+
+    it("stay under what is good to know where a dashboard edited by hand has only that", () => {
+      const { hass, config, discovery } = page([METER, PRICE]);
+      const on = (...topics: string[]): string[] => {
+        const byHand = placedByHand(discovery, { ...NO_CARDS, fieldTopics: new Set(topics) });
+        return placed({
+          hass,
+          config,
+          discovery,
+          lines: foundIn(hass, config, byHand, checksWith()),
+        });
+      };
+      const text = "Energy · Recognised by its values";
+      expect(new Set(on("good_to_know"))).toEqual(new Set([`good_to_know: ${text}`]));
+      expect(new Set(on("good_to_know", "energy"))).toEqual(new Set([`energy: ${text}`]));
+    });
   });
 
   describe("of Projects and Technology", () => {

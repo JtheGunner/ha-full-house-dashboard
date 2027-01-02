@@ -539,6 +539,8 @@ export const uk: Locale = {
   found_owner_without_user: "{name}: немає користувача в Home Assistant, тому дані ніхто не бачить",
   found_by_values: "Розпізнано за значеннями",
   found_too_little: "Розпізнано, але для сторінки поки замало даних",
+  found_one_noted: "Одне значення, у розділі «Корисно знати». Для сторінки достатньо трьох",
+  found_two_noted: "Два значення, у розділі «Корисно знати». Для сторінки достатньо трьох",
   config_names:
     "потребує записів, наприклад development: Робота, з ключами today, household, security, development, technology і activity",
   from_grid: "з мережі",
