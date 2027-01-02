@@ -111,6 +111,10 @@ describe("fh-valve-controls", () => {
     await press(element, "Open");
     await press(element, "Tap again to open");
     expect(sent(calls)).toEqual([["set_valve_position", { position: 100 }]]);
+
+    const unknown = await controls(valve({ ...only, current_position: null }, "unknown"));
+    await press(unknown.element, "Close");
+    expect(sent(unknown.calls)).toEqual([["set_valve_position", { position: 0 }]]);
   });
 
   it("disables the direction it cannot move any further", async () => {

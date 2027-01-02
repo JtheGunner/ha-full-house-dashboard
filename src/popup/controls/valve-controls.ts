@@ -54,7 +54,12 @@ export class ValveControls extends OpeningControls {
           ? call("set_valve_position", { position: 100 })
           : undefined,
       stop: supports(state, VALVE.STOP) ? call("stop_valve") : undefined,
-      close: supports(state, VALVE.CLOSE) ? call("close_valve") : undefined,
+      // The slider is off while nobody knows whether it is open, and it must still be closed then.
+      close: supports(state, VALVE.CLOSE)
+        ? call("close_valve")
+        : supports(state, VALVE.POSITION)
+          ? call("set_valve_position", { position: 0 })
+          : undefined,
       isFullyOpen: isFullyOpen(state),
       asks: true,
     });

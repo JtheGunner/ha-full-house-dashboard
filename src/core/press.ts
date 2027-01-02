@@ -84,16 +84,25 @@ export function asksToPress(hass: HomeAssistant, state: HassEntityState): boolea
   );
 }
 
-/** What is there beside a gate or an engine, and harmless. */
-const HARMLESS = "(?!_(light|lights|lamp|led|heat|heater|heating|sound|volume|enabled|window))";
-/** What opens the home, starts an engine or makes a noise, as the key of a switch names it. */
+/** What is there beside a gate, an engine or a valve, and harmless. */
+const HARMLESS =
+  "(?!_(calibration|child_lock|detection|lock|mode|protection|schedule|light|lights|lamp|led|heat|heater|heating|sound|volume|enabled|window))";
+/**
+ * What opens the home or lets water or gas flow, starts an engine or makes a noise, as the key of a
+ * switch names it. Some integrations have a valve only as a switch.
+ */
 const SWITCHED_WORDS = new RegExp(
   "(^|_)(siren|panic|sos|emergency|honk|horn|engine|ignition|remote_start|unlock|opener|open_door|" +
-    `open_gate|homelink|garage|garage_door|gate|keyless|disarm)(?=_|$)${HARMLESS}|(^|_)(alarm|open)$`,
+    `open_gate|homelink|garage|garage_door|gate|valve|keyless|disarm)(?=_|$)${HARMLESS}|(^|_)(alarm|open)$`,
 );
-/** Without a key only the end of the id counts: before it may be a room, such as the garage. */
-const SWITCHED_AT_END =
-  /(^|_)(siren|panic|horn|engine|ignition|opener|garage_door|gate|front_door|garagentor|hoftor|einfahrtstor|tueroeffner)(_\d+)?$/;
+/**
+ * Without a key only the end of the id counts: before it may be a room, such as the garage. No room
+ * is called after a valve.
+ */
+const SWITCHED_AT_END = new RegExp(
+  "(^|_)(siren|panic|horn|engine|ignition|opener|garage_door|gate|front_door|garagentor|hoftor|einfahrtstor|tueroeffner)(_\\d+)?$|" +
+    `(^|_)(valve|\\w*ventil)(?=_|$)${HARMLESS}`,
+);
 /** Takes the device away or loses what it knows, also where it is called a setting. */
 const RESETTING = /(^|_)(restart|reboot|reset|shut_?down)(_\d+)?$/;
 const AUTOMATIC = /(^|_)(auto|automatic|scheduled|daily|nightly|weekly|allow|enable)(_|$)/;
@@ -119,7 +128,8 @@ export function asksToSwitchOn(
 /** An option that lets somebody in, and one that ends what is running, in the words of the integration. */
 const OPENING = /(^|_)(open|opened|partial|partially|pedestrian|unlock|unlocked)(_|$)/;
 const ENDING_OPTION = /(^|_)(stop|cancel|abort|power_off)(_|$)/;
-const OF_ENTRANCE = /(^|_)(gate|garage|garage_door|door|lock|open_closed\w*)(_|$)/;
+const OF_ENTRANCE =
+  /(^|_)(gate|garage|garage_door|door|lock|open_closed\w*)(_|$)|(^|_)valve(_control|_state)?(_\d+)?$/;
 /** Which zones an alarm system watches; any other choice may leave one out. */
 const OF_ALARM = /(^|_)(active_zones|arm_state|arm_mode|alarm_mode)$/;
 

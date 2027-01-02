@@ -117,6 +117,10 @@ describe("a list asks before an option is chosen", () => {
     expect(asks("open_closed_pedestrian", "pedestrian")).toBe(true);
     expect(asks("open_closed_partial", "open")).toBe(true);
     expect(asks("open_closed_partial", "closed")).toBe(false);
+    for (const key of ["valve", "water_valve", "valve_control"]) {
+      expect(asks(key, "open")).toBe(true);
+      expect(asks(key, "closed")).toBe(false);
+    }
     expect(asks("valve_mode", "open")).toBe(false);
     expect(asks("door_lock_operating_mode", "no_remote_lock_unlock")).toBe(false);
   });
@@ -141,6 +145,9 @@ describe("a switch asks before it is switched on", () => {
     "garage_door",
     "gate",
     "open",
+    "valve",
+    "shutoff_valve",
+    "valve_controller",
     "generator_manual_start",
     "dcgenset_start",
   ])("when it is %s, and never before it is switched off", (key) => {
@@ -149,10 +156,14 @@ describe("a switch asks before it is switched on", () => {
     expect(asks({ key }, "on")).toBe(false);
   });
 
-  it.each(["garage_light", "engine_heater", "emergency_heat", "visual_alarm_enabled", "pump"])(
-    "but not when it is %s",
-    (key) => expect(asks({ key })).toBe(false),
-  );
+  it.each([
+    "garage_light",
+    "engine_heater",
+    "emergency_heat",
+    "visual_alarm_enabled",
+    "valve_detection",
+    "pump",
+  ])("but not when it is %s", (key) => expect(asks({ key })).toBe(false));
 
   it.each(["restart", "factory_reset", "shutdown"])("when it is %s, also as a setting", (word) => {
     expect(asks({ key: word, category: "config" })).toBe(true);
@@ -169,6 +180,10 @@ describe("a switch asks before it is switched on", () => {
     expect(asks({ id: "switch.yard_siren" })).toBe(true);
     for (const id of ["front_gate", "gate", "gate_2", "garage_opener", "front_door", "garagentor"])
       expect(asks({ id: `switch.${id}` })).toBe(true);
+    for (const id of ["water_valve", "valve_2", "valve_garden", "hauptventil", "ventil_garten"])
+      expect(asks({ id: `switch.${id}` })).toBe(true);
+    for (const id of ["valve_child_lock", "radiator_valve_schedule", "ventilation"])
+      expect(asks({ id: `switch.${id}` })).toBe(false);
     expect(asks({ id: "switch.garage" })).toBe(false);
     expect(asks({ id: "switch.garage_door_lamp" })).toBe(false);
   });
