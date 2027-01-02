@@ -306,17 +306,22 @@ export const COMPUTER_CLASSES = ["data_size", "data_rate"];
 const COMPUTER = anyWord("uptime|wan|lan|modem|cpu|memory|ports?|operator");
 const WARM_DOMAINS = ["light", "switch", "water_heater", "vacuum", "lawn_mower", "media_player"];
 
-/** Whether a thermometer measures the air around its device. */
-export const measuresAir = (entity: Entity, others: Entity[]): boolean =>
-  !isTechnical(entity) &&
-  !NOT_AIR.test(entity.words) &&
-  // What also measures the humidity is made for the air, whatever it runs on.
-  !(others.some(({ deviceClass }) => deviceClass === "humidity") ? [] : others).some(
-    ({ domain, deviceClass, category, words }) =>
-      COMPUTER.test(words) ||
-      [...WARM_THINGS, ...COMPUTER_CLASSES].includes(deviceClass) ||
-      (WARM_DOMAINS.includes(domain) && !category),
-  );
+/** Whether something makes its device warm, so that a thermometer in it says little about the air. */
+const isWarm = ({ domain, deviceClass, category, words }: Entity): boolean =>
+  COMPUTER.test(words) ||
+  [...WARM_THINGS, ...COMPUTER_CLASSES].includes(deviceClass) ||
+  (WARM_DOMAINS.includes(domain) && !category);
+
+/**
+ * What of a device decides whether its thermometers measure the air. What also measures the humidity
+ * is made for the air, whatever it runs on.
+ */
+export const warmOf = (entities: Entity[]): Entity[] =>
+  entities.some(({ deviceClass }) => deviceClass === "humidity") ? [] : entities.filter(isWarm);
+
+/** Whether a thermometer measures the air around its device, of which `warmOf` is known. */
+export const measuresAir = (entity: Entity, warm: Entity[]): boolean =>
+  !isTechnical(entity) && !NOT_AIR.test(entity.words) && !warm.some(({ id }) => id !== entity.id);
 
 const NAMED_PLACE = anyWord(
   "room|water|tank|tip|live|probe|boiler|cabin|indoor|outdoor|outside|target|pool|dhw|ambient",

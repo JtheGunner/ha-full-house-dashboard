@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
 import { adminOf, AREAS, configOf, deviceNamed, pageOf } from "../../../test/found";
 import { many, reading } from "../../../test/homes/parts";
+import { person } from "../../../test/presence";
 import type { TopicsConfig } from "../config";
 import type { HomeAssistant } from "../types";
 import { restOf, type RestSource } from "./rest";
@@ -22,7 +23,13 @@ const classed = (device: string, ...classes: string[]): FixtureEntity[] =>
 const all = (entities: FixtureEntity[], more: Rest): FixtureEntity[] =>
   entities.map((entity) => ({ ...entity, ...more }));
 
-const SCALE = [sensor("scale", "body_fat"), sensor("scale", "sleep")];
+/** Nobody knows whose it is. */
+const SCALE = [
+  sensor("scale", "body_fat"),
+  sensor("scale", "sleep"),
+  person("ada", "home"),
+  person("ben", "home"),
+];
 const METERS = many(3, (index) =>
   reading("power", `plug_${index}`, undefined, { platform: "mystery_plugs" }),
 );
@@ -88,7 +95,7 @@ describe("what waits in the rest", () => {
   it("says nothing of what is a question, was decided or has no meaning", () => {
     const thing = sensor("thing", "x");
     expect(told([...SCALE, thing])).toEqual({ mystery_scale: undefined, mystery_thing: undefined });
-    expect(told([...all(SCALE, OLD), thing], { fields: { health: "show" } })).toEqual({
+    expect(told([...all(SCALE, OLD), thing], { owners: { scale: "person.ada" } })).toEqual({
       mystery_thing: undefined,
     });
     expect(told([...all(SCALE, OLD), thing], { fields: { health: "leave_out" } })).toEqual({

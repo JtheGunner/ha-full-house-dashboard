@@ -248,9 +248,9 @@ describe("the decision", () => {
     expect(decisionOf("watchAndServer")).toMatchInlineSnapshot(`
       [
         "field activity: clear · 1 sources, 1 things",
-        "field health: open · 1 sources, 1 things",
+        "field health: clear · 1 sources, 1 things",
         "field technology: clear · 1 sources, 1 things",
-        "rest: 1 ?, 1 mystery_watch",
+        "rest: 3 mystery_watch, 1 ?",
       ]
     `));
   it("poolAndGadgets", () =>

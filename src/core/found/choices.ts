@@ -7,10 +7,13 @@ import type { FieldName } from "../discovery/meanings";
 import { browsersOf } from "../home-model";
 import { t, type LocaleKey } from "../i18n";
 import type { PairableLights } from "../light-pairs";
+import { friendlyName } from "../names";
 import {
   assignHelper,
   bringBack,
+  chooseOwner,
   choosePresence,
+  chooseSource,
   leaveOutThing,
   makeSwitchable,
   showThing,
@@ -22,13 +25,17 @@ import { indexOf, isBrowser, isMissingInToday, placeName, placeOf } from "./plac
 
 /** What a line stands for, and what its buttons change. */
 export interface Subject {
-  /** "presence" is a helper that may speak for one of several people. */
+  /**
+   * "presence" is a helper that may speak for one of several people, "owner" a device that tells
+   * about one of them.
+   */
   type:
     | "device"
     | "question"
     | "socket"
     | "person"
     | "presence"
+    | "owner"
     | "companion"
     | "field"
     | "source"
@@ -51,7 +58,7 @@ export interface Subject {
   pair?: PairableLights;
   /** Whether a field or source is in question, instead of having one button for the opposite. */
   isSuggestion?: boolean;
-  /** The sources of a person, or the people a helper may mean. */
+  /** The sources of a person, or the people a helper or a device may belong to. */
   options?: { id: string; name: string }[];
 }
 
@@ -102,6 +109,7 @@ export function stateOf(
   subject: Subject,
 ): LineState {
   const { type, question, thing, leads } = subject;
+  if (type === "owner") return ownerStateOf(discovery, subject);
   if (type === "field" || type === "source") return fieldStateOf(hass, config, discovery, subject);
   if (subject.pair) return pairStateOf(hass, config, subject.pair);
   const id = leads[0]!;
@@ -145,6 +153,13 @@ export function stateOf(
         }
       : { is: "left_out" };
   return { is: doubts.has(id) ? "unsure" : "settled" };
+}
+
+function ownerStateOf({ fields, personal }: Discovery, { source }: Subject): LineState {
+  if (fields.leftOut.some(({ id }) => id === source)) return { is: "left_out" };
+  const device = personal.find(({ id }) => id === source);
+  if (!device) return { is: "settled" };
+  return device.owner === undefined ? { is: "suggested" } : { is: "shown", option: device.owner };
 }
 
 const all =
@@ -199,6 +214,24 @@ export function choicesOf(subject: Subject, state: LineState): Choice[] {
         : { label: "show", other: "leave_out", isDisabled, change: all(ids, bringBack) },
     ];
   }
+  if (type === "owner") {
+    const device = subject.source!;
+    return [
+      ...options.map((person): Choice => ({
+        label: "found_person",
+        text: person.name,
+        isPressed: is === "shown" && option === person.id,
+        isDisabled,
+        change: (config) => chooseOwner(config, device, person.id),
+      })),
+      {
+        label: "leave_out",
+        isPressed: is === "left_out",
+        isDisabled,
+        change: (config) => chooseSource(config, device, "leave_out"),
+      },
+    ];
+  }
   if (type === "presence") {
     const id = ids[0]!;
     return [
@@ -248,6 +281,7 @@ export function changedText(
   if (subject.pair) return pairText(hass, state);
   switch (is) {
     case "shown":
+      if (subject.type === "owner") return ownerText(hass, option!);
       if (subject.type === "presence") {
         const name = subject.options?.find(({ id }) => id === option)?.name;
         return t(hass, "found_presence_for", { name: name ?? "" });
@@ -275,6 +309,13 @@ export function changedText(
     case "accepted":
       return fieldText({ hass, config, discovery }, subject, state);
   }
+}
+
+/** Whose a device is. Who has no user cannot look, which an administrator should know. */
+export function ownerText(hass: HomeAssistant, person: string): string {
+  const state = hass.states[person];
+  const key = state?.attributes.user_id ? "found_owner" : "found_owner_without_user";
+  return t(hass, key, { name: friendlyName(state, person) });
 }
 
 /** The page on which something is now. */

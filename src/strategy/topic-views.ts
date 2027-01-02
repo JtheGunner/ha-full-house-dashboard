@@ -8,7 +8,8 @@ import type { Tile } from "../core/discovery/layout";
 import { looseKinds } from "../core/home-model";
 import { t } from "../core/i18n";
 import { TOPIC_PATHS } from "../core/navigate";
-import { FIELD_TOPIC_ICONS, nameOfFieldTopic } from "../core/topics/field-pages";
+import { ACTIVITY_ICON } from "../core/topics/activity";
+import { FIELD_TOPIC_ICONS, nameOfFieldTopic, nameOfPageField } from "../core/topics/field-pages";
 import { TOPIC_LOOKS } from "../core/topics/summary";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import {
@@ -35,16 +36,19 @@ export interface TopicSections {
 export function topicSections(
   hass: HomeAssistant,
   config: FullHouseConfig,
-  { layout: { today, tiles, fieldTiles, unassigned } }: Discovery,
+  { layout: { today, tiles, fieldTiles, hasActivity, unassigned } }: Discovery,
 ): TopicSections {
   const cards = [
     ...tiles.map(({ topic }) => ({ type: "custom:fh-topic-card", dashboard: config, topic })),
     // Also for somebody who may not see them: the tiles hide themselves, now or later.
     ...fieldTiles.map(({ topic }) => ({ type: "custom:fh-field-card", dashboard: config, topic })),
+    ...(hasActivity ? [{ type: "custom:fh-activity-card", dashboard: config }] : []),
   ];
   const title = {
     ...heading(config, t(hass, "topics")),
-    ...(tiles.length === 0 && { for_field_topics: fieldTiles.map(({ topic }) => topic) }),
+    ...(tiles.length === 0 &&
+      fieldTiles.length > 0 && { for_field_topics: fieldTiles.map(({ topic }) => topic) }),
+    ...(tiles.length === 0 && hasActivity && { for_activity: true }),
   };
   return {
     hasToday: today !== undefined,
@@ -67,7 +71,7 @@ export function topicSections(
 export const topicViews = (
   hass: HomeAssistant,
   config: FullHouseConfig,
-  { layout: { today, tiles, fieldTiles, unassigned } }: Discovery,
+  { layout: { today, tiles, fieldTiles, hasActivity, unassigned } }: Discovery,
 ): GeneratedView[] => [
   ...(today ? [todayView(hass, config)] : []),
   ...tiles.map((tile) => topicView(hass, config, tile)),
@@ -76,6 +80,8 @@ export const topicViews = (
   ...(unassigned.entities.length > 0 && !unassigned.isMost
     ? [unassignedView(hass, config, unassigned.entities)]
     : []),
+  // Last, because "What was found" can add it, and Home Assistant stays at the same place of the list.
+  ...(hasActivity ? [activityView(hass, config)] : []),
 ];
 
 /** Says why something is shown or not. It is there in every home, for nothing found needs a word too. */
@@ -161,6 +167,22 @@ function fieldView(hass: HomeAssistant, config: FullHouseConfig, topic: FieldTop
     header: titleOnly(title),
     sections: [
       wide({ type: "custom:fh-field-page-card", dashboard: config, topic }),
+      foundLink(config),
+    ],
+  });
+}
+
+/** The card itself says to everybody else that the page is not about them. */
+function activityView(hass: HomeAssistant, config: FullHouseConfig): GeneratedView {
+  const title = nameOfPageField(hass, config, "activity");
+  return subview({
+    config,
+    title,
+    path: TOPIC_PATHS.activity,
+    icon: ACTIVITY_ICON,
+    header: titleOnly(title),
+    sections: [
+      wide({ type: "custom:fh-activity-page-card", dashboard: config }),
       foundLink(config),
     ],
   });

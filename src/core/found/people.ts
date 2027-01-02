@@ -15,7 +15,7 @@ import {
 import type { HomeAssistant } from "../types";
 import type { Subject } from "./choices";
 import type { FoundLine } from "./lines";
-import { isOfPrivateDevice } from "./private";
+import { isOnUnnamed } from "./private";
 import { abilityIcon, THINGS } from "./words";
 
 const PROBLEMS: Record<Problem, LocaleKey> = {
@@ -37,8 +37,7 @@ const nameOf = (hass: HomeAssistant, id: string): string => friendlyName(hass.st
 /** The person entity has the name of the person, which would not say what is meant. */
 function sourceName(hass: HomeAssistant, discovery: Discovery, person: Person, id: string): string {
   if (id === person.id) return t(hass, "found_person_itself");
-  const isHidden = !hass.user?.is_admin && isOfPrivateDevice(hass, discovery, id);
-  return isHidden ? t(hass, "found_private_device") : nameOf(hass, id);
+  return isOnUnnamed(hass, discovery, id) ? t(hass, "found_private_device") : nameOf(hass, id);
 }
 
 /** What every person can be read from, the one that was chosen in any case. */

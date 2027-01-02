@@ -4,10 +4,11 @@
  * fits is left out instead of guessed.
  */
 import { entityIdSet, type PageField, type TopicsConfig } from "../config";
-import type { Field, Source } from "./fields";
+import type { Fields, Source } from "./fields";
 import type { Fact, Inventory, Thing } from "./inventory";
 import { isAboutMedia, isDataRate } from "./meanings";
 import { technicalOf, type TechnicalKind } from "./technical";
+import { isHiddenAlone, isOfFieldOnly } from "./value-kinds";
 
 import { notesOf, type Note } from "./notes";
 
@@ -167,21 +168,28 @@ interface Group {
   facts: Map<Thing, Fact[]>;
 }
 
-/** What both fields have, without those that the user hid or left out. */
+/**
+ * What both fields have, without those that the user hid or left out. The pages are the same for
+ * everybody, so what tells about a person has no place on them.
+ */
 export function fieldItemsOf(
   inventory: Inventory,
-  fields: Field[],
+  { fields, personalThings }: Pick<Fields, "fields" | "personalThings">,
   topics: TopicsConfig = {},
 ): FieldItems {
+  const isForAll =
+    (name: PageField) =>
+    (fact: Fact, thing: Thing): boolean =>
+      personalThings.has(thing.id) ? isOfFieldOnly(fact, name) : !isHiddenAlone(fact, thing.facts);
   const groupsOf = (name: PageField): Group[] => {
     const field = fields.find((item) => item.name === name);
     const isShown = field && ["clear", "accepted"].includes(field.status);
     return isShown && !topics.hide?.includes(name)
-      ? field.sources.map((source) => groupOf(source, inventory, topics))
+      ? field.sources.map((source) => groupOf(source, inventory, topics, isForAll(name)))
       : [];
   };
   return {
-    notes: notesOf(fields, topics),
+    notes: notesOf(fields, topics, isForAll),
     development: developmentOf(groupsOf("development")),
     technology: technologyOf(groupsOf("technology")),
   };
@@ -281,6 +289,7 @@ function groupOf(
   { id, platform, things, values, isByHand }: Source,
   inventory: Inventory,
   { sources = {}, leave_out }: TopicsConfig,
+  isForAll: (fact: Fact, thing: Thing) => boolean,
 ): Group {
   const leftOut = entityIdSet(leave_out);
   const isDevice = id !== platform;
@@ -288,16 +297,23 @@ function groupOf(
   const facts = new Map(
     own.flatMap((thing): [Thing, Fact[]][] => {
       const some = thing.facts.filter(
-        (fact) => fact.platform === platform && !leftOut.has(fact.id),
+        (fact) => fact.platform === platform && !leftOut.has(fact.id) && isForAll(fact, thing),
       );
       return some.length > 0 ? [[thing, some]] : [];
     }),
+  );
+  const personal = new Set(
+    things.flatMap((thing) =>
+      thing.facts.filter((fact) => !isForAll(fact, thing)).map((fact) => fact.id),
+    ),
   );
   return {
     platform,
     isByHand,
     isDevice,
-    values: values.flatMap(({ entities }) => entities).filter((entity) => !leftOut.has(entity)),
+    values: values
+      .flatMap(({ entities }) => entities)
+      .filter((entity) => !leftOut.has(entity) && !personal.has(entity)),
     facts,
   };
 }

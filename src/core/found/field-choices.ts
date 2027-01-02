@@ -208,6 +208,8 @@ export const leaveAllOut =
         return isDecided ? now : keepLightsApart(now, pair.switchId);
       }
       if (source !== undefined) {
+        const owner = now.topics?.owners?.[source];
+        if (subject.type === "owner" && subject.options?.some(({ id }) => id === owner)) return now;
         const decided = now.topics?.sources ?? {};
         const open = sourcesIn(subject).filter((id) => !decided[id]);
         return chooseSources(now, open, "leave_out");
@@ -241,7 +243,10 @@ export const nameOfField = (
   hass: HomeAssistant,
   config: FullHouseConfig,
   name: FieldName,
-): string => (isPageField(name) ? nameOfPageField(hass, config, name) : t(hass, FIELDS[name].name));
+): string =>
+  isPageField(name) || name === "activity"
+    ? nameOfPageField(hass, config, name)
+    : t(hass, FIELDS[name].name);
 
 /** Why it is where it is: on its page, or waiting for one. */
 function reasonOf(
@@ -249,6 +254,9 @@ function reasonOf(
   name: FieldName | undefined,
   isRecognised: boolean,
 ): LocaleKey {
+  // Their page asks first whose the values are, which a line of its own says.
+  if (name === "activity" || name === "health")
+    return isRecognised ? "found_by_values" : "found_chosen";
   if (!isPageField(name)) return isRecognised ? "found_recognised" : "found_accepted";
   if (placeOfField(discovery, name) === "fields")
     return discovery.layout.isByHand ? "found_now_without_tile" : "found_too_little";

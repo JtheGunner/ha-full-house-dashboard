@@ -77,6 +77,31 @@ function isHub(hass: HomeAssistant, { facts }: Thing): boolean {
   return inNetwork.length > 1 || new Set(addresses).size > 1;
 }
 
+/**
+ * Whose a device is, as far as that is beyond doubt: a tracker of one person is on it, or there is
+ * only one person. A similar name proves nothing.
+ */
+export function ownersOf(
+  hass: HomeAssistant,
+  { things, withHidden }: Inventory,
+): (thing: Thing) => string | undefined {
+  // Also somebody who is hidden lives there.
+  const complete = new Map([...things, ...withHidden].map((thing) => [thing.id, thing]));
+  const everybody = [...complete.values()].flatMap(({ facts }) => facts).filter(isPerson);
+  if (everybody.length === 1) return () => everybody[0]!.id;
+  const owners = new Map<string, Set<string>>();
+  for (const { id } of everybody)
+    for (const tracker of textsIn(hass.states[id]?.attributes.device_trackers)) {
+      const device = complete.get(hass.entities[tracker]?.device_id ?? "");
+      if (!device || isHub(hass, device)) continue;
+      owners.set(device.id, (owners.get(device.id) ?? new Set()).add(id));
+    }
+  return ({ id }) => {
+    const [owner, ...others] = owners.get(id) ?? [];
+    return others.length === 0 ? owner : undefined;
+  };
+}
+
 /** A tracker with such a key says where a vehicle drives to, not where it is. */
 const OF_JOURNEY = /(^|_)(route|destination)(_|$)/;
 const VEHICLE_ICON = /^mdi:(car|truck|motorbike|scooter|moped|bike|bicycle|van|rv|caravan)\b/;

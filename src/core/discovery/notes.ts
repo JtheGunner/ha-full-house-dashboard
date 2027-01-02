@@ -37,23 +37,26 @@ const OTHER_PRICE =
 const WAITING =
   /(^|_)(pending|open|wanted|missing|requested|queue|queued|upcoming|processing)(_|$)/;
 
+/** Whether everybody may see a value in the list, whatever else its device tells about a person. */
+type IsForAll = (fact: Fact, thing: Thing) => boolean;
+
 /** The notes of fields that are shown, without what the user left out. */
-export function notesOf(fields: Field[], { hide = [], leave_out }: TopicsConfig = {}): Note[] {
+export function notesOf(
+  fields: Field[],
+  { hide = [], leave_out }: TopicsConfig = {},
+  isForAllIn: (name: NoteField) => IsForAll = () => () => true,
+): Note[] {
   const leftOut = entityIdSet(leave_out);
   return NOTE_FIELDS.flatMap((name) => {
     const field = fields.find((item) => item.name === name);
     if (!field || !["clear", "accepted"].includes(field.status) || hide.includes(name)) return [];
-    return (
-      field.sources
-        // Everybody sees the list.
-        .filter((source) => !source.isPrivate)
-        .flatMap((source) =>
-          source.things
-            .filter(
-              (thing) => field.status === "accepted" || source.isByHand || isListed(name, thing),
-            )
-            .flatMap((thing) => noteOf(name, source, thing, leftOut) ?? []),
-        )
+    const isForAll = isForAllIn(name);
+    const isShown = (fact: Fact, thing: Thing): boolean =>
+      !leftOut.has(fact.id) && isForAll(fact, thing);
+    return field.sources.flatMap((source) =>
+      source.things
+        .filter((thing) => field.status === "accepted" || source.isByHand || isListed(name, thing))
+        .flatMap((thing) => noteOf(name, source, thing, isShown) ?? []),
     );
   });
 }
@@ -75,12 +78,12 @@ function noteOf(
   field: NoteField,
   { values }: Source,
   thing: Thing,
-  leftOut: ReadonlySet<string>,
+  isShown: IsForAll,
 ): Note | undefined {
   const meanings = new Map(
     values.flatMap(({ meaning, entities }) => entities.map((id) => [id, meaning] as const)),
   );
-  const facts = thing.facts.filter(({ id }) => meanings.has(id) && !leftOut.has(id));
+  const facts = thing.facts.filter((fact) => meanings.has(fact.id) && isShown(fact, thing));
   if (facts.length === 0) return undefined;
   const of = (meaning: string): Fact[] => facts.filter(({ id }) => meanings.get(id) === meaning);
   const warnings = of("warning");

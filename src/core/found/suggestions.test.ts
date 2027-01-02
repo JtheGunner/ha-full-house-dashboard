@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
 import { AREAS, configOf } from "../../../test/found";
 import { many, reading, single } from "../../../test/homes/parts";
+import { person } from "../../../test/presence";
 import type { FullHouseConfig } from "../config";
 import { discoveryOf, type Discovery } from "../discovery/discovery";
 import type { FieldName } from "../discovery/meanings";
 import { buildHome } from "../home-model";
-import { chooseField, chooseSource } from "../topics-edit";
+import { chooseField, chooseOwner, chooseSource } from "../topics-edit";
 import type { HomeAssistant } from "../types";
 import { isCurrent, suggestionsOf } from "./suggestions";
 
@@ -26,7 +27,13 @@ const sensor = (device: string, key: string, rest: Rest = {}): FixtureEntity => 
 const all = (entities: FixtureEntity[], rest: Rest): FixtureEntity[] =>
   entities.map((entity) => ({ ...entity, ...rest }));
 
-const health = [sensor("scale", "body_fat"), sensor("scale", "sleep")];
+/** A scale of one of two people. */
+const health = [
+  sensor("scale", "body_fat"),
+  sensor("scale", "sleep"),
+  person("alex", "home"),
+  person("robin", "home"),
+];
 const energy = many(3, (index) => reading("power", `meter_${index}`));
 const environment = [sensor("station", "pollen")];
 const media = [single("media_player", "music", undefined, { platform: "music", service: true })];
@@ -58,20 +65,20 @@ function keysOf(
 }
 
 describe("suggestionsOf", () => {
-  it("names the field or the source", () => {
+  it("names the device of somebody or the source", () => {
     const hass = homeOf([...health, ...pool]);
     const discovery = discoveryOf(hass, configOf(), buildHome(hass, configOf()));
     expect(suggestionsOf(hass, discovery, NOW)).toEqual([
-      { key: "field health", field: discovery.fields.fields[0] },
+      { key: "source scale", device: discovery.personal[0] },
       { key: "source pool", sources: [discovery.fields.candidates[0]] },
     ]);
   });
 
   it.each([
-    ["health", health, 23 * HOUR, 25 * HOUR],
-    ["environment", environment, 6 * DAY, 8 * DAY],
-  ])("offers no %s that is outdated or unknown", (name, entities, fresh, old) => {
-    expect(keysOf(all(entities, { updated: ago(fresh) }))).toEqual([`field ${name}`]);
+    ["source scale", health, 23 * HOUR, 25 * HOUR],
+    ["field environment", environment, 6 * DAY, 8 * DAY],
+  ])("offers no %s that is outdated or unknown", (key, entities, fresh, old) => {
+    expect(keysOf(all(entities, { updated: ago(fresh) }))).toEqual([key]);
     expect(keysOf(all(entities, { updated: ago(old) }))).toEqual([]);
     for (const state of ["unknown", "unavailable"])
       expect(keysOf(all(entities, { updated: ago(fresh), state }))).toEqual([]);
@@ -86,8 +93,8 @@ describe("suggestionsOf", () => {
 
   it("offers at most three, and the next one when one is decided", () => {
     const of = (config?: FullHouseConfig) => keysOf(everything, { config });
-    expect(of()).toEqual(["field health", "field energy", "field environment"]);
-    let config = chooseField(configOf(), "health", "leave_out");
+    expect(of()).toEqual(["source scale", "field energy", "field environment"]);
+    let config = chooseSource(configOf(), "scale", "leave_out");
     expect(of(config)).toEqual(["field energy", "field environment", "source pool"]);
     for (const name of ["energy", "environment"] as const)
       config = chooseField(config, name, "show");
@@ -97,16 +104,19 @@ describe("suggestionsOf", () => {
 
   it("offers nothing to somebody who is no administrator", () => {
     expect(keysOf(everything, { isAdmin: false })).toEqual([]);
-    expect(keysOf(everything, { isAdmin: false, offered: new Set(["field health"]) })).toEqual([]);
+    expect(keysOf(everything, { isAdmin: false, offered: new Set(["source scale"]) })).toEqual([]);
     const hass = { ...homeOf(everything), user: undefined };
     const discovery = discoveryOf(hass, configOf(), buildHome(hass, configOf()));
     expect(suggestionsOf(hass, discovery, NOW)).toEqual([]);
   });
 
-  it("offers no clear, accepted or left-out field", () => {
+  it("offers no clear or left-out field, and no device whose owner is known", () => {
     const steps = sensor("watch", "steps");
     const code = ["stars", "open_issues", "latest_release"].map((key) => sensor("code", key));
-    const config = configOf({ fields: { health: "show", environment: "leave_out" } });
+    const config = configOf({
+      fields: { environment: "leave_out" },
+      owners: { scale: "person.alex", watch: "person.alex" },
+    });
     expect(keysOf([steps, ...code, ...health, ...environment], { config })).toEqual([]);
   });
 
@@ -116,19 +126,23 @@ describe("suggestionsOf", () => {
   });
 
   describe("what was offered", () => {
-    const offered = new Set(["field health", "source pool"]);
+    const offered = new Set(["source scale", "source pool"]);
     const unknown = all([...health, ...pool], { state: "unknown" });
 
     it("stays while its values are unknown, but not once it is decided", () => {
       expect(keysOf(unknown)).toEqual([]);
-      expect(keysOf(unknown, { offered })).toEqual(["field health", "source pool"]);
-      const config = chooseSource(chooseField(configOf(), "health", "show"), "pool", "leave_out");
+      expect(keysOf(unknown, { offered })).toEqual(["source scale", "source pool"]);
+      const config = chooseSource(
+        chooseOwner(configOf(), "scale", "person.alex"),
+        "pool",
+        "leave_out",
+      );
       expect(keysOf(unknown, { offered, config })).toEqual([]);
     });
 
     it("keeps its place when something more important comes", () => {
       expect(keysOf(everything, { offered: new Set(["source tank"]) })).toEqual([
-        "field health",
+        "source scale",
         "field energy",
         "source tank",
       ]);
@@ -316,7 +330,7 @@ describe("many devices of one integration", () => {
 
     it("come after the fields", () => {
       expect(keysOf([...four, ...health, ...energy, ...tank])).toEqual([
-        "field health",
+        "source scale",
         "field energy",
         "alike mqtt water",
       ]);

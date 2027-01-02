@@ -6,6 +6,7 @@ import {
   isMainSwitch,
   isTechnical,
   measuresAir,
+  warmOf,
   valueOf,
   byWorth,
   type Entity,
@@ -124,13 +125,13 @@ describe("a thermometer", () => {
   const humidity = sensor("humidity", "%", "humidity");
 
   it("measures the air, unless the device warms itself or its key names something else", () => {
-    expect(measuresAir(air, [air])).toBe(true);
-    expect(measuresAir(air, [air, power])).toBe(false);
+    expect(measuresAir(air, warmOf([air]))).toBe(true);
+    expect(measuresAir(air, warmOf([air, power]))).toBe(false);
     expect(measuresAir(sensor("water_temperature", "°C", "temperature"), [])).toBe(false);
   });
 
   it("measures the air beside the humidity, whatever the device runs on", () => {
-    expect(measuresAir(air, [air, humidity, power])).toBe(true);
+    expect(measuresAir(air, warmOf([air, humidity, power]))).toBe(true);
   });
 });
 

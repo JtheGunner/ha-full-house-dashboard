@@ -2,6 +2,7 @@ import { css, html, nothing, type PropertyValues, type TemplateResult } from "li
 import { checkOptions, requireOption } from "../core/card-options";
 import { fieldTileFor, type FieldTopic } from "../core/discovery/field-topics";
 import { t } from "../core/i18n";
+import { hasOwnActivity } from "../core/topics/activity";
 import { FIELD_TOPICS, maySeeFieldTopic } from "../core/topics/field-pages";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
@@ -12,6 +13,8 @@ export interface HeadingCardConfig extends FullHouseCardConfig {
   icon?: string;
   /** Stands only above tiles that not everybody sees, and hides with them; the list says which. */
   for_field_topics?: boolean | FieldTopic[];
+  /** The same for the tile of Activity. */
+  for_activity?: boolean;
 }
 
 export const headingStyles = css`
@@ -73,11 +76,12 @@ export class HeadingCard extends FullHouseCard<HeadingCardConfig> {
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     const { hass, config } = this;
-    if (!hass || !config?.for_field_topics) return;
-    setHidden(
-      this,
-      !this.preview && !(this.isLookKnown && this.hasTile(hass, config.for_field_topics)),
-    );
+    if (!hass || !(config?.for_field_topics || config?.for_activity)) return;
+    const isForMe =
+      this.isLookKnown &&
+      ((config.for_field_topics && this.hasTile(hass, config.for_field_topics)) ||
+        (config.for_activity && hasOwnActivity(hass, this.discovery(hass))));
+    setHidden(this, !this.preview && !isForMe);
   }
 
   /** Without a list, as in a dashboard that was saved before there was one, any tile counts. */

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DOUBTS, phone, scale, watch } from "../../../test/activity";
 import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
 import {
   adminOf,
@@ -43,6 +44,7 @@ const classed = (device: string, ...classes: string[]): FixtureEntity[] =>
 
 const WATCH = deviceNamed("Watch", [sensor("watch", "steps"), sensor("watch", "heart_rate")]);
 const SCALE = deviceNamed("Scale", [sensor("scale", "body_fat"), sensor("scale", "sleep")]);
+const PEOPLE = [person("ada", "home"), person("ben", "home")];
 const AIR = ["pollen", "uv_index", "carbon_intensity"].flatMap((key) =>
   many(2, (index) => ({
     ...sensor("air", key),
@@ -75,9 +77,6 @@ describe("the lines of fields", () => {
     expect(admins([...AIR, ...POLLEN])).toEqual([
       "suggested: Environment · Air network, Pollen count | 2 integrations, 3 devices or projects [show, leave_out]",
     ]);
-    expect(admins(SCALE)).toEqual([
-      "suggested: Health · Scale | 1 integration, 1 device or project [show, leave_out]",
-    ]);
   });
 
   it("suggest what fits no field with what it measures", () => {
@@ -88,15 +87,13 @@ describe("the lines of fields", () => {
   });
 
   it("list each source of a clear field without a question", () => {
-    const watch = "shown: Watch | Activity · Recognised, its page follows [leave_out]";
-    const shown = (lines: string[]): string[] => lines.filter((line) => line.startsWith("shown"));
-    expect(shown(admins([...WATCH, ...SERVER]))).toEqual([
+    const lines = admins([...WATCH, ...SERVER]);
+    expect(lines.filter((line) => line.startsWith("shown"))).toEqual([
       "shown: Server farm | Technology · Recognised by its values [leave_out]",
-      watch,
     ]);
-    // The page of technology is not for everybody, so nobody else is told of it.
-    expect(others([...WATCH, ...SERVER])).toEqual([watch]);
-    expect(others([...WATCH, ...SERVER], { show_to_everyone: true })).toHaveLength(2);
+    // The page of technology is not for everybody, so nobody else is told of it, nor of a watch.
+    expect(others([...WATCH, ...SERVER])).toEqual([]);
+    expect(others([...WATCH, ...SERVER], { show_to_everyone: true })).toHaveLength(1);
   });
 
   describe("of Projects and Technology", () => {
@@ -194,8 +191,8 @@ describe("the lines of fields", () => {
       "security",
       "security",
       "technology",
+      "activity",
       "people",
-      "fields",
     ]);
   });
 
@@ -253,8 +250,8 @@ describe("what is private", () => {
     ["accepted", { fields: { health: "show" } }],
     ["left out", { fields: { health: "leave_out" } }],
   ])("is missing for others while health is %s", (_, topics) => {
-    expect(speaksOf(admins(SCALE, topics), "Scale")).toBe(true);
-    expect(others(SCALE, topics)).toEqual([]);
+    expect(speaksOf(admins([...PEOPLE, ...SCALE], topics), "Scale")).toBe(true);
+    expect(speaksOf(others([...PEOPLE, ...SCALE], topics), "Scale")).toBe(false);
     expect(speaksOf(others([...WATCH, ...SCALE], topics), HEALTH)).toBe(false);
   });
 
@@ -262,8 +259,8 @@ describe("what is private", () => {
     "is a watch with a pulse whose source is %s",
     (choice) => {
       const topics: TopicsConfig = { sources: { watch: choice } };
-      expect(speaksOf(admins(WATCH, topics), "Watch")).toBe(true);
-      expect(others(WATCH, topics)).toEqual([]);
+      expect(speaksOf(admins([...PEOPLE, ...WATCH], topics), "Watch")).toBe(true);
+      expect(speaksOf(others([...PEOPLE, ...WATCH], topics), "Watch")).toBe(false);
     },
   );
 
@@ -314,9 +311,7 @@ describe("names of private devices for others", () => {
   it("are missing where no topic takes what was chosen", () => {
     const topics: TopicsConfig = { show: ["sensor.watch_heart_rate"] };
     expect(admins(WATCH, topics).join()).toContain("no topic for it yet");
-    expect(others(WATCH, topics)).toEqual([
-      "shown: Watch | Activity · Recognised, its page follows [leave_out]",
-    ]);
+    expect(others(WATCH, topics)).toEqual([]);
   });
 
   it("are missing at a helper and a socket", () => {
@@ -404,14 +399,10 @@ describe("a choice about a field", () => {
     });
   });
 
-  it("leaves out a whole watch, and brings both halves back", () => {
-    const start = at(WATCH, { fields: { health: "show" } });
-    expect(start.lines.map(({ name, text }) => `${name} ${text.split(" ")[0]}`)).toEqual([
-      "Watch Activity",
-      "Watch Health",
-    ]);
+  it("leaves out a whole watch, and asks again whose it is", () => {
+    const start = at([...PEOPLE, ...WATCH]);
     const without = press(start, "Watch", "leave_out");
-    expect(written(without)).toEqual(["left_out: Watch | Left out by you [show]"]);
+    expect(written(without)).toContain("left_out: Watch | Left out by you [show]");
     expect(press(without, "Watch", "show").config).toEqual(start.config);
   });
 
@@ -463,16 +454,20 @@ describe("a choice about a field", () => {
   });
 
   it("can leave out all that is undecided, and nothing else", () => {
-    const start = at([...SCALE, ...AIR, ...POOL]);
-    const subjects = start.lines.map(({ subject }) => subject!);
+    const start = at([...PEOPLE, ...SCALE, ...AIR, ...POOL]);
+    const subjects = start.lines
+      .filter(({ group }) => group === "suggested")
+      .map(({ subject }) => subject!);
     const change = leaveAllOut(subjects);
     expect(change(start.config).topics).toEqual({
-      fields: { health: "leave_out", environment: "leave_out" },
-      sources: { pool: "leave_out" },
+      fields: { environment: "leave_out" },
+      sources: { scale: "leave_out", pool: "leave_out" },
     });
-    const decided = configOf({ fields: { health: "show" }, sources: { pool: "energy" } });
+    const owners = { scale: "person.ada" };
+    const decided = configOf({ owners, sources: { pool: "energy" } });
     expect(change(decided).topics).toEqual({
-      fields: { health: "show", environment: "leave_out" },
+      owners,
+      fields: { environment: "leave_out" },
       sources: { pool: "energy" },
     });
   });
@@ -685,13 +680,108 @@ describe("what was suggested", () => {
     const offered = new Map<string, string>();
     const linesIn = (entities: FixtureEntity[]) => {
       const { hass, config, discovery } = at(entities);
-      return foundIn(hass, config, discovery, checksWith(), offered).map(({ key }) => key);
+      return foundIn(hass, config, discovery, checksWith(), offered).flatMap(({ key, group }) =>
+        group === "suggested" ? [key] : [],
+      );
     };
-    expect(linesIn(SCALE)).toEqual(["field health"]);
-    expect([...offered.keys()]).toEqual(["field health"]);
-    expect(linesIn(SCALE.map((entity) => ({ ...entity, state: "unknown" })))).toEqual([
-      "field health",
-    ]);
+    expect(linesIn([...PEOPLE, ...SCALE])).toEqual(["source scale"]);
+    expect([...offered.keys()]).toEqual(["source scale"]);
+    expect(
+      linesIn([...PEOPLE, ...SCALE.map((entity) => ({ ...entity, state: "unknown" }))]),
+    ).toEqual(["source scale"]);
+  });
+});
+
+describe("a device that tells about somebody", () => {
+  const ASKED =
+    "suggested: Watch | Tells steps and pulse. Whose is it? Only this person sees the values on the dashboard. [Ada, Ben, leave_out]";
+  const ofWatch = (lines: string[]): string[] => lines.filter((line) => line.includes("Watch"));
+  const asUser = (name: string, topics?: TopicsConfig, isAdmin = false): string[] => {
+    const home = [...PEOPLE, ...WATCH.map((entity) => ({ ...entity, state: "4711" }))];
+    const hass = { ...homeOf(home), user: { id: `user-${name}`, is_admin: isAdmin } };
+    const { lines } = pageOf(hass, configOf(topics));
+    expect(JSON.stringify(lines)).not.toMatch(/4711|4,711/);
+    return ofWatch(written(pageOf(hass, configOf(topics))));
+  };
+  const OF_ADA: TopicsConfig = { owners: { watch: "person.ada" } };
+
+  it("is a question for administrators, with its kinds of values and no value", () => {
+    expect(asUser("ada", undefined, true)).toEqual([ASKED]);
+    expect(asUser("ada")).toEqual([]);
+  });
+
+  it("belongs to whom an administrator names, which the line then says", () => {
+    const start = at([...PEOPLE, ...WATCH]);
+    const chosen = press(start, "Watch", "Ada");
+    expect(chosen.config.topics).toEqual(OF_ADA);
+    const shown = "shown: Watch | Tells steps and pulse · Belongs to Ada [Ada*, Ben, leave_out]";
+    expect(ofWatch(written(chosen))).toEqual([shown]);
+    expect(chosen.lines.find(({ name }) => name === "Watch")!.place).toBe("activity");
+    expect(press(chosen, "Watch", "Ben").config.topics).toEqual({
+      owners: { watch: "person.ben" },
+    });
+    // An administrator who is somebody else, Ada herself, and everybody else.
+    expect(asUser("ben", OF_ADA, true)).toEqual([shown]);
+    expect(asUser("ada", OF_ADA)).toHaveLength(1);
+    expect(asUser("ben", OF_ADA)).toEqual([]);
+  });
+
+  it("is a question again once that person is gone", () => {
+    const gone = { owners: { watch: "person.zoe" } };
+    expect(asUser("ada", gone, true)).toEqual([ASKED]);
+  });
+
+  it("says so when its person has no user and nobody can look", () => {
+    const people = PEOPLE.map((entity) => ({
+      ...entity,
+      attributes: { ...entity.attributes, user_id: null },
+    }));
+    const [line] = ofWatch(admins([...people, ...WATCH], OF_ADA));
+    expect(line).toContain("no user");
+  });
+
+  it("is no question while nobody is in Home Assistant, or while Activity is hidden", () => {
+    expect(admins(WATCH)).toEqual([]);
+    const lines = admins([...PEOPLE, ...WATCH], { hide: ["activity"] });
+    expect(ofWatch(lines)).toEqual([]);
+    expect(lines.join()).toContain("Activity | You have hidden this topic");
+  });
+});
+
+describe("a device that tells about somebody and has something in doubt", () => {
+  const DEVICES = {
+    Scale: scale(),
+    Watch: watch().filter(({ device }) => device === "watch"),
+    Phone: phone().filter(({ id }) => id.startsWith("sensor.")),
+  };
+  const cases = Object.entries(DEVICES).flatMap(([name, entities]) =>
+    DOUBTS.map(([doubt, of]) => [name, doubt, entities, of(name.toLowerCase())] as const),
+  );
+
+  it.each(cases)("is a question for administrators only: %s with %s", (name, _, own, doubts) => {
+    // Values of today, whenever the test runs.
+    const device = deviceNamed(name, [...own, ...doubts]).map((entity) => ({
+      ...entity,
+      changed: undefined,
+      updated: undefined,
+    }));
+    const secret = new RegExp([name, name.toLowerCase(), "mystery", "mobile_app"].join("|"));
+    const see = (isAdmin: boolean, topics?: TopicsConfig) =>
+      pageOf(
+        {
+          ...homeOf([...PEOPLE, ...device]),
+          user: { id: "user-ben", is_admin: isAdmin },
+        },
+        configOf(topics),
+      );
+    expect(written(see(true)).filter((line) => line.includes("Whose is it?"))).toHaveLength(1);
+    const owners = { [name.toLowerCase()]: "person.ada" };
+    expect(written(see(true, { owners })).join()).toContain("Belongs to Ada");
+    for (const topics of [undefined, { owners }]) {
+      const others = see(false, topics);
+      expect(JSON.stringify([written(others), others.lines])).not.toMatch(secret);
+      expect(restOf(others.hass, others.discovery)).toBeUndefined();
+    }
   });
 });
 

@@ -7,6 +7,7 @@ import {
   type FixtureEntity,
 } from "../../test/fixture";
 import { browser } from "../../test/homes/parts";
+import { limit } from "../../test/speed";
 import {
   browsersOf,
   buildHome,
@@ -416,4 +417,76 @@ describe("what a room shows of a device", () => {
     const room = living([LAMP, { id: "camera.yard", ...yard }, { id: "light.yard", ...yard }]);
     expect(room.devices).toEqual(["camera.yard"]);
   });
+});
+
+it("keeps the temperature of a heat pump that counts the steps of its valve", () => {
+  const ofPump = (id: string, attributes: Record<string, unknown>): FixtureEntity => ({
+    ...{ id, device: "pump", area: "living", attributes },
+  });
+  const room = living([
+    ofPump("climate.pump", {}),
+    ofPump("sensor.pump_valve", { unit_of_measurement: "steps" }),
+    ofPump("sensor.pump_temperature", cls("temperature")),
+    ofPump("sensor.pump_humidity", cls("humidity")),
+  ]);
+  expect(room).toMatchObject({
+    temperature: "sensor.pump_temperature",
+    humidity: "sensor.pump_humidity",
+  });
+});
+
+it("reads a device of many sensors without a delay", () => {
+  const sensors = Array.from({ length: 500 }, (_, index) => ({
+    ...{ id: `sensor.box_${index}`, device: "box", key: `value_${index}`, area: "living" },
+    attributes: cls(index % 2 === 0 ? "temperature" : "power"),
+  }));
+  const hass = fixtureHass({ living: "Living room" }, sensors);
+  const times = Array.from({ length: 5 }, () => {
+    const start = performance.now();
+    buildHome(hass, config);
+    return performance.now() - start;
+  });
+  expect(Math.min(...times)).toBeLessThan(limit(20));
+});
+
+it("takes no temperature of a body for that of a room", () => {
+  const temperature = (device: string, key: string): FixtureEntity => ({
+    id: `sensor.${device}_${key}`,
+    device,
+    key,
+    area: "bedroom",
+    attributes: { device_class: "temperature" },
+  });
+  const pulse = {
+    id: "sensor.ring_pulse",
+    device: "ring",
+    area: "bedroom",
+    attributes: { unit_of_measurement: "bpm" },
+  };
+  const of = (...entities: FixtureEntity[]): unknown =>
+    buildHome(
+      fixtureHass({ bedroom: "Bedroom" }, [{ id: "light.lamp", area: "bedroom" }, ...entities]),
+      { type: "custom:full-house" },
+    ).rooms[0]!.temperature;
+  // A radar for presence feels a pulse as well, and measures the room.
+  expect(of(temperature("ring", "temperature"), pulse)).toBe("sensor.ring_temperature");
+  expect(of(temperature("ring", "body_temperature"), pulse)).toBeUndefined();
+  expect(of(temperature("ring", "wrist_temperature"))).toBeUndefined();
+  const steps = { ...pulse, id: "sensor.ring_steps", attributes: { unit_of_measurement: "steps" } };
+  for (const key of ["temperature", ""])
+    expect(of(temperature("ring", key), steps)).toBeUndefined();
+  const breath = { ...pulse, id: "sensor.ring_breath", key: "respiratory_rate", attributes: {} };
+  expect(of(temperature("ring", "temperature"), pulse, breath)).toBeUndefined();
+  const presence = {
+    ...pulse,
+    id: "binary_sensor.ring_presence",
+    attributes: { device_class: "occupancy" },
+  };
+  expect(of(temperature("ring", "temperature"), pulse, breath, presence)).toBe(
+    "sensor.ring_temperature",
+  );
+  expect(of(temperature("band", "skin_temperature"))).toBeUndefined();
+  expect(of(temperature("band", "skin_temperature"), temperature("wall", "air"))).toBe(
+    "sensor.wall_air",
+  );
 });

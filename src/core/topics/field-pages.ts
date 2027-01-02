@@ -1,6 +1,6 @@
 /** What the pages of fields of life have in common: Projects, Technology, what is good to know. */
 import { relative } from "../ago";
-import type { FullHouseConfig, PageField } from "../config";
+import type { FullHouseConfig, NamedTopic, PageField } from "../config";
 import { NOTE_FIELDS } from "../discovery/notes";
 import type { FieldTopic, Origin } from "../discovery/field-topics";
 import { integrationName } from "../found/rest";
@@ -33,7 +33,7 @@ export const fieldsOf = (topic: FieldTopic): PageField[] => FIELDS_OF[topic];
 export const nameOfPageField = (
   hass: HomeAssistant,
   { topics }: FullHouseConfig,
-  name: PageField,
+  name: NamedTopic,
 ): string => topics?.names?.[name]?.trim() || t(hass, `field_${name}`);
 
 export function nameOfFieldTopic(

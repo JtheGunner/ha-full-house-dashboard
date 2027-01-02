@@ -1,3 +1,4 @@
+import { ADA, BEN, DOUBTS, homeWith, measured, phone, scale, watch } from "../../test/activity";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import { largeHome } from "../../test/homes/large-home";
@@ -1910,5 +1911,119 @@ describe("the popup of a vehicle", () => {
     expect(rows).toContain("switch.car_charging");
     const all = JSON.stringify([...rows, ...own, everythingIn(popup)]);
     expect(all).not.toMatch(/device_tracker|address|Somewhere/);
+  });
+});
+
+describe("the popup of a device that tells about a person", () => {
+  const entities = [
+    ...phone("phone", "4711"),
+    measured("phone", "battery", "80", { unit: "%", kind: "battery", platform: "mobile_app" }),
+    ADA,
+    BEN,
+  ];
+  const offered = async (user: string, isAdmin = false): Promise<string> => {
+    const hass = homeWith(entities, { user, isAdmin });
+    const popup = await open(hass, { entityId: "device_tracker.phone" });
+    const cards = findAll<EmbeddedCard>(popup, "fh-embedded-card").map(({ config }) => config);
+    return JSON.stringify(cards);
+  };
+
+  it("offers the values to that person, and the battery to everybody", async () => {
+    expect(await offered("ada")).toContain("sensor.phone_steps");
+    for (const isAdmin of [false, true]) {
+      const cards = await offered("ben", isAdmin);
+      expect(cards).toContain("sensor.phone_battery");
+      expect(cards).not.toMatch(/phone_(steps|distance)/);
+    }
+  });
+
+  it("lists them among what it only tells for that person alone", async () => {
+    const ids = ["sensor.phone_battery", "sensor.phone_steps"];
+    const told = async (user: string): Promise<string> => {
+      const popup = await open(homeWith(entities, { user }), {
+        title: "Phone",
+        icon: "mdi:cellphone",
+        readings: ids,
+      });
+      const list = find(popup, "fh-reading-list") as HTMLElement & { lines: { entity: string }[] };
+      return list.lines.map(({ entity }) => entity).join();
+    };
+    expect(await told("ada")).toMatch(/phone_steps.*phone_distance/);
+    expect(await told("ben")).toBe("sensor.phone_battery");
+  });
+
+  it.each(DOUBTS)("offers nothing more to others with %s", async (_, doubts) => {
+    const battery = (device: string) =>
+      measured(device, "battery", "80", { unit: "%", kind: "battery" });
+    const devices = {
+      scale: scale(),
+      watch: watch().filter(({ device }) => device === "watch"),
+      phone: phone(),
+    };
+    for (const [device, own] of Object.entries(devices))
+      for (const owners of [undefined, { [device]: "person.ada" }]) {
+        const all = [...own, ...doubts(device), battery(device), ADA, BEN];
+        const offeredTo = async (user: string): Promise<string[]> => {
+          const hass = homeWith(all, { user });
+          openPopup(
+            hass,
+            { type: "custom:full-house", ...(owners && { topics: { owners } }) },
+            { entityId: `sensor.${device}_battery` },
+          );
+          const popup = document.querySelector<FullHousePopup>("fh-popup")!;
+          await popup.updateComplete;
+          const cards = findAll<EmbeddedCard>(popup, "fh-embedded-card");
+          const text = JSON.stringify(cards.map(({ config }) => config));
+          popup.remove();
+          return all.map(({ id }) => id).filter((id) => text.includes(`"${id}"`));
+        };
+        const forEverybody = [`sensor.${device}_battery`, `device_tracker.${device}`];
+        const isOther = (id: string): boolean => !forEverybody.includes(id);
+        expect((await offeredTo("ben")).filter(isOther)).toEqual([]);
+        if (owners) expect((await offeredTo("ada")).filter(isOther)).not.toEqual([]);
+      }
+  });
+
+  it("shows others nothing more when the steps are hidden", async () => {
+    const steps = "sensor.phone_steps";
+    const isHiddenInRegistry = entities.map((entity) =>
+      entity.id === steps ? { ...entity, hidden: true } : entity,
+    );
+    const floors = measured("phone", "floors", "4", { unit: "floors", platform: "mobile_app" });
+    const ways: [FixtureEntity[], FullHouseConfig["hide"]][] = [
+      [isHiddenInRegistry, undefined],
+      [entities, [steps]],
+      [entities, [{ entity: steps }]],
+    ];
+    for (const [all, hide] of ways)
+      for (const entityId of ["device_tracker.phone", "sensor.phone_battery"])
+        for (const user of ["ada", "ben"]) {
+          const hass = homeWith([...all, floors], { user });
+          openPopup(hass, { type: "custom:full-house", hide }, { entityId });
+          const popup = document.querySelector<FullHousePopup>("fh-popup")!;
+          await popup.updateComplete;
+          const cards = JSON.stringify(
+            findAll<EmbeddedCard>(popup, "fh-embedded-card").map(({ config }) => config),
+          );
+          expect(/phone_(distance|floors)/.test(cards)).toBe(user === "ada");
+          expect(cards).not.toContain(steps);
+        }
+  });
+
+  it("names them only to that person in the list of what the device tells", async () => {
+    const readings = ["sensor.phone_battery", "sensor.phone_steps"];
+    const told = async (user: string, isAdmin = false): Promise<string> => {
+      const hass = homeWith(entities, { user, isAdmin });
+      const popup = await open(hass, { title: "Phone", icon: "mdi:cellphone", readings });
+      const list = find<FullHousePopup>(popup, "fh-reading-list");
+      await list.updateComplete;
+      return findAll(list, ".line").map(textOf).join("\n");
+    };
+    expect(await told("ada")).toContain("4711");
+    for (const isAdmin of [false, true]) {
+      const lines = await told("ben", isAdmin);
+      expect(lines).toContain("80");
+      expect(lines).not.toMatch(/4711|steps|distance/i);
+    }
   });
 });

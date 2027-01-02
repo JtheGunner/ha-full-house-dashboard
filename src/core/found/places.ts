@@ -7,12 +7,12 @@ import type { Thing } from "../discovery/inventory";
 import type { FieldName } from "../discovery/meanings";
 import type { Rated } from "../discovery/rating";
 import { t } from "../i18n";
-import { fieldsOf, isFieldTopic, nameOfFieldTopic } from "../topics/field-pages";
+import { fieldsOf, isFieldTopic, nameOfFieldTopic, nameOfPageField } from "../topics/field-pages";
 import { TOPIC_LOOKS } from "../topics/summary";
 import type { HomeAssistant } from "../types";
 
 /** People and fields have a heading of their own, because no topic decides about them. */
-export type Place = Tile["topic"] | FieldTopic | "today" | "people" | "fields";
+export type Place = Tile["topic"] | FieldTopic | "activity" | "today" | "people" | "fields";
 
 /** Where to find an entity again, built once per discovery. */
 export interface Index {
@@ -28,10 +28,10 @@ export function indexOf(discovery: Discovery): Index {
   const known = indexes.get(discovery);
   if (known) return known;
   const index: Index = {
-    rated: new Map(discovery.rated.flatMap((item) => item.entities.map((id) => [id, item]))),
+    rated: new Map(discovery.recognised.flatMap((item) => item.entities.map((id) => [id, item]))),
     doubts: new Set(discovery.doubts.map(({ entity }) => entity)),
     leftWhole: new Set(
-      discovery.rated
+      discovery.recognised
         .filter((item) => isWhole(item) && item.reasons.includes("left_out"))
         .map(({ thing }) => thing.id),
     ),
@@ -62,9 +62,12 @@ export const placeOf = (
 export const isBrowser = (hass: HomeAssistant, id: string): boolean =>
   hass.states[id] !== undefined && BROWSERS.has(hass.entities[id]?.platform ?? "");
 
-/** The list of a new installation counts, but is not enough for Today. */
-export const isMissingInToday = ({ layout }: Discovery, { ability }: Rated): boolean =>
-  topicOf(ability) === "today" && !layout.today;
+/**
+ * The list of a new installation counts, but is not enough for Today. What only its owner sees there
+ * is not missing.
+ */
+export const isMissingInToday = ({ layout, rated }: Discovery, item: Rated): boolean =>
+  topicOf(item.ability) === "today" && !layout.today && rated.includes(item);
 
 /** The page of a field, where it has one. */
 export const placeOfField = ({ layout }: Discovery, name: FieldName): Place =>
@@ -73,6 +76,7 @@ export const placeOfField = ({ layout }: Discovery, name: FieldName): Place =>
 
 export function placeName(hass: HomeAssistant, config: FullHouseConfig, place: Place): string {
   if (place === "fields") return t(hass, "found_no_page");
+  if (place === "activity") return nameOfPageField(hass, config, place);
   if (isFieldTopic(place)) return nameOfFieldTopic(hass, config, place);
   return t(hass, place === "today" || place === "people" ? place : TOPIC_LOOKS[place].name);
 }

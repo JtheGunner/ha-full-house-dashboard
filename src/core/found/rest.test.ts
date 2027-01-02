@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
-import { page, pageOf } from "../../../test/found";
+import { configOf, page, pageOf } from "../../../test/found";
 import { largeHome } from "../../../test/homes/large-home";
 import type { HomeAssistant } from "../types";
 import { restOf } from "./rest";
@@ -96,5 +96,22 @@ describe("the rest", () => {
     expect(sourcesOf(entities, true)).toMatchObject([{ count: 3 }]);
     expect(sourcesOf(entities)).toMatchObject([{ count: 1, devices: [{ id: "fan" }] }]);
     expect(sourcesOf([heart])).toBeUndefined();
+  });
+
+  it("says nothing of a device that the user gave to a person, except to that person", () => {
+    const entities = [
+      value("band"),
+      value("fan"),
+      { id: "person.ada", attributes: { user_id: "user-ada" } },
+    ];
+    const counted = (id: string, isAdmin = false) => {
+      const hass = { ...fixtureHass({}, entities), user: { id, is_admin: isAdmin } };
+      const topics = { owners: { band: "person.ada" } };
+      const devices = restOf(hass, pageOf(hass, configOf(topics)).discovery)!.sources[0]!.devices!;
+      return devices.map((device) => device.id).sort();
+    };
+    expect(counted("user-ben")).toEqual(["fan"]);
+    expect(counted("user-ada")).toEqual(["band", "fan"]);
+    expect(counted("user-ben", true)).toEqual(["band", "fan"]);
   });
 });

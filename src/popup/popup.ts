@@ -28,6 +28,7 @@ import { machineFor } from "../core/discovery/discovery";
 import { todaySources } from "../core/discovery/layout";
 import type { Rated } from "../core/discovery/rating";
 import { EveryMinute } from "../core/every-minute";
+import { isHiddenValue } from "../core/discovery/personal";
 import { deviceEntities, type Home, looseMembers, roomOf } from "../core/home-model";
 import { t, type LocaleKey } from "../core/i18n";
 import { iconOfEntity } from "../core/entity-icons";
@@ -679,8 +680,11 @@ export class FullHousePopup extends LitElement {
     const [first] = readings;
     const isOneDevice = new Set(readings.map((id) => hass.entities[id]?.device_id)).size === 1;
     const more = isOneDevice && first ? deviceEntities(hass, first, this.dashboard.hide) : [];
+    const discovery = discoveryFor(hass, this.dashboard);
     const ids = new Set([...readings, ...more.filter(onlyTells)]);
-    const told = [...ids].filter((id) => !this.hidesPlace(hass, id));
+    const told = [...ids].filter(
+      (id) => !this.hidesPlace(hass, id) && !isHiddenValue(hass, discovery, id),
+    );
     const lines = told.map((entity) => ({
       entity,
       name: isOneDevice ? nameOnDevice(hass, entity) : nameOfDevice(hass, entity),
@@ -962,9 +966,12 @@ export class FullHousePopup extends LitElement {
     const all = new Set(parts.flatMap((id) => deviceEntities(hass, id, hide, true)));
     const keys = this.keys(hass, entityId);
     const tracked = trackedDevice(hass, entityId);
+    const discovery = discoveryFor(hass, this.dashboard);
     const entries = [...all]
       .filter((id) => !shown.includes(id) && !parts.includes(id) && !keys.includes(id))
       .filter((id) => !this.isReadOnly || onlyTells(id))
+      // A watch tells about one person, also where its battery or its position was opened.
+      .filter((id) => !isHiddenValue(hass, discovery, id))
       // Where a vehicle or an animal is stands nowhere but as "at home" or "away".
       .filter((id) => !tracked?.places.has(id) && !this.hidesPlace(hass, id))
       .map((id) => hass.entities[id]!);
@@ -982,7 +989,10 @@ export class FullHousePopup extends LitElement {
     if (isSetting && offered.listed.length === 0) return { listed: offered.rest, rest: [] };
     if (!readings) return offered;
     const known =
-      this.readings.get(entityId) ?? readings.filter((id) => !isUnavailable(hass.states[id]));
+      this.readings.get(entityId) ??
+      readings.filter(
+        (id) => !isUnavailable(hass.states[id]) && !isHiddenValue(hass, discovery, id),
+      );
     this.readings.set(entityId, known);
     const rest = [...offered.listed, ...offered.rest].filter((id) => !known.includes(id));
     return { listed: known, rest };

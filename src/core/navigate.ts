@@ -13,6 +13,7 @@ export const TOPIC_PATHS = {
   technology: "topic-technology",
   projects_technology: "topic-projects-technology",
   good_to_know: "topic-good-to-know",
+  activity: "topic-activity",
   unassigned: "topic-unassigned",
   found: "topic-found",
 } as const;
