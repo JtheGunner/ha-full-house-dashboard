@@ -127,11 +127,54 @@ async function differenceOf(
   return patches.join("\n\n");
 }
 
+interface Clock {
+  isLate: () => boolean;
+  /** Nobody waits for the work any more when the time is up. */
+  inTime: <T>(work: () => Promise<T>, late: T) => Promise<T>;
+  stop: () => void;
+}
+
+/** One deadline for all that is done with it, or none. */
+function clockFor(seconds?: number): Clock {
+  let isLate = false;
+  let timer: NodeJS.Timeout | undefined;
+  const timeIsUp = new Promise<void>((resolve) => {
+    if (seconds === undefined) return;
+    timer = setTimeout(() => {
+      isLate = true;
+      resolve();
+    }, seconds * 1000);
+  });
+  return {
+    isLate: () => isLate,
+    async inTime(work, late) {
+      if (isLate) return late;
+      const working = work();
+      working.catch(() => undefined);
+      return Promise.race([working, timeIsUp.then(() => late)]);
+    },
+    stop: () => clearTimeout(timer),
+  };
+}
+
 /**
  * Finds what changed in Home Assistant: first whether the core or the frontend did it, then between
  * which builds, then which commits of these have to do with what is broken.
  */
 export async function findCause(verdict: Verdict, given: CauseSteps): Promise<Cause> {
+  const clock = clockFor(given.seconds);
+  try {
+    return await searchWith(clock, verdict, given);
+  } finally {
+    clock.stop();
+  }
+}
+
+async function searchWith(
+  { isLate, inTime }: Clock,
+  verdict: Verdict,
+  given: CauseSteps,
+): Promise<Cause> {
   const { before: knownGood, after: knownBad } = verdict.comparison;
   const reasons = new Set(verdict.reasons.map(keyOf));
   const builds = new Map<string, Build>([
@@ -148,22 +191,6 @@ export async function findCause(verdict: Verdict, given: CauseSteps): Promise<Ca
     ...(tests.length > 0 && { onlyTests: tests }),
   };
 
-  let isLate = false;
-  let clock: NodeJS.Timeout | undefined;
-  const timeIsUp = new Promise<void>((resolve) => {
-    if (given.seconds === undefined) return;
-    clock = setTimeout(() => {
-      isLate = true;
-      resolve();
-    }, given.seconds * 1000);
-  });
-  /** Nobody waits for it any more when the time is up. */
-  const inTime = async <T>(work: () => Promise<T>, late: T): Promise<T> => {
-    if (isLate) return late;
-    const working = work();
-    working.catch(() => undefined);
-    return Promise.race([working, timeIsUp.then(() => late)]);
-  };
   const { upstream, difference = installedDifference, between: listBetween } = given;
   const steps = {
     ...given,
@@ -216,7 +243,7 @@ export async function findCause(verdict: Verdict, given: CauseSteps): Promise<Ca
   };
   const half = await findHalf();
 
-  const isHalfLate = isLate;
+  const isHalfLate = isLate();
   const between = await inTime(
     async () => (listBetween ?? nightsBetween)(knownGood, knownBad),
     [] as string[],
@@ -252,8 +279,7 @@ export async function findCause(verdict: Verdict, given: CauseSteps): Promise<Ca
     }
   }
   const diff = await differenceOf(commits, { good, bad }, steps);
-  clearTimeout(clock);
-  if (isLate) notes.unshift("the time was up before the search had ended");
+  if (isLate()) notes.unshift("the time was up before the search had ended");
 
   const both = isHalfLate ? "The core or the frontend" : "The core and the frontend together";
   const what = half ? `The ${half}` : both;
