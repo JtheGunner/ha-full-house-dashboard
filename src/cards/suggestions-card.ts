@@ -22,6 +22,7 @@ export class SuggestionsCard extends FullHouseCard<FullHouseCardConfig> {
 
   private count = 0;
   private quietUntil = Infinity;
+  private quiet: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     super();
@@ -32,16 +33,29 @@ export class SuggestionsCard extends FullHouseCard<FullHouseCardConfig> {
   override connectedCallback(): void {
     super.connectedCallback();
     this.quietUntil = Date.now() + QUIET_MS;
+    clearTimeout(this.quiet);
+    // In a home where nothing changes, there is no new state that could start it.
+    this.quiet = setTimeout(() => this.askForPast(), QUIET_MS);
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    clearTimeout(this.quiet);
+  }
+
+  /** With every new state, and every minute without one. */
+  override requestUpdate(name?: PropertyKey, old?: unknown): void {
+    super.requestUpdate(name, old);
+    if (name === undefined || name === "hass") this.askForPast();
   }
 
   /**
    * It is on the home view of every dashboard, so it also asks what belongs together. What the user
    * hides and what belongs to a person is not read.
    */
-  override requestUpdate(name?: PropertyKey, old?: unknown): void {
-    super.requestUpdate(name, old);
+  private askForPast(): void {
     const { hass } = this;
-    if (name !== "hass" || !hass || !this.isConnected || !this.config || this.preview) return;
+    if (!hass || !this.isConnected || !this.config || this.preview) return;
     if (!this.isLookKnown || Date.now() < this.quietUntil) return;
     const hidden = entityIdSet(this.dashboard.hide);
     const { all } = this.discovery(hass).privateOwners;

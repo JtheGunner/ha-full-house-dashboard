@@ -171,19 +171,28 @@ describe("the relations", () => {
 
   it("stay when a device is only unavailable, which is not asked for", async () => {
     const entities = roomsWithSensors(2);
-    entities.find(({ id }) => id === "light.lamp_1")!.state = "unavailable";
+    entities.find(({ id }) => id === "sensor.illuminance_1")!.state = "unavailable";
     const { hass, asked } = server(entities);
     const store = await open();
     store.askForRelations(hass);
     await settle();
     const count = asked.length;
-    expect(asked.flatMap(({ entity_ids }) => entity_ids)).not.toContain("light.lamp_1");
+    expect(asked.flatMap(({ entity_ids }) => entity_ids)).not.toContain("sensor.illuminance_1");
     vi.advanceTimersByTime(HOUR);
     const states = { ...hass.states };
-    states["light.lamp_1"] = { ...states["light.lamp_1"]!, state: "on" };
+    states["sensor.illuminance_1"] = { ...states["sensor.illuminance_1"]!, state: "20" };
     store.askForRelations({ ...hass, states, entities: { ...hass.entities } });
     await settle();
     expect(asked).toHaveLength(count);
+  });
+
+  it("read the past of a lamp that has no power at the moment", async () => {
+    const entities = roomsWithSensors(2);
+    entities.find(({ id }) => id === "light.lamp_1")!.state = "unavailable";
+    const { hass, asked } = server(entities);
+    (await open()).askForRelations(hass);
+    await settle();
+    expect(asked.flatMap(({ entity_ids }) => entity_ids)).toContain("light.lamp_1");
   });
 
   it("never read what the caller calls private", async () => {

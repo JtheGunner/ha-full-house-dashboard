@@ -89,8 +89,12 @@ export function relevantEntities(
   return relevant.sort((a, b) => (a.id < b.id ? -1 : 1));
 }
 
-export const isAvailable = (hass: HomeAssistant, { id }: Recorded): boolean =>
-  (hass.states[id]?.state ?? "unavailable") !== "unavailable";
+/**
+ * Whether its past is worth reading now. That of a lamp always is: without power it is unavailable,
+ * and just that tells which switch gives it its power.
+ */
+export const isWorthReading = (hass: HomeAssistant, { id, kind }: Recorded): boolean =>
+  kind === "light" || (hass.states[id]?.state ?? "unavailable") !== "unavailable";
 
 function valueOf(kind: Kind, state: unknown): number {
   if (typeof state !== "string") return UNKNOWN;

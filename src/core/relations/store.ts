@@ -7,7 +7,7 @@ import { isRecord } from "../config";
 import type { HomeAssistant } from "../types";
 import { calculate } from "./calculate";
 import { Pace } from "./pace";
-import { addRow, isAvailable, isMeasured, type IsPrivate, relevantEntities } from "./recording";
+import { addRow, isWorthReading, isMeasured, type IsPrivate, relevantEntities } from "./recording";
 import { dropFound, type Found, keepFound, readFound, signatureOf } from "./remembered-relations";
 import type { Change, Recorded, Recording, Relation } from "./types";
 
@@ -105,9 +105,9 @@ async function find(
 ): Promise<void> {
   const { signal } = job;
   try {
-    const available = relevant.filter((entity) => isAvailable(hass, entity));
+    const readable = relevant.filter((entity) => isWorthReading(hass, entity));
     const relations =
-      available.length === 0 ? [] : await calculate(await record(hass, available, signal), signal);
+      readable.length === 0 ? [] : await calculate(await record(hass, readable, signal), signal);
     signal.throwIfAborted();
     found = { relations, entities, calculatedAt: Date.now() };
     keepFound(found);

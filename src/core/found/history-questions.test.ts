@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, lampWithSwitch, PAIR, type FixtureEntity } from "../../../test/fixture";
 import { adminOf, AREAS, configOf, pageOf, press, written } from "../../../test/found";
+import { watch } from "../../../test/activity";
 import { machine, socket } from "../../../test/homes/parts";
 import { withState } from "../../../test/mount";
 import { validateConfig, type FullHouseConfig, type TopicsConfig } from "../config";
@@ -173,4 +174,25 @@ describe("a lamp and its switch, told by their past", () => {
     store.relations = [found("feeds", "light.second_switch", lampId)];
     expect(asked(withState(alone, switchId, "off"))).toEqual([]);
   });
+});
+
+it("names no device that tells about a person by now", () => {
+  const stairs: FixtureEntity = {
+    id: "binary_sensor.stairs",
+    device: "stairs",
+    area: "hall",
+    attributes: { device_class: "motion" },
+  };
+  const worn: FixtureEntity = {
+    id: "binary_sensor.worn",
+    device: "watch",
+    attributes: { device_class: "motion" },
+  };
+  store.relations = [found("same_room", worn.id, stairs.id)];
+  const roomsIn = (...others: FixtureEntity[]): string[] =>
+    pageOf(homeWith([stairs, worn, ...others]))
+      .lines.filter(({ group }) => group === "rooms")
+      .map(({ key }) => key);
+  expect(roomsIn()).toEqual(["room watch"]);
+  expect(roomsIn(...watch())).toEqual([]);
 });

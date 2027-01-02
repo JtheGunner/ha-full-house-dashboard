@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
-import { addRow, isAvailable, relevantEntities, UNKNOWN } from "./recording";
+import { addRow, isWorthReading, relevantEntities, UNKNOWN } from "./recording";
 import type { Change, Kind } from "./types";
 
 const classed = (id: string, device_class: string, more: Partial<FixtureEntity> = {}) => ({
@@ -98,10 +98,12 @@ describe("the relevant entities", () => {
   it("contain what is unavailable, which is told apart", () => {
     const hass = fixtureHass({}, [
       { id: "light.a", state: "unavailable" },
-      { id: "light.b", state: "unknown" },
+      { id: "switch.b", state: "unavailable" },
+      { id: "switch.c", state: "unknown" },
     ]);
     const entities = relevantEntities(hass);
-    expect(entities.map((entity) => isAvailable(hass, entity))).toEqual([false, true]);
+    // A lamp is unavailable while the switch in the wall is off.
+    expect(entities.map((entity) => isWorthReading(hass, entity))).toEqual([true, false, true]);
   });
 });
 

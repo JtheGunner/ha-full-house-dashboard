@@ -183,4 +183,21 @@ describe("the home view", () => {
     const isPrivate = store.ask.mock.calls[0]![1];
     expect(ENTITIES.map(({ id }) => isPrivate(id))).toEqual([true, false]);
   });
+
+  it("also asks in a home where nothing changes, but not after it was left", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    const open = (): Promise<SuggestionsCard> =>
+      mount<SuggestionsCard>("fh-suggestions-card", {
+        hass: fixtureHass(AREAS, ENTITIES),
+        config: { type: "", dashboard: { type } },
+      });
+    (await open()).remove();
+    vi.advanceTimersByTime(11_000);
+    expect(store.ask).not.toHaveBeenCalled();
+    await open();
+    vi.advanceTimersByTime(9_000);
+    expect(store.ask).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(2_000);
+    expect(store.ask).toHaveBeenCalledOnce();
+  });
 });
