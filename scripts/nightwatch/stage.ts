@@ -183,7 +183,7 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
 
   /** Whether a repair of this break waits for the owner already. Another one would cost the same again. */
   async known(root) {
-    const { markOf, marksOf } = await import("./budget.ts");
+    const { markOf, marksOf, MOST_MARKS } = await import("./budget.ts");
     const { openRepairs } = await import("./open-repair.ts");
     const finding = findingIn(root);
     const marks = marksOf(finding);
@@ -195,13 +195,20 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
       // One shared mark is enough to wait, but the same night can break more than that.
       const known = new Set(waiting.flatMap((repair) => repair.marks));
       const others = finding.verdict.reasons.filter((reason) => !known.has(markOf(reason)));
-      for (const { where } of others) say(`Not named there: ${where}`);
+      // One mark says since when. With all the others used, the list may have been cut.
+      const isCut = waiting.some((repair) => repair.marks.length > MOST_MARKS);
+      const how = isCut ? "Not known whether it is meant there" : "Not named there";
+      for (const { where } of others) say(`${how}: ${where}`);
       const shown = others.slice(0, OTHERS_SHOWN).map(({ where }) => where);
       if (others.length)
         announce(
           "warning",
-          `${others.length} more things are broken that the waiting repair does not name. They are repaired ` +
-            `only after it is merged or closed: ${shown.join("; ")}${others.length > shown.length ? "; and more, see the log" : ""}`,
+          (isCut
+            ? `The waiting repair names only the first ${MOST_MARKS} things that are broken. It is not known ` +
+              `whether it repairs these ${others.length} as well. The next night shows it once that one is merged: `
+            : `${others.length} more things are broken that the waiting repair does not name. They are ` +
+              "repaired only after it is merged or closed: ") +
+            `${shown.join("; ")}${others.length > shown.length ? "; and more, see the log" : ""}`,
         );
     }
     tell("repaired", waiting.length ? "yes" : "no");

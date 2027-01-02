@@ -236,6 +236,23 @@ describe("what is asked before the key is there", { timeout: 60_000 }, () => {
     expect(both.stdout).toContain("pull/6");
   });
 
+  it("does not say that a full list of marks leaves something out", async () => {
+    const finding = findingHere();
+    const [reason] = finding.verdict.reasons;
+    finding.verdict.reasons = Array.from({ length: 53 }, (_, index) => ({
+      ...reason!,
+      where: `card-${index + 1}`,
+    }));
+    writeFileSync(join(root, "watch/finding.json"), JSON.stringify(finding));
+    const { stdout, told } = await ask("known", { "pulls?": pulls(marksOf(finding)) });
+    expect(told).toBe("repaired=yes\n");
+    const warning = /^::warning::.*$/m.exec(stdout)?.[0];
+    expect(warning).toContain("names only the first 50");
+    expect(warning).toContain("not known");
+    expect(warning).toContain("card-51; card-52; card-53");
+    expect(stdout).not.toMatch(/does not name|Not named/);
+  });
+
   it("is no reason to wait when it is another break", async () => {
     expect((await ask("known", { "pulls?": pulls(["0123456789abcdef"]) })).told).toBe(
       "repaired=no\n",

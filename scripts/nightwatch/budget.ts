@@ -128,7 +128,8 @@ export async function withinBudget<T extends { dollars: number }>(
 
 export class BudgetReached extends Error {}
 
-const MOST_MARKS = 50;
+/** So many things that a break affects are named, and no more. */
+export const MOST_MARKS = 50;
 
 const markFor = (text: string): string =>
   createHash("sha256").update(text).digest("hex").slice(0, 16);
