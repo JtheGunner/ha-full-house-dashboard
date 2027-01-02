@@ -204,13 +204,14 @@ describe("what is asked before the key is there", { timeout: 60_000 }, () => {
   };
   const findingHere = (): Finding =>
     JSON.parse(readFileSync(join(root, "watch/finding.json"), "utf8")) as Finding;
-  const pulls = (marks: string[]): string =>
-    JSON.stringify([
-      {
-        ...{ html_url: "https://github.com/a/b/pull/5", body: `Text\n\n${lineFor(marks)}` },
+  const pulls = (...all: string[][]): string =>
+    JSON.stringify(
+      all.map((marks, index) => ({
+        ...{ html_url: `https://github.com/a/b/pull/${5 + index}` },
+        body: `Text\n\n${lineFor(marks)}`,
         head: { ref: "fix/night-watch-0123456789", repo: { full_name: "a/b" } },
-      },
-    ]);
+      })),
+    );
 
   it("is whether a repair of this break waits already, which then is enough", () => {
     const { status, stdout, told } = ask("known", { "pulls?": pulls(marksOf(findingHere())) });
@@ -218,6 +219,27 @@ describe("what is asked before the key is there", { timeout: 60_000 }, () => {
     expect(told).toBe("repaired=yes\n");
     expect(stdout).toContain("::notice::");
     expect(stdout).toContain("https://github.com/a/b/pull/5");
+    expect(stdout).not.toContain("::warning::");
+  });
+
+  it("names what such a repair says nothing about", () => {
+    const finding = findingHere();
+    const [since, first] = marksOf(finding);
+    const [reason] = finding.verdict.reasons;
+    finding.verdict.reasons.push({ ...reason!, where: "b-card ::error::x" });
+    writeFileSync(join(root, "watch/finding.json"), JSON.stringify(finding));
+    const other = marksOf(finding)[2]!;
+    const { stdout, told } = ask("known", { "pulls?": pulls([since!, first!]) });
+    expect(told).toBe("repaired=yes\n");
+    const warning = /^::warning::.*$/m.exec(stdout)?.[0];
+    expect(warning).toContain("b-card");
+    expect(warning).not.toContain(reason!.where);
+    expect(stdout).not.toMatch(/^::error/m);
+    rmSync(join(root, "bin"), { recursive: true });
+    // One that waits for it as well is enough.
+    const both = ask("known", { "pulls?": pulls([since!, first!], [other]) });
+    expect(both.stdout).not.toContain("::warning::");
+    expect(both.stdout).toContain("pull/6");
   });
 
   it("is no reason to wait when it is another break", () => {

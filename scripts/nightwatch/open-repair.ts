@@ -22,23 +22,29 @@ interface Pull {
   head: { ref: string; repo: { full_name: string } | null };
 }
 
-/** The address of an open repair that shares a mark. Throws when GitHub does not name all that are open. */
-export function openRepairFor(
-  marks: string[],
-  { repository, api = askGitHub }: { repository: string; api?: Api },
-): string | undefined {
+export interface OpenRepair {
+  url: string;
+  marks: string[];
+}
+
+/** The open pull requests of the night watch. Throws when GitHub does not name all that are open. */
+export function openRepairs({
+  repository,
+  api = askGitHub,
+}: {
+  repository: string;
+  api?: Api;
+}): OpenRepair[] {
+  const found: OpenRepair[] = [];
   for (let page = 1; page <= MOST_PAGES; page += 1) {
     const path = `repos/${repository}/pulls?state=open&per_page=${PAGE}&page=${page}`;
     const pulls = JSON.parse(api(path).toString("utf8")) as Pull[];
-    const found = pulls.find(
-      ({ body, head }) =>
-        // A copy of the repository can have a branch of the same name.
-        head.repo?.full_name === repository &&
-        BRANCH.test(head.ref) &&
-        marksIn(body ?? "").some((mark) => marks.includes(mark)),
+    const own = pulls.filter(
+      // A copy of the repository can have a branch of the same name.
+      ({ head }) => head.repo?.full_name === repository && BRANCH.test(head.ref),
     );
-    if (found) return found.html_url;
-    if (pulls.length < PAGE) return undefined;
+    found.push(...own.map(({ html_url: url, body }) => ({ url, marks: marksIn(body ?? "") })));
+    if (pulls.length < PAGE) return found;
   }
   throw new Error("There are more open pull requests than can be looked at");
 }

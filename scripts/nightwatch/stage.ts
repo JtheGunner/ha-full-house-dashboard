@@ -32,6 +32,8 @@ import { gitIn, supportedVersions } from "./worktrees.ts";
 const REPOSITORY = fileURLToPath(new URL("../../", import.meta.url));
 const WATCH = fileURLToPath(new URL("./watch.ts", import.meta.url));
 const BRANCH = "fix/night-watch";
+/** In one line on the page of the run. The log names all. */
+const OTHERS_SHOWN = 10;
 
 const project = async (): Promise<Project> => {
   const { DASHBOARD } = await import("./watch.ts");
@@ -181,12 +183,28 @@ const STAGES: Record<string, (root: string) => Promise<void>> = {
 
   /** Whether a repair of this break waits for the owner already. Another one would cost the same again. */
   async known(root) {
-    const { marksOf } = await import("./budget.ts");
-    const { openRepairFor } = await import("./open-repair.ts");
-    const repository = needed("GITHUB_REPOSITORY");
-    const url = openRepairFor(marksOf(findingIn(root)), { repository });
-    if (url) announce("notice", `A repair of this break waits for you, so none is made: ${url}`);
-    tell("repaired", url ? "yes" : "no");
+    const { markOf, marksOf } = await import("./budget.ts");
+    const { openRepairs } = await import("./open-repair.ts");
+    const finding = findingIn(root);
+    const marks = marksOf(finding);
+    const all = openRepairs({ repository: needed("GITHUB_REPOSITORY") });
+    const waiting = all.filter((repair) => repair.marks.some((mark) => marks.includes(mark)));
+    if (waiting.length) {
+      const addresses = waiting.map(({ url }) => url).join(" ");
+      announce("notice", `A repair of this break waits for you, so none is made: ${addresses}`);
+      // One shared mark is enough to wait, but the same night can break more than that.
+      const known = new Set(waiting.flatMap((repair) => repair.marks));
+      const others = finding.verdict.reasons.filter((reason) => !known.has(markOf(reason)));
+      for (const { where } of others) say(`Not named there: ${where}`);
+      const shown = others.slice(0, OTHERS_SHOWN).map(({ where }) => where);
+      if (others.length)
+        announce(
+          "warning",
+          `${others.length} more things are broken that the waiting repair does not name. They are repaired ` +
+            `only after it is merged or closed: ${shown.join("; ")}${others.length > shown.length ? "; and more, see the log" : ""}`,
+        );
+    }
+    tell("repaired", waiting.length ? "yes" : "no");
   },
 
   /** Fetches what was spent until now. Ends the job when that is not certain, or not enough is left. */

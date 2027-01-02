@@ -130,12 +130,17 @@ export class BudgetReached extends Error {}
 
 const MOST_MARKS = 50;
 
+const markFor = (text: string): string =>
+  createHash("sha256").update(text).digest("hex").slice(0, 16);
+
+export const markOf = ({ kind, where }: Finding["verdict"]["reasons"][number]): string =>
+  markFor(`${kind} ${where}`);
+
 /** What a break is recognized by in the record of the costs: when it began, and each thing it breaks. */
-export const marksOf = ({ verdict, cause }: Finding): string[] =>
-  [
-    `since ${cause.firstBad.id}`,
-    ...verdict.reasons.map(({ kind, where }) => `${kind} ${where}`).slice(0, MOST_MARKS),
-  ].map((text) => createHash("sha256").update(text).digest("hex").slice(0, 16));
+export const marksOf = ({ verdict, cause }: Finding): string[] => [
+  markFor(`since ${cause.firstBad.id}`),
+  ...verdict.reasons.slice(0, MOST_MARKS).map(markOf),
+];
 
 /** What a run was about, for a person who reads the record. */
 export const whatOf = ({ verdict }: Finding): string =>
