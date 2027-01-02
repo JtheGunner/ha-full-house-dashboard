@@ -17,7 +17,7 @@ export interface TopicCards {
   topicTiles: ReadonlySet<unknown>;
   /** The topics whose devices a card of their page lists. */
   topicPages: ReadonlySet<PageTopic>;
-  /** Projects, Technology and Activity, each with a tile or a page. */
+  /** The fields of life and Activity, each with a tile or a page. */
   fieldTopics: ReadonlySet<unknown>;
   /** Whether a card lists the robots that the topic Household has. */
   hasRobots: boolean;
@@ -93,7 +93,12 @@ const PAGE_CARDS: [type: string, topic: PageTopic][] = [
   ["custom:fh-household-card", "household"],
 ];
 const FIELD_CARDS: unknown[] = ["custom:fh-field-card", "custom:fh-field-page-card"];
-const ACTIVITY_CARDS: unknown[] = ["custom:fh-activity-card", "custom:fh-activity-page-card"];
+/** The cards of one field or topic, which need not name it. */
+const OWN_CARDS: [type: string, topic: string][] = [
+  ["custom:fh-energy-page-card", "energy"],
+  ["custom:fh-activity-card", "activity"],
+  ["custom:fh-activity-page-card", "activity"],
+];
 /** The chips of the header that together say what devices of a topic need, beside the hints. */
 const TOPIC_CHIPS: Record<PageTopic, string[]> = {
   household: ["device"],
@@ -163,7 +168,9 @@ function read(saved: SavedDashboard): ShownDashboard {
       ),
       fieldTopics: new Set([
         ...cards.filter(({ type }) => FIELD_CARDS.includes(type)).map(({ topic }) => topic),
-        ...(cards.some(({ type }) => ACTIVITY_CARDS.includes(type)) ? ["activity"] : []),
+        ...OWN_CARDS.filter(([own]) => cards.some(({ type }) => type === own)).map(
+          ([, topic]) => topic,
+        ),
       ]),
       topicPages: new Set(
         PAGE_CARDS.filter(([page]) => cards.some(({ type }) => type === page)).map(

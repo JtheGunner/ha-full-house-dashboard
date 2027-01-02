@@ -755,7 +755,7 @@ describe("the other cards", () => {
     element.hass = withState(hass, "sensor.meter_grid_power", "500");
     await element.updateComplete;
     expect(textOf(find(element, ".figure"))).toBe("500 W");
-    expect(find(await page({ hass, topic: "energy" }), ".page")).toBeTruthy();
+    expect(find(await show("fh-energy-page-card", { hass }), ".page")).toBeTruthy();
     expect((await tile({ hass, ...GOOD_TO_KNOW })).hidden).toBe(true);
     const dashboard = dashboardOf();
     markGenerated(dashboard);

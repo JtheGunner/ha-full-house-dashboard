@@ -385,7 +385,9 @@ function barsOf(items: EnergyItems, state: PrefsState): Bars {
       is: "use",
     };
   const taken = imported.length > 0 ? imported : termsOf([grid.energy]);
-  if (taken.length > 0) return { terms: taken, caption: "week_from_grid", is: "grid" };
+  // While they arrive, the preferences can still name the counter of a meter.
+  const isAwaited = state.is === "loading" && grid.power !== undefined;
+  if (taken.length > 0 || isAwaited) return { terms: taken, caption: "week_from_grid", is: "grid" };
   const counters = consumers.map(({ energy }) => energy);
   return { terms: termsOf(counters), caption: "week_measured", is: "measured" };
 }
@@ -398,7 +400,7 @@ export function weekIds(items: EnergyItems, prefs: PrefsState): string[] {
   return [...new Set([...counters, ...(prefsIn(prefs)?.cost ?? [])])];
 }
 
-/** While the past is being read, the days are there already, so that the page does not jump. */
+/** While the past is being read, days and figures are there already, so that the page does not jump. */
 export function energyWeek(
   hass: HomeAssistant,
   items: EnergyItems,
@@ -407,7 +409,7 @@ export function energyWeek(
   now: Date,
 ): EnergyWeek | undefined {
   const { terms, caption, is } = barsOf(items, prefs);
-  if (terms.length === 0 || sums.is === "failed") return undefined;
+  if ((terms.length === 0 && is === "measured") || sums.is === "failed") return undefined;
   const sumOn = (day: string, of: Term[]): number | undefined =>
     sumOf(of, (id) => (sums.is === "known" ? sums.sums.get(id)?.get(day) : undefined));
   const valueOn = (day: string): number | undefined => {
@@ -430,8 +432,12 @@ export function energyWeek(
     value: number | undefined,
     label: LocaleKey,
     write: (hass: HomeAssistant, value: number) => string,
-  ): Figure[] => (value === undefined ? [] : [figureOf(hass, value, t(hass, label), write)]);
+  ): Figure[] =>
+    value === undefined && sums.is !== "loading"
+      ? []
+      : [figureOf(hass, value, t(hass, label), write)];
   const isMeasured = is === "measured";
+  const sun = solarCounters(items, prefs);
   const cost = distinct(termsOf(prefsIn(prefs)?.cost ?? []));
   return {
     days,
@@ -439,8 +445,10 @@ export function energyWeek(
     figures: [
       // Of devices, it stands beside what they measure now.
       ...(isMeasured ? [] : figure(days.at(-1)?.value, "today", energyText)),
-      ...figure(sumOn(today, solarCounters(items, prefs)), "solar_today", energyText),
-      ...(hass.config?.currency ? figure(sumOn(today, cost), "cost_today", costText) : []),
+      ...(sun.length > 0 ? figure(sumOn(today, sun), "solar_today", energyText) : []),
+      ...(hass.config?.currency && cost.length > 0
+        ? figure(sumOn(today, cost), "cost_today", costText)
+        : []),
     ],
     isMeasured,
   };

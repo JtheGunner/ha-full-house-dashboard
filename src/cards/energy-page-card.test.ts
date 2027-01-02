@@ -1,0 +1,468 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { FixtureEntity } from "../../test/fixture";
+import { device, type Value } from "../../test/homes/topic-pages";
+import { find, findAll, mount, textOf, withState } from "../../test/mount";
+import { topicHass } from "../../test/topics";
+import type { FullHouseConfig } from "../core/config";
+import { markGenerated } from "../core/saved-dashboard";
+import { forgetDashboards } from "../core/shown-dashboard";
+import { forgetDaySums } from "../core/topics/day-sums";
+import { forgetEnergyPrefs } from "../core/topics/energy-prefs";
+import type { HomeAssistant } from "../core/types";
+import type { FullHousePopup } from "../popup/popup";
+import type { EnergyPageCard } from "./energy-page-card";
+import type { FieldCard } from "./field-card";
+
+const PAGE = "fh-energy-page-card";
+const TILE = "fh-field-card";
+const PREFS = "energy/get_prefs";
+const SUMS = "recorder/statistics_during_period";
+const MINUTE = 60_000;
+/** 18:00 in Zurich. */
+const NOW = new Date("2026-03-12T17:00:00Z");
+const TODAY = "2026-03-12";
+const YESTERDAY = "2026-03-11";
+const AREAS = { kitchen: "Kitchen", cellar: "Cellar" };
+const WATT = { device_class: "power", unit_of_measurement: "W" };
+const KWH = { device_class: "energy", unit_of_measurement: "kWh" };
+const PRICE = { unit_of_measurement: "€/kWh" };
+const CARBON = { unit_of_measurement: "gCO2eq/kWh" };
+
+const of = (name: string, values: Value[], rest: Partial<FixtureEntity> = {}): FixtureEntity[] =>
+  device(name, `mystery_${name}`, values, rest);
+const METER_POWER = of("meter", [["grid_power", 400, WATT]]);
+const METER = [...METER_POWER, ...of("meter", [["grid_import", 5000, KWH]])];
+const ROOF = of("roof", [
+  ["solar_power", 1800, WATT],
+  ["solar_energy", 900, KWH],
+]);
+/** Nothing but the preferences knows what this is. */
+const STORE = of("store", [
+  ["battery_power", 0, WATT],
+  ["level", 64, { device_class: "battery", unit_of_measurement: "%" }],
+]);
+const PRICES = of(
+  "prices",
+  [
+    ["current_price", 0.28, PRICE],
+    ["next_hour_price", 0.24, PRICE],
+  ],
+  { service: true },
+);
+const GREEN = of("co2", [["carbon_intensity", 120, CARBON]], { service: true });
+const plug = (name: string, power: number): FixtureEntity[] =>
+  of(
+    name,
+    [
+      ["power", power, WATT],
+      ["energy", 9, KWH],
+    ],
+    { area: "kitchen" },
+  );
+const PLUGS = [
+  ...plug("washer", 1100),
+  ...plug("television", 120),
+  ...plug("fridge", 90),
+  ...plug("server", 85),
+  ...plug("fan", 20),
+  ...plug("charger", 1),
+];
+const FULL = [...METER, ...ROOF, ...STORE, ...PRICES, ...GREEN, ...PLUGS];
+
+const SET_UP = {
+  energy_sources: [
+    {
+      type: "grid",
+      stat_energy_from: "sensor.meter_grid_import",
+      stat_rate: "sensor.meter_grid_power",
+      stat_cost: "shop:cost",
+    },
+    {
+      type: "solar",
+      stat_energy_from: "sensor.roof_solar_energy",
+      stat_rate: "sensor.roof_solar_power",
+    },
+    { type: "battery", stat_soc: "sensor.store_level", stat_rate: "sensor.store_battery_power" },
+  ],
+};
+const midnight = (day: string): number => Date.parse(`${day}T00:00:00+01:00`);
+const rows = (yesterday: number, today: number): object[] => [
+  { start: midnight(YESTERDAY), change: yesterday },
+  { start: midnight(TODAY), change: today },
+];
+const PAST = {
+  "sensor.meter_grid_import": rows(5, 3),
+  "sensor.roof_solar_energy": rows(7, 4),
+  "sensor.washer_energy": rows(2, 1),
+  "sensor.fridge_energy": rows(1, 0.5),
+  "shop:cost": rows(2, 1.5),
+};
+
+/** What Home Assistant answers by the type of the question; an error is a refusal. */
+let answers: Record<string, unknown>;
+const callWS = vi.fn(async ({ type }: { type: string }): Promise<unknown> => {
+  const answer = await answers[type];
+  if (answer instanceof Error) throw answer;
+  return answer;
+});
+const askedFor = (type: string) => callWS.mock.calls.filter(([message]) => message.type === type);
+/** Lets the test say when the answer comes. */
+function later(type: string): (answer: unknown) => void {
+  let answer: (value: unknown) => void = () => undefined;
+  answers[type] = new Promise((resolve) => (answer = resolve));
+  return (value) => answer(value);
+}
+
+const homeOf = (entities: FixtureEntity[], language = "en"): HomeAssistant => {
+  const hass = topicHass(entities, AREAS, language);
+  return {
+    ...hass,
+    config: { ...hass.config, currency: "EUR" },
+    user: { is_admin: false },
+    callWS: callWS as HomeAssistant["callWS"],
+  };
+};
+const dashboard = (): FullHouseConfig => {
+  const config: FullHouseConfig = {
+    type: "custom:full-house",
+    topics: { fields: { energy: "show" } },
+  };
+  markGenerated(config);
+  return config;
+};
+const settled = async (element: { updateComplete: Promise<unknown> }): Promise<void> => {
+  await vi.advanceTimersByTimeAsync(0);
+  await element.updateComplete;
+};
+const show = async <T extends EnergyPageCard | FieldCard>(
+  tag: string,
+  hass: HomeAssistant,
+): Promise<T> => {
+  const element = await mount<T>(tag, {
+    hass,
+    config: { type: "", topic: "energy", dashboard: dashboard() },
+  });
+  await settled(element);
+  return element;
+};
+const page = (entities: FixtureEntity[]): Promise<EnergyPageCard> => show(PAGE, homeOf(entities));
+const update = async (element: EnergyPageCard | FieldCard, hass: HomeAssistant): Promise<void> => {
+  element.hass = hass;
+  await settled(element);
+};
+const headings = (element: Element): string[] => findAll(element, "h2").map(textOf);
+/** The figures of a part, by its heading. */
+const partOf = (element: Element, heading: string): Element =>
+  findAll(element, "h2").find((item) => textOf(item) === heading)!.nextElementSibling!;
+const mainOf = (element: Element): string =>
+  [".large", ".large + .label"].map((part) => textOf(find(element, part))).join(" ");
+const figuresIn = (part: Element): Record<string, string> =>
+  Object.fromEntries(
+    [...part.querySelectorAll("dl > div")].map((item) => [
+      textOf(item.querySelector("dt")!),
+      textOf(item.querySelector("dd")!),
+    ]),
+  );
+const barsIn = (element: Element): string[] =>
+  findAll(element, ".bars li span:first-child").map(textOf);
+const FLAT = Array<string>(7).fill("–");
+const linesIn = (part: Element): string[] => [...part.querySelectorAll(".line .name")].map(textOf);
+const opener = (element: Element): HTMLElement => find(element, "button[aria-expanded]");
+const WEEK = "The last seven days";
+const MOST = "Uses most right now";
+
+beforeEach(() => {
+  vi.useFakeTimers({ now: NOW });
+  window.history.replaceState(null, "", "/full-house/topic-energy");
+  answers = { [PREFS]: SET_UP, "energy/info": { cost_sensors: {} }, [SUMS]: PAST };
+  callWS.mockClear();
+  forgetEnergyPrefs();
+  forgetDaySums();
+  vi.spyOn(console, "warn").mockImplementation(() => undefined);
+});
+afterEach(() => {
+  document.querySelector("fh-popup")?.remove();
+  document.body.replaceChildren();
+  forgetDashboards();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe("the page of energy", () => {
+  it("says what flows now, what it costs, what the week was and what uses most", async () => {
+    const element = await page(FULL);
+    expect(headings(element)).toEqual(["Now", "Electricity", WEEK, MOST]);
+    expect(mainOf(element)).toBe("400 W from the grid");
+    expect(figuresIn(partOf(element, "Now"))).toEqual({
+      Use: "2.2 kW",
+      Solar: "1.8 kW",
+      Battery: "64 %",
+    });
+    expect(linesIn(partOf(element, "Electricity"))).toEqual(["Price now", "CO₂ of the grid"]);
+    expect(barsIn(element)).toEqual([...Array<string>(5).fill("–"), "12", "7"]);
+    expect(figuresIn(partOf(element, WEEK))).toEqual({
+      Today: "7 kWh",
+      "Solar today": "4 kWh",
+      "Cost today": "€1.50",
+    });
+    expect(linesIn(partOf(element, MOST))).toEqual([
+      ...["Washer", "Television", "Fridge", "Server"],
+      "All 6 devices",
+    ]);
+  });
+
+  it.each([
+    ["a meter alone", METER_POWER, ["Now"]],
+    ["prices alone", [...PRICES, ...GREEN], ["Electricity"]],
+    ["devices alone", PLUGS, ["Now", "Measured in the last seven days", MOST]],
+  ])("leaves out what there is nothing for, with %s", async (_, entities, titles) => {
+    answers[PREFS] = { energy_sources: [] };
+    expect(headings(await page(entities))).toEqual(titles);
+  });
+
+  it("measures at devices where there is no meter, with today and yesterday", async () => {
+    answers[PREFS] = { energy_sources: [] };
+    const element = await page(PLUGS);
+    expect(mainOf(element)).toBe("1.4 kW measured at 6 devices");
+    expect(figuresIn(partOf(element, "Now"))).toEqual({ Today: "1.5 kWh", Yesterday: "3 kWh" });
+    expect(barsIn(element).slice(-2)).toEqual(["3", "1.5"]);
+  });
+
+  it("says so in the usual words where nothing is left", async () => {
+    expect(textOf(find(await page([]), ".empty"))).toBe("Nothing so far");
+    const counterOfSun = of("roof", [["solar_energy", 900, KWH]]);
+    answers[PREFS] = { energy_sources: [] };
+    expect(textOf(find(await page(counterOfSun), ".empty"))).toBe("No values at the moment");
+  });
+
+  it("still works with less than a page needs", async () => {
+    answers[PREFS] = { energy_sources: [] };
+    expect(headings(await page(PRICES))).toEqual(["Electricity"]);
+  });
+
+  it("waits for the saved settings on a dashboard that is edited by hand", async () => {
+    const answer = later("lovelace/config");
+    const element = await mount<EnergyPageCard>(PAGE, { hass: homeOf(FULL), config: { type: "" } });
+    await settled(element);
+    expect(findAll(element, "h2")).toHaveLength(0);
+    expect(askedFor(PREFS)).toHaveLength(0);
+    answer({ views: [] });
+    await settled(element);
+    await settled(element);
+    expect(headings(element)[0]).toBe("Now");
+  });
+});
+
+describe("what the page of energy asks for", () => {
+  it("is asked for only after the first drawing, the sums only once the preferences are known", async () => {
+    const answer = later(PREFS);
+    const seen: string[] = [];
+    callWS.mockImplementationOnce(async () => {
+      seen.push(...headings(document.querySelector(PAGE)!));
+      return answers[PREFS];
+    });
+    const element = await page(FULL);
+    expect(seen).toEqual(["Now", "Electricity", WEEK, MOST]);
+    expect(askedFor(PREFS)).toHaveLength(1);
+    expect(askedFor(SUMS)).toHaveLength(0);
+    answer(SET_UP);
+    await settled(element);
+    expect(askedFor(SUMS).map(([message]) => message)).toMatchObject([
+      {
+        statistic_ids: ["sensor.meter_grid_import", "sensor.roof_solar_energy", "shop:cost"],
+      },
+    ]);
+  });
+
+  it("moves nothing when it arrives", async () => {
+    const [answerPrefs, answerSums] = [later(PREFS), later(SUMS)];
+    const element = await page(FULL);
+    const shape = (): unknown => [
+      headings(element),
+      findAll(element, "dl").length,
+      findAll(element, ".bars li").length,
+      findAll(element, ".line").length,
+    ];
+    const before = shape();
+    expect(barsIn(element)).toEqual(FLAT);
+    expect(figuresIn(partOf(element, "Now"))).toEqual({ Solar: "1.8 kW" });
+    expect(figuresIn(partOf(element, WEEK))).toEqual({ Today: "–", "Solar today": "–" });
+    answerPrefs(SET_UP);
+    await settled(element);
+    expect(shape()).toEqual(before);
+    expect(barsIn(element)).toEqual(FLAT);
+    expect(figuresIn(partOf(element, "Now"))).toMatchObject({ Battery: "64 %" });
+    answerSums(PAST);
+    await settled(element);
+    expect(shape()).toEqual(before);
+    expect(barsIn(element).slice(-2)).toEqual(["12", "7"]);
+  });
+
+  it("keeps the place of figures that only the preferences may bring, unseen", async () => {
+    const answer = later(PREFS);
+    const element = await page(METER);
+    const row = find(element, "dl");
+    expect(row.parentElement!.getAttribute("aria-hidden")).toBe("true");
+    expect(row.parentElement!.classList).toContain("reserved");
+    answer({ energy_sources: [SET_UP.energy_sources[0]] });
+    await settled(element);
+    expect(findAll(element, ".reserved")).toHaveLength(0);
+    expect(figuresIn(partOf(element, "Now"))).toEqual({ Use: "400 W" });
+  });
+
+  it("leaves no gap once there is nothing to come", async () => {
+    answers[PREFS] = { energy_sources: [] };
+    const element = await page(METER_POWER);
+    expect(findAll(element, "dl")).toHaveLength(0);
+  });
+
+  it("leaves out the week where the sums cannot be read", async () => {
+    answers[SUMS] = new Error("down");
+    const element = await page(FULL);
+    expect(headings(element)).toEqual(["Now", "Electricity", MOST]);
+  });
+
+  it("is what was recognised where the preferences cannot be read, and is tried again", async () => {
+    answers[PREFS] = new Error("down");
+    const element = await page(FULL);
+    expect(figuresIn(partOf(element, "Now"))).toEqual({ Solar: "1.8 kW" });
+    expect(barsIn(element).slice(-2)).toEqual(["5", "3"]);
+    answers[PREFS] = SET_UP;
+    await vi.advanceTimersByTimeAsync(6 * MINUTE);
+    await settled(element);
+    expect(figuresIn(partOf(element, "Now"))).toMatchObject({ Battery: "64 %" });
+  });
+
+  it("is not heard any more once the page is left, and not asked for", async () => {
+    const answer = later(PREFS);
+    const element = await page(FULL);
+    element.remove();
+    const draws = vi.spyOn(element, "requestUpdate");
+    answer(SET_UP);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(draws).not.toHaveBeenCalled();
+    await update(element, withState(homeOf(FULL), "sensor.meter_grid_power", "500"));
+    expect(askedFor(SUMS)).toHaveLength(0);
+    document.body.append(element);
+    await settled(element);
+    expect(barsIn(element).slice(-2)).toEqual(["12", "7"]);
+  });
+
+  it("is watched, also where only the preferences know it, and nothing else is", async () => {
+    const hass = homeOf([...FULL, ...of("garden", [["moisture", 40]])]);
+    const element = await show<EnergyPageCard>(PAGE, hass);
+    const render = vi.spyOn(element as unknown as { render(): unknown }, "render");
+    await update(element, withState(hass, "sensor.garden_moisture", "41"));
+    expect(render).not.toHaveBeenCalled();
+    await update(element, withState(hass, "sensor.store_level", "65"));
+    expect(figuresIn(partOf(element, "Now"))).toMatchObject({ Battery: "65 %" });
+  });
+});
+
+describe("the devices on the page of energy", () => {
+  const most = (element: Element): string[] => linesIn(partOf(element, MOST));
+
+  it("open the values of their device", async () => {
+    const element = await page(FULL);
+    const popup = async (name: string): Promise<unknown> => {
+      findAll(element, "button.line")
+        .find((line) => textOf(line).startsWith(name))!
+        .click();
+      const opened = document.querySelector<FullHousePopup>("fh-popup")!;
+      await opened.updateComplete;
+      const { stack } = opened;
+      opened.remove();
+      return stack;
+    };
+    expect(await popup("Washer")).toMatchObject([
+      { title: "Washer", readings: ["sensor.washer_power", "sensor.washer_energy"] },
+    ]);
+    expect(await popup("Price now")).toMatchObject([
+      { readings: ["sensor.prices_current_price", "sensor.prices_next_hour_price"] },
+    ]);
+  });
+
+  it("are all there after a tap, in place, and hidden after the next", async () => {
+    const element = await page(FULL);
+    expect(opener(element).getAttribute("aria-expanded")).toBe("false");
+    opener(element).click();
+    await element.updateComplete;
+    expect(opener(element).getAttribute("aria-expanded")).toBe("true");
+    expect(most(element).slice(4)).toEqual(["All 6 devices", "Fan", "Charger"]);
+    opener(element).click();
+    await element.updateComplete;
+    expect(most(element)).toHaveLength(5);
+  });
+
+  it("need no such line where all of them are there", async () => {
+    answers[PREFS] = { energy_sources: [] };
+    const element = await page([...plug("washer", 1100), ...plug("fan", 20), ...plug("lamp", 9)]);
+    expect(most(element)).toEqual(["Washer", "Fan", "Lamp"]);
+    expect(findAll(element, "[aria-expanded]")).toHaveLength(0);
+  });
+
+  it("keep their place while the page is open, and are sorted anew when it is opened again", async () => {
+    const hass = homeOf(FULL);
+    const element = await show<EnergyPageCard>(PAGE, hass);
+    opener(element).click();
+    await element.updateComplete;
+    const before = most(element);
+    const changed = withState(
+      withState(hass, "sensor.washer_power", "2"),
+      "sensor.charger_power",
+      "3000",
+    );
+    await update(element, changed);
+    expect(most(element)).toEqual(before);
+    expect(textOf(partOf(element, MOST))).toContain("2 W · Kitchen");
+    element.remove();
+    document.body.append(element);
+    await settled(element);
+    expect(most(element)).toEqual([
+      ...["Charger", "Television", "Fridge", "Server"],
+      "All 6 devices",
+    ]);
+  });
+
+  it("leave the list with their device", async () => {
+    const element = await page(FULL);
+    await update(element, homeOf(FULL.filter(({ device: name }) => name !== "television")));
+    expect(most(element)).not.toContain("Television");
+    expect(most(element).at(-1)).toBe("All 5 devices");
+  });
+});
+
+describe("the tile of energy", () => {
+  const says = (element: Element): string[] =>
+    [".figure", ".label"].map((part) => textOf(find(element, part)));
+
+  it("shows what the page shows, and asks for the preferences only after its first drawing", async () => {
+    const grid = { type: "grid", stat_energy_from: "shop:in", stat_rate: "sensor.main_flow" };
+    const entities = [...FULL, ...of("main", [["flow", 700, WATT]])];
+    const answer = later(PREFS);
+    const hass = homeOf(entities);
+    const element = await show<FieldCard>(TILE, hass);
+    expect(says(element)).toEqual(["400 W", "From the grid · Solar 1.8 kW"]);
+    answer({ energy_sources: [grid] });
+    await settled(element);
+    expect(says(element)[0]).toBe("700 W");
+    expect(mainOf(await show(PAGE, hass))).toBe("700 W from the grid");
+    await update(element, withState(hass, "sensor.main_flow", "800"));
+    expect(says(element)[0]).toBe("800 W");
+    expect(askedFor(PREFS)).toHaveLength(1);
+  });
+
+  it("never asks for the sums, and that of another field asks for nothing", async () => {
+    await show(TILE, homeOf(FULL));
+    expect(askedFor(PREFS)).toHaveLength(1);
+    expect(askedFor(SUMS)).toHaveLength(0);
+    forgetEnergyPrefs();
+    callWS.mockClear();
+    const element = await mount<FieldCard>(TILE, {
+      hass: homeOf([...STORE, ...PRICES]),
+      config: { type: "", topic: "good_to_know", dashboard: dashboard() },
+    });
+    await settled(element);
+    expect(callWS).not.toHaveBeenCalled();
+  });
+});

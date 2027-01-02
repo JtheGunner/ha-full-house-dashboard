@@ -7,10 +7,13 @@ import { loadedNames } from "../core/integration-names";
 import { TOPIC_PATHS } from "../core/navigate";
 import { nameOfPage } from "../core/page-names";
 import { FIELD_TOPIC_ICONS, FIELD_TOPICS, maySeeFieldTopic } from "../core/topics/field-pages";
+import { prefsWatched } from "../core/topics/energy";
+import { energyPrefs, onEnergyPrefs, type PrefsState } from "../core/topics/energy-prefs";
 import { fieldSummary, watchedOfField } from "../core/topics/field-summary";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { hiddenStyles, setHidden } from "./hiding";
+import { LaterAnswers } from "./later-answers";
 import { topicTileStyles } from "./topic-card";
 
 export interface FieldCardConfig extends FullHouseCardConfig {
@@ -18,14 +21,15 @@ export interface FieldCardConfig extends FullHouseCardConfig {
 }
 
 /**
- * The tile of Projects, of Technology or of what is good to know. It hides itself from those who may
- * not see it, because a dashboard that is edited by hand is the same for everybody.
+ * The tile of Energy, of Projects, of Technology or of what is good to know. It hides itself from
+ * those who may not see it, because a dashboard that is edited by hand is the same for everybody.
  */
 export class FieldCard extends FullHouseCard<FieldCardConfig> {
   static override styles = [cardStyles, topicTileStyles, hiddenStyles];
 
   /** Home Assistant would take a hidden card off the page, and it could not come back. */
   readonly connectedWhileHidden = true;
+  private readonly answers = new LaterAnswers(this, [onEnergyPrefs]);
 
   constructor() {
     super();
@@ -45,9 +49,14 @@ export class FieldCard extends FullHouseCard<FieldCardConfig> {
     return topic && isVisible ? fieldTileFor(this.discovery(hass), topic) : undefined;
   }
 
+  /** Only energy has them; the tile shows the same figures as its page. */
+  private prefs(hass: HomeAssistant, { energy }: FieldTile): PrefsState {
+    return energy ? this.answers.of(() => energyPrefs(hass)) : { is: "none" };
+  }
+
   protected override watched(hass: HomeAssistant): string[] {
     const tile = this.tile(hass);
-    return tile ? watchedOfField(tile).tile : [];
+    return tile ? [...watchedOfField(tile).tile, ...prefsWatched(this.prefs(hass, tile))] : [];
   }
 
   protected override willUpdate(changed: PropertyValues): void {
@@ -60,7 +69,7 @@ export class FieldCard extends FullHouseCard<FieldCardConfig> {
     const tile = hass && this.tile(hass);
     if (!tile || !config) return nothing;
     const named = loadedNames(hass, this);
-    const { figure, line, isQuiet } = fieldSummary(named, tile, new Date());
+    const { figure, line, isQuiet } = fieldSummary(named, tile, new Date(), this.prefs(hass, tile));
     const content = html`<span class="name">${nameOfPage(hass, this.dashboard, config.topic)}</span>
       <span class="figure">${figure}</span>
       ${line ? html`<span class="label">${line}</span>` : nothing}`;

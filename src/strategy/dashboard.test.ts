@@ -348,6 +348,13 @@ describe("topics", () => {
       expect(tiles(views)).toEqual(["energy", "projects"]);
       const page = views.find(({ path }) => path === "topic-energy")!;
       expect(page).toMatchObject({ title: "Energy", icon: "mdi:lightning-bolt-outline" });
+      expect(sections(page)).toEqual(["fh-energy-page-card"]);
+      const bar = everything(CONFIG, fixtureHass(AREAS, [...CODE, meter]))
+        .views[0]!.sections.flatMap(({ cards }) => cards)
+        .find(isBar)!;
+      expect(bar.pages).toContainEqual(
+        expect.objectContaining({ title: "Energy", path: "topic-energy" }),
+      );
     });
 
     it("stay where they are when the moment area is switched on", () => {

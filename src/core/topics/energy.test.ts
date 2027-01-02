@@ -583,10 +583,32 @@ describe("the last seven days", () => {
     expect(week.caption).toBe("From the grid, in kilowatt-hours");
   });
 
-  it("has seven empty days and no figures while the past is being read", () => {
+  it("has seven empty days and the place of its figures while the past is being read", () => {
     const week = weekOf(home, NONE, { is: "loading" })!;
     expect(valuesIn(week)).toEqual(Array(7).fill(undefined));
-    expect(week).toMatchObject({ figures: [], caption: "From the grid, in kilowatt-hours" });
+    expect(week).toMatchObject({
+      figures: [
+        { value: "–", label: "Today" },
+        { value: "–", label: "Solar today" },
+      ],
+      caption: "From the grid, in kilowatt-hours",
+    });
+    const labels = weekOf(home, known(COUNTED), { is: "loading" })!.figures.map(
+      ({ label }) => label,
+    );
+    expect(labels).toEqual(["Today", "Solar today", "Cost today"]);
+  });
+
+  it("has its place while the preferences could still name the counter of a meter", () => {
+    const powerOnly = homeOf([...of("meter", [["grid_power", 400, WATT]]), ...plug("lamp", 9)]);
+    const week = weekOf(powerOnly, { is: "loading" }, { is: "loading" })!;
+    expect(valuesIn(week)).toEqual(Array(7).fill(undefined));
+    expect(week).toMatchObject({
+      figures: [{ value: "–", label: "Today" }],
+      caption: "From the grid, in kilowatt-hours",
+      isMeasured: false,
+    });
+    expect(weekOf(powerOnly, NONE, { is: "loading" })).toBeUndefined();
   });
 
   it("is not there without an answer, a value or a counter", () => {

@@ -53,13 +53,7 @@ export class ActivityPageCard extends FullHouseCard<FullHouseCardConfig> {
     columnStyles,
     weekBarStyles,
     css`
-      .part {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr);
-        gap: 14px;
-        padding: 16px;
-      }
-      .label {
+      .line .label {
         white-space: normal;
         overflow-wrap: break-word;
       }
@@ -242,7 +236,7 @@ export class ActivityPageCard extends FullHouseCard<FullHouseCardConfig> {
     if (today.is === "known") {
       const { figures, stamp } = today;
       return html`<div class="surface part">
-        ${this.figuresOf(hass, figures, t(hass, "steps_today"))}
+        ${this.dayFigures(hass, figures, t(hass, "steps_today"))}
         ${stamp ? html`<span class="label">${stampText(hass, stamp, now)}</span>` : nothing}
       </div>`;
     }
@@ -261,11 +255,11 @@ export class ActivityPageCard extends FullHouseCard<FullHouseCardConfig> {
     const date = formatDay(hass, day, { weekday: "long", day: "numeric", month: "long" });
     return html`${listHeading(asTitle(pastDay(hass, day, now)))}
       <div class="surface part">
-        ${this.figuresOf(hass, figures, `${t(hass, "steps")} · ${date}`)}
+        ${this.dayFigures(hass, figures, `${t(hass, "steps")} · ${date}`)}
       </div>`;
   }
 
-  private figuresOf(hass: HomeAssistant, figures: DayFigures, label: string): TemplateResult {
+  private dayFigures(hass: HomeAssistant, figures: DayFigures, label: string): TemplateResult {
     const { steps, others } = figures;
     return html`${mainFigure(formatNumber(hass, steps), label)}
     ${

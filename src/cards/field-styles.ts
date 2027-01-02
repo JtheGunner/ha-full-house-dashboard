@@ -1,4 +1,5 @@
 import { css, html, type TemplateResult } from "lit";
+import { classMap } from "lit/directives/class-map.js";
 import type { Figure } from "../core/topics/field-pages";
 
 /** The columns of a page and what stands loose in them. */
@@ -19,6 +20,17 @@ export const columnStyles = css`
     font-size: 14px;
     line-height: 1.35;
   }
+  .part {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding: 16px;
+  }
+  /* What a number stands for is never cut. */
+  .part .label {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
   .large {
     display: block;
     font-size: 32px;
@@ -35,6 +47,10 @@ export const figureStyles = css`
     grid-auto-columns: minmax(0, 1fr);
     margin: 0;
     padding: 14px 6px;
+  }
+  .figures.below {
+    container-type: inline-size;
+    border-top: 1px solid var(--fh-line);
   }
   .figures > div {
     display: flex;
@@ -64,6 +80,22 @@ export const figureStyles = css`
     font-weight: var(--fh-weight-title);
     letter-spacing: -0.02em;
   }
+  /* Three that would be cut are smaller, in a row of the same height, so that nothing moves. */
+  @container (max-width: 480px) {
+    .three.long dd {
+      font-size: 17px;
+      line-height: 28.8px;
+    }
+  }
+  @container (max-width: 334px) {
+    .figures.three > div {
+      padding-inline-end: 6px;
+    }
+    .three dd {
+      font-size: 17px;
+      line-height: 28.8px;
+    }
+  }
   dt {
     font-size: 13px;
     line-height: 1.35;
@@ -72,9 +104,21 @@ export const figureStyles = css`
   }
 `;
 
-/** Large numbers side by side, each above what it counts. */
-export function figuresOf(figures: Figure[]): TemplateResult {
-  return html`<dl class="surface figures ${figures.length > 3 ? "four" : ""}">
+/** With more letters, three figures do not fit side by side on a phone. */
+const MAX_LETTERS = 7;
+
+/** Large numbers side by side, each above what it counts; on a surface of their own, or below a part. */
+export function figuresOf(figures: Figure[], isBelow = false): TemplateResult {
+  const isTight = isBelow && figures.length === 3;
+  const classes = {
+    figures: true,
+    surface: !isBelow,
+    below: isBelow,
+    three: isTight,
+    long: isTight && figures.some(({ value }) => value.length > MAX_LETTERS),
+    four: figures.length > 3,
+  };
+  return html`<dl class=${classMap(classes)}>
     ${figures.map(
       ({ value, label }) =>
         html`<div>
