@@ -264,7 +264,7 @@ export const cs: Locale = {
   release: "Rozpojit",
   pair_same: "Vyberte dvě různá světla.",
   pair_taken: "Jedno z nich už je propojené. Nejprve tuto dvojici rozpojte.",
-  pair_other_area: "Obě musí být ve stejné oblasti, nebo obě bez oblasti.",
+  pair_other_area: "Nelze, dokud jsou v různých oblastech.",
   pages_note:
     "Všechny stránky tohoto ovládacího panelu. Některé se objeví samy, jakmile je co ukázat; bez vlastního názvu si ponechají obvyklý. Oko skryje stránku jen v liště dole.",
   pages_note_by_hand:
@@ -778,6 +778,31 @@ export const cs: Locale = {
   keep_apart: "Nepropojovat",
   found_connected: "Nyní jedno světlo",
   found_apart: "Nepropojeno",
+  machine_cooling: "Chladnička nebo mraznička",
+  machine_dishwasher: "Myčka nádobí",
+  machine_washing_machine: "Pračka",
+  found_machine_cooling:
+    "Je zde zapojena chladnička nebo mraznička? Spotřeba tomu odpovídá. Pokud ano, karta nemá spínač, protože jedno klepnutí by ji mohlo vypnout.",
+  found_machine_dishwasher:
+    "Je zde zapojena myčka nádobí? Spotřeba tomu odpovídá. Pokud ano, karta nemá spínač, protože jedno klepnutí by mohlo přerušit program.",
+  found_machine_washing_machine:
+    "Je zde zapojena pračka? Spotřeba tomu odpovídá. Pokud ano, karta nemá spínač, protože jedno klepnutí by mohlo přerušit program.",
+  is_machine: "Ano",
+  is_no_machine: "Ne",
+  found_rooms: "Předpokládaná místnost",
+  found_rooms_note:
+    "Historie prozrazuje, kde tato zařízení jsou, i když v Home Assistant neměla místnost. Co tam nezapíšete, ví jen tento panel.",
+  found_room_reason: "{room}, protože patří k: {device}",
+  found_room_maybe: "Možná {room}: zřejmě patří k: {device}",
+  store_room: "Uložit do Home Assistant",
+  wrong_room: "Tam ne",
+  found_room_stored: "Uloženo v Home Assistant: {room}",
+  found_room_stored_file:
+    "Uloženo v Home Assistant: {room}. Abyste to zde mohli později vzít zpět, nejprve zkopírujte řádky níže do souboru.",
+  found_room_refused: "Žádná místnost se nepředpokládá",
+  found_room_assumed: "Předpokládá se: {room}",
+  ask_again: "Ptát se znovu",
+  found_asks_again: "Může se zeptat znovu",
   found_where: "Kam to patří?",
   leave_all_out: "Vynechat vše",
   add_source: "Přidat",
@@ -786,6 +811,10 @@ export const cs: Locale = {
   found_unsure: "Nejisté",
   found_unsure_note:
     "Toto ovládací panel rozpoznal jen zčásti, a proto to v tématech nepoužívá. Klepnutím na název si zařízení prohlédnete.",
+  found_feeds: "Světla za vypínačem",
+  found_feeds_note:
+    "Historie prozrazuje, že tato světla mají proud, jen když je vypínač zapnutý. Slouží jen pro informaci.",
+  found_fed_by: "Napájí: {device}",
   found_sockets: "Zásuvky spotřebičů",
   found_sockets_note:
     "Tyto zásuvky a spínače měří spotřebu, nebo spínají jiné, které ji měří. Samy spínají spotřebič s programem, nebo ho možná napájejí, protože jsou oba ve stejné místnosti nebo jeden z nich žádnou nemá. Dokud nezvolíte jinak, nemají jejich karty spínač, protože by jediné klepnutí mohlo přerušit program. Se spínačem na kartě se klepnutím spíná bez dotazu.",
@@ -861,7 +890,7 @@ export const cs: Locale = {
   found_settled: "Vyřešeno jinou volbou",
   found_not_saved: "Neuloženo, viz níže",
   found_yaml:
-    "Tento ovládací panel je uložen v souboru YAML, který Home Assistant nemůže měnit. Vložte toto do svého souboru pod strategy:, místo topics nebo light_pairs, pokud tam už je.",
+    "Tento ovládací panel je uložen v souboru YAML, který Home Assistant nemůže měnit. Vložte toto do svého souboru pod strategy:, místo topics, light_pairs nebo assumed_rooms, pokud tam už je.",
   found_same_kind: "{things} stejného druhu",
   found_programs: {
     one: "{count} spotřebič",
@@ -1063,6 +1092,9 @@ export const cs: Locale = {
   config_presence: "potřebuje položky jako person.ada: binary_sensor.ada_home",
   config_fields: "potřebuje položky jako development: show nebo health: leave_out",
   config_sources: "potřebuje položky jako github: development nebo github: leave_out",
+  config_machines:
+    "potřebuje záznamy jako switch.kitchen_socket: dishwasher, s hodnotou cooling, dishwasher, washing_machine nebo false",
+  config_assumed_rooms: "potřebuje položky s id zařízení a false nebo id oblasti",
   config_light_pairs:
     "potřebuje položky jako light.hall_switch: light.hall_lamp nebo false místo lampy",
   config_light_pair_twice: "obsahuje světlo, které už je v jiné položce",

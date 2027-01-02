@@ -6,6 +6,7 @@ import type { Thing } from "../discovery/inventory";
 import type { FieldName } from "../discovery/meanings";
 import type { PersonalDevice } from "../discovery/personal";
 import { isDailyKind, isSyncTime, type ValueKind } from "../discovery/value-kinds";
+import type { MachineBehind } from "../discovery/plug-machines";
 import type { PairableLights } from "../light-pairs";
 import { alikeAmong, measuredBy } from "./alike";
 import { reportedState } from "../state";
@@ -13,7 +14,7 @@ import type { HomeAssistant } from "../types";
 
 /**
  * Either a device that tells about a person, as long as nobody knows about whom, or a lamp with the
- * switch that probably gives it its power, or a field, or sources without one that measure the same,
+ * switch that probably gives it its power, or a plug with a machine behind it, or a field, or sources without one that measure the same,
  * so that one answer is enough.
  */
 export type Suggestion =
@@ -21,18 +22,42 @@ export type Suggestion =
       key: string;
       device: PersonalDevice;
       pair?: undefined;
+      plug?: undefined;
+      field?: undefined;
+      sources?: undefined;
+    }
+  | {
+      key: string;
+      plug: MachineBehind;
+      device?: undefined;
+      pair?: undefined;
       field?: undefined;
       sources?: undefined;
     }
   | {
       key: string;
       pair: PairableLights;
+      plug?: undefined;
       device?: undefined;
       field?: undefined;
       sources?: undefined;
     }
-  | { key: string; field: Field; device?: undefined; sources?: undefined; pair?: undefined }
-  | { key: string; sources: Source[]; device?: undefined; field?: undefined; pair?: undefined };
+  | {
+      key: string;
+      field: Field;
+      device?: undefined;
+      sources?: undefined;
+      pair?: undefined;
+      plug?: undefined;
+    }
+  | {
+      key: string;
+      sources: Source[];
+      device?: undefined;
+      field?: undefined;
+      pair?: undefined;
+      plug?: undefined;
+    };
 
 export const MAX_SUGGESTIONS = 3;
 
@@ -176,8 +201,8 @@ export function waitsFor(
 ): { reason: WaitReason; field?: FieldName | undefined; sources: Source[] }[] {
   const { entries, keys } = judge(hass, discovery, now, offered);
   return entries.flatMap(({ item, aside, obstacle }) => {
-    // The rest of the page counts what no question is about, and lights are in their room.
-    if (item.pair) return [];
+    // The rest of the page counts what no question is about, and lights and plugs are in their room.
+    if (item.pair || item.plug) return [];
     const { device, field, sources = device ? [device] : (field?.sources ?? []) } = item;
     const isAsked = asked.has(keys.get(item) ?? "");
     return [
@@ -205,6 +230,7 @@ function judge(
     layout: { isActivityHidden },
     pairable,
     personal,
+    plugs,
     presence,
     shown,
   }: Discovery,
@@ -235,8 +261,12 @@ function judge(
         item: { key, pair },
         names: [[key], [], []],
         aside: [],
-        obstacle: () => (isWithoutPower(hass, pair) ? undefined : "later"),
+        obstacle: () => (pair.isFromPast || isWithoutPower(hass, pair) ? undefined : "later"),
       };
+    }),
+    ...plugs.open.map((plug): Entry => {
+      const key = `machine ${plug.switchId}`;
+      return { item: { key, plug }, names: [[key], [], []], aside: [], obstacle: () => undefined };
     }),
   ];
   for (const name of ORDER) {
@@ -323,7 +353,7 @@ function keptOf(entries: Entry[], offered: Offered): Map<Suggestion, string> {
 function inTurns(all: Suggestion[], stays: ReadonlySet<Suggestion>): Suggestion[] {
   const turns = new Map<string, number>();
   const turnOf = ({ sources }: Suggestion): number => {
-    // A pair or a field is a question of its own, and more important.
+    // A pair, a plug or a field is a question of its own, and more important.
     if (!sources) return -1;
     const { platform } = sources[0]!;
     const turn = turns.get(platform) ?? 0;

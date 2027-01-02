@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../test/fixture";
 import type { StyleBackground } from "./background";
 import { validateConfig, type FullHouseConfig } from "./config";
 import { buildHome } from "./home-model";
+import type { Relation } from "./relations/types";
 import {
   addPage,
   changeBackground,
@@ -24,6 +25,9 @@ import {
   roomEntries,
   withoutEmptyPopups,
 } from "./settings-edit";
+
+const store = vi.hoisted(() => ({ relations: [] as Relation[] }));
+vi.mock("./relations/store", () => ({ relationsOf: () => store.relations }));
 
 const type = "custom:full-house";
 const home = () =>
@@ -80,6 +84,18 @@ describe("rooms", () => {
         isHidden: false,
       },
     ]);
+  });
+
+  it("lists a room that has something only by assumption", () => {
+    const hass = fixtureHass({ attic: "Attic", hall: "Hall" }, [
+      { id: "light.lost", device: "lost" },
+      { id: "sensor.meter", device: "meter", area: "attic" },
+    ]);
+    const beside = { a: "light.lost", b: "sensor.meter", confidence: 1, shown: true, isSure: true };
+    store.relations = [{ relation: "same_room", ...beside }];
+    expect(roomEntries(hass, { type }).map(({ id }) => id)).toEqual(["attic"]);
+    store.relations = [];
+    expect(roomEntries(hass, { type })).toEqual([]);
   });
 
   it("stores the order together with rooms that are not there right now", () => {

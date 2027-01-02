@@ -1,3 +1,4 @@
+import { areaIdOf } from "../assumed-rooms";
 import {
   entityIdSet,
   PAGE_FIELDS,
@@ -19,8 +20,11 @@ import type { HomeAssistant } from "../types";
 import { distinctParts } from "../upkeep";
 import { stateOf, type LineState, type Subject } from "./choices";
 import { nameOfTopic } from "../page-names";
+import { feedLines } from "./feed-lines";
 import { fieldLines } from "./field-lines";
+import { MACHINE_ICONS, MACHINE_NAMES, refusedMachineLines } from "./machine-lines";
 import { presenceLines } from "./people";
+import { roomLines } from "./room-lines";
 import {
   indexOf,
   isBrowser,
@@ -44,7 +48,8 @@ import {
   type LeftReason,
 } from "./words";
 
-export type FoundGroup = "suggested" | "shown" | "unsure" | "sockets" | "left_out";
+export type FoundGroup =
+  "suggested" | "rooms" | "shown" | "unsure" | "feeds" | "sockets" | "left_out";
 
 /** A line of the page "What was found". */
 export interface FoundLine {
@@ -126,6 +131,9 @@ export function foundIn(
       : []),
     ...withoutTopic(context),
     ...fieldLines(context),
+    ...roomLines(context),
+    ...feedLines(context),
+    ...refusedMachineLines(context),
   ];
   const isVisible = ({ isPrivate, owner, subject }: FoundLine): boolean =>
     hass.user?.is_admin === true ||
@@ -135,7 +143,15 @@ export function foundIn(
       (subject?.thing && isUnnamed(hass, discovery, subject.thing.id)) ||
       subject?.ids.some((id) => isOnUnnamed(hass, discovery, id))
     );
-  const groups: FoundGroup[] = ["suggested", "shown", "unsure", "sockets", "left_out"];
+  const groups: FoundGroup[] = [
+    "suggested",
+    "rooms",
+    "shown",
+    "unsure",
+    "feeds",
+    "sockets",
+    "left_out",
+  ];
   const rank = ({ group, topic, place }: FoundLine): number =>
     groups.indexOf(group) * 100 +
     (group === "shown" ? places.indexOf(place) * 10 + topics.indexOf(topic!) : 0);
@@ -398,14 +414,14 @@ function doubtLines({ hass, discovery, index }: Context): FoundLine[] {
 function socketLine({ hass, config, discovery }: Context, id: string): FoundLine {
   const hasSwitch = !discovery.sockets.has(id);
   const shared = t(hass, hasSwitch ? "found_has_switch" : "found_no_switch");
-  const entry = hass.entities[id];
-  const area = entry?.area_id ?? hass.devices[entry?.device_id ?? ""]?.area_id ?? undefined;
+  const machine = config.topics?.machines?.[id];
+  const area = areaIdOf(hass, id, discovery.assumedAreas);
   return {
     key: `socket ${id}`,
     group: "sockets",
     name: friendlyName(hass.states[id], id),
-    text: join([shared, roomName(hass, config, area)]),
-    icon: SOCKET_ICON,
+    text: join([shared, machine && t(hass, MACHINE_NAMES[machine]), roomName(hass, config, area)]),
+    icon: machine ? MACHINE_ICONS[machine] : SOCKET_ICON,
     kind: `socket ${hasSwitch}`,
     things: "found_socket_list",
     shared,

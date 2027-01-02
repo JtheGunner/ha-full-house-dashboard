@@ -1,6 +1,7 @@
 import { isRecord, type FullHouseConfig } from "./config";
 import { buildHome } from "./home-model";
 import { HOME_PATH, roomPath } from "./navigate";
+import { relationsOf } from "./relations/store";
 import type { HomeAssistant } from "./types";
 
 export const STRATEGY_TYPE = "custom:full-house";
@@ -72,7 +73,7 @@ function changedViews(
 ): Map<string, object> {
   const views = new Map<string, object>();
   if (before.title !== after.title) views.set(HOME_PATH, { title: barTitle(after) });
-  const { rooms } = buildHome(hass, after);
+  const { rooms } = buildHome(hass, after, relationsOf(hass));
   for (const id of Object.keys({ ...before.rooms, ...after.rooms })) {
     const [old, now] = [before.rooms?.[id], after.rooms?.[id]];
     if (old?.name === now?.name && old?.icon === now?.icon) continue;

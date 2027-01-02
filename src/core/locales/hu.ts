@@ -219,8 +219,7 @@ export const hu: Locale = {
   release: "Szétválasztás",
   pair_same: "Két különböző lámpát kell választani.",
   pair_taken: "Az egyik már össze van kapcsolva. Előbb azt a párt kell szétválasztani.",
-  pair_other_area:
-    "Mindkettőnek ugyanazon a területen kell lennie, vagy mindkettőnek terület nélkül.",
+  pair_other_area: "Nem lehetséges, amíg külön területen vannak.",
   pages_note:
     "Az irányítópult összes oldala. Némelyik magától megjelenik, ha van elég mutatnivaló; saját név nélkül a szokásosat tartja meg. A szem csak az alsó sávból rejti el az oldalt.",
   pages_note_by_hand:
@@ -590,6 +589,31 @@ export const hu: Locale = {
   keep_apart: "Maradjanak külön",
   found_connected: "Mostantól egyetlen fény",
   found_apart: "Nincs összekapcsolva",
+  machine_cooling: "Hűtőszekrény vagy fagyasztó",
+  machine_dishwasher: "Mosogatógép",
+  machine_washing_machine: "Mosógép",
+  found_machine_cooling:
+    "Hűtőszekrény vagy fagyasztó van ide bedugva? A fogyasztása erre utal. Ha igen, a kártyáján nincs kapcsoló, mert egy koppintás kikapcsolhatná.",
+  found_machine_dishwasher:
+    "Mosogatógép van ide bedugva? A fogyasztása erre utal. Ha igen, a kártyáján nincs kapcsoló, mert egy koppintás leállíthatna egy programot.",
+  found_machine_washing_machine:
+    "Mosógép van ide bedugva? A fogyasztása erre utal. Ha igen, a kártyáján nincs kapcsoló, mert egy koppintás leállíthatna egy programot.",
+  is_machine: "Igen",
+  is_no_machine: "Nem",
+  found_rooms: "Feltételezett helyiség",
+  found_rooms_note:
+    "Az előzmények elárulják, hol vannak ezek az eszközök, bár nem volt helyiségük a Home Assistantban. Amit ott nem ment el, azt csak ez az irányítópult tudja.",
+  found_room_reason: "{room}, mert összetartozik ezzel: {device}",
+  found_room_maybe: "Talán {room}: úgy tűnik, összetartozik ezzel: {device}",
+  store_room: "Mentés a Home Assistantba",
+  wrong_room: "Nem ott",
+  found_room_stored: "Mentve a Home Assistantba: {room}",
+  found_room_stored_file:
+    "Mentve a Home Assistantba: {room}. Hogy később itt visszavonhassa, előbb másolja az alábbi sorokat a fájlba.",
+  found_room_refused: "Nincs feltételezett helyiség",
+  found_room_assumed: "Feltételezett: {room}",
+  ask_again: "Kérdezze újra",
+  found_asks_again: "Újra megkérdezhető",
   found_where: "Hová tartozik?",
   leave_all_out: "Összes kihagyása",
   add_source: "Hozzáadás",
@@ -598,6 +622,10 @@ export const hu: Locale = {
   found_unsure: "Bizonytalan",
   found_unsure_note:
     "Ezeket az irányítópult csak részben ismerte fel, ezért nem használja őket a témakörökben. Az eszköz megtekintéséhez koppintson a nevére.",
+  found_feeds: "Lámpák kapcsoló mögött",
+  found_feeds_note:
+    "Az előzmények elárulják, hogy ezek a lámpák csak akkor kapnak áramot, amikor a kapcsoló be van kapcsolva. Ez csak tájékoztatás.",
+  found_fed_by: "Innen kap áramot: {device}",
   found_sockets: "Gépek aljzatai",
   found_sockets_note:
     "Ezek az aljzatok és kapcsolók fogyasztást mérnek, vagy olyanokat kapcsolnak, amelyek mérnek. Maguk kapcsolnak egy gépet, vagy esetleg árammal látják el, mert mindkettő ugyanabban a szobában van, vagy valamelyiküknek nincs szobája. Amíg Ön másként nem dönt, a kártyájukon nincs kapcsoló, mert egyetlen koppintás leállíthatna egy programot. Ha van kapcsoló a kártyán, egy koppintás kérdés nélkül kapcsol.",
@@ -667,7 +695,7 @@ export const hu: Locale = {
   found_settled: "Egy másik választás eldöntötte",
   found_not_saved: "Nincs mentve, lásd lent",
   found_yaml:
-    "Ez az irányítópult egy YAML-fájlban van, amelyet a Home Assistant nem tud módosítani. Illessze be ezt a fájljába a strategy: alá, a topics vagy light_pairs helyére, ha az már ott van.",
+    "Ez az irányítópult egy YAML-fájlban van, amelyet a Home Assistant nem tud módosítani. Illessze be ezt a fájljába a strategy: alá, a topics, light_pairs vagy assumed_rooms helyére, ha az már ott van.",
   found_same_kind: "{things} ugyanebből a fajtából",
   found_programs: { one: "{count} gép", other: "{count} gép" },
   found_cleaners: { one: "{count} robot", other: "{count} robot" },
@@ -796,6 +824,10 @@ export const hu: Locale = {
   config_presence: "olyan bejegyzéseket igényel, mint person.ada: binary_sensor.ada_home",
   config_fields: "olyan bejegyzéseket igényel, mint development: show vagy health: leave_out",
   config_sources: "olyan bejegyzéseket igényel, mint github: development vagy github: leave_out",
+  config_machines:
+    "ilyen bejegyzések kellenek: switch.kitchen_socket: dishwasher, az érték cooling, dishwasher, washing_machine vagy false",
+  config_assumed_rooms:
+    "eszközazonosítóból és false értékből vagy területazonosítóból álló bejegyzéseket igényel",
   config_light_pairs:
     "olyan bejegyzéseket igényel, mint light.hall_switch: light.hall_lamp, vagy false a lámpa helyett",
   config_light_pair_twice: "olyan lámpát tartalmaz, amely már egy másik bejegyzésben szerepel",
