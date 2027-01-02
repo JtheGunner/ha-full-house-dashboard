@@ -103,8 +103,6 @@ export interface LineState {
 export interface Move {
   deviceId: string;
   areaId: string | null;
-  /** The area that the device has by this line, which the answer may take it out of. */
-  fromId?: string | undefined;
 }
 
 export interface Choice {

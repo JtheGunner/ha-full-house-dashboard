@@ -36990,37 +36990,35 @@ function kJ(e, t, n) {
 	};
 }
 function AJ(e, t, { deviceId: n, areaId: r, choice: i }, a = !1) {
-	let o = e.devices[n], s = t.assumed_rooms?.[n], c = o?.area_id ?? void 0, l = c !== void 0 && !a;
-	return i ? !o || l && c !== s ? { is: "settled" } : s === !1 ? { is: "left_out" } : s ? c === s ? {
+	let o = e.devices[n], s = t.assumed_rooms?.[n], c = o?.area_id ?? void 0;
+	return !o || (i || r) && c !== void 0 && !a && c !== s ? { is: "settled" } : i ? s === !1 ? { is: "left_out" } : s ? c === s ? {
 		is: "accepted",
 		option: s
 	} : {
 		is: "shown",
 		option: s
-	} : { is: "shown" } : a && s === !1 ? { is: "left_out" } : r && c === r ? { is: "accepted" } : !o || r && l ? { is: "settled" } : gb(t, n) ? { is: "left_out" } : { is: "shown" };
+	} : { is: "shown" } : a && s === !1 ? { is: "left_out" } : r && c === r ? { is: "accepted" } : gb(t, n) ? { is: "left_out" } : { is: "shown" };
 }
-var jJ = (e, t, n) => ({
+var jJ = (e, t) => ({
 	label: "store_room",
 	move: {
 		deviceId: e,
-		areaId: t,
-		fromId: n
+		areaId: t
 	},
 	change: (n) => vb(n, e, t)
-}), MJ = (e, t, { is: n }, r) => ({
+}), MJ = (e, t, { is: n }) => ({
 	label: e,
 	isPressed: n === "left_out",
 	isDisabled: n === "settled",
 	move: {
 		deviceId: t,
-		areaId: null,
-		fromId: r
+		areaId: null
 	},
 	change: (e) => yb(e, t)
 });
 function NJ(e, { likely: t, others: n }, r) {
 	let i = r.is === "settled", a = r.is === "accepted" ? r.option : void 0, o = ({ id: t, name: n }) => ({
-		...jJ(e, t, a),
+		...jJ(e, t),
 		text: n,
 		isPressed: a === t,
 		isDisabled: i
@@ -37035,7 +37033,7 @@ function NJ(e, { likely: t, others: n }, r) {
 			asksFor: "rooms",
 			change: (e) => e
 		}] : [],
-		MJ("no_room", e, r, a)
+		MJ("no_room", e, r)
 	];
 }
 function PJ(e, t, n, { is: r, option: i }, a = !1) {
@@ -37804,18 +37802,18 @@ function rX(e, t, n, r, i = /* @__PURE__ */ new Map(), a = /* @__PURE__ */ new D
 						shared: n
 					});
 					if (n === !1) return [s({ deviceId: t }, "left_out", D(r, "found_room_refused"))];
-					if (a.area_id !== n) return [];
-					let { id: c, name: l } = EJ(r, i, n);
+					if (!r.areas[n] || a.area_id && a.area_id !== n) return [];
+					let { id: c, name: l } = EJ(r, i, n), u = {
+						likely: [{
+							id: c,
+							name: l
+						}],
+						others: DJ(r, i, [c])
+					}, d = a.area_id ? D(r, "found_room_stored", { room: l }) : D(r, "found_room_asked");
 					return [s({
 						deviceId: t,
-						choice: {
-							likely: [{
-								id: c,
-								name: l
-							}],
-							others: DJ(r, i, [c])
-						}
-					}, "rooms", D(r, "found_room_stored", { room: l }))];
+						choice: u
+					}, "rooms", d)];
 				}(e, t, n))
 			];
 		}(s),
@@ -38240,35 +38238,31 @@ var FX = (e, t) => [...e].every((e) => t.has(e)), IX = class {
 	waitForFile({ block: e }, t) {
 		this.isFile = !0, this.isBlock = e !== void 0, this.replaceEarlier(t);
 	}
-	async move(e, t, { deviceId: n, areaId: r, fromId: i }) {
-		let a = this.tracks.get(n) ?? this.trackOf(e, n), o = this.configBefore(t)?.assumed_rooms?.[n], s = await fb(e, n), c = () => new pd(D(e, "found_settled"));
-		if (s !== null && ![
-			o,
-			i,
-			r
-		].includes(s)) throw c();
-		let l = (t) => a.change(t, () => db(e, n, t)), u = async (t) => {
+	async move(e, t, { deviceId: n, areaId: r }) {
+		let i = this.tracks.get(n) ?? this.trackOf(e, n), a = this.configBefore(t)?.assumed_rooms?.[n], o = await fb(e, n), s = () => new pd(D(e, "found_settled"));
+		if (o !== null && o !== a && o !== r) throw s();
+		let c = (t) => i.change(t, () => db(e, n, t)), l = async (t) => {
 			let r = await fb(e, n);
 			if (r !== t) {
-				if (r !== null) throw c();
-				await l(t);
+				if (r !== null) throw s();
+				await c(t);
 			}
-		}, d = s !== null && s !== r, f = async () => {
-			d && await u(s).catch((e) => console.warn("Full House: a device could not be put back into its room", e));
-		}, p;
-		d && await l(null);
+		}, u = o !== null && o !== r, d = async () => {
+			u && await l(o).catch((e) => console.warn("Full House: a device could not be put back into its room", e));
+		}, f;
+		u && await c(null);
 		try {
 			await oI(e, this.urlPath, t.change);
 		} catch (e) {
-			if (!(e instanceof cI) || e.reason !== "yaml") throw e instanceof cI && e.isAnswerLost || await f(), e;
-			p = e;
+			if (!(e instanceof cI) || e.reason !== "yaml") throw e instanceof cI && e.isAnswerLost || await d(), e;
+			f = e;
 		}
 		try {
-			r !== null && await u(r);
+			r !== null && await l(r);
 		} catch (r) {
-			throw r instanceof pd ? p || await this.saysAgain(e, n, o) ? await f() : this.keepSaved(t) : p ? (this.waitForFile(p, t), t.isUncertain = !0) : this.keepSaved(t), r;
+			throw r instanceof pd ? f || await this.saysAgain(e, n, a) ? await d() : this.keepSaved(t) : f ? (this.waitForFile(f, t), t.isUncertain = !0) : this.keepSaved(t), r;
 		}
-		if (p) throw p;
+		if (f) throw f;
 	}
 	async saysAgain(e, t, n) {
 		try {
@@ -38832,14 +38826,11 @@ var zX = 6, eZ = "rest", tZ = "left_out", nZ = "all", rZ = 50, iZ = ({ key: e, s
 			if (e.machine) return vJ(e.machine, t);
 			if (e.room) return function(e, t) {
 				let { deviceId: n, areaId: r, choice: i } = e;
-				if (i) return NJ(n, i, t);
-				if (!r) return aJ(t, (e) => ub(e, n));
-				let a = t.is === "accepted", o = a ? r : void 0;
-				return [{
-					...jJ(n, r, o),
-					isPressed: a,
+				return i ? NJ(n, i, t) : r ? [{
+					...jJ(n, r),
+					isPressed: t.is === "accepted",
 					isDisabled: t.is === "settled"
-				}, MJ("wrong_room", n, t, o)];
+				}, MJ("wrong_room", n, t)] : aJ(t, (e) => ub(e, n));
 			}(e.room, t);
 			let d = n === "taken" || n === "settled", f = (e) => (t) => c.reduce((t, n) => function(e, t, n) {
 				let r = tq(rq(e, t), "show", t, !0);

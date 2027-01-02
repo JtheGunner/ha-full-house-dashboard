@@ -128,10 +128,14 @@ function rememberedLine(
     shared: text,
   });
   if (answer === false) return [line({ deviceId }, "left_out", t(hass, "found_room_refused"))];
-  if (device.area_id !== answer) return [];
+  if (!hass.areas[answer] || (device.area_id && device.area_id !== answer)) return [];
   const { id, name } = namedArea(hass, config, answer);
   const choice = { likely: [{ id, name }], others: otherAreas(hass, config, [id]) };
-  return [line({ deviceId, choice }, "rooms", t(hass, "found_room_stored", { room: name }))];
+  // Without an area a change has broken off, or somebody has taken it away, so it is open again.
+  const text = device.area_id
+    ? t(hass, "found_room_stored", { room: name })
+    : t(hass, "found_room_asked");
+  return [line({ deviceId, choice }, "rooms", text)];
 }
 
 /** What all lines about a room have. */
@@ -164,8 +168,8 @@ export function roomStateOf(
   const shownId = device?.area_id ?? undefined;
   // Another area than the one that was chosen here is none of this page's business.
   const isOfOthers = shownId !== undefined && !isMoving;
+  if (!device || ((choice || areaId) && isOfOthers && shownId !== answer)) return { is: "settled" };
   if (choice) {
-    if (!device || (isOfOthers && shownId !== answer)) return { is: "settled" };
     if (answer === false) return { is: "left_out" };
     if (!answer) return { is: "shown" };
     return shownId === answer
@@ -174,7 +178,6 @@ export function roomStateOf(
   }
   if (isMoving && answer === false) return { is: "left_out" };
   if (areaId && shownId === areaId) return { is: "accepted" };
-  if (!device || (areaId && isOfOthers)) return { is: "settled" };
   if (isRefused(config, deviceId)) return { is: "left_out" };
   return { is: "shown" };
 }
@@ -187,21 +190,19 @@ export function roomChoicesOf(subject: RoomSubject, state: LineState): Choice[] 
   const { deviceId, areaId, choice } = subject;
   if (choice) return choicesAmong(deviceId, choice, state);
   if (!areaId) return askAgainChoices(state, (config) => allowRoom(config, deviceId));
-  const isStored = state.is === "accepted";
-  const fromId = isStored ? areaId : undefined;
   return [
     {
-      ...storeChoice(deviceId, areaId, fromId),
-      isPressed: isStored,
+      ...storeChoice(deviceId, areaId),
+      isPressed: state.is === "accepted",
       isDisabled: state.is === "settled",
     },
-    noneChoice("wrong_room", deviceId, state, fromId),
+    noneChoice("wrong_room", deviceId, state),
   ];
 }
 
-const storeChoice = (deviceId: string, areaId: string, fromId: string | undefined): Choice => ({
+const storeChoice = (deviceId: string, areaId: string): Choice => ({
   label: "store_room",
-  move: { deviceId, areaId, fromId },
+  move: { deviceId, areaId },
   change: (config) => acceptRoom(config, deviceId, areaId),
 });
 
@@ -209,12 +210,11 @@ const noneChoice = (
   label: "wrong_room" | "no_room",
   deviceId: string,
   { is }: LineState,
-  fromId: string | undefined,
 ): Choice => ({
   label,
   isPressed: is === "left_out",
   isDisabled: is === "settled",
-  move: { deviceId, areaId: null, fromId },
+  move: { deviceId, areaId: null },
   change: (config) => refuseRoom(config, deviceId),
 });
 
@@ -227,7 +227,7 @@ function choicesAmong(
   const isDisabled = state.is === "settled";
   const storedId = state.is === "accepted" ? state.option : undefined;
   const store = ({ id, name }: NamedArea): Choice => ({
-    ...storeChoice(deviceId, id, storedId),
+    ...storeChoice(deviceId, id),
     text: name,
     isPressed: storedId === id,
     isDisabled,
@@ -246,7 +246,7 @@ function choicesAmong(
           } satisfies Choice,
         ]
       : []),
-    noneChoice("no_room", deviceId, state, storedId),
+    noneChoice("no_room", deviceId, state),
   ];
 }
 

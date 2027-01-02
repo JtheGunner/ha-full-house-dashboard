@@ -292,16 +292,12 @@ export class FoundSession {
    * What applied before is asked when it is its turn, because an earlier answer may have failed or
    * somebody else may have given it an area, which is never touched.
    */
-  private async move(
-    hass: HomeAssistant,
-    made: Made,
-    { deviceId, areaId, fromId }: Move,
-  ): Promise<void> {
+  private async move(hass: HomeAssistant, made: Made, { deviceId, areaId }: Move): Promise<void> {
     const track = this.tracks.get(deviceId) ?? this.trackOf(hass, deviceId);
     const answer = this.configBefore(made)?.assumed_rooms?.[deviceId];
     const from = await storedRoom(hass, deviceId);
     const ofOthers = (): Refusal => new Refusal(t(hass, "found_settled"));
-    if (from !== null && ![answer, fromId, areaId].includes(from)) throw ofOthers();
+    if (from !== null && from !== answer && from !== areaId) throw ofOthers();
     const write = (id: string | null): Promise<void> =>
       track.change(id, () => storeRoom(hass, deviceId, id));
     /** Saving takes a moment, in which somebody else can have given it an area. */

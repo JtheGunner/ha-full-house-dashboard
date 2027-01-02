@@ -262,6 +262,29 @@ describe("a room that is assumed", () => {
     expect(server.sent.filter((call) => "area_id" in call)).toHaveLength(1);
   });
 
+  it.each([
+    ["nobody has answered", "Other", undefined],
+    ["it was refused", "Lost", { lost: false }],
+  ])(
+    "never takes the same area away when somebody else has set it while %s",
+    async (_, answered, saved) => {
+      store.relations = [IN_HALL, { ...IN_HALL, a: "binary_sensor.other" }];
+      const entities = [...ENTITIES, sensor("other", "other", "Other")];
+      const { element, server, setArea, text, press, disabled } = await open({}, { entities });
+      // An answer about any line keeps all of them on the page.
+      find<HTMLButtonElement>(element, `button[aria-label="Not there: ${answered}"]`).click();
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      setArea("hall");
+      await element.updateComplete;
+      expect(text()).toBe("Settled by another choice");
+      expect(disabled()[0]).toBe(true);
+      await press("Not there");
+      expect(server.area).toBe("hall");
+      expect(server.sent.filter((call) => "area_id" in call)).toEqual([]);
+      if (saved) expect(server.saved.assumed_rooms).toEqual(saved);
+    },
+  );
+
   it("says so when Home Assistant refuses it", async () => {
     const { server, press, line, pressed, problem } = await open();
     server.failure["config/device_registry/update"] = {
@@ -413,12 +436,30 @@ describe("a room that was accepted", () => {
     expect(text()).toBe("Entered in Home Assistant: Hall");
   });
 
-  it.each([
-    ["another area", [sensor("lost", "lost", "Lost", "bath"), ENTITIES[1]!]],
-    ["no area", ENTITIES],
-  ])("means nothing once Home Assistant has %s", async (_, entities) => {
+  it("means nothing once Home Assistant has another area", async () => {
+    const entities = [sensor("lost", "lost", "Lost", "bath"), ENTITIES[1]!];
     const { line } = await open({ assumed_rooms: { lost: "hall" } }, { entities });
     expect(line()).toBeUndefined();
+  });
+
+  it("means nothing once its area is gone", async () => {
+    const { line } = await open({ assumed_rooms: { lost: "attic" } });
+    expect(line()).toBeUndefined();
+  });
+
+  it("is asked about where Home Assistant has no area, such as after a broken change", async () => {
+    const { server, press, text, pressed, buttons } = await open({
+      assumed_rooms: { lost: "hall" },
+    });
+    expect(text()).toBe("Which room is it in? Your answer is entered in Home Assistant.");
+    expect(buttons()).toEqual(["Hall: Lost", "No room: Lost"]);
+    expect(pressed()).toEqual(["false", "false"]);
+    await press("Hall");
+    expect(server.area).toBe("hall");
+    expect(text()).toBe("Entered in Home Assistant: Hall");
+    await press("No room");
+    expect(server.area).toBeNull();
+    expect(server.saved.assumed_rooms).toEqual({ lost: false });
   });
 
   it("is assumed anew where Home Assistant has no area any more", async () => {
