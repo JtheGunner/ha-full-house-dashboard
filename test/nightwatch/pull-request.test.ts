@@ -110,6 +110,7 @@ describe("the task for Claude", () => {
       rules: "Write simple code.",
       sources: [{ build: after, folder: "/builds/new" }],
       checks: ["npm test"],
+      allowed: { free: [/^src\/.+$/], flagged: [/^setup\.yaml$/], runners: [] },
     });
     for (const text of [
       "The picker is gone",
@@ -118,6 +119,8 @@ describe("the task for Claude", () => {
       "Write simple code.",
       "/builds/new",
       "no access to the web",
+      String.raw`^src\/.+$`,
+      String.raw`^setup\.yaml$`,
     ])
       expect(task).toContain(text);
   });

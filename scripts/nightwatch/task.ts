@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import type { AllowedFiles } from "./guard.ts";
 import type { Build, Cause, Verdict } from "./types.ts";
 
 export interface TaskFacts {
@@ -12,6 +13,8 @@ export interface TaskFacts {
   browserTests?: string;
   /** Commands that have to pass. */
   checks: string[];
+  /** The only files that a repair may change or add. */
+  allowed: AllowedFiles;
 }
 
 /** Marks a text that others wrote, with a word they cannot know, so that it cannot end it itself. */
@@ -21,7 +24,8 @@ export function quote(text: string, source: string, id: string = randomUUID()): 
 
 /** What Claude is asked to do about a break. */
 export function describeTask(facts: TaskFacts): string {
-  const { verdict, cause, rules, sources, browserTests, checks } = facts;
+  const { verdict, cause, rules, sources, browserTests, checks, allowed } = facts;
+  const files = [...allowed.free, ...allowed.flagged].map(({ source }) => `\`${source}\``);
   const { before, after, subject } = verdict.comparison;
   const differences = verdict.reasons.map(({ kind, where, before: was, after: now, pictures }) =>
     [
@@ -73,6 +77,7 @@ It is checked by programs and by a comparison with the version that works, not b
 
 - The tests as they were before your change are run over your sources. Each that passed has to pass. So leave existing tests as they are and add new ones. If you believe that an existing expectation is wrong, leave it and say so.
 - A change that only keeps the error from showing: an empty \`catch\`, \`?.\`, an early \`return\`, something invisible, a larger limit.
+- A file, changed or new, whose path fits none of these expressions: ${files.join(", ")}.
 - A change of scripts/, .github/, hacs.json, packages, versions, rules or the settings of a tool.
 - Code that finds out whether it is being tested.
 

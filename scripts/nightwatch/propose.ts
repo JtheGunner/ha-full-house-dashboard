@@ -5,6 +5,7 @@ import { startBrowser } from "./playwright-tests.ts";
 import { mayRepair } from "./may-merge.ts";
 import { withinBudget, type Budget } from "./budget.ts";
 import { askClaude, type Answer, type Request } from "./claude.ts";
+import { OWN_FILES } from "./guard.ts";
 import { run as runCommand, type Run } from "./command.ts";
 import { endLeftovers, type Confine } from "./sandbox.ts";
 import {
@@ -84,6 +85,7 @@ export async function propose(
       cause,
       rules,
       sources,
+      allowed: options.allowed ?? OWN_FILES,
       checks: [build, ...checks].map((command) => command.join(" ")),
       ...(browserTests !== false && {
         browserTests: "npx playwright test --project=desktop <file> -g <title>",
