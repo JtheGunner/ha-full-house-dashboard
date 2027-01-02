@@ -786,6 +786,15 @@ export const uk: Locale = {
   keep_apart: "Не з’єднувати",
   found_connected: "Тепер один світильник",
   found_apart: "Не з’єднано",
+  found_rooms: "Припущена кімната",
+  found_rooms_note:
+    "Ці пристрої не мають кімнати в Home Assistant, але їхня історія показує, де вони. Поки що лише ця панель показує їх там.",
+  found_room_reason: "{room}, бо пов’язано з: {device}",
+  store_room: "Зберегти в Home Assistant",
+  wrong_room: "Не там",
+  found_room_stored: "Збережено в Home Assistant: {room}",
+  found_room_refused: "Кімната не припускається",
+  found_room_assumed: "Припускається: {room}",
   found_where: "До чого це належить?",
   leave_all_out: "Вилучити все",
   add_source: "Додати",
@@ -869,7 +878,7 @@ export const uk: Locale = {
   found_settled: "Вирішено іншим вашим вибором",
   found_not_saved: "Не збережено, див. нижче",
   found_yaml:
-    "Ця панель зберігається у файлі YAML, який Home Assistant не може змінити. Додайте це у свій файл до блоку strategy:, замінивши topics або light_pairs, якщо він там уже є.",
+    "Ця панель зберігається у файлі YAML, який Home Assistant не може змінити. Додайте це у свій файл до блоку strategy:, замінивши topics, light_pairs або assumed_rooms, якщо він там уже є.",
   found_same_kind: "{things} одного типу",
   found_programs: {
     one: "{count} побутовий прилад",

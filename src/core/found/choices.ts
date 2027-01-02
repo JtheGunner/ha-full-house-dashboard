@@ -1,3 +1,4 @@
+import type { AssumedRoom } from "../assumed-rooms";
 import { entityIdSet, type FullHouseConfig } from "../config";
 import type { Question } from "../discovery/abilities";
 import type { Discovery } from "../discovery/discovery";
@@ -21,6 +22,7 @@ import {
 import type { HomeAssistant } from "../types";
 import { fieldChoicesOf, fieldStateOf, fieldText } from "./field-choices";
 import { pairChoicesOf, pairStateOf, pairText } from "./pair-choices";
+import { roomChoicesOf, roomStateOf, roomText } from "./room-lines";
 import { indexOf, isBrowser, isMissingInToday, placeName, placeOf } from "./places";
 
 /** What a line stands for, and what its buttons change. */
@@ -38,7 +40,8 @@ export interface Subject {
     | "owner"
     | "field"
     | "source"
-    | "pair";
+    | "pair"
+    | "room";
   question?: Question;
   thing?: Thing;
   /** Everything the line stands for; of these, whatever was left out comes back together. */
@@ -55,6 +58,8 @@ export interface Subject {
   alike?: string[];
   /** A lamp and the switch that may give it its power. */
   pair?: PairableLights;
+  /** A device without a room, and the one that is assumed. */
+  room?: AssumedRoom;
   /** Whether a field or source is in question, instead of having one button for the opposite. */
   isSuggestion?: boolean;
   /** The sources of a person, or the people a helper or a device may belong to. */
@@ -98,6 +103,8 @@ export interface Choice {
   setting?: "presence";
   /** A press opens these below the line, instead of changing something. */
   asks?: Choice[];
+  /** What it changes in Home Assistant itself, before the settings. */
+  apply?: (hass: HomeAssistant) => Promise<void>;
   change: (config: FullHouseConfig) => FullHouseConfig;
 }
 
@@ -111,6 +118,7 @@ export function stateOf(
   if (type === "owner") return ownerStateOf(discovery, subject);
   if (type === "field" || type === "source") return fieldStateOf(hass, config, discovery, subject);
   if (subject.pair) return pairStateOf(hass, config, subject.pair);
+  if (subject.room) return roomStateOf(hass, config, subject.room);
   const id = leads[0]!;
   // Browsers are in no list of what was found.
   if (isBrowser(hass, id))
@@ -167,6 +175,7 @@ export function choicesOf(subject: Subject, state: LineState): Choice[] {
   const { type, question, ids, leads, leave, options = [] } = subject;
   if (type === "field" || type === "source") return fieldChoicesOf(subject, state);
   if (subject.pair) return pairChoicesOf(subject.pair, state);
+  if (subject.room) return roomChoicesOf(subject.room, state);
   const isDisabled = is === "taken" || is === "settled";
   const show = (meaning?: "left" | "used") => (config: FullHouseConfig) =>
     leads.reduce((now, id) => showThing(now, id, meaning), all(ids, bringBack)(config));
@@ -273,6 +282,7 @@ export function changedText(
 ): string {
   const { is, isUsed, option } = state;
   if (subject.pair) return pairText(hass, state);
+  if (subject.room) return roomText(hass, config, subject.room, state);
   switch (is) {
     case "shown":
       if (subject.type === "owner") return ownerText(hass, option!);

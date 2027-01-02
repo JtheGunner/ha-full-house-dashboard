@@ -21,6 +21,7 @@ import { stateOf, type LineState, type Subject } from "./choices";
 import { nameOfPageField } from "../topics/field-pages";
 import { fieldLines } from "./field-lines";
 import { presenceLines } from "./people";
+import { roomLines } from "./room-lines";
 import {
   indexOf,
   isBrowser,
@@ -44,7 +45,7 @@ import {
   type LeftReason,
 } from "./words";
 
-export type FoundGroup = "suggested" | "shown" | "unsure" | "sockets" | "left_out";
+export type FoundGroup = "suggested" | "rooms" | "shown" | "unsure" | "sockets" | "left_out";
 
 /** A line of the page "What was found". */
 export interface FoundLine {
@@ -126,6 +127,7 @@ export function foundIn(
       : []),
     ...withoutTopic(context),
     ...fieldLines(context),
+    ...roomLines(context),
   ];
   const isVisible = ({ isPrivate, owner, subject }: FoundLine): boolean =>
     hass.user?.is_admin === true ||
@@ -135,7 +137,7 @@ export function foundIn(
       (subject?.thing && isUnnamed(hass, discovery, subject.thing.id)) ||
       subject?.ids.some((id) => isOnUnnamed(hass, discovery, id))
     );
-  const groups: FoundGroup[] = ["suggested", "shown", "unsure", "sockets", "left_out"];
+  const groups: FoundGroup[] = ["suggested", "rooms", "shown", "unsure", "sockets", "left_out"];
   const rank = ({ group, topic, place }: FoundLine): number =>
     groups.indexOf(group) * 100 +
     (group === "shown" ? places.indexOf(place) * 10 + topics.indexOf(topic!) : 0);

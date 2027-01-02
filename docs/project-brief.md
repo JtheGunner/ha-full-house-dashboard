@@ -328,10 +328,11 @@ A lamp and its switch are not found by these steps, but by `pairableIn` in `src/
 **What belongs together** (`src/core/relations/`) is found out from the past of the home, never from names, languages or manufacturers:
 
 - **Read:** `store.ts` asks for the last seven days of motion, presence, contact, light and temperature sensors, lamps, switches and power meters, a few at a time with a rest in between. What speaks of somebody's health and what somebody carries around is never asked for. The past stays in the browser and is forgotten after the calculation.
+- **Started** by the line about suggestions on the home view (`suggestions-card.ts`), ten seconds after it is there, so that the page is drawn first.
 - **Calculated** in a worker, or in small steps beside the display where there is none (`calculate.ts`). Only the result is kept, in `localStorage` under `full-house-relations`, for a day or until other entities count. `ALGORITHM` in `remembered-relations.ts` has to be raised when a rule changes.
 - **Rooms** (`rooms.ts`, `lamps.ts`): sensors that answer each other on the same walks, without a door between them, and see the same light. Where most sensors have an area, one without is compared with whole areas. The weights and limits in `room-model.ts` come from recordings of real homes, and were checked on homes that had no part in them.
 - **Machines, the switch that feeds a lamp, and the result of a presence sensor** (`machines.ts`, `feeds.ts`, `results.ts`) rest on few cases. They may be asked about, but never count by themselves.
-- **Assumed rooms** (`src/core/assumed-rooms.ts`): a sure room of a device without one is `assumedAreas` of the home model. Nothing is written into Home Assistant before somebody accepts it. `assumed_rooms` with `false` refuses it for good. The calculation knows only the areas of Home Assistant, so that it never learns from its own assumptions.
+- **Assumed rooms** (`src/core/assumed-rooms.ts`): a sure room of a device without one is `assumedAreas` of the home model. Nothing is written into Home Assistant before somebody accepts it. `assumed_rooms` with `false` refuses it for good. Both answers are on "What was found" (`src/core/found/room-lines.ts`), and each takes the other one back; accepting writes the area with `config/device_registry/update`, which only administrators may. The calculation knows only the areas of Home Assistant, so that it never learns from its own assumptions.
 
 The anchors of the fields exist because one value alone misleads:
 

@@ -66,12 +66,14 @@ function carriedDevices(hass: HomeAssistant): ReadonlySet<string> {
 
 /**
  * All entities that can tell something, ordered by id. Those that are unavailable are among them,
- * so that the list does not change each time a device loses its connection.
+ * so that the list does not change each time a device loses its connection. What tells about somebody's
+ * body is never among them, nor what `isPrivate` names.
  */
 export function relevantEntities(
   hass: HomeAssistant,
-  isPrivate: IsPrivate = onPersonalDevices(hass),
+  isPrivate: IsPrivate = () => false,
 ): Recorded[] {
+  const isPersonal = onPersonalDevices(hass);
   const carried = carriedDevices(hass);
   const relevant: Recorded[] = [];
   for (const id of Object.keys(hass.states)) {
@@ -80,7 +82,7 @@ export function relevantEntities(
     const entry = hass.entities[id];
     const device = entry?.device_id ?? null;
     if (entry?.hidden || entry?.entity_category) continue;
-    if ((device && carried.has(device)) || isPrivate(id)) continue;
+    if ((device && carried.has(device)) || isPersonal(id) || isPrivate(id)) continue;
     const area = entry?.area_id ?? (device && hass.devices[device]?.area_id) ?? null;
     relevant.push({ id, kind, device, area });
   }

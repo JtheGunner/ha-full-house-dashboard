@@ -76,6 +76,7 @@ export class FoundSession {
   private readonly urlPath = currentUrlPath();
   private readonly listeners = new Set<() => void>();
   private settled: FullHouseConfig | undefined;
+  private dashboard: FullHouseConfig | undefined;
   private corrected: { dashboard: FullHouseConfig; config: FullHouseConfig } | undefined;
 
   onChange(listener: () => void): () => void {
@@ -96,6 +97,7 @@ export class FoundSession {
 
   /** The configuration with what was chosen, also before Home Assistant has it. */
   configOf(dashboard: FullHouseConfig): FullHouseConfig {
+    this.dashboard = dashboard;
     if (this.settled !== dashboard) {
       // What the dashboard says by now is not repeated, so that a later change elsewhere counts.
       const isKnown = (...changes: { change: Change }[]): boolean =>
@@ -153,11 +155,12 @@ export class FoundSession {
     // A dashboard that was taken over earlier may not have the block yet, so it is there as a whole.
     if (this.isBlock) return toYaml({ [SETTINGS_KEY]: config });
     // With the indentation it has below `strategy`.
-    const { topics, light_pairs } = config;
+    const { topics, light_pairs, assumed_rooms } = config;
     return toYaml(
       {
-        ...((topics || !light_pairs) && { topics: topics ?? {} }),
+        ...((topics || !(light_pairs || assumed_rooms)) && { topics: topics ?? {} }),
         ...(light_pairs && { light_pairs }),
+        ...(assumed_rooms && { assumed_rooms }),
       },
       "  ",
     );
@@ -171,7 +174,15 @@ export class FoundSession {
     hass: HomeAssistant,
     key: string,
     change: Change,
-    { setting, sets = [key] }: { setting?: string | undefined; sets?: string[] } = {},
+    {
+      setting,
+      sets = [key],
+      apply,
+    }: {
+      setting?: string | undefined;
+      sets?: string[];
+      apply?: ((hass: HomeAssistant) => Promise<void>) | undefined;
+    } = {},
   ): Promise<void> {
     const made: Made = {
       key,
@@ -187,13 +198,16 @@ export class FoundSession {
       if (other === key || (failure.setting === setting && isWithin(failure.open, made.sets)))
         this.errors.delete(other);
     this.changed();
-    if (this.isFile) {
+    // What is only for Home Assistant leaves the dashboard as it is, so there is nothing to save.
+    const isOnlyApplied = apply !== undefined && !this.changesSettings(change);
+    if (this.isFile && !apply) {
       this.replaceEarlier(made);
       this.changed();
       return;
     }
     try {
-      await saveSettings(hass, this.urlPath, change);
+      await apply?.(hass);
+      if (!isOnlyApplied) await saveSettings(hass, this.urlPath, change);
       made.isSaved = true;
       // After "Take control" the cards have the new settings already, not only once Home Assistant
       // has drawn the dashboard anew.
@@ -215,6 +229,14 @@ export class FoundSession {
       }
     }
     this.changed();
+  }
+
+  /** Compared with what was chosen before it. */
+  private changesSettings(change: Change): boolean {
+    const { dashboard } = this;
+    if (!dashboard) return true;
+    const before = this.made.slice(0, -1).reduce((config, made) => made.change(config), dashboard);
+    return JSON.stringify(change(before)) !== JSON.stringify(before);
   }
 
   /** What it decides about needs neither the earlier choices nor their failures any more. */

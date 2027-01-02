@@ -781,6 +781,15 @@ export const pl: Locale = {
   keep_apart: "Nie łącz",
   found_connected: "Teraz jedno światło",
   found_apart: "Niepołączone",
+  found_rooms: "Przyjęte pomieszczenie",
+  found_rooms_note:
+    "Te urządzenia nie mają pomieszczenia w Home Assistant, ale ich historia zdradza, gdzie są. Na razie tylko ten pulpit je tam pokazuje.",
+  found_room_reason: "{room}, bo pasuje do: {device}",
+  store_room: "Zapisz w Home Assistant",
+  wrong_room: "Nie tam",
+  found_room_stored: "Zapisano w Home Assistant: {room}",
+  found_room_refused: "Nie przyjęto pomieszczenia",
+  found_room_assumed: "Przyjęto: {room}",
   found_where: "Do czego to należy?",
   leave_all_out: "Pomiń wszystkie",
   add_source: "Dodaj",
@@ -865,7 +874,7 @@ export const pl: Locale = {
   found_settled: "Rozstrzygnięte przez inny wybór",
   found_not_saved: "Nie zapisano, zobacz poniżej",
   found_yaml:
-    "Ten panel jest zapisany w pliku YAML, którego Home Assistant nie może zmienić. Umieść ten kod w swoim pliku pod strategy:, w miejsce topics lub light_pairs, jeśli już tam jest.",
+    "Ten panel jest zapisany w pliku YAML, którego Home Assistant nie może zmienić. Umieść ten kod w swoim pliku pod strategy:, w miejsce topics, light_pairs lub assumed_rooms, jeśli już tam jest.",
   found_same_kind: "{things} tego samego rodzaju",
   found_programs: {
     one: "{count} urządzenie z programem",

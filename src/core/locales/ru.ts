@@ -789,6 +789,15 @@ export const ru: Locale = {
   keep_apart: "Не соединять",
   found_connected: "Теперь один светильник",
   found_apart: "Не соединено",
+  found_rooms: "Предполагаемая комната",
+  found_rooms_note:
+    "У этих устройств нет комнаты в Home Assistant, но их история показывает, где они находятся. Пока только эта панель показывает их там.",
+  found_room_reason: "{room}, так как связано с: {device}",
+  store_room: "Сохранить в Home Assistant",
+  wrong_room: "Не там",
+  found_room_stored: "Сохранено в Home Assistant: {room}",
+  found_room_refused: "Комната не предполагается",
+  found_room_assumed: "Предполагается: {room}",
   found_where: "К чему это относится?",
   leave_all_out: "Исключить всё",
   add_source: "Добавить",
@@ -872,7 +881,7 @@ export const ru: Locale = {
   found_settled: "Решено другим вашим выбором",
   found_not_saved: "Не сохранено, см. ниже",
   found_yaml:
-    "Эта панель хранится в файле YAML, который Home Assistant не может изменить. Добавьте это в свой файл в блок strategy:, заменив topics или light_pairs, если он там уже есть.",
+    "Эта панель хранится в файле YAML, который Home Assistant не может изменить. Добавьте это в свой файл в блок strategy:, заменив topics, light_pairs или assumed_rooms, если он там уже есть.",
   found_same_kind: "{things} одного типа",
   found_programs: {
     one: "{count} бытовой прибор",

@@ -779,6 +779,15 @@ export const cs: Locale = {
   keep_apart: "Nepropojovat",
   found_connected: "Nyní jedno světlo",
   found_apart: "Nepropojeno",
+  found_rooms: "Předpokládaná místnost",
+  found_rooms_note:
+    "Tato zařízení nemají v Home Assistant místnost, ale jejich historie prozrazuje, kde jsou. Zatím je tam zobrazuje jen tento panel.",
+  found_room_reason: "{room}, protože patří k: {device}",
+  store_room: "Uložit do Home Assistant",
+  wrong_room: "Tam ne",
+  found_room_stored: "Uloženo v Home Assistant: {room}",
+  found_room_refused: "Žádná místnost se nepředpokládá",
+  found_room_assumed: "Předpokládá se: {room}",
   found_where: "Kam to patří?",
   leave_all_out: "Vynechat vše",
   add_source: "Přidat",
@@ -862,7 +871,7 @@ export const cs: Locale = {
   found_settled: "Vyřešeno jinou volbou",
   found_not_saved: "Neuloženo, viz níže",
   found_yaml:
-    "Tento ovládací panel je uložen v souboru YAML, který Home Assistant nemůže měnit. Vložte toto do svého souboru pod strategy:, místo topics nebo light_pairs, pokud tam už je.",
+    "Tento ovládací panel je uložen v souboru YAML, který Home Assistant nemůže měnit. Vložte toto do svého souboru pod strategy:, místo topics, light_pairs nebo assumed_rooms, pokud tam už je.",
   found_same_kind: "{things} stejného druhu",
   found_programs: {
     one: "{count} spotřebič",

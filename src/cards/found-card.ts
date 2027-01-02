@@ -29,6 +29,7 @@ import { sourcesToCheck, sourcesToWatch } from "../core/topics/presence";
 import type { HomeAssistant } from "../core/types";
 import { askStyles } from "../popup/controls/ask-controller";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { onRelations } from "../core/relations/store";
 import { leaveSession, openSession, type FoundSession, type FoundView } from "./found-session";
 import { headingStyles, listHeading } from "./heading-card";
 import { lineListStyles } from "./line-list";
@@ -315,7 +316,9 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   override connectedCallback(): void {
     super.connectedCallback();
     this.session = openSession();
-    this.stopSession = this.session.onChange(() => this.requestUpdate());
+    const redraw = (): void => this.requestUpdate();
+    const stops = [this.session.onChange(redraw), onRelations(redraw)];
+    this.stopSession = () => stops.forEach((stop) => stop());
     this.requestUpdate();
   }
 
@@ -431,8 +434,9 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     const { hass } = context;
     const of = (group: FoundGroup): FoundLine[] =>
       view.lines.filter((line) => line.group === group);
-    const [suggested, shown, unsure, sockets, leftOut] = [
+    const [suggested, rooms, shown, unsure, sockets, leftOut] = [
       of("suggested"),
+      of("rooms"),
       of("shown"),
       of("unsure"),
       of("sockets"),
@@ -468,6 +472,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
       return html`<p>${t(hass, isToldByHeader ? told : "found_no_tile")}</p>`;
     };
     return html`${group("found_suggested", "found_suggested_note", suggested, this.leaveAll(context, view, suggested))}
+      ${group("found_rooms", "found_rooms_note", rooms)}
       <div class="group">
         ${listHeading(t(hass, "found_shown"))}
         ${shown.length === 0 ? html`<div class="surface empty">${t(hass, "found_none")}</div>` : nothing}
@@ -675,6 +680,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         void session.choose(this.hass!, choiceKey(target), choice.change, {
           setting: choice.setting,
           sets: setKeys(target),
+          apply: choice.apply,
         });
       }}
     >

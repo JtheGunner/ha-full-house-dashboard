@@ -723,6 +723,16 @@ export const en = {
   // What applies to a lamp and its switch after an answer.
   found_connected: "Now one light",
   found_apart: "Not connected",
+  // Devices without a room, and the one in which they seem to be. {device} is in that room already.
+  found_rooms: "Room assumed",
+  found_rooms_note:
+    "These devices have no room in Home Assistant, but their past tells where they are. For now only this dashboard shows them there.",
+  found_room_reason: "{room}, because it goes with {device}",
+  store_room: "Enter in Home Assistant",
+  wrong_room: "Not there",
+  found_room_stored: "Entered in Home Assistant: {room}",
+  found_room_refused: "No room is assumed",
+  found_room_assumed: "Assumed in {room}",
   found_where: "Where does it belong?",
   leave_all_out: "Leave all out",
   add_source: "Add",
@@ -803,7 +813,7 @@ export const en = {
   found_settled: "Settled by another choice",
   found_not_saved: "Not saved, see below",
   found_yaml:
-    "This dashboard is kept in a YAML file, which Home Assistant cannot change. Put this into your file under strategy:, in place of topics or light_pairs if it is already there.",
+    "This dashboard is kept in a YAML file, which Home Assistant cannot change. Put this into your file under strategy:, in place of topics, light_pairs or assumed_rooms if it is already there.",
   // `{things}` is one of the texts below, with its number.
   found_same_kind: "{things} of the same kind",
   found_programs: { one: "{count} machine", other: "{count} machines" },
