@@ -166,14 +166,6 @@ export interface Repair {
    * and the branch is there for a person to decide.
    */
   needsPerson?: boolean;
-  /** The same repair on other bases, such as the last release, each checked on its own. */
-  alsoOn?: {
-    ref: string;
-    branch?: string;
-    commit?: string;
-    checkedWith: { build: string; result: Verdict["result"] }[];
-    rejected?: string;
-  }[];
   /** What is allowed, but has to be looked at by a person, such as a change of the test setup. */
   flags?: string[];
   /** Every file that it changes. */

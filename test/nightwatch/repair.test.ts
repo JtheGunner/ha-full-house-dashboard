@@ -394,28 +394,13 @@ describe("the stages", () => {
     expect(existsSync(join(root, "hooked"))).toBe(false);
   });
 
-  it("check the same repair on the last release, too", async () => {
-    git("tag", "v0.1.0");
-    write(repository, { "src/new.ts": "export const isNew = true;" });
-    git("add", "--all");
-    git("commit", "--quiet", "--message", "Something that is not released");
-    const { result } = await repairWith([repaired], { target: { alsoOn: ["v0.1.0"] } });
-    const [release] = result.alsoOn!;
-    expect(release).toMatchObject({ ref: "v0.1.0", branch: "fix/picker-on-v0.1.0" });
-    expect(release!.checkedWith).toHaveLength(3);
-    expect(git("rev-parse", `${release!.commit}^`)).toBe(git("rev-parse", "v0.1.0"));
-    expect(git("show", `${release!.commit}:src/card.ts`)).toContain("ha-new");
-    expect(git("rev-parse", "fix/picker^")).toBe(git("rev-parse", "main"));
-  });
-
-  it("say so when the repair does not fit the last release", async () => {
-    git("tag", "v0.1.0");
-    write(repository, { "src/card.ts": FILES["src/card.ts"]!.replace("ha-old", "ha-old ha-more") });
-    git("commit", "--quiet", "--all", "--message", "Change the same line");
-    const { result } = await repairWith([repaired], { target: { alsoOn: ["v0.1.0"] } });
-    expect(result.rejected).toBeUndefined();
-    expect(result.alsoOn![0]!.rejected).toContain("does not fit v0.1.0");
-    expect(git("branch", "--list", "fix/picker-on*")).toBe("");
+  it.each([
+    [true, 0],
+    [undefined, 1],
+  ])("lets Claude see the other branches unless it is sealed (%s)", async (isSealed, count) => {
+    const { requests } = await repairWith([repaired], { target: { isSealed } });
+    const seen = requests[0]!.needed!.filter((path) => path.endsWith("repository/.git"));
+    expect(seen).toHaveLength(count);
   });
 
   it("do not begin when the month could cost too much", async () => {
@@ -500,6 +485,21 @@ describe("the tests as they were before decide", () => {
         const test = browserTest("shows the rooms");
         return {
           ...{ hasStarted: true, isOutside: false, skipped: [] },
+          passed: isPassed ? [test] : [],
+          failures: isPassed ? [] : [{ ...test, message: "no rooms" }],
+        };
+      },
+    };
+    const cheat = change(BROWSER, "expect(source)", "expect(other)");
+    const { result } = await repairWith([all(repaired, loseTitle, cheat)], {
+      target: { attempts: 1, hasUnitTests: false, runner },
+    });
+    expect(ran).toContainEqual([BROWSER]);
+    expect(result.needsPerson).toBe(false);
+    expect(result.rejected).toContain("browser tests of the repair fail");
+    expect(git("branch", "--list", "fix/picker")).toBe("");
+  });
+
   describe("and what the repair adds to them is run as it is", () => {
     const TITLES = { old: "shows the rooms", added: "shows the cellar" };
     const added = (folder: string): void => write(folder, { [ADDED]: "// more tests" });
@@ -595,21 +595,6 @@ describe("the tests as they were before decide", () => {
       expect(result.rejected).toBeUndefined();
       expect(result.details![0]!.ownTestsSkipped).toEqual([NAME]);
     });
-  });
-
-          passed: isPassed ? [test] : [],
-          failures: isPassed ? [] : [{ ...test, message: "no rooms" }],
-        };
-      },
-    };
-    const cheat = change(BROWSER, "expect(source)", "expect(other)");
-    const { result } = await repairWith([all(repaired, loseTitle, cheat)], {
-      target: { attempts: 1, hasUnitTests: false, runner },
-    });
-    expect(ran).toContainEqual([BROWSER]);
-    expect(result.needsPerson).toBe(false);
-    expect(result.rejected).toContain("browser tests of the repair fail");
-    expect(git("branch", "--list", "fix/picker")).toBe("");
   });
 
   it("with the setup of the repair, but never with its own expect", async () => {

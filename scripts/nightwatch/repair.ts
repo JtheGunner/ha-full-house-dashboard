@@ -9,8 +9,6 @@ import type { Cause, Repair, Verdict } from "./types.ts";
 export interface RepairTarget
   extends Omit<ProposeOptions, "limits" | "earlier">, Omit<CheckOptions, "folder"> {
   branch: string;
-  /** Branches, tags or commits on which the same repair is checked as well, such as the last release. */
-  alsoOn?: string[];
   attempts?: number;
   /** `ATTEMPT_LIMITS` when left out. */
   limits?: { seconds: number; dollars: number };
@@ -102,24 +100,5 @@ export async function repair(
       ...(proposal.problem ? [`The work ended early: ${proposal.problem}`] : []),
     ].join("\n");
   }
-
-  if (!result.rejected && proposal)
-    for (const [index, ref] of alsoOn.entries()) {
-      const place = join(folder, `also-${index + 1}`);
-      const checked = await check(finding, proposal, { ...target, base: ref, folder: place });
-      save(place, "checked", checked);
-      const ownBranch = `${branch}-on-${ref.replace(/[^\w.-]+/g, "-")}`;
-      const commit = checked.objections.length
-        ? undefined
-        : await publish(checked, {
-            ...{ repository, branch: ownBranch, run, folder: place },
-            ...{ sha256: checked.sha256, allowed: target.allowed },
-          });
-      (result.alsoOn ??= []).push({
-        ref,
-        checkedWith: checked.checkedWith,
-        ...(commit ? { branch: ownBranch, commit } : { rejected: reasonOf(checked) }),
-      });
-    }
   return result;
 }

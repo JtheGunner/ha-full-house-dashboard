@@ -33,7 +33,7 @@ export interface ProposeOptions extends Project {
    * run there: then there are no browser tests for Claude either.
    */
   sources?: { build: Build; folder: string }[];
-  /** No look at other branches, which may hold the solution. */
+  /** For the exam: Claude cannot read the history and other branches, which may hold the solution. */
   isSealed?: boolean;
   model?: string;
   ask?: (request: Request) => Promise<Answer>;

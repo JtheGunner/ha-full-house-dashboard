@@ -40,7 +40,7 @@ The steps hand each other the types in `types.ts`. A **subject** is this dashboa
 | conclude | `conclude.ts`   | Read the results; a part that is missing or about another patch turns it down | `checked.patch`, `checked.json`                                       |
 | publish  | `publish.ts`    | Write to the repository; runs nothing of the patch, not even a hook           | A commit with exactly the files that were assembled                   |
 
-`repair.ts` runs all of them on one computer (`check.ts` the three in the middle), and tries again with the reasons when a proposal is turned down. `alsoOn` checks the same repair on other bases, such as the tag of the last release, and makes a branch for each.
+`repair.ts` runs all of them on one computer (`check.ts` the three in the middle), and tries again with the reasons when a proposal is turned down. On GitHub every stage is a job instead (`stage.ts`), so `repair` itself is there for the final exam, see [The exam](#the-exam).
 
 What decides:
 
