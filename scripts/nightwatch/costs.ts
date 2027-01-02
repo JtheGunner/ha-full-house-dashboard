@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,12 +8,17 @@ import { BudgetReached, readRecord } from "./budget.ts";
 /**
  * What the runs of Claude have cost so far, as the last run on GitHub left it. Artifacts of any other
  * run could be made by anybody who opens a pull request, so only those of this very workflow on the
- * main branch count. Whatever is missing or not understood means that nothing is left to spend.
+ * main branch count. Every job of a run can leave or replace an artifact, also one that ran code of
+ * others: so the archive has to be the one whose hash the job with the proxy wrote into its own log.
+ * Whatever is missing or not understood means that nothing is left to spend.
  */
 export const COSTS = { artifact: "night-watch-costs", file: "runs.jsonl" };
 const WORKFLOW = ".github/workflows/night-watch.yaml";
 const BRANCH = "main";
 const JOB = "propose";
+/** Name of the step that uploads the record, and the word before its hash in the log. */
+const STEP = "Hand over the costs";
+const HASH_IN_LOG = /^\uFEFF?\S+Z night-watch-costs ([0-9a-f]{64})\r?$/gm;
 const PAGE = 100;
 const LARGEST_RECORD = 1024 * 1024;
 const DAY_MS = 24 * 60 * 60_000;
@@ -37,12 +43,20 @@ interface Artifact {
   id: number;
   name: string;
   expired: boolean;
+  digest?: string;
   workflow_run: {
     id: number;
     repository_id: number;
     head_repository_id: number;
     head_branch: string;
   } | null;
+}
+
+interface Job {
+  id: number;
+  name: string;
+  conclusion: string | null;
+  steps?: { name: string; conclusion: string | null }[];
 }
 
 export interface CostOptions {
@@ -98,6 +112,7 @@ function readLast(options: CostOptions): string {
   }
   // A run may go on into the next month: the day before the month still counts.
   const start = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - DAY_MS;
+  let last: string | undefined;
   for (const run of earlier) {
     const { artifacts } = ask<{ artifacts: Artifact[] }>(
       `runs/${run.id}/artifacts?name=${COSTS.artifact}&per_page=${PAGE}`,
@@ -111,15 +126,31 @@ function readLast(options: CostOptions): string {
         from.head_repository_id === run.repository.id &&
         from.head_branch === BRANCH,
     );
-    if (record) return fileIn(api(`repos/${repository}/actions/artifacts/${record.id}/zip`));
-    // Nothing was spent in this month when its first run is reached without a record.
-    if (Date.parse(run.created_at) < start) return "";
-    const { jobs } = ask<{ jobs: { name: string; conclusion: string | null }[] }>(
-      `runs/${run.id}/jobs?per_page=${PAGE}`,
-    );
-    const isSkipped = jobs.some(({ name, conclusion }) => name === JOB && conclusion === "skipped");
-    if (!isSkipped) throw new Error(`Run ${run.id} may have spent something and left no record`);
+    if (!record && Date.parse(run.created_at) < start)
+      // Nothing was spent in this month when its first run is reached without a record.
+      return last ?? "";
+    // Runs before the last record were looked at when that one was made.
+    if (!record && last !== undefined) continue;
+    const { jobs } = ask<{ jobs: Job[] }>(`runs/${run.id}/jobs?per_page=${PAGE}`);
+    const job = jobs.find(({ name }) => name === JOB);
+    if (!record) {
+      if (job?.conclusion === "skipped") continue;
+      throw new Error(`Run ${run.id} may have spent something and left no record`);
+    }
+    if (!job?.steps?.some(({ name, conclusion }) => name === STEP && conclusion === "success"))
+      throw new Error(`The record of run ${run.id} is not from the job that spends`);
+    const log = api(`repos/${repository}/actions/jobs/${job.id}/logs`).toString("utf8");
+    const hashes = [...log.matchAll(HASH_IN_LOG)].map(([, hash]) => hash);
+    const archive = api(`repos/${repository}/actions/artifacts/${record.id}/zip`);
+    const hash = createHash("sha256").update(archive).digest("hex");
+    if (hashes.length !== 1 || hashes[0] !== hash || record.digest !== `sha256:${hash}`)
+      throw new Error(`The record of run ${run.id} is not the one that its job left`);
+    const text = fileIn(archive);
+    if (last === undefined) last = text;
+    else if (last.startsWith(text)) return last;
+    else throw new Error(`The last record does not go on from that of run ${run.id}`);
   }
+  if (last !== undefined) return last;
   throw new Error("No record was found");
 }
 
