@@ -159,14 +159,29 @@ function loads(before: Recording, after: Recording): Difference[] {
       ]),
     );
     const [first = [], ...others] = pairs;
+    const pictures = picturesOf(before, after, moment);
     return first
       .filter(({ aspect }) => OF_A_LOAD.has(aspect!))
       .filter((difference) => {
         const key = identityOf(difference);
         return others.every((pair) => pair.some((other) => identityOf(other) === key));
       })
-      .map((difference) => ({ ...difference, where: `${difference.where} (${moment})` }));
+      .map((difference) => ({
+        ...difference,
+        where: `${difference.where} (${moment})`,
+        ...pictures,
+      }));
   });
+}
+
+/** Of the same moment in both builds: one alone shows nothing. */
+function picturesOf(
+  before: Recording,
+  after: Recording,
+  moment: string,
+): Pick<Difference, "pictures"> {
+  const [was, is] = [before.pictures[moment], after.pictures[moment]];
+  return was && is ? { pictures: { before: was, after: is } } : {};
 }
 
 function lookDifferences(
@@ -396,7 +411,13 @@ function reactions(before: Recording, after: Recording): Difference[] {
       const once = (effect: string): string => family(effect).replace(/ \(\d+ times\)$/, "");
       if (effects.every((effect) => press.map(once).includes(once(effect)))) continue;
     }
-    if (now) found.push(...reactionDifference(where, effects, now));
+    // Any other reaction is seen in what it changes.
+    const [, name] = /^(.+): open directly$/.exec(where) ?? [];
+    const pictures = name ? picturesOf(before, after, `${name} loaded directly`) : {};
+    if (now)
+      found.push(
+        ...reactionDifference(where, effects, now).map((one) => ({ ...one, ...pictures })),
+      );
   }
   return [...found, ...forms(before, after)];
 }
@@ -430,14 +451,11 @@ function forms(before: Recording, after: Recording): Difference[] {
     const working = [...settings].filter(([, works]) => works).map(([name]) => name);
     const left = working.filter((name) => now.get(name));
     const moment = editor.replace(": editor of", " editor of");
-    const pictures =
-      before.pictures[moment] && after.pictures[moment]
-        ? { before: before.pictures[moment], after: after.pictures[moment] }
-        : undefined;
+    const pictures = picturesOf(before, after, moment);
     const make = (where: string, from: string, to: string, share: number[]): Difference => ({
       ...{ kind: "reaction", aspect: "field", where, before: from, after: to },
       measured: { before: share[0]!, after: share[1]! },
-      ...(pictures && { pictures }),
+      ...pictures,
     });
     if (working.length >= 2 && left.length < working.length / 2) {
       const list = (names: string[]): string => `can be changed: ${names.join(", ") || "nothing"}`;

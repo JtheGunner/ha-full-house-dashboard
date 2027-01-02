@@ -189,6 +189,23 @@ describe("a page that was loaded directly", () => {
     expect(aspects(old, now)).toEqual(["gone"]);
   });
 
+  it("is shown in pictures of both", () => {
+    const pictures = (name: string) => ({ "desktop loaded directly": `/${name}.png` });
+    const old = { ...loaded([card]), pictures: pictures("before") };
+    const now = { ...loaded([]), pictures: pictures("after") };
+    const both = { before: "/before.png", after: "/after.png" };
+    expect(differencesBetween(old, now)[0]).toMatchObject({ aspect: "gone", pictures: both });
+    const opens = { "desktop: open directly": ["shows the subject"] };
+    const isOpen = { ...recording([], { reactions: opens }), pictures: pictures("before") };
+    const isEmpty = {
+      ...recording([], { reactions: { "desktop: open directly": [] } }),
+      pictures: pictures("after"),
+    };
+    expect(differencesBetween(isOpen, isEmpty)[0]).toMatchObject({
+      ...{ aspect: "lost", pictures: both },
+    });
+  });
+
   it("tells an error card that every load shows", () => {
     const now = recording([], {
       loads: { desktop: [1, 2].map(() => look([card], { errorCards: ["Configuration error"] })) },

@@ -632,6 +632,7 @@ async function checkAvailable(
 async function loadDirectly(session: Session): Promise<void> {
   const { page, recording, name, dashboard } = session;
   const loads: Look[] = [];
+  const moment = `${name} loaded directly`;
   let isEverShown = false;
   for (let load = 0; load < LOADS; load++) {
     const isShown = await open(session, dashboard);
@@ -640,6 +641,10 @@ async function loadDirectly(session: Session): Promise<void> {
     loads.push(await look(page));
   }
   recording.loads[name] = loads;
+  // Only what every load shows counts, so the last one will do.
+  const picture = join(session.folder, `${moment.replace(/\W+/g, "-")}.png`);
+  await page.screenshot({ path: picture });
+  recording.pictures[moment] = picture;
   recording.reactions[`${name}: open directly`] = isEverShown ? ["shows the subject"] : [];
 }
 
