@@ -108,7 +108,40 @@ function isValve(hass: HomeAssistant, id: string): boolean {
   return VALVE.test(key) || isSupply || (VALVE.test(name) && !OF_VALVE_SETTING.test(name));
 }
 
-/** Whether a switch is a valve, or a group that opens one with the others. */
+/** Controllers that do nothing but water. Their switches are called after the zone, such as `lawn`. */
+const WATERING_PLATFORMS: ReadonlySet<string> = new Set([
+  "gardena_bluetooth",
+  "hydrawise",
+  "melnor",
+  "rachio",
+  "rainbird",
+  "rainmachine",
+  "yardian",
+]);
+/** The German words also inside a longer one, as in `rasensprinkler` or `bewaesserungspumpe`. */
+const WATERING =
+  /(^|_)(watering|irrigation)\d*(_|$)|sprinkler|sprenge[rn]|beregn(er|ung|en)|bewae?sser(ung|n)/;
+/** What is set up at a watering and starts none, by what its key or id ends with. */
+const OF_WATERING_SETTING =
+  /(^|_)(standby|\w*delay|\w*pause|frequency|(auto|automatic|extra)_(watering|irrigation)|automatische_\w+|auto|automatic|\w*automatik|\w*zeitplan|\w*sensor)(_\d+)?$/;
+
+/** Whether a switch lets water flow in the garden. The key decides alone where it names a setting. */
+function isWatering(hass: HomeAssistant, id: string): boolean {
+  const entry = hass.entities[id];
+  const key = entry?.translation_key ?? "";
+  if (entry?.entity_category || OF_WATERING_SETTING.test(key)) return false;
+  // Before the settings of a valve: a schedule of such a controller is started by its switch.
+  if (WATERING_PLATFORMS.has(entry?.platform ?? "")) return true;
+  if (OF_VALVE_SETTING.test(key)) return false;
+  const name = id.slice(domainOf(id).length + 1);
+  const isSetting = OF_WATERING_SETTING.test(name) || OF_VALVE_SETTING.test(name);
+  return WATERING.test(key) || (WATERING.test(name) && !isSetting);
+}
+
+/**
+ * Whether a switch is a valve or waters the garden, which opens one, or is a group that does so with
+ * the others.
+ */
 export function isValveSwitch(
   hass: HomeAssistant,
   id: string,
@@ -119,6 +152,7 @@ export function isValveSwitch(
   const path = new Set([...seen, id]);
   return (
     isValve(hass, id) ||
+    isWatering(hass, id) ||
     (groupMembers(hass, id) ?? []).some((member) => isValveSwitch(hass, member, path))
   );
 }

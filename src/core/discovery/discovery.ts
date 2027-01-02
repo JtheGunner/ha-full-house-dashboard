@@ -164,10 +164,12 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   // Rated apart, so that a machine that is none does not take the parts of its device along.
   const recognised = [...rate(found, inventory, topics), ...rate(dismissed, inventory, topics)];
   const near = socketsOf(hass, inventory, recognised, topics);
-  // A valve asks before it opens and closes at once, the other way round than a socket. A group that the user
-  // called one has a machine as well.
+  // A valve asks before it opens and closes at once, the other way round than a socket. A group that
+  // the user called one has a machine as well.
+  const isValveItself = (id: string): boolean =>
+    groupMembers(hass, id) === undefined && isValveSwitch(hass, id);
   const direct = [...new Set([...near, ...confirmedPlugs(config)])].filter(
-    (id) => groupMembers(hass, id) !== undefined || !isValveSwitch(hass, id),
+    (id) => !isValveItself(id),
   );
   const guarded = direct.filter((id) => !switchable.has(id));
   const visible = new Set(inventory.things.flatMap(({ facts }) => facts.map(({ id }) => id)));
@@ -198,7 +200,11 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   );
   // What is protected anyway, or has its switch by choice, needs no answer.
   const behind = machinesBehind(hass, relations).filter(
-    ({ switchId }) => isOpen(switchId) && !near.includes(switchId) && !switchable.has(switchId),
+    ({ switchId }) =>
+      isOpen(switchId) &&
+      !near.includes(switchId) &&
+      !isValveItself(switchId) &&
+      !switchable.has(switchId),
   );
   const answerOf = ({ switchId }: MachineBehind) => topics?.machines?.[switchId];
   return {

@@ -139,8 +139,9 @@ describe("discoveryOf", () => {
       expect(sockets(socket("plug", "bath"))).toEqual([]);
     });
 
-    it("does not take a valve that measures power for one", () => {
-      expect(sockets([...washer, ...socket("water_valve", "bath")])).toEqual([]);
+    it("does not take a valve or a pump for watering that measures power for one", () => {
+      for (const id of ["water_valve", "irrigation_pump"])
+        expect(sockets([...washer, ...socket(id, "bath")])).toEqual([]);
     });
 
     it("finds the power switch of a machine that measures no power", () => {
