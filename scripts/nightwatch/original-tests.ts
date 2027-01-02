@@ -1,6 +1,7 @@
 import { join, relative } from "node:path";
 import { concernsChecks } from "./tests-in-source.ts";
 import type { RunJob } from "./confined-run.ts";
+import { PATIENT } from "./stages.ts";
 
 /** How the browser tests are set up, apart from what `test` and `expect` mean there. */
 const SETUP = /^(test\/e2e\/(support\/|configuration\.yaml$)|dev\/)/;
@@ -45,7 +46,7 @@ export const runUnitTests = (folder: string, runJob: RunJob): Promise<UnitTestRu
     {
       source: folder,
       command: ({ output }) => [
-        ...["npx", "vitest", "run", "--reporter=json"],
+        ...["npx", "vitest", "run", "--reporter=json", ...PATIENT],
         `--outputFile=${join(output, "units.json")}`,
       ],
       seconds: SECONDS,

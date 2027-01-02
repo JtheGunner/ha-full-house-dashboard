@@ -108,6 +108,7 @@ export function jobsWith(confineWith: Confine = confine, run: Run = runCommand):
       const environment = {
         ...plainEnvironment(),
         ...job.environment?.(place),
+        NO_COLOR: "1",
         HOME: home,
         TMPDIR: join(home, "tmp"),
         PLAYWRIGHT_BROWSERS_PATH: BROWSERS,

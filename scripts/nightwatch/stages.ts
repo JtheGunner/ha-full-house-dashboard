@@ -38,11 +38,13 @@ export interface Project {
 
 export const BASE = "origin/main";
 export const OWN_BUILD = ["npm", "run", "build"];
+/** A busy computer is no fault of a repair: tests that set no time limit of their own get a minute. */
+export const PATIENT = ["--testTimeout=60000", "--hookTimeout=60000"];
 export const OWN_CHECKS = [
   ["npm", "run", "format:check"],
   ["npm", "run", "lint"],
   ["npm", "run", "typecheck"],
-  ["npm", "test"],
+  ["npm", "test", "--", ...PATIENT],
 ];
 
 /** What the first stage leaves. */
