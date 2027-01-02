@@ -3,6 +3,7 @@ import type { EnergyItems } from "../core/discovery/energy-items";
 import { fieldTileFor, type FieldTile } from "../core/discovery/field-topics";
 import { EveryMinute } from "../core/every-minute";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
+import { lastInputAt, watchInput } from "../core/last-input";
 import { formatNumber } from "../core/topics/activity-text";
 import { daySums, onDaySums, type SumsState } from "../core/topics/day-sums";
 import {
@@ -10,6 +11,7 @@ import {
   electricityLines,
   energyNow,
   energyWeek,
+  onlyReading,
   prefsWatched,
   WEEK_CAPTIONS,
   weekIds,
@@ -40,6 +42,8 @@ const OF_DEVICES: LocaleKey[] = ["title_week_measured", "week_measured"];
 const LOADING = { is: "loading" } as const;
 /** From here on, a fraction leaves no space between the values above the bars on a narrow phone. */
 const LARGE = 100;
+/** So long after the last touch, nobody has a finger over the devices. */
+const UNTOUCHED_MS = 5 * 60_000;
 
 /** The page of energy: what flows now, what it costs, the last seven days and what uses most. */
 export class EnergyPageCard extends FullHouseCard<FullHouseCardConfig> {
@@ -77,10 +81,14 @@ export class EnergyPageCard extends FullHouseCard<FullHouseCardConfig> {
   private readonly answers = new LaterAnswers(this, [onEnergyPrefs, onDaySums]);
   private busiest = new SteadyLines<FieldLine>();
   private others = new SteadyLines<FieldLine>();
-  /** The devices at the top, as they were drawn last. */
-  private top: string[] = [];
+  /** The devices at the top, as they were drawn last; missing where they are to be found anew. */
+  private top: string[] | undefined;
   /** Until the first states after opening, the powers can be those of when the page was left. */
   private isJustOpened = false;
+  /** The same after the screen was off, until somebody touches the page. */
+  private isJustSeen = false;
+  private seenAt = 0;
+  private stopWatching: (() => void)[] = [];
   private readonly opened = new Set<string>();
   /** Once it was there, a place stays until the page is left, so that nothing below it moves. */
   private readonly kept = new Set<Place>();
@@ -88,16 +96,44 @@ export class EnergyPageCard extends FullHouseCard<FullHouseCardConfig> {
   constructor() {
     super();
     // At midnight, today is another day without a new state.
-    new EveryMinute(this);
+    new EveryMinute(this, () => this.sortUntouched());
   }
 
   /** Home Assistant keeps a page that was shown; when it is opened again, its lines are sorted anew. */
   override connectedCallback(): void {
     super.connectedCallback();
+    document.addEventListener("visibilitychange", this.onVisibility);
+    this.stopWatching = [
+      () => document.removeEventListener("visibilitychange", this.onVisibility),
+      watchInput(() => (this.isJustSeen = false)),
+    ];
+    this.seenAt = Date.now();
     this.sortAnew();
     this.isJustOpened = true;
     this.opened.clear();
     this.kept.clear();
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.stopWatching.forEach((stop) => stop());
+    this.isJustSeen = false;
+  }
+
+  /** Whoever comes back to the page reads it from the start. */
+  private readonly onVisibility = (): void => {
+    if (document.hidden) return;
+    this.seenAt = Date.now();
+    this.isJustSeen = true;
+    this.top = undefined;
+    this.sortAnew();
+    this.requestUpdate();
+  };
+
+  /** A page that stays open would else name for ever what used most when it was opened. */
+  private sortUntouched(): void {
+    const isUntouched = Date.now() - Math.max(lastInputAt(), this.seenAt) >= UNTOUCHED_MS;
+    if (isUntouched && !this.opened.has(CONSUMERS)) this.sortAnew();
   }
 
   private sortAnew(): void {
@@ -107,9 +143,11 @@ export class EnergyPageCard extends FullHouseCard<FullHouseCardConfig> {
 
   protected override shouldUpdate(changed: PropertyValues): boolean {
     const isDrawn = super.shouldUpdate(changed);
-    if (this.isJustOpened && changed.has("hass")) {
-      this.isJustOpened = false;
+    if ((this.isJustOpened || this.isJustSeen) && changed.has("hass")) {
+      if (isDrawn && this.isJustSeen) this.top = undefined;
       if (isDrawn) this.sortAnew();
+      this.isJustOpened = false;
+      this.isJustSeen = false;
     }
     return isDrawn;
   }
@@ -171,7 +209,7 @@ export class EnergyPageCard extends FullHouseCard<FullHouseCardConfig> {
     prefs: PrefsState,
     past: Past,
   ): TemplateResult | undefined {
-    const flow = energyNow(hass, items, prefs, past);
+    const flow = energyNow(hass, items, prefs, past) ?? onlyReading(hass, items);
     if (!flow) return undefined;
     const { main, others, isMeasured } = flow;
     // Only what devices measured in the last days comes from the sums.
@@ -279,9 +317,10 @@ export class EnergyPageCard extends FullHouseCard<FullHouseCardConfig> {
     if (all.length === 0) return undefined;
     const current = new Map(all.map((line) => [line.entity, line]));
     // While the list is open, no device leaves it for a free place at the top.
-    const shown = this.opened.has(CONSUMERS)
-      ? this.top.flatMap((entity) => current.get(entity) ?? [])
-      : this.busiest.update(top, ({ entity }) => current.get(entity)).slice(0, MAX_LINES - 1);
+    const shown =
+      this.top && this.opened.has(CONSUMERS)
+        ? this.top.flatMap((entity) => current.get(entity) ?? [])
+        : this.busiest.update(top, ({ entity }) => current.get(entity)).slice(0, MAX_LINES - 1);
     this.top = shown.map(({ entity }) => entity);
     const hidden = this.others.update(
       all.filter((line) => !shown.includes(line)),

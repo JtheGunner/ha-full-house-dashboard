@@ -1,6 +1,6 @@
 import { PAGE_FIELDS, type FullHouseConfig, type PageField, type TopicName } from "../config";
 import type { Discovery } from "../discovery/discovery";
-import { statementsIn, thingsOnPage } from "../discovery/energy-items";
+import { onPageOf, statementsIn } from "../discovery/energy-items";
 import { hasOwnPage } from "../discovery/field-topics";
 import { isClear, type Field, type Fields } from "../discovery/fields";
 import type { FieldName } from "../discovery/meanings";
@@ -259,7 +259,7 @@ function statementsOnList(discovery: Discovery, source?: string): number {
     .filter(({ name }) => name === "energy")
     .flatMap((field) => field.sources)
     .filter(({ id }) => source === undefined || id === source);
-  return thingsOnPage(energy, sources).size > 0 ? statementsIn(energy) : 0;
+  return onPageOf(energy, sources).things.size > 0 ? statementsIn(energy) : 0;
 }
 
 export const isPageField = (name: FieldName | TopicName | undefined): name is PageField =>

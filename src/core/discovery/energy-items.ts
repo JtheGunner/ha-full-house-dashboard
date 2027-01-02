@@ -18,6 +18,7 @@ import {
   nextPriceIn,
   priceIn,
   saysBattery,
+  saysCharged,
   saysDelivered,
   saysDirection,
   saysGrid,
@@ -75,17 +76,36 @@ export const hasAnyEnergy = (items: EnergyItems): boolean =>
 export const hasEnergyPage = (items: EnergyItems): boolean =>
   hasValue(items.grid) || statementsIn(items) >= ENOUGH;
 
-/** The devices that the page speaks of, by their ids. The phases of one of them belong to it. */
-export function thingsOnPage(items: EnergyItems, sources: Source[]): ReadonlySet<string> {
-  const entities = entitiesOf(items);
+/** What the page shows, by ids. */
+export interface OnPage {
+  things: ReadonlySet<string>;
+  /** Those of which nothing is missing there. */
+  wholeThings: ReadonlySet<string>;
+  entities: ReadonlySet<string>;
+}
+
+/**
+ * A line opens everything that its device tells, while the figures of the grid and the sun open
+ * nothing. The phases of a device belong to it.
+ */
+export function onPageOf(items: EnergyItems, sources: Source[]): OnPage {
   const things = sources.flatMap((source) => source.things);
-  const shown = new Set(
-    things.filter(({ facts }) => facts.some(({ id }) => entities.has(id))).map(({ id }) => id),
-  );
+  const thingsWith = (entities: ReadonlySet<string>): string[] =>
+    things.filter(({ facts }) => facts.some(({ id }) => entities.has(id))).map(({ id }) => id);
+  const entities = entitiesOf(items);
+  const shown = new Set(thingsWith(entities));
   const phases = things.filter(
     (thing) => thing.via !== undefined && shown.has(thing.via) && isPhase(measuredIn(thing)),
   );
-  return new Set([...shown, ...phases.map(({ id }) => id)]);
+  const phaseIds = phases.map(({ id }) => id);
+  return {
+    things: new Set([...shown, ...phaseIds]),
+    wholeThings: new Set([
+      ...thingsWith(entitiesOf({ ...items, grid: {}, solar: [] })),
+      ...phaseIds,
+    ]),
+    entities,
+  };
 }
 
 function entitiesOf(items: EnergyItems): ReadonlySet<string> {
@@ -224,7 +244,7 @@ function gridOf(meters: Meter[], isShown: IsShown): Metered {
 }
 
 function isOfGrid(item: Measured, { hasTariff, hasSun, hasBattery, isUnclear }: Meter): boolean {
-  if (saysSun(item) || saysMade(item)) return false;
+  if (saysSun(item) || saysMade(item) || saysCharged(item)) return false;
   if (saysGrid(item)) return true;
   // What a home uses can come from the roof. Only a meter with tariffs calls so what it takes.
   if (saysLoad(item) || (saysUsed(item) && !hasTariff)) return false;

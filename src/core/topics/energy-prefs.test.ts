@@ -13,6 +13,7 @@ const CONFIG: FullHouseConfig = { type: "custom:full-house" };
 const energyPrefs = (hass: HomeAssistant) => energyPrefsFor(hass, CONFIG);
 
 const MINUTE = 60_000;
+const DAY = 24 * 60 * MINUTE;
 const PREFS = "energy/get_prefs";
 
 const GRID = {
@@ -273,15 +274,36 @@ describe("the energy preferences", () => {
     });
   });
 
-  it("are none where nothing was set up, and not asked for again", async () => {
-    answers[PREFS] = new Refusal({ code: "not_found", message: "No prefs" });
+  it.each([
+    ["nothing was set up", "not_found"],
+    ["Home Assistant runs without its energy page", "unknown_command"],
+  ])("are none where %s, and not asked for again on that day", async (_, code) => {
+    answers[PREFS] = new Refusal({ code, message: "No prefs" });
+    if (code === "unknown_command") answers["energy/info"] = answers[PREFS];
     energyPrefs(hass);
     await settled();
     expect(energyPrefs(hass)).toEqual({ is: "none" });
-    await vi.advanceTimersByTimeAsync(24 * 60 * MINUTE);
+    await vi.advanceTimersByTimeAsync(DAY - 1);
     energyPrefs(hass);
     expect(timesAsked()).toBe(1);
     expect(console.warn).not.toHaveBeenCalled();
+  });
+
+  it("are asked for again after a day, and the old ones stand until then", async () => {
+    answers[PREFS] = new Refusal({ code: "not_found" });
+    energyPrefs(hass);
+    await settled();
+    await vi.advanceTimersByTimeAsync(DAY);
+    has(SOLAR);
+    expect(energyPrefs(hass)).toEqual({ is: "none" });
+    await settled();
+    expect(energyPrefs(hass)).toMatchObject({ prefs: { roofs: 1 } });
+    await vi.advanceTimersByTimeAsync(DAY);
+    has(SOLAR, SOLAR);
+    expect(energyPrefs(hass)).toMatchObject({ prefs: { roofs: 1 } });
+    await settled();
+    expect(energyPrefs(hass)).toMatchObject({ prefs: { roofs: 2 } });
+    expect(timesAsked()).toBe(3);
   });
 
   it.each([

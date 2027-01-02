@@ -8,7 +8,7 @@ import {
   energyItemsOf,
   hasAnyEnergy,
   hasEnergyPage,
-  thingsOnPage,
+  onPageOf,
   type EnergyItems,
 } from "./energy-items";
 import type { Fields, Source } from "./fields";
@@ -162,8 +162,10 @@ export interface FieldTile {
 }
 
 export interface FieldItems {
-  /** Without what has a place on the page of its field. */
+  /** Without what has a place on the page of its field; the rest of such a device stays. */
   notes: Note[];
+  /** The devices on the page of energy, by their ids. */
+  onEnergyPage?: ReadonlySet<string>;
   /** All of them, for a dashboard that does not show that page. */
   allNotes: Note[];
   /** Whether `notes` has energy as well, although that is enough for a page. */
@@ -217,13 +219,18 @@ export function fieldItemsOf(
       (fact, thing) => !leftOut.has(fact.id) && isEnergyForAll(fact, thing),
     );
   const onPage =
-    energySources && energy && hasEnergyPage(energy)
-      ? thingsOnPage(energy, energySources)
-      : new Set<string>();
+    energySources && energy && hasEnergyPage(energy) ? onPageOf(energy, energySources) : undefined;
   const allNotes = notesOf(fields, topics, isForAll);
+  const ofEnergy = fields.filter(({ name }) => name === "energy");
   return {
-    notes: allNotes.filter(({ field, thing }) => field !== "energy" || !onPage.has(thing.id)),
+    notes: onPage
+      ? [
+          ...notesOf(ofEnergy, topics, isForAll, onPage),
+          ...allNotes.filter(({ field }) => field !== "energy"),
+        ]
+      : allNotes,
     allNotes,
+    ...(onPage && { onEnergyPage: onPage.things }),
     ...(energy && { energy }),
     development: developmentOf(groupsOf("development")),
     technology: technologyOf(groupsOf("technology")),

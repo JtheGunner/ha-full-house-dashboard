@@ -81,7 +81,9 @@ export function placeOfField(
   const isOwn = hasOwnPage(fieldItems, name);
   const isNoted = (thing: Thing): boolean =>
     fieldItems.notes.some((note) => note.field === name && note.thing === thing);
-  const isOnlyNoted = isOwn && things.length > 0 && things.every(isNoted);
+  const isOnPage = ({ id }: Thing): boolean => fieldItems.onEnergyPage?.has(id) === true;
+  const isOnlyNoted =
+    isOwn && things.length > 0 && things.every((thing) => isNoted(thing) && !isOnPage(thing));
   const has = (topic: FieldTopic): boolean =>
     fieldsOf(topic).some((field) => field === name) &&
     (!isOwn || (topic === "good_to_know") === isOnlyNoted);

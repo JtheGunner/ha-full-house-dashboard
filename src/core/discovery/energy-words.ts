@@ -92,6 +92,9 @@ export const saysLoad = (item: Measured): boolean => hasAny(item, LOAD);
 export const saysImport = (item: Measured): boolean => hasAny(item, IMPORT);
 export const saysDelivered = (item: Measured): boolean => hasAny(item, DELIVERED);
 export const saysDirection = (item: Measured): boolean => hasAny(item, DIRECTIONS);
+/** Of a counter: what was charged is a part of what was taken. */
+export const saysCharged = (item: Measured): boolean =>
+  isKeyed(item) && !item.isPower && hasAny(item, CHARGING);
 export const isExpected = (item: Measured): boolean => hasAny(item, EXPECTED);
 export const isOfPeriod = (item: Measured): boolean => hasAny(item, PERIOD);
 export const isTotal = (item: Measured): boolean => hasAny(item, ["total", "lifetime"]);

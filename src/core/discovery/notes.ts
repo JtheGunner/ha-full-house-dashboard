@@ -5,6 +5,8 @@
  */
 import { entityIdSet, type PageField, type TopicsConfig } from "../config";
 import { LEADING_DOMAINS } from "../home-model";
+import type { OnPage } from "./energy-items";
+import { isOfPhase, measuredOf } from "./energy-words";
 import type { Entity } from "../everyday-values";
 import { leadingValues } from "../room-readings";
 import type { Field, Source } from "./fields";
@@ -37,11 +39,15 @@ const WAITING =
 /** Whether everybody may see a value in the list, whatever else its device tells about a person. */
 type IsForAll = (fact: Fact, thing: Thing) => boolean;
 
-/** The notes of fields that are shown, without what the user left out. */
+/**
+ * The notes of fields that are shown, without what the user left out. `onPage` is what a page has
+ * already: of a device that is there, its note keeps the rest.
+ */
 export function notesOf(
   fields: Field[],
   { hide = [], leave_out }: TopicsConfig = {},
   isForAllIn: (name: NoteField) => IsForAll = () => () => true,
+  onPage?: OnPage,
 ): Note[] {
   const leftOut = entityIdSet(leave_out);
   return NOTE_FIELDS.flatMap((name) => {
@@ -49,11 +55,16 @@ export function notesOf(
     if (!field || !["clear", "accepted"].includes(field.status) || hide.includes(name)) return [];
     const isForAll = isForAllIn(name);
     const isShown = (fact: Fact, thing: Thing): boolean =>
-      !leftOut.has(fact.id) && isForAll(fact, thing);
+      !leftOut.has(fact.id) && !onPage?.entities.has(fact.id) && isForAll(fact, thing);
+    // A single phase says little beside the whole.
+    const isRestOfPhases = (facts: Fact[], thing: Thing): boolean =>
+      onPage?.things.has(thing.id) === true &&
+      facts.every((fact) => isOfPhase(measuredOf(fact, thing)));
     return field.sources.flatMap((source) =>
       source.things
         .filter((thing) => field.status === "accepted" || source.isByHand || isListed(name, thing))
-        .flatMap((thing) => noteOf(name, source, thing, isShown) ?? []),
+        .filter((thing) => !onPage?.wholeThings.has(thing.id))
+        .flatMap((thing) => noteOf(name, source, thing, { isShown, isRestOfPhases }) ?? []),
     );
   });
 }
@@ -75,13 +86,16 @@ function noteOf(
   field: NoteField,
   { values }: Source,
   thing: Thing,
-  isShown: IsForAll,
+  {
+    isShown,
+    isRestOfPhases,
+  }: { isShown: IsForAll; isRestOfPhases: (facts: Fact[], thing: Thing) => boolean },
 ): Note | undefined {
   const meanings = new Map(
     values.flatMap(({ meaning, entities }) => entities.map((id) => [id, meaning] as const)),
   );
   const facts = thing.facts.filter((fact) => meanings.has(fact.id) && isShown(fact, thing));
-  if (facts.length === 0) return undefined;
+  if (facts.length === 0 || isRestOfPhases(facts, thing)) return undefined;
   const of = (meaning: string): Fact[] => facts.filter(({ id }) => meanings.get(id) === meaning);
   const warnings = of("warning");
   const prices = [...of("price")].sort((a, b) => rankOfPrice(a) - rankOfPrice(b));

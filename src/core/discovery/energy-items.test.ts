@@ -110,6 +110,60 @@ describe("the page of energy", () => {
     expect(placeOf("mystery_plug_1")).toBe("energy");
   });
 
+  describe("keeps in the list what else a device on it tells", () => {
+    const GAS = { device_class: "gas", unit_of_measurement: "m³" };
+    const entitiesIn = (entities: FixtureEntity[], topics?: TopicsConfig): string[][] =>
+      discover(entities, topics).fieldItems.notes.map((note) => note.entities);
+
+    it("such as the gas of a contract that has the meter as well", () => {
+      const contract = service("contract", ["grid_import", 5000, KWH], ["gas", 300, GAS]);
+      expect(topicsIn(contract)).toEqual(["energy", "good_to_know"]);
+      expect(entitiesIn(contract)).toEqual([["sensor.contract_gas"]]);
+      const discovery = discover(contract);
+      const { things } = discovery.fields.fields[0]!.sources[0]!;
+      // The page comes first where a source is in both places.
+      expect(placeOfField(discovery, "energy", things)).toBe("energy");
+      expect(entitiesIn(contract, { leave_out: ["sensor.contract_gas"] })).toEqual([]);
+    });
+
+    it("such as the battery and the load of an inverter", () => {
+      const inverter = of("inverter", [
+        ["solar_power", 1800, WATT],
+        ["grid_power", 400, WATT],
+        ["battery_power", 300, WATT],
+        ["load_power", 2500, WATT],
+        ["grid_export", 90, KWH],
+      ]);
+      const [note, ...others] = entitiesIn(inverter);
+      expect(others).toEqual([]);
+      expect([...note!].sort()).toEqual([
+        "sensor.inverter_battery_power",
+        "sensor.inverter_grid_export",
+        "sensor.inverter_load_power",
+      ]);
+    });
+
+    it("but not single phases alone, which come with the rest", () => {
+      const phases = ["l1", "l2", "l3"].map((name): Value => [`grid_power_${name}`, 100, WATT]);
+      const meter: Value[] = [...phases, ["grid_power", 300, WATT]];
+      expect(entitiesIn(of("meter", meter))).toEqual([]);
+      const [note] = entitiesIn(of("meter", [...meter, ["grid_export", 90, KWH]]));
+      expect(note).toHaveLength(4);
+      expect(note).toContain("sensor.meter_grid_power_l1");
+      expect(note).not.toContain("sensor.meter_grid_power");
+    });
+
+    it("but nothing of a device with a line of its own, whose popup has it all", () => {
+      const supplier = service(
+        "supplier",
+        ["grid_import", 5000, KWH],
+        ["current_price", 0.28, PRICE],
+        ["gas", 300, GAS],
+      );
+      expect(entitiesIn(supplier)).toEqual([]);
+    });
+  });
+
   it("is not there for two sockets that the user wants, which stay two notes", () => {
     const sources = { plug_1: "energy", plug_2: "energy" } as const;
     const { layout, fieldItems } = discover(sockets(2), { sources });
@@ -225,6 +279,15 @@ describe("the grid", () => {
       power: "sensor.meter_active_power",
       energy: "sensor.meter_total_energy_import",
     });
+  });
+
+  it("is no counter of what was charged from it", () => {
+    const store = of("store", [
+      ["grid_power", 300, WATT],
+      ["battery_power", 100, WATT],
+      ["grid_charging_energy", 20, KWH],
+    ]);
+    expect(itemsIn(store).grid).toEqual({ power: "sensor.store_grid_power" });
   });
 
   it("can be on two devices", () => {
@@ -511,6 +574,7 @@ const HOMES: [name: string, entities: FixtureEntity[], expected: Expected][] = [
     {
       grid: { energy: "main_total_energy_import" },
       consumers: { pump: { power: "pump_active_power", energy: "pump_total_energy_import" } },
+      notes: ["main"],
     },
   ],
   ["only a meter that says import", SUB, { notes: ["pump"], ...NO_PAGE }],
@@ -524,7 +588,7 @@ const HOMES: [name: string, entities: FixtureEntity[], expected: Expected][] = [
       ["power_consumption", 300, WATT],
       ["power_production", 0, WATT],
     ]),
-    { grid: { power: "meter_power_consumption" } },
+    { grid: { power: "meter_power_consumption" }, notes: ["meter"] },
   ],
   ["production beside consumption", GATEWAY, { notes: ["gateway"], ...NO_PAGE }],
   [
@@ -551,7 +615,7 @@ const HOMES: [name: string, entities: FixtureEntity[], expected: Expected][] = [
       ["grid_power", 300, WATT],
       ["load_power", 500, WATT],
     ]),
-    { grid: { power: "hybrid_grid_power", energy: "hybrid_grid_import" } },
+    { grid: { power: "hybrid_grid_power", energy: "hybrid_grid_import" }, notes: ["hybrid"] },
   ],
   [
     "a system that counts only what the house uses",
@@ -559,7 +623,7 @@ const HOMES: [name: string, entities: FixtureEntity[], expected: Expected][] = [
       ["load_import", 70, KWH],
       ["grid_power", 300, WATT],
     ]),
-    { grid: { power: "hybrid_grid_power" } },
+    { grid: { power: "hybrid_grid_power" }, notes: ["hybrid"] },
   ],
   [
     "prices of all times",
@@ -715,6 +779,7 @@ const HOMES: [name: string, entities: FixtureEntity[], expected: Expected][] = [
       consumers: {
         charger: { power: "charger_charging_power", energy: "charger_added_grid_energy" },
       },
+      notes: ["main"],
     },
   ],
   [
@@ -725,6 +790,7 @@ const HOMES: [name: string, entities: FixtureEntity[], expected: Expected][] = [
       consumers: {
         charger: { power: "charger_charging_power", energy: "charger_added_grid_energy" },
       },
+      notes: ["main"],
     },
   ],
   [
@@ -765,6 +831,7 @@ const HOMES: [name: string, entities: FixtureEntity[], expected: Expected][] = [
     {
       grid: { energy: "main_total_energy_import" },
       consumers: { charger: { power: "charger_charging_power" } },
+      notes: ["main"],
     },
   ],
   [
@@ -791,7 +858,7 @@ const HOMES: [name: string, entities: FixtureEntity[], expected: Expected][] = [
       ["charging_power", 200, WATT],
       ["battery_power", 200, WATT],
     ]),
-    { grid: { energy: "store_grid_import" } },
+    { grid: { energy: "store_grid_import" }, notes: ["store"] },
   ],
   [
     "a charger whose phases are devices",
@@ -816,12 +883,16 @@ const HOMES: [name: string, entities: FixtureEntity[], expected: Expected][] = [
   [
     "a meter with tariffs whose phases are devices that name the grid",
     [...TARIFFS, ...phasesOf("grid_power", "main")],
-    { grid: { energy: "main_total_energy_import" }, topics: ["energy"] },
+    {
+      grid: { energy: "main_total_energy_import" },
+      topics: ["energy", "good_to_know"],
+      notes: ["main"],
+    },
   ],
   [
     "a meter with tariffs and only one phase that is a device",
     [...TARIFFS, ...of("part_1", [["grid_power_l1", 100, WATT]], { via: "main" })],
-    { grid: { energy: "main_total_energy_import" } },
+    { grid: { energy: "main_total_energy_import" }, notes: ["main"] },
   ],
   [
     "phases that are devices without a meter above them",

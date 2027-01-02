@@ -243,9 +243,25 @@ describe("the page of energy", () => {
 
   it("says so in the usual words where nothing is left", async () => {
     expect(textOf(find(await page([]), ".empty"))).toBe("Nothing so far");
-    const counterOfSun = of("roof", [["solar_energy", 900, KWH]]);
+    // Which of two roofs is told twice is unknown, so none is shown.
+    const roofs = ["roof", "barn"].flatMap((name) => of(name, [["solar_power", 900, WATT]]));
     answers[PREFS] = { energy_sources: [] };
-    expect(textOf(find(await page(counterOfSun), ".empty"))).toBe("No values at the moment");
+    expect(textOf(find(await page(roofs), ".empty"))).toBe("No values at the moment");
+  });
+
+  it.each([
+    ["the grid", of("meter", [["grid_import", 5000, KWH]]), "5,000 kWh Meter reading · meter"],
+    ["the sun", of("roof", [["solar_energy", 900, KWH]]), "900 kWh Meter reading · roof"],
+  ])("has the reading of a counter of %s that has no past, as the tile", async (_, home, text) => {
+    answers[PREFS] = { energy_sources: [] };
+    answers[SUMS] = {};
+    const element = await page(home);
+    expect(mainOf(element)).toBe(text);
+    await reopen(element);
+    expect(headings(element)).toEqual(["Now"]);
+    expect(mainOf(element)).toBe(text);
+    const tile = await show<FieldCard>(TILE, homeOf(home));
+    expect([".figure", ".label"].map((part) => textOf(find(tile, part))).join(" ")).toBe(text);
   });
 
   it("still works with less than a page needs", async () => {
@@ -576,6 +592,101 @@ describe("the devices on the page of energy", () => {
     await update(element, first);
     await update(element, withState(first, "sensor.charger_power", "3000"));
     expect(most(element)).toEqual(before);
+  });
+
+  describe("are sorted anew", () => {
+    const OLD = ["Washer", "Television", "Fridge", "Server", "All 6 devices"];
+    const NEW = ["Charger", "Television", "Fridge", "Server", "All 6 devices"];
+    /** Another device uses most by now. */
+    const changed = async () => {
+      const hass = homeOf(FULL);
+      const element = await show<EnergyPageCard>(PAGE, hass);
+      const later = withState(
+        withState(hass, "sensor.washer_power", "2"),
+        "sensor.charger_power",
+        "3000",
+      );
+      await update(element, later);
+      expect(most(element)).toEqual(OLD);
+      return { element, later };
+    };
+    const pass = async (element: EnergyPageCard, minutes: number): Promise<void> => {
+      await vi.advanceTimersByTimeAsync(minutes * MINUTE);
+      await element.updateComplete;
+    };
+    const turn = async (element: EnergyPageCard, isHidden: boolean): Promise<void> => {
+      vi.spyOn(document, "hidden", "get").mockReturnValue(isHidden);
+      document.dispatchEvent(new Event("visibilitychange"));
+      await element.updateComplete;
+    };
+
+    it("once nobody has touched the page for five minutes", async () => {
+      const { element } = await changed();
+      await pass(element, 4);
+      expect(most(element)).toEqual(OLD);
+      await pass(element, 1);
+      expect(most(element)).toEqual(NEW);
+    });
+
+    it.each(["pointerdown", "keydown", "wheel", "touchmove", "scroll"])(
+      "but not while somebody uses it, with %s",
+      async (type) => {
+        const { element } = await changed();
+        await pass(element, 4.5);
+        document.body.dispatchEvent(new Event(type, { bubbles: type !== "scroll" }));
+        await pass(element, 5);
+        expect(most(element)).toEqual(OLD);
+        await pass(element, 1);
+        expect(most(element)).toEqual(NEW);
+      },
+    );
+
+    it("but not while the list is open", async () => {
+      const { element } = await changed();
+      opener(element).click();
+      await pass(element, 20);
+      expect(most(element).slice(0, 5)).toEqual(OLD);
+      opener(element).click();
+      await pass(element, 1);
+      expect(most(element)).toEqual(NEW);
+    });
+
+    it("when the page is seen again, and not when it is left", async () => {
+      const { element } = await changed();
+      await turn(element, true);
+      expect(most(element)).toEqual(OLD);
+      await turn(element, false);
+      expect(most(element)).toEqual(NEW);
+    });
+
+    it("when it is seen again with the list open", async () => {
+      const { element } = await changed();
+      opener(element).click();
+      await element.updateComplete;
+      await turn(element, false);
+      expect(most(element)).toEqual([...NEW, "Fan", "Washer"]);
+    });
+
+    it("by the first states after that, unless somebody was quicker", async () => {
+      const { element, later } = await changed();
+      await turn(element, false);
+      const next = withState(later, "sensor.fan_power", "4000");
+      await update(element, next);
+      expect(most(element)[0]).toBe("Fan");
+      await turn(element, false);
+      document.body.dispatchEvent(new Event("touchmove", { bubbles: true }));
+      await update(element, withState(next, "sensor.server_power", "5000"));
+      expect(most(element)[0]).toBe("Fan");
+    });
+
+    it("never by the page after it was left", async () => {
+      const { element } = await changed();
+      element.remove();
+      const draws = vi.spyOn(element, "requestUpdate");
+      document.dispatchEvent(new Event("visibilitychange"));
+      await vi.advanceTimersByTimeAsync(10 * MINUTE);
+      expect(draws).not.toHaveBeenCalled();
+    });
   });
 
   it("fill free places at the top only while the list is closed", async () => {

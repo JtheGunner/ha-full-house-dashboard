@@ -263,6 +263,28 @@ export function energyNow(
   return main && { main, others: battery, isMeasured: false };
 }
 
+/**
+ * What a counter shows where the home has nothing else. Its past can be missing, and comes later
+ * where it is there.
+ */
+export function onlyReading(hass: HomeAssistant, items: EnergyItems): EnergyNow | undefined {
+  const { price, nextPrice, carbon, consumers } = items;
+  if ((price ?? nextPrice ?? carbon) !== undefined || consumers.length > 0) return undefined;
+  const main = readingFigure(hass, items);
+  return main && { main, others: [], isMeasured: false };
+}
+
+/** The first meter, and whose it is. */
+function readingFigure(hass: HomeAssistant, items: EnergyItems): Figure | undefined {
+  const [counter] = countersOf(items);
+  if (counter === undefined) return undefined;
+  const counted = numberIn(hass, counter, KILOWATT_HOURS);
+  const name = nameOfDevice(hass, counter);
+  return counted === undefined
+    ? { value: t(hass, "unavailable"), label: name }
+    : { value: energyText(hass, counted), label: `${t(hass, "meter_reading")} · ${name}` };
+}
+
 /** Today and yesterday of the measured devices; a counter of the home says it below the bars. */
 function lastDays(
   hass: HomeAssistant,
@@ -518,14 +540,10 @@ function summaryWithoutPower(
         : `${formatNumber(hass, grams)} g/kWh`;
     return { figure, line: t(hass, "carbon_of_grid") };
   }
-  const [counter] = countersOf(items);
-  if (counter === undefined)
-    return { figure: t(hass, "quiet"), line: t(hass, "nothing_needs_you") };
-  const counted = numberIn(hass, counter, KILOWATT_HOURS);
-  const name = nameOfDevice(hass, counter);
-  return counted === undefined
-    ? { figure: t(hass, "unavailable"), line: name }
-    : { figure: energyText(hass, counted), line: `${t(hass, "meter_reading")} · ${name}` };
+  const reading = readingFigure(hass, items);
+  return reading
+    ? { figure: reading.value, line: reading.label }
+    : { figure: t(hass, "quiet"), line: t(hass, "nothing_needs_you") };
 }
 
 const countersOf = ({ grid, solar, consumers }: EnergyItems): string[] =>

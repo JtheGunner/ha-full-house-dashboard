@@ -60,6 +60,9 @@ const POWER: Signs[] = [
   },
 ];
 
+/** They hardly ever change, but a dashboard on a wall is open for months. */
+const KEEP_MS = 24 * 60 * 60_000;
+
 interface Read {
   answer: Answer;
   isCostKnown: boolean;
@@ -72,14 +75,14 @@ export const onEnergyPrefs = (listener: () => void): (() => void) => answers.lis
 export const forgetEnergyPrefs = (): void => answers.forget();
 
 /**
- * What is known of the preferences, without what the user left out of the dashboard. They hardly
- * ever change, so one answer with the cost is enough.
+ * What is known of the preferences, without what the user left out of the dashboard.
+ * One answer with the cost is enough for a day.
  */
 export function energyPrefs(hass: HomeAssistant, config: FullHouseConfig): PrefsState {
   const state = answers.stateOf(hass, {
     key: "",
     read: () => readPrefs(hass),
-    keepMs: ({ isCostKnown }) => (isCostKnown ? Infinity : RETRY_MS),
+    keepMs: ({ isCostKnown }) => (isCostKnown ? KEEP_MS : RETRY_MS),
   });
   if (state.is !== "known") return state;
   const { answer } = state.value;
@@ -87,6 +90,9 @@ export function energyPrefs(hass: HomeAssistant, config: FullHouseConfig): Prefs
     ? { is: "known", prefs: wantedPrefs(hass, config, answer.prefs) }
     : answer;
 }
+
+const isMissing = (error: unknown, code: "not_found" | "unknown_command"): boolean =>
+  isRecord(error) && error.code === code;
 
 async function readPrefs(hass: HomeAssistant): Promise<Read> {
   // Side by side, so that a silent one does not add its wait to that of the other. It never fails.
@@ -96,7 +102,7 @@ async function readPrefs(hass: HomeAssistant): Promise<Read> {
     sources = (await recordOf(hass, { type: "energy/get_prefs" })).energy_sources;
   } catch (error) {
     // Home Assistant's way to say that nothing was set up.
-    if (isRecord(error) && error.code === "not_found")
+    if (isMissing(error, "not_found") || isMissing(error, "unknown_command"))
       return { answer: { is: "none" }, isCostKnown: true };
     throw error;
   }
@@ -115,6 +121,8 @@ async function costSensorsOf(hass: HomeAssistant): Promise<Fields | undefined> {
     if (!isRecord(cost_sensors)) throw new Error("not an answer");
     return cost_sensors;
   } catch (error) {
+    // Without its energy page, Home Assistant makes none.
+    if (isMissing(error, "unknown_command")) return {};
     console.warn("Full House: the sensors of the energy cost could not be read", error);
     return undefined;
   }
