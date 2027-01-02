@@ -1,3 +1,4 @@
+import { homedir } from "node:os";
 import { describe, expect, it, vi } from "vitest";
 import { argumentsFor, askClaude, type Request } from "../../scripts/nightwatch/claude";
 import type { CommandResult, Run } from "../../scripts/nightwatch/command";
@@ -12,7 +13,7 @@ const valueOf = (args: string[], name: string): string => args[args.indexOf(name
 
 describe("Claude runs without a person and", () => {
   it("writes to its folder alone and reaches no other computer", () => {
-    const args = argumentsFor(REQUEST);
+    const args = argumentsFor(REQUEST, "/own");
     const { sandbox, permissions } = JSON.parse(valueOf(args, "--settings"));
     expect(sandbox).toMatchObject({
       enabled: true,
@@ -20,14 +21,19 @@ describe("Claude runs without a person and", () => {
       allowUnsandboxedCommands: false,
       network: { allowedDomains: [] },
     });
+    // What other programs of this person keep in the temporary folder stays hidden.
+    expect(sandbox.filesystem.denyRead).toEqual(expect.arrayContaining([homedir()]));
+    if (process.platform === "darwin")
+      expect(sandbox.filesystem.denyRead).toContain("/private/tmp");
+    expect(sandbox.filesystem.allowRead).toContain("/own");
     expect(permissions.deny).toEqual(["Edit(//builds/new/homeassistant/**)"]);
     expect(valueOf(args, "--disallowedTools")).toContain("Bash(git push *)");
     expect(valueOf(args, "--max-budget-usd")).toBe("2.00");
   });
 
   it("has no web when it is sealed", () => {
-    expect(valueOf(argumentsFor(REQUEST), "--tools")).toContain("WebFetch");
-    const sealed = argumentsFor({ ...REQUEST, isSealed: true }).join(" ");
+    expect(valueOf(argumentsFor(REQUEST, "/own"), "--tools")).toContain("WebFetch");
+    const sealed = argumentsFor({ ...REQUEST, isSealed: true }, "/own").join(" ");
     expect(sealed).not.toContain("WebFetch");
   });
 });

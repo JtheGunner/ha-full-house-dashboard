@@ -1,6 +1,7 @@
+import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { plainEnvironment, run as runCommand, type Run } from "./command.ts";
+import { plainEnvironment, run as runCommand, type CommandResult, type Run } from "./command.ts";
 
 export interface Request {
   prompt: string;
@@ -45,6 +46,10 @@ const WEB = ["github.com", "raw.githubusercontent.com", "developers.home-assista
 /** The sign-in of Claude, which its own commands must not see. */
 const SECRETS = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"];
 
+const TEMPORARY = ["/private/tmp", "/private/var/folders", "/tmp", "/var/tmp", "/Volumes"].filter(
+  (folder) => existsSync(folder) && realpathSync(folder) === folder,
+);
+
 const SCHEMA = {
   type: "object",
   properties: {
@@ -65,7 +70,7 @@ const SCHEMA = {
  * Commands run in a sandbox: they write to the folder alone, read nothing else of the home folder, and
  * reach this computer but no other one. So nothing can be pushed, whatever a text from outside says.
  */
-function settingsFor({ folder, readable, needed = [] }: Request): object {
+function settingsFor({ folder, readable, needed = [] }: Request, temporary: string): object {
   const node = dirname(dirname(process.execPath));
   return {
     permissions: { deny: readable.map((path) => `Edit(/${path}/**)`) },
@@ -74,8 +79,9 @@ function settingsFor({ folder, readable, needed = [] }: Request): object {
       failIfUnavailable: true,
       allowUnsandboxedCommands: false,
       filesystem: {
-        denyRead: [homedir()],
-        allowRead: [folder, node, ...readable, ...needed],
+        // Temporary folders hold what other programs of this person work on.
+        denyRead: [homedir(), ...TEMPORARY],
+        allowRead: [folder, temporary, node, ...readable, ...needed],
         denyWrite: [...readable, join(folder, ".git")],
       },
       network: { allowedDomains: [], allowLocalBinding: true },
@@ -84,7 +90,7 @@ function settingsFor({ folder, readable, needed = [] }: Request): object {
   };
 }
 
-export function argumentsFor(request: Request): string[] {
+export function argumentsFor(request: Request, temporary: string): string[] {
   const { readable, limits, isSealed = false, model } = request;
   const web = isSealed ? [] : WEB.map((domain) => `WebFetch(domain:${domain})`);
   const tools = ["Read", "Grep", "Glob", "Edit", "Write"];
@@ -99,7 +105,7 @@ export function argumentsFor(request: Request): string[] {
     ...["--disallowedTools", FORBIDDEN.map((one) => `Bash(${one})`).join(",")],
     ...["--permission-mode", "dontAsk", "--permission-prompts", "none"],
     ...["--max-budget-usd", limits.dollars.toFixed(2)],
-    ...["--settings", JSON.stringify(settingsFor(request))],
+    ...["--settings", JSON.stringify(settingsFor(request, temporary))],
     ...readable.flatMap((path) => ["--add-dir", path]),
     ...(model ? ["--model", model] : []),
   ];
@@ -136,13 +142,26 @@ function readDescription(value: unknown): Answer["description"] {
 /** Lets Claude Code work on its own. Its answer says what it cost; what it did is checked elsewhere. */
 export async function askClaude(request: Request, run: Run = runCommand): Promise<Answer> {
   const start = Date.now();
+  // Otherwise its commands share one with every other Claude of this computer. The name is short, for
+  // sockets in it may not have a long one.
+  const temporary = mkdtempSync(join(realpathSync("/tmp"), "night-watch-"));
   const signIn = Object.fromEntries(SECRETS.map((name) => [name, process.env[name]]));
-  const { code, stdout, stderr, isTimedOut } = await run(["claude", ...argumentsFor(request)], {
-    folder: request.folder,
-    environment: plainEnvironment({ ...signIn, ...request.environment }),
-    input: request.prompt,
-    seconds: request.limits.seconds,
-  });
+  let ended: CommandResult;
+  try {
+    ended = await run(["claude", ...argumentsFor(request, temporary)], {
+      folder: request.folder,
+      environment: plainEnvironment({
+        ...signIn,
+        ...request.environment,
+        CLAUDE_CODE_TMPDIR: temporary,
+      }),
+      input: request.prompt,
+      seconds: request.limits.seconds,
+    });
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+  const { code, stdout, stderr, isTimedOut } = ended;
   const result = readResult(stdout);
   const answer = {
     seconds: Math.round((Date.now() - start) / 1000),
