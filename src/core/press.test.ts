@@ -18,9 +18,19 @@ describe("a button asks before it is pressed", () => {
     "stop_print_job",
     "cancel_job",
     "print_abort",
+    "homelink",
+    "trigger_homelink",
+    "garage_door",
+    "enable_keyless_driving",
+    "remote_start",
+    "honk",
+    "horn",
+    "smoke_test",
+    "bypass_all",
+    "images_prune",
   ])("when it is %s", (key) => expect(asks(key)).toBe(true));
 
-  it.each(["volume_up", "media_stop", "stop", "start", "cancel", "feed", "clean"])(
+  it.each(["volume_up", "media_stop", "stop", "start", "cancel", "feed", "clean", "flash_lights"])(
     "but not when it is %s",
     (key) => expect(asks(key)).toBe(false),
   );

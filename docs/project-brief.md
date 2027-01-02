@@ -297,13 +297,13 @@ Stage 1 is finished and its layout approved by the maintainer. The device popups
 
 - Hidden, configuration and diagnostic entities are left out. Batteries are the exception, for the warning, and a device that has nothing else: then what it reports or its one switch stands for it. Where it has only settings, two or more, the one of everyday life stands for it; a lone one belongs to another device. Weight, pulse and steps are about somebody's body and never stand on a card of a room; a device that tells them has a card only where one also presses a button of it, such as a toilet for a cat.
 - A service with an area stands in that room with what it tells of energy or of the air outside, also while it is a question where it belongs, and never counts as the air of the room (`service-readings.ts`). A device that only keeps the network going (`technicalOf`) has no values in a room, only under Technology; its switches stay in the room, because the page cannot switch.
-- Every device of a room has a card, unless it is a service, a mere setting such as "speaker mute" that an integration made a device of its own, or something personal such as a scale or a tracker. What other lists of the room do not show is in `Room.readings`; `Home.readings` has all values of its card (`src/core/room-readings.ts`).
+- Every device of a room has a card, unless it is a service, a mere setting such as "speaker mute" that an integration made a device of its own, or something personal such as a scale, or a phone or tag that somebody carries: a tracker of any source but a router. What other lists of the room do not show is in `Room.readings`; `Home.readings` has all values of its card (`src/core/room-readings.ts`).
 - What an entity tells is decided by kind, class, unit and the words of its key (`src/core/everyday-values.ts`), never by an integration or a name. One value of each kind, at most three, in this order: charge of a storage or a vehicle, level of a tank, state, index of the air, temperature, humidity, gases and particles, then power, energy and what was used. Of several that say the same, the total comes before a phase or a zone. At a meter, the whole comes before a phase or a tariff, now and today before a longer time, and what is used or comes from the sun before what is stored or given away. The highest power so far, a demand, a forecast and a capacity are no values, nor is the state of a battery in words, unless it says whether it charges. Supplies, current and prices only stand in where there is nothing better.
 - Left out are limits, ratings, offsets and what only a technician wants to know, such as the temperature of a chip (`isTechnical`). The battery of a mere sensor is no value of it. A machine with a program only says what it does.
 - A device whose switch, lamp or contact the room lists already also has a card with its values where these are what it is there for, such as the charge of a storage or the state of a boiler (`mainValues`); its mere options are then in the popup only. A plug that measures its power has just its switch. The player of a robot or a lock, which only speaks, is no player of the room.
 - "More from this device" has at most 16 entities in a fixed order (`everydayEntities`), with the switches, choices and numbers of everyday life and without those of an installer. "Show all" adds what else can be set or read (`rest`), but not what only a technician wants to read, such as the strength of a signal. Three or more buttons of a device are keys (`src/core/keys.ts`) and no entries of the list.
 - The state of a text in the mode `password` is never shown (`writtenState` in `src/core/state.ts`); whatever shows a state takes it from there.
-- An area counts as a room only if it has a light, thermostat, cover, presence sensor or contact. An area for online services is none.
+- An area counts as a room only if it has a light, thermostat, cover, presence sensor or contact. An area for online services is none. Meters, air sensors and buttons of such an area are shown nowhere for now; whether they make a room is open.
 - Lights in a group of the same room are folded into the group and appear in its popup.
 - A lamp and its switch (`light_pairs`) are one light with the id of the switch; `Room.lightPairs` and `Home.lightPairs` name the lamp. A pair counts only while both are there, not hidden and in the same area, or both in none; else it rests, and what is left is a light as usual. Pairs come before groups: a group with one of the two has the whole pair once among its lights.
 - What a card, popup or tile shows of a light comes from `shownState` in `src/core/light-pairs.ts`, never from `hass.states` alone. It takes on and off from the switch, unless a lamp that answers says "off", and everything else from the lamp.
@@ -459,12 +459,20 @@ Once `typescript-eslint` accepts TypeScript 7, remove `@typescript/native` and s
 
 ### How many kinds of devices are covered
 
-`scripts/coverage/` measures what the dashboard does with the devices in the tests of Home Assistant. These devices belong to Home Assistant (Apache 2.0) and stay outside this repository.
+`scripts/coverage/` measures what the dashboard does with the devices in the tests of Home Assistant. These devices belong to Home Assistant (Apache 2.0) and stay outside this repository. The figures of HFHD-60 are from commit `0898a0428a9c839699a08cc3b1bf633154590f3a` of Home Assistant:
 
 ```bash
-node scripts/coverage/extract.ts <source of Home Assistant> devices.json   # the devices of its tests
+git init core && git -C core fetch --depth 1 https://github.com/home-assistant/core.git 0898a0428a9c839699a08cc3b1bf633154590f3a
+git -C core checkout FETCH_HEAD
+```
+
+```bash
+node scripts/coverage/extract.ts core devices.json                         # the devices of its tests
 scripts/coverage/measure.sh devices.json report.json                       # where each one appears, and what its popup offers
 node scripts/coverage/score.ts devices.json report.json <answers folder>   # compared with what judges expect
+node scripts/coverage/batches.ts devices.json <folder> <count>             # the files for the judges
+# the calls of the popups, with a Python that has requirements.txt and requirements_test.txt of Home Assistant
+python scripts/coverage/run_call_checks.py --core core --python <python> --devices devices.json --report calls.json --output <folder>
 ```
 
 - **Judges** get the devices from `batches.ts` and answer by `judging.md`, without seeing the dashboard. Two independent answers for a device give what is expected.

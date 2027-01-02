@@ -5,11 +5,11 @@ import type { HassEntityState, HomeAssistant } from "./types";
 const ASKING_CLASSES = ["restart", "update"];
 /** What a button does that cannot be undone, or that opens the home, as its keys name it. */
 const ASKING_WORDS =
-  /(^|_)(reset|factory|erase|delete|clear|remove|wipe|format|restart|reboot|shut_?down|power_?off|unlock|open|unpair|calibrate|calibration)(_|$)/;
+  /(^|_)(reset|factory|erase|delete|clear|remove|wipe|format|prune|kill|recreate|empty_trash|restart|reboot|shut_?down|hibernate|power_?off|unlock|open|homelink|garage|gate|keyless|disarm|bypass|unpair|calibrate|calibration)(_|$)/;
 
 /** What wakes the neighbours, starts an engine or ends what has been running for hours. */
 const STARTLING_WORDS =
-  /(^|_)(alarm|siren|panic|sos|emergency|engine|ignition)(_|$)|(^|_)(stop|cancel|abort)_(\w+_)?(job|print|printing|program|programme|cycle|cooking|cleaning|charging)(_|$)|(^|_)(job|print|program|programme|cycle)_(stop|cancel|abort)(_|$)/;
+  /(^|_)(alarm|siren|panic|sos|emergency|smoke_test|honk|horn|engine|ignition|remote_start|remote_stop|cancel_and_drain)(_|$)|(^|_)(stop|cancel|abort)_(\w+_)?(job|print|printing|program|programme|cycle|cooking|cleaning|charging)(_|$)|(^|_)(job|print|program|programme|cycle)_(stop|cancel|abort)(_|$)/;
 
 /**
  * Whether a button does something that one tap must not do by accident. Where neither a class nor a

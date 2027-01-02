@@ -768,4 +768,4 @@ If no filter or no reading is recognised, "More from this device" lists what the
 
 ## What counts as a room
 
-An area appears as a room when it has a light, thermostat, cover, presence sensor or contact. Hidden, configuration and diagnostic entities are left out. If something is missing, check first that it is assigned to an area.
+An area appears as a room when it has a light, thermostat, cover, presence sensor or contact. A meter, an air sensor or a button alone makes no room, and is not shown then: give it the area of a room. Hidden, configuration and diagnostic entities are left out. If something is missing, check first that it is assigned to an area.

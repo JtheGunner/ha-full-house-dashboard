@@ -22,10 +22,17 @@ import type { HassEntityRegistryEntry, HomeAssistant } from "./types";
 const MAX_VALUES = 3;
 
 /** Somebody's body and whereabouts belong to that person, not to a room. */
-const PERSONAL_CLASSES = ["weight", "blood_glucose_concentration", "speed"];
-const PERSONAL_UNITS = ["bpm", "steps", "mmHg"];
-const isOfPerson = ({ domain, deviceClass, unit }: Entity): boolean =>
-  domain === "sensor" && (PERSONAL_CLASSES.includes(deviceClass) || PERSONAL_UNITS.includes(unit));
+const PERSONAL_CLASSES = ["weight", "blood_glucose_concentration"];
+const PERSONAL_UNITS = ["bpm", "steps"];
+const BLOOD_PRESSURE = /(^|_)(blood|systolic|diastolic)(_|$)/;
+/** The air outside is measured in mmHg as well, and then says so with its class. */
+const isBloodPressure = ({ deviceClass, unit, words }: Entity): boolean =>
+  unit === "mmHg" && (!deviceClass || BLOOD_PRESSURE.test(words));
+const isOfPerson = (entity: Entity): boolean =>
+  entity.domain === "sensor" &&
+  (PERSONAL_CLASSES.includes(entity.deviceClass) ||
+    PERSONAL_UNITS.includes(entity.unit) ||
+    isBloodPressure(entity));
 /** Kinds that one operates and that have no list of their own, the most telling first. */
 const OPERATED = ["button", "scene", "select", "number", "remote", "input_button"];
 /** Reports of a device that has nothing better to say. */
@@ -154,6 +161,18 @@ export function mainValues(
 }
 
 /**
+ * Whether somebody carries the device: a phone, or a tag on a bag. Home Assistant lists trackers
+ * among the diagnostics. Only a router also tracks what stays in its place, such as a printer; a
+ * tracker that cannot be reached does not say who follows it, and may be a phone.
+ */
+const isCarried = (hass: HomeAssistant, entities: Entity[]): boolean =>
+  entities.some(
+    ({ id, domain, category }) =>
+      domain === "device_tracker" &&
+      (!category || hass.states[id]?.attributes.source_type !== "router"),
+  );
+
+/**
  * The values that stand for a device, the first of which leads to its popup; empty when it says
  * nothing to the people in the room.
  */
@@ -163,14 +182,11 @@ export function readingsOfDevice(
 ): string[] {
   if (isOnlySetting(entries)) return [];
   const everything = entries.map((entry) => entityOf(hass, entry));
-  const isTracked = everything.some(
-    ({ domain, category }) => domain === "device_tracker" && !category,
-  );
   const isPressed = everything.some(({ domain, category }) => domain === "button" && !category);
   const isPersonal = everything.some((entity) => !entity.category && isOfPerson(entity));
   // What one also presses, such as a toilet for a cat, is a device of the home; its weights are not
   // the business of the room.
-  if (isTracked || (isPersonal && !isPressed)) return [];
+  if (isCarried(hass, everything) || (isPersonal && !isPressed)) return [];
   const all = everything.filter((entity) => !isOfPerson(entity));
   const main = all.filter(({ category }) => !category);
   if (main.some(({ deviceClass }) => COMPUTER_CLASSES.includes(deviceClass))) return [];
