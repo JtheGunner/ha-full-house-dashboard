@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { isTakenFromBefore, lostTests } from "../../scripts/nightwatch/original-tests";
+import type { Finished, Job, RunJob } from "../../scripts/nightwatch/confined-run";
+import {
+  isTakenFromBefore,
+  lostTests,
+  runUnitTests,
+  type UnitTestRun,
+} from "../../scripts/nightwatch/original-tests";
 
 describe("for the run that decides", () => {
   it.each([
@@ -35,5 +41,25 @@ describe("for the run that decides", () => {
       ["e", "failed"],
     ]);
     expect(lostTests(before, after)).toEqual(["b: skipped", "c: was not run"]);
+  });
+});
+
+describe("a unit test with the time of the run in its title", () => {
+  const runAt = (time: string, status: string): Promise<UnitTestRun> => {
+    const assertionResults = [{ fullName: `rejects a rule from ${time}`, status }];
+    const report = { testResults: [{ name: "/run/work/src/config.test.ts", assertionResults }] };
+    const runJob = (_: Job, use: (finished: Finished) => unknown): unknown =>
+      use({
+        ...{ code: 0, stdout: "", stderr: "", isTimedOut: false, take: () => false },
+        place: { work: "/run/work", output: "/run/output" },
+        read: () => JSON.stringify(report),
+      });
+    return runUnitTests("/source", runJob as RunJob);
+  };
+
+  it("is the same test in the next run, and is still missed when it fails", async () => {
+    const before = await runAt("2027-01-02T04:56:03.444Z", "passed");
+    expect(lostTests(before, await runAt("2027-01-02T05:10:00.001Z", "passed"))).toEqual([]);
+    expect(lostTests(before, await runAt("2027-01-02T05:10:00.001Z", "failed"))).toHaveLength(1);
   });
 });

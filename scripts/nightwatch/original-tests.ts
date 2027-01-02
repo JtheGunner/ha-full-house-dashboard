@@ -38,6 +38,8 @@ interface Report {
   }[];
 }
 
+/** A title can hold the time of the run. Without it the test is found again in the next run. */
+const MOMENT = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z/g;
 const SECONDS = 20 * 60;
 
 /** Runs the unit tests of a copy of a folder. */
@@ -59,7 +61,7 @@ export const runUnitTests = (folder: string, runJob: RunJob): Promise<UnitTestRu
       for (const { name, assertionResults } of testResults) {
         const path = relative(place.work, name);
         for (const { fullName, status } of assertionResults) {
-          const key = `${path} › ${fullName}`;
+          const key = `${path} › ${fullName.replace(MOMENT, "(a moment)")}`;
           // Of several with one title the worst counts.
           if ((results.get(key) ?? "passed") === "passed") results.set(key, status);
         }
