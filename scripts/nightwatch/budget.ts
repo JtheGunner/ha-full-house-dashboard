@@ -53,6 +53,9 @@ export function readRecord(text: string, now = new Date()): Entry[] {
   });
 }
 
+/** One line of a record. */
+export const lineOf = (entry: Entry): string => `${JSON.stringify(entry)}\n`;
+
 /** Every run with its last line. One that never ended counts with all that it was allowed. */
 function runsIn({ file }: Budget, now?: Date): Entry[] {
   if (!existsSync(file)) return [];
@@ -104,10 +107,7 @@ export async function withinBudget<T extends { dollars: number }>(
   const id = randomUUID();
   const write = (dollars: number): void => {
     mkdirSync(dirname(budget.file), { recursive: true });
-    appendFileSync(
-      budget.file,
-      `${JSON.stringify({ id, at, dollars, what, marks } satisfies Entry)}\n`,
-    );
+    appendFileSync(budget.file, lineOf({ id, at, dollars, what, marks }));
   };
   write(most);
   const result = await work();
@@ -125,3 +125,7 @@ export const marksOf = ({ verdict, cause }: Finding): string[] =>
     `since ${cause.firstBad.id}`,
     ...verdict.reasons.map(({ kind, where }) => `${kind} ${where}`).slice(0, MOST_MARKS),
   ].map((text) => createHash("sha256").update(text).digest("hex").slice(0, 16));
+
+/** What a run was about, for a person who reads the record. */
+export const whatOf = ({ verdict }: Finding): string =>
+  `${verdict.comparison.subject} with ${verdict.comparison.after.id}`;
