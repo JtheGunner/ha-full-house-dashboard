@@ -99,7 +99,7 @@ interface Choice {
   hidden: ReadonlySet<string>;
   /** The calendars that also show events that only count. */
   chosen: ReadonlySet<string>;
-  /** Leaves out what is over at this time. */
+  /** Leaves out of today what is over at this time. */
   now?: Date;
 }
 
@@ -114,7 +114,8 @@ export function eventsByDay(
   const counting = withoutCounters(
     events.filter(({ calendar }) => !hidden.has(calendar)),
     chosen,
-  ).filter((event) => !now || !isOver(hass, event, now));
+  );
+  const today = now && dayOf(hass, now);
   // Only what also ends together is the same, or the longer one would be missing. The end of an
   // all-day event can be written in two ways, and that of the others with any time zone.
   const endOf = (event: CalendarEvent): string | number =>
@@ -125,6 +126,7 @@ export function eventsByDay(
   for (const day of daysOf(span)) {
     const ofDay = placed
       .filter(({ days: [first, last] }) => first <= day && day <= last)
+      .filter(({ event }) => !now || day !== today || !isOver(hass, event, now))
       .map(({ event, days }) => ({
         event,
         isWhole: takesWholeDay(event, days, day),

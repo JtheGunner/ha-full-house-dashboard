@@ -81,6 +81,13 @@ const agendaAt = (day: string, today: string): Place =>
 const monthAt = (day: string, month: string, today: string): Place =>
   day === today && isSameMonth(month, today) ? { view: "month" } : { view: "month", day, month };
 
+/** A page that stays at a day goes on with today once that day has come. */
+function released(place: Place, today: string): Place {
+  const { view, day, month = day } = place;
+  if (!day || !month) return place;
+  return view === "agenda" ? agendaAt(day, today) : monthAt(day, month, today);
+}
+
 /** So many pages after the one that is shown; a month begins with today, else with its first day. */
 function inPages({ today, span, month }: Shown, step: number): Place {
   if (!month) return agendaAt(daysAfter(span.first, step * PAGE_DAYS), today);
@@ -418,6 +425,7 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
 
   private shown(hass: HomeAssistant, now: Date): Shown {
     const today = dayOf(hass, now);
+    this.place = released(this.place, today);
     const { view, day = today, month = day } = this.place;
     if (view === "agenda") {
       const { shown, asked } = agendaOf(day, today);
@@ -437,7 +445,7 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
     const byDay = eventsByDay(hass, events, span, {
       hidden: this.switchedOff,
       chosen: entityIdSet(this.dashboard.topics?.show),
-      now: view === "agenda" && span.first === today ? now : undefined,
+      now: view === "agenda" ? now : undefined,
     });
     const colors = this.colors(hass, calendars);
     const days = month ? [month.day] : [...byDay.keys()];

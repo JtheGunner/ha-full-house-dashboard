@@ -716,7 +716,7 @@ describe("fh-today-page-card", () => {
       const element = await page(homeWith([CALENDARS[0]!]));
       await press(element, button(element, "Month"));
       await press(element, button(element, arrow));
-      for (const midnight of [NEW_DAY, NEW_YEAR, "2027-01-01T23:00:00Z"]) {
+      for (const midnight of [NEW_DAY, NEW_YEAR]) {
         await pass(element, midnight);
         expect([period(element), lines(element)[0]]).toEqual([month, day]);
       }
@@ -809,6 +809,46 @@ describe("fh-today-page-card", () => {
       expect(isToday(element)).toBe(true);
       await pass(element, NEW_DAY);
       expect(period(element)).toMatch(/^Dec 30, 2026/);
+    });
+
+    it("follows today from when the day it stays at has come", async () => {
+      const element = await page(homeWith([CALENDARS[0]!]));
+      await press(element, button(element, "Month"));
+      await press(element, dayIn(element, "2026-12-30"));
+      await pass(element, NEW_DAY);
+      expect(isToday(element)).toBe(true);
+      await pass(element, "2026-12-30T23:00:00Z");
+      expect(lines(element)[0]).toBe("# Thursday, December 31");
+      expect(isToday(element)).toBe(true);
+
+      await press(element, button(element, "Agenda"));
+      await press(element, button(element, "Later"));
+      expect(period(element)).toMatch(/^Jan 7.*13, 2027$/);
+      await pass(element, "2027-01-06T23:00:00Z");
+      expect(period(element)).toMatch(/^Jan 7.*13$/);
+      expect(isToday(element)).toBe(true);
+      await pass(element, "2027-01-07T23:00:00Z");
+      expect(period(element)).toMatch(/^Jan 8.*14$/);
+    });
+
+    it("leaves out what is over today also when the days begin before it", async () => {
+      const element = await page(homeWith([CALENDARS[0]!]));
+      await press(element, button(element, "Later"));
+      await pass(element, NEW_DAY);
+      await press(element, button(element, "Earlier"));
+      await vi.advanceTimersByTimeAsync(9 * 60 * MINUTE);
+      connection
+        .last(FAMILY)
+        .push([
+          event("Run", "2026-12-29T07:00:00+01:00", "2026-12-29T08:00:00+01:00"),
+          event("Swim", "2026-12-30T07:00:00+01:00", "2026-12-30T08:00:00+01:00"),
+          event("Film", "2026-12-30T20:00:00+01:00", "2026-12-30T22:00:00+01:00"),
+        ]);
+      await settle(element);
+      const shown = lines(element).join("\n");
+      expect(shown).toContain("Run");
+      expect(shown).toContain("Film");
+      expect(shown).not.toContain("Swim");
     });
 
     it("begins the new day when it begins at home", async () => {

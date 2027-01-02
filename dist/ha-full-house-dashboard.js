@@ -41033,19 +41033,19 @@ function Ge(e, t) {
 	return [i, r > n ? J(e, /* @__PURE__ */ new Date(r - 1)) : i];
 }
 function Ke(e, t, n, { hidden: r, chosen: i, now: a }) {
-	let o = PM(gN(t.filter(({ calendar: e }) => !r.has(e)), i).filter((t) => !a || !AM(e, t, a)), (t) => t.isAllDay ? Ge(e, t)[1] : Date.parse(t.end)).flatMap((t) => IM(e, t)).map((t) => ({
+	let o = gN(t.filter(({ calendar: e }) => !r.has(e)), i), s = a && J(e, a), c = PM(o, (t) => t.isAllDay ? Ge(e, t)[1] : Date.parse(t.end)).flatMap((t) => IM(e, t)).map((t) => ({
 		event: t,
 		days: Ge(e, t)
-	})), s = /* @__PURE__ */ new Map();
-	for (let e of Ue(n)) {
-		let t = o.filter(({ days: [t, n] }) => t <= e && e <= n).map(({ event: t, days: n }) => ({
-			event: t,
-			isWhole: qe(t, n, e),
-			start: Date.parse(t.start)
+	})), l = /* @__PURE__ */ new Map();
+	for (let t of Ue(n)) {
+		let n = c.filter(({ days: [e, n] }) => e <= t && t <= n).filter(({ event: n }) => !a || t !== s || !AM(e, n, a)).map(({ event: e, days: n }) => ({
+			event: e,
+			isWhole: qe(e, n, t),
+			start: Date.parse(e.start)
 		})).sort((e, t) => Number(t.isWhole) - Number(e.isWhole) || vN(e.start, t.start)).map(({ event: e }) => e);
-		t.length > 0 && s.set(e, t);
+		n.length > 0 && l.set(t, n);
 	}
-	return s;
+	return l;
 }
 var qe = ({ isAllDay: e }, [t, n], r) => e || t < r && r < n;
 function Je(e, t, n) {
@@ -41415,7 +41415,12 @@ var Yt = ({ calendar: e, start: t, end: n, title: r }) => JSON.stringify([
 		this.place = e, this.requestUpdate();
 	}
 	shown(e, t) {
-		let n = J(e, t), { view: r, day: i = n, month: a = i } = this.place;
+		let n = J(e, t);
+		this.place = function(e, t) {
+			let { view: n, day: r, month: i = r } = e;
+			return !r || !i ? e : n === "agenda" ? Kt(r, t) : qt(r, i, t);
+		}(this.place, n);
+		let { view: r, day: i = n, month: a = i } = this.place;
 		if (r === "agenda") {
 			let { shown: t, asked: a } = function(e, t) {
 				let n = e === t ? void 0 : {
@@ -41471,7 +41476,7 @@ var Yt = ({ calendar: e, start: t, end: n, title: r }) => JSON.stringify([
 		}, u = Ke(e, c, o, {
 			hidden: this.switchedOff,
 			chosen: z(this.dashboard.topics?.show),
-			now: i === "agenda" && o.first === a ? n : void 0
+			now: i === "agenda" ? n : void 0
 		}), d = this.colors(e, t), f = s ? [s.day] : [...u.keys()], p = (t) => {
 			let r = u.get(t), i = gV(s ? Bt(e, t) : nN(e, t, n), !0);
 			return y`${i}

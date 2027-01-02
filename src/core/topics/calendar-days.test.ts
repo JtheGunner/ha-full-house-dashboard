@@ -219,6 +219,21 @@ describe("eventsByDay", () => {
     expect(placed([morning, ended])).toEqual(["2026-12-29: Trip, Run"]);
   });
 
+  it("leaves out what is over only of today, when earlier days are shown with it", () => {
+    const yesterday = timed("Run", "2026-12-28T07:00:00+01:00", "2026-12-28T08:00:00+01:00");
+    const morning = timed("Swim", "2026-12-29T07:00:00+01:00", "2026-12-29T08:00:00+01:00");
+    const ended = timed("Trip", "2026-12-28T09:00:00+01:00", "2026-12-29T08:00:00+01:00");
+    const days = eventsByDay(
+      hass,
+      [yesterday, morning, ended],
+      { first: "2026-12-28", end: "2027-01-04" },
+      { hidden: NONE, chosen: NONE, now: NOW },
+    );
+    expect([...days].map(([day, list]) => [day, list.map(({ title }) => title)])).toEqual([
+      ["2026-12-28", ["Run", "Trip"]],
+    ]);
+  });
+
   it("filters before it takes equal events for one", () => {
     const own = allDay("New Year", "2027-01-01", "2027-01-02");
     const holiday = allDay("New Year", "2027-01-01", "2027-01-02", "calendar.free_days");
