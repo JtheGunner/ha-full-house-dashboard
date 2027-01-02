@@ -221,7 +221,12 @@ export const pt: Locale = {
   pair_same: "Escolha duas luzes diferentes.",
   pair_taken: "Um dos dois já está associado. Separe primeiro esse par.",
   pair_other_area: "Ambos têm de estar na mesma área, ou em nenhuma.",
-  pages_note: "As suas próprias páginas. A barra inferior também as mostra.",
+  pages_note:
+    "Todas as páginas deste painel. Algumas aparecem sozinhas assim que há o suficiente para mostrar; sem um nome seu, mantêm o habitual. O olho só oculta uma página na barra inferior.",
+  pages_note_by_hand:
+    "As páginas deste painel. Um novo nome aplica-se aos mosaicos e à barra inferior; o título no topo de uma página é um cartão que tem de alterar manualmente. O olho só oculta uma página na barra.",
+  pages_note_without_bar:
+    "As páginas deste painel. Um novo nome aplica-se aos respetivos mosaicos; o título no topo de uma página é um cartão que tem de alterar manualmente.",
   add_page: "Adicionar página",
   new_page: "Nova página",
   sections_note: "Esta página é composta por secções. Altere o conteúdo no código do painel.",
@@ -234,11 +239,7 @@ export const pt: Locale = {
   no_form: "O formulário não está disponível aqui. Altere as definições no código do painel.",
   not_applied: "A última alteração ainda não está em vigor: {details}",
   pages: "Páginas",
-  bar: "Barra",
   bar_home: "Início",
-  bar_note:
-    "A barra inferior permite alternar entre estas páginas. «Início» está sempre em primeiro lugar. Uma página oculta só falta na barra.",
-  bar_empty: "A barra aparece assim que existir outra página além de «Início».",
   default_order: "Ordem predefinida",
   program: "Programa",
   phase: "Fase",
@@ -328,15 +329,56 @@ export const pt: Locale = {
   need_of: "{need}: {name}",
   admins_only:
     "Esta página é para administradores. Podem mostrá-la a todos nas definições do painel.",
-  field_pages_note:
-    "Estas páginas aparecem sozinhas assim que há o suficiente para mostrar. Sem um nome seu, mantêm o habitual.",
   show_to_everyone: "Mostrar a todos",
   show_to_everyone_note:
-    "Caso contrário, só os administradores veem estas páginas. Mantém o painel arrumado e não é uma proteção: qualquer utilizador do Home Assistant pode ler os valores.",
+    "Aplica-se a Projetos e Tecnologia em conjunto. Caso contrário, só os administradores veem estas páginas. Mantém o painel arrumado e não é uma proteção: qualquer utilizador do Home Assistant pode ler os valores.",
+  steps_today: "Passos hoje",
+  steps_today_at: "Passos hoje, às {time}",
+  steps: "Passos",
+  none_today: "Ainda não há valores de hoje",
+  no_values_now: "Sem valores de momento",
+  age_unknown: "De momento, não se sabe de quando são os valores",
+  last_synced: "Última sincronização: {when}",
+  last_new_value: "Último valor novo: {when}",
+  long_unchanged: "Sem valores novos há muito tempo",
+  title_week: "Os últimos sete dias",
+  steps_in_thousands: "Passos em milhares",
+  distance: "Distância",
+  floors: { one: "Andar", other: "Andares" },
+  calories_active: "Ativas",
+  title_sleep: "Sono",
+  last_night: "Ontem à noite",
+  sleep_deep: "Profundo",
+  sleep_rem: "REM",
+  sleep_light: "Leve",
+  sleep_awake: "Acordado",
+  title_nights: "As últimas sete noites, em horas",
+  title_pulse: "Pulso",
+  title_weight: "Peso",
+  title_pulse_weight: "Pulso e peso",
+  resting_pulse: "Pulso em repouso",
+  pulse_range: "Entre {low} e {high} em sete dias",
+  title_silent: "Sem valores há algum tempo",
+  only_for_person: "Só a pessoa a quem dizem respeito vê os valores desta página.",
+  activity_note:
+    "Esta página aparece por si só, e apenas para a pessoa a quem pertence o relógio, o telemóvel ou a balança. Isto mantém o painel arrumado e não é uma proteção: qualquer utilizador do Home Assistant continua a poder ler os valores.",
+  hide_weight: "Ocultar o peso",
+  config_owners: "precisa de entradas como o id de um dispositivo: person.ada",
+  found_tells: "Indica: {what}",
+  found_tells_whose: "Indica: {what}. De quem é? Só essa pessoa vê os valores no painel.",
+  kind_steps: "passos",
+  kind_movement: "outro movimento",
+  kind_pulse: "pulso",
+  kind_sleep: "sono",
+  kind_weight: "peso",
+  kind_body: "outros valores do corpo",
+  found_owner: "Pertence a {name}",
+  found_owner_without_user:
+    "{name} não tem utilizador no Home Assistant, por isso ninguém vê os valores",
   found_by_values: "Reconhecido pelos seus valores",
   found_too_little: "Reconhecido, mas ainda é pouco para uma página",
   config_names:
-    "precisa de entradas como development: Trabalho, com as chaves development e technology",
+    "precisa de entradas como development: Trabalho, com as chaves today, household, security, development, technology e activity",
   no_danger: "Sem perigo",
   danger_smoke: "Fumo",
   danger_carbon_monoxide: "Monóxido de carbono",
@@ -489,11 +531,11 @@ export const pt: Locale = {
   found_note_by_hand:
     "Isto é o que a seleção automática encontra. Pode corrigi-lo, e a sua escolha aplica-se de imediato aos cartões que estão no seu painel. Os novos mosaicos, cartões e páginas já não aparecem sozinhos, porque agora o painel é editado à mão.",
   found_no_tile:
-    "O seu painel não tem um mosaico para estes dispositivos, nem uma lista de Segurança ou Lida da casa que os mostre sempre. O que tem divisão permanece nela.",
+    "O seu painel não tem um mosaico para estes dispositivos, nem uma lista de {security} ou {household} que os mostre sempre. O que tem divisão permanece nela.",
   found_no_tile_but_header:
-    "O seu painel não tem um mosaico para estes dispositivos, nem uma lista de Segurança ou Lida da casa que os mostre sempre. O que tem divisão permanece nela. O cartão de cabeçalho avisa quando estes dispositivos precisam de si.",
+    "O seu painel não tem um mosaico para estes dispositivos, nem uma lista de {security} ou {household} que os mostre sempre. O que tem divisão permanece nela. O cartão de cabeçalho avisa quando estes dispositivos precisam de si.",
   found_no_tile_but_header_and_hints:
-    "O seu painel não tem um mosaico para estes dispositivos, nem uma lista de Segurança ou Lida da casa que os mostre sempre. O que tem divisão permanece nela. O cartão de cabeçalho e o cartão dos avisos indicam quando estes dispositivos precisam de si.",
+    "O seu painel não tem um mosaico para estes dispositivos, nem uma lista de {security} ou {household} que os mostre sempre. O que tem divisão permanece nela. O cartão de cabeçalho e o cartão dos avisos indicam quando estes dispositivos precisam de si.",
   found_alone:
     "Um dispositivo isolado não tem uma categoria própria. Permanece na respetiva divisão, e a página inicial avisa quando precisa de si.",
   found_nothing:
@@ -576,7 +618,7 @@ export const pt: Locale = {
     "Isto é uma máquina da sua casa, como uma máquina de lavar? Também pode ser uma impressora ou um computador.",
   found_by_user: "Excluído por si",
   found_default_list:
-    "O Home Assistant cria esta lista sozinho. Aparece em Hoje assim que houver um calendário ou outra lista.",
+    "O Home Assistant cria esta lista sozinho. Aparece em {today} assim que houver um calendário ou outra lista.",
   found_today_gone: "O seu painel já não tem nenhum cartão para hoje",
   found_too_many:
     "Este serviço tem mais de {count} elementos deste tipo e só são mostrados os primeiros {count}",
@@ -746,7 +788,7 @@ export const pt: Locale = {
     "precisa de entradas como light.hall_switch: light.hall_lamp, ou false em vez do candeeiro",
   config_light_pair_twice: "contém uma luz que já está noutra entrada",
   config_hints: "precisa de uma entrada leave_out",
-  config_topic: "só pode conter today, household, development, technology e security",
+  config_topic: "só pode conter today, household, activity, development, technology e security",
   config_bar: "precisa de entradas como hide ou order",
   config_paths: "tem de ser uma lista de caminhos como topic-today",
   config_text: "precisa de um texto",

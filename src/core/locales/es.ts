@@ -221,7 +221,12 @@ export const es: Locale = {
   pair_same: "Elige dos luces distintas.",
   pair_taken: "Uno de los dos ya está conectado. Separa primero esa pareja.",
   pair_other_area: "Los dos deben estar en la misma área, o en ninguna.",
-  pages_note: "Tus propias páginas. La barra inferior también las muestra.",
+  pages_note:
+    "Todas las páginas de este panel de control. Algunas aparecen solas en cuanto hay suficiente que mostrar; sin un nombre propio conservan el habitual. El ojo solo oculta una página en la barra inferior.",
+  pages_note_by_hand:
+    "Las páginas de este panel de control. Un nombre nuevo se aplica a los mosaicos y a la barra inferior; el título de la parte superior de una página es una tarjeta que cambias tú. El ojo solo oculta una página en la barra.",
+  pages_note_without_bar:
+    "Las páginas de este panel de control. Un nombre nuevo se aplica a sus mosaicos; el título de la parte superior de una página es una tarjeta que cambias tú.",
   add_page: "Añadir página",
   new_page: "Página nueva",
   sections_note:
@@ -236,11 +241,7 @@ export const es: Locale = {
     "El formulario no está disponible aquí. Cambia la configuración en el código del panel de control.",
   not_applied: "El último cambio aún no se aplica: {details}",
   pages: "Páginas",
-  bar: "Barra",
   bar_home: "Inicio",
-  bar_note:
-    "La barra inferior permite cambiar entre estas páginas. «Inicio» siempre va primero. Una página oculta solo falta en la barra.",
-  bar_empty: "La barra aparece en cuanto hay otra página además de «Inicio».",
   default_order: "Orden predeterminado",
   program: "Programa",
   phase: "Fase",
@@ -330,15 +331,57 @@ export const es: Locale = {
   need_of: "{need}: {name}",
   admins_only:
     "Esta página es para administradores. Pueden mostrarla a todos en la configuración del panel de control.",
-  field_pages_note:
-    "Estas páginas aparecen solas en cuanto hay suficiente que mostrar. Sin un nombre propio conservan el habitual.",
   show_to_everyone: "Mostrar a todos",
   show_to_everyone_note:
-    "Si no, solo los administradores ven estas páginas. Mantiene ordenado el panel de control y no es una protección: cualquier usuario de Home Assistant puede leer los valores.",
+    "Se aplica a Proyectos y Tecnología a la vez. Si no, solo los administradores ven estas páginas. Mantiene ordenado el panel de control y no es una protección: cualquier usuario de Home Assistant puede leer los valores.",
+  steps_today: "Pasos hoy",
+  steps_today_at: "Pasos hoy, hasta las {time}",
+  steps: "Pasos",
+  none_today: "Todavía no hay valores de hoy",
+  no_values_now: "No hay valores en este momento",
+  age_unknown: "Por ahora no se sabe de cuándo son los valores",
+  last_synced: "Última sincronización: {when}",
+  last_new_value: "Último valor nuevo: {when}",
+  long_unchanged: "Sin valores nuevos desde hace mucho",
+  title_week: "Los últimos siete días",
+  steps_in_thousands: "Pasos en miles",
+  distance: "Distancia",
+  floors: { one: "Piso", other: "Pisos" },
+  calories_active: "Activas",
+  title_sleep: "Sueño",
+  last_night: "Anoche",
+  sleep_deep: "Profundo",
+  sleep_rem: "REM",
+  sleep_light: "Ligero",
+  sleep_awake: "Despierto",
+  title_nights: "Las últimas siete noches, en horas",
+  title_pulse: "Pulso",
+  title_weight: "Peso",
+  title_pulse_weight: "Pulso y peso",
+  resting_pulse: "Pulso en reposo",
+  pulse_range: "Entre {low} y {high} en siete días",
+  title_silent: "Sin valores desde hace tiempo",
+  only_for_person: "Solo la persona a la que se refieren ve los valores de esta página.",
+  activity_note:
+    "Esta página aparece por sí sola, y solo para la persona a la que pertenece el reloj, el móvil o la báscula. Así el panel queda ordenado, pero no es una protección: cualquier usuario de Home Assistant puede seguir leyendo los valores.",
+  hide_weight: "Ocultar el peso",
+  config_owners: "necesita entradas como el id de un dispositivo: person.ada",
+  found_tells: "Informa de: {what}",
+  found_tells_whose:
+    "Informa de: {what}. ¿De quién es? Solo esta persona ve los valores en el panel.",
+  kind_steps: "pasos",
+  kind_movement: "otro movimiento",
+  kind_pulse: "pulso",
+  kind_sleep: "sueño",
+  kind_weight: "peso",
+  kind_body: "otros valores del cuerpo",
+  found_owner: "Pertenece a {name}",
+  found_owner_without_user:
+    "{name} no tiene usuario en Home Assistant, así que nadie ve los valores",
   found_by_values: "Reconocido por sus valores",
   found_too_little: "Reconocido, pero aún es poco para una página",
   config_names:
-    "necesita entradas como development: Trabajo, con las claves development y technology",
+    "necesita entradas como development: Trabajo, con las claves today, household, security, development, technology y activity",
   no_danger: "Sin peligro",
   danger_smoke: "Humo",
   danger_carbon_monoxide: "Monóxido de carbono",
@@ -491,11 +534,11 @@ export const es: Locale = {
   found_note_by_hand:
     "Esto es lo que encuentra la selección automática. Puedes corregirlo, y tu elección se aplica al momento a las tarjetas que hay en tu panel de control. Los mosaicos, tarjetas y páginas nuevos ya no aparecen solos, porque ahora lo editas a mano.",
   found_no_tile:
-    "Tu panel de control no tiene ningún mosaico para estos dispositivos, ni una lista de Seguridad u Hogar que los muestre siempre. Lo que tiene habitación se queda en ella.",
+    "Tu panel de control no tiene ningún mosaico para estos dispositivos, ni una lista de {security} ni de {household} que los muestre siempre. Lo que tiene habitación se queda en ella.",
   found_no_tile_but_header:
-    "Tu panel de control no tiene ningún mosaico para estos dispositivos, ni una lista de Seguridad u Hogar que los muestre siempre. Lo que tiene habitación se queda en ella. La cabecera avisa cuando estos dispositivos te necesitan.",
+    "Tu panel de control no tiene ningún mosaico para estos dispositivos, ni una lista de {security} ni de {household} que los muestre siempre. Lo que tiene habitación se queda en ella. La cabecera avisa cuando estos dispositivos te necesitan.",
   found_no_tile_but_header_and_hints:
-    "Tu panel de control no tiene ningún mosaico para estos dispositivos, ni una lista de Seguridad u Hogar que los muestre siempre. Lo que tiene habitación se queda en ella. La cabecera y la tarjeta de avisos te informan cuando estos dispositivos te necesitan.",
+    "Tu panel de control no tiene ningún mosaico para estos dispositivos, ni una lista de {security} ni de {household} que los muestre siempre. Lo que tiene habitación se queda en ella. La cabecera y la tarjeta de avisos te informan cuando estos dispositivos te necesitan.",
   found_alone:
     "Un solo dispositivo no tiene categoría propia. Se queda en su habitación, y la página de inicio avisa cuando te necesita.",
   found_nothing:
@@ -578,7 +621,7 @@ export const es: Locale = {
     "¿Es un electrodoméstico de tu casa, como una lavadora? También puede ser una impresora o un ordenador.",
   found_by_user: "Excluido por ti",
   found_default_list:
-    "Home Assistant crea esta lista por sí solo. Aparece en Hoy en cuanto hay un calendario u otra lista.",
+    "Home Assistant crea esta lista por sí solo. Aparece en {today} en cuanto hay un calendario u otra lista.",
   found_today_gone: "Tu panel de control ya no tiene ninguna tarjeta para hoy",
   found_too_many:
     "Este servicio tiene más de {count} elementos de este tipo y solo se muestran los primeros {count}",
@@ -752,7 +795,8 @@ export const es: Locale = {
     "necesita entradas como light.hall_switch: light.hall_lamp, o false en lugar de la lámpara",
   config_light_pair_twice: "contiene una luz que ya está en otra entrada",
   config_hints: "necesita una entrada leave_out",
-  config_topic: "solo puede contener today, household, development, technology y security",
+  config_topic:
+    "solo puede contener today, household, activity, development, technology y security",
   config_bar: "necesita entradas como hide u order",
   config_paths: "debe ser una lista de rutas como topic-today",
   config_text: "necesita un texto",

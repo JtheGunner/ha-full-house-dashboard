@@ -221,7 +221,12 @@ export const it: Locale = {
   pair_same: "Scegli due luci diverse.",
   pair_taken: "Uno dei due è già collegato. Scollega prima quella coppia.",
   pair_other_area: "Entrambi devono essere nella stessa area, oppure in nessuna.",
-  pages_note: "Le tue pagine personali. Anche la barra in basso le mostra.",
+  pages_note:
+    "Tutte le pagine di questa plancia. Alcune compaiono da sole quando c'è abbastanza da mostrare; senza un nome tuo mantengono quello abituale. L'occhio nasconde una pagina solo nella barra in basso.",
+  pages_note_by_hand:
+    "Le pagine di questa plancia. Un nuovo nome vale per i riquadri e per la barra in basso; il titolo in cima a una pagina è una scheda che modifichi tu. L'occhio nasconde una pagina solo nella barra.",
+  pages_note_without_bar:
+    "Le pagine di questa plancia. Un nuovo nome vale per i loro riquadri; il titolo in cima a una pagina è una scheda che modifichi tu.",
   add_page: "Aggiungi pagina",
   new_page: "Nuova pagina",
   sections_note:
@@ -235,11 +240,7 @@ export const it: Locale = {
   no_form: "Il modulo non è disponibile qui. Modifica le impostazioni nel codice della plancia.",
   not_applied: "L'ultima modifica non è ancora attiva: {details}",
   pages: "Pagine",
-  bar: "Barra",
   bar_home: "Home",
-  bar_note:
-    "La barra in basso permette di passare da una di queste pagine all'altra. «Home» è sempre la prima. Una pagina nascosta manca solo nella barra.",
-  bar_empty: "La barra compare non appena c'è una pagina oltre a «Home».",
   default_order: "Ordine predefinito",
   program: "Programma",
   phase: "Fase",
@@ -329,15 +330,57 @@ export const it: Locale = {
   need_of: "{need}: {name}",
   admins_only:
     "Questa pagina è per gli amministratori. Possono mostrarla a tutti nelle impostazioni della plancia.",
-  field_pages_note:
-    "Queste pagine compaiono da sole quando c'è abbastanza da mostrare. Senza un nome tuo mantengono quello abituale.",
   show_to_everyone: "Mostra a tutti",
   show_to_everyone_note:
-    "Altrimenti solo gli amministratori vedono queste pagine. Serve a tenere ordinata la plancia e non è una protezione: ogni utente di Home Assistant può comunque leggere i valori.",
+    "Vale insieme per Progetti e Tecnologia. Altrimenti solo gli amministratori vedono queste pagine. Serve a tenere ordinata la plancia e non è una protezione: ogni utente di Home Assistant può comunque leggere i valori.",
+  steps_today: "Passi oggi",
+  steps_today_at: "Passi oggi, alle {time}",
+  steps: "Passi",
+  none_today: "Ancora nessun valore di oggi",
+  no_values_now: "Al momento nessun valore",
+  age_unknown: "Al momento non si sa a quando risalgono i valori",
+  last_synced: "Ultima sincronizzazione: {when}",
+  last_new_value: "Ultimo valore nuovo: {when}",
+  long_unchanged: "Nessun valore nuovo da molto tempo",
+  title_week: "Gli ultimi sette giorni",
+  steps_in_thousands: "Passi in migliaia",
+  distance: "Distanza",
+  floors: { one: "Piano", other: "Piani" },
+  calories_active: "Attive",
+  title_sleep: "Sonno",
+  last_night: "La notte scorsa",
+  sleep_deep: "Profondo",
+  sleep_rem: "REM",
+  sleep_light: "Leggero",
+  sleep_awake: "Sveglio",
+  title_nights: "Le ultime sette notti, in ore",
+  title_pulse: "Battito",
+  title_weight: "Peso",
+  title_pulse_weight: "Battito e peso",
+  resting_pulse: "Battito a riposo",
+  pulse_range: "Tra {low} e {high} in sette giorni",
+  title_silent: "Senza valori da un po’",
+  only_for_person: "Solo la persona a cui si riferiscono vede i valori di questa pagina.",
+  activity_note:
+    "Questa pagina compare da sola, e solo per la persona a cui appartiene l’orologio, il telefono o la bilancia. Così la dashboard resta ordinata, ma non è una protezione: ogni utente di Home Assistant può comunque leggere i valori.",
+  hide_weight: "Nascondi il peso",
+  config_owners: "richiede voci come l’id di un dispositivo: person.ada",
+  found_tells: "Comunica: {what}",
+  found_tells_whose:
+    "Comunica: {what}. Di chi è? Solo questa persona vede i valori sulla dashboard.",
+  kind_steps: "passi",
+  kind_movement: "altro movimento",
+  kind_pulse: "battito",
+  kind_sleep: "sonno",
+  kind_weight: "peso",
+  kind_body: "altri valori del corpo",
+  found_owner: "Appartiene a {name}",
+  found_owner_without_user:
+    "{name} non ha un utente in Home Assistant, quindi nessuno vede i valori",
   found_by_values: "Riconosciuto dai suoi valori",
   found_too_little: "Riconosciuto, ma ancora troppo poco per una pagina",
   config_names:
-    "deve contenere voci come development: Lavoro, con le chiavi development e technology",
+    "deve contenere voci come development: Lavoro, con le chiavi today, household, security, development, technology e activity",
   no_danger: "Nessun pericolo",
   danger_smoke: "Fumo",
   danger_carbon_monoxide: "Monossido di carbonio",
@@ -490,11 +533,11 @@ export const it: Locale = {
   found_note_by_hand:
     "Questo è ciò che trova la selezione automatica. Puoi correggerlo, e la tua scelta vale subito per le schede presenti sulla tua plancia. Nuovi riquadri, schede e pagine non compaiono più da soli, perché ora la modifichi a mano.",
   found_no_tile:
-    "La tua plancia non ha un riquadro per questi dispositivi, né un elenco di Sicurezza o Faccende che li mostri sempre. Ciò che ha una stanza ci rimane.",
+    "La tua plancia non ha un riquadro per questi dispositivi, né un elenco di {security} o {household} che li mostri sempre. Ciò che ha una stanza ci rimane.",
   found_no_tile_but_header:
-    "La tua plancia non ha un riquadro per questi dispositivi, né un elenco di Sicurezza o Faccende che li mostri sempre. Ciò che ha una stanza ci rimane. L'intestazione segnala quando questi dispositivi hanno bisogno di te.",
+    "La tua plancia non ha un riquadro per questi dispositivi, né un elenco di {security} o {household} che li mostri sempre. Ciò che ha una stanza ci rimane. L'intestazione segnala quando questi dispositivi hanno bisogno di te.",
   found_no_tile_but_header_and_hints:
-    "La tua plancia non ha un riquadro per questi dispositivi, né un elenco di Sicurezza o Faccende che li mostri sempre. Ciò che ha una stanza ci rimane. L'intestazione e la scheda degli avvisi segnalano quando questi dispositivi hanno bisogno di te.",
+    "La tua plancia non ha un riquadro per questi dispositivi, né un elenco di {security} o {household} che li mostri sempre. Ciò che ha una stanza ci rimane. L'intestazione e la scheda degli avvisi segnalano quando questi dispositivi hanno bisogno di te.",
   found_alone:
     "Un singolo dispositivo non ha una categoria tutta sua. Rimane nella sua stanza, e la pagina iniziale segnala quando ha bisogno di te.",
   found_nothing:
@@ -577,7 +620,7 @@ export const it: Locale = {
     "È un elettrodomestico di casa tua, come una lavatrice? Potrebbe anche essere una stampante o un computer.",
   found_by_user: "Escluso da te",
   found_default_list:
-    "Home Assistant crea questa lista da solo. Compare in Oggi non appena c'è un calendario o un'altra lista.",
+    "Home Assistant crea questa lista da solo. Compare in {today} non appena c'è un calendario o un'altra lista.",
   found_today_gone: "La tua plancia non ha più una scheda per oggi",
   found_too_many:
     "Questo servizio ha più di {count} elementi di questo tipo e vengono mostrati solo i primi {count}",
@@ -751,7 +794,7 @@ export const it: Locale = {
     "deve contenere voci come light.hall_switch: light.hall_lamp, oppure false al posto della lampada",
   config_light_pair_twice: "contiene una luce già presente in un'altra voce",
   config_hints: "deve contenere una voce leave_out",
-  config_topic: "può contenere solo today, household, development, technology e security",
+  config_topic: "può contenere solo today, household, activity, development, technology e security",
   config_bar: "deve contenere voci come hide o order",
   config_paths: "deve essere una lista di percorsi come topic-today",
   config_text: "deve contenere un testo",

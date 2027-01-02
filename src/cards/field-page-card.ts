@@ -12,11 +12,11 @@ import { integrationName } from "../core/found/rest";
 import { EveryMinute } from "../core/every-minute";
 import { t, type LocaleKey } from "../core/i18n";
 import { loadedNames } from "../core/integration-names";
+import { nameOfTopic } from "../core/page-names";
 import { modeOf, styleOf } from "../core/tokens";
 import {
   FIELD_TOPICS,
   maySeeFieldTopics,
-  nameOfPageField,
   type FieldLine,
   type Figure,
 } from "../core/topics/field-pages";
@@ -240,7 +240,7 @@ export class FieldPageCard extends FullHouseCard<FieldCardConfig> {
     const { development, technology } = tile;
     const isShared = this.config?.topic === "projects_technology";
     const title = (name: "development" | "technology"): TemplateResult | typeof nothing =>
-      isShared ? listHeading(nameOfPageField(hass, this.dashboard, name)) : nothing;
+      isShared ? listHeading(nameOfTopic(hass, this.dashboard, name)) : nothing;
     return html`<div
       class="page"
       style=${warningStyle(styleOf(this.dashboard), modeOf(hass), this.dashboard.backgrounds)}

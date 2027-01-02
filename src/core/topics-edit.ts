@@ -1,10 +1,10 @@
 import {
   entityIdOf,
-  PAGE_FIELDS,
+  type BarConfig,
   type EntityItem,
   type FieldChoice,
   type FullHouseConfig,
-  type PageField,
+  type NamedTopic,
   type SourceChoice,
   type TopicsConfig,
 } from "./config";
@@ -45,7 +45,7 @@ export const bringBack = (config: FullHouseConfig, id: string): FullHouseConfig 
 /** Stores a choice for names or takes it back; what is left empty goes. */
 function choose(
   config: FullHouseConfig,
-  part: "presence" | "fields" | "sources",
+  part: "presence" | "fields" | "sources" | "owners",
   names: string[],
   choice?: string,
 ): FullHouseConfig {
@@ -66,13 +66,42 @@ export const choosePresence = (
   source?: string,
 ): FullHouseConfig => choose(config, "presence", [person], source);
 
-/** What the page of a field is called; without a name, it has the usual one again. */
-export function nameField(config: FullHouseConfig, name: PageField, text: string): FullHouseConfig {
-  const names = { ...config.topics?.names, [name]: text };
-  if (!text.trim()) delete names[name];
+/** What the page of a topic is called; without a name, it has the usual one again. */
+export function nameTopic(
+  config: FullHouseConfig,
+  topic: NamedTopic,
+  text: string,
+): FullHouseConfig {
+  const names = { ...config.topics?.names, [topic]: text };
+  if (!text.trim()) delete names[topic];
   const topics: TopicsConfig = { ...config.topics, names };
-  if (!PAGE_FIELDS.some((field) => field in names)) delete topics.names;
+  if (Object.keys(names).length === 0) delete topics.names;
   return changeSettings(config, { topics });
+}
+
+/** Whether the page Activity has no weight. */
+export function hideWeight(config: FullHouseConfig, isHidden: boolean): FullHouseConfig {
+  const topics: TopicsConfig = { ...config.topics, hide_weight: true };
+  if (!isHidden) delete topics.hide_weight;
+  return changeSettings(config, { topics });
+}
+
+/** Whose a device is, which also means that it is wanted. */
+export const chooseOwner = (
+  config: FullHouseConfig,
+  device: string,
+  person: string,
+): FullHouseConfig => {
+  const isLeftOut = config.topics?.sources?.[device] === "leave_out";
+  const wanted = isLeftOut ? chooseSource(config, device) : config;
+  return choose(wanted, "owners", [device], person);
+};
+
+/** What the home page is called in the bar; without a name, it has the usual one again. */
+export function nameStart(config: FullHouseConfig, text: string): FullHouseConfig {
+  const bar: BarConfig = { ...config.bar, home: text };
+  if (!text.trim()) delete bar.home;
+  return changeSettings(config, { bar });
 }
 
 /** Whether the pages of fields are for everybody and not only for administrators. */

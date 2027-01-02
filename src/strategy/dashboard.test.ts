@@ -1,3 +1,4 @@
+import { ADA, BEN, watch } from "../../test/activity";
 import { HOME_CHIPS } from "../cards/header-card";
 import { describe, expect, it } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
@@ -271,6 +272,49 @@ describe("topics", () => {
     ]);
   });
 
+  describe("with names that the user chose", () => {
+    const names = { today: "Agenda", household: "Chores", security: "Safety" };
+    const config: Partial<FullHouseConfig> = { topics: { names }, bar: { home: "Base" } };
+    const page = (views: GeneratedView[], path: string): GeneratedView =>
+      views.find((view) => view.path === path)!;
+    const titles = (view: GeneratedView): unknown[] => [
+      view.title,
+      (view.sections[0]!.cards[0] as { title?: string }).title,
+    ];
+    const [washer] = [machine("washer", "miele", "bath")];
+
+    it("gives them to a page and its header card", () => {
+      const views = viewsOf([...washer!, ...DOORS, ...MACHINES, calendar("family")], config);
+      expect(titles(page(views, "topic-today"))).toEqual(["Agenda", "Agenda"]);
+      expect(titles(page(views, "topic-household"))).toEqual(["Chores", "Chores"]);
+      expect(titles(page(views, "topic-security"))).toEqual(["Safety", "Safety"]);
+    });
+
+    it("calls a shared page and its headings after them", () => {
+      const shared = page(viewsOf([...washer!, ...contact("front")], config), "topic-home");
+      expect(titles(shared)).toEqual(["Chores and Safety", "Chores and Safety"]);
+      expect(sections(shared)).toEqual([
+        "Safety, fh-security-card",
+        "Chores, fh-devices-card machines robots",
+        "fh-household-card",
+      ]);
+    });
+
+    it("keeps the usual ones in the card of the bar, which lays them over", () => {
+      const views = everything(
+        { ...CONFIG, ...config },
+        fixtureHass(AREAS, [...LIGHTS, ...MACHINES, ...DOORS, calendar("family")]),
+      ).views;
+      const bar = views[0]!.sections!.flatMap(({ cards }) => cards).find(isBar)!;
+      expect((bar.pages as Page[]).map(({ title }) => title)).toEqual([
+        "Home",
+        "Today",
+        "Household",
+        "Security",
+      ]);
+    });
+  });
+
   describe("about software and machines", () => {
     const CODE = many(3, (index) => repository(`repo_${index}`));
     const SERVER = [...storageServer({ datasets: 2 }), ...speedTest()];
@@ -330,6 +374,53 @@ describe("topics", () => {
           .for_field_topics;
       expect(flag(CODE)).toBe(true);
       expect(flag([...DOORS, ...CODE])).toBeUndefined();
+    });
+  });
+
+  describe("about the people of the home", () => {
+    const WATCH = [...watch(), ADA];
+
+    it("are missing until somebody says whose the watch is", () => {
+      expect(topicPages(viewsOf([...WATCH, BEN]))).not.toContain("topic-activity");
+      const topics = { owners: { watch: "person.ben" } };
+      expect(topicPages(viewsOf([...WATCH, BEN], { topics }))).toContain("topic-activity");
+    });
+
+    it("come last, with a page, for a dashboard that is the same for everybody", () => {
+      const views = viewsOf([...MACHINES, ...speedTest(), ...WATCH]);
+      const types = views[0]!.sections[0]!.cards.map(({ type }) => type);
+      expect(types.indexOf("custom:fh-activity-card")).toBeGreaterThan(
+        types.lastIndexOf("custom:fh-topic-card"),
+      );
+      expect(topicPages(views).at(-1)).toBe("topic-activity");
+      const page = views.find(({ path }) => path === "topic-activity")!;
+      expect(page).toMatchObject({ title: "Activity", subview: true, icon: "mdi:walk" });
+      expect(sections(page)).toEqual(["fh-activity-page-card"]);
+      // What is stored on a dashboard after "Take control" is for everybody.
+      expect(JSON.stringify(views)).not.toMatch(/6240|sensor\.watch/);
+    });
+
+    it("stand behind What was found, which can add them while it is open", () => {
+      const paths = (config?: object) => viewsOf([...WATCH, BEN], config).map(({ path }) => path);
+      const before = paths();
+      const after = paths({ topics: { owners: { watch: "person.ben" } } });
+      // Home Assistant keeps the place of a page in the list, not its path.
+      expect(after.indexOf("topic-found")).toBe(before.indexOf("topic-found"));
+      expect(after).toHaveLength(before.length + 1);
+    });
+
+    it("follow the settings, and are missing where nobody has such a device", () => {
+      const hidden = viewsOf(WATCH, { topics: { hide: ["activity"] } });
+      expect(topicPages(hidden)).not.toContain("topic-activity");
+      expect(topicPages(viewsOf([ADA, BEN, ...MACHINES]))).not.toContain("topic-activity");
+      const named = viewsOf(WATCH, { topics: { names: { activity: "Fitness" } } });
+      expect(named.find(({ path }) => path === "topic-activity")!.title).toBe("Fitness");
+    });
+
+    it("tell a heading that only they stand below it", () => {
+      const heading = viewsOf(WATCH)[0]!.sections[0]!.cards.find((c) => c.heading === "Topics")!;
+      expect(heading).toMatchObject({ for_activity: true });
+      expect(heading).not.toHaveProperty("for_field_topics");
     });
   });
 

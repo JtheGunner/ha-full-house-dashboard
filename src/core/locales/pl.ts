@@ -265,7 +265,12 @@ export const pl: Locale = {
   pair_same: "Wybierz dwa różne światła.",
   pair_taken: "Jedno z nich jest już połączone. Najpierw rozłącz tę parę.",
   pair_other_area: "Oba muszą być w tym samym obszarze albo oba bez obszaru.",
-  pages_note: "Twoje własne strony. Pasek na dole też je pokazuje.",
+  pages_note:
+    "Wszystkie strony tego panelu. Niektóre pojawiają się same, gdy jest co pokazać; bez własnej nazwy zachowują zwykłą. Oko ukrywa stronę tylko na pasku na dole.",
+  pages_note_by_hand:
+    "Strony tego panelu. Nowa nazwa obowiązuje na kafelkach i na pasku na dole; tytuł u góry strony to karta, którą zmienisz samodzielnie. Oko ukrywa stronę tylko na pasku.",
+  pages_note_without_bar:
+    "Strony tego panelu. Nowa nazwa obowiązuje na ich kafelkach; tytuł u góry strony to karta, którą zmienisz samodzielnie.",
   add_page: "Dodaj stronę",
   new_page: "Nowa strona",
   sections_note: "Ta strona składa się z sekcji. Jej zawartość zmienisz w kodzie panelu.",
@@ -278,11 +283,7 @@ export const pl: Locale = {
   no_form: "Formularz nie jest tu dostępny. Zmień ustawienia w kodzie panelu.",
   not_applied: "Ostatnia zmiana jeszcze nie działa: {details}",
   pages: "Strony",
-  bar: "Pasek",
   bar_home: "Start",
-  bar_note:
-    "Pasek na dole przełącza między tymi stronami. „Start” jest zawsze pierwszy. Ukrytej strony brakuje tylko na pasku.",
-  bar_empty: "Pasek pojawi się, gdy oprócz „Start” będzie jeszcze jakaś strona.",
   default_order: "Domyślna kolejność",
   program: "Program",
   phase: "Faza",
@@ -457,14 +458,56 @@ export const pl: Locale = {
   need_of: "{need}: {name}",
   admins_only:
     "Ta strona jest dla administratorów. Mogą ją pokazać wszystkim w ustawieniach panelu.",
-  field_pages_note:
-    "Te strony pojawiają się same, gdy jest co pokazać. Bez własnej nazwy zachowują zwykłą.",
   show_to_everyone: "Pokaż wszystkim",
   show_to_everyone_note:
-    "W przeciwnym razie strony te widzą tylko administratorzy. To porządkuje panel i nie jest zabezpieczeniem: każdy użytkownik Home Assistant nadal może odczytać wartości.",
+    "Dotyczy łącznie stron Projekty i Technika. W przeciwnym razie strony te widzą tylko administratorzy. To porządkuje panel i nie jest zabezpieczeniem: każdy użytkownik Home Assistant nadal może odczytać wartości.",
+  steps_today: "Kroki dzisiaj",
+  steps_today_at: "Kroki dzisiaj, stan z {time}",
+  steps: "Kroki",
+  none_today: "Jeszcze brak wartości z dzisiaj",
+  no_values_now: "Obecnie brak wartości",
+  age_unknown: "Na razie nie wiadomo, z kiedy są te wartości",
+  last_synced: "Ostatnia synchronizacja: {when}",
+  last_new_value: "Ostatnia nowa wartość: {when}",
+  long_unchanged: "Od dawna brak nowej wartości",
+  title_week: "Ostatnie siedem dni",
+  steps_in_thousands: "Kroki w tysiącach",
+  distance: "Dystans",
+  floors: { one: "Piętro", few: "Piętra", many: "Pięter", other: "Piętra" },
+  calories_active: "Aktywne",
+  title_sleep: "Sen",
+  last_night: "Ostatnia noc",
+  sleep_deep: "Głęboki",
+  sleep_rem: "REM",
+  sleep_light: "Lekki",
+  sleep_awake: "Czuwanie",
+  title_nights: "Ostatnie siedem nocy, w godzinach",
+  title_pulse: "Tętno",
+  title_weight: "Waga",
+  title_pulse_weight: "Tętno i waga",
+  resting_pulse: "Tętno spoczynkowe",
+  pulse_range: "Od {low} do {high} w ciągu siedmiu dni",
+  title_silent: "Od dłuższego czasu bez wartości",
+  only_for_person: "Wartości na tej stronie widzi tylko osoba, której dotyczą.",
+  activity_note:
+    "Ta strona pojawia się sama i tylko dla osoby, do której należy zegarek, telefon lub waga. Dzięki temu panel pozostaje przejrzysty, ale to nie jest ochrona: każdy użytkownik Home Assistant nadal może odczytać wartości.",
+  hide_weight: "Ukryj wagę",
+  config_owners: "wymaga wpisów takich jak identyfikator urządzenia: person.ada",
+  found_tells: "Podaje: {what}",
+  found_tells_whose: "Podaje: {what}. Do kogo należy? Tylko ta osoba widzi wartości na panelu.",
+  kind_steps: "kroki",
+  kind_movement: "inny ruch",
+  kind_pulse: "tętno",
+  kind_sleep: "sen",
+  kind_weight: "waga",
+  kind_body: "inne wartości ciała",
+  found_owner: "Należy do: {name}",
+  found_owner_without_user:
+    "{name} nie ma użytkownika w Home Assistant, więc nikt nie widzi wartości",
   found_by_values: "Rozpoznane po wartościach",
   found_too_little: "Rozpoznane, ale to jeszcze za mało na stronę",
-  config_names: "wymaga wpisów takich jak development: Praca, z kluczami development i technology",
+  config_names:
+    "wymaga wpisów takich jak development: Praca, z kluczami today, household, security, development, technology i activity",
   no_danger: "Brak zagrożeń",
   danger_smoke: "Dym",
   danger_carbon_monoxide: "Tlenek węgla",
@@ -673,11 +716,11 @@ export const pl: Locale = {
   found_note_by_hand:
     "To wynik automatycznego wyboru. Możesz to poprawić, a twój wybór od razu zadziała na kartach, które masz na panelu. Nowe kafelki, karty i strony nie pojawiają się już same, ponieważ teraz edytujesz panel ręcznie.",
   found_no_tile:
-    "Twój panel nie ma kafelka dla tych urządzeń ani listy tematu Bezpieczeństwo lub Obowiązki, która zawsze je pokazuje. To, co ma pokój, w nim zostaje.",
+    "Twój panel nie ma kafelka dla tych urządzeń ani listy tematu {security} lub {household}, która zawsze je pokazuje. To, co ma pokój, w nim zostaje.",
   found_no_tile_but_header:
-    "Twój panel nie ma kafelka dla tych urządzeń ani listy tematu Bezpieczeństwo lub Obowiązki, która zawsze je pokazuje. To, co ma pokój, w nim zostaje. Karta nagłówka informuje, kiedy te urządzenia wymagają uwagi.",
+    "Twój panel nie ma kafelka dla tych urządzeń ani listy tematu {security} lub {household}, która zawsze je pokazuje. To, co ma pokój, w nim zostaje. Karta nagłówka informuje, kiedy te urządzenia wymagają uwagi.",
   found_no_tile_but_header_and_hints:
-    "Twój panel nie ma kafelka dla tych urządzeń ani listy tematu Bezpieczeństwo lub Obowiązki, która zawsze je pokazuje. To, co ma pokój, w nim zostaje. Karta nagłówka i karta powiadomień informują, kiedy te urządzenia wymagają uwagi.",
+    "Twój panel nie ma kafelka dla tych urządzeń ani listy tematu {security} lub {household}, która zawsze je pokazuje. To, co ma pokój, w nim zostaje. Karta nagłówka i karta powiadomień informują, kiedy te urządzenia wymagają uwagi.",
   found_alone:
     "Pojedyncze urządzenie nie dostaje własnego tematu. Zostaje w swoim pokoju, a strona główna informuje, kiedy wymaga uwagi.",
   found_nothing:
@@ -774,7 +817,7 @@ export const pl: Locale = {
     "Czy to urządzenie domowe z programem, na przykład pralka? Może to być też drukarka lub komputer.",
   found_by_user: "Pominięte przez ciebie",
   found_default_list:
-    "Home Assistant sam tworzy tę listę. Pojawi się w temacie Dzisiaj, gdy tylko będzie kalendarz lub inna lista.",
+    "Home Assistant sam tworzy tę listę. Pojawi się w temacie {today}, gdy tylko będzie kalendarz lub inna lista.",
   found_today_gone: "Twój panel nie ma już karty na dzisiaj",
   found_too_many:
     "Ta usługa ma ich więcej niż {count}, a pokazywanych jest tylko pierwszych {count}",
@@ -1026,7 +1069,8 @@ export const pl: Locale = {
     "wymaga wpisów takich jak light.hall_switch: light.hall_lamp lub false zamiast lampy",
   config_light_pair_twice: "zawiera światło, które jest już w innym wpisie",
   config_hints: "wymaga wpisu leave_out",
-  config_topic: "może zawierać tylko today, household, development, technology i security",
+  config_topic:
+    "może zawierać tylko today, household, activity, development, technology i security",
   config_bar: "wymaga wpisów takich jak hide lub order",
   config_paths: "musi być listą ścieżek takich jak topic-today",
   config_text: "wymaga tekstu",

@@ -67,6 +67,9 @@ export type TopicName = (typeof TOPIC_NAMES)[number];
 /** The fields of life with a page of their own. */
 export const PAGE_FIELDS = ["development", "technology"] as const satisfies FieldName[];
 export type PageField = (typeof PAGE_FIELDS)[number];
+/** The topics whose pages the user can name or hide. Activity is about health as well. */
+export const NAMED_TOPICS = [...TOPIC_NAMES, ...PAGE_FIELDS, "activity"] as const;
+export type NamedTopic = (typeof NAMED_TOPICS)[number];
 
 const FIELD_CHOICES = ["show", "leave_out"] as const;
 export type FieldChoice = (typeof FIELD_CHOICES)[number];
@@ -88,10 +91,14 @@ export interface TopicsConfig {
   fields?: Partial<Record<FieldName, FieldChoice>>;
   /** By integration, by the id of a device, or by an entity without one. */
   sources?: Record<string, SourceChoice>;
-  hide?: (TopicName | PageField)[];
-  /** What the pages of these fields are called instead. */
-  names?: Partial<Record<PageField, string>>;
-  /** Whether everybody sees these pages, not only administrators. This protects nothing. */
+  /** Whose a watch, a phone or a scale is: the id of a person by that of the device. */
+  owners?: Record<string, string>;
+  /** Leaves the weight out of the page Activity. */
+  hide_weight?: boolean;
+  hide?: NamedTopic[];
+  /** What the pages of these topics are called instead. */
+  names?: Partial<Record<NamedTopic, string>>;
+  /** Whether everybody sees Projects and Technology, not only administrators. This protects nothing. */
   show_to_everyone?: boolean;
 }
 
@@ -106,6 +113,8 @@ export interface BarConfig {
   hide?: string[];
   /** The others follow in their usual order. The home page is always the first. */
   order?: string[];
+  /** What the home page is called in the bar. */
+  home?: string;
 }
 
 /** What a tile of the moment area shows besides a single entity; none has a dot, as ids do. */
@@ -275,14 +284,16 @@ function checkSection(section: unknown, path: string, fail: Fail): void {
   }
 }
 
+const isPersonId = (value: unknown): boolean =>
+  typeof value === "string" && value.startsWith("person.") && isEntityItem(value);
+
 const isPresenceChoice = ([person, source]: [string, unknown]): boolean =>
-  person.startsWith("person.") &&
-  isEntityItem(person) &&
-  typeof source === "string" &&
-  isEntityItem(source);
+  isPersonId(person) && typeof source === "string" && isEntityItem(source);
 
 const isOneOf = (allowed: readonly string[], value: unknown): boolean =>
   typeof value === "string" && allowed.includes(value);
+
+const isFilled = (value: unknown): boolean => typeof value === "string" && value.trim() !== "";
 
 /** The parts of `topics` with a choice for each name. */
 const TOPIC_CHOICES: [string, (entry: [string, unknown]) => boolean, LocaleKey][] = [
@@ -293,12 +304,8 @@ const TOPIC_CHOICES: [string, (entry: [string, unknown]) => boolean, LocaleKey][
     "config_fields",
   ],
   ["sources", ([, choice]) => isOneOf(SOURCE_CHOICES, choice), "config_sources"],
-  [
-    "names",
-    ([field, name]) =>
-      isOneOf(PAGE_FIELDS, field) && typeof name === "string" && name.trim() !== "",
-    "config_names",
-  ],
+  ["names", ([topic, name]) => isOneOf(NAMED_TOPICS, topic) && isFilled(name), "config_names"],
+  ["owners", ([, person]) => isPersonId(person), "config_owners"],
 ];
 
 function checkTopics(topics: unknown, fail: Fail): void {
@@ -309,8 +316,7 @@ function checkTopics(topics: unknown, fail: Fail): void {
     if (list === undefined) continue;
     if (!Array.isArray(list)) return fail(`topics.${key}`, "config_list");
     if (key === "hide") {
-      if (!list.every((name) => isOneOf([...TOPIC_NAMES, ...PAGE_FIELDS], name)))
-        fail("topics.hide", "config_topic");
+      if (!list.every((name) => isOneOf(NAMED_TOPICS, name))) fail("topics.hide", "config_topic");
     } else if (!list.every(isEntityItem)) fail(`topics.${key}`, "config_entities");
   }
   for (const [key, isChoice, message] of TOPIC_CHOICES) {
@@ -319,9 +325,9 @@ function checkTopics(topics: unknown, fail: Fail): void {
     if (!isRecord(choices) || !Object.entries(choices).every(isChoice))
       fail(`topics.${key}`, message);
   }
-  const { show_to_everyone } = topics;
-  if (show_to_everyone !== undefined && typeof show_to_everyone !== "boolean")
-    fail("topics.show_to_everyone", "config_flag");
+  for (const key of ["show_to_everyone", "hide_weight"])
+    if (topics[key] !== undefined && typeof topics[key] !== "boolean")
+      fail(`topics.${key}`, "config_flag");
 }
 
 function checkHints(hints: unknown, fail: Fail): void {
@@ -355,6 +361,7 @@ function checkBar(bar: unknown, fail: Fail): void {
     if (!Array.isArray(list) || !list.every((path) => typeof path === "string"))
       fail(`bar.${key}`, "config_paths");
   }
+  if (bar.home !== undefined && !isFilled(bar.home)) fail("bar.home", "config_text");
 }
 
 const isClockTime = (value: unknown): boolean =>

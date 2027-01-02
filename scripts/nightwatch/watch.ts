@@ -44,10 +44,11 @@ async function watchBoth(
   subject: Subject,
   builds: { before: Build; after: Build },
   folder: string,
+  repaired: Subject,
 ): Promise<Round> {
   const recordBefore = record(subject, builds.before, join(folder, "before"));
   if (process.env.NIGHT_WATCH_ONE_AT_A_TIME) await recordBefore;
-  const recordAfter = record(subject, builds.after, join(folder, "after"));
+  const recordAfter = record(repaired, builds.after, join(folder, "after"));
   const [before, after] = await Promise.all([recordBefore, recordAfter]);
   writeFileSync(join(folder, "before", "recording.json"), JSON.stringify(before));
   writeFileSync(join(folder, "after", "recording.json"), JSON.stringify(after));
@@ -65,23 +66,20 @@ async function watchBoth(
   };
 }
 
-/**
- * Shows the subject in two builds and notes what differs. What looks like a break, and a run that failed,
- * is watched a second time from the start: only what happens twice counts.
- */
-export async function compare(
+async function compareTwice(
   subject: Subject,
   before: Build,
   after: Build,
   folder: string,
+  repaired = subject,
 ): Promise<Comparison> {
   mkdirSync(folder, { recursive: true });
-  const first = await watchBoth(subject, { before, after }, join(folder, "first"));
+  const first = await watchBoth(subject, { before, after }, join(folder, "first"), repaired);
   let round = first;
   let { differences } = first;
   if (round.failures.length || differences.some(isBreak)) {
     const isSecondChance = round.failures.length > 0;
-    round = await watchBoth(subject, { before, after }, join(folder, "second"));
+    round = await watchBoth(subject, { before, after }, join(folder, "second"), repaired);
     if (isSecondChance) differences = round.differences;
     else if (!round.failures.length)
       // Also across the rounds: what one build shows now this way, now that way, is no difference.
@@ -112,10 +110,30 @@ export async function compare(
   };
 }
 
+/**
+ * Shows the subject in two builds and notes what differs. What looks like a break, and a run that failed,
+ * is watched a second time from the start: only what happens twice counts. With `repaired`, that is what
+ * the second build shows; it runs code of a repair, see `confinedCompare`.
+ */
+export async function compare(
+  subject: Subject,
+  before: Build,
+  after: Build,
+  folder: string,
+  repaired = subject,
+): Promise<Comparison> {
+  // Whoever calls this may be stopped: Home Assistant, the browsers and the tests end as well.
+  const takeBack = exitOnSignals();
+  try {
+    return await compareTwice(subject, before, after, folder, repaired);
+  } finally {
+    takeBack();
+  }
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const [before, after, folder = "test-results/night-watch"] = process.argv.slice(2);
   if (!before || !after) throw new Error("Usage: watch.ts <build before> <build after> [folder]");
-  exitOnSignals();
   const builds = [await installBuild(before), await installBuild(after)] as const;
   const verdict = judge(await compare(DASHBOARD, ...builds, folder));
   writeFileSync(join(folder, "verdict.json"), JSON.stringify(verdict, null, 2));

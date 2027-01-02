@@ -1,0 +1,245 @@
+# DRAFT, not switched on: GitHub runs only what is in .github/workflows/. What has to be set up before is in
+# docs/night-watch.md. It is started by hand alone; a schedule is added once it has proven itself.
+name: Night watch
+
+on:
+  workflow_dispatch:
+    inputs:
+      first-run:
+        description: There was no run before, so nothing was spent yet
+        type: boolean
+        default: false
+
+# Nothing without being asked for: each job names what it needs.
+permissions: {}
+
+concurrency:
+  # Two runs at once could spend more than the month has left.
+  group: night-watch
+  cancel-in-progress: false
+
+env:
+  # The same place in every job: what they hand over names files in it. Each job has a folder of its own there
+  # and is read from that one alone.
+  FOLDER: /home/runner/work/_temp/night-watch
+
+jobs:
+  # Runs our own code and the Home Assistant of last night. No secrets.
+  watch:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    outputs:
+      broken: ${{ steps.watch.outputs.broken }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run build
+      - id: watch
+        run: node scripts/nightwatch/stage.ts watch "$FOLDER"
+        env:
+          # Only to download the public builds of Home Assistant, which GitHub gives to nobody unnamed.
+          GH_TOKEN: ${{ github.token }}
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: watch
+          path: |
+            ${{ env.FOLDER }}/watch/verdict.json
+            ${{ env.FOLDER }}/watch/finding.json
+            ${{ env.FOLDER }}/watch/pictures/**/*.png
+          retention-days: 30
+
+  # Claude works here. The only job with its key, which Claude itself never gets: a proxy that runs as another
+  # user adds it. Nothing can be written from here; what Claude changes leaves as a patch.
+  propose:
+    needs: watch
+    if: needs.watch.outputs.broken == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: night-watch
+    permissions:
+      contents: read
+      # To read what the runs of this month have cost.
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Install the sandbox
+        run: |
+          sudo apt-get install --yes bubblewrap socat
+          # Ubuntu lets only chosen programs make one.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          # Whoever reaches Docker can read everything on the computer.
+          sudo systemctl stop docker.socket docker.service
+      - run: npm install --global @anthropic-ai/claude-code@2.1.358
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: watch
+          path: ${{ env.FOLDER }}/watch
+      - name: Install the builds and read what was spent
+        run: |
+          node scripts/nightwatch/stage.ts install "$FOLDER"
+          node scripts/nightwatch/stage.ts costs "$FOLDER"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FIRST_RUN: ${{ inputs.first-run }}
+      - name: Make up the word that the proxy asks for
+        id: word
+        run: |
+          word=$(openssl rand -hex 32)
+          echo "::add-mask::$word"
+          echo "word=$word" >> "$GITHUB_OUTPUT"
+      - name: Start the proxy that has the key
+        run: |
+          sudo useradd --system --shell /usr/sbin/nologin night-watch-proxy
+          sudo mkdir /opt/night-watch
+          sudo install -m 644 scripts/nightwatch/key-proxy.ts scripts/nightwatch/key-proxy-request.ts /opt/night-watch
+          echo '{"type":"module"}' | sudo tee /opt/night-watch/package.json > /dev/null
+          # Through a pipe: arguments and variables of a program can be looked up. The number is the limit in
+          # dollars. The log belongs to the user of the job.
+          # shellcheck disable=SC2024
+          printf '%s\n%s\n' "$ANTHROPIC_API_KEY" "$WORD" |
+            sudo --user=night-watch-proxy "$(command -v node)" /opt/night-watch/key-proxy.ts 5 \
+              > "$FOLDER/proxy.log" 2>&1 &
+          curl --silent --show-error --fail --retry 20 --retry-connrefused --retry-delay 1 \
+            --header "x-api-key: $WORD" http://127.0.0.1:8787/spent
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          WORD: ${{ steps.word.outputs.word }}
+      - name: Let Claude repair it
+        run: node scripts/nightwatch/stage.ts propose "$FOLDER" > "$FOLDER/propose.log" 2>&1
+        env:
+          NIGHT_WATCH_PROXY: http://127.0.0.1:8787
+          NIGHT_WATCH_PROXY_WORD: ${{ steps.word.outputs.word }}
+      # Also shows the logs of Claude and of the proxy. Without it nothing leaves this job, not even the costs:
+      # the next run then spends nothing until a person has looked.
+      - name: Look for the key in what leaves
+        id: scan
+        if: always()
+        run: node scripts/nightwatch/stage.ts scan "$FOLDER"
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - if: always() && steps.scan.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: night-watch-costs
+          path: ${{ env.FOLDER }}/costs/runs.jsonl
+          retention-days: 90
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: proposal
+          path: |
+            ${{ env.FOLDER }}/proposal/proposal.json
+            ${{ env.FOLDER }}/proposal/proposal.patch
+          if-no-files-found: error
+          retention-days: 30
+
+  # Runs what Claude wrote, in the sandbox. No secrets, and no token in the step that does it.
+  check:
+    needs: propose
+    runs-on: ubuntu-latest
+    # All browser tests run up to six times: before and after the repair, with three versions.
+    timeout-minutes: 360
+    permissions:
+      contents: read
+    outputs:
+      usable: ${{ steps.check.outputs.usable }}
+      sha256: ${{ steps.check.outputs.sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps --only-shell chromium
+      - name: Install the sandbox
+        run: |
+          sudo apt-get install --yes bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: watch
+          path: ${{ env.FOLDER }}/watch
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: proposal
+          path: ${{ env.FOLDER }}/proposal
+      - run: node scripts/nightwatch/stage.ts install "$FOLDER"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - id: check
+        run: node scripts/nightwatch/stage.ts check "$FOLDER"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: checked
+          path: |
+            ${{ env.FOLDER }}/checked/checked.json
+            ${{ env.FOLDER }}/checked/checked.patch
+          retention-days: 30
+
+  # May write, so it runs nothing of the patch. It makes sure itself that the patch is the one that was checked
+  # and changes only what it may, opens a pull request and merges nothing.
+  publish:
+    needs: check
+    if: needs.check.outputs.usable == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: lts/*
+      # As on the main branch, for the program that reads the changes. No scripts, and no token yet.
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: watch
+          path: ${{ env.FOLDER }}/watch
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: proposal
+          path: ${{ env.FOLDER }}/proposal
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: checked
+          path: ${{ env.FOLDER }}/checked
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          gh auth setup-git
+          node scripts/nightwatch/stage.ts publish "$FOLDER"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # By way of GitHub and not of the files, so that both would have to be forged.
+          CHECKED_SHA256: ${{ needs.check.outputs.sha256 }}

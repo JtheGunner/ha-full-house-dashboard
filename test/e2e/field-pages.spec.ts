@@ -5,6 +5,7 @@ import { dashboardPath, saveDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
 import { asGuest } from "./support/guest";
 import { watchLayout } from "./support/layout";
+import { entryOf } from "./support/pages-settings";
 
 const PROJECTS = en.field_development;
 const TECHNOLOGY = en.field_technology;
@@ -17,10 +18,6 @@ const FULL = "Archiv";
 const pageCard = (page: Page): Locator => page.locator("fh-field-page-card");
 const tile = (page: Page, name: string): Locator =>
   page.locator("fh-field-card", { hasText: name });
-const entry = (page: Page, name: string): Locator =>
-  page
-    .getByRole("navigation", { name: en.pages })
-    .getByRole("button", { name: new RegExp(`^${name}`) });
 const line = (page: Page, name: string): Locator =>
   pageCard(page).getByRole("button", { name: new RegExp(`^${name}`) });
 
@@ -35,8 +32,8 @@ for (const colorScheme of ["light", "dark"] as const)
     await expect(tile(page, PROJECTS)).toContainText(
       t({}, "need_of", { need: en.build_failed, name: FAILED }),
     );
-    await expect(entry(page, PROJECTS)).toHaveAccessibleName(`${PROJECTS} 2`);
-    await expect(entry(page, TECHNOLOGY)).toHaveAccessibleName(`${TECHNOLOGY} 1`);
+    await expect(entryOf(page, PROJECTS)).toHaveAccessibleName(`${PROJECTS} 2`);
+    await expect(entryOf(page, TECHNOLOGY)).toHaveAccessibleName(`${TECHNOLOGY} 1`);
 
     await press(tile(page, PROJECTS));
     await expect(page).toHaveURL(/\/topic-projects$/);
@@ -47,7 +44,7 @@ for (const colorScheme of ["light", "dark"] as const)
       await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
     ).toBeLessThanOrEqual(0);
 
-    await press(entry(page, TECHNOLOGY));
+    await press(entryOf(page, TECHNOLOGY));
     await expect(page).toHaveURL(/\/topic-technology$/);
     await expect(pageCard(page).locator(".warning")).toHaveCount(1);
     await expect(pageCard(page).locator(".warning")).toContainText(FULL);
@@ -112,8 +109,8 @@ test("only administrators see them, until the user shows them to everybody", asy
     await page.goto(`${dashboard}/home`);
     await expect(page.locator("fh-topic-card").first()).toBeVisible();
     await expect(tile(page, PROJECTS)).toBeHidden();
-    await expect(entry(page, en.topic_security)).toBeVisible();
-    await expect(entry(page, PROJECTS)).toHaveCount(0);
+    await expect(entryOf(page, en.topic_security)).toBeVisible();
+    await expect(entryOf(page, PROJECTS)).toHaveCount(0);
     await page.goto(`${dashboard}/topic-projects`);
     await expect(pageCard(page)).toContainText(en.admins_only);
 
@@ -122,6 +119,6 @@ test("only administrators see them, until the user shows them to everybody", asy
     });
     await page.goto(`${dashboard}/home`);
     await expect(tile(page, "Work")).toBeVisible();
-    await expect(entry(page, "Work")).toBeVisible();
+    await expect(entryOf(page, "Work")).toBeVisible();
   });
 });

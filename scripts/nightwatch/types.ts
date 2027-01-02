@@ -121,18 +121,46 @@ export interface Verdict {
 export interface Cause {
   lastGood: Build;
   firstBad: Build;
-  /** Commits of the frontend or the core that touch what the subject uses, the likeliest first. */
-  commits: { repository: string; sha: string; title: string; files: string[] }[];
+  /** Commits of the frontend or the core between both builds, the likeliest first. */
+  commits: {
+    repository: string;
+    sha: string;
+    title: string;
+    files: string[];
+    /** It touches what is broken or what the subject uses. Without it, it is only one of many. */
+    isLikely?: boolean;
+  }[];
   explanation: string;
+  /** What the likeliest commits changed, or what differs in the installed files when none is known. */
+  diff?: string;
 }
 
 export interface Repair {
   branch: string;
+  /** Empty when nothing was made. */
   commit: string;
   /** Every build the repair was checked with, the lowest supported version always among them. */
   checkedWith: { build: string; result: Verdict["result"] }[];
   /** Why it was turned down; a repair that loosens or deletes a test always is. */
   rejected?: string;
+  /**
+   * The repair works, but an original test passes only when it is changed. Then `rejected` is set, too,
+   * and the branch is there for a person to decide.
+   */
+  needsPerson?: boolean;
+  /** The same repair on other bases, such as the last release, each checked on its own. */
+  alsoOn?: {
+    ref: string;
+    branch?: string;
+    commit?: string;
+    checkedWith: { build: string; result: Verdict["result"] }[];
+    rejected?: string;
+  }[];
+  /** What is allowed, but has to be looked at by a person, such as a change of the test setup. */
+  flags?: string[];
+  attempts?: number;
+  /** What was done, in the words of Claude. Nothing that was checked. */
+  description?: { title: string; explanation: string };
   seconds: number;
   dollars: number;
 }

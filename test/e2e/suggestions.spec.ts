@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { t } from "../../src/core/i18n";
 import { en } from "../../src/core/locales/en";
 import type { HomeAssistantClient } from "./support/client";
+import { ownerOfWatch, saveDashboard } from "./support/dashboards";
 import { deviceOf } from "./support/devices";
 import { expect, test } from "./support/fixtures";
 import { asGuest } from "./support/guest";
@@ -29,11 +30,20 @@ const linesBelow = (page: Page, name: string): Locator =>
   heading(page, name).locator("xpath=following-sibling::ul[1]").locator("li.item");
 
 const savedTopics = async (client: HomeAssistantClient, dashboard: string): Promise<unknown> => {
-  const { strategy } = await client.call<{ strategy: { topics?: object } }>("lovelace/config", {
-    url_path: dashboard.slice(1),
-  });
-  return strategy.topics;
+  const { strategy } = await client.call<{ strategy: { topics?: Record<string, unknown> } }>(
+    "lovelace/config",
+    { url_path: dashboard.slice(1) },
+  );
+  return Object.fromEntries(
+    Object.entries(strategy.topics ?? {}).filter(([name]) => name !== "owners"),
+  );
 };
+
+// The question whose the watch is has tests of its own, and would take the place of another one.
+test.beforeEach(async ({ homeAssistant, dashboard }) => {
+  const topics = await ownerOfWatch(homeAssistant, "person.ben");
+  await saveDashboard(homeAssistant, dashboard.slice(1), { topics });
+});
 
 /** The space from the last tile of the topics to the end of its column, in gaps between cards. */
 const gapsBelowTopics = (page: Page): Promise<number> =>

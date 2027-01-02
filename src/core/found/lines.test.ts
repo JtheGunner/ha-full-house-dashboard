@@ -29,6 +29,13 @@ import type { TopicsConfig } from "../config";
 import { isAlone } from "./lines";
 
 describe("the lines", () => {
+  it("say where a default list goes by the name of Today", () => {
+    const shoppingList = list("shopping_list", EDITABLE, { platform: "shopping_list" });
+    expect(linesOf([shoppingList], { names: { today: "Agenda" } }).join()).toContain(
+      "It appears in Agenda as soon as",
+    );
+  });
+
   it("say why something is shown, one per device", () => {
     expect(linesOf([...ROBOT, ...DOORS])).toEqual([
       "shown: binary_sensor.front | Can stand open · Hall [leave_out]",

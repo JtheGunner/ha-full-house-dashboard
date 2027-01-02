@@ -37,7 +37,7 @@ export interface Thing {
 
 export interface Inventory {
   things: Thing[];
-  /** The things that have something hidden, with it. Only for decisions about safety. */
+  /** The things that have something hidden, with it. Only for decisions about safety and privacy. */
   withHidden: Thing[];
   /** The areas with a device one could touch, unlike one for online services. */
   realAreas: ReadonlySet<string>;
@@ -86,7 +86,17 @@ export function takeInventory(hass: HomeAssistant, hide: EntityItem[] = []): Inv
   };
 }
 
-function factOf(
+/**
+ * Every thing with all that it has, also what is hidden, and those of which everything is. Whatever
+ * keeps something from others is decided on them: hiding may never show more.
+ */
+export function wholeThings({ things, withHidden }: Inventory): Thing[] {
+  if (withHidden.length === 0) return things;
+  const partly = new Set(withHidden.map(({ id }) => id));
+  return [...things.filter(({ id }) => !partly.has(id)), ...withHidden];
+}
+
+export function factOf(
   hass: HomeAssistant,
   id: string,
   entry: HassEntityRegistryEntry | undefined,
