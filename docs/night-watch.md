@@ -89,4 +89,6 @@ A page is looked at after coming from another dashboard. While a page loads, the
 - Only what the given dashboard shows is watched. A card that is configured in another way can break unseen.
 - At most fourteen controls (24 on the dashboard made by hand), six entities and two editors are tried per screen (`LIMITS` in `record.ts`).
 - What is wrong only on a page that was loaded directly, and is neither an error nor missing, goes unseen.
+- The home keeps the state that earlier presses left. After a break, or by luck, a later screen can therefore look different as well.
+- A single field of a card editor that does nothing is mentioned, but is no break: Home Assistant builds these fields.
 - Closed shadow roots, sounds, and what needs a real device, such as a camera stream, are not seen.
