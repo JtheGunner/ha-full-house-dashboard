@@ -82,6 +82,25 @@ describe("the build that the next one is compared with", () => {
     expect(basesOn(11, nights)[0]).toBe(nightly(5));
   });
 
+  it("is never one that may have an open break itself", () => {
+    const NEWER = "2027.1.0";
+    const on = (day: number, nights: RecordedNight[]) =>
+      basesFor(nights, NEWER, new Date(startOf(day)));
+    const open = [night(4, PINNED), night(5, nightly(4)), night(6, nightly(5), ALARM)];
+    // The one that was pinned before the break is known to be without it.
+    expect(basesOn(7, open)).toEqual([nightly(5), nightly(4), PINNED]);
+    expect(on(7, open)).toEqual([nightly(5), nightly(4), PINNED]);
+    // On a Sunday it says that nothing is different, and so nothing about the break.
+    const since = [...open, night(NEXT_SUNDAY, NEWER)];
+    expect(on(11, since)).toEqual([nightly(5), nightly(4), PINNED]);
+    const isOver = [...since, night(11, nightly(5))];
+    expect(on(12, isOver)[0]).toBe(nightly(11));
+    expect(on(12, isOver)).not.toContain(nightly(NEXT_SUNDAY));
+    // Also when a break shows against the release before that one alone.
+    const crept = [night(SUNDAY, PINNED, ALARM), night(NEXT_SUNDAY, NEWER)];
+    expect(on(11, crept)).toEqual([PINNED]);
+  });
+
   it("stays the pinned release when only that comparison showed a break", () => {
     const nights = [night(9, nightly(8)), night(NEXT_SUNDAY, PINNED, ALARM)];
     // Not the night before it, in which the break was there already.

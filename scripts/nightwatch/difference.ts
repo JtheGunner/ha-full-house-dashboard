@@ -1,5 +1,5 @@
 import type { Item, Look } from "./probe.ts";
-import type { Effects, Recording } from "./recording.ts";
+import type { Effects, Problem, Recording } from "./recording.ts";
 import type { Aspect, Difference } from "./types.ts";
 
 /**
@@ -56,10 +56,20 @@ function missing(before: Recording, after: Recording): Difference[] {
 
 // --- Errors ---
 
+/** While a page loads, things race. What goes wrong then counts only when it does so in every load. */
+function isSteady({ text, load }: Problem, { problems, loads }: Recording): boolean {
+  if (!load) return true;
+  const numbers = problems
+    .filter((one) => one.text === text && one.load?.dashboard === load.dashboard)
+    .map((one) => one.load!.number);
+  return new Set(numbers).size >= (loads[load.dashboard]?.length ?? 0);
+}
+
 function errors(before: Recording, after: Recording): Difference[] {
   const known = new Set(before.problems.map(({ text }) => text));
   const problems = after.problems
     .filter(({ text }) => !known.has(text))
+    .filter((problem) => isSteady(problem, after))
     .map(({ aspect, text, isOwn }): Difference => {
       const kind = isOwn ? aspect : "other";
       return { kind: "error", aspect: kind, where: text, before: "no error", after: text };

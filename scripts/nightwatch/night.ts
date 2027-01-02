@@ -103,21 +103,26 @@ export async function runNight(
     );
   };
 
-  /** The newest good build that can still be had: GitHub deletes the ones of a night after a while. */
+  /**
+   * The newest good build that can still be had: GitHub deletes the ones of a night after a while. Without
+   * any the night does not count, and a break stays open.
+   */
   const installGood = async (): Promise<Build> => {
     if (options.before) return tools.install(options.before);
     const pinned = await tools.pinned();
+    let last: unknown;
     // The record of this night is there already, and says nothing yet.
     for (const id of basesFor(options.earlier ?? readRecords(root), pinned, started)) {
-      if (id === pinned) break;
-      if (id === builds.after) continue;
+      if (id === builds.after && id !== pinned) continue;
       try {
-        return await tools.install(id);
+        // GitHub may just have been silent for a moment.
+        return await tools.install(id).catch(() => tools.install(id));
       } catch (error) {
+        last = error;
         notes.push(`${id} was fine, but cannot be had: ${(error as Error).message}`);
       }
     }
-    return tools.install(pinned);
+    throw new Error("No build without a break can be had to compare with", { cause: last });
   };
 
   try {

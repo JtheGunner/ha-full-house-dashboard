@@ -238,6 +238,26 @@ describe("what is missing or wrong", () => {
     });
     expect(aspects(old, now)).toEqual(["exception", "other"]);
   });
+
+  it("are no errors of a single load of the page", () => {
+    const loads = { desktop: [1, 2, 3].map(() => look([])) };
+    const stray = (...numbers: number[]) =>
+      recording([], {
+        loads,
+        problems: numbers.map((number) => ({
+          ...{ aspect: "console" as const, text: "stray", isOwn: true },
+          load: { dashboard: "desktop", number },
+        })),
+      });
+    expect(aspects(stray(), stray(1))).toEqual([]);
+    expect(aspects(stray(), stray(0, 2, 2))).toEqual([]);
+    expect(aspects(stray(), stray(0, 1, 2))).toEqual(["console"]);
+    expect(aspects(stray(1), stray(0, 1, 2))).toEqual([]);
+    // Seen elsewhere as well, it is no matter of a load.
+    const now = stray(1);
+    now.problems.push({ aspect: "console", text: "stray", isOwn: true });
+    expect(aspects(stray(), now)).toEqual(["console"]);
+  });
 });
 
 it("recognizes a difference on the other screen", () => {

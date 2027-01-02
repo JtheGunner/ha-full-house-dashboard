@@ -63,6 +63,8 @@ interface Session {
   url: string;
   token: string;
   folder: string;
+  /** What goes wrong now belongs to this. */
+  during: Pick<Problem, "load">;
 }
 
 const look = (page: Page): Promise<Look> => page.evaluate(() => window.nightWatch.look());
@@ -532,10 +534,12 @@ const clean = (text: string): string =>
 
 const DEPRECATED = /deprecat|will be removed|will stop working|no longer (?:be )?supported/i;
 
+type Listened = Pick<Session, "page" | "recording" | "during">;
+
 /** Collects what goes wrong on a page, and tells the subject from Home Assistant. */
-function listen(page: Page, source: string, bundle: string, recording: Recording): void {
+function listen({ page, recording, during }: Listened, source: string, bundle: string): void {
   const add = (aspect: Problem["aspect"], text: string, isOwn: boolean): void => {
-    recording.problems.push({ aspect, text: clean(text), isOwn });
+    recording.problems.push({ aspect, text: clean(text), isOwn, ...during });
   };
   page.on("pageerror", (error) =>
     add("exception", String(error.message), (error.stack ?? "").includes(bundle)),
@@ -635,11 +639,13 @@ async function loadDirectly(session: Session): Promise<void> {
   const moment = `${name} loaded directly`;
   let isEverShown = false;
   for (let load = 0; load < LOADS; load++) {
+    session.during.load = { dashboard: name, number: load };
     const isShown = await open(session, dashboard);
     isEverShown ||= isShown;
     await sleep(1_000);
     loads.push(await look(page));
   }
+  delete session.during.load;
   recording.loads[name] = loads;
   // Only what every load shows counts, so the last one will do.
   const picture = join(session.folder, `${moment.replace(/\W+/g, "-")}.png`);
@@ -679,7 +685,7 @@ async function watchScreen(
   screen: Screen,
   subject: Subject,
   environment: string,
-  base: Omit<Session, "page" | "devtools" | "screen" | "dashboard" | "name">,
+  base: Omit<Session, "page" | "devtools" | "screen" | "dashboard" | "name" | "during">,
 ): Promise<void> {
   const { recording } = base;
   const bundle = basename(subject.bundle);
@@ -690,7 +696,6 @@ async function watchScreen(
   // Animations are over at once.
   await devtools.send("Animation.enable");
   await devtools.send("Animation.setPlaybackRate", { playbackRate: 1000 });
-  listen(page, source, bundle, recording);
   const session: Session = {
     ...base,
     page,
@@ -698,7 +703,9 @@ async function watchScreen(
     screen,
     dashboard: SUBJECT,
     name: screen,
+    during: {},
   };
+  listen(session, source, bundle);
 
   await open(session, CONTROL);
   const control = await look(page);

@@ -15,7 +15,8 @@ import type { RecordedNight } from "./types.ts";
 
 /**
  * What earlier runs on GitHub have recorded about their nights. A night ran the Home Assistant of others,
- * which could have written its record: it decides with what the next night is compared, and nothing else.
+ * which could have written its record: it decides with what the next night is compared, and so against which
+ * build a repair of that night is checked. Every Sunday the calendar decides instead, see `basesFor`.
  * Whatever is missing or not understood is left out and said, for without it the pinned release is taken.
  */
 const ARTIFACT = "night";

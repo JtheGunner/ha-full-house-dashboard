@@ -142,6 +142,35 @@ describe("a night", () => {
     expect(record.notes).toEqual(["nightly-20270101 was fine, but cannot be had: is gone"]);
   });
 
+  it("does not end a break with a release that has it, too", async () => {
+    // The days from Monday on: the break is open against the nightly of the 4th.
+    day = 4;
+    await night();
+    day = 5;
+    expect(await night({ differences: [GONE] })).toMatchObject({ isAlarm: true });
+    day = 6;
+    const pinned = () => Promise.resolve("2027.1.0");
+    const fails = (times: number): NightTools["install"] => {
+      let left = times;
+      return (id) =>
+        id !== "2027.1.0" && id !== "nightly-2027010" + day && left-- > 0
+          ? Promise.reject(new Error("is silent"))
+          : Promise.resolve(build(id));
+    };
+    // Nothing is different from the release with the break.
+    const compare: NightTools["compare"] = (subject, before, after, folder) =>
+      tools({ differences: before.id === "2027.1.0" ? [] : [GONE] }).compare(
+        ...([subject, before, after, folder] as const),
+      );
+    const lost = await night({}, { pinned, compare, install: fails(Infinity) });
+    expect(lost).toMatchObject({ counts: false, isAlarm: false });
+    expect(lost.steps[0]).toMatchObject({ name: "builds", state: "failed" });
+    expect(lost.notes?.join()).toContain("nightly-20270104 was fine, but cannot be had: is silent");
+    day = 7;
+    const again = await night({}, { pinned, compare, install: fails(1) });
+    expect(again).toMatchObject({ isAlarm: true, builds: { before: "nightly-20270104" } });
+  });
+
   it("leaves a finding of a break that the repair can read, and repairs nothing", async () => {
     const pictures = (folder: string) => ({
       before: join(folder, "first/1-desktop.png"),

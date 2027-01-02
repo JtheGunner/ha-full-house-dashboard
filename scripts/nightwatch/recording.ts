@@ -8,6 +8,8 @@ export interface Problem {
   text: string;
   /** It comes from the code of the subject, not from Home Assistant alone. */
   isOwn: boolean;
+  /** Set while the page itself was loaded several times, see `loads`: which of these it was. */
+  load?: { dashboard: string; number: number };
 }
 
 /** All that was seen of a subject in one build, ready to be compared. */

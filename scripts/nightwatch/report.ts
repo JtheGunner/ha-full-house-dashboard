@@ -106,36 +106,64 @@ const PINNED_DAY = 0;
 /** A week, but for the hours by which one start can be earlier than another. */
 const WEEK_MS = 6.5 * 24 * 60 * 60_000;
 
+const isNightly = (id: string): boolean => id.startsWith("nightly-");
+
+interface Known {
+  /** Builds of nights that were fine, the newest first. */
+  good: string[];
+  /** What a break that is still open was first seen against. */
+  open?: string;
+  /** What nights were compared with before that break, and it: none of them has the break. */
+  without: Set<string>;
+}
+
+/**
+ * Goes through the nights. A break ends only with a night that is fine against a build without it: a release
+ * that was pinned since may have the break itself, and nothing differs from that one.
+ */
+function knownFrom(nights: RecordedNight[]): Known {
+  let good: string[] = [];
+  let open: string | undefined;
+  let without = new Set<string>();
+  for (const { isAlarm, builds } of nights.filter(isDecisive)) {
+    const [before, after] = [builds.before!, builds.after!];
+    if (!isAlarm) {
+      if (open && !without.has(before)) continue;
+      open = undefined;
+      good = [after, ...good];
+      without.add(before);
+    } else if (!open) {
+      open = before;
+      without.add(before);
+    } else if (!isNightly(open) && isNightly(before)) {
+      // What was first known of the break is a Sunday, on which it was compared with the pinned release.
+      open = before;
+      without = new Set([before]);
+    }
+  }
+  return { good, without, ...(open && { open }) };
+}
+
 /**
  * The builds that the next night can be compared with, the best one first; the others are for when GitHub
  * no longer has it. `nights` are in their order, the oldest first.
  *
  * Usually it is the build of the last night that was fine, so that a break is looked for in one night and
  * not in weeks. Two rules keep a break from becoming the new normal:
- * - While one is open, the build from before it stays, until a night is fine with that one.
+ * - While one is open, the build from before it stays, until a night is fine with that one. None that may
+ *   have the break takes its place.
  * - Every Sunday it is the pinned release, which shows what came in steps too small to be seen, or what a
  *   night did not say as it was. That is up to the calendar alone, for the Home Assistant of a night can
  *   write whatever it likes into its record. When nothing is known of a Sunday, the next night makes up
  *   for it.
  */
 export function basesFor(nights: RecordedNight[], pinned: string, now: Date): string[] {
-  const decisive = nights.filter(isDecisive);
-  if (!decisive.length || now.getUTCDay() === PINNED_DAY) return [pinned];
-  const good = nights
-    .filter(isFine)
-    .map(({ builds }) => builds.after!)
-    .reverse();
-  const open = decisive.slice(decisive.map(isFine).lastIndexOf(true) + 1);
-  if (open.length) {
-    // On a Sunday it was compared with the pinned release in between.
-    const before = open
-      .map(({ builds }) => builds.before!)
-      .filter((id) => id !== pinned)
-      .at(-1);
-    if (!before) return [pinned];
-    // Any later one may have the break already.
-    const older = good.slice(good.includes(before) ? good.indexOf(before) : good.length);
-    return [...new Set([before, ...older, pinned])];
+  if (!nights.some(isDecisive) || now.getUTCDay() === PINNED_DAY) return [pinned];
+  const { good, open, without } = knownFrom(nights);
+  if (open) {
+    const older = good.includes(open) ? good.slice(good.indexOf(open)) : [];
+    const releases = [...without].filter((id) => !isNightly(id)).reverse();
+    return [...new Set([open, ...older, ...releases])];
   }
   const isPinnedKnown = nights.some(
     ({ counts, builds, started }) =>
