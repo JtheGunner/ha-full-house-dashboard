@@ -1,10 +1,15 @@
+import { nothing } from "lit";
 import { isSwitchedOn } from "../../core/features";
 import { t } from "../../core/i18n";
+import { isValveInDoubt } from "../../core/press";
 import type { HassEntityState, HomeAssistant } from "../../core/types";
 import { AskController, askStyles } from "./ask-controller";
 import { controlStyles, DeviceControls } from "./base-controls";
 
-/** Starts an engine or a siren, which asks first. The switch in the header only ends it. */
+/**
+ * Starts an engine or a siren or opens a valve, which asks first. The switch in the header only ends
+ * it, and is there only while it is on.
+ */
 export class SwitchOnControls extends DeviceControls {
   static override styles = [controlStyles, askStyles];
 
@@ -24,6 +29,11 @@ export class SwitchOnControls extends DeviceControls {
         t(hass, "turn_on_confirm"),
         { key: "on", isDisabled: isSwitchedOn(state) },
       ),
+      isValveInDoubt(hass, state)
+        ? this.question.button(t(hass, "turn_off"), () => this.call("turn_off"), undefined, {
+            key: "off",
+          })
+        : nothing,
     ];
   }
 }

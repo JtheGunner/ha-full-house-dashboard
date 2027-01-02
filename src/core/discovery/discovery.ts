@@ -3,6 +3,7 @@ import { groupMembers } from "../groups";
 import { entityIdSet, type FullHouseConfig, type TopicsConfig } from "../config";
 import { browsersOf, screenLights, type Home } from "../home-model";
 import { pairableIn, type PairableLights } from "../light-pairs";
+import { isValveSwitch } from "../press";
 import { domainOf } from "../state";
 import { relationsOf } from "../relations/store";
 import type { HomeAssistant } from "../types";
@@ -163,7 +164,11 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   // Rated apart, so that a machine that is none does not take the parts of its device along.
   const recognised = [...rate(found, inventory, topics), ...rate(dismissed, inventory, topics)];
   const near = socketsOf(hass, inventory, recognised, topics);
-  const direct = [...new Set([...near, ...confirmedPlugs(config)])];
+  // A valve asks before it opens and closes at once, the other way round than a socket. A group that the user
+  // called one has a machine as well.
+  const direct = [...new Set([...near, ...confirmedPlugs(config)])].filter(
+    (id) => groupMembers(hass, id) !== undefined || !isValveSwitch(hass, id),
+  );
   const guarded = direct.filter((id) => !switchable.has(id));
   const visible = new Set(inventory.things.flatMap(({ facts }) => facts.map(({ id }) => id)));
   const sockets = [...direct, ...groupsWith(hass, inventory, guarded)].filter((id) =>

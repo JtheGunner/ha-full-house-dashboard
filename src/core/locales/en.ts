@@ -139,7 +139,7 @@ export const en = {
   away_mode: "Away mode",
   // The sound a siren makes, chosen from a list.
   tone: "Tone",
-  // The second tap opens a valve for water or gas.
+  // The second tap opens a valve.
   open_confirm: "Tap again to open",
   // The second tap sets off a siren.
   turn_on_confirm: "Tap again to switch on",

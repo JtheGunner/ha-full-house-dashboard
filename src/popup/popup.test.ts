@@ -1916,6 +1916,28 @@ describe("all that a device offers, in its popup", () => {
     expect(button.disabled).toBe(true);
   });
 
+  it("closes a valve that is a switch at once, also while nobody knows whether it is open", async () => {
+    const offers = async (state: string, attributes: Record<string, unknown> = {}) => {
+      const shown = await offered([{ id: "switch.valve", state, attributes }], "switch.valve");
+      const controls = find<DeviceControls>(shown, "fh-switch-on-controls");
+      return findAll<HTMLElement>(controls, "button").map((button) => button.dataset.key);
+    };
+    expect(await offers("off")).toHaveLength(1);
+    expect(await offers("unknown")).toHaveLength(2);
+    expect(await offers("off", { assumed_state: true })).toHaveLength(2);
+
+    const shown = await offered([{ id: "switch.valve", state: "unknown" }], "switch.valve");
+    const controls = find<DeviceControls>(shown, "fh-switch-on-controls");
+    const calls: unknown[] = [];
+    controls.hass = {
+      ...controls.hass!,
+      callService: (...call: unknown[]) => Promise.resolve(void calls.push(call)),
+    } as HomeAssistant;
+    await controls.updateComplete;
+    findAll<HTMLElement>(controls, "button")[1]!.click();
+    expect(calls).toEqual([["switch", "turn_off", { entity_id: "switch.valve" }]]);
+  });
+
   it("says what a remote control did, also where it only shows", async () => {
     const hass = fixtureHass({ living: "Living room" }, [
       {
