@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { run as runCommand, type Run } from "./command.ts";
 import { guard, type AllowedFiles } from "./guard.ts";
 import { hashOf, type Checked } from "./stages.ts";
+import { titleFor } from "./title.ts";
 import { changesSince, filesAt, gitIn, worktreesOf } from "./worktrees.ts";
 
 export interface PublishOptions {
@@ -48,7 +49,7 @@ export async function publish(checked: Checked, options: PublishOptions): Promis
     if (flags.some((flag) => !checked.flags.includes(flag)))
       throw new Error("It changes something that the check did not mention");
     const message = join(folder, "message.txt");
-    writeFileSync(message, `fix: ${title}\n`);
+    writeFileSync(message, `${titleFor(title)}\n`);
     await git("commit", "--quiet", "--cleanup=whitespace", "--file", message);
     const commit = (await git("rev-parse", "HEAD")).trim();
     await gitIn(run, repository)("branch", "--force", branch, commit);

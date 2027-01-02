@@ -218,8 +218,15 @@ describe("a repair", () => {
       "dist/ha-full-house-dashboard.js",
       "src/card.ts",
     ]);
+    expect(result.files).toEqual(["dist/ha-full-house-dashboard.js", "src/card.ts"]);
     expect(git("status", "--porcelain")).toBe("");
     expect(git("worktree", "list").split("\n")).toHaveLength(1);
+  });
+
+  it("has a title that gives GitHub no order and mentions nobody, in the commit as well", async () => {
+    const description = { title: "Ask @someone [skip ci] #12", explanation: "" };
+    await repairWith([repaired], { answer: { description } });
+    expect(git("log", "-1", "--format=%B", "fix/picker")).toBe("fix: Ask someone skip ci 12");
   });
 
   it("is tried again with the reason, and its time and costs are added up", async () => {
@@ -232,6 +239,24 @@ describe("a repair", () => {
     expect(result.rejected).toBeUndefined();
     expect(requests[1]!.prompt).toContain("Nothing was changed");
     expect(requests[2]!.prompt).toContain("hacs.json is not to be changed");
+  });
+
+  it("is described as the attempt that the branch holds, whatever a later one did", async () => {
+    const rename = all(
+      repaired,
+      change("src/card.ts", "Rooms", "Zimmer"),
+      change(UNIT, 'toContain("Rooms")', 'toContain("Zimmer")'),
+      change(BROWSER, 'toContain("Rooms")', 'toContain("Zimmer")'),
+    );
+    const { result } = await repairWith([rename, change("hacs.json", "11", "12")], {
+      target: { attempts: 2 },
+    });
+    expect(result).toMatchObject({ attempts: 2, needsPerson: true, dollars: 1 });
+    expect(git("rev-parse", "fix/picker")).toBe(result.commit);
+    expect(result.rejected).toContain("A person has to decide");
+    expect(result.rejected).not.toContain("hacs.json");
+    expect(result.flags?.join()).toContain(`${UNIT} is an existing test and has changed`);
+    expect(result.checkedWith.length).toBeGreaterThan(0);
   });
 
   it("is given up after three attempts, and leaves no branch", async () => {
