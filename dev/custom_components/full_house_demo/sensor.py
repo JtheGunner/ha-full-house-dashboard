@@ -4,7 +4,7 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, Sen
 
 from .entity import DemoEntity, of
 
-UNITS = {"temperature": "°C", "humidity": "%", "battery": "%", "moisture": "%", "pm25": "µg/m³", "pm10": "µg/m³", "power": "W", "duration": "min", "ph": None, "volume_flow_rate": "m³/h"}
+UNITS = {"temperature": "°C", "humidity": "%", "battery": "%", "moisture": "%", "pm25": "µg/m³", "pm10": "µg/m³", "power": "W", "energy": "kWh", "duration": "min", "ph": None, "volume_flow_rate": "m³/h"}
 
 
 async def async_setup_entry(hass, _entry, add):
@@ -27,6 +27,8 @@ class DemoSensor(DemoEntity, SensorEntity):
         if cls := self.demo.get("class"):
             self._attr_device_class = SensorDeviceClass(cls)
             self._attr_native_unit_of_measurement = unit or UNITS.get(cls)
+            if cls == "energy":
+                self._attr_state_class = SensorStateClass.TOTAL_INCREASING
         if options := self.demo.get("options"):
             self._attr_device_class = SensorDeviceClass.ENUM
             self._attr_options = options

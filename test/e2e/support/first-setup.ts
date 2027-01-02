@@ -12,6 +12,8 @@ interface Tokens {
 }
 
 const READY_TIMEOUT_MS = 60_000;
+/** The cost of the electricity, see `past.py`. */
+const LAST_OF_PAST = "full_house_demo_energy:cost";
 
 async function post<T>(url: string, body: object, token?: string): Promise<T> {
   const isForm = body instanceof URLSearchParams;
@@ -46,10 +48,10 @@ async function createAdmin(url: string, clientId: string): Promise<Tokens> {
   return tokens;
 }
 
-/** The invented home puts its devices into their rooms after everything else. */
+/** The invented home puts its devices into their rooms and writes its past after everything else. */
 async function waitForHome(client: HomeAssistantClient): Promise<void> {
   const deadline = Date.now() + READY_TIMEOUT_MS;
-  while (Date.now() < deadline) {
+  const isKnown = async (): Promise<boolean> => {
     const { state } = await client.call<{ state: string }>("get_config");
     const vacuum = await client
       .call<{ options: { vacuum?: object } }>("config/entity_registry/get", {
@@ -57,7 +59,13 @@ async function waitForHome(client: HomeAssistantClient): Promise<void> {
       })
       .catch(() => undefined);
     // The rooms of the vacuum are the last thing it sets.
-    if (state === "RUNNING" && vacuum?.options.vacuum) return;
+    if (state !== "RUNNING" || !vacuum?.options.vacuum) return false;
+    // Nothing of the invented past comes later, and the dashboard asks for it only once an hour.
+    const past = await client.call<{ statistic_id: string }[]>("recorder/list_statistic_ids");
+    return past.some(({ statistic_id }) => statistic_id === LAST_OF_PAST);
+  };
+  while (Date.now() < deadline) {
+    if (await isKnown()) return;
     await sleep(250);
   }
   throw new Error("The invented home did not appear in Home Assistant in time");

@@ -1,7 +1,8 @@
 """The invented home. It copies the awkward parts of real ones: devices with dozens of settings,
 several raw readings per presence sensor, light groups, a lamp behind a smart switch, plants, machines
 behind a socket, a calendar that only counts, a list of somebody else's tickets, an area for online services, a pool that fits
-no topic, projects of software, a small server and a watch of which nobody knows whose it is."""
+no topic, projects of software, a small server, a watch of which nobody knows whose it is, and a roof that
+makes more electricity than the home needs at times."""
 
 from datetime import timedelta
 
@@ -9,7 +10,7 @@ from homeassistant.util import dt as dt_util
 
 DOMAIN = "full_house_demo"
 # Integrations of their own, because what belongs together in real homes comes from several.
-CODE, TRACKER, SERVER, WATCH = OTHER_DOMAINS = [f"{DOMAIN}_{name}" for name in ("code", "tracker", "server", "watch")]
+CODE, TRACKER, SERVER, WATCH, ENERGY = OTHER_DOMAINS = [f"{DOMAIN}_{name}" for name in ("code", "tracker", "server", "watch", "energy")]
 PLATFORMS = ["binary_sensor", "button", "calendar", "climate", "cover", "device_tracker", "fan", "light", "lock", "media_player", "select", "sensor", "switch", "todo", "vacuum", "weather"]
 
 AREAS = {
@@ -55,6 +56,14 @@ DEVICE_NAMES = {
     "internet": "Internet",
     "watch": "Gesundheitskonto",
     "band": "Armbanduhr",
+    "grid_meter": "Stromzähler",
+    "roof": "Solardach",
+    "tariff": "Stromtarif",
+    "grid_carbon": "Strommix",
+    "dishwasher_meter": "Geschirrspüler",
+    "boiler_meter": "Boiler",
+    "desk_meter": "Arbeitsplatz",
+    "freezer_meter": "Tiefkühler",
 }
 
 # Keys and states of real machines, as `ha_washdata` describes them.
@@ -135,6 +144,70 @@ def watch():
         ("sensor", "band_last_sync", "Zuletzt abgeglichen", None, "band", {"domain": WATCH, "tk": "last_sync_time", "via": "watch", "value": since_midnight, "class": "timestamp", "diagnostic": True}),
     ]
 
+
+# What the counters add in kWh on each of the last six days, and what they would add on all of today.
+COUNTED = {
+    "sensor.grid_import": [7.2, 9.8, 6.4, 14.3, 8.1, 5.9, 8.4],
+    "sensor.grid_export": [3.1, 0.8, 4.2, 0.2, 2.6, 5.0, 2.4],
+    "sensor.roof_energy": [9.4, 4.1, 11.2, 2.3, 8.8, 12.6, 9.6],
+    "sensor.dishwasher_energy": [1.1, 0.0, 1.2, 1.1, 0.0, 1.2, 1.2],
+    "sensor.boiler_energy": [3.1, 2.9, 3.4, 3.8, 3.3, 2.8, 2.4],
+    "sensor.desk_energy": [0.6, 0.7, 0.2, 0.1, 0.8, 0.6, 0.6],
+    "sensor.freezer_energy": [0.9, 0.9, 0.8, 0.9, 1.0, 0.9, 0.9],
+}
+PRICE = 0.28
+# The supplier tells the cost only as statistics, as real ones do.
+COST = f"{ENERGY}:cost"
+
+
+def counted(entity_id):
+    """The full hours since the first of these days as (start, kWh); how a day is divided shows nowhere."""
+    hour = timedelta(hours=1)
+    midnight = dt_util.start_of_local_day()
+    amounts = COUNTED[entity_id]
+    hours = []
+    for index, amount in enumerate(amounts):
+        start, end = (dt_util.as_utc(midnight - timedelta(days=len(amounts) - 1 - day)) for day in (index, index + 1))
+        # A day on which the clock changes has 23 or 25 hours.
+        count = (end - start) // hour
+        hours += [(start + number * hour, amount / count) for number in range(count)]
+    return [(start, amount) for start, amount in hours if start + hour < dt_util.utcnow()]
+
+
+def reading(entity_id):
+    """What the counter shows now."""
+    return round(1000 + sum(amount for _start, amount in counted(entity_id)), 3)
+
+
+def meter(name, power, area=None):
+    """A device that measures its power and counts its energy."""
+    device = f"{name}_meter"
+    return [
+        ("sensor", f"{name}_power", "Leistung", area, device, {"short_name": True, "class": "power", "value": power}),
+        ("sensor", f"{name}_energy", "Energie", area, device, {"short_name": True, "class": "energy", "value": lambda: reading(f"sensor.{name}_energy")}),
+    ]
+
+
+def electricity():
+    """The meter of the home, the roof, and what the supplier and the grid tell."""
+    values = [
+        ("grid_power", "Leistung", "grid_meter", {"class": "power", "value": 640}),
+        ("grid_import", "Bezug", "grid_meter", {"class": "energy", "value": lambda: reading("sensor.grid_import")}),
+        ("grid_export", "Einspeisung", "grid_meter", {"class": "energy", "value": lambda: reading("sensor.grid_export")}),
+        ("roof_power", "Leistung", "roof", {"tk": "solar_power", "class": "power", "value": 1840}),
+        ("roof_energy", "Ertrag", "roof", {"tk": "solar_energy", "class": "energy", "value": lambda: reading("sensor.roof_energy")}),
+        ("tariff_price", "Preis", "tariff", {"tk": "electricity_price", "unit": "CHF/kWh", "value": PRICE, "service": True}),
+        ("tariff_next_price", "Preis in der nächsten Stunde", "tariff", {"tk": "next_electricity_price", "unit": "CHF/kWh", "value": 0.24, "service": True}),
+        ("grid_carbon", "CO₂-Intensität", "grid_carbon", {"tk": "carbon_intensity", "unit": "gCO2eq/kWh", "value": 86, "service": True}),
+    ]
+    return [("sensor", key, name, None, device, {"domain": ENERGY, "tk": key, **options}) for key, name, device, options in values]
+
+
+# What is set up on the energy page of Home Assistant.
+ENERGY_SOURCES = [
+    {"type": "grid", "stat_energy_from": "sensor.grid_import", "stat_energy_to": "sensor.grid_export", "stat_cost": COST, "stat_rate": "sensor.grid_power"},
+    {"type": "solar", "stat_energy_from": "sensor.roof_energy", "stat_rate": "sensor.roof_power"},
+]
 
 # (platform, key, name, area, device, options)
 ENTITIES = [
@@ -258,6 +331,12 @@ ENTITIES = [
     # The names tell which is which; the integration for speed tests gives them no key.
     *[("sensor", f"internet_{key}", name, None, "internet", {"domain": SERVER, "short_name": True, "service": True, "class": cls, "unit": unit, "value": value}) for key, name, cls, unit, value in [("down", "Download", "data_rate", "Mbit/s", 912.4), ("up", "Upload", "data_rate", "Mbit/s", 486.1), ("ping", "Ping", "duration", "ms", 6)]],
     *watch(),
+    *electricity(),
+    # They only measure. The boiler waits at the moment, and the freezer stands in no room.
+    *meter("dishwasher", 1150, "Küche"),
+    *meter("boiler", 1, "Badezimmer"),
+    *meter("desk", 86, "Schlafzimmer"),
+    *meter("freezer", 64),
     ("device_tracker", "mia_phone", "Mia Handy", None, None, {"gps": True}),
     ("device_tracker", "mia_wifi", "Mia WLAN", None, None, {"home": True}),
     ("device_tracker", "ben_wifi", "Ben WLAN", None, None, {}),

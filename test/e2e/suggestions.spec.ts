@@ -4,13 +4,15 @@ import { en } from "../../src/core/locales/en";
 import type { HomeAssistantClient } from "./support/client";
 import { ownerOfWatch, saveDashboard } from "./support/dashboards";
 import { deviceOf } from "./support/devices";
+import { WITHOUT_SUPPLIER } from "./support/energy";
 import { expect, test } from "./support/fixtures";
 import { asGuest } from "./support/guest";
 import { watchLayout } from "./support/layout";
 
 /**
- * Three devices of the invented home measure power, its pool fits no field, and a switch in the wall
- * gives a lamp its power, which has a test of its own.
+ * Seven devices of the invented home measure power, its pool fits no field, and a switch in the wall
+ * gives a lamp its power, which has a test of its own. The devices are a question only without the
+ * supplier of electricity, which these tests leave out.
  */
 const ENERGY = `${en.field_energy} · Full House Demo`;
 const POOL = "Pool";
@@ -42,7 +44,9 @@ const savedTopics = async (client: HomeAssistantClient, dashboard: string): Prom
 // The question whose the watch is has tests of its own, and would take the place of another one.
 test.beforeEach(async ({ homeAssistant, dashboard }) => {
   const topics = await ownerOfWatch(homeAssistant, "person.ben");
-  await saveDashboard(homeAssistant, dashboard.slice(1), { topics });
+  await saveDashboard(homeAssistant, dashboard.slice(1), {
+    topics: { ...topics, sources: WITHOUT_SUPPLIER },
+  });
 });
 
 /** The space from the last tile of the topics to the end of its column, in gaps between cards. */
@@ -86,18 +90,22 @@ test("a suggestion is accepted, and the line on the home view goes", async ({
     .poll(() => savedTopics(homeAssistant, dashboard))
     .toEqual({
       fields: { energy: "show" },
-      sources: { [await deviceOf(homeAssistant, "sensor.pool_ph")]: "environment" },
+      sources: {
+        ...WITHOUT_SUPPLIER,
+        [await deviceOf(homeAssistant, "sensor.pool_ph")]: "environment",
+      },
     });
 
   await page.reload();
-  const shown = linesBelow(page, en.topic_good_to_know);
-  await expect(shown).toHaveCount(2);
-  await expect(shown.filter({ hasText: "Full House Demo" })).toContainText(
-    `${en.field_energy} · ${en.found_chosen}`,
-  );
-  await expect(shown.filter({ hasText: POOL })).toContainText(
-    `${en.field_environment} · ${en.found_chosen}`,
-  );
+  // So many devices fill a page of their own.
+  const measured = linesBelow(page, en.field_energy);
+  await expect(measured).toHaveCount(1);
+  await expect(measured).toContainText("Full House Demo");
+  await expect(measured).toContainText(`${en.field_energy} · ${en.found_chosen}`);
+  const noted = linesBelow(page, en.topic_good_to_know);
+  await expect(noted).toHaveCount(1);
+  await expect(noted).toContainText(POOL);
+  await expect(noted).toContainText(`${en.field_environment} · ${en.found_chosen}`);
   await expect(heading(page, en.found_suggested)).toHaveCount(0);
 
   await page.goto(`${dashboard}/home`);
@@ -115,7 +123,10 @@ test("what was left out can be brought back", async ({ page, dashboard, press, h
   await press(cardOn(page).getByRole("button", { name: en.leave_all_out }));
   await expect
     .poll(() => savedTopics(homeAssistant, dashboard))
-    .toEqual({ fields: { energy: "leave_out" }, sources: { [pool]: "leave_out" } });
+    .toEqual({
+      fields: { energy: "leave_out" },
+      sources: { ...WITHOUT_SUPPLIER, [pool]: "leave_out" },
+    });
 
   await page.reload();
   await press(leftOut(page));
@@ -125,11 +136,11 @@ test("what was left out can be brought back", async ({ page, dashboard, press, h
   await press(button(page, en.show, POOL));
   await expect
     .poll(() => savedTopics(homeAssistant, dashboard))
-    .toEqual({ fields: { energy: "show" } });
+    .toEqual({ fields: { energy: "show" }, sources: WITHOUT_SUPPLIER });
 
   await page.reload();
   // Accepted is what was chosen; the pool is a question again, because nobody said where it belongs.
-  await expect(linesBelow(page, en.topic_good_to_know)).toContainText(["Full House Demo"]);
+  await expect(linesBelow(page, en.field_energy)).toContainText(["Full House Demo"]);
   await expect(linesBelow(page, en.found_suggested)).toHaveCount(1);
   await expect(linesBelow(page, en.found_suggested)).toContainText(POOL);
   await page.goto(`${dashboard}/home`);
