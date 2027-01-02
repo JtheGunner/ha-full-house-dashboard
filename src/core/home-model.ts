@@ -508,7 +508,10 @@ class HomeBuilder {
         domainOf(id) === "switch" &&
         !this.belongsToLeadingDevice(id) &&
         !this.applianceWith(id) &&
-        !isOnlySetting(this.byDevice.get(this.hass.entities[id]?.device_id ?? "") ?? []) &&
+        !isOnlySetting(
+          this.hass,
+          this.byDevice.get(this.hass.entities[id]?.device_id ?? "") ?? [],
+        ) &&
         !this.siblings(id).some((other) => PRESENCE_CLASSES.includes(this.classOf(other))),
     );
     return [...devices.filter((id) => !cameras.has(id)), ...this.withoutSettings(switches)];

@@ -108,6 +108,7 @@ function noteOf(
 const entityOfFact = ({ id, domain, deviceClass, unit, key }: Fact): Entity => ({
   ...{ id, domain, deviceClass, unit },
   words: key || id.slice(id.indexOf(".") + 1),
+  isNamed: !key,
   category: "",
 });
 

@@ -4,6 +4,7 @@
  */
 import { entityIdSet, type TopicsConfig } from "../config";
 import { DANGER_CLASSES } from "../home-model";
+import { isCarried } from "../room-readings";
 import { domainOf } from "../state";
 import type { HomeAssistant } from "../types";
 import { entitiesOf, type Fields, type Source } from "./fields";
@@ -277,4 +278,22 @@ export function isHiddenValue(
   const device = hass.entities[id]?.device_id ?? id;
   if (!devices.has(device) || open.has(id) || isMe(hass, devices.get(device))) return false;
   return !isForEverybody(hass, id);
+}
+
+/**
+ * What the popup of something that somebody carries keeps to that person: what a phone says about
+ * their activity and their address, also without steps that would make it a device of a person.
+ */
+export function carriedSecrets(hass: HomeAssistant, entityId: string): (id: string) => boolean {
+  const device = hass.entities[entityId]?.device_id;
+  const entries = Object.values(hass.entities).filter(
+    ({ device_id }) => device && device_id === device,
+  );
+  if (!isCarried(hass, entries)) return () => false;
+  const ids = new Set(entries.map(({ entity_id }) => entity_id));
+  const isMine = Object.values(hass.states).some(
+    ({ entity_id: id, attributes: { device_trackers: trackers } }) =>
+      isMe(hass, id) && Array.isArray(trackers) && trackers.some((tracker) => ids.has(tracker)),
+  );
+  return (id) => !isMine && ids.has(id) && !isForEverybody(hass, id);
 }

@@ -12,6 +12,8 @@ export interface Entity {
   unit: string;
   /** What the integration calls it, or else the id without the name of its device. */
   words: string;
+  /** Whether `words` may have the name that somebody gave the device. */
+  isNamed: boolean;
   category: "config" | "diagnostic" | "";
 }
 
@@ -24,10 +26,20 @@ const idPart = (text: string): string =>
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "");
 
-function wordsOf(hass: HomeAssistant, { entity_id, device_id }: HassEntityRegistryEntry): string {
+/** The key of the integration, or what the id says besides the name of the device. */
+function wordsOf(
+  hass: HomeAssistant,
+  { entity_id, device_id, translation_key }: HassEntityRegistryEntry,
+): Pick<Entity, "words" | "isNamed"> {
+  if (translation_key) return { words: translation_key, isNamed: false };
   const objectId = entity_id.slice(entity_id.indexOf(".") + 1);
-  const device = idPart((device_id && hass.devices[device_id]?.name) || "");
-  return device && objectId.startsWith(`${device}_`) ? objectId.slice(device.length + 1) : objectId;
+  const device = device_id ? hass.devices[device_id] : undefined;
+  for (const name of [device?.name, device?.name_by_user]) {
+    const start = name && `${idPart(name)}_`;
+    if (start && objectId.startsWith(start))
+      return { words: objectId.slice(start.length), isNamed: false };
+  }
+  return { words: objectId, isNamed: true };
 }
 
 export function entityOf(hass: HomeAssistant, entry: HassEntityRegistryEntry): Entity {
@@ -37,7 +49,7 @@ export function entityOf(hass: HomeAssistant, entry: HassEntityRegistryEntry): E
     domain: domainOf(entry.entity_id),
     deviceClass: textOf(device_class),
     unit: textOf(unit_of_measurement),
-    words: entry.translation_key || wordsOf(hass, entry),
+    ...wordsOf(hass, entry),
     category: entry.entity_category ?? "",
   };
 }
@@ -52,10 +64,17 @@ const TECHNICAL = anyWord(
     "language|led|indicator|display|throughput|cloud|remote_control|headphones|calibration|" +
     "standby|interval|hook|flip|mirror|package|core|cell|ct|tds|power_status|power_supply",
 );
+/** Those among them that are no part of a name: Max has a room, and a cell may be a cellar. */
+const SURELY_TECHNICAL = anyWord(
+  "cpu|gpu|chip|processor|device_temp(erature)?|system_temp(erature)?|wi_?fi|wlan|rssi|uptime|" +
+    "firmware|throughput|calibration",
+);
 /** Inside a roast is where a probe belongs. */
 const INSIDE = /internal(?=_temperature)/;
-export const isTechnical = ({ words, id }: Entity): boolean =>
-  TECHNICAL.test(/probe/.test(id) ? words.replace(INSIDE, "") : words);
+export const isTechnical = ({ words, id, isNamed }: Entity): boolean =>
+  (isNamed ? SURELY_TECHNICAL : TECHNICAL).test(
+    /probe/.test(id) ? words.replace(INSIDE, "") : words,
+  );
 
 /**
  * One thing to know about a device: a device class, or a word of our own for what has none, such as

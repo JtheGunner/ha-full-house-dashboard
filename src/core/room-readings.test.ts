@@ -140,7 +140,7 @@ describe("the values that stand for a device", () => {
     ["somebody's body", [value("weight", "weight", "kg"), value("status", "enum")]],
     ["blood pressure", [value("systolic", undefined, "mmHg"), value("status", "enum")]],
     ["a computer", [value("memory", "data_size", "GB"), value("temperature", "temperature", "°C")]],
-    ["a mere setting", [{ id: "switch.speaker_mute" }]],
+    ["a mere setting", [{ id: "switch.speaker_mute", key: "mute" }]],
   ])("are none for %s", (_title, items) => {
     expect(readings(items)).toEqual([]);
   });
@@ -154,8 +154,32 @@ describe("the values that stand for a device", () => {
   });
 });
 
-it("takes one setting for no device, but a switch for one", () => {
-  expect(isOnlySetting([{ entity_id: "number.heating_offset" }])).toBe(true);
-  expect(isOnlySetting([{ entity_id: "switch.kettle" }])).toBe(false);
-  expect(isOnlySetting([{ entity_id: "switch.tv_mute" }, { entity_id: "light.tv" }])).toBe(false);
+const named = (deviceName: string) => ({ device: "thing", deviceName });
+
+describe("a lone setting", () => {
+  const isSetting = (...items: FixtureEntity[]): boolean => {
+    const hass = fixtureHass({}, items);
+    return isOnlySetting(hass, Object.values(hass.entities));
+  };
+
+  it("is told by its key, or by its id beside the name of the device", () => {
+    expect(isSetting({ id: "number.heating", key: "offset" })).toBe(true);
+    expect(isSetting({ id: "switch.speaker_mute", ...named("Speaker") })).toBe(true);
+    expect(isSetting({ id: "switch.kettle", ...named("Kettle") })).toBe(false);
+    expect(isSetting({ id: "switch.tv_mute", ...named("TV") }, { id: "light.tv" })).toBe(false);
+  });
+
+  it("is never told by a name", () => {
+    expect(isSetting({ id: "switch.max_lamp", ...named("Max lamp") })).toBe(false);
+    expect(isSetting({ id: "switch.night_light_max", ...named("Night light Max") })).toBe(false);
+  });
+});
+
+it("takes no value for a technical one because of a name", () => {
+  const warm = { device_class: "temperature", unit_of_measurement: "°C" };
+  const renamed = { id: "sensor.max_room_temperature", ...named("Thermometer"), attributes: warm };
+  const chip = { ...renamed, id: "sensor.max_cpu_temperature" };
+  expect(readings([renamed])).toEqual([renamed.id]);
+  expect(readings([{ id: renamed.id, attributes: warm }])).toEqual([renamed.id]);
+  expect(readings([chip])).toEqual([]);
 });

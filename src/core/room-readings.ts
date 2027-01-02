@@ -61,13 +61,16 @@ const RANGE = /(^|_)range(_|$)/;
 const SETTING = /(^|_)(mute|offset|standby|setpoint|interval|delay|min|max|minimum|maximum)(_|$)/;
 const SETTING_DOMAINS = ["switch", "number", "select"];
 
-/** Whether a device is no more than one setting, such as the mute of a single speaker. */
-export const isOnlySetting = (entries: { entity_id: string }[]): boolean =>
-  entries.length === 1 &&
-  entries.every(({ entity_id: id }) => {
-    const [domain = "", objectId = ""] = id.split(".");
-    return SETTING_DOMAINS.includes(domain) && SETTING.test(objectId);
-  });
+/**
+ * Whether a device is no more than one setting, such as the mute of a single speaker. A name proves
+ * nothing: "Max" may have a lamp.
+ */
+export const isOnlySetting = (hass: HomeAssistant, entries: HassEntityRegistryEntry[]): boolean => {
+  const [only, ...others] = entries;
+  if (!only || others.length > 0 || !hass.states[only.entity_id]) return false;
+  const { domain, words, isNamed } = entityOf(hass, only);
+  return SETTING_DOMAINS.includes(domain) && !isNamed && SETTING.test(words);
+};
 
 const SETTING_KINDS = ["switch", "select", "number", "button", "time"];
 /** What only keeps the device itself going. */
@@ -161,6 +164,8 @@ export function mainValues(
   return isMain ? values : [];
 }
 
+/** They move as well, but on their own and only at home. */
+const ROBOTS = ["lawn_mower", "vacuum"];
 /** The app of Home Assistant on a phone or computer. Its entities say nothing else that tells it. */
 const COMPANION_APP = "mobile_app";
 
@@ -170,6 +175,7 @@ const COMPANION_APP = "mobile_app";
  * it, and may be a phone. `entries` are all of the device, because hiding may never show more.
  */
 export const isCarried = (hass: HomeAssistant, entries: HassEntityRegistryEntry[]): boolean =>
+  !entries.some(({ entity_id: id }) => ROBOTS.includes(domainOf(id))) &&
   entries.some(
     ({ entity_id: id, platform }) =>
       platform === COMPANION_APP ||
@@ -184,7 +190,7 @@ export function readingsOfDevice(
   hass: HomeAssistant,
   entries: HassEntityRegistryEntry[],
 ): string[] {
-  if (isOnlySetting(entries)) return [];
+  if (isOnlySetting(hass, entries)) return [];
   const everything = entries.map((entry) => entityOf(hass, entry));
   const isPressed = everything.some(({ domain, category }) => domain === "button" && !category);
   const isPersonal = everything.some((entity) => !entity.category && isOfPerson(entity));

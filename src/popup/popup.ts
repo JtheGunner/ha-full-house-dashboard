@@ -28,7 +28,7 @@ import { machineFor } from "../core/discovery/discovery";
 import { todaySources } from "../core/discovery/layout";
 import type { Rated } from "../core/discovery/rating";
 import { EveryMinute } from "../core/every-minute";
-import { isHiddenValue } from "../core/discovery/personal";
+import { carriedSecrets, isHiddenValue } from "../core/discovery/personal";
 import { deviceEntities, type Home, looseMembers, roomOf } from "../core/home-model";
 import { t, type LocaleKey } from "../core/i18n";
 import { iconOfEntity } from "../core/entity-icons";
@@ -681,6 +681,12 @@ export class FullHousePopup extends LitElement {
       </div>`;
   }
 
+  /** What a phone keeps to its owner; a vehicle moves as well, but has a rule of its own. */
+  private carriedSecrets(hass: HomeAssistant, entityId?: string): (id: string) => boolean {
+    if (!entityId || trackedDevice(hass, entityId)) return () => false;
+    return carriedSecrets(hass, entityId);
+  }
+
   /** What a device tells, or one value of each of several; the history of each is one tap away. */
   private told(
     hass: HomeAssistant,
@@ -691,8 +697,9 @@ export class FullHousePopup extends LitElement {
     const more = isOneDevice && first ? deviceEntities(hass, first, this.dashboard.hide) : [];
     const discovery = discoveryFor(hass, this.dashboard);
     const ids = new Set([...readings, ...more.filter(onlyTells)]);
+    const isSecret = this.carriedSecrets(hass, first);
     const told = [...ids].filter(
-      (id) => !this.hidesPlace(hass, id) && !isHiddenValue(hass, discovery, id),
+      (id) => !this.hidesPlace(hass, id) && !isHiddenValue(hass, discovery, id) && !isSecret(id),
     );
     const lines = told.map((entity) => ({
       entity,
@@ -980,11 +987,13 @@ export class FullHousePopup extends LitElement {
     const keys = this.keys(hass, entityId);
     const tracked = trackedDevice(hass, entityId);
     const discovery = discoveryFor(hass, this.dashboard);
+    const isSecret = this.carriedSecrets(hass, entityId);
     const entries = [...all]
       .filter((id) => !shown.includes(id) && !parts.includes(id) && !keys.includes(id))
       .filter((id) => !this.isReadOnly || onlyTells(id))
       // A watch tells about one person, also where its battery or its position was opened.
       .filter((id) => !isHiddenValue(hass, discovery, id))
+      .filter((id) => !isSecret(id))
       // Where a vehicle or an animal is stands nowhere but as "at home" or "away".
       .filter((id) => !tracked?.places.has(id) && !this.hidesPlace(hass, id))
       .map((id) => hass.entities[id]!);

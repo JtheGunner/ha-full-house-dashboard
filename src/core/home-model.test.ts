@@ -449,7 +449,7 @@ describe("what a room shows of a device", () => {
   it("leaves out settings that an integration made a device, and those of the picture", () => {
     const room = living([
       LAMP,
-      { id: "switch.speaker_mute", device: "mute" },
+      { id: "switch.speaker_mute", key: "mute", device: "mute" },
       { id: "switch.pump", key: "pump", device: "pump" },
       { id: "switch.pump_led", key: "led", device: "pump" },
     ]);

@@ -1932,6 +1932,47 @@ describe("the popup of a vehicle", () => {
   });
 });
 
+describe("the popup of a phone that counts no steps", () => {
+  const of = (id: string, more: Partial<FixtureEntity> = {}): FixtureEntity => ({
+    id,
+    device: "handset",
+    platform: "mobile_app",
+    ...more,
+  });
+  const entities = [
+    of("sensor.handset_battery", { state: "15", attributes: { device_class: "battery" } }),
+    of("sensor.handset_detected_activity", { key: "detected_activity", state: "walking" }),
+    of("sensor.handset_geocoded_location", { key: "geocoded_location", state: "Somewhere 1" }),
+    of("switch.handset_focus", { state: "off" }),
+    of("device_tracker.handset", { state: "home", attributes: { source_type: "gps" } }),
+    {
+      id: "person.ada",
+      state: "home",
+      attributes: { user_id: "user-ada", device_trackers: ["device_tracker.handset"] },
+    },
+  ];
+  const offeredTo = async (id: string, isAdmin: boolean, entityId: string): Promise<string> => {
+    const hass = { ...fixtureHass({}, entities), user: { id, is_admin: isAdmin } };
+    const popup = await open(hass as HomeAssistant, { entityId });
+    return JSON.stringify([
+      findAll<EmbeddedCard>(popup, "fh-embedded-card").map(({ config }) => config),
+      everythingIn(popup),
+    ]);
+  };
+
+  it.each(["sensor.handset_battery", "switch.handset_focus"])(
+    "tells only its owner what they do and where, opened from %s",
+    async (entityId) => {
+      expect(await offeredTo("user-ada", false, entityId)).toContain("detected_activity");
+      for (const isAdmin of [false, true]) {
+        const all = await offeredTo("user-ben", isAdmin, entityId);
+        expect(all).not.toMatch(/detected_activity|geocoded|Somewhere|walking/);
+        expect(all).toContain("handset");
+      }
+    },
+  );
+});
+
 describe("the popup of a device that tells about a person", () => {
   const entities = [
     ...phone("phone", "4711"),
