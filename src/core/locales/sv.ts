@@ -218,7 +218,7 @@ export const sv: Locale = {
   release: "Koppla isär",
   pair_same: "Välj två olika lampor.",
   pair_taken: "En av de två är redan ihopkopplad. Koppla isär det paret först.",
-  pair_other_area: "Båda måste vara i samma område, eller ingen av dem i något.",
+  pair_other_area: "Går inte så länge de är i olika områden.",
   pages_note:
     "Alla sidor på den här kontrollpanelen. Vissa visas av sig själva när det finns tillräckligt för dem; utan ett eget namn behåller de det vanliga. Ögat döljer bara en sida i menyraden längst ner.",
   pages_note_by_hand:
@@ -598,6 +598,8 @@ export const sv: Locale = {
   found_room_stored: "Sparat i Home Assistant: {room}",
   found_room_refused: "Inget rum antas",
   found_room_assumed: "Antaget: {room}",
+  ask_again: "Fråga igen",
+  found_asks_again: "Får frågas igen",
   found_where: "Var hör det hemma?",
   leave_all_out: "Utelämna alla",
   add_source: "Lägg till",
@@ -803,7 +805,7 @@ export const sv: Locale = {
   config_sources: "behöver poster som github: development eller github: leave_out",
   config_machines:
     "behöver poster som switch.kitchen_socket: dishwasher, med cooling, dishwasher, washing_machine eller false",
-  config_assumed_rooms: "behöver poster med ID för en enhet och false",
+  config_assumed_rooms: "behöver poster med ID för en enhet och false eller ID för ett område",
   config_light_pairs:
     "behöver poster som light.hall_switch: light.hall_lamp, eller false i stället för lampan",
   config_light_pair_twice: "innehåller en lampa som redan finns i en annan post",

@@ -219,8 +219,7 @@ export const hu: Locale = {
   release: "Szétválasztás",
   pair_same: "Két különböző lámpát kell választani.",
   pair_taken: "Az egyik már össze van kapcsolva. Előbb azt a párt kell szétválasztani.",
-  pair_other_area:
-    "Mindkettőnek ugyanazon a területen kell lennie, vagy mindkettőnek terület nélkül.",
+  pair_other_area: "Nem lehetséges, amíg külön területen vannak.",
   pages_note:
     "Az irányítópult összes oldala. Némelyik magától megjelenik, ha van elég mutatnivaló; saját név nélkül a szokásosat tartja meg. A szem csak az alsó sávból rejti el az oldalt.",
   pages_note_by_hand:
@@ -610,6 +609,8 @@ export const hu: Locale = {
   found_room_stored: "Mentve a Home Assistantba: {room}",
   found_room_refused: "Nincs feltételezett helyiség",
   found_room_assumed: "Feltételezett: {room}",
+  ask_again: "Kérdezze újra",
+  found_asks_again: "Újra megkérdezhető",
   found_where: "Hová tartozik?",
   leave_all_out: "Összes kihagyása",
   add_source: "Hozzáadás",
@@ -819,7 +820,7 @@ export const hu: Locale = {
   config_machines:
     "ilyen bejegyzések kellenek: switch.kitchen_socket: dishwasher, az érték cooling, dishwasher, washing_machine vagy false",
   config_assumed_rooms:
-    "olyan bejegyzéseket igényel, amelyek egy eszköz azonosítójából és a false értékből állnak",
+    "eszközazonosítóból és false értékből vagy területazonosítóból álló bejegyzéseket igényel",
   config_light_pairs:
     "olyan bejegyzéseket igényel, mint light.hall_switch: light.hall_lamp, vagy false a lámpa helyett",
   config_light_pair_twice: "olyan lámpát tartalmaz, amely már egy másik bejegyzésben szerepel",

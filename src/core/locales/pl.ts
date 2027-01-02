@@ -264,7 +264,7 @@ export const pl: Locale = {
   release: "Rozłącz",
   pair_same: "Wybierz dwa różne światła.",
   pair_taken: "Jedno z nich jest już połączone. Najpierw rozłącz tę parę.",
-  pair_other_area: "Oba muszą być w tym samym obszarze albo oba bez obszaru.",
+  pair_other_area: "Niemożliwe, dopóki są w różnych obszarach.",
   pages_note:
     "Wszystkie strony tego panelu. Niektóre pojawiają się same, gdy jest co pokazać; bez własnej nazwy zachowują zwykłą. Oko ukrywa stronę tylko na pasku na dole.",
   pages_note_by_hand:
@@ -800,6 +800,8 @@ export const pl: Locale = {
   found_room_stored: "Zapisano w Home Assistant: {room}",
   found_room_refused: "Nie przyjęto pomieszczenia",
   found_room_assumed: "Przyjęto: {room}",
+  ask_again: "Pytaj ponownie",
+  found_asks_again: "Można zapytać ponownie",
   found_where: "Do czego to należy?",
   leave_all_out: "Pomiń wszystkie",
   add_source: "Dodaj",
@@ -1087,7 +1089,8 @@ export const pl: Locale = {
   config_sources: "wymaga wpisów takich jak github: development lub github: leave_out",
   config_machines:
     "wymaga wpisów takich jak switch.kitchen_socket: dishwasher, z cooling, dishwasher, washing_machine lub false",
-  config_assumed_rooms: "wymaga wpisów z identyfikatorem urządzenia i wartością false",
+  config_assumed_rooms:
+    "wymaga wpisów z identyfikatorem urządzenia i false lub identyfikatorem obszaru",
   config_light_pairs:
     "wymaga wpisów takich jak light.hall_switch: light.hall_lamp lub false zamiast lampy",
   config_light_pair_twice: "zawiera światło, które jest już w innym wpisie",

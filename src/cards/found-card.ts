@@ -687,6 +687,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
           setting: choice.setting,
           sets: setKeys(target),
           apply: choice.apply,
+          isDoneByApply: choice.isDoneByApply,
         });
       }}
     >

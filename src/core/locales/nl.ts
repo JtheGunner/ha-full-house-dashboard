@@ -222,7 +222,7 @@ export const nl: Locale = {
   release: "Loskoppelen",
   pair_same: "Kies twee verschillende lampen.",
   pair_taken: "Een van de twee is al gekoppeld. Koppel dat paar eerst los.",
-  pair_other_area: "Beide moeten in dezelfde ruimte zijn, of beide in geen enkele.",
+  pair_other_area: "Niet mogelijk zolang ze in verschillende ruimtes staan.",
   pages_note:
     "Alle pagina's van dit dashboard. Sommige verschijnen vanzelf zodra er genoeg voor is; zonder eigen naam houden ze de gewone. Het oog verbergt een pagina alleen in de balk onderaan.",
   pages_note_by_hand:
@@ -605,6 +605,8 @@ export const nl: Locale = {
   found_room_stored: "Opgeslagen in Home Assistant: {room}",
   found_room_refused: "Er wordt geen kamer aangenomen",
   found_room_assumed: "Aangenomen: {room}",
+  ask_again: "Opnieuw vragen",
+  found_asks_again: "Mag opnieuw gevraagd worden",
   found_where: "Waar hoort het bij?",
   leave_all_out: "Alles weglaten",
   add_source: "Toevoegen",
@@ -817,7 +819,8 @@ export const nl: Locale = {
   config_sources: "heeft items nodig zoals github: development of github: leave_out",
   config_machines:
     "heeft vermeldingen nodig zoals switch.kitchen_socket: dishwasher, met cooling, dishwasher, washing_machine of false",
-  config_assumed_rooms: "heeft items nodig met de ID van een apparaat en false",
+  config_assumed_rooms:
+    "heeft items nodig met de ID van een apparaat en false of de ID van een ruimte",
   config_light_pairs:
     "heeft items nodig zoals light.hall_switch: light.hall_lamp, of false in plaats van de lamp",
   config_light_pair_twice: "bevat een lamp die al in een ander item staat",

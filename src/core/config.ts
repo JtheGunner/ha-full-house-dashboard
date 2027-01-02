@@ -184,10 +184,11 @@ export interface FullHouseConfig {
    */
   light_pairs?: Record<string, string | false>;
   /**
-   * `false` by the id of a device: no room is assumed for it, whatever its past tells. A room that is
-   * accepted is written into Home Assistant instead.
+   * By the id of a device. `false`: no room is assumed for it, whatever its past tells. The id of an
+   * area: that room was accepted, and this page has written it into Home Assistant. It means nothing
+   * once Home Assistant has another area for the device, or none.
    */
-  assumed_rooms?: Record<string, false>;
+  assumed_rooms?: Record<string, string | false>;
   weather?: string;
   popups?: PopupsConfig;
   /** Further pages. */
@@ -373,7 +374,7 @@ function checkLightPairs(pairs: unknown, fail: Fail): void {
 
 function checkAssumedRooms(rooms: unknown, fail: Fail): void {
   if (rooms === undefined) return;
-  if (!isRecord(rooms) || !Object.values(rooms).every((choice) => choice === false))
+  if (!isRecord(rooms) || !Object.values(rooms).every((it) => it === false || isFilled(it)))
     fail("assumed_rooms", "config_assumed_rooms");
 }
 

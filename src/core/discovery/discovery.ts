@@ -1,3 +1,4 @@
+import { areaIdOf, type AssumedAreas } from "../assumed-rooms";
 import { groupMembers } from "../groups";
 import { entityIdSet, type FullHouseConfig, type TopicsConfig } from "../config";
 import { browsersOf, screenLights, type Home } from "../home-model";
@@ -39,6 +40,8 @@ export interface RestOfPlatform {
 
 export interface Discovery {
   layout: Layout;
+  /** As in `Home`. */
+  assumedAreas?: AssumedAreas;
   /** What Household and Security know, whether they have a tile or not. */
   items: TopicItems;
   /** The same for the pages of fields of life. */
@@ -157,7 +160,7 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   const switchable = entityIdSet(topics?.switchable);
   // Rated apart, so that a machine that is none does not take the parts of its device along.
   const recognised = [...rate(found, inventory, topics), ...rate(dismissed, inventory, topics)];
-  const near = socketsOf(inventory, recognised, topics);
+  const near = socketsOf(hass, inventory, recognised, topics);
   const direct = [...new Set([...near, ...confirmedPlugs(config)])];
   const guarded = direct.filter((id) => !switchable.has(id));
   const visible = new Set(inventory.things.flatMap(({ facts }) => facts.map(({ id }) => id)));
@@ -201,6 +204,7 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
       ...(isActivityHidden && { isActivityHidden }),
     },
     items: topicItems(rated, topics),
+    ...(home.assumedAreas && { assumedAreas: home.assumedAreas }),
     fieldItems,
     building: topicItems(rated).security,
     recognised,
@@ -305,17 +309,26 @@ function restOf(
  * Hiding something never takes the protection away: a machine runs, and a socket gives it its power,
  * whether their sensors are shown or not. Hidden switches are in the result, because a visible group
  * can switch them.
+ *
+ * Only the areas of Home Assistant count: an assumed one may be wrong.
  */
-function socketsOf(inventory: Inventory, rated: Rated[], topics?: TopicsConfig): string[] {
+function socketsOf(
+  hass: HomeAssistant,
+  inventory: Inventory,
+  rated: Rated[],
+  topics?: TopicsConfig,
+): string[] {
   const { things, withHidden } = inventory;
   // Also those that the user left out: they run as before.
   const machines = [...rated, ...understand({ ...inventory, things: withHidden }, topics).found]
     .filter(({ program }) => program)
     // The entity of a machine can have another area than its device.
-    .map((machine) => ({
-      id: machine.thing.id,
-      areas: [machine.thing.areaId, areaOfMachine(machine) ?? machine.thing.areaId],
-    }));
+    .map(({ thing, program }) => {
+      const ofThing =
+        hass.devices[thing.id]?.area_id ??
+        thing.facts.map(({ id }) => areaIdOf(hass, id)).find(Boolean);
+      return { id: thing.id, areas: [ofThing, areaIdOf(hass, program!.state) ?? ofThing] };
+    });
   if (machines.length === 0) return [];
   const machineIds = new Set(machines.map(({ id }) => id));
   const areas = new Set(machines.flatMap((machine) => machine.areas));
@@ -333,7 +346,7 @@ function socketsOf(inventory: Inventory, rated: Rated[], topics?: TopicsConfig):
     if (!isMachine && visible.get(id)?.facts.some(isConsumer)) return [];
     return facts
       .filter(({ domain, category }) => domain === "switch" && !category)
-      .filter(({ areaId }) => isMachine || isNear(areaId))
+      .filter((fact) => isMachine || isNear(areaIdOf(hass, fact.id)))
       .map((fact) => fact.id);
   });
 }

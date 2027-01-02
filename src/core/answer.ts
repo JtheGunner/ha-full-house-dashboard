@@ -12,3 +12,9 @@ export async function answerOf<T>(request: Promise<T>, silence: () => Error): Pr
     clearTimeout(timer);
   }
 }
+
+/** Home Assistant refuses with `{ code, message }`, which is no `Error`. */
+export const messageOf = (error: unknown): string =>
+  typeof error === "object" && error !== null && "message" in error
+    ? String(error.message)
+    : String(error);

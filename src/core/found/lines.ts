@@ -1,3 +1,4 @@
+import { areaIdOf } from "../assumed-rooms";
 import {
   entityIdSet,
   PAGE_FIELDS,
@@ -403,8 +404,7 @@ function socketLine({ hass, config, discovery }: Context, id: string): FoundLine
   const hasSwitch = !discovery.sockets.has(id);
   const shared = t(hass, hasSwitch ? "found_has_switch" : "found_no_switch");
   const machine = config.topics?.machines?.[id];
-  const entry = hass.entities[id];
-  const area = entry?.area_id ?? hass.devices[entry?.device_id ?? ""]?.area_id ?? undefined;
+  const area = areaIdOf(hass, id, discovery.assumedAreas);
   return {
     key: `socket ${id}`,
     group: "sockets",

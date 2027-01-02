@@ -2,13 +2,14 @@
  * Rooms for devices without one, as the past of the home tells them. Home Assistant learns of such a
  * room only when somebody accepts it; until then the dashboard alone assumes it.
  */
-import { answerOf } from "./answer";
-import type { FullHouseConfig } from "./config";
+import { answerOf, messageOf } from "./answer";
+import { entityIdSet, type EntityItem, type FullHouseConfig } from "./config";
+import { t } from "./i18n";
 import type { Relation } from "./relations/types";
 import { changeSettings } from "./settings-edit";
 import type { HomeAssistant } from "./types";
 
-/** Areas by the id of the device. */
+/** Areas by the id of the device, or of a single entity that is one light with another. */
 export type AssumedAreas = Readonly<Record<string, string>>;
 
 export interface AssumedRoom {
@@ -27,17 +28,21 @@ export function areaIdOf(
 ): string | undefined {
   const entry = hass.entities[entityId];
   const deviceId = entry?.device_id ?? "";
-  return entry?.area_id ?? hass.devices[deviceId]?.area_id ?? assumed[deviceId];
+  return (
+    entry?.area_id ?? hass.devices[deviceId]?.area_id ?? assumed[entityId] ?? assumed[deviceId]
+  );
 }
 
 /**
  * What is assumed for every device without a room, also where the user has said no. A device that
- * seems to be in two rooms has none.
+ * seems to be in two rooms has none. A hidden entity tells nothing and is told nothing.
  */
 export function assumedRooms(
   hass: HomeAssistant,
   relations: readonly Relation[] = [],
+  hide: EntityItem[] = [],
 ): AssumedRoom[] {
+  const hidden = entityIdSet(hide);
   const placed = new Set<string>();
   for (const { device_id, area_id } of Object.values(hass.entities))
     if (device_id && area_id) placed.add(device_id);
@@ -53,7 +58,7 @@ export function assumedRooms(
     else if (known?.areaId !== areaId) rooms.set(deviceId, undefined);
   };
   for (const { relation, a, b, shown } of relations) {
-    if (relation !== "same_room" || !shown) continue;
+    if (relation !== "same_room" || !shown || hidden.has(a) || hidden.has(b)) continue;
     assume(a, b);
     assume(b, a);
   }
@@ -71,11 +76,25 @@ export const areasAmong = (rooms: AssumedRoom[], config: FullHouseConfig): Assum
 export const isRefused = ({ assumed_rooms }: FullHouseConfig, deviceId: string): boolean =>
   assumed_rooms?.[deviceId] === false;
 
+const remember = (
+  config: FullHouseConfig,
+  deviceId: string,
+  answer: string | false,
+): FullHouseConfig =>
+  changeSettings(config, { assumed_rooms: { ...config.assumed_rooms, [deviceId]: answer } });
+
+/** Keeps that this page has written the room into Home Assistant, so that it can be taken back. */
+export const acceptRoom = (
+  config: FullHouseConfig,
+  deviceId: string,
+  areaId: string,
+): FullHouseConfig => remember(config, deviceId, areaId);
+
 /** Assumes no room for this device any more, whatever its past tells later. */
 export const refuseRoom = (config: FullHouseConfig, deviceId: string): FullHouseConfig =>
-  changeSettings(config, { assumed_rooms: { ...config.assumed_rooms, [deviceId]: false } });
+  remember(config, deviceId, false);
 
-/** Takes the refusal back. */
+/** Forgets what was said about the room, so that it may be assumed again. */
 export function allowRoom(config: FullHouseConfig, deviceId: string): FullHouseConfig {
   const assumed_rooms = { ...config.assumed_rooms };
   delete assumed_rooms[deviceId];
@@ -91,11 +110,15 @@ export async function storeRoom(
   deviceId: string,
   areaId: string | null,
 ): Promise<void> {
-  if (!hass.callWS) throw new Error("no connection");
+  if (!hass.callWS) throw new Error(t(hass, "no_connection"));
   const question = {
     type: "config/device_registry/update",
     device_id: deviceId,
     area_id: areaId,
   };
-  await answerOf(hass.callWS<unknown>(question), () => new Error("no answer"));
+  try {
+    await answerOf(hass.callWS<unknown>(question), () => new Error(t(hass, "no_answer")));
+  } catch (error) {
+    throw new Error(messageOf(error), { cause: error });
+  }
 }

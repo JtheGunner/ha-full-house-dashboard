@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { settingsIn } from "./saved-dashboard";
+import { describe, expect, it, vi } from "vitest";
+import { fixtureHass } from "../../test/fixture";
+import type { FullHouseConfig } from "./config";
+import type { Relation } from "./relations/types";
+import { settingsIn, withSettings } from "./saved-dashboard";
+
+const store = vi.hoisted(() => ({ relations: [] as Relation[] }));
+vi.mock("./relations/store", () => ({ relationsOf: () => store.relations }));
 
 const type = "custom:full-house";
 const card = (style: string): object => ({
@@ -37,5 +43,20 @@ describe("settingsIn", () => {
     ["nothing on a dashboard of another kind", { views: [] }, undefined],
   ])("takes %s", (_, saved, expected) => {
     expect(settingsIn(saved)).toEqual(expected);
+  });
+});
+
+describe("withSettings", () => {
+  it("renews the icon of the view of a room that has something only by assumption", () => {
+    const hass = fixtureHass({ attic: "Attic" }, [
+      { id: "light.lost", device: "lost" },
+      { id: "sensor.meter", device: "meter", area: "attic" },
+    ]);
+    const beside = { a: "light.lost", b: "sensor.meter", confidence: 1, shown: true };
+    store.relations = [{ relation: "same_room", ...beside }];
+    const before: FullHouseConfig = { type, rooms: { attic: { icon: "mdi:sofa" } } };
+    const saved = { full_house: before, views: [{ path: "room-attic", icon: "mdi:sofa" }] };
+    const next = withSettings(hass, saved, { config: before, source: "block" }, { type });
+    expect(next.views).toEqual([{ path: "room-attic", title: "Attic", icon: "mdi:home-outline" }]);
   });
 });

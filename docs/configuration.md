@@ -5,7 +5,7 @@ Everything is optional. Without any configuration the dashboard shows what it fi
 Most of it needs no YAML:
 
 - **The gear** beside the title of every page, or **"Edit dashboard"** in the menu of the dashboard: title, style, [own backgrounds](#own-backgrounds), colour of the style `focus`, colour of the theme, weather, rooms, the [moment area](#moment), lamps with a switch, hidden devices, left-out hints, [all pages](#pages-in-the-settings) with their names and their order in the bar, title and icon of popups.
-- **"What was found"** at the end of the page of a topic and of the settings: what the [topics](#topics) show, and which [lamp and switch](#lamp-and-switch) belong together.
+- **"What was found"** at the end of the page of a topic and of the settings: what the [topics](#topics) show, which [lamp and switch](#lamp-and-switch) belong together, which [room](#room-assumed) a device without one is in and which machine is behind a smart plug.
 - **"Customise popup"** at the end of every device popup: what the popup shows.
 - **The editor of a single card**, on your own pages and in a dashboard you arrange yourself: see [Cards](#cards).
 
@@ -69,7 +69,7 @@ strategy:
 | `rooms`         | Per area id: `name`, `icon`, `color` as `"r, g, b"` (seen in `lamplight`, `rooms` and, while a light is on, `sky`), `hide`                            | Name and icon of the area                                            |
 | `moment`        | An area on the home view that shows what matters now, by time, date or calendar, see [Moment](#moment)                                                | The area is not there                                                |
 | `light_pairs`   | Lamps by the smart switches that give them their power, see [Lamp and switch](#lamp-and-switch)                                                       | Both are lights of their own; the dashboard suggests to connect them |
-| `assumed_rooms` | `false` per device id: the dashboard assumes no room for this device                                                                                  | A room is assumed where the past of the home tells it clearly        |
+| `assumed_rooms` | By device id, see [Room assumed](#room-assumed): `false` for no assumed room, or the area id of a room you accepted                                   | A room is assumed where the past of the home tells it clearly        |
 | `topics`        | What the topics show, see [Topics](#topics)                                                                                                           | The dashboard decides                                                |
 | `hide_found`    | `true`: no link leads to "What was found", see [Topics](#topics)                                                                                      | Links on the pages of the topics and in the settings                 |
 | `hints`         | `leave_out`: entities without a hint, see [Hints](#hints)                                                                                             | Every hint is shown                                                  |
@@ -184,7 +184,7 @@ The dashboard decides in three steps:
 2. **How useful is it?** Points say how much something helps in everyday life. There is one more for what is in a room and for what you can operate here, and there are fewer for services, for lists that only repeat those of another service, for calendars that only count days, and for the calendar of a device with a schedule, such as a mower. From two points on it is shown. Detectors for danger are always shown. One integration can fill at most 20 calendars and 20 lists. The shopping list that Home Assistant sets up itself does not bring up Today alone, only beside a calendar or another list.
 3. **Where does it go?** With enough devices, a topic gets a tile of its own.
 
-The page **What was found** lists the result with its reasons. Buttons on it correct a decision and store it under `topics`, also [after "Take control"](#after-take-control). Where the dashboard recognised something only in part, it asks there instead of guessing. The rest is only counted. If you do not need the page, hide it with the switch at the end of the settings or with `hide_found: true`: every link to it is gone then, the line about suggestions on the home view included, while your choices still count. Its address, with `topic-found` at the end, still opens it.
+The page **What was found** lists the result with its reasons. Buttons on it correct a decision and store it, also [after "Take control"](#after-take-control): under `topics`, for a pair of lights under [`light_pairs`](#lamp-and-switch), and for a room under [`assumed_rooms`](#room-assumed). Where the dashboard recognised something only in part, it asks there instead of guessing. The rest is only counted. If you do not need the page, hide it with the switch at the end of the settings or with `hide_found: true`: every link to it is gone then, the line about suggestions on the home view included, while your choices still count. Its address, with `topic-found` at the end, still opens it.
 
 ```yaml
 topics:
@@ -392,7 +392,25 @@ You need not write it yourself. While the switch is off and the lamp is unavaila
 - **The switch cannot be reached:** the light is unavailable, also if the lamp answers.
 - **Popup:** the history and the Home Assistant details are those of the switch. Changes to the popup are stored under the id of the switch; those of the lamp stay and count again once the pair is released.
 - **Cards and lists of your own** can name either of the two; both show the pair. A list that names both shows it once. An own value or second line of a room tile says what the light does, and an action `toggle` goes by what is shown, also with a confirmation.
-- **Limits:** both must be entities of the kind `light`, in the same area or both in none, and each can be in one pair only. While one of them is hidden or missing, for example after you renamed it, the pair has no effect and the other one is a light as usual.
+- **The room:** a pair is in one room. A part without an area takes that of the other one.
+- **Limits:** both must be entities of the kind `light`, not in two different areas, and each can be in one pair only. While one of them is hidden or missing, for example after you renamed it, the pair has no effect and the other one is a light as usual.
+
+## Room assumed
+
+A device without a room in Home Assistant can still show where it is: a sensor that answers on the same walks as those of a room, for example. The dashboard finds that out from the last seven days and keeps it in the browser. Where it is clear, it shows the device in that room, and "What was found" lists it under **Room assumed**, with the reason. Home Assistant does not learn of it by itself. Only administrators see these lines and can answer:
+
+- **Enter in Home Assistant** writes the area into the device registry of Home Assistant, so that it counts everywhere, also outside this dashboard. The dashboard remembers the area under `assumed_rooms`.
+- **Not there** makes the dashboard assume no room for the device, and stores `false`.
+
+To take an accepted room back, press **Not there** on its line. It stays under **Room assumed** while Home Assistant has exactly that area for the device, and this removes the area from the registry again. An area that somebody has set to another one is never touched. A refused room is under **Left out**, where you can enter it after all. Once the dashboard no longer has a reason for the room, the line offers **Ask again**, which forgets the refusal. A refused machine behind a plug is brought back in the same way.
+
+```yaml
+assumed_rooms:
+  0123456789abcdef: false # no room is assumed for this device
+  fedcba9876543210: hallway # accepted, and entered in Home Assistant
+```
+
+The key is the id of the device, the last part of the address of its page in Home Assistant's settings. An area id alone does not move a device: it only records what the button did. It means nothing once Home Assistant has another area for the device, or none.
 
 ## Own pages
 

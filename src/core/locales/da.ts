@@ -217,7 +217,7 @@ export const da: Locale = {
   release: "Adskil",
   pair_same: "Vælg to forskellige lys.",
   pair_taken: "En af de to er allerede forbundet. Adskil først det par.",
-  pair_other_area: "Begge skal være i samme område, eller ingen af dem i et.",
+  pair_other_area: "Ikke muligt, så længe de er i hvert sit område.",
   pages_note:
     "Alle sider på dette betjeningspanel. Nogle dukker op af sig selv, når der er nok til dem; uden dit eget navn beholder de det sædvanlige. Øjet skjuler kun en side på menulinjen nederst.",
   pages_note_by_hand:
@@ -593,6 +593,8 @@ export const da: Locale = {
   found_room_stored: "Gemt i Home Assistant: {room}",
   found_room_refused: "Intet rum antages",
   found_room_assumed: "Antaget: {room}",
+  ask_again: "Spørg igen",
+  found_asks_again: "Der må spørges igen",
   found_where: "Hvor hører det til?",
   leave_all_out: "Udelad alle",
   add_source: "Tilføj",
@@ -801,7 +803,7 @@ export const da: Locale = {
   config_sources: "skal have punkter som github: development eller github: leave_out",
   config_machines:
     "skal have poster som switch.kitchen_socket: dishwasher, med cooling, dishwasher, washing_machine eller false",
-  config_assumed_rooms: "skal have punkter med id for en enhed og false",
+  config_assumed_rooms: "skal have punkter med id for en enhed og false eller id for et område",
   config_light_pairs:
     "skal have punkter som light.hall_switch: light.hall_lamp eller false i stedet for lampen",
   config_light_pair_twice: "indeholder et lys, der allerede står i et andet punkt",

@@ -1,6 +1,6 @@
 import type { FullHouseConfig } from "./config";
 import type { LocaleKey } from "./i18n";
-import { areaIdOf } from "./assumed-rooms";
+import { canShareRoom } from "./light-pairs";
 import { changeSettings } from "./settings-edit";
 import type { HomeAssistant } from "./types";
 
@@ -41,5 +41,5 @@ export function pairProblem(
   if (switchId === lampId) return "pair_same";
   const taken = storedPairs(config).flat();
   if (taken.includes(switchId) || taken.includes(lampId)) return "pair_taken";
-  return areaIdOf(hass, switchId) === areaIdOf(hass, lampId) ? undefined : "pair_other_area";
+  return canShareRoom(hass, switchId, lampId) ? undefined : "pair_other_area";
 }

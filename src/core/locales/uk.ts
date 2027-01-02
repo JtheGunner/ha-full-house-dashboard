@@ -269,7 +269,7 @@ export const uk: Locale = {
   release: "Роз’єднати",
   pair_same: "Виберіть два різні світильники.",
   pair_taken: "Один із двох уже з’єднаний. Спочатку роз’єднайте ту пару.",
-  pair_other_area: "Обидва мають бути в одній зоні або обидва без зони.",
+  pair_other_area: "Неможливо, доки вони в різних зонах.",
   pages_note:
     "Усі сторінки цієї панелі. Деякі з’являються самі, коли для них достатньо даних; без власної назви вони зберігають звичайну. Око приховує сторінку лише на смузі внизу.",
   pages_note_by_hand:
@@ -805,6 +805,8 @@ export const uk: Locale = {
   found_room_stored: "Збережено в Home Assistant: {room}",
   found_room_refused: "Кімната не припускається",
   found_room_assumed: "Припускається: {room}",
+  ask_again: "Запитати знову",
+  found_asks_again: "Можна запитати знову",
   found_where: "До чого це належить?",
   leave_all_out: "Вилучити все",
   add_source: "Додати",
@@ -1093,7 +1095,7 @@ export const uk: Locale = {
   config_sources: "потребує записів, наприклад github: development або github: leave_out",
   config_machines:
     "потребує записів на зразок switch.kitchen_socket: dishwasher, зі значенням cooling, dishwasher, washing_machine або false",
-  config_assumed_rooms: "потребує записів з ID пристрою та false",
+  config_assumed_rooms: "потребує записів з ID пристрою та false або ID зони",
   config_light_pairs:
     "потребує записів, наприклад light.hall_switch: light.hall_lamp, або false замість лампи",
   config_light_pair_twice: "містить світильник, який уже є в іншому записі",

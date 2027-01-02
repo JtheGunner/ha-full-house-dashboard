@@ -217,7 +217,7 @@ export const nb: Locale = {
   release: "Koble fra",
   pair_same: "Velg to forskjellige lys.",
   pair_taken: "En av de to er allerede koblet sammen. Koble fra det paret først.",
-  pair_other_area: "Begge må være i samme område, eller ingen av dem i noe.",
+  pair_other_area: "Ikke mulig så lenge de er i hvert sitt område.",
   pages_note:
     "Alle sidene på dette dashbordet. Noen dukker opp av seg selv når det er nok til dem; uten et eget navn beholder de det vanlige. Øyet skjuler bare en side på menylinjen nederst.",
   pages_note_by_hand:
@@ -594,6 +594,8 @@ export const nb: Locale = {
   found_room_stored: "Lagret i Home Assistant: {room}",
   found_room_refused: "Ingen rom antas",
   found_room_assumed: "Antatt: {room}",
+  ask_again: "Spør igjen",
+  found_asks_again: "Det kan spørres igjen",
   found_where: "Hvor hører det hjemme?",
   leave_all_out: "Utelat alle",
   add_source: "Legg til",
@@ -800,7 +802,8 @@ export const nb: Locale = {
   config_sources: "må ha oppføringer som github: development eller github: leave_out",
   config_machines:
     "trenger oppføringer som switch.kitchen_socket: dishwasher, med cooling, dishwasher, washing_machine eller false",
-  config_assumed_rooms: "må ha oppføringer med ID-en til en enhet og false",
+  config_assumed_rooms:
+    "må ha oppføringer med ID-en til en enhet og false eller ID-en til et område",
   config_light_pairs:
     "må ha oppføringer som light.hall_switch: light.hall_lamp, eller false i stedet for lampen",
   config_light_pair_twice: "inneholder et lys som allerede står i en annen oppføring",

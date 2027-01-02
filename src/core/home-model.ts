@@ -11,7 +11,7 @@ import { BROWSERS } from "./discovery/integrations";
 import { factOf } from "./discovery/inventory";
 import { isDeviceOfPerson } from "./discovery/value-kinds";
 import { languageOf } from "./i18n";
-import { activePairs, partsOfLight, shownId, type LightPairs } from "./light-pairs";
+import { activePairs, partsOfLight, sharedAreas, shownId, type LightPairs } from "./light-pairs";
 import type { Relation } from "./relations/types";
 import { roomGroups, type DeviceGroup } from "./room-groups";
 import { reportedState } from "./state";
@@ -45,7 +45,10 @@ export interface Home {
   problems: string[];
   /** As in the rooms, and also those without an area. */
   lightPairs: LightPairs;
-  /** The rooms of devices that have none in Home Assistant; missing where nothing is assumed. */
+  /**
+   * The rooms of what has none in Home Assistant: assumed for a device, or taken from the other part
+   * of a pair. Missing where there is none.
+   */
   assumedAreas?: AssumedAreas;
   weather?: string;
 }
@@ -237,8 +240,10 @@ class HomeBuilder {
       main.map((entry) => entry.entity_id).filter((id) => domainOf(id) === "light"),
     );
     const isLamp = (id: string): boolean => lights.has(id) && !this.screens.has(id);
-    const assumed = areasAmong(assumedRooms(this.hass, this.relations), this.config);
-    const lightPairs = activePairs(this.hass, this.config, isLamp, assumed);
+    const rooms = assumedRooms(this.hass, this.relations, this.config.hide);
+    const lightPairs = activePairs(this.hass, this.config, isLamp);
+    const ofDevices = areasAmong(rooms, this.config);
+    const assumed = { ...ofDevices, ...sharedAreas(this.hass, lightPairs, ofDevices) };
     const leftOut = entityIdSet(this.config.topics?.leave_out);
     const byArea = new Map<string, string[]>();
     for (const entry of main) {

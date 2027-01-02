@@ -219,7 +219,7 @@ export const de: Locale = {
   release: "Lösen",
   pair_same: "Wähle zwei verschiedene Lichter.",
   pair_taken: "Eines von beiden ist schon verbunden. Löse zuerst dieses Paar.",
-  pair_other_area: "Beide müssen im selben Bereich sein oder beide in keinem.",
+  pair_other_area: "Nicht möglich, solange beide in verschiedenen Bereichen sind.",
   pages_note:
     "Alle Seiten dieses Dashboards. Manche erscheinen von selbst, sobald es genug für sie gibt; ohne eigenen Namen behalten sie den üblichen. Das Auge blendet eine Seite nur in der Leiste unten aus.",
   pages_note_by_hand:
@@ -595,6 +595,8 @@ export const de: Locale = {
   found_room_stored: "In Home Assistant eingetragen: {room}",
   found_room_refused: "Kein Raum wird angenommen",
   found_room_assumed: "Angenommen: {room}",
+  ask_again: "Wieder fragen",
+  found_asks_again: "Darf wieder gefragt werden",
   found_where: "Wohin gehört es?",
   leave_all_out: "Alle weglassen",
   add_source: "Hinzufügen",
@@ -802,7 +804,8 @@ export const de: Locale = {
   config_sources: "braucht Einträge wie github: development oder github: leave_out",
   config_machines:
     "braucht Einträge wie switch.kitchen_socket: dishwasher, mit cooling, dishwasher, washing_machine oder false",
-  config_assumed_rooms: "braucht Einträge aus der ID eines Geräts und false",
+  config_assumed_rooms:
+    "braucht Einträge aus der ID eines Geräts und false oder der ID eines Bereichs",
   config_light_pairs:
     "braucht Einträge wie light.hall_switch: light.hall_lamp oder false anstelle der Lampe",
   config_light_pair_twice: "enthält ein Licht, das schon in einem anderen Eintrag steht",

@@ -270,7 +270,7 @@ export const ru: Locale = {
   release: "Разъединить",
   pair_same: "Выберите два разных светильника.",
   pair_taken: "Один из двух уже соединён. Сначала разъедините ту пару.",
-  pair_other_area: "Оба должны быть в одной зоне или оба без зоны.",
+  pair_other_area: "Невозможно, пока они в разных зонах.",
   pages_note:
     "Все страницы этой панели. Некоторые появляются сами, когда для них достаточно данных; без своего названия у них остаётся обычное. Глаз скрывает страницу только на полосе внизу.",
   pages_note_by_hand:
@@ -808,6 +808,8 @@ export const ru: Locale = {
   found_room_stored: "Сохранено в Home Assistant: {room}",
   found_room_refused: "Комната не предполагается",
   found_room_assumed: "Предполагается: {room}",
+  ask_again: "Спросить снова",
+  found_asks_again: "Можно спросить снова",
   found_where: "К чему это относится?",
   leave_all_out: "Исключить всё",
   add_source: "Добавить",
@@ -1097,7 +1099,7 @@ export const ru: Locale = {
   config_sources: "требует записей, например github: development или github: leave_out",
   config_machines:
     "нужны записи вида switch.kitchen_socket: dishwasher, со значением cooling, dishwasher, washing_machine или false",
-  config_assumed_rooms: "требует записей из ID устройства и false",
+  config_assumed_rooms: "требует записей из ID устройства и false или ID зоны",
   config_light_pairs:
     "требует записей, например light.hall_switch: light.hall_lamp, или false вместо лампы",
   config_light_pair_twice: "содержит светильник, который уже есть в другой записи",

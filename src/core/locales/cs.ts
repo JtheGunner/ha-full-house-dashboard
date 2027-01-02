@@ -264,7 +264,7 @@ export const cs: Locale = {
   release: "Rozpojit",
   pair_same: "Vyberte dvě různá světla.",
   pair_taken: "Jedno z nich už je propojené. Nejprve tuto dvojici rozpojte.",
-  pair_other_area: "Obě musí být ve stejné oblasti, nebo obě bez oblasti.",
+  pair_other_area: "Nelze, dokud jsou v různých oblastech.",
   pages_note:
     "Všechny stránky tohoto ovládacího panelu. Některé se objeví samy, jakmile je co ukázat; bez vlastního názvu si ponechají obvyklý. Oko skryje stránku jen v liště dole.",
   pages_note_by_hand:
@@ -798,6 +798,8 @@ export const cs: Locale = {
   found_room_stored: "Uloženo v Home Assistant: {room}",
   found_room_refused: "Žádná místnost se nepředpokládá",
   found_room_assumed: "Předpokládá se: {room}",
+  ask_again: "Ptát se znovu",
+  found_asks_again: "Může se zeptat znovu",
   found_where: "Kam to patří?",
   leave_all_out: "Vynechat vše",
   add_source: "Přidat",
@@ -1085,7 +1087,7 @@ export const cs: Locale = {
   config_sources: "potřebuje položky jako github: development nebo github: leave_out",
   config_machines:
     "potřebuje záznamy jako switch.kitchen_socket: dishwasher, s hodnotou cooling, dishwasher, washing_machine nebo false",
-  config_assumed_rooms: "potřebuje položky s id zařízení a false",
+  config_assumed_rooms: "potřebuje položky s id zařízení a false nebo id oblasti",
   config_light_pairs:
     "potřebuje položky jako light.hall_switch: light.hall_lamp nebo false místo lampy",
   config_light_pair_twice: "obsahuje světlo, které už je v jiné položce",

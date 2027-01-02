@@ -26,16 +26,45 @@ export function activePairs(
   hass: HomeAssistant,
   config: Pick<FullHouseConfig, "light_pairs">,
   isShown: (id: string) => boolean,
-  assumed?: AssumedAreas,
 ): LightPairs {
   const pairs = Object.entries(config.light_pairs ?? {}).filter(
     (pair): pair is [string, string] =>
       typeof pair[1] === "string" &&
       isShown(pair[0]) &&
       isShown(pair[1]) &&
-      areaIdOf(hass, pair[0], assumed) === areaIdOf(hass, pair[1], assumed),
+      canShareRoom(hass, pair[0], pair[1]),
   );
   return Object.fromEntries(pairs);
+}
+
+/** Whether two lights can be one: not while Home Assistant has them in different areas. */
+export function canShareRoom(hass: HomeAssistant, first: string, second: string): boolean {
+  const [one, other] = [areaIdOf(hass, first), areaIdOf(hass, second)];
+  return !one || !other || one === other;
+}
+
+/**
+ * A pair is in one room. A part without an area of its own takes that of the other part, else one
+ * that is assumed for either, that of the switch first.
+ */
+export function sharedAreas(
+  hass: HomeAssistant,
+  pairs: LightPairs,
+  assumed: AssumedAreas,
+): AssumedAreas {
+  return Object.fromEntries(
+    Object.entries(pairs).flatMap(([switchId, lampId]) => {
+      const area =
+        areaIdOf(hass, switchId) ??
+        areaIdOf(hass, lampId) ??
+        areaIdOf(hass, switchId, assumed) ??
+        areaIdOf(hass, lampId, assumed);
+      if (!area) return [];
+      return [switchId, lampId]
+        .filter((id) => !areaIdOf(hass, id))
+        .map((id): [string, string] => [id, area]);
+    }),
+  );
 }
 
 /** The id under which an entity is shown: a lamp is part of the light of its switch. */

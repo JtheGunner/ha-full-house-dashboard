@@ -127,11 +127,17 @@ describe("a lamp and its switch", () => {
     expect(home.rooms.map(({ lightPairs }) => lightPairs)).toEqual([{}, LIGHT_PAIRS]);
   });
 
+  it("are one light in the room that only one of them has", () => {
+    const home = homeWith(lampWithSwitch("living", { lamp: { area: undefined } }));
+    expect(home.lightPairs).toEqual(LIGHT_PAIRS);
+    expect(home.rooms.map(({ lights }) => lights)).toEqual([[switchId]]);
+    expect(home.assumedAreas).toEqual({ [lampId]: "living" });
+  });
+
   it.each([
     ["without an entry", {}, {}],
     ["with false", { light_pairs: { [switchId]: false } }, {}],
     ["with another area", paired, { area: "hall" }],
-    ["with one of them without an area", paired, { area: undefined }],
   ])("are two lights %s", (_title, own, lamp) => {
     const home = homeWith(lampWithSwitch("living", { lamp }), own);
     expect(home.lightPairs).toEqual({});

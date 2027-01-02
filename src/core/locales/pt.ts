@@ -220,7 +220,7 @@ export const pt: Locale = {
   release: "Separar",
   pair_same: "Escolha duas luzes diferentes.",
   pair_taken: "Um dos dois já está associado. Separe primeiro esse par.",
-  pair_other_area: "Ambos têm de estar na mesma área, ou em nenhuma.",
+  pair_other_area: "Não é possível enquanto estiverem em áreas diferentes.",
   pages_note:
     "Todas as páginas deste painel. Algumas aparecem sozinhas assim que há o suficiente para mostrar; sem um nome seu, mantêm o habitual. O olho só oculta uma página na barra inferior.",
   pages_note_by_hand:
@@ -601,6 +601,8 @@ export const pt: Locale = {
   found_room_stored: "Guardado no Home Assistant: {room}",
   found_room_refused: "Nenhuma divisão é presumida",
   found_room_assumed: "Presumida: {room}",
+  ask_again: "Voltar a perguntar",
+  found_asks_again: "Pode voltar a ser perguntado",
   found_where: "A que tema pertence?",
   leave_all_out: "Excluir tudo",
   add_source: "Adicionar",
@@ -806,7 +808,8 @@ export const pt: Locale = {
   config_sources: "precisa de entradas como github: development ou github: leave_out",
   config_machines:
     "precisa de entradas como switch.kitchen_socket: dishwasher, com cooling, dishwasher, washing_machine ou false",
-  config_assumed_rooms: "precisa de entradas com o ID de um dispositivo e false",
+  config_assumed_rooms:
+    "precisa de entradas com o ID de um dispositivo e false ou o ID de uma área",
   config_light_pairs:
     "precisa de entradas como light.hall_switch: light.hall_lamp, ou false em vez do candeeiro",
   config_light_pair_twice: "contém uma luz que já está noutra entrada",

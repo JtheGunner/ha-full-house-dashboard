@@ -220,7 +220,7 @@ export const it: Locale = {
   release: "Scollega",
   pair_same: "Scegli due luci diverse.",
   pair_taken: "Uno dei due è già collegato. Scollega prima quella coppia.",
-  pair_other_area: "Entrambi devono essere nella stessa area, oppure in nessuna.",
+  pair_other_area: "Non è possibile finché sono in aree diverse.",
   pages_note:
     "Tutte le pagine di questa plancia. Alcune compaiono da sole quando c'è abbastanza da mostrare; senza un nome tuo mantengono quello abituale. L'occhio nasconde una pagina solo nella barra in basso.",
   pages_note_by_hand:
@@ -603,6 +603,8 @@ export const it: Locale = {
   found_room_stored: "Inserito in Home Assistant: {room}",
   found_room_refused: "Nessuna stanza presunta",
   found_room_assumed: "Presunta: {room}",
+  ask_again: "Chiedi di nuovo",
+  found_asks_again: "Si può chiedere di nuovo",
   found_where: "A quale tema appartiene?",
   leave_all_out: "Escludi tutto",
   add_source: "Aggiungi",
@@ -812,7 +814,7 @@ export const it: Locale = {
   config_sources: "deve contenere voci come github: development o github: leave_out",
   config_machines:
     "richiede voci come switch.kitchen_socket: dishwasher, con cooling, dishwasher, washing_machine o false",
-  config_assumed_rooms: "deve contenere voci con l'ID di un dispositivo e false",
+  config_assumed_rooms: "richiede voci con l’ID di un dispositivo e false o l’ID di un’area",
   config_light_pairs:
     "deve contenere voci come light.hall_switch: light.hall_lamp, oppure false al posto della lampada",
   config_light_pair_twice: "contiene una luce già presente in un'altra voce",

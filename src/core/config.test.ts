@@ -160,11 +160,11 @@ describe("the pairs of a lamp and its switch", () => {
 });
 
 describe("the rooms that are assumed", () => {
-  it("can be refused by device", () => {
-    expect(check({ assumed_rooms: { "0a1b2c": false } })).not.toThrow();
+  it("can be refused or accepted by device", () => {
+    expect(check({ assumed_rooms: { "0a1b2c": false, "3d4e5f": "hall" } })).not.toThrow();
   });
 
-  it.each([["0a1b2c"], [["0a1b2c"]], [{ "0a1b2c": "hall" }], [{ "0a1b2c": true }]])(
+  it.each([["0a1b2c"], [["0a1b2c"]], [{ "0a1b2c": "" }], [{ "0a1b2c": true }]])(
     "reject %j",
     (assumed_rooms) => {
       expect(check({ assumed_rooms })).toThrow("assumed_rooms needs entries of the id of a device");

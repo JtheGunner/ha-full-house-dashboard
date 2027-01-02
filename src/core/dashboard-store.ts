@@ -1,4 +1,4 @@
-import { answerOf } from "./answer";
+import { answerOf, messageOf } from "./answer";
 import { validateConfig, type FullHouseConfig, type PopupsConfig } from "./config";
 import { holdPlace } from "./hold-place";
 import { t } from "./i18n";
@@ -20,10 +20,7 @@ export class SaveError extends Error {
 
 function toSaveError(error: unknown, block?: object): SaveError {
   if (error instanceof SaveError) return error;
-  const message =
-    typeof error === "object" && error !== null && "message" in error
-      ? String(error.message)
-      : String(error);
+  const message = messageOf(error);
   return /not supported/i.test(message)
     ? new SaveError("yaml", message, block)
     : new SaveError("other", message);

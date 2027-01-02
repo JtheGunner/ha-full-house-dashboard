@@ -165,3 +165,12 @@ export const makeSwitchable = (
   id: string,
   isSwitchable: boolean,
 ): FullHouseConfig => put(config, "switchable", id, isSwitchable);
+
+/** Takes back what was said about the machine behind a switch, so that it may be asked again. */
+export function forgetMachine(config: FullHouseConfig, switchId: string): FullHouseConfig {
+  const machines = { ...config.topics?.machines };
+  delete machines[switchId];
+  const topics: TopicsConfig = { ...config.topics, machines };
+  if (Object.keys(machines).length === 0) delete topics.machines;
+  return changeSettings(config, { topics });
+}

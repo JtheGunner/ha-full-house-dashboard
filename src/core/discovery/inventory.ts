@@ -60,7 +60,7 @@ export function takeInventory(
     if (!hass.states[id]) return;
     const device = entry?.device_id ? hass.devices[entry.device_id] : undefined;
     const deviceArea = device?.area_id ?? assumed[device?.id ?? ""];
-    const fact = factOf(hass, id, entry, deviceArea, position++);
+    const fact = factOf(hass, id, entry, device?.area_id ?? assumed[id] ?? deviceArea, position++);
     const thingId = entry?.device_id ?? id;
     const isService = device?.entry_type === "service";
     const isDevice = Boolean(entry?.device_id);

@@ -43,12 +43,24 @@ interface Call {
   area_id?: string | null;
 }
 
-/** Home Assistant with its registry and the saved dashboard, and the card that shows both. */
-async function open(settings: Partial<FullHouseConfig> = {}, isAdmin = true) {
+/**
+ * Home Assistant with its registry and the saved dashboard, and the card that shows both. With
+ * `isLate`, the registry update arrives only with `update`.
+ */
+async function open(
+  settings: Partial<FullHouseConfig> = {},
+  { isAdmin = true, isLate = false, entities = ENTITIES } = {},
+) {
   const server = {
     saved: { type, ...settings } as FullHouseConfig,
     sent: [] as Call[],
     failure: {} as Record<string, unknown>,
+  };
+  const late: (() => void)[] = [];
+  const setArea = (area_id: string | null): void => {
+    const { hass } = element;
+    const lost = { ...hass!.devices.lost!, area_id };
+    element.hass = { ...hass!, devices: { ...hass!.devices, lost } };
   };
   const callWS = (async (call: Call) => {
     await Promise.resolve();
@@ -57,13 +69,13 @@ async function open(settings: Partial<FullHouseConfig> = {}, isAdmin = true) {
     if (call.type === "lovelace/config") return { strategy: structuredClone(server.saved) };
     if (call.type === "lovelace/config/save") server.saved = call.config!.strategy;
     if (call.type === "config/device_registry/update") {
-      const { hass } = element;
-      const lost = { ...hass!.devices.lost!, area_id: call.area_id! };
-      element.hass = { ...hass!, devices: { ...hass!.devices, lost } };
+      const apply = (): void => setArea(call.area_id!);
+      if (isLate) late.push(apply);
+      else apply();
     }
     return null;
   }) as HomeAssistant["callWS"];
-  const hass = { ...fixtureHass(AREAS, ENTITIES), user: { is_admin: isAdmin }, callWS };
+  const hass = { ...fixtureHass(AREAS, entities), user: { is_admin: isAdmin }, callWS };
   const element: FoundCard = await mount<FoundCard>("fh-found-card", {
     hass,
     config: { type: "", dashboard: server.saved },
@@ -83,7 +95,23 @@ async function open(settings: Partial<FullHouseConfig> = {}, isAdmin = true) {
     [...line()!.querySelectorAll(".label:not([aria-hidden])")].map((it) => it.textContent).join();
   const pressed = (): (string | null)[] =>
     [...line()!.querySelectorAll(".choices button")].map((it) => it.getAttribute("aria-pressed"));
-  return { element, server, press, line, text, pressed };
+  const update = async (): Promise<void> => {
+    for (const apply of late.splice(0)) apply();
+    await settle();
+  };
+  const showLeftOut = async (): Promise<void> => {
+    find<HTMLButtonElement>(element, "h2 button").click();
+    await element.updateComplete;
+  };
+  const buttons = (): string[] =>
+    [...line()!.querySelectorAll(".choices button")].map((it) => it.getAttribute("aria-label")!);
+  const disabled = (): boolean[] =>
+    [...line()!.querySelectorAll<HTMLButtonElement>(".choices button")].map((it) => it.disabled);
+  const problem = (): string => find(element, ".problem").textContent!;
+  return {
+    ...{ element, server, press, line, text, pressed, buttons, disabled, problem },
+    ...{ update, setArea, showLeftOut },
+  };
 }
 
 beforeEach(() => {
@@ -106,12 +134,15 @@ describe("a room that is assumed", () => {
     expect(server.sent).toEqual([]);
   });
 
-  it("is entered in Home Assistant when it is accepted, without touching the dashboard", async () => {
+  it("is entered in Home Assistant when it is accepted, and remembered", async () => {
     const { server, press, text, pressed } = await open();
     await press("Enter in Home Assistant");
-    expect(server.sent).toEqual([
-      { type: "config/device_registry/update", device_id: "lost", area_id: "hall" },
-    ]);
+    expect(server.sent[0]).toEqual({
+      type: "config/device_registry/update",
+      device_id: "lost",
+      area_id: "hall",
+    });
+    expect(server.saved.assumed_rooms).toEqual({ lost: "hall" });
     expect(text()).toBe("Entered in Home Assistant: Hall");
     expect(pressed()).toEqual(["true", "false"]);
   });
@@ -129,7 +160,7 @@ describe("a room that is assumed", () => {
     const { server, press, text } = await open();
     await press("Enter in Home Assistant");
     await press("Not there");
-    expect(server.sent[1]).toMatchObject({ device_id: "lost", area_id: null });
+    expect(server.sent[2]).toMatchObject({ device_id: "lost", area_id: null });
     expect(server.saved.assumed_rooms).toEqual({ lost: false });
     expect(text()).toBe("No room is assumed");
   });
@@ -141,19 +172,46 @@ describe("a room that is assumed", () => {
     expect(pressed()).toEqual(["false", "true"]);
     await press("Enter in Home Assistant");
     expect(server.sent[0]).toMatchObject({ device_id: "lost", area_id: "hall" });
-    expect(server.saved.assumed_rooms).toBeUndefined();
+    expect(server.saved.assumed_rooms).toEqual({ lost: "hall" });
+  });
+
+  it("is taken out again also before Home Assistant shows it", async () => {
+    const { server, press, text, update } = await open({}, { isLate: true });
+    await press("Enter in Home Assistant");
+    await press("Not there");
+    expect(server.sent.filter((call) => "area_id" in call).map((call) => call.area_id)).toEqual([
+      "hall",
+      null,
+    ]);
+    await update();
+    expect(text()).toBe("No room is assumed");
+  });
+
+  it("never touches another area that somebody has set", async () => {
+    const { server, press, setArea, disabled, element } = await open({}, { isLate: true });
+    await press("Enter in Home Assistant");
+    setArea("bath");
+    await element.updateComplete;
+    // The button that was pressed last stays able to take the focus.
+    expect(disabled()).toEqual([false, true]);
+    await press("Not there");
+    expect(server.sent.filter((call) => "area_id" in call)).toHaveLength(1);
   });
 
   it("says so when Home Assistant refuses it", async () => {
-    const { server, press, line, pressed } = await open();
-    server.failure["config/device_registry/update"] = new Error("Unauthorized");
+    const { server, press, line, pressed, problem } = await open();
+    server.failure["config/device_registry/update"] = {
+      code: "unauthorized",
+      message: "Unauthorized",
+    };
     await press("Enter in Home Assistant");
+    expect(problem()).toContain("Not saved: Unauthorized");
     expect(line()!.classList.contains("warning")).toBe(true);
     expect(pressed()).toEqual(["false", "false"]);
   });
 
   it("is no business of others than administrators", async () => {
-    const { line } = await open({}, false);
+    const { line } = await open({}, { isAdmin: false });
     expect(line()).toBeUndefined();
   });
 
@@ -163,6 +221,91 @@ describe("a room that is assumed", () => {
     await press("Not there");
     const lines = toYaml({ assumed_rooms: { lost: false } }, "  ");
     expect(find(element, "pre").textContent).toBe(lines);
+  });
+
+  it("is entered, without a warning, where the dashboard is a file", async () => {
+    const { element, server, press, text, line } = await open();
+    server.failure["lovelace/config/save"] = { message: "Not supported" };
+    await press("Enter in Home Assistant");
+    expect(text()).toBe("Entered in Home Assistant: Hall");
+    expect(line()!.classList.contains("warning")).toBe(false);
+    const lines = toYaml({ assumed_rooms: { lost: "hall" } }, "  ");
+    expect(find(element, "pre").textContent).toBe(lines);
+  });
+
+  it("is entered without a warning after a refusal that waits for the file", async () => {
+    const { server, press, line } = await open();
+    server.failure["lovelace/config/save"] = { message: "Not supported" };
+    await press("Not there");
+    expect(line()!.classList.contains("warning")).toBe(true);
+    await press("Enter in Home Assistant");
+    expect(line()!.classList.contains("warning")).toBe(false);
+  });
+});
+
+describe("a room that was accepted", () => {
+  const moved = [sensor("lost", "lost", "Lost", "hall"), ENTITIES[1]!];
+
+  beforeEach(() => {
+    store.relations = [];
+  });
+
+  it("stays with both answers after a reload, and can be taken back", async () => {
+    const { server, press, text, pressed } = await open(
+      { assumed_rooms: { lost: "hall" } },
+      { entities: moved },
+    );
+    expect(text()).toBe("Entered in Home Assistant: Hall");
+    expect(pressed()).toEqual(["true", "false"]);
+    await press("Not there");
+    expect(server.sent[0]).toMatchObject({ device_id: "lost", area_id: null });
+    expect(server.saved.assumed_rooms).toEqual({ lost: false });
+    expect(text()).toBe("No room is assumed");
+  });
+
+  it.each([
+    ["another area", [sensor("lost", "lost", "Lost", "bath"), ENTITIES[1]!]],
+    ["no area", ENTITIES],
+  ])("means nothing once Home Assistant has %s", async (_, entities) => {
+    const { line } = await open({ assumed_rooms: { lost: "hall" } }, { entities });
+    expect(line()).toBeUndefined();
+  });
+
+  it("is assumed anew where Home Assistant has no area any more", async () => {
+    store.relations = [IN_HALL];
+    const { text, pressed } = await open({ assumed_rooms: { lost: "bath" } });
+    expect(text()).toBe("Hall, because it goes with Stairs");
+    expect(pressed()).toEqual(["false", "false"]);
+  });
+});
+
+describe("a refusal whose relation is gone", () => {
+  beforeEach(() => {
+    store.relations = [];
+  });
+
+  it("can only be forgotten", async () => {
+    const { server, press, text, buttons, disabled, showLeftOut } = await open({
+      assumed_rooms: { lost: false },
+    });
+    await showLeftOut();
+    expect(text()).toBe("No room is assumed");
+    expect(buttons()).toEqual(["Ask again: Lost"]);
+    await press("Ask again");
+    expect(server.saved.assumed_rooms).toBeUndefined();
+    expect(server.sent.map((call) => call.type)).toEqual(["lovelace/config/save"]);
+    expect(text()).toBe("May be asked about again");
+    expect(disabled()).toEqual([false]);
+  });
+
+  it("leaves an empty list to copy where the dashboard is a file", async () => {
+    const { element, server, press, showLeftOut } = await open({
+      assumed_rooms: { lost: false },
+    });
+    server.failure["lovelace/config/save"] = { message: "Not supported" };
+    await showLeftOut();
+    await press("Ask again");
+    expect(find(element, "pre").textContent).toBe("  assumed_rooms: {}");
   });
 });
 

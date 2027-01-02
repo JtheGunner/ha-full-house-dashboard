@@ -1,11 +1,9 @@
-import type { AssumedRoom } from "../assumed-rooms";
 import { entityIdSet, type FullHouseConfig } from "../config";
 import type { Question } from "../discovery/abilities";
 import type { Discovery } from "../discovery/discovery";
 import type { Thing } from "../discovery/inventory";
 import { topicOf } from "../discovery/layout";
 import type { FieldName } from "../discovery/meanings";
-import type { MachineBehind } from "../discovery/plug-machines";
 import { browsersOf } from "../home-model";
 import { t, type LocaleKey } from "../i18n";
 import type { PairableLights } from "../light-pairs";
@@ -22,9 +20,14 @@ import {
 } from "../topics-edit";
 import type { HomeAssistant } from "../types";
 import { fieldChoicesOf, fieldStateOf, fieldText } from "./field-choices";
-import { machineChoicesOf, machineStateOf, machineText } from "./machine-lines";
+import {
+  machineChoicesOf,
+  machineStateOf,
+  machineText,
+  type MachineSubject,
+} from "./machine-lines";
 import { pairChoicesOf, pairStateOf, pairText } from "./pair-choices";
-import { roomChoicesOf, roomStateOf, roomText } from "./room-lines";
+import { roomChoicesOf, roomStateOf, roomText, type RoomSubject } from "./room-lines";
 import { indexOf, isBrowser, isMissingInToday, placeName, placeOf } from "./places";
 
 /** What a line stands for, and what its buttons change. */
@@ -62,9 +65,9 @@ export interface Subject {
   /** A lamp and the switch that may give it its power. */
   pair?: PairableLights;
   /** A plug and the machine that is probably behind it. */
-  machine?: MachineBehind;
+  machine?: MachineSubject;
   /** A device without a room, and the one that is assumed. */
-  room?: AssumedRoom;
+  room?: RoomSubject;
   /** Whether a field or source is in question, instead of having one button for the opposite. */
   isSuggestion?: boolean;
   /** The sources of a person, or the people a helper or a device may belong to. */
@@ -91,6 +94,8 @@ export interface LineState {
     | "recognised"
     | "accepted";
   isUsed?: boolean;
+  /** The page has written the room into Home Assistant, which does not show it yet. */
+  isWritten?: boolean;
   /** Which of the options applies; none where the dashboard decides. Of a source, its field. */
   option?: string;
 }
@@ -112,6 +117,8 @@ export interface Choice {
   asks?: Choice[];
   /** What it changes in Home Assistant itself, before the settings. */
   apply?: (hass: HomeAssistant) => Promise<void>;
+  /** The settings only remember what `apply` did: without them it is done all the same. */
+  isDoneByApply?: boolean;
   change: (config: FullHouseConfig) => FullHouseConfig;
 }
 
@@ -291,7 +298,7 @@ export function changedText(
 ): string {
   const { is, isUsed, option } = state;
   if (subject.pair) return pairText(hass, state);
-  if (subject.machine) return machineText(hass, state);
+  if (subject.machine) return machineText(hass, subject.machine, state);
   if (subject.room) return roomText(hass, config, subject.room, state);
   switch (is) {
     case "shown":

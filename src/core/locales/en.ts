@@ -235,7 +235,7 @@ export const en = {
   release: "Release",
   pair_same: "Choose two different lights.",
   pair_taken: "One of the two is connected already. Release that pair first.",
-  pair_other_area: "Both must be in the same area, or both in none.",
+  pair_other_area: "Not possible while they are in different areas.",
   // In the settings above the list of all pages; the other two after "Take control".
   pages_note:
     "All pages of this dashboard. Some appear by themselves as soon as there is enough for them; without a name of your own, they keep the usual one. The eye only hides a page in the bar at the bottom.",
@@ -724,7 +724,6 @@ export const en = {
   // What applies to a lamp and its switch after an answer.
   found_connected: "Now one light",
   found_apart: "Not connected",
-  // Devices without a room, and the one in which they seem to be. {device} is in that room already.
   // What the power of a smart plug looks like. The texts are below the name of the plug.
   machine_cooling: "Refrigerator or freezer",
   machine_dishwasher: "Dishwasher",
@@ -737,6 +736,7 @@ export const en = {
     "Is a washing machine plugged in here? Its power looks like it. If so, its card has no switch, because one tap could stop a program.",
   is_machine: "Yes",
   is_no_machine: "No",
+  // Devices without a room, and the one in which they seem to be. {device} is in that room already.
   found_rooms: "Room assumed",
   found_rooms_note:
     "These devices have no room in Home Assistant, but their past tells where they are. For now only this dashboard shows them there.",
@@ -746,6 +746,10 @@ export const en = {
   found_room_stored: "Entered in Home Assistant: {room}",
   found_room_refused: "No room is assumed",
   found_room_assumed: "Assumed in {room}",
+  // Forgets that the user has said no to a room or a machine.
+  ask_again: "Ask again",
+  // Below the name of a device or a switch, after "ask_again".
+  found_asks_again: "May be asked about again",
   found_where: "Where does it belong?",
   leave_all_out: "Leave all out",
   add_source: "Add",
@@ -960,7 +964,7 @@ export const en = {
   config_sources: "needs entries such as github: development or github: leave_out",
   config_machines:
     "needs entries such as switch.kitchen_socket: dishwasher, with cooling, dishwasher, washing_machine or false",
-  config_assumed_rooms: "needs entries of the id of a device and false",
+  config_assumed_rooms: "needs entries of the id of a device and false or the id of an area",
   config_light_pairs:
     "needs entries such as light.hall_switch: light.hall_lamp, or false in place of the lamp",
   config_light_pair_twice: "contains a light that is in another entry already",

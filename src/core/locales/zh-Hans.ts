@@ -209,7 +209,7 @@ export const zhHans: Locale = {
   release: "解除",
   pair_same: "请选择两个不同的灯。",
   pair_taken: "其中一个已被关联。请先解除那一对。",
-  pair_other_area: "两者必须位于同一区域，或都不属于任何区域。",
+  pair_other_area: "两者位于不同区域时无法关联。",
   pages_note:
     "此仪表盘的所有页面。内容足够时，部分页面会自动出现；未填写名称时使用默认名称。眼睛图标只会在底部的导航栏中隐藏页面。",
   pages_note_by_hand:
@@ -571,6 +571,8 @@ export const zhHans: Locale = {
   found_room_stored: "已保存到 Home Assistant：{room}",
   found_room_refused: "不推测房间",
   found_room_assumed: "推测：{room}",
+  ask_again: "再次询问",
+  found_asks_again: "可以再次询问",
   found_where: "它属于哪个领域？",
   leave_all_out: "全部排除",
   add_source: "添加",
@@ -747,7 +749,7 @@ export const zhHans: Locale = {
   config_sources: "需要 github: development 或 github: leave_out 等条目",
   config_machines:
     "需要类似 switch.kitchen_socket: dishwasher 的条目，值为 cooling、dishwasher、washing_machine 或 false",
-  config_assumed_rooms: "需要由设备 ID 和 false 组成的条目",
+  config_assumed_rooms: "需要由设备 ID 和 false 或区域 ID 组成的条目",
   config_light_pairs: "需要 light.hall_switch: light.hall_lamp 之类的条目，或用 false 代替灯",
   config_light_pair_twice: "包含已在另一条目中的灯",
   config_hints: "需要 leave_out 条目",

@@ -20,6 +20,8 @@ interface Made {
   sets: ReadonlySet<string>;
   change: Change;
   isSaved: boolean;
+  /** Whether it is done without being saved, see `Choice`. */
+  isDoneByApply: boolean;
   /** Its place in the order of all choices. */
   at: number;
 }
@@ -130,7 +132,8 @@ export class FoundSession {
 
   /** Whether the choice with this key failed, or waits to be copied into a file. */
   hasProblem(key: string, sets: string[] = [key]): boolean {
-    const isWaiting = (made: Made): boolean => sets.some((it) => made.sets.has(it));
+    const isWaiting = (made: Made): boolean =>
+      !made.isDoneByApply && sets.some((it) => made.sets.has(it));
     return this.hasFailed(key) || (this.isFile && this.made.some(isWaiting));
   }
 
@@ -154,16 +157,13 @@ export class FoundSession {
     const config = this.configOf(dashboard);
     // A dashboard that was taken over earlier may not have the block yet, so it is there as a whole.
     if (this.isBlock) return toYaml({ [SETTINGS_KEY]: config });
-    // With the indentation it has below `strategy`.
-    const { topics, light_pairs, assumed_rooms } = config;
-    return toYaml(
-      {
-        ...((topics || !(light_pairs || assumed_rooms)) && { topics: topics ?? {} }),
-        ...(light_pairs && { light_pairs }),
-        ...(assumed_rooms && { assumed_rooms }),
-      },
-      "  ",
-    );
+    // With the indentation it has below `strategy`. A setting of which nothing is left has to
+    // replace the one in the file.
+    const parts = (["topics", "light_pairs", "assumed_rooms"] as const).flatMap((key) => {
+      const value = config[key] ?? (dashboard[key] && {});
+      return value ? [[key, value]] : [];
+    });
+    return toYaml(parts.length > 0 ? Object.fromEntries(parts) : { topics: {} }, "  ");
   }
 
   /**
@@ -178,10 +178,12 @@ export class FoundSession {
       setting,
       sets = [key],
       apply,
+      isDoneByApply = false,
     }: {
       setting?: string | undefined;
       sets?: string[];
       apply?: ((hass: HomeAssistant) => Promise<void>) | undefined;
+      isDoneByApply?: boolean | undefined;
     } = {},
   ): Promise<void> {
     const made: Made = {
@@ -190,6 +192,7 @@ export class FoundSession {
       sets: new Set(sets),
       change,
       isSaved: false,
+      isDoneByApply,
       at: this.count++,
     };
     // An earlier choice of the same setting stays until this one is saved: it applies again if that fails.
@@ -218,6 +221,7 @@ export class FoundSession {
       if (error instanceof SaveError && error.reason === "yaml") {
         this.isFile = true;
         this.isBlock = error.block !== undefined;
+        this.replaceEarlier(made);
       } else {
         this.drop(made);
         const message = error instanceof Error ? error.message : String(error);

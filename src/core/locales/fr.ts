@@ -224,7 +224,7 @@ export const fr: Locale = {
   release: "Dissocier",
   pair_same: "Choisissez deux lumières différentes.",
   pair_taken: "L'un des deux est déjà associé. Dissociez d'abord cette paire.",
-  pair_other_area: "Les deux doivent être dans la même pièce, ou dans aucune.",
+  pair_other_area: "Impossible tant qu’ils sont dans des pièces différentes.",
   pages_note:
     "Toutes les pages de ce tableau de bord. Certaines apparaissent d'elles-mêmes dès qu'il y a assez à montrer ; sans nom choisi, elles gardent le nom habituel. L'œil ne masque une page que dans la barre du bas.",
   pages_note_by_hand:
@@ -607,6 +607,8 @@ export const fr: Locale = {
   found_room_stored: "Enregistré dans Home Assistant : {room}",
   found_room_refused: "Aucune pièce n'est supposée",
   found_room_assumed: "Supposé : {room}",
+  ask_again: "Redemander",
+  found_asks_again: "La question peut être reposée",
   found_where: "Où le classer ?",
   leave_all_out: "Tout exclure",
   add_source: "Ajouter",
@@ -818,7 +820,8 @@ export const fr: Locale = {
   config_sources: "doit contenir des entrées comme github: development ou github: leave_out",
   config_machines:
     "a besoin d'entrées comme switch.kitchen_socket: dishwasher, avec cooling, dishwasher, washing_machine ou false",
-  config_assumed_rooms: "doit contenir des entrées formées de l'ID d'un appareil et de false",
+  config_assumed_rooms:
+    "nécessite des entrées composées de l’identifiant d’un appareil et de false ou de l’identifiant d’une pièce",
   config_light_pairs:
     "doit contenir des entrées comme light.hall_switch: light.hall_lamp, ou false à la place de la lampe",
   config_light_pair_twice: "contient une lumière qui figure déjà dans une autre entrée",

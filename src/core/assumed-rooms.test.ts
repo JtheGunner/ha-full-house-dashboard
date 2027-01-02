@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
 import {
+  acceptRoom,
   allowRoom,
   areaIdOf,
   areasAmong,
@@ -74,6 +75,13 @@ describe("the room of a device that has none", () => {
     expect(assumedRooms(home(), [between])).toEqual([]);
   });
 
+  it("is neither told by something hidden nor assumed for it", () => {
+    expect(assumedRooms(home(), [IN_HALL], ["binary_sensor.hall"])).toEqual([]);
+    expect(assumedRooms(home(), [IN_HALL], [{ entity: "light.lost" }])).toEqual([]);
+    const hidden = { ...CONFIG, hide: ["binary_sensor.hall"] };
+    expect(buildHome(home(), hidden, [IN_HALL]).assumedAreas).toBeUndefined();
+  });
+
   it("is not told by something that has no room itself, or that is gone", () => {
     const hass = home(entity("binary_sensor.other", "other"));
     expect(assumedRooms(hass, [together("light.lost", "binary_sensor.other")])).toEqual([]);
@@ -97,6 +105,37 @@ describe("a home with assumed rooms", () => {
   });
 });
 
+describe("a pair of lights with assumed rooms", () => {
+  const paired = { ...CONFIG, light_pairs: { "light.switch": "light.lost" } };
+  const hass = (area?: string) => home(entity("light.switch", "switch", area));
+  const lightsOf = (built: ReturnType<typeof buildHome>) =>
+    built.rooms.filter(({ lights }) => lights.length > 0).map(({ id, lights }) => [id, lights]);
+
+  it("is one light in the room that is assumed for one of its parts", () => {
+    const built = buildHome(hass(), paired, [IN_HALL]);
+    expect(built.lightPairs).toEqual(paired.light_pairs);
+    expect(lightsOf(built)).toEqual([["hall", ["light.switch"]]]);
+    expect(areaIdOf(hass(), "light.switch", built.assumedAreas)).toBe("hall");
+  });
+
+  it("takes the room that one part really has before an assumed one", () => {
+    const built = buildHome(hass("bath"), paired, [IN_HALL]);
+    expect(lightsOf(built)).toEqual([["bath", ["light.switch"]]]);
+    expect(areaIdOf(hass("bath"), "light.lost", built.assumedAreas)).toBe("bath");
+  });
+
+  it("is where the switch is assumed when each part seems to be elsewhere", () => {
+    const both = [IN_HALL, together("light.switch", "binary_sensor.bath")];
+    expect(lightsOf(buildHome(hass(), paired, both))).toEqual([["bath", ["light.switch"]]]);
+  });
+
+  it("stays without a room while neither part has one", () => {
+    const built = buildHome(hass(), paired);
+    expect(built.lightPairs).toEqual(paired.light_pairs);
+    expect(built.assumedAreas).toBeUndefined();
+  });
+});
+
 describe("a refusal", () => {
   it("counts for its device alone and can be taken back", () => {
     const refused = refuseRoom(refuseRoom(CONFIG, "other"), "lost");
@@ -104,6 +143,12 @@ describe("a refusal", () => {
     expect(areasAmong(assumedRooms(home(), [IN_HALL]), refused)).toEqual({});
     expect(isRefused(allowRoom(refused, "lost"), "other")).toBe(true);
     expect(allowRoom(allowRoom(refused, "lost"), "other")).toEqual(CONFIG);
+  });
+
+  it("is replaced by the room that is accepted", () => {
+    const accepted = acceptRoom(refuseRoom(CONFIG, "lost"), "lost", "hall");
+    expect(accepted.assumed_rooms).toEqual({ lost: "hall" });
+    expect(isRefused(accepted, "lost")).toBe(false);
   });
 });
 
@@ -125,8 +170,22 @@ describe("an accepted room", () => {
   });
 
   it("fails loudly without a connection or when it is refused", async () => {
-    await expect(storeRoom(home(), "lost", "hall")).rejects.toThrow("no connection");
-    const callWS = () => Promise.reject(new Error("unauthorized"));
-    await expect(storeRoom({ ...home(), callWS }, "lost", "hall")).rejects.toThrow("unauthorized");
+    await expect(storeRoom(home(), "lost", "hall")).rejects.toThrow(
+      "Home Assistant cannot be reached.",
+    );
+    // Home Assistant refuses with this, which is no `Error`.
+    const callWS = () => Promise.reject({ code: "unauthorized", message: "Unauthorized" });
+    await expect(storeRoom({ ...home(), callWS }, "lost", "hall")).rejects.toThrow("Unauthorized");
+  });
+
+  it("fails loudly when Home Assistant does not answer", async () => {
+    vi.useFakeTimers();
+    const callWS = <T>(): Promise<T> => new Promise<T>(() => undefined);
+    const failed = expect(storeRoom({ ...home(), callWS }, "lost", "hall")).rejects.toThrow(
+      "Home Assistant does not answer.",
+    );
+    await vi.advanceTimersByTimeAsync(15_000);
+    await failed;
+    vi.useRealTimers();
   });
 });
