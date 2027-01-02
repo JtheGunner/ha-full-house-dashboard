@@ -739,9 +739,9 @@ export const en = {
   is_machine: "Yes",
   is_no_machine: "No",
   // Devices without a room, and the one in which they seem to be. {device} is in that room already.
-  found_rooms: "Room assumed",
+  found_rooms: "Room suggested",
   found_rooms_note:
-    "The past tells where these devices are, although they had no room in Home Assistant. What you do not enter there is known to this dashboard alone.",
+    "The past suggests where these devices are; in Home Assistant they had no room. What you do not enter there is known to this dashboard alone. A line with “Perhaps” is a question and counts only once you enter the room.",
   found_room_reason: "{room}, because it goes with {device}",
   // The same, but not sure enough to count without an answer.
   found_room_maybe: "Perhaps {room}: it seems to go with {device}",
@@ -753,6 +753,8 @@ export const en = {
     "Entered in Home Assistant: {room}. To take it back here later, copy the lines below into the file first.",
   found_room_refused: "No room is assumed",
   found_room_assumed: "Assumed in {room}",
+  // After the answer, until Home Assistant shows the area. Claims nothing about what is assumed meanwhile.
+  found_room_pending: "Not in Home Assistant yet: {room}",
   // Forgets that the user has said no to a room or a machine.
   ask_again: "Ask again",
   // Below the name of a device or a switch, after "ask_again".
