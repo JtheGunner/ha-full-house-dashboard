@@ -1003,7 +1003,7 @@ export class FullHousePopup extends LitElement {
       .filter((id) => !isHiddenValue(hass, discovery, id))
       .filter((id) => !isSecret(id))
       // Where a vehicle or an animal is stands nowhere but as "at home" or "away".
-      .filter((id) => !tracked?.places.has(id) && !this.hidesPlace(hass, id))
+      .filter((id) => !this.hidesPlace(hass, id))
       .map((id) => hass.entities[id]!);
     const offered = everydayEntities(hass, entries);
     if (tracked?.kind === "vehicle") {

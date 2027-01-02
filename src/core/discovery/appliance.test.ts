@@ -3,6 +3,7 @@ import { fixtureHass, type FixtureEntity } from "../../../test/fixture";
 import { buildHome, type Room } from "../home-model";
 import { trackedDevice } from "./appliance";
 import { discoveryOf } from "./discovery";
+import { hidesPlace } from "../topics/presence";
 
 interface Kind {
   deviceClass?: string;
@@ -216,11 +217,14 @@ describe("a vehicle", () => {
 
   it("knows what would give its place away", () => {
     const hass = fixtureHass({ room: "Room" }, [charge, ...REST]);
-    const device = trackedDevice(hass, "sensor.device_battery_level");
-    expect([device?.kind, [...device!.places], device?.controls]).toEqual([
-      "vehicle",
-      ["device_tracker.device_location", "sensor.device_address"],
-      ["climate.device_cabin", "lock.device_doors"],
+    expect(trackedDevice(hass, "sensor.device_battery_level")).toEqual({
+      kind: "vehicle",
+      controls: ["climate.device_cabin", "lock.device_doors"],
+    });
+    const nobody = { presence: { companions: [] } };
+    expect(Object.keys(hass.entities).filter((id) => hidesPlace(hass, nobody, id))).toEqual([
+      "device_tracker.device_location",
+      "sensor.device_address",
     ]);
   });
 });

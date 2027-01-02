@@ -149,7 +149,7 @@ const isUsedDaily = ({ domain, key, category }: Fact): boolean =>
 export function trackedDevice(
   hass: HomeAssistant,
   entityId: string,
-): { kind: "vehicle" | "animal"; places: ReadonlySet<string>; controls: string[] } | undefined {
+): { kind: "vehicle" | "animal"; controls: string[] } | undefined {
   const device = hass.entities[entityId]?.device_id;
   if (!device) return undefined;
   const facts = factsOf(
@@ -160,7 +160,6 @@ export function trackedDevice(
   return (
     kind && {
       kind,
-      places: new Set(facts.filter(tellsPlace).map(({ id }) => id)),
       controls: facts.filter(isUsedDaily).map(({ id }) => id),
     }
   );

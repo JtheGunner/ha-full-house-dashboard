@@ -1966,6 +1966,36 @@ describe("the popup of a vehicle", () => {
   });
 });
 
+describe("the popup of a vehicle whose tracker is assigned to a person", () => {
+  const of = (id: string, key: string, more: Partial<FixtureEntity> = {}): FixtureEntity => ({
+    ...{ id, key, device: "car", ...more },
+  });
+  const hass = fixtureHass({}, [
+    of("sensor.car_energy", "energy", {
+      state: "12",
+      attributes: { device_class: "energy", unit_of_measurement: "kWh" },
+    }),
+    of("sensor.car_odometer", "odometer", { attributes: { device_class: "distance" } }),
+    of("sensor.car_address", "address", { state: "Somewhere 1" }),
+    of("device_tracker.car", "location", { state: "Work", attributes: { source_type: "gps" } }),
+    { id: "person.ada", state: "Work", attributes: { device_trackers: ["device_tracker.car"] } },
+  ]);
+
+  it("names no place, whichever way it is opened", async () => {
+    for (const target of [
+      { title: "Car", icon: "mdi:car", readings: ["sensor.car_energy"] },
+      { entityId: "sensor.car_energy" },
+      { entityId: "sensor.car_address" },
+      { entityId: "device_tracker.car" },
+    ]) {
+      const popup = await open(hass, target);
+      const rows = findAll<EmbeddedCard>(popup, "fh-embedded-card").map(({ config }) => config);
+      const all = JSON.stringify([rows, everythingIn(popup)]);
+      expect(all).not.toMatch(/Somewhere|Work|car_address|device_tracker/);
+    }
+  });
+});
+
 describe("the popup of a phone that counts no steps", () => {
   const of = (id: string, more: Partial<FixtureEntity> = {}): FixtureEntity => ({
     id,

@@ -22076,7 +22076,6 @@ function um(e, t) {
 	let r = Cm(e, Object.values(e.entities).filter(({ device_id: e }) => e === n)), i = Ad(r);
 	return i && {
 		kind: i,
-		places: new Set(r.filter(lf).map(({ id: e }) => e)),
 		controls: r.filter(Em).map(({ id: e }) => e)
 	};
 }
@@ -27506,7 +27505,7 @@ function jE(e, t) {
 	return n === void 0 ? D(e, "not_sure") : tr(D(e, n ? "at_home" : "away"));
 }
 var ME, NE, PE, FE, IE, LE, RE, zE, eD, tD, nD, rD, iD, aD, oD = e((() => {
-	tx(), cS(), uf(), O(), N(), NE = ME = 864e5, PE = ({ attributes: { source_type: e, entity_id: t } }) => e === "gps" && !Array.isArray(t), FE = (e) => e.filter(({ problem: e }) => !e), IE = (e) => e.every(({ isHome: t }) => t === e[0]?.isHome) ? e.find(({ isUsed: e }) => e) ?? e[0] : void 0, LE = (e, { presence: t, layout: n }, r, i = /* @__PURE__ */ new Date()) => RE({
+	Dm(), tx(), cS(), uf(), O(), N(), NE = ME = 864e5, PE = ({ attributes: { source_type: e, entity_id: t } }) => e === "gps" && !Array.isArray(t), FE = (e) => e.filter(({ problem: e }) => !e), IE = (e) => e.every(({ isHome: t }) => t === e[0]?.isHome) ? e.find(({ isUsed: e }) => e) ?? e[0] : void 0, LE = (e, { presence: t, layout: n }, r, i = /* @__PURE__ */ new Date()) => RE({
 		presence: t,
 		layout: n
 	}).map((n) => kE(e, n, t, r, i)), RE = ({ presence: e, layout: t }) => e.persons.filter(({ id: e }) => t.people.includes(e)), zE = (e) => [...new Set(e.filter(({ chosen: e }) => e === void 0).flatMap(sS))], eD = (e) => e.flatMap((e) => [...sS(e), ...e.chosen ? [e.chosen] : []]), tD = (e, t) => t.map((t) => {
@@ -27524,10 +27523,10 @@ var ME, NE, PE, FE, IE, LE, RE, zE, eD, tD, nD, rD, iD, aD, oD = e((() => {
 	}, rD = (e, { presence: t }, n) => {
 		let r = e.entities[n]?.device_id;
 		return r ? t.companions.find(({ thing: e }) => e === r) : void 0;
-	}, iD = (e, t, n) => rD(e, t, n) !== void 0 && (lf({
+	}, iD = (e, t, n) => (lf({
 		domain: k(n),
 		key: E8(e, n)
-	}) || e.states[n]?.attributes.latitude !== void 0), aD = (e, { presence: t }) => t.companions.filter(({ isShown: e }) => e).map(({ id: t, kind: n }) => ({
+	}) || e.states[n]?.attributes.latitude !== void 0) && (rD(e, t, n) !== void 0 || um(e, n) !== void 0), aD = (e, { presence: t }) => t.companions.filter(({ isShown: e }) => e).map(({ id: t, kind: n }) => ({
 		entity: t,
 		name: V(e, t),
 		text: jE(e, t),
@@ -46119,7 +46118,7 @@ var Hi = [
 				listed: a.slice(0, __),
 				rest: [...a.slice(__), ...o]
 			};
-		}(e, [...f].filter((e) => !u.includes(e) && !d.includes(e) && !p.includes(e)).filter((e) => !this.isReadOnly || Mr(e)).filter((t) => !hS(e, h, t)).filter((e) => !g(e)).filter((t) => !m?.places.has(t) && !this.hidesPlace(e, t)).map((t) => e.entities[t]));
+		}(e, [...f].filter((e) => !u.includes(e) && !d.includes(e) && !p.includes(e)).filter((e) => !this.isReadOnly || Mr(e)).filter((t) => !hS(e, h, t)).filter((e) => !g(e)).filter((t) => !this.hidesPlace(e, t)).map((t) => e.entities[t]));
 		if (m?.kind === "vehicle") {
 			let e = (e) => m.controls.includes(e), t = _.rest.filter(e);
 			return {

@@ -18,7 +18,7 @@ With --calls-eager, calls are also made as soon as the entities are there. This 
 so it is for the calls that a run without it left open; what is settled in the output stays.
 
 `match` says whether the entity was just as recorded ("exact") or only of the same kind, in another
-state ("similar"). Calls without a line were not testable: call_results.py tells why.
+state ("similar"). Calls without a line were not testable: run_call_checks.py tells why.
 """
 
 import asyncio

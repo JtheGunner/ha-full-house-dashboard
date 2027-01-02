@@ -1,3 +1,4 @@
+import { trackedDevice } from "../discovery/appliance";
 import { wordsOf } from "../discovery/dates";
 import { sourcesOf, type Companion, type Person, type Presence } from "../discovery/people";
 import { tellsPlace } from "../discovery/tracked";
@@ -233,15 +234,19 @@ export const companionWith = (
   return device ? presence.companions.find(({ thing }) => thing === device) : undefined;
 };
 
-/** Whether an entity would say where a vehicle or an animal is, in its state, past or attributes. */
+/**
+ * Whether an entity would say where a vehicle or an animal is, in its state, past or attributes.
+ * Also of one that does not stand with the people, because its tracker is assigned to one of them.
+ */
 export const hidesPlace = (
   hass: HomeAssistant,
   discovery: { presence: Pick<Presence, "companions"> },
   entityId: string,
 ): boolean =>
-  companionWith(hass, discovery, entityId) !== undefined &&
   (tellsPlace({ domain: domainOf(entityId), key: wordsOf(hass, entityId) }) ||
-    hass.states[entityId]?.attributes.latitude !== undefined);
+    hass.states[entityId]?.attributes.latitude !== undefined) &&
+  (companionWith(hass, discovery, entityId) !== undefined ||
+    trackedDevice(hass, entityId) !== undefined);
 
 /** At home or away and nothing else, because everybody in the home reads it: no zone, no place. */
 export function companionText(hass: HomeAssistant, id: string): string {
