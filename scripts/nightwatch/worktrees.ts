@@ -87,11 +87,16 @@ export function worktreesOf(repository: string, folder: string, run: Run) {
       // Asked for now: later a file in the worktree could name another repository.
       const ask = ["git", "-C", path, "rev-parse", "--absolute-git-dir"];
       const gitFolder = (await outputOf(run, ask)).trim();
+      // A file in that folder names the repository, whose settings can name programs. Whoever works in
+      // the worktree may be able to write to it, so it has no say.
+      const askCommon = ["rev-parse", "--path-format=absolute", "--git-common-dir"];
+      const environment = { ...process.env, GIT_COMMON_DIR: (await git(...askCommon)).trim() };
       if (hasPackages) await addPackages(path);
       const place = [`--git-dir=${gitFolder}`, `--work-tree=${path}`];
       return {
         path,
-        git: (...args) => outputOf(run, ["git", ...SAFE, ...place, ...args], { folder: path }),
+        git: (...args) =>
+          outputOf(run, ["git", ...SAFE, ...place, ...args], { folder: path, environment }),
       };
     },
     async removeAll(): Promise<void> {
