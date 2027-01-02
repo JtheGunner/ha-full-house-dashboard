@@ -270,7 +270,7 @@ export const en = {
   release: "Release",
   pair_same: "Choose two different lights.",
   pair_taken: "One of the two is connected already. Release that pair first.",
-  pair_other_area: "Both must be in the same area, or both in none.",
+  pair_other_area: "Not possible while they are in different areas.",
   // In the settings above the list of all pages; the other two after "Take control".
   pages_note:
     "All pages of this dashboard. Some appear by themselves as soon as there is enough for them; without a name of your own, they keep the usual one. The eye only hides a page in the bar at the bottom.",
@@ -767,6 +767,37 @@ export const en = {
   // What applies to a lamp and its switch after an answer.
   found_connected: "Now one light",
   found_apart: "Not connected",
+  // What the power of a smart plug looks like. The texts are below the name of the plug.
+  machine_cooling: "Refrigerator or freezer",
+  machine_dishwasher: "Dishwasher",
+  machine_washing_machine: "Washing machine",
+  found_machine_cooling:
+    "Is a refrigerator or a freezer plugged in here? Its power looks like it. If so, its card has no switch, because one tap could turn it off.",
+  found_machine_dishwasher:
+    "Is a dishwasher plugged in here? Its power looks like it. If so, its card has no switch, because one tap could stop a program.",
+  found_machine_washing_machine:
+    "Is a washing machine plugged in here? Its power looks like it. If so, its card has no switch, because one tap could stop a program.",
+  is_machine: "Yes",
+  is_no_machine: "No",
+  // Devices without a room, and the one in which they seem to be. {device} is in that room already.
+  found_rooms: "Room assumed",
+  found_rooms_note:
+    "The past tells where these devices are, although they had no room in Home Assistant. What you do not enter there is known to this dashboard alone.",
+  found_room_reason: "{room}, because it goes with {device}",
+  // The same, but not sure enough to count without an answer.
+  found_room_maybe: "Perhaps {room}: it seems to go with {device}",
+  store_room: "Enter in Home Assistant",
+  wrong_room: "Not there",
+  found_room_stored: "Entered in Home Assistant: {room}",
+  // The dashboard is a file, which only the user can change.
+  found_room_stored_file:
+    "Entered in Home Assistant: {room}. To take it back here later, copy the lines below into the file first.",
+  found_room_refused: "No room is assumed",
+  found_room_assumed: "Assumed in {room}",
+  // Forgets that the user has said no to a room or a machine.
+  ask_again: "Ask again",
+  // Below the name of a device or a switch, after "ask_again".
+  found_asks_again: "May be asked about again",
   found_where: "Where does it belong?",
   leave_all_out: "Leave all out",
   add_source: "Add",
@@ -775,6 +806,11 @@ export const en = {
   found_unsure: "Unsure",
   found_unsure_note:
     "The dashboard recognised these only in part, so it does not use them in the topics. Tap a name to look at the device.",
+  found_feeds: "Lamps behind a switch",
+  found_feeds_note:
+    "The past tells that these lamps only have power while this switch is on. This is only for your information.",
+  // {device} is the switch.
+  found_fed_by: "Gets its power from {device}",
   found_sockets: "Sockets of machines",
   found_sockets_note:
     "These sockets and switches measure power, or switch others that do. They switch a machine themselves, or may supply one, because both are in the same room or one of them has no room. Without your choice, their cards have no switch, because one tap could stop a program. With a switch on the card, one tap switches without a question.",
@@ -852,7 +888,7 @@ export const en = {
   found_settled: "Settled by another choice",
   found_not_saved: "Not saved, see below",
   found_yaml:
-    "This dashboard is kept in a YAML file, which Home Assistant cannot change. Put this into your file under strategy:, in place of topics or light_pairs if it is already there.",
+    "This dashboard is kept in a YAML file, which Home Assistant cannot change. Put this into your file under strategy:, in place of topics, light_pairs or assumed_rooms if it is already there.",
   // `{things}` is one of the texts below, with its number.
   found_same_kind: "{things} of the same kind",
   found_programs: { one: "{count} machine", other: "{count} machines" },
@@ -989,6 +1025,9 @@ export const en = {
   config_presence: "needs entries such as person.ada: binary_sensor.ada_home",
   config_fields: "needs entries such as development: show or health: leave_out",
   config_sources: "needs entries such as github: development or github: leave_out",
+  config_machines:
+    "needs entries such as switch.kitchen_socket: dishwasher, with cooling, dishwasher, washing_machine or false",
+  config_assumed_rooms: "needs entries of the id of a device and false or the id of an area",
   config_light_pairs:
     "needs entries such as light.hall_switch: light.hall_lamp, or false in place of the lamp",
   config_light_pair_twice: "contains a light that is in another entry already",

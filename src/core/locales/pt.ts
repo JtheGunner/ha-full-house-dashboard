@@ -240,7 +240,7 @@ export const pt: Locale = {
   release: "Separar",
   pair_same: "Escolha duas luzes diferentes.",
   pair_taken: "Um dos dois já está associado. Separe primeiro esse par.",
-  pair_other_area: "Ambos têm de estar na mesma área, ou em nenhuma.",
+  pair_other_area: "Não é possível enquanto estiverem em áreas diferentes.",
   pages_note:
     "Todas as páginas deste painel. Algumas aparecem sozinhas assim que há o suficiente para mostrar; sem um nome seu, mantêm o habitual. O olho só oculta uma página na barra inferior.",
   pages_note_by_hand:
@@ -605,6 +605,31 @@ export const pt: Locale = {
   keep_apart: "Não associar",
   found_connected: "Agora uma só luz",
   found_apart: "Não associados",
+  machine_cooling: "Frigorífico ou congelador",
+  machine_dishwasher: "Máquina de lavar loiça",
+  machine_washing_machine: "Máquina de lavar roupa",
+  found_machine_cooling:
+    "Está aqui ligado um frigorífico ou um congelador? O consumo assim o indica. Nesse caso, o cartão não tem interruptor, porque um toque poderia desligá-lo.",
+  found_machine_dishwasher:
+    "Está aqui ligada uma máquina de lavar loiça? O consumo assim o indica. Nesse caso, o cartão não tem interruptor, porque um toque poderia parar um programa.",
+  found_machine_washing_machine:
+    "Está aqui ligada uma máquina de lavar roupa? O consumo assim o indica. Nesse caso, o cartão não tem interruptor, porque um toque poderia parar um programa.",
+  is_machine: "Sim",
+  is_no_machine: "Não",
+  found_rooms: "Divisão presumida",
+  found_rooms_note:
+    "O histórico revela onde estão estes dispositivos, embora não tivessem divisão no Home Assistant. O que não guardar lá, só este painel sabe.",
+  found_room_reason: "{room}, porque corresponde a {device}",
+  found_room_maybe: "Talvez {room}: parece corresponder a {device}",
+  store_room: "Guardar no Home Assistant",
+  wrong_room: "Não é aí",
+  found_room_stored: "Guardado no Home Assistant: {room}",
+  found_room_stored_file:
+    "Guardado no Home Assistant: {room}. Para poder anular aqui mais tarde, copie primeiro as linhas abaixo para o ficheiro.",
+  found_room_refused: "Nenhuma divisão é presumida",
+  found_room_assumed: "Presumida: {room}",
+  ask_again: "Voltar a perguntar",
+  found_asks_again: "Pode voltar a ser perguntado",
   found_where: "A que tema pertence?",
   leave_all_out: "Excluir tudo",
   add_source: "Adicionar",
@@ -613,6 +638,10 @@ export const pt: Locale = {
   found_unsure: "Por confirmar",
   found_unsure_note:
     "O painel só reconheceu estes elementos em parte, por isso não os utiliza nas categorias. Toque num nome para ver o dispositivo.",
+  found_feeds: "Lâmpadas atrás de um interruptor",
+  found_feeds_note:
+    "O histórico revela que estas lâmpadas só têm corrente enquanto o interruptor está ligado. É apenas informativo.",
+  found_fed_by: "Recebe corrente de {device}",
   found_sockets: "Tomadas de máquinas",
   found_sockets_note:
     "Estas tomadas e interruptores medem o consumo ou controlam outros que o fazem. Ligam e desligam eles próprios uma máquina ou talvez alimentem uma, porque ambos estão na mesma divisão ou um deles não tem divisão. Se não escolher nada, os respetivos cartões não têm interruptor, porque um toque poderia parar um programa. Com um interruptor no cartão, basta um toque, sem confirmação.",
@@ -685,7 +714,7 @@ export const pt: Locale = {
   found_settled: "Resolvido por outra escolha",
   found_not_saved: "Não guardado, ver abaixo",
   found_yaml:
-    "Este painel está num ficheiro YAML, que o Home Assistant não pode alterar. Coloque isto no seu ficheiro em strategy:, no lugar de topics ou light_pairs, se já lá estiver.",
+    "Este painel está num ficheiro YAML, que o Home Assistant não pode alterar. Coloque isto no seu ficheiro em strategy:, no lugar de topics, light_pairs ou assumed_rooms, se já lá estiver.",
   found_same_kind: "{things} do mesmo tipo",
   found_programs: { one: "{count} máquina", other: "{count} máquinas" },
   found_cleaners: { one: "{count} robô", other: "{count} robôs" },
@@ -814,6 +843,10 @@ export const pt: Locale = {
   config_presence: "precisa de entradas como person.ada: binary_sensor.ada_home",
   config_fields: "precisa de entradas como development: show ou health: leave_out",
   config_sources: "precisa de entradas como github: development ou github: leave_out",
+  config_machines:
+    "precisa de entradas como switch.kitchen_socket: dishwasher, com cooling, dishwasher, washing_machine ou false",
+  config_assumed_rooms:
+    "precisa de entradas com o ID de um dispositivo e false ou o ID de uma área",
   config_light_pairs:
     "precisa de entradas como light.hall_switch: light.hall_lamp, ou false em vez do candeeiro",
   config_light_pair_twice: "contém uma luz que já está noutra entrada",

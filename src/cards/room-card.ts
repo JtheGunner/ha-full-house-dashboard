@@ -9,6 +9,7 @@ import {
   type TileButton,
 } from "../core/card-actions";
 import { LongPress } from "../components/long-press";
+import { areaIdOf } from "../core/assumed-rooms";
 import { checkOptions, colorText, valueText } from "../core/card-options";
 import { entityIdOf } from "../core/config";
 import { areaOfMachine, machinesOf, type Discovery } from "../core/discovery/discovery";
@@ -390,7 +391,7 @@ export class RoomCard extends FullHouseCard<RoomCardConfig> {
     const gone = (last?.presence ?? []).filter((sensor) => {
       const entry = hass.entities[sensor];
       if (!entry || entry.hidden || hass.states[sensor]) return false;
-      return (entry.area_id ?? hass.devices[entry.device_id ?? ""]?.area_id) === id;
+      return areaIdOf(hass, sensor, this.home(hass).assumedAreas) === id;
     });
     const room = found ?? (gone.length > 0 ? last : undefined);
     this.lastRoom = room && { ...room, presence: [...(found?.presence ?? []), ...gone] };

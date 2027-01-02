@@ -162,6 +162,28 @@ describe("discoveryOf", () => {
       expect(sockets(plugs)).toEqual([]);
     });
 
+    it("takes no assumed room for a known one", () => {
+      const assumedIn = (device: string, entities: FixtureEntity[]): string[] => {
+        const hass = fixtureHass({ bath: "Bathroom", kitchen: "Kitchen" }, [
+          ...entities,
+          single("binary_sensor", "motion", "bath"),
+        ]);
+        const config = { type: "custom:full-house" };
+        const beside = { relation: "same_room" as const, b: "binary_sensor.motion" };
+        const relation = { ...beside, a: device, confidence: 1, shown: true, isSure: true };
+        const home = buildHome(hass, config, [relation]);
+        expect(Object.values(home.assumedAreas ?? {})).toEqual(["bath"]);
+        return [...discoveryOf(hass, config, home).sockets];
+      };
+      const kitchen = socket("plug", "kitchen");
+      expect(assumedIn("sensor.washer", [...machine("washer", "miele"), ...kitchen])).toEqual([
+        "switch.plug",
+      ]);
+      expect(assumedIn("switch.plug", [...washer, ...socket("plug")])).toEqual(["switch.plug"]);
+      const other = [...machine("washer", "miele", "kitchen"), ...socket("plug")];
+      expect(assumedIn("switch.plug", other)).toEqual(["switch.plug"]);
+    });
+
     describe("with something hidden", () => {
       const home = [...washer, ...socket("plug", "bath")];
       const own = [...washer, ...socket("washer", "bath")];

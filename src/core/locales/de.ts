@@ -239,7 +239,7 @@ export const de: Locale = {
   release: "Lösen",
   pair_same: "Wähle zwei verschiedene Lichter.",
   pair_taken: "Eines von beiden ist schon verbunden. Löse zuerst dieses Paar.",
-  pair_other_area: "Beide müssen im selben Bereich sein oder beide in keinem.",
+  pair_other_area: "Nicht möglich, solange beide in verschiedenen Bereichen sind.",
   pages_note:
     "Alle Seiten dieses Dashboards. Manche erscheinen von selbst, sobald es genug für sie gibt; ohne eigenen Namen behalten sie den üblichen. Das Auge blendet eine Seite nur in der Leiste unten aus.",
   pages_note_by_hand:
@@ -599,6 +599,31 @@ export const de: Locale = {
   keep_apart: "Nicht verbinden",
   found_connected: "Jetzt ein Licht",
   found_apart: "Nicht verbunden",
+  machine_cooling: "Kühl- oder Gefriergerät",
+  machine_dishwasher: "Geschirrspüler",
+  machine_washing_machine: "Waschmaschine",
+  found_machine_cooling:
+    "Hängt hier ein Kühl- oder Gefriergerät? Der Stromverbrauch sieht danach aus. Dann hat die Karte keinen Schalter, weil ein Tippen es ausschalten könnte.",
+  found_machine_dishwasher:
+    "Hängt hier ein Geschirrspüler? Der Stromverbrauch sieht danach aus. Dann hat die Karte keinen Schalter, weil ein Tippen ein Programm abbrechen könnte.",
+  found_machine_washing_machine:
+    "Hängt hier eine Waschmaschine? Der Stromverbrauch sieht danach aus. Dann hat die Karte keinen Schalter, weil ein Tippen ein Programm abbrechen könnte.",
+  is_machine: "Ja",
+  is_no_machine: "Nein",
+  found_rooms: "Raum angenommen",
+  found_rooms_note:
+    "Der Verlauf verrät, wo diese Geräte sind, obwohl sie in Home Assistant keinen Raum hatten. Was du dort nicht einträgst, weiss nur dieses Dashboard.",
+  found_room_reason: "{room}, weil es zu {device} passt",
+  found_room_maybe: "Vielleicht {room}: Es scheint zu {device} zu passen",
+  store_room: "In Home Assistant eintragen",
+  wrong_room: "Nicht dort",
+  found_room_stored: "In Home Assistant eingetragen: {room}",
+  found_room_stored_file:
+    "In Home Assistant eingetragen: {room}. Damit du es hier später zurücknehmen kannst, kopiere zuerst die Zeilen unten in die Datei.",
+  found_room_refused: "Kein Raum wird angenommen",
+  found_room_assumed: "Angenommen: {room}",
+  ask_again: "Wieder fragen",
+  found_asks_again: "Darf wieder gefragt werden",
   found_where: "Wohin gehört es?",
   leave_all_out: "Alle weglassen",
   add_source: "Hinzufügen",
@@ -607,6 +632,10 @@ export const de: Locale = {
   found_unsure: "Unsicher",
   found_unsure_note:
     "Das hat das Dashboard nur zum Teil erkannt und verwendet es deshalb nicht in den Themen. Tippe auf einen Namen, um das Gerät anzusehen.",
+  found_feeds: "Lampen hinter einem Schalter",
+  found_feeds_note:
+    "Der Verlauf verrät, dass diese Lampen nur Strom haben, solange dieser Schalter an ist. Das ist nur zu deiner Information.",
+  found_fed_by: "Bekommt Strom von {device}",
   found_sockets: "Steckdosen von Geräten",
   found_sockets_note:
     "Diese Steckdosen und Schalter messen Strom oder schalten andere, die das tun. Sie schalten ein Gerät mit Programm selbst oder versorgen vielleicht eines, weil beide im selben Raum sind oder eines davon keinem Raum zugeordnet ist. Ohne deine Wahl haben ihre Karten keinen Schalter, weil ein Tippen ein Programm abbrechen könnte. Mit einem Schalter auf der Karte schaltet ein Tippen ohne Rückfrage.",
@@ -680,7 +709,7 @@ export const de: Locale = {
   found_settled: "Durch eine andere Wahl erledigt",
   found_not_saved: "Nicht gespeichert, siehe unten",
   found_yaml:
-    "Dieses Dashboard steht in einer YAML-Datei, die Home Assistant nicht ändern kann. Setze das in deiner Datei unter strategy: ein, an der Stelle von topics oder light_pairs, falls es dort schon steht.",
+    "Dieses Dashboard steht in einer YAML-Datei, die Home Assistant nicht ändern kann. Setze das in deiner Datei unter strategy: ein, an der Stelle von topics, light_pairs oder assumed_rooms, falls es dort schon steht.",
   found_same_kind: "{things} derselben Art",
   found_programs: { one: "{count} Gerät mit Programm", other: "{count} Geräte mit Programm" },
   found_cleaners: { one: "{count} Roboter", other: "{count} Roboter" },
@@ -810,6 +839,10 @@ export const de: Locale = {
   config_presence: "braucht Einträge wie person.ada: binary_sensor.ada_home",
   config_fields: "braucht Einträge wie development: show oder health: leave_out",
   config_sources: "braucht Einträge wie github: development oder github: leave_out",
+  config_machines:
+    "braucht Einträge wie switch.kitchen_socket: dishwasher, mit cooling, dishwasher, washing_machine oder false",
+  config_assumed_rooms:
+    "braucht Einträge aus der ID eines Geräts und false oder der ID eines Bereichs",
   config_light_pairs:
     "braucht Einträge wie light.hall_switch: light.hall_lamp oder false anstelle der Lampe",
   config_light_pair_twice: "enthält ein Licht, das schon in einem anderen Eintrag steht",

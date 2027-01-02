@@ -1149,7 +1149,7 @@ describe("a lamp and its switch", () => {
 
   it.each([
     ["the same light twice", { switch: lampId, lamp: lampId }, {}, /two different lights/],
-    ["two areas", { switch: switchId, lamp: "light.kitchen" }, {}, /in the same area/],
+    ["two areas", { switch: switchId, lamp: "light.kitchen" }, {}, /in different areas/],
     [
       "a light of another pair",
       { switch: "light.bath", lamp: lampId },

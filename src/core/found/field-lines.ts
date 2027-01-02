@@ -18,6 +18,7 @@ import {
 } from "./field-choices";
 import { ownerText } from "./choices";
 import type { Context, FoundLine } from "./lines";
+import { machineLine } from "./machine-lines";
 import { pairSubject } from "./pair-choices";
 import { isBrowser, placeOfField } from "./places";
 import { isIntegration, isPrivateSource } from "./private";
@@ -158,9 +159,10 @@ function suggestedLines(context: Context): FoundLine[] {
   const { hass, discovery, offered, now } = context;
   const suggestions = suggestionsOf(hass, discovery, now, offered);
   for (const item of suggestions) for (const name of namesOf(item)) offered.set(name, item.key);
-  return suggestions.map(({ key, device, pair, field, sources }): FoundLine => {
+  return suggestions.map(({ key, device, pair, plug, field, sources }): FoundLine => {
     if (device) return personalLine(context, device, key);
     if (pair) return pairLine(context, key, pair);
+    if (plug) return machineLine(context, key, plug);
     const text = field ? amountText(hass, field.sources) : reasonFor(hass, sources[0]!);
     return {
       key,

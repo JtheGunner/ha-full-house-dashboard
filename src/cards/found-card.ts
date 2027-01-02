@@ -12,6 +12,7 @@ import {
   type Choice,
   type LineState,
 } from "../core/found/choices";
+import { roomText } from "../core/found/room-lines";
 import { leaveAllOut, nameOfField, placesFor, sourceSubject } from "../core/found/field-choices";
 import { placedByHand } from "../core/found/by-hand";
 import { foundIn, isAlone, type FoundGroup, type FoundLine } from "../core/found/lines";
@@ -30,6 +31,7 @@ import { sourcesToCheck, sourcesToWatch } from "../core/topics/presence";
 import type { HomeAssistant } from "../core/types";
 import { askStyles } from "../popup/controls/ask-controller";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { onRelations } from "../core/relations/store";
 import { leaveSession, openSession, type FoundSession, type FoundView } from "./found-session";
 import { headingStyles, listHeading } from "./heading-card";
 import { lineListStyles } from "./line-list";
@@ -316,7 +318,9 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   override connectedCallback(): void {
     super.connectedCallback();
     this.session = openSession();
-    this.stopSession = this.session.onChange(() => this.requestUpdate());
+    const redraw = (): void => this.requestUpdate();
+    const stops = [this.session.onChange(redraw), onRelations(redraw)];
+    this.stopSession = () => stops.forEach((stop) => stop());
     this.requestUpdate();
   }
 
@@ -432,10 +436,12 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     const { hass } = context;
     const of = (group: FoundGroup): FoundLine[] =>
       view.lines.filter((line) => line.group === group);
-    const [suggested, shown, unsure, sockets, leftOut] = [
+    const [suggested, rooms, shown, unsure, feeds, sockets, leftOut] = [
       of("suggested"),
+      of("rooms"),
       of("shown"),
       of("unsure"),
+      of("feeds"),
       of("sockets"),
       of("left_out"),
     ];
@@ -473,6 +479,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
       return html`<p>${t(hass, isToldByHeader ? told : "found_no_tile", pages)}</p>`;
     };
     return html`${group("found_suggested", "found_suggested_note", suggested, this.leaveAll(context, view, suggested))}
+      ${group("found_rooms", "found_rooms_note", rooms)}
       <div class="group">
         ${listHeading(t(hass, "found_shown"))}
         ${shown.length === 0 ? html`<div class="surface empty">${t(hass, "found_none")}</div>` : nothing}
@@ -483,6 +490,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         )}
       </div>
       ${group("found_unsure", "found_unsure_note", unsure)}
+      ${group("found_feeds", "found_feeds_note", feeds)}
       ${group("found_sockets", "found_sockets_note", sockets)}
       ${
         leftOut.length === 0
@@ -569,6 +577,8 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     }
     if (state.is === before.is && state.isUsed === before.isUsed && state.option === before.option)
       return undefined;
+    if (subject.room && state.is === "accepted" && this.session!.isOnlyApplied(setKeys(line)))
+      return roomText(hass, context.config, subject.room, state, true);
     return changedText(hass, context.config, discovery, subject, state, before);
   }
 
@@ -681,6 +691,8 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         void session.choose(this.hass!, choiceKey(target), choice.change, {
           setting: choice.setting,
           sets: setKeys(target),
+          apply: choice.apply,
+          undo: choice.undo,
         });
       }}
     >
@@ -840,9 +852,12 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     const lines = session.linesToCopy(this.dashboard);
     if (messages.length === 0 && lines === undefined) return nothing;
     return html`<div class="problem">
-      <p role="alert">
-        ${lines === undefined ? `${t(hass, "save_failed")}: ${messages.join(" ")}` : t(hass, session.fileNote)}
-      </p>
+      ${
+        messages.length === 0
+          ? nothing
+          : html`<p role="alert">${t(hass, "save_failed")}: ${messages.join(" ")}</p>`
+      }
+      ${lines === undefined ? nothing : html`<p role="alert">${t(hass, session.fileNote)}</p>`}
       ${lines === undefined ? nothing : html`<pre tabindex="0">${lines}</pre>`}
     </div>`;
   }

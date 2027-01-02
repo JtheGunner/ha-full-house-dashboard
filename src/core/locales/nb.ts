@@ -237,7 +237,7 @@ export const nb: Locale = {
   release: "Koble fra",
   pair_same: "Velg to forskjellige lys.",
   pair_taken: "En av de to er allerede koblet sammen. Koble fra det paret først.",
-  pair_other_area: "Begge må være i samme område, eller ingen av dem i noe.",
+  pair_other_area: "Ikke mulig så lenge de er i hvert sitt område.",
   pages_note:
     "Alle sidene på dette dashbordet. Noen dukker opp av seg selv når det er nok til dem; uten et eget navn beholder de det vanlige. Øyet skjuler bare en side på menylinjen nederst.",
   pages_note_by_hand:
@@ -598,6 +598,31 @@ export const nb: Locale = {
   keep_apart: "Ikke koble sammen",
   found_connected: "Nå ett lys",
   found_apart: "Ikke koblet sammen",
+  machine_cooling: "Kjøleskap eller fryser",
+  machine_dishwasher: "Oppvaskmaskin",
+  machine_washing_machine: "Vaskemaskin",
+  found_machine_cooling:
+    "Er et kjøleskap eller en fryser koblet til her? Strømforbruket ligner på det. I så fall har kortet ingen bryter, fordi et trykk kunne slå det av.",
+  found_machine_dishwasher:
+    "Er en oppvaskmaskin koblet til her? Strømforbruket ligner på det. I så fall har kortet ingen bryter, fordi et trykk kunne stoppe et program.",
+  found_machine_washing_machine:
+    "Er en vaskemaskin koblet til her? Strømforbruket ligner på det. I så fall har kortet ingen bryter, fordi et trykk kunne stoppe et program.",
+  is_machine: "Ja",
+  is_no_machine: "Nei",
+  found_rooms: "Rom antatt",
+  found_rooms_note:
+    "Historikken avslører hvor disse enhetene er, selv om de ikke hadde noe rom i Home Assistant. Det du ikke lagrer der, vet bare dette dashbordet.",
+  found_room_reason: "{room}, fordi det passer med {device}",
+  found_room_maybe: "Kanskje {room}: det ser ut til å passe med {device}",
+  store_room: "Lagre i Home Assistant",
+  wrong_room: "Ikke der",
+  found_room_stored: "Lagret i Home Assistant: {room}",
+  found_room_stored_file:
+    "Lagret i Home Assistant: {room}. Kopier først linjene nedenfor til filen, så du kan angre det her senere.",
+  found_room_refused: "Ingen rom antas",
+  found_room_assumed: "Antatt: {room}",
+  ask_again: "Spør igjen",
+  found_asks_again: "Det kan spørres igjen",
   found_where: "Hvor hører det hjemme?",
   leave_all_out: "Utelat alle",
   add_source: "Legg til",
@@ -606,6 +631,10 @@ export const nb: Locale = {
   found_unsure: "Usikkert",
   found_unsure_note:
     "Dashbordet kjente disse bare delvis igjen, og bruker dem derfor ikke i emnene. Trykk på et navn for å se på enheten.",
+  found_feeds: "Lamper bak en bryter",
+  found_feeds_note:
+    "Historikken avslører at disse lampene bare har strøm mens bryteren er på. Dette er bare til informasjon.",
+  found_fed_by: "Får strøm fra {device}",
   found_sockets: "Stikkontakter til maskiner",
   found_sockets_note:
     "Disse stikkontaktene og bryterne måler strømforbruk, eller styrer andre som gjør det. De slår selv en maskin av og på, eller forsyner kanskje en, fordi begge er i samme rom eller en av dem ikke har noe rom. Hvis du ikke velger noe, har kortene deres ingen bryter, fordi ett trykk kan stoppe et program. Med en bryter på kortet slår ett trykk av eller på uten å spørre.",
@@ -681,7 +710,7 @@ export const nb: Locale = {
   found_settled: "Avgjort av et annet valg",
   found_not_saved: "Ikke lagret, se nedenfor",
   found_yaml:
-    "Dette dashbordet ligger i en YAML-fil, som Home Assistant ikke kan endre. Legg dette inn i filen din under strategy:, i stedet for topics eller light_pairs hvis det allerede står der.",
+    "Dette dashbordet ligger i en YAML-fil, som Home Assistant ikke kan endre. Legg dette inn i filen din under strategy:, i stedet for topics, light_pairs eller assumed_rooms hvis det allerede står der.",
   found_same_kind: "{things} av samme type",
   found_programs: { one: "{count} maskin", other: "{count} maskiner" },
   found_cleaners: { one: "{count} robot", other: "{count} roboter" },
@@ -808,6 +837,10 @@ export const nb: Locale = {
   config_presence: "må ha oppføringer som person.ada: binary_sensor.ada_home",
   config_fields: "må ha oppføringer som development: show eller health: leave_out",
   config_sources: "må ha oppføringer som github: development eller github: leave_out",
+  config_machines:
+    "trenger oppføringer som switch.kitchen_socket: dishwasher, med cooling, dishwasher, washing_machine eller false",
+  config_assumed_rooms:
+    "må ha oppføringer med ID-en til en enhet og false eller ID-en til et område",
   config_light_pairs:
     "må ha oppføringer som light.hall_switch: light.hall_lamp, eller false i stedet for lampen",
   config_light_pair_twice: "inneholder et lys som allerede står i en annen oppføring",

@@ -240,7 +240,7 @@ export const it: Locale = {
   release: "Scollega",
   pair_same: "Scegli due luci diverse.",
   pair_taken: "Uno dei due è già collegato. Scollega prima quella coppia.",
-  pair_other_area: "Entrambi devono essere nella stessa area, oppure in nessuna.",
+  pair_other_area: "Non è possibile finché sono in aree diverse.",
   pages_note:
     "Tutte le pagine di questa plancia. Alcune compaiono da sole quando c'è abbastanza da mostrare; senza un nome tuo mantengono quello abituale. L'occhio nasconde una pagina solo nella barra in basso.",
   pages_note_by_hand:
@@ -607,6 +607,31 @@ export const it: Locale = {
   keep_apart: "Non collegare",
   found_connected: "Ora una sola luce",
   found_apart: "Non collegati",
+  machine_cooling: "Frigorifero o congelatore",
+  machine_dishwasher: "Lavastoviglie",
+  machine_washing_machine: "Lavatrice",
+  found_machine_cooling:
+    "Qui è collegato un frigorifero o un congelatore? Il consumo lo fa pensare. In tal caso la sua scheda non ha interruttore, perché un tocco potrebbe spegnerlo.",
+  found_machine_dishwasher:
+    "Qui è collegata una lavastoviglie? Il consumo lo fa pensare. In tal caso la sua scheda non ha interruttore, perché un tocco potrebbe fermare un programma.",
+  found_machine_washing_machine:
+    "Qui è collegata una lavatrice? Il consumo lo fa pensare. In tal caso la sua scheda non ha interruttore, perché un tocco potrebbe fermare un programma.",
+  is_machine: "Sì",
+  is_no_machine: "No",
+  found_rooms: "Stanza presunta",
+  found_rooms_note:
+    "La cronologia rivela dove si trovano questi dispositivi, anche se non avevano una stanza in Home Assistant. Ciò che non inserisci lì è noto solo a questa dashboard.",
+  found_room_reason: "{room}, perché corrisponde a {device}",
+  found_room_maybe: "Forse {room}: sembra corrispondere a {device}",
+  store_room: "Inserisci in Home Assistant",
+  wrong_room: "Non è lì",
+  found_room_stored: "Inserito in Home Assistant: {room}",
+  found_room_stored_file:
+    "Inserito in Home Assistant: {room}. Per poterlo annullare qui in seguito, copia prima le righe qui sotto nel file.",
+  found_room_refused: "Nessuna stanza presunta",
+  found_room_assumed: "Presunta: {room}",
+  ask_again: "Chiedi di nuovo",
+  found_asks_again: "Si può chiedere di nuovo",
   found_where: "A quale tema appartiene?",
   leave_all_out: "Escludi tutto",
   add_source: "Aggiungi",
@@ -615,6 +640,10 @@ export const it: Locale = {
   found_unsure: "Da verificare",
   found_unsure_note:
     "La plancia ha riconosciuto questi elementi solo in parte, quindi non li usa nelle categorie. Tocca un nome per vedere il dispositivo.",
+  found_feeds: "Lampade dietro un interruttore",
+  found_feeds_note:
+    "La cronologia rivela che queste lampade hanno corrente solo mentre l'interruttore è acceso. È solo un'informazione.",
+  found_fed_by: "Riceve corrente da {device}",
   found_sockets: "Prese di elettrodomestici",
   found_sockets_note:
     "Queste prese e questi interruttori misurano il consumo o ne comandano altri che lo fanno. Comandano direttamente un elettrodomestico o forse ne alimentano uno, perché entrambi sono nella stessa stanza o uno dei due non ha una stanza. Se non scegli nulla, le loro schede non hanno un interruttore, perché un tocco potrebbe fermare un programma. Con un interruttore sulla scheda basta un tocco, senza conferma.",
@@ -691,7 +720,7 @@ export const it: Locale = {
   found_settled: "Risolto da un'altra scelta",
   found_not_saved: "Non salvato, vedi sotto",
   found_yaml:
-    "Questa plancia si trova in un file YAML, che Home Assistant non può modificare. Inserisci questo nel tuo file sotto strategy:, al posto di topics o light_pairs se è già presente.",
+    "Questa plancia si trova in un file YAML, che Home Assistant non può modificare. Inserisci questo nel tuo file sotto strategy:, al posto di topics, light_pairs o assumed_rooms se è già presente.",
   found_same_kind: "{things} dello stesso tipo",
   found_programs: { one: "{count} elettrodomestico", other: "{count} elettrodomestici" },
   found_cleaners: { one: "{count} robot", other: "{count} robot" },
@@ -820,6 +849,9 @@ export const it: Locale = {
   config_presence: "deve contenere voci come person.ada: binary_sensor.ada_home",
   config_fields: "deve contenere voci come development: show o health: leave_out",
   config_sources: "deve contenere voci come github: development o github: leave_out",
+  config_machines:
+    "richiede voci come switch.kitchen_socket: dishwasher, con cooling, dishwasher, washing_machine o false",
+  config_assumed_rooms: "richiede voci con l’ID di un dispositivo e false o l’ID di un’area",
   config_light_pairs:
     "deve contenere voci come light.hall_switch: light.hall_lamp, oppure false al posto della lampada",
   config_light_pair_twice: "contiene una luce già presente in un'altra voce",
