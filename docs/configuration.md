@@ -321,7 +321,7 @@ Nothing is suggested that the dashboard shows already, that has no value at the 
 
 What fits nowhere is only counted at the end of the page, and so is everything that could be a question but is none at the moment. An administrator can put both into a field there with **Add**. Once opened, the list says for the latter which field it speaks of or what it measures, and why it is no question: it has no current value, other questions come first, the dashboard shows it elsewhere already, or you left out a device like it. Where an integration only carries devices of others, such as MQTT, this stands at each device.
 
-Lines about activity and health are shown to administrators and to the person whom they are about, and never have a value. Whose a device is comes first among the questions.
+Lines about activity and health are shown to administrators and to the person whom they are about, and never have a value. Lines about Projects and Technology are only for those who can open these pages. Whose a device is comes first among the questions.
 
 The buttons store your choice, so you need not write it yourself:
 
