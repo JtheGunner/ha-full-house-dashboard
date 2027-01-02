@@ -1135,4 +1135,13 @@ describe("category navigation", () => {
       globalThis.ResizeObserver = realObserver;
     }
   });
+
+  it("caps the sticky sidebar height inside Home Assistant's own dialog", () => {
+    const css = String(
+      (customElements.get("fh-settings-editor") as unknown as { styles: unknown[] }).styles
+        .flat()
+        .join("\n"),
+    );
+    expect(css).toContain("max-height: calc(100dvh - 160px)");
+  });
 });

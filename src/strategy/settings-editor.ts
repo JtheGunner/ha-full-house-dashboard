@@ -266,6 +266,9 @@ export class SettingsEditor extends LitElement {
           position: sticky;
           top: 0;
           align-self: start;
+          max-height: calc(100dvh - 160px);
+          overflow-y: auto;
+          overscroll-behavior: contain;
         }
         .nav [role="tab"] {
           position: relative;
