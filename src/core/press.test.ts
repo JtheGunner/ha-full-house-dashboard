@@ -267,6 +267,7 @@ describe("a switch that waters the garden", () => {
     ...["gartenbewasserung", "bewasserungspumpe", "rasensprenger", "beregnung_rasen"],
     ...["rasensprinkler", "sprinkleranlage", "rasenberegner", "rasensprengerpumpe"],
     ...["smart_irrigation", "bewaesserungsanlage"],
+    ...["garten_bewassern", "garten_bewaessern", "rasen_sprengen", "rasen_beregnen"],
   ])("asks by its id: %s", (id) => expect(asks(id)).toBe(true));
 
   it("asks by its key, whatever it is called", () => {
@@ -300,6 +301,7 @@ describe("a switch that waters the garden", () => {
     ...["irrigation_rain_delay", "irrigation_schedule", "irrigation_pause", "irrigation_led"],
     ...["bewasserung_automatik", "bewasserungsautomatik", "bewasserungspause"],
     ...["bewasserungszeitplan", "irrigation_rain_sensor"],
+    ...["automatic_irrigation", "automatische_bewasserung"],
     ...["front_lawn", "pump", "water_heater", "fountain"],
   ])("does not ask for a setting or anything else: %s", (id) => expect(asks(id)).toBe(false));
 

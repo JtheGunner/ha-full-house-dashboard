@@ -120,10 +120,10 @@ const WATERING_PLATFORMS: ReadonlySet<string> = new Set([
 ]);
 /** The German words also inside a longer one, as in `rasensprinkler` or `bewaesserungspumpe`. */
 const WATERING =
-  /(^|_)(watering|irrigation)\d*(_|$)|sprinkler|sprenger|beregn(er|ung)|bewae?sserung/;
+  /(^|_)(watering|irrigation)\d*(_|$)|sprinkler|sprenge[rn]|beregn(er|ung|en)|bewae?sser(ung|n)/;
 /** What is set up at a watering and starts none, by what its key or id ends with. */
 const OF_WATERING_SETTING =
-  /(^|_)(standby|\w*delay|\w*pause|frequency|(auto|extra)_(watering|irrigation)|auto|automatic|\w*automatik|\w*zeitplan|\w*sensor)(_\d+)?$/;
+  /(^|_)(standby|\w*delay|\w*pause|frequency|(auto|automatic|extra)_(watering|irrigation)|automatische_\w+|auto|automatic|\w*automatik|\w*zeitplan|\w*sensor)(_\d+)?$/;
 
 /** Whether a switch lets water flow in the garden. The key decides alone where it names a setting. */
 function isWatering(hass: HomeAssistant, id: string): boolean {
