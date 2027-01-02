@@ -52,6 +52,16 @@ const STORE = of("store", [
   ["battery_power", 300, WATT],
   ["level", 80, { device_class: "battery", unit_of_measurement: "%" }],
 ]);
+/** The same roof, as a second integration tells it. */
+const CLOUD = of("cloud", [
+  ["solar_power", 1.8, KILOWATT],
+  ["solar_energy", 900, KWH],
+]);
+/** One roof, of which the inverter has the power and another device the counter. */
+const SPLIT = [
+  ...of("inverter", [["solar_power", 1.8, KILOWATT]]),
+  ...of("counter", [["solar_energy", 900, KWH]]),
+];
 const PRICES = of(
   "prices",
   [
@@ -214,7 +224,8 @@ describe("energy now", () => {
     it("where the preferences leave out the grid or a roof that the home has", () => {
       const { gridPower, solarPower } = SET_UP;
       expect(figuresIn(home, known({ solarPower }))).toEqual({ Solar: "1.8 kW" });
-      expect(figuresIn(home, known({ gridPower }))).toEqual({ Solar: "1.8 kW" });
+      // Nobody knows whether that roof is all there is.
+      expect(figuresIn(home, known({ gridPower }))).toEqual({});
     });
 
     it("where the sensors contradict each other", () => {
@@ -247,6 +258,42 @@ describe("energy now", () => {
       expect(figuresIn(home, known({ gridPower, isPowerWhole, roofs: 1 }))).toEqual({
         Solar: "1.8 kW",
       });
+    });
+  });
+
+  describe("with several recognised roofs", () => {
+    const { gridPower } = SET_UP;
+    const two = homeOf([...METER, ...ROOF, ...CLOUD]);
+
+    it("has the sun only where the preferences have as many", () => {
+      expect(itemsIn(two).solar).toHaveLength(2);
+      expect(figuresIn(two, known({ gridPower, roofs: 1 }))).toEqual({});
+      expect(figuresIn(two, known({ gridPower, roofs: 2 }))).toMatchObject({ Solar: "3.6 kW" });
+      expect(figuresIn(two, known({ gridPower, roofs: 3 }))).toEqual({});
+      expect(figuresIn(two, known(SET_UP))).toMatchObject({ Solar: "1.8 kW" });
+    });
+
+    it("has no sun without preferences, because it could be one roof told twice", () => {
+      const states: PrefsState[] = [NONE, { is: "loading" }, { is: "failed" }];
+      for (const prefs of states) expect(figuresIn(two, prefs)).toEqual({});
+      expect(nowOf(homeOf([...ROOF, ...CLOUD]))).toBeUndefined();
+    });
+
+    it("takes a power and a counter of two devices for one roof", () => {
+      const split = homeOf([...METER, ...SPLIT]);
+      expect(itemsIn(split).solar).toHaveLength(2);
+      for (const prefs of [NONE, known({ gridPower, roofs: 1 })])
+        expect(figuresIn(split, prefs)).toMatchObject({ Solar: "1.8 kW" });
+      expect(figuresIn(split, known({ gridPower, roofs: 2 }))).toEqual({});
+      const beside = homeOf([...METER, ...ROOF, ...SPLIT]);
+      expect(figuresIn(beside, known({ gridPower, roofs: 2 }))).toMatchObject({ Solar: "3.6 kW" });
+      expect(figuresIn(beside)).toEqual({});
+    });
+
+    it("does not guess which of several counters belongs to a power", () => {
+      const counting = of("barn", [["solar_energy", 90, KWH]]);
+      const unclear = homeOf([...METER, ...SPLIT, ...counting]);
+      expect(figuresIn(unclear, known({ gridPower, roofs: 2 }))).toEqual({});
     });
   });
 
@@ -535,7 +582,8 @@ describe("the last seven days", () => {
   });
 
   it("is only what came from the grid while nobody knows of all sources", () => {
-    const states: PrefsState[] = [NONE, { is: "loading" }, { is: "failed" }, known({})];
+    const roofs = 1;
+    const states: PrefsState[] = [NONE, { is: "loading" }, { is: "failed" }, known({ roofs })];
     for (const prefs of states) {
       const week = weekOf(home, prefs, PAST)!;
       expect(valuesIn(week)!.slice(5)).toEqual([5, 3]);
@@ -564,6 +612,42 @@ describe("the last seven days", () => {
     const barn = of("barn", [["solar_power", 90, WATT]]);
     const roofs = homeOf([...METER, ...ROOF, ...barn]);
     expect(labels(weekOf(roofs, NONE, PAST))).toEqual(["Today"]);
+  });
+
+  describe("with several recognised roofs", () => {
+    const sunOf = (hass: HomeAssistant, prefs: PrefsState, past: SumsState) =>
+      weekOf(hass, prefs, past)!.figures.find(({ label }) => label === "Solar today")?.value;
+    const two = homeOf([...METER, ...ROOF, ...CLOUD]);
+    const both = sums({
+      [GRID_IN]: { [TODAY]: 3 },
+      [SUN]: { [TODAY]: 4.25 },
+      "sensor.cloud_solar_energy": { [TODAY]: 4.25 },
+    });
+
+    it("has the sun only where the preferences have as many", () => {
+      expect(sunOf(two, known({ roofs: 1 }), both)).toBeUndefined();
+      expect(sunOf(two, known({ roofs: 2 }), both)).toBe("8.5 kWh");
+      expect(sunOf(two, known({ solarEnergy: plus(SUN), roofs: 1 }), both)).toBe("4.3 kWh");
+    });
+
+    it("neither has nor asks for the sun without preferences", () => {
+      const states: PrefsState[] = [NONE, { is: "loading" }, { is: "failed" }];
+      for (const prefs of states) {
+        expect(sunOf(two, prefs, both)).toBeUndefined();
+        expect(sunOf(two, prefs, { is: "loading" })).toBeUndefined();
+        expect(weekIds(itemsIn(two), prefs)).toEqual([GRID_IN]);
+      }
+    });
+
+    it("takes a power and a counter of two devices for one roof", () => {
+      const past = sums({
+        [GRID_IN]: { [TODAY]: 3 },
+        "sensor.counter_solar_energy": { [TODAY]: 4.25 },
+      });
+      const split = homeOf([...METER, ...SPLIT]);
+      expect(sunOf(split, NONE, past)).toBe("4.3 kWh");
+      expect(sunOf(split, known({ roofs: 1 }), past)).toBe("4.3 kWh");
+    });
   });
 
   it("counts a counter once that several sources name", () => {
@@ -709,6 +793,15 @@ describe("the tile of energy", () => {
   it("has the measured sum without a meter", () => {
     const plugs = many(3, (index) => plug(`plug_${index}`, 500));
     expect(summary(plugs)).toMatchObject({ figure: "1.5 kW", line: "Measured at 3 devices" });
+  });
+
+  it("leaves out the sun while one roof could be told twice", () => {
+    expect(summary([...METER, ...ROOF, ...CLOUD]).line).toBe("From the grid");
+    expect(summary([...METER, ...SPLIT]).line).toBe("From the grid · Solar 1.8 kW");
+    const entities = [...ROOF, ...CLOUD, ...PRICES];
+    expect(summary(entities)).toMatchObject({ figure: "0.28 €/kWh", line: "Price now" });
+    const { tile } = watchedOfField(tileOf(homeOf(entities)));
+    expect(tile).toContain("sensor.prices_current_price");
   });
 
   it("does not say the sun twice", () => {

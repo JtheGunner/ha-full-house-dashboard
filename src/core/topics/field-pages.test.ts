@@ -657,4 +657,19 @@ describe("the entities that are watched", () => {
     expect(technology!.page.filter((id) => id.includes("dataset"))).toEqual([]);
     expect(watchedOfField(tileOf(hass)).page).toEqual(projects!.page);
   });
+
+  it("leave what only the tile says to the tile, so that header and bar are not drawn for it", () => {
+    const tile: FieldTile = {
+      topic: "technology",
+      technology: {
+        ...{ servers: [], storages: [], lines: [], keepers: [], origins: [] },
+        faults: [{ id: "binary_sensor.fault", fault: "on" }],
+        services: ["switch.web"],
+        others: ["sensor.other"],
+      },
+    };
+    const { needs, tile: said } = watchedOfField(tile);
+    expect(needs).toEqual(["binary_sensor.fault"]);
+    expect(said).toEqual(expect.arrayContaining([...needs, "switch.web", "sensor.other"]));
+  });
 });

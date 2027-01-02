@@ -98,9 +98,24 @@ const distinct = (terms: Term[] = []): Term[] => [
 const inHome = (hass: HomeAssistant, terms: Term[] | undefined): Term[] =>
   terms?.some(({ id }) => hass.states[id]) ? distinct(terms) : [];
 
-/** What was recognised of the roofs, if it is all: each has it, and there are not fewer than set up. */
-const ofEveryRoof = (ids: (string | undefined)[], prefs: EnergyPrefs | undefined): Term[] =>
-  ids.every((id) => id !== undefined) && ids.length >= (prefs?.roofs ?? 0) ? termsOf(ids) : [];
+/** An inverter can tell only the power of a roof, and another device only its counter. */
+function roofsIn({ solar }: EnergyItems): EnergyItems["solar"] {
+  const powers = solar.filter(({ energy }) => energy === undefined);
+  const counters = solar.filter(({ power }) => power === undefined);
+  const [inverter, counter] = [powers[0], counters[0]];
+  if (!inverter || !counter || powers.length > 1 || counters.length > 1) return solar;
+  const whole = solar.filter((roof) => roof !== inverter && roof !== counter);
+  return [...whole, { power: inverter.power, energy: counter.energy }];
+}
+
+/**
+ * What was recognised of the roofs, where it is surely all and nothing twice: one roof can be told
+ * by two integrations. Only the preferences know how many there are, so without them it is one.
+ */
+function ofEveryRoof(ids: (string | undefined)[], prefs: EnergyPrefs | undefined): Term[] {
+  const isEach = ids.length === (prefs?.roofs ?? 1) && ids.every((id) => id !== undefined);
+  return isEach ? termsOf(ids) : [];
+}
 
 /** The sum with the signs, or nothing where there is no part or one of them is not known. */
 function sumOf(terms: Term[], valueOf: (id: string) => number | undefined): number | undefined {
@@ -130,24 +145,24 @@ function gridPowers(hass: HomeAssistant, { grid }: EnergyItems, state: PrefsStat
   return chosen.length > 0 ? chosen : termsOf([grid.power]);
 }
 
-/** None where one of several roofs does not tell it. */
-function solarPowers(hass: HomeAssistant, { solar }: EnergyItems, state: PrefsState): Term[] {
+/** None where one of several roofs does not tell it, or one could be counted twice. */
+function solarPowers(hass: HomeAssistant, items: EnergyItems, state: PrefsState): Term[] {
   const prefs = prefsIn(state);
   const chosen = inHome(hass, prefs?.solarPower);
   if (chosen.length > 0) return prefs?.isPowerWhole.solar ? chosen : [];
   return ofEveryRoof(
-    solar.map(({ power }) => power),
+    roofsIn(items).map(({ power }) => power),
     prefs,
   );
 }
 
 /** The same for the counters, which need no entity. */
-function solarCounters({ solar }: EnergyItems, state: PrefsState): Term[] {
+function solarCounters(items: EnergyItems, state: PrefsState): Term[] {
   const prefs = prefsIn(state);
   if (prefs && prefs.solarEnergy.length > 0)
     return prefs.solarEnergy.length === prefs.roofs ? distinct(prefs.solarEnergy) : [];
   return ofEveryRoof(
-    solar.map(({ energy }) => energy),
+    roofsIn(items).map(({ energy }) => energy),
     prefs,
   );
 }
@@ -523,8 +538,10 @@ export function energyWatched(items: EnergyItems): { tile: string[]; page: strin
   const electricity = idsOf([price, nextPrice, carbon]);
   // The devices change all the time, and beside a meter the tile says nothing of them.
   const shown = grid.power === undefined ? [...powers, ...measured] : powers;
+  // The sun alone can be left out, and then the tile says one of the others.
+  const isSure = grid.power !== undefined || measured.length > 0;
   return {
-    tile: shown.length > 0 ? shown : [...electricity, ...countersOf(items)],
+    tile: isSure ? shown : [...shown, ...electricity, ...countersOf(items)],
     page: [...powers, ...measured, ...electricity, ...countersOf(items)],
   };
 }

@@ -158,17 +158,13 @@ export function watchedOfField(tile: FieldTile): Watched {
   ];
   const needs = ids([
     ...(notes?.flatMap(({ warnings }) => warnings) ?? []),
-    ...(development?.projects.flatMap(
-      ({ builds, critical, criticalFaults, pulls, faults, active }) => [
-        ...builds,
-        critical,
-        ...criticalFaults,
-        pulls,
-        ...faults,
-        // The tile names the project that was worked on last.
-        active,
-      ],
-    ) ?? []),
+    ...(development?.projects.flatMap(({ builds, critical, criticalFaults, pulls, faults }) => [
+      ...builds,
+      critical,
+      ...criticalFaults,
+      pulls,
+      ...faults,
+    ]) ?? []),
     ...[development, technology]
       .flatMap((items) => items?.origins ?? [])
       .flatMap((it) => it.probes),
@@ -183,14 +179,16 @@ export function watchedOfField(tile: FieldTile): Watched {
     ...(technology?.storages.flatMap(({ sizes }) =>
       sizes ? [...sizes.used, ...sizes.free, ...sizes.total] : [],
     ) ?? []),
-    // The tile names them where there is no server and no storage.
-    ...(technology?.keepers.flatMap(({ entities }) => entities) ?? []),
-    ...(technology?.others ?? []),
-    ...(technology?.services ?? []),
   ]);
   const tileIds = ids([
     ...needs,
     ...(ofEnergy?.tile ?? []),
+    // It names the project that was worked on last.
+    ...(development?.projects.map(({ active }) => active) ?? []),
+    // It names them where there is no server and no storage.
+    ...(technology?.keepers.flatMap(({ entities }) => entities) ?? []),
+    ...(technology?.others ?? []),
+    ...(technology?.services ?? []),
     // The list and its popup have nothing else.
     ...(notes?.flatMap(({ headline, entities }) => [...headline, ...entities]) ?? []),
   ]);
