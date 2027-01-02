@@ -135,6 +135,52 @@ describe("the proxy that has the key", () => {
     expect(received).toHaveLength(2);
   });
 
+  describe("sets aside for a request", () => {
+    const LONG = "a".repeat(400_000);
+    const source = { type: "base64", media_type: "image/png", data: LONG };
+    const use = (input: object): object => ({ type: "tool_use", id: "a", name: "Read", input });
+    const message = (...content: object[]): object => ({ messages: [{ role: "user", content }] });
+    const result = (content: unknown): object => ({
+      type: "tool_result",
+      tool_use_id: "a",
+      content,
+    });
+    /** What is kept when the answer does not say what it cost. */
+    const setAsideFor = async (change: object): Promise<number> => {
+      reply = replyWith("{}");
+      const proxy = await startProxy();
+      expect((await send(proxy, { ...REQUEST, ...change })).status).toBe(200);
+      return spentAt(proxy);
+    };
+
+    it.each<[string, object]>([
+      ["the input of a tool", message(use({ source }))],
+      ["the input of a tool that looks like a picture", message(use({ type: "image", source }))],
+      [
+        "the description of an input",
+        { tools: [{ name: "a", input_schema: { default: source } }] },
+      ],
+      ["the result of a tool as text", message(result(JSON.stringify(source)))],
+      ["a thought", message({ type: "thinking", thinking: "", signature: LONG })],
+    ])("all bytes of %s", async (_, change) => {
+      // 200,000 tokens at 4 dollars for a million, a quarter more to keep them.
+      expect(await setAsideFor(change)).toBeGreaterThanOrEqual(1);
+    });
+
+    it("what a picture takes, and not its bytes", async () => {
+      const image = { type: "image", source };
+      const most = await setAsideFor(message(image, result([image])));
+      expect(most).toBeGreaterThan(0.08);
+      expect(most).toBeLessThan(0.15);
+    });
+
+    it("more when something is kept for an hour", async () => {
+      const cache = { type: "ephemeral", ttl: "1h" };
+      const text = { type: "text", text: LONG, cache_control: cache };
+      expect(await setAsideFor(message(text))).toBeGreaterThanOrEqual(1.6);
+    });
+  });
+
   it("lets through three at once", async () => {
     const waiting: ServerResponse[] = [];
     reply = (response) => void waiting.push(response);
@@ -255,6 +301,12 @@ describe("what a request may hold", () => {
     ["a summary at the API", { ...REQUEST, context_management: { edits: [{ type: "x" }] } }, "<x>"],
     ["a name that every object has", { ...REQUEST, constructor: 1 }, "constructor"],
     ["a list", [], "request"],
+    ["without messages", { model: "a" }, "without messages"],
+    [
+      "a picture without text for data",
+      requestWith([{ ...image, source: { ...image.source, data: 1 } }]),
+      ".data",
+    ],
   ])("is not %s", (_, request, place) => {
     expect(unknownIn(request)).toContain(place);
     expect(unknownIn(request)).not.toContain("example");

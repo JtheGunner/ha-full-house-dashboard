@@ -62,23 +62,35 @@ export function dollarsFor(price: Price, usage: Usage): number {
   return (input * price.input + read + (usage.output_tokens ?? 0) * price.output) / MILLION;
 }
 
-/** The most that a request can cost, or why it is not let through. */
-function mostFor(body: Record<string, unknown>): number | string {
-  const price = priceOf(body.model);
+interface Block {
+  type: string;
+  source?: { data: string };
+  content?: string | Block[];
+}
+const blocksIn = (content: string | Block[] | undefined): Block[] =>
+  Array.isArray(content) ? content : [];
+
+/** Pictures where the API sees them as such. Whatever looks like one elsewhere is text and costs as much. */
+function imagesIn({ messages }: Record<string, unknown>): string[] {
+  const blocks = (messages as { content: string | Block[] }[]).flatMap(({ content }) =>
+    blocksIn(content).flatMap((one) =>
+      one.type === "tool_result" ? blocksIn(one.content) : [one],
+    ),
+  );
+  return blocks.flatMap(({ type, source }) => (type === "image" && source ? [source.data] : []));
+}
+
+/** The most that a request can cost, or why it is not let through. Its fields are known by now. */
+function mostFor(content: Record<string, unknown>, size: number): number | string {
+  const price = priceOf(content.model);
   if (!price) return "The price of this model is not known";
-  const { max_tokens: longest } = body;
+  const { max_tokens: longest } = content;
   if (!Number.isSafeInteger(longest) || Number(longest) < 0 || Number(longest) > LONGEST_ANSWER)
     return `An answer may have ${LONGEST_ANSWER} tokens`;
-  let images = 0;
-  let isForAnHour = false;
-  const withoutImages = JSON.stringify(body, (name, value: unknown) => {
-    if (name === "ttl" && value === "1h") isForAnHour = true;
-    const { type, data } = (value ?? {}) as { type?: unknown; data?: unknown };
-    if (type !== "base64" || typeof data !== "string") return value;
-    images += 1;
-    return type;
-  });
-  const tokens = Buffer.byteLength(withoutImages) / BYTES_FOR_TOKEN + images * TOKENS_FOR_IMAGE;
+  const images = imagesIn(content);
+  const bytes = images.reduce((rest, data) => rest - data.length, size);
+  const tokens = bytes / BYTES_FOR_TOKEN + images.length * TOKENS_FOR_IMAGE;
+  const isForAnHour = JSON.stringify(content).includes('"ttl":"1h"');
   const input = tokens * (isForAnHour ? WRITE_FOR_AN_HOUR : WRITE_FOR_MINUTES);
   return dollarsFor(price, { input_tokens: input, output_tokens: Number(longest) });
 }
@@ -175,7 +187,7 @@ export function keyProxy({ key, word, dollars, api = API }: ProxyOptions): Serve
     if (!body || !content) return refuse(response, 400, "This request is not understood");
     const unknown = unknownIn(content, String(request.headers["anthropic-beta"] ?? ""));
     if (unknown) return refuse(response, 403, `Not let through: ${unknown}`);
-    const highest = mostFor(content);
+    const highest = mostFor(content, body.length);
     if (typeof highest === "string") return refuse(response, 403, highest);
     // From here to where it is set aside nothing may wait, or two requests could take the same rest.
     if (underway.size >= MOST_AT_ONCE) return refuse(response, 429, "Too many at once");

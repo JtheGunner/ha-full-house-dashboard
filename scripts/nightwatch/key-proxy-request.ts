@@ -15,6 +15,7 @@ const nameOf = (text: string): string => text.replace(/[^\w.-]/g, "?").slice(0, 
 /** Handed on as it is. Only for values that the API reads as text, numbers or a schema. */
 const free: Check = () => undefined;
 const simple: Check = (value, place) => (typeof value === "object" && value ? place : undefined);
+const string: Check = (value, place) => (typeof value === "string" ? undefined : place);
 const oneOf =
   (...allowed: unknown[]): Check =>
   (value, place) =>
@@ -56,7 +57,7 @@ const textOr =
 const cache_control = typed({ ephemeral: { ttl: oneOf("5m", "1h") } });
 const text: Fields = { text: simple, cache_control };
 const image: Fields = {
-  source: typed({ base64: { media_type: simple, data: simple } }),
+  source: typed({ base64: { media_type: simple, data: string } }),
   cache_control,
 };
 const block = typed({
@@ -123,5 +124,7 @@ const BETAS = new Set([
 export function unknownIn(body: unknown, betas = ""): string | undefined {
   const names = betas.split(",").map((name) => name.trim());
   const beta = names.find((name) => name && !BETAS.has(name));
-  return beta === undefined ? REQUEST(body, "request") : `beta ${nameOf(beta)}`;
+  if (beta !== undefined) return `beta ${nameOf(beta)}`;
+  const isComplete = isObject(body) && Array.isArray(body.messages);
+  return isComplete ? REQUEST(body, "request") : "request without messages";
 }
