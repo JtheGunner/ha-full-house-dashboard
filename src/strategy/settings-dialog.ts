@@ -57,8 +57,11 @@ export class SettingsDialog extends LitElement {
       .footer {
         flex: none;
         position: static;
+        max-height: 55%;
         margin: 0;
         padding: 12px 18px calc(18px + var(--popup-inset-below, 0px));
+        overflow-y: auto;
+        overscroll-behavior: contain;
         border-top: 1px solid var(--fh-line);
       }
       /* Home Assistant's elements inside must not rise above the footer. */
@@ -97,6 +100,9 @@ export class SettingsDialog extends LitElement {
         }
         .footer {
           padding: 10px 18px calc(12px + var(--popup-inset-below, 0px));
+        }
+        .footer pre {
+          max-height: 110px;
         }
       }
     `,

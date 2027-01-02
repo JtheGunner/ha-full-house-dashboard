@@ -148,10 +148,23 @@ export class SettingsEditor extends LitElement {
         flex-direction: column;
       }
       .layout,
-      .panels {
+      .panels,
+      .no-form {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: 12px;
+      }
+      :host([in-own-dialog]) .no-form {
+        flex: 1;
+        min-height: 0;
+        align-content: start;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      @media (min-width: 768px) {
+        :host([in-own-dialog]) .no-form {
+          padding: 20px 24px 24px;
+        }
       }
       .nav,
       .pane-title {
@@ -295,7 +308,7 @@ export class SettingsEditor extends LitElement {
           font-weight: 600;
         }
         :host(:not([in-own-dialog])) .nav [role="tab"][aria-selected="true"] {
-          background: color-mix(in srgb, var(--fh-text) 6%, transparent);
+          background: color-mix(in srgb, var(--fh-text) 8%, transparent);
         }
         .nav [role="tab"][aria-selected="true"] ha-icon {
           color: var(--fh-accent-text);
@@ -473,18 +486,25 @@ export class SettingsEditor extends LitElement {
       applyLook(this.hass, this.config);
   }
 
+  protected override updated(): void {
+    if (this.isWide && this.hasForm) this.ensureOpen(this.activeId());
+  }
+
   protected override render(): TemplateResult | typeof nothing {
     const { hass, config } = this;
     if (!hass || !config) return nothing;
-    if (this.hasForm === undefined) return html`<p class="note">${t(hass, "loading")}</p>`;
+    if (this.hasForm === undefined)
+      return html`<div class="no-form"><p class="note">${t(hass, "loading")}</p></div>`;
     const problem = this.message
       ? html`<p class="problem" role="alert">${this.message}</p>`
       : nothing;
     // The colours of a background need no form of Home Assistant.
     if (!this.hasForm)
-      return html`${problem}
+      return html`<div class="no-form">
+        ${problem}
         <p class="note">${t(hass, "no_form")}</p>
-        ${this.background(hass, config)}`;
+        ${this.background(hass, config)}
+      </div>`;
     const groups = this.visibleGroups(hass, config);
     const active = groups.some(({ id }) => id === this.activeGroup)
       ? this.activeGroup
@@ -654,7 +674,7 @@ export class SettingsEditor extends LitElement {
     const details = this.renderRoot.querySelector<HTMLDetailsElement>(
       `details[data-group="${id}"]`,
     );
-    if (details) details.open = true;
+    if (details && !details.open) details.open = true;
   }
 
   private selectGroup(id: GroupId): void {

@@ -25164,8 +25164,11 @@ var e7, t7, n7 = e((() => {
       .footer {
         flex: none;
         position: static;
+        max-height: 55%;
         margin: 0;
         padding: 12px 18px calc(18px + var(--popup-inset-below, 0px));
+        overflow-y: auto;
+        overscroll-behavior: contain;
         border-top: 1px solid var(--fh-line);
       }
       /* Home Assistant's elements inside must not rise above the footer. */
@@ -25204,6 +25207,9 @@ var e7, t7, n7 = e((() => {
         }
         .footer {
           padding: 10px 18px calc(12px + var(--popup-inset-below, 0px));
+        }
+        .footer pre {
+          max-height: 110px;
         }
       }
     `
@@ -39151,10 +39157,23 @@ var gF = 720, _F = {
         flex-direction: column;
       }
       .layout,
-      .panels {
+      .panels,
+      .no-form {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         gap: 12px;
+      }
+      :host([in-own-dialog]) .no-form {
+        flex: 1;
+        min-height: 0;
+        align-content: start;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      @media (min-width: 768px) {
+        :host([in-own-dialog]) .no-form {
+          padding: 20px 24px 24px;
+        }
       }
       .nav,
       .pane-title {
@@ -39298,7 +39317,7 @@ var gF = 720, _F = {
           font-weight: 600;
         }
         :host(:not([in-own-dialog])) .nav [role="tab"][aria-selected="true"] {
-          background: color-mix(in srgb, var(--fh-text) 6%, transparent);
+          background: color-mix(in srgb, var(--fh-text) 8%, transparent);
         }
         .nav [role="tab"][aria-selected="true"] ha-icon {
           color: var(--fh-accent-text);
@@ -39406,14 +39425,19 @@ var gF = 720, _F = {
 	willUpdate() {
 		this.hass && this.config && !document.documentElement.dataset.fhStyle && Fo(this.hass, this.config);
 	}
+	updated() {
+		this.isWide && this.hasForm && this.ensureOpen(this.activeId());
+	}
 	render() {
 		let { hass: e, config: t } = this;
 		if (!e || !t) return y;
-		if (this.hasForm === void 0) return v`<p class="note">${O(e, "loading")}</p>`;
+		if (this.hasForm === void 0) return v`<div class="no-form"><p class="note">${O(e, "loading")}</p></div>`;
 		let n = this.message ? v`<p class="problem" role="alert">${this.message}</p>` : y;
-		if (!this.hasForm) return v`${n}
+		if (!this.hasForm) return v`<div class="no-form">
+        ${n}
         <p class="note">${O(e, "no_form")}</p>
-        ${this.background(e, t)}`;
+        ${this.background(e, t)}
+      </div>`;
 		let r = this.visibleGroups(e, t), i = r.some(({ id: e }) => e === this.activeGroup) ? this.activeGroup : r[0]?.id ?? "general";
 		return v`<div class="layout">
         <div
@@ -39560,7 +39584,7 @@ var gF = 720, _F = {
 	}
 	ensureOpen(e) {
 		let t = this.renderRoot.querySelector(`details[data-group="${e}"]`);
-		t && (t.open = !0);
+		t && !t.open && (t.open = !0);
 	}
 	selectGroup(e) {
 		this.activeGroup = e, this.ensureOpen(e);

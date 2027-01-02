@@ -1078,5 +1078,35 @@ describe("category navigation", () => {
     (element as unknown as { hasForm: boolean }).hasForm = false;
     await settled(element);
     expect(findAll(element, ".nav")).toHaveLength(0);
+    expect(findAll(element, ".no-form")).toHaveLength(1);
+  });
+
+  it("reopens general in wide mode when a closed general becomes the fallback", async () => {
+    const realObserver = globalThis.ResizeObserver;
+    let notify: ResizeObserverCallback | undefined;
+    globalThis.ResizeObserver = class {
+      constructor(callback: ResizeObserverCallback) {
+        notify = callback;
+      }
+      observe(): void {}
+      unobserve(): void {}
+      disconnect(): void {}
+    };
+    try {
+      const element = await editor();
+      const general = find<HTMLDetailsElement>(element, '[data-group="general"]');
+      general.open = false;
+      await press(element, '[data-tab="pages"]');
+      notify!([{ contentRect: { width: 800 } } as ResizeObserverEntry], {} as ResizeObserver);
+      await settled(element);
+      expect(general.open).toBe(false);
+
+      element.isTakenOver = true;
+      await settled(element);
+      expect(selectedTab(element).dataset.tab).toBe("general");
+      expect(general.open).toBe(true);
+    } finally {
+      globalThis.ResizeObserver = realObserver;
+    }
   });
 });

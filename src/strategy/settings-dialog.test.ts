@@ -296,6 +296,8 @@ describe("fh-settings-dialog", () => {
     expect(css).toContain("820px");
     expect(css).toContain("min-width: 768px");
     expect(css).toContain("max-height: 500px");
+    expect(css).toContain("max-height: 55%");
+    expect(css).toContain("overflow-y: auto");
     expect(String(frameStyles)).toContain("560px");
     expect(String(frameStyles)).not.toContain("960px");
   });
