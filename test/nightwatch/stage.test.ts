@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -18,6 +18,7 @@ describe("what leaves the job that has the key", () => {
     root = mkdtempSync(join(tmpdir(), "night-watch-"));
     for (const name of ["proposal", "costs"]) mkdirSync(join(root, name));
     writeFileSync(join(root, "proposal/proposal.json"), '{"problem":"none"}');
+    writeFileSync(join(root, "costs/runs.jsonl"), "");
     writeFileSync(join(root, "propose.log"), "Done\n::add-mask::x\n");
   });
   afterEach(() => rmSync(root, { recursive: true, force: true }));
@@ -63,10 +64,17 @@ describe("what leaves the job that has the key", () => {
     },
   );
 
-  it("stays when it cannot be looked through, or there is no key to look for", () => {
+  it("stays when there is no key to look for", () => {
     expect(scan("").status).toBe(1);
+  });
+
+  it("leaves without a proposal that cannot be looked through, for the costs have to be known", () => {
     writeFileSync(join(root, "proposal/proposal.patch"), "diff\nGIT binary patch\nliteral 3\n");
-    expect(scan().status).toBe(1);
+    const { status, output } = scan();
+    expect(status).toBe(0);
+    expect(output).toContain("cannot be looked through");
+    expect(existsSync(join(root, "proposal"))).toBe(false);
+    expect(existsSync(join(root, "costs/runs.jsonl"))).toBe(true);
   });
 });
 

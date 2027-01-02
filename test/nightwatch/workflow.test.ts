@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MOST_VERSIONS, partsOf, SHARES } from "../../scripts/nightwatch/conclude";
+import { searchSeconds, WATCH_MINUTES } from "../../scripts/nightwatch/cause";
 
 const text = readFileSync(
   join(import.meta.dirname, "../../.github/workflows/night-watch.yaml"),
@@ -180,6 +181,19 @@ describe("the jobs of the night watch on GitHub", () => {
       /chage --expiredate 0 [^]*systemctl kill .*--signal=KILL [^]*systemctl stop [^]*cgroup[^]*pgrep [^]*exit 1[^]*stage\.ts take/,
     );
     expect(later[1]).toContain("steps.take.outcome == 'success'");
+  });
+
+  it("have time for the longest watch, and for a search of its cause with what is left", () => {
+    expect(jobs.watch).toMatch(new RegExp(`^ {4}timeout-minutes: ${WATCH_MINUTES}$`, "m"));
+    // GitHub ends every job after six hours.
+    expect(WATCH_MINUTES).toBeLessThan(360);
+    const minutes = (elapsed: number): number => searchSeconds(elapsed * 60) / 60;
+    expect(minutes(75)).toBe(60);
+    // Three rounds, and three passes of the tests of 90 minutes each.
+    expect(minutes(10 + 3 * 16 + 3 * 90)).toBeGreaterThan(5);
+    expect(minutes(400)).toBe(0);
+    for (const elapsed of [0, 200, 300, 330])
+      expect(elapsed + minutes(elapsed)).toBeLessThanOrEqual(WATCH_MINUTES - 15);
   });
 
   it("show texts with the font of a phone, whatever the home folder is", () => {
