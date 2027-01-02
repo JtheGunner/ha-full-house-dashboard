@@ -20,6 +20,12 @@ const PEOPLE = "1 at home · 1 unsure";
 
 const chip = (page: Page) => page.locator("fh-header-card .chip").filter({ hasText: PEOPLE });
 
+/** By its name alone, because the question about the watch has a button for each person. */
+const lineOf = (page: Page, name: string) =>
+  page
+    .locator("fh-found-card li.item")
+    .filter({ has: page.getByText(name, { exact: true }).and(page.locator(".name")) });
+
 /** What the dashboard asks for, with the time and the size of the answer. */
 async function askHistory(client: HomeAssistantClient) {
   const start = performance.now();
@@ -87,7 +93,7 @@ test("a source can be chosen on the page What was found", async ({
   homeAssistant,
 }) => {
   await page.goto(`${dashboard}/topic-found`);
-  const mia = page.locator("fh-found-card li.item").filter({ hasText: "Mia" }).first();
+  const mia = lineOf(page, "Mia");
   await expect(mia).toContainText("Mia Handy: changes too often, 46 times in 7 days");
   await press(mia.getByRole("button", { name: "Mia Handy: Mia" }));
   await expect(mia).toContainText(`Source: Mia Handy · ${en.found_chosen}`);
@@ -113,7 +119,7 @@ test("the page What was found follows a source and moves nothing", async ({ page
     expect(response.ok).toBe(true);
   };
   await page.goto(`${dashboard}/topic-found`);
-  const mia = page.locator("fh-found-card li.item").filter({ hasText: "Mia" }).first();
+  const mia = lineOf(page, "Mia");
   const said = mia.locator(".label:not([aria-hidden=true])");
   await expect(said).toContainText("46 times in 7 days");
   const tops = (): Promise<number[]> =>

@@ -61,7 +61,7 @@ const air = (device: string, area?: string, platform = "mystery_air"): FixtureEn
 describe("findFields", () => {
   it("recognises an unknown watch", () => {
     const fields = fieldsOf(watch());
-    expect(names(fields)).toEqual(["activity clear", "health open"]);
+    expect(names(fields)).toEqual(["activity clear", "health clear"]);
     const activity = fieldOf(fields, "activity");
     const health = fieldOf(fields, "health");
     expect(activity.sources).toMatchObject([{ id: "watch", platform: "mystery_watch" }]);
@@ -69,7 +69,7 @@ describe("findFields", () => {
     expect(health.sources[0]!.values).toEqual([
       { meaning: "pulse", entities: ["sensor.watch_resting_heart_rate"] },
     ]);
-    expect([activity.isPrivate, health.isPrivate]).toEqual([false, true]);
+    expect([activity.isPrivate, health.isPrivate]).toEqual([true, true]);
   });
 
   it("takes each watch for a person of its own", () => {
@@ -82,7 +82,7 @@ describe("findFields", () => {
       ...keyed("scale", "mystery_scale", "body_fat"),
       sensor("scale", "weight", { deviceClass: "weight", unit: "kg", platform: "mystery_scale" }),
     ];
-    expect(names(fieldsOf(scale))).toEqual(["health open"]);
+    expect(names(fieldsOf(scale))).toEqual(["health clear"]);
   });
 
   it("recognises an unknown server", () => {
@@ -113,7 +113,7 @@ describe("findFields", () => {
         keyed(`project_${index}`, "mystery_code", "stars", "open_issues", "latest_release"),
       ),
     );
-    expect(names(fields)).toEqual(["development open"]);
+    expect(names(fields)).toEqual(["development clear"]);
     const { sources } = fieldOf(fields, "development");
     expect(sources).toHaveLength(1);
     expect(sources[0]!.id).toBe("mystery_code");
@@ -138,7 +138,7 @@ describe("findFields", () => {
         },
       ]),
     );
-    expect(names(fields)).toEqual(["development open"]);
+    expect(names(fields)).toEqual(["development clear"]);
   });
 
   it("counts energy over the whole home", () => {
@@ -165,7 +165,7 @@ describe("findFields", () => {
 
   it("takes one meter of the house", () => {
     const grid = { key: "grid_import", deviceClass: "energy", unit: "kWh" };
-    expect(names(fieldsOf([sensor("meter", "in", grid)]))).toEqual(["energy open"]);
+    expect(names(fieldsOf([sensor("meter", "in", grid)]))).toEqual(["energy clear"]);
   });
 
   it("counts only devices, but lists what has none", () => {
@@ -178,7 +178,7 @@ describe("findFields", () => {
     const fields = fieldsOf([meter("one"), meter("two"), meter("three"), ...helpers]);
     expect(fieldOf(fields, "energy").sources).toHaveLength(5);
     const grid = { ...helper("grid"), key: "grid_import" };
-    expect(names(fieldsOf([grid]))).toEqual(["energy open"]);
+    expect(names(fieldsOf([grid]))).toEqual(["energy clear"]);
   });
 
   it("does not count what only detects power", () => {
@@ -200,7 +200,7 @@ describe("findFields", () => {
     expect(names(fieldsOf(plug))).toEqual([]);
     expect(names(fieldsOf([...plug, meter("one"), meter("two")]))).toEqual(["energy open"]);
     const setting = single("switch", "p1", undefined, { platform, category: "config" });
-    expect(names(fieldsOf([counter("p1"), setting]))).toEqual(["energy open"]);
+    expect(names(fieldsOf([counter("p1"), setting]))).toEqual(["energy clear"]);
   });
 
   it("recognises what a service plays", () => {
@@ -208,7 +208,7 @@ describe("findFields", () => {
       fieldsOf([
         single("media_player", "music", undefined, { platform: "mystery_music", service }),
       ]);
-    expect(names(player(true))).toEqual(["media open"]);
+    expect(names(player(true))).toEqual(["media clear"]);
     expect(names(player(false))).toEqual([]);
   });
 
@@ -345,7 +345,7 @@ describe("findFields", () => {
       of("meter", "gas", "gas"),
       of("meter", "water", "water"),
     ]);
-    expect(names(house)).toEqual(["energy open"]);
+    expect(names(house)).toEqual(["energy clear"]);
     expect(house.candidates).toEqual([]);
     const pump = [
       of("pump", "power", "power"),
@@ -415,6 +415,80 @@ describe("findFields", () => {
     expect(candidates).toEqual([]);
   });
 
+  describe("of a service", () => {
+    const told = (
+      ...values: (Partial<FixtureEntity> & { deviceClass?: string; unit?: string })[]
+    ) =>
+      fieldsOf([
+        light("lamp", "kitchen"),
+        ...values.map((value, index) =>
+          sensor("club", `${index}`, {
+            platform: "mystery_club",
+            service: true,
+            // Whoever set it up chose some room.
+            area: "kitchen",
+            ...value,
+          }),
+        ),
+      ]);
+
+    it.each<[string, string, Parameters<typeof told>]>([
+      ["a price", "energy", [{ key: "price", unit: "EUR/kWh" }]],
+      ["a forecast", "energy", [{ key: "today", deviceClass: "energy", unit: "kWh" }]],
+      ["the water of a contract", "energy", [{ key: "usage", deviceClass: "water", unit: "L" }]],
+      [
+        "a contract that tells all of it as diagnostics",
+        "energy",
+        [{ key: "usage", deviceClass: "water", unit: "L", category: "diagnostic" }],
+      ],
+      ["the air outside", "environment", [{ key: "air_quality", deviceClass: "enum" }]],
+      ["the sun", "environment", [{ key: "uv_index" }]],
+      [
+        "the level of a river",
+        "environment",
+        [{ key: "water_level", deviceClass: "distance", unit: "cm" }],
+      ],
+      [
+        "a warning",
+        "environment",
+        [{ id: "binary_sensor.warning", key: "warning", deviceClass: "safety" }].map(
+          ({ deviceClass, ...rest }) => ({ ...rest, attributes: { device_class: deviceClass } }),
+        ),
+      ],
+      [
+        "a weather station",
+        "environment",
+        [
+          { key: "air", deviceClass: "temperature", unit: "°C" },
+          { key: "wind", deviceClass: "wind_speed", unit: "km/h" },
+        ],
+      ],
+      [
+        "wishes for films",
+        "media",
+        [{ key: "movie_requests" }, { key: "tv_requests" }, { key: "open_issues" }],
+      ],
+    ])("is %s", (_, field, values) => {
+      expect(names(told(...values))).toEqual([`${field} clear`]);
+    });
+
+    it("leaves a temperature alone, and carbon is no price", () => {
+      expect(names(told({ key: "flow", deviceClass: "temperature", unit: "°C" }))).toEqual([]);
+      expect(names(told({ key: "intensity", unit: "gCO2eq/kWh" }))).toEqual(["environment clear"]);
+    });
+
+    it("knows software that is built by its last build", () => {
+      const builds = [{ key: "latest_build_status" }, { key: "latest_build_id" }];
+      expect(names(told(...builds))).toEqual(["development clear"]);
+    });
+
+    it("says the same of a device in a room only where that can mean nothing else", () => {
+      const own = { service: false };
+      expect(names(told({ key: "usage", deviceClass: "water", unit: "L", ...own }))).toEqual([]);
+      expect(names(told({ key: "air_quality", deviceClass: "enum", ...own }))).toEqual([]);
+    });
+  });
+
   it("is new only with what is not shown elsewhere", () => {
     const player = single("media_player", "music", undefined, {
       platform: "mystery_music",
@@ -477,7 +551,7 @@ describe("the choices of the user", () => {
     const fields = chosen([...code("github"), ...code("gitlab")], {
       sources: { github: "leave_out" },
     });
-    expect(names(fields)).toEqual(["development open"]);
+    expect(names(fields)).toEqual(["development clear"]);
     expect(ids(fieldOf(fields, "development").sources)).toEqual(["gitlab"]);
     expect(fields.leftOut).toMatchObject([
       { id: "github", platform: "github", isByHand: true, things: [{ id: "github_project" }] },
@@ -535,7 +609,7 @@ describe("the choices of the user", () => {
   it("take a whole integration as one source, also what would be activity and health", () => {
     const watches = [...watch("one"), ...watch("two")];
     const fields = chosen(watches, { sources: { mystery_watch: "health" } });
-    expect(names(fields)).toEqual(["health accepted"]);
+    expect(names(fields)).toEqual(["health clear"]);
     const { sources } = fieldOf(fields, "health");
     expect(ids(sources)).toEqual(["mystery_watch"]);
     expect(sources[0]!.things).toHaveLength(2);
@@ -545,7 +619,7 @@ describe("the choices of the user", () => {
   it("believe the choice for a device more than that for its integration", () => {
     const sources = { mystery_watch: "leave_out", two: "health" } as const;
     const fields = chosen([...watch("one"), ...watch("two")], { sources });
-    expect(names(fields)).toEqual(["health accepted"]);
+    expect(names(fields)).toEqual(["health clear"]);
     expect(ids(fieldOf(fields, "health").sources)).toEqual(["two"]);
     expect(fields.leftOut).toMatchObject([{ id: "mystery_watch", things: [{ id: "one" }] }]);
   });
@@ -607,7 +681,7 @@ describe("the choices of the user", () => {
 
   it("find nothing for an integration with the name of a method", () => {
     const entities = code("constructor");
-    expect(names(chosen(entities, { sources: {}, fields: {} }))).toEqual(["development open"]);
+    expect(names(chosen(entities, { sources: {}, fields: {} }))).toEqual(["development clear"]);
   });
 });
 
@@ -718,9 +792,9 @@ describe("what is private", () => {
   const PRIVATE = { isPrivate: true };
   const PUBLIC = { isPrivate: false };
 
-  it("is the health of a watch, not its activity", () => {
+  it("is what a watch tells", () => {
     const fields = fieldsOf([...watch(), ...server()]);
-    expect(fieldOf(fields, "activity").sources).toMatchObject([PUBLIC]);
+    expect(fieldOf(fields, "activity").sources).toMatchObject([PRIVATE]);
     expect(fieldOf(fields, "health").sources).toMatchObject([PRIVATE]);
     expect(fieldOf(fields, "technology").sources).toMatchObject([PUBLIC]);
   });
@@ -737,7 +811,7 @@ describe("what is private", () => {
   it.each([
     ["health", true, true],
     ["technology", true, false],
-    ["activity", true, false],
+    ["activity", true, true],
   ] as const)("depends on what is put into %s", (choice, isWatchPrivate, isPoolPrivate) => {
     const sources = { watch: choice, pool: choice };
     const fields = fieldsOf([...watch(), ...pool()], [], { sources });
@@ -768,8 +842,7 @@ describe("what is private", () => {
       key,
       platform,
     });
-    const privateIds = ({ privateThings }: Fields): string[] =>
-      [...privateThings].map(({ id }) => id);
+    const privateIds = ({ privateThings }: Fields): string[] => [...privateThings];
 
     it("is the device, without a value for the field", () => {
       const fields = fieldsOf([
@@ -781,19 +854,25 @@ describe("what is private", () => {
       expect(privateIds(fields)).toEqual(["band"]);
     });
 
-    it("is every source of the device, but not its activity", () => {
+    it("is no device that only sleeps", () => {
+      const fields = fieldsOf([...server("box"), state("box", "mystery_other")]);
+      expect(fieldOf(fields, "technology").sources).toMatchObject([PUBLIC]);
+      expect(privateIds(fields)).toEqual([]);
+    });
+
+    it("is every source of the device", () => {
       const entities = [
         ...server("box"),
-        state("box", "mystery_other"),
+        state("box", "mystery_other", "heart_rate_alarm"),
         ...pool(),
-        state("pool", "mystery_other"),
+        state("pool", "mystery_other", "heart_rate_alarm"),
         sensor("band", "steps", { key: "steps", platform: "mystery_band" }),
         state("band", "mystery_band"),
       ];
       const fields = fieldsOf(entities);
       expect(fieldOf(fields, "technology").sources).toMatchObject([PRIVATE]);
       expect(fields.candidates).toMatchObject([{ id: "pool", ...PRIVATE }]);
-      expect(fieldOf(fields, "activity").sources).toMatchObject([PUBLIC]);
+      expect(fieldOf(fields, "activity").sources).toMatchObject([PRIVATE]);
       const sources = { mystery_server: "leave_out", band: "activity" } as const;
       const chosen = fieldsOf(entities, [], { sources });
       expect(chosen.leftOut).toMatchObject([PRIVATE]);

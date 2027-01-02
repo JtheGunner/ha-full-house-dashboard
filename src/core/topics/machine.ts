@@ -1,8 +1,15 @@
 import type { Found, ProgramParts } from "../discovery/abilities";
-import { programState, type ProgramState } from "../discovery/words";
+import { machineState, type ProgramState } from "../discovery/words";
 import { t } from "../i18n";
 import { nameOfDevice } from "../names";
-import { DURATIONS, formatTime, reportedNumber, reportedState, stateText } from "../state";
+import {
+  domainOf,
+  DURATIONS,
+  formatTime,
+  reportedNumber,
+  reportedState,
+  stateText,
+} from "../state";
 import type { HomeAssistant } from "../types";
 
 /** What a card says about a machine that runs a program. */
@@ -14,6 +21,9 @@ export interface MachineView {
   state: ProgramState | "unreachable";
   /** The time that is left, else what it does. */
   figure: string;
+  /** Whether the figure is a time, which is short, and not words. */
+  isTime?: boolean;
+  /** What it does, where the figure does not say it, and the program. */
   detail: string;
   /** From 0 to 100. */
   progress?: number;
@@ -38,7 +48,7 @@ const programOf = ({ program, entities }: Found): ProgramParts =>
 
 export function machineOf(hass: HomeAssistant, found: Found, now: Date): MachineView {
   const program = programOf(found);
-  const state = stateOf(hass, program);
+  const state = stateOf(hass, program, now);
   const icon = hass.states[program.state]?.attributes.icon;
   return {
     entity: program.state,
@@ -50,8 +60,8 @@ export function machineOf(hass: HomeAssistant, found: Found, now: Date): Machine
 }
 
 /** Whether a program is under way, also while it is paused or waits for its start. */
-export const isRunning = (hass: HomeAssistant, found: Found): boolean =>
-  ["running", "paused", "waiting"].includes(stateOf(hass, programOf(found)));
+export const isRunning = (hass: HomeAssistant, found: Found, now = new Date()): boolean =>
+  ["running", "paused", "waiting"].includes(stateOf(hass, programOf(found), now));
 
 /** The names of the maintenance that is due, as far as they are known; undefined when none is. */
 export function dueMaintenance(hass: HomeAssistant, found: Found): string[] | undefined {
@@ -68,7 +78,7 @@ export function dueMaintenance(hass: HomeAssistant, found: Found): string[] | un
 /** Whether it is finished or stopped, and nobody has seen to it yet. */
 export function needsUser(hass: HomeAssistant, found: Found, now: Date): boolean {
   const program = programOf(found);
-  if (!["finished", "stopped"].includes(stateOf(hass, program))) return false;
+  if (!["finished", "stopped"].includes(stateOf(hass, program, now))) return false;
   const { state, last_changed } = hass.states[program.state]!;
   if (state === STILL_LOADED || !last_changed) return true;
   return now.getTime() - Date.parse(last_changed) < REMIND_MS;
@@ -76,11 +86,25 @@ export function needsUser(hass: HomeAssistant, found: Found, now: Date): boolean
 
 /** Whether there is something to see: a program that is under way, or one that needs the user. */
 export const isBusy = (hass: HomeAssistant, found: Found, now: Date): boolean =>
-  isRunning(hass, found) || needsUser(hass, found, now);
+  isRunning(hass, found, now) || needsUser(hass, found, now);
 
-function stateOf(hass: HomeAssistant, { state }: ProgramParts): MachineView["state"] {
+function stateOf(
+  hass: HomeAssistant,
+  { state, running, remaining, end }: ProgramParts,
+  now: Date,
+): MachineView["state"] {
+  // Without a program the time is unknown, but the machine can be reached.
+  if (state === remaining || state === end) {
+    if (hass.states[state]?.state === "unknown") return "off";
+    const isLeft = (reportedNumber(hass, state) ?? 0) > 0;
+    const isAhead = state === end && Date.parse(reportedState(hass, state) ?? "") > now.getTime();
+    if (reportedState(hass, state) !== undefined) return isLeft || isAhead ? "running" : "off";
+  }
   const word = reportedState(hass, state);
-  return word === undefined ? "unreachable" : (programState(word) ?? "off");
+  if (word === undefined) return "unreachable";
+  const isOn = (id: string): boolean => hass.states[id]?.state === "on";
+  if (domainOf(state) === "binary_sensor") return isOn(state) ? "running" : "off";
+  return machineState(word) ?? (running && isOn(running) ? "running" : "off");
 }
 
 function saysOf(
@@ -106,11 +130,8 @@ function saysOf(
   const figure = (end && timeLeft(hass, end, now)) ?? phase ?? word;
   return {
     figure,
-    detail: [
-      state === "running" || figure === word ? undefined : word,
-      name,
-      doneAt && t(hass, "done_at", { time: doneAt }),
-    ]
+    isTime: end !== undefined,
+    detail: [state === "running" || figure === word ? undefined : word, name]
       .filter((text) => text !== undefined)
       .join(" · "),
     progress: percentOf(hass, program.progress),
@@ -155,7 +176,7 @@ function timeLeft(hass: HomeAssistant, end: Date, now: Date): string {
 function wordsOf(hass: HomeAssistant, entityId: string | undefined): string | undefined {
   const word = entityId && reportedState(hass, entityId);
   if (!entityId || !word || NOTHING.includes(word)) return undefined;
-  const isOver = ["off", "finished", "stopped"].includes(programState(word) ?? "");
+  const isOver = ["off", "finished", "stopped"].includes(machineState(word) ?? "");
   return isOver ? undefined : stateText(hass, hass.states[entityId]);
 }
 

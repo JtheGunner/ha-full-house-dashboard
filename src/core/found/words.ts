@@ -1,7 +1,9 @@
+import type { FullHouseConfig } from "../config";
 import type { AbilityName, Question } from "../discovery/abilities";
 import type { FieldName } from "../discovery/meanings";
 import { MAX_PER_INTEGRATION, type Rated, type Reason } from "../discovery/rating";
 import { languageOf, t, type LocaleKey } from "../i18n";
+import { nameOfTopic } from "../page-names";
 import type { HomeAssistant } from "../types";
 
 /** Why something is not shown. */
@@ -23,6 +25,12 @@ const ABILITIES: Record<AbilityName, { text: LocaleKey; things: LocaleKey; icon:
   care: { text: "found_care", things: "found_plants", icon: "mdi:flower-outline" },
   events: { text: "found_events", things: "found_calendars", icon: "mdi:calendar-outline" },
   tasks: { text: "found_tasks", things: "found_lists", icon: "mdi:format-list-checks" },
+  collection: {
+    text: "waste_collection",
+    things: "found_collections",
+    icon: "mdi:trash-can-outline",
+  },
+  departure: { text: "departures", things: "found_departures", icon: "mdi:bus-clock" },
   person: { text: "found_person", things: "found_people", icon: "mdi:account-outline" },
 };
 
@@ -91,8 +99,15 @@ export const abilityIcon = (ability: AbilityName, entityId?: string): string =>
 export const abilityText = (hass: HomeAssistant, { ability, entities }: Rated): string =>
   t(hass, isMower(entities[0]) ? "found_mows" : ABILITIES[ability].text);
 
-export const reasonText = (hass: HomeAssistant, reason: LeftReason): string =>
-  t(hass, REASONS[reason], { count: MAX_PER_INTEGRATION });
+export const reasonText = (
+  hass: HomeAssistant,
+  config: FullHouseConfig,
+  reason: LeftReason,
+): string =>
+  t(hass, REASONS[reason], {
+    count: MAX_PER_INTEGRATION,
+    today: nameOfTopic(hass, config, "today"),
+  });
 
 const MAX_NAMES = 4;
 

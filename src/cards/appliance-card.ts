@@ -5,6 +5,7 @@ import { checkOptions, requireOption } from "../core/card-options";
 import { machineFor } from "../core/discovery/discovery";
 import type { Rated } from "../core/discovery/rating";
 import { EveryMinute } from "../core/every-minute";
+import { t } from "../core/i18n";
 import { modeOf, styleOf } from "../core/tokens";
 import { isBusy, machineOf } from "../core/topics/machine";
 import type { HomeAssistant } from "../core/types";
@@ -27,13 +28,14 @@ export class ApplianceCard extends FullHouseCard<ApplianceCardConfig> {
     cardStyles,
     progressStyles,
     css`
-      /* In a list with two columns it takes both. */
-      :host {
-        grid-column: 1 / -1;
+      :host,
+      .surface {
+        height: 100%;
       }
+      /* Like the card of any other device, so that both can stand side by side. */
       .surface {
         display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
+        grid-template: minmax(28px, auto) 1fr auto / minmax(0, 1fr);
         align-items: center;
         gap: 12px;
         padding: 16px;
@@ -45,31 +47,44 @@ export class ApplianceCard extends FullHouseCard<ApplianceCardConfig> {
       .missing {
         opacity: 0.5;
       }
-      .text {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) fit-content(70%);
-        align-items: baseline;
-        gap: 2px 12px;
+      .icon {
+        justify-self: start;
       }
-      /* One line each, so that the card keeps its height whatever the machine says. */
-      .name,
-      .figure {
+      .text {
+        align-self: end;
+        min-width: 0;
+      }
+      .name {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
+      /* Every line has its place always, so that the card keeps its height whatever it says. */
       .figure {
+        display: grid;
+        align-items: center;
+        height: 36px;
         font-size: 24px;
         line-height: 1.2;
         font-weight: var(--fh-weight-title);
         letter-spacing: -0.02em;
+        white-space: nowrap;
+      }
+      /* Words can be long; on two lines they fit where the card is narrow. */
+      .figure.word {
+        font-size: 15px;
+        letter-spacing: -0.01em;
+        white-space: normal;
+      }
+      .figure span {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        overflow-wrap: anywhere;
       }
       .label {
-        grid-column: 1 / -1;
         min-height: 1.35em;
-      }
-      .progress {
-        grid-column: 1 / -1;
       }
     `,
     pillStyles,
@@ -81,6 +96,10 @@ export class ApplianceCard extends FullHouseCard<ApplianceCardConfig> {
   constructor() {
     super();
     new EveryMinute(this);
+  }
+
+  override getGridOptions(): Record<string, unknown> {
+    return { columns: 6, rows: "auto", min_columns: 6 };
   }
 
   override setConfig(config: ApplianceCardConfig): void {
@@ -103,19 +122,24 @@ export class ApplianceCard extends FullHouseCard<ApplianceCardConfig> {
     if (!machine) return nothing;
     const now = new Date();
     const view = machineOf(hass, machine, now);
-    const { entity, name, figure, detail, progress, state } = view;
+    const { entity, name, figure, isTime, detail, doneAt, progress, state } = view;
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
     const color = machineColor(view, hass.states[entity], style, mode, this.roomOf(hass, entity));
     const isOn = isBusy(hass, machine, now);
     const surface = `surface ${state === "unreachable" ? "missing" : ""} ${isOn ? "on" : ""}`;
-    return html`<div class=${surface} style=${accentStyle(color, style, mode)}>
+    return html`<div
+      class=${surface}
+      style=${accentStyle(color, style, mode, { backgrounds: this.dashboard.backgrounds })}
+    >
       <span class="icon"><ha-icon .icon=${view.icon}></ha-icon></span>
       <button class="text cover" @click=${() => this.popup({ entityId: entity })}>
         <span class="name">${name}</span>
         ${
           this.pill
             ? html`<span class="label">${figure}</span>`
-            : html`<span class="figure">${figure}</span> <span class="label">${detail}</span>`
+            : html`<span class="figure ${isTime ? "" : "word"}"><span>${figure}</span></span>
+                <span class="label">${detail}</span>
+                <span class="label">${doneAt && t(hass, "done_at", { time: doneAt })}</span>`
         }
       </button>
       ${machine.program?.progress && !this.pill ? progressBar(name, progress) : nothing}

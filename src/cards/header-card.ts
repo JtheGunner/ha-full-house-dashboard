@@ -1,9 +1,11 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { repeat } from "lit/directives/repeat.js";
 import type { Discovery } from "../core/discovery/discovery";
 import type { Layout, Tile } from "../core/discovery/layout";
+import { fieldTileFor, type FieldTile } from "../core/discovery/field-topics";
 import { EveryMinute } from "../core/every-minute";
 import { offerHints } from "../core/hints-place";
-import { lowBatteries, type Room } from "../core/home-model";
+import { lowBatteries, presenceSensors, type Room } from "../core/home-model";
 import { languageOf, t, widestCount, type LocaleKey } from "../core/i18n";
 import {
   formatDegrees,
@@ -15,15 +17,18 @@ import {
   weatherText,
 } from "../core/state";
 import { discStyle, warningStyle } from "../core/accent";
+import { ownGrounds } from "../core/background-paint";
 import { checkOptions } from "../core/card-options";
 import { entityIdSet } from "../core/config";
 import { canSwitchMode, switchMode } from "../core/dark-mode";
 import { CHIP_COLORS, isPlain, modeOf, styleOf } from "../core/tokens";
 import { adaptFrame } from "../core/page";
 import { navigate, TOPIC_PATHS } from "../core/navigate";
+import { nameOfTopic } from "../core/page-names";
 import type { SavedSettings } from "../core/saved-dashboard";
 import { timeByClock, type TimeOfDay } from "../core/time-of-day";
 import { besideDate } from "../core/topics/beside-date";
+import { watchedDates } from "../core/topics/dates";
 import { watchEvents } from "../core/topics/event-store";
 import { dayOf, formatDay } from "../core/topics/events";
 import {
@@ -34,18 +39,27 @@ import {
   sourcesToWatch,
   whoIsHome,
 } from "../core/topics/presence";
-import { dangersOf, findingsOf, unsureOpenings } from "../core/topics/security";
+import {
+  dangersOf,
+  dangerTellers,
+  findingsOf,
+  tellsDanger,
+  unsureOpenings,
+} from "../core/topics/security";
 import { canHaveHints, watchedForHints } from "../core/topics/hints";
+import { isFieldTopic, maySeeFieldTopic } from "../core/topics/field-pages";
+import { fieldNeeds, watchedOfField } from "../core/topics/field-summary";
 import { isTopic, summaryOf, TOPIC_LOOKS, untoldOf, type Untold } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import { LIGHTS_ICON, litList, litNow } from "../core/topics/lit-now";
 import { OPEN_ICON, openingsList, openNow } from "../core/topics/open-now";
 import type { HomeAssistant } from "../core/types";
 import type { PopupTarget } from "../popup/controller";
-import { openSettings } from "../strategy/settings-dialog";
+import { openSettings, updateSettings } from "../strategy/settings-dialog";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { notice, noticeStyles } from "./notice";
 import { PresenceCheck } from "./presence-check";
+import { ReportWatch } from "./report-watch";
 import { Subscription } from "./subscription";
 
 /** "device" is what devices report for which there is no tile. */
@@ -187,7 +201,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         hyphens: auto;
         hyphenate-limit-chars: 11 4 4;
       }
-      /* Where the buttons and the sun leave little space; the first line stays in their middle. */
+      /* Where the buttons leave little space; the first line stays in their middle. */
       @container (max-width: 280px) {
         h1 {
           min-height: 34.5px;
@@ -195,20 +209,6 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
           font-size: 22px;
           line-height: 1.2;
         }
-      }
-      /* The sun stands beside the first line of the title, which leaves room for it. */
-      :host([look="sky"])::before {
-        content: "";
-        position: absolute;
-        top: -24px;
-        right: -8px;
-        width: 92px;
-        height: 92px;
-        background: var(--fh-sun);
-        pointer-events: none;
-      }
-      :host([look="sky"]) .top {
-        padding-right: 64px;
       }
       .date {
         margin-top: 6px;
@@ -224,10 +224,6 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         height: 1.35em;
         overflow: visible;
         --mdc-icon-size: 18px;
-      }
-      /* An event ends before the sun. Our own words are never cut and may reach into its glow. */
-      :host([look="sky"]) .date.with-title {
-        max-width: calc(100% - 64px);
       }
       /* The title of the event is last, so that only it is cut. */
       .date .line {
@@ -308,6 +304,9 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       .chip.warning ha-icon {
         color: color-mix(in srgb, var(--fh-warning), #fff var(--fh-tint-white));
       }
+      .chip.warning.in-front-of-own ha-icon {
+        color: var(--fh-warning-text);
+      }
       /* The margins take back what the disc has more than the icon, so no chip grows. */
       .with-disc ha-icon {
         flex: none;
@@ -340,6 +339,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   constructor() {
     super();
     new EveryMinute(this);
+    new ReportWatch(this, (hass) => dangerTellers(this.home(hass), this.discovery(hass)));
   }
 
   static getStubConfig(): object {
@@ -370,6 +370,12 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     super.disconnectedCallback();
     this.leaveFrame();
     this.offerHints(false);
+  }
+
+  /** Runs for every new `hass`; the settings that its gear has opened get no other one. */
+  override requestUpdate(name?: PropertyKey, old?: unknown): void {
+    super.requestUpdate(name, old);
+    if (name === "hass" && this.hass) updateSettings(this.hass);
   }
 
   protected override updated(changed: PropertyValues): void {
@@ -429,7 +435,8 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
 
   protected override watched(hass: HomeAssistant): string[] {
     const { calendars = [], lists = [] } = this.today(hass) ?? {};
-    return [...calendars, ...lists, ...this.watchedForChips(hass)];
+    const dates = watchedDates(this.today(hass)?.collections);
+    return [...calendars, ...lists, ...dates, ...this.watchedForChips(hass)];
   }
 
   private watchedForChips(hass: HomeAssistant): string[] {
@@ -438,7 +445,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const ids = home.rooms.flatMap((room) => [
       ...room.lights,
       ...room.openings,
-      ...room.presence,
+      ...presenceSensors(room).flat(),
       ...[room.temperature, room.humidity].filter((id) => id !== undefined),
     ]);
     const own = [...ids, ...home.batteries, ...home.problems, home.weather ?? ""];
@@ -449,6 +456,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       ...watchedForHints(hass, home, discovery),
       ...watchedIn(hass, discovery.building),
       ...unsureOpenings(discovery),
+      ...this.fieldTiles(hass).flatMap((tile) => watchedOfField(tile).needs),
       ...(this.hasPeople ? sourcesToWatch(shownPersons(discovery)) : []),
     ];
   }
@@ -491,7 +499,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const chosen = entityIdSet(this.dashboard.topics?.show);
     const more = today && besideDate(hass, today, known, now, chosen);
     if (!more) return html`<div class="label date">${date}</div>`;
-    const className = "label date with-more" + (more.isEvent ? " with-title" : "");
+    const className = "label date with-more";
     const text = more.isQuiet ? more.text : html`<strong>${more.text}</strong>`;
     const line = html`<span class="line">${date} · ${text}</span>`;
     if (!this.hasPage(TOPIC_PATHS.today)) return html`<div class=${className}>${line}</div>`;
@@ -504,7 +512,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
   private hintChip(hass: HomeAssistant): TemplateResult | typeof nothing {
     if (!this.hasHintChip || !canHaveHints(this.home(hass), this.discovery(hass))) return nothing;
     return html`<fh-hint-chip
-      style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}
+      style=${warningStyle(styleOf(this.dashboard), modeOf(hass), this.dashboard.backgrounds)}
       .hass=${hass}
       .hints=${this.hints(hass)}
       .isPending=${this.areHintsPending}
@@ -559,7 +567,13 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const shown = chips.filter((chip) => !hidden.includes(chip.name));
     // A row that was emptied by hand would still keep its distance to the title.
     if (shown.length === 0 && hidden.length > 0) return nothing;
-    return html`<div class="chips">${shown.map((chip) => this.chip(hass, chip))}</div>`;
+    return html`<div class="chips">
+      ${repeat(
+        shown,
+        ({ name }) => name,
+        (chip) => this.chip(hass, chip),
+      )}
+    </div>`;
   }
 
   private chip(hass: HomeAssistant, chip: Chip): TemplateResult {
@@ -567,16 +581,27 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
       ? html`<span class="steady" data-widest=${chip.widest}>${chip.text}</span>`
       : chip.text;
     const { target } = chip;
-    const hasDisc = !isPlain(styleOf(this.dashboard));
-    const color = hasDisc && !chip.isIdle ? DISC_COLORS[chip.name]?.[modeOf(hass)] : undefined;
+    const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
+    const { backgrounds } = this.dashboard;
+    const hasDisc = !isPlain(style);
+    const color = hasDisc && !chip.isIdle ? DISC_COLORS[chip.name]?.[mode] : undefined;
     const disc = color ? discStyle(color) : nothing;
     const content = html`<ha-icon style=${disc} .icon=${chip.icon}></ha-icon>${text}`;
-    const className = `chip surface ${chip.isWarning ? "warning" : ""} ${chip.isReserved ? "reserved" : ""} ${hasDisc ? "with-disc" : ""}`;
+    // On a disc the icon is legible already, whatever lies behind the chip.
+    const isInFrontOfOwn = !hasDisc && ownGrounds(backgrounds, style, mode) !== undefined;
+    const warning =
+      chip.isWarning && isInFrontOfOwn ? warningStyle(style, mode, backgrounds) : nothing;
+    const className = `chip surface ${chip.isWarning ? "warning" : ""} ${chip.isReserved ? "reserved" : ""} ${hasDisc ? "with-disc" : ""} ${isInFrontOfOwn ? "in-front-of-own" : ""}`;
     return target
-      ? html`<button class=${className} ?disabled=${chip.isIdle} @click=${() => this.popup(target)}>
+      ? html`<button
+          class=${className}
+          style=${warning}
+          ?disabled=${chip.isIdle}
+          @click=${() => this.popup(target)}
+        >
           ${content}
         </button>`
-      : html`<span class=${className}>${content}</span>`;
+      : html`<span class=${className} style=${warning}>${content}</span>`;
   }
 
   /** Without the topic Security, from the rooms and the detectors of the home. */
@@ -592,12 +617,11 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const rest = untold && this.deviceChip(hass, untold);
     // What no topic watches is reported by nothing while it cannot be reached.
     const isKnown = (id: string): boolean => reportedState(hass, id) !== undefined;
-    const isOn = (id: string): boolean => isActive(hass.states[id]);
     const unsure = unsureOpenings(discovery);
     const { open, silent, total } = openNow(hass, dashboard, home, discovery);
     if (dashboard.topics?.hide?.includes("security")) {
       const contacts = home.rooms.flatMap(({ openings }) => openings);
-      const problems = home.problems.filter(isOn);
+      const problems = home.problems.filter((id) => tellsDanger(hass, id));
       const building: Tile = {
         topic: "security",
         household: [],
@@ -663,12 +687,15 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     { figure, counted, title, topic, entities }: Untold,
   ): Chip {
     const { icon } = TOPIC_LOOKS[topic];
+    // The one heading of this list that is the name of a page.
+    const heading =
+      title === "topic_security" ? nameOfTopic(hass, this.dashboard, "security") : t(hass, title);
     return {
       name: "device",
       icon,
       text: figure,
       widest: counted && widestLike(hass, counted.text, counted.count),
-      target: { title: t(hass, title), icon, entities },
+      target: { title: heading, icon, entities },
     };
   }
 
@@ -721,13 +748,29 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         "mdi:battery-alert-variant-outline",
         batteries,
       );
-    const isGood = isGoodButOpen && openings.length === 0;
+    const isGood = isGoodButOpen && openings.length === 0 && !this.needsInFields(hass);
     if (!operable && isGood && !areHintsShown) chips.push(allGoodChip(hass));
     if (this.hasPeople) chips.push(...this.peopleChip(hass));
     // A hint takes the good news away. Last in the row, the space it leaves is not seen.
     if (!operable && openings.length === 0 && areHintsShown)
       chips.push({ ...allGoodChip(hass), isReserved: !isGood });
     return chips;
+  }
+
+  /** The tiles of fields of life that the user sees on this dashboard. */
+  private fieldTiles(hass: HomeAssistant): FieldTile[] {
+    const answer = this.isAutomatic ? "unknown" : this.answer;
+    const discovery = this.discovery(hass);
+    const saved = typeof answer === "object" ? answer.byHand?.fieldTopics : undefined;
+    const tiles = saved
+      ? [...saved].filter(isFieldTopic).flatMap((topic) => fieldTileFor(discovery, topic) ?? [])
+      : discovery.layout.fieldTiles;
+    return tiles.filter(({ topic }) => maySeeFieldTopic(hass, this.dashboard, topic));
+  }
+
+  /** "All good" must not stand above a tile that says that something needs the user. */
+  private needsInFields(hass: HomeAssistant): boolean {
+    return this.fieldTiles(hass).some((tile) => fieldNeeds(hass, tile).length > 0);
   }
 
   /**
@@ -740,7 +783,7 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     { total, silent, isSilenceSaid, hasUnreachable }: Operable,
   ): Chip {
     const isGoodHidden = this.config?.hide_chips?.includes("all_good");
-    const canBeGood = isGoodButOpen && !isGoodHidden;
+    const canBeGood = isGoodButOpen && !isGoodHidden && !this.needsInFields(hass);
     const widest = [
       widestCount(hass, "count_open", total),
       // Also beside a hint, which comes and goes in a place of its own.
@@ -771,12 +814,13 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
     const discovery = this.discovery(hass);
     const everyone = everybodyIn(hass, discovery, this.presence.checks);
     const isReserved = everyone.some(({ is }) => is === "checking");
-    const text = whoIsHome(
-      hass,
-      isReserved ? everybodyIn(hass, discovery, () => STEADY) : everyone,
-    );
+    const who = whoIsHome(hass, isReserved ? everybodyIn(hass, discovery, () => STEADY) : everyone);
+    // Vehicles and animals count for nothing that is said, but the list of them needs a way to it.
+    const hasCompanions = discovery.layout.companions.length > 0;
+    const text = who ?? (hasCompanions ? t(hass, "people") : undefined);
+    const target: PopupTarget | undefined = hasCompanions ? { people: true } : undefined;
     const icon = everyone.length === 1 ? "mdi:account-outline" : "mdi:account-multiple-outline";
-    return text ? [{ name: "people", icon, text, isReserved }] : [];
+    return text ? [{ name: "people", icon, text, isReserved, target }] : [];
   }
 
   /** Stays without a light on and keeps its width, so that switching one never moves the rooms. */
@@ -814,7 +858,9 @@ export class HeaderCard extends FullHouseCard<HeaderCardConfig> {
         text: `${Math.round(humidity)} %`,
         target: { entityId: room.humidity },
       });
-    const occupied = room.presence.find((id) => isActive(hass.states[id]));
+    const occupied = presenceSensors(room)
+      .flat()
+      .find((id) => isActive(hass.states[id]));
     if (occupied)
       chips.push({
         name: "presence",

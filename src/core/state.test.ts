@@ -170,8 +170,11 @@ describe("stateText", () => {
   it.each([
     ["light.a", "on", { brightness: 128 }, "50 %"],
     ["light.a", "on", {}, "on"],
-    ["climate.a", "heat", { temperature: 21.5 }, "heat · 21,5°"],
-    ["climate.a", "off", { temperature: null }, "off"],
+    ["climate.a", "heat", { current_temperature: 21.46, temperature: 23 }, "heat · 21,5°"],
+    ["climate.a", "heat", { current_temperature: 0, temperature: 5 }, "heat · 0°"],
+    ["climate.a", "off", { current_temperature: 19, temperature: null }, "off · 19°"],
+    ["climate.a", "heat", { current_temperature: null, temperature: 23 }, "heat"],
+    ["climate.a", "heat", { temperature: 23 }, "heat"],
     ["media_player.a", "playing", { media_title: "Song" }, "Song"],
     ["media_player.a", "idle", { media_title: "" }, "idle"],
     ["binary_sensor.a", "on", { device_class: "occupancy" }, "Belegt"],
@@ -267,5 +270,21 @@ describe("devices that are only run", () => {
     ["input_button.a", "mdi:gesture-tap-button"],
   ])("%s has the icon %s", (id, icon) => {
     expect(lookOf(entity(id, "off")).icon).toBe(icon);
+  });
+});
+
+describe("looks of further kinds", () => {
+  const look = (id: string, state: string, device_class?: string) => {
+    const hass = fixtureHass({}, [{ id, state, attributes: { device_class } }]);
+    return lookOf(hass.states[id]).icon;
+  };
+
+  it.each([
+    ["valve.main", "open", undefined, "mdi:pipe-valve"],
+    ["sensor.air", "800", "carbon_dioxide", "mdi:molecule-co2"],
+    ["sensor.storage", "80", "battery", "mdi:battery-outline"],
+    ["sensor.odd", "1", undefined, "mdi:gauge"],
+  ])("%s that is %s has a fitting icon", (id, state, deviceClass, icon) => {
+    expect(look(id, state, deviceClass)).toBe(icon);
   });
 });

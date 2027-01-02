@@ -1,10 +1,12 @@
 import { entityIdSet, type FullHouseConfig } from "../config";
 import type { Discovery, RestOfPlatform } from "../discovery/discovery";
 import { CARRIERS } from "../discovery/integrations";
+import { isUnnamed } from "../discovery/personal";
 import type { Thing } from "../discovery/inventory";
 import { t } from "../i18n";
 import { nameOfDevice } from "../names";
 import type { HomeAssistant } from "../types";
+import { closedTo } from "./closed";
 import type { Waiting } from "./waiting";
 
 export type RestDevice = Pick<RestSource, "id" | "name" | "count" | "waits">;
@@ -41,8 +43,9 @@ export function restOf(
   discovery: Discovery,
   localize = hass.localize,
   waiting?: Waiting,
+  config: FullHouseConfig = { type: "" },
 ): Rest | undefined {
-  const rest = hass.user?.is_admin ? discovery.rest : withoutPrivate(discovery);
+  const rest = hass.user?.is_admin ? discovery.rest : forOthers(hass, config, discovery);
   if (rest.length === 0) return undefined;
   const named = rest.filter(({ platform }) => platform !== "");
   const without = sumOf(rest) - sumOf(named);
@@ -85,17 +88,23 @@ export function addableIn(hass: HomeAssistant, { hide, topics }: FullHouseConfig
 const sumOf = (list: { count: number }[]): number =>
   list.reduce((total, { count }) => total + count, 0);
 
-/** Others do not even learn how much there is of somebody's health. */
-const withoutPrivate = ({ rest, fields: { privateThings } }: Discovery): RestOfPlatform[] =>
-  privateThings.size === 0
-    ? rest
-    : rest
-        .map(({ platform, things }) => {
-          const visible = things.filter(({ thing }) => !privateThings.has(thing));
-          return { platform, count: sumOf(visible), things: visible };
-        })
-        .filter(({ count }) => count > 0)
-        .sort((a, b) => b.count - a.count);
+/** Others do not even learn how much there is about somebody, or for a page that they cannot open. */
+function forOthers(
+  hass: HomeAssistant,
+  config: FullHouseConfig,
+  discovery: Discovery,
+): RestOfPlatform[] {
+  const closed = closedTo(hass, config, discovery);
+  return discovery.rest
+    .map(({ platform, things }) => {
+      const visible = things.filter(
+        ({ thing }) => !isUnnamed(hass, discovery, thing.id) && !closed.isThing(platform, thing.id),
+      );
+      return { platform, count: sumOf(visible), things: visible };
+    })
+    .filter(({ count }) => count > 0)
+    .sort((a, b) => b.count - a.count);
+}
 
 function sourceOf(
   hass: HomeAssistant,

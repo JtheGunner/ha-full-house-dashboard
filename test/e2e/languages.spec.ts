@@ -1,7 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { dictionaries } from "../../src/core/i18n";
 import type { HomeAssistantClient } from "./support/client";
-import { savePlainDashboard } from "./support/dashboards";
+import { ownerOfWatch, saveDashboard, savePlainDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
 import { watchLayout } from "./support/layout";
 import { misfits, ownTexts } from "./support/text-fit";
@@ -27,6 +27,9 @@ const PAGES = [
   ["topic-today", "fh-today-page-card"],
   ["topic-household", "fh-household-card"],
   ["topic-security", "fh-security-card"],
+  ["topic-projects", "fh-field-page-card"],
+  ["topic-technology", "fh-field-page-card"],
+  ["topic-activity", "fh-activity-page-card"],
   ["topic-found", "fh-found-card"],
 ] as const;
 
@@ -72,6 +75,8 @@ for (const language of LANGUAGES)
   }) => {
     const words = dictionaries[language]!;
     await choose(page, homeAssistant, language);
+    const topics = await ownerOfWatch(homeAssistant, "person.demo");
+    await saveDashboard(homeAssistant, dashboard.slice(1), { topics });
     for (const [path, card] of PAGES) {
       await page.goto(`${dashboard}/${path}`);
       await expect(page.locator(card).first()).toBeVisible();
@@ -102,9 +107,7 @@ for (const language of LANGUAGES)
     await still(page);
     await expectToFit(page, language, "topic-found with all open");
     await answer(words.field_environment);
-    await expect(found.locator("li.item", { hasText: NO_FIELD })).toContainText(
-      words.found_accepted,
-    );
+    await expect(found.locator("li.item", { hasText: NO_FIELD })).toContainText(words.found_chosen);
     await still(page);
     await expectToFit(page, language, "topic-found with an answer");
 
@@ -146,11 +149,24 @@ for (const language of LANGUAGES)
     await page.goto(`${dashboard}/plain`);
     await press(page.getByRole("button", { name: words.dashboard_settings }));
     const settings = page.getByRole("dialog", { name: words.dashboard_settings });
-    const closed = settings.locator("details:not([open]) > summary");
-    await expect(closed.first()).toBeVisible();
-    while ((await closed.count()) > 0) await press(closed.first());
-    await still(page);
-    await expectToFit(page, language, "settings");
+    await settings.locator("fh-settings-editor .layout").waitFor();
+    if (await settings.locator(".nav").isVisible()) {
+      const tabs = settings.locator('.nav [role="tab"]');
+      const count = await tabs.count();
+      for (let index = 0; index < count; index++) {
+        const tab = tabs.nth(index);
+        const id = (await tab.getAttribute("data-tab")) ?? String(index);
+        await press(tab);
+        await still(page);
+        await expectToFit(page, language, `settings/${id}`);
+      }
+    } else {
+      const closed = settings.locator("details:not([open]) > summary");
+      await expect(closed.first()).toBeVisible();
+      while ((await closed.count()) > 0) await press(closed.first());
+      await still(page);
+      await expectToFit(page, language, "settings");
+    }
   });
 
 test("switching a light moves no card in Russian", async ({

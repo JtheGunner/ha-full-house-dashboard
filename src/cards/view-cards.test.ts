@@ -19,6 +19,7 @@ import type { Room } from "../core/home-model";
 import { dictionaries } from "../core/i18n";
 import { en, type Locale } from "../core/locales/en";
 import { forgetDashboards } from "../core/shown-dashboard";
+import { forgetLastReports } from "../core/topics/last-report";
 import type { HomeAssistant } from "../core/types";
 import type { FullHousePopup } from "../popup/popup";
 import { titleOnly } from "../strategy/view";
@@ -62,6 +63,7 @@ const popupTitle = async (): Promise<string> => {
 };
 
 afterEach(() => {
+  forgetLastReports();
   document.querySelector("fh-popup")?.remove();
   document.body.replaceChildren();
   vi.useRealTimers();
@@ -178,6 +180,31 @@ describe("fh-header-card", () => {
     it.each(["focus", "theme"])("is missing in %s, which has one colour", async (style) => {
       expect(await discs(style)).toEqual(Array(3).fill("chip surface"));
     });
+  });
+
+  it("makes the icon of a warning legible on own colours where it has no disc", async () => {
+    const hass = withState(home(), "sensor.battery", "12");
+    const battery = async (style: string, backgrounds: object): Promise<HTMLElement> => {
+      const dashboard = { type: "custom:full-house", style, backgrounds };
+      return find(await header(hass, { dashboard }), ".chip.warning");
+    };
+    for (const own of [{ colors: ["#999999"] }, { evening: { image: "/local/a.jpg" } }]) {
+      const plain = await battery("focus", { focus: own });
+      expect(plain.classList).toContain("in-front-of-own");
+      expect(plain.style.getPropertyValue("--fh-warning-text")).toMatch(/^#/);
+      const withDisc = await battery("sky", { sky: own });
+      expect(withDisc.classList).not.toContain("in-front-of-own");
+      expect(withDisc.style.length).toBe(0);
+    }
+    // One with a mistake is not painted.
+    for (const backgrounds of [
+      { rooms: { colors: ["#999999"] } },
+      { focus: { image: "media-source://camera/camera.door" } },
+    ]) {
+      const builtIn = await battery("focus", backgrounds);
+      expect(builtIn.classList).not.toContain("in-front-of-own");
+      expect(builtIn.style.length).toBe(0);
+    }
   });
 
   it("changes the background with the clock, although nothing changes in the home", async () => {
@@ -648,7 +675,12 @@ describe("fh-header-card", () => {
       ]);
       const smoke = { ...detector("smoke", "smoke"), state: "on" };
       expect(await chipsOf([smoke], topics)).toEqual(["1 problem"]);
-      expect(await chipsOf([{ ...smoke, state: "unavailable" }], topics)).toEqual([]);
+      const leftOut = { ...topics, leave_out: ["binary_sensor.smoke"] };
+      expect(await chipsOf([smoke], leftOut)).not.toContain("1 problem");
+      const silent = { ...smoke, state: "unavailable" };
+      expect(await chipsOf([silent], topics)).toEqual(["1 problem"]);
+      forgetLastReports();
+      expect(await chipsOf([silent], topics)).toEqual([]);
       const gone = { ...detector("window", "gone", "living"), state: "unavailable" };
       expect(await chipsOf([lamp, gone], topics)).toEqual(["0 lights on"]);
     });
@@ -1438,6 +1470,8 @@ describe("fh-devices-card", () => {
     [{ entities: [], full_name: "yes" }, /full_name must be true or false/],
     [{ robots: false }, /Full House: entities is required/],
     [{ robots: "yes" }, /robots must be true or false/],
+    [{ machines: true }, /Full House: entities is required/],
+    [{ robots: true, machines: "yes" }, /machines must be true or false/],
   ])("rejects %j", (config, message) => {
     const element = document.createElement("fh-devices-card") as DevicesCard;
     expect(() => element.setConfig({ type: "", ...config } as never)).toThrow(message);
@@ -1476,13 +1510,18 @@ describe("fh-active-card with thermostats", () => {
 });
 
 describe("homeOf", () => {
-  it("notices a light group that reports its lights later", () => {
-    const config = { type: "custom:full-house" };
-    const hass = home();
-    expect(homeOf(hass, config).rooms[0]!.lightMembers).toEqual({});
-    const later = withState(hass, "light.lamp", "on", { entity_id: ["light.spot"] });
-    expect(homeOf(later, config).rooms[0]!.lightMembers).toEqual({ "light.lamp": ["light.spot"] });
-  });
+  it.each(["entity_id", "group_entities"])(
+    "notices a light group that reports %s later",
+    (name) => {
+      const config = { type: "custom:full-house" };
+      const hass = home();
+      expect(homeOf(hass, config).rooms[0]!.lightMembers).toEqual({});
+      const later = withState(hass, "light.lamp", "on", { [name]: ["light.spot"] });
+      expect(homeOf(later, config).rooms[0]!.lightMembers).toEqual({
+        "light.lamp": ["light.spot"],
+      });
+    },
+  );
 
   it("notices each time that a group of switches is edited, and nothing else about it", () => {
     const config = { type: "custom:full-house" };
@@ -1949,6 +1988,39 @@ describe("the topics after Home Assistant has taken control", () => {
     expect(await listed(own, { leave_out: ["vacuum.robot"] })).toBe(1);
     // Whoever chooses devices for the generated card has a list of their own.
     expect(await listed({ robots: true, ...own }, { leave_out: ["vacuum.robot"] })).toBe(1);
+  });
+
+  it("decide which machines stand before the robots in the same list", async () => {
+    const robots = vacuum("robot", "bath");
+    const listed = async (config: object, topics: TopicsConfig = {}): Promise<string[]> => {
+      forgetDashboards();
+      const list = await show("fh-devices-card", config, topics, [...robots, ...machine]);
+      const cards = findAll<EntityCard>(list, ".devices > *");
+      return cards.map(({ config }) => config!.entity);
+    };
+    const both = { robots: true, machines: true };
+    expect(await listed(both)).toEqual([WASHER, "vacuum.robot"]);
+    expect(await listed({ robots: true })).toEqual(["vacuum.robot"]);
+    expect(await listed(both, { leave_out: [WASHER] })).toEqual(["vacuum.robot"]);
+    expect(await listed(both, { leave_out: ["vacuum.robot"] })).toEqual([WASHER]);
+    expect(await listed({ ...both, entities: ["light.a"] })).toEqual(["light.a"]);
+  });
+
+  it("tell a machine in the list what it does now", async () => {
+    const list = await show("fh-devices-card", { robots: true, machines: true }, {}, machine);
+    const figure = (): string =>
+      textOf(find(list, "fh-appliance-card").shadowRoot!.querySelector(".figure")!);
+    expect(figure()).toBe("42 min");
+    (list as DevicesCard).hass = withState((list as DevicesCard).hass!, WASHER, "off");
+    await list.updateComplete;
+    await find<LitElement>(list, "fh-appliance-card").updateComplete;
+    expect(figure()).toBe("Off");
+  });
+
+  it("let the list of machines and robots say that nothing is left", async () => {
+    const config = { robots: true, machines: true };
+    const list = await show("fh-devices-card", config, { leave_out: [WASHER] }, machine);
+    expect(textOf(find(list, "p"))).toBe("No machine or robot is left here");
   });
 
   it("let the list of robots say that nothing is left, unless a machine is", async () => {

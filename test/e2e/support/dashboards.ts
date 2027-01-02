@@ -1,4 +1,5 @@
-import type { HomeAssistantClient } from "./client";
+import type { HomeAssistantClient } from "./client.ts";
+import { deviceOf } from "./devices.ts";
 
 /** Every screen size has a dashboard of its own, stored by Home Assistant so that it can be saved. */
 export const dashboardPath = (project: string): string => `full-house-${project}`;
@@ -17,6 +18,14 @@ export const saveDashboard = (
 /** Gives the dashboard its automatic content. */
 export const resetDashboard = (client: HomeAssistantClient, path: string): Promise<unknown> =>
   saveDashboard(client, path, {});
+
+/** Whose the invented watch is, as the setting `topics` has it. Until then, it is a question. */
+export const ownerOfWatch = async (
+  client: HomeAssistantClient,
+  person: string,
+): Promise<{ owners: Record<string, string> }> => ({
+  owners: { [await deviceOf(client, "sensor.watch_steps")]: person },
+});
 
 /** Gives the dashboard one page of sections with these cards, as if it was made by hand. */
 export const savePlainDashboard = (

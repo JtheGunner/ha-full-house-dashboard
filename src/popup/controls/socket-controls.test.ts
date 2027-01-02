@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { find, mount, recordCalls, textOf, withState } from "../../../test/mount";
+import { find, findAll, mount, recordCalls, textOf, withState } from "../../../test/mount";
 import { withSocket } from "../../../test/washer";
 import type { SocketControls } from "./socket-controls";
 
@@ -83,5 +83,48 @@ describe("fh-socket-controls", () => {
     await press();
     element.remove();
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("a group of the socket of a machine and a valve", () => {
+  const GROUP = "switch.leaving";
+  const group = async (state: string) => {
+    const hass = withSocket(
+      "on",
+      { id: "switch.water_valve" },
+      { id: GROUP, state, attributes: { entity_id: [SOCKET, "switch.water_valve"] } },
+    );
+    const calls = recordCalls(hass);
+    const element = await mount<SocketControls>("fh-socket-controls", { hass, entity: GROUP });
+    const press = async (index = 0): Promise<void> => {
+      findAll<HTMLElement>(element, "button")[index]!.click();
+      await element.updateComplete;
+    };
+    return { hass, calls, element, press };
+  };
+  const services = (calls: { service: string }[]): string[] => calls.map(({ service }) => service);
+
+  it("asks before it opens the valve, and before it cuts the machine off", async () => {
+    for (const [state, service] of [
+      ["off", "turn_on"],
+      ["on", "turn_off"],
+    ] as const) {
+      const { hass, calls, element, press } = await group(state);
+      await press();
+      expect(calls).toEqual([]);
+      // A value of something else does not take the first press back.
+      element.hass = withState(hass, "switch.water_valve", "on");
+      await element.updateComplete;
+      await press();
+      expect(services(calls)).toEqual([service]);
+    }
+  });
+
+  it("can be switched off while nobody knows whether the valve is open", async () => {
+    const { calls, press } = await group("unknown");
+    await press(1);
+    expect(calls).toEqual([]);
+    await press(1);
+    expect(services(calls)).toEqual(["turn_off"]);
   });
 });

@@ -2,10 +2,18 @@ import type { Page } from "@playwright/test";
 import { t } from "../../src/core/i18n";
 import { en } from "../../src/core/locales/en";
 import type { HomeAssistantClient } from "./support/client";
-import { savePlainDashboard } from "./support/dashboards";
+import {
+  dashboardPath,
+  ownerOfWatch,
+  saveDashboard,
+  savePlainDashboard,
+} from "./support/dashboards";
 import { deviceOf } from "./support/devices";
 import { expect, test, type Press } from "./support/fixtures";
+import { asGuest } from "./support/guest";
 import { watchLayout } from "./support/layout";
+import { entryOf, nameField, namesOf, openPages, save } from "./support/pages-settings";
+import { openSettingsGroup } from "./support/settings";
 import { takeControl } from "./support/take-control";
 
 const TYPE = "custom:full-house";
@@ -31,7 +39,8 @@ async function chooseStyle(page: Page, press: Press, label: string): Promise<voi
   await press(page.getByRole("button", { name: en.dashboard_settings }));
   const dialog = page.getByRole("dialog", { name: en.dashboard_settings });
   await expect(dialog).toBeVisible();
-  await press(dialog.locator("ha-selector-select").first());
+  const look = await openSettingsGroup(dialog, "style_and_background", press);
+  await press(look.locator("ha-selector-select").first());
   await press(page.getByText(label, { exact: true }).last());
   await press(dialog.getByRole("button", { name: en.save, exact: true }));
   await expect(dialog).toBeHidden();
@@ -84,18 +93,9 @@ test("a dashboard taken over before there was a block is changed in one place, t
   const after = await saved(homeAssistant, dashboard);
   expect(after).toEqual({ views, full_house: { type: TYPE, style: "sky" } });
 
-  // The gear keeps clear of the sun and is large enough for a finger.
-  const gear = page.getByRole("button", { name: en.dashboard_settings });
-  const box = (await gear.boundingBox())!;
+  // The gear is large enough for a finger.
+  const box = (await page.getByRole("button", { name: en.dashboard_settings }).boundingBox())!;
   expect(Math.round(Math.min(box.width, box.height))).toBeGreaterThanOrEqual(44);
-  const sun = await page.locator("fh-header-card").evaluate((element) => {
-    const style = getComputedStyle(element, "::before");
-    const [size, end] = [style.width, style.right].map(parseFloat);
-    // The disc is smaller than the square with its light, see background.spec.ts.
-    const middle = element.getBoundingClientRect().right - end! - size! / 2;
-    return middle - size! / 2 / 1.9;
-  });
-  expect(box.x + box.width).toBeLessThanOrEqual(sun);
 });
 
 test("a popup is customised after taking control", async ({
@@ -145,9 +145,9 @@ test("a choice on what was found counts for all cards after taking control", asy
 
   // Without loading the page again: the gear leads to the page.
   await press(page.getByRole("button", { name: en.dashboard_settings }));
-  await press(
-    page.getByRole("dialog", { name: en.dashboard_settings }).getByRole("link", { name: en.found }),
-  );
+  const dialog = page.getByRole("dialog", { name: en.dashboard_settings });
+  await openSettingsGroup(dialog, "found", press);
+  await press(dialog.getByRole("link", { name: en.found }));
   await expect(page).toHaveURL(/\/topic-found$/);
   const card = page.locator("fh-found-card");
   await expect(card).toContainText(en.found_note_by_hand);
@@ -178,6 +178,9 @@ test("a suggestion can be decided after taking control", async ({
   press,
   homeAssistant,
 }) => {
+  // Else the question whose the watch is would be among the first three.
+  const owned = await ownerOfWatch(homeAssistant, "person.ben");
+  await saveDashboard(homeAssistant, dashboard.slice(1), { topics: owned });
   await page.goto(`${dashboard}/home`);
   await takeControl(page, press);
   const before = await saved(homeAssistant, dashboard);
@@ -188,7 +191,7 @@ test("a suggestion can be decided after taking control", async ({
   await press(card.getByRole("button", { name: new RegExp(`^${en.show}: ${en.field_energy} · `) }));
   await expect
     .poll(async () => (await saved(homeAssistant, dashboard)).full_house?.topics)
-    .toEqual({ fields: { energy: "show" } });
+    .toEqual({ ...owned, fields: { energy: "show" } });
   await press(card.getByRole("button", { name: new RegExp(`^${en.keep_apart}: `) }));
   await expect
     .poll(async () => (await saved(homeAssistant, dashboard)).full_house?.light_pairs)
@@ -202,6 +205,7 @@ test("a suggestion can be decided after taking control", async ({
   await expect
     .poll(async () => (await saved(homeAssistant, dashboard)).full_house?.topics)
     .toEqual({
+      ...owned,
       fields: { energy: "show" },
       sources: { [await deviceOf(homeAssistant, "sensor.pool_ph")]: "leave_out" },
     });
@@ -213,4 +217,117 @@ test("a suggestion can be decided after taking control", async ({
   await (await watchLayout(page)).finish();
   await expect(line).toBeAttached();
   await expect(line).toBeHidden();
+});
+
+test("the tiles of Projects and Technology stay for administrators after taking control", async ({
+  page,
+  browser,
+  dashboard,
+  press,
+  homeAssistant,
+}) => {
+  const names = [en.field_development, en.field_technology];
+  const tile = (on: Page, name: string) => on.locator("fh-field-card", { hasText: name });
+  await page.goto(`${dashboard}/home`);
+  await takeControl(page, press);
+  await page.reload();
+  for (const name of names) {
+    await expect(tile(page, name)).toBeVisible();
+    await expect(entryOf(page, name)).toBeVisible();
+  }
+
+  await asGuest(browser, homeAssistant, async (guest) => {
+    await guest.goto(`${dashboard}/home`);
+    await expect(guest.locator("fh-topic-card").first()).toBeVisible();
+    await expect(entryOf(guest, en.topic_security)).toBeVisible();
+    for (const name of names) {
+      await expect(tile(guest, name)).toBeHidden();
+      await expect(entryOf(guest, name)).toHaveCount(0);
+    }
+  });
+});
+
+test("a page is renamed after taking control, on its tile and in the bar", async ({
+  page,
+  dashboard,
+  press,
+  homeAssistant,
+}, { project }) => {
+  const NAME = "Chores";
+  await saveDashboard(homeAssistant, dashboardPath(project.name), {
+    views: [{ title: "Garden", path: "garden", cards: [] }],
+  });
+  await page.goto(`${dashboard}/home`);
+  await takeControl(page, press);
+  const before = await saved(homeAssistant, dashboard);
+
+  // Without loading the page again: the cards are still those of the strategy.
+  const dialog = await openPages(page, press);
+  await expect(namesOf(dialog)).toHaveText([
+    en.bar_home,
+    en.today,
+    en.topic_household,
+    en.topic_security,
+    en.field_development,
+    en.field_technology,
+    "Garden",
+    // Not in the bar: nobody has said yet whose the watch is.
+    en.field_activity,
+  ]);
+  // Home Assistant edits the pages of the user now.
+  await expect(dialog.getByRole("button", { name: `${en.move}: Garden` })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: `${en.edit}: Garden` })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: `${en.remove}: Garden` })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: en.add_page })).toHaveCount(0);
+  await (await nameField(dialog, press, en.topic_household)).fill(NAME);
+  await save(dialog, press);
+
+  const tile = page.locator("fh-topic-card", { hasText: NAME });
+  for (const isReloaded of [false, true]) {
+    if (isReloaded) await page.reload();
+    await expect(tile).toBeVisible();
+    await expect(entryOf(page, NAME)).toBeVisible();
+    await expect(entryOf(page, en.topic_household)).toHaveCount(0);
+  }
+  const after = await saved(homeAssistant, dashboard);
+  expect(after.full_house).toMatchObject({ topics: { names: { household: NAME } } });
+  expect(after.views).toEqual(before.views);
+  // The title of the page is a card that the user changes there.
+  await press(tile);
+  await expect(page.locator("fh-header-card h1")).toHaveText(en.topic_household);
+});
+
+test("a name given before taking control gives way to the usual one", async ({
+  page,
+  dashboard,
+  press,
+  homeAssistant,
+}, { project }) => {
+  await saveDashboard(homeAssistant, dashboardPath(project.name), {
+    topics: { names: { household: "Chores" } },
+    bar: { home: "Base" },
+  });
+  await page.goto(`${dashboard}/home`);
+  await takeControl(page, press);
+  await page.reload();
+  const tile = (name: string) => page.locator("fh-topic-card", { hasText: name });
+  await expect(tile("Chores")).toBeVisible();
+  for (const name of ["Base", "Chores"]) await expect(entryOf(page, name)).toBeVisible();
+
+  const dialog = await openPages(page, press);
+  for (const [name, usual] of [
+    ["Base", en.bar_home],
+    ["Chores", en.topic_household],
+  ] as const) {
+    await (await nameField(dialog, press, name)).fill("");
+    await expect(namesOf(dialog).filter({ hasText: usual })).toHaveCount(1);
+  }
+  await save(dialog, press);
+  for (const isReloaded of [false, true]) {
+    if (isReloaded) await page.reload();
+    await expect(tile(en.topic_household)).toBeVisible();
+    for (const name of [en.bar_home, en.topic_household])
+      await expect(entryOf(page, name)).toBeVisible();
+    for (const name of ["Base", "Chores"]) await expect(entryOf(page, name)).toHaveCount(0);
+  }
 });

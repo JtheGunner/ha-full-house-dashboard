@@ -1,5 +1,6 @@
 import { css, html, LitElement, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { canSwitch, isSwitchedOn } from "../core/features";
+import { asksToSwitchOn } from "../core/press";
 import { switchPair, type ShownState } from "../core/light-pairs";
 import { PendingValues } from "../core/pending";
 import { domainOf } from "../core/state";
@@ -15,6 +16,7 @@ export class FullHouseSwitch extends LitElement {
     label: { type: String },
     device: { attribute: false },
     round: { type: Boolean, reflect: true },
+    ends: { type: Boolean },
   };
 
   static override styles = css`
@@ -112,6 +114,8 @@ export class FullHouseSwitch extends LitElement {
   /** Whose switch this is; lists and popups reuse the element for another device. */
   declare device: string | undefined;
   declare round: boolean;
+  /** Only switches off. Until the device follows, a second tap must not start it again. */
+  declare ends: boolean;
 
   private readonly pending = new PendingValues(this);
 
@@ -120,6 +124,7 @@ export class FullHouseSwitch extends LitElement {
     this.checked = false;
     this.label = "";
     this.round = false;
+    this.ends = false;
   }
 
   private get isOn(): boolean {
@@ -143,6 +148,7 @@ export class FullHouseSwitch extends LitElement {
 
   private toggle(): void {
     const on = !this.isOn;
+    if (on && this.ends) return;
     this.pending.choose("on", Number(on));
     this.dispatchEvent(new CustomEvent("fh-toggle", { detail: { on } }));
   }
@@ -157,6 +163,9 @@ export function deviceSwitch(
 ): TemplateResult | typeof nothing {
   if (!state || !canSwitch(state)) return nothing;
   const { entity_id } = state;
+  // The popup asks before it starts an engine; here it is only switched off.
+  const ends = !state.lamp && asksToSwitchOn(hass, { entity_id, state: "off" });
+  if (ends && !isSwitchedOn(state)) return nothing;
   const change = (on: boolean): void => {
     if (state.lamp) switchPair(hass, state, on);
     else void hass.callService(domainOf(entity_id), on ? "turn_on" : "turn_off", { entity_id });
@@ -166,6 +175,7 @@ export function deviceSwitch(
     .label=${label}
     .device=${entity_id}
     .round=${isRound}
+    .ends=${ends}
     @fh-toggle=${(event: CustomEvent<{ on: boolean }>) => change(event.detail.on)}
   ></fh-switch>`;
 }

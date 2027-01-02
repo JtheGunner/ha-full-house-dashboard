@@ -4,7 +4,7 @@ import { socket } from "../../test/homes/parts";
 import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
 import { bathroom, RUNNING, WASHER, washer, withSocket } from "../../test/washer";
 import { accentStyle } from "../core/accent";
-import type { TopicsConfig } from "../core/config";
+import type { FullHouseConfig, TopicsConfig } from "../core/config";
 import { forgetDashboards } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
 import { presenceOf, RoomCard, type RoomCardConfig } from "./room-card";
@@ -117,6 +117,27 @@ describe("fh-room-card options", () => {
     ]);
     const other = await tile({ dashboard, room: "hall", buttons: ["light.lamp"] }, hass);
     expect(accent(other)).toBe(expected("rest"));
+  });
+
+  it("glows in sky in the colour of a lit room, over the surface of the page", async () => {
+    const dashboard = { ...OURS, style: "sky" as const };
+    const glow = (element: RoomCard): string =>
+      find(element, ".surface").style.getPropertyValue("--fh-glow");
+    expect(glow(await tile({ dashboard, color: "106, 86, 184" }))).toContain("rgba(106, 86, 184,");
+    const dark = withState(home(), "light.lamp", "off");
+    expect(glow(await tile({ dashboard }, dark))).toBe("");
+    expect(String(RoomCard.styles)).toMatch(/var\(--fh-glow\)\),\s*var\(--fh-surface-on\)/);
+  });
+
+  it("weakens a loud glow in sky in front of an own background", async () => {
+    const strength = async (backgrounds?: FullHouseConfig["backgrounds"]): Promise<number> => {
+      const dashboard = { ...OURS, style: "sky" as const, backgrounds };
+      const hass = { ...home(), themes: { darkMode: true } };
+      const card = await tile({ dashboard, color: "255, 255, 0" }, hass);
+      const glow = find(card, ".surface").style.getPropertyValue("--fh-glow");
+      return Number(/^rgba\(255, 255, 0, ([\d.]+)\)/.exec(glow)![1]);
+    };
+    expect(await strength({ sky: { colors: ["#a28270"] } })).toBeLessThan(await strength());
   });
 
   it("prefers a fixed subtitle to that of an entity", async () => {
@@ -254,6 +275,24 @@ describe("fh-room-card options", () => {
     expect(textOf(find(await popup(), "h2"))).toBe("Light.lamp");
   });
 
+  it.each<[string, Partial<RoomCardConfig>]>([
+    ["an automatic", {}],
+    ["an own", { buttons: ["light.lamp"] }],
+  ])("opens the popup when %s button is held", async (_, extra) => {
+    const hass = home();
+    const calls = recordCalls(hass);
+    const [lamp] = buttons(await tile(extra, hass));
+    vi.useFakeTimers();
+    try {
+      lamp!.dispatchEvent(new PointerEvent("pointerdown", { isPrimary: true, bubbles: true }));
+      vi.advanceTimersByTime(500);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(textOf(find(await popup(), "h2"))).toBe("Light.lamp");
+    expect(calls).toEqual([]);
+  });
+
   it("keeps the button of a deleted entity, without effect", async () => {
     const hass = home();
     const calls = recordCalls(hass);
@@ -268,6 +307,13 @@ describe("fh-room-card options", () => {
     expect(iconOf(button!)).toBe("mdi:alert-circle-outline");
     button!.click();
     button!.dispatchEvent(new Event("contextmenu", { cancelable: true }));
+    vi.useFakeTimers();
+    try {
+      button!.dispatchEvent(new PointerEvent("pointerdown", { isPrimary: true, bubbles: true }));
+      vi.advanceTimersByTime(500);
+    } finally {
+      vi.useRealTimers();
+    }
     expect(calls).toEqual([]);
     expect(heard).not.toHaveBeenCalled();
     expect(document.querySelector("fh-popup")).toBeNull();
@@ -312,17 +358,17 @@ describe("the presence on a room tile", () => {
     [...find(card, ".top").children].map(({ classList }) => classList[0]);
 
   it.each([
-    ["on", "Presence: Occupied", "mdi:motion-sensor", true],
-    ["off", "Presence: Empty", "mdi:motion-sensor", false],
-    ["unavailable", "Presence: Not reachable", "mdi:help-circle-outline", false],
-    ["unknown", "Presence: Not reachable", "mdi:help-circle-outline", false],
-  ])("tells %s by words, icon and circle", async (state, label, icon, isFilled) => {
+    ["on", "Presence: Occupied", "present"],
+    ["off", "Presence: Empty", "absent"],
+    ["unavailable", "Presence: Not reachable", "unreachable"],
+    ["unknown", "Presence: Not reachable", "unreachable"],
+  ])("tells %s by words and the look of the icon", async (state, label, look) => {
     const card = await tile({}, withPresence(state));
     const [presence] = presences(card);
     expect(labels(card)).toEqual([label]);
     expect(presence!.getAttribute("role")).toBe("img");
-    expect(iconOf(presence!)).toBe(icon);
-    expect(presence!.classList.contains("active")).toBe(isFilled);
+    expect([...presence!.classList]).toEqual(["icon", "presence", look]);
+    expect(iconOf(presence!)).toBe("mdi:home-outline");
   });
 
   it("says it in German", async () => {
@@ -338,8 +384,25 @@ describe("the presence on a room tile", () => {
     [["off", "off"], "absent"],
     [[], undefined],
   ])("makes one answer of %j", (states, expected) => {
-    const ids = [RADAR, MOTION].slice(0, states.length);
-    expect(presenceOf(withPresence(...states), ids)).toBe(expected);
+    const devices = [[RADAR], [MOTION]].slice(0, states.length);
+    expect(presenceOf(withPresence(...states), devices)).toBe(expected);
+  });
+
+  it.each<[string[], string]>([
+    [["off", "on"], "present"],
+    [["unknown", "off"], "absent"],
+    [["unavailable", "unavailable"], "unreachable"],
+  ])("makes one answer of a device that says %j in two ways", (states, expected) => {
+    expect(presenceOf(withPresence(...states), [[RADAR, MOTION]])).toBe(expected);
+  });
+
+  it("does not depend on which reading of a device is listed", async () => {
+    const parts = ["a", "b"].map((name) => ({
+      ...sensor(`binary_sensor.${name}`, name === "b" ? "on" : "off"),
+      device: "radar",
+    }));
+    const card = await tile({}, fixtureHass({ living: "Living room" }, [...ENTITIES, ...parts]));
+    expect(labels(card)).toEqual(["Presence: Occupied"]);
   });
 
   // Home Assistant writes this for a registered entity that its integration no longer provides.
@@ -360,17 +423,21 @@ describe("the presence on a room tile", () => {
   });
 
   it.each([false, true])(
-    "stands right behind the icon in a full room, not among the buttons, wide: %s",
+    "is told by the icon in a full room, not among the buttons, wide: %s",
     async (wide) => {
       const card = await tile({ wide }, withPresence("on"));
-      expect(topOf(card)).toEqual(["icon", "presence", "temperature"]);
+      expect(topOf(card)).toEqual(["icon", "temperature"]);
+      expect(presences(card)).toEqual([find(card, ".top .icon")]);
       expect(names(card)).toHaveLength(wide ? 5 : 3);
       expect(names(card)).not.toContain(RADAR);
     },
   );
 
   it("leaves nothing behind in a room without a sensor", async () => {
-    expect(topOf(await tile())).toEqual(["icon", "temperature"]);
+    const card = await tile();
+    expect(topOf(card)).toEqual(["icon", "temperature"]);
+    expect(presences(card)).toHaveLength(0);
+    expect(find(card, ".top .icon").hasAttribute("role")).toBe(false);
   });
 
   it("shows no row of buttons in a room with nothing else", async () => {
@@ -399,6 +466,117 @@ describe("the presence on a room tile", () => {
       await card.updateComplete;
       expect(labels(card)).toEqual([label]);
     }
+  });
+
+  describe("highlights the tile", () => {
+    const dark = (hass: HomeAssistant): HomeAssistant => withState(hass, "light.lamp", "off");
+    const lookOf = (card: Element): string[] =>
+      [...find(card, ".surface").classList].filter((name) => name !== "surface");
+
+    it.each<[string[], string[], string[]]>([
+      [["on"], ["occupied"], ["on"]],
+      [["off", "on"], ["occupied"], ["on"]],
+      [["unavailable", "on"], ["occupied"], ["on"]],
+      [["off"], [], ["on"]],
+      [["unavailable"], [], ["on"]],
+      [["unknown"], [], ["on"]],
+      [["off", "unavailable"], [], ["on"]],
+      [[], [], ["on"]],
+    ])("with sensors that say %j", async (states, withoutLight, withLight) => {
+      const hass = withPresence(...states);
+      expect(lookOf(await tile({}, dark(hass)))).toEqual(withoutLight);
+      expect(lookOf(await tile({}, hass))).toEqual(withLight);
+    });
+
+    it("for as long as a light is on or somebody is there", async () => {
+      const card = await tile({}, dark(withPresence("off")));
+      const seen = [lookOf(card)];
+      for (const [id, state] of [
+        [RADAR, "on"],
+        ["light.lamp", "on"],
+        [RADAR, "off"],
+        [RADAR, "on"],
+        ["light.lamp", "off"],
+        [RADAR, "unavailable"],
+      ] as const) {
+        card.hass = withState(card.hass!, id, state);
+        await card.updateComplete;
+        seen.push(lookOf(card));
+      }
+      expect(seen).toEqual([[], ["occupied"], ["on"], ["on"], ["on"], ["occupied"], []]);
+    });
+
+    it.each(["lamplight", "rooms", "sky", "focus", "theme"] as const)(
+      "in the style %s, and looks as always with a light",
+      async (style) => {
+        const dashboard: FullHouseConfig = { ...OURS, style };
+        const styleOfTile = async (hass: HomeAssistant): Promise<string | null> =>
+          find(await tile({ dashboard }, hass), ".surface").getAttribute("style");
+        expect(lookOf(await tile({ dashboard }, dark(withPresence("on"))))).toEqual(["occupied"]);
+        expect(await styleOfTile(withPresence("on"))).toBe(await styleOfTile(withPresence("off")));
+      },
+    );
+
+    it.each<[string, Partial<RoomCardConfig>]>([
+      ["own buttons", { buttons: ["light.spot"] }],
+      ["hidden buttons", { hide_buttons: true }],
+      ["hidden buttons and own ones", { hide_buttons: true, buttons: [RADAR] }],
+    ])("with %s, says it once, and follows a change", async (_, extra) => {
+      const card = await tile(extra, dark(withPresence("off")));
+      const icon = (): (string | null)[] =>
+        ["class", "role", "aria-label"].map((name) => find(card, ".top .icon").getAttribute(name));
+      expect([lookOf(card), icon()]).toEqual([[], ["icon", null, null]]);
+      card.hass = withState(card.hass!, RADAR, "on");
+      await card.updateComplete;
+      expect([lookOf(card), icon()]).toEqual([["occupied"], ["icon", "img", "Presence: Occupied"]]);
+    });
+
+    it("leaves the words to an own button that says it already", async () => {
+      const extra = { buttons: [RADAR] };
+      const labelWith = async (...states: string[]): Promise<string | null> =>
+        find(await tile(extra, dark(withPresence(...states))), ".top .icon").getAttribute(
+          "aria-label",
+        );
+      expect(await labelWith("on")).toBeNull();
+      // The button says that nobody is seen, but another sensor of the room sees somebody.
+      expect(await labelWith("off", "on")).toBe("Presence: Occupied");
+    });
+
+    it.each<[string, Partial<RoomCardConfig>, string | null]>([
+      ["the second line says it", { subtitle_entity: RADAR }, null],
+      ["the value says it", { value_entity: RADAR }, null],
+      ["the second line is hidden", { subtitle_entity: RADAR, hide_subtitle: true }, "said"],
+      ["the value is hidden", { value_entity: RADAR, hide_value: true }, "said"],
+      ["a fixed text takes the second line", { subtitle_entity: RADAR, subtitle: "Hi" }, "said"],
+      [
+        "the second line has an attribute",
+        { subtitle_entity: RADAR, subtitle_attribute: "device_class" },
+        "said",
+      ],
+      [
+        "the value is an attribute",
+        { value_entity: RADAR, value_attribute: "device_class" },
+        "said",
+      ],
+      ["they show something else", { subtitle_entity: "light.spot", value_entity: MOTION }, "said"],
+    ])("says it at the plain icon only if nothing else does: %s", async (_, extra, expected) => {
+      const hass = dark(withPresence("on", "off"));
+      for (const plain of [{ buttons: ["light.spot"] }, { hide_buttons: true }]) {
+        const icon = find(await tile({ ...extra, ...plain }, hass), ".top .icon");
+        expect(icon.getAttribute("aria-label")).toBe(expected && "Presence: Occupied");
+      }
+      // With automatic buttons the icon always tells it.
+      expect(labels(await tile(extra, hass))).toEqual(["Presence: Occupied"]);
+    });
+
+    it("by every reading of a device", async () => {
+      const parts = ["a", "b"].map((name) => ({
+        ...sensor(`binary_sensor.${name}`, name === "b" ? "on" : "off"),
+        device: "radar",
+      }));
+      const hass = fixtureHass({ living: "Living room" }, [...ENTITIES, ...parts]);
+      expect(lookOf(await tile({}, dark(hass)))).toEqual(["occupied"]);
+    });
   });
 
   describe("when a sensor loses its state while the tile is shown", () => {
@@ -451,16 +629,6 @@ describe("the presence on a room tile", () => {
       }
     });
   });
-
-  it("takes the colour of the sensor, that of the room in rooms and none in focus", async () => {
-    const accent = async (style: "lamplight" | "rooms" | "focus"): Promise<string> => {
-      const card = await tile({ dashboard: { ...OURS, style } }, withPresence("on"));
-      return presences(card)[0]!.style.getPropertyValue("--fh-accent");
-    };
-    expect(await accent("lamplight")).not.toBe("");
-    expect(await accent("rooms")).not.toBe(await accent("lamplight"));
-    expect(await accent("focus")).toBe("");
-  });
 });
 
 describe("a tap on a room tile", () => {
@@ -478,8 +646,14 @@ describe("a tap on a room tile", () => {
   const isListShown = async (): Promise<void> => {
     const element = await popup();
     expect(textOf(find(element, "h2"))).toBe("Living room");
-    expect(findAll(element, "h3").map(textOf)).toEqual(["Lights", "Climate", "Media", "Sensors"]);
-    expect(findAll(element, "fh-entity-card")).toHaveLength(5);
+    expect(findAll(element, "h3").map(textOf)).toEqual([
+      "Lights",
+      "Climate",
+      "Media",
+      "Devices",
+      "Sensors",
+    ]);
+    expect(findAll(element, "fh-entity-card")).toHaveLength(6);
   };
 
   it.each<[string, Partial<RoomCardConfig>]>([
@@ -583,6 +757,27 @@ describe("fh-room-card with a machine", () => {
     expect(calls).toEqual([]);
   });
 
+  it("does not count the network of a router as a device that is on", async () => {
+    // What counts more in the words of a room is off.
+    const resting = ENTITIES.map((entity) =>
+      entity.id.startsWith("light.") ? { ...entity, state: "off" } : entity,
+    );
+    const wordsWith = async (key: string): Promise<string> => {
+      const added = {
+        id: "switch.gate",
+        state: "on",
+        area: "living",
+        device: "gate",
+        platform: "mystery",
+        key,
+      };
+      const hass = fixtureHass({ living: "Living room" }, [...resting, added]);
+      return textOf(find(await tile({}, hass), ".words"));
+    };
+    expect(await wordsWith("relay")).not.toBe(await wordsWith("guest_wifi"));
+    expect(await wordsWith("guest_wifi")).toContain("All off");
+  });
+
   it("leaves a socket to the action that was chosen for it", async () => {
     const actions: unknown[] = [];
     const listen = (event: Event): void => void actions.push((event as CustomEvent).detail);
@@ -612,8 +807,9 @@ describe("fh-room-card with a machine", () => {
     expect(devices.map(({ config }) => (config as unknown as { entity: string }).entity)).toEqual([
       "light.bath",
       "switch.plug",
+      WASHER,
     ]);
-    expect(switches).toEqual([1, 0]);
+    expect(switches).toEqual([1, 0, 0]);
   });
 
   const says = (card: Element): string => textOf(find(card, ".words .label"));

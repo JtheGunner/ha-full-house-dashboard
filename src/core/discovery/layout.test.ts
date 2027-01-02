@@ -24,7 +24,7 @@ import type { FullHouseConfig } from "../config";
 import { buildHome, screenLights } from "../home-model";
 import { understand } from "./abilities";
 import { takeInventory } from "./inventory";
-import { decide, idsInRooms, type Layout } from "./layout";
+import { decide, idsInRooms } from "./layout";
 import { rate } from "./rating";
 
 const AREAS = { kitchen: "Kitchen", bath: "Bathroom" };
@@ -33,7 +33,7 @@ const layoutOf = (
   topics?: FullHouseConfig["topics"],
   rooms?: FullHouseConfig["rooms"],
   light_pairs?: FullHouseConfig["light_pairs"],
-): Layout => {
+): ReturnType<typeof decide> => {
   const hass = fixtureHass(AREAS, entities);
   const inventory = takeInventory(hass);
   const home = buildHome(hass, { type: "custom:full-house", rooms, light_pairs });

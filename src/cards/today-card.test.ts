@@ -122,6 +122,16 @@ describe("fh-today-card", () => {
     expect(window.location.pathname).toBe("/full-house/topic-today");
   });
 
+  it("has the name that the user chose for Today", async () => {
+    const dashboard = { type: "x", topics: { names: { today: "Agenda" } } };
+    const element = await mount<Card>("fh-today-card", {
+      hass: homeWith(CALENDARS),
+      config: { type: "", dashboard },
+    });
+    expect(textOf(find(element, "h2"))).toBe("Agenda");
+    expect(find(element, "button").getAttribute("aria-label")).toBe("Agenda");
+  });
+
   it("has three rows of the same lines in every state", async () => {
     const element = await card(homeWith(CALENDARS));
     const check = (...expected: string[]): void => {
@@ -234,6 +244,27 @@ describe("fh-today-card", () => {
       expect(rows(element)).toEqual(["The tasks cannot be read"]);
       expect(count(element)).toBe(3);
     });
+  });
+
+  const paper = (day: string): FixtureEntity => ({
+    id: "sensor.paper",
+    state: day,
+    key: "paper_waste_pickup",
+    name: "Paper",
+    attributes: { device_class: "date" },
+  });
+
+  it("has the collection of waste among the events once it is due", async () => {
+    const element = await card(homeWith([CALENDARS[0]!, paper("2026-12-30")]));
+    connection.last(FAMILY).push([film]);
+    await element.updateComplete;
+    expect(rows(element)[1]).toMatch(/^Tomorrow \| Paper/);
+    await update(element, withState(element.hass!, "sensor.paper", "2027-01-05"));
+    expect(rows(element)).toHaveLength(1);
+  });
+
+  it("says that nothing is planned where only a later collection is known", async () => {
+    expect(rows(await card(homeWith([paper("2027-01-05")])))).toEqual(["Nothing planned"]);
   });
 
   it("follows the time without a new state", async () => {
@@ -374,6 +405,68 @@ describe("fh-today-page-card", () => {
       "# Garden",
       "No open tasks",
     ]);
+  });
+
+  it("has the next collections and departures, without what a calendar says as well", async () => {
+    const pickup = (name: string, state: string): FixtureEntity => ({
+      id: `sensor.${name.toLowerCase()}`,
+      state,
+      key: `${name.toLowerCase()}_waste_pickup`,
+      name,
+      attributes: { device_class: "date" },
+    });
+    const bus: FixtureEntity = {
+      id: "sensor.bus",
+      state: "2026-12-29T18:42:00+01:00",
+      attributes: {
+        friendly_name: "Market",
+        device_class: "timestamp",
+        line: "7",
+        direction: "Lake",
+      },
+    };
+    const element = await page(
+      homeWith([
+        CALENDARS[0]!,
+        pickup("Glass", "2027-01-15"),
+        pickup("Paper", "2026-12-30"),
+        pickup("Organic", "2026-12-31"),
+        bus,
+      ]),
+    );
+    connection.last(FAMILY).push([event("Paper", "2026-12-30", "2026-12-31")]);
+    await element.updateComplete;
+    expect(lines(element)).toEqual([
+      "# Tomorrow",
+      "All day | Paper | Family",
+      "# Waste collection",
+      "Thursday | Organic",
+      "Fri, Jan 15 | Glass",
+      "# Departures",
+      "18:42 | Market | 7 · Lake",
+    ]);
+  });
+
+  it("keeps the line of an event when others arrive before it, so that a press stays with it", async () => {
+    const element = await page(homeWith(CALENDARS));
+    connection.last(FAMILY).push([dentist]);
+    await element.updateComplete;
+    const lineOf = (title: string) =>
+      findAll(element, ".event").find((line) => textOf(line).includes(title));
+    const before = lineOf("Dentist");
+    expect(before).toBeDefined();
+    // One on a day before it, and one before it on the same day.
+    const meeting = event("Meeting", "2026-12-30T14:30:00+01:00", "2026-12-30T15:30:00+01:00");
+    connection.last(WASTE).push([birthday, meeting]);
+    await element.updateComplete;
+    expect(lines(element)).toEqual([
+      "# Today",
+      "All day | Mia's birthday | Waste",
+      "# Tomorrow",
+      "14:30 – 15:30 | Meeting | Waste",
+      "15:00 – 16:00 | Dentist | Family",
+    ]);
+    expect(lineOf("Dentist")).toBe(before);
   });
 
   const button = (element: Element, name: string): HTMLElement =>
@@ -541,6 +634,19 @@ describe("fh-today-page-card", () => {
     expect(lines(element)[0]).toBe("# Friday, January 1");
     await press(element, button(element, "Today"));
     expect(lines(element)[0]).toBe("# Tuesday, December 29");
+  });
+
+  it("keeps calling the day Today, also while the page has another name", async () => {
+    const dashboard = { type: "x", topics: { names: { today: "Agenda" } } };
+    const element = await mount<Card>("fh-today-page-card", {
+      hass: homeWith(CALENDARS),
+      config: { type: "", dashboard },
+    });
+    connection.last(FAMILY).push([film]);
+    connection.last(WASTE).push([]);
+    await element.updateComplete;
+    expect(button(element, "Today")).toBeDefined();
+    expect(lines(element)[0]).toBe("# Today");
   });
 
   it("counts and lists events of one title and begin that end at different times", async () => {

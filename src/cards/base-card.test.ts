@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../test/fixture";
 import { light } from "../../test/homes/parts";
+import { FakeImages } from "../../test/images";
 import { mount } from "../../test/mount";
+import { forgetPictures } from "../core/background-picture";
 import type { UnassignedCard } from "./unassigned-card";
 
 const draw = (): Promise<UnassignedCard> =>
@@ -41,5 +43,34 @@ describe("a card", () => {
     second.remove();
     vi.advanceTimersByTime(1000);
     expect(isRedrawn(await draw())).toBe(false);
+  });
+
+  it("asks for a missing picture again when another page is opened, not with every card", async () => {
+    const images = new FakeImages();
+    images.install();
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const dashboard = {
+      type: "custom:full-house",
+      style: "sky",
+      backgrounds: { sky: { image: "/local/missing.jpg" } },
+    };
+    const drawAndFail = async (): Promise<number> => {
+      await mount<UnassignedCard>("fh-unassigned-card", {
+        hass: fixtureHass({}, [light("a")]),
+        config: { type: "", entities: ["light.a"], is_most: false, dashboard },
+      });
+      images.last().fail();
+      await new Promise((resolve) => setTimeout(resolve));
+      return images.all.length;
+    };
+    window.history.replaceState(null, "", "/my-home/first");
+    expect(await drawAndFail()).toBe(1);
+    expect(await drawAndFail()).toBe(1);
+    window.history.replaceState(null, "", "/my-home/second");
+    expect(await drawAndFail()).toBe(2);
+    expect(await drawAndFail()).toBe(2);
+    forgetPictures();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 });

@@ -3,8 +3,8 @@ name: Browser tests
 on:
   pull_request:
   schedule:
-    # Thursday morning, after the betas of Home Assistant, which usually start on a Wednesday.
-    - cron: "23 5 * * 4"
+    # Every morning, so that a new beta or release of Home Assistant is tested within a day.
+    - cron: "23 5 * * *"
   workflow_dispatch:
 
 permissions:
@@ -33,10 +33,10 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: lts/*
-          cache: npm
-      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+          package-manager-cache: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          cache-dependency-glob: test/e2e/home-assistant-version.txt
+          enable-cache: false
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium
       # Our font has no Cyrillic letters. The runner would take DejaVu Sans, which is far wider than what

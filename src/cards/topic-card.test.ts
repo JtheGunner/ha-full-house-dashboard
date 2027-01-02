@@ -5,6 +5,7 @@ import { detector, many, single, unregistered } from "../../test/homes/parts";
 import { find, findAll, mount, textOf, withState } from "../../test/mount";
 import { topicHass } from "../../test/topics";
 import { hoursAgo, NOW, washer } from "../../test/washer";
+import { limit } from "../../test/speed";
 import { contrast, parseColor } from "../core/color";
 import type { StyleName } from "../core/tokens";
 import type { HomeAssistant } from "../core/types";
@@ -57,6 +58,15 @@ describe("fh-topic-card", () => {
     window.history.replaceState(null, "", "/full-house/home");
     find(element, "button").click();
     expect(window.location.pathname).toBe("/full-house/topic-security");
+  });
+
+  it("has the name that the user chose, also on a shared tile", async () => {
+    const names = { household: "Chores", security: "Safety" };
+    const dashboard = { type: "x", topics: { names } };
+    const own = await tile(topicHass(plants("ok")), "household", dashboard);
+    expect(says(own)[0]).toBe("Chores");
+    const shared = topicHass([...plants("ok"), door("off")], AREAS);
+    expect(says(await tile(shared, "home", dashboard))[0]).toBe("Chores and Safety");
   });
 
   it("speaks German", async () => {
@@ -312,6 +322,6 @@ describe("fh-topic-card", () => {
       times.push(performance.now() - start);
     }
     // The fastest, because a busy computer only ever adds time.
-    expect(Math.min(...times)).toBeLessThan(1);
+    expect(Math.min(...times)).toBeLessThan(limit(1));
   });
 });

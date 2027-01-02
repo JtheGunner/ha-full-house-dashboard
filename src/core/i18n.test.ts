@@ -103,6 +103,12 @@ describe.each(Object.entries(dictionaries))("the dictionary %s", (language, dict
     }
   });
 
+  it("quotes in the note about rooms the word with which a question about one begins", () => {
+    const quoted = /[«“„”]\s*([^»”“«]+?)\s*[»”“]/u.exec(dictionary.found_rooms_note)?.[1];
+    expect(quoted).toBeTruthy();
+    expect(dictionary.found_room_maybe.startsWith(quoted!)).toBe(true);
+  });
+
   it("has exactly the forms that its language tells apart", () => {
     const categories = new Intl.PluralRules(language).resolvedOptions().pluralCategories;
     const isNeeded = (category: string): boolean =>
@@ -228,6 +234,18 @@ describe("the other languages", () => {
         return text === english && english.split(" ").length >= 3;
       });
       expect(same.length, same.join(", ")).toBeLessThanOrEqual(15);
+    },
+  );
+
+  it.each(Object.entries(dictionaries))(
+    "names exactly the styles that show the colour of a room: %s",
+    (_, dictionary) => {
+      const texts = { ...en, ...dictionary };
+      for (const style of ["lamplight", "rooms", "sky"] as const)
+        expect(texts.room_color).toContain(texts[`style_name_${style}`]);
+      expect(texts.room_color_note).not.toContain(texts.style_name_sky);
+      for (const style of ["focus", "theme"] as const)
+        expect(texts.room_color_note).toContain(texts[`style_name_${style}`]);
     },
   );
 });

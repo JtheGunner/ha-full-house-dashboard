@@ -5,8 +5,10 @@ import { EveryMinute } from "../core/every-minute";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
 import { friendlyName } from "../core/names";
 import { TOPIC_PATHS } from "../core/navigate";
+import { nameOfTopic } from "../core/page-names";
 import { watchEvents } from "../core/topics/event-store";
-import { eventWords, nextThree } from "../core/topics/events";
+import { dueCollections, watchedDates } from "../core/topics/dates";
+import { eventWords, nextThree, type CalendarEvent } from "../core/topics/events";
 import {
   dueWords,
   openCount,
@@ -159,9 +161,9 @@ export class TodayCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   protected override watched(hass: HomeAssistant): string[] {
-    const { calendars = [], lists = [] } = this.today(hass) ?? {};
+    const { calendars = [], lists = [], collections } = this.today(hass) ?? {};
     // The calendars tell of their events themselves, but not when they are gone and come back.
-    return [...calendars, ...lists];
+    return [...calendars, ...lists, ...watchedDates(collections)];
   }
 
   protected override render(): TemplateResult | typeof nothing {
@@ -170,10 +172,10 @@ export class TodayCard extends FullHouseCard<FullHouseCardConfig> {
     if (!today) return nothing;
     const count = openCount(hass, today.lists);
     const now = new Date();
-    const rows = today.calendars.length > 0 ? this.eventRows(hass, now) : this.taskRows(hass, now);
+    const rows = this.rows(hass, today, now);
     const isMessage = typeof rows === "string";
     const shown: Row[] = isMessage ? [{ title: t(hass, rows) }] : rows;
-    const title = t(hass, "today");
+    const title = nameOfTopic(hass, this.dashboard, "today");
     return html`<div class="head">
         <h2>${title}</h2>
         ${
@@ -198,11 +200,25 @@ export class TodayCard extends FullHouseCard<FullHouseCardConfig> {
       </div>`;
   }
 
-  private eventRows(hass: HomeAssistant, now: Date): Row[] | LocaleKey {
+  private rows(hass: HomeAssistant, today: Today, now: Date): Row[] | LocaleKey {
+    const { calendars, lists, collections } = today;
+    const due = dueCollections(hass, collections, now);
+    if (calendars.length > 0) return this.eventRows(hass, now, due);
+    if (due.length > 0) return this.rowsOf(hass, due, now);
+    return lists.length > 0 ? this.taskRows(hass, now) : "nothing_planned";
+  }
+
+  private rowsOf(hass: HomeAssistant, events: CalendarEvent[], now: Date): Row[] {
+    return nextThree(hass, events, now, this.chosen()).map((event) => ({
+      title: event.title,
+      ...eventWords(hass, event, now),
+    }));
+  }
+
+  private eventRows(hass: HomeAssistant, now: Date, due: CalendarEvent[]): Row[] | LocaleKey {
     const { state, events } = this.events.known ?? { state: "loading", events: [] };
-    const next = nextThree(hass, events, now, this.chosen());
-    if (next.length > 0)
-      return next.map((event) => ({ title: event.title, ...eventWords(hass, event, now) }));
+    const next = this.rowsOf(hass, [...events, ...due], now);
+    if (next.length > 0) return next;
     if (state === "loading") return "loading";
     return state === "failed" ? "calendar_unreadable" : "nothing_planned";
   }

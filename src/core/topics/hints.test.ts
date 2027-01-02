@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { FixtureEntity } from "../../../test/fixture";
 import { detector, level, reading, single, unregistered, vacuum } from "../../../test/homes/parts";
+import { withState } from "../../../test/mount";
 import { topicHass } from "../../../test/topics";
 import { hoursAgo, NOW, washer, type Says } from "../../../test/washer";
 import type { FullHouseConfig } from "../config";
@@ -8,6 +9,7 @@ import { discoveryOf } from "../discovery/discovery";
 import { buildHome } from "../home-model";
 import { asTitle } from "../i18n";
 import { canHaveHints, hasHints, hintsOf, type Hint, type HintSource } from "./hints";
+import { followReports, forgetLastReports } from "./last-report";
 
 const AREAS = { bath: "Bathroom", hall: "Hall", kitchen: "Kitchen" };
 
@@ -159,6 +161,17 @@ describe("a device with several reasons", () => {
   });
 });
 
+describe("two detectors of one device", () => {
+  it("say what the one reports that can be reached", () => {
+    const second = { ...smoke(), id: "binary_sensor.smoke_2" };
+    const source = sourceOf([smoke(), second]);
+    followReports(source.hass, ["binary_sensor.smoke"]);
+    const hass = withState(source.hass, "binary_sensor.smoke", "unavailable");
+    expect(brief(hintsOf({ ...source, hass }))).toEqual(["Detector | Smoke | Hall"]);
+    forgetLastReports();
+  });
+});
+
 describe("the battery of a plant", () => {
   const plant = single("plant", "palm", "hall", {
     state: "problem",
@@ -201,6 +214,16 @@ describe("the popup of a hint", () => {
     expect(opened(tamper, door, battery("door", "8", "hall"))).toBe("binary_sensor.door");
     const contact = { ...detector("door", "gate"), id: "binary_sensor.a" };
     expect(opened(contact, single("lock", "gate"), battery("gate", "8"))).toBe("lock.gate");
+  });
+
+  it("is that of the battery of a phone, and not what its owner does", () => {
+    const of = (id: string): FixtureEntity => ({
+      ...{ id, device: "phone", deviceName: "Phone", platform: "mobile_app", state: "on" },
+    });
+    const tracker = { ...of("device_tracker.phone"), attributes: { source_type: "gps" } };
+    expect(opened(of("binary_sensor.phone_focus"), tracker, battery("phone", "8"))).toBe(
+      "sensor.phone_battery",
+    );
   });
 
   it("is that of the battery for a device with nothing else", () => {

@@ -122,6 +122,7 @@ export class MediaControls extends DeviceControls {
     const buttons: IconButton[] = [];
     if (supports(state, MEDIA.PREVIOUS))
       buttons.push({
+        key: "previous",
         icon: "mdi:skip-previous",
         label: t(hass, "previous"),
         disabled,
@@ -129,6 +130,7 @@ export class MediaControls extends DeviceControls {
       });
     if (supports(state, MEDIA.PAUSE | MEDIA.PLAY))
       buttons.push({
+        key: "play",
         icon: isPlaying ? "mdi:pause" : "mdi:play",
         label: t(hass, isPlaying ? "pause" : "play"),
         disabled: disabled || !supports(state, isPlaying ? MEDIA.PAUSE : MEDIA.PLAY),
@@ -136,6 +138,7 @@ export class MediaControls extends DeviceControls {
       });
     if (supports(state, MEDIA.NEXT))
       buttons.push({
+        key: "next",
         icon: "mdi:skip-next",
         label: t(hass, "next"),
         disabled,

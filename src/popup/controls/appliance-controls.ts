@@ -121,6 +121,8 @@ export class ApplianceControls extends DeviceControls {
       entity && !isUnavailable(hass.states[entity])
         ? [
             {
+              // Pausing and resuming are one button.
+              key: label === "unloaded" ? label : "pause",
               icon,
               label: t(hass, label),
               action: () => void hass.callService("button", "press", { entity_id: entity }),

@@ -1,9 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../test/fixture";
 import { validateConfig, type FullHouseConfig } from "./config";
 import { buildHome } from "./home-model";
+import type { Relation } from "./relations/types";
 import {
   addPage,
+  changeBackground,
   changePage,
   changePages,
   changePopup,
@@ -12,7 +14,6 @@ import {
   hideEntities,
   leaveOutHints,
   hideInBar,
-  mergeSettings,
   orderBar,
   orderRooms,
   popupEntries,
@@ -22,6 +23,9 @@ import {
   roomEntries,
   withoutEmptyPopups,
 } from "./settings-edit";
+
+const store = vi.hoisted(() => ({ relations: [] as Relation[] }));
+vi.mock("./relations/store", () => ({ relationsOf: () => store.relations }));
 
 const type = "custom:full-house";
 const home = () =>
@@ -80,6 +84,18 @@ describe("rooms", () => {
     ]);
   });
 
+  it("lists a room that has something only by assumption", () => {
+    const hass = fixtureHass({ attic: "Attic", hall: "Hall" }, [
+      { id: "light.lost", device: "lost" },
+      { id: "sensor.meter", device: "meter", area: "attic" },
+    ]);
+    const beside = { a: "light.lost", b: "sensor.meter", confidence: 1, shown: true, isSure: true };
+    store.relations = [{ relation: "same_room", ...beside }];
+    expect(roomEntries(hass, { type }).map(({ id }) => id)).toEqual(["attic"]);
+    store.relations = [];
+    expect(roomEntries(hass, { type })).toEqual([]);
+  });
+
   it("stores the order together with rooms that are not there right now", () => {
     const config: FullHouseConfig = { type, room_order: ["cellar", "bath"] };
     expect(orderRooms(config, ["kitchen", "bath"]).room_order).toEqual([
@@ -109,6 +125,33 @@ describe("rooms", () => {
   });
 });
 
+describe("backgrounds", () => {
+  const colors = { colors: ["#112233"] };
+  const config: FullHouseConfig = {
+    type,
+    style: "sky",
+    backgrounds: { sky: colors, rooms: { evening: { image: "/local/a.jpg" } } },
+  };
+
+  it("leaves the backgrounds of other styles alone", () => {
+    const night = { night: { colors: ["#000000"] } };
+    expect(changeBackground(config, "sky", night)).toEqual({
+      ...config,
+      backgrounds: { ...config.backgrounds, sky: night },
+    });
+    expect(changeBackground(config, "sky", undefined).backgrounds).toEqual({
+      rooms: config.backgrounds!.rooms,
+    });
+  });
+
+  it("removes the setting with the last one", () => {
+    const only = { type, backgrounds: { focus: colors } };
+    expect(changeBackground(only, "focus", undefined)).toEqual({ type });
+    expect(changeBackground(only, "focus", {})).toEqual({ type });
+    expect(changeBackground({ type }, "focus", colors)).toEqual(only);
+  });
+});
+
 describe("pages", () => {
   it("adds a page that Home Assistant can show at once", () => {
     const config = addPage({ type, views: [{ title: "A", path: "page-2", cards: [] }] }, "New");
@@ -134,7 +177,7 @@ describe("pages", () => {
 
   it("changes a page without touching what it does not know", () => {
     const views = [{ title: "A", icon: "mdi:a", theme: "x", cards: [] }];
-    expect(changePage({ type, views }, 0, { title: "B", icon: "" }).views).toEqual([
+    expect(changePage({ type, views }, 0, { title: "B", icon: "" }).config.views).toEqual([
       { title: "B", theme: "x", cards: [] },
     ]);
   });
@@ -180,12 +223,51 @@ describe("the bar", () => {
       ],
       bar: { hide: ["page-1"], order: ["b", "page-1"] },
     };
-    const moved = changePage(config, 0, { path: "a" });
+    const moved = changePage(config, 0, { path: "a" }).config;
     expect(moved.bar).toEqual({ hide: ["a"], order: ["b", "a"] });
-    expect(changePage(config, 0, { title: "New" }).bar).toBe(config.bar);
-    expect(changePage(config, 0, { path: "b" }).bar).toBe(config.bar);
-    expect(removePage(moved, 0).bar).toEqual({ order: ["b"] });
-    expect(removePage(removePage(moved, 0), 0)).toEqual({ type });
+    expect(changePage(config, 0, { title: "New" }).config.bar).toBe(config.bar);
+    expect(changePage(config, 0, { path: "b" }).config.bar).toBe(config.bar);
+    expect(removePage(moved, 0).config.bar).toEqual({ order: ["b"] });
+    expect(removePage(removePage(moved, 0).config, 0).config).toEqual({ type });
+  });
+
+  const at = (paths: string[], bar?: FullHouseConfig["bar"]): FullHouseConfig => ({
+    type,
+    views: paths.map((path) => ({ title: path, path, cards: [] })),
+    ...(bar && { bar }),
+  });
+
+  it("knows a page by its former address as long as another one has the new one", () => {
+    expect(changePage(at(["a", "b"]), 1, { path: "a" }).paths).toEqual(["a", "b"]);
+    expect(changePage(at(["a", "b"]), 1, { path: "topic-today" }).paths).toEqual(["a", "b"]);
+    expect(changePage(at(["a", "a"]), 0, { path: "c" }, ["a", "b"]).paths).toEqual(["c", "a"]);
+    // The bar still has "b" for the second page, so the first cannot have it there yet.
+    expect(changePage(at(["a", "home"]), 0, { path: "b" }, ["a", "b"]).paths).toEqual(["a", "b"]);
+    expect(removePage(at(["a", "a"]), 0, ["a", "b"]).paths).toEqual(["a"]);
+  });
+
+  it("follows two pages that swap their addresses", () => {
+    const config = at(["a", "a"], { hide: ["b"], order: ["b", "a"] });
+    expect(changePage(config, 0, { path: "b" }, ["a", "b"]).config.bar).toEqual({
+      hide: ["a"],
+      order: ["a", "b"],
+    });
+  });
+
+  it.each([
+    ["order", ["green", "e", "garden"], ["e", "green"], ["e", "greenhouse"]],
+    ["hide", ["green", "garden"], ["green"], ["greenhouse"]],
+    ["hide", ["green", "e"], ["e"], ["e"]],
+  ])("stores no address twice in `%s` on the way through a missing page", (key, ...steps) => {
+    const [before, between, after] = steps;
+    const first = changePage(at(["e", "garden"], { [key]: before }), 1, { path: "green" });
+    expect(first.config.bar).toEqual({ [key]: between });
+    const second = changePage(first.config, 1, { path: "greenhouse" }, first.paths);
+    expect(second.config.bar).toEqual({ [key]: after });
+  });
+
+  it("adds no page with an address that the bar knows for another one", () => {
+    expect(addPage(at(["x", "x"]), "New", ["page-3", "x"]).views![2]!.path).toBe("page-4");
   });
 
   it.each<[unknown, RegExp]>([
@@ -237,46 +319,5 @@ describe("popups", () => {
     expect(
       removePopup({ type, popups: { entities: popups.entities } }, "entities", "light.a"),
     ).toEqual({ type });
-  });
-});
-
-describe("mergeSettings", () => {
-  const opened: FullHouseConfig = {
-    type,
-    title: "Home",
-    popups: { domains: { light: { title: "Lamp" } } },
-  };
-
-  it("keeps what was saved elsewhere in the meantime", () => {
-    const saved: FullHouseConfig = {
-      ...opened,
-      weather: "weather.a",
-      popups: { ...opened.popups, entities: { "light.a": { sections: [] } } },
-    };
-    const edited: FullHouseConfig = {
-      type,
-      style: "sky",
-      popups: { domains: { light: { title: "Lights" } } },
-    };
-    expect(mergeSettings(saved, opened, edited)).toEqual({
-      type,
-      style: "sky",
-      weather: "weather.a",
-      popups: {
-        domains: { light: { title: "Lights" } },
-        entities: { "light.a": { sections: [] } },
-      },
-    });
-  });
-
-  it("removes what was removed, but nothing beside it", () => {
-    expect(mergeSettings(opened, opened, { type, title: "Home" })).toEqual({ type, title: "Home" });
-    const saved = {
-      ...opened,
-      popups: { domains: { light: { title: "Lamp" }, fan: { title: "Fan" } } },
-    };
-    expect(mergeSettings(saved, opened, { type, title: "Home" }).popups).toEqual({
-      domains: { fan: { title: "Fan" } },
-    });
   });
 });

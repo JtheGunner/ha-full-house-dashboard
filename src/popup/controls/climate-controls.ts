@@ -16,7 +16,10 @@ const MODE_ICONS: Record<string, string> = {
   fan_only: "mdi:fan",
 };
 
-type TargetKey = "temperature" | "target_temp_low" | "target_temp_high";
+const RANGE = ["target_temp_low", "target_temp_high"] as const;
+type TargetKey = "temperature" | (typeof RANGE)[number];
+
+const isNumber = (value: unknown): value is number => typeof value === "number";
 
 /** Target temperature or range, mode, fan and presets of a thermostat or air conditioner. */
 export class ClimateControls extends DeviceControls {
@@ -118,15 +121,20 @@ export class ClimateControls extends DeviceControls {
     caption: string,
     note: string,
   ): TemplateResult | typeof nothing {
-    const reported = state.attributes[key];
-    const isKnown = typeof reported === "number";
+    const { attributes } = state;
+    const reported = attributes[key];
+    const isKnown = isNumber(reported);
     if (!isKnown && !supports(state, key === "temperature" ? CLIMATE.TARGET : CLIMATE.RANGE))
       return note ? this.row(note, "", nothing) : nothing;
-    const isIdle = !isKnown || state.state === "off";
+    // A range with an unknown end cannot be sent.
+    const isComplete = key === "temperature" || RANGE.every((end) => isNumber(attributes[end]));
+    const isIdle = !isKnown || !isComplete || state.state === "off";
     const change = (direction: 1 | -1) => () => {
       if (!isKnown) return;
       const from = this.pending.value(key, reported);
-      this.pending.choose(key, stepTemperature(state, from, direction));
+      const next = stepTemperature(state, from, direction);
+      if (this.crossesRange(state, key, next)) return;
+      this.pending.choose(key, next);
       this.sendTarget(state, key);
     };
     const step = (icon: string, label: string, direction: 1 | -1): TemplateResult =>
@@ -162,11 +170,19 @@ export class ClimateControls extends DeviceControls {
       html`<div class="buttons">
         ${step("mdi:minus", t(hass, "decrease"), -1)}
         <output class="target" aria-live="polite"
-          >${isKnown && !isIdle ? formatDegrees(hass, this.pending.value(key, reported)) : "–"}</output
+          >${isKnown && state.state !== "off" ? formatDegrees(hass, this.pending.value(key, reported)) : "–"}</output
         >
         ${step("mdi:plus", t(hass, "increase"), 1)}
       </div>`,
     );
+  }
+
+  /** Home Assistant refuses a range whose lower end is above the upper one. */
+  private crossesRange(state: HassEntityState, key: TargetKey, next: number): boolean {
+    if (key === "temperature") return false;
+    const end = (name: TargetKey): number =>
+      name === key ? next : this.pending.value(name, Number(state.attributes[name]));
+    return end("target_temp_low") > end("target_temp_high");
   }
 
   /** A range is always sent as a whole; Home Assistant accepts no single end of it. */
@@ -189,6 +205,7 @@ export class ClimateControls extends DeviceControls {
     if (!Array.isArray(modes) || modes.length < 2) return nothing;
     return this.buttons(
       modes.map(String).map((mode) => ({
+        key: mode,
         icon: MODE_ICONS[mode] ?? "mdi:thermostat",
         label: hass.formatEntityState?.(state, mode) ?? mode,
         on: mode === state.state,

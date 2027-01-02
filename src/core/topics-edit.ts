@@ -1,8 +1,11 @@
 import {
   entityIdOf,
+  type BarConfig,
   type EntityItem,
   type FieldChoice,
   type FullHouseConfig,
+  type NamedTopic,
+  type PlugMachine,
   type SourceChoice,
   type TopicsConfig,
 } from "./config";
@@ -43,7 +46,7 @@ export const bringBack = (config: FullHouseConfig, id: string): FullHouseConfig 
 /** Stores a choice for names or takes it back; what is left empty goes. */
 function choose(
   config: FullHouseConfig,
-  part: "presence" | "fields" | "sources",
+  part: "presence" | "fields" | "sources" | "owners",
   names: string[],
   choice?: string,
 ): FullHouseConfig {
@@ -63,6 +66,51 @@ export const choosePresence = (
   person: string,
   source?: string,
 ): FullHouseConfig => choose(config, "presence", [person], source);
+
+/** What the page of a topic is called; without a name, it has the usual one again. */
+export function nameTopic(
+  config: FullHouseConfig,
+  topic: NamedTopic,
+  text: string,
+): FullHouseConfig {
+  const names = { ...config.topics?.names, [topic]: text };
+  if (!text.trim()) delete names[topic];
+  const topics: TopicsConfig = { ...config.topics, names };
+  if (Object.keys(names).length === 0) delete topics.names;
+  return changeSettings(config, { topics });
+}
+
+/** Whether the page Activity has no weight. */
+export function hideWeight(config: FullHouseConfig, isHidden: boolean): FullHouseConfig {
+  const topics: TopicsConfig = { ...config.topics, hide_weight: true };
+  if (!isHidden) delete topics.hide_weight;
+  return changeSettings(config, { topics });
+}
+
+/** Whose a device is, which also means that it is wanted. */
+export const chooseOwner = (
+  config: FullHouseConfig,
+  device: string,
+  person: string,
+): FullHouseConfig => {
+  const isLeftOut = config.topics?.sources?.[device] === "leave_out";
+  const wanted = isLeftOut ? chooseSource(config, device) : config;
+  return choose(wanted, "owners", [device], person);
+};
+
+/** What the home page is called in the bar; without a name, it has the usual one again. */
+export function nameStart(config: FullHouseConfig, text: string): FullHouseConfig {
+  const bar: BarConfig = { ...config.bar, home: text };
+  if (!text.trim()) delete bar.home;
+  return changeSettings(config, { bar });
+}
+
+/** Whether the pages of fields are for everybody and not only for administrators. */
+export function showToEveryone(config: FullHouseConfig, isForAll: boolean): FullHouseConfig {
+  const topics: TopicsConfig = { ...config.topics, show_to_everyone: true };
+  if (!isForAll) delete topics.show_to_everyone;
+  return changeSettings(config, { topics });
+}
 
 /** Whether a field is wanted; without a choice, the dashboard decides again. */
 export const chooseField = (
@@ -99,9 +147,30 @@ export function assignHelper(
     : choosePresence(bringBack(free, helper), person, helper);
 }
 
+/** Which machine is behind a switch, or that there is none. The answer counts from now on. */
+export function nameMachine(
+  config: FullHouseConfig,
+  switchId: string,
+  machine: PlugMachine | false,
+): FullHouseConfig {
+  const free = makeSwitchable(config, switchId, false);
+  if (free.topics?.machines?.[switchId] === machine) return free;
+  const machines = { ...free.topics?.machines, [switchId]: machine };
+  return changeSettings(free, { topics: { ...free.topics, machines } });
+}
+
 /** Whether the card of a socket has a switch, which switches without a question. */
 export const makeSwitchable = (
   config: FullHouseConfig,
   id: string,
   isSwitchable: boolean,
 ): FullHouseConfig => put(config, "switchable", id, isSwitchable);
+
+/** Takes back what was said about the machine behind a switch, so that it may be asked again. */
+export function forgetMachine(config: FullHouseConfig, switchId: string): FullHouseConfig {
+  const machines = { ...config.topics?.machines };
+  delete machines[switchId];
+  const topics: TopicsConfig = { ...config.topics, machines };
+  if (Object.keys(machines).length === 0) delete topics.machines;
+  return changeSettings(config, { topics });
+}

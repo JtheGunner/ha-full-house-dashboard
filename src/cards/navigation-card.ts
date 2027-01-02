@@ -1,16 +1,21 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
-import { PAGE_ICON, pagesInBar, topicAt, type Page } from "../core/bar";
+import { repeat } from "lit/directives/repeat.js";
+import { fieldTopicAt, PAGE_ICON, pagesInBar, topicAt, type Page } from "../core/bar";
 import { viewPath } from "../core/config";
 import { tileFor } from "../core/discovery/discovery";
+import { fieldTileFor, type FieldTile } from "../core/discovery/field-topics";
 import type { Tile } from "../core/discovery/layout";
 import { EveryMinute } from "../core/every-minute";
 import { t } from "../core/i18n";
 import { navigate } from "../core/navigate";
 import { adaptCards, adaptFrame, keepSpaceBelow } from "../core/page";
+import { fieldNeeds, watchedOfField } from "../core/topics/field-summary";
+import { dangerTellers } from "../core/topics/security";
 import { countOf } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { ReportWatch } from "./report-watch";
 
 export interface NavigationCardConfig extends FullHouseCardConfig {
   pages: Page[];
@@ -140,6 +145,7 @@ export class NavigationCard extends FullHouseCard<NavigationCardConfig> {
     super();
     // A finished machine only reminds for a while.
     new EveryMinute(this);
+    new ReportWatch(this, (hass) => dangerTellers(this.home(hass), this.discovery(hass)));
   }
 
   override connectedCallback(): void {
@@ -189,13 +195,24 @@ export class NavigationCard extends FullHouseCard<NavigationCardConfig> {
   /** What the bar shows; nothing when the user has only one page. */
   private pages(hass: HomeAssistant): Page[] {
     const { pages = [] } = this.config ?? {};
-    return pagesInBar(hass, this.dashboard, pages, (path) => this.hasPage(path));
+    return pagesInBar(
+      hass,
+      this.dashboard,
+      pages,
+      (path) => this.hasPage(path),
+      this.discovery(hass),
+    );
   }
 
   /** What the page of a topic speaks of. */
   private tile(hass: HomeAssistant, { path }: Page): Tile | undefined {
     const topic = topicAt(path);
     return topic && tileFor(this.discovery(hass), topic);
+  }
+
+  private fieldTile(hass: HomeAssistant, { path }: Page): FieldTile | undefined {
+    const topic = fieldTopicAt(path);
+    return topic && fieldTileFor(this.discovery(hass), topic);
   }
 
   /** Takes no space in a view of columns. */
@@ -209,6 +226,8 @@ export class NavigationCard extends FullHouseCard<NavigationCardConfig> {
 
   protected override watched(hass: HomeAssistant): string[] {
     return this.pages(hass).flatMap((page) => {
+      const fieldTile = this.fieldTile(hass, page);
+      if (fieldTile) return watchedOfField(fieldTile).needs;
       const tile = this.tile(hass, page);
       return tile ? [...watchedIn(hass, tile.household), ...watchedIn(hass, tile.security)] : [];
     });
@@ -222,7 +241,9 @@ export class NavigationCard extends FullHouseCard<NavigationCardConfig> {
     const size = pages.length > FITTING ? "scrolls" : pages.length === FITTING ? "full" : "";
     return html`<nav aria-label=${t(hass, "pages")}>
       <div class="bar ${size}">
-        ${pages.map(
+        ${repeat(
+          pages,
+          ({ path }) => path,
           (page) =>
             html`<button
               class="page"
@@ -239,10 +260,16 @@ export class NavigationCard extends FullHouseCard<NavigationCardConfig> {
 
   /** What is open or needs the user there. */
   private count(hass: HomeAssistant, page: Page): TemplateResult | typeof nothing {
-    const tile = this.tile(hass, page);
-    if (!tile) return nothing;
-    const { count, isWarning } = countOf(hass, this.dashboard, tile, new Date());
+    const { count, isWarning } = this.countAt(hass, page);
     if (count === 0) return nothing;
     return html`<span class="count ${isWarning ? "warning" : ""}">${count}</span>`;
+  }
+
+  private countAt(hass: HomeAssistant, page: Page): { count: number; isWarning: boolean } {
+    const now = new Date();
+    const fieldTile = this.fieldTile(hass, page);
+    if (fieldTile) return { count: fieldNeeds(hass, fieldTile).length, isWarning: false };
+    const tile = this.tile(hass, page);
+    return tile ? countOf(hass, this.dashboard, tile, now) : { count: 0, isWarning: false };
   }
 }

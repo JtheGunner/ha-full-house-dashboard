@@ -1,10 +1,12 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass } from "../../test/fixture";
-import { find, findAll, textOf } from "../../test/mount";
+import { find, findAll, mount, textOf } from "../../test/mount";
+import type { HeaderCard } from "../cards/header-card";
 import type { FullHouseConfig } from "../core/config";
 import type { SettingsSource } from "../core/saved-dashboard";
 import { forgetDashboards } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
+import { frameStyles } from "../popup/frame-styles";
 import { openSettings, type SettingsDialog } from "./settings-dialog";
 import type { SettingsEditor } from "./settings-editor";
 
@@ -54,7 +56,7 @@ async function open(
 const change = async (dialog: SettingsDialog, values: object): Promise<void> => {
   const form = find<HTMLElement & { data: object }>(
     find<SettingsEditor>(dialog, "fh-settings-editor"),
-    "[data-group=general] ha-form",
+    "[data-group=style_and_background] ha-form",
   );
   form.dispatchEvent(
     new CustomEvent("value-changed", { detail: { value: { ...form.data, ...values } } }),
@@ -85,6 +87,41 @@ describe("fh-settings-dialog", () => {
     await open();
     await open();
     expect(document.querySelectorAll("fh-settings-dialog")).toHaveLength(1);
+  });
+
+  it("gets the words of Home Assistant that are loaded after it was opened", async () => {
+    const config = { ...CONFIG, popups: { domains: { light: { title: "Lamp" } } } };
+    const hass: HomeAssistant = {
+      ...fixtureHass({ bath: "Bath" }, [{ id: "light.bath", area: "bath" }]),
+      user: { is_admin: true },
+      callWS: (async () => ({ strategy: config })) as HomeAssistant["callWS"],
+      localize: () => "",
+    };
+    const header = await mount<HeaderCard>("fh-header-card", { hass, config: { type: "" } });
+    await new Promise((resolve) => setTimeout(resolve));
+    await header.updateComplete;
+    find(header, "button.settings").click();
+    const dialog = document.querySelector<SettingsDialog>("fh-settings-dialog")!;
+    await settled(dialog);
+    await change(dialog, { style: "sky" });
+    const popupRow = (): string =>
+      textOf(find(find(dialog, "fh-settings-editor"), "[data-list=popups] li"));
+    expect(popupRow()).not.toContain("Lights");
+
+    const localize = (key: string): string =>
+      key === "component.light.entity_component._.name" ? "Lights" : "";
+    header.hass = { ...hass, localize };
+    await header.updateComplete;
+    await settled(dialog);
+    expect(popupRow()).toContain("Lights");
+    expect(canSave(dialog)).toBe(true);
+
+    // Every change of a state brings a new object; the settings are not drawn again for it.
+    const shown = dialog.hass;
+    header.hass = { ...hass, localize, states: { ...hass.states } };
+    await header.updateComplete;
+    expect(dialog.hass).toBe(shown);
+    header.remove();
   });
 
   it("keeps the changes to itself until they are saved", async () => {
@@ -225,6 +262,125 @@ describe("fh-settings-dialog", () => {
     });
   });
 
+  describe("when another device saves while it is open", () => {
+    const page = (path: string, title = path) => ({ title, path, cards: [] });
+    const fill = async (dialog: SettingsDialog, selector: string, values: object) => {
+      const form = find<HTMLElement & { data: object }>(
+        find(dialog, "fh-settings-editor"),
+        `${selector} ha-form`,
+      );
+      form.dispatchEvent(
+        new CustomEvent("value-changed", { detail: { value: { ...form.data, ...values } } }),
+      );
+      await settled(dialog);
+    };
+    const pressIn = async (dialog: SettingsDialog, selector: string): Promise<void> => {
+      find(find(dialog, "fh-settings-editor"), selector).click();
+      await settled(dialog);
+    };
+    const openBeside = (
+      before: Partial<FullHouseConfig>,
+      theirs: Partial<FullHouseConfig>,
+      save?: () => unknown,
+    ): Promise<SettingsDialog> =>
+      open({ ...CONFIG, ...before }, save, { strategy: { ...CONFIG, ...theirs } }, "strategy");
+    const savedViews = (): unknown => sent.at(-1)!.config!.strategy!.views;
+
+    it("keeps the page that was added there", async () => {
+      const views = [page("garden")];
+      const dialog = await openBeside({ views }, { views: [...views, page("page-2", "Theirs")] });
+      await pressIn(dialog, ".add-page");
+      await press(dialog, "button.primary");
+      expect(savedViews()).toEqual([
+        ...views,
+        page("page-2", "Theirs"),
+        page("page-3", "New page"),
+      ]);
+    });
+
+    it("still knows a page whose address is changed here", async () => {
+      const dialog = await openBeside(
+        { views: [page("office"), page("garden")] },
+        { views: [page("office"), page("garden", "Theirs")], bar: { hide: ["garden"] } },
+      );
+      // One page is gone and one is new before the address changes, so places do not match.
+      await pressIn(dialog, '[aria-label="Remove: office"]');
+      await pressIn(dialog, '[aria-label="Edit: garden"]');
+      await fill(dialog, "[data-list=pages]", { path: "yard" });
+      await pressIn(dialog, ".add-page");
+      await press(dialog, "button.primary");
+      expect(savedViews()).toEqual([page("yard", "Theirs"), page("page-2", "New page")]);
+      expect(sent.at(-1)!.config!.strategy!.bar).toEqual({ hide: ["yard"] });
+    });
+
+    it("adds nothing twice when it is saved again after a failure", async () => {
+      let isBroken = true;
+      const strategy: FullHouseConfig = { ...CONFIG, views: [page("page-1", "Theirs")] };
+      const now = { strategy };
+      const dialog = await open(
+        CONFIG,
+        () => {
+          // Home Assistant has saved it, but its answer got lost.
+          if (isBroken) now.strategy = sent.at(-1)!.config!.strategy!;
+          if (isBroken) throw { message: "Connection lost" };
+          return null;
+        },
+        now,
+        "strategy",
+      );
+      await pressIn(dialog, ".add-page");
+      await press(dialog, "button.primary");
+      expect(dialog.isConnected).toBe(true);
+      isBroken = false;
+      await press(dialog, "button.primary");
+      expect(dialog.isConnected).toBe(false);
+      expect(savedViews()).toEqual([page("page-1", "Theirs"), page("page-2", "New page")]);
+    });
+
+    it.each<[string, object, boolean, string[]]>([
+      ["lost, and another device added an equal one", { code: 3 }, true, ["page-1", "page-2"]],
+      [
+        "a refusal, and another device added an equal one",
+        { code: "no" },
+        false,
+        ["page-1", "page-2"],
+      ],
+      ["lost, and nobody else saved", { code: 3 }, true, ["page-1"]],
+    ])("saves a new page again: the answer was %s", async (_, error, isSaved, expected) => {
+      let failure: object | undefined = { message: "Failed", ...error };
+      const now: { strategy: FullHouseConfig } = { strategy: CONFIG };
+      const fail = (): null => {
+        if (!failure) return null;
+        if (isSaved) now.strategy = sent.at(-1)!.config!.strategy!;
+        throw failure;
+      };
+      const dialog = await open(CONFIG, fail, now, "strategy");
+      await pressIn(dialog, ".add-page");
+      await press(dialog, "button.primary");
+      failure = undefined;
+      const { views = [] } = now.strategy;
+      if (expected.length > views.length)
+        now.strategy = {
+          ...now.strategy,
+          views: [...views, page(`page-${views.length + 1}`, "New page")],
+        };
+      await press(dialog, "button.primary");
+      expect(savedViews()).toEqual(expected.map((path) => page(path, "New page")));
+    });
+
+    it("keeps the lists of a dashboard after Take control, too", async () => {
+      const before: FullHouseConfig = { ...CONFIG, hide: ["light.a"] };
+      const theirs = { ...before, hide: ["light.a", "light.t"], bar: { order: ["garden"] } };
+      const dialog = await open(before, undefined, { full_house: theirs, views: [] });
+      await fill(dialog, "[data-group=hidden_devices]", { hide: ["light.a", "light.m"] });
+      await press(dialog, "button.primary");
+      expect(sent.at(-1)!.config!.full_house).toEqual({
+        ...theirs,
+        hide: ["light.a", "light.t", "light.m"],
+      });
+    });
+  });
+
   it("says so when the settings are not valid", async () => {
     const dialog = await open({ type, hide: "light.a" as never });
     expect(textOf(find(dialog, ".problem"))).toMatch(/hide/);
@@ -270,5 +426,34 @@ describe("fh-settings-dialog", () => {
     await press(dialog, "button.discard");
     expect(dialog.isConnected).toBe(false);
     expect(sent.filter((message) => message.type.endsWith("save"))).toEqual([]);
+  });
+
+  it("renders a pinned footer outside body and marks editor as in-own-dialog", async () => {
+    const dialog = await open();
+    const element = find(dialog, "dialog");
+    const body = find(dialog, ".body");
+    const footer = find(dialog, ".footer");
+    const editor = find(dialog, "fh-settings-editor");
+    expect(editor.hasAttribute("in-own-dialog")).toBe(true);
+    expect(body.contains(editor)).toBe(true);
+    expect(body.contains(footer)).toBe(false);
+    expect(footer.parentElement).toBe(element);
+    expect(body.parentElement).toBe(element);
+  });
+
+  it("overrides dialog dimensions locally without changing shared popup frameStyles", () => {
+    const css = String(
+      (customElements.get("fh-settings-dialog") as unknown as { styles: unknown[] }).styles
+        .flat()
+        .join("\n"),
+    );
+    expect(css).toContain("960px");
+    expect(css).toContain("820px");
+    expect(css).toContain("min-width: 768px");
+    expect(css).toContain("max-height: 500px");
+    expect(css).toContain("max-height: 55%");
+    expect(css).toContain("overflow-y: auto");
+    expect(String(frameStyles)).toContain("560px");
+    expect(String(frameStyles)).not.toContain("960px");
   });
 });

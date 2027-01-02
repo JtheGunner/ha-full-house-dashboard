@@ -1,14 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, type FixtureEntity } from "../../test/fixture";
-import { find, findAll, mount, recordCalls, textOf, withState } from "../../test/mount";
+import {
+  everythingIn,
+  find,
+  findAll,
+  mount,
+  recordCalls,
+  textOf,
+  withState,
+} from "../../test/mount";
 import { withSocket, WASHER } from "../../test/washer";
 import { accentStyle } from "../core/accent";
 import { forgetDashboards } from "../core/shown-dashboard";
 import { CLIMATE, COVER, FAN, MEDIA } from "../core/features";
 import type { TopicsConfig } from "../core/config";
 import type { HomeAssistant } from "../core/types";
+import type { FullHouseSlider } from "../components/slider";
 import type { FullHouseSwitch } from "../components/switch";
-import { cardStyles } from "./base-card";
+import { cardStyles, homeOf } from "./base-card";
 import type { EntityCard } from "./entity-card";
 
 const hass = (): HomeAssistant =>
@@ -60,6 +69,16 @@ describe("fh-entity-card", () => {
   it("needs an entity", () => {
     const element = document.createElement("fh-entity-card") as EntityCard;
     expect(() => element.setConfig({ type: "" } as never)).toThrow(/entity is required/);
+  });
+
+  it.each(["text", "input_text"])("shows a secret %s nowhere", async (domain) => {
+    const id = `${domain}.code`;
+    const attributes = { friendly_name: "Code", mode: "password" };
+    const home = fixtureHass({}, [{ id, state: "open-sesame-4711", attributes }]);
+    home.formatEntityState = ({ state }) => `<${state}>`;
+    const element = await card(home, id);
+    expect(textOf(find(element, ".label"))).toBe("••••••");
+    expect(everythingIn(document)).not.toContain("open-sesame");
   });
 
   it("drops the room from the name, except in lists that mix rooms", async () => {
@@ -129,6 +148,22 @@ describe("fh-entity-card", () => {
       ["turn_on", { entity_id: "light.lamp", brightness_pct: 30 }],
       ["set_cover_position", { entity_id: "cover.blind", position: 80 }],
     ]);
+  });
+
+  it("does not open a garage door with its slider, only moves one that is open", async () => {
+    const door = (state: string) =>
+      withState(hass(), "cover.blind", state, { device_class: "garage" });
+    const isOff = async (state: string): Promise<boolean> =>
+      find<FullHouseSlider>(await card(door(state), "cover.blind"), "fh-slider").disabled;
+    expect(await isOff("closed")).toBe(true);
+    expect(await isOff("open")).toBe(false);
+  });
+
+  it("switches a siren only off", async () => {
+    const siren = (state: string) =>
+      fixtureHass({}, [{ id: "switch.siren", key: "siren", device: "siren", state }]);
+    expect(findAll(await card(siren("off"), "switch.siren"), "fh-switch")).toHaveLength(0);
+    expect(findAll(await card(siren("on"), "switch.siren"), "fh-switch")).toHaveLength(1);
   });
 
   it("offers no control that the device does not support", async () => {
@@ -422,6 +457,19 @@ describe("thermostat buttons", () => {
     expect(textOf(button(element, TARGET))).toBe("19.5°");
   });
 
+  it("says below the name how warm it is, also while another target is chosen", async () => {
+    const measured = { ...hass().states["climate.heating"]!.attributes, current_temperature: 19.5 };
+    const element = await card(
+      withState(hass(), "climate.heating", "heat", measured),
+      "climate.heating",
+    );
+    const label = (): string => textOf(find(element, ".label"));
+    expect([label(), textOf(button(element, TARGET))]).toEqual(["heat · 19.5°", "21°"]);
+    button(element, MORE).click();
+    await element.updateComplete;
+    expect([label(), textOf(button(element, TARGET))]).toEqual(["heat · 19.5°", "21.5°"]);
+  });
+
   it("stops at the limits of the device", async () => {
     const home = hass();
     const calls = recordCalls(home);
@@ -475,5 +523,105 @@ describe("thermostat buttons", () => {
     vi.advanceTimersByTime(10_000);
     await element.updateComplete;
     expect(textOf(button(element, TARGET))).toBe("21°");
+  });
+});
+
+describe("what one presses, chooses or sets", () => {
+  const NAMED = { friendly_name: "Thing" };
+  const choice = { ...NAMED, options: ["Eco", "Boost"] };
+  const level = { ...NAMED, min: 0, max: 10, step: 1 };
+
+  it.each([
+    ["button.bell", "unknown", NAMED, "button.press", "press"],
+    ["input_button.bell", "unknown", NAMED, "button.press", "press"],
+    ["scene.evening", "unknown", NAMED, "button.press", "turn_on"],
+  ])("%s runs with one tap", async (id, state, attributes, selector, service) => {
+    const home = fixtureHass({}, [{ id, state, attributes, key: "ring" }]);
+    const calls = recordCalls(home);
+    const element = await card(home, id);
+    find(element, selector).click();
+    expect(calls).toMatchObject([{ domain: id.split(".")[0], service, data: { entity_id: id } }]);
+  });
+
+  it.each([
+    ["resets something", "button.factory_reset", "factory_reset"],
+    ["says in no way what it does", "button.tor_auf", undefined],
+  ])("leaves a button that %s to the popup, which asks", async (_, id, key) => {
+    const element = await card(fixtureHass({}, [{ id, key, attributes: NAMED }]), id);
+    expect(findAll(element, "button.press")).toEqual([]);
+  });
+
+  it("presses a helper at once, which never says what it does", async () => {
+    const id = "input_button.licht_aus";
+    const element = await card(fixtureHass({}, [{ id, attributes: NAMED }]), id);
+    expect(findAll(element, "button.press")).toHaveLength(1);
+  });
+
+  it("stands for all keys of a remote control, which are in its popup", async () => {
+    const pressed = new Date(Date.now() - 5 * 60_000).toISOString();
+    const key = (name: string, state = "unknown"): FixtureEntity => ({
+      id: `button.den_${name}`,
+      key: name,
+      state,
+      area: "den",
+      device: "remote",
+    });
+    const home = fixtureHass({ den: "Den" }, [key("up"), key("down", pressed), key("left")]);
+    const [lead] = Object.keys(homeOf(home, { type: "" }).readings);
+    const element = await card(home, lead!);
+    expect(findAll(element, "button.press")).toEqual([]);
+    expect(textOf(find(element, ".label"))).toContain("5 minutes ago");
+  });
+
+  it("changes no setting in passing on the card of a device that has only settings", async () => {
+    const setting = { category: "config", area: "den", device: "panel" } as const;
+    const home = fixtureHass({ den: "Den" }, [
+      { id: "number.panel_volume", key: "volume", state: "3", attributes: level, ...setting },
+      { id: "select.panel_mode", key: "mode", state: "Eco", attributes: choice, ...setting },
+    ]);
+    const [lead] = Object.keys(homeOf(home, { type: "" }).readings);
+    const element = await card(home, lead!);
+    expect(findAll(element, ".control")).toEqual([]);
+    expect(textOf(find(element, ".label"))).not.toBe("");
+  });
+
+  it("says in words when a button was pressed", async () => {
+    const pressed = new Date(Date.now() - 5 * 60_000).toISOString();
+    const home = fixtureHass({}, [
+      { id: "button.bell", state: pressed, attributes: NAMED },
+      { id: "button.new", state: "unknown", attributes: NAMED },
+      { id: "event.knob", state: pressed, attributes: { ...NAMED, event_type: "double_press" } },
+    ]);
+    const label = async (id: string): Promise<string> =>
+      textOf(find(await card(home, id), ".label"));
+    expect(await label("button.bell")).toContain("5 minutes ago");
+    expect(await label("button.new")).not.toContain("unknown");
+    expect(await label("event.knob")).toBe("Double press · 5 minutes ago");
+  });
+
+  it("chooses an option on the card", async () => {
+    const home = fixtureHass({}, [{ id: "select.mode", state: "Eco", attributes: choice }]);
+    const calls = recordCalls(home);
+    const element = await card(home, "select.mode");
+    const select = find<HTMLSelectElement>(element, "select");
+    expect(select.value).toBe("Eco");
+    expect(findAll(element, ".label")).toEqual([]);
+    select.value = "Boost";
+    select.dispatchEvent(new Event("change"));
+    expect(calls).toMatchObject([
+      { domain: "select", service: "select_option", data: { option: "Boost" } },
+    ]);
+  });
+
+  it("sets a number in steps and not beyond its range", async () => {
+    const home = fixtureHass({}, [{ id: "number.level", state: "9", attributes: level }]);
+    const calls = recordCalls(home);
+    const element = await card(home, "number.level");
+    const higher = findAll<HTMLButtonElement>(element, "button.step")[1]!;
+    higher.click();
+    await element.updateComplete;
+    expect(calls).toMatchObject([{ domain: "number", service: "set_value", data: { value: 10 } }]);
+    expect(textOf(find(element, "button.value"))).toBe("10");
+    expect(higher.disabled).toBe(true);
   });
 });

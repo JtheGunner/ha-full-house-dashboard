@@ -12,6 +12,8 @@ const card = (hass: HomeAssistant, dashboard?: object): Promise<ApplianceCard> =
   });
 const says = async (what: Says): Promise<ApplianceCard> => card(bathroom(...washer(what)));
 const bars = (element: Element): HTMLElement[] => findAll(element, '[role="progressbar"]');
+/** The lines below the figure, also those that only keep their place. */
+const labels = (element: Element): string[] => findAll(element, ".label").map(textOf);
 const isOn = (element: Element): boolean => find(element, ".surface").classList.contains("on");
 
 beforeEach(() => void vi.useFakeTimers({ now: NOW }));
@@ -31,7 +33,7 @@ describe("fh-appliance-card", () => {
     const element = await says(RUNNING);
     expect(textOf(find(element, ".name"))).toBe("Washing machine");
     expect(textOf(find(element, ".figure"))).toBe("42 min");
-    expect(textOf(find(element, ".label"))).toBe("Easy care · done at 20:02");
+    expect(labels(element)).toEqual(["Easy care", "done at 20:02"]);
     const [bar] = bars(element);
     expect(bar!.getAttribute("aria-valuenow")).toBe("62");
     expect(bar!.getAttribute("aria-label")).toBe("Washing machine");
@@ -43,6 +45,31 @@ describe("fh-appliance-card", () => {
     const unknown = await says({ ...RUNNING, progress: "unknown" });
     expect(bars(unknown)).toHaveLength(0);
     expect(findAll(unknown, ".progress")).toHaveLength(1);
+  });
+
+  it("is as wide as any device, in a section and in a list", async () => {
+    const element = await says(RUNNING);
+    expect(element.getGridOptions()).toEqual({ columns: 6, rows: "auto", min_columns: 6 });
+    expect(getComputedStyle(element).gridColumn).not.toContain("-1");
+  });
+
+  it("keeps the place of every line, whatever the machine says", async () => {
+    for (const state of ["off", "running", "paused", "delay_wait", "finished", "unavailable"])
+      expect(labels(await says({ ...RUNNING, state })), state).toHaveLength(2);
+    expect(labels(await says({ ...RUNNING, state: "off" }))).toEqual(["", ""]);
+  });
+
+  it("says in front of the program that it does not run right now", async () => {
+    expect(labels(await says({ ...RUNNING, state: "paused" }))).toEqual(["Paused · Easy care", ""]);
+  });
+
+  it("writes words smaller than a time, because they are longer", async () => {
+    const isWord = async (what: Says): Promise<boolean> =>
+      find(await says(what), ".figure").classList.contains("word");
+    expect(await isWord(RUNNING)).toBe(false);
+    expect(await isWord({ ...RUNNING, time: undefined })).toBe(true);
+    expect(await isWord({ ...RUNNING, state: "off" })).toBe(true);
+    expect(await isWord({ ...RUNNING, state: "unavailable" })).toBe(true);
   });
 
   it("looks right for a machine that only has a state", async () => {

@@ -1,3 +1,4 @@
+import type { AssumedAreas } from "../assumed-rooms";
 import { entityIdSet, type EntityItem } from "../config";
 import { domainOf } from "../state";
 import type { HassEntityRegistryEntry, HomeAssistant } from "../types";
@@ -8,6 +9,8 @@ export interface Fact {
   domain: string;
   deviceClass: string;
   unit: string;
+  /** How its values run over time: `total_increasing` for a counter that only grows. */
+  stateClass: string;
   options: string[];
   features: number;
   /** The integration's own key for what the entity is, the same in every language. */
@@ -29,17 +32,23 @@ export interface Thing {
   isService: boolean;
   /** Whether it is a device in Home Assistant, also a service, and not an entity without one. */
   isDevice: boolean;
+  /** The id of the device it is part of, such as that of the server of a virtual machine. */
+  via?: string;
 }
 
 export interface Inventory {
   things: Thing[];
-  /** The things that have something hidden, with it. Only for decisions about safety. */
+  /** The things that have something hidden, with it. Only for decisions about safety and privacy. */
   withHidden: Thing[];
   /** The areas with a device one could touch, unlike one for online services. */
   realAreas: ReadonlySet<string>;
 }
 
-export function takeInventory(hass: HomeAssistant, hide: EntityItem[] = []): Inventory {
+export function takeInventory(
+  hass: HomeAssistant,
+  hide: EntityItem[] = [],
+  assumed: AssumedAreas = {},
+): Inventory {
   const hiddenIds = entityIdSet(hide);
   const things = new Map<string, Thing>();
   const complete = new Map<string, Thing>();
@@ -50,14 +59,16 @@ export function takeInventory(hass: HomeAssistant, hide: EntityItem[] = []): Inv
   const add = (id: string, entry?: HassEntityRegistryEntry): void => {
     if (!hass.states[id]) return;
     const device = entry?.device_id ? hass.devices[entry.device_id] : undefined;
-    const fact = factOf(hass, id, entry, device?.area_id, position++);
+    const deviceArea = device?.area_id ?? assumed[device?.id ?? ""];
+    const fact = factOf(hass, id, entry, device?.area_id ?? assumed[id] ?? deviceArea, position++);
     const thingId = entry?.device_id ?? id;
     const isService = device?.entry_type === "service";
     const isDevice = Boolean(entry?.device_id);
     const addTo = (all: Map<string, Thing>): void => {
       const known = all.get(thingId);
-      const areaId = device?.area_id ?? undefined;
-      const thing = known ?? { id: thingId, facts: [], areaId, isService, isDevice };
+      const areaId = deviceArea;
+      const via = device?.via_device_id ?? undefined;
+      const thing = known ?? { id: thingId, facts: [], areaId, isService, isDevice, via };
       if (!known) all.set(thingId, thing);
       thing.facts.push(fact);
       thing.areaId ??= fact.areaId;
@@ -81,20 +92,32 @@ export function takeInventory(hass: HomeAssistant, hide: EntityItem[] = []): Inv
   };
 }
 
-function factOf(
+/**
+ * Every thing with all that it has, also what is hidden, and those of which everything is. Whatever
+ * keeps something from others is decided on them: hiding may never show more.
+ */
+export function wholeThings({ things, withHidden }: Inventory): Thing[] {
+  if (withHidden.length === 0) return things;
+  const partly = new Set(withHidden.map(({ id }) => id));
+  return [...things.filter(({ id }) => !partly.has(id)), ...withHidden];
+}
+
+export function factOf(
   hass: HomeAssistant,
   id: string,
   entry: HassEntityRegistryEntry | undefined,
-  deviceArea: string | null | undefined,
+  deviceArea: string | undefined,
   position: number,
 ): Fact {
-  const { device_class, unit_of_measurement, options, supported_features } =
+  const { device_class, unit_of_measurement, state_class, supported_features, event_types } =
     hass.states[id]!.attributes;
+  const options = hass.states[id]!.attributes.options ?? event_types;
   return {
     id,
     domain: domainOf(id),
     deviceClass: textOf(device_class),
     unit: textOf(unit_of_measurement),
+    stateClass: textOf(state_class),
     options: Array.isArray(options) ? options.filter((option) => typeof option === "string") : [],
     features: typeof supported_features === "number" ? supported_features : 0,
     key: entry?.translation_key ?? "",

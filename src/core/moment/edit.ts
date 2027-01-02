@@ -13,7 +13,8 @@ import type { Discovery } from "../discovery/discovery";
 import type { Rated } from "../discovery/rating";
 import type { Home, Room } from "../home-model";
 import { t } from "../i18n";
-import { areaIdOf, partsOfLight } from "../light-pairs";
+import { areaIdOf } from "../assumed-rooms";
+import { partsOfLight } from "../light-pairs";
 import { withMainRoom } from "../main-room";
 import { moveItem } from "../popup-edit";
 import { domainOf } from "../state";
@@ -158,7 +159,10 @@ export function suggestRules(
     partsOfLight(home, id).some((part) => part !== undefined && unwanted.has(part));
   const few = (ids: string[], count = MAX_OF_KIND): string[] =>
     [...new Set(ids)]
-      .filter((id) => !isUnwanted(id) && !config.rooms?.[areaIdOf(hass, id) ?? ""]?.hide)
+      .filter(
+        (id) =>
+          !isUnwanted(id) && !config.rooms?.[areaIdOf(hass, id, home.assumedAreas) ?? ""]?.hide,
+      )
       .slice(0, count);
   const suggest = (
     key: "moment_morning" | "moment_day" | "moment_evening",

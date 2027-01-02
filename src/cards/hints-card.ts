@@ -6,11 +6,13 @@ import { offerHints } from "../core/hints-place";
 import { languageOf, t } from "../core/i18n";
 import { modeOf, styleOf } from "../core/tokens";
 import { watchedForHints } from "../core/topics/hints";
+import { dangerTellers } from "../core/topics/security";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, configElement, FullHouseCard, type FullHouseCardConfig } from "./base-card";
 import { headingStyles } from "./heading-card";
 import { hiddenStyles, setHidden } from "./hiding";
 import { hintLine, hintLineStyles, lineListStyles } from "./line-list";
+import { ReportWatch } from "./report-watch";
 
 /** Where Home Assistant itself changes to the layout of a phone. */
 const NARROW = "(max-width: 870px)";
@@ -57,6 +59,7 @@ export class HintsCard extends FullHouseCard<FullHouseCardConfig> {
     this.isOpen = false;
     // A machine that has stopped only reminds for a while.
     new EveryMinute(this);
+    new ReportWatch(this, (hass) => dangerTellers(this.home(hass), this.discovery(hass)));
   }
 
   static getStubConfig(): object {
@@ -106,7 +109,10 @@ export class HintsCard extends FullHouseCard<FullHouseCardConfig> {
     const { areHintsPending } = this;
     const title = areHintsPending ? t(hass, "chip_hints") : t(hass, "count_hints", { count });
     const shown = this.isOpen ? hints : hints.slice(0, limit);
-    return html`<div class="page" style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}>
+    return html`<div
+      class="page"
+      style=${warningStyle(styleOf(this.dashboard), modeOf(hass), this.dashboard.backgrounds)}
+    >
       <h2>${title}</h2>
       ${
         count === 0

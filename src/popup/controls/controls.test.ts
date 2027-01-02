@@ -10,6 +10,7 @@ import {
   type ServiceCall,
 } from "../../../test/mount";
 import type { FullHouseDial } from "../../components/dial";
+import type { FullHouseSlider } from "../../components/slider";
 import { CLIMATE, COVER, FAN, MEDIA, VACUUM } from "../../core/features";
 import type { FullHouseConfig } from "../../core/config";
 import type { HomeAssistant } from "../../core/types";
@@ -40,6 +41,8 @@ const pick = (element: Element, label: string, value: string): void => {
   select.value = value;
   select.dispatchEvent(new Event("change"));
 };
+const arrowOf = (select: HTMLSelectElement): string | undefined =>
+  (select.nextElementSibling as (Element & { icon?: string }) | null)?.icon;
 const sent = (calls: ServiceCall[]): unknown[] =>
   calls.map(({ service, data }) => {
     const rest = { ...data };
@@ -118,6 +121,48 @@ describe("fh-climate-controls", () => {
     expect(sent(calls)).toEqual([
       ["set_temperature", { target_temp_low: 20, target_temp_high: 25 }],
       ["set_temperature", { target_temp_low: 20, target_temp_high: 24 }],
+    ]);
+  });
+
+  it("sends no range with an unknown end", async () => {
+    const { element, calls } = await controls(
+      "fh-climate-controls",
+      thermostat(
+        {
+          supported_features: CLIMATE.RANGE,
+          temperature: null,
+          target_temp_low: 21,
+          target_temp_high: null,
+        },
+        "heat_cool",
+      ),
+    );
+    expect(findAll(element, ".target").map(textOf)).toEqual(["21°", "–"]);
+    for (const button of findAll<HTMLButtonElement>(element, ".range button"))
+      expect(button.disabled).toBe(true);
+    press(element, "Heat to: Cooler");
+    expect(sent(calls)).toEqual([]);
+  });
+
+  it("never lets the lower end of a range pass the upper one", async () => {
+    const { element, calls } = await controls(
+      "fh-climate-controls",
+      thermostat(
+        {
+          supported_features: CLIMATE.RANGE,
+          temperature: null,
+          target_temp_low: 21,
+          target_temp_high: 22,
+          target_temp_step: 1,
+        },
+        "heat_cool",
+      ),
+    );
+    press(element, "Heat to: Warmer");
+    press(element, "Heat to: Warmer");
+    press(element, "Cool to: Cooler");
+    expect(sent(calls)).toEqual([
+      ["set_temperature", { target_temp_low: 22, target_temp_high: 22 }],
     ]);
   });
 
@@ -222,6 +267,48 @@ describe("fh-cover-controls", () => {
     expect(await disabled(cover("open", {}))).toEqual([true, false]);
     expect(await disabled(cover("closed", { assumed_state: true }))).toEqual([false, false]);
   });
+
+  describe.each(["garage", "gate", "door"])("of the class %s", (device_class) => {
+    const entrance = (state: string, supported_features: number): FixtureEntity => ({
+      id: "cover.a",
+      state,
+      attributes: { device_class, supported_features, current_position: state === "open" ? 50 : 0 },
+    });
+    const tap = async (element: DeviceControls, label: string): Promise<void> => {
+      findAll(element, "button")
+        .find((button) => textOf(button) === label)!
+        .click();
+      await element.updateComplete;
+    };
+
+    it("asks before it opens, and closes at once", async () => {
+      const all = COVER.OPEN | COVER.CLOSE | COVER.STOP | COVER.POSITION;
+      const { element, calls } = await controls("fh-cover-controls", entrance("closed", all));
+      expect(find<FullHouseSlider>(element, "fh-slider").disabled).toBe(true);
+      await tap(element, "Open");
+      expect(calls).toEqual([]);
+      await tap(element, "Tap again to open");
+      const open = await controls("fh-cover-controls", entrance("open", all));
+      expect(find<FullHouseSlider>(open.element, "fh-slider").disabled).toBe(false);
+      await tap(open.element, "Stop");
+      await tap(open.element, "Close");
+      expect(sent(calls)).toEqual([["open_cover", {}]]);
+      expect(sent(open.calls)).toEqual([
+        ["stop_cover", {}],
+        ["close_cover", {}],
+      ]);
+    });
+
+    it("has a button to open it where only its position can be set", async () => {
+      const { element, calls } = await controls(
+        "fh-cover-controls",
+        entrance("closed", COVER.POSITION),
+      );
+      await tap(element, "Open");
+      await tap(element, "Tap again to open");
+      expect(sent(calls)).toEqual([["set_cover_position", { position: 100 }]]);
+    });
+  });
 });
 
 describe("fh-media-controls", () => {
@@ -287,6 +374,38 @@ describe("fh-media-controls", () => {
     element.hass = withState(hass, "media_player.a", "playing", { entity_picture: "/next.png" });
     await element.updateComplete;
     expect(find(element, "img").getAttribute("src")).toBe("/next.png");
+  });
+
+  it("makes no button another one when one before it comes or goes", async () => {
+    const { element, hass } = await controls("fh-media-controls", player({}));
+    const next = find(element, 'button[aria-label="Next"]');
+    const play = find(element, 'button[aria-label="Pause"]');
+    const without = { supported_features: ALL & ~MEDIA.PREVIOUS };
+    element.hass = withState(hass, "media_player.a", "paused", without);
+    await element.updateComplete;
+    expect(find(element, 'button[aria-label="Next"]')).toBe(next);
+    // It stays the same button, and with it the focus.
+    expect(find(element, 'button[aria-label="Play"]')).toBe(play);
+  });
+
+  it("makes no list another one", async () => {
+    const modes = (fan: boolean) => ({
+      supported_features: CLIMATE.TARGET | CLIMATE.PRESET | (fan ? CLIMATE.FAN : 0),
+      temperature: 20,
+      fan_modes: ["low", "high"],
+      preset_modes: ["eco", "away"],
+    });
+    const { element, hass } = await controls("fh-climate-controls", {
+      id: "climate.a",
+      state: "heat",
+      attributes: modes(true),
+    });
+    const nameOf = (list: Element): string | null => list.getAttribute("aria-label");
+    const before = findAll(element, "select");
+    element.hass = withState(hass, "climate.a", "heat", modes(false));
+    await element.updateComplete;
+    expect(findAll(element, "select").map(nameOf)).toEqual(["Preset"]);
+    expect(before.map(nameOf)).toEqual(["Fan speed", "Preset"]);
   });
 
   it("falls back to volume steps", async () => {
@@ -502,6 +621,7 @@ describe("fh-vacuum-controls", () => {
     expect(textOf(find(element, ".alert"))).toBe("water_shortage · error: Wheel is stuck");
     const humidity = find<HTMLSelectElement>(element, 'select[aria-label="mop_pad_humidity"]');
     expect(humidity.disabled).toBe(true);
+    expect(arrowOf(humidity)).toBe("mdi:chevron-down");
     expect(find<HTMLButtonElement>(element, 'button[aria-label="Wash mop"]').disabled).toBe(true);
     pick(element, "cleaning_mode", "mop");
     press(element, "Empty dustbin");
@@ -543,6 +663,8 @@ describe("fh-fan-controls", () => {
       state: "on",
       attributes: { supported_features: FAN.PRESET, preset_modes: ["auto", "sleep"] },
     });
+    const presets = find<HTMLSelectElement>(element, 'select[aria-label="Preset"]');
+    expect(arrowOf(presets)).toBe("mdi:chevron-down");
     pick(element, "Preset", "sleep");
     expect(sent(calls)).toEqual([["set_preset_mode", { preset_mode: "sleep" }]]);
   });

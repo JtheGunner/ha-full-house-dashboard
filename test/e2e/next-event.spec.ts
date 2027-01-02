@@ -11,8 +11,6 @@ const TITLES = /Filmabend|Geburtstag Mia/;
 const LONG_TITLE = "Donaudampfschifffahrt ".repeat(6).trim();
 const TOLERANCE_PX = 1;
 const FINGER_PX = 44;
-/** What the sun of `sky` needs beside the title. */
-const SUN_PX = 64;
 
 const lineOf = (page: Page): Locator => page.locator("fh-header-card .date");
 const buttonOf = (page: Page): Locator => page.locator("fh-header-card button.date");
@@ -94,7 +92,7 @@ for (const style of ["lamplight", "sky"])
     expect(content).toBeLessThanOrEqual(screen);
     expect(icon).toBeGreaterThan(0);
     expect(cut - titleStart, "space for the beginning of the title").toBeGreaterThan(FINGER_PX);
-    expect(end).toBeLessThanOrEqual(header - (style === "sky" ? SUN_PX : 0));
+    expect(end).toBeLessThanOrEqual(header);
   });
 
 test("without an event the open tasks are there", async ({ page, dashboard, homeAssistant }, {
@@ -114,10 +112,7 @@ test.describe("on a narrow phone", () => {
   test("our own words beside the date are never cut in any language", async ({
     page,
     dashboard,
-    homeAssistant,
-  }, { project }) => {
-    // The style with the least space, because of its sun.
-    await saveDashboard(homeAssistant, dashboardPath(project.name), { style: "sky" });
+  }) => {
     await interceptCalendars(page, {
       // As if the calendars had answered with something that is no list of events.
       change: (message) => message.replaceAll('"events":', '"nothing":'),

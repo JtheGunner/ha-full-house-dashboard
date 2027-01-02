@@ -1,8 +1,9 @@
 import type { Discovery } from "../discovery/discovery";
-import { sourcesOf, type Person } from "../discovery/people";
+import { sourcesOf, type Companion, type Person } from "../discovery/people";
 import { t, type LocaleKey } from "../i18n";
-import { friendlyName } from "../names";
+import { friendlyName, nameOfDevice } from "../names";
 import {
+  COMPANION_ICONS,
   canBeStale,
   pastProblem,
   whereaboutsOf,
@@ -14,7 +15,7 @@ import {
 import type { HomeAssistant } from "../types";
 import type { Subject } from "./choices";
 import type { FoundLine } from "./lines";
-import { isOfPrivateDevice } from "./private";
+import { isOnUnnamed } from "./private";
 import { abilityIcon, THINGS } from "./words";
 
 const PROBLEMS: Record<Problem, LocaleKey> = {
@@ -24,14 +25,19 @@ const PROBLEMS: Record<Problem, LocaleKey> = {
   no_history: "found_source_no_history",
 };
 
+const COMPANIONS: Record<Companion["kind"], LocaleKey> = {
+  vehicle: "found_vehicle",
+  animal: "found_animal",
+  tracker: "found_tracker",
+};
+
 const join = (texts: (string | undefined | false)[]): string => texts.filter(Boolean).join(" · ");
 const nameOf = (hass: HomeAssistant, id: string): string => friendlyName(hass.states[id], id);
 
 /** The person entity has the name of the person, which would not say what is meant. */
 function sourceName(hass: HomeAssistant, discovery: Discovery, person: Person, id: string): string {
   if (id === person.id) return t(hass, "found_person_itself");
-  const isHidden = !hass.user?.is_admin && isOfPrivateDevice(hass, discovery, id);
-  return isHidden ? t(hass, "found_private_device") : nameOf(hass, id);
+  return isOnUnnamed(hass, discovery, id) ? t(hass, "found_private_device") : nameOf(hass, id);
 }
 
 /** What every person can be read from, the one that was chosen in any case. */
@@ -193,7 +199,8 @@ export function presenceLines(
   const options = presence.persons
     .filter(({ id }) => layout.people.includes(id))
     .map(({ id }) => ({ id, name: nameOf(hass, id) }));
-  if (options.length === 0) return people;
+  const companions = discovery.presence.companions.map((one) => companionLine(hass, one));
+  if (options.length === 0) return [...people, ...companions];
   const helpers = [...presence.asked, ...presence.dismissed].map((id): FoundLine => {
     const isAsked = presence.asked.includes(id);
     const text = t(hass, isAsked ? "found_presence_asked" : "found_by_user");
@@ -209,5 +216,22 @@ export function presenceLines(
       subject: { type: "presence", ids: [id], leads: [id], leave: [id], options },
     };
   });
-  return [...people, ...helpers];
+  return [...people, ...companions, ...helpers];
+}
+
+/** A vehicle or an animal that stands with the people. */
+function companionLine(hass: HomeAssistant, { id, kind, isShown }: Companion): FoundLine {
+  const text = join([t(hass, COMPANIONS[kind]), !isShown && t(hass, "found_by_user")]);
+  return {
+    key: `companion ${id}`,
+    group: isShown ? "shown" : "left_out",
+    place: isShown ? "people" : undefined,
+    name: nameOfDevice(hass, id),
+    text,
+    icon: COMPANION_ICONS[kind],
+    kind: `companion ${kind} ${isShown}`,
+    things: "found_trackers",
+    shared: text,
+    subject: { type: "companion", ids: [id], leads: [id], leave: [id] },
+  };
 }

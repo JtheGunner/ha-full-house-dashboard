@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
-import { HomeAssistantClient } from "./client";
-import { resetDashboard } from "./dashboards";
+import { HomeAssistantClient } from "./client.ts";
+import { resetDashboard } from "./dashboards.ts";
 
 interface Tokens {
   access_token: string;
@@ -46,12 +46,6 @@ async function createAdmin(url: string, clientId: string): Promise<Tokens> {
   return tokens;
 }
 
-/** Unconfirmed, Home Assistant goes back to port 8123 on every address after five minutes. */
-async function confirmHttpSettings(client: HomeAssistantClient): Promise<void> {
-  const { pending } = await client.call<{ pending: object | null }>("http/config");
-  if (pending) await client.call("http/config/promote");
-}
-
 /** The invented home puts its devices into their rooms after everything else. */
 async function waitForHome(client: HomeAssistantClient): Promise<void> {
   const deadline = Date.now() + READY_TIMEOUT_MS;
@@ -83,18 +77,25 @@ function browserLogin(url: string, clientId: string, tokens: Tokens): object {
   return { cookies: [], origins: [{ origin: url, localStorage }] };
 }
 
-/** Prepares a fresh Home Assistant, writes the login for the browser and returns the token. */
-export async function setUp(url: string, dashboards: string[], loginFile: string): Promise<string> {
+/**
+ * Prepares a fresh Home Assistant, writes the login for the browser and returns the token. Each
+ * dashboard gets its content from `fill`, by default the automatic one of ours.
+ */
+export async function setUp(
+  url: string,
+  dashboards: string[],
+  loginFile: string,
+  fill: (client: HomeAssistantClient, path: string) => Promise<unknown> = resetDashboard,
+): Promise<string> {
   const clientId = `${url}/`;
   const tokens = await createAdmin(url, clientId);
   const client = await HomeAssistantClient.connect(url, tokens.access_token);
   try {
-    await confirmHttpSettings(client);
     await client.call("frontend/set_user_data", { key: "language", value: { language: "en" } });
     await waitForHome(client);
     for (const path of dashboards) {
       await client.call("lovelace/dashboards/create", { url_path: path, title: path });
-      await resetDashboard(client, path);
+      await fill(client, path);
     }
   } finally {
     client.close();

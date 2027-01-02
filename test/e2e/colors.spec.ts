@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { en } from "../../src/core/locales/en";
 import { dashboardPath, saveDashboard } from "./support/dashboards";
 import { expect, test } from "./support/fixtures";
+import { openSettingsGroup } from "./support/settings";
 
 const LIGHT = "light.bath_ceiling";
 
@@ -100,6 +101,7 @@ test("the colour of the style focus is chosen in the settings and goes back to t
   const change = async (step: () => Promise<void>): Promise<void> => {
     await press(page.getByRole("button", { name: "Open dashboard menu" }));
     await press(page.getByRole("menuitem", { name: "Edit dashboard" }));
+    await openSettingsGroup(dialog, "style_and_background", press);
     await step();
     await press(dialog.getByRole("button", { name: "Save", exact: true }));
     await expect(dialog).toBeHidden();

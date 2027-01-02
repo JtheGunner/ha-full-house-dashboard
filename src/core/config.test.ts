@@ -63,6 +63,8 @@ describe("validateConfig", () => {
     ],
     [{ popups: { entities: { "light.a": { add: [{ type: "cards" }] } } } }, /list of cards/],
     [{ popups: { entities: { "light.a": { add: [{ type: "x" }] } } } }, /unknown type/],
+    [{ backgrounds: { sky: { image: "https://x" } } }, /backgrounds\.sky\.image/],
+    [{ backgrounds: "sky" }, /backgrounds must belong to a style/],
   ])("explains what is wrong in %j", (config, message) => {
     expect(check(config)).toThrow(message);
   });
@@ -157,6 +159,19 @@ describe("the pairs of a lamp and its switch", () => {
   });
 });
 
+describe("the rooms that are assumed", () => {
+  it("can be refused or accepted by device", () => {
+    expect(check({ assumed_rooms: { "0a1b2c": false, "3d4e5f": "hall" } })).not.toThrow();
+  });
+
+  it.each([["0a1b2c"], [["0a1b2c"]], [{ "0a1b2c": "" }], [{ "0a1b2c": true }]])(
+    "reject %j",
+    (assumed_rooms) => {
+      expect(check({ assumed_rooms })).toThrow("assumed_rooms needs entries of the id of a device");
+    },
+  );
+});
+
 describe("the topics", () => {
   const lists = ["show", "used", "leave_out", "switchable"];
 
@@ -221,9 +236,39 @@ describe("the topics", () => {
     expect(check({ topics })).toThrow(`${path} needs entries such as`);
   });
 
+  it("names the automatic pages, and shows Projects and Technology to everybody", () => {
+    const names = {
+      today: "Agenda",
+      household: "Chores",
+      security: "Watch",
+      development: "Work",
+      technology: "Machines",
+    };
+    const hide = ["development", "technology"];
+    expect(check({ topics: { names, hide, show_to_everyone: true } })).not.toThrow();
+    for (const wrong of [{ kitchen: "Me" }, { household: " " }, { development: 1 }, "Work", []])
+      expect(check({ topics: { names: wrong } }), JSON.stringify(wrong)).toThrow("topics.names");
+    expect(check({ topics: { show_to_everyone: "yes" } })).toThrow("topics.show_to_everyone");
+  });
+
+  it("names whose a device is, and what the page Activity is called", () => {
+    const owners = { "0123456789abcdef": "person.ada" };
+    const topics = { owners, hide_weight: true, hide: ["activity"], names: { activity: "Me" } };
+    expect(check({ topics })).not.toThrow();
+    for (const wrong of [[], "person.ada", { watch: "ada" }, { watch: "user.ada" }, { watch: 1 }])
+      expect(check({ topics: { owners: wrong } }), JSON.stringify(wrong)).toThrow("topics.owners");
+    expect(check({ topics: { hide_weight: "yes" } })).toThrow("topics.hide_weight");
+  });
+
+  it("names Start in the bar", () => {
+    expect(check({ bar: { home: "Base" } })).not.toThrow();
+    for (const home of [3, " "])
+      expect(check({ bar: { home } }), JSON.stringify(home)).toThrow("bar.home needs a text");
+  });
+
   it("hides only topics that exist", () => {
     expect(check({ topics: { hide: "today" } })).toThrow("topics.hide must be a list");
-    expect(check({ topics: { hide: ["today", "energy"] } })).toThrow(/topics\.hide.*household/);
+    expect(check({ topics: { hide: ["today", "health"] } })).toThrow(/topics\.hide.*household/);
   });
 
   it("keeps the paths of their pages, and no others", () => {

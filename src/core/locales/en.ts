@@ -18,6 +18,8 @@ export const en = {
   media: "Media",
   devices: "Devices",
   sensors: "Sensors",
+  // The heading above meters and air sensors of a room.
+  readings: "Measured values",
   no_robots: "No robots at the moment",
   no_devices_left: "No machine or robot is left here",
   devices_missing: "Choose devices",
@@ -130,6 +132,41 @@ export const en = {
   turn_on: "Switch on",
   turn_off: "Switch off",
   turn_off_confirm: "Tap again to switch off",
+  target_humidity: "Target humidity",
+  // The caption of a list with the modes of a humidifier or water heater, such as Eco.
+  mode: "Mode",
+  // Of a water heater: it heats less while nobody is at home.
+  away_mode: "Away mode",
+  // The sound a siren makes, chosen from a list.
+  tone: "Tone",
+  // The second tap opens a valve.
+  open_confirm: "Tap again to open",
+  // The second tap sets off a siren.
+  turn_on_confirm: "Tap again to switch on",
+  // Switches an alarm system off. The second text is on the same button after the first tap.
+  disarm: "Disarm",
+  disarm_confirm: "Tap again to disarm",
+  // Below a list of options, after one that asks first was chosen; {option} is that one.
+  option_confirm: "Tap to confirm: {option}",
+  // The code of an alarm system, above the field where it is typed.
+  code: "Code",
+  delete_digit: "Delete last digit",
+  // A button that presses a button of a device.
+  press: "Press",
+  // Activates a scene.
+  activate: "Activate",
+  // Buttons beside a number of any kind; they raise and lower it.
+  higher: "Higher",
+  lower: "Lower",
+  // What a universal remote control is set to, such as watching television.
+  remote_activity: "Activity",
+  // In place of what a remote control or a doorbell reported last: it has reported nothing so far.
+  no_event_yet: "Nothing yet",
+  // In place of how long ago somebody pressed a button or called a scene, such as "5 minutes ago".
+  not_used_yet: "Not used yet",
+  // Captions beside the version of the software of a device.
+  installed_version: "Installed version",
+  latest_version: "Latest version",
   edit_popup: "Customise popup",
   applies_to: "Applies to",
   only_this_device: "This device only",
@@ -194,6 +231,8 @@ export const en = {
   name: "Name",
   icon: "Icon",
   path: "Address",
+  // A group of the settings: the style of the dashboard and the background of that style.
+  style_and_background: "Style and background",
   style: "Style",
   style_lamplight: "Lamplight – rooms glow in the light of their lamps",
   style_rooms: "Room colours – every room has its own",
@@ -209,7 +248,7 @@ export const en = {
   rooms_note_taken_over:
     "You arrange the rooms yourself on the dashboard. Name, icon and colour apply to all cards.",
   no_rooms: "No rooms yet. Assign your devices to areas in Home Assistant.",
-  room_color: "Colour (shows in Lamplight and Room colours)",
+  room_color: "Colour (shows in Lamplight, Room colours and Sky)",
   automatic_color: "Automatic colour",
   sort_by_name: "Sort by name",
   hidden_devices: "Hidden devices",
@@ -233,8 +272,14 @@ export const en = {
   release: "Release",
   pair_same: "Choose two different lights.",
   pair_taken: "One of the two is connected already. Release that pair first.",
-  pair_other_area: "Both must be in the same area, or both in none.",
-  pages_note: "Your own pages. The bar at the bottom shows them, too.",
+  pair_other_area: "Not possible while they are in different areas.",
+  // In the settings above the list of all pages; the other two after "Take control".
+  pages_note:
+    "All pages of this dashboard. Some appear by themselves as soon as there is enough for them; without a name of your own, they keep the usual one. The eye only hides a page in the bar at the bottom.",
+  pages_note_by_hand:
+    "The pages of this dashboard. A new name counts for tiles and the bar at the bottom; the title at the top of a page is a card that you change yourself. The eye only hides a page in the bar.",
+  pages_note_without_bar:
+    "The pages of this dashboard. A new name counts for their tiles; the title at the top of a page is a card that you change yourself.",
   add_page: "Add page",
   new_page: "New page",
   sections_note: "This page consists of sections. Change its content in the code of the dashboard.",
@@ -247,11 +292,7 @@ export const en = {
   no_form: "The form is not available here. Change the settings in the code of the dashboard.",
   not_applied: "The latest change does not count yet: {details}",
   pages: "Pages",
-  bar: "Bar",
   bar_home: "Home",
-  bar_note:
-    'The bar at the bottom changes between these pages. "Home" always comes first. A page that you hide is only missing in the bar.',
-  bar_empty: 'The bar appears as soon as there is a page besides "Home".',
   default_order: "Default order",
   program: "Program",
   phase: "Phase",
@@ -310,12 +351,162 @@ export const en = {
   // The sensor that tells whether a door or window is open.
   door_contact_silent: "Contact not reachable",
   without_area: "Other",
+  topic_projects_technology: "Projects and technology",
+  /** The tile and the page with prices, meters, the air outside, warnings and wishes for films. */
+  topic_good_to_know: "Good to know",
+  // The pages Projects and Technology, up to `show_to_everyone_note`. Projects are those of
+  // software. First headings.
+  title_month: "This month",
+  // In place of "This month" where no value is about a month.
+  title_glance: "At a glance",
+  title_recently_active: "Recently active",
+  // Computers, not people who serve.
+  title_servers: "Servers",
+  // Space for data.
+  title_storage: "Storage",
+  title_internet: "Internet",
+  // Routers, watched addresses, the backup and the like, below the servers and the internet.
+  title_network: "Network and services",
+  // An automatic build or test run of a project.
+  build_failed: "Build failed",
+  build_running: "Build running",
+  // Tickets of an issue tracker that are open.
+  tickets_critical: { one: "{count} critical ticket", other: "{count} critical tickets" },
+  // Pull requests, which wait for somebody to look at them.
+  pulls_open: { one: "{count} pull request open", other: "{count} pull requests open" },
+  // Captions below a number, for all projects of one integration together.
+  figure_commits: "Commits",
+  figure_commits_week: "Commits in 7 days",
+  figure_open: "Tickets open",
+  figure_solved: "Tickets solved",
+  figure_solved_week: "Tickets solved in 7 days",
+  // Behind such a caption, parted by a dot, where not every project tells its number: "2 of 3 projects".
+  figure_of_projects: { one: "{known} of {count} project", other: "{known} of {count} projects" },
+  // What one project says of itself, parted by dots.
+  commits_month: { one: "{count} commit this month", other: "{count} commits this month" },
+  commits_week: { one: "{count} commit in 7 days", other: "{count} commits in 7 days" },
+  tickets_open: { one: "{count} ticket open", other: "{count} tickets open" },
+  // Tickets; follows how many are open.
+  solved_month: { one: "{count} solved this month", other: "{count} solved this month" },
+  solved_week: { one: "{count} solved in 7 days", other: "{count} solved in 7 days" },
+  // {when} is such as "today" or "3 days ago".
+  last_active: "active {when}",
+  // The project that was worked on last, and when.
+  last_project: "Last: {name}, {when}",
+  count_projects: { one: "{count} project", other: "{count} projects" },
+  // A line that opens them.
+  more_projects: { one: "{count} more project", other: "{count} more projects" },
+  // The same for servers, storages or whatever needs the user.
+  more_entries: { one: "{count} more", other: "{count} more" },
+  // Programs and virtual machines on servers.
+  services_running: { one: "{count} service running", other: "{count} services running" },
+  // How busy a server is; {percent} has its sign, such as "18 %".
+  load_cpu: "CPU {percent}",
+  // Working memory, not storage.
+  load_memory: "Memory {percent}",
+  // {free} is such as "3.7 TB".
+  storage_full: "{percent} full",
+  storage_full_free: "{percent} full, {free} free",
+  storage_free: "{free} free",
+  // What a device or a service reports of itself.
+  fault: "Fault",
+  // Captions below a number; {unit} is such as "Mbit/s" or "ms". From the internet, to it, and how
+  // fast it answers.
+  net_down: "{unit} down",
+  net_up: "{unit} up",
+  net_latency: "{unit} latency",
+  // In place of the list "Needs you".
+  nothing_needs_you: "Nothing needs you",
+  // The large word on a tile while nothing needs the user: of projects, and of servers and
+  // storages.
+  quiet: "Quiet",
+  all_running: "Running",
+  count_servers: { one: "{count} server", other: "{count} servers" },
+  // Places that hold data, such as disks.
+  count_storages: { one: "{count} storage", other: "{count} storages" },
+  // What is wrong and with what, such as "Build failed: notes".
+  need_of: "{need}: {name}",
+  // In place of the content of the page.
+  admins_only:
+    "This page is for administrators. In the settings of the dashboard they can show it to everybody.",
+  // In the settings, in the rows of both pages. The note begins with their usual names.
+  show_to_everyone: "Show to everybody",
+  show_to_everyone_note:
+    "Counts for Projects and Technology together. Otherwise only administrators see these pages. This keeps the dashboard tidy and is no protection: every user of Home Assistant can still read the values.",
+  // The page Activity: what a watch, a phone or a scale says about one person, up to
+  // `activity_note`. Steps are those that somebody walked.
+  steps_today: "Steps today",
+  // The same, last told at {time}, such as "08:15".
+  steps_today_at: "Steps today, as of {time}",
+  steps: "Steps",
+  none_today: "No values from today yet",
+  // Nothing can be read, and nobody knows whether there was anything today.
+  no_values_now: "No values at the moment",
+  age_unknown: "It is not known at the moment from when the values are",
+  // {when} is a time of today, or a day, such as "Monday", with or without a time.
+  last_synced: "Last synchronised: {when}",
+  last_new_value: "Last new value: {when}",
+  // In place of the text above, where nobody knows when it was.
+  long_unchanged: "No new value for a long time",
+  title_week: "The last seven days",
+  // What the numbers above the bars are, such as "9.1" for 9,100 steps.
+  steps_in_thousands: "Steps in thousands",
+  // Captions below a number, such as "4.6 km", "9" and "320 kcal".
+  distance: "Distance",
+  floors: { one: "Floor", other: "Floors" },
+  // Energy that the body used by moving.
+  calories_active: "Active",
+  title_sleep: "Sleep",
+  last_night: "Last night",
+  // How long somebody slept deeply, dreamed, slept lightly or lay awake.
+  sleep_deep: "Deep",
+  sleep_rem: "REM",
+  sleep_light: "Light",
+  sleep_awake: "Awake",
+  title_nights: "The last seven nights, in hours",
+  title_pulse: "Pulse",
+  title_weight: "Weight",
+  title_pulse_weight: "Pulse and weight",
+  resting_pulse: "Resting pulse",
+  pulse_range: "Between {low} and {high} in seven days",
+  // A heading above what a device has not told for days.
+  title_silent: "Without values for a while",
+  // In place of the content of the page.
+  only_for_person: "Only the person whom the values of this page are about can see them.",
+  // In the settings, in the row of the page.
+  activity_note:
+    "This page appears by itself, and only for the person whose watch, phone or scale it is. This keeps the dashboard tidy and is no protection: every user of Home Assistant can still read the values.",
+  hide_weight: "Hide the weight",
+  config_owners: "needs entries such as the id of a device: person.ada",
+  // What a device tells, without any value. {what} is a list of the texts below.
+  found_tells: "Tells {what}",
+  found_tells_whose:
+    "Tells {what}. Whose is it? Only this person sees the values on the dashboard.",
+  kind_steps: "steps",
+  // Floors, distance and active time.
+  kind_movement: "other movement",
+  kind_pulse: "pulse",
+  kind_sleep: "sleep",
+  kind_weight: "weight",
+  // Such as body fat or blood pressure.
+  kind_body: "other values of the body",
+  // Whose a watch, a phone or a scale is.
+  found_owner: "Belongs to {name}",
+  found_owner_without_user: "{name} has no user in Home Assistant, so nobody sees the values",
+  // Why a source is on the page that its heading names.
+  found_by_values: "Recognised by its values",
+  found_too_little: "Recognised, but too little for a page so far",
+  config_names:
+    "needs entries such as development: Work, with the keys today, household, security, development, technology and activity",
   no_danger: "No danger",
   danger_smoke: "Smoke",
   danger_carbon_monoxide: "Carbon monoxide",
   danger_gas: "Gas",
   danger_moisture: "Water",
   danger_alarm: "Alarm",
+  // Behind a danger, such as "Smoke · Detector not reachable": it was told before the silence.
+  detector_silent: "Detector not reachable",
+  alarm_system_silent: "Alarm system not reachable",
   topic_household: "Household",
   topic_security: "Security",
   topic_home: "At home",
@@ -380,7 +571,7 @@ export const en = {
   // The name of the moment area while none of its rules applies.
   moment_otherwise: "At home",
   // The button in its head that opens a popup with the content that did not fit.
-  moment_show_all: "Show all",
+  show_all: "Show all",
   // What the button with the dots does, for a screen reader. The area shows one content of several
   // of the day: {place} is the number of the one that is shown, {count} is how many there are.
   moment_next: "Show what comes next ({place} of {count})",
@@ -472,6 +663,10 @@ export const en = {
   // In place of the events of any days, also past ones.
   no_events: "No events",
   no_calendar_selected: "No calendar is selected",
+  // On the page of Today, above the next day for each kind of waste.
+  waste_collection: "Waste collection",
+  // Above the next bus or train of each stop or connection.
+  departures: "Departures",
   // One calendar or several.
   calendars_unreadable: "Cannot be read: {names}",
   // Two times, or two dates with their times.
@@ -515,13 +710,14 @@ export const en = {
     "This dashboard has no settings of its own, so nothing can be chosen here. The page shows what the automatic selection finds.",
   found_note_by_hand:
     "The automatic selection finds this. You can correct it, and your choice counts at once for the cards that are on your dashboard. New tiles, cards and pages no longer appear by themselves, because you edit it by hand now.",
+  // {security} and {household} are the names of these two pages, which the user can choose.
   found_no_tile:
-    "Your dashboard has no tile for these devices, and no list of Security or Household that always shows them. What has a room stays in it.",
+    "Your dashboard has no tile for these devices, and no list of {security} or {household} that always shows them. What has a room stays in it.",
   // The text above and one more sentence.
   found_no_tile_but_header:
-    "Your dashboard has no tile for these devices, and no list of Security or Household that always shows them. What has a room stays in it. The header card says when these devices need you.",
+    "Your dashboard has no tile for these devices, and no list of {security} or {household} that always shows them. What has a room stays in it. The header card says when these devices need you.",
   found_no_tile_but_header_and_hints:
-    "Your dashboard has no tile for these devices, and no list of Security or Household that always shows them. What has a room stays in it. The header card and the card with the hints say when these devices need you.",
+    "Your dashboard has no tile for these devices, and no list of {security} or {household} that always shows them. What has a room stays in it. The header card and the card with the hints say when these devices need you.",
   found_alone:
     "A single device gets no topic of its own. It stays in its room, and the home view says when it needs you.",
   found_nothing:
@@ -529,11 +725,11 @@ export const en = {
   // A heading above questions.
   found_suggested: "Could be useful",
   found_suggested_note: "The dashboard recognised these, but does not know if you want them.",
-  // Fields of life: headings, and buttons that say where something belongs. Development is that of software.
+  // Fields of life: headings, and buttons that say where something belongs. Projects are those of software.
   field_activity: "Activity",
   field_health: "Health",
   field_technology: "Technology",
-  field_development: "Development",
+  field_development: "Projects",
   field_energy: "Energy",
   field_media: "Media",
   field_environment: "Environment",
@@ -575,6 +771,45 @@ export const en = {
   // What applies to a lamp and its switch after an answer.
   found_connected: "Now one light",
   found_apart: "Not connected",
+  // What the power of a smart plug looks like. The texts are below the name of the plug.
+  machine_cooling: "Refrigerator or freezer",
+  machine_dishwasher: "Dishwasher",
+  machine_washing_machine: "Washing machine",
+  found_machine_cooling:
+    "Is a refrigerator or a freezer plugged in here? Its power looks like it. If so, its card has no switch, because one tap could turn it off.",
+  found_machine_dishwasher:
+    "Is a dishwasher plugged in here? Its power looks like it. If so, its card has no switch, because one tap could stop a program.",
+  found_machine_washing_machine:
+    "Is a washing machine plugged in here? Its power looks like it. If so, its card has no switch, because one tap could stop a program.",
+  is_machine: "Yes",
+  is_no_machine: "No",
+  // Devices without a room, and the one in which they seem to be. {device} is in that room already.
+  found_rooms: "Room suggested",
+  found_rooms_note:
+    "The past suggests where these devices are; in Home Assistant they had no room. What you do not enter there is known to this dashboard alone. A line with “Perhaps” is a question and counts only once you enter the room.",
+  found_room_reason: "{room}, because it goes with {device}",
+  // The same, but not sure enough to count without an answer.
+  found_room_maybe: "Perhaps {room}: it seems to go with {device}",
+  // A sensor whose past leaves several rooms open. Below it: a button for each likely room, then these two.
+  found_room_asked: "Which room is it in? Your answer is entered in Home Assistant.",
+  // Opens the list of all other rooms.
+  other_room: "Another room",
+  // The answer that it is in none, such as in the garden.
+  no_room: "No room",
+  store_room: "Enter in Home Assistant",
+  wrong_room: "Not there",
+  found_room_stored: "Entered in Home Assistant: {room}",
+  // The dashboard is a file, which only the user can change.
+  found_room_stored_file:
+    "Entered in Home Assistant: {room}. To take it back here later, copy the lines below into the file first.",
+  found_room_refused: "No room is assumed",
+  found_room_assumed: "Assumed in {room}",
+  // After the answer, until Home Assistant shows the area. Claims nothing about what is assumed meanwhile.
+  found_room_pending: "Not in Home Assistant yet: {room}",
+  // Forgets that the user has said no to a room or a machine.
+  ask_again: "Ask again",
+  // Below the name of a device or a switch, after "ask_again".
+  found_asks_again: "May be asked about again",
   found_where: "Where does it belong?",
   leave_all_out: "Leave all out",
   add_source: "Add",
@@ -583,6 +818,11 @@ export const en = {
   found_unsure: "Unsure",
   found_unsure_note:
     "The dashboard recognised these only in part, so it does not use them in the topics. Tap a name to look at the device.",
+  found_feeds: "Lamps behind a switch",
+  found_feeds_note:
+    "The past tells that these lamps only have power while this switch is on. This is only for your information.",
+  // {device} is the switch.
+  found_fed_by: "Gets its power from {device}",
   found_sockets: "Sockets of machines",
   found_sockets_note:
     "These sockets and switches measure power, or switch others that do. They switch a machine themselves, or may supply one, because both are in the same room or one of them has no room. Without your choice, their cards have no switch, because one tap could stop a program. With a switch on the card, one tap switches without a question.",
@@ -599,6 +839,10 @@ export const en = {
   found_events: "Calendar",
   found_tasks: "To-do list",
   found_person: "Person",
+  // What stands beside the people because it has a tracker; an animal is mostly a pet.
+  found_vehicle: "Vehicle",
+  found_animal: "Animal",
+  found_tracker: "Tracker",
   found_chosen: "Chosen by you",
   found_read_left: "Read as what is left",
   found_read_used: "Read as what is used up",
@@ -611,8 +855,9 @@ export const en = {
   found_ask_program:
     "Is this a machine of your household, such as a washing machine? It may also be a printer or a computer.",
   found_by_user: "Left out by you",
+  // {today} is the name of the page Today, which the user can choose.
   found_default_list:
-    "Home Assistant sets this list up by itself. It appears in Today as soon as there is a calendar or another list.",
+    "Home Assistant sets this list up by itself. It appears in {today} as soon as there is a calendar or another list.",
   found_today_gone: "Your dashboard has no card for today any more",
   // The count is always 20.
   found_too_many:
@@ -655,7 +900,7 @@ export const en = {
   found_settled: "Settled by another choice",
   found_not_saved: "Not saved, see below",
   found_yaml:
-    "This dashboard is kept in a YAML file, which Home Assistant cannot change. Put this into your file under strategy:, in place of topics or light_pairs if it is already there.",
+    "This dashboard is kept in a YAML file, which Home Assistant cannot change. Put this into your file under strategy:, in place of topics, light_pairs or assumed_rooms if it is already there.",
   // `{things}` is one of the texts below, with its number.
   found_same_kind: "{things} of the same kind",
   found_programs: { one: "{count} machine", other: "{count} machines" },
@@ -678,6 +923,12 @@ export const en = {
   found_contacts: { one: "{count} contact", other: "{count} contacts" },
   found_socket_list: { one: "{count} socket", other: "{count} sockets" },
   found_people: { one: "{count} person", other: "{count} people" },
+  // Kinds of waste with a date of their own.
+  found_collections: { one: "{count} collection", other: "{count} collections" },
+  // Stops or connections of public transport.
+  found_departures: { one: "{count} connection", other: "{count} connections" },
+  // Vehicles, animals and others that stand beside the people.
+  found_trackers: { one: "{count} tracker", other: "{count} trackers" },
   found_devices: { one: "{count} device", other: "{count} devices" },
   found_entities: { one: "{count} entity", other: "{count} entities" },
   further_values: { one: "{count} further value", other: "{count} further values" },
@@ -710,7 +961,7 @@ export const en = {
   as_room: "Empty: as in the room",
   as_device: "Empty: as on the device",
   room_color_note:
-    "Without a choice: as in the room. The styles Sky, Plain and Theme show no room colours.",
+    "Without a choice: as in the room. The styles Plain and Theme show no room colours.",
   wide: "Twice as wide",
   subtitle: "Second line",
   subtitle_note: 'Empty: what goes on in the room, such as "2 lights on"',
@@ -786,11 +1037,14 @@ export const en = {
   config_presence: "needs entries such as person.ada: binary_sensor.ada_home",
   config_fields: "needs entries such as development: show or health: leave_out",
   config_sources: "needs entries such as github: development or github: leave_out",
+  config_machines:
+    "needs entries such as switch.kitchen_socket: dishwasher, with cooling, dishwasher, washing_machine or false",
+  config_assumed_rooms: "needs entries of the id of a device and false or the id of an area",
   config_light_pairs:
     "needs entries such as light.hall_switch: light.hall_lamp, or false in place of the lamp",
   config_light_pair_twice: "contains a light that is in another entry already",
   config_hints: "needs an entry leave_out",
-  config_topic: "can only contain today, household and security",
+  config_topic: "can only contain today, household, activity, development, technology and security",
   config_bar: "needs entries such as hide or order",
   config_paths: "must be a list of paths such as topic-today",
   config_text: "needs a text",
@@ -814,6 +1068,84 @@ export const en = {
   config_weekdays: "must be a list of mon, tue, wed, thu, fri, sat and sun",
   config_calendar: "must be the id of a calendar",
   config_minutes: "must be a number from 0 to 180",
+  // Mistakes in `backgrounds`. Each follows the path it is about, such as backgrounds.sky.veil.
+  // What is written in the configuration (names, keys, values) is never translated.
+  config_background_style: "must belong to a style: lamplight, rooms, sky, focus or theme",
+  config_background: "needs either colors or image, or these for morning, day, evening or night",
+  config_background_colors: 'needs one to eight colours such as "#2a7b9b 50" or "90, 160, 110"',
+  config_background_image: "needs a media-source:// id or an address that starts with a single /",
+  config_background_camera: "cannot be a camera; choose a still picture",
+  config_background_veil: "must be a number from 0 to 100, and only goes with a picture",
+  config_background_shape: "must be linear or radial, and only goes with colours",
+  config_background_angle: "must be a number of degrees, and only goes with colours",
+  // The editor for the colours of a background. The bar shows the gradient, with a point per colour.
+  gradient_note: "Tap the bar to add a colour, and drag a point to move it.",
+  gradient_colors: "Colours of the gradient",
+  // The name of a point on the bar, read aloud; {color} is a code such as #2a7b9b.
+  gradient_point: "Colour {number}: {color}",
+  // Names of the fields in the row of a colour, read aloud. The first opens a picker.
+  gradient_pick: "Choose colour {number}",
+  gradient_color_text: "Colour {number} as text",
+  gradient_place: "Place of colour {number} in percent",
+  gradient_remove: "Remove colour {number}",
+  gradient_add: "Add colour",
+  gradient_full: "A gradient has at most eight colours.",
+  gradient_shape: "Shape of the gradient",
+  // The two shapes of a gradient: along a line, or in circles from the middle.
+  gradient_linear: "Linear",
+  gradient_radial: "Radial",
+  // The direction of a linear gradient, before a number of degrees.
+  gradient_angle: "Angle",
+  // Ready-made colours to choose from; the title of the list, then the name of each.
+  gradient_templates: "Templates",
+  gradient_template: "Template {number}",
+  // Below a field whose text does not count.
+  gradient_color_invalid: "Write a colour such as #2a7b9b or 42, 123, 155.",
+  gradient_place_invalid: "Write a number from 0 to 100.",
+  gradient_angle_invalid: "Write a number such as 90.",
+  // The styles by their names alone. Each text above, such as style_sky, begins with the same name.
+  style_name_lamplight: "Lamplight",
+  style_name_rooms: "Room colours",
+  style_name_sky: "Sky",
+  style_name_focus: "Plain",
+  style_name_theme: "Theme",
+  // Settings of the own background of a style. {style} is one of the five names, such as Sky.
+  background_of: "Background of “{style}”",
+  // Three choices: a background for each time of day, colours for the whole day, or a picture for it.
+  background_day: "Through the day",
+  background_colors: "Colours",
+  background_picture: "Picture",
+  background_day_note: "Tap a time of day to give it a background of its own.",
+  // Below a time of day: whether its background is the built-in one or the user's own.
+  background_built_in: "Built in",
+  background_own: "Own",
+  // The four times of day, each on its own and as {time} below.
+  time_morning: "Morning",
+  time_day: "Day",
+  time_evening: "Evening",
+  time_night: "Night",
+  background_no_colors: "The built-in background stays until you change the colours.",
+  background_no_picture: "The built-in background stays until you choose a picture.",
+  // How strongly the colour of the page lies over a picture, in percent.
+  background_veil: "Veil",
+  background_veil_note:
+    "The colour of the page covers the picture so that text stays legible. Where text needs more, such as in dark mode, the veil gets stronger by itself.",
+  // At the field for the picture: why the choice does not count, or why it is not to be seen.
+  background_camera: "A camera cannot be the background. Choose a still picture.",
+  background_picture_invalid: "This picture cannot be used. Choose one from Home Assistant.",
+  background_picture_failed:
+    "This picture cannot be loaded right now, so the built-in background shows.",
+  background_no_form:
+    "A picture cannot be chosen here, because Home Assistant's form is missing. You can enter one in the code of the dashboard.",
+  background_preview: "Preview",
+  background_preview_time: "Preview: {time}",
+  // Below the two previews: the dashboard in light and in dark mode.
+  mode_light: "Light",
+  mode_dark: "Dark",
+  // Goes back to the built-in background: for the whole day, for one time of day, for all four.
+  background_reset: "Back to built in",
+  background_reset_time: "{time}: back to built in",
+  background_reset_all: "All times back to built in",
 } as const;
 
 export type LocaleKey = keyof typeof en;

@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 import { t } from "../../src/core/i18n";
 import { en } from "../../src/core/locales/en";
 import type { HomeAssistantClient } from "./support/client";
+import { ownerOfWatch, saveDashboard } from "./support/dashboards";
 import { deviceOf } from "./support/devices";
 import { expect, test } from "./support/fixtures";
 import { asGuest } from "./support/guest";
@@ -29,17 +30,26 @@ const linesBelow = (page: Page, name: string): Locator =>
   heading(page, name).locator("xpath=following-sibling::ul[1]").locator("li.item");
 
 const savedTopics = async (client: HomeAssistantClient, dashboard: string): Promise<unknown> => {
-  const { strategy } = await client.call<{ strategy: { topics?: object } }>("lovelace/config", {
-    url_path: dashboard.slice(1),
-  });
-  return strategy.topics;
+  const { strategy } = await client.call<{ strategy: { topics?: Record<string, unknown> } }>(
+    "lovelace/config",
+    { url_path: dashboard.slice(1) },
+  );
+  return Object.fromEntries(
+    Object.entries(strategy.topics ?? {}).filter(([name]) => name !== "owners"),
+  );
 };
+
+// The question whose the watch is has tests of its own, and would take the place of another one.
+test.beforeEach(async ({ homeAssistant, dashboard }) => {
+  const topics = await ownerOfWatch(homeAssistant, "person.ben");
+  await saveDashboard(homeAssistant, dashboard.slice(1), { topics });
+});
 
 /** The space from the last tile of the topics to the end of its column, in gaps between cards. */
 const gapsBelowTopics = (page: Page): Promise<number> =>
   page.locator("hui-grid-section", { has: page.locator("fh-topic-card") }).evaluate((section) => {
     const grid = section.shadowRoot!.querySelector(".container")!;
-    const tiles = [...grid.querySelectorAll("fh-topic-card")];
+    const tiles = [...grid.querySelectorAll("fh-topic-card, fh-field-card")];
     const last = Math.max(...tiles.map((tile) => tile.getBoundingClientRect().bottom));
     const space = grid.getBoundingClientRect().bottom - last;
     return space / parseFloat(getComputedStyle(grid).rowGap);
@@ -58,7 +68,7 @@ test("a suggestion is accepted, and the line on the home view goes", async ({
   expect(Math.round((await line.boundingBox())!.height)).toBeGreaterThanOrEqual(44);
   // Nothing else is below it in its column, so nothing moves when it goes.
   const tiles = await page
-    .locator("fh-topic-card")
+    .locator("fh-topic-card, fh-field-card")
     .evaluateAll((all) => all.map((tile) => tile.getBoundingClientRect().bottom));
   expect((await line.boundingBox())!.y).toBeGreaterThanOrEqual(Math.max(...tiles));
 
@@ -80,13 +90,13 @@ test("a suggestion is accepted, and the line on the home view goes", async ({
     });
 
   await page.reload();
-  const accepted = linesBelow(page, en.found_no_page);
-  await expect(accepted).toHaveCount(2);
-  await expect(accepted.filter({ hasText: "Full House Demo" })).toContainText(
-    `${en.field_energy} · ${en.found_accepted}`,
+  const shown = linesBelow(page, en.topic_good_to_know);
+  await expect(shown).toHaveCount(2);
+  await expect(shown.filter({ hasText: "Full House Demo" })).toContainText(
+    `${en.field_energy} · ${en.found_chosen}`,
   );
-  await expect(accepted.filter({ hasText: POOL })).toContainText(
-    `${en.field_environment} · ${en.found_accepted}`,
+  await expect(shown.filter({ hasText: POOL })).toContainText(
+    `${en.field_environment} · ${en.found_chosen}`,
   );
   await expect(heading(page, en.found_suggested)).toHaveCount(0);
 
@@ -119,7 +129,7 @@ test("what was left out can be brought back", async ({ page, dashboard, press, h
 
   await page.reload();
   // Accepted is what was chosen; the pool is a question again, because nobody said where it belongs.
-  await expect(linesBelow(page, en.found_no_page)).toContainText(["Full House Demo"]);
+  await expect(linesBelow(page, en.topic_good_to_know)).toContainText(["Full House Demo"]);
   await expect(linesBelow(page, en.found_suggested)).toHaveCount(1);
   await expect(linesBelow(page, en.found_suggested)).toContainText(POOL);
   await page.goto(`${dashboard}/home`);

@@ -1,11 +1,12 @@
+import { areaIdOf } from "../assumed-rooms";
 import { entityIdSet, type FullHouseConfig } from "../config";
 import type { Discovery } from "../discovery/discovery";
-import type { Rated } from "../discovery/rating";
+import { carriedSecrets, isHiddenValue } from "../discovery/personal";
 import { areaRank, deviceEntities, isBatteryLow, lowBatteries, POPUP_DOMAINS } from "../home-model";
 import type { Home } from "../home-model";
 import { languageOf, t, type LocaleKey } from "../i18n";
 import { nameOfDevice } from "../names";
-import { domainOf, formatPercent, isActive, reportedNumber } from "../state";
+import { domainOf, formatPercent, reportedNumber, reportedState } from "../state";
 import type { HomeAssistant } from "../types";
 import {
   byState,
@@ -16,7 +17,7 @@ import {
   type Piece,
   type Teller,
 } from "./household";
-import { dangerSigns, findingsOf, roomName } from "./security";
+import { dangerSigns, findingsOf, roomName, TELLS_DANGER, tellsDanger } from "./security";
 import { watchedIn } from "./watched";
 
 /** One problem of one device that the user should see to. */
@@ -43,7 +44,7 @@ export interface HintSource {
   hass: HomeAssistant;
   config: FullHouseConfig;
   home: Home;
-  discovery: Pick<Discovery, "items">;
+  discovery: Pick<Discovery, "items" | "privateOwners">;
   now: Date;
 }
 
@@ -55,9 +56,6 @@ interface Found extends Hint {
   urgency: Urgency;
   areaId?: string;
 }
-
-/** Detectors and alarm systems. */
-const TELLS_DANGER: ReadonlySet<Rated["ability"]> = new Set(["danger", "guards"]);
 
 const DANGER_ICON = "mdi:alert-outline";
 const BATTERY_ICON = "mdi:battery-alert-variant-outline";
@@ -121,27 +119,36 @@ function collect(source: HintSource, leftOut: ReadonlySet<string>): Hint[] {
 function dangersIn({ hass, config, home, discovery }: HintSource): Found[] {
   const signs = config.topics?.hide?.includes("security")
     ? home.problems
-        .filter((id) => isActive(hass.states[id]))
+        .filter((id) => tellsDanger(hass, id))
         .map((id) => ({
           entity: id,
           kind: String(hass.states[id]!.attributes.device_class),
-          place: roomName(hass, config, areaOf(hass, id)),
+          place: roomName(hass, config, areaIdOf(hass, id, home.assumedAreas)),
+          isUnreachable: reportedState(hass, id) === undefined,
         }))
     : dangerSigns(findingsOf(hass, config, discovery.items.security));
-  return signs.map(({ entity, kind, place }) => {
+  // Of two detectors in one device, the one that can be reached speaks.
+  signs.sort((a, b) => Number(a.isUnreachable) - Number(b.isUnreachable));
+  return signs.map(({ entity, kind, place, isUnreachable }) => {
     const name = nameOfDevice(hass, entity);
+    const isSilentAlarm = isUnreachable && kind === "alarm";
     return {
       key: `${deviceOf(hass, entity)}|${kind}`,
       entity,
       name,
-      text: t(hass, `danger_${kind}` as LocaleKey),
-      // Without an area, the place is the name.
-      value: place && !name.includes(place) ? place : undefined,
+      text: [
+        t(hass, `danger_${kind}` as LocaleKey),
+        ...(isUnreachable
+          ? [t(hass, kind === "alarm" ? "alarm_system_silent" : "detector_silent")]
+          : []),
+      ].join(" · "),
+      // Without an area, the place is the name, and so it is for a silent alarm system.
+      value: place && !isSilentAlarm && !name.includes(place) ? place : undefined,
       icon: DANGER_ICON,
       isDanger: true,
       tellers: [byState(entity, kind === "alarm" ? "triggered" : "on")],
       urgency: "danger",
-      areaId: areaOf(hass, entity),
+      areaId: areaIdOf(hass, entity, home.assumedAreas),
     };
   });
 }
@@ -167,7 +174,7 @@ function upkeepIn(
               ...batteryText(hass, battery),
               key: batteryKey(hass, battery ?? entity),
               tellers: tellersOf(ofKind),
-              areaId: thing.areaId ?? (battery && areaOf(hass, battery)),
+              areaId: thing.areaId ?? (battery && areaIdOf(hass, battery, home.assumedAreas)),
               icon: BATTERY_ICON,
               urgency: "battery",
             },
@@ -204,11 +211,12 @@ function sayingOf(
   };
 }
 
-function batteriesIn({ hass, home, config }: HintSource, leftOut: ReadonlySet<string>): Found[] {
+function batteriesIn(source: HintSource, leftOut: ReadonlySet<string>): Found[] {
+  const { hass, home } = source;
   return lowBatteries(hass, home)
     .filter((id) => !leftOut.has(id))
     .map((id) => {
-      const entity = mainEntityOf(hass, config, id);
+      const entity = mainEntityOf(source, id);
       return {
         ...batteryText(hass, id),
         key: batteryKey(hass, id),
@@ -218,7 +226,7 @@ function batteriesIn({ hass, home, config }: HintSource, leftOut: ReadonlySet<st
         isDanger: false,
         tellers: [{ id, says: (later) => isBatteryLow(later, id) }],
         urgency: "battery",
-        areaId: areaOf(hass, id),
+        areaId: areaIdOf(hass, id, home.assumedAreas),
       };
     });
 }
@@ -246,10 +254,13 @@ function batteryOfPlant(hass: HomeAssistant, home: Home, plant: string): string 
 }
 
 /** What stands for the device of a battery, in the order in which kinds of devices have a popup. */
-function mainEntityOf(hass: HomeAssistant, config: FullHouseConfig, battery: string): string {
+function mainEntityOf({ hass, config, discovery }: HintSource, battery: string): string {
   const rankOf = (id: string): number => POPUP_DOMAINS.indexOf(domainOf(id));
+  const isSecret = carriedSecrets(hass, battery);
   const [main] = deviceEntities(hass, battery, config.hide)
     .filter((id) => rankOf(id) >= 0 && lookupClass(hass, id) !== "battery")
+    // The battery of a watch is no reason to show what it says about somebody.
+    .filter((id) => !isHiddenValue(hass, discovery, id) && !isSecret(id))
     // What a device reports beside its state, such as sabotage, has the longer id.
     .sort((a, b) => rankOf(a) - rankOf(b) || a.length - b.length);
   return main ?? battery;
@@ -259,9 +270,3 @@ const lookupClass = (hass: HomeAssistant, id: string): unknown =>
   hass.states[id]?.attributes.device_class;
 
 const deviceOf = (hass: HomeAssistant, id: string): string => hass.entities[id]?.device_id ?? id;
-
-function areaOf(hass: HomeAssistant, id: string): string | undefined {
-  const entry = hass.entities[id];
-  const device = entry?.device_id ? hass.devices[entry.device_id] : undefined;
-  return entry?.area_id ?? device?.area_id ?? undefined;
-}

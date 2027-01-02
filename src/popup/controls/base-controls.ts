@@ -1,4 +1,6 @@
 import { css, html, LitElement, nothing, type CSSResultGroup, type TemplateResult } from "lit";
+import { keyed } from "lit/directives/keyed.js";
+import { repeat } from "lit/directives/repeat.js";
 import { domainOf, isUnavailable } from "../../core/state";
 import type { HassEntityState, HomeAssistant } from "../../core/types";
 
@@ -59,9 +61,27 @@ export const controlStyles = css`
       color 0.2s,
       scale 0.12s;
   }
+  .select {
+    display: grid;
+    align-items: center;
+  }
+  .select > * {
+    grid-area: 1 / 1;
+  }
+  /* The browser would draw its own arrow at the very edge, whatever the padding. */
   select {
+    appearance: none;
     width: 100%;
-    padding: 0 12px;
+    padding-block: 0;
+    padding-inline: 12px 32px;
+    text-overflow: ellipsis;
+  }
+  /* 5 px on each side of the icon are empty, so what is seen of it ends 12 px before the edge. */
+  .select ha-icon {
+    --mdc-icon-size: 20px;
+    justify-self: end;
+    margin-inline-end: 7px;
+    pointer-events: none;
   }
   option {
     color: var(--fh-text);
@@ -87,7 +107,8 @@ export const controlStyles = css`
     hyphenate-limit-chars: 10 4 4;
   }
   button:disabled,
-  select:disabled {
+  select:disabled,
+  select:disabled + ha-icon {
     opacity: 0.4;
     cursor: default;
   }
@@ -111,6 +132,8 @@ export const controlStyles = css`
 `;
 
 export interface IconButton {
+  /** What it does, as long as it is the same button: play and pause are one. */
+  key: string;
   icon: string;
   label: string;
   action: () => void;
@@ -168,7 +191,9 @@ export abstract class DeviceControls extends LitElement {
   protected buttons(buttons: IconButton[], withText = false): TemplateResult | typeof nothing {
     if (buttons.length === 0) return nothing;
     return html`<div class="buttons ${withText ? "with-text" : ""}">
-      ${buttons.map(
+      ${repeat(
+        buttons,
+        ({ key }) => key,
         ({ icon, label, action, on, disabled }) =>
           html`<button
             class=${on ? "on" : ""}
@@ -182,6 +207,28 @@ export abstract class DeviceControls extends LitElement {
             >${withText ? html`<span>${label.replaceAll("/", "/\u200b")}</span>` : nothing}
           </button>`,
       )}
+    </div>`;
+  }
+
+  /** A list with the arrow of the dashboard instead of that of the browser. */
+  protected list(
+    name: string,
+    options: unknown,
+    disabled: boolean,
+    pick?: (option: string) => void,
+  ): TemplateResult {
+    return html`<div class="select">
+      ${keyed(
+        name,
+        html`<select
+          aria-label=${name}
+          ?disabled=${disabled}
+          @change=${(event: Event) => pick?.((event.target as HTMLSelectElement).value)}
+        >
+          ${options}
+        </select>`,
+      )}
+      <ha-icon .icon=${"mdi:chevron-down"} aria-hidden="true"></ha-icon>
     </div>`;
   }
 
@@ -200,19 +247,18 @@ export abstract class DeviceControls extends LitElement {
     return this.row(
       caption,
       "",
-      html`<select
-        aria-label=${caption}
-        ?disabled=${disabled}
-        @change=${(event: Event) => pick((event.target as HTMLSelectElement).value)}
-      >
-        ${isKnown ? nothing : html`<option value="" disabled selected>–</option>`}
+      this.list(
+        caption,
+        html`${isKnown ? nothing : html`<option value="" disabled selected>–</option>`}
         ${list.map(
           (option) =>
             html`<option value=${option} .selected=${option === String(current)}>
               ${text(option)}
             </option>`,
-        )}
-      </select>`,
+        )}`,
+        disabled,
+        pick,
+      ),
     );
   }
 

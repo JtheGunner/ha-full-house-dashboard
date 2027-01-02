@@ -8,10 +8,12 @@ import {
   type PropertyValues,
   type TemplateResult,
 } from "lit";
+import { retryPictures } from "../core/background-picture";
 import type { FullHouseConfig } from "../core/config";
 import { discoveryOf, type Discovery } from "../core/discovery/discovery";
+import { isHiddenValue } from "../core/discovery/personal";
 import { areHintsOffered, onHintsOffered } from "../core/hints-place";
-import { buildHome, roomOf, type Home, type Room } from "../core/home-model";
+import { buildHome, presenceSensors, roomOf, type Home, type Room } from "../core/home-model";
 import { LampValueUpdates, receiveStates } from "../core/lamp-values";
 import { partsOfLight, shownState, type ShownState } from "../core/light-pairs";
 import { navigate, TOPIC_PATHS } from "../core/navigate";
@@ -22,6 +24,8 @@ import {
   shownDashboard,
   type DashboardAnswer,
 } from "../core/shown-dashboard";
+import { relationsOf } from "../core/relations/store";
+import type { Relation } from "../core/relations/types";
 import { applyLook, styleOf, type StyleName } from "../core/tokens";
 import { dangersAmong, hintsOf, type Hint } from "../core/topics/hints";
 import type { HassEntityState, HomeAssistant } from "../core/types";
@@ -45,6 +49,8 @@ interface CachedHome {
   ids: string[];
   /** Those whose attributes decide what the home is made of, as they were last seen. */
   deciding: [id: string, state: HassEntityState][];
+  /** What was found out about the devices of this home, as far as it is known. */
+  relations: Relation[] | undefined;
   home: Home;
 }
 
@@ -53,17 +59,19 @@ const homes = new WeakMap<FullHouseConfig, CachedHome>();
 const DECIDING = /^(light|switch|person|group|binary_sensor|device_tracker)\./;
 
 /**
- * What an entity decides: which lights and switches belong to a group, what a light can do, which
- * tells whether it may be the switch of a lamp, and which sources a person has. Those are the trackers of the person and what helpers combine, and the kind and address of the
- * trackers, by which a router is told. All of it can be edited at any time, and be reported late.
+ * What an entity decides: which lights and switches belong to a group, whether a light may be the
+ * switch of a lamp, which sources and which user a person has, and by kind and address whether a
+ * tracker is a router. All of it can be edited at any time, and be reported late.
  */
 const decisionOf = ({ attributes }: HassEntityState): string =>
   [
     attributes.entity_id,
+    attributes.group_entities,
     attributes.supported_color_modes,
     attributes.device_trackers,
     attributes.source_type,
     attributes.mac,
+    attributes.user_id,
   ].join(";");
 
 /**
@@ -74,7 +82,9 @@ function isStillHome(cached: CachedHome, hass: HomeAssistant): boolean {
   if (
     cached.entities !== hass.entities ||
     cached.devices !== hass.devices ||
-    cached.areas !== hass.areas
+    cached.areas !== hass.areas ||
+    cached.hass.user?.id !== hass.user?.id ||
+    cached.relations !== relationsOf(hass)
   ) {
     return false;
   }
@@ -88,9 +98,41 @@ function isStillHome(cached: CachedHome, hass: HomeAssistant): boolean {
   });
 }
 
+/** Without what a device of a person shows, such as its camera, which is for its owner only. */
+function withoutHidden(hass: HomeAssistant, config: FullHouseConfig, home: Home): Home {
+  const discovery = discoveryOf(hass, config, home);
+  const isHidden = (id: string): boolean => isHiddenValue(hass, discovery, id);
+  const shown = [
+    ...home.rooms.flatMap((room) => [
+      ...room.devices,
+      ...room.readings,
+      ...presenceSensors(room).flat(),
+    ]),
+    ...Object.values(home.readings).flat(),
+  ];
+  if (!shown.some(isHidden)) return home;
+  const seen = (ids: string[]): string[] => ids.filter((id) => !isHidden(id));
+  const rooms = home.rooms.map((room) => ({
+    ...room,
+    devices: seen(room.devices),
+    readings: seen(room.readings),
+    // Whether somebody lies in the bed of a person is theirs as well.
+    presence: seen(room.presence),
+    presenceParts: Object.fromEntries(
+      Object.entries(room.presenceParts ?? {}).map(([lead, ids]) => [lead, seen(ids)]),
+    ),
+  }));
+  const readings = Object.fromEntries(
+    Object.entries(home.readings)
+      .filter(([lead]) => !isHidden(lead))
+      .map(([lead, ids]) => [lead, seen(ids)]),
+  );
+  return { ...home, rooms, readings };
+}
+
 /**
  * The rooms and their devices; computed again only when the registries, the entities, the groups of
- * lights and switches or the sources of people change.
+ * lights and switches, the sources of people or what was found out about the devices change.
  */
 export function homeOf(hass: HomeAssistant, config: FullHouseConfig): Home {
   const cached = homes.get(config);
@@ -100,13 +142,14 @@ export function homeOf(hass: HomeAssistant, config: FullHouseConfig): Home {
     cached.deciding = cached.deciding.map(([id]) => [id, hass.states[id]!]);
     return cached.home;
   }
-  const home = buildHome(hass, config);
+  const relations = relationsOf(hass);
+  const home = withoutHidden(hass, config, buildHome(hass, config, relations));
   const { entities, devices, areas, states } = hass;
   const ids = Object.keys(states);
   const deciding = ids
     .filter((id) => DECIDING.test(id))
     .map((id): [string, HassEntityState] => [id, states[id]!]);
-  homes.set(config, { hass, entities, devices, areas, ids, deciding, home });
+  homes.set(config, { hass, entities, devices, areas, ids, deciding, relations, home });
   return home;
 }
 
@@ -254,6 +297,8 @@ export const cardStyles = css`
  */
 const REDRAW_MS = 100;
 let takenAway: { page: string; at: number } | undefined;
+/** The page whose cards came last. */
+let openedPage: string | undefined;
 
 export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitElement {
   static override properties: PropertyDeclarations = {
@@ -296,6 +341,11 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
     this.stopListening = () => stops.forEach((stop) => stop());
     // The answer may have come while the card was away.
     this.onAnswer();
+    // Only the first card of another page: a missing picture is not asked for with every card.
+    if (this.page !== openedPage) {
+      openedPage = this.page;
+      retryPictures();
+    }
     if (this.hass && this.config && this.isLookKnown) applyLook(this.hass, this.dashboard);
   }
 
@@ -438,6 +488,8 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
     const old = changed.get("hass") as HomeAssistant | undefined;
     const now = this.hass;
     if (!old) return true;
+    // Looked up once: some cards watch hundreds of entities, and this runs for every new state.
+    const home = this.home(now);
     return (
       old.entities !== now.entities ||
       old.devices !== now.devices ||
@@ -445,12 +497,17 @@ export abstract class FullHouseCard<C extends FullHouseCardConfig> extends LitEl
       old.locale !== now.locale ||
       old.language !== now.language ||
       old.themes !== now.themes ||
+      // Some cards are for administrators or for one person, and the user can arrive after the states.
+      old.user?.is_admin !== now.user?.is_admin ||
+      old.user?.id !== now.user?.id ||
       old.selectedTheme !== now.selectedTheme ||
       old.formatEntityState !== now.formatEntityState ||
-      this.drawn !== this.home(now) ||
-      this.watched(now)
-        .flatMap((id) => this.partsOf(now, id))
-        .some((id) => old.states[id!] !== now.states[id!])
+      // While Home Assistant starts, what does not answer yet is not out.
+      old.config?.state !== now.config?.state ||
+      this.drawn !== home ||
+      this.watched(now).some((id) =>
+        partsOfLight(home, id).some((part) => old.states[part!] !== now.states[part!]),
+      )
     );
   }
 

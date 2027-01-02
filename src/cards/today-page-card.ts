@@ -24,8 +24,16 @@ import {
   wordsOfMonth,
   wordsOfSpan,
 } from "../core/topics/calendar-days";
+import { collectionsOf, departuresOf, watchedDates, type Departure } from "../core/topics/dates";
 import { watchEvents, type CalendarEvents } from "../core/topics/event-store";
-import { dayOf, daysAfter, dayWords, PAGE_DAYS, type CalendarEvent } from "../core/topics/events";
+import {
+  dayOf,
+  dayOfEvent,
+  daysAfter,
+  dayWords,
+  PAGE_DAYS,
+  type CalendarEvent,
+} from "../core/topics/events";
 import type { Span } from "../core/topics/feed";
 import { dueText, readableOnly, setDone, watchTasks, type ListTasks } from "../core/topics/tasks";
 import type { HomeAssistant } from "../core/types";
@@ -87,6 +95,13 @@ interface ListView {
   lines: TaskLine[];
   more: number;
 }
+
+/**
+ * Without a key, the button of an event would become that of another one when a calendar answers,
+ * and a press that began on it would open the other one.
+ */
+const keyOf = ({ calendar, start, end, title }: CalendarEvent): string =>
+  JSON.stringify([calendar, start, end, title]);
 
 /** The calendar, as a list of seven days or as a month, and the open tasks of every list. */
 export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
@@ -176,6 +191,13 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
         color: var(--fh-text);
         background: var(--fh-surface-solid);
         box-shadow: var(--fh-shadow-solid);
+      }
+      /* A control made of glass is legible on a card, but not on every own background. */
+      :host([look="sky"]) .segments {
+        background: linear-gradient(var(--fh-control), var(--fh-control)) var(--fh-surface);
+      }
+      :host([look="sky"]) .segments button {
+        color: var(--fh-text);
       }
       .filter button {
         display: inline-flex;
@@ -293,9 +315,9 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   protected override watched(hass: HomeAssistant): string[] {
-    const { calendars = [], lists = [] } = this.today(hass) ?? {};
+    const { calendars = [], lists = [], collections, departures } = this.today(hass) ?? {};
     // The calendars tell of their events themselves, but not when they are gone and come back.
-    return [...calendars, ...lists];
+    return [...calendars, ...lists, ...watchedDates(collections), ...watchedDates(departures)];
   }
 
   protected override render(): TemplateResult | typeof nothing {
@@ -306,18 +328,25 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
     const lists = readableOnly(hass, this.tasks.known ?? []).map((known) =>
       this.listView(hass, known),
     );
+    const dates = [this.collections(hass, today, now), this.departures(hass, today, now)];
+    const hasDates = dates.some((list) => list !== nothing);
     const failed = lists.flatMap(({ lines }) => lines.filter(({ hasFailed }) => hasFailed));
     return html`<div class="frame">
-        <div class="columns" style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}>
+        <div
+          class="columns"
+          style=${warningStyle(styleOf(this.dashboard), modeOf(hass), this.dashboard.backgrounds)}
+        >
           ${today.calendars.length > 0 ? this.calendar(hass, today.calendars, now) : nothing}
           ${
-            lists.length > 0
+            lists.length > 0 || hasDates
               ? html`<div class="page">
+                  ${dates[0]}
                   ${repeat(
                     lists,
                     ({ list }) => list,
                     (view) => this.list(hass, view, now),
                   )}
+                  ${dates[1]}
                 </div>`
               : nothing
           }
@@ -326,6 +355,60 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
       <span class="said" role="status">
         ${failed.map(({ title }) => `${title}: ${t(hass, "save_failed")}`).join(", ")}
       </span>`;
+  }
+
+  /** The next date of each kind of waste, without those that a calendar says as well. */
+  private collections(
+    hass: HomeAssistant,
+    { collections }: NonNullable<Layout["today"]>,
+    now: Date,
+  ): TemplateResult | typeof nothing {
+    const events = this.events.known?.events ?? [];
+    const isInCalendar = ({ title, start }: CalendarEvent): boolean =>
+      events.some((event) => event.title === title && dayOfEvent(hass, event, now) === start);
+    const lines = collectionsOf(hass, collections, now)
+      .filter((collection) => !isInCalendar(collection))
+      .map(({ calendar, title, start }) => ({
+        entity: calendar,
+        when: dayWords(hass, start, now),
+        name: title,
+        detail: "",
+      }));
+    return this.dates(hass, "waste_collection", lines);
+  }
+
+  private departures(
+    hass: HomeAssistant,
+    { departures }: NonNullable<Layout["today"]>,
+    now: Date,
+  ): TemplateResult | typeof nothing {
+    return this.dates(hass, "departures", departuresOf(hass, departures, now));
+  }
+
+  private dates(
+    hass: HomeAssistant,
+    heading: LocaleKey,
+    lines: Departure[],
+  ): TemplateResult | typeof nothing {
+    if (lines.length === 0) return nothing;
+    return html`${listHeading(t(hass, heading))}
+      <ul class="surface dates" role="list" lang=${languageOf(hass)}>
+        ${lines.map(
+          ({ entity, when, name, detail }) =>
+            html`<li>
+              <button
+                class="line event"
+                @click=${() => this.popup({ entityId: entity, isReadOnly: true })}
+              >
+                <span class="when">${when}</span>
+                <span>
+                  <span class="name">${name}</span>
+                  ${detail ? html`<span class="label">${detail}</span>` : nothing}
+                </span>
+              </button>
+            </li>`,
+        )}
+      </ul>`;
   }
 
   private go(place: Place): void {
@@ -358,18 +441,18 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
     });
     const colors = this.colors(hass, calendars);
     const days = month ? [month.day] : [...byDay.keys()];
-    const lists = days.flatMap((day) => {
+    const dayList = (day: string): TemplateResult => {
       const ofDay = byDay.get(day);
       const heading = listHeading(month ? wordsOfDay(hass, day) : dayWords(hass, day, now), true);
-      const lines = ofDay?.map((event) => this.event(hass, event, day, now, colors));
-      if (!lines) return month ? [heading] : [];
-      return [
-        html`${heading}
-          <ul class="surface" role="list" lang=${languageOf(hass)}>
-            ${lines}
-          </ul>`,
-      ];
-    });
+      return html`${heading}
+      ${
+        ofDay
+          ? html`<ul class="surface" role="list" lang=${languageOf(hass)}>
+              ${repeat(ofDay, keyOf, (event) => this.event(hass, event, day, now, colors))}
+            </ul>`
+          : nothing
+      }`;
+    };
     const isEmpty = !days.some((day) => byDay.has(day));
     return html`<div class="page calendar">
       ${this.bar(hass, shown)}
@@ -390,7 +473,7 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
             </div>`
           : nothing
       }
-      ${lists} ${this.state(hass, calendars, states, isEmpty)}
+      ${repeat(days, (day) => day, dayList)} ${this.state(hass, calendars, states, isEmpty)}
     </div>`;
   }
 
@@ -466,14 +549,18 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
     colors: Map<string, string>,
   ): TemplateResult {
     return html`<div class="filter" role="group" aria-label=${t(hass, "calendars")}>
-      ${calendars.map((calendar) => {
-        const isOn = !this.switchedOff.has(calendar);
-        return html`<button aria-pressed=${isOn} @click=${() => this.toggle(calendar)}>
-          ${this.stroke(colors.get(calendar))}
-          <span>${friendlyName(hass.states[calendar], calendar)}</span>
-          <ha-icon .icon=${isOn ? "mdi:eye-outline" : "mdi:eye-off-outline"}></ha-icon>
-        </button>`;
-      })}
+      ${repeat(
+        calendars,
+        (calendar) => calendar,
+        (calendar) => {
+          const isOn = !this.switchedOff.has(calendar);
+          return html`<button aria-pressed=${isOn} @click=${() => this.toggle(calendar)}>
+            ${this.stroke(colors.get(calendar))}
+            <span>${friendlyName(hass.states[calendar], calendar)}</span>
+            <ha-icon .icon=${isOn ? "mdi:eye-outline" : "mdi:eye-off-outline"}></ha-icon>
+          </button>`;
+        },
+      )}
     </div>`;
   }
 
@@ -488,7 +575,7 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
     const [style, mode] = [styleOf(this.dashboard), modeOf(hass)];
     return new Map(
       calendars.flatMap((calendar, index) => {
-        const color = calendarColor(index, style, mode);
+        const color = calendarColor(index, style, mode, this.dashboard.backgrounds);
         return color ? [[calendar, color] as const] : [];
       }),
     );

@@ -131,6 +131,56 @@ describe("fh-navigation-card", () => {
     expect((await show([HOME, HOUSEHOLD])).style.paddingBottom).toBe("");
   });
 
+  describe("with pages that a dashboard has saved", () => {
+    const saved = [
+      "home",
+      "topic-today",
+      "topic-household",
+      "topic-security",
+      "topic-home",
+      "topic-projects",
+      "topic-technology",
+    ].map((path) => ({ title: `My ${path}`, path }));
+    const shown = async (settings: Partial<FullHouseConfig>): Promise<string[]> =>
+      titles(
+        await bar(saved, "abc", "home", {
+          ...OURS,
+          ...settings,
+          // The bar of this test is not that of an administrator.
+          topics: { show_to_everyone: true, ...settings.topics },
+        }),
+      );
+    const names = { today: "Agenda", household: "Chores", security: "Safety" };
+
+    it("keeps their titles without names in the settings", async () => {
+      // Projects and Technology follow the settings also then.
+      const stored = [...saved.slice(0, -2).map(({ title }) => title), "Projects", "Technology"];
+      expect(await shown({})).toEqual(stored);
+      expect(await shown({ bar: { home: " " }, topics: { names: { today: " " } } })).toEqual(
+        stored,
+      );
+    });
+
+    it("follows the names of the settings", async () => {
+      const all = { ...names, development: "Work", technology: "Lab" };
+      expect(await shown({ bar: { home: "Base" }, topics: { names: all } })).toEqual([
+        "Base",
+        "Agenda",
+        "Chores",
+        "Safety",
+        "Chores and Safety",
+        "Work",
+        "Lab",
+      ]);
+    });
+
+    it("names a shared page after both, once one of them has a name", async () => {
+      expect((await shown({ topics: { names: { security: "Safety" } } }))[4]).toBe(
+        "Household and Safety",
+      );
+    });
+  });
+
   describe("numbers", () => {
     const door = (state: string): FixtureEntity => ({ ...detector("door", "front"), state });
     const smoke = (state: string): FixtureEntity => ({ ...detector("smoke", "smoke"), state });

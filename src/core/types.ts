@@ -27,6 +27,10 @@ export interface HassDevice {
   area_id?: string | null;
   /** A service is no device one could touch, such as a calendar account. */
   entry_type?: "service" | null;
+  /** The device that this one is part of, such as the server of a virtual machine. */
+  via_device_id?: string | null;
+  /** The page where it is looked after, which for a repository is the one of its host. */
+  configuration_url?: string | null;
 }
 
 export interface HassArea {

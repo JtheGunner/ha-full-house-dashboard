@@ -1,8 +1,12 @@
 import { ActiveCard } from "./cards/active-card";
+import { ActivityCard } from "./cards/activity-card";
+import { ActivityPageCard } from "./cards/activity-page-card";
 import { ApplianceCard } from "./cards/appliance-card";
 import { CardEditor } from "./cards/editor/card-editor";
 import { DevicesCard } from "./cards/devices-card";
 import { EntityCard } from "./cards/entity-card";
+import { FieldCard } from "./cards/field-card";
+import { FieldPageCard } from "./cards/field-page-card";
 import { FoundCard } from "./cards/found-card";
 import { FoundLinkCard } from "./cards/found-link-card";
 import { HeaderCard } from "./cards/header-card";
@@ -21,11 +25,14 @@ import { TopicCard } from "./cards/topic-card";
 import { UnassignedCard } from "./cards/unassigned-card";
 import { UnassignedNoteCard } from "./cards/unassigned-note-card";
 import { FullHouseDial } from "./components/dial";
+import { BackgroundPreview } from "./components/background-preview";
+import { GradientEditor } from "./components/gradient-editor";
 import { HintChip } from "./components/hint-chip";
 import { MomentContentView } from "./components/moment-content";
 import { MonthGrid } from "./components/month-grid";
 import { FullHouseSlider } from "./components/slider";
 import { FullHouseSwitch } from "./components/switch";
+import { guardTaps } from "./components/tap-guard";
 import { t } from "./core/i18n";
 import { installTokens } from "./core/tokens";
 import { EmbeddedCard } from "./popup/embedded-card";
@@ -35,7 +42,9 @@ import { CardsEditor } from "./popup/editor/cards-editor";
 import { PopupEditor } from "./popup/editor/popup-editor";
 import { SectionEditor } from "./popup/editor/section-editor";
 import { HintList } from "./popup/hint-list";
+import { ReadingList } from "./popup/reading-list";
 import { FullHousePopup } from "./popup/popup";
+import { BackgroundSettings } from "./strategy/background-settings";
 import { FullHouseStrategy } from "./strategy/dashboard";
 import { MomentSettings } from "./strategy/moment-settings";
 import { SettingsDialog } from "./strategy/settings-dialog";
@@ -61,6 +70,8 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-dial": FullHouseDial,
   "fh-hint-chip": HintChip,
   "fh-moment-content": MomentContentView,
+  "fh-gradient-editor": GradientEditor,
+  "fh-background-preview": BackgroundPreview,
   "fh-month-grid": MonthGrid,
   ...CONTROL_ELEMENTS,
   "fh-popup-editor": PopupEditor,
@@ -68,10 +79,12 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-cards-editor": CardsEditor,
   "fh-settings-editor": SettingsEditor,
   "fh-moment-settings": MomentSettings,
+  "fh-background-settings": BackgroundSettings,
   "fh-settings-dialog": SettingsDialog,
   "fh-card-editor": CardEditor,
   "fh-embedded-card": EmbeddedCard,
   "fh-hint-list": HintList,
+  "fh-reading-list": ReadingList,
   "fh-popup": FullHousePopup,
   "fh-entity-card": EntityCard,
   "fh-room-card": RoomCard,
@@ -86,6 +99,10 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
   "fh-today-card": TodayCard,
   "fh-today-page-card": TodayPageCard,
   "fh-topic-card": TopicCard,
+  "fh-field-card": FieldCard,
+  "fh-field-page-card": FieldPageCard,
+  "fh-activity-card": ActivityCard,
+  "fh-activity-page-card": ActivityPageCard,
   "fh-unassigned-card": UnassignedCard,
   "fh-unassigned-note-card": UnassignedNoteCard,
   "fh-household-card": HouseholdCard,
@@ -100,7 +117,10 @@ const ELEMENTS: Record<string, CustomElementConstructor> = {
 export function register(): void {
   installTokens();
   // Only the copy whose popup is used knows whether one is open.
-  if (!customElements.get("fh-popup")) skipLeftoverEntries();
+  if (!customElements.get("fh-popup")) {
+    skipLeftoverEntries();
+    guardTaps();
+  }
   for (const [tag, constructor] of Object.entries(ELEMENTS)) {
     if (!customElements.get(tag)) customElements.define(tag, constructor);
   }

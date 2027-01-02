@@ -1,4 +1,4 @@
-import { answerOf } from "./answer";
+import { answerOf, isRefusal, messageOf } from "./answer";
 import { validateConfig, type FullHouseConfig, type PopupsConfig } from "./config";
 import { holdPlace } from "./hold-place";
 import { t } from "./i18n";
@@ -8,6 +8,9 @@ import type { HomeAssistant } from "./types";
 
 /** Why a change could not be saved; `yaml`: the dashboard is kept in a file. */
 export class SaveError extends Error {
+  /** It was sent, and nobody has said no: it may be saved all the same. */
+  isAnswerLost = false;
+
   constructor(
     readonly reason: "yaml" | "other",
     message: string,
@@ -20,10 +23,7 @@ export class SaveError extends Error {
 
 function toSaveError(error: unknown, block?: object): SaveError {
   if (error instanceof SaveError) return error;
-  const message =
-    typeof error === "object" && error !== null && "message" in error
-      ? String(error.message)
-      : String(error);
+  const message = messageOf(error);
   return /not supported/i.test(message)
     ? new SaveError("yaml", message, block)
     : new SaveError("other", message);
@@ -75,6 +75,7 @@ async function save(
   change: (config: FullHouseConfig) => FullHouseConfig,
 ): Promise<FullHouseConfig> {
   let block: object | undefined;
+  let isSent = false;
   try {
     if (!hass.callWS) throw new SaveError("other", t(hass, "no_connection"));
     const silence = (): SaveError => new SaveError("other", t(hass, "no_answer"));
@@ -89,16 +90,20 @@ async function save(
     validateConfig(next, hass);
     if (settings.source !== "strategy") block = { [SETTINGS_KEY]: next };
     const config = withSettings(hass, saved, settings, next);
+    isSent = true;
     const letGo = holdPlace();
     try {
       await answerOf(hass.callWS({ type: "lovelace/config/save", url_path, config }), silence);
     } finally {
       letGo();
     }
+    isSent = false;
     noteDashboard(url_path, config);
     return next;
   } catch (error) {
-    throw toSaveError(error, block);
+    const problem = toSaveError(error, block);
+    problem.isAnswerLost = isSent && problem.reason === "other" && !isRefusal(error);
+    throw problem;
   }
 }
 

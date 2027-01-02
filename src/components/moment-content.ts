@@ -12,7 +12,7 @@ import { domainOf } from "../core/state";
 import { KINDS, modeOf, styleOf, type StyleName } from "../core/tokens";
 import type { HomeAssistant, LovelaceCardConfig } from "../core/types";
 import type { PopupTarget } from "../popup/controller";
-import type { EmbeddedCard } from "../popup/embedded-card";
+import { takeDetailsRequest, type EmbeddedCard } from "../popup/embedded-card";
 
 /** A card as the user wrote it; anything else than settings cannot be made into one. */
 const isCardConfig = (card: unknown): card is LovelaceCardConfig =>
@@ -204,7 +204,13 @@ export class MomentContentView extends LitElement {
     }
     ${
       cards.length > 0
-        ? html`<div class="cards">${cards.map((card) => this.card(card))}</div>`
+        ? html`<div
+            class="cards"
+            @hass-more-info=${this.onDetailsRequest}
+            @hass-action=${this.onDetailsRequest}
+          >
+            ${cards.map((card) => this.card(card))}
+          </div>`
         : nothing
     }`;
   }
@@ -215,6 +221,11 @@ export class MomentContentView extends LitElement {
         ${this.hass ? t(this.hass, "card_failed") : ""}: ${String(card)}
       </div>`;
     return html`<fh-embedded-card .hass=${this.hass} .config=${card}></fh-embedded-card>`;
+  }
+
+  private onDetailsRequest(event: Event): void {
+    const entityId = takeDetailsRequest(event);
+    if (entityId) this.popup({ entityId });
   }
 
   private tile(hass: HomeAssistant, tile: MomentTile): TemplateResult {
@@ -245,7 +256,7 @@ export class MomentContentView extends LitElement {
     const [style, mode] = [styleOf(this.dashboard ?? {}), modeOf(hass)];
     const color =
       domainOf(id) === "lock" ? deviceColor(hass.states[id], style, mode) : KINDS[kind][mode];
-    return accentStyle(color, style, mode);
+    return accentStyle(color, style, mode, { backgrounds: this.dashboard?.backgrounds });
   }
 
   private tap(hass: HomeAssistant, tap: TileTap): void {

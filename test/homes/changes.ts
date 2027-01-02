@@ -37,6 +37,8 @@ export function mapIds<T>(value: T, ids: ReadonlyMap<string, string>): T {
     if (typeof inner === "string") return ids.get(inner) ?? inner;
     if (Array.isArray(inner)) return inner.map(map);
     if (inner instanceof Set) return new Set([...inner].map(map));
+    if (inner instanceof Map)
+      return new Map([...inner].map((pair) => pair.map(map) as [unknown, unknown]));
     return typeof inner === "object" && inner !== null ? mapValues({ ...inner }, map) : inner;
   };
   return map(value) as T;
@@ -103,6 +105,7 @@ export function renamed(hass: HomeAssistant): { hass: HomeAssistant; back: Map<s
         id,
         name: `Name ${id}`,
         area_id: maybe(area, entry.area_id),
+        ...(entry.via_device_id && { via_device_id: device(entry.via_device_id) }),
       })),
       areas: rekey(hass.areas, area, (_, id) => ({ area_id: id, name: `Name ${id}` })),
     },

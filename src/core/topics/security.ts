@@ -2,13 +2,14 @@ import type { FullHouseConfig } from "../config";
 import type { Discovery } from "../discovery/discovery";
 import type { Fact, Thing } from "../discovery/inventory";
 import type { Rated } from "../discovery/rating";
-import { areaName, areaRank } from "../home-model";
+import { areaName, areaRank, type Home } from "../home-model";
 import { t, type LocaleKey } from "../i18n";
 import { friendlyName, nameInRoom, nameOfDevice } from "../names";
-import { lookOf, openIcon, reportedState, stateText } from "../state";
+import { domainOf, lookOf, openIcon, reportedState, stateText } from "../state";
 import type { HomeAssistant } from "../types";
 import type { Line } from "./household";
-import { whereaboutsText, type Whereabouts } from "./presence";
+import { lastReport } from "./last-report";
+import { peopleLines, type Whereabouts } from "./presence";
 
 export interface SecurityView {
   /** There whenever something could tell a danger, so that an alarm moves nothing. */
@@ -24,6 +25,9 @@ export interface SecurityView {
   unreachable: number;
 }
 
+/** Detectors and alarm systems. */
+export const TELLS_DANGER: ReadonlySet<Rated["ability"]> = new Set(["danger", "guards"]);
+
 /** One thing that is watched. */
 interface Watched {
   entity: string;
@@ -31,7 +35,7 @@ interface Watched {
   name: string;
   /** Only an area that still exists. */
   areaId?: string;
-  /** Open, or in danger. */
+  /** Open, or in danger; a danger stays until what told it says that it is over. */
   isWrong: boolean;
   /** Whether a part of it cannot be reached. What is wrong in spite of that stays wrong. */
   isUnreachable: boolean;
@@ -49,7 +53,7 @@ interface Opening extends Watched {
 
 interface Sign extends Watched {
   kind: DangerKind;
-  /** Where it is, or what an alarm system says. */
+  /** Where it is, or what an alarm system says; its name when it fell silent after it went off. */
   place: string;
   /** Whether an alarm system is about to go off. */
   isPending?: boolean;
@@ -82,25 +86,38 @@ export function securityOf(
     alarm: alarm && {
       entity: alarm.entity,
       name: alarm.name,
-      text: alarm.place,
+      text: alarm.isUnreachable ? notReachable(hass) : alarm.place,
       icon: lookOf(hass.states[alarm.entity]).icon,
       isWarning: alarm.isWrong,
     },
     groups: groupsOf(hass, config, openings),
-    people: people.map((whereabouts) => {
-      const { id } = whereabouts.person;
-      return {
-        entity: id,
-        name: friendlyName(hass.states[id], id),
-        text: whereaboutsText(hass, whereabouts),
-        icon: lookOf(hass.states[id]).icon,
-      };
-    }),
+    people: peopleLines(hass, people),
     open: openings.filter(({ isWrong }) => isWrong).map(({ entity }) => entity),
     watched: openings.length,
     unreachable: new Set(unreachableIn(findings).map(({ thing }) => thing)).size,
   };
 }
+
+/** What a detector or an alarm system says in a danger. */
+const DANGER_STATES: Record<string, string> = { alarm_control_panel: "triggered" };
+
+/**
+ * Whether a detector or an alarm system told a danger and has not said since that it is over. One
+ * that falls silent in a fire must not look like good news.
+ */
+export const tellsDanger = (hass: HomeAssistant, id: string): boolean =>
+  lastReport(hass, id) === (DANGER_STATES[domainOf(id)] ?? "on");
+
+/** Everything that could tell a danger. */
+export const dangerTellers = (
+  { problems }: Pick<Home, "problems">,
+  { items }: Pick<Discovery, "items">,
+): string[] => [
+  ...problems,
+  ...items.security
+    .filter(({ isShown, ability }) => isShown && TELLS_DANGER.has(ability))
+    .flatMap(({ entities }) => entities),
+];
 
 export function findingsOf(hass: HomeAssistant, config: FullHouseConfig, items: Rated[]): Findings {
   const shown = items.filter(({ isShown }) => isShown);
@@ -239,18 +256,21 @@ function detectorOf(hass: HomeAssistant, config: FullHouseConfig, thing: Thing, 
     ...base,
     kind: fact.deviceClass as DangerKind,
     place: roomName(hass, config, base.areaId) ?? base.name,
-    isWrong: state === "on",
+    isWrong: tellsDanger(hass, fact.id),
     isUnreachable: state === undefined,
   };
 }
 
 function alarmSign(hass: HomeAssistant, thing: Thing, fact: Fact): Sign {
   const state = reportedState(hass, fact.id);
+  const base = watched(hass, thing, fact);
+  const isWrong = tellsDanger(hass, fact.id);
+  const whenSilent = isWrong ? base.name : notReachable(hass);
   return {
-    ...watched(hass, thing, fact),
+    ...base,
     kind: "alarm",
-    place: state === undefined ? notReachable(hass) : stateText(hass, hass.states[fact.id]),
-    isWrong: state === "triggered",
+    place: state === undefined ? whenSilent : stateText(hass, hass.states[fact.id]),
+    isWrong,
     isUnreachable: state === undefined,
     isPending: state === "pending",
   };
@@ -276,7 +296,7 @@ export function dangersOf(
 export const dangerSigns = ({
   detectors,
   alarms,
-}: Findings): { entity: string; kind: string; place: string }[] =>
+}: Findings): { entity: string; kind: string; place: string; isUnreachable: boolean }[] =>
   [...detectors, ...alarms].filter(({ isWrong }) => isWrong);
 
 export const dangerText = ({ name, places }: { name: string; places: string[] }): string =>

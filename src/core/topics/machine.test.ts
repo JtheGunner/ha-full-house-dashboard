@@ -50,6 +50,69 @@ const view = (entities: FixtureEntity[], language?: string): MachineView =>
   machineOf(...found(entities, language), NOW);
 const needs = (entities: FixtureEntity[]): boolean => needsUser(...found(entities), NOW);
 
+describe("a machine without fixed words", () => {
+  const runs = (state: string): FixtureEntity => ({
+    id: "binary_sensor.washer",
+    device: "washer",
+    key: "running",
+    state,
+    attributes: { device_class: "running" },
+  });
+  const stateOf = (entities: FixtureEntity[]): MachineView["state"] => {
+    const hass = topicHass(entities);
+    return machineOf(
+      hass,
+      itemsOf(hass).find(({ ability }) => ability === "program")!,
+      NOW,
+    ).state;
+  };
+
+  it.each([
+    ["on", "running"],
+    ["off", "off"],
+    ["unavailable", "unreachable"],
+  ])("runs as its sensor says: %s", (state, expected) =>
+    expect(stateOf([runs(state), duration("42")])).toBe(expected),
+  );
+
+  it("trusts a word it knows, and else the sensor that says whether it runs", () => {
+    const told = (word: string): FixtureEntity[] => [
+      { ...part("state", word), id: "sensor.washer" },
+      duration("42"),
+      runs("on"),
+    ];
+    expect(stateOf(told("paused"))).toBe("paused");
+    expect(stateOf(told("Gentle tumble"))).toBe("running");
+  });
+});
+
+describe("a machine that tells only its time", () => {
+  const door: FixtureEntity = {
+    id: "binary_sensor.washer_door",
+    device: "washer",
+    attributes: { device_class: "door" },
+  };
+  const viewOf = (time: FixtureEntity): MachineView => {
+    const hass = topicHass([time, door]);
+    return machineOf(
+      hass,
+      itemsOf(hass).find(({ ability }) => ability === "program")!,
+      NOW,
+    );
+  };
+
+  it.each<[FixtureEntity, MachineView["state"], string]>([
+    [duration("42"), "running", "42 min"],
+    [duration("0"), "off", "Off"],
+    [duration("unknown"), "off", "Off"],
+    [duration("unavailable"), "unreachable", "Not reachable"],
+    [end("2026-12-29T19:02:00+00:00"), "running", "42 min"],
+    [end("2026-12-29T18:02:00+00:00"), "off", "Off"],
+  ])("says of %o that it is %s", (time, state, figure) =>
+    expect(viewOf(time)).toMatchObject({ state, figure }),
+  );
+});
+
 describe("the remaining time of a machine", () => {
   it.each([
     ["42", "min", "42 min"],
@@ -129,21 +192,21 @@ describe("a machine", () => {
       icon: "mdi:progress-clock",
       state: "running",
       figure: "42 min",
-      detail: "Easy care · done at 20:02",
+      isTime: true,
+      detail: "Easy care",
       progress: 62,
       program: "Easy care",
       doneAt: "20:02",
     });
-    expect(view(entities, "de").detail).toBe("Easy care · fertig um 20:02");
   });
 
   it("follows the language when the user has not chosen how to write times", () => {
     const [hass, item] = found([washer("running"), duration("42")]);
-    const detail = (locale: HomeAssistant["locale"]): string =>
-      machineOf({ ...hass, locale }, item, NOW).detail.replace(/\s/g, " ");
-    expect(detail({ language: "de" })).toBe("fertig um 20:02");
-    expect(detail({ language: "en" })).toBe("done at 8:02 PM");
-    expect(detail({ language: "en-GB", time_format: "12" })).toMatch(/8:02 pm$/i);
+    const doneAt = (locale: HomeAssistant["locale"]): string =>
+      machineOf({ ...hass, locale }, item, NOW).doneAt!.replace(/\s/g, " ");
+    expect(doneAt({ language: "de" })).toBe("20:02");
+    expect(doneAt({ language: "en" })).toBe("8:02 PM");
+    expect(doneAt({ language: "en-GB", time_format: "12" })).toMatch(/^0?8:02 pm$/i);
   });
 
   it("has the name of its device, not of the sensor", () => {
@@ -161,6 +224,7 @@ describe("a machine", () => {
       state: "paused",
       figure: "42 min",
       detail: "Paused · Easy care",
+      doneAt: undefined,
     });
   });
 
@@ -172,10 +236,8 @@ describe("a machine", () => {
     });
     // The end is known only from a point in time: a duration does not say when it starts.
     const both = view([washer("delay_wait"), duration("42"), end("2026-12-29T21:00:00Z")]);
-    expect(both).toMatchObject({ figure: "42 min", detail: "Starts later · done at 22:00" });
-    expect(view([washer("delay_wait"), end("2026-12-29T19:02:00Z")]).detail).toBe(
-      "Starts later · done at 20:02",
-    );
+    expect(both).toMatchObject({ figure: "42 min", detail: "Starts later", doneAt: "22:00" });
+    expect(view([washer("delay_wait"), end("2026-12-29T19:02:00Z")]).doneAt).toBe("20:02");
   });
 
   it("does not claim to run, nor say the same twice, without a time", () => {

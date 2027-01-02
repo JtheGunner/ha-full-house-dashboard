@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fixtureHass, lampWithSwitch, LIGHT_PAIRS, PAIR } from "../../test/fixture";
 import { find, findAll, mount, recordCalls, textOf } from "../../test/mount";
+import { ownGrounds } from "../core/background-paint";
+import { contrast, GRAPHIC_RATIO, parseColor } from "../core/color";
 import type { MomentTile } from "../core/moment/tiles";
 import { WARNING } from "../core/tokens";
 import type { HomeAssistant, LovelaceCard, LovelaceCardConfig } from "../core/types";
@@ -208,6 +210,26 @@ describe("fh-moment-content tiles", () => {
     expect(other!.getAttribute("style")).not.toContain(WARNING);
   });
 
+  it.each(["lamplight", "rooms", "sky"] as const)(
+    "stand out from an own background of %s",
+    async (style) => {
+      const backgrounds = { [style]: { colors: ["#ff0000"] } };
+      const door = tile("lock.door", { isActive: true, kind: "media" });
+      const accents = async (own?: object): Promise<string[]> => {
+        const dashboard = { type: "custom:full-house", style, backgrounds: own };
+        const element = await show({ dashboard, tiles: [lamp, door] });
+        return tilesOf(element).map((each) => each.style.getPropertyValue("--fh-accent"));
+      };
+      const { rest, on } = ownGrounds(backgrounds, style, "light")!;
+      const [builtIn, adapted] = [await accents(), await accents(backgrounds)];
+      for (const [index, accent] of adapted.entries()) {
+        expect(accent).not.toBe(builtIn[index]);
+        for (const ground of [rest, on])
+          expect(contrast(parseColor(accent)!, ground)).toBeGreaterThanOrEqual(GRAPHIC_RATIO);
+      }
+    },
+  );
+
   it("keep their element when another one comes before them", async () => {
     const element = await show({ tiles: [lamp, tile("switch.coffee")] });
     const [first, second] = tilesOf(element);
@@ -341,5 +363,23 @@ describe("fh-moment-size", () => {
     const element = await show({ tiles: [lamp] });
     expect(tilesOf(element)).toHaveLength(1);
     element.remove();
+  });
+});
+
+describe("a card that asks for the details of Home Assistant", () => {
+  it.each([
+    ["hass-more-info", { entityId: "light.lamp" }],
+    ["hass-action", { config: { entity: "light.lamp" }, action: "tap" }],
+  ])("by %s gets our popup", async (name, detail) => {
+    helpers();
+    const popup = vi.fn();
+    const element = await show({ cards: [{ type: "gauge" }], popup });
+    const outside = vi.fn();
+    element.addEventListener(name, outside);
+    find(element, "fh-embedded-card").dispatchEvent(
+      new CustomEvent(name, { detail, bubbles: true, composed: true }),
+    );
+    expect(popup).toHaveBeenCalledWith({ entityId: "light.lamp" });
+    expect(outside).not.toHaveBeenCalled();
   });
 });

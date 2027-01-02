@@ -12,7 +12,8 @@ import {
   type Choice,
   type LineState,
 } from "../core/found/choices";
-import { leaveAllOut, placesFor, sourceSubject } from "../core/found/field-choices";
+import { roomText } from "../core/found/room-lines";
+import { leaveAllOut, nameOfField, placesFor, sourceSubject } from "../core/found/field-choices";
 import { placedByHand } from "../core/found/by-hand";
 import { foundIn, isAlone, type FoundGroup, type FoundLine } from "../core/found/lines";
 import { personText } from "../core/found/people";
@@ -22,6 +23,7 @@ import { waitingIn, type Waiting } from "../core/found/waiting";
 import type { Home } from "../core/home-model";
 import { EveryMinute } from "../core/every-minute";
 import { languageOf, t, type LocaleKey } from "../core/i18n";
+import { nameOfTopic } from "../core/page-names";
 import { TOPIC_PATHS } from "../core/navigate";
 import type { ShownDashboard, TopicCards } from "../core/shown-dashboard";
 import { modeOf, styleOf } from "../core/tokens";
@@ -29,6 +31,7 @@ import { sourcesToCheck, sourcesToWatch } from "../core/topics/presence";
 import type { HomeAssistant } from "../core/types";
 import { askStyles } from "../popup/controls/ask-controller";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { onRelations } from "../core/relations/store";
 import { leaveSession, openSession, type FoundSession, type FoundView } from "./found-session";
 import { headingStyles, listHeading } from "./heading-card";
 import { lineListStyles } from "./line-list";
@@ -315,7 +318,9 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   override connectedCallback(): void {
     super.connectedCallback();
     this.session = openSession();
-    this.stopSession = this.session.onChange(() => this.requestUpdate());
+    const redraw = (): void => this.requestUpdate();
+    const stops = [this.session.onChange(redraw), onRelations(redraw)];
+    this.stopSession = () => stops.forEach((stop) => stop());
     this.requestUpdate();
   }
 
@@ -380,7 +385,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     return html`<div
         class="page"
         lang=${languageOf(hass)}
-        style="${warningStyle(styleOf(this.dashboard), modeOf(hass))} --space-below: ${this.hasBar(hass, saved) ? 84 : 14}px"
+        style="${warningStyle(styleOf(this.dashboard), modeOf(hass), this.dashboard.backgrounds)} --space-below: ${this.hasBar(hass, saved) ? 84 : 14}px"
       >
         <p>${t(hass, view.lines.length > 0 ? note : "found_nothing")}</p>
         ${view.isAlone && !isByHand ? html`<p>${t(hass, "found_alone")}</p>` : nothing}
@@ -393,10 +398,12 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   /** Whether the bar floats above the end of this page. */
   private hasBar(hass: HomeAssistant, saved: ShownDashboard | undefined): boolean {
     const { dashboard } = this;
+    const discovery = this.discovery(hass);
     const pages = saved?.bars
       ? (saved.bars.get(TOPIC_PATHS.found) ?? [])
-      : pagesOf(hass, dashboard, this.discovery(hass).layout);
-    return pagesInBar(hass, dashboard, pages, (path) => this.hasPage(path)).length > 0;
+      : pagesOf(hass, dashboard, discovery.layout);
+    const hasPage = (path: string): boolean => this.hasPage(path);
+    return pagesInBar(hass, dashboard, pages, hasPage, discovery).length > 0;
   }
 
   /** The names of integrations can arrive after the first choice; everything else stays. */
@@ -429,10 +436,12 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     const { hass } = context;
     const of = (group: FoundGroup): FoundLine[] =>
       view.lines.filter((line) => line.group === group);
-    const [suggested, shown, unsure, sockets, leftOut] = [
+    const [suggested, rooms, shown, unsure, feeds, sockets, leftOut] = [
       of("suggested"),
+      of("rooms"),
       of("shown"),
       of("unsure"),
+      of("feeds"),
       of("sockets"),
       of("left_out"),
     ];
@@ -455,7 +464,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     const places = [...new Set(placed.map(({ place }) => place))];
     // Lines without a place come first, right below "Shown".
     const placeHead = (place: Place | undefined): TemplateResult | typeof nothing => {
-      if (place) return listHeading(t(hass, placeName(place)), true);
+      if (place) return listHeading(placeName(hass, context.config, place), true);
       if (!byHand) return nothing;
       const isToldByHeader = placed.every(
         ({ place, topic }) =>
@@ -463,9 +472,14 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
       );
       const { hasHintsCard } = byHand;
       const told = hasHintsCard ? "found_no_tile_but_header_and_hints" : "found_no_tile_but_header";
-      return html`<p>${t(hass, isToldByHeader ? told : "found_no_tile")}</p>`;
+      const pages = {
+        security: nameOfTopic(hass, context.config, "security"),
+        household: nameOfTopic(hass, context.config, "household"),
+      };
+      return html`<p>${t(hass, isToldByHeader ? told : "found_no_tile", pages)}</p>`;
     };
     return html`${group("found_suggested", "found_suggested_note", suggested, this.leaveAll(context, view, suggested))}
+      ${group("found_rooms", "found_rooms_note", rooms)}
       <div class="group">
         ${listHeading(t(hass, "found_shown"))}
         ${shown.length === 0 ? html`<div class="surface empty">${t(hass, "found_none")}</div>` : nothing}
@@ -476,6 +490,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         )}
       </div>
       ${group("found_unsure", "found_unsure_note", unsure)}
+      ${group("found_feeds", "found_feeds_note", feeds)}
       ${group("found_sockets", "found_sockets_note", sockets)}
       ${
         leftOut.length === 0
@@ -545,7 +560,10 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   private stateOf({ hass, config, discovery }: Context, line: Target): LineState | undefined {
-    return line.subject && stateOf(hass, config, discovery, line.subject);
+    const { subject } = line;
+    if (!subject) return undefined;
+    const isMoving = subject.room && this.session?.isMoving(hass, subject.room.deviceId);
+    return stateOf(hass, config, discovery, subject, isMoving);
   }
 
   /** What applies to a line now, where that is no longer what its text says. */
@@ -562,7 +580,9 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     }
     if (state.is === before.is && state.isUsed === before.isUsed && state.option === before.option)
       return undefined;
-    return changedText(hass, discovery, subject, state, before);
+    if (subject.room && state.is === "accepted" && this.session!.isOnlyApplied(setKeys(line)))
+      return roomText(hass, context.config, subject.room, state, true);
+    return changedText(hass, context.config, discovery, subject, state, before);
   }
 
   /** Whether the last choice about it was not saved, also one about all suggestions. */
@@ -642,13 +662,14 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   private button(
-    { hass, isWaiting }: Context,
+    { hass, config, isWaiting }: Context,
     view: FoundView,
     target: Target,
     choice: Choice,
     id: string,
   ): TemplateResult {
-    const { label, text = t(hass, label), other, isPressed, isDisabled = false } = choice;
+    const { label, field, other, isPressed, isDisabled = false } = choice;
+    const text = field ? nameOfField(hass, config, field) : (choice.text ?? t(hass, label));
     const { name } = target;
     // Truly disabled, the button that was just pressed would lose the focus.
     const isKept = isDisabled && this.session!.pressed === id;
@@ -673,6 +694,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         void session.choose(this.hass!, choiceKey(target), choice.change, {
           setting: choice.setting,
           sets: setKeys(target),
+          move: choice.move,
         });
       }}
     >
@@ -687,12 +709,12 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     context: Context,
     view: FoundView,
     target: Target,
-    { asks }: Choice,
+    { asks, asksFor = "found_where" }: Choice,
     id: string,
     now?: string,
   ): TemplateResult | typeof nothing {
     if (!asks || !this.session!.opened.has(id)) return nothing;
-    const where = t(context.hass, "found_where");
+    const where = t(context.hass, asksFor);
     return html`<span class="choices answers" role="group" aria-label="${where} ${target.name}">
       <span class="texts">
         <span class="label" aria-hidden=${now === undefined ? nothing : "true"}>${where}</span>
@@ -713,14 +735,18 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     const { hass } = context;
     const isOpen = this.session!.opened.has(REST);
     const waiting = isOpen ? this.waitingNow(context, view) : undefined;
-    const rest = restOf(hass, view.discovery, this.session!.localize, waiting);
+    const rest = restOf(hass, view.discovery, this.session!.localize, waiting, context.config);
     if (!rest) return nothing;
     const addable = isOpen ? addableIn(hass, context.config) : undefined;
     return html`<ul class="surface" role="list">
       <li>${this.opener(REST, "mdi:counter", rest.title, t(hass, "found_rest_note"))}</li>
       ${
         addable
-          ? rest.sources.map((source) => this.restSource(context, view, source, addable))
+          ? repeat(
+              rest.sources,
+              ({ id }) => id,
+              (source) => this.restSource(context, view, source, addable),
+            )
           : nothing
       }
     </ul>`;
@@ -753,11 +779,12 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     return html`${this.restLine(name, count, this.button(context, view, { key, name, text: "" }, open, key))}
     ${
       this.session!.opened.has(key)
-        ? html`${devices
-            .slice(0, MAX_DEVICES)
-            .map((device) =>
+        ? html`${repeat(
+            devices.slice(0, MAX_DEVICES),
+            (device) => device.id,
+            (device) =>
               this.restItem(context, view, device, `rest ${id} ${device.id}`, { isDevice: true }),
-            )}
+          )}
           ${
             more > 0
               ? html`<li class="source device">
@@ -827,9 +854,12 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     const lines = session.linesToCopy(this.dashboard);
     if (messages.length === 0 && lines === undefined) return nothing;
     return html`<div class="problem">
-      <p role="alert">
-        ${lines === undefined ? `${t(hass, "save_failed")}: ${messages.join(" ")}` : t(hass, session.fileNote)}
-      </p>
+      ${
+        messages.length === 0
+          ? nothing
+          : html`<p role="alert">${t(hass, "save_failed")}: ${messages.join(" ")}</p>`
+      }
+      ${lines === undefined ? nothing : html`<p role="alert">${t(hass, session.fileNote)}</p>`}
       ${lines === undefined ? nothing : html`<pre tabindex="0">${lines}</pre>`}
     </div>`;
   }

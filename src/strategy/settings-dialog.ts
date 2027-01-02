@@ -4,7 +4,8 @@ import { SaveError, saveSettings } from "../core/dashboard-store";
 import { t } from "../core/i18n";
 import { HOME_PATH, navigate, TOPIC_PATHS } from "../core/navigate";
 import type { SavedSettings, SettingsSource } from "../core/saved-dashboard";
-import { mergeSettings } from "../core/settings-edit";
+import type { PageOrigins } from "../core/page-merge";
+import { saveEdited, type Attempt } from "../core/save-attempt";
 import type { HomeAssistant } from "../core/types";
 import { toYaml } from "../core/yaml";
 import { BackButton } from "../popup/back-button";
@@ -37,12 +38,73 @@ export class SettingsDialog extends LitElement {
     frameStyles,
     footerStyles,
     css`
+      dialog {
+        width: min(960px, calc(100vw - 48px));
+        height: min(820px, calc(100dvh - var(--edge-above) - var(--edge-below)));
+        max-height: none;
+        margin: max(var(--edge-above), calc((100dvh - 820px) / 2)) auto auto;
+      }
+      header {
+        flex: none;
+        border-bottom: 1px solid var(--fh-line);
+      }
       .body {
-        padding-bottom: 0;
+        flex: 1;
+        min-height: 0;
+        display: block;
+        padding: 12px 18px 20px;
+        overflow-y: auto;
+      }
+      .footer {
+        flex: none;
+        position: static;
+        max-height: 55%;
+        margin: 0;
+        padding: 12px 18px calc(18px + var(--popup-inset-below, 0px));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        border-top: 1px solid var(--fh-line);
       }
       /* Home Assistant's elements inside must not rise above the footer. */
       fh-settings-editor {
         isolation: isolate;
+      }
+      @media (min-width: 768px) {
+        .body {
+          padding: 0;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+        }
+        fh-settings-editor {
+          flex: 1;
+          min-height: 0;
+          height: 100%;
+        }
+      }
+      @media (max-width: 600px) {
+        dialog {
+          --popup-inset-below: var(--bar-below);
+          width: 100vw;
+          height: calc(100dvh - var(--edge-above));
+          max-height: none;
+          margin: var(--edge-above) 0 0;
+          border-radius: var(--fh-radius-popup) var(--fh-radius-popup) 0 0;
+        }
+        .body {
+          padding: 12px 18px 20px;
+        }
+      }
+      @media (max-height: 500px) {
+        header {
+          padding: 12px 18px 10px;
+        }
+        .footer {
+          padding: 10px 18px calc(12px + var(--popup-inset-below, 0px));
+        }
+        .footer pre {
+          max-height: 110px;
+        }
       }
     `,
   ];
@@ -63,6 +125,10 @@ export class SettingsDialog extends LitElement {
   source: SettingsSource = "strategy";
   /** Where to save, even if the page behind the dialog changes. */
   urlPath: string | null = null;
+  /** Of the own pages in `edited`. */
+  private pageOrigins: PageOrigins | undefined;
+  /** What was sent without an answer; nobody knows whether it was saved. */
+  private lost: Attempt | undefined;
   private path = "";
   private readonly backButton = new BackButton(() => this.requestClose());
 
@@ -164,15 +230,18 @@ export class SettingsDialog extends LitElement {
             this.yaml = "";
           }}
         ></fh-settings-editor>
-        ${this.footer(hass)}
       </div>
+      ${this.footer(hass)}
     </dialog>`;
   }
 
   /** Kept here until it is saved; Home Assistant would take the event for a change of its own. */
-  private onChange(event: CustomEvent<{ config: FullHouseConfig }>): void {
+  private onChange(
+    event: CustomEvent<{ config: FullHouseConfig; pageOrigins?: PageOrigins }>,
+  ): void {
     event.stopPropagation();
-    const { config } = event.detail;
+    const { config, pageOrigins } = event.detail;
+    this.pageOrigins = pageOrigins;
     const isSame = JSON.stringify(config) === JSON.stringify(this.opened);
     this.edited = isSame ? undefined : config;
   }
@@ -210,15 +279,18 @@ export class SettingsDialog extends LitElement {
     this.isSaving = true;
     this.message = "";
     this.yaml = "";
+    const options = { origins: this.pageOrigins, dashboard: this.urlPath };
     let strategy = edited;
+    let attempt: Attempt | undefined;
     try {
-      await saveSettings(
-        hass,
-        this.urlPath,
-        (saved) => (strategy = mergeSettings(saved, opened, edited)),
-      );
+      await saveSettings(hass, this.urlPath, (saved) => {
+        const next = saveEdited(saved, opened, edited, options, this.lost);
+        ({ attempt, settings: strategy } = next);
+        return strategy;
+      });
       this.remove();
     } catch (error) {
+      if (error instanceof SaveError && error.isAnswerLost) this.lost = attempt;
       if (error instanceof SaveError && error.reason === "yaml") {
         this.message = t(hass, error.block ? "yaml_settings" : "yaml_strategy");
         this.yaml = toYaml(error.block ?? { strategy });
@@ -255,13 +327,25 @@ export class SettingsDialog extends LitElement {
   }
 }
 
+const openDialog = (): SettingsDialog | null =>
+  host().querySelector<SettingsDialog>("fh-settings-dialog");
+
+/**
+ * Hands texts of Home Assistant that are loaded late to settings that are open. Other changes, such
+ * as those of states, would only draw everything again.
+ */
+export function updateSettings(hass: HomeAssistant): void {
+  const dialog = openDialog();
+  if (dialog?.hass && dialog.hass.localize !== hass.localize) dialog.hass = hass;
+}
+
 /** Opens the settings of the dashboard at `urlPath`. */
 export function openSettings(
   hass: HomeAssistant,
   urlPath: string | null,
   { config, source }: SavedSettings,
 ): void {
-  if (host().querySelector("fh-settings-dialog")) return;
+  if (openDialog()) return;
   const dialog = document.createElement("fh-settings-dialog") as SettingsDialog;
   Object.assign(dialog, { hass, urlPath, opened: config, source });
   host().appendChild(dialog);

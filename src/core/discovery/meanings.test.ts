@@ -7,6 +7,7 @@ const fact = (rest: Partial<Fact>): Fact => ({
   domain: "sensor",
   deviceClass: "",
   unit: "",
+  stateClass: "",
   options: [],
   features: 0,
   key: "",

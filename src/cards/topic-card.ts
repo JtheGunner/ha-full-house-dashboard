@@ -4,64 +4,67 @@ import { requireOption } from "../core/card-options";
 import { tileFor } from "../core/discovery/discovery";
 import type { Tile } from "../core/discovery/layout";
 import { EveryMinute } from "../core/every-minute";
-import { t } from "../core/i18n";
 import { TOPIC_PATHS } from "../core/navigate";
+import { nameOfPage } from "../core/page-names";
 import { modeOf, styleOf } from "../core/tokens";
 import { unsureOpenings } from "../core/topics/security";
 import { hasHints, watchedForHints } from "../core/topics/hints";
+import { dangerTellers } from "../core/topics/security";
 import { speaksOfBuilding, summaryOf, TOPIC_LOOKS, type ShownHints } from "../core/topics/summary";
 import { watchedIn } from "../core/topics/watched";
 import type { HomeAssistant } from "../core/types";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
+import { ReportWatch } from "./report-watch";
 
 export interface TopicCardConfig extends FullHouseCardConfig {
   topic: Tile["topic"];
 }
 
+/** The look of the tile of a topic, whatever it is about. */
+export const topicTileStyles = css`
+  .surface {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 14px;
+    padding: 16px;
+  }
+  .surface.quiet {
+    background: var(--fh-surface-rest);
+    box-shadow: var(--fh-shadow-rest);
+  }
+  /* One line each, so that the tile keeps its height whatever it says. */
+  .name,
+  .figure {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .figure {
+    margin: 2px 0;
+    font-size: 24px;
+    line-height: 1.2;
+    font-weight: var(--fh-weight-title);
+    letter-spacing: -0.02em;
+  }
+  .label {
+    min-height: 1.35em;
+  }
+  .warning .icon,
+  .warning .figure {
+    color: var(--fh-warning-text);
+  }
+`;
+
 /** A topic in one figure and one line; a tap for its page. */
 export class TopicCard extends FullHouseCard<TopicCardConfig> {
-  static override styles = [
-    cardStyles,
-    css`
-      .surface {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        gap: 14px;
-        padding: 16px;
-      }
-      .surface.quiet {
-        background: var(--fh-surface-rest);
-        box-shadow: var(--fh-shadow-rest);
-      }
-      /* One line each, so that the tile keeps its height whatever it says. */
-      .name,
-      .figure {
-        display: block;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .figure {
-        margin: 2px 0;
-        font-size: 24px;
-        line-height: 1.2;
-        font-weight: var(--fh-weight-title);
-        letter-spacing: -0.02em;
-      }
-      .label {
-        min-height: 1.35em;
-      }
-      .warning .icon,
-      .warning .figure {
-        color: var(--fh-warning-text);
-      }
-    `,
-  ];
+  static override styles = [cardStyles, topicTileStyles];
 
   constructor() {
     super();
     // A finished machine only reminds for a while.
     new EveryMinute(this);
+    new ReportWatch(this, (hass) => dangerTellers(this.home(hass), this.discovery(hass)));
   }
 
   override setConfig(config: TopicCardConfig): void {
@@ -102,7 +105,7 @@ export class TopicCard extends FullHouseCard<TopicCardConfig> {
     const { hass } = this;
     const tile = hass && this.tile(hass);
     if (!tile) return nothing;
-    const { name, icon } = TOPIC_LOOKS[tile.topic];
+    const { icon } = TOPIC_LOOKS[tile.topic];
     const now = new Date();
     const { figure, line, isWarning, isQuiet } = summaryOf(
       hass,
@@ -114,12 +117,12 @@ export class TopicCard extends FullHouseCard<TopicCardConfig> {
     );
     return html`<div
       class="surface ${isQuiet ? "quiet" : ""} ${isWarning ? "warning" : ""}"
-      style=${warningStyle(styleOf(this.dashboard), modeOf(hass))}
+      style=${warningStyle(styleOf(this.dashboard), modeOf(hass), this.dashboard.backgrounds)}
     >
       <span class="icon"><ha-icon .icon=${icon}></ha-icon></span>
       ${this.pageButton(
         TOPIC_PATHS[tile.topic],
-        html`<span class="name">${t(hass, name)}</span>
+        html`<span class="name">${nameOfPage(hass, this.dashboard, tile.topic)}</span>
           <span class="figure">${figure}</span>
           <span class="label">${line}</span>`,
       )}

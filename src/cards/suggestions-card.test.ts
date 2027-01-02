@@ -3,11 +3,12 @@ import { lampWithSwitch, LIGHT_PAIRS, PAIR, type FixtureEntity } from "../../tes
 import { adminOf } from "../../test/found";
 import { light, many, reading } from "../../test/homes/parts";
 import { find, findAll, mount, textOf, withState } from "../../test/mount";
+import { person } from "../../test/presence";
 import { topicHass } from "../../test/topics";
 import type { FullHouseConfig } from "../core/config";
 import { markGenerated } from "../core/saved-dashboard";
 import { forgetDashboards } from "../core/shown-dashboard";
-import { chooseField, chooseSource } from "../core/topics-edit";
+import { chooseSource } from "../core/topics-edit";
 import type { HomeAssistant } from "../core/types";
 import { SuggestionsCard } from "./suggestions-card";
 
@@ -21,10 +22,14 @@ const sensor = (device: string, key: string, rest: Partial<FixtureEntity> = {}):
   platform: `mystery_${device}`,
   ...rest,
 });
-const health = [sensor("scale", "body_fat"), sensor("scale", "sleep")];
-const development = ["stars", "open_issues", "latest_release"].map((key) =>
-  sensor("code", key, { service: true }),
-);
+/** Of one of two people. */
+const health = [
+  sensor("scale", "body_fat"),
+  sensor("scale", "sleep"),
+  person("ada", "home"),
+  person("ben", "home"),
+];
+const environment = [sensor("station", "pollen")];
 const energy = many(3, (index) => reading("power", `meter_${index}`));
 
 /** All of one integration, so they are one question. */
@@ -85,10 +90,10 @@ afterEach(() => {
 describe("fh-suggestions-card", () => {
   it.each([
     ["en", health, "1 suggestion"],
-    ["en", [...health, ...development, ...energy], "3 suggestions"],
+    ["en", [...health, ...environment, ...energy], "3 suggestions"],
     ["en", meters, "1 suggestion"],
     ["de", health, "1 Vorschlag"],
-    ["de", [...health, ...development, ...energy], "3 Vorschläge"],
+    ["de", [...health, ...environment, ...energy], "3 Vorschläge"],
   ])("says in %s how many are open", async (language, entities, text) => {
     const element = await card(home(entities, language));
     expect(element.hidden).toBe(false);
@@ -131,7 +136,7 @@ describe("fh-suggestions-card", () => {
   });
 
   it("waits for the saved settings, which can leave everything out", async () => {
-    const left = chooseField({ type: "custom:full-house" }, "health", "leave_out");
+    const left = chooseSource({ type: "custom:full-house" }, "scale", "leave_out");
     const views = [{ path: "home" }, { path: "topic-found" }];
     for (const [full_house, isHidden] of [
       [left, true],
@@ -164,7 +169,7 @@ describe("fh-suggestions-card", () => {
   });
 
   it("appears when a choice elsewhere is taken back", async () => {
-    const left = chooseField({ type: "custom:full-house" }, "health", "leave_out");
+    const left = chooseSource({ type: "custom:full-house" }, "scale", "leave_out");
     const element = await card(home(health), { dashboard: generated(left) });
     const told = toldBy(element);
     expect(element.hidden).toBe(true);
