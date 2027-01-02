@@ -1,3 +1,4 @@
+import { posix } from "node:path";
 import { describe, expect, it } from "vitest";
 import { guard, type ChangedFile, type Review } from "../../scripts/nightwatch/guard";
 
@@ -360,7 +361,7 @@ describe("a repair is let through when it", () => {
       rejections: [],
       flags: [
         expect.stringContaining("setup of the tests"),
-        `${path}:3 reaches for the computer it runs on: export const write = () => store(process.env.PORT);`,
+        expect.stringContaining(`${path}:3 uses`),
       ],
     });
     const slower = before.replace("180_000", "600_000");
@@ -448,21 +449,68 @@ export function open(hass) {
     expect(flags.join("\n")).toContain(`${SOURCE}:7`);
   });
 
-  it("but not what every file here does", () => {
+  it.each([
+    ["a tool of the tests", 'import { chromium } from "@playwright/test";'],
+    ["another part of the test runner", 'import { vi } from "vitest";'],
+    ["a part of Lit", 'import { html } from "lit";'],
+    ["raw HTML of Lit", 'import { unsafeHTML } from "lit/directives/unsafe-html.js";'],
+    ["all of a package", 'import * as all from "lit/static-html.js";'],
+    ["a package for its effect", 'import "lit";'],
+    ["all of a package, handed on", 'export * from "lit";'],
+    ["a module as a value", 'import all = require("lit");'],
+    ["a file that is no source", 'import worker from "./worker.js?worker&inline";'],
+  ])("such as a new import: %s", (_, line) => {
+    for (const path of [SOURCE, "src/a.test.ts"])
+      expect(guard([change(path, before, `${line}${before}`)]).flags.join("\n")).toContain(
+        `${path}:1`,
+      );
+  });
+
+  it("such as an import of a file that is new as well, but not of one that was there", () => {
+    const other = change("src/core/other.ts", undefined, "export const a = 1;");
+    const isShown = (line: string): boolean =>
+      guard([change(SOURCE, before, `${line}${before}`), other])
+        .flags.join("\n")
+        .includes(`${SOURCE}:1`);
+    const from = posix.relative(posix.dirname(SOURCE), "src/core/other");
+    expect(isShown(`import { a } from "${from.startsWith(".") ? from : `./${from}`}";`)).toBe(true);
+    expect(isShown('import { a } from "./known";')).toBe(false);
+  });
+
+  it.each([
+    ["a name in brackets", 'const a = globalThis["Date"];'],
+    ["a usual word in brackets", 'const a = hass["view"];'],
+    ["a variable in brackets", "const a = hass[shown];"],
+    ["a name taken out of an object", "const { view } = hass;"],
+    ["a name taken out of it under another one", "const { view: { open: b } } = hass;"],
+    ["a name that is made while taking it out", "const { [shown]: a } = hass;"],
+    ["a name taken out of it later", "let a; ({ view: a } = hass);"],
+    ["the window of an event", "const a = hass.view;"],
+    ["the window of a frame", "const a = hass.contentWindow;"],
+    ["a name that nobody has thought of", "const a = somethingNew;"],
+    ["a global name that is hidden elsewhere", "function b(fetch) { return fetch; } fetch(shown);"],
+    ["a global name that is only announced", "declare const fetch: any; fetch(shown);"],
+    ["what the module knows about itself", "const a = import.meta;"],
+    ["what cannot be read", "const = ;"],
+  ])("such as %s", (_, code) => {
+    expect(flagsFor(SOURCE, "return hass", `${code}\n  return hass`)).toMatch(
+      new RegExp(`${SOURCE.replaceAll(".", "\\.")}:4`),
+    );
+  });
+
+  it("but not what is made of the same names as before, types, or plain values", () => {
     const code = [
-      'import { html } from "lit";',
-      'import { repeat } from "lit/directives/repeat.js";',
-      'export const texts = { day: "Date" };',
-      "export const shown = html`${this.opener(1)}`;",
-    ];
-    const { flags } = guard([change(SOURCE, before, [...code, before].join("\n"))]);
-    expect(flags).toEqual(["No test was added for the change"]);
-    const raw = `import { unsafeHTML } from "lit/directives/unsafe-html.js";\n${before}`;
-    expect(guard([change(SOURCE, before, raw)]).flags.join()).toContain("unsafeHTML");
+      "  const again = hass.show(shown);",
+      "  const sum: Window = Math.max(1, again[0]);",
+      '  const word = "Date";',
+    ].join("\n");
+    expect(flagsFor(SOURCE, "  return hass", `${code}\n  return hass`)).toBe(
+      "No test was added for the change",
+    );
   });
 
   it("but not what only stands in the body of such a place", () => {
-    const old = `${before}\nexport function later() {\n  if (Date.now() > 1) { go(1); }\n}`;
+    const old = `${before}\nexport function later(go) {\n  if (Date.now() > 1) { go(1); }\n}`;
     const { flags } = guard([change(SOURCE, old, old.replace("go(1)", "go(2)"))]);
     expect(flags).toEqual(["No test was added for the change"]);
   });

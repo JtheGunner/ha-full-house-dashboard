@@ -462,9 +462,12 @@ export function guard(changes: ChangedFile[], allowed: AllowedFiles = OWN_FILES)
   }
   const tests = reviewTests(changes, allowed.runners);
   const sources = reviewSources(changes);
+  const added = new Set(
+    changes.flatMap(({ path, before }) => (before === undefined ? [path] : [])),
+  );
   for (const { path, before = "", after = "" } of changes)
     if (CODE.test(path) && !BUILT.test(path))
-      for (const { line, what, code } of newPlaces(path, before, after))
+      for (const { line, what, code } of newPlaces(path, before, after, added))
         flags.push(`${path}:${line} ${what}: ${code}`);
   const hasSource = changes.some(({ path }) => /^src\//.test(path));
   const hasTest = changes.some(({ path }) => isTest(path));
