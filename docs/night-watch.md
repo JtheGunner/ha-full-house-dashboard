@@ -1,6 +1,6 @@
 # The night watch
 
-Every night the whole dashboard runs with the Home Assistant that is being made, and with every beta and release. What breaks is found, explained and repaired as a pull request before the version comes out.
+Runs the whole dashboard with the Home Assistant that is being made. What breaks is found, explained and repaired as a pull request before the version comes out. It is meant to run every night; so far it has no schedule and starts only by hand, see [On GitHub](#on-github).
 
 ```text
 builds -> watch -> judge -> cause -> repair -> report
@@ -13,21 +13,22 @@ builds -> watch -> judge -> cause -> repair -> report
 | judge  | `judge.ts`                    | Tells a break from a change that Home Assistant made on purpose, and from a failed run                                                          |
 | cause  | `cause.ts`                    | Halves the nights between the last good and the first bad build and names the commits                                                           |
 | repair | `repair.ts`                   | Lets Claude repair it in a worktree, checks the result with the new, the pinned and the lowest supported version, and turns down loosened tests |
-| report | `report.ts`                   | Writes what was found, repaired and is open, with pictures, duration and costs                                                                  |
+| report | does not exist yet            | Is to write what was found, repaired and is open, with pictures, duration and costs                                                             |
 
 The steps hand each other the types in `types.ts`. A **subject** is this dashboard or any other card, so that the steps can be tested with real breaks of other projects.
 
 ## Rules
 
 - A difference in the looks alone is not a break: Home Assistant changes its looks on purpose. A control that is there and does nothing is one.
-- A run that fails for another reason, such as a download, is repeated and never reported as a break.
+- A run that fails for another reason, such as a download, is repeated and never reported as a break. A break counts only when two runs that did not fail show it; three are made at most.
+- A browser test that fails with both builds shows nothing. It is named, in the verdict and in the pull request, and not counted as passed.
 - A repair counts only when the dashboard looks and reacts the same with the new and the lowest supported version (`hacs.json`). A loosened, skipped or deleted test turns it down.
 - The result is a pull request, always as a draft. **Every repair waits for the approval of the owner** before it goes to `main` and into a release. Nothing merges or releases by itself.
 - No data of a real home: only the invented home of the browser tests is shown, and its pictures are the only ones kept.
 
 ## Cause and repair
 
-`findCause` halves first between core and frontend, then the nights between the last good and the first bad build, and ranks the commits in between by what the finding names. A build that cannot be judged is passed over, never counted as good or bad.
+`findCause` halves first between core and frontend, then the nights between the last good and the first bad build, and ranks the commits in between by what the finding names. A build that cannot be judged is passed over, never counted as good or bad. Browser tests run in the search only when one of them was the break, and only those. The break is written down before the search begins. After an hour the search ends with the span that it has by then.
 
 `repair` goes through stages that hand each other only files (`stages.ts`), so that each can be a job of its own with its own rights:
 
@@ -58,13 +59,15 @@ A run of tests whose end does not fit its report, such as a signal or a code wit
 - what a function of ours that was there before does with what it is now given,
 - an own function or object that stands for something foreign since before the change, under another name,
 - a use of something that waits or sends by way of a package, whose name says nothing,
-- what only types say, for they are gone when it runs; and changes of files that are no code.
+- what only types say, for they are gone when it runs; and changes of files that are no code. The project brief and the changelog are flagged as a whole, for agents follow the one and the other becomes the notes of a release.
+
+The pull request lists every file that is changed.
 
 **Sandbox.** Everything that a repair contains runs through `confined-run.ts`: in a new folder with a copy of the source and a home folder of its own, which is the only place it can write to. It cannot read the home folder or any temporary folder, has no secrets and reaches no other computer. Whatever it starts ends with it, and only plain files are taken from it. A Mac uses `sandbox-exec` and `/usr/bin/python3`, Linux `bwrap` (package `bubblewrap`). Without one of them nothing is run. On a Mac it still reaches services of the same computer.
 
 **Costs.** Each attempt has a limit of 5 dollars and 40 minutes, a break three attempts and 15 dollars, a calendar month (UTC) 30 dollars. `budget.ts` writes each run to a file before it starts, with the most it may cost, and replaces that by the real costs afterwards. A run that could exceed the month or the break does not start. Each line has marks of its break: the build it began with and every thing it breaks. Runs within 60 days that share a mark are about the same break.
 
-**The pull request.** It is made so that the owner can decide in a few minutes: first what to look at, with the lines, then what broke, with pictures where the looks changed, what was changed in the words of Claude, the results for each version, and what the checks have shown and what not (`evidence.ts`). The pictures show Home Assistant before and after its change, without the repair. An `unclear` or `fine` verdict never leads to a repair.
+**The pull request.** It is made so that the owner can decide in a few minutes: first what to look at, with the lines, then what broke, with pictures where the looks changed, what was changed in the words of Claude, every changed file, the results for each version, and what the checks have reported and what they cannot show (`evidence.ts`). The finding, the pictures and every result come from jobs that ran Home Assistant and the repair. They are worded as reports, for they could be false. The title is made of letters, digits and a few harmless signs (`title.ts`), so that it gives GitHub no order. The pictures show Home Assistant before and after its change, without the repair. An `unclear` or `fine` verdict never leads to a repair.
 
 ## On GitHub
 
@@ -73,16 +76,20 @@ A run of tests whose end does not fit its report, such as a signal or a code wit
 1. creates an API key of Anthropic in a **workspace of its own with a limit of 30 dollars a month**. This is the limit that always holds, whatever goes wrong here;
 2. creates the environment `night-watch` (Settings → Environments), allows it **only for the branch `main`**, and puts the key there as the secret `ANTHROPIC_API_KEY`, not as a secret of the repository;
 3. allows GitHub Actions to create pull requests (Settings → Actions → General);
-4. keeps `main` protected: the ruleset that requires the checks stays on, and no app or workflow is on its list of those who may bypass it. `publish` may write to the repository, so this is what keeps a mistake there from `main`;
-5. starts it by hand, with `first-run` ticked the first time only.
+4. keeps `main` protected: the ruleset that requires the checks stays on, and no app or workflow is on its list of those who may bypass it. `publish` may write to the repository, so this is what keeps a mistake there from `main`. Add a ruleset for the tags `v*` as well that lets nobody but the owner create, move or delete one, for a tag makes a release;
+5. starts it by hand, with `first-run` ticked until a run has worked with the key.
 
-The environment has to exist **before** the first start, limited to `main`: GitHub makes a missing one by itself when a job names it, and that one is open to every branch. Until the key is there, the workflow can be tried without: `propose` then ends with an error and nothing is spent.
+The environment has to exist **before** the first start, limited to `main`: GitHub makes a missing one by itself when a job names it, and that one is open to every branch. Until the key is there, the workflow can be tried without: the first step of `propose` then ends the job and says what is missing. Such a run has spent nothing and does not stop the next one.
 
-**The key.** Claude reads what others wrote, such as release notes and changes, so it never gets the key. `key-proxy.ts` runs as another user of the computer, adds the key and lets through nothing but requests for messages to `api.anthropic.com`. `key-proxy-request.ts` names every field and kind of content that such a request may have, and builds the request that is sent on from those alone; anything else is refused and its name is in the log, above all what would make the API fetch an address or run a tool. Whoever asks has to know a word that is made for each run: Claude Code has it, the commands it runs do not. Claude has no web and may not read `/proc`, and its commands reach no other computer. They cannot write to the repository either, not even to the part that belongs to its worktree: git takes settings from there that can name programs. Before anything leaves the job, `key-scan.ts` looks for the key in every file and in the log: as it is, in base64, as hex, encoded for an address, and backwards. That is a second line of defence only: a key that is hidden in another way is not found.
+**The key.** Claude reads what others wrote, such as release notes and changes, so it never gets the key. `key-proxy.ts` runs as a user of its own, adds the key and lets through nothing but requests for messages to `api.anthropic.com`. `key-proxy-request.ts` names every field and kind of content that such a request may have, and builds the request that is sent on from those alone; anything else is refused and its name is in the log, above all what would make the API fetch an address or run a tool. Whoever asks has to know a word that is made for each run: Claude Code has it, the commands it runs do not. Claude has no web and may not read `/proc`, and its commands reach no other computer. They cannot write to the repository either, not even to the part that belongs to its worktree: git takes settings from there that can name programs. Before anything leaves the job, `key-scan.ts` looks for the key in every file and in the log: as it is, in base64, as hex, encoded for an address, and backwards. That is a second line of defence only: a key that is hidden in another way is not found.
 
-**The costs.** Before a request goes on, the proxy sets aside the most that it can cost, and refuses it when a run could exceed 5 dollars with it. It counts a token for each byte, and 2,000 for what the API adds. Usual text has three or four bytes for a token, so a long conversation ends earlier than it would have to, but never costs more. What a request did cost takes the place of that amount once the API says so. `costs.ts` takes the record of the runs only from an earlier run of this workflow on `main` of this repository, and checks each line. Any job of a run could leave or replace that file, so the job `propose` writes its hash into its own log, and only that one counts. A record also has to go on from the one before it. When it is missing or not understood, nothing more is spent until a person has looked. The same holds for a run that is repeated: start a new one instead. To begin anew, delete the run that left no record, after looking up in the Console what it cost.
+**Should Claude get out of its sandbox**, it is a third user, `night-watch-claude`, which has no `sudo`, can get no other rights and cannot read the memory or the variables of the proxy, or of the program that runs the job and knows the key as well. It works in a copy of the repository. It can write to no program that runs later: those, and Node itself, are copied to `/usr/lib/night-watch` before, where only root can write. All it starts is one group of processes, which is ended as a whole; when anything is left, the job fails. Then the proxy lets nothing more through and says what was spent, and `take.ts` takes what that user left: plain files only, and a record of the costs that goes on from the one before, is about this break and names no less than the proxy. Otherwise nothing leaves the job. A hole in Linux itself would still lead to the key; the limit of its workspace holds even then.
 
-**Where code of others runs.** Packages run code while they are installed, and Home Assistant is code of others itself. Both happen only in `watch` and `test`, which have no secret but a token that can read this public repository. The job with the key neither installs nor starts Home Assistant: Claude gets its source to read. In the others only the core is built from source, and six packages that nobody publishes ready to use (`BUILT_FROM_SOURCE` in `builds.ts`). Nothing is taken from a cache, and the versions of Node, uv and Claude Code are fixed, the latter with the hashes in `scripts/nightwatch/claude-code/`.
+**The costs.** Before a request goes on, the proxy sets aside the most that it can cost, and refuses it when a run could exceed 5 dollars with it. It counts a token for each byte, and 2,000 for what the API adds. Usual text has three or four bytes for a token, so a long conversation ends earlier than it would have to, but never costs more. What a request did cost takes the place of that amount once the API says so. `costs.ts` takes the record of the runs only from an earlier run of this workflow on `main` of this repository, and checks each line. Any job of a run could leave or replace that file, so the job `propose` writes its hash into its own log, and only that one counts. A record also has to go on from the one before it.
+
+A run in which `propose` was skipped, or in which the proxy never started, has spent nothing and is passed over. This is asked of GitHub for every attempt of a run. The search goes back 61 days, as long as a break is remembered. Any other run without a record, or with one that is not understood, ends it: nothing more is spent until a person has looked. To go on, delete the run that left no record, after looking up in the Console what it cost. A run that is repeated spends nothing either: start a new one instead. When no run has spent anything yet, `first-run` has to be ticked, so that a record that got lost is never taken for a beginning.
+
+**Where code of others runs.** Packages run code while they are installed, and Home Assistant is code of others itself. Both happen only in `watch` and `test`, which have no secret but a token that can read this public repository. The job with the key neither installs nor starts Home Assistant: Claude gets its source to read. In the others only the core is built from source, and six packages that nobody publishes ready to use (`BUILT_FROM_SOURCE` in `builds.ts`). Nothing is taken from a cache, neither here nor in the workflows whose checks decide about a merge (`ci.yaml`, `browser-tests.yaml`), and the versions of Node, uv and Claude Code are fixed, the latter with the hashes in `scripts/nightwatch/claude-code/`.
 
 **What the jobs hand over.** Every job can replace the files of another one. So each tells GitHub itself a hash of what it leaves (`handover.ts`), which no other job can change, and the next one compares. The patch, its hash and the built file come from `assemble`, where no code of others runs, and `publish` looks again at what the patch changes (`guard.ts`).
 
@@ -114,11 +121,12 @@ node scripts/nightwatch/builds.ts install nightly-20270101
 
 `list` names every night without a build and why, and fails when it is the last one. An older build is never taken instead.
 
-| Name                                 | What is installed                                                                |
-| ------------------------------------ | -------------------------------------------------------------------------------- |
-| `2026.12.2`, `2027.1.0b0`            | The release or beta from PyPI                                                    |
-| `nightly-20270101`                   | The core of that night with the newest frontend that was ready when it was built |
-| `nightly-20270101+frontend-20261230` | The same core with the frontend that `nightly-20261230` has; also with a release |
+| Name                                   | What is installed                                                                |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
+| `2026.12.2`, `2027.1.0b0`              | The release or beta from PyPI                                                    |
+| `nightly-20270101`                     | The core of that night with the newest frontend that was ready when it was built |
+| `nightly-20270101+frontend-20261230`   | The same core with the frontend that `nightly-20261230` has; also with a release |
+| `nightly-20270101+frontend-20261125.5` | The same core with a released frontend from PyPI; also with a release            |
 
 - GitHub keeps the files of a night for about 90 days. A nightly needs the GitHub CLI (`gh`), signed in.
 - Only what Home Assistant built itself from its branch `dev` is installed, never a build of a pull request, and only when its checksum is right.
