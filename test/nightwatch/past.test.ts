@@ -28,6 +28,11 @@ interface Night {
   job?: string;
 }
 
+interface Limits {
+  clock?: () => number;
+  onAsk?: (milliseconds?: number) => void;
+}
+
 describe("the nights before, as GitHub has them", () => {
   let folder: string;
   let asked: string[];
@@ -46,13 +51,14 @@ describe("the nights before, as GitHub has them", () => {
     execFileSync("zip", ["-q", "-X", "night.zip", "night.json"], { cwd: folder });
     return readFileSync(join(folder, "night.zip"));
   };
-  const read = (nights: Night[], now = NOW) => {
+  const read = (nights: Night[], now = NOW, limits: Limits = {}) => {
     const archives = new Map(
       nights.flatMap(({ day, record }) => (record ? [[day, archiveOf(record)] as const] : [])),
     );
     const json = (value: object): Buffer => Buffer.from(JSON.stringify(value));
-    const api = (path: string): Buffer => {
+    const api = (path: string, milliseconds?: number): Buffer => {
       asked.push(path);
+      limits.onAsk?.(milliseconds);
       if (path.includes("/workflows/"))
         return json({
           workflow_runs: nights.map(({ day, run }) => ({
@@ -86,7 +92,7 @@ describe("the nights before, as GitHub has them", () => {
         artifacts: archive ? [{ ...artifact, workflow_run: from, ...night.artifact }] : [],
       });
     };
-    return earlierNights({ repository: "a/b", runId: 99, now, api });
+    return earlierNights({ repository: "a/b", runId: 99, now, api, clock: limits.clock });
   };
 
   it("are those of this workflow on main, the oldest first, with what the next one needs", () => {
@@ -179,6 +185,44 @@ describe("the nights before, as GitHub has them", () => {
       const first = { ...against(7, PINNED), run: { created_at: "2027-02-07T05:10:00Z" } };
       expect(baseAfter([against(14, PINNED), ...open, first, ...BEGIN])).toBe(nightly(5));
     });
+  });
+
+  it("are read for five minutes at most, and the rest is said to be unknown", () => {
+    let time = 0;
+    const given: number[] = [];
+    // Nights that do not say whether a break was open before them.
+    const nights = [9, 8, 7, 6, 5, 4, 3].map((day) => ({
+      ...{ day, record: recordOf(day, { builds: { before: "2027.1.0", after: nightly(day) } }) },
+    }));
+    const found = read(nights, NOW, {
+      clock: () => time,
+      onAsk: (milliseconds) => {
+        given.push(milliseconds!);
+        time += 30_000;
+      },
+    });
+    // The list, then four answers for each.
+    expect(asked).toHaveLength(10);
+    expect(given).toEqual(asked.map((_, index) => (10 - index) * 30_000));
+    expect(found.nights.map(({ builds }) => builds.after)).toEqual([nightly(8), nightly(9)]);
+    expect(found.notes).toEqual([expect.stringMatching(/^The time .* was up after 2 of 7 /)]);
+    expect(found.notes[0]).toContain("whether a break was open before them is not known");
+  });
+
+  it("do not blame a night for the end of that time", () => {
+    let time = 0;
+    const nights = [9, 8].map((day) => ({ day, record: recordOf(day) }));
+    const { notes } = read(nights, NOW, {
+      clock: () => time,
+      onAsk: () => {
+        if (asked.length < 7) return;
+        time = 300_000;
+        throw new Error("GitHub does not answer: ETIMEDOUT");
+      },
+    });
+    expect(notes).toEqual([expect.stringMatching(/^The time .* was up after 1 of 2 /)]);
+    // A nightly was fine against a nightly, so none was open.
+    expect(notes[0]).not.toContain("whether a break was open");
   });
 
   it("are none when GitHub does not answer, which stops nothing", () => {

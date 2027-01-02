@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { askGitHub } from "../../scripts/nightwatch/artifacts";
 import { run } from "../../scripts/nightwatch/command";
 import { serveGitHub } from "./fake-github";
 
@@ -8,7 +9,10 @@ const PROGRAM = join(import.meta.dirname, "../../scripts/nightwatch/github-answe
 
 describe("an answer of GitHub", () => {
   let close = (): void => {};
-  afterEach(() => close());
+  afterEach(() => {
+    close();
+    vi.unstubAllEnvs();
+  });
   const ask = async (path: string, answers: Record<string, string>, more: object = {}) => {
     const github = await serveGitHub(answers);
     ({ close } = github);
@@ -27,6 +31,16 @@ describe("an answer of GitHub", () => {
   it("can lie elsewhere, where nobody gets the token", async () => {
     const { code, stdout } = await ask("repos/a/b/logs", { "/logs": LOG });
     expect({ code, stdout }).toEqual({ code: 0, stdout: LOG });
+  });
+
+  it("is waited for no longer than is asked for", async () => {
+    const github = await serveGitHub({ "/repos/a/b/x": "late" });
+    ({ close } = github);
+    for (const [name, value] of Object.entries(github.environment)) vi.stubEnv(name, value);
+    // The server is in this process, which waits, so it never answers.
+    const start = Date.now();
+    expect(() => askGitHub("repos/a/b/x", 1_000)).toThrow(/does not answer repos.*ETIMEDOUT/);
+    expect(Date.now() - start).toBeLessThan(60_000);
   });
 
   it("is missing with its reason, and without the token", async () => {

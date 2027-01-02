@@ -16,12 +16,13 @@ const LARGEST_FILE = 1024 * 1024;
 const NAMED =
   /^\uFEFF?\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z (night-watch-[a-z]+) ([0-9a-f]{64})\r?$/;
 
-/** Asks GitHub and gives back what it answers, which may be a file. */
-export type Api = (path: string) => Buffer;
-export const askGitHub: Api = (path) => {
+/** Asks GitHub and gives back what it answers, which may be a file. On request it waits no longer than that. */
+export type Api = (path: string, milliseconds?: number) => Buffer;
+export const askGitHub: Api = (path, milliseconds) => {
   const program = fileURLToPath(new URL("./github-answer.ts", import.meta.url));
   const { status, stdout, stderr, error } = spawnSync(process.execPath, [program, path], {
     maxBuffer: 64 * LARGEST_FILE,
+    timeout: milliseconds,
   });
   if (status === 0) return stdout;
   const why = error?.message ?? String(stderr).trim().slice(0, 500);
