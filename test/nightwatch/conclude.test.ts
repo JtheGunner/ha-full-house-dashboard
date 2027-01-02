@@ -77,6 +77,26 @@ describe("the parts of the checks", () => {
     expect(objections).toEqual(change.objections);
   });
 
+  it("leave it to a person when there is a new doubt about the looks, and nothing else", () => {
+    const objections = [{ text: "With it: a new doubt", isForPerson: true }];
+    const change = { result: "unclear" as const, objections, doubts: ["form field entity"] };
+    const results = withChange("looks-1", change);
+    expect(readPartResult(JSON.stringify(results[1]))).toEqual(results[1]);
+    const checked = conclude(ASSEMBLED, results, { shares: 2 });
+    expect(checked.objections).toEqual(objections);
+    // It is not said to work.
+    expect(checked.checkedWith[0]).toEqual({ build: VERSIONS[0], result: "unclear" });
+    for (const other of [
+      { ...change, doubts: [] },
+      { ...change, objections: [] },
+      { ...change, result: "broken" as const },
+    ]) {
+      const { objections: all } = conclude(ASSEMBLED, withChange("looks-1", other), { shares: 2 });
+      expect(all.some(({ isForPerson }) => !isForPerson)).toBe(true);
+    }
+    expect(() => readPartResult(JSON.stringify({ ...results[1], doubts: [1] }))).toThrow();
+  });
+
   it("turn the repair down when nobody says that its own browser tests pass", () => {
     const assembled = { ...ASSEMBLED, ownTests: ["test/e2e/home.spec.ts"] };
     const objections = [{ text: "maybe", isForPerson: true }];

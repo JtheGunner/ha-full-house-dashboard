@@ -19,7 +19,13 @@ import { publish } from "../../scripts/nightwatch/publish";
 import { repair, type RepairTarget } from "../../scripts/nightwatch/repair";
 import { hashOf, load, type Checked } from "../../scripts/nightwatch/stages";
 import type { BrowserTest, BrowserTestRun } from "../../scripts/nightwatch/playwright-tests";
-import type { Cause, Comparison, Repair, Verdict } from "../../scripts/nightwatch/types";
+import type {
+  Cause,
+  Comparison,
+  Difference,
+  Repair,
+  Verdict,
+} from "../../scripts/nightwatch/types";
 import { buildOf, MISSING_PICKER, SUBJECT } from "./builds";
 
 const [GOOD, BAD] = [buildOf("nightly-20261230"), buildOf("nightly-20270101")];
@@ -118,6 +124,7 @@ async function repairWith(
   more: {
     target?: Partial<RepairTarget>;
     answer?: Partial<Answer>;
+    verdict?: Verdict;
   } = {},
 ): Promise<Trial> {
   const requests: Request[] = [];
@@ -185,7 +192,7 @@ async function repairWith(
     browser: async () => ({ url: "ws://127.0.0.1:1", stop: () => undefined }),
     ...more.target,
   };
-  return { result: await repair(BREAK, CAUSE, target), requests, compared };
+  return { result: await repair(more.verdict ?? BREAK, CAUSE, target), requests, compared };
 }
 
 const change = (path: string, from: string, to: string) => (folder: string) =>
@@ -309,6 +316,51 @@ describe("a repair", () => {
     const { result } = await repairWith([repaired], { target: { judge } });
     expect(result.rejected).toBeUndefined();
     expect(result.attempts).toBe(1);
+  });
+});
+
+describe("a doubt", () => {
+  const DOUBT: Difference = {
+    ...{ kind: "reaction", aspect: "field", where: "desktop: editor: form field entity" },
+    ...{ before: "changes the configuration", after: "does nothing" },
+  };
+  const OTHER = { ...DOUBT, where: "desktop: editor: form field name" };
+  /** The new build leaves these doubts with the repair. */
+  const repairWithDoubts = async (known: Difference[], found: Difference[]) => {
+    let runs = 0;
+    const { result } = await repairWith([repaired], {
+      verdict: { ...BREAK, doubts: known },
+      target: {
+        attempts: 1,
+        judge: (comparison) => {
+          runs += 1;
+          const doubts = comparison.after.id === BAD.id ? found : [];
+          const isOpen = doubts.length > 0;
+          return {
+            ...{ comparison, result: isOpen ? "unclear" : "fine", reasons: [], explanation: "" },
+            ...(isOpen && { doubts }),
+          };
+        },
+      },
+    });
+    return { result, runs };
+  };
+
+  it("that was there before the repair does not count against it", async () => {
+    const { result, runs } = await repairWithDoubts([DOUBT], [DOUBT]);
+    expect(result.rejected).toBeUndefined();
+    expect(result.checkedWith[0]).toEqual({ build: BAD.id, result: "fine" });
+    // Nothing failed, so nothing is repeated.
+    expect(runs).toBe(3);
+  });
+
+  it("that is new leaves the repair to a person, with its name", async () => {
+    const { result } = await repairWithDoubts([DOUBT], [DOUBT, OTHER]);
+    expect(result.needsPerson).toBe(true);
+    expect(result.rejected).toContain(OTHER.where);
+    expect(result.rejected).not.toContain(DOUBT.where);
+    expect(result.details).toHaveLength(3);
+    expect(git("rev-parse", "fix/picker")).toBe(result.commit);
   });
 });
 

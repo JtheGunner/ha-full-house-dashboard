@@ -118,6 +118,10 @@ export const isBreak = (difference: Difference): boolean =>
 export const isDoubt = (difference: Difference): boolean =>
   difference.aspect === "field" && !isBreak(difference);
 
+/** Nothing is known of it. One that only leaves doubts did run to its end. */
+export const hasFailed = ({ result, doubts = [] }: Verdict): boolean =>
+  result === "unclear" && !doubts.length;
+
 const count = (number: number, one: string, many: string): string =>
   `${number} ${number === 1 ? one : many}`;
 

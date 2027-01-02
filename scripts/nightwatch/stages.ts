@@ -102,6 +102,8 @@ export interface PartResult {
   ownTestsPassed?: true;
   /** Those of them that were skipped while they ran, so nothing is known about what they test. */
   ownTestsSkipped?: string[];
+  /** What may be broken with the repair and was not in doubt before. Nothing else is then. */
+  doubts?: string[];
 }
 
 /** What the second stage leaves for one base. */

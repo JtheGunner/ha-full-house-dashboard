@@ -31,9 +31,9 @@ const cut = (text: string, limit: number): string =>
  * Text of others in a pull request: as code, so that it mentions nobody, links no issue of another
  * project and brings no formatting along.
  */
-const asCode = (text: string, limit = CODE_LIMIT): string =>
+export const asCode = (text: string, limit = CODE_LIMIT): string =>
   `\`${cut(showHidden(text.replace(/[`|\s]+/g, " ").trim()), limit) || "nothing"}\``;
-const asBlock = (text: string): string =>
+export const asBlock = (text: string): string =>
   `~~~text\n${cut(showHidden(text), BLOCK_LIMIT).replaceAll("~~~", "~ ~ ~")}\n~~~`;
 
 const PLACE = /^(\S+):(\d+) /;
@@ -229,6 +229,14 @@ export function describePullRequest(
         [...skippedWith].map(
           ([name, builds]) =>
             `- What ${asCode(name)} tests: the repair adds or changes it, and it was skipped with ${builds.join(", ")}.`,
+        ),
+        TESTS_SHOWN,
+        "They are in the files of the run.",
+      ),
+      ...shorten(
+        (verdict.doubts ?? []).map(
+          ({ where }) =>
+            `- Whether ${asCode(where)} still works: it was in doubt before the repair as well.`,
         ),
         TESTS_SHOWN,
         "They are in the files of the run.",

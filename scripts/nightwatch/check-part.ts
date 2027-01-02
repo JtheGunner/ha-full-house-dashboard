@@ -4,7 +4,9 @@ import { commitIn, withWorktrees, type CheckOptions } from "./check.ts";
 import { run as runCommand } from "./command.ts";
 import { parsePart } from "./conclude.ts";
 import { jobsWith, unconfined, type RunJob } from "./confined-run.ts";
+import { identityOf } from "./difference.ts";
 import type { ChangedFile } from "./guard.ts";
+import { hasFailed } from "./judge.ts";
 import {
   isTakenFromBefore,
   lostTests,
@@ -34,7 +36,7 @@ import {
   type Objection,
   type PartResult,
 } from "./stages.ts";
-import type { Build, Subject, Verdict } from "./types.ts";
+import type { Build, Difference, Subject, Verdict } from "./types.ts";
 import { changesSince, type Git, type Worktree, type worktreesOf } from "./worktrees.ts";
 
 /** Environments of builds that have been started once, see `warmUp`. */
@@ -55,7 +57,7 @@ async function restoreTests(git: Git, base: string, changes: ChangedFile[]): Pro
 /** Compares until the result is clear, which a download or a busy computer can prevent. */
 async function settle(compareOnce: (round: number) => Promise<Verdict>): Promise<Verdict> {
   let last = await compareOnce(1);
-  for (let round = 2; last.result === "unclear" && round <= COMPARISONS; round += 1)
+  for (let round = 2; hasFailed(last) && round <= COMPARISONS; round += 1)
     last = await compareOnce(round);
   return last;
 }
@@ -188,7 +190,11 @@ interface Pair {
   reference: Build;
 }
 
-async function compareLooks(bench: Bench, { build, reference }: Pair): Promise<Found> {
+async function compareLooks(
+  bench: Bench,
+  { build, reference }: Pair,
+  doubtsBefore: Difference[],
+): Promise<Found> {
   const { options, output } = bench;
   const { subject, repository } = options;
   const bundle = relative(resolve(repository), resolve(subject.bundle));
@@ -197,8 +203,20 @@ async function compareLooks(bench: Bench, { build, reference }: Pair): Promise<F
     const folder = join(output, `${build.id}-${round}`);
     return options.judge(await options.compare(subject, reference, build, folder, shown));
   });
-  const { result } = verdict;
-  return { result, objections: result === "fine" ? [] : [{ text: describe(build, verdict) }] };
+  const { result, doubts = [] } = verdict;
+  if (result === "fine") return { result, objections: [] };
+  if (result === "broken" || hasFailed(verdict))
+    return { result, objections: [{ text: describe(build, verdict) }] };
+  // Nothing is broken. What was in doubt before the repair is not its fault.
+  const known = new Set(doubtsBefore.map(identityOf));
+  const added = doubts.filter((doubt) => !known.has(identityOf(doubt)));
+  if (!added.length) return { result: "fine", objections: [] };
+  const lines = added.map(({ where, before, after }) => `${where}: ${before} -> ${after}`);
+  const text = `With Home Assistant ${build.id} the repair leaves doubts that were not there before:\n  ${lines.join("\n  ")}`;
+  return {
+    ...{ result, objections: [{ text, isForPerson: true }] },
+    doubts: added.map(({ where }) => where),
+  };
 }
 
 async function compareTests(bench: Bench, pair: Pair, share: number): Promise<Found> {
@@ -334,7 +352,7 @@ export const checkPart = (
     await warmUp(bench, [...new Set([pair.reference, build])]);
     return answer(
       part.kind === "looks"
-        ? await compareLooks(bench, pair)
+        ? await compareLooks(bench, pair, verdict.doubts ?? [])
         : await compareTests(bench, pair, part.share),
     );
   });

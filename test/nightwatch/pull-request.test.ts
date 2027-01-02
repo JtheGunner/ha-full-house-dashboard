@@ -104,6 +104,13 @@ describe("the pull request", () => {
     );
   });
 
+  it("names what was in doubt before the repair", () => {
+    const doubts = [{ ...MISSING_PICKER, where: "form field entity" }];
+    const { body } = describePullRequest({ ...VERDICT, doubts }, CAUSE, REPAIR, DETAILS);
+    const [, notShown = ""] = body.split("## Not shown");
+    expect(notShown).toContain("- Whether `form field entity` still works: it was in doubt");
+  });
+
   it("begins with what the owner decides by, and says that it waits for that", () => {
     const { body } = describePullRequest(VERDICT, CAUSE, REPAIR, DETAILS);
     const headings = [...body.matchAll(/^## (.*)$/gm)].map(([, heading]) => heading);

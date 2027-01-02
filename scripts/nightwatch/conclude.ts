@@ -42,6 +42,7 @@ const FIELDS = [
   "failsWithBoth",
   "ownTestsPassed",
   "ownTestsSkipped",
+  "doubts",
 ];
 const MOST_OBJECTIONS = 100;
 const MOST_TESTS = 100_000;
@@ -63,7 +64,7 @@ const areNames = (value: unknown): value is string[] =>
 export function readPartResult(source: string): PartResult {
   const found = (JSON.parse(source) ?? {}) as Partial<Record<keyof PartResult, unknown>>;
   const { part, sha256, objections, result, tests, ownTestsPassed } = found;
-  const { failsWithBoth = [], ownTestsSkipped = [] } = found;
+  const { failsWithBoth = [], ownTestsSkipped = [], doubts = [] } = found;
   const isKnown =
     hasOnly(found, FIELDS) &&
     typeof part === "string" &&
@@ -74,6 +75,7 @@ export function readPartResult(source: string): PartResult {
     objections.every(isObjection) &&
     areNames(failsWithBoth) &&
     areNames(ownTestsSkipped) &&
+    areNames(doubts) &&
     [undefined, true].includes(ownTestsPassed as true | undefined) &&
     (result === undefined || RESULTS.includes(result as string)) &&
     (tests === undefined ||
@@ -88,11 +90,15 @@ function together(results: Verdict["result"][]): Verdict["result"] | undefined {
   return (["broken", "unclear", "fine"] as const).find((one) => results.includes(one));
 }
 
+/** Whether it ran to its end and only leaves new doubts about the looks, which a person decides about. */
+export const isInDoubt = ({ part, result, doubts = [] }: PartResult): boolean =>
+  result === "unclear" && doubts.length > 0 && parsePart(part).kind === "looks";
+
 /** Whatever a part objects to, or leaves out: only what came out as fine does not turn it down. */
-function objectionsOf({ part, result = "fine", objections }: PartResult): Objection[] {
+function objectionsOf(found: PartResult): Objection[] {
+  const { part, result = "fine", objections } = found;
   const isLeftToPerson =
-    result === "broken" &&
-    parsePart(part).kind === "tests" &&
+    ((result === "broken" && parsePart(part).kind === "tests") || isInDoubt(found)) &&
     objections.length > 0 &&
     objections.every(({ isForPerson }) => isForPerson);
   const isSaid = objections.some(({ isForPerson }) => !isForPerson);
