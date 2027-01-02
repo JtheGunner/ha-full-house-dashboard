@@ -2107,13 +2107,13 @@ describe("the popup of a value that is kept to somebody", () => {
         key: "heart_rate",
         device: "radar",
         deviceName: "Radar",
-        state: "61",
+        state: "sixty-one",
       },
       { id: "binary_sensor.radar", key: "occupancy", device: "radar", deviceName: "Radar" },
     ]);
     const popup = await open(hass, { entityId: "sensor.radar_heart" });
     expect(findAll(popup, "fh-embedded-card, .foot, .controls")).toHaveLength(0);
-    expect(everythingIn(popup.shadowRoot!)).not.toContain("61");
+    expect(everythingIn(popup.shadowRoot!)).not.toContain("sixty-one");
   });
 });
 

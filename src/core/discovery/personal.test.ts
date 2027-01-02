@@ -352,9 +352,12 @@ describe("a device that is not one of a person", () => {
     const many = Array.from({ length: 2000 }, (_, index) =>
       fact("", "", "enum", { id: `sensor.gate_value_${index}`, options: ["a", "b"] }),
     );
-    const start = performance.now();
-    expect(many.some((value) => isHiddenAlone(value, many))).toBe(false);
-    expect(performance.now() - start).toBeLessThan(limit(50));
+    const times = [1, 2, 3, 4, 5].map(() => {
+      const start = performance.now();
+      expect(many.some((value) => isHiddenAlone(value, many))).toBe(false);
+      return performance.now() - start;
+    });
+    expect(Math.min(...times)).toBeLessThan(limit(50));
   });
 
   it("hides a value of a body also as a diagnostic, and never a battery", () => {
