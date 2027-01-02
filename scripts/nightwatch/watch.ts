@@ -5,7 +5,7 @@ import { browserTests } from "./browser-tests.ts";
 import { differencesBetween, identityOf } from "./difference.ts";
 import { installBuild } from "./builds.ts";
 import { HAND_MADE } from "./hand-made.ts";
-import { isBreak, judge } from "./judge.ts";
+import { isBreak, isDoubt, judge } from "./judge.ts";
 import { record } from "./record.ts";
 import { exitOnSignals } from "./stopping.ts";
 import type { Recording } from "./recording.ts";
@@ -77,7 +77,7 @@ async function compareTwice(
   const first = await watchBoth(subject, { before, after }, join(folder, "first"), repaired);
   let round = first;
   let { differences } = first;
-  if (round.failures.length || differences.some(isBreak)) {
+  if (round.failures.length || differences.some((one) => isBreak(one) || isDoubt(one))) {
     const isSecondChance = round.failures.length > 0;
     round = await watchBoth(subject, { before, after }, join(folder, "second"), repaired);
     if (isSecondChance) differences = round.differences;

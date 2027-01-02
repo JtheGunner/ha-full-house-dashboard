@@ -72,8 +72,20 @@ describe("the judge", () => {
   });
 
   it("takes a form as broken only when most of its fields do nothing", () => {
-    expect(resultOf("field", measured(10, 8))).toBe("fine");
     expect(resultOf("field", measured(10, 2))).toBe("broken");
+    expect(resultOf("field", measured(1, 0))).toBe("unclear");
+  });
+
+  it("keeps a single dead field as a doubt, whatever else there is", () => {
+    const field = difference("field", measured(1, 0));
+    const alone = judge(comparison([field, difference("colour")]));
+    expect(alone).toMatchObject({ result: "unclear", reasons: [], doubts: [field] });
+    expect(alone.explanation).toContain("perhaps a break that was missed");
+    const gone = difference("gone");
+    expect(judge(comparison([gone, field]))).toMatchObject({
+      ...{ result: "broken", reasons: [gone], doubts: [field] },
+    });
+    expect(judge(comparison([gone]))).not.toHaveProperty("doubts");
   });
 
   it("never reports a failed run as a break", () => {

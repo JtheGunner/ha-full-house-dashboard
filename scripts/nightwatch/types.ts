@@ -109,11 +109,14 @@ export interface Comparison {
  * `fine`: nothing changed, or only what Home Assistant changed on purpose around the subject.
  * `broken`: the subject looks or reacts worse; `reasons` says which differences say so.
  * `unclear`: the run itself failed, such as a download; it is run again and never reported as a break.
+ * Or there are `doubts` and nothing else: no alarm and no repair, but a person has to look.
  */
 export interface Verdict {
   comparison: Comparison;
   result: "fine" | "broken" | "unclear";
   reasons: Difference[];
+  /** What may be a break that was missed. Listed apart, whatever the result is, and never left out. */
+  doubts?: Difference[];
   explanation: string;
 }
 

@@ -87,8 +87,7 @@ const RULES: Record<Aspect, Rule> = {
   changed: always,
   // A press does what it did, and something else on top.
   added: always,
-  // Home Assistant builds these fields, and exchanges them with a new way to use them now and then. When
-  // most do nothing, it is the form that does not work.
+  // When most fields do nothing, it is the form that does not work. A single one is a doubt, see below.
   field: (difference) => {
     const { before, after } = measured(difference);
     return before >= 2 && after < before / 2;
@@ -111,6 +110,14 @@ const USUAL: Record<Difference["kind"], Aspect> = {
 export const isBreak = (difference: Difference): boolean =>
   RULES[difference.aspect ?? USUAL[difference.kind]](difference);
 
+/**
+ * A setting of the editor answered before and does not now. Home Assistant builds these fields, and may
+ * have changed how they are used: then nothing is broken. It may as well be a break that nobody would
+ * hear of, so a person has to look.
+ */
+export const isDoubt = (difference: Difference): boolean =>
+  difference.aspect === "field" && !isBreak(difference);
+
 const count = (number: number, one: string, many: string): string =>
   `${number} ${number === 1 ? one : many}`;
 
@@ -131,14 +138,22 @@ export function judge(comparison: Comparison): Verdict {
     return { comparison, result: "unclear", reasons: [], explanation };
   }
   const reasons = differences.filter(isBreak);
-  const others = differences.filter((difference) => !isBreak(difference));
+  const doubts = differences.filter(isDoubt);
+  const others = differences.filter((difference) => !isBreak(difference) && !isDoubt(difference));
+  const open = doubts.length
+    ? `\nTo be looked at, perhaps a break that was missed:\n${list(doubts)}`
+    : "";
   const notes = unseen.length ? `\nNot looked at: ${unseen.join("; ")}` : "";
   if (!reasons.length) {
     const changes = count(others.length, "change", "changes");
     const explanation = others.length
       ? `${changes} with ${after.id}, none of them a break:\n${list(others)}`
       : `The same with ${before.id} and ${after.id}`;
-    return { comparison, result: "fine", reasons, explanation: explanation + notes };
+    return {
+      ...{ comparison, result: doubts.length ? "unclear" : "fine", reasons },
+      ...(doubts.length && { doubts }),
+      explanation: explanation + open + notes,
+    };
   }
   // What is gone often explains the rest.
   const hints = others.filter(({ kind }) => kind === "missing");
@@ -147,5 +162,9 @@ export function judge(comparison: Comparison): Verdict {
     list(reasons),
     ...(hints.length ? [`Also gone, perhaps the reason:`, list(hints)] : []),
   ].join("\n");
-  return { comparison, result: "broken", reasons, explanation: explanation + notes };
+  return {
+    ...{ comparison, result: "broken", reasons },
+    ...(doubts.length && { doubts }),
+    explanation: explanation + open + notes,
+  };
 }

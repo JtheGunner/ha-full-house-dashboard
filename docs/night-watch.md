@@ -122,7 +122,9 @@ A subject can bring a second dashboard, `handMade`. Ours has one (`hand-made.ts`
 
 What looks like a break is watched again from the start, with both builds. Only what happens twice counts. The browser tests of this dashboard run last; a failed one is repeated, and then tried with the build before.
 
-A page is looked at after coming from another dashboard. While a page loads, the bundle and Home Assistant race: card-mod, for example, never styles a card that was drawn before it ran, so a page just loaded differs by luck. Of the direct load, only errors count and whether the subject appears.
+A page is looked at after coming from another dashboard. While a page loads, the bundle and Home Assistant race: card-mod, for example, never styles a card that was drawn before it ran, so a page just loaded differs by luck. The page itself is loaded three times in each build as well: errors, error cards, and cards without a size or their text count, but only what every load of the old build has and no load of the new one.
+
+After each press that called a service, and before each dashboard, the invented home is put back to how it was (`resetHome`), so that no step is judged by what another one left.
 
 ## Judging
 
@@ -131,7 +133,7 @@ A page is looked at after coming from another dashboard. While a page loads, the
 - **On purpose:** a variable of Home Assistant has another value, something is a little larger, moved along or is worded differently. Nobody is worse off.
 - **Broken:** something is gone, empty, cut, covered, unreadable or on top of something else; a colour that no variable of Home Assistant held is different; a variable that gave a colour is gone; a press does nothing, something else or more than before.
 - **Only a hint:** an element that the code names but does not show, or a CSS variable without a visible effect. Many cards know the old and the new way. It is mentioned, as it often explains a break.
-- **Unclear:** the run failed, or the subject did not even work with the build before.
+- **Unclear:** the run failed, or the subject did not even work with the build before. Also when a single setting of a card editor answered before and does not now, and nothing else is broken: Home Assistant builds these fields and may have changed how they are used. Such `doubts` are listed apart from the reasons, with pictures, whatever the result is. They raise no alarm and start no repair, but a person has to look. When more than half of the settings are dead, the form is broken.
 
 `announced` lists warnings of Home Assistant about the subject, which tell of breaks to come, and `unseen` what could not be looked at.
 
@@ -139,7 +141,6 @@ A page is looked at after coming from another dashboard. While a page loads, the
 
 - Only what the given dashboard shows is watched. A card that is configured in another way can break unseen.
 - At most fourteen controls (24 on the dashboard made by hand), six entities and two editors are tried per screen (`LIMITS` in `record.ts`).
-- What is wrong only on a page that was loaded directly, and is neither an error nor missing, goes unseen.
-- The home keeps the state that earlier presses left. After a break, or by luck, a later screen can therefore look different as well.
-- A single field of a card editor that does nothing is mentioned, but is no break: Home Assistant builds these fields.
+- On a page that was loaded directly, colours and places are not compared, and what is missing in only some loads goes unseen.
+- When a button of the invented home was last pressed is the one thing that is not put back.
 - Closed shadow roots, sounds, and what needs a real device, such as a camera stream, are not seen.

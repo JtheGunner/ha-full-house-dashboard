@@ -38,6 +38,8 @@ const LIMITS = {
   editors: 2,
   opened: 6,
 };
+/** How often a page is loaded directly: what comes first then is luck, see `enter`. */
+const LOADS = 3;
 const SHOW_TIMEOUT_MS = 40_000;
 const LONG_PRESS_MS = 800;
 
@@ -189,12 +191,13 @@ async function rememberOpened(
  * Puts the invented home back to how it was at the start. Otherwise a press is judged by what the ones
  * before it left: another lamp is first in a list, and a break shows in places it has nothing to do with.
  */
-async function resetHome({ client, page }: Session): Promise<void> {
+async function resetHome(session: Session): Promise<void> {
+  const { client, page } = session;
   const entries = await client.call<{ domain: string; entry_id: string }[]>("config_entries/get");
   for (const { domain, entry_id } of entries)
     if (domain.startsWith(HOME))
       await client.call("call_service", { ...RELOAD, service_data: { entry_id } });
-  await settle(page, 250, 1_500);
+  await settle(page, 400, 3_000);
 }
 
 /** Closes what was opened and comes back to the subject. */
@@ -300,13 +303,21 @@ async function explore(session: Session, rest: Look, unsteady: ReadonlySet<strin
     isPlain = false,
   ): Promise<void> => {
     const point = await page.evaluate((path) => window.nightWatch.pointOf(path), item.path);
-    if (!point) return;
+    if (!point) {
+      recording.unseen.push(`${place}: ${name} on ${item.path}, which was no longer there`);
+      return;
+    }
     const before = await look(page);
     const { effects, after } = await effectsAfter(session, before, () => act(point), unsteady);
     recording.reactions[`${place}: ${name} on ${item.path}`] = effects;
     if (isPlain) await rememberOpened(session, `${name} on ${item.path}`, rest, after);
     await restore(session, rest);
-    if (session.calls.length) await resetHome(session);
+    if (!session.calls.length) return;
+    await resetHome(session);
+    // The dashboard is drawn anew, as its entities were gone for a moment.
+    const isBack = async (): Promise<boolean> =>
+      (await look(page)).roots.length >= rest.roots.length;
+    for (let attempt = 0; attempt < 10 && !(await isBack()); attempt++) await sleep(300);
   };
   for (const { item, isFirst } of controlsOf(rest, session.dashboard === HAND_MADE)) {
     const gestures = Object.entries(GESTURES[screen]);
@@ -617,11 +628,25 @@ async function checkAvailable(
   };
 }
 
+/** What is there after a load of the page itself, as often as it takes to tell luck from a break. */
+async function loadDirectly(session: Session): Promise<void> {
+  const { page, recording, name, dashboard } = session;
+  const loads: Look[] = [];
+  let isEverShown = false;
+  for (let load = 0; load < LOADS; load++) {
+    const isShown = await open(session, dashboard);
+    isEverShown ||= isShown;
+    await sleep(1_000);
+    loads.push(await look(page));
+  }
+  recording.loads[name] = loads;
+  recording.reactions[`${name}: open directly`] = isEverShown ? ["shows the subject"] : [];
+}
+
 async function watchDashboard(session: Session, dashboard: Subject["dashboard"]): Promise<void> {
   const { page, recording, screen, name } = session;
   await resetHome(session);
-  const isShown = await open(session, session.dashboard);
-  recording.reactions[`${name}: open directly`] = isShown ? ["shows the subject"] : [];
+  await loadDirectly(session);
   await enter(session);
   // A press of the dashboard before may have made it dark.
   await page.evaluate(() => window.nightWatch.setTheme(false));
