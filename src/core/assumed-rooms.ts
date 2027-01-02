@@ -59,6 +59,11 @@ export function assumedRooms(
   for (const { device_id, area_id } of Object.values(hass.entities))
     if (device_id && area_id) placed.add(device_id);
   const several = devicesWithSeveral(hass);
+  /** Whether the area is only that of a device whose parts can be elsewhere. */
+  const isVague = (entityId: string): boolean => {
+    const { area_id, device_id } = hass.entities[entityId] ?? {};
+    return !area_id && device_id !== undefined && device_id !== null && several.has(device_id);
+  };
   const rooms = new Map<string, AssumedRoom | undefined>();
   const assume = (entityId: string, besideId: string, isSure = false): void => {
     const deviceId = hass.entities[entityId]?.device_id;
@@ -67,7 +72,7 @@ export function assumedRooms(
     if (!deviceId || !device || device.area_id || placed.has(deviceId)) return;
     if (!areaId || !hass.areas[areaId]) return;
     const known = rooms.get(deviceId);
-    const isQuestion = !isSure || several.has(deviceId);
+    const isQuestion = !isSure || several.has(deviceId) || isVague(besideId);
     if (rooms.has(deviceId) && known?.areaId !== areaId) rooms.set(deviceId, undefined);
     else if (!known || (known.isQuestion && !isQuestion))
       rooms.set(deviceId, {
