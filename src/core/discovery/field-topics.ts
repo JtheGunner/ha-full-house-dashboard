@@ -4,7 +4,13 @@
  * fits is left out instead of guessed.
  */
 import { entityIdSet, type PageField, type TopicsConfig } from "../config";
-import { energyItemsOf, hasAnyEnergy, hasEnergyPage, type EnergyItems } from "./energy-items";
+import {
+  energyItemsOf,
+  entitiesOnPage,
+  hasAnyEnergy,
+  hasEnergyPage,
+  type EnergyItems,
+} from "./energy-items";
 import type { Fields, Source } from "./fields";
 import type { Fact, Inventory, Thing } from "./inventory";
 import { isAboutMedia, isDataRate, type FieldName } from "./meanings";
@@ -156,7 +162,7 @@ export interface FieldTile {
 }
 
 export interface FieldItems {
-  /** Only of fields without a page of their own. */
+  /** Without what has a place on the page of its field. */
   notes: Note[];
   /** Missing while the field is hidden, left out or a question. */
   energy?: EnergyItems;
@@ -206,16 +212,18 @@ export function fieldItemsOf(
       energySources,
       (fact, thing) => !leftOut.has(fact.id) && isEnergyForAll(fact, thing),
     );
-  const listed = fields.filter(({ name }) => !hasOwnPage({ energy }, name));
+  const onPage = energy && hasEnergyPage(energy) ? entitiesOnPage(energy) : new Set<string>();
   return {
-    notes: notesOf(listed, topics, isForAll),
+    notes: notesOf(fields, topics, isForAll).filter(
+      ({ field, thing }) => field !== "energy" || !thing.facts.some(({ id }) => onPage.has(id)),
+    ),
     ...(energy && { energy }),
     development: developmentOf(groupsOf("development")),
     technology: technologyOf(groupsOf("technology")),
   };
 }
 
-/** Whether a field of the list has a page instead, so that the list no longer has it. */
+/** Whether a field of the list has a page as well; the list keeps what has no place there. */
 export const hasOwnPage = ({ energy }: Pick<FieldItems, "energy">, name: FieldName): boolean =>
   name === "energy" && energy !== undefined && hasEnergyPage(energy);
 

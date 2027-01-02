@@ -828,6 +828,8 @@ const tellsOfHome = ({ meaning, thing, fact }: Reading, switching: ReadonlySet<T
   isOfSolar(fact) ||
   // No device has it of its own, and this is the only field that lists it.
   meaning === "carbon" ||
+  // A storage system that switches something has the grid as well; a socket never names it.
+  (meaning === "grid" && fact.key.split("_").includes("grid")) ||
   (!switching.has(thing) && (["grid", "price"].includes(meaning) || thing.isService));
 
 const ofField = (name: FieldName, readings: Reading[]): Reading[] =>

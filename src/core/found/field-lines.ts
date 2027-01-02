@@ -227,7 +227,7 @@ function sourceLines(context: Context): FoundLine[] {
         return {
           key: `source ${name} ${source.id}`,
           group: "shown",
-          place: placeOfField(discovery, name),
+          place: placeOfField(discovery, name, source.things),
           name: nameOfSource(hass, source),
           text,
           icon: FIELDS[name].icon,

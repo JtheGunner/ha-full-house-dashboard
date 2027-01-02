@@ -271,7 +271,7 @@ At first, only administrators see tile, page and entry in the bar. Show them to 
 
 What your home uses and what is around it has one list: prices, meters and solar systems under **Energy**, air, pollen, water levels and warnings under **Environment**, and wishes for films and series under **Media**. It appears by itself for everybody, with one line for each device or service and what counts first. A warning that is active stands above the others under "Needs you".
 
-Energy leaves the list for a page of its own where a meter of the grid is recognised, or where there are three of these: the price, that of the next hour, the carbon intensity, a solar system, a device that measures its own use.
+Energy leaves the list for a page of its own where a meter of the grid is recognised, or where there are three of these: the price, that of the next hour, the carbon intensity, a solar system, a device that measures its own use. What that page has no place for, such as the gas of a contract or a battery alone, stays in the list. A meter is that of the grid only if one of its values names the grid or a tariff.
 
 From three lines on, the list has a page and an entry in the bar. With fewer, a tap on the tile opens them. Meters also stay in their rooms. Sockets that measure what they use are not listed; add them with `fields: { energy: show }` or `sources`. To take something away, use `hide`, `fields`, `sources` or `leave_out`, or the buttons on "What was found".
 

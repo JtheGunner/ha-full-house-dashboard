@@ -1,11 +1,36 @@
 /**
  * What the recognised values of energy are for a page: the meter of the home, the sun, prices, and
- * what measures its own use. Told by class and the words of the key; what stays unclear is left out.
+ * what measures its own use. Decided in this order for each device; what stays unclear is left out,
+ * because no figure is better than a wrong one.
  */
+import {
+  hasBands,
+  isExpected,
+  isOfPeriod,
+  isOfPhase,
+  isTotal,
+  isUsable,
+  measuredOf,
+  nextPriceIn,
+  priceIn,
+  saysBattery,
+  saysDelivered,
+  saysDirection,
+  saysGrid,
+  saysHeat,
+  saysImport,
+  saysLoad,
+  saysMade,
+  saysSun,
+  saysSurelySun,
+  saysTariff,
+  saysUsed,
+  sortedBy,
+  wholesIn,
+  type Measured,
+} from "./energy-words";
 import type { Source } from "./fields";
-import { wordsOfId } from "./id-words";
 import type { Fact, Thing } from "./inventory";
-import { isOfSolar, OTHER_PRICE } from "./meanings";
 
 /** The entities of one meter, where it has them. */
 interface Metered {
@@ -37,91 +62,44 @@ const countOf = ({ price, nextPrice, carbon, solar, consumers }: EnergyItems): n
   solar.length +
   consumers.length;
 
-const hasGrid = ({ grid }: EnergyItems): boolean => (grid.power ?? grid.energy) !== undefined;
+const hasValue = ({ power, energy }: Metered): boolean => (power ?? energy) !== undefined;
 
-export const hasAnyEnergy = (items: EnergyItems): boolean => hasGrid(items) || countOf(items) > 0;
+export const hasAnyEnergy = (items: EnergyItems): boolean =>
+  hasValue(items.grid) || countOf(items) > 0;
 
 /** The meter of the home says enough alone. */
 export const hasEnergyPage = (items: EnergyItems): boolean =>
-  hasGrid(items) || countOf(items) >= ENOUGH;
+  hasValue(items.grid) || countOf(items) >= ENOUGH;
 
-type Words = ReadonlySet<string>;
-
-/** A power or a counter. */
-interface Measured {
-  fact: Fact;
-  isPower: boolean;
-  /** Whether its key speaks of the grid or the sun. */
-  isOfGrid: boolean;
-  words: Words;
+/** Every entity that the page has a place for. */
+export function entitiesOnPage(items: EnergyItems): ReadonlySet<string> {
+  const { grid, solar, price, nextPrice, carbon, consumers } = items;
+  const metered = [grid, ...solar, ...consumers].flatMap(({ power, energy }) => [power, energy]);
+  return new Set([price, nextPrice, carbon, ...metered].flatMap((id) => id ?? []));
 }
 
-/** A device with everything that it measures, also what is not shown: that says what it is. */
+/** A device by everything that it measures, also what is not shown: that says what it is. */
 interface Meter {
   thing: Thing;
   measured: Measured[];
   isSwitching: boolean;
+  /** Whether one of its values names the grid or a tariff. */
   isOfHome: boolean;
+  hasTariff: boolean;
   hasSun: boolean;
+  /** Whether it makes something, and nothing says that it is the sun. */
+  isUnclear: boolean;
   hasBattery: boolean;
-  /** Whether it calls what it gives to the grid "production", as meters with tariffs do. */
-  givesProduction: boolean;
 }
 
-const SUN = ["solar", "pv", "photovoltaic", "photovoltaics"];
-const PRODUCTION = ["production"];
-const IMPORT = ["import", "imported"];
-const TARIFF = ["tariff"];
-const GIVEN = [
-  ...["export", "exported", "feed", "feedin", "return", "returned", "sold", "selling"],
-  ...["injection", "injected"],
-];
-/** The one or the other direction, depending on who speaks. */
-const UNCLEAR = ["delivery", "delivered"];
-const BATTERY = ["battery", "batteries", "discharge", "discharged", "discharging"];
-/** One way of several, such as from the sun to the grid. */
-const FLOW = ["to"];
-const EXPECTED = [
-  ...["forecast", "forecasted", "estimate", "estimated", "expected", "predicted", "tomorrow"],
-];
-/** No value of now, or none that was measured. */
-const OTHER_TIME = [
-  ...EXPECTED,
-  ...["next", "remaining", "yesterday", "last", "previous", "prev"],
-  ...["average", "avg", "mean", "median", "min", "max", "minimum", "maximum", "lowest", "highest"],
-  ...["limit", "target", "setpoint", "rated", "nominal"],
-];
-/** What is agreed for a tariff, or the highest power of a month. */
-const NO_POWER = [...TARIFF, "peak"];
-const PARTS = [
-  ...["phase", "l1", "l2", "l3", "string", "mppt"],
-  ...[...TARIFF, "t1", "t2", "t3", "t4", "peak", "offpeak", "low", "high"],
-];
-/** A counter that starts anew says the same as one that does not, but less of it. */
-const PERIOD = [
-  ...["today", "daily", "day", "week", "weekly", "month", "monthly", "year", "yearly", "annual"],
-];
-/** Few ids have one of these. Only those are compared with the rest of the device, see `wordsOfId`. */
-const TELLING = new RegExp(
-  `_(${[...GIVEN, ...UNCLEAR, ...BATTERY, ...FLOW, ...OTHER_TIME, ...PARTS, ...PERIOD].join("|")})(_|$)`,
-);
-
-const hasAny = (words: Words, wanted: string[]): boolean => wanted.some((word) => words.has(word));
-
-/** Without a key, what the id says besides the name of the device. */
-function wordsOf(fact: Fact, { facts }: Thing): Words {
-  const text = fact.key || (TELLING.test(fact.id) ? wordsOfId(fact, facts) : "");
-  return new Set(text.toLowerCase().split("_"));
-}
+type IsShown = (fact: Fact, thing: Thing) => boolean;
+type RankOf = (item: Measured) => number;
 
 /**
  * What the sources of energy have for the page. `isShown` keeps out what the user left out and what
  * tells about a person.
  */
-export function energyItemsOf(
-  sources: Source[],
-  isShown: (fact: Fact, thing: Thing) => boolean,
-): EnergyItems {
+export function energyItemsOf(sources: Source[], isShown: IsShown): EnergyItems {
   const meanings = new Map(
     sources.flatMap(({ values }) =>
       values.flatMap(({ meaning, entities }) => entities.map((id) => [id, meaning] as const)),
@@ -131,154 +109,167 @@ export function energyItemsOf(
   const meters = [...new Set(sources.flatMap(({ things }) => things))].map((thing) =>
     meterOf(thing, meanings),
   );
-  const shownOf = (
-    { thing, measured }: Meter,
-    fits: (item: Measured) => boolean,
-    rankOf: (item: Measured) => number = () => 0,
-  ): Metered => {
-    const fitting = measured.filter((item) => isOfNow(item) && fits(item));
-    const first = (isPower: boolean): string | undefined =>
-      wholesIn(fitting.filter((item) => item.isPower === isPower))
-        .filter(({ fact }) => isShown(fact, thing))
-        .sort((a, b) => rankIn(a, rankOf) - rankIn(b, rankOf))[0]?.fact.id;
-    const [power, energy] = [first(true), first(false)];
-    return { ...(power && { power }), ...(energy && { energy }) };
-  };
-
-  const suns = new Set(meters.filter(({ hasSun }) => hasSun).map(({ thing }) => thing.id));
-  const homes = new Set(meters.filter(({ isOfHome }) => isOfHome).map(({ thing }) => thing.id));
-  const isPartOf = ({ thing }: Meter, wholes: ReadonlySet<string>): boolean =>
-    thing.via !== undefined && wholes.has(thing.via);
-
-  const grids = meters
-    .filter(({ isOfHome }) => isOfHome)
-    .map((meter) => ({
-      meter,
-      values: shownOf(meter, (item) => isOfGrid(item, meter), rankOfGrid),
-    }));
-  const solar = meters
-    .filter((meter) => meter.hasSun && !isForecast(meter) && !isPartOf(meter, suns))
-    .map((meter) => ({
-      thing: meter.thing,
-      values: shownOf(meter, (item) => isOfSun(item, meter.givesProduction)),
-    }))
-    .filter(({ values }) => hasValue(values));
-  const solarDevices = solar.filter(({ thing }) => thing.isDevice);
-
-  const consumers = meters
-    .filter(
-      (meter) =>
-        // A helper without a device only repeats what a device measures.
-        (meter.thing.isDevice || byHand.has(meter.thing)) &&
-        // What a service measures is the home.
-        !meter.thing.isService &&
-        !meter.isOfHome &&
-        !meter.hasSun &&
-        !meter.hasBattery &&
-        // The phases of a meter and the inverters of a solar system can be devices of their own.
-        (meter.isSwitching || !(isPartOf(meter, homes) || isPartOf(meter, suns))),
-    )
-    .map((meter): Consumer => ({ thing: meter.thing, ...shownOf(meter, () => true) }))
-    .filter(hasValue);
-
   return {
-    grid: gridOf(grids),
-    solar: (solarDevices.length > 0 ? solarDevices : solar).map(({ values }) => values),
+    grid: gridOf(meters, isShown),
+    solar: solarOf(meters, isShown),
     ...pricesOf(meters, meanings, isShown),
-    consumers,
+    consumers: consumersOf(meters, byHand, isShown),
   };
 }
 
-const hasValue = ({ power, energy }: Metered): boolean => (power ?? energy) !== undefined;
-
 function meterOf(thing: Thing, meanings: ReadonlyMap<string, string>): Meter {
-  const measured = thing.facts.flatMap((fact): Measured[] => {
-    const meaning = meanings.get(fact.id) ?? "";
-    return ["grid", "power", "energy"].includes(meaning)
-      ? [
-          {
-            fact,
-            isPower: fact.deviceClass === "power",
-            isOfGrid: meaning === "grid",
-            words: wordsOf(fact, thing),
-          },
-        ]
-      : [];
-  });
+  const measured = thing.facts
+    .filter(({ id }) => ["grid", "power", "energy"].includes(meanings.get(id) ?? ""))
+    .map((fact) => measuredOf(fact, thing));
   const isSwitching = thing.facts.some(({ domain, category }) => domain === "switch" && !category);
-  const says = (wanted: string[]): boolean => measured.some(({ words }) => hasAny(words, wanted));
-  const isOfHome =
-    !isSwitching &&
-    measured.some(
-      ({ isOfGrid: isGrid, isPower, words }) =>
-        isGrid &&
-        (hasAny(words, ["grid", ...IMPORT, "export"]) || (!isPower && hasAny(words, TARIFF))),
-    );
-  const givesProduction = isOfHome && says([...IMPORT, ...TARIFF]) && !says(["grid"]);
+  // A socket can count by tariffs, but none speaks of the grid.
+  const hasTariff = !isSwitching && (measured.some(saysTariff) || hasBands(measured));
+  const isOfHome = hasTariff || measured.some(saysGrid);
+  const isHeating =
+    measured.some(saysHeat) ||
+    thing.facts.some(({ domain }) => domain === "climate" || domain === "water_heater");
+  const makes = !hasTariff && !isHeating && measured.some(saysMade);
+  const isUsing = measured.some((item) => saysUsed(item) || (saysImport(item) && !saysGrid(item)));
+  const hasSun =
+    measured.some(saysSurelySun) ||
+    (makes && !isUsing && measured.some((item) => saysMade(item) && item.fact.key !== ""));
   return {
     thing,
     measured,
     isSwitching,
     isOfHome,
-    givesProduction,
-    hasSun: measured.some((item) => isOfSun(item, givesProduction)),
-    hasBattery: says(BATTERY),
+    hasTariff,
+    hasSun,
+    isUnclear: !isSwitching && !hasSun && (makes || measured.some(saysSun)),
+    hasBattery: measured.some(saysBattery),
   };
 }
 
-/** Diagnostics are here only where the integration tells all of it so. */
-const isOfSun = ({ fact, words }: Measured, givesProduction: boolean): boolean =>
-  isOfSolar({ ...fact, category: undefined }) && (!givesProduction || hasAny(words, SUN));
+/** The best power and the best counter of a device among those that fit. */
+function bestOf(
+  { thing, measured }: Meter,
+  isShown: IsShown,
+  fits: (item: Measured) => boolean,
+  rankOf: RankOf,
+): { power?: Measured; energy?: Measured } {
+  const fitting = measured.filter((item) => isUsable(item) && fits(item));
+  const best = (isPower: boolean): Measured | undefined => {
+    const wholes = wholesIn(fitting.filter((item) => item.isPower === isPower));
+    const shown = wholes.filter(({ fact }) => isShown(fact, thing));
+    return sortedBy(
+      shown,
+      (item) => rankOf(item) + (isOfPeriod(item) ? 10 : 0) - (isTotal(item) ? 0.5 : 0),
+    )[0];
+  };
+  return { power: best(true), energy: best(false) };
+}
 
-/** A service can expect what the sun will give, which nobody measures. */
-const isForecast = ({ thing, measured }: Meter): boolean =>
-  thing.isService && measured.some(({ words }) => hasAny(words, EXPECTED));
+const meteredOf = (power: Measured | undefined, energy: Measured | undefined): Metered => ({
+  ...(power && { power: power.fact.id }),
+  ...(energy && { energy: energy.fact.id }),
+});
 
-const isOfNow = ({ isPower, words }: Measured): boolean =>
-  !hasAny(words, [...OTHER_TIME, ...BATTERY, ...FLOW]) &&
-  !(isPower && hasAny(words, NO_POWER)) &&
-  (hasAny(words, IMPORT) || !hasAny(words, GIVEN));
+/** Of several meters of the home, the surest counts. Power and counter can be on two devices. */
+function gridOf(meters: Meter[], isShown: IsShown): Metered {
+  const found = meters
+    .filter(({ isOfHome }) => isOfHome)
+    .map((meter) => ({
+      meter,
+      ...bestOf(meter, isShown, (item) => isOfGrid(item, meter), rankOfGrid(meter)),
+    }))
+    .filter(({ power, energy }) => power ?? energy);
+  const rank = ({ meter, power, energy }: (typeof found)[number]): number =>
+    (meter.thing.isDevice ? 0 : 4) + (power && energy ? 0 : 2) + (meter.hasTariff ? 0 : 1);
+  const [first, ...others] = [...found].sort((a, b) => rank(a) - rank(b));
+  // A gap is filled only by what names the grid itself.
+  const fill = (name: "power" | "energy"): Measured | undefined =>
+    first?.[name] ?? others.flatMap((other) => other[name] ?? []).find(saysGrid);
+  return meteredOf(fill("power"), fill("energy"));
+}
 
-/** Beside the sun or a battery, a value that does not name the grid can be anything. */
-const isOfGrid = ({ isOfGrid: isGrid, words }: Measured, meter: Meter): boolean =>
-  !hasAny(words, [...SUN, ...PRODUCTION]) && (isGrid || !(meter.hasSun || meter.hasBattery));
+function isOfGrid(item: Measured, { hasTariff, hasSun, hasBattery, isUnclear }: Meter): boolean {
+  if (saysSun(item) || saysMade(item)) return false;
+  if (saysGrid(item)) return true;
+  // What a home uses can come from the roof. Only a meter with tariffs calls so what it takes.
+  if (saysLoad(item) || (saysUsed(item) && !hasTariff)) return false;
+  return saysImport(item) || !(hasSun || hasBattery || isUnclear);
+}
 
 /**
  * The power in both directions says more than what is taken, while the counter is wanted for what
- * is taken. A value that does not name the grid stands in.
+ * is taken.
  */
-function rankOfGrid({ isOfGrid: isGrid, isPower, words }: Measured): number {
-  if (!isGrid) return hasAny(words, UNCLEAR) ? 3 : 2;
-  return hasAny(words, IMPORT) === isPower ? 1 : 0;
+const rankOfGrid =
+  ({ hasTariff }: Meter): RankOf =>
+  (item) => {
+    if (saysGrid(item)) return saysImport(item) === item.isPower ? 1 : 0;
+    const isTaken = saysImport(item) || (hasTariff && saysUsed(item));
+    return 20 + (isTaken ? 0 : saysDelivered(item) ? 2 : 1);
+  };
+
+const idsOf = (meters: Meter[]): ReadonlySet<string> =>
+  new Set(meters.map(({ thing }) => thing.id));
+
+const isPartOf = ({ thing }: Meter, wholes: ReadonlySet<string>): boolean =>
+  thing.via !== undefined && wholes.has(thing.via);
+
+/** One source for each device; its inverters can be devices of their own, which it has already. */
+function solarOf(meters: Meter[], isShown: IsShown): Metered[] {
+  const suns = meters.filter(({ hasSun }) => hasSun);
+  const ids = idsOf(suns);
+  const found = suns
+    .filter((meter) => !isForecast(meter) && !isPartOf(meter, ids))
+    .map((meter) => {
+      const { power, energy } = bestOf(
+        meter,
+        isShown,
+        (item) => saysSun(item) || (saysMade(item) && !meter.hasTariff),
+        (item) => (saysSun(item) ? 0 : 1),
+      );
+      return { thing: meter.thing, values: meteredOf(power, energy) };
+    })
+    .filter(({ values }) => hasValue(values));
+  // A helper without a device only repeats what a device measures.
+  const ofDevices = found.filter(({ thing }) => thing.isDevice);
+  return (ofDevices.length > 0 ? ofDevices : found).map(({ values }) => values);
 }
 
-/** The values for all of it. One of several phases or tariffs is never taken for the whole. */
-function wholesIn(items: Measured[]): Measured[] {
-  const wholes = items.filter(({ words }) => !hasAny(words, PARTS));
-  return wholes.length > 0 || items.length > 1 ? wholes : items;
-}
+/** A service can expect what the sun will give, which nobody measures. */
+const isForecast = ({ thing, measured }: Meter): boolean =>
+  thing.isService && measured.some(isExpected);
 
-const rankIn = (item: Measured, rankOf: (item: Measured) => number): number =>
-  (hasAny(item.words, PERIOD) ? 10 : 0) + rankOf(item);
-
-/** Power and counter can be on two devices. Of several meters, the one that is surest counts. */
-function gridOf(found: { meter: Meter; values: Metered }[]): Metered {
-  const rank = ({ meter: { thing, measured }, values }: (typeof found)[number]): number =>
-    // A meter behind that of the home also counts an import, but knows neither grid nor tariff.
-    (thing.isDevice ? 0 : 4) +
-    (measured.some(({ words }) => hasAny(words, ["grid", ...TARIFF])) ? 0 : 2) +
-    (values.power && values.energy ? 0 : 1);
-  const sorted = [...found].sort((a, b) => rank(a) - rank(b)).map(({ values }) => values);
-  const power = sorted.find((values) => values.power)?.power;
-  const energy = sorted.find((values) => values.energy)?.energy;
-  return { ...(power && { power }), ...(energy && { energy }) };
+function consumersOf(meters: Meter[], byHand: ReadonlySet<Thing>, isShown: IsShown): Consumer[] {
+  const homes = idsOf(meters.filter(({ isOfHome }) => isOfHome));
+  const suns = idsOf(meters.filter(({ hasSun }) => hasSun));
+  const measuresItself = (meter: Meter): boolean => {
+    const { thing, measured, isSwitching, isOfHome, hasSun, hasBattery, isUnclear } = meter;
+    // What a service measures is the home, and a helper only repeats what a device measures.
+    if (thing.isService || !(thing.isDevice || byHand.has(thing))) return false;
+    if (isOfHome || hasSun || hasBattery || isUnclear) return false;
+    if (isSwitching) return true;
+    // It can be the meter of the home, unless another one surely is.
+    if (measured.some(saysDirection) && homes.size === 0) return false;
+    return !isPartOf(meter, suns) && !(isPartOf(meter, homes) && measured.some(isOfPhase));
+  };
+  return meters
+    .filter(measuresItself)
+    .map((meter): Consumer => {
+      const { power, energy } = bestOf(
+        meter,
+        isShown,
+        (item) => !saysMade(item),
+        (item) => (saysUsed(item) || saysImport(item) ? 0 : 1),
+      );
+      return { thing: meter.thing, ...meteredOf(power, energy) };
+    })
+    .filter(hasValue);
 }
 
 /** What a socket says of a price is only what somebody set there. */
 function pricesOf(
   meters: Meter[],
   meanings: ReadonlyMap<string, string>,
-  isShown: (fact: Fact, thing: Thing) => boolean,
+  isShown: IsShown,
 ): Pick<EnergyItems, "price" | "nextPrice" | "carbon"> {
   const of = (meaning: string, from: Meter[]): Fact[] =>
     from.flatMap(({ thing }) =>
@@ -288,25 +279,10 @@ function pricesOf(
     "price",
     meters.filter(({ isSwitching }) => !isSwitching),
   );
-  const price = prices.find((fact) => isPriceOf("now", fact))?.id;
-  const nextPrice = prices.find((fact) => isPriceOf("next", fact))?.id;
-  const carbon = of("carbon", meters)[0]?.id;
+  const [price, nextPrice, [carbon]] = [priceIn(prices), nextPriceIn(prices), of("carbon", meters)];
   return {
-    ...(price && { price }),
-    ...(nextPrice && { nextPrice }),
-    ...(carbon && { carbon }),
+    ...(price && { price: price.id }),
+    ...(nextPrice && { nextPrice: nextPrice.id }),
+    ...(carbon && { carbon: carbon.id }),
   };
-}
-
-function isPriceOf(time: "now" | "next", { key, id }: Fact): boolean {
-  // Most have no device of several parts, so the id is all there is.
-  const words = (key || id.slice(id.indexOf(".") + 1)).split("_");
-  const others = words.filter((word) => word !== "next");
-  const isNext = others.length < words.length;
-  return (
-    isNext === (time === "next") &&
-    // Gas is sold by the kilowatt-hour as well, and "next day" is no hour.
-    !others.some((word) => word === "gas" || (isNext && PERIOD.includes(word))) &&
-    !OTHER_PRICE.test(others.join("_"))
-  );
 }

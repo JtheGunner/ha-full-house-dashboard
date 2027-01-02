@@ -69,14 +69,24 @@ export const isBrowser = (hass: HomeAssistant, id: string): boolean =>
 export const isMissingInToday = ({ layout, rated }: Discovery, item: Rated): boolean =>
   topicOf(item.ability) === "today" && !layout.today && rated.includes(item);
 
-/** The page of a field, where it has one. */
-export const placeOfField = ({ layout, fieldItems }: Discovery, name: FieldName): Place =>
-  layout.fieldTiles.find(
-    ({ topic }) =>
-      fieldsOf(topic).some((field) => field === name) &&
-      // The list no longer has it, also where a dashboard that is edited by hand lacks the page.
-      !(topic === "good_to_know" && hasOwnPage(fieldItems, name)),
-  )?.topic ?? "fields";
+/**
+ * The page of a field, where it has one. Of a field with a page of its own, the list of what is good
+ * to know still has what finds no place there, so `things` asks for those of one source.
+ */
+export function placeOfField(
+  { layout, fieldItems }: Discovery,
+  name: FieldName,
+  things: Thing[] = [],
+): Place {
+  const isOwn = hasOwnPage(fieldItems, name);
+  const isNoted = (thing: Thing): boolean =>
+    fieldItems.notes.some((note) => note.field === name && note.thing === thing);
+  const isOnlyNoted = isOwn && things.length > 0 && things.every(isNoted);
+  const has = (topic: FieldTopic): boolean =>
+    fieldsOf(topic).some((field) => field === name) &&
+    (!isOwn || (topic === "good_to_know") === isOnlyNoted);
+  return layout.fieldTiles.find(({ topic }) => has(topic))?.topic ?? "fields";
+}
 
 export function placeName(hass: HomeAssistant, config: FullHouseConfig, place: Place): string {
   if (place === "fields") return t(hass, "found_no_page");

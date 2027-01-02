@@ -36,6 +36,11 @@ const NEXT = service("prices", ["next_hour_price", 0.24, PRICE]);
 const GREEN = service("co2", ["carbon_intensity", 120, CARBON]);
 const AIR = service("air", ["pm25", 12, DUST]);
 const FILMS = service("films", ["movie_requests", 9], ["tv_requests", 2], ["requests_pending", 3]);
+const EXPECTED_SUN = service(
+  "forecast",
+  ["power_production_now", 900, WATT],
+  ["energy_production_tomorrow", 9, KWH],
+);
 const ROOF = of("roof", [
   ["solar_power", 1.8, KILOWATT],
   ["solar_energy", 9, { ...KWH, unit_of_measurement: "MWh" }],
@@ -73,6 +78,37 @@ describe("the page of energy", () => {
     expect(fields.fields).toMatchObject([{ name: "energy", status: "open" }]);
     expect(fieldItems.energy).toBeUndefined();
     expect(topicsIn(sockets(3), { fields: { energy: "show" } })).toEqual(["energy"]);
+  });
+
+  it("leaves in the list what has no place on it", () => {
+    const contract: FixtureEntity = {
+      id: "sensor.contract_gas",
+      device: "contract",
+      key: "gas",
+      service: true,
+      platform: "mystery_contract",
+      attributes: { device_class: "gas", unit_of_measurement: "m³" },
+    };
+    const store = of("store", [["battery_power", 300, WATT]]);
+    const all = [...METER, ...NOW, ...sockets(1), ...store, contract, ...EXPECTED_SUN];
+    expect(topicsIn(all)).toEqual(["energy", "good_to_know"]);
+    expect(notesIn(all)).toEqual(["store", "contract", "forecast"]);
+    const discovery = discover(all);
+    const placeOf = (id: string) => {
+      const { sources } = discovery.fields.fields.find(({ name }) => name === "energy")!;
+      return placeOfField(discovery, "energy", sources.find((source) => source.id === id)!.things);
+    };
+    expect(placeOf("mystery_store")).toBe("good_to_know");
+    expect(placeOf("mystery_meter")).toBe("energy");
+    // Sockets are not listed without the word of the user, and this is none.
+    expect(placeOf("mystery_plug_1")).toBe("energy");
+  });
+
+  it("is not there for two sockets that the user wants, which stay two notes", () => {
+    const sources = { plug_1: "energy", plug_2: "energy" } as const;
+    const { layout, fieldItems } = discover(sockets(2), { sources });
+    expect(layout.fieldTiles.map(({ topic }) => topic)).toEqual(["good_to_know"]);
+    expect(fieldItems.notes.map(({ thing }) => thing.id)).toEqual(["plug_1", "plug_2"]);
   });
 
   it("takes the notes of energy from the list, and no others", () => {
@@ -160,6 +196,8 @@ describe("the grid", () => {
       ["active_power", 300, WATT],
       ["total_energy_export", 20, KWH],
       ["total_energy_import", 50, KWH],
+      ["total_energy_import_tariff_1", 20, KWH],
+      ["total_energy_import_tariff_2", 30, KWH],
     ]);
     expect(itemsIn(meter).grid).toEqual({
       power: "sensor.meter_active_power",
@@ -242,12 +280,7 @@ describe("the sun", () => {
   });
 
   it("is not what a service expects of it", () => {
-    const forecast = service(
-      "forecast",
-      ["power_production_now", 900, WATT],
-      ["energy_production_tomorrow", 9, KWH],
-    );
-    expect(itemsIn(forecast)).toMatchObject({ solar: [], consumers: [] });
+    expect(itemsIn(EXPECTED_SUN)).toMatchObject({ solar: [], consumers: [] });
   });
 
   it("does not take what a smart meter calls production for it", () => {
@@ -309,14 +342,13 @@ describe("what measures its own use", () => {
     ]);
   });
 
-  it("is no battery, no service and no part of a meter", () => {
+  it("is no battery and no service", () => {
     const others = [
       ...of("store", [
         ["battery_power", 300, WATT],
         ["charge_power", 300, WATT],
       ]),
       ...service("contract", ["usage", 300, KWH]),
-      ...of("branch", [["power", 100, WATT]], { via: "meter" }),
     ];
     expect(consumersIn([...METER, ...others])).toEqual([]);
   });
@@ -387,5 +419,214 @@ describe("what measures its own use", () => {
       ["heart_power", 200, WATT],
     ]);
     expect(JSON.stringify(itemsIn([...METER, ...scale]))).not.toContain("heart");
+  });
+});
+
+/** The order of the registry says nothing about a home. */
+describe.each([
+  ["as they come", (entities: FixtureEntity[]) => entities],
+  ["in the reverse order", (entities: FixtureEntity[]) => [...entities].reverse()],
+])("homes with their entities %s", (_, ordered) => {
+  const TARIFFS = of("main", [
+    ["total_energy_import", 900, KWH],
+    ["energy_import_tariff_1", 400, KWH],
+    ["energy_import_tariff_2", 500, KWH],
+  ]);
+  const SUB = of("pump", [
+    ["active_power", 700, WATT],
+    ["total_energy_import", 90, KWH],
+  ]);
+  const at = (...entities: FixtureEntity[]) => {
+    const discovery = discover(ordered(entities));
+    const { energy, notes } = discovery.fieldItems;
+    return {
+      ...energy!,
+      consumers: energy!.consumers.map(({ thing, ...values }) => ({ id: thing.id, ...values })),
+      topics: discovery.layout.fieldTiles.map(({ topic }) => topic),
+      notes: notes.map(({ thing }) => thing.id),
+    };
+  };
+
+  it("never take the power of a pump for that of the grid", () => {
+    expect(at(...TARIFFS, ...SUB)).toMatchObject({
+      grid: { energy: "sensor.main_total_energy_import" },
+      consumers: [
+        {
+          id: "pump",
+          power: "sensor.pump_active_power",
+          energy: "sensor.pump_total_energy_import",
+        },
+      ],
+      notes: [],
+    });
+    expect(at(...TARIFFS, ...SUB).grid.power).toBeUndefined();
+  });
+
+  it("leave a meter in the list that only says import, and give it no page", () => {
+    expect(at(...SUB)).toMatchObject({
+      grid: {},
+      consumers: [],
+      topics: ["good_to_know"],
+      notes: ["pump"],
+    });
+    expect(at(...SUB).grid).toEqual({});
+  });
+
+  it("read consumption and production with high and low as a meter with tariffs", () => {
+    const meter = of("meter", [
+      ["electricity_consumption_high", 10, KWH],
+      ["electricity_consumption_low", 20, KWH],
+      ["electricity_production_high", 1, KWH],
+      ["electricity_production_low", 2, KWH],
+      ["power_consumption", 300, WATT],
+      ["power_production", 0, WATT],
+    ]);
+    const { grid, solar, consumers } = at(...meter);
+    expect({ grid, solar, consumers }).toEqual({
+      grid: { power: "sensor.meter_power_consumption" },
+      solar: [],
+      consumers: [],
+    });
+  });
+
+  it("take production beside consumption neither for the sun nor for a device", () => {
+    const gateway = of("gateway", [
+      ["current_power_consumption", 500, WATT],
+      ["current_power_production", 900, WATT],
+    ]);
+    expect(at(...gateway)).toMatchObject({ grid: {}, solar: [], consumers: [] });
+    expect(at(...METER, ...gateway)).toMatchObject({
+      solar: [],
+      consumers: [],
+      notes: ["gateway"],
+    });
+  });
+
+  it("keep the grid of a storage system that switches something", () => {
+    const store = switched("store", ["grid_power", 300, WATT], ["battery_power", 200, WATT]);
+    expect(at(...store)).toMatchObject({
+      grid: { power: "sensor.store_grid_power" },
+      topics: ["energy"],
+    });
+  });
+
+  it("do not take what the house uses for what it takes", () => {
+    const hybrid = of("hybrid", [
+      ["load_import", 70, KWH],
+      ["house_consumption", 70, KWH],
+      ["grid_import", 50, KWH],
+      ["grid_power", 300, WATT],
+      ["load_power", 500, WATT],
+    ]);
+    expect(at(...hybrid).grid).toEqual({
+      power: "sensor.hybrid_grid_power",
+      energy: "sensor.hybrid_grid_import",
+    });
+    const unclear = of("hybrid", [
+      ["load_import", 70, KWH],
+      ["grid_power", 300, WATT],
+    ]);
+    expect(at(...unclear).grid).toEqual({ power: "sensor.hybrid_grid_power" });
+  });
+
+  it("have the price of now, whatever else a service knows", () => {
+    const prices = service(
+      "prices",
+      ["last_price", 0.2, PRICE],
+      ["forecast_price", 0.3, PRICE],
+      ["price", 0.27, PRICE],
+      ["current_price", 0.28, PRICE],
+      ["next_hour_price", 0.24, PRICE],
+    );
+    expect(at(...prices)).toMatchObject({
+      price: "sensor.prices_current_price",
+      nextPrice: "sensor.prices_next_hour_price",
+    });
+    const old = service("prices", ["last_price", 0.2, PRICE], ["forecast_price", 0.3, PRICE]);
+    expect(at(...old).price).toBeUndefined();
+  });
+
+  it("do not list a meter without keys that gives energy back as a device", () => {
+    const meter = [
+      ["power", WATT],
+      ["import_total", KWH],
+      ["export_total", KWH],
+    ].map(([name, attributes]): FixtureEntity => ({
+      id: `sensor.house_${name as string}`,
+      device: "house",
+      platform: "mystery_house",
+      attributes: attributes as typeof WATT,
+    }));
+    expect(at(...NOW, ...meter)).toMatchObject({ grid: {}, consumers: [] });
+  });
+
+  it("take what a heat pump uses, not the heat that it gives", () => {
+    const pump = of("pump", [
+      ["output_power", 4000, WATT],
+      ["heat_production", 90, KWH],
+      ["input_power", 1000, WATT],
+      ["energy_consumption", 30, KWH],
+      ["thermal_energy", 90, KWH],
+    ]);
+    expect(at(...METER, ...pump)).toMatchObject({
+      solar: [],
+      consumers: [
+        { id: "pump", power: "sensor.pump_input_power", energy: "sensor.pump_energy_consumption" },
+      ],
+    });
+  });
+
+  it("do not take one of several strings for the whole roof", () => {
+    const strings: Value[] = [
+      ["pv_power_1", 300, WATT],
+      ["pv_power_2", 400, WATT],
+    ];
+    expect(at(...of("roof", strings)).solar).toEqual([]);
+    expect(at(...of("roof", [...strings, ["pv_power", 700, WATT]])).solar).toEqual([
+      { power: "sensor.roof_pv_power" },
+    ]);
+    const named = of("roof", [
+      ["pv1_power", 300, WATT],
+      ["pv2_power", 400, WATT],
+    ]);
+    expect(at(...METER, ...named)).toMatchObject({ solar: [], consumers: [] });
+  });
+
+  it("list the circuits behind a meter, but not its phases", () => {
+    const circuit = of("oven", [["power", 900, WATT]], { via: "meter" });
+    const phases = ["a", "b", "c"].flatMap((name) =>
+      of(`meter_phase_${name}`, [["power", 100, WATT]], { via: "meter" }),
+    );
+    expect(at(...METER, ...circuit, ...phases).consumers).toEqual([
+      { id: "oven", power: "sensor.oven_power" },
+    ]);
+  });
+
+  it("prefer the total of a charger to its session", () => {
+    const charger = of("charger", [
+      ["session_energy", 4, KWH],
+      ["energy", 400, KWH],
+      ["energy_last_hour", 1, KWH],
+    ]);
+    expect(at(...METER, ...charger).consumers).toEqual([
+      { id: "charger", energy: "sensor.charger_energy" },
+    ]);
+    const oven = of("oven", [
+      ["boost_energy", 4, KWH],
+      ["energy_total", 400, KWH],
+    ]);
+    expect(at(...METER, ...oven).consumers).toEqual([
+      { id: "oven", energy: "sensor.oven_energy_total" },
+    ]);
+  });
+
+  it("read an id without a key where a device is known by it", () => {
+    const supply = ["export_power", "power"].map((name): FixtureEntity => ({
+      id: `sensor.${name}`,
+      device: "supply",
+      platform: "mystery_supply",
+      attributes: WATT,
+    }));
+    expect(at(...NOW, ...supply).consumers).toEqual([]);
   });
 });

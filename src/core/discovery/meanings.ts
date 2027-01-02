@@ -70,11 +70,28 @@ const isFault = (fact: Fact): boolean =>
 /** A price for energy: the currency is any, but the carbon of a unit is no price. */
 const isPriceOfEnergy = ({ unit }: Fact): boolean => /^(?!g|kg)[^\s/]+\/[kM]?Wh$/.test(unit);
 
+/** What nobody has measured yet. */
+export const EXPECTED = [
+  ...["forecast", "forecasted", "estimate", "estimated", "expected", "predicted", "tomorrow"],
+];
+/** What says that a value is not that of now: of another time, expected, or of several times. */
+export const OTHER_TIMES = [
+  ...EXPECTED,
+  ...["next", "remaining", "yesterday", "last", "previous", "prev"],
+  ...["average", "avg", "mean", "median", "min", "max", "minimum", "maximum", "lowest", "highest"],
+];
+const OTHER_PRICES = [
+  ...OTHER_TIMES,
+  ...["low", "high", "off", "peak"],
+  ...["feed", "export", "production", "returned", "sold", "selling"],
+];
 /** One reads the price of now before that of another hour or of what one sells. */
-export const OTHER_PRICE =
-  /(^|_)(next|previous|tomorrow|yesterday|average|avg|mean|median|min|max|minimum|maximum|lowest|highest|low|high|off|peak|feed|export|production|returned|sold|selling)(_|$)/;
+export const OTHER_PRICE = new RegExp(`(^|_)(${OTHER_PRICES.join("|")})(_|$)`);
 
-const SOLAR = ["solar", "production", "pv", "photovoltaic", "photovoltaics"];
+export const SUN = ["solar", "pv", "photovoltaic", "photovoltaics"];
+/** Mostly of the sun, but a meter says it of what it gives, and a heat pump of its heat. */
+export const PRODUCTION = "production";
+const SOLAR = [...SUN, PRODUCTION];
 /** Whether it tells what the sun gives, which no socket or lamp does of itself. */
 export const isOfSolar = ({ deviceClass, key, category }: Fact): boolean =>
   !category &&
