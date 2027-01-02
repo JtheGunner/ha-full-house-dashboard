@@ -1,3 +1,4 @@
+import type { AssumedAreas } from "../assumed-rooms";
 import { entityIdSet, type EntityItem } from "../config";
 import { domainOf } from "../state";
 import type { HassEntityRegistryEntry, HomeAssistant } from "../types";
@@ -43,7 +44,11 @@ export interface Inventory {
   realAreas: ReadonlySet<string>;
 }
 
-export function takeInventory(hass: HomeAssistant, hide: EntityItem[] = []): Inventory {
+export function takeInventory(
+  hass: HomeAssistant,
+  hide: EntityItem[] = [],
+  assumed: AssumedAreas = {},
+): Inventory {
   const hiddenIds = entityIdSet(hide);
   const things = new Map<string, Thing>();
   const complete = new Map<string, Thing>();
@@ -54,13 +59,14 @@ export function takeInventory(hass: HomeAssistant, hide: EntityItem[] = []): Inv
   const add = (id: string, entry?: HassEntityRegistryEntry): void => {
     if (!hass.states[id]) return;
     const device = entry?.device_id ? hass.devices[entry.device_id] : undefined;
-    const fact = factOf(hass, id, entry, device?.area_id, position++);
+    const deviceArea = device?.area_id ?? assumed[device?.id ?? ""];
+    const fact = factOf(hass, id, entry, device?.area_id ?? assumed[id] ?? deviceArea, position++);
     const thingId = entry?.device_id ?? id;
     const isService = device?.entry_type === "service";
     const isDevice = Boolean(entry?.device_id);
     const addTo = (all: Map<string, Thing>): void => {
       const known = all.get(thingId);
-      const areaId = device?.area_id ?? undefined;
+      const areaId = deviceArea;
       const via = device?.via_device_id ?? undefined;
       const thing = known ?? { id: thingId, facts: [], areaId, isService, isDevice, via };
       if (!known) all.set(thingId, thing);
@@ -100,7 +106,7 @@ export function factOf(
   hass: HomeAssistant,
   id: string,
   entry: HassEntityRegistryEntry | undefined,
-  deviceArea: string | null | undefined,
+  deviceArea: string | undefined,
   position: number,
 ): Fact {
   const { device_class, unit_of_measurement, state_class, options, supported_features } =

@@ -1,3 +1,4 @@
+import { Refusal } from "../core/answer";
 import type { FullHouseConfig } from "../core/config";
 import { saveSettings, SaveError } from "../core/dashboard-store";
 import type { Discovery } from "../core/discovery/discovery";
@@ -20,6 +21,10 @@ interface Made {
   sets: ReadonlySet<string>;
   change: Change;
   isSaved: boolean;
+  /** Whether it is done without being saved, see `undo` of `Choice`. */
+  isDoneByApply: boolean;
+  /** Nobody knows whether it is done, so its lines for the file stay. */
+  isUncertain?: true;
   /** Its place in the order of all choices. */
   at: number;
 }
@@ -76,6 +81,7 @@ export class FoundSession {
   private readonly urlPath = currentUrlPath();
   private readonly listeners = new Set<() => void>();
   private settled: FullHouseConfig | undefined;
+  private dashboard: FullHouseConfig | undefined;
   private corrected: { dashboard: FullHouseConfig; config: FullHouseConfig } | undefined;
 
   onChange(listener: () => void): () => void {
@@ -96,6 +102,7 @@ export class FoundSession {
 
   /** The configuration with what was chosen, also before Home Assistant has it. */
   configOf(dashboard: FullHouseConfig): FullHouseConfig {
+    this.dashboard = dashboard;
     if (this.settled !== dashboard) {
       // What the dashboard says by now is not repeated, so that a later change elsewhere counts.
       const isKnown = (...changes: { change: Change }[]): boolean =>
@@ -128,8 +135,17 @@ export class FoundSession {
 
   /** Whether the choice with this key failed, or waits to be copied into a file. */
   hasProblem(key: string, sets: string[] = [key]): boolean {
-    const isWaiting = (made: Made): boolean => sets.some((it) => made.sets.has(it));
+    const isWaiting = (made: Made): boolean =>
+      !made.isDoneByApply && sets.some((it) => made.sets.has(it));
     return this.hasFailed(key) || (this.isFile && this.made.some(isWaiting));
+  }
+
+  /** Whether a choice about these is done, but the file of the dashboard does not know of it. */
+  isOnlyApplied(sets: string[]): boolean {
+    return (
+      this.isFile &&
+      this.made.some((made) => made.isDoneByApply && sets.some((it) => made.sets.has(it)))
+    );
   }
 
   hasFailed(key: string): boolean {
@@ -152,15 +168,13 @@ export class FoundSession {
     const config = this.configOf(dashboard);
     // A dashboard that was taken over earlier may not have the block yet, so it is there as a whole.
     if (this.isBlock) return toYaml({ [SETTINGS_KEY]: config });
-    // With the indentation it has below `strategy`.
-    const { topics, light_pairs } = config;
-    return toYaml(
-      {
-        ...((topics || !light_pairs) && { topics: topics ?? {} }),
-        ...(light_pairs && { light_pairs }),
-      },
-      "  ",
-    );
+    // With the indentation it has below `strategy`. A setting of which nothing is left has to
+    // replace the one in the file.
+    const parts = (["topics", "light_pairs", "assumed_rooms"] as const).flatMap((key) => {
+      const value = config[key] ?? (dashboard[key] && {});
+      return value ? [[key, value]] : [];
+    });
+    return toYaml(parts.length > 0 ? Object.fromEntries(parts) : { topics: {} }, "  ");
   }
 
   /**
@@ -171,7 +185,17 @@ export class FoundSession {
     hass: HomeAssistant,
     key: string,
     change: Change,
-    { setting, sets = [key] }: { setting?: string | undefined; sets?: string[] } = {},
+    {
+      setting,
+      sets = [key],
+      apply,
+      undo,
+    }: {
+      setting?: string | undefined;
+      sets?: string[];
+      apply?: ((hass: HomeAssistant) => Promise<void>) | undefined;
+      undo?: Change | undefined;
+    } = {},
   ): Promise<void> {
     const made: Made = {
       key,
@@ -179,6 +203,7 @@ export class FoundSession {
       sets: new Set(sets),
       change,
       isSaved: false,
+      isDoneByApply: undo !== undefined,
       at: this.count++,
     };
     // An earlier choice of the same setting stays until this one is saved: it applies again if that fails.
@@ -187,13 +212,19 @@ export class FoundSession {
       if (other === key || (failure.setting === setting && isWithin(failure.open, made.sets)))
         this.errors.delete(other);
     this.changed();
-    if (this.isFile) {
+    // What is only for Home Assistant leaves the dashboard as it is, so there is nothing to save.
+    const isOnlyApplied = apply !== undefined && !this.changesSettings(change);
+    if (this.isFile && !apply) {
       this.replaceEarlier(made);
       this.changed();
       return;
     }
     try {
-      await saveSettings(hass, this.urlPath, change);
+      if (apply && undo) await this.saveAndApply(hass, made, apply, undo);
+      else {
+        await apply?.(hass);
+        if (!isOnlyApplied) await saveSettings(hass, this.urlPath, change);
+      }
       made.isSaved = true;
       // After "Take control" the cards have the new settings already, not only once Home Assistant
       // has drawn the dashboard anew.
@@ -202,10 +233,9 @@ export class FoundSession {
       this.replaceEarlier(made);
     } catch (error) {
       if (error instanceof SaveError && error.reason === "yaml") {
-        this.isFile = true;
-        this.isBlock = error.block !== undefined;
+        this.waitForFile(error, made);
       } else {
-        this.drop(made);
+        if (!made.isUncertain) this.drop(made);
         const message = error instanceof Error ? error.message : String(error);
         const later = this.made.filter(
           ({ at, setting: other }) => at > made.at && other === setting,
@@ -215,6 +245,52 @@ export class FoundSession {
       }
     }
     this.changed();
+  }
+
+  private waitForFile({ block }: SaveError, made: Made): void {
+    this.isFile = true;
+    this.isBlock = block !== undefined;
+    this.replaceEarlier(made);
+  }
+
+  /** A dashboard in a file is no reason not to apply it; the user copies what it remembers. */
+  private async saveAndApply(
+    hass: HomeAssistant,
+    made: Made,
+    apply: (hass: HomeAssistant) => Promise<void>,
+    undo: Change,
+  ): Promise<void> {
+    let file: SaveError | undefined;
+    try {
+      await saveSettings(hass, this.urlPath, made.change);
+    } catch (error) {
+      if (!(error instanceof SaveError) || error.reason !== "yaml") throw error;
+      file = error;
+    }
+    try {
+      await apply(hass);
+    } catch (error) {
+      // Without an answer it may be done all the same, and then has to be remembered.
+      if (!file && error instanceof Refusal)
+        await saveSettings(hass, this.urlPath, undo).catch((reason: unknown) =>
+          // What is left in the settings means nothing as long as it was not applied.
+          console.warn("Full House: an answer could not be taken back", reason),
+        );
+      if (file && !(error instanceof Refusal)) {
+        this.waitForFile(file, made);
+        made.isUncertain = true;
+      }
+      throw error;
+    }
+    if (file) throw file;
+  }
+
+  /** Compared with what was chosen before it. */
+  private changesSettings(change: Change): boolean {
+    const { dashboard } = this;
+    if (!dashboard) return true;
+    const before = this.made.slice(0, -1).reduce((config, made) => made.change(config), dashboard);
+    return JSON.stringify(change(before)) !== JSON.stringify(before);
   }
 
   /** What it decides about needs neither the earlier choices nor their failures any more. */

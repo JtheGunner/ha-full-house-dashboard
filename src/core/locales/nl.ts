@@ -222,7 +222,7 @@ export const nl: Locale = {
   release: "Loskoppelen",
   pair_same: "Kies twee verschillende lampen.",
   pair_taken: "Een van de twee is al gekoppeld. Koppel dat paar eerst los.",
-  pair_other_area: "Beide moeten in dezelfde ruimte zijn, of beide in geen enkele.",
+  pair_other_area: "Niet mogelijk zolang ze in verschillende ruimtes staan.",
   pages_note:
     "Alle pagina's van dit dashboard. Sommige verschijnen vanzelf zodra er genoeg voor is; zonder eigen naam houden ze de gewone. Het oog verbergt een pagina alleen in de balk onderaan.",
   pages_note_by_hand:
@@ -589,6 +589,31 @@ export const nl: Locale = {
   keep_apart: "Niet koppelen",
   found_connected: "Nu één licht",
   found_apart: "Niet gekoppeld",
+  machine_cooling: "Koelkast of vriezer",
+  machine_dishwasher: "Vaatwasser",
+  machine_washing_machine: "Wasmachine",
+  found_machine_cooling:
+    "Zit hier een koelkast of een vriezer op? Het stroomverbruik lijkt erop. Dan heeft de kaart geen schakelaar, omdat één tik hem kan uitzetten.",
+  found_machine_dishwasher:
+    "Zit hier een vaatwasser op? Het stroomverbruik lijkt erop. Dan heeft de kaart geen schakelaar, omdat één tik een programma kan stoppen.",
+  found_machine_washing_machine:
+    "Zit hier een wasmachine op? Het stroomverbruik lijkt erop. Dan heeft de kaart geen schakelaar, omdat één tik een programma kan stoppen.",
+  is_machine: "Ja",
+  is_no_machine: "Nee",
+  found_rooms: "Kamer aangenomen",
+  found_rooms_note:
+    "De geschiedenis verraadt waar deze apparaten zijn, hoewel ze geen kamer hadden in Home Assistant. Wat je daar niet opslaat, weet alleen dit dashboard.",
+  found_room_reason: "{room}, omdat het bij {device} past",
+  found_room_maybe: "Misschien {room}: het lijkt bij {device} te passen",
+  store_room: "Opslaan in Home Assistant",
+  wrong_room: "Niet daar",
+  found_room_stored: "Opgeslagen in Home Assistant: {room}",
+  found_room_stored_file:
+    "Opgeslagen in Home Assistant: {room}. Kopieer eerst de regels hieronder naar het bestand om het hier later terug te kunnen nemen.",
+  found_room_refused: "Er wordt geen kamer aangenomen",
+  found_room_assumed: "Aangenomen: {room}",
+  ask_again: "Opnieuw vragen",
+  found_asks_again: "Mag opnieuw gevraagd worden",
   found_where: "Waar hoort het bij?",
   leave_all_out: "Alles weglaten",
   add_source: "Toevoegen",
@@ -597,6 +622,10 @@ export const nl: Locale = {
   found_unsure: "Onzeker",
   found_unsure_note:
     "Het dashboard herkende deze maar gedeeltelijk en gebruikt ze daarom niet in de onderwerpen. Tik op een naam om het apparaat te bekijken.",
+  found_feeds: "Lampen achter een schakelaar",
+  found_feeds_note:
+    "De geschiedenis verraadt dat deze lampen alleen stroom hebben zolang de schakelaar aan is. Dit is alleen ter informatie.",
+  found_fed_by: "Krijgt stroom van {device}",
   found_sockets: "Stopcontacten van machines",
   found_sockets_note:
     "Deze stopcontacten en schakelaars meten stroomverbruik, of schakelen andere die dat doen. Ze schakelen zelf een machine, of voeden er misschien een, omdat beide in dezelfde kamer zijn of een van de twee geen kamer heeft. Zonder jouw keuze hebben hun kaarten geen schakelaar, omdat één tik een programma zou kunnen afbreken. Met een schakelaar op de kaart schakelt één tik zonder te vragen.",
@@ -670,7 +699,7 @@ export const nl: Locale = {
   found_settled: "Opgelost door een andere keuze",
   found_not_saved: "Niet opgeslagen, zie hieronder",
   found_yaml:
-    "Dit dashboard staat in een YAML-bestand, dat Home Assistant niet kan wijzigen. Zet dit in je bestand onder strategy:, in plaats van topics of light_pairs als dat er al staat.",
+    "Dit dashboard staat in een YAML-bestand, dat Home Assistant niet kan wijzigen. Zet dit in je bestand onder strategy:, in plaats van topics, light_pairs of assumed_rooms als dat er al staat.",
   found_same_kind: "{things} van hetzelfde soort",
   found_programs: { one: "{count} machine", other: "{count} machines" },
   found_cleaners: { one: "{count} robot", other: "{count} robots" },
@@ -799,6 +828,10 @@ export const nl: Locale = {
   config_presence: "heeft items nodig zoals person.ada: binary_sensor.ada_home",
   config_fields: "heeft items nodig zoals development: show of health: leave_out",
   config_sources: "heeft items nodig zoals github: development of github: leave_out",
+  config_machines:
+    "heeft vermeldingen nodig zoals switch.kitchen_socket: dishwasher, met cooling, dishwasher, washing_machine of false",
+  config_assumed_rooms:
+    "heeft items nodig met de ID van een apparaat en false of de ID van een ruimte",
   config_light_pairs:
     "heeft items nodig zoals light.hall_switch: light.hall_lamp, of false in plaats van de lamp",
   config_light_pair_twice: "bevat een lamp die al in een ander item staat",

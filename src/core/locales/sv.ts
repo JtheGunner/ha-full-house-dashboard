@@ -218,7 +218,7 @@ export const sv: Locale = {
   release: "Koppla isär",
   pair_same: "Välj två olika lampor.",
   pair_taken: "En av de två är redan ihopkopplad. Koppla isär det paret först.",
-  pair_other_area: "Båda måste vara i samma område, eller ingen av dem i något.",
+  pair_other_area: "Går inte så länge de är i olika områden.",
   pages_note:
     "Alla sidor på den här kontrollpanelen. Vissa visas av sig själva när det finns tillräckligt för dem; utan ett eget namn behåller de det vanliga. Ögat döljer bara en sida i menyraden längst ner.",
   pages_note_by_hand:
@@ -579,6 +579,31 @@ export const sv: Locale = {
   keep_apart: "Koppla inte ihop",
   found_connected: "Nu ett ljus",
   found_apart: "Inte ihopkopplade",
+  machine_cooling: "Kylskåp eller frys",
+  machine_dishwasher: "Diskmaskin",
+  machine_washing_machine: "Tvättmaskin",
+  found_machine_cooling:
+    "Är ett kylskåp eller en frys inkopplad här? Strömförbrukningen ser ut så. I så fall har kortet ingen brytare, eftersom ett tryck kan stänga av det.",
+  found_machine_dishwasher:
+    "Är en diskmaskin inkopplad här? Strömförbrukningen ser ut så. I så fall har kortet ingen brytare, eftersom ett tryck kan stoppa ett program.",
+  found_machine_washing_machine:
+    "Är en tvättmaskin inkopplad här? Strömförbrukningen ser ut så. I så fall har kortet ingen brytare, eftersom ett tryck kan stoppa ett program.",
+  is_machine: "Ja",
+  is_no_machine: "Nej",
+  found_rooms: "Rum antaget",
+  found_rooms_note:
+    "Historiken avslöjar var de här enheterna är, fast de inte hade något rum i Home Assistant. Det du inte sparar där vet bara den här panelen.",
+  found_room_reason: "{room}, eftersom det hör ihop med {device}",
+  found_room_maybe: "Kanske {room}: det verkar höra ihop med {device}",
+  store_room: "Spara i Home Assistant",
+  wrong_room: "Inte där",
+  found_room_stored: "Sparat i Home Assistant: {room}",
+  found_room_stored_file:
+    "Sparat i Home Assistant: {room}. Kopiera först raderna nedan till filen för att kunna ångra det här senare.",
+  found_room_refused: "Inget rum antas",
+  found_room_assumed: "Antaget: {room}",
+  ask_again: "Fråga igen",
+  found_asks_again: "Får frågas igen",
   found_where: "Var hör det hemma?",
   leave_all_out: "Utelämna alla",
   add_source: "Lägg till",
@@ -587,6 +612,10 @@ export const sv: Locale = {
   found_unsure: "Osäkert",
   found_unsure_note:
     "Kontrollpanelen kände bara delvis igen de här och använder dem därför inte i ämnena. Tryck på ett namn för att titta på enheten.",
+  found_feeds: "Lampor bakom en strömbrytare",
+  found_feeds_note:
+    "Historiken avslöjar att de här lamporna bara har ström medan strömbrytaren är på. Det är bara för din information.",
+  found_fed_by: "Får ström från {device}",
   found_sockets: "Maskinernas eluttag",
   found_sockets_note:
     "De här uttagen och brytarna mäter effekt, eller styr andra som gör det. De slår själva på och av en maskin, eller försörjer kanske en, eftersom båda finns i samma rum eller en av dem saknar rum. Om du inte väljer något har deras kort ingen brytare, eftersom ett enda tryck skulle kunna avbryta ett program. Med en brytare på kortet slår ett tryck av eller på utan att fråga.",
@@ -655,7 +684,7 @@ export const sv: Locale = {
   found_settled: "Avgjort genom ett annat val",
   found_not_saved: "Inte sparat, se nedan",
   found_yaml:
-    "Den här kontrollpanelen finns i en YAML-fil, som Home Assistant inte kan ändra. Lägg detta i din fil under strategy:, i stället för topics eller light_pairs om det redan finns där.",
+    "Den här kontrollpanelen finns i en YAML-fil, som Home Assistant inte kan ändra. Lägg detta i din fil under strategy:, i stället för topics, light_pairs eller assumed_rooms om det redan finns där.",
   found_same_kind: "{things} av samma slag",
   found_programs: { one: "{count} maskin", other: "{count} maskiner" },
   found_cleaners: { one: "{count} robot", other: "{count} robotar" },
@@ -782,6 +811,9 @@ export const sv: Locale = {
   config_presence: "behöver poster som person.ada: binary_sensor.ada_home",
   config_fields: "behöver poster som development: show eller health: leave_out",
   config_sources: "behöver poster som github: development eller github: leave_out",
+  config_machines:
+    "behöver poster som switch.kitchen_socket: dishwasher, med cooling, dishwasher, washing_machine eller false",
+  config_assumed_rooms: "behöver poster med ID för en enhet och false eller ID för ett område",
   config_light_pairs:
     "behöver poster som light.hall_switch: light.hall_lamp, eller false i stället för lampan",
   config_light_pair_twice: "innehåller en lampa som redan finns i en annan post",

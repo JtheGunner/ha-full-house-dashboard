@@ -4,6 +4,7 @@ import { discoveryOf, type Discovery } from "../discovery/discovery";
 import type { Source } from "../discovery/fields";
 import type { FieldName } from "../discovery/meanings";
 import { buildHome } from "../home-model";
+import { relationsOf } from "../relations/store";
 import { maySeeFieldTopics } from "../topics/field-pages";
 import type { HomeAssistant } from "../types";
 
@@ -64,7 +65,7 @@ function withoutChoices(hass: HomeAssistant, config: FullHouseConfig): Discovery
       fields: Object.fromEntries(others),
     },
   };
-  return discoveryOf(hass, free, buildHome(hass, free));
+  return discoveryOf(hass, free, buildHome(hass, free, relationsOf(hass)));
 }
 
 /** Nothing is closed to administrators, nor to anybody where the user shows the pages to all. */

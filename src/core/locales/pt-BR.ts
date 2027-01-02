@@ -219,7 +219,7 @@ export const ptBR: Locale = {
   release: "Separar",
   pair_same: "Escolha duas luzes diferentes.",
   pair_taken: "Um dos dois já está conectado. Separe esse par primeiro.",
-  pair_other_area: "Os dois precisam estar na mesma área, ou em nenhuma.",
+  pair_other_area: "Não é possível enquanto estiverem em áreas diferentes.",
   pages_note:
     "Todas as páginas desta dashboard. Algumas aparecem sozinhas quando há o suficiente para mostrar; sem um nome seu, elas mantêm o de sempre. O olho só oculta uma página na barra inferior.",
   pages_note_by_hand:
@@ -579,6 +579,31 @@ export const ptBR: Locale = {
   keep_apart: "Não conectar",
   found_connected: "Agora uma única luz",
   found_apart: "Não conectados",
+  machine_cooling: "Geladeira ou freezer",
+  machine_dishwasher: "Lava-louças",
+  machine_washing_machine: "Máquina de lavar roupa",
+  found_machine_cooling:
+    "Há uma geladeira ou um freezer ligado aqui? O consumo indica que sim. Nesse caso, o cartão não tem interruptor, porque um toque poderia desligar o aparelho.",
+  found_machine_dishwasher:
+    "Há uma lava-louças ligada aqui? O consumo indica que sim. Nesse caso, o cartão não tem interruptor, porque um toque poderia parar um programa.",
+  found_machine_washing_machine:
+    "Há uma máquina de lavar roupa ligada aqui? O consumo indica que sim. Nesse caso, o cartão não tem interruptor, porque um toque poderia parar um programa.",
+  is_machine: "Sim",
+  is_no_machine: "Não",
+  found_rooms: "Cômodo presumido",
+  found_rooms_note:
+    "O histórico revela onde estes dispositivos estão, embora não tivessem cômodo no Home Assistant. O que você não salvar lá, só este painel sabe.",
+  found_room_reason: "{room}, porque combina com {device}",
+  found_room_maybe: "Talvez {room}: parece combinar com {device}",
+  store_room: "Salvar no Home Assistant",
+  wrong_room: "Não é lá",
+  found_room_stored: "Salvo no Home Assistant: {room}",
+  found_room_stored_file:
+    "Salvo no Home Assistant: {room}. Para poder desfazer aqui depois, copie primeiro as linhas abaixo para o arquivo.",
+  found_room_refused: "Nenhum cômodo é presumido",
+  found_room_assumed: "Presumido: {room}",
+  ask_again: "Perguntar novamente",
+  found_asks_again: "Pode ser perguntado novamente",
   found_where: "A que tema pertence?",
   leave_all_out: "Deixar tudo de fora",
   add_source: "Adicionar",
@@ -587,6 +612,10 @@ export const ptBR: Locale = {
   found_unsure: "A confirmar",
   found_unsure_note:
     "A dashboard só reconheceu estes itens em parte, por isso não os usa nas categorias. Toque em um nome para ver o dispositivo.",
+  found_feeds: "Lâmpadas atrás de um interruptor",
+  found_feeds_note:
+    "O histórico revela que estas lâmpadas só têm energia enquanto o interruptor está ligado. É apenas informativo.",
+  found_fed_by: "Recebe energia de {device}",
   found_sockets: "Tomadas de máquinas",
   found_sockets_note:
     "Estas tomadas e interruptores medem o consumo ou controlam outros que medem. Eles mesmos ligam e desligam uma máquina, ou talvez alimentem uma, porque os dois estão no mesmo cômodo ou um deles não tem cômodo. Se você não escolher nada, os cartões deles ficam sem interruptor, porque um toque poderia parar um programa. Com um interruptor no cartão, basta um toque, sem confirmação.",
@@ -656,7 +685,7 @@ export const ptBR: Locale = {
   found_settled: "Resolvido por outra escolha",
   found_not_saved: "Não foi salvo, veja abaixo",
   found_yaml:
-    "Esta dashboard fica em um arquivo YAML, que o Home Assistant não pode alterar. Coloque isto no seu arquivo dentro de strategy:, no lugar de topics ou light_pairs, se já estiver lá.",
+    "Esta dashboard fica em um arquivo YAML, que o Home Assistant não pode alterar. Coloque isto no seu arquivo dentro de strategy:, no lugar de topics, light_pairs ou assumed_rooms, se já estiver lá.",
   found_same_kind: "{things} do mesmo tipo",
   found_programs: { one: "{count} máquina", other: "{count} máquinas" },
   found_cleaners: { one: "{count} robô", other: "{count} robôs" },
@@ -785,6 +814,10 @@ export const ptBR: Locale = {
   config_presence: "precisa de entradas como person.ada: binary_sensor.ada_home",
   config_fields: "precisa de entradas como development: show ou health: leave_out",
   config_sources: "precisa de entradas como github: development ou github: leave_out",
+  config_machines:
+    "precisa de entradas como switch.kitchen_socket: dishwasher, com cooling, dishwasher, washing_machine ou false",
+  config_assumed_rooms:
+    "precisa de entradas com o ID de um dispositivo e false ou o ID de uma área",
   config_light_pairs:
     "precisa de entradas como light.hall_switch: light.hall_lamp, ou false no lugar da lâmpada",
   config_light_pair_twice: "contém uma luz que já está em outra entrada",

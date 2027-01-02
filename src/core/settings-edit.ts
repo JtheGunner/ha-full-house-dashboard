@@ -14,6 +14,7 @@ import {
 import { buildHome } from "./home-model";
 import { HOME_PATH, TOPIC_PATHS } from "./navigate";
 import type { EditScope } from "./popup-edit";
+import { relationsOf } from "./relations/store";
 import { STYLE_NAMES, type StyleName } from "./tokens";
 import type { HomeAssistant } from "./types";
 
@@ -58,8 +59,10 @@ export function roomEntries(hass: HomeAssistant, config: FullHouseConfig): RoomE
     Object.entries(config.rooms ?? {}).map(([id, room]) => [id, { ...room, hide: false }]),
   );
   // The automatic colours go by place, and a hidden room has none on the dashboard.
-  const shown = new Map(buildHome(hass, config).rooms.map(({ id, color }) => [id, color]));
-  return buildHome(hass, { ...config, rooms: visible }).rooms.map(({ id, name, icon, color }) => ({
+  const relations = relationsOf(hass);
+  const roomsOf = (settings: FullHouseConfig) => buildHome(hass, settings, relations).rooms;
+  const shown = new Map(roomsOf(config).map(({ id, color }) => [id, color]));
+  return roomsOf({ ...config, rooms: visible }).map(({ id, name, icon, color }) => ({
     id,
     name,
     icon,

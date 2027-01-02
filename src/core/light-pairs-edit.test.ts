@@ -40,5 +40,6 @@ it("says why two lights cannot be connected", () => {
   expect(check(lampId, lampId)).toBe("pair_same");
   expect(check("light.desk", lampId, configOf(LIGHT_PAIRS))).toBe("pair_taken");
   expect(check(switchId, "light.desk")).toBe("pair_other_area");
-  expect(check(switchId, "light.lost")).toBe("pair_other_area");
+  // A part without a room takes that of the other one.
+  expect(check(switchId, "light.lost")).toBeUndefined();
 });
