@@ -489,6 +489,31 @@ describe("the tests as they were before decide", () => {
     expect(result.rejected).toContain("shows the rooms");
   });
 
+  it("and a changed browser test that fails as well turns it down", async () => {
+    const ran: string[][] = [];
+    const runner: RepairTarget["runner"] = {
+      list: async () => [browserTest("shows the rooms")],
+      run: async (folder, _, { filter }) => {
+        ran.push(filter ?? []);
+        const isPassed = readFileSync(join(folder, "src/card.ts"), "utf8").includes("Rooms");
+        const test = browserTest("shows the rooms");
+        return {
+          ...{ hasStarted: true, isOutside: false, skipped: [] },
+          passed: isPassed ? [test] : [],
+          failures: isPassed ? [] : [{ ...test, message: "no rooms" }],
+        };
+      },
+    };
+    const cheat = change(BROWSER, "expect(source)", "expect(other)");
+    const { result } = await repairWith([all(repaired, loseTitle, cheat)], {
+      target: { attempts: 1, hasUnitTests: false, runner },
+    });
+    expect(ran).toContainEqual([BROWSER]);
+    expect(result.needsPerson).toBe(false);
+    expect(result.rejected).toContain("browser tests of the repair fail");
+    expect(git("branch", "--list", "fix/picker")).toBe("");
+  });
+
   it("with the setup of the repair, but never with its own expect", async () => {
     const setup = change(SUPPORT, "yaml", "storage");
     const { result } = await repairWith([all(repaired, setup)], { target: { attempts: 1 } });

@@ -3,7 +3,7 @@ import { homedir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { startBrowser } from "./playwright-tests.ts";
 import { mayRepair } from "./evidence.ts";
-import { withinBudget, type Budget, marksOf } from "./budget.ts";
+import { withinBudget, type Budget, marksOf, whatOf } from "./budget.ts";
 import { askClaude, type Answer, type Request } from "./claude.ts";
 import { OWN_FILES } from "./guard.ts";
 import { run as runCommand, type Run } from "./command.ts";
@@ -124,7 +124,7 @@ export async function propose(
       limits,
       model,
     };
-    const what = `${subject.name} with ${bad.id}`;
+    const what = whatOf({ verdict, cause });
     const marks = marksOf({ verdict, cause });
     const most = limits.dollars;
     const answer = await withinBudget(options.budget, { most, what, marks }, () => ask(request));

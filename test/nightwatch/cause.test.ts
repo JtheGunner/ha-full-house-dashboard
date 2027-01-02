@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   findCause,
   halve,
@@ -11,7 +11,7 @@ import {
 import { parseId } from "../../scripts/nightwatch/builds";
 import { readFinding } from "../../scripts/nightwatch/finding";
 import type { Finding } from "../../scripts/nightwatch/stages";
-import type { Build, Comparison, Subject, Verdict } from "../../scripts/nightwatch/types";
+import type { Build, Cause, Comparison, Subject, Verdict } from "../../scripts/nightwatch/types";
 import type { Commit } from "../../scripts/nightwatch/upstream";
 import { buildOf, MISSING_PICKER, SUBJECT } from "./builds";
 
@@ -262,6 +262,40 @@ describe("the search from a release on", () => {
     const unknown = await findCause(verdict, late);
     expect([unknown.lastGood.id, unknown.firstBad.id]).toEqual([release.id, real.id]);
     expect(unknown.explanation).not.toContain("together");
+  });
+
+  describe("with a clock", () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+    const never = <T>(): Promise<T> => new Promise<T>(() => undefined);
+    const COMMITS = ["a", "b", "c"].map((name) => ({
+      ...{ repository: "home-assistant/core", sha: name.repeat(40) },
+      ...{ title: `Change ${name}`, files: [`homeassistant/${name}.py`] },
+    }));
+
+    it.each<[string, Partial<CauseSteps>, number]>([
+      ["the nights are looked for", { between: never }, 0],
+      ["the commits are read", { upstream: { commits: never, patch: never } }, 0],
+      ["a change is read", { upstream: { commits: async () => COMMITS, patch: never } }, 3],
+      [
+        "the files are compared",
+        { upstream: { commits: async () => [], patch: never }, difference: never },
+        0,
+      ],
+    ])("ends at the same time when it hangs while %s, with what it has", async (_, more, count) => {
+      const steps = stepsWith(() => "fine", {
+        ...{ seconds: 600, difference: async () => "", ...more },
+      });
+      let cause: Cause | undefined;
+      void findCause(verdict, steps).then((found) => (cause = found));
+      await vi.advanceTimersByTimeAsync(599_000);
+      expect(cause).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(cause).toMatchObject({ firstBad: { id: real.id } });
+      expect(cause!.commits.length % 3).toBe(0);
+      expect(cause!.commits.length > 0).toBe(count > 0);
+      expect(cause!.explanation).toContain("time was up");
+    });
   });
 
   it("has written the break down before it begins, and keeps it when it fails", async () => {

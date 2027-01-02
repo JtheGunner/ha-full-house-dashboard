@@ -63,6 +63,21 @@ describe("the pull request", () => {
       expect(body).toContain(text);
   });
 
+  it.each<[string, object[], boolean]>([
+    ["every check", [{ looks: "fine", browserTests: "fine" }], true],
+    ["its changed tests", [{ looks: "fine", browserTests: "broken", ownTestsPassed: true }], true],
+    ["no run of its changed tests", [{ looks: "fine", browserTests: "broken" }], false],
+    ["one version only", [{ looks: "fine", browserTests: "fine" }, {}], false],
+    ["nothing", [], false],
+  ])("says that the repair works only after %s", (_, found, isShown) => {
+    const details = found.map((one) => ({ build: "2026.11.0", count: 1, ...one }));
+    const repair = { ...REPAIR, needsPerson: true, rejected: "a changed test", details };
+    const { body } = describePullRequest(VERDICT, CAUSE, repair, DETAILS);
+    expect(body).not.toContain("The repair works");
+    expect(body.includes("the repair was reported to work with every version")).toBe(isShown);
+    expect(body.includes("It is not known whether the repair works")).toBe(!isShown);
+  });
+
   it("names every file that it changes, also those that are no code", () => {
     const files = ["src/a.ts", "CHANGELOG.md", "docs/project-brief.md"];
     const { body } = describePullRequest(VERDICT, CAUSE, { ...REPAIR, files }, DETAILS);

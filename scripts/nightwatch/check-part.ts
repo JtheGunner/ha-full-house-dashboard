@@ -207,7 +207,7 @@ async function compareTests(bench: Bench, pair: Pair, share: number): Promise<Fo
   const [original, deciding] = [await bench.original(), await bench.deciding()];
   const all = await browser.list(original.path, only, bench.trusted);
   const own = shareOf(all, share, shares);
-  // So few files that there is nothing left for this one.
+  // So few files that there is nothing left for this one. The first always has one.
   if (!own.length && all.length) return { result: "fine", objections: [], tests: 0 };
   const filter = shares > 1 ? [...only, ...filesOf(own)] : only;
   let runs = 0;
@@ -235,22 +235,27 @@ async function compareTests(bench: Bench, pair: Pair, share: number): Promise<Fo
           kind === "test" && ownTests.some((path) => path.endsWith(where.split(" › ")[0] ?? "")),
       );
     objections.push({ text: describe(build, verdict), isForPerson });
-  } else if (share === 1 && ownTests.length) {
-    // New tests of the repair have to pass, too.
+  }
+  let ownTestsPassed = false;
+  // Whatever the tests say as they were before, and for all shares: none knows of a changed test that
+  // fails in another one.
+  if (share === 1 && ownTests.length && objections.every(({ isForPerson }) => isForPerson)) {
     const { path } = await bench.repaired();
     const where = join(output, `${build.id}-new-tests`);
     const how = { filter: ownTests, output: where, runJob: inSandbox };
-    const found = await browser.run(path, build, how);
-    const titles = found.failures.map(({ title, message }) => `${title}: ${message}`);
-    if (!found.hasStarted || titles.length)
+    const { hasStarted, passed, failures, problem } = await browser.run(path, build, how);
+    const titles = failures.map(({ title, message }) => `${title}: ${message}`);
+    ownTestsPassed = hasStarted && !titles.length && passed.length > 0;
+    if (!ownTestsPassed)
       objections.push({
-        text: `New browser tests fail with ${build.id}:\n  ${titles.join("\n  ") || found.problem}`,
+        text: `The new or changed browser tests of the repair fail with ${build.id}:\n  ${titles.join("\n  ") || (problem ?? "none was run")}`,
       });
   }
   const { failsWithBoth = [] } = verdict.comparison;
   return {
     ...{ result, objections, tests: Math.max(own.length - failsWithBoth.length, 0) },
     ...(failsWithBoth.length && { failsWithBoth }),
+    ...(ownTestsPassed && { ownTestsPassed }),
   };
 }
 

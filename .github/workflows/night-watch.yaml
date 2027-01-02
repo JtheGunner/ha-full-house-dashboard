@@ -29,7 +29,7 @@ jobs:
   watch:
     if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 350
     permissions:
       contents: read
     outputs:
@@ -191,7 +191,7 @@ jobs:
         env:
           NIGHT_WATCH_PROXY: http://127.0.0.1:8787
           NIGHT_WATCH_PROXY_WORD: ${{ steps.word.outputs.word }}
-      # What that user left is nobody's word: `take.ts` compares the costs with those of the proxy.
+      # What that user left is nobody's word: `take.ts` writes down the costs that the proxy has counted.
       - name: End what Claude has started, and take what it left
         id: take
         if: always() && steps.proxy.outcome == 'success'

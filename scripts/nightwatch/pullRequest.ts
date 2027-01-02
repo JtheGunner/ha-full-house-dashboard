@@ -82,6 +82,15 @@ function listFlags(flags: string[]): string[] {
   ];
 }
 
+/** Whether every version was looked at, and every test passed as it was before or as it is now. */
+const isReportedToWork = ({ details = [] }: Repair): boolean =>
+  details.length > 0 &&
+  details.every(
+    ({ looks, browserTests, ownTestsPassed }) =>
+      looks === "fine" &&
+      (browserTests === "fine" || (browserTests === "broken" && ownTestsPassed === true)),
+  );
+
 const durationOf = (seconds: number): string =>
   seconds < 90 ? `${Math.round(seconds)} seconds` : `${Math.round(seconds / 60)} minutes`;
 
@@ -161,7 +170,13 @@ export function describePullRequest(
   const pictureTable = ["| Where | Before | After, without the repair |", "| --- | --- | --- |"];
   const toLookAt = [
     ...(needsPerson
-      ? ["The repair works, but not with every check as it was before. Decide whether this may be:"]
+      ? [
+          `${
+            isReportedToWork(repair)
+              ? "With the tests as they are now, the repair was reported to work with every version, but not with every check as it was before."
+              : "**It is not known whether the repair works**: not every check was run, or passed."
+          } Decide whether this may be:`,
+        ]
       : []),
     ...(needsPerson ? ["", asBlock(rejected ?? ""), ""] : []),
     ...listFlags(flags),
