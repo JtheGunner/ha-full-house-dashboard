@@ -1,13 +1,16 @@
 import { Refusal } from "../core/answer";
+import { answerAgain, storedRoom, storeRoom } from "../core/assumed-rooms";
 import type { FullHouseConfig } from "../core/config";
 import { saveSettings, SaveError } from "../core/dashboard-store";
 import type { Discovery } from "../core/discovery/discovery";
 import type { FoundLine } from "../core/found/lines";
-import type { LocaleKey } from "../core/i18n";
+import { t, type LocaleKey } from "../core/i18n";
 import { currentUrlPath, SETTINGS_KEY } from "../core/saved-dashboard";
 import { shownDashboard } from "../core/shown-dashboard";
 import type { HomeAssistant } from "../core/types";
+import { AreaTrack } from "./area-track";
 import { toYaml } from "../core/yaml";
+import type { Move } from "../core/found/choices";
 import type { Waiting } from "../core/found/waiting";
 
 type Change = (config: FullHouseConfig) => FullHouseConfig;
@@ -21,7 +24,7 @@ interface Made {
   sets: ReadonlySet<string>;
   change: Change;
   isSaved: boolean;
-  /** Whether it is done without being saved, see `undo` of `Choice`. */
+  /** Whether it is done without being saved: an area in Home Assistant, which the settings only remember. */
   isDoneByApply: boolean;
   /** Nobody knows whether it is done, so its lines for the file stay. */
   isUncertain?: true;
@@ -73,6 +76,9 @@ export class FoundSession {
   pressed: string | undefined;
 
   private made: Made[] = [];
+  /** What is being changed in Home Assistant, by device, so that the next answer waits for it. */
+  private readonly running = new Map<string, Promise<void>>();
+  private readonly tracks = new Map<string, AreaTrack>();
   private readonly errors = new Map<string, Failure>();
   private count = 0;
   private isFile = false;
@@ -148,6 +154,21 @@ export class FoundSession {
     );
   }
 
+  /** Whether Home Assistant still has to carry out or to show what this page has changed there. */
+  isMoving(hass: HomeAssistant, deviceId: string): boolean {
+    const track = this.tracks.get(deviceId);
+    track?.show(hass.devices[deviceId]?.area_id ?? null);
+    return this.running.has(deviceId) || track?.isBehind === true;
+  }
+
+  private trackOf(hass: HomeAssistant, deviceId: string): AreaTrack {
+    const areaId = hass.devices[deviceId]?.area_id ?? null;
+    const track = this.tracks.get(deviceId) ?? new AreaTrack(areaId);
+    track.show(areaId);
+    this.tracks.set(deviceId, track);
+    return track;
+  }
+
   hasFailed(key: string): boolean {
     return this.errors.has(key);
   }
@@ -188,13 +209,11 @@ export class FoundSession {
     {
       setting,
       sets = [key],
-      apply,
-      undo,
+      move,
     }: {
       setting?: string | undefined;
       sets?: string[];
-      apply?: ((hass: HomeAssistant) => Promise<void>) | undefined;
-      undo?: Change | undefined;
+      move?: Move | undefined;
     } = {},
   ): Promise<void> {
     const made: Made = {
@@ -203,7 +222,7 @@ export class FoundSession {
       sets: new Set(sets),
       change,
       isSaved: false,
-      isDoneByApply: undo !== undefined,
+      isDoneByApply: typeof move?.areaId === "string",
       at: this.count++,
     };
     // An earlier choice of the same setting stays until this one is saved: it applies again if that fails.
@@ -211,20 +230,15 @@ export class FoundSession {
     for (const [other, failure] of this.errors)
       if (other === key || (failure.setting === setting && isWithin(failure.open, made.sets)))
         this.errors.delete(other);
+    const moving = move && this.inTurn(move.deviceId, () => this.moveOrDrop(hass, made, move));
     this.changed();
-    // What is only for Home Assistant leaves the dashboard as it is, so there is nothing to save.
-    const isOnlyApplied = apply !== undefined && !this.changesSettings(change);
-    if (this.isFile && !apply) {
+    if (this.isFile && !moving) {
       this.replaceEarlier(made);
       this.changed();
       return;
     }
     try {
-      if (apply && undo) await this.saveAndApply(hass, made, apply, undo);
-      else {
-        await apply?.(hass);
-        if (!isOnlyApplied) await saveSettings(hass, this.urlPath, change);
-      }
+      await (moving ?? saveSettings(hass, this.urlPath, change));
       made.isSaved = true;
       // After "Take control" the cards have the new settings already, not only once Home Assistant
       // has drawn the dashboard anew.
@@ -235,7 +249,7 @@ export class FoundSession {
       if (error instanceof SaveError && error.reason === "yaml") {
         this.waitForFile(error, made);
       } else {
-        if (!made.isUncertain) this.drop(made);
+        this.dropFailed(made);
         const message = error instanceof Error ? error.message : String(error);
         const later = this.made.filter(
           ({ at, setting: other }) => at > made.at && other === setting,
@@ -247,50 +261,127 @@ export class FoundSession {
     this.changed();
   }
 
+  /** Two answers about one device at the same time could end as a mix of both. */
+  private async inTurn(deviceId: string, run: () => Promise<void>): Promise<void> {
+    const job = (this.running.get(deviceId) ?? Promise.resolve()).then(run);
+    const ended = job.catch(() => undefined);
+    this.running.set(deviceId, ended);
+    try {
+      await job;
+    } finally {
+      if (this.running.get(deviceId) === ended) this.running.delete(deviceId);
+    }
+  }
+
+  /** A failed answer is dropped before the next one begins, which asks what applied before it. */
+  private async moveOrDrop(hass: HomeAssistant, made: Made, move: Move): Promise<void> {
+    try {
+      await this.move(hass, made, move);
+    } catch (error) {
+      if (!(error instanceof SaveError && error.reason === "yaml")) this.dropFailed(made);
+      throw error;
+    }
+  }
+
+  private dropFailed(made: Made): void {
+    if (!made.isUncertain && !made.isSaved) this.drop(made);
+  }
+
+  /** The settings say it although it was not applied, or nobody knows whether it was. */
+  private keepSaved(made: Made): void {
+    made.isSaved = true;
+    this.replaceEarlier(made);
+  }
+
   private waitForFile({ block }: SaveError, made: Made): void {
     this.isFile = true;
     this.isBlock = block !== undefined;
     this.replaceEarlier(made);
   }
 
-  /** A dashboard in a file is no reason not to apply it; the user copies what it remembers. */
-  private async saveAndApply(
-    hass: HomeAssistant,
-    made: Made,
-    apply: (hass: HomeAssistant) => Promise<void>,
-    undo: Change,
-  ): Promise<void> {
+  /**
+   * Gives a device another area in Home Assistant. It leaves the one that this page gave it, then the
+   * settings remember the answer, then it enters the new one: wherever that breaks off, the settings
+   * never name another area than Home Assistant has, which would look like one of somebody else.
+   * What applied before is asked when it is its turn, because an earlier answer may have failed or
+   * somebody else may have given it an area, which is never touched.
+   */
+  private async move(hass: HomeAssistant, made: Made, { deviceId, areaId }: Move): Promise<void> {
+    const track = this.tracks.get(deviceId) ?? this.trackOf(hass, deviceId);
+    const answer = this.configBefore(made)?.assumed_rooms?.[deviceId];
+    const from = await storedRoom(hass, deviceId);
+    const ofOthers = (): Refusal => new Refusal(t(hass, "found_settled"));
+    if (from !== null && from !== answer && from !== areaId) throw ofOthers();
+    const write = (id: string | null): Promise<void> =>
+      track.change(id, () => storeRoom(hass, deviceId, id));
+    /** Saving takes a moment, in which somebody else can have given it an area. */
+    const enter = async (id: string): Promise<void> => {
+      const now = await storedRoom(hass, deviceId);
+      if (now === id) return;
+      if (now !== null) throw ofOthers();
+      await write(id);
+    };
+    const isLeaving = from !== null && from !== areaId;
+    const putBack = async (): Promise<void> => {
+      if (!isLeaving) return;
+      // If that fails, it is in no area, and the line says that the earlier answer is not there yet.
+      await enter(from).catch((reason: unknown) =>
+        console.warn("Full House: a device could not be put back into its room", reason),
+      );
+    };
+    if (isLeaving) await write(null);
     let file: SaveError | undefined;
     try {
       await saveSettings(hass, this.urlPath, made.change);
     } catch (error) {
-      if (!(error instanceof SaveError) || error.reason !== "yaml") throw error;
+      // A dashboard in a file is no reason not to do it; the user copies what it remembers.
+      if (!(error instanceof SaveError) || error.reason !== "yaml") {
+        if (!(error instanceof SaveError && error.isAnswerLost)) await putBack();
+        throw error;
+      }
       file = error;
     }
     try {
-      await apply(hass);
+      if (areaId !== null) await enter(areaId);
     } catch (error) {
-      // Without an answer it may be done all the same, and then has to be remembered.
-      if (!file && error instanceof Refusal)
-        await saveSettings(hass, this.urlPath, undo).catch((reason: unknown) =>
-          // What is left in the settings means nothing as long as it was not applied.
-          console.warn("Full House: an answer could not be taken back", reason),
-        );
-      if (file && !(error instanceof Refusal)) {
+      if (error instanceof Refusal) {
+        if (file || (await this.saysAgain(hass, deviceId, answer))) await putBack();
+        else this.keepSaved(made);
+      } else if (file) {
+        // Without an answer it may be done all the same, and then has to be remembered.
         this.waitForFile(file, made);
         made.isUncertain = true;
-      }
+      } else this.keepSaved(made);
       throw error;
     }
     if (file) throw file;
   }
 
-  /** Compared with what was chosen before it. */
-  private changesSettings(change: Change): boolean {
+  /** Whether the settings could be given their earlier answer back. */
+  private async saysAgain(
+    hass: HomeAssistant,
+    deviceId: string,
+    answer: string | false | undefined,
+  ): Promise<boolean> {
+    try {
+      await saveSettings(hass, this.urlPath, (config) => answerAgain(config, deviceId, answer));
+      return true;
+    } catch (reason) {
+      // What is left in the settings means nothing as long as it was not carried out.
+      console.warn("Full House: an answer could not be taken back", reason);
+      return false;
+    }
+  }
+
+  /** The settings as they are without this choice and later ones. */
+  private configBefore({ at }: Made): FullHouseConfig | undefined {
     const { dashboard } = this;
-    if (!dashboard) return true;
-    const before = this.made.slice(0, -1).reduce((config, made) => made.change(config), dashboard);
-    return JSON.stringify(change(before)) !== JSON.stringify(before);
+    return (
+      dashboard &&
+      this.made
+        .filter((other) => other.at < at)
+        .reduce((config, { change }) => change(config), dashboard)
+    );
   }
 
   /** What it decides about needs neither the earlier choices nor their failures any more. */

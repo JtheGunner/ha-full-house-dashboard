@@ -189,15 +189,22 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   const personal = personalDevicesOf(hass, inventory, fields, topics);
   const privateOwners = privateOwnersOf(hass, inventory, fields, topics);
   const rated = seenOf(recognised, (id) => !isHiddenValue(hass, { privateOwners }, id));
-  const relations = relationsOf(hass);
+  // What is hidden or of a person by now tells nothing any more, and is not asked about.
+  const isOpen = (id: string): boolean =>
+    visible.has(id) &&
+    !privateOwners.all.has(id) &&
+    !privateOwners.all.has(hass.entities[id]?.device_id ?? id);
+  const relations = relationsOf(hass)?.filter(
+    // Behind a plug is a kind of machine, and no entity.
+    ({ relation, a, b }) => isOpen(a) && (relation === "machine" || isOpen(b)),
+  );
   // What is protected anyway, or has its switch by choice, needs no answer.
   const behind = machinesBehind(hass, relations).filter(
     ({ switchId }) =>
-      visible.has(switchId) &&
+      isOpen(switchId) &&
       !near.includes(switchId) &&
       !isValveItself(switchId) &&
-      !switchable.has(switchId) &&
-      !isHiddenValue(hass, { privateOwners }, switchId),
+      !switchable.has(switchId),
   );
   const answerOf = ({ switchId }: MachineBehind) => topics?.machines?.[switchId];
   return {

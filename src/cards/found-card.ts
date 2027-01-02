@@ -560,7 +560,10 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   private stateOf({ hass, config, discovery }: Context, line: Target): LineState | undefined {
-    return line.subject && stateOf(hass, config, discovery, line.subject);
+    const { subject } = line;
+    if (!subject) return undefined;
+    const isMoving = subject.room && this.session?.isMoving(hass, subject.room.deviceId);
+    return stateOf(hass, config, discovery, subject, isMoving);
   }
 
   /** What applies to a line now, where that is no longer what its text says. */
@@ -691,8 +694,7 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
         void session.choose(this.hass!, choiceKey(target), choice.change, {
           setting: choice.setting,
           sets: setKeys(target),
-          apply: choice.apply,
-          undo: choice.undo,
+          move: choice.move,
         });
       }}
     >
@@ -707,12 +709,12 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     context: Context,
     view: FoundView,
     target: Target,
-    { asks }: Choice,
+    { asks, asksFor = "found_where" }: Choice,
     id: string,
     now?: string,
   ): TemplateResult | typeof nothing {
     if (!asks || !this.session!.opened.has(id)) return nothing;
-    const where = t(context.hass, "found_where");
+    const where = t(context.hass, asksFor);
     return html`<span class="choices answers" role="group" aria-label="${where} ${target.name}">
       <span class="texts">
         <span class="label" aria-hidden=${now === undefined ? nothing : "true"}>${where}</span>

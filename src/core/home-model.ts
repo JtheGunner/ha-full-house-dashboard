@@ -298,7 +298,9 @@ class HomeBuilder {
       main.map((entry) => entry.entity_id).filter((id) => domainOf(id) === "light"),
     );
     const isLamp = (id: string): boolean => lights.has(id) && !this.screens.has(id);
-    const rooms = assumedRooms(this.hass, this.relations, this.config.hide);
+    const rooms = assumedRooms(this.hass, this.relations, this.config.hide, (id) =>
+      this.isOfPerson(id),
+    );
     const lightPairs = activePairs(this.hass, this.config, isLamp);
     const ofDevices = areasAmong(rooms, this.config);
     const assumed = { ...ofDevices, ...sharedAreas(this.hass, lightPairs, ofDevices) };
