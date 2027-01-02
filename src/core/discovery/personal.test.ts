@@ -578,6 +578,21 @@ describe("everything else on a device of a person", () => {
         key: "sleep_state",
       }),
     ],
+    [
+      "warning about the heart",
+      on("binary_sensor.scale_warning", { ...of("problem"), key: "irregular_heart_rate" }),
+    ],
+    [
+      "warning about the heart among the diagnostics",
+      on("binary_sensor.scale_warning", {
+        ...of("problem"),
+        ...{ key: "irregular_heart_rate", category: "diagnostic" },
+      }),
+    ],
+    [
+      "warning about the sleep",
+      on("binary_sensor.scale_warning", { ...of("problem"), key: "sleep_apnea" }),
+    ],
     ["sensor of a class of danger", on("sensor.scale_gas", of("gas"))],
   ])("hides a %s from all but the owner", (_, entity) => {
     expect(isHidden(entity, "ben", OF_ADA)).toBe(true);
@@ -601,6 +616,14 @@ describe("everything else on a device of a person", () => {
     ],
     ["connection", on("binary_sensor.scale_online", of("connectivity"))],
     ["problem", on("binary_sensor.scale_problem", of("problem"))],
+    [
+      "fault among the diagnostics",
+      on("binary_sensor.scale_fault", {
+        ...of("problem"),
+        ...{ key: "hardware_fault", category: "diagnostic" },
+      }),
+    ],
+    ["fault", on("binary_sensor.scale_fault", { ...of("problem"), key: "hardware_fault" })],
     ["danger", on("binary_sensor.scale_smoke", of("smoke"))],
     ["update", on("update.scale")],
     ["button", on("button.restart")],

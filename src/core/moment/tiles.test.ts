@@ -228,6 +228,14 @@ describe("a tile of a word", () => {
     expect(tileOf("tasks", hass)).toMatchObject({ name: "Today", state: "6 tasks open" });
   });
 
+  it("has the names that the user chose for Today and Security", () => {
+    const names = { today: "Agenda", security: "Safety" };
+    const config: FullHouseConfig = { type: "x", topics: { names } };
+    const hass = homeOf(todos(), list("errands", EDITABLE), calendar("sports"), door());
+    const tiles = tilesOf(["events", "tasks", "openings"], hass, { config });
+    expect(tiles.map(({ name }) => name)).toEqual(["Agenda", "Agenda", "Safety"]);
+  });
+
   it("is no button where there is no page Today", () => {
     const hass = homeOf(todos(), calendar("sports"));
     for (const tile of tilesOf(["events", "tasks"], hass, { hasPage: () => false }))

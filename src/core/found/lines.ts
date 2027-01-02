@@ -18,7 +18,7 @@ import type { SourceChecks } from "../topics/presence";
 import type { HomeAssistant } from "../types";
 import { distinctParts } from "../upkeep";
 import { stateOf, type LineState, type Subject } from "./choices";
-import { nameOfPageField } from "../topics/field-pages";
+import { nameOfTopic } from "../page-names";
 import { fieldLines } from "./field-lines";
 import { MACHINE_ICONS, MACHINE_NAMES, refusedMachineLines } from "./machine-lines";
 import { presenceLines } from "./people";
@@ -323,7 +323,9 @@ function deviceLine(context: Context, items: Rated[]): FoundLine {
   const told = whole && !isShown ? [main!] : [main!, ...others];
   const what = unique(told.map((item) => abilityText(hass, item)));
   const isChosen = ids.some((id) => chosen.has(id));
-  const why = isShown ? isChosen && t(hass, "found_chosen") : reason && reasonText(hass, reason);
+  const why = isShown
+    ? isChosen && t(hass, "found_chosen")
+    : reason && reasonText(hass, context.config, reason);
   // Which calendars that concerns is only known when their events arrive. A chosen one keeps all.
   const note = isShown && ability === "events" && !isChosen && t(hass, "found_counting");
   const isOne = ids.length === 1 || !lead.startsWith("binary_sensor.");
@@ -346,6 +348,8 @@ function deviceLine(context: Context, items: Rated[]): FoundLine {
     kind: [topic, isShown, ...items.map((item) => item.ability), reason, note].join(" "),
     things: THINGS[ability],
     shared: join([...what, note, !isShown && why]),
+    // Said here as well, because a line without a subject no longer knows its device.
+    isPrivate: isUnnamed(hass, discovery, thing.id),
     subject: isGone
       ? undefined
       : {
@@ -425,7 +429,7 @@ function hiddenLine({ hass, config }: Context, topic: TopicName | NamedTopic): F
     group: "left_out",
     name:
       topic === "development" || topic === "technology" || topic === "activity"
-        ? nameOfPageField(hass, config, topic)
+        ? nameOfTopic(hass, config, topic)
         : placeName(hass, config, topic),
     text,
     icon: "mdi:eye-off-outline",

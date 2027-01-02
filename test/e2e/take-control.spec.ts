@@ -2,11 +2,17 @@ import type { Page } from "@playwright/test";
 import { t } from "../../src/core/i18n";
 import { en } from "../../src/core/locales/en";
 import type { HomeAssistantClient } from "./support/client";
-import { savePlainDashboard, ownerOfWatch, saveDashboard } from "./support/dashboards";
+import {
+  dashboardPath,
+  ownerOfWatch,
+  saveDashboard,
+  savePlainDashboard,
+} from "./support/dashboards";
 import { deviceOf } from "./support/devices";
 import { expect, test, type Press } from "./support/fixtures";
 import { asGuest } from "./support/guest";
 import { watchLayout } from "./support/layout";
+import { entryOf, nameField, namesOf, openPages, save } from "./support/pages-settings";
 import { takeControl } from "./support/take-control";
 
 const TYPE = "custom:full-house";
@@ -222,25 +228,106 @@ test("the tiles of Projects and Technology stay for administrators after taking 
 }) => {
   const names = [en.field_development, en.field_technology];
   const tile = (on: Page, name: string) => on.locator("fh-field-card", { hasText: name });
-  const entry = (on: Page, name: string) =>
-    on
-      .getByRole("navigation", { name: en.pages })
-      .getByRole("button", { name: new RegExp(`^${name}`) });
   await page.goto(`${dashboard}/home`);
   await takeControl(page, press);
   await page.reload();
   for (const name of names) {
     await expect(tile(page, name)).toBeVisible();
-    await expect(entry(page, name)).toBeVisible();
+    await expect(entryOf(page, name)).toBeVisible();
   }
 
   await asGuest(browser, homeAssistant, async (guest) => {
     await guest.goto(`${dashboard}/home`);
     await expect(guest.locator("fh-topic-card").first()).toBeVisible();
-    await expect(entry(guest, en.topic_security)).toBeVisible();
+    await expect(entryOf(guest, en.topic_security)).toBeVisible();
     for (const name of names) {
       await expect(tile(guest, name)).toBeHidden();
-      await expect(entry(guest, name)).toHaveCount(0);
+      await expect(entryOf(guest, name)).toHaveCount(0);
     }
   });
+});
+
+test("a page is renamed after taking control, on its tile and in the bar", async ({
+  page,
+  dashboard,
+  press,
+  homeAssistant,
+}, { project }) => {
+  const NAME = "Chores";
+  await saveDashboard(homeAssistant, dashboardPath(project.name), {
+    views: [{ title: "Garden", path: "garden", cards: [] }],
+  });
+  await page.goto(`${dashboard}/home`);
+  await takeControl(page, press);
+  const before = await saved(homeAssistant, dashboard);
+
+  // Without loading the page again: the cards are still those of the strategy.
+  const dialog = await openPages(page, press);
+  await expect(namesOf(dialog)).toHaveText([
+    en.bar_home,
+    en.today,
+    en.topic_household,
+    en.topic_security,
+    en.field_development,
+    en.field_technology,
+    "Garden",
+    // Not in the bar: nobody has said yet whose the watch is.
+    en.field_activity,
+  ]);
+  // Home Assistant edits the pages of the user now.
+  await expect(dialog.getByRole("button", { name: `${en.move}: Garden` })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: `${en.edit}: Garden` })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: `${en.remove}: Garden` })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: en.add_page })).toHaveCount(0);
+  await (await nameField(dialog, press, en.topic_household)).fill(NAME);
+  await save(dialog, press);
+
+  const tile = page.locator("fh-topic-card", { hasText: NAME });
+  for (const isReloaded of [false, true]) {
+    if (isReloaded) await page.reload();
+    await expect(tile).toBeVisible();
+    await expect(entryOf(page, NAME)).toBeVisible();
+    await expect(entryOf(page, en.topic_household)).toHaveCount(0);
+  }
+  const after = await saved(homeAssistant, dashboard);
+  expect(after.full_house).toMatchObject({ topics: { names: { household: NAME } } });
+  expect(after.views).toEqual(before.views);
+  // The title of the page is a card that the user changes there.
+  await press(tile);
+  await expect(page.locator("fh-header-card h1")).toHaveText(en.topic_household);
+});
+
+test("a name given before taking control gives way to the usual one", async ({
+  page,
+  dashboard,
+  press,
+  homeAssistant,
+}, { project }) => {
+  await saveDashboard(homeAssistant, dashboardPath(project.name), {
+    topics: { names: { household: "Chores" } },
+    bar: { home: "Base" },
+  });
+  await page.goto(`${dashboard}/home`);
+  await takeControl(page, press);
+  await page.reload();
+  const tile = (name: string) => page.locator("fh-topic-card", { hasText: name });
+  await expect(tile("Chores")).toBeVisible();
+  for (const name of ["Base", "Chores"]) await expect(entryOf(page, name)).toBeVisible();
+
+  const dialog = await openPages(page, press);
+  for (const [name, usual] of [
+    ["Base", en.bar_home],
+    ["Chores", en.topic_household],
+  ] as const) {
+    await (await nameField(dialog, press, name)).fill("");
+    await expect(namesOf(dialog).filter({ hasText: usual })).toHaveCount(1);
+  }
+  await save(dialog, press);
+  for (const isReloaded of [false, true]) {
+    if (isReloaded) await page.reload();
+    await expect(tile(en.topic_household)).toBeVisible();
+    for (const name of [en.bar_home, en.topic_household])
+      await expect(entryOf(page, name)).toBeVisible();
+    for (const name of ["Base", "Chores"]) await expect(entryOf(page, name)).toHaveCount(0);
+  }
 });

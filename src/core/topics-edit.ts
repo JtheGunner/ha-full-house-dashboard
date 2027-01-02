@@ -1,6 +1,6 @@
 import {
   entityIdOf,
-  NAMED_TOPICS,
+  type BarConfig,
   type EntityItem,
   type FieldChoice,
   type FullHouseConfig,
@@ -67,16 +67,16 @@ export const choosePresence = (
   source?: string,
 ): FullHouseConfig => choose(config, "presence", [person], source);
 
-/** What the page of a field is called; without a name, it has the usual one again. */
-export function nameField(
+/** What the page of a topic is called; without a name, it has the usual one again. */
+export function nameTopic(
   config: FullHouseConfig,
-  name: NamedTopic,
+  topic: NamedTopic,
   text: string,
 ): FullHouseConfig {
-  const names = { ...config.topics?.names, [name]: text };
-  if (!text.trim()) delete names[name];
+  const names = { ...config.topics?.names, [topic]: text };
+  if (!text.trim()) delete names[topic];
   const topics: TopicsConfig = { ...config.topics, names };
-  if (!NAMED_TOPICS.some((field) => field in names)) delete topics.names;
+  if (Object.keys(names).length === 0) delete topics.names;
   return changeSettings(config, { topics });
 }
 
@@ -97,6 +97,13 @@ export const chooseOwner = (
   const wanted = isLeftOut ? chooseSource(config, device) : config;
   return choose(wanted, "owners", [device], person);
 };
+
+/** What the home page is called in the bar; without a name, it has the usual one again. */
+export function nameStart(config: FullHouseConfig, text: string): FullHouseConfig {
+  const bar: BarConfig = { ...config.bar, home: text };
+  if (!text.trim()) delete bar.home;
+  return changeSettings(config, { bar });
+}
 
 /** Whether the pages of fields are for everybody and not only for administrators. */
 export function showToEveryone(config: FullHouseConfig, isForAll: boolean): FullHouseConfig {

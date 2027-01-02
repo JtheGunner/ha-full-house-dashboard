@@ -8,6 +8,7 @@ import {
   type AssumedRoom,
 } from "../assumed-rooms";
 import type { FullHouseConfig } from "../config";
+import { isHiddenValue } from "../discovery/personal";
 import { t } from "../i18n";
 import { nameOfDevice } from "../names";
 import { relationsOf } from "../relations/store";
@@ -16,8 +17,17 @@ import type { HomeAssistant } from "../types";
 import type { Choice, LineState } from "./choices";
 import type { Context, FoundLine } from "./lines";
 
-export function roomLines({ hass, config }: Pick<Context, "hass" | "config">): FoundLine[] {
-  return assumedRooms(hass, relationsOf(hass)).map((room): FoundLine => {
+export function roomLines({
+  hass,
+  config,
+  discovery,
+}: Pick<Context, "hass" | "config" | "discovery">): FoundLine[] {
+  const rooms = assumedRooms(hass, relationsOf(hass)).filter(
+    // What was found earlier can name a device that has an owner by now.
+    ({ entityId, besideId }) =>
+      ![entityId, besideId].some((id) => isHiddenValue(hass, discovery, id)),
+  );
+  return rooms.map((room): FoundLine => {
     const isLeft = isRefused(config, room.deviceId);
     const place = roomName(hass, config, room.areaId) ?? "";
     const text = t(hass, "found_room_reason", {

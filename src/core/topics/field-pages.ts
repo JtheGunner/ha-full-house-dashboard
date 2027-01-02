@@ -1,5 +1,5 @@
 /** What the pages Projects and Technology have in common. */
-import type { FullHouseConfig, NamedTopic, PageField } from "../config";
+import type { FullHouseConfig, PageField } from "../config";
 import type { FieldTopic, Origin } from "../discovery/field-topics";
 import { integrationName } from "../found/rest";
 import { languageOf, t } from "../i18n";
@@ -25,24 +25,6 @@ export const fieldsOf = (topic: FieldTopic): PageField[] =>
     : topic === "technology"
       ? ["technology"]
       : ["development", "technology"];
-
-export const nameOfPageField = (
-  hass: HomeAssistant,
-  { topics }: FullHouseConfig,
-  name: NamedTopic,
-): string => topics?.names?.[name]?.trim() || t(hass, `field_${name}`);
-
-export function nameOfFieldTopic(
-  hass: HomeAssistant,
-  config: FullHouseConfig,
-  topic: FieldTopic,
-): string {
-  const fields = fieldsOf(topic);
-  if (fields.length > 1 && !fields.some((name) => config.topics?.names?.[name]))
-    return t(hass, "topic_projects_technology");
-  const names = fields.map((name) => nameOfPageField(hass, config, name));
-  return new Intl.ListFormat(languageOf(hass)).format(names);
-}
 
 /** This keeps the dashboard of others tidy. It protects nothing. */
 export const maySeeFieldTopics = (hass: HomeAssistant, { topics }: FullHouseConfig): boolean =>

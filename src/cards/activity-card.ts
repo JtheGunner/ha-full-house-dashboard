@@ -10,7 +10,7 @@ import {
   withPast,
 } from "../core/topics/activity";
 import { activitySummary } from "../core/topics/activity-text";
-import { nameOfPageField } from "../core/topics/field-pages";
+import { nameOfPage } from "../core/page-names";
 import type { HomeAssistant } from "../core/types";
 import { ActivityPast } from "./activity-past";
 import { cardStyles, FullHouseCard, type FullHouseCardConfig } from "./base-card";
@@ -61,7 +61,7 @@ export class ActivityCard extends FullHouseCard<FullHouseCardConfig> {
       <span class="icon"><ha-icon .icon=${ACTIVITY_ICON}></ha-icon></span>
       ${this.pageButton(
         TOPIC_PATHS.activity,
-        html`<span class="name">${nameOfPageField(hass, this.dashboard, "activity")}</span>
+        html`<span class="name">${nameOfPage(hass, this.dashboard, "activity")}</span>
           ${figure ? html`<span class="figure">${figure}</span>` : nothing}
           <span class="label">${line}</span>`,
       )}

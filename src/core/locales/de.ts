@@ -220,7 +220,12 @@ export const de: Locale = {
   pair_same: "Wähle zwei verschiedene Lichter.",
   pair_taken: "Eines von beiden ist schon verbunden. Löse zuerst dieses Paar.",
   pair_other_area: "Beide müssen im selben Bereich sein oder beide in keinem.",
-  pages_note: "Deine eigenen Seiten. Die Leiste unten zeigt sie ebenfalls.",
+  pages_note:
+    "Alle Seiten dieses Dashboards. Manche erscheinen von selbst, sobald es genug für sie gibt; ohne eigenen Namen behalten sie den üblichen. Das Auge blendet eine Seite nur in der Leiste unten aus.",
+  pages_note_by_hand:
+    "Die Seiten dieses Dashboards. Ein neuer Name gilt für Kacheln und die Leiste unten; der Titel oben auf einer Seite ist eine Karte, die du selbst änderst. Das Auge blendet eine Seite nur in der Leiste aus.",
+  pages_note_without_bar:
+    "Die Seiten dieses Dashboards. Ein neuer Name gilt für ihre Kacheln; der Titel oben auf einer Seite ist eine Karte, die du selbst änderst.",
   add_page: "Seite hinzufügen",
   new_page: "Neue Seite",
   sections_note: "Diese Seite besteht aus Abschnitten. Ändere ihren Inhalt im Code des Dashboards.",
@@ -234,11 +239,7 @@ export const de: Locale = {
     "Das Formular ist hier nicht verfügbar. Ändere die Einstellungen im Code des Dashboards.",
   not_applied: "Die letzte Änderung gilt noch nicht: {details}",
   pages: "Seiten",
-  bar: "Leiste",
   bar_home: "Start",
-  bar_note:
-    "Die Leiste unten wechselt zwischen diesen Seiten. „Start“ steht immer zuerst. Eine ausgeblendete Seite fehlt nur in der Leiste.",
-  bar_empty: "Die Leiste erscheint, sobald es neben „Start“ eine weitere Seite gibt.",
   default_order: "Standardreihenfolge",
   program: "Programm",
   phase: "Phase",
@@ -328,11 +329,9 @@ export const de: Locale = {
   need_of: "{need}: {name}",
   admins_only:
     "Diese Seite ist für Administratoren. In den Einstellungen des Dashboards können sie sie für alle einschalten.",
-  field_pages_note:
-    "Diese Seiten erscheinen von selbst, sobald es genug dafür gibt. Ohne eigenen Namen behalten sie den üblichen.",
   show_to_everyone: "Für alle anzeigen",
   show_to_everyone_note:
-    "Sonst sehen nur Administratoren diese Seiten. Das hält das Dashboard übersichtlich und ist kein Schutz: Alle Benutzer von Home Assistant können die Werte trotzdem lesen.",
+    "Gilt für Projekte und Technik gemeinsam. Sonst sehen nur Administratoren diese Seiten. Das hält das Dashboard übersichtlich und ist kein Schutz: Alle Benutzer von Home Assistant können die Werte trotzdem lesen.",
   steps_today: "Schritte heute",
   steps_today_at: "Schritte heute, Stand {time}",
   steps: "Schritte",
@@ -380,7 +379,7 @@ export const de: Locale = {
   found_by_values: "An den Werten erkannt",
   found_too_little: "Erkannt, aber noch zu wenig für eine Seite",
   config_names:
-    "braucht Einträge wie development: Arbeit, mit den Schlüsseln activity, development und technology",
+    "braucht Einträge wie development: Arbeit, mit den Schlüsseln today, household, security, development, technology und activity",
   no_danger: "Keine Gefahr",
   danger_smoke: "Rauch",
   danger_carbon_monoxide: "Kohlenmonoxid",
@@ -529,11 +528,11 @@ export const de: Locale = {
   found_note_by_hand:
     "Das findet die automatische Auswahl. Du kannst es korrigieren, und deine Wahl gilt sofort für die Karten auf deinem Dashboard. Neue Kacheln, Karten und Seiten erscheinen nicht mehr von selbst, weil du es jetzt von Hand bearbeitest.",
   found_no_tile:
-    "Dein Dashboard hat keine Kachel für diese Geräte und keine Liste von Sicherheit oder Haushalt, die sie immer zeigt. Was einen Raum hat, bleibt dort.",
+    "Dein Dashboard hat keine Kachel für diese Geräte und keine Liste von {security} oder {household}, die sie immer zeigt. Was einen Raum hat, bleibt dort.",
   found_no_tile_but_header:
-    "Dein Dashboard hat keine Kachel für diese Geräte und keine Liste von Sicherheit oder Haushalt, die sie immer zeigt. Was einen Raum hat, bleibt dort. Die Kopfzeile sagt, wenn diese Geräte dich brauchen.",
+    "Dein Dashboard hat keine Kachel für diese Geräte und keine Liste von {security} oder {household}, die sie immer zeigt. Was einen Raum hat, bleibt dort. Die Kopfzeile sagt, wenn diese Geräte dich brauchen.",
   found_no_tile_but_header_and_hints:
-    "Dein Dashboard hat keine Kachel für diese Geräte und keine Liste von Sicherheit oder Haushalt, die sie immer zeigt. Was einen Raum hat, bleibt dort. Die Kopfzeile und die Karte mit den Hinweisen sagen, wenn diese Geräte dich brauchen.",
+    "Dein Dashboard hat keine Kachel für diese Geräte und keine Liste von {security} oder {household}, die sie immer zeigt. Was einen Raum hat, bleibt dort. Die Kopfzeile und die Karte mit den Hinweisen sagen, wenn diese Geräte dich brauchen.",
   found_alone:
     "Ein einzelnes Gerät bekommt kein eigenes Thema. Es bleibt in seinem Raum, und auf der Startseite steht, wenn es dich braucht.",
   found_nothing:
@@ -633,7 +632,7 @@ export const de: Locale = {
     "Ist das eine Maschine in deinem Haushalt, etwa eine Waschmaschine? Es kann auch ein Drucker oder Computer sein.",
   found_by_user: "Von dir weggelassen",
   found_default_list:
-    "Home Assistant legt diese Liste von selbst an. Sie erscheint unter Heute, sobald es einen Kalender oder eine andere Liste gibt.",
+    "Home Assistant legt diese Liste von selbst an. Sie erscheint unter {today}, sobald es einen Kalender oder eine andere Liste gibt.",
   found_today_gone: "Dein Dashboard hat keine Karte für heute mehr",
   found_too_many:
     "Dieser Dienst hat mehr als {count} davon, und nur die ersten {count} werden angezeigt",

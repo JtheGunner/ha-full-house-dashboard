@@ -7,7 +7,7 @@ import { light } from "../../test/homes/parts";
 import { mount } from "../../test/mount";
 import { topicHass } from "../../test/topics";
 import { pagesInBar, pagesOf } from "../core/bar";
-import type { FullHouseConfig, MomentRule, TopicsConfig } from "../core/config";
+import type { BarConfig, FullHouseConfig, MomentRule, TopicsConfig } from "../core/config";
 import { buildHome } from "../core/home-model";
 import { markGenerated } from "../core/saved-dashboard";
 import { forgetDashboards, shownDashboard } from "../core/shown-dashboard";
@@ -54,6 +54,21 @@ describe.each(WHO)("for %s", (_, user, isAdmin, isSeen) => {
     const text = bar.shadowRoot!.textContent ?? "";
     expect(text.includes("Activity")).toBe(isSeen);
     expect(text).not.toMatch(/\d/);
+  });
+
+  it("the bar keeps to that with a name, an order and an eye, also on a saved dashboard", () => {
+    const named = { ...OF_ADA, names: { activity: "Fitness" } };
+    const inBar = (bar: BarConfig, title?: string): string[] => {
+      const { config, discovery } = discover(hass, named, { bar });
+      const pages = pagesOf(hass, config, discovery.layout).map((page) =>
+        title && page.path === "topic-activity" ? { ...page, title } : page,
+      );
+      return pagesInBar(hass, config, pages, () => true, discovery).map((page) => page.title);
+    };
+    const shown = isSeen ? ["Home", "Fitness"] : [];
+    expect(inBar({ order: ["topic-activity"] })).toEqual(shown);
+    expect(inBar({ order: ["topic-activity"] }, "Old name")).toEqual(shown);
+    expect(inBar({ hide: ["topic-activity"] })).toEqual([]);
   });
 
   it("the heading above is there only with the tile", async () => {
@@ -164,5 +179,16 @@ describe.each(WHO)("workouts in a calendar of a scale, for %s", (_, user, isAdmi
     expect(isNamed).toBe(isSeen || isAdmin);
     const line = lines.find(({ key }) => key.includes(WORKOUTS));
     if (line) expect(line.group).toBe("shown");
+  });
+
+  it("are not named to others either once no page is left for them", () => {
+    const hass = homeWith(entities, { user, isAdmin });
+    for (const topics of [undefined, { owners: { scale: "person.ada" } }]) {
+      const { config, discovery } = discover(hass, topics);
+      const gone = { ...discovery, layout: { ...discovery.layout, isTodayGone: true } };
+      const lines = JSON.stringify(foundIn(hass, config, gone, () => undefined));
+      expect(lines).toContain(FAMILY);
+      expect(lines.includes(WORKOUTS)).toBe(isAdmin || (isSeen && topics !== undefined));
+    }
   });
 });

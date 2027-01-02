@@ -113,9 +113,14 @@ export const leaveOutHints = (config: FullHouseConfig, ids: string[]): FullHouse
 const withPaths = (views: ViewConfig[] = []): ViewConfig[] =>
   views.map((view, index) => ({ ...view, path: viewPath(view, index) }));
 
-export function addPage(config: FullHouseConfig, title: string): FullHouseConfig {
+/** Adds a page with an address that is free, also in the bar, which knows the own pages as `known`. */
+export function addPage(
+  config: FullHouseConfig,
+  title: string,
+  known = ownPaths(config),
+): FullHouseConfig {
   const views = withPaths(config.views);
-  const paths = views.map(({ path }) => path);
+  const paths = [...ownPaths(config), ...known];
   let number = views.length + 1;
   while (paths.includes(`page-${number}`)) number += 1;
   return changeSettings(config, {
@@ -123,7 +128,7 @@ export function addPage(config: FullHouseConfig, title: string): FullHouseConfig
   });
 }
 
-/** Changes, sorts or removes pages while every page keeps its address. */
+/** Changes or removes pages while every other page keeps its address. */
 export function changePages(
   config: FullHouseConfig,
   change: (views: ViewConfig[]) => ViewConfig[],
@@ -167,53 +172,84 @@ export function orderBar(
 export const resetBarOrder = (config: FullHouseConfig): FullHouseConfig =>
   changeBar(config, { order: undefined });
 
-/** Gives a page another name in the bar, or none. */
-function renameInBar(config: FullHouseConfig, from: string, to?: string): FullHouseConfig {
-  if (!config.bar || from === to) return config;
-  const renamed = (paths: string[] = []): string[] =>
-    paths.flatMap((path) => (path !== from ? [path] : to === undefined ? [] : [to]));
-  return changeBar(config, {
-    hide: renamed(config.bar.hide),
-    order: renamed(config.bar.order),
-  });
-}
+/** The addresses of the user's own pages. */
+export const ownPaths = ({ views = [] }: FullHouseConfig): string[] => views.map(viewPath);
 
 /** Whether another page has this path. */
-export const isPathTaken = (config: FullHouseConfig, index: number, path: string): boolean =>
+const isPathTaken = (paths: string[], index: number, path: string): boolean =>
   [HOME_PATH, ...Object.values<string>(TOPIC_PATHS)].includes(path) ||
-  (config.views ?? []).some((view, other) => other !== index && viewPath(view, other) === path);
+  paths.some((other, place) => place !== index && other === path);
 
-/** Removes a page, also from the bar, which knows it as `inBar`. */
-export function removePage(
-  config: FullHouseConfig,
-  index: number,
-  inBar = viewPath(config.views![index]!, index),
-): FullHouseConfig {
-  const next = changePages(config, (views) => views.filter((_, other) => other !== index));
-  return renameInBar(next, inBar);
+/** The configuration after a change of a page, and how the bar knows each own page from now on. */
+export interface ChangedPages {
+  config: FullHouseConfig;
+  paths: string[];
 }
 
 /**
- * Changes one page in its place; everything it does not know stays. The bar knows the page as
- * `inBar` and follows its path, except to one that another page has: that cannot be saved, and
- * nothing could tell the two apart afterwards.
+ * How the bar knows each own page after a change; `known` is how it did before. It follows an
+ * address, except to one that another page has: that cannot be saved, and nothing could tell the
+ * two apart afterwards.
+ */
+function pathsInBar(config: FullHouseConfig, known: string[]): string[] {
+  const paths = ownPaths(config);
+  let next = paths.map((path, index) => (isPathTaken(paths, index, path) ? known[index]! : path));
+  // A page that keeps its former path can make another one keep its own, and so on.
+  for (let round = 1; round < paths.length; round += 1) {
+    const now = next;
+    next = now.map((path, index) => (isPathTaken(now, index, path) ? known[index]! : path));
+  }
+  return next;
+}
+
+/** Changes the paths of own pages in the bar from `known` to what they are now. */
+function followPages(config: FullHouseConfig, known: string[]): ChangedPages {
+  const next = pathsInBar(config, known);
+  if (!config.bar || next.every((path, index) => path === known[index]))
+    return { config, paths: next };
+  // An entry of a page that is not there would speak for the one that now has its address.
+  const isLeftOver = (path: string): boolean => next.includes(path) && !known.includes(path);
+  const renamed = (paths: string[] = []): string[] =>
+    paths.filter((path) => !isLeftOver(path)).map((path) => next[known.indexOf(path)] ?? path);
+  const { hide, order } = config.bar;
+  return {
+    config: changeBar(config, { hide: renamed(hide), order: renamed(order) }),
+    paths: next,
+  };
+}
+
+/** Removes a page, also from the bar, which knows the own pages as `known`. */
+export function removePage(
+  config: FullHouseConfig,
+  index: number,
+  known = ownPaths(config),
+): ChangedPages {
+  const isOther = (_: unknown, other: number): boolean => other !== index;
+  const without = (paths: string[] = []): string[] => paths.filter((path) => path !== known[index]);
+  const next = changePages(config, (views) => views.filter(isOther));
+  return followPages(
+    changeBar(next, { hide: without(config.bar?.hide), order: without(config.bar?.order) }),
+    known.filter(isOther),
+  );
+}
+
+/**
+ * Changes one page in its place; everything it does not know stays. The bar knows the own pages as
+ * `known` and follows their paths.
  */
 export function changePage(
   config: FullHouseConfig,
   index: number,
   change: Partial<ViewConfig>,
-  inBar = viewPath(config.views![index]!, index),
-): FullHouseConfig {
+  known = ownPaths(config),
+): ChangedPages {
   const views = (config.views ?? []).map((view, other) => {
     if (other !== index) return view;
     const next = { ...view, ...change };
     if (!next.icon) delete next.icon;
     return next;
   });
-  const next = { ...config, views };
-  const path = viewPath(views[index]!, index);
-  if (!("path" in change) || isPathTaken(config, index, path)) return next;
-  return renameInBar(next, inBar, path);
+  return followPages({ ...config, views }, known);
 }
 
 /** The popups with changes of their own, those of a whole kind first. */

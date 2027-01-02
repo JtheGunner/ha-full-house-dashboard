@@ -164,13 +164,6 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   const sockets = [...direct, ...groupsWith(hass, inventory, guarded)].filter((id) =>
     visible.has(id),
   );
-  const relations = relationsOf(hass);
-  // What is protected anyway, or has its switch by choice, needs no answer.
-  const behind = machinesBehind(hass, relations).filter(
-    ({ switchId }) =>
-      visible.has(switchId) && !near.includes(switchId) && !switchable.has(switchId),
-  );
-  const answerOf = ({ switchId }: MachineBehind) => topics?.machines?.[switchId];
   const presence = findPresence(hass, inventory, topics);
   const { household, security } = topicItems(recognised);
   const shown = new Set([
@@ -184,6 +177,16 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   const personal = personalDevicesOf(hass, inventory, fields, topics);
   const privateOwners = privateOwnersOf(hass, inventory, fields, topics);
   const rated = seenOf(recognised, (id) => !isHiddenValue(hass, { privateOwners }, id));
+  const relations = relationsOf(hass);
+  // What is protected anyway, or has its switch by choice, needs no answer.
+  const behind = machinesBehind(hass, relations).filter(
+    ({ switchId }) =>
+      visible.has(switchId) &&
+      !near.includes(switchId) &&
+      !switchable.has(switchId) &&
+      !isHiddenValue(hass, { privateOwners }, switchId),
+  );
+  const answerOf = ({ switchId }: MachineBehind) => topics?.machines?.[switchId];
   return {
     layout: {
       ...decide(rated, {

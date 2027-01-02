@@ -5,6 +5,7 @@ import { dashboardPath, ownerOfWatch, saveDashboard } from "./support/dashboards
 import { expect, test } from "./support/fixtures";
 import { asGuest } from "./support/guest";
 import { watchLayout } from "./support/layout";
+import { nameField, openPages, save } from "./support/pages-settings";
 
 /** Of the invented watch, which belongs to nobody in Home Assistant until somebody says so. */
 const STEPS = "6,240";
@@ -90,6 +91,24 @@ for (const colorScheme of ["light", "dark"] as const)
       await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
     ).toBeLessThanOrEqual(0);
   });
+
+test("an administrator renames the page in the list of all pages", async ({
+  page,
+  dashboard,
+  press,
+  homeAssistant,
+}, { project }) => {
+  await isOf(homeAssistant, project.name, "person.demo");
+  await page.goto(`${dashboard}/home`);
+  await expect(entry(page)).toBeVisible();
+  const dialog = await openPages(page, press);
+  await (await nameField(dialog, press, ACTIVITY)).fill("Fitness");
+  await save(dialog, press);
+  await expect(tile(page)).toContainText("Fitness");
+  await expect(entry(page)).toHaveCount(0);
+  await press(tile(page));
+  await expect(page.locator("fh-header-card h1")).toHaveText("Fitness");
+});
 
 test("somebody else reads nothing of it, neither as a guest", async ({
   browser,

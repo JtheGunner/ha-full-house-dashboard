@@ -17,6 +17,7 @@ import {
   type Values,
 } from "../../../test/activity";
 import type { FixtureEntity } from "../../../test/fixture";
+import { isOfOneDay } from "../discovery/value-kinds";
 import type { TopicsConfig } from "../config";
 import type { HomeAssistant } from "../types";
 import { measureText, silentText } from "./activity-text";
@@ -613,14 +614,18 @@ describe("a counter of which little is known", () => {
         ["2026-12-29T20:00:00Z", 5000],
         [NOON, 9000],
       ],
-      [undefined, 5000, 4000],
+      // It can also be a watch with 9,000 steps today.
+      [undefined, 5000, undefined],
     ],
   ] as [string, Points, (number | undefined)[]][])(
     "never takes all steps of a new phone for those of a day after %s",
     async (_, points, expected) => {
       const { entities, values } = ofPhone(...points);
       const { today, week } = await told(entities, { values });
-      expect(today).toMatchObject({ is: "known", figures: { steps: expected.at(-1) } });
+      const steps = expected.at(-1);
+      expect(today).toMatchObject(
+        steps === undefined ? { is: "unsure" } : { is: "known", figures: { steps } },
+      );
       const days = week?.slice(-3).map(({ value }) => value);
       expect(days ?? [undefined, undefined, expected.at(-1)]).toEqual(expected);
     },
@@ -672,6 +677,234 @@ describe("a counter of which little is known", () => {
   });
 });
 
+/** Whether a counter starts every day or went on since a start is only told by its past. */
+describe("a counter of which nobody says when it starts", () => {
+  type Points = Values[string];
+  const EVENING = new Date("2026-12-30T21:00:00Z");
+  /** The days from the 23rd to the 30th, the last one today, at a time in UTC. */
+  const daily = (time: string, ...values: number[]): Points =>
+    values.map((value, index) => [`2026-12-${31 - values.length + index}T${time}:00Z`, value]);
+  const merged = (...all: Points[]): Points =>
+    all.flat().sort(([a], [b]) => Date.parse(a) - Date.parse(b));
+  const EVENINGS = [6000, 8000, 9000, 7000, 9500, 10_000, 6000, 11_000];
+  /** A phone tells every few hours; `starts` are the times at which it was switched on. */
+  const ofPhone = (base: number, starts: string[] = []): Points => {
+    let value = base;
+    const points: Points = [];
+    for (let day = 23; day <= 30; day++)
+      for (const [hour, steps] of [
+        ["06:10", 300],
+        ["11:00", 2700],
+        ["16:00", 2000],
+        ["20:00", 1000],
+      ] as const) {
+        const at = `2026-12-${day}T${hour}:00Z`;
+        const last = points.at(-1)?.[0] ?? "";
+        for (const start of starts)
+          if (start > last && start <= at) {
+            points.push([start, 0]);
+            value = 0;
+          }
+        value += steps;
+        points.push([at, value]);
+      }
+    return points;
+  };
+  const show = async (
+    points: Points,
+    now = EVENING,
+    attributes = {},
+    suffix = "",
+  ): Promise<string> => {
+    forgetActivityPasts();
+    const [changed, value] = points.at(-1)!;
+    const entities = ["steps", "distance"].map((key) => ({
+      ...measured("watch", key, String(value), {
+        unit: key === "steps" ? "steps" : "m",
+        ...(key === "distance" && { kind: "distance" }),
+        key: `${key}${suffix}`,
+        attributes,
+      }),
+      changed,
+    }));
+    const values = Object.fromEntries(entities.map(({ id }) => [id, points]));
+    const activity = await told(entities, { values, now, callWS: answersOf(values, now) });
+    const { today, week } = activity;
+    const figures = today?.is === "known" ? today.figures : undefined;
+    // What else the device counts says the same, or nothing.
+    for (const { value: other } of figures?.others ?? []) expect(other).toBe(figures!.steps);
+    const before = week?.slice(0, -1).map((day) => day.value ?? "-") ?? ["no week"];
+    return `${before.join(" ")} | ${figures?.steps ?? today?.is}`;
+  };
+
+  it.each<[string, Points, string]>([
+    [
+      "one sync every evening, rising and falling",
+      daily("20:00", ...EVENINGS),
+      "8000 9000 7000 9500 10000 6000 | 11000",
+    ],
+    [
+      "one sync every evening, falling for days",
+      daily("20:00", 12_000, 11_000, 9500, 8000, 6500, 5000, 4200, 3600),
+      "11000 9500 8000 6500 5000 4200 | 3600",
+    ],
+    [
+      "one sync every evening, alternating",
+      daily("20:00", 9000, 3000, 9500, 3500, 9000, 4000, 10_000, 3000),
+      "3000 9500 3500 9000 4000 10000 | 3000",
+    ],
+    // Either could be true on each day: 8,000 steps, or 1,000 since the day before.
+    [
+      "one sync every evening, only rising",
+      daily("20:00", 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10_000),
+      "no week | unsure",
+    ],
+    // One fall can be a start: that day is the same in both readings, the others are not.
+    [
+      "one sync every evening, rising with one fall to little",
+      daily("20:00", 6000, 7000, 8000, 9000, 2000, 3000, 4000, 5000),
+      "- - - 2000 - - | unsure",
+    ],
+    // What came later on those days is not known, and the value can be that of the day before.
+    [
+      "one sync every morning",
+      daily("06:00", 400, 900, 300, 700, 350, 800, 500, 450),
+      "no week | unsure",
+    ],
+    [
+      "0 at midnight",
+      merged(
+        daily("20:00", ...EVENINGS),
+        daily("23:05", ...EVENINGS.slice(1).map(() => 0), 0),
+      ).filter(([at]) => at < "2026-12-30T21"),
+      "8000 9000 7000 9500 10000 6000 | 11000",
+    ],
+    [
+      "0 at midnight and only rising",
+      merged(
+        daily("20:00", 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10_000),
+        daily("23:05", 0, 0, 0, 0, 0, 0, 0, 0),
+      ).filter(([at]) => at < "2026-12-30T21"),
+      "4000 5000 6000 7000 8000 9000 | 10000",
+    ],
+    [
+      "unknown overnight",
+      merged(
+        daily("20:00", ...EVENINGS),
+        daily("23:05", ...EVENINGS).map(([at]) => [at, "unknown"]),
+      ).filter(([at]) => at < "2026-12-30T21"),
+      "8000 9000 7000 9500 10000 6000 | 11000",
+    ],
+    [
+      "the evening value again in the morning",
+      merged(
+        daily("20:00", ...EVENINGS),
+        daily("07:00", ...[6000, ...EVENINGS].slice(0, 8)).map(([at, value]) => [
+          at,
+          Number(value) + 50,
+        ]),
+      ),
+      "8000 9050 7000 9500 10050 6000 | 11000",
+    ],
+    ["a phone since its start", ofPhone(20_000), "6000 6000 6000 6000 6000 6000 | 6000"],
+    [
+      "a phone that has counted for months",
+      ofPhone(400_000),
+      "6000 6000 6000 6000 6000 6000 | 6000",
+    ],
+    [
+      "a phone that was started once in the day",
+      ofPhone(20_000, ["2026-12-26T12:00:00Z"]),
+      "6000 6000 6000 6000 6000 6000 | 6000",
+    ],
+    [
+      "a phone that was started once in the night",
+      ofPhone(20_000, ["2026-12-27T02:30:00Z"]),
+      "6000 6000 6000 6000 6000 6000 | 6000",
+    ],
+    [
+      "a phone that was started twice",
+      ofPhone(20_000, ["2026-12-26T02:30:00Z", "2026-12-28T12:00:00Z"]),
+      "6000 6000 6000 6000 6000 6000 | 6000",
+    ],
+    ["two days, the second with more", daily("20:00", 6000, 8000), "no week | unsure"],
+    ["two days, the second with little", daily("20:00", 8000, 3000), "no week | 3000"],
+    ["three days that fall", daily("20:00", 9000, 7000, 5500), "- - - - 9000 7000 | 5500"],
+    [
+      "three days with 0 at midnight",
+      [
+        ...daily("20:00", 6000, 8000).map(
+          ([at, value]) =>
+            [at.replace("-29T", "-28T").replace("-30T", "-29T"), value] as Points[number],
+        ),
+        ["2026-12-28T23:05:00Z", 0],
+        ["2026-12-29T23:05:00Z", 0],
+        ["2026-12-30T20:00:00Z", 9000],
+      ].sort(([a], [b]) => Date.parse(String(a)) - Date.parse(String(b))) as Points,
+      "- - - - 6000 8000 | 9000",
+    ],
+  ])("says only what is certain with %s", async (_, points, expected) => {
+    expect(await show(points)).toBe(expected);
+  });
+
+  describe("with a key that says it is of the day", () => {
+    const RISING = daily("20:00", 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10_000);
+    const keyed = (points: Points, suffix: string, now = EVENING): Promise<string> =>
+      show(points, now, {}, suffix);
+
+    it.each<[string, Points, string]>([
+      ["only rising", RISING, "4000 5000 6000 7000 8000 9000 | 10000"],
+      ["two days, the second with more", daily("20:00", 6000, 8000), "- - - - - 6000 | 8000"],
+      // The key does not say of which day a value of the morning is.
+      [
+        "one sync every morning",
+        daily("06:00", 400, 900, 300, 700, 350, 800, 500, 450),
+        "no week | unsure",
+      ],
+      // What was there when the sensor came can be that of yesterday.
+      ["the first value of all", daily("20:00", 6000), "no week | unsure"],
+      // It went on for days, also through a start of the phone: the key is wrong.
+      ["a phone since its start", ofPhone(400_000), "no week | unsure"],
+      [
+        "a phone that was started once",
+        ofPhone(400_000, ["2026-12-28T12:00:00Z"]),
+        "no week | unsure",
+      ],
+    ])("says what is certain with %s", async (_, points, expected) => {
+      for (const suffix of ["_today", "_daily"]) expect(await keyed(points, suffix)).toBe(expected);
+    });
+
+    it("is still not of today when it came the evening before", async () => {
+      const morning = new Date("2026-12-30T08:00:00Z");
+      expect(await keyed(RISING.slice(0, -1), "_today", morning)).toBe(
+        "4000 5000 6000 7000 8000 9000 | none",
+      );
+    });
+
+    it("takes only whole words, and none that speak of something else", () => {
+      const ofDay = ["activity_steps_today", "daily_distance", "today"];
+      const others = [
+        "daily_goal",
+        "daily_average",
+        "steps_yesterday_daily",
+        "todays",
+        "steps",
+        "",
+      ];
+      expect([...ofDay, ...others].filter(isOfOneDay)).toEqual(ofDay);
+    });
+  });
+
+  it("is a daily one where its sensor says that it starts at midnight", async () => {
+    const rising = daily("20:00", 3000, 4000, 5000, 6000, 7000, 8000, 9000, 10_000);
+    const midnight = { last_reset: "2026-12-30T00:00:00+01:00" };
+    expect(await show(rising, EVENING, midnight)).toBe("4000 5000 6000 7000 8000 9000 | 10000");
+    // That it began once, at some time, says nothing about the days.
+    const once = { last_reset: "2026-11-03T09:12:00+01:00" };
+    expect(await show(rising, EVENING, once)).toBe("no week | unsure");
+  });
+});
+
 /** What is said to be of today, and from when the others are, whatever is known of the past. */
 describe("what is said about the time", () => {
   const FRIDAY = "2026-12-25T06:00:00Z";
@@ -681,7 +914,7 @@ describe("what is said about the time", () => {
     measured("watch", "weight", "74.2", { unit: "kg", kind: "weight" }),
   ];
   const isTime = (id: string): boolean => /last_sync|sleep_(start|end)/.test(id);
-  /** Each value came at this time, and was another one on the day before. */
+  /** Each value came at this time, and was another one in the evening before. */
   const since = (entities: FixtureEntity[], at: string): Values =>
     Object.fromEntries(
       entities
@@ -689,7 +922,7 @@ describe("what is said about the time", () => {
         .map(({ id, state }) => [
           id,
           [
-            [new Date(Date.parse(at) - 30 * 3_600_000).toISOString(), Number(state) * 2],
+            [new Date(Date.parse(at) - 13 * 3_600_000).toISOString(), Number(state) * 2],
             [at, Number(state)],
           ],
         ]),

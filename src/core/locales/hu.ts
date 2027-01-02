@@ -221,7 +221,12 @@ export const hu: Locale = {
   pair_taken: "Az egyik már össze van kapcsolva. Előbb azt a párt kell szétválasztani.",
   pair_other_area:
     "Mindkettőnek ugyanazon a területen kell lennie, vagy mindkettőnek terület nélkül.",
-  pages_note: "A saját oldalai. Az alsó sáv is mutatja őket.",
+  pages_note:
+    "Az irányítópult összes oldala. Némelyik magától megjelenik, ha van elég mutatnivaló; saját név nélkül a szokásosat tartja meg. A szem csak az alsó sávból rejti el az oldalt.",
+  pages_note_by_hand:
+    "Az irányítópult oldalai. Az új név a csempékre és az alsó sávra érvényes; az oldal tetején lévő cím egy kártya, amelyet Ön módosíthat. A szem csak a sávból rejti el az oldalt.",
+  pages_note_without_bar:
+    "Az irányítópult oldalai. Az új név az oldalak csempéire érvényes; az oldal tetején lévő cím egy kártya, amelyet Ön módosíthat.",
   add_page: "Oldal hozzáadása",
   new_page: "Új oldal",
   sections_note: "Ez az oldal szakaszokból áll. A tartalmát az irányítópult kódjában módosíthatja.",
@@ -234,11 +239,7 @@ export const hu: Locale = {
   no_form: "Az űrlap itt nem érhető el. A beállításokat az irányítópult kódjában módosíthatja.",
   not_applied: "A legutóbbi módosítás még nem érvényes: {details}",
   pages: "Oldalak",
-  bar: "Sáv",
   bar_home: "Kezdőlap",
-  bar_note:
-    "Az alsó sávon válthat ezek között az oldalak között. A „Kezdőlap” mindig az első. Az elrejtett oldal csak a sávból hiányzik.",
-  bar_empty: "A sáv akkor jelenik meg, ha a „Kezdőlap” mellett van még egy oldal.",
   default_order: "Alapértelmezett sorrend",
   program: "Program",
   phase: "Fázis",
@@ -337,11 +338,9 @@ export const hu: Locale = {
   need_of: "{need}: {name}",
   admins_only:
     "Ez az oldal a rendszergazdáknak szól. Az irányítópult beállításaiban mindenkinek megjeleníthetik.",
-  field_pages_note:
-    "Ezek az oldalak maguktól megjelennek, ha van elég mutatnivaló. Saját név nélkül a szokásosat tartják meg.",
   show_to_everyone: "Megjelenítés mindenkinek",
   show_to_everyone_note:
-    "Egyébként csak a rendszergazdák látják ezeket az oldalakat. Ez az áttekinthetőséget szolgálja, és nem védelem: a Home Assistant minden felhasználója továbbra is kiolvashatja az értékeket.",
+    "A Projektek és a Technika oldalra együtt érvényes. Egyébként csak a rendszergazdák látják ezeket az oldalakat. Ez az áttekinthetőséget szolgálja, és nem védelem: a Home Assistant minden felhasználója továbbra is kiolvashatja az értékeket.",
   steps_today: "Lépés ma",
   steps_today_at: "Lépés ma, állapot: {time}",
   steps: "Lépés",
@@ -389,7 +388,7 @@ export const hu: Locale = {
   found_by_values: "Az értékei alapján felismerve",
   found_too_little: "Felismerve, de egy oldalhoz még kevés",
   config_names:
-    "olyan bejegyzéseket igényel, mint development: Munka, a activity, development és technology kulcsokkal",
+    "olyan bejegyzéseket igényel, mint development: Munka, a today, household, security, development, technology és activity kulcsokkal",
   no_danger: "Nincs veszély",
   danger_smoke: "Füst",
   danger_carbon_monoxide: "Szén-monoxid",
@@ -542,11 +541,11 @@ export const hu: Locale = {
   found_note_by_hand:
     "Ezt az automatikus kiválasztás találta. Kijavíthatja, és a választása azonnal érvényes az irányítópulton lévő kártyákra. Új csempék, kártyák és oldalak már nem jelennek meg maguktól, mert az irányítópultot most már kézzel szerkeszti.",
   found_no_tile:
-    "Az irányítópultján nincs csempe ezekhez az eszközökhöz, és nincs olyan Biztonság vagy Háztartás lista sem, amely mindig mutatja őket. Aminek van szobája, az ott marad.",
+    "Az irányítópultján nincs csempe ezekhez az eszközökhöz, és nincs olyan {security} vagy {household} lista sem, amely mindig mutatja őket. Aminek van szobája, az ott marad.",
   found_no_tile_but_header:
-    "Az irányítópultján nincs csempe ezekhez az eszközökhöz, és nincs olyan Biztonság vagy Háztartás lista sem, amely mindig mutatja őket. Aminek van szobája, az ott marad. A fejléckártya jelzi, ha ezek az eszközök figyelmet igényelnek.",
+    "Az irányítópultján nincs csempe ezekhez az eszközökhöz, és nincs olyan {security} vagy {household} lista sem, amely mindig mutatja őket. Aminek van szobája, az ott marad. A fejléckártya jelzi, ha ezek az eszközök figyelmet igényelnek.",
   found_no_tile_but_header_and_hints:
-    "Az irányítópultján nincs csempe ezekhez az eszközökhöz, és nincs olyan Biztonság vagy Háztartás lista sem, amely mindig mutatja őket. Aminek van szobája, az ott marad. A fejléckártya és a jelzések kártyája jelzi, ha ezek az eszközök figyelmet igényelnek.",
+    "Az irányítópultján nincs csempe ezekhez az eszközökhöz, és nincs olyan {security} vagy {household} lista sem, amely mindig mutatja őket. Aminek van szobája, az ott marad. A fejléckártya és a jelzések kártyája jelzi, ha ezek az eszközök figyelmet igényelnek.",
   found_alone:
     "Ha csak egy eszköz van, az nem kap saját témakört. A szobájában marad, és a kezdőoldal jelzi, ha figyelmet igényel.",
   found_nothing:
@@ -647,7 +646,7 @@ export const hu: Locale = {
   found_ask_program: "Ez egy háztartási gép, például mosógép? Lehet nyomtató vagy számítógép is.",
   found_by_user: "Ön hagyta ki",
   found_default_list:
-    "Ezt a listát a Home Assistant magától hozza létre. Akkor jelenik meg a Ma témakörben, ha van naptár vagy másik lista is.",
+    "Ezt a listát a Home Assistant magától hozza létre. Ha van naptár vagy másik lista is, akkor megjelenik itt: {today}.",
   found_today_gone: "Az irányítópultján már nincs kártya a mai naphoz",
   found_too_many:
     "Ebben a szolgáltatásban több mint {count} ilyen van, és csak az első {count} jelenik meg",
