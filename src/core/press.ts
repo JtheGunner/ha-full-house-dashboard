@@ -88,7 +88,8 @@ export function asksToPress(hass: HomeAssistant, state: HassEntityState): boolea
 /** What is there beside a gate or an engine, and harmless. */
 const HARMLESS = "(?!_(light|lights|lamp|led|heat|heater|heating|sound|volume|enabled|window))";
 /** Also at the end of a longer word, and with a number, but not in `ventilation`. */
-const VALVE = /(valves?|ventile?)\d*(_|$)/;
+const VALVE =
+  /((valves?|ventile?)|(absperr|haupt|wasser|gas|garten|kugel)hahn|(^|_)(water|gas)_shut_?off)\d*(_|$)/;
 /** What is set up at a valve and lets nothing flow, by what its key or id ends with. */
 const OF_VALVE_SETTING =
   /(^|_)(calibration|(child|auto|key)?lock|kindersicherung|\w*detection|\w*mode|modus|protection|schedule|zeitplan|type|duration|dauer|interval|unit|boost|eco|light|lights|lamp|led|sound|volume|enabled?)(_\d+)?$/;
@@ -119,6 +120,15 @@ export function isValveSwitch(
     isValve(hass, id) ||
     (groupMembers(hass, id) ?? []).some((member) => isValveSwitch(hass, member, path))
   );
+}
+
+/** Nobody knows whether this valve is open, so there must be a way to close it. */
+export function isValveInDoubt(
+  hass: HomeAssistant,
+  { entity_id: id, state, attributes }: HassEntityState,
+): boolean {
+  const isSure = ["on", "off"].includes(state) && attributes.assumed_state !== true;
+  return !isSure && isValveSwitch(hass, id);
 }
 
 /** What opens the home, starts an engine or makes a noise, as the key of a switch names it. */
@@ -163,6 +173,9 @@ const VALVE_OPEN = /^(on|auf|offen|oeffnen|_ffnen|geoeffnet|ge_ffnet|(voll|ganz)
 const VALVE_CLOSED =
   /(^|_)(close|closed|closing|shut|stop|off|zu|geschlossen|schlie\w*|aus)(_|$)|^0_?$/;
 
+/** Half closed is still open. */
+const PARTLY = /(^|_)(partial|partially|partly|half|halb|teilweise)(_|$)/;
+
 /**
  * Whether an option can let something flow: on a list that opens or closes the valve, every one that
  * does not close it, such as `50 %`. A list about something else has neither.
@@ -173,7 +186,7 @@ function opensValve(hass: HomeAssistant, id: string, wanted: string): boolean {
   const isItself = [wanted, ...all].some(
     (option) => OPENING.test(option) || VALVE_OPEN.test(option) || VALVE_CLOSED.test(option),
   );
-  return isItself && !VALVE_CLOSED.test(wanted);
+  return isItself && (PARTLY.test(wanted) || !VALVE_CLOSED.test(wanted));
 }
 
 /** Which zones an alarm system watches; any other choice may leave one out. */

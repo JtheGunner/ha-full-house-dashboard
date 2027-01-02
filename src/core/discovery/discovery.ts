@@ -164,12 +164,14 @@ function discover(hass: HomeAssistant, config: FullHouseConfig, home: Home): Dis
   // Rated apart, so that a machine that is none does not take the parts of its device along.
   const recognised = [...rate(found, inventory, topics), ...rate(dismissed, inventory, topics)];
   const near = socketsOf(hass, inventory, recognised, topics);
-  const direct = [...new Set([...near, ...confirmedPlugs(config)])];
+  // A valve asks before it opens and closes at once, the other way round than a socket.
+  const direct = [...new Set([...near, ...confirmedPlugs(config)])].filter(
+    (id) => !isValveSwitch(hass, id),
+  );
   const guarded = direct.filter((id) => !switchable.has(id));
   const visible = new Set(inventory.things.flatMap(({ facts }) => facts.map(({ id }) => id)));
-  // A valve asks before it opens and closes at once, the other way round than a socket.
-  const sockets = [...direct, ...groupsWith(hass, inventory, guarded)].filter(
-    (id) => visible.has(id) && !isValveSwitch(hass, id),
+  const sockets = [...direct, ...groupsWith(hass, inventory, guarded)].filter((id) =>
+    visible.has(id),
   );
   const presence = findPresence(hass, inventory, topics);
   const { household, security } = topicItems(recognised);

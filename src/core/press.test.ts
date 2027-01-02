@@ -192,6 +192,7 @@ describe("a valve that is a switch or a list", () => {
     ...["water_valve", "valve_2", "valve_garden", "valve_heating", "protection_valve"],
     ...["hauptventil", "ventil_garten", "garden_valves"],
     ...["valve1", "ventil_2", "watervalve", "valve_north_block", "valve_at_the_clock"],
+    ...["absperrhahn", "haupthahn_keller", "water_shutoff"],
   ])("asks before it opens: %s", (id) => {
     expect(asks(id)).toEqual([true, true]);
     expect(asks("thing", { key: id })).toEqual([true, true]);
@@ -206,11 +207,12 @@ describe("a valve that is a switch or a list", () => {
   });
 
   it("opens with every option of its list that does not close it", () => {
-    const options = ["zu", "50 %", "Auf", "Schließen", "0%"];
+    const options = ["zu", "50 %", "Auf", "Schließen", "0%", "halb geschlossen"];
     const hass = fixtureHass({}, [{ id: "select.ventil", attributes: { options } }]);
     expect(options.filter((option) => asksToChoose(hass, "select.ventil", option))).toEqual([
       "50 %",
       "Auf",
+      "halb geschlossen",
     ]);
     const other = { id: "select.ventil_sensor", attributes: { options: ["intern", "extern"] } };
     expect(asksToChoose(fixtureHass({}, [other]), other.id, "extern")).toBe(false);

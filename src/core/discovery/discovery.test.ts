@@ -311,6 +311,16 @@ describe("discoveryOf", () => {
         ]);
       });
 
+      it("protects a group that also has a valve, but not the valve", () =>
+        expect(
+          sockets([
+            ...home,
+            ...socket("water_valve", "bath"),
+            group("leaving", "switch.water_valve", "switch.plug"),
+            group("garden", "switch.water_valve"),
+          ]),
+        ).toEqual(["switch.plug", "switch.leaving"]));
+
       it("protects it while the group hides its members", () =>
         expect(sockets([...home, group("all", "switch.plug")], { hide: ["switch.plug"] })).toEqual([
           "switch.all",
