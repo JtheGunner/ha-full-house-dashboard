@@ -103,7 +103,7 @@ export function rank(
   return commits
     .map((commit) => ({ commit, points: score(commit) }))
     .sort((one, other) => other.points - one.points)
-    .map(({ commit }) => commit);
+    .map(({ commit, points }) => ({ ...commit, isLikely: points > 0 }));
 }
 
 /** Commits between both builds, those first that have to do with the differences. */

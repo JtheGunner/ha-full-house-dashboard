@@ -62,8 +62,15 @@ export interface Verdict {
 export interface Cause {
   lastGood: Build;
   firstBad: Build;
-  /** Commits of the frontend or the core that touch what the subject uses, the likeliest first. */
-  commits: { repository: string; sha: string; title: string; files: string[] }[];
+  /** Commits of the frontend or the core between both builds, the likeliest first. */
+  commits: {
+    repository: string;
+    sha: string;
+    title: string;
+    files: string[];
+    /** It touches what is broken or what the subject uses. Without it, it is only one of many. */
+    isLikely?: boolean;
+  }[];
   explanation: string;
   /** What the likeliest commits changed, or what differs in the installed files when none is known. */
   diff?: string;

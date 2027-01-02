@@ -63,7 +63,7 @@ describe("the cause of a break", () => {
     const cause = await findCause(broken("nightly-20261220", "nightly-20270101"), steps);
     expect(cause.lastGood.id).toBe("nightly-20261220+frontend-20261227");
     expect(cause.firstBad.id).toBe("nightly-20261220+frontend-20261228");
-    expect(cause.commits).toEqual([COMMIT]);
+    expect(cause.commits).toMatchObject([{ ...COMMIT, isLikely: true }]);
     expect(cause.explanation).toContain("The frontend changed it");
     expect(steps.upstream.commits).toHaveBeenCalledExactlyOnceWith(
       "frontend",
@@ -129,6 +129,18 @@ describe("the cause of a break", () => {
     });
     const cause = await findCause(broken("nightly-20261220", "nightly-20270101"), steps);
     expect(cause.firstBad.id).toContain("frontend-20261228");
+  });
+
+  it("accuses no commit that has nothing to do with it, and shows what is installed", async () => {
+    const other = { ...COMMIT, title: "Update types", files: ["requirements_test.txt"] };
+    const steps = stepsWith(() => "broken", {
+      upstream: { commits: async () => [other], patch: async () => "+types" },
+      difference: async () => "- what really changed",
+    });
+    const cause = await findCause(broken("nightly-20261231", "nightly-20270101"), steps);
+    expect(cause.explanation).toContain("None of the");
+    expect(cause.explanation).not.toContain("Update types");
+    expect(cause.diff).toBe("- what really changed");
   });
 
   it("is looked for among the releases that are handed in", async () => {

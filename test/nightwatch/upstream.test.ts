@@ -25,7 +25,12 @@ describe("commits are ranked", () => {
   const parts = { named: ["hui-card-picker"], used: ["ha-form"] };
 
   it("by the parts that the differences name, then by what the card uses", () => {
-    expect(rank([other, text, form, picker], parts)).toEqual([picker, form, other, text]);
+    expect(rank([other, text, form, picker], parts)).toMatchObject([
+      { ...picker, isLikely: true },
+      { ...form, isLikely: true },
+      { ...other, isLikely: false },
+      { ...text, isLikely: false },
+    ]);
   });
 
   it("by what they take away", async () => {
@@ -34,7 +39,7 @@ describe("commits are ranked", () => {
       patch: async ({ sha }: Commit) => (sha === other.sha ? "-import hui-card-picker" : ""),
     };
     const between = { from: buildOf("nightly-20261230"), to: buildOf("nightly-20270101") };
-    expect(await likelyCommits(upstream, "frontend", between, parts)).toEqual([other, form]);
+    expect(await likelyCommits(upstream, "frontend", between, parts)).toMatchObject([other, form]);
   });
 });
 

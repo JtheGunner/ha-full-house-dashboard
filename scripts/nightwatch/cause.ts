@@ -97,12 +97,13 @@ async function differenceOf(
   ends: { good: Build; bad: Build },
   steps: CauseSteps,
 ): Promise<string> {
-  if (!commits.length)
-    return shorten(
-      await (steps.difference ?? installedDifference)(ends.good, ends.bad),
-      DIFF_LIMIT,
-    );
-  const top = commits.slice(0, COMMITS_WITH_DIFF);
+  const likely = commits.filter(({ isLikely }) => isLikely);
+  if (!likely.length) {
+    // Whatever changed is in what is installed, also when no commit points to it.
+    const difference = await (steps.difference ?? installedDifference)(ends.good, ends.bad);
+    if (difference || !commits.length) return shorten(difference, DIFF_LIMIT);
+  }
+  const top = (likely.length ? likely : commits).slice(0, COMMITS_WITH_DIFF);
   const patches: string[] = [];
   for (const commit of top) {
     const patch = shorten(await steps.upstream.patch(commit), DIFF_LIMIT / top.length);
@@ -205,9 +206,12 @@ export async function findCause(verdict: Verdict, steps: CauseSteps): Promise<Ca
     ends.bad - ends.good > 1
       ? `, with ${ends.bad - ends.good - 1} builds between them not judged`
       : "";
-  const likeliest = commits[0]
-    ? ` Of ${commits.length} commits the likeliest is ${commits[0].repository}@${commits[0].sha.slice(0, 10)}, "${commits[0].title}".`
+  const nothing = commits.length
+    ? ` None of the ${commits.length} commits names what is affected.`
     : " No commit is known for it.";
+  const likeliest = commits[0]?.isLikely
+    ? ` Of ${commits.length} commits the likeliest is ${commits[0].repository}@${commits[0].sha.slice(0, 10)}, "${commits[0].title}".`
+    : nothing;
   return {
     lastGood: good,
     firstBad: bad,
