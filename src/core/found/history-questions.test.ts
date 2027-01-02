@@ -66,6 +66,13 @@ describe("a machine behind a plug", () => {
     }
   });
 
+  it("is not asked about at a valve or the pump of a watering, which no machine is behind", () => {
+    for (const id of ["garden_valve", "irrigation_pump"]) {
+      store.relations = [found("machine", `sensor.${id}_power`, "dishwasher")];
+      expect(asked(homeWith(socket(id, "kitchen")))).toEqual([]);
+    }
+  });
+
   it("takes the switch from the card once it is confirmed, which can be taken back", () => {
     const yes = after("is_machine");
     expect(yes.config.topics).toEqual({ machines: { [PLUG]: "dishwasher" } });
