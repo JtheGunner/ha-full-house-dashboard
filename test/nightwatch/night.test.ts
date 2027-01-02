@@ -1,0 +1,221 @@
+// @vitest-environment node
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { beforeEach, describe, expect, it } from "vitest";
+import { readFinding } from "../../scripts/nightwatch/finding";
+import { judge } from "../../scripts/nightwatch/judge";
+import { exitCodeOf, runNight, type NightTools } from "../../scripts/nightwatch/night";
+import { readRecords, summaryOf } from "../../scripts/nightwatch/report";
+import type { Build, Comparison, Difference, NightRecord } from "../../scripts/nightwatch/types";
+import { build as named } from "./recordings";
+
+const build = (id: string): Build => ({ ...named(id), core: { version: "2027.2.0" } });
+const TESTS = { passed: 379, repeated: [] };
+const GONE: Difference = {
+  ...{ kind: "look", aspect: "gone", where: "a-card", before: "a-card", after: "nothing to see" },
+};
+const DEAD: Difference = {
+  ...{ kind: "reaction", aspect: "field", where: "desktop: editor: form field entity" },
+  ...{ before: "changes the configuration", after: "does nothing" },
+  measured: { before: 1, after: 0 },
+};
+
+let root: string;
+let day: number;
+beforeEach(() => {
+  root = join(mkdtempSync(join(tmpdir(), "nights-")), "nights");
+  day = 1;
+});
+
+/** Each step takes a minute. */
+function tools(found: Partial<Comparison> = {}, changes: Partial<NightTools> = {}): NightTools {
+  let minute = 0;
+  return {
+    subject: {
+      ...{ name: "a-card", bundle: "/a-card.js", dashboard: { views: [] }, hasBrowserTests: true },
+    },
+    newest: () => Promise.resolve(`nightly-2027010${day}`),
+    pinned: () => Promise.resolve("2026.12.2"),
+    install: (id) => Promise.resolve(build(id)),
+    compare: (subject, before, after, folder) => {
+      mkdirSync(join(folder, "first"), { recursive: true });
+      writeFileSync(join(folder, "first/1-desktop.png"), "");
+      return Promise.resolve({
+        ...{ subject: subject.name, before, after, differences: [], failures: [], tests: TESTS },
+        ...found,
+      });
+    },
+    judge,
+    findCause: ({ comparison: { before, after } }) =>
+      Promise.resolve({ lastGood: before, firstBad: after, commits: [], explanation: "No idea" }),
+    now: () => new Date(Date.UTC(2027, 0, day, 3, minute++)),
+    ...changes,
+  };
+}
+
+const night = async (...given: Parameters<typeof tools>): Promise<NightRecord> =>
+  (await runNight(root, tools(...given))).record;
+
+describe("a night", () => {
+  it("writes down what was compared, how it went and how long it took", async () => {
+    const { record, folder } = await runNight(root, tools());
+    expect(record).toMatchObject({
+      ...{ date: "2027-01-01", counts: true, result: "fine", isAlarm: false, dollars: 0 },
+      builds: { before: "2026.12.2", after: "nightly-20270101" },
+      ...{ reasons: [], doubts: [], tests: TESTS },
+      pictures: ["watch/pictures/first/1-desktop.png"],
+    });
+    expect(record.steps.map(({ name, state }) => `${name} ${state}`)).toEqual([
+      ...["builds done", "compare done", "judge done", "browser tests done"],
+    ]);
+    expect(record.seconds).toBeGreaterThan(0);
+    expect(JSON.parse(readFileSync(join(folder, "night.json"), "utf8"))).toEqual(record);
+    expect(existsSync(join(folder, "watch/finding.json"))).toBe(false);
+    expect(exitCodeOf(record)).toBe(0);
+  });
+
+  it("compares with the last build that was fine", async () => {
+    await night();
+    day = 2;
+    expect((await night({ differences: [GONE] })).builds.before).toBe("nightly-20270101");
+    day = 3;
+    expect((await night()).builds).toEqual({
+      ...{ before: "nightly-20270101", after: "nightly-20270103" },
+    });
+  });
+
+  it("takes an older one when GitHub no longer has it, and says so", async () => {
+    await night();
+    day = 2;
+    const install: NightTools["install"] = (id) =>
+      id === "nightly-20270101" ? Promise.reject(new Error("is gone")) : Promise.resolve(build(id));
+    const record = await night({}, { install });
+    expect(record).toMatchObject({ counts: true, builds: { before: "2026.12.2" } });
+    expect(record.notes).toEqual(["nightly-20270101 was fine, but cannot be had: is gone"]);
+  });
+
+  it("leaves a finding of a break that the repair can read, and repairs nothing", async () => {
+    const pictures = (folder: string) => ({
+      before: join(folder, "first/1-desktop.png"),
+      after: join(folder, "first/1-desktop.png"),
+    });
+    const { compare } = tools();
+    const { record, folder } = await runNight(
+      root,
+      tools(undefined, {
+        compare: async (subject, before, after, to) => ({
+          ...(await compare(subject, before, after, to)),
+          differences: [{ ...GONE, pictures: pictures(to) }, DEAD],
+        }),
+      }),
+    );
+    expect(record).toMatchObject({ counts: true, isAlarm: true, result: "broken", doubts: [DEAD] });
+    expect(record.reasons[0]!.pictures!.after).toBe("watch/pictures/first/1-desktop.png");
+    expect(record.steps.at(-1)).toMatchObject({ name: "cause", state: "done" });
+    const text = readFileSync(join(folder, "watch/finding.json"), "utf8");
+    const finding = readFinding(text, join(folder, "watch/pictures"));
+    expect(finding.verdict.reasons).toHaveLength(1);
+    expect(exitCodeOf(record)).toBe(1);
+  });
+
+  it("lists a doubt apart: it counts, is no alarm and no good build", async () => {
+    const record = await night({ differences: [DEAD] });
+    expect(record).toMatchObject({
+      ...{ counts: true, isAlarm: false, result: "unclear", reasons: [], doubts: [DEAD] },
+    });
+    expect(exitCodeOf(record)).toBe(3);
+    day = 2;
+    expect((await night()).builds.before).toBe("2026.12.2");
+    expect(summaryOf(readRecords(root))).toEqual({
+      ...{ counted: ["2027-01-01", "2027-01-02"], lost: [], alarms: [], doubtful: ["2027-01-01"] },
+    });
+  });
+});
+
+describe("a night that does not count", () => {
+  it.each<[string, Partial<Comparison>, Partial<NightTools>, string]>([
+    [
+      "without a build",
+      {},
+      { newest: () => Promise.reject(new Error("There is no build of last night")) },
+      "builds: There is no build of last night",
+    ],
+    [
+      "when the comparison ends early",
+      {},
+      { compare: () => Promise.reject(new Error("No space left")) },
+      "compare: No space left",
+    ],
+    ["when a run failed", { failures: ["No connection"] }, {}, "No connection"],
+    [
+      "without the browser tests",
+      { tests: undefined },
+      {},
+      "browser tests: They did not run to their end",
+    ],
+    [
+      "when the cause could not be looked for",
+      { differences: [GONE] },
+      { findCause: () => Promise.reject(new Error("GitHub is silent")) },
+      "cause: GitHub is silent",
+    ],
+    [
+      "when the repair could not read the finding",
+      { differences: [{ ...GONE, pictures: { before: "/other.png", after: "/other.png" } }] },
+      {},
+      "cause: The finding is not as it should be: it.verdict.comparison.differences.0.pictures.before is not among the pictures",
+    ],
+  ])("%s", async (_, found, changes, gap) => {
+    const record = await night(found, changes);
+    expect(record.counts).toBe(false);
+    expect(record.gaps).toContain(gap);
+    expect(exitCodeOf(record)).not.toBe(0);
+    expect(summaryOf(readRecords(root))).toMatchObject({ counted: [], lost: ["2027-01-01"] });
+  });
+
+  it("says how far it got, even when nothing could be written at the end", async () => {
+    let isReached = (): void => {};
+    const reached = new Promise<void>((resolve) => (isReached = resolve));
+    // As if the computer was switched off in the middle of it.
+    void runNight(
+      root,
+      tools(undefined, {
+        compare: () => {
+          isReached();
+          return new Promise(() => {});
+        },
+      }),
+    );
+    await reached;
+    const [record] = readRecords(root);
+    expect(record).toMatchObject({
+      counts: false,
+      isAlarm: false,
+      builds: { before: "2026.12.2" },
+    });
+    expect(record!.gaps).toEqual([
+      ...["compare: running", "judge: not reached", "browser tests: not reached"],
+      "cause: not reached",
+    ]);
+  });
+
+  it("keeps its record when the night is run again, and is one night with it", async () => {
+    await night(undefined, { compare: () => Promise.reject(new Error("No space left")) });
+    await night();
+    expect(readRecords(root).map(({ counts }) => counts)).toEqual([false, true]);
+    expect(summaryOf(readRecords(root))).toMatchObject({ counted: ["2027-01-01"], lost: [] });
+  });
+
+  it("keeps an alarm, even if it ended after it", async () => {
+    const findCause = () => Promise.reject(new Error("GitHub is silent"));
+    await night({ differences: [GONE] }, { findCause });
+    await night();
+    expect(summaryOf(readRecords(root)).alarms).toEqual(["2027-01-01"]);
+  });
+
+  it("is missed when its record is gone", () => {
+    mkdirSync(join(root, "2027-01-01"), { recursive: true });
+    expect(() => readRecords(root)).toThrow("2027-01-01");
+  });
+});

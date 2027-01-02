@@ -8,6 +8,7 @@ import {
   judgeBrowserTests,
   compareBrowserTests,
   filesOf,
+  keyOf,
   readReport,
   runBrowserTests,
   shareOf,
@@ -219,8 +220,10 @@ describe("the browser tests of the watch", () => {
   it("name what fails only with the new one", async () => {
     expect(await compareWith(passed, passed)).toEqual({
       ...{ differences: [], failures: [], failsWithBoth: [] },
+      tests: { passed: 1, repeated: [] },
     });
-    const { differences, failures } = await compareWith(passed, failed);
+    const { differences, failures, tests } = await compareWith(passed, failed);
+    expect(tests).toEqual({ passed: 0, repeated: [keyOf(test)] });
     expect(differences).toMatchObject([{ kind: "test", aspect: "test", after: "no rooms" }]);
     expect(failures).toEqual([]);
     expect((await compareWith(passed, none)).differences).toMatchObject([{ aspect: "setup" }]);
@@ -236,6 +239,7 @@ describe("the browser tests of the watch", () => {
     const outside = await compareWith(passed, { ...none, isOutside: true });
     expect(outside.differences).toEqual([]);
     expect(outside.failures.join()).toContain("Browser tests");
+    expect(outside).not.toHaveProperty("tests");
   });
 
   it("are only those that are asked for", async () => {

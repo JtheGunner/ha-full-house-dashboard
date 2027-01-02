@@ -11,6 +11,7 @@ export function differencesBetween(before: Recording, after: Recording): Differe
     ...missing(before, after),
     ...errors(before, after),
     ...looks(before, after),
+    ...loads(before, after),
     ...reactions(before, after),
     ...surroundings(before, after),
   ];
@@ -65,16 +66,22 @@ function errors(before: Recording, after: Recording): Difference[] {
     });
   const cards = Object.entries(after.looks).flatMap(([moment, look]) => {
     const old = before.looks[moment]?.errorCards ?? [];
-    return without(look.errorCards, old).map((text): Difference => ({
-      kind: "error",
-      aspect: "card",
-      where: `error card: ${steady(text)} (${moment})`,
-      before: "no error card",
-      after: text,
+    return errorCards(old, look.errorCards).map((difference) => ({
+      ...difference,
+      where: `${difference.where} (${moment})`,
     }));
   });
   return [...problems, ...cards];
 }
+
+const errorCards = (before: string[], after: string[]): Difference[] =>
+  without(after, before).map((text) => ({
+    kind: "error",
+    aspect: "card",
+    where: `error card: ${steady(text)}`,
+    before: "no error card",
+    after: text,
+  }));
 
 // --- Looks ---
 
@@ -127,12 +134,58 @@ function looks(before: Recording, after: Recording): Difference[] {
   });
 }
 
+/** What a page that was just loaded is compared for. Colours may come late, or by luck not at all. */
+const OF_A_LOAD = new Set<Aspect>([
+  "element",
+  "gone",
+  "invisible",
+  "empty",
+  "size",
+  "text",
+  "card",
+]);
+
+/**
+ * The cards and their texts on a page that was loaded directly. What comes first then is luck, so only
+ * what differs between every load of one build and every load of the other counts.
+ */
+function loads(before: Recording, after: Recording): Difference[] {
+  return Object.entries(before.loads).flatMap(([name, old]) => {
+    const moment = `${name} loaded directly`;
+    const pairs = old.flatMap((was) =>
+      (after.loads[name] ?? []).map((is) => [
+        ...compareItems(was.items, is.items, new Set(), false).found,
+        ...errorCards(was.errorCards, is.errorCards),
+      ]),
+    );
+    const [first = [], ...others] = pairs;
+    return first
+      .filter(({ aspect }) => OF_A_LOAD.has(aspect!))
+      .filter((difference) => {
+        const key = identityOf(difference);
+        return others.every((pair) => pair.some((other) => identityOf(other) === key));
+      })
+      .map((difference) => ({ ...difference, where: `${difference.where} (${moment})` }));
+  });
+}
+
 function lookDifferences(
   old: Item[],
   now: Item[],
   unsteady: ReadonlySet<string>,
   hasLostVariables: boolean,
 ): Difference[] {
+  const { found, pairs } = compareItems(old, now, unsteady, hasLostVariables);
+  return [...found, ...placeDifferences(pairs)];
+}
+
+/** Everything about the single items; `pairs` are those that are there in both. */
+function compareItems(
+  old: Item[],
+  now: Item[],
+  unsteady: ReadonlySet<string>,
+  hasLostVariables: boolean,
+): { found: Difference[]; pairs: [Item, Item][] } {
   const found: Difference[] = [];
   const current = new Map(now.map((item) => [item.path, item]));
   /** What is inside something that is gone is gone with it. */
@@ -176,7 +229,7 @@ function lookDifferences(
     const after = `“${item.text.slice(0, 60)}”`;
     found.push({ kind: "look", aspect: "new", where: item.path, before: "nothing", after });
   }
-  return [...found, ...placeDifferences(pairs)];
+  return { found, pairs };
 }
 
 function itemDifferences(
@@ -334,16 +387,8 @@ function reactionDifference(where: string, before: Effects, after: Effects): Dif
 
 function reactions(before: Recording, after: Recording): Difference[] {
   const found: Difference[] = [];
-  const forms = new Map<string, { before: string[]; after: string[] }>();
   for (const [where, effects] of Object.entries(before.reactions)) {
-    const form = where.match(/^(.*editor of .*): form field (.*)$/);
-    if (form) {
-      const [, editor = "", field = ""] = form;
-      const fields = forms.get(editor) ?? { before: [], after: [] };
-      if (effects.length) fields.before.push(field);
-      forms.set(editor, fields);
-      continue;
-    }
+    if (FORM_FIELD.test(where)) continue;
     const now = after.reactions[where];
     if (where.includes(": double press on ")) {
       // Two presses often do just what one does; only what is done for two counts.
@@ -353,22 +398,56 @@ function reactions(before: Recording, after: Recording): Difference[] {
     }
     if (now) found.push(...reactionDifference(where, effects, now));
   }
-  for (const [where, effects] of Object.entries(after.reactions)) {
-    const [, editor = "", field = ""] = where.match(/^(.*editor of .*): form field (.*)$/) ?? [];
-    if (effects.length) forms.get(editor)?.after.push(field);
-  }
-  for (const [editor, fields] of forms) {
-    if (fields.after.length >= fields.before.length) continue;
-    found.push({
-      kind: "reaction",
-      aspect: "field",
-      where: `${editor}: form`,
-      before: `can be changed: ${fields.before.join(", ")}`,
-      after: `can be changed: ${fields.after.join(", ") || "nothing"}`,
-      measured: { before: fields.before.length, after: fields.after.length },
-    });
+  return [...found, ...forms(before, after)];
+}
+
+const FORM_FIELD = /^(.*editor of .*): form field (.*)$/;
+
+/**
+ * The settings of each form, and whether one could be changed. Home Assistant may build one setting of
+ * several fields (`layout` and `layout 2`), and of others another night: one that works is enough.
+ */
+function settingsOf({ reactions }: Recording): Map<string, Map<string, boolean>> {
+  const found = new Map<string, Map<string, boolean>>();
+  for (const [where, effects] of Object.entries(reactions)) {
+    const [, editor, field] = where.match(FORM_FIELD) ?? [];
+    if (!editor || !field) continue;
+    const settings = found.get(editor) ?? new Map<string, boolean>();
+    const setting = field.replace(/ \d+$/, "");
+    settings.set(setting, Boolean(settings.get(setting)) || effects.length > 0);
+    found.set(editor, settings);
   }
   return found;
+}
+
+/** One difference for a form of which most is dead, and else one for each setting that is. */
+function forms(before: Recording, after: Recording): Difference[] {
+  const current = settingsOf(after);
+  return [...settingsOf(before)].flatMap(([editor, settings]) => {
+    const now = current.get(editor);
+    // That the editor does not open at all is a difference of its own.
+    if (!now) return [];
+    const working = [...settings].filter(([, works]) => works).map(([name]) => name);
+    const left = working.filter((name) => now.get(name));
+    const moment = editor.replace(": editor of", " editor of");
+    const pictures =
+      before.pictures[moment] && after.pictures[moment]
+        ? { before: before.pictures[moment], after: after.pictures[moment] }
+        : undefined;
+    const make = (where: string, from: string, to: string, share: number[]): Difference => ({
+      ...{ kind: "reaction", aspect: "field", where, before: from, after: to },
+      measured: { before: share[0]!, after: share[1]! },
+      ...(pictures && { pictures }),
+    });
+    if (working.length >= 2 && left.length < working.length / 2) {
+      const list = (names: string[]): string => `can be changed: ${names.join(", ") || "nothing"}`;
+      return make(`${editor}: form`, list(working), list(left), [working.length, left.length]);
+    }
+    return without(working, left).map((name) => {
+      const is = now.has(name) ? "does nothing" : "not there";
+      return make(`${editor}: form field ${name}`, "changes the configuration", is, [1, 0]);
+    });
+  });
 }
 
 /** Cards that hide or change what is around the view, such as the menu, are seen by what is not there. */

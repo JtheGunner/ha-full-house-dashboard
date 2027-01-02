@@ -6,7 +6,7 @@ import { contradictionOf, plainEnvironment } from "./command.ts";
 import { jobsWith, unconfined, type RunJob } from "./confined-run.ts";
 import { BROWSERS, confine, endLeftovers, type Confine } from "./sandbox.ts";
 import { stopWithUs } from "./stopping.ts";
-import type { Build, Difference, Verdict } from "./types.ts";
+import type { Build, Difference, TestRun, Verdict } from "./types.ts";
 
 export interface BrowserTest {
   project: string;
@@ -326,27 +326,40 @@ export async function compareBrowserTests(
     run?: typeof runBrowserTests;
     list?: typeof listBrowserTests;
   } = {},
-): Promise<{ differences: Difference[]; failures: string[]; failsWithBoth: string[] }> {
+): Promise<{
+  differences: Difference[];
+  failures: string[];
+  failsWithBoth: string[];
+  tests?: TestRun;
+}> {
   const runJob = jobsWith(unconfined, undefined, true);
   const named = (only ?? []).filter((name) => name !== START).map(testNamed);
   // Whether Home Assistant starts, any one of them shows.
   const wanted = only && !named.length ? (await list(repository, [], runJob)).slice(0, 1) : named;
+  const { before, after } = builds;
+  const passed = new Set<string>();
+  let repeated: string[] = [];
   let runs = 0;
   const testsWith =
     (build: Build): RunTests =>
-    (tests = wanted) => {
+    async (again) => {
       const output = join(folder, `${(runs += 1)}-${build.id}`);
-      return run(repository, build, {
-        filter: tests.length ? filterFor(tests) : [],
-        ...{ output, runJob },
-      });
+      const tests = again ?? wanted;
+      const filter = tests.length ? filterFor(tests) : [];
+      const found = await run(repository, build, { filter, output, runJob });
+      if (build === after) {
+        for (const test of found.passed) passed.add(keyOf(test));
+        if (again) repeated = again.map(keyOf);
+      }
+      return found;
     };
-  const { before, after } = builds;
   const verdict = await judgeBrowserTests(builds, testsWith(before), testsWith(after));
+  const isUnclear = verdict.result === "unclear";
   return {
     differences: verdict.reasons,
-    failures: verdict.result === "unclear" ? [`Browser tests: ${verdict.explanation}`] : [],
+    failures: isUnclear ? [`Browser tests: ${verdict.explanation}`] : [],
     failsWithBoth: verdict.comparison.failsWithBoth ?? [],
+    ...(!isUnclear && { tests: { passed: passed.size, repeated } }),
   };
 }
 

@@ -23,6 +23,8 @@ export interface Recording {
   /** Parts of a look that change by themselves, as `path property`. */
   unsteady: Record<string, string[]>;
   pictures: Record<string, string>;
+  /** What several loads of the page itself showed, by dashboard, such as `desktop`. */
+  loads: Record<string, Look[]>;
   reactions: Record<string, Effects>;
   /** What is visible around a dashboard without the subject. */
   around: Record<string, string[]>;
@@ -45,6 +47,7 @@ export const emptyRecording = (): Recording => ({
   looks: {},
   unsteady: {},
   pictures: {},
+  loads: {},
   reactions: {},
   around: {},
   available: {

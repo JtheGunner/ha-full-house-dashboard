@@ -1,6 +1,6 @@
 import { posix, resolve, sep } from "node:path";
 import type { Finding } from "./stages.ts";
-import type { Aspect, Build, Cause, Comparison, Difference } from "./types.ts";
+import type { Aspect, Build, Cause, Comparison, Difference, TestRun } from "./types.ts";
 
 /**
  * The finding comes from a job that runs code of others, which could have written it. It is shown to
@@ -135,20 +135,25 @@ export function readFinding(
 ): Finding {
   const difference = differenceCheck(pictures);
   const check = object<Finding>({
-    verdict: object<Finding["verdict"]>({
-      comparison: object<Comparison>(
-        {
-          ...{ subject: text(), before: buildCheck, after: buildCheck },
-          differences: list(difference),
-          ...{ failures: list(text()), unseen: list(text()), announced: list(text()) },
-          failsWithBoth: list(text()),
-        },
-        ["failures", "unseen", "announced", "failsWithBoth"],
-      ),
-      result: oneOf("fine", "broken", "unclear"),
-      reasons: list(difference),
-      explanation: text(),
-    }),
+    verdict: object<Finding["verdict"]>(
+      {
+        comparison: object<Comparison>(
+          {
+            ...{ subject: text(), before: buildCheck, after: buildCheck },
+            differences: list(difference),
+            ...{ failures: list(text()), unseen: list(text()), announced: list(text()) },
+            failsWithBoth: list(text()),
+            tests: object<TestRun>({ passed: number, repeated: list(text()) }),
+          },
+          ["failures", "unseen", "announced", "failsWithBoth", "tests"],
+        ),
+        result: oneOf("fine", "broken", "unclear"),
+        reasons: list(difference),
+        doubts: list(difference),
+        explanation: text(),
+      },
+      ["doubts"],
+    ),
     cause: object<Cause>(
       {
         ...{ lastGood: buildCheck, firstBad: buildCheck },

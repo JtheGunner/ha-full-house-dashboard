@@ -13,7 +13,8 @@ builds -> watch -> judge -> cause -> repair -> report
 | judge  | `judge.ts`                    | Tells a break from a change that Home Assistant made on purpose, and from a failed run                                                          |
 | cause  | `cause.ts`                    | Halves the nights between the last good and the first bad build and names the commits                                                           |
 | repair | `repair.ts`                   | Lets Claude repair it in a worktree, checks the result with the new, the pinned and the lowest supported version, and turns down loosened tests |
-| report | does not exist yet            | Is to write what was found, repaired and is open, with pictures, duration and costs                                                             |
+| night  | `night.ts`                    | Runs the steps up to the cause for one night. It repairs nothing                                                                                |
+| report | `report.ts`                   | Keeps one record of each night, and says which nights count and how many alarms there were                                                      |
 
 The steps hand each other the types in `types.ts`. A **subject** is this dashboard or any other card, so that the steps can be tested with real breaks of other projects.
 
@@ -202,7 +203,9 @@ A subject can bring a second dashboard, `handMade`. Ours has one (`hand-made.ts`
 
 What looks like a break is watched again from the start, with both builds. Only what happens twice counts. The browser tests of this dashboard run last; a failed one is repeated, and then tried with the build before.
 
-A page is looked at after coming from another dashboard. While a page loads, the bundle and Home Assistant race: card-mod, for example, never styles a card that was drawn before it ran, so a page just loaded differs by luck. Of the direct load, only errors count and whether the subject appears.
+A page is looked at after coming from another dashboard. While a page loads, the bundle and Home Assistant race: card-mod, for example, never styles a card that was drawn before it ran, so a page just loaded differs by luck. The page itself is loaded three times in each build as well: errors, error cards, and cards without a size or their text count, but only what every load of the old build has and no load of the new one.
+
+After each press that called a service, and before each dashboard, the invented home is put back to how it was (`resetHome`), so that no step is judged by what another one left.
 
 ## Judging
 
@@ -211,7 +214,7 @@ A page is looked at after coming from another dashboard. While a page loads, the
 - **On purpose:** a variable of Home Assistant has another value, something is a little larger, moved along or is worded differently. Nobody is worse off.
 - **Broken:** something is gone, empty, cut, covered, unreadable or on top of something else; a colour that no variable of Home Assistant held is different; a variable that gave a colour is gone; a press does nothing, something else or more than before.
 - **Only a hint:** an element that the code names but does not show, or a CSS variable without a visible effect. Many cards know the old and the new way. It is mentioned, as it often explains a break.
-- **Unclear:** the run failed, or the subject did not even work with the build before.
+- **Unclear:** the run failed, or the subject did not even work with the build before. Also when a single setting of a card editor answered before and does not now, and nothing else is broken: Home Assistant builds these fields and may have changed how they are used. Such `doubts` are listed apart from the reasons, with pictures, whatever the result is. They raise no alarm and start no repair, but a person has to look. When more than half of the settings are dead, the form is broken.
 
 `announced` lists warnings of Home Assistant about the subject, which tell of breaks to come, and `unseen` what could not be looked at.
 
@@ -219,7 +222,30 @@ A page is looked at after coming from another dashboard. While a page loads, the
 
 - Only what the given dashboard shows is watched. A card that is configured in another way can break unseen.
 - At most fourteen controls (24 on the dashboard made by hand), six entities and two editors are tried per screen (`LIMITS` in `record.ts`).
-- What is wrong only on a page that was loaded directly, and is neither an error nor missing, goes unseen.
-- The home keeps the state that earlier presses left. After a break, or by luck, a later screen can therefore look different as well.
-- A single field of a card editor that does nothing is mentioned, but is no break: Home Assistant builds these fields.
+- On a page that was loaded directly, colours and places are not compared, and what is missing in only some loads goes unseen.
+- When a button of the invented home was last pressed is the one thing that is not put back.
 - Closed shadow roots, sounds, and what needs a real device, such as a camera stream, are not seen.
+
+## A night
+
+```sh
+npm run build
+node scripts/nightwatch/night.ts                    # into ~/.cache/full-house-night-watch/nights
+node scripts/nightwatch/night.ts <folder> --before 2026.12.2 --after 2027.1.0b0
+```
+
+It compares the build of last night with the last one that was fine, or with the pinned version when there is none yet. Each run has a folder named after its day in UTC, such as `2027-01-02`, and `2027-01-02-2` for another run on the same day, so that no run hides an earlier one. In it are:
+
+- `night.json`: date, builds, verdict, reasons, doubts, how far each step got and how long it took, dollars, which browser tests were repeated, the paths of the pictures, and whether the night counts (`NightRecord` in `types.ts`).
+- `watch/`: the verdict, the pictures and, only for a break that may be repaired, `finding.json`, with which the repair begins: `node scripts/nightwatch/stage.ts propose <folder of the night>`.
+
+**A night counts only when every step ran to its end**, the browser tests included. The record is written before the first step and after each one, so a night that was cut off says so itself. A doubt counts and is no alarm, but it is listed apart, and its build is not taken as a good one. An alarm stays one, even if a later step failed.
+
+| Code | Meaning                                |
+| ---- | -------------------------------------- |
+| 0    | Fine                                   |
+| 1    | A break                                |
+| 2    | The night does not count               |
+| 3    | A doubt, at which a person has to look |
+
+The dollars are always 0: watching does not use Claude. What a repair costs is in the record of `budget.ts`. The workflow on GitHub does not use `night.ts` yet; its job `watch` runs the same steps and keeps no record of the nights.

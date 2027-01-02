@@ -4,7 +4,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { differencesBetween, identityOf } from "./difference.ts";
 import { installBuild } from "./builds.ts";
 import { HAND_MADE } from "./hand-made.ts";
-import { isBreak, judge } from "./judge.ts";
+import { isBreak, isDoubt, judge } from "./judge.ts";
 import { compareBrowserTests } from "./playwright-tests.ts";
 import { record } from "./record.ts";
 import { exitOnSignals } from "./stopping.ts";
@@ -71,6 +71,8 @@ async function watchBoth(
 /** Two that succeed are needed for a break, and one may fail. */
 const ROUNDS = ["first", "second", "third"];
 
+const isSuspicious = (one: Difference): boolean => isBreak(one) || isDoubt(one);
+
 async function compareTwice(
   subject: Subject,
   before: Build,
@@ -85,10 +87,10 @@ async function compareTwice(
     const round = await watchBoth(subject, { before, after }, join(folder, name), repaired);
     (round.failures.length ? failed : good).push(round);
     const [first, second] = good;
-    if (second || (first && !first.differences.some(isBreak)) || failed.length > 1) break;
+    if (second || (first && !first.differences.some(isSuspicious)) || failed.length > 1) break;
   }
   const [first, second] = good;
-  const isKnown = second !== undefined || (first && !first.differences.some(isBreak));
+  const isKnown = second !== undefined || (first && !first.differences.some(isSuspicious));
   const last = (isKnown ? undefined : failed.at(-1)) ?? second ?? first!;
   let differences = (isKnown && first?.differences) || [];
   if (first && second)
@@ -103,6 +105,7 @@ async function compareTwice(
     }
   const failures = isKnown ? [] : [...last.failures];
   let failsWithBoth: string[] = [];
+  let ran: Comparison["tests"];
   if (subject.hasBrowserTests) {
     const builds = { before, after, subject: subject.name };
     const tests = await compareBrowserTests(REPOSITORY, builds, join(folder, "browser-tests"), {
@@ -111,6 +114,7 @@ async function compareTwice(
     ({ failsWithBoth } = tests);
     differences = [...differences, ...tests.differences];
     failures.push(...tests.failures);
+    ran = tests.tests;
   }
   const seen = { before: last.before.unseen, after: last.after.unseen };
   return {
@@ -122,6 +126,7 @@ async function compareTwice(
     unseen: [...new Set([...seen.before, ...seen.after])],
     announced: last.after.announced,
     ...(failsWithBoth.length && { failsWithBoth }),
+    ...(ran && { tests: ran }),
   };
 }
 
