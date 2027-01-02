@@ -56,7 +56,7 @@ describe("fh-valve-controls", () => {
   it("moves and stops a valve", async () => {
     const { element, calls } = await controls(valve());
     slider(element).dispatchEvent(new CustomEvent("fh-change", { detail: { value: 70 } }));
-    for (const label of ["Open", "Stop", "Close"]) await press(element, label);
+    for (const label of ["Open", "Tap again to open", "Stop", "Close"]) await press(element, label);
     expect(sent(calls)).toEqual([
       ["set_valve_position", { position: 70 }],
       ["open_valve", {}],
@@ -65,8 +65,8 @@ describe("fh-valve-controls", () => {
     ]);
   });
 
-  it.each(["water", "gas"])(
-    "asks before it lets %s flow, but not to close",
+  it.each(["water", "gas", undefined])(
+    "asks before it opens a valve of the class %s, but not to close",
     async (device_class) => {
       vi.useFakeTimers();
       const closed = valve({ device_class, current_position: 0 }, "closed");
@@ -86,7 +86,7 @@ describe("fh-valve-controls", () => {
     },
   );
 
-  it("closes a valve for water at once", async () => {
+  it("closes a valve at once", async () => {
     const { element, calls } = await controls(valve({ device_class: "water" }));
     await press(element, "Close");
     expect(sent(calls)).toEqual([["close_valve", {}]]);
@@ -105,8 +105,8 @@ describe("fh-valve-controls", () => {
     expect(calls).toEqual([]);
   });
 
-  it("has a button that asks for a water valve that only knows positions", async () => {
-    const only = { supported_features: VALVE.POSITION, device_class: "water", current_position: 0 };
+  it("has a button that asks for a valve that only knows positions", async () => {
+    const only = { supported_features: VALVE.POSITION, current_position: 0 };
     const { element, calls } = await controls(valve(only, "closed"));
     await press(element, "Open");
     await press(element, "Tap again to open");
@@ -136,9 +136,11 @@ describe("fh-valve-controls", () => {
     expect((await controls(valve({}, "unavailable"))).element.hidden).toBe(true);
   });
 
-  it("can set a position it does not know", async () => {
+  it("does not open a valve by the slider while its position is not known", async () => {
     const { element } = await controls(valve({ current_position: null }, "unknown"));
     expect(textOf(find(element, ".value"))).toBe("–");
-    expect(slider(element).disabled).toBe(false);
+    // It can be closed, so only its button may open it.
+    expect(slider(element).disabled).toBe(true);
+    expect(buttons(element).map(textOf)).toContain("Open");
   });
 });
