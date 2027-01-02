@@ -1,8 +1,12 @@
-# What has to be set up before the first run is in docs/night-watch.md. It is started by hand alone; a schedule
-# is added once it has proven itself.
+# What has to be set up before the first run is in docs/night-watch.md. Without the key a night is watched all
+# the same: only a break needs it, and then the job `propose` says what is missing.
 name: Night watch
 
 on:
+  schedule:
+    # In UTC. Home Assistant has its builds of the night ready by 03:00, and from 05:00 on a missing one is
+    # said and not waited for (`nights.ts`). Not on the hour, when GitHub is busiest. Runs on `main` alone.
+    - cron: "17 5 * * *"
   workflow_dispatch:
     inputs:
       first-run:
@@ -27,11 +31,14 @@ jobs:
   # Runs our own code and the Home Assistant of last night. No secrets. What it finds is as good as that
   # Home Assistant: it could write a finding of its own, which at worst costs an attempt.
   watch:
-    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    # By its name: what GitHub tells a run by schedule about the repository is not documented.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 355
     permissions:
       contents: read
+      # To read what earlier nights have recorded.
+      actions: read
     outputs:
       broken: ${{ steps.watch.outputs.broken }}
       seal: ${{ steps.watch.outputs.seal }}
@@ -58,7 +65,13 @@ jobs:
           sudo cp test/e2e/fonts.conf /etc/fonts/local.conf
           fc-match system-ui:bold | tee /dev/stderr | grep --quiet Roboto
       - run: npm run build
+      - name: Read the nights before
+        run: node scripts/nightwatch/stage.ts past "$FOLDER"
+        env:
+          GH_TOKEN: ${{ github.token }}
       - id: watch
+        # Less than the job has, so that a night that is cut off is still handed over and shown.
+        timeout-minutes: 340
         run: node scripts/nightwatch/stage.ts watch "$FOLDER"
         env:
           # Only to download the public builds of Home Assistant, which GitHub gives to nobody unnamed.
@@ -72,6 +85,23 @@ jobs:
             ${{ env.FOLDER }}/watch/finding.json
             ${{ env.FOLDER }}/watch/pictures/**/*.png
           retention-days: 30
+      # Decides only with what the next night is compared, see `past.ts`.
+      - name: Hand over the record
+        id: record
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: night
+          path: ${{ env.FOLDER }}/night.json
+          retention-days: 90
+      - name: Name the record
+        if: always() && steps.record.outputs.artifact-digest != ''
+        run: echo "night-watch-record $DIGEST"
+        env:
+          DIGEST: ${{ steps.record.outputs.artifact-digest }}
+      - name: Show the night
+        if: always()
+        run: node scripts/nightwatch/stage.ts summary "$FOLDER"
 
   # Claude works here. The only job with its key, which Claude itself never gets: a proxy that runs as another
   # user adds it. Claude works as a third user, without `sudo`: even out of its sandbox it could read neither

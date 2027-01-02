@@ -90,6 +90,8 @@ const object =
 const VERSION = /^\d[\w.+-]{0,40}$/;
 const SHA = /^[0-9a-f]{7,64}$/;
 const BUILD = /^(\d{4}\.\d{1,2}\.\d+(b\d+)?|nightly-\d{8})(\+frontend-\d{8}(\.\d+)?)?$/;
+export const isBuildId = (value: unknown): value is string =>
+  typeof value === "string" && BUILD.test(value);
 export const REPOSITORIES = ["home-assistant/core", "home-assistant/frontend"];
 
 const buildCheck = object<Build>({

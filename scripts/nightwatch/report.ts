@@ -1,6 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import type { Difference, NightRecord, NightStep, Verdict } from "./types.ts";
+import { asBlock, asCode } from "./pullRequest.ts";
+import type { Difference, NightRecord, NightStep, RecordedNight, Verdict } from "./types.ts";
 
 /** Reads and writes the record of each night. A night has a folder, `2027-01-02`, and keeps all in it. */
 export const RECORD = "night.json";
@@ -94,15 +95,108 @@ export function readRecords(root: string): NightRecord[] {
   return records.sort((one, other) => one.started.localeCompare(other.started));
 }
 
-/** The newest builds that were found to be fine in a night that counts, each once. */
-export const goodBuilds = (records: NightRecord[]): string[] => [
-  ...new Set(
-    records
-      .filter(({ counts, result, builds }) => counts && result === "fine" && builds.after)
-      .map(({ builds }) => builds.after!)
-      .reverse(),
-  ),
-];
+const isFine = ({ counts, result }: RecordedNight): boolean => counts && result === "fine";
+
+/** Whether it says which build is good: a fine one is, and a break holds on to the one before it. */
+export const isDecisive = (night: RecordedNight): boolean => night.isAlarm || isFine(night);
+
+/** A week, but for the hours by which one start can be earlier than another. */
+const WEEK_MS = 6.5 * 24 * 60 * 60_000;
+
+/**
+ * The builds that the next night can be compared with, the best one first; the others are for when GitHub
+ * no longer has it. `nights` are in their order, the oldest first.
+ *
+ * Usually it is the build of the last night that was fine, so that a break is looked for in one night and
+ * not in weeks. Two rules keep a break from becoming the new normal:
+ * - While one is open, the build from before it stays, until a night is fine with that one.
+ * - Once a week it is the pinned release, which shows what came in steps too small to be seen, or what a
+ *   night did not say as it was.
+ */
+export function basesFor(nights: RecordedNight[], pinned: string, now: Date): string[] {
+  const last = nights.filter(isDecisive).at(-1);
+  if (!last) return [pinned];
+  const good = nights
+    .filter(isFine)
+    .map(({ builds }) => builds.after!)
+    .reverse();
+  if (last.isAlarm) {
+    const before = last.builds.before!;
+    // Any later one may have the break already.
+    if (before === pinned) return [pinned];
+    const older = good.slice(good.includes(before) ? good.indexOf(before) : good.length);
+    return [...new Set([before, ...older, pinned])];
+  }
+  const isPinnedKnown = nights.some(
+    ({ counts, builds, started }) =>
+      counts && builds.before === pinned && now.getTime() - Date.parse(started) < WEEK_MS,
+  );
+  return isPinnedKnown ? [...new Set([...good, pinned])] : [pinned];
+}
+
+const DIFFERENCES_SHOWN = 50;
+const OTHERS_SHOWN = 100;
+
+const shorten = (lines: string[], limit: number): string[] =>
+  lines.length > limit
+    ? [...lines.slice(0, limit), `- ${lines.length - limit} more, see \`${RECORD}\`.`]
+    : lines;
+
+const durationOf = (seconds: number): string =>
+  seconds < 90 ? `${Math.round(seconds)} seconds` : `${Math.round(seconds / 60)} minutes`;
+
+/**
+ * What the page of a run on GitHub shows about its night, in Markdown. The texts come from a job that ran
+ * code of others, so they stand as code.
+ */
+export function describeNight(record: NightRecord | undefined): string {
+  if (!record)
+    return "## Night watch\n\n**This night does not count.** It left no record, so it ended before it began.\n";
+  const { counts, gaps = [], result, builds, steps, tests, reasons, doubts, notes = [] } = record;
+  const verdicts = {
+    fine: "**Fine.** Nothing breaks.",
+    broken: "**Broken.** Something no longer works.",
+    unclear: doubts.length
+      ? "**In doubt.** A person has to look: something may be broken. No repair was started."
+      : "**Nothing is known.** The run itself failed.",
+  };
+  const section = (heading: string, lines: string[], limit = OTHERS_SHOWN): string[] =>
+    lines.length ? [`### ${heading}`, shorten(lines, limit).join("\n")] : [];
+  const asLines = (texts: string[]): string[] => texts.map((text) => `- ${asCode(text)}`);
+  const describe = ({ where, before, after, pictures }: Difference): string =>
+    [
+      `- ${asCode(where)}: ${asCode(before)}, now ${asCode(after)}`,
+      ...(pictures ? [`  - Pictures: ${asCode(pictures.before)}, ${asCode(pictures.after)}`] : []),
+    ].join("\n");
+  const show = (id: string | undefined): string => (id ? asCode(id) : "none");
+  return `${[
+    "## Night watch",
+    ...(result ? [verdicts[result]] : []),
+    counts ? "This night counts." : "**This night does not count.**",
+    ...section("Why it does not count", asLines(gaps)),
+    ...(builds.after
+      ? [`Compared: ${show(builds.before)}, which is known to work, with ${show(builds.after)}.`]
+      : []),
+    ...section("Breaks", reasons.map(describe), DIFFERENCES_SHOWN),
+    ...section("Doubts", doubts.map(describe), DIFFERENCES_SHOWN),
+    ...(reasons.length + doubts.length
+      ? ["The pictures are in the artifact `watch` of this run, without `watch/` in front."]
+      : []),
+    "### Steps",
+    [
+      "| Step | State | Duration |",
+      "| --- | --- | --- |",
+      ...steps.map(({ name, state, seconds }) => `| ${name} | ${state} | ${durationOf(seconds)} |`),
+      `| Together | | ${durationOf(record.seconds)} |`,
+    ].join("\n"),
+    ...(tests ? [`${tests.passed} browser tests passed.`] : []),
+    ...section("Browser tests that were repeated", asLines(tests?.repeated ?? [])),
+    ...section("Browser tests that fail with both builds", asLines(record.failsWithBoth ?? [])),
+    ...section("Home Assistant warns of", asLines(record.announced ?? [])),
+    ...section("Notes", asLines(notes)),
+    ...(record.explanation ? ["### In its own words", asBlock(record.explanation)] : []),
+  ].join("\n\n")}\n`;
+}
 
 export interface Summary {
   /** Nights with at least one run that counts. */

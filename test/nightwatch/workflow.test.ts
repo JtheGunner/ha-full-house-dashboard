@@ -6,6 +6,7 @@ import { MOST_VERSIONS, partsOf, SHARES } from "../../scripts/nightwatch/conclud
 import { ATTEMPT_LIMITS } from "../../scripts/nightwatch/budget";
 import { INSTALL_MINUTES } from "../../scripts/nightwatch/builds";
 import { searchSeconds, WATCH_MINUTES } from "../../scripts/nightwatch/cause";
+import { EXPECTED_BY_HOUR } from "../../scripts/nightwatch/nights";
 
 const text = readFileSync(
   join(import.meta.dirname, "../../.github/workflows/night-watch.yaml"),
@@ -21,10 +22,38 @@ const jobs = Object.fromEntries(
 );
 
 describe("the jobs of the night watch on GitHub", () => {
-  it("are one for each stage, started by hand, without rights of their own", () => {
+  it("are one for each stage, started once a day or by hand, without rights of their own", () => {
     expect(Object.keys(jobs)).toEqual(JOBS);
-    expect(/\non:\n((?: .*\n)+)/.exec(head)?.[1]).toMatch(/^ {2}workflow_dispatch:\n( {4}.*\n)+$/);
+    expect(/\non:\n((?: .*\n)+)/.exec(head)?.[1]).toMatch(
+      /^ {2}schedule:\n {4}- cron: .*\n {2}workflow_dispatch:\n( {4}.*\n)+$/,
+    );
     expect(head).toContain("\npermissions: {}\n");
+  });
+
+  it("start when the build of the night has to be there, on the main branch alone", () => {
+    const [, minute, hour] = /cron: "(\d+) (\d+) \* \* \*"/.exec(head)!.map(Number);
+    expect(minute).toBeGreaterThan(0);
+    expect(hour).toBeGreaterThanOrEqual(EXPECTED_BY_HOUR);
+    // A run by schedule may not know the name of the main branch: then it would be left out each night.
+    expect(jobs.watch).toMatch(/^ {4}if: github\.ref == 'refs\/heads\/main'$/m);
+    expect(text).not.toContain("github.event.");
+  });
+
+  it("read the nights before while nothing of others has run, and leave this one in any case", () => {
+    const own = jobs.watch!.split(/^ {6}- /m);
+    const at = (part: string): number => own.findIndex((step) => step.includes(part));
+    const watching = at("stage.ts watch");
+    expect(at("stage.ts past")).toBeGreaterThan(0);
+    expect(at("stage.ts past")).toBeLessThan(watching);
+    for (const part of ["name: watch\n", "name: night\n", "stage.ts summary"]) {
+      expect(at(part)).toBeGreaterThan(watching);
+      expect(own[at(part)]).toMatch(/if: always\(\)/);
+    }
+    // The job has to outlive the step, or nothing of all that would run.
+    const [, limit] = /timeout-minutes: (\d+)/.exec(own[watching]!) ?? [];
+    expect(Number(limit)).toBeLessThanOrEqual(WATCH_MINUTES - 15);
+    expect(searchSeconds(0) / 60).toBeLessThan(Number(limit));
+    expect(330 + searchSeconds(330 * 60) / 60).toBeLessThan(Number(limit));
   });
 
   it("use the actions of others by commit only", () => {
@@ -110,6 +139,7 @@ describe("the jobs of the night watch on GitHub", () => {
 
   it.each([
     ["propose", "costs", "night-watch-costs", "night-watch-costs"],
+    ["watch", "record", "night", "night-watch-record"],
     ["test", "result", "result-${{ matrix.part }}", "night-watch-result"],
   ])("say in the log of %s what they left as the %s", (job, id, name, word) => {
     const steps = jobs[job]!.split(/^ {6}- /m);
@@ -246,7 +276,7 @@ describe("the jobs of the night watch on GitHub", () => {
     expect(paths.length).toBeGreaterThan(8);
     for (const [, path] of paths)
       expect(path).toMatch(
-        /FOLDER \}\}\/(watch|proposal|assembled|results?|checked|costs)(\/.+\.(json|jsonl|patch|png))?$/,
+        /FOLDER \}\}\/(night\.json|(watch|proposal|assembled|results?|checked|costs)(\/.+\.(json|jsonl|patch|png))?)$/,
       );
   });
 });

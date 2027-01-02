@@ -22,7 +22,7 @@ import {
   type Project,
   type Proposal,
 } from "./stages.ts";
-import type { Build, Cause, Repair } from "./types.ts";
+import type { Build, NightRecord, RecordedNight, Repair } from "./types.ts";
 import { gitIn, supportedVersions } from "./worktrees.ts";
 
 /**
@@ -72,6 +72,7 @@ const foldersIn = (root: string) => ({
   },
   logs: [join(root, "propose.log"), join(root, "proxy.log")],
   /** These stay in the job. */
+  past: join(root, "past"),
   sources: join(root, "sources"),
   work: join(root, "work"),
 });
@@ -115,43 +116,56 @@ async function installedFor(
 }
 
 const STAGES: Record<string, (root: string) => Promise<void>> = {
-  /** Looks at the last night. Only a break that was seen becomes a finding. */
+  /** Reads what earlier runs recorded, before any Home Assistant runs here. */
+  async past(root) {
+    const { earlierNights } = await import("./past.ts");
+    const { past } = foldersIn(root);
+    const found = earlierNights({
+      repository: needed("GITHUB_REPOSITORY"),
+      runId: Number(needed("GITHUB_RUN_ID")),
+    });
+    mkdirSync(past, { recursive: true });
+    writeFileSync(join(past, "past.json"), JSON.stringify(found, null, 2));
+    say(`${found.nights.length} nights before this one are known`);
+    for (const note of found.notes) say(note);
+  },
+
+  /** Runs the night, see `night.ts`. Only a break that was seen leaves a finding. */
   async watch(root) {
-    const { installBuild, listBuilds, requireLastNightly } = await import("./builds.ts");
-    const { compare, DASHBOARD } = await import("./watch.ts");
-    const { judge } = await import("./judge.ts");
-    const { mayRepair } = await import("./evidence.ts");
-    const { findCause, findingWithCause, searchSeconds } = await import("./cause.ts");
-    const { upstreamIn } = await import("./upstream.ts");
-    const { watch: folder, work } = foldersIn(root);
-    mkdirSync(folder, { recursive: true });
-    const since = new Date(Date.now() - 7 * 24 * 60 * 60_000);
-    const [pinned] = await supportedVersions(git, "HEAD");
-    const before = await installBuild(pinned!);
-    const after = await installBuild(requireLastNightly(await listBuilds(since)));
-    const verdict = judge(await compare(DASHBOARD, before, after, join(folder, "pictures")));
-    writeFileSync(join(folder, "verdict.json"), JSON.stringify(verdict, null, 2));
-    say(verdict.explanation);
-    const isBroken = mayRepair(verdict).length === 0;
-    if (isBroken) {
-      const search = (): Promise<Cause> =>
-        findCause(verdict, {
-          ...{ install: installBuild, compare, judge, subject: DASHBOARD },
-          ...{ folder: join(work, "cause"), upstream: upstreamIn(join(work, "upstream")) },
-          seconds: searchSeconds(process.uptime()),
-        });
-      await findingWithCause(verdict, search, (found) => {
-        const finding = JSON.stringify(cleanTexts(found), null, 2);
-        // Better now than in the job that reads it.
-        readFinding(finding, join(folder, "pictures"));
-        writeFileSync(join(folder, "finding.json"), finding);
-      });
-    }
-    tell("result", verdict.result);
+    const { ownTools, runNight } = await import("./night.ts");
+    const { searchSeconds } = await import("./cause.ts");
+    const { watch, work, past } = foldersIn(root);
+    const { nights: earlier, notes } = JSON.parse(
+      readFileSync(join(past, "past.json"), "utf8"),
+    ) as { nights: RecordedNight[]; notes: string[] };
+    const tools = await ownTools(work, () => searchSeconds(process.uptime()));
+    const { record } = await runNight(root, tools, { earlier, notes });
+    const isBroken = existsSync(join(watch, "finding.json"));
+    say(record.explanation ?? "There is no verdict");
+    for (const gap of record.gaps ?? []) say(gap);
+    if (record.doubts.length)
+      console.log("::warning::Something may be broken. A person has to look: see the summary.");
+    if (record.isAlarm && !isBroken)
+      console.log(
+        "::warning::Something is broken, but it cannot be repaired here: see the summary.",
+      );
     tell("broken", String(isBroken));
-    tell("seal", sealOf(folder));
-    // Nobody may take a night that failed for a good one.
-    if (verdict.result === "unclear") process.exitCode = 2;
+    tell("seal", sealOf(watch));
+    // Nobody may take a night that failed for a good one. A break goes on to its repair.
+    if (!record.counts && !isBroken) process.exitCode = 2;
+  },
+
+  /** Shows the night on the page of the run, whatever became of it. */
+  async summary(root) {
+    const { describeNight, RECORD } = await import("./report.ts");
+    const file = join(root, RECORD);
+    const record = existsSync(file)
+      ? (JSON.parse(readFileSync(file, "utf8")) as NightRecord)
+      : undefined;
+    const text = describeNight(record);
+    const { GITHUB_STEP_SUMMARY: page } = process.env;
+    if (page) appendFileSync(page, text);
+    else console.log(text);
   },
 
   /** Fetches the source of both builds for Claude to read. Nothing of it is installed or started. */

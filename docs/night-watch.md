@@ -1,6 +1,6 @@
 # The night watch
 
-Runs the whole dashboard with the Home Assistant that is being made. What breaks is found, explained and repaired as a pull request before the version comes out. It is meant to run every night; so far it has no schedule and starts only by hand, see [On GitHub](#on-github).
+Runs the whole dashboard with the Home Assistant that is being made. What breaks is found, explained and repaired as a pull request before the version comes out. It runs every night, see [On GitHub](#on-github).
 
 ```text
 builds -> watch -> judge -> cause -> repair -> report
@@ -14,7 +14,8 @@ builds -> watch -> judge -> cause -> repair -> report
 | cause  | `cause.ts`                    | Halves the nights between the last good and the first bad build and names the commits                                                           |
 | repair | `repair.ts`                   | Lets Claude repair it in a worktree, checks the result with the new, the pinned and the lowest supported version, and turns down loosened tests |
 | night  | `night.ts`                    | Runs the steps up to the cause for one night. It repairs nothing                                                                                |
-| report | `report.ts`                   | Keeps one record of each night, and says which nights count and how many alarms there were                                                      |
+| report | `report.ts`                   | Keeps one record of each night, and says which nights count, with what the next one is compared, and what the page of a run shows               |
+| past   | `past.ts`                     | Reads the records of earlier nights from GitHub                                                                                                 |
 
 The steps hand each other the types in `types.ts`. A **subject** is this dashboard or any other card, so that the steps can be tested with real breaks of other projects.
 
@@ -73,7 +74,11 @@ The pull request lists every file that is changed.
 
 ## On GitHub
 
-[`night-watch.yaml`](../.github/workflows/night-watch.yaml) has a job for each stage (`stage.ts`). It has no schedule yet and starts **only by hand**. Before the first start, the owner
+[`night-watch.yaml`](../.github/workflows/night-watch.yaml) has a job for each stage (`stage.ts`). It starts every day at 05:17 UTC, on `main` alone, and by hand. Home Assistant's builds of a night were ready by 03:00 UTC in 40 nights that were looked at; from 05:00 on a missing one is said. GitHub can start a schedule late, and switches it off when a public repository had no activity for 60 days.
+
+**Without the key** a night is watched all the same, and nothing is spent. Only a break needs the key: then the first step of `propose` ends the run and says what is missing.
+
+Before it can repair anything, the owner
 
 1. creates an API key of Anthropic in a **workspace of its own with a limit of 30 dollars a month**. This is the limit that always holds, whatever goes wrong here;
 2. creates the environment `night-watch` (Settings → Environments), allows it **only for the branch `main`**, and puts the key there as the secret `ANTHROPIC_API_KEY`, not as a secret of the repository;
@@ -103,6 +108,7 @@ Every value that comes from another job is checked before it is used (`finding.t
 
 What stays possible:
 
+- Home Assistant could forge the record of its night, `night.json`, for it runs in the same job. That record decides only with which build the next nights are compared (`past.ts`), and only after every field that is used was checked. A forged one could hide a break for a while, or cost another search or attempt. The comparison with the pinned release once a week limits that, as long as the record is not forged again each night. It has no part in the costs, which come from the job `propose`, nor in the check of a repair, which takes its versions from the finding and from the repository.
 - Home Assistant could forge what `watch` found. Then Claude works on a break that is none, which costs an attempt, and a person sees the result.
 - **Each part of `test` runs the repair and Home Assistant itself, and can therefore lie about its own part**, and say that a broken repair works. It cannot speak for another part, and it cannot change what is handed over, nor what is flagged. This is why the owner reads the change.
 
@@ -116,7 +122,7 @@ Texts of others are never part of a command.
 - The checks are sixteen jobs at the same time: one for format, lint, types and unit tests, and for each of the three versions one for the looks and four for the browser tests (`partsOf` in `conclude.ts`). One pass of all browser tests takes about half an hour on GitHub, so each of these jobs needs about a quarter of that twice, before and after the repair.
 - Home Assistant and Chromium have not been tried in the sandbox of Linux yet.
 
-**How long `watch` takes.** It may run for 350 minutes; GitHub ends every job after 360.
+**How long `watch` takes.** It may run for 355 minutes, its step that watches for 340; GitHub ends every job after 360. What was known by then is handed over and shown all the same.
 
 | Part                                     | Usual, in minutes | At most                  |
 | ---------------------------------------- | ----------------- | ------------------------ |
@@ -127,7 +133,7 @@ Texts of others are never part of a command.
 | Together                                 | about 65          | 348                      |
 | Search for the cause                     | up to 60          | what is left, 60 at most |
 
-One pass of all browser tests took 27 to 30 minutes in five runs of `browser-tests.yaml` on GitHub on 2 January 2027, its four jobs added up; 90 is the limit of one pass (`playwright-tests.ts`), which it can reach when many tests fail. The times of the builds and of the comparison are **from a busy Mac, not from GitHub**, and the setup and the comparison have no limit of their own. A build has 10 minutes for all its downloads and programs together (`INSTALL_MINUTES` in `builds.ts`); then it counts as one that cannot be had. Should everything take its longest, nothing is left for the search, and the break is reported without a cause. The search ends as a whole, with its clones and commits, at least 5 minutes before the job does (`searchSeconds` in `cause.ts`). The break itself is written down before it begins.
+One pass of all browser tests took 27 to 30 minutes in five runs of `browser-tests.yaml` on GitHub on 2 January 2027, its four jobs added up; 90 is the limit of one pass (`playwright-tests.ts`), which it can reach when many tests fail. The times of the builds and of the comparison are **from a busy Mac, not from GitHub**, and the setup and the comparison have no limit of their own. A build has 10 minutes for all its downloads and programs together (`INSTALL_MINUTES` in `builds.ts`); then it counts as one that cannot be had. Should everything take its longest, nothing is left for the search, and the break is reported without a cause. The search ends as a whole, with its clones and commits, at least 5 minutes before the step does (`searchSeconds` in `cause.ts`). The break itself is written down before it begins.
 
 ## The exam
 
@@ -234,7 +240,13 @@ node scripts/nightwatch/night.ts                    # into ~/.cache/full-house-n
 node scripts/nightwatch/night.ts <folder> --before 2026.12.2 --after 2027.1.0b0
 ```
 
-It compares the build of last night with the last one that was fine, or with the pinned version when there is none yet. Each run has a folder named after its day in UTC, such as `2027-01-02`, and `2027-01-02-2` for another run on the same day, so that no run hides an earlier one. In it are:
+It compares the build of last night with a good one, so that a cause is looked for in one night and not in weeks. Which one that is, `basesFor` in `report.ts` decides:
+
+1. the build of the last night that counts and was fine; without one, the pinned release;
+2. **while a break is open, the good build from before it**, until a night is fine with that one. What breaks does not become the new normal;
+3. **once a week the pinned release**, also when another one is pinned. This finds what came in steps too small to be seen. When it shows a break, it stays the good build until that is gone, and the search goes over all nights since the release. While a break is open this comparison waits.
+
+Each run has a folder named after its day in UTC, such as `2027-01-02`, and `2027-01-02-2` for another run on the same day, so that no run hides an earlier one. In it are:
 
 - `night.json`: date, builds, verdict, reasons, doubts, how far each step got and how long it took, dollars, which browser tests were repeated, the paths of the pictures, and whether the night counts (`NightRecord` in `types.ts`).
 - `watch/`: the verdict, the pictures and, only for a break that may be repaired, `finding.json`, with which the repair begins: `node scripts/nightwatch/stage.ts propose <folder of the night>`.
@@ -248,4 +260,13 @@ It compares the build of last night with the last one that was fine, or with the
 | 2    | The night does not count               |
 | 3    | A doubt, at which a person has to look |
 
-The dollars are always 0: watching does not use Claude. What a repair costs is in the record of `budget.ts`. The workflow on GitHub does not use `night.ts` yet; its job `watch` runs the same steps and keeps no record of the nights.
+The dollars are always 0: watching does not use Claude. What a repair costs is in the record of `budget.ts`.
+
+**On GitHub** the job `watch` runs the very same steps (`runNight`), with the folder of the night directly in `/tmp/night-watch`:
+
+1. `past` reads the records of earlier nights before any Home Assistant runs: those of this workflow on `main`, bound to their job like the costs. It goes back eight days, and further only until a night says which build is good. What is missing or not understood is left out and noted; without any, the pinned release is taken.
+2. `watch` runs the night. A break is written down before its cause is looked for, and goes to its repair even when that search fails; such a night does not count.
+3. `night.json` goes out as the artifact `night`, kept for 90 days, and the verdict with the pictures as `watch`, for 30.
+4. `summary` shows the night on the page of the run, also one that was cut off: verdict, whether it counts and why not, builds, steps with their times, and the browser tests that were repeated.
+
+**A doubt** leaves the run green, with a warning and its pictures, and starts no repair. A night that does not count ends red, unless it found a break. When a repair is checked, a doubt from before it does not count against it, but the pull request names it. A new one leaves the repair to a person: the pull request opens with it. A comparison that failed is no doubt and turns the repair down, as before.

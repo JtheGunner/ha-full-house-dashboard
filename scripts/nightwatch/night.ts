@@ -1,10 +1,11 @@
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { mayRepair } from "./evidence.ts";
+import { findingWithCause } from "./cause.ts";
 import { cleanTexts, readFinding } from "./finding.ts";
-import { goodBuilds, newNight, readRecords, recordOf, summaryOf, writeRecord } from "./report.ts";
+import { basesFor, newNight, readRecords, recordOf, summaryOf, writeRecord } from "./report.ts";
 import type { Finding } from "./stages.ts";
 import type {
   Build,
@@ -12,6 +13,7 @@ import type {
   Comparison,
   NightRecord,
   NightStep,
+  RecordedNight,
   Subject,
   Verdict,
 } from "./types.ts";
@@ -21,7 +23,7 @@ export interface NightTools {
   subject: Subject;
   /** Id of the build of last night. Fails when there is none: an older one proves nothing. */
   newest: () => Promise<string>;
-  /** Id of the version that is known to work, for the first night. */
+  /** Id of the version that is known to work, for the first night and once a week, see `basesFor`. */
   pinned: () => Promise<string>;
   install: (id: string) => Promise<Build>;
   compare: (subject: Subject, before: Build, after: Build, folder: string) => Promise<Comparison>;
@@ -34,6 +36,13 @@ export interface NightOptions {
   /** Instead of the last build that was fine, and of the one of last night. */
   before?: string;
   after?: string;
+  /**
+   * The nights before, the oldest first, when they are kept elsewhere. Then `root` is the folder of this
+   * night itself. Otherwise they are the other folders in it.
+   */
+  earlier?: RecordedNight[];
+  /** What is to be written down as well, such as why one of them is not known. */
+  notes?: string[];
 }
 
 /**
@@ -51,11 +60,12 @@ export async function runNight(
   const { now = () => new Date() } = tools;
   const started = now();
   const date = started.toISOString().slice(0, 10);
-  const folder = newNight(root, date);
+  const folder = options.earlier ? root : newNight(root, date);
+  mkdirSync(join(folder, "watch"), { recursive: true });
   const names = ["builds", "compare", "judge", "browser tests", "cause"] as const;
   const steps: NightStep[] = names.map((name) => ({ name, state: "not reached", seconds: 0 }));
   const builds: NightRecord["builds"] = {};
-  const notes: string[] = [];
+  const notes: string[] = [...(options.notes ?? [])];
   let verdict: Verdict | undefined;
 
   const secondsSince = (time: Date): number =>
@@ -96,7 +106,10 @@ export async function runNight(
   /** The newest good build that can still be had: GitHub deletes the ones of a night after a while. */
   const installGood = async (): Promise<Build> => {
     if (options.before) return tools.install(options.before);
-    for (const id of goodBuilds(readRecords(root))) {
+    const pinned = await tools.pinned();
+    // The record of this night is there already, and says nothing yet.
+    for (const id of basesFor(options.earlier ?? readRecords(root), pinned, started)) {
+      if (id === pinned) break;
       if (id === builds.after) continue;
       try {
         return await tools.install(id);
@@ -104,7 +117,7 @@ export async function runNight(
         notes.push(`${id} was fine, but cannot be had: ${(error as Error).message}`);
       }
     }
-    return tools.install(await tools.pinned());
+    return tools.install(pinned);
   };
 
   try {
@@ -134,12 +147,19 @@ export async function runNight(
     if (mayRepair(verdict).length) leaveOut("cause");
     else
       await run("cause", async () => {
-        const cause = await tools.findCause(verdict!, join(folder, "work/cause"));
-        const finding: Finding = { verdict: verdict!, cause };
-        const text = JSON.stringify(cleanTexts(finding), null, 2);
-        // Better now than when the repair reads it.
-        readFinding(text, join(folder, "watch/pictures"));
-        writeFileSync(join(folder, "watch/finding.json"), text);
+        const leave = (finding: Finding): void => {
+          const text = JSON.stringify(cleanTexts(finding), null, 2);
+          // Better now than when the repair reads it.
+          readFinding(text, join(folder, "watch/pictures"));
+          writeFileSync(join(folder, "watch/finding.json"), text);
+        };
+        const problem = await findingWithCause(
+          verdict!,
+          () => tools.findCause(verdict!, join(folder, "work/cause")),
+          leave,
+        );
+        // The repair can begin without it, but the night has not done all that it should.
+        if (problem) throw problem;
       });
   } catch (error) {
     // The step says why already, unless it happened between two of them.
@@ -157,7 +177,7 @@ export function exitCodeOf({ counts, isAlarm, doubts }: NightRecord): number {
 }
 
 /** Everything that runs here, loaded only when it is needed. */
-async function ownTools(work: string): Promise<NightTools> {
+export async function ownTools(work: string, seconds?: () => number): Promise<NightTools> {
   const { installBuild, listBuilds, requireLastNightly } = await import("./builds.ts");
   const { findCause } = await import("./cause.ts");
   const { run } = await import("./command.ts");
@@ -175,6 +195,7 @@ async function ownTools(work: string): Promise<NightTools> {
       findCause(verdict, {
         ...{ install: installBuild, compare, judge, subject: DASHBOARD, folder },
         upstream: upstreamIn(join(work, "upstream")),
+        seconds: seconds?.(),
       }),
   };
 }

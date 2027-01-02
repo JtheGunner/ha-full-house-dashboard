@@ -190,6 +190,12 @@ export interface Repair {
   dollars: number;
 }
 
+/** What the next night has to know of one before it. */
+export type RecordedNight = Pick<
+  NightRecord,
+  "started" | "counts" | "isAlarm" | "result" | "builds"
+>;
+
 /** One step of a night, and how far it got. */
 export interface NightStep {
   name: string;

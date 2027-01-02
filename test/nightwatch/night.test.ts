@@ -85,6 +85,52 @@ describe("a night", () => {
     });
   });
 
+  it("keeps the good build while a break is open, and until one is fine with it", async () => {
+    await night();
+    for (day = 2; day <= 4; day += 1)
+      expect((await night({ differences: [GONE] })).builds.before).toBe("nightly-20270101");
+    expect((await night()).builds.before).toBe("nightly-20270101");
+    day = 6;
+    expect((await night()).builds.before).toBe("nightly-20270105");
+  });
+
+  it("is told of the nights before when they are not in its folder", async () => {
+    const earlier = [
+      {
+        ...{ started: "2026-12-31T04:00:00.000Z", counts: true, isAlarm: false },
+        ...{ result: "fine" as const, builds: { before: "2026.12.2", after: "nightly-20261231" } },
+      },
+    ];
+    const notes = ["The night of run 5 is not known"];
+    const { record, folder } = await runNight(root, tools(), { earlier, notes });
+    expect(folder).toBe(root);
+    expect(record).toMatchObject({ builds: { before: "nightly-20261231" }, notes });
+    expect(existsSync(join(root, "night.json"))).toBe(true);
+    expect(existsSync(join(root, "watch/verdict.json"))).toBe(true);
+  });
+
+  it("writes a break down before its cause is looked for, and keeps it when that fails", async () => {
+    let isWritten = false;
+    const { record, folder } = await runNight(
+      root,
+      tools(
+        { differences: [GONE] },
+        {
+          findCause: (_, to) => {
+            isWritten = existsSync(join(to, "../../watch/finding.json"));
+            return Promise.reject(new Error("GitHub is silent"));
+          },
+        },
+      ),
+    );
+    expect(isWritten).toBe(true);
+    const text = readFileSync(join(folder, "watch/finding.json"), "utf8");
+    expect(readFinding(text, join(folder, "watch/pictures")).cause.explanation).toContain(
+      "GitHub is silent",
+    );
+    expect(record).toMatchObject({ isAlarm: true, counts: false });
+  });
+
   it("takes an older one when GitHub no longer has it, and says so", async () => {
     await night();
     day = 2;

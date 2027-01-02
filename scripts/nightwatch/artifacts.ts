@@ -47,6 +47,57 @@ export interface Job {
   runner_name?: string | null;
 }
 
+export interface WorkflowRun {
+  id: number;
+  path: string;
+  status: string;
+  head_branch: string;
+  created_at: string;
+  repository: { id: number };
+  head_repository: { id: number } | null;
+}
+const WORKFLOW = ".github/workflows/night-watch.yaml";
+const BRANCH = "main";
+
+/**
+ * The runs of this very workflow on the main branch before this one, the newest first. Those of any other
+ * branch or copy could be made by anybody who opens a pull request.
+ */
+export function earlierRuns(
+  ask: <T>(path: string) => T,
+  runId: number,
+): { earlier: WorkflowRun[]; isAll: boolean } {
+  const { workflow_runs: all } = ask<{ workflow_runs: WorkflowRun[] }>(
+    `workflows/night-watch.yaml/runs?branch=${BRANCH}&per_page=${PAGE}`,
+  );
+  const earlier = all
+    .filter((run) => run.id !== runId)
+    .filter(
+      (run) =>
+        run.path.split("@")[0] === WORKFLOW &&
+        run.head_branch === BRANCH &&
+        run.head_repository?.id === run.repository.id,
+    )
+    .sort((one, other) => other.id - one.id);
+  return { earlier, isAll: all.length < PAGE };
+}
+
+/** The artifact of that name which this run itself has left and GitHub still keeps. */
+export const artifactOf = (
+  run: WorkflowRun,
+  artifacts: Artifact[],
+  wanted: string,
+): Artifact | undefined =>
+  artifacts.find(
+    ({ name, expired, workflow_run: from }) =>
+      name === wanted &&
+      !expired &&
+      from?.id === run.id &&
+      from.repository_id === run.repository.id &&
+      from.head_repository_id === run.repository.id &&
+      from.head_branch === BRANCH,
+  );
+
 /** Who has to have left a file, and how. */
 export interface Origin {
   job: string;

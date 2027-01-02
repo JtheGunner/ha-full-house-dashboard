@@ -1,6 +1,8 @@
 import {
+  artifactOf,
   askGitHub,
   askJson,
+  earlierRuns,
   PAGE,
   readOwn,
   type Api,
@@ -17,8 +19,6 @@ import { BudgetReached, readRecord, SAME_BREAK_MS } from "./budget.ts";
  * Whatever is missing or not understood means that nothing is left to spend.
  */
 export const COSTS = { artifact: "night-watch-costs", file: "runs.jsonl" };
-const WORKFLOW = ".github/workflows/night-watch.yaml";
-const BRANCH = "main";
 const JOB = "propose";
 const ORIGIN = {
   job: JOB,
@@ -36,16 +36,6 @@ export const isBeforeProxy = (name: string): boolean => STEPS_BEFORE.test(name);
 const FIRST_STEP = "Set up job";
 const LAST_STEP = "Complete job";
 const DAY_MS = 24 * 60 * 60_000;
-
-interface WorkflowRun {
-  id: number;
-  path: string;
-  status: string;
-  head_branch: string;
-  created_at: string;
-  repository: { id: number };
-  head_repository: { id: number } | null;
-}
 
 /**
  * Whether a job could not spend anything: it did not run, it was stopped before it had a computer, or its
@@ -83,18 +73,7 @@ function readLast(options: CostOptions): string {
   const ask = <T>(path: string): T => askJson<T>(api, repository, path);
   // The attempt before has the same number, and what it spent would be overlooked.
   if (attempt !== 1) throw new Error("A run that is repeated does not know what it has spent");
-  const { workflow_runs: all } = ask<{ workflow_runs: WorkflowRun[] }>(
-    `workflows/night-watch.yaml/runs?branch=${BRANCH}&per_page=${PAGE}`,
-  );
-  const earlier = all
-    .filter((run) => run.id !== runId)
-    .filter(
-      (run) =>
-        run.path.split("@")[0] === WORKFLOW &&
-        run.head_branch === BRANCH &&
-        run.head_repository?.id === run.repository.id,
-    )
-    .sort((one, other) => other.id - one.id);
+  const { earlier, isAll: areAllNamed } = earlierRuns(ask, runId);
   // So long a break is remembered, whatever month it is. A run may go on into the next day.
   const start = now.getTime() - SAME_BREAK_MS - DAY_MS;
   let last: string | undefined;
@@ -102,15 +81,7 @@ function readLast(options: CostOptions): string {
     const { artifacts } = ask<{ artifacts: Artifact[] }>(
       `runs/${run.id}/artifacts?name=${COSTS.artifact}&per_page=${PAGE}`,
     );
-    const record = artifacts.find(
-      ({ name, expired, workflow_run: from }) =>
-        name === COSTS.artifact &&
-        !expired &&
-        from?.id === run.id &&
-        from.repository_id === run.repository.id &&
-        from.head_repository_id === run.repository.id &&
-        from.head_branch === BRANCH,
-    );
+    const record = artifactOf(run, artifacts, COSTS.artifact);
     // Whatever was spent before does not count any more.
     if (!record && Date.parse(run.created_at) < start) return last ?? "";
     // Runs before the last record were looked at when that one was made.
@@ -132,7 +103,7 @@ function readLast(options: CostOptions): string {
     else throw new Error(`The last record does not go on from that of run ${run.id}`);
   }
   if (last !== undefined) return last;
-  if (all.length >= PAGE) throw new Error("There are more runs than GitHub names at once");
+  if (!areAllNamed) throw new Error("There are more runs than GitHub names at once");
   if (isFirst) return "";
   throw new Error(
     "No run has spent anything yet, and nobody said that this is the first one: tick first-run",
