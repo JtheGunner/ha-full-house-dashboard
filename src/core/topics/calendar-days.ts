@@ -29,38 +29,32 @@ const DAY_MS = 24 * 60 * 60_000;
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const MONDAY = 1;
 
-/** The seven days that are `offset` pages away from the one that begins today. */
-export function agendaOf(today: string, offset: number): Period {
-  const first = daysAfter(today, offset * PAGE_DAYS);
+/** The seven days that begin with `first`. */
+export function agendaOf(first: string, today: string): Period {
   // More than is shown, because only then a calendar can be told to only count.
-  const asked = offset === 0 ? undefined : { first, end: daysAfter(first, DAYS) };
+  const asked = first === today ? undefined : { first, end: daysAfter(first, DAYS) };
   return { shown: { first, end: daysAfter(first, PAGE_DAYS) }, asked };
 }
 
-/** The weeks around the month that is `offset` months away from today, and its first day. */
-export function monthOf(
-  today: string,
-  offset: number,
-  firstWeekday: number,
-): Period & { month: string } {
-  const [year, month] = today.split("-").map(Number) as [number, number];
-  const start = new Date(Date.UTC(year, month - 1 + offset, 1)).toISOString().slice(0, 10);
+/** The first day of the month that is `step` months after the one with the day. */
+export function monthAfter(day: string, step: number): string {
+  const [year, month] = day.split("-").map(Number) as [number, number];
+  return new Date(Date.UTC(year, month - 1 + step, 1)).toISOString().slice(0, 10);
+}
+
+/** The weeks around the month with the day, and its first day. */
+export function monthOf(day: string, firstWeekday: number): Period & { month: string } {
+  const start = monthAfter(day, 0);
   const before = (new Date(start).getUTCDay() - firstWeekday + WEEK) % WEEK;
   const first = daysAfter(start, -before);
   const span = { first, end: daysAfter(first, GRID_DAYS) };
   return { shown: span, asked: span, month: start };
 }
 
-/** Which page of the agenda has the day. */
-export const agendaOffset = (today: string, day: string): number =>
-  Math.floor((Date.parse(day) - Date.parse(today)) / DAY_MS / PAGE_DAYS);
-
-export function monthOffset(today: string, day: string): number {
-  const [from, to] = [today, day].map((each) => {
-    const [year, month] = each.split("-").map(Number) as [number, number];
-    return year * 12 + month;
-  }) as [number, number];
-  return to - from;
+/** With which day the page of the agenda begins that has the day, counted from today. */
+export function agendaWith(day: string, today: string): string {
+  const pages = Math.floor((Date.parse(day) - Date.parse(today)) / DAY_MS / PAGE_DAYS);
+  return daysAfter(today, pages * PAGE_DAYS);
 }
 
 export const isIn = ({ first, end }: Span, day: string): boolean => first <= day && day < end;
@@ -105,7 +99,7 @@ interface Choice {
   hidden: ReadonlySet<string>;
   /** The calendars that also show events that only count. */
   chosen: ReadonlySet<string>;
-  /** Leaves out what is over at this time. */
+  /** Leaves out of today what is over at this time. */
   now?: Date;
 }
 
@@ -120,7 +114,8 @@ export function eventsByDay(
   const counting = withoutCounters(
     events.filter(({ calendar }) => !hidden.has(calendar)),
     chosen,
-  ).filter((event) => !now || !isOver(hass, event, now));
+  );
+  const today = now && dayOf(hass, now);
   // Only what also ends together is the same, or the longer one would be missing. The end of an
   // all-day event can be written in two ways, and that of the others with any time zone.
   const endOf = (event: CalendarEvent): string | number =>
@@ -131,6 +126,7 @@ export function eventsByDay(
   for (const day of daysOf(span)) {
     const ofDay = placed
       .filter(({ days: [first, last] }) => first <= day && day <= last)
+      .filter(({ event }) => !now || day !== today || !isOver(hass, event, now))
       .map(({ event, days }) => ({
         event,
         isWhole: takesWholeDay(event, days, day),

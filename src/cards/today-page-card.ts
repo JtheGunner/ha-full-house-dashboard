@@ -10,15 +10,15 @@ import { friendlyName } from "../core/names";
 import { modeOf, styleOf } from "../core/tokens";
 import {
   agendaOf,
-  agendaOffset,
+  agendaWith,
   daysOf,
   eventsByDay,
   firstWeekday,
   isIn,
   isRunning,
   isSameMonth,
+  monthAfter,
   monthOf,
-  monthOffset,
   timeOnDay,
   wordsOfDay,
   wordsOfMonth,
@@ -26,7 +26,14 @@ import {
 } from "../core/topics/calendar-days";
 import { collectionsOf, departuresOf, watchedDates, type Departure } from "../core/topics/dates";
 import { watchEvents, type CalendarEvents } from "../core/topics/event-store";
-import { dayOf, dayOfEvent, dayWords, type CalendarEvent } from "../core/topics/events";
+import {
+  dayOf,
+  dayOfEvent,
+  daysAfter,
+  dayWords,
+  PAGE_DAYS,
+  type CalendarEvent,
+} from "../core/topics/events";
 import type { Span } from "../core/topics/feed";
 import { dueText, readableOnly, setDone, watchTasks, type ListTasks } from "../core/topics/tasks";
 import type { HomeAssistant } from "../core/types";
@@ -37,28 +44,65 @@ import { lineListStyles } from "./line-list";
 import { SteadyTasks, type TaskLine } from "./steady-tasks";
 import { Subscription } from "./subscription";
 
-/** Where in the calendar the page is, counted in pages from the one with today. */
+/** Where in the calendar the page is. */
 interface Place {
   view: "agenda" | "month";
-  offset: number;
-  /** The day of the month that was pressed. */
+  /**
+   * The day that the page stays at: the first of the agenda, or the one whose events are below the
+   * month. Without it the page shows today, also when that is another day after midnight.
+   */
   day?: string;
+  /** The first day of the month, which need not have the day: a grid shows others around it. */
+  month?: string;
+  /** The day was still to come when it was chosen: once it is there, the page goes on with today. */
+  isAhead?: boolean;
 }
 
-const START: Place = { view: "agenda", offset: 0 };
+const START: Place = { view: "agenda" };
 const VIEWS = [
   ["agenda", "view_agenda"],
   ["month", "view_month"],
 ] as const;
 
 /** What is shown of the calendar at a place. */
-interface Shown extends Place {
+interface Shown {
+  view: Place["view"];
   today: string;
   span: Span;
   asked: Span | undefined;
   /** The month of the grid and the day whose events are below it. */
   month?: { first: string; day: string };
   title: string;
+}
+
+/** The agenda from a day on. */
+const agendaAt = (day: string, today: string): Place =>
+  day === today ? { view: "agenda" } : { view: "agenda", day, isAhead: day > today };
+
+/** A month, with the events of a day below it. */
+const monthAt = (day: string, month: string, today: string): Place =>
+  day === today && isSameMonth(month, today)
+    ? { view: "month" }
+    : { view: "month", day, month, isAhead: day > today };
+
+/** The place on a day: with today again when the day that it waited for has come or is over. */
+const onDay = (place: Place, today: string): Place =>
+  place.isAhead && place.day! <= today ? { view: place.view } : place;
+
+/**
+ * What is on the screen, with the day of the press: it may have been drawn before midnight, and the
+ * arrows go on from what one sees.
+ */
+const atPress = (hass: HomeAssistant, shown: Shown): Shown => ({
+  ...shown,
+  today: dayOf(hass, new Date()),
+});
+
+/** So many pages after the one that is shown; a month begins with today, else with its first day. */
+function inPages({ today, span, month }: Shown, step: number): Place {
+  if (!month) return agendaAt(daysAfter(span.first, step * PAGE_DAYS), today);
+  const next = monthAfter(month.first, step);
+  return monthAt(isSameMonth(next, today) ? today : next, next, today);
 }
 
 /** A list as it is drawn: a word instead of its lines while these are not known. */
@@ -390,27 +434,28 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   private shown(hass: HomeAssistant, now: Date): Shown {
-    const { place } = this;
     const today = dayOf(hass, now);
-    if (place.view === "agenda") {
-      const { shown, asked } = agendaOf(today, place.offset);
-      return { ...place, today, span: shown, asked, title: wordsOfSpan(hass, shown, today) };
+    this.place = onDay(this.place, today);
+    const { view, day = today, month = day } = this.place;
+    if (view === "agenda") {
+      const { shown, asked } = agendaOf(day, today);
+      return { view, today, span: shown, asked, title: wordsOfSpan(hass, shown, today) };
     }
-    const { shown, asked, month } = monthOf(today, place.offset, firstWeekday(hass));
-    const usual = isSameMonth(today, month) ? today : month;
-    const day = place.day && isIn(shown, place.day) ? place.day : usual;
-    const title = wordsOfMonth(hass, month);
-    return { ...place, today, span: shown, asked, month: { first: month, day }, title };
+    const { shown, asked, month: first } = monthOf(month, firstWeekday(hass));
+    const usual = isSameMonth(first, today) ? today : first;
+    const chosen = isIn(shown, day) ? day : usual;
+    const title = wordsOfMonth(hass, first);
+    return { view, today, span: shown, asked, month: { first, day: chosen }, title };
   }
 
   private calendar(hass: HomeAssistant, calendars: string[], now: Date): TemplateResult {
     const shown = this.shown(hass, now);
-    const { view, offset, today, span, month } = shown;
+    const { view, today, span, month } = shown;
     const { events, states } = this.events.known ?? { events: [], states: {} };
     const byDay = eventsByDay(hass, events, span, {
       hidden: this.switchedOff,
       chosen: entityIdSet(this.dashboard.topics?.show),
-      now: view === "agenda" && offset === 0 ? now : undefined,
+      now: view === "agenda" ? now : undefined,
     });
     const colors = this.colors(hass, calendars);
     const days = month ? [month.day] : [...byDay.keys()];
@@ -441,7 +486,7 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
                 .chosen=${month.day}
                 .counts=${new Map([...byDay].map(([day, { length }]) => [day, length]))}
                 @fh-choose=${({ detail }: CustomEvent<string>) =>
-                  this.go({ view, offset, day: detail })}
+                  this.go(monthAt(detail, month.first, dayOf(hass, new Date())))}
               ></fh-month-grid>
             </div>`
           : nothing
@@ -472,14 +517,16 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   private bar(hass: HomeAssistant, shown: Shown): TemplateResult {
-    const { view, offset, today, title, month } = shown;
-    const isToday = offset === 0 && (!month || month.day === today);
+    const { view, today, span, title, month } = shown;
+    const isToday = month
+      ? month.day === today && isSameMonth(month.first, today)
+      : span.first === today;
     const arrow = (label: LocaleKey, icon: string, step: number): TemplateResult =>
       html`<button
         class="round"
         aria-label=${t(hass, label)}
         title=${t(hass, label)}
-        @click=${() => this.go({ view, offset: offset + step })}
+        @click=${() => this.go(inPages(atPress(hass, shown), step))}
       >
         <ha-icon .icon=${icon}></ha-icon>
       </button>`;
@@ -494,17 +541,13 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
             ([name, label]) =>
               html`<button
                 aria-pressed=${name === view}
-                @click=${() => name !== view && this.go(this.inView(name, shown))}
+                @click=${() => name !== view && this.go(this.inView(name, this.shown(hass, new Date())))}
               >
                 ${t(hass, label)}
               </button>`,
           )}
         </div>
-        <button
-          class="now"
-          aria-disabled=${isToday}
-          @click=${() => !isToday && this.go({ view, offset: 0 })}
-        >
+        <button class="now" aria-disabled=${isToday} @click=${() => !isToday && this.go({ view })}>
           ${t(hass, "today")}
         </button>
       </div>
@@ -512,11 +555,10 @@ export class TodayPageCard extends FullHouseCard<FullHouseCardConfig> {
   }
 
   /** The other view at the same time of the year. */
-  private inView(view: Place["view"], { today, span, offset, month }: Shown): Place {
-    if (view === "agenda") return { view, offset: agendaOffset(today, month?.day ?? today) };
-    return offset === 0
-      ? { view, offset }
-      : { view, offset: monthOffset(today, span.first), day: span.first };
+  private inView(view: Place["view"], { today, span, month }: Shown): Place {
+    return view === "agenda"
+      ? agendaAt(agendaWith(month?.day ?? today, today), today)
+      : monthAt(span.first, monthAfter(span.first, 0), today);
   }
 
   private filter(

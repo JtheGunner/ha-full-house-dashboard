@@ -3,15 +3,15 @@ import { topicHass } from "../../../test/topics";
 import type { HomeAssistant } from "../types";
 import {
   agendaOf,
-  agendaOffset,
+  agendaWith,
   datesOfEvent,
   daysOf,
   daysOfEvent,
   eventsByDay,
   firstWeekday,
   isRunning,
+  monthAfter,
   monthOf,
-  monthOffset,
   timeOnDay,
   wordsOfDay,
   wordsOfMonth,
@@ -67,24 +67,24 @@ interface Options {
 
 describe("agendaOf", () => {
   it("shows seven days from today with the usual days, and others with 28 of their own", () => {
-    expect(agendaOf(TODAY, 0)).toEqual({ shown: WEEK, asked: undefined });
-    expect(agendaOf(TODAY, 1)).toEqual({
+    expect(agendaOf(TODAY, TODAY)).toEqual({ shown: WEEK, asked: undefined });
+    expect(agendaOf("2027-01-05", TODAY)).toEqual({
       shown: { first: "2027-01-05", end: "2027-01-12" },
       asked: { first: "2027-01-05", end: "2027-02-02" },
     });
-    expect(agendaOf(TODAY, -2).shown).toEqual({ first: "2026-12-15", end: "2026-12-22" });
+    expect(agendaOf("2026-12-15", TODAY).shown).toEqual({ first: "2026-12-15", end: "2026-12-22" });
   });
 });
 
 describe("monthOf", () => {
   it.each([
-    ["2026-12-29", 0, MONDAY, "2026-12-01", "2026-11-30"],
-    ["2026-12-29", 0, 0, "2026-12-01", "2026-11-29"],
-    ["2026-12-29", 0, 6, "2026-12-01", "2026-11-28"],
-    ["2026-12-31", 2, MONDAY, "2027-02-01", "2027-02-01"],
-    ["2026-12-31", -13, MONDAY, "2025-11-01", "2025-10-27"],
-  ])("has six weeks around the month: %s and %d", (today, offset, weekday, month, first) => {
-    const { shown, asked, month: found } = monthOf(today, offset, weekday);
+    ["2026-12-29", MONDAY, "2026-12-01", "2026-11-30"],
+    ["2026-12-29", 0, "2026-12-01", "2026-11-29"],
+    ["2026-12-29", 6, "2026-12-01", "2026-11-28"],
+    ["2027-02-01", MONDAY, "2027-02-01", "2027-02-01"],
+    ["2025-11-30", MONDAY, "2025-11-01", "2025-10-27"],
+  ])("has six weeks around the month of %s, from weekday %d", (day, weekday, month, first) => {
+    const { shown, asked, month: found } = monthOf(day, weekday);
     expect([found, shown.first]).toEqual([month, first]);
     expect(asked).toEqual(shown);
     expect(daysOf(shown)).toHaveLength(42);
@@ -92,19 +92,32 @@ describe("monthOf", () => {
   });
 
   it("has every day once, also when the clock changes", () => {
-    const days = daysOf(monthOf("2027-03-10", 0, MONDAY).shown);
+    const days = daysOf(monthOf("2027-03-10", MONDAY).shown);
     expect(new Set(days).size).toBe(42);
     expect(days).toContain("2027-03-28");
   });
 });
 
-describe("the page with a day", () => {
-  it("is found in both directions", () => {
-    expect(["2026-12-28", TODAY, "2027-01-04", "2027-01-05"].map((day) => agendaOffset(TODAY, day)))
-      // The day before today is on the page before.
-      .toEqual([-1, 0, 0, 1]);
-    expect(monthOffset(TODAY, "2027-02-01")).toBe(2);
-    expect(monthOffset(TODAY, "2025-12-31")).toBe(-12);
+describe("monthAfter", () => {
+  it.each([
+    ["2026-12-31", 0, "2026-12-01"],
+    ["2026-12-31", 2, "2027-02-01"],
+    ["2027-01-31", 1, "2027-02-01"],
+    ["2026-12-31", -13, "2025-11-01"],
+  ])("finds the first day: %s and %d", (day, step, month) => {
+    expect(monthAfter(day, step)).toBe(month);
+  });
+});
+
+describe("agendaWith", () => {
+  it.each([
+    // The day before today is on the page before.
+    ["2026-12-28", "2026-12-22"],
+    [TODAY, TODAY],
+    ["2027-01-04", TODAY],
+    ["2027-01-05", "2027-01-05"],
+  ])("finds the page with %s", (day, first) => {
+    expect(agendaWith(day, TODAY)).toBe(first);
   });
 });
 
@@ -204,6 +217,21 @@ describe("eventsByDay", () => {
     const ended = timed("Trip", "2026-12-28T07:00:00+01:00", "2026-12-29T08:00:00+01:00");
     expect(placed([morning, ended], { now: NOW })).toEqual([]);
     expect(placed([morning, ended])).toEqual(["2026-12-29: Trip, Run"]);
+  });
+
+  it("leaves out what is over only of today, when earlier days are shown with it", () => {
+    const yesterday = timed("Run", "2026-12-28T07:00:00+01:00", "2026-12-28T08:00:00+01:00");
+    const morning = timed("Swim", "2026-12-29T07:00:00+01:00", "2026-12-29T08:00:00+01:00");
+    const ended = timed("Trip", "2026-12-28T09:00:00+01:00", "2026-12-29T08:00:00+01:00");
+    const days = eventsByDay(
+      hass,
+      [yesterday, morning, ended],
+      { first: "2026-12-28", end: "2027-01-04" },
+      { hidden: NONE, chosen: NONE, now: NOW },
+    );
+    expect([...days].map(([day, list]) => [day, list.map(({ title }) => title)])).toEqual([
+      ["2026-12-28", ["Run", "Trip"]],
+    ]);
   });
 
   it("filters before it takes equal events for one", () => {
