@@ -18016,7 +18016,7 @@ Dn, On = e((() => {
 		is_machine: "是",
 		is_no_machine: "否",
 		found_rooms: "建议的房间",
-		found_rooms_note: "历史记录提示了这些设备可能的位置；它们在 Home Assistant 中没有房间。未保存到那里的内容只有此仪表板知道。带有“可能”的行是一个问题，只有在您保存房间后才生效。",
+		found_rooms_note: "历史记录提示了这些设备可能的位置；它们原本在 Home Assistant 中没有房间。未保存到那里的内容只有此仪表板知道。带有“可能”的行是一个问题，只有在您保存房间后才生效。",
 		found_room_reason: "{room}，因为它与 {device} 相关",
 		found_room_maybe: "可能是{room}：它似乎与 {device} 相关",
 		store_room: "保存到 Home Assistant",

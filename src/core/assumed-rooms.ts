@@ -17,7 +17,8 @@ export type AssumedAreas = Readonly<Record<string, string>>;
 export interface AssumedRoom {
   /**
    * Only asked about, because it is not sure enough, or because the device has several parts,
-   * which can be in several rooms.
+   * which can be in several rooms, or goes with such a part that has no area of
+   * its own.
    */
   isQuestion?: true;
   deviceId: string;
