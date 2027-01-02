@@ -707,12 +707,12 @@ export class FoundCard extends FullHouseCard<FullHouseCardConfig> {
     context: Context,
     view: FoundView,
     target: Target,
-    { asks }: Choice,
+    { asks, asksFor = "found_where" }: Choice,
     id: string,
     now?: string,
   ): TemplateResult | typeof nothing {
     if (!asks || !this.session!.opened.has(id)) return nothing;
-    const where = t(context.hass, "found_where");
+    const where = t(context.hass, asksFor);
     return html`<span class="choices answers" role="group" aria-label="${where} ${target.name}">
       <span class="texts">
         <span class="label" aria-hidden=${now === undefined ? nothing : "true"}>${where}</span>

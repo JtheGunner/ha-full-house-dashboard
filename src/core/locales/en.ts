@@ -745,6 +745,12 @@ export const en = {
   found_room_reason: "{room}, because it goes with {device}",
   // The same, but not sure enough to count without an answer.
   found_room_maybe: "Perhaps {room}: it seems to go with {device}",
+  // A sensor whose past leaves several rooms open. Below it: a button for each likely room, then these two.
+  found_room_asked: "Which room is it in? Your answer is entered in Home Assistant.",
+  // Opens the list of all other rooms.
+  other_room: "Another room",
+  // The answer that it is in none, such as in the garden.
+  no_room: "No room",
   store_room: "Enter in Home Assistant",
   wrong_room: "Not there",
   found_room_stored: "Entered in Home Assistant: {room}",

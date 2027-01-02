@@ -88,6 +88,51 @@ export function assumedRooms(
   return [...rooms.values()].filter((room) => room !== undefined);
 }
 
+/** A device without a room, and the areas among which its past cannot tell. */
+export interface AskedRoom {
+  deviceId: string;
+  entityId: string;
+  /** The most likely first. */
+  areaIds: string[];
+}
+
+/**
+ * The devices whose room only the user can tell, except those of `assumed`. What `isWithheld` names
+ * tells nothing and is not asked about.
+ */
+export function askedRooms(
+  hass: HomeAssistant,
+  relations: readonly Relation[],
+  assumed: readonly AssumedRoom[],
+  isWithheld: (entityId: string) => boolean,
+): AskedRoom[] {
+  const known = new Set(assumed.map(({ deviceId }) => deviceId));
+  const asked: AskedRoom[] = [];
+  for (const { relation, a: entityId, shown, candidates } of relations) {
+    if (relation !== "same_room" || shown || !candidates || isWithheld(entityId)) continue;
+    const deviceId = hass.entities[entityId]?.device_id;
+    if (!deviceId || known.has(deviceId) || !isWithoutArea(hass, deviceId)) continue;
+    const areas = candidates
+      .filter((id) => !isWithheld(id))
+      .flatMap((id) => areaIdOf(hass, id) ?? [])
+      .filter((areaId) => hass.areas[areaId]);
+    const areaIds = [...new Set(areas)];
+    // With a single one left, nothing tells it apart from the others.
+    if (areaIds.length < 2) continue;
+    known.add(deviceId);
+    asked.push({ deviceId, entityId, areaIds });
+  }
+  return asked;
+}
+
+/** Neither the device nor any of its entities has one. */
+const isWithoutArea = (hass: HomeAssistant, deviceId: string): boolean =>
+  hass.devices[deviceId] !== undefined &&
+  !hass.devices[deviceId].area_id &&
+  !Object.values(hass.entities).some(
+    ({ device_id, area_id }) => device_id === deviceId && Boolean(area_id),
+  );
+
 /**
  * Everything that the past can place counts, each kind apart: a sensor often tells motion, presence
  * and brightness of one place.

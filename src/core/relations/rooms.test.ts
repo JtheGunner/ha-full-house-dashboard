@@ -147,6 +147,20 @@ describe("a motion sensor without a room in a home whose rooms are known", () =>
     const alone = recording.entities.filter(({ id }) => id !== "m2b");
     const found = roomsIn({ ...recording, entities: alone }).find(({ a }) => a === "m2a");
     expect(found?.shown).toBe(false);
+    // One sensor in each of three rooms, so that the user can be asked which of them it is.
+    expect(new Set(found!.candidates!.map(roomOf)).size).toBe(3);
+    expect(found!.candidates![0]).toBe(found!.b);
+  });
+
+  it("leaves nothing to ask where it is clear, nor of sensors that have a room", () => {
+    for (const found of roomsIn(placedBut("m2a"))) expect(found).not.toHaveProperty("candidates");
+  });
+
+  it("is not asked about while few rooms are known, because the right one may be missing", () => {
+    const recording = placedBut("m0a", "m0b", "m1a", "m1b", "m2a");
+    const alone = recording.entities.filter(({ id }) => id !== "m2b");
+    for (const found of roomsIn({ ...recording, entities: alone }))
+      expect(found).not.toHaveProperty("candidates");
   });
 
   it("is not placed by the weaker answer of a sensor that has a room", () => {

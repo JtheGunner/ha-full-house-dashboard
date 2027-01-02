@@ -43,6 +43,56 @@ beforeEach(() => {
   store.relations = [IN_HALL];
 });
 
+describe("the question in which room a sensor is", () => {
+  const AREAS = { hall: "Hall", bath: "Bath", study: "Study", attic: "Attic" };
+  const beside = (area: string): FixtureEntity => sensor(`in_${area}`, `in_${area}`, area);
+  const linesWith = ({ ofPersons = [] as string[], entityArea = "", room = "" } = {}) => {
+    const hass = fixtureHass(AREAS, [
+      sensor("lost", "lost"),
+      sensor("more", "lost"),
+      ...["hall", "bath", "study"].map(beside),
+    ]);
+    if (entityArea) hass.entities["binary_sensor.more"]!.area_id = entityArea;
+    const privateOwners = { devices: new Map(), values: new Map(), open: new Set<string>() };
+    const discovery = { privateOwners: { ...privateOwners, all: new Set(ofPersons) } };
+    return roomLines({
+      hass,
+      config: { type: "custom:full-house", ...(room && { rooms: { bath: { name: room } } }) },
+      discovery: discovery as Pick<Discovery, "privateOwners"> as Discovery,
+    });
+  };
+  const likelyIn = (lines: ReturnType<typeof linesWith>): string[][] =>
+    lines.map(({ subject }) => subject!.room!.choice!.likely.map(({ name }) => name));
+
+  beforeEach(() => {
+    store.relations = [
+      {
+        ...IN_HALL,
+        b: "binary_sensor.in_hall",
+        shown: false,
+        candidates: ["hall", "bath", "study"].map((area) => `binary_sensor.in_${area}`),
+      },
+    ];
+  });
+
+  it("names the rooms as the dashboard does", () =>
+    expect(likelyIn(linesWith({ room: "Spa" }))).toEqual([["Hall", "Spa", "Study"]]));
+
+  it("is not asked where an entity of the device has a room of its own", () =>
+    expect(linesWith({ entityArea: "attic" })).toEqual([]));
+
+  it("says nothing of a sensor that belongs to somebody, nor through one", () => {
+    expect(linesWith({ ofPersons: ["lost"] })).toEqual([]);
+    expect(likelyIn(linesWith({ ofPersons: ["in_bath"] }))).toEqual([["Hall", "Study"]]);
+  });
+
+  it("is not asked where another relation tells the room", () => {
+    store.relations.push({ ...IN_HALL, b: "binary_sensor.in_bath", a: "binary_sensor.more" });
+    const lines = linesWith();
+    expect(lines.map(({ subject }) => subject!.room)).toMatchObject([{ areaId: "bath" }]);
+  });
+});
+
 describe("the lines about rooms", () => {
   it("name the device of which a room is assumed", () => expect(namesOf()).toEqual(["lost"]));
 

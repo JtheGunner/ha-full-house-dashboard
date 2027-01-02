@@ -135,12 +135,22 @@ const isStarting = ({ config }: HomeAssistant): boolean =>
 function leaveOutOthers(before: Found, entities: Recorded[]): void {
   const ids = new Set(entities.map(({ id }) => id));
   const devices = new Set(entities.map(({ device }) => device));
+  const without = (item: Relation): Relation => ({
+    ...item,
+    candidates: item.candidates!.filter((id) => ids.has(id)),
+  });
   const isThere = ({ relation, b }: Relation): boolean => {
     if (relation === "machine") return true;
     return relation === "result" ? devices.has(b) : ids.has(b);
   };
-  const relations = before.relations.filter((item) => ids.has(item.a) && isThere(item));
-  if (relations.length === before.relations.length) return;
+  const relations = before.relations
+    .filter((item) => ids.has(item.a) && isThere(item))
+    .map((item) => (item.candidates?.every((id) => ids.has(id)) === false ? without(item) : item));
+  if (
+    relations.length === before.relations.length &&
+    relations.every((item, index) => item === before.relations[index])
+  )
+    return;
   found = { ...before, relations };
   keepFound(found);
 }

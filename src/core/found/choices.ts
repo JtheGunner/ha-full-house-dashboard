@@ -115,6 +115,8 @@ export interface Choice {
   setting?: "presence";
   /** A press opens these below the line, instead of changing something. */
   asks?: Choice[];
+  /** The heading of these, if they are not fields of life. */
+  asksFor?: LocaleKey;
   /** What it changes in Home Assistant itself, before the settings. */
   apply?: (hass: HomeAssistant) => Promise<void>;
   /**

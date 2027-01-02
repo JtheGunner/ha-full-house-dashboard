@@ -50,7 +50,12 @@ interface Call {
  */
 async function open(
   settings: Partial<FullHouseConfig> = {},
-  { isAdmin = true, isLate = false, entities = ENTITIES } = {},
+  {
+    isAdmin = true,
+    isLate = false,
+    entities = ENTITIES,
+    areas = AREAS as Record<string, string>,
+  } = {},
 ) {
   const server = {
     saved: { type, ...settings } as FullHouseConfig,
@@ -76,7 +81,7 @@ async function open(
     }
     return null;
   }) as HomeAssistant["callWS"];
-  const hass = { ...fixtureHass(AREAS, entities), user: { is_admin: isAdmin }, callWS };
+  const hass = { ...fixtureHass(areas, entities), user: { is_admin: isAdmin }, callWS };
   const element: FoundCard = await mount<FoundCard>("fh-found-card", {
     hass,
     config: { type: "", dashboard: server.saved },
@@ -453,5 +458,150 @@ describe("the home view", () => {
     expect(store.ask).not.toHaveBeenCalled();
     vi.advanceTimersByTime(2_000);
     expect(store.ask).toHaveBeenCalledOnce();
+  });
+});
+
+describe("a sensor whose past leaves several rooms open", () => {
+  const ROOMS = { attic: "Attic", bath: "Bath", hall: "Hall", kitchen: "Kitchen", study: "Study" };
+  const placed = ["hall", "bath", "study"].map((area) => sensor(area, area, `In ${area}`, area));
+  const entities = [sensor("lost", "lost", "Lost"), ...placed];
+  const QUESTION = "Which room is it in? Your answer is entered in Home Assistant.";
+  const ANSWERS = ["Hall", "Bath", "Study", "Another room", "No room"];
+  const UNCLEAR: Relation = {
+    relation: "same_room",
+    a: "binary_sensor.lost",
+    b: "binary_sensor.hall",
+    confidence: 0.5,
+    shown: false,
+    candidates: ["binary_sensor.hall", "binary_sensor.bath", "binary_sensor.study"],
+  };
+  const openHome = (
+    settings: Partial<FullHouseConfig> = {},
+    options: { isLate?: boolean; isAdmin?: boolean; entities?: FixtureEntity[] } = {},
+  ) => open(settings, { entities, areas: ROOMS, ...options });
+  const areasSent = (calls: Call[]) =>
+    calls.filter((call) => "area_id" in call).map((call) => call.area_id);
+
+  beforeEach(() => {
+    store.relations = [UNCLEAR];
+  });
+
+  it("is asked about with the likely rooms, the best first, and changes nothing by itself", async () => {
+    const { server, text, buttons, pressed } = await openHome();
+    expect(text()).toBe(QUESTION);
+    expect(buttons()).toEqual(ANSWERS.map((answer) => `${answer}: Lost`));
+    expect(pressed()).toEqual(["false", "false", "false", "false", "false"]);
+    expect(server.sent).toEqual([]);
+  });
+
+  it("is entered in the room of the answer, and remembered first", async () => {
+    const { server, press, text, pressed } = await openHome();
+    await press("Bath");
+    expect(server.sent.map((call) => call.type)).toEqual([
+      "lovelace/config/save",
+      "config/device_registry/update",
+    ]);
+    expect(areasSent(server.sent)).toEqual(["bath"]);
+    expect(server.saved.assumed_rooms).toEqual({ lost: "bath" });
+    expect(text()).toBe("Entered in Home Assistant: Bath");
+    expect(pressed()).toEqual(["false", "true", "false", "false", "false"]);
+  });
+
+  it("can be in any other room, which one button opens", async () => {
+    const { element, server, press, text, pressed } = await openHome();
+    await press("Another room");
+    const list = find(element, ".answers");
+    expect(list.getAttribute("aria-label")).toBe("Rooms Lost");
+    expect([...list.querySelectorAll("button")].map((it) => textOf(it).trim())).toEqual([
+      "Attic",
+      "Kitchen",
+    ]);
+    expect(server.sent).toEqual([]);
+    await press("Kitchen");
+    expect(server.saved.assumed_rooms).toEqual({ lost: "kitchen" });
+    expect(text()).toContain("Entered in Home Assistant: Kitchen");
+    expect(pressed().slice(0, 5)).toEqual(["false", "false", "false", "true", "false"]);
+  });
+
+  it("goes to another room with another answer, and out again with none", async () => {
+    const { server, press, text } = await openHome();
+    await press("Bath");
+    await press("Hall");
+    expect(text()).toBe("Entered in Home Assistant: Hall");
+    await press("No room");
+    expect(areasSent(server.sent)).toEqual(["bath", "hall", null]);
+    expect(server.saved.assumed_rooms).toEqual({ lost: false });
+    expect(text()).toBe("No room is assumed");
+  });
+
+  it("keeps the earlier answer when Home Assistant refuses the next one", async () => {
+    const { server, press, text, problem } = await openHome();
+    await press("Bath");
+    server.failure["config/device_registry/update"] = { code: "unauthorized", message: "No" };
+    await press("Hall");
+    expect(problem()).toContain("Not saved: No");
+    expect(server.saved.assumed_rooms).toEqual({ lost: "bath" });
+    server.failure = {};
+    await press("Hall");
+    expect(text()).toBe("Entered in Home Assistant: Hall");
+  });
+
+  it("is taken out again also before Home Assistant shows it", async () => {
+    const { server, press, text, update } = await openHome({}, { isLate: true });
+    await press("Bath");
+    expect(text()).toBe("Not in Home Assistant yet: Bath");
+    await press("No room");
+    expect(areasSent(server.sent)).toEqual(["bath", null]);
+    await update();
+    expect(text()).toBe("No room is assumed");
+  });
+
+  it("stays left out with the same answers after a refusal", async () => {
+    const { press, text, pressed, server, showLeftOut } = await openHome({
+      assumed_rooms: { lost: false },
+    });
+    await showLeftOut();
+    expect(text()).toBe("No room is assumed");
+    expect(pressed()).toEqual(["false", "false", "false", "false", "true"]);
+    await press("Study");
+    expect(server.saved.assumed_rooms).toEqual({ lost: "study" });
+  });
+
+  it("never touches an area that somebody has set meanwhile", async () => {
+    const { server, press, setArea, disabled, element } = await openHome({}, { isLate: true });
+    await press("Bath");
+    setArea("kitchen");
+    await element.updateComplete;
+    await press("No room");
+    expect(areasSent(server.sent)).toEqual(["bath"]);
+    // The button that was pressed last stays able to take the focus.
+    expect(disabled()).toEqual([true, false, true, true, true]);
+  });
+
+  it("is still open where an area that was accepted once is gone", async () => {
+    const { server, press, text } = await openHome({ assumed_rooms: { lost: "bath" } });
+    expect(text()).toBe(QUESTION);
+    await press("Bath");
+    expect(areasSent(server.sent)).toEqual(["bath"]);
+    expect(text()).toBe("Entered in Home Assistant: Bath");
+  });
+
+  it("is not asked about by others than administrators", async () => {
+    const { line } = await openHome({}, { isAdmin: false });
+    expect(line()).toBeUndefined();
+  });
+
+  it.each([
+    ["it is hidden", { hide: ["binary_sensor.lost"] }, entities],
+    ["it has a room", {}, [sensor("lost", "lost", "Lost", "kitchen"), ...placed]],
+    ["only one of the rooms is left", { hide: ["binary_sensor.bath"] }, entities.slice(0, 3)],
+  ])("is no question where %s", async (_, settings, some) => {
+    const { line } = await openHome(settings, { entities: some });
+    expect(line()).toBeUndefined();
+  });
+
+  it("names no room through a sensor that is hidden", async () => {
+    const { buttons } = await openHome({ hide: ["binary_sensor.bath"] });
+    expect(buttons().slice(0, 3)).toEqual(["Hall: Lost", "Study: Lost", "Another room: Lost"]);
   });
 });
